@@ -3,7 +3,7 @@ title: Drops and upgrades
 description: Existing MvM bot variants, token drops, four quality tiers, native spell pickups, and permanent Upgrade Station extensions.
 ---
 
-Every special threat is an existing MvM/TF2 bot with a server-side overlay, not a fake enemy replacement. Renown rolls the variant when the bot's `player_spawn` event arrives, adjusts its health, size, movement, and attack attributes when TF2Attributes is available, and may teleport that same bot to a randomly selected valid team spawn. The map's MvM wave still owns the population, route, bomb, and lifecycle.
+Every special threat is an existing MvM/TF2 bot with a server-side overlay, not a fake enemy replacement. Renown rolls the variant when the bot's `player_spawn` event arrives, adjusts its health, size, movement, and attack attributes when TF2Attributes is available, and may teleport that same bot to a random cached navigation hiding spot. The candidate is ground-snapped and full-hull traced before use, so staging-room anchors and blocked positions are rejected. The map's MvM wave still owns the population, route, bomb, and lifecycle.
 
 ## Threat tiers
 
@@ -21,10 +21,12 @@ The order and colors follow the official TF2 Gun Mettle grade scheme. Larger tie
 ## Arrival and random placement
 
 The `teleporter_mvm_bot` particle starts only after an existing MvM bot's
-`player_spawn` event. The same bot is moved to a random valid
-`info_player_teamspawn` origin (with `info_player_start` as a safe fallback),
-then the particle is removed after 1.15 seconds. Renown never invents a free-
-world coordinate or a fake enemy to represent a tier.
+`player_spawn` event. The same bot is moved to a random cached navigation
+hiding-spot origin (with no teleport fallback when the map cache is unavailable),
+then the particle is removed after 1.15 seconds. Ground-snapped locations are
+deduplicated in SQLite and sampled again over time; a short post-teleport check
+uses `FL_ONGROUND` and retries another validated location up to three times.
+Renown never invents a free-world coordinate or a fake enemy to represent a tier.
 
 ## Token drops
 

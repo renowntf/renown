@@ -31,8 +31,7 @@ public Action CommandRenownPortal(int client, int args)
 #if defined _ripext_included_
     RequestMotdTicket(client);
 #else
-    ShowMOTDPanel(client, "renown.tf", publicUrl, MOTDPANEL_TYPE_URL);
-    PrintToChat(client, "[Renown] Install REST in Pawn to enable secure Steam auto-auth in the MOTD.");
+    ShowRenownMotd(client, publicUrl);
 #endif
     return Plugin_Handled;
 }
@@ -243,6 +242,30 @@ public Action CommandStartRun(int client, int args) { StartRenownRun(); ReplyToC
 public Action CommandSync(int client, int args) { FlushAllPlayers(); ReplyToCommand(client, "[Renown] SQLite flushed and sync queued."); return Plugin_Handled; }
 public Action CommandReloadContracts(int client, int args) { LoadContracts(); RegisterContractEventHooks(); ReplyToCommand(client, "[Renown] %d server-side contracts loaded.", g_ContractCount); return Plugin_Handled; }
 
+void ShowRenownMotd(int client, const char[] url)
+{
+    if (client < 1 || client > MaxClients || !IsClientInGame(client) || url[0] == '\0')
+    {
+        return;
+    }
+
+    KeyValues data = new KeyValues("data");
+    data.SetString("cmd", "closed_htmlpage");
+    data.SetString("msg", "renown.tf");
+    data.SetString("title", url);
+    data.SetNum("type", MOTDPANEL_TYPE_URL);
+    data.SetNum("customsvr", 1);
+    ShowVGUIPanel(client, "info", data, true);
+    delete data;
+}
+
+void ShowRenownPublicPortal(int client)
+{
+    char publicUrl[256];
+    GetConVarString(g_CvarPublicMotdUrl, publicUrl, sizeof(publicUrl));
+    ShowRenownMotd(client, publicUrl);
+}
+
 #if defined _ripext_included_
 void RequestMotdTicket(int client)
 {
@@ -250,7 +273,7 @@ void RequestMotdTicket(int client)
     GetConVarString(g_CvarApiUrl, url, sizeof(url));
     GetConVarString(g_CvarSyncToken, token, sizeof(token));
     GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
-    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) || url[0] == '\0' || token[0] == '\0') { ReplyToCommand(client, "[Renown] Secure MOTD auth is not configured on this server."); return; }
+    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) || url[0] == '\0' || token[0] == '\0') { ShowRenownPublicPortal(client); return; }
     ReplaceString(url, sizeof(url), "/api/renown/server-sync", "/api/renown/motd-ticket", false);
     if (StrContains(url, "/api/renown/motd-ticket", false) == -1) StrCat(url, sizeof(url), "/api/renown/motd-ticket");
     JSONObject body = new JSONObject(); body.SetString("serverId", serverId); body.SetString("steamId", steamId);
@@ -259,9 +282,9 @@ void RequestMotdTicket(int client)
 
 public void OnMotdTicketResponse(HTTPResponse response, any client)
 {
-    if (response.Status != HTTPStatus_Created || !IsRenownPlayer(client)) { if (client >= 1 && client <= MaxClients && IsClientInGame(client)) PrintToChat(client, "[Renown] Could not open the secure portal right now."); return; }
+    if (response.Status != HTTPStatus_Created || !IsRenownPlayer(client)) { if (client >= 1 && client <= MaxClients && IsClientInGame(client)) ShowRenownPublicPortal(client); return; }
     JSONObject data = view_as<JSONObject>(response.Data); char ticket[160], apiUrl[256], motdUrl[448];
-    if (!data.GetString("ticket", ticket, sizeof(ticket))) { PrintToChat(client, "[Renown] Portal ticket response was invalid."); return; }
-    GetConVarString(g_CvarApiUrl, apiUrl, sizeof(apiUrl)); FormatEx(motdUrl, sizeof(motdUrl), "%s/api/auth/steam/motd?ticket=%s", apiUrl, ticket); ShowMOTDPanel(client, "renown.tf", motdUrl, MOTDPANEL_TYPE_URL);
+    if (!data.GetString("ticket", ticket, sizeof(ticket))) { ShowRenownPublicPortal(client); return; }
+    GetConVarString(g_CvarApiUrl, apiUrl, sizeof(apiUrl)); FormatEx(motdUrl, sizeof(motdUrl), "%s/api/auth/steam/motd?ticket=%s", apiUrl, ticket); ShowRenownMotd(client, motdUrl);
 }
 #endif

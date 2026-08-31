@@ -25,6 +25,9 @@
 #define RENOWN_MAX_SKELETONS 8
 #define RENOWN_TOKEN_TIER_COUNT 4
 #define RENOWN_MAX_WAVE_RECORDS 128
+#define RENOWN_EXPEDITION_AMMO_REGEN_ATTRIBUTE 112
+#define RENOWN_EXPEDITION_AMMO_REGEN_VALUE 1.0
+#define RENOWN_MAX_SPAWN_LOCATIONS 2048
 
 enum RenownMode
 {
@@ -186,6 +189,7 @@ ArrayList g_DisabledObjectiveFlags;
 ArrayList g_ReviveMarkers;
 ArrayList g_SpellDrops;
 ArrayList g_Skeletons;
+ArrayList g_RenownSpawnLocations;
 
 ConVar g_CvarMode;
 ConVar g_CvarApiUrl;
@@ -196,6 +200,7 @@ ConVar g_CvarServerId;
 ConVar g_CvarMissionId;
 ConVar g_CvarExpeditionAutostart;
 ConVar g_CvarExpeditionUnlimitedAmmo;
+ConVar g_CvarExpeditionAutoReady;
 ConVar g_CvarExpeditionRegenDelay;
 ConVar g_CvarExpeditionRegenRate;
 ConVar g_CvarExpeditionPressureInterval;
@@ -207,9 +212,11 @@ ConVar g_CvarMvmMaxConnected;
 ConVar g_CvarTopdownCamera;
 ConVar g_CvarMvmDefenders;
 ConVar g_CvarMvmMaxConnectedPlayers;
+ConVar g_CvarMvmMinPlayers;
 ConVar g_CvarMvmEndless;
 
 Handle g_SpawnTimer;
+Handle g_SpawnCacheTimer;
 Handle g_SyncTimer;
 Handle g_RulesTimer;
 Handle g_PressureTimer;
@@ -234,6 +241,10 @@ int g_SyncSequence[MAXPLAYERS + 1];
 int g_WeeklyBoostPeriod[MAXPLAYERS + 1];
 int g_WeeklyBoostConsumed[MAXPLAYERS + 1];
 bool g_DefenderBot[MAXPLAYERS + 1];
+bool g_RenownNavCacheReady;
+bool g_RenownEntControlNavReady;
+bool g_RenownSourcePawnNavReady;
+int g_RenownSpawnPersistedCount;
 bool g_RespawnAtGrave[MAXPLAYERS + 1];
 float g_GraveOrigins[MAXPLAYERS + 1][3];
 char g_CurrentMission[RENOWN_MAX_RUN_MISSION];

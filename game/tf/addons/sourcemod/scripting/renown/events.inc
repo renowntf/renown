@@ -127,6 +127,11 @@ void EventPlayerSpawn(Event event)
     }
     else if (IsRenownPlayer(client))
     {
+        if (g_Mode == Mode_Expedition)
+        {
+            ApplyExpeditionAmmoRegen(client);
+            QueueExpeditionAutoReady(client);
+        }
         if (g_Mode == Mode_Expedition && g_RespawnAtGrave[client])
         {
             CreateTimer(0.05, Timer_TeleportSpawnToGrave, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
@@ -304,6 +309,7 @@ void EventMvmWaveComplete()
     }
     else if (g_Mode == Mode_Expedition)
     {
+        QueueExpeditionAutoReadyAll();
         StartNextThreatWave();
     }
 }

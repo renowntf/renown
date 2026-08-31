@@ -16,6 +16,8 @@ manifest.
 | Chat Annotations | `chat-annotations/TF2Chat-Annotations.sp` | Short floating callouts above nearby hunters. | [TF2-Chat-Annotations](https://github.com/HowToPlayMeow/TF2-Chat-Annotations) |
 | Defender TFBots | `defenderbots/source/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) |
 | AllClassReviveMarker | `allclassrevivemarker/AllClassReviveMarker.sp` | Extends MvM revive-marker interaction to every class and supplies the native marker-heal SDK-call reference. | [AllClassReviveMarker](https://github.com/tsuza/AllClassReviveMarker) |
+| EntControl navigation interface | `../include/entcontrol.inc` | Optional Titan-compatible map nav cache: stores navigation hiding spots once per map for playable-area threat arrivals. | [EntControl-Extension](https://github.com/LeGone/Entcontrol-Extension) |
+| SourcePawn NavMesh | Fetched by `tools/compile-sourcemod.ps1` | Self-contained fallback nav cache when the Titan EntControl extension is unavailable; filters TF2 spawn-room and no-spawn nav attributes. | [sourcepawn-navmesh](https://github.com/KitRifty/sourcepawn-navmesh) |
 | REST in Pawn | External include/runtime dependency | JSON HTTP transport for admin config, one-time MOTD tickets, activity heartbeats, and SQLite snapshot sync. | [sm-ripext](https://github.com/ErikMinekus/sm-ripext) |
 | Jansson | External include/runtime dependency | Optional JSON primitives for companion SourceMod integrations. | [sm-jansson](https://github.com/rejchev/sm-jansson) |
 
@@ -28,7 +30,8 @@ integration.
 - Renown never creates fake enemy bots for threat variants. It reuses the MvM
   population's existing Blue bots, rolls Civilian → Freelance → Mercenary →
   Commando → Assassin → Elite on `player_spawn`, applies capped 2.0x size and
-  combat attributes, then teleports the chosen bot to a random valid team spawn.
+  combat attributes, then teleports the chosen bot to a random cached nav hiding
+  spot outside the spawn-room volumes.
 - The `teleporter_mvm_bot` particle is created at that destination for 1.15
   seconds and is removed immediately after the arrival cue.
 - Human-side objective Engineers are separate RED defender bots and are not
@@ -51,11 +54,14 @@ Renown never creates a fake enemy to represent a threat tier. The MvM
 population director spawns the normal Blue bot first. Renown rolls a variant
 on that bot's `player_spawn` event, applies the configured health, size,
 movement, and attack-speed tuning, then teleports the same entity to a random
-valid map spawn. The wave still owns its route, objective, death, and cleanup.
+cached nav hiding spot. The wave still owns its route, objective, death, and
+cleanup.
 
-The location picker samples valid `info_player_teamspawn` entities for the
-bot's team and falls back to a valid `info_player_start` when a map has no
-team spawn entry. It never invents a free-world coordinate. The teleport runs
+The location picker samples Titan's cached navigation hiding spots once per map,
+rejects points in `func_respawnroom` volumes, snaps candidates to ground, and
+traces the complete scaled player hull against solid geometry and occupied
+actors. If the optional EntControl navigation extension is unavailable, it
+leaves the bot at the MvM director's original location. The teleport runs
 after the MvM spawn event so the bot remains part of the original wave.
 
 The arrival cue uses `teleporter_mvm_bot` for the spawn window only. The

@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $PSScriptRoot
 $compiler = Join-Path $SourceModRoot "addons/sourcemod/scripting/spcomp.exe"
 if (-not (Test-Path $compiler)) {
   $compiler = Join-Path $SourceModRoot "addons/sourcemod/scripting/spcomp"
@@ -18,9 +19,36 @@ $includeRoot = Join-Path $sourceRoot "include"
 $trailsInclude = Join-Path $sourceRoot "third_party/trails-chroma/include"
 $dropWeaponRoot = Join-Path $sourceRoot "third_party/dropweapon"
 $pluginRoot = "game/tf/addons/sourcemod/plugins"
+$navMeshCacheRoot = Join-Path $repoRoot ".vendor-cache/sourcepawn-navmesh"
+$navMeshSourceRoot = Join-Path $navMeshCacheRoot "addons/sourcemod/scripting"
+$navMeshIncludeRoot = Join-Path $navMeshSourceRoot "include"
+$navMeshSource = Join-Path $navMeshSourceRoot "navmesh.sp"
+$navMeshInclude = Join-Path $navMeshIncludeRoot "navmesh.inc"
 New-Item -ItemType Directory -Force -Path $pluginRoot | Out-Null
 
-$includeArgs = @("-i", $stockInclude, "-i", $includeRoot, "-i", $sourceRoot, "-i", $trailsInclude, "-i", $dropWeaponRoot)
+function Download-NavMeshSource([string]$uri, [string]$path) {
+  if ((Test-Path -LiteralPath $path) -and ((Get-Item -LiteralPath $path).Length -gt 0)) {
+    return
+  }
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+  Write-Host "Downloading SourcePawn NavMesh source"
+  Invoke-WebRequest -Uri $uri -OutFile $path -MaximumRedirection 5
+}
+
+$navMeshCommit = "2179f82ea57410a8840cef6f85b1f66e78f54657"
+Download-NavMeshSource "https://raw.githubusercontent.com/KitRifty/sourcepawn-navmesh/$navMeshCommit/addons/sourcemod/scripting/navmesh.sp" $navMeshSource
+Download-NavMeshSource "https://raw.githubusercontent.com/KitRifty/sourcepawn-navmesh/$navMeshCommit/addons/sourcemod/scripting/include/navmesh.inc" $navMeshInclude
+
+# SourcePawn 1.12 tightened function-type and float-return checking. Keep the
+# upstream parser pinned, but apply these three mechanical compatibility fixes
+# before compiling its standalone helper plugin.
+$navMeshText = [IO.File]::ReadAllText($navMeshSource)
+$navMeshText = $navMeshText.Replace("NavPathCostFunctor iCostFunction", "Function iCostFunction")
+$navMeshText = $navMeshText.Replace("view_as<NavPathCostFunctor>(GetNativeFunction(4))", "GetNativeFunction(4)")
+$navMeshText = $navMeshText.Replace("return g_TerrorNavMeshNavMaxViewDistance;", "return view_as<int>(g_TerrorNavMeshNavMaxViewDistance);")
+[IO.File]::WriteAllText($navMeshSource, $navMeshText, [Text.UTF8Encoding]::new($false))
+
+$includeArgs = @("-i", $stockInclude, "-i", $includeRoot, "-i", $sourceRoot, "-i", $trailsInclude, "-i", $dropWeaponRoot, "-i", $navMeshIncludeRoot)
 
 function Compile-Plugin([string]$name, [string]$source) {
   $output = Join-Path $pluginRoot $name
@@ -32,6 +60,7 @@ function Compile-Plugin([string]$name, [string]$source) {
 }
 
 Compile-Plugin "renown.smx" (Join-Path $sourceRoot "renown.sp")
+Compile-Plugin "navmesh.smx" $navMeshSource
 Compile-Plugin "ghostmode.smx" (Join-Path $sourceRoot "third_party/ghostmode/ghostmode.sp")
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")
 Compile-Plugin "team_radar.smx" (Join-Path $sourceRoot "third_party/team-radar/team_radar.sp")

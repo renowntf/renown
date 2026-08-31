@@ -96,7 +96,7 @@ void SpawnObjectiveEngineer()
     SetEntityModel(bot, RENOWN_CIVILIAN_MODEL);
     SetObjectiveEngineerHealth(bot);
     float origin[3];
-    if (FindRandomDefenderSpawnOrigin(origin))
+    if (FindRandomDefenderSpawnOrigin(origin, bot))
     {
         TeleportEntity(bot, origin, NULL_VECTOR, NULL_VECTOR);
     }
@@ -116,30 +116,9 @@ void SetObjectiveEngineerHealth(int bot)
     SetEntProp(bot, Prop_Send, "m_iHealth", health);
 }
 
-bool FindRandomDefenderSpawnOrigin(float origin[3])
+bool FindRandomDefenderSpawnOrigin(float origin[3], int ignoreEntity = -1)
 {
-    int spawns[64];
-    int count = 0;
-    int entity = -1;
-    while ((entity = FindEntityByClassname(entity, "info_player_teamspawn")) != -1 && count < sizeof(spawns))
-    {
-        if (HasEntProp(entity, Prop_Send, "m_iTeamNum"))
-        {
-            int team = GetEntProp(entity, Prop_Send, "m_iTeamNum");
-            if (team != 0 && team != view_as<int>(TFTeam_Red))
-            {
-                continue;
-            }
-        }
-        spawns[count++] = entity;
-    }
-    if (count == 0)
-    {
-        return false;
-    }
-    GetEntPropVector(spawns[GetRandomInt(0, count - 1)], Prop_Send, "m_vecOrigin", origin);
-    origin[2] += 8.0;
-    return true;
+    return FindRenownSafeSpawnOrigin(origin, view_as<int>(TFTeam_Red), ignoreEntity, 1.0);
 }
 
 bool IsObjectiveBot(int client)

@@ -14,10 +14,13 @@
 #tryinclude <SteamWorks>
 #tryinclude <ripext>
 #tryinclude <tf2attributes>
+#tryinclude <entcontrol>
+#tryinclude <navmesh>
 
 #include "renown/common.inc"
 #include "renown/sounds.inc"
 #include "renown/announcements.inc"
+#include "renown/spawn_safety.inc"
 #include "renown/database.inc"
 #include "renown/progression.inc"
 #include "renown/contracts.inc"
@@ -52,6 +55,7 @@ public void OnPluginStart()
     g_ReviveMarkers = new ArrayList(4);
     g_SpellDrops = new ArrayList(3);
     g_Skeletons = new ArrayList();
+    g_RenownSpawnLocations = new ArrayList(4);
     for (int client = 1; client <= MaxClients; client++)
     {
         g_TopdownCamera[client] = INVALID_ENT_REFERENCE;
@@ -82,9 +86,11 @@ public void OnPluginEnd()
         ResetRenownTopdownCamera(client);
     }
     FinishRenownRun(false);
+    PersistRenownSpawnLocations();
     FlushAllPlayers();
     KillRenownModeTimers();
     delete g_Database;
+    delete g_RenownSpawnLocations;
 }
 
 public void OnMapStart()
@@ -96,6 +102,7 @@ public void OnMapStart()
 public void OnMapEnd()
 {
     FinishRenownRun(false);
+    PersistRenownSpawnLocations();
     FlushAllPlayers();
     StopTeamObjectives();
 }
@@ -103,6 +110,7 @@ public void OnMapEnd()
 public void OnConfigsExecuted()
 {
     ApplyRenownConfiguration();
+    QueueExpeditionAutoReadyAll();
 }
 
 public void OnClientPutInServer(int client)

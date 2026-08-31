@@ -3,6 +3,11 @@
 #endif
 #define _RENOWN_TOPDOWN_INCLUDED
 
+#define RENOWN_CAMERA_DISTANCE 160.0
+#define RENOWN_CAMERA_SHOULDER 44.0
+#define RENOWN_CAMERA_HEIGHT 18.0
+#define RENOWN_CAMERA_COLLISION_PADDING 8.0
+
 void ResetRenownTopdownCamera(int client)
 {
     if (client < 1 || client > MaxClients || !IsClientInGame(client))
@@ -10,15 +15,14 @@ void ResetRenownTopdownCamera(int client)
         return;
     }
     SetClientViewEntity(client, client);
-    if (IsPlayerAlive(client))
+    if (HasEntProp(client, Prop_Send, "m_nForceTauntCam"))
     {
-        SetEntityMoveType(client, MOVETYPE_WALK);
+        SetEntProp(client, Prop_Send, "m_nForceTauntCam", 0);
     }
-    SetVariantInt(0);
-    AcceptEntityInput(client, "SetForcedTauntCam");
     int camera = EntRefToEntIndex(g_TopdownCamera[client]);
     if (camera != INVALID_ENT_REFERENCE && IsValidEntity(camera))
     {
+        AcceptEntityInput(camera, "Disable");
         AcceptEntityInput(camera, "Kill");
     }
     g_TopdownCamera[client] = INVALID_ENT_REFERENCE;
@@ -34,8 +38,15 @@ void EnsureRenownTopdownCamera(int client)
             return;
         }
     }
-    int camera = CreateEntityByName("info_target");
-    if (camera == -1 || !DispatchSpawn(camera) || !IsValidEntity(camera))
+
+    int camera = CreateEntityByName("point_viewcontrol");
+    if (camera == -1)
+    {
+        return;
+    }
+    DispatchKeyValue(camera, "targetname", "renown_shoulder_camera");
+    DispatchKeyValue(camera, "spawnflags", "1");
+    if (!DispatchSpawn(camera) || !IsValidEntity(camera))
     {
         if (IsValidEntity(camera))
         {
@@ -43,7 +54,7 @@ void EnsureRenownTopdownCamera(int client)
         }
         return;
     }
-    DispatchKeyValue(camera, "targetname", "renown_topdown_camera");
+    ActivateEntity(camera);
     SetEntityMoveType(camera, MOVETYPE_NOCLIP);
     SetEntityRenderMode(camera, RENDER_NONE);
     g_TopdownCamera[client] = EntIndexToEntRef(camera);
@@ -63,6 +74,7 @@ void TickRenownTopdownCamera()
         }
         return;
     }
+
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!IsRenownPlayer(client) || !IsClientInGame(client))
@@ -74,27 +86,60 @@ void TickRenownTopdownCamera()
             ResetRenownTopdownCamera(client);
             continue;
         }
+
         EnsureRenownTopdownCamera(client);
         int camera = EntRefToEntIndex(g_TopdownCamera[client]);
         if (camera == INVALID_ENT_REFERENCE || !IsValidEntity(camera))
         {
             continue;
         }
-        float playerOrigin[3], eyeAngles[3], cameraOrigin[3], cameraAngles[3];
-        GetClientAbsOrigin(client, playerOrigin);
+
+        float eyeOrigin[3], eyeAngles[3], orbitAngles[3];
+        float viewForward[3], viewRight[3], desiredOrigin[3], cameraOrigin[3];
+        GetClientEyePosition(client, eyeOrigin);
         GetClientEyeAngles(client, eyeAngles);
-        float yaw = eyeAngles[1] + 45.0;
-        float yawRadians = yaw * 3.14159265 / 180.0;
-        cameraOrigin[0] = playerOrigin[0] - Cosine(yawRadians) * 260.0;
-        cameraOrigin[1] = playerOrigin[1] - Sine(yawRadians) * 260.0;
-        cameraOrigin[2] = playerOrigin[2] + 350.0;
-        cameraAngles[0] = 54.0;
-        cameraAngles[1] = yaw;
-        cameraAngles[2] = 0.0;
-        TeleportEntity(camera, cameraOrigin, cameraAngles, NULL_VECTOR);
+        orbitAngles = eyeAngles;
+        orbitAngles[0] = 0.0;
+        GetAngleVectors(orbitAngles, viewForward, viewRight, NULL_VECTOR);
+
+        // Positive right-side shoulder offset puts the character on the
+        // screen's left, matching the Fortnite-style over-the-shoulder view.
+        desiredOrigin[0] = eyeOrigin[0] - viewForward[0] * RENOWN_CAMERA_DISTANCE + viewRight[0] * RENOWN_CAMERA_SHOULDER;
+        desiredOrigin[1] = eyeOrigin[1] - viewForward[1] * RENOWN_CAMERA_DISTANCE + viewRight[1] * RENOWN_CAMERA_SHOULDER;
+        desiredOrigin[2] = eyeOrigin[2] + RENOWN_CAMERA_HEIGHT;
+        ResolveRenownCameraCollision(client, eyeOrigin, desiredOrigin, cameraOrigin);
+
+        TeleportEntity(camera, cameraOrigin, eyeAngles, NULL_VECTOR);
+        AcceptEntityInput(camera, "Enable", client);
         SetClientViewEntity(client, camera);
-        SetEntityMoveType(client, MOVETYPE_WALK);
-        SetVariantInt(1);
-        AcceptEntityInput(client, "SetForcedTauntCam");
+        if (HasEntProp(client, Prop_Send, "m_nForceTauntCam"))
+        {
+            SetEntProp(client, Prop_Send, "m_nForceTauntCam", 1);
+        }
+    }
+}
+
+void ResolveRenownCameraCollision(int client, const float target[3], const float desired[3], float resolved[3])
+{
+    float cameraMins[3] = { -4.0, -4.0, -4.0 };
+    float cameraMaxs[3] = { 4.0, 4.0, 4.0 };
+    Handle trace = TR_TraceHullFilterEx(target, desired, cameraMins, cameraMaxs, MASK_SOLID, RenownSpawnTraceFilter, client);
+    if (!TR_DidHit(trace))
+    {
+        resolved = desired;
+        delete trace;
+        return;
+    }
+
+    TR_GetEndPosition(resolved, trace);
+    delete trace;
+    float direction[3];
+    SubtractVectors(desired, target, direction);
+    if (GetVectorLength(direction) > 0.01)
+    {
+        NormalizeVector(direction, direction);
+        resolved[0] -= direction[0] * RENOWN_CAMERA_COLLISION_PADDING;
+        resolved[1] -= direction[1] * RENOWN_CAMERA_COLLISION_PADDING;
+        resolved[2] -= direction[2] * RENOWN_CAMERA_COLLISION_PADDING;
     }
 }

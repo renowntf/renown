@@ -5,12 +5,20 @@ existing MvM population and wave resources; the Renown plugin never creates a
 fake enemy for a threat tier. On `player_spawn`, it rolls a Civilian →
 Freelance → Mercenary → Commando → Assassin → Elite variant, applies the
 server-side health/size/movement/attack tuning, and can teleport that same MvM
-bot to a randomly selected valid team spawn. The `teleporter_mvm_bot` particle
+bot to a random cached navigation hiding spot from the playable map. Accepted
+positions are persisted per map in SQLite and reused only after revalidation.
+The spawn
+selector traces the full scaled player hull against solid world geometry and
+actors, snaps the candidate to nearby ground, and skips blocked/occupied
+locations. The
+`teleporter_mvm_bot` particle
 exists only during the arrival cue.
 
-The default Renown camera is a server-side top-down/isometric follow view
-(`renown_topdown_camera 1`) built with `SetClientViewEntity`; set the cvar to
-`0` when a server wants the normal TF2 camera. Civilian escort bots use
+The default Renown camera is a server-side shoulder third-person follow view
+(`renown_topdown_camera 1`) built with `point_viewcontrol`, `SetClientViewEntity`,
+and the `m_nForceTauntCam` third-person flag; the positive right-side shoulder
+offset keeps the character to the left of the reticle. It is not the TF2 taunt
+camera. Set the cvar to `0` when a server wants the normal TF2 camera. Civilian escort bots use
 `models/player/civilian/civilian.mdl`, with its Titan-server material/model
 downloads precached at map start.
 
@@ -21,6 +29,11 @@ downloads precached at map start.
 - MvM maps and any subscribed Workshop dependencies for the rotations.
 - `tf2attributes` for the Solemn Vow enemy-health view and tier combat
   attributes.
+- LeGone's EntControl navigation extension (optional preferred provider for
+  Renown's random playable-area threat arrivals; it supplies the
+  Titan-compatible `EC_Nav_*` cache natives).
+- The build also ships the GPL-3.0 SourcePawn NavMesh parser as `navmesh.smx`
+  so random playable-area arrivals still work when EntControl is not installed.
 - `sm-ripext` (REST in Pawn) for signed JSON sync, server contract config, and
   secure MOTD auto-auth. Without it, SQLite tracking still works.
 

@@ -185,48 +185,56 @@ public Action Timer_RandomizeThreatSpawn(Handle timer, any userid)
     }
 
     float origin[3];
-    if (GetConVarBool(g_CvarRandomizeVariantSpawns) && FindRandomThreatSpawnOrigin(origin))
+    if (GetConVarBool(g_CvarRandomizeVariantSpawns) && FindRandomThreatSpawnOrigin(origin, bot))
     {
         TeleportEntity(bot, origin, NULL_VECTOR, NULL_VECTOR);
+        QueueThreatGroundCheck(bot);
     }
     SpawnMvmTeleport(bot);
     return Plugin_Stop;
 }
 
-bool FindRandomThreatSpawnOrigin(float origin[3])
+void QueueThreatGroundCheck(int bot, int attempt = 0)
 {
-    int spawns[128];
-    int count = 0;
-    int entity = -1;
-    while ((entity = FindEntityByClassname(entity, "info_player_teamspawn")) != -1 && count < sizeof(spawns))
+    if (!IsThreatClient(bot))
     {
-        if (HasEntProp(entity, Prop_Send, "m_iTeamNum"))
-        {
-            int team = GetEntProp(entity, Prop_Send, "m_iTeamNum");
-            if (team != 0 && team != view_as<int>(TFTeam_Blue))
-            {
-                continue;
-            }
-        }
-        spawns[count++] = entity;
+        return;
     }
-    if (count == 0)
+    int data = (GetClientUserId(bot) << 3) | attempt;
+    CreateTimer(0.15, Timer_VerifyThreatSpawn, data, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_VerifyThreatSpawn(Handle timer, any data)
+{
+    int attempt = data & 7;
+    int bot = GetClientOfUserId(data >> 3);
+    if (!IsThreatClient(bot) || (GetEntityFlags(bot) & FL_ONGROUND) != 0)
     {
-        entity = -1;
-        while ((entity = FindEntityByClassname(entity, "info_player_start")) != -1 && count < sizeof(spawns))
-        {
-            spawns[count++] = entity;
-        }
+        return Plugin_Stop;
     }
-    if (count == 0)
+    if (attempt >= 3)
     {
-        return false;
+        LogError("Renown could not settle threat bot %d on a ground-valid nav position after %d retries", bot, attempt);
+        return Plugin_Stop;
     }
 
-    int selected = spawns[GetRandomInt(0, count - 1)];
-    GetEntPropVector(selected, Prop_Send, "m_vecOrigin", origin);
-    origin[2] += 8.0;
-    return true;
+    float origin[3];
+    if (FindRandomThreatSpawnOrigin(origin, bot))
+    {
+        TeleportEntity(bot, origin, NULL_VECTOR, NULL_VECTOR);
+        QueueThreatGroundCheck(bot, attempt + 1);
+    }
+    return Plugin_Stop;
+}
+
+bool FindRandomThreatSpawnOrigin(float origin[3], int ignoreEntity = -1)
+{
+    float scale = 1.0;
+    if (ignoreEntity >= 1 && ignoreEntity <= MaxClients && IsClientInGame(ignoreEntity) && HasEntProp(ignoreEntity, Prop_Send, "m_flModelScale"))
+    {
+        scale = GetEntPropFloat(ignoreEntity, Prop_Send, "m_flModelScale");
+    }
+    return FindRandomRenownNavSpawnOrigin(origin, ignoreEntity, scale);
 }
 
 void SpawnMvmTeleport(int client)

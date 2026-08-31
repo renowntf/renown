@@ -14,6 +14,7 @@ void CreateRenownModeConVars()
     g_CvarMissionId = CreateConVar("renown_mission_id", "auto", "Current Mission/run ID; auto derives it from map and mode");
     g_CvarExpeditionAutostart = CreateConVar("renown_expedition_autostart", "1", "Start Expedition pressure waves on non-MvM maps", FCVAR_NOTIFY);
     g_CvarExpeditionUnlimitedAmmo = CreateConVar("renown_expedition_unlimited_ammo", "1", "Give Expedition players unlimited ammo", FCVAR_NOTIFY);
+    g_CvarExpeditionAutoReady = CreateConVar("renown_expedition_auto_ready", "1", "Automatically ready all human players when an Expedition MvM run is waiting to start", FCVAR_NOTIFY);
     g_CvarExpeditionRegenDelay = CreateConVar("renown_expedition_regen_delay", "4.0", "Seconds without damage before Expedition regen begins");
     g_CvarExpeditionRegenRate = CreateConVar("renown_expedition_regen_rate", "18.0", "Expedition health regenerated per second");
     g_CvarExpeditionPressureInterval = CreateConVar("renown_expedition_pressure_interval", "25.0", "Seconds between hidden GameType 6 pressure flag teleports");
@@ -22,11 +23,12 @@ void CreateRenownModeConVars()
     g_CvarReviveRadius = CreateConVar("renown_revive_radius", "96.0", "Radius around a grave/revive marker where hunters contribute");
     g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "10", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
     g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "32", "MvM max connected slots, including robot reservations", FCVAR_NOTIFY);
-    g_CvarTopdownCamera = CreateConVar("renown_topdown_camera", "1", "Enable the server-side top-down/isometric camera; set to 0 for the normal TF2 view", FCVAR_NOTIFY);
+    g_CvarTopdownCamera = CreateConVar("renown_topdown_camera", "1", "Enable the server-side Fortnite-style shoulder third-person camera; set to 0 for the normal TF2 view", FCVAR_NOTIFY);
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
     g_CvarMvmMaxConnectedPlayers = FindConVar("tf_mvm_max_connected_players");
+    g_CvarMvmMinPlayers = FindConVar("tf_mvm_min_players_to_start");
     g_CvarMvmEndless = FindConVar("tf_mvm_endless_force_on");
 }
 
@@ -38,6 +40,7 @@ void RenownMapStart()
     RenownSpellsMapStart();
     RenownSkeletonsMapStart();
     GetCurrentMap(g_CurrentMap, sizeof(g_CurrentMap));
+    InitializeRenownSpawnCache();
     g_Wave = 0;
     g_RunActive = false;
     g_CustomThreatLoop = false;
@@ -57,6 +60,11 @@ void RenownMapStart()
         KillTimer(g_ObjectiveTimer);
         g_ObjectiveTimer = null;
     }
+    if (g_SpawnCacheTimer != null)
+    {
+        KillTimer(g_SpawnCacheTimer);
+        g_SpawnCacheTimer = null;
+    }
 
     RemovePressureFlag();
     RestoreExpeditionBombObjective();
@@ -70,6 +78,7 @@ void RenownMapStart()
     }
     PrecacheRenownGemModels();
     ShowRenownSeasonalAnnouncement();
+    g_SpawnCacheTimer = CreateTimer(5.0, Timer_RenownSpawnCache, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 
     char configuredMode[24];
     GetConVarString(g_CvarMode, configuredMode, sizeof(configuredMode));
@@ -145,6 +154,11 @@ void KillRenownModeTimers()
         KillTimer(g_ObjectiveTimer);
         g_ObjectiveTimer = null;
     }
+    if (g_SpawnCacheTimer != null)
+    {
+        KillTimer(g_SpawnCacheTimer);
+        g_SpawnCacheTimer = null;
+    }
     if (g_ObjectiveBotTimer != null)
     {
         KillTimer(g_ObjectiveBotTimer);
@@ -189,6 +203,7 @@ public Action Timer_ExpeditionRules(Handle timer)
         }
         if (GetConVarBool(g_CvarExpeditionUnlimitedAmmo))
         {
+            ApplyExpeditionAmmoRegen(client);
             RefillPlayerAmmo(client);
         }
         if (now - g_LastDamageTime[client] < delay)
@@ -302,8 +317,34 @@ void RefillPlayerAmmo(int client)
     }
 }
 
+void ApplyExpeditionAmmoRegen(int client)
+{
+#if defined _tf2attributes_included
+    if (!IsRenownPlayer(client) || !IsPlayerAlive(client))
+    {
+        return;
+    }
+
+    // Attribute 112 is an on-wearer percentage that replenishes reserved ammo
+    // every five seconds. 100% plus the server refill loop makes the Expedition
+    // rule reliable even for weapons whose client ammo HUD lags behind.
+    Address current = TF2Attrib_GetByDefIndex(client, RENOWN_EXPEDITION_AMMO_REGEN_ATTRIBUTE);
+    if (current == Address_Null || FloatAbs(TF2Attrib_GetValue(current) - RENOWN_EXPEDITION_AMMO_REGEN_VALUE) > 0.01)
+    {
+        if (TF2Attrib_SetByDefIndex(client, RENOWN_EXPEDITION_AMMO_REGEN_ATTRIBUTE, RENOWN_EXPEDITION_AMMO_REGEN_VALUE))
+        {
+            TF2Attrib_ClearCache(client);
+        }
+    }
+#endif
+}
+
 void ApplyMvMPlayerLimits()
 {
+    if (g_CvarMvmMinPlayers != null)
+    {
+        SetConVarInt(g_CvarMvmMinPlayers, 1, true, true);
+    }
     if (!IsMvMMap())
     {
         return;
@@ -336,6 +377,61 @@ void ApplyMvMPlayerLimits()
     {
         LogError("Renown requested %d MvM players but MaxClients=%d; launch the server with +maxplayers 32 or higher", players, MaxClients);
     }
+}
+
+void QueueExpeditionAutoReady(int client)
+{
+    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsMvMMap() || !IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+    {
+        return;
+    }
+    CreateTimer(1.0, Timer_AutoReadyExpeditionPlayer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+void QueueExpeditionAutoReadyAll()
+{
+    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsMvMMap())
+    {
+        return;
+    }
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        QueueExpeditionAutoReady(client);
+    }
+}
+
+public Action Timer_AutoReadyExpeditionPlayer(Handle timer, any userid)
+{
+    int client = GetClientOfUserId(userid);
+    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsMvMMap() || !IsRenownPlayer(client))
+    {
+        return Plugin_Stop;
+    }
+
+    int required = 1;
+    if (g_CvarMvmMinPlayers != null)
+    {
+        required = GetConVarInt(g_CvarMvmMinPlayers);
+        if (required < 1)
+        {
+            required = 1;
+        }
+    }
+    int readyPlayers = 0;
+    for (int player = 1; player <= MaxClients; player++)
+    {
+        if (IsRenownPlayer(player) && GetClientTeam(player) == view_as<int>(TFTeam_Red))
+        {
+            readyPlayers++;
+        }
+    }
+    if (readyPlayers < required)
+    {
+        return Plugin_Stop;
+    }
+
+    FakeClientCommand(client, "tournament_player_readystate 1");
+    return Plugin_Stop;
 }
 
 void DisableExpeditionBombObjective()

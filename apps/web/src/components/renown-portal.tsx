@@ -1837,20 +1837,22 @@ function Tf2MenuButton({
 	onClick: () => void;
 }) {
 	return (
-		<button
-			aria-current={active ? "page" : undefined}
-			className={`tf2-menu-button ${active ? "is-active" : ""}`}
-			onClick={onClick}
-			type="button"
-		>
-			<span className="tf2-menu-button__icon">
-				<Icon aria-hidden="true" />
-			</span>
-			<span className="tf2-menu-button__copy">
-				<strong>{label}</strong>
-				{detail ? <small>{detail}</small> : null}
-			</span>
-		</button>
+		<div className="tf2-menu-button-shadow">
+			<button
+				aria-current={active ? "page" : undefined}
+				className={`tf2-menu-button ${active ? "is-active" : ""}`}
+				onClick={onClick}
+				type="button"
+			>
+				<span className="tf2-menu-button__icon">
+					<Icon aria-hidden="true" />
+				</span>
+				<span className="tf2-menu-button__copy">
+					<strong>{label}</strong>
+					{detail ? <small>{detail}</small> : null}
+				</span>
+			</button>
+		</div>
 	);
 }
 
@@ -2159,7 +2161,7 @@ export default function RenownPortal({
 							<span className="renown-wordmark__inline-crown">
 								<Crown aria-hidden="true" />
 							</span>
-							<span className="renown-wordmark__dot">.tf</span>
+							<span className="renown-wordmark__suffix">TF</span>
 						</button>
 						<span className="tf2-beta-badge">BETA</span>
 					</div>

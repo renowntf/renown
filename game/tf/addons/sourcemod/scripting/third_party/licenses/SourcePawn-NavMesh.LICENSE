@@ -1,0 +1,5 @@
+SourcePawn NavMesh is fetched at build time from:
+https://github.com/KitRifty/sourcepawn-navmesh
+
+License: GNU General Public License v3.0.
+The exact upstream license is available in that repository's LICENSE file.

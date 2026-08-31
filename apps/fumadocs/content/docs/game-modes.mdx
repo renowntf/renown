@@ -3,7 +3,7 @@ title: Game modes
 description: How Renown turns TF2 MvM and normal maps into a top-down/isometric PvE game.
 ---
 
-Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules underneath a top-down/isometric co-op experience. The plugin enables a follow camera by default through `renown_topdown_camera 1`, using a server-created `info_target` and `SetClientViewEntity`; set it to `0` to return to the normal TF2 view. The plugin stays server-authoritative and does not replace the MvM population director.
+Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules underneath a top-down/isometric co-op experience. The plugin enables a Fortnite-style shoulder third-person follow camera by default through `renown_topdown_camera 1`, using a server-created `point_viewcontrol`, `SetClientViewEntity`, and the direct `m_nForceTauntCam` third-person flag; set it to `0` to return to the normal TF2 view. The camera sits to the player's right so the character reads on the screen's left, and collision tracing shortens the camera boom when a wall is behind the player. The plugin stays server-authoritative and does not replace the MvM population director.
 
 ## Mode overview
 
@@ -17,15 +17,15 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 
 Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the party holds through eight waves, and a boss cache closes the run.
 
-The Mission mode reuses the map's existing MvM population and wave resources. Renown does not manufacture enemy bots. When an existing Blue MvM bot spawns, the plugin can roll a variant, apply health, size, movement, and attack-speed tuning, and teleport that same bot to a random valid team spawn. This preserves the official wave composition while adding rare pressure.
+The Mission mode reuses the map's existing MvM population and wave resources. Renown does not manufacture enemy bots. When an existing Blue MvM bot spawns, the plugin can roll a variant, apply health, size, movement, and attack-speed tuning, and teleport that same bot to a random cached navigation hiding spot. This preserves the official wave composition while adding rare pressure.
 
-The location is selected after `player_spawn` from valid `info_player_teamspawn` entities for the bot's team, with `info_player_start` as a map-safe fallback. Renown never chooses an arbitrary coordinate. The MvM wave keeps ownership of the bot's route and lifecycle after the teleport.
+The location is selected after `player_spawn` from Titan's cached navigation hiding spots, populated once per map through `EC_Nav_CachePositions`. Accepted ground-snapped positions are deduplicated and saved in the server's `renown_spawn_locations` SQLite table; a small background sampler adds more known-good locations over time. Every reuse rechecks the `func_respawnroom` volume, ground hit, scaled player hull, and `FL_ONGROUND` state. Renown never chooses a staging-room spawn or an arbitrary coordinate. If both nav providers are unavailable, Renown leaves the bot at the MvM director's original location instead of guessing.
 
 ## Expeditions
 
 Expeditions are the infinite mode. They have no bomb and no hatch objective. The wave counter never reaches a victory state; a run ends when the party wipes, leaves, or an operator stops it.
 
-- Ammo is unlimited.
+- Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living hunter and keeps a server-side reserve refill as a fallback.
 - Health regenerates after a short period without incoming damage.
 - A hidden `item_teamflag` with Game Type `6` is teleported to a random hunter as temporary pressure; it is not a bomb.
 - Team objectives loop forever. A current example asks the party to protect two extra-health Engineer defenders while they earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.

@@ -14,6 +14,7 @@ $files = @()
 if (-not $RotationOnly) {
   $files = @(
   "game/tf/addons/sourcemod/plugins/renown.smx",
+  "game/tf/addons/sourcemod/plugins/navmesh.smx",
   "game/tf/addons/sourcemod/plugins/AllClassReviveMarker.smx",
   "game/tf/addons/sourcemod/plugins/ghostmode.smx",
   "game/tf/addons/sourcemod/plugins/trails-chroma.smx",

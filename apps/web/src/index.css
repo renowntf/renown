@@ -137,7 +137,7 @@ a:focus-visible {
 	clip-path: polygon(0 0, 88% 0, 100% 100%, 12% 100%);
 }
 
-.renown-wordmark__dot {
+.renown-wordmark__suffix {
 	color: var(--renown-red-bright);
 }
 
@@ -4118,7 +4118,15 @@ body {
 .spell-shop-slots button,
 .text-button {
 	border-radius: var(--radius-sm);
-	clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+
+.tf2-menu-button-shadow {
+	display: block;
+	width: 100%;
+	border-radius: var(--radius-sm);
+	background: rgba(41, 37, 38, 0.46);
+	box-shadow: 0 4px 0 rgba(41, 37, 38, 0.78);
 }
 
 /* Full-screen game menu shell. The landing page is intentionally not a
@@ -4263,11 +4271,10 @@ body {
 	background: linear-gradient(180deg, #ebe2ca 0%, #c5bba5 48%, #9a9080 100%);
 	border: 1px solid #292526;
 	border-radius: var(--radius-sm);
-	clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	box-shadow:
 		inset 0 1px 0 rgba(255, 255, 255, 0.48),
-		inset 0 -2px 0 rgba(41, 37, 38, 0.24),
-		0 1px 0 rgba(235, 226, 202, 0.38);
+		inset 0 -2px 0 rgba(41, 37, 38, 0.24);
 	transition:
 		transform 140ms ease-out,
 		background 140ms ease-out,
@@ -4446,7 +4453,7 @@ body {
 	background: linear-gradient(180deg, #ebe2ca, #a9a08f);
 	border: 1px solid #292526;
 	border-radius: var(--radius-sm);
-	clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46);
 	transition:
 		transform 140ms ease-out,
@@ -4544,7 +4551,7 @@ body {
 	background: linear-gradient(180deg, #5e9631, #4c6b22 58%, #354b18);
 	border: 1px solid #ebe2ca;
 	border-radius: var(--radius-sm);
-	clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	box-shadow:
 		inset 0 1px 0 rgba(235, 226, 202, 0.45),
 		0 2px 0 rgba(41, 37, 38, 0.5);
@@ -4724,7 +4731,7 @@ body {
 	background: linear-gradient(180deg, #ebe2ca, #9a9080);
 	border: 1px solid #292526;
 	border-radius: var(--radius-sm);
-	clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44);
 	transition:
 		transform 140ms ease-out,
