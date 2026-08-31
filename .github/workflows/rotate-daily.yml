@@ -1,0 +1,38 @@
+name: Renown daily map rotation
+
+on:
+  schedule:
+    - cron: "7 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - name: Generate UTC daily and weekly cycle files
+        run: bun tools/generate-map-rotation.ts
+      - name: Update Expeditions mapcycle
+        shell: pwsh
+        env:
+          FTP_HOST: \${{ secrets.RENOWN_EXPEDITIONS_FTP_HOST }}
+          FTP_PORT: \${{ secrets.RENOWN_EXPEDITIONS_FTP_PORT }}
+          FTP_USER: \${{ secrets.RENOWN_EXPEDITIONS_FTP_USER }}
+          FTP_PASSWORD: \${{ secrets.RENOWN_EXPEDITIONS_FTP_PASSWORD }}
+          FTP_ROOT: \${{ secrets.RENOWN_EXPEDITIONS_FTP_ROOT }}
+        run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -RotationOnly -RotationFile game/tf/rotations/mapcycle_expeditions.txt -RotationRemotePath game/tf/mapcycle.txt
+      - name: Update Missions mapcycle
+        shell: pwsh
+        env:
+          FTP_HOST: \${{ secrets.RENOWN_MISSIONS_FTP_HOST }}
+          FTP_PORT: \${{ secrets.RENOWN_MISSIONS_FTP_PORT }}
+          FTP_USER: \${{ secrets.RENOWN_MISSIONS_FTP_USER }}
+          FTP_PASSWORD: \${{ secrets.RENOWN_MISSIONS_FTP_PASSWORD }}
+          FTP_ROOT: \${{ secrets.RENOWN_MISSIONS_FTP_ROOT }}
+        run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -RotationOnly -RotationFile game/tf/rotations/mapcycle_missions.txt -RotationRemotePath game/tf/mapcycle.txt

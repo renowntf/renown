@@ -7,7 +7,7 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 
 ## Mode overview
 
-| Mode | Map pool | Run shape | Squad size |
+| Mode | Map pool | Run shape | Party size |
 | --- | --- | --- | --- |
 | Missions | Official and Workshop MvM maps | Eight waves, a named boss, and a finish | Up to 10 hunters |
 | Expedition | Official and Workshop MvM maps | Infinite waves with no final wave | Up to 10 hunters |
@@ -15,7 +15,7 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 
 ## Missions
 
-Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the squad holds through eight waves, and a boss cache closes the run.
+Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the party holds through eight waves, and a boss cache closes the run.
 
 The Mission mode reuses the map's existing MvM population and wave resources. Renown does not manufacture enemy bots. When an existing Blue MvM bot spawns, the plugin can roll a variant, apply health, size, movement, and attack-speed tuning, and teleport that same bot to a random valid team spawn. This preserves the official wave composition while adding rare pressure.
 
@@ -23,12 +23,12 @@ The location is selected after `player_spawn` from valid `info_player_teamspawn`
 
 ## Expeditions
 
-Expeditions are the infinite mode. They have no bomb and no hatch objective. The wave counter never reaches a victory state; a run ends when the squad wipes, leaves, or an operator stops it.
+Expeditions are the infinite mode. They have no bomb and no hatch objective. The wave counter never reaches a victory state; a run ends when the party wipes, leaves, or an operator stops it.
 
 - Ammo is unlimited.
 - Health regenerates after a short period without incoming damage.
 - A hidden `item_teamflag` with Game Type `6` is teleported to a random hunter as temporary pressure; it is not a bomb.
-- Team objectives loop forever. A current example asks the squad to protect two extra-health Engineer defenders while they earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
+- Team objectives loop forever. A current example asks the party to protect two extra-health Engineer defenders while they earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
 - Random 2x credit events can appear in any mode, including Expeditions. The server records the event scope and time window, and the MOTD, portal, and chat announce it so players can join while it is live.
 
 The `teleporter_mvm_bot` particle is shown only during a tiered bot's arrival window. The particle is removed after the bot is placed; it is not a permanent aura.

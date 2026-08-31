@@ -3,11 +3,16 @@ param(
   [Parameter(Mandatory = $true)][int]$FtpPort,
   [Parameter(Mandatory = $true)][string]$FtpUser,
   [Parameter(Mandatory = $true)][string]$FtpPassword,
-  [string]$RemoteRoot = "/"
+  [string]$RemoteRoot = "/",
+  [string]$RotationFile,
+  [string]$RotationRemotePath = "game/tf/mapcycle.txt",
+  [switch]$RotationOnly
 )
 
 $ErrorActionPreference = "Stop"
-$files = @(
+$files = @()
+if (-not $RotationOnly) {
+  $files = @(
   "game/tf/addons/sourcemod/plugins/renown.smx",
   "game/tf/addons/sourcemod/plugins/AllClassReviveMarker.smx",
   "game/tf/addons/sourcemod/plugins/ghostmode.smx",
@@ -38,8 +43,13 @@ $files = @(
   "game/tf/cfg/sourcemod/stamina.cfg",
   "game/tf/addons/sourcemod/translations/ghostmode.phrases.txt",
   "game/tf/materials/trails/beam_01.vmt",
-  "game/tf/materials/trails/beam_01.vtf"
-)
+    "game/tf/materials/trails/beam_01.vtf"
+  )
+}
+
+if ($RotationOnly -and [string]::IsNullOrWhiteSpace($RotationFile)) {
+  throw "RotationOnly requires -RotationFile"
+}
 
 function Get-FtpUri([string]$relativePath) {
   $normalizedRoot = $RemoteRoot.Trim("/")
@@ -84,6 +94,22 @@ function Ensure-FtpDirectory([string]$relativeDirectory) {
   }
 }
 
+function Upload-FtpFile([string]$localPath, [string]$remotePath, [string]$displayPath) {
+  Ensure-FtpDirectory (Split-Path -Parent $remotePath).Replace([IO.Path]::DirectorySeparatorChar, "/")
+  $request = [Net.FtpWebRequest]::Create((Get-FtpUri $remotePath))
+  $request.Method = [Net.WebRequestMethods+Ftp]::UploadFile
+  $request.Credentials = [Net.NetworkCredential]::new($FtpUser, $FtpPassword)
+  $request.UseBinary = $true
+  $request.UsePassive = $true
+  $request.KeepAlive = $false
+  $bytes = [IO.File]::ReadAllBytes($localPath)
+  $request.ContentLength = $bytes.Length
+  $stream = $request.GetRequestStream()
+  try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+  $response = $request.GetResponse()
+  try { Write-Host "Uploaded $displayPath" } finally { $response.Dispose() }
+}
+
 foreach ($relativePath in $files) {
   $localPaths = @()
   if ($relativePath.EndsWith("/**")) {
@@ -102,20 +128,16 @@ foreach ($relativePath in $files) {
 
   foreach ($localPath in $localPaths) {
     $resolvedRelativePath = $localPath.Substring((Get-Location).Path.Length + 1).Replace([IO.Path]::DirectorySeparatorChar, "/")
-    Ensure-FtpDirectory (Split-Path -Parent $resolvedRelativePath).Replace([IO.Path]::DirectorySeparatorChar, "/")
-    $request = [Net.FtpWebRequest]::Create((Get-FtpUri $resolvedRelativePath))
-    $request.Method = [Net.WebRequestMethods+Ftp]::UploadFile
-    $request.Credentials = [Net.NetworkCredential]::new($FtpUser, $FtpPassword)
-    $request.UseBinary = $true
-    $request.UsePassive = $true
-    $request.KeepAlive = $false
-    $bytes = [IO.File]::ReadAllBytes($localPath)
-    $request.ContentLength = $bytes.Length
-    $stream = $request.GetRequestStream()
-    try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
-    $response = $request.GetResponse()
-    try { Write-Host "Uploaded $resolvedRelativePath" } finally { $response.Dispose() }
+    Upload-FtpFile $localPath $resolvedRelativePath $resolvedRelativePath
   }
+}
+
+if (-not [string]::IsNullOrWhiteSpace($RotationFile)) {
+  if (-not (Test-Path -LiteralPath $RotationFile)) {
+    throw "Missing rotation artifact: $RotationFile"
+  }
+  $rotationLocalPath = (Resolve-Path -LiteralPath $RotationFile).Path
+  Upload-FtpFile $rotationLocalPath $RotationRemotePath $RotationFile
 }
 
 Write-Host "FTP deployment completed without deleting or renaming existing remote files."

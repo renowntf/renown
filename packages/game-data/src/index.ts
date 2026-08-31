@@ -509,8 +509,8 @@ export const MAPS = [
 		id: "mvm_steeltrap",
 		label: "Steel Trap",
 		modes: ["rift", "expedition"],
-		origin: "Coal Town",
-		source: "official",
+		origin: "Community workshop staging",
+		source: "workshop",
 		threat: "Tight corners and tanks",
 	},
 	{
@@ -1072,6 +1072,18 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 		reward: { badge: "", bonusXp: 0, cosmetic: "", title: "" },
 		statKey: "revives",
 		title: "Steel Trap lifeline",
+	},
+	{
+		cadence: "daily",
+		description: "Pick up 2,400 MvM credits on Mannworks.",
+		goal: 2400,
+		id: "daily-mannworks-credits",
+		mapId: "mvm_mannworks",
+		mode: "expedition",
+		progress: 720,
+		reward: { badge: "", bonusXp: 0, cosmetic: "", title: "" },
+		statKey: "creditsCollected",
+		title: "Mannworks payroll",
 	},
 	{
 		cadence: "daily",
@@ -1826,16 +1838,16 @@ export const DEFAULT_RUNS: readonly RunSession[] = [
 	},
 ];
 
-const DAILY_MAP_IDS = [
+export const DAILY_MAP_IDS = [
 	"mvm_rottenburg",
 	"mvm_coaltown",
 	"mvm_bigrock",
 	"mvm_decoy",
 	"mvm_mannhattan",
 	"mvm_ghost_town",
-	"mvm_steeltrap",
+	"mvm_mannworks",
 ] as const;
-const WEEKLY_MISSION_IDS = [
+export const WEEKLY_MISSION_IDS = [
 	"weekly-mannworks-mission",
 	"weekly-bigrock-mission",
 ] as const;
@@ -1868,12 +1880,27 @@ function cycleItem<T>(items: readonly T[], index: number): T {
 export function findMapById(mapId: string): MapDefinition | undefined {
 	return MAPS.find((map) => map.id === mapId);
 }
+
+export function getDailyMapCycle(): readonly MapDefinition[] {
+	return DAILY_MAP_IDS.map((mapId) => {
+		const map = findMapById(mapId);
+		if (!map) {
+			throw new Error(`Daily map is not registered: ${mapId}`);
+		}
+		return map;
+	});
+}
+
 function findContractById(id: string): ContractDefinition {
 	const contract = CONTRACTS.find((entry) => entry.id === id);
 	if (!contract) {
 		throw new Error(`Unknown contract: ${id}`);
 	}
 	return contract;
+}
+
+export function getWeeklyMissionCycle(): readonly ContractDefinition[] {
+	return WEEKLY_MISSION_IDS.map(findContractById);
 }
 
 export function getDailyRotation(date: Date): DailyRotation {

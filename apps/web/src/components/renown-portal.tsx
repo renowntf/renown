@@ -29,7 +29,6 @@ import {
 	BadgeCheck,
 	BarChart3,
 	Boxes,
-	ChevronRight,
 	CircleDollarSign,
 	Crosshair,
 	Crown,
@@ -51,6 +50,8 @@ import {
 	Zap,
 } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { useEffect, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -113,48 +114,53 @@ const STAT_LABELS: Readonly<Record<StatKey, string>> = {
 	wavesCleared: "Waves cleared",
 };
 
-const TAB_ITEMS: readonly {
-	id: PortalTab;
-	label: string;
-	icon: typeof Radio;
-}[] = [
-	{ icon: Radio, id: "portal", label: "Play" },
-	{ icon: Swords, id: "arsenal", label: "Loadout" },
-	{ icon: Boxes, id: "locker", label: "Items" },
-	{ icon: BarChart3, id: "intel", label: "Stats" },
-	{ icon: ShoppingBag, id: "shop", label: "Mann Co." },
-];
-
 const numberFormatter = new Intl.NumberFormat("en-US");
-const MAP_SCREENSHOT_URLS: Readonly<Record<string, string>> = {
-	cp_badlands:
-		"https://wiki.teamfortress.com/w/images/6/6f/Badlands_%28Control_Point%29_overview.png",
-	koth_viaduct:
-		"https://wiki.teamfortress.com/w/images/5/58/Viaduct_overview.png",
-	mvm_bigrock:
-		"https://wiki.teamfortress.com/w/images/8/84/Bigrock_overview.png",
-	mvm_decoy: "https://wiki.teamfortress.com/w/images/e/e5/Decoy_overview.png",
-	mvm_ghost_town:
-		"https://wiki.teamfortress.com/w/images/9/90/Ghost_Town_overview.png",
-	mvm_mannhattan:
-		"https://wiki.teamfortress.com/w/images/b/bb/Mannhattan_overview.png",
-	mvm_mannworks:
-		"https://wiki.teamfortress.com/w/images/7/74/Mannworks_overview.png",
-	mvm_rottenburg:
-		"https://wiki.teamfortress.com/w/images/0/0b/Rottenburg_base.png",
-	pl_upward: "https://wiki.teamfortress.com/w/images/5/5e/Upward_overview.png",
+const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
+	cp_badlands: "/assets/maps/mvm_mannworks.png",
+	koth_viaduct: "/assets/maps/mvm_mannworks.png",
+	mvm_bigrock: "/assets/maps/mvm_bigrock.png",
+	mvm_coaltown: "/assets/maps/mvm_coaltown.png",
+	mvm_decoy: "/assets/maps/mvm_decoy.png",
+	mvm_ghost_town: "/assets/maps/mvm_ghost_town.png",
+	mvm_mannhattan: "/assets/maps/mvm_mannhattan.png",
+	mvm_mannworks: "/assets/maps/mvm_mannworks.png",
+	mvm_rottenburg: "/assets/maps/mvm_rottenburg.png",
+	pl_upward: "/assets/maps/mvm_mannworks.png",
 };
-const TOKEN_ICON_URLS: Readonly<Record<string, string>> = {
-	class:
-		"https://wiki.teamfortress.com/w/images/8/8e/Item_icon_Class_Token_-_Soldier.png",
-	melee: "https://wiki.teamfortress.com/w/images/d/db/Item_icon_Solemn_Vow.png",
-	primary:
-		"https://wiki.teamfortress.com/w/images/f/fa/Item_icon_Slot_Token_-_Primary.png",
-	secondary:
-		"https://wiki.teamfortress.com/w/images/8/8e/Item_icon_Class_Token_-_Soldier.png",
+const CLASS_TOKEN_ICON_URLS: Readonly<Record<string, string>> = {
+	demoman: "/assets/tf2/class-demoman.png",
+	engineer: "/assets/tf2/class-engineer.png",
+	heavy: "/assets/tf2/class-heavy.png",
+	medic: "/assets/tf2/class-medic.png",
+	pyro: "/assets/tf2/class-pyro.png",
+	scout: "/assets/tf2/class-scout.png",
+	sniper: "/assets/tf2/class-sniper.png",
+	soldier: "/assets/tf2/class-soldier.png",
+	spy: "/assets/tf2/class-spy.png",
 };
-const SPELLBOOK_IMAGE_URL =
-	"https://wiki.teamfortress.com/w/images/8/87/Fancy_Spellbook.png";
+const SLOT_TOKEN_ICON_URLS: Readonly<Record<WeaponSlot, string>> = {
+	melee: "/assets/tf2/slot-melee.png",
+	primary: "/assets/tf2/slot-primary.png",
+	secondary: "/assets/tf2/slot-secondary.png",
+};
+const SPELLBOOK_IMAGE_URL = "/assets/tf2/spellbook.png";
+const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits-large.png";
+const AUSTRALIUM_BAR_IMAGE_URL = "/assets/tf2/australium-bar.png";
+const SEASONAL_CHARACTER_ART: Readonly<Record<string, string>> = {
+	foundry: "/assets/tf2/character-mvm-heavy.png",
+	halloween: "/assets/tf2/character-zombie-heavy.png",
+	summer: "/assets/tf2/character-scout.png",
+	winter: "/assets/tf2/character-krampus.png",
+};
+const LOCAL_BADGE_ASSETS: Readonly<Record<string, string>> = {
+	"Casual_Mode_Tier2.png": "/assets/tf2/casual-tier2.png",
+	"Casual_Mode_Tier3.png": "/assets/tf2/casual-tier3.png",
+	"Casual_Mode_Tier4.png": "/assets/tf2/casual-tier4.png",
+	"Casual_Mode_Tier5.png": "/assets/tf2/casual-tier5.png",
+	"Casual_Mode_Tier6.png": "/assets/tf2/casual-tier6.png",
+	"Casual_Mode_Tier7.png": "/assets/tf2/casual-tier7.png",
+	"Casual_Mode_Tier8.png": "/assets/tf2/casual-tier8.png",
+};
 
 const INITIAL_TOKEN_INVENTORY: TokenInventory = {
 	"class:freelance:demoman": 20,
@@ -176,6 +182,21 @@ const INITIAL_TOKEN_INVENTORY: TokenInventory = {
 
 function formatNumber(value: number): string {
 	return numberFormatter.format(value);
+}
+
+function localBadgeAsset(url: string): string {
+	const filename = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
+	return LOCAL_BADGE_ASSETS[filename] ?? url;
+}
+
+function tokenIconForRecipe(recipe: TokenRecipe): string {
+	if (recipe.kind === "class") {
+		return (
+			CLASS_TOKEN_ICON_URLS[recipe.className?.toLowerCase() ?? ""] ??
+			CLASS_TOKEN_ICON_URLS.soldier
+		);
+	}
+	return SLOT_TOKEN_ICON_URLS[recipe.slot ?? "primary"];
 }
 function formatDuration(seconds: number): string {
 	return `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, "0")}`;
@@ -261,15 +282,7 @@ function ModeGlyph({ mode }: { mode: GameModeId }) {
 	return <Crosshair aria-hidden="true" />;
 }
 
-function IsometricMap({ mode, mapId }: { mode: GameModeId; mapId: string }) {
-	const markers = [
-		"civilian",
-		"freelance",
-		"mercenary",
-		"commando",
-		"assassin",
-		"elite",
-	] as const;
+function MapHero({ mode, mapId }: { mode: GameModeId; mapId: string }) {
 	const caption =
 		mode === "expedition"
 			? "INFINITE DROP ZONE"
@@ -278,86 +291,29 @@ function IsometricMap({ mode, mapId }: { mode: GameModeId; mapId: string }) {
 				: "MISSION ROUTE LOCKED";
 	return (
 		<div
-			aria-label={`Isometric preview of ${mapId}`}
-			className="isometric-map"
-			data-testid="isometric-map"
+			aria-label={"Map preview of " + mapId}
+			className="map-hero"
+			data-testid="map-hero"
 			role="img"
 		>
 			<Image
 				alt=""
-				className="isometric-map__screenshot"
+				className="map-hero__image"
 				fill
 				priority={mapId === "mvm_mannworks"}
 				sizes="(max-width: 980px) 100vw, 54vw"
-				src={MAP_SCREENSHOT_URLS[mapId] ?? MAP_SCREENSHOT_URLS.mvm_rottenburg}
+				src={MAP_HERO_IMAGE_URLS[mapId] ?? MAP_HERO_IMAGE_URLS.mvm_mannworks}
 			/>
-			<div className="isometric-map__noise" />
-			<div className="isometric-map__skyline skyline-a" />
-			<div className="isometric-map__skyline skyline-b" />
-			<div className="isometric-map__platform platform-main">
-				<div className="platform-shadow" />
-				<div className="platform-road road-a" />
-				<div className="platform-road road-b" />
-				<div className="platform-road road-c" />
-				<div className="map-building building-a">
-					<span>01</span>
-				</div>
-				<div className="map-building building-b">
-					<span>02</span>
-				</div>
-				<div className="map-building building-c">
-					<span>03</span>
-				</div>
-				<div className="map-objective">
-					<div className="map-objective__coin">
-						<CircleDollarSign aria-hidden="true" />
-					</div>
-					<span>{mode === "expedition" ? "DROP" : "HATCH"}</span>
-				</div>
-				<div className="map-spawn map-spawn-a">
-					<Radio aria-hidden="true" />
-				</div>
-				<div className="map-spawn map-spawn-b">
-					<Radio aria-hidden="true" />
-				</div>
-				<div className="map-path path-a" />
-				<div className="map-path path-b" />
-				<div className="hunter-marker hunter-one">
-					<span>M</span>
-				</div>
-				<div className="hunter-marker hunter-two">
-					<span>J</span>
-				</div>
-				<div className="hunter-marker hunter-three">
-					<span>L</span>
-				</div>
-				{markers.map((tier, index) => (
-					<div
-						className={`bot-marker bot-marker--${tier}`}
-						data-tier={tier}
-						key={tier}
-						style={{
-							left: `${18 + index * 13}%`,
-							top: `${24 + (index % 2) * 20}%`,
-						}}
-					>
-						<span>{index + 1}</span>
-					</div>
-				))}
-			</div>
-			<div className="isometric-map__topline">
+			<div className="map-hero__fade" />
+			<div className="map-hero__topline">
 				<span className="map-chip">
 					<MapPinned aria-hidden="true" /> {mapId}
 				</span>
 				<span className="map-chip map-chip--quiet">{caption}</span>
 			</div>
-			<div className="isometric-map__legend">
-				<span>
-					<i className="legend-dot legend-dot--hunter" /> hunters
-				</span>
-				<span>
-					<i className="legend-dot legend-dot--boss" /> tier roll
-				</span>
+			<div className="map-hero__footer">
+				<span>TF2 CASUAL MAP VIEW</span>
+				<span>ROTATION READY</span>
 			</div>
 		</div>
 	);
@@ -472,7 +428,7 @@ function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
 						<Image
 							alt={`${currentBadge.grade}, Season level ${currentBadge.level}`}
 							height={132}
-							src={currentBadge.imageUrl}
+							src={localBadgeAsset(currentBadge.imageUrl)}
 							unoptimized
 							width={220}
 						/>
@@ -505,7 +461,7 @@ function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
 								<Image
 									alt={`${badge.grade} milestone`}
 									height={54}
-									src={badge.imageUrl}
+									src={localBadgeAsset(badge.imageUrl)}
 									unoptimized
 									width={86}
 								/>
@@ -665,7 +621,7 @@ function ActivityPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 								}
 								type="button"
 							>
-								Join game <ChevronRight aria-hidden="true" />
+								Join game
 							</button>
 						</article>
 					);
@@ -769,7 +725,6 @@ function PortalView({
 							<strong>{entry.label}</strong>
 							<small>{entry.eyebrow}</small>
 						</span>
-						{entry.id === mode ? <ChevronRight aria-hidden="true" /> : null}
 					</button>
 				))}
 			</div>
@@ -777,19 +732,19 @@ function PortalView({
 				<section aria-label="Featured map" className="map-panel panel">
 					<div className="map-panel__header">
 						<div>
-							<span className="eyebrow">ISOMETRIC FIELD PREVIEW</span>
+							<span className="eyebrow">MAP PREVIEW</span>
 							<h2>{map.label}</h2>
 						</div>
 						<span className={`mode-badge mode-badge--${mode}`}>
 							{modeDefinition.label.toUpperCase()}
 						</span>
 					</div>
-					<IsometricMap mapId={map.id} mode={mode} />
+					<MapHero mapId={map.id} mode={mode} />
 					<div className="map-panel__footer">
 						<div className="map-stat">
 							<Users aria-hidden="true" />
 							<span>
-								<strong>{mode === "aot" ? "12" : "10"}</strong> squad cap
+								<strong>{mode === "aot" ? "12" : "10"}</strong> party cap
 							</span>
 						</div>
 						<div className="map-stat">
@@ -879,12 +834,8 @@ function PortalView({
 						type="button"
 					>
 						<span className="queue-button__dot" />
-						{queueState ? "Squad found · cancel" : "Join squad"}
-						<ChevronRight aria-hidden="true" />
+						{queueState ? "Party found · cancel" : "Join party"}
 					</button>
-					<small className="queue-note">
-						MOTD auto-auth · no browser login required in-game
-					</small>
 				</section>
 			</div>
 			<ActivityPanel snapshot={snapshot} />
@@ -964,7 +915,7 @@ function TokenCard({
 					alt=""
 					className="token-card__image"
 					height={46}
-					src={TOKEN_ICON_URLS[recipe.slot ?? "class"]}
+					src={tokenIconForRecipe(recipe)}
 					width={46}
 				/>
 				<span className="token-card__image-label">
@@ -1250,7 +1201,7 @@ function ShopView({
 		<div className="content-stack">
 			<div className="page-heading">
 				<div>
-					<div className="eyebrow eyebrow--accent">MANN CO. STORE</div>
+					<div className="eyebrow eyebrow--accent">STORE</div>
 					<h1>Shop</h1>
 					<p>
 						Australium Bars are premium currency for cosmetics and access.
@@ -1278,7 +1229,6 @@ function ShopView({
 						type="button"
 					>
 						<Sparkles aria-hidden="true" /> Get Renown Pass · $9 / month{" "}
-						<ChevronRight aria-hidden="true" />
 					</button>
 				</div>
 				<div className="shop-feature__seal">
@@ -1763,11 +1713,11 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 			<section className="panel session-panel">
 				<div className="section-heading">
 					<div>
-						<div className="eyebrow">RUN HISTORY</div>
+						<div className="eyebrow">MATCH HISTORY</div>
 						<h2>Mission & wave records</h2>
 					</div>
 					<span className="section-counter">
-						{snapshot.recentRuns.length} sessions
+						{snapshot.recentRuns.length} matches
 					</span>
 				</div>
 				<div className="session-list">
@@ -1838,9 +1788,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 						</div>
 						<h2>Season contracts</h2>
 					</div>
-					<button className="text-button" type="button">
-						Filter <ChevronRight aria-hidden="true" />
-					</button>
+					<button className="text-button" type="button"></button>
 				</div>
 				<div className="season-contract-list">
 					{snapshot.seasonContracts.slice(0, 10).map((contract) => (
@@ -1864,7 +1812,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 					<div className="eyebrow">SOURCE SERVER PIPELINE</div>
 					<h2>SQLite-first tracking</h2>
 					<p>
-						Stats, time, waves, run sessions, and contract progress are stored
+						Stats, time, waves, matches, and contract progress are stored
 						locally, then sent in signed snapshots. A missed sync never loses
 						the record.
 					</p>
@@ -1875,9 +1823,181 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-export default function RenownPortal() {
-	const [tab, setTab] = useState<PortalTab>("portal");
-	const [mode, setMode] = useState<GameModeId>("rift");
+function Tf2MenuButton({
+	active = false,
+	detail,
+	icon: Icon,
+	label,
+	onClick,
+}: {
+	active?: boolean;
+	detail?: string;
+	icon: typeof Radio;
+	label: string;
+	onClick: () => void;
+}) {
+	return (
+		<button
+			aria-current={active ? "page" : undefined}
+			className={`tf2-menu-button ${active ? "is-active" : ""}`}
+			onClick={onClick}
+			type="button"
+		>
+			<span className="tf2-menu-button__icon">
+				<Icon aria-hidden="true" />
+			</span>
+			<span className="tf2-menu-button__copy">
+				<strong>{label}</strong>
+				{detail ? <small>{detail}</small> : null}
+			</span>
+		</button>
+	);
+}
+
+function Tf2MenuHome({
+	mode,
+	onModeChange,
+	onQueue,
+	queueState,
+	snapshot,
+}: {
+	mode: GameModeId;
+	onModeChange: (mode: GameModeId) => void;
+	onQueue: () => void;
+	queueState: boolean;
+	snapshot: PortalSnapshot;
+}) {
+	const modeItems: readonly {
+		detail: string;
+		id: GameModeId;
+		icon: typeof Radio;
+		label: string;
+	}[] = [
+		{
+			detail: `${snapshot.week.map.label} · 8-wave route`,
+			icon: Zap,
+			id: "rift",
+			label: "MISSIONS",
+		},
+		{
+			detail: `${snapshot.today.map.label} · infinite waves`,
+			icon: InfinityIcon,
+			id: "expedition",
+			label: "EXPEDITIONS",
+		},
+		{
+			detail: "Normal maps · PvE breach",
+			icon: Crosshair,
+			id: "aot",
+			label: "ATTACK ON TEUFORT",
+		},
+	];
+	const onlinePlayers = snapshot.activity.reduce(
+		(total, server) => total + server.players,
+		0
+	);
+	return (
+		<section aria-labelledby="tf2-menu-home-title" className="tf2-menu-home">
+			<div className="tf2-menu-home__eyebrow">RENOWN.TF · SEASON 0</div>
+			<h1 id="tf2-menu-home-title">START PLAYING</h1>
+			<p>
+				Pick a mode, join the field, and turn every MvM credit into career XP.
+			</p>
+			<div className="tf2-menu-home__modes">
+				{modeItems.map(({ detail, icon: Icon, id, label }) => (
+					<button
+						className={`tf2-mode-choice ${mode === id ? "is-selected" : ""}`}
+						key={id}
+						onClick={() => onModeChange(id)}
+						type="button"
+					>
+						<span className="tf2-mode-choice__icon">
+							<Icon aria-hidden="true" />
+						</span>
+						<span>
+							<strong>{label}</strong>
+							<small>{detail}</small>
+						</span>
+					</button>
+				))}
+			</div>
+			<div className="tf2-menu-home__status">
+				<span>
+					<strong>DAILY ROTATION</strong>
+					<small>{snapshot.today.map.label}</small>
+				</span>
+				<span>
+					<strong>WEEKLY MISSION</strong>
+					<small>{snapshot.week.mission.title}</small>
+				</span>
+				<span>
+					<strong>FIELD STATUS</strong>
+					<small>{onlinePlayers} hunters online</small>
+				</span>
+			</div>
+			<div className="tf2-menu-home__progression">
+				<Image
+					alt="Season badge"
+					className="tf2-menu-home__progression-badge"
+					height={54}
+					src={localBadgeAsset(
+						getSeasonLevelBadge(snapshot.progression.seasonPassLevel).imageUrl
+					)}
+					unoptimized
+					width={86}
+				/>
+				<div>
+					<span>CASUAL CURVE · SEASON XP</span>
+					<strong>
+						LVL {snapshot.progression.seasonPassLevel} ·{" "}
+						{formatNumber(snapshot.progression.seasonXp)} XP
+					</strong>
+					<ProgressBar
+						max={Math.max(
+							1,
+							snapshot.progression.seasonXpToNext -
+								snapshot.progression.seasonXpForLevel
+						)}
+						value={Math.max(
+							0,
+							snapshot.progression.seasonXp -
+								snapshot.progression.seasonXpForLevel
+						)}
+					/>
+				</div>
+			</div>
+			<button className="tf2-start-button" onClick={onQueue} type="button">
+				<span>{queueState ? "CANCEL SEARCH" : "FIND A GAME"}</span>
+			</button>
+		</section>
+	);
+}
+
+type RenownPortalProps = {
+	initialMode?: GameModeId;
+	initialTab?: PortalTab;
+};
+
+const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
+	arsenal: "/loadout",
+	intel: "/stats",
+	locker: "/items",
+	portal: "/play",
+	shop: "/mann-co",
+};
+const MODE_ROUTES: Readonly<Record<GameModeId, Route>> = {
+	aot: "/play",
+	expedition: "/expeditions",
+	rift: "/play",
+};
+
+export default function RenownPortal({
+	initialMode = "rift",
+	initialTab = "portal",
+}: RenownPortalProps = {}) {
+	const router = useRouter();
+	const [tab, setTab] = useState<PortalTab>(initialTab);
+	const [mode, setMode] = useState<GameModeId>(initialMode);
 	const [snapshot, setSnapshot] = useState<PortalSnapshot>(() =>
 		getPortalSnapshot(new Date())
 	);
@@ -1890,6 +2010,25 @@ export default function RenownPortal() {
 	const [ownedSpellItems, setOwnedSpellItems] = useState<Set<string>>(
 		() => new Set(snapshot.profile.ownedSpellItems)
 	);
+	const [showRoute, setShowRoute] = useState(
+		initialTab !== "portal" || initialMode !== "rift"
+	);
+	function openHome() {
+		setTab("portal");
+		setShowRoute(false);
+		router.push("/");
+	}
+	function openTab(nextTab: PortalTab) {
+		setTab(nextTab);
+		setShowRoute(true);
+		router.push(TAB_ROUTES[nextTab]);
+	}
+	function openMode(nextMode: GameModeId) {
+		setMode(nextMode);
+		setTab("portal");
+		setShowRoute(true);
+		router.push(MODE_ROUTES[nextMode]);
+	}
 	useEffect(() => {
 		const controller = new AbortController();
 		async function load() {
@@ -1948,8 +2087,8 @@ export default function RenownPortal() {
 		setQueueState((current) => !current);
 		toast.success(
 			queueState
-				? "Squad search cancelled"
-				: "Squad search started · 4 hunters ready"
+				? "Party search cancelled"
+				: "Party search started · 4 hunters ready"
 		);
 	}
 	async function buySpell(item: SpellShopItem, slot: WeaponSlot) {
@@ -1997,73 +2136,205 @@ export default function RenownPortal() {
 			);
 		}
 	}
+	const careerBadge = getSeasonLevelBadge(snapshot.progression.careerLevel);
 	return (
 		<main
 			className={`renown-app renown-app--${snapshot.seasonalTheme.id}`}
 			data-testid="renown-portal"
 			style={
 				{
-					"--renown-character-art": `url("${snapshot.seasonalTheme.characterImageUrl}")`,
+					"--renown-character-art": `url("${SEASONAL_CHARACTER_ART[snapshot.seasonalTheme.id] ?? SEASONAL_CHARACTER_ART.foundry}")`,
 				} as CSSProperties
 			}
 		>
-			<header className="renown-topbar">
-				<button
-					className="renown-wordmark"
-					onClick={() => setTab("portal")}
-					type="button"
-				>
-					<span className="renown-wordmark__mark">R</span>
-					<span>
-						renown<span className="renown-wordmark__dot">.tf</span>
-					</span>
-				</button>
-				<nav aria-label="Primary navigation" className="renown-nav">
-					{TAB_ITEMS.map(({ id, label, icon: Icon }) => (
+			<div className="tf2-menu-screen">
+				<header className="tf2-brand-lockup">
+					<div className="tf2-brand-lockup__row">
 						<button
-							aria-current={tab === id ? "page" : undefined}
-							className={`renown-nav__item ${tab === id ? "is-active" : ""}`}
-							key={id}
-							onClick={() => setTab(id)}
+							className="renown-wordmark"
+							onClick={openHome}
 							type="button"
 						>
-							<Icon aria-hidden="true" />
-							{label}
+							<span className="renown-wordmark__name">renown</span>
+							<span className="renown-wordmark__inline-crown">
+								<Crown aria-hidden="true" />
+							</span>
+							<span className="renown-wordmark__dot">.tf</span>
 						</button>
-					))}
-				</nav>
-				<div className="topbar-right">
-					<div className="xp-readout">
-						<Zap aria-hidden="true" />
-						<span>
-							<strong>{formatNumber(snapshot.progression.careerXp)} XP</strong>
-							<small>picked-up MvM credits</small>
-						</span>
+						<span className="tf2-beta-badge">BETA</span>
 					</div>
-					<div className="token-stack">
+					<span className="tf2-brand-lockup__subline">
+						SEASON 0 · THE INVASION HAS STARTED
+					</span>
+				</header>
+
+				<nav aria-label="Renown main menu" className="tf2-menu-rail">
+					<section className="tf2-menu-group" aria-labelledby="tf2-play-label">
+						<h2 id="tf2-play-label">PLAY</h2>
+						<Tf2MenuButton
+							active={tab === "portal" && !showRoute}
+							detail="Choose a mode and find a party"
+							icon={Radio}
+							label="START PLAYING"
+							onClick={openHome}
+						/>
+						<Tf2MenuButton
+							active={tab === "portal" && showRoute && mode === "rift"}
+							detail={snapshot.week.map.label}
+							icon={Zap}
+							label="MISSIONS"
+							onClick={() => openMode("rift")}
+						/>
+						<Tf2MenuButton
+							active={tab === "portal" && showRoute && mode === "expedition"}
+							detail={snapshot.today.map.label}
+							icon={InfinityIcon}
+							label="EXPEDITIONS"
+							onClick={() => openMode("expedition")}
+						/>
+					</section>
+
+					<section
+						className="tf2-menu-group"
+						aria-labelledby="tf2-customize-label"
+					>
+						<h2 id="tf2-customize-label">CUSTOMIZE</h2>
+						<div className="tf2-menu-group__split">
+							<Tf2MenuButton
+								active={tab === "locker"}
+								icon={Boxes}
+								label="ITEMS"
+								onClick={() => openTab("locker")}
+							/>
+							<Tf2MenuButton
+								active={tab === "arsenal"}
+								icon={Swords}
+								label="LOADOUT"
+								onClick={() => openTab("arsenal")}
+							/>
+						</div>
+						<Tf2MenuButton
+							active={tab === "shop"}
+							detail="Spells · trails · sheens"
+							icon={ShoppingBag}
+							label="STORE"
+							onClick={() => openTab("shop")}
+						/>
+					</section>
+
+					<section
+						className="tf2-menu-group"
+						aria-labelledby="tf2-record-label"
+					>
+						<h2 id="tf2-record-label">FIELD RECORD</h2>
+						<Tf2MenuButton
+							active={tab === "intel"}
+							detail="Contracts · stats · leaderboards"
+							icon={BarChart3}
+							label="STATS & CONTRACTS"
+							onClick={() => openTab("intel")}
+						/>
+					</section>
+				</nav>
+
+				<section
+					aria-label="Renown game menu content"
+					className={`tf2-menu-stage ${showRoute ? "is-open" : ""}`}
+				>
+					{showRoute ? (
+						<div className="tf2-route-window">
+							<div className="tf2-route-window__bar">
+								<span>
+									RENOWN.TF / {tab === "portal" ? "PLAY" : tab.toUpperCase()}
+								</span>
+								<button onClick={openHome} type="button">
+									MAIN MENU
+								</button>
+							</div>
+							<div className="tf2-route-window__body renown-content">
+								{tab === "portal" ? (
+									<PortalView
+										mode={mode}
+										onModeChange={setMode}
+										onQueue={queue}
+										queueState={queueState}
+										snapshot={snapshot}
+									/>
+								) : null}
+								{tab === "arsenal" ? (
+									<ArsenalView
+										inventory={inventory}
+										onInventoryChange={setInventory}
+										snapshot={snapshot}
+									/>
+								) : null}
+								{tab === "locker" ? <LockerView snapshot={snapshot} /> : null}
+								{tab === "intel" ? <IntelView snapshot={snapshot} /> : null}
+								{tab === "shop" ? (
+									<ShopView
+										onBuySpell={buySpell}
+										onSpellSlotChange={setSpellSlot}
+										ownedSpellItems={ownedSpellItems}
+										snapshot={snapshot}
+										spellSlot={spellSlot}
+										spellShards={spellShards}
+									/>
+								) : null}
+							</div>
+						</div>
+					) : (
+						<Tf2MenuHome
+							mode={mode}
+							onModeChange={setMode}
+							onQueue={queue}
+							queueState={queueState}
+							snapshot={snapshot}
+						/>
+					)}
+				</section>
+
+				<div className="tf2-account-dock">
+					<div className="tf2-currency-dock">
 						<span>
-							<b>TK</b>
-							{formatNumber(
-								Object.values(inventory).reduce(
-									(total, value) => total + value,
-									0
-								)
-							)}
+							<Image
+								alt=""
+								className="tf2-currency-dock__image tf2-currency-dock__image--cash"
+								height={18}
+								src={MVM_CASH_IMAGE_URL}
+								width={25}
+							/>
+							<b>XP</b> {formatNumber(snapshot.progression.careerXp)}
 						</span>
 						<span>
-							<b>DU</b>
-							{snapshot.progression.ducks}
+							<b>DU</b> {snapshot.progression.ducks}
 						</span>
-						<span className="token-stack__premium">
-							<b>AU</b>08
+						<span className="tf2-currency-dock__premium">
+							<Image
+								alt=""
+								className="tf2-currency-dock__image"
+								height={20}
+								src={AUSTRALIUM_BAR_IMAGE_URL}
+								width={28}
+							/>
+							<b>AU</b> 08
 						</span>
 					</div>
 					<button
 						className="user-chip"
-						onClick={() => setTab("locker")}
+						onClick={() => openTab("locker")}
 						type="button"
 					>
-						<span className="user-chip__avatar">M</span>
+						<span className="user-chip__avatar">
+							M
+							<Image
+								alt={`${careerBadge.grade} level ${careerBadge.level}`}
+								className="tf2-account-dock__badge"
+								height={24}
+								src={localBadgeAsset(careerBadge.imageUrl)}
+								unoptimized
+								width={24}
+							/>
+						</span>
 						<span>
 							<strong>
 								{snapshot.profile.displayName.replace("Mercenary ", "")}
@@ -2073,115 +2344,65 @@ export default function RenownPortal() {
 								{snapshot.progression.careerGrade}
 							</small>
 						</span>
-						<ChevronRight aria-hidden="true" />
 					</button>
 				</div>
-			</header>
-			<div className="renown-body">
-				<aside className="renown-sidebar">
-					<div className="sidebar-status">
-						<span className="live-dot" />
-						<span>
-							<strong>ROOFTOP HQ</strong>
-							<small>
-								Teufort relay ·{" "}
-								{snapshot.activity.reduce(
-									(total, server) => total + server.players,
-									0
-								)}{" "}
-								online
-							</small>
-						</span>
+
+				<button
+					aria-label="Open notifications"
+					className="tf2-mail-button"
+					onClick={() => toast.info("No new field notices")}
+					type="button"
+				>
+					<Radio aria-hidden="true" />
+				</button>
+
+				<footer className="tf2-footer">
+					<button
+						className="tf2-footer__button"
+						onClick={() => toast.info("Close the browser tab to leave Renown")}
+						type="button"
+					>
+						<span>✣</span> QUIT
+					</button>
+					<div className="tf2-footer__icons">
+						<button onClick={() => openTab("intel")} type="button">
+							<Trophy aria-hidden="true" />
+						</button>
+						<button onClick={() => openTab("locker")} type="button">
+							<BadgeCheck aria-hidden="true" />
+						</button>
+						<button
+							onClick={() => toast.info("Announcements are clear")}
+							type="button"
+						>
+							<Radio aria-hidden="true" />
+						</button>
+						<button
+							onClick={() => toast.info("No new field notices")}
+							type="button"
+						>
+							<HeartPulse aria-hidden="true" />
+						</button>
 					</div>
-					<div className="sidebar-divider" />
-					<div className="sidebar-block">
-						<div className="eyebrow">CURRENT RUN</div>
-						<div className="current-run">
-							<div className="current-run__sigil">
-								<Zap aria-hidden="true" />
-							</div>
-							<div>
-								<strong>
-									{mode === "rift"
-										? snapshot.week.mission.title
-										: mode === "expedition"
-											? "The long haul"
-											: "Badlands breach"}
-								</strong>
-								<small>
-									{queueState
-										? "Squad search active"
-										: "Loadout check required"}
-								</small>
-							</div>
-							<span className={`run-dot ${queueState ? "is-live" : ""}`} />
-						</div>
-					</div>
-					<div className="sidebar-block sidebar-block--lower">
-						<div className="eyebrow">SKILL TRACK</div>
-						<div className="wallet-list">
-							<span>
-								<i className="wallet-dot wallet-dot--ducks" />
-								Ducks <strong>{snapshot.progression.ducks}</strong>
-							</span>
-							<span>
-								<i className="wallet-dot wallet-dot--stars" />
-								Stars <strong>5 max</strong>
-							</span>
-							<span>
-								<i className="wallet-dot wallet-dot--spell" />
-								Spell slot{" "}
-								<strong>
-									{snapshot.profile.equippedSpell ? "ready" : "empty"}
-								</strong>
-							</span>
-							<span>
-								<i className="wallet-dot wallet-dot--australium" />
-								AU Bars <strong>08</strong>
-							</span>
-						</div>
-					</div>
-					<div className="sidebar-footer">
-						<div className="sidebar-footer__avatar">M</div>
-						<div>
-							<strong>
-								{snapshot.profile.displayName.replace("Mercenary ", "")}
-							</strong>
-							<small>{snapshot.profile.title}</small>
-						</div>
-						<span className="presence-dot" />
-					</div>
-				</aside>
-				<section className="renown-content">
-					{tab === "portal" ? (
-						<PortalView
-							mode={mode}
-							onModeChange={setMode}
-							onQueue={queue}
-							queueState={queueState}
-							snapshot={snapshot}
-						/>
-					) : null}
-					{tab === "arsenal" ? (
-						<ArsenalView
-							inventory={inventory}
-							onInventoryChange={setInventory}
-							snapshot={snapshot}
-						/>
-					) : null}
-					{tab === "locker" ? <LockerView snapshot={snapshot} /> : null}
-					{tab === "intel" ? <IntelView snapshot={snapshot} /> : null}
-					{tab === "shop" ? (
-						<ShopView
-							onBuySpell={buySpell}
-							onSpellSlotChange={setSpellSlot}
-							ownedSpellItems={ownedSpellItems}
-							snapshot={snapshot}
-							spellSlot={spellSlot}
-							spellShards={spellShards}
-						/>
-					) : null}
-				</section>
+					<button
+						className="tf2-footer__button"
+						onClick={() =>
+							toast.info("Options are coming to the field console")
+						}
+						type="button"
+					>
+						<span>⚙</span> OPTIONS
+					</button>
+					<button
+						className="tf2-footer__button tf2-footer__button--wide"
+						onClick={() =>
+							toast.info("Advanced options are coming to the field console")
+						}
+						type="button"
+					>
+						<span>⚙</span> ADV. OPTIONS
+					</button>
+				</footer>
 			</div>
 		</main>
 	);

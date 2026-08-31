@@ -29,8 +29,8 @@ spell system on every map and does not gate combat power behind a holiday.
 
 The Season 0 MvM rotation starts with stock TF2 content and supports Missions and Expeditions:
 
-- Official: `mvm_rottenburg`, `mvm_mannworks`, `mvm_coaltown`, `mvm_bigrock`, `mvm_mannhattan`, `mvm_decoy`, `mvm_ghost_town`, and `mvm_steeltrap`.
-- Workshop staging candidates: `mvm_goldshade`, `mvm_hideout`, and `mvm_doublecross`. They are catalogued but not in the initial stock-only weekly rotation.
+- Official: `mvm_rottenburg`, `mvm_mannworks`, `mvm_coaltown`, `mvm_bigrock`, `mvm_mannhattan`, `mvm_decoy`, and `mvm_ghost_town`.
+- Workshop staging candidates: `mvm_steeltrap`, `mvm_goldshade`, `mvm_hideout`, and `mvm_doublecross`. They are catalogued but not in the initial stock-only weekly rotation.
 
 Workshop maps must be installed on the dedicated server, along with every asset they require. The [TF2 MvM Workshop](https://steamcommunity.com/workshop/browse/?appid=440&browsesort=toprated&section=readytouseitems&requiredtags%5B%5D=Mann+vs.+Machine) is a source of candidates, not a guarantee that a map is balanced or ready for a live rotation.
 
@@ -52,6 +52,20 @@ The portal also shows the map's current live event, if one is active. The
 event record includes its scope, start and end time, effective multiplier, and
 the run records that earned it. Players can see whether the bonus applies to
 the server they are about to join.
+
+## Map presentation assets
+
+The web portal keeps local 1920×1080 in-map views for the Season 0 stock MvM
+rotation under apps/web/public/assets/maps/. The map card uses those views as
+the scenic layer, then applies a left-to-right matchmaking fade and compact
+map metadata. This keeps the portal usable when the wiki is
+unavailable and prevents a missing remote image from becoming a blank card.
+
+The menu's progression and economy art is local as well: Casual badge shells,
+class and slot tokens, the MvM cash mark used for XP, the Australium Bar
+premium-currency art, and the spellbook art are under
+apps/web/public/assets/tf2/. Source links and ownership notes are recorded in
+the asset README.
 
 This separation also makes Workshop maps safe to add. Map content can change without rewriting the contract engine. Operators register the map, add a contract definition, and let the same event pipeline do the accounting.
 

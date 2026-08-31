@@ -23,6 +23,7 @@ void CreateRenownModeConVars()
     g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "10", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
     g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "32", "MvM max connected slots, including robot reservations", FCVAR_NOTIFY);
     g_CvarTopdownCamera = CreateConVar("renown_topdown_camera", "1", "Enable the server-side top-down/isometric camera; set to 0 for the normal TF2 view", FCVAR_NOTIFY);
+    AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
     g_CvarMvmMaxConnectedPlayers = FindConVar("tf_mvm_max_connected_players");
