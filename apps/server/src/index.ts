@@ -1,5 +1,6 @@
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
+import { serve } from "@hono/node-server";
 import { auth } from "@renown/auth";
 import { client } from "@renown/db";
 import { env } from "@renown/env/server";
@@ -28,6 +29,7 @@ import {
 import { createFsDrain } from "evlog/fs";
 import { type EvlogVariables, evlog } from "evlog/hono";
 import { Hono } from "hono";
+import { fileURLToPath } from "node:url";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { z } from "zod";
@@ -1089,5 +1091,12 @@ app.get("/", (c) => c.text("OK"));
 app.get("/health", (c) =>
 	c.json({ ok: true, service: "renown-server", time: new Date().toISOString() })
 );
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+	serve({
+		fetch: app.fetch,
+		port: Number.parseInt(process.env.PORT ?? "3000", 10),
+	});
+}
 
 export default app;
