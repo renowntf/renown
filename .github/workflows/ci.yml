@@ -12,6 +12,8 @@ permissions:
 jobs:
   web-and-server:
     runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SERVER_URL: http://localhost:8787
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -26,8 +28,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install PowerShell
-        uses: microsoft/install-powershell@v1
       - name: Download SourceMod 1.12 compiler
         run: |
           mkdir -p tools/.sourcemod
