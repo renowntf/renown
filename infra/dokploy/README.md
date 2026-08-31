@@ -12,7 +12,9 @@ the checked-in `infra/dokploy/docker-compose.yml` as the compose source. Set the
 public domain for the web service to `renown.tf` and the API domain used by
 `BETTER_AUTH_URL`, `RENOWN_WEB_URL`, and `NEXT_PUBLIC_SERVER_URL` to the same
 deployment's API origin. Configure the values in Dokploy's secret store; do
-not commit `.env.server` or `.env.web`.
+not commit `.env.server` or `.env.web`. The Compose file interpolates these
+values from Dokploy's Environment tab and passes them only to the relevant
+service.
 
 Required server variables include:
 
@@ -42,4 +44,6 @@ Linux host, then create the project and Git deployment from the Dokploy UI:
 The deployment workflow only triggers a Dokploy webhook after the repository
 CI artifact has passed. The FTP step uploads an allow-listed set of plugin,
 config, gamedata, translation, and material files and never deletes remote
-files.
+files. If Dokploy is installed behind an existing reverse proxy, keep the
+Dokploy UI and Traefik host ports private and proxy only the configured web/API
+domains.

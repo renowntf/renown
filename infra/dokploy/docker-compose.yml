@@ -12,7 +12,24 @@ services:
       dockerfile: infra/dokploy/Dockerfile.server
     restart: unless-stopped
     depends_on: [mongo]
-    env_file: .env.server
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: ${DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+      POLAR_ACCESS_TOKEN: ${POLAR_ACCESS_TOKEN}
+      POLAR_AFTERBURNER_PRODUCT_ID: ${POLAR_AFTERBURNER_PRODUCT_ID:-}
+      POLAR_AUSTRALIUM_CRATE_PRODUCT_ID: ${POLAR_AUSTRALIUM_CRATE_PRODUCT_ID:-}
+      POLAR_AUSTRALIUM_STARTER_PRODUCT_ID: ${POLAR_AUSTRALIUM_STARTER_PRODUCT_ID:-}
+      POLAR_AUSTRALIUM_VAULT_PRODUCT_ID: ${POLAR_AUSTRALIUM_VAULT_PRODUCT_ID:-}
+      POLAR_COPPERLINE_PRODUCT_ID: ${POLAR_COPPERLINE_PRODUCT_ID:-}
+      POLAR_RENOWN_PASS_PRODUCT_ID: ${POLAR_RENOWN_PASS_PRODUCT_ID:-}
+      POLAR_SEASON_PASS_PRODUCT_ID: ${POLAR_SEASON_PASS_PRODUCT_ID:-}
+      POLAR_SUCCESS_URL: ${POLAR_SUCCESS_URL}
+      RENOWN_SYNC_SERVER_ID: ${RENOWN_SYNC_SERVER_ID:-}
+      RENOWN_SYNC_TOKEN: ${RENOWN_SYNC_TOKEN:-}
+      RENOWN_WEB_URL: ${RENOWN_WEB_URL}
     networks: [renown]
 
   web:
@@ -21,7 +38,9 @@ services:
       dockerfile: infra/dokploy/Dockerfile.web
     restart: unless-stopped
     depends_on: [server]
-    env_file: .env.web
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
     networks: [renown]
 
 volumes:
