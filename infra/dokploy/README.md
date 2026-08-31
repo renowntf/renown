@@ -8,13 +8,15 @@ The intended Dokploy project is named **renown** and contains three services:
 3. `web` — the Next.js portal on port 3001.
 
 Create the project in Dokploy, connect the chosen GitHub repository, and use
-the checked-in `infra/dokploy/docker-compose.yml` as the compose source. Set the
+the checked-in root `docker-compose.yml` as the compose source. The
+`infra/dokploy/docker-compose.yml` file remains a wrapper for local tooling. Set the
 public domain for the web service to `renown.tf` and the API domain used by
 `BETTER_AUTH_URL`, `RENOWN_WEB_URL`, and `NEXT_PUBLIC_SERVER_URL` to the same
 deployment's API origin. Configure the values in Dokploy's secret store; do
 not commit `.env.server` or `.env.web`. The Compose file interpolates these
-values from Dokploy's Environment tab using Dokploy's `${{environment.NAME}}`
-references and passes them only to the relevant service.
+values from Dokploy's Environment tab. The root Compose file uses standard
+`${NAME}` interpolation, and Dokploy creates the `.env` file beside that root
+Compose file so builds and runtime containers receive the same values.
 
 Required server variables include:
 

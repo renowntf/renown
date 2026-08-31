@@ -1,0 +1,45 @@
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - renown-mongo:/data/db
+    networks: [renown]
+
+  server:
+    build:
+      context: .
+      dockerfile: infra/dokploy/Dockerfile.server
+    restart: unless-stopped
+    depends_on: [mongo]
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: ${DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+      POLAR_ACCESS_TOKEN: ${POLAR_ACCESS_TOKEN}
+      POLAR_SUCCESS_URL: ${POLAR_SUCCESS_URL}
+      RENOWN_SYNC_SERVER_ID: ${RENOWN_SYNC_SERVER_ID:-}
+      RENOWN_SYNC_TOKEN: ${RENOWN_SYNC_TOKEN:-}
+      RENOWN_WEB_URL: ${RENOWN_WEB_URL}
+    networks: [renown]
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/dokploy/Dockerfile.web
+      args:
+        NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
+    restart: unless-stopped
+    depends_on: [server]
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
+    networks: [renown]
+
+volumes:
+  renown-mongo:
+
+networks:
+  renown:
