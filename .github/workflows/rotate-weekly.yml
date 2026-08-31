@@ -21,9 +21,9 @@ jobs:
       - name: Update Missions mapcycle
         shell: pwsh
         env:
-          FTP_HOST: \${{ secrets.RENOWN_MISSIONS_FTP_HOST }}
-          FTP_PORT: \${{ secrets.RENOWN_MISSIONS_FTP_PORT }}
-          FTP_USER: \${{ secrets.RENOWN_MISSIONS_FTP_USER }}
-          FTP_PASSWORD: \${{ secrets.RENOWN_MISSIONS_FTP_PASSWORD }}
-          FTP_ROOT: \${{ secrets.RENOWN_MISSIONS_FTP_ROOT }}
+          FTP_HOST: ${{ secrets.RENOWN_MISSIONS_FTP_HOST }}
+          FTP_PORT: ${{ secrets.RENOWN_MISSIONS_FTP_PORT }}
+          FTP_USER: ${{ secrets.RENOWN_MISSIONS_FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.RENOWN_MISSIONS_FTP_PASSWORD }}
+          FTP_ROOT: ${{ secrets.RENOWN_MISSIONS_FTP_ROOT }}
         run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -RotationOnly -RotationFile game/tf/rotations/mapcycle_missions.txt -RotationRemotePath game/tf/mapcycle.txt
