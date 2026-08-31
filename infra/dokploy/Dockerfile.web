@@ -19,4 +19,5 @@ RUN node node_modules/turbo/bin/turbo run build --filter=web
 
 ENV NODE_ENV=production
 EXPOSE 3001
-CMD ["node", "apps/web/node_modules/next/dist/bin/next", "start"]
+WORKDIR /app/apps/web
+CMD ["node", "node_modules/next/dist/bin/next", "start"]
