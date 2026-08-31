@@ -18,6 +18,7 @@ ENV NEXT_PUBLIC_SERVER_URL=${NEXT_PUBLIC_SERVER_URL}
 RUN node node_modules/turbo/bin/turbo run build --filter=web
 
 ENV NODE_ENV=production
+ENV PORT=3001
 EXPOSE 3001
 WORKDIR /app/apps/web
 CMD ["node", "node_modules/next/dist/bin/next", "start"]
