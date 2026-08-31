@@ -1,0 +1,340 @@
+#if defined _RENOWN_EVENTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_EVENTS_INCLUDED
+
+void HandleRenownGameEvent(Event event, const char[] name)
+{
+    if (StrEqual(name, "player_spawn", false))
+    {
+        EventPlayerSpawn(event);
+        return;
+    }
+    if (StrEqual(name, "player_death", false))
+    {
+        EventPlayerDeath(event);
+        return;
+    }
+    if (StrEqual(name, "player_hurt", false))
+    {
+        EventPlayerHurt(event);
+        return;
+    }
+    if (StrEqual(name, "player_healed", false) || StrEqual(name, "building_healed", false))
+    {
+        EventPlayerHealed(event);
+        return;
+    }
+    if (StrEqual(name, "mvm_pickup_currency", false))
+    {
+        EventMvmPickupCurrency(event);
+        return;
+    }
+    if (StrEqual(name, "mvm_sniper_headshot_currency", false))
+    {
+        AddStat(ResolveEventClient(event, "player"), Stat_Headshots, 1);
+        return;
+    }
+    if (StrEqual(name, "mvm_kill_robot_delivering_bomb", false) || StrEqual(name, "mvm_bomb_carrier_killed", false))
+    {
+        int client = ResolveEventClient(event, "player");
+        AddStat(client, Stat_RobotsKilled, 1);
+        AddStat(client, Stat_Kills, 1);
+        return;
+    }
+    if (StrEqual(name, "object_destroyed", false))
+    {
+        int client = ResolveEventClient(event, "attacker");
+        if (client == -1) client = ResolveEventClient(event, "userid");
+        AddStat(client, Stat_BuildingsDestroyed, 1);
+        return;
+    }
+    if (StrEqual(name, "player_builtobject", false) || StrEqual(name, "object_spawned", false))
+    {
+        int client = ResolveEventClient(event, "userid");
+        if (client == -1) client = ResolveEventClient(event, "builderid");
+        AddStat(client, Stat_BuildingsBuilt, 1);
+        return;
+    }
+    if (StrEqual(name, "teamplay_point_captured", false) || StrEqual(name, "ctf_flag_captured", false))
+    {
+        int client = ResolveEventClient(event, "capper");
+        if (client == -1) client = ResolveEventClient(event, "player");
+        AddStat(client, Stat_Captures, 1);
+        return;
+    }
+    if (StrEqual(name, "mvm_wave_complete", false) || StrEqual(name, "mvm_adv_wave_complete_no_gates", false))
+    {
+        EventMvmWaveComplete();
+        return;
+    }
+    if (StrEqual(name, "mvm_begin_wave", false))
+    {
+        EventMvmBeginWave(event);
+        return;
+    }
+    if (StrEqual(name, "mvm_mission_complete", false))
+    {
+        FinishRenownRun(true);
+        return;
+    }
+    if (StrEqual(name, "mvm_wave_failed", false))
+    {
+        FinishRenownRun(false);
+        return;
+    }
+    if (StrEqual(name, "mvm_bomb_reset_by_player", false) || StrEqual(name, "mvm_bomb_deploy_reset_by_player", false))
+    {
+        int client = ResolveEventClient(event, "player");
+        AddStat(client, Stat_BombResets, 1);
+        return;
+    }
+    if (StrEqual(name, "mvm_tank_destroyed_by_players", false))
+    {
+        int client = ResolveEventClient(event, "player");
+        AddStat(client, Stat_TanksDestroyed, 1);
+        return;
+    }
+    if (StrEqual(name, "mvm_sentrybuster_killed", false))
+    {
+        int client = ResolveEventClient(event, "player");
+        AddStat(client, Stat_SentryBustersDestroyed, 1);
+        return;
+    }
+    if (StrEqual(name, "revive_player_complete", false))
+    {
+        int helper = event.GetInt("entindex", 0);
+        if (helper < 1 || helper > MaxClients || !IsClientInGame(helper))
+        {
+            helper = ResolveEventClient(event, "userid");
+        }
+        AddStat(helper, Stat_Revives, 1);
+        return;
+    }
+}
+
+void EventPlayerSpawn(Event event)
+{
+    int client = GetClientOfUserId(event.GetInt("userid"));
+    if (client < 1 || client > MaxClients || !IsClientInGame(client))
+    {
+        return;
+    }
+    g_LastDamageTime[client] = GetGameTime();
+    if (IsFakeClient(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue))
+    {
+        HandleExistingBotSpawn(client);
+    }
+    else if (IsRenownPlayer(client))
+    {
+        if (g_Mode == Mode_Expedition && g_RespawnAtGrave[client])
+        {
+            CreateTimer(0.05, Timer_TeleportSpawnToGrave, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+        }
+        ApplyEnemyHealthVision(client);
+        QueueRenownWeaponImprintApplication(client);
+    }
+}
+
+void EventPlayerDeath(Event event)
+{
+    int victim = GetClientOfUserId(event.GetInt("userid"));
+    int attacker = ResolveEventClient(event, "attacker");
+    if (victim < 1 || victim > MaxClients)
+    {
+        return;
+    }
+
+    HandleObjectiveBotKill(attacker, event);
+    if (IsThreatClient(victim))
+    {
+        RenownTier tier = GetThreatTier(victim);
+        if (IsRenownPlayer(attacker))
+        {
+            AddStat(attacker, Stat_Kills, 1);
+            AddStat(attacker, Stat_RobotsKilled, 1);
+            if (tier >= Tier_Commando)
+            {
+                AddStat(attacker, Stat_GiantsKilled, 1);
+            }
+        }
+        int assister = ResolveEventClient(event, "assister");
+        if (IsRenownPlayer(assister) && assister != attacker)
+        {
+            AddStat(assister, Stat_Assists, 1);
+        }
+        DropBotLoot(victim, tier);
+        g_BotTier[victim] = -1;
+        return;
+    }
+
+    if (IsRenownPlayer(victim))
+    {
+        AddStat(victim, Stat_Deaths, 1);
+        if (g_Mode == Mode_Expedition)
+        {
+            GetClientAbsOrigin(victim, g_GraveOrigins[victim]);
+            g_GraveOrigins[victim][2] += 8.0;
+            g_RespawnAtGrave[victim] = true;
+        }
+        CreateTimer(0.2, Timer_EnsureReviveMarker, GetClientUserId(victim), TIMER_FLAG_NO_MAPCHANGE);
+    }
+    if (IsObjectiveBot(victim))
+    {
+        HandleObjectiveBotDeath(victim);
+    }
+}
+
+void EventPlayerHurt(Event event)
+{
+    int victim = GetClientOfUserId(event.GetInt("userid"));
+    int attacker = ResolveEventClient(event, "attacker");
+    int damage = event.GetInt("damageamount", event.GetInt("damage", 0));
+    if (damage < 1)
+    {
+        damage = 1;
+    }
+    if (IsThreatClient(victim) && IsRenownPlayer(attacker))
+    {
+        AddStat(attacker, Stat_Damage, damage);
+        if (GetThreatTier(victim) >= Tier_Commando)
+        {
+            AddStat(attacker, Stat_BossDamage, damage);
+        }
+    }
+    if (IsRenownPlayer(victim))
+    {
+        AddStat(victim, Stat_DamageTaken, damage);
+        g_LastDamageTime[victim] = GetGameTime();
+    }
+}
+
+void EventPlayerHealed(Event event)
+{
+    int healer = ResolveEventClient(event, "healer");
+    int amount = event.GetInt("amount", 0);
+    if (amount > 0)
+    {
+        AddStat(healer, Stat_Healing, amount);
+    }
+}
+
+void EventMvmPickupCurrency(Event event)
+{
+    int picker = ResolveEventClient(event, "player");
+    int currency = event.GetInt("currency", 0);
+    if (!IsRenownPlayer(picker) || currency <= 0)
+    {
+        return;
+    }
+
+    // MvM credit XP is picker-only. Teammates receive a separate 10% support XP
+    // record, while the creditsCollected stat remains exclusive to the picker.
+    AddStat(picker, Stat_CreditsCollected, currency);
+    AddPlayerXp(picker, currency);
+    int support = RoundToFloor(float(currency) * 0.10);
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (client == picker || !IsRenownPlayer(client) || !IsPlayerAlive(client) || GetClientTeam(client) != GetClientTeam(picker))
+        {
+            continue;
+        }
+        AddTeamSupportXp(client, support);
+    }
+}
+
+void EventMvmBeginWave(Event event)
+{
+    g_RunActive = true;
+    int wave = event.GetInt("wave", event.GetInt("wave_index", 0));
+    if (wave > 0)
+    {
+        g_Wave = wave;
+    }
+    if (g_Wave > g_RunBestWave)
+    {
+        g_RunBestWave = g_Wave;
+    }
+    g_WaveStartedAt = GetGameTime();
+    PlayRenownWaveStartSound();
+    char waveAnnouncement[128];
+    FormatEx(waveAnnouncement, sizeof(waveAnnouncement), "WAVE %d INCOMING\nPick up credits for XP\nWatch for tiered arrivals", g_Wave);
+    ShowRenownAnnouncement(waveAnnouncement);
+}
+
+void EventMvmWaveComplete()
+{
+    if (g_Wave < 1)
+    {
+        g_Wave = g_RunBestWave + 1;
+    }
+    if (g_Wave > g_RunBestWave)
+    {
+        g_RunBestWave = g_Wave;
+    }
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownPlayer(client))
+        {
+            AddStat(client, Stat_WavesCleared, 1);
+            if (g_Wave > g_Stats[client][Stat_BestWave])
+            {
+                g_Stats[client][Stat_BestWave] = g_Wave;
+            }
+        }
+    }
+    int completedWave = g_Wave;
+    int completedWaveStars = 0;
+    if (completedWave >= 1 && completedWave <= RENOWN_MAX_WAVE_RECORDS)
+    {
+        int waveDuration = RoundToFloor(GetGameTime() - g_WaveStartedAt);
+        completedWaveStars = CalculateWaveStars(waveDuration, true);
+        g_WaveStars[completedWave - 1] = completedWaveStars;
+    }
+    if (!(g_Mode == Mode_Rift && g_Wave >= RENOWN_TOTAL_MISSION_WAVES))
+    {
+        PlayRenownWaveCompleteSound(false);
+    }
+    char waveClearAnnouncement[128];
+    FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\n%d stars recorded\nNext wave is preparing", completedWave, completedWaveStars);
+    ShowRenownAnnouncement(waveClearAnnouncement);
+    if (g_Mode == Mode_Rift && g_Wave >= RENOWN_TOTAL_MISSION_WAVES)
+    {
+        FinishRenownRun(true);
+    }
+    else if (g_Mode == Mode_Expedition)
+    {
+        StartNextThreatWave();
+    }
+}
+
+int ResolveEventClient(Event event, const char[] field)
+{
+    int raw = event.GetInt(field, 0);
+    int client = GetClientOfUserId(raw);
+    if (client >= 1 && client <= MaxClients && IsClientInGame(client))
+    {
+        return client;
+    }
+    if (raw >= 1 && raw <= MaxClients && IsClientInGame(raw))
+    {
+        return raw;
+    }
+    return -1;
+}
+
+void ApplyEnemyHealthVision(int client)
+{
+#if defined _tf2attributes_included
+    for (int slot = 0; slot < 3; slot++)
+    {
+        int weapon = GetPlayerWeaponSlot(client, slot);
+        if (weapon > MaxClients && IsValidEntity(weapon))
+        {
+            // Same server-side attribute used by the Solemn Vow to expose
+            // enemy health without requiring a client modification.
+            TF2Attrib_SetByName(weapon, "enables seeing enemy health", 1.0);
+        }
+    }
+#endif
+}

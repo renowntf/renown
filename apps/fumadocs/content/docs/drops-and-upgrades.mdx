@@ -1,0 +1,74 @@
+---
+title: Drops and upgrades
+description: Existing MvM bot variants, token drops, four quality tiers, native spell pickups, and permanent Upgrade Station extensions.
+---
+
+Every special threat is an existing MvM/TF2 bot with a server-side overlay, not a fake enemy replacement. Renown rolls the variant when the bot's `player_spawn` event arrives, adjusts its health, size, movement, and attack attributes when TF2Attributes is available, and may teleport that same bot to a randomly selected valid team spawn. The map's MvM wave still owns the population, route, bomb, and lifecycle.
+
+## Threat tiers
+
+| Tier | TF2 grade color | Scale cap | Health | Loot | Token chance |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Civilian | Pale steel `#B0C3D9` | 0.90x | 0.75x | 0.75x | 1% |
+| Freelance | Steel blue `#5E98D9` | 1.00x | 1.00x | 1.00x | 4% |
+| Mercenary | Signal blue `#4B69FF` | 1.15x | 1.50x | 1.75x | 9% |
+| Commando | Violet `#8847FF` | 1.32x | 2.25x | 3.00x | 17% |
+| Assassin | Magenta `#D32CE6` | 1.58x | 3.50x | 5.00x | 32% |
+| Elite | Signal red `#EB4B4B` | **2.00x** | 5.50x | 9.00x | 60% |
+
+The order and colors follow the official TF2 Gun Mettle grade scheme. Larger tiers are rarer and pay better, but the model scale is hard-capped at 2.0x so corridor geometry remains usable.
+
+## Arrival and random placement
+
+The `teleporter_mvm_bot` particle starts only after an existing MvM bot's
+`player_spawn` event. The same bot is moved to a random valid
+`info_player_teamspawn` origin (with `info_player_start` as a safe fallback),
+then the particle is removed after 1.15 seconds. Renown never invents a free-
+world coordinate or a fake enemy to represent a tier.
+
+## Token drops
+
+Renown uses the seven supplied `robotarm_*_gem.mdl` workshop models as
+representative token pickups: iron, bronze, silver, gold, platinum, donator
+rainbow, and donator. The pickup remains a Game Type `6` `item_teamflag` with
+an `item_bonuspack` fallback. The server precaches the gems, chooses one from
+the token quality band, applies a bounded random `modelscale`, and associates
+the entity with one SQLite drop record and a picker-only touch path. The player
+who picks it up is told exactly which class/weapon token and quality was
+secured; damage, proximity, and team membership do not grant it retroactively.
+
+| Token | Identity | Quality |
+| --- | --- | --- |
+| Class token | A specific TF2 class | Freelance, Mercenary, Commando, or Elite |
+| Weapon token | Primary, secondary, or melee slot | Freelance, Mercenary, Commando, or Elite |
+| Spell token | One Halloween spell type | One equipped type at a time |
+
+Token qualities combine at **20 → 10 → 5**: 20 Freelance tokens make one
+Mercenary token, 10 Mercenary make one Commando, and 5 Commando make one Elite.
+The corresponding quality must match the MvM upgrade extension being slotted.
+
+## Stars and ducks
+
+Missions and individual waves have five-star records. Time thresholds are
+Mission/map and wave specific; the fastest valid outcome gets five stars.
+Stars become ducks for the earned-only Duck Season Pass, whose high rewards can
+include Elite token choices. The paid shop never grants a token or upgrades a
+combat stat.
+
+## Spells and skeletons
+
+Magic spells are enabled on every map with `tf_spells_enabled` and
+`tf_halloween_unlimited_spells`. Players can find native `tf_spell_pickup`
+books, earn a persistent spell token, and equip one type through the Renown
+spell slot. The Halloween loop also places random `tf_zombie` skeletons with
+the stock skeleton/zombie presentation around valid map spawns.
+
+The Civilian model from the existing Titan server asset set is used for the
+human-side Engineer escort objective. Seasonal model assets are precached at
+map start, including the stock skeleton model used by the Halloween loop, and
+the active seasonal announcement is delivered through both `game_text_tf` and
+`KeyHintText`.
+
+Trails Chroma supplies cosmetic trails, auras, and sheens. Ghost Mode and
+AllClassReviveMarker keep the downed state and every-class MvM marker revive
+readable. Team Radar and Chat Annotations keep a crowded top-down run legible.

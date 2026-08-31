@@ -1,0 +1,31 @@
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - renown-mongo:/data/db
+    networks: [renown]
+
+  server:
+    build:
+      context: ../..
+      dockerfile: infra/dokploy/Dockerfile.server
+    restart: unless-stopped
+    depends_on: [mongo]
+    env_file: .env.server
+    networks: [renown]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/dokploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on: [server]
+    env_file: .env.web
+    networks: [renown]
+
+volumes:
+  renown-mongo:
+
+networks:
+  renown:

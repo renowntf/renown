@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { Geist, Geist_Mono, Roboto_Condensed } from "next/font/google";
+
+import "../index.css";
+import Providers from "@/components/providers";
+
+const geistSans = Geist({
+	subsets: ["latin"],
+	variable: "--font-geist-sans",
+});
+
+const geistMono = Geist_Mono({
+	subsets: ["latin"],
+	variable: "--font-geist-mono",
+});
+
+const tf2Display = Roboto_Condensed({
+	subsets: ["latin"],
+	variable: "--font-tf2",
+	weight: ["400", "500", "700"],
+});
+
+export const metadata: Metadata = {
+	description:
+		"A TF2-inspired co-op portal for Missions, endless Expeditions, and Attack on Teufort.",
+	title: "renown.tf · the portal is open",
+};
+
+export default function RootLayout({
+	children,
+}: Readonly<{
+	children: React.ReactNode;
+}>) {
+	return (
+		<html lang="en" suppressHydrationWarning>
+			<body
+				className={`${geistSans.variable} ${geistMono.variable} ${tf2Display.variable} antialiased`}
+			>
+				<Providers>{children}</Providers>
+			</body>
+		</html>
+	);
+}

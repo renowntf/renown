@@ -1,0 +1,51 @@
+name: Renown deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_servers:
+        description: "Upload compiled SourceMod artifacts to both configured servers"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: build
+    if: ${{ inputs.deploy_servers }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: renown-sourcemod-plugins
+          path: .
+      - name: Upload Missions server artifacts
+        shell: pwsh
+        env:
+          FTP_HOST: ${{ secrets.RENOWN_MISSIONS_FTP_HOST }}
+          FTP_PORT: ${{ secrets.RENOWN_MISSIONS_FTP_PORT }}
+          FTP_USER: ${{ secrets.RENOWN_MISSIONS_FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.RENOWN_MISSIONS_FTP_PASSWORD }}
+          FTP_ROOT: ${{ secrets.RENOWN_MISSIONS_FTP_ROOT }}
+        run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT
+      - name: Upload Expeditions server artifacts
+        shell: pwsh
+        env:
+          FTP_HOST: ${{ secrets.RENOWN_EXPEDITIONS_FTP_HOST }}
+          FTP_PORT: ${{ secrets.RENOWN_EXPEDITIONS_FTP_PORT }}
+          FTP_USER: ${{ secrets.RENOWN_EXPEDITIONS_FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.RENOWN_EXPEDITIONS_FTP_PASSWORD }}
+          FTP_ROOT: ${{ secrets.RENOWN_EXPEDITIONS_FTP_ROOT }}
+        run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT
+      - name: Trigger Dokploy web deployment
+        if: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK != '' }}
+        env:
+          DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}
+        run: curl --fail --silent --show-error --location --request POST "$DOKPLOY_RENOWN_WEBHOOK"

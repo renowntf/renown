@@ -1,0 +1,76 @@
+---
+title: Contracts
+description: A server-configured event-driven contract system for daily, weekly, season, mastery, and looping team goals.
+---
+
+Contracts are data, not one-off Mission code. The active definitions live in the server-side store and are configured by a Better Auth admin. The SourceMod server pulls the signed configuration into SQLite, hooks supported TF2/MvM events, applies map/mode/Mission filters, and advances every matching contract. The public label is always Mission, including in contract titles and HUD text.
+
+## Contract scopes
+
+| Scope | Reset | Typical use |
+| --- | --- | --- |
+| Daily | UTC day | A map-specific reason to queue today. |
+| Weekly | Tuesday rotation | A featured Mission or AOT route. |
+| Season | Admin-controlled Season 0 window | A large catalog of combat, teamwork, and objective goals. |
+| Mastery | Admin-controlled season window | Class + weapon goals with bonus XP. |
+| Team objective | `loop` cadence, reset on completion | Protect an Engineer, earn melee eliminations, or keep a shared escort alive. |
+
+The Renown Pass adds six extra season contracts. The free board and the core daily/weekly rotation remain playable without a subscription.
+
+## Definition shape
+
+The admin API stores definitions with:
+
+| Field | Purpose |
+| --- | --- |
+| `id`, `displayName`, `cadence` | Stable identity, player label, and reset scope. |
+| `mode`, `map`, `mission` | Exact context filters; use `any` explicitly for cross-map goals. |
+| `event`, `actorField`, `actorType`, `amountField` | Which event, player field, and numeric value advance progress. |
+| `target` and `rewards` | Completion amount and profile cosmetic/badge/title unlocks. Tokens are earned from play, not paid contracts. |
+| `filters` | Additional event key/value filters such as `objective=protect-engineer`, a map, a Mission, or a live event scope. |
+
+Admins can change map assignments and the Season 0 end date in `/admin`. The
+server-side admin configuration is the source of truth. A local seed file may
+help a cold start, but it is replaced by the validated admin snapshot and is
+not a contract editor.
+
+## Event-to-contract flow
+
+```text
+TF2/MvM event -> normalized stat/event adapter -> matching active definitions
+             -> server HintText / KeyHintText -> SQLite progress -> signed backend sync
+```
+
+The normal `PrintHintText` HUD shows a player's progress. Looping team contracts also emit the `KeyHintText` user message to every hunter so the shared goal stays visible in the same place for the whole team.
+
+| Event feed | Attribution |
+| --- | --- |
+| `mvm_pickup_currency` | Picker gets the credit value as XP and `creditsCollected`; living teammates get separate 10% support XP. |
+| `player_death` | Attacker, assister, victim, tier, and objective-bot paths are separated. |
+| `player_hurt` / `player_healed` | Damage and healing amount go to the named actor. |
+| `mvm_begin_wave` / `mvm_wave_complete` | Run wave, wave clear, Mission completion, time, and wave leaderboards. |
+| `mvm_bomb_reset_by_player` / tank / Sentry Buster events | Objective counters for Mission/AOT contracts. |
+| `revive_player_complete` | The helper who stood on the shared grave marker. The server also records the native MvM/Medic healing effect used by that revive. |
+| `item_pickup` and tracked Game Type 6 flag touches | Only the player who picked up that bonus record. |
+| `renown_team_objective` | Internal normalized event for looping Expedition escort/protection contracts. |
+| `renown_2x_event_start` / `renown_2x_event_end` | Opens or closes a random live 2x event for the configured server, mode, or map. |
+
+The hook catalog also includes building, capture, headshot, backstab, bomb-carrier, Mission, wave, time, damage, healing, and supported MvM bonus events. See the [AlliedModders TF2 event reference](https://wiki.alliedmods.net/Team_Fortress_2_Events) when adding a definition. A personal contract uses `HintText`; a looping team contract uses `KeyHintText` for every active hunter.
+
+## Progress and rewards
+
+Progress clamps at the target and completion is written once. Contracts can award profile cosmetics, badges, titles, and other non-combat unlocks. Australium Bars are premium shop balance only and cannot be forged by a contract, browser request, or random bot drop.
+
+Mastery definitions name both class and weapon, such as "Soldier / Buff Banner" or "Spy / Knife," and add a bonus-XP payout. Expedition team definitions can protect an extra-health Engineer, count melee eliminations, count taunts, and replace the protected bot after a death. The profile unlock system can use contract completion to unlock stat displays, badges, titles, and banners.
+
+## Live 2x events
+
+A 2x event is a server event, not a hidden contract multiplier. Admins can
+scope it to a map, mode, or server and set its start and end time. The server
+attaches the event ID to affected credit pickups and run records. The portal,
+MOTD, chat, and HUD announce the active scope so a player can choose the right
+server.
+
+The weekly 100,000-XP bonus bank remains a separate progression rule. The
+server records both the live event and weekly-bank usage when they overlap, so
+the effective XP award can be audited without trusting a browser request.

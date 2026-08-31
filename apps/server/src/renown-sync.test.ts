@@ -1,0 +1,127 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	renownSyncPayloadSchema,
+	validateRenownSyncSemantics,
+} from "./renown-sync-schema";
+
+const validPayload = {
+	contracts: [{ completed: false, id: "season-kill-feed", progress: 42 }],
+	map: "mvm_rottenburg",
+	mode: "rift" as const,
+	run: {
+		completed: false,
+		ducksEarned: 2,
+		durationSeconds: 600,
+		missionId: "mvm-route",
+		runId: "mvm_rottenburg-1",
+		stars: 2,
+		wave: 4,
+		waveStars: [1, 1, 2, 2],
+	},
+	sequence: 1,
+	serverId: "teufort-01",
+	stats: { creditsCollected: 2200, kills: 42 },
+	steamId: "76561198000000000",
+	syncedAt: "2026-08-31T06:30:00.000Z",
+	xp: {
+		career: 26_250,
+		careerGrade: "Freelance",
+		careerLevel: 32,
+		careerRank: 32,
+		careerTier: 1,
+		careerXpForLevel: 26_250,
+		careerXpToNext: 27_500,
+		season: 12_750,
+		seasonGrade: "Civilian",
+		seasonLevel: 18,
+		seasonPassLevel: 18,
+		seasonTier: 1,
+		spellShards: 96,
+		seasonXpForLevel: 12_750,
+		seasonXpToNext: 13_500,
+		teamSupport: 2840,
+		weeklyBoostBank: 100_000,
+		weeklyBoostConsumed: 42_400,
+		weeklyBoostUnlocked: true,
+		weeklyDailyStreak: 3,
+		weeklyDailyStreakGoal: 3,
+	},
+};
+
+describe("Renown server sync payload", () => {
+	test("accepts a picker-attributed stat snapshot", () => {
+		const parsed = renownSyncPayloadSchema.safeParse(validPayload);
+		expect(parsed.success).toBe(true);
+		if (parsed.success) {
+			expect(validateRenownSyncSemantics(parsed.data)).toBeUndefined();
+		}
+	});
+
+	test("rejects unsafe server identifiers and negative progress", () => {
+		expect(
+			renownSyncPayloadSchema.safeParse({
+				...validPayload,
+				serverId: "../../etc",
+			}).success
+		).toBe(false);
+		expect(
+			renownSyncPayloadSchema.safeParse({
+				...validPayload,
+				contracts: [{ completed: false, id: "season-kill-feed", progress: -1 }],
+			}).success
+		).toBe(false);
+	});
+
+	test("rejects unknown fields instead of silently accepting them", () => {
+		expect(
+			renownSyncPayloadSchema.safeParse({
+				...validPayload,
+				secret: "should-not-pass",
+			}).success
+		).toBe(false);
+	});
+
+	test("rejects an unknown contract or impossible progress", () => {
+		const unknownContract = renownSyncPayloadSchema.safeParse({
+			...validPayload,
+			contracts: [{ completed: false, id: "unknown", progress: 0 }],
+		});
+		expect(unknownContract.success).toBe(true);
+		if (unknownContract.success) {
+			expect(validateRenownSyncSemantics(unknownContract.data)).toBe(
+				"Snapshot contains an unknown contract"
+			);
+		}
+	});
+
+	test("requires the daily streak before a weekly boost bank can be consumed", () => {
+		const parsed = renownSyncPayloadSchema.safeParse({
+			...validPayload,
+			xp: {
+				...validPayload.xp,
+				weeklyBoostConsumed: 1,
+				weeklyBoostUnlocked: false,
+			},
+		});
+		expect(parsed.success).toBe(true);
+		if (parsed.success) {
+			expect(validateRenownSyncSemantics(parsed.data)).toBe(
+				"Weekly XP boost cannot be consumed before its daily streak unlocks"
+			);
+		}
+	});
+
+	test("rejects fabricated level and tier fields", () => {
+		const parsed = renownSyncPayloadSchema.safeParse({
+			...validPayload,
+			xp: { ...validPayload.xp, careerLevel: 31 },
+		});
+		expect(parsed.success).toBe(true);
+		if (parsed.success) {
+			expect(validateRenownSyncSemantics(parsed.data)).toBe(
+				"Career level data does not match the Casual XP curve"
+			);
+		}
+	});
+});

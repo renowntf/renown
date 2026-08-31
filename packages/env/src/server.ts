@@ -1,0 +1,33 @@
+import "dotenv/config";
+import { createEnv } from "@t3-oss/env-core";
+import { z } from "zod";
+
+export const env = createEnv({
+	emptyStringAsUndefined: true,
+	runtimeEnv: process.env,
+	server: {
+		BETTER_AUTH_SECRET: z.string().min(32),
+		BETTER_AUTH_URL: z.url(),
+		CORS_ORIGIN: z.url(),
+		DATABASE_URL: z.string().min(1),
+		NODE_ENV: z
+			.enum(["development", "production", "test"])
+			.default("development"),
+		POLAR_ACCESS_TOKEN: z.string().min(1),
+		POLAR_AFTERBURNER_PRODUCT_ID: z.string().min(1).optional(),
+		POLAR_AUSTRALIUM_CRATE_PRODUCT_ID: z.string().min(1).optional(),
+		POLAR_AUSTRALIUM_STARTER_PRODUCT_ID: z.string().min(1).optional(),
+		POLAR_AUSTRALIUM_VAULT_PRODUCT_ID: z.string().min(1).optional(),
+		POLAR_COPPERLINE_PRODUCT_ID: z.string().min(1).optional(),
+		POLAR_RENOWN_PASS_PRODUCT_ID: z.string().min(1).optional(),
+		POLAR_SEASON_PASS_PRODUCT_ID: z.string().min(1).optional(),
+		POLAR_SUCCESS_URL: z.url(),
+		RENOWN_SYNC_SERVER_ID: z
+			.string()
+			.regex(/^[a-z0-9_-]{1,32}$/)
+			.optional(),
+		RENOWN_SYNC_TOKEN: z.string().min(32).optional(),
+		RENOWN_WEB_URL: z.url(),
+	},
+	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
+});

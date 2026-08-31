@@ -1,0 +1,129 @@
+#if defined _RENOWN_ANNOUNCEMENTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_ANNOUNCEMENTS_INCLUDED
+
+#define RENOWN_CIVILIAN_MODEL "models/player/civilian/civilian.mdl"
+
+enum RenownSeasonalEvent
+{
+    Seasonal_Foundry,
+    Seasonal_Halloween,
+    Seasonal_Summer,
+    Seasonal_Winter,
+    Seasonal_Count,
+};
+
+char g_RenownSeasonalModels[Seasonal_Count][] =
+{
+    "models/player/engineer.mdl",
+    "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "models/player/scout.mdl",
+    "models/player/heavy.mdl",
+};
+
+char g_RenownSeasonalLabels[Seasonal_Count][] =
+{
+    "Foundry cycle",
+    "Scream Fortress",
+    "Summer operation",
+    "Smissmas operation",
+};
+
+char g_RenownSeasonalAnnouncements[Seasonal_Count][] =
+{
+    "SEASON 0 IS LIVE\nStock MvM maps lead the rotation\nEvery picked-up credit is XP",
+    "SCREAM FORTRESS IS LIVE\nSpell drops and skeletons are active\nSeasonal contracts are in rotation",
+    "SUMMER OPERATION IS LIVE\nBonus events can flare up at any time\nCheck the portal for today's map",
+    "SMISSMAS SUPPLY IS IN\nWinter cosmetics and contracts are active\nThe next Mission is ready",
+};
+
+char g_RenownCivilianDownloads[][] =
+{
+    "materials/models/player/civilian_vip/civilian_blue.vmt",
+    "materials/models/player/civilian_vip/civilian_blue.vtf",
+    "materials/models/player/civilian_vip/civilian_hands.vmt",
+    "materials/models/player/civilian_vip/civilian_normal.vtf",
+    "materials/models/player/civilian_vip/civilian_red.vmt",
+    "materials/models/player/civilian_vip/civilian_red.vtf",
+    "materials/models/player/civilian_vip/hwm/civilian_head.vmt",
+    "materials/models/player/civilian_vip/hwm/civilian_head.vtf",
+    "materials/models/player/civilian_vip/hwm/civilian_head_compress.vtf",
+    "materials/models/player/civilian_vip/hwm/civilian_head_exponent.vtf",
+    "materials/models/player/civilian_vip/hwm/civilian_head_normal.vtf",
+    "materials/models/player/civilian_vip/hwm/civilian_head_stretch.vtf",
+    "materials/models/player/civilian_vip/shades/eye.vtf",
+    "materials/models/player/civilian_vip/shades/eyeball_invun.vmt",
+    "materials/models/player/civilian_vip/shades/eyeball_l.vmt",
+    "materials/models/player/civilian_vip/shades/eyeball_r.vmt",
+    "models/player/civilian/civilian.dx80.vtx",
+    "models/player/civilian/civilian.dx90.vtx",
+    "models/player/civilian/civilian.mdl",
+    "models/player/civilian/civilian.sw.vtx",
+    "models/player/civilian/civilian.vvd",
+};
+
+void PrecacheRenownSeasonalModels()
+{
+    for (int asset = 0; asset < sizeof(g_RenownCivilianDownloads); asset++)
+    {
+        AddFileToDownloadsTable(g_RenownCivilianDownloads[asset]);
+    }
+    PrecacheModel(RENOWN_CIVILIAN_MODEL, true);
+    for (int seasonal = 0; seasonal < view_as<int>(Seasonal_Count); seasonal++)
+    {
+        PrecacheModel(g_RenownSeasonalModels[seasonal], true);
+    }
+}
+
+RenownSeasonalEvent GetRenownSeasonalEvent()
+{
+    char monthValue[4], dayValue[4];
+    FormatTime(monthValue, sizeof(monthValue), "%m", GetTime());
+    FormatTime(dayValue, sizeof(dayValue), "%d", GetTime());
+    int month = StringToInt(monthValue);
+    int day = StringToInt(dayValue);
+    if (month == 10 || (month == 11 && day <= 7)) return Seasonal_Halloween;
+    if (month == 12 || (month == 1 && day <= 7)) return Seasonal_Winter;
+    if (month == 7 || (month == 8 && day <= 14)) return Seasonal_Summer;
+    return Seasonal_Foundry;
+}
+
+void ShowRenownAnnouncement(const char[] text)
+{
+    ShowRenownSharedMessage(text);
+    if (g_KeyHintTextMessage < 0)
+    {
+        return;
+    }
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsRenownPlayer(client))
+        {
+            continue;
+        }
+        Handle message = StartMessageOne("KeyHintText", client);
+        if (message == null)
+        {
+            continue;
+        }
+        if (GetFeatureStatus(FeatureType_Native, "GetUserMessageType") == FeatureStatus_Available && GetUserMessageType() == UM_Protobuf)
+        {
+            PbAddString(message, "hints", text);
+        }
+        else
+        {
+            BfWriteByte(message, 1);
+            BfWriteString(message, text);
+        }
+        EndMessage();
+    }
+}
+
+void ShowRenownSeasonalAnnouncement()
+{
+    RenownSeasonalEvent seasonal = GetRenownSeasonalEvent();
+    char announcement[256];
+    FormatEx(announcement, sizeof(announcement), "%s\n%s", g_RenownSeasonalLabels[seasonal], g_RenownSeasonalAnnouncements[seasonal]);
+    ShowRenownAnnouncement(announcement);
+}

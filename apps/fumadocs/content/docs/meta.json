@@ -1,0 +1,14 @@
+{
+  "title": "Renown",
+  "pages": [
+    "index",
+    "game-modes",
+    "rotations",
+    "contracts",
+    "progression",
+    "drops-and-upgrades",
+    "profiles-and-activity",
+    "telemetry-and-sync",
+    "portal-and-auth"
+  ]
+}

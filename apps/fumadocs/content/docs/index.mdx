@@ -1,0 +1,46 @@
+---
+title: Renown
+description: The player and server guide for Renown, a top-down/isometric TF2 PvE game layer.
+---
+
+Renown is a persistent co-op game layer for Team Fortress 2. It keeps Mann vs. Machine waves, maps, classes, and pickups underneath a readable top-down/isometric experience inspired by mo.co. The website at [renown.tf](https://renown.tf) is the lobby, profile, contract board, arsenal, leaderboard, and shop.
+
+<Callout type="info" title="The short version">
+  Check today's map, the weekly Mission, the live 2x event, active players, and open server slots in the MOTD portal. Join up to 10 hunters, pick up MvM credits for your own XP, and bring home generic tiered class/weapon tokens. Australium Bars stay premium.
+</Callout>
+
+## Start here
+
+<Cards>
+  <Card title="Game modes" href="./game-modes" description="Missions, endless Expeditions, and Attack on Teufort." />
+  <Card title="Rotations and contracts" href="./rotations" description="Daily maps, weekly features, and server-configured jobs." />
+  <Card title="Progression and economy" href="./progression" description="Credit XP, tiered tokens, stars, ducks, spells, and cosmetic passes." />
+  <Card title="Drops and upgrades" href="./drops-and-upgrades" description="Existing MvM bots, six threat tiers, bonus packs, and permanent upgrades." />
+  <Card title="Profiles and activity" href="./profiles-and-activity" description="Badges, nine stat slots, live presence, and leaderboards." />
+  <Card title="Telemetry and sync" href="./telemetry-and-sync" description="Event routing, SQLite-first storage, and signed snapshots." />
+  <Card title="Portal and authentication" href="./portal-and-auth" description="MOTD auto-auth, Steam login, admin config, and Polar checkout." />
+</Cards>
+
+## The Renown loop
+
+1. Open the MOTD portal and check the daily rotation, weekly Mission, activity list, and live random 2x event.
+2. Join the selected server. MvM-derived modes allow 10 human defenders; AOT uses its configured cap.
+3. Clear the existing MvM wave population. Renown never creates fake enemy replacements: it rolls a variant on an existing bot's spawn event and may teleport that bot to a valid map spawn.
+4. Pick up MvM credits. The event's picker receives the credit value as career and season XP; living teammates receive a separate 10% support-XP record.
+5. Collect generic class/weapon tokens, combine their quality tiers, and slot permanent MvM upgrade extensions server-side.
+6. Revive downed hunters by standing on the shared grave marker. More helpers make the revive faster, and the grave uses the native MvM/Medic healing effect.
+
+## Vocabulary
+
+| Term | Meaning |
+| --- | --- |
+| Mission | An eight-wave, MvM-derived weekly route with a named finish and boss cache. This is the public name in the website, MOTD, HUD, and server announcements. |
+| Expedition | An infinite MvM wave run with no bomb objective, unlimited ammo, combat-delay health regeneration, temporary invisible Game Type 6 pressure flags, and looping team objectives. |
+| Attack on Teufort | PvE invasions on normal TF2 maps. |
+| MvM credits | The money already dropped by MvM bots. The player who picks it up owns its XP; it is not a shared wallet. |
+| Tokens | Generic tiered class and weapon drops used to extend MvM upgrades permanently. |
+| Australium Bars | Paid premium currency for passes, bundles, auras, sheens, trails, banners, and other cosmetics. |
+| Live 2x event | A server-run, time-limited multiplier on a selected mode, map, or server. The portal and MOTD show its scope and remaining time. |
+| Run record | A completed Mission or Expedition result with players, map, wave, duration, outcome, and event context. |
+
+Threat tiers use the six-grade TF2 order, Civilian, Freelance, Mercenary, Commando, Assassin, Elite. The SourceMod 1.12 plugin is the in-run authority. MongoDB and the website provide the durable account, admin, activity, leaderboard, and commerce surfaces without letting a browser forge a reward.

@@ -1,0 +1,46 @@
+{
+  "name": "fumadocs",
+  "version": "0.0.19",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev --port=4000",
+    "start": "next start",
+    "types:check": "next typegen && tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome format --write"
+  },
+  "dependencies": {
+    "@ai-sdk/react": "^4.0.82",
+    "@openrouter/ai-sdk-provider": "^3.0.0",
+    "ai": "^7.0.79",
+    "class-variance-authority": "^0.7.1",
+    "cnfast": "^0.1.0",
+    "flexsearch": "^0.8.212",
+    "fumadocs-core": "16.15.1",
+    "fumadocs-mdx": "15.3.1",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.15.1",
+    "hast-util-to-jsx-runtime": "^2.3.6",
+    "lucide-react": "^1.31.0",
+    "next": "16.3.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "remark": "^15.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-rehype": "^11.1.2",
+    "unist-util-visit": "^5.1.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.8",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/hast": "^3.0.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "postcss": "^8.5.26",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^6.0.3"
+  }
+}

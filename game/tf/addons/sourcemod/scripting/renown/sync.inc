@@ -1,0 +1,274 @@
+#if defined _RENOWN_SYNC_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_SYNC_INCLUDED
+
+public Action Timer_RenownSync(Handle timer)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownPlayer(client) && g_StateLoaded[client])
+        {
+            SavePlayerState(client);
+            SyncPlayer(client);
+#if defined _ripext_included_
+            RequestRenownPlayerConfig(client);
+#endif
+        }
+    }
+    RequestServerContractConfig();
+    return Plugin_Continue;
+}
+
+void SyncPlayer(int client)
+{
+    if (!IsRenownPlayer(client) || !g_StateLoaded[client])
+    {
+        return;
+    }
+    char url[256], token[256], serverId[64], steamId[32], map[PLATFORM_MAX_PATH];
+    GetConVarString(g_CvarSyncUrl, url, sizeof(url));
+    GetConVarString(g_CvarSyncToken, token, sizeof(token));
+    GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
+    GetCurrentMap(map, sizeof(map));
+    if (url[0] == '\0' || token[0] == '\0' || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
+    {
+        return;
+    }
+
+#if defined _ripext_included_
+    JSONObject payload = new JSONObject();
+    payload.SetString("serverId", serverId);
+    payload.SetString("steamId", steamId);
+    payload.SetString("map", map);
+    payload.SetString("mode", GetModeName());
+    payload.SetString("syncedAt", GetIsoTimestamp());
+    g_SyncSequence[client]++;
+    payload.SetInt("sequence", g_SyncSequence[client]);
+
+    JSONObject xp = new JSONObject();
+    xp.SetInt("career", GetCookieInt(client, g_CookieCareerXp));
+    xp.SetInt("season", GetCookieInt(client, g_CookieSeasonXp));
+    xp.SetInt("careerRank", GetCareerRank(client));
+    xp.SetInt("careerTier", GetCareerTier(client));
+    xp.SetInt("careerXpForLevel", GetCasualXpRequiredForLevel(GetCareerLevel(client)));
+    xp.SetInt("careerXpToNext", GetCasualXpRequiredForLevel(GetCareerLevel(client) + 1));
+    char careerGrade[16];
+    GetCasualGradeForLevel(GetCareerLevel(client), careerGrade, sizeof(careerGrade));
+    xp.SetString("careerGrade", careerGrade);
+    xp.SetInt("teamSupport", GetCookieInt(client, g_CookieTeamSupportXp));
+    xp.SetInt("spellShards", GetRenownSpellShards(client));
+    xp.SetInt("seasonPassLevel", GetSeasonLevel(client));
+    xp.SetInt("careerLevel", GetCareerLevel(client));
+    xp.SetInt("seasonLevel", GetSeasonLevel(client));
+    xp.SetInt("seasonTier", GetSeasonTier(client));
+    xp.SetInt("seasonXpForLevel", GetCasualXpRequiredForLevel(GetSeasonLevel(client)));
+    xp.SetInt("seasonXpToNext", GetCasualXpRequiredForLevel(GetSeasonLevel(client) + 1));
+    char seasonGrade[16];
+    GetCasualGradeForLevel(GetSeasonLevel(client), seasonGrade, sizeof(seasonGrade));
+    xp.SetString("seasonGrade", seasonGrade);
+    xp.SetInt("weeklyBoostBank", RENOWN_WEEKLY_BOOST_CAP);
+    xp.SetInt("weeklyBoostConsumed", g_WeeklyBoostConsumed[client]);
+    xp.SetInt("weeklyDailyStreak", GetCookieInt(client, g_CookieWeeklyDailyStreak));
+    xp.SetInt("weeklyDailyStreakGoal", RENOWN_WEEKLY_STREAK_GOAL);
+    xp.SetBool("weeklyBoostUnlocked", GetCookieInt(client, g_CookieWeeklyBoostUnlocked) == 1);
+    payload.Set("xp", xp);
+    delete xp;
+
+    JSONObject stats = new JSONObject();
+    for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++)
+    {
+        stats.SetInt(g_StatJsonNames[stat], g_Stats[client][stat]);
+    }
+    payload.Set("stats", stats);
+    delete stats;
+
+    JSONArray contracts = new JSONArray();
+    for (int contract = 0; contract < g_ContractCount; contract++)
+    {
+        EnsureContractPeriod(client, contract);
+        JSONObject item = new JSONObject();
+        item.SetString("id", g_ContractIds[contract]);
+        item.SetInt("progress", g_ContractProgress[client][contract]);
+        item.SetBool("completed", g_ContractCompleted[client][contract]);
+        contracts.Push(item);
+        delete item;
+    }
+    payload.Set("contracts", contracts);
+    delete contracts;
+
+    JSONObject run = new JSONObject();
+    run.SetString("runId", g_RunId);
+    run.SetString("missionId", g_CurrentMission);
+    run.SetInt("wave", g_RunBestWave);
+    run.SetInt("durationSeconds", GetRunDurationSeconds());
+    run.SetBool("completed", g_RunCompleted);
+    run.SetInt("stars", g_RunStars);
+    run.SetInt("ducksEarned", g_RunDucks);
+    JSONArray waveStars = new JSONArray();
+    int waveCount = g_RunBestWave < RENOWN_MAX_WAVE_RECORDS ? g_RunBestWave : RENOWN_MAX_WAVE_RECORDS;
+    for (int wave = 0; wave < waveCount; wave++) waveStars.PushInt(g_WaveStars[wave]);
+    run.Set("waveStars", waveStars);
+    delete waveStars;
+    payload.Set("run", run);
+    delete run;
+
+    HTTPRequest request = new HTTPRequest(url);
+    request.SetHeader("Authorization", "Bearer %s", token);
+    request.SetHeader("Content-Type", "application/json");
+    request.Post(payload, OnRenownSyncResponse, client);
+    delete payload;
+#else
+    // Install REST in Pawn (sm-ripext) to enable JSON sync. SQLite remains
+    // authoritative and safe when the extension is intentionally absent.
+#endif
+}
+
+#if defined _ripext_included_
+void RequestRenownPlayerConfig(int client)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    char url[256], token[256], serverId[64], steamId[32];
+    GetConVarString(g_CvarSyncUrl, url, sizeof(url));
+    GetConVarString(g_CvarSyncToken, token, sizeof(token));
+    GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
+    if (url[0] == '\0' || token[0] == '\0' || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
+    {
+        return;
+    }
+    ReplaceString(url, sizeof(url), "/server-sync", "/player-config", false);
+    HTTPRequest request = new HTTPRequest(url);
+    request.AppendQueryParam("serverId", "%s", serverId);
+    request.AppendQueryParam("steamId", "%s", steamId);
+    request.SetHeader("Authorization", "Bearer %s", token);
+    request.Get(OnRenownPlayerConfigResponse, client);
+}
+
+public void OnRenownPlayerConfigResponse(HTTPResponse response, any client)
+{
+    if (response.Status != HTTPStatus_OK || !IsRenownPlayer(client))
+    {
+        return;
+    }
+    JSONObject root = view_as<JSONObject>(response.Data);
+    int shards = root.GetInt("spellShards");
+    if (shards < 0)
+    {
+        return;
+    }
+    SetCookieInt(client, g_CookieSpellShards, shards);
+
+    for (int item = 0; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
+    {
+        SetCookieInt(client, g_CookieSpellShopOwned[item], 0);
+    }
+    if (root.HasKey("ownedSpellItems"))
+    {
+        JSON ownedData = root.Get("ownedSpellItems");
+        JSONArray owned = view_as<JSONArray>(ownedData);
+        if (owned != null)
+        {
+            for (int index = 0; index < owned.Length; index++)
+            {
+                char itemId[64];
+                if (owned.GetString(index, itemId, sizeof(itemId)))
+                {
+                    int item = FindRenownShopItem(itemId);
+                    if (item >= 0)
+                    {
+                        SetCookieInt(client, g_CookieSpellShopOwned[item], 1);
+                    }
+                }
+            }
+        }
+        delete owned;
+    }
+    if (root.HasKey("weaponSpells"))
+    {
+        JSON weaponData = root.Get("weaponSpells");
+        JSONObject weapons = view_as<JSONObject>(weaponData);
+        if (weapons != null)
+        {
+            for (int slot = 0; slot < 3; slot++)
+            {
+                char attribute[64];
+                if (weapons.GetString(g_RenownShopSlotNames[slot], attribute, sizeof(attribute)) && IsRenownShopAttribute(attribute))
+                {
+                    SetClientCookie(client, g_CookieWeaponSpell[slot], attribute);
+                }
+                else
+                {
+                    SetClientCookie(client, g_CookieWeaponSpell[slot], "");
+                }
+            }
+        }
+        delete weapons;
+    }
+    QueueRenownWeaponImprintApplication(client);
+}
+
+public void OnRenownSyncResponse(HTTPResponse response, any client)
+{
+    if (response.Status < HTTPStatus_OK || response.Status >= HTTPStatus_MultipleChoices)
+    {
+        LogError("Renown backend sync failed with HTTP status %d", response.Status);
+    }
+}
+#endif
+
+void RequestServerContractConfig()
+{
+#if defined _ripext_included_
+    char url[256], token[256], serverId[64];
+    GetConVarString(g_CvarSyncUrl, url, sizeof(url));
+    GetConVarString(g_CvarSyncToken, token, sizeof(token));
+    GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
+    if (url[0] == '\0' || token[0] == '\0')
+    {
+        return;
+    }
+    ReplaceString(url, sizeof(url), "/server-sync", "/server-config", false);
+    HTTPRequest request = new HTTPRequest(url);
+    request.AppendQueryParam("serverId", "%s", serverId);
+    request.SetHeader("Authorization", "Bearer %s", token);
+    request.Get(OnRenownContractConfigResponse, 0);
+#endif
+}
+
+#if defined _ripext_included_
+public void OnRenownContractConfigResponse(HTTPResponse response, any value)
+{
+    if (response.Status != HTTPStatus_OK)
+    {
+        return;
+    }
+    JSONObject root = view_as<JSONObject>(response.Data);
+    if (!root.HasKey("contracts"))
+    {
+        return;
+    }
+    JSON contractData = root.Get("contracts");
+    ApplyServerContracts(contractData);
+    delete contractData;
+}
+#endif
+
+int GetRunDurationSeconds()
+{
+    if (g_RunStartedAt <= 0.0)
+    {
+        return 0;
+    }
+    int duration = RoundToFloor(GetGameTime() - g_RunStartedAt);
+    return duration < 0 ? 0 : duration;
+}
+
+char[] GetIsoTimestamp()
+{
+    static char timestamp[32];
+    FormatTime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", GetTime());
+    return timestamp;
+}

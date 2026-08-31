@@ -1,0 +1,50 @@
+---
+title: Progression and economy
+description: MvM-credit XP, tiered class and weapon tokens, stars, ducks, spells, passes, and premium cosmetics.
+---
+
+Renown has two level tracks and one gameplay XP source. The server records the result; the website is the readable interface around it.
+
+## MvM credits are XP
+
+The normal money dropped by MvM robots remains physical. When a player picks up a bundle, that player receives 100% of its value as career XP and season XP. Living teammates receive a separate 10% support-XP record, but not the picker's credit stat or full XP. No browser action can mint XP.
+
+Career level is permanent. Season level resets with the season. Both use the TF2 Casual Mode curve instead of a linear placeholder: levels 1–25 use 750 XP steps, 26–50 use 1,250, 51–75 use 2,000, 76–100 use 3,000, 101–125 use 4,500, and 126–150 use 7,000. That puts level 25 at 18,000 XP, level 50 at 48,750, level 100 at 172,000, and level 150 at 455,500. The six grade bands are Civilian, Freelance, Mercenary, Commando, Assassin, and Elite, 25 levels each. A player's 100-level Season 0 pass follows their own level XP instead of using a separate battle-pass currency.
+
+## TF2 Casual badge art on the Season track
+
+Season 0 reuses Valve's extracted TF2 Casual badge shells for its level milestones. The first 100 levels keep the familiar grade language—Civilian (1–25), Freelance (26–50), Mercenary (51–75), and Commando (76–100)—and the artwork changes at those exact grade boundaries. The portal links each displayed asset back to its source page on the official TF2 Wiki.
+
+## Weekly 2x bank and streak
+
+Each UTC week has a fixed **100,000 boosted-XP bank**. It unlocks when the player completes **3 daily contracts** in that weekly window. Until then, credit XP is 1x. Once unlocked, each credit pickup consumes the remaining bank at 2x; after it is exhausted, credit XP returns to 1x until the next weekly reset.
+
+The streak and bank are server-side state and are shown in the portal event banner and Season track. Completing more daily contracts does not refill the bank.
+
+## Token-only combat economy
+
+Tokens are the only bonus upgrade currency in Renown; MvM cash remains the in-run spending resource.
+
+| Token type | What it upgrades |
+| --- | --- |
+| Class token | The MvM class upgrade lane for a specific Scout, Soldier, Pyro, Demoman, Heavy, Engineer, Medic, Sniper, or Spy. |
+| Weapon token | A specific primary, secondary, or melee upgrade lane. |
+| Spell token | A Halloween spell inventory entry; only one spell type can be equipped at once. |
+
+The four token qualities are **Freelance → Mercenary → Commando → Elite**. Combine 20 of the first tier into one second-tier token, 10 second-tier tokens into one third-tier token, and 5 third-tier tokens into one Elite token. A token can only fill its corresponding quality extension. MvM cash still pays for normal in-run Upgrade Station purchases; Renown tokens extend that lane permanently on the server.
+
+Drops use the seven supplied `robotarm_*_gem.mdl` workshop models as representative TF2-style token pickups: iron, bronze, silver, gold, platinum, donator rainbow, and donator. The server precaches them, selects a model from the token quality band, applies a bounded random `modelscale`, and tracks the drop entity server-side. Only its picker receives the token.
+
+## Stars and the Duck pass
+
+Each Mission and wave can earn up to **5 stars**. Star thresholds are configured per Mission/map and wave; the shortest valid completion earns the most stars, while incomplete Missions earn none. Stars become ducks, and ducks advance the earned-only Duck Season Pass. The Duck pass can award Elite token choices and premium-looking profile cosmetics, but it is not a paid pass.
+
+## Halloween spell slot
+
+Spells are enabled on every map, not only Halloween rotations. Players can find spell tokens for Fireball, Bats, Healing Aura, Meteor Shower, Teleport, Invisibility, Plague, and Skeleton Horde. The profile stores one equipped spell type at a time; the action slot is the in-game cast surface.
+
+## Paid cosmetics only
+
+Australium Bars are premium currency purchased from the store. They buy cosmetics and access products only: trails, auras, sheens, banners, titles, and other presentation items. The `$9/month` Renown Pass adds extra contract slots and a cosmetic track; the `$9.99/season` Season 0 pass is cosmetic. Neither pass grants tokens, MvM upgrades, XP multipliers, or combat stats.
+
+The active seasonal announcement and character art are date-driven in UTC. Foundry uses the MvM Heavy menu art; Halloween swaps to the zombie Heavy, summer to the Scout, and Smissmas to the Krampus menu character. The SourceMod plugin announces the same seasonal rules through `game_text_tf` and `KeyHintText`.

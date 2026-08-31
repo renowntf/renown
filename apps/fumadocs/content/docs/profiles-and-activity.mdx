@@ -1,0 +1,48 @@
+---
+title: Profiles and activity
+description: Public profiles, unlockable stat displays, badges, online presence, and leaderboards.
+---
+
+Every Renown player has a profile backed by their Steam-linked Better Auth account. The profile is a compact field record: a live playing indicator, current server/map/Mission status, selectable badges, and a small number of meaningful stats. Public pages use Mission everywhere, including a player's history and records.
+
+## Profile slots
+
+- Up to **9 stat display slots** can be reordered in the Locker.
+- Up to **5 badge slots** can be reordered independently.
+- A display can be locked behind a contract, career threshold, or stat milestone. Locked displays show their requirement and cannot be saved into the active layout.
+- The server owns unlocks. The browser only requests a reorder of already-unlocked IDs.
+
+The profile can show damage, healing, robots, giants, boss damage, revives, best Expedition wave, time played, credits secured, and Missions cleared. Time and wave values are stored as career stats, not inferred from page visits.
+
+## Live activity
+
+The portal reads a short-lived activity window from server heartbeats. For each active server it can show:
+
+| Field | Meaning |
+| --- | --- |
+| Online indicator | The player's last signed SourceMod snapshot is recent. |
+| Server and map | The current Renown server and TF2 map. |
+| Mission/status | The active Mission, Expedition wave, or AOT breach state. |
+| Slots | Current hunters versus the 10-player MvM cap (12 for AOT when configured). |
+| Join game | A Steam connect handoff when the operator has configured a public game address. |
+| Live event | The active 2x event scope and remaining time, when the player's server is inside it. |
+
+The activity endpoint intentionally expires stale rows. A player who disconnects does not remain “playing” forever because an old snapshot exists.
+
+## Run records and leaderboards
+
+The profile history keeps one record for each completed or abandoned run. It
+includes the players who joined, server, map, public mode, Mission ID when
+applicable, waves reached, start and end time, duration, outcome, and the live
+2x event ID when one was active. Wave records let a player see who reached a
+specific wave and how long the group had been in the run. A completed Mission
+record includes the full eight-wave result and clear time.
+
+Renown keeps separate scopes:
+
+- **Expedition wave records:** highest wave reached on a map, with the run time and players.
+- **Mission records:** fastest completed eight-wave route, plus the map, players, and clear time.
+- **Season:** current 100-level pass level for Season 0.
+- **Career:** permanent career level.
+
+Run records are written to the server's SQLite `leaderboard_runs` table and mirrored to MongoDB through the signed sync pipeline. The website uses a safe demo fallback until real server heartbeats populate a board.

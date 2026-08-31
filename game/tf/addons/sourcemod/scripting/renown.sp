@@ -1,0 +1,175 @@
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <clientprefs>
+#include <dbi>
+#include <sdkhooks>
+#include <sdktools>
+#include <sourcemod>
+#include <tf2>
+#include <tf2_stocks>
+
+// Optional extensions. The plugin still tracks locally when HTTP dependencies
+// are absent; the server-config and sync adapters activate when installed.
+#tryinclude <SteamWorks>
+#tryinclude <ripext>
+#tryinclude <tf2attributes>
+
+#include "renown/common.inc"
+#include "renown/sounds.inc"
+#include "renown/announcements.inc"
+#include "renown/database.inc"
+#include "renown/progression.inc"
+#include "renown/contracts.inc"
+#include "renown/drops.inc"
+#include "renown/modes.inc"
+#include "renown/team_objectives.inc"
+#include "renown/revives.inc"
+#include "renown/tiers.inc"
+#include "renown/spells.inc"
+#include "renown/spellshop.inc"
+#include "renown/skeletons.inc"
+#include "renown/leaderboards.inc"
+#include "renown/sync.inc"
+#include "renown/ui.inc"
+#include "renown/topdown.inc"
+#include "renown/events.inc"
+
+public Plugin myinfo =
+{
+    name = "Renown",
+    author = "renown.tf",
+    description = "Missions, endless Expeditions, AOT, persistent progression, and server-side leaderboards",
+    version = RENOWN_VERSION,
+    url = RENOWN_WEB_URL,
+};
+
+public void OnPluginStart()
+{
+    g_KeyHintTextMessage = GetUserMessageId("KeyHintText");
+    g_Drops = new ArrayList(5);
+    g_DisabledObjectiveFlags = new ArrayList();
+    g_ReviveMarkers = new ArrayList(4);
+    g_SpellDrops = new ArrayList(3);
+    g_Skeletons = new ArrayList();
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        g_TopdownCamera[client] = INVALID_ENT_REFERENCE;
+    }
+    CreateRenownModeConVars();
+    CreateRenownCookies();
+    ConnectRenownDatabase();
+    SetupNativeReviveSupport();
+    LoadContracts();
+    RegisterContractEventHooks();
+    RegisterRenownCommands();
+    CreateRenownTimers();
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        ResetClientState(client);
+        if (IsClientInGame(client))
+        {
+            OnClientPutInServer(client);
+        }
+    }
+    LogMessage("Renown %s loaded with server-side contracts and SQLite leaderboards", RENOWN_VERSION);
+}
+
+public void OnPluginEnd()
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        ResetRenownTopdownCamera(client);
+    }
+    FinishRenownRun(false);
+    FlushAllPlayers();
+    KillRenownModeTimers();
+    delete g_Database;
+}
+
+public void OnMapStart()
+{
+    RenownMapStart();
+    RequestServerContractConfig();
+}
+
+public void OnMapEnd()
+{
+    FinishRenownRun(false);
+    FlushAllPlayers();
+    StopTeamObjectives();
+}
+
+public void OnConfigsExecuted()
+{
+    ApplyRenownConfiguration();
+}
+
+public void OnClientPutInServer(int client)
+{
+    ResetClientState(client);
+    SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
+    if (AreClientCookiesCached(client))
+    {
+        LoadPlayerState(client);
+    }
+}
+
+public void OnClientCookiesCached(int client)
+{
+    LoadPlayerState(client);
+}
+
+public void OnClientDisconnect(int client)
+{
+    ResetRenownTopdownCamera(client);
+    if (IsRenownPlayer(client) && g_StateLoaded[client])
+    {
+        SavePlayerState(client);
+        SyncPlayer(client);
+    }
+    SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
+    g_BotTier[client] = -1;
+    g_BotBaseHealth[client] = 0;
+    g_DefenderBot[client] = false;
+}
+
+public void OnGameFrame()
+{
+    TickRenownTopdownCamera();
+}
+
+public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+    if (damage <= 0.0)
+    {
+        return Plugin_Continue;
+    }
+    if (IsThreatClient(victim) && IsRenownPlayer(attacker))
+    {
+        AddStat(attacker, Stat_Damage, RoundToFloor(damage));
+        if (GetThreatTier(victim) >= Tier_Commando)
+        {
+            AddStat(attacker, Stat_BossDamage, RoundToFloor(damage));
+        }
+    }
+    if (IsRenownPlayer(victim))
+    {
+        AddStat(victim, Stat_DamageTaken, RoundToFloor(damage));
+        g_LastDamageTime[victim] = GetGameTime();
+    }
+    return Plugin_Continue;
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+    HandleRenownEntityCreated(entity, classname);
+}
+
+public void OnEntityDestroyed(int entity)
+{
+    RemoveDropRecord(entity);
+    RemoveSpellDropRecord(entity);
+    RemoveSkeletonRecord(entity);
+    HandleRenownEntityDestroyed(entity);
+}

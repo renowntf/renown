@@ -1,0 +1,442 @@
+import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { z } from "zod";
+
+import type { RenownSyncPayload } from "./renown-sync-schema";
+import {
+	createFakeMongoClient,
+	type FakeMongoDocument,
+} from "./test-helpers/fake-mongo";
+
+type AuthSession = {
+	user: {
+		id: string;
+		name: string;
+		role?: "admin" | "member";
+	};
+};
+
+type MiddlewareContext = {
+	set(name: string, value: unknown): void;
+};
+
+const database = createFakeMongoClient();
+let authSession: AuthSession | null = null;
+const syncToken = "renown-test-sync-token-012345678901234567890123";
+
+process.env.NODE_ENV = "production";
+
+mock.module("@renown/db", () => ({ client: database }));
+mock.module("@renown/env/server", () => ({
+	env: {
+		CORS_ORIGIN: "http://localhost:3000",
+		RENOWN_SYNC_SERVER_ID: "teufort-01",
+		RENOWN_SYNC_TOKEN: syncToken,
+		RENOWN_WEB_URL: "http://localhost:3000",
+	},
+}));
+mock.module("@renown/auth", () => ({
+	auth: {
+		api: {
+			getSession: async () => authSession,
+		},
+		handler: async () => new Response("Not implemented", { status: 501 }),
+	},
+}));
+mock.module("evlog", () => ({ initLogger: () => undefined }));
+mock.module("evlog/better-auth", () => ({
+	createAuthMiddleware:
+		() => async (_log: unknown, _headers: Headers, _path: string) =>
+			undefined,
+}));
+mock.module("evlog/hono", () => ({
+	evlog:
+		() => async (context: MiddlewareContext, next: () => Promise<void>) => {
+			context.set("log", {});
+			await next();
+		},
+}));
+mock.module("evlog/fs", () => ({ createFsDrain: () => undefined }));
+
+const { default: app } = await import("./index");
+
+const modeSchema = z.enum(["rift", "expedition", "aot"]);
+const activityResponseSchema = z
+	.object({
+		servers: z.array(
+			z
+				.object({
+					connectAddress: z.null(),
+					id: z.string(),
+					label: z.string(),
+					mapId: z.string(),
+					maxPlayers: z.number(),
+					members: z.array(
+						z.object({ displayName: z.string(), status: z.string() }).strict()
+					),
+					mission: z.string(),
+					mode: modeSchema,
+					players: z.number(),
+					status: z.enum(["live", "starting", "quiet"]),
+				})
+				.strict()
+		),
+	})
+	.strict();
+const leaderboardResponseSchema = z
+	.object({
+		entries: z.array(
+			z
+				.object({
+					displayName: z.string(),
+					mapId: z.string(),
+					mode: z.string(),
+					scope: z.string(),
+					steamId: z.string(),
+					unit: z.string(),
+					value: z.number(),
+				})
+				.passthrough()
+		),
+		scope: z.enum(["wave", "mission", "season", "career"]),
+	})
+	.strict();
+
+const defaultRun: NonNullable<RenownSyncPayload["run"]> = {
+	completed: false,
+	ducksEarned: 2,
+	durationSeconds: 600,
+	missionId: "mvm-rottenburg-mission-1",
+	runId: "mvm-rottenburg-run-1",
+	stars: 2,
+	wave: 4,
+	waveStars: [1, 1, 2, 2],
+};
+
+const defaultPayload: RenownSyncPayload = {
+	contracts: [{ completed: false, id: "season-kill-feed", progress: 42 }],
+	map: "mvm_rottenburg",
+	mode: "rift",
+	run: defaultRun,
+	sequence: 1,
+	serverId: "teufort-01",
+	stats: { creditsCollected: 2200, kills: 42 },
+	steamId: "76561198000000000",
+	syncedAt: new Date().toISOString(),
+	xp: {
+		career: 26_250,
+		careerGrade: "Freelance",
+		careerLevel: 32,
+		careerRank: 32,
+		careerTier: 1,
+		careerXpForLevel: 26_250,
+		careerXpToNext: 27_500,
+		season: 12_750,
+		seasonGrade: "Civilian",
+		seasonLevel: 18,
+		seasonPassLevel: 18,
+		seasonTier: 1,
+		spellShards: 96,
+		seasonXpForLevel: 12_750,
+		seasonXpToNext: 13_500,
+		teamSupport: 2840,
+		weeklyBoostBank: 100_000,
+		weeklyBoostConsumed: 0,
+		weeklyBoostUnlocked: false,
+		weeklyDailyStreak: 0,
+		weeklyDailyStreakGoal: 3,
+	},
+};
+
+function makePayload(
+	overrides: Partial<RenownSyncPayload> = {}
+): RenownSyncPayload {
+	return {
+		...defaultPayload,
+		...overrides,
+		contracts: overrides.contracts ?? defaultPayload.contracts,
+		run: overrides.run === undefined ? defaultPayload.run : overrides.run,
+		stats: overrides.stats ?? defaultPayload.stats,
+		syncedAt: new Date().toISOString(),
+		xp: { ...defaultPayload.xp, ...overrides.xp },
+	};
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
+	return app.request(new Request(`http://renown.test${path}`, init));
+}
+
+async function postJson(
+	path: string,
+	body: unknown,
+	headers: Record<string, string> = {}
+): Promise<Response> {
+	return request(path, {
+		body: JSON.stringify(body),
+		headers: { "content-type": "application/json", ...headers },
+		method: "POST",
+	});
+}
+
+function findLeaderboardEntry(scope: string): FakeMongoDocument | undefined {
+	return database
+		.documents("renown_leaderboard_entries")
+		.find((entry) => entry.scope === scope);
+}
+
+describe("Renown route invariants", () => {
+	beforeEach(() => {
+		database.clear();
+		authSession = null;
+	});
+
+	test("groups fresh activity heartbeats into one server session and ignores stale heartbeats", async () => {
+		const fresh = new Date(Date.now() - 30_000);
+		const stale = new Date(Date.now() - 181_000);
+		database.seed("renown_server_progress", [
+			{
+				map: "mvm_rottenburg",
+				mode: "rift",
+				serverId: "missions-01",
+				steamId: "76561198000000001",
+				syncedAt: fresh,
+			},
+			{
+				map: "mvm_rottenburg",
+				mode: "rift",
+				serverId: "missions-01",
+				steamId: "76561198000000002",
+				syncedAt: fresh,
+			},
+			{
+				map: "mvm_mannworks",
+				mode: "expedition",
+				serverId: "expeditions-01",
+				steamId: "76561198000000003",
+				syncedAt: fresh,
+			},
+			{
+				map: "mvm_coaltown",
+				mode: "rift",
+				serverId: "stale-01",
+				steamId: "76561198000000004",
+				syncedAt: stale,
+			},
+		]);
+
+		const response = await request("/api/renown/activity");
+		expect(response.status).toBe(200);
+		const data = activityResponseSchema.parse(await response.json());
+
+		expect(data.servers.map((server) => server.id)).toEqual([
+			"missions-01",
+			"expeditions-01",
+		]);
+		const missionSession = data.servers.find(
+			(server) => server.id === "missions-01"
+		);
+		expect(missionSession).toMatchObject({
+			mapId: "mvm_rottenburg",
+			maxPlayers: 10,
+			mode: "rift",
+			players: 2,
+			status: "live",
+		});
+		expect(missionSession?.members).toHaveLength(2);
+		expect(data.servers.some((server) => server.id === "stale-01")).toBe(false);
+	});
+
+	test("rejects incomplete Mission runs and keeps the best wave and fastest session records", async () => {
+		const incomplete = await postJson(
+			"/api/renown/server-sync",
+			makePayload({ run: { ...defaultRun, completed: true, wave: 7 } }),
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(incomplete.status).toBe(400);
+		expect(await incomplete.json()).toEqual({
+			error: "A completed Mission must report all eight waves",
+		});
+
+		const firstCompletion = await postJson(
+			"/api/renown/server-sync",
+			makePayload({
+				run: { ...defaultRun, completed: true, durationSeconds: 480, wave: 8 },
+			}),
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(firstCompletion.status).toBe(202);
+
+		const slowerCompletion = await postJson(
+			"/api/renown/server-sync",
+			makePayload({
+				run: { ...defaultRun, completed: true, durationSeconds: 600, wave: 8 },
+				sequence: 2,
+			}),
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(slowerCompletion.status).toBe(202);
+
+		const fasterCompletion = await postJson(
+			"/api/renown/server-sync",
+			makePayload({
+				run: { ...defaultRun, completed: true, durationSeconds: 300, wave: 8 },
+				sequence: 3,
+			}),
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(fasterCompletion.status).toBe(202);
+
+		const waveEntry = findLeaderboardEntry("wave");
+		const missionEntry = findLeaderboardEntry("mission");
+		expect(waveEntry).toMatchObject({ unit: "waves", value: 8 });
+		expect(missionEntry).toMatchObject({ unit: "seconds", value: 300 });
+
+		const leaderboardResponse = await request(
+			"/api/renown/leaderboards?scope=mission&map=mvm_rottenburg&mode=rift"
+		);
+		expect(leaderboardResponse.status).toBe(200);
+		const leaderboard = leaderboardResponseSchema.parse(
+			await leaderboardResponse.json()
+		);
+		expect(leaderboard.entries).toHaveLength(1);
+		expect(leaderboard.entries[0]?.value).toBe(300);
+	});
+
+	test("accepts a custom contract only after an admin configures its ID and target", async () => {
+		const customContractId = "admin-protect-engineer";
+		const customProgress = [
+			{ completed: false, id: customContractId, progress: 3 },
+		];
+		const syncHeaders = { authorization: `Bearer ${syncToken}` };
+
+		const beforeConfiguration = await postJson(
+			"/api/renown/server-sync",
+			makePayload({ contracts: customProgress, mode: "expedition" }),
+			syncHeaders
+		);
+		expect(beforeConfiguration.status).toBe(400);
+		expect(await beforeConfiguration.json()).toEqual({
+			error: "Snapshot contains an unknown contract",
+		});
+
+		authSession = {
+			user: { id: "admin-1", name: "Renown Admin", role: "admin" },
+		};
+		const configuration = await postJson("/api/renown/admin/config", {
+			contracts: [
+				{
+					actorField: "userid",
+					actorType: "userid",
+					amountField: "",
+					cadence: "season",
+					displayName: "Protect the engineers",
+					event: "player_death",
+					filters: { objective: "protect-engineer" },
+					id: customContractId,
+					map: "mvm_rottenburg",
+					mission: "protect-engineer",
+					mode: "expedition",
+					rewards: {
+						badge: "",
+						bonusXp: 0,
+						cosmetic: "",
+						title: "",
+					},
+					target: 10,
+				},
+			],
+			mapContracts: { mvm_rottenburg: [customContractId] },
+			season: {
+				endDate: null,
+				id: "season-0",
+				label: "Season 0",
+				number: 0,
+				passLevels: 100,
+				startDate: "2026-08-31",
+			},
+		});
+		expect(configuration.status).toBe(202);
+
+		authSession = null;
+		const accepted = await postJson(
+			"/api/renown/server-sync",
+			makePayload({ contracts: customProgress, mode: "expedition" }),
+			syncHeaders
+		);
+		expect(accepted.status).toBe(202);
+		expect(await accepted.json()).toEqual({ accepted: true, contracts: 1 });
+
+		const storedProgress = database
+			.documents("renown_server_progress")
+			.find((entry) => entry.steamId === defaultPayload.steamId);
+		expect(storedProgress?.contracts).toEqual(customProgress);
+
+		const overTarget = await postJson(
+			"/api/renown/server-sync",
+			makePayload({
+				contracts: [{ completed: false, id: customContractId, progress: 11 }],
+				mode: "expedition",
+				sequence: 2,
+			}),
+			syncHeaders
+		);
+		expect(overTarget.status).toBe(400);
+		expect(await overTarget.json()).toEqual({
+			error: "Contract progress exceeds its goal",
+		});
+	});
+
+	test("spends only the synced Spell Shard balance and records the weapon lane", async () => {
+		const steamId = defaultPayload.steamId;
+		database.seed("account", [
+			{ accountId: steamId, providerId: "steam", userId: "hunter-1" },
+		]);
+		database.seed("renown_server_progress", [
+			{
+				serverId: "missions-01",
+				steamId,
+				syncedAt: new Date(),
+				xp: { spellShards: 96 },
+			},
+		]);
+		authSession = { user: { id: "hunter-1", name: "Hunter" } };
+
+		const purchase = await postJson("/api/renown/spell-shop/purchase", {
+			itemId: "spell-fireball",
+			slot: "primary",
+		});
+		expect(purchase.status).toBe(202);
+		expect(await purchase.json()).toMatchObject({
+			itemId: "spell-fireball",
+			slot: "primary",
+			spellShards: 56,
+		});
+		expect(database.documents("renown_spell_loadouts")[0]).toMatchObject({
+			_id: steamId,
+			ownedSpellItems: ["spell-fireball"],
+			spellShards: 56,
+			weaponSpells: { primary: "spell: fireball" },
+		});
+		const playerConfig = await request(
+			`/api/renown/player-config?serverId=teufort-01&steamId=${steamId}`,
+			{ headers: { authorization: `Bearer ${syncToken}` } }
+		);
+		expect(playerConfig.status).toBe(200);
+		expect(await playerConfig.json()).toMatchObject({
+			ownedSpellItems: ["spell-fireball"],
+			spellShards: 56,
+			weaponSpells: { primary: "spell: fireball" },
+		});
+		const profile = await request("/api/renown/profile");
+		expect(profile.status).toBe(200);
+		expect(await profile.json()).toMatchObject({
+			ownedSpellItems: ["spell-fireball"],
+			spellShards: 56,
+		});
+
+		const duplicate = await postJson("/api/renown/spell-shop/purchase", {
+			itemId: "spell-fireball",
+			slot: "secondary",
+		});
+		expect(duplicate.status).toBe(409);
+	});
+});
