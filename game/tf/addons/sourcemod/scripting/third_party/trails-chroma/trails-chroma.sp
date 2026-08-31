@@ -45,9 +45,9 @@ Handle gH_TrailHidingCookie = null;
 
 EngineVersion gEV_Type = Engine_Unknown;
 
-#include <trails\configs>
-#include <trails\menus>
-#include <trails\rendering>
+#include <trails/configs>
+#include <trails/menus>
+#include <trails/rendering>
 
 public Plugin myinfo =
 {
