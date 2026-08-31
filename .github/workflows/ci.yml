@@ -38,6 +38,9 @@ jobs:
       - name: Compile server plugins
         shell: pwsh
         run: ./tools/compile-sourcemod.ps1 -SkipOptionalAi
+      - name: Fetch SourceMod runtime dependencies
+        shell: pwsh
+        run: ./tools/fetch-sourcemod-runtime.ps1
       - name: Upload SourceMod artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -46,6 +49,7 @@ jobs:
             game/tf/addons/sourcemod/plugins/*.smx
             game/tf/addons/sourcemod/configs/**
             game/tf/addons/sourcemod/gamedata/**
+            game/tf/addons/sourcemod/extensions/**
             game/tf/addons/sourcemod/translations/**
             game/tf/cfg/sourcemod/**
             game/tf/materials/trails/**

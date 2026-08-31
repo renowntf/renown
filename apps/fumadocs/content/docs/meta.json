@@ -9,6 +9,7 @@
     "drops-and-upgrades",
     "profiles-and-activity",
     "telemetry-and-sync",
-    "portal-and-auth"
+    "portal-and-auth",
+    "deployment"
   ]
 }

@@ -17,12 +17,21 @@ $files = @(
   "game/tf/addons/sourcemod/plugins/TF2Chat-Annotations.smx",
   "game/tf/addons/sourcemod/plugins/tf2dropweapon.smx",
   "game/tf/addons/sourcemod/plugins/tf2dropweapon_config.smx",
+  "game/tf/addons/sourcemod/plugins/tf2attributes.smx",
+  "game/tf/addons/sourcemod/plugins/tf2_defenderbots.smx",
   "game/tf/addons/sourcemod/configs/renown_maps.cfg",
   "game/tf/addons/sourcemod/configs/renown_contracts.seed.cfg",
   "game/tf/addons/sourcemod/configs/tf2_team_radar.cfg",
   "game/tf/addons/sourcemod/configs/trails-list.cfg",
   "game/tf/addons/sourcemod/gamedata/tf2.allclassrevivemarker.txt",
   "game/tf/addons/sourcemod/gamedata/tfdropweapon.games.txt",
+  "game/tf/addons/sourcemod/gamedata/tf2.attributes.txt",
+  "game/tf/addons/sourcemod/gamedata/tf2.defenderbots.txt",
+  "game/tf/addons/sourcemod/extensions/rip.ext.so",
+  "game/tf/addons/sourcemod/extensions/x64/rip.ext.so",
+  "game/tf/addons/sourcemod/extensions/jansson.ext.so",
+  "game/tf/addons/sourcemod/configs/ripext/ca-bundle.crt",
+  "game/tf/addons/sourcemod/configs/defenderbots/**",
   "game/tf/cfg/sourcemod/renown.cfg",
   "game/tf/cfg/sourcemod/allclassrevivemarker.cfg",
   "game/tf/cfg/sourcemod/trails-chroma.cfg",
@@ -42,23 +51,71 @@ function Get-FtpUri([string]$relativePath) {
   return "ftp://$FtpHost`:$FtpPort/$normalizedFile"
 }
 
-foreach ($relativePath in $files) {
-  $localPath = $relativePath.Replace("/", [IO.Path]::DirectorySeparatorChar)
-  if (-not (Test-Path -LiteralPath $localPath)) {
-    throw "Missing deployment artifact: $relativePath"
+$knownRemoteDirectories = @{}
+function Ensure-FtpDirectory([string]$relativeDirectory) {
+  $segments = $relativeDirectory.Split('/', [StringSplitOptions]::RemoveEmptyEntries)
+  $current = ""
+  foreach ($segment in $segments) {
+    if ($current.Length -gt 0) {
+      $current = "$current/$segment"
+    } else {
+      $current = $segment
+    }
+    if ($knownRemoteDirectories.ContainsKey($current)) {
+      continue
+    }
+
+    $request = [Net.FtpWebRequest]::Create((Get-FtpUri "$current/"))
+    $request.Method = [Net.WebRequestMethods+Ftp]::MakeDirectory
+    $request.Credentials = [Net.NetworkCredential]::new($FtpUser, $FtpPassword)
+    $request.UsePassive = $true
+    $request.KeepAlive = $false
+    try {
+      $response = $request.GetResponse()
+      $response.Dispose()
+    } catch [Net.WebException] {
+      $ftpResponse = $_.Exception.Response
+      if (-not ($ftpResponse -is [Net.FtpWebResponse]) -or $ftpResponse.StatusCode -ne [Net.FtpStatusCode]::ActionNotTakenFileUnavailable) {
+        throw
+      }
+      $ftpResponse.Dispose()
+    }
+    $knownRemoteDirectories[$current] = $true
   }
-  $request = [Net.FtpWebRequest]::Create((Get-FtpUri $relativePath))
-  $request.Method = [Net.WebRequestMethods+Ftp]::UploadFile
-  $request.Credentials = [Net.NetworkCredential]::new($FtpUser, $FtpPassword)
-  $request.UseBinary = $true
-  $request.UsePassive = $true
-  $request.KeepAlive = $false
-  $bytes = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $localPath))
-  $request.ContentLength = $bytes.Length
-  $stream = $request.GetRequestStream()
-  try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
-  $response = $request.GetResponse()
-  try { Write-Host "Uploaded $relativePath" } finally { $response.Dispose() }
+}
+
+foreach ($relativePath in $files) {
+  $localPaths = @()
+  if ($relativePath.EndsWith("/**")) {
+    $directoryPath = $relativePath.Substring(0, $relativePath.Length - 3).Replace("/", [IO.Path]::DirectorySeparatorChar)
+    if (-not (Test-Path -LiteralPath $directoryPath)) {
+      throw "Missing deployment directory: $directoryPath"
+    }
+    $localPaths = @(Get-ChildItem -LiteralPath $directoryPath -Recurse -File | ForEach-Object { $_.FullName })
+  } else {
+    $localPath = $relativePath.Replace("/", [IO.Path]::DirectorySeparatorChar)
+    if (-not (Test-Path -LiteralPath $localPath)) {
+      throw "Missing deployment artifact: $relativePath"
+    }
+    $localPaths = @((Resolve-Path -LiteralPath $localPath).Path)
+  }
+
+  foreach ($localPath in $localPaths) {
+    $resolvedRelativePath = $localPath.Substring((Get-Location).Path.Length + 1).Replace([IO.Path]::DirectorySeparatorChar, "/")
+    Ensure-FtpDirectory (Split-Path -Parent $resolvedRelativePath).Replace([IO.Path]::DirectorySeparatorChar, "/")
+    $request = [Net.FtpWebRequest]::Create((Get-FtpUri $resolvedRelativePath))
+    $request.Method = [Net.WebRequestMethods+Ftp]::UploadFile
+    $request.Credentials = [Net.NetworkCredential]::new($FtpUser, $FtpPassword)
+    $request.UseBinary = $true
+    $request.UsePassive = $true
+    $request.KeepAlive = $false
+    $bytes = [IO.File]::ReadAllBytes($localPath)
+    $request.ContentLength = $bytes.Length
+    $stream = $request.GetRequestStream()
+    try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+    $response = $request.GetResponse()
+    try { Write-Host "Uploaded $resolvedRelativePath" } finally { $response.Dispose() }
+  }
 }
 
 Write-Host "FTP deployment completed without deleting or renaming existing remote files."
