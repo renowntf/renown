@@ -1,4 +1,3 @@
-import { env } from "@renown/env/web";
 import { Button } from "@renown/ui/components/button";
 import { Input } from "@renown/ui/components/input";
 import { Label } from "@renown/ui/components/label";
@@ -10,22 +9,7 @@ import z from "zod";
 import { authClient } from "@/lib/auth-client";
 
 import Loader from "./loader";
-
-function SteamSignUpButton() {
-	return (
-		<Button
-			className="w-full bg-[#1b2838] text-white hover:bg-[#2a475e]"
-			onClick={() =>
-				window.location.assign(
-					new URL("/api/auth/steam", env.NEXT_PUBLIC_SERVER_URL).toString()
-				)
-			}
-			type="button"
-		>
-			Start with Steam
-		</Button>
-	);
-}
+import SteamSignInButton from "./steam-sign-in-button";
 
 export default function SignUpForm({
 	onSwitchToSignIn,
@@ -180,7 +164,10 @@ export default function SignUpForm({
 				</Button>
 			</div>
 			<div className="mt-3">
-				<SteamSignUpButton />
+				<SteamSignInButton
+					className="w-full"
+					label="SIGN IN WITH STEAM"
+				/>
 			</div>
 		</div>
 	);

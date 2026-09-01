@@ -346,7 +346,7 @@ export function steamOpenId() {
 						secure: new URL(ctx.context.baseURL).protocol === "https:",
 					});
 					throw ctx.redirect(
-						new URL("/dashboard?steam=connected", env.RENOWN_WEB_URL).toString()
+						new URL("/?steam=connected", env.RENOWN_WEB_URL).toString()
 					);
 				}
 			),

@@ -9,10 +9,11 @@ import {
   DropdownMenuTrigger,
 } from "@renown/ui/components/dropdown-menu";
 import { Skeleton } from "@renown/ui/components/skeleton";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
+
+import SteamSignInButton from "./steam-sign-in-button";
 
 export default function UserMenu() {
   const router = useRouter();
@@ -22,13 +23,9 @@ export default function UserMenu() {
     return <Skeleton className="h-9 w-24" />;
   }
 
-  if (!session) {
-    return (
-      <Link href="/login">
-        <Button variant="outline">Sign In</Button>
-      </Link>
-    );
-  }
+	if (!session) {
+		return <SteamSignInButton label="SIGN IN WITH STEAM" />;
+	}
 
   return (
     <DropdownMenu>

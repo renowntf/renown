@@ -15,6 +15,22 @@ The raw Steam ID is never treated as proof in a browser URL. If REST in Pawn is 
 
 The web fallback uses Steam OpenID. The callback validates the OpenID signature with Steam, checks the server-side state cookie and verification record, requires the identity to match the claimed Steam URL, and then creates or resumes a Better Auth account. OpenID verification itself does not require an API key; the server-only `STEAM_API_KEY` is optional profile enrichment for a new account's Steam display name and avatar and is never sent to the browser.
 
+## Signed-out menu
+
+The main menu is intentionally public so a visitor can inspect today's
+operations before joining. While no Better Auth session exists, the top-right
+account dock shows `STEAM ACCOUNT` and a `SIGN IN WITH STEAM` button; personal XP,
+pass progress, badges, currencies, and records are not rendered as player data.
+Arsenal, Locker, and Intel show the same account CTA before their personal
+actions are used. Mann Co. keeps its catalog visible, but checkout and spell
+imprints require the signed-in Steam session.
+
+After Steam OpenID completes, the callback returns to the main menu and the
+client refetches the portal with credentials so the authenticated profile and
+server-backed progression replace the signed-out state. A failed or expired
+session leaves the public operation board usable and never grants local
+progress.
+
 ## Portal surfaces
 
 | Surface | Job |

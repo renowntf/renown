@@ -51,6 +51,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
+import SteamSignInButton from "./steam-sign-in-button";
+
 type PortalTab = "portal" | "arsenal" | "locker" | "intel" | "shop";
 type PassDialogKind = "duck" | "season";
 type TokenInventory = Record<string, number>;
@@ -460,19 +462,56 @@ function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
+function AuthRequiredPanel({
+	compact = false,
+	surface,
+}: {
+	compact?: boolean;
+	surface: string;
+}) {
+	return (
+		<section
+			aria-label="Steam account required"
+			className={`panel auth-required-panel ${compact ? "auth-required-panel--compact" : ""}`}
+			data-testid="auth-required-panel"
+		>
+			<div aria-hidden="true" className="auth-required-panel__sigil">
+				<Radio />
+			</div>
+			<div className="auth-required-panel__copy">
+				<div className="eyebrow">STEAM ACCOUNT REQUIRED</div>
+				<h2>Sign in to {surface}</h2>
+				<p>
+					Your public operation board stays open. Sign in with Steam to save and
+					use your personal Renown data.
+				</p>
+			</div>
+			<SteamSignInButton className="auth-required-panel__button" />
+		</section>
+	);
+}
+
 function PassDialog({
+	authenticated,
 	kind,
 	onClose,
 	snapshot,
 }: {
+	authenticated: boolean;
 	kind: PassDialogKind;
 	onClose: () => void;
 	snapshot: PortalSnapshot;
 }) {
 	const isSeason = kind === "season";
-	const currentLevel = isSeason
-		? snapshot.progression.seasonPassLevel
-		: snapshot.progression.duckPassLevel;
+	const personalLevel = authenticated
+		? isSeason
+			? snapshot.progression.seasonPassLevel
+			: snapshot.progression.duckPassLevel
+		: null;
+	const maxLevel = isSeason
+		? snapshot.progression.seasonPassMaxLevel
+		: snapshot.progression.duckPassMaxLevel;
+	const currentLevel = personalLevel ?? 0;
 	return (
 		<div className="pass-dialog-backdrop">
 			<button
@@ -502,23 +541,22 @@ function PassDialog({
 							</p>
 						</div>
 						<div className="pass-dialog__level">
-							<span>LEVEL</span>
+							<span>{authenticated ? "LEVEL" : "ACCOUNT"}</span>
 							<strong>
-								{currentLevel}/
-								{isSeason
-									? snapshot.progression.seasonPassMaxLevel
-									: snapshot.progression.duckPassMaxLevel}
+								{authenticated ? `${currentLevel}/${maxLevel}` : "SIGN IN"}
 							</strong>
-							<ProgressBar
-								max={
-									isSeason
-										? snapshot.progression.seasonPassMaxLevel
-										: snapshot.progression.duckPassMaxLevel
-								}
-								value={currentLevel}
-							/>
+							{authenticated ? (
+								<ProgressBar max={maxLevel} value={currentLevel} />
+							) : (
+								<small>
+									Personal progress is private to your Steam account.
+								</small>
+							)}
 						</div>
 					</div>
+					{authenticated ? null : (
+						<AuthRequiredPanel compact surface="track pass progress" />
+					)}
 					{isSeason ? (
 						<section
 							aria-label="Season 0 reward track"
@@ -531,7 +569,7 @@ function PassDialog({
 							</div>
 							{snapshot.seasonPassRewards.map((reward) => (
 								<div
-									className={`battle-pass-row ${reward.level === currentLevel ? "is-current" : ""} ${reward.level < currentLevel ? "is-earned" : ""}`}
+									className={`battle-pass-row ${reward.level === personalLevel ? "is-current" : ""} ${personalLevel !== null && reward.level < personalLevel ? "is-earned" : ""}`}
 									key={reward.level}
 								>
 									<strong>{String(reward.level).padStart(2, "0")}</strong>
@@ -553,7 +591,7 @@ function PassDialog({
 						>
 							{snapshot.duckPassRewards.map((reward) => (
 								<div
-									className={`duck-pass-detail-row ${reward.level === currentLevel ? "is-current" : ""} ${reward.level < currentLevel ? "is-earned" : ""}`}
+									className={`duck-pass-detail-row ${reward.level === personalLevel ? "is-current" : ""} ${personalLevel !== null && reward.level < personalLevel ? "is-earned" : ""}`}
 									key={reward.level}
 								>
 									<strong>{String(reward.level).padStart(2, "0")}</strong>
@@ -1074,10 +1112,12 @@ function SpellSlotPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 }
 
 function ArsenalView({
+	authenticated,
 	snapshot,
 	inventory,
 	onInventoryChange,
 }: {
+	authenticated: boolean;
 	snapshot: PortalSnapshot;
 	inventory: TokenInventory;
 	onInventoryChange: (inventory: TokenInventory) => void;
@@ -1127,6 +1167,7 @@ function ArsenalView({
 					<small>Freelance → Mercenary → Commando → Elite</small>
 				</div>
 			</div>
+			{authenticated ? null : <AuthRequiredPanel surface="use your Arsenal" />}
 			<section className="panel arsenal-intro">
 				<div>
 					<span className="eyebrow">CLASS + WEAPON TOKENS</span>
@@ -1253,6 +1294,7 @@ function ShopItemVisual({ item }: { item: ShopItem }) {
 }
 
 function ShopView({
+	authenticated,
 	ownedSpellItems,
 	onBuySpell,
 	onSpellSlotChange,
@@ -1260,6 +1302,7 @@ function ShopView({
 	spellSlot,
 	spellShards,
 }: {
+	authenticated: boolean;
 	ownedSpellItems: ReadonlySet<string>;
 	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
 	onSpellSlotChange: (slot: WeaponSlot) => void;
@@ -1268,6 +1311,10 @@ function ShopView({
 	spellShards: number;
 }) {
 	async function purchase(slug: string) {
+		if (!authenticated) {
+			toast.error("Sign in with Steam to use Mann Co.");
+			return;
+		}
 		try {
 			await authClient.checkout({ slug });
 		} catch {
@@ -1291,6 +1338,7 @@ function ShopView({
 					<small>Purchase in Mann Co. · cosmetic lane</small>
 				</div>
 			</div>
+			{authenticated ? null : <AuthRequiredPanel surface="buy from Mann Co." />}
 			<section className="panel shop-feature">
 				<div className="shop-feature__copy">
 					<span className="eyebrow">SUBSCRIPTION PASS</span>
@@ -1460,7 +1508,13 @@ function ShopView({
 	);
 }
 
-function ProfileLayout({ snapshot }: { snapshot: PortalSnapshot }) {
+function ProfileLayout({
+	authenticated,
+	snapshot,
+}: {
+	authenticated: boolean;
+	snapshot: PortalSnapshot;
+}) {
 	const [statSlots, setStatSlots] = useState<ProfileSlot[]>(() => [
 		...snapshot.profile.statDisplays,
 	]);
@@ -1491,6 +1545,10 @@ function ProfileLayout({ snapshot }: { snapshot: PortalSnapshot }) {
 		setBadges(next);
 	}
 	async function saveLayout() {
+		if (!authenticated) {
+			toast.error("Sign in with Steam to save your profile layout");
+			return;
+		}
 		try {
 			const response = await fetch(
 				new URL("/api/renown/profile", env.NEXT_PUBLIC_SERVER_URL),
@@ -1521,8 +1579,13 @@ function ProfileLayout({ snapshot }: { snapshot: PortalSnapshot }) {
 					<div className="eyebrow">PUBLIC PROFILE</div>
 					<h2>Display loadout</h2>
 				</div>
-				<button className="small-action" onClick={saveLayout} type="button">
-					Save layout
+				<button
+					className="small-action"
+					disabled={!authenticated}
+					onClick={saveLayout}
+					type="button"
+				>
+					{authenticated ? "Save layout" : "Sign in to save"}
 				</button>
 			</div>
 			<div className="profile-activity">
@@ -1617,7 +1680,13 @@ function ProfileLayout({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-function LockerView({ snapshot }: { snapshot: PortalSnapshot }) {
+function LockerView({
+	authenticated,
+	snapshot,
+}: {
+	authenticated: boolean;
+	snapshot: PortalSnapshot;
+}) {
 	return (
 		<div className="content-stack">
 			<div className="page-heading">
@@ -1663,7 +1732,10 @@ function LockerView({ snapshot }: { snapshot: PortalSnapshot }) {
 				</section>
 				<SeasonTrack snapshot={snapshot} />
 			</div>
-			<ProfileLayout snapshot={snapshot} />
+			{authenticated ? null : (
+				<AuthRequiredPanel surface="manage your Locker" />
+			)}
+			<ProfileLayout authenticated={authenticated} snapshot={snapshot} />
 			<section className="panel cosmetics-panel">
 				<div className="section-heading">
 					<div>
@@ -1994,7 +2066,13 @@ function MissionContractBoard({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
+function IntelView({
+	authenticated,
+	snapshot,
+}: {
+	authenticated: boolean;
+	snapshot: PortalSnapshot;
+}) {
 	return (
 		<div className="content-stack">
 			<div className="page-heading">
@@ -2011,6 +2089,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 					<small>Your progress is saved automatically</small>
 				</div>
 			</div>
+			{authenticated ? null : <AuthRequiredPanel surface="view your records" />}
 			<MatchResultPanel snapshot={snapshot} />
 			<MissionContractBoard snapshot={snapshot} />
 			<section className="panel stats-panel">
@@ -2243,6 +2322,8 @@ export default function RenownPortal({
 	initialTab = "portal",
 }: RenownPortalProps = {}) {
 	const router = useRouter();
+	const { data: session, isPending: authPending } = authClient.useSession();
+	const isAuthenticated = Boolean(session?.user);
 	const [tab, setTab] = useState<PortalTab>(initialTab);
 	const [mode, setMode] = useState<GameModeId>(initialMode);
 	const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
@@ -2289,7 +2370,11 @@ export default function RenownPortal({
 			try {
 				const response = await fetch(
 					new URL("/api/renown/portal", env.NEXT_PUBLIC_SERVER_URL),
-					{ cache: "no-store", signal: controller.signal }
+					{
+						cache: "no-store",
+						credentials: "include",
+						signal: controller.signal,
+					}
 				);
 				if (!response.ok) {
 					return;
@@ -2314,20 +2399,22 @@ export default function RenownPortal({
 						}));
 					}
 				}
-				const profileResponse = await fetch(
-					new URL("/api/renown/profile", env.NEXT_PUBLIC_SERVER_URL),
-					{
-						cache: "no-store",
-						credentials: "include",
-						signal: controller.signal,
+				if (isAuthenticated) {
+					const profileResponse = await fetch(
+						new URL("/api/renown/profile", env.NEXT_PUBLIC_SERVER_URL),
+						{
+							cache: "no-store",
+							credentials: "include",
+							signal: controller.signal,
+						}
+					);
+					if (profileResponse.ok) {
+						const profile =
+							(await profileResponse.json()) as PortalSnapshot["profile"];
+						setSnapshot((current) => ({ ...current, profile }));
+						setSpellShards(profile.spellShards);
+						setOwnedSpellItems(new Set(profile.ownedSpellItems));
 					}
-				);
-				if (profileResponse.ok) {
-					const profile =
-						(await profileResponse.json()) as PortalSnapshot["profile"];
-					setSnapshot((current) => ({ ...current, profile }));
-					setSpellShards(profile.spellShards);
-					setOwnedSpellItems(new Set(profile.ownedSpellItems));
 				}
 			} catch (error) {
 				if (error instanceof Error && error.name === "AbortError") {
@@ -2336,7 +2423,7 @@ export default function RenownPortal({
 		}
 		void load();
 		return () => controller.abort();
-	}, []);
+	}, [isAuthenticated]);
 	useEffect(() => {
 		if (!showRoute) {
 			return;
@@ -2562,15 +2649,27 @@ export default function RenownPortal({
 								) : null}
 								{tab === "arsenal" ? (
 									<ArsenalView
+										authenticated={isAuthenticated}
 										inventory={inventory}
 										onInventoryChange={setInventory}
 										snapshot={snapshot}
 									/>
 								) : null}
-								{tab === "locker" ? <LockerView snapshot={snapshot} /> : null}
-								{tab === "intel" ? <IntelView snapshot={snapshot} /> : null}
+								{tab === "locker" ? (
+									<LockerView
+										authenticated={isAuthenticated}
+										snapshot={snapshot}
+									/>
+								) : null}
+								{tab === "intel" ? (
+									<IntelView
+										authenticated={isAuthenticated}
+										snapshot={snapshot}
+									/>
+								) : null}
 								{tab === "shop" ? (
 									<ShopView
+										authenticated={isAuthenticated}
 										onBuySpell={buySpell}
 										onSpellSlotChange={setSpellSlot}
 										ownedSpellItems={ownedSpellItems}
@@ -2640,14 +2739,21 @@ export default function RenownPortal({
 							<span className="tf2-pass-dock__row">
 								<span>SEASON 0 PASS</span>
 								<strong>
-									{snapshot.progression.seasonPassLevel}/
-									{snapshot.progression.seasonPassMaxLevel}
+									{isAuthenticated
+										? `${snapshot.progression.seasonPassLevel}/${snapshot.progression.seasonPassMaxLevel}`
+										: "SIGN IN"}
 								</strong>
 							</span>
-							<ProgressBar
-								max={snapshot.progression.seasonPassMaxLevel}
-								value={snapshot.progression.seasonPassLevel}
-							/>
+							{isAuthenticated ? (
+								<ProgressBar
+									max={snapshot.progression.seasonPassMaxLevel}
+									value={snapshot.progression.seasonPassLevel}
+								/>
+							) : (
+								<small className="tf2-pass-dock__guest-note">
+									STEAM ACCOUNT
+								</small>
+							)}
 						</button>
 						<button
 							className="tf2-pass-dock__entry"
@@ -2657,73 +2763,115 @@ export default function RenownPortal({
 							<span className="tf2-pass-dock__row">
 								<span>DUCK PASS</span>
 								<strong>
-									{snapshot.progression.duckPassLevel}/
-									{snapshot.progression.duckPassMaxLevel}
+									{isAuthenticated
+										? `${snapshot.progression.duckPassLevel}/${snapshot.progression.duckPassMaxLevel}`
+										: "SIGN IN"}
 								</strong>
 							</span>
-							<ProgressBar
-								max={snapshot.progression.duckPassMaxLevel}
-								value={snapshot.progression.duckPassLevel}
-							/>
+							{isAuthenticated ? (
+								<ProgressBar
+									max={snapshot.progression.duckPassMaxLevel}
+									value={snapshot.progression.duckPassLevel}
+								/>
+							) : (
+								<small className="tf2-pass-dock__guest-note">
+									STEAM ACCOUNT
+								</small>
+							)}
 						</button>
 					</section>
-					<div className="tf2-account-dock">
-						<button
-							className="user-chip"
-							onClick={() => openTab("locker")}
-							type="button"
+					{isAuthenticated && session ? (
+						<div
+							className="tf2-account-dock tf2-account-dock--signed-in"
+							data-auth-state="signed-in"
 						>
-							<span className="user-chip__avatar">
-								M
-								<Image
-									alt={`${seasonBadge.grade} level ${seasonBadge.level}`}
-									className="tf2-account-dock__badge"
-									height={24}
-									src={localBadgeAsset(seasonBadge.imageUrl)}
-									unoptimized
-									width={24}
-								/>
-							</span>
-							<span className="user-chip__identity">
-								<strong>
-									{snapshot.profile.displayName.replace("Mercenary ", "")}
-								</strong>
-								<small>
-									SEASON LVL {snapshot.progression.seasonLevel} · CAREER LVL{" "}
-									{snapshot.progression.careerLevel}
-								</small>
-							</span>
-							<span
-								aria-label={`XP ${formatNumber(snapshot.progression.careerXp)} from MvM credits`}
-								className="user-chip__progress"
-								role="img"
-								title="XP · MvM credits"
+							<button
+								className="user-chip"
+								onClick={() => openTab("locker")}
+								type="button"
 							>
-								<span className="user-chip__xp-count">
+								<span className="user-chip__avatar">
+									M
 									<Image
-										alt=""
-										className="user-chip__xp-image"
-										height={18}
-										src={MVM_CASH_IMAGE_URL}
-										width={25}
+										alt={`${seasonBadge.grade} level ${seasonBadge.level}`}
+										className="tf2-account-dock__badge"
+										height={24}
+										src={localBadgeAsset(seasonBadge.imageUrl)}
+										unoptimized
+										width={24}
 									/>
-									<strong>{formatNumber(snapshot.progression.careerXp)}</strong>
 								</span>
-								<ProgressBar
-									max={Math.max(
-										1,
-										snapshot.progression.seasonXpToNext -
-											snapshot.progression.seasonXpForLevel
-									)}
-									value={Math.max(
-										0,
-										snapshot.progression.seasonXp -
-											snapshot.progression.seasonXpForLevel
-									)}
-								/>
-							</span>
-						</button>
-					</div>
+								<span className="user-chip__identity">
+									<strong>
+										{(session.user.name || "Mercenary").replace(
+											"Mercenary ",
+											""
+										)}
+									</strong>
+									<small>
+										SEASON LVL {snapshot.progression.seasonLevel} · CAREER LVL{" "}
+										{snapshot.progression.careerLevel}
+									</small>
+								</span>
+								<span
+									aria-label={`XP ${formatNumber(snapshot.progression.careerXp)} from MvM credits`}
+									className="user-chip__progress"
+									role="img"
+									title="XP · MvM credits"
+								>
+									<span className="user-chip__xp-count">
+										<Image
+											alt=""
+											className="user-chip__xp-image"
+											height={18}
+											src={MVM_CASH_IMAGE_URL}
+											width={25}
+										/>
+										<strong>
+											{formatNumber(snapshot.progression.careerXp)}
+										</strong>
+									</span>
+									<ProgressBar
+										max={Math.max(
+											1,
+											snapshot.progression.seasonXpToNext -
+												snapshot.progression.seasonXpForLevel
+										)}
+										value={Math.max(
+											0,
+											snapshot.progression.seasonXp -
+												snapshot.progression.seasonXpForLevel
+										)}
+									/>
+								</span>
+							</button>
+						</div>
+					) : null}
+					{authPending ? (
+						<div
+							aria-live="polite"
+							className="tf2-account-dock tf2-account-dock--pending"
+							data-auth-state="loading"
+							role="status"
+						>
+							<strong>CHECKING STEAM</strong>
+							<small>LOADING ACCOUNT</small>
+						</div>
+					) : null}
+					{authPending || isAuthenticated ? null : (
+						<div
+							className="tf2-account-dock tf2-account-dock--signed-out"
+							data-auth-state="signed-out"
+						>
+							<div className="tf2-auth-guest">
+								<div className="tf2-auth-guest__copy">
+									<strong>STEAM ACCOUNT</strong>
+									<small>SIGN IN TO SAVE PROGRESS</small>
+								</div>
+								<SteamSignInButton className="tf2-auth-guest__button" />
+							</div>
+						</div>
+					)}
 				</div>
 
 				<footer className="tf2-footer">
@@ -2775,6 +2923,7 @@ export default function RenownPortal({
 				</footer>
 				{passDialog ? (
 					<PassDialog
+						authenticated={isAuthenticated}
 						kind={passDialog}
 						onClose={() => setPassDialog(null)}
 						snapshot={snapshot}
