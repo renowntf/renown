@@ -4184,12 +4184,29 @@ body {
 }
 
 .tf2-brand-lockup .renown-wordmark {
-	gap: 13px;
+	position: relative;
+	gap: 0;
 	font-size: clamp(27px, 3.2vw, 45px);
 	font-weight: 900;
 	line-height: 0.9;
 	color: #ebe2ca;
 	text-shadow: 2px 3px 0 rgba(41, 37, 38, 0.72);
+}
+
+.tf2-brand-lockup .renown-wordmark__suffix {
+	margin-left: 3px;
+}
+
+.tf2-brand-lockup .renown-wordmark__inline-crown {
+	position: absolute;
+	top: -0.34em;
+	left: 50%;
+	z-index: 2;
+	width: 0.78em;
+	height: 0.78em;
+	margin: 0;
+	pointer-events: none;
+	transform: translateX(-50%) rotate(-5deg);
 }
 
 .tf2-brand-lockup .renown-wordmark__mark {

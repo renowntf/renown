@@ -2342,8 +2342,8 @@ export default function RenownPortal({
 								{snapshot.profile.displayName.replace("Mercenary ", "")}
 							</strong>
 							<small>
-								CAREER {snapshot.progression.careerLevel} ·{" "}
-								{snapshot.progression.careerGrade}
+								CAREER {snapshot.progression.careerLevel} · SEASON{" "}
+								{snapshot.progression.seasonLevel}
 							</small>
 						</span>
 					</button>
