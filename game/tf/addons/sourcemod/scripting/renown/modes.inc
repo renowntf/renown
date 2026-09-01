@@ -22,7 +22,7 @@ void CreateRenownModeConVars()
     g_CvarReviveSeconds = CreateConVar("renown_revive_seconds", "4.0", "Base seconds for one living merc to revive a dead player");
     g_CvarReviveRadius = CreateConVar("renown_revive_radius", "96.0", "Radius around a grave/revive marker where mercs contribute");
     g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "10", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
-    g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "32", "MvM max connected slots, including robot reservations", FCVAR_NOTIFY);
+    g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "10", "Maximum real players allowed in a Renown MvM match", FCVAR_NOTIFY);
     g_CvarTopdownCamera = CreateConVar("renown_topdown_camera", "1", "Enable the server-side Fortnite-style shoulder third-person camera; set to 0 for the normal TF2 view", FCVAR_NOTIFY);
     AutoExecConfig(true, "renown");
 
@@ -30,6 +30,21 @@ void CreateRenownModeConVars()
     g_CvarMvmMaxConnectedPlayers = FindConVar("tf_mvm_max_connected_players");
     g_CvarMvmMinPlayers = FindConVar("tf_mvm_min_players_to_start");
     g_CvarMvmEndless = FindConVar("tf_mvm_endless_force_on");
+    g_CvarMvmPopfile = FindConVar("tf_mvm_popfile");
+}
+
+void ResolveRenownMission(char[] mission, int maxlen)
+{
+    if (IsMvMMap() && ReadRenownMvmPopfile(mission, maxlen))
+    {
+        return;
+    }
+    if (IsMvMMap())
+    {
+        strcopy(mission, maxlen, g_CurrentMap);
+        return;
+    }
+    FormatEx(mission, maxlen, "%s-%s", GetModeName(), g_CurrentMap);
 }
 
 void RenownMapStart()
@@ -42,6 +57,7 @@ void RenownMapStart()
     GetCurrentMap(g_CurrentMap, sizeof(g_CurrentMap));
     InitializeRenownSpawnCache();
     g_Wave = 0;
+    g_TotalWaves = 0;
     g_RunActive = false;
     g_CustomThreatLoop = false;
     g_NextPressureAt = GetGameTime() + 5.0;
@@ -125,6 +141,7 @@ void CreateRenownTimers()
     g_SpellTimer = CreateTimer(75.0, Timer_RenownSpellPickup, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     g_SkeletonTimer = CreateTimer(45.0, Timer_RenownSkeletonSpawn, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     g_RandomEventTimer = CreateTimer(5.0, Timer_RandomBonusEvent, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    StartRenownVppAdsTimer();
 }
 
 void KillRenownModeTimers()
@@ -182,6 +199,7 @@ void KillRenownModeTimers()
         KillTimer(g_RandomEventTimer);
         g_RandomEventTimer = null;
     }
+    StopRenownVppAdsTimer();
 }
 
 public Action Timer_ExpeditionRules(Handle timer)
@@ -361,9 +379,13 @@ void ApplyMvMPlayerLimits()
     }
 
     int maxConnected = GetConVarInt(g_CvarMvmMaxConnected);
-    if (maxConnected < players + 22)
+    if (maxConnected < players)
     {
-        maxConnected = RENOWN_MVM_MAX_CONNECTED;
+        maxConnected = players;
+    }
+    if (maxConnected > 32)
+    {
+        maxConnected = 32;
     }
     if (g_CvarMvmDefenders != null)
     {

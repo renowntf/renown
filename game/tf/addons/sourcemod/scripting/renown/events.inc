@@ -251,10 +251,22 @@ void EventMvmPickupCurrency(Event event)
 void EventMvmBeginWave(Event event)
 {
     g_RunActive = true;
+    RefreshRenownMvmContext();
+    char configuredMission[RENOWN_MAX_RUN_MISSION];
+    GetConVarString(g_CvarMissionId, configuredMission, sizeof(configuredMission));
+    if (StrEqual(configuredMission, "auto", false) || configuredMission[0] == '\0')
+    {
+        ResolveRenownMission(g_CurrentMission, sizeof(g_CurrentMission));
+        SanitizeRunIdentifier(g_CurrentMission, sizeof(g_CurrentMission));
+    }
     int wave = event.GetInt("wave", event.GetInt("wave_index", 0));
     if (wave > 0)
     {
         g_Wave = wave;
+    }
+    if (g_Wave < 1)
+    {
+        g_Wave = g_RunBestWave + 1;
     }
     if (g_Wave > g_RunBestWave)
     {
@@ -269,6 +281,7 @@ void EventMvmBeginWave(Event event)
 
 void EventMvmWaveComplete()
 {
+    RefreshRenownMvmContext();
     if (g_Wave < 1)
     {
         g_Wave = g_RunBestWave + 1;
@@ -296,14 +309,14 @@ void EventMvmWaveComplete()
         completedWaveStars = CalculateWaveStars(waveDuration, true);
         g_WaveStars[completedWave - 1] = completedWaveStars;
     }
-    if (!(g_Mode == Mode_Rift && g_Wave >= RENOWN_TOTAL_MISSION_WAVES))
+    if (!(g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves()))
     {
         PlayRenownWaveCompleteSound(false);
     }
     char waveClearAnnouncement[128];
     FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\n%d stars recorded\nNext wave is preparing", completedWave, completedWaveStars);
     ShowRenownAnnouncement(waveClearAnnouncement);
-    if (g_Mode == Mode_Rift && g_Wave >= RENOWN_TOTAL_MISSION_WAVES)
+    if (g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves())
     {
         FinishRenownRun(true);
     }

@@ -20,7 +20,7 @@ export const renownSyncPayloadSchema = z
 					})
 					.strict()
 			)
-			.max(64),
+			.max(128),
 		map: z.string().regex(/^[a-z0-9_]{1,64}$/),
 		mode: z.enum(["rift", "expedition", "aot"]),
 		run: z

@@ -9,7 +9,7 @@ int CalculateRunStars(int wave, int duration, bool completed)
     if (!completed && g_Mode != Mode_Expedition) return 0;
     if (g_Mode == Mode_Expedition) return wave / 10 >= 5 ? 5 : (wave / 10) + (wave % 10 >= 5 ? 1 : 0);
     if (!completed) return 0;
-    int perWave = duration * RENOWN_TOTAL_MISSION_WAVES / wave;
+    int perWave = duration * GetRenownTotalWaves() / wave;
     if (perWave <= 900) return 5;
     if (perWave <= 1080) return 4;
     if (perWave <= 1260) return 3;

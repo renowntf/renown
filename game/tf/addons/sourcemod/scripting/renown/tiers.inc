@@ -7,21 +7,22 @@ void StartRenownRun()
 {
     g_RunActive = true;
     g_Wave = 0;
+    g_TotalWaves = 0;
     g_RunBestWave = 0;
     g_RunCompleted = false;
     g_RunStars = 0;
     g_RunDucks = 0;
-    g_WaveStartedAt = g_RunStartedAt;
     for (int index = 0; index < RENOWN_MAX_WAVE_RECORDS; index++)
     {
         g_WaveStars[index] = 0;
     }
     g_RunStartedAt = GetGameTime();
+    g_WaveStartedAt = g_RunStartedAt;
     char configuredMission[RENOWN_MAX_RUN_MISSION];
     GetConVarString(g_CvarMissionId, configuredMission, sizeof(configuredMission));
     if (StrEqual(configuredMission, "auto", false) || configuredMission[0] == '\0')
     {
-        FormatEx(g_CurrentMission, sizeof(g_CurrentMission), "%s-%s", GetModeName(), g_CurrentMap);
+        ResolveRenownMission(g_CurrentMission, sizeof(g_CurrentMission));
     }
     else
     {

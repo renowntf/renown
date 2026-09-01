@@ -34,6 +34,25 @@ server-side admin configuration is the source of truth. A local seed file may
 help a cold start, but it is replaced by the validated admin snapshot and is
 not a contract editor.
 
+## Stock MvM mission catalog
+
+Season 0 includes all **29 stock MvM population-file routes** across Decoy,
+Coal Town, Mannworks, Bigrock, Mannhattan, Rottenburg, and Ghost Town. The
+catalog records each real `tf_mvm_popfile` name, official mission name,
+difficulty, and wave count. It generates three server-side contracts per route:
+complete the Mission, clear its final population wave, and complete the route's
+signature pressure objective (tank or bomb-carrier kills). Seven additional map
+signature contracts cover map-level objectives.
+
+The plugin detects the current map with `GetCurrentMap` and the active Mission
+with `tf_mvm_popfile`, then follows Titan's `tf_objective_resource` fallback
+when the cvar has not replicated yet. Its `m_nMannVsMachineWaveCount` and
+`m_nMannVsMachineMaxWaveCount` properties provide the live wave context, so
+wave filters and Mission completion use the loaded population file's real
+length rather than assuming eight waves. The source inventory is based on the
+[MvM mission reference](https://wiki.teamfortress.com/wiki/Mann_vs._Machine_mission)
+and the checked population files in the [sigsegv-mvm population repository](https://github.com/sigsegv-mvm/population).
+
 ## Event-to-contract flow
 
 ```text

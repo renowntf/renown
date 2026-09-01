@@ -24,8 +24,10 @@
 #include "renown/database.inc"
 #include "renown/progression.inc"
 #include "renown/contracts.inc"
+#include "renown/ads.inc"
 #include "renown/drops.inc"
 #include "renown/modes.inc"
+#include "renown/mvm_context.inc"
 #include "renown/team_objectives.inc"
 #include "renown/revives.inc"
 #include "renown/tiers.inc"
@@ -61,6 +63,7 @@ public void OnPluginStart()
         g_TopdownCamera[client] = INVALID_ENT_REFERENCE;
     }
     CreateRenownModeConVars();
+    CreateRenownAdsConVars();
     CreateRenownCookies();
     ConnectRenownDatabase();
     SetupNativeReviveSupport();
@@ -96,6 +99,7 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
     RenownMapStart();
+    StartRenownVppAdsTimer();
     RequestServerContractConfig();
 }
 
@@ -105,6 +109,7 @@ public void OnMapEnd()
     PersistRenownSpawnLocations();
     FlushAllPlayers();
     StopTeamObjectives();
+    StopRenownVppAdsTimer();
 }
 
 public void OnConfigsExecuted()

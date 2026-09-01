@@ -27,6 +27,9 @@ import {
 	MAPS,
 	MASTERY_CONTRACTS,
 	MODES,
+	MVM_MAP_CONTRACTS,
+	MVM_MISSION_CONTRACTS,
+	MVM_MISSIONS,
 	SHOP_ITEMS,
 	SPELLS,
 	TOKEN_RECIPES,
@@ -79,6 +82,25 @@ describe("Renown stock rotation rules", () => {
 		const monday = getWeeklyRotation(new Date("2026-08-31T23:59:59.999Z"));
 		const tuesday = getWeeklyRotation(new Date("2026-09-01T00:00:00.000Z"));
 		expect(tuesday.weekKey).not.toBe(monday.weekKey);
+	});
+
+	test("every stock population file has mission and map contracts", () => {
+		expect(MVM_MISSIONS).toHaveLength(29);
+		expect(new Set(MVM_MISSIONS.map((entry) => entry.popfile)).size).toBe(29);
+		expect(MVM_MISSION_CONTRACTS).toHaveLength(MVM_MISSIONS.length * 3);
+		expect(MVM_MAP_CONTRACTS).toHaveLength(7);
+		for (const mission of MVM_MISSIONS) {
+			const contracts = MVM_MISSION_CONTRACTS.filter((entry) =>
+				entry.mission === mission.popfile
+			);
+			expect(contracts).toHaveLength(3);
+			expect(contracts.every((entry) => entry.mapId === mission.mapId)).toBe(
+				true
+			);
+			expect(
+				contracts.every((entry) => entry.mission === mission.popfile)
+			).toBe(true);
+		}
 	});
 
 	test("menu theme follows the TF2 holiday calendar", () => {
@@ -136,19 +158,19 @@ describe("Renown XP and token economy", () => {
 		expect(casualXpRequiredForLevel(126)).toBe(287_500);
 		expect(casualXpRequiredForLevel(150)).toBe(455_500);
 		expect(getCasualProgression(18_000)).toMatchObject({
-		grade: "Civilian",
-		level: 25,
-		tier: 1,
-	});
+			grade: "Civilian",
+			level: 25,
+			tier: 1,
+		});
 		expect(getCasualProgression(18_750)).toMatchObject({
-		grade: "Freelance",
-		level: 26,
-	});
+			grade: "Freelance",
+			level: 26,
+		});
 		expect(getCasualProgression(455_501)).toMatchObject({
-		level: 1,
-		rank: 151,
-		tier: 2,
-	});
+			level: 1,
+			rank: 151,
+			tier: 2,
+		});
 	});
 
 	test("paid items contain no combat token, upgrade, or XP reward", () => {
@@ -222,7 +244,9 @@ describe("Renown contracts, profiles, and records", () => {
 		expect(getSeasonLevelBadge(1).grade).toBe("Civilian Grade");
 		expect(getSeasonLevelBadge(51).grade).toBe("Mercenary Grade");
 		expect(getSeasonLevelBadge(100).tier).toBe(5);
-		expect(getSeasonLevelBadge(100).imageUrl).toContain("Casual_Mode_Tier5.png");
+		expect(getSeasonLevelBadge(100).imageUrl).toContain(
+			"Casual_Mode_Tier5.png"
+		);
 	});
 
 	test("star thresholds reward faster completed stock runs", () => {
@@ -242,7 +266,7 @@ describe("Renown mode capacity and threat tiers", () => {
 		const modes: readonly GameModeId[] = ["rift", "expedition"];
 		for (const modeId of modes) {
 			const mode = MODES.find((entry) => entry.id === modeId);
-		expect(mode?.playerCount).toBe("1-10 mercs");
+			expect(mode?.playerCount).toBe("1-10 mercs");
 		}
 	});
 

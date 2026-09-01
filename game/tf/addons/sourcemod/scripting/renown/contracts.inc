@@ -5,45 +5,40 @@
 
 void LoadContracts()
 {
-    g_ContractCount = 0;
-    if (g_Database != null)
-    {
-        DBResultSet result = SQL_Query(g_Database, "SELECT id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value FROM contract_definitions ORDER BY id ASC;");
-        if (result != null)
-        {
-            while (SQL_FetchRow(result) && g_ContractCount < RENOWN_MAX_CONTRACTS)
-            {
-                ReadContractRow(result, g_ContractCount);
-                if (IsContractDefinitionValid(g_ContractCount))
-                {
-                    g_ContractCount++;
-                }
-            }
-            delete result;
-        }
-    }
-
+    LoadContractsFromDatabase();
     if (g_ContractCount == 0)
     {
         SeedContractsIfEmpty();
-        if (g_Database != null)
+    }
+    // Supplemental mission contracts use INSERT OR IGNORE so an admin's
+    // server-side edits remain authoritative while new catalog IDs migrate
+    // onto existing SQLite installations.
+    SeedMissingMvmContracts();
+    LoadContractsFromDatabase();
+    LogMessage("Renown loaded %d server-side event-driven contracts", g_ContractCount);
+}
+
+void LoadContractsFromDatabase()
+{
+    g_ContractCount = 0;
+    if (g_Database == null)
+    {
+        return;
+    }
+    DBResultSet result = SQL_Query(g_Database, "SELECT id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value FROM contract_definitions ORDER BY id ASC;");
+    if (result == null)
+    {
+        return;
+    }
+    while (SQL_FetchRow(result) && g_ContractCount < RENOWN_MAX_CONTRACTS)
+    {
+        ReadContractRow(result, g_ContractCount);
+        if (IsContractDefinitionValid(g_ContractCount))
         {
-            DBResultSet result = SQL_Query(g_Database, "SELECT id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value FROM contract_definitions ORDER BY id ASC;");
-            if (result != null)
-            {
-                while (SQL_FetchRow(result) && g_ContractCount < RENOWN_MAX_CONTRACTS)
-                {
-                    ReadContractRow(result, g_ContractCount);
-                    if (IsContractDefinitionValid(g_ContractCount))
-                    {
-                        g_ContractCount++;
-                    }
-                }
-                delete result;
-            }
+            g_ContractCount++;
         }
     }
-    LogMessage("Renown loaded %d server-side event-driven contracts", g_ContractCount);
+    delete result;
 }
 
 void ReadContractRow(DBResultSet result, int contract)
@@ -102,14 +97,42 @@ void SeedContractsIfEmpty()
         {
             char id[64];
             config.GetSectionName(id, sizeof(id));
-            InsertContractFromKeyValues(config, id);
+            InsertContractFromKeyValues(config, id, true);
         }
         while (config.GotoNextKey());
     }
     delete config;
 }
 
-void InsertContractFromKeyValues(KeyValues config, const char[] id)
+void SeedMissingMvmContracts()
+{
+    if (g_Database == null)
+    {
+        return;
+    }
+    char path[PLATFORM_MAX_PATH];
+    BuildPath(Path_SM, path, sizeof(path), "configs/renown_mvm_contracts.seed.cfg");
+    KeyValues config = new KeyValues("RenownContracts");
+    if (!config.ImportFromFile(path))
+    {
+        LogError("Renown MvM contract catalog could not be loaded: %s", path);
+        delete config;
+        return;
+    }
+    if (config.GotoFirstSubKey())
+    {
+        do
+        {
+            char id[64];
+            config.GetSectionName(id, sizeof(id));
+            InsertContractFromKeyValues(config, id, false);
+        }
+        while (config.GotoNextKey());
+    }
+    delete config;
+}
+
+void InsertContractFromKeyValues(KeyValues config, const char[] id, bool replaceExisting)
 {
     char displayName[96], cadence[16], mode[24], map[PLATFORM_MAX_PATH], mission[96], eventName[64], actorField[32], actorType[16], amountField[32], rewardCosmetic[96];
     config.GetString("display_name", displayName, sizeof(displayName), id);
@@ -151,8 +174,17 @@ void InsertContractFromKeyValues(KeyValues config, const char[] id)
         SQL_EscapeString(g_Database, filterValues[filter], escapedFilterValues[filter], sizeof(escapedFilterValues[]));
     }
 
+    char operation[8];
+    if (replaceExisting)
+    {
+        strcopy(operation, sizeof(operation), "REPLACE");
+    }
+    else
+    {
+        strcopy(operation, sizeof(operation), "IGNORE");
+    }
     char query[4096];
-    FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO contract_definitions (id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s');", escaped[0], escaped[1], escaped[2], escaped[3], escaped[4], escaped[5], escaped[6], escaped[7], escaped[8], escaped[9], config.GetNum("target"), escaped[10], escapedFilterFields[0], escapedFilterValues[0], escapedFilterFields[1], escapedFilterValues[1], escapedFilterFields[2], escapedFilterValues[2], escapedFilterFields[3], escapedFilterValues[3]);
+    FormatEx(query, sizeof(query), "INSERT OR %s INTO contract_definitions (id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s');", operation, escaped[0], escaped[1], escaped[2], escaped[3], escaped[4], escaped[5], escaped[6], escaped[7], escaped[8], escaped[9], config.GetNum("target"), escaped[10], escapedFilterFields[0], escapedFilterValues[0], escapedFilterFields[1], escapedFilterValues[1], escapedFilterFields[2], escapedFilterValues[2], escapedFilterFields[3], escapedFilterValues[3]);
     SQL_FastQuery(g_Database, query);
 }
 
@@ -295,7 +327,8 @@ bool MatchesContractContext(int contract, Event event, const char[] eventName)
     if (g_ContractMission[contract][0] != '\0' && !MatchesText(g_ContractMission[contract], "any"))
     {
         char mission[96];
-        if (!GetEventText(event, "mission", mission, sizeof(mission)) || !MatchesText(mission, g_ContractMission[contract]))
+        bool eventMissionMatches = GetEventText(event, "mission", mission, sizeof(mission)) && MatchesText(mission, g_ContractMission[contract]);
+        if (!eventMissionMatches && !MatchesText(g_CurrentMission, g_ContractMission[contract]))
         {
             return false;
         }
@@ -307,7 +340,14 @@ bool MatchesContractContext(int contract, Event event, const char[] eventName)
             continue;
         }
         char actual[96];
-        if (!GetEventText(event, g_ContractFilterFields[contract][filter], actual, sizeof(actual)) || !MatchesText(actual, g_ContractFilterValues[contract][filter]))
+        bool eventFieldMatches = GetEventText(event, g_ContractFilterFields[contract][filter], actual, sizeof(actual)) && MatchesText(actual, g_ContractFilterValues[contract][filter]);
+        bool waveFieldMatches = false;
+        if (StrEqual(g_ContractFilterFields[contract][filter], "wave", false) || StrEqual(g_ContractFilterFields[contract][filter], "wave_index", false))
+        {
+            IntToString(g_Wave, actual, sizeof(actual));
+            waveFieldMatches = MatchesText(actual, g_ContractFilterValues[contract][filter]);
+        }
+        if (!eventFieldMatches && !waveFieldMatches)
         {
             return false;
         }

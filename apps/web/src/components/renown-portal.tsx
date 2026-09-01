@@ -52,7 +52,7 @@ import {
 import type { Route } from "next";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
@@ -145,13 +145,8 @@ const SLOT_TOKEN_ICON_URLS: Readonly<Record<WeaponSlot, string>> = {
 };
 const SPELLBOOK_IMAGE_URL = "/assets/tf2/spellbook.png";
 const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits-large.png";
+const DUCK_JOURNAL_IMAGE_URL = "/assets/tf2/duck-journal.png";
 const AUSTRALIUM_BAR_IMAGE_URL = "/assets/tf2/australium-bar.png";
-const SEASONAL_CHARACTER_ART: Readonly<Record<string, string>> = {
-	foundry: "/assets/tf2/character-mvm-heavy.png",
-	halloween: "/assets/tf2/character-zombie-heavy.png",
-	summer: "/assets/tf2/character-scout.png",
-	winter: "/assets/tf2/character-krampus.png",
-};
 const LOCAL_BADGE_ASSETS: Readonly<Record<string, string>> = {
 	"Casual_Mode_Tier2.png": "/assets/tf2/casual-tier2.png",
 	"Casual_Mode_Tier3.png": "/assets/tf2/casual-tier3.png",
@@ -1879,6 +1874,99 @@ function MatchResultPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
+function MissionContractBoard({ snapshot }: { snapshot: PortalSnapshot }) {
+	const featuredMapMissions = snapshot.missionCatalog.filter(
+		(entry) => entry.mapId === snapshot.week.map.id
+	);
+	return (
+		<section
+			aria-label="Mission-specific and map-specific contracts"
+			className="panel mission-contract-board"
+			data-testid="mission-contract-board"
+		>
+			<div className="section-heading">
+				<div>
+					<div className="eyebrow">POPULATION CONTRACTS · SERVER CATALOG</div>
+					<h2>Mission board</h2>
+				</div>
+				<span className="section-counter">
+					{snapshot.missionCatalog.length} missions ·{" "}
+					{snapshot.mapContracts.length} maps
+				</span>
+			</div>
+			<p className="mission-contract-board__intro">
+				The active map is detected from the TF2 map name and the live{" "}
+				<code>tf_mvm_popfile</code>. Every population file gets a clear
+				contract, a final-wave contract, and a contract for its signature
+				pressure.
+			</p>
+			<div className="mission-contract-board__featured">
+				<div className="eyebrow">
+					{snapshot.week.map.label} · {featuredMapMissions.length} MvM routes
+				</div>
+				<div className="mission-contract-board__map-list">
+					{featuredMapMissions.map((entry) => (
+						<div className="mission-contract-card is-featured" key={entry.id}>
+							<div className="mission-contract-card__topline">
+								<span
+									className={`mission-difficulty mission-difficulty--${entry.difficulty}`}
+								>
+									{entry.difficulty}
+								</span>
+								<span>{entry.waves} waves</span>
+							</div>
+							<strong>{entry.name}</strong>
+							<small>{entry.popfile}</small>
+						</div>
+					))}
+				</div>
+			</div>
+			<div className="eyebrow">MAP SIGNATURES</div>
+			<div className="mission-contract-board__map-contracts">
+				{snapshot.mapContracts.map((contract) => (
+					<div className="map-contract-chip" key={contract.id}>
+						<strong>{contract.title}</strong>
+						<small>{contract.description}</small>
+					</div>
+				))}
+			</div>
+			<div className="eyebrow">ALL POPULATION FILES</div>
+			<div className="mission-contract-board__all">
+				{snapshot.missionCatalog.map((entry) => {
+					const contractId = `mission-${entry.id.replaceAll("_", "-")}-complete`;
+					const contract = snapshot.missionContracts.find(
+						(item) => item.id === contractId
+					);
+					return (
+						<div
+							className={`mission-contract-row ${entry.mapId === snapshot.week.map.id ? "is-featured" : ""}`}
+							key={entry.id}
+						>
+							<span
+								className={`mission-difficulty mission-difficulty--${entry.difficulty}`}
+							>
+								{entry.difficulty}
+							</span>
+							<div>
+								<strong>{entry.name}</strong>
+								<small>
+									{entry.mapId} · {entry.popfile} · {entry.waves} waves
+								</small>
+							</div>
+							<span className="mission-contract-row__goal">
+								{contract?.title ?? "Mission clear"}
+							</span>
+							<a href={entry.sourceUrl} rel="noreferrer" target="_blank">
+								POP
+							</a>
+						</div>
+					);
+				})}
+			</div>
+		</section>
+	);
+}
+
 function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 	return (
 		<div className="content-stack">
@@ -1898,6 +1986,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 				</div>
 			</div>
 			<MatchResultPanel snapshot={snapshot} />
+			<MissionContractBoard snapshot={snapshot} />
 			<section className="panel stats-panel">
 				<div className="section-heading">
 					<div>
@@ -2349,16 +2438,11 @@ export default function RenownPortal({
 			);
 		}
 	}
-	const careerBadge = getSeasonLevelBadge(snapshot.progression.careerLevel);
+	const seasonBadge = getSeasonLevelBadge(snapshot.progression.seasonLevel);
 	return (
 		<main
 			className={`renown-app renown-app--${snapshot.seasonalTheme.id}`}
 			data-testid="renown-portal"
-			style={
-				{
-					"--renown-character-art": `url("${SEASONAL_CHARACTER_ART[snapshot.seasonalTheme.id] ?? SEASONAL_CHARACTER_ART.foundry}")`,
-				} as CSSProperties
-			}
 		>
 			<div className="tf2-menu-screen">
 				<header className="tf2-brand-lockup">
@@ -2506,32 +2590,53 @@ export default function RenownPortal({
 					)}
 				</section>
 
+				<div className="tf2-currency-dock tf2-item-counts">
+					<span
+						aria-label={`XP ${formatNumber(snapshot.progression.careerXp)} from MvM credits`}
+						role="img"
+						title="XP · MvM credits"
+					>
+						<Image
+							alt=""
+							className="tf2-currency-dock__image tf2-currency-dock__image--cash"
+							height={18}
+							src={MVM_CASH_IMAGE_URL}
+							width={25}
+						/>
+						<strong>{formatNumber(snapshot.progression.careerXp)}</strong>
+					</span>
+					<span
+						aria-label={`Ducks ${snapshot.progression.ducks} for the skill pass`}
+						role="img"
+						title="Ducks · skill-pass currency"
+					>
+						<Image
+							alt=""
+							className="tf2-currency-dock__image tf2-currency-dock__image--ducks"
+							height={24}
+							src={DUCK_JOURNAL_IMAGE_URL}
+							unoptimized
+							width={24}
+						/>
+						<strong>{snapshot.progression.ducks}</strong>
+					</span>
+					<span
+						aria-label="Australium Bars 8 · premium currency"
+						className="tf2-currency-dock__premium"
+						role="img"
+						title="Australium Bars · premium currency"
+					>
+						<Image
+							alt=""
+							className="tf2-currency-dock__image"
+							height={20}
+							src={AUSTRALIUM_BAR_IMAGE_URL}
+							width={28}
+						/>
+						<strong>08</strong>
+					</span>
+				</div>
 				<div className="tf2-account-dock">
-					<div className="tf2-currency-dock">
-						<span>
-							<Image
-								alt=""
-								className="tf2-currency-dock__image tf2-currency-dock__image--cash"
-								height={18}
-								src={MVM_CASH_IMAGE_URL}
-								width={25}
-							/>
-							<b>XP</b> {formatNumber(snapshot.progression.careerXp)}
-						</span>
-						<span title="Ducks · skill-pass currency">
-							<b>DUCKS</b> {snapshot.progression.ducks}
-						</span>
-						<span className="tf2-currency-dock__premium">
-							<Image
-								alt=""
-								className="tf2-currency-dock__image"
-								height={20}
-								src={AUSTRALIUM_BAR_IMAGE_URL}
-								width={28}
-							/>
-							<b>AU</b> 08
-						</span>
-					</div>
 					<button
 						className="user-chip"
 						onClick={() => openTab("locker")}
@@ -2540,10 +2645,10 @@ export default function RenownPortal({
 						<span className="user-chip__avatar">
 							M
 							<Image
-								alt={`${careerBadge.grade} level ${careerBadge.level}`}
+								alt={`${seasonBadge.grade} level ${seasonBadge.level}`}
 								className="tf2-account-dock__badge"
 								height={24}
-								src={localBadgeAsset(careerBadge.imageUrl)}
+								src={localBadgeAsset(seasonBadge.imageUrl)}
 								unoptimized
 								width={24}
 							/>
@@ -2553,8 +2658,8 @@ export default function RenownPortal({
 								{snapshot.profile.displayName.replace("Mercenary ", "")}
 							</strong>
 							<small>
-								CAREER {snapshot.progression.careerLevel} · SEASON{" "}
-								{snapshot.progression.seasonLevel}
+								SEASON LVL {snapshot.progression.seasonLevel} · CAREER LVL{" "}
+								{snapshot.progression.careerLevel}
 							</small>
 						</span>
 					</button>

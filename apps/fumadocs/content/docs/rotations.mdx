@@ -21,6 +21,14 @@ the current stock examples include **Machine Massacre** on Mannworks and **Bone
 Shaker** on Bigrock. The AOT pool is separate because it runs on normal TF2 maps
 and therefore keeps its own breach names.
 
+The mission catalog covers 29 stock `tf_mvm_popfile` routes. Each route carries
+its own clear, final-wave, and signature-objective contracts; the active map and
+popfile are detected server-side, so two missions on the same map never share
+progress accidentally. The detector follows Titan's proven MvM pattern: it uses
+the live popfile cvar first, then `tf_objective_resource` as the replication-safe
+fallback. That same resource supplies the current and maximum wave counters for
+wave records and completion thresholds.
+
 The menu presentation also follows the UTC holiday calendar automatically. The
 Foundry MvM scene is the default; Scream Fortress takes over from October 1
 through November 7, Smissmas runs from December 1 through January 7, and the

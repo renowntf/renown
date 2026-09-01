@@ -3,8 +3,31 @@
 
 @font-face {
 	font-family: "TF2 Build";
-	src: url("https://raw.githubusercontent.com/jakadak/TF2-extended-fonts/master/fonts/TF2Build.ttf")
-		format("truetype");
+	src: url("/assets/tf2/tf2-build.ttf") format("truetype");
+	font-display: swap;
+	font-style: normal;
+	font-weight: 400 900;
+}
+
+@font-face {
+	font-family: "TF2";
+	src: url("/assets/tf2/tf2.ttf") format("truetype");
+	font-display: swap;
+	font-style: normal;
+	font-weight: 400 900;
+}
+
+@font-face {
+	font-family: "TF2 Secondary";
+	src: url("/assets/tf2/tf2-secondary.ttf") format("truetype");
+	font-display: swap;
+	font-style: normal;
+	font-weight: 400 900;
+}
+
+@font-face {
+	font-family: "TF2 Professor";
+	src: url("/assets/tf2/tf2-professor.ttf") format("truetype");
 	font-display: swap;
 	font-style: normal;
 	font-weight: 400 900;
@@ -13,6 +36,11 @@
 :root {
 	--font-tf2-build:
 		"TF2 Build", "TF2 Build Web", var(--font-tf2, "Arial Narrow"), sans-serif;
+	--font-tf2-secondary:
+		"TF2 Secondary", "TF2", var(--font-tf2, "Arial Narrow"), sans-serif;
+	--font-tf2-professor:
+		"TF2 Professor", "TF2 Secondary", "TF2", var(--font-tf2, "Arial Narrow"),
+		sans-serif;
 	--renown-ink: #0b0d13;
 	--renown-surface: #12151e;
 	--renown-surface-2: #171b26;
@@ -41,7 +69,8 @@ body {
 	margin: 0;
 	overflow-x: hidden;
 	font-family:
-		var(--font-tf2), var(--font-geist-sans), "Arial Narrow", sans-serif;
+		var(--font-tf2-secondary), var(--font-geist-sans), "Arial Narrow",
+		sans-serif;
 	color: var(--renown-text);
 	background: var(--renown-ink);
 }
@@ -4861,7 +4890,7 @@ body {
 	isolation: isolate;
 	width: 0.78em;
 	height: 0.78em;
-	margin: 0 -0.34em;
+	margin: 0 -0.27em;
 	vertical-align: middle;
 	color: #292526;
 	pointer-events: none;
@@ -6191,7 +6220,7 @@ body {
 
 body {
 	font-family:
-		"TF2 Build", "TF2", "TF2 Secondary", var(--font-tf2), "Arial Narrow",
+		var(--font-tf2-secondary), var(--font-geist-sans), "Arial Narrow",
 		sans-serif;
 	background: #1c232b;
 }
@@ -7771,6 +7800,59 @@ body {
  * skin cannot restore card borders or external image dependencies. */
 /* Final route overrides are kept beside the last shell pass so older
  * dashboard rules cannot turn the portal preview back into a square split. */
+body,
+.renown-app {
+	font-family:
+		var(--font-tf2-secondary), var(--font-geist-sans), "Arial Narrow",
+		sans-serif;
+}
+
+.tf2-brand-lockup__subline,
+.seasonal-announcement {
+	font-family: var(--font-tf2-professor);
+}
+
+.tf2-currency-dock {
+	gap: 14px;
+	font-size: 14px;
+	font-weight: 900;
+}
+
+.tf2-item-counts {
+	position: absolute;
+	top: clamp(24px, 7vh, 58px);
+	right: clamp(190px, 19vw, 315px);
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	padding: 7px 9px;
+	background: rgba(41, 37, 38, 0.72);
+	border-radius: var(--radius);
+}
+
+.tf2-account-dock {
+	display: block;
+	padding: 7px 9px;
+	background: rgba(41, 37, 38, 0.72);
+}
+
+.tf2-currency-dock > span > strong {
+	font-family: "TF2", var(--font-tf2-secondary);
+	font-size: 15px;
+	font-weight: 900;
+	color: #f4ead4;
+}
+
+.tf2-account-dock .user-chip small {
+	font-family: "TF2", var(--font-tf2-secondary);
+}
+
+.tf2-currency-dock__image--ducks {
+	width: 26px !important;
+	height: 26px !important;
+	object-fit: contain;
+}
+
 .tf2-route-window__body .portal-screen > .portal-grid {
 	grid-template-columns: minmax(0, 1fr);
 	align-content: start;
@@ -7804,6 +7886,228 @@ body {
 
 .tf2-route-window__body .portal-screen .match-result {
 	min-height: 450px;
+}
+
+/* The current Renown shell keeps the classic TF2 menu background and
+ * typography, but leaves the right side as breathing room for the menu. */
+.renown-app::after {
+	display: none;
+}
+
+/* Mission/map contract catalog. The detailed list scrolls with the route window
+ * while the selected map's routes remain visible above it. */
+.mission-contract-board {
+	display: grid;
+	gap: 10px;
+	padding: 14px;
+}
+
+.mission-contract-board__intro {
+	max-width: 760px;
+	margin: 0;
+	font-family: var(--font-tf2-secondary);
+	font-size: 10px;
+	line-height: 1.55;
+	color: #c8bda8;
+}
+
+.mission-contract-board__intro code {
+	padding: 2px 4px;
+	font-family: var(--font-geist-mono), monospace;
+	font-size: 9px;
+	color: #e4bb5c;
+	background: rgba(41, 37, 38, 0.66);
+	border-radius: 3px;
+}
+
+.mission-contract-board__featured {
+	display: grid;
+	gap: 7px;
+	padding: 10px;
+	background: rgba(41, 37, 38, 0.44);
+	border-radius: var(--radius-sm);
+}
+
+.mission-contract-board__map-list {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 7px;
+}
+
+.mission-contract-card {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+	padding: 9px;
+	background: rgba(117, 107, 94, 0.22);
+	border-radius: var(--radius-sm);
+}
+
+.mission-contract-card.is-featured {
+	background: rgba(145, 73, 59, 0.42);
+}
+
+.mission-contract-card__topline {
+	display: flex;
+	gap: 7px;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 8px;
+	font-weight: 850;
+	color: #c8bda8;
+}
+
+.mission-contract-card > strong {
+	overflow: hidden;
+	font-family: var(--font-tf2-build);
+	font-size: 13px;
+	font-weight: 900;
+	color: #f4ead4;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mission-contract-card > small,
+.map-contract-chip > small,
+.mission-contract-row small {
+	overflow: hidden;
+	font-size: 8px;
+	color: #c8bda8;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mission-difficulty {
+	display: inline-flex;
+	width: fit-content;
+	padding: 3px 5px 2px;
+	font-size: 7px;
+	font-weight: 900;
+	color: #292526;
+	background: #c8bda8;
+	border-radius: 3px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.mission-difficulty--normal {
+	background: #b0c3d9;
+}
+
+.mission-difficulty--intermediate {
+	background: #5e98d9;
+}
+
+.mission-difficulty--advanced {
+	background: #8847ff;
+}
+
+.mission-difficulty--expert {
+	background: #d32ce6;
+}
+
+.mission-difficulty--nightmare {
+	background: #eb4b4b;
+}
+
+.mission-contract-board__map-contracts {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 7px;
+}
+
+.map-contract-chip {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+	padding: 8px;
+	background: rgba(117, 107, 94, 0.2);
+	border-radius: var(--radius-sm);
+}
+
+.map-contract-chip > strong {
+	overflow: hidden;
+	font-family: var(--font-tf2-build);
+	font-size: 10px;
+	font-weight: 900;
+	color: #f4ead4;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mission-contract-board__all {
+	display: grid;
+	gap: 3px;
+	max-height: 320px;
+	overflow-y: auto;
+	padding-right: 3px;
+}
+
+.mission-contract-row {
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr) minmax(100px, 0.7fr) 28px;
+	gap: 9px;
+	align-items: center;
+	min-width: 0;
+	padding: 7px 8px;
+	background: rgba(41, 37, 38, 0.48);
+	border-radius: var(--radius-sm);
+}
+
+.mission-contract-row.is-featured {
+	background: rgba(145, 73, 59, 0.36);
+}
+
+.mission-contract-row > div {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+
+.mission-contract-row > div > strong {
+	overflow: hidden;
+	font-family: var(--font-tf2-build);
+	font-size: 11px;
+	font-weight: 900;
+	color: #f4ead4;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mission-contract-row__goal {
+	overflow: hidden;
+	font-size: 8px;
+	font-weight: 800;
+	color: #e4bb5c;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mission-contract-row > a {
+	font-size: 8px;
+	font-weight: 900;
+	color: #e56d50;
+	text-align: right;
+	text-decoration: none;
+}
+
+.mission-contract-row > a:hover {
+	color: #f4ead4;
+}
+
+@media (max-width: 760px) {
+	.mission-contract-board__map-list,
+	.mission-contract-board__map-contracts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.mission-contract-row {
+		grid-template-columns: 56px minmax(0, 1fr) 28px;
+	}
+
+	.mission-contract-row__goal {
+		display: none;
+	}
 }
 
 .tf2-menu-group,

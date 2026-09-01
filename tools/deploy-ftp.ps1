@@ -27,6 +27,7 @@ if (-not $RotationOnly) {
   "game/tf/addons/sourcemod/plugins/tf2_defenderbots.smx",
   "game/tf/addons/sourcemod/configs/renown_maps.cfg",
   "game/tf/addons/sourcemod/configs/renown_contracts.seed.cfg",
+  "game/tf/addons/sourcemod/configs/renown_mvm_contracts.seed.cfg",
   "game/tf/addons/sourcemod/configs/tf2_team_radar.cfg",
   "game/tf/addons/sourcemod/configs/trails-list.cfg",
   "game/tf/addons/sourcemod/gamedata/tf2.allclassrevivemarker.txt",

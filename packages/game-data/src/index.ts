@@ -1,3 +1,16 @@
+import {
+	MVM_MAP_CONTRACTS,
+	MVM_MISSION_CONTRACTS,
+	MVM_MISSIONS,
+} from "./mvm-missions";
+import type { MvmMissionDefinition } from "./mvm-missions";
+
+export {
+	MVM_MAP_CONTRACTS,
+	MVM_MISSION_CONTRACTS,
+	MVM_MISSIONS,
+} from "./mvm-missions";
+
 export type GameModeId = "rift" | "expedition" | "aot";
 export type ContractCadence = "daily" | "weekly" | "season" | "loop";
 export type WeaponSlot = "primary" | "secondary" | "melee";
@@ -246,11 +259,17 @@ export interface ContractReward {
 }
 
 export interface ContractDefinition {
+	actorField?: "all" | "player";
+	actorType?: "auto" | "index" | "userid" | "team";
+	amountField?: string;
 	cadence: ContractCadence;
 	description: string;
+	event?: string;
+	filters?: Readonly<Record<string, string>>;
 	goal: number;
 	id: string;
 	mapId: string;
+	mission?: string;
 	mode: GameModeId;
 	progress: number;
 	reward: ContractReward;
@@ -377,7 +396,10 @@ export interface PortalSnapshot {
 	featuredEvent: FeaturedBonusEvent;
 	featuredModes: readonly ModeDefinition[];
 	leaderboards: LeaderboardSnapshot;
+	mapContracts: readonly ContractDefinition[];
 	masteryContracts: readonly MasteryContractDefinition[];
+	missionCatalog: readonly MvmMissionDefinition[];
+	missionContracts: readonly ContractDefinition[];
 	profile: ProfileSnapshot;
 	progression: ProgressionSnapshot;
 	recentRuns: readonly RunSession[];
@@ -1138,6 +1160,8 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 		statKey: "wavesCleared",
 		title: "Protect the Engineers",
 	},
+	...MVM_MISSION_CONTRACTS,
+	...MVM_MAP_CONTRACTS,
 ] as const satisfies readonly ContractDefinition[];
 
 const SEASON_REWARD = (badge: string, title = ""): ContractReward => ({
@@ -1952,7 +1976,10 @@ export function getPortalSnapshot(date: Date): PortalSnapshot {
 		featuredEvent: DEFAULT_FEATURED_EVENT,
 		featuredModes: MODES,
 		leaderboards: DEFAULT_LEADERBOARDS,
+		mapContracts: MVM_MAP_CONTRACTS,
 		masteryContracts: MASTERY_CONTRACTS,
+		missionCatalog: MVM_MISSIONS,
+		missionContracts: MVM_MISSION_CONTRACTS,
 		profile: DEFAULT_PROFILE,
 		progression: DEFAULT_PROGRESSION,
 		recentRuns: DEFAULT_RUNS,

@@ -13,11 +13,18 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 | Expedition | Official and Workshop MvM maps | Infinite waves with no final wave | Up to 10 mercs |
 | Attack on Teufort | Normal TF2 maps | PvE breach waves around the native objective | Configured AOT cap |
 
+On current TF2 community servers, the Expedition/Mission profile sets the stock
+MvM limits `tf_mvm_defenders_team_size 10` and
+`tf_mvm_max_connected_players 10`. Renown reapplies both when configs execute,
+along with `tf_mvm_min_players_to_start 1`; the old pre-2023 10vM plugin is not
+needed. The process still needs a server launch capacity of at least 32 client
+slots for the MvM bots and ten real mercs.
+
 ## Missions
 
-Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the party holds through eight waves, and a boss cache closes the run.
+Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the party holds through the population file's configured wave count, and a boss cache closes the run.
 
-The Mission mode reuses the map's existing MvM population and wave resources. Renown does not manufacture enemy bots. When an existing Blue MvM bot spawns, the plugin can roll a variant, apply health, size, movement, and attack-speed tuning, and teleport that same bot to a random cached navigation hiding spot. This preserves the official wave composition while adding rare pressure.
+The Mission mode reuses the map's existing MvM population and wave resources. Renown does not manufacture enemy bots. When an existing Blue MvM bot spawns, the plugin can roll a variant, apply health, size, movement, and attack-speed tuning, and teleport that same bot to a random cached navigation hiding spot. This preserves the official wave composition while adding rare pressure. The active popfile and the objective resource's current/max wave properties are detected at runtime using the existing Titan helper pattern, so Mission-specific contracts stay attached to the actual route.
 
 The location is selected after `player_spawn` from Titan's cached navigation hiding spots, populated once per map through `EC_Nav_CachePositions`. Accepted ground-snapped positions are deduplicated and saved in the server's `renown_spawn_locations` SQLite table; a small background sampler adds more known-good locations over time. Every reuse rechecks the `func_respawnroom` volume, ground hit, scaled player hull, and `FL_ONGROUND` state. Renown never chooses a staging-room spawn or an arbitrary coordinate. If both nav providers are unavailable, Renown leaves the bot at the MvM director's original location instead of guessing.
 

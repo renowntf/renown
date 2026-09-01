@@ -14,6 +14,11 @@ locations. The
 `teleporter_mvm_bot` particle
 exists only during the arrival cue.
 
+The server config uses TF2's current community MvM limit ConVars: ten RED
+defenders, ten connected real players, and one minimum player to start. Launch
+the process with at least 32 client slots so the ten mercs and the MvM bot
+population have room. This replaces the old pre-2023 10vM workaround plugin.
+
 The default Renown camera is a server-side shoulder third-person follow view
 (`renown_topdown_camera 1`) built with `point_viewcontrol`, `SetClientViewEntity`,
 and the `m_nForceTauntCam` third-person flag; the positive right-side shoulder
@@ -61,12 +66,14 @@ from the server-side SQLite `contract_definitions` table and are replaced by
 the Better Auth admin configuration on the next signed backend pull.
 
 `renown_contracts.seed.cfg` exists only for first boot when that table is
-empty. It is not the live contract authority.
+empty. It is not the live contract authority. `renown/mvm_context.inc` also
+resolves the live MvM popfile and current/max wave from `tf_objective_resource`,
+following the map and wave detection already used by Titan.
 
 ## Modes and attribution
 
-- **Missions** (`rift` compatibility ID): eight MvM waves, weekly map, boss
-  cache, and Mission leaderboard.
+- **Missions** (`rift` compatibility ID): the loaded MvM population's wave
+  count, weekly map, boss cache, and Mission leaderboard.
 - **Expedition**: infinite MvM waves, no bomb/hatch objective, unlimited ammo,
   combat-delay health regeneration, hidden Game Type 6 pressure flag, looping
   team objectives, and random 2x credit events.
