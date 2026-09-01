@@ -96,6 +96,7 @@ void TickRenownTopdownCamera()
 
         float eyeOrigin[3], eyeAngles[3], orbitAngles[3];
         float viewForward[3], viewRight[3], desiredOrigin[3], cameraOrigin[3];
+        float lookDirection[3], cameraAngles[3];
         GetClientEyePosition(client, eyeOrigin);
         GetClientEyeAngles(client, eyeAngles);
         orbitAngles = eyeAngles;
@@ -109,13 +110,18 @@ void TickRenownTopdownCamera()
         desiredOrigin[2] = eyeOrigin[2] + RENOWN_CAMERA_HEIGHT;
         ResolveRenownCameraCollision(client, eyeOrigin, desiredOrigin, cameraOrigin);
 
-        TeleportEntity(camera, cameraOrigin, eyeAngles, NULL_VECTOR);
+        MakeVectorFromPoints(cameraOrigin, eyeOrigin, lookDirection);
+        GetVectorAngles(lookDirection, cameraAngles);
+        cameraAngles[2] = 0.0;
+        TeleportEntity(camera, cameraOrigin, cameraAngles, NULL_VECTOR);
         AcceptEntityInput(camera, "Enable", client);
         SetClientViewEntity(client, camera);
-        if (HasEntProp(client, Prop_Send, "m_nForceTauntCam"))
-        {
-            SetEntProp(client, Prop_Send, "m_nForceTauntCam", 1);
-        }
+		// Keep the normal camera flag clear: the point_viewcontrol above is the
+		// Fortnite-style shoulder camera, not TF2's taunt camera.
+		if (HasEntProp(client, Prop_Send, "m_nForceTauntCam"))
+		{
+			SetEntProp(client, Prop_Send, "m_nForceTauntCam", 0);
+		}
     }
 }
 

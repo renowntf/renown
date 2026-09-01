@@ -27,13 +27,18 @@ BETTER_AUTH_URL=https://api.renown.tf
 RENOWN_WEB_URL=https://renown.tf
 CORS_ORIGIN=https://renown.tf
 POLAR_ACCESS_TOKEN=<Polar token>
+POLAR_SERVER=production
 POLAR_SUCCESS_URL=https://renown.tf/success?checkout_id={CHECKOUT_ID}
 RENOWN_SYNC_SERVER_ID=<server id>
+RENOWN_SYNC_SERVER_IDS=missions-chicago,expeditions-chicago
 RENOWN_SYNC_TOKEN=<long random server token>
+STEAM_API_KEY=<optional Steam Web API key for profile enrichment>
 ```
 
 Set the matching `renown_api_url`, `renown_sync_url`, `renown_sync_token`, and
-`renown_server_id` in each TF2 server's private `cfg/sourcemod/renown.cfg`.
+the server-specific `renown_server_id` in each TF2 server's private
+`cfg/sourcemod/renown.cfg`. The CI FTP deploy uses the checked-in Missions and
+Expeditions profiles to keep those IDs and public connection addresses distinct.
 
 ## First-time host setup
 

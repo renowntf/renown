@@ -15,7 +15,8 @@ renown.tf is a TF2-inspired co-op portal and SourceMod game mode. The browser is
 
 - Missions are map-specific weekly MvM-style jobs with eight waves and a boss cache. `rift` is only the internal compatibility ID.
 - Expeditions are endless waves with no bomb objective. An invisible Player Destruction flag can teleport to a random merc as pressure. Ammo is unlimited and health regenerates after the merc has been out of damage for a short period.
-- Attack on Teufort runs PvE invasions on standard TF2 maps.
+- Attack on Teufort is an AOT route family inside the Missions and Expeditions
+  queues, using PvE invasions on standard TF2 maps.
 - Existing MvM currency drops are Renown XP. The `mvm_pickup_currency` event awards 100% of the credit XP to the picker and a separate 10% support-XP record to other living defenders.
 - Bonus drops use `item_bonuspack` or Player Destruction-style `item_teamflag` entities. Pickup events award generic, tiered class or weapon tokens to the merc who collected the drop.
 - Threat tiers follow Civilian, Freelance, Mercenary, Commando, Assassin, and Elite. They become rarer, larger, tougher, faster, and more rewarding, with size capped at 2.0x. Renown decorates existing MvM bots and teleports them to valid random spawn points; it never creates fake enemy replacements.
@@ -32,7 +33,7 @@ bun install --minimum-release-age=0
 bun run dev:web
 ```
 
-Open [http://localhost:3001](http://localhost:3001). The server API runs at [http://localhost:3000](http://localhost:3000) when started with `bun run dev:server`.
+Open [http://localhost:3001](http://localhost:3001). The server API runs at [http://localhost:3000](http://localhost:3000) when started with `bun run dev:server`. The development API uses the installed Node-compatible `tsx` runner because the MongoDB BSON runtime requires Node's V8 snapshot capability; production uses the same Node runtime inside the container.
 
 Set Polar product IDs in `apps/server/.env` before using checkout. Create the `$9 / month` Renown Pass, a seasonal pass, Australium Bar bundles, and cosmetic products with the slugs defined in `packages/game-data/src/index.ts`.
 
@@ -45,7 +46,7 @@ Useful commands:
 ```text
 sm_renown_stats
 sm_renown_craft primary|secondary|melee
-sm_renown_mode mission|expedition|aot
+ sm_renown_mode mission|expedition
 sm_renown_start
 sm_renown_sync
 ```

@@ -30,13 +30,13 @@ void StartRenownRun()
     }
     SanitizeRunIdentifier(g_CurrentMission, sizeof(g_CurrentMission));
     FormatEx(g_RunId, sizeof(g_RunId), "%s-%d", g_CurrentMap, GetTime());
-    g_CustomThreatLoop = g_Mode == Mode_Expedition && !IsMvMMap();
+    g_CustomThreatLoop = g_Mode == Mode_Expedition && !IsRenownMvmRuntime();
 
     if (g_Mode == Mode_Expedition)
     {
         StartTeamObjectives();
         DisableExpeditionBombObjective();
-        if (g_CvarMvmEndless != null && IsMvMMap())
+        if (g_CvarMvmEndless != null && IsRenownMvmRuntime())
         {
             SetConVarInt(g_CvarMvmEndless, 1);
         }

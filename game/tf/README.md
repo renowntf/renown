@@ -19,6 +19,12 @@ defenders, ten connected real players, and one minimum player to start. Launch
 the process with at least 32 client slots so the ten mercs and the MvM bot
 population have room. This replaces the old pre-2023 10vM workaround plugin.
 
+Normal-map AOT routes are part of the same Missions/Expeditions pool. Renown
+loads the selected AOT population file, bridges the normal map into MvM rules,
+and uses the SourcePawn Stripper replacement to inject `spawnbot` entities at
+map initialization. The archived native Stripper binaries are not deployed;
+they predate current 64-bit TF2 support.
+
 The default Renown camera is a server-side shoulder third-person follow view
 (`renown_topdown_camera 1`) built with `point_viewcontrol`, `SetClientViewEntity`,
 and the `m_nForceTauntCam` third-person flag; the positive right-side shoulder
@@ -70,6 +76,21 @@ empty. It is not the live contract authority. `renown/mvm_context.inc` also
 resolves the live MvM popfile and current/max wave from `tf_objective_resource`,
 following the map and wave detection already used by Titan.
 
+The repository includes 120 checked-in TF2 navigation meshes under `maps/` from
+the Renown Navs package. For maps that are added later, a root admin can run
+`sm_renown_generate_missing_navs` on an empty staging server. The command
+changes maps one at a time, invokes the engine's `nav_generate`, waits for the
+reload, and skips any map that now has a matching `.nav`. It is opt-in because
+the engine can make a server unresponsive while building a mesh; set
+`renown_navgen_auto 1` only when that interruption is intentional.
+
+The archived AOT batch generator is reproduced as the repeatable Bun command
+`bun run generate:aot-popfiles -- --source <AOT checkout>`. It expands all AOT
+templates across the `.bsp`/`.nav` map stems, skips existing files, and supports
+`--dry-run`, `--limit`, and `--overwrite`. The normal CI artifact keeps the
+runtime bundle small; a workflow-dispatch build can explicitly request the
+full expansion.
+
 ## Modes and attribution
 
 - **Missions** (`rift` compatibility ID): the loaded MvM population's wave
@@ -77,7 +98,8 @@ following the map and wave detection already used by Titan.
 - **Expedition**: infinite MvM waves, no bomb/hatch objective, unlimited ammo,
   combat-delay health regeneration, hidden Game Type 6 pressure flag, looping
   team objectives, and random 2x credit events.
-- **Attack on Teufort** (`aot`): PvE on standard TF2 maps.
+- **AOT routes** (`aot` internal route ID): PvE populations on standard TF2 maps
+  offered through the Mission or Expedition queue, not a separate public mode.
 
 MvM credits remain normal physical money drops. The picker gets 100% of the
 credit value as XP and `creditsCollected`; living teammates get separate 10%

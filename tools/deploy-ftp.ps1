@@ -4,6 +4,8 @@ param(
   [Parameter(Mandatory = $true)][string]$FtpUser,
   [Parameter(Mandatory = $true)][string]$FtpPassword,
   [string]$RemoteRoot = "/",
+  [string]$RenownConfig = "game/tf/cfg/sourcemod/renown.cfg",
+  [string]$SyncToken = "",
   [string]$RotationFile,
   [string]$RotationRemotePath = "game/tf/mapcycle.txt",
   [switch]$RotationOnly
@@ -23,11 +25,14 @@ if (-not $RotationOnly) {
   "game/tf/addons/sourcemod/plugins/TF2Chat-Annotations.smx",
   "game/tf/addons/sourcemod/plugins/tf2dropweapon.smx",
   "game/tf/addons/sourcemod/plugins/tf2dropweapon_config.smx",
+  "game/tf/addons/sourcemod/plugins/Stripper.smx",
   "game/tf/addons/sourcemod/plugins/tf2attributes.smx",
   "game/tf/addons/sourcemod/plugins/tf2_defenderbots.smx",
   "game/tf/addons/sourcemod/configs/renown_maps.cfg",
   "game/tf/addons/sourcemod/configs/renown_contracts.seed.cfg",
   "game/tf/addons/sourcemod/configs/renown_mvm_contracts.seed.cfg",
+  "game/tf/addons/sourcemod/configs/renown_aot_popfiles.cfg",
+  "game/tf/addons/sourcemod/configs/stripper/**",
   "game/tf/addons/sourcemod/configs/tf2_team_radar.cfg",
   "game/tf/addons/sourcemod/configs/trails-list.cfg",
   "game/tf/addons/sourcemod/gamedata/tf2.allclassrevivemarker.txt",
@@ -40,12 +45,19 @@ if (-not $RotationOnly) {
   "game/tf/addons/sourcemod/configs/ripext/ca-bundle.crt",
   "game/tf/addons/sourcemod/configs/defenderbots/**",
   "game/tf/cfg/sourcemod/renown.cfg",
+  "game/tf/cfg/sourcemod/stripper.cfg",
   "game/tf/cfg/sourcemod/allclassrevivemarker.cfg",
   "game/tf/cfg/sourcemod/trails-chroma.cfg",
   "game/tf/cfg/sourcemod/stamina.cfg",
   "game/tf/addons/sourcemod/translations/ghostmode.phrases.txt",
   "game/tf/materials/trails/beam_01.vmt",
-    "game/tf/materials/trails/beam_01.vtf"
+  "game/tf/materials/trails/beam_01.vtf",
+  "game/tf/maps/**",
+  "game/tf/scripts/population/cp_badlands_adv_machine_massacre.pop",
+  "game/tf/scripts/population/cp_foundry_adv_bone_shaker.pop",
+  "game/tf/scripts/population/koth_viaduct_exp_cataclysm.pop",
+  "game/tf/scripts/population/pl_upward_int_big_apple_barricade.pop",
+  "game/tf/scripts/population/ctf_2fort_adv_overclock.pop"
   )
 }
 
@@ -112,7 +124,38 @@ function Upload-FtpFile([string]$localPath, [string]$remotePath, [string]$displa
   try { Write-Host "Uploaded $displayPath" } finally { $response.Dispose() }
 }
 
+$effectiveRenownConfig = $RenownConfig
+$temporaryRenownConfig = $null
+if (-not [string]::IsNullOrWhiteSpace($SyncToken)) {
+  if ($SyncToken -match '[\r\n"]') {
+    throw "SyncToken contains an unsupported config character"
+  }
+  if (-not (Test-Path -LiteralPath $RenownConfig)) {
+    throw "Missing Renown server profile: $RenownConfig"
+  }
+  $temporaryRenownConfig = [IO.Path]::GetTempFileName()
+  $profileText = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $RenownConfig).Path)
+  $profileLines = $profileText -split "`r?`n"
+  $profileLines = $profileLines | ForEach-Object {
+    if ($_ -match '^\s*renown_sync_token\s+') {
+      "renown_sync_token `"$SyncToken`""
+    } else {
+      $_
+    }
+  }
+  [IO.File]::WriteAllText($temporaryRenownConfig, ($profileLines -join [Environment]::NewLine), [Text.UTF8Encoding]::new($false))
+  $effectiveRenownConfig = $temporaryRenownConfig
+}
+
 foreach ($relativePath in $files) {
+  if ($relativePath -eq "game/tf/cfg/sourcemod/renown.cfg") {
+    if (-not (Test-Path -LiteralPath $effectiveRenownConfig)) {
+      throw "Missing Renown server profile: $RenownConfig"
+    }
+    $profilePath = (Resolve-Path -LiteralPath $effectiveRenownConfig).Path
+    Upload-FtpFile $profilePath $relativePath $RenownConfig
+    continue
+  }
   $localPaths = @()
   if ($relativePath.EndsWith("/**")) {
     $directoryPath = $relativePath.Substring(0, $relativePath.Length - 3).Replace("/", [IO.Path]::DirectorySeparatorChar)
@@ -143,3 +186,6 @@ if (-not [string]::IsNullOrWhiteSpace($RotationFile)) {
 }
 
 Write-Host "FTP deployment completed without deleting or renaming existing remote files."
+if ($temporaryRenownConfig -and (Test-Path -LiteralPath $temporaryRenownConfig)) {
+  Remove-Item -LiteralPath $temporaryRenownConfig -Force
+}

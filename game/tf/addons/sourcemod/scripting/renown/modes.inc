@@ -11,6 +11,7 @@ void CreateRenownModeConVars()
     g_CvarSyncUrl = CreateConVar("renown_sync_url", "https://api.renown.tf/api/renown/server-sync", "Backend endpoint for SQLite snapshots");
     g_CvarSyncToken = CreateConVar("renown_sync_token", "", "Bearer token shared with the Renown backend", FCVAR_PROTECTED);
     g_CvarServerId = CreateConVar("renown_server_id", "teufort-01", "Safe server identifier used in sync payloads");
+    g_CvarPublicAddress = CreateConVar("renown_public_address", "", "Public server address shown in the Renown operation browser");
     g_CvarMissionId = CreateConVar("renown_mission_id", "auto", "Current Mission/run ID; auto derives it from map and mode");
     g_CvarExpeditionAutostart = CreateConVar("renown_expedition_autostart", "1", "Start Expedition pressure waves on non-MvM maps", FCVAR_NOTIFY);
     g_CvarExpeditionUnlimitedAmmo = CreateConVar("renown_expedition_unlimited_ammo", "1", "Give Expedition players unlimited ammo", FCVAR_NOTIFY);
@@ -31,12 +32,19 @@ void CreateRenownModeConVars()
     g_CvarMvmMinPlayers = FindConVar("tf_mvm_min_players_to_start");
     g_CvarMvmEndless = FindConVar("tf_mvm_endless_force_on");
     g_CvarMvmPopfile = FindConVar("tf_mvm_popfile");
+    g_CvarAotEnabled = CreateConVar("renown_aot_enabled", "1", "Enable AOT map support inside the Missions/Expeditions pool", FCVAR_NOTIFY);
+    g_CvarAotPopfile = CreateConVar("renown_aot_popfile", "auto", "AOT population file override; auto reads configs/renown_aot_popfiles.cfg", FCVAR_PROTECTED);
 }
 
 void ResolveRenownMission(char[] mission, int maxlen)
 {
     if (IsMvMMap() && ReadRenownMvmPopfile(mission, maxlen))
     {
+        return;
+    }
+    if (!IsMvMMap() && g_RenownAotRuntime && g_RenownAotPopfile[0] != '\0')
+    {
+        strcopy(mission, maxlen, g_RenownAotPopfile);
         return;
     }
     if (IsMvMMap())
@@ -58,6 +66,8 @@ void RenownMapStart()
     InitializeRenownSpawnCache();
     g_Wave = 0;
     g_TotalWaves = 0;
+    g_RenownAotRuntime = false;
+    g_RenownAotPopfile[0] = '\0';
     g_RunActive = false;
     g_CustomThreatLoop = false;
     g_NextPressureAt = GetGameTime() + 5.0;
@@ -103,6 +113,7 @@ void RenownMapStart()
         SetMode(IsMvMMap() ? Mode_Rift : Mode_Aot);
     }
 
+    StartRenownAotRuntime();
     ApplyMvMPlayerLimits();
     RegisterExistingReviveMarkers();
     if (g_Mode == Mode_Expedition && (IsMvMMap() || GetConVarBool(g_CvarExpeditionAutostart)))
@@ -119,10 +130,11 @@ void ApplyRenownConfiguration()
 {
     char configuredMode[24];
     GetConVarString(g_CvarMode, configuredMode, sizeof(configuredMode));
-    if (!SetModeFromString(configuredMode))
+    if (!SetModeFromString(configuredMode) || (StrEqual(configuredMode, "rift", false) && !IsMvMMap()))
     {
         SetMode(IsMvMMap() ? Mode_Rift : Mode_Aot);
     }
+    StartRenownAotRuntime();
     ApplyMvMPlayerLimits();
     RegisterExistingReviveMarkers();
     if (g_Mode == Mode_Expedition && !IsMvMMap() && GetConVarBool(g_CvarExpeditionAutostart) && !g_RunActive)
@@ -134,6 +146,7 @@ void ApplyRenownConfiguration()
 void CreateRenownTimers()
 {
     g_SyncTimer = CreateTimer(120.0, Timer_RenownSync, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    g_HeartbeatTimer = CreateTimer(30.0, Timer_RenownHeartbeat, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     g_RulesTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ExpeditionRules, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     g_PressureTimer = CreateTimer(1.0, Timer_ExpeditionPressure, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     g_ReviveTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ReviveMarkers, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -150,6 +163,11 @@ void KillRenownModeTimers()
     {
         KillTimer(g_SyncTimer);
         g_SyncTimer = null;
+    }
+    if (g_HeartbeatTimer != null)
+    {
+        KillTimer(g_HeartbeatTimer);
+        g_HeartbeatTimer = null;
     }
     if (g_RulesTimer != null)
     {
@@ -363,7 +381,7 @@ void ApplyMvMPlayerLimits()
     {
         SetConVarInt(g_CvarMvmMinPlayers, 1, true, true);
     }
-    if (!IsMvMMap())
+    if (!IsRenownMvmRuntime())
     {
         return;
     }
@@ -403,7 +421,7 @@ void ApplyMvMPlayerLimits()
 
 void QueueExpeditionAutoReady(int client)
 {
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsMvMMap() || !IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime() || !IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
     {
         return;
     }
@@ -412,7 +430,7 @@ void QueueExpeditionAutoReady(int client)
 
 void QueueExpeditionAutoReadyAll()
 {
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsMvMMap())
+    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime())
     {
         return;
     }
@@ -425,7 +443,7 @@ void QueueExpeditionAutoReadyAll()
 public Action Timer_AutoReadyExpeditionPlayer(Handle timer, any userid)
 {
     int client = GetClientOfUserId(userid);
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsMvMMap() || !IsRenownPlayer(client))
+    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime() || !IsRenownPlayer(client))
     {
         return Plugin_Stop;
     }
@@ -625,7 +643,7 @@ void SetMode(RenownMode mode)
     {
         ScheduleExpeditionObjectiveDisable();
         g_NextPressureAt = GetGameTime() + 5.0;
-        if (g_CvarMvmEndless != null && IsMvMMap())
+        if (g_CvarMvmEndless != null && IsRenownMvmRuntime())
         {
             SetConVarInt(g_CvarMvmEndless, 1);
         }
@@ -633,7 +651,7 @@ void SetMode(RenownMode mode)
     else
     {
         RestoreExpeditionBombObjective();
-        if (g_CvarMvmEndless != null && IsMvMMap())
+        if (g_CvarMvmEndless != null && IsRenownMvmRuntime())
         {
             SetConVarInt(g_CvarMvmEndless, 0);
         }
@@ -668,7 +686,10 @@ char[] GetModeName()
     {
         case Mode_Rift: strcopy(name, sizeof(name), "rift");
         case Mode_Expedition: strcopy(name, sizeof(name), "expedition");
-        case Mode_Aot: strcopy(name, sizeof(name), "aot");
+        // AOT is a normal-map route family inside Missions, not a public
+        // third queue. Keep the internal enum while reporting the Mission
+        // contract namespace to the server/backend.
+        case Mode_Aot: strcopy(name, sizeof(name), "rift");
     }
     return name;
 }

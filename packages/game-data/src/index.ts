@@ -1,9 +1,9 @@
+import type { MvmMissionDefinition } from "./mvm-missions";
 import {
 	MVM_MAP_CONTRACTS,
 	MVM_MISSION_CONTRACTS,
 	MVM_MISSIONS,
 } from "./mvm-missions";
-import type { MvmMissionDefinition } from "./mvm-missions";
 
 export {
 	MVM_MAP_CONTRACTS,
@@ -91,8 +91,8 @@ export interface ProgressionSnapshot {
 	duckPassMaxLevel: number;
 	ducks: number;
 	missionsCompleted: number;
-	seasonLevel: number;
 	seasonGrade: CasualGrade;
+	seasonLevel: number;
 	seasonPassLevel: number;
 	seasonPassLevelCount: number;
 	seasonPassMaxLevel: number;
@@ -195,8 +195,8 @@ export interface ProfileSnapshot {
 	} | null;
 	displayName: string;
 	equippedSpell: SpellId | null;
-	ownedSpellItems: readonly string[];
 	online: boolean;
+	ownedSpellItems: readonly string[];
 	spellShards: number;
 	spellTokens: readonly SpellId[];
 	statDisplays: readonly ProfileStatDisplay[];
@@ -227,6 +227,7 @@ export interface RunSession {
 	mode: GameModeId;
 	serverLabel: string;
 	stars: number;
+	stats?: PlayerStats;
 	wave: number;
 	waveStars: readonly number[];
 }
@@ -249,6 +250,17 @@ export interface MapDefinition {
 	origin: string;
 	source: "official" | "workshop" | "standard";
 	threat: string;
+}
+
+export interface AotRouteDefinition {
+	description: string;
+	id: string;
+	label: string;
+	mapId: string;
+	objective: string;
+	popfile: string;
+	sourceUrl: string;
+	waves: number;
 }
 
 export interface ContractReward {
@@ -358,6 +370,81 @@ export interface DuckPassReward {
 	reward: string;
 }
 
+export type PassRewardKind =
+	| "aura"
+	| "badge"
+	| "banner"
+	| "emote"
+	| "sheen"
+	| "title"
+	| "trail";
+
+export interface PassRewardItem {
+	id: string;
+	kind: PassRewardKind;
+	label: string;
+}
+
+export interface SeasonPassReward {
+	free: PassRewardItem;
+	level: number;
+	premium: PassRewardItem;
+}
+
+export interface OperationConfig {
+	dailyExpeditionCount: number;
+	dailyResetHourUtc: number;
+	maxPlayers: number;
+	minPlayers: number;
+	rotationPool: "aot" | "mixed" | "stock";
+	weeklyMissionCount: number;
+	weeklyResetDayUtc: number;
+}
+
+export interface AdminContractDefinition {
+	actorField?: string;
+	actorType?: "auto" | "index" | "userid" | "team";
+	amountField?: string;
+	badge?: string;
+	bonusXp?: number;
+	cadence?: ContractCadence;
+	className?: string;
+	description?: string;
+	displayName?: string;
+	event?: string;
+	filters?: Readonly<Record<string, string>>;
+	goal?: number;
+	id?: string;
+	map?: string;
+	mapId?: string;
+	masteryLevel?: number;
+	mission?: string;
+	mode?: GameModeId | "any";
+	progress?: number;
+	reward?: ContractReward;
+	rewards?: ContractReward;
+	season?: string;
+	statKey?: StatKey;
+	target?: number;
+	title?: string;
+	weaponName?: string;
+}
+
+export interface RenownAdminConfig {
+	contracts: readonly AdminContractDefinition[];
+	duckPassRewards: readonly DuckPassReward[];
+	enabledAotRouteIds: readonly string[];
+	enabledMapIds: readonly string[];
+	enabledMissionIds: readonly string[];
+	featuredEvent: FeaturedBonusEvent | null;
+	mapContracts: Readonly<Record<string, readonly string[]>>;
+	masteryContracts: readonly AdminContractDefinition[];
+	operation: OperationConfig;
+	season: SeasonConfig;
+	seasonContracts: readonly AdminContractDefinition[];
+	seasonPassRewards: readonly SeasonPassReward[];
+}
+
 interface ShopItemBase {
 	badge: string;
 	description: string;
@@ -372,6 +459,7 @@ export type ShopItem =
 	| (ShopItemBase & { kind: "australium"; bars: number });
 
 export interface DailyRotation {
+	aotRoute?: AotRouteDefinition;
 	contract: ContractDefinition;
 	dateKey: string;
 	label: string;
@@ -380,6 +468,7 @@ export interface DailyRotation {
 }
 
 export interface WeeklyRotation {
+	aotRoute?: AotRouteDefinition;
 	label: string;
 	map: MapDefinition;
 	mission: ContractDefinition;
@@ -390,7 +479,10 @@ export interface WeeklyRotation {
 
 export interface PortalSnapshot {
 	activity: readonly ActivityServer[];
+	aotRoutes: readonly AotRouteDefinition[];
 	botTiers: readonly BotTierDefinition[];
+	dailyExpeditions: readonly DailyRotation[];
+	dailyMission: DailyRotation;
 	defaultStats: PlayerStats;
 	duckPassRewards: readonly DuckPassReward[];
 	featuredEvent: FeaturedBonusEvent;
@@ -400,20 +492,23 @@ export interface PortalSnapshot {
 	masteryContracts: readonly MasteryContractDefinition[];
 	missionCatalog: readonly MvmMissionDefinition[];
 	missionContracts: readonly ContractDefinition[];
+	operationConfig: OperationConfig;
 	profile: ProfileSnapshot;
 	progression: ProgressionSnapshot;
 	recentRuns: readonly RunSession[];
 	season: SeasonConfig;
 	seasonalTheme: SeasonalThemeDefinition;
 	seasonContracts: readonly SeasonContractDefinition[];
-	spellShop: readonly SpellShopItem[];
+	seasonPassRewards: readonly SeasonPassReward[];
 	shopItems: readonly ShopItem[];
+	spellShop: readonly SpellShopItem[];
 	spells: readonly SpellDefinition[];
 	today: DailyRotation;
 	tokenCatalog: readonly TokenDefinition[];
 	tokenRecipes: readonly TokenRecipe[];
 	tokenTiers: readonly TokenTierDefinition[];
 	week: WeeklyRotation;
+	weeklyMissions: readonly WeeklyRotation[];
 }
 
 export const SUPPORTED_RENOWN_EVENTS = [
@@ -456,17 +551,6 @@ export const MODES = [
 		label: "Expedition",
 		objective: "Survive as long as you can",
 		playerCount: "1-10 mercs",
-	},
-	{
-		accent: "gold",
-		cadence: "Weekly map set",
-		description:
-			"AOT-style PvE on standard TF2 maps with a rotating objective and breach points.",
-		eyebrow: "PvE invasion",
-		id: "aot",
-		label: "Attack on Teufort",
-		objective: "Clear the invasion before Teufort falls",
-		playerCount: "1-12 mercs",
 	},
 ] as const satisfies readonly ModeDefinition[];
 
@@ -562,15 +646,23 @@ export const MAPS = [
 	{
 		id: "cp_badlands",
 		label: "Badlands",
-		modes: ["aot"],
+		modes: ["rift", "expedition"],
 		origin: "Teufort",
 		source: "standard",
 		threat: "Objective chain and breach points",
 	},
 	{
+		id: "cp_foundry",
+		label: "Foundry",
+		modes: ["rift", "expedition"],
+		origin: "Coal belt",
+		source: "standard",
+		threat: "Industrial lanes and control-point pressure",
+	},
+	{
 		id: "koth_viaduct",
 		label: "Viaduct",
-		modes: ["aot"],
+		modes: ["rift", "expedition"],
 		origin: "Arctic",
 		source: "standard",
 		threat: "Open point, sudden flanks",
@@ -578,12 +670,81 @@ export const MAPS = [
 	{
 		id: "pl_upward",
 		label: "Upward",
-		modes: ["aot"],
+		modes: ["rift", "expedition"],
 		origin: "Badlands",
 		source: "standard",
 		threat: "Payload route invasion",
 	},
+	{
+		id: "ctf_2fort",
+		label: "2Fort",
+		modes: ["rift", "expedition"],
+		origin: "Teufort",
+		source: "standard",
+		threat: "Crossfire, intel rooms, and bridge pressure",
+	},
 ] as const satisfies readonly MapDefinition[];
+
+const AOT_POPFILE_REPOSITORY =
+	"https://github.com/AttackOnTeufort/AOT/blob/master/aot/assets/_popfiles/output";
+
+export const AOT_ROUTES: readonly AotRouteDefinition[] = [
+	{
+		description:
+			"Control-point breach route with a heavy final push through Badlands.",
+		id: "badlands-machine-massacre",
+		label: "Machine Massacre",
+		mapId: "cp_badlands",
+		objective: "Hold the control points through the breach",
+		popfile: "cp_badlands_adv_machine_massacre",
+		sourceUrl: `${AOT_POPFILE_REPOSITORY}/cp_badlands_adv_machine_massacre.pop`,
+		waves: 7,
+	},
+	{
+		description:
+			"Foundry control-point defense with a hard armored wave at the end.",
+		id: "foundry-bone-shaker",
+		label: "Bone Shaker",
+		mapId: "cp_foundry",
+		objective: "Keep the Foundry line from collapsing",
+		popfile: "cp_foundry_adv_bone_shaker",
+		sourceUrl: `${AOT_POPFILE_REPOSITORY}/cp_foundry_adv_bone_shaker.pop`,
+		waves: 8,
+	},
+	{
+		description:
+			"Viaduct point pressure turned into a long-form robot survival run.",
+		id: "viaduct-cataclysm",
+		label: "Cataclysm",
+		mapId: "koth_viaduct",
+		objective: "Own the point while the invasion escalates",
+		popfile: "koth_viaduct_exp_cataclysm",
+		sourceUrl: `${AOT_POPFILE_REPOSITORY}/koth_viaduct_exp_cataclysm.pop`,
+		waves: 7,
+	},
+	{
+		description:
+			"Payload-route invasion built for moving fights and split defenses.",
+		id: "upward-big-apple-barricade",
+		label: "Big Apple Barricade",
+		mapId: "pl_upward",
+		objective: "Stop the payload route from being overrun",
+		popfile: "pl_upward_int_big_apple_barricade",
+		sourceUrl: `${AOT_POPFILE_REPOSITORY}/pl_upward_int_big_apple_barricade.pop`,
+		waves: 6,
+	},
+	{
+		description:
+			"Two-fort crossfire with escalating robot lanes and no safe intel room.",
+		id: "twofort-overclock",
+		label: "Overclock",
+		mapId: "ctf_2fort",
+		objective: "Break the two-fort crossfire before the core falls",
+		popfile: "ctf_2fort_adv_overclock",
+		sourceUrl: `${AOT_POPFILE_REPOSITORY}/ctf_2fort_adv_overclock.pop`,
+		waves: 6,
+	},
+] as const;
 
 export const BOT_TIERS = [
 	{
@@ -1010,6 +1171,44 @@ export function getSeasonLevelBadge(level: number): SeasonLevelBadge {
 	};
 }
 
+function createAotRouteContract(
+	route: AotRouteDefinition,
+	cadence: "daily" | "weekly",
+	mode: "rift" | "expedition",
+	label: string
+): ContractDefinition {
+	return {
+		actorField: "all",
+		actorType: "index",
+		amountField: "",
+		cadence,
+		description: `${route.label}: ${route.description}`,
+		event: "mvm_wave_complete",
+		filters: {},
+		goal: route.waves,
+		id: `${cadence}-aot-${route.id}-${mode}`,
+		mapId: route.mapId,
+		mission: route.popfile,
+		mode,
+		progress: 0,
+		reward: { badge: "", bonusXp: 0, cosmetic: "", title: "" },
+		statKey: "wavesCleared",
+		title: label,
+	};
+}
+
+export const AOT_ROUTE_CONTRACTS: readonly ContractDefinition[] =
+	AOT_ROUTES.flatMap((route) => [
+		createAotRouteContract(
+			route,
+			"daily",
+			"expedition",
+			`${route.label} · Expedition`
+		),
+		createAotRouteContract(route, "daily", "rift", route.label),
+		createAotRouteContract(route, "weekly", "rift", `${route.label} · Weekly`),
+	]);
+
 export const CONTRACTS: readonly ContractDefinition[] = [
 	{
 		cadence: "daily",
@@ -1113,7 +1312,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 		goal: 6,
 		id: "daily-badlands-captures",
 		mapId: "cp_badlands",
-		mode: "aot",
+		mode: "rift",
 		progress: 4,
 		reward: { badge: "", bonusXp: 0, cosmetic: "", title: "" },
 		statKey: "captures",
@@ -1160,6 +1359,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 		statKey: "wavesCleared",
 		title: "Protect the Engineers",
 	},
+	...AOT_ROUTE_CONTRACTS,
 	...MVM_MISSION_CONTRACTS,
 	...MVM_MAP_CONTRACTS,
 ] as const satisfies readonly ContractDefinition[];
@@ -1264,12 +1464,7 @@ export const SEASON_CONTRACTS: readonly SeasonContractDefinition[] = (
 	goal,
 	id,
 	mapId: "any",
-	mode:
-		index % 4 === 0
-			? ("expedition" as const)
-			: index % 5 === 0
-				? ("aot" as const)
-				: ("rift" as const),
+	mode: index % 4 === 0 ? ("expedition" as const) : ("rift" as const),
 	progress: Math.floor(goal * 0.42),
 	reward: SEASON_REWARD(badge),
 	season: "season-0",
@@ -1302,12 +1497,7 @@ export const MASTERY_CONTRACTS: readonly MasteryContractDefinition[] = (
 	id: `mastery-${className.toLowerCase()}-${weaponName.toLowerCase().replaceAll(" ", "-")}`,
 	mapId: "any",
 	masteryLevel: index > 8 ? 2 : 1,
-	mode:
-		index % 3 === 0
-			? ("rift" as const)
-			: index % 3 === 1
-				? ("expedition" as const)
-				: ("aot" as const),
+	mode: index % 2 === 0 ? ("rift" as const) : ("expedition" as const),
 	progress: Math.floor(goal * 0.58),
 	reward: SEASON_REWARD(`${className} specialist`),
 	season: "season-0",
@@ -1413,6 +1603,60 @@ export const DEFAULT_SEASON: SeasonConfig = {
 	number: 0,
 	passLevels: 100,
 	startDate: "2026-08-01",
+};
+
+const PASS_REWARD_CATALOG: readonly {
+	free: string;
+	kind: PassRewardKind;
+	premium: string;
+}[] = [
+	{ free: "Ready Up", kind: "title", premium: "Mission Control" },
+	{ free: "Hello, Merc", kind: "emote", premium: "Thanks, Team" },
+	{ free: "Foundry Route", kind: "banner", premium: "Invasion Route" },
+	{ free: "Copper Trail", kind: "trail", premium: "Australium Trail" },
+	{ free: "Signal Aura", kind: "aura", premium: "Portal Aura" },
+	{ free: "Steel Sheen", kind: "sheen", premium: "Team Shine" },
+];
+
+export const SEASON_PASS_REWARDS: readonly SeasonPassReward[] = Array.from(
+	{ length: DEFAULT_SEASON.passLevels },
+	(_, index) => {
+		const level = index + 1;
+		const catalog =
+			PASS_REWARD_CATALOG[index % PASS_REWARD_CATALOG.length] ??
+			PASS_REWARD_CATALOG[0];
+		if (!catalog) {
+			throw new Error("Season pass reward catalog cannot be empty");
+		}
+		const milestone = level % 10 === 0;
+		return {
+			free: {
+				id: `season-0-free-${level}`,
+				kind: milestone ? "badge" : catalog.kind,
+				label: milestone
+					? `Season 0 Casual badge · ${level}`
+					: `${catalog.free} · ${String(level).padStart(2, "0")}`,
+			},
+			level,
+			premium: {
+				id: `season-0-premium-${level}`,
+				kind: milestone ? "badge" : catalog.kind,
+				label: milestone
+					? `Season 0 elite badge · ${level}`
+					: `${catalog.premium} · ${String(level).padStart(2, "0")}`,
+			},
+		};
+	}
+);
+
+export const DEFAULT_OPERATION_CONFIG: OperationConfig = {
+	dailyExpeditionCount: 2,
+	dailyResetHourUtc: 0,
+	maxPlayers: 10,
+	minPlayers: 1,
+	rotationPool: "mixed",
+	weeklyMissionCount: 5,
+	weeklyResetDayUtc: 2,
 };
 
 const RENOWN_MENU_CHARACTER_URL =
@@ -1590,113 +1834,55 @@ export function getCasualProgression(totalXp: number): CasualProgression {
 }
 
 export const DEFAULT_LEADERBOARDS: LeaderboardSnapshot = {
-	career: [
-		{ displayName: "MannCoMike", rank: 1, unit: "level", value: 128 },
-		{ displayName: "Jax", rank: 2, unit: "level", value: 32 },
-		{ displayName: "SteelToe", rank: 3, unit: "level", value: 29 },
-	],
-	mission: [
-		{
-			displayName: "MannCoMike",
-			mapId: "mvm_mannworks",
-			mode: "rift",
-			rank: 1,
-			unit: "seconds",
-			value: 1122,
-		},
-		{
-			displayName: "Jax",
-			mapId: "mvm_mannworks",
-			mode: "rift",
-			rank: 2,
-			unit: "seconds",
-			value: 1211,
-		},
-		{
-			displayName: "SteelToe",
-			mapId: "mvm_mannworks",
-			mode: "rift",
-			rank: 3,
-			unit: "seconds",
-			value: 1323,
-		},
-	],
-	season: [
-		{
-			displayName: "MannCoMike",
-			mode: "rift",
-			rank: 1,
-			unit: "level",
-			value: 96,
-		},
-		{
-			displayName: "Jax",
-			mode: "expedition",
-			rank: 2,
-			unit: "level",
-			value: 82,
-		},
-		{ displayName: "BluShift", mode: "aot", rank: 3, unit: "level", value: 77 },
-	],
-	wave: [
-		{
-			displayName: "MannCoMike",
-			mapId: "mvm_ghost_town",
-			mode: "expedition",
-			rank: 1,
-			unit: "waves",
-			value: 42,
-		},
-		{
-			displayName: "Jax",
-			mapId: "mvm_ghost_town",
-			mode: "expedition",
-			rank: 2,
-			unit: "waves",
-			value: 38,
-		},
-		{
-			displayName: "BluShift",
-			mapId: "mvm_ghost_town",
-			mode: "expedition",
-			rank: 3,
-			unit: "waves",
-			value: 34,
-		},
-	],
+	career: [],
+	mission: [],
+	season: [],
+	wave: [],
 };
 
 export const DEFAULT_FEATURED_EVENT: FeaturedBonusEvent = {
-	description: "2x XP from MvM credits picked up on the featured Mission map.",
-	endsAt: "2026-09-01T06:00:00.000Z",
-	id: "credit-surge-season-0",
-	label: "Credit Surge",
+	description: "No bonus operation is active right now.",
+	endsAt: "2099-12-31T00:00:00.000Z",
+	id: "no-active-event",
+	label: "No active event",
 	mapId: "mvm_mannworks",
 	mode: "rift",
-	multiplier: 2,
+	multiplier: 1,
+};
+
+export const DEFAULT_ADMIN_CONFIG: RenownAdminConfig = {
+	contracts: CONTRACTS,
+	duckPassRewards: DUCK_PASS_REWARDS,
+	enabledAotRouteIds: AOT_ROUTES.map((route) => route.id),
+	enabledMapIds: MAPS.map((map) => map.id),
+	enabledMissionIds: [
+		...MVM_MISSIONS.map((mission) => mission.popfile),
+		...AOT_ROUTES.map((route) => route.popfile),
+	],
+	featuredEvent: null,
+	mapContracts: Object.fromEntries(
+		MAPS.map((map) => [
+			map.id,
+			CONTRACTS.filter((contract) => contract.mapId === map.id).map(
+				(contract) => contract.id
+			),
+		])
+	),
+	masteryContracts: MASTERY_CONTRACTS,
+	operation: DEFAULT_OPERATION_CONFIG,
+	season: DEFAULT_SEASON,
+	seasonContracts: SEASON_CONTRACTS,
+	seasonPassRewards: SEASON_PASS_REWARDS,
 };
 export const DEFAULT_PROFILE: ProfileSnapshot = {
-	badges: [
-		"Mission runner",
-		"Giant slayer",
-		"Portal regular",
-		"Token smith",
-		"Hatch guardian",
-	],
-	currentActivity: {
-		mapId: "mvm_mannworks",
-		mission: "Machine Massacre",
-		mode: "rift",
-		serverId: "missions-chicago",
-		serverLabel: "Missions · Chicago",
-		status: "Wave 04 · boss route warming",
-	},
-	displayName: "Mercenary Jax",
-	equippedSpell: "fireball",
+	badges: [],
+	currentActivity: null,
+	displayName: "Unlinked merc",
+	equippedSpell: null,
+	online: false,
 	ownedSpellItems: [],
-	online: true,
-	spellShards: 96,
-	spellTokens: ["fireball", "healing_aura"],
+	spellShards: 0,
+	spellTokens: [],
 	statDisplays: [
 		{
 			key: "robotsKilled",
@@ -1753,114 +1939,10 @@ export const DEFAULT_PROFILE: ProfileSnapshot = {
 			unlocked: false,
 		},
 	],
-	title: "Foundry rat",
+	title: "Recruit",
 };
-export const DEFAULT_ACTIVITY: readonly ActivityServer[] = [
-	{
-		connectAddress: null,
-		id: "missions-chicago",
-		label: "Missions · Chicago",
-		mapId: "mvm_mannworks",
-		maxPlayers: 10,
-		members: [
-			{ displayName: "MannCoMike", status: "Wave 04" },
-			{ displayName: "Jax", status: "Wave 04" },
-			{ displayName: "BluShift", status: "Wave 04" },
-		],
-		mission: "Machine Massacre",
-		mode: "rift",
-		players: 8,
-		status: "live",
-	},
-	{
-		connectAddress: null,
-		id: "expeditions-chicago",
-		label: "Expeditions · Chicago",
-		mapId: "mvm_ghost_town",
-		maxPlayers: 10,
-		members: [
-			{ displayName: "SteelToe", status: "Ready" },
-			{ displayName: "Niner", status: "Ready" },
-		],
-		mission: "Caliginous Caper",
-		mode: "expedition",
-		players: 4,
-		status: "starting",
-	},
-	{
-		connectAddress: null,
-		id: "aot-chicago",
-		label: "Attack on Teufort · Chicago",
-		mapId: "cp_badlands",
-		maxPlayers: 12,
-		members: [
-			{ displayName: "MannCoMike", status: "Breach 02" },
-			{ displayName: "Jax", status: "Breach 02" },
-		],
-		mission: "Badlands breach",
-		mode: "aot",
-		players: 6,
-		status: "live",
-	},
-];
-export const DEFAULT_RUNS: readonly RunSession[] = [
-	{
-		completed: true,
-		displayName: "MannCoMike",
-		ducksEarned: 5,
-		durationSeconds: 1122,
-		id: "run-01",
-		mapId: "mvm_mannworks",
-		mission: "Machine Massacre",
-		mode: "rift",
-		serverLabel: "Missions · Chicago",
-		stars: 5,
-		wave: 8,
-		waveStars: [1, 2, 3, 3, 4, 4, 5, 5],
-	},
-	{
-		completed: true,
-		displayName: "Jax",
-		ducksEarned: 4,
-		durationSeconds: 1211,
-		id: "run-02",
-		mapId: "mvm_mannworks",
-		mission: "Machine Massacre",
-		mode: "rift",
-		serverLabel: "Missions · Chicago",
-		stars: 4,
-		wave: 8,
-		waveStars: [1, 2, 2, 3, 3, 4, 4, 4],
-	},
-	{
-		completed: false,
-		displayName: "SteelToe",
-		ducksEarned: 3,
-		durationSeconds: 2680,
-		id: "run-03",
-		mapId: "mvm_ghost_town",
-		mission: "Caliginous Caper",
-		mode: "expedition",
-		serverLabel: "Expeditions · Chicago",
-		stars: 3,
-		wave: 38,
-		waveStars: [1, 1, 2, 3],
-	},
-	{
-		completed: false,
-		displayName: "BluShift",
-		ducksEarned: 2,
-		durationSeconds: 842,
-		id: "run-04",
-		mapId: "cp_badlands",
-		mission: "Badlands breach",
-		mode: "aot",
-		serverLabel: "AOT · Chicago",
-		stars: 2,
-		wave: 6,
-		waveStars: [1, 1, 2, 2, 2, 2],
-	},
-];
+export const DEFAULT_ACTIVITY: readonly ActivityServer[] = [];
+export const DEFAULT_RUNS: readonly RunSession[] = [];
 
 export const DAILY_MAP_IDS = [
 	"mvm_rottenburg",
@@ -1899,6 +1981,216 @@ function cycleItem<T>(items: readonly T[], index: number): T {
 		throw new Error("Rotation cycle cannot be empty");
 	}
 	return item;
+}
+
+function resolveAdminConfig(
+	config?: Partial<RenownAdminConfig>
+): RenownAdminConfig {
+	const base = DEFAULT_ADMIN_CONFIG;
+	return {
+		...base,
+		...config,
+		contracts: config?.contracts ?? base.contracts,
+		duckPassRewards: config?.duckPassRewards ?? base.duckPassRewards,
+		enabledAotRouteIds: config?.enabledAotRouteIds ?? base.enabledAotRouteIds,
+		enabledMapIds: config?.enabledMapIds ?? base.enabledMapIds,
+		enabledMissionIds: config?.enabledMissionIds ?? base.enabledMissionIds,
+		mapContracts: config?.mapContracts ?? base.mapContracts,
+		masteryContracts: config?.masteryContracts ?? base.masteryContracts,
+		operation: { ...base.operation, ...config?.operation },
+		season: config?.season ?? base.season,
+		seasonContracts: config?.seasonContracts ?? base.seasonContracts,
+		seasonPassRewards: config?.seasonPassRewards ?? base.seasonPassRewards,
+	};
+}
+
+function configuredAotRoutes(
+	config: RenownAdminConfig
+): readonly AotRouteDefinition[] {
+	const mapIds = new Set(config.enabledMapIds);
+	const missionIds = new Set(config.enabledMissionIds);
+	const routeIds = new Set(config.enabledAotRouteIds);
+	const routes = AOT_ROUTES.filter(
+		(route) =>
+			routeIds.has(route.id) &&
+			mapIds.has(route.mapId) &&
+			missionIds.has(route.popfile)
+	);
+	return routes.length > 0 ? routes : AOT_ROUTES;
+}
+
+type RotationCandidate =
+	| { kind: "aot"; route: AotRouteDefinition }
+	| { kind: "stock"; mission: MvmMissionDefinition };
+
+function rotationCandidateMapId(candidate: RotationCandidate): string {
+	return candidate.kind === "aot"
+		? candidate.route.mapId
+		: candidate.mission.mapId;
+}
+
+function pickDistinctCandidates(
+	candidates: readonly RotationCandidate[],
+	start: number,
+	count: number,
+	blockedMapIds: ReadonlySet<string> = new Set()
+): readonly RotationCandidate[] {
+	const selected: RotationCandidate[] = [];
+	const seenMapIds = new Set(blockedMapIds);
+	for (
+		let offset = 0;
+		offset < candidates.length && selected.length < count;
+		offset++
+	) {
+		const candidate = cycleItem(candidates, start + offset);
+		const mapId = rotationCandidateMapId(candidate);
+		if (seenMapIds.has(mapId)) {
+			continue;
+		}
+		seenMapIds.add(mapId);
+		selected.push(candidate);
+	}
+	for (let offset = 0; selected.length < count; offset++) {
+		selected.push(cycleItem(candidates, start + offset));
+	}
+	return selected;
+}
+
+function configuredRotationCandidates(
+	config: RenownAdminConfig
+): readonly RotationCandidate[] {
+	const mapIds = new Set(config.enabledMapIds);
+	const missionIds = new Set(config.enabledMissionIds);
+	const stock = MVM_MISSIONS.filter(
+		(mission) => mapIds.has(mission.mapId) && missionIds.has(mission.popfile)
+	).map((mission) => ({ kind: "stock" as const, mission }));
+	const aot = configuredAotRoutes(config).map((route) => ({
+		kind: "aot" as const,
+		route,
+	}));
+	const candidates =
+		config.operation.rotationPool === "stock"
+			? stock
+			: config.operation.rotationPool === "aot"
+				? aot
+				: [...stock, ...aot];
+	if (candidates.length > 0) {
+		return candidates;
+	}
+	return AOT_ROUTES.map((route) => ({ kind: "aot" as const, route }));
+}
+
+export function normalizeAdminContract(
+	entry: AdminContractDefinition
+): ContractDefinition {
+	if (!entry.id) {
+		throw new Error("Configured contracts require an id");
+	}
+	const mapId = entry.mapId ?? entry.map ?? "any";
+	const reward = entry.reward ??
+		entry.rewards ?? {
+			badge: "",
+			bonusXp: 0,
+			cosmetic: "",
+			title: "",
+		};
+	return {
+		actorField:
+			entry.actorField === "all" || entry.actorField === "player"
+				? entry.actorField
+				: undefined,
+		actorType: entry.actorType,
+		amountField: entry.amountField,
+		cadence: entry.cadence ?? "season",
+		description:
+			entry.description ?? entry.displayName ?? entry.title ?? entry.id,
+		event: entry.event,
+		filters: entry.filters ?? {},
+		goal: entry.goal ?? entry.target ?? 1,
+		id: entry.id,
+		mapId: mapId === "*" ? "any" : mapId,
+		mission: entry.mission,
+		mode: entry.mode === "any" || !entry.mode ? "rift" : entry.mode,
+		progress: Math.max(0, entry.progress ?? 0),
+		reward,
+		statKey: entry.statKey ?? "kills",
+		title: entry.title ?? entry.displayName ?? entry.id,
+	};
+}
+
+function normalizeSeasonContract(
+	entry: AdminContractDefinition
+): SeasonContractDefinition {
+	return {
+		...normalizeAdminContract(entry),
+		badge: entry.badge ?? entry.reward?.badge ?? entry.rewards?.badge ?? "",
+		season: entry.season ?? "season-0",
+	};
+}
+
+function normalizeMasteryContract(
+	entry: AdminContractDefinition
+): MasteryContractDefinition {
+	const contract = normalizeAdminContract(entry);
+	return {
+		...contract,
+		bonusXp: entry.bonusXp ?? contract.reward.bonusXp,
+		className: entry.className ?? "Mercenary",
+		masteryLevel: entry.masteryLevel ?? 1,
+		weaponName: entry.weaponName ?? "Loadout",
+	};
+}
+
+function configuredContract(
+	id: string,
+	config: RenownAdminConfig
+): ContractDefinition {
+	const contract = config.contracts.find((entry) => entry.id === id);
+	if (contract) {
+		return normalizeAdminContract(contract);
+	}
+	const fallback = CONTRACTS.find((entry) => entry.id === id);
+	if (fallback) {
+		return fallback;
+	}
+	throw new Error(`Unknown configured contract: ${id}`);
+}
+
+function configuredStockContract(
+	mission: MvmMissionDefinition,
+	mode: "rift" | "expedition",
+	config: RenownAdminConfig
+): ContractDefinition {
+	const contracts = config.contracts.map(normalizeAdminContract);
+	const contract = contracts.find(
+		(entry) =>
+			entry.mapId === mission.mapId &&
+			(entry.mode === mode || entry.mode === "rift") &&
+			(entry.mission === mission.popfile ||
+				entry.cadence === (mode === "expedition" ? "daily" : "weekly"))
+	);
+	if (contract) {
+		return contract;
+	}
+	const fallback = MVM_MISSION_CONTRACTS.find(
+		(entry) => entry.mission === mission.popfile
+	);
+	if (fallback) {
+		return normalizeAdminContract(fallback);
+	}
+	return {
+		cadence: mode === "expedition" ? "daily" : "weekly",
+		description: `Complete ${mission.name} on ${mission.mapId}.`,
+		goal: mission.waves,
+		id: `${mode}-${mission.id}-clear`,
+		mapId: mission.mapId,
+		mission: mission.popfile,
+		mode,
+		progress: 0,
+		reward: { badge: "", bonusXp: 0, cosmetic: "", title: "" },
+		statKey: "wavesCleared",
+		title: mission.name,
+	};
 }
 
 export function findMapById(mapId: string): MapDefinition | undefined {
@@ -1967,33 +2259,229 @@ export function getWeeklyRotation(date: Date): WeeklyRotation {
 	};
 }
 
-export function getPortalSnapshot(date: Date): PortalSnapshot {
+function createAotDailyRotation(
+	route: AotRouteDefinition,
+	date: Date,
+	mode: "rift" | "expedition",
+	config: RenownAdminConfig
+): DailyRotation {
+	const map = findMapById(route.mapId);
+	const contract = configuredContract(`daily-aot-${route.id}-${mode}`, config);
+	if (!map) {
+		throw new Error(`AOT route map is not registered: ${route.mapId}`);
+	}
+	return {
+		aotRoute: route,
+		contract,
+		dateKey: dateKey(date),
+		label: `${route.label} · ${map.label}`,
+		map,
+		mode,
+	};
+}
+
+function createStockDailyRotation(
+	mission: MvmMissionDefinition,
+	date: Date,
+	mode: "rift" | "expedition",
+	config: RenownAdminConfig
+): DailyRotation {
+	const map = findMapById(mission.mapId);
+	if (!map) {
+		throw new Error(`Stock route map is not registered: ${mission.mapId}`);
+	}
+	return {
+		contract: configuredStockContract(mission, mode, config),
+		dateKey: dateKey(date),
+		label: `${mission.name} · ${map.label}`,
+		map,
+		mode,
+	};
+}
+
+function createAotWeeklyRotation(
+	route: AotRouteDefinition,
+	date: Date,
+	index: number,
+	config: RenownAdminConfig,
+	routeCount: number
+): WeeklyRotation {
+	const map = findMapById(route.mapId);
+	const mission = configuredContract(`weekly-aot-${route.id}-rift`, config);
+	if (!map) {
+		throw new Error(`AOT route map is not registered: ${route.mapId}`);
+	}
+	return {
+		aotRoute: route,
+		label: `Weekly route ${index + 1} / ${routeCount} · ${map.label}`,
+		map,
+		mission,
+		mode: "rift",
+		rift: mission,
+		weekKey: weekKey(date),
+	};
+}
+
+function createStockWeeklyRotation(
+	mission: MvmMissionDefinition,
+	date: Date,
+	index: number,
+	config: RenownAdminConfig,
+	routeCount: number
+): WeeklyRotation {
+	const map = findMapById(mission.mapId);
+	if (!map) {
+		throw new Error(`Stock route map is not registered: ${mission.mapId}`);
+	}
+	const contract = configuredStockContract(mission, "rift", config);
+	return {
+		label: `Weekly operation ${index + 1} / ${routeCount} · ${map.label}`,
+		map,
+		mission: contract,
+		mode: "rift",
+		rift: contract,
+		weekKey: weekKey(date),
+	};
+}
+
+function createDailyRotationFromCandidate(
+	candidate: RotationCandidate,
+	date: Date,
+	mode: "rift" | "expedition",
+	config: RenownAdminConfig
+): DailyRotation {
+	return candidate.kind === "aot"
+		? createAotDailyRotation(candidate.route, date, mode, config)
+		: createStockDailyRotation(candidate.mission, date, mode, config);
+}
+
+function createWeeklyRotationFromCandidate(
+	candidate: RotationCandidate,
+	date: Date,
+	index: number,
+	config: RenownAdminConfig,
+	routeCount: number
+): WeeklyRotation {
+	return candidate.kind === "aot"
+		? createAotWeeklyRotation(candidate.route, date, index, config, routeCount)
+		: createStockWeeklyRotation(
+				candidate.mission,
+				date,
+				index,
+				config,
+				routeCount
+			);
+}
+
+export function getDailyExpeditionRotations(
+	date: Date,
+	config?: Partial<RenownAdminConfig>
+): readonly DailyRotation[] {
+	const resolved = resolveAdminConfig(config);
+	const candidates = configuredRotationCandidates(resolved);
+	const count = Math.min(
+		2,
+		Math.max(1, Math.trunc(resolved.operation.dailyExpeditionCount))
+	);
+	const start = dayIndex(date);
+	const selected = pickDistinctCandidates(candidates, start, count);
+	return selected.map((candidate) =>
+		createDailyRotationFromCandidate(candidate, date, "expedition", resolved)
+	);
+}
+
+export function getDailyMissionRotation(
+	date: Date,
+	config?: Partial<RenownAdminConfig>
+): DailyRotation {
+	const resolved = resolveAdminConfig(config);
+	const candidates = configuredRotationCandidates(resolved);
+	const expeditions = getDailyExpeditionRotations(date, resolved);
+	const blockedMapIds = new Set(expeditions.map((rotation) => rotation.map.id));
+	const candidate = pickDistinctCandidates(
+		candidates,
+		dayIndex(date) + 2,
+		1,
+		blockedMapIds
+	)[0];
+	if (!candidate) {
+		throw new Error("Daily Mission rotation cannot be empty");
+	}
+	return createDailyRotationFromCandidate(candidate, date, "rift", resolved);
+}
+
+export function getWeeklyMissionRotations(
+	date: Date,
+	config?: Partial<RenownAdminConfig>
+): readonly WeeklyRotation[] {
+	const resolved = resolveAdminConfig(config);
+	const candidates = configuredRotationCandidates(resolved);
+	const count = Math.min(
+		5,
+		Math.max(1, Math.trunc(resolved.operation.weeklyMissionCount))
+	);
+	const start = weeklyIndex(date);
+	const selected = pickDistinctCandidates(candidates, start, count);
+	return selected.map((candidate, offset) =>
+		createWeeklyRotationFromCandidate(candidate, date, offset, resolved, count)
+	);
+}
+
+export function getPortalSnapshot(
+	date: Date,
+	config?: Partial<RenownAdminConfig>
+): PortalSnapshot {
+	const resolved = resolveAdminConfig(config);
+	const dailyExpeditions = getDailyExpeditionRotations(date, resolved);
+	const dailyMission = getDailyMissionRotation(date, resolved);
+	const weeklyMissions = getWeeklyMissionRotations(date, resolved);
+	const activeAotRoutes = configuredAotRoutes(resolved);
+	const enabledMaps = new Set(resolved.enabledMapIds);
+	const enabledMissions = new Set(resolved.enabledMissionIds);
+	const missionCatalog = MVM_MISSIONS.filter(
+		(mission) =>
+			enabledMaps.has(mission.mapId) && enabledMissions.has(mission.popfile)
+	);
+	const configuredMapContractIds = new Set(
+		Object.values(resolved.mapContracts).flat()
+	);
+	const mapContracts = resolved.contracts
+		.filter(
+			(contract) => contract.id && configuredMapContractIds.has(contract.id)
+		)
+		.map(normalizeAdminContract);
 	return {
 		activity: DEFAULT_ACTIVITY,
+		aotRoutes: activeAotRoutes,
 		botTiers: BOT_TIERS,
+		dailyExpeditions,
+		dailyMission,
 		defaultStats: DEFAULT_STATS,
-		duckPassRewards: DUCK_PASS_REWARDS,
-		featuredEvent: DEFAULT_FEATURED_EVENT,
+		duckPassRewards: resolved.duckPassRewards,
+		featuredEvent: resolved.featuredEvent ?? DEFAULT_FEATURED_EVENT,
 		featuredModes: MODES,
 		leaderboards: DEFAULT_LEADERBOARDS,
-		mapContracts: MVM_MAP_CONTRACTS,
-		masteryContracts: MASTERY_CONTRACTS,
-		missionCatalog: MVM_MISSIONS,
-		missionContracts: MVM_MISSION_CONTRACTS,
+		mapContracts,
+		masteryContracts: resolved.masteryContracts.map(normalizeMasteryContract),
+		missionCatalog,
+		missionContracts: resolved.contracts.map(normalizeAdminContract),
+		operationConfig: resolved.operation,
 		profile: DEFAULT_PROFILE,
 		progression: DEFAULT_PROGRESSION,
 		recentRuns: DEFAULT_RUNS,
-		season: DEFAULT_SEASON,
-		seasonContracts: SEASON_CONTRACTS,
+		season: resolved.season,
 		seasonalTheme: getSeasonalTheme(date),
-		spellShop: SPELL_SHOP_ITEMS,
+		seasonContracts: resolved.seasonContracts.map(normalizeSeasonContract),
+		seasonPassRewards: resolved.seasonPassRewards,
 		shopItems: SHOP_ITEMS,
+		spellShop: SPELL_SHOP_ITEMS,
 		spells: SPELLS,
-		today: getDailyRotation(date),
+		today: dailyExpeditions[0] ?? getDailyRotation(date),
 		tokenCatalog: TOKEN_CATALOG,
 		tokenRecipes: TOKEN_RECIPES,
 		tokenTiers: TOKEN_TIERS,
-		week: getWeeklyRotation(date),
+		week: weeklyMissions[0] ?? getWeeklyRotation(date),
+		weeklyMissions,
 	};
 }
 
@@ -2100,60 +2588,60 @@ export function ducksFromStars(stars: number): number {
 }
 
 export const DEFAULT_STATS: PlayerStats = {
-	assists: 1194,
-	backstabs: 91,
-	bestWave: 38,
-	bombResets: 63,
-	bossDamage: 218_400,
-	buildingsBuilt: 76,
-	buildingsDestroyed: 94,
-	captures: 19,
-	creditsCollected: 12_480,
-	damage: 1_286_400,
-	damageTaken: 288_900,
-	deaths: 86,
-	ducksEarned: 68,
-	giantsKilled: 88,
-	headshots: 412,
-	healing: 384_500,
-	kills: 4281,
-	missionsCompleted: 17,
-	revives: 42,
-	robotsKilled: 3940,
-	sentryBustersDestroyed: 31,
-	tanksDestroyed: 12,
-	timePlayedSeconds: 188_640,
-	wavesCleared: 74,
+	assists: 0,
+	backstabs: 0,
+	bestWave: 0,
+	bombResets: 0,
+	bossDamage: 0,
+	buildingsBuilt: 0,
+	buildingsDestroyed: 0,
+	captures: 0,
+	creditsCollected: 0,
+	damage: 0,
+	damageTaken: 0,
+	deaths: 0,
+	ducksEarned: 0,
+	giantsKilled: 0,
+	headshots: 0,
+	healing: 0,
+	kills: 0,
+	missionsCompleted: 0,
+	revives: 0,
+	robotsKilled: 0,
+	sentryBustersDestroyed: 0,
+	tanksDestroyed: 0,
+	timePlayedSeconds: 0,
+	wavesCleared: 0,
 };
 export const DEFAULT_PROGRESSION: ProgressionSnapshot = {
-	bestWave: 38,
-	careerGrade: "Freelance",
-	careerLevel: 32,
-	careerRank: 32,
+	bestWave: 0,
+	careerGrade: "Civilian",
+	careerLevel: 1,
+	careerRank: 1,
 	careerTier: 1,
-	careerXp: 26_250,
-	careerXpForLevel: 26_250,
-	careerXpToNext: 27_500,
-	duckPassLevel: 3,
+	careerXp: 0,
+	careerXpForLevel: 0,
+	careerXpToNext: 750,
+	duckPassLevel: 0,
 	duckPassMaxLevel: 6,
-	ducks: 68,
-	missionsCompleted: 17,
+	ducks: 0,
+	missionsCompleted: 0,
 	seasonGrade: "Civilian",
-	seasonLevel: 18,
-	seasonPassLevel: 18,
+	seasonLevel: 1,
+	seasonPassLevel: 1,
 	seasonPassLevelCount: 100,
 	seasonPassMaxLevel: 100,
 	seasonTier: 1,
-	seasonXp: 13_100,
-	seasonXpForLevel: 12_750,
-	seasonXpToNext: 13_500,
-	spellShards: 96,
-	teamSupportXp: 2840,
-	timePlayedSeconds: 188_640,
+	seasonXp: 0,
+	seasonXpForLevel: 0,
+	seasonXpToNext: 750,
+	spellShards: 0,
+	teamSupportXp: 0,
+	timePlayedSeconds: 0,
 	weeklyBoostMultiplier: 2,
-	weeklyBoostUnlocked: true,
+	weeklyBoostUnlocked: false,
 	weeklyBoostXpBank: 100_000,
-	weeklyBoostXpUsed: 42_400,
-	weeklyDailyStreak: 3,
+	weeklyBoostXpUsed: 0,
+	weeklyDailyStreak: 0,
 	weeklyDailyStreakGoal: 3,
 };

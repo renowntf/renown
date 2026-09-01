@@ -20,6 +20,7 @@ manifest.
 | SourcePawn NavMesh | Fetched by `tools/compile-sourcemod.ps1` | Self-contained fallback nav cache when the Titan EntControl extension is unavailable; filters TF2 spawn-room and no-spawn nav attributes. | [sourcepawn-navmesh](https://github.com/KitRifty/sourcepawn-navmesh) |
 | REST in Pawn | External include/runtime dependency | JSON HTTP transport for admin config, one-time MOTD tickets, activity heartbeats, and SQLite snapshot sync. | [sm-ripext](https://github.com/ErikMinekus/sm-ripext) |
 | Jansson | External include/runtime dependency | Optional JSON primitives for companion SourceMod integrations. | [sm-jansson](https://github.com/rejchev/sm-jansson) |
+| SourcePawn Stripper | `stripper/Stripper.sp` | 64-bit-safe entity-lump edits for AOT map spawns before the map creates its entities. | [sm-plugin-stripper](https://github.com/srcdslab/sm-plugin-stripper) |
 
 The copied sources have their corresponding license records under
 `third_party/licenses/`. Keep those records with the source when updating an

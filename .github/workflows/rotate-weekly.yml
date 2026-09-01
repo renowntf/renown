@@ -17,6 +17,8 @@ jobs:
         with:
           bun-version: 1.3.14
       - name: Generate the Tuesday UTC Mission cycle
+        env:
+          RENOWN_ROTATION_URL: https://api.renown.tf/api/renown/portal
         run: bun tools/generate-map-rotation.ts
       - name: Update Missions mapcycle
         shell: pwsh

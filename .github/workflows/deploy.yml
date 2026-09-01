@@ -8,6 +8,11 @@ on:
         required: true
         default: false
         type: boolean
+      generate_aot_popfiles:
+        description: "Generate the full AOT population expansion before uploading"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -15,6 +20,8 @@ permissions:
 jobs:
   build:
     uses: ./.github/workflows/ci.yml
+    with:
+      generate_aot_popfiles: ${{ inputs.generate_aot_popfiles }}
 
   deploy:
     needs: build
@@ -34,7 +41,8 @@ jobs:
           FTP_USER: ${{ secrets.RENOWN_MISSIONS_FTP_USER }}
           FTP_PASSWORD: ${{ secrets.RENOWN_MISSIONS_FTP_PASSWORD }}
           FTP_ROOT: ${{ secrets.RENOWN_MISSIONS_FTP_ROOT }}
-        run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT
+          SYNC_TOKEN: ${{ secrets.RENOWN_SYNC_TOKEN }}
+        run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -RenownConfig game/tf/cfg/sourcemod/renown.missions.cfg -SyncToken $env:SYNC_TOKEN
       - name: Upload Expeditions server artifacts
         shell: pwsh
         env:
@@ -43,7 +51,8 @@ jobs:
           FTP_USER: ${{ secrets.RENOWN_EXPEDITIONS_FTP_USER }}
           FTP_PASSWORD: ${{ secrets.RENOWN_EXPEDITIONS_FTP_PASSWORD }}
           FTP_ROOT: ${{ secrets.RENOWN_EXPEDITIONS_FTP_ROOT }}
-        run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT
+          SYNC_TOKEN: ${{ secrets.RENOWN_SYNC_TOKEN }}
+        run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -RenownConfig game/tf/cfg/sourcemod/renown.expeditions.cfg -SyncToken $env:SYNC_TOKEN
       - name: Trigger Dokploy web deployment
         env:
           DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}

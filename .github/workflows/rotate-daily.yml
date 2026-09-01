@@ -17,6 +17,8 @@ jobs:
         with:
           bun-version: 1.3.14
       - name: Generate UTC daily and weekly cycle files
+        env:
+          RENOWN_ROTATION_URL: https://api.renown.tf/api/renown/portal
         run: bun tools/generate-map-rotation.ts
       - name: Update Expeditions mapcycle
         shell: pwsh

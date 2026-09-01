@@ -1,11 +1,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
 import {
-	getDailyMapCycle,
-	getDailyRotation,
-	getWeeklyMissionCycle,
-	getWeeklyRotation,
+	getDailyExpeditionRotations,
+	getDailyMissionRotation,
+	getWeeklyMissionRotations,
 } from "../packages/game-data/src/index.ts";
+import type { DailyRotation, WeeklyRotation } from "../packages/game-data/src/index.ts";
 
 const outputDirectory = process.argv[2] ?? "game/tf/rotations";
 const requestedDate = process.argv[3];
@@ -17,21 +17,51 @@ if (Number.isNaN(rotationDate.valueOf())) {
 	throw new Error(`Invalid rotation date: ${requestedDate}`);
 }
 
-const daily = getDailyRotation(rotationDate);
-const weekly = getWeeklyRotation(rotationDate);
-const dailyPool = getDailyMapCycle().map((map) => map.id);
-const weeklyPool = getWeeklyMissionCycle().map((contract) => contract.mapId);
+type RotationData = {
+	dailyExpeditions: readonly DailyRotation[];
+	dailyMission: DailyRotation;
+	weeklyMissions: readonly WeeklyRotation[];
+};
+
+async function loadRotationData(): Promise<RotationData> {
+	const portalUrl = process.env.RENOWN_ROTATION_URL;
+	if (!portalUrl) {
+		return {
+			dailyExpeditions: getDailyExpeditionRotations(rotationDate),
+			dailyMission: getDailyMissionRotation(rotationDate),
+			weeklyMissions: getWeeklyMissionRotations(rotationDate),
+		};
+	}
+	const response = await fetch(portalUrl, {
+		headers: { Accept: "application/json" },
+	});
+	if (!response.ok) {
+		throw new Error(`Rotation API returned HTTP ${response.status}`);
+	}
+	const snapshot = (await response.json()) as RotationData;
+	if (
+		!Array.isArray(snapshot.dailyExpeditions) ||
+		!snapshot.dailyMission ||
+		!Array.isArray(snapshot.weeklyMissions)
+	) {
+		throw new Error("Rotation API returned an incomplete operation snapshot");
+	}
+	return snapshot;
+}
+
+const { dailyExpeditions, dailyMission, weeklyMissions } =
+	await loadRotationData();
 
 function uniqueMapIds(ids: readonly string[]): string[] {
 	return [...new Set(ids)];
 }
 
-const expeditionMapCycle = uniqueMapIds([daily.map.id, ...dailyPool]);
+const expeditionMapCycle = uniqueMapIds(
+	dailyExpeditions.map((rotation) => rotation.map.id)
+);
 const missionMapCycle = uniqueMapIds([
-	weekly.map.id,
-	daily.map.id,
-	...weeklyPool,
-	...dailyPool,
+	dailyMission.map.id,
+	...weeklyMissions.map((rotation) => rotation.map.id),
 ]);
 
 await mkdir(outputDirectory, { recursive: true });
@@ -50,10 +80,16 @@ await writeFile(
 	`${JSON.stringify(
 		{
 			date: rotationDate.toISOString().slice(0, 10),
-			daily: { mapId: daily.map.id, mode: daily.mode },
+			daily: {
+				expeditions: dailyExpeditions.map((rotation) => rotation.map.id),
+				mission: dailyMission.map.id,
+			},
 			expeditions: expeditionMapCycle,
 			missions: missionMapCycle,
-			weekly: { mapId: weekly.map.id, missionId: weekly.mission.id },
+			weekly: weeklyMissions.map((rotation) => ({
+				mapId: rotation.map.id,
+				missionId: rotation.mission.id,
+			})),
 		},
 		null,
 		2
@@ -62,5 +98,5 @@ await writeFile(
 );
 
 console.log(
-	`Generated ${rotationDate.toISOString().slice(0, 10)} rotation: daily=${daily.map.id}, weekly=${weekly.map.id}`
+	`Generated ${rotationDate.toISOString().slice(0, 10)} rotation: expeditions=${expeditionMapCycle.join(",")}, mission=${dailyMission.map.id}, weekly=${missionMapCycle.join(",")}`
 );

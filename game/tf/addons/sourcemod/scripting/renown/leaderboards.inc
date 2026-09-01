@@ -56,6 +56,12 @@ void FinishRenownRun(bool completed)
         RecordLeaderboardRun(client, duration, completed, g_RunStars, g_RunDucks);
         SavePlayerState(client);
         SyncPlayer(client);
+#if defined _ripext_included_
+        if (completed)
+        {
+            RequestRenownMatchMOTD(client);
+        }
+#endif
     }
     PrintToChatAll("[Renown] %s %s at wave %d in %d:%02d · %d stars · %d ducks.", GetModeDisplayName(), completed ? "complete" : "ended", g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
     char recordMessage[128];

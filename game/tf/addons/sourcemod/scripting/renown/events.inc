@@ -251,6 +251,10 @@ void EventMvmPickupCurrency(Event event)
 void EventMvmBeginWave(Event event)
 {
     g_RunActive = true;
+    if (g_Mode == Mode_Expedition)
+    {
+        DisableExpeditionBombObjective();
+    }
     RefreshRenownMvmContext();
     char configuredMission[RENOWN_MAX_RUN_MISSION];
     GetConVarString(g_CvarMissionId, configuredMission, sizeof(configuredMission));

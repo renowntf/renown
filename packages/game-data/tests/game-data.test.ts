@@ -2,13 +2,17 @@ import { describe, expect, test } from "bun:test";
 
 import type { GameModeId, StatKey } from "../src/index";
 import {
+	AOT_ROUTE_CONTRACTS,
+	AOT_ROUTES,
 	BOT_TIERS,
 	botTierById,
 	CASUAL_BADGE_ASSETS,
 	CASUAL_LEVEL_XP,
 	CONTRACTS,
 	calculateRunStars,
+	casualXpRequiredForLevel,
 	DEFAULT_ACTIVITY,
+	DEFAULT_ADMIN_CONFIG,
 	DEFAULT_FEATURED_EVENT,
 	DEFAULT_LEADERBOARDS,
 	DEFAULT_PROFILE,
@@ -18,11 +22,13 @@ import {
 	DEFAULT_STATS,
 	DUCK_PASS_REWARDS,
 	ducksFromStars,
-	getDailyRotation,
 	getCasualProgression,
-	casualXpRequiredForLevel,
-	getSeasonLevelBadge,
+	getDailyExpeditionRotations,
+	getDailyMissionRotation,
+	getDailyRotation,
 	getSeasonalTheme,
+	getSeasonLevelBadge,
+	getWeeklyMissionRotations,
 	getWeeklyRotation,
 	MAPS,
 	MASTERY_CONTRACTS,
@@ -30,6 +36,7 @@ import {
 	MVM_MAP_CONTRACTS,
 	MVM_MISSION_CONTRACTS,
 	MVM_MISSIONS,
+	SEASON_PASS_REWARDS,
 	SHOP_ITEMS,
 	SPELLS,
 	TOKEN_RECIPES,
@@ -90,8 +97,8 @@ describe("Renown stock rotation rules", () => {
 		expect(MVM_MISSION_CONTRACTS).toHaveLength(MVM_MISSIONS.length * 3);
 		expect(MVM_MAP_CONTRACTS).toHaveLength(7);
 		for (const mission of MVM_MISSIONS) {
-			const contracts = MVM_MISSION_CONTRACTS.filter((entry) =>
-				entry.mission === mission.popfile
+			const contracts = MVM_MISSION_CONTRACTS.filter(
+				(entry) => entry.mission === mission.popfile
 			);
 			expect(contracts).toHaveLength(3);
 			expect(contracts.every((entry) => entry.mapId === mission.mapId)).toBe(
@@ -101,6 +108,57 @@ describe("Renown stock rotation rules", () => {
 				contracts.every((entry) => entry.mission === mission.popfile)
 			).toBe(true);
 		}
+	});
+
+	test("AOT routes are offered inside the daily and weekly queues", () => {
+		const date = new Date("2026-09-01T00:00:00.000Z");
+		const aotConfig = {
+			...DEFAULT_ADMIN_CONFIG,
+			operation: {
+				...DEFAULT_ADMIN_CONFIG.operation,
+				rotationPool: "aot" as const,
+			},
+		};
+		const expeditions = getDailyExpeditionRotations(date, aotConfig);
+		const dailyMission = getDailyMissionRotation(date, aotConfig);
+		const weeklyMissions = getWeeklyMissionRotations(date, aotConfig);
+
+		expect(AOT_ROUTES).toHaveLength(5);
+		expect(AOT_ROUTE_CONTRACTS).toHaveLength(15);
+		expect(expeditions).toHaveLength(2);
+		expect(new Set(expeditions.map((rotation) => rotation.map.id)).size).toBe(
+			2
+		);
+		expect(dailyMission.mode).toBe("rift");
+		expect(dailyMission.aotRoute?.mapId).toBe(dailyMission.map.id);
+		expect(weeklyMissions).toHaveLength(5);
+		expect(
+			new Set(weeklyMissions.map((rotation) => rotation.aotRoute?.id)).size
+		).toBe(5);
+		expect(
+			[...expeditions, dailyMission].every((rotation) =>
+				rotation.map.modes.includes(rotation.mode)
+			)
+		).toBe(true);
+	});
+
+	test("daily and weekly operation cards use distinct maps when the pool allows it", () => {
+		const date = new Date("2026-09-01T00:00:00.000Z");
+		const expeditions = getDailyExpeditionRotations(date);
+		const dailyMission = getDailyMissionRotation(date);
+		const weeklyMissions = getWeeklyMissionRotations(date);
+		expect(new Set(expeditions.map((rotation) => rotation.map.id)).size).toBe(
+			expeditions.length
+		);
+		expect(
+			new Set([
+				...expeditions.map((rotation) => rotation.map.id),
+				dailyMission.map.id,
+			]).size
+		).toBe(expeditions.length + 1);
+		expect(
+			new Set(weeklyMissions.map((rotation) => rotation.map.id)).size
+		).toBe(weeklyMissions.length);
 	});
 
 	test("menu theme follows the TF2 holiday calendar", () => {
@@ -119,11 +177,11 @@ describe("Renown stock rotation rules", () => {
 
 describe("Renown XP and token economy", () => {
 	test("MvM credits are the only XP source and premium currency is not progression", () => {
-		expect(DEFAULT_STATS.creditsCollected).toBeGreaterThan(0);
-		expect(DEFAULT_PROGRESSION.careerXp).toBeGreaterThan(0);
+		expect(DEFAULT_STATS.creditsCollected).toBe(0);
+		expect(DEFAULT_PROGRESSION.careerXp).toBe(0);
 		expect(DEFAULT_PROGRESSION.weeklyBoostXpBank).toBe(100_000);
 		expect(DEFAULT_PROGRESSION.weeklyDailyStreakGoal).toBe(3);
-		expect(DEFAULT_PROGRESSION.weeklyBoostUnlocked).toBe(true);
+		expect(DEFAULT_PROGRESSION.weeklyBoostUnlocked).toBe(false);
 		expect(DEFAULT_PROGRESSION.weeklyBoostXpUsed).toBeLessThanOrEqual(
 			DEFAULT_PROGRESSION.weeklyBoostXpBank
 		);
@@ -187,6 +245,18 @@ describe("Renown XP and token economy", () => {
 			)
 		).toEqual([200, 600, 1500]);
 	});
+
+	test("Season 0 seeds a complete cosmetic-only 100-level track", () => {
+		expect(SEASON_PASS_REWARDS).toHaveLength(100);
+		expect(SEASON_PASS_REWARDS.map((reward) => reward.level)).toEqual(
+			Array.from({ length: 100 }, (_, index) => index + 1)
+		);
+		expect(
+			SEASON_PASS_REWARDS.every(
+				(reward) => reward.free.kind !== "badge" || reward.level % 10 === 0
+			)
+		).toBe(true);
+	});
 });
 
 describe("Renown contracts, profiles, and records", () => {
@@ -203,10 +273,10 @@ describe("Renown contracts, profiles, and records", () => {
 		);
 	});
 
-	test("profiles expose exactly nine stat slots and five badges", () => {
+	test("new profiles expose nine stat slots and no fabricated badges", () => {
 		expect(DEFAULT_PROFILE.statDisplays).toHaveLength(9);
-		expect(DEFAULT_PROFILE.badges).toHaveLength(5);
-		expect(DEFAULT_PROFILE.equippedSpell).toBe("fireball");
+		expect(DEFAULT_PROFILE.badges).toHaveLength(0);
+		expect(DEFAULT_PROFILE.equippedSpell).toBeNull();
 		expect(SPELLS).toHaveLength(8);
 		if (DEFAULT_PROFILE.equippedSpell) {
 			expect(DEFAULT_PROFILE.spellTokens).toContain(
@@ -234,7 +304,7 @@ describe("Renown contracts, profiles, and records", () => {
 			"season",
 			"wave",
 		]);
-		expect(DEFAULT_FEATURED_EVENT.multiplier).toBe(2);
+		expect(DEFAULT_FEATURED_EVENT.multiplier).toBe(1);
 		expect(DEFAULT_SEASON.passLevels).toBe(100);
 		expect(DUCK_PASS_REWARDS.at(-1)?.ducksRequired).toBeGreaterThan(100);
 	});

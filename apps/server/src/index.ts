@@ -1,16 +1,26 @@
+import { fileURLToPath } from "node:url";
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
 import { serve } from "@hono/node-server";
 import { auth } from "@renown/auth";
 import { client } from "@renown/db";
 import { env } from "@renown/env/server";
+import type {
+	PlayerStats,
+	ProgressionSnapshot,
+	RenownAdminConfig,
+	StatKey,
+} from "@renown/game-data";
 import {
-	DEFAULT_ACTIVITY,
+	DEFAULT_ADMIN_CONFIG,
 	DEFAULT_LEADERBOARDS,
 	DEFAULT_PROFILE,
+	DEFAULT_PROGRESSION,
 	DEFAULT_RUNS,
-	DEFAULT_SEASON,
+	DEFAULT_STATS,
+	getCasualProgression,
 	getPortalSnapshot,
+	normalizeAdminContract,
 	SPELL_SHOP_ITEMS,
 } from "@renown/game-data";
 import {
@@ -29,7 +39,6 @@ import {
 import { createFsDrain } from "evlog/fs";
 import { type EvlogVariables, evlog } from "evlog/hono";
 import { Hono } from "hono";
-import { fileURLToPath } from "node:url";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { z } from "zod";
@@ -69,10 +78,58 @@ const aiRequestSchema = z
 	.strict();
 const motdTicketRequestSchema = z
 	.object({
+		purpose: z.enum(["match", "portal"]).default("portal"),
+		runId: z
+			.string()
+			.regex(/^[a-z0-9_-]{1,64}$/)
+			.optional(),
 		serverId: z.string().regex(/^[a-z0-9_-]{1,32}$/),
 		steamId: z.string().regex(/^(?:[0-9]{17}|STEAM_[0-5]:[01]:[0-9]+)$/),
 	})
+	.strict()
+	.superRefine((value, context) => {
+		if (value.purpose === "match" && !value.runId) {
+			context.addIssue({
+				code: "custom",
+				message: "A match ticket requires a run ID",
+				path: ["runId"],
+			});
+		}
+		if (value.purpose === "portal" && value.runId) {
+			context.addIssue({
+				code: "custom",
+				message: "A portal ticket cannot include a run ID",
+				path: ["runId"],
+			});
+		}
+	});
+const matchQuerySchema = z
+	.object({
+		runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+	})
 	.strict();
+const serverHeartbeatSchema = z
+	.object({
+		connectAddress: z
+			.string()
+			.regex(/^[A-Za-z0-9._:-]{0,128}$/)
+			.nullable(),
+		label: z.string().min(1).max(96),
+		map: z.string().regex(/^[a-z0-9_]{1,64}$/),
+		maxPlayers: z.number().int().min(1).max(10),
+		missionId: z.string().max(96),
+		mode: z.enum(["rift", "expedition", "aot"]),
+		players: z.number().int().min(0).max(10),
+		sequence: z.number().int().nonnegative(),
+		serverId: z.string().regex(/^[a-z0-9_-]{1,32}$/),
+		status: z.enum(["live", "starting", "quiet"]),
+		syncedAt: z.iso.datetime(),
+	})
+	.strict()
+	.refine((value) => value.players <= value.maxPlayers, {
+		message: "players cannot exceed maxPlayers",
+		path: ["players"],
+	});
 const playerConfigQuerySchema = z
 	.object({
 		serverId: z.string().regex(/^[a-z0-9_-]{1,32}$/),
@@ -91,19 +148,48 @@ const seasonConfigSchema = z
 	.strict();
 const contractDefinitionSchema = z
 	.object({
-		actorField: z.string().regex(/^[a-z0-9_]{1,32}$/),
-		actorType: z.enum(["auto", "index", "userid", "team"]),
-		amountField: z.string().regex(/^[a-z0-9_]{0,32}$/),
+		actorField: z
+			.string()
+			.regex(/^[a-z0-9_]{1,32}$/)
+			.optional(),
+		actorType: z.enum(["auto", "index", "userid", "team"]).optional(),
+		amountField: z
+			.string()
+			.regex(/^[a-z0-9_]{0,32}$/)
+			.optional(),
+		badge: z.string().max(96).optional(),
 		cadence: z.enum(["daily", "weekly", "season", "loop"]),
-		displayName: z.string().min(1).max(96),
-		event: z.string().regex(/^[a-z0-9_]{1,64}$/),
+		description: z.string().min(1).max(256).optional(),
+		displayName: z.string().min(1).max(96).optional(),
+		event: z
+			.string()
+			.regex(/^[a-z0-9_]{1,64}$/)
+			.optional(),
 		filters: z
 			.record(z.string().regex(/^[a-z0-9_]{1,32}$/), z.string().max(64))
 			.default({}),
+		goal: z.number().int().positive().max(1_000_000_000).optional(),
 		id: z.string().regex(/^[a-z0-9_-]{1,64}$/),
-		map: z.string().regex(/^[a-z0-9_*]{1,64}$/),
-		mission: z.string().max(96),
-		mode: z.enum(["any", "rift", "expedition", "aot"]),
+		map: z
+			.string()
+			.regex(/^[a-z0-9_*]{1,64}$/)
+			.optional(),
+		mapId: z
+			.string()
+			.regex(/^[a-z0-9_]{1,64}$/)
+			.optional(),
+		mission: z.string().max(96).optional(),
+		mode: z.enum(["any", "rift", "expedition", "aot"]).default("rift"),
+		progress: z.number().int().nonnegative().max(1_000_000_000).default(0),
+		reward: z
+			.object({
+				badge: z.string().max(96),
+				bonusXp: z.number().int().nonnegative().max(1_000_000),
+				cosmetic: z.string().max(96),
+				title: z.string().max(96),
+			})
+			.strict()
+			.optional(),
 		rewards: z
 			.object({
 				badge: z.string().max(96),
@@ -111,22 +197,186 @@ const contractDefinitionSchema = z
 				cosmetic: z.string().max(96),
 				title: z.string().max(96),
 			})
-			.strict(),
-		target: z.number().int().positive().max(1_000_000_000),
+			.strict()
+			.optional(),
+		statKey: z
+			.enum([
+				"kills",
+				"deaths",
+				"assists",
+				"damage",
+				"healing",
+				"buildingsBuilt",
+				"buildingsDestroyed",
+				"robotsKilled",
+				"giantsKilled",
+				"tanksDestroyed",
+				"sentryBustersDestroyed",
+				"creditsCollected",
+				"wavesCleared",
+				"revives",
+				"bossDamage",
+				"bombResets",
+				"headshots",
+				"backstabs",
+				"captures",
+				"damageTaken",
+				"timePlayedSeconds",
+				"bestWave",
+				"missionsCompleted",
+				"ducksEarned",
+			])
+			.optional(),
+		target: z.number().int().positive().max(1_000_000_000).optional(),
+		title: z.string().min(1).max(96).optional(),
+	})
+	.strict();
+const seasonContractDefinitionSchema = contractDefinitionSchema
+	.extend({ season: z.string().regex(/^[a-z0-9_-]{1,32}$/) })
+	.strict();
+const masteryContractDefinitionSchema = contractDefinitionSchema
+	.extend({
+		bonusXp: z.number().int().nonnegative().max(1_000_000),
+		className: z.string().min(1).max(32),
+		masteryLevel: z.number().int().min(1).max(4),
+		season: z.string().regex(/^[a-z0-9_-]{1,32}$/),
+		weaponName: z.string().min(1).max(64),
+	})
+	.strict();
+const passRewardItemSchema = z
+	.object({
+		id: z.string().regex(/^[a-z0-9_-]{1,96}$/),
+		kind: z.enum([
+			"aura",
+			"badge",
+			"banner",
+			"emote",
+			"sheen",
+			"title",
+			"trail",
+		]),
+		label: z.string().min(1).max(96),
+	})
+	.strict();
+const seasonPassRewardSchema = z
+	.object({
+		free: passRewardItemSchema,
+		level: z.number().int().min(1).max(100),
+		premium: passRewardItemSchema,
+	})
+	.strict();
+const duckPassRewardSchema = z
+	.object({
+		ducksRequired: z.number().int().positive().max(1_000_000),
+		elite: z.boolean(),
+		level: z.number().int().min(1).max(100),
+		reward: z.string().min(1).max(96),
+	})
+	.strict();
+const operationConfigSchema = z
+	.object({
+		dailyExpeditionCount: z.number().int().min(1).max(2),
+		dailyResetHourUtc: z.number().int().min(0).max(23),
+		maxPlayers: z.number().int().min(1).max(10),
+		minPlayers: z.number().int().min(1).max(10),
+		rotationPool: z.enum(["aot", "mixed", "stock"]),
+		weeklyMissionCount: z.number().int().min(1).max(5),
+		weeklyResetDayUtc: z.number().int().min(0).max(6),
+	})
+	.strict();
+const featuredEventSchema = z
+	.object({
+		description: z.string().min(1).max(256),
+		endsAt: z.iso.datetime(),
+		id: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+		label: z.string().min(1).max(96),
+		mapId: z.string().regex(/^[a-z0-9_]{1,64}$/),
+		mode: z.enum(["rift", "expedition", "aot"]),
+		multiplier: z.number().int().min(1).max(4),
 	})
 	.strict();
 const adminConfigSchema = z
 	.object({
-		contracts: z.array(contractDefinitionSchema).max(128).default([]),
+		contracts: z.array(contractDefinitionSchema).max(512).default([]),
+		duckPassRewards: z.array(duckPassRewardSchema).max(100).default([]),
+		enabledAotRouteIds: z
+			.array(z.string().regex(/^[a-z0-9_-]{1,96}$/))
+			.max(128)
+			.default([]),
+		enabledMapIds: z
+			.array(z.string().regex(/^[a-z0-9_]{1,64}$/))
+			.max(512)
+			.default([]),
+		enabledMissionIds: z
+			.array(z.string().regex(/^[a-z0-9_+.-]{1,96}$/))
+			.max(1024)
+			.default([]),
+		featuredEvent: featuredEventSchema.nullable().default(null),
 		mapContracts: z
 			.record(
 				z.string().regex(/^[a-z0-9_]{1,64}$/),
-				z.array(z.string().regex(/^[a-z0-9_-]{1,64}$/)).max(64)
+				z.array(z.string().regex(/^[a-z0-9_-]{1,64}$/)).max(128)
 			)
 			.default({}),
-		season: seasonConfigSchema,
+		masteryContracts: z
+			.array(masteryContractDefinitionSchema)
+			.max(128)
+			.default([]),
+		operation: operationConfigSchema.default({
+			dailyExpeditionCount: 2,
+			dailyResetHourUtc: 0,
+			maxPlayers: 10,
+			minPlayers: 1,
+			rotationPool: "mixed",
+			weeklyMissionCount: 5,
+			weeklyResetDayUtc: 2,
+		}),
+		season: seasonConfigSchema.default({
+			endDate: null,
+			id: "season-0",
+			label: "Season 0",
+			number: 0,
+			passLevels: 100,
+			startDate: "2026-08-01",
+		}),
+		seasonContracts: z
+			.array(seasonContractDefinitionSchema)
+			.max(512)
+			.default([]),
+		seasonPassRewards: z.array(seasonPassRewardSchema).max(100).default([]),
 	})
-	.strict();
+	.strict()
+	.superRefine((value, context) => {
+		if (value.operation.minPlayers > value.operation.maxPlayers) {
+			context.addIssue({
+				code: "custom",
+				message: "minPlayers cannot exceed maxPlayers",
+				path: ["operation", "minPlayers"],
+			});
+		}
+		if (
+			value.enabledAotRouteIds.length > 0 &&
+			new Set(value.enabledAotRouteIds).size <
+				value.operation.weeklyMissionCount
+		) {
+			context.addIssue({
+				code: "custom",
+				message:
+					"The enabled AOT route pool must cover the weekly Mission count",
+				path: ["enabledAotRouteIds"],
+			});
+		}
+		if (
+			new Set(value.seasonPassRewards.map((reward) => reward.level)).size !==
+			value.seasonPassRewards.length
+		) {
+			context.addIssue({
+				code: "custom",
+				message: "Season pass levels must be unique",
+				path: ["seasonPassRewards"],
+			});
+		}
+	});
 const leaderboardQuerySchema = z
 	.object({
 		map: z
@@ -152,18 +402,35 @@ const spellPurchaseSchema = z
 	})
 	.strict();
 
-type StoredRenownConfig = {
+type StoredRenownConfig = RenownAdminConfig & {
 	_id: string;
-	season: z.infer<typeof seasonConfigSchema>;
-	mapContracts: Record<string, string[]>;
-	contracts: Array<z.infer<typeof contractDefinitionSchema>>;
-	updatedAt: Date;
+	seedVersion?: number;
+	updatedAt?: Date;
 };
 
 type StoredServerProgress = {
+	map?: string;
+	missionId?: string;
+	mode?: "rift" | "expedition" | "aot";
+	serverId?: string;
+	stats?: Record<string, unknown>;
 	steamId: string;
 	syncedAt?: Date;
-	xp?: { spellShards?: number };
+	xp?: Record<string, unknown>;
+};
+
+type StoredServerHeartbeat = {
+	connectAddress: string | null;
+	label: string;
+	map: string;
+	maxPlayers: number;
+	missionId: string;
+	mode: "rift" | "expedition" | "aot";
+	players: number;
+	sequence: number;
+	serverId: string;
+	status: "live" | "starting" | "quiet";
+	syncedAt: Date;
 };
 
 type StoredSpellLoadout = {
@@ -178,26 +445,103 @@ type StoredSpellLoadout = {
 	};
 };
 
-async function readRenownConfig() {
+async function readRenownConfig(): Promise<RenownAdminConfig> {
 	try {
 		const stored = await client
 			.collection<StoredRenownConfig>("renown_game_config")
 			.findOne({ _id: "current" });
-		return stored
-			? {
-					contracts: stored.contracts ?? [],
-					mapContracts: stored.mapContracts,
-					season: stored.season,
-				}
-			: { contracts: [], mapContracts: {}, season: DEFAULT_SEASON };
+		if (!stored) {
+			return DEFAULT_ADMIN_CONFIG;
+		}
+		const {
+			_id: _ignoredId,
+			seedVersion: _ignoredSeed,
+			updatedAt: _ignoredAt,
+			...config
+		} = stored;
+		const parsed = adminConfigSchema.safeParse(config);
+		if (!parsed.success) {
+			return DEFAULT_ADMIN_CONFIG;
+		}
+		return {
+			...DEFAULT_ADMIN_CONFIG,
+			...parsed.data,
+			contracts:
+				parsed.data.contracts.length > 0
+					? parsed.data.contracts
+					: DEFAULT_ADMIN_CONFIG.contracts,
+			duckPassRewards:
+				parsed.data.duckPassRewards.length > 0
+					? parsed.data.duckPassRewards
+					: DEFAULT_ADMIN_CONFIG.duckPassRewards,
+			enabledAotRouteIds:
+				parsed.data.enabledAotRouteIds.length > 0
+					? parsed.data.enabledAotRouteIds
+					: DEFAULT_ADMIN_CONFIG.enabledAotRouteIds,
+			enabledMapIds:
+				parsed.data.enabledMapIds.length > 0
+					? parsed.data.enabledMapIds
+					: DEFAULT_ADMIN_CONFIG.enabledMapIds,
+			enabledMissionIds:
+				parsed.data.enabledMissionIds.length > 0
+					? parsed.data.enabledMissionIds
+					: DEFAULT_ADMIN_CONFIG.enabledMissionIds,
+			masteryContracts:
+				parsed.data.masteryContracts.length > 0
+					? parsed.data.masteryContracts
+					: DEFAULT_ADMIN_CONFIG.masteryContracts,
+			seasonContracts:
+				parsed.data.seasonContracts.length > 0
+					? parsed.data.seasonContracts
+					: DEFAULT_ADMIN_CONFIG.seasonContracts,
+			seasonPassRewards:
+				parsed.data.seasonPassRewards.length > 0
+					? parsed.data.seasonPassRewards
+					: DEFAULT_ADMIN_CONFIG.seasonPassRewards,
+		};
 	} catch {
-		return { contracts: [], mapContracts: {}, season: DEFAULT_SEASON };
+		return DEFAULT_ADMIN_CONFIG;
 	}
 }
 
 async function isRenownAdmin(c: { req: { raw: Request } }): Promise<boolean> {
 	const session = await auth.api.getSession({ headers: c.req.raw.headers });
 	return (session?.user as { role?: unknown } | undefined)?.role === "admin";
+}
+
+function hasRenownSyncConfig(): boolean {
+	return Boolean(
+		env.RENOWN_SYNC_TOKEN &&
+			(env.RENOWN_SYNC_SERVER_ID || env.RENOWN_SYNC_SERVER_IDS)
+	);
+}
+
+function isConfiguredServerId(serverId: string): boolean {
+	const configured =
+		env.RENOWN_SYNC_SERVER_IDS ?? env.RENOWN_SYNC_SERVER_ID ?? "";
+	return configured.split(",").some((entry) => entry === serverId);
+}
+
+function serverContractDefinition(
+	entry: RenownAdminConfig["contracts"][number]
+) {
+	const normalized = normalizeAdminContract(entry);
+	return {
+		actorField: entry.actorField ?? normalized.actorField ?? "player",
+		actorType: entry.actorType ?? normalized.actorType ?? "index",
+		amountField:
+			entry.amountField ?? normalized.amountField ?? normalized.statKey,
+		cadence: normalized.cadence,
+		displayName: entry.displayName ?? normalized.title,
+		event: entry.event ?? normalized.event ?? "player_hurt",
+		filters: normalized.filters ?? {},
+		id: normalized.id,
+		map: entry.map ?? normalized.mapId,
+		mission: entry.mission ?? normalized.mission ?? "",
+		mode: entry.mode ?? normalized.mode,
+		rewards: entry.rewards ?? normalized.reward,
+		target: entry.target ?? normalized.goal,
+	};
 }
 
 async function findSteamIdForUser(userId: string): Promise<string | undefined> {
@@ -217,7 +561,6 @@ async function findSteamIdForUser(userId: string): Promise<string | undefined> {
 	} catch {
 		// Steam account lookup is optional for email-only Better Auth accounts.
 	}
-	return;
 }
 
 async function findLatestServerProgress(
@@ -230,6 +573,150 @@ async function findLatestServerProgress(
 		.limit(1)
 		.toArray();
 	return rows[0];
+}
+
+const SERVER_STAT_KEYS: readonly StatKey[] = [
+	"kills",
+	"deaths",
+	"assists",
+	"damage",
+	"healing",
+	"buildingsBuilt",
+	"buildingsDestroyed",
+	"robotsKilled",
+	"giantsKilled",
+	"tanksDestroyed",
+	"sentryBustersDestroyed",
+	"creditsCollected",
+	"wavesCleared",
+	"revives",
+	"bossDamage",
+	"bombResets",
+	"headshots",
+	"backstabs",
+	"captures",
+	"damageTaken",
+	"timePlayedSeconds",
+	"bestWave",
+	"missionsCompleted",
+	"ducksEarned",
+];
+
+function nonNegativeNumber(value: unknown): number {
+	return typeof value === "number" && Number.isFinite(value)
+		? Math.max(0, value)
+		: 0;
+}
+
+function playerStatsFromProgress(progress: StoredServerProgress): PlayerStats {
+	return Object.fromEntries(
+		SERVER_STAT_KEYS.map((key) => [
+			key,
+			nonNegativeNumber(progress.stats?.[key]),
+		])
+	) as PlayerStats;
+}
+
+function storedRunStats(value: unknown): PlayerStats | undefined {
+	if (!(typeof value === "object" && value !== null)) {
+		return;
+	}
+	return playerStatsFromProgress({
+		stats: value as Record<string, unknown>,
+		steamId: "run",
+	});
+}
+
+function playerProgressionFromProgress(
+	progress: StoredServerProgress,
+	seasonPassMaxLevel: number
+): ProgressionSnapshot {
+	const careerXp = nonNegativeNumber(progress.xp?.career);
+	const seasonXp = nonNegativeNumber(progress.xp?.season);
+	const career = getCasualProgression(careerXp);
+	const season = getCasualProgression(seasonXp);
+	const stats = playerStatsFromProgress(progress);
+	const seasonPassLevel = Math.min(
+		seasonPassMaxLevel,
+		Math.max(
+			1,
+			Math.trunc(
+				nonNegativeNumber(progress.xp?.seasonPassLevel) || season.level
+			)
+		)
+	);
+	return {
+		...DEFAULT_PROGRESSION,
+		bestWave: stats.bestWave,
+		careerGrade: career.grade,
+		careerLevel: career.level,
+		careerRank: career.rank,
+		careerTier: career.tier,
+		careerXp,
+		careerXpForLevel: career.xpForLevel,
+		careerXpToNext: career.xpToNext,
+		duckPassLevel: Math.min(
+			DEFAULT_PROGRESSION.duckPassMaxLevel,
+			Math.max(0, Math.trunc(nonNegativeNumber(progress.xp?.duckPassLevel)))
+		),
+		ducks: stats.ducksEarned,
+		missionsCompleted: stats.missionsCompleted,
+		seasonGrade: season.grade,
+		seasonLevel: season.level,
+		seasonPassLevel,
+		seasonPassLevelCount: seasonPassMaxLevel,
+		seasonPassMaxLevel,
+		seasonTier: season.tier,
+		seasonXp,
+		seasonXpForLevel: season.xpForLevel,
+		seasonXpToNext: season.xpToNext,
+		spellShards: Math.trunc(nonNegativeNumber(progress.xp?.spellShards)),
+		teamSupportXp: Math.trunc(nonNegativeNumber(progress.xp?.teamSupport)),
+		timePlayedSeconds: stats.timePlayedSeconds,
+		weeklyBoostMultiplier: Math.max(
+			1,
+			Math.trunc(nonNegativeNumber(progress.xp?.weeklyBoostMultiplier)) || 2
+		),
+		weeklyBoostUnlocked: progress.xp?.weeklyBoostUnlocked === true,
+		weeklyBoostXpBank: Math.trunc(
+			nonNegativeNumber(progress.xp?.weeklyBoostBank)
+		),
+		weeklyBoostXpUsed: Math.trunc(
+			nonNegativeNumber(progress.xp?.weeklyBoostConsumed)
+		),
+		weeklyDailyStreak: Math.trunc(
+			nonNegativeNumber(progress.xp?.weeklyDailyStreak)
+		),
+		weeklyDailyStreakGoal: Math.max(
+			1,
+			Math.trunc(nonNegativeNumber(progress.xp?.weeklyDailyStreakGoal)) || 3
+		),
+	};
+}
+
+function profileFromProgress(
+	progress: StoredServerProgress | undefined,
+	name: string,
+	baseProfile: typeof DEFAULT_PROFILE
+): typeof DEFAULT_PROFILE {
+	const syncedAt = progress?.syncedAt?.getTime() ?? 0;
+	const online = syncedAt > Date.now() - 180_000;
+	return {
+		...baseProfile,
+		currentActivity:
+			progress && progress.map && progress.mode
+				? {
+						mapId: progress.map,
+						mission: progress.missionId ?? "Operation in progress",
+						mode: progress.mode,
+						serverId: progress.serverId ?? "renown",
+						serverLabel: progress.serverId ?? "Renown server",
+						status: online ? "Deployed" : "Offline",
+					}
+				: null,
+		displayName: name || baseProfile.displayName,
+		online,
+	};
 }
 
 async function hashMotdTicket(ticket: string): Promise<string> {
@@ -266,6 +753,13 @@ app.use(
 	bodyLimit({
 		maxSize: 1_000_000,
 		onError: (c) => c.json({ error: "Sync payload is too large" }, 413),
+	})
+);
+app.use(
+	"/api/renown/server-heartbeat",
+	bodyLimit({
+		maxSize: 16_384,
+		onError: (c) => c.json({ error: "Heartbeat payload is too large" }, 413),
 	})
 );
 app.use(
@@ -309,7 +803,29 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.get("/api/renown/portal", async (c) => {
 	const config = await readRenownConfig();
-	const snapshot = getPortalSnapshot(new Date());
+	const baseSnapshot = getPortalSnapshot(new Date(), config);
+	let snapshot = baseSnapshot;
+	const session = await auth.api.getSession({ headers: c.req.raw.headers });
+	if (session) {
+		const steamId = await findSteamIdForUser(session.user.id);
+		const latest = steamId
+			? await findLatestServerProgress(steamId)
+			: undefined;
+		snapshot = {
+			...baseSnapshot,
+			defaultStats: latest
+				? playerStatsFromProgress(latest)
+				: baseSnapshot.defaultStats,
+			profile: profileFromProgress(
+				latest,
+				session.user.name,
+				baseSnapshot.profile
+			),
+			progression: latest
+				? playerProgressionFromProgress(latest, baseSnapshot.season.passLevels)
+				: baseSnapshot.progression,
+		};
+	}
 	let recentRuns = snapshot.recentRuns;
 	try {
 		const rows = await client
@@ -335,14 +851,15 @@ app.get("/api/renown/portal", async (c) => {
 				serverLabel:
 					typeof row.serverId === "string" ? row.serverId : "Renown server",
 				stars: typeof row.stars === "number" ? row.stars : 0,
+				stats: storedRunStats(row.stats),
 				wave: typeof row.wave === "number" ? row.wave : 0,
 				waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
 			}));
 		}
 	} catch {
-		// Use the seeded preview records until the live collection has data.
+		// An empty record set is truthful until a server reports a real match.
 	}
-	return c.json({ ...snapshot, recentRuns, season: config.season }, 200, {
+	return c.json({ ...snapshot, recentRuns }, 200, {
 		"Cache-Control": "public, max-age=30, stale-while-revalidate=60",
 	});
 });
@@ -385,11 +902,21 @@ app.get("/api/renown/leaderboards", async (c) => {
 app.get("/api/renown/activity", async (c) => {
 	try {
 		const cutoff = new Date(Date.now() - 180_000);
-		const rows = await client
-			.collection("renown_server_progress")
-			.find({ syncedAt: { $gte: cutoff } })
-			.limit(500)
-			.toArray();
+		const [heartbeats, rows] = await Promise.all([
+			client
+				.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+				.find({ syncedAt: { $gte: cutoff } })
+				.limit(100)
+				.toArray(),
+			client
+				.collection<StoredServerProgress>("renown_server_progress")
+				.find({ syncedAt: { $gte: cutoff } })
+				.limit(500)
+				.toArray(),
+		]);
+		const heartbeatByServer = new Map(
+			heartbeats.map((heartbeat) => [heartbeat.serverId, heartbeat] as const)
+		);
 		const grouped = new Map<
 			string,
 			{
@@ -401,14 +928,29 @@ app.get("/api/renown/activity", async (c) => {
 				players: number;
 				maxPlayers: number;
 				status: "live" | "starting" | "quiet";
-				connectAddress: null;
+				connectAddress: string | null;
 				members: Array<{ displayName: string; status: string }>;
 			}
 		>();
+		for (const heartbeat of heartbeats) {
+			grouped.set(heartbeat.serverId, {
+				connectAddress: heartbeat.connectAddress,
+				id: heartbeat.serverId,
+				label: heartbeat.label,
+				mapId: heartbeat.map,
+				maxPlayers: heartbeat.maxPlayers,
+				members: [],
+				mission: heartbeat.missionId || "Operation in progress",
+				mode: heartbeat.mode,
+				players: heartbeat.players,
+				status: heartbeat.status,
+			});
+		}
 		for (const row of rows) {
 			if (
 				typeof row.serverId !== "string" ||
 				typeof row.map !== "string" ||
+				typeof row.mode !== "string" ||
 				!["rift", "expedition", "aot"].includes(row.mode)
 			) {
 				continue;
@@ -418,7 +960,7 @@ app.get("/api/renown/activity", async (c) => {
 				id: row.serverId,
 				label: row.serverId,
 				mapId: row.map,
-				maxPlayers: row.mode === "aot" ? 12 : 10,
+				maxPlayers: 10,
 				members: [],
 				mission:
 					typeof row.mode === "string" && row.mode === "rift"
@@ -428,8 +970,15 @@ app.get("/api/renown/activity", async (c) => {
 				players: 0,
 				status: "live",
 			};
-			current.players += 1;
-			if (typeof row.steamId === "string") {
+			if (!heartbeatByServer.has(row.serverId)) {
+				current.players += 1;
+			}
+			if (
+				typeof row.steamId === "string" &&
+				!current.members.some(
+					(member) => member.displayName === `Steam ${row.steamId?.slice(-6)}`
+				)
+			) {
 				current.members.push({
 					displayName: `Steam ${row.steamId.slice(-6)}`,
 					status: "In game",
@@ -441,9 +990,9 @@ app.get("/api/renown/activity", async (c) => {
 			return c.json({ servers: [...grouped.values()] });
 		}
 	} catch {
-		// The lobby must remain useful while the analytics collection is cold.
+		// A missing heartbeat means the server is not shown as online.
 	}
-	return c.json({ servers: DEFAULT_ACTIVITY });
+	return c.json({ servers: [] });
 });
 
 app.get("/api/renown/runs", async (c) => {
@@ -473,6 +1022,7 @@ app.get("/api/renown/runs", async (c) => {
 			serverLabel:
 				typeof row.serverId === "string" ? row.serverId : "Renown server",
 			stars: typeof row.stars === "number" ? row.stars : 0,
+			stats: storedRunStats(row.stats),
 			wave: typeof row.wave === "number" ? row.wave : 0,
 			waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
 		}));
@@ -480,9 +1030,74 @@ app.get("/api/renown/runs", async (c) => {
 			return c.json({ sessions });
 		}
 	} catch {
-		// Fall through to the safe demo board while the database is unavailable.
+		// An empty response is truthful while the match collection is unavailable.
 	}
 	return c.json({ sessions: DEFAULT_RUNS });
+});
+
+app.get("/api/renown/match", async (c) => {
+	const session = await auth.api.getSession({ headers: c.req.raw.headers });
+	if (!session) {
+		return c.json({ error: "Authentication required" }, 401);
+	}
+	const parsed = matchQuerySchema.safeParse({ runId: c.req.query("runId") });
+	if (!parsed.success) {
+		return c.json({ error: "Invalid match" }, 400);
+	}
+	const steamId = await findSteamIdForUser(session.user.id);
+	if (!steamId) {
+		return c.json({ error: "Steam account required" }, 409);
+	}
+	try {
+		const rows = await client
+			.collection("renown_run_sessions")
+			.find({ runId: parsed.data.runId, steamId })
+			.sort({ syncedAt: -1 })
+			.limit(1)
+			.toArray();
+		const row = rows[0];
+		if (!row) {
+			return c.json({ error: "Match record not found" }, 404);
+		}
+		const latest = await findLatestServerProgress(steamId);
+		const stats =
+			storedRunStats(row.stats) ??
+			(latest ? playerStatsFromProgress(latest) : DEFAULT_STATS);
+		const mode = ["rift", "expedition", "aot"].includes(row.mode)
+			? (row.mode as "rift" | "expedition" | "aot")
+			: "rift";
+		return c.json(
+			{
+				run: {
+					completed: row.completed === true,
+					displayName:
+						typeof row.displayName === "string"
+							? row.displayName
+							: session.user.name,
+					ducksEarned:
+						typeof row.ducksEarned === "number" ? row.ducksEarned : 0,
+					durationSeconds:
+						typeof row.durationSeconds === "number" ? row.durationSeconds : 0,
+					id: `${parsed.data.runId}-${steamId}`,
+					mapId: typeof row.map === "string" ? row.map : "unknown",
+					mission:
+						typeof row.missionId === "string" ? row.missionId : "Operation",
+					mode,
+					serverLabel:
+						typeof row.serverId === "string" ? row.serverId : "Renown server",
+					stars: typeof row.stars === "number" ? row.stars : 0,
+					stats,
+					wave: typeof row.wave === "number" ? row.wave : 0,
+					waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
+				},
+				stats,
+			},
+			200,
+			{ "Cache-Control": "private, no-store" }
+		);
+	} catch {
+		return c.json({ error: "Could not read match record" }, 503);
+	}
 });
 
 app.get("/api/renown/profile", async (c) => {
@@ -689,23 +1304,31 @@ app.get("/api/renown/admin/config", async (c) => {
 
 app.get("/api/renown/server-config", async (c) => {
 	if (
-		!(env.RENOWN_SYNC_TOKEN && env.RENOWN_SYNC_SERVER_ID) ||
+		!hasRenownSyncConfig() ||
 		c.req.header("authorization") !== `Bearer ${env.RENOWN_SYNC_TOKEN}`
 	) {
 		return c.json({ error: "Server config endpoint is not configured" }, 503);
 	}
-	if (c.req.query("serverId") !== env.RENOWN_SYNC_SERVER_ID) {
+	if (!isConfiguredServerId(c.req.query("serverId") ?? "")) {
 		return c.json({ error: "Unknown sync server" }, 403);
 	}
 	const config = await readRenownConfig();
-	return c.json({ contracts: config.contracts, season: config.season }, 200, {
-		"Cache-Control": "no-store",
-	});
+	return c.json(
+		{
+			contracts: config.contracts.map(serverContractDefinition),
+			operation: config.operation,
+			season: config.season,
+		},
+		200,
+		{
+			"Cache-Control": "no-store",
+		}
+	);
 });
 
 app.get("/api/renown/player-config", async (c) => {
 	if (
-		!(env.RENOWN_SYNC_TOKEN && env.RENOWN_SYNC_SERVER_ID) ||
+		!hasRenownSyncConfig() ||
 		c.req.header("authorization") !== `Bearer ${env.RENOWN_SYNC_TOKEN}`
 	) {
 		return c.json({ error: "Player config endpoint is not configured" }, 503);
@@ -714,7 +1337,7 @@ app.get("/api/renown/player-config", async (c) => {
 		serverId: c.req.query("serverId"),
 		steamId: c.req.query("steamId"),
 	});
-	if (!parsed.success || parsed.data.serverId !== env.RENOWN_SYNC_SERVER_ID) {
+	if (!(parsed.success && isConfiguredServerId(parsed.data.serverId))) {
 		return c.json({ error: "Invalid player config request" }, 403);
 	}
 	try {
@@ -765,9 +1388,7 @@ app.post("/api/renown/admin/config", async (c) => {
 			{ _id: "current" },
 			{
 				$set: {
-					contracts: parsed.data.contracts,
-					mapContracts: parsed.data.mapContracts,
-					season: parsed.data.season,
+					...parsed.data,
 					updatedAt: new Date(),
 				},
 			},
@@ -781,7 +1402,7 @@ app.post("/api/renown/admin/config", async (c) => {
 
 app.post("/api/renown/motd-ticket", async (c) => {
 	if (
-		!(env.RENOWN_SYNC_TOKEN && env.RENOWN_SYNC_SERVER_ID) ||
+		!hasRenownSyncConfig() ||
 		c.req.header("authorization") !== `Bearer ${env.RENOWN_SYNC_TOKEN}`
 	) {
 		return c.json({ error: "MOTD ticket endpoint is not configured" }, 503);
@@ -794,7 +1415,7 @@ app.post("/api/renown/motd-ticket", async (c) => {
 	const parsed = motdTicketRequestSchema.safeParse(
 		await c.req.json().catch(() => null)
 	);
-	if (!parsed.success || parsed.data.serverId !== env.RENOWN_SYNC_SERVER_ID) {
+	if (!(parsed.success && isConfiguredServerId(parsed.data.serverId))) {
 		return c.json({ error: "Invalid MOTD ticket request" }, 400);
 	}
 
@@ -806,9 +1427,11 @@ app.post("/api/renown/motd-ticket", async (c) => {
 		await collection.insertOne({
 			createdAt: new Date(),
 			expiresAt: new Date(Date.now() + 60_000),
+			purpose: parsed.data.purpose,
 			serverId: parsed.data.serverId,
 			steamId: parsed.data.steamId,
 			tokenHash: await hashMotdTicket(ticket),
+			...(parsed.data.runId ? { runId: parsed.data.runId } : {}),
 		});
 	} catch {
 		return c.json({ error: "Could not create MOTD ticket" }, 503);
@@ -817,9 +1440,66 @@ app.post("/api/renown/motd-ticket", async (c) => {
 	return c.json({ ticket }, 201, { "Cache-Control": "no-store" });
 });
 
+app.post("/api/renown/server-heartbeat", async (c) => {
+	if (
+		!hasRenownSyncConfig() ||
+		c.req.header("authorization") !== `Bearer ${env.RENOWN_SYNC_TOKEN}`
+	) {
+		return c.json({ error: "Heartbeat endpoint is not configured" }, 503);
+	}
+	if (
+		!c.req.header("content-type")?.toLowerCase().startsWith("application/json")
+	) {
+		return c.json({ error: "Heartbeat payload must be JSON" }, 415);
+	}
+	const parsed = serverHeartbeatSchema.safeParse(
+		await c.req.json().catch(() => null)
+	);
+	if (!(parsed.success && isConfiguredServerId(parsed.data.serverId))) {
+		return c.json({ error: "Invalid heartbeat server" }, 403);
+	}
+	try {
+		const collection = client.collection("renown_server_heartbeats");
+		await collection.createIndex({ serverId: 1 }, { unique: true });
+		const existing = await collection.findOne(
+			{ serverId: parsed.data.serverId },
+			{ projection: { sequence: 1 } }
+		);
+		if (
+			existing &&
+			typeof existing.sequence === "number" &&
+			parsed.data.sequence <= existing.sequence
+		) {
+			return c.json({ error: "Stale heartbeat" }, 409);
+		}
+		await collection.updateOne(
+			{ serverId: parsed.data.serverId },
+			{
+				$set: {
+					connectAddress: parsed.data.connectAddress || null,
+					label: parsed.data.label,
+					map: parsed.data.map,
+					maxPlayers: parsed.data.maxPlayers,
+					missionId: parsed.data.missionId,
+					mode: parsed.data.mode,
+					players: parsed.data.players,
+					sequence: parsed.data.sequence,
+					status: parsed.data.status,
+					syncedAt: new Date(parsed.data.syncedAt),
+				},
+				$setOnInsert: { firstSeenAt: new Date() },
+			},
+			{ upsert: true }
+		);
+		return c.json({ accepted: true }, 202);
+	} catch {
+		return c.json({ error: "Could not persist heartbeat" }, 503);
+	}
+});
+
 app.post("/api/renown/server-sync", async (c) => {
 	if (
-		!(env.RENOWN_SYNC_TOKEN && env.RENOWN_SYNC_SERVER_ID) ||
+		!hasRenownSyncConfig() ||
 		c.req.header("authorization") !== `Bearer ${env.RENOWN_SYNC_TOKEN}`
 	) {
 		return c.json({ error: "Sync endpoint is not configured" }, 503);
@@ -836,13 +1516,16 @@ app.post("/api/renown/server-sync", async (c) => {
 	if (!parsed.success) {
 		return c.json({ error: "Invalid sync payload" }, 400);
 	}
-	if (parsed.data.serverId !== env.RENOWN_SYNC_SERVER_ID) {
+	if (!isConfiguredServerId(parsed.data.serverId)) {
 		return c.json({ error: "Unknown sync server" }, 403);
 	}
-	const configuredContractGoals = new Map(
-		(await readRenownConfig()).contracts.map(
-			(contract) => [contract.id, contract.target] as const
-		)
+	const configuredContractGoals = new Map<string, number>(
+		(await readRenownConfig()).contracts.flatMap((contract) => {
+			if (!contract.id) {
+				return [];
+			}
+			return [[contract.id, serverContractDefinition(contract).target]];
+		})
 	);
 	const semanticError = validateRenownSyncSemantics(
 		parsed.data,
@@ -957,6 +1640,7 @@ app.post("/api/renown/server-sync", async (c) => {
 						missionId: parsed.data.run.missionId,
 						mode: parsed.data.mode,
 						stars: parsed.data.run.stars,
+						stats: parsed.data.stats,
 						syncedAt: new Date(parsed.data.syncedAt),
 						wave: parsed.data.run.wave,
 						waveStars: parsed.data.run.waveStars,

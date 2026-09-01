@@ -40,6 +40,26 @@ const OPENID_FIELDS = [
 	"openid.claimed_id",
 ] as const;
 
+const steamProfileResponseSchema = z
+	.object({
+		response: z
+			.object({
+				players: z
+					.array(
+						z
+							.object({
+								avatarfull: z.string().url().max(512).optional(),
+								personaname: z.string().min(1).max(128),
+								steamid: z.string().regex(/^\d{17}$/),
+							})
+							.passthrough()
+					)
+					.max(1),
+			})
+			.strict(),
+	})
+	.strict();
+
 function invalidSteamResponse(message: string): never {
 	throw APIError.fromStatus("UNAUTHORIZED", { message, status: 401 });
 }
@@ -90,6 +110,40 @@ async function hashMotdTicket(ticket: string): Promise<string> {
 	return Array.from(new Uint8Array(digest), (byte) =>
 		byte.toString(16).padStart(2, "0")
 	).join("");
+}
+
+async function fetchSteamProfile(steamId: string) {
+	if (!env.STEAM_API_KEY) {
+		return null;
+	}
+
+	const profileURL = new URL(
+		"https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/"
+	);
+	profileURL.searchParams.set("key", env.STEAM_API_KEY);
+	profileURL.searchParams.set("steamids", steamId);
+	try {
+		const response = await fetch(profileURL, {
+			headers: { accept: "application/json" },
+			signal: AbortSignal.timeout(5000),
+		});
+		if (!response.ok) {
+			return null;
+		}
+		const parsed = steamProfileResponseSchema.safeParse(await response.json());
+		const player = parsed.success
+			? parsed.data.response.players.find((entry) => entry.steamid === steamId)
+			: undefined;
+		if (!player) {
+			return null;
+		}
+		return {
+			image: player.avatarfull,
+			name: player.personaname,
+		};
+	} catch {
+		return null;
+	}
 }
 
 async function verifySteamResponse(
@@ -251,10 +305,12 @@ export function steamOpenId() {
 					}
 
 					if (!user) {
+						const steamProfile = await fetchSteamProfile(steamId);
 						const createdUser = await ctx.context.internalAdapter.createUser({
 							email: `steam-${steamId}@users.renown.tf`,
 							emailVerified: true,
-							name: `Steam ${steamId.slice(-6)}`,
+							name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
+							...(steamProfile?.image ? { image: steamProfile.image } : {}),
 						});
 						if (!isSteamUser(createdUser)) {
 							throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {
@@ -335,10 +391,12 @@ export function steamOpenId() {
 						}
 					}
 					if (!user) {
+						const steamProfile = await fetchSteamProfile(steamId);
 						const createdUser = await ctx.context.internalAdapter.createUser({
 							email: `steam-${steamId}@users.renown.tf`,
 							emailVerified: true,
-							name: `Steam ${steamId.slice(-6)}`,
+							name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
+							...(steamProfile?.image ? { image: steamProfile.image } : {}),
 						});
 						if (!isSteamUser(createdUser)) {
 							throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {
@@ -365,8 +423,14 @@ export function steamOpenId() {
 						});
 					}
 					await setSessionCookie(ctx, { session, user });
+					const destination =
+						ticketRecord.purpose === "match" &&
+						typeof ticketRecord.runId === "string" &&
+						/^[a-z0-9_-]{1,64}$/.test(ticketRecord.runId)
+							? `/match?runId=${encodeURIComponent(ticketRecord.runId)}`
+							: "/?steam=connected";
 					throw ctx.redirect(
-						new URL("/?steam=connected", env.RENOWN_WEB_URL).toString()
+						new URL(destination, env.RENOWN_WEB_URL).toString()
 					);
 				}
 			),

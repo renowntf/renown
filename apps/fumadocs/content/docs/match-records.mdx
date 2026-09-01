@@ -1,0 +1,35 @@
+---
+title: Match records
+description: The signed end-of-match MOTD flow for real waves, stars, timing, and player statistics.
+---
+
+The end screen is a live MOTD page, not a pre-filled browser mock. When a Mission
+finishes, Renown writes the run to the server-side record and then requests a
+short-lived match ticket for each participating merc.
+
+## Record flow
+
+```text
+SQLite run + stats
+  -> signed server snapshot
+  -> renown_run_sessions
+  -> one-time MOTD ticket
+  -> Steam-linked session
+  -> /match?runId=...
+```
+
+The browser must have the Steam-linked Better Auth session that belongs to the
+ticket. The match endpoint looks up both the run ID and the account's Steam ID,
+so copying another player's MOTD URL does not reveal their result. Tickets are
+hashed at rest, expire quickly, and are deleted when consumed.
+
+## What the page displays
+
+The result uses the operation artwork and reports the stored completion state,
+time, deepest wave, five-star result, wave-by-wave stars, ducks, and the player's
+recorded MvM statistics. An empty database stays empty; the UI does not invent an
+MVP or a credit total for a new account.
+
+If a sync arrives a little after the MOTD opens, the page can retry the record
+read briefly. A missing or unauthorized record remains an explicit unavailable
+state.

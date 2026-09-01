@@ -9,9 +9,8 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 
 | Mode | Map pool | Run shape | Party size |
 | --- | --- | --- | --- |
-| Missions | Official and Workshop MvM maps | Eight waves, a named boss, and a finish | Up to 10 mercs |
-| Expedition | Official and Workshop MvM maps | Infinite waves with no final wave | Up to 10 mercs |
-| Attack on Teufort | Normal TF2 maps | PvE breach waves around the native objective | Configured AOT cap |
+| Missions | Official MvM and normal-map AOT routes | The selected population's waves, a named boss, and a finish | Up to 10 mercs |
+| Expedition | Official MvM and normal-map AOT routes | Infinite waves with no final wave | Up to 10 mercs |
 
 On current TF2 community servers, the Expedition/Mission profile sets the stock
 MvM limits `tf_mvm_defenders_team_size 10` and
@@ -40,9 +39,15 @@ Expeditions are the infinite mode. They have no bomb and no hatch objective. The
 
 The `teleporter_mvm_bot` particle is shown only during a tiered bot's arrival window. The particle is removed after the bot is placed; it is not a permanent aura.
 
-## Attack on Teufort
+## AOT routes inside the pool
 
-Attack on Teufort (AOT) brings the invasion to normal TF2 maps such as Badlands, Viaduct, and Upward. The native route stays recognizable while Renown adds PvE breach pressure and map-specific contracts.
+Attack on Teufort (AOT) is a route family, not a third public mode. AOT brings
+the invasion to normal TF2 maps such as Badlands, Viaduct, Upward, and 2Fort;
+players enter them through the Missions or Expedition queue. The native route
+stays recognizable while Renown loads an AOT population file and applies the
+map-specific contracts. The current map entity injection uses the SourcePawn
+Stripper replacement at `OnMapInit`, before the map creates its `spawnbot`
+entities, so it does not depend on the archived 32-bit native Stripper binary.
 
 ## Reviving a merc
 

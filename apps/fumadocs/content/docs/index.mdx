@@ -12,7 +12,7 @@ Renown is a persistent co-op game layer for Team Fortress 2. It keeps Mann vs. M
 ## Start here
 
 <Cards>
-  <Card title="Game modes" href="./game-modes" description="Missions, endless Expeditions, and Attack on Teufort." />
+  <Card title="Game modes" href="./game-modes" description="Missions, endless Expeditions, and AOT routes inside both queues." />
   <Card title="Rotations and contracts" href="./rotations" description="Daily maps, weekly features, and server-configured jobs." />
   <Card title="Progression and economy" href="./progression" description="Credit XP, tiered tokens, stars, ducks, spells, and cosmetic passes." />
   <Card title="Drops and upgrades" href="./drops-and-upgrades" description="Existing MvM bots, six threat tiers, bonus packs, and permanent upgrades." />
@@ -25,7 +25,7 @@ Renown is a persistent co-op game layer for Team Fortress 2. It keeps Mann vs. M
 ## The Renown loop
 
 1. Open the MOTD portal and check the daily rotation, weekly Mission, activity list, and live random 2x event.
-2. Join the selected server. MvM-derived modes allow 10 human defenders; AOT uses its configured cap.
+2. Join the selected server. MvM-derived queues allow 10 human defenders; AOT routes use the same Mission or Expedition queue.
 3. Clear the existing MvM wave population. Renown never creates fake enemy replacements: it rolls a variant on an existing bot's spawn event and may teleport that bot to a valid map spawn.
 4. Pick up MvM credits. The event's picker receives the credit value as career and season XP; living teammates receive a separate 10% support-XP record.
 5. Collect generic class/weapon tokens, combine their quality tiers, and slot permanent MvM upgrade extensions server-side.
@@ -37,7 +37,7 @@ Renown is a persistent co-op game layer for Team Fortress 2. It keeps Mann vs. M
 | --- | --- |
 | Mission | An eight-wave, MvM-derived weekly route with a named finish and boss cache. This is the public name in the website, MOTD, HUD, and server announcements. |
 | Expedition | An infinite MvM wave run with no bomb objective, unlimited ammo, combat-delay health regeneration, temporary invisible Game Type 6 pressure flags, and looping team objectives. |
-| Attack on Teufort | PvE invasions on normal TF2 maps. |
+| AOT route | PvE invasion population on a normal TF2 map, offered through the Missions or Expeditions queue. |
 | MvM credits | The money already dropped by MvM bots. The player who picks it up owns its XP; it is not a shared wallet. |
 | Tokens | Generic tiered class and weapon drops used to extend MvM upgrades permanently. |
 | Australium Bars | Paid premium currency for passes, bundles, auras, sheens, trails, banners, and other cosmetics. |

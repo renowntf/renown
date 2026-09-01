@@ -65,7 +65,7 @@ const activityResponseSchema = z
 		servers: z.array(
 			z
 				.object({
-					connectAddress: z.null(),
+					connectAddress: z.string().nullable(),
 					id: z.string(),
 					label: z.string(),
 					mapId: z.string(),
@@ -135,9 +135,9 @@ const defaultPayload: RenownSyncPayload = {
 		seasonLevel: 18,
 		seasonPassLevel: 18,
 		seasonTier: 1,
-		spellShards: 96,
 		seasonXpForLevel: 12_750,
 		seasonXpToNext: 13_500,
+		spellShards: 96,
 		teamSupport: 2840,
 		weeklyBoostBank: 100_000,
 		weeklyBoostConsumed: 0,
@@ -243,6 +243,122 @@ describe("Renown route invariants", () => {
 		});
 		expect(missionSession?.members).toHaveLength(2);
 		expect(data.servers.some((server) => server.id === "stale-01")).toBe(false);
+	});
+
+	test("stores a server heartbeat and exposes its live operation state", async () => {
+		const syncedAt = new Date().toISOString();
+		const heartbeat = {
+			connectAddress: "expeditions.example.test:27015",
+			label: "Expeditions · Chicago",
+			map: "mvm_ghost_town",
+			maxPlayers: 10,
+			missionId: "caliginous-caper",
+			mode: "expedition",
+			players: 3,
+			sequence: 1,
+			serverId: "teufort-01",
+			status: "live",
+			syncedAt,
+		};
+		const accepted = await postJson("/api/renown/server-heartbeat", heartbeat, {
+			authorization: `Bearer ${syncToken}`,
+		});
+		expect(accepted.status).toBe(202);
+
+		const activityResponse = await request("/api/renown/activity");
+		const activity = activityResponseSchema.parse(
+			await activityResponse.json()
+		);
+		expect(activity.servers).toHaveLength(1);
+		expect(activity.servers[0]).toMatchObject({
+			connectAddress: heartbeat.connectAddress,
+			label: heartbeat.label,
+			mapId: heartbeat.map,
+			maxPlayers: heartbeat.maxPlayers,
+			mission: heartbeat.missionId,
+			mode: heartbeat.mode,
+			players: heartbeat.players,
+			status: heartbeat.status,
+		});
+
+		const stale = await postJson(
+			"/api/renown/server-heartbeat",
+			{ ...heartbeat, sequence: 1 },
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(stale.status).toBe(409);
+	});
+
+	test("scopes match MOTD records to the Steam account that completed them", async () => {
+		const steamId = defaultPayload.steamId;
+		database.seed("account", [
+			{ accountId: steamId, providerId: "steam", userId: "merc-1" },
+		]);
+		database.seed("renown_run_sessions", [
+			{
+				completed: true,
+				displayName: "Real merc",
+				ducksEarned: 5,
+				durationSeconds: 240,
+				map: "mvm_rottenburg",
+				missionId: "mvm-rottenburg-mission-1",
+				mode: "rift",
+				runId: "mvm-rottenburg-run-1",
+				serverId: "teufort-01",
+				stars: 5,
+				stats: { creditsCollected: 4321, kills: 88 },
+				steamId,
+				syncedAt: new Date(),
+				wave: 8,
+				waveStars: [5, 5, 5, 5, 5, 5, 5, 5],
+			},
+		]);
+		authSession = { user: { id: "merc-1", name: "Real merc" } };
+
+		const match = await request("/api/renown/match?runId=mvm-rottenburg-run-1");
+		expect(match.status).toBe(200);
+		expect(await match.json()).toMatchObject({
+			run: {
+				displayName: "Real merc",
+				stats: { creditsCollected: 4321, kills: 88 },
+			},
+			stats: { creditsCollected: 4321, kills: 88 },
+		});
+
+		authSession = null;
+		const unauthenticated = await request(
+			"/api/renown/match?runId=mvm-rottenburg-run-1"
+		);
+		expect(unauthenticated.status).toBe(401);
+	});
+
+	test("issues one-time portal and match MOTD tickets with the requested scope", async () => {
+		const headers = { authorization: `Bearer ${syncToken}` };
+		const portal = await postJson(
+			"/api/renown/motd-ticket",
+			{ serverId: "teufort-01", steamId: defaultPayload.steamId },
+			headers
+		);
+		expect(portal.status).toBe(201);
+		const match = await postJson(
+			"/api/renown/motd-ticket",
+			{
+				purpose: "match",
+				runId: "mvm-rottenburg-run-1",
+				serverId: "teufort-01",
+				steamId: defaultPayload.steamId,
+			},
+			headers
+		);
+		expect(match.status).toBe(201);
+		expect(
+			database
+				.documents("renown_motd_tickets")
+				.map((ticket) => ({ purpose: ticket.purpose, runId: ticket.runId }))
+		).toEqual([
+			{ purpose: "portal", runId: undefined },
+			{ purpose: "match", runId: "mvm-rottenburg-run-1" },
+		]);
 	});
 
 	test("rejects incomplete Mission runs and keeps the best wave and fastest session records", async () => {
@@ -355,6 +471,16 @@ describe("Renown route invariants", () => {
 			},
 		});
 		expect(configuration.status).toBe(202);
+		expect(database.documents("renown_game_config")[0]).toMatchObject({
+			operation: { dailyExpeditionCount: 2, maxPlayers: 10, minPlayers: 1 },
+		});
+		const loadedConfig = await request("/api/renown/admin/config");
+		expect(loadedConfig.status).toBe(200);
+		expect(await loadedConfig.json()).toMatchObject({
+			seasonPassRewards: expect.arrayContaining([
+				expect.objectContaining({ level: 1 }),
+			]),
+		});
 
 		authSession = null;
 		const accepted = await postJson(

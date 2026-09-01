@@ -10,6 +10,8 @@
     "profiles-and-activity",
     "telemetry-and-sync",
     "portal-and-auth",
-    "deployment"
+    "deployment",
+    "match-records",
+    "nav-and-population"
   ]
 }

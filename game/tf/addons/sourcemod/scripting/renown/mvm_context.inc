@@ -3,6 +3,11 @@
 #endif
 #define _RENOWN_MVM_CONTEXT_INCLUDED
 
+bool IsRenownMvmRuntime()
+{
+    return IsMvMMap() || g_RenownAotRuntime;
+}
+
 // Adapted from Titan's stock MvM helpers: the objective resource is the
 // authoritative runtime source for the loaded population file and wave count.
 // The tf_mvm_popfile cvar remains the first source because it is available
@@ -30,7 +35,7 @@ void NormalizeRenownPopfile(char[] popfile, int maxlen)
 bool ReadRenownMvmPopfile(char[] popfile, int maxlen)
 {
     popfile[0] = '\0';
-    if (!IsMvMMap())
+    if (!IsRenownMvmRuntime())
     {
         return false;
     }
@@ -79,7 +84,7 @@ int ReadRenownMvmTotalWaves()
 
 void RefreshRenownMvmContext()
 {
-    if (!IsMvMMap())
+    if (!IsRenownMvmRuntime())
     {
         g_TotalWaves = 0;
         return;

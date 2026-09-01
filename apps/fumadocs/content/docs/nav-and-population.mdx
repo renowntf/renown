@@ -1,0 +1,48 @@
+---
+title: Navigation and population assets
+description: How Renown packages TF2 navigation meshes and expands the AOT population templates safely.
+---
+
+## Navigation meshes
+
+The repository includes the checked-in meshes from `TF2-Navs` under
+`game/tf/maps/`. A matching `.nav` file is required for TF2 bots to navigate a
+map. Renown also includes an explicit root-admin command:
+
+```text
+sm_renown_generate_missing_navs
+sm_renown_navgen_status
+```
+
+The command discovers BSPs in the server's `maps/` directory, skips maps that
+already have a matching `.nav`, and processes the remainder one map at a time
+with the engine's `nav_generate` command. The engine reloads each map after
+generation. This is deliberately opt-in because generation can make a server
+unresponsive for minutes or longer; the AlliedModders Nav Cycler guidance also
+recommends doing this on an empty or dedicated staging server.
+
+`renown_navgen_auto` is off by default. `renown_navgen_allow_players` and
+`renown_navgen_kick_players` are separate safeguards for an operator who
+explicitly chooses to run it on a live host.
+
+## AOT population expansion
+
+The archived AOT generator was a Windows batch pair: it copied all 152 templates
+from `_popfiles/popfiles` for every map in its map lists. The repeatable Bun
+replacement is:
+
+```text
+bun run generate:aot-popfiles -- --source <AOT checkout> --dry-run
+bun run generate:aot-popfiles -- --source <AOT checkout>
+```
+
+It discovers `.bsp` and `.nav` map stems, produces the same
+`<map>_<template>.pop` names, skips existing files unless `--overwrite` is
+passed, and supports `--limit` for a small validation run. The normal CI build
+does not expand thousands of files; the workflow-dispatch option
+`generate_aot_popfiles` turns the full expansion on for an intentional artifact
+build and server upload.
+
+Only the maintained Renown AOT route files are in the default runtime bundle.
+The legacy private plugin/binary from the archive is not copied into the
+repository.

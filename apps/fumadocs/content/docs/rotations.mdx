@@ -9,17 +9,17 @@ The portal always answers one practical question first: where are we going today
 
 | Cadence | What changes | Player-facing result |
 | --- | --- | --- |
-| Daily | One deterministic featured map and its daily contract | A fresh job board every day. |
-| Weekly | The featured Mission, its boss route, and the standard-map AOT set | A reason to return to a specific route and finish a longer contract. |
+| Daily | One Mission route plus one or two Expedition routes | A compact job board that always has multiple ways to play. |
+| Weekly | Five distinct Mission routes, including AOT routes when selected | A reason to return to several different maps and finish longer contracts. |
 | Season | The season contract catalog, level track, titles, and pass rewards | Persistent goals that outlast one daily map. |
 | Live 2x event | A random, time-limited multiplier scoped to a server, mode, or map | The portal and MOTD mark the active event and its remaining time. |
 
-Daily selection uses the UTC calendar, not the server's local clock. A reconnect does not reroll the map. Weekly Mission data resets on Tuesday in the portal schedule. A live 2x event is an independent server event, so it can occur during a daily or weekly rotation without changing the selected map.
+Daily selection uses the UTC calendar, not the server's local clock. A reconnect does not reroll the map. Weekly Mission data resets on Tuesday in the portal schedule. A live 2x event is an independent server event, so it can occur during a daily or weekly rotation without changing the selected map. AOT is a map/route family inside both queues, not a separate player-facing mode.
 
 The seeded finite routes use real MvM mission names rather than generated labels:
 the current stock examples include **Machine Massacre** on Mannworks and **Bone
-Shaker** on Bigrock. The AOT pool is separate because it runs on normal TF2 maps
-and therefore keeps its own breach names.
+Shaker** on Bigrock. Normal-map AOT routes keep their breach objectives and
+names, but are offered by the same Missions and Expeditions pool as MvM routes.
 
 The mission catalog covers 29 stock `tf_mvm_popfile` routes. Each route carries
 its own clear, final-wave, and signature-objective contracts; the active map and
@@ -49,11 +49,13 @@ Workshop maps must be installed on the dedicated server, along with every asset 
 
 ### AOT maps
 
-The seeded normal-map pool is:
+The seeded normal-map AOT route pool is:
 
 - `cp_badlands`, for control-point breach contracts.
+- `cp_foundry`, for industrial control-point pressure.
 - `koth_viaduct`, for point-hold pressure and flank-heavy waves.
 - `pl_upward`, for payload-route invasions.
+- `ctf_2fort`, for two-fort crossfire and intel-room pressure.
 
 New maps join the rotation only after the server has a valid spawn plan, a tested objective, and contracts that use the map's real events. A map name in the portal is not enough.
 

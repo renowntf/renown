@@ -22,7 +22,7 @@ const tf2Display = Roboto_Condensed({
 
 export const metadata: Metadata = {
 	description:
-		"A TF2-inspired co-op portal for Missions, endless Expeditions, and Attack on Teufort.",
+		"A TF2-inspired co-op portal for Missions, endless Expeditions, and AOT routes inside both queues.",
 	title: "renown.tf · the portal is open",
 };
 

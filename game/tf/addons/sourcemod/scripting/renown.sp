@@ -28,6 +28,8 @@
 #include "renown/drops.inc"
 #include "renown/modes.inc"
 #include "renown/mvm_context.inc"
+#include "renown/aot.inc"
+#include "renown/navgen.inc"
 #include "renown/team_objectives.inc"
 #include "renown/revives.inc"
 #include "renown/tiers.inc"
@@ -62,6 +64,7 @@ public void OnPluginStart()
     {
         g_TopdownCamera[client] = INVALID_ENT_REFERENCE;
     }
+    CreateRenownNavGenConVars();
     CreateRenownModeConVars();
     CreateRenownAdsConVars();
     CreateRenownCookies();
@@ -86,8 +89,9 @@ public void OnPluginEnd()
 {
     for (int client = 1; client <= MaxClients; client++)
     {
-        ResetRenownTopdownCamera(client);
+    ResetRenownTopdownCamera(client);
     }
+    StopRenownNavGeneration();
     FinishRenownRun(false);
     PersistRenownSpawnLocations();
     FlushAllPlayers();
@@ -99,8 +103,10 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
     RenownMapStart();
+    RenownNavGenMapStart();
     StartRenownVppAdsTimer();
     RequestServerContractConfig();
+    SyncRenownServerHeartbeat();
 }
 
 public void OnMapEnd()

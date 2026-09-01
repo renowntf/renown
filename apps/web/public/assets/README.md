@@ -22,6 +22,11 @@ Sources:
 - [Mannhattan base](https://wiki.teamfortress.com/wiki/File:Mannhattan_base.png)
 - [Rottenburg base](https://wiki.teamfortress.com/wiki/File:Rottenburg_base.png)
 - [Ghost Town screenshot](https://wiki.teamfortress.com/wiki/File:Mvm_ghost_town8.png)
+- [Badlands screenshot](https://wiki.teamfortress.com/wiki/File:Badlands1.png)
+- [Foundry overview](https://wiki.teamfortress.com/wiki/File:Foundry_overview.png)
+- [Viaduct overview](https://wiki.teamfortress.com/wiki/File:Viaduct_overview.png)
+- [Upward screenshot](https://wiki.teamfortress.com/wiki/File:Upward1.png)
+- [2Fort map image](https://wiki.teamfortress.com/wiki/File:2Fort.png)
 - [Casual Mode](https://wiki.teamfortress.com/wiki/Casual_Mode)
 - [Crafting](https://wiki.teamfortress.com/wiki/Crafting)
 - [Australium Bar Model](https://wiki.teamfortress.com/wiki/File:Australium_Bar_Model.png)
@@ -30,6 +35,8 @@ Sources:
 - [Duck Journal](https://wiki.teamfortress.com/wiki/Duck_Journal)
 - [TF2 fonts](https://wiki.teamfortress.com/wiki/Fonts)
 - [TF2 extended font source](https://github.com/jakadak/TF2-extended-fonts)
+- [TF2 ConTracker reference](https://wiki.teamfortress.com/wiki/ConTracker)
+- [Robot class portrait reference](https://www.reddit.com/media?url=https%3A%2F%2Fpreview.redd.it%2Frobot-class-portraits-v0-oxt2kc8s5x0g1.png%3Fwidth%3D720%26format%3Dpng%26auto%3Dwebp%26s%3De53bf88a6aec04c7740ffd4e13f2d3436c840c55)
 
 The underlying game media remains Valve-owned or community-authored media.
 Renown only uses these files as interface references and credits the source

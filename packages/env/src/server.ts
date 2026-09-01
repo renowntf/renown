@@ -21,13 +21,25 @@ export const env = createEnv({
 		POLAR_COPPERLINE_PRODUCT_ID: z.string().min(1).optional(),
 		POLAR_RENOWN_PASS_PRODUCT_ID: z.string().min(1).optional(),
 		POLAR_SEASON_PASS_PRODUCT_ID: z.string().min(1).optional(),
+		POLAR_SERVER: z.enum(["production", "sandbox"]).default("sandbox"),
 		POLAR_SUCCESS_URL: z.url(),
 		RENOWN_SYNC_SERVER_ID: z
 			.string()
 			.regex(/^[a-z0-9_-]{1,32}$/)
 			.optional(),
+		RENOWN_SYNC_SERVER_IDS: z
+			.string()
+			.regex(/^[a-z0-9_-]{1,32}(,[a-z0-9_-]{1,32})*$/)
+			.optional(),
 		RENOWN_SYNC_TOKEN: z.string().min(32).optional(),
 		RENOWN_WEB_URL: z.url(),
+		// Steam OpenID verifies its callback without this key. When configured,
+		// the server uses it only to enrich a new account with Steam's profile
+		// display name and avatar; it is never exposed to the browser.
+		STEAM_API_KEY: z
+			.string()
+			.regex(/^[A-Fa-f0-9]{32}$/)
+			.optional(),
 	},
 	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

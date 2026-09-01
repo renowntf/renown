@@ -3,6 +3,86 @@
 #endif
 #define _RENOWN_SYNC_INCLUDED
 
+public Action Timer_RenownHeartbeat(Handle timer)
+{
+    SyncRenownServerHeartbeat();
+    return Plugin_Continue;
+}
+
+void SyncRenownServerHeartbeat()
+{
+#if defined _ripext_included_
+    char url[256], token[256], serverId[64], publicAddress[128], map[PLATFORM_MAX_PATH];
+    GetConVarString(g_CvarSyncUrl, url, sizeof(url));
+    GetConVarString(g_CvarSyncToken, token, sizeof(token));
+    GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
+    GetConVarString(g_CvarPublicAddress, publicAddress, sizeof(publicAddress));
+    GetCurrentMap(map, sizeof(map));
+    if (url[0] == '\0' || token[0] == '\0' || serverId[0] == '\0')
+    {
+        return;
+    }
+
+    ReplaceString(url, sizeof(url), "/server-sync", "/server-heartbeat", false);
+    int players;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) >= 2)
+        {
+            players++;
+        }
+    }
+
+    char mission[RENOWN_MAX_RUN_MISSION];
+    strcopy(mission, sizeof(mission), g_CurrentMission);
+    char mode[24];
+    strcopy(mode, sizeof(mode), GetModeName());
+    char status[16];
+    if (players == 0)
+    {
+        strcopy(status, sizeof(status), "quiet");
+    }
+    else if (g_RunActive)
+    {
+        strcopy(status, sizeof(status), "live");
+    }
+    else
+    {
+        strcopy(status, sizeof(status), "starting");
+    }
+
+    JSONObject payload = new JSONObject();
+    payload.SetString("serverId", serverId);
+    payload.SetString("label", serverId);
+    payload.SetString("map", map);
+    payload.SetString("mode", mode);
+    payload.SetString("missionId", mission);
+    payload.SetInt("players", players);
+    payload.SetInt("maxPlayers", GetConVarInt(g_CvarMvmMaxConnectedPlayers));
+    payload.SetString("status", status);
+    payload.SetString("connectAddress", publicAddress);
+    payload.SetString("syncedAt", GetIsoTimestamp());
+    g_HeartbeatSequence++;
+    payload.SetInt("sequence", g_HeartbeatSequence);
+
+    HTTPRequest request = new HTTPRequest(url);
+    request.SetHeader("Authorization", "Bearer %s", token);
+    request.SetHeader("Content-Type", "application/json");
+    request.Post(payload, OnRenownHeartbeatResponse, 0);
+    delete payload;
+#endif
+}
+
+#if defined _ripext_included_
+public void OnRenownHeartbeatResponse(HTTPResponse response, any value)
+{
+    if (response.Status < HTTPStatus_OK || response.Status >= HTTPStatus_MultipleChoices)
+    {
+        LogError("Renown heartbeat failed with HTTP status %d", response.Status);
+    }
+}
+#endif
+
 public Action Timer_RenownSync(Handle timer)
 {
     for (int client = 1; client <= MaxClients; client++)

@@ -14,14 +14,14 @@ Every Renown player has a profile backed by their Steam-linked Better Auth accou
 
 The profile can show damage, healing, robots, giants, boss damage, revives, best Expedition wave, time played, credits secured, and Missions cleared. Time and wave values are stored as career stats, not inferred from page visits.
 
-## Stars and MVPs
+## Stars and match records
 
 Every completed Mission stores a clear rating from one to five stars, plus a star
 rating for each wave. The post-match result surface displays those ratings beside
-the clear time, wave reached, credit XP, and ducks earned. The MVP board is a
-presentation of the server's recorded match statistics (for example credits
-secured, healing, and robots destroyed); it does not replace the authoritative
-career stat totals.
+the clear time, wave reached, credit XP, and ducks earned. The live match MOTD
+also shows the player's recorded operation totals, while Intel keeps the
+authoritative career stat totals. Empty records stay empty; the portal does not
+invent a ranking for new players.
 
 ## Live activity
 
@@ -32,7 +32,7 @@ The portal reads a short-lived activity window from server heartbeats. For each 
 | Online indicator | The player's last signed SourceMod snapshot is recent. |
 | Server and map | The current Renown server and TF2 map. |
 | Mission/status | The active Mission, Expedition wave, or AOT breach state. |
-| Slots | Current mercs versus the 10-player MvM cap (12 for AOT when configured). |
+| Slots | Current mercs versus the configured 10-player MvM cap. |
 | Join game | A Steam connect handoff when the operator has configured a public game address. |
 | Live event | The active 2x event scope and remaining time, when the player's server is inside it. |
 
@@ -54,4 +54,4 @@ Renown keeps separate scopes:
 - **Season:** current 100-level pass level for Season 0.
 - **Career:** permanent career level.
 
-Run records are written to the server's SQLite `leaderboard_runs` table and mirrored to MongoDB through the signed sync pipeline. The website uses a safe demo fallback until real server heartbeats populate a board.
+Run records are written to the server's SQLite `leaderboard_runs` table and mirrored to MongoDB through the signed sync pipeline. The website shows an empty state until real server records populate a board.

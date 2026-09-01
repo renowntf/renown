@@ -21,6 +21,7 @@ void RegisterRenownCommands()
     RegAdminCmd("sm_renown_start", CommandStartRun, ADMFLAG_GENERIC, "Start a Renown run");
     RegAdminCmd("sm_renown_sync", CommandSync, ADMFLAG_GENERIC, "Flush SQLite and sync connected players");
     RegAdminCmd("sm_renown_contracts_reload", CommandReloadContracts, ADMFLAG_CONFIG, "Reload contracts from the server-side store");
+    RegisterRenownNavCommands();
 }
 
 public Action CommandRenownPortal(int client, int args)
@@ -286,5 +287,59 @@ public void OnMotdTicketResponse(HTTPResponse response, any client)
     JSONObject data = view_as<JSONObject>(response.Data); char ticket[160], apiUrl[256], motdUrl[448];
     if (!data.GetString("ticket", ticket, sizeof(ticket))) { ShowRenownPublicPortal(client); return; }
     GetConVarString(g_CvarApiUrl, apiUrl, sizeof(apiUrl)); FormatEx(motdUrl, sizeof(motdUrl), "%s/api/auth/steam/motd?ticket=%s", apiUrl, ticket); ShowRenownMotd(client, motdUrl);
+}
+
+void RequestRenownMatchMOTD(int client)
+{
+    if (!IsRenownPlayer(client) || g_RunId[0] == '\0')
+    {
+        return;
+    }
+    char url[256], token[256], serverId[64], steamId[32];
+    GetConVarString(g_CvarApiUrl, url, sizeof(url));
+    GetConVarString(g_CvarSyncToken, token, sizeof(token));
+    GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
+    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) || url[0] == '\0' || token[0] == '\0')
+    {
+        ShowRenownPublicPortal(client);
+        return;
+    }
+    ReplaceString(url, sizeof(url), "/server-sync", "/motd-ticket", false);
+    if (StrContains(url, "/motd-ticket", false) == -1)
+    {
+        StrCat(url, sizeof(url), "/motd-ticket");
+    }
+    JSONObject body = new JSONObject();
+    body.SetString("purpose", "match");
+    body.SetString("runId", g_RunId);
+    body.SetString("serverId", serverId);
+    body.SetString("steamId", steamId);
+    HTTPRequest request = new HTTPRequest(url);
+    request.SetHeader("Authorization", "Bearer %s", token);
+    request.SetHeader("Content-Type", "application/json");
+    request.Post(body, OnRenownMatchMotdTicketResponse, client);
+    delete body;
+}
+
+public void OnRenownMatchMotdTicketResponse(HTTPResponse response, any client)
+{
+    if (response.Status != HTTPStatus_Created || !IsRenownPlayer(client))
+    {
+        if (client >= 1 && client <= MaxClients && IsClientInGame(client))
+        {
+            ShowRenownPublicPortal(client);
+        }
+        return;
+    }
+    JSONObject data = view_as<JSONObject>(response.Data);
+    char ticket[160], apiUrl[256], motdUrl[448];
+    if (!data.GetString("ticket", ticket, sizeof(ticket)))
+    {
+        ShowRenownPublicPortal(client);
+        return;
+    }
+    GetConVarString(g_CvarApiUrl, apiUrl, sizeof(apiUrl));
+    FormatEx(motdUrl, sizeof(motdUrl), "%s/api/auth/steam/motd?ticket=%s", apiUrl, ticket);
+    ShowRenownMotd(client, motdUrl);
 }
 #endif

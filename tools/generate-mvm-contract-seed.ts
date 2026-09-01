@@ -1,12 +1,17 @@
 import { writeFileSync } from "node:fs";
 import {
+	AOT_ROUTE_CONTRACTS,
 	MVM_MAP_CONTRACTS,
 	MVM_MISSION_CONTRACTS,
-} from "../packages/game-data/src/mvm-missions";
+} from "../packages/game-data/src/index";
 
 const outputPath =
 	"game/tf/addons/sourcemod/configs/renown_mvm_contracts.seed.cfg";
-const contracts = [...MVM_MISSION_CONTRACTS, ...MVM_MAP_CONTRACTS];
+const contracts = [
+	...AOT_ROUTE_CONTRACTS,
+	...MVM_MISSION_CONTRACTS,
+	...MVM_MAP_CONTRACTS,
+];
 
 function quote(value: string): string {
 	return '"' + value.replaceAll("\\", "\\\\").replaceAll('"', '\\"') + '"';

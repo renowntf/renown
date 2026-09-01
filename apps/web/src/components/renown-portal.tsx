@@ -3,8 +3,10 @@
 import { env } from "@renown/env/web";
 import type {
 	GameModeId,
+	PlayerStats,
 	PortalSnapshot,
 	ShopItem,
+	SpellId,
 	SpellShopItem,
 	StatKey,
 	TokenKind,
@@ -13,13 +15,9 @@ import type {
 	WeaponSlot,
 } from "@renown/game-data";
 import {
-	BOT_TIERS,
-	DEFAULT_STATS,
-	DUCK_PASS_REWARDS,
 	findMapById,
 	getPortalSnapshot,
 	getSeasonLevelBadge,
-	MODES,
 	SPELLS,
 	TOKEN_RECIPES,
 	TOKEN_TIERS,
@@ -31,11 +29,9 @@ import {
 	Boxes,
 	CircleDollarSign,
 	Crosshair,
-	Crown,
 	HeartPulse,
 	Infinity as InfinityIcon,
 	LockKeyhole,
-	MapPinned,
 	Radio,
 	Shield,
 	ShoppingBag,
@@ -44,7 +40,6 @@ import {
 	Swords,
 	Target,
 	Trophy,
-	Users,
 	WandSparkles,
 	Waves,
 	Zap,
@@ -57,6 +52,7 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
 type PortalTab = "portal" | "arsenal" | "locker" | "intel" | "shop";
+type PassDialogKind = "duck" | "season";
 type TokenInventory = Record<string, number>;
 type ProfileSlot = PortalSnapshot["profile"]["statDisplays"][number];
 
@@ -116,8 +112,10 @@ const STAT_LABELS: Readonly<Record<StatKey, string>> = {
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
-	cp_badlands: "/assets/maps/mvm_mannworks.png",
-	koth_viaduct: "/assets/maps/mvm_mannworks.png",
+	cp_badlands: "/assets/maps/cp_badlands.png",
+	cp_foundry: "/assets/maps/cp_foundry.png",
+	ctf_2fort: "/assets/maps/ctf_2fort.png",
+	koth_viaduct: "/assets/maps/koth_viaduct.png",
 	mvm_bigrock: "/assets/maps/mvm_bigrock.png",
 	mvm_coaltown: "/assets/maps/mvm_coaltown.png",
 	mvm_decoy: "/assets/maps/mvm_decoy.png",
@@ -125,7 +123,7 @@ const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
 	mvm_mannhattan: "/assets/maps/mvm_mannhattan.png",
 	mvm_mannworks: "/assets/maps/mvm_mannworks.png",
 	mvm_rottenburg: "/assets/maps/mvm_rottenburg.png",
-	pl_upward: "/assets/maps/mvm_mannworks.png",
+	pl_upward: "/assets/maps/pl_upward.png",
 };
 const CLASS_TOKEN_ICON_URLS: Readonly<Record<string, string>> = {
 	demoman: "/assets/tf2/class-demoman.png",
@@ -147,6 +145,7 @@ const SPELLBOOK_IMAGE_URL = "/assets/tf2/spellbook.png";
 const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits-large.png";
 const DUCK_JOURNAL_IMAGE_URL = "/assets/tf2/duck-journal.png";
 const AUSTRALIUM_BAR_IMAGE_URL = "/assets/tf2/australium-bar.png";
+const ROBOT_CLASS_PORTRAIT_URL = "/assets/tf2/robot-class-portraits.png";
 const LOCAL_BADGE_ASSETS: Readonly<Record<string, string>> = {
 	"Casual_Mode_Tier2.png": "/assets/tf2/casual-tier2.png",
 	"Casual_Mode_Tier3.png": "/assets/tf2/casual-tier3.png",
@@ -156,51 +155,6 @@ const LOCAL_BADGE_ASSETS: Readonly<Record<string, string>> = {
 	"Casual_Mode_Tier7.png": "/assets/tf2/casual-tier7.png",
 	"Casual_Mode_Tier8.png": "/assets/tf2/casual-tier8.png",
 };
-
-const INITIAL_TOKEN_INVENTORY: TokenInventory = {
-	"class:freelance:demoman": 20,
-	"class:freelance:engineer": 20,
-	"class:freelance:heavy": 20,
-	"class:freelance:medic": 20,
-	"class:freelance:pyro": 20,
-	"class:freelance:scout": 30,
-	"class:freelance:sniper": 20,
-	"class:freelance:soldier": 24,
-	"class:freelance:spy": 20,
-	"class:mercenary:scout": 2,
-	"class:mercenary:soldier": 1,
-	"weapon:commando:melee": 2,
-	"weapon:freelance:primary": 44,
-	"weapon:freelance:secondary": 24,
-	"weapon:mercenary:melee": 12,
-};
-
-const MATCH_MVPS = [
-	{
-		initials: "JX",
-		metric: "18,420",
-		name: "Jax",
-		role: "CREDIT RUNNER",
-		tone: "gold",
-		unit: "CREDITS XP",
-	},
-	{
-		initials: "MS",
-		metric: "9,860",
-		name: "Moss",
-		role: "FIELD MEDIC",
-		tone: "blue",
-		unit: "HEALING",
-	},
-	{
-		initials: "VE",
-		metric: "74",
-		name: "Vee",
-		role: "WAVE BREAKER",
-		tone: "red",
-		unit: "ROBOTS",
-	},
-] as const;
 
 function formatNumber(value: number): string {
 	return numberFormatter.format(value);
@@ -223,6 +177,25 @@ function tokenIconForRecipe(recipe: TokenRecipe): string {
 function formatDuration(seconds: number): string {
 	return `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, "0")}`;
 }
+
+function playerFacingText(value: string): string {
+	return value
+		.replace(/\bmvm_[a-z0-9_]+\b/gi, "this map")
+		.replace(/\bpopulation file\b/gi, "route");
+}
+
+function playerFacingReward(value: string): string {
+	const mapMatch = value.match(/^mvm_([a-z0-9_]+?)-(.*)$/i);
+	if (mapMatch) {
+		const map = findMapById(`mvm_${mapMatch[1]}`);
+		const name = mapMatch[2]
+			.replaceAll("-", " ")
+			.replace(/\b\w/g, (letter) => letter.toUpperCase());
+		return `${name}${map ? ` · ${map.label}` : ""}`;
+	}
+	return value.replaceAll("-", " ");
+}
+
 function rewardSummary(reward: {
 	bonusXp: number;
 	cosmetic: string;
@@ -232,7 +205,7 @@ function rewardSummary(reward: {
 	return (
 		[
 			reward.bonusXp > 0 ? `+${formatNumber(reward.bonusXp)} XP` : null,
-			reward.cosmetic || null,
+			reward.cosmetic ? playerFacingReward(reward.cosmetic) : null,
 			reward.badge || null,
 			reward.title || null,
 		]
@@ -304,62 +277,6 @@ function ModeGlyph({ mode }: { mode: GameModeId }) {
 	return <Crosshair aria-hidden="true" />;
 }
 
-function MapHero({ mode, mapId }: { mode: GameModeId; mapId: string }) {
-	const map = findMapById(mapId);
-	const caption =
-		mode === "expedition"
-			? "INFINITE DROP ZONE"
-			: mode === "aot"
-				? "BREACH LINE ACTIVE"
-				: "MISSION ROUTE LOCKED";
-	const routeLabel =
-		mode === "expedition"
-			? "TODAY'S EXPEDITION"
-			: mode === "aot"
-				? "AOT BREACH"
-				: "TODAY'S MISSION";
-	const routeDescription =
-		mode === "expedition"
-			? "Infinite waves · credits become XP"
-			: mode === "aot"
-				? "Normal map · PvE invasion"
-				: "8-wave route · clear for stars";
-	return (
-		<div
-			aria-label={"Map preview of " + mapId}
-			className="map-hero"
-			data-testid="map-hero"
-			role="img"
-		>
-			<Image
-				alt=""
-				className="map-hero__image"
-				fill
-				priority={mapId === "mvm_mannworks"}
-				sizes="(max-width: 980px) 100vw, 54vw"
-				src={MAP_HERO_IMAGE_URLS[mapId] ?? MAP_HERO_IMAGE_URLS.mvm_mannworks}
-			/>
-			<div className="map-hero__fade" />
-			<div className="map-hero__copy">
-				<span className="eyebrow">{routeLabel}</span>
-				<h3>{map?.label ?? mapId}</h3>
-				<p>{routeDescription}</p>
-				<small>{caption}</small>
-			</div>
-			<div className="map-hero__topline">
-				<span className="map-chip">
-					<MapPinned aria-hidden="true" /> {mapId}
-				</span>
-				<span className="map-chip map-chip--quiet">{caption}</span>
-			</div>
-			<div className="map-hero__footer">
-				<span>TF2 CASUAL MAP VIEW</span>
-				<span>ROTATION READY</span>
-			</div>
-		</div>
-	);
-}
-
 function ContractRow({
 	title,
 	description,
@@ -386,7 +303,7 @@ function ContractRow({
 			<div className="contract-row__copy">
 				<div className="eyebrow">CONTRACT</div>
 				<h3>{title}</h3>
-				<p>{description}</p>
+				<p>{playerFacingText(description)}</p>
 				<ProgressBar max={goal} value={progress} />
 			</div>
 			<div className="contract-row__meta">
@@ -396,47 +313,6 @@ function ContractRow({
 				<small>{rewardSummary(reward)}</small>
 			</div>
 		</article>
-	);
-}
-
-function TierLegend() {
-	return (
-		<section className="panel tier-panel">
-			<div className="section-heading">
-				<div>
-					<div className="eyebrow">THREAT RADAR</div>
-					<h2>Tier roll</h2>
-				</div>
-				<span className="section-counter">01-06</span>
-			</div>
-			<div className="tier-list">
-				{BOT_TIERS.map((tier) => (
-					<div className="tier-row" key={tier.id}>
-						<span className={`tier-swatch tier-swatch--${tier.id}`} />
-						<div className="tier-row__name">
-							<strong>{tier.label}</strong>
-							<small>{tier.colorName} outline</small>
-						</div>
-						<span className="tier-row__loot">
-							{tier.scale.toFixed(2)}x · {tier.lootMultiplier}x loot
-						</span>
-					</div>
-				))}
-			</div>
-			<div className="tier-note">
-				<Shield aria-hidden="true" />
-				<span>
-					Existing MvM bots only. Size caps at 2.0x so rare threats clear
-					corridors.
-				</span>
-			</div>
-			<div className="tier-note tier-note--health">
-				<HeartPulse aria-hidden="true" />
-				<span>
-					Solemn Vow protocol active. Every merc can read enemy health.
-				</span>
-			</div>
-		</section>
 	);
 }
 
@@ -459,9 +335,9 @@ function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
 					<div className="eyebrow">{season.label.toUpperCase()}</div>
 					<h2>Season track</h2>
 				</div>
-				<button className="text-button" type="button">
-					View 100-level pass <ArrowUpRight aria-hidden="true" />
-				</button>
+				<span className="section-counter">
+					{progression.seasonPassLevel}/{progression.seasonPassMaxLevel} LEVELS
+				</span>
 			</div>
 			<div className="season-badge-showcase">
 				<div className="season-badge-current">
@@ -532,26 +408,28 @@ function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
 				</div>
 			</div>
 			<div className="season-rewards">
-				<div className="reward-node reward-node--done">
-					<BadgeCheck aria-hidden="true" />
-					<span>{Math.max(1, progression.seasonPassLevel - 1)}</span>
-					<small>Mission badge</small>
-				</div>
-				<div className="reward-node reward-node--active">
-					<Sparkles aria-hidden="true" />
-					<span>{progression.seasonPassLevel}</span>
-					<small>Chat title</small>
-				</div>
-				<div className="reward-node">
-					<WandSparkles aria-hidden="true" />
-					<span>{Math.min(100, progression.seasonPassLevel + 1)}</span>
-					<small>Trail / aura</small>
-				</div>
-				<div className="reward-node">
-					<Crown aria-hidden="true" />
-					<span>100</span>
-					<small>Season finale cosmetic</small>
-				</div>
+				{snapshot.seasonPassRewards
+					.filter((reward) =>
+						[
+							Math.max(1, progression.seasonPassLevel - 1),
+							progression.seasonPassLevel,
+							Math.min(
+								progression.seasonPassMaxLevel,
+								progression.seasonPassLevel + 1
+							),
+							progression.seasonPassMaxLevel,
+						].includes(reward.level)
+					)
+					.map((reward) => (
+						<div
+							className={`reward-node ${reward.level === progression.seasonPassLevel ? "reward-node--active" : reward.level < progression.seasonPassLevel ? "reward-node--done" : ""}`}
+							key={reward.level}
+						>
+							<Sparkles aria-hidden="true" />
+							<span>{reward.level}</span>
+							<small>{reward.premium.label}</small>
+						</div>
+					))}
 			</div>
 			<div className="duck-track">
 				<div>
@@ -562,7 +440,7 @@ function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
 					</strong>
 				</div>
 				<ProgressBar
-					max={DUCK_PASS_REWARDS.at(-1)?.ducksRequired ?? 105}
+					max={snapshot.duckPassRewards.at(-1)?.ducksRequired ?? 1}
 					value={progression.ducks}
 				/>
 				<small>
@@ -582,351 +460,483 @@ function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-function ActivityPanel({ snapshot }: { snapshot: PortalSnapshot }) {
-	function join(
-		serverId: string,
-		connectAddress: string | null,
-		openSlots: number
+function PassDialog({
+	kind,
+	onClose,
+	snapshot,
+}: {
+	kind: PassDialogKind;
+	onClose: () => void;
+	snapshot: PortalSnapshot;
+}) {
+	const isSeason = kind === "season";
+	const currentLevel = isSeason
+		? snapshot.progression.seasonPassLevel
+		: snapshot.progression.duckPassLevel;
+	return (
+		<div className="pass-dialog-backdrop">
+			<button
+				aria-label="Close battle pass dialog"
+				className="pass-dialog-backdrop__close"
+				onClick={onClose}
+				type="button"
+			/>
+			<section aria-modal="true" className="pass-dialog" role="dialog">
+				<div className="pass-dialog__bar">
+					<span>RENOWN.TF / {isSeason ? "SEASON 0 PASS" : "DUCK PASS"}</span>
+					<button onClick={onClose} type="button">
+						MAIN MENU
+					</button>
+				</div>
+				<div className="pass-dialog__body">
+					<div className="pass-dialog__heading">
+						<div>
+							<div className="eyebrow">
+								{isSeason ? "SEASON 0 · 100 LEVELS" : "SKILLED PASS · DUCKS"}
+							</div>
+							<h1>{isSeason ? "Battle Pass" : "Duck Pass"}</h1>
+							<p>
+								{isSeason
+									? "See the exact free and premium cosmetic reward at every level."
+									: "Fast clears turn earned ducks into skill-track rewards."}
+							</p>
+						</div>
+						<div className="pass-dialog__level">
+							<span>LEVEL</span>
+							<strong>
+								{currentLevel}/
+								{isSeason
+									? snapshot.progression.seasonPassMaxLevel
+									: snapshot.progression.duckPassMaxLevel}
+							</strong>
+							<ProgressBar
+								max={
+									isSeason
+										? snapshot.progression.seasonPassMaxLevel
+										: snapshot.progression.duckPassMaxLevel
+								}
+								value={currentLevel}
+							/>
+						</div>
+					</div>
+					{isSeason ? (
+						<section
+							aria-label="Season 0 reward track"
+							className="battle-pass-list"
+						>
+							<div className="battle-pass-list__labels">
+								<span>LEVEL</span>
+								<span>FREE TRACK</span>
+								<span>PREMIUM TRACK</span>
+							</div>
+							{snapshot.seasonPassRewards.map((reward) => (
+								<div
+									className={`battle-pass-row ${reward.level === currentLevel ? "is-current" : ""} ${reward.level < currentLevel ? "is-earned" : ""}`}
+									key={reward.level}
+								>
+									<strong>{String(reward.level).padStart(2, "0")}</strong>
+									<span>
+										<small>{reward.free.kind.toUpperCase()}</small>
+										{reward.free.label}
+									</span>
+									<span>
+										<small>{reward.premium.kind.toUpperCase()}</small>
+										{reward.premium.label}
+									</span>
+								</div>
+							))}
+						</section>
+					) : (
+						<section
+							aria-label="Duck Pass reward track"
+							className="duck-pass-detail-list"
+						>
+							{snapshot.duckPassRewards.map((reward) => (
+								<div
+									className={`duck-pass-detail-row ${reward.level === currentLevel ? "is-current" : ""} ${reward.level < currentLevel ? "is-earned" : ""}`}
+									key={reward.level}
+								>
+									<strong>{String(reward.level).padStart(2, "0")}</strong>
+									<span>{reward.ducksRequired} DUCKS</span>
+									<b>{reward.reward}</b>
+								</div>
+							))}
+						</section>
+					)}
+				</div>
+			</section>
+		</div>
+	);
+}
+
+function RotationCountdown({ resetHourUtc = 0 }: { resetHourUtc?: number }) {
+	const [remaining, setRemaining] = useState(0);
+	useEffect(() => {
+		function update() {
+			const now = new Date();
+			const next = new Date(now);
+			next.setUTCHours(resetHourUtc, 0, 0, 0);
+			if (next.getTime() <= now.getTime()) {
+				next.setUTCDate(next.getUTCDate() + 1);
+			}
+			setRemaining(Math.max(0, next.getTime() - now.getTime()));
+		}
+		update();
+		const interval = window.setInterval(update, 1000);
+		return () => window.clearInterval(interval);
+	}, [resetHourUtc]);
+	const totalSeconds = Math.floor(remaining / 1000);
+	const hours = Math.floor(totalSeconds / 3600);
+	const minutes = Math.floor((totalSeconds % 3600) / 60);
+	const seconds = totalSeconds % 60;
+	return (
+		<div
+			aria-label="Time until the next daily rotation"
+			className="rotation-countdown"
+			role="timer"
+		>
+			<span>NEXT ROTATION</span>
+			<strong>
+				{String(hours).padStart(2, "0")}:{String(minutes).padStart(2, "0")}:
+				{String(seconds).padStart(2, "0")}
+			</strong>
+			<small>UTC</small>
+		</div>
+	);
+}
+
+function rotationId(
+	rotation:
+		| PortalSnapshot["dailyExpeditions"][number]
+		| PortalSnapshot["weeklyMissions"][number]
+): string {
+	if (rotation.aotRoute) {
+		return rotation.aotRoute.id;
+	}
+	return "contract" in rotation ? rotation.contract.id : rotation.mission.id;
+}
+
+type RotationOffer =
+	| PortalSnapshot["dailyExpeditions"][number]
+	| PortalSnapshot["weeklyMissions"][number];
+
+function RotationOfferBoard({
+	mode,
+	onRouteChange,
+	onModeChange,
+	onQueue,
+	queueState,
+	selectedRouteId,
+	snapshot,
+}: {
+	mode: GameModeId;
+	onModeChange: (mode: GameModeId) => void;
+	onRouteChange: (routeId: string) => void;
+	onQueue: () => void;
+	queueState: boolean;
+	selectedRouteId: string | null;
+	snapshot: PortalSnapshot;
+}) {
+	const expeditions = snapshot.dailyExpeditions;
+	const missions = snapshot.weeklyMissions;
+	const allMissions = [snapshot.dailyMission, ...missions];
+	const selectedExpedition = expeditions.find(
+		(rotation) => rotationId(rotation) === selectedRouteId
+	);
+	const selectedMission = allMissions.find(
+		(rotation) => rotationId(rotation) === selectedRouteId
+	);
+	const selected =
+		selectedExpedition ??
+		selectedMission ??
+		(mode === "expedition" ? expeditions[0] : snapshot.dailyMission) ??
+		snapshot.dailyMission;
+	const selectedContract =
+		"contract" in selected ? selected.contract : selected.mission;
+	const selectedId = rotationId(selected);
+	const selectedTitle =
+		selected.mode === "expedition"
+			? selected.map.label
+			: (selected.aotRoute?.label ?? selectedContract.title);
+	const selectedDescription = playerFacingText(
+		selected.aotRoute?.description ?? selectedContract.description
+	);
+	const selectedImage =
+		MAP_HERO_IMAGE_URLS[selected.map.id] ?? MAP_HERO_IMAGE_URLS.mvm_mannworks;
+	const activeMercs = snapshot.activity.reduce(
+		(total, server) => total + server.players,
+		0
+	);
+	const mercCapacity = snapshot.activity.reduce(
+		(total, server) => total + server.maxPlayers,
+		0
+	);
+	const openSlots = snapshot.activity.reduce(
+		(total, server) => total + Math.max(0, server.maxPlayers - server.players),
+		0
+	);
+	const starRequirement =
+		selected.mode === "expedition"
+			? "Go deeper to earn more stars"
+			: `1★ clear · 5★ fastest ${selected.aotRoute?.waves ?? 8}-wave time`;
+	function choose(rotation: RotationOffer, nextMode: GameModeId) {
+		onModeChange(nextMode);
+		onRouteChange(rotationId(rotation));
+	}
+	function offerTitle(offer: RotationOffer): string {
+		if (offer.mode === "expedition") {
+			return offer.map.label;
+		}
+		return (
+			offer.aotRoute?.label ??
+			("mission" in offer ? offer.mission.title : offer.contract.title)
+		);
+	}
+	function offerSubtitle(offer: RotationOffer): string {
+		const waves = offer.aotRoute?.waves ?? 8;
+		return offer.mode === "expedition"
+			? "Infinite waves"
+			: `${waves} waves · ${offer.map.label}`;
+	}
+	function renderOfferCard(
+		offer: RotationOffer,
+		label: string,
+		index: number,
+		nextMode: GameModeId
 	) {
-		if (openSlots <= 0) {
-			toast.error("That server is full");
-			return;
-		}
-		if (connectAddress) {
-			window.location.href = `steam://connect/${connectAddress}`;
-			return;
-		}
-		toast.success(`Join handoff queued for ${serverId}`);
+		const offerId = rotationId(offer);
+		const image =
+			MAP_HERO_IMAGE_URLS[offer.map.id] ?? MAP_HERO_IMAGE_URLS.mvm_mannworks;
+		return (
+			<button
+				aria-pressed={selectedId === offerId}
+				className={`rotation-offer-card rotation-offer-card--${offer.mode === "expedition" ? "expedition" : "mission"} ${selectedId === offerId ? "is-selected" : ""}`}
+				key={`${offerId}-${index}`}
+				onClick={() => choose(offer, nextMode)}
+				type="button"
+			>
+				<Image
+					alt=""
+					className="rotation-offer-card__image"
+					fill
+					sizes="(max-width: 760px) 80vw, 220px"
+					src={image}
+				/>
+				<span className="rotation-offer-card__shade" />
+				<span className="rotation-offer-card__copy">
+					<small>{label}</small>
+					<strong>{offerTitle(offer)}</strong>
+					<span>{offerSubtitle(offer)}</span>
+				</span>
+			</button>
+		);
 	}
 	return (
-		<section className="panel activity-panel">
-			<div className="section-heading">
-				<div>
-					<div className="eyebrow">LIVE ACTIVITY</div>
-					<h2>Who is in the field</h2>
+		<section
+			aria-label="Daily and weekly operation offers"
+			className="panel rotation-offer-panel rotation-browser"
+			data-testid="rotation-offer-board"
+		>
+			<div className="rotation-browser__hero">
+				<Image
+					alt=""
+					className="rotation-browser__hero-image"
+					fill
+					priority
+					sizes="(max-width: 760px) 100vw, 1080px"
+					src={selectedImage}
+				/>
+				<div className="rotation-browser__hero-shade" />
+				<div className="rotation-browser__hero-topline">
+					<span
+						className={`rotation-browser__mode rotation-browser__mode--${selected.mode}`}
+					>
+						<ModeGlyph mode={selected.mode} />
+						{selected.mode === "expedition" ? "EXPEDITION" : "MISSION"}
+					</span>
+					<span className="rotation-browser__season">
+						SEASON 0 · OPERATION BOARD
+					</span>
 				</div>
-				<span className="section-counter">server heartbeat · 3m</span>
+				<div className="rotation-browser__hero-copy">
+					<span className="eyebrow">
+						{selected.mode === "expedition"
+							? "TODAY'S EXPEDITION"
+							: "OPERATION 0 · ROTATION LIVE"}
+					</span>
+					<h2>{selectedTitle}</h2>
+					<p>{selectedDescription}</p>
+					<div className="rotation-browser__facts">
+						<span>{selected.map.label}</span>
+						<span>
+							{selected.mode === "expedition"
+								? "∞ waves"
+								: `${selected.aotRoute?.waves ?? 8} waves`}
+						</span>
+						<span>
+							<Star aria-hidden="true" /> {starRequirement}
+						</span>
+					</div>
+				</div>
 			</div>
-			<div className="activity-grid">
-				{snapshot.activity.map((server) => {
-					const openSlots = server.maxPlayers - server.players;
-					return (
-						<article className="activity-card" key={server.id}>
-							<div className="activity-card__top">
-								<span
-									className={`activity-status activity-status--${server.status}`}
-								>
-									<i />
-									{server.status}
-								</span>
-								<span>{openSlots} slots open</span>
-							</div>
-							<div className="activity-card__title">
-								<strong>{server.label}</strong>
-								<small>
-									{findMapById(server.mapId)?.label ?? server.mapId} ·{" "}
-									{server.mode === "rift"
-										? "Mission"
-										: server.mode === "aot"
-											? "AOT"
-											: "Expedition"}
-								</small>
-							</div>
-							<div className="activity-card__run">
-								<span>{server.mission}</span>
-								<strong>
-									{server.players}/{server.maxPlayers}
-								</strong>
-							</div>
-							<div className="activity-card__members">
-								{server.members.slice(0, 4).map((member) => (
-									<span
-										key={`${server.id}-${member.displayName}`}
-										title={member.status}
-									>
-										<i />
-										{member.displayName}
-									</span>
-								))}
-								{server.players > server.members.length ? (
-									<small>+{server.players - server.members.length} mercs</small>
-								) : null}
-							</div>
-							<button
-								className="small-action activity-card__join"
-								disabled={openSlots <= 0}
-								onClick={() =>
-									join(server.id, server.connectAddress, openSlots)
-								}
-								type="button"
-							>
-								Join game
-							</button>
-						</article>
-					);
-				})}
+			<div className="rotation-browser__body">
+				<div className="rotation-browser__section-head">
+					<div>
+						<div className="eyebrow">CHOOSE YOUR OPERATION</div>
+						<h3>Available today and this week</h3>
+					</div>
+					<span className="section-counter">CLICK A CARD TO VIEW DETAILS</span>
+				</div>
+				<div className="rotation-offer-section rotation-offer-section--rail">
+					<div className="eyebrow">TODAY · EXPEDITIONS</div>
+					<div className="rotation-offer-grid">
+						{expeditions.map((offer, index) =>
+							renderOfferCard(
+								offer,
+								`EXPEDITION 0${index + 1}`,
+								index,
+								"expedition"
+							)
+						)}
+					</div>
+				</div>
+				<div className="rotation-offer-section rotation-offer-section--rail">
+					<div className="eyebrow">TODAY · MISSION</div>
+					<div className="rotation-offer-grid rotation-offer-grid--daily">
+						{renderOfferCard(snapshot.dailyMission, "DAILY MISSION", 0, "rift")}
+					</div>
+				</div>
+				<div className="rotation-offer-section rotation-offer-section--rail">
+					<div className="eyebrow">
+						THIS WEEK · {Math.min(5, missions.length)} MISSIONS
+					</div>
+					<div className="rotation-offer-grid rotation-offer-grid--weekly">
+						{missions
+							.slice(0, 5)
+							.map((offer, index) =>
+								renderOfferCard(offer, `WEEKLY 0${index + 1}`, index, "rift")
+							)}
+					</div>
+				</div>
+				<section
+					aria-label="Selected operation details"
+					className="rotation-selection"
+					data-testid="rotation-selection"
+				>
+					<div className="rotation-selection__title">
+						<div className="eyebrow">
+							SELECTED{" "}
+							{selected.mode === "expedition" ? "EXPEDITION" : "MISSION"}
+						</div>
+						<h3>{selectedTitle}</h3>
+						<p>{selected.map.label}</p>
+					</div>
+					<div className="rotation-selection__fact">
+						<span>STAR REQUIREMENT</span>
+						<strong>{starRequirement}</strong>
+					</div>
+					<div className="rotation-selection__fact">
+						<span>CONTRACT</span>
+						<strong>{selectedContract.title}</strong>
+						<small>{playerFacingText(selectedContract.description)}</small>
+					</div>
+					<div className="rotation-selection__fact">
+						<span>REWARD</span>
+						<strong>{rewardSummary(selectedContract.reward)}</strong>
+					</div>
+					<div className="rotation-selection__action">
+						<span className="eyebrow">SERVER STATUS</span>
+						<strong>
+							{snapshot.activity.length > 0
+								? `${activeMercs}/${mercCapacity} mercs · ${openSlots} slots open`
+								: "NO SERVERS ONLINE"}
+						</strong>
+						<button
+							className={`queue-button ${queueState ? "is-queued" : ""}`}
+							data-testid="queue-button"
+							onClick={onQueue}
+							type="button"
+						>
+							{queueState ? "CANCEL SEARCH" : "FIND MATCH"}
+						</button>
+					</div>
+				</section>
 			</div>
 		</section>
 	);
 }
 
 function PortalView({
+	onRouteChange,
 	snapshot,
 	mode,
 	onModeChange,
+	selectedRouteId,
 	queueState,
 	onQueue,
 }: {
 	snapshot: PortalSnapshot;
 	mode: GameModeId;
 	onModeChange: (mode: GameModeId) => void;
+	onRouteChange: (routeId: string) => void;
 	queueState: boolean;
 	onQueue: () => void;
+	selectedRouteId: string | null;
 }) {
-	const modeDefinition =
-		snapshot.featuredModes.find((entry) => entry.id === mode) ?? MODES[0];
-	const map =
-		mode === "rift"
-			? snapshot.week.map
-			: mode === "expedition"
-				? snapshot.today.map
-				: (findMapById("cp_badlands") ?? snapshot.today.map);
-	const contract =
-		mode === "rift" ? snapshot.week.mission : snapshot.today.contract;
 	return (
 		<div className="portal-screen">
 			<div className="page-heading">
 				<div>
-					<div className="eyebrow eyebrow--accent">
-						<span className="live-dot" /> PORTAL ONLINE ·{" "}
-						{snapshot.today.dateKey} ·{" "}
-						{snapshot.seasonalTheme.label.toUpperCase()}
-					</div>
-					<h1>The portal is open.</h1>
-					<p>
-						Pick a contract. Bring the right token. Turn MvM credits into XP.
-					</p>
-					<small className="seasonal-announcement">
-						{snapshot.seasonalTheme.announcement}
-					</small>
+					<h1>Operations</h1>
 				</div>
-				<div className="heading-callout">
-					<span>SERVER STATUS</span>
-					<strong>10-merc MvM ready</strong>
-					<small>Daily rotation is live</small>
-				</div>
+				<RotationCountdown
+					resetHourUtc={snapshot.operationConfig.dailyResetHourUtc}
+				/>
 			</div>
-			<section
-				aria-label="Featured random bonus event"
-				className="panel event-banner"
-			>
-				<div className="event-banner__signal">
-					<Sparkles aria-hidden="true" />
-					<span>LIVE EVENT</span>
-				</div>
-				<div className="event-banner__copy">
-					<strong>
-						{snapshot.featuredEvent.label} · {snapshot.featuredEvent.multiplier}
-						x XP
-					</strong>
-					<span>{snapshot.featuredEvent.description}</span>
-				</div>
-				<div className="event-banner__meta">
-					<small>
-						{snapshot.featuredEvent.mode === "rift"
-							? "MISSION"
-							: snapshot.featuredEvent.mode.toUpperCase()}
-					</small>
-					<strong>
-						{findMapById(snapshot.featuredEvent.mapId)?.label ??
-							snapshot.featuredEvent.mapId}
-					</strong>
-					<span>
-						{snapshot.progression.weeklyBoostUnlocked
-							? "2x bank unlocked"
-							: `Daily streak ${snapshot.progression.weeklyDailyStreak}/${snapshot.progression.weeklyDailyStreakGoal}`}{" "}
-						· ends {snapshot.featuredEvent.endsAt.slice(11, 16)} UTC
-					</span>
-				</div>
-			</section>
-			<div aria-label="Renown game modes" className="mode-tabs" role="tablist">
-				{snapshot.featuredModes.map((entry) => (
-					<button
-						aria-selected={entry.id === mode}
-						className={`mode-tab mode-tab--${entry.accent} ${entry.id === mode ? "is-active" : ""}`}
-						key={entry.id}
-						onClick={() => onModeChange(entry.id)}
-						role="tab"
-						type="button"
-					>
-						<ModeGlyph mode={entry.id} />
+			{snapshot.featuredEvent.multiplier > 1 ? (
+				<section
+					aria-label="Featured random bonus event"
+					className="panel event-banner"
+				>
+					<div className="event-banner__signal">
+						<Sparkles aria-hidden="true" />
+						<span>LIVE EVENT</span>
+					</div>
+					<div className="event-banner__copy">
+						<strong>
+							{snapshot.featuredEvent.label} ·{" "}
+							{snapshot.featuredEvent.multiplier}x XP
+						</strong>
+						<span>{snapshot.featuredEvent.description}</span>
+					</div>
+					<div className="event-banner__meta">
+						<small>
+							{snapshot.featuredEvent.mode === "rift"
+								? "MISSION"
+								: snapshot.featuredEvent.mode.toUpperCase()}
+						</small>
+						<strong>
+							{findMapById(snapshot.featuredEvent.mapId)?.label ??
+								snapshot.featuredEvent.mapId}
+						</strong>
 						<span>
-							<strong>{entry.label}</strong>
-							<small>{entry.eyebrow}</small>
+							{snapshot.progression.weeklyBoostUnlocked
+								? "2x bank unlocked"
+								: `Daily streak ${snapshot.progression.weeklyDailyStreak}/${snapshot.progression.weeklyDailyStreakGoal}`}{" "}
+							· ends {snapshot.featuredEvent.endsAt.slice(11, 16)} UTC
 						</span>
-					</button>
-				))}
-			</div>
-			<div className="portal-grid">
-				<section aria-label="Featured map" className="map-panel panel">
-					<div className="map-panel__header">
-						<div>
-							<span className="eyebrow">MAP PREVIEW</span>
-							<h2>{map.label}</h2>
-						</div>
-						<span className={`mode-badge mode-badge--${mode}`}>
-							{modeDefinition.label.toUpperCase()}
-						</span>
-					</div>
-					<MapHero mapId={map.id} mode={mode} />
-					<div className="map-panel__footer">
-						<div className="map-stat">
-							<Users aria-hidden="true" />
-							<span>
-								<strong>{mode === "aot" ? "12" : "10"}</strong> party cap
-							</span>
-						</div>
-						<div className="map-stat">
-							<Waves aria-hidden="true" />
-							<span>
-								<strong>{mode === "expedition" ? "∞" : "04 / 08"}</strong>{" "}
-								{mode === "expedition" ? "wave depth" : "wave ready"}
-							</span>
-						</div>
-						<div className="map-stat">
-							<Star aria-hidden="true" />
-							<span>
-								<strong>5</strong> star max
-							</span>
-						</div>
 					</div>
 				</section>
-				<section className="panel mission-panel">
-					<div className="section-heading">
-						<div>
-							<div className="eyebrow">
-								{modeDefinition.eyebrow.toUpperCase()}
-							</div>
-							<h2>
-								{mode === "rift"
-									? snapshot.week.mission.title
-									: mode === "expedition"
-										? "Caliginous Caper"
-										: "Badlands breach"}
-							</h2>
-						</div>
-						<span className={`status-pill status-pill--${mode}`}>
-							{mode === "expedition"
-								? "ENDLESS"
-								: mode === "aot"
-									? "PVE"
-									: "8 / 10 READY"}
-						</span>
-					</div>
-					<p className="mission-description">{modeDefinition.description}</p>
-					<div className="mission-objective">
-						<Target aria-hidden="true" />
-						<span>
-							<small>OBJECTIVE</small>
-							<strong>{modeDefinition.objective}</strong>
-						</span>
-					</div>
-					<div className="mission-reward">
-						<div>
-							<span className="eyebrow">ROTATION REWARD</span>
-							<strong>{rewardSummary(contract.reward)}</strong>
-						</div>
-						<div className="reward-bars">
-							<i />
-							<i />
-							<i />
-						</div>
-					</div>
-					<div className="mission-facts">
-						<span>
-							<MapPinned aria-hidden="true" /> {map.origin}
-						</span>
-						<span>
-							<Radio aria-hidden="true" /> {modeDefinition.cadence}
-						</span>
-					</div>
-					{mode === "expedition" ? (
-						<div className="mode-rules">
-							<span>
-								<Zap aria-hidden="true" /> unlimited ammo
-							</span>
-							<span>
-								<HeartPulse aria-hidden="true" /> regen out of combat
-							</span>
-							<span>
-								<Radio aria-hidden="true" /> flag pressure only
-							</span>
-							<span>
-								<WandSparkles aria-hidden="true" /> team contracts loop
-							</span>
-						</div>
-					) : null}
-					<button
-						className={`queue-button ${queueState ? "is-queued" : ""}`}
-						data-testid="queue-button"
-						onClick={onQueue}
-						type="button"
-					>
-						<span className="queue-button__dot" />
-						{queueState ? "Party found · cancel" : "Join party"}
-					</button>
-				</section>
-			</div>
-			<ActivityPanel snapshot={snapshot} />
-			<div className="below-grid">
-				<section className="panel contracts-panel">
-					<div className="section-heading">
-						<div>
-							<div className="eyebrow">TODAY · MAP-SPECIFIC</div>
-							<h2>Daily jobs</h2>
-						</div>
-						<button className="text-button" type="button">
-							Open board <ArrowUpRight aria-hidden="true" />
-						</button>
-					</div>
-					<ContractRow
-						accent="#e66a4a"
-						description={snapshot.today.contract.description}
-						goal={snapshot.today.contract.goal}
-						progress={snapshot.today.contract.progress}
-						reward={snapshot.today.contract.reward}
-						title={snapshot.today.contract.title}
-					/>
-					<ContractRow
-						accent="#d9a441"
-						description="Collect stars on fast waves; ducks go to the skill pass."
-						goal={5}
-						progress={3}
-						reward={{
-							badge: "",
-							bonusXp: 0,
-							cosmetic: "duck-pass",
-							title: "Duckling",
-						}}
-						title="Clock the route"
-					/>
-					<ContractRow
-						accent="#68a7ff"
-						description="Complete daily jobs to unlock this week's 100,000 XP 2x bank."
-						goal={snapshot.progression.weeklyDailyStreakGoal}
-						progress={snapshot.progression.weeklyDailyStreak}
-						reward={{
-							badge: "",
-							bonusXp: 0,
-							cosmetic: "weekly-boost",
-							title: "Credit surge",
-						}}
-						title="Daily streak"
-					/>
-				</section>
-				<TierLegend />
-			</div>
-			<SeasonTrack snapshot={snapshot} />
+			) : null}
+			<RotationOfferBoard
+				mode={mode}
+				onModeChange={onModeChange}
+				onQueue={onQueue}
+				onRouteChange={onRouteChange}
+				queueState={queueState}
+				selectedRouteId={selectedRouteId}
+				snapshot={snapshot}
+			/>
 		</div>
 	);
 }
@@ -999,15 +1009,13 @@ function TokenCard({
 
 function SpellSlotPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 	const [equipped, setEquipped] = useState(snapshot.profile.equippedSpell);
-	const [owned, setOwned] = useState<Set<string>>(
-		() => new Set(snapshot.profile.spellTokens)
-	);
-	function equip(spellId: string) {
+	const owned = new Set(snapshot.profile.spellTokens);
+	function equip(spellId: SpellId) {
 		if (!owned.has(spellId)) {
 			toast.error("Find that spell token first");
 			return;
 		}
-		setEquipped(spellId as typeof equipped);
+		setEquipped(spellId);
 		toast.success(
 			`Equipped ${SPELLS.find((spell) => spell.id === spellId)?.label ?? spellId}`
 		);
@@ -1024,8 +1032,8 @@ function SpellSlotPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 				</span>
 			</div>
 			<p>
-				Spell pickups are enabled on every map. Find spell tokens in the field,
-				then equip exactly one type at a time.
+				Spell pickups are enabled on every map. Find spell tokens during an
+				operation, then equip exactly one type at a time.
 			</p>
 			<div className="spell-equipped">
 				<WandSparkles aria-hidden="true" />
@@ -1037,7 +1045,7 @@ function SpellSlotPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 					<small>
 						{equipped
 							? "Action slot ready"
-							: "Use sm_renown_spell after finding a token"}
+							: "Choose a spell from the Store to equip it"}
 					</small>
 				</div>
 			</div>
@@ -1061,13 +1069,6 @@ function SpellSlotPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 					</button>
 				))}
 			</div>
-			<button
-				className="text-button"
-				onClick={() => setOwned(new Set([...owned, "meteor_shower"]))}
-				type="button"
-			>
-				Demo unlock pickup <ArrowUpRight aria-hidden="true" />
-			</button>
 		</section>
 	);
 }
@@ -1286,8 +1287,8 @@ function ShopView({
 				</div>
 				<div className="heading-callout">
 					<span>PREMIUM BALANCE</span>
-					<strong>08 AU bars</strong>
-					<small>Purchased only · cosmetic lane</small>
+					<strong>0 AU bars</strong>
+					<small>Purchase in Mann Co. · cosmetic lane</small>
 				</div>
 			</div>
 			<section className="panel shop-feature">
@@ -1532,25 +1533,13 @@ function ProfileLayout({ snapshot }: { snapshot: PortalSnapshot }) {
 				{snapshot.profile.currentActivity ? (
 					<span>
 						{snapshot.profile.currentActivity.serverLabel} ·{" "}
-						{snapshot.profile.currentActivity.mapId} ·{" "}
-						{snapshot.profile.currentActivity.status}
+						{findMapById(snapshot.profile.currentActivity.mapId)?.label ??
+							snapshot.profile.currentActivity.mapId}{" "}
+						· {snapshot.profile.currentActivity.status}
 					</span>
 				) : (
 					<span>No active run</span>
 				)}
-				{snapshot.profile.currentActivity ? (
-					<button
-						className="profile-join"
-						onClick={() =>
-							toast.success(
-								`Join handoff queued for ${snapshot.profile.currentActivity?.serverLabel}`
-							)
-						}
-						type="button"
-					>
-						Join game
-					</button>
-				) : null}
 			</div>
 			<div className="profile-layout-columns">
 				<div>
@@ -1567,8 +1556,8 @@ function ProfileLayout({ snapshot }: { snapshot: PortalSnapshot }) {
 									<small>
 										{slot.unlocked
 											? slot.key === "timePlayedSeconds"
-												? formatDuration(DEFAULT_STATS[slot.key])
-												: formatNumber(DEFAULT_STATS[slot.key])
+												? formatDuration(snapshot.defaultStats[slot.key])
+												: formatNumber(snapshot.defaultStats[slot.key])
 											: slot.requirement}
 									</small>
 								</div>
@@ -1648,18 +1637,23 @@ function LockerView({ snapshot }: { snapshot: PortalSnapshot }) {
 			<div className="locker-grid">
 				<section className="panel profile-card">
 					<div className="profile-card__avatar">M</div>
-					<div className="eyebrow">FIELD RECORD</div>
+					<div className="eyebrow">OPERATION RECORD</div>
 					<h2>{snapshot.profile.displayName}</h2>
 					<p>{snapshot.profile.title} · Mission runner</p>
 					<div className="profile-card__stats">
 						<span>
-							<strong>{formatNumber(DEFAULT_STATS.wavesCleared)}</strong>waves
+							<strong>
+								{formatNumber(snapshot.defaultStats.wavesCleared)}
+							</strong>
+							waves
 						</span>
 						<span>
-							<strong>{formatNumber(DEFAULT_STATS.ducksEarned)}</strong>ducks
+							<strong>{formatNumber(snapshot.defaultStats.ducksEarned)}</strong>
+							ducks
 						</span>
 						<span>
-							<strong>{formatNumber(DEFAULT_STATS.revives)}</strong>revives
+							<strong>{formatNumber(snapshot.defaultStats.revives)}</strong>
+							revives
 						</span>
 					</div>
 					<div className="title-chip">
@@ -1673,38 +1667,32 @@ function LockerView({ snapshot }: { snapshot: PortalSnapshot }) {
 			<section className="panel cosmetics-panel">
 				<div className="section-heading">
 					<div>
-						<div className="eyebrow">UNLOCKED THIS SEASON</div>
-						<h2>Badges, auras & sheens</h2>
+						<div className="eyebrow">EARNED ITEMS</div>
+						<h2>Badges and cosmetics</h2>
 					</div>
-					<span className="section-counter">05 / 05</span>
+					<span className="section-counter">
+						{snapshot.profile.badges.length} earned
+					</span>
 				</div>
-				<div className="cosmetic-grid">
-					<div className="cosmetic-card cosmetic-card--red">
-						<Trophy aria-hidden="true" />
-						<strong>Mission runner</strong>
-						<small>Complete 3 weekly Missions</small>
+				{snapshot.profile.badges.length > 0 ? (
+					<div className="cosmetic-grid">
+						{snapshot.profile.badges.map((badge) => (
+							<div className="cosmetic-card" key={badge}>
+								<BadgeCheck aria-hidden="true" />
+								<strong>{badge}</strong>
+								<small>Equipped profile badge</small>
+							</div>
+						))}
 					</div>
-					<div className="cosmetic-card cosmetic-card--blue">
-						<Radio aria-hidden="true" />
-						<strong>Portal regular</strong>
-						<small>Play on 7 daily maps</small>
+				) : (
+					<div className="empty-state">
+						<BadgeCheck aria-hidden="true" />
+						<strong>No earned cosmetics yet</strong>
+						<small>
+							Complete operations or claim a pass reward to fill your locker.
+						</small>
 					</div>
-					<div className="cosmetic-card cosmetic-card--gold">
-						<Sparkles aria-hidden="true" />
-						<strong>Resource runner</strong>
-						<small>Secure a bonus pickup</small>
-					</div>
-					<div className="cosmetic-card">
-						<WandSparkles aria-hidden="true" />
-						<strong>Signal aura</strong>
-						<small>Premium cosmetic only</small>
-					</div>
-					<div className="cosmetic-card">
-						<Crown aria-hidden="true" />
-						<strong>Elite sheen</strong>
-						<small>Skill-track reward</small>
-					</div>
-				</div>
+				)}
 			</section>
 		</div>
 	);
@@ -1721,7 +1709,7 @@ function LeaderboardPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 		<section className="panel leaderboard-panel">
 			<div className="section-heading">
 				<div>
-					<div className="eyebrow">RANKED FIELD RECORD</div>
+					<div className="eyebrow">RANKED OPERATIONS</div>
 					<h2>Leaderboards</h2>
 				</div>
 				<span className="section-counter">4 scopes</span>
@@ -1734,23 +1722,30 @@ function LeaderboardPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 							<strong>{label}</strong>
 						</div>
 						<div className="leaderboard-list">
-							{snapshot.leaderboards[key].map((entry) => (
-								<div
-									className={`leaderboard-entry ${entry.displayName === "Jax" ? "is-self" : ""}`}
-									key={`${key}-${entry.rank}`}
-								>
-									<span className="leaderboard-rank">
-										{entry.rank.toString().padStart(2, "0")}
-									</span>
-									<strong>{entry.displayName}</strong>
-									<span>
-										{key === "mission"
-											? formatDuration(entry.value)
-											: formatNumber(entry.value)}{" "}
-										<small>{key === "mission" ? "clear" : entry.unit}</small>
-									</span>
+							{snapshot.leaderboards[key].length > 0 ? (
+								snapshot.leaderboards[key].map((entry) => (
+									<div
+										className={`leaderboard-entry ${entry.displayName === snapshot.profile.displayName ? "is-self" : ""}`}
+										key={`${key}-${entry.rank}`}
+									>
+										<span className="leaderboard-rank">
+											{entry.rank.toString().padStart(2, "0")}
+										</span>
+										<strong>{entry.displayName}</strong>
+										<span>
+											{key === "mission"
+												? formatDuration(entry.value)
+												: formatNumber(entry.value)}{" "}
+											<small>{key === "mission" ? "clear" : entry.unit}</small>
+										</span>
+									</div>
+								))
+							) : (
+								<div className="empty-state">
+									<BarChart3 aria-hidden="true" />
+									<small>No records yet</small>
 								</div>
-							))}
+							)}
 						</div>
 					</div>
 				))}
@@ -1759,15 +1754,42 @@ function LeaderboardPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-function MatchResultPanel({ snapshot }: { snapshot: PortalSnapshot }) {
+export function MatchResultPanel({
+	runOverride,
+	snapshot,
+	statsOverride,
+}: {
+	runOverride?: PortalSnapshot["recentRuns"][number];
+	snapshot: Pick<PortalSnapshot, "defaultStats" | "recentRuns">;
+	statsOverride?: PlayerStats;
+}) {
 	const run =
+		runOverride ??
 		snapshot.recentRuns.find((entry) => entry.completed) ??
 		snapshot.recentRuns[0];
-	const mapId = run?.mapId ?? snapshot.week.map.id;
+	if (!run) {
+		return (
+			<section
+				aria-label="Latest match result"
+				className="panel match-result match-result--empty"
+				data-testid="match-result"
+			>
+				<div className="match-result__content">
+					<div className="eyebrow">MATCH HISTORY</div>
+					<h2>No matches recorded yet</h2>
+					<p>
+						Complete an operation to see its time, waves, stars, and recorded
+						stats here.
+					</p>
+				</div>
+			</section>
+		);
+	}
+	const stats = statsOverride ?? snapshot.defaultStats;
+	const mapId = run.mapId;
 	const map = findMapById(mapId);
-	const stars = run?.stars ?? 5;
-	const waveStars =
-		run?.waveStars.length > 0 ? run.waveStars : [1, 2, 3, 3, 4, 4, 5, 5];
+	const stars = run.stars;
+	const waveStars = run.waveStars;
 	return (
 		<section
 			aria-label="Latest match result"
@@ -1792,8 +1814,7 @@ function MatchResultPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 						</span>
 						<h2>Mission cleared</h2>
 						<p>
-							{run?.mission ?? "Machine Massacre"} ·{" "}
-							{run?.serverLabel ?? "Missions · Chicago"}
+							{run.mission} · {run.serverLabel}
 						</p>
 					</div>
 					<div className="match-result__stamp">CLEAR</div>
@@ -1801,24 +1822,24 @@ function MatchResultPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 				<div className="match-result__score">
 					<StarRating stars={stars} />
 					<strong>{stars} / 5 stars</strong>
-					<span>Fast route bonus · ducks added to the skilled pass</span>
+					<span>Ducks are added to the earned-only skill pass</span>
 				</div>
 				<div className="match-result__metrics">
 					<span>
 						<small>TIME</small>
-						<strong>{formatDuration(run?.durationSeconds ?? 402)}</strong>
+						<strong>{formatDuration(run.durationSeconds)}</strong>
 					</span>
 					<span>
 						<small>WAVE</small>
-						<strong>{String(run?.wave ?? 8).padStart(2, "0")} / 08</strong>
+						<strong>{String(run.wave).padStart(2, "0")}</strong>
 					</span>
 					<span>
 						<small>CREDITS XP</small>
-						<strong>+{formatNumber(18_420)}</strong>
+						<strong>{formatNumber(stats.creditsCollected)}</strong>
 					</span>
 					<span>
 						<small>DUCKS</small>
-						<strong>+{run?.ducksEarned ?? 5}</strong>
+						<strong>+{run.ducksEarned}</strong>
 					</span>
 				</div>
 				<div className="match-result__lower">
@@ -1837,30 +1858,39 @@ function MatchResultPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 						</div>
 					</div>
 					<div className="match-result__mvp">
-						<div className="eyebrow">MVP BOARD</div>
+						<div className="eyebrow">OPERATION STATS</div>
 						<div className="mvp-list">
-							{MATCH_MVPS.map((player, index) => (
-								<div
-									className={"mvp-row mvp-row--" + player.tone}
-									key={player.name}
-								>
-									<span className="mvp-row__rank">0{index + 1}</span>
-									<span className="mvp-row__avatar">{player.initials}</span>
-									<span className="mvp-row__copy">
-										<strong>{player.name}</strong>
-										<small>{player.role}</small>
-									</span>
-									<span className="mvp-row__metric">
-										<strong>{player.metric}</strong>
-										<small>{player.unit}</small>
-									</span>
-								</div>
-							))}
+							{(["creditsCollected", "damage", "kills"] as const).map(
+								(key, index) => (
+									<div className="mvp-row mvp-row--gold" key={key}>
+										<span className="mvp-row__rank">0{index + 1}</span>
+										<span className="mvp-row__avatar">
+											{key === "creditsCollected"
+												? "XP"
+												: key === "damage"
+													? "DMG"
+													: "K"}
+										</span>
+										<span className="mvp-row__copy">
+											<strong>{STAT_LABELS[key]}</strong>
+											<small>Career total</small>
+										</span>
+										<span className="mvp-row__metric">
+											<strong>{formatNumber(stats[key])}</strong>
+											<small>
+												{key === "creditsCollected"
+													? "Credits XP"
+													: STAT_LABELS[key]}
+											</small>
+										</span>
+									</div>
+								)
+							)}
 						</div>
 					</div>
 				</div>
 				<div className="match-result__footer">
-					<span>Records synced · mission, wave, stats, and contracts</span>
+					<span>Operation record · time, waves, stars, and contracts</span>
 					<button
 						className="small-action"
 						onClick={() => toast.success("Party ready for another mission")}
@@ -1881,13 +1911,13 @@ function MissionContractBoard({ snapshot }: { snapshot: PortalSnapshot }) {
 	return (
 		<section
 			aria-label="Mission-specific and map-specific contracts"
-			className="panel mission-contract-board"
+			className="panel mission-contract-board contracker-shell"
 			data-testid="mission-contract-board"
 		>
 			<div className="section-heading">
 				<div>
-					<div className="eyebrow">POPULATION CONTRACTS · SERVER CATALOG</div>
-					<h2>Mission board</h2>
+					<div className="eyebrow">CONTRACKER · OPERATION BOARD</div>
+					<h2>Contracts</h2>
 				</div>
 				<span className="section-counter">
 					{snapshot.missionCatalog.length} missions ·{" "}
@@ -1895,10 +1925,8 @@ function MissionContractBoard({ snapshot }: { snapshot: PortalSnapshot }) {
 				</span>
 			</div>
 			<p className="mission-contract-board__intro">
-				The active map is detected from the TF2 map name and the live{" "}
-				<code>tf_mvm_popfile</code>. Every population file gets a clear
-				contract, a final-wave contract, and a contract for its signature
-				pressure.
+				Choose an objective, activate its contract, and earn progress toward
+				Renown rewards on every operation.
 			</p>
 			<div className="mission-contract-board__featured">
 				<div className="eyebrow">
@@ -1916,12 +1944,12 @@ function MissionContractBoard({ snapshot }: { snapshot: PortalSnapshot }) {
 								<span>{entry.waves} waves</span>
 							</div>
 							<strong>{entry.name}</strong>
-							<small>{entry.popfile}</small>
+							<small>{entry.waves}-wave operation</small>
 						</div>
 					))}
 				</div>
 			</div>
-			<div className="eyebrow">MAP SIGNATURES</div>
+			<div className="eyebrow">OPERATION OBJECTIVES</div>
 			<div className="mission-contract-board__map-contracts">
 				{snapshot.mapContracts.map((contract) => (
 					<div className="map-contract-chip" key={contract.id}>
@@ -1930,7 +1958,7 @@ function MissionContractBoard({ snapshot }: { snapshot: PortalSnapshot }) {
 					</div>
 				))}
 			</div>
-			<div className="eyebrow">ALL POPULATION FILES</div>
+			<div className="eyebrow">ALL MISSIONS</div>
 			<div className="mission-contract-board__all">
 				{snapshot.missionCatalog.map((entry) => {
 					const contractId = `mission-${entry.id.replaceAll("_", "-")}-complete`;
@@ -1950,15 +1978,14 @@ function MissionContractBoard({ snapshot }: { snapshot: PortalSnapshot }) {
 							<div>
 								<strong>{entry.name}</strong>
 								<small>
-									{entry.mapId} · {entry.popfile} · {entry.waves} waves
+									{findMapById(entry.mapId)?.label ?? entry.mapId} ·{" "}
+									{entry.waves} waves
 								</small>
 							</div>
 							<span className="mission-contract-row__goal">
 								{contract?.title ?? "Mission clear"}
 							</span>
-							<a href={entry.sourceUrl} rel="noreferrer" target="_blank">
-								POP
-							</a>
+							<span className="mission-contract-row__state">READY</span>
 						</div>
 					);
 				})}
@@ -1972,17 +1999,16 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 		<div className="content-stack">
 			<div className="page-heading">
 				<div>
-					<div className="eyebrow eyebrow--accent">SERVER TELEMETRY</div>
-					<h1>Intel</h1>
+					<div className="eyebrow eyebrow--accent">OPERATION RECORD</div>
+					<h1>Stats & Contracts</h1>
 					<p>
-						Every wave, stat, contract, star, duck, and run record is captured
-						on the server.
+						Track every wave, contract, star, duck, and match from one place.
 					</p>
 				</div>
 				<div className="heading-callout">
-					<span>SYNC STATUS</span>
-					<strong>SQLite → backend</strong>
-					<small>Activity heartbeat healthy</small>
+					<span>OPERATION STATUS</span>
+					<strong>UP TO DATE</strong>
+					<small>Your progress is saved automatically</small>
 				</div>
 			</div>
 			<MatchResultPanel snapshot={snapshot} />
@@ -1991,7 +2017,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 				<div className="section-heading">
 					<div>
 						<div className="eyebrow">CAREER STATISTICS</div>
-						<h2>Field record</h2>
+						<h2>Operation record</h2>
 					</div>
 					<span className="section-counter">{STAT_ORDER.length} metrics</span>
 				</div>
@@ -2001,10 +2027,10 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 							<small>{STAT_LABELS[key]}</small>
 							<strong>
 								{key === "timePlayedSeconds"
-									? formatDuration(DEFAULT_STATS[key])
-									: formatNumber(DEFAULT_STATS[key])}
+									? formatDuration(snapshot.defaultStats[key])
+									: formatNumber(snapshot.defaultStats[key])}
 							</strong>
-							<span>{key === "deaths" ? "keep it tidy" : "career total"}</span>
+							<span>career total</span>
 						</div>
 					))}
 				</div>
@@ -2034,11 +2060,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 								</strong>
 								<small>
 									{run.serverLabel} · {run.mapId} ·{" "}
-									{run.mode === "rift"
-										? "Mission"
-										: run.mode === "aot"
-											? "AOT"
-											: "Expedition"}
+									{run.mode === "rift" ? "Mission" : "Expedition"}
 								</small>
 							</div>
 							<span className="session-row__stats">
@@ -2064,7 +2086,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 					</span>
 				</div>
 				<div className="duck-reward-grid">
-					{DUCK_PASS_REWARDS.map((reward) => (
+					{snapshot.duckPassRewards.map((reward) => (
 						<div
 							className={`duck-reward ${reward.elite ? "is-elite" : ""}`}
 							key={reward.level}
@@ -2088,7 +2110,6 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 						</div>
 						<h2>Season contracts</h2>
 					</div>
-					<button className="text-button" type="button" />
 				</div>
 				<div className="season-contract-list">
 					{snapshot.seasonContracts.slice(0, 10).map((contract) => (
@@ -2109,15 +2130,14 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 					<Radio aria-hidden="true" />
 				</div>
 				<div>
-					<div className="eyebrow">SOURCE SERVER PIPELINE</div>
-					<h2>SQLite-first tracking</h2>
+					<div className="eyebrow">OPERATION RECORD</div>
+					<h2>Progress saved automatically</h2>
 					<p>
-						Stats, time, waves, matches, and contract progress are stored
-						locally, then sent in signed snapshots. A missed sync never loses
-						the record.
+						Your stats, contracts, match history, stars, and ducks are safe as
+						you play.
 					</p>
 				</div>
-				<span className="status-pill status-pill--expedition">ONLINE</span>
+				<span className="status-pill status-pill--expedition">READY</span>
 			</section>
 		</div>
 	);
@@ -2157,119 +2177,42 @@ function Tf2MenuButton({
 }
 
 function Tf2MenuHome({
-	mode,
-	onModeChange,
-	onQueue,
-	queueState,
+	onOpenPortal,
 	snapshot,
 }: {
-	mode: GameModeId;
-	onModeChange: (mode: GameModeId) => void;
-	onQueue: () => void;
-	queueState: boolean;
+	onOpenPortal: () => void;
 	snapshot: PortalSnapshot;
 }) {
-	const modeItems: readonly {
-		detail: string;
-		id: GameModeId;
-		icon: typeof Radio;
-		label: string;
-	}[] = [
-		{
-			detail: `${snapshot.week.map.label} · 8-wave route`,
-			icon: Zap,
-			id: "rift",
-			label: "MISSIONS",
-		},
-		{
-			detail: `${snapshot.today.map.label} · infinite waves`,
-			icon: InfinityIcon,
-			id: "expedition",
-			label: "EXPEDITIONS",
-		},
-		{
-			detail: "Normal maps · PvE breach",
-			icon: Crosshair,
-			id: "aot",
-			label: "ATTACK ON TEUFORT",
-		},
-	];
 	const onlinePlayers = snapshot.activity.reduce(
 		(total, server) => total + server.players,
 		0
 	);
 	return (
 		<section aria-labelledby="tf2-menu-home-title" className="tf2-menu-home">
-			<div className="tf2-menu-home__eyebrow">RENOWN.TF · SEASON 0</div>
-			<h1 id="tf2-menu-home-title">START PLAYING</h1>
+			<div className="tf2-menu-home__eyebrow">OPERATION 0 · ROTATION LIVE</div>
+			<h1 id="tf2-menu-home-title">PLAY</h1>
 			<p>
-				Pick a mode, join the field, and turn every MvM credit into career XP.
+				Choose an operation, assemble your mercs, and turn every MvM credit into
+				XP.
 			</p>
-			<div className="tf2-menu-home__modes">
-				{modeItems.map(({ detail, icon: Icon, id, label }) => (
-					<button
-						className={`tf2-mode-choice ${mode === id ? "is-selected" : ""}`}
-						key={id}
-						onClick={() => onModeChange(id)}
-						type="button"
-					>
-						<span className="tf2-mode-choice__icon">
-							<Icon aria-hidden="true" />
-						</span>
-						<span>
-							<strong>{label}</strong>
-							<small>{detail}</small>
-						</span>
-					</button>
-				))}
-			</div>
 			<div className="tf2-menu-home__status">
 				<span>
-					<strong>DAILY ROTATION</strong>
-					<small>{snapshot.today.map.label}</small>
+					<strong>OPERATIONS TODAY</strong>
+					<small>
+						{snapshot.dailyExpeditions.length} Expeditions · 1 Mission
+					</small>
 				</span>
 				<span>
-					<strong>WEEKLY MISSION</strong>
-					<small>{snapshot.week.mission.title}</small>
+					<strong>WEEKLY OPERATIONS</strong>
+					<small>{snapshot.weeklyMissions.length} Missions</small>
 				</span>
 				<span>
-					<strong>FIELD STATUS</strong>
+					<strong>MERC STATUS</strong>
 					<small>{onlinePlayers} mercs online</small>
 				</span>
 			</div>
-			<div className="tf2-menu-home__progression">
-				<Image
-					alt="Season badge"
-					className="tf2-menu-home__progression-badge"
-					height={54}
-					src={localBadgeAsset(
-						getSeasonLevelBadge(snapshot.progression.seasonPassLevel).imageUrl
-					)}
-					unoptimized
-					width={86}
-				/>
-				<div>
-					<span>CASUAL CURVE · SEASON XP</span>
-					<strong>
-						LVL {snapshot.progression.seasonPassLevel} ·{" "}
-						{formatNumber(snapshot.progression.seasonXp)} XP
-					</strong>
-					<ProgressBar
-						max={Math.max(
-							1,
-							snapshot.progression.seasonXpToNext -
-								snapshot.progression.seasonXpForLevel
-						)}
-						value={Math.max(
-							0,
-							snapshot.progression.seasonXp -
-								snapshot.progression.seasonXpForLevel
-						)}
-					/>
-				</div>
-			</div>
-			<button className="tf2-start-button" onClick={onQueue} type="button">
-				<span>{queueState ? "CANCEL SEARCH" : "FIND A GAME"}</span>
+			<button className="tf2-start-button" onClick={onOpenPortal} type="button">
+				<span>FIND A GAME</span>
 			</button>
 		</section>
 	);
@@ -2277,6 +2220,7 @@ function Tf2MenuHome({
 
 type RenownPortalProps = {
 	initialMode?: GameModeId;
+	initialOpen?: boolean;
 	initialTab?: PortalTab;
 };
 
@@ -2295,17 +2239,17 @@ const MODE_ROUTES: Readonly<Record<GameModeId, Route>> = {
 
 export default function RenownPortal({
 	initialMode = "rift",
+	initialOpen = false,
 	initialTab = "portal",
 }: RenownPortalProps = {}) {
 	const router = useRouter();
 	const [tab, setTab] = useState<PortalTab>(initialTab);
 	const [mode, setMode] = useState<GameModeId>(initialMode);
+	const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
 	const [snapshot, setSnapshot] = useState<PortalSnapshot>(() =>
 		getPortalSnapshot(new Date())
 	);
-	const [inventory, setInventory] = useState<TokenInventory>(
-		INITIAL_TOKEN_INVENTORY
-	);
+	const [inventory, setInventory] = useState<TokenInventory>({});
 	const [queueState, setQueueState] = useState(false);
 	const [spellShards, setSpellShards] = useState(snapshot.profile.spellShards);
 	const [spellSlot, setSpellSlot] = useState<WeaponSlot>("primary");
@@ -2313,12 +2257,19 @@ export default function RenownPortal({
 		() => new Set(snapshot.profile.ownedSpellItems)
 	);
 	const [showRoute, setShowRoute] = useState(
-		initialTab !== "portal" || initialMode !== "rift"
+		initialOpen || initialTab !== "portal" || initialMode !== "rift"
 	);
+	const [passDialog, setPassDialog] = useState<PassDialogKind | null>(null);
 	function openHome() {
 		setTab("portal");
 		setShowRoute(false);
 		router.push("/");
+	}
+	function openPortal() {
+		setTab("portal");
+		setSelectedRouteId(null);
+		setShowRoute(true);
+		router.push("/play");
 	}
 	function openTab(nextTab: PortalTab) {
 		setTab(nextTab);
@@ -2327,6 +2278,7 @@ export default function RenownPortal({
 	}
 	function openMode(nextMode: GameModeId) {
 		setMode(nextMode);
+		setSelectedRouteId(null);
 		setTab("portal");
 		setShowRoute(true);
 		router.push(MODE_ROUTES[nextMode]);
@@ -2385,13 +2337,48 @@ export default function RenownPortal({
 		void load();
 		return () => controller.abort();
 	}, []);
+	useEffect(() => {
+		if (!showRoute) {
+			return;
+		}
+		function closeOnEscape(event: KeyboardEvent) {
+			if (event.key !== "Escape") {
+				return;
+			}
+			setTab("portal");
+			setShowRoute(false);
+			router.push("/");
+		}
+		window.addEventListener("keydown", closeOnEscape);
+		return () => window.removeEventListener("keydown", closeOnEscape);
+	}, [router, showRoute]);
+	useEffect(() => {
+		if (!passDialog) {
+			return;
+		}
+		function closeOnEscape(event: KeyboardEvent) {
+			if (event.key === "Escape") {
+				setPassDialog(null);
+			}
+		}
+		window.addEventListener("keydown", closeOnEscape);
+		return () => window.removeEventListener("keydown", closeOnEscape);
+	}, [passDialog]);
 	function queue() {
-		setQueueState((current) => !current);
-		toast.success(
-			queueState
-				? "Party search cancelled"
-				: "Party search started · 4 mercs ready"
+		if (queueState) {
+			setQueueState(false);
+			toast.success("Match search cancelled");
+			return;
+		}
+		const server = snapshot.activity.find(
+			(entry) => entry.players < entry.maxPlayers && entry.connectAddress
 		);
+		if (!server) {
+			toast.error("No live Renown server is reporting an open slot");
+			return;
+		}
+		setQueueState(true);
+		window.location.href = `steam://connect/${server.connectAddress}`;
 	}
 	async function buySpell(item: SpellShopItem, slot: WeaponSlot) {
 		if (ownedSpellItems.has(item.id)) {
@@ -2454,7 +2441,14 @@ export default function RenownPortal({
 						>
 							<span className="renown-wordmark__name">renown</span>
 							<span className="renown-wordmark__inline-crown">
-								<Crown aria-hidden="true" />
+								<Image
+									alt=""
+									className="renown-wordmark__robot"
+									height={32}
+									src={ROBOT_CLASS_PORTRAIT_URL}
+									unoptimized
+									width={32}
+								/>
 							</span>
 							<span className="renown-wordmark__suffix">TF</span>
 						</button>
@@ -2468,13 +2462,6 @@ export default function RenownPortal({
 				<nav aria-label="Renown main menu" className="tf2-menu-rail">
 					<section aria-labelledby="tf2-play-label" className="tf2-menu-group">
 						<h2 id="tf2-play-label">PLAY</h2>
-						<Tf2MenuButton
-							active={tab === "portal" && !showRoute}
-							detail="Choose a mode and find a party"
-							icon={Radio}
-							label="START PLAYING"
-							onClick={openHome}
-						/>
 						<Tf2MenuButton
 							active={tab === "portal" && showRoute && mode === "rift"}
 							detail={snapshot.week.map.label}
@@ -2523,7 +2510,7 @@ export default function RenownPortal({
 						aria-labelledby="tf2-record-label"
 						className="tf2-menu-group"
 					>
-						<h2 id="tf2-record-label">FIELD RECORD</h2>
+						<h2 id="tf2-record-label">OPERATION RECORD</h2>
 						<Tf2MenuButton
 							active={tab === "intel"}
 							detail="Contracts · stats · leaderboards"
@@ -2539,7 +2526,20 @@ export default function RenownPortal({
 					className={`tf2-menu-stage ${showRoute ? "is-open" : ""}`}
 				>
 					{showRoute ? (
-						<div className="tf2-route-window">
+						<button
+							aria-label="Close dialog"
+							className="tf2-menu-stage__backdrop"
+							onClick={openHome}
+							type="button"
+						/>
+					) : null}
+					{showRoute ? (
+						<div
+							aria-label={`Renown ${tab === "portal" ? "operation browser" : tab}`}
+							aria-modal="true"
+							className="tf2-route-window"
+							role="dialog"
+						>
 							<div className="tf2-route-window__bar">
 								<span>
 									RENOWN.TF / {tab === "portal" ? "PLAY" : tab.toUpperCase()}
@@ -2554,7 +2554,9 @@ export default function RenownPortal({
 										mode={mode}
 										onModeChange={setMode}
 										onQueue={queue}
+										onRouteChange={setSelectedRouteId}
 										queueState={queueState}
+										selectedRouteId={selectedRouteId}
 										snapshot={snapshot}
 									/>
 								) : null}
@@ -2580,99 +2582,149 @@ export default function RenownPortal({
 							</div>
 						</div>
 					) : (
-						<Tf2MenuHome
-							mode={mode}
-							onModeChange={setMode}
-							onQueue={queue}
-							queueState={queueState}
-							snapshot={snapshot}
-						/>
+						<Tf2MenuHome onOpenPortal={openPortal} snapshot={snapshot} />
 					)}
 				</section>
 
-				<div className="tf2-currency-dock tf2-item-counts">
-					<span
-						aria-label={`XP ${formatNumber(snapshot.progression.careerXp)} from MvM credits`}
-						role="img"
-						title="XP · MvM credits"
-					>
-						<Image
-							alt=""
-							className="tf2-currency-dock__image tf2-currency-dock__image--cash"
-							height={18}
-							src={MVM_CASH_IMAGE_URL}
-							width={25}
-						/>
-						<strong>{formatNumber(snapshot.progression.careerXp)}</strong>
-					</span>
-					<span
-						aria-label={`Ducks ${snapshot.progression.ducks} for the skill pass`}
-						role="img"
-						title="Ducks · skill-pass currency"
-					>
-						<Image
-							alt=""
-							className="tf2-currency-dock__image tf2-currency-dock__image--ducks"
-							height={24}
-							src={DUCK_JOURNAL_IMAGE_URL}
-							unoptimized
-							width={24}
-						/>
-						<strong>{snapshot.progression.ducks}</strong>
-					</span>
-					<span
-						aria-label="Australium Bars 8 · premium currency"
-						className="tf2-currency-dock__premium"
-						role="img"
-						title="Australium Bars · premium currency"
-					>
-						<Image
-							alt=""
-							className="tf2-currency-dock__image"
-							height={20}
-							src={AUSTRALIUM_BAR_IMAGE_URL}
-							width={28}
-						/>
-						<strong>08</strong>
-					</span>
-				</div>
-				<div className="tf2-account-dock">
+				<div className="tf2-header-controls">
 					<button
-						className="user-chip"
-						onClick={() => openTab("locker")}
+						aria-label="Open notifications"
+						className="tf2-mail-button"
+						onClick={() => toast.info("No new operation notices")}
 						type="button"
 					>
-						<span className="user-chip__avatar">
-							M
+						<Radio aria-hidden="true" />
+					</button>
+					<div className="tf2-currency-dock tf2-item-counts">
+						<span
+							aria-label={`Ducks ${snapshot.progression.ducks} for the skill pass`}
+							role="img"
+							title="Ducks · skill-pass currency"
+						>
 							<Image
-								alt={`${seasonBadge.grade} level ${seasonBadge.level}`}
-								className="tf2-account-dock__badge"
+								alt=""
+								className="tf2-currency-dock__image tf2-currency-dock__image--ducks"
 								height={24}
-								src={localBadgeAsset(seasonBadge.imageUrl)}
+								src={DUCK_JOURNAL_IMAGE_URL}
 								unoptimized
 								width={24}
 							/>
+							<strong>{snapshot.progression.ducks}</strong>
 						</span>
-						<span>
-							<strong>
-								{snapshot.profile.displayName.replace("Mercenary ", "")}
-							</strong>
-							<small>
-								SEASON LVL {snapshot.progression.seasonLevel} · CAREER LVL{" "}
-								{snapshot.progression.careerLevel}
-							</small>
+						<span
+							aria-label="Australium Bars 8 · premium currency"
+							className="tf2-currency-dock__premium"
+							role="img"
+							title="Australium Bars · premium currency"
+						>
+							<Image
+								alt=""
+								className="tf2-currency-dock__image"
+								height={20}
+								src={AUSTRALIUM_BAR_IMAGE_URL}
+								width={28}
+							/>
+							<strong>0</strong>
 						</span>
-					</button>
+					</div>
+					<section
+						aria-label="Battle pass progress"
+						className="tf2-pass-dock"
+						title="Season 0 and Duck Pass progress"
+					>
+						<button
+							className="tf2-pass-dock__entry"
+							onClick={() => setPassDialog("season")}
+							type="button"
+						>
+							<span className="tf2-pass-dock__row">
+								<span>SEASON 0 PASS</span>
+								<strong>
+									{snapshot.progression.seasonPassLevel}/
+									{snapshot.progression.seasonPassMaxLevel}
+								</strong>
+							</span>
+							<ProgressBar
+								max={snapshot.progression.seasonPassMaxLevel}
+								value={snapshot.progression.seasonPassLevel}
+							/>
+						</button>
+						<button
+							className="tf2-pass-dock__entry"
+							onClick={() => setPassDialog("duck")}
+							type="button"
+						>
+							<span className="tf2-pass-dock__row">
+								<span>DUCK PASS</span>
+								<strong>
+									{snapshot.progression.duckPassLevel}/
+									{snapshot.progression.duckPassMaxLevel}
+								</strong>
+							</span>
+							<ProgressBar
+								max={snapshot.progression.duckPassMaxLevel}
+								value={snapshot.progression.duckPassLevel}
+							/>
+						</button>
+					</section>
+					<div className="tf2-account-dock">
+						<button
+							className="user-chip"
+							onClick={() => openTab("locker")}
+							type="button"
+						>
+							<span className="user-chip__avatar">
+								M
+								<Image
+									alt={`${seasonBadge.grade} level ${seasonBadge.level}`}
+									className="tf2-account-dock__badge"
+									height={24}
+									src={localBadgeAsset(seasonBadge.imageUrl)}
+									unoptimized
+									width={24}
+								/>
+							</span>
+							<span className="user-chip__identity">
+								<strong>
+									{snapshot.profile.displayName.replace("Mercenary ", "")}
+								</strong>
+								<small>
+									SEASON LVL {snapshot.progression.seasonLevel} · CAREER LVL{" "}
+									{snapshot.progression.careerLevel}
+								</small>
+							</span>
+							<span
+								aria-label={`XP ${formatNumber(snapshot.progression.careerXp)} from MvM credits`}
+								className="user-chip__progress"
+								role="img"
+								title="XP · MvM credits"
+							>
+								<span className="user-chip__xp-count">
+									<Image
+										alt=""
+										className="user-chip__xp-image"
+										height={18}
+										src={MVM_CASH_IMAGE_URL}
+										width={25}
+									/>
+									<strong>{formatNumber(snapshot.progression.careerXp)}</strong>
+								</span>
+								<ProgressBar
+									max={Math.max(
+										1,
+										snapshot.progression.seasonXpToNext -
+											snapshot.progression.seasonXpForLevel
+									)}
+									value={Math.max(
+										0,
+										snapshot.progression.seasonXp -
+											snapshot.progression.seasonXpForLevel
+									)}
+								/>
+							</span>
+						</button>
+					</div>
 				</div>
-
-				<button
-					aria-label="Open notifications"
-					className="tf2-mail-button"
-					onClick={() => toast.info("No new field notices")}
-					type="button"
-				>
-					<Radio aria-hidden="true" />
-				</button>
 
 				<footer className="tf2-footer">
 					<button
@@ -2696,7 +2748,7 @@ export default function RenownPortal({
 							<Radio aria-hidden="true" />
 						</button>
 						<button
-							onClick={() => toast.info("No new field notices")}
+							onClick={() => toast.info("No new operation notices")}
 							type="button"
 						>
 							<HeartPulse aria-hidden="true" />
@@ -2705,7 +2757,7 @@ export default function RenownPortal({
 					<button
 						className="tf2-footer__button"
 						onClick={() =>
-							toast.info("Options are coming to the field console")
+							toast.info("Options are coming to the command console")
 						}
 						type="button"
 					>
@@ -2714,13 +2766,20 @@ export default function RenownPortal({
 					<button
 						className="tf2-footer__button tf2-footer__button--wide"
 						onClick={() =>
-							toast.info("Advanced options are coming to the field console")
+							toast.info("Advanced options are coming to the command console")
 						}
 						type="button"
 					>
 						<span>⚙</span> ADV. OPTIONS
 					</button>
 				</footer>
+				{passDialog ? (
+					<PassDialog
+						kind={passDialog}
+						onClose={() => setPassDialog(null)}
+						snapshot={snapshot}
+					/>
+				) : null}
 			</div>
 		</main>
 	);
