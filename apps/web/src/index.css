@@ -3837,8 +3837,8 @@ body {
 
 .tf2-menu-home {
 	gap: 10px;
-	margin-top: 7%;
 	padding: 16px 18px 17px;
+	margin-top: 7%;
 }
 
 .tf2-menu-home__progression {
@@ -3925,6 +3925,664 @@ body {
 		url("/assets/tf2/mvm-tab.png") center / cover;
 }
 
+/* Portal destination treatment: the map is a wide Casual-style preview with
+ * the route copy living in the dark fade on the right. */
+.tf2-route-window__body .portal-screen .portal-grid {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+
+.tf2-route-window__body .portal-screen .map-panel {
+	padding: 14px;
+}
+
+.tf2-route-window__body .portal-screen .map-hero {
+	flex: 0 0 auto;
+	height: clamp(190px, 24vw, 248px);
+	min-height: 190px;
+	margin-top: 10px;
+	border-radius: var(--radius);
+}
+
+.tf2-route-window__body .portal-screen .map-hero__fade {
+	background:
+		linear-gradient(
+			90deg,
+			rgba(25, 22, 22, 0.03) 0%,
+			rgba(25, 22, 22, 0.08) 35%,
+			rgba(25, 22, 22, 0.55) 59%,
+			rgba(25, 22, 22, 0.97) 100%
+		),
+		linear-gradient(0deg, rgba(25, 22, 22, 0.6), transparent 50%);
+}
+
+.map-hero__copy {
+	position: absolute;
+	top: 50%;
+	right: clamp(18px, 4vw, 42px);
+	z-index: 3;
+	width: min(39%, 300px);
+	transform: translateY(-50%);
+}
+
+.map-hero__copy .eyebrow {
+	margin-bottom: 7px;
+	font-size: 9px;
+	color: #e56d50;
+}
+
+.map-hero__copy h3 {
+	margin: 0;
+	font-family: var(--font-tf2-build);
+	font-size: clamp(22px, 2.8vw, 34px);
+	font-weight: 900;
+	line-height: 0.96;
+	color: #f4ead4;
+	letter-spacing: -0.045em;
+	text-shadow: 2px 2px 0 rgba(25, 22, 22, 0.65);
+}
+
+.map-hero__copy p {
+	margin: 9px 0 0;
+	font-size: 10px;
+	font-weight: 800;
+	line-height: 1.35;
+	color: #e3d7be;
+}
+
+.map-hero__copy small {
+	display: block;
+	margin-top: 9px;
+	font-size: 8px;
+	font-weight: 900;
+	color: #c8bda8;
+	letter-spacing: 0.13em;
+}
+
+/* The result surface combines the clear stamp, five-star score, wave-by-wave
+ * rating strip, and MVP board into one post-match screen. */
+.match-result {
+	position: relative;
+	min-height: 450px;
+	padding: 0;
+	overflow: hidden;
+	background: #292526;
+	border-radius: var(--radius);
+	isolation: isolate;
+}
+
+.match-result__image,
+.match-result__shade {
+	position: absolute;
+	inset: 0;
+}
+
+.match-result__image {
+	z-index: -2;
+}
+
+.match-result__image img {
+	object-fit: cover;
+	filter: saturate(0.68) contrast(1.08) sepia(0.16);
+}
+
+.match-result__shade {
+	z-index: -1;
+	background:
+		linear-gradient(
+			90deg,
+			rgba(41, 37, 38, 0.96) 0%,
+			rgba(41, 37, 38, 0.8) 42%,
+			rgba(41, 37, 38, 0.44) 72%,
+			rgba(41, 37, 38, 0.78) 100%
+		),
+		linear-gradient(0deg, rgba(41, 37, 38, 0.96), transparent 42%);
+}
+
+.match-result__content {
+	display: grid;
+	gap: 15px;
+	min-height: 450px;
+	padding: 21px 22px 17px;
+}
+
+.match-result__topline,
+.match-result__footer {
+	display: flex;
+	gap: 15px;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.match-result__topline h2 {
+	margin: 5px 0 0;
+	font-family: var(--font-tf2-build);
+	font-size: clamp(28px, 3.2vw, 43px);
+	font-weight: 900;
+	line-height: 0.9;
+	color: #f4ead4;
+	letter-spacing: -0.05em;
+	text-shadow: 2px 3px 0 rgba(41, 37, 38, 0.65);
+}
+
+.match-result__topline p {
+	margin: 8px 0 0;
+	font-size: 10px;
+	font-weight: 760;
+	color: #c8bda8;
+}
+
+.match-result__stamp {
+	flex: 0 0 auto;
+	padding: 8px 10px 7px;
+	font-family: var(--font-tf2-build);
+	font-size: 12px;
+	font-weight: 900;
+	color: #292526;
+	background: #d4a017;
+	box-shadow: 3px 3px 0 rgba(41, 37, 38, 0.75);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+
+.match-result__score {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 11px;
+	align-items: center;
+}
+
+.match-result__score .star-rating svg {
+	width: 19px;
+	height: 19px;
+}
+
+.match-result__score > strong {
+	font-family: var(--font-tf2-build);
+	font-size: 12px;
+	color: #f4ead4;
+}
+
+.match-result__score > span {
+	width: 100%;
+	font-size: 9px;
+	font-weight: 750;
+	color: #c8bda8;
+}
+
+.match-result__metrics {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 1px;
+	background: rgba(235, 226, 202, 0.22);
+}
+
+.match-result__metrics > span {
+	display: grid;
+	gap: 4px;
+	padding: 10px 12px 9px;
+	background: rgba(41, 37, 38, 0.76);
+}
+
+.match-result__metrics small,
+.mvp-row__metric small {
+	font-size: 8px;
+	font-weight: 900;
+	color: #c8bda8;
+	letter-spacing: 0.12em;
+}
+
+.match-result__metrics strong {
+	font-family: var(--font-tf2-build);
+	font-size: 17px;
+	font-weight: 900;
+	color: #f4ead4;
+}
+
+.match-result__metrics > span:nth-child(3) strong {
+	color: #e4bb5c;
+}
+
+.match-result__metrics > span:nth-child(4) strong {
+	color: #d4a017;
+}
+
+.match-result__lower {
+	display: grid;
+	grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.2fr);
+	gap: 18px;
+	align-items: start;
+}
+
+.match-result__waves,
+.match-result__mvp {
+	min-width: 0;
+}
+
+.match-result__wave-list {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.match-result__wave {
+	display: grid;
+	gap: 5px;
+	padding: 7px 6px 6px;
+	background: rgba(41, 37, 38, 0.66);
+	border-radius: var(--radius-sm);
+}
+
+.match-result__wave b {
+	font-size: 8px;
+	color: #ebe2ca;
+}
+
+.match-result__wave .star-rating {
+	gap: 1px;
+}
+
+.match-result__wave .star-rating svg {
+	width: 9px;
+	height: 9px;
+}
+
+.mvp-list {
+	display: grid;
+	gap: 5px;
+	margin-top: 8px;
+}
+
+.mvp-row {
+	display: grid;
+	grid-template-columns: 22px 29px minmax(0, 1fr) auto;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+	padding: 6px 8px 6px 6px;
+	background: rgba(41, 37, 38, 0.7);
+	border-radius: var(--radius-sm);
+}
+
+.mvp-row--gold {
+	background: rgba(137, 103, 39, 0.72);
+}
+
+.mvp-row--blue {
+	background: rgba(42, 77, 106, 0.72);
+}
+
+.mvp-row--red {
+	background: rgba(113, 55, 47, 0.72);
+}
+
+.mvp-row__rank {
+	font-size: 8px;
+	font-weight: 900;
+	color: #c8bda8;
+}
+
+.mvp-row__avatar {
+	display: grid;
+	place-items: center;
+	width: 29px;
+	height: 29px;
+	font-size: 8px;
+	font-weight: 900;
+	color: #292526;
+	background: #f0e4c9;
+	border-radius: 50%;
+}
+
+.mvp-row--blue .mvp-row__avatar {
+	background: #8cc1ed;
+}
+
+.mvp-row--red .mvp-row__avatar {
+	background: #e0785d;
+}
+
+.mvp-row__copy,
+.mvp-row__metric {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+
+.mvp-row__copy strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--font-tf2-build);
+	font-size: 11px;
+	color: #f4ead4;
+	white-space: nowrap;
+}
+
+.mvp-row__copy small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 7px;
+	font-weight: 900;
+	color: #c8bda8;
+	white-space: nowrap;
+}
+
+.mvp-row__metric {
+	text-align: right;
+}
+
+.mvp-row__metric strong {
+	font-family: var(--font-tf2-build);
+	font-size: 12px;
+	color: #f4ead4;
+}
+
+.match-result__footer {
+	align-items: center;
+	padding-top: 7px;
+	border-top: 1px solid rgba(235, 226, 202, 0.17);
+}
+
+.match-result__footer > span {
+	font-size: 8px;
+	font-weight: 800;
+	color: #c8bda8;
+}
+
+/* Mann Co. uses the dense featured-item rhythm of a game item shop: a strong
+ * feature tile, category rail, and image-led product cards. */
+.shop-catalog {
+	display: grid;
+	gap: 10px;
+}
+
+.shop-catalog__heading {
+	display: flex;
+	gap: 14px;
+	align-items: end;
+	justify-content: space-between;
+}
+
+.shop-catalog__heading h2 {
+	margin: 4px 0 0;
+	font-family: var(--font-tf2-build);
+	font-size: 22px;
+	font-weight: 900;
+	color: #f3e8cf;
+	letter-spacing: -0.05em;
+}
+
+.shop-catalog__filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	align-items: center;
+	justify-content: end;
+}
+
+.shop-catalog__filters span {
+	padding: 6px 8px 5px;
+	font-size: 8px;
+	font-weight: 900;
+	color: #c8bda8;
+	letter-spacing: 0.1em;
+	background: rgba(235, 226, 202, 0.08);
+	border-radius: 999px;
+}
+
+.shop-catalog__filters span.is-active {
+	color: #292526;
+	background: #ebe2ca;
+}
+
+.shop-feature {
+	position: relative;
+	min-height: 172px;
+	overflow: hidden;
+	background:
+		linear-gradient(105deg, rgba(122, 80, 36, 0.94), rgba(41, 37, 38, 0.93) 62%),
+		url("/assets/tf2/background-mvm.png") center / cover;
+}
+
+.shop-feature::after {
+	position: absolute;
+	right: 11%;
+	bottom: -50px;
+	width: 180px;
+	height: 180px;
+	content: "";
+	background: rgba(224, 176, 74, 0.13);
+	border-radius: 50%;
+	box-shadow: 0 0 70px rgba(224, 176, 74, 0.2);
+}
+
+.shop-feature__copy,
+.shop-feature__seal {
+	position: relative;
+	z-index: 1;
+}
+
+.shop-feature__seal {
+	background: radial-gradient(
+		circle,
+		rgba(245, 205, 116, 0.42),
+		rgba(216, 164, 65, 0.08) 65%
+	);
+	border: 0;
+	box-shadow: 0 0 45px rgba(216, 164, 65, 0.24);
+}
+
+.shop-grid {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.shop-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-height: 245px;
+	padding: 0;
+	overflow: hidden;
+	background: linear-gradient(
+		160deg,
+		rgba(84, 75, 65, 0.95),
+		rgba(41, 37, 38, 0.98)
+	);
+	border-radius: var(--radius);
+}
+
+.shop-card__visual {
+	position: relative;
+	display: grid;
+	flex: 0 0 116px;
+	place-items: center;
+	width: 100%;
+	height: 116px;
+	overflow: hidden;
+	background: radial-gradient(
+		circle at 50% 36%,
+		rgba(235, 226, 202, 0.17),
+		transparent 68%
+	);
+	border: 0;
+	border-radius: 0;
+}
+
+.shop-card__visual::after {
+	position: absolute;
+	right: 12px;
+	bottom: 9px;
+	left: 12px;
+	height: 2px;
+	content: "";
+	background: rgba(235, 226, 202, 0.18);
+}
+
+.shop-card--australium .shop-card__visual {
+	background: radial-gradient(
+		circle at 50% 38%,
+		rgba(216, 164, 65, 0.42),
+		rgba(216, 164, 65, 0.06) 70%
+	);
+}
+
+.shop-card--season-pass .shop-card__visual {
+	background: radial-gradient(
+		circle at 50% 35%,
+		rgba(237, 109, 74, 0.34),
+		rgba(237, 109, 74, 0.06) 72%
+	);
+}
+
+.shop-card--cosmetic .shop-card__visual {
+	background: radial-gradient(
+		circle at 50% 35%,
+		rgba(201, 90, 217, 0.27),
+		rgba(201, 90, 217, 0.05) 72%
+	);
+}
+
+.shop-card__visual-image {
+	position: relative;
+	z-index: 1;
+	object-fit: contain;
+	filter: drop-shadow(0 7px 8px rgba(25, 22, 22, 0.55));
+}
+
+.shop-card__visual-image--bars {
+	width: 145px;
+	height: 88px;
+	transform: rotate(-7deg);
+}
+
+.shop-card__visual-image--badge {
+	width: 124px;
+	height: 88px;
+	mix-blend-mode: screen;
+}
+
+.shop-card__visual-icon {
+	position: relative;
+	z-index: 1;
+	width: 46px;
+	height: 46px;
+	color: #f1d174;
+	filter: drop-shadow(0 0 13px rgba(241, 209, 116, 0.32));
+	stroke-width: 1.6;
+}
+
+.shop-card--cosmetic:nth-child(2n) .shop-card__visual-icon {
+	color: #9fcaff;
+	filter: drop-shadow(0 0 13px rgba(159, 202, 255, 0.32));
+}
+
+.shop-card__visual-label {
+	position: absolute;
+	top: 9px;
+	left: 12px;
+	z-index: 2;
+	padding: 4px 5px 3px;
+	font-size: 8px !important;
+	font-weight: 900 !important;
+	color: #292526 !important;
+	letter-spacing: 0.08em;
+	background: #ebe2ca;
+	border-radius: 3px;
+}
+
+.shop-card--australium .shop-card__visual-label {
+	background: #e4bb5c;
+}
+
+.shop-card--season-pass .shop-card__visual-label {
+	background: #e0785d;
+}
+
+.shop-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	padding: 10px 13px 12px;
+}
+
+.shop-card__body .eyebrow {
+	font-size: 8px;
+}
+
+.shop-card h2 {
+	font-family: var(--font-tf2-build);
+	font-size: 16px;
+	font-weight: 900;
+	color: #f3e8cf;
+}
+
+.shop-card p {
+	min-height: 38px;
+	font-size: 9px;
+	line-height: 1.4;
+	color: #c8bda8;
+}
+
+.shop-card__footer {
+	padding-top: 7px;
+	margin-top: auto;
+	border-top: 1px solid rgba(235, 226, 202, 0.14);
+}
+
+.shop-card__footer > span {
+	font-family: var(--font-tf2-build);
+	font-size: 13px;
+	font-weight: 900;
+	color: #f3e8cf;
+}
+
+.shop-card__footer .small-action {
+	min-height: 28px;
+	padding-inline: 10px;
+}
+
+@media (max-width: 760px) {
+	.map-hero__copy {
+		right: 16px;
+		width: 50%;
+	}
+
+	.match-result__content {
+		padding: 16px;
+	}
+
+	.match-result__lower {
+		grid-template-columns: 1fr;
+		gap: 13px;
+	}
+
+	.shop-catalog__heading {
+		flex-direction: column;
+		align-items: start;
+	}
+
+	.shop-catalog__filters {
+		justify-content: start;
+	}
+
+	.shop-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 520px) {
+	.match-result__metrics {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.shop-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
 .tf2-route-window__body .portal-screen {
 	height: auto;
 	min-height: 100%;
@@ -3954,8 +4612,8 @@ body {
 
 .tf2-route-window__body .portal-screen .isometric-map__screenshot {
 	z-index: 0;
-	opacity: 0.72;
 	mix-blend-mode: normal;
+	opacity: 0.72;
 	filter: saturate(0.7) contrast(1.04) sepia(0.12);
 }
 
@@ -4032,8 +4690,8 @@ body {
 	font-size: 8px;
 	font-weight: 900;
 	color: #ebe2ca;
-	letter-spacing: 0.12em;
 	text-transform: uppercase;
+	letter-spacing: 0.12em;
 	text-shadow: 1px 1px 0 #292526;
 }
 
@@ -4071,8 +4729,8 @@ body {
 
 .tf2-brand-lockup__row {
 	display: flex;
-	align-items: center;
 	gap: 10px;
+	align-items: center;
 }
 
 .tf2-beta-badge {
@@ -4081,10 +4739,10 @@ body {
 	font-weight: 900;
 	line-height: 1;
 	color: #292526;
-	background: #d4a017;
-	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	letter-spacing: 0.12em;
 	text-shadow: none;
+	background: #d4a017;
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 }
 
 .tf2-account-dock .user-chip__avatar {
@@ -4124,8 +4782,8 @@ body {
 .tf2-menu-button-shadow {
 	display: block;
 	width: 100%;
-	border-radius: var(--radius-sm);
 	background: rgba(41, 37, 38, 0.46);
+	border-radius: var(--radius-sm);
 	box-shadow: 0 4px 0 rgba(41, 37, 38, 0.78);
 }
 
@@ -4169,9 +4827,9 @@ body {
 	z-index: 2;
 	width: min(55vw, 720px);
 	height: calc(100% - 16px);
-	filter: drop-shadow(-22px 14px 28px rgba(24, 21, 20, 0.8));
 	mix-blend-mode: normal;
 	opacity: 0.72;
+	filter: drop-shadow(-22px 14px 28px rgba(24, 21, 20, 0.8));
 }
 
 .tf2-brand-lockup {
@@ -4194,19 +4852,22 @@ body {
 }
 
 .tf2-brand-lockup .renown-wordmark__suffix {
-	margin-left: 3px;
+	margin-left: 0;
 }
 
 .tf2-brand-lockup .renown-wordmark__inline-crown {
-	position: absolute;
-	top: -0.34em;
-	left: 50%;
+	position: static;
 	z-index: 2;
 	width: 0.78em;
 	height: 0.78em;
-	margin: 0;
+	margin: 0 -0.39em;
+	vertical-align: middle;
+	color: #292526;
 	pointer-events: none;
-	transform: translateX(-50%) rotate(-5deg);
+	background: #dc6450;
+	border-radius: 50%;
+	box-shadow: 2px 2px 0 rgba(41, 37, 38, 0.72);
+	transform: translateY(-1px) rotate(-5deg);
 }
 
 .tf2-brand-lockup .renown-wordmark__mark {
@@ -4234,8 +4895,8 @@ body {
 	left: clamp(28px, 7vw, 104px);
 	z-index: 5;
 	display: grid;
-	width: min(31vw, 390px);
 	gap: 24px;
+	width: min(31vw, 390px);
 }
 
 .tf2-menu-group {
@@ -4270,8 +4931,8 @@ body {
 .tf2-footer__icons button,
 .tf2-mail-button,
 .tf2-route-window__bar button {
-	cursor: pointer;
 	font-family: var(--font-tf2-build);
+	cursor: pointer;
 }
 
 .tf2-menu-button {
@@ -4288,10 +4949,10 @@ body {
 	background: linear-gradient(180deg, #ebe2ca 0%, #c5bba5 48%, #9a9080 100%);
 	border: 1px solid #292526;
 	border-radius: var(--radius-sm);
-	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	box-shadow:
 		inset 0 1px 0 rgba(255, 255, 255, 0.48),
 		inset 0 -2px 0 rgba(41, 37, 38, 0.24);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	transition:
 		transform 140ms ease-out,
 		background 140ms ease-out,
@@ -4350,19 +5011,19 @@ body {
 
 .tf2-menu-button__copy strong {
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: 14px;
 	font-weight: 900;
 	line-height: 1;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
 .tf2-menu-button__copy small {
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: 8px;
 	font-weight: 700;
 	line-height: 1;
-	text-overflow: ellipsis;
 	text-transform: uppercase;
 	white-space: nowrap;
 	opacity: 0.72;
@@ -4470,8 +5131,8 @@ body {
 	background: linear-gradient(180deg, #ebe2ca, #a9a08f);
 	border: 1px solid #292526;
 	border-radius: var(--radius-sm);
-	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	transition:
 		transform 140ms ease-out,
 		background 140ms ease-out;
@@ -4510,17 +5171,17 @@ body {
 
 .tf2-mode-choice strong {
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: 12px;
 	font-weight: 900;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
 .tf2-mode-choice small {
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: 8px;
 	font-weight: 800;
-	text-overflow: ellipsis;
 	text-transform: uppercase;
 	white-space: nowrap;
 	opacity: 0.68;
@@ -4549,10 +5210,10 @@ body {
 
 .tf2-menu-home__status small {
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: 9px;
 	font-weight: 800;
 	color: #ebe2ca;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
@@ -4568,10 +5229,10 @@ body {
 	background: linear-gradient(180deg, #5e9631, #4c6b22 58%, #354b18);
 	border: 1px solid #ebe2ca;
 	border-radius: var(--radius-sm);
-	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	box-shadow:
 		inset 0 1px 0 rgba(235, 226, 202, 0.45),
 		0 2px 0 rgba(41, 37, 38, 0.5);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	transition:
 		transform 140ms ease-out,
 		background 140ms ease-out;
@@ -4591,10 +5252,10 @@ body {
 	flex-direction: column;
 	height: 100%;
 	min-height: 0;
+	overflow: hidden;
 	background: rgba(41, 37, 38, 0.9);
 	border: 1px solid rgba(235, 226, 202, 0.45);
 	border-radius: var(--radius-md);
-	overflow: hidden;
 	box-shadow: 0 14px 40px rgba(41, 37, 38, 0.38);
 }
 
@@ -4748,8 +5409,8 @@ body {
 	background: linear-gradient(180deg, #ebe2ca, #9a9080);
 	border: 1px solid #292526;
 	border-radius: var(--radius-sm);
-	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 	transition:
 		transform 140ms ease-out,
 		background 140ms ease-out;
@@ -4863,8 +5524,8 @@ body {
 	.tf2-menu-rail {
 		top: 105px;
 		left: 18px;
-		width: min(315px, calc(100vw - 36px));
 		gap: 12px;
+		width: min(315px, calc(100vw - 36px));
 	}
 
 	.tf2-menu-group {
@@ -4877,9 +5538,9 @@ body {
 	}
 
 	.tf2-menu-button {
-		min-height: 40px;
 		grid-template-columns: 22px minmax(0, 1fr);
 		gap: 6px;
+		min-height: 40px;
 		padding: 5px 8px 5px 7px;
 	}
 
@@ -4901,8 +5562,8 @@ body {
 	}
 
 	.tf2-menu-group__split .tf2-menu-button {
-		min-height: 38px;
 		grid-template-columns: 19px minmax(0, 1fr);
+		min-height: 38px;
 		padding-inline: 5px;
 	}
 
@@ -5093,10 +5754,10 @@ body {
 
 .tf2-menu-home__progression strong {
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: 10px;
 	font-weight: 900;
 	color: #ebe2ca;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
@@ -5160,6 +5821,28 @@ body {
 	background:
 		linear-gradient(90deg, rgba(117, 107, 94, 0.94), rgba(46, 43, 42, 0.92)),
 		url("/assets/tf2/mvm-tab.png") center / cover;
+}
+
+/* The account avatar is a clean round portrait; the level badge remains the
+ * only layered ornament in the lower-right corner. */
+.tf2-account-dock .user-chip__avatar {
+	border: 0 !important;
+	border-radius: 50%;
+	box-shadow: none;
+}
+
+.tf2-currency-dock {
+	gap: 12px;
+	font-size: 14px;
+	font-weight: 900;
+}
+
+.tf2-currency-dock b {
+	font-size: 10px;
+}
+
+.tf2-mail-button {
+	right: clamp(480px, 38vw, 600px);
 }
 
 .renown-wordmark,
@@ -5302,8 +5985,8 @@ body {
 	}
 
 	.activity-grid {
-		height: calc(100% - 25px);
 		gap: 6px;
+		height: calc(100% - 25px);
 	}
 
 	.activity-card {
@@ -5362,8 +6045,8 @@ body {
 	grid-template-columns: minmax(250px, 0.9fr) minmax(300px, 1.1fr);
 	gap: 14px;
 	align-items: stretch;
-	margin: 14px 0 18px;
 	padding: 12px;
+	margin: 14px 0 18px;
 	background:
 		linear-gradient(135deg, rgba(126, 160, 255, 0.08), transparent 42%), #101820;
 	border: 1px solid rgba(126, 160, 255, 0.18);
@@ -5399,26 +6082,26 @@ body {
 }
 
 .season-badge-current strong {
-	color: #e5edf7;
 	font-family: var(--font-tf2), sans-serif;
 	font-size: 16px;
+	color: #e5edf7;
 	letter-spacing: 0.02em;
 }
 
 .season-badge-current small {
 	max-width: 260px;
-	color: #8995a5;
 	font-size: 9px;
 	line-height: 1.45;
+	color: #8995a5;
 }
 
 .season-badge-current a {
 	display: inline-flex;
-	align-items: center;
 	gap: 4px;
+	align-items: center;
 	width: fit-content;
-	color: #82aaff;
 	font-size: 9px;
+	color: #82aaff;
 	text-decoration: none;
 }
 
@@ -5437,25 +6120,25 @@ body {
 	gap: 8px;
 	align-content: center;
 	min-width: 0;
-	margin: 0;
 	padding: 0;
+	margin: 0;
 	border: 0;
 }
 
 .season-badge-milestone {
 	display: grid;
-	justify-items: center;
 	gap: 3px;
+	justify-items: center;
 	padding: 5px 4px 4px;
-	opacity: 0.45;
-	border: 1px solid rgba(132, 145, 168, 0.12);
 	background: rgba(4, 8, 13, 0.36);
+	border: 1px solid rgba(132, 145, 168, 0.12);
+	opacity: 0.45;
 }
 
 .season-badge-milestone.is-earned {
-	opacity: 1;
 	border-color: rgba(126, 160, 255, 0.34);
 	box-shadow: inset 0 0 16px rgba(126, 160, 255, 0.06);
+	opacity: 1;
 }
 
 .season-badge-milestone img {
@@ -5465,8 +6148,8 @@ body {
 }
 
 .season-badge-milestone span {
-	color: #778397;
 	font-size: 8px;
+	color: #778397;
 	letter-spacing: 0.1em;
 }
 
@@ -5500,7 +6183,6 @@ body {
 
 .renown-app {
 	position: relative;
-	isolation: isolate;
 	height: 100dvh;
 	min-height: 560px;
 	overflow: hidden;
@@ -5517,6 +6199,7 @@ body {
 		url("https://wiki.teamfortress.com/w/images/f/f1/Background_mvm_widescreen.png");
 	background-position: center;
 	background-size: cover;
+	isolation: isolate;
 }
 
 .renown-app::before {
@@ -5551,9 +6234,9 @@ body {
 	pointer-events: none;
 	content: "";
 	background: var(--renown-character-art) no-repeat right bottom / contain;
-	filter: drop-shadow(-18px 9px 22px rgba(0, 0, 0, 0.7));
 	mix-blend-mode: screen;
 	opacity: 0.55;
+	filter: drop-shadow(-18px 9px 22px rgba(0, 0, 0, 0.7));
 }
 
 .renown-app--halloween {
@@ -5573,10 +6256,10 @@ body {
 	display: block;
 	max-width: 620px;
 	margin-top: 5px;
-	color: #d9bca4;
 	font-size: 10px;
 	font-style: italic;
 	line-height: 1.25;
+	color: #d9bca4;
 }
 
 .renown-app--summer {
@@ -5628,8 +6311,8 @@ body {
 }
 
 .renown-topbar {
-	height: 72px;
 	grid-template-columns: 220px minmax(0, 1fr) auto;
+	height: 72px;
 	background: linear-gradient(
 		180deg,
 		rgba(85, 102, 117, 0.96),
@@ -5768,9 +6451,9 @@ body {
 }
 
 .renown-body {
+	grid-template-columns: 236px minmax(0, 1fr);
 	height: calc(100dvh - 72px);
 	min-height: 0;
-	grid-template-columns: 236px minmax(0, 1fr);
 	overflow: hidden;
 }
 
@@ -5814,8 +6497,8 @@ body {
 .renown-content {
 	height: 100%;
 	min-height: 0;
-	overflow: hidden;
 	padding: 18px 30px 20px;
+	overflow: hidden;
 	background: linear-gradient(
 		90deg,
 		rgba(15, 21, 28, 0.6),
@@ -5933,9 +6616,9 @@ body {
 
 .portal-grid {
 	grid-template-columns: minmax(0, 1.42fr) minmax(292px, 0.72fr);
+	gap: 10px;
 	height: 100%;
 	min-height: 0;
-	gap: 10px;
 }
 
 .panel {
@@ -5973,9 +6656,9 @@ body {
 }
 
 .isometric-map {
+	flex: 1;
 	height: auto;
 	min-height: 0;
-	flex: 1;
 	margin-top: 8px;
 	background-color: #3b4853;
 	border-color: rgba(180, 193, 199, 0.38);
@@ -6042,8 +6725,8 @@ body {
 	font-family: "TF2 Build", "TF2", var(--font-tf2), sans-serif;
 	font-size: 13px;
 	font-weight: 900;
-	letter-spacing: 0.035em;
 	text-transform: uppercase;
+	letter-spacing: 0.035em;
 	background: linear-gradient(180deg, #e47a55, #a33d31 60%, #7e2d26);
 	border: 1px solid #ffad79;
 	box-shadow:
@@ -6068,11 +6751,11 @@ body {
 }
 
 .activity-grid {
+	grid-template-columns: repeat(3, minmax(220px, 1fr));
 	height: calc(100% - 31px);
 	min-height: 0;
-	overflow: auto;
-	grid-template-columns: repeat(3, minmax(220px, 1fr));
 	padding-bottom: 2px;
+	overflow: auto;
 }
 
 .activity-card {
@@ -6096,8 +6779,8 @@ body {
 .content-stack {
 	height: 100%;
 	min-height: 0;
-	overflow-y: auto;
 	padding-right: 8px;
+	overflow-y: auto;
 	scrollbar-color: #d16b4a #1f2a34;
 }
 
@@ -6205,9 +6888,9 @@ body {
 	}
 
 	.renown-body {
+		grid-template-columns: 1fr;
 		height: auto;
 		min-height: calc(100dvh - 72px);
-		grid-template-columns: 1fr;
 		overflow: visible;
 	}
 
@@ -6218,14 +6901,14 @@ body {
 	.renown-content {
 		height: auto;
 		min-height: calc(100dvh - 72px);
-		overflow: visible;
 		padding: 90px 12px 22px;
+		overflow: visible;
 	}
 
 	.portal-screen {
+		grid-template-rows: auto auto auto minmax(390px, auto) 220px;
 		height: auto;
 		min-height: calc(100dvh - 162px);
-		grid-template-rows: auto auto auto minmax(390px, auto) 220px;
 		overflow: visible;
 	}
 
@@ -6254,8 +6937,8 @@ body {
 	.content-stack {
 		height: auto;
 		max-height: none;
-		overflow: visible;
 		padding-right: 0;
+		overflow: visible;
 	}
 }
 
@@ -6368,8 +7051,8 @@ body {
 	}
 
 	.activity-grid {
-		height: calc(100% - 25px);
 		gap: 6px;
+		height: calc(100% - 25px);
 	}
 
 	.activity-card {
@@ -6439,14 +7122,14 @@ body {
 	.renown-content {
 		height: 100%;
 		min-height: 0;
-		overflow: hidden;
 		padding: 82px 12px 12px;
+		overflow: hidden;
 	}
 
 	.portal-screen {
+		grid-template-rows: auto 38px 44px minmax(0, 1fr) 106px;
 		height: 100%;
 		min-height: 0;
-		grid-template-rows: auto 38px 44px minmax(0, 1fr) 106px;
 		overflow: hidden;
 	}
 
@@ -6456,10 +7139,10 @@ body {
 
 	.portal-grid {
 		grid-template-columns: 1fr;
-		min-height: 0;
-		overflow-y: auto;
 		align-content: start;
+		min-height: 0;
 		padding-right: 3px;
+		overflow-y: auto;
 	}
 
 	.map-panel,
@@ -6489,27 +7172,27 @@ body {
 .spell-free-shop__intro {
 	max-width: 730px;
 	margin: 8px 0 12px;
-	color: #c7cbd2;
 	font-size: 11px;
 	line-height: 1.5;
+	color: #c7cbd2;
 }
 
 .spell-shop-slots {
 	display: flex;
-	align-items: center;
 	gap: 5px;
-	margin-bottom: 10px;
+	align-items: center;
 	padding: 0;
+	margin-bottom: 10px;
 	border: 0;
 }
 
 .spell-shop-slots button {
 	min-height: 24px;
 	padding: 3px 8px;
-	color: #c6b5cf;
 	font-family: "TF2 Build", "TF2", var(--font-tf2), sans-serif;
 	font-size: 9px;
 	font-weight: 900;
+	color: #c6b5cf;
 	text-transform: uppercase;
 	background: rgba(22, 25, 31, 0.66);
 	border: 1px solid rgba(191, 164, 204, 0.34);
@@ -6524,16 +7207,16 @@ body {
 
 .spell-shop-slots small {
 	margin-left: auto;
-	color: #9c98a4;
 	font-size: 9px;
+	color: #9c98a4;
 }
 
 .spell-shard-balance {
 	padding: 7px 10px;
-	color: #efd6ff;
 	font-family: "TF2 Build", "TF2", var(--font-tf2), sans-serif;
 	font-size: 11px;
 	font-weight: 900;
+	color: #efd6ff;
 	background: rgba(105, 61, 139, 0.42);
 	border: 1px solid rgba(201, 157, 230, 0.58);
 }
@@ -6543,8 +7226,8 @@ body {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 8px;
 	max-height: 315px;
-	overflow-y: auto;
 	padding-right: 4px;
+	overflow-y: auto;
 }
 
 .spell-shop-card {
@@ -6578,32 +7261,32 @@ body {
 }
 
 .spell-shop-card__body h3 {
-	overflow: hidden;
 	margin: 0;
-	color: #f1e8f5;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	font-family: "TF2 Build", "TF2", var(--font-tf2), sans-serif;
 	font-size: 13px;
 	font-weight: 900;
-	text-overflow: ellipsis;
+	color: #f1e8f5;
 	white-space: nowrap;
 }
 
 .spell-shop-card__body p {
 	display: -webkit-box;
-	overflow: hidden;
+	-webkit-box-orient: vertical;
 	margin: 0;
-	color: #aeb2bd;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
 	font-size: 9px;
 	line-height: 1.4;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
+	color: #aeb2bd;
 }
 
 .spell-shop-card__body code {
 	overflow: hidden;
-	color: #d6afed;
-	font-size: 8px;
 	text-overflow: ellipsis;
+	font-size: 8px;
+	color: #d6afed;
 	white-space: nowrap;
 }
 
@@ -6617,9 +7300,9 @@ body {
 }
 
 .spell-shop-card__footer > span {
-	color: #e8c5f6;
 	font-size: 9px;
 	font-weight: 800;
+	color: #e8c5f6;
 }
 
 .spell-shop-card .small-action {
@@ -6732,8 +7415,8 @@ body {
 
 	.event-banner__copy strong {
 		overflow: hidden;
-		font-size: 10px;
 		text-overflow: ellipsis;
+		font-size: 10px;
 		white-space: nowrap;
 	}
 
@@ -6748,9 +7431,9 @@ body {
 	.mode-tabs {
 		display: flex;
 		gap: 4px;
+		padding-bottom: 2px;
 		margin: 0;
 		overflow-x: auto;
-		padding-bottom: 2px;
 		scroll-snap-type: x mandatory;
 	}
 
@@ -6771,9 +7454,9 @@ body {
 
 	.page-heading p,
 	.seasonal-announcement {
-		overflow: hidden;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
+		overflow: hidden;
 		-webkit-line-clamp: 2;
 	}
 }
@@ -7071,6 +7754,43 @@ body {
 
 /* Last-pass TF2 shell skin. Keep this block at the end so the older portal
  * skin cannot restore card borders or external image dependencies. */
+/* Final route overrides are kept beside the last shell pass so older
+ * dashboard rules cannot turn the portal preview back into a square split. */
+.tf2-route-window__body .portal-screen > .portal-grid {
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	height: auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.tf2-route-window__body .portal-screen .map-panel,
+.tf2-route-window__body .portal-screen .mission-panel {
+	min-height: 0;
+}
+
+.tf2-route-window__body .portal-screen .map-hero {
+	flex: 0 0 auto;
+	height: clamp(190px, 24vw, 248px);
+	min-height: 190px;
+}
+
+.tf2-route-window__body .portal-screen .map-hero__fade {
+	background:
+		linear-gradient(
+			90deg,
+			rgba(25, 22, 22, 0.03) 0%,
+			rgba(25, 22, 22, 0.08) 35%,
+			rgba(25, 22, 22, 0.55) 59%,
+			rgba(25, 22, 22, 0.97) 100%
+		),
+		linear-gradient(0deg, rgba(25, 22, 22, 0.6), transparent 50%);
+}
+
+.tf2-route-window__body .portal-screen .match-result {
+	min-height: 450px;
+}
+
 .tf2-menu-group,
 .tf2-menu-home,
 .tf2-route-window,
@@ -7130,8 +7850,8 @@ body {
 
 .tf2-menu-home {
 	gap: 10px;
-	margin-top: 7%;
 	padding: 16px 18px 17px;
+	margin-top: 7%;
 }
 
 .tf2-brand-lockup .renown-wordmark__mark {

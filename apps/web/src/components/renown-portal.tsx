@@ -4,6 +4,7 @@ import { env } from "@renown/env/web";
 import type {
 	GameModeId,
 	PortalSnapshot,
+	ShopItem,
 	SpellShopItem,
 	StatKey,
 	TokenKind,
@@ -16,10 +17,9 @@ import {
 	DEFAULT_STATS,
 	DUCK_PASS_REWARDS,
 	findMapById,
-	getSeasonLevelBadge,
 	getPortalSnapshot,
+	getSeasonLevelBadge,
 	MODES,
-	SHOP_ITEMS,
 	SPELLS,
 	TOKEN_RECIPES,
 	TOKEN_TIERS,
@@ -49,10 +49,10 @@ import {
 	Waves,
 	Zap,
 } from "lucide-react";
+import type { Route } from "next";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import type { Route } from "next";
-import { useEffect, useState, type CSSProperties } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
@@ -180,6 +180,33 @@ const INITIAL_TOKEN_INVENTORY: TokenInventory = {
 	"weapon:mercenary:melee": 12,
 };
 
+const MATCH_MVPS = [
+	{
+		initials: "JX",
+		metric: "18,420",
+		name: "Jax",
+		role: "CREDIT RUNNER",
+		tone: "gold",
+		unit: "CREDITS XP",
+	},
+	{
+		initials: "MS",
+		metric: "9,860",
+		name: "Moss",
+		role: "FIELD MEDIC",
+		tone: "blue",
+		unit: "HEALING",
+	},
+	{
+		initials: "VE",
+		metric: "74",
+		name: "Vee",
+		role: "WAVE BREAKER",
+		tone: "red",
+		unit: "ROBOTS",
+	},
+] as const;
+
 function formatNumber(value: number): string {
 	return numberFormatter.format(value);
 }
@@ -233,11 +260,11 @@ function progressPercent(value: number, max: number): number {
 function ProgressBar({ value, max }: { value: number; max: number }) {
 	return (
 		<div
-			className="progress-track"
 			aria-label={`${progressPercent(value, max)}% complete`}
 			aria-valuemax={100}
 			aria-valuemin={0}
 			aria-valuenow={progressPercent(value, max)}
+			className="progress-track"
 			role="progressbar"
 		>
 			<span
@@ -283,12 +310,25 @@ function ModeGlyph({ mode }: { mode: GameModeId }) {
 }
 
 function MapHero({ mode, mapId }: { mode: GameModeId; mapId: string }) {
+	const map = findMapById(mapId);
 	const caption =
 		mode === "expedition"
 			? "INFINITE DROP ZONE"
 			: mode === "aot"
 				? "BREACH LINE ACTIVE"
 				: "MISSION ROUTE LOCKED";
+	const routeLabel =
+		mode === "expedition"
+			? "TODAY'S EXPEDITION"
+			: mode === "aot"
+				? "AOT BREACH"
+				: "TODAY'S MISSION";
+	const routeDescription =
+		mode === "expedition"
+			? "Infinite waves · credits become XP"
+			: mode === "aot"
+				? "Normal map · PvE invasion"
+				: "8-wave route · clear for stars";
 	return (
 		<div
 			aria-label={"Map preview of " + mapId}
@@ -305,6 +345,12 @@ function MapHero({ mode, mapId }: { mode: GameModeId; mapId: string }) {
 				src={MAP_HERO_IMAGE_URLS[mapId] ?? MAP_HERO_IMAGE_URLS.mvm_mannworks}
 			/>
 			<div className="map-hero__fade" />
+			<div className="map-hero__copy">
+				<span className="eyebrow">{routeLabel}</span>
+				<h3>{map?.label ?? mapId}</h3>
+				<p>{routeDescription}</p>
+				<small>{caption}</small>
+			</div>
 			<div className="map-hero__topline">
 				<span className="map-chip">
 					<MapPinned aria-hidden="true" /> {mapId}
@@ -448,8 +494,8 @@ function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
 					</div>
 				</div>
 				<fieldset
-					className="season-badge-milestones"
 					aria-label="Season badge milestones"
+					className="season-badge-milestones"
 				>
 					{badgeMilestones.map((level) => {
 						const badge = getSeasonLevelBadge(level);
@@ -1175,6 +1221,43 @@ function ArsenalView({
 	);
 }
 
+function ShopItemVisual({ item }: { item: ShopItem }) {
+	if (item.kind === "australium") {
+		return (
+			<Image
+				alt=""
+				className="shop-card__visual-image shop-card__visual-image--bars"
+				height={82}
+				src={AUSTRALIUM_BAR_IMAGE_URL}
+				unoptimized
+				width={116}
+			/>
+		);
+	}
+	if (item.kind === "season-pass") {
+		return (
+			<Image
+				alt=""
+				className="shop-card__visual-image shop-card__visual-image--badge"
+				height={84}
+				src="/assets/tf2/casual-tier6.png"
+				unoptimized
+				width={116}
+			/>
+		);
+	}
+	if (item.id.includes("trail")) {
+		return <Waves aria-hidden="true" className="shop-card__visual-icon" />;
+	}
+	if (item.id.includes("aura")) {
+		return <Sparkles aria-hidden="true" className="shop-card__visual-icon" />;
+	}
+	if (item.id.includes("sheen")) {
+		return <Zap aria-hidden="true" className="shop-card__visual-icon" />;
+	}
+	return <Shield aria-hidden="true" className="shop-card__visual-icon" />;
+}
+
 function ShopView({
 	ownedSpellItems,
 	onBuySpell,
@@ -1315,46 +1398,60 @@ function ShopView({
 					))}
 				</div>
 			</section>
-			<div className="shop-grid">
-				{SHOP_ITEMS.filter((item) => item.kind !== "subscription").map(
-					(item) => (
-						<article
-							className={`shop-card panel shop-card--${item.kind}`}
-							key={item.id}
-						>
-							<div className="shop-card__visual">
-								<span>
-									{item.kind === "australium"
-										? "AU"
-										: item.kind === "season-pass"
-											? "00"
-											: "✦"}
-								</span>
-							</div>
-							<div className="shop-card__body">
-								<div className="eyebrow">{item.badge}</div>
-								<h2>{item.name}</h2>
-								<p>{item.description}</p>
-								{"bars" in item ? (
-									<strong className="shop-bars">
-										{formatNumber(item.bars)} Australium Bars
-									</strong>
-								) : null}
-								<div className="shop-card__footer">
-									<span>{item.price}</span>
-									<button
-										className="small-action"
-										onClick={() => purchase(item.slug)}
-										type="button"
-									>
-										Buy
-									</button>
+			<section aria-label="Mann Co. featured shop" className="shop-catalog">
+				<div className="shop-catalog__heading">
+					<div>
+						<div className="eyebrow">MANN CO. ITEM SHOP</div>
+						<h2>Featured rotation</h2>
+					</div>
+					<div className="shop-catalog__filters">
+						<span className="is-active">FEATURED</span>
+						<span>BUNDLES</span>
+						<span>COSMETICS</span>
+					</div>
+				</div>
+				<div className="shop-grid">
+					{snapshot.shopItems
+						.filter((item) => item.kind !== "subscription")
+						.map((item) => (
+							<article
+								className={`shop-card panel shop-card--${item.kind}`}
+								key={item.id}
+							>
+								<div className="shop-card__visual">
+									<ShopItemVisual item={item} />
+									<span className="shop-card__visual-label">
+										{item.kind === "australium"
+											? "AU"
+											: item.kind === "season-pass"
+												? "S0"
+												: "FX"}
+									</span>
 								</div>
-							</div>
-						</article>
-					)
-				)}
-			</div>
+								<div className="shop-card__body">
+									<div className="eyebrow">{item.badge}</div>
+									<h2>{item.name}</h2>
+									<p>{item.description}</p>
+									{"bars" in item ? (
+										<strong className="shop-bars">
+											{formatNumber(item.bars)} Australium Bars
+										</strong>
+									) : null}
+									<div className="shop-card__footer">
+										<span>{item.price}</span>
+										<button
+											className="small-action"
+											onClick={() => purchase(item.slug)}
+											type="button"
+										>
+											Buy
+										</button>
+									</div>
+								</div>
+							</article>
+						))}
+				</div>
+			</section>
 			<section className="panel shop-note">
 				<CircleDollarSign aria-hidden="true" />
 				<div>
@@ -1669,6 +1766,121 @@ function LeaderboardPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
+function MatchResultPanel({ snapshot }: { snapshot: PortalSnapshot }) {
+	const run =
+		snapshot.recentRuns.find((entry) => entry.completed) ??
+		snapshot.recentRuns[0];
+	const mapId = run?.mapId ?? snapshot.week.map.id;
+	const map = findMapById(mapId);
+	const stars = run?.stars ?? 5;
+	const waveStars =
+		run?.waveStars.length > 0 ? run.waveStars : [1, 2, 3, 3, 4, 4, 5, 5];
+	return (
+		<section
+			aria-label="Latest match result"
+			className="panel match-result"
+			data-testid="match-result"
+		>
+			<div aria-hidden="true" className="match-result__image">
+				<Image
+					alt=""
+					fill
+					priority
+					sizes="(max-width: 980px) 100vw, 70vw"
+					src={MAP_HERO_IMAGE_URLS[mapId] ?? MAP_HERO_IMAGE_URLS.mvm_mannworks}
+				/>
+			</div>
+			<div className="match-result__shade" />
+			<div className="match-result__content">
+				<div className="match-result__topline">
+					<div>
+						<span className="eyebrow">
+							MATCH COMPLETE · {map?.label ?? mapId}
+						</span>
+						<h2>Mission cleared</h2>
+						<p>
+							{run?.mission ?? "The Mannworks Mission"} ·{" "}
+							{run?.serverLabel ?? "Missions · Chicago"}
+						</p>
+					</div>
+					<div className="match-result__stamp">CLEAR</div>
+				</div>
+				<div className="match-result__score">
+					<StarRating stars={stars} />
+					<strong>{stars} / 5 stars</strong>
+					<span>Fast route bonus · ducks added to the skilled pass</span>
+				</div>
+				<div className="match-result__metrics">
+					<span>
+						<small>TIME</small>
+						<strong>{formatDuration(run?.durationSeconds ?? 402)}</strong>
+					</span>
+					<span>
+						<small>WAVE</small>
+						<strong>{String(run?.wave ?? 8).padStart(2, "0")} / 08</strong>
+					</span>
+					<span>
+						<small>CREDITS XP</small>
+						<strong>+{formatNumber(18_420)}</strong>
+					</span>
+					<span>
+						<small>DUCKS</small>
+						<strong>+{run?.ducksEarned ?? 5}</strong>
+					</span>
+				</div>
+				<div className="match-result__lower">
+					<div className="match-result__waves">
+						<div className="eyebrow">WAVE STAR DISPLAY</div>
+						<div className="match-result__wave-list">
+							{waveStars.map((waveStar, index) => (
+								<span
+									className="match-result__wave"
+									key={"wave-" + (index + 1)}
+								>
+									<b>W{String(index + 1).padStart(2, "0")}</b>
+									<StarRating compact stars={waveStar} />
+								</span>
+							))}
+						</div>
+					</div>
+					<div className="match-result__mvp">
+						<div className="eyebrow">MVP BOARD</div>
+						<div className="mvp-list">
+							{MATCH_MVPS.map((player, index) => (
+								<div
+									className={"mvp-row mvp-row--" + player.tone}
+									key={player.name}
+								>
+									<span className="mvp-row__rank">0{index + 1}</span>
+									<span className="mvp-row__avatar">{player.initials}</span>
+									<span className="mvp-row__copy">
+										<strong>{player.name}</strong>
+										<small>{player.role}</small>
+									</span>
+									<span className="mvp-row__metric">
+										<strong>{player.metric}</strong>
+										<small>{player.unit}</small>
+									</span>
+								</div>
+							))}
+						</div>
+					</div>
+				</div>
+				<div className="match-result__footer">
+					<span>Records synced · mission, wave, stats, and contracts</span>
+					<button
+						className="small-action"
+						onClick={() => toast.success("Party ready for another mission")}
+						type="button"
+					>
+						Play again
+					</button>
+				</div>
+			</div>
+		</section>
+	);
+}
+
 function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 	return (
 		<div className="content-stack">
@@ -1687,6 +1899,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 					<small>Activity heartbeat healthy</small>
 				</div>
 			</div>
+			<MatchResultPanel snapshot={snapshot} />
 			<section className="panel stats-panel">
 				<div className="section-heading">
 					<div>
@@ -1788,7 +2001,7 @@ function IntelView({ snapshot }: { snapshot: PortalSnapshot }) {
 						</div>
 						<h2>Season contracts</h2>
 					</div>
-					<button className="text-button" type="button"></button>
+					<button className="text-button" type="button" />
 				</div>
 				<div className="season-contract-list">
 					{snapshot.seasonContracts.slice(0, 10).map((contract) => (
@@ -2171,7 +2384,7 @@ export default function RenownPortal({
 				</header>
 
 				<nav aria-label="Renown main menu" className="tf2-menu-rail">
-					<section className="tf2-menu-group" aria-labelledby="tf2-play-label">
+					<section aria-labelledby="tf2-play-label" className="tf2-menu-group">
 						<h2 id="tf2-play-label">PLAY</h2>
 						<Tf2MenuButton
 							active={tab === "portal" && !showRoute}
@@ -2197,8 +2410,8 @@ export default function RenownPortal({
 					</section>
 
 					<section
-						className="tf2-menu-group"
 						aria-labelledby="tf2-customize-label"
+						className="tf2-menu-group"
 					>
 						<h2 id="tf2-customize-label">CUSTOMIZE</h2>
 						<div className="tf2-menu-group__split">
@@ -2225,8 +2438,8 @@ export default function RenownPortal({
 					</section>
 
 					<section
-						className="tf2-menu-group"
 						aria-labelledby="tf2-record-label"
+						className="tf2-menu-group"
 					>
 						<h2 id="tf2-record-label">FIELD RECORD</h2>
 						<Tf2MenuButton
@@ -2278,8 +2491,8 @@ export default function RenownPortal({
 										onSpellSlotChange={setSpellSlot}
 										ownedSpellItems={ownedSpellItems}
 										snapshot={snapshot}
-										spellSlot={spellSlot}
 										spellShards={spellShards}
+										spellSlot={spellSlot}
 									/>
 								) : null}
 							</div>

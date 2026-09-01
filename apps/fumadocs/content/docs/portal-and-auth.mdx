@@ -28,6 +28,23 @@ The web fallback uses Steam OpenID. The callback validates the OpenID signature 
 
 Seasonal presentation is date-driven in UTC. The fixed menu swaps its official TF2 background and seasonal character art, then shows the same announcement text the SourceMod plugin emits through `game_text_tf` and `KeyHintText`.
 
+## Portal visual language
+
+The Portal keeps Missions and Expeditions as visible destination tabs. Each selected
+route uses a wide, horizontal Casual-style map card: the local map screenshot stays
+on the left and fades into a dark route summary on the right. The map card is a
+preview, not a gameplay map or an interactive minimap.
+
+Completed runs use the same game-menu surface for the clear screen. It shows the
+five-star result, each wave's star rating, time, wave depth, credits-as-XP, ducks,
+and a compact MVP board covering credits, healing, and robots. Intel keeps the
+result alongside the full history and leaderboards.
+
+Mann Co. is a separate item-shop page. Its featured rotation uses an image-led
+bundle grid for the Season pass, Australium Bar bundles, trails, banners, auras,
+and sheens. Australium Bars are the premium store currency; the paid items remain
+cosmetic and cannot grant tokens, XP, or MvM upgrades.
+
 ## Activity and joining
 
 Source servers publish signed heartbeats with map, mode, Mission status, player count, and current wave. The portal expires stale heartbeats, shows who is playing and how many slots remain, and opens a Steam connect handoff when an operator has configured a public game address. It also marks the scope and remaining time of an active random 2x event. Completed wave and Mission run records remain available after a heartbeat expires.
