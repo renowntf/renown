@@ -41,7 +41,7 @@ TF2/MvM event -> normalized stat/event adapter -> matching active definitions
              -> server HintText / KeyHintText -> SQLite progress -> signed backend sync
 ```
 
-The normal `PrintHintText` HUD shows a player's progress. Looping team contracts also emit the `KeyHintText` user message to every hunter so the shared goal stays visible in the same place for the whole team.
+The normal `PrintHintText` HUD shows a player's progress. Looping team contracts also emit the `KeyHintText` user message to every merc so the shared goal stays visible in the same place for the whole team.
 
 | Event feed | Attribution |
 | --- | --- |
@@ -55,7 +55,7 @@ The normal `PrintHintText` HUD shows a player's progress. Looping team contracts
 | `renown_team_objective` | Internal normalized event for looping Expedition escort/protection contracts. |
 | `renown_2x_event_start` / `renown_2x_event_end` | Opens or closes a random live 2x event for the configured server, mode, or map. |
 
-The hook catalog also includes building, capture, headshot, backstab, bomb-carrier, Mission, wave, time, damage, healing, and supported MvM bonus events. See the [AlliedModders TF2 event reference](https://wiki.alliedmods.net/Team_Fortress_2_Events) when adding a definition. A personal contract uses `HintText`; a looping team contract uses `KeyHintText` for every active hunter.
+The hook catalog also includes building, capture, headshot, backstab, bomb-carrier, Mission, wave, time, damage, healing, and supported MvM bonus events. See the [AlliedModders TF2 event reference](https://wiki.alliedmods.net/Team_Fortress_2_Events) when adding a definition. A personal contract uses `HintText`; a looping team contract uses `KeyHintText` for every active merc.
 
 ## Progress and rewards
 

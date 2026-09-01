@@ -9,8 +9,8 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 
 | Mode | Map pool | Run shape | Party size |
 | --- | --- | --- | --- |
-| Missions | Official and Workshop MvM maps | Eight waves, a named boss, and a finish | Up to 10 hunters |
-| Expedition | Official and Workshop MvM maps | Infinite waves with no final wave | Up to 10 hunters |
+| Missions | Official and Workshop MvM maps | Eight waves, a named boss, and a finish | Up to 10 mercs |
+| Expedition | Official and Workshop MvM maps | Infinite waves with no final wave | Up to 10 mercs |
 | Attack on Teufort | Normal TF2 maps | PvE breach waves around the native objective | Configured AOT cap |
 
 ## Missions
@@ -25,9 +25,9 @@ The location is selected after `player_spawn` from Titan's cached navigation hid
 
 Expeditions are the infinite mode. They have no bomb and no hatch objective. The wave counter never reaches a victory state; a run ends when the party wipes, leaves, or an operator stops it.
 
-- Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living hunter and keeps a server-side reserve refill as a fallback.
+- Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living merc and keeps a server-side reserve refill as a fallback.
 - Health regenerates after a short period without incoming damage.
-- A hidden `item_teamflag` with Game Type `6` is teleported to a random hunter as temporary pressure; it is not a bomb.
+- A hidden `item_teamflag` with Game Type `6` is teleported to a random merc as temporary pressure; it is not a bomb.
 - Team objectives loop forever. A current example asks the party to protect two extra-health Engineer defenders while they earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
 - Random 2x credit events can appear in any mode, including Expeditions. The server records the event scope and time window, and the MOTD, portal, and chat announce it so players can join while it is live.
 
@@ -37,9 +37,9 @@ The `teleporter_mvm_bot` particle is shown only during a tiered bot's arrival wi
 
 Attack on Teufort (AOT) brings the invasion to normal TF2 maps such as Badlands, Viaduct, and Upward. The native route stays recognizable while Renown adds PvE breach pressure and map-specific contracts.
 
-## Reviving a hunter
+## Reviving a merc
 
-Every downed hunter uses one shared MvM grave marker. Any living hunter can
+Every downed merc uses one shared MvM grave marker. Any living merc can
 stand on it to revive the player. Each additional valid helper speeds the same
 progress, like multiple players pushing a payload. Renown triggers the native
 TF2 MvM/Medic healing effect at the grave and closes the run-side flow on
@@ -53,6 +53,6 @@ revive remains the gameplay action. The two integrations have separate jobs.
 
 - Threat grades follow the TF2 Gun Mettle order: Civilian, Freelance, Mercenary, Commando, Assassin, Elite. The outline colors are `#B0C3D9`, `#5E98D9`, `#4B69FF`, `#8847FF`, `#D32CE6`, and `#EB4B4B` in that order.
 - The outline color and capped model scale communicate risk. Elite is the rarest and is capped at 2.0x scale.
-- When TF2Attributes is installed, Renown applies the Solemn Vow `enables seeing enemy health` attribute to hunter weapons.
+- When TF2Attributes is installed, Renown applies the Solemn Vow `enables seeing enemy health` attribute to merc weapons.
 - MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates receive separate 10% support XP. A live 2x event is a separate server-recorded multiplier and does not change who owns the pickup.
 - Generic class/weapon token drops are separate picker-only drops.

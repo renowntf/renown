@@ -81,7 +81,7 @@ currency only.
 The plugin uses HintText for individual contract progress, `KeyHintText` and
 `game_text_tf` for shared objective announcements, and the native MvM revive
 marker / Medic healing path for standing revives. In Expeditions, a respawned
-hunter is returned to their grave location instead of the room.
+merc is returned to their grave location instead of the room.
 
 Seasonal announcements, model precaches, and holiday pickup models are
 selected automatically for Foundry, Halloween, Summer, and Smissmas periods.

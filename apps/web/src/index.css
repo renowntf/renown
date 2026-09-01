@@ -1036,7 +1036,7 @@ a:focus-visible {
 	transform: rotate(-32deg);
 }
 
-.hunter-marker,
+.merc-marker,
 .bot-marker {
 	position: absolute;
 	z-index: 3;
@@ -1045,7 +1045,7 @@ a:focus-visible {
 	border-radius: 50%;
 }
 
-.hunter-marker {
+.merc-marker {
 	width: 18px;
 	height: 18px;
 	background: #4d95e5;
@@ -1055,24 +1055,24 @@ a:focus-visible {
 		0 6px 7px rgba(0, 0, 0, 0.35);
 }
 
-.hunter-marker span,
+.merc-marker span,
 .bot-marker span {
 	font-size: 7px;
 	font-weight: 900;
 	color: #fff;
 }
 
-.hunter-one {
+.merc-one {
 	top: 61%;
 	left: 45%;
 }
 
-.hunter-two {
+.merc-two {
 	top: 50%;
 	left: 52%;
 }
 
-.hunter-three {
+.merc-three {
 	top: 69%;
 	left: 39%;
 }
@@ -4856,18 +4856,33 @@ body {
 }
 
 .tf2-brand-lockup .renown-wordmark__inline-crown {
-	position: static;
+	position: relative;
 	z-index: 2;
+	isolation: isolate;
 	width: 0.78em;
 	height: 0.78em;
-	margin: 0 -0.39em;
+	margin: 0 -0.34em;
 	vertical-align: middle;
 	color: #292526;
 	pointer-events: none;
+	background: transparent;
+	box-shadow: none;
+	transform: translateY(-1px) rotate(-5deg);
+}
+
+.tf2-brand-lockup .renown-wordmark__inline-crown::before {
+	position: absolute;
+	inset: -0.12em;
+	z-index: -1;
+	content: "";
 	background: #dc6450;
 	border-radius: 50%;
 	box-shadow: 2px 2px 0 rgba(41, 37, 38, 0.72);
-	transform: translateY(-1px) rotate(-5deg);
+}
+
+.tf2-brand-lockup .renown-wordmark__inline-crown svg {
+	width: 0.62em;
+	height: 0.62em;
 }
 
 .tf2-brand-lockup .renown-wordmark__mark {

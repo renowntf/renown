@@ -422,18 +422,18 @@ export const MODES = [
 		id: "rift",
 		label: "Missions",
 		objective: "Hold the hatch through 8 waves",
-		playerCount: "1-10 hunters",
+		playerCount: "1-10 mercs",
 	},
 	{
 		accent: "blue",
 		cadence: "Daily featured map",
 		description:
-			"Endless pressure with no bomb objective, looping team contracts, and an invisible Player Destruction flag that can teleport to a random hunter.",
+			"Endless pressure with no bomb objective, looping team contracts, and an invisible Player Destruction flag that can teleport to a random merc.",
 		eyebrow: "Infinite waves",
 		id: "expedition",
 		label: "Expedition",
 		objective: "Survive as long as you can",
-		playerCount: "1-10 hunters",
+		playerCount: "1-10 mercs",
 	},
 	{
 		accent: "gold",
@@ -444,7 +444,7 @@ export const MODES = [
 		id: "aot",
 		label: "Attack on Teufort",
 		objective: "Clear the invasion before Teufort falls",
-		playerCount: "1-12 hunters",
+		playerCount: "1-12 mercs",
 	},
 ] as const satisfies readonly ModeDefinition[];
 
@@ -752,7 +752,7 @@ export const SPELLS: readonly SpellDefinition[] = [
 		tokenDrop: "bats",
 	},
 	{
-		effect: "Regenerate nearby hunters",
+		effect: "Regenerate nearby mercs",
 		id: "healing_aura",
 		label: "Healing Aura",
 		tokenDrop: "healing-aura",
@@ -1063,7 +1063,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 	},
 	{
 		cadence: "daily",
-		description: "Revive 3 hunters at the shared grave marker.",
+		description: "Revive 3 mercs at the shared grave marker.",
 		goal: 3,
 		id: "daily-steeltrap-revive",
 		mapId: "mvm_steeltrap",
@@ -1112,7 +1112,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 			title: "",
 		},
 		statKey: "wavesCleared",
-		title: "The Mannworks Mission",
+		title: "Machine Massacre",
 	},
 	{
 		cadence: "weekly",
@@ -1124,7 +1124,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 		progress: 0,
 		reward: { badge: "", bonusXp: 0, cosmetic: "bigrock-banner", title: "" },
 		statKey: "wavesCleared",
-		title: "The Bigrock Mission",
+		title: "Bone Shaker",
 	},
 	{
 		cadence: "loop",
@@ -1346,7 +1346,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
 		badge: "COSMETIC",
 		description:
-			"A cosmetic red-orange exhaust trail for your hunter silhouette.",
+			"A cosmetic red-orange exhaust trail for your merc silhouette.",
 		id: "trail-afterburner",
 		kind: "cosmetic",
 		name: "Afterburner trail",
@@ -1661,7 +1661,7 @@ export const DEFAULT_PROFILE: ProfileSnapshot = {
 	],
 	currentActivity: {
 		mapId: "mvm_mannworks",
-		mission: "The Mannworks Mission",
+		mission: "Machine Massacre",
 		mode: "rift",
 		serverId: "missions-chicago",
 		serverLabel: "Missions · Chicago",
@@ -1694,7 +1694,7 @@ export const DEFAULT_PROFILE: ProfileSnapshot = {
 		},
 		{
 			key: "revives",
-			label: "Hunters revived",
+			label: "Mercs revived",
 			requirement: "Career default",
 			unlocked: true,
 		},
@@ -1743,7 +1743,7 @@ export const DEFAULT_ACTIVITY: readonly ActivityServer[] = [
 			{ displayName: "Jax", status: "Wave 04" },
 			{ displayName: "BluShift", status: "Wave 04" },
 		],
-		mission: "The Mannworks Mission",
+		mission: "Machine Massacre",
 		mode: "rift",
 		players: 8,
 		status: "live",
@@ -1758,7 +1758,7 @@ export const DEFAULT_ACTIVITY: readonly ActivityServer[] = [
 			{ displayName: "SteelToe", status: "Ready" },
 			{ displayName: "Niner", status: "Ready" },
 		],
-		mission: "The long haul",
+		mission: "Caliginous Caper",
 		mode: "expedition",
 		players: 4,
 		status: "starting",
@@ -1787,7 +1787,7 @@ export const DEFAULT_RUNS: readonly RunSession[] = [
 		durationSeconds: 1122,
 		id: "run-01",
 		mapId: "mvm_mannworks",
-		mission: "The Mannworks Mission",
+		mission: "Machine Massacre",
 		mode: "rift",
 		serverLabel: "Missions · Chicago",
 		stars: 5,
@@ -1801,7 +1801,7 @@ export const DEFAULT_RUNS: readonly RunSession[] = [
 		durationSeconds: 1211,
 		id: "run-02",
 		mapId: "mvm_mannworks",
-		mission: "The Mannworks Mission",
+		mission: "Machine Massacre",
 		mode: "rift",
 		serverLabel: "Missions · Chicago",
 		stars: 4,
@@ -1815,7 +1815,7 @@ export const DEFAULT_RUNS: readonly RunSession[] = [
 		durationSeconds: 2680,
 		id: "run-03",
 		mapId: "mvm_ghost_town",
-		mission: "The long haul",
+		mission: "Caliginous Caper",
 		mode: "expedition",
 		serverLabel: "Expeditions · Chicago",
 		stars: 3,

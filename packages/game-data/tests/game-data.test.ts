@@ -63,11 +63,15 @@ describe("Renown stock rotation rules", () => {
 		expect(first.mission.mapId).toBe(first.map.id);
 		expect(first.map.source).toBe("official");
 		expect(first.mission.goal).toBe(8);
+		expect(first.mission.title).toBe("Bone Shaker");
 		const cycle = Array.from({ length: 8 }, (_, offset) =>
 			getWeeklyRotation(new Date(Date.UTC(2026, 7, 31 + offset * 7, 12)))
 		);
 		expect(cycle.every((rotation) => rotation.map.source === "official")).toBe(
 			true
+		);
+		expect(cycle.map((rotation) => rotation.mission.title)).toEqual(
+			expect.arrayContaining(["Machine Massacre", "Bone Shaker"])
 		);
 	});
 
@@ -234,11 +238,11 @@ describe("Renown contracts, profiles, and records", () => {
 });
 
 describe("Renown mode capacity and threat tiers", () => {
-	test("Missions and Expeditions support ten hunters", () => {
+	test("Missions and Expeditions support ten mercs", () => {
 		const modes: readonly GameModeId[] = ["rift", "expedition"];
 		for (const modeId of modes) {
 			const mode = MODES.find((entry) => entry.id === modeId);
-			expect(mode?.playerCount).toBe("1-10 hunters");
+		expect(mode?.playerCount).toBe("1-10 mercs");
 		}
 	});
 

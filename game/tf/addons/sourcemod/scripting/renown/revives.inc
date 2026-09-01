@@ -52,7 +52,7 @@ void RegisterExistingReviveMarkers()
 
 public Action OnReviveMarkerStartTouch(int entity, int other)
 {
-    // Timer_ReviveMarkers counts all living hunters at this same marker.
+    // Timer_ReviveMarkers counts all living mercs at this same marker.
     return Plugin_Continue;
 }
 

@@ -106,7 +106,7 @@ const STAT_LABELS: Readonly<Record<StatKey, string>> = {
 	healing: "Healing",
 	kills: "Kills",
 	missionsCompleted: "Missions cleared",
-	revives: "Hunters revived",
+	revives: "Mercs revived",
 	robotsKilled: "Robots destroyed",
 	sentryBustersDestroyed: "Busters stopped",
 	tanksDestroyed: "Tanks destroyed",
@@ -438,7 +438,7 @@ function TierLegend() {
 			<div className="tier-note tier-note--health">
 				<HeartPulse aria-hidden="true" />
 				<span>
-					Solemn Vow protocol active. Every hunter can read enemy health.
+					Solemn Vow protocol active. Every merc can read enemy health.
 				</span>
 			</div>
 		</section>
@@ -654,9 +654,7 @@ function ActivityPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 									</span>
 								))}
 								{server.players > server.members.length ? (
-									<small>
-										+{server.players - server.members.length} hunters
-									</small>
+									<small>+{server.players - server.members.length} mercs</small>
 								) : null}
 							</div>
 							<button
@@ -719,7 +717,7 @@ function PortalView({
 				</div>
 				<div className="heading-callout">
 					<span>SERVER STATUS</span>
-					<strong>10-hunter MvM ready</strong>
+					<strong>10-merc MvM ready</strong>
 					<small>Daily rotation is live</small>
 				</div>
 			</div>
@@ -818,7 +816,7 @@ function PortalView({
 								{mode === "rift"
 									? snapshot.week.mission.title
 									: mode === "expedition"
-										? "The long haul"
+										? "Caliginous Caper"
 										: "Badlands breach"}
 							</h2>
 						</div>
@@ -1799,7 +1797,7 @@ function MatchResultPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 						</span>
 						<h2>Mission cleared</h2>
 						<p>
-							{run?.mission ?? "The Mannworks Mission"} ·{" "}
+							{run?.mission ?? "Machine Massacre"} ·{" "}
 							{run?.serverLabel ?? "Missions · Chicago"}
 						</p>
 					</div>
@@ -2147,7 +2145,7 @@ function Tf2MenuHome({
 				</span>
 				<span>
 					<strong>FIELD STATUS</strong>
-					<small>{onlinePlayers} hunters online</small>
+					<small>{onlinePlayers} mercs online</small>
 				</span>
 			</div>
 			<div className="tf2-menu-home__progression">
@@ -2303,7 +2301,7 @@ export default function RenownPortal({
 		toast.success(
 			queueState
 				? "Party search cancelled"
-				: "Party search started · 4 hunters ready"
+				: "Party search started · 4 mercs ready"
 		);
 	}
 	async function buySpell(item: SpellShopItem, slot: WeaponSlot) {
@@ -2520,8 +2518,8 @@ export default function RenownPortal({
 							/>
 							<b>XP</b> {formatNumber(snapshot.progression.careerXp)}
 						</span>
-						<span>
-							<b>DU</b> {snapshot.progression.ducks}
+						<span title="Ducks · skill-pass currency">
+							<b>DUCKS</b> {snapshot.progression.ducks}
 						</span>
 						<span className="tf2-currency-dock__premium">
 							<Image

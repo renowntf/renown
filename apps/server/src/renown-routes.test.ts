@@ -388,7 +388,7 @@ describe("Renown route invariants", () => {
 	test("spends only the synced Spell Shard balance and records the weapon lane", async () => {
 		const steamId = defaultPayload.steamId;
 		database.seed("account", [
-			{ accountId: steamId, providerId: "steam", userId: "hunter-1" },
+			{ accountId: steamId, providerId: "steam", userId: "merc-1" },
 		]);
 		database.seed("renown_server_progress", [
 			{
@@ -398,7 +398,7 @@ describe("Renown route invariants", () => {
 				xp: { spellShards: 96 },
 			},
 		]);
-		authSession = { user: { id: "hunter-1", name: "Hunter" } };
+		authSession = { user: { id: "merc-1", name: "Merc" } };
 
 		const purchase = await postJson("/api/renown/spell-shop/purchase", {
 			itemId: "spell-fireball",

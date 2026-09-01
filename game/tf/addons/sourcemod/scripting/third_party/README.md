@@ -13,7 +13,7 @@ manifest.
 | Team Radar | `team-radar/team_radar.sp` | Teammate radar and elevation cues for the top-down/isometric view. | [TF2-Team-Radar](https://github.com/vexx-sm/TF2-Team-Radar) |
 | DropWeapon | `dropweapon/` | Optional TF2 weapon drop/pickup plumbing. It does not grant Renown tokens or XP. | [TF2-DropWeapon](https://github.com/DosMike/TF2-DropWeapon) |
 | Stamina | `stamina/stamina.sp` | Double-tap sprinting for Expeditions. | [xcalvinsz/stamina](https://github.com/xcalvinsz/stamina) |
-| Chat Annotations | `chat-annotations/TF2Chat-Annotations.sp` | Short floating callouts above nearby hunters. | [TF2-Chat-Annotations](https://github.com/HowToPlayMeow/TF2-Chat-Annotations) |
+| Chat Annotations | `chat-annotations/TF2Chat-Annotations.sp` | Short floating callouts above nearby mercs. | [TF2-Chat-Annotations](https://github.com/HowToPlayMeow/TF2-Chat-Annotations) |
 | Defender TFBots | `defenderbots/source/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) |
 | AllClassReviveMarker | `allclassrevivemarker/AllClassReviveMarker.sp` | Extends MvM revive-marker interaction to every class and supplies the native marker-heal SDK-call reference. | [AllClassReviveMarker](https://github.com/tsuza/AllClassReviveMarker) |
 | EntControl navigation interface | `../include/entcontrol.inc` | Optional Titan-compatible map nav cache: stores navigation hiding spots once per map for playable-area threat arrivals. | [EntControl-Extension](https://github.com/LeGone/Entcontrol-Extension) |
@@ -39,7 +39,7 @@ integration.
   death and uses an extra-health melee escort loop.
 - `tf2attributes` is an optional runtime dependency. When present, Renown uses
   the `enables seeing enemy health` attribute (the Solemn Vow behavior) on all
-  hunter weapons and applies tiered `fire rate bonus` / `move speed bonus` to
+  merc weapons and applies tiered `fire rate bonus` / `move speed bonus` to
   enemy variants.
 - Install the Defender TFBots dependency set only when its gamedata and runtime
   extensions are available on the server. The Renown core loads without it.
@@ -86,7 +86,7 @@ Higher tiers are rarer and have better loot. The model scale stays capped at
 ### Revive and presentation boundaries
 
 Ghost Mode handles the readable downed state. Renown keeps one shared grave
-marker for the team. Living hunters revive a player by standing on that
+marker for the team. Living mercs revive a player by standing on that
 marker, and each valid helper speeds the same revive progress like multiple
 payload pushers. The revive uses the native TF2 MvM/Medic healing effect at the
 grave. Renown does not add a replacement revive beam or custom healing
@@ -97,7 +97,7 @@ Trails Chroma, Team Radar, and Chat Annotations are presentation layers.
 DropWeapon is item interaction plumbing. MvM money remains the XP pickup, and
 generic tiered class/weapon tokens keep their own picker-only ledger.
 
-The `enables seeing enemy health` TF2Attributes setting gives every hunter the
+The `enables seeing enemy health` TF2Attributes setting gives every merc the
 Solemn Vow-style enemy health view. Stamina is enabled only for the configured
 Expedition ruleset. Defender TFBots are optional and must not replace the
 existing MvM enemy population.
