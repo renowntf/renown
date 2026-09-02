@@ -90,12 +90,11 @@ const leaderboardResponseSchema = z
 					displayName: z.string(),
 					mapId: z.string(),
 					mode: z.string(),
-					scope: z.string(),
-					steamId: z.string(),
+					rank: z.number(),
 					unit: z.string(),
 					value: z.number(),
 				})
-				.passthrough()
+				.strict()
 		),
 		scope: z.enum(["wave", "mission", "season", "career"]),
 	})
@@ -414,7 +413,14 @@ describe("Renown route invariants", () => {
 			await leaderboardResponse.json()
 		);
 		expect(leaderboard.entries).toHaveLength(1);
-		expect(leaderboard.entries[0]?.value).toBe(300);
+		expect(leaderboard.entries[0]).toEqual({
+			displayName: "Steam 000000",
+			mapId: "mvm_rottenburg",
+			mode: "rift",
+			rank: 1,
+			unit: "seconds",
+			value: 300,
+		});
 	});
 
 	test("accepts a custom contract only after an admin configures its ID and target", async () => {

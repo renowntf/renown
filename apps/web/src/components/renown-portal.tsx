@@ -3,6 +3,8 @@
 import { env } from "@renown/env/web";
 import type {
 	GameModeId,
+	LeaderboardEntry,
+	LeaderboardSnapshot,
 	PlayerStats,
 	PortalSnapshot,
 	ShopItem,
@@ -20,10 +22,8 @@ import {
 	getSeasonLevelBadge,
 	SPELLS,
 	TOKEN_RECIPES,
-	TOKEN_TIERS,
 } from "@renown/game-data";
 import {
-	ArrowUpRight,
 	BadgeCheck,
 	BarChart3,
 	Boxes,
@@ -53,37 +53,106 @@ import { authClient } from "@/lib/auth-client";
 
 import SteamSignInButton from "./steam-sign-in-button";
 
-type PortalTab = "portal" | "arsenal" | "locker" | "intel" | "shop";
+type PortalTab =
+	| "portal"
+	| "loadout"
+	| "inventory"
+	| "stats"
+	| "contracts"
+	| "shop";
 type PassDialogKind = "duck" | "season";
 type TokenInventory = Record<string, number>;
-type ProfileSlot = PortalSnapshot["profile"]["statDisplays"][number];
+type InventoryFilter = "all" | "badges" | "spells" | "tokens";
+type LoadoutClass =
+	| "demoman"
+	| "engineer"
+	| "heavy"
+	| "medic"
+	| "pyro"
+	| "scout"
+	| "sniper"
+	| "soldier"
+	| "spy";
 
-const STAT_ORDER = [
-	"damage",
-	"kills",
-	"deaths",
-	"assists",
-	"healing",
-	"buildingsBuilt",
-	"buildingsDestroyed",
-	"robotsKilled",
-	"giantsKilled",
-	"tanksDestroyed",
-	"sentryBustersDestroyed",
-	"creditsCollected",
-	"wavesCleared",
-	"revives",
-	"bossDamage",
-	"bombResets",
-	"headshots",
-	"backstabs",
-	"captures",
-	"damageTaken",
-	"timePlayedSeconds",
-	"bestWave",
-	"missionsCompleted",
-	"ducksEarned",
-] as const satisfies readonly StatKey[];
+interface InventoryItem {
+	detail: string;
+	id: string;
+	image: string;
+	kind: Exclude<InventoryFilter, "all">;
+	label: string;
+	quality: string;
+}
+
+const LOADOUT_CLASSES = [
+	{ id: "scout", image: "/assets/tf2/class-scout.png", label: "Scout" },
+	{ id: "soldier", image: "/assets/tf2/class-soldier.png", label: "Soldier" },
+	{ id: "pyro", image: "/assets/tf2/class-pyro.png", label: "Pyro" },
+	{ id: "demoman", image: "/assets/tf2/class-demoman.png", label: "Demoman" },
+	{ id: "heavy", image: "/assets/tf2/class-heavy.png", label: "Heavy" },
+	{
+		id: "engineer",
+		image: "/assets/tf2/class-engineer.png",
+		label: "Engineer",
+	},
+	{ id: "medic", image: "/assets/tf2/class-medic.png", label: "Medic" },
+	{ id: "sniper", image: "/assets/tf2/class-sniper.png", label: "Sniper" },
+	{ id: "spy", image: "/assets/tf2/class-spy.png", label: "Spy" },
+] as const satisfies readonly {
+	id: LoadoutClass;
+	image: string;
+	label: string;
+}[];
+
+const LOADOUT_SLOTS = [
+	{ id: "primary", image: "/assets/tf2/slot-primary.png", label: "Primary" },
+	{
+		id: "secondary",
+		image: "/assets/tf2/slot-secondary.png",
+		label: "Secondary",
+	},
+	{ id: "melee", image: "/assets/tf2/slot-melee.png", label: "Melee" },
+] as const satisfies readonly {
+	id: WeaponSlot;
+	image: string;
+	label: string;
+}[];
+
+const LOADOUT_WEAPON_NAMES: Readonly<
+	Record<LoadoutClass, Readonly<Record<WeaponSlot, string>>>
+> = {
+	demoman: {
+		melee: "Bottle",
+		primary: "Grenade Launcher",
+		secondary: "Stickybomb Launcher",
+	},
+	engineer: { melee: "Wrench", primary: "Shotgun", secondary: "Pistol" },
+	heavy: { melee: "Fists", primary: "Minigun", secondary: "Shotgun" },
+	medic: { melee: "Bonesaw", primary: "Syringe Gun", secondary: "Medi Gun" },
+	pyro: { melee: "Fire Axe", primary: "Flame Thrower", secondary: "Shotgun" },
+	scout: { melee: "Bat", primary: "Scattergun", secondary: "Pistol" },
+	sniper: { melee: "Kukri", primary: "Sniper Rifle", secondary: "SMG" },
+	soldier: {
+		melee: "Shovel",
+		primary: "Rocket Launcher",
+		secondary: "Shotgun",
+	},
+	spy: { melee: "Knife", primary: "Revolver", secondary: "Sapper" },
+};
+
+const LEADERBOARD_SCOPES = [
+	"career",
+	"mission",
+	"season",
+	"wave",
+] as const satisfies readonly (keyof LeaderboardSnapshot)[];
+type LeaderboardScope = (typeof LEADERBOARD_SCOPES)[number];
+
+const LEADERBOARD_LABELS: Readonly<Record<LeaderboardScope, string>> = {
+	career: "Career level",
+	mission: "Mission clear time",
+	season: "Season 0",
+	wave: "Expedition waves",
+};
 
 const STAT_LABELS: Readonly<Record<StatKey, string>> = {
 	assists: "Assists",
@@ -162,20 +231,54 @@ function formatNumber(value: number): string {
 	return numberFormatter.format(value);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isGameModeId(value: unknown): value is GameModeId {
+	return value === "rift" || value === "expedition" || value === "aot";
+}
+
+function parseLeaderboardEntries(value: unknown): readonly LeaderboardEntry[] {
+	if (!(isRecord(value) && Array.isArray(value.entries))) {
+		return [];
+	}
+	return value.entries.flatMap((entry) => {
+		if (
+			!isRecord(entry) ||
+			typeof entry.displayName !== "string" ||
+			!entry.displayName.trim() ||
+			typeof entry.rank !== "number" ||
+			!Number.isInteger(entry.rank) ||
+			entry.rank < 1 ||
+			typeof entry.unit !== "string" ||
+			!entry.unit.trim() ||
+			typeof entry.value !== "number" ||
+			!Number.isFinite(entry.value)
+		) {
+			return [];
+		}
+		const parsed: LeaderboardEntry = {
+			displayName: entry.displayName,
+			rank: entry.rank,
+			unit: entry.unit,
+			value: Math.max(0, entry.value),
+		};
+		if (typeof entry.mapId === "string") {
+			parsed.mapId = entry.mapId;
+		}
+		if (isGameModeId(entry.mode)) {
+			parsed.mode = entry.mode;
+		}
+		return [parsed];
+	});
+}
+
 function localBadgeAsset(url: string): string {
 	const filename = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
 	return LOCAL_BADGE_ASSETS[filename] ?? url;
 }
 
-function tokenIconForRecipe(recipe: TokenRecipe): string {
-	if (recipe.kind === "class") {
-		return (
-			CLASS_TOKEN_ICON_URLS[recipe.className?.toLowerCase() ?? ""] ??
-			CLASS_TOKEN_ICON_URLS.soldier
-		);
-	}
-	return SLOT_TOKEN_ICON_URLS[recipe.slot ?? "primary"];
-}
 function formatDuration(seconds: number): string {
 	return `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, "0")}`;
 }
@@ -286,6 +389,7 @@ function ContractRow({
 	goal,
 	reward,
 	accent,
+	showProgress = true,
 }: {
 	title: string;
 	description: string;
@@ -293,6 +397,7 @@ function ContractRow({
 	goal: number;
 	reward: { bonusXp: number; cosmetic: string; badge: string; title: string };
 	accent?: string;
+	showProgress?: boolean;
 }) {
 	return (
 		<article
@@ -306,159 +411,23 @@ function ContractRow({
 				<div className="eyebrow">CONTRACT</div>
 				<h3>{title}</h3>
 				<p>{playerFacingText(description)}</p>
-				<ProgressBar max={goal} value={progress} />
+				{showProgress ? (
+					<ProgressBar max={goal} value={progress} />
+				) : (
+					<small className="contract-row__private-progress">
+						Sign in to track progress
+					</small>
+				)}
 			</div>
 			<div className="contract-row__meta">
 				<span>
-					{formatNumber(progress)}/{formatNumber(goal)}
+					{showProgress
+						? `${formatNumber(progress)}/${formatNumber(goal)}`
+						: "PRIVATE"}
 				</span>
 				<small>{rewardSummary(reward)}</small>
 			</div>
 		</article>
-	);
-}
-
-function SeasonTrack({ snapshot }: { snapshot: PortalSnapshot }) {
-	const { progression, season } = snapshot;
-	const currentBadge = getSeasonLevelBadge(progression.seasonPassLevel);
-	const badgeMilestones = [1, 25, 26, 50, 51, 75, 76, 100];
-	const seasonLevelSpan = Math.max(
-		1,
-		progression.seasonXpToNext - progression.seasonXpForLevel
-	);
-	const seasonLevelProgress = Math.min(
-		seasonLevelSpan,
-		Math.max(0, progression.seasonXp - progression.seasonXpForLevel)
-	);
-	return (
-		<section className="panel season-panel">
-			<div className="section-heading">
-				<div>
-					<div className="eyebrow">{season.label.toUpperCase()}</div>
-					<h2>Season track</h2>
-				</div>
-				<span className="section-counter">
-					{progression.seasonPassLevel}/{progression.seasonPassMaxLevel} LEVELS
-				</span>
-			</div>
-			<div className="season-badge-showcase">
-				<div className="season-badge-current">
-					<div className="season-badge-art">
-						<Image
-							alt={`${currentBadge.grade}, Season level ${currentBadge.level}`}
-							height={132}
-							src={localBadgeAsset(currentBadge.imageUrl)}
-							unoptimized
-							width={220}
-						/>
-					</div>
-					<div>
-						<span className="eyebrow">TF2 CASUAL BADGE ART</span>
-						<strong>
-							{progression.seasonGrade} · level {currentBadge.level}
-						</strong>
-						<small>
-							TF2 Casual curve · tier {progression.seasonTier} · next level at{" "}
-							{formatNumber(progression.seasonXpToNext)} XP.
-						</small>
-						<a href={currentBadge.sourceUrl} rel="noreferrer" target="_blank">
-							View source art <ArrowUpRight aria-hidden="true" />
-						</a>
-					</div>
-				</div>
-				<fieldset
-					aria-label="Season badge milestones"
-					className="season-badge-milestones"
-				>
-					{badgeMilestones.map((level) => {
-						const badge = getSeasonLevelBadge(level);
-						return (
-							<div
-								className={`season-badge-milestone ${level <= progression.seasonPassLevel ? "is-earned" : ""}`}
-								key={level}
-							>
-								<Image
-									alt={`${badge.grade} milestone`}
-									height={54}
-									src={localBadgeAsset(badge.imageUrl)}
-									unoptimized
-									width={86}
-								/>
-								<span>LVL {level}</span>
-							</div>
-						);
-					})}
-				</fieldset>
-			</div>
-			<div className="season-track__summary">
-				<div>
-					<span className="season-level">{progression.seasonLevel}</span>
-					<span>
-						<strong>Season level</strong>
-						<small>
-							{formatNumber(progression.careerXp)} career XP from picked-up MvM
-							credits
-						</small>
-					</span>
-				</div>
-				<div className="season-progress">
-					<span>
-						{formatNumber(progression.seasonXp)} /{" "}
-						{formatNumber(progression.seasonXpToNext)} XP
-					</span>
-					<ProgressBar max={seasonLevelSpan} value={seasonLevelProgress} />
-				</div>
-			</div>
-			<div className="season-rewards">
-				{snapshot.seasonPassRewards
-					.filter((reward) =>
-						[
-							Math.max(1, progression.seasonPassLevel - 1),
-							progression.seasonPassLevel,
-							Math.min(
-								progression.seasonPassMaxLevel,
-								progression.seasonPassLevel + 1
-							),
-							progression.seasonPassMaxLevel,
-						].includes(reward.level)
-					)
-					.map((reward) => (
-						<div
-							className={`reward-node ${reward.level === progression.seasonPassLevel ? "reward-node--active" : reward.level < progression.seasonPassLevel ? "reward-node--done" : ""}`}
-							key={reward.level}
-						>
-							<Sparkles aria-hidden="true" />
-							<span>{reward.level}</span>
-							<small>{reward.premium.label}</small>
-						</div>
-					))}
-			</div>
-			<div className="duck-track">
-				<div>
-					<span className="eyebrow">DUCK SEASON PASS · SKILL TRACK</span>
-					<strong>
-						{progression.ducks} ducks · level {progression.duckPassLevel}/
-						{progression.duckPassMaxLevel}
-					</strong>
-				</div>
-				<ProgressBar
-					max={snapshot.duckPassRewards.at(-1)?.ducksRequired ?? 1}
-					value={progression.ducks}
-				/>
-				<small>
-					Stars from fast waves and Missions become ducks. Duck rewards can
-					include earned Elite token choices; paid passes never do.
-				</small>
-			</div>
-			<div className="season-panel__footnote">
-				Weekly 2x bank: {progression.weeklyDailyStreak}/
-				{progression.weeklyDailyStreakGoal} daily contracts{" "}
-				{progression.weeklyBoostUnlocked ? "complete" : "needed"}.{" "}
-				{season.endDate
-					? `Ends ${season.endDate}.`
-					: "Season 0 has no end date yet; an admin can set it later."}
-			</div>
-		</section>
 	);
 }
 
@@ -979,72 +948,6 @@ function PortalView({
 	);
 }
 
-function TokenCard({
-	recipe,
-	inventory,
-	onCraft,
-}: {
-	recipe: TokenRecipe;
-	inventory: TokenInventory;
-	onCraft: (recipe: TokenRecipe) => void;
-}) {
-	const identity = tokenIdentity(recipe);
-	const sourceKey = tokenKey(recipe.kind, recipe.sourceTier, identity);
-	const targetKey = tokenKey(recipe.kind, recipe.targetTier, identity);
-	const available = inventory[sourceKey] ?? 0;
-	const affordable = available >= recipe.inputCount;
-	return (
-		<article className="token-card panel">
-			<div
-				className={`token-card__sigil token-card__sigil--${recipe.slot ?? "class"}`}
-			>
-				<Image
-					alt=""
-					className="token-card__image"
-					height={46}
-					src={tokenIconForRecipe(recipe)}
-					width={46}
-				/>
-				<span className="token-card__image-label">
-					{recipe.kind === "class"
-						? "C"
-						: (recipe.slot ?? "W").slice(0, 1).toUpperCase()}
-				</span>
-			</div>
-			<div className="eyebrow">
-				{recipe.kind.toUpperCase()} ·{" "}
-				{recipe.slot?.toUpperCase() ?? recipe.className.toUpperCase()}
-			</div>
-			<h2>{recipe.weaponName}</h2>
-			<p>{recipe.effect}</p>
-			<div className="token-tier-path">
-				<span className={`tier-label tier-label--${recipe.sourceTier}`}>
-					{recipe.sourceTier}
-				</span>
-				<b>{recipe.inputCount} → 1</b>
-				<span className={`tier-label tier-label--${recipe.targetTier}`}>
-					{recipe.targetTier}
-				</span>
-			</div>
-			<div className="token-card__footer">
-				<span>{formatNumber(available)} available</span>
-				<button
-					className="small-action"
-					disabled={!affordable}
-					onClick={() => onCraft(recipe)}
-					type="button"
-				>
-					Craft {formatNumber(recipe.inputCount)}
-				</button>
-			</div>
-			<small className="token-balance">
-				{formatNumber(inventory[targetKey] ?? 0)} {recipe.targetTier} already
-				crafted
-			</small>
-		</article>
-	);
-}
-
 function SpellSlotPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 	const [equipped, setEquipped] = useState(snapshot.profile.equippedSpell);
 	const owned = new Set(snapshot.profile.spellTokens);
@@ -1111,7 +1014,7 @@ function SpellSlotPanel({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-function ArsenalView({
+function LoadoutView({
 	authenticated,
 	snapshot,
 	inventory,
@@ -1122,10 +1025,36 @@ function ArsenalView({
 	inventory: TokenInventory;
 	onInventoryChange: (inventory: TokenInventory) => void;
 }) {
+	const [selectedClass, setSelectedClass] = useState<LoadoutClass>("soldier");
+	const selectedClassDefinition = LOADOUT_CLASSES.find(
+		(entry) => entry.id === selectedClass
+	);
+	if (!selectedClassDefinition) {
+		return null;
+	}
+	const classToken: TokenRecipe = {
+		className: selectedClassDefinition.label,
+		effect: `Extend ${selectedClassDefinition.label} MvM class upgrades`,
+		id: `${selectedClass}-class-token`,
+		inputCount: 20,
+		kind: "class",
+		label: `${selectedClassDefinition.label} class token`,
+		slot: null,
+		sourceTier: "freelance",
+		targetTier: "mercenary",
+		weaponName: `${selectedClassDefinition.label} class upgrade`,
+	};
 	function craft(recipe: TokenRecipe) {
-		const identity = tokenIdentity(recipe);
-		const source = tokenKey(recipe.kind, recipe.sourceTier, identity);
-		const target = tokenKey(recipe.kind, recipe.targetTier, identity);
+		const source = tokenKey(
+			recipe.kind,
+			recipe.sourceTier,
+			tokenIdentity(recipe)
+		);
+		const target = tokenKey(
+			recipe.kind,
+			recipe.targetTier,
+			tokenIdentity(recipe)
+		);
 		const available = inventory[source] ?? 0;
 		if (available < recipe.inputCount) {
 			toast.error(`Need ${recipe.inputCount} ${recipe.sourceTier} tokens`);
@@ -1138,120 +1067,185 @@ function ArsenalView({
 		});
 		toast.success(`${recipe.label} upgraded to ${recipe.targetTier}`);
 	}
-	const classRecipe: TokenRecipe = {
-		className: "Soldier",
-		effect: "Extend Soldier MvM class upgrades",
-		id: "soldier-class-token",
-		inputCount: 20,
-		kind: "class",
-		label: "Soldier class token",
-		slot: null,
-		sourceTier: "freelance",
-		targetTier: "mercenary",
-		weaponName: "Soldier class upgrade",
-	};
+	const classSource = tokenKey(
+		classToken.kind,
+		classToken.sourceTier,
+		tokenIdentity(classToken)
+	);
+	const classAvailable = inventory[classSource] ?? 0;
 	return (
 		<div className="content-stack">
 			<div className="page-heading">
 				<div>
-					<div className="eyebrow eyebrow--accent">PERMANENT PROGRESSION</div>
-					<h1>Arsenal</h1>
+					<div className="eyebrow eyebrow--accent">CHARACTER / LOADOUT</div>
+					<h1>Loadout</h1>
 					<p>
-						Tokens extend MvM upgrades beyond the normal station cap. Earn them
-						in play, combine tiers, and keep them server-side forever.
+						Choose a merc, inspect the three weapon slots, and manage Renown
+						extensions.
 					</p>
 				</div>
 				<div className="heading-callout">
-					<span>TOKEN TIERS</span>
-					<strong>4 quality levels</strong>
-					<small>Freelance → Mercenary → Commando → Elite</small>
+					<span>ACTIVE CLASS</span>
+					<strong>{selectedClassDefinition.label}</strong>
+					<small>Stock weapons plus earned Renown upgrades.</small>
 				</div>
 			</div>
-			{authenticated ? null : <AuthRequiredPanel surface="use your Arsenal" />}
-			<section className="panel arsenal-intro">
-				<div>
-					<span className="eyebrow">CLASS + WEAPON TOKENS</span>
-					<h2>One generic drop. One permanent slot.</h2>
-					<p>
-						Class tokens tune a whole class. Weapon tokens tune a primary,
-						secondary, or melee slot. MvM cash still powers normal in-run
-						upgrades; Renown tokens extend them permanently.
-					</p>
-				</div>
-				<div className="craft-recipe">
-					<span>20 T1</span>
-					<b>→</b>
-					<span>1 T2</span>
-					<b>→</b>
-					<span>10 T2</span>
-					<b>→</b>
-					<span>1 T3</span>
-				</div>
-			</section>
-			<div className="token-grid">
-				{[classRecipe, ...TOKEN_RECIPES].map((recipe) => (
-					<TokenCard
-						inventory={inventory}
-						key={recipe.id}
-						onCraft={craft}
-						recipe={recipe}
-					/>
-				))}
-			</div>
-			<SpellSlotPanel snapshot={snapshot} />
-			<section className="panel token-quality-panel">
-				<div className="section-heading">
-					<div>
-						<div className="eyebrow">TOKEN QUALITY</div>
-						<h2>Crafting ladder</h2>
-					</div>
-					<span className="section-counter">20 · 10 · 5</span>
-				</div>
-				<div className="quality-row">
-					{TOKEN_TIERS.map((tier) => (
-						<div className="quality-step" key={tier.id}>
-							<span className={`tier-swatch tier-swatch--${tier.id}`} />
-							<strong>{tier.label}</strong>
-							<small>
-								{tier.id === "freelance"
-									? "drop tier"
-									: `${tier.inputCount} ${tier.inputTier} → 1`}
-							</small>
-						</div>
+			{authenticated ? null : <AuthRequiredPanel surface="use your Loadout" />}
+			<section
+				aria-label="TF2-style character loadout"
+				className="panel tf2-loadout-shell"
+				data-testid="loadout-shell"
+			>
+				<div
+					aria-label="Choose class"
+					className="tf2-loadout-class-tabs"
+					role="tablist"
+				>
+					{LOADOUT_CLASSES.map((entry) => (
+						<button
+							aria-selected={entry.id === selectedClass}
+							className={entry.id === selectedClass ? "is-active" : ""}
+							key={entry.id}
+							onClick={() => setSelectedClass(entry.id)}
+							role="tab"
+							type="button"
+						>
+							<Image
+								alt=""
+								height={44}
+								src={entry.image}
+								unoptimized
+								width={44}
+							/>
+							<span>{entry.label}</span>
+						</button>
 					))}
 				</div>
-				<p className="token-rule">
-					Only the corresponding quality token can fill its matching upgrade
-					tier. Four MvM slots become four Renown quality extensions; Elite is
-					the final earned tier.
-				</p>
-			</section>
-			<section className="panel mastery-panel">
-				<div className="section-heading">
-					<div>
-						<div className="eyebrow">CLASS + WEAPON MASTERY</div>
-						<h2>Mastery contracts</h2>
+				<div className="tf2-loadout-layout">
+					<div className="tf2-loadout-character">
+						<div className="tf2-loadout-character__portrait">
+							<Image
+								alt={`${selectedClassDefinition.label} class token`}
+								height={220}
+								src={selectedClassDefinition.image}
+								unoptimized
+								width={220}
+							/>
+						</div>
+						<div className="tf2-loadout-character__identity">
+							<div className="eyebrow">ACTIVE MERC</div>
+							<h2>{selectedClassDefinition.label}</h2>
+							<p>Loadout 1 / Renown operation kit</p>
+						</div>
 					</div>
-					<span className="section-counter">
-						{snapshot.masteryContracts.length} loaded
-					</span>
-				</div>
-				<div className="mastery-grid">
-					{snapshot.masteryContracts.slice(0, 6).map((contract) => (
-						<div className="mastery-row" key={contract.id}>
+					<div className="tf2-loadout-slots">
+						<div className="tf2-loadout-slots__heading">
 							<div>
-								<strong>
-									{contract.className} · {contract.weaponName}
-								</strong>
-								<small>
-									{contract.title} · {contract.progress}/{contract.goal}
-								</small>
+								<div className="eyebrow">WEAPON SLOTS</div>
+								<h2>{selectedClassDefinition.label} equipment</h2>
 							</div>
-							<span>+{formatNumber(contract.bonusXp)} XP</span>
+							<span>3 SLOTS</span>
 						</div>
-					))}
+						<div className="tf2-loadout-slot-grid">
+							{LOADOUT_SLOTS.map((slot) => {
+								const recipe = TOKEN_RECIPES.find(
+									(entry) =>
+										entry.slot === slot.id &&
+										entry.className.toLowerCase() === selectedClass
+								);
+								const available = recipe
+									? (inventory[
+											tokenKey(
+												recipe.kind,
+												recipe.sourceTier,
+												tokenIdentity(recipe)
+											)
+										] ?? 0)
+									: 0;
+								return (
+									<article className="tf2-loadout-slot" key={slot.id}>
+										<div className="tf2-loadout-slot__image">
+											<Image
+												alt=""
+												height={82}
+												src={slot.image}
+												unoptimized
+												width={82}
+											/>
+										</div>
+										<div className="tf2-loadout-slot__copy">
+											<span>{slot.label.toUpperCase()}</span>
+											<strong>
+												{LOADOUT_WEAPON_NAMES[selectedClass][slot.id]}
+											</strong>
+											<small>
+												{recipe ? "Renown extension available" : "Stock weapon"}
+											</small>
+										</div>
+										<div className="tf2-loadout-slot__state">
+											<strong>
+												{available > 0
+													? `${formatNumber(available)} READY`
+													: "STOCK"}
+											</strong>
+											{recipe ? (
+												<button
+													className="small-action"
+													disabled={available < recipe.inputCount}
+													onClick={() => craft(recipe)}
+													type="button"
+												>
+													Upgrade
+												</button>
+											) : null}
+										</div>
+									</article>
+								);
+							})}
+						</div>
+					</div>
+				</div>
+				<div className="tf2-loadout-bottom">
+					<div className="tf2-loadout-class-token">
+						<div className="tf2-loadout-class-token__image">
+							<Image
+								alt=""
+								height={58}
+								src={selectedClassDefinition.image}
+								unoptimized
+								width={58}
+							/>
+						</div>
+						<div>
+							<div className="eyebrow">CLASS TOKEN</div>
+							<strong>{classToken.label}</strong>
+							<small>20 Freelance tokens upgrade this class lane.</small>
+						</div>
+						<span>
+							{classAvailable > 0
+								? `${formatNumber(classAvailable)} READY`
+								: "LOCKED"}
+						</span>
+						<button
+							className="small-action"
+							disabled={classAvailable < classToken.inputCount}
+							onClick={() => craft(classToken)}
+							type="button"
+						>
+							Upgrade
+						</button>
+					</div>
+					<div className="tf2-loadout-note">
+						<div className="eyebrow">LOADOUT RULE</div>
+						<strong>MvM cash stays in the match.</strong>
+						<small>
+							Renown tokens extend a slot permanently. They never replace normal
+							station upgrades.
+						</small>
+					</div>
 				</div>
 			</section>
+			<SpellSlotPanel snapshot={snapshot} />
 		</div>
 	);
 }
@@ -1333,8 +1327,8 @@ function ShopView({
 					</p>
 				</div>
 				<div className="heading-callout">
-					<span>PREMIUM BALANCE</span>
-					<strong>0 AU bars</strong>
+					<span>{authenticated ? "PREMIUM BALANCE" : "PUBLIC CATALOG"}</span>
+					<strong>{authenticated ? "0 AU bars" : "COSMETICS ONLY"}</strong>
 					<small>Purchase in Mann Co. · cosmetic lane</small>
 				</div>
 			</div>
@@ -1371,9 +1365,13 @@ function ShopView({
 						<div className="eyebrow">FREE ARMORY · EARNED CURRENCY</div>
 						<h2>Spell imprints</h2>
 					</div>
-					<span className="spell-shard-balance">
-						{formatNumber(spellShards)} SHARDS
-					</span>
+					{authenticated ? (
+						<span className="spell-shard-balance">
+							{formatNumber(spellShards)} SHARDS
+						</span>
+					) : (
+						<span className="spell-shard-balance">STEAM ACCOUNT</span>
+					)}
 				</div>
 				<p className="spell-free-shop__intro">
 					Earn Spell Shards from career and Season 0 level-ups. Use them to
@@ -1508,319 +1506,418 @@ function ShopView({
 	);
 }
 
-function ProfileLayout({
+function InventoryView({
 	authenticated,
 	snapshot,
+	inventory,
 }: {
 	authenticated: boolean;
 	snapshot: PortalSnapshot;
+	inventory: TokenInventory;
 }) {
-	const [statSlots, setStatSlots] = useState<ProfileSlot[]>(() => [
-		...snapshot.profile.statDisplays,
-	]);
-	const [badges, setBadges] = useState<string[]>(() => [
-		...snapshot.profile.badges,
-	]);
-	function moveStat(index: number, direction: -1 | 1) {
-		const target = index + direction;
-		if (
-			target < 0 ||
-			target >= statSlots.length ||
-			!statSlots[index]?.unlocked ||
-			!statSlots[target]?.unlocked
-		) {
-			return;
-		}
-		const next = [...statSlots];
-		[next[index], next[target]] = [next[target], next[index]];
-		setStatSlots(next);
-	}
-	function moveBadge(index: number, direction: -1 | 1) {
-		const target = index + direction;
-		if (target < 0 || target >= badges.length) {
-			return;
-		}
-		const next = [...badges];
-		[next[index], next[target]] = [next[target], next[index]];
-		setBadges(next);
-	}
-	async function saveLayout() {
-		if (!authenticated) {
-			toast.error("Sign in with Steam to save your profile layout");
-			return;
-		}
-		try {
-			const response = await fetch(
-				new URL("/api/renown/profile", env.NEXT_PUBLIC_SERVER_URL),
-				{
-					body: JSON.stringify({
-						badges,
-						statDisplays: statSlots
-							.filter((slot) => slot.unlocked)
-							.map((slot) => slot.key),
-					}),
-					credentials: "include",
-					headers: { "Content-Type": "application/json" },
-					method: "POST",
-				}
-			);
-			if (!response.ok) {
-				throw new Error("profile layout failed");
+	const [filter, setFilter] = useState<InventoryFilter>("all");
+	const [query, setQuery] = useState("");
+	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const items: readonly InventoryItem[] = [
+		...snapshot.profile.badges.map((badge, index) => ({
+			detail: "Earned profile badge",
+			id: `badge-${badge}`,
+			image: `/assets/tf2/casual-tier${Math.min(8, index + 2)}.png`,
+			kind: "badges" as const,
+			label: badge,
+			quality: "BADGE",
+		})),
+		...snapshot.profile.spellTokens.flatMap((spellId) => {
+			const spell = SPELLS.find((entry) => entry.id === spellId);
+			return spell
+				? [
+						{
+							detail: spell.effect,
+							id: `spell-${spell.id}`,
+							image: SPELLBOOK_IMAGE_URL,
+							kind: "spells" as const,
+							label: spell.label,
+							quality: "SPELL TOKEN",
+						},
+					]
+				: [];
+		}),
+		...snapshot.profile.ownedSpellItems.flatMap((itemId) => {
+			const item = snapshot.spellShop.find((entry) => entry.id === itemId);
+			return item
+				? [
+						{
+							detail: item.description,
+							id: `imprint-${item.id}`,
+							image: SPELLBOOK_IMAGE_URL,
+							kind: "spells" as const,
+							label: item.label,
+							quality: "IMPRINT",
+						},
+					]
+				: [];
+		}),
+		...Object.entries(inventory).flatMap(([key, count]) => {
+			if (count <= 0) {
+				return [];
 			}
-			toast.success("Profile layout saved");
-		} catch {
-			toast.error("Sign in to save your profile layout");
-		}
-	}
-	return (
-		<section className="panel profile-layout-panel">
-			<div className="section-heading">
-				<div>
-					<div className="eyebrow">PUBLIC PROFILE</div>
-					<h2>Display loadout</h2>
-				</div>
-				<button
-					className="small-action"
-					disabled={!authenticated}
-					onClick={saveLayout}
-					type="button"
-				>
-					{authenticated ? "Save layout" : "Sign in to save"}
-				</button>
-			</div>
-			<div className="profile-activity">
-				<span
-					className={`online-dot ${snapshot.profile.online ? "is-online" : ""}`}
-				/>
-				<strong>{snapshot.profile.online ? "Playing now" : "Offline"}</strong>
-				{snapshot.profile.currentActivity ? (
-					<span>
-						{snapshot.profile.currentActivity.serverLabel} ·{" "}
-						{findMapById(snapshot.profile.currentActivity.mapId)?.label ??
-							snapshot.profile.currentActivity.mapId}{" "}
-						· {snapshot.profile.currentActivity.status}
-					</span>
-				) : (
-					<span>No active run</span>
-				)}
-			</div>
-			<div className="profile-layout-columns">
-				<div>
-					<div className="eyebrow">STAT DISPLAY SLOTS · 9 MAX</div>
-					<div className="profile-stat-slots">
-						{statSlots.map((slot, index) => (
-							<div
-								className={`profile-stat-slot ${slot.unlocked ? "is-unlocked" : "is-locked"}`}
-								key={slot.key}
-							>
-								<span className="profile-slot-number">{index + 1}</span>
-								<div>
-									<strong>{slot.label}</strong>
-									<small>
-										{slot.unlocked
-											? slot.key === "timePlayedSeconds"
-												? formatDuration(snapshot.defaultStats[slot.key])
-												: formatNumber(snapshot.defaultStats[slot.key])
-											: slot.requirement}
-									</small>
-								</div>
-								<span className="profile-slot-actions">
-									<button
-										aria-label={`Move ${slot.label} up`}
-										disabled={!slot.unlocked || index === 0}
-										onClick={() => moveStat(index, -1)}
-										type="button"
-									>
-										↑
-									</button>
-									<button
-										aria-label={`Move ${slot.label} down`}
-										disabled={!slot.unlocked || index === statSlots.length - 1}
-										onClick={() => moveStat(index, 1)}
-										type="button"
-									>
-										↓
-									</button>
-								</span>
-							</div>
-						))}
-					</div>
-				</div>
-				<div>
-					<div className="eyebrow">BADGE SLOTS · 5 MAX</div>
-					<div className="profile-badge-slots">
-						{badges.map((badge, index) => (
-							<div className="profile-badge-slot" key={badge}>
-								<span>{index + 1}</span>
-								<strong>{badge}</strong>
-								<span className="profile-slot-actions">
-									<button
-										aria-label={`Move ${badge} up`}
-										disabled={index === 0}
-										onClick={() => moveBadge(index, -1)}
-										type="button"
-									>
-										↑
-									</button>
-									<button
-										aria-label={`Move ${badge} down`}
-										disabled={index === badges.length - 1}
-										onClick={() => moveBadge(index, 1)}
-										type="button"
-									>
-										↓
-									</button>
-								</span>
-							</div>
-						))}
-					</div>
-				</div>
-			</div>
-		</section>
-	);
-}
-
-function LockerView({
-	authenticated,
-	snapshot,
-}: {
-	authenticated: boolean;
-	snapshot: PortalSnapshot;
-}) {
+			const image = key.includes("primary")
+				? SLOT_TOKEN_ICON_URLS.primary
+				: key.includes("secondary")
+					? SLOT_TOKEN_ICON_URLS.secondary
+					: key.includes("melee")
+						? SLOT_TOKEN_ICON_URLS.melee
+						: CLASS_TOKEN_ICON_URLS.soldier;
+			const identity = key.split(":").at(-1) ?? "class";
+			const tier = key.split(":")[1] ?? "freelance";
+			return [
+				{
+					detail: `${count} token${count === 1 ? "" : "s"} ready to use`,
+					id: `token-${key}`,
+					image,
+					kind: "tokens" as const,
+					label: `${identity.replaceAll("-", " ")} token`,
+					quality: tier.toUpperCase(),
+				},
+			];
+		}),
+	];
+	const normalizedQuery = query.trim().toLowerCase();
+	const visibleItems = items.filter((item) => {
+		const matchesFilter = filter === "all" || item.kind === filter;
+		const matchesQuery =
+			!normalizedQuery ||
+			item.label.toLowerCase().includes(normalizedQuery) ||
+			item.detail.toLowerCase().includes(normalizedQuery);
+		return matchesFilter && matchesQuery;
+	});
+	const selectedItem =
+		visibleItems.find((item) => item.id === selectedId) ?? visibleItems[0];
+	const filters: readonly { id: InventoryFilter; label: string }[] = [
+		{ id: "all", label: "All items" },
+		{ id: "badges", label: "Badges" },
+		{ id: "spells", label: "Spells" },
+		{ id: "tokens", label: "Tokens" },
+	];
 	return (
 		<div className="content-stack">
 			<div className="page-heading">
 				<div>
-					<div className="eyebrow eyebrow--accent">PROFILE & REWARDS</div>
-					<h1>Locker</h1>
-					<p>Show the run, the badges, and the cosmetics you earned.</p>
+					<div className="eyebrow eyebrow--accent">BACKPACK / INVENTORY</div>
+					<h1>Items</h1>
+					<p>
+						Inspect earned items, spell tokens, and Renown upgrade materials.
+					</p>
 				</div>
-				<div className="profile-emblem">
-					<span>{snapshot.progression.careerLevel}</span>
-					<small>
-						{snapshot.progression.careerGrade} · TIER{" "}
-						{snapshot.progression.careerTier}
-					</small>
+				<div className="heading-callout">
+					<span>BACKPACK</span>
+					<strong>
+						{items.length > 0 ? `${items.length} items` : "EMPTY"}
+					</strong>
+					<small>Click an item to inspect it.</small>
 				</div>
 			</div>
-			<div className="locker-grid">
-				<section className="panel profile-card">
-					<div className="profile-card__avatar">M</div>
-					<div className="eyebrow">OPERATION RECORD</div>
-					<h2>{snapshot.profile.displayName}</h2>
-					<p>{snapshot.profile.title} · Mission runner</p>
-					<div className="profile-card__stats">
-						<span>
-							<strong>
-								{formatNumber(snapshot.defaultStats.wavesCleared)}
-							</strong>
-							waves
-						</span>
-						<span>
-							<strong>{formatNumber(snapshot.defaultStats.ducksEarned)}</strong>
-							ducks
-						</span>
-						<span>
-							<strong>{formatNumber(snapshot.defaultStats.revives)}</strong>
-							revives
-						</span>
-					</div>
-					<div className="title-chip">
-						<BadgeCheck aria-hidden="true" /> {snapshot.profile.title}{" "}
-						<small>equipped title</small>
-					</div>
-				</section>
-				<SeasonTrack snapshot={snapshot} />
-			</div>
-			{authenticated ? null : (
-				<AuthRequiredPanel surface="manage your Locker" />
-			)}
-			<ProfileLayout authenticated={authenticated} snapshot={snapshot} />
-			<section className="panel cosmetics-panel">
-				<div className="section-heading">
-					<div>
-						<div className="eyebrow">EARNED ITEMS</div>
-						<h2>Badges and cosmetics</h2>
-					</div>
-					<span className="section-counter">
-						{snapshot.profile.badges.length} earned
-					</span>
-				</div>
-				{snapshot.profile.badges.length > 0 ? (
-					<div className="cosmetic-grid">
-						{snapshot.profile.badges.map((badge) => (
-							<div className="cosmetic-card" key={badge}>
-								<BadgeCheck aria-hidden="true" />
-								<strong>{badge}</strong>
-								<small>Equipped profile badge</small>
-							</div>
+			{authenticated ? null : <AuthRequiredPanel surface="open your Items" />}
+			<section
+				aria-label="TF2-style inventory"
+				className="panel tf2-inventory-shell"
+				data-testid="inventory-shell"
+			>
+				<div className="tf2-inventory-toolbar">
+					<div
+						aria-label="Inventory filters"
+						className="tf2-inventory-filters"
+						role="tablist"
+					>
+						{filters.map((entry) => (
+							<button
+								aria-selected={entry.id === filter}
+								className={entry.id === filter ? "is-active" : ""}
+								key={entry.id}
+								onClick={() => setFilter(entry.id)}
+								role="tab"
+								type="button"
+							>
+								{entry.label}
+							</button>
 						))}
 					</div>
-				) : (
-					<div className="empty-state">
-						<BadgeCheck aria-hidden="true" />
-						<strong>No earned cosmetics yet</strong>
-						<small>
-							Complete operations or claim a pass reward to fill your locker.
-						</small>
+					<label className="tf2-inventory-search" htmlFor="inventory-search">
+						<span className="sr-only">Search inventory</span>
+						<input
+							aria-label="Search inventory"
+							autoComplete="off"
+							id="inventory-search"
+							name="inventory-search"
+							onChange={(event) => setQuery(event.target.value)}
+							placeholder="Search items"
+							type="search"
+							value={query}
+						/>
+					</label>
+				</div>
+				<div className="tf2-inventory-layout">
+					<div className="tf2-inventory-grid">
+						{visibleItems.map((item) => (
+							<button
+								aria-pressed={item.id === selectedItem?.id}
+								className={`tf2-inventory-item ${item.id === selectedItem?.id ? "is-selected" : ""}`}
+								key={item.id}
+								onClick={() => setSelectedId(item.id)}
+								type="button"
+							>
+								<span className="tf2-inventory-item__image">
+									<Image
+										alt=""
+										height={68}
+										src={item.image}
+										unoptimized
+										width={68}
+									/>
+								</span>
+								<strong>{item.label}</strong>
+								<small>{item.quality}</small>
+							</button>
+						))}
+						{Array.from({ length: Math.max(0, 12 - visibleItems.length) }).map(
+							(_, index) => (
+								<div
+									className="tf2-inventory-item tf2-inventory-item--empty"
+									key={`empty-${index}`}
+								>
+									<span>EMPTY</span>
+								</div>
+							)
+						)}
 					</div>
-				)}
+					<aside
+						aria-label="Selected item details"
+						className="tf2-item-inspect"
+					>
+						{selectedItem ? (
+							<>
+								<div className="tf2-item-inspect__image">
+									<Image
+										alt=""
+										height={170}
+										src={selectedItem.image}
+										unoptimized
+										width={170}
+									/>
+								</div>
+								<div className="eyebrow">{selectedItem.quality}</div>
+								<h2>{selectedItem.label}</h2>
+								<p>{selectedItem.detail}</p>
+								<span className="status-pill status-pill--expedition">
+									OWNED
+								</span>
+							</>
+						) : (
+							<div className="tf2-item-inspect__empty">
+								<Boxes aria-hidden="true" />
+								<strong>Backpack is empty</strong>
+								<small>Complete an operation to bring an item here.</small>
+							</div>
+						)}
+					</aside>
+				</div>
 			</section>
 		</div>
 	);
 }
 
-function LeaderboardPanel({ snapshot }: { snapshot: PortalSnapshot }) {
-	const boards = [
-		{ icon: InfinityIcon, key: "wave" as const, label: "Expedition waves" },
-		{ icon: Trophy, key: "mission" as const, label: "Mission clear time" },
-		{ icon: Sparkles, key: "season" as const, label: "Season 0" },
-		{ icon: BarChart3, key: "career" as const, label: "Career level" },
-	];
+function GlobalStatsFinder({ snapshot }: { snapshot: PortalSnapshot }) {
+	const [query, setQuery] = useState("");
+	const records = LEADERBOARD_SCOPES.flatMap((scope) =>
+		snapshot.leaderboards[scope].map((entry) => ({ entry, scope }))
+	);
+	const normalizedQuery = query.trim().toLowerCase();
+	const visibleRecords = records
+		.filter(({ entry }) =>
+			normalizedQuery
+				? entry.displayName.toLowerCase().includes(normalizedQuery)
+				: true
+		)
+		.slice(0, 16);
+
 	return (
-		<section className="panel leaderboard-panel">
+		<section
+			aria-label="Global player stats finder"
+			className="panel global-stats-finder"
+			data-testid="global-stats-finder"
+		>
 			<div className="section-heading">
 				<div>
-					<div className="eyebrow">RANKED OPERATIONS</div>
-					<h2>Leaderboards</h2>
+					<div className="eyebrow">PUBLIC RECORDS</div>
+					<h2>Find a merc</h2>
+					<p>Search the public leaderboards by player name.</p>
 				</div>
-				<span className="section-counter">4 scopes</span>
+				<span className="section-counter">
+					{records.length > 0 ? `${records.length} records` : "NO RECORDS YET"}
+				</span>
 			</div>
-			<div className="leaderboard-grid">
-				{boards.map(({ key, label, icon: Icon }) => (
-					<div className="leaderboard-card" key={key}>
-						<div className="leaderboard-card__heading">
-							<Icon aria-hidden="true" />
-							<strong>{label}</strong>
+			<label
+				className="global-stats-finder__search"
+				htmlFor="global-player-search"
+			>
+				<span className="sr-only">Search public player records</span>
+				<input
+					aria-label="Search public player records"
+					autoComplete="off"
+					id="global-player-search"
+					name="global-player-search"
+					onChange={(event) => setQuery(event.target.value)}
+					placeholder="Search by merc name"
+					type="search"
+					value={query}
+				/>
+			</label>
+			<div aria-live="polite" className="global-stats-finder__results">
+				{visibleRecords.length > 0 ? (
+					visibleRecords.map(({ entry, scope }) => (
+						<div
+							className="global-stats-finder__row"
+							key={`${scope}-${entry.displayName}-${entry.rank}`}
+						>
+							<span className="leaderboard-rank">
+								{entry.rank.toString().padStart(2, "0")}
+							</span>
+							<div className="global-stats-finder__identity">
+								<strong>{entry.displayName}</strong>
+								<small>{LEADERBOARD_LABELS[scope]}</small>
+							</div>
+							<span className="global-stats-finder__value">
+								<strong>
+									{scope === "mission"
+										? formatDuration(entry.value)
+										: formatNumber(entry.value)}
+								</strong>
+								<small>{scope === "mission" ? "clear" : entry.unit}</small>
+							</span>
 						</div>
-						<div className="leaderboard-list">
-							{snapshot.leaderboards[key].length > 0 ? (
-								snapshot.leaderboards[key].map((entry) => (
-									<div
-										className={`leaderboard-entry ${entry.displayName === snapshot.profile.displayName ? "is-self" : ""}`}
-										key={`${key}-${entry.rank}`}
-									>
-										<span className="leaderboard-rank">
-											{entry.rank.toString().padStart(2, "0")}
-										</span>
-										<strong>{entry.displayName}</strong>
-										<span>
-											{key === "mission"
-												? formatDuration(entry.value)
-												: formatNumber(entry.value)}{" "}
-											<small>{key === "mission" ? "clear" : entry.unit}</small>
-										</span>
-									</div>
-								))
-							) : (
-								<div className="empty-state">
-									<BarChart3 aria-hidden="true" />
-									<small>No records yet</small>
-								</div>
-							)}
-						</div>
+					))
+				) : (
+					<div className="empty-state">
+						<BarChart3 aria-hidden="true" />
+						<strong>
+							{normalizedQuery
+								? "No public records match that name"
+								: "Global records are waiting for the first synced run"}
+						</strong>
+						<small>
+							{normalizedQuery
+								? "Try another merc name."
+								: "Public records appear here after a server reports a completed operation."}
+						</small>
 					</div>
-				))}
+				)}
+			</div>
+		</section>
+	);
+}
+
+function RecentMatchesPanel({ snapshot }: { snapshot: PortalSnapshot }) {
+	return (
+		<section
+			aria-label="Recent public matches"
+			className="panel session-panel recent-matches-panel"
+			data-testid="recent-matches-panel"
+		>
+			<div className="section-heading">
+				<div>
+					<div className="eyebrow">RECENT MATCHES</div>
+					<h2>Latest operation records</h2>
+				</div>
+				<span className="section-counter">
+					{snapshot.recentRuns.length > 0
+						? `${snapshot.recentRuns.length} matches`
+						: "NO MATCHES YET"}
+				</span>
+			</div>
+			{snapshot.recentRuns.length > 0 ? (
+				<div className="session-list">
+					{snapshot.recentRuns.map((run) => (
+						<div className="session-row" key={run.id}>
+							<span
+								className={`session-result ${run.completed ? "is-complete" : ""}`}
+							>
+								{run.completed ? "CLEAR" : "RUN"}
+							</span>
+							<div>
+								<strong>
+									{run.displayName} / {playerFacingText(run.mission)}
+								</strong>
+								<small>
+									{findMapById(run.mapId)?.label ?? playerFacingText(run.mapId)}{" "}
+									/ {run.mode === "rift" ? "Mission" : "Expedition"}
+								</small>
+							</div>
+							<span className="session-row__stats">
+								<StarRating compact stars={run.stars} />
+								<strong>W{run.wave}</strong>
+								<small>{formatDuration(run.durationSeconds)}</small>
+							</span>
+						</div>
+					))}
+				</div>
+			) : (
+				<div className="empty-state">
+					<Trophy aria-hidden="true" />
+					<strong>No public matches yet</strong>
+					<small>Completed operations will appear here for everyone.</small>
+				</div>
+			)}
+		</section>
+	);
+}
+
+function PublicInfoPanel({ snapshot }: { snapshot: PortalSnapshot }) {
+	const onlinePlayers = snapshot.activity.reduce(
+		(total, server) => total + server.players,
+		0
+	);
+	const liveServers = snapshot.activity.filter(
+		(server) => server.status === "live"
+	).length;
+	return (
+		<section
+			aria-label="Renown public information"
+			className="panel public-info-panel"
+			data-testid="public-info-panel"
+		>
+			<div className="section-heading">
+				<div>
+					<div className="eyebrow">RENOWN / PUBLIC INTEL</div>
+					<h2>Know before you queue</h2>
+					<p>
+						The public menu shows what is live. Steam sign-in is only needed to
+						keep personal progression.
+					</p>
+				</div>
+				<span className="status-pill status-pill--expedition">PUBLIC</span>
+			</div>
+			<div className="public-info-grid">
+				<div>
+					<span>LIVE SERVERS</span>
+					<strong>{liveServers > 0 ? liveServers : "OFFLINE"}</strong>
+					<small>
+						{onlinePlayers > 0
+							? `${onlinePlayers} mercs online`
+							: "No live mercs"}
+					</small>
+				</div>
+				<div>
+					<span>TODAY'S ROTATION</span>
+					<strong>{snapshot.dailyExpeditions.length} Expeditions</strong>
+					<small>
+						1 daily Mission / {snapshot.weeklyMissions.length} weekly
+					</small>
+				</div>
+				<div>
+					<span>PERSONAL DATA</span>
+					<strong>Steam-linked</strong>
+					<small>Progress, passes, and loadouts stay on your account.</small>
+				</div>
 			</div>
 		</section>
 	);
@@ -1976,97 +2073,269 @@ export function MatchResultPanel({
 	);
 }
 
-function MissionContractBoard({ snapshot }: { snapshot: PortalSnapshot }) {
-	const featuredMapMissions = snapshot.missionCatalog.filter(
-		(entry) => entry.mapId === snapshot.week.map.id
+function MissionContractBoard({
+	authenticated,
+	snapshot,
+}: {
+	authenticated: boolean;
+	snapshot: PortalSnapshot;
+}) {
+	const [selectedMissionId, setSelectedMissionId] = useState(
+		() =>
+			snapshot.missionCatalog.find(
+				(entry) => entry.mapId === snapshot.week.map.id
+			)?.id ??
+			snapshot.missionCatalog[0]?.id ??
+			""
 	);
+	const selectedMission = snapshot.missionCatalog.find(
+		(entry) => entry.id === selectedMissionId
+	);
+	if (!selectedMission) {
+		return (
+			<section className="panel contracker-shell">
+				<div className="empty-state">
+					<Target aria-hidden="true" />
+					<strong>No contracts configured</strong>
+					<small>Return after the next operation rotation.</small>
+				</div>
+			</section>
+		);
+	}
+	const selectedContract = snapshot.missionContracts.find(
+		(contract) => contract.mission === selectedMission.id
+	);
+	const selectedMap = findMapById(selectedMission.mapId);
+	const selectedImage =
+		MAP_HERO_IMAGE_URLS[selectedMission.mapId] ??
+		MAP_HERO_IMAGE_URLS.mvm_mannworks;
+	const selectedProgress = selectedContract?.progress ?? 0;
+	const selectedGoal = selectedContract?.goal ?? selectedMission.waves;
 	return (
 		<section
-			aria-label="Mission-specific and map-specific contracts"
-			className="panel mission-contract-board contracker-shell"
-			data-testid="mission-contract-board"
+			aria-label="ConTracker mission contracts"
+			className="panel contracker-shell"
+			data-testid="contracker-shell"
 		>
-			<div className="section-heading">
+			<div className="contracker-header">
 				<div>
-					<div className="eyebrow">CONTRACKER · OPERATION BOARD</div>
-					<h2>Contracts</h2>
+					<div className="eyebrow">CONTRACKER / SEASON 0</div>
+					<h2>Mission contracts</h2>
+					<p>
+						Select a contract, inspect its route, and activate the objective you
+						want to carry into the next operation.
+					</p>
 				</div>
-				<span className="section-counter">
-					{snapshot.missionCatalog.length} missions ·{" "}
-					{snapshot.mapContracts.length} maps
-				</span>
-			</div>
-			<p className="mission-contract-board__intro">
-				Choose an objective, activate its contract, and earn progress toward
-				Renown rewards on every operation.
-			</p>
-			<div className="mission-contract-board__featured">
-				<div className="eyebrow">
-					{snapshot.week.map.label} · {featuredMapMissions.length} MvM routes
-				</div>
-				<div className="mission-contract-board__map-list">
-					{featuredMapMissions.map((entry) => (
-						<div className="mission-contract-card is-featured" key={entry.id}>
-							<div className="mission-contract-card__topline">
-								<span
-									className={`mission-difficulty mission-difficulty--${entry.difficulty}`}
-								>
-									{entry.difficulty}
-								</span>
-								<span>{entry.waves} waves</span>
-							</div>
-							<strong>{entry.name}</strong>
-							<small>{entry.waves}-wave operation</small>
-						</div>
-					))}
+				<div className="contracker-header__device">
+					<span>PDA</span>
+					<strong>ACTIVE</strong>
 				</div>
 			</div>
-			<div className="eyebrow">OPERATION OBJECTIVES</div>
-			<div className="mission-contract-board__map-contracts">
-				{snapshot.mapContracts.map((contract) => (
-					<div className="map-contract-chip" key={contract.id}>
-						<strong>{contract.title}</strong>
-						<small>{contract.description}</small>
+			<div
+				aria-label="Contract groups"
+				className="contracker-tabs"
+				role="tablist"
+			>
+				<button
+					aria-selected="true"
+					className="is-active"
+					role="tab"
+					type="button"
+				>
+					MISSIONS
+				</button>
+				<span>SEASON 0</span>
+				<span>REWARDS</span>
+			</div>
+			<div className="contracker-layout">
+				<section
+					aria-label="Available mission contracts"
+					className="contracker-contract-list"
+				>
+					<div className="contracker-contract-list__heading">
+						<span>AVAILABLE CONTRACTS</span>
+						<strong>{snapshot.missionCatalog.length}</strong>
 					</div>
-				))}
-			</div>
-			<div className="eyebrow">ALL MISSIONS</div>
-			<div className="mission-contract-board__all">
-				{snapshot.missionCatalog.map((entry) => {
-					const contractId = `mission-${entry.id.replaceAll("_", "-")}-complete`;
-					const contract = snapshot.missionContracts.find(
-						(item) => item.id === contractId
-					);
-					return (
-						<div
-							className={`mission-contract-row ${entry.mapId === snapshot.week.map.id ? "is-featured" : ""}`}
+					{snapshot.missionCatalog.map((entry) => (
+						<button
+							aria-pressed={entry.id === selectedMission.id}
+							className={entry.id === selectedMission.id ? "is-active" : ""}
 							key={entry.id}
+							onClick={() => setSelectedMissionId(entry.id)}
+							type="button"
 						>
 							<span
 								className={`mission-difficulty mission-difficulty--${entry.difficulty}`}
 							>
 								{entry.difficulty}
 							</span>
-							<div>
+							<span className="contracker-contract-list__copy">
 								<strong>{entry.name}</strong>
 								<small>
-									{findMapById(entry.mapId)?.label ?? entry.mapId} ·{" "}
+									{findMapById(entry.mapId)?.label ?? entry.mapId} /{" "}
 									{entry.waves} waves
 								</small>
-							</div>
-							<span className="mission-contract-row__goal">
-								{contract?.title ?? "Mission clear"}
 							</span>
-							<span className="mission-contract-row__state">READY</span>
+							<span className="contracker-contract-list__status">
+								{entry.mapId === snapshot.week.map.id ? "FEATURED" : "READY"}
+							</span>
+						</button>
+					))}
+				</section>
+				<article className="contracker-contract-detail">
+					<div className="contracker-contract-detail__hero">
+						<Image
+							alt=""
+							fill
+							sizes="(max-width: 760px) 100vw, 55vw"
+							src={selectedImage}
+						/>
+						<div className="contracker-contract-detail__shade" />
+						<div className="contracker-contract-detail__hero-copy">
+							<div className="eyebrow">SELECTED CONTRACT</div>
+							<h3>{selectedMission.name}</h3>
+							<p>
+								{selectedMap?.label ?? selectedMission.mapId} /{" "}
+								{selectedMission.waves} waves
+							</p>
 						</div>
-					);
-				})}
+					</div>
+					<div className="contracker-contract-detail__body">
+						<div className="contracker-contract-detail__progress">
+							<div>
+								<span className="eyebrow">CONTRACT PROGRESS</span>
+								<strong>
+									{authenticated
+										? `${formatNumber(selectedProgress)} / ${formatNumber(selectedGoal)}`
+										: "SIGN IN TO TRACK"}
+								</strong>
+							</div>
+							{authenticated ? (
+								<ProgressBar max={selectedGoal} value={selectedProgress} />
+							) : null}
+						</div>
+						<div className="contracker-objectives">
+							<div className="contracker-objective">
+								<span>PRIMARY OBJECTIVE</span>
+								<strong>
+									{selectedContract?.title ?? "Complete the operation"}
+								</strong>
+								<small>
+									{selectedContract?.description ??
+										`Clear ${selectedMission.waves} waves.`}
+								</small>
+							</div>
+							<div className="contracker-objective">
+								<span>ROUTE</span>
+								<strong>{selectedMap?.label ?? selectedMission.mapId}</strong>
+								<small>
+									{selectedMission.signature} signature /{" "}
+									{selectedMission.difficulty}
+								</small>
+							</div>
+						</div>
+						<div className="contracker-reward">
+							<div>
+								<span>REWARD</span>
+								<strong>
+									{selectedContract
+										? rewardSummary(selectedContract.reward)
+										: "Operation reward"}
+								</strong>
+							</div>
+							{authenticated ? (
+								<button
+									className="small-action"
+									onClick={() =>
+										toast.success(`${selectedMission.name} is ready to track`)
+									}
+									type="button"
+								>
+									Activate
+								</button>
+							) : null}
+						</div>
+					</div>
+				</article>
+			</div>
+			<div className="contracker-path">
+				<div className="eyebrow">OBJECTIVE PATH</div>
+				<div className="contracker-path__nodes">
+					{snapshot.mapContracts.slice(0, 4).map((contract, index) => (
+						<div
+							className={`contracker-path__node ${index === 0 ? "is-active" : ""}`}
+							key={contract.id}
+						>
+							<span>{String(index + 1).padStart(2, "0")}</span>
+							<strong>{contract.title}</strong>
+							<small>{contract.goal} goal</small>
+						</div>
+					))}
+				</div>
 			</div>
 		</section>
 	);
 }
 
-function IntelView({
+function StatsView({ snapshot }: { snapshot: PortalSnapshot }) {
+	return (
+		<div className="content-stack">
+			<div className="page-heading">
+				<div>
+					<div className="eyebrow eyebrow--accent">PUBLIC INTEL</div>
+					<h1>Global stats</h1>
+					<p>Find public records, recent matches, and useful operation info.</p>
+				</div>
+				<div className="heading-callout">
+					<span>PUBLIC RECORDS</span>
+					<strong>{LEADERBOARD_SCOPES.length} scopes</strong>
+					<small>Personal progression stays on your Steam account.</small>
+				</div>
+			</div>
+			<GlobalStatsFinder snapshot={snapshot} />
+			<RecentMatchesPanel snapshot={snapshot} />
+			<PublicInfoPanel snapshot={snapshot} />
+		</div>
+	);
+}
+
+function SeasonContractsPanel({
+	authenticated,
+	snapshot,
+}: {
+	authenticated: boolean;
+	snapshot: PortalSnapshot;
+}) {
+	return (
+		<section className="panel season-contracts-panel">
+			<div className="section-heading">
+				<div>
+					<div className="eyebrow">
+						{snapshot.season.label.toUpperCase()} Â·{" "}
+						{snapshot.seasonContracts.length} TRACKED
+					</div>
+					<h2>Season contracts</h2>
+				</div>
+			</div>
+			<div className="season-contract-list">
+				{snapshot.seasonContracts.slice(0, 10).map((contract) => (
+					<ContractRow
+						accent="#d9a441"
+						description={contract.description}
+						goal={contract.goal}
+						key={contract.id}
+						progress={contract.progress}
+						reward={contract.reward}
+						showProgress={authenticated}
+						title={contract.title}
+					/>
+				))}
+			</div>
+		</section>
+	);
+}
+
+function ContractsView({
 	authenticated,
 	snapshot,
 }: {
@@ -2077,147 +2346,23 @@ function IntelView({
 		<div className="content-stack">
 			<div className="page-heading">
 				<div>
-					<div className="eyebrow eyebrow--accent">OPERATION RECORD</div>
-					<h1>Stats & Contracts</h1>
+					<div className="eyebrow eyebrow--accent">OPERATION OBJECTIVES</div>
+					<h1>Contracts</h1>
 					<p>
-						Track every wave, contract, star, duck, and match from one place.
+						Choose objectives and track the rewards earned in each operation.
 					</p>
 				</div>
 				<div className="heading-callout">
-					<span>OPERATION STATUS</span>
-					<strong>UP TO DATE</strong>
-					<small>Your progress is saved automatically</small>
+					<span>CONTRACT LIBRARY</span>
+					<strong>{snapshot.missionCatalog.length} missions</strong>
+					<small>Mission, map, and Season 0 objectives.</small>
 				</div>
 			</div>
-			{authenticated ? null : <AuthRequiredPanel surface="view your records" />}
-			<MatchResultPanel snapshot={snapshot} />
-			<MissionContractBoard snapshot={snapshot} />
-			<section className="panel stats-panel">
-				<div className="section-heading">
-					<div>
-						<div className="eyebrow">CAREER STATISTICS</div>
-						<h2>Operation record</h2>
-					</div>
-					<span className="section-counter">{STAT_ORDER.length} metrics</span>
-				</div>
-				<div className="stats-grid">
-					{STAT_ORDER.map((key) => (
-						<div className="stat-card" key={key}>
-							<small>{STAT_LABELS[key]}</small>
-							<strong>
-								{key === "timePlayedSeconds"
-									? formatDuration(snapshot.defaultStats[key])
-									: formatNumber(snapshot.defaultStats[key])}
-							</strong>
-							<span>career total</span>
-						</div>
-					))}
-				</div>
-			</section>
-			<LeaderboardPanel snapshot={snapshot} />
-			<section className="panel session-panel">
-				<div className="section-heading">
-					<div>
-						<div className="eyebrow">MATCH HISTORY</div>
-						<h2>Mission & wave records</h2>
-					</div>
-					<span className="section-counter">
-						{snapshot.recentRuns.length} matches
-					</span>
-				</div>
-				<div className="session-list">
-					{snapshot.recentRuns.map((run) => (
-						<div className="session-row" key={run.id}>
-							<span
-								className={`session-result ${run.completed ? "is-complete" : ""}`}
-							>
-								{run.completed ? "CLEAR" : "RUN"}
-							</span>
-							<div>
-								<strong>
-									{run.displayName} · {run.mission}
-								</strong>
-								<small>
-									{run.serverLabel} · {run.mapId} ·{" "}
-									{run.mode === "rift" ? "Mission" : "Expedition"}
-								</small>
-							</div>
-							<span className="session-row__stats">
-								<StarRating compact stars={run.stars} />
-								<strong>W{run.wave}</strong>
-								<small>
-									{formatDuration(run.durationSeconds)} · +{run.ducksEarned}{" "}
-									ducks
-								</small>
-							</span>
-						</div>
-					))}
-				</div>
-			</section>
-			<section className="panel duck-pass-panel">
-				<div className="section-heading">
-					<div>
-						<div className="eyebrow">SKILLED PASS · DUCKS</div>
-						<h2>Clock the best outcomes</h2>
-					</div>
-					<span className="section-counter">
-						{snapshot.progression.ducks} ducks
-					</span>
-				</div>
-				<div className="duck-reward-grid">
-					{snapshot.duckPassRewards.map((reward) => (
-						<div
-							className={`duck-reward ${reward.elite ? "is-elite" : ""}`}
-							key={reward.level}
-						>
-							<span>{reward.level}</span>
-							<strong>{reward.reward}</strong>
-							<small>
-								{reward.ducksRequired} ducks{" "}
-								{reward.elite ? "· Elite earned" : ""}
-							</small>
-						</div>
-					))}
-				</div>
-			</section>
-			<section className="panel season-contracts-panel">
-				<div className="section-heading">
-					<div>
-						<div className="eyebrow">
-							{snapshot.season.label.toUpperCase()} ·{" "}
-							{snapshot.seasonContracts.length} TRACKED
-						</div>
-						<h2>Season contracts</h2>
-					</div>
-				</div>
-				<div className="season-contract-list">
-					{snapshot.seasonContracts.slice(0, 10).map((contract) => (
-						<ContractRow
-							accent="#d9a441"
-							description={contract.description}
-							goal={contract.goal}
-							key={contract.id}
-							progress={contract.progress}
-							reward={contract.reward}
-							title={contract.title}
-						/>
-					))}
-				</div>
-			</section>
-			<section className="panel sync-panel">
-				<div className="sync-panel__icon">
-					<Radio aria-hidden="true" />
-				</div>
-				<div>
-					<div className="eyebrow">OPERATION RECORD</div>
-					<h2>Progress saved automatically</h2>
-					<p>
-						Your stats, contracts, match history, stars, and ducks are safe as
-						you play.
-					</p>
-				</div>
-				<span className="status-pill status-pill--expedition">READY</span>
-			</section>
+			{authenticated ? null : (
+				<AuthRequiredPanel surface="track your contract progress" />
+			)}
+			<MissionContractBoard authenticated={authenticated} snapshot={snapshot} />
+			<SeasonContractsPanel authenticated={authenticated} snapshot={snapshot} />
 		</div>
 	);
 }
@@ -2287,7 +2432,11 @@ function Tf2MenuHome({
 				</span>
 				<span>
 					<strong>MERC STATUS</strong>
-					<small>{onlinePlayers} mercs online</small>
+					<small>
+						{onlinePlayers > 0
+							? `${onlinePlayers} mercs online`
+							: "No live mercs"}
+					</small>
 				</span>
 			</div>
 			<button className="tf2-start-button" onClick={onOpenPortal} type="button">
@@ -2304,11 +2453,12 @@ type RenownPortalProps = {
 };
 
 const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
-	arsenal: "/loadout",
-	intel: "/stats",
-	locker: "/items",
+	contracts: "/contracts",
+	inventory: "/items",
+	loadout: "/loadout",
 	portal: "/play",
 	shop: "/mann-co",
+	stats: "/stats",
 };
 const MODE_ROUTES: Readonly<Record<GameModeId, Route>> = {
 	aot: "/play",
@@ -2384,6 +2534,34 @@ export default function RenownPortal({
 					setSnapshot(next);
 					setSpellShards(next.progression.spellShards);
 				}
+				const leaderboardResponses = await Promise.all(
+					LEADERBOARD_SCOPES.map(async (scope) => {
+						const leaderboardResponse = await fetch(
+							new URL(
+								`/api/renown/leaderboards?scope=${scope}`,
+								env.NEXT_PUBLIC_SERVER_URL
+							),
+							{ cache: "no-store", signal: controller.signal }
+						);
+						return {
+							entries: leaderboardResponse.ok
+								? parseLeaderboardEntries(
+										await leaderboardResponse.json().catch(() => null)
+									)
+								: [],
+							scope,
+						};
+					})
+				);
+				setSnapshot((current) => {
+					const leaderboards: LeaderboardSnapshot = {
+						...current.leaderboards,
+					};
+					for (const result of leaderboardResponses) {
+						leaderboards[result.scope] = result.entries;
+					}
+					return { ...current, leaderboards };
+				});
 				const activityResponse = await fetch(
 					new URL("/api/renown/activity", env.NEXT_PUBLIC_SERVER_URL),
 					{ cache: "no-store", signal: controller.signal }
@@ -2572,16 +2750,16 @@ export default function RenownPortal({
 						<h2 id="tf2-customize-label">CUSTOMIZE</h2>
 						<div className="tf2-menu-group__split">
 							<Tf2MenuButton
-								active={tab === "locker"}
+								active={tab === "inventory"}
 								icon={Boxes}
 								label="ITEMS"
-								onClick={() => openTab("locker")}
+								onClick={() => openTab("inventory")}
 							/>
 							<Tf2MenuButton
-								active={tab === "arsenal"}
+								active={tab === "loadout"}
 								icon={Swords}
 								label="LOADOUT"
-								onClick={() => openTab("arsenal")}
+								onClick={() => openTab("loadout")}
 							/>
 						</div>
 						<Tf2MenuButton
@@ -2599,11 +2777,18 @@ export default function RenownPortal({
 					>
 						<h2 id="tf2-record-label">OPERATION RECORD</h2>
 						<Tf2MenuButton
-							active={tab === "intel"}
-							detail="Contracts · stats · leaderboards"
+							active={tab === "stats"}
+							detail="Global finder / recent matches"
 							icon={BarChart3}
-							label="STATS & CONTRACTS"
-							onClick={() => openTab("intel")}
+							label="STATS"
+							onClick={() => openTab("stats")}
+						/>
+						<Tf2MenuButton
+							active={tab === "contracts"}
+							detail="Mission / season objectives"
+							icon={Target}
+							label="CONTRACTS"
+							onClick={() => openTab("contracts")}
 						/>
 					</section>
 				</nav>
@@ -2647,22 +2832,24 @@ export default function RenownPortal({
 										snapshot={snapshot}
 									/>
 								) : null}
-								{tab === "arsenal" ? (
-									<ArsenalView
+								{tab === "loadout" ? (
+									<LoadoutView
 										authenticated={isAuthenticated}
 										inventory={inventory}
 										onInventoryChange={setInventory}
 										snapshot={snapshot}
 									/>
 								) : null}
-								{tab === "locker" ? (
-									<LockerView
+								{tab === "inventory" ? (
+									<InventoryView
 										authenticated={isAuthenticated}
+										inventory={inventory}
 										snapshot={snapshot}
 									/>
 								) : null}
-								{tab === "intel" ? (
-									<IntelView
+								{tab === "stats" ? <StatsView snapshot={snapshot} /> : null}
+								{tab === "contracts" ? (
+									<ContractsView
 										authenticated={isAuthenticated}
 										snapshot={snapshot}
 									/>
@@ -2694,92 +2881,82 @@ export default function RenownPortal({
 					>
 						<Radio aria-hidden="true" />
 					</button>
-					<div className="tf2-currency-dock tf2-item-counts">
-						<span
-							aria-label={`Ducks ${snapshot.progression.ducks} for the skill pass`}
-							role="img"
-							title="Ducks · skill-pass currency"
-						>
-							<Image
-								alt=""
-								className="tf2-currency-dock__image tf2-currency-dock__image--ducks"
-								height={24}
-								src={DUCK_JOURNAL_IMAGE_URL}
-								unoptimized
-								width={24}
-							/>
-							<strong>{snapshot.progression.ducks}</strong>
-						</span>
-						<span
-							aria-label="Australium Bars 8 · premium currency"
-							className="tf2-currency-dock__premium"
-							role="img"
-							title="Australium Bars · premium currency"
-						>
-							<Image
-								alt=""
-								className="tf2-currency-dock__image"
-								height={20}
-								src={AUSTRALIUM_BAR_IMAGE_URL}
-								width={28}
-							/>
-							<strong>0</strong>
-						</span>
-					</div>
-					<section
-						aria-label="Battle pass progress"
-						className="tf2-pass-dock"
-						title="Season 0 and Duck Pass progress"
-					>
-						<button
-							className="tf2-pass-dock__entry"
-							onClick={() => setPassDialog("season")}
-							type="button"
-						>
-							<span className="tf2-pass-dock__row">
-								<span>SEASON 0 PASS</span>
-								<strong>
-									{isAuthenticated
-										? `${snapshot.progression.seasonPassLevel}/${snapshot.progression.seasonPassMaxLevel}`
-										: "SIGN IN"}
-								</strong>
+					{isAuthenticated ? (
+						<div className="tf2-currency-dock tf2-item-counts">
+							<span
+								aria-label={`Ducks ${snapshot.progression.ducks} for the skill pass`}
+								role="img"
+								title="Ducks · skill-pass currency"
+							>
+								<Image
+									alt=""
+									className="tf2-currency-dock__image tf2-currency-dock__image--ducks"
+									height={24}
+									src={DUCK_JOURNAL_IMAGE_URL}
+									unoptimized
+									width={24}
+								/>
+								<strong>{snapshot.progression.ducks}</strong>
 							</span>
-							{isAuthenticated ? (
+							<span
+								aria-label="Australium Bars 8 · premium currency"
+								className="tf2-currency-dock__premium"
+								role="img"
+								title="Australium Bars · premium currency"
+							>
+								<Image
+									alt=""
+									className="tf2-currency-dock__image"
+									height={20}
+									src={AUSTRALIUM_BAR_IMAGE_URL}
+									width={28}
+								/>
+								<strong>0</strong>
+							</span>
+						</div>
+					) : null}
+					{isAuthenticated ? (
+						<section
+							aria-label="Battle pass progress"
+							className="tf2-pass-dock"
+							title="Season 0 and Duck Pass progress"
+						>
+							<button
+								className="tf2-pass-dock__entry"
+								onClick={() => setPassDialog("season")}
+								type="button"
+							>
+								<span className="tf2-pass-dock__row">
+									<span>SEASON 0 PASS</span>
+									<strong>
+										{snapshot.progression.seasonPassLevel}/
+										{snapshot.progression.seasonPassMaxLevel}
+									</strong>
+								</span>
 								<ProgressBar
 									max={snapshot.progression.seasonPassMaxLevel}
 									value={snapshot.progression.seasonPassLevel}
 								/>
-							) : (
-								<small className="tf2-pass-dock__guest-note">
-									STEAM ACCOUNT
-								</small>
-							)}
-						</button>
-						<button
-							className="tf2-pass-dock__entry"
-							onClick={() => setPassDialog("duck")}
-							type="button"
-						>
-							<span className="tf2-pass-dock__row">
-								<span>DUCK PASS</span>
-								<strong>
-									{isAuthenticated
-										? `${snapshot.progression.duckPassLevel}/${snapshot.progression.duckPassMaxLevel}`
-										: "SIGN IN"}
-								</strong>
-							</span>
-							{isAuthenticated ? (
+							</button>
+							<button
+								className="tf2-pass-dock__entry"
+								onClick={() => setPassDialog("duck")}
+								type="button"
+							>
+								<span className="tf2-pass-dock__row">
+									<span>DUCK PASS</span>
+									<strong>
+										{snapshot.progression.duckPassLevel}/
+										{snapshot.progression.duckPassMaxLevel}
+									</strong>
+								</span>
 								<ProgressBar
 									max={snapshot.progression.duckPassMaxLevel}
 									value={snapshot.progression.duckPassLevel}
 								/>
-							) : (
-								<small className="tf2-pass-dock__guest-note">
-									STEAM ACCOUNT
-								</small>
-							)}
-						</button>
-					</section>
+							</button>
+						</section>
+					) : null}
 					{isAuthenticated && session ? (
 						<div
 							className="tf2-account-dock tf2-account-dock--signed-in"
@@ -2787,7 +2964,7 @@ export default function RenownPortal({
 						>
 							<button
 								className="user-chip"
-								onClick={() => openTab("locker")}
+								onClick={() => openTab("inventory")}
 								type="button"
 							>
 								<span className="user-chip__avatar">
@@ -2883,10 +3060,10 @@ export default function RenownPortal({
 						<span>✣</span> QUIT
 					</button>
 					<div className="tf2-footer__icons">
-						<button onClick={() => openTab("intel")} type="button">
+						<button onClick={() => openTab("stats")} type="button">
 							<Trophy aria-hidden="true" />
 						</button>
-						<button onClick={() => openTab("locker")} type="button">
+						<button onClick={() => openTab("inventory")} type="button">
 							<BadgeCheck aria-hidden="true" />
 						</button>
 						<button

@@ -6,6 +6,7 @@ import { auth } from "@renown/auth";
 import { client } from "@renown/db";
 import { env } from "@renown/env/server";
 import type {
+	LeaderboardEntry,
 	PlayerStats,
 	ProgressionSnapshot,
 	RenownAdminConfig,
@@ -387,6 +388,50 @@ const leaderboardQuerySchema = z
 		scope: z.enum(["wave", "mission", "season", "career"]).default("season"),
 	})
 	.strict();
+
+type StoredLeaderboardEntry = {
+	displayName?: unknown;
+	mapId?: unknown;
+	mode?: unknown;
+	unit?: unknown;
+	value?: unknown;
+};
+
+function isLeaderboardMode(
+	value: unknown
+): value is NonNullable<LeaderboardEntry["mode"]> {
+	return value === "rift" || value === "expedition" || value === "aot";
+}
+
+function publicLeaderboardEntry(
+	row: StoredLeaderboardEntry,
+	rank: number
+): LeaderboardEntry | undefined {
+	if (
+		typeof row.displayName !== "string" ||
+		!row.displayName.trim() ||
+		typeof row.unit !== "string" ||
+		!row.unit.trim() ||
+		typeof row.value !== "number" ||
+		!Number.isFinite(row.value)
+	) {
+		return;
+	}
+	const entry: LeaderboardEntry = {
+		displayName: row.displayName,
+		rank,
+		unit: row.unit,
+		value: Math.max(0, row.value),
+	};
+	if (typeof row.mapId === "string") {
+		entry.mapId = row.mapId;
+	}
+	if (isLeaderboardMode(row.mode)) {
+		entry.mode = row.mode;
+	}
+	return entry;
+}
+
 const profileUpdateSchema = z
 	.object({
 		badges: z.array(z.string().max(64)).max(5),
@@ -884,12 +929,19 @@ app.get("/api/renown/leaderboards", async (c) => {
 			filter.mode = parsed.data.mode;
 		}
 		const sortDirection = parsed.data.scope === "mission" ? 1 : -1;
-		const entries = await client
-			.collection("renown_leaderboard_entries")
+		const rows = await client
+			.collection<StoredLeaderboardEntry>("renown_leaderboard_entries")
 			.find({ scope: parsed.data.scope, ...filter })
 			.sort({ updatedAt: 1, value: sortDirection })
 			.limit(50)
 			.toArray();
+		const entries = rows.reduce<LeaderboardEntry[]>((result, row) => {
+			const entry = publicLeaderboardEntry(row, result.length + 1);
+			if (entry) {
+				result.push(entry);
+			}
+			return result;
+		}, []);
 		if (entries.length > 0) {
 			return c.json({ entries, scope: parsed.data.scope });
 		}

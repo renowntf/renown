@@ -23,6 +23,10 @@ const tf2Display = Roboto_Condensed({
 export const metadata: Metadata = {
 	description:
 		"A TF2-inspired co-op portal for Missions, endless Expeditions, and AOT routes inside both queues.",
+	icons: {
+		apple: "/icons/apple-icon-180.png",
+		icon: "/icons/favicon-196.png",
+	},
 	title: "renown.tf · the portal is open",
 };
 

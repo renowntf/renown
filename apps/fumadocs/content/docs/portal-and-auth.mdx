@@ -20,8 +20,9 @@ The web fallback uses Steam OpenID. The callback validates the OpenID signature 
 The main menu is intentionally public so a visitor can inspect today's
 operations before joining. While no Better Auth session exists, the top-right
 account dock shows `STEAM ACCOUNT` and a `SIGN IN WITH STEAM` button; personal XP,
-pass progress, badges, currencies, and records are not rendered as player data.
-Arsenal, Locker, and Intel show the same account CTA before their personal
+pass progress, badges, currencies, and loadouts are not rendered as player data.
+Public global records, recent matches, and operation information stay visible on
+Stats. Loadout, Items, and Contracts show the same account CTA before personal
 actions are used. Mann Co. keeps its catalog visible, but checkout and spell
 imprints require the signed-in Steam session.
 
@@ -45,9 +46,10 @@ the Steam callback before account or session creation.
 | Surface | Job |
 | --- | --- |
 | Portal | Daily map, weekly Mission, scenic map preview, live 2x event, activity, and party entry. |
-| Arsenal | Permanent class/slot tokens, four quality tiers, spells, and mastery contracts. |
-| Locker | Career/season profile, 9 reorderable stat slots, 5 badge slots, titles, trails, auras, and sheens. |
-| Intel | Full MvM stats, time/wave record, contracts, sync state, and four leaderboards. |
+| Loadout | TF2-style class selector, primary/secondary/melee equipment slots, and permanent Renown extensions. |
+| Items | TF2-style backpack grid with item filters and an inspect panel for owned badges, spells, and tokens. |
+| Stats | Public player-record finder, global leaderboards, recent match list, and operation information. |
+| Contracts | ConTracker-style mission list, selected-contract detail, objective path, and signed-in progress tracking. |
 | Shop | Earned Spell Shards free armory, Polar subscription, Season 0 pass, Australium Bar bundles, and cosmetics. |
 | Admin | Better Auth admin role-gated Season 0 end date and map/contract configuration. |
 
@@ -73,7 +75,8 @@ Completed runs use the same game-menu surface for the clear screen. It shows the
 five-star result, each wave's star rating, time, wave depth, credits-as-XP, ducks,
 and the recorded operation-stat totals. The end screen is a one-time,
 Steam-account-scoped MOTD view; it does not render seeded MVP names or invented
-credit totals. Intel keeps the result alongside the full history and leaderboards.
+credit totals. Stats keeps public records and recent matches together; personal
+progression and contract progress stay on their dedicated surfaces.
 
 Mann Co. is a separate item-shop page. Its featured rotation uses an image-led
 bundle grid for the Season pass, Australium Bar bundles, trails, banners, auras,
