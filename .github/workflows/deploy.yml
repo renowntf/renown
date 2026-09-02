@@ -24,7 +24,7 @@ jobs:
   build:
     uses: ./.github/workflows/ci.yml
     with:
-      generate_aot_popfiles: ${{ inputs.generate_aot_popfiles }}
+      generate_aot_popfiles: ${{ github.event_name == 'workflow_dispatch' && inputs.generate_aot_popfiles == true }}
 
   deploy:
     needs: build
