@@ -65,6 +65,8 @@ Every two minutes the plugin sends a strict JSON snapshot to `POST /api/renown/s
 - the current run's Mission ID, wave, duration, completion state, event ID, player count, and server status;
 - completed wave and Mission records used by the public leaderboards.
 
+The separate server heartbeat runs every 30 seconds and advertises each configured `renown_server_id` to the public activity list. The API accepts the comma-separated IDs in `RENOWN_SYNC_SERVER_IDS`, which is required when more than one game server reports to the same backend.
+
 The backend rejects stale sequences, invalid map/mode pairs, unknown contracts, impossible progress, unsafe identifiers, oversized payloads, and completed Missions that report fewer than eight waves. It then writes short-lived activity heartbeats and durable leaderboard entries.
 
 The plugin also requests `/api/renown/server-config` and replaces its local contract definitions only when the admin-configured array is valid. This is why `renown_contracts.seed.cfg` is only a first-boot fallback.

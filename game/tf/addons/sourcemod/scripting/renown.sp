@@ -11,6 +11,11 @@
 
 // Optional extensions. The plugin still tracks locally when HTTP dependencies
 // are absent; the server-config and sync adapters activate when installed.
+// SourceMod's core include defines these macros globally, so clear them before
+// loading optional integrations or the plugin will refuse to load without each
+// missing extension/plugin.
+#undef REQUIRE_EXTENSIONS
+#undef REQUIRE_PLUGIN
 #tryinclude <SteamWorks>
 #tryinclude <ripext>
 #tryinclude <tf2attributes>

@@ -77,7 +77,7 @@ test("completes a Steam callback and establishes a Better Auth session", async (
 		"openid.return_to": returnTo.toString(),
 		"openid.sig": "sig",
 		"openid.signed":
-			"op_endpoint,return_to,response_nonce,assoc_handle,signed,sig,identity,claimed_id",
+			"op_endpoint,return_to,response_nonce,assoc_handle,signed,identity,claimed_id",
 	};
 	for (const [key, value] of Object.entries(values)) {
 		callback.searchParams.set(key, String(value));

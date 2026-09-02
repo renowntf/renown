@@ -30,6 +30,7 @@ mock.module("@renown/env/server", () => ({
 	env: {
 		CORS_ORIGIN: "http://localhost:3000",
 		RENOWN_SYNC_SERVER_ID: "teufort-01",
+		RENOWN_SYNC_SERVER_IDS: "expeditions-01",
 		RENOWN_SYNC_TOKEN: syncToken,
 		RENOWN_WEB_URL: "http://localhost:3000",
 	},
@@ -286,6 +287,28 @@ describe("Renown route invariants", () => {
 			{ authorization: `Bearer ${syncToken}` }
 		);
 		expect(stale.status).toBe(409);
+	});
+
+	test("accepts a server ID from the multi-server allowlist", async () => {
+		const heartbeat = {
+			connectAddress: "expeditions.example.test:27015",
+			label: "Expeditions · Chicago",
+			map: "mvm_ghost_town",
+			maxPlayers: 10,
+			missionId: "caliginous-caper",
+			mode: "expedition",
+			players: 0,
+			sequence: 1,
+			serverId: "expeditions-01",
+			status: "quiet",
+			syncedAt: new Date().toISOString(),
+		};
+
+		const response = await postJson("/api/renown/server-heartbeat", heartbeat, {
+			authorization: `Bearer ${syncToken}`,
+		});
+
+		expect(response.status).toBe(202);
 	});
 
 	test("scopes match MOTD records to the Steam account that completed them", async () => {

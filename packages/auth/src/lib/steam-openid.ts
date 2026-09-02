@@ -264,7 +264,6 @@ export function steamOpenId() {
 						"response_nonce",
 						"assoc_handle",
 						"signed",
-						"sig",
 						"identity",
 						"claimed_id",
 					];

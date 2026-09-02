@@ -562,9 +562,11 @@ function hasRenownSyncConfig(): boolean {
 }
 
 function isConfiguredServerId(serverId: string): boolean {
-	const configured =
-		env.RENOWN_SYNC_SERVER_IDS ?? env.RENOWN_SYNC_SERVER_ID ?? "";
-	return configured.split(",").some((entry) => entry === serverId);
+	const configuredIds = [
+		env.RENOWN_SYNC_SERVER_ID,
+		...(env.RENOWN_SYNC_SERVER_IDS?.split(",") ?? []),
+	];
+	return configuredIds.some((entry) => entry?.trim() === serverId);
 }
 
 function serverContractDefinition(
