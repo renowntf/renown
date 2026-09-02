@@ -1,9 +1,14 @@
 import { headers } from "next/headers";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
 
 import Dashboard from "./dashboard";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+};
 
 export default async function DashboardPage() {
   const session = await authClient.getSession({

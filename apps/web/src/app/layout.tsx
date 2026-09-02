@@ -27,7 +27,10 @@ export const metadata: Metadata = {
 		apple: "/icons/apple-icon-180.png",
 		icon: "/icons/favicon-196.png",
 	},
-	title: "renown.tf · the portal is open",
+	title: {
+		default: "renown.tf",
+		template: "renown.tf - %s",
+	},
 };
 
 export default function RootLayout({

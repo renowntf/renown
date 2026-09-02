@@ -1,3 +1,9 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+	title: "Success",
+};
+
 export default async function SuccessPage({
 	searchParams,
 }: {
