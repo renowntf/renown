@@ -60,7 +60,28 @@ jobs:
         env:
           DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}
         if: ${{ env.DOKPLOY_RENOWN_WEBHOOK != '' }}
-        run: curl --fail --silent --show-error --location --request POST "$DOKPLOY_RENOWN_WEBHOOK"
+        run: |
+          payload_file="$GITHUB_EVENT_PATH"
+          cleanup_payload=false
+          if ! jq -e '(.ref | type == "string") and (.after | type == "string")' "$payload_file" >/dev/null; then
+            payload_file="$(mktemp)"
+            cleanup_payload=true
+            jq -n \
+              --arg ref "refs/heads/$GITHUB_REF_NAME" \
+              --arg sha "$GITHUB_SHA" \
+              '{ref: $ref, after: $sha, head_commit: {id: $sha, message: "Manual Dokploy deployment"}, commits: []}' \
+              > "$payload_file"
+          fi
+          status="$(curl --fail --silent --show-error \
+            --header 'X-GitHub-Event: push' \
+            --header 'Content-Type: application/json' \
+            --data-binary "@$payload_file" \
+            --output /tmp/dokploy-webhook-response \
+            --write-out '%{http_code}' \
+            --request POST "$DOKPLOY_RENOWN_WEBHOOK")"
+          cat /tmp/dokploy-webhook-response
+          test "$status" = "200"
+          if [ "$cleanup_payload" = true ]; then rm -f "$payload_file"; fi
 
   deploy-web:
     name: Redeploy web via Dokploy
@@ -73,4 +94,13 @@ jobs:
           DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}
         run: |
           test -n "$DOKPLOY_RENOWN_WEBHOOK"
-          curl --fail --silent --show-error --location --retry 3 --request POST "$DOKPLOY_RENOWN_WEBHOOK"
+          jq -e '(.ref | type == "string") and (.after | type == "string")' "$GITHUB_EVENT_PATH" >/dev/null
+          status="$(curl --fail --silent --show-error \
+            --header 'X-GitHub-Event: push' \
+            --header 'Content-Type: application/json' \
+            --data-binary "@$GITHUB_EVENT_PATH" \
+            --output /tmp/dokploy-webhook-response \
+            --write-out '%{http_code}' \
+            --request POST "$DOKPLOY_RENOWN_WEBHOOK")"
+          cat /tmp/dokploy-webhook-response
+          test "$status" = "200"
