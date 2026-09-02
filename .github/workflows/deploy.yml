@@ -1,6 +1,9 @@
 name: Renown deploy
 
 on:
+  push:
+    branches:
+      - master
   workflow_dispatch:
     inputs:
       deploy_servers:
@@ -58,3 +61,16 @@ jobs:
           DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}
         if: ${{ env.DOKPLOY_RENOWN_WEBHOOK != '' }}
         run: curl --fail --silent --show-error --location --request POST "$DOKPLOY_RENOWN_WEBHOOK"
+
+  deploy-web:
+    name: Redeploy web via Dokploy
+    needs: build
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Dokploy web deployment
+        env:
+          DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}
+        run: |
+          test -n "$DOKPLOY_RENOWN_WEBHOOK"
+          curl --fail --silent --show-error --location --retry 3 --request POST "$DOKPLOY_RENOWN_WEBHOOK"
