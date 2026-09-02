@@ -311,6 +311,36 @@ describe("Renown route invariants", () => {
 		expect(response.status).toBe(202);
 	});
 
+	test("allows a heartbeat sequence to reset after the previous one expires", async () => {
+		database.seed("renown_server_heartbeats", [
+			{
+				sequence: 99,
+				serverId: "teufort-01",
+				syncedAt: new Date(Date.now() - 181_000),
+			},
+		]);
+
+		const response = await postJson(
+			"/api/renown/server-heartbeat",
+			{
+				connectAddress: "missions.example.test:27015",
+				label: "Missions · Chicago",
+				map: "mvm_ghost_town",
+				maxPlayers: 10,
+				missionId: "doe-drill",
+				mode: "rift",
+				players: 0,
+				sequence: 1,
+				serverId: "teufort-01",
+				status: "quiet",
+				syncedAt: new Date().toISOString(),
+			},
+			{ authorization: `Bearer ${syncToken}` }
+		);
+
+		expect(response.status).toBe(202);
+	});
+
 	test("scopes match MOTD records to the Steam account that completed them", async () => {
 		const steamId = defaultPayload.steamId;
 		database.seed("account", [

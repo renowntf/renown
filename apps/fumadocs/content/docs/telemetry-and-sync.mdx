@@ -65,7 +65,7 @@ Every two minutes the plugin sends a strict JSON snapshot to `POST /api/renown/s
 - the current run's Mission ID, wave, duration, completion state, event ID, player count, and server status;
 - completed wave and Mission records used by the public leaderboards.
 
-The separate server heartbeat runs every 30 seconds and advertises each configured `renown_server_id` to the public activity list. Its `syncedAt` value is UTC so the API can apply the short freshness window consistently across server timezones. The API accepts the comma-separated IDs in `RENOWN_SYNC_SERVER_IDS`, which is required when more than one game server reports to the same backend.
+The separate server heartbeat runs every 30 seconds and advertises each configured `renown_server_id` to the public activity list. Its `syncedAt` value is UTC so the API can apply the short freshness window consistently across server timezones. The API accepts a reset sequence after the previous heartbeat expires, so a plugin reload or server restart can recover without manual database cleanup. The comma-separated IDs in `RENOWN_SYNC_SERVER_IDS` are required when more than one game server reports to the same backend.
 
 The backend rejects stale sequences, invalid map/mode pairs, unknown contracts, impossible progress, unsafe identifiers, oversized payloads, and completed Missions that report fewer than eight waves. It then writes short-lived activity heartbeats and durable leaderboard entries.
 

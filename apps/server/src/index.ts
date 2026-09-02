@@ -1515,14 +1515,23 @@ app.post("/api/renown/server-heartbeat", async (c) => {
 	try {
 		const collection = client.collection("renown_server_heartbeats");
 		await collection.createIndex({ serverId: 1 }, { unique: true });
+		const syncedAt = Date.parse(parsed.data.syncedAt);
+		if (
+			!Number.isFinite(syncedAt) ||
+			Math.abs(Date.now() - syncedAt) > 300_000
+		) {
+			return c.json({ error: "Heartbeat timestamp is not current" }, 400);
+		}
 		const existing = await collection.findOne(
 			{ serverId: parsed.data.serverId },
-			{ projection: { sequence: 1 } }
+			{ projection: { sequence: 1, syncedAt: 1 } }
 		);
 		if (
 			existing &&
 			typeof existing.sequence === "number" &&
-			parsed.data.sequence <= existing.sequence
+			parsed.data.sequence <= existing.sequence &&
+			existing.syncedAt instanceof Date &&
+			existing.syncedAt.getTime() >= Date.now() - 180_000
 		) {
 			return c.json({ error: "Stale heartbeat" }, 409);
 		}
