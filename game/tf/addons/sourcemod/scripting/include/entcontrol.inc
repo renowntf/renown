@@ -25,7 +25,7 @@ public SharedPlugin __pl_entcontrol =
 };
 
 #if !defined REQUIRE_EXTENSIONS
-public void __ext_entcontrol_SetNTVOptional()
+public void __pl_entcontrol_SetNTVOptional()
 {
     MarkNativeAsOptional("EC_Nav_Load");
     MarkNativeAsOptional("EC_Nav_CachePositions");
