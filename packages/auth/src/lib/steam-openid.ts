@@ -306,7 +306,7 @@ export function steamOpenId() {
 					if (!user) {
 						const steamProfile = await fetchSteamProfile(steamId);
 						const createdUser = await ctx.context.internalAdapter.createUser({
-							email: `steam-${steamId}@users.renown.tf`,
+							email: `steam-${steamId}@renown.tf`,
 							emailVerified: true,
 							name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
 							...(steamProfile?.image ? { image: steamProfile.image } : {}),
@@ -392,7 +392,7 @@ export function steamOpenId() {
 					if (!user) {
 						const steamProfile = await fetchSteamProfile(steamId);
 						const createdUser = await ctx.context.internalAdapter.createUser({
-							email: `steam-${steamId}@users.renown.tf`,
+							email: `steam-${steamId}@renown.tf`,
 							emailVerified: true,
 							name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
 							...(steamProfile?.image ? { image: steamProfile.image } : {}),

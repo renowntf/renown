@@ -100,6 +100,7 @@ test("completes a Steam callback and establishes a Better Auth session", async (
 	expect(database.account).toHaveLength(1);
 	expect(database.session).toHaveLength(1);
 	expect(database.user).toHaveLength(1);
+	expect(database.user[0]?.email).toBe("steam-76561198000000000@renown.tf");
 
 	const sessionResponse = await auth.handler(
 		new Request("http://renown.test/api/auth/get-session", {
