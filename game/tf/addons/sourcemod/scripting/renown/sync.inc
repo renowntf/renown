@@ -348,7 +348,15 @@ int GetRunDurationSeconds()
 
 char[] GetIsoTimestamp()
 {
-    static char timestamp[32];
-    FormatTime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", GetTime());
+    static char timestamp[32], localTimestamp[32];
+    int now = GetTime();
+    FormatTime(localTimestamp, sizeof(localTimestamp), "%Y-%m-%dT%H:%M:%S", now);
+    int localAsUtc = ParseTime(localTimestamp, "%Y-%m-%dT%H:%M:%S");
+    int offset = 0;
+    if (localAsUtc > 0)
+    {
+        offset = localAsUtc - now;
+    }
+    FormatTime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", now - offset);
     return timestamp;
 }
