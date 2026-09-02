@@ -5455,19 +5455,14 @@ body {
 	position: absolute;
 	inset: 0;
 	z-index: -2;
-	background:
-		linear-gradient(
-			90deg,
-			rgba(25, 21, 21, 0.92),
-			rgba(25, 21, 21, 0.18) 55%,
-			rgba(25, 21, 21, 0.7)
-		),
-		linear-gradient(
-			180deg,
-			rgba(25, 21, 21, 0.12) 20%,
-			rgba(25, 21, 21, 0.14) 48%,
-			#211d1d 100%
-		);
+	background: linear-gradient(
+		90deg,
+		#211d1d 0%,
+		rgba(33, 29, 29, 0.92) 17%,
+		rgba(33, 29, 29, 0.56) 42%,
+		rgba(33, 29, 29, 0.12) 72%,
+		transparent 100%
+	);
 }
 
 .rotation-browser__hero-topline {
@@ -5667,9 +5662,10 @@ body {
 	inset: 0;
 	z-index: 1;
 	background: linear-gradient(
-		180deg,
-		rgba(25, 21, 21, 0.04),
-		rgba(25, 21, 21, 0.86) 82%
+		90deg,
+		rgba(25, 21, 21, 0.9) 0%,
+		rgba(25, 21, 21, 0.56) 46%,
+		rgba(25, 21, 21, 0.1) 100%
 	);
 }
 
