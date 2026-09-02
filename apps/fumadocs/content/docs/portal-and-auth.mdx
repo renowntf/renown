@@ -31,6 +31,15 @@ server-backed progression replace the signed-out state. A failed or expired
 session leaves the public operation board usable and never grants local
 progress.
 
+## API runtime requirement
+
+The API uses Better Auth's native MongoDB adapter. The shared database package
+must therefore create the exported `Db` with the native `mongodb` driver, and
+the server build must keep `mongodb` external so the application client and
+Better Auth resolve the same runtime module. Passing a Mongoose-owned `Db` or
+bundling a second MongoDB driver copy breaks verification-row consumption in
+the Steam callback before account or session creation.
+
 ## Portal surfaces
 
 | Surface | Job |

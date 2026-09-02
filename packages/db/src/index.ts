@@ -1,12 +1,13 @@
 import { env } from "@renown/env/server";
-import mongoose from "mongoose";
+import { MongoClient } from "mongodb";
 
-await mongoose.connect(env.DATABASE_URL);
+const mongoClient = new MongoClient(env.DATABASE_URL);
+await mongoClient.connect();
 
-const client = mongoose.connection.getClient().db();
+const client = mongoClient.db();
 
 async function disconnectDatabase() {
-	await mongoose.disconnect();
+	await mongoClient.close();
 }
 
 export { client, disconnectDatabase };

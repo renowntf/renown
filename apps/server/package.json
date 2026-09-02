@@ -23,6 +23,7 @@
     "dotenv": "catalog:",
     "evlog": "catalog:",
     "hono": "^4.12.32",
+    "mongodb": "^7.5.0",
     "zod": "catalog:"
   },
   "devDependencies": {

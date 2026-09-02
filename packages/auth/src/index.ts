@@ -20,9 +20,6 @@ export function createAuth() {
 		},
 		appName: "renown.tf",
 		baseURL: env.BETTER_AUTH_URL,
-		// Mongoose pins a compatible MongoDB driver under its own package path, while Better Auth's
-		// adapter resolves the workspace driver. Both values are the same runtime Db implementation.
-		// @ts-expect-error The duplicate driver versions expose the same Db at runtime but have private type members.
 		database: mongodbAdapter(client),
 		emailAndPassword: {
 			enabled: true,
