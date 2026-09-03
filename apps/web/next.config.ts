@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
 				protocol: "https",
 			},
 			{
+				hostname: "avatars.fastly.steamstatic.com",
+				pathname: "/**",
+				protocol: "https",
+			},
+			{
 				hostname: "avatars.steamstatic.com",
 				pathname: "/**",
 				protocol: "https",

@@ -13,7 +13,7 @@ The raw Steam ID is never treated as proof in a browser URL. If REST in Pawn is 
 
 ## Steam login
 
-The web fallback uses Steam OpenID. The callback validates the OpenID signature with Steam, checks the server-side state cookie and verification record, requires the identity to match the claimed Steam URL, and then creates or resumes a Better Auth account. OpenID verification itself does not require an API key. When the server-only `STEAM_API_KEY` is configured, the callback refreshes the linked account's Steam display name and avatar from `GetPlayerSummaries` on every sign-in, including MOTD auto-auth, and never sends the key to the browser. If the lookup is unavailable, sign-in still succeeds with the `Steam <last six digits>` fallback.
+The web fallback uses Steam OpenID. The callback validates the OpenID signature with Steam, checks the server-side state cookie and verification record, requires the identity to match the claimed Steam URL, and then creates or resumes a Better Auth account. When the server-only `STEAM_API_KEY` is configured, the callback refreshes the linked account's Steam display name and avatar from `GetPlayerSummaries` on every sign-in, including MOTD auto-auth. If the key is missing or the Web API is unavailable, it tries Steam's public profile XML endpoint before falling back to `Steam <last six digits>`. The key is never sent to the browser.
 
 New Steam-linked accounts use a verified, site-owned `@renown.tf` address internally so Polar can associate a customer; it is an account identifier, not a mailbox used for player email.
 

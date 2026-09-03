@@ -41,9 +41,11 @@ const OPENID_FIELDS = [
 ] as const;
 
 const STEAM_AVATAR_HOSTS = new Set([
+	"avatars.fastly.steamstatic.com",
 	"avatars.steamstatic.com",
 	"steamcdn-a.akamaihd.net",
 ]);
+const STEAM_COMMUNITY_PROFILE_URL = "https://steamcommunity.com/profiles/";
 
 const steamProfileResponseSchema = z
 	.object({
@@ -145,7 +147,36 @@ function getSteamProfileUpdates(
 	return updates;
 }
 
-async function fetchSteamProfile(
+function readSteamXMLTag(
+	body: string,
+	tag: "avatarFull" | "steamID" | "steamID64"
+): string | undefined {
+	const match = new RegExp(
+		`<${tag}>(?:<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>|([^<]*))</${tag}>`
+	).exec(body);
+	const value = match?.[1] ?? match?.[2];
+	return value?.trim() || undefined;
+}
+
+function parseSteamCommunityProfile(
+	body: string,
+	steamId: string
+): SteamProfile | null {
+	if (body.length > 256_000 || readSteamXMLTag(body, "steamID64") !== steamId) {
+		return null;
+	}
+	const name = readSteamXMLTag(body, "steamID");
+	if (!name) {
+		return null;
+	}
+	const avatar = readSteamXMLTag(body, "avatarFull");
+	return {
+		...(avatar && isSteamAvatarURL(avatar) ? { image: avatar } : {}),
+		name,
+	};
+}
+
+async function fetchSteamWebAPIProfile(
 	steamId: string
 ): Promise<SteamProfile | null> {
 	if (!env.STEAM_API_KEY) {
@@ -181,6 +212,34 @@ async function fetchSteamProfile(
 	} catch {
 		return null;
 	}
+}
+
+async function fetchSteamCommunityProfile(
+	steamId: string
+): Promise<SteamProfile | null> {
+	const profileURL = new URL(steamId, STEAM_COMMUNITY_PROFILE_URL);
+	profileURL.searchParams.set("xml", "1");
+	try {
+		const response = await fetch(profileURL, {
+			headers: { accept: "application/xml, text/xml" },
+			signal: AbortSignal.timeout(5000),
+		});
+		if (!response.ok) {
+			return null;
+		}
+		return parseSteamCommunityProfile(await response.text(), steamId);
+	} catch {
+		return null;
+	}
+}
+
+async function fetchSteamProfile(
+	steamId: string
+): Promise<SteamProfile | null> {
+	return (
+		(await fetchSteamWebAPIProfile(steamId)) ??
+		(await fetchSteamCommunityProfile(steamId))
+	);
 }
 
 async function verifySteamResponse(

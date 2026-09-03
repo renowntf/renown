@@ -80,16 +80,27 @@ async function completeSteamCallback(steamId: string) {
 	return { callbackResponse, sessionCookie, start };
 }
 
-function mockSteamRequests(profile?: {
-	avatarfull: string;
-	personaname: string;
-	steamid: string;
-}) {
+function mockSteamRequests(
+	profile?: {
+		avatarfull: string;
+		personaname: string;
+		steamid: string;
+	},
+	communityProfile?: string
+) {
 	globalThis.fetch = Object.assign(
 		async (input: Parameters<typeof originalFetch>[0]) => {
 			const url = input instanceof Request ? input.url : String(input);
 			if (url === "https://steamcommunity.com/openid/login") {
 				return new Response("is_valid:true", { status: 200 });
+			}
+			if (url.startsWith("https://steamcommunity.com/profiles/")) {
+				return communityProfile
+					? new Response(communityProfile, {
+							headers: { "content-type": "application/xml" },
+							status: 200,
+						})
+					: new Response("profile unavailable", { status: 404 });
 			}
 			if (url.startsWith("https://api.steampowered.com/")) {
 				return new Response(
@@ -107,6 +118,31 @@ function mockSteamRequests(profile?: {
 		{ preconnect: originalFetch.preconnect }
 	);
 }
+
+test("uses the public Steam profile when the Web API key is unavailable", async () => {
+	const steamId = "76561198088419275";
+	const avatar =
+		"https://avatars.fastly.steamstatic.com/7d23c6bcb049740a882cdf4fe0968f1557030166_full.jpg";
+	mockSteamRequests(
+		undefined,
+		`<profile><steamID64>${steamId}</steamID64><steamID><![CDATA[myst]]></steamID><avatarFull><![CDATA[${avatar}]]></avatarFull></profile>`
+	);
+
+	const { callbackResponse, sessionCookie } =
+		await completeSteamCallback(steamId);
+
+	expect(callbackResponse.status).toBe(302);
+	expect(database.user[0]).toMatchObject({ image: avatar, name: "myst" });
+
+	const sessionResponse = await auth.handler(
+		new Request("http://renown.test/api/auth/get-session", {
+			headers: { cookie: sessionCookie ?? "" },
+		})
+	);
+	expect(await sessionResponse.json()).toMatchObject({
+		user: { image: avatar, name: "myst" },
+	});
+});
 
 test("completes a Steam callback and establishes a Better Auth session", async () => {
 	mockSteamRequests();
