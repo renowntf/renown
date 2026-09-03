@@ -9,6 +9,16 @@ const nextConfig: NextConfig = {
 				pathname: "/w/images/**",
 				protocol: "https",
 			},
+			{
+				hostname: "avatars.steamstatic.com",
+				pathname: "/**",
+				protocol: "https",
+			},
+			{
+				hostname: "steamcdn-a.akamaihd.net",
+				pathname: "/steamcommunity/public/images/avatars/**",
+				protocol: "https",
+			},
 		],
 	},
 	reactCompiler: true,

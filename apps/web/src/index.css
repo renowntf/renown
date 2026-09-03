@@ -7391,6 +7391,14 @@ body {
 	overflow: visible;
 }
 
+.tf2-account-dock__avatar {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 2px;
+}
+
 .tf2-account-dock__badge {
 	position: absolute;
 	right: -8px;
@@ -7432,12 +7440,18 @@ body {
  * dashboard: detail views open inside the menu stage, while the home state
  * keeps the TF2 background and menu groups visible. */
 .tf2-menu-screen {
+	--tf2-ui-scale: clamp(
+		1,
+		min(calc(100vw / 1600px), calc(100dvh / 900px)),
+		1.6
+	);
 	position: relative;
-	width: 100%;
-	height: 100dvh;
+	width: calc(100% / var(--tf2-ui-scale));
+	height: calc(100dvh / var(--tf2-ui-scale));
 	min-height: 560px;
 	overflow: hidden;
 	font-family: var(--font-tf2-build);
+	zoom: var(--tf2-ui-scale);
 }
 
 .tf2-menu-screen::before {

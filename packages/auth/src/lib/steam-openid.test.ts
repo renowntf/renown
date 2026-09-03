@@ -1,13 +1,17 @@
 import { afterEach, expect, mock, test } from "bun:test";
 
 mock.module("@renown/db", () => ({ client: {} }));
-mock.module("@renown/env/server", () => ({
-	env: {
-		BETTER_AUTH_URL: "http://renown.test",
-		RENOWN_WEB_URL: "http://web.test",
-		STEAM_API_KEY: undefined,
-	},
-}));
+const steamEnv: {
+	BETTER_AUTH_URL: string;
+	RENOWN_WEB_URL: string;
+	STEAM_API_KEY: string | undefined;
+} = {
+	BETTER_AUTH_URL: "http://renown.test",
+	RENOWN_WEB_URL: "http://web.test",
+	STEAM_API_KEY: undefined,
+};
+
+mock.module("@renown/env/server", () => ({ env: steamEnv }));
 
 const { betterAuth } = await import("better-auth");
 const { memoryAdapter } = await import("better-auth/adapters/memory");
@@ -29,47 +33,28 @@ const originalFetch = globalThis.fetch;
 
 afterEach(() => {
 	globalThis.fetch = originalFetch;
+	steamEnv.STEAM_API_KEY = undefined;
 	database.account.length = 0;
 	database.session.length = 0;
 	database.user.length = 0;
 	database.verification.length = 0;
 });
 
-test("completes a Steam callback and establishes a Better Auth session", async () => {
-	globalThis.fetch = Object.assign(
-		async (
-			input: Parameters<typeof originalFetch>[0],
-			init: Parameters<typeof originalFetch>[1]
-		) => {
-			const url = input instanceof Request ? input.url : String(input);
-			if (url === "https://steamcommunity.com/openid/login") {
-				return new Response("is_valid:true", { status: 200 });
-			}
-			return originalFetch(input, init);
-		},
-		{ preconnect: originalFetch.preconnect }
-	);
-
+async function completeSteamCallback(steamId: string) {
 	const start = await auth.handler(
 		new Request("http://renown.test/api/auth/steam")
 	);
 	const location = start.headers.get("location");
 	const stateCookie = start.headers.get("set-cookie")?.split(";", 1)[0];
-	expect(start.status).toBe(302);
-	expect(location).toBeTruthy();
-	expect(stateCookie).toMatch(/^renown-steam-state=/);
-
 	const returnTo = new URL(
 		new URL(location ?? "").searchParams.get("openid.return_to") ?? ""
 	);
-	const state = returnTo.searchParams.get("state");
 	const callback = new URL(returnTo);
 	const values = {
-		state,
+		state: returnTo.searchParams.get("state"),
 		"openid.assoc_handle": "assoc",
-		"openid.claimed_id":
-			"https://steamcommunity.com/openid/id/76561198000000000",
-		"openid.identity": "https://steamcommunity.com/openid/id/76561198000000000",
+		"openid.claimed_id": `https://steamcommunity.com/openid/id/${steamId}`,
+		"openid.identity": `https://steamcommunity.com/openid/id/${steamId}`,
 		"openid.mode": "id_res",
 		"openid.ns": "http://specs.openid.net/auth/2.0",
 		"openid.op_endpoint": "https://steamcommunity.com/openid/login",
@@ -92,6 +77,48 @@ test("completes a Steam callback and establishes a Better Auth session", async (
 		.get("set-cookie")
 		?.match(/(?:__Secure-)?better-auth\.session_token=[^;]+/)?.[0];
 
+	return { callbackResponse, sessionCookie, start };
+}
+
+function mockSteamRequests(profile?: {
+	avatarfull: string;
+	personaname: string;
+	steamid: string;
+}) {
+	globalThis.fetch = Object.assign(
+		async (input: Parameters<typeof originalFetch>[0]) => {
+			const url = input instanceof Request ? input.url : String(input);
+			if (url === "https://steamcommunity.com/openid/login") {
+				return new Response("is_valid:true", { status: 200 });
+			}
+			if (url.startsWith("https://api.steampowered.com/")) {
+				return new Response(
+					JSON.stringify({
+						response: { players: profile ? [profile] : [] },
+					}),
+					{
+						headers: { "content-type": "application/json" },
+						status: 200,
+					}
+				);
+			}
+			return new Response("unexpected request", { status: 500 });
+		},
+		{ preconnect: originalFetch.preconnect }
+	);
+}
+
+test("completes a Steam callback and establishes a Better Auth session", async () => {
+	mockSteamRequests();
+
+	const steamId = "76561198000000000";
+	const { callbackResponse, sessionCookie, start } =
+		await completeSteamCallback(steamId);
+	const location = start.headers.get("location");
+	expect(start.status).toBe(302);
+	expect(location).toBeTruthy();
+	expect(start.headers.get("set-cookie")).toMatch(/^renown-steam-state=/);
+
 	expect(callbackResponse.status).toBe(302);
 	expect(callbackResponse.headers.get("location")).toBe(
 		"http://web.test/?steam=connected"
@@ -100,7 +127,7 @@ test("completes a Steam callback and establishes a Better Auth session", async (
 	expect(database.account).toHaveLength(1);
 	expect(database.session).toHaveLength(1);
 	expect(database.user).toHaveLength(1);
-	expect(database.user[0]?.email).toBe("steam-76561198000000000@renown.tf");
+	expect(database.user[0]?.email).toBe(`steam-${steamId}@renown.tf`);
 
 	const sessionResponse = await auth.handler(
 		new Request("http://renown.test/api/auth/get-session", {
@@ -111,4 +138,39 @@ test("completes a Steam callback and establishes a Better Auth session", async (
 
 	expect(sessionResponse.status).toBe(200);
 	expect(session).toMatchObject({ user: { name: "Steam 000000" } });
+});
+
+test("refreshes a fallback Steam profile on a later sign-in", async () => {
+	const steamId = "76561198088419275";
+	mockSteamRequests();
+	await completeSteamCallback(steamId);
+	expect(database.user[0]).toMatchObject({
+		name: "Steam 419275",
+	});
+
+	const profile = {
+		avatarfull:
+			"https://avatars.steamstatic.com/7d23c6bcb049740a882cdf4fe0968f1557030166_full.jpg",
+		personaname: "myst",
+		steamid: steamId,
+	};
+	steamEnv.STEAM_API_KEY = "A".repeat(32);
+	mockSteamRequests(profile);
+	const { callbackResponse, sessionCookie } =
+		await completeSteamCallback(steamId);
+
+	expect(callbackResponse.status).toBe(302);
+	expect(database.user[0]).toMatchObject({
+		image: profile.avatarfull,
+		name: profile.personaname,
+	});
+
+	const sessionResponse = await auth.handler(
+		new Request("http://renown.test/api/auth/get-session", {
+			headers: { cookie: sessionCookie ?? "" },
+		})
+	);
+	expect(await sessionResponse.json()).toMatchObject({
+		user: { image: profile.avatarfull, name: profile.personaname },
+	});
 });

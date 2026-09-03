@@ -40,6 +40,11 @@ const OPENID_FIELDS = [
 	"openid.claimed_id",
 ] as const;
 
+const STEAM_AVATAR_HOSTS = new Set([
+	"avatars.steamstatic.com",
+	"steamcdn-a.akamaihd.net",
+]);
+
 const steamProfileResponseSchema = z
 	.object({
 		response: z
@@ -72,6 +77,11 @@ type SteamUser = {
 	emailVerified: boolean;
 	name: string;
 	image?: string | null;
+};
+
+type SteamProfile = {
+	image?: string;
+	name: string;
 };
 
 function hasUserId(value: unknown): value is { userId: string } {
@@ -112,7 +122,32 @@ async function hashMotdTicket(ticket: string): Promise<string> {
 	).join("");
 }
 
-async function fetchSteamProfile(steamId: string) {
+function isSteamAvatarURL(value: string): boolean {
+	try {
+		const url = new URL(value);
+		return url.protocol === "https:" && STEAM_AVATAR_HOSTS.has(url.hostname);
+	} catch {
+		return false;
+	}
+}
+
+function getSteamProfileUpdates(
+	user: SteamUser,
+	profile: SteamProfile
+): Partial<Pick<SteamUser, "image" | "name">> {
+	const updates: Partial<Pick<SteamUser, "image" | "name">> = {};
+	if (user.name !== profile.name) {
+		updates.name = profile.name;
+	}
+	if (profile.image && user.image !== profile.image) {
+		updates.image = profile.image;
+	}
+	return updates;
+}
+
+async function fetchSteamProfile(
+	steamId: string
+): Promise<SteamProfile | null> {
 	if (!env.STEAM_API_KEY) {
 		return null;
 	}
@@ -138,7 +173,9 @@ async function fetchSteamProfile(steamId: string) {
 			return null;
 		}
 		return {
-			image: player.avatarfull,
+			...(player.avatarfull && isSteamAvatarURL(player.avatarfull)
+				? { image: player.avatarfull }
+				: {}),
 			name: player.personaname,
 		};
 	} catch {
@@ -303,8 +340,22 @@ export function steamOpenId() {
 						}
 					}
 
+					const steamProfile = await fetchSteamProfile(steamId);
+					if (user && steamProfile) {
+						const updates = getSteamProfileUpdates(user, steamProfile);
+						if (Object.keys(updates).length > 0) {
+							const updatedUser = await ctx.context.internalAdapter.updateUser(
+								user.id,
+								updates
+							);
+							if (!isSteamUser(updatedUser)) {
+								invalidSteamResponse("Steam account data is invalid");
+							}
+							user = updatedUser;
+						}
+					}
+
 					if (!user) {
-						const steamProfile = await fetchSteamProfile(steamId);
 						const createdUser = await ctx.context.internalAdapter.createUser({
 							email: `steam-${steamId}@renown.tf`,
 							emailVerified: true,
@@ -389,8 +440,23 @@ export function steamOpenId() {
 							user = candidate;
 						}
 					}
+
+					const steamProfile = await fetchSteamProfile(steamId);
+					if (user && steamProfile) {
+						const updates = getSteamProfileUpdates(user, steamProfile);
+						if (Object.keys(updates).length > 0) {
+							const updatedUser = await ctx.context.internalAdapter.updateUser(
+								user.id,
+								updates
+							);
+							if (!isSteamUser(updatedUser)) {
+								invalidSteamResponse("Steam account data is invalid");
+							}
+							user = updatedUser;
+						}
+					}
+
 					if (!user) {
-						const steamProfile = await fetchSteamProfile(steamId);
 						const createdUser = await ctx.context.internalAdapter.createUser({
 							email: `steam-${steamId}@renown.tf`,
 							emailVerified: true,

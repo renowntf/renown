@@ -2968,7 +2968,19 @@ export default function RenownPortal({
 								type="button"
 							>
 								<span className="user-chip__avatar">
-									M
+									{session.user.image ? (
+										<Image
+											alt=""
+											aria-hidden="true"
+											className="tf2-account-dock__avatar"
+											height={29}
+											src={session.user.image}
+											unoptimized
+											width={29}
+										/>
+									) : (
+										<span aria-hidden="true">M</span>
+									)}
 									<Image
 										alt={`${seasonBadge.grade} level ${seasonBadge.level}`}
 										className="tf2-account-dock__badge"
@@ -3054,10 +3066,18 @@ export default function RenownPortal({
 				<footer className="tf2-footer">
 					<button
 						className="tf2-footer__button"
-						onClick={() => toast.info("Close the browser tab to leave Renown")}
+						onClick={() => {
+							authClient.signOut({
+								fetchOptions: {
+									onSuccess: () => {
+										router.push("/");
+									},
+								},
+							});
+						}}
 						type="button"
 					>
-						<span>✣</span> QUIT
+						<span>✣</span> LOG OUT
 					</button>
 					<div className="tf2-footer__icons">
 						<button onClick={() => openTab("stats")} type="button">

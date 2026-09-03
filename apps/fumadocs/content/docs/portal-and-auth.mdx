@@ -3,7 +3,7 @@ title: Portal and authentication
 description: The renown.tf MOTD portal, secure Steam identity, Better Auth admin, activity, and Polar checkout.
 ---
 
-`renown.tf` is the main interface for Renown. It is the lobby and account layer around the TF2 server, not a second progression authority. Missions is the public name shown across the portal, MOTD, profiles, and records. The web shell deliberately follows the TF2 main-menu composition: Valve's MvM/holiday background sits behind a fixed VGUI-style command menu, and the viewport itself never scrolls. Long lists scroll inside their own panels.
+`renown.tf` is the main interface for Renown. It is the lobby and account layer around the TF2 server, not a second progression authority. Missions is the public name shown across the portal, MOTD, profiles, and records. The web shell deliberately follows the TF2 main-menu composition: Valve's MvM/holiday background sits behind a fixed VGUI-style command menu, scales up from a 1600×900 desktop reference on large displays, and switches to the compact layout on narrow screens. The viewport itself never scrolls. Long lists scroll inside their own panels.
 
 ## MOTD auto-auth
 
@@ -13,7 +13,7 @@ The raw Steam ID is never treated as proof in a browser URL. If REST in Pawn is 
 
 ## Steam login
 
-The web fallback uses Steam OpenID. The callback validates the OpenID signature with Steam, checks the server-side state cookie and verification record, requires the identity to match the claimed Steam URL, and then creates or resumes a Better Auth account. OpenID verification itself does not require an API key; the server-only `STEAM_API_KEY` is optional profile enrichment for a new account's Steam display name and avatar and is never sent to the browser.
+The web fallback uses Steam OpenID. The callback validates the OpenID signature with Steam, checks the server-side state cookie and verification record, requires the identity to match the claimed Steam URL, and then creates or resumes a Better Auth account. OpenID verification itself does not require an API key. When the server-only `STEAM_API_KEY` is configured, the callback refreshes the linked account's Steam display name and avatar from `GetPlayerSummaries` on every sign-in, including MOTD auto-auth, and never sends the key to the browser. If the lookup is unavailable, sign-in still succeeds with the `Steam <last six digits>` fallback.
 
 New Steam-linked accounts use a verified, site-owned `@renown.tf` address internally so Polar can associate a customer; it is an account identifier, not a mailbox used for player email.
 
