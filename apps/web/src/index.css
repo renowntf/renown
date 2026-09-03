@@ -7581,6 +7581,12 @@ body {
 	display: grid;
 	gap: 24px;
 	width: min(31vw, 390px);
+	max-height: calc(100% - clamp(165px, 25vh, 214px) - 120px);
+	padding-bottom: 8px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-color: rgba(235, 226, 202, 0.62) transparent;
+	scrollbar-width: thin;
 }
 
 .tf2-menu-group {
