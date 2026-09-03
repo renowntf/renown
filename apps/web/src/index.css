@@ -8169,6 +8169,50 @@ body {
 	}
 }
 
+@media (min-width: 761px) and (max-height: 780px) {
+	.tf2-menu-rail {
+		top: 160px;
+		gap: 12px;
+		max-height: calc(100% - 248px);
+	}
+
+	.tf2-menu-group {
+		gap: 5px;
+		padding: 9px 7px 8px;
+	}
+
+	.tf2-menu-group h2 {
+		margin: 0 4px 2px;
+		font-size: 13px;
+	}
+
+	.tf2-menu-button {
+		min-height: 38px;
+		padding: 5px 9px 5px 7px;
+	}
+
+	.tf2-menu-button__copy strong {
+		font-size: 12px;
+	}
+
+	.tf2-menu-button__copy small {
+		font-size: 7px;
+	}
+
+	.tf2-menu-group__split {
+		gap: 5px;
+	}
+
+	.tf2-menu-group__split .tf2-menu-button {
+		min-height: 36px;
+		padding-inline: 6px;
+	}
+
+	.tf2-menu-group__split .tf2-menu-button__copy strong {
+		font-size: 10px;
+	}
+}
+
 @media (max-width: 760px) {
 	.tf2-menu-screen {
 		min-height: 720px;
