@@ -107,6 +107,7 @@ public void OnPluginEnd()
 
 public void OnMapStart()
 {
+    CreateRenownTimers();
     RenownMapStart();
     RenownNavGenMapStart();
     StartRenownVppAdsTimer();
@@ -116,6 +117,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+    ResetRenownMapTimerHandles();
     FinishRenownRun(false);
     PersistRenownSpawnLocations();
     FlushAllPlayers();

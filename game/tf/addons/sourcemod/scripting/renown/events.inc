@@ -354,9 +354,9 @@ void ApplyEnemyHealthVision(int client)
         int weapon = GetPlayerWeaponSlot(client, slot);
         if (weapon > MaxClients && IsValidEntity(weapon))
         {
-            // Same server-side attribute used by the Solemn Vow to expose
-            // enemy health without requiring a client modification.
-            TF2Attrib_SetByName(weapon, "enables seeing enemy health", 1.0);
+            // Use the schema definition index; the human-readable description
+            // is not a valid TF2Attributes lookup name.
+            TF2Attrib_SetByDefIndex(weapon, RENOWN_ENEMY_HEALTH_ATTRIBUTE, 1.0);
         }
     }
 #endif

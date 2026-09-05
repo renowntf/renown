@@ -41,6 +41,18 @@ Ensure-Directory $pluginsRoot
 Ensure-Directory $gamedataRoot
 Ensure-Directory $configsRoot
 
+# Accelerator replaces the stock SRCDS crash handler and uploads symbolized
+# minidumps to Throttle. Keep the build pinned so CI and both FTP servers use
+# the same tested Linux binary.
+$acceleratorArchive = Join-Path $cacheRoot "accelerator-2.5.0-git138-cd575aa-linux.zip"
+$acceleratorUri = "https://builds.limetech.io/files/accelerator-2.5.0-git138-cd575aa-linux.zip"
+Download-Asset $acceleratorUri $acceleratorArchive
+$acceleratorExtract = Join-Path $cacheRoot "accelerator"
+Extract-Asset $acceleratorArchive $acceleratorExtract (Join-Path $acceleratorExtract "addons/sourcemod/extensions/accelerator.ext.so")
+Copy-Item (Join-Path $acceleratorExtract "addons/sourcemod/extensions/accelerator.ext.so") (Join-Path $extensionsRoot "accelerator.ext.so") -Force
+Copy-Item (Join-Path $acceleratorExtract "addons/sourcemod/extensions/accelerator.autoload") (Join-Path $extensionsRoot "accelerator.autoload") -Force
+Copy-Item (Join-Path $acceleratorExtract "addons/sourcemod/gamedata/accelerator.games.txt") (Join-Path $gamedataRoot "accelerator.games.txt") -Force
+
 # REST in Pawn: both layouts are kept because TF2 deployments may still be
 # running either the legacy or 64-bit Linux engine.
 $ripextArchive = Join-Path $cacheRoot "sm-ripext-1.3.2-linux.zip"

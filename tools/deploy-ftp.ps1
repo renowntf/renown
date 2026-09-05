@@ -6,6 +6,7 @@ param(
   [string]$RemoteRoot = "/",
   [string]$RenownConfig = "game/tf/cfg/sourcemod/renown.cfg",
   [string]$SyncToken = "",
+  [string]$MinidumpAccount = "",
   [string]$RotationFile,
   [string]$RotationRemotePath = "game/tf/mapcycle.txt",
   [switch]$RotationOnly
@@ -42,6 +43,9 @@ if (-not $RotationOnly) {
   "game/tf/addons/sourcemod/extensions/rip.ext.so",
   "game/tf/addons/sourcemod/extensions/x64/rip.ext.so",
   "game/tf/addons/sourcemod/extensions/jansson.ext.so",
+  "game/tf/addons/sourcemod/extensions/accelerator.ext.so",
+  "game/tf/addons/sourcemod/extensions/accelerator.autoload",
+  "game/tf/addons/sourcemod/gamedata/accelerator.games.txt",
   "game/tf/addons/sourcemod/configs/ripext/ca-bundle.crt",
   "game/tf/addons/sourcemod/configs/defenderbots/**",
   "game/tf/cfg/sourcemod/renown.cfg",
@@ -126,6 +130,7 @@ function Upload-FtpFile([string]$localPath, [string]$remotePath, [string]$displa
 
 $effectiveRenownConfig = $RenownConfig
 $temporaryRenownConfig = $null
+$temporaryCoreConfig = $null
 if (-not [string]::IsNullOrWhiteSpace($SyncToken)) {
   if ($SyncToken -match '[\r\n"]') {
     throw "SyncToken contains an unsupported config character"
@@ -145,6 +150,38 @@ if (-not [string]::IsNullOrWhiteSpace($SyncToken)) {
   }
   [IO.File]::WriteAllText($temporaryRenownConfig, ($profileLines -join [Environment]::NewLine), [Text.UTF8Encoding]::new($false))
   $effectiveRenownConfig = $temporaryRenownConfig
+}
+
+if (-not [string]::IsNullOrWhiteSpace($MinidumpAccount)) {
+  if ($MinidumpAccount -notmatch '^[0-9]{17}$') {
+    throw "MinidumpAccount must be a 17-digit SteamID64"
+  }
+  $coreRemotePath = "game/tf/addons/sourcemod/configs/core.cfg"
+  $coreRequest = [Net.FtpWebRequest]::Create((Get-FtpUri $coreRemotePath))
+  $coreRequest.Method = [Net.WebRequestMethods+Ftp]::DownloadFile
+  $coreRequest.Credentials = [Net.NetworkCredential]::new($FtpUser, $FtpPassword)
+  $coreRequest.UsePassive = $true
+  $coreRequest.KeepAlive = $false
+  $coreResponse = $coreRequest.GetResponse()
+  try {
+    $coreReader = [IO.StreamReader]::new($coreResponse.GetResponseStream())
+    $coreText = $coreReader.ReadToEnd()
+    $coreReader.Dispose()
+  } finally {
+    $coreResponse.Dispose()
+  }
+  $coreEntry = "    `"MinidumpAccount`"    `"$MinidumpAccount`""
+  if ($coreText -match '(?m)^[ \t]*"MinidumpAccount"') {
+    $coreText = [regex]::Replace($coreText, '(?m)^[ \t]*"MinidumpAccount"[^\r\n]*', $coreEntry)
+  } else {
+    $coreInsertAt = $coreText.LastIndexOf('}')
+    if ($coreInsertAt -lt 0) {
+      throw "core.cfg has no closing brace"
+    }
+    $coreText = $coreText.Insert($coreInsertAt, [Environment]::NewLine + $coreEntry + [Environment]::NewLine)
+  }
+  $temporaryCoreConfig = [IO.Path]::GetTempFileName()
+  [IO.File]::WriteAllText($temporaryCoreConfig, $coreText, [Text.UTF8Encoding]::new($false))
 }
 
 foreach ($relativePath in $files) {
@@ -177,6 +214,10 @@ foreach ($relativePath in $files) {
   }
 }
 
+if ($temporaryCoreConfig) {
+  Upload-FtpFile $temporaryCoreConfig "game/tf/addons/sourcemod/configs/core.cfg" "game/tf/addons/sourcemod/configs/core.cfg"
+}
+
 if (-not [string]::IsNullOrWhiteSpace($RotationFile)) {
   if (-not (Test-Path -LiteralPath $RotationFile)) {
     throw "Missing rotation artifact: $RotationFile"
@@ -188,4 +229,7 @@ if (-not [string]::IsNullOrWhiteSpace($RotationFile)) {
 Write-Host "FTP deployment completed without deleting or renaming existing remote files."
 if ($temporaryRenownConfig -and (Test-Path -LiteralPath $temporaryRenownConfig)) {
   Remove-Item -LiteralPath $temporaryRenownConfig -Force
+}
+if ($temporaryCoreConfig -and (Test-Path -LiteralPath $temporaryCoreConfig)) {
+  Remove-Item -LiteralPath $temporaryCoreConfig -Force
 }

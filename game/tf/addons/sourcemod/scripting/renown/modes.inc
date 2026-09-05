@@ -60,10 +60,10 @@ void RenownMapStart()
     PrecacheRenownSounds();
     PrecacheRenownSeasonalModels();
     RenownReviveMapStart();
-    RenownSpellsMapStart();
-    RenownSkeletonsMapStart();
     GetCurrentMap(g_CurrentMap, sizeof(g_CurrentMap));
     InitializeRenownSpawnCache();
+    RenownSpellsMapStart();
+    RenownSkeletonsMapStart();
     g_Wave = 0;
     g_TotalWaves = 0;
     g_RenownAotRuntime = false;
@@ -145,16 +145,35 @@ void ApplyRenownConfiguration()
 
 void CreateRenownTimers()
 {
-    g_SyncTimer = CreateTimer(120.0, Timer_RenownSync, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    g_HeartbeatTimer = CreateTimer(30.0, Timer_RenownHeartbeat, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    g_RulesTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ExpeditionRules, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    g_PressureTimer = CreateTimer(1.0, Timer_ExpeditionPressure, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    g_ReviveTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ReviveMarkers, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    g_ObjectiveBotTimer = CreateTimer(1.0, Timer_TeamObjectiveTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    g_SpellTimer = CreateTimer(75.0, Timer_RenownSpellPickup, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    g_SkeletonTimer = CreateTimer(45.0, Timer_RenownSkeletonSpawn, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    g_RandomEventTimer = CreateTimer(5.0, Timer_RandomBonusEvent, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_SyncTimer == null) g_SyncTimer = CreateTimer(120.0, Timer_RenownSync, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_HeartbeatTimer == null) g_HeartbeatTimer = CreateTimer(30.0, Timer_RenownHeartbeat, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_RulesTimer == null) g_RulesTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ExpeditionRules, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_PressureTimer == null) g_PressureTimer = CreateTimer(1.0, Timer_ExpeditionPressure, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_ReviveTimer == null) g_ReviveTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ReviveMarkers, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_ObjectiveBotTimer == null) g_ObjectiveBotTimer = CreateTimer(1.0, Timer_TeamObjectiveTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_SpellTimer == null) g_SpellTimer = CreateTimer(75.0, Timer_RenownSpellPickup, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_SkeletonTimer == null) g_SkeletonTimer = CreateTimer(45.0, Timer_RenownSkeletonSpawn, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_RandomEventTimer == null) g_RandomEventTimer = CreateTimer(5.0, Timer_RandomBonusEvent, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     StartRenownVppAdsTimer();
+}
+
+void ResetRenownMapTimerHandles()
+{
+    // SourceMod closes TIMER_FLAG_NO_MAPCHANGE handles during a map change.
+    // Clear the globals so the next map never calls KillTimer on a stale handle.
+    g_SpawnTimer = null;
+    g_SpawnCacheTimer = null;
+    g_SyncTimer = null;
+    g_HeartbeatTimer = null;
+    g_RulesTimer = null;
+    g_VppAdsTimer = null;
+    g_PressureTimer = null;
+    g_ObjectiveTimer = null;
+    g_ReviveTimer = null;
+    g_ObjectiveBotTimer = null;
+    g_SpellTimer = null;
+    g_SkeletonTimer = null;
+    g_RandomEventTimer = null;
 }
 
 void KillRenownModeTimers()

@@ -65,6 +65,7 @@ game/tf/addons/sourcemod/extensions/
 game/tf/addons/sourcemod/configs/ripext/
 game/tf/rotations/
 game/tf/addons/sourcemod/gamedata/tf2.attributes.txt
+game/tf/addons/sourcemod/gamedata/accelerator.games.txt
 
 # Local agent state and visual proof captures are not deployment inputs
 /.agents/
