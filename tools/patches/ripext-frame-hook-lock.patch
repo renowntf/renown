@@ -29,7 +29,7 @@ diff --git a/AMBuildScript b/AMBuildScript
 index 2b1f610..0000000 100644
 --- a/AMBuildScript
 +++ b/AMBuildScript
-@@ -184,6 +184,7 @@ class ExtensionConfig(object):
+@@ -184,6 +184,8 @@ class ExtensionConfig(object):
      if have_gcc:
        cxx.cflags += ['-mfpmath=sse']
        cxx.cflags += ['-Wno-maybe-uninitialized']
