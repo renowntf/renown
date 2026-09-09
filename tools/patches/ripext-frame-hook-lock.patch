@@ -34,6 +34,7 @@ index 2b1f610..0000000 100644
        cxx.cflags += ['-mfpmath=sse']
        cxx.cflags += ['-Wno-maybe-uninitialized']
 +      cxx.cflags += ['-Wno-dangling-pointer']
++      cxx.cflags += ['-Wno-format-truncation']
  
      if builder.options.opt == '1':
        cxx.cflags += ['-O3']
