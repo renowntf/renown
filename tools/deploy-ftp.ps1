@@ -171,15 +171,31 @@ if (-not [string]::IsNullOrWhiteSpace($MinidumpAccount)) {
   } finally {
     $coreResponse.Dispose()
   }
-  $coreEntry = "    `"MinidumpAccount`"    `"$MinidumpAccount`""
-  if ($coreText -match '(?m)^[ \t]*"MinidumpAccount"') {
-    $coreText = [regex]::Replace($coreText, '(?m)^[ \t]*"MinidumpAccount"[^\r\n]*', $coreEntry)
-  } else {
+  $coreEntries = @(
+    "    `"MinidumpAccount`"    `"$MinidumpAccount`"",
+    '    "MinidumpSymbolUpload"    "3"',
+    '    "MinidumpBinaryUpload"    "yes"',
+    '    "MinidumpPresubmit"    "yes"',
+    '    "MinidumpUrl"    "https://crash.limetech.org/submit"',
+    '    "MinidumpSymbolUrl"    "https://crash.limetech.org/symbols/submit"',
+    '    "MinidumpBinaryUrl"    "https://crash.limetech.org/binary/submit"'
+  )
+  $missingCoreEntries = @()
+  foreach ($coreEntry in $coreEntries) {
+    $coreKey = [regex]::Match($coreEntry, '^\s*"([^"]+)"').Groups[1].Value
+    $corePattern = "(?m)^[ \t]*`"$([regex]::Escape($coreKey))`"[^\r\n]*"
+    if ($coreText -match $corePattern) {
+      $coreText = [regex]::Replace($coreText, $corePattern, $coreEntry)
+    } else {
+      $missingCoreEntries += $coreEntry
+    }
+  }
+  if ($missingCoreEntries.Count -gt 0) {
     $coreInsertAt = $coreText.LastIndexOf('}')
     if ($coreInsertAt -lt 0) {
       throw "core.cfg has no closing brace"
     }
-    $coreText = $coreText.Insert($coreInsertAt, [Environment]::NewLine + $coreEntry + [Environment]::NewLine)
+    $coreText = $coreText.Insert($coreInsertAt, [Environment]::NewLine + ($missingCoreEntries -join [Environment]::NewLine) + [Environment]::NewLine)
   }
   $temporaryCoreConfig = [IO.Path]::GetTempFileName()
   [IO.File]::WriteAllText($temporaryCoreConfig, $coreText, [Text.UTF8Encoding]::new($false))
