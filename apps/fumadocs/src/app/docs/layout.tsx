@@ -1,13 +1,12 @@
+import { cn } from "cnfast";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { MessageCircleIcon } from "lucide-react";
-
 import {
 	AISearch,
 	AISearchPanel,
 	AISearchTrigger,
 } from "@/components/ai/search";
-import { cn } from "@/lib/cn";
 import { baseOptions } from "@/lib/layout.shared";
 import { source } from "@/lib/source";
 

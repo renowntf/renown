@@ -44,6 +44,7 @@ if (-not $RotationOnly) {
   "game/tf/addons/sourcemod/extensions/x64/rip.ext.so",
   "game/tf/addons/sourcemod/extensions/jansson.ext.so",
   "game/tf/addons/sourcemod/extensions/accelerator.ext.so",
+  "game/tf/addons/sourcemod/extensions/x64/accelerator.ext.so",
   "game/tf/addons/sourcemod/extensions/accelerator.autoload",
   "game/tf/addons/sourcemod/gamedata/accelerator.games.txt",
   "game/tf/addons/sourcemod/configs/ripext/ca-bundle.crt",

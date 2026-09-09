@@ -57,11 +57,11 @@ async function createSearchServer() {
 
 async function chunkedAll<O>(promises: Promise<O>[]): Promise<O[]> {
 	const SIZE = 50;
-	const out: O[] = [];
-	for (let i = 0; i < promises.length; i += SIZE) {
-		out.push(...(await Promise.all(promises.slice(i, i + SIZE))));
-	}
-	return out;
+	const batches = Array.from(
+		{ length: Math.ceil(promises.length / SIZE) },
+		(_, index) => Promise.all(promises.slice(index * SIZE, (index + 1) * SIZE))
+	);
+	return (await Promise.all(batches)).flat();
 }
 
 const openrouter = createOpenRouter({
@@ -76,7 +76,7 @@ const systemPrompt = [
 	"If you cannot find the answer in search results, say you do not know and suggest a better search query.",
 ].join("\n");
 
-export async function POST(req: Request, ctx: RouteContext<"/api/chat">) {
+export async function POST(req: Request) {
 	const reqJson = await req.json();
 
 	const result = streamText({

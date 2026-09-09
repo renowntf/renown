@@ -17,6 +17,8 @@ import remarkGfm from "remark-gfm";
 import remarkRehype from "remark-rehype";
 import { visit } from "unist-util-visit";
 
+const wordBoundary = /(?=\s)/;
+
 export interface Processor {
 	process: (content: string) => Promise<ReactNode>;
 }
@@ -31,7 +33,7 @@ export function rehypeWrapWords() {
 				return;
 			}
 
-			const words = node.value.split(/(?=\s)/);
+			const words = node.value.split(wordBoundary);
 
 			// Create new span nodes for each word and whitespace
 			const newNodes: ElementContent[] = words.flatMap((word) => {

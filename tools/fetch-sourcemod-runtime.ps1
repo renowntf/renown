@@ -34,6 +34,18 @@ function Extract-Asset([string]$archive, [string]$destination, [string]$sentinel
   Expand-Archive -LiteralPath $archive -DestinationPath $destination -Force
 }
 
+function Assert-Sha256([string]$path, [string]$expected) {
+  $algorithm = [Security.Cryptography.SHA256]::Create()
+  try {
+    $actual = ([BitConverter]::ToString($algorithm.ComputeHash([IO.File]::ReadAllBytes($path))) -replace "-", "").ToLowerInvariant()
+  } finally {
+    $algorithm.Dispose()
+  }
+  if ($actual -ne $expected.ToLowerInvariant()) {
+    throw "SHA-256 mismatch for $path. Expected $expected, got $actual"
+  }
+}
+
 Ensure-Directory $cacheRoot
 Ensure-Directory $extensionsRoot
 Ensure-Directory (Join-Path $extensionsRoot "x64")
@@ -42,16 +54,19 @@ Ensure-Directory $gamedataRoot
 Ensure-Directory $configsRoot
 
 # Accelerator replaces the stock SRCDS crash handler and uploads symbolized
-# minidumps to Throttle. Keep the build pinned so CI and both FTP servers use
-# the same tested Linux binary.
-$acceleratorArchive = Join-Path $cacheRoot "accelerator-2.5.0-git138-cd575aa-linux.zip"
-$acceleratorUri = "https://builds.limetech.io/files/accelerator-2.5.0-git138-cd575aa-linux.zip"
+# minidumps to Throttle. This build is compiled against the SourceMod 1.12
+# runtime used by the project and contains both Linux architectures.
+$acceleratorArchive = Join-Path $cacheRoot "accelerator-2.6.0-git166-a4dbe6f-linux.zip"
+$acceleratorUri = "https://builds.limetech.io/files/accelerator-2.6.0-git166-a4dbe6f-linux.zip"
 Download-Asset $acceleratorUri $acceleratorArchive
-$acceleratorExtract = Join-Path $cacheRoot "accelerator"
-Extract-Asset $acceleratorArchive $acceleratorExtract (Join-Path $acceleratorExtract "addons/sourcemod/extensions/accelerator.ext.so")
-Copy-Item (Join-Path $acceleratorExtract "addons/sourcemod/extensions/accelerator.ext.so") (Join-Path $extensionsRoot "accelerator.ext.so") -Force
-Copy-Item (Join-Path $acceleratorExtract "addons/sourcemod/extensions/accelerator.autoload") (Join-Path $extensionsRoot "accelerator.autoload") -Force
-Copy-Item (Join-Path $acceleratorExtract "addons/sourcemod/gamedata/accelerator.games.txt") (Join-Path $gamedataRoot "accelerator.games.txt") -Force
+Assert-Sha256 $acceleratorArchive "01bd4a02b92ce129183e63a415dae45ca2555db23e2429fdfc99462364a7142e"
+$acceleratorExtract = Join-Path $cacheRoot "accelerator-2.6.0-git166-a4dbe6f"
+$acceleratorRoot = Join-Path $acceleratorExtract "linux"
+Extract-Asset $acceleratorArchive $acceleratorExtract (Join-Path $acceleratorRoot "addons/sourcemod/extensions/accelerator.ext.so")
+Copy-Item (Join-Path $acceleratorRoot "addons/sourcemod/extensions/accelerator.ext.so") (Join-Path $extensionsRoot "accelerator.ext.so") -Force
+Copy-Item (Join-Path $acceleratorRoot "addons/sourcemod/extensions/x64/accelerator.ext.so") (Join-Path $extensionsRoot "x64/accelerator.ext.so") -Force
+Copy-Item (Join-Path $acceleratorRoot "addons/sourcemod/extensions/accelerator.autoload") (Join-Path $extensionsRoot "accelerator.autoload") -Force
+Copy-Item (Join-Path $acceleratorRoot "addons/sourcemod/gamedata/accelerator.games.txt") (Join-Path $gamedataRoot "accelerator.games.txt") -Force
 
 # REST in Pawn: both layouts are kept because TF2 deployments may still be
 # running either the legacy or 64-bit Linux engine.

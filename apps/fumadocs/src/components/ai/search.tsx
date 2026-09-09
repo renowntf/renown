@@ -6,6 +6,7 @@ import {
 	type UIMessage,
 	type UIToolInvocation,
 } from "ai";
+import { cn } from "cnfast";
 import {
 	Loader2,
 	MessageCircleIcon,
@@ -15,11 +16,14 @@ import {
 	X,
 } from "lucide-react";
 import {
+	type ChangeEvent,
 	type ComponentProps,
 	createContext,
+	type KeyboardEvent as ReactKeyboardEvent,
 	type ReactNode,
 	type SyntheticEvent,
 	use,
+	useCallback,
 	useEffect,
 	useEffectEvent,
 	useMemo,
@@ -27,8 +31,6 @@ import {
 	useState,
 } from "react";
 import { flushSync } from "react-dom";
-
-import { cn } from "../../lib/cn";
 import { Markdown } from "../markdown";
 import { buttonVariants } from "../ui/button";
 
@@ -54,6 +56,7 @@ export function AISearchPanelHeader({
 	...props
 }: ComponentProps<"div">) {
 	const { setOpen } = useAISearchContext();
+	const closePanel = useCallback(() => setOpen(false), [setOpen]);
 
 	return (
 		<div
@@ -79,8 +82,9 @@ export function AISearchPanelHeader({
 						size: "icon-sm",
 					})
 				)}
-				onClick={() => setOpen(false)}
+				onClick={closePanel}
 				tabIndex={-1}
+				type="button"
 			>
 				<X />
 			</button>
@@ -91,6 +95,8 @@ export function AISearchPanelHeader({
 export function AISearchInputActions() {
 	const { messages, status, setMessages, regenerate } = useChatContext();
 	const isLoading = status === "streaming";
+	const retry = useCallback(() => regenerate(), [regenerate]);
+	const clearMessages = useCallback(() => setMessages([]), [setMessages]);
 
 	if (messages.length === 0) {
 		return null;
@@ -107,7 +113,7 @@ export function AISearchInputActions() {
 							size: "sm",
 						})
 					)}
-					onClick={() => regenerate()}
+					onClick={retry}
 					type="button"
 				>
 					<RefreshCw className="size-4" />
@@ -122,7 +128,7 @@ export function AISearchInputActions() {
 						size: "sm",
 					})
 				)}
-				onClick={() => setMessages([])}
+				onClick={clearMessages}
 				type="button"
 			>
 				Clear Chat
@@ -138,31 +144,50 @@ export function AISearchInput(props: ComponentProps<"form">) {
 		() => localStorage.getItem(StorageKeyInput) ?? ""
 	);
 	const isLoading = status === "streaming" || status === "submitted";
-	const onStart = (e?: SyntheticEvent) => {
-		e?.preventDefault();
-		const message = input.trim();
-		if (message.length === 0) {
-			return;
-		}
+	const onStart = useCallback(
+		(e?: SyntheticEvent) => {
+			e?.preventDefault();
+			const message = input.trim();
+			if (message.length === 0) {
+				return;
+			}
 
-		void sendMessage({
-			parts: [
-				{
-					data: {
-						location: location.href,
+			sendMessage({
+				parts: [
+					{
+						data: {
+							location: location.href,
+						},
+						type: "data-client",
 					},
-					type: "data-client",
-				},
-				{
-					text: message,
-					type: "text",
-				},
-			],
-			role: "user",
-		});
-		setInput("");
-		localStorage.removeItem(StorageKeyInput);
-	};
+					{
+						text: message,
+						type: "text",
+					},
+				],
+				role: "user",
+			});
+			setInput("");
+			localStorage.removeItem(StorageKeyInput);
+		},
+		[input, sendMessage]
+	);
+	const onChange = useCallback((e: ChangeEvent<HTMLTextAreaElement>) => {
+		setInput(e.target.value);
+		localStorage.setItem(StorageKeyInput, e.target.value);
+	}, []);
+	const onKeyDown = useCallback(
+		(event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+			// keyCode 229: Safari fires `compositionend` before this keydown, `isComposing` is already false
+			if (event.nativeEvent.isComposing || event.keyCode === 229) {
+				return;
+			}
+			if (!event.shiftKey && event.key === "Enter") {
+				onStart(event);
+			}
+		},
+		[onStart]
+	);
 
 	useEffect(() => {
 		if (isLoading) {
@@ -180,19 +205,8 @@ export function AISearchInput(props: ComponentProps<"form">) {
 				autoFocus
 				className="p-3"
 				disabled={status === "streaming" || status === "submitted"}
-				onChange={(e) => {
-					setInput(e.target.value);
-					localStorage.setItem(StorageKeyInput, e.target.value);
-				}}
-				onKeyDown={(event) => {
-					// keyCode 229: Safari fires `compositionend` before this keydown, `isComposing` is already false
-					if (event.nativeEvent.isComposing || event.keyCode === 229) {
-						return;
-					}
-					if (!event.shiftKey && event.key === "Enter") {
-						onStart(event);
-					}
-				}}
+				onChange={onChange}
+				onKeyDown={onKeyDown}
 				placeholder={isLoading ? "AI is answering..." : "Ask a question"}
 				value={input}
 			/>
@@ -234,23 +248,18 @@ function List(props: Omit<ComponentProps<"div">, "dir">) {
 	const containerRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
-		if (!containerRef.current) {
-			return;
-		}
-		function callback() {
-			const container = containerRef.current;
-			if (!container) {
+		function callback(container: HTMLDivElement | null) {
+			if (container === null) {
 				return;
 			}
-
 			container.scrollTo({
 				behavior: "instant",
 				top: container.scrollHeight,
 			});
 		}
 
-		const observer = new ResizeObserver(callback);
-		callback();
+		const observer = new ResizeObserver(() => callback(containerRef.current));
+		callback(containerRef.current);
 
 		const element = containerRef.current?.firstElementChild;
 
@@ -310,7 +319,7 @@ function Message({
 	let markdown = "";
 	const searchCalls: UIToolInvocation<SearchTool>[] = [];
 
-	for (const part of message.parts ?? []) {
+	for (const part of message.parts) {
 		if (part.type === "text") {
 			markdown += part.text;
 			continue;
@@ -328,7 +337,7 @@ function Message({
 	}
 
 	return (
-		<div onClick={(e) => e.stopPropagation()} {...props}>
+		<div {...props}>
 			<p
 				className={cn(
 					"mb-1 font-medium text-fd-muted-foreground text-sm",
@@ -386,6 +395,7 @@ export function AISearchTrigger({
 	...props
 }: ComponentProps<"button"> & { position?: "default" | "float" }) {
 	const { open, setOpen } = useAISearchContext();
+	const toggleOpen = useCallback(() => setOpen(!open), [open, setOpen]);
 
 	return (
 		<button
@@ -397,8 +407,9 @@ export function AISearchTrigger({
 				className
 			)}
 			data-state={open ? "open" : "closed"}
-			onClick={() => setOpen(!open)}
+			onClick={toggleOpen}
 			{...props}
+			type="button"
 		>
 			{props.children}
 		</button>
@@ -408,6 +419,12 @@ export function AISearchTrigger({
 export function AISearchPanel() {
 	const { open, setOpen } = useAISearchContext();
 	const [actualOpen, setActualOpen] = useState(open);
+	const closePanel = useCallback(() => setOpen(false), [setOpen]);
+	const handleAnimationEnd = useCallback(() => {
+		if (!open) {
+			flushSync(() => setActualOpen(false));
+		}
+	}, [open]);
 	useHotKey();
 
 	if (open && !actualOpen) {
@@ -435,21 +452,19 @@ export function AISearchPanel() {
           }
         }`}
 			</style>
-			{actualOpen && (
-				<div
+			{actualOpen ? (
+				<button
+					aria-label="Close AI search"
 					className={cn(
-						"fixed inset-0 z-30 bg-fd-overlay backdrop-blur-xs lg:hidden",
+						"fixed inset-0 z-30 border-0 bg-fd-overlay p-0 backdrop-blur-xs lg:hidden",
 						open ? "animate-fd-fade-in" : "animate-fd-fade-out"
 					)}
-					onAnimationEnd={() => {
-						if (!open) {
-							flushSync(() => setActualOpen(false));
-						}
-					}}
-					onClick={() => setOpen(false)}
+					onAnimationEnd={handleAnimationEnd}
+					onClick={closePanel}
+					type="button"
 				/>
-			)}
-			{actualOpen && (
+			) : null}
+			{actualOpen ? (
 				<div
 					className={cn(
 						"z-30 overflow-hidden bg-fd-card text-fd-card-foreground [--ai-chat-width:400px] 2xl:[--ai-chat-width:460px]",
@@ -459,11 +474,7 @@ export function AISearchPanel() {
 							? "animate-fd-dialog-in lg:animate-[ask-ai-open_200ms]"
 							: "animate-fd-dialog-out lg:animate-[ask-ai-close_200ms]"
 					)}
-					onAnimationEnd={() => {
-						if (!open) {
-							flushSync(() => setActualOpen(false));
-						}
-					}}
+					onAnimationEnd={handleAnimationEnd}
 				>
 					<div className="flex size-full flex-col p-2 lg:w-(--ai-chat-width) lg:p-3">
 						<AISearchPanelHeader />
@@ -476,7 +487,7 @@ export function AISearchPanel() {
 						</div>
 					</div>
 				</div>
-			)}
+			) : null}
 		</>
 	);
 }
@@ -502,18 +513,18 @@ export function AISearchPanelList({
 			{messages.length === 0 ? (
 				<div className="flex size-full flex-col items-center justify-center gap-2 text-center text-fd-muted-foreground/80 text-sm">
 					<MessageCircleIcon fill="currentColor" stroke="none" />
-					<p onClick={(e) => e.stopPropagation()}>Start a new chat below.</p>
+					<p>Start a new chat below.</p>
 				</div>
 			) : (
 				<div className="flex flex-col gap-4 px-3">
-					{chat.error && (
+					{chat.error ? (
 						<div className="rounded-lg border bg-fd-secondary p-2 text-fd-secondary-foreground">
 							<p className="mb-1 text-fd-muted-foreground text-xs">
 								Request Failed: {chat.error.name}
 							</p>
 							<p className="text-sm">{chat.error.message}</p>
 						</div>
-					)}
+					) : null}
 					{messages.map((item) => (
 						<Message key={item.id} message={item} />
 					))}
@@ -545,9 +556,17 @@ export function useHotKey() {
 }
 
 export function useAISearchContext() {
-	return use(Context)!;
+	return useAISearchContextValue();
+}
+
+function useAISearchContextValue() {
+	const context = use(Context);
+	if (context === null) {
+		throw new Error("AI search components must be rendered inside <AISearch>.");
+	}
+	return context;
 }
 
 function useChatContext() {
-	return use(Context)!.chat;
+	return useAISearchContextValue().chat;
 }
