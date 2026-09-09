@@ -66,6 +66,7 @@ jobs:
           export CXX=g++
           python ../configure.py --enable-optimize --targets=x86,x86_64 --sm-path="$GITHUB_WORKSPACE/.ci/sourcemod-source"
           ambuild
+          mkdir -p "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/x64" "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/configs/ripext"
           cp package/addons/sourcemod/extensions/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/rip.ext.so"
           cp package/addons/sourcemod/extensions/x64/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/x64/rip.ext.so"
           cp package/addons/sourcemod/configs/ripext/ca-bundle.crt "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/configs/ripext/ca-bundle.crt"
