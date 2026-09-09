@@ -176,14 +176,14 @@ if (-not [string]::IsNullOrWhiteSpace($MinidumpAccount)) {
     '    "MinidumpSymbolUpload"    "3"',
     '    "MinidumpBinaryUpload"    "yes"',
     '    "MinidumpPresubmit"    "yes"',
-    '    "MinidumpUrl"    "https://crash.limetech.org/submit"',
-    '    "MinidumpSymbolUrl"    "https://crash.limetech.org/symbols/submit"',
-    '    "MinidumpBinaryUrl"    "https://crash.limetech.org/binary/submit"'
+    '    "MinidumpUrl"    "http://crash.limetech.org/submit"',
+    '    "MinidumpSymbolUrl"    "http://crash.limetech.org/symbols/submit"',
+    '    "MinidumpBinaryUrl"    "http://crash.limetech.org/binary/submit"'
   )
   $missingCoreEntries = @()
   foreach ($coreEntry in $coreEntries) {
     $coreKey = [regex]::Match($coreEntry, '^\s*"([^"]+)"').Groups[1].Value
-    $corePattern = "(?m)^[ \t]*`"$([regex]::Escape($coreKey))`"[^\r\n]*"
+    $corePattern = "(?im)^[ \t]*`"$([regex]::Escape($coreKey))`"[^\r\n]*"
     if ($coreText -match $corePattern) {
       $coreText = [regex]::Replace($coreText, $corePattern, $coreEntry)
     } else {

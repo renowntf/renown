@@ -1,0 +1,27 @@
+diff --git a/extension.cpp b/extension.cpp
+index 2ce680c..0000000 100644
+--- a/extension.cpp
++++ b/extension.cpp
+@@ -192,18 +192,19 @@ static void AsyncStopLoop(uv_async_t *handle)
+ static void FrameHook(bool simulating)
+ {
++	g_RequestQueue.Lock();
+ 	if (!g_RequestQueue.Empty())
+ 	{
+ 		uv_async_send(&g_AsyncPerformRequests);
+ 	}
++	g_RequestQueue.Unlock();
+ 
++	g_CompletedRequestQueue.Lock();
+ 	if (!g_CompletedRequestQueue.Empty())
+ 	{
+-		g_CompletedRequestQueue.Lock();
+ 		IHTTPContext *context = g_CompletedRequestQueue.Pop();
+ 
+ 		context->OnCompleted();
+ 		delete context;
+-
+-		g_CompletedRequestQueue.Unlock();
+ 	}
++	g_CompletedRequestQueue.Unlock();
+ }

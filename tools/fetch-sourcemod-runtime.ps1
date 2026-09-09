@@ -81,7 +81,8 @@ Ensure-Directory (Join-Path $configsRoot "ripext")
 Copy-Item (Join-Path $ripextExtract "addons/sourcemod/configs/ripext/ca-bundle.crt") (Join-Path $configsRoot "ripext/ca-bundle.crt") -Force
 
 # Jansson is retained for companion SourceMod integrations that consume the
-# shared JSON natives; Renown's sync path remains REST in Pawn based.
+# shared JSON natives; Renown's sync path remains REST in Pawn based. CI
+# overlays the patched REST in Pawn build after this download step.
 $janssonArchive = Join-Path $cacheRoot "jansson-ubuntu-latest-v1.9.0.4.zip"
 $janssonUri = "https://github.com/rejchev/sm-jansson/releases/download/v1.9.0/jansson-ubuntu-latest-v1.9.0.4.zip"
 Download-Asset $janssonUri $janssonArchive

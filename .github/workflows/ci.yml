@@ -45,6 +45,28 @@ jobs:
             https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7251/sourcemod-1.12.0-git7251-linux.tar.gz \
             | tar -xz -C tools/.sourcemod
           chmod +x tools/.sourcemod/addons/sourcemod/scripting/spcomp
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build patched REST in Pawn runtime
+        shell: bash
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++-multilib libstdc++6 lib32stdc++6 perl
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install git+https://github.com/alliedmodders/ambuild
+          git clone --depth 1 --branch 1.3.2 https://github.com/ErikMinekus/sm-ripext.git .ci/ripext
+          git clone --depth 1 --branch 1.12-dev --recurse-submodules https://github.com/alliedmodders/sourcemod.git .ci/sourcemod-source
+          git -C .ci/ripext apply "$GITHUB_WORKSPACE/tools/patches/ripext-frame-hook-lock.patch"
+          mkdir -p .ci/ripext/build
+          cd .ci/ripext/build
+          perl ../curl/lib/mk-ca-bundle.pl
+          python ../configure.py --enable-optimize --targets=x86,x86_64 --sm-path="$GITHUB_WORKSPACE/.ci/sourcemod-source"
+          ambuild
+          cp package/addons/sourcemod/extensions/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/rip.ext.so"
+          cp package/addons/sourcemod/extensions/x64/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/x64/rip.ext.so"
+          cp package/addons/sourcemod/configs/ripext/ca-bundle.crt "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/configs/ripext/ca-bundle.crt"
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14

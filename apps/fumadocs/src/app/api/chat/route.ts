@@ -80,9 +80,9 @@ export async function POST(req: Request) {
 	const reqJson = await req.json();
 
 	const result = streamText({
-		messages: [
-			{ content: systemPrompt, role: "system" },
-			...(await convertToModelMessages<ChatUIMessage>(reqJson.messages ?? [], {
+		messages: await convertToModelMessages<ChatUIMessage>(
+			reqJson.messages ?? [],
+			{
 				convertDataPart(part) {
 					if (part.type === "data-client") {
 						return {
@@ -91,12 +91,13 @@ export async function POST(req: Request) {
 						};
 					}
 				},
-			})),
-		],
+			}
+		),
 		model: openrouter.chat(
 			process.env.OPENROUTER_MODEL ?? "anthropic/claude-3.5-sonnet"
 		),
 		stopWhen: stepCountIs(5),
+		system: systemPrompt,
 		toolChoice: "auto",
 		tools: {
 			search: searchTool,

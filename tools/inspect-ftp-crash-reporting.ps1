@@ -120,9 +120,9 @@ $coreValues = [ordered]@{
   MinidumpSymbolUpload = "3"
   MinidumpBinaryUpload = "yes"
   MinidumpPresubmit = "yes"
-  MinidumpUrl = "https://crash.limetech.org/submit"
-  MinidumpSymbolUrl = "https://crash.limetech.org/symbols/submit"
-  MinidumpBinaryUrl = "https://crash.limetech.org/binary/submit"
+  MinidumpUrl = "http://crash.limetech.org/submit"
+  MinidumpSymbolUrl = "http://crash.limetech.org/symbols/submit"
+  MinidumpBinaryUrl = "http://crash.limetech.org/binary/submit"
 }
 foreach ($entry in $coreValues.GetEnumerator()) {
   $key = [regex]::Escape($entry.Key)
@@ -131,7 +131,7 @@ foreach ($entry in $coreValues.GetEnumerator()) {
     throw "Remote core.cfg is missing the expected $($entry.Key) value"
   }
 }
-Write-Host "Remote core.cfg verified with the Accelerator account and HTTPS endpoints."
+Write-Host "Remote core.cfg verified with the Accelerator account and Throttle endpoints."
 
 $acceleratorLog = Get-RemoteText "game/tf/addons/sourcemod/logs/accelerator.log" -Optional
 if ($null -eq $acceleratorLog) {
