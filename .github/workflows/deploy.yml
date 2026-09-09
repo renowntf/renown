@@ -16,6 +16,11 @@ on:
         required: false
         default: false
         type: boolean
+      collect_server_diagnostics:
+        description: "Read back crash-reporting files and redacted SourceMod diagnostics after upload"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -58,6 +63,28 @@ jobs:
           SYNC_TOKEN: ${{ secrets.RENOWN_SYNC_TOKEN }}
           MINIDUMP_ACCOUNT: "76561198088419275"
         run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -RenownConfig game/tf/cfg/sourcemod/renown.expeditions.cfg -SyncToken $env:SYNC_TOKEN -MinidumpAccount $env:MINIDUMP_ACCOUNT
+      - name: Inspect Missions crash reporting
+        if: ${{ inputs.collect_server_diagnostics == true }}
+        shell: pwsh
+        env:
+          FTP_HOST: ${{ secrets.RENOWN_MISSIONS_FTP_HOST }}
+          FTP_PORT: ${{ secrets.RENOWN_MISSIONS_FTP_PORT }}
+          FTP_USER: ${{ secrets.RENOWN_MISSIONS_FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.RENOWN_MISSIONS_FTP_PASSWORD }}
+          FTP_ROOT: ${{ secrets.RENOWN_MISSIONS_FTP_ROOT }}
+          MINIDUMP_ACCOUNT: "76561198088419275"
+        run: ./tools/inspect-ftp-crash-reporting.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -MinidumpAccount $env:MINIDUMP_ACCOUNT
+      - name: Inspect Expeditions crash reporting
+        if: ${{ inputs.collect_server_diagnostics == true }}
+        shell: pwsh
+        env:
+          FTP_HOST: ${{ secrets.RENOWN_EXPEDITIONS_FTP_HOST }}
+          FTP_PORT: ${{ secrets.RENOWN_EXPEDITIONS_FTP_PORT }}
+          FTP_USER: ${{ secrets.RENOWN_EXPEDITIONS_FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.RENOWN_EXPEDITIONS_FTP_PASSWORD }}
+          FTP_ROOT: ${{ secrets.RENOWN_EXPEDITIONS_FTP_ROOT }}
+          MINIDUMP_ACCOUNT: "76561198088419275"
+        run: ./tools/inspect-ftp-crash-reporting.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -MinidumpAccount $env:MINIDUMP_ACCOUNT
       - name: Trigger Dokploy web deployment
         env:
           DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}
