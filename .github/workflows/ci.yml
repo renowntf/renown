@@ -62,6 +62,8 @@ jobs:
           mkdir -p .ci/ripext/build
           cd .ci/ripext/build
           perl ../curl/lib/mk-ca-bundle.pl
+          export CC=gcc
+          export CXX=g++
           python ../configure.py --enable-optimize --targets=x86,x86_64 --sm-path="$GITHUB_WORKSPACE/.ci/sourcemod-source"
           ambuild
           cp package/addons/sourcemod/extensions/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/rip.ext.so"
