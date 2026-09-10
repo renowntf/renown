@@ -7,16 +7,18 @@ index 2ce680c..0000000 100644
  
  SMEXT_LINK(&g_RipExt);
  
-+static volatile const char kRenownRipextPatchMarker[] = "renown-ripext-frame-queue-lock-v1";
++static const char kRenownRipextPatchMarker[] = "renown-ripext-frame-queue-lock-v1";
 +
  LockedQueue<IHTTPContext *> g_RequestQueue;
  LockedQueue<IHTTPContext *> g_CompletedRequestQueue;
-@@ -192,18 +194,23 @@ static void AsyncStopLoop(uv_async_t *handle)
+@@ -192,18 +194,25 @@ static void AsyncStopLoop(uv_async_t *handle)
  static void FrameHook(bool simulating)
  {
-+	if (kRenownRipextPatchMarker[0] == '\0')
++	static bool patchMarkerLogged;
++	if (!patchMarkerLogged)
 +	{
-+		return;
++		smutils->LogMessage(myself, "%s", kRenownRipextPatchMarker);
++		patchMarkerLogged = true;
 +	}
 +	g_RequestQueue.Lock();
  	if (!g_RequestQueue.Empty())
