@@ -10,7 +10,7 @@ index 2ce680c..0000000 100644
 +#if defined(__GNUC__)
 +__attribute__((used))
 +#endif
-+static const char kRenownRipextPatchMarker[] = "renown-ripext-frame-queue-lock-v1";
++static volatile const char kRenownRipextPatchMarker[] = "renown-ripext-frame-queue-lock-v1";
 +
  LockedQueue<IHTTPContext *> g_RequestQueue;
  LockedQueue<IHTTPContext *> g_CompletedRequestQueue;
