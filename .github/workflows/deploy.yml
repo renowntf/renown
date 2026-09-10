@@ -21,6 +21,11 @@ on:
         required: false
         default: false
         type: boolean
+      diagnostics_only:
+        description: "Read current server diagnostics without uploading or replacing files"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -33,7 +38,7 @@ jobs:
 
   deploy:
     needs: build
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_servers == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.deploy_servers == true || (inputs.diagnostics_only == true && inputs.collect_server_diagnostics == true)) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +47,7 @@ jobs:
           name: renown-sourcemod-plugins
           path: game/tf
       - name: Upload Missions server artifacts
+        if: ${{ inputs.deploy_servers == true }}
         shell: pwsh
         env:
           FTP_HOST: ${{ secrets.RENOWN_MISSIONS_FTP_HOST }}
@@ -53,6 +59,7 @@ jobs:
           MINIDUMP_ACCOUNT: "76561198088419275"
         run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -RenownConfig game/tf/cfg/sourcemod/renown.missions.cfg -SyncToken $env:SYNC_TOKEN -MinidumpAccount $env:MINIDUMP_ACCOUNT
       - name: Upload Expeditions server artifacts
+        if: ${{ inputs.deploy_servers == true }}
         shell: pwsh
         env:
           FTP_HOST: ${{ secrets.RENOWN_EXPEDITIONS_FTP_HOST }}
@@ -88,7 +95,7 @@ jobs:
       - name: Trigger Dokploy web deployment
         env:
           DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}
-        if: ${{ env.DOKPLOY_RENOWN_WEBHOOK != '' }}
+        if: ${{ inputs.deploy_servers == true && env.DOKPLOY_RENOWN_WEBHOOK != '' }}
         run: |
           payload_file="$GITHUB_EVENT_PATH"
           cleanup_payload=false

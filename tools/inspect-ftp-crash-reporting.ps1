@@ -39,6 +39,27 @@ function Get-RemoteFileSize([string]$remotePath) {
   }
 }
 
+function Get-FileSha256([string]$path) {
+  $algorithm = [Security.Cryptography.SHA256]::Create()
+  try {
+    return ([BitConverter]::ToString($algorithm.ComputeHash([IO.File]::ReadAllBytes($path))) -replace "-", "").ToLowerInvariant()
+  } finally {
+    $algorithm.Dispose()
+  }
+}
+
+function Get-RemoteFileSha256([string]$remotePath) {
+  $request = New-FtpRequest $remotePath ([Net.WebRequestMethods+Ftp]::DownloadFile)
+  $response = $request.GetResponse()
+  $algorithm = [Security.Cryptography.SHA256]::Create()
+  try {
+    return ([BitConverter]::ToString($algorithm.ComputeHash($response.GetResponseStream())) -replace "-", "").ToLowerInvariant()
+  } finally {
+    $algorithm.Dispose()
+    $response.Dispose()
+  }
+}
+
 function Get-RemoteText([string]$remotePath, [switch]$Optional) {
   $request = New-FtpRequest $remotePath ([Net.WebRequestMethods+Ftp]::DownloadFile)
   try {
@@ -79,7 +100,7 @@ function Get-RemoteNames([string]$remoteDirectory) {
 
 function Write-RedactedDiagnostics([string]$label, [string]$text) {
   $lines = @($text -split "`r?`n" | Where-Object {
-      $_ -match "(?i)accelerator|crash|upload|presubmit|failed|error|unable to load"
+      $_ -match "(?i)accelerator|crash|upload|presubmit|failed|error|unable to load|renown-ripext-frame-queue-lock-v1"
     } | Where-Object {
       $_ -notmatch "(?i)token|authorization|password|secret"
     } | Select-Object -Last 25)
@@ -94,13 +115,16 @@ function Write-RedactedDiagnostics([string]$label, [string]$text) {
 }
 
 $requiredFiles = @(
-  "addons/sourcemod/extensions/accelerator.ext.so",
-  "addons/sourcemod/extensions/x64/accelerator.ext.so",
-  "addons/sourcemod/extensions/accelerator.autoload",
-  "addons/sourcemod/gamedata/accelerator.games.txt"
+  @{ RelativePath = "addons/sourcemod/extensions/rip.ext.so"; CheckHash = $true },
+  @{ RelativePath = "addons/sourcemod/extensions/x64/rip.ext.so"; CheckHash = $true },
+  @{ RelativePath = "addons/sourcemod/extensions/accelerator.ext.so"; CheckHash = $true },
+  @{ RelativePath = "addons/sourcemod/extensions/x64/accelerator.ext.so"; CheckHash = $true },
+  @{ RelativePath = "addons/sourcemod/extensions/accelerator.autoload"; CheckHash = $false },
+  @{ RelativePath = "addons/sourcemod/gamedata/accelerator.games.txt"; CheckHash = $true }
 )
 
-foreach ($relativePath in $requiredFiles) {
+foreach ($file in $requiredFiles) {
+  $relativePath = $file.RelativePath
   $localPath = Join-Path $GameRoot $relativePath.Replace("/", [IO.Path]::DirectorySeparatorChar)
   if (-not (Test-Path -LiteralPath $localPath -PathType Leaf)) {
     throw "Missing local Accelerator artifact: $localPath"
@@ -112,6 +136,14 @@ foreach ($relativePath in $requiredFiles) {
     throw "Remote size mismatch for $remotePath. Local $localSize bytes, remote $remoteSize bytes"
   }
   Write-Host "Remote size verified: $remotePath ($remoteSize bytes)"
+  if ($file.CheckHash) {
+    $localHash = Get-FileSha256 $localPath
+    $remoteHash = Get-RemoteFileSha256 $remotePath
+    if ($localHash -ne $remoteHash) {
+      throw "Remote hash mismatch for $remotePath. Local $localHash, remote $remoteHash"
+    }
+    Write-Host "Remote hash verified: $remotePath ($remoteHash)"
+  }
 }
 
 $coreText = Get-RemoteText "game/tf/addons/sourcemod/configs/core.cfg"
