@@ -87,6 +87,9 @@ jobs:
       - name: Fetch SourceMod runtime dependencies
         shell: pwsh
         run: ./tools/fetch-sourcemod-runtime.ps1
+      - name: Verify patched REST in Pawn runtime
+        shell: pwsh
+        run: ./tools/verify-ripext-runtime.ps1
       - name: Verify Accelerator runtime
         shell: pwsh
         run: ./tools/verify-accelerator-runtime.ps1

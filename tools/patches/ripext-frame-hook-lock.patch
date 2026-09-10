@@ -2,7 +2,19 @@ diff --git a/extension.cpp b/extension.cpp
 index 2ce680c..0000000 100644
 --- a/extension.cpp
 +++ b/extension.cpp
-@@ -192,18 +192,19 @@ static void AsyncStopLoop(uv_async_t *handle)
+@@ -30,6 +30,11 @@
+ RipExt g_RipExt;		/**< Global singleton for extension's main interface */
+ 
+ SMEXT_LINK(&g_RipExt);
+ 
++#if defined(__GNUC__)
++__attribute__((used))
++#endif
++static const char kRenownRipextPatchMarker[] = "renown-ripext-frame-queue-lock-v1";
++
+ LockedQueue<IHTTPContext *> g_RequestQueue;
+ LockedQueue<IHTTPContext *> g_CompletedRequestQueue;
+@@ -192,18 +197,19 @@ static void AsyncStopLoop(uv_async_t *handle)
  static void FrameHook(bool simulating)
  {
 +	g_RequestQueue.Lock();

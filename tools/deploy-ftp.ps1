@@ -13,6 +13,12 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$verifyRipext = Join-Path $PSScriptRoot "verify-ripext-runtime.ps1"
+if (-not (Test-Path -LiteralPath $verifyRipext -PathType Leaf)) {
+  throw "Missing REST in Pawn runtime verifier: $verifyRipext"
+}
+& $verifyRipext -GameRoot (Join-Path $repoRoot "game/tf")
 $files = @()
 if (-not $RotationOnly) {
   $files = @(
