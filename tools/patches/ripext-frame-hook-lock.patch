@@ -2,15 +2,12 @@ diff --git a/extension.cpp b/extension.cpp
 index 2ce680c..0000000 100644
 --- a/extension.cpp
 +++ b/extension.cpp
-@@ -30,6 +30,11 @@
+@@ -30,6 +30,8 @@
  RipExt g_RipExt;		/**< Global singleton for extension's main interface */
  
  SMEXT_LINK(&g_RipExt);
  
-+#if defined(__GNUC__)
-+__attribute__((used, visibility("default")))
-+#endif
-+extern "C" const char kRenownRipextPatchMarker[] = "renown-ripext-frame-queue-lock-v1";
++extern "C" const char kRenownRipextPatchMarker[] __attribute__((used, visibility("default"))) = "renown-ripext-frame-queue-lock-v1";
 +
  LockedQueue<IHTTPContext *> g_RequestQueue;
  LockedQueue<IHTTPContext *> g_CompletedRequestQueue;
