@@ -87,6 +87,11 @@ jobs:
       - name: Fetch SourceMod runtime dependencies
         shell: pwsh
         run: ./tools/fetch-sourcemod-runtime.ps1
+      - name: Restore patched REST in Pawn runtime after dependency fetch
+        shell: bash
+        run: |
+          cp .ci/ripext/build/package/addons/sourcemod/extensions/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/rip.ext.so"
+          cp .ci/ripext/build/package/addons/sourcemod/extensions/x64/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/x64/rip.ext.so"
       - name: Verify patched REST in Pawn runtime
         shell: pwsh
         run: ./tools/verify-ripext-runtime.ps1
