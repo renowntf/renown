@@ -1,0 +1,315 @@
+import type {
+	LeaderboardEntry,
+	PlayerStats,
+	PlaylistId,
+	PortalSnapshot,
+	ProgressionSnapshot,
+	RenownAdminConfig,
+	StatKey,
+} from "@renown/game-data";
+import {
+	type DEFAULT_PROFILE,
+	DEFAULT_PROGRESSION,
+	getCasualProgression,
+	normalizeAdminContract,
+} from "@renown/game-data";
+
+// Stored document shapes and the pure functions that turn them into the
+// public API shapes. Nothing here reads the database or the clock service.
+
+export type StoredLeaderboardEntry = {
+	displayName?: unknown;
+	mapId?: unknown;
+	mode?: unknown;
+	unit?: unknown;
+	value?: unknown;
+};
+
+export function isLeaderboardMode(
+	value: unknown
+): value is NonNullable<LeaderboardEntry["mode"]> {
+	return value === "rift" || value === "expedition" || value === "aot";
+}
+
+export function publicLeaderboardEntry(
+	row: StoredLeaderboardEntry,
+	rank: number
+): LeaderboardEntry | undefined {
+	if (
+		typeof row.displayName !== "string" ||
+		!row.displayName.trim() ||
+		typeof row.unit !== "string" ||
+		!row.unit.trim() ||
+		typeof row.value !== "number" ||
+		!Number.isFinite(row.value)
+	) {
+		return;
+	}
+	const entry: LeaderboardEntry = {
+		displayName: row.displayName,
+		rank,
+		unit: row.unit,
+		value: Math.max(0, row.value),
+	};
+	if (typeof row.mapId === "string") {
+		entry.mapId = row.mapId;
+	}
+	if (isLeaderboardMode(row.mode)) {
+		entry.mode = row.mode;
+	}
+	return entry;
+}
+
+export type StoredRenownConfig = RenownAdminConfig & {
+	_id: string;
+	seedVersion?: number;
+	updatedAt?: Date;
+};
+
+export type StoredServerProgress = {
+	map?: string;
+	missionId?: string;
+	mode?: "rift" | "expedition" | "aot";
+	serverId?: string;
+	stats?: Record<string, unknown>;
+	steamId: string;
+	syncedAt?: Date;
+	xp?: Record<string, unknown>;
+};
+
+export type StoredServerHeartbeat = {
+	connectAddress: string | null;
+	label: string;
+	map: string;
+	maxPlayers: number;
+	missionId: string;
+	mode: "rift" | "expedition" | "aot";
+	players: number;
+	playlistId?: PlaylistId | null;
+	sequence: number;
+	serverId: string;
+	status: "live" | "starting" | "quiet";
+	syncedAt: Date;
+};
+
+export type StoredSpellLoadout = {
+	_id: string;
+	ownedSpellItems?: string[];
+	spellShards?: number;
+	updatedAt?: Date;
+	weaponSpells?: {
+		melee?: string | null;
+		primary?: string | null;
+		secondary?: string | null;
+	};
+};
+
+export function serverContractDefinition(
+	entry: RenownAdminConfig["contracts"][number]
+) {
+	const normalized = normalizeAdminContract(entry);
+	return {
+		actorField: entry.actorField ?? normalized.actorField ?? "player",
+		actorType: entry.actorType ?? normalized.actorType ?? "index",
+		amountField:
+			entry.amountField ?? normalized.amountField ?? normalized.statKey,
+		cadence: normalized.cadence,
+		displayName: entry.displayName ?? normalized.title,
+		event: entry.event ?? normalized.event ?? "player_hurt",
+		filters: normalized.filters ?? {},
+		id: normalized.id,
+		map: entry.map ?? normalized.mapId,
+		mission: entry.mission ?? normalized.mission ?? "",
+		mode: entry.mode ?? normalized.mode,
+		rewards: entry.rewards ?? normalized.reward,
+		target: entry.target ?? normalized.goal,
+	};
+}
+
+export const SERVER_STAT_KEYS: readonly StatKey[] = [
+	"kills",
+	"deaths",
+	"assists",
+	"damage",
+	"healing",
+	"buildingsBuilt",
+	"buildingsDestroyed",
+	"robotsKilled",
+	"giantsKilled",
+	"tanksDestroyed",
+	"sentryBustersDestroyed",
+	"creditsCollected",
+	"wavesCleared",
+	"revives",
+	"bossDamage",
+	"bombResets",
+	"headshots",
+	"backstabs",
+	"captures",
+	"damageTaken",
+	"timePlayedSeconds",
+	"bestWave",
+	"missionsCompleted",
+	"ducksEarned",
+];
+
+export function nonNegativeNumber(value: unknown): number {
+	return typeof value === "number" && Number.isFinite(value)
+		? Math.max(0, value)
+		: 0;
+}
+
+export function playerStatsFromProgress(
+	progress: StoredServerProgress
+): PlayerStats {
+	return Object.fromEntries(
+		SERVER_STAT_KEYS.map((key) => [
+			key,
+			nonNegativeNumber(progress.stats?.[key]),
+		])
+	) as PlayerStats;
+}
+
+export function storedRunStats(value: unknown): PlayerStats | undefined {
+	if (!(typeof value === "object" && value !== null)) {
+		return;
+	}
+	return playerStatsFromProgress({
+		stats: value as Record<string, unknown>,
+		steamId: "run",
+	});
+}
+
+export function playerProgressionFromProgress(
+	progress: StoredServerProgress,
+	seasonPassMaxLevel: number
+): ProgressionSnapshot {
+	const careerXp = nonNegativeNumber(progress.xp?.career);
+	const seasonXp = nonNegativeNumber(progress.xp?.season);
+	const career = getCasualProgression(careerXp);
+	const season = getCasualProgression(seasonXp);
+	const stats = playerStatsFromProgress(progress);
+	const seasonPassLevel = Math.min(
+		seasonPassMaxLevel,
+		Math.max(
+			1,
+			Math.trunc(
+				nonNegativeNumber(progress.xp?.seasonPassLevel) || season.level
+			)
+		)
+	);
+	return {
+		...DEFAULT_PROGRESSION,
+		bestWave: stats.bestWave,
+		careerGrade: career.grade,
+		careerLevel: career.level,
+		careerRank: career.rank,
+		careerTier: career.tier,
+		careerXp,
+		careerXpForLevel: career.xpForLevel,
+		careerXpToNext: career.xpToNext,
+		duckPassLevel: Math.min(
+			DEFAULT_PROGRESSION.duckPassMaxLevel,
+			Math.max(0, Math.trunc(nonNegativeNumber(progress.xp?.duckPassLevel)))
+		),
+		ducks: stats.ducksEarned,
+		missionsCompleted: stats.missionsCompleted,
+		seasonGrade: season.grade,
+		seasonLevel: season.level,
+		seasonPassLevel,
+		seasonPassLevelCount: seasonPassMaxLevel,
+		seasonPassMaxLevel,
+		seasonTier: season.tier,
+		seasonXp,
+		seasonXpForLevel: season.xpForLevel,
+		seasonXpToNext: season.xpToNext,
+		spellShards: Math.trunc(nonNegativeNumber(progress.xp?.spellShards)),
+		teamSupportXp: Math.trunc(nonNegativeNumber(progress.xp?.teamSupport)),
+		timePlayedSeconds: stats.timePlayedSeconds,
+		weeklyBoostMultiplier: Math.max(
+			1,
+			Math.trunc(nonNegativeNumber(progress.xp?.weeklyBoostMultiplier)) || 2
+		),
+		weeklyBoostUnlocked: progress.xp?.weeklyBoostUnlocked === true,
+		weeklyBoostXpBank: Math.trunc(
+			nonNegativeNumber(progress.xp?.weeklyBoostBank)
+		),
+		weeklyBoostXpUsed: Math.trunc(
+			nonNegativeNumber(progress.xp?.weeklyBoostConsumed)
+		),
+		weeklyDailyStreak: Math.trunc(
+			nonNegativeNumber(progress.xp?.weeklyDailyStreak)
+		),
+		weeklyDailyStreakGoal: Math.max(
+			1,
+			Math.trunc(nonNegativeNumber(progress.xp?.weeklyDailyStreakGoal)) || 3
+		),
+	};
+}
+
+export function profileFromProgress(
+	progress: StoredServerProgress | undefined,
+	name: string,
+	baseProfile: typeof DEFAULT_PROFILE,
+	now: number
+): typeof DEFAULT_PROFILE {
+	const syncedAt = progress?.syncedAt?.getTime() ?? 0;
+	const online = syncedAt > now - 180_000;
+	return {
+		...baseProfile,
+		currentActivity:
+			progress && progress.map && progress.mode
+				? {
+						mapId: progress.map,
+						mission: progress.missionId ?? "Operation in progress",
+						mode: progress.mode,
+						serverId: progress.serverId ?? "renown",
+						serverLabel: progress.serverId ?? "Renown server",
+						status: online ? "Deployed" : "Offline",
+					}
+				: null,
+		displayName: name || baseProfile.displayName,
+		online,
+	};
+}
+
+export type PublicRunSession = PortalSnapshot["recentRuns"][number];
+
+export function publicRunSession(
+	row: Record<string, unknown>
+): PublicRunSession {
+	return {
+		completed: row.completed === true,
+		displayName:
+			typeof row.displayName === "string"
+				? row.displayName
+				: `Steam ${typeof row.steamId === "string" ? row.steamId.slice(-6) : "player"}`,
+		ducksEarned: typeof row.ducksEarned === "number" ? row.ducksEarned : 0,
+		durationSeconds:
+			typeof row.durationSeconds === "number" ? row.durationSeconds : 0,
+		id: `${String(row.runId ?? row._id)}-${String(row.steamId ?? "player")}`,
+		mapId: typeof row.map === "string" ? row.map : "unknown",
+		mission: typeof row.missionId === "string" ? row.missionId : "run",
+		mode: isLeaderboardMode(row.mode) ? row.mode : "rift",
+		serverLabel:
+			typeof row.serverId === "string" ? row.serverId : "Renown server",
+		stars: typeof row.stars === "number" ? row.stars : 0,
+		stats: storedRunStats(row.stats),
+		wave: typeof row.wave === "number" ? row.wave : 0,
+		waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
+	};
+}
+
+export type PublicActivityServer = {
+	connectAddress: string | null;
+	id: string;
+	label: string;
+	mapId: string;
+	maxPlayers: number;
+	members: Array<{ displayName: string; status: string }>;
+	mission: string;
+	mode: "rift" | "expedition" | "aot";
+	playlistId?: PlaylistId;
+	players: number;
+	status: "live" | "starting" | "quiet";
+};

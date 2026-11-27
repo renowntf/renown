@@ -62,7 +62,11 @@ function readPath(value: FakeMongoDocument, path: string): unknown {
 	return current;
 }
 
-function writePath(value: FakeMongoDocument, path: string, next: unknown): void {
+function writePath(
+	value: FakeMongoDocument,
+	path: string,
+	next: unknown
+): void {
 	const segments = path.split(".");
 	const leaf = segments.pop();
 	if (!leaf) {
@@ -161,7 +165,11 @@ function incrementFields(
 			continue;
 		}
 		const current = readPath(document, key);
-		writePath(document, key, (typeof current === "number" ? current : 0) + value);
+		writePath(
+			document,
+			key,
+			(typeof current === "number" ? current : 0) + value
+		);
 	}
 }
 
@@ -240,7 +248,21 @@ function createCursorFromRows(
 
 function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 	return {
-		createIndex: async () => "fake-index",
+		createIndex: async (keys, options) => {
+			// MongoDB refuses options on the built-in `_id` index, so the fake
+			// refuses them too.
+			if (
+				isRecord(keys) &&
+				Object.keys(keys).join() === "_id" &&
+				isRecord(options) &&
+				"unique" in options
+			) {
+				throw new Error(
+					"The field 'unique' is not valid for an _id index specification"
+				);
+			}
+			return "fake-index";
+		},
 		find: (filter) => createCursor(documents, filter),
 		findOne: async (filter) => {
 			const found = documents.find((document) => matches(document, filter));

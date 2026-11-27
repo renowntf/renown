@@ -21,20 +21,47 @@ type MiddlewareContext = {
 
 const database = createFakeMongoClient();
 let authSession: AuthSession | null = null;
+// Collections that reject every call, as MongoDB does during an outage.
+// "*" stands for all of them.
+const downCollections = new Set<string>();
+const collectionReads = new Map<string, number>();
+
+function createDownCollection() {
+	const fail = async (): Promise<never> => {
+		throw new Error("MongoDB is unavailable");
+	};
+	const cursor = { limit: () => cursor, sort: () => cursor, toArray: fail };
+	return {
+		createIndex: fail,
+		find: () => cursor,
+		findOne: fail,
+		insertOne: fail,
+		updateOne: fail,
+	};
+}
 const syncToken = "renown-test-sync-token-012345678901234567890123";
 
 process.env.NODE_ENV = "production";
 
-mock.module("@renown/db", () => ({ client: database }));
-mock.module("@renown/env/server", () => ({
-	env: {
-		CORS_ORIGIN: "http://localhost:3000",
-		RENOWN_SYNC_SERVER_ID: "teufort-01",
-		RENOWN_SYNC_SERVER_IDS: "expeditions-01",
-		RENOWN_SYNC_TOKEN: syncToken,
-		RENOWN_WEB_URL: "http://localhost:3000",
+mock.module("@renown/db", () => ({
+	client: {
+		collection: (name: string) => {
+			collectionReads.set(name, (collectionReads.get(name) ?? 0) + 1);
+			return downCollections.has("*") || downCollections.has(name)
+				? createDownCollection()
+				: database.collection(name);
+		},
 	},
 }));
+const testEnv = {
+	CORS_ORIGIN: "http://localhost:3000",
+	RENOWN_SYNC_SERVER_ID: "teufort-01",
+	RENOWN_SYNC_SERVER_IDS: "expeditions-01",
+	RENOWN_SYNC_TOKEN: syncToken,
+	RENOWN_WEB_SPELL_PURCHASES: "off",
+	RENOWN_WEB_URL: "http://localhost:3000",
+};
+mock.module("@renown/env/server", () => ({ env: testEnv }));
 mock.module("@renown/auth", () => ({
 	auth: {
 		api: {
@@ -187,7 +214,10 @@ function findLeaderboardEntry(scope: string): FakeMongoDocument | undefined {
 describe("Renown route invariants", () => {
 	beforeEach(() => {
 		database.clear();
+		downCollections.clear();
+		collectionReads.clear();
 		authSession = null;
+		testEnv.RENOWN_WEB_SPELL_PURCHASES = "off";
 		invalidatePortalBootstrap();
 	});
 
@@ -479,7 +509,11 @@ describe("Renown route invariants", () => {
 		const outside = (await (
 			await request("/api/renown/playlists/blitz/server?map=pl_nowhere")
 		).json()) as Record<string, unknown> & { next: { mapId: string } };
-		expect(outside).toMatchObject({ inWindow: false, popfile: null, startWave: 1 });
+		expect(outside).toMatchObject({
+			inWindow: false,
+			popfile: null,
+			startWave: 1,
+		});
 		expect(outside.next.mapId).toBe(first?.mapId as string);
 
 		const expedition = (await (
@@ -505,9 +539,9 @@ describe("Renown route invariants", () => {
 		expect(data.playlists.map((state) => state.playlist.id)).toEqual([
 			"missions",
 		]);
-		expect(
-			(await request("/api/renown/playlists/blitz/server")).status
-		).toBe(404);
+		expect((await request("/api/renown/playlists/blitz/server")).status).toBe(
+			404
+		);
 	});
 
 	test("records which playlist a server runs", async () => {
@@ -556,9 +590,9 @@ describe("Renown route invariants", () => {
 		expect(blitz.status).toBe(202);
 		expect(findLeaderboardEntry("mission")).toBeUndefined();
 		expect(findLeaderboardEntry("wave")).toBeUndefined();
-		expect(
-			database.documents("renown_run_sessions")[0]?.playlistId
-		).toBe("blitz");
+		expect(database.documents("renown_run_sessions")[0]?.playlistId).toBe(
+			"blitz"
+		);
 	});
 
 	test("accepts a server ID from the multi-server allowlist", async () => {
@@ -857,6 +891,18 @@ describe("Renown route invariants", () => {
 		]);
 		authSession = { user: { id: "merc-1", name: "Merc" } };
 
+		// Off by default: the answer production has always given, no write.
+		const refused = await postJson("/api/renown/spell-shop/purchase", {
+			itemId: "spell-fireball",
+			slot: "primary",
+		});
+		expect(refused.status).toBe(503);
+		expect(await refused.json()).toEqual({
+			error: "Could not persist spell imprint",
+		});
+		expect(database.documents("renown_spell_loadouts")).toHaveLength(0);
+
+		testEnv.RENOWN_WEB_SPELL_PURCHASES = "on";
 		const purchase = await postJson("/api/renown/spell-shop/purchase", {
 			itemId: "spell-fireball",
 			slot: "primary",
@@ -895,5 +941,204 @@ describe("Renown route invariants", () => {
 			slot: "secondary",
 		});
 		expect(duplicate.status).toBe(409);
+	});
+
+	test("answers 503, not a crash, when a stored document breaks the code that reads it", async () => {
+		const steamId = defaultPayload.steamId;
+		database.seed("renown_spell_loadouts", [
+			{ _id: steamId, ownedSpellItems: "not a list" },
+		]);
+
+		const response = await request(
+			`/api/renown/player-config?serverId=teufort-01&steamId=${steamId}`,
+			{ headers: { authorization: `Bearer ${syncToken}` } }
+		);
+		expect(response.status).toBe(503);
+		expect(await response.json()).toEqual({
+			error: "Could not read player config",
+		});
+	});
+
+	test("keeps the public pages answering with defaults while the database is down", async () => {
+		downCollections.add("*");
+
+		const bootstrap = await request("/api/renown/bootstrap");
+		expect(bootstrap.status).toBe(200);
+		const payload = (await bootstrap.json()) as {
+			snapshot: {
+				activity: unknown[];
+				leaderboards: Record<string, unknown[]>;
+			};
+		};
+		expect(payload.snapshot.activity).toEqual([]);
+		expect(Object.keys(payload.snapshot.leaderboards).sort()).toEqual([
+			"career",
+			"mission",
+			"season",
+			"wave",
+		]);
+
+		for (const path of [
+			"/api/renown/playlists",
+			"/api/renown/leaderboards?scope=wave",
+			"/api/renown/portal",
+			"/api/renown/runs",
+		]) {
+			expect((await request(path)).status).toBe(200);
+		}
+		const activity = await request("/api/renown/activity");
+		expect(await activity.json()).toEqual({ servers: [] });
+
+		authSession = { user: { id: "merc-1", name: "Merc One" } };
+		const me = await request("/api/renown/me");
+		expect(me.status).toBe(200);
+		const profile = await request("/api/renown/profile");
+		expect(profile.status).toBe(200);
+		expect(await profile.json()).toMatchObject({ displayName: "Merc One" });
+	});
+
+	test("answers 503 with the message of the endpoint when a write cannot reach the database", async () => {
+		downCollections.add("*");
+		const gameServer = { authorization: `Bearer ${syncToken}` };
+
+		const heartbeat = await postJson(
+			"/api/renown/server-heartbeat",
+			{
+				connectAddress: "203.0.113.10:27015",
+				label: "Missions 01",
+				map: "mvm_rottenburg",
+				maxPlayers: 10,
+				missionId: "mvm-rottenburg-mission-1",
+				mode: "rift",
+				players: 3,
+				sequence: 1,
+				serverId: "teufort-01",
+				status: "live",
+				syncedAt: new Date().toISOString(),
+			},
+			gameServer
+		);
+		expect(heartbeat.status).toBe(503);
+		expect(await heartbeat.json()).toEqual({
+			error: "Could not persist heartbeat",
+		});
+
+		const sync = await postJson(
+			"/api/renown/server-sync",
+			makePayload(),
+			gameServer
+		);
+		expect(sync.status).toBe(503);
+		expect(await sync.json()).toEqual({
+			error: "Could not persist sync payload",
+		});
+
+		const ticket = await postJson(
+			"/api/renown/motd-ticket",
+			{ serverId: "teufort-01", steamId: defaultPayload.steamId },
+			gameServer
+		);
+		expect(ticket.status).toBe(503);
+		expect(await ticket.json()).toEqual({
+			error: "Could not create MOTD ticket",
+		});
+
+		const playerConfig = await request(
+			`/api/renown/player-config?serverId=teufort-01&steamId=${defaultPayload.steamId}`,
+			{ headers: gameServer }
+		);
+		expect(playerConfig.status).toBe(503);
+
+		authSession = { user: { id: "merc-1", name: "Merc One" } };
+		const layout = await postJson("/api/renown/profile", {
+			badges: [],
+			statDisplays: [],
+		});
+		expect(layout.status).toBe(503);
+		expect(await layout.json()).toEqual({
+			error: "Could not save profile layout",
+		});
+
+		authSession = { user: { id: "admin-1", name: "Admin", role: "admin" } };
+		const config = await postJson("/api/renown/admin/config", {});
+		expect(config.status).toBe(503);
+		expect(await config.json()).toEqual({
+			error: "Could not persist admin configuration",
+		});
+	});
+
+	test("reports a database failure no handler recovers from as a server error", async () => {
+		database.seed("account", [
+			{
+				accountId: defaultPayload.steamId,
+				providerId: "steam",
+				userId: "merc-1",
+			},
+		]);
+		downCollections.add("renown_server_progress");
+		authSession = { user: { id: "merc-1", name: "Merc One" } };
+
+		const portal = await request("/api/renown/portal");
+		expect(portal.status).toBe(500);
+
+		const match = await request("/api/renown/match?runId=run-1");
+		expect(match.status).toBe(404);
+		database.seed("renown_run_sessions", [
+			{ runId: "run-1", steamId: defaultPayload.steamId },
+		]);
+		const unreadable = await request("/api/renown/match?runId=run-1");
+		expect(unreadable.status).toBe(503);
+		expect(await unreadable.json()).toEqual({
+			error: "Could not read match record",
+		});
+	});
+
+	test("builds the public bootstrap once for a burst of visitors and again after a write", async () => {
+		const burst = await Promise.all(
+			Array.from({ length: 25 }, () => request("/api/renown/bootstrap"))
+		);
+		expect(burst.every((response) => response.status === 200)).toBe(true);
+		expect(collectionReads.get("renown_game_config")).toBe(1);
+
+		await request("/api/renown/bootstrap");
+		expect(collectionReads.get("renown_game_config")).toBe(1);
+
+		authSession = { user: { id: "admin-1", name: "Admin", role: "admin" } };
+		const saved = await postJson("/api/renown/admin/config", {});
+		expect(saved.status).toBe(202);
+		collectionReads.clear();
+		await request("/api/renown/bootstrap");
+		expect(collectionReads.get("renown_game_config")).toBe(1);
+	});
+
+	test("refuses a game server without the sync token or outside the allow-list", async () => {
+		const refused: Record<string, string>[] = [
+			{},
+			{ authorization: "Bearer wrong-token-0123456789012345678901234567890" },
+			{ authorization: syncToken },
+			{ authorization: `bearer ${syncToken}` },
+			{ authorization: `Bearer ${syncToken}x` },
+		];
+		for (const headers of refused) {
+			const response = await request(
+				"/api/renown/server-config?serverId=teufort-01",
+				{ headers }
+			);
+			expect(response.status).toBe(503);
+		}
+
+		const unknown = await request(
+			"/api/renown/server-config?serverId=intruder-01",
+			{ headers: { authorization: `Bearer ${syncToken}` } }
+		);
+		expect(unknown.status).toBe(403);
+
+		for (const serverId of ["teufort-01", "expeditions-01"]) {
+			const known = await request(
+				`/api/renown/server-config?serverId=${serverId}`,
+				{ headers: { authorization: `Bearer ${syncToken}` } }
+			);
+			expect(known.status).toBe(200);
+		}
 	});
 });

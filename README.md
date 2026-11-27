@@ -5,7 +5,7 @@ renown.tf is a TF2-inspired co-op portal and SourceMod game mode. The browser is
 ## What is in the repo
 
 - `apps/web`: Next.js portal UI with a top-down/isometric field preview, Portal, Arsenal, Locker, Intel, and Shop views.
-- `apps/server`: Bun + Hono API for public rotation/activity/leaderboard data, Better Auth admin config, profiles, and authenticated SourceMod snapshots.
+- `apps/server`: Bun + Hono API, with Effect v4 handlers, services and typed errors, for public rotation/activity/leaderboard data, Better Auth admin config, profiles, and authenticated SourceMod snapshots.
 - `packages/game-data`: shared typed mode, map, tier, contract, progression, shop, and token definitions.
 - `packages/auth`: Better Auth with email/password, Polar checkout, and a Steam OpenID verification plugin.
 - `game/tf`: SourceMod 1.12 plugin, maps, contracts, and server notes.
