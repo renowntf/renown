@@ -2000,7 +2000,29 @@ app.get("/health", (c) =>
 	c.json({ ok: true, service: "renown-server", time: new Date().toISOString() })
 );
 
+// Indexes for the public read paths (recent matches, live servers, ranked
+// leaderboards, a player's latest progress). They are created in the
+// background at start, so a slow database never delays the first answer.
+async function ensureReadIndexes(): Promise<void> {
+	const results = await Promise.allSettled([
+		client.collection("renown_run_sessions").createIndex({ syncedAt: -1 }),
+		client.collection("renown_server_heartbeats").createIndex({ syncedAt: -1 }),
+		client.collection("renown_server_progress").createIndex({ syncedAt: -1 }),
+		client
+			.collection("renown_server_progress")
+			.createIndex({ steamId: 1, syncedAt: -1 }),
+		client
+			.collection("renown_leaderboard_entries")
+			.createIndex({ scope: 1, value: -1, updatedAt: 1 }),
+	]);
+	const failed = results.filter((result) => result.status === "rejected");
+	if (failed.length > 0) {
+		console.warn(`Renown could not create ${failed.length} read indexes`);
+	}
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+	ensureReadIndexes().catch(() => undefined);
 	serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),
