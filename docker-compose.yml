@@ -2,6 +2,12 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
+    # Keep container logs small: three files of 10 MB at most.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - renown-mongo:/data/db
     networks: [renown]
@@ -11,6 +17,12 @@ services:
       context: .
       dockerfile: infra/dokploy/Dockerfile.server
     restart: unless-stopped
+    # Keep container logs small: three files of 10 MB at most.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on: [mongo]
     environment:
       NODE_ENV: ${NODE_ENV:-production}
@@ -35,6 +47,12 @@ services:
       args:
         NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
     restart: unless-stopped
+    # Keep container logs small: three files of 10 MB at most.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on: [server]
     environment:
       NODE_ENV: ${NODE_ENV:-production}
