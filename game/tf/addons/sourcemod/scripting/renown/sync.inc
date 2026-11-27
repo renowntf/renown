@@ -224,12 +224,16 @@ void RequestRenownPlayerConfig(int client)
     request.AppendQueryParam("serverId", "%s", serverId);
     request.AppendQueryParam("steamId", "%s", steamId);
     request.SetHeader("Authorization", "Bearer %s", token);
-    request.Get(OnRenownPlayerConfigResponse, client);
+    request.Get(OnRenownPlayerConfigResponse, GetClientUserId(client));
 }
 
-public void OnRenownPlayerConfigResponse(HTTPResponse response, any client)
+public void OnRenownPlayerConfigResponse(HTTPResponse response, any userId)
 {
-    if (response.Status != HTTPStatus_OK || !IsRenownPlayer(client))
+    // This answer holds one Steam account's shards and imprints. A client slot
+    // can change hands while the request is in flight, so match it to the
+    // player by user ID, never by slot.
+    int client = GetClientOfUserId(userId);
+    if (response.Status != HTTPStatus_OK || client == 0 || !IsRenownPlayer(client))
     {
         return;
     }

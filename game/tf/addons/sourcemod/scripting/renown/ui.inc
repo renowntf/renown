@@ -278,12 +278,20 @@ void RequestMotdTicket(int client)
     ReplaceString(url, sizeof(url), "/api/renown/server-sync", "/api/renown/motd-ticket", false);
     if (StrContains(url, "/api/renown/motd-ticket", false) == -1) StrCat(url, sizeof(url), "/api/renown/motd-ticket");
     JSONObject body = new JSONObject(); body.SetString("serverId", serverId); body.SetString("steamId", steamId);
-    HTTPRequest request = new HTTPRequest(url); request.SetHeader("Authorization", "Bearer %s", token); request.SetHeader("Content-Type", "application/json"); request.Post(body, OnMotdTicketResponse, client); delete body;
+    HTTPRequest request = new HTTPRequest(url); request.SetHeader("Authorization", "Bearer %s", token); request.SetHeader("Content-Type", "application/json"); request.Post(body, OnMotdTicketResponse, GetClientUserId(client)); delete body;
 }
 
-public void OnMotdTicketResponse(HTTPResponse response, any client)
+public void OnMotdTicketResponse(HTTPResponse response, any userId)
 {
-    if (response.Status != HTTPStatus_Created || !IsRenownPlayer(client)) { if (client >= 1 && client <= MaxClients && IsClientInGame(client)) ShowRenownPublicPortal(client); return; }
+    // The ticket signs its holder in as the Steam account that asked for it.
+    // A client slot can change hands while the request is in flight, so the
+    // answer is matched to the player by user ID, never by slot.
+    int client = GetClientOfUserId(userId);
+    if (client == 0)
+    {
+        return;
+    }
+    if (response.Status != HTTPStatus_Created || !IsRenownPlayer(client)) { if (IsClientInGame(client)) ShowRenownPublicPortal(client); return; }
     JSONObject data = view_as<JSONObject>(response.Data); char ticket[160], apiUrl[256], motdUrl[448];
     if (!data.GetString("ticket", ticket, sizeof(ticket))) { ShowRenownPublicPortal(client); return; }
     GetConVarString(g_CvarApiUrl, apiUrl, sizeof(apiUrl)); FormatEx(motdUrl, sizeof(motdUrl), "%s/api/auth/steam/motd?ticket=%s", apiUrl, ticket); ShowRenownMotd(client, motdUrl);
@@ -317,15 +325,21 @@ void RequestRenownMatchMOTD(int client)
     HTTPRequest request = new HTTPRequest(url);
     request.SetHeader("Authorization", "Bearer %s", token);
     request.SetHeader("Content-Type", "application/json");
-    request.Post(body, OnRenownMatchMotdTicketResponse, client);
+    request.Post(body, OnRenownMatchMotdTicketResponse, GetClientUserId(client));
     delete body;
 }
 
-public void OnRenownMatchMotdTicketResponse(HTTPResponse response, any client)
+public void OnRenownMatchMotdTicketResponse(HTTPResponse response, any userId)
 {
+    // Matched by user ID for the same reason as OnMotdTicketResponse.
+    int client = GetClientOfUserId(userId);
+    if (client == 0)
+    {
+        return;
+    }
     if (response.Status != HTTPStatus_Created || !IsRenownPlayer(client))
     {
-        if (client >= 1 && client <= MaxClients && IsClientInGame(client))
+        if (IsClientInGame(client))
         {
             ShowRenownPublicPortal(client);
         }
