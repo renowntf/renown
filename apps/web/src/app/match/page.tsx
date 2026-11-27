@@ -3,7 +3,8 @@
 import { env } from "@renown/env/web";
 import type { PortalSnapshot } from "@renown/game-data";
 import { useEffect, useState } from "react";
-import { MatchResultPanel } from "@/components/renown-portal";
+import { MatchResultPanel } from "@/components/portal/match-result";
+import { SoloFrame } from "@/components/portal/solo-frame";
 
 type MatchPayload = {
 	run: PortalSnapshot["recentRuns"][number];
@@ -17,7 +18,7 @@ export default function MatchPage() {
 	useEffect(() => {
 		const runId = new URLSearchParams(window.location.search).get("runId");
 		if (!runId) {
-			setError("This match link is missing its record ID.");
+			setError("This link is missing its run number.");
 			return;
 		}
 		const safeRunId = runId;
@@ -36,8 +37,8 @@ export default function MatchPage() {
 					if (response.status !== 404 || attempt === 7) {
 						throw new Error(
 							response.status === 401
-								? "Sign in with Steam to view this match."
-								: "This match record is not available."
+								? "Sign in with Steam to read this report."
+								: "This run report is not available."
 						);
 					}
 					await new Promise((resolve) => setTimeout(resolve, 500));
@@ -49,7 +50,7 @@ export default function MatchPage() {
 				setError(
 					loadError instanceof Error
 						? loadError.message
-						: "This match record is not available."
+						: "This run report is not available."
 				);
 			}
 		}
@@ -58,8 +59,7 @@ export default function MatchPage() {
 	}, []);
 
 	return (
-		<main className="match-motd-shell" data-testid="match-motd">
-			<div className="match-motd-shell__brand">RENOWN.TF / MATCH RECORD</div>
+		<SoloFrame kicker="Run report" testId="match-motd">
 			{payload ? (
 				<MatchResultPanel
 					runOverride={payload.run}
@@ -67,14 +67,16 @@ export default function MatchPage() {
 					statsOverride={payload.stats}
 				/>
 			) : (
-				<section className="match-motd-shell__state">
-					<div className="eyebrow">MATCH RECORD</div>
-					<h1>{error ?? "Loading match record"}</h1>
-					{error ? (
-						<p>Return to the main menu and start another operation.</p>
-					) : null}
+				<section className="rn-paper rn-form">
+					<p className="rn-eyebrow">Run report</p>
+					<h1>{error ? "No report" : "Fetching the report"}</h1>
+					<p>
+						{error
+							? `${error} Go back to the game and start another run.`
+							: "The server is filing this run. One moment."}
+					</p>
 				</section>
 			)}
-		</main>
+		</SoloFrame>
 	);
 }

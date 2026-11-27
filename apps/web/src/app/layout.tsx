@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Roboto_Condensed } from "next/font/google";
+import { Geist } from "next/font/google";
 
 import "../index.css";
-import "../playlist-picker.css";
+import "../styles/play.css";
+import "../styles/views.css";
 import Providers from "@/components/providers";
 
 const geistSans = Geist({
@@ -10,20 +11,9 @@ const geistSans = Geist({
 	variable: "--font-geist-sans",
 });
 
-const geistMono = Geist_Mono({
-	subsets: ["latin"],
-	variable: "--font-geist-mono",
-});
-
-const tf2Display = Roboto_Condensed({
-	subsets: ["latin"],
-	variable: "--font-tf2",
-	weight: ["400", "500", "700"],
-});
-
 export const metadata: Metadata = {
 	description:
-		"A TF2-inspired co-op portal for Missions, endless Expeditions, and AOT routes inside both queues.",
+		"Co-op Mann vs. Machine for Team Fortress 2. Four playlists on one schedule: Missions, Expeditions, Blitz and Elite Ops.",
 	icons: {
 		apple: "/icons/apple-icon-180.png",
 		icon: "/icons/favicon-196.png",
@@ -41,9 +31,7 @@ export default function RootLayout({
 }>) {
 	return (
 		<html lang="en" suppressHydrationWarning>
-			<body
-				className={`${geistSans.variable} ${geistMono.variable} ${tf2Display.variable} antialiased`}
-			>
+			<body className={`${geistSans.variable} antialiased`}>
 				<Providers>{children}</Providers>
 			</body>
 		</html>

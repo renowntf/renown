@@ -1,6 +1,3 @@
-import { Button } from "@renown/ui/components/button";
-import { Input } from "@renown/ui/components/input";
-import { Label } from "@renown/ui/components/label";
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -9,7 +6,6 @@ import z from "zod";
 import { authClient } from "@/lib/auth-client";
 
 import Loader from "./loader";
-import SteamSignInButton from "./steam-sign-in-button";
 
 export default function SignInForm({
 	onSwitchToSignUp,
@@ -36,15 +32,15 @@ export default function SignInForm({
 					},
 					onSuccess: () => {
 						router.push("/dashboard");
-						toast.success("Sign in successful");
+						toast.success("Signed in");
 					},
 				}
 			);
 		},
 		validators: {
 			onSubmit: z.object({
-				email: z.email("Invalid email address"),
-				password: z.string().min(8, "Password must be at least 8 characters"),
+				email: z.email("That is not an email address"),
+				password: z.string().min(8, "A password has at least 8 characters"),
 			}),
 		},
 	});
@@ -54,62 +50,59 @@ export default function SignInForm({
 	}
 
 	return (
-		<div className="mx-auto mt-10 w-full max-w-md p-6">
-			<h1 className="mb-6 text-center font-bold text-3xl">Welcome Back</h1>
-
+		<>
 			<form
-				className="space-y-4"
 				onSubmit={(e) => {
 					e.preventDefault();
 					e.stopPropagation();
 					form.handleSubmit();
 				}}
 			>
-				<div>
-					<form.Field name="email">
-						{(field) => (
-							<div className="space-y-2">
-								<Label htmlFor={field.name}>Email</Label>
-								<Input
-									id={field.name}
-									name={field.name}
-									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
-									type="email"
-									value={field.state.value}
-								/>
-								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500" key={error?.message}>
-										{error?.message}
-									</p>
-								))}
-							</div>
-						)}
-					</form.Field>
-				</div>
+				<form.Field name="email">
+					{(field) => (
+						<label htmlFor={field.name}>
+							Email
+							<input
+								autoComplete="email"
+								className="rn-input"
+								id={field.name}
+								name={field.name}
+								onBlur={field.handleBlur}
+								onChange={(e) => field.handleChange(e.target.value)}
+								type="email"
+								value={field.state.value}
+							/>
+							{field.state.meta.errors.map((error) => (
+								<span className="rn-field__error" key={error?.message}>
+									{error?.message}
+								</span>
+							))}
+						</label>
+					)}
+				</form.Field>
 
-				<div>
-					<form.Field name="password">
-						{(field) => (
-							<div className="space-y-2">
-								<Label htmlFor={field.name}>Password</Label>
-								<Input
-									id={field.name}
-									name={field.name}
-									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
-									type="password"
-									value={field.state.value}
-								/>
-								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500" key={error?.message}>
-										{error?.message}
-									</p>
-								))}
-							</div>
-						)}
-					</form.Field>
-				</div>
+				<form.Field name="password">
+					{(field) => (
+						<label htmlFor={field.name}>
+							Password
+							<input
+								autoComplete="current-password"
+								className="rn-input"
+								id={field.name}
+								name={field.name}
+								onBlur={field.handleBlur}
+								onChange={(e) => field.handleChange(e.target.value)}
+								type="password"
+								value={field.state.value}
+							/>
+							{field.state.meta.errors.map((error) => (
+								<span className="rn-field__error" key={error?.message}>
+									{error?.message}
+								</span>
+							))}
+						</label>
+					)}
+				</form.Field>
 
 				<form.Subscribe
 					selector={(state) => ({
@@ -118,32 +111,20 @@ export default function SignInForm({
 					})}
 				>
 					{({ canSubmit, isSubmitting }) => (
-						<Button
-							className="w-full"
+						<button
+							className="rn-btn"
 							disabled={!canSubmit || isSubmitting}
 							type="submit"
 						>
-							{isSubmitting ? "Submitting..." : "Sign In"}
-						</Button>
+							{isSubmitting ? "Signing in" : "Sign in with email"}
+						</button>
 					)}
 				</form.Subscribe>
 			</form>
 
-			<div className="mt-4 text-center">
-				<Button
-					className="text-indigo-600 hover:text-indigo-800"
-					onClick={onSwitchToSignUp}
-					variant="link"
-				>
-					Need an account? Sign Up
-				</Button>
-			</div>
-			<div className="mt-3">
-				<SteamSignInButton
-					className="w-full"
-					label="SIGN IN WITH STEAM"
-				/>
-			</div>
-		</div>
+			<button className="rn-textlink" onClick={onSwitchToSignUp} type="button">
+				No account yet? Create one
+			</button>
+		</>
 	);
 }

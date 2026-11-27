@@ -1,0 +1,369 @@
+"use client";
+
+// Playlist data for the Play screen: the hydration-safe clock, the playlist
+// windows from the API (or the shared schedule when the API is older than
+// playlists), and the helpers that turn them into text. No markup lives here.
+
+import type {
+	ActivityServer,
+	ContractDefinition,
+	ModifierDefinition,
+	ModifierId,
+	PlaylistDefinition,
+	PlaylistEntry,
+	PlaylistId,
+	PlaylistState,
+	PortalSnapshot,
+} from "@renown/game-data";
+import {
+	findMapById,
+	getPlaylistState,
+	getPlaylistStates,
+	isModifierId,
+	isPlaylistId,
+	MODIFIERS,
+} from "@renown/game-data";
+import type { Route } from "next";
+import { useMemo, useSyncExternalStore } from "react";
+
+export const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
+	cp_badlands: "/assets/maps/cp_badlands.png",
+	cp_foundry: "/assets/maps/cp_foundry.png",
+	ctf_2fort: "/assets/maps/ctf_2fort.png",
+	koth_viaduct: "/assets/maps/koth_viaduct.png",
+	mvm_bigrock: "/assets/maps/mvm_bigrock.png",
+	mvm_coaltown: "/assets/maps/mvm_coaltown.png",
+	mvm_decoy: "/assets/maps/mvm_decoy.png",
+	mvm_ghost_town: "/assets/maps/mvm_ghost_town.png",
+	mvm_mannhattan: "/assets/maps/mvm_mannhattan.png",
+	mvm_mannworks: "/assets/maps/mvm_mannworks.png",
+	mvm_rottenburg: "/assets/maps/mvm_rottenburg.png",
+	pl_upward: "/assets/maps/pl_upward.png",
+};
+
+export function mapHeroImage(mapId: string | undefined): string {
+	return (
+		(mapId ? MAP_HERO_IMAGE_URLS[mapId] : undefined) ??
+		"/assets/maps/mvm_mannworks.png"
+	);
+}
+
+export type ActivityStatus = "loading" | "ready" | "error";
+
+export const DEFAULT_PLAYLIST_ID: PlaylistId = "missions";
+
+export const COUNTDOWN_PREFIX: Readonly<Record<PlaylistId, string>> = {
+	blitz: "New map in",
+	elite: "New rules in",
+	expeditions: "New maps in",
+	missions: "New routes in",
+};
+
+export const DIFFICULTY_LABELS: Readonly<Record<string, string>> = {
+	advanced: "Advanced",
+	expert: "Expert",
+	intermediate: "Intermediate",
+	normal: "Normal",
+};
+
+export function playlistRoute(id: PlaylistId): Route {
+	return (id === DEFAULT_PLAYLIST_ID ? "/play" : `/play/${id}`) as Route;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Hydration-safe clock                                                      */
+/* ------------------------------------------------------------------------ */
+
+function subscribeNothing(): () => void {
+	return () => undefined;
+}
+
+/** False on the server and during hydration, true afterwards. */
+export function useHydrated(): boolean {
+	return useSyncExternalStore(
+		subscribeNothing,
+		() => true,
+		() => false
+	);
+}
+
+let clockNow = 0;
+let clockTimer: number | undefined;
+const clockListeners = new Set<() => void>();
+
+function subscribeClock(listener: () => void): () => void {
+	clockListeners.add(listener);
+	if (clockTimer === undefined) {
+		clockNow = Date.now();
+		clockTimer = window.setInterval(() => {
+			clockNow = Date.now();
+			for (const notify of clockListeners) {
+				notify();
+			}
+		}, 1000);
+	}
+	return () => {
+		clockListeners.delete(listener);
+		if (clockListeners.size === 0 && clockTimer !== undefined) {
+			window.clearInterval(clockTimer);
+			clockTimer = undefined;
+		}
+	};
+}
+
+function readClock(): number {
+	if (clockNow === 0) {
+		clockNow = Date.now();
+	}
+	return clockNow;
+}
+
+/** The current time, ticking every second; null on the server and while hydrating. */
+export function useClock(): number | null {
+	return useSyncExternalStore<number | null>(
+		subscribeClock,
+		readClock,
+		() => null
+	);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Data helpers                                                              */
+/* ------------------------------------------------------------------------ */
+
+function isUsablePlaylistState(value: unknown): value is PlaylistState {
+	if (typeof value !== "object" || value === null) {
+		return false;
+	}
+	const state = value as Partial<PlaylistState>;
+	return (
+		isPlaylistId(state.playlist?.id) &&
+		Array.isArray(state.current?.entries) &&
+		typeof state.current?.endsAt === "string" &&
+		Array.isArray(state.next?.entries) &&
+		typeof state.next?.endsAt === "string"
+	);
+}
+
+/**
+ * The playlists from the API snapshot, or the shared schedule computed
+ * locally when the API is older than playlists. Windows that have ended roll
+ * over to the next one without waiting for a refetch.
+ */
+export function usePlaylists(
+	snapshot: PortalSnapshot,
+	now: number | null
+): readonly PlaylistState[] {
+	const fromApi = snapshot.playlists as readonly unknown[] | undefined;
+	const base = useMemo<readonly PlaylistState[]>(() => {
+		const usable = Array.isArray(fromApi)
+			? fromApi.filter(isUsablePlaylistState)
+			: [];
+		return usable.length > 0 ? usable : getPlaylistStates(new Date());
+	}, [fromApi]);
+	if (now === null) {
+		return base;
+	}
+	return base.map((state) => {
+		if (now < Date.parse(state.current.endsAt)) {
+			return state;
+		}
+		if (now < Date.parse(state.next.endsAt)) {
+			return {
+				current: state.next,
+				next: getPlaylistState(state.playlist.id, new Date(state.next.endsAt))
+					.current,
+				playlist: state.playlist,
+			};
+		}
+		return getPlaylistState(state.playlist.id, new Date(now));
+	});
+}
+
+/** Which playlist a live server counts toward. Servers older than playlists run the default one for their mode. */
+export function serverPlaylistId(server: ActivityServer): PlaylistId {
+	if (isPlaylistId(server.playlistId)) {
+		return server.playlistId;
+	}
+	return server.mode === "expedition" ? "expeditions" : "missions";
+}
+
+export function playlistServers(
+	activity: readonly ActivityServer[],
+	id: PlaylistId
+): readonly ActivityServer[] {
+	return activity.filter((server) => serverPlaylistId(server) === id);
+}
+
+export function mercsOnPlaylist(
+	activity: readonly ActivityServer[],
+	id: PlaylistId
+): number {
+	return playlistServers(activity, id).reduce(
+		(total, server) => total + Math.max(0, server.players),
+		0
+	);
+}
+
+/** The best server to join: open slot, a connect address, busiest first. */
+export function joinableServer(
+	activity: readonly ActivityServer[],
+	id: PlaylistId
+): ActivityServer | null {
+	const open = playlistServers(activity, id).filter(
+		(server) =>
+			Boolean(server.connectAddress) && server.players < server.maxPlayers
+	);
+	open.sort((a, b) => {
+		if ((a.status === "live") !== (b.status === "live")) {
+			return a.status === "live" ? -1 : 1;
+		}
+		return b.players - a.players;
+	});
+	return open[0] ?? null;
+}
+
+export function windowModifiers(
+	modifiers: readonly unknown[]
+): readonly ModifierDefinition[] {
+	return modifiers
+		.filter(isModifierId)
+		.map((id: ModifierId) => MODIFIERS.find((modifier) => modifier.id === id))
+		.filter((modifier): modifier is ModifierDefinition => Boolean(modifier));
+}
+
+function pad(value: number): string {
+	return String(value).padStart(2, "0");
+}
+
+/** "3d 13h" for long waits, "1:12:05" inside a day. */
+export function formatCountdown(ms: number): string {
+	const total = Math.max(0, Math.floor(ms / 1000));
+	const days = Math.floor(total / 86_400);
+	const hours = Math.floor((total % 86_400) / 3600);
+	const minutes = Math.floor((total % 3600) / 60);
+	const seconds = total % 60;
+	if (days > 0) {
+		return `${days}d ${hours}h`;
+	}
+	return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+}
+
+export function formatLocalStart(iso: string): string {
+	return new Date(iso).toLocaleString(undefined, {
+		hour: "2-digit",
+		minute: "2-digit",
+		weekday: "short",
+	});
+}
+
+export function formatMultiplier(value: number): string {
+	return `${Number.isInteger(value) ? value : value.toFixed(2).replace(/0$/, "")}x`;
+}
+
+export function partySize(playlist: PlaylistDefinition): string {
+	return playlist.minPlayers > 1
+		? `${playlist.minPlayers} to ${playlist.maxPlayers} mercs`
+		: `Up to ${playlist.maxPlayers} mercs`;
+}
+
+export function findContract(
+	snapshot: PortalSnapshot,
+	contractId: string | null
+): ContractDefinition | null {
+	if (!contractId) {
+		return null;
+	}
+	const pools: readonly ContractDefinition[][] = [
+		[...snapshot.missionContracts],
+		snapshot.weeklyMissions.map((rotation) => rotation.mission),
+		snapshot.dailyExpeditions.map((rotation) => rotation.contract),
+		[snapshot.dailyMission.contract],
+	];
+	for (const pool of pools) {
+		const match = pool.find((contract) => contract.id === contractId);
+		if (match) {
+			return match;
+		}
+	}
+	return null;
+}
+
+/** Hide file names and internal words from text a player reads. */
+export function playerFacing(value: string): string {
+	return value
+		.replace(/\bmvm_[a-z0-9_]+\b/gi, "this map")
+		.replace(/\bpopulation file\b/gi, "route")
+		.replace(/\bweapon lane\b/gi, "weapon slot");
+}
+
+export function cosmeticLabel(value: string): string {
+	const match = value.match(/^mvm_([a-z0-9_]+?)-(.*)$/i);
+	if (!match) {
+		return value.replaceAll("-", " ");
+	}
+	const map = findMapById(`mvm_${match[1]}`);
+	const name = (match[2] ?? "")
+		.replaceAll("-", " ")
+		.replace(/\b\w/g, (letter) => letter.toUpperCase());
+	return `${name}${map ? ` · ${map.label}` : ""}`;
+}
+
+export function rewardLine(reward: {
+	badge: string;
+	bonusXp: number;
+	cosmetic: string;
+	title: string;
+}): string {
+	return (
+		[
+			reward.bonusXp > 0 ? `+${reward.bonusXp.toLocaleString("en-US")} XP` : "",
+			reward.cosmetic ? cosmeticLabel(reward.cosmetic) : "",
+			reward.badge,
+			reward.title,
+		]
+			.filter(Boolean)
+			.join(" · ") || "Profile cosmetic"
+	);
+}
+
+export function routeRule(
+	playlistId: PlaylistId,
+	entry: PlaylistEntry
+): { label: string; text: string } {
+	if (entry.mode === "expedition") {
+		return { label: "Stars", text: "One star for every 10 waves survived" };
+	}
+	if (playlistId === "missions" && entry.waves) {
+		return {
+			label: "Stars",
+			text: `1 star for a clear, 5 for the fastest ${entry.waves}-wave time`,
+		};
+	}
+	if (entry.waves && entry.startWave > 1) {
+		return {
+			label: "Route",
+			text: `Waves ${entry.startWave} to ${entry.waves}, boss wave included`,
+		};
+	}
+	return {
+		label: "Route",
+		text: entry.waves ? `All ${entry.waves} waves` : "Endless waves",
+	};
+}
+
+/** Short facts about one entry: "7 waves", "Advanced". */
+export function entryFacts(entry: PlaylistEntry): readonly string[] {
+	const facts: string[] = [];
+	if (entry.mode === "expedition") {
+		facts.push("Endless");
+	} else if (entry.waves && entry.startWave > 1) {
+		facts.push(`Waves ${entry.startWave} to ${entry.waves}`);
+	} else if (entry.waves) {
+		facts.push(`${entry.waves} waves`);
+	}
+	if (entry.difficulty) {
+		facts.push(DIFFICULTY_LABELS[entry.difficulty] ?? entry.difficulty);
+	}
+	return facts;
+}

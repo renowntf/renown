@@ -1,0 +1,37 @@
+// The frame of every stand-alone page (sign in, run report, receipt,
+// account): the same wall and painted outpost as the main screens, the logo,
+// and room for one sheet.
+
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { KEY_ART_URL } from "./shared";
+
+export function SoloFrame({
+	children,
+	kicker = "Mann Co. field post",
+	testId,
+}: {
+	children: ReactNode;
+	kicker?: string;
+	testId?: string;
+}) {
+	return (
+		<main className="rn-app rn-solo" data-testid={testId}>
+			<div className="rn-solo__scene">
+				<Image alt="" fill priority sizes="100vw" src={KEY_ART_URL} />
+			</div>
+			<Link aria-label="Renown, back to Play" className="rn-solo__logo" href="/">
+				<span className="rn-logo__kicker">{kicker}</span>
+				<span className="rn-logo__word">
+					Renown<b>.tf</b>
+				</span>
+			</Link>
+			<div className="rn-solo__body">{children}</div>
+			<p className="rn-solo__foot">
+				Renown is a fan project and is not affiliated with Valve Corporation.
+			</p>
+		</main>
+	);
+}

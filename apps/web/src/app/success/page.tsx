@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+
+import { SoloFrame } from "@/components/portal/solo-frame";
 
 export const metadata: Metadata = {
-	title: "Success",
+	title: "Receipt",
 };
 
 export default async function SuccessPage({
@@ -13,9 +16,28 @@ export default async function SuccessPage({
 	const checkout_id = params.checkout_id;
 
 	return (
-		<div className="px-4 py-8">
-			<h1>Payment Successful!</h1>
-			{checkout_id && <p>Checkout ID: {checkout_id}</p>}
-		</div>
+		<SoloFrame kicker="Mann Co. store">
+			<section className="rn-paper rn-form">
+				<p className="rn-eyebrow">Receipt</p>
+				<h1>Paid in full</h1>
+				<span className="rn-stamp">Paid</span>
+				<p>
+					Thank you. Your order is on your Steam account now, and it shows in
+					the game the next time you join a server.
+				</p>
+				{checkout_id ? (
+					<div className="rn-form__fact">
+						<span>Order</span>
+						<b title={checkout_id}>{checkout_id}</b>
+					</div>
+				) : null}
+				<Link className="rn-btn rn-btn--go" href="/mann-co">
+					Back to the store
+				</Link>
+				<Link className="rn-textlink" href="/">
+					Back to Play
+				</Link>
+			</section>
+		</SoloFrame>
 	);
 }

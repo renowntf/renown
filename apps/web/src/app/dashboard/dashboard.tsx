@@ -1,29 +1,41 @@
 "use client";
-import { Button } from "@renown/ui/components/button";
 
 import { authClient } from "@/lib/auth-client";
 
 export default function Dashboard({
-  customerState,
-  session,
+	customerState,
 }: {
-  customerState: ReturnType<typeof authClient.customer.state>;
-  session: typeof authClient.$Infer.Session;
+	customerState: ReturnType<typeof authClient.customer.state>;
+	session: typeof authClient.$Infer.Session;
 }) {
-  const hasProSubscription = (customerState?.activeSubscriptions?.length ?? 0) > 0;
+	const hasPass = (customerState?.activeSubscriptions?.length ?? 0) > 0;
 
-  return (
-    <>
-      <p>Plan: {hasProSubscription ? "Pro" : "Free"}</p>
-      {hasProSubscription ? (
-        <Button onClick={async () => await authClient.customer.portal()}>
-          Manage Subscription
-        </Button>
-      ) : (
-        <Button onClick={async () => await authClient.checkout({ slug: "pro" })}>
-          Upgrade to Pro
-        </Button>
-      )}
-    </>
-  );
+	return (
+		<>
+			<div className="rn-form__fact">
+				<span>Renown Pass</span>
+				<b>{hasPass ? "Active" : "Not active"}</b>
+			</div>
+			{hasPass ? (
+				<button
+					className="rn-btn"
+					onClick={async () => await authClient.customer.portal()}
+					type="button"
+				>
+					Manage the pass
+				</button>
+			) : (
+				<button
+					className="rn-btn rn-btn--go"
+					onClick={async () =>
+						await authClient.checkout({ slug: "renown-pass" })
+					}
+					type="button"
+				>
+					Get the Renown Pass
+					<small>Cosmetic only</small>
+				</button>
+			)}
+		</>
+	);
 }

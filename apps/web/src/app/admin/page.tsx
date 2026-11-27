@@ -44,7 +44,7 @@ export default function AdminPage() {
 	const [eventText, setEventText] = useState(
 		pretty(DEFAULT_ADMIN_CONFIG.featuredEvent)
 	);
-	const [message, setMessage] = useState("Loading Season 0 configuration…");
+	const [message, setMessage] = useState("Loading the Season 0 configuration");
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -69,7 +69,7 @@ export default function AdminPage() {
 				setSeasonPassText(pretty(next.seasonPassRewards));
 				setDuckPassText(pretty(next.duckPassRewards));
 				setEventText(pretty(next.featuredEvent));
-				setMessage("Season 0 configuration loaded");
+				setMessage("Season 0 configuration loaded. Nothing changed yet.");
 			})
 			.catch((error: unknown) => {
 				if (error instanceof Error && error.name === "AbortError") {
@@ -128,7 +128,7 @@ export default function AdminPage() {
 			setSeasonPassText(pretty(saved.seasonPassRewards));
 			setDuckPassText(pretty(saved.duckPassRewards));
 			setEventText(pretty(saved.featuredEvent));
-			setMessage("Saved. Operations and contracts use this configuration now.");
+			setMessage("Saved. Playlists and contracts use this configuration now.");
 		} catch (error) {
 			setMessage(
 				error instanceof Error
@@ -139,285 +139,293 @@ export default function AdminPage() {
 	}
 
 	return (
-		<main className="renown-admin">
-			<div className="admin-card admin-card--wide">
-				<div className="eyebrow">RENOWN ADMIN · SEASON CONTROL</div>
-				<h1>Operation control room</h1>
-				<p>
-					Season 0 is seeded once, then every public operation, map, contract,
-					pass reward, and live bonus below is editable here.
-				</p>
-				<form onSubmit={save}>
-					<section className="admin-section">
-						<div className="admin-section__heading">
-							<div>
-								<div className="eyebrow">SEASON</div>
-								<h2>{config.season.label}</h2>
-							</div>
-							<label htmlFor="end-date">
-								End date
-								<input
-									id="end-date"
-									onChange={(event) =>
-										setConfig((current) => ({
-											...current,
-											season: {
-												...current.season,
-												endDate: event.target.value || null,
-											},
-										}))
-									}
-									type="date"
-									value={config.season.endDate ?? ""}
-								/>
-							</label>
+		<main className="rn-app rn-admin">
+			<header className="rn-admin__head">
+				<div>
+					<p className="rn-eyebrow">Renown admin</p>
+					<h1>Season control room</h1>
+					<p className="rn-lede">
+						Season 0 is seeded once. After that, every map, mission, contract,
+						pass reward and live bonus below is edited here.
+					</p>
+				</div>
+				<a className="rn-btn rn-btn--sm" href="/">
+					Back to Play
+				</a>
+			</header>
+			<form onSubmit={save}>
+				<section className="rn-panel admin-section">
+					<div className="admin-section__heading">
+						<div>
+							<p className="rn-eyebrow">Season</p>
+							<h2>{config.season.label}</h2>
 						</div>
-					</section>
-
-					<section className="admin-section">
-						<div className="admin-section__heading">
-							<div>
-								<div className="eyebrow">OPERATION RULES</div>
-								<h2>Rotation and party limits</h2>
-							</div>
-						</div>
-						<div className="admin-number-grid">
-							<label>
-								Daily Expeditions
-								<input
-									max={2}
-									min={1}
-									onChange={(event) =>
-										setConfig((current) => ({
-											...current,
-											operation: {
-												...current.operation,
-												dailyExpeditionCount: Number(event.target.value),
-											},
-										}))
-									}
-									type="number"
-									value={config.operation.dailyExpeditionCount}
-								/>
-							</label>
-							<label>
-								Weekly Missions
-								<input
-									max={5}
-									min={1}
-									onChange={(event) =>
-										setConfig((current) => ({
-											...current,
-											operation: {
-												...current.operation,
-												weeklyMissionCount: Number(event.target.value),
-											},
-										}))
-									}
-									type="number"
-									value={config.operation.weeklyMissionCount}
-								/>
-							</label>
-							<label>
-								Minimum mercs
-								<input
-									max={10}
-									min={1}
-									onChange={(event) =>
-										setConfig((current) => ({
-											...current,
-											operation: {
-												...current.operation,
-												minPlayers: Number(event.target.value),
-											},
-										}))
-									}
-									type="number"
-									value={config.operation.minPlayers}
-								/>
-							</label>
-							<label>
-								Maximum mercs
-								<input
-									max={10}
-									min={1}
-									onChange={(event) =>
-										setConfig((current) => ({
-											...current,
-											operation: {
-												...current.operation,
-												maxPlayers: Number(event.target.value),
-											},
-										}))
-									}
-									type="number"
-									value={config.operation.maxPlayers}
-								/>
-							</label>
-							<label>
-								Rotation pool
-								<select
-									onChange={(event) =>
-										setConfig((current) => ({
-											...current,
-											operation: {
-												...current.operation,
-												rotationPool: event.target.value as
-													| "aot"
-													| "mixed"
-													| "stock",
-											},
-										}))
-									}
-									value={config.operation.rotationPool}
-								>
-									<option value="mixed">Stock + AOT</option>
-									<option value="stock">Stock MvM first</option>
-									<option value="aot">AOT routes only</option>
-								</select>
-							</label>
-						</div>
-					</section>
-
-					<section className="admin-section">
-						<div className="admin-section__heading">
-							<div>
-								<div className="eyebrow">MAP POOL</div>
-								<h2>Maps available to operations</h2>
-							</div>
-							<span>{config.enabledMapIds.length} enabled</span>
-						</div>
-						<div className="admin-choice-grid">
-							{MAPS.map((map) => (
-								<label className="admin-choice" key={map.id}>
-									<input
-										checked={config.enabledMapIds.includes(map.id)}
-										onChange={() => setPoolValue("enabledMapIds", map.id)}
-										type="checkbox"
-									/>
-									<span>
-										<strong>{map.label}</strong>
-										<small>{map.id}</small>
-									</span>
-								</label>
-							))}
-						</div>
-					</section>
-
-					<section className="admin-section">
-						<div className="admin-section__heading">
-							<div>
-								<div className="eyebrow">MISSION POOL</div>
-								<h2>Stock and AOT routes</h2>
-							</div>
-							<span>{config.enabledMissionIds.length} enabled</span>
-						</div>
-						<div className="admin-choice-grid">
-							{MVM_MISSIONS.map((mission) => (
-								<label className="admin-choice" key={mission.popfile}>
-									<input
-										checked={config.enabledMissionIds.includes(mission.popfile)}
-										onChange={() =>
-											setPoolValue("enabledMissionIds", mission.popfile)
-										}
-										type="checkbox"
-									/>
-									<span>
-										<strong>{mission.name}</strong>
-										<small>
-											{mission.mapId} · {mission.waves} waves
-										</small>
-									</span>
-								</label>
-							))}
-							{AOT_ROUTES.map((route) => (
-								<label className="admin-choice" key={route.id}>
-									<input
-										checked={config.enabledAotRouteIds.includes(route.id)}
-										onChange={() =>
-											setPoolValue("enabledAotRouteIds", route.id)
-										}
-										type="checkbox"
-									/>
-									<span>
-										<strong>{route.label}</strong>
-										<small>
-											{route.mapId} · AOT route · {route.waves} waves
-										</small>
-									</span>
-								</label>
-							))}
-						</div>
-					</section>
-
-					<div className="admin-editors">
-						<label>
-							<span>Operation contracts JSON</span>
-							<textarea
-								onChange={(event) => setContractsText(event.target.value)}
-								rows={12}
-								value={contractsText}
-							/>
-						</label>
-						<label>
-							<span>Map contract assignments JSON</span>
-							<textarea
-								onChange={(event) => setMapContractsText(event.target.value)}
-								rows={8}
-								value={mapContractsText}
-							/>
-						</label>
-						<label>
-							<span>Season contracts JSON</span>
-							<textarea
-								onChange={(event) => setSeasonContractsText(event.target.value)}
-								rows={8}
-								value={seasonContractsText}
-							/>
-						</label>
-						<label>
-							<span>Mastery contracts JSON</span>
-							<textarea
+						<label htmlFor="end-date">
+							End date
+							<input
+								id="end-date"
 								onChange={(event) =>
-									setMasteryContractsText(event.target.value)
+									setConfig((current) => ({
+										...current,
+										season: {
+											...current.season,
+											endDate: event.target.value || null,
+										},
+									}))
 								}
-								rows={8}
-								value={masteryContractsText}
-							/>
-						</label>
-						<label>
-							<span>Season pass rewards JSON</span>
-							<textarea
-								onChange={(event) => setSeasonPassText(event.target.value)}
-								rows={8}
-								value={seasonPassText}
-							/>
-						</label>
-						<label>
-							<span>Duck pass rewards JSON</span>
-							<textarea
-								onChange={(event) => setDuckPassText(event.target.value)}
-								rows={8}
-								value={duckPassText}
-							/>
-						</label>
-						<label>
-							<span>Live bonus event JSON (use null for none)</span>
-							<textarea
-								onChange={(event) => setEventText(event.target.value)}
-								rows={5}
-								value={eventText}
+								type="date"
+								value={config.season.endDate ?? ""}
 							/>
 						</label>
 					</div>
+				</section>
 
-					<button className="admin-save" type="submit">
-						Save operation configuration
+				<section className="rn-panel admin-section">
+					<div className="admin-section__heading">
+						<div>
+							<p className="rn-eyebrow">Playlist rules</p>
+							<h2>Rotation and party limits</h2>
+						</div>
+					</div>
+					<div className="admin-number-grid">
+						<label>
+							Daily Expeditions
+							<input
+								max={2}
+								min={1}
+								onChange={(event) =>
+									setConfig((current) => ({
+										...current,
+										operation: {
+											...current.operation,
+											dailyExpeditionCount: Number(event.target.value),
+										},
+									}))
+								}
+								type="number"
+								value={config.operation.dailyExpeditionCount}
+							/>
+						</label>
+						<label>
+							Weekly Missions
+							<input
+								max={5}
+								min={1}
+								onChange={(event) =>
+									setConfig((current) => ({
+										...current,
+										operation: {
+											...current.operation,
+											weeklyMissionCount: Number(event.target.value),
+										},
+									}))
+								}
+								type="number"
+								value={config.operation.weeklyMissionCount}
+							/>
+						</label>
+						<label>
+							Minimum mercs
+							<input
+								max={10}
+								min={1}
+								onChange={(event) =>
+									setConfig((current) => ({
+										...current,
+										operation: {
+											...current.operation,
+											minPlayers: Number(event.target.value),
+										},
+									}))
+								}
+								type="number"
+								value={config.operation.minPlayers}
+							/>
+						</label>
+						<label>
+							Maximum mercs
+							<input
+								max={10}
+								min={1}
+								onChange={(event) =>
+									setConfig((current) => ({
+										...current,
+										operation: {
+											...current.operation,
+											maxPlayers: Number(event.target.value),
+										},
+									}))
+								}
+								type="number"
+								value={config.operation.maxPlayers}
+							/>
+						</label>
+						<label>
+							Rotation pool
+							<select
+								onChange={(event) =>
+									setConfig((current) => ({
+										...current,
+										operation: {
+											...current.operation,
+											rotationPool: event.target.value as
+												| "aot"
+												| "mixed"
+												| "stock",
+										},
+									}))
+								}
+								value={config.operation.rotationPool}
+							>
+								<option value="mixed">Stock + AOT</option>
+								<option value="stock">Stock MvM first</option>
+								<option value="aot">AOT routes only</option>
+							</select>
+						</label>
+					</div>
+				</section>
+
+				<section className="rn-panel admin-section">
+					<div className="admin-section__heading">
+						<div>
+							<p className="rn-eyebrow">Map pool</p>
+							<h2>Maps in rotation</h2>
+						</div>
+						<span>{config.enabledMapIds.length} enabled</span>
+					</div>
+					<div className="admin-choice-grid">
+						{MAPS.map((map) => (
+							<label className="admin-choice" key={map.id}>
+								<input
+									checked={config.enabledMapIds.includes(map.id)}
+									onChange={() => setPoolValue("enabledMapIds", map.id)}
+									type="checkbox"
+								/>
+								<span>
+									<strong>{map.label}</strong>
+									<small>{map.id}</small>
+								</span>
+							</label>
+						))}
+					</div>
+				</section>
+
+				<section className="rn-panel admin-section">
+					<div className="admin-section__heading">
+						<div>
+							<p className="rn-eyebrow">Mission pool</p>
+							<h2>Stock and AOT routes</h2>
+						</div>
+						<span>{config.enabledMissionIds.length} enabled</span>
+					</div>
+					<div className="admin-choice-grid">
+						{MVM_MISSIONS.map((mission) => (
+							<label className="admin-choice" key={mission.popfile}>
+								<input
+									checked={config.enabledMissionIds.includes(mission.popfile)}
+									onChange={() =>
+										setPoolValue("enabledMissionIds", mission.popfile)
+									}
+									type="checkbox"
+								/>
+								<span>
+									<strong>{mission.name}</strong>
+									<small>
+										{mission.mapId} · {mission.waves} waves
+									</small>
+								</span>
+							</label>
+						))}
+						{AOT_ROUTES.map((route) => (
+							<label className="admin-choice" key={route.id}>
+								<input
+									checked={config.enabledAotRouteIds.includes(route.id)}
+									onChange={() =>
+										setPoolValue("enabledAotRouteIds", route.id)
+									}
+									type="checkbox"
+								/>
+								<span>
+									<strong>{route.label}</strong>
+									<small>
+										{route.mapId} · AOT route · {route.waves} waves
+									</small>
+								</span>
+							</label>
+						))}
+					</div>
+				</section>
+
+				<div className="admin-editors">
+					<label>
+						<span>Mission contracts JSON</span>
+						<textarea
+							onChange={(event) => setContractsText(event.target.value)}
+							rows={12}
+							value={contractsText}
+						/>
+					</label>
+					<label>
+						<span>Map contract assignments JSON</span>
+						<textarea
+							onChange={(event) => setMapContractsText(event.target.value)}
+							rows={8}
+							value={mapContractsText}
+						/>
+					</label>
+					<label>
+						<span>Season contracts JSON</span>
+						<textarea
+							onChange={(event) => setSeasonContractsText(event.target.value)}
+							rows={8}
+							value={seasonContractsText}
+						/>
+					</label>
+					<label>
+						<span>Mastery contracts JSON</span>
+						<textarea
+							onChange={(event) =>
+								setMasteryContractsText(event.target.value)
+							}
+							rows={8}
+							value={masteryContractsText}
+						/>
+					</label>
+					<label>
+						<span>Season pass rewards JSON</span>
+						<textarea
+							onChange={(event) => setSeasonPassText(event.target.value)}
+							rows={8}
+							value={seasonPassText}
+						/>
+					</label>
+					<label>
+						<span>Duck pass rewards JSON</span>
+						<textarea
+							onChange={(event) => setDuckPassText(event.target.value)}
+							rows={8}
+							value={duckPassText}
+						/>
+					</label>
+					<label>
+						<span>Live bonus event JSON (use null for none)</span>
+						<textarea
+							onChange={(event) => setEventText(event.target.value)}
+							rows={5}
+							value={eventText}
+						/>
+					</label>
+				</div>
+
+				<div className="rn-admin__save">
+					<p aria-live="polite" role="status">
+						{message}
+					</p>
+					<button className="rn-btn rn-btn--go" type="submit">
+						Save configuration
 					</button>
-				</form>
-				<small>{message}</small>
-				<a href="/">Back to portal</a>
-			</div>
+				</div>
+			</form>
 		</main>
 	);
 }
