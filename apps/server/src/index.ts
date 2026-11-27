@@ -8,6 +8,10 @@ import { env } from "@renown/env/server";
 import type {
 	LeaderboardEntry,
 	PlayerStats,
+	PortalBootstrap,
+	PortalPersonal,
+	PortalSnapshot,
+	ProfileSnapshot,
 	ProgressionSnapshot,
 	RenownAdminConfig,
 	StatKey,
@@ -18,6 +22,7 @@ import {
 	DEFAULT_PROFILE,
 	DEFAULT_PROGRESSION,
 	DEFAULT_RUNS,
+	DEFAULT_SEASON,
 	DEFAULT_STATS,
 	getCasualProgression,
 	getPortalSnapshot,
@@ -848,93 +853,62 @@ app.use(
 
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
-app.get("/api/renown/portal", async (c) => {
-	const config = await readRenownConfig();
-	const baseSnapshot = getPortalSnapshot(new Date(), config);
-	let snapshot = baseSnapshot;
-	const session = await auth.api.getSession({ headers: c.req.raw.headers });
-	if (session) {
-		const steamId = await findSteamIdForUser(session.user.id);
-		const latest = steamId
-			? await findLatestServerProgress(steamId)
-			: undefined;
-		snapshot = {
-			...baseSnapshot,
-			defaultStats: latest
-				? playerStatsFromProgress(latest)
-				: baseSnapshot.defaultStats,
-			profile: profileFromProgress(
-				latest,
-				session.user.name,
-				baseSnapshot.profile
-			),
-			progression: latest
-				? playerProgressionFromProgress(latest, baseSnapshot.season.passLevels)
-				: baseSnapshot.progression,
-		};
-	}
-	let recentRuns = snapshot.recentRuns;
+type PublicRunSession = PortalSnapshot["recentRuns"][number];
+
+function publicRunSession(row: Record<string, unknown>): PublicRunSession {
+	return {
+		completed: row.completed === true,
+		displayName:
+			typeof row.displayName === "string"
+				? row.displayName
+				: `Steam ${typeof row.steamId === "string" ? row.steamId.slice(-6) : "player"}`,
+		ducksEarned: typeof row.ducksEarned === "number" ? row.ducksEarned : 0,
+		durationSeconds:
+			typeof row.durationSeconds === "number" ? row.durationSeconds : 0,
+		id: `${String(row.runId ?? row._id)}-${String(row.steamId ?? "player")}`,
+		mapId: typeof row.map === "string" ? row.map : "unknown",
+		mission: typeof row.missionId === "string" ? row.missionId : "run",
+		mode: isLeaderboardMode(row.mode) ? row.mode : "rift",
+		serverLabel:
+			typeof row.serverId === "string" ? row.serverId : "Renown server",
+		stars: typeof row.stars === "number" ? row.stars : 0,
+		stats: storedRunStats(row.stats),
+		wave: typeof row.wave === "number" ? row.wave : 0,
+		waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
+	};
+}
+
+async function readRecentRuns(
+	limit: number
+): Promise<readonly PublicRunSession[]> {
 	try {
 		const rows = await client
 			.collection("renown_run_sessions")
 			.find({})
 			.sort({ syncedAt: -1 })
-			.limit(12)
+			.limit(limit)
 			.toArray();
-		if (rows.length > 0) {
-			recentRuns = rows.map((row) => ({
-				completed: row.completed === true,
-				displayName:
-					typeof row.displayName === "string"
-						? row.displayName
-						: `Steam ${typeof row.steamId === "string" ? row.steamId.slice(-6) : "player"}`,
-				ducksEarned: typeof row.ducksEarned === "number" ? row.ducksEarned : 0,
-				durationSeconds:
-					typeof row.durationSeconds === "number" ? row.durationSeconds : 0,
-				id: `${String(row.runId ?? row._id)}-${String(row.steamId ?? "player")}`,
-				mapId: typeof row.map === "string" ? row.map : "unknown",
-				mission: typeof row.missionId === "string" ? row.missionId : "run",
-				mode: row.mode as "rift" | "expedition" | "aot",
-				serverLabel:
-					typeof row.serverId === "string" ? row.serverId : "Renown server",
-				stars: typeof row.stars === "number" ? row.stars : 0,
-				stats: storedRunStats(row.stats),
-				wave: typeof row.wave === "number" ? row.wave : 0,
-				waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
-			}));
-		}
+		return rows.map((row) => publicRunSession(row));
 	} catch {
 		// An empty record set is truthful until a server reports a real match.
+		return [];
 	}
-	return c.json({ ...snapshot, recentRuns }, 200, {
-		"Cache-Control": "public, max-age=30, stale-while-revalidate=60",
-	});
-});
+}
 
-app.get("/api/renown/leaderboards", async (c) => {
-	const parsed = leaderboardQuerySchema.safeParse({
-		map: c.req.query("map"),
-		mode: c.req.query("mode"),
-		scope: c.req.query("scope"),
-	});
-	if (!parsed.success) {
-		return c.json({ error: "Invalid leaderboard query" }, 400);
-	}
+type LeaderboardScope = z.infer<typeof leaderboardQuerySchema>["scope"];
 
-	const fallback = DEFAULT_LEADERBOARDS[parsed.data.scope];
+async function readLeaderboardEntries(
+	scope: LeaderboardScope,
+	filter: Readonly<Record<string, string>> = {}
+): Promise<readonly LeaderboardEntry[]> {
 	try {
-		const filter: Record<string, string> = {};
-		if (parsed.data.map) {
-			filter.mapId = parsed.data.map;
-		}
-		if (parsed.data.mode) {
-			filter.mode = parsed.data.mode;
-		}
-		const sortDirection = parsed.data.scope === "mission" ? 1 : -1;
+		// A Mission record is a clear time, so the fastest one leads. Every
+		// other scope ranks the highest value first. The older record wins a tie.
+		const sortDirection = scope === "mission" ? 1 : -1;
 		const rows = await client
 			.collection<StoredLeaderboardEntry>("renown_leaderboard_entries")
-			.find({ scope: parsed.data.scope, ...filter })
-			.sort({ updatedAt: 1, value: sortDirection })
+			.find({ scope, ...filter })
+			.sort({ value: sortDirection, updatedAt: 1 })
 			.limit(50)
 			.toArray();
 		const entries = rows.reduce<LeaderboardEntry[]>((result, row) => {
@@ -945,15 +919,28 @@ app.get("/api/renown/leaderboards", async (c) => {
 			return result;
 		}, []);
 		if (entries.length > 0) {
-			return c.json({ entries, scope: parsed.data.scope });
+			return entries;
 		}
 	} catch {
 		// Public portal data must still render while Mongo is unavailable.
 	}
-	return c.json({ entries: fallback, scope: parsed.data.scope });
-});
+	return DEFAULT_LEADERBOARDS[scope];
+}
 
-app.get("/api/renown/activity", async (c) => {
+type PublicActivityServer = {
+	connectAddress: string | null;
+	id: string;
+	label: string;
+	mapId: string;
+	maxPlayers: number;
+	members: Array<{ displayName: string; status: string }>;
+	mission: string;
+	mode: "rift" | "expedition" | "aot";
+	players: number;
+	status: "live" | "starting" | "quiet";
+};
+
+async function readActivityServers(): Promise<PublicActivityServer[]> {
 	try {
 		const cutoff = new Date(Date.now() - 180_000);
 		const [heartbeats, rows] = await Promise.all([
@@ -971,21 +958,7 @@ app.get("/api/renown/activity", async (c) => {
 		const heartbeatByServer = new Map(
 			heartbeats.map((heartbeat) => [heartbeat.serverId, heartbeat] as const)
 		);
-		const grouped = new Map<
-			string,
-			{
-				id: string;
-				label: string;
-				mapId: string;
-				mode: "rift" | "expedition" | "aot";
-				mission: string;
-				players: number;
-				maxPlayers: number;
-				status: "live" | "starting" | "quiet";
-				connectAddress: string | null;
-				members: Array<{ displayName: string; status: string }>;
-			}
-		>();
+		const grouped = new Map<string, PublicActivityServer>();
 		for (const heartbeat of heartbeats) {
 			grouped.set(heartbeat.serverId, {
 				connectAddress: heartbeat.connectAddress,
@@ -1040,14 +1013,199 @@ app.get("/api/renown/activity", async (c) => {
 			}
 			grouped.set(row.serverId, current);
 		}
-		if (grouped.size > 0) {
-			return c.json({ servers: [...grouped.values()] });
-		}
+		return [...grouped.values()];
 	} catch {
 		// A missing heartbeat means the server is not shown as online.
+		return [];
 	}
-	return c.json({ servers: [] });
+}
+
+async function buildPortalBootstrap(): Promise<PortalBootstrap> {
+	const [config, recentRuns, activity, career, mission, season, wave] =
+		await Promise.all([
+			readRenownConfig(),
+			readRecentRuns(12),
+			readActivityServers(),
+			readLeaderboardEntries("career"),
+			readLeaderboardEntries("mission"),
+			readLeaderboardEntries("season"),
+			readLeaderboardEntries("wave"),
+		]);
+	const base = getPortalSnapshot(new Date(), config);
+	return {
+		generatedAt: new Date().toISOString(),
+		snapshot: {
+			...base,
+			activity,
+			leaderboards: { career, mission, season, wave },
+			recentRuns: recentRuns.length > 0 ? recentRuns : base.recentRuns,
+		},
+	};
+}
+
+// The bootstrap holds only public data, so one copy serves every visitor.
+// A short lifetime keeps live server counts fresh, and one shared promise
+// stops a burst of visitors from each running the same Mongo reads.
+const BOOTSTRAP_TTL_MS = 10_000;
+let bootstrapCache:
+	| { expiresAt: number; value: Promise<PortalBootstrap> }
+	| undefined;
+
+function readPortalBootstrap(): Promise<PortalBootstrap> {
+	const now = Date.now();
+	if (bootstrapCache && bootstrapCache.expiresAt > now) {
+		return bootstrapCache.value;
+	}
+	const value = buildPortalBootstrap();
+	bootstrapCache = { expiresAt: now + BOOTSTRAP_TTL_MS, value };
+	value.catch(() => {
+		if (bootstrapCache?.value === value) {
+			bootstrapCache = undefined;
+		}
+	});
+	return value;
+}
+
+/** Drops the cached public payload after a write that changes it. */
+function invalidatePortalBootstrap(): void {
+	bootstrapCache = undefined;
+}
+
+async function readPortalPersonal(
+	userId: string,
+	userName: string
+): Promise<PortalPersonal> {
+	const steamId = await findSteamIdForUser(userId);
+	const [latest, stored, loadout] = await Promise.all([
+		steamId
+			? findLatestServerProgress(steamId).catch(() => undefined)
+			: undefined,
+		client
+			.collection<{
+				_id: string;
+				badges?: string[];
+				ownedSpellItems?: string[];
+				spellShards?: number;
+				statDisplays?: ProfileSnapshot["statDisplays"];
+			}>("renown_profiles")
+			.findOne({ _id: userId })
+			.catch(() => null),
+		steamId
+			? client
+					.collection<StoredSpellLoadout>("renown_spell_loadouts")
+					.findOne({ _id: steamId })
+					.catch(() => null)
+			: null,
+	]);
+	const profile = profileFromProgress(latest, userName, DEFAULT_PROFILE);
+	return {
+		defaultStats: latest ? playerStatsFromProgress(latest) : DEFAULT_STATS,
+		profile: {
+			...profile,
+			badges: stored?.badges ?? profile.badges,
+			ownedSpellItems:
+				loadout?.ownedSpellItems ??
+				stored?.ownedSpellItems ??
+				profile.ownedSpellItems,
+			spellShards:
+				loadout?.spellShards ??
+				stored?.spellShards ??
+				(typeof latest?.xp?.spellShards === "number"
+					? Math.trunc(nonNegativeNumber(latest.xp.spellShards))
+					: profile.spellShards),
+			statDisplays: stored?.statDisplays ?? profile.statDisplays,
+		},
+		progression: latest
+			? playerProgressionFromProgress(latest, DEFAULT_SEASON.passLevels)
+			: DEFAULT_PROGRESSION,
+	};
+}
+
+// Public portal data in one request: rotation, live servers, leaderboards and
+// recent matches. It ignores the session on purpose, so it is safe to cache.
+app.get("/api/renown/bootstrap", async (c) =>
+	c.json(await readPortalBootstrap(), 200, {
+		"Cache-Control": "public, max-age=10, stale-while-revalidate=30",
+	})
+);
+
+// The signed-in player's own progression. Never cached.
+app.get("/api/renown/me", async (c) => {
+	const session = await auth.api.getSession({ headers: c.req.raw.headers });
+	if (!session) {
+		return c.json({ error: "Authentication required" }, 401, {
+			"Cache-Control": "private, no-store",
+		});
+	}
+	return c.json(
+		await readPortalPersonal(session.user.id, session.user.name),
+		200,
+		{ "Cache-Control": "private, no-store" }
+	);
 });
+
+app.get("/api/renown/portal", async (c) => {
+	const config = await readRenownConfig();
+	const baseSnapshot = getPortalSnapshot(new Date(), config);
+	let snapshot = baseSnapshot;
+	const session = await auth.api.getSession({ headers: c.req.raw.headers });
+	if (session) {
+		const steamId = await findSteamIdForUser(session.user.id);
+		const latest = steamId
+			? await findLatestServerProgress(steamId)
+			: undefined;
+		snapshot = {
+			...baseSnapshot,
+			defaultStats: latest
+				? playerStatsFromProgress(latest)
+				: baseSnapshot.defaultStats,
+			profile: profileFromProgress(
+				latest,
+				session.user.name,
+				baseSnapshot.profile
+			),
+			progression: latest
+				? playerProgressionFromProgress(latest, baseSnapshot.season.passLevels)
+				: baseSnapshot.progression,
+		};
+	}
+	const rows = await readRecentRuns(12);
+	const recentRuns = rows.length > 0 ? rows : snapshot.recentRuns;
+	// A signed-in answer holds that player's progression, so a shared cache
+	// must never store it.
+	return c.json({ ...snapshot, recentRuns }, 200, {
+		"Cache-Control": session
+			? "private, no-store"
+			: "public, max-age=30, stale-while-revalidate=60",
+		Vary: "Cookie",
+	});
+});
+
+app.get("/api/renown/leaderboards", async (c) => {
+	const parsed = leaderboardQuerySchema.safeParse({
+		map: c.req.query("map"),
+		mode: c.req.query("mode"),
+		scope: c.req.query("scope"),
+	});
+	if (!parsed.success) {
+		return c.json({ error: "Invalid leaderboard query" }, 400);
+	}
+	const filter: Record<string, string> = {};
+	if (parsed.data.map) {
+		filter.mapId = parsed.data.map;
+	}
+	if (parsed.data.mode) {
+		filter.mode = parsed.data.mode;
+	}
+	return c.json({
+		entries: await readLeaderboardEntries(parsed.data.scope, filter),
+		scope: parsed.data.scope,
+	});
+});
+
+app.get("/api/renown/activity", async (c) =>
+	c.json({ servers: await readActivityServers() })
+);
 
 app.get("/api/renown/runs", async (c) => {
 	try {
@@ -1451,6 +1609,7 @@ app.post("/api/renown/admin/config", async (c) => {
 	} catch {
 		return c.json({ error: "Could not persist admin configuration" }, 503);
 	}
+	invalidatePortalBootstrap();
 	return c.json({ saved: true, ...parsed.data }, 202);
 });
 
@@ -1554,6 +1713,7 @@ app.post("/api/renown/server-heartbeat", async (c) => {
 			},
 			{ upsert: true }
 		);
+		invalidatePortalBootstrap();
 		return c.json({ accepted: true }, 202);
 	} catch {
 		return c.json({ error: "Could not persist heartbeat" }, 503);
@@ -1772,6 +1932,7 @@ app.post("/api/renown/server-sync", async (c) => {
 		return c.json({ error: "Could not persist sync payload" }, 503);
 	}
 
+	invalidatePortalBootstrap();
 	return c.json(
 		{ accepted: true, contracts: parsed.data.contracts.length },
 		202
@@ -1846,4 +2007,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	});
 }
 
+export { invalidatePortalBootstrap };
 export default app;

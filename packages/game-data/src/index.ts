@@ -511,6 +511,23 @@ export interface PortalSnapshot {
 	weeklyMissions: readonly WeeklyRotation[];
 }
 
+/**
+ * The public portal payload: rotation, live servers, leaderboards and recent
+ * matches. It never carries a signed-in player's data, so a shared cache may
+ * hold it.
+ */
+export interface PortalBootstrap {
+	generatedAt: string;
+	snapshot: PortalSnapshot;
+}
+
+/** A signed-in player's own data. It must never be cached or shared. */
+export interface PortalPersonal {
+	defaultStats: PlayerStats;
+	profile: ProfileSnapshot;
+	progression: ProgressionSnapshot;
+}
+
 export const SUPPORTED_RENOWN_EVENTS = [
 	"player_death",
 	"player_hurt",

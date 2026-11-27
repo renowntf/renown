@@ -58,7 +58,7 @@ mock.module("evlog/hono", () => ({
 }));
 mock.module("evlog/fs", () => ({ createFsDrain: () => undefined }));
 
-const { default: app } = await import("./index");
+const { default: app, invalidatePortalBootstrap } = await import("./index");
 
 const modeSchema = z.enum(["rift", "expedition", "aot"]);
 const activityResponseSchema = z
@@ -187,6 +187,123 @@ describe("Renown route invariants", () => {
 	beforeEach(() => {
 		database.clear();
 		authSession = null;
+		invalidatePortalBootstrap();
+	});
+
+	test("serves one public bootstrap with live servers and ranked leaderboards and no session data", async () => {
+		const steamId = defaultPayload.steamId;
+		database.seed("account", [
+			{ accountId: steamId, providerId: "steam", userId: "merc-1" },
+		]);
+		database.seed("renown_server_progress", [
+			{
+				map: "mvm_rottenburg",
+				mode: "rift",
+				serverId: "missions-01",
+				steamId,
+				syncedAt: new Date(),
+				xp: { career: 26_250, careerLevel: 32, spellShards: 96 },
+			},
+		]);
+		database.seed("renown_leaderboard_entries", [
+			{
+				displayName: "Slow merc",
+				mapId: "mvm_rottenburg",
+				mode: "rift",
+				scope: "mission",
+				unit: "seconds",
+				updatedAt: new Date(Date.now() - 60_000),
+				value: 900,
+			},
+			{
+				displayName: "Fast merc",
+				mapId: "mvm_rottenburg",
+				mode: "rift",
+				scope: "mission",
+				unit: "seconds",
+				updatedAt: new Date(),
+				value: 300,
+			},
+			{
+				displayName: "Low level",
+				mapId: "global",
+				mode: "global",
+				scope: "career",
+				unit: "level",
+				updatedAt: new Date(Date.now() - 60_000),
+				value: 4,
+			},
+			{
+				displayName: "High level",
+				mapId: "global",
+				mode: "global",
+				scope: "career",
+				unit: "level",
+				updatedAt: new Date(),
+				value: 40,
+			},
+		]);
+		authSession = { user: { id: "merc-1", name: "Signed-in merc" } };
+
+		const response = await request("/api/renown/bootstrap");
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toContain("public");
+		const data = (await response.json()) as {
+			generatedAt: string;
+			snapshot: {
+				activity: { id: string; players: number }[];
+				leaderboards: Record<string, { displayName: string; rank: number }[]>;
+				profile: { displayName: string; spellShards: number };
+				progression: { careerLevel: number };
+			};
+		};
+		expect(Number.isNaN(Date.parse(data.generatedAt))).toBe(false);
+		expect(data.snapshot.activity).toEqual([
+			expect.objectContaining({ id: "missions-01", players: 1 }),
+		]);
+		expect(
+			data.snapshot.leaderboards.mission?.map((entry) => entry.displayName)
+		).toEqual(["Fast merc", "Slow merc"]);
+		expect(
+			data.snapshot.leaderboards.career?.map((entry) => entry.displayName)
+		).toEqual(["High level", "Low level"]);
+		// The public payload never reflects the caller's own account.
+		expect(data.snapshot.profile.displayName).not.toBe("Signed-in merc");
+		expect(data.snapshot.profile.spellShards).not.toBe(96);
+		expect(data.snapshot.progression.careerLevel).not.toBe(32);
+	});
+
+	test("keeps personal progression on a private endpoint that shared caches cannot store", async () => {
+		const steamId = defaultPayload.steamId;
+		database.seed("account", [
+			{ accountId: steamId, providerId: "steam", userId: "merc-1" },
+		]);
+
+		const anonymous = await request("/api/renown/me");
+		expect(anonymous.status).toBe(401);
+		expect(anonymous.headers.get("cache-control")).toBe("private, no-store");
+
+		const sync = await postJson("/api/renown/server-sync", makePayload(), {
+			authorization: `Bearer ${syncToken}`,
+		});
+		expect(sync.status).toBe(202);
+		authSession = { user: { id: "merc-1", name: "Real merc" } };
+
+		const me = await request("/api/renown/me");
+		expect(me.status).toBe(200);
+		expect(me.headers.get("cache-control")).toBe("private, no-store");
+		expect(await me.json()).toMatchObject({
+			defaultStats: { creditsCollected: 2200, kills: 42 },
+			profile: { displayName: "Real merc", spellShards: 96 },
+			progression: { careerLevel: 32, seasonLevel: 18, spellShards: 96 },
+		});
+
+		const portal = await request("/api/renown/portal");
+		expect(portal.status).toBe(200);
+		expect(portal.headers.get("cache-control")).toBe("private, no-store");
+		authSession = null;
+		const publicPortal = await request("/api/renown/portal");
+		expect(publicPortal.headers.get("cache-control")).toContain("public");
 	});
 
 	test("groups fresh activity heartbeats into one server session and ignores stale heartbeats", async () => {
