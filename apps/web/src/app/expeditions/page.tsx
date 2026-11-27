@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function ExpeditionsPage() {
-	return <RenownPortal initialMode="expedition" initialTab="portal" />;
+	return <RenownPortal initialOpen initialPlaylist="expeditions" />;
 }

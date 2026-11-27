@@ -35,10 +35,18 @@ public void HandleRenownEntityCreated(int entity, const char[] classname)
 
 public void OnReviveMarkerSpawnPost(int entity)
 {
-    if (IsValidEntity(entity))
+    if (!IsValidEntity(entity))
     {
-        RegisterReviveMarker(entity, -1);
+        return;
     }
+    if (RenownModifierActive(Modifier_Hardcore))
+    {
+        // Hardcore has no revives, including TF2's own Medic revive marker.
+        // Removed on the next frame, outside the spawn callback.
+        RequestFrame(Frame_KillRenownReviveMarker, EntIndexToEntRef(entity));
+        return;
+    }
+    RegisterReviveMarker(entity, -1);
 }
 
 void RegisterExistingReviveMarkers()
@@ -94,6 +102,21 @@ void RegisterReviveMarker(int marker, int owner)
 
 public Action Timer_ReviveMarkers(Handle timer)
 {
+    if (RenownModifierActive(Modifier_Hardcore))
+    {
+        // Markers made before Hardcore came on are removed with the list.
+        for (int record = g_ReviveMarkers.Length - 1; record >= 0; record--)
+        {
+            int marker = EntRefToEntIndex(g_ReviveMarkers.Get(record, 0));
+            StopReviveBeam(record);
+            g_ReviveMarkers.Erase(record);
+            if (marker != INVALID_ENT_REFERENCE && IsValidEntity(marker))
+            {
+                AcceptEntityInput(marker, "Kill");
+            }
+        }
+        return Plugin_Continue;
+    }
     EnsureRenownReviveNative();
     for (int record = g_ReviveMarkers.Length - 1; record >= 0; record--)
     {
@@ -185,6 +208,7 @@ public Action Timer_ReviveMarkers(Handle timer)
                     StopReviveBeam(record);
                     g_ReviveMarkers.Erase(record);
                     CleanupReviveMarker(owner, marker, false);
+                    NotifyRenownRevive(owner, helpers, helperCount);
                 }
                 continue;
             }
@@ -223,7 +247,7 @@ public Action Timer_ReviveMarkers(Handle timer)
 public Action Timer_EnsureReviveMarker(Handle timer, any userid)
 {
     int client = GetClientOfUserId(userid);
-    if (IsRenownPlayer(client) && !IsPlayerAlive(client) && FindReviveMarkerForOwner(client) == -1)
+    if (!RenownModifierActive(Modifier_Hardcore) && IsRenownPlayer(client) && !IsPlayerAlive(client) && FindReviveMarkerForOwner(client) == -1)
     {
         CreateReviveMarker(client);
     }
@@ -772,6 +796,48 @@ void RevivePlayerAtMarker(int owner, int marker, int helpers[MAXPLAYERS + 1], in
     {
         EmitReviveCompleteEvent(helpers[index]);
     }
+    NotifyRenownRevive(owner, helpers, helperCount);
+}
+
+// Tells the revived player who picked them up, and each helper who they
+// saved. Runs inside the revive tick, so every index is checked again here.
+void NotifyRenownRevive(int owner, const int[] helpers, int helperCount)
+{
+    if (!IsRenownPlayer(owner) || helperCount < 1)
+    {
+        return;
+    }
+    char ownerName[MAX_NAME_LENGTH], helperName[MAX_NAME_LENGTH];
+    GetClientName(owner, ownerName, sizeof(ownerName));
+    int firstHelper = -1;
+    int validHelpers = 0;
+    for (int index = 0; index < helperCount; index++)
+    {
+        int helper = helpers[index];
+        if (helper == owner || !IsRenownPlayer(helper))
+        {
+            continue;
+        }
+        if (firstHelper == -1)
+        {
+            firstHelper = helper;
+        }
+        validHelpers++;
+        RenownChat(helper, "You got {value}%s{reset} back up.", ownerName);
+    }
+    if (firstHelper == -1)
+    {
+        return;
+    }
+    GetClientName(firstHelper, helperName, sizeof(helperName));
+    if (validHelpers > 1)
+    {
+        RenownChat(owner, "{value}%s{reset} and %d more got you back up.", helperName, validHelpers - 1);
+    }
+    else
+    {
+        RenownChat(owner, "{value}%s{reset} got you back up.", helperName);
+    }
 }
 
 void EmitReviveCompleteEvent(int helper)
@@ -788,13 +854,10 @@ void EmitReviveCompleteEvent(int helper)
 
 public void HandleRenownEntityDestroyed(int entity)
 {
+    // RegisterReviveMarker never stores the same marker twice, so one lookup
+    // is enough. RemoveReviveMarkerRecord handles a null list.
     if (g_ReviveMarkers != null)
     {
-        int record = FindReviveMarkerRecord(entity);
-        if (record != -1)
-        {
-            g_ReviveMarkers.Erase(record);
-        }
         RemoveReviveMarkerRecord(entity);
     }
 }

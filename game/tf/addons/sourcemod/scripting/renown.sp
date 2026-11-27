@@ -23,6 +23,7 @@
 #tryinclude <navmesh>
 
 #include "renown/common.inc"
+#include "renown/chat.inc"
 #include "renown/sounds.inc"
 #include "renown/announcements.inc"
 #include "renown/spawn_safety.inc"
@@ -43,7 +44,9 @@
 #include "renown/skeletons.inc"
 #include "renown/leaderboards.inc"
 #include "renown/sync.inc"
+#include "renown/playlist.inc"
 #include "renown/ui.inc"
+#include "renown/menu.inc"
 #include "renown/topdown.inc"
 #include "renown/events.inc"
 
@@ -73,6 +76,7 @@ public void OnPluginStart()
     CreateRenownModeConVars();
     CreateRenownAdsConVars();
     CreateRenownCookies();
+    InitRenownPlaylist();
     ConnectRenownDatabase();
     SetupNativeReviveSupport();
     LoadContracts();
@@ -97,6 +101,7 @@ public void OnPluginEnd()
     ResetRenownTopdownCamera(client);
     }
     StopRenownNavGeneration();
+    RenownPlaylistPluginEnd();
     FinishRenownRun(false);
     PersistRenownSpawnLocations();
     FlushAllPlayers();
@@ -109,6 +114,7 @@ public void OnMapStart()
 {
     CreateRenownTimers();
     RenownMapStart();
+    RenownPlaylistMapStart();
     RenownNavGenMapStart();
     StartRenownVppAdsTimer();
     RequestServerContractConfig();
@@ -123,17 +129,30 @@ public void OnMapEnd()
     FlushAllPlayers();
     StopTeamObjectives();
     StopRenownVppAdsTimer();
+    RenownPlaylistMapEnd();
+    // Map-change timers die here, so drop anything they were going to show.
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        ResetRenownXpNotice(client);
+        g_RenownGreetPendingUserId[client] = 0;
+    }
 }
 
 public void OnConfigsExecuted()
 {
     ApplyRenownConfiguration();
     QueueExpeditionAutoReadyAll();
+    // After renown_mode is applied: the playlist answer overrides it.
+    RenownPlaylistConfigsExecuted();
 }
 
 public void OnClientPutInServer(int client)
 {
     ResetClientState(client);
+    // Per-connection feedback state. Kept out of ResetClientState because
+    // LoadPlayerState calls that again once cookies arrive.
+    ResetRenownXpNotice(client);
+    g_RenownGreetPendingUserId[client] = 0;
     SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     if (AreClientCookiesCached(client))
     {
@@ -171,6 +190,7 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
     {
         return Plugin_Continue;
     }
+    Action result = ApplyRenownGlassCannon(victim, attacker, damage) ? Plugin_Changed : Plugin_Continue;
     if (IsThreatClient(victim) && IsRenownPlayer(attacker))
     {
         AddStat(attacker, Stat_Damage, RoundToFloor(damage));
@@ -184,16 +204,25 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
         AddStat(victim, Stat_DamageTaken, RoundToFloor(damage));
         g_LastDamageTime[victim] = GetGameTime();
     }
-    return Plugin_Continue;
+    return result;
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
 {
     HandleRenownEntityCreated(entity, classname);
+    HandleRenownPlaylistEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
 {
+    // Every list below holds references to networked, non-player entities
+    // (drops, spell pickups, skeletons, revive markers). Players, the world
+    // and non-networked entities (passed as negative references) can never
+    // match, so skip the four list scans for them.
+    if (entity <= MaxClients)
+    {
+        return;
+    }
     RemoveDropRecord(entity);
     RemoveSpellDropRecord(entity);
     RemoveSkeletonRecord(entity);

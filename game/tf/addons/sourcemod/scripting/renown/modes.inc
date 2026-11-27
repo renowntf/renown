@@ -25,6 +25,7 @@ void CreateRenownModeConVars()
     g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "10", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
     g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "10", "Maximum real players allowed in a Renown MvM match", FCVAR_NOTIFY);
     g_CvarTopdownCamera = CreateConVar("renown_topdown_camera", "1", "Enable the server-side Fortnite-style shoulder third-person camera; set to 0 for the normal TF2 view", FCVAR_NOTIFY);
+    CreateRenownPlaylistConVars();
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
@@ -242,6 +243,7 @@ void KillRenownModeTimers()
 public Action Timer_ExpeditionRules(Handle timer)
 {
     TickRenownTimePlayed();
+    TickRenownHardcoreLock();
     if (g_Mode != Mode_Expedition)
     {
         return Plugin_Continue;
@@ -250,18 +252,22 @@ public Action Timer_ExpeditionRules(Handle timer)
     float now = GetGameTime();
     float delay = GetConVarFloat(g_CvarExpeditionRegenDelay);
     float rate = GetConVarFloat(g_CvarExpeditionRegenRate);
+    // Read once per tick instead of once per player per tick.
+    bool unlimitedAmmo = GetConVarBool(g_CvarExpeditionUnlimitedAmmo);
+    // Bloodlust replaces passive regen with healing on every robot kill.
+    bool regen = !RenownModifierActive(Modifier_Bloodlust);
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!IsRenownPlayer(client) || !IsPlayerAlive(client))
         {
             continue;
         }
-        if (GetConVarBool(g_CvarExpeditionUnlimitedAmmo))
+        if (unlimitedAmmo)
         {
             ApplyExpeditionAmmoRegen(client);
             RefillPlayerAmmo(client);
         }
-        if (now - g_LastDamageTime[client] < delay)
+        if (!regen || now - g_LastDamageTime[client] < delay)
         {
             continue;
         }
@@ -336,7 +342,7 @@ public Action Timer_RandomBonusEvent(Handle timer)
     {
         g_RandomEventMultiplier = 1;
         g_RandomEventName[0] = '\0';
-        PrintToChatAll("[Renown] The random bonus event has ended.");
+        RenownChatAll("Credit Surge is over. XP is back to normal.");
         ShowRenownAnnouncement("BONUS EVENT ENDED\nCredit Surge is offline\nReturn to the normal XP rate");
         g_NextRandomEventAt = now + GetRandomFloat(240.0, 420.0);
     }
@@ -345,7 +351,7 @@ public Action Timer_RandomBonusEvent(Handle timer)
         g_RandomEventMultiplier = 2;
         g_RandomEventEndsAt = now + GetRandomFloat(150.0, 300.0);
         strcopy(g_RandomEventName, sizeof(g_RandomEventName), "Credit Surge");
-        PrintToChatAll("[Renown] RANDOM EVENT: Credit Surge is live in this %s — 2x XP from MvM credits!", GetModeDisplayName());
+        RenownChatAll("{value}Credit Surge{reset}. Credits are worth {value}2x XP{reset} for the next few minutes.");
         ShowRenownAnnouncement("RANDOM EVENT\nCREDIT SURGE · 2x XP\nPick up MvM credits now");
     }
     return Plugin_Continue;

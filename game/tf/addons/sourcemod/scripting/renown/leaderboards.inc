@@ -9,7 +9,11 @@ int CalculateRunStars(int wave, int duration, bool completed)
     if (!completed && g_Mode != Mode_Expedition) return 0;
     if (g_Mode == Mode_Expedition) return wave / 10 >= 5 ? 5 : (wave / 10) + (wave % 10 >= 5 ? 1 : 0);
     if (!completed) return 0;
-    int perWave = duration * GetRenownTotalWaves() / wave;
+    // Projected full-mission time from the waves actually played, so a run
+    // that started late (Blitz) is rated on the same scale as a full one.
+    int played = wave - (g_RunStartWave - 1);
+    if (played < 1) played = 1;
+    int perWave = duration * GetRenownTotalWaves() / played;
     if (perWave <= 900) return 5;
     if (perWave <= 1080) return 4;
     if (perWave <= 1260) return 3;
@@ -63,7 +67,26 @@ void FinishRenownRun(bool completed)
         }
 #endif
     }
-    PrintToChatAll("[Renown] %s %s at wave %d in %d:%02d · %d stars · %d ducks.", GetModeDisplayName(), completed ? "complete" : "ended", g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+    if (completed)
+    {
+        RenownChatAll("%s complete. Wave {value}%d{reset} in %d:%02d. {value}%d{reset} stars, {value}%d{reset} ducks.", GetModeDisplayName(), g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+    }
+    else
+    {
+        RenownChatAll("%s over. Reached wave {value}%d{reset} in %d:%02d. {value}%d{reset} stars, {value}%d{reset} ducks.", GetModeDisplayName(), g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+    }
+    // Ducks are granted above at the end of the run; this is the moment the
+    // player hears it.
+    if (g_RunDucks > 0)
+    {
+        for (int client = 1; client <= MaxClients; client++)
+        {
+            if (IsRenownPlayer(client) && g_StateLoaded[client])
+            {
+                RenownPlayClientSound(client, RENOWN_SOUND_DUCK_PICKUP);
+            }
+        }
+    }
     char recordMessage[128];
     FormatEx(recordMessage, sizeof(recordMessage), "RUN %s\nWave %d · %d:%02d\nStars %d / 5 · Ducks %d", completed ? "COMPLETE" : "ENDED", g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
     ShowRenownAnnouncement(recordMessage);

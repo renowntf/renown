@@ -19,6 +19,37 @@ along with `tf_mvm_min_players_to_start 1`; the old pre-2023 10vM plugin is not
 needed. The process still needs a server launch capacity of at least 32 client
 slots for the MvM bots and ten real mercs.
 
+## Playlists
+
+Players pick a playlist on the Play screen, and every game server runs one
+playlist. The schedule lives in `@renown/game-data` (`getPlaylistStates`), so
+the website, the API and the plugin always agree on what is live.
+
+| Playlist | Rules underneath | Rotation | Party | XP |
+| --- | --- | --- | --- | --- |
+| Missions | Full MvM mission, boss wave included | Five routes, new every Tuesday 00:00 UTC | 1-10 | 1x |
+| Expeditions | Endless waves, unlimited ammo, regen | Two maps, new every day 00:00 UTC | 1-10 | 1x |
+| Blitz | The final three waves of a mission, starting cash, one modifier | Two maps and a modifier, new every 2 hours | 1-6 | 1.25x |
+| Elite Ops | Advanced and Expert missions with two modifiers | Maps weekly, modifiers daily | 3-10 | 1.5x |
+
+Modifiers: Glass Cannon (+50% damage dealt and taken), Elite Surge (threat
+tiers roll two grades higher), Low Gravity (40% gravity), Bloodlust (no regen,
+robot kills heal 40), Hardcore (no grave revives), Double XP.
+
+### How a server follows its playlist
+
+Set `renown_playlist missions|expeditions|blitz|elite` in the server config.
+At every map start the plugin calls the public
+`GET /api/renown/playlists/<id>/server?map=<map>&popfile=<popfile>` and gets
+the mode, popfile, start wave, modifiers and XP multiplier for the current map,
+plus the next map. After a mission ends (or an Expedition party wipes) it
+changes to that next map. When the rotation window moves on and the current map
+is no longer in it, an empty server switches at once and a busy one finishes
+the run first. Heartbeats carry `playlistId`, so the Play screen only offers a
+server that runs the playlist the player picked. Admins can hide playlists with
+`enabledPlaylistIds` in the game config. `GET /api/renown/playlists` returns the
+full schedule.
+
 ## Missions
 
 Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the party holds through the population file's configured wave count, and a boss cache closes the run.

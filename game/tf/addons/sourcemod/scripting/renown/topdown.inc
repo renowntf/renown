@@ -66,24 +66,34 @@ void TickRenownTopdownCamera()
     {
         return;
     }
+    // Resetting is only needed for a client that still has a camera. A client
+    // without one already has their own view, so the reset used to rewrite
+    // the view entity and the taunt-cam flag for every client on every frame
+    // for nothing.
     if (!GetConVarBool(g_CvarTopdownCamera))
     {
         for (int client = 1; client <= MaxClients; client++)
         {
-            ResetRenownTopdownCamera(client);
+            if (g_TopdownCamera[client] != INVALID_ENT_REFERENCE)
+            {
+                ResetRenownTopdownCamera(client);
+            }
         }
         return;
     }
 
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsRenownPlayer(client) || !IsClientInGame(client))
+        if (!IsRenownPlayer(client))
         {
             continue;
         }
         if (!IsPlayerAlive(client))
         {
-            ResetRenownTopdownCamera(client);
+            if (g_TopdownCamera[client] != INVALID_ENT_REFERENCE)
+            {
+                ResetRenownTopdownCamera(client);
+            }
             continue;
         }
 

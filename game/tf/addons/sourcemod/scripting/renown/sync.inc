@@ -62,6 +62,11 @@ void SyncRenownServerHeartbeat()
     payload.SetString("status", status);
     payload.SetString("connectAddress", publicAddress);
     payload.SetString("syncedAt", GetIsoTimestamp());
+    char playlistId[32];
+    if (GetConfiguredRenownPlaylistId(playlistId, sizeof(playlistId)))
+    {
+        payload.SetString("playlistId", playlistId);
+    }
     g_HeartbeatSequence++;
     payload.SetInt("sequence", g_HeartbeatSequence);
 
@@ -123,6 +128,13 @@ void SyncPlayer(int client)
     payload.SetString("map", map);
     payload.SetString("mode", GetModeName());
     payload.SetString("syncedAt", GetIsoTimestamp());
+    // The API keeps Blitz runs (which start at a late wave) off the full-run
+    // leaderboards, so it needs to know which playlist the run belongs to.
+    char syncPlaylistId[32];
+    if (GetConfiguredRenownPlaylistId(syncPlaylistId, sizeof(syncPlaylistId)))
+    {
+        payload.SetString("playlistId", syncPlaylistId);
+    }
     g_SyncSequence[client]++;
     payload.SetInt("sequence", g_SyncSequence[client]);
 
@@ -224,12 +236,16 @@ void RequestRenownPlayerConfig(int client)
     request.AppendQueryParam("serverId", "%s", serverId);
     request.AppendQueryParam("steamId", "%s", steamId);
     request.SetHeader("Authorization", "Bearer %s", token);
-    request.Get(OnRenownPlayerConfigResponse, client);
+    request.Get(OnRenownPlayerConfigResponse, GetClientUserId(client));
 }
 
-public void OnRenownPlayerConfigResponse(HTTPResponse response, any client)
+public void OnRenownPlayerConfigResponse(HTTPResponse response, any userId)
 {
-    if (response.Status != HTTPStatus_OK || !IsRenownPlayer(client))
+    // This answer holds one Steam account's shards and imprints. A client slot
+    // can change hands while the request is in flight, so match it to the
+    // player by user ID, never by slot.
+    int client = GetClientOfUserId(userId);
+    if (response.Status != HTTPStatus_OK || client == 0 || !IsRenownPlayer(client))
     {
         return;
     }

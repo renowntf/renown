@@ -115,6 +115,112 @@ merc is returned to their grave location instead of the room.
 Seasonal announcements, model precaches, and holiday pickup models are
 selected automatically for Foundry, Halloween, Summer, and Smissmas periods.
 
+## Playlists
+
+The website has four playlists that share one schedule: Missions, Expeditions,
+Blitz and Elite Ops. Each game server runs one playlist and gets everything
+else from the API: map, mode, popfile, start wave, modifiers, XP multiplier
+and the next map.
+
+| Convar | Default | Meaning |
+| --- | --- | --- |
+| `renown_playlist` | `""` | `missions`, `expeditions`, `blitz` or `elite`. Empty keeps the old behaviour: `renown_mode` picks the mode and the map never changes by itself. |
+| `renown_playlist_rotate_delay` | `25` | Seconds between the end of a run and the change to the next map (5-120). |
+| `renown_blitz_cash_percent` | `1.0` | When a playlist starts at a late wave, players get this share of the skipped waves' credits (1.0 = all of it). |
+
+How a playlist server behaves:
+
+- **Map start.** After the configs run, the plugin calls
+  `GET {renown_api_url}/api/renown/playlists/{id}/server?map=…&popfile=…`.
+  The answer sets the mode (`rift` = Missions rules, which run as the AOT route
+  on a non-MvM map), loads the popfile with `tf_mvm_popfile` if it differs, and
+  turns on the modifiers. If `startWave` is above 1 (Blitz), the mission jumps
+  to that wave with `tf_mvm_jump_to_wave` and players get the skipped waves'
+  credits. The plugin removes the cheat flag for that one command and puts it
+  back.
+- **Out of window.** If the map is no longer in the playlist's window, an empty
+  server changes to the next map at once. A server with players finishes the
+  run first. After three changes in a row that all land outside the window,
+  the plugin stops and logs an error, so a bad schedule cannot loop the server.
+- **Rotation.** When a Mission is completed, or an Expedition wipes, the plugin
+  asks the API again for the freshest next map, says "Next: <title> on <map>"
+  and changes level after `renown_playlist_rotate_delay` seconds. The next map
+  start asks again, so it picks up the right popfile even when one map hosts
+  several missions. When the window ends while the server is empty, the server
+  moves on by itself.
+- **Failure.** If the API cannot be reached or sends something unusable, the
+  plugin logs one error and runs the current map with plain `renown_mode`
+  rules. It asks again on the next map and, while the server is empty, every
+  five minutes. It logs again only after the API has worked once more.
+- The heartbeat sends `playlistId` while a playlist is set.
+
+Modifiers:
+
+| Id | Effect in game |
+| --- | --- |
+| `glass_cannon` | Mercs deal 50% more damage to robots and tanks and take 50% more damage from robots. Self-damage and falls are unchanged. |
+| `elite_surge` | Every robot's threat tier rolls two grades higher, up to Elite. |
+| `low_gravity` | `sv_gravity` drops to 40% of the configured value and goes back at map end or plugin unload. |
+| `bloodlust` | No Expedition passive regen. Each robot a merc destroys heals that merc 40 health, up to max. |
+| `hardcore` | No revive markers (grave or Medic). A merc who goes down during a wave stays down until the wave ends, then everyone respawns. |
+| `double_xp` | Already included in the API's `xpMultiplier`. |
+
+Credit XP gets the playlist multiplier as its own bonus on the raw credits,
+next to the weekly 2x bank and Credit Surge. Bonuses add up and are never
+multiplied together. Support XP for teammates uses the same multiplier.
+
+Commands:
+
+- `!playlist` / `sm_playlist`: the playlist, what is running, modifiers with
+  one-line descriptions, credit XP rate, time left in the window and the next
+  map. Players also see this a few seconds after they first spawn on a map,
+  and one summary line at every wave start. It is also in `!renown` > Playlist.
+- `sm_renown_playlist <missions|expeditions|blitz|elite|off>` (change-map
+  admin flag): switches the playlist, asks the schedule and reloads within 5
+  seconds. It reloads the current map if that map is in the new window, and
+  goes to the window's first map if not. The choice survives map changes, even
+  though server.cfg runs again, until the server restarts.
+  `sm_renown_playlist default` hands control back to the config files.
+
+`server.cfg` examples, one per server. SourceMod runs
+`cfg/sourcemod/renown.cfg` after `server.cfg`. Set `renown_playlist` in one of
+the two files only, because a value in `renown.cfg` overrides `server.cfg`. The
+`renown_mode` line only matters when the API cannot be reached.
+
+```cfg
+// Missions server
+renown_playlist "missions"
+renown_mode "rift"
+renown_server_id "missions-chicago"
+```
+
+```cfg
+// Expeditions server
+renown_playlist "expeditions"
+renown_mode "expedition"
+renown_server_id "expeditions-chicago"
+```
+
+```cfg
+// Blitz server: final three waves, two-hour slots, one modifier
+renown_playlist "blitz"
+renown_mode "rift"
+renown_server_id "blitz-chicago"
+renown_blitz_cash_percent "1.0"
+```
+
+```cfg
+// Elite Ops server: advanced and expert missions, two modifiers
+renown_playlist "elite"
+renown_mode "rift"
+renown_server_id "elite-chicago"
+```
+
+Every server also needs `renown_api_url` and the REST in Pawn extension. The
+playlist endpoint is public, so it needs no token. The map ids the API can
+send must be installed on the server. A missing map is logged once and the
+server stays where it is.
+
 ## 10-player MvM
 
 `cfg/sourcemod/renown.cfg` requests ten human defenders with

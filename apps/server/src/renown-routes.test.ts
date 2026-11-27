@@ -77,6 +77,7 @@ const activityResponseSchema = z
 					mission: z.string(),
 					mode: modeSchema,
 					players: z.number(),
+					playlistId: z.string().optional(),
 					status: z.enum(["live", "starting", "quiet"]),
 				})
 				.strict()
@@ -404,6 +405,160 @@ describe("Renown route invariants", () => {
 			{ authorization: `Bearer ${syncToken}` }
 		);
 		expect(stale.status).toBe(409);
+	});
+
+	test("serves the public playlist schedule", async () => {
+		const response = await request("/api/renown/playlists");
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toContain("public");
+		const data = (await response.json()) as {
+			modifiers: { id: string }[];
+			playlists: {
+				current: { endsAt: string; entries: { mapId: string }[] };
+				next: { startsAt: string };
+				playlist: { id: string };
+			}[];
+		};
+		expect(data.playlists.map((state) => state.playlist.id)).toEqual([
+			"missions",
+			"expeditions",
+			"blitz",
+			"elite",
+		]);
+		for (const state of data.playlists) {
+			expect(state.current.entries.length).toBeGreaterThan(0);
+			expect(state.next.startsAt).toBe(state.current.endsAt);
+		}
+		expect(data.modifiers.length).toBeGreaterThan(0);
+	});
+
+	test("tells a playlist server what to run now and what to load next", async () => {
+		const schedule = (await (
+			await request("/api/renown/playlists")
+		).json()) as {
+			playlists: {
+				current: {
+					entries: { mapId: string; popfile: string; startWave: number }[];
+				};
+				playlist: { id: string };
+			}[];
+		};
+		const blitz = schedule.playlists.find(
+			(state) => state.playlist.id === "blitz"
+		);
+		const first = blitz?.current.entries[0];
+		const second = blitz?.current.entries[1];
+		expect(first && second).toBeTruthy();
+
+		const inWindow = await request(
+			`/api/renown/playlists/blitz/server?map=${first?.mapId}&popfile=${first?.popfile}`
+		);
+		expect(inWindow.status).toBe(200);
+		expect(inWindow.headers.get("cache-control")).toBe("no-store");
+		const now = (await inWindow.json()) as Record<string, unknown> & {
+			modifiers: string[];
+			next: { mapId: string; popfile: string };
+		};
+		expect(now).toMatchObject({
+			inWindow: true,
+			mode: "rift",
+			playlistId: "blitz",
+			popfile: first?.popfile,
+			startWave: first?.startWave,
+		});
+		expect(now.startWave).toBeGreaterThan(1);
+		expect(now.modifiers).toHaveLength(1);
+		expect(now.modifierCsv).toBe(now.modifiers.join(","));
+		expect(now.next).toMatchObject({
+			mapId: second?.mapId,
+			popfile: second?.popfile,
+		});
+		expect(now.windowEndsInSeconds).toBeGreaterThan(0);
+		expect(now.windowEndsInSeconds).toBeLessThanOrEqual(7200);
+
+		const outside = (await (
+			await request("/api/renown/playlists/blitz/server?map=pl_nowhere")
+		).json()) as Record<string, unknown> & { next: { mapId: string } };
+		expect(outside).toMatchObject({ inWindow: false, popfile: null, startWave: 1 });
+		expect(outside.next.mapId).toBe(first?.mapId as string);
+
+		const expedition = (await (
+			await request("/api/renown/playlists/expeditions/server")
+		).json()) as { mode: string; next: { mode: string } };
+		expect(expedition.next.mode).toBe("expedition");
+
+		expect(
+			(await request("/api/renown/playlists/deathmatch/server")).status
+		).toBe(404);
+		expect(
+			(await request("/api/renown/playlists/blitz/server?map=../etc")).status
+		).toBe(400);
+	});
+
+	test("hides playlists an admin turned off", async () => {
+		database.seed("renown_game_config", [
+			{ _id: "current", enabledPlaylistIds: ["missions"] },
+		]);
+		const data = (await (await request("/api/renown/playlists")).json()) as {
+			playlists: { playlist: { id: string } }[];
+		};
+		expect(data.playlists.map((state) => state.playlist.id)).toEqual([
+			"missions",
+		]);
+		expect(
+			(await request("/api/renown/playlists/blitz/server")).status
+		).toBe(404);
+	});
+
+	test("records which playlist a server runs", async () => {
+		const heartbeat = {
+			connectAddress: "blitz.example.test:27015",
+			label: "Blitz · Example",
+			map: "mvm_decoy",
+			maxPlayers: 6,
+			missionId: "mvm_decoy_advanced",
+			mode: "rift",
+			players: 2,
+			playlistId: "blitz",
+			sequence: 1,
+			serverId: "teufort-01",
+			status: "live",
+			syncedAt: new Date().toISOString(),
+		};
+		const accepted = await postJson("/api/renown/server-heartbeat", heartbeat, {
+			authorization: `Bearer ${syncToken}`,
+		});
+		expect(accepted.status).toBe(202);
+		const activity = activityResponseSchema.parse(
+			await (await request("/api/renown/activity")).json()
+		);
+		expect(activity.servers[0]).toMatchObject({
+			id: "teufort-01",
+			playlistId: "blitz",
+		});
+		const rejected = await postJson(
+			"/api/renown/server-heartbeat",
+			{ ...heartbeat, playlistId: "deathmatch", sequence: 2 },
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(rejected.status).toBe(403);
+	});
+
+	test("keeps Blitz runs off the full-run leaderboards", async () => {
+		const blitz = await postJson(
+			"/api/renown/server-sync",
+			makePayload({
+				playlistId: "blitz",
+				run: { ...defaultRun, completed: true, durationSeconds: 420, wave: 8 },
+			}),
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(blitz.status).toBe(202);
+		expect(findLeaderboardEntry("mission")).toBeUndefined();
+		expect(findLeaderboardEntry("wave")).toBeUndefined();
+		expect(
+			database.documents("renown_run_sessions")[0]?.playlistId
+		).toBe("blitz");
 	});
 
 	test("accepts a server ID from the multi-server allowlist", async () => {

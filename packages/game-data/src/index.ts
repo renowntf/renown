@@ -212,6 +212,8 @@ export interface ActivityServer {
 	members: readonly { displayName: string; status: string }[];
 	mission: string;
 	mode: GameModeId;
+	/** The playlist the server runs; absent on servers older than playlists. */
+	playlistId?: PlaylistId;
 	players: number;
 	status: "live" | "starting" | "quiet";
 }
@@ -436,6 +438,8 @@ export interface RenownAdminConfig {
 	enabledAotRouteIds: readonly string[];
 	enabledMapIds: readonly string[];
 	enabledMissionIds: readonly string[];
+	/** Playlists shown and served; empty or absent means all of them. */
+	enabledPlaylistIds?: readonly PlaylistId[];
 	featuredEvent: FeaturedBonusEvent | null;
 	mapContracts: Readonly<Record<string, readonly string[]>>;
 	masteryContracts: readonly AdminContractDefinition[];
@@ -493,6 +497,7 @@ export interface PortalSnapshot {
 	missionCatalog: readonly MvmMissionDefinition[];
 	missionContracts: readonly ContractDefinition[];
 	operationConfig: OperationConfig;
+	playlists: readonly PlaylistState[];
 	profile: ProfileSnapshot;
 	progression: ProgressionSnapshot;
 	recentRuns: readonly RunSession[];
@@ -2483,6 +2488,7 @@ export function getPortalSnapshot(
 		missionCatalog,
 		missionContracts: resolved.contracts.map(normalizeAdminContract),
 		operationConfig: resolved.operation,
+		playlists: getPlaylistStates(date, resolved),
 		profile: DEFAULT_PROFILE,
 		progression: DEFAULT_PROGRESSION,
 		recentRuns: DEFAULT_RUNS,
@@ -2662,3 +2668,530 @@ export const DEFAULT_PROGRESSION: ProgressionSnapshot = {
 	weeklyDailyStreak: 0,
 	weeklyDailyStreakGoal: 3,
 };
+
+// ---------------------------------------------------------------------------
+// Playlists
+//
+// A playlist is what a player picks on the Play screen and what a game server
+// runs. Each one has its own rotation window (weekly, daily or a short slot),
+// a list of maps for the current window, optional modifiers, and the rules the
+// SourceMod plugin applies. The web portal, the API and the plugin all read
+// the schedule from these functions, so the three never disagree.
+// ---------------------------------------------------------------------------
+
+export type PlaylistId = "missions" | "expeditions" | "blitz" | "elite";
+export type PlaylistCadence = "weekly" | "daily" | "slot";
+export type ModifierId =
+	| "glass_cannon"
+	| "elite_surge"
+	| "low_gravity"
+	| "bloodlust"
+	| "hardcore"
+	| "double_xp";
+
+export interface ModifierDefinition {
+	description: string;
+	id: ModifierId;
+	label: string;
+	short: string;
+}
+
+export interface PlaylistDefinition {
+	accent: "red" | "blue" | "gold" | "green";
+	cadence: PlaylistCadence;
+	cadenceLabel: string;
+	description: string;
+	durationLabel: string;
+	id: PlaylistId;
+	label: string;
+	maxPlayers: number;
+	minPlayers: number;
+	mode: "rift" | "expedition";
+	rules: readonly string[];
+	slotHours: number;
+	tagline: string;
+	xpMultiplier: number;
+}
+
+export interface PlaylistEntry {
+	aotRouteId: string | null;
+	contractId: string | null;
+	difficulty: string | null;
+	id: string;
+	mapId: string;
+	mapLabel: string;
+	mode: "rift" | "expedition";
+	popfile: string | null;
+	startWave: number;
+	subtitle: string;
+	title: string;
+	waves: number | null;
+}
+
+export interface PlaylistWindow {
+	endsAt: string;
+	entries: readonly PlaylistEntry[];
+	key: string;
+	modifiers: readonly ModifierId[];
+	startsAt: string;
+}
+
+export interface PlaylistState {
+	current: PlaylistWindow;
+	next: PlaylistWindow;
+	playlist: PlaylistDefinition;
+}
+
+/** What a game server should load next for its playlist. */
+export interface PlaylistNextMap {
+	entry: PlaylistEntry;
+	modifiers: readonly ModifierId[];
+	mode: "rift" | "expedition";
+	playlistId: PlaylistId;
+	windowEndsAt: string;
+	xpMultiplier: number;
+}
+
+export const MODIFIERS: readonly ModifierDefinition[] = [
+	{
+		description: "Mercs deal 50% more damage and take 50% more damage.",
+		id: "glass_cannon",
+		label: "Glass Cannon",
+		short: "+50% damage dealt and taken",
+	},
+	{
+		description:
+			"Threat tiers roll two grades higher: more Commando, Assassin and Elite robots, with more loot.",
+		id: "elite_surge",
+		label: "Elite Surge",
+		short: "Higher threat tiers, more loot",
+	},
+	{
+		description: "Gravity drops to 40%. Rocket and sticky jumps go much further.",
+		id: "low_gravity",
+		label: "Low Gravity",
+		short: "40% gravity",
+	},
+	{
+		description:
+			"No passive health regeneration. Every robot you destroy heals you for 40 health.",
+		id: "bloodlust",
+		label: "Bloodlust",
+		short: "Kills heal, no regen",
+	},
+	{
+		description:
+			"Downed mercs cannot be revived at their grave. They respawn at the next wave.",
+		id: "hardcore",
+		label: "Hardcore",
+		short: "No revives",
+	},
+	{
+		description: "Every credit you pick up is worth twice the Renown XP.",
+		id: "double_xp",
+		label: "Double XP",
+		short: "2x XP from credits",
+	},
+];
+
+export const PLAYLISTS: readonly PlaylistDefinition[] = [
+	{
+		accent: "red",
+		cadence: "weekly",
+		cadenceLabel: "New routes every Tuesday",
+		description:
+			"Full MvM missions. Hold the hatch through every wave, beat the boss wave and race the clock for five stars.",
+		durationLabel: "35-50 min",
+		id: "missions",
+		label: "Missions",
+		maxPlayers: 10,
+		minPlayers: 1,
+		mode: "rift",
+		rules: [
+			"Every wave of the mission, boss wave included",
+			"Stars from your clear time",
+			"Credits are Renown XP",
+		],
+		slotHours: 0,
+		tagline: "Five routes a week",
+		xpMultiplier: 1,
+	},
+	{
+		accent: "blue",
+		cadence: "daily",
+		cadenceLabel: "New maps every day",
+		description:
+			"Endless waves with no bomb. Ammo never runs out and health comes back out of combat. Go as deep as you can.",
+		durationLabel: "Endless",
+		id: "expeditions",
+		label: "Expeditions",
+		maxPlayers: 10,
+		minPlayers: 1,
+		mode: "expedition",
+		rules: [
+			"Waves never end",
+			"Unlimited ammo, regen out of combat",
+			"Stars for every 10 waves",
+		],
+		slotHours: 0,
+		tagline: "How deep can you go?",
+		xpMultiplier: 1,
+	},
+	{
+		accent: "gold",
+		cadence: "slot",
+		cadenceLabel: "New map every 2 hours",
+		description:
+			"Jump straight into the last three waves of a mission, boss included, with one random modifier. Ten minutes, all action.",
+		durationLabel: "8-12 min",
+		id: "blitz",
+		label: "Blitz",
+		maxPlayers: 6,
+		minPlayers: 1,
+		mode: "rift",
+		rules: [
+			"Starts at the final three waves",
+			"One random modifier",
+			"Starting cash for the late waves",
+		],
+		slotHours: 2,
+		tagline: "Quick play",
+		xpMultiplier: 1.25,
+	},
+	{
+		accent: "green",
+		cadence: "daily",
+		cadenceLabel: "New modifiers every day",
+		description:
+			"Advanced and Expert missions with two daily modifiers stacked on top. The hardest thing on the board, and it pays 1.5x XP.",
+		durationLabel: "40-60 min",
+		id: "elite",
+		label: "Elite Ops",
+		maxPlayers: 10,
+		minPlayers: 3,
+		mode: "rift",
+		rules: [
+			"Advanced and Expert missions only",
+			"Two modifiers, new every day",
+			"1.5x Renown XP",
+		],
+		slotHours: 0,
+		tagline: "For full squads",
+		xpMultiplier: 1.5,
+	},
+];
+
+export const PLAYLIST_IDS: readonly PlaylistId[] = PLAYLISTS.map(
+	(playlist) => playlist.id
+);
+
+const HOUR_MS = 3_600_000;
+const BLITZ_MODIFIER_POOL: readonly ModifierId[] = [
+	"glass_cannon",
+	"elite_surge",
+	"low_gravity",
+	"bloodlust",
+	"double_xp",
+];
+const ELITE_MODIFIER_POOL: readonly ModifierId[] = [
+	"glass_cannon",
+	"elite_surge",
+	"low_gravity",
+	"bloodlust",
+	"hardcore",
+];
+
+export function isPlaylistId(value: unknown): value is PlaylistId {
+	return (
+		typeof value === "string" &&
+		(PLAYLIST_IDS as readonly string[]).includes(value)
+	);
+}
+
+export function isModifierId(value: unknown): value is ModifierId {
+	return (
+		typeof value === "string" && MODIFIERS.some((entry) => entry.id === value)
+	);
+}
+
+export function playlistById(id: PlaylistId): PlaylistDefinition {
+	const playlist = PLAYLISTS.find((entry) => entry.id === id);
+	if (!playlist) {
+		throw new Error(`Unknown playlist: ${id}`);
+	}
+	return playlist;
+}
+
+export function modifierById(id: ModifierId): ModifierDefinition {
+	const modifier = MODIFIERS.find((entry) => entry.id === id);
+	if (!modifier) {
+		throw new Error(`Unknown modifier: ${id}`);
+	}
+	return modifier;
+}
+
+/** Start and end of the playlist window that contains `date`. */
+export function playlistWindowBounds(
+	playlist: PlaylistDefinition,
+	date: Date,
+	operation: OperationConfig = DEFAULT_OPERATION_CONFIG
+): { endsAt: Date; startsAt: Date } {
+	const now = date.getTime();
+	if (playlist.cadence === "slot") {
+		const slotMs = Math.max(1, playlist.slotHours) * HOUR_MS;
+		const start = Math.floor(now / slotMs) * slotMs;
+		return { endsAt: new Date(start + slotMs), startsAt: new Date(start) };
+	}
+	const resetHour = Math.min(23, Math.max(0, operation.dailyResetHourUtc));
+	let start = Date.UTC(
+		date.getUTCFullYear(),
+		date.getUTCMonth(),
+		date.getUTCDate(),
+		resetHour
+	);
+	if (start > now) {
+		start -= DAY_MS;
+	}
+	if (playlist.cadence === "daily") {
+		return { endsAt: new Date(start + DAY_MS), startsAt: new Date(start) };
+	}
+	const resetDay = ((Math.trunc(operation.weeklyResetDayUtc) % 7) + 7) % 7;
+	const daysSinceReset = (new Date(start).getUTCDay() - resetDay + 7) % 7;
+	start -= daysSinceReset * DAY_MS;
+	return { endsAt: new Date(start + 7 * DAY_MS), startsAt: new Date(start) };
+}
+
+function candidateWaves(candidate: RotationCandidate): number {
+	return candidate.kind === "aot"
+		? candidate.route.waves
+		: candidate.mission.waves;
+}
+
+function candidatePopfile(candidate: RotationCandidate): string {
+	return candidate.kind === "aot"
+		? candidate.route.popfile
+		: candidate.mission.popfile;
+}
+
+function candidateTitle(candidate: RotationCandidate): string {
+	return candidate.kind === "aot"
+		? candidate.route.label
+		: candidate.mission.name;
+}
+
+function playlistEntry(
+	playlistId: PlaylistId,
+	candidate: RotationCandidate,
+	mode: "rift" | "expedition",
+	contractId: string | null,
+	startWave: number
+): PlaylistEntry {
+	const mapId = rotationCandidateMapId(candidate);
+	const mapLabel = findMapById(mapId)?.label ?? mapId;
+	const waves = mode === "expedition" ? null : candidateWaves(candidate);
+	const popfile = candidatePopfile(candidate);
+	let subtitle = `${waves} waves · ${mapLabel}`;
+	if (mode === "expedition") {
+		subtitle = `Endless · ${mapLabel}`;
+	} else if (startWave > 1 && waves) {
+		subtitle = `Waves ${startWave}-${waves} · ${mapLabel}`;
+	}
+	return {
+		aotRouteId: candidate.kind === "aot" ? candidate.route.id : null,
+		contractId,
+		difficulty: candidate.kind === "stock" ? candidate.mission.difficulty : null,
+		id: `${playlistId}:${popfile}`,
+		mapId,
+		mapLabel,
+		mode,
+		popfile,
+		startWave,
+		subtitle,
+		title: mode === "expedition" ? mapLabel : candidateTitle(candidate),
+		waves,
+	};
+}
+
+function pickModifiers(
+	pool: readonly ModifierId[],
+	index: number,
+	count: number
+): readonly ModifierId[] {
+	const picked: ModifierId[] = [];
+	const wanted = Math.min(count, pool.length);
+	for (let step = 0; picked.length < wanted && step < pool.length * 4; step++) {
+		const modifier = cycleItem(pool, index * 3 + step * 2 + step * step);
+		if (!picked.includes(modifier)) {
+			picked.push(modifier);
+		}
+	}
+	return picked;
+}
+
+function playlistWindowAt(
+	playlist: PlaylistDefinition,
+	date: Date,
+	config: RenownAdminConfig
+): PlaylistWindow {
+	const { endsAt, startsAt } = playlistWindowBounds(
+		playlist,
+		date,
+		config.operation
+	);
+	const candidates = configuredRotationCandidates(config);
+	let entries: readonly PlaylistEntry[] = [];
+	let modifiers: readonly ModifierId[] = [];
+	let key = startsAt.toISOString();
+	if (playlist.id === "missions") {
+		const count = Math.min(
+			5,
+			Math.max(1, Math.trunc(config.operation.weeklyMissionCount))
+		);
+		entries = pickDistinctCandidates(
+			candidates,
+			weeklyIndex(startsAt),
+			count
+		).map((candidate, index) =>
+			playlistEntry(
+				"missions",
+				candidate,
+				"rift",
+				createWeeklyRotationFromCandidate(
+					candidate,
+					startsAt,
+					index,
+					config,
+					count
+				).mission.id,
+				1
+			)
+		);
+		key = weekKey(startsAt);
+	} else if (playlist.id === "expeditions") {
+		const count = Math.min(
+			2,
+			Math.max(1, Math.trunc(config.operation.dailyExpeditionCount))
+		);
+		entries = pickDistinctCandidates(candidates, dayIndex(startsAt), count).map(
+			(candidate) =>
+				playlistEntry(
+					"expeditions",
+					candidate,
+					"expedition",
+					createDailyRotationFromCandidate(
+						candidate,
+						startsAt,
+						"expedition",
+						config
+					).contract.id,
+					1
+				)
+		);
+		key = dateKey(startsAt);
+	} else if (playlist.id === "blitz") {
+		const pool = candidates.filter(
+			(candidate) => candidateWaves(candidate) >= 4
+		);
+		const usable = pool.length > 0 ? pool : candidates;
+		const slot = Math.floor(
+			startsAt.getTime() / (Math.max(1, playlist.slotHours) * HOUR_MS)
+		);
+		entries = pickDistinctCandidates(usable, slot * 7, 2).map((candidate) =>
+			playlistEntry(
+				"blitz",
+				candidate,
+				"rift",
+				null,
+				Math.max(1, candidateWaves(candidate) - 2)
+			)
+		);
+		modifiers = pickModifiers(BLITZ_MODIFIER_POOL, slot, 1);
+		key = `slot-${slot}`;
+	} else {
+		const hard = candidates.filter(
+			(candidate) =>
+				candidate.kind === "stock" &&
+				(candidate.mission.difficulty === "advanced" ||
+					candidate.mission.difficulty === "expert")
+		);
+		const usable = hard.length > 0 ? hard : candidates;
+		entries = pickDistinctCandidates(usable, weeklyIndex(startsAt) * 3, 3).map(
+			(candidate) => playlistEntry("elite", candidate, "rift", null, 1)
+		);
+		modifiers = pickModifiers(ELITE_MODIFIER_POOL, dayIndex(startsAt), 2);
+		key = dateKey(startsAt);
+	}
+	return {
+		endsAt: endsAt.toISOString(),
+		entries,
+		key,
+		modifiers,
+		startsAt: startsAt.toISOString(),
+	};
+}
+
+function enabledPlaylists(
+	config: RenownAdminConfig
+): readonly PlaylistDefinition[] {
+	const enabled = config.enabledPlaylistIds?.filter(isPlaylistId);
+	if (!enabled || enabled.length === 0) {
+		return PLAYLISTS;
+	}
+	return PLAYLISTS.filter((playlist) => enabled.includes(playlist.id));
+}
+
+/** The current and next window of every enabled playlist. */
+export function getPlaylistStates(
+	date: Date,
+	config?: Partial<RenownAdminConfig>
+): readonly PlaylistState[] {
+	const resolved = resolveAdminConfig(config);
+	return enabledPlaylists(resolved).map((playlist) => {
+		const current = playlistWindowAt(playlist, date, resolved);
+		const next = playlistWindowAt(playlist, new Date(current.endsAt), resolved);
+		return { current, next, playlist };
+	});
+}
+
+export function getPlaylistState(
+	playlistId: PlaylistId,
+	date: Date,
+	config?: Partial<RenownAdminConfig>
+): PlaylistState {
+	const resolved = resolveAdminConfig(config);
+	const playlist = playlistById(playlistId);
+	const current = playlistWindowAt(playlist, date, resolved);
+	const next = playlistWindowAt(playlist, new Date(current.endsAt), resolved);
+	return { current, next, playlist };
+}
+
+/**
+ * The map a server on `playlistId` should load after the current one. The
+ * popfile is the exact match (one map can host several missions); the map id
+ * is the fallback. An unknown or out-of-window map starts the window over.
+ */
+export function getPlaylistNextMap(
+	playlistId: PlaylistId,
+	date: Date,
+	current: { mapId?: string | null; popfile?: string | null } = {},
+	config?: Partial<RenownAdminConfig>
+): PlaylistNextMap {
+	const state = getPlaylistState(playlistId, date, config);
+	const entries = state.current.entries;
+	let index = current.popfile
+		? entries.findIndex((entry) => entry.popfile === current.popfile)
+		: -1;
+	if (index < 0 && current.mapId) {
+		index = entries.findIndex((entry) => entry.mapId === current.mapId);
+	}
+	const entry = cycleItem(entries, index + 1);
+	const doubled = state.current.modifiers.includes("double_xp") ? 2 : 1;
+	return {
+		entry,
+		modifiers: state.current.modifiers,
+		mode: entry.mode,
+		playlistId,
+		windowEndsAt: state.current.endsAt,
+		xpMultiplier: state.playlist.xpMultiplier * doubled,
+	};
+}

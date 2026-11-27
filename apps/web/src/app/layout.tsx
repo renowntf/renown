@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Roboto_Condensed } from "next/font/google";
 
 import "../index.css";
+import "../playlist-picker.css";
 import Providers from "@/components/providers";
 
 const geistSans = Geist({

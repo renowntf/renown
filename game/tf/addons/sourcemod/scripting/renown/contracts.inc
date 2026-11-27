@@ -492,7 +492,7 @@ void ApplyContractProgress(int client, int contract, int amount)
         }
         GrantContractRewards(client, contract);
         SavePlayerState(client);
-        PrintToChat(client, "[Renown] Contract complete: %s", g_ContractDisplayNames[contract]);
+        RenownChat(client, "Contract complete: {value}%s{reset}.", g_ContractDisplayNames[contract]);
     }
     else
     {
@@ -577,7 +577,7 @@ void GrantContractRewards(int client, int contract)
     // the sole XP source and tokens are earned from play, not a paid pass.
     if (g_ContractRewardCosmetic[contract][0] != '\0')
     {
-        PrintToChat(client, "[Renown] Cosmetic unlocked: %s", g_ContractRewardCosmetic[contract]);
+        RenownChat(client, "Unlocked {value}%s{reset}.", g_ContractRewardCosmetic[contract]);
     }
 }
 

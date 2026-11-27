@@ -76,11 +76,20 @@ void HandleRenownGameEvent(Event event, const char[] name)
     if (StrEqual(name, "mvm_mission_complete", false))
     {
         FinishRenownRun(true);
+        OnRenownPlaylistRunEnded();
         return;
     }
     if (StrEqual(name, "mvm_wave_failed", false))
     {
+        // TF2 respawns everyone when it resets the wave.
+        ReleaseRenownHardcoreLock(false);
         FinishRenownRun(false);
+        // An Expedition has no checkpoint: a wipe ends the run. A Mission
+        // retries the wave, so it keeps the map.
+        if (g_Mode == Mode_Expedition)
+        {
+            OnRenownPlaylistRunEnded();
+        }
         return;
     }
     if (StrEqual(name, "mvm_bomb_reset_by_player", false) || StrEqual(name, "mvm_bomb_deploy_reset_by_player", false))
@@ -138,7 +147,51 @@ void EventPlayerSpawn(Event event)
         }
         ApplyEnemyHealthVision(client);
         QueueRenownWeaponImprintApplication(client);
+        QueueRenownGreeting(client);
+        QueueRenownPlaylistNotice(client);
+        // Blitz: if TF2 reset the mission to wave 1 while the server sat
+        // empty, move it back to the playlist's start wave.
+        TryRenownPlaylistStartWaveJump();
     }
+}
+
+#define RENOWN_GREETING_DELAY 4.0
+
+// Keyed by user ID, which survives a map change but not a reconnect, so the
+// greeting comes once per connection.
+int g_RenownGreetedUserId[MAXPLAYERS + 1];
+int g_RenownGreetPendingUserId[MAXPLAYERS + 1];
+
+void QueueRenownGreeting(int client)
+{
+    if (!IsRenownPlayer(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red))
+    {
+        return;
+    }
+    int userId = GetClientUserId(client);
+    if (g_RenownGreetedUserId[client] == userId || g_RenownGreetPendingUserId[client] == userId)
+    {
+        return;
+    }
+    g_RenownGreetPendingUserId[client] = userId;
+    CreateTimer(RENOWN_GREETING_DELAY, Timer_RenownGreeting, userId, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_RenownGreeting(Handle timer, any userId)
+{
+    int client = GetClientOfUserId(userId);
+    if (client < 1 || client > MaxClients || g_RenownGreetPendingUserId[client] != userId)
+    {
+        return Plugin_Stop;
+    }
+    g_RenownGreetPendingUserId[client] = 0;
+    if (!IsRenownPlayer(client))
+    {
+        return Plugin_Stop;
+    }
+    g_RenownGreetedUserId[client] = userId;
+    RenownChat(client, "This is {value}Renown{reset}: co-op MvM where your career, contracts and tokens carry over. Type {value}!renown{reset} for the menu.");
+    return Plugin_Stop;
 }
 
 void EventPlayerDeath(Event event)
@@ -151,6 +204,8 @@ void EventPlayerDeath(Event event)
     }
 
     HandleObjectiveBotKill(attacker, event);
+    int deathFlags = event.GetInt("death_flags");
+    ApplyRenownBloodlustKill(attacker, victim, deathFlags);
     if (IsThreatClient(victim))
     {
         RenownTier tier = GetThreatTier(victim);
@@ -176,13 +231,26 @@ void EventPlayerDeath(Event event)
     if (IsRenownPlayer(victim))
     {
         AddStat(victim, Stat_Deaths, 1);
-        if (g_Mode == Mode_Expedition)
+        if (RenownModifierActive(Modifier_Hardcore))
         {
-            GetClientAbsOrigin(victim, g_GraveOrigins[victim]);
-            g_GraveOrigins[victim][2] += 8.0;
-            g_RespawnAtGrave[victim] = true;
+            // No grave and no revive marker: the merc is out until the wave
+            // ends. A Dead Ringer feign is not a death.
+            g_RespawnAtGrave[victim] = false;
+            if ((deathFlags & RENOWN_DEATHFLAG_DEADRINGER) == 0)
+            {
+                OnRenownHardcoreDeath(victim);
+            }
         }
-        CreateTimer(0.2, Timer_EnsureReviveMarker, GetClientUserId(victim), TIMER_FLAG_NO_MAPCHANGE);
+        else
+        {
+            if (g_Mode == Mode_Expedition)
+            {
+                GetClientAbsOrigin(victim, g_GraveOrigins[victim]);
+                g_GraveOrigins[victim][2] += 8.0;
+                g_RespawnAtGrave[victim] = true;
+            }
+            CreateTimer(0.2, Timer_EnsureReviveMarker, GetClientUserId(victim), TIMER_FLAG_NO_MAPCHANGE);
+        }
     }
     if (IsObjectiveBot(victim))
     {
@@ -237,7 +305,7 @@ void EventMvmPickupCurrency(Event event)
     // record, while the creditsCollected stat remains exclusive to the picker.
     AddStat(picker, Stat_CreditsCollected, currency);
     AddPlayerXp(picker, currency);
-    int support = RoundToFloor(float(currency) * 0.10);
+    int support = ApplyRenownPlaylistXpMultiplier(RoundToFloor(float(currency) * 0.10));
     for (int client = 1; client <= MaxClients; client++)
     {
         if (client == picker || !IsRenownPlayer(client) || !IsPlayerAlive(client) || GetClientTeam(client) != GetClientTeam(picker))
@@ -263,10 +331,16 @@ void EventMvmBeginWave(Event event)
         ResolveRenownMission(g_CurrentMission, sizeof(g_CurrentMission));
         SanitizeRunIdentifier(g_CurrentMission, sizeof(g_CurrentMission));
     }
-    int wave = event.GetInt("wave", event.GetInt("wave_index", 0));
-    if (wave > 0)
+    // RefreshRenownMvmContext read the 1-based wave from the objective
+    // resource. The event only has the 0-based wave_index, so it is the
+    // fallback for when that resource is missing.
+    if (ReadRenownMvmCurrentWave() < 1)
     {
-        g_Wave = wave;
+        int waveIndex = event.GetInt("wave_index", -1);
+        if (waveIndex >= 0)
+        {
+            g_Wave = waveIndex + 1;
+        }
     }
     if (g_Wave < 1)
     {
@@ -281,10 +355,13 @@ void EventMvmBeginWave(Event event)
     char waveAnnouncement[128];
     FormatEx(waveAnnouncement, sizeof(waveAnnouncement), "WAVE %d INCOMING\nPick up credits for XP\nWatch for tiered arrivals", g_Wave);
     ShowRenownAnnouncement(waveAnnouncement);
+    AnnounceRenownPlaylistWave();
 }
 
 void EventMvmWaveComplete()
 {
+    // Hardcore: everyone who went down this wave comes back now.
+    ReleaseRenownHardcoreLock(true);
     RefreshRenownMvmContext();
     if (g_Wave < 1)
     {
@@ -323,6 +400,7 @@ void EventMvmWaveComplete()
     if (g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves())
     {
         FinishRenownRun(true);
+        OnRenownPlaylistRunEnded();
     }
     else if (g_Mode == Mode_Expedition)
     {

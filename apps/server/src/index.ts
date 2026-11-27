@@ -10,6 +10,7 @@ import type {
 	PlayerStats,
 	PortalBootstrap,
 	PortalPersonal,
+	PlaylistId,
 	PortalSnapshot,
 	ProfileSnapshot,
 	ProgressionSnapshot,
@@ -25,8 +26,13 @@ import {
 	DEFAULT_SEASON,
 	DEFAULT_STATS,
 	getCasualProgression,
+	getPlaylistNextMap,
+	getPlaylistStates,
 	getPortalSnapshot,
+	isPlaylistId,
+	MODIFIERS,
 	normalizeAdminContract,
+	PLAYLIST_IDS,
 	SPELL_SHOP_ITEMS,
 } from "@renown/game-data";
 import {
@@ -114,6 +120,21 @@ const matchQuerySchema = z
 		runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
 	})
 	.strict();
+const playlistIdSchema = z.enum(
+	PLAYLIST_IDS as unknown as [PlaylistId, ...PlaylistId[]]
+);
+const playlistServerQuerySchema = z
+	.object({
+		map: z
+			.string()
+			.regex(/^[a-z0-9_]{0,64}$/)
+			.optional(),
+		popfile: z
+			.string()
+			.regex(/^[a-z0-9_+.-]{0,96}$/)
+			.optional(),
+	})
+	.strict();
 const serverHeartbeatSchema = z
 	.object({
 		connectAddress: z
@@ -126,6 +147,7 @@ const serverHeartbeatSchema = z
 		missionId: z.string().max(96),
 		mode: z.enum(["rift", "expedition", "aot"]),
 		players: z.number().int().min(0).max(10),
+		playlistId: playlistIdSchema.optional(),
 		sequence: z.number().int().nonnegative(),
 		serverId: z.string().regex(/^[a-z0-9_-]{1,32}$/),
 		status: z.enum(["live", "starting", "quiet"]),
@@ -317,6 +339,7 @@ const adminConfigSchema = z
 			.array(z.string().regex(/^[a-z0-9_+.-]{1,96}$/))
 			.max(1024)
 			.default([]),
+		enabledPlaylistIds: z.array(playlistIdSchema).max(16).default([]),
 		featuredEvent: featuredEventSchema.nullable().default(null),
 		mapContracts: z
 			.record(
@@ -477,6 +500,7 @@ type StoredServerHeartbeat = {
 	missionId: string;
 	mode: "rift" | "expedition" | "aot";
 	players: number;
+	playlistId?: PlaylistId | null;
 	sequence: number;
 	serverId: string;
 	status: "live" | "starting" | "quiet";
@@ -936,6 +960,7 @@ type PublicActivityServer = {
 	members: Array<{ displayName: string; status: string }>;
 	mission: string;
 	mode: "rift" | "expedition" | "aot";
+	playlistId?: PlaylistId;
 	players: number;
 	status: "live" | "starting" | "quiet";
 };
@@ -971,6 +996,9 @@ async function readActivityServers(): Promise<PublicActivityServer[]> {
 				mode: heartbeat.mode,
 				players: heartbeat.players,
 				status: heartbeat.status,
+				...(isPlaylistId(heartbeat.playlistId)
+					? { playlistId: heartbeat.playlistId }
+					: {}),
 			});
 		}
 		for (const row of rows) {
@@ -1179,6 +1207,88 @@ app.get("/api/renown/portal", async (c) => {
 			: "public, max-age=30, stale-while-revalidate=60",
 		Vary: "Cookie",
 	});
+});
+
+// The playlist schedule: every playlist's current and next window. Public and
+// identical for every visitor, so shared caches may hold it briefly.
+app.get("/api/renown/playlists", async (c) => {
+	const config = await readRenownConfig();
+	return c.json(
+		{
+			generatedAt: new Date().toISOString(),
+			modifiers: MODIFIERS,
+			playlists: getPlaylistStates(new Date(), config),
+		},
+		200,
+		{ "Cache-Control": "public, max-age=30, stale-while-revalidate=60" }
+	);
+});
+
+// What a game server on a playlist should run now and load next. The plugin
+// calls it at every map start with its current map and popfile. Public: it
+// only exposes the schedule.
+app.get("/api/renown/playlists/:playlistId/server", async (c) => {
+	const playlistId = c.req.param("playlistId");
+	const parsed = playlistServerQuerySchema.safeParse({
+		map: c.req.query("map"),
+		popfile: c.req.query("popfile"),
+	});
+	if (!parsed.success) {
+		return c.json({ error: "Invalid playlist server query" }, 400);
+	}
+	const config = await readRenownConfig();
+	const now = new Date();
+	const state = isPlaylistId(playlistId)
+		? getPlaylistStates(now, config).find(
+				(entry) => entry.playlist.id === playlistId
+			)
+		: undefined;
+	if (!(state && isPlaylistId(playlistId))) {
+		return c.json({ error: "Unknown playlist" }, 404);
+	}
+	const map = parsed.data.map || null;
+	const popfile = parsed.data.popfile || null;
+	const entries = state.current.entries;
+	const current =
+		(popfile ? entries.find((entry) => entry.popfile === popfile) : undefined) ??
+		(map ? entries.find((entry) => entry.mapId === map) : undefined);
+	const next = getPlaylistNextMap(
+		playlistId,
+		now,
+		{
+			mapId: current?.mapId ?? map,
+			popfile: current?.popfile ?? popfile,
+		},
+		config
+	);
+	const endsAt = Date.parse(state.current.endsAt);
+	return c.json(
+		{
+			inWindow: Boolean(current),
+			mode: current?.mode ?? state.playlist.mode,
+			modifierCsv: state.current.modifiers.join(","),
+			modifiers: state.current.modifiers,
+			next: {
+				mapId: next.entry.mapId,
+				mode: next.entry.mode,
+				popfile: next.entry.popfile,
+				startWave: next.entry.startWave,
+				title: next.entry.title,
+			},
+			playlistId,
+			popfile: current?.popfile ?? null,
+			startWave: current?.startWave ?? 1,
+			title: current?.title ?? null,
+			windowEndsAt: state.current.endsAt,
+			windowEndsInSeconds: Math.max(
+				0,
+				Math.round((endsAt - now.getTime()) / 1000)
+			),
+			xpMultiplier: next.xpMultiplier,
+		},
+		200,
+		{ "Cache-Control": "no-store" }
+	);
 });
 
 app.get("/api/renown/leaderboards", async (c) => {
@@ -1705,6 +1815,7 @@ app.post("/api/renown/server-heartbeat", async (c) => {
 					missionId: parsed.data.missionId,
 					mode: parsed.data.mode,
 					players: parsed.data.players,
+					playlistId: parsed.data.playlistId ?? null,
 					sequence: parsed.data.sequence,
 					status: parsed.data.status,
 					syncedAt: new Date(parsed.data.syncedAt),
@@ -1862,6 +1973,7 @@ app.post("/api/renown/server-sync", async (c) => {
 						map: parsed.data.map,
 						missionId: parsed.data.run.missionId,
 						mode: parsed.data.mode,
+						playlistId: parsed.data.playlistId ?? null,
 						stars: parsed.data.run.stars,
 						stats: parsed.data.stats,
 						syncedAt: new Date(parsed.data.syncedAt),
@@ -1872,6 +1984,9 @@ app.post("/api/renown/server-sync", async (c) => {
 				},
 				{ upsert: true }
 			);
+			// Blitz starts at a late wave, so its waves and clear times are not
+			// comparable with full runs and stay off those leaderboards.
+			const rankedRun = parsed.data.playlistId !== "blitz";
 			const runFilter = {
 				mapId: parsed.data.map,
 				mode: parsed.data.mode,
@@ -1881,9 +1996,10 @@ app.post("/api/renown/server-sync", async (c) => {
 			const waveValue = parsed.data.run.wave;
 			const existingWave = await leaderboard.findOne(runFilter);
 			if (
-				!existingWave ||
-				typeof existingWave.value !== "number" ||
-				waveValue > existingWave.value
+				rankedRun &&
+				(!existingWave ||
+					typeof existingWave.value !== "number" ||
+					waveValue > existingWave.value)
 			) {
 				await leaderboard.updateOne(
 					runFilter,
@@ -1899,7 +2015,7 @@ app.post("/api/renown/server-sync", async (c) => {
 					{ upsert: true }
 				);
 			}
-			if (parsed.data.run.completed) {
+			if (rankedRun && parsed.data.run.completed) {
 				const missionFilter = {
 					mapId: parsed.data.map,
 					mode: parsed.data.mode,

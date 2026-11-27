@@ -1,7 +1,9 @@
 // A stand-in for apps/server during web development. It needs no MongoDB and
 // no secrets: every answer is example data built from @renown/game-data.
 //
-//   bun tools/dev-mock-api.ts                     signed out, two live servers
+//   bun tools/dev-mock-api.ts                     signed out, three example servers
+//                                                 (Missions and Blitz with open
+//                                                 slots, Expeditions full)
 //   MOCK_SIGNED_IN=1 bun tools/dev-mock-api.ts    signed in as an example merc
 //   MOCK_EMPTY=1 bun tools/dev-mock-api.ts        no servers, no records
 //   MOCK_DELAY_MS=800 bun tools/dev-mock-api.ts   slow answers
@@ -43,36 +45,62 @@ function bootstrap(): PortalBootstrap {
 	}
 	const mission = snapshot.dailyMission;
 	const expedition = snapshot.dailyExpeditions[0] ?? snapshot.today;
+	const playlist = (id: string) =>
+		snapshot.playlists.find((state) => state.playlist.id === id)?.current
+			.entries[0];
+	const missionEntry = playlist("missions");
+	const blitzEntry = playlist("blitz");
+	const expeditionEntry = playlist("expeditions");
 	return {
 		generatedAt: new Date().toISOString(),
 		snapshot: {
 			...snapshot,
 			activity: [
+				// Example servers only. 203.0.113.0/24 is a documentation range,
+				// so PLAY opens Steam but never reaches a real game server.
 				{
 					connectAddress: "203.0.113.10:27015",
-					id: "missions-chicago",
-					label: "Renown Missions | Chicago",
-					mapId: mission.map.id,
+					id: "example-missions-chicago",
+					label: "Example Missions | Chicago",
+					mapId: missionEntry?.mapId ?? mission.map.id,
 					maxPlayers: 6,
 					members: EXAMPLE_NAMES.slice(0, 4).map((displayName) => ({
 						displayName,
 						status: "In game",
 					})),
-					mission: mission.contract.title,
+					mission: missionEntry?.title ?? mission.contract.title,
 					mode: "rift",
 					players: 4,
+					playlistId: "missions",
+					status: "live",
+				},
+				{
+					connectAddress: "203.0.113.12:27015",
+					id: "example-blitz-chicago",
+					label: "Example Blitz | Chicago",
+					mapId: blitzEntry?.mapId ?? mission.map.id,
+					maxPlayers: 6,
+					members: EXAMPLE_NAMES.slice(4, 6).map((displayName) => ({
+						displayName,
+						status: "In game",
+					})),
+					mission: blitzEntry?.title ?? "Blitz",
+					mode: "rift",
+					players: 2,
+					playlistId: "blitz",
 					status: "live",
 				},
 				{
 					connectAddress: "203.0.113.11:27015",
-					id: "expeditions-chicago",
-					label: "Renown Expeditions | Chicago",
-					mapId: expedition.map.id,
+					id: "example-expeditions-chicago",
+					label: "Example Expeditions | Chicago",
+					mapId: expeditionEntry?.mapId ?? expedition.map.id,
 					maxPlayers: 6,
 					members: [],
 					mission: "Wave 14",
 					mode: "expedition",
 					players: 6,
+					playlistId: "expeditions",
 					status: "live",
 				},
 			],

@@ -2,10 +2,13 @@
 
 import { env } from "@renown/env/web";
 import type {
+	ActivityServer,
 	GameModeId,
 	LeaderboardEntry,
 	LeaderboardSnapshot,
 	PlayerStats,
+	PlaylistId,
+	PlaylistState,
 	PortalSnapshot,
 	ShopItem,
 	SpellId,
@@ -20,6 +23,7 @@ import {
 	findMapById,
 	getPortalSnapshot,
 	getSeasonLevelBadge,
+	isPlaylistId,
 	SPELLS,
 	TOKEN_RECIPES,
 } from "@renown/game-data";
@@ -28,9 +32,6 @@ import {
 	BarChart3,
 	Boxes,
 	CircleDollarSign,
-	Crosshair,
-	HeartPulse,
-	Infinity as InfinityIcon,
 	LockKeyhole,
 	Radio,
 	Shield,
@@ -51,7 +52,21 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
-import SteamSignInButton from "./steam-sign-in-button";
+import {
+	type ActivityStatus,
+	DEFAULT_PLAYLIST_ID,
+	entryMapSummary,
+	formatCountdown,
+	MAP_HERO_IMAGE_URLS,
+	mercsOnPlaylist,
+	PLAYLIST_ICONS,
+	PlaylistPicker,
+	playlistRoute,
+	useClock,
+	useHydrated,
+	usePlaylists,
+} from "./playlist-picker";
+import SteamSignInButton, { steamSignInUrl } from "./steam-sign-in-button";
 
 type PortalTab =
 	| "portal"
@@ -182,20 +197,6 @@ const STAT_LABELS: Readonly<Record<StatKey, string>> = {
 };
 
 const numberFormatter = new Intl.NumberFormat("en-US");
-const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
-	cp_badlands: "/assets/maps/cp_badlands.png",
-	cp_foundry: "/assets/maps/cp_foundry.png",
-	ctf_2fort: "/assets/maps/ctf_2fort.png",
-	koth_viaduct: "/assets/maps/koth_viaduct.png",
-	mvm_bigrock: "/assets/maps/mvm_bigrock.png",
-	mvm_coaltown: "/assets/maps/mvm_coaltown.png",
-	mvm_decoy: "/assets/maps/mvm_decoy.png",
-	mvm_ghost_town: "/assets/maps/mvm_ghost_town.png",
-	mvm_mannhattan: "/assets/maps/mvm_mannhattan.png",
-	mvm_mannworks: "/assets/maps/mvm_mannworks.png",
-	mvm_rottenburg: "/assets/maps/mvm_rottenburg.png",
-	pl_upward: "/assets/maps/pl_upward.png",
-};
 const CLASS_TOKEN_ICON_URLS: Readonly<Record<string, string>> = {
 	demoman: "/assets/tf2/class-demoman.png",
 	engineer: "/assets/tf2/class-engineer.png",
@@ -370,16 +371,6 @@ function StarRating({
 			))}
 		</span>
 	);
-}
-
-function ModeGlyph({ mode }: { mode: GameModeId }) {
-	if (mode === "rift") {
-		return <Zap aria-hidden="true" />;
-	}
-	if (mode === "expedition") {
-		return <InfinityIcon aria-hidden="true" />;
-	}
-	return <Crosshair aria-hidden="true" />;
 }
 
 function ContractRow({
@@ -576,330 +567,27 @@ function PassDialog({
 	);
 }
 
-function RotationCountdown({ resetHourUtc = 0 }: { resetHourUtc?: number }) {
-	const [remaining, setRemaining] = useState(0);
-	useEffect(() => {
-		function update() {
-			const now = new Date();
-			const next = new Date(now);
-			next.setUTCHours(resetHourUtc, 0, 0, 0);
-			if (next.getTime() <= now.getTime()) {
-				next.setUTCDate(next.getUTCDate() + 1);
-			}
-			setRemaining(Math.max(0, next.getTime() - now.getTime()));
-		}
-		update();
-		const interval = window.setInterval(update, 1000);
-		return () => window.clearInterval(interval);
-	}, [resetHourUtc]);
-	const totalSeconds = Math.floor(remaining / 1000);
-	const hours = Math.floor(totalSeconds / 3600);
-	const minutes = Math.floor((totalSeconds % 3600) / 60);
-	const seconds = totalSeconds % 60;
-	return (
-		<div
-			aria-label="Time until the next daily rotation"
-			className="rotation-countdown"
-			role="timer"
-		>
-			<span>NEXT ROTATION</span>
-			<strong>
-				{String(hours).padStart(2, "0")}:{String(minutes).padStart(2, "0")}:
-				{String(seconds).padStart(2, "0")}
-			</strong>
-			<small>UTC</small>
-		</div>
-	);
-}
-
-function rotationId(
-	rotation:
-		| PortalSnapshot["dailyExpeditions"][number]
-		| PortalSnapshot["weeklyMissions"][number]
-): string {
-	if (rotation.aotRoute) {
-		return rotation.aotRoute.id;
-	}
-	return "contract" in rotation ? rotation.contract.id : rotation.mission.id;
-}
-
-type RotationOffer =
-	| PortalSnapshot["dailyExpeditions"][number]
-	| PortalSnapshot["weeklyMissions"][number];
-
-function RotationOfferBoard({
-	mode,
-	onRouteChange,
-	onModeChange,
-	onQueue,
-	queueState,
-	selectedRouteId,
-	snapshot,
-}: {
-	mode: GameModeId;
-	onModeChange: (mode: GameModeId) => void;
-	onRouteChange: (routeId: string) => void;
-	onQueue: () => void;
-	queueState: boolean;
-	selectedRouteId: string | null;
-	snapshot: PortalSnapshot;
-}) {
-	const expeditions = snapshot.dailyExpeditions;
-	const missions = snapshot.weeklyMissions;
-	const allMissions = [snapshot.dailyMission, ...missions];
-	const selectedExpedition = expeditions.find(
-		(rotation) => rotationId(rotation) === selectedRouteId
-	);
-	const selectedMission = allMissions.find(
-		(rotation) => rotationId(rotation) === selectedRouteId
-	);
-	const selected =
-		selectedExpedition ??
-		selectedMission ??
-		(mode === "expedition" ? expeditions[0] : snapshot.dailyMission) ??
-		snapshot.dailyMission;
-	const selectedContract =
-		"contract" in selected ? selected.contract : selected.mission;
-	const selectedId = rotationId(selected);
-	const selectedTitle =
-		selected.mode === "expedition"
-			? selected.map.label
-			: (selected.aotRoute?.label ?? selectedContract.title);
-	const selectedDescription = playerFacingText(
-		selected.aotRoute?.description ?? selectedContract.description
-	);
-	const selectedImage =
-		MAP_HERO_IMAGE_URLS[selected.map.id] ?? MAP_HERO_IMAGE_URLS.mvm_mannworks;
-	const activeMercs = snapshot.activity.reduce(
-		(total, server) => total + server.players,
-		0
-	);
-	const mercCapacity = snapshot.activity.reduce(
-		(total, server) => total + server.maxPlayers,
-		0
-	);
-	const openSlots = snapshot.activity.reduce(
-		(total, server) => total + Math.max(0, server.maxPlayers - server.players),
-		0
-	);
-	const starRequirement =
-		selected.mode === "expedition"
-			? "Go deeper to earn more stars"
-			: `1★ clear · 5★ fastest ${selected.aotRoute?.waves ?? 8}-wave time`;
-	function choose(rotation: RotationOffer, nextMode: GameModeId) {
-		onModeChange(nextMode);
-		onRouteChange(rotationId(rotation));
-	}
-	function offerTitle(offer: RotationOffer): string {
-		if (offer.mode === "expedition") {
-			return offer.map.label;
-		}
-		return (
-			offer.aotRoute?.label ??
-			("mission" in offer ? offer.mission.title : offer.contract.title)
-		);
-	}
-	function offerSubtitle(offer: RotationOffer): string {
-		const waves = offer.aotRoute?.waves ?? 8;
-		return offer.mode === "expedition"
-			? "Infinite waves"
-			: `${waves} waves · ${offer.map.label}`;
-	}
-	function renderOfferCard(
-		offer: RotationOffer,
-		label: string,
-		index: number,
-		nextMode: GameModeId
-	) {
-		const offerId = rotationId(offer);
-		const image =
-			MAP_HERO_IMAGE_URLS[offer.map.id] ?? MAP_HERO_IMAGE_URLS.mvm_mannworks;
-		return (
-			<button
-				aria-pressed={selectedId === offerId}
-				className={`rotation-offer-card rotation-offer-card--${offer.mode === "expedition" ? "expedition" : "mission"} ${selectedId === offerId ? "is-selected" : ""}`}
-				key={`${offerId}-${index}`}
-				onClick={() => choose(offer, nextMode)}
-				type="button"
-			>
-				<Image
-					alt=""
-					className="rotation-offer-card__image"
-					fill
-					sizes="(max-width: 760px) 80vw, 220px"
-					src={image}
-				/>
-				<span className="rotation-offer-card__shade" />
-				<span className="rotation-offer-card__copy">
-					<small>{label}</small>
-					<strong>{offerTitle(offer)}</strong>
-					<span>{offerSubtitle(offer)}</span>
-				</span>
-			</button>
-		);
-	}
-	return (
-		<section
-			aria-label="Daily and weekly operation offers"
-			className="panel rotation-offer-panel rotation-browser"
-			data-testid="rotation-offer-board"
-		>
-			<div className="rotation-browser__hero">
-				<Image
-					alt=""
-					className="rotation-browser__hero-image"
-					fill
-					priority
-					sizes="(max-width: 760px) 100vw, 1080px"
-					src={selectedImage}
-				/>
-				<div className="rotation-browser__hero-shade" />
-				<div className="rotation-browser__hero-topline">
-					<span
-						className={`rotation-browser__mode rotation-browser__mode--${selected.mode}`}
-					>
-						<ModeGlyph mode={selected.mode} />
-						{selected.mode === "expedition" ? "EXPEDITION" : "MISSION"}
-					</span>
-					<span className="rotation-browser__season">
-						SEASON 0 · OPERATION BOARD
-					</span>
-				</div>
-				<div className="rotation-browser__hero-copy">
-					<span className="eyebrow">
-						{selected.mode === "expedition"
-							? "TODAY'S EXPEDITION"
-							: "OPERATION 0 · ROTATION LIVE"}
-					</span>
-					<h2>{selectedTitle}</h2>
-					<p>{selectedDescription}</p>
-					<div className="rotation-browser__facts">
-						<span>{selected.map.label}</span>
-						<span>
-							{selected.mode === "expedition"
-								? "∞ waves"
-								: `${selected.aotRoute?.waves ?? 8} waves`}
-						</span>
-						<span>
-							<Star aria-hidden="true" /> {starRequirement}
-						</span>
-					</div>
-				</div>
-			</div>
-			<div className="rotation-browser__body">
-				<div className="rotation-browser__section-head">
-					<div>
-						<div className="eyebrow">CHOOSE YOUR OPERATION</div>
-						<h3>Available today and this week</h3>
-					</div>
-					<span className="section-counter">CLICK A CARD TO VIEW DETAILS</span>
-				</div>
-				<div className="rotation-offer-section rotation-offer-section--rail">
-					<div className="eyebrow">TODAY · EXPEDITIONS</div>
-					<div className="rotation-offer-grid">
-						{expeditions.map((offer, index) =>
-							renderOfferCard(
-								offer,
-								`EXPEDITION 0${index + 1}`,
-								index,
-								"expedition"
-							)
-						)}
-					</div>
-				</div>
-				<div className="rotation-offer-section rotation-offer-section--rail">
-					<div className="eyebrow">TODAY · MISSION</div>
-					<div className="rotation-offer-grid rotation-offer-grid--daily">
-						{renderOfferCard(snapshot.dailyMission, "DAILY MISSION", 0, "rift")}
-					</div>
-				</div>
-				<div className="rotation-offer-section rotation-offer-section--rail">
-					<div className="eyebrow">
-						THIS WEEK · {Math.min(5, missions.length)} MISSIONS
-					</div>
-					<div className="rotation-offer-grid rotation-offer-grid--weekly">
-						{missions
-							.slice(0, 5)
-							.map((offer, index) =>
-								renderOfferCard(offer, `WEEKLY 0${index + 1}`, index, "rift")
-							)}
-					</div>
-				</div>
-				<section
-					aria-label="Selected operation details"
-					className="rotation-selection"
-					data-testid="rotation-selection"
-				>
-					<div className="rotation-selection__title">
-						<div className="eyebrow">
-							SELECTED{" "}
-							{selected.mode === "expedition" ? "EXPEDITION" : "MISSION"}
-						</div>
-						<h3>{selectedTitle}</h3>
-						<p>{selected.map.label}</p>
-					</div>
-					<div className="rotation-selection__fact">
-						<span>STAR REQUIREMENT</span>
-						<strong>{starRequirement}</strong>
-					</div>
-					<div className="rotation-selection__fact">
-						<span>CONTRACT</span>
-						<strong>{selectedContract.title}</strong>
-						<small>{playerFacingText(selectedContract.description)}</small>
-					</div>
-					<div className="rotation-selection__fact">
-						<span>REWARD</span>
-						<strong>{rewardSummary(selectedContract.reward)}</strong>
-					</div>
-					<div className="rotation-selection__action">
-						<span className="eyebrow">SERVER STATUS</span>
-						<strong>
-							{snapshot.activity.length > 0
-								? `${activeMercs}/${mercCapacity} mercs · ${openSlots} slots open`
-								: "NO SERVERS ONLINE"}
-						</strong>
-						<button
-							className={`queue-button ${queueState ? "is-queued" : ""}`}
-							data-testid="queue-button"
-							onClick={onQueue}
-							type="button"
-						>
-							{queueState ? "CANCEL SEARCH" : "FIND MATCH"}
-						</button>
-					</div>
-				</section>
-			</div>
-		</section>
-	);
-}
-
 function PortalView({
-	onRouteChange,
+	activityStatus,
+	connecting,
+	now,
+	onJoin,
+	onSelectPlaylist,
+	playlists,
+	selectedPlaylistId,
 	snapshot,
-	mode,
-	onModeChange,
-	selectedRouteId,
-	queueState,
-	onQueue,
 }: {
+	activityStatus: ActivityStatus;
+	connecting: string | null;
+	now: number;
+	onJoin: (server: ActivityServer) => void;
+	onSelectPlaylist: (id: PlaylistId) => void;
+	playlists: readonly PlaylistState[];
+	selectedPlaylistId: PlaylistId;
 	snapshot: PortalSnapshot;
-	mode: GameModeId;
-	onModeChange: (mode: GameModeId) => void;
-	onRouteChange: (routeId: string) => void;
-	queueState: boolean;
-	onQueue: () => void;
-	selectedRouteId: string | null;
 }) {
 	return (
 		<div className="portal-screen">
-			<div className="page-heading">
-				<div>
-					<h1>Operations</h1>
-				</div>
-				<RotationCountdown
-					resetHourUtc={snapshot.operationConfig.dailyResetHourUtc}
-				/>
-			</div>
 			{snapshot.featuredEvent.multiplier > 1 ? (
 				<section
 					aria-label="Featured random bonus event"
@@ -935,13 +623,14 @@ function PortalView({
 					</div>
 				</section>
 			) : null}
-			<RotationOfferBoard
-				mode={mode}
-				onModeChange={onModeChange}
-				onQueue={onQueue}
-				onRouteChange={onRouteChange}
-				queueState={queueState}
-				selectedRouteId={selectedRouteId}
+			<PlaylistPicker
+				activityStatus={activityStatus}
+				connecting={connecting}
+				now={now}
+				onJoin={onJoin}
+				onSelectPlaylist={onSelectPlaylist}
+				playlists={playlists}
+				selectedId={selectedPlaylistId}
 				snapshot={snapshot}
 			/>
 		</div>
@@ -2368,23 +2057,31 @@ function ContractsView({
 }
 
 function Tf2MenuButton({
+	accent,
 	active = false,
+	badge,
 	detail,
 	icon: Icon,
 	label,
 	onClick,
+	testId,
 }: {
+	accent?: string;
 	active?: boolean;
+	badge?: string;
 	detail?: string;
 	icon: typeof Radio;
 	label: string;
 	onClick: () => void;
+	testId?: string;
 }) {
 	return (
 		<div className="tf2-menu-button-shadow">
 			<button
 				aria-current={active ? "page" : undefined}
-				className={`tf2-menu-button ${active ? "is-active" : ""}`}
+				className={`tf2-menu-button ${active ? "is-active" : ""} ${accent ? "tf2-menu-button--playlist" : ""}`}
+				data-accent={accent}
+				data-testid={testId}
 				onClick={onClick}
 				type="button"
 			>
@@ -2395,51 +2092,78 @@ function Tf2MenuButton({
 					<strong>{label}</strong>
 					{detail ? <small>{detail}</small> : null}
 				</span>
+				{badge ? <span className="tf2-menu-button__badge">{badge}</span> : null}
 			</button>
 		</div>
 	);
 }
 
 function Tf2MenuHome({
+	activityStatus,
+	now,
 	onOpenPortal,
+	playlists,
+	ready,
 	snapshot,
 }: {
+	activityStatus: ActivityStatus;
+	now: number | null;
 	onOpenPortal: () => void;
+	playlists: readonly PlaylistState[];
+	ready: boolean;
 	snapshot: PortalSnapshot;
 }) {
 	const onlinePlayers = snapshot.activity.reduce(
 		(total, server) => total + server.players,
 		0
 	);
+	const liveServers = snapshot.activity.length;
+	let mercStatus = "No servers up";
+	if (activityStatus === "loading" && liveServers === 0) {
+		mercStatus = "Checking servers";
+	} else if (activityStatus === "error" && liveServers === 0) {
+		mercStatus = "Server list unreachable";
+	} else if (liveServers > 0) {
+		mercStatus = `${onlinePlayers} mercs · ${liveServers} server${liveServers === 1 ? "" : "s"}`;
+	}
+	const soonest =
+		now === null
+			? undefined
+			: [...playlists].sort(
+					(a, b) => Date.parse(a.current.endsAt) - Date.parse(b.current.endsAt)
+				)[0];
 	return (
 		<section aria-labelledby="tf2-menu-home-title" className="tf2-menu-home">
-			<div className="tf2-menu-home__eyebrow">OPERATION 0 · ROTATION LIVE</div>
+			<div className="tf2-menu-home__eyebrow">SEASON 0 · PLAYLISTS LIVE</div>
 			<h1 id="tf2-menu-home-title">PLAY</h1>
 			<p>
-				Choose an operation, assemble your mercs, and turn every MvM credit into
+				Pick a playlist, join a server, turn robots into scrap and credits into
 				XP.
 			</p>
 			<div className="tf2-menu-home__status">
 				<span>
-					<strong>OPERATIONS TODAY</strong>
-					<small>
-						{snapshot.dailyExpeditions.length} Expeditions · 1 Mission
-					</small>
+					<strong>PLAYLISTS</strong>
+					<small>{ready ? `${playlists.length} playlists live` : " "}</small>
 				</span>
 				<span>
-					<strong>WEEKLY OPERATIONS</strong>
-					<small>{snapshot.weeklyMissions.length} Missions</small>
+					<strong>NEXT ROTATION</strong>
+					<small>
+						{soonest && now !== null
+							? `${soonest.playlist.label} in ${formatCountdown(Date.parse(soonest.current.endsAt) - now)}`
+							: " "}
+					</small>
 				</span>
 				<span>
 					<strong>MERC STATUS</strong>
-					<small>
-						{onlinePlayers > 0
-							? `${onlinePlayers} mercs online`
-							: "No live mercs"}
-					</small>
+					<small>{ready ? mercStatus : " "}</small>
 				</span>
 			</div>
-			<button className="tf2-start-button" onClick={onOpenPortal} type="button">
+			<button
+				className="tf2-start-button"
+				data-testid="find-a-game"
+				onClick={onOpenPortal}
+				type="button"
+			>
 				<span>FIND A GAME</span>
 			</button>
 		</section>
@@ -2449,6 +2173,7 @@ function Tf2MenuHome({
 type RenownPortalProps = {
 	initialMode?: GameModeId;
 	initialOpen?: boolean;
+	initialPlaylist?: PlaylistId;
 	initialTab?: PortalTab;
 };
 
@@ -2460,60 +2185,133 @@ const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
 	shop: "/mann-co",
 	stats: "/stats",
 };
-const MODE_ROUTES: Readonly<Record<GameModeId, Route>> = {
-	aot: "/play",
-	expedition: "/expeditions",
-	rift: "/play",
+const TAB_TITLES: Readonly<Record<PortalTab, string>> = {
+	contracts: "Contracts",
+	inventory: "Items",
+	loadout: "Loadout",
+	portal: "Play",
+	shop: "Mann Co. Store",
+	stats: "Stats",
 };
+
+type LocationState =
+	| { open: false }
+	| { open: true; playlist?: PlaylistId; tab: PortalTab };
+
+/** The menu state a URL stands for, so Back and Forward restore it. */
+function locationState(pathname: string): LocationState | null {
+	const path = pathname.replace(/\/+$/, "") || "/";
+	if (path === "/") {
+		return { open: false };
+	}
+	if (path === "/play") {
+		return { open: true, playlist: DEFAULT_PLAYLIST_ID, tab: "portal" };
+	}
+	if (path === "/expeditions") {
+		return { open: true, playlist: "expeditions", tab: "portal" };
+	}
+	const playMatch = path.match(/^\/play\/([a-z]+)$/);
+	if (playMatch && isPlaylistId(playMatch[1])) {
+		return { open: true, playlist: playMatch[1], tab: "portal" };
+	}
+	const tab = (Object.keys(TAB_ROUTES) as PortalTab[]).find(
+		(key) => key !== "portal" && TAB_ROUTES[key] === path
+	);
+	return tab ? { open: true, tab } : null;
+}
 
 export default function RenownPortal({
 	initialMode = "rift",
 	initialOpen = false,
+	initialPlaylist,
 	initialTab = "portal",
 }: RenownPortalProps = {}) {
 	const router = useRouter();
 	const { data: session, isPending: authPending } = authClient.useSession();
 	const isAuthenticated = Boolean(session?.user);
+	const hydrated = useHydrated();
+	const now = useClock();
 	const [tab, setTab] = useState<PortalTab>(initialTab);
-	const [mode, setMode] = useState<GameModeId>(initialMode);
-	const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+	const [playlistId, setPlaylistId] = useState<PlaylistId>(
+		initialPlaylist ??
+			(initialMode === "expedition" ? "expeditions" : DEFAULT_PLAYLIST_ID)
+	);
 	const [snapshot, setSnapshot] = useState<PortalSnapshot>(() =>
 		getPortalSnapshot(new Date())
 	);
+	const [activityStatus, setActivityStatus] =
+		useState<ActivityStatus>("loading");
+	const [connecting, setConnecting] = useState<string | null>(null);
 	const [inventory, setInventory] = useState<TokenInventory>({});
-	const [queueState, setQueueState] = useState(false);
 	const [spellShards, setSpellShards] = useState(snapshot.profile.spellShards);
 	const [spellSlot, setSpellSlot] = useState<WeaponSlot>("primary");
 	const [ownedSpellItems, setOwnedSpellItems] = useState<Set<string>>(
 		() => new Set(snapshot.profile.ownedSpellItems)
 	);
 	const [showRoute, setShowRoute] = useState(
-		initialOpen || initialTab !== "portal" || initialMode !== "rift"
+		initialOpen ||
+			initialTab !== "portal" ||
+			initialMode !== "rift" ||
+			initialPlaylist !== undefined
 	);
 	const [passDialog, setPassDialog] = useState<PassDialogKind | null>(null);
+	const playlists = usePlaylists(snapshot, now);
+	// Menu changes update the URL in place: the whole menu is one component,
+	// so a Next.js navigation would only remount it and refetch everything.
+	function go(url: Route, title: string, replace = false) {
+		if (window.location.pathname !== url) {
+			if (replace) {
+				window.history.replaceState(null, "", url);
+			} else {
+				window.history.pushState(null, "", url);
+			}
+		}
+		document.title = `renown.tf - ${title}`;
+	}
 	function openHome() {
 		setTab("portal");
 		setShowRoute(false);
-		router.push("/");
+		go("/", "Portal");
+	}
+	function openPlaylist(id: PlaylistId, replace = false) {
+		setPlaylistId(id);
+		setTab("portal");
+		setShowRoute(true);
+		go(playlistRoute(id), "Play", replace);
 	}
 	function openPortal() {
-		setTab("portal");
-		setSelectedRouteId(null);
-		setShowRoute(true);
-		router.push("/play");
+		openPlaylist(playlistId);
 	}
 	function openTab(nextTab: PortalTab) {
+		if (nextTab === "portal") {
+			openPortal();
+			return;
+		}
 		setTab(nextTab);
 		setShowRoute(true);
-		router.push(TAB_ROUTES[nextTab]);
+		go(TAB_ROUTES[nextTab], TAB_TITLES[nextTab]);
 	}
-	function openMode(nextMode: GameModeId) {
-		setMode(nextMode);
-		setSelectedRouteId(null);
-		setTab("portal");
-		setShowRoute(true);
-		router.push(MODE_ROUTES[nextMode]);
-	}
+	useEffect(() => {
+		function syncFromLocation() {
+			const state = locationState(window.location.pathname);
+			if (!state) {
+				return;
+			}
+			if (!state.open) {
+				setTab("portal");
+				setShowRoute(false);
+				return;
+			}
+			setTab(state.tab);
+			if (state.playlist) {
+				setPlaylistId(state.playlist);
+			}
+			setShowRoute(true);
+		}
+		syncFromLocation();
+		window.addEventListener("popstate", syncFromLocation);
+		return () => window.removeEventListener("popstate", syncFromLocation);
+	}, []);
 	useEffect(() => {
 		const controller = new AbortController();
 		async function load() {
@@ -2527,12 +2325,18 @@ export default function RenownPortal({
 					}
 				);
 				if (!response.ok) {
+					setActivityStatus((status) =>
+						status === "ready" ? status : "error"
+					);
 					return;
 				}
 				const next = (await response.json()) as PortalSnapshot;
 				if (next.featuredModes && next.today && next.week && next.progression) {
 					setSnapshot(next);
 					setSpellShards(next.progression.spellShards);
+					if (Array.isArray(next.activity)) {
+						setActivityStatus("ready");
+					}
 				}
 				const leaderboardResponses = await Promise.all(
 					LEADERBOARD_SCOPES.map(async (scope) => {
@@ -2562,21 +2366,6 @@ export default function RenownPortal({
 					}
 					return { ...current, leaderboards };
 				});
-				const activityResponse = await fetch(
-					new URL("/api/renown/activity", env.NEXT_PUBLIC_SERVER_URL),
-					{ cache: "no-store", signal: controller.signal }
-				);
-				if (activityResponse.ok) {
-					const activity = (await activityResponse.json()) as {
-						servers?: PortalSnapshot["activity"];
-					};
-					if (activity.servers) {
-						setSnapshot((current) => ({
-							...current,
-							activity: activity.servers ?? current.activity,
-						}));
-					}
-				}
 				if (isAuthenticated) {
 					const profileResponse = await fetch(
 						new URL("/api/renown/profile", env.NEXT_PUBLIC_SERVER_URL),
@@ -2596,27 +2385,76 @@ export default function RenownPortal({
 				}
 			} catch (error) {
 				if (error instanceof Error && error.name === "AbortError") {
+					return;
 				}
+				setActivityStatus((status) => (status === "ready" ? status : "error"));
 			}
 		}
 		void load();
 		return () => controller.abort();
 	}, [isAuthenticated]);
+	// The live server list: fetched at once, then every 30 seconds while the
+	// tab is visible, so the PLAY button never points at a stale server.
+	useEffect(() => {
+		const controller = new AbortController();
+		async function refreshActivity() {
+			if (document.visibilityState === "hidden") {
+				return;
+			}
+			try {
+				const response = await fetch(
+					new URL("/api/renown/activity", env.NEXT_PUBLIC_SERVER_URL),
+					{ cache: "no-store", signal: controller.signal }
+				);
+				if (!response.ok) {
+					throw new Error(`activity ${response.status}`);
+				}
+				const activity = (await response.json()) as {
+					servers?: PortalSnapshot["activity"];
+				};
+				if (Array.isArray(activity.servers)) {
+					const servers = activity.servers;
+					setSnapshot((current) => ({ ...current, activity: servers }));
+					setActivityStatus("ready");
+				}
+			} catch (error) {
+				if (error instanceof Error && error.name === "AbortError") {
+					return;
+				}
+				setActivityStatus((status) => (status === "ready" ? status : "error"));
+			}
+		}
+		void refreshActivity();
+		const interval = window.setInterval(refreshActivity, 30_000);
+		document.addEventListener("visibilitychange", refreshActivity);
+		return () => {
+			controller.abort();
+			window.clearInterval(interval);
+			document.removeEventListener("visibilitychange", refreshActivity);
+		};
+	}, []);
+	useEffect(() => {
+		if (!connecting) {
+			return;
+		}
+		const timeout = window.setTimeout(() => setConnecting(null), 12_000);
+		return () => window.clearTimeout(timeout);
+	}, [connecting]);
 	useEffect(() => {
 		if (!showRoute) {
 			return;
 		}
 		function closeOnEscape(event: KeyboardEvent) {
-			if (event.key !== "Escape") {
+			if (event.key !== "Escape" || document.querySelector(".pass-dialog")) {
 				return;
 			}
 			setTab("portal");
 			setShowRoute(false);
-			router.push("/");
+			go("/", "Portal");
 		}
 		window.addEventListener("keydown", closeOnEscape);
 		return () => window.removeEventListener("keydown", closeOnEscape);
-	}, [router, showRoute]);
+	}, [showRoute]);
 	useEffect(() => {
 		if (!passDialog) {
 			return;
@@ -2629,20 +2467,13 @@ export default function RenownPortal({
 		window.addEventListener("keydown", closeOnEscape);
 		return () => window.removeEventListener("keydown", closeOnEscape);
 	}, [passDialog]);
-	function queue() {
-		if (queueState) {
-			setQueueState(false);
-			toast.success("Match search cancelled");
+	function join(server: ActivityServer) {
+		if (!server.connectAddress || server.players >= server.maxPlayers) {
+			toast.error("That server has no open slot any more");
 			return;
 		}
-		const server = snapshot.activity.find(
-			(entry) => entry.players < entry.maxPlayers && entry.connectAddress
-		);
-		if (!server) {
-			toast.error("No live Renown server is reporting an open slot");
-			return;
-		}
-		setQueueState(true);
+		setConnecting(server.id);
+		toast.success(`Opening TF2 to join ${server.label}`);
 		window.location.href = `steam://connect/${server.connectAddress}`;
 	}
 	async function buySpell(item: SpellShopItem, slot: WeaponSlot) {
@@ -2693,10 +2524,12 @@ export default function RenownPortal({
 	const seasonBadge = getSeasonLevelBadge(snapshot.progression.seasonLevel);
 	return (
 		<main
-			className={`renown-app renown-app--${snapshot.seasonalTheme.id}`}
+			className={`renown-app renown-app--${hydrated ? snapshot.seasonalTheme.id : "foundry"}`}
 			data-testid="renown-portal"
 		>
-			<div className="tf2-menu-screen">
+			<div
+				className={`tf2-menu-screen ${showRoute ? "tf2-menu-screen--route-open" : ""}`}
+			>
 				<header className="tf2-brand-lockup">
 					<div className="tf2-brand-lockup__row">
 						<button
@@ -2725,22 +2558,34 @@ export default function RenownPortal({
 				</header>
 
 				<nav aria-label="Renown main menu" className="tf2-menu-rail">
-					<section aria-labelledby="tf2-play-label" className="tf2-menu-group">
+					<section
+						aria-labelledby="tf2-play-label"
+						className="tf2-menu-group tf2-menu-group--play"
+					>
 						<h2 id="tf2-play-label">PLAY</h2>
-						<Tf2MenuButton
-							active={tab === "portal" && showRoute && mode === "rift"}
-							detail={snapshot.week.map.label}
-							icon={Zap}
-							label="MISSIONS"
-							onClick={() => openMode("rift")}
-						/>
-						<Tf2MenuButton
-							active={tab === "portal" && showRoute && mode === "expedition"}
-							detail={snapshot.today.map.label}
-							icon={InfinityIcon}
-							label="EXPEDITIONS"
-							onClick={() => openMode("expedition")}
-						/>
+						{playlists.map((state) => {
+							const mercs = mercsOnPlaylist(
+								snapshot.activity,
+								state.playlist.id
+							);
+							return (
+								<Tf2MenuButton
+									accent={state.playlist.accent}
+									active={
+										tab === "portal" &&
+										showRoute &&
+										playlistId === state.playlist.id
+									}
+									badge={hydrated && mercs > 0 ? `${mercs} ON` : undefined}
+									detail={hydrated ? entryMapSummary(state) : " "}
+									icon={PLAYLIST_ICONS[state.playlist.id]}
+									key={state.playlist.id}
+									label={state.playlist.label.toUpperCase()}
+									onClick={() => openPlaylist(state.playlist.id)}
+									testId={`rail-playlist-${state.playlist.id}`}
+								/>
+							);
+						})}
 					</section>
 
 					<section
@@ -2775,7 +2620,7 @@ export default function RenownPortal({
 						aria-labelledby="tf2-record-label"
 						className="tf2-menu-group"
 					>
-						<h2 id="tf2-record-label">OPERATION RECORD</h2>
+						<h2 id="tf2-record-label">SERVICE RECORD</h2>
 						<Tf2MenuButton
 							active={tab === "stats"}
 							detail="Global finder / recent matches"
@@ -2807,7 +2652,7 @@ export default function RenownPortal({
 					) : null}
 					{showRoute ? (
 						<div
-							aria-label={`Renown ${tab === "portal" ? "operation browser" : tab}`}
+							aria-label={`Renown ${tab === "portal" ? "playlists" : tab}`}
 							aria-modal="true"
 							className="tf2-route-window"
 							role="dialog"
@@ -2821,18 +2666,24 @@ export default function RenownPortal({
 								</button>
 							</div>
 							<div className="tf2-route-window__body renown-content">
-								{tab === "portal" ? (
+								{hydrated && now !== null ? null : (
+									<div aria-live="polite" className="pl-loading" role="status">
+										LOADING PLAYLISTS
+									</div>
+								)}
+								{hydrated && now !== null && tab === "portal" ? (
 									<PortalView
-										mode={mode}
-										onModeChange={setMode}
-										onQueue={queue}
-										onRouteChange={setSelectedRouteId}
-										queueState={queueState}
-										selectedRouteId={selectedRouteId}
+										activityStatus={activityStatus}
+										connecting={connecting}
+										now={now}
+										onJoin={join}
+										onSelectPlaylist={(id) => openPlaylist(id, true)}
+										playlists={playlists}
+										selectedPlaylistId={playlistId}
 										snapshot={snapshot}
 									/>
 								) : null}
-								{tab === "loadout" ? (
+								{hydrated && tab === "loadout" ? (
 									<LoadoutView
 										authenticated={isAuthenticated}
 										inventory={inventory}
@@ -2840,21 +2691,23 @@ export default function RenownPortal({
 										snapshot={snapshot}
 									/>
 								) : null}
-								{tab === "inventory" ? (
+								{hydrated && tab === "inventory" ? (
 									<InventoryView
 										authenticated={isAuthenticated}
 										inventory={inventory}
 										snapshot={snapshot}
 									/>
 								) : null}
-								{tab === "stats" ? <StatsView snapshot={snapshot} /> : null}
-								{tab === "contracts" ? (
+								{hydrated && tab === "stats" ? (
+									<StatsView snapshot={snapshot} />
+								) : null}
+								{hydrated && tab === "contracts" ? (
 									<ContractsView
 										authenticated={isAuthenticated}
 										snapshot={snapshot}
 									/>
 								) : null}
-								{tab === "shop" ? (
+								{hydrated && tab === "shop" ? (
 									<ShopView
 										authenticated={isAuthenticated}
 										onBuySpell={buySpell}
@@ -2868,7 +2721,14 @@ export default function RenownPortal({
 							</div>
 						</div>
 					) : (
-						<Tf2MenuHome onOpenPortal={openPortal} snapshot={snapshot} />
+						<Tf2MenuHome
+							activityStatus={activityStatus}
+							now={now}
+							onOpenPortal={openPortal}
+							playlists={playlists}
+							ready={hydrated}
+							snapshot={snapshot}
+						/>
 					)}
 				</section>
 
@@ -2876,7 +2736,7 @@ export default function RenownPortal({
 					<button
 						aria-label="Open notifications"
 						className="tf2-mail-button"
-						onClick={() => toast.info("No new operation notices")}
+						onClick={() => toast.info("No new notices from Mann Co.")}
 						type="button"
 					>
 						<Radio aria-hidden="true" />
@@ -3064,39 +2924,66 @@ export default function RenownPortal({
 				</div>
 
 				<footer className="tf2-footer">
-					<button
-						className="tf2-footer__button"
-						onClick={() => {
-							authClient.signOut({
-								fetchOptions: {
-									onSuccess: () => {
-										router.push("/");
-									},
-								},
-							});
-						}}
-						type="button"
-					>
-						<span>✣</span> LOG OUT
-					</button>
-					<div className="tf2-footer__icons">
-						<button onClick={() => openTab("stats")} type="button">
-							<Trophy aria-hidden="true" />
-						</button>
-						<button onClick={() => openTab("inventory")} type="button">
-							<BadgeCheck aria-hidden="true" />
-						</button>
+					{isAuthenticated ? (
 						<button
-							onClick={() => toast.info("Announcements are clear")}
+							className="tf2-footer__button"
+							onClick={() => {
+								authClient.signOut({
+									fetchOptions: {
+										onSuccess: () => {
+											toast.success("Signed out");
+											router.refresh();
+										},
+									},
+								});
+							}}
+							type="button"
+						>
+							<span>✣</span> LOG OUT
+						</button>
+					) : (
+						<button
+							className="tf2-footer__button"
+							disabled={hydrated && authPending}
+							onClick={() => window.location.assign(steamSignInUrl())}
+							type="button"
+						>
+							<span>✣</span>{" "}
+							{hydrated && authPending ? "CHECKING STEAM" : "SIGN IN"}
+						</button>
+					)}
+					<div className="tf2-footer__icons">
+						<button
+							aria-label="Play"
+							onClick={openPortal}
+							title="Play"
 							type="button"
 						>
 							<Radio aria-hidden="true" />
 						</button>
 						<button
-							onClick={() => toast.info("No new operation notices")}
+							aria-label="Stats and leaderboards"
+							onClick={() => openTab("stats")}
+							title="Stats and leaderboards"
 							type="button"
 						>
-							<HeartPulse aria-hidden="true" />
+							<Trophy aria-hidden="true" />
+						</button>
+						<button
+							aria-label="Contracts"
+							onClick={() => openTab("contracts")}
+							title="Contracts"
+							type="button"
+						>
+							<Target aria-hidden="true" />
+						</button>
+						<button
+							aria-label="Items"
+							onClick={() => openTab("inventory")}
+							title="Items"
+							type="button"
+						>
+							<BadgeCheck aria-hidden="true" />
 						</button>
 					</div>
 					<button

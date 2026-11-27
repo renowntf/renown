@@ -39,6 +39,8 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
+      # Server-rendered pages read the API over the private network.
+      RENOWN_INTERNAL_API_URL: ${RENOWN_INTERNAL_API_URL:-http://server:3000}
     networks: [renown]
 
 volumes:

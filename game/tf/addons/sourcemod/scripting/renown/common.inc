@@ -48,6 +48,19 @@ enum RenownTier
     Tier_Count,
 };
 
+// Playlist modifiers, in the same order as the API's modifier ids. The live
+// set is a bitmask so every hot path can test it without a string compare.
+enum RenownModifier
+{
+    Modifier_GlassCannon,
+    Modifier_EliteSurge,
+    Modifier_LowGravity,
+    Modifier_Bloodlust,
+    Modifier_Hardcore,
+    Modifier_DoubleXp,
+    Modifier_Count,
+};
+
 enum RenownDropKind
 {
     Drop_ClassToken,
@@ -286,6 +299,19 @@ Handle g_RandomEventTimer;
 Handle g_SpellTimer;
 Handle g_SkeletonTimer;
 int g_TopdownCamera[MAXPLAYERS + 1];
+
+// Set by playlist.inc from the API at map start and cleared at map end.
+// Without a playlist every modifier is off and the multiplier is 1.
+int g_RenownModifierBits;
+float g_RenownPlaylistXpMultiplier = 1.0;
+// First wave this run was started at. Blitz jumps straight to a late wave,
+// and star ratings scale by the waves actually played.
+int g_RunStartWave = 1;
+
+bool RenownModifierActive(RenownModifier modifier)
+{
+    return (g_RenownModifierBits & (1 << view_as<int>(modifier))) != 0;
+}
 
 int g_ContractCount;
 char g_ContractIds[RENOWN_MAX_CONTRACTS][64];

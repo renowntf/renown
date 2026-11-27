@@ -13,6 +13,7 @@ renown.tf is a TF2-inspired co-op portal and SourceMod game mode. The browser is
 
 ## Gameplay rules
 
+- Four playlists sit on the Play screen, each with its own rotation timer: Missions (weekly routes), Expeditions (daily endless maps), Blitz (final three waves plus one modifier, new every 2 hours) and Elite Ops (Advanced/Expert missions with two daily modifiers, 1.5x XP). Each game server runs one playlist through `renown_playlist` and asks `GET /api/renown/playlists/<id>/server` what to load. See `apps/fumadocs/content/docs/game-modes.mdx`.
 - Missions are map-specific weekly MvM-style jobs with eight waves and a boss cache. `rift` is only the internal compatibility ID.
 - Expeditions are endless waves with no bomb objective. An invisible Player Destruction flag can teleport to a random merc as pressure. Ammo is unlimited and health regenerates after the merc has been out of damage for a short period.
 - Attack on Teufort is an AOT route family inside the Missions and Expeditions

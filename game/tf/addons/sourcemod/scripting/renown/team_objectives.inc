@@ -101,7 +101,7 @@ void SpawnObjectiveEngineer()
         TeleportEntity(bot, origin, NULL_VECTOR, NULL_VECTOR);
     }
     SetEntityRenderColor(bot, 219, 164, 65, 255);
-    PrintToChatAll("[Renown] Protect the Engineer. Keep them alive while they clear the lane.");
+    RenownChatAll("An Engineer is entering the lane. Keep them alive.");
     ShowRenownAnnouncement("TEAM OBJECTIVE\nProtect the Engineers\nA Civilian replacement is entering the lane");
 }
 
@@ -145,7 +145,7 @@ void HandleObjectiveBotDeath(int client)
                 KickClient(client, "Renown objective protector down");
             }
             g_ObjectiveNextRespawn = GetGameTime() + 4.0;
-            PrintToChatAll("[Renown] An Engineer is down. Another protector will arrive soon.");
+            RenownChatAll("{error}An Engineer is down.{reset} Another one is on the way.");
             ShowRenownAnnouncement("TEAM OBJECTIVE\nEngineer down\nAnother Civilian protector will arrive soon");
             return;
         }
