@@ -1,6 +1,9 @@
 services:
   mongo:
     image: mongo:8
+    # Login is required. The users live in the data volume, not in this file.
+    # See "Database login" in infra/dokploy/README.md.
+    command: ["mongod", "--auth"]
     restart: unless-stopped
     # Keep container logs small: three files of 10 MB at most.
     logging:

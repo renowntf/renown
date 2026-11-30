@@ -21,7 +21,7 @@ Compose file so builds and runtime containers receive the same values.
 Required server variables include:
 
 ```text
-DATABASE_URL=mongodb://mongo:27017/renown
+DATABASE_URL=mongodb://renown:<app password>@mongo:27017/renown
 BETTER_AUTH_SECRET=<32+ random characters>
 BETTER_AUTH_URL=https://api.renown.tf
 RENOWN_WEB_URL=https://renown.tf
@@ -39,6 +39,40 @@ Set the matching `renown_api_url`, `renown_sync_url`, `renown_sync_token`, and
 the server-specific `renown_server_id` in each TF2 server's private
 `cfg/sourcemod/renown.cfg`. The CI FTP deploy uses the checked-in Missions and
 Expeditions profiles to keep those IDs and public connection addresses distinct.
+
+## Database login
+
+MongoDB runs with `--auth`, so every connection needs a user and a password.
+The users are stored in the `renown-mongo` volume, not in the Compose file:
+
+- `renown` in the `renown` database, role `readWrite` on `renown`. The server
+  logs in as this user through `DATABASE_URL`.
+- `root` in the `admin` database, role `root`. For backups and maintenance only.
+
+On the production host the passwords are in
+`/etc/dokploy/renown/secrets/mongo.env` (readable by root only). To open a
+shell as the admin user:
+
+```sh
+docker exec -it --env-file /etc/dokploy/renown/secrets/mongo.env renown-vxlumx-mongo-1 \
+  sh -c 'mongosh -u "$MONGO_ROOT_USER" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin'
+```
+
+On a new, empty volume MongoDB lets a local shell in the container create the
+first user without a password. Create both users once, then set `DATABASE_URL`:
+
+```sh
+docker exec -it <mongo container> mongosh
+```
+
+```js
+db.getSiblingDB("admin").createUser({ user: "root", pwd: passwordPrompt(), roles: [{ role: "root", db: "admin" }] });
+db.getSiblingDB("admin").auth("root", passwordPrompt());
+db.getSiblingDB("renown").createUser({ user: "renown", pwd: passwordPrompt(), roles: [{ role: "readWrite", db: "renown" }] });
+```
+
+Use passwords made of letters and digits only (for example
+`openssl rand -hex 24`), so they need no escaping inside `DATABASE_URL`.
 
 ## First-time host setup
 
