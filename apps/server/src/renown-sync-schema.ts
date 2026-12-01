@@ -23,7 +23,9 @@ export const renownSyncPayloadSchema = z
 			.max(128),
 		map: z.string().regex(/^[a-z0-9_]{1,64}$/),
 		mode: z.enum(["rift", "expedition", "aot"]),
-		playlistId: z.enum(["missions", "expeditions", "blitz", "elite"]).optional(),
+		playlistId: z
+			.enum(["missions", "expeditions", "blitz", "elite"])
+			.optional(),
 		run: z
 			.object({
 				completed: z.boolean(),
