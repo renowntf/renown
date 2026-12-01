@@ -493,7 +493,9 @@ export default function RenownPortal({
 				spellShards?: number;
 			} | null;
 			if (!response.ok || typeof result?.spellShards !== "number") {
-				throw new Error(result?.error ?? "Sign in with Steam to keep this spell");
+				throw new Error(
+					result?.error ?? "Sign in with Steam to keep this spell"
+				);
 			}
 			setSpellShards(result.spellShards);
 			setOwnedSpellItems(new Set(result.ownedSpellItems ?? [item.id]));

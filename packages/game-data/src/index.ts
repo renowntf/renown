@@ -2767,7 +2767,8 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 		short: "Higher threat tiers, more loot",
 	},
 	{
-		description: "Gravity drops to 40%. Rocket and sticky jumps go much further.",
+		description:
+			"Gravity drops to 40%. Rocket and sticky jumps go much further.",
 		id: "low_gravity",
 		label: "Low Gravity",
 		short: "40% gravity",
@@ -2999,7 +3000,8 @@ function playlistEntry(
 	return {
 		aotRouteId: candidate.kind === "aot" ? candidate.route.id : null,
 		contractId,
-		difficulty: candidate.kind === "stock" ? candidate.mission.difficulty : null,
+		difficulty:
+			candidate.kind === "stock" ? candidate.mission.difficulty : null,
 		id: `${playlistId}:${popfile}`,
 		mapId,
 		mapLabel,
