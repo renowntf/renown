@@ -1,0 +1,26 @@
+---
+title: Host a server
+description: Run a Renown server with one-click Alchemy hosting, or set one up yourself.
+---
+
+There are two ways to run a Renown server. Alchemy hosting will set one up for you in one click. Hosting it yourself works today and gives you full control of the machine.
+
+## Alchemy hosting (coming soon)
+
+Alchemy is a game server host. When its hosted plans launch, the portal at [renown.tf](https://renown.tf) shows a **Host a Renown server** button. It opens Alchemy with a Team Fortress 2 server for Renown already picked.
+
+Until then the button is hidden and there is nothing to sign up for.
+
+## Host it yourself
+
+These steps follow the server package in `game/tf` of the Renown repository. Its README has every detail.
+
+1. **Set up the game server.** Install a Team Fortress 2 dedicated server with MetaMod:Source and SourceMod 1.12. Start it with at least 32 player slots, so ten mercs and the robot waves have room.
+2. **Add the extensions.** Install `tf2attributes` and REST in Pawn (`sm-ripext`). REST in Pawn carries the signed sync, the server contract settings and the sign-in from the in-game portal. EntControl is optional; Renown ships its own navigation fallback.
+3. **Build the plugins.** From the repository root, run `bun run compile:tf2`. The built plugins land in `game/tf/addons/sourcemod/plugins`.
+4. **Upload the files.** Copy the plugins, configs, gamedata, translations and materials from `game/tf` to the same paths in your server's `tf` folder. Install the MvM maps and any Workshop maps your playlist uses, because the server stays on its current map when the next one is missing.
+5. **Connect it to the Renown API.** Copy `cfg/sourcemod/renown.cfg` and set `renown_api_url`, `renown_sync_url`, `renown_sync_token` and `renown_server_id`. Keep the token private. The API only accepts server ids on its own list with the matching token, so the people who run the API you connect to have to add your server first.
+6. **Pick a playlist.** Set `renown_playlist` to `missions`, `expeditions`, `blitz` or `elite` in `server.cfg` or in `renown.cfg`, not both. The API then sends the map, mode, modifiers and next map. See [Rotations](./rotations) for how the schedule works.
+7. **Restart and check.** Restart the server, then run `sm exts list` and `sm plugins list` in the server console and play one wave to make sure everything loads.
+
+For how the official Renown servers are built, checked and rolled out, see [Deployment](./deployment).

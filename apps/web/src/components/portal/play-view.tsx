@@ -35,6 +35,7 @@ import {
 	routeRule,
 	windowModifiers,
 } from "../playlist-data";
+import { HostServerButton } from "../host-server-button";
 import SteamSignInButton from "../steam-sign-in-button";
 import { FieldMap } from "./field-map";
 import {
@@ -142,6 +143,7 @@ function PlayAction({
 					{alternative.playlist.label} has open slots
 				</button>
 			) : null}
+			<HostServerButton />
 		</div>
 	);
 }

@@ -15,6 +15,11 @@ COPY packages packages
 RUN bun install --frozen-lockfile
 ARG NEXT_PUBLIC_SERVER_URL
 ENV NEXT_PUBLIC_SERVER_URL=${NEXT_PUBLIC_SERVER_URL}
+# Public values are baked into the build, so the hosting button needs them here.
+ARG NEXT_PUBLIC_ALCHEMY_HOSTING=0
+ARG NEXT_PUBLIC_ALCHEMY_URL=
+ENV NEXT_PUBLIC_ALCHEMY_HOSTING=${NEXT_PUBLIC_ALCHEMY_HOSTING}
+ENV NEXT_PUBLIC_ALCHEMY_URL=${NEXT_PUBLIC_ALCHEMY_URL}
 RUN node node_modules/turbo/bin/turbo run build --filter=web
 
 ENV NODE_ENV=production
