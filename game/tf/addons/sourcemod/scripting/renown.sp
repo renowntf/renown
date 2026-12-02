@@ -19,6 +19,7 @@
 #tryinclude <SteamWorks>
 #tryinclude <ripext>
 #tryinclude <tf2attributes>
+#tryinclude <tf_econ_data>
 #tryinclude <entcontrol>
 #tryinclude <navmesh>
 
@@ -44,6 +45,7 @@
 #include "renown/skeletons.inc"
 #include "renown/leaderboards.inc"
 #include "renown/sync.inc"
+#include "renown/loadout.inc"
 #include "renown/playlist.inc"
 #include "renown/ui.inc"
 #include "renown/menu.inc"
@@ -58,6 +60,13 @@ public Plugin myinfo =
     version = RENOWN_VERSION,
     url = RENOWN_WEB_URL,
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+    // Optional plugins may be missing; the natives they own are then unbound.
+    MarkRenownLoadoutNativesOptional();
+    return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
@@ -81,6 +90,7 @@ public void OnPluginStart()
     SetupNativeReviveSupport();
     LoadContracts();
     RegisterContractEventHooks();
+    InitRenownLoadoutReports();
     RegisterRenownCommands();
     CreateRenownTimers();
     for (int client = 1; client <= MaxClients; client++)

@@ -1,0 +1,24 @@
+---
+title: Merc loadouts
+description: What the API stores of a merc's TF2 loadout, and how a game server reports what a merc wears.
+---
+
+The site dresses each merc in the items they wear in TF2. The API keeps its own copy of that loadout, so a page never waits on Steam and a Steam outage never empties a profile.
+
+## What is stored
+
+MongoDB holds one document per merc in `renown_loadouts`, keyed by the SteamID64 with a unique index. It stores:
+
+- under `classes`, for each of the nine classes that has been seen, the worn items, where they were read (`source` is `game` or `steam`) and when (`seenAt`);
+- when Steam last answered (`steamFetchedAt`), whether it said the backpack is private (`steamPrivate`), and when a Steam read last failed (`steamFailedAt`);
+- when the merc last asked for a fresh read (`lastRefreshAt`).
+
+A worn item is its definition index, its loadout position (`primary`, `secondary`, `melee`, `pda`, `pda2`, `building`, `head`, `misc` or `misc2`), its quality and, when set, its paint (RED and BLU), unusual effect, killstreak tier, sheen, australium flag, style and custom name. No item IDs and no trade data are stored, so nothing here can identify or move an item.
+
+A write replaces only the classes it carries; every other class stays as stored. An answer's `fetchedAt` and `source` are those of the newest class write.
+
+## Game server reports
+
+When a merc's inventory is applied (`post_inventory_application`), the plugin reads the weapons and wearables of the class being played and posts them to `POST /api/renown/server-loadout`. The request needs the game server bearer token and a server ID from the allow-list, is checked against a strict schema and is capped at 16 KB. The API stores that one class with source `game` and never calls Steam for it.
+
+Positions come from `tf_econ_data`, item details from `tf2attributes`. Without `tf_econ_data` the plugin reports nothing, because a guessed position would dress the wrong slot. Bots and other fake clients are skipped. A class is posted at most once a minute per player, and only when its set changed; a change inside the minute is sent when the minute is over.

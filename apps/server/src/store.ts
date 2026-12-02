@@ -32,6 +32,7 @@ import {
 	type StoredServerProgress,
 	type StoredSpellLoadout,
 } from "./domain";
+import { LOADOUT_COLLECTION } from "./loadout-store";
 import { adminConfigSchema, type LeaderboardScope } from "./schemas";
 import { Database } from "./services/database";
 
@@ -404,7 +405,8 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 
 /**
  * Indexes for the public read paths (recent matches, live servers, ranked
- * leaderboards, a player's latest progress). The server creates them in the
+ * leaderboards, a player's latest progress, a merc's stored loadout, one
+ * document per SteamID64). The server creates them in the
  * background at start, so a slow database never delays the first answer.
  */
 export const ensureReadIndexes = Effect.gen(function* () {
@@ -429,6 +431,11 @@ export const ensureReadIndexes = Effect.gen(function* () {
 				db
 					.collection("renown_leaderboard_entries")
 					.createIndex({ scope: 1, value: -1, updatedAt: 1 })
+			),
+			database.run((db) =>
+				db
+					.collection(LOADOUT_COLLECTION)
+					.createIndex({ steamId: 1 }, { unique: true })
 			),
 		],
 		(createIndex) => createIndex,
