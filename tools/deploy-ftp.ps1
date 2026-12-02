@@ -13,6 +13,14 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Fail early with a readable message when the game server host is gone. The
+# FTP client otherwise reports only "The remote name could not be resolved"
+# from inside the first upload, which reads like a network blip.
+try {
+  [void][Net.Dns]::GetHostAddresses($FtpHost)
+} catch {
+  throw "The FTP host of this game server does not resolve in DNS, so the server was moved or cancelled. Set its *_FTP_HOST repository secret, and renown_public_address in the matching renown.*.cfg, to the new address."
+}
 if (-not $RotationOnly) {
   $repoRoot = Split-Path -Parent $PSScriptRoot
   $verifyRipext = Join-Path $PSScriptRoot "verify-ripext-runtime.ps1"
