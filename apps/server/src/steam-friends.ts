@@ -1,0 +1,247 @@
+import { env } from "@renown/env/server";
+import type { FriendsProblem, SteamFriendStatus } from "@renown/game-data";
+import { z } from "zod";
+
+// A player's Steam friends, from Steam's Web API. Renown asks Steam only for
+// the signed-in player, keeps the answer in memory for a few minutes and
+// never stores it. The Web API key stays on the server: it is in no log and
+// in no answer.
+
+const STEAM_API = "https://api.steampowered.com";
+const STEAM_ID = /^[0-9]{17}$/;
+/** Steam answers within this time or the list counts as unavailable. */
+const TIMEOUT_MS = 6000;
+/** A friends list is read again after this long. */
+const FRIENDS_TTL_MS = 300_000;
+/** A failed read is tried again after this long. */
+const PROBLEM_TTL_MS = 30_000;
+/** A friend's name, picture and status are read again after this long. */
+const SUMMARY_TTL_MS = 120_000;
+/** Steam takes this many ids in one GetPlayerSummaries call. */
+const SUMMARY_BATCH = 100;
+/** Above this many remembered entries the old ones are dropped. */
+const MEMORY = 5000;
+
+/** The hosts Steam serves avatars from. No other picture is passed on. */
+const AVATAR_HOSTS = new Set([
+	"avatars.akamai.steamstatic.com",
+	"avatars.cloudflare.steamstatic.com",
+	"avatars.fastly.steamstatic.com",
+	"avatars.steamstatic.com",
+	"steamcdn-a.akamaihd.net",
+]);
+
+/** A Steam avatar address, or null for anything else. */
+export function steamAvatar(value: unknown): string | null {
+	if (typeof value !== "string" || value.length > 512 || !URL.canParse(value)) {
+		return null;
+	}
+	const url = new URL(value);
+	return url.protocol === "https:" && AVATAR_HOSTS.has(url.hostname)
+		? url.toString()
+		: null;
+}
+
+export type FriendIds =
+	| { ids: readonly string[]; problem: null }
+	| { ids: readonly []; problem: FriendsProblem };
+
+export type FriendSummary = {
+	displayName: string;
+	image: string | null;
+	status: SteamFriendStatus;
+	steamId: string;
+};
+
+const friendListSchema = z.object({
+	friendslist: z.object({
+		friends: z.array(z.object({ steamid: z.string() })).max(5000),
+	}),
+});
+
+const summariesSchema = z.object({
+	response: z.object({
+		players: z
+			.array(
+				z.object({
+					avatarmedium: z.string().optional(),
+					gameid: z.string().optional(),
+					personaname: z.string().optional(),
+					personastate: z.number().optional(),
+					steamid: z.string(),
+				})
+			)
+			.max(SUMMARY_BATCH),
+	}),
+});
+
+const friendsOf = new Map<string, { at: number; value: FriendIds }>();
+const summaryOf = new Map<string, { at: number; value: FriendSummary }>();
+
+/** A clock that was set back must not make an old answer look new. */
+function isFresh(age: number, ttl: number): boolean {
+	return age >= 0 && age < ttl;
+}
+
+function forget<Value>(memory: Map<string, { at: number; value: Value }>) {
+	if (memory.size < MEMORY) {
+		return;
+	}
+	// Maps keep the order of insertion, so the first half is the older half.
+	let drop = memory.size / 2;
+	for (const key of memory.keys()) {
+		if (drop-- <= 0) {
+			break;
+		}
+		memory.delete(key);
+	}
+}
+
+/**
+ * One call to Steam. The address holds the Web API key, so a failure is
+ * reported as a status only and the address is never part of an error.
+ */
+async function askSteam(
+	path: string,
+	query: Record<string, string>
+): Promise<{ body: unknown; status: number }> {
+	const url = new URL(path, STEAM_API);
+	for (const [key, value] of Object.entries(query)) {
+		url.searchParams.set(key, value);
+	}
+	try {
+		const response = await fetch(url, {
+			headers: { Accept: "application/json" },
+			redirect: "error",
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		});
+		if (!response.ok) {
+			return { body: null, status: response.status };
+		}
+		return { body: await response.json(), status: response.status };
+	} catch {
+		return { body: null, status: 0 };
+	}
+}
+
+/**
+ * The Steam ids of a player's friends. Steam shows them only when the
+ * player's friends list is public.
+ */
+export async function readFriendIds(
+	steamId: string,
+	now: number
+): Promise<FriendIds> {
+	const key = env.STEAM_API_KEY;
+	if (!(key && STEAM_ID.test(steamId))) {
+		return { ids: [], problem: "off" };
+	}
+	const known = friendsOf.get(steamId);
+	if (
+		known &&
+		isFresh(
+			now - known.at,
+			known.value.problem ? PROBLEM_TTL_MS : FRIENDS_TTL_MS
+		)
+	) {
+		return known.value;
+	}
+	const answer = await askSteam("/ISteamUser/GetFriendList/v0001/", {
+		key,
+		relationship: "friend",
+		steamid: steamId,
+	});
+	let value: FriendIds;
+	const parsed = friendListSchema.safeParse(answer.body);
+	if (answer.status === 401 || answer.status === 403) {
+		// Steam answers 401 for a friends list that is not public.
+		value = { ids: [], problem: "private" };
+	} else if (parsed.success) {
+		value = {
+			ids: [
+				...new Set(
+					parsed.data.friendslist.friends
+						.map((friend) => friend.steamid)
+						.filter((id) => STEAM_ID.test(id) && id !== steamId)
+				),
+			],
+			problem: null,
+		};
+	} else {
+		value = { ids: [], problem: "unavailable" };
+	}
+	forget(friendsOf);
+	friendsOf.set(steamId, { at: now, value });
+	return value;
+}
+
+function statusOf(state: number | undefined, gameId: string | undefined) {
+	// 440 is Team Fortress 2.
+	if (gameId === "440") {
+		return "in_tf2" as const;
+	}
+	if (state === 1 || state === 5 || state === 6) {
+		return "online" as const;
+	}
+	return state === 2 || state === 3 || state === 4
+		? ("away" as const)
+		: ("offline" as const);
+}
+
+/**
+ * Name, picture and status of up to 100 Steam accounts. An account Steam
+ * says nothing about is left out.
+ */
+export async function readSummaries(
+	steamIds: readonly string[],
+	now: number
+): Promise<ReadonlyMap<string, FriendSummary>> {
+	const key = env.STEAM_API_KEY;
+	const wanted = steamIds
+		.filter((id) => STEAM_ID.test(id))
+		.slice(0, SUMMARY_BATCH);
+	const found = new Map<string, FriendSummary>();
+	const missing: string[] = [];
+	for (const id of wanted) {
+		const known = summaryOf.get(id);
+		if (known && isFresh(now - known.at, SUMMARY_TTL_MS)) {
+			found.set(id, known.value);
+		} else {
+			missing.push(id);
+		}
+	}
+	if (!key || missing.length === 0) {
+		return found;
+	}
+	const answer = await askSteam("/ISteamUser/GetPlayerSummaries/v0002/", {
+		key,
+		steamids: missing.join(","),
+	});
+	const parsed = summariesSchema.safeParse(answer.body);
+	if (!parsed.success) {
+		return found;
+	}
+	forget(summaryOf);
+	for (const player of parsed.data.response.players) {
+		if (!missing.includes(player.steamid)) {
+			continue;
+		}
+		const value: FriendSummary = {
+			displayName:
+				(player.personaname ?? "").trim().slice(0, 64) ||
+				`Steam ${player.steamid.slice(-6)}`,
+			image: steamAvatar(player.avatarmedium),
+			status: statusOf(player.personastate, player.gameid),
+			steamId: player.steamid,
+		};
+		summaryOf.set(player.steamid, { at: now, value });
+		found.set(player.steamid, value);
+	}
+	return found;
+}
+
+/** Forgets everything read from Steam. For tests. */
+export function forgetSteamFriends(): void {
+	friendsOf.clear();
+	summaryOf.clear();
+}

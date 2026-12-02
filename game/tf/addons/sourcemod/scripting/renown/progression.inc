@@ -19,8 +19,6 @@ void AddPlayerXp(int client, int credits)
         return;
     }
     EnsureWeeklyBoostPeriod(client);
-    int careerRankBefore = GetCareerRank(client);
-    int seasonLevelBefore = GetSeasonLevel(client);
     int remaining = GetCookieInt(client, g_CookieWeeklyBoostUnlocked) == 1 ? RENOWN_WEEKLY_BOOST_CAP - g_WeeklyBoostConsumed[client] : 0;
     if (remaining < 0)
     {
@@ -42,6 +40,21 @@ void AddPlayerXp(int client, int credits)
     {
         earned = 0;
     }
+    GrantRenownXp(client, earned);
+    QueueRenownXpNotice(client, earned, boosted, eventBonus, playlistBonus);
+}
+
+// Adds XP that is already final to the career and the season, with the
+// level-up rewards. No bank, surge or playlist bonus is put on top, so an
+// extracted haul goes through here as it is.
+void GrantRenownXp(int client, int earned)
+{
+    if (!IsRenownPlayer(client) || earned <= 0)
+    {
+        return;
+    }
+    int careerRankBefore = GetCareerRank(client);
+    int seasonLevelBefore = GetSeasonLevel(client);
     AddCookieInt(client, g_CookieCareerXp, earned);
     int seasonXpCap = GetCasualXpRequiredForLevel(100);
     int seasonXp = GetCookieInt(client, g_CookieSeasonXp);
@@ -59,7 +72,6 @@ void AddPlayerXp(int client, int credits)
         GrantSpellShards(client, shardReward, "level-up reward", false);
         AnnounceRenownLevelUp(client, careerLevelsGained > 0, seasonLevelsGained > 0, shardReward);
     }
-    QueueRenownXpNotice(client, earned, boosted, eventBonus, playlistBonus);
 }
 
 // One line and one sound per level-up. The shards were already granted by
@@ -165,7 +177,7 @@ void FlushRenownXpNotice(int client)
         return;
     }
     g_RenownXpNoticeShownAt[client] = GetGameTime();
-    char breakdown[160], part[48];
+    char breakdown[256], part[48];
     breakdown[0] = '\0';
     if (boosted > 0)
     {
@@ -181,6 +193,16 @@ void FlushRenownXpNotice(int client)
     {
         FormatEx(part, sizeof(part), "%s%d from the playlist", breakdown[0] != '\0' ? ", " : "", playlistBonus);
         StrCat(breakdown, sizeof(breakdown), part);
+    }
+    // In an Expedition the hint also says what the merc is carrying.
+    char haul[96];
+    if (FormatRenownHaulLine(client, haul, sizeof(haul)))
+    {
+        if (breakdown[0] != '\0')
+        {
+            StrCat(breakdown, sizeof(breakdown), "\n");
+        }
+        StrCat(breakdown, sizeof(breakdown), haul);
     }
     if (breakdown[0] != '\0')
     {

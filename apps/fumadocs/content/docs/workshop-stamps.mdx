@@ -1,0 +1,93 @@
+---
+title: Map stamps and creators
+description: How Renown credits the people who make Workshop maps and missions, the way TF2's map stamps did, without any money changing hands.
+---
+
+TF2 had Map Stamps: buy a community map's stamp and part of the price went to its makers. Renown keeps the idea and drops the money. Every Workshop map gets a stamp, players collect stamps by playing, and the people who made the map and its missions get credit, a profile and rewards inside Renown.
+
+This page is the design. How the maps themselves are imported and run is in Workshop maps and missions.
+
+## The stamp
+
+Every Workshop map in the catalog has a Map Stamp: a postage stamp like the "This rotation" cards on Play, with
+
+- the map's picture in a perforated frame,
+- the map name and the season it joined,
+- a cancellation mark in the corner with the maker's name ("by Fubar"), and
+- a denomination: how many waves its hardest mission has.
+
+**Every map has a stamp** (decided 28 Nov 2026): stamps are for completion, so the Mann Co. maps get them too. The difference is the quality:
+
+| | Mann Co. map stamp | Community map stamp |
+| --- | --- | --- |
+| Frame | Cream | **Community quality**: TF2's community green `#70B04A`, with a slow foil sheen |
+| Mark | None | The maker's cancellation postmark ("by Fubar") |
+| Name colour in the book | Normal grey, gold when complete | Community green |
+| All missions cleared | Gold frame | Gold and green frame |
+
+So a green stamp always means "someone in the community made this".
+
+## Collecting stamps
+
+- **You get a map's stamp the first time you clear any mission on it.** It goes into your **Stamp Book**, the Map stamps chapter of the Collector's Book on the Items page.
+- **Each mission on the map is a hole along the stamp's foot.** Each mission you clear punches one; clear them all and the stamp gets a gold frame.
+- A Workshop map that is not in the rotation yet shows its stamp greyed with "Not in the rotation yet".
+- **Built (site, 28 Nov 2026):** the Map stamps chapter of the Collector's Book (`collector-book.tsx`, styles in `book.css`) reads the clear contracts the portal already sends (`mission-<mission>-complete`), so stamps fill in from real clears with no new API. The preview mock adds example clears (`tools/dev-mock-stamps.ts`, off with `MOCK_STAMPS=none`). Stamping a map to vote, creator profiles and rewards still need Engineering's server side.
+- **A full season's set** (every Workshop map added that season) earns the **Philatelist** title and 2 Refined.
+- Stamps are earned only, never bought, as with every item in Renown.
+
+## Backing a creator
+
+Players can **stamp** a map they enjoyed, once per season, from its page or from the end-of-run screen. That is the community's vote:
+
+- the map shows "Stamped by 1,240 mercs",
+- the most-stamped maps of a season come back next season and get first pick of rotation slots, and
+- the creator's profile adds up every stamp their maps received.
+
+There is no money in it. The Valve rule in Cosmetics and items applies: nothing made from Valve's assets is sold, and nothing in Renown pays out cash.
+
+## Creators
+
+A creator is anyone credited on a Workshop map or on one of its missions.
+
+**Credit everywhere the work shows**
+- Map pins and postcards on Play: "by Fubar" under the name.
+- The mission sheet: "Mission by Spoon", which can differ from the map's maker.
+- Contracts: a Workshop mission's contract card names its author.
+- The end-of-run screen: "You played Coastrock by Fubar · Stamp it".
+
+**A creator profile**
+
+A creator's Renown profile gets a **Maps and missions** shelf: every map and mission they made, with its stamp, how many runs it has had, how many mercs stamped it, and a link to its Workshop page.
+
+**Rewards** (all earned, none bought)
+
+| Reward | For |
+| --- | --- |
+| **Map Maker** title and a creator badge in Community green `#70B04A` | Having a map or mission in the catalog |
+| **Community** quality on the creator's own copy of their map's stamp | Making that map |
+| **Map Maker's Medallion** for the avatar frame | A map that reaches 1,000 stamps |
+| A named cosmetic of their choice | The most-stamped map of a season |
+
+## Linking a profile to the work
+
+The catalog credits authors by name today. To link names to profiles, Renown needs their Steam account:
+
+- **Map makers:** Steam already says who published each Workshop item. The import tool saves that Steam id with the map.
+- **Mission makers:** they are named in the map's notes, not on Steam. A creator signs in to Renown with Steam and claims a mission; an operator approves the claim once.
+- A creator who never signs in still gets their name on everything. The profile link appears when they first sign in.
+
+## A Renown Workshop page
+
+A **Workshop** page on the site lists every community map and mission:
+
+- filters by season, map maker, difficulty and "not stamped by me yet",
+- each map's stamp, makers, missions, runs and stamps,
+- a **Submit** form: a creator sends a Workshop link and the link to their missions, and it lands in the operator's queue for the next season,
+- the season's most-stamped maps at the top.
+
+## To build it
+
+1. **Import tool and API (Engineering):** save each map's publisher Steam id, store stamps collected and stamps given, mission claims and their approval.
+2. **Site (Designer):** the stamp art, Stamp Book, creator shelf on profiles, credits on Play and Contracts, the Workshop page and its Submit form.
+3. **Plugin (Engineering):** an end-of-run line in game naming the map's makers.

@@ -1,0 +1,73 @@
+---
+title: Mission debrief
+description: The end screen of a run, in the manner of TF2's Mann vs. Machine loot screen. Squad objectives, the completion bonus, and each merc's loot, revealed one at a time.
+---
+
+When a run ends, the game opens the run report in the in-game browser (`/match?runId=...`). With a debrief in the answer, that page plays the end screen. Without one, as from an older server, it shows the plain run report as before.
+
+## What plays, in order
+
+1. **The verdict.** "Mission complete" in green or "Mission failed" in red is stamped on the map photo.
+2. **Squad objectives.** Up to five paper tags, one by one. A goal met is stamped "+1 roll": every merc gets one more loot roll. A goal missed is stamped "Missed". A tag can show how close the squad got ("3 of 4 Tanks").
+3. **Completion bonus.** A gold voucher: the difficulty, the base XP, the first-clear multiplier and the total each merc gets, with a "First clear" stamp. A lost run shows a void voucher instead, "Paid only on a clear".
+4. **Squad loot.** One row per merc, the reader last as the payoff and marked in RED. Each drop starts as a closed Mann Co. crate that rocks while it waits, then opens to the item with its quality rim. Commando and Elite tokens and spells open slower, with a larger flash and slowly turning rays. A tag under a crate says why it dropped: **Clear** (completion bonus) or **Team** (an objective); the crate's tooltip names the objective. The merc's XP counts up at the end of the row. A merc who led the squad at something wears a ribbon ("Most damage").
+5. **Your take.** The reader's XP line by line and in all, and the season pass meter filling, with a "Level up" stamp when a level was gained.
+
+The whole reveal takes about 20 seconds for a full squad. **Show all** skips to the end. With reduced motion turned on, everything shows at once. Each step has a sound from the site's sound set (medal, token, quack, level-up), and none plays with sound off.
+
+## The data
+
+`GET /api/renown/match` adds `debrief` next to `run` and `stats`. The shape and its parser are `RunDebrief` and `parseRunDebrief` in `packages/game-data/src/debrief.ts`, with tests. The game server works the numbers out; the site only shows them.
+
+```json
+{
+  "difficulty": "advanced",
+  "firstClear": true,
+  "completion": { "baseXp": 600, "multiplier": 2 },
+  "goals": [
+    { "id": "hold", "label": "Hold the line", "detail": "No robot carried the bomb past the second gate.", "met": true, "score": null }
+  ],
+  "pass": {
+    "before": { "level": 31, "xp": 9800, "xpForLevel": 13500 },
+    "after": { "level": 32, "xp": 1240, "xpForLevel": 13500 }
+  },
+  "squad": [
+    {
+      "playerId": "7656...",
+      "displayName": "Example Merc",
+      "avatarUrl": "https://avatars.steamstatic.com/...",
+      "classId": "soldier",
+      "you": true,
+      "ribbon": "Tank buster",
+      "xp": { "credits": 3150, "stars": 800, "completion": 1200, "contracts": 600, "haul": 0 },
+      "drops": [
+        { "kind": "token", "itemId": "token:class:freelance:soldier", "count": 3, "source": "run" },
+        { "kind": "shards", "count": 30, "source": "completion" },
+        { "kind": "spell", "itemId": "meteor_shower", "count": 1, "source": "goal", "goalId": "hold" }
+      ]
+    }
+  ]
+}
+```
+
+- `drops` are in the order they open. `kind` is `token` (a trade item id), `spell` (a spell id), `shards` or `ducks`. `source` is `run`, `completion` or `goal`; a `goal` drop names its `goalId`.
+- `xp.completion` is already multiplied. `completion` is null on a loss.
+- `you` marks the merc reading the report. The parser keeps only the first one marked.
+- Limits: 10 mercs, 12 drops a merc, 5 goals. Anything the site cannot show (an unknown item, a zero count, an avatar that is not https) is dropped quietly.
+
+Everything here is earned in game. None of it is sold.
+
+## Try it
+
+Run the mock API (`MOCK_SIGNED_IN=1 bun tools/dev-mock-api.ts`) and open:
+
+- `/match?runId=example`: an Advanced first clear, six mercs, two objectives met.
+- `/match?runId=example-loss`: a lost Expedition.
+- `/match?runId=example-plain`: an older server's answer, so the plain report.
+
+## Where the code is
+
+- `packages/game-data/src/debrief.ts`: the shape, the parser, the sums.
+- `apps/web/src/components/portal/run-debrief.tsx`: the end screen.
+- `apps/web/src/styles/debrief.css`: its styles.
+- `tools/dev-mock-debrief.ts`: the example runs.

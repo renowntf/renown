@@ -8,7 +8,10 @@ import { ApiError, DatabaseError } from "./errors";
 import { Auth } from "./services/auth";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { Database } from "./services/database";
+import { Fleet } from "./services/fleet";
 import { GameServers } from "./services/game-servers";
+import { Parties } from "./services/party";
+import { Queue } from "./services/queue";
 
 // The edge between Hono and Effect. Hono owns routing, middleware and the
 // response. Each handler is an Effect that reads its services from one shared
@@ -16,12 +19,24 @@ import { GameServers } from "./services/game-servers";
 
 export type AppEnv = EvlogVariables;
 export type AppContext = Context<AppEnv>;
-export type AppServices = Auth | BootstrapCache | Database | GameServers;
+export type AppServices =
+	| Auth
+	| BootstrapCache
+	| Database
+	| Fleet
+	| GameServers
+	| Parties
+	| Queue;
 
 const AppLayer = Layer.mergeAll(
 	Auth.layer,
 	GameServers.layer,
-	BootstrapCache.layer.pipe(Layer.provideMerge(Database.layer))
+	Layer.mergeAll(
+		BootstrapCache.layer,
+		Parties.layer.pipe(
+			Layer.provideMerge(Queue.layer.pipe(Layer.provideMerge(Fleet.layer)))
+		)
+	).pipe(Layer.provideMerge(Database.layer))
 );
 
 /** Builds the services once, on the first request, and closes them on dispose. */

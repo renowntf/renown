@@ -6,6 +6,11 @@ export const env = createEnv({
 	emptyStringAsUndefined: true,
 	runtimeEnv: process.env,
 	server: {
+		// An Alchemy Game Cloud API key (`agc_...`) for RENOWN_FLEET=alchemy.
+		// Scope it to the pool servers with the Power permission only.
+		ALCHEMY_API_KEY: z.string().min(16).optional(),
+		// Only for an Alchemy that is not the hosted one. Must be https.
+		ALCHEMY_API_URL: z.url().optional(),
 		BETTER_AUTH_SECRET: z.string().min(32),
 		BETTER_AUTH_URL: z.url(),
 		CORS_ORIGIN: z.url(),
@@ -23,6 +28,35 @@ export const env = createEnv({
 		POLAR_SEASON_PASS_PRODUCT_ID: z.string().min(1).optional(),
 		POLAR_SERVER: z.enum(["production", "sandbox"]).default("sandbox"),
 		POLAR_SUCCESS_URL: z.url(),
+		// Game servers started on demand for the queue. `off` starts nothing:
+		// players queue for the servers that are up. `simulated` pretends to
+		// start one, for development, and is ignored in production. `alchemy`
+		// wakes sleeping servers on Alchemy Game Cloud and needs
+		// ALCHEMY_API_KEY and RENOWN_FLEET_SERVERS.
+		RENOWN_FLEET: z.enum(["off", "simulated", "alchemy"]).default("off"),
+		// How many servers the queue starts in a day for all players together.
+		// Every start is billed for at least an hour. 0 starts none.
+		RENOWN_FLEET_DAILY_WAKES: z.coerce
+			.number()
+			.int()
+			.min(0)
+			.max(10_000)
+			.default(60),
+		// The Alchemy server ids of each playlist, for example
+		// `missions=id1,id2;expeditions=id3`. Each server is set up once with
+		// TF2, the Renown plugin and its sync token, has auto-hibernate on, and
+		// its Renown server id is in RENOWN_SYNC_SERVER_IDS.
+		RENOWN_FLEET_SERVERS: z
+			.string()
+			.regex(
+				/^[a-z-]{1,32}=[A-Za-z0-9_-]{1,64}(,[A-Za-z0-9_-]{1,64})*(;[a-z-]{1,32}=[A-Za-z0-9_-]{1,64}(,[A-Za-z0-9_-]{1,64})*)*$/
+			)
+			.optional(),
+		// Whether people may play. `closed` (the default) takes sign-ups only:
+		// an account enlists for the opening, the server list hides its
+		// addresses and the queue refuses. Admins still play, to test. Set it
+		// to `open` on the day the servers open.
+		RENOWN_PLAY: z.enum(["closed", "open"]).default("closed"),
 		RENOWN_SYNC_SERVER_ID: z
 			.string()
 			.regex(/^[a-z0-9_-]{1,32}$/)

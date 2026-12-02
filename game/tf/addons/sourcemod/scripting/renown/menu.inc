@@ -158,6 +158,23 @@ void ShowRenownOperationPanel(int client)
         panel.DrawText("Run time: between runs");
     }
     DrawRenownPanelLine(panel, "Stars so far: %d", GetRenownStarsSoFar());
+    if (IsRenownExtractionActive())
+    {
+        DrawRenownPanelLine(panel, "Your haul: %d XP", GetRenownHaul(client));
+        if (IsRenownExtractionOpen())
+        {
+            DrawRenownPanelLine(panel, "Extraction: open, %d seconds left", GetRenownExtractionSecondsLeft());
+        }
+        else if (GetRenownExtractionWavesLeft() < 1)
+        {
+            panel.DrawText("Extraction: opens when the next wave starts");
+        }
+        else
+        {
+            int extractionWaves = GetRenownExtractionWavesLeft();
+            DrawRenownPanelLine(panel, "Extraction: in %d wave%s", extractionWaves, extractionWaves == 1 ? "" : "s");
+        }
+    }
     float now = GetGameTime();
     if (g_RandomEventMultiplier > 1 && now < g_RandomEventEndsAt)
     {
@@ -250,6 +267,7 @@ void ShowRenownRecordPanel(int client)
     DrawRenownPanelLine(panel, "Credits %d, revives %d", g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_Revives]);
     DrawRenownPanelLine(panel, "Waves %d, best wave %d", g_Stats[client][Stat_WavesCleared], g_Stats[client][Stat_BestWave]);
     DrawRenownPanelLine(panel, "Missions %d, ducks %d", g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned]);
+    DrawRenownPanelLine(panel, "Extractions %d, best haul %d XP", g_Stats[client][Stat_Extractions], g_Stats[client][Stat_BestHaul]);
     DrawRenownPanelLine(panel, "Played %s", played);
     panel.DrawText(" ");
     if (GetCookieInt(client, g_CookieWeeklyBoostUnlocked) == 1)
@@ -317,7 +335,8 @@ void ShowRenownContractsMenu(int client, int firstItem)
     {
         for (int contract = 0; contract < g_ContractCount; contract++)
         {
-            if (!IsRenownContractInPlay(contract))
+            // A bonus objective is listed inside its contract.
+            if (!IsRenownContractInPlay(contract) || g_ContractParent[contract] != RENOWN_CONTRACT_NO_PARENT)
             {
                 continue;
             }
@@ -404,6 +423,15 @@ void ShowRenownContractPanel(int client, int contract)
     else
     {
         DrawRenownPanelLine(panel, "Progress: %d of %d", progress, g_ContractTarget[contract]);
+    }
+    int objectives[8];
+    int objectiveCount = GetContractObjectives(contract, objectives, sizeof(objectives));
+    for (int index = 0; index < objectiveCount; index++)
+    {
+        int objective = objectives[index];
+        bool objectiveDone;
+        int counted = GetRenownContractDisplayProgress(client, objective, objectiveDone);
+        DrawRenownPanelLine(panel, "Bonus: %s  %d/%d  (+%d each)%s", g_ContractDisplayNames[objective], counted, g_ContractTarget[objective], g_ContractPoints[objective], objectiveDone ? "  done" : "");
     }
     if (StrEqual(g_ContractCadence[contract], "daily", false))
     {

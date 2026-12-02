@@ -49,12 +49,19 @@
 
 /* ---------- The field map ---------- */
 
+/*
+ * A painted survey sheet of the Badlands, taped to the wall. Over the paint:
+ * a faint grid, the rail lines in ink, the robots' line of advance in red,
+ * a compass rose, and a paper margin with the grid letters and numbers.
+ */
 .fm {
 	position: relative;
 	aspect-ratio: 10 / 7;
 	container-type: inline-size;
-	background: #ecdcae;
-	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
+	background: #d9a05c;
+	box-shadow:
+		0 0 0 1px rgba(42, 30, 14, 0.5),
+		0 8px 0 rgba(0, 0, 0, 0.5);
 }
 
 /* Two strips of tape hold the map to the wall. */
@@ -86,6 +93,12 @@
 	transform: rotate(3deg);
 }
 
+/* Stretched with the sheet, so the ink always lies on the same paint. */
+.rn-app img.fm__paint {
+	object-fit: fill;
+	filter: saturate(0.86) contrast(0.94) brightness(1.05);
+}
+
 .fm__art {
 	position: absolute;
 	inset: 0;
@@ -94,60 +107,256 @@
 	height: 100%;
 }
 
+.fm-grid {
+	fill: none;
+	stroke: rgba(54, 34, 14, 0.2);
+	stroke-width: 1.2;
+}
+
+/* Light on the painted river, drifting downstream. */
+.fm-flow {
+	fill: none;
+	stroke: #e9f6f1;
+	stroke-dasharray: 10 34;
+	stroke-linecap: round;
+	stroke-opacity: 0.7;
+	stroke-width: 2.4;
+	animation: fm-flow 7s linear infinite;
+}
+
+/* Rail lines: a pale bed so the ink reads on any paint, then rail and ties. */
+.fm-rail-bed {
+	stroke: rgba(246, 232, 196, 0.55);
+	stroke-linecap: round;
+	stroke-width: 9;
+}
+
 .fm-rail {
-	stroke: #3a2f26;
-	stroke-width: 5;
+	stroke: #2a211b;
+	stroke-width: 4.6;
 }
 
 .fm-tie {
-	stroke: #ecdcae;
-	stroke-dasharray: 8 8;
-	stroke-width: 2.2;
+	stroke: #f1e3ba;
+	stroke-dasharray: 7 8;
+	stroke-width: 2;
+}
+
+.fm-bridge {
+	stroke: #2a211b;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 3;
+}
+
+/* The Badwater Pipeline: a hollow pipe in segments, as on Valve's map. */
+.fm-pipe-bed {
+	stroke: rgba(246, 232, 196, 0.6);
+	stroke-linecap: round;
+	stroke-width: 14;
+}
+
+.fm-pipe {
+	stroke: #2a211b;
+	stroke-width: 9.5;
+}
+
+.fm-pipe-core {
+	stroke: #d8c296;
+	stroke-width: 4.6;
+}
+
+.fm-pipe-joint {
+	stroke: #2a211b;
+	stroke-dasharray: 2.2 24;
+	stroke-width: 12;
+}
+
+/* Place names, engraved the way the Map of Badlands letters them. */
+.fm-names text {
+	font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+	fill: #2a211b;
+	paint-order: stroke;
+	pointer-events: none;
+	stroke: rgba(246, 234, 208, 0.78);
+	stroke-linejoin: round;
+	stroke-width: 3.4;
+	text-anchor: middle;
+}
+
+.fm-names .fm-names__big {
+	font-size: 40px;
+	font-weight: 700;
+	letter-spacing: 0.16em;
+}
+
+.fm-names .fm-names__south {
+	font-size: 30px;
+}
+
+.fm-names .fm-names__region {
+	font-size: 18px;
+	font-variant: small-caps;
+	letter-spacing: 0.06em;
+}
+
+.fm-names .fm-names__wide {
+	font-size: 20px;
+	font-weight: 700;
+}
+
+.fm-names .fm-names__water {
+	font-size: 17px;
+	font-style: italic;
+	fill: #1f4656;
+	letter-spacing: 0.08em;
+}
+
+.fm-names .fm-names__town,
+.fm-names .fm-names__pipe {
+	font-size: 14px;
+	font-style: italic;
+	letter-spacing: 0.06em;
+}
+
+.fm-names__house {
+	fill: #f6ead0;
+	stroke: #2a211b;
+	stroke-linejoin: round;
+	stroke-width: 1.6;
+}
+
+.fm-push-edge {
+	stroke: #fbf1d6;
+	stroke-linecap: round;
+	stroke-width: 15;
 }
 
 .fm-push {
 	stroke: #b8383b;
 	stroke-linecap: round;
-	stroke-width: 9;
+	stroke-width: 10;
 }
 
 .fm-march {
 	stroke: #fff3e2;
 	stroke-dasharray: 7 13;
 	stroke-linecap: round;
-	stroke-width: 2.2;
+	stroke-width: 2.4;
 	animation: fm-march 1.1s linear infinite;
 }
 
-.fm-flow {
-	animation: fm-flow 6s linear infinite;
+/* Twine from pin to pin, in the order the rotation is played. */
+.fm-route,
+.fm-route-edge,
+.fm-route-shadow {
+	fill: none;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.fm-route-shadow {
+	stroke: rgba(30, 18, 8, 0.4);
+	stroke-width: 5;
+}
+
+.fm-route-edge {
+	stroke: #5c1719;
+	stroke-width: 6.4;
 }
 
 .fm-route {
-	fill: none;
-	stroke: #2a2725;
-	stroke-dasharray: 1 11;
-	stroke-linecap: round;
-	stroke-width: 4.5;
+	stroke: #d8474a;
+	stroke-width: 3.6;
 }
 
+/* A site off this rotation: a ringed dot in ink. */
 .fm-site circle {
-	fill: #2a2725;
-	opacity: 0.38;
+	fill: #f6ead0;
+	stroke: #2a211b;
+	stroke-width: 2.6;
 }
 
-.fm-site circle.is-lit {
+.fm-site .fm-site__dot {
+	fill: #2a211b;
+	stroke: none;
+}
+
+.fm-site .is-lit circle {
 	fill: #b8383b;
 	stroke: #fbf4df;
 	stroke-width: 3;
-	opacity: 1;
 }
 
-.fm-small {
-	font-family: var(--rn-label);
+.fm-site .is-lit .fm-site__dot {
+	fill: #fbf4df;
+}
+
+/* The compass rose */
+.fm-rose circle {
+	fill: rgba(246, 234, 208, 0.9);
+	stroke: #2a211b;
+	stroke-width: 2.4;
+}
+
+.fm-rose .fm-rose__ring {
+	fill: none;
+	stroke-dasharray: 2 5.1;
+	stroke-width: 5;
+	opacity: 0.55;
+}
+
+.fm-rose__minor {
+	fill: #c9733b;
+	stroke: #2a211b;
+	stroke-linejoin: round;
+	stroke-width: 1.4;
+}
+
+.fm-rose__dark {
+	fill: #2a211b;
+	stroke: #2a211b;
+	stroke-linejoin: round;
+	stroke-width: 1.4;
+}
+
+.fm-rose__light {
+	fill: #f6ead0;
+	stroke: #2a211b;
+	stroke-linejoin: round;
+	stroke-width: 1.4;
+}
+
+/* The paper margin */
+.fm-margin {
+	fill: none;
+	stroke: #2a211b;
+	stroke-width: 1.6;
+}
+
+.fm-margin__paper {
+	fill: #efe2bb;
+	stroke: none;
+}
+
+.fm-margin__edge {
+	stroke-width: 3;
+}
+
+.fm-margin text {
+	font-family: var(--rn-display);
 	font-size: 15px;
+	text-anchor: middle;
+	fill: #2a211b;
+	stroke: none;
+}
+
+.fm-margin .fm-margin__note {
+	font-family: var(--rn-label);
+	font-size: 13px;
 	letter-spacing: 1px;
-	fill: rgba(42, 39, 37, 0.5);
+	text-anchor: start;
+	fill: rgba(42, 33, 27, 0.72);
 }
 
 @keyframes fm-march {
@@ -158,34 +367,70 @@
 
 @keyframes fm-flow {
 	to {
-		stroke-dashoffset: -42;
+		stroke-dashoffset: -88;
 	}
 }
 
-/* The cartouche */
+@media (prefers-reduced-motion: reduce) {
+	.fm-flow,
+	.fm-march {
+		animation: none;
+	}
+}
+
+/* The title block: a paper label with the playlist's coin on its corner. */
 .fm__title {
 	position: absolute;
-	top: 3.4%;
-	left: 2.4%;
+	top: 6.4%;
+	left: 4.6%;
 	z-index: 2;
 	display: grid;
-	gap: 4px;
-	padding: 9px 14px 6px;
+	gap: 3px;
+	padding: 10px 18px 8px 50px;
 	color: var(--rn-ink);
-	background: #fbf4df;
+	background: #f6ead0;
 	border: 2px solid var(--rn-ink);
-	box-shadow: 4px 4px 0 rgba(42, 30, 14, 0.3);
+	outline: 1px solid var(--rn-ink);
+	outline-offset: 3px;
+	box-shadow: 5px 6px 0 rgba(42, 30, 14, 0.4);
+	rotate: -1.5deg;
+}
+
+.fm__title-coin {
+	position: absolute;
+	top: 50%;
+	left: -20px;
+	width: 58px;
+	height: 58px;
+	translate: 0 -50%;
+	box-shadow:
+		inset 0 0 0 4px var(--rn-coin-ring),
+		0 4px 0 rgba(42, 30, 14, 0.45);
+}
+
+.fm__title-coin svg {
+	width: 30px;
+	height: 30px;
+}
+
+.fm__title small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	letter-spacing: 0.6px;
 }
 
 .fm__title b {
 	font-family: var(--rn-display);
-	font-size: 22px;
+	font-size: 34px;
 	font-weight: 400;
-	line-height: 1;
+	line-height: 0.9;
 	text-transform: uppercase;
 }
 
-.fm__title span {
+.fm__title span:last-child {
 	font-family: var(--rn-label);
 	font-size: 16px;
 	line-height: 1;
@@ -311,23 +556,33 @@
 	background: #fff3e2;
 }
 
-/* A site this playlist is not on right now. */
+/* A site this playlist is not on right now: its name on a paper label. */
 .fm-quiet {
 	z-index: 1;
 	display: grid;
 	gap: 4px;
 	justify-items: center;
 	pointer-events: none;
-	transform: translate(-50%, 13px);
+	transform: translate(-50%, 14px);
 }
 
 .fm-quiet__name {
+	padding: 4px 7px 2px;
 	font-family: var(--rn-label);
-	font-size: clamp(14px, 1.5cqw, 16px);
+	font-size: clamp(13px, 1.5cqw, 16px);
 	line-height: 1;
-	color: rgba(42, 39, 37, 0.74);
+	color: var(--rn-ink);
 	text-transform: uppercase;
 	white-space: nowrap;
+	background: #f6ead0;
+	box-shadow:
+		inset 0 0 0 1px rgba(42, 33, 27, 0.5),
+		2px 3px 0 rgba(42, 30, 14, 0.4);
+	rotate: -1.5deg;
+}
+
+.fm-quiet:nth-child(2n) .fm-quiet__name {
+	rotate: 1.2deg;
 }
 
 .fm-quiet__coins {
@@ -452,33 +707,217 @@
 	margin: 0;
 }
 
-.pl-facts dt {
-	margin-bottom: 6px;
+.pl-fact {
+	display: grid;
+	grid-template-rows: auto 1fr;
+	align-items: center;
+	min-width: 0;
+}
+
+.pl-fact h3 {
+	margin: 0 0 12px;
 	font-family: var(--rn-display);
 	font-size: 16px;
+	font-weight: 400;
 	line-height: 1;
 	color: var(--rn-orange);
 	text-transform: uppercase;
 }
 
-.pl-facts dd {
+.pl-fact p {
 	margin: 0;
-	font-size: 15px;
-	font-weight: 700;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1.05;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	overflow-wrap: break-word;
+}
+
+.pl-fact .rn-meter {
+	margin-top: 9px;
+}
+
+.pl-fact p.is-gold {
+	color: var(--rn-gold);
+}
+
+.pl-fact small {
+	display: block;
+	margin-top: 5px;
+	font-size: 13px;
 	line-height: 1.4;
+	color: var(--rn-muted);
+	overflow-wrap: anywhere;
+}
+
+/* Art on the left, words on the right. */
+.pl-fact__body {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 14px;
+	align-items: center;
+}
+
+/* The contract: a red wax seal with the ticket pressed into it. */
+.pl-fact__seal {
+	display: grid;
+	place-items: center;
+	width: 58px;
+	height: 58px;
+	background: radial-gradient(
+		circle at 36% 30%,
+		#d95c50,
+		var(--rn-red) 55%,
+		var(--rn-red-dark)
+	);
+	border: 2px solid #5a1a1c;
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 4px rgba(255, 255, 255, 0.1),
+		inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+		0 3px 0 rgba(0, 0, 0, 0.45);
+	rotate: -8deg;
+}
+
+.pl-fact__seal svg {
+	width: 30px;
+	height: 30px;
+	fill: var(--rn-cream);
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
+}
+
+/* The reward: the item itself, lifted off the panel. */
+.pl-fact__prize {
+	width: 72px;
+	height: 72px;
+	object-fit: contain;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.4));
+	rotate: 5deg;
+}
+
+.pl-fact__photo {
+	position: relative;
+	width: 84px;
+	height: 60px;
+	overflow: hidden;
+	border: 3px solid var(--rn-paper);
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+	rotate: -3deg;
+}
+
+.pl-fact__photo img {
+	object-fit: cover;
+}
+
+/* Stars: five of them, the row says how you earn them. */
+.pl-stars,
+.pl-waves {
+	display: grid;
+	gap: 7px;
+	width: fit-content;
+	max-width: 100%;
+}
+
+.pl-stars__row {
+	display: flex;
+	gap: 6px;
+	align-items: flex-end;
+}
+
+.pl-stars__row span {
+	display: grid;
+	justify-items: center;
+}
+
+.pl-stars__row svg {
+	width: 38px;
+	height: 38px;
+	fill: var(--rn-gold);
+	filter: drop-shadow(0 3px 0 var(--rn-gold-dark))
+		drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+}
+
+.pl-stars__row i {
+	margin-top: 5px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	font-style: normal;
+	line-height: 1;
 	color: var(--rn-cream);
 }
 
-.pl-facts dd small {
-	display: block;
-	margin-top: 4px;
-	font-size: 13px;
-	font-weight: 400;
-	color: var(--rn-muted);
+/* A mission's stars climb: one for the clear, five for the best time. */
+.pl-stars.is-climb .pl-stars__row span:nth-child(1) svg {
+	width: 28px;
+	height: 28px;
 }
 
-.pl-facts dd.is-gold {
-	color: var(--rn-gold);
+.pl-stars.is-climb .pl-stars__row span:nth-child(2) svg {
+	width: 33px;
+	height: 33px;
+}
+
+.pl-stars.is-climb .pl-stars__row span:nth-child(4) svg {
+	width: 44px;
+	height: 44px;
+}
+
+.pl-stars.is-climb .pl-stars__row span:nth-child(5) svg {
+	width: 52px;
+	height: 52px;
+}
+
+.pl-stars__ends {
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+	padding-top: 6px;
+	border-top: 2px dashed rgba(235, 226, 202, 0.3);
+}
+
+.pl-stars__ends b {
+	font-family: var(--rn-display);
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* A route: one tile per wave, the boss wave in red. */
+.pl-waves__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.pl-waves__row span {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 32px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	border-radius: 2px;
+	box-shadow:
+		inset 0 -3px 0 rgba(42, 39, 37, 0.22),
+		0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.pl-waves__row span.is-boss {
+	width: 34px;
+	background: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+}
+
+.pl-waves__row span.is-boss svg {
+	width: 20px;
+	height: 20px;
+	fill: var(--rn-cream);
 }
 
 /* ---------- The order sheet ---------- */
@@ -702,6 +1141,71 @@
 	line-height: 1.45;
 	color: var(--rn-ink-soft);
 	text-align: center;
+}
+
+/* The queue: a place in line, a server on its way up, or a held slot. */
+.pl-queue__label {
+	display: inline-flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: center;
+}
+
+/* While the player waits the big button is a status board, not a dead
+   button: it keeps the dark plate and lights the words up. */
+.pl-queue__wait:disabled {
+	color: #f3e9cf;
+	background: linear-gradient(#4a433d, #35302c);
+}
+
+.pl-queue__wait:disabled small {
+	color: var(--rn-gold);
+	opacity: 1;
+}
+
+.pl-queue__clock {
+	font-variant-numeric: tabular-nums;
+}
+
+/* The lamp next to the words: on while the queue is working. */
+.pl-pulse {
+	flex: none;
+	width: 0.3em;
+	min-width: 10px;
+	height: 0.3em;
+	min-height: 10px;
+	background: var(--rn-gold);
+	border: 2px solid rgba(0, 0, 0, 0.55);
+	border-radius: 50%;
+	box-shadow: 0 0 0 0 rgba(231, 181, 59, 0.6);
+	animation: pl-pulse 1.4s ease-out infinite;
+}
+
+.pl-queue.is-ready .rn-btn--go {
+	animation: pl-ready 1.2s ease-in-out infinite;
+}
+
+@keyframes pl-pulse {
+	70% {
+		box-shadow: 0 0 0 10px rgba(231, 181, 59, 0);
+	}
+
+	100% {
+		box-shadow: 0 0 0 0 rgba(231, 181, 59, 0);
+	}
+}
+
+@keyframes pl-ready {
+	50% {
+		filter: brightness(1.12);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pl-pulse,
+	.pl-queue.is-ready .rn-btn--go {
+		animation: none;
+	}
 }
 
 .pl-next {
@@ -1024,6 +1528,40 @@
 	text-transform: uppercase;
 }
 
+/* The stub shows the reward itself: its picture, then its name. */
+.rn-slip__pay--art {
+	gap: 2px;
+	align-content: center;
+	padding: 6px 6px 10px;
+}
+
+.rn-medal {
+	display: block;
+	width: 56px;
+	height: 56px;
+	object-fit: contain;
+	filter: drop-shadow(0 2px 0 rgba(42, 39, 37, 0.3));
+	transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.rn-slip__pay--art em {
+	max-width: 100%;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 0.95;
+	text-align: center;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+/* Only the reward lifts off the ticket, not the ticket. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.rn-slip:hover .rn-medal,
+	.ct-sheet__prize:hover .rn-medal {
+		transform: translateY(-4px) rotate(-7deg) scale(1.16);
+	}
+}
+
 .rn-slip .rn-stamp {
 	position: absolute;
 	top: 50%;
@@ -1068,7 +1606,7 @@ button.rn-offer:hover {
 	height: 150px;
 	background:
 		radial-gradient(rgba(42, 39, 37, 0.16) 1.3px, transparent 1.6px) 0 0 / 9px
-			9px,
+		9px,
 		linear-gradient(#d9cdae, #c5b894);
 	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
 }
@@ -1186,15 +1724,44 @@ button.rn-offer:hover {
 	}
 
 	.fm__title {
-		padding: 7px 10px 4px;
+		top: 4.5%;
+		left: 8%;
+		gap: 2px;
+		padding: 5px 9px 3px 26px;
+		outline: 0;
+	}
+
+	.fm__title-coin {
+		left: -14px;
+		width: 36px;
+		height: 36px;
+	}
+
+	.fm__title-coin svg {
+		width: 19px;
+		height: 19px;
+	}
+
+	.fm__title small {
+		display: none;
 	}
 
 	.fm__title b {
 		font-size: 18px;
 	}
 
-	.fm__title span {
-		font-size: 14px;
+	.fm__title span:last-child {
+		font-size: 12px;
+	}
+
+	/* Too small to read at this size. The big region names stay. */
+	.fm-margin text,
+	.fm-names .fm-names__region,
+	.fm-names .fm-names__town,
+	.fm-names .fm-names__pipe,
+	.fm-names .fm-names__water,
+	.fm-names__house {
+		display: none;
 	}
 
 	.fm-pin {
@@ -1218,6 +1785,17 @@ button.rn-offer:hover {
 		color: var(--rn-cream);
 		background: var(--rn-ink);
 		transform: translateX(-50%);
+	}
+
+	.fm-pin.is-on[data-edge="w"] .fm-pin__name {
+		left: 0;
+		transform: none;
+	}
+
+	.fm-pin.is-on[data-edge="e"] .fm-pin__name {
+		right: 0;
+		left: auto;
+		transform: none;
 	}
 
 	.fm-quiet {
@@ -1347,6 +1925,15 @@ button.rn-offer:hover {
 		font-size: 20px;
 	}
 
+	.rn-slip__pay .rn-medal {
+		width: 48px;
+		height: 48px;
+	}
+
+	.rn-slip__pay--art em {
+		font-size: 12px;
+	}
+
 	.rn-slip .rn-stamp {
 		right: 88px;
 	}
@@ -1362,4 +1949,34 @@ button.rn-offer:hover {
 	.rn-app .rn-offer__art img {
 		height: 96px;
 	}
+}
+
+/* The order sheet's fold-out: what this playlist changes from stock MvM. */
+.pl-versus {
+	padding: 8px 12px;
+	background: rgba(184, 56, 59, 0.07);
+	border-left: 4px solid var(--rn-red);
+	border-radius: 0 4px 4px 0;
+}
+
+.pl-versus summary {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.pl-versus ul {
+	display: grid;
+	gap: 5px;
+	padding: 0 0 0 18px;
+	margin: 8px 0 6px;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink);
+}
+
+.pl-versus .rn-textlink {
+	font-size: 13px;
 }

@@ -5,7 +5,7 @@
 
 import type { PortalSnapshot } from "@renown/game-data";
 
-import { AuthStrip, Meter } from "./shared";
+import { AuthStrip, Meter, PASS_KIND_NAMES, passRewardLabel } from "./shared";
 
 export type PassDialogKind = "duck" | "season";
 
@@ -56,15 +56,10 @@ export function PassDialog({
 					<div>
 						<p className="ps__label">
 							{isSeason
-								? `${snapshot.season.label} · ${maxLevel} levels`
+								? `${snapshot.season.label} · ${maxLevel} levels, one per season level`
 								: "Paid in ducks from fast clears"}
 						</p>
 						<h2>{isSeason ? "Season pass" : "Duck pass"}</h2>
-						<p>
-							{isSeason
-								? "The free and the premium reward at every level. All of it is cosmetic."
-								: "Clear fast, earn ducks, and trade them for these rewards."}
-						</p>
 					</div>
 					<div className="ps__level">
 						<span>{authenticated ? "Your level" : "Not signed in"}</span>
@@ -89,18 +84,21 @@ export function PassDialog({
 							<li className={rowClass(reward.level)} key={reward.level}>
 								<b>{reward.level}</b>
 								<span>
-									{reward.free.label}
-									<small>{reward.free.kind}</small>
+									{passRewardLabel(reward.free)}
+									<small>{PASS_KIND_NAMES[reward.free.kind]}</small>
 								</span>
 								<span>
-									{reward.premium.label}
-									<small>{reward.premium.kind}</small>
+									{passRewardLabel(reward.premium)}
+									<small>{PASS_KIND_NAMES[reward.premium.kind]}</small>
 								</span>
 							</li>
 						))}
 					</ol>
 				) : (
-					<ol aria-label="Duck pass rewards" className="ps__rows ps__rows--duck">
+					<ol
+						aria-label="Duck pass rewards"
+						className="ps__rows ps__rows--duck"
+					>
 						<li className="ps__cols">
 							<span>Level</span>
 							<span>Reward</span>

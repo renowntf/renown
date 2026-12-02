@@ -5,6 +5,9 @@
 
 void StartRenownRun()
 {
+    // A run can be started over without the old one ending first.
+    OnRenownExtractionRunEnded(false);
+    VoidRenownTimer("the run was restarted", true);
     g_RunActive = true;
     g_Wave = 0;
     g_TotalWaves = 0;
@@ -30,6 +33,7 @@ void StartRenownRun()
     }
     SanitizeRunIdentifier(g_CurrentMission, sizeof(g_CurrentMission));
     FormatEx(g_RunId, sizeof(g_RunId), "%s-%d", g_CurrentMap, GetTime());
+    OnRenownLiveRunStarted();
     g_CustomThreatLoop = g_Mode == Mode_Expedition && !IsRenownMvmRuntime();
 
     if (g_Mode == Mode_Expedition)
@@ -192,6 +196,12 @@ void ApplyThreatVariant(int client, RenownTier tier)
 void ApplyThreatCombatAttributes(int client, RenownTier tier)
 {
 #if defined _tf2attributes_included
+    // Without the tf2attributes plugin the natives are unbound and every robot
+    // spawn would throw, cutting the spawn handler short.
+    if (!LibraryExists("tf2attributes"))
+    {
+        return;
+    }
     float attackRate = 1.0 / g_TierScale[tier];
     if (attackRate < 0.5)
     {

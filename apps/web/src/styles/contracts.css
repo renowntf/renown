@@ -1,0 +1,288 @@
+/*
+ * Contracts: the filters above the board.
+ *
+ * No box around them. A short orange label names each line, the choices are
+ * the same tan buttons as every other picker, and a dashed line closes the
+ * block like the edge of a form.
+ */
+
+.ct-filter {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	padding-bottom: 22px;
+	margin-bottom: 26px;
+	border-bottom: 2px dashed var(--rn-line);
+}
+
+.ct-filter--season {
+	padding-bottom: 0;
+	margin-bottom: 20px;
+	border-bottom: 0;
+}
+
+.ct-filter__top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 20px;
+	align-items: center;
+	margin-bottom: 4px;
+}
+
+.ct-filter__top .rn-input {
+	width: 320px;
+}
+
+.ct-filter__row {
+	display: grid;
+	grid-template-columns: 104px minmax(0, 1fr);
+	gap: 14px;
+	align-items: center;
+}
+
+.ct-filter__label {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+/* The number on a chip: how many contracts it would show. */
+.ct-filter .rn-picks button > i {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-style: normal;
+	opacity: 0.62;
+}
+
+.ct-filter .rn-picks button:disabled {
+	cursor: default;
+	opacity: 0.42;
+	filter: none;
+}
+
+.ct-filter__gap {
+	align-self: stretch;
+	width: 2px;
+	margin: 2px 8px;
+	background: var(--rn-line);
+}
+
+.ct-clear {
+	padding: 6px 2px 4px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+.ct-clear:hover {
+	color: var(--rn-orange);
+}
+
+/* Sorting is one tan plate with an arrow, like the buttons next to it. */
+.ct-sort {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	margin-left: auto;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.ct-sort select {
+	min-width: 196px;
+	padding: 9px 40px 7px 14px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	appearance: none;
+	cursor: pointer;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232a2725' stroke-width='2.4'/%3E%3C/svg%3E")
+		right 14px center / 12px 8px no-repeat,
+		linear-gradient(#f1e8d0, var(--rn-tan) 55%, var(--rn-tan-dark));
+	border: 0;
+	border-radius: 7px;
+	box-shadow:
+		var(--rn-bevel),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.ct-sort select:hover {
+	filter: brightness(1.08);
+}
+
+.ct-sort option {
+	font-family: var(--rn-text);
+	color: var(--rn-ink);
+	text-transform: none;
+	background: var(--rn-paper);
+}
+
+/* ---------- Difficulty: lit diamonds, one to five ---------- */
+
+.ct-pips {
+	--pip: #4c6b22;
+	display: inline-flex;
+	flex: none;
+	gap: 4px;
+	align-items: center;
+	padding: 0 2px;
+}
+
+.ct-pips i {
+	width: 7px;
+	height: 7px;
+	background: rgba(42, 39, 37, 0.2);
+	rotate: 45deg;
+}
+
+.ct-pips i.is-on {
+	background: var(--pip);
+}
+
+.ct-pips[data-level="2"] {
+	--pip: #a97a1f;
+}
+
+.ct-pips[data-level="3"] {
+	--pip: #c9652a;
+}
+
+.ct-pips[data-level="4"] {
+	--pip: #b8383b;
+}
+
+.ct-pips[data-level="5"] {
+	--pip: #6b3f86;
+}
+
+.is-on .ct-pips i {
+	background: rgba(255, 243, 226, 0.32);
+}
+
+.is-on .ct-pips i.is-on {
+	background: #fff3e2;
+}
+
+/* ---------- The list ---------- */
+
+.ct-list__item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+}
+
+/* The map name above its missions, when the board is sorted by map. */
+.ct-group {
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+	margin: 10px 0 0;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.ct-list__item:first-child .ct-group {
+	margin-top: 2px;
+}
+
+.ct-group small {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	color: var(--rn-muted);
+}
+
+/* A long name with no spaces (Ctrl+Alt+Destruction) breaks, it is not cut. */
+.ct-list__rows .rn-row__name,
+.ct-sheet h2 {
+	overflow-wrap: anywhere;
+}
+
+.ct-list__rows .rn-row__value small {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+}
+
+.ct-list__rows .rn-row__value em {
+	font-style: normal;
+}
+
+/* A paid contract steps back; its note is stamped in red. */
+.ct-list__rows .rn-row.is-done:not(.is-on) {
+	--row-fill: linear-gradient(#cdc4ac, #aba18a);
+}
+
+.ct-list__rows .rn-row.is-done:not(.is-on) em {
+	font-family: var(--rn-display);
+	color: var(--rn-red-dark);
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 1100px) {
+	.ct-list__rows {
+		max-height: 420px;
+	}
+}
+
+@media (max-width: 760px) {
+	.ct-filter {
+		gap: 14px;
+		padding-bottom: 18px;
+		margin-bottom: 20px;
+	}
+
+	.ct-filter__top .rn-input {
+		width: 100%;
+	}
+
+	.ct-sort {
+		flex: 1;
+		margin-left: 0;
+	}
+
+	.ct-sort select {
+		flex: 1;
+		min-width: 0;
+		min-height: 40px;
+	}
+
+	.ct-filter__row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 7px;
+	}
+
+	/* Each line of chips scrolls sideways instead of wrapping. */
+	.ct-filter .rn-picks {
+		flex-wrap: nowrap;
+		padding: 0 var(--rn-gutter) 6px;
+		margin: 0 calc(var(--rn-gutter) * -1) -6px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.ct-filter .rn-picks button {
+		flex: none;
+	}
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@amajorai/gamecloud",
+  "version": "0.1.0",
+  "description": "Build of the Alchemy Game Cloud SDK, kept here until the package is on npm.",
+  "license": "MIT",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.mts",
+      "default": "./lib/index.mjs"
+    }
+  }
+}

@@ -1,0 +1,596 @@
+/* The recruiting office (/enlist): a recruitment poster taped to the wall, the
+   recruit's draft card, and what happens next. */
+
+.rc {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	grid-template-areas:
+		"poster card"
+		"next card";
+	gap: 34px 40px;
+	align-items: start;
+	width: min(1120px, 100%);
+}
+
+/* ---------- the poster ---------- */
+
+.rc-poster {
+	position: relative;
+	grid-area: poster;
+	display: grid;
+	gap: 0;
+	padding: 14px 14px 20px;
+	margin: 6px 0 0;
+	color: var(--rn-ink);
+	background: var(--rn-grain), linear-gradient(#f3e3bd, #e6d2a3);
+	box-shadow:
+		0 10px 0 rgba(0, 0, 0, 0.35),
+		0 24px 40px rgba(0, 0, 0, 0.35);
+	transform: rotate(-1.6deg);
+	animation: rc-pin 520ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+.rc-poster__art {
+	position: relative;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	background: var(--rn-ink);
+	border: 3px solid var(--rn-ink);
+}
+
+.rc-poster__art img {
+	object-fit: cover;
+	/* The robot army and the Tank are the point of the picture. */
+	object-position: 72% 60%;
+	animation: rc-drift 26s ease-in-out infinite alternate;
+}
+
+.rc-poster figcaption {
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+	padding: 14px 6px 0;
+	text-align: center;
+}
+
+.rc-poster__kicker {
+	font-family: var(--rn-display);
+	font-size: clamp(16px, 1.6vw, 20px);
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.rc-poster strong {
+	font-family: var(--rn-display);
+	font-size: clamp(36px, 4.6vw, 62px);
+	font-weight: 400;
+	line-height: 0.88;
+	color: var(--rn-red);
+	text-transform: uppercase;
+	text-shadow: 3px 3px 0 rgba(42, 39, 37, 0.25);
+}
+
+.rc-poster__small {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rc-tape {
+	position: absolute;
+	top: -12px;
+	width: 96px;
+	height: 28px;
+	background: rgba(240, 228, 196, 0.72);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.rc-tape--left {
+	left: -18px;
+	transform: rotate(-32deg);
+}
+
+.rc-tape--right {
+	right: -18px;
+	transform: rotate(28deg);
+}
+
+@keyframes rc-pin {
+	from {
+		opacity: 0;
+		transform: translateY(-24px) rotate(-5deg);
+	}
+}
+
+@keyframes rc-drift {
+	to {
+		transform: scale(1.08) translateX(-2%);
+	}
+}
+
+/* ---------- the draft card ---------- */
+
+.rc-card {
+	position: relative;
+	grid-area: card;
+	display: grid;
+	gap: 18px;
+	padding: 26px 28px 24px;
+	/* Ruled like a form. */
+	background:
+		repeating-linear-gradient(
+			180deg,
+			transparent 0 31px,
+			rgba(88, 133, 162, 0.12) 31px 32px
+		),
+		linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-top: 10px solid var(--rn-red);
+	/* Paper takes light form controls, not the site's dark ones. */
+	color-scheme: light;
+	animation: rc-card 420ms 120ms cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+}
+
+.rc-card__head {
+	display: grid;
+	gap: 6px;
+	padding-bottom: 14px;
+	border-bottom: 3px double rgba(42, 39, 37, 0.35);
+}
+
+.rc-card h1 {
+	display: grid;
+	gap: 2px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.rc-card__label {
+	font-size: clamp(26px, 2.6vw, 34px);
+}
+
+.rc-card__number {
+	font-size: clamp(64px, 7vw, 92px);
+	font-weight: 400;
+	line-height: 0.85;
+	letter-spacing: 0.02em;
+}
+
+/* The empty line where the number will be written. */
+.rc-card__blank {
+	display: block;
+	width: min(240px, 70%);
+	height: clamp(56px, 6vw, 78px);
+	border-bottom: 4px solid rgba(42, 39, 37, 0.3);
+}
+
+.rc-card[data-enlisted="true"] h1 {
+	color: var(--rn-red-dark);
+}
+
+.rc-card__lead {
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.rc-card .rc-steam {
+	justify-content: center;
+	width: 100%;
+	padding: 16px 20px 13px;
+	font-size: 26px;
+}
+
+.rc-card .steam-auth-button.rc-steam {
+	color: #f2f6f8;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
+	background: linear-gradient(#7aa5c0, var(--rn-blu) 50%, var(--rn-blu-dark));
+	box-shadow:
+		0 4px 0 var(--rn-blu-dark),
+		0 7px 0 rgba(0, 0, 0, 0.3);
+}
+
+.rc-card .rc-steam svg {
+	width: 28px;
+	height: 28px;
+}
+
+.rc-card__or {
+	margin: -6px 0 0;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+	text-align: center;
+}
+
+.rn-stamp.rc-card__stamp {
+	position: absolute;
+	top: 118px;
+	right: 24px;
+	font-size: 30px;
+	color: var(--rn-green-dark);
+	border-width: 4px;
+	transform: rotate(-10deg);
+	animation: rc-stamp 380ms 520ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.rc-card__facts {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	margin: 0;
+}
+
+.rc-card__facts div {
+	display: grid;
+	gap: 3px;
+}
+
+.rc-card__facts dt {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rc-card__facts dd {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	text-transform: uppercase;
+}
+
+.rc-form {
+	display: grid;
+	gap: 14px;
+}
+
+.rc-regions {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+
+.rc-regions legend {
+	padding: 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	text-transform: uppercase;
+}
+
+.rc-regions > p {
+	margin: 0 0 4px;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.rc-regions__tags {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.rc-region {
+	position: relative;
+	cursor: pointer;
+}
+
+.rc-region input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.rc-region span {
+	display: grid;
+	min-height: 52px;
+	place-items: center;
+	padding: 8px 8px 6px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	background: #fbf4e0;
+	border: 2px solid rgba(42, 39, 37, 0.25);
+	border-radius: 3px;
+	box-shadow: 0 3px 0 rgba(42, 39, 37, 0.18);
+	transition:
+		transform 120ms ease,
+		background-color 120ms ease;
+}
+
+.rc-region:hover span {
+	transform: translateY(-2px);
+}
+
+.rc-region input:focus-visible + span {
+	outline: 3px solid var(--rn-orange);
+	outline-offset: 2px;
+}
+
+.rc-region[data-picked="true"] span {
+	color: var(--rn-cream);
+	background: var(--rn-blu-dark);
+	border-color: var(--rn-ink);
+	box-shadow: 0 3px 0 var(--rn-ink);
+	transform: rotate(-1.5deg);
+}
+
+.rc-check {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.rc-check input {
+	width: 20px;
+	height: 20px;
+	accent-color: var(--rn-red);
+}
+
+.rc-email {
+	display: grid;
+	gap: 5px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rc-hint {
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+.rc-hint--warn {
+	padding: 8px 10px;
+	color: var(--rn-ink);
+	background: rgba(184, 56, 59, 0.12);
+	border-left: 4px solid var(--rn-red);
+}
+
+.rc-save {
+	justify-self: start;
+}
+
+/* The recruit count: number wheels behind a brass plate. */
+.rc-tally {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	justify-content: center;
+	padding: 14px 16px;
+	margin-top: 4px;
+	color: var(--rn-cream);
+	background: var(--rn-stripes), var(--rn-panel);
+	border: 2px solid var(--rn-panel-deep);
+	border-radius: 4px;
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.rc-tally__wheels {
+	display: flex;
+	gap: 4px;
+}
+
+.rc-tally__wheels b {
+	display: grid;
+	width: 40px;
+	height: 54px;
+	place-items: center;
+	font-family: var(--rn-display);
+	font-size: 38px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-ink);
+	background: linear-gradient(
+		#d8ceb4,
+		var(--rn-paper) 30%,
+		var(--rn-paper) 70%,
+		#cfc4a8
+	);
+	border: 2px solid var(--rn-panel-deep);
+	border-radius: 3px;
+	box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+	animation: rc-wheel 700ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+.rc-tally__wheels b:nth-child(2) {
+	animation-delay: 80ms;
+}
+
+.rc-tally__wheels b:nth-child(3) {
+	animation-delay: 160ms;
+}
+
+.rc-tally__wheels b:nth-child(n + 4) {
+	animation-delay: 240ms;
+}
+
+.rc-tally small {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.05;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
+@keyframes rc-card {
+	from {
+		opacity: 0;
+		transform: translateY(18px);
+	}
+}
+
+@keyframes rc-stamp {
+	from {
+		opacity: 0;
+		transform: rotate(-18deg) scale(2.2);
+	}
+}
+
+@keyframes rc-wheel {
+	from {
+		transform: translateY(-14px);
+		opacity: 0;
+	}
+}
+
+/* ---------- what happens next ---------- */
+
+.rc-next {
+	grid-area: next;
+	padding: 18px 22px;
+	color: var(--rn-cream);
+	background: rgba(23, 19, 17, 0.82);
+	border: 2px solid var(--rn-line);
+	border-radius: 4px;
+}
+
+.rc-next h2 {
+	margin: 0 0 10px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.rc-next ol {
+	display: grid;
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	list-style: none;
+	counter-reset: rc-step;
+}
+
+.rc-next li {
+	position: relative;
+	padding-left: 42px;
+	counter-increment: rc-step;
+}
+
+.rc-next li::before {
+	position: absolute;
+	top: -2px;
+	left: 0;
+	display: grid;
+	width: 30px;
+	height: 30px;
+	place-items: center;
+	padding-top: 3px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-ink);
+	content: counter(rc-step);
+	background: var(--rn-gold);
+	border-radius: 50%;
+	box-shadow: inset 0 -3px 0 var(--rn-gold-dark);
+}
+
+.rc-next ol b {
+	color: #fff;
+}
+
+.rc-next__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 22px;
+	margin: 14px 0 0;
+}
+
+.rc-next .rn-textlink {
+	color: var(--rn-cream);
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 900px) {
+	.rc {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			"poster"
+			"card"
+			"next";
+		gap: 28px;
+	}
+
+	.rc-poster {
+		width: min(520px, 100%);
+		justify-self: center;
+	}
+
+	.rc-card {
+		width: min(560px, 100%);
+		justify-self: center;
+	}
+
+	.rc-next {
+		width: min(560px, 100%);
+		justify-self: center;
+	}
+}
+
+@media (max-width: 480px) {
+	.rc-poster {
+		padding: 10px 10px 14px;
+	}
+
+	.rc-poster__art {
+		aspect-ratio: 16 / 9;
+	}
+
+	.rc-poster strong {
+		font-size: 32px;
+	}
+
+	.rc-card {
+		padding: 22px 18px 20px;
+	}
+
+	.rc-regions__tags {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.rn-stamp.rc-card__stamp {
+		top: 92px;
+		right: 14px;
+		font-size: 22px;
+	}
+
+	.rc-card .rc-steam {
+		font-size: 21px;
+	}
+
+	.rc-tally__wheels b {
+		width: 34px;
+		height: 46px;
+		font-size: 32px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rc *,
+	.rc *::before,
+	.rc *::after,
+	.rc-poster,
+	.rc-card {
+		animation: none !important;
+		transition: none !important;
+	}
+}

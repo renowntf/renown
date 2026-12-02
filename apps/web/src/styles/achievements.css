@@ -1,0 +1,343 @@
+/* ---------- Achievements: the coin case ---------- */
+
+.ac {
+	display: grid;
+	gap: 26px;
+}
+
+/* The head: what the case is, and the count of coins in each metal. */
+.ac-head {
+	display: grid;
+	grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+	gap: 18px 40px;
+	align-items: end;
+	padding: 24px 26px;
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	border-radius: 12px;
+	box-shadow:
+		inset 0 -5px 0 rgba(42, 39, 37, 0.14),
+		0 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+.ac-head h2 {
+	margin: 2px 0 8px;
+	font-family: var(--rn-display);
+	font-size: clamp(36px, 4.4vw, 56px);
+	font-weight: 400;
+	line-height: 0.9;
+	text-transform: uppercase;
+}
+
+.ac-head__blurb {
+	max-width: 56ch;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+}
+
+.ac-head__tally {
+	display: grid;
+	gap: 10px;
+}
+
+.ac-head__tally p {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.ac-head__tally p b {
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+}
+
+.ac-tiers {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ac-tiers li {
+	display: grid;
+	gap: 3px;
+	justify-items: center;
+	padding: 8px 4px 7px;
+	background: var(--rn-paper-low);
+	border-radius: 8px;
+	box-shadow: inset 0 -3px 0 rgba(42, 39, 37, 0.12);
+}
+
+.ac-tiers i {
+	width: 22px;
+	height: 22px;
+	background:
+		radial-gradient(circle at 35% 30%, #fff8 0 18%, #0000 40%), var(--metal);
+	border: 2px solid var(--metal-dark);
+	border-radius: 50%;
+}
+
+.ac-tiers span {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.ac-tiers b {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.ac-filter {
+	justify-self: start;
+}
+
+.ac-group {
+	display: grid;
+	gap: 10px;
+}
+
+.ac-group__blurb {
+	margin: -4px 0 4px;
+	font-size: 13px;
+	color: var(--rn-muted);
+}
+
+.ac-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+	gap: 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* A card: the coin on the left, the feat and its ladder on the right. The
+   foot of the card takes the colour of the metal reached. */
+.ac-card {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 16px;
+	align-items: center;
+	padding: 14px 16px 14px 14px;
+	color: var(--rn-ink);
+	background: linear-gradient(#fbf5e3, #f1e7cc);
+	border-radius: 10px;
+	box-shadow:
+		inset 0 -5px 0 var(--metal),
+		inset 0 0 0 1.5px rgba(42, 39, 37, 0.12),
+		0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.ac-card[data-tier="none"] {
+	background: linear-gradient(#efe6cf, #e4d9bd);
+	box-shadow:
+		inset 0 0 0 1.5px rgba(42, 39, 37, 0.14),
+		0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.ac-card__coin {
+	position: relative;
+	display: block;
+	width: 96px;
+	height: 96px;
+}
+
+.ac-coin {
+	display: block;
+	width: 100%;
+	height: 100%;
+	filter: drop-shadow(0 3px 0 rgba(42, 39, 37, 0.3));
+	transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@media (hover: hover) {
+	.ac-card:hover .ac-coin {
+		transform: rotate(-8deg) scale(1.05);
+	}
+}
+
+/* Australium catches the light now and then. */
+.ac-card[data-tier="australium"] .ac-card__coin::after {
+	position: absolute;
+	inset: 4px;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(115deg, #0000 38%, rgba(255, 250, 220, 0.75) 50%, #0000 62%)
+		0 0 / 320% 100%;
+	border-radius: 50%;
+	mix-blend-mode: soft-light;
+	animation: ac-sheen 5s ease-in-out infinite;
+}
+
+@keyframes ac-sheen {
+	0%,
+	55% {
+		background-position: 100% 0;
+	}
+	100% {
+		background-position: 0 0;
+	}
+}
+
+.ac-card__text {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+}
+
+.ac-card__metal {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--metal-dark);
+	text-transform: uppercase;
+}
+
+.ac-card[data-tier="none"] .ac-card__metal {
+	color: var(--rn-ink-soft);
+}
+
+.ac-card b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.ac-card__task {
+	font-size: 13px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}
+
+.ac-card__meter {
+	display: grid;
+	gap: 3px;
+	margin-top: 2px;
+}
+
+.ac-card__meter small {
+	font-size: 12px;
+	color: var(--rn-ink-soft);
+}
+
+/* The ladder: the four goals, each as a small coin in its metal. */
+.ac-ladder {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 4px;
+	padding: 0;
+	margin: 3px 0 0;
+	list-style: none;
+}
+
+.ac-ladder li {
+	display: flex;
+	gap: 5px;
+	align-items: center;
+	min-width: 0;
+	font-size: 11px;
+	color: var(--rn-ink-soft);
+}
+
+.ac-ladder span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ac-ladder i {
+	flex: none;
+	width: 13px;
+	height: 13px;
+	background: rgba(42, 39, 37, 0.08);
+	border: 1.5px dashed rgba(42, 39, 37, 0.35);
+	border-radius: 50%;
+}
+
+.ac-ladder li[data-got="true"] i {
+	border-style: solid;
+}
+
+.ac-ladder li[data-got="true"][data-tier="gravel"] i {
+	background: #8d877d;
+	border-color: #4c4842;
+}
+
+.ac-ladder li[data-got="true"][data-tier="bronze"] i {
+	background: #b8693a;
+	border-color: #5f2f14;
+}
+
+.ac-ladder li[data-got="true"][data-tier="silver"] i {
+	background: #aeb4ba;
+	border-color: #5d646b;
+}
+
+.ac-ladder li[data-got="true"][data-tier="australium"] i {
+	background: #e7b53b;
+	border-color: #9a6a14;
+}
+
+.ac-ladder li[data-got="true"] span {
+	color: var(--rn-ink);
+}
+
+.ac-card__title {
+	justify-self: start;
+	padding: 4px 8px 2px;
+	margin-top: 2px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: linear-gradient(160deg, #f8d974, #e7b53b 55%, #c9952c);
+	border-radius: 4px;
+	box-shadow: var(--rn-bevel);
+}
+
+@media (max-width: 760px) {
+	.ac-head {
+		grid-template-columns: 1fr;
+		padding: 20px 18px;
+	}
+
+	.ac-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.ac-card {
+		gap: 12px;
+		padding: 12px;
+	}
+
+	.ac-card__coin {
+		width: 76px;
+		height: 76px;
+	}
+
+	.ac-card b {
+		font-size: 20px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ac-card[data-tier="australium"] .ac-card__coin::after {
+		animation: none;
+	}
+}

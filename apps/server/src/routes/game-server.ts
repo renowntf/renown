@@ -1,8 +1,18 @@
-import { SPELL_SHOP_ITEMS } from "@renown/game-data";
+import {
+	type AchievementStrike,
+	type MasteryStrike,
+	SPELL_SHOP_ITEMS,
+	withClassMasteryContracts,
+} from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import {
+	achievementContractRules,
+	strikeAchievementCoins,
+} from "../achievement-store";
 import { type StoredSpellLoadout, serverContractDefinition } from "../domain";
+import { strikeMasteryRanks } from "../mastery-store";
 import {
 	type AppEnv,
 	decode,
@@ -24,6 +34,7 @@ import {
 } from "../schemas";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
+import { Queue } from "../services/queue";
 import { ONLINE_WINDOW_MS, readRenownConfig } from "../store";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
@@ -60,7 +71,9 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 				const config = yield* readRenownConfig;
 				return c.json(
 					{
-						contracts: config.contracts.map(serverContractDefinition),
+						contracts: withClassMasteryContracts(config.contracts).map(
+							serverContractDefinition
+						),
 						operation: config.operation,
 						season: config.season,
 					},
@@ -92,6 +105,12 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(query.serverId)) {
 					return yield* refuse(403, "Invalid player config request");
 				}
+				// The server asks this when a player joins it. A slot the queue
+				// held for that player is taken now. A failure here must not
+				// cost the player their config.
+				yield* (yield* Queue)
+					.arrived(query.steamId, query.serverId)
+					.pipe(Effect.ignore);
 				return yield* Effect.gen(function* () {
 					const loadout = yield* database.run((db) =>
 						db
@@ -278,7 +297,7 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 				}
 				const config = yield* readRenownConfig;
 				const configuredContractGoals = new Map<string, number>(
-					config.contracts.flatMap((contract) => {
+					withClassMasteryContracts(config.contracts).flatMap((contract) => {
 						if (!contract.id) {
 							return [];
 						}
@@ -371,6 +390,9 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 							{
 								$set: {
 									contracts: sync.contracts,
+									// A plugin older than the field leaves the last
+									// reported inventory in place.
+									...(sync.inventory ? { inventory: sync.inventory } : {}),
 									map: sync.map,
 									mode: sync.mode,
 									sequence: sync.sequence,
@@ -464,9 +486,54 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 					}
 				}).pipe(orUnavailable("Could not persist sync payload"));
 
+				// The coins this merc's numbers now earn. Each one is handed to a
+				// game server once, and that server tells the merc and pays its
+				// XP. A failure here never costs the merc the sync.
+				const noNews = (): AchievementStrike[] => [];
+				const achievements = yield* database
+					.run((db) =>
+						strikeAchievementCoins(
+							db,
+							{ serverId: sync.serverId, steamId: sync.steamId },
+							achievementContractRules(config),
+							new Date(now)
+						)
+					)
+					.pipe(
+						Effect.tapError(() =>
+							Effect.logWarning("Renown could not strike achievement coins")
+						),
+						Effect.orElseSucceed(noNews),
+						Effect.catchDefect(() => Effect.sync(noNews))
+					);
+
+				// Class mastery ranks this merc's contracts now earn, handed to a
+				// game server once, which pays the XP and announces the title.
+				const noRanks = (): MasteryStrike[] => [];
+				const mastery = yield* database
+					.run((db) =>
+						strikeMasteryRanks(
+							db,
+							{ serverId: sync.serverId, steamId: sync.steamId },
+							new Date(now)
+						)
+					)
+					.pipe(
+						Effect.tapError(() =>
+							Effect.logWarning("Renown could not strike class mastery ranks")
+						),
+						Effect.orElseSucceed(noRanks),
+						Effect.catchDefect(() => Effect.sync(noRanks))
+					);
+
 				yield* cache.invalidate;
 				return c.json(
-					{ accepted: true, contracts: sync.contracts.length },
+					{
+						accepted: true,
+						achievements,
+						contracts: sync.contracts.length,
+						mastery,
+					},
 					202
 				);
 			})

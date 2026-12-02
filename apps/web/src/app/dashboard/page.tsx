@@ -35,10 +35,6 @@ export default async function DashboardPage() {
 			<section className="rn-paper rn-form">
 				<p className="rn-eyebrow">Your account</p>
 				<h1>{session.user.name}</h1>
-				<p>
-					Your progress is saved to this account. The Renown Pass adds contract
-					slots and cosmetics, and never power.
-				</p>
 				<Dashboard customerState={customerState} session={session} />
 				<Link className="rn-textlink" href="/">
 					Back to Play

@@ -1,0 +1,612 @@
+/*
+ * Cut paper.
+ *
+ * Every card in Renown is a piece of Mann Co. paperwork, and paperwork is
+ * never a plain rectangle:
+ *
+ *   ticket   scooped corners, and a notch on each side of the tear line
+ *            (contracts, the pass, store coupons, the merc dossier)
+ *   stamp    scalloped on all four edges (the map postcards)
+ *   sheet    torn off a pad, so the bottom edge is pinked (order sheet,
+ *            forms, notes)
+ *   plate    dark board with scooped corners (panels)
+ *
+ * The paper and its hard shadow are two masked layers behind the content, so
+ * the outline can be any shape and the text stays sharp.
+ */
+
+:is(
+		.rn-paper,
+		.rn-panel,
+		.rn-stub,
+		.rn-callout,
+		.pl-event,
+		.rn-slip__body,
+		.rn-slip__pay,
+		.ct-sheet__pay,
+		.lo-dossier__token,
+		.rn-offer__stub
+	) {
+	--scoop: 9px;
+	--cut-fill: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	--cut-shade: rgba(0, 0, 0, 0.5);
+	--cut-drop: 5px;
+	--perf: rgba(42, 39, 37, 0.5);
+	isolation: isolate;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+:is(
+		.rn-panel,
+		.rn-stub,
+		.rn-callout,
+		.pl-event,
+		.rn-slip__body,
+		.rn-slip__pay,
+		.ct-sheet__pay,
+		.lo-dossier__token,
+		.rn-offer__stub
+	) {
+	position: relative;
+}
+
+:is(
+		.rn-paper,
+		.rn-panel,
+		.rn-stub,
+		.rn-callout,
+		.pl-event,
+		.rn-slip__body,
+		.rn-slip__pay,
+		.ct-sheet__pay,
+		.lo-dossier__token,
+		.rn-offer__stub
+	)::before,
+:is(
+		.rn-paper,
+		.rn-panel,
+		.rn-stub,
+		.rn-callout,
+		.pl-event,
+		.rn-slip__body,
+		.rn-slip__pay,
+		.ct-sheet__pay,
+		.lo-dossier__token,
+		.rn-offer__stub
+	)::after {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	width: auto;
+	pointer-events: none;
+	content: "";
+	background: var(--cut-fill);
+	/* The ticket corner: a quarter circle bitten out of each corner. */
+	mask:
+		radial-gradient(
+			circle at 0 0,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 100% 0,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 0 100%,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 100% 100%,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		);
+	mask-composite: intersect;
+}
+
+:is(
+		.rn-paper,
+		.rn-panel,
+		.rn-stub,
+		.rn-callout,
+		.pl-event,
+		.rn-slip__body,
+		.rn-slip__pay,
+		.ct-sheet__pay,
+		.lo-dossier__token,
+		.rn-offer__stub
+	)::after {
+	z-index: -2;
+	background: var(--cut-shade);
+	translate: 0 var(--cut-drop);
+}
+
+/* The pass dialog scrolls inside itself, so it stays one plain sheet. */
+.rn-paper.ps {
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-radius: 10px;
+	box-shadow: 0 6px 0 rgba(0, 0, 0, 0.5);
+}
+
+.rn-paper.ps::before,
+.rn-paper.ps::after {
+	content: none;
+}
+
+/* ---------- Plates: dark panels and tan rows ---------- */
+
+.rn-panel {
+	--scoop: 11px;
+	--cut-fill: var(--rn-stripes), var(--rn-panel);
+}
+
+.pl-event {
+	--cut-fill:
+		linear-gradient(90deg, var(--rn-gold) 0 8px, #0000 0), var(--rn-stripes),
+		var(--rn-panel);
+	padding-left: 26px;
+}
+
+.rn-row,
+.rn-picks button,
+.rn-chip {
+	border-radius: 6px;
+}
+
+/* ---------- Sheets: torn off a pad, pinked along the bottom ---------- */
+
+:is(.pl-sheet, .rn-form, .rn-callout, .mr, .bp-inspect)::before,
+:is(.pl-sheet, .rn-form, .rn-callout, .mr, .bp-inspect)::after {
+	mask:
+		conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 0 100% / 14px
+			7px round no-repeat,
+		linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 6.5px) no-repeat;
+	mask-composite: add;
+}
+
+.pl-sheet {
+	padding-bottom: 30px;
+}
+
+.rn-callout {
+	padding-bottom: 15px;
+}
+
+.rn-form {
+	padding-bottom: 36px;
+}
+
+/* ---------- Stamps: the map postcards ---------- */
+
+.pl-card {
+	padding: 10px 10px 15px;
+}
+
+.pl-card::before,
+.pl-card::after {
+	mask:
+		radial-gradient(circle at 50% 0, #0000 3.4px, #000 4px) 0 0 / 11px 100%
+			round no-repeat,
+		radial-gradient(circle at 50% 100%, #0000 3.4px, #000 4px) 0 0 / 11px 100%
+			round no-repeat,
+		radial-gradient(circle at 0 50%, #0000 3.4px, #000 4px) 0 0 / 100% 11px
+			no-repeat round,
+		radial-gradient(circle at 100% 50%, #0000 3.4px, #000 4px) 0 0 / 100% 11px
+			no-repeat round;
+	mask-composite: intersect;
+}
+
+.pl-card.is-on {
+	--cut-fill: linear-gradient(#cf4a47, var(--rn-red));
+	--cut-drop: 8px;
+	color: #fff3e2;
+	box-shadow: none;
+	transform: translateY(-3px) rotate(0deg);
+}
+
+.pl-card.is-on small {
+	color: #f6d3c4;
+}
+
+/* ---------- Tickets: contracts ---------- */
+
+.rn-slip {
+	background: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.rn-slip__body {
+	--cut-fill:
+		linear-gradient(90deg, var(--rn-red) 0 9px, #0000 0),
+		linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	padding-left: 26px;
+}
+
+/* The stub you tear off when the contract pays out. */
+.rn-slip__pay {
+	--cut-fill:
+		linear-gradient(var(--perf) 56%, #0000 0) 0 3px / 2px 9px repeat-y,
+		linear-gradient(#f9eecb, #e6d6a6);
+	width: 104px;
+	border-left: 0;
+}
+
+.rn-slip .rn-stamp {
+	right: 116px;
+}
+
+.rn-slip.is-done .rn-slip__body {
+	opacity: 1;
+}
+
+.rn-slip.is-done .rn-slip__body > * {
+	opacity: 0.6;
+}
+
+/* A paid ticket has been through the conductor's punch. */
+.rn-slip.is-done .rn-slip__pay::before,
+.rn-slip.is-done .rn-slip__pay::after {
+	mask:
+		radial-gradient(circle at calc(100% - 17px) 17px, #0000 5.4px, #000 6px),
+		radial-gradient(
+			circle at 0 0,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 100% 0,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 0 100%,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 100% 100%,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		);
+	mask-composite: intersect;
+}
+
+/* ---------- Tickets with a stub along the bottom ---------- */
+
+/*
+ * The top piece is painted by a pseudo-element placed on the grid, so it ends
+ * exactly where the stub starts, whatever the height. Two scooped pieces that
+ * meet make the notch.
+ */
+:is(.ct-sheet, .lo-dossier, .rn-offer) > * {
+	grid-column: 1;
+}
+
+:is(.ct-sheet, .lo-dossier, .rn-offer)::before {
+	position: relative;
+	inset: auto;
+	grid-column: 1;
+}
+
+:is(.ct-sheet, .lo-dossier, .rn-offer)::after {
+	content: none;
+}
+
+:is(.ct-sheet__pay, .lo-dossier__token, .rn-offer__stub) {
+	border-top: 0;
+}
+
+/* Contract sheet: photo and objective on top, the pay on a dark stub. */
+.ct-sheet {
+	grid-template-rows: auto auto auto 1fr auto;
+}
+
+.ct-sheet::before {
+	grid-row: 1 / 5;
+	margin: -10px -10px 0;
+}
+
+.ct-sheet__photo {
+	grid-row: 1;
+}
+
+.ct-sheet__label {
+	grid-row: 2;
+}
+
+.ct-sheet > h2 {
+	grid-row: 3;
+}
+
+.ct-sheet__facts {
+	grid-row: 4;
+}
+
+.ct-sheet__pay {
+	--cut-fill:
+		linear-gradient(90deg, rgba(235, 226, 202, 0.5) 56%, #0000 0) 5px 0 / 9px
+			2px repeat-x,
+		var(--rn-stripes), var(--rn-ink);
+	grid-row: 5;
+	padding: 18px 28px 16px;
+}
+
+/* Merc dossier: the class token is the tear-off part. */
+.lo-dossier {
+	grid-template-rows: auto auto 1fr auto;
+}
+
+.lo-dossier::before {
+	grid-row: 1 / 4;
+	margin: -10px -10px 0;
+}
+
+.lo-dossier__art {
+	grid-row: 1;
+}
+
+.lo-dossier__label {
+	grid-row: 2;
+}
+
+.lo-dossier > h2 {
+	grid-row: 3;
+	padding-bottom: 16px;
+}
+
+.lo-dossier__token {
+	--cut-fill:
+		linear-gradient(90deg, var(--perf) 56%, #0000 0) 5px 0 / 9px 2px repeat-x,
+		linear-gradient(#f9eecb, #e6d6a6);
+	grid-row: 4;
+	padding: 15px 22px 16px;
+	margin: 0 -10px;
+}
+
+/* Store coupon: the price is the stub. */
+.rn-offer::before {
+	grid-row: 1 / 4;
+	margin: -8px -8px 0;
+}
+
+.rn-offer__art {
+	grid-row: 1;
+}
+
+.rn-offer__name {
+	grid-row: 2;
+	padding-bottom: 14px;
+}
+
+.rn-offer__text {
+	grid-row: 3;
+	padding-bottom: 14px;
+	margin-top: -6px;
+}
+
+.rn-offer__stub {
+	--cut-fill:
+		linear-gradient(90deg, var(--perf) 56%, #0000 0) 5px 0 / 9px 2px repeat-x,
+		linear-gradient(#f9eecb, #e6d6a6);
+	padding: 13px 18px 11px;
+	margin: 0 -8px;
+}
+
+/* ---------- The pass: one big admission ticket ---------- */
+
+.st-pass {
+	--stub: 218px;
+	--scoop: 12px;
+	--cut-fill:
+		repeating-linear-gradient(
+				135deg,
+				var(--rn-gold) 0 12px,
+				var(--rn-ink) 12px 24px
+			)
+			0 0 / 14px 100% no-repeat,
+		linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	padding-left: 40px;
+	overflow: visible;
+}
+
+@media (min-width: 761px) {
+	.st-pass {
+		--cut-fill:
+			repeating-linear-gradient(
+					135deg,
+					var(--rn-gold) 0 12px,
+					var(--rn-ink) 12px 24px
+				)
+				0 0 / 14px 100% no-repeat,
+			linear-gradient(var(--perf) 56%, #0000 0) calc(100% - var(--stub) + 1px)
+				4px / 2px 10px repeat-y,
+			linear-gradient(
+				90deg,
+				#0000 calc(100% - var(--stub)),
+				#f9eecb calc(100% - var(--stub))
+			),
+			linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	}
+
+	.st-pass::before,
+	.st-pass::after {
+		mask:
+			radial-gradient(
+				circle at calc(100% - var(--stub)) 0,
+				#0000 11.4px,
+				#000 12px
+			),
+			radial-gradient(
+				circle at calc(100% - var(--stub)) 100%,
+				#0000 11.4px,
+				#000 12px
+			),
+			radial-gradient(
+				circle at 0 0,
+				#0000 calc(var(--scoop) - 0.6px),
+				#000 var(--scoop)
+			),
+			radial-gradient(
+				circle at 100% 0,
+				#0000 calc(var(--scoop) - 0.6px),
+				#000 var(--scoop)
+			),
+			radial-gradient(
+				circle at 0 100%,
+				#0000 calc(var(--scoop) - 0.6px),
+				#000 var(--scoop)
+			),
+			radial-gradient(
+				circle at 100% 100%,
+				#0000 calc(var(--scoop) - 0.6px),
+				#000 var(--scoop)
+			);
+		mask-composite: intersect;
+	}
+
+	.rn-seal.st-pass__seal {
+		margin-right: 0;
+	}
+}
+
+/* ---------- The countdown stub ---------- */
+
+.rn-stub {
+	--scoop: 7px;
+	--cut-fill: linear-gradient(#fdf6e0, #f3e7c4);
+	padding: 14px 18px 10px;
+	outline: 2px dashed rgba(42, 39, 37, 0.38);
+	outline-offset: -7px;
+}
+
+.rn-slips {
+	row-gap: 14px;
+}
+
+/* ---------- The mission strip: three coupons on one dark strip ---------- */
+
+@media (min-width: 761px) {
+	.pl-facts {
+		--x1: calc(100% / 3 + 2.7px);
+		--x2: calc(200% / 3 - 2.7px);
+		--cut-fill:
+			linear-gradient(rgba(235, 226, 202, 0.34) 56%, #0000 0) var(--x1) 4px /
+				2px 10px repeat-y,
+			linear-gradient(rgba(235, 226, 202, 0.34) 56%, #0000 0) var(--x2) 4px /
+				2px 10px repeat-y,
+			var(--rn-stripes), var(--rn-panel);
+	}
+
+	.pl-facts::before,
+	.pl-facts::after {
+		mask:
+			radial-gradient(circle at var(--x1) 0, #0000 8.4px, #000 9px),
+			radial-gradient(circle at var(--x1) 100%, #0000 8.4px, #000 9px),
+			radial-gradient(circle at var(--x2) 0, #0000 8.4px, #000 9px),
+			radial-gradient(circle at var(--x2) 100%, #0000 8.4px, #000 9px),
+			radial-gradient(
+				circle at 0 0,
+				#0000 calc(var(--scoop) - 0.6px),
+				#000 var(--scoop)
+			),
+			radial-gradient(
+				circle at 100% 0,
+				#0000 calc(var(--scoop) - 0.6px),
+				#000 var(--scoop)
+			),
+			radial-gradient(
+				circle at 0 100%,
+				#0000 calc(var(--scoop) - 0.6px),
+				#000 var(--scoop)
+			),
+			radial-gradient(
+				circle at 100% 100%,
+				#0000 calc(var(--scoop) - 0.6px),
+				#000 var(--scoop)
+			);
+		mask-composite: intersect;
+	}
+}
+
+/* ---------- Tablet: the dossier lies on its side ---------- */
+
+@media (min-width: 761px) and (max-width: 1100px) {
+	.lo-dossier {
+		grid-template-rows: auto auto auto;
+		padding-bottom: 10px;
+	}
+
+	.lo-dossier::before,
+	.lo-dossier::after {
+		position: relative;
+		inset: auto;
+		grid-area: 1 / 1 / 4 / 3;
+		margin: -10px;
+		content: "";
+	}
+
+	.lo-dossier__art {
+		grid-row: 1 / 4;
+		grid-column: 1;
+	}
+
+	.lo-dossier__label {
+		grid-row: 1;
+		grid-column: 2;
+	}
+
+	.lo-dossier > h2 {
+		grid-row: 2;
+		grid-column: 2;
+	}
+
+	.lo-dossier__token {
+		grid-row: 3;
+		grid-column: 2;
+		margin: 0;
+	}
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.rn-slip__pay {
+		width: 86px;
+	}
+
+	.rn-slip__body {
+		padding-left: 22px;
+	}
+
+	.rn-slip .rn-stamp {
+		right: 96px;
+	}
+
+	.ct-sheet__pay {
+		padding: 18px 22px 16px;
+	}
+
+	.st-pass {
+		--scoop: 10px;
+		padding-left: 32px;
+	}
+
+	.pl-sheet > .rn-stub {
+		--scoop: 5px;
+		outline-offset: -4px;
+	}
+
+	.pl-card {
+		padding: 9px 9px 13px;
+	}
+}
+
+.rn-input {
+	border-radius: 6px;
+}

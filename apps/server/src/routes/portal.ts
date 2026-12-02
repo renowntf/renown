@@ -1,3 +1,4 @@
+import { env } from "@renown/env/server";
 import {
 	DEFAULT_RUNS,
 	DEFAULT_STATS,
@@ -24,6 +25,9 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { readClassMastery } from "../mastery-store";
+import { mayPlay, playIsOpen, withoutConnectAddress } from "../play-gate";
+import { applyServerOrder } from "../server-orders";
 import {
 	leaderboardQuerySchema,
 	matchQuerySchema,
@@ -32,6 +36,7 @@ import {
 import { Auth } from "../services/auth";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
+import { GameServers } from "../services/game-servers";
 import {
 	findLatestServerProgress,
 	findSteamIdForUser,
@@ -83,7 +88,10 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 				const auth = yield* Auth;
 				const config = yield* readRenownConfig;
 				const now = yield* Clock.currentTimeMillis;
-				const baseSnapshot = getPortalSnapshot(new Date(now), config);
+				const baseSnapshot = {
+					...getPortalSnapshot(new Date(now), config),
+					webSpellPurchases: env.RENOWN_WEB_SPELL_PURCHASES === "on",
+				};
 				let snapshot = baseSnapshot;
 				const session = yield* auth.session(c.req.raw.headers);
 				if (session) {
@@ -109,6 +117,17 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 								)
 							: baseSnapshot.progression,
 					};
+					if (steamId) {
+						// Class mastery ranks. A failed read leaves them out, and the
+						// site shows every class unranked.
+						const database = yield* Database;
+						const mastery = yield* database
+							.run((db) => readClassMastery(db, steamId))
+							.pipe(Effect.orElseSucceed(() => undefined));
+						if (mastery) {
+							snapshot = { ...snapshot, classMastery: mastery.classMastery };
+						}
+					}
 				}
 				const rows = yield* readRecentRuns(12);
 				const recentRuns = rows.length > 0 ? rows : snapshot.recentRuns;
@@ -147,7 +166,10 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 
 	// What a game server on a playlist should run now and load next. The plugin
 	// calls it at every map start with its current map and popfile. Public: it
-	// only exposes the schedule.
+	// only exposes the schedule. A game server that names itself and sends the
+	// sync token also gets the mission the queue ordered from it: until it
+	// runs that mission, its map counts as out of the window and the ordered
+	// mission is what comes next, so an empty server loads it at once.
 	app.get(
 		"/api/renown/playlists/:playlistId/server",
 		route(
@@ -178,7 +200,7 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 						? entries.find((entry) => entry.popfile === popfile)
 						: undefined) ??
 					(map ? entries.find((entry) => entry.mapId === map) : undefined);
-				const next = getPlaylistNextMap(
+				const scheduled = getPlaylistNextMap(
 					playlistId,
 					now,
 					{
@@ -187,10 +209,26 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 					},
 					config
 				);
+				const serverId = c.req.query("serverId") ?? "";
+				const gameServers = yield* GameServers;
+				// A failed read of the order leaves the usual rotation.
+				const ordered =
+					gameServers.isKnown(serverId) &&
+					gameServers.authorizes(c.req.header("authorization"))
+						? yield* applyServerOrder(
+								serverId,
+								playlistId,
+								entries,
+								current
+							).pipe(Effect.orElseSucceed(() => undefined))
+						: undefined;
+				const next = ordered?.next
+					? { ...scheduled, entry: ordered.next }
+					: scheduled;
 				const endsAt = Date.parse(state.current.endsAt);
 				return c.json(
 					{
-						inWindow: Boolean(current),
+						inWindow: Boolean(current) && ordered?.loaded !== false,
 						mode: current?.mode ?? state.playlist.mode,
 						modifierCsv: state.current.modifiers.join(","),
 						modifiers: state.current.modifiers,
@@ -200,6 +238,9 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 							popfile: next.entry.popfile,
 							startWave: next.entry.startWave,
 							title: next.entry.title,
+							// Set for a Steam Workshop map: the game server
+							// loads it by this id, not by a file in maps/.
+							workshopId: next.entry.workshopId,
 						},
 						playlistId,
 						popfile: current?.popfile ?? null,
@@ -252,7 +293,23 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/activity",
 		route(
 			Effect.fn("GET /api/renown/activity")(function* (c) {
-				return c.json({ servers: yield* readActivityServers });
+				const servers = yield* readActivityServers;
+				if (playIsOpen()) {
+					return c.json({ servers });
+				}
+				// Before the servers open, only an admin gets the addresses to
+				// join by. That answer must not reach anyone else from a cache.
+				const auth = yield* Auth;
+				const session = yield* auth.session(c.req.raw.headers);
+				return c.json(
+					{
+						servers: mayPlay(session)
+							? servers
+							: withoutConnectAddress(servers),
+					},
+					200,
+					{ ...PRIVATE, Vary: "Cookie" }
+				);
 			})
 		)
 	);

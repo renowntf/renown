@@ -33,7 +33,8 @@ export default function SignUpForm({
 						toast.error(error.error.message || error.error.statusText);
 					},
 					onSuccess: () => {
-						router.push("/dashboard");
+						// The enlistment form puts a new account on the list.
+						router.push("/enlist");
 						toast.success("Account created");
 					},
 				}

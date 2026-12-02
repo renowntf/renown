@@ -1,3 +1,4 @@
+import { env } from "@renown/env/server";
 import type {
 	LeaderboardEntry,
 	PortalBootstrap,
@@ -14,6 +15,7 @@ import {
 	DEFAULT_STATS,
 	getPortalSnapshot,
 	isPlaylistId,
+	withWorkshopContracts,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
@@ -32,6 +34,7 @@ import {
 	type StoredServerProgress,
 	type StoredSpellLoadout,
 } from "./domain";
+import { playIsOpen, withoutConnectAddress } from "./play-gate";
 import { adminConfigSchema, type LeaderboardScope } from "./schemas";
 import { Database } from "./services/database";
 
@@ -76,13 +79,26 @@ function configFromStored(stored: StoredRenownConfig): RenownAdminConfig {
 	if (!parsed.success) {
 		return DEFAULT_ADMIN_CONFIG;
 	}
+	const enabledMapIds =
+		parsed.data.enabledMapIds.length > 0
+			? parsed.data.enabledMapIds
+			: DEFAULT_ADMIN_CONFIG.enabledMapIds;
+	const enabledMissionIds =
+		parsed.data.enabledMissionIds.length > 0
+			? parsed.data.enabledMissionIds
+			: DEFAULT_ADMIN_CONFIG.enabledMissionIds;
 	return {
 		...DEFAULT_ADMIN_CONFIG,
 		...parsed.data,
-		contracts:
+		// A Workshop mission that is switched on brings its contract, so game
+		// servers track it and the sync check knows it.
+		contracts: withWorkshopContracts(
 			parsed.data.contracts.length > 0
 				? parsed.data.contracts
 				: DEFAULT_ADMIN_CONFIG.contracts,
+			enabledMapIds,
+			enabledMissionIds
+		),
 		duckPassRewards:
 			parsed.data.duckPassRewards.length > 0
 				? parsed.data.duckPassRewards
@@ -91,14 +107,8 @@ function configFromStored(stored: StoredRenownConfig): RenownAdminConfig {
 			parsed.data.enabledAotRouteIds.length > 0
 				? parsed.data.enabledAotRouteIds
 				: DEFAULT_ADMIN_CONFIG.enabledAotRouteIds,
-		enabledMapIds:
-			parsed.data.enabledMapIds.length > 0
-				? parsed.data.enabledMapIds
-				: DEFAULT_ADMIN_CONFIG.enabledMapIds,
-		enabledMissionIds:
-			parsed.data.enabledMissionIds.length > 0
-				? parsed.data.enabledMissionIds
-				: DEFAULT_ADMIN_CONFIG.enabledMissionIds,
+		enabledMapIds,
+		enabledMissionIds,
 		masteryContracts:
 			parsed.data.masteryContracts.length > 0
 				? parsed.data.masteryContracts
@@ -326,12 +336,17 @@ export const buildPortalBootstrap = Effect.gen(function* () {
 			{ concurrency: "unbounded" }
 		);
 	const now = new Date(yield* Clock.currentTimeMillis);
-	const base = getPortalSnapshot(now, config);
+	const base = {
+		...getPortalSnapshot(now, config),
+		webSpellPurchases: env.RENOWN_WEB_SPELL_PURCHASES === "on",
+	};
 	const bootstrap: PortalBootstrap = {
 		generatedAt: now.toISOString(),
 		snapshot: {
 			...base,
-			activity,
+			// One copy serves every visitor, so before the servers open it
+			// carries no address to join by.
+			activity: playIsOpen() ? activity : withoutConnectAddress(activity),
 			leaderboards: { career, mission, season, wave },
 			recentRuns: recentRuns.length > 0 ? recentRuns : base.recentRuns,
 		},

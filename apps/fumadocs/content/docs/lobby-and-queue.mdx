@@ -1,0 +1,132 @@
+---
+title: Lobby and queue
+description: How the portal seats players on game servers, and how it starts a server on Alchemy Game Cloud when none has room.
+---
+
+The Play screen is a lobby. For each playlist it shows how many servers are up, how many slots are open and how many mercs wait. A signed-in player who presses Play when no slot is open gets a queue ticket. The API seats waiting players on servers with room, oldest ticket first, and can start a server when players are left over.
+
+## How a player moves through the queue
+
+| Stage | What the player sees | What happens |
+| --- | --- | --- |
+| Searching | "Waiting for a slot, place 2" | The ticket waits for a slot on a server that is up. |
+| Starting | "Starting a server, about 3 min" | A server of the playlist is on its way up. |
+| Ready | "Slot held on Missions SG 1 for 4:59" | A slot is held for five minutes and TF2 opens on it. |
+
+- A player holds one ticket. Queueing for another playlist moves the ticket to the back of that queue.
+- The browser asks about its ticket every 4 seconds. A ticket nobody asked about for 30 seconds is passed over, and removed after 10 minutes.
+- When the game server asks for the player's config, the player has arrived: the hold ends 45 seconds later, once the server counts the player in its own report.
+- Nobody is seated on a server whose last report is older than 75 seconds.
+- While a playlist has no open slot or mercs wait for it, the Play button goes through the queue, so nobody walks into a slot that is held for someone else.
+
+## Routes
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /api/renown/lobby` | everyone | Servers, open slots, queue length and fleet state per playlist. Cached for 5 seconds. |
+| `GET /api/renown/queue` | signed in with Steam | The player's ticket and the lobby. Keeps the ticket alive. |
+| `POST /api/renown/queue` | signed in with Steam | Body `{ "playlistId": "missions" }`. Joins or moves the ticket. |
+| `POST /api/renown/queue/leave` | signed in with Steam | Body `{}`. Leaves the queue and frees a held slot. |
+
+The queue routes refuse requests that another site made a player's browser send, and a player who joins and leaves more than 6 times in 10 seconds gets a 429 for a moment.
+
+## Parties
+
+A party is up to 6 mercs who queue and play together, like a TF2 party. It sits at the top of the Play screen: one slot per merc, the leader marked with a star.
+
+- **Inviting.** Invite friends lists the player's Steam friends, who is online or in TF2, and who has a Renown account. A friend with an account gets an invite on every screen. For a friend without one, Send link copies the invite link and opens a Steam chat with them. The link (`/play?party=CODE`) lets anyone in while there is room.
+- **Steam friends.** Steam lists friends only when the player's friends list is public. Otherwise the sheet says so, and the invite link still works. The API asks Steam for the signed-in player only, keeps the answer in memory for a few minutes, and never stores it. It needs `STEAM_API_KEY`; without one the sheet shows the link only.
+- **Leader.** Any member can invite. Only the leader picks missions, starts the queue, removes a member or hands the lead over. When the leader leaves or is gone, the longest-standing member leads.
+- **Away and gone.** A member whose browser has not asked for 45 seconds shows as away, and drops out after 5 minutes. An unanswered invite runs out after 10 minutes. An empty party is removed.
+- **Before play opens.** A party can form while `RENOWN_PLAY` is closed. Only the queue waits for play to open.
+
+### Picking missions
+
+Pick missions opens every mission of the current schedule, grouped by playlist. The leader ticks single missions or a whole playlist.
+
+| Choice | The queue looks for |
+| --- | --- |
+| Nothing picked | Any mission of the schedule. |
+| Some picked | Any of the picked missions. |
+| Only uncompleted | Of the picked missions (or all of them), those at least one member has not cleared. Missions more members still need come first. When everyone has cleared everything, it takes them all again. |
+
+A mission counts as cleared once a game server reported it completed on that playlist. An Expedition counts from its first star.
+
+### The party queue
+
+- The leader presses Find a game. Everyone in the party must be there (not away), and the party gets slots on one server or none.
+- A server already running a wanted mission with enough open slots takes the party at once.
+- Otherwise an empty server of the playlist is told to load the first wanted mission. Its slots are held while it loads, and the party is let in once the server reports that mission. A mission the server fails to load sends the party back in line.
+- A party too big for the open slots waits, and players behind it who fit go first.
+- Any member can cancel. A change to the party (someone joins or leaves, the leader changes the picks) stops the queue.
+- The place in line counts parties, not players.
+
+### Party routes
+
+All take a signed-in Steam account and refuse requests another site made a player's browser send. Changes are `POST` with a JSON body and return the same answer as `GET /api/renown/party`.
+
+| Route | Body | What |
+| --- | --- | --- |
+| `GET /api/renown/party` | | The party, invites to other parties, the queue and the lobby. Keeps the player's place. |
+| `GET /api/renown/friends` | | The player's Steam friends and who can be invited. |
+| `/api/renown/party/create` | `{}` | Makes a party with the player as leader. |
+| `/api/renown/party/invite` | `{ "steamId" }` | Invites a Steam friend with a Renown account. |
+| `/api/renown/party/join` | `{ "partyId" }` or `{ "code" }` | Accepts an invite or uses the link. Leaves any other party. |
+| `/api/renown/party/decline` | `{ "partyId" }` | Declines an invite. |
+| `/api/renown/party/leave` | `{}` | Leaves the party. |
+| `/api/renown/party/kick` | `{ "steamId" }` | Removes a member (leader only) or takes back an invite (the leader or whoever sent it). |
+| `/api/renown/party/promote` | `{ "steamId" }` | Leader only. Hands the lead over. |
+| `/api/renown/party/selection` | `{ "entryIds", "pick" }` | Leader only. `pick` is `chosen` or `uncompleted`; up to 32 entries. |
+| `/api/renown/party/queue` | `{}` | Leader only. Starts the queue. |
+| `/api/renown/party/queue/leave` | `{}` | Any member. Leaves the queue. |
+
+Parties live in the `renown_parties` collection, and the orders to game servers in `renown_server_orders`.
+
+## Servers on demand
+
+`RENOWN_FLEET` picks where servers come from when players are left over.
+
+| Value | Meaning |
+| --- | --- |
+| `off` (default) | Nothing is started. Players queue for the servers that are up. |
+| `simulated` | Pretends to start a server after 20 seconds. For development only. Ignored in production. |
+| `alchemy` | Wakes a sleeping server on Alchemy Game Cloud. |
+
+### Alchemy setup
+
+Each playlist has a fixed pool of Alchemy servers. A pool server is set up once and then sleeps. The queue only wakes it. Alchemy puts it back to sleep after it sat empty.
+
+For each pool server:
+
+1. Create the server on Alchemy with TF2, the Renown plugin, its `renown_sync_url`, `renown_sync_token` and `renown_playlist`.
+2. Set `renown_server_id` to the name or slug of the Alchemy server. The queue ties a report to its Alchemy server by that name.
+3. Add that id to `RENOWN_SYNC_SERVER_IDS` on the API.
+4. Keep auto-hibernate on with at most 60 idle minutes. The queue never wakes a server that would not go back to sleep.
+5. Keep `tf_allow_server_hibernation 0` (it is in `renown.cfg`). An empty TF2 server that hibernates stops reporting, and the queue would give up on it.
+
+Then set on the API:
+
+| Setting | Example | Meaning |
+| --- | --- | --- |
+| `RENOWN_FLEET` | `alchemy` | Turns the fleet on. |
+| `ALCHEMY_API_KEY` | `agc_...` | A key limited to the pool servers with the `power` permission only. |
+| `RENOWN_FLEET_SERVERS` | `missions=id1,id2;expeditions=id3` | The Alchemy server ids of each playlist. |
+| `RENOWN_FLEET_DAILY_WAKES` | `60` | Starts per day for all players together. `0` starts none. |
+| `ALCHEMY_API_URL` | | Only for an Alchemy that is not the hosted one. Must be https. |
+
+### What keeps the bill small
+
+Alchemy bills a woken server for at least one hour, so the queue leans toward waking too little.
+
+- One server at a time per playlist, and none while another comes up. A woken server counts as coming up until its game reports to Renown after the wake. A report from before it slept does not count, and nobody is seated on it.
+- A server is started only for a player who waited 8 seconds, so a misclick starts nothing.
+- One player gets 2 starts an hour and 6 a day. All players together get `RENOWN_FLEET_DAILY_WAKES` a day.
+- While Alchemy does not answer for a server that may be coming up, no other server is woken.
+- A server that came up and never reported is left asleep for an hour, then two, then four, up to a day.
+- A failed wake is not repeated for 30 seconds, and a refused one not for a minute. A wake that failed without a clear answer may have started the server, so it counts against the start limits.
+
+The counts of starts live in the memory of the API process and begin again when it restarts. The queue assumes one API process.
+
+## Local preview
+
+`bun tools/dev-mock-api.ts` scripts the whole flow without a database: a signed-in merc who queues searches for 8 seconds, a server "starts" for 20 seconds, then a slot is held. Set `MOCK_SIGNED_IN=1 MOCK_EMPTY=1` to see it, and `MOCK_FLEET=off` for a deployment without on-demand servers.

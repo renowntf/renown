@@ -4,7 +4,9 @@
 #define _RENOWN_COMMON_INCLUDED
 
 #define RENOWN_VERSION "0.2.0"
-#define RENOWN_MAX_CONTRACTS 128
+// Keep in step with MAX_SERVER_CONTRACTS in packages/game-data/src/workshop.ts
+// and with the contract limit of the sync schema on the API.
+#define RENOWN_MAX_CONTRACTS 256
 #define RENOWN_MAX_CONTRACT_FILTERS 4
 #define RENOWN_MAX_HOOKED_EVENTS 96
 #define RENOWN_MAX_PAYLOAD 8192
@@ -103,6 +105,9 @@ enum RenownStat
     Stat_BestWave,
     Stat_MissionsCompleted,
     Stat_DucksEarned,
+    Stat_Extractions,
+    Stat_HaulBanked,
+    Stat_BestHaul,
     Stat_Count,
 };
 
@@ -145,6 +150,9 @@ char g_StatJsonNames[Stat_Count][] =
     "bestWave",
     "missionsCompleted",
     "ducksEarned",
+    "extractions",
+    "haulBanked",
+    "bestHaul",
 };
 
 // Every event here is available to the generic contract dispatcher. Contract config can add more.
@@ -240,6 +248,8 @@ Handle g_SpawnTimer;
 Handle g_SpawnCacheTimer;
 Handle g_SyncTimer;
 Handle g_HeartbeatTimer;
+// The live match report for the website (live.inc), every 5 seconds.
+Handle g_LiveTimer;
 Handle g_RulesTimer;
 Handle g_VppAdsTimer;
 Handle g_PressureTimer;
@@ -325,8 +335,22 @@ char g_ContractActorField[RENOWN_MAX_CONTRACTS][32];
 char g_ContractActorType[RENOWN_MAX_CONTRACTS][16];
 char g_ContractAmountField[RENOWN_MAX_CONTRACTS][32];
 char g_ContractFilterFields[RENOWN_MAX_CONTRACTS][RENOWN_MAX_CONTRACT_FILTERS][32];
-char g_ContractFilterValues[RENOWN_MAX_CONTRACTS][RENOWN_MAX_CONTRACT_FILTERS][64];
+// Long enough for "a|b|c" lists, such as every flamethrower's kill icon.
+#define RENOWN_CONTRACT_FILTER_VALUE_LENGTH 160
+char g_ContractFilterValues[RENOWN_MAX_CONTRACTS][RENOWN_MAX_CONTRACT_FILTERS][RENOWN_CONTRACT_FILTER_VALUE_LENGTH];
 int g_ContractTarget[RENOWN_MAX_CONTRACTS];
+// Contract points, as in TF2's own campaign contracts. One matching event is
+// worth g_ContractPoints. A row with a parent is a bonus objective: it counts
+// up to its own target, and every count pays its points into the parent.
+// g_ContractParent is the parent's place in the list, RENOWN_CONTRACT_NO_PARENT
+// for a contract of its own, or RENOWN_CONTRACT_ORPHAN when the parent named
+// is missing, so the row never counts.
+#define RENOWN_CONTRACT_NO_PARENT -1
+#define RENOWN_CONTRACT_ORPHAN -2
+#define RENOWN_CONTRACT_POINTS_MAX 1000
+int g_ContractPoints[RENOWN_MAX_CONTRACTS];
+int g_ContractParent[RENOWN_MAX_CONTRACTS];
+char g_ContractParentIds[RENOWN_MAX_CONTRACTS][64];
 char g_ContractRewardCosmetic[RENOWN_MAX_CONTRACTS][96];
 int g_ContractProgress[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
 int g_ContractPeriod[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
@@ -352,3 +376,17 @@ Cookie g_CookieSpellTokens[RENOWN_MAX_SPELLS];
 Cookie g_CookieSpellShards;
 Cookie g_CookieSpellShopOwned[RENOWN_MAX_SPELL_SHOP_ITEMS];
 Cookie g_CookieWeaponSpell[3];
+
+// The map's own name, lower case. A Steam Workshop map runs under the name
+// "workshop/<name>.ugc<id>"; every Renown record, contract and API call uses
+// just <name>, the same way it does for a map in the maps folder.
+void GetRenownMapName(char[] map, int maxlen)
+{
+    char raw[PLATFORM_MAX_PATH];
+    GetCurrentMap(raw, sizeof(raw));
+    if (!GetMapDisplayName(raw, map, maxlen))
+    {
+        strcopy(map, maxlen, raw);
+    }
+    LowercaseRenownString(map);
+}

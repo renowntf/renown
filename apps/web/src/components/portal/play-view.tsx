@@ -7,12 +7,20 @@
 
 import type {
 	ActivityServer,
+	LiveMatch,
 	PlaylistEntry,
 	PlaylistId,
 	PlaylistState,
 	PortalSnapshot,
 } from "@renown/game-data";
-import { getSeasonLevelBadge } from "@renown/game-data";
+import {
+	findWorkshopMap,
+	getSeasonLevelBadge,
+	PLAYLISTS,
+	timerTrackForPlaylist,
+	workshopCredit,
+	workshopItemUrl,
+} from "@renown/game-data";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
@@ -28,29 +36,117 @@ import {
 	joinableServer,
 	mapHeroImage,
 	mercsOnPlaylist,
+	objectiveLine,
 	partySize,
-	playerFacing,
 	playlistServers,
+	progressLine,
 	rewardLine,
 	routeRule,
 	windowModifiers,
 } from "../playlist-data";
+import type { EnlistmentState } from "../enlistment";
 import SteamSignInButton from "../steam-sign-in-button";
+import { boardHref, timerMissionId } from "../timer-view";
+import type { PartyState } from "../use-party";
+import { EnlistAction } from "./enlist-action";
 import { FieldMap } from "./field-map";
+import { LiveBoard } from "./live-board";
+import { PartyBar, PartyPanels } from "./party-bar";
+import { QueueAction } from "./queue-action";
 import {
-	AUSTRALIUM_BAR_IMAGE_URL,
 	Breakable,
 	Coin,
 	EmptyState,
 	formatNumber,
+	Glyph,
 	localBadgeAsset,
 	Meter,
+	MVM_CASH_IMAGE_URL,
+	passRewardName,
 	Rule,
+	rewardArt,
 	SlipPay,
-	SPELLBOOK_IMAGE_URL,
+	shopArt,
 } from "./shared";
 
 type OpenTab = (tab: "contracts" | "shop" | "stats") => void;
+
+const FIVE = [1, 2, 3, 4, 5];
+const MAX_WAVE_TILES = 10;
+
+/** How the chosen site is scored, drawn: stars for a mission or an
+ * expedition, one tile per wave for a route. The sentence stays as the label
+ * for screen readers. */
+function RouteMark({
+	entry,
+	playlistId,
+	rule,
+}: {
+	entry: PlaylistEntry;
+	playlistId: PlaylistId;
+	rule: { label: string; text: string };
+}) {
+	if (entry.mode === "expedition") {
+		return (
+			<div aria-label={rule.text} className="pl-stars" role="img">
+				<span className="pl-stars__row">
+					{FIVE.map((star) => (
+						<span key={star}>
+							<Glyph name="star" />
+							<i>{star * 10}</i>
+						</span>
+					))}
+				</span>
+				<span className="pl-stars__ends">
+					<b>Waves survived</b>
+				</span>
+			</div>
+		);
+	}
+	if (playlistId === "missions" && entry.waves) {
+		return (
+			<div aria-label={rule.text} className="pl-stars is-climb" role="img">
+				<span className="pl-stars__row">
+					{FIVE.map((star) => (
+						<span key={star}>
+							<Glyph name="star" />
+						</span>
+					))}
+				</span>
+				<span className="pl-stars__ends">
+					<b>1 star: clear it</b>
+					<b>5 stars: fastest</b>
+				</span>
+			</div>
+		);
+	}
+	const first = entry.waves && entry.startWave > 1 ? entry.startWave : 1;
+	const count = entry.waves ? entry.waves - first + 1 : 0;
+	if (count < 1 || count > MAX_WAVE_TILES) {
+		return <p>{rule.text}</p>;
+	}
+	const withBoss = first > 1;
+	return (
+		<div aria-label={rule.text} className="pl-waves" role="img">
+			<span className="pl-waves__row">
+				{Array.from({ length: count }, (_, index) => first + index).map(
+					(wave, index) =>
+						withBoss && index === count - 1 ? (
+							<span className="is-boss" key={wave}>
+								<Glyph name="elite" />
+							</span>
+						) : (
+							<span key={wave}>{wave}</span>
+						)
+				)}
+			</span>
+			<span className="pl-stars__ends">
+				<b>{count === 1 ? "1 wave" : `${count} waves`}</b>
+				{withBoss ? <b>Boss wave</b> : null}
+			</span>
+		</div>
+	);
+}
 
 function PlayAction({
 	activity,
@@ -97,11 +193,11 @@ function PlayAction({
 						{server.players} of {server.maxPlayers} mercs on {server.label}
 					</small>
 				</button>
-				<p>
-					{isConnecting
-						? `Nothing opened? Start Steam, or type "connect ${server.connectAddress}" in the TF2 console.`
-						: `TF2 opens and joins a live ${selected.playlist.label} server${server.mission ? `: ${server.mission}` : ""}.`}
-				</p>
+				{isConnecting ? (
+					<p>
+						{`Nothing opened? Start Steam, or type "connect ${server.connectAddress}" in the TF2 console.`}
+					</p>
+				) : null}
 			</div>
 		);
 	}
@@ -112,14 +208,13 @@ function PlayAction({
 	const full = servers.length > 0;
 	const unreachable = activityStatus === "error" && activity.length === 0;
 	let headline = "No server on this playlist right now";
-	let detail = `Nobody is running ${selected.playlist.label} at the moment. This screen checks again every 30 seconds.`;
-	if (unreachable) {
+
+	if (activityStatus === "offline") {
+		headline = "You are offline";
+	} else if (unreachable) {
 		headline = "Server list unreachable";
-		detail =
-			"We could not reach the server list, so Play stays off. Trying again every 30 seconds.";
 	} else if (full) {
 		headline = `Every ${selected.playlist.label} server is full`;
-		detail = `${servers.length} server${servers.length === 1 ? " is" : "s are"} up with every slot taken. A slot opens when a merc leaves.`;
 	}
 	return (
 		<div className="pl-go" data-testid="play-action">
@@ -132,7 +227,7 @@ function PlayAction({
 				Play
 				<small>{headline}</small>
 			</button>
-			<p>{detail}</p>
+
 			{alternative ? (
 				<button
 					className="rn-btn rn-btn--sm"
@@ -148,32 +243,44 @@ function PlayAction({
 
 function Record({
 	authenticated,
+	closed,
 	onOpenPass,
 	snapshot,
 }: {
 	authenticated: boolean;
+	/** True before the servers open: a guest enlists, nobody plays. */
+	closed: boolean;
 	onOpenPass: () => void;
 	snapshot: PortalSnapshot;
 }) {
 	if (!authenticated) {
+		const steps = closed
+			? [
+					"Sign in with Steam",
+					"Say where you play",
+					"Play the day the servers open",
+				]
+			: [
+					"Sign in with Steam",
+					"Pick a playlist, press Play",
+					"TF2 opens and joins",
+				];
 		return (
 			<div className="rn-panel pl-guest">
-				<p className="rn-h2">Start your record</p>
+				<p className="rn-h2">
+					{closed ? "Enlist for Season 0" : "Start your record"}
+				</p>
 				<ol>
-					<li>
-						<b>1</b>
-						<span>Sign in with Steam. There is nothing to install.</span>
-					</li>
-					<li>
-						<b>2</b>
-						<span>Pick a playlist on the map and press Play.</span>
-					</li>
-					<li>
-						<b>3</b>
-						<span>TF2 opens and joins the server for you.</span>
-					</li>
+					{steps.map((step, index) => (
+						<li key={step}>
+							<b>{index + 1}</b>
+							<span>{step}</span>
+						</li>
+					))}
 				</ol>
-				<SteamSignInButton />
+				<SteamSignInButton
+					label={closed ? "ENLIST WITH STEAM" : "SIGN IN WITH STEAM"}
+				/>
 			</div>
 		);
 	}
@@ -202,7 +309,9 @@ function Record({
 					/>
 					<p className="pl-rank__xp">
 						<span>{formatNumber(progress.seasonXp)} XP</span>
-						<span>Next at {formatNumber(progress.seasonXpToNext)}</span>
+						<span>
+							Next level at {formatNumber(progress.seasonXpToNext)} XP
+						</span>
 					</p>
 				</div>
 			</div>
@@ -228,11 +337,15 @@ function Record({
 					</b>
 					<span>
 						{nextReward
-							? `Next at level ${nextReward.level}: ${nextReward.free.label}`
+							? `Next reward at level ${nextReward.level}: ${passRewardName(nextReward.free)}`
 							: "Every level is yours."}
 					</span>
 				</div>
-				<button className="rn-btn rn-btn--sm" onClick={onOpenPass} type="button">
+				<button
+					className="rn-btn rn-btn--sm"
+					onClick={onOpenPass}
+					type="button"
+				>
 					Open pass
 				</button>
 			</div>
@@ -242,18 +355,27 @@ function Record({
 
 function BoardContracts({
 	authenticated,
+	live,
 	snapshot,
 }: {
 	authenticated: boolean;
+	live: LiveMatch | null;
 	snapshot: PortalSnapshot;
 }) {
-	const contracts = snapshot.seasonContracts.slice(0, 4);
+	// During a match the server's report is newer than the saved profile, so
+	// this list must not show an older number than the live board above it.
+	const liveProgress = new Map(
+		live?.contracts.map((entry) => [entry.id, entry.progress])
+	);
+	const contracts = snapshot.seasonContracts.slice(0, 4).map((contract) => ({
+		...contract,
+		progress: Math.min(
+			contract.goal,
+			Math.max(contract.progress, liveProgress.get(contract.id) ?? 0)
+		),
+	}));
 	if (contracts.length === 0) {
-		return (
-			<EmptyState title="No contracts posted">
-				New contracts arrive with the next rotation.
-			</EmptyState>
-		);
+		return <EmptyState title="No contracts posted" />;
 	}
 	return (
 		<ul className="rn-slips">
@@ -268,8 +390,8 @@ function BoardContracts({
 							) : null}
 							<small>
 								{authenticated
-									? `${formatNumber(Math.min(contract.progress, contract.goal))} of ${formatNumber(contract.goal)}`
-									: playerFacing(contract.description)}
+									? progressLine(contract)
+									: objectiveLine(contract)}
 							</small>
 						</div>
 						<SlipPay reward={contract.reward} />
@@ -281,25 +403,19 @@ function BoardContracts({
 	);
 }
 
-function entryArt(kind: string): string | null {
-	if (kind === "australium") {
-		return AUSTRALIUM_BAR_IMAGE_URL;
-	}
-	if (kind === "season-pass") {
-		return "/assets/tf2/casual-tier6.png";
-	}
-	return SPELLBOOK_IMAGE_URL;
-}
-
 export function PlayView({
 	activityStatus,
 	authenticated,
 	connecting,
+	gate,
+	live,
 	now,
 	onJoin,
 	onOpenPass,
+	onOpenRecords,
 	onOpenTab,
 	onSelectPlaylist,
+	party,
 	playlists,
 	selectedId,
 	snapshot,
@@ -307,15 +423,26 @@ export function PlayView({
 	activityStatus: ActivityStatus;
 	authenticated: boolean;
 	connecting: string | null;
+	/** Whether this visitor may play yet, and their place on the list. */
+	gate: EnlistmentState;
+	/** The match the signed-in player is in right now, if any. */
+	live: LiveMatch | null;
 	now: number;
 	onJoin: (server: ActivityServer) => void;
 	onOpenPass: () => void;
+	/** Opens a records screen, such as the board of a timed mission. */
+	onOpenRecords?: (href: string) => void;
 	onOpenTab: OpenTab;
 	onSelectPlaylist: (id: PlaylistId) => void;
+	/** The party and the mission queue; shown once the API has them. */
+	party?: PartyState;
 	playlists: readonly PlaylistState[];
 	selectedId: PlaylistId;
 	snapshot: PortalSnapshot;
 }) {
+	// With Steam and a party API, the queue stands in for the direct Play.
+	const partyOn = party?.availability === "ready" && party.status !== null;
+	const queueOpen = partyOn && party?.status?.open === true;
 	const selected =
 		playlists.find((state) => state.playlist.id === selectedId) ?? playlists[0];
 	const [entryChoice, setEntryChoice] = useState<string | null>(null);
@@ -340,18 +467,23 @@ export function PlayView({
 	if (!selected) {
 		return (
 			<div className="rn-view" data-testid="playlist-picker">
-				<EmptyState title="No playlists are running">
-					Check back after the next rotation.
-				</EmptyState>
+				<EmptyState title="No playlists are running" />
 			</div>
 		);
 	}
 	const activity = snapshot.activity;
+	// Enlisting stands in for Play until the API says this visitor may play.
+	// Without a network there is no answer, and Play says "offline" as before.
+	const closed = !gate.open && activityStatus !== "offline";
 	const { current, next, playlist } = selected;
+	const versusStock =
+		PLAYLISTS.find((entry) => entry.id === playlist.id)?.versusStock ?? [];
 	const entry: PlaylistEntry | null =
 		current.entries.find((candidate) => candidate.id === entryChoice) ??
 		current.entries[0] ??
 		null;
+	// A community map names its authors and links to its Workshop page.
+	const workshopMap = entry ? findWorkshopMap(entry.mapId) : undefined;
 	const modifiers = windowModifiers(current.modifiers);
 	const nextModifiers = windowModifiers(next.modifiers);
 	const contract = entry ? findContract(snapshot, entry.contractId) : null;
@@ -360,6 +492,14 @@ export function PlayView({
 	);
 	const mercs = mercsOnPlaylist(activity, playlist.id);
 	const rule = entry ? routeRule(playlist.id, entry) : null;
+	// A mission with an end is timed: link its records board.
+	const timerTrack = timerTrackForPlaylist(playlist.id);
+	const recordsBoard =
+		entry?.mode === "rift" && entry.popfile && timerTrack
+			? boardHref(timerMissionId(entry.popfile), timerTrack)
+			: null;
+	// The first part is the prize itself; the rest comes with it.
+	const prize = contract ? rewardLine(contract.reward).split(" · ") : [];
 	const event = snapshot.featuredEvent;
 	const topMercs = snapshot.leaderboards.season.slice(0, 5);
 	const offers = snapshot.shopItems
@@ -368,6 +508,16 @@ export function PlayView({
 
 	return (
 		<div className="rn-view" data-testid="playlist-picker">
+			{live ? (
+				<LiveBoard
+					match={live}
+					now={now}
+					onOpenContracts={() => onOpenTab("contracts")}
+					playlists={playlists}
+					snapshot={snapshot}
+				/>
+			) : null}
+
 			{event.multiplier > 1 ? (
 				<section aria-label="Bonus event" className="pl-event">
 					<span className="rn-tag rn-tag--gold">
@@ -378,6 +528,17 @@ export function PlayView({
 						{event.description}
 					</p>
 				</section>
+			) : null}
+
+			{party && partyOn ? (
+				<>
+					<PartyBar
+						party={party}
+						playlists={playlists}
+						queueInSheet={!closed && queueOpen}
+					/>
+					<PartyPanels party={party} playlists={playlists} />
+				</>
 			) : null}
 
 			<section aria-label="Field map and orders" className="pl-table">
@@ -427,42 +588,102 @@ export function PlayView({
 					</div>
 
 					{entry && rule ? (
-						<dl className="rn-panel pl-facts" data-testid="playlist-entry-detail">
-							<div>
-								<dt>{rule.label}</dt>
-								<dd>{rule.text}</dd>
+						<div
+							className="rn-panel pl-facts"
+							data-testid="playlist-entry-detail"
+						>
+							<div className="pl-fact pl-fact--route">
+								<h3>{rule.label}</h3>
+								<RouteMark entry={entry} playlistId={playlist.id} rule={rule} />
 							</div>
 							{contract ? (
 								<>
-									<div>
-										<dt>Contract</dt>
-										<dd>
-											{contract.title}
-											<small>{playerFacing(contract.description)}</small>
-										</dd>
+									<div className="pl-fact">
+										<h3>Contract</h3>
+										<div className="pl-fact__body">
+											<span className="pl-fact__seal">
+												<Glyph name="tab-contracts" />
+											</span>
+											<div>
+												<p>
+													<Breakable text={contract.title} />
+												</p>
+												{authenticated ? (
+													<>
+														<Meter
+															max={contract.goal}
+															value={contract.progress}
+														/>
+														<small>
+															{formatNumber(
+																Math.min(contract.progress, contract.goal)
+															)}{" "}
+															of {formatNumber(contract.goal)}
+														</small>
+													</>
+												) : null}
+											</div>
+										</div>
 									</div>
-									<div>
-										<dt>Reward</dt>
-										<dd className="is-gold">{rewardLine(contract.reward)}</dd>
+									<div className="pl-fact">
+										<h3>Reward</h3>
+										<div className="pl-fact__body">
+											<Image
+												alt=""
+												className="pl-fact__prize"
+												height={160}
+												src={rewardArt(contract.reward)}
+												width={160}
+											/>
+											<div>
+												<p className="is-gold">{prize[0]}</p>
+												{prize.length > 1 ? (
+													<small>{prize.slice(1).join(" · ")}</small>
+												) : null}
+											</div>
+										</div>
 									</div>
 								</>
 							) : (
 								<>
-									<div>
-										<dt>Site</dt>
-										<dd>{entry.mapLabel}</dd>
+									<div className="pl-fact">
+										<h3>Site</h3>
+										<div className="pl-fact__body">
+											<span className="pl-fact__photo">
+												<Image
+													alt=""
+													fill
+													sizes="96px"
+													src={mapHeroImage(entry.mapId)}
+												/>
+											</span>
+											<div>
+												<p>{entry.mapLabel}</p>
+											</div>
+										</div>
 									</div>
-									<div>
-										<dt>Pay</dt>
-										<dd className="is-gold">
-											{playlist.xpMultiplier > 1
-												? `${formatMultiplier(playlist.xpMultiplier)} XP from every credit`
-												: "Every credit is Renown XP"}
-										</dd>
+									<div className="pl-fact">
+										<h3>Pay</h3>
+										<div className="pl-fact__body">
+											<Image
+												alt=""
+												className="pl-fact__prize"
+												height={160}
+												src={MVM_CASH_IMAGE_URL}
+												width={160}
+											/>
+											<div>
+												<p className="is-gold">
+													{playlist.xpMultiplier > 1
+														? `${formatMultiplier(playlist.xpMultiplier)} XP from every credit`
+														: "Every credit is Renown XP"}
+												</p>
+											</div>
+										</div>
 									</div>
 								</>
 							)}
-						</dl>
+						</div>
 					) : null}
 				</div>
 
@@ -515,7 +736,9 @@ export function PlayView({
 								sizes="(max-width: 1240px) 100vw, 420px"
 								src={mapHeroImage(entry?.mapId)}
 							/>
-							{entry ? <span className="pl-sheet__site">{entry.mapLabel}</span> : null}
+							{entry ? (
+								<span className="pl-sheet__site">{entry.mapLabel}</span>
+							) : null}
 							{playlist.xpMultiplier > 1 ? (
 								<span className="rn-seal">
 									<span>
@@ -538,10 +761,33 @@ export function PlayView({
 							{(entry ? entryFacts(entry) : []).map((fact) => (
 								<li key={fact}>{fact}</li>
 							))}
+							{workshopMap ? (
+								<li>
+									<a
+										href={workshopItemUrl(workshopMap.workshopId)}
+										rel="noreferrer"
+										target="_blank"
+									>
+										Steam Workshop map {workshopCredit(workshopMap.authors)}
+									</a>
+								</li>
+							) : null}
 							<li>{partySize(playlist)}</li>
 							<li>{playlist.durationLabel}</li>
+							{recordsBoard && onOpenRecords ? (
+								<li>
+									<a
+										href={recordsBoard}
+										onClick={(event) => {
+											event.preventDefault();
+											onOpenRecords(recordsBoard);
+										}}
+									>
+										Records: world record and best times
+									</a>
+								</li>
+							) : null}
 						</ul>
-						<p className="pl-sheet__lede">{playlist.description}</p>
 
 						{modifiers.length > 0 ? (
 							<ul aria-label="Modifiers this rotation" className="pl-mods">
@@ -554,15 +800,37 @@ export function PlayView({
 							</ul>
 						) : null}
 
-						<PlayAction
-							activity={activity}
-							activityStatus={activityStatus}
-							connecting={connecting}
-							onJoin={onJoin}
-							onSelectPlaylist={onSelectPlaylist}
-							playlists={playlists}
-							selected={selected}
-						/>
+						{/* For players who know stock MvM: what this playlist changes.
+						    Read from the site's own list, since an older API sends no lines. */}
+						{versusStock.length > 0 ? (
+							<details className="pl-versus">
+								<summary>How this differs from normal MvM</summary>
+								<ul>
+									{versusStock.map((line) => (
+										<li key={line}>{line}</li>
+									))}
+								</ul>
+								<a className="rn-textlink" href="/season-0#versus">
+									Everything Renown changes
+								</a>
+							</details>
+						) : null}
+
+						{closed ? (
+							<EnlistAction authenticated={authenticated} gate={gate} />
+						) : party && queueOpen ? (
+							<QueueAction now={now} party={party} playlists={playlists} />
+						) : (
+							<PlayAction
+								activity={activity}
+								activityStatus={activityStatus}
+								connecting={connecting}
+								onJoin={onJoin}
+								onSelectPlaylist={onSelectPlaylist}
+								playlists={playlists}
+								selected={selected}
+							/>
+						)}
 
 						<div className="pl-next">
 							<p>
@@ -607,6 +875,7 @@ export function PlayView({
 					<Rule note={snapshot.season.label}>Service record</Rule>
 					<Record
 						authenticated={authenticated}
+						closed={closed}
 						onOpenPass={onOpenPass}
 						snapshot={snapshot}
 					/>
@@ -615,7 +884,11 @@ export function PlayView({
 					<Rule note={authenticated ? "Your progress" : "Sign in to track"}>
 						Contracts
 					</Rule>
-					<BoardContracts authenticated={authenticated} snapshot={snapshot} />
+					<BoardContracts
+						authenticated={authenticated}
+						live={live}
+						snapshot={snapshot}
+					/>
 					<button
 						className="rn-btn rn-btn--sm pl-more"
 						onClick={() => onOpenTab("contracts")}
@@ -630,7 +903,9 @@ export function PlayView({
 						<ol className="rn-rows">
 							{topMercs.map((merc) => (
 								<li className="rn-row" key={`${merc.rank}-${merc.displayName}`}>
-									<span className="rn-row__pos">{merc.rank}</span>
+									<span className="rn-row__pos" data-rank={merc.rank}>
+										{merc.rank}
+									</span>
 									<span className="rn-row__name">{merc.displayName}</span>
 									<span className="rn-row__value">
 										{formatNumber(merc.value)}
@@ -640,9 +915,7 @@ export function PlayView({
 							))}
 						</ol>
 					) : (
-						<EmptyState title="No names on the board yet">
-							The first mercs to finish a run this season take the top rows.
-						</EmptyState>
+						<EmptyState title="No names on the board yet" />
 					)}
 					<button
 						className="rn-btn rn-btn--sm pl-more"
@@ -659,7 +932,7 @@ export function PlayView({
 					<Rule note="Cosmetics only">Mann Co. store</Rule>
 					<div className="pl-shelf">
 						{offers.map((item) => {
-							const art = entryArt(item.kind);
+							const art = shopArt(item);
 							return (
 								<button
 									className="rn-paper rn-offer"
@@ -669,7 +942,13 @@ export function PlayView({
 								>
 									<span className="rn-offer__art">
 										{art ? (
-											<Image alt="" height={120} src={art} unoptimized width={160} />
+											<Image
+												alt=""
+												height={120}
+												src={art}
+												unoptimized
+												width={120}
+											/>
 										) : null}
 									</span>
 									<span className="rn-offer__name">

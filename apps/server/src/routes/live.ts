@@ -1,0 +1,276 @@
+import {
+	type LiveMatch,
+	type LiveMatchPlayer,
+	MVM_MISSIONS,
+	WORKSHOP_MISSIONS,
+} from "@renown/game-data";
+import { Clock, Effect } from "effect";
+import type { Hono } from "hono";
+
+import {
+	type AppEnv,
+	decode,
+	jsonBody,
+	orUnavailable,
+	refuse,
+	requireGameServer,
+	requireJson,
+	requireSession,
+	route,
+} from "../http";
+import { mayPlay } from "../play-gate";
+import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
+import { Database } from "../services/database";
+import { findSteamIdForUser, readRenownConfig } from "../store";
+
+// The live match board on the Play page. A game server reports its match
+// every few seconds while mercs are on it; a signed-in player reads back the
+// match they are in. Each player sees the squad's classes and scoreboard
+// numbers, and only their own contracts and XP.
+
+const PRIVATE = { "Cache-Control": "private, no-store" } as const;
+const COLLECTION = "renown_live_matches";
+
+/** A report is accepted only when its clock is this close to the API's. */
+const CLOCK_SKEW_MS = 300_000;
+
+/**
+ * How long a match stays readable after its last report. The page says the
+ * signal is lost after 30 seconds, so this leaves time to show that before
+ * the match drops off.
+ */
+export const LIVE_KEEP_MS = 120_000;
+
+/** The database drops a match this long after its last report. */
+const LIVE_EXPIRE_MS = 600_000;
+
+export type StoredLiveMatch = Omit<LiveMatchReport, "serverId" | "syncedAt"> & {
+	_id: string;
+	expiresAt: Date;
+	/** Steam IDs of the mercs on the server, for the player lookup. */
+	steamIds: string[];
+	syncedAt: Date;
+};
+
+const MISSIONS = new Map(
+	[...MVM_MISSIONS, ...WORKSHOP_MISSIONS].map((mission) => [
+		mission.id,
+		mission,
+	])
+);
+
+/** A Steam avatar URL the page may show, or null. */
+function avatar(image: unknown): string | null {
+	return typeof image === "string" && image.startsWith("https://")
+		? image
+		: null;
+}
+
+/** The board's view of a stored match for one signed-in player. */
+export function liveMatchFor(
+	stored: StoredLiveMatch,
+	steamId: string,
+	avatarUrl: string | null
+): LiveMatch {
+	const you = stored.players.find((player) => player.steamId === steamId);
+	const mission = MISSIONS.get(stored.missionId);
+	const players = stored.players.map(
+		(player): LiveMatchPlayer => ({
+			alive: player.alive,
+			avatarUrl: player === you ? avatarUrl : null,
+			classId: player.classId ?? null,
+			credits: player.credits,
+			damage: player.damage,
+			displayName: player.name?.trim() || (player.bot ? "Bot" : "Mercenary"),
+			healing: player.healing,
+			// The game's user ID: stable for the match and not the Steam ID.
+			id: String(player.uid),
+			isYou: player === you,
+			seasonLevel: player.seasonLevel ?? null,
+			support: player.support,
+			tankDamage: player.tankDamage,
+		})
+	);
+	return {
+		connectAddress: stored.connectAddress || null,
+		contracts: (you?.contracts ?? []).map((contract) => ({
+			id: contract.id,
+			progress: contract.progress,
+			startProgress: Math.min(contract.startProgress, contract.progress),
+		})),
+		difficulty: mission?.difficulty ?? null,
+		ducksEarned: stored.ducksEarned,
+		extraction: stored.extraction
+			? {
+					closesAt:
+						(stored.extraction.open && stored.extraction.closesAt) || null,
+					inWaves: stored.extraction.open ? 0 : stored.extraction.inWaves,
+					open: stored.extraction.open,
+				}
+			: null,
+		// A haul is its owner's business, like their contracts and XP.
+		haul: you?.haul ?? 0,
+		mapId: stored.map,
+		maxPlayers: Math.max(stored.maxPlayers, players.length),
+		missionTitle: mission?.name ?? "",
+		mode: stored.mode,
+		phase: stored.phase,
+		players,
+		playlistId: stored.playlistId ?? null,
+		robotsLeft: stored.robotsLeft ?? null,
+		robotsTotal: stored.robotsTotal ?? null,
+		serverId: stored._id,
+		serverLabel: stored.label,
+		startedAt: stored.startedAt,
+		updatedAt: stored.syncedAt.toISOString(),
+		wave: Math.max(1, stored.wave),
+		waveStars: stored.waveStars,
+		waves: stored.waves ?? null,
+		xpEarned: you?.xpEarned ?? 0,
+	};
+}
+
+export function registerLiveRoutes(app: Hono<AppEnv>): void {
+	app.post(
+		"/api/renown/server-live",
+		route(
+			Effect.fn("POST /api/renown/server-live")(function* (c) {
+				const database = yield* Database;
+				const gameServers = yield* requireGameServer(
+					c,
+					"Live match endpoint is not configured"
+				);
+				yield* requireJson(c, "Live match payload must be JSON");
+				const report = yield* decode(
+					liveMatchReportSchema,
+					yield* jsonBody(c),
+					400,
+					"Invalid live match payload"
+				);
+				if (!gameServers.isKnown(report.serverId)) {
+					return yield* refuse(403, "Unknown sync server");
+				}
+				const now = yield* Clock.currentTimeMillis;
+				const syncedAt = Date.parse(report.syncedAt);
+				if (Math.abs(now - syncedAt) > CLOCK_SKEW_MS) {
+					return yield* refuse(409, "Live match timestamp is not current");
+				}
+
+				yield* Effect.gen(function* () {
+					const steamIds = [
+						...new Set(
+							report.players.flatMap((player) =>
+								!player.bot && player.steamId ? [player.steamId] : []
+							)
+						),
+					];
+					// The last merc left: the match is over for the website.
+					if (!report.players.some((player) => !player.bot)) {
+						yield* database.run((db) =>
+							db
+								.collection<StoredLiveMatch>(COLLECTION)
+								.deleteOne({ _id: report.serverId })
+						);
+						return;
+					}
+					const existing = yield* database.run((db) =>
+						db
+							.collection<StoredLiveMatch>(COLLECTION)
+							.findOne(
+								{ _id: report.serverId },
+								{ projection: { syncedAt: 1 } }
+							)
+					);
+					// Reports can arrive out of order. An older one never
+					// replaces a newer one.
+					if (
+						existing?.syncedAt instanceof Date &&
+						existing.syncedAt.getTime() > syncedAt
+					) {
+						return yield* refuse(409, "Stale live match report");
+					}
+					// Only contracts this season knows reach the page.
+					const config = yield* readRenownConfig;
+					const known = new Set(
+						config.contracts.flatMap((contract) =>
+							contract.id ? [contract.id] : []
+						)
+					);
+					const { serverId, syncedAt: _syncedAt, ...rest } = report;
+					const stored: StoredLiveMatch = {
+						...rest,
+						_id: serverId,
+						expiresAt: new Date(now + LIVE_EXPIRE_MS),
+						players: report.players.map((player) => ({
+							...player,
+							...(player.contracts
+								? {
+										contracts: player.contracts.filter((contract) =>
+											known.has(contract.id)
+										),
+									}
+								: {}),
+						})),
+						steamIds,
+						syncedAt: new Date(syncedAt),
+					};
+					yield* database.run(async (db) => {
+						const collection = db.collection<StoredLiveMatch>(COLLECTION);
+						await collection.createIndex({ steamIds: 1, syncedAt: -1 });
+						await collection.createIndex(
+							{ expiresAt: 1 },
+							{ expireAfterSeconds: 0 }
+						);
+						await collection.replaceOne({ _id: serverId }, stored, {
+							upsert: true,
+						});
+					});
+				}).pipe(orUnavailable("Could not store live match"));
+
+				return c.json({ accepted: true }, 202);
+			})
+		)
+	);
+
+	// The match the signed-in player is in, or { match: null }.
+	app.get(
+		"/api/renown/live",
+		route(
+			Effect.fn("GET /api/renown/live")(function* (c) {
+				const database = yield* Database;
+				const session = yield* requireSession(c, PRIVATE);
+				const match = yield* Effect.gen(function* () {
+					const steamId = yield* findSteamIdForUser(session.user.id);
+					if (!steamId) {
+						return null;
+					}
+					const now = yield* Clock.currentTimeMillis;
+					const stored = yield* database.run((db) =>
+						db.collection<StoredLiveMatch>(COLLECTION).findOne(
+							{
+								steamIds: steamId,
+								syncedAt: { $gte: new Date(now - LIVE_KEEP_MS) },
+							},
+							{ sort: { syncedAt: -1 } }
+						)
+					);
+					return stored
+						? liveMatchFor(stored, steamId, avatar(session.user.image))
+						: null;
+				}).pipe(orUnavailable("Could not read the live match"));
+				// Before the servers open, the board hands out no link to bring
+				// friends in by.
+				return c.json(
+					{
+						match:
+							match && !mayPlay(session)
+								? { ...match, connectAddress: null }
+								: match,
+					},
+					200,
+					PRIVATE
+				);
+			})
+		)
+	);
+}

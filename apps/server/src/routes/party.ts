@@ -1,0 +1,190 @@
+import { DEFAULT_PROFILE, QUEUE_MAX_ENTRIES } from "@renown/game-data";
+import { Effect } from "effect";
+import type { Hono } from "hono";
+import { z } from "zod";
+
+import {
+	type AppContext,
+	type AppEnv,
+	decode,
+	jsonBody,
+	orUnavailable,
+	refuse,
+	requireJson,
+	requireSession,
+	route,
+} from "../http";
+import { PARTY_CODE_PATTERN } from "../party-rules";
+import { mayPlay } from "../play-gate";
+import { Parties, type PartyPlayer } from "../services/party";
+import { steamAvatar } from "../steam-friends";
+import { findSteamIdForUser } from "../store";
+import { requireOwnSite } from "./queue";
+
+const PRIVATE = { "Cache-Control": "private, no-store" } as const;
+const UNAVAILABLE = "Parties are not available right now";
+
+const steamIdSchema = z.string().regex(/^[0-9]{17}$/);
+const partyIdSchema = z.uuid();
+const emptySchema = z.object({}).strict();
+const memberSchema = z.object({ steamId: steamIdSchema }).strict();
+const declineSchema = z.object({ partyId: partyIdSchema }).strict();
+const joinSchema = z.union([
+	z.object({ partyId: partyIdSchema }).strict(),
+	z
+		.object({
+			// A code typed by hand may come in lower case or with spaces.
+			code: z
+				.string()
+				.max(32)
+				.transform((value) => value.replace(/[\s-]/g, "").toUpperCase())
+				.pipe(z.string().regex(PARTY_CODE_PATTERN)),
+		})
+		.strict(),
+]);
+const selectionSchema = z
+	.object({
+		entryIds: z
+			.array(
+				z
+					.string()
+					.regex(/^(?:missions|expeditions|blitz|elite):[A-Za-z0-9_.+-]{1,96}$/)
+			)
+			.max(QUEUE_MAX_ENTRIES),
+		pick: z.enum(["chosen", "uncompleted"]),
+	})
+	.strict();
+
+/**
+ * The signed-in player behind a party request. A party is for joining a
+ * game server together, and game servers know players by Steam ID, so an
+ * account without one cannot be in a party.
+ *
+ * A party can form before the servers open. Only the queue waits for that.
+ */
+const requirePlayer = Effect.fnUntraced(function* (c: AppContext) {
+	yield* requireOwnSite(c, "Parties take requests from Renown only");
+	const session = yield* requireSession(c, PRIVATE);
+	const steamId = yield* findSteamIdForUser(session.user.id);
+	if (!(steamId && /^[0-9]{17}$/.test(steamId))) {
+		return yield* refuse(409, "Sign in with Steam to party up", PRIVATE);
+	}
+	return {
+		displayName:
+			(session.user.name ?? "").trim().slice(0, 64) ||
+			DEFAULT_PROFILE.displayName,
+		// Other players see this picture, so only one of Steam's is passed on.
+		image: steamAvatar(session.user.image),
+		mayQueue: mayPlay(session),
+		steamId,
+		userId: session.user.id,
+	} satisfies PartyPlayer;
+});
+
+/** Parties, their queue and the Steam friends a player can invite. */
+export function registerPartyRoutes(app: Hono<AppEnv>): void {
+	// The player's party, invites and queue. Asking keeps the player's place
+	// in the party and the queue alive, so the browser asks every few seconds.
+	app.get(
+		"/api/renown/party",
+		route(
+			Effect.fn("GET /api/renown/party")(function* (c) {
+				const parties = yield* Parties;
+				const player = yield* requirePlayer(c);
+				return c.json(
+					yield* parties.status(player).pipe(orUnavailable(UNAVAILABLE)),
+					200,
+					PRIVATE
+				);
+			})
+		)
+	);
+
+	// The player's Steam friends. Steam is asked for the signed-in player
+	// only, and the list goes to nobody else.
+	app.get(
+		"/api/renown/friends",
+		route(
+			Effect.fn("GET /api/renown/friends")(function* (c) {
+				const parties = yield* Parties;
+				const player = yield* requirePlayer(c);
+				return c.json(
+					yield* parties
+						.friends(player)
+						.pipe(orUnavailable("Steam friends are not available right now")),
+					200,
+					PRIVATE
+				);
+			})
+		)
+	);
+
+	/**
+	 * A change to the player's party. Every one takes a JSON body: a JSON
+	 * request cannot be sent from another site without the browser asking
+	 * this API first, so no other site can act for a player.
+	 */
+	const change = <Schema extends z.ZodType>(
+		path: string,
+		schema: Schema,
+		run: (
+			parties: Parties["Service"],
+			player: PartyPlayer,
+			body: z.output<Schema>
+		) => ReturnType<Parties["Service"]["create"]>
+	) =>
+		app.post(
+			path,
+			route(
+				Effect.fn(`POST ${path}`)(function* (c) {
+					const parties = yield* Parties;
+					const player = yield* requirePlayer(c);
+					yield* requireJson(c, "Party request must be JSON");
+					const body = yield* decode(
+						schema,
+						yield* jsonBody(c),
+						400,
+						"Invalid party request"
+					);
+					return c.json(
+						yield* run(parties, player, body).pipe(orUnavailable(UNAVAILABLE)),
+						200,
+						PRIVATE
+					);
+				})
+			)
+		);
+
+	change("/api/renown/party/create", emptySchema, (parties, player) =>
+		parties.create(player)
+	);
+	change("/api/renown/party/invite", memberSchema, (parties, player, body) =>
+		parties.invite(player, body.steamId)
+	);
+	change("/api/renown/party/join", joinSchema, (parties, player, body) =>
+		parties.join(player, body)
+	);
+	change("/api/renown/party/decline", declineSchema, (parties, player, body) =>
+		parties.decline(player, body.partyId)
+	);
+	change("/api/renown/party/leave", emptySchema, (parties, player) =>
+		parties.leave(player)
+	);
+	change("/api/renown/party/kick", memberSchema, (parties, player, body) =>
+		parties.kick(player, body.steamId)
+	);
+	change("/api/renown/party/promote", memberSchema, (parties, player, body) =>
+		parties.promote(player, body.steamId)
+	);
+	change(
+		"/api/renown/party/selection",
+		selectionSchema,
+		(parties, player, body) => parties.select(player, body)
+	);
+	change("/api/renown/party/queue", emptySchema, (parties, player) =>
+		parties.startQueue(player)
+	);
+	change("/api/renown/party/queue/leave", emptySchema, (parties, player) =>
+		parties.stopQueue(player)
+	);
+}

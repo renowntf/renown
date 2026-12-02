@@ -1,21 +1,32 @@
 "use client";
 
 // Stats: the public records. Find a merc, read the leaderboards, see the
-// latest runs.
+// latest runs; or the time trials, at /stats#records. The time trials are
+// the Records hub (records-view.tsx); on a phone this tab is the way in.
 
 import type { LeaderboardSnapshot, PortalSnapshot } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { playerFacing } from "../playlist-data";
 import {
-	Brief,
 	EmptyState,
 	formatDuration,
 	formatNumber,
 	Rule,
 	Stars,
 } from "./shared";
+
+export const RECORDS_HASH = "#records";
+export const ACHIEVEMENTS_HASH = "#achievements";
+
+type StatsPage = "achievements" | "boards" | "records";
+
+const PAGE_HASH: Record<StatsPage, string> = {
+	achievements: ACHIEVEMENTS_HASH,
+	boards: "",
+	records: RECORDS_HASH,
+};
 
 type Scope = keyof LeaderboardSnapshot;
 
@@ -26,14 +37,85 @@ const SCOPES: readonly { id: Scope; label: string }[] = [
 	{ id: "wave", label: "Deepest Expedition" },
 ];
 
-export function StatsView({ snapshot }: { snapshot: PortalSnapshot }) {
+export function StatsView({
+	achievements,
+	records,
+	snapshot,
+}: {
+	/** Your achievements, shown under "Achievements". */
+	achievements: ReactNode;
+	/** The Records hub, shown under "Time trials". */
+	records: ReactNode;
+	snapshot: PortalSnapshot;
+}) {
+	const [page, setPage] = useState<StatsPage>("boards");
+	// A link to /stats#records opens the time trials.
+	useEffect(() => {
+		const fromHash = () => {
+			const { hash } = window.location;
+			if (hash === RECORDS_HASH) {
+				setPage("records");
+			} else if (hash === ACHIEVEMENTS_HASH) {
+				setPage("achievements");
+			} else {
+				setPage("boards");
+			}
+		};
+		fromHash();
+		window.addEventListener("hashchange", fromHash);
+		return () => window.removeEventListener("hashchange", fromHash);
+	}, []);
+	function openPage(next: StatsPage) {
+		setPage(next);
+		const url = `${window.location.pathname}${window.location.search}${PAGE_HASH[next]}`;
+		window.history.replaceState(null, "", url);
+	}
+
+	return (
+		<div className="rn-view">
+			<div aria-label="Stats" className="it-switch" role="tablist">
+				<button
+					aria-selected={page === "boards"}
+					className={page === "boards" ? "is-on" : ""}
+					onClick={() => openPage("boards")}
+					role="tab"
+					type="button"
+				>
+					Leaderboards
+				</button>
+				<button
+					aria-selected={page === "records"}
+					className={page === "records" ? "is-on" : ""}
+					data-sound="tab"
+					onClick={() => openPage("records")}
+					role="tab"
+					type="button"
+				>
+					Time trials
+				</button>
+				<button
+					aria-selected={page === "achievements"}
+					className={page === "achievements" ? "is-on" : ""}
+					data-sound="tab"
+					onClick={() => openPage("achievements")}
+					role="tab"
+					type="button"
+				>
+					Achievements
+				</button>
+			</div>
+			{page === "records" ? records : null}
+			{page === "achievements" ? achievements : null}
+			{page === "boards" ? <Boards snapshot={snapshot} /> : null}
+		</div>
+	);
+}
+
+function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 	const [scope, setScope] = useState<Scope>("season");
 	const [query, setQuery] = useState("");
 	const search = query.trim().toLowerCase();
-	const total = SCOPES.reduce(
-		(count, entry) => count + snapshot.leaderboards[entry.id].length,
-		0
-	);
+
 	// A search looks through every board; otherwise show the chosen one.
 	const rows = (
 		search
@@ -57,15 +139,7 @@ export function StatsView({ snapshot }: { snapshot: PortalSnapshot }) {
 	).length;
 
 	return (
-		<div className="rn-view">
-			<Brief
-				label="Public records"
-				value={total > 0 ? formatNumber(total) : "None yet"}
-			>
-				Everyone can read these boards. Your own progress stays on your Steam
-				account and only you can see it.
-			</Brief>
-
+		<>
 			<div className="sv-cols">
 				<section
 					aria-label="Leaderboards"
@@ -110,7 +184,9 @@ export function StatsView({ snapshot }: { snapshot: PortalSnapshot }) {
 									className="rn-row"
 									key={`${board?.id}-${row.rank}-${row.displayName}`}
 								>
-									<span className="rn-row__pos">{row.rank}</span>
+									<span className="rn-row__pos" data-rank={row.rank}>
+										{row.rank}
+									</span>
 									<span className="rn-row__name">
 										{row.displayName}
 										{search ? <small>{board?.label}</small> : null}
@@ -119,7 +195,9 @@ export function StatsView({ snapshot }: { snapshot: PortalSnapshot }) {
 										{board?.id === "mission"
 											? formatDuration(row.value)
 											: formatNumber(row.value)}
-										<small>{board?.id === "mission" ? "clear" : row.unit}</small>
+										<small>
+											{board?.id === "mission" ? "clear" : row.unit}
+										</small>
 									</span>
 								</li>
 							))}
@@ -127,11 +205,7 @@ export function StatsView({ snapshot }: { snapshot: PortalSnapshot }) {
 					) : (
 						<EmptyState
 							title={search ? "No merc by that name" : "This board is empty"}
-						>
-							{search
-								? "Check the spelling, or try a shorter part of the name."
-								: "Names appear here as soon as a server reports a finished run."}
-						</EmptyState>
+						/>
 					)}
 				</section>
 
@@ -183,13 +257,11 @@ export function StatsView({ snapshot }: { snapshot: PortalSnapshot }) {
 								))}
 							</ul>
 						) : (
-							<EmptyState title="No runs on record yet">
-								Finished runs show up here for everyone.
-							</EmptyState>
+							<EmptyState title="No runs on record yet" />
 						)}
 					</section>
 				</div>
 			</div>
-		</div>
+		</>
 	);
 }

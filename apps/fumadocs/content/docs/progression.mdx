@@ -1,6 +1,6 @@
 ---
 title: Progression and economy
-description: MvM-credit XP, tiered class and weapon tokens, stars, ducks, spells, passes, and premium cosmetics.
+description: MvM-credit XP, tiered class and weapon tokens, stars, ducks, spells, passes, and earned-only cosmetics.
 ---
 
 Renown has two level tracks and one gameplay XP source. The server records the result; the website is the readable interface around it.
@@ -21,6 +21,10 @@ Each UTC week has a fixed **100,000 boosted-XP bank**. It unlocks when the playe
 
 The streak and bank are server-side state and are shown in the portal event banner and Season track. Completing more daily contracts does not refill the bank.
 
+## The Expedition haul
+
+In an Expedition a share of every credit pickup also goes into the picker's haul, on top of the credit XP. The haul is paid as XP only when the merc extracts through the Teleporter that opens every few waves; a respawn without a revive costs half of it, and leaving costs all of it. It never touches XP that was already paid, and it is not multiplied by the weekly bank, Credit Surge or a playlist bonus. The rules and numbers are under Game modes, Extraction.
+
 ## Token-only combat economy
 
 Tokens are the only bonus upgrade currency in Renown; MvM cash remains the in-run spending resource.
@@ -39,12 +43,28 @@ Drops use the seven supplied `robotarm_*_gem.mdl` workshop models as representat
 
 Each Mission and wave can earn up to **5 stars**. Star thresholds are configured per Mission/map and wave; the shortest valid completion earns the most stars, while incomplete Missions earn none. Stars become ducks, and ducks advance the earned-only Duck Season Pass. The compact `DUCKS` header balance is this skill-pass currency. The Duck pass can award Elite token choices and premium-looking profile cosmetics, but it is not a paid pass.
 
+## Achievements
+
+Achievements are career-long feats. Each one is a coin that is struck four times, in the grades of TF2's campaign coins: **Gravel**, **Bronze**, **Silver** and **Australium**. The catalog has 29 achievements, so 116 coins, in four groups: robot wrecking, team play, missions and runs, and collecting.
+
+- Every coin has its own goal. Scrap Merchant asks for 100, 1,000, 5,000 and 25,000 robots destroyed.
+- A coin pays XP once, when it is struck: 100, 250, 500 and 1,000 XP. The Australium coin also gives the achievement's title, such as "Tank Buster" or "Philatelist".
+- A coin is never lost. An achievement that reads a number which can drop, such as the spell tokens a merc holds, keeps every coin already struck.
+- Achievements read numbers Renown already keeps: career stats, career level, stock Missions cleared, map stamps, season medals, spell tokens and the robots in the Collector's Book. They need no game event of their own.
+- Workshop Missions do not count for Tour of Duty or Stamp Collector. Their goals are the 29 stock Missions and the 7 stock maps.
+
+A new coin is announced in game chat with its XP, and `!achievements` explains the coins. The full list and the goals are in `packages/game-data/src/achievements.ts`. How coins are struck and paid is under Achievements in [Telemetry and sync](/docs/telemetry-and-sync).
+
 ## Halloween spell slot
 
 Spells are enabled on every map, not only Halloween rotations. Players can find spell tokens for Fireball, Bats, Healing Aura, Meteor Shower, Teleport, Invisibility, Plague, and Skeleton Horde. The profile stores one equipped spell type at a time; the action slot is the in-game cast surface.
 
-## Paid cosmetics only
+## Earned, not bought
 
-Australium Bars are premium currency purchased from the store. They buy cosmetics and access products only: trails, auras, sheens, banners, titles, and other presentation items. The `$9/month` Renown Pass adds extra contract slots and a cosmetic track; the `$9.99/season` Season 0 pass is cosmetic. Neither pass grants tokens, MvM upgrades, XP multipliers, or combat stats.
+**Nothing made from Valve's TF2 assets is sold for real money.** Hats, models, poses, paints, unusual effects, killstreak sheens, Casual badges and sounds are earned only: players earn metal from contracts, waves, extraction hauls and levels, and spend it in the Mann Co. Catalog (see Cosmetics and items). That keeps Renown free of pay-to-win and keeps Valve's work out of anything sold.
+
+Nothing anyone can buy or earn changes combat: no item grants tokens, MvM upgrades, XP multipliers or combat stats.
+
+If Renown ever sells anything for money, it can only be Renown's own original work, never a Valve asset. Nothing is on sale today, and no paid products exist.
 
 The active seasonal announcement and character art are date-driven in UTC. Foundry uses the MvM Heavy menu art; Halloween swaps to the zombie Heavy, summer to the Scout, and Smissmas to the Krampus menu character. The SourceMod plugin announces the same seasonal rules through `game_text_tf` and `KeyHintText`.

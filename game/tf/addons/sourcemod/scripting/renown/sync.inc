@@ -17,7 +17,7 @@ void SyncRenownServerHeartbeat()
     GetConVarString(g_CvarSyncToken, token, sizeof(token));
     GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
     GetConVarString(g_CvarPublicAddress, publicAddress, sizeof(publicAddress));
-    GetCurrentMap(map, sizeof(map));
+    GetRenownMapName(map, sizeof(map));
     if (url[0] == '\0' || token[0] == '\0' || serverId[0] == '\0')
     {
         return;
@@ -102,6 +102,8 @@ public Action Timer_RenownSync(Handle timer)
         }
     }
     RequestServerContractConfig();
+    // Robot counts the API has not answered for yet, and new ones.
+    SendAllRenownRobotReports();
     return Plugin_Continue;
 }
 
@@ -115,7 +117,7 @@ void SyncPlayer(int client)
     GetConVarString(g_CvarSyncUrl, url, sizeof(url));
     GetConVarString(g_CvarSyncToken, token, sizeof(token));
     GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
-    GetCurrentMap(map, sizeof(map));
+    GetRenownMapName(map, sizeof(map));
     if (url[0] == '\0' || token[0] == '\0' || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
     {
         return;
@@ -175,6 +177,71 @@ void SyncPlayer(int client)
     payload.Set("stats", stats);
     delete stats;
 
+    // What the player owns, so the website shows the real backpack and
+    // loadout. Only what the player has is listed. An API older than this
+    // field refuses the whole sync, so update the API first.
+    static const char inventoryClasses[9][] = { "scout", "soldier", "pyro", "demoman", "heavy", "engineer", "medic", "sniper", "spy" };
+    static const char inventorySlots[3][] = { "primary", "secondary", "melee" };
+    static const char inventoryTiers[RENOWN_TOKEN_TIER_COUNT][] = { "freelance", "mercenary", "commando", "elite" };
+    JSONObject inventory = new JSONObject();
+    JSONObject tokens = new JSONObject();
+    char tokenKey[48];
+    for (int tier = 0; tier < RENOWN_TOKEN_TIER_COUNT; tier++)
+    {
+        for (int classIndex = 0; classIndex < 9; classIndex++)
+        {
+            int held = GetCookieInt(client, g_CookieClassTokens[classIndex][tier]);
+            if (held > 0)
+            {
+                FormatEx(tokenKey, sizeof(tokenKey), "class:%s:%s", inventoryTiers[tier], inventoryClasses[classIndex]);
+                tokens.SetInt(tokenKey, held > 1000000 ? 1000000 : held);
+            }
+        }
+        for (int slot = 0; slot < 3; slot++)
+        {
+            int held = GetCookieInt(client, g_CookieWeaponTokens[slot][tier]);
+            if (held > 0)
+            {
+                FormatEx(tokenKey, sizeof(tokenKey), "weapon:%s:%s", inventoryTiers[tier], inventorySlots[slot]);
+                tokens.SetInt(tokenKey, held > 1000000 ? 1000000 : held);
+            }
+        }
+    }
+    inventory.Set("tokens", tokens);
+    delete tokens;
+    JSONObject spellTokens = new JSONObject();
+    for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
+    {
+        int held = GetCookieInt(client, g_CookieSpellTokens[spell]);
+        if (held > 0)
+        {
+            spellTokens.SetInt(g_RenownSpellIds[spell], held > 1000000 ? 1000000 : held);
+        }
+    }
+    inventory.Set("spellTokens", spellTokens);
+    delete spellTokens;
+    char equippedSpell[32];
+    GetClientCookie(client, g_CookieEquippedSpell, equippedSpell, sizeof(equippedSpell));
+    bool knownSpell = false;
+    for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
+    {
+        if (StrEqual(equippedSpell, g_RenownSpellIds[spell]))
+        {
+            knownSpell = true;
+            break;
+        }
+    }
+    if (knownSpell)
+    {
+        inventory.SetString("equippedSpell", equippedSpell);
+    }
+    else
+    {
+        inventory.SetNull("equippedSpell");
+    }
+    payload.Set("inventory", inventory);
+    delete inventory;
+
     JSONArray contracts = new JSONArray();
     for (int contract = 0; contract < g_ContractCount; contract++)
     {
@@ -208,7 +275,9 @@ void SyncPlayer(int client)
     HTTPRequest request = new HTTPRequest(url);
     request.SetHeader("Authorization", "Bearer %s", token);
     request.SetHeader("Content-Type", "application/json");
-    request.Post(payload, OnRenownSyncResponse, client);
+    // The answer can name achievements this merc just reached. It is matched
+    // to the merc by user ID, because the slot can change hands meanwhile.
+    request.Post(payload, OnRenownSyncResponse, GetClientUserId(client));
     delete payload;
 #else
     // Install REST in Pawn (sm-ripext) to enable JSON sync. SQLite remains
@@ -306,11 +375,18 @@ public void OnRenownPlayerConfigResponse(HTTPResponse response, any userId)
     QueueRenownWeaponImprintApplication(client);
 }
 
-public void OnRenownSyncResponse(HTTPResponse response, any client)
+public void OnRenownSyncResponse(HTTPResponse response, any userId)
 {
     if (response.Status < HTTPStatus_OK || response.Status >= HTTPStatus_MultipleChoices)
     {
         LogError("Renown backend sync failed with HTTP status %d", response.Status);
+        return;
+    }
+    int client = GetClientOfUserId(userId);
+    if (client >= 1 && client <= MaxClients)
+    {
+        AnnounceRenownAchievements(client, response);
+        AnnounceRenownMastery(client, response);
     }
 }
 #endif

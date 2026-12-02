@@ -31,7 +31,7 @@ export default function SignInForm({
 						toast.error(error.error.message || error.error.statusText);
 					},
 					onSuccess: () => {
-						router.push("/dashboard");
+						router.push("/enlist");
 						toast.success("Signed in");
 					},
 				}

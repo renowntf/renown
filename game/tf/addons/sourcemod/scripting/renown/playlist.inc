@@ -17,6 +17,8 @@
 #define RENOWN_MODIFIER_COUNT 6
 #define RENOWN_MAX_MODIFIER_PARTS 12
 #define RENOWN_PLAYLIST_TITLE_LENGTH 96
+// Room for a Steam Workshop id, a number of up to 20 digits.
+#define RENOWN_WORKSHOP_ID_LENGTH 24
 #define RENOWN_PLAYLIST_TICK 15.0
 #define RENOWN_PLAYLIST_RETRY_SECONDS 300.0
 #define RENOWN_PLAYLIST_EMPTY_COOLDOWN 60.0
@@ -87,6 +89,8 @@ enum struct RenownPlaylistSnapshot
     // Unix time the current window ends, 0 when the API did not say.
     int windowEndsAt;
     char nextMap[PLATFORM_MAX_PATH];
+    // Set when the next map is a Steam Workshop map: its Workshop id.
+    char nextWorkshopId[RENOWN_WORKSHOP_ID_LENGTH];
     char nextPopfile[RENOWN_MAX_RUN_MISSION];
     char nextTitle[RENOWN_PLAYLIST_TITLE_LENGTH];
     bool nextExpedition;
@@ -122,6 +126,9 @@ float g_PlaylistNextJumpAt;
 
 // These survive map changes on purpose.
 char g_PlaylistPendingMap[PLATFORM_MAX_PATH];
+// The name the engine loads for g_PlaylistPendingMap. It differs for a Steam
+// Workshop map, which is loaded as "workshop/<id>".
+char g_PlaylistPendingLevel[PLATFORM_MAX_PATH];
 char g_PlaylistPendingPopfile[RENOWN_MAX_RUN_MISSION];
 int g_PlaylistBlindChanges;
 bool g_PlaylistBlindWarned;
@@ -312,6 +319,95 @@ bool IsRenownSafePopfileName(const char[] value)
         }
     }
     return true;
+}
+
+// A Steam Workshop id: digits only, so it is safe in a console command.
+bool IsRenownWorkshopId(const char[] value)
+{
+    int length = strlen(value);
+    if (length < 6 || length >= RENOWN_WORKSHOP_ID_LENGTH)
+    {
+        return false;
+    }
+    for (int index = 0; index < length; index++)
+    {
+        if (!IsCharNumeric(value[index]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The Workshop id the playlist gave for a map, or an empty string for a map
+// from the maps folder.
+void GetRenownPlaylistWorkshopId(const char[] map, char[] workshopId, int maxlen)
+{
+    workshopId[0] = '\0';
+    if (g_PlaylistFreshValid && StrEqual(map, g_PlaylistFresh.nextMap, false))
+    {
+        strcopy(workshopId, maxlen, g_PlaylistFresh.nextWorkshopId);
+    }
+    else if (g_PlaylistActive && StrEqual(map, g_Playlist.nextMap, false))
+    {
+        strcopy(workshopId, maxlen, g_Playlist.nextWorkshopId);
+    }
+}
+
+// Writes the name the engine loads for a Renown map and says whether the
+// server can load it. A Workshop map is loaded as "workshop/<id>"; Steam
+// downloads it first when this server does not have it yet.
+bool GetRenownLevelName(const char[] map, const char[] workshopId, char[] level, int maxlen)
+{
+    if (StrEqual(map, g_CurrentMap, false))
+    {
+        // A reload: the running map under the name the engine knows it by.
+        GetCurrentMap(level, maxlen);
+        return true;
+    }
+    if (workshopId[0] == '\0')
+    {
+        strcopy(level, maxlen, map);
+        return IsMapValid(map);
+    }
+    char wanted[PLATFORM_MAX_PATH];
+    FormatEx(wanted, sizeof(wanted), "workshop/%s", workshopId);
+    FindMapResult found = FindMap(wanted, level, maxlen);
+    if (found == FindMap_NotFound)
+    {
+        return false;
+    }
+    if (found == FindMap_PossiblyAvailable)
+    {
+        strcopy(level, maxlen, wanted);
+    }
+    return true;
+}
+
+// Tells the engine what comes after this map. For a Workshop map it also has
+// Steam download the map now, so that the change itself does not wait for it.
+void PrepareRenownPlaylistNextMap(RenownPlaylistSnapshot snapshot)
+{
+    if (snapshot.nextMap[0] == '\0')
+    {
+        return;
+    }
+    if (snapshot.nextWorkshopId[0] != '\0')
+    {
+        char wanted[PLATFORM_MAX_PATH], level[PLATFORM_MAX_PATH];
+        ServerCommand("tf_workshop_map_sync %s", snapshot.nextWorkshopId);
+        FormatEx(wanted, sizeof(wanted), "workshop/%s", snapshot.nextWorkshopId);
+        FindMapResult found = FindMap(wanted, level, sizeof(level));
+        if (found != FindMap_NotFound && found != FindMap_PossiblyAvailable)
+        {
+            SetNextMap(level);
+        }
+        return;
+    }
+    if (IsMapValid(snapshot.nextMap))
+    {
+        SetNextMap(snapshot.nextMap);
+    }
 }
 
 bool IsRenownSafeMapName(const char[] value)
@@ -730,6 +826,7 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
     snapshot.windowEndsAt = endsIn >= 0 ? GetTime() + endsIn : 0;
 
     snapshot.nextMap[0] = '\0';
+    snapshot.nextWorkshopId[0] = '\0';
     snapshot.nextPopfile[0] = '\0';
     snapshot.nextTitle[0] = '\0';
     snapshot.nextExpedition = false;
@@ -741,6 +838,13 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
         {
             if (ReadRenownJsonString(next, "mapId", snapshot.nextMap, sizeof(snapshot.nextMap)) && !IsRenownSafeMapName(snapshot.nextMap))
             {
+                snapshot.nextMap[0] = '\0';
+            }
+            if (ReadRenownJsonString(next, "workshopId", snapshot.nextWorkshopId, sizeof(snapshot.nextWorkshopId)) && !IsRenownWorkshopId(snapshot.nextWorkshopId))
+            {
+                // An id that is not a plain number never reaches the console,
+                // and the map it belongs to is not loaded under another name.
+                snapshot.nextWorkshopId[0] = '\0';
                 snapshot.nextMap[0] = '\0';
             }
             if (ReadRenownJsonString(next, "popfile", snapshot.nextPopfile, sizeof(snapshot.nextPopfile)))
@@ -798,6 +902,7 @@ void CopyRenownPlaylistSchedule(RenownPlaylistSnapshot target, RenownPlaylistSna
     target.inWindow = source.inWindow;
     target.windowEndsAt = source.windowEndsAt;
     strcopy(target.nextMap, sizeof(target.nextMap), source.nextMap);
+    strcopy(target.nextWorkshopId, sizeof(target.nextWorkshopId), source.nextWorkshopId);
     strcopy(target.nextPopfile, sizeof(target.nextPopfile), source.nextPopfile);
     strcopy(target.nextTitle, sizeof(target.nextTitle), source.nextTitle);
     target.nextExpedition = source.nextExpedition;
@@ -845,10 +950,7 @@ void ApplyRenownPlaylistMapStart(RenownPlaylistSnapshot snapshot)
         QueueExpeditionAutoReadyAll();
     }
 
-    if (snapshot.nextMap[0] != '\0' && IsMapValid(snapshot.nextMap))
-    {
-        SetNextMap(snapshot.nextMap);
-    }
+    PrepareRenownPlaylistNextMap(snapshot);
     g_PlaylistPendingMap[0] = '\0';
     g_PlaylistPendingPopfile[0] = '\0';
 
@@ -896,6 +998,12 @@ bool ApplyRenownPlaylistPopfile(const char[] popfile)
     ReadRenownMvmPopfile(current, sizeof(current));
     if (StrEqual(current, popfile, false))
     {
+        return false;
+    }
+    // A missing #base file crashes the server on the next round start.
+    if (!AreRenownPopfileBasesPresent(popfile))
+    {
+        LogError("Renown playlist keeps %s: population %s is incomplete", current, popfile);
         return false;
     }
     ServerCommand("tf_mvm_popfile %s", popfile);
@@ -1116,7 +1224,9 @@ void FinishRenownPlaylistRotation()
         g_PlaylistRotationStage = Rotation_Idle;
         return;
     }
-    if (!IsRenownSafeMapName(map) || !IsMapValid(map))
+    char level[PLATFORM_MAX_PATH], workshopId[RENOWN_WORKSHOP_ID_LENGTH];
+    GetRenownPlaylistWorkshopId(map, workshopId, sizeof(workshopId));
+    if (!IsRenownSafeMapName(map) || !GetRenownLevelName(map, workshopId, level, sizeof(level)))
     {
         if (!StrEqual(map, g_PlaylistMissingMapLogged))
         {
@@ -1138,6 +1248,7 @@ void FinishRenownPlaylistRotation()
         g_PlaylistBlindChanges++;
     }
     strcopy(g_PlaylistPendingMap, sizeof(g_PlaylistPendingMap), map);
+    strcopy(g_PlaylistPendingLevel, sizeof(g_PlaylistPendingLevel), level);
     strcopy(g_PlaylistPendingPopfile, sizeof(g_PlaylistPendingPopfile), popfile);
     g_PlaylistRotationStage = Rotation_Scheduled;
     CreateTimer(delay, Timer_RenownPlaylistChangeLevel, g_PlaylistSerial, TIMER_FLAG_NO_MAPCHANGE);
@@ -1168,12 +1279,13 @@ public Action Timer_RenownPlaylistChangeLevel(Handle timer, any serial)
     {
         return Plugin_Stop;
     }
-    if (!IsMapValid(g_PlaylistPendingMap))
+    char level[PLATFORM_MAX_PATH];
+    if (g_PlaylistPendingLevel[0] == '\0' || FindMap(g_PlaylistPendingLevel, level, sizeof(level)) == FindMap_NotFound)
     {
         g_PlaylistRotationStage = Rotation_Idle;
         return Plugin_Stop;
     }
-    ForceChangeLevel(g_PlaylistPendingMap, "Renown playlist rotation");
+    ForceChangeLevel(g_PlaylistPendingLevel, "Renown playlist rotation");
     return Plugin_Stop;
 }
 
@@ -1224,10 +1336,7 @@ void HandleRenownPlaylistRefresh(RenownPlaylistSnapshot snapshot)
     }
     bool announce = !g_PlaylistOutOfWindow;
     g_PlaylistOutOfWindow = true;
-    if (snapshot.nextMap[0] != '\0' && IsMapValid(snapshot.nextMap))
-    {
-        SetNextMap(snapshot.nextMap);
-    }
+    PrepareRenownPlaylistNextMap(snapshot);
     if (CountRenownPlaylistHumans() == 0)
     {
         BeginRenownPlaylistRotation(Rotation_Empty, false);

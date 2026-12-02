@@ -1,0 +1,361 @@
+import {
+	afterAll,
+	beforeEach,
+	describe,
+	expect,
+	mock,
+	setSystemTime,
+	test,
+} from "bun:test";
+import {
+	type ClassMasterySnapshot,
+	getCasualProgression,
+	type MasteryStrike,
+} from "@renown/game-data";
+
+import type { RenownSyncPayload } from "./renown-sync-schema";
+import { createFakeMongoClient } from "./test-helpers/fake-mongo";
+
+// Example data only: the mercs, servers, stats and dates below are made up.
+
+interface AuthSession {
+	user: { id: string; name: string };
+}
+
+interface MiddlewareContext {
+	set: (name: string, value: unknown) => void;
+}
+
+const database = createFakeMongoClient();
+let authSession: AuthSession | null = null;
+// The same token and server ids as the other route tests: the game server
+// list is read once per process, whichever test file loads the app first.
+const syncToken = "renown-test-sync-token-012345678901234567890123";
+
+process.env.NODE_ENV = "production";
+
+mock.module("@renown/db", () => ({
+	client: { collection: (name: string) => database.collection(name) },
+}));
+const testEnv = {
+	ALCHEMY_API_KEY: undefined as string | undefined,
+	ALCHEMY_API_URL: undefined as string | undefined,
+	CORS_ORIGIN: "http://localhost:3000",
+	RENOWN_FLEET: "off",
+	RENOWN_FLEET_DAILY_WAKES: 60,
+	RENOWN_FLEET_SERVERS: undefined as string | undefined,
+	RENOWN_PLAY: "open" as "closed" | "open",
+	RENOWN_SYNC_SERVER_ID: "teufort-01",
+	RENOWN_SYNC_SERVER_IDS: "expeditions-01",
+	RENOWN_SYNC_TOKEN: syncToken,
+	RENOWN_WEB_SPELL_PURCHASES: "off",
+	RENOWN_WEB_URL: "http://localhost:3000",
+};
+mock.module("@renown/env/server", () => ({ env: testEnv }));
+mock.module("@renown/auth", () => ({
+	auth: {
+		api: { getSession: async () => authSession },
+		handler: async () => new Response("Not implemented", { status: 501 }),
+	},
+}));
+mock.module("evlog", () => ({ initLogger: () => undefined }));
+mock.module("evlog/better-auth", () => ({
+	createAuthMiddleware:
+		() => async (_log: unknown, _headers: Headers, _path: string) =>
+			undefined,
+}));
+mock.module("evlog/hono", () => ({
+	evlog:
+		() => async (context: MiddlewareContext, next: () => Promise<void>) => {
+			context.set("log", {});
+			await next();
+		},
+}));
+mock.module("evlog/fs", () => ({ createFsDrain: () => undefined }));
+
+const { default: app } = await import("./index");
+
+const START = Date.parse("2026-11-20T12:00:00.000Z");
+let clock = START;
+let sequence = 0;
+
+const ada = {
+	id: "mastery-merc-1",
+	name: "Example Pyro",
+	steamId: "76561198000006001",
+};
+
+/** The XP block of a sync, as the plugin builds it from the XP curve. */
+function xpFor(careerXp: number): RenownSyncPayload["xp"] {
+	const career = getCasualProgression(careerXp);
+	const season = getCasualProgression(0);
+	return {
+		career: careerXp,
+		careerGrade: career.grade,
+		careerLevel: career.level,
+		careerRank: career.rank,
+		careerTier: career.tier,
+		careerXpForLevel: career.xpForLevel,
+		careerXpToNext: career.xpToNext,
+		season: 0,
+		seasonGrade: season.grade,
+		seasonLevel: Math.min(100, season.level),
+		seasonPassLevel: Math.min(100, season.level),
+		seasonTier: season.tier,
+		seasonXpForLevel: season.xpForLevel,
+		seasonXpToNext: season.xpToNext,
+		spellShards: 0,
+		teamSupport: 0,
+		weeklyBoostBank: 100_000,
+		weeklyBoostConsumed: 0,
+		weeklyBoostUnlocked: false,
+		weeklyDailyStreak: 0,
+		weeklyDailyStreakGoal: 3,
+	};
+}
+
+const baseXp = xpFor(0);
+
+/** One contract row of a sync, as the plugin sends it. */
+function row(id: string, progress: number, goal: number) {
+	return { completed: progress === goal, id, progress };
+}
+
+function syncBody(
+	fields: Partial<RenownSyncPayload> = {}
+): Record<string, unknown> {
+	sequence += 1;
+	clock += 60_000;
+	setSystemTime(new Date(clock));
+	return {
+		contracts: [],
+		map: "mvm_decoy",
+		mode: "rift",
+		sequence,
+		serverId: "teufort-01",
+		stats: {},
+		steamId: ada.steamId,
+		syncedAt: new Date(clock).toISOString(),
+		xp: baseXp,
+		...fields,
+	};
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
+	return await app.request(new Request(`http://renown.test${path}`, init));
+}
+
+interface SyncAnswer {
+	accepted?: boolean;
+	error?: string;
+	mastery?: MasteryStrike[];
+}
+
+async function sync(fields: Partial<RenownSyncPayload> = {}) {
+	const response = await request("/api/renown/server-sync", {
+		body: JSON.stringify(syncBody(fields)),
+		headers: {
+			authorization: `Bearer ${syncToken}`,
+			"content-type": "application/json",
+		},
+		method: "POST",
+	});
+	const data = (await response.json()) as SyncAnswer;
+	expect(data.error).toBeUndefined();
+	expect(response.status).toBe(202);
+	return data.mastery ?? [];
+}
+
+interface Standing {
+	classMastery: ClassMasterySnapshot;
+	masters: number;
+	struckAt: Record<string, string>;
+	titles: string[];
+}
+
+async function standing(steamId: string): Promise<Standing> {
+	const response = await request(`/api/renown/class-mastery/player/${steamId}`);
+	expect(response.status).toBe(200);
+	return (await response.json()) as Standing;
+}
+
+beforeEach(() => {
+	database.clear();
+	authSession = null;
+	sequence = 0;
+	clock = START;
+	setSystemTime(new Date(clock));
+	database.seed("account", [
+		{ accountId: ada.steamId, providerId: "steam", userId: ada.id },
+	]);
+});
+
+afterAll(() => {
+	setSystemTime();
+});
+
+describe("Class mastery", () => {
+	test("game servers are sent all 45 mastery contracts, filtered by class", async () => {
+		const response = await request(
+			"/api/renown/server-config?serverId=teufort-01",
+			{ headers: { authorization: `Bearer ${syncToken}` } }
+		);
+		expect(response.status).toBe(200);
+		const config = (await response.json()) as {
+			contracts: {
+				actorField: string;
+				actorType: string;
+				amountField: string;
+				event: string;
+				filters: Record<string, string>;
+				id: string;
+				mode: string;
+				target: number;
+			}[];
+		};
+		const mastery = config.contracts.filter((c) =>
+			c.id.startsWith("class-mastery-")
+		);
+		expect(mastery).toHaveLength(45);
+		expect(config.contracts.length).toBeLessThanOrEqual(256);
+		const pyroFire = mastery.find((c) => c.id === "class-mastery-pyro-2");
+		expect(pyroFire).toMatchObject({
+			actorField: "attacker",
+			actorType: "userid",
+			amountField: "",
+			event: "player_death",
+			mode: "any",
+			target: 300,
+		});
+		expect(pyroFire?.filters.player_class).toBe("pyro");
+		expect(pyroFire?.filters.weapon).toContain("degreaser");
+		const medicHeal = mastery.find((c) => c.id === "class-mastery-medic-1");
+		expect(medicHeal).toMatchObject({
+			actorField: "healer",
+			amountField: "amount",
+		});
+	});
+
+	test("a done rank is struck once and its XP and title go to one server", async () => {
+		expect(
+			await sync({ contracts: [row("class-mastery-pyro-1", 40, 100)] })
+		).toEqual([]);
+		const first = await sync({
+			contracts: [row("class-mastery-pyro-1", 100, 100)],
+		});
+		expect(first).toEqual([
+			{
+				classId: "pyro",
+				name: "Pyro mastery I",
+				rank: 1,
+				title: "Pyro Recruit",
+				xp: 250,
+			},
+		]);
+		// The next sync, from this or another server, does not pay it again.
+		expect(
+			await sync({ contracts: [row("class-mastery-pyro-1", 100, 100)] })
+		).toEqual([]);
+		expect(
+			await sync({
+				contracts: [row("class-mastery-pyro-1", 100, 100)],
+				serverId: "expeditions-01",
+			})
+		).toEqual([]);
+		const rows = database.documents("renown_class_mastery");
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			announcedBy: "teufort-01",
+			rank: 1,
+			xp: 250,
+		});
+	});
+
+	test("ranks count in order, and Rank V makes a Pyro Master", async () => {
+		// Rank II and III done first: no rank until Rank I is done.
+		expect(
+			await sync({
+				contracts: [
+					row("class-mastery-pyro-2", 300, 300),
+					row("class-mastery-pyro-3", 15, 15),
+				],
+			})
+		).toEqual([]);
+		const all = [
+			row("class-mastery-pyro-1", 100, 100),
+			row("class-mastery-pyro-2", 300, 300),
+			row("class-mastery-pyro-3", 15, 15),
+			row("class-mastery-pyro-4", 10, 10),
+			row("class-mastery-pyro-5", 10, 10),
+		];
+		const news = await sync({ contracts: all });
+		expect(news.map((n) => n.title)).toEqual([
+			"Pyro Recruit",
+			"Pyro Regular",
+			"Pyro Veteran",
+			"Pyro Specialist",
+			"Pyro Master",
+		]);
+		expect(news.reduce((sum, n) => sum + n.xp, 0)).toBe(4500);
+		const merc = await standing(ada.steamId);
+		expect(merc.classMastery.pyro).toEqual({ progress: 0, rank: 5 });
+		expect(merc.masters).toBe(1);
+		expect(merc.titles).toEqual(["Pyro Master"]);
+		expect(Object.keys(merc.struckAt)).toHaveLength(5);
+	});
+
+	test("the best progress across servers counts, and a struck rank is kept", async () => {
+		await sync({ contracts: [row("class-mastery-heavy-1", 60, 100)] });
+		await sync({
+			contracts: [row("class-mastery-heavy-1", 30, 100)],
+			serverId: "expeditions-01",
+		});
+		expect((await standing(ada.steamId)).classMastery.heavy).toEqual({
+			progress: 60,
+			rank: 0,
+		});
+		await sync({ contracts: [row("class-mastery-heavy-1", 100, 100)] });
+		// Both servers' rows lose the contract later: the rank stays.
+		for (const serverId of ["teufort-01", "expeditions-01"]) {
+			await sync({ contracts: [], serverId });
+		}
+		expect((await standing(ada.steamId)).classMastery.heavy?.rank).toBe(1);
+	});
+
+	test("the signed-in portal answer carries the ranks", async () => {
+		await sync({ contracts: [row("class-mastery-spy-1", 100, 100)] });
+		authSession = { user: { id: ada.id, name: ada.name } };
+		const response = await request("/api/renown/portal");
+		expect(response.status).toBe(200);
+		const portal = (await response.json()) as {
+			classMastery?: ClassMasterySnapshot;
+		};
+		expect(portal.classMastery?.spy).toEqual({ progress: 0, rank: 1 });
+		const own = await request("/api/renown/class-mastery");
+		expect(own.status).toBe(200);
+		expect(((await own.json()) as Standing).titles).toEqual(["Spy Recruit"]);
+		authSession = null;
+		const anonymous = (await (await request("/api/renown/portal")).json()) as {
+			classMastery?: unknown;
+		};
+		expect(anonymous.classMastery).toBeUndefined();
+	});
+
+	test("progress past a mastery goal is refused like any contract", async () => {
+		const response = await request("/api/renown/server-sync", {
+			body: JSON.stringify(
+				syncBody({
+					contracts: [
+						{ completed: true, id: "class-mastery-pyro-1", progress: 101 },
+					],
+				})
+			),
+			headers: {
+				authorization: `Bearer ${syncToken}`,
+				"content-type": "application/json",
+			},
+			method: "POST",
+		});
+		expect(response.status).toBe(400);
+	});
+});

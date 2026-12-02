@@ -1,12 +1,16 @@
 "use client";
 
 import { env } from "@renown/env/web";
-import type { PortalSnapshot } from "@renown/game-data";
+import type { PortalSnapshot, RunDebrief } from "@renown/game-data";
+import { parseRunDebrief } from "@renown/game-data";
 import { useEffect, useState } from "react";
 import { MatchResultPanel } from "@/components/portal/match-result";
+import { RunDebriefView } from "@/components/portal/run-debrief";
 import { SoloFrame } from "@/components/portal/solo-frame";
 
 type MatchPayload = {
+	/** The end screen. Absent from a server older than the debrief. */
+	debrief: RunDebrief | null;
 	run: PortalSnapshot["recentRuns"][number];
 	stats: PortalSnapshot["defaultStats"];
 };
@@ -31,7 +35,11 @@ export default function MatchPage() {
 						{ credentials: "include", signal: controller.signal }
 					);
 					if (response.ok) {
-						setPayload((await response.json()) as MatchPayload);
+						const answer = (await response.json()) as Omit<
+							MatchPayload,
+							"debrief"
+						> & { debrief?: unknown };
+						setPayload({ ...answer, debrief: parseRunDebrief(answer.debrief) });
 						return;
 					}
 					if (response.status !== 404 || attempt === 7) {
@@ -60,7 +68,9 @@ export default function MatchPage() {
 
 	return (
 		<SoloFrame kicker="Run report" testId="match-motd">
-			{payload ? (
+			{payload?.debrief ? (
+				<RunDebriefView debrief={payload.debrief} run={payload.run} />
+			) : payload ? (
 				<MatchResultPanel
 					runOverride={payload.run}
 					snapshot={{ defaultStats: payload.stats, recentRuns: [] }}

@@ -1,0 +1,212 @@
+"use client";
+
+// Before the servers open, Renown takes sign-ups only. This asks the API
+// whether this visitor may play yet, and puts a signed-in account on the list
+// (its "enlistment"). Play stays shut until the API says it is open: an
+// unreachable or older API never opens it.
+
+import { env } from "@renown/env/web";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+export const ENLIST_REGIONS = [
+	{ id: "na", label: "North America" },
+	{ id: "sa", label: "South America" },
+	{ id: "eu", label: "Europe" },
+	{ id: "mea", label: "Middle East and Africa" },
+	{ id: "asia", label: "Asia" },
+	{ id: "oce", label: "Oceania" },
+] as const;
+export type EnlistRegion = (typeof ENLIST_REGIONS)[number]["id"];
+
+/** A player's own place on the list. */
+export type Enlistment = {
+	/** Set only when the player asked to be told about the opening. */
+	email: string | null;
+	enlistedAt: string;
+	number: number;
+	region: EnlistRegion | null;
+	/** False for an email-only account, which cannot join a game server. */
+	steam: boolean;
+};
+
+export type EnlistChanges = {
+	email?: string | null;
+	/** The call-up code of the friend who sent the link, on the first enlist. */
+	referredBy?: string;
+	region?: EnlistRegion | null;
+};
+
+const CALL_UP_KEY = "renown:called-up-by";
+const CALL_UP_CODE = /^[A-Za-z0-9-]{3,32}$/;
+
+/** Keeps the code of a call-up link (?by=CODE) until the visitor enlists. */
+export function rememberCallUp(search: string): void {
+	const by = new URLSearchParams(search).get("by");
+	if (by && CALL_UP_CODE.test(by)) {
+		try {
+			localStorage.setItem(CALL_UP_KEY, by);
+		} catch {
+			// No storage: the friend just gets no credit.
+		}
+	}
+}
+
+function calledUpBy(): string | null {
+	try {
+		const by = localStorage.getItem(CALL_UP_KEY);
+		return by && CALL_UP_CODE.test(by) ? by : null;
+	} catch {
+		return null;
+	}
+}
+
+export type EnlistmentState = {
+	me: Enlistment | null;
+	/** True only once the API said this visitor may play. */
+	open: boolean;
+	/** How many accounts have enlisted, or null while unknown. */
+	recruits: number | null;
+	/** Saves a region or a notice address. Resolves to false when it failed. */
+	save: (changes: EnlistChanges) => Promise<boolean>;
+	saving: boolean;
+	status: "error" | "loading" | "ready";
+};
+
+type Answer = { me: Enlistment | null; open: boolean; recruits: number };
+
+function isRegion(value: unknown): value is EnlistRegion {
+	return ENLIST_REGIONS.some((region) => region.id === value);
+}
+
+function parseAnswer(value: unknown): Answer | null {
+	if (typeof value !== "object" || value === null) {
+		return null;
+	}
+	const answer = value as Record<string, unknown>;
+	if (typeof answer.open !== "boolean" || typeof answer.recruits !== "number") {
+		return null;
+	}
+	const me = answer.me as Record<string, unknown> | null | undefined;
+	return {
+		me:
+			me && typeof me.number === "number" && typeof me.enlistedAt === "string"
+				? {
+						email: typeof me.email === "string" ? me.email : null,
+						enlistedAt: me.enlistedAt,
+						number: me.number,
+						region: isRegion(me.region) ? me.region : null,
+						steam: me.steam === true,
+					}
+				: null,
+		open: answer.open,
+		recruits: Math.max(0, Math.trunc(answer.recruits)),
+	};
+}
+
+async function ask(changes?: EnlistChanges, signal?: AbortSignal) {
+	const response = await fetch(
+		new URL("/api/renown/enlistment", env.NEXT_PUBLIC_SERVER_URL),
+		{
+			cache: "no-store",
+			credentials: "include",
+			signal,
+			...(changes
+				? {
+						body: JSON.stringify(changes),
+						headers: { "Content-Type": "application/json" },
+						method: "POST",
+					}
+				: {}),
+		}
+	);
+	return response.ok ? parseAnswer(await response.json()) : null;
+}
+
+/** "No. 0042": the place on the list, the way a form prints it. */
+export function recruitNumber(number: number): string {
+	return `No. ${String(number).padStart(4, "0")}`;
+}
+
+/**
+ * The play gate and this visitor's enlistment.
+ *
+ * @param userId The signed-in account, or null for a guest.
+ * @param ready False while the session is still being checked or there is no
+ *   network: nothing is asked until it is true.
+ * @param onEnlisted Called once when this visit put the account on the list.
+ */
+export function useEnlistment(
+	userId: string | null,
+	ready: boolean,
+	onEnlisted?: (enlistment: Enlistment) => void
+): EnlistmentState {
+	const [answer, setAnswer] = useState<Answer | null>(null);
+	const [status, setStatus] = useState<EnlistmentState["status"]>("loading");
+	const [saving, setSaving] = useState(false);
+	const announce = useRef(onEnlisted);
+	announce.current = onEnlisted;
+
+	useEffect(() => {
+		if (!ready) {
+			return;
+		}
+		const controller = new AbortController();
+		async function load() {
+			try {
+				let next = await ask(undefined, controller.signal);
+				// A signed-in account that is not on the list yet joins it now:
+				// signing up is what registers the interest.
+				if (next && userId && !next.me && !next.open) {
+					// A friend's call-up link (/enlist?by=CODE) credits them.
+					const by = calledUpBy();
+					const enlisted = await ask(
+						by ? { referredBy: by } : {},
+						controller.signal
+					);
+					if (enlisted?.me) {
+						next = enlisted;
+						announce.current?.(enlisted.me);
+					}
+				}
+				if (controller.signal.aborted) {
+					return;
+				}
+				setAnswer(next);
+				setStatus(next ? "ready" : "error");
+			} catch (error) {
+				if (error instanceof Error && error.name === "AbortError") {
+					return;
+				}
+				setStatus("error");
+			}
+		}
+		void load();
+		return () => controller.abort();
+	}, [userId, ready]);
+
+	const save = useCallback(async (changes: EnlistChanges) => {
+		setSaving(true);
+		try {
+			const next = await ask(changes);
+			if (!next?.me) {
+				return false;
+			}
+			setAnswer(next);
+			setStatus("ready");
+			return true;
+		} catch {
+			return false;
+		} finally {
+			setSaving(false);
+		}
+	}, []);
+
+	return {
+		me: userId ? (answer?.me ?? null) : null,
+		open: answer?.open === true,
+		recruits: answer?.recruits ?? null,
+		save,
+		saving,
+		status,
+	};
+}

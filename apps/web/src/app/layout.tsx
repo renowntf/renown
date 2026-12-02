@@ -1,10 +1,27 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 
 import "../index.css";
 import "../styles/play.css";
 import "../styles/views.css";
+import "../styles/cut.css";
+import "../styles/shapes.css";
+import "../styles/contracts.css";
+import "../styles/live.css";
+import "../styles/book.css";
+import "../styles/robots.css";
+import "../styles/achievements.css";
+import "../styles/mastery.css";
+import "../styles/levels.css";
+import "../styles/showcase.css";
+import "../styles/trade.css";
+import "../styles/debrief.css";
+import "../styles/timer.css";
+import "../styles/records.css";
+import "../styles/map-profile.css";
+import "../styles/phone.css";
 import Providers from "@/components/providers";
+import { ServiceWorker } from "@/components/service-worker";
 
 const geistSans = Geist({
 	subsets: ["latin"],
@@ -24,6 +41,12 @@ export const metadata: Metadata = {
 	},
 };
 
+/** Lets the phone tab bar clear the home indicator, and tints the browser bar. */
+export const viewport: Viewport = {
+	themeColor: "#1b1715",
+	viewportFit: "cover",
+};
+
 export default function RootLayout({
 	children,
 }: Readonly<{
@@ -33,6 +56,7 @@ export default function RootLayout({
 		<html lang="en" suppressHydrationWarning>
 			<body className={`${geistSans.variable} antialiased`}>
 				<Providers>{children}</Providers>
+				<ServiceWorker />
 			</body>
 		</html>
 	);

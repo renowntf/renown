@@ -1,0 +1,1236 @@
+/* ==========================================================================
+ * Parties and the mission queue: the party bar as TF2's main menu draws it,
+ * the friends list, the mission picker after TF2 Casual's map selection, the
+ * invite notices and the queue where the Play button stands.
+ * Tokens and shared parts live in index.css.
+ * ========================================================================== */
+
+/* ---------- A merc's Steam picture ---------- */
+
+.pt-face {
+	--pt-face: 40px;
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: var(--pt-face);
+	height: var(--pt-face);
+	overflow: hidden;
+	font-family: var(--rn-display);
+	font-size: calc(var(--pt-face) * 0.5);
+	line-height: 1;
+	color: var(--rn-muted);
+	background: var(--rn-ink);
+	border-radius: 2px;
+	box-shadow: 0 0 0 2px var(--rn-panel-deep);
+}
+
+.rn-app .pt-face img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* ---------- The party bar ---------- */
+
+.pt-bar {
+	display: grid;
+	grid-template-areas:
+		"head head"
+		"slots plan";
+	grid-template-columns: minmax(0, 1fr) minmax(250px, 290px);
+	gap: 12px 16px;
+	align-items: stretch;
+	padding: 14px 18px 16px;
+	background: var(--rn-stripes), var(--rn-panel);
+	border: 2px solid var(--rn-panel-deep);
+	border-left: 8px solid var(--rn-red);
+	border-radius: 2px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.06),
+		var(--rn-drop);
+}
+
+.pt-bar__head {
+	grid-area: head;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 18px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.pt-bar__title {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.pt-bar__title small {
+	margin-left: 12px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-muted);
+}
+
+.pt-bar__tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+	align-items: center;
+}
+
+.pt-bar .rn-textlink {
+	color: var(--rn-muted);
+}
+
+.pt-bar .rn-textlink:hover {
+	color: var(--rn-cream);
+}
+
+.pt-slots {
+	grid-area: slots;
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pt-slots > li {
+	position: relative;
+	min-width: 0;
+}
+
+/* One place in the party: dark wood with the picture set in it. */
+.pt-slot {
+	position: relative;
+	display: grid;
+	gap: 5px;
+	align-content: start;
+	justify-items: center;
+	width: 100%;
+	height: 100%;
+	min-height: 100px;
+	padding: 10px 4px 12px;
+	font: inherit;
+	color: var(--rn-cream);
+	text-align: center;
+	background: linear-gradient(#4a4037, #2b2521);
+	border: 0;
+	border-radius: 2px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.08),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+button.pt-slot {
+	cursor: pointer;
+}
+
+.pt-slot .pt-face {
+	width: 46px;
+	height: 46px;
+	font-size: 23px;
+}
+
+/* The team stripe: RED for you, BLU for the friends with you. */
+.pt-slot--member::after {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 5px;
+	content: "";
+	background: var(--rn-blu);
+	border-radius: 0 0 2px 2px;
+}
+
+.pt-slot--member.is-you::after {
+	background: var(--rn-red);
+}
+
+/* The status light: here, away, or an invite still out. */
+.pt-slot--member::before,
+.pt-slot--pending::before {
+	position: absolute;
+	top: 7px;
+	right: 7px;
+	width: 9px;
+	height: 9px;
+	content: "";
+	background: #8fd14f;
+	border-radius: 50%;
+	box-shadow: 0 0 7px #8fd14f;
+}
+
+.pt-slot--member.is-away::before {
+	background: var(--rn-gold);
+	box-shadow: none;
+}
+
+.pt-slot--pending::before {
+	background: var(--rn-tan);
+	box-shadow: none;
+	animation: pt-blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes pt-blink {
+	50% {
+		opacity: 0.2;
+	}
+}
+
+button.pt-slot:hover {
+	background: linear-gradient(#5f5347, #3a322c);
+}
+
+.pt-slot.is-you {
+	box-shadow:
+		inset 0 0 0 2px var(--rn-red),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Away: the picture fades the way an idle friend does in Steam. */
+.pt-slot.is-away .pt-face,
+.pt-slot.is-away .pt-slot__name {
+	opacity: 0.45;
+	filter: grayscale(0.85);
+}
+
+/* An invite not answered yet: a ghost in a chalk outline. */
+.pt-slot--pending {
+	background: rgba(0, 0, 0, 0.2);
+	border: 2px dashed rgba(235, 226, 202, 0.4);
+	box-shadow: none;
+}
+
+.pt-slot--pending .pt-face {
+	opacity: 0.5;
+}
+
+.pt-slot--pending .pt-slot__name {
+	color: var(--rn-muted);
+}
+
+.pt-slot--empty {
+	align-content: center;
+	color: rgba(235, 226, 202, 0.45);
+	background: rgba(0, 0, 0, 0.16);
+	border: 2px dashed rgba(235, 226, 202, 0.16);
+	box-shadow: none;
+}
+
+button.pt-slot--empty:hover {
+	color: var(--rn-gold);
+	background: rgba(0, 0, 0, 0.3);
+	border-color: rgba(231, 181, 59, 0.6);
+	box-shadow: none;
+}
+
+.pt-slot__plus {
+	display: grid;
+	width: 30px;
+	height: 30px;
+	place-items: center;
+	padding-top: 3px;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	line-height: 1;
+	border: 2px solid currentColor;
+	border-radius: 50%;
+}
+
+.pt-slot__name {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1.05;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.pt-slot__note {
+	min-height: 1em;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+/* The leader's mark: a gold star pinned to the corner. */
+.pt-slot__crown {
+	position: absolute;
+	top: 5px;
+	left: 5px;
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+	border-radius: 50%;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.pt-slot__crown svg {
+	width: 14px;
+	height: 14px;
+	fill: currentColor;
+}
+
+/* A member's menu: a paper slip under the place. */
+.pt-menu {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	z-index: 20;
+	display: grid;
+	min-width: 180px;
+	padding: 4px;
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+}
+
+.pt-slots > li:nth-child(n + 4) .pt-menu {
+	right: 0;
+	left: auto;
+}
+
+.pt-menu button {
+	padding: 10px 12px 8px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: left;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 2px;
+}
+
+.pt-menu button:hover,
+.pt-menu button:focus-visible {
+	background: var(--rn-tan);
+}
+
+.pt-menu button.is-danger {
+	color: var(--rn-red-dark);
+}
+
+.pt-menu button:disabled {
+	color: var(--rn-tan-dark);
+	cursor: default;
+}
+
+/* What the party queues for: a paper slip at the end of the bar. */
+.pt-bar__plan {
+	grid-area: plan;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	align-items: stretch;
+	justify-content: space-between;
+	padding: 12px 14px 12px 24px;
+	color: var(--rn-ink);
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-radius: 2px;
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* The perforated stub of the ticket. */
+.pt-bar__plan::before {
+	position: absolute;
+	top: 10px;
+	bottom: 10px;
+	left: 10px;
+	content: "";
+	border-left: 3px dotted rgba(42, 39, 37, 0.3);
+}
+
+.pt-bar__plan > div {
+	display: grid;
+	gap: 3px;
+	min-width: 0;
+}
+
+.pt-bar__plan > .rn-btn {
+	justify-content: center;
+}
+
+.pt-bar__plan span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-bar__plan b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.pt-bar__plan small {
+	font-size: 12.5px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}
+
+.pt-bar__queue small {
+	font-size: 15px;
+}
+
+/* ---------- Notices: invites on any screen ---------- */
+
+.pt-notices {
+	display: grid;
+	gap: 8px;
+	margin-bottom: -20px;
+}
+
+.pt-notices ul {
+	display: grid;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pt-notice {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	align-items: center;
+	padding: 10px 14px;
+	color: var(--rn-ink);
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-left: 8px solid var(--rn-blu);
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+	animation: pt-notice-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes pt-notice-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+
+.pt-notice__text {
+	display: grid;
+	flex: 1 1 200px;
+	gap: 3px;
+	min-width: 0;
+}
+
+.pt-notice__text b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.pt-notice__text small {
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.pt-notice__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pt-quiet {
+	margin: 0;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.pt-notices .pt-quiet {
+	color: var(--rn-muted);
+}
+
+/* ---------- Sheets: the friends list and the mission picker ---------- */
+
+/* The CSS reset clears the margin a modal dialog centres itself with. */
+.pt-sheet {
+	inset: 0;
+	width: min(1000px, calc(100vw - 24px));
+	max-width: none;
+	max-height: calc(100svh - 32px);
+	padding: 0;
+	margin: auto;
+	overflow: visible;
+	color: inherit;
+	background: transparent;
+	border: 0;
+}
+
+.pt-sheet::backdrop {
+	background: rgba(23, 19, 17, 0.74);
+}
+
+.pt-sheet.pt-friends {
+	width: min(580px, calc(100vw - 24px));
+}
+
+.pt-sheet[open] .pt-sheet__body {
+	animation: pl-sheet-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.pt-sheet__body {
+	color-scheme: light;
+	accent-color: var(--rn-red);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	max-height: calc(100svh - 32px);
+	padding: 20px 22px 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+/* The sheets scroll inside themselves, so they are one plain sheet: the cut
+   paper layers of cut.css would only cover the first screenful (as on the
+   pass dialog). */
+.rn-paper.pt-sheet__body {
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-radius: 2px;
+	box-shadow: 0 6px 0 rgba(0, 0, 0, 0.5);
+}
+
+.rn-paper.pt-sheet__body::before {
+	display: none;
+}
+
+/* The last row keeps a little paper under it. */
+.rn-paper.pt-sheet__body::after {
+	position: static;
+	z-index: auto;
+	height: 6px;
+	content: "";
+	background: none;
+	mask: none;
+	translate: none;
+}
+
+.pt-sheet__head {
+	display: flex;
+	gap: 14px;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.pt-sheet__head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.pt-sheet__label {
+	margin: 0 0 4px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+/* ---------- The friends list ---------- */
+
+.pt-link,
+.pt-search {
+	display: grid;
+	gap: 6px;
+}
+
+.pt-link label,
+.pt-search span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-link > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pt-link .rn-input {
+	flex: 1 1 220px;
+	min-width: 0;
+	font-size: 13px;
+}
+
+.pt-link small {
+	font-size: 12.5px;
+	color: var(--rn-ink-soft);
+}
+
+.pt-friend-list {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pt-friend {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 8px 10px;
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	border-radius: 2px;
+	box-shadow:
+		var(--rn-bevel),
+		0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Steam's own colours for a friend's state, as a ring round the picture. */
+.pt-friend .pt-face {
+	box-shadow: 0 0 0 3px #7c7c7c;
+}
+
+.pt-friend.is-in-tf2 .pt-face {
+	box-shadow: 0 0 0 3px #90ba3c;
+}
+
+.pt-friend.is-online .pt-face {
+	box-shadow: 0 0 0 3px #57cbde;
+}
+
+.pt-friend.is-away .pt-face {
+	box-shadow: 0 0 0 3px #3f7383;
+}
+
+.pt-friend.is-offline .pt-face {
+	opacity: 0.7;
+}
+
+.pt-friend__name {
+	display: grid;
+	flex: 1;
+	gap: 3px;
+	min-width: 0;
+}
+
+.pt-friend__name b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.pt-friend__name small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-friend.is-in-tf2 .pt-friend__name small {
+	color: var(--rn-green-dark);
+}
+
+.pt-friend > .rn-btn,
+.pt-friend > .rn-tag {
+	flex: none;
+}
+
+.pt-problem {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+	padding: 12px 14px;
+	background: #fbf4df;
+	border: 2px dashed rgba(42, 39, 37, 0.45);
+	border-radius: 2px;
+}
+
+.pt-problem b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.pt-problem p {
+	margin: 0;
+	font-size: 13.5px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+/* ---------- The mission picker ---------- */
+
+.pt-picker__bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 18px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 10px 14px;
+	background: #fbf4df;
+	border: 2px dashed rgba(42, 39, 37, 0.45);
+	border-radius: 2px;
+}
+
+.pt-picker__sum {
+	display: grid;
+	flex: 1 1 220px;
+	gap: 3px;
+	margin: 0;
+}
+
+.pt-picker__sum b {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.pt-picker__sum small {
+	font-size: 12.5px;
+	color: var(--rn-ink-soft);
+}
+
+.pt-picker__note {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+/* A switch, drawn as a lever on the paper. The real checkbox stays under it
+ * for the keyboard and screen readers. */
+.pt-switch {
+	position: relative;
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.pt-switch input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+}
+
+.pt-switch__track {
+	position: relative;
+	flex: none;
+	width: 48px;
+	height: 26px;
+	background: #57504a;
+	border-radius: 13px;
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35);
+	transition: background 120ms;
+}
+
+.pt-switch__track::after {
+	position: absolute;
+	top: 4px;
+	left: 4px;
+	width: 18px;
+	height: 18px;
+	content: "";
+	background: var(--rn-cream);
+	border-radius: 50%;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+	transition: transform 120ms;
+}
+
+.pt-switch input:checked + .pt-switch__track {
+	background: var(--rn-green);
+}
+
+.pt-switch input:checked + .pt-switch__track::after {
+	transform: translateX(22px);
+}
+
+.pt-switch input:focus-visible + .pt-switch__track {
+	outline: 3px solid var(--rn-blu);
+	outline-offset: 3px;
+}
+
+.pt-switch:has(input:disabled) {
+	cursor: default;
+	opacity: 0.55;
+}
+
+.pt-picker__groups {
+	display: grid;
+	gap: 26px;
+}
+
+.pt-group {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+
+.pt-group__head {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.pt-group__head .rn-coin {
+	width: 38px;
+	height: 38px;
+}
+
+.pt-group__all {
+	display: inline-flex;
+	gap: 9px;
+	align-items: center;
+	justify-self: start;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.pt-group__all input,
+.pt-tile input {
+	width: 22px;
+	height: 22px;
+	margin: 0;
+	accent-color: var(--rn-red);
+	cursor: pointer;
+}
+
+.pt-group__all:has(input:disabled),
+.pt-tile:has(input:disabled) {
+	cursor: default;
+}
+
+.pt-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+	gap: 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* A map tile: a postcard, as on the Play screen, with a checkbox in its
+ * corner like TF2 Casual's map list. */
+.pt-tile {
+	display: grid;
+	align-content: start;
+	height: 100%;
+	padding: 7px 7px 11px;
+	cursor: pointer;
+	box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+
+.pt-tile.is-on {
+	box-shadow:
+		0 0 0 4px var(--rn-red),
+		0 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+.pt-tile:has(input:focus-visible) {
+	outline: 3px solid var(--rn-blu);
+	outline-offset: 5px;
+}
+
+.pt-tile__photo {
+	position: relative;
+	display: block;
+	aspect-ratio: 16 / 10;
+	margin-bottom: 9px;
+	overflow: hidden;
+	background: var(--rn-ink);
+}
+
+.pt-tile__photo img {
+	object-fit: cover;
+}
+
+.pt-tile__photo input {
+	position: absolute;
+	top: 7px;
+	left: 7px;
+	z-index: 1;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.pt-tile.is-skipped .pt-tile__photo img {
+	opacity: 0.55;
+	filter: grayscale(1);
+}
+
+.pt-tile__tick {
+	position: absolute;
+	right: 6px;
+	bottom: 6px;
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	color: #fff9e6;
+	background: var(--rn-green);
+	border-radius: 50%;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.pt-tile__tick svg {
+	width: 16px;
+	height: 16px;
+	fill: currentColor;
+}
+
+.pt-tile__cleared {
+	position: absolute;
+	right: 6px;
+	bottom: 6px;
+	display: flex;
+	gap: 3px;
+}
+
+.pt-tile__cleared .pt-face {
+	box-shadow:
+		0 0 0 2px var(--rn-green),
+		0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.pt-tile b {
+	padding: 0 3px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.pt-tile small {
+	padding: 4px 3px 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-tile small.pt-tile__skip {
+	color: var(--rn-red-dark);
+}
+
+.pt-picker__foot {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	justify-content: flex-end;
+	padding: 12px 0 14px;
+	background: linear-gradient(rgba(224, 213, 184, 0), var(--rn-paper-low) 30%);
+}
+
+/* ---------- The queue, where the Play button was ---------- */
+
+/* The column may not grow past the card for a long mission name. */
+.pl-go.pt-queue {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.pt-stage {
+	display: grid;
+	gap: 5px;
+	justify-items: center;
+	width: 100%;
+	min-width: 0;
+	padding: 14px 12px 12px;
+	color: var(--rn-ink);
+	text-align: center;
+	background: #fbf4df;
+	border: 2px dashed rgba(42, 39, 37, 0.45);
+	border-radius: 2px;
+}
+
+.pt-stage > b {
+	max-width: 100%;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+	/* A long mission name such as CTRL+ALT+DESTRUCTION has no space to wrap at. */
+	overflow-wrap: anywhere;
+}
+
+.pt-stage.is-ready > b {
+	color: var(--rn-green-dark);
+}
+
+/* While the queue works, a scan bar runs along the foot of the slip. */
+.pt-stage {
+	position: relative;
+	overflow: hidden;
+}
+
+.pt-stage:not(.is-ready)::after {
+	position: absolute;
+	bottom: 0;
+	left: -35%;
+	width: 35%;
+	height: 4px;
+	content: "";
+	background: var(--rn-orange);
+	animation: pt-scan 1.8s ease-in-out infinite;
+}
+
+/* Ready: the slip lights up green, once. */
+.pt-stage.is-ready {
+	border-color: var(--rn-green-dark);
+	animation: pt-ready 700ms ease-out;
+}
+
+@keyframes pt-scan {
+	to {
+		left: 100%;
+	}
+}
+
+@keyframes pt-ready {
+	0% {
+		box-shadow: 0 0 0 0 rgba(127, 166, 69, 0.8);
+	}
+	100% {
+		box-shadow: 0 0 0 16px rgba(127, 166, 69, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pt-stage::after,
+	.pt-stage.is-ready,
+	.pt-slot--pending::before {
+		animation: none !important;
+	}
+}
+
+.pt-stage > span {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-stage > small {
+	font-size: 12.5px;
+	color: var(--rn-ink-soft);
+}
+
+/* Four lamps, lit one after the other as the queue gets further. */
+.pt-lamps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	justify-content: center;
+	padding: 0;
+	margin: 6px 0 0;
+	list-style: none;
+}
+
+.pt-lamps li {
+	padding: 5px 9px 3px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	background: #d8cdb2;
+	border-radius: 2px;
+}
+
+.pt-lamps li.is-done {
+	color: var(--rn-cream);
+	background: var(--rn-tan-dark);
+}
+
+.pt-lamps li.is-on {
+	color: #fff3e2;
+	background: var(--rn-red);
+	animation: pt-lamp 1.4s ease-in-out infinite;
+}
+
+.pt-stage.is-ready .pt-lamps li.is-on {
+	background: var(--rn-green-dark);
+	animation: none;
+}
+
+@keyframes pt-lamp {
+	50% {
+		filter: brightness(1.25);
+	}
+}
+
+.pt-join {
+	animation: pt-join 1.6s ease-in-out infinite;
+}
+
+@keyframes pt-join {
+	50% {
+		filter: brightness(1.12);
+	}
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 980px) {
+	.pt-bar {
+		grid-template-areas:
+			"head"
+			"slots"
+			"plan";
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pt-bar__plan {
+		flex-flow: row wrap;
+		align-items: center;
+	}
+
+	.pt-bar__plan > div {
+		flex: 1 1 200px;
+	}
+}
+
+@media (max-width: 760px) {
+	.pt-bar {
+		padding: 12px 12px 14px;
+		border-left-width: 6px;
+	}
+
+	.pt-bar__title {
+		font-size: 22px;
+	}
+
+	.pt-bar__title small {
+		display: block;
+		margin: 4px 0 0;
+		font-size: 15px;
+	}
+
+	.pt-slots {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 6px;
+	}
+
+	.pt-slot {
+		min-height: 88px;
+		padding: 7px 2px 5px;
+	}
+
+	/* The size set on the picture itself is the desktop one. */
+	.pt-slot .pt-face {
+		width: 38px;
+		height: 38px;
+		font-size: 19px;
+	}
+
+	.pt-slot__name {
+		font-size: 12px;
+	}
+
+	.pt-slot__note {
+		font-size: 12px;
+	}
+
+	.pt-slot__plus {
+		width: 24px;
+		height: 24px;
+		font-size: 20px;
+	}
+
+	.pt-slot__crown {
+		top: 3px;
+		left: 3px;
+		width: 18px;
+		height: 18px;
+	}
+
+	.pt-slot__crown svg {
+		width: 11px;
+		height: 11px;
+	}
+
+	.pt-sheet,
+	.pt-sheet.pt-friends {
+		width: calc(100vw - 16px);
+		max-height: calc(100svh - 16px);
+	}
+
+	.pt-sheet__body {
+		max-height: calc(100svh - 16px);
+		padding: 16px 14px 0;
+	}
+
+	.pt-sheet__head h2 {
+		font-size: 28px;
+	}
+
+	.pt-tiles {
+		grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+		gap: 12px;
+	}
+
+	.pt-stage > b {
+		font-size: 28px;
+	}
+}

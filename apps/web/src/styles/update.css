@@ -1,0 +1,928 @@
+/*
+ * Season 0 update page, in the shape of Valve's TF2 update minisites: a
+ * painted header, a memo, numbered parts on a warm dark page, paper cards,
+ * and TF2's own item info boxes on hover.
+ */
+
+.s0 {
+	--s0-col: min(1040px, 100% - 40px);
+	--s0-text: var(--font-geist-sans), "Segoe UI", sans-serif;
+	min-height: 100vh;
+	color: var(--rn-cream);
+	/* A warm dark page with faint diagonal brushing, like the backing board
+	   of a TF2 update page. */
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 236, 200, 0.018) 0 2px,
+			#0000 2px 9px
+		),
+		radial-gradient(90% 40% at 50% 38%, rgba(120, 70, 40, 0.18), #0000 70%),
+		radial-gradient(90% 40% at 50% 78%, rgba(120, 70, 40, 0.14), #0000 70%),
+		#1b1715;
+}
+
+/* ---------- Buttons ---------- */
+
+.s0-btn {
+	display: inline-block;
+	padding: 12px 24px 9px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	text-decoration: none;
+	background: linear-gradient(#f1e8d0, var(--rn-tan));
+	border-radius: 8px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.5),
+		0 4px 0 #0c0a09;
+	transition:
+		translate 0.12s,
+		box-shadow 0.12s;
+}
+
+.s0-btn:hover {
+	translate: 0 -2px;
+}
+
+.s0-btn:active {
+	box-shadow: 0 1px 0 #0c0a09;
+	translate: 0 2px;
+}
+
+.s0-btn--go {
+	color: #fff3e2;
+	text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+	background: linear-gradient(
+		#93b955,
+		var(--rn-green) 60%,
+		var(--rn-green-dark)
+	);
+}
+
+.s0-btn--big {
+	padding: 18px 44px 14px;
+	font-size: 34px;
+}
+
+/* ---------- Header ---------- */
+
+.s0-hero {
+	position: relative;
+	display: grid;
+	min-height: min(82vh, 760px);
+	overflow: hidden;
+	isolation: isolate;
+}
+
+.rn-app .s0-hero__art,
+.s0-hero__art {
+	z-index: -2;
+	object-fit: cover;
+	object-position: 50% 60%;
+}
+
+/* The painting fades into the page, so there is no seam under it. */
+.s0-hero::after {
+	position: absolute;
+	inset: auto 0 -1px;
+	z-index: -1;
+	height: 46%;
+	pointer-events: none;
+	content: "";
+	background: linear-gradient(#1b171500, #1b1715cc 60%, #1b1715);
+}
+
+.s0-hero__title {
+	display: grid;
+	align-content: start;
+	justify-items: center;
+	padding: clamp(28px, 6vh, 64px) 20px 40px;
+	text-align: center;
+}
+
+.s0-hero__mark {
+	width: clamp(132px, 15vw, 216px);
+	height: auto;
+	filter: drop-shadow(0 7px 0 rgba(12, 10, 9, 0.55));
+}
+
+.s0-hero__kicker {
+	padding: 6px 14px 3px;
+	margin: 10px 0 0;
+	font-family: var(--rn-display);
+	font-size: clamp(15px, 1.6vw, 20px);
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red);
+	border-radius: 4px;
+	box-shadow: 0 3px 0 rgba(12, 10, 9, 0.6);
+	rotate: -2deg;
+}
+
+.s0-hero h1 {
+	display: grid;
+	margin: 6px 0 22px;
+	font-family: var(--rn-display);
+	font-weight: 400;
+	line-height: 0.86;
+	text-transform: uppercase;
+}
+
+.s0-hero h1 span {
+	font-size: clamp(64px, 11vw, 150px);
+	color: var(--rn-cream);
+	-webkit-text-stroke: clamp(9px, 1.2vw, 16px) #26170e;
+	text-shadow:
+		0 6px 0 #26170e,
+		0 12px 0 rgba(12, 10, 9, 0.45);
+	paint-order: stroke fill;
+}
+
+.s0-hero h1 b {
+	font-size: clamp(34px, 5.4vw, 72px);
+	font-weight: 400;
+	color: var(--rn-orange);
+	-webkit-text-stroke: clamp(6px, 0.7vw, 10px) #26170e;
+	text-shadow: 0 5px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.s0-hero__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	justify-content: center;
+}
+
+/* While play is shut: sign-ups are open, the servers are not. */
+.s0-hero__gate {
+	padding: 7px 14px 5px;
+	margin: 4px 0 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.2;
+	color: var(--rn-cream);
+	text-align: center;
+	text-transform: uppercase;
+	background: rgba(23, 19, 17, 0.72);
+	border: 2px dashed rgba(231, 181, 59, 0.6);
+	border-radius: 3px;
+}
+
+/* ---------- The page column ---------- */
+
+.s0-page {
+	display: grid;
+	gap: clamp(56px, 8vw, 96px);
+	width: var(--s0-col);
+	padding-bottom: 60px;
+	margin: -40px auto 0;
+}
+
+/* ---------- The memo ---------- */
+
+.s0-memo {
+	position: relative;
+	justify-self: center;
+	max-width: 760px;
+	padding: 34px clamp(22px, 5vw, 52px) 36px;
+	color: var(--rn-ink);
+	background:
+		repeating-linear-gradient(#0000 0 31px, rgba(88, 133, 162, 0.18) 31px 32px),
+		linear-gradient(#f6ecd4, #ecdfbf);
+	border-radius: 3px;
+	box-shadow:
+		0 2px 0 rgba(0, 0, 0, 0.2),
+		0 14px 0 -6px #d9caa2,
+		0 16px 30px rgba(0, 0, 0, 0.45);
+	rotate: -0.6deg;
+}
+
+.s0-memo__letterhead {
+	padding-bottom: 10px;
+	margin: 0 0 14px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	color: var(--rn-red);
+	text-transform: uppercase;
+	border-bottom: 3px double var(--rn-ink);
+}
+
+.s0-memo__fields {
+	display: grid;
+	gap: 4px;
+	margin: 0 0 18px;
+}
+
+.s0-memo__fields div {
+	display: flex;
+	gap: 14px;
+}
+
+.s0-memo__fields dt {
+	width: 34px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.s0-memo__fields dd {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	text-transform: uppercase;
+}
+
+.s0-memo__body {
+	font-family: var(--s0-text);
+	font-size: 18px;
+	line-height: 32px;
+}
+
+.s0-memo__body p {
+	margin: 0 0 12px;
+}
+
+.s0-memo__sign {
+	margin-top: 18px !important;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.s0-memo__stamp {
+	position: absolute;
+	right: clamp(14px, 4vw, 40px);
+	bottom: 26px;
+	padding: 8px 16px 4px;
+	font-family: var(--rn-display);
+	font-size: 30px;
+	color: rgba(184, 56, 59, 0.82);
+	text-transform: uppercase;
+	border: 4px solid rgba(184, 56, 59, 0.82);
+	border-radius: 6px;
+	mix-blend-mode: multiply;
+	rotate: -12deg;
+}
+
+/* ---------- A part ---------- */
+
+.s0-part {
+	display: grid;
+	gap: 28px;
+	scroll-margin-top: 20px;
+}
+
+.s0-part__head {
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	text-align: center;
+}
+
+.s0-part__number {
+	padding: 5px 14px 2px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-gold);
+	border-radius: 999px;
+	box-shadow: 0 3px 0 #0c0a09;
+}
+
+.s0-part__head h2 {
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 6vw, 68px);
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	-webkit-text-stroke: 8px #26170e;
+	text-transform: uppercase;
+	text-shadow: 0 5px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.s0-part__head p {
+	max-width: 620px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: clamp(17px, 1.8vw, 21px);
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}
+
+.s0-copy {
+	font-family: var(--s0-text);
+	font-size: 18px;
+	line-height: 1.6;
+	color: #e9dfc6;
+}
+
+.s0-copy p {
+	margin: 0 0 14px;
+}
+
+.s0-copy b {
+	color: var(--rn-gold);
+}
+
+.s0-copy--wide {
+	justify-self: center;
+	max-width: 760px;
+	text-align: center;
+}
+
+.s0-note {
+	display: inline-block;
+	padding: 4px 12px 2px;
+	font-family: var(--rn-label);
+	font-size: 15px !important;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-tan);
+	border-radius: 999px;
+}
+
+.s0-split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	gap: clamp(24px, 4vw, 48px);
+	align-items: center;
+}
+
+.s0-split--art-left {
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+/* ---------- Part 1: playlist cards ---------- */
+
+.s0-playlists {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 20px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-card {
+	--accent: var(--rn-red);
+	display: grid;
+	grid-template-rows: auto auto auto 1fr auto;
+	gap: 6px;
+	padding: 10px 14px 16px;
+	color: var(--rn-ink);
+	background: linear-gradient(#f6ecd4, #e4d6b2);
+	border-top: 6px solid var(--accent);
+	border-radius: 8px;
+	box-shadow: 0 5px 0 #0c0a09;
+	transition: translate 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.s0-card--blue {
+	--accent: var(--rn-blu);
+}
+.s0-card--gold {
+	--accent: var(--rn-gold);
+}
+.s0-card--green {
+	--accent: var(--rn-green);
+}
+
+.s0-card:hover {
+	translate: 0 -6px;
+}
+
+.s0-card__photo {
+	position: relative;
+	aspect-ratio: 16 / 10;
+	margin-bottom: 10px;
+	border: 3px solid var(--rn-ink);
+	border-radius: 4px;
+}
+
+.rn-app .s0-card__photo img,
+.s0-card__photo img {
+	object-fit: cover;
+}
+
+.s0-card__coin {
+	position: absolute;
+	right: -10px;
+	bottom: -18px;
+	width: 46px;
+	height: 46px;
+}
+
+.s0-card h3 {
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.s0-card__tag {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-red);
+	text-transform: uppercase;
+}
+
+.s0-card p:not(.s0-card__tag) {
+	margin: 4px 0 0;
+	font-family: var(--s0-text);
+	font-size: 15px;
+	line-height: 1.45;
+}
+
+.s0-card__rules {
+	display: grid;
+	gap: 4px;
+	padding: 10px 0 0;
+	margin: 8px 0 0;
+	list-style: none;
+	border-top: 2px dashed rgba(42, 39, 37, 0.25);
+}
+
+.s0-card__rules li {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	text-transform: uppercase;
+}
+
+.s0-card__rules li::before {
+	margin-right: 6px;
+	color: var(--accent);
+	content: "★";
+}
+
+/* ---------- Part 2: the medal case ---------- */
+
+.s0-medals {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 10px 6px;
+	padding: 22px 18px;
+	margin: 0;
+	list-style: none;
+	background: radial-gradient(120% 90% at 50% 0%, #4a2a2a, #2a1a1a), #2a1a1a;
+	border: 4px solid #6f4713;
+	border-radius: 10px;
+	box-shadow:
+		inset 0 0 0 2px #c08a2e,
+		inset 0 10px 30px rgba(0, 0, 0, 0.5),
+		0 6px 0 #0c0a09;
+}
+
+.s0-medals li {
+	position: relative;
+	display: grid;
+	place-items: center;
+}
+
+.s0-medals button {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	padding: 0;
+	cursor: default;
+	background: none;
+	border: 0;
+	border-radius: 8px;
+}
+
+.s0-medals button:focus-visible {
+	outline: 2px solid var(--rn-gold);
+	outline-offset: 2px;
+}
+
+.s0-medals img {
+	width: 100%;
+	height: auto;
+	filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.5));
+	transition:
+		translate 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
+		rotate 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.s0-medals button:is(:hover, :focus-visible) img {
+	rotate: -8deg;
+	translate: 0 -6px;
+}
+
+/* TF2's own item info box. */
+.s0-medals__tip {
+	position: absolute;
+	bottom: calc(100% + 4px);
+	left: 50%;
+	z-index: 3;
+	display: grid;
+	gap: 3px;
+	min-width: 170px;
+	padding: 9px 12px 8px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: #e6dcc4;
+	text-align: center;
+	text-transform: uppercase;
+	pointer-events: none;
+	background: rgba(36, 32, 30, 0.96);
+	border: 1px solid #5a514a;
+	border-radius: 4px;
+	box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+	opacity: 0;
+	translate: -50% 6px;
+	transition:
+		opacity 0.12s,
+		translate 0.12s;
+}
+
+.s0-medals__tip b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	color: #ffd700;
+}
+
+.s0-medals button:is(:hover, :focus-visible) .s0-medals__tip {
+	opacity: 1;
+	translate: -50% 0;
+}
+
+/* ---------- Figures ---------- */
+
+.s0-figure {
+	margin: 0;
+}
+
+.s0-figure img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.s0-figure--map img {
+	border: 10px solid #f3e9cf;
+	border-radius: 4px;
+	box-shadow:
+		0 8px 0 #0c0a09,
+		0 20px 40px rgba(0, 0, 0, 0.45);
+	rotate: 0.4deg;
+}
+
+.s0-figure figcaption {
+	max-width: 760px;
+	margin: 22px auto 0;
+	font-family: var(--s0-text);
+	font-size: 17px;
+	line-height: 1.6;
+	color: #e9dfc6;
+	text-align: center;
+}
+
+.s0-figure--tilt {
+	position: relative;
+	padding: 10px 10px 26px;
+	background: #f3e9cf;
+	border-radius: 3px;
+	box-shadow:
+		0 8px 0 #0c0a09,
+		0 18px 36px rgba(0, 0, 0, 0.45);
+	rotate: -2.5deg;
+}
+
+.s0-figure--tilt::before {
+	position: absolute;
+	top: -14px;
+	left: 50%;
+	width: 120px;
+	height: 30px;
+	content: "";
+	background: rgba(226, 205, 140, 0.85);
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+	rotate: 3deg;
+	translate: -50% 0;
+}
+
+/* ---------- Part 5: tokens and spells, as backpack slots ---------- */
+
+.s0-tokens,
+.s0-spells {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-tokens li,
+.s0-spells li {
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	width: 150px;
+	padding: 14px 10px 12px;
+	text-align: center;
+	background: linear-gradient(#3d3632, #2c2622);
+	border: 2px solid #0c0a09;
+	border-radius: 11px;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		0 4px 0 #0c0a09;
+}
+
+.s0-tokens li span,
+.s0-spells li span {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}
+
+.s0-spells li {
+	width: 118px;
+}
+
+.s0-spells li span {
+	color: #b98bd9;
+}
+
+.s0-q {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+.s0-q--freelance {
+	color: #5e98d9;
+}
+.s0-q--mercenary {
+	color: #6b86ff;
+}
+.s0-q--commando {
+	color: #a57bff;
+}
+.s0-q--elite {
+	color: #eb4b4b;
+}
+
+/* ---------- Part 6: metal ingots ---------- */
+
+.s0-metal {
+	display: grid;
+	gap: 16px;
+	justify-items: center;
+	padding: 28px 20px;
+	background: linear-gradient(#2c2420, #231d1a);
+	border: 2px solid #0c0a09;
+	border-radius: 10px;
+	box-shadow: 0 5px 0 #0c0a09;
+}
+
+.s0-metal__bar {
+	display: grid;
+	place-items: center;
+	width: min(260px, 100%);
+	height: 56px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.35);
+	clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+}
+
+.s0-metal__bar--scrap {
+	background: linear-gradient(#b7b1a6, #7d776d);
+}
+.s0-metal__bar--reclaimed {
+	background: linear-gradient(#d7d3cb, #9d988e);
+}
+.s0-metal__bar--refined {
+	background: linear-gradient(#f4f1ea, #bdb7ab);
+}
+
+.s0-metal p {
+	margin: 4px 0 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-tan);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+/* ---------- Report for duty ---------- */
+
+.s0-join {
+	display: grid;
+	gap: 22px;
+	justify-items: center;
+	padding: clamp(28px, 5vw, 48px);
+	text-align: center;
+	background:
+		repeating-linear-gradient(135deg, #e7b53b 0 22px, #1b1715 22px 44px) top /
+		100% 10px no-repeat,
+		linear-gradient(#3a2a20, #231d1a);
+	border: 2px solid #0c0a09;
+	border-radius: 12px;
+	box-shadow: 0 6px 0 #0c0a09;
+}
+
+.s0-join h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 6vw, 64px);
+	font-weight: 400;
+	color: var(--rn-cream);
+	-webkit-text-stroke: 8px #26170e;
+	text-transform: uppercase;
+	text-shadow: 0 5px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.s0-join ol {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 18px;
+	max-width: 900px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	counter-reset: s0-step;
+}
+
+.s0-join li {
+	position: relative;
+	padding: 34px 16px 18px;
+	font-family: var(--s0-text);
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--rn-ink);
+	counter-increment: s0-step;
+	background: linear-gradient(#f6ecd4, #e4d6b2);
+	border-radius: 8px;
+}
+
+.s0-join li::before {
+	position: absolute;
+	top: -18px;
+	left: 50%;
+	display: grid;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	color: #fff3e2;
+	content: counter(s0-step);
+	background: var(--rn-red);
+	border: 3px solid var(--rn-gold);
+	border-radius: 50%;
+	translate: -50% 0;
+}
+
+.s0-join li b {
+	display: block;
+	margin-bottom: 4px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+/* ---------- The full list of changes ---------- */
+
+.s0-notes {
+	justify-self: center;
+	width: 100%;
+	max-width: 860px;
+	color: var(--rn-ink);
+	background: linear-gradient(#f6ecd4, #e4d6b2);
+	border-radius: 8px;
+	box-shadow: 0 5px 0 #0c0a09;
+}
+
+.s0-notes summary {
+	padding: 18px 24px 14px;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	text-transform: uppercase;
+	cursor: pointer;
+	list-style: none;
+}
+
+.s0-notes summary::-webkit-details-marker {
+	display: none;
+}
+
+.s0-notes summary::after {
+	float: right;
+	color: var(--rn-red);
+	content: "+";
+}
+
+.s0-notes[open] summary::after {
+	content: "−";
+}
+
+.s0-notes__body {
+	padding: 0 24px 22px;
+	font-family: var(--s0-text);
+	font-size: 16px;
+	line-height: 1.55;
+}
+
+.s0-notes__body h3 {
+	margin: 18px 0 6px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	color: var(--rn-red);
+	text-transform: uppercase;
+}
+
+.s0-notes__body ul {
+	padding-left: 20px;
+	margin: 0;
+}
+
+.s0-foot {
+	display: grid;
+	gap: 10px;
+	justify-items: center;
+	justify-self: center;
+	max-width: 640px;
+	font-family: var(--s0-text);
+	font-size: 13px;
+	color: var(--rn-muted);
+	text-align: center;
+}
+
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 980px) {
+	.s0-playlists {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.s0-split,
+	.s0-split--art-left {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 640px) {
+	/* Keep the squad on the ledge in frame on a narrow screen. */
+	.rn-app .s0-hero__art,
+	.s0-hero__art {
+		object-position: 18% 60%;
+	}
+
+	.s0-playlists,
+	.s0-join ol {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.s0-join ol {
+		gap: 30px;
+	}
+
+	.s0-medals {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.s0-memo__stamp {
+		position: static;
+		display: inline-block;
+		margin-top: 6px;
+	}
+
+	.s0-tokens li {
+		width: 140px;
+	}
+
+	.s0-spells li {
+		width: 96px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.s0-card,
+	.s0-medals img,
+	.s0-btn {
+		transition: none;
+	}
+}

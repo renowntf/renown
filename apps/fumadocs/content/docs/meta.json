@@ -7,11 +7,19 @@
     "contracts",
     "progression",
     "drops-and-upgrades",
+    "cosmetics",
+    "collector-book",
+    "trading",
+    "workshop-stamps",
     "profiles-and-activity",
     "telemetry-and-sync",
     "portal-and-auth",
+    "lobby-and-queue",
     "deployment",
     "match-records",
-    "nav-and-population"
+    "timed-runs",
+    "mission-debrief",
+    "nav-and-population",
+    "workshop-maps"
   ]
 }

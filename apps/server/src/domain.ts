@@ -12,6 +12,7 @@ import {
 	DEFAULT_PROGRESSION,
 	getCasualProgression,
 	normalizeAdminContract,
+	SPELLS,
 } from "@renown/game-data";
 
 // Stored document shapes and the pure functions that turn them into the
@@ -67,6 +68,12 @@ export type StoredRenownConfig = RenownAdminConfig & {
 };
 
 export type StoredServerProgress = {
+	/** What the player owns, as the game server last reported it. */
+	inventory?: {
+		equippedSpell?: unknown;
+		spellTokens?: Record<string, unknown>;
+		tokens?: Record<string, unknown>;
+	};
 	map?: string;
 	missionId?: string;
 	mode?: "rift" | "expedition" | "aot";
@@ -121,6 +128,8 @@ export function serverContractDefinition(
 		map: entry.map ?? normalized.mapId,
 		mission: entry.mission ?? normalized.mission ?? "",
 		mode: entry.mode ?? normalized.mode,
+		parent: normalized.parent ?? "",
+		points: normalized.points ?? 1,
 		rewards: entry.rewards ?? normalized.reward,
 		target: entry.target ?? normalized.goal,
 	};
@@ -151,6 +160,9 @@ export const SERVER_STAT_KEYS: readonly StatKey[] = [
 	"bestWave",
 	"missionsCompleted",
 	"ducksEarned",
+	"extractions",
+	"haulBanked",
+	"bestHaul",
 ];
 
 export function nonNegativeNumber(value: unknown): number {
@@ -247,6 +259,32 @@ export function playerProgressionFromProgress(
 	};
 }
 
+/**
+ * The tokens and spells of a player, from the last report of a game server.
+ * A player no server reported on yet owns nothing the portal can show.
+ */
+export function inventoryFromProgress(
+	progress: StoredServerProgress | undefined
+): Pick<typeof DEFAULT_PROFILE, "equippedSpell" | "spellTokens" | "tokens"> {
+	const inventory = progress?.inventory;
+	const held = (counts: Record<string, unknown> | undefined) =>
+		Object.entries(counts ?? {}).flatMap(([key, count]) => {
+			const value = Math.trunc(nonNegativeNumber(count));
+			return value > 0 ? [[key, value] as const] : [];
+		});
+	const spellCounts = new Map(held(inventory?.spellTokens));
+	const spellTokens = SPELLS.map((spell) => spell.id).filter((id) =>
+		spellCounts.has(id)
+	);
+	return {
+		// A spell is equipped only while the player still holds its token.
+		equippedSpell:
+			spellTokens.find((id) => id === inventory?.equippedSpell) ?? null,
+		spellTokens,
+		tokens: Object.fromEntries(held(inventory?.tokens)),
+	};
+}
+
 export function profileFromProgress(
 	progress: StoredServerProgress | undefined,
 	name: string,
@@ -257,6 +295,7 @@ export function profileFromProgress(
 	const online = syncedAt > now - 180_000;
 	return {
 		...baseProfile,
+		...inventoryFromProgress(progress),
 		currentActivity:
 			progress && progress.map && progress.mode
 				? {

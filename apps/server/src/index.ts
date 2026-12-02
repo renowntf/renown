@@ -24,6 +24,8 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
+import { ensureAchievementIndexes } from "./achievement-store";
+import { ensureMasteryIndexes } from "./mastery-store";
 import {
 	type AppEnv,
 	decode,
@@ -32,13 +34,23 @@ import {
 	route,
 	runtime,
 } from "./http";
+import { ensureRobotLogIndexes } from "./robot-log-store";
+import { registerAchievementRoutes } from "./routes/achievements";
+import { registerClassMasteryRoutes } from "./routes/class-mastery";
 import { registerAdminRoutes } from "./routes/admin";
+import { registerEnlistmentRoutes } from "./routes/enlistment";
 import { registerGameServerRoutes } from "./routes/game-server";
+import { registerLiveRoutes } from "./routes/live";
+import { registerPartyRoutes } from "./routes/party";
 import { registerPlayerRoutes } from "./routes/player";
 import { registerPortalRoutes } from "./routes/portal";
+import { registerQueueRoutes } from "./routes/queue";
+import { registerRobotRoutes } from "./routes/robots";
+import { registerTimerRoutes } from "./routes/timer";
 import { aiRequestSchema } from "./schemas";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { ensureReadIndexes } from "./store";
+import { ensureTimerIndexes } from "./timer-store";
 
 // The Renown API. Hono routes the requests and runs the middleware. Each
 // handler is an Effect: its database, session and game server access are
@@ -80,7 +92,10 @@ app.use(
 const BODY_LIMITS = [
 	["/api/renown/server-sync", 1_000_000, "Sync payload is too large"],
 	["/api/renown/server-heartbeat", 16_384, "Heartbeat payload is too large"],
+	["/api/renown/server-live", 131_072, "Live match payload is too large"],
 	["/api/renown/motd-ticket", 4096, "MOTD ticket request is too large"],
+	["/api/renown/timer/runs", 32_768, "Timed run is too large"],
+	["/api/renown/server-robots", 65_536, "Robot report is too large"],
 	["/api/renown/admin/config", 250_000, "Admin configuration is too large"],
 	["/api/renown/profile", 16_384, "Profile payload is too large"],
 	[
@@ -88,6 +103,10 @@ const BODY_LIMITS = [
 		4096,
 		"Spell purchase payload is too large",
 	],
+	["/api/renown/enlistment", 4096, "Enlistment is too large"],
+	["/api/renown/queue", 4096, "Queue request is too large"],
+	["/api/renown/queue/leave", 4096, "Queue request is too large"],
+	["/api/renown/party/*", 4096, "Party request is too large"],
 	["/ai", 200_000, "AI request is too large"],
 ] as const;
 for (const [path, maxSize, error] of BODY_LIMITS) {
@@ -98,8 +117,16 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 registerPortalRoutes(app);
 registerPlayerRoutes(app);
+registerQueueRoutes(app);
+registerPartyRoutes(app);
+registerEnlistmentRoutes(app);
 registerAdminRoutes(app);
 registerGameServerRoutes(app);
+registerLiveRoutes(app);
+registerTimerRoutes(app);
+registerRobotRoutes(app);
+registerAchievementRoutes(app);
+registerClassMasteryRoutes(app);
 
 const nativeAppUrl = "renown://";
 const allowedNativeProtocols = new Set([
@@ -175,6 +202,10 @@ function invalidatePortalBootstrap(): void {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(ensureReadIndexes);
+	runtime.runFork(ensureTimerIndexes);
+	runtime.runFork(ensureRobotLogIndexes);
+	runtime.runFork(ensureAchievementIndexes);
+	runtime.runFork(ensureMasteryIndexes);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),

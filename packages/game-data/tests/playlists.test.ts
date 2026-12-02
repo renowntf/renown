@@ -129,7 +129,7 @@ describe("playlist schedule", () => {
 		expect(elite.current.modifiers).toHaveLength(2);
 		expect(new Set(elite.current.modifiers).size).toBe(2);
 		for (const entry of elite.current.entries) {
-			expect(["advanced", "expert"]).toContain(entry.difficulty ?? "");
+			expect(["advanced", "expert", "nightmare"]).toContain(entry.difficulty ?? "");
 		}
 		const tomorrow = getPlaylistState(
 			"elite",
