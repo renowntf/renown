@@ -23,6 +23,7 @@
 #tryinclude <navmesh>
 
 #include "renown/common.inc"
+#include "renown/chat.inc"
 #include "renown/sounds.inc"
 #include "renown/announcements.inc"
 #include "renown/spawn_safety.inc"
@@ -44,6 +45,7 @@
 #include "renown/leaderboards.inc"
 #include "renown/sync.inc"
 #include "renown/ui.inc"
+#include "renown/menu.inc"
 #include "renown/topdown.inc"
 #include "renown/events.inc"
 
@@ -123,6 +125,12 @@ public void OnMapEnd()
     FlushAllPlayers();
     StopTeamObjectives();
     StopRenownVppAdsTimer();
+    // Map-change timers die here, so drop anything they were going to show.
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        ResetRenownXpNotice(client);
+        g_RenownGreetPendingUserId[client] = 0;
+    }
 }
 
 public void OnConfigsExecuted()
@@ -134,6 +142,10 @@ public void OnConfigsExecuted()
 public void OnClientPutInServer(int client)
 {
     ResetClientState(client);
+    // Per-connection feedback state. Kept out of ResetClientState because
+    // LoadPlayerState calls that again once cookies arrive.
+    ResetRenownXpNotice(client);
+    g_RenownGreetPendingUserId[client] = 0;
     SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     if (AreClientCookiesCached(client))
     {
@@ -194,6 +206,14 @@ public void OnEntityCreated(int entity, const char[] classname)
 
 public void OnEntityDestroyed(int entity)
 {
+    // Every list below holds references to networked, non-player entities
+    // (drops, spell pickups, skeletons, revive markers). Players, the world
+    // and non-networked entities (passed as negative references) can never
+    // match, so skip the four list scans for them.
+    if (entity <= MaxClients)
+    {
+        return;
+    }
     RemoveDropRecord(entity);
     RemoveSpellDropRecord(entity);
     RemoveSkeletonRecord(entity);

@@ -138,7 +138,47 @@ void EventPlayerSpawn(Event event)
         }
         ApplyEnemyHealthVision(client);
         QueueRenownWeaponImprintApplication(client);
+        QueueRenownGreeting(client);
     }
+}
+
+#define RENOWN_GREETING_DELAY 4.0
+
+// Keyed by user ID, which survives a map change but not a reconnect, so the
+// greeting comes once per connection.
+int g_RenownGreetedUserId[MAXPLAYERS + 1];
+int g_RenownGreetPendingUserId[MAXPLAYERS + 1];
+
+void QueueRenownGreeting(int client)
+{
+    if (!IsRenownPlayer(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red))
+    {
+        return;
+    }
+    int userId = GetClientUserId(client);
+    if (g_RenownGreetedUserId[client] == userId || g_RenownGreetPendingUserId[client] == userId)
+    {
+        return;
+    }
+    g_RenownGreetPendingUserId[client] = userId;
+    CreateTimer(RENOWN_GREETING_DELAY, Timer_RenownGreeting, userId, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_RenownGreeting(Handle timer, any userId)
+{
+    int client = GetClientOfUserId(userId);
+    if (client < 1 || client > MaxClients || g_RenownGreetPendingUserId[client] != userId)
+    {
+        return Plugin_Stop;
+    }
+    g_RenownGreetPendingUserId[client] = 0;
+    if (!IsRenownPlayer(client))
+    {
+        return Plugin_Stop;
+    }
+    g_RenownGreetedUserId[client] = userId;
+    RenownChat(client, "This is {value}Renown{reset}: co-op MvM where your career, contracts and tokens carry over. Type {value}!renown{reset} for the menu.");
+    return Plugin_Stop;
 }
 
 void EventPlayerDeath(Event event)

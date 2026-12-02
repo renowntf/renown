@@ -189,13 +189,13 @@ void AwardDrop(int client, int entity)
     {
         AddCookieInt(client, g_CookieClassTokens[identity][tier], 1);
         LogDropPickup(client, "class-token", 1);
-        PrintToChat(client, "[Renown] %s %s class token secured.", g_RenownTokenTierNames[tier], g_RenownClassNames[identity]);
+        RenownChat(client, "Picked up a {value}%s %s class token{reset}.", g_RenownTokenTierNames[tier], g_RenownClassNames[identity]);
     }
     else
     {
         AddCookieInt(client, g_CookieWeaponTokens[identity][tier], 1);
         LogDropPickup(client, "weapon-token", 1);
-        PrintToChat(client, "[Renown] %s %s weapon token secured.", g_RenownTokenTierNames[tier], g_RenownSlotNames[identity]);
+        RenownChat(client, "Picked up a {value}%s %s weapon token{reset}.", g_RenownTokenTierNames[tier], g_RenownSlotNames[identity]);
     }
     SavePlayerState(client);
     if (IsValidEntity(entity)) AcceptEntityInput(entity, "Kill");

@@ -48,18 +48,126 @@ void AddPlayerXp(int client, int credits)
     int shardReward = SaturatingAdd(careerLevelsGained * 5, seasonLevelsGained * 10);
     if (shardReward > 0)
     {
-        GrantSpellShards(client, shardReward, "level-up reward");
+        GrantSpellShards(client, shardReward, "level-up reward", false);
+        AnnounceRenownLevelUp(client, careerLevelsGained > 0, seasonLevelsGained > 0, shardReward);
     }
-    char boostMessage[64];
-    if (boosted > 0 || eventBonus > 0)
+    QueueRenownXpNotice(client, earned, boosted, eventBonus);
+}
+
+// One line and one sound per level-up. The shards were already granted by
+// AddPlayerXp; this only tells the player.
+void AnnounceRenownLevelUp(int client, bool career, bool season, int shards)
+{
+    if (career && season)
     {
-        FormatEx(boostMessage, sizeof(boostMessage), " · %d weekly · %d event", boosted, eventBonus);
+        RenownChat(client, "Career level {value}%d{reset}, season level {value}%d{reset}. {value}+%d Spell Shards{reset}, %d total.", GetCareerLevel(client), GetSeasonLevel(client), shards, GetRenownSpellShards(client));
+    }
+    else if (career)
+    {
+        RenownChat(client, "Career level {value}%d{reset}. {value}+%d Spell Shards{reset}, %d total.", GetCareerLevel(client), shards, GetRenownSpellShards(client));
     }
     else
     {
-        boostMessage[0] = '\0';
+        RenownChat(client, "Season level {value}%d{reset}. {value}+%d Spell Shards{reset}, %d total.", GetSeasonLevel(client), shards, GetRenownSpellShards(client));
     }
-    PrintHintText(client, "+%d XP from picked-up MvM credits%s", earned, boostMessage);
+    RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
+}
+
+// Credit XP arrives in bursts (every pack is its own event), so the hint is
+// batched: the first pickup shows at once, the rest of the burst is added up
+// and shown at most once every RENOWN_XP_NOTICE_INTERVAL seconds.
+#define RENOWN_XP_NOTICE_INTERVAL 3.0
+
+int g_RenownXpNoticeEarned[MAXPLAYERS + 1];
+int g_RenownXpNoticeBoosted[MAXPLAYERS + 1];
+int g_RenownXpNoticeEvent[MAXPLAYERS + 1];
+int g_RenownXpNoticeUserId[MAXPLAYERS + 1];
+float g_RenownXpNoticeShownAt[MAXPLAYERS + 1];
+
+void ResetRenownXpNotice(int client)
+{
+    if (client < 1 || client > MaxClients)
+    {
+        return;
+    }
+    g_RenownXpNoticeEarned[client] = 0;
+    g_RenownXpNoticeBoosted[client] = 0;
+    g_RenownXpNoticeEvent[client] = 0;
+    g_RenownXpNoticeUserId[client] = 0;
+    g_RenownXpNoticeShownAt[client] = 0.0;
+}
+
+void QueueRenownXpNotice(int client, int earned, int boosted, int eventBonus)
+{
+    if (!IsRenownPlayer(client) || earned <= 0)
+    {
+        return;
+    }
+    g_RenownXpNoticeEarned[client] = SaturatingAdd(g_RenownXpNoticeEarned[client], earned);
+    g_RenownXpNoticeBoosted[client] = SaturatingAdd(g_RenownXpNoticeBoosted[client], boosted);
+    g_RenownXpNoticeEvent[client] = SaturatingAdd(g_RenownXpNoticeEvent[client], eventBonus);
+    int userId = GetClientUserId(client);
+    if (g_RenownXpNoticeUserId[client] == userId)
+    {
+        // A flush is already scheduled and will include this pickup.
+        return;
+    }
+    float now = GetGameTime();
+    float wait = g_RenownXpNoticeShownAt[client] + RENOWN_XP_NOTICE_INTERVAL - now;
+    if (wait <= 0.0 || wait > RENOWN_XP_NOTICE_INTERVAL)
+    {
+        FlushRenownXpNotice(client);
+        return;
+    }
+    if (wait < 0.1)
+    {
+        wait = 0.1;
+    }
+    g_RenownXpNoticeUserId[client] = userId;
+    CreateTimer(wait, Timer_RenownXpNotice, userId, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_RenownXpNotice(Handle timer, any userId)
+{
+    int client = GetClientOfUserId(userId);
+    if (client < 1 || client > MaxClients || g_RenownXpNoticeUserId[client] != userId)
+    {
+        return Plugin_Stop;
+    }
+    g_RenownXpNoticeUserId[client] = 0;
+    FlushRenownXpNotice(client);
+    return Plugin_Stop;
+}
+
+void FlushRenownXpNotice(int client)
+{
+    int earned = g_RenownXpNoticeEarned[client];
+    int boosted = g_RenownXpNoticeBoosted[client];
+    int eventBonus = g_RenownXpNoticeEvent[client];
+    g_RenownXpNoticeEarned[client] = 0;
+    g_RenownXpNoticeBoosted[client] = 0;
+    g_RenownXpNoticeEvent[client] = 0;
+    if (!IsRenownPlayer(client) || earned <= 0)
+    {
+        return;
+    }
+    g_RenownXpNoticeShownAt[client] = GetGameTime();
+    if (boosted > 0 && eventBonus > 0)
+    {
+        PrintHintText(client, "+%d XP from credits\n%d from the 2x bank, %d from Credit Surge", earned, boosted, eventBonus);
+    }
+    else if (boosted > 0)
+    {
+        PrintHintText(client, "+%d XP from credits\n%d from the 2x bank", earned, boosted);
+    }
+    else if (eventBonus > 0)
+    {
+        PrintHintText(client, "+%d XP from credits\n%d from Credit Surge", earned, eventBonus);
+    }
+    else
+    {
+        PrintHintText(client, "+%d XP from credits", earned);
+    }
 }
 
 void AddTeamSupportXp(int client, int credits)
@@ -108,8 +216,10 @@ void OnDailyContractCompleted(int client)
     if (streak >= RENOWN_WEEKLY_STREAK_GOAL && GetCookieInt(client, g_CookieWeeklyBoostUnlocked) != 1)
     {
         SetCookieInt(client, g_CookieWeeklyBoostUnlocked, 1);
-        PrintToChat(client, "[Renown] Weekly daily streak complete: the 100,000 XP 2x bank is unlocked.");
-        ShowRenownAnnouncement("WEEKLY STREAK COMPLETE\n2x XP bank unlocked\n100,000 boosted XP available");
+        RenownChat(client, "Three dailies done this week. The {value}2x XP bank{reset} is open for the next %d credit XP.", RENOWN_WEEKLY_BOOST_CAP);
+        // This is one player's streak, so it is told to that player only. The
+        // old shared announcement told the whole server their bank was open.
+        PrintHintText(client, "Weekly streak complete\n2x XP bank unlocked");
     }
 }
 

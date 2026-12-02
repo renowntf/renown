@@ -127,7 +127,8 @@ public Action OnRenownSpellPickupStartTouch(int entity, int other)
     int spell = g_SpellDrops.Get(record, 1);
     g_SpellDrops.Erase(record);
     AddCookieInt(other, g_CookieSpellTokens[spell], 1);
-    PrintToChat(other, "[Renown] Spell token found: %s. Equip one spell with sm_renown_spell %s.", g_RenownSpellLabels[spell], g_RenownSpellIds[spell]);
+    RenownChat(other, "Picked up a {value}%s{reset} spell token. Equip it in !renown > Spells.", g_RenownSpellLabels[spell]);
+    RenownPlayClientSound(other, RENOWN_SOUND_TOKEN_PICKUP);
     if (IsValidEntity(entity))
     {
         AcceptEntityInput(entity, "Kill");
@@ -184,7 +185,7 @@ bool EquipRenownSpell(int client, const char[] value)
         return false;
     }
     SetClientCookie(client, g_CookieEquippedSpell, g_RenownSpellIds[spell]);
-    PrintToChat(client, "[Renown] Equipped %s. Only one spell type can be active at a time.", g_RenownSpellLabels[spell]);
+    RenownChat(client, "Equipped {value}%s{reset}. One spell type is active at a time.", g_RenownSpellLabels[spell]);
     return true;
 }
 
@@ -195,8 +196,8 @@ void PrintRenownSpellSlot(int client)
     int spell = FindRenownSpell(equipped);
     if (spell == -1)
     {
-        PrintToChat(client, "[Renown] Spell slot empty. Find a spell token on any map.");
+        RenownChat(client, "No spell equipped. Spell tokens turn up on every map.");
         return;
     }
-    PrintToChat(client, "[Renown] Spell slot: %s · %d token(s).", g_RenownSpellLabels[spell], GetCookieInt(client, g_CookieSpellTokens[spell]));
+    RenownChat(client, "Spell equipped: {value}%s{reset}, %d token(s).", g_RenownSpellLabels[spell], GetCookieInt(client, g_CookieSpellTokens[spell]));
 }

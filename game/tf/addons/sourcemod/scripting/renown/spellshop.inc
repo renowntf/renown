@@ -161,14 +161,17 @@ RenownShopPurchaseResult PurchaseRenownSpellImprint(int client, int item, int sl
     return ShopPurchase_Ok;
 }
 
-void GrantSpellShards(int client, int amount, const char[] reason)
+void GrantSpellShards(int client, int amount, const char[] reason, bool announce = true)
 {
     if (!IsRenownPlayer(client) || amount <= 0)
     {
         return;
     }
     AddCookieInt(client, g_CookieSpellShards, amount);
-    PrintToChat(client, "[Renown] +%d Spell Shards · %s · total %d", amount, reason, GetCookieInt(client, g_CookieSpellShards));
+    if (announce)
+    {
+        RenownChat(client, "{value}+%d Spell Shards{reset} (%s). You have %d.", amount, reason, GetCookieInt(client, g_CookieSpellShards));
+    }
 }
 
 int GetRenownSpellShards(int client)

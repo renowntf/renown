@@ -250,13 +250,15 @@ public Action Timer_ExpeditionRules(Handle timer)
     float now = GetGameTime();
     float delay = GetConVarFloat(g_CvarExpeditionRegenDelay);
     float rate = GetConVarFloat(g_CvarExpeditionRegenRate);
+    // Read once per tick instead of once per player per tick.
+    bool unlimitedAmmo = GetConVarBool(g_CvarExpeditionUnlimitedAmmo);
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!IsRenownPlayer(client) || !IsPlayerAlive(client))
         {
             continue;
         }
-        if (GetConVarBool(g_CvarExpeditionUnlimitedAmmo))
+        if (unlimitedAmmo)
         {
             ApplyExpeditionAmmoRegen(client);
             RefillPlayerAmmo(client);
@@ -336,7 +338,7 @@ public Action Timer_RandomBonusEvent(Handle timer)
     {
         g_RandomEventMultiplier = 1;
         g_RandomEventName[0] = '\0';
-        PrintToChatAll("[Renown] The random bonus event has ended.");
+        RenownChatAll("Credit Surge is over. XP is back to normal.");
         ShowRenownAnnouncement("BONUS EVENT ENDED\nCredit Surge is offline\nReturn to the normal XP rate");
         g_NextRandomEventAt = now + GetRandomFloat(240.0, 420.0);
     }
@@ -345,7 +347,7 @@ public Action Timer_RandomBonusEvent(Handle timer)
         g_RandomEventMultiplier = 2;
         g_RandomEventEndsAt = now + GetRandomFloat(150.0, 300.0);
         strcopy(g_RandomEventName, sizeof(g_RandomEventName), "Credit Surge");
-        PrintToChatAll("[Renown] RANDOM EVENT: Credit Surge is live in this %s — 2x XP from MvM credits!", GetModeDisplayName());
+        RenownChatAll("{value}Credit Surge{reset}. Credits are worth {value}2x XP{reset} for the next few minutes.");
         ShowRenownAnnouncement("RANDOM EVENT\nCREDIT SURGE · 2x XP\nPick up MvM credits now");
     }
     return Plugin_Continue;

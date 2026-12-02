@@ -46,7 +46,7 @@ void StartRenownRun()
         StopTeamObjectives();
     }
     StartNextThreatWave();
-    PrintToChatAll("[Renown] %s started. Existing MvM bots can roll special tiers.", GetModeDisplayName());
+    RenownChatAll("%s started on {value}%s{reset}. Robots can arrive at higher tiers. Type !renown for the menu.", GetModeDisplayName(), g_CurrentMap);
     char startAnnouncement[192];
     FormatEx(startAnnouncement, sizeof(startAnnouncement), "%s ONLINE\nMap: %s\nExisting MvM bots can roll tiered variants", GetModeDisplayName(), g_CurrentMap);
     ShowRenownAnnouncement(startAnnouncement);
@@ -110,7 +110,40 @@ void HandleExistingBotSpawn(int client)
 
     RenownTier tier = GetRandomTier();
     ApplyThreatVariant(client, tier);
+    AnnounceRenownHighTierThreat(client, tier);
     CreateTimer(0.05, Timer_RandomizeThreatSpawn, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+#define RENOWN_THREAT_NOTICE_INTERVAL 10.0
+
+char g_RenownTierLabels[Tier_Count][] = { "Civilian", "Freelance", "Mercenary", "Commando", "Assassin", "Elite" };
+// Indexed by TFClassType.
+char g_RenownThreatClassLabels[10][] = { "robot", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
+float g_RenownNextThreatNoticeAt;
+
+// Assassin and Elite arrivals get one chat line in their tier color, at most
+// one every RENOWN_THREAT_NOTICE_INTERVAL seconds for the whole server.
+void AnnounceRenownHighTierThreat(int bot, RenownTier tier)
+{
+    if (tier < Tier_Assassin || tier >= Tier_Count || bot < 1 || bot > MaxClients || !IsClientInGame(bot))
+    {
+        return;
+    }
+    float now = GetGameTime();
+    // A value further ahead than one interval is left over from an earlier
+    // map (game time restarts on map change), so it does not block.
+    if (now < g_RenownNextThreatNoticeAt && g_RenownNextThreatNoticeAt - now <= RENOWN_THREAT_NOTICE_INTERVAL)
+    {
+        return;
+    }
+    g_RenownNextThreatNoticeAt = now + RENOWN_THREAT_NOTICE_INTERVAL;
+    int classIndex = view_as<int>(TF2_GetPlayerClass(bot));
+    if (classIndex < 0 || classIndex >= sizeof(g_RenownThreatClassLabels))
+    {
+        classIndex = 0;
+    }
+    int color = (g_TierColors[tier][0] << 16) | (g_TierColors[tier][1] << 8) | g_TierColors[tier][2];
+    RenownChatAll("\x07%06X%s %s{reset} incoming with %.1fx health.", color, g_RenownTierLabels[tier], g_RenownThreatClassLabels[classIndex], g_TierHealth[tier]);
 }
 
 void ApplyThreatVariant(int client, RenownTier tier)
