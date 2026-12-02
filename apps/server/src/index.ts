@@ -34,6 +34,10 @@ import {
 } from "./http";
 import { registerAdminRoutes } from "./routes/admin";
 import { registerGameServerRoutes } from "./routes/game-server";
+import {
+	registerGameServerLoadoutRoutes,
+	SERVER_LOADOUT_PATH,
+} from "./routes/game-server-loadout";
 import { registerPlayerRoutes } from "./routes/player";
 import { registerPortalRoutes } from "./routes/portal";
 import { aiRequestSchema } from "./schemas";
@@ -80,6 +84,7 @@ app.use(
 const BODY_LIMITS = [
 	["/api/renown/server-sync", 1_000_000, "Sync payload is too large"],
 	["/api/renown/server-heartbeat", 16_384, "Heartbeat payload is too large"],
+	[SERVER_LOADOUT_PATH, 16_384, "Loadout report is too large"],
 	["/api/renown/motd-ticket", 4096, "MOTD ticket request is too large"],
 	["/api/renown/admin/config", 250_000, "Admin configuration is too large"],
 	["/api/renown/profile", 16_384, "Profile payload is too large"],
@@ -100,6 +105,7 @@ registerPortalRoutes(app);
 registerPlayerRoutes(app);
 registerAdminRoutes(app);
 registerGameServerRoutes(app);
+registerGameServerLoadoutRoutes(app);
 
 const nativeAppUrl = "renown://";
 const allowedNativeProtocols = new Set([
