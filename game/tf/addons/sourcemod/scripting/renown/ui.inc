@@ -53,6 +53,22 @@ public Action CommandRenownMenu(int client, int args)
     return Plugin_Handled;
 }
 
+public Action CommandRenownMenu(int client, int args)
+{
+    if (client == 0)
+    {
+        RenownReply(client, "The Renown menu only opens in game.");
+        return Plugin_Handled;
+    }
+    if (!IsRenownPlayer(client))
+    {
+        RenownReply(client, "Pick a team first, then type !renown again.");
+        return Plugin_Handled;
+    }
+    ShowRenownMainMenu(client);
+    return Plugin_Handled;
+}
+
 public Action CommandRenownPortal(int client, int args)
 {
     if (!IsRenownPlayer(client)) return Plugin_Handled;
