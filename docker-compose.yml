@@ -50,6 +50,9 @@ services:
       dockerfile: infra/dokploy/Dockerfile.web
       args:
         NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
+        # Alchemy hosting button, off unless set. See .env.web.example.
+        NEXT_PUBLIC_ALCHEMY_HOSTING: ${NEXT_PUBLIC_ALCHEMY_HOSTING:-0}
+        NEXT_PUBLIC_ALCHEMY_URL: ${NEXT_PUBLIC_ALCHEMY_URL:-}
     restart: unless-stopped
     # Keep container logs small: three files of 10 MB at most.
     logging:

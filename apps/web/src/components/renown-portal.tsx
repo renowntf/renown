@@ -30,6 +30,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 
+import { HostServerButton } from "./host-server-button";
 import {
 	type ActivityStatus,
 	DEFAULT_PLAYLIST_ID,
@@ -763,6 +764,7 @@ export default function RenownPortal({
 					Team Fortress, the Team Fortress logo and all related art are
 					trademarks of Valve Corporation.
 				</p>
+				<HostServerButton />
 				{isAuthenticated ? (
 					<button onClick={signOut} type="button">
 						Sign out
