@@ -1,8 +1,10 @@
+# Manual runs only. GitHub Actions is turned off for this repository because
+# runner minutes on a private repository are paid. Web and API deploys do not
+# use Actions: a GitHub push webhook calls Dokploy, which builds on the
+# production host. See apps/fumadocs/content/docs/deployment.mdx.
 name: Renown daily map rotation
 
 on:
-  schedule:
-    - cron: "7 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -30,6 +32,9 @@ jobs:
           FTP_ROOT: ${{ secrets.RENOWN_EXPEDITIONS_FTP_ROOT }}
         run: ./tools/deploy-ftp.ps1 -FtpHost $env:FTP_HOST -FtpPort ([int]$env:FTP_PORT) -FtpUser $env:FTP_USER -FtpPassword $env:FTP_PASSWORD -RemoteRoot $env:FTP_ROOT -RotationOnly -RotationFile game/tf/rotations/mapcycle_expeditions.txt -RotationRemotePath game/tf/mapcycle.txt
       - name: Update Missions mapcycle
+        # Runs even when the Expeditions upload failed, so that one unreachable
+        # server does not also stop the rotation on the other.
+        if: ${{ !cancelled() }}
         shell: pwsh
         env:
           FTP_HOST: ${{ secrets.RENOWN_MISSIONS_FTP_HOST }}

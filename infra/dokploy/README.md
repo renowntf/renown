@@ -48,8 +48,15 @@ Linux host, then create the project and Git deployment from the Dokploy UI:
 - [Dokploy installation](https://docs.dokploy.com/docs/core/installation)
 - [Dokploy Git deployments](https://docs.dokploy.com/docs/core/projects)
 
-The deployment workflow only triggers a Dokploy webhook after the repository
-CI artifact has passed. The FTP step uploads an allow-listed set of plugin,
+Deploys do not use GitHub Actions, which is turned off for this repository
+because runner minutes are paid. A GitHub repository webhook (push events)
+posts to `https://renown.tf/__dokploy/compose/<token>`; Nginx passes that one
+path to the private Dokploy panel, and Dokploy builds the images on this host
+for every push to `master`. Keep that location in `infra/nginx/renown.conf`
+when the Nginx site file changes, or pushes stop deploying. The token is the
+compose refresh token from the Deployments tab in Dokploy.
+
+The manual FTP step of the deploy workflow uploads an allow-listed set of plugin,
 config, gamedata, translation, and material files and never deletes remote
 files. If Dokploy is installed behind an existing reverse proxy, keep the
 Dokploy UI and Traefik host ports private and proxy only the configured web/API

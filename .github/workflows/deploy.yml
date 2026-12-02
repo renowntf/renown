@@ -1,9 +1,10 @@
+# Manual runs only. GitHub Actions is turned off for this repository because
+# runner minutes on a private repository are paid. Web and API deploys do not
+# use Actions: a GitHub push webhook calls Dokploy, which builds on the
+# production host. See apps/fumadocs/content/docs/deployment.mdx.
 name: Renown deploy
 
 on:
-  push:
-    branches:
-      - master
   workflow_dispatch:
     inputs:
       deploy_servers:
@@ -118,25 +119,3 @@ jobs:
           cat /tmp/dokploy-webhook-response
           test "$status" = "200"
           if [ "$cleanup_payload" = true ]; then rm -f "$payload_file"; fi
-
-  deploy-web:
-    name: Redeploy web via Dokploy
-    needs: build
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Trigger Dokploy web deployment
-        env:
-          DOKPLOY_RENOWN_WEBHOOK: ${{ secrets.DOKPLOY_RENOWN_WEBHOOK }}
-        run: |
-          test -n "$DOKPLOY_RENOWN_WEBHOOK"
-          jq -e '(.ref | type == "string") and (.after | type == "string")' "$GITHUB_EVENT_PATH" >/dev/null
-          status="$(curl --fail --silent --show-error \
-            --header 'X-GitHub-Event: push' \
-            --header 'Content-Type: application/json' \
-            --data-binary "@$GITHUB_EVENT_PATH" \
-            --output /tmp/dokploy-webhook-response \
-            --write-out '%{http_code}' \
-            --request POST "$DOKPLOY_RENOWN_WEBHOOK")"
-          cat /tmp/dokploy-webhook-response
-          test "$status" = "200"
