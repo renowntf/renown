@@ -30,7 +30,7 @@ the website, the API and the plugin always agree on what is live.
 | Missions | Full MvM mission, boss wave included | Five routes, new every Tuesday 00:00 UTC | 1-10 | 1x |
 | Expeditions | Endless waves, unlimited ammo, regen | Two maps, new every day 00:00 UTC | 1-10 | 1x |
 | Blitz | The final three waves of a mission, starting cash, one modifier | Two maps and a modifier, new every 2 hours | 1-6 | 1.25x |
-| Elite Ops | Advanced and Expert missions with two modifiers | Maps weekly, modifiers daily | 3-10 | 1.5x |
+| Elite Ops | Advanced, Expert and Nightmare (Ghost Town) missions with two modifiers | Maps weekly, modifiers daily | 3-10 | 1.5x |
 
 Modifiers: Glass Cannon (+50% damage dealt and taken), Elite Surge (threat
 tiers roll two grades higher), Low Gravity (40% gravity), Bloodlust (no regen,
@@ -60,15 +60,98 @@ The location is selected after `player_spawn` from Titan's cached navigation hid
 
 ## Expeditions
 
-Expeditions are the infinite mode. They have no bomb and no hatch objective. The wave counter never reaches a victory state; a run ends when the party wipes, leaves, or an operator stops it.
+Expeditions are the infinite mode. They have no bomb and no hatch objective. The wave counter never reaches a victory state; a run ends when the party wipes, leaves, or an operator stops it. What a merc risks and takes home is the haul, see Extraction below.
 
 - Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living merc and keeps a server-side reserve refill as a fallback.
 - Health regenerates after a short period without incoming damage.
 - A hidden `item_teamflag` with Game Type `6` is teleported to a random merc as temporary pressure; it is not a bomb.
-- Team objectives loop forever. A current example asks the party to protect two extra-health Engineer defenders while they earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
+- Team objectives loop forever. By default this is the Courier escort described below. With `renown_escort 0`, or on a map without a nav mesh, the party instead protects two extra-health Engineer defenders that stand still, earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
 - Random 2x credit events can appear in any mode, including Expeditions. The server records the event scope and time window, and the MOTD, portal, and chat announce it so players can join while it is live.
 
 The `teleporter_mvm_bot` particle is shown only during a tiered bot's arrival window. The particle is removed after the bot is placed; it is not a permanent aura.
+
+### Extraction
+
+An Expedition has no last wave, so its stake is the haul. Credit XP is paid at
+once, as in every mode. On top of it each credit pickup fills the picker's
+**haul**: bonus XP that only becomes theirs when they take it out.
+
+| Rule | Value |
+| --- | --- |
+| Haul share of a credit pickup | 20%, plus 10% for every wave the merc has survived since deploying, up to 100% |
+| The way out | Every 3 cleared waves a RED Teleporter is called in. It opens when the next wave starts, for 60 seconds, on a checked nav spot about 1,100 units from the nearest merc |
+| Extracting | Stand on it for 6 seconds. The haul is paid as career and season XP with no further boost, and the merc is sent back to base with an empty haul at depth 0 |
+| Going down | A grave revive saves the whole haul. Respawning without a revive costs half |
+| Leaving, a wipe or a restarted run | Whatever was not extracted is lost |
+| A run that is won | Every haul is paid out |
+
+The Teleporter is the Engineer's own model with the level 3 charged particle, a
+`tf_glow` outline and TF2's training annotation ("Extraction" with the
+distance, visible through walls). Stepping off it resets the 6 seconds. It
+stays open for everyone until the time is up. It never opens in the quiet
+between waves, where a haul could be banked without a fight; a wave survived
+only counts for mercs who are alive when it ends. On a map with no nav spots
+the Teleporter appears where a merc is standing, outside the spawn room.
+
+The credit XP hint carries the haul ("Haul 1240 XP · Teleporter in 2 waves"),
+and `!renown` > Operation shows it with the state of the Teleporter. Server
+settings: `renown_extraction` (on by default), `renown_extraction_every`,
+`renown_extraction_window` and `renown_extraction_seconds`. Extraction only
+runs in Expedition mode; Missions, Blitz and Elite Ops are unchanged.
+
+Extractions are counted in three stats (`extractions`, `haulBanked`,
+`bestHaul`), and a contract can ask for them with the event
+`renown_extraction`: without an amount field one extraction counts 1, with
+`amountField: "haul"` it counts the XP taken out.
+
+### Escort
+
+Every few waves a **Mann Co. Courier** joins RED and walks to a drop point
+while the robots try to stop it. It works like a payload cart with a pulse:
+it only walks while a living merc is close, and if it dies the escort fails.
+
+| Rule | Value |
+| --- | --- |
+| When | At the start of every 3rd wave of the run. If an extraction Teleporter opens on that wave, the Courier comes with the next one instead. One escort at a time |
+| The Courier | A RED bot with the Civilian model, a gold tint and an outline. It has 600 health plus 200 for every merc on RED, up to 2,000. It never fires |
+| The route | From free ground next to the RED spawn to a drop point about 2,000 to 4,000 units of walking away, as far toward the robots' spawn as that allows. The path is planned on the map's nav mesh |
+| Moving | About 150 units per second while at least one living merc is within 500 units. It stops when nobody is near, and waits between waves |
+| Arriving | Every merc on RED earns 250 XP (the playlist XP multiplier applies) and the escort counts for contracts |
+| The Courier dies | "The Courier is down. Escort failed." No reward, and the run goes on |
+| A lost wave or the end of the run | The Courier leaves quietly |
+
+The robots go after the Courier on their own, since it is a RED player. For
+the same reason Medics and Dispensers can heal it; with TF2Attributes
+installed its real max health is raised, so healing reaches the full amount.
+The drop point carries TF2's training annotation ("Drop point" with the
+distance, visible through walls), and a gold line under the run timer shows
+the state, for example "Courier 63% · 820 HP · moving" or "Courier 63% · 820
+HP · waiting for mercs". If the Courier is stuck it jumps after one second
+and is moved on to the next point of its path after four.
+
+The Courier needs the SourcePawn navmesh plugin and a nav mesh for the map. On
+a map without one the escort stays off, the server log says so, and the
+standing Engineers from the old objective take its place.
+
+Server settings:
+
+| ConVar | Default | What it does |
+| --- | --- | --- |
+| `renown_escort` | `1` | Turns the escort on. `0` brings back the standing Engineers |
+| `renown_escort_every` | `3` | Waves between two escorts |
+| `renown_escort_xp` | `250` | XP for every merc on RED when the Courier arrives |
+| `renown_escort_fail_ends_run` | `0` | With `1`, losing the Courier ends the run as a loss. In MvM the robots win the round, the same way as a deployed bomb |
+| `renown_escort_steer` | `cmd` | How the bot is driven. `cmd` writes its user command in `OnPlayerRunCmd`, `velocity` sets its velocity every frame, `teleport` moves it along the ground every frame and is the last resort |
+
+Admins can start an escort at once with `sm_renown_escort` and call it off
+with `sm_renown_escort stop`.
+
+A delivered Courier fires the team objective event `renown_team_objective`
+with the objective `escort-courier`. The seed contract
+`expedition-escort-courier` ("Courier escort", a loop of 3 deliveries) uses
+it. The older `protect-engineer` objective still counts one per second while
+the Courier is alive. `protect-engineer-melee` no longer advances during an
+escort, because the Courier does not fight.
 
 ## AOT routes inside the pool
 

@@ -52,7 +52,7 @@ the Steam callback before account or session creation.
 | Items | TF2-style backpack grid with item filters and an inspect panel for owned badges, spells, and tokens. |
 | Stats | Public player-record finder, global leaderboards, recent match list, and operation information. |
 | Contracts | ConTracker-style mission list, selected-contract detail, objective path, and signed-in progress tracking. |
-| Shop | Earned Spell Shards free armory, Polar subscription, Season 0 pass, Australium Bar bundles, and cosmetics. |
+| Shop | Earned Spell Shards free armory, and the Mann Co. Catalog of cosmetics bought with earned metal. Nothing is sold for real money today. |
 | Admin | Better Auth admin role-gated Season 0 end date and map/contract configuration. |
 
 Seasonal presentation is date-driven in UTC. The fixed menu swaps its official TF2 background and seasonal palette, then shows the same announcement text the SourceMod plugin emits through `game_text_tf` and `KeyHintText`.
@@ -80,18 +80,47 @@ Steam-account-scoped MOTD view; it does not render seeded MVP names or invented
 credit totals. Stats keeps public records and recent matches together; personal
 progression and contract progress stay on their dedicated surfaces.
 
-Mann Co. is a separate item-shop page. Its featured rotation uses an image-led
-bundle grid for the Season pass, Australium Bar bundles, trails, banners, auras,
-and sheens. Australium Bars are the premium store currency; the paid items remain
-cosmetic and cannot grant tokens, XP, or MvM upgrades.
+Mann Co. is a separate item-shop page for the Mann Co. Catalog: cosmetics bought
+with metal earned from play (see Cosmetics and items). Items made from Valve's
+TF2 assets are never sold for real money, and nothing in the shop can grant
+tokens, XP, or MvM upgrades.
 
 ## Activity and joining
 
 Source servers publish signed heartbeats with map, mode, Mission status, player count, and current wave. The portal expires stale heartbeats, shows who is playing and how many slots remain, and opens a Steam connect handoff when an operator has configured a public game address. It also marks the scope and remaining time of an active random 2x event. Completed wave and Mission run records remain available after a heartbeat expires.
 
+## Enlisting before the servers open
+
+Until the servers open, Renown takes sign-ups only. The API setting `RENOWN_PLAY` decides it: `closed` (the default, so a new deploy never opens by accident) or `open`. Anything but `open` counts as closed.
+
+While it is closed:
+
+- A visitor can still sign in with Steam or make an email account. The website then puts the account on the list ("enlists" it) with `POST /api/renown/enlistment` and shows its recruit number, which counts up from 1 and is never given twice.
+- The Play button is replaced by Enlist. An enlisted player can say where they play (`na`, `sa`, `eu`, `mea`, `asia`, `oce`) and, on `/enlist`, tick a box to get one email when the servers open.
+- `GET /api/renown/activity`, the public bootstrap and the live match board carry no address to join by, and the queue answers 403. The site also refuses to open Steam on its own, so a wrong answer from either side still does not let anyone in.
+- An account with the admin role plays as if Renown were open, to test the way in.
+
+`GET /api/renown/enlistment` answers `{ open, recruits, me }` for the visitor: whether they may play, how many accounts have enlisted, and their own enlistment or `null`. The site keeps Play shut until this says `open: true`, so an API that is down or older never opens it.
+
+Stored in `renown_enlistments`, one document per account: number, date, name, Steam ID (or none for an email-only account), region, and the notice address only if the player ticked the box. The address is never in a public answer, and saving the form with the box unticked deletes it. The admin screen shows the counts by region and by day, and downloads the notice list (`/api/renown/admin/enlistments?format=csv`, admin role only): the players who asked for the email, and nobody else.
+
+To open: set `RENOWN_PLAY=open` on the API and restart it. Nothing changes on the site build; the Season 0 page and the Play screen switch from Enlist to Play on their own.
+
+What the setting does not do: it does not stop someone who already knows a game server's address from typing it into the TF2 console. Keep a server that is up for testing behind `sv_password` until the opening.
+
+## Offline
+
+The portal keeps working without a network. A service worker (`apps/web/public/sw.js`, registered only in a production build) stores the portal screens and their code when it installs, and the art, typefaces and sounds as they are loaded. Pages are fetched from the network first, so a deploy shows at once; the stored copy is used when the network is gone, takes longer than four seconds, or the site answers with a server error. A resized picture that was never stored falls back to another stored size of the same picture, then to the picture as it was uploaded.
+
+After the first visit the worker also stores the small art of every screen (icons, badges, medals, item pictures), so a screen that was never opened still has its pictures. The list is `/offline-art.json`, written at build time by `apps/web/src/app/offline-art.json/route.ts`: pictures up to 120 KB each, 4 MB in total. Large art, such as map pictures and backgrounds, is stored when it is first seen; one that is not stored shows as an empty frame.
+
+The last board the portal loaded is saved in the browser, per player, and shown with the time it was saved. Signing out deletes that player's copy, and a copy older than 30 days is ignored. The API, sign-in, the admin screen and checkout are never stored: anything that changes data needs a connection and says so.
+
+To drop everything stored by older versions of the worker, raise `VERSION` in `sw.js`.
+
 ## Polar commerce
 
-The Renown Pass is `$9/month` and unlocks six extra season contract slots, a monthly title, and the cosmetic track. Season 0 also has a `$9.99/season` pass product. Australium Bars are sold in `$1.99`, `$4.99`, and `$9.99` bundles and are used for premium cosmetics such as trails, banners, auras, and sheens. No checkout can award combat XP, tokens, or MvM upgrades directly.
+Polar checkout is wired in the code but nothing is on sale: no Polar products exist, and the store lists only offers that can be bought and delivered, which is none today. The rule for any future paid product: it may only be Renown's own original work, never an item made from Valve's TF2 assets (those are earned with metal only), and no checkout can award combat XP, tokens, or MvM upgrades.
 
 ## Trust boundaries
 

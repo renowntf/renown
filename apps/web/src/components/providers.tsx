@@ -2,6 +2,7 @@
 
 import { Toaster } from "@renown/ui/components/sonner";
 
+import { SoundBoard } from "./sound-board";
 import { ThemeProvider } from "./theme-provider";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -13,7 +14,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 			enableSystem
 		>
 			{children}
-			<Toaster richColors />
+			<SoundBoard />
+			{/* On a phone, toasts sit above the bottom tab bar. */}
+			<Toaster mobileOffset={{ bottom: 88 }} richColors />
 		</ThemeProvider>
 	);
 }

@@ -1,12 +1,25 @@
 import {
+	CLASS_MASTERY_CONTRACTS,
 	CONTRACTS,
 	DEFAULT_STATS,
 	findMapById,
+	findMissionWaves,
 	getCasualProgression,
+	MAX_SERVER_CONTRACTS,
 	MASTERY_CONTRACTS,
 	SEASON_CONTRACTS,
 } from "@renown/game-data";
 import { z } from "zod";
+
+/** Counts by key, with a limit on how many keys one report can carry. */
+function tokenCounts(key: RegExp, maxKeys: number) {
+	return z
+		.record(
+			z.string().regex(key),
+			z.number().int().nonnegative().max(1_000_000)
+		)
+		.refine((counts) => Object.keys(counts).length <= maxKeys);
+}
 
 export const renownSyncPayloadSchema = z
 	.object({
@@ -20,7 +33,23 @@ export const renownSyncPayloadSchema = z
 					})
 					.strict()
 			)
-			.max(128),
+			.max(MAX_SERVER_CONTRACTS),
+		// What the player owns on this game server. Optional: a plugin older
+		// than this field does not send it.
+		inventory: z
+			.object({
+				equippedSpell: z
+					.string()
+					.regex(/^[a-z_]{1,32}$/)
+					.nullable(),
+				spellTokens: tokenCounts(/^[a-z_]{1,32}$/, 16),
+				tokens: tokenCounts(
+					/^(?:class|weapon):(?:freelance|mercenary|commando|elite):[a-z]{3,10}$/,
+					64
+				),
+			})
+			.strict()
+			.optional(),
 		map: z.string().regex(/^[a-z0-9_]{1,64}$/),
 		mode: z.enum(["rift", "expedition", "aot"]),
 		playlistId: z
@@ -93,11 +122,16 @@ export const renownSyncPayloadSchema = z
 
 export type RenownSyncPayload = z.infer<typeof renownSyncPayloadSchema>;
 
-const contractById = new Map<string, { goal: number }>(
-	[...CONTRACTS, ...SEASON_CONTRACTS, ...MASTERY_CONTRACTS].map(
+const contractById = new Map<string, { goal: number }>([
+	...[...CONTRACTS, ...SEASON_CONTRACTS, ...MASTERY_CONTRACTS].map(
 		(contract): [string, { goal: number }] => [contract.id, contract]
-	)
-);
+	),
+	// Class mastery contracts are tracked on every game server.
+	...CLASS_MASTERY_CONTRACTS.map((contract): [string, { goal: number }] => [
+		contract.id ?? "",
+		{ goal: contract.goal ?? 0 },
+	]),
+]);
 const allowedStatKeys = new Set(Object.keys(DEFAULT_STATS));
 
 export function validateRenownSyncSemantics(
@@ -163,13 +197,15 @@ export function validateRenownSyncSemantics(
 			return "Contract completion state does not match progress";
 		}
 	}
+	// A mission from the catalogs is complete at its own last wave; Workshop
+	// missions have as few as three. Any other mission keeps the rule of eight.
 	if (
 		payload.run &&
 		payload.run.completed &&
 		payload.mode === "rift" &&
-		payload.run.wave < 8
+		payload.run.wave < (findMissionWaves(payload.run.missionId) ?? 8)
 	) {
-		return "A completed Mission must report all eight waves";
+		return "A completed Mission must report all of its waves";
 	}
 	if (payload.run && payload.run.ducksEarned !== payload.run.stars) {
 		return "Run ducks must match its star rating";

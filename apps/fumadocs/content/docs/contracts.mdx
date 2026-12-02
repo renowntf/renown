@@ -78,13 +78,66 @@ The normal `PrintHintText` HUD shows a player's progress. Looping team contracts
 | `revive_player_complete` | The helper who stood on the shared grave marker. The server also records the native MvM/Medic healing effect used by that revive. |
 | `item_pickup` and tracked Game Type 6 flag touches | Only the player who picked up that bonus record. |
 | `renown_team_objective` | Internal normalized event for looping Expedition escort/protection contracts. |
+| `renown_robot_destroyed` / `renown_robot_seen` | Raised by the plugin for one robot. Destroyed counts for every merc who got the kill or the assist, or damaged the robot before the defenders killed it. Seen counts for every merc on the defending team when the robot arrives. |
 | `renown_2x_event_start` / `renown_2x_event_end` | Opens or closes a random live 2x event for the configured server, mode, or map. |
 
 The hook catalog also includes building, capture, headshot, backstab, bomb-carrier, Mission, wave, time, damage, healing, and supported MvM bonus events. See the [AlliedModders TF2 event reference](https://wiki.alliedmods.net/Team_Fortress_2_Events) when adding a definition. A personal contract uses `HintText`; a looping team contract uses `KeyHintText` for every active merc.
 
+## Contract points and bonus objectives
+
+Contracts can work the way TF2's own campaign contracts do: the contract is worth a number of Contract Points (CP), a main objective pays a few CP per action, and bonus objectives pay more CP but only count a limited number of times.
+
+Two optional fields on a contract definition do this.
+
+| Field | Meaning |
+| --- | --- |
+| `points` | What one matching event adds, 1 to 1000. Without it an event adds 1. |
+| `parent` | The id of another contract. This row is then a bonus objective of that contract. |
+
+A bonus objective keeps its own count, up to its own target, the way TF2 shows "(x/3)". Each time it counts, its `points` go into its contract. Bonus CP counts toward the contract's total, so a merc who chases the bonuses finishes sooner. An objective that reaches its target is marked complete and stops paying. When the contract is already complete, its objectives still count toward their own targets.
+
+Example, in the spirit of a TF2 mission contract (the numbers are an example):
+
+| Row | Event and filters | Points | Target |
+| --- | --- | --- | --- |
+| Decoy Advanced contract | `renown_robot_destroyed`, mission `mvm_decoy_advanced` | 1 | 100 CP |
+| Bonus: destroy a giant | same event, `giant` = `1`, `parent` = the contract | 10 | 3 times |
+| Bonus: destroy a Pyro | same event, `robot_class` = `pyro`, `parent` = the contract | 3 | 5 times |
+
+Rules the plugin and the API both hold to:
+
+- Objectives are one level deep. An objective cannot have objectives.
+- An objective has the cadence and mode of its contract, and pays no reward of its own.
+- An objective whose `parent` is missing, or is itself an objective, never counts. The plugin logs it.
+- Every row, contract or objective, takes one of the 256 contract slots of a game server.
+
+In game, a bonus shows as a hint with the CP it paid and the contract's new total, and the contract's page in `!renown` lists each bonus with its count. Only contracts appear in the contract list; objectives sit inside their contract.
+
+## Robot contracts
+
+A contract can name one robot, the way a population file names it. The plugin reads the name, class and wave-bar icon off the robot itself, so this works for every mission, also a Workshop one.
+
+A robot's id is its name in lower case with every run of other characters turned into one dash. "Giant Rapid Fire Soldier" is `giant-rapid-fire-soldier`. A robot without a name is its class (`scout`, `demoman`). A Tank is `tank`. TF2 keeps only the first 31 bytes of a name, so the id comes from those.
+
+Use the event `renown_robot_destroyed` or `renown_robot_seen`, set `mission` to the population file's name, and pick filters.
+
+| Filter | Value |
+| --- | --- |
+| `robot` | The robot's id, such as `giant-charged-soldier`. |
+| `robot_class` | `scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy` or `tank`. |
+| `robot_icon` | The wave-bar icon, such as `soldier_crit` or `heavy_deflector`. Robots that share a name differ by icon. |
+| `giant` | `1` for giants only, `0` for normal-size robots only. |
+| `boss` | `1` for robots with a boss health bar (the Tank has one), `0` for the rest. |
+| `wave` | The wave number. |
+| `attacker_class` | The class the merc is playing, `scout` to `spy`: "destroy one as a Medic". It counts for every credited merc of that class, also one who assisted. |
+
+A filter outside this table never matches. There is no filter for a mission's difficulty: name the mission instead. The actor fields are not used: the plugin already knows which mercs the robot counts for. Example: "Destroy 3 Giant Charged Soldiers on Decoy Advanced" is event `renown_robot_destroyed`, mission `mvm_decoy_advanced`, filter `robot` = `giant-charged-soldier`, target 3.
+
+The setting `renown_robot_log` (on by default) switches the robot log and these contracts off. `!robots` shows a merc how many kinds of robot they met since joining. See [Telemetry and sync](/docs/telemetry-and-sync) for what is reported to the API.
+
 ## Progress and rewards
 
-Progress clamps at the target and completion is written once. Contracts can award profile cosmetics, badges, titles, and other non-combat unlocks. Australium Bars are premium shop balance only and cannot be forged by a contract, browser request, or random bot drop.
+Progress clamps at the target and completion is written once. Contracts can award profile cosmetics, badges, titles, metal, and other non-combat unlocks. Contracts are the main source of metal, the currency for the Mann Co. Catalog; a browser request or a random bot drop cannot forge it.
 
 Mastery definitions name both class and weapon, such as "Soldier / Buff Banner" or "Spy / Knife," and add a bonus-XP payout. Expedition team definitions can protect an extra-health Engineer, count melee eliminations, count taunts, and replace the protected bot after a death. The profile unlock system can use contract completion to unlock stat displays, badges, titles, and banners.
 

@@ -1,0 +1,278 @@
+import {
+	type ClassMasteryProgress,
+	type ClassMasterySnapshot,
+	CLASS_MASTERY,
+	classMasterySnapshot,
+	MASTERY_NEWS_MAX,
+	MASTERY_RANKS,
+	type MasteryClassId,
+	type MasteryContractState,
+	type MasteryStrike,
+	masteryRankKey,
+	masteryRanksHeld,
+	masteryStrike,
+	masteryTitles,
+	parseMasteryContractId,
+} from "@renown/game-data";
+import { Effect } from "effect";
+import type { Db } from "mongodb";
+
+import type { StoredServerProgress } from "./domain";
+import { upsertOnce } from "./robot-log-store";
+import { Database } from "./services/database";
+
+// Class mastery: five ranks per class, each one a contract done as that class
+// (see `@renown/game-data` class-mastery.ts and class-mastery-contracts.ts).
+//
+// Game servers track the mastery contracts like any other and report each
+// merc's progress in their sync. A merc with rows from several game servers
+// gets the best progress on each contract, so nothing is counted twice.
+//
+// `renown_class_mastery` holds one document per merc and rank, keyed
+// steamId:class:rank ("grand:1" for Grand Mercenary). A rank is written once
+// and never removed, so a rank is kept even if a server's row goes away.
+// `announcedAt` is set in the same write that hands the rank to a game
+// server, which then pays its XP: a rank is paid at most once.
+
+export const CLASS_MASTERY_RANKS = "renown_class_mastery";
+
+/** Most progress rows read for one merc: one per game server. */
+const PROGRESS_LIMIT = 64;
+/** Most ranks read for one merc. There are 46. */
+const RANK_LIMIT = 200;
+
+export interface StoredMasteryRank {
+	_id: string;
+	announcedAt: Date | null;
+	announcedBy: string | null;
+	classId: string;
+	rank: number;
+	steamId: string;
+	struckAt: Date;
+	/** XP the game server was told to pay. 0 until it is announced. */
+	xp: number;
+}
+
+/** A merc's standing on class mastery, as the API answers it. */
+export interface ClassMasteryStanding {
+	classMastery: ClassMasterySnapshot;
+	/** Classes at Rank V. */
+	masters: number;
+	/** When each rank was struck, keyed class:rank. */
+	struckAt: Record<string, string>;
+	steamId: string | null;
+	/** Best title per class, then Grand Mercenary: "Pyro Master". */
+	titles: string[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The best progress on each mastery contract across the merc's rows. */
+export function masteryContractsFromRows(
+	rows: readonly unknown[]
+): Map<string, MasteryContractState> {
+	const best = new Map<string, MasteryContractState>();
+	for (const row of rows) {
+		const contracts = isRecord(row) ? row.contracts : undefined;
+		if (!Array.isArray(contracts)) {
+			continue;
+		}
+		for (const contract of contracts) {
+			if (
+				!(isRecord(contract) && typeof contract.id === "string") ||
+				parseMasteryContractId(contract.id) === null
+			) {
+				continue;
+			}
+			const progress =
+				typeof contract.progress === "number" &&
+				Number.isFinite(contract.progress)
+					? Math.max(0, Math.floor(contract.progress))
+					: 0;
+			const completed = contract.completed === true;
+			const seen = best.get(contract.id);
+			best.set(contract.id, {
+				completed: completed || (seen?.completed ?? false),
+				progress: Math.max(progress, seen?.progress ?? 0),
+			});
+		}
+	}
+	return best;
+}
+
+async function readMasteryContracts(
+	db: Db,
+	steamId: string
+): Promise<Map<string, MasteryContractState>> {
+	const rows = await db
+		.collection<StoredServerProgress>("renown_server_progress")
+		.find({ steamId })
+		.limit(PROGRESS_LIMIT)
+		.toArray();
+	return masteryContractsFromRows(rows);
+}
+
+async function readRanks(db: Db, steamId: string) {
+	return db
+		.collection<StoredMasteryRank>(CLASS_MASTERY_RANKS)
+		.find({ steamId })
+		.limit(RANK_LIMIT)
+		.toArray();
+}
+
+/**
+ * The snapshot with every struck rank kept: a class is never shown below a
+ * rank it was struck at.
+ */
+export function withStruckRanks(
+	snapshot: ClassMasterySnapshot,
+	struck: readonly { classId: string; rank: number }[]
+): ClassMasterySnapshot {
+	const merged: Partial<Record<MasteryClassId, ClassMasteryProgress>> = {
+		...snapshot,
+	};
+	for (const definition of CLASS_MASTERY) {
+		const kept = Math.max(
+			0,
+			...struck
+				.filter((entry) => entry.classId === definition.id)
+				.map((entry) => entry.rank)
+		);
+		const current = merged[definition.id];
+		if (kept > (current?.rank ?? 0)) {
+			merged[definition.id] = {
+				// Progress belonged to the lower rank's contract.
+				progress: 0,
+				rank: Math.min(kept, MASTERY_RANKS.length),
+			};
+		}
+	}
+	return merged;
+}
+
+/** The standing of a merc with no linked Steam ID. */
+export function emptyClassMastery(steamId: string | null): ClassMasteryStanding {
+	return { classMastery: {}, masters: 0, steamId, struckAt: {}, titles: [] };
+}
+
+/** A merc's class mastery. Reads only. */
+export async function readClassMastery(
+	db: Db,
+	steamId: string
+): Promise<ClassMasteryStanding> {
+	const [contracts, ranks] = await Promise.all([
+		readMasteryContracts(db, steamId),
+		readRanks(db, steamId),
+	]);
+	const classMastery = withStruckRanks(classMasterySnapshot(contracts), ranks);
+	const held = new Set([
+		...masteryRanksHeld(classMastery),
+		...ranks.map((entry) => masteryRankKey(entry.classId, entry.rank)),
+	]);
+	const struckAt: Record<string, string> = {};
+	for (const entry of ranks) {
+		if (entry.struckAt instanceof Date) {
+			struckAt[masteryRankKey(entry.classId, entry.rank)] =
+				entry.struckAt.toISOString();
+		}
+	}
+	return {
+		classMastery,
+		masters: CLASS_MASTERY.filter(
+			(definition) =>
+				(classMastery[definition.id]?.rank ?? 0) >= MASTERY_RANKS.length
+		).length,
+		steamId,
+		struckAt,
+		titles: masteryTitles(held),
+	};
+}
+
+/**
+ * Strikes the ranks a merc's contracts have earned and hands out the ones no
+ * game server has announced: at most `MASTERY_NEWS_MAX`, lower ranks first.
+ * The game server that gets a rank here pays its XP; no later call gets it.
+ */
+export async function strikeMasteryRanks(
+	db: Db,
+	merc: { serverId: string; steamId: string },
+	now: Date
+): Promise<MasteryStrike[]> {
+	const { serverId, steamId } = merc;
+	const [contracts, ranks] = await Promise.all([
+		readMasteryContracts(db, steamId),
+		readRanks(db, steamId),
+	]);
+	const collection = db.collection<StoredMasteryRank>(CLASS_MASTERY_RANKS);
+	const docId = (key: string) => `${steamId}:${key}`;
+	const struck = new Set(
+		ranks.map((entry) => masteryRankKey(entry.classId, entry.rank))
+	);
+	const fresh = masteryRanksHeld(classMasterySnapshot(contracts)).filter(
+		(key) => !struck.has(key)
+	);
+	await Promise.all(
+		fresh.map((key) => {
+			const [classId, rankText] = key.split(":");
+			return upsertOnce(() =>
+				collection.updateOne(
+					{ _id: docId(key) },
+					{
+						$setOnInsert: {
+							announcedAt: null,
+							announcedBy: null,
+							classId: classId ?? "",
+							rank: Number(rankText),
+							steamId,
+							struckAt: now,
+							xp: 0,
+						},
+					},
+					{ upsert: true }
+				)
+			);
+		})
+	);
+
+	const waiting = [
+		...ranks
+			.filter((entry) => !(entry.announcedAt instanceof Date))
+			.map((entry) => masteryRankKey(entry.classId, entry.rank)),
+		...fresh,
+	];
+	// Lower ranks first, so Rank I is announced before Rank II.
+	waiting.sort(
+		(a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1]) || a.localeCompare(b)
+	);
+	const strikes: MasteryStrike[] = [];
+	for (const key of waiting.slice(0, MASTERY_NEWS_MAX)) {
+		const news = masteryStrike(key);
+		if (!news) {
+			continue;
+		}
+		// Only the call that flips `announcedAt` hands the rank out.
+		const claimed = await collection.updateOne(
+			{ _id: docId(key), announcedAt: null },
+			{ $set: { announcedAt: now, announcedBy: serverId, xp: news.xp } }
+		);
+		if (claimed.modifiedCount === 1) {
+			strikes.push(news);
+		}
+	}
+	return strikes;
+}
+
+/** Index for the mastery reads, created in the background at start. */
+export const ensureMasteryIndexes = Effect.gen(function* () {
+	const database = yield* Database;
+	yield* database
+		.run((db) => db.collection(CLASS_MASTERY_RANKS).createIndex({ steamId: 1 }))
+		.pipe(
+			Effect.tapError(() =>
+				Effect.logWarning("Renown could not create the class mastery index")
+			),
+			Effect.orElseSucceed(() => "")
+		);
+});

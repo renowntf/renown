@@ -12,6 +12,41 @@ spellbook and Duck Journal art used by the portal. The `TF2 Build` font is used
 for menu headings, `TF2 Secondary` for body copy, and `TF2 Professor` for the
 seasonal handwritten accent.
 
+The renown/items/ files are Renown's own item icons, painted for this project
+in the TF2 backpack style: one per spell, the gold finish, the Spell Shard, the
+season ticket, the three bar packs and one per cosmetic kind (trail, banner,
+aura, sheen, title, emote). The token-*.webp files there are the TF2 class and
+slot tokens recoloured per Renown tier (Freelance, Mercenary, Commando, Elite).
+
+art/field-map.webp is Renown’s own painting of the Badlands seen from above,
+2400×1680, under the field map on the Play screen. The site positions, river
+trace and rail lines in field-map.tsx are laid out on this exact painting, so
+a new painting needs new positions.
+
+The sounds/ files are Team Fortress 2's own sounds, taken from the game's
+tf2_sound_misc archive and cut down for the web (short clicks as WAV, the rest
+as MP3, 43 files, about 740 KB). File name, then the game file it came from:
+
+- hover, click, release: ui/buttonrollover, buttonclick, buttonclickrelease
+- tab: ui/cyoa_switch. panel-open, panel-close: ui/panel_open, panel_close
+- notify, error, locked: ui/notification_alert, trade_failure, cyoa_node_locked
+- item-hover: ui/item_info_mouseover. item-pick, item-drop: ui/item_default_*
+- item-medal, item-paper, item-bottle, item-token, item-weapon:
+  ui/item_medal_pickup, item_paper_pickup, item_bottle_pickup,
+  item_metal_tiny_pickup, item_metal_weapon_pickup
+- cart: ui/item_store_add_to_cart. bought: mvm/mvm_bought_upgrade
+- folder-open, folder-close: ui/quest_folder_open, quest_folder_close
+- map-open, node, expand, collapse: ui/cyoa_map_open, cyoa_node_activate,
+  cyoa_objective_panel_expand, cyoa_objective_panel_collapse
+- queue, join, medal, xp, level-up: ui/mm_queue, mm_join, mm_medal_click,
+  mm_xp_chime, mm_level_one_achieved
+- pass-buy: ui/quest_operation_pass_buy
+- quack, quack-2, quack-3: ambient/bumper_car_quack1, 2 and 3
+- class-scout to class-spy: music/class_menu_01 to class_menu_09
+
+sound.ts sets how loud each one plays; sound-board.tsx says which control
+plays which.
+
 Sources:
 
 - [Official TF2 Wiki map images](https://wiki.teamfortress.com/wiki/Category:Screenshot_images)

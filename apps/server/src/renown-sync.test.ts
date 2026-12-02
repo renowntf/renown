@@ -58,6 +58,27 @@ describe("Renown server sync payload", () => {
 		}
 	});
 
+	test("accepts the extraction stats and still refuses an unknown one", () => {
+		const extraction = renownSyncPayloadSchema.safeParse({
+			...validPayload,
+			stats: { bestHaul: 1240, extractions: 3, haulBanked: 2900 },
+		});
+		expect(extraction.success).toBe(true);
+		if (extraction.success) {
+			expect(validateRenownSyncSemantics(extraction.data)).toBeUndefined();
+		}
+		const unknown = renownSyncPayloadSchema.safeParse({
+			...validPayload,
+			stats: { haulStolen: 1 },
+		});
+		expect(unknown.success).toBe(true);
+		if (unknown.success) {
+			expect(validateRenownSyncSemantics(unknown.data)).toBe(
+				"Snapshot contains an unsupported stat key"
+			);
+		}
+	});
+
 	test("rejects unsafe server identifiers and negative progress", () => {
 		expect(
 			renownSyncPayloadSchema.safeParse({

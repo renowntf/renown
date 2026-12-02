@@ -35,6 +35,10 @@ RENOWN_SYNC_TOKEN=<long random server token>
 STEAM_API_KEY=<optional Steam Web API key for profile enrichment>
 ```
 
+`RENOWN_PLAY` is optional and defaults to `closed`: the site takes sign-ups
+only, each account gets a place on the enlistment list, and nobody is given a
+server address. Set `RENOWN_PLAY=open` and redeploy on the day play opens.
+
 Set the matching `renown_api_url`, `renown_sync_url`, `renown_sync_token`, and
 the server-specific `renown_server_id` in each TF2 server's private
 `cfg/sourcemod/renown.cfg`. The CI FTP deploy uses the checked-in Missions and

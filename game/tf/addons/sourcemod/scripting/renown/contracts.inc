@@ -25,7 +25,7 @@ void LoadContractsFromDatabase()
     {
         return;
     }
-    DBResultSet result = SQL_Query(g_Database, "SELECT id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value FROM contract_definitions ORDER BY id ASC;");
+    DBResultSet result = SQL_Query(g_Database, "SELECT id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value, parent, points FROM contract_definitions ORDER BY id ASC;");
     if (result == null)
     {
         return;
@@ -39,6 +39,44 @@ void LoadContractsFromDatabase()
         }
     }
     delete result;
+    ResolveContractParents();
+}
+
+// Finds each bonus objective's contract. Objectives are one level deep: a
+// row that names a missing contract, itself, or another objective never
+// counts, so a typing error cannot turn a bonus into a contract of its own.
+void ResolveContractParents()
+{
+    for (int contract = 0; contract < g_ContractCount; contract++)
+    {
+        g_ContractParent[contract] = RENOWN_CONTRACT_NO_PARENT;
+        if (g_ContractParentIds[contract][0] == '\0')
+        {
+            continue;
+        }
+        int parent = FindContractIndex(g_ContractParentIds[contract]);
+        if (parent == -1 || parent == contract || g_ContractParentIds[parent][0] != '\0')
+        {
+            g_ContractParent[contract] = RENOWN_CONTRACT_ORPHAN;
+            LogError("Renown bonus objective %s names contract %s, which is missing or is an objective itself; it will not count", g_ContractIds[contract], g_ContractParentIds[contract]);
+            continue;
+        }
+        g_ContractParent[contract] = parent;
+    }
+}
+
+// The bonus objectives of a contract, in list order. Returns how many.
+int GetContractObjectives(int contract, int[] objectives, int maxObjectives)
+{
+    int count = 0;
+    for (int other = 0; other < g_ContractCount && count < maxObjectives; other++)
+    {
+        if (g_ContractParent[other] == contract)
+        {
+            objectives[count++] = other;
+        }
+    }
+    return count;
 }
 
 void ReadContractRow(DBResultSet result, int contract)
@@ -61,6 +99,9 @@ void ReadContractRow(DBResultSet result, int contract)
         SQL_FetchString(result, fieldColumn, g_ContractFilterFields[contract][filter], sizeof(g_ContractFilterFields[][]));
         SQL_FetchString(result, fieldColumn + 1, g_ContractFilterValues[contract][filter], sizeof(g_ContractFilterValues[][]));
     }
+    SQL_FetchString(result, 20, g_ContractParentIds[contract], sizeof(g_ContractParentIds[]));
+    g_ContractPoints[contract] = SQL_FetchInt(result, 21);
+    g_ContractParent[contract] = RENOWN_CONTRACT_NO_PARENT;
 }
 
 bool IsContractDefinitionValid(int contract)
@@ -68,6 +109,18 @@ bool IsContractDefinitionValid(int contract)
     if (!IsSafeIdentifier(g_ContractIds[contract]) || !IsSafeIdentifier(g_ContractEvent[contract]) || g_ContractTarget[contract] <= 0)
     {
         return false;
+    }
+    if (g_ContractParentIds[contract][0] != '\0' && !IsSafeIdentifier(g_ContractParentIds[contract]))
+    {
+        return false;
+    }
+    if (g_ContractPoints[contract] < 1)
+    {
+        g_ContractPoints[contract] = 1;
+    }
+    else if (g_ContractPoints[contract] > RENOWN_CONTRACT_POINTS_MAX)
+    {
+        g_ContractPoints[contract] = RENOWN_CONTRACT_POINTS_MAX;
     }
     if (g_ContractDisplayNames[contract][0] == '\0')
     {
@@ -145,6 +198,10 @@ void InsertContractFromKeyValues(KeyValues config, const char[] id, bool replace
     config.GetString("actor_type", actorType, sizeof(actorType), "auto");
     config.GetString("amount_field", amountField, sizeof(amountField));
     config.GetString("reward_cosmetic", rewardCosmetic, sizeof(rewardCosmetic));
+    char parent[64], escapedParent[129];
+    config.GetString("parent", parent, sizeof(parent));
+    SQL_EscapeString(g_Database, parent, escapedParent, sizeof(escapedParent));
+    int points = config.GetNum("points", 1);
 
     char escaped[11][PLATFORM_MAX_PATH];
     SQL_EscapeString(g_Database, id, escaped[0], sizeof(escaped[]));
@@ -160,9 +217,9 @@ void InsertContractFromKeyValues(KeyValues config, const char[] id, bool replace
     SQL_EscapeString(g_Database, rewardCosmetic, escaped[10], sizeof(escaped[]));
 
     char filterFields[RENOWN_MAX_CONTRACT_FILTERS][64];
-    char filterValues[RENOWN_MAX_CONTRACT_FILTERS][96];
+    char filterValues[RENOWN_MAX_CONTRACT_FILTERS][RENOWN_CONTRACT_FILTER_VALUE_LENGTH];
     char escapedFilterFields[RENOWN_MAX_CONTRACT_FILTERS][128];
-    char escapedFilterValues[RENOWN_MAX_CONTRACT_FILTERS][128];
+    char escapedFilterValues[RENOWN_MAX_CONTRACT_FILTERS][RENOWN_CONTRACT_FILTER_VALUE_LENGTH * 2 + 1];
     for (int filter = 0; filter < RENOWN_MAX_CONTRACT_FILTERS; filter++)
     {
         char fieldKey[32], valueKey[32];
@@ -184,7 +241,7 @@ void InsertContractFromKeyValues(KeyValues config, const char[] id, bool replace
         strcopy(operation, sizeof(operation), "IGNORE");
     }
     char query[4096];
-    FormatEx(query, sizeof(query), "INSERT OR %s INTO contract_definitions (id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s');", operation, escaped[0], escaped[1], escaped[2], escaped[3], escaped[4], escaped[5], escaped[6], escaped[7], escaped[8], escaped[9], config.GetNum("target"), escaped[10], escapedFilterFields[0], escapedFilterValues[0], escapedFilterFields[1], escapedFilterValues[1], escapedFilterFields[2], escapedFilterValues[2], escapedFilterFields[3], escapedFilterValues[3]);
+    FormatEx(query, sizeof(query), "INSERT OR %s INTO contract_definitions (id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value, parent, points) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d);", operation, escaped[0], escaped[1], escaped[2], escaped[3], escaped[4], escaped[5], escaped[6], escaped[7], escaped[8], escaped[9], config.GetNum("target"), escaped[10], escapedFilterFields[0], escapedFilterValues[0], escapedFilterFields[1], escapedFilterValues[1], escapedFilterFields[2], escapedFilterValues[2], escapedFilterFields[3], escapedFilterValues[3], escapedParent, points);
     SQL_FastQuery(g_Database, query);
 }
 
@@ -206,7 +263,8 @@ void HookContractEvent(const char[] eventName)
     {
         return;
     }
-    if (StrEqual(eventName, "renown_team_objective", false))
+    // These are raised by the plugin itself, not by the game.
+    if (StrEqual(eventName, "renown_team_objective", false) || StrEqual(eventName, "renown_extraction", false) || StrEqual(eventName, "renown_robot_destroyed", false) || StrEqual(eventName, "renown_robot_seen", false))
     {
         return;
     }
@@ -313,7 +371,10 @@ void AdvanceContractsFromEvent(Event event, const char[] eventName)
         int actorCount = ResolveContractActors(contract, event, actors, sizeof(actors));
         for (int actor = 0; actor < actorCount; actor++)
         {
-            ApplyContractProgress(actors[actor], contract, amount);
+            if (RenownContractFitsMercClass(contract, actors[actor]))
+            {
+                ApplyContractProgress(actors[actor], contract, amount);
+            }
         }
     }
 }
@@ -335,7 +396,7 @@ bool MatchesContractContext(int contract, Event event, const char[] eventName)
     }
     for (int filter = 0; filter < RENOWN_MAX_CONTRACT_FILTERS; filter++)
     {
-        if (g_ContractFilterFields[contract][filter][0] == '\0')
+        if (g_ContractFilterFields[contract][filter][0] == '\0' || IsRenownMercClassFilter(g_ContractFilterFields[contract][filter]))
         {
             continue;
         }
@@ -422,7 +483,12 @@ int ResolveContractActors(int contract, Event event, int actors[MAXPLAYERS + 1],
 
 void AddUniqueActor(int client, int actors[MAXPLAYERS + 1], int &count, int maxActors)
 {
+#if defined RENOWN_ROBOT_TEST
+    // A test build credits the defenders' bots too (see robots.inc).
+    if (!IsRenownRobotMerc(client) || count >= maxActors)
+#else
     if (!IsRenownPlayer(client) || count >= maxActors)
+#endif
     {
         return;
     }
@@ -458,6 +524,26 @@ bool MatchesText(const char[] actual, const char[] expected)
     {
         return true;
     }
+    // "a|b|c" matches any one of them, such as every flamethrower's kill icon.
+    if (StrContains(expected, "|") != -1)
+    {
+        char options[16][64];
+        int count = ExplodeString(expected, "|", options, sizeof(options), sizeof(options[]));
+        for (int option = 0; option < count; option++)
+        {
+            TrimString(options[option]);
+            if (options[option][0] != '\0' && MatchesSingleText(actual, options[option]))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    return MatchesSingleText(actual, expected);
+}
+
+bool MatchesSingleText(const char[] actual, const char[] expected)
+{
     if (StrContains(expected, "contains:", false) == 0)
     {
         return StrContains(actual, expected[9], false) != -1;
@@ -465,13 +551,119 @@ bool MatchesText(const char[] actual, const char[] expected)
     return StrEqual(actual, expected, false);
 }
 
+// The class ids contracts use, by TFClassType.
+char g_RenownClassIds[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
+
+// "player_class" (and the robot log's "attacker_class") is about the merc the
+// event credits, not the event: "destroy 100 robots as Pyro". It is checked
+// for each credited merc, never against an event field.
+bool IsRenownMercClassFilter(const char[] field)
+{
+    return StrEqual(field, "player_class", false) || StrEqual(field, "attacker_class", false);
+}
+
+bool RenownContractFitsMercClass(int contract, int client)
+{
+    for (int filter = 0; filter < RENOWN_MAX_CONTRACT_FILTERS; filter++)
+    {
+        if (!IsRenownMercClassFilter(g_ContractFilterFields[contract][filter]))
+        {
+            continue;
+        }
+        int classIndex = client >= 1 && client <= MaxClients && IsClientInGame(client) ? view_as<int>(TF2_GetPlayerClass(client)) : 0;
+        if (classIndex < 1 || classIndex > 9 || g_ContractFilterValues[contract][filter][0] == '\0' || !MatchesText(g_RenownClassIds[classIndex], g_ContractFilterValues[contract][filter]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// One matching event, counted "amount" times. A contract of its own gets its
+// points for each. A bonus objective counts up to its own target, and pays
+// its points into its contract for each count.
 void ApplyContractProgress(int client, int contract, int amount)
 {
-    if (!IsRenownPlayer(client) || !g_StateLoaded[client] || g_ContractCompleted[client][contract])
+#if defined RENOWN_ROBOT_TEST
+    // A test build counts for the defenders' bots too (see robots.inc).
+    if (!IsRenownRobotMerc(client) || amount <= 0)
+#else
+    if (!IsRenownPlayer(client) || !g_StateLoaded[client] || amount <= 0)
+#endif
+    {
+        return;
+    }
+    int parent = g_ContractParent[contract];
+    if (parent == RENOWN_CONTRACT_NO_PARENT)
+    {
+        AddContractPoints(client, contract, ScaleContractPoints(amount, g_ContractPoints[contract]), "");
+        return;
+    }
+    if (parent < 0 || parent >= g_ContractCount)
     {
         return;
     }
     EnsureContractPeriod(client, contract);
+    if (g_ContractCompleted[client][contract])
+    {
+        return;
+    }
+    int remaining = g_ContractTarget[contract] - g_ContractProgress[client][contract];
+    if (amount > remaining)
+    {
+        amount = remaining;
+    }
+    if (amount <= 0)
+    {
+        return;
+    }
+    g_ContractProgress[client][contract] += amount;
+    bool done = g_ContractProgress[client][contract] >= g_ContractTarget[contract];
+    if (done)
+    {
+        g_ContractProgress[client][contract] = g_ContractTarget[contract];
+        g_ContractCompleted[client][contract] = true;
+    }
+    EnsureContractPeriod(client, parent);
+    if (g_ContractCompleted[client][parent])
+    {
+        // The contract is done; the bonus still counts toward its own star.
+        PrintHintText(client, "Bonus: %s\n%d / %d", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
+    }
+    else
+    {
+        AddContractPoints(client, parent, ScaleContractPoints(amount, g_ContractPoints[contract]), g_ContractDisplayNames[contract]);
+    }
+    if (done)
+    {
+        SavePlayerState(client);
+        RenownChat(client, "Bonus objective complete: {value}%s{reset} ({value}%s{reset}).", g_ContractDisplayNames[contract], g_ContractDisplayNames[parent]);
+    }
+}
+
+int ScaleContractPoints(int amount, int points)
+{
+    if (points <= 1)
+    {
+        return amount;
+    }
+    // Far above any target, and safe to multiply.
+    if (amount > 1000000)
+    {
+        amount = 1000000;
+    }
+    return amount * points;
+}
+
+// Adds points to a contract of its own. "objective" names the bonus
+// objective the points came from, or is empty.
+void AddContractPoints(int client, int contract, int amount, const char[] objective)
+{
+    EnsureContractPeriod(client, contract);
+    if (g_ContractCompleted[client][contract])
+    {
+        return;
+    }
     int remaining = g_ContractTarget[contract] - g_ContractProgress[client][contract];
     if (amount > remaining)
     {
@@ -493,6 +685,10 @@ void ApplyContractProgress(int client, int contract, int amount)
         GrantContractRewards(client, contract);
         SavePlayerState(client);
         RenownChat(client, "Contract complete: {value}%s{reset}.", g_ContractDisplayNames[contract]);
+    }
+    else if (objective[0] != '\0')
+    {
+        PrintHintText(client, "Contract: %s\n+%d CP  %s\n%d / %d CP", g_ContractDisplayNames[contract], amount, objective, g_ContractProgress[client][contract], g_ContractTarget[contract]);
     }
     else
     {
@@ -684,6 +880,11 @@ void InsertContractFromJson(JSONObject contract)
     {
         return;
     }
+    // An API from before contract points sends neither key.
+    char parent[64], escapedParent[129];
+    JsonStringOrDefault(contract, "parent", parent, sizeof(parent), "");
+    SQL_EscapeString(g_Database, parent, escapedParent, sizeof(escapedParent));
+    int points = JsonIntOrDefault(contract, "points", 1);
     char rewardCosmetic[96];
     rewardCosmetic[0] = '\0';
     if (contract.HasKey("rewards"))
@@ -706,7 +907,7 @@ void InsertContractFromJson(JSONObject contract)
     SQL_EscapeString(g_Database, rewardCosmetic, escaped[10], sizeof(escaped[]));
 
     char filterFields[RENOWN_MAX_CONTRACT_FILTERS][64];
-    char filterValues[RENOWN_MAX_CONTRACT_FILTERS][96];
+    char filterValues[RENOWN_MAX_CONTRACT_FILTERS][RENOWN_CONTRACT_FILTER_VALUE_LENGTH];
     for (int filter = 0; filter < RENOWN_MAX_CONTRACT_FILTERS; filter++)
     {
         filterFields[filter][0] = '\0';
@@ -728,7 +929,7 @@ void InsertContractFromJson(JSONObject contract)
         delete filters;
     }
     char escapedFilterFields[RENOWN_MAX_CONTRACT_FILTERS][128];
-    char escapedFilterValues[RENOWN_MAX_CONTRACT_FILTERS][128];
+    char escapedFilterValues[RENOWN_MAX_CONTRACT_FILTERS][RENOWN_CONTRACT_FILTER_VALUE_LENGTH * 2 + 1];
     for (int filter = 0; filter < RENOWN_MAX_CONTRACT_FILTERS; filter++)
     {
         SQL_EscapeString(g_Database, filterFields[filter], escapedFilterFields[filter], sizeof(escapedFilterFields[]));
@@ -736,7 +937,7 @@ void InsertContractFromJson(JSONObject contract)
     }
 
     char query[4096];
-    FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO contract_definitions (id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s');", escaped[0], escaped[1], escaped[2], escaped[3], escaped[4], escaped[5], escaped[6], escaped[7], escaped[8], escaped[9], target, escaped[10], escapedFilterFields[0], escapedFilterValues[0], escapedFilterFields[1], escapedFilterValues[1], escapedFilterFields[2], escapedFilterValues[2], escapedFilterFields[3], escapedFilterValues[3]);
+    FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO contract_definitions (id, display_name, cadence, mode, map, mission, event, actor_field, actor_type, amount_field, target, reward_cosmetic, filter_1_field, filter_1_value, filter_2_field, filter_2_value, filter_3_field, filter_3_value, filter_4_field, filter_4_value, parent, points) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %d);", escaped[0], escaped[1], escaped[2], escaped[3], escaped[4], escaped[5], escaped[6], escaped[7], escaped[8], escaped[9], target, escaped[10], escapedFilterFields[0], escapedFilterValues[0], escapedFilterFields[1], escapedFilterValues[1], escapedFilterFields[2], escapedFilterValues[2], escapedFilterFields[3], escapedFilterValues[3], escapedParent, points);
     SQL_FastQuery(g_Database, query);
 }
 

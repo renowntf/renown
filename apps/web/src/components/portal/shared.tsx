@@ -3,10 +3,40 @@
 // Parts every screen shares: glyphs, the emblem coin, meters, stars, the
 // sign-in strip, and the small text helpers.
 
-import type { PlaylistId, WeaponSlot } from "@renown/game-data";
+import type {
+	PassRewardItem,
+	PassRewardKind,
+	PlaylistId,
+	WeaponSlot,
+} from "@renown/game-data";
 import type { CSSProperties, ReactNode } from "react";
 
 import SteamSignInButton from "../steam-sign-in-button";
+import { Medal } from "./medal";
+
+/** What each kind of pass reward is, in words a player knows. */
+export const PASS_KIND_NAMES: Readonly<Record<PassRewardKind, string>> = {
+	aura: "aura",
+	badge: "badge",
+	banner: "banner",
+	emote: "emote",
+	sheen: "weapon sheen",
+	title: "title",
+	trail: "trail",
+};
+
+/** A pass reward's own name, without the level number the catalog appends
+ * ("Hello, Merc · 02" is shown as "Hello, Merc"). */
+export function passRewardLabel(item: PassRewardItem): string {
+	return item.label.replace(/ · \d+$/, "");
+}
+
+/** The reward with what it is: "Hello, Merc emote", "Ready Up title". */
+export function passRewardName(item: PassRewardItem): string {
+	const label = passRewardLabel(item);
+	const kind = PASS_KIND_NAMES[item.kind];
+	return label.toLowerCase().endsWith(kind) ? label : `${label} ${kind}`;
+}
 
 export const CLASS_ICON_URLS: Readonly<Record<string, string>> = {
 	demoman: "/assets/tf2/class-demoman.png",
@@ -29,7 +59,94 @@ export const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits-large.png";
 export const DUCK_JOURNAL_IMAGE_URL = "/assets/tf2/duck-journal.png";
 export const AUSTRALIUM_BAR_IMAGE_URL = "/assets/tf2/australium-bar.png";
 export const ROBOT_IMAGE_URL = "/assets/tf2/character-mvm-heavy.png";
-export const KEY_ART_URL = "/assets/art/outpost-dusk.png";
+// 3840 px wide, so the banner (115vw) stays sharp on large and high-density screens.
+export const KEY_ART_URL = "/assets/art/outpost-dusk.webp";
+/** The painted Badlands under the field map, laid out like TF2's own Map of
+ * Badlands. */
+export const FIELD_MAP_IMAGE_URL = "/assets/art/badlands.webp";
+
+// ---------- Renown's own item icons ----------
+// Painted for Renown in the TF2 backpack style. One file per item, in
+// public/assets/renown/items. Tokens are the TF2 class and slot tokens in the
+// colour of their tier, with a cream emblem.
+
+const ITEM_ART = "/assets/renown/items";
+const TOKEN_TIER_IDS = ["freelance", "mercenary", "commando", "elite"];
+const COSMETIC_ART_KINDS = [
+	"trail",
+	"banner",
+	"aura",
+	"sheen",
+	"title",
+	"emote",
+];
+const BAR_ART: Readonly<Record<string, string>> = {
+	"australium-crate": "bars-crate",
+	"australium-starter": "bars-starter",
+	"australium-vault": "bars-vault",
+};
+
+export const SPELL_SHARD_IMAGE_URL = `${ITEM_ART}/spell-shard.webp`;
+
+/** The icon of a spell. No spell means the gold-on-kill finish. */
+export function spellArt(spellId: string | null): string {
+	return spellId
+		? `${ITEM_ART}/spell-${spellId.replaceAll("_", "-")}.webp`
+		: `${ITEM_ART}/golden-finish.webp`;
+}
+
+/** The icon of something on the Mann Co. shelf, when we have painted one. */
+export function shopArt(item: { id: string; kind: string }): string | null {
+	if (item.kind === "australium") {
+		return `${ITEM_ART}/${BAR_ART[item.id] ?? "bars-starter"}.webp`;
+	}
+	if (item.kind === "season-pass" || item.kind === "subscription") {
+		return `${ITEM_ART}/season-pass.webp`;
+	}
+	const kind = item.id.split("-")[0] ?? "";
+	return COSMETIC_ART_KINDS.includes(kind) ? `${ITEM_ART}/${kind}.webp` : null;
+}
+
+interface ContractPay {
+	badge: string;
+	bonusXp: number;
+	cosmetic: string;
+	title: string;
+}
+
+/** The kind of cosmetic a contract pays, when we have painted that kind. */
+function paintedCosmetic(reward: ContractPay): string {
+	const cosmetic = reward.cosmetic.toLowerCase();
+	return (
+		COSMETIC_ART_KINDS.find((name) => cosmetic.includes(name)) ??
+		(cosmetic.includes("flare") ? "flare" : "")
+	);
+}
+
+/** The icon of what a contract pays: XP, a cosmetic, a badge or a title. */
+export function rewardArt(reward: ContractPay): string {
+	if (reward.bonusXp > 0) {
+		return MVM_CASH_IMAGE_URL;
+	}
+	const kind = paintedCosmetic(reward);
+	if (kind) {
+		return `${ITEM_ART}/${kind === "flare" ? "trail" : kind}.webp`;
+	}
+	if (reward.title && !(reward.badge || reward.cosmetic)) {
+		return `${ITEM_ART}/title.webp`;
+	}
+	return `${ITEM_ART}/season-pass.webp`;
+}
+
+/** The icon of a token. The key is kind:tier:class-or-slot. */
+export function tokenArt(key: string): string {
+	const [, tier = "", identity = ""] = key.split(":");
+	const known =
+		identity in CLASS_ICON_URLS || identity in SLOT_ICON_URLS
+			? identity
+			: "soldier";
+	return `${ITEM_ART}/token-${known}-${TOKEN_TIER_IDS.includes(tier) ? tier : "freelance"}.webp`;
+}
 
 const LOCAL_BADGE_ASSETS: Readonly<Record<string, string>> = {
 	"Casual_Mode_Tier2.png": "/assets/tf2/casual-tier2.png",
@@ -61,10 +178,24 @@ export function progressPercent(value: number, max: number): number {
 	return Math.min(100, Math.round((value / Math.max(1, max)) * 100));
 }
 
-export type GlyphName = PlaylistId | "check" | "lock" | "star";
+export type GlyphName =
+	| PlaylistId
+	| "bolt"
+	| "check"
+	| "lock"
+	| "star"
+	| "tab-contracts"
+	| "tab-items"
+	| "tab-loadout"
+	| "tab-play"
+	| "tab-records"
+	| "tab-stats"
+	| "tab-store";
 
 const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 	blitz: <path d="M14.5 1.5 4.5 13.8h5.7L8.5 22.5l11-13.3h-6.1z" />,
+	// The phone bar's Play button: a chunkier bolt than the Blitz coin's.
+	bolt: <path d="M15.4 1 3.4 14.2h7.1L8.2 23 20.6 9.1h-7.3L16.6 1z" />,
 	check: <path d="M9.2 16.6 4.8 12.2l-2 2 6.4 6.4L21.2 8.6l-2-2z" />,
 	elite: (
 		<path
@@ -96,6 +227,69 @@ const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 	),
 	star: (
 		<path d="M12 1.8l3 6.7 7.3.8-5.5 4.9 1.6 7.2L12 17.7l-6.4 3.7 1.6-7.2L1.7 9.3 9 8.5z" />
+	),
+	// A ticket with its notches and tear line.
+	"tab-contracts": (
+		<path
+			clipRule="evenodd"
+			d="M2 5.5h20v4.2a2.3 2.3 0 0 0 0 4.6v4.2H2v-4.2a2.3 2.3 0 0 0 0-4.6zM14.4 8v2h1.4V8zm0 3v2h1.4v-2zm0 3v2h1.4v-2z"
+			fillRule="evenodd"
+		/>
+	),
+	// The backpack.
+	"tab-items": (
+		<path
+			clipRule="evenodd"
+			d="M9 5V4.2a3 3 0 0 1 6 0V5c2.4.9 4 3.1 4 5.8v8.7a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 19.5v-8.7C5 8.1 6.6 5.9 9 5zm1.8-.5h2.4v-.3a1.2 1.2 0 0 0-2.4 0zM8.3 13.5v4.2a1 1 0 0 0 1 1h5.4a1 1 0 0 0 1-1v-4.2zm0-3.3v1.6h7.4v-1.6z"
+			fillRule="evenodd"
+		/>
+	),
+	// A rocket, nose up.
+	"tab-loadout": (
+		<path
+			clipRule="evenodd"
+			d="M12 1.2c2.7 2.3 4 5.3 4 8.8v5.6l3.2 3.4v3.5h-4.4l-.9-1.7h-3.8l-.9 1.7H4.8V19l3.2-3.4V10c0-3.5 1.3-6.5 4-8.8zm0 6.1a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z"
+			fillRule="evenodd"
+		/>
+	),
+	// The crosshair.
+	"tab-play": (
+		<path
+			clipRule="evenodd"
+			d="M10.6 1h2.8v2.7a8.4 8.4 0 0 1 6.9 6.9H23v2.8h-2.7a8.4 8.4 0 0 1-6.9 6.9V23h-2.8v-2.7a8.4 8.4 0 0 1-6.9-6.9H1v-2.8h2.7a8.4 8.4 0 0 1 6.9-6.9zm0 5.6a5.6 5.6 0 0 0-4 4h2.9v2.8H6.6a5.6 5.6 0 0 0 4 4v-2.9h2.8v2.9a5.6 5.6 0 0 0 4-4h-2.9v-2.8h2.9a5.6 5.6 0 0 0-4-4v2.9h-2.8z"
+			fillRule="evenodd"
+		/>
+	),
+	// A stopwatch: the run timer.
+	"tab-records": (
+		<>
+			<path d="M9.2 1h5.6v2.4h-1.7v2h-2.2v-2H9.2z" />
+			<path d="m17.6 5.2 1.7-1.6 2 2.1-1.7 1.6z" />
+			<path
+				clipRule="evenodd"
+				d="M12 5a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 2.4a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2zM10.9 9h2.2v5.6l-1.1 1.2-1.1-1.2z"
+				fillRule="evenodd"
+			/>
+		</>
+	),
+	// A medal on its ribbon.
+	"tab-stats": (
+		<>
+			<path d="M5.5 1h4.7l2.3 5.5-4.1 1.9zM18.5 1h-4.7l-1.1 2.6 1.7 4 1.2.8z" />
+			<path
+				clipRule="evenodd"
+				d="M12 8.6a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4zm0 2.9-1.3 2.8-3 .4 2.2 2.1-.5 3 2.6-1.5 2.6 1.5-.5-3 2.2-2.1-3-.4z"
+				fillRule="evenodd"
+			/>
+		</>
+	),
+	// A price tag.
+	"tab-store": (
+		<path
+			clipRule="evenodd"
+			d="M2.5 2.5h9.3L22 12.7 12.7 22 2.5 11.8zm5 2.9a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z"
+			fillRule="evenodd"
+		/>
 	),
 };
 
@@ -187,36 +381,46 @@ export function Breakable({ text }: { text: string }) {
 }
 
 /** The tear-off stub of a contract slip: what it pays, in a word or two. */
-export function SlipPay({
-	reward,
-}: {
-	reward: { badge: string; bonusXp: number; cosmetic: string; title: string };
-}) {
-	if (reward.bonusXp > 0) {
-		return (
-			<span className="rn-slip__pay">
-				+{formatNumber(reward.bonusXp)}
-				<small>XP</small>
-			</span>
-		);
-	}
-	let kind = "";
-	if (reward.cosmetic) {
-		kind = "Cosmetic";
-	} else if (reward.badge) {
-		kind = "Badge";
-	} else if (reward.title) {
-		kind = "Title";
-	}
-	if (!kind) {
+export function SlipPay({ reward }: { reward: ContractPay }) {
+	const name =
+		reward.bonusXp > 0
+			? `+${formatNumber(reward.bonusXp)} XP`
+			: rewardName(reward);
+	if (!name) {
 		return null;
 	}
 	return (
-		<span className="rn-slip__pay">
-			<small>Pays</small>
-			<em>{kind}</em>
+		<span className="rn-slip__pay rn-slip__pay--art">
+			<RewardIcon reward={reward} />
+			<em>{name}</em>
 		</span>
 	);
+}
+
+/** The picture of what a contract pays: its item icon, or the badge medal. */
+export function RewardIcon({ reward }: { reward: ContractPay }) {
+	if (!paintedCosmetic(reward) && reward.badge && reward.bonusXp <= 0) {
+		return <Medal badge={reward.badge} />;
+	}
+	return (
+		// biome-ignore lint/performance/noImgElement: small local icon
+		<img
+			alt=""
+			className="rn-medal"
+			height={64}
+			src={rewardArt(reward)}
+			width={64}
+		/>
+	);
+}
+
+/** The short name under the picture: the item kind, the badge or the title. */
+export function rewardName(reward: ContractPay): string {
+	const kind = paintedCosmetic(reward);
+	if (kind) {
+		return kind === "flare" ? "Flare" : kind;
+	}
+	return reward.badge || reward.title;
 }
 
 /** Section heading with a rule and an optional note on the right. */
@@ -235,27 +439,6 @@ export function Rule({
 	);
 }
 
-/** The first line of an inner screen: what it is for, and one number. */
-export function Brief({
-	children,
-	label,
-	value,
-}: {
-	children: ReactNode;
-	label: string;
-	value: string;
-}) {
-	return (
-		<div className="rn-brief">
-			<p className="rn-lede">{children}</p>
-			<div className="rn-callout">
-				<span>{label}</span>
-				<strong>{value}</strong>
-			</div>
-		</div>
-	);
-}
-
 /** Shown on screens that hold personal data when nobody is signed in. */
 export function AuthStrip({ what }: { what: string }) {
 	return (
@@ -266,10 +449,6 @@ export function AuthStrip({ what }: { what: string }) {
 		>
 			<div>
 				<strong>Sign in to {what}</strong>
-				<span>
-					Everything public stays open. Your own progress is saved to your
-					Steam account.
-				</span>
 			</div>
 			<SteamSignInButton />
 		</section>
@@ -280,13 +459,13 @@ export function EmptyState({
 	children,
 	title,
 }: {
-	children: ReactNode;
+	children?: ReactNode;
 	title: string;
 }) {
 	return (
 		<div className="rn-empty">
 			<strong>{title}</strong>
-			<small>{children}</small>
+			{children ? <small>{children}</small> : null}
 		</div>
 	);
 }

@@ -127,6 +127,7 @@ public Action CommandRenownStats(int client, int args)
     RenownChat(client, "Career level {value}%d{reset} (%d XP). Season level {value}%d{reset} (%d XP). Support %d XP.", GetCareerLevel(client), GetCookieInt(client, g_CookieCareerXp), GetSeasonLevel(client), GetCookieInt(client, g_CookieSeasonXp), GetCookieInt(client, g_CookieTeamSupportXp));
     RenownChat(client, "Kills {value}%d{reset}, deaths %d, damage {value}%d{reset}, healing {value}%d{reset}, credits {value}%d{reset}, waves %d.", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared]);
     RenownChat(client, "Played %s. Best wave {value}%d{reset}. Missions %d. Ducks %d. 2x bank %d of %d used.", played, g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_WeeklyBoostConsumed[client], RENOWN_WEEKLY_BOOST_CAP);
+    RenownChat(client, "Extractions {value}%d{reset}. Banked {value}%d XP{reset}, best haul %d XP.", g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul]);
     RenownChat(client, "Tokens {value}%d{reset}. Spell Shards {value}%d{reset}. Type !renown for the full menu.", CountPlayerTokens(client), GetRenownSpellShards(client));
     return Plugin_Handled;
 }

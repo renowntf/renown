@@ -11,13 +11,33 @@ type FakeMongoCursor = {
 };
 
 export type FakeMongoCollection = {
+	countDocuments(filter: FakeMongoFilter): Promise<number>;
 	createIndex(..._args: unknown[]): Promise<string>;
+	deleteOne(filter: FakeMongoFilter): Promise<{ deletedCount: number }>;
+	/** The different values of one field among the matching documents. */
+	distinct(key: string, filter?: FakeMongoFilter): Promise<unknown[]>;
+	estimatedDocumentCount(): Promise<number>;
 	find(filter: FakeMongoFilter): FakeMongoCursor;
 	findOne(
 		filter: FakeMongoFilter,
 		_options?: unknown
 	): Promise<FakeMongoDocument | undefined>;
+	/** Always answers with the document after the update. */
+	findOneAndUpdate(
+		filter: FakeMongoFilter,
+		update: FakeMongoUpdate,
+		options?: FakeMongoUpdateOptions
+	): Promise<FakeMongoDocument | null>;
 	insertOne(document: FakeMongoDocument): Promise<{ insertedId: string }>;
+	replaceOne(
+		filter: FakeMongoFilter,
+		replacement: FakeMongoDocument,
+		options?: FakeMongoUpdateOptions
+	): Promise<{
+		matchedCount: number;
+		modifiedCount: number;
+		upsertedCount: number;
+	}>;
 	updateOne(
 		filter: FakeMongoFilter,
 		update: FakeMongoUpdate,
@@ -110,6 +130,10 @@ function matches(
 		const actual = readPath(document, key);
 		const operators = isRecord(expected) ? expected : undefined;
 		if (!operators) {
+			// As in MongoDB, a plain value matches an array that holds it.
+			if (Array.isArray(actual) && !Array.isArray(expected)) {
+				return actual.some((entry) => sameValue(entry, expected));
+			}
 			return sameValue(actual, expected);
 		}
 
@@ -126,6 +150,12 @@ function matches(
 			}
 			if (operator === "$lt") {
 				return comparison !== undefined && comparison < 0;
+			}
+			if (operator === "$in") {
+				return (
+					Array.isArray(operand) &&
+					operand.some((entry) => sameValue(actual, entry))
+				);
 			}
 			if (operator === "$ne") {
 				return Array.isArray(actual)
@@ -247,7 +277,9 @@ function createCursorFromRows(
 }
 
 function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
-	return {
+	const collection: FakeMongoCollection = {
+		countDocuments: async (filter) =>
+			documents.filter((document) => matches(document, filter)).length,
 		createIndex: async (keys, options) => {
 			// MongoDB refuses options on the built-in `_id` index, so the fake
 			// refuses them too.
@@ -263,14 +295,73 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 			}
 			return "fake-index";
 		},
+		deleteOne: async (filter) => {
+			const index = documents.findIndex((document) =>
+				matches(document, filter)
+			);
+			if (index === -1) {
+				return { deletedCount: 0 };
+			}
+			documents.splice(index, 1);
+			return { deletedCount: 1 };
+		},
+		distinct: async (key, filter = {}) => {
+			const values: unknown[] = [];
+			for (const document of documents) {
+				if (!matches(document, filter)) {
+					continue;
+				}
+				const value = readPath(document, key);
+				if (
+					value !== undefined &&
+					!values.some((known) => sameValue(known, value))
+				) {
+					values.push(value);
+				}
+			}
+			return values;
+		},
+		estimatedDocumentCount: async () => documents.length,
 		find: (filter) => createCursor(documents, filter),
-		findOne: async (filter) => {
+		findOne: async (filter, options) => {
+			const sort = readRecord(options, "sort") as
+				| Readonly<Record<string, 1 | -1>>
+				| undefined;
+			if (sort) {
+				const [first] = await createCursor(documents, filter)
+					.sort(sort)
+					.limit(1)
+					.toArray();
+				return first;
+			}
 			const found = documents.find((document) => matches(document, filter));
 			return found ? cloneDocument(found) : undefined;
+		},
+		findOneAndUpdate: async (filter, update, options) => {
+			const result = await collection.updateOne(filter, update, options);
+			if (result.matchedCount + result.upsertedCount === 0) {
+				return null;
+			}
+			const found = documents.find((document) => matches(document, filter));
+			return found ? cloneDocument(found) : null;
 		},
 		insertOne: async (document) => {
 			documents.push(cloneDocument(document));
 			return { insertedId: `${documents.length}` };
+		},
+		replaceOne: async (filter, replacement, options) => {
+			const index = documents.findIndex((document) =>
+				matches(document, filter)
+			);
+			if (index === -1) {
+				if (options?.upsert !== true) {
+					return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };
+				}
+				documents.push(cloneDocument(replacement));
+				return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
+			}
+			documents[index] = cloneDocument(replacement);
+			return { matchedCount: 1, modifiedCount: 1, upsertedCount: 0 };
 		},
 		updateOne: async (filter, update, options) => {
 			let index = documents.findIndex((document) => matches(document, filter));
@@ -306,6 +397,7 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 			};
 		},
 	};
+	return collection;
 }
 
 export function createFakeMongoClient(): FakeMongoClient {

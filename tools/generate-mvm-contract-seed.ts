@@ -36,6 +36,15 @@ for (const contract of contracts) {
 	lines.push('        "actor_type" ' + quote(contract.actorType));
 	lines.push('        "amount_field" ' + quote(contract.amountField));
 	lines.push('        "target" ' + quote(String(contract.goal)));
+	// Only bonus objectives and contracts worth more than 1 per event.
+	const parent = ("parent" in contract && contract.parent) || "";
+	const points = ("points" in contract && contract.points) || 1;
+	if (parent !== "") {
+		lines.push(`        "parent" ${quote(parent)}`);
+	}
+	if (points !== 1) {
+		lines.push(`        "points" ${quote(String(points))}`);
+	}
 	lines.push('        "reward_cosmetic" ' + quote(contract.reward.cosmetic));
 	for (const [index, [field, value]] of Object.entries(
 		contract.filters

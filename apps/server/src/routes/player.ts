@@ -3,7 +3,7 @@ import { DEFAULT_PROFILE, SPELL_SHOP_ITEMS } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 
-import type { StoredSpellLoadout } from "../domain";
+import { inventoryFromProgress, type StoredSpellLoadout } from "../domain";
 import {
 	type AppEnv,
 	decode,
@@ -52,6 +52,7 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 						: undefined;
 					return c.json({
 						...DEFAULT_PROFILE,
+						...inventoryFromProgress(latest),
 						badges: stored?.badges ?? DEFAULT_PROFILE.badges,
 						displayName,
 						ownedSpellItems:

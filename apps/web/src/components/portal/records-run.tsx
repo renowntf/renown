@@ -1,0 +1,294 @@
+"use client";
+
+// One run: its time, its place, and every wave split next to the record's,
+// like the run report of a timer server.
+
+import type { TimerRunDetail } from "@renown/game-data";
+import {
+	findMapById,
+	formatRunTime,
+	splitDeltas,
+	TIMER_ALL_TIME,
+	TIMER_CATEGORY_LABELS,
+	waveSegments,
+} from "@renown/game-data";
+
+import {
+	boardHref,
+	formatRunDate,
+	ordinal,
+	parseTimerRun,
+	periodLabel,
+	recordsHref,
+} from "../timer-view";
+import { useTimerAnswer } from "../use-timer";
+import {
+	Delta,
+	DeltaChart,
+	RecordsLink,
+	RecordsLoading,
+	type RecordsShared,
+	RecordsUnavailable,
+	RunTime,
+	TrackChip,
+} from "./records-parts";
+import { Breakable, EmptyState, Rule } from "./shared";
+
+/** The splits of a run next to the record's, wave by wave. */
+function SplitsLedger({
+	isRecord,
+	run,
+}: {
+	isRecord: boolean;
+	run: TimerRunDetail;
+}) {
+	const { record } = run;
+	const segments = waveSegments(run.splitsMs);
+	const recordSegments = record ? waveSegments(record.splitsMs) : [];
+	const deltas = splitDeltas(run.splitsMs, record?.splitsMs);
+	const best = segments.map((segment, position) => {
+		const other = recordSegments[position];
+		return typeof other === "number" && segment < other;
+	});
+	return (
+		<div className="rn-paper rc-ledger">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Wave</th>
+						<th scope="col">Split</th>
+						<th scope="col">Segment</th>
+						<th className="rc-hide-phone" scope="col">
+							Record split
+						</th>
+						<th scope="col">Vs record</th>
+					</tr>
+				</thead>
+				<tbody>
+					{run.splitsMs.map((split, position) => {
+						const wave = run.startWave + position;
+						const segment = segments[position] ?? 0;
+						const recordSplit = record?.splitsMs[position];
+						return (
+							<tr key={wave}>
+								<th scope="row">{wave}</th>
+								<td>
+									<RunTime ms={split} />
+								</td>
+								<td>
+									<RunTime ms={segment} />
+									{best[position] && !isRecord ? (
+										<small className="rc-gold">Beat the record</small>
+									) : null}
+								</td>
+								<td className="rc-hide-phone">
+									{typeof recordSplit === "number" ? (
+										<RunTime ms={recordSplit} />
+									) : (
+										"None"
+									)}
+								</td>
+								<td>
+									{isRecord ? (
+										<span className="rc-delta">Record</span>
+									) : (
+										<Delta ms={deltas[position] ?? null} />
+									)}
+								</td>
+							</tr>
+						);
+					})}
+				</tbody>
+				<tfoot>
+					<tr>
+						<th scope="row">Total</th>
+						<td>
+							<RunTime ms={run.timeMs} />
+						</td>
+						<td />
+						<td className="rc-hide-phone">
+							{record ? <RunTime ms={record.timeMs} /> : "None"}
+						</td>
+						<td>
+							{record && !isRecord ? (
+								<Delta ms={run.timeMs - record.timeMs} />
+							) : null}
+						</td>
+					</tr>
+				</tfoot>
+			</table>
+		</div>
+	);
+}
+
+/** What the splits are measured against. */
+function splitsNote(run: TimerRunDetail, isRecord: boolean): string {
+	if (isRecord) {
+		return "This run is the record";
+	}
+	return run.record
+		? `Against the record, ${formatRunTime(run.record.timeMs)}`
+		: "No record to compare";
+}
+
+export function RecordsRun({
+	runId,
+	shared,
+}: {
+	runId: string;
+	shared: RecordsShared;
+}) {
+	const { index } = shared;
+	const answer = useTimerAnswer(
+		index.status === "ready" ? `/runs/${encodeURIComponent(runId)}` : null,
+		parseTimerRun
+	);
+	const hub = recordsHref({
+		kind: "hub",
+		period: TIMER_ALL_TIME,
+		track: null,
+		view: "missions",
+	});
+
+	if (index.status === "loading" || answer.status === "loading") {
+		return <RecordsLoading />;
+	}
+	if (index.status !== "ready") {
+		return <RecordsUnavailable status={index.status} />;
+	}
+	if (answer.status === "missing") {
+		return (
+			<EmptyState title="This run is not on the boards">
+				It may be from a server that was not timed.{" "}
+				<RecordsLink href={hub}>Back to the records</RecordsLink>
+			</EmptyState>
+		);
+	}
+	if (answer.status !== "ready") {
+		return <RecordsUnavailable status={answer.status} />;
+	}
+
+	const run = answer.data;
+	const { record } = run;
+	const isRecord = record?.runId === run.runId;
+	const deltas = splitDeltas(run.splitsMs, record?.splitsMs);
+	const board = boardHref(run.missionId, run.track, {
+		category: run.category,
+	});
+	const map = findMapById(run.mapId)?.label ?? run.mapId;
+	const late = run.squad.filter((member) => !member.fromStart);
+
+	return (
+		<>
+			<nav aria-label="Records" className="rc-crumbs">
+				<RecordsLink href={hub}>Records</RecordsLink>
+				<span aria-hidden="true">/</span>
+				<RecordsLink href={board}>{run.title}</RecordsLink>
+				<span aria-hidden="true">/</span>
+				<span>Run</span>
+			</nav>
+
+			<header className="rn-paper rc-report">
+				<div className="rc-report__what">
+					<p className="rc-report__kicker">Run report</p>
+					<h2>
+						<Breakable text={run.title} />
+					</h2>
+					<p className="rc-report__meta">
+						<TrackChip track={run.track} />
+						<span>
+							{map}
+							{map ? " · " : ""}
+							{run.splitsMs.length} wave{run.splitsMs.length === 1 ? "" : "s"}
+							{run.startWave > 1 ? `, from wave ${run.startWave}` : ""}
+						</span>
+					</p>
+					<p className="rc-report__meta">
+						<span>{formatRunDate(run.finishedAt)}</span>
+						{run.seasonId ? <span>{periodLabel(run.seasonId)}</span> : null}
+						<span>{TIMER_CATEGORY_LABELS[run.category]} board</span>
+					</p>
+				</div>
+				<div className="rc-report__time">
+					<span className="rc-report__label">Time</span>
+					<RunTime ms={run.timeMs} />
+					{isRecord ? (
+						<span className="rn-stamp rc-report__stamp">World record</span>
+					) : (
+						<span className="rc-report__gap">
+							{record ? (
+								<>
+									<Delta ms={run.timeMs - record.timeMs} /> to the record
+								</>
+							) : null}
+						</span>
+					)}
+					{run.place && !isRecord ? (
+						<span className="rc-report__place">
+							{ordinal(run.place)} place, all time
+						</span>
+					) : null}
+					<RecordsLink className="rn-btn rn-btn--sm" href={board}>
+						Open the board
+					</RecordsLink>
+				</div>
+			</header>
+
+			<div className="rc-runcols">
+				<section aria-label="Splits">
+					<Rule note={splitsNote(run, isRecord)}>Splits</Rule>
+					<SplitsLedger isRecord={isRecord} run={run} />
+				</section>
+
+				<div className="rc-side">
+					{record && !isRecord ? (
+						<section aria-label="Gap to the record">
+							<Rule>Gap by wave</Rule>
+							<div className="rn-panel rc-chartbox">
+								<DeltaChart deltas={deltas} startWave={run.startWave} />
+							</div>
+						</section>
+					) : null}
+					<section aria-label="Squad">
+						<Rule
+							note={`${run.squad.length} merc${run.squad.length === 1 ? "" : "s"}`}
+						>
+							Squad
+						</Rule>
+						<ul className="rn-rows rc-mercs">
+							{run.squad.map((member) => (
+								<li key={member.steamId}>
+									<RecordsLink
+										className={`rn-row ${member.steamId === shared.mySteamId ? "is-you" : ""}`}
+										href={recordsHref({
+											kind: "player",
+											steamId: member.steamId,
+										})}
+									>
+										<span className="rn-row__name">
+											{member.displayName}
+											<small>
+												{member.fromStart
+													? "Played the whole run"
+													: "Joined late, so this time is not theirs"}
+											</small>
+										</span>
+										{member.fromStart ? null : (
+											<span className="rn-tag rc-late">Joined late</span>
+										)}
+									</RecordsLink>
+								</li>
+							))}
+						</ul>
+						{late.length > 0 ? (
+							<p className="rc-hint">
+								A merc who joins after the first wave helps the squad, but the
+								time only counts for mercs who were there from the start.
+							</p>
+						) : null}
+					</section>
+				</div>
+			</div>
+		</>
+	);
+}

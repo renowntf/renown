@@ -1,0 +1,124 @@
+/* Enlisting: what stands in for the Play button before the servers open, and
+ * the enlistment form. A recruit's number is printed like a form number. */
+
+.pl-enlist {
+	justify-items: stretch;
+}
+
+.pl-enlist > .rn-textlink {
+	justify-self: center;
+}
+
+.pl-enlist__card {
+	position: relative;
+	display: grid;
+	gap: 2px;
+	padding: 12px 16px 9px;
+	background: #fbf4df;
+	border: 2px dashed rgba(42, 39, 37, 0.45);
+	border-radius: 2px;
+}
+
+.pl-enlist__card span {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pl-enlist__card b {
+	font-family: var(--rn-display);
+	font-size: 44px;
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.pl-enlist__card .rn-stamp {
+	position: absolute;
+	top: 16px;
+	right: 14px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	color: var(--rn-red);
+}
+
+.pl-enlist__field {
+	display: grid;
+	gap: 5px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pl-enlist select.rn-input,
+.rn-enlist select.rn-input {
+	appearance: auto;
+	background: #fffaf0;
+	border-color: rgba(42, 39, 37, 0.55);
+}
+
+/* Two facts in a row share the tear line between them. */
+.rn-enlist .rn-form__fact + .rn-form__fact {
+	margin-top: -16px;
+	border-top: 0;
+}
+
+.rn-enlist__check {
+	display: flex !important;
+	gap: 10px;
+	align-items: center;
+	cursor: pointer;
+}
+
+.rn-enlist__check input {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	accent-color: var(--rn-red);
+}
+
+.rn-enlist__hint {
+	font-size: 12.5px !important;
+}
+
+/* The counts on the admin page. */
+.admin-enlist {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 28px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.admin-enlist li {
+	display: grid;
+	gap: 2px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.admin-enlist b {
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-weight: 400;
+	color: var(--rn-cream);
+}
+
+@media (max-width: 760px) {
+	.pl-enlist__card b {
+		font-size: 36px;
+	}
+
+	.pl-enlist__card .rn-stamp {
+		font-size: 18px;
+	}
+}

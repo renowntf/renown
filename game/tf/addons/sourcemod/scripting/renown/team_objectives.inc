@@ -9,10 +9,22 @@ void StartTeamObjectives()
     g_ObjectiveNextTaunt = GetGameTime() + GetRandomFloat(9.0, 18.0);
     g_ObjectiveNextRespawn = GetGameTime();
     strcopy(g_ObjectiveKey, sizeof(g_ObjectiveKey), "protect-engineer");
-    ShowRenownAnnouncement("TEAM OBJECTIVE\nProtect the Engineers\nKeep the Civilian escort alive");
+    StopRenownEscort();
+    // With renown_escort the Courier (escort.inc) replaces the standing
+    // Engineers and announces itself when it sets off.
+    if (!IsRenownEscortWanted())
+    {
+        ShowRenownAnnouncement("TEAM OBJECTIVE\nProtect the Engineers\nKeep the Civilian escort alive");
+    }
 }
 
 void StopTeamObjectives()
+{
+    KickObjectiveEngineers();
+    StopRenownEscort();
+}
+
+void KickObjectiveEngineers()
 {
     for (int index = 0; index < RENOWN_MAX_OBJECTIVE_BOTS; index++)
     {
@@ -30,6 +42,17 @@ public Action Timer_TeamObjectiveTick(Handle timer)
 {
     if (g_Mode != Mode_Expedition || !g_RunActive)
     {
+        return Plugin_Continue;
+    }
+    if (IsRenownEscortEnabled())
+    {
+        // The Courier escort replaces the standing Engineers. The old
+        // contract keeps counting the seconds it is alive.
+        KickObjectiveEngineers();
+        if (IsRenownEscortCourierAlive())
+        {
+            AdvanceTeamObjectiveContracts("protect-engineer", 1);
+        }
         return Plugin_Continue;
     }
 

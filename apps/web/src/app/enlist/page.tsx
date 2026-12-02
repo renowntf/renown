@@ -1,0 +1,322 @@
+"use client";
+
+// The recruiting office. Before the servers open, an account holds a place on
+// the list. A recruitment poster on the left; on the right the recruit's draft
+// card, where they say where they want a server and, if they like, where to
+// send the notice that the servers are open.
+
+import Image from "next/image";
+import Link from "next/link";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { JoinSteps } from "@/components/enlist-cta";
+import {
+	ENLIST_REGIONS,
+	type EnlistRegion,
+	recruitNumber,
+	rememberCallUp,
+	useEnlistment,
+} from "@/components/enlistment";
+import { RecruitDriveBoard } from "@/components/recruit-drive";
+import { useRecruitDrive } from "@/components/use-recruit-drive";
+import { useOnline } from "@/components/offline";
+import { SoloFrame } from "@/components/portal/solo-frame";
+import SteamSignInButton from "@/components/steam-sign-in-button";
+import { authClient } from "@/lib/auth-client";
+
+import "../../styles/recruit.css";
+import "../../styles/drive.css";
+
+/** A Steam account has no address of its own: it gets this stand-in. */
+const STAND_IN_DOMAIN = "@renown.tf";
+
+function formatDay(iso: string): string {
+	return new Date(iso).toLocaleDateString(undefined, {
+		day: "numeric",
+		month: "long",
+		year: "numeric",
+	});
+}
+
+/** The tally of recruits, in four or more number wheels: 0127. */
+function Tally({ recruits }: { recruits: number | null }) {
+	const digits = recruits === null ? "----" : String(recruits).padStart(4, "0");
+	return (
+		<div className="rc-tally">
+			<span
+				aria-label={
+					recruits === null ? "Counting recruits" : `${recruits} mercs enlisted`
+				}
+				className="rc-tally__wheels"
+				role="img"
+			>
+				{[...digits].map((digit, index) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: fixed order
+					<b key={index}>{digit}</b>
+				))}
+			</span>
+			<small>
+				mercs enlisted
+				<br />
+				so far
+			</small>
+		</div>
+	);
+}
+
+export default function EnlistPage() {
+	const { data: session, isPending } = authClient.useSession();
+	const online = useOnline();
+	const userId = session?.user?.id ?? null;
+	const gate = useEnlistment(userId, !isPending && online);
+	const me = gate.me;
+	const drive = useRecruitDrive(me !== null && !gate.open);
+	// Keep a friend's call-up code from the link until the visitor enlists.
+	useEffect(() => {
+		rememberCallUp(window.location.search);
+	}, []);
+	const [region, setRegion] = useState<EnlistRegion | "">("");
+	const [notify, setNotify] = useState(false);
+	const [email, setEmail] = useState("");
+
+	// The form starts from what is saved, and again after each save.
+	const savedKey = me ? `${me.number}:${me.region}:${me.email}` : "";
+	const [shownKey, setShownKey] = useState("");
+	if (shownKey !== savedKey) {
+		setShownKey(savedKey);
+		if (me) {
+			setRegion(me.region ?? "");
+			setNotify(me.email !== null);
+			setEmail(me.email ?? "");
+		}
+	}
+
+	const accountEmail = session?.user?.email ?? "";
+	function toggleNotify(next: boolean) {
+		setNotify(next);
+		if (next && !email && !accountEmail.endsWith(STAND_IN_DOMAIN)) {
+			setEmail(accountEmail);
+		}
+	}
+
+	async function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const saved = await gate.save({
+			email: notify && email.trim() ? email.trim() : null,
+			region: region || null,
+		});
+		if (saved) {
+			toast.success("Enlistment saved");
+		} else {
+			toast.error("Could not save. Check the email address and try again.");
+		}
+	}
+
+	let body: ReactNode;
+	if (isPending || (userId && !me && gate.status === "loading")) {
+		body = (
+			<p aria-live="polite" className="rc-card__lead">
+				Checking the list.
+			</p>
+		);
+	} else if (!userId) {
+		body = (
+			<>
+				<p className="rc-card__lead">
+					The servers are not open yet. Sign in now to hold your place on the
+					list and get a recruit number. It takes ten seconds and costs nothing.
+				</p>
+				<SteamSignInButton className="rc-steam" label="Enlist with Steam" />
+				<p className="rc-card__or">
+					No Steam to hand?{" "}
+					<Link className="rn-textlink" href="/login#new">
+						Enlist with an email
+					</Link>
+				</p>
+			</>
+		);
+	} else if (me) {
+		body = (
+			<>
+				<span className="rn-stamp rc-card__stamp">Enlisted</span>
+				<dl className="rc-card__facts">
+					<div>
+						<dt>Signed up</dt>
+						<dd>{formatDay(me.enlistedAt)}</dd>
+					</div>
+					<div>
+						<dt>Status</dt>
+						<dd>{gate.open ? "Cleared for duty" : "Awaiting orders"}</dd>
+					</div>
+				</dl>
+				<form className="rc-form" onSubmit={submit}>
+					<fieldset className="rc-regions">
+						<legend>Where do you play?</legend>
+						<p>The first servers go up where the most mercs are.</p>
+						<div className="rc-regions__tags">
+							{ENLIST_REGIONS.map((entry) => (
+								<label
+									className="rc-region"
+									data-picked={region === entry.id}
+									key={entry.id}
+								>
+									<input
+										checked={region === entry.id}
+										name="enlist-region"
+										onChange={() => setRegion(entry.id)}
+										type="radio"
+										value={entry.id}
+									/>
+									<span>{entry.label}</span>
+								</label>
+							))}
+						</div>
+					</fieldset>
+					<label className="rc-check" htmlFor="enlist-notify">
+						<input
+							checked={notify}
+							id="enlist-notify"
+							onChange={(event) => toggleNotify(event.target.checked)}
+							type="checkbox"
+						/>
+						<span>Email me the day the servers open</span>
+					</label>
+					{notify ? (
+						<label className="rc-email" htmlFor="enlist-email">
+							Email
+							<input
+								autoComplete="email"
+								className="rn-input"
+								id="enlist-email"
+								maxLength={254}
+								onChange={(event) => setEmail(event.target.value)}
+								required
+								type="email"
+								value={email}
+							/>
+						</label>
+					) : null}
+					<p className="rc-hint">
+						The address is used for that one notice and nothing else. Untick the
+						box and save to take it off the list.
+					</p>
+					<button
+						className="rn-btn rn-btn--go rc-save"
+						disabled={gate.saving}
+						type="submit"
+					>
+						{gate.saving ? "Saving" : "Save my orders"}
+					</button>
+				</form>
+				{me.steam ? null : (
+					<p className="rc-hint rc-hint--warn">
+						This account has no Steam yet. Playing will take a Steam sign-in.
+					</p>
+				)}
+			</>
+		);
+	} else if (gate.open) {
+		body = (
+			<p className="rc-card__lead">
+				Renown is open. Head to Play and pick a playlist.
+			</p>
+		);
+	} else {
+		body = (
+			<p aria-live="polite" className="rc-card__lead">
+				{online
+					? "The list is unreachable right now. Try again in a minute."
+					: "You are offline. Enlisting needs a connection."}
+			</p>
+		);
+	}
+
+	return (
+		<SoloFrame kicker="Recruiting office" testId="enlist-page">
+			<div className="rc">
+				<figure className="rc-poster">
+					<div className="rc-poster__art">
+						<Image
+							alt="Four mercs on a cliff watch a robot army and a Tank march out of a smoking factory."
+							fill
+							priority
+							sizes="(max-width: 900px) 100vw, 520px"
+							src="/assets/update/hero.webp"
+						/>
+					</div>
+					<figcaption>
+						<span className="rc-poster__kicker">
+							Mann Co. needs mercenaries
+						</span>
+						<strong>The robots are marching</strong>
+						<span className="rc-poster__small">
+							Sign up for Season 0 · The Foundry
+						</span>
+					</figcaption>
+					<span aria-hidden="true" className="rc-tape rc-tape--left" />
+					<span aria-hidden="true" className="rc-tape rc-tape--right" />
+				</figure>
+
+				<section
+					aria-labelledby="renown-enlist-title"
+					className="rn-paper rc-card"
+					data-enlisted={me !== null}
+				>
+					<header className="rc-card__head">
+						<p className="rn-eyebrow">Form R-0 · Enlistment</p>
+						<h1 id="renown-enlist-title">
+							<span className="rc-card__label">Recruit No.</span>
+							{me ? (
+								<b className="rc-card__number">
+									{recruitNumber(me.number).replace("No. ", "")}
+								</b>
+							) : (
+								<span
+									aria-label="not given yet"
+									className="rc-card__blank"
+									role="img"
+								/>
+							)}
+						</h1>
+					</header>
+					{body}
+					<Tally recruits={gate.recruits} />
+				</section>
+
+				{drive.drive && me ? (
+					<RecruitDriveBoard
+						act={drive.act}
+						busy={drive.busy}
+						drive={drive.drive}
+						number={recruitNumber(me.number)}
+						steam={me.steam}
+					/>
+				) : null}
+				{me || gate.open ? null : (
+					<aside className="dr-teaser">
+						<b>Recruitment drive</b>
+						<span>
+							Enlisted mercs bank XP before day one: report for duty each day,
+							bring friends in with your call-up link, and earn the Early Bird
+							badge and the Squad Leader title.
+						</span>
+					</aside>
+				)}
+
+				<section aria-labelledby="rc-next" className="rc-next">
+					<h2 id="rc-next">What happens next</h2>
+					<JoinSteps />
+					<p className="rc-next__links">
+						<Link className="rn-textlink" href="/season-0">
+							Read the Season 0 update
+						</Link>
+						<Link className="rn-textlink" href="/">
+							Back to the field map
+						</Link>
+					</p>
+				</section>
+			</div>
+		</SoloFrame>
+	);
+}

@@ -1,0 +1,83 @@
+---
+title: Workshop maps and missions
+description: How Renown runs community Mann vs. Machine maps from the Steam Workshop, where their missions come from, and how a season adds more.
+---
+
+Renown can run community Mann vs. Machine maps from the Steam Workshop next to Valve's own. A Workshop item carries only the map. Its missions (population files) are published by their authors as a download link on the Workshop page, so each map in Renown has two sources: Steam for the map, and that link for the missions.
+
+Workshop maps are off until an operator turns them on in **Admin → Community maps**. No Workshop map has run on a Renown game server yet, so turn one on, play it once, and then turn on the rest.
+
+## How it works
+
+| Part | What it does |
+| --- | --- |
+| `tools/workshop-sources.json` | The list of Workshop maps Renown carries. One entry per map: its Workshop id, the season it joined, and the link to its missions with what the author says about using them. |
+| `tools/workshop-import.ts` | Reads the sources, asks Steam about each map, downloads the mission archive and writes the catalog. |
+| `packages/game-data/src/workshop-catalog.ts` | The catalog the tool writes: every map and mission with its author, wave count, source and SHA-256. Never edited by hand. |
+| `game/tf/scripts/population/` | The population files the tool copied out of the archives. They deploy to the game servers with the rest of `game/tf`. |
+| API | Accepts runs on catalog maps, knows each mission's wave count, and tells a game server the Workshop id of the next map. |
+| Plugin | Loads a Workshop map as `workshop/<id>`, has Steam download it one map ahead, and reports it under its plain name. |
+| Site | Shows the map's Workshop picture, credits its authors and links to its Workshop page. |
+
+A game server does not need the map file. The plugin runs `tf_workshop_map_sync <id>` as soon as it knows the next map, Steam downloads it, and players get it from Steam when they join. The server does need the population files, because they are not part of the Workshop item.
+
+A Workshop map runs under the name `workshop/<name>.ugc<id>`. Renown uses just `<name>` everywhere: in records, contracts, leaderboards and the API. That name is the map's file name on the Workshop, which the import tool reads from Steam.
+
+## Adding maps for a season
+
+1. **Find candidates.** `bun tools/workshop-import.ts discover` lists the most subscribed Mann vs. Machine maps on the Workshop that are not in the sources, with the download links found in each description.
+2. **Add them to the sources.** For each map add an entry with `workshopId`, `addedIn` (the season, such as `season-1`), a short `label`, and under `missions` the `link` and a `licence` line that quotes what the Workshop page says about the download. A map whose missions are packed into the map file takes `"packed": true` in place of the link.
+3. **Import.** `bun tools/workshop-import.ts import --steamcmd <path to steamcmd>` downloads each map from Steam to read its file name, downloads the mission archives, and writes the catalog, the population files and the map pictures. A map that fails is left out and the reason is printed.
+4. **Check.** `bun test` in `packages/game-data` verifies every catalog mission against the file on disk. `bun tools/workshop-import.ts check` compares the catalog with Steam and reports maps whose Workshop file changed since the import.
+5. **Ship and switch on.** Deploy the API, then the plugin and `game/tf`. Turn the new maps on in **Admin → Community maps**.
+
+Run `check` at the start of every season. A Workshop author can replace the map file at any time; when the file name changes (`_rc3` to `_rc4`), runs on that map are refused until the import is run again.
+
+### What the tool takes from an archive
+
+- Every `.pop` file with at least one wave becomes a mission. Its wave count and whether it sends a Tank are read from the file.
+- Missions packed into the map file are read too, with `--steamcmd`. A file from the author's link wins over a packed file of the same name, as it does in the game.
+- A mission that is in the archive twice under two names is taken once.
+- A `.pop` file without waves is a template. It is copied only when a mission loads it with `#base`.
+- A mission whose `#base` file is missing from the archive is skipped.
+- Difficulty comes from the file name (`_advanced2`, `_exp_...`). A mission is named "Map Difficulty N" unless `missions.notes` in the sources gives its real name and author. The author stays empty when the source does not say who wrote the mission.
+- Nothing else is unpacked. Maps, navigation meshes, sounds and HUD icons in the archive are ignored.
+
+### Links a script cannot download
+
+| Source | What to do |
+| --- | --- |
+| Google Drive file, Dropbox file or folder | Downloaded by the tool. |
+| TF2Maps | The site asks every visitor to pass a browser check. Download the archive by hand, put it under `.cache/workshop/`, and set `missions.file` to its path. |
+| Missions packed into the map file | Set `"packed": true` and run the import with `--steamcmd`. |
+| No link and nothing packed | The map cannot be added until its missions are found elsewhere. |
+
+## Limits
+
+- A game server tracks at most 256 contracts. Every enabled Workshop mission adds one, on top of the 121 that ship with Renown. `bun test` fails when the whole catalog no longer fits.
+- Custom robot icons and sounds that a mission archive ships outside the map are not installed. Players see a placeholder icon for those robots.
+- The tool needs `steamcmd` to read a map's file name and the missions packed into it. Without it, set `mapId` in the sources by hand; packed missions are then not read. `steamcmd` downloads Team Fortress 2 Workshop items without a Steam account.
+- A Workshop map has no mission of its own name on a Renown server, so it starts without one. The playlist sets the mission a moment after the map loads, the way the map authors describe it (`map workshop/<id>`, then `tf_mvm_popfile <name>`).
+
+## Maps in the catalog
+
+Season 0 starts with the most subscribed Mann vs. Machine maps on the Workshop whose missions a script could fetch.
+
+| Map | Map file | Missions | Missions from |
+| --- | --- | --- | --- |
+| [Area 52](https://steamcommunity.com/sharedfiles/filedetails/?id=512422248) | `mvm_area_52_rc4` | 12 | Google Drive |
+| [Badwater](https://steamcommunity.com/sharedfiles/filedetails/?id=557887338) | `mvm_badwater_final` | 5 | Dropbox |
+| [Coastrock](https://steamcommunity.com/sharedfiles/filedetails/?id=1231287299) | `mvm_coastrock_rc3` | 7 | Google Drive |
+| [Downtown](https://steamcommunity.com/sharedfiles/filedetails/?id=628371793) | `mvm_downtown_final4b` | 5 | Dropbox |
+| [Giza](https://steamcommunity.com/sharedfiles/filedetails/?id=705485024) | `mvm_giza_b7` | 5 | Dropbox |
+| [Intersection](https://steamcommunity.com/sharedfiles/filedetails/?id=1084992001) | `mvm_intersection` | 2 | Dropbox |
+| [Isolation](https://steamcommunity.com/sharedfiles/filedetails/?id=512476725) | `mvm_isolation_rc3` | 5 | Dropbox |
+| [Meltdown](https://steamcommunity.com/sharedfiles/filedetails/?id=546248385) | `mvm_meltdown_rc7` | 7 | Google Drive |
+| [Metro](https://steamcommunity.com/sharedfiles/filedetails/?id=792857459) | `mvm_metro_rc4` | 4 | Google Drive |
+| [New Normandy](https://steamcommunity.com/sharedfiles/filedetails/?id=454176200) | `mvm_newnormandy` | 6 | Dropbox |
+| [Sequoia](https://steamcommunity.com/sharedfiles/filedetails/?id=1094987903) | `mvm_sequoia_rc8` | 2 | the map file |
+| [Spacepost](https://steamcommunity.com/sharedfiles/filedetails/?id=1097782363) | `mvm_spacepost_rc1b` | 4 | the map file |
+| [Underground](https://steamcommunity.com/sharedfiles/filedetails/?id=454195144) | `mvm_underground_rc4` | 12 | Google Drive |
+| [Underworld](https://steamcommunity.com/sharedfiles/filedetails/?id=780075766) | `mvm_underworld_rc3` | 18 | Google Drive |
+| [Waterfront](https://steamcommunity.com/sharedfiles/filedetails/?id=947749085) | `mvm_waterfront_rc4` | 6 | Google Drive |
+| [Yucatan](https://steamcommunity.com/sharedfiles/filedetails/?id=528867291) | `mvm_yucatan_rc4` | 5 | Dropbox |

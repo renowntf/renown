@@ -1,0 +1,688 @@
+/*
+ * Shapes.
+ *
+ * cut.css gave the paper cards their outline. This file does the same for the
+ * parts that were still plain rectangles:
+ *
+ *   tag      every row is a rounded bar, the same at both ends, like the rows
+ *            in TF2's own loadout and menus. A rank or an icon sits on the left
+ *            end as a coin and hangs over the edge.
+ *   burst    an item on paper stands on a round sunburst, not in a box, and
+ *            both rise over the top edge of the card.
+ *   photo    a map photo is a print taped to the sheet.
+ *   label    small labels are slanted flags, hang tags or round seals.
+ */
+
+/* ---------- Tags: every row ---------- */
+
+.rn-row {
+	--row-fill: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	position: relative;
+	padding-right: 22px;
+	padding-left: 26px;
+	background: none;
+	border-radius: 0;
+	box-shadow: none;
+	isolation: isolate;
+}
+
+.rn-row::before,
+.rn-row::after {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+	background: var(--row-fill);
+	border-radius: 12px;
+	box-shadow: var(--rn-bevel);
+}
+
+.rn-row::after {
+	z-index: -2;
+	background: rgba(0, 0, 0, 0.5);
+	box-shadow: none;
+	translate: 0 4px;
+}
+
+.rn-row.is-on {
+	--row-fill: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+	background: none;
+}
+
+.sp-choice.is-locked {
+	--row-fill: linear-gradient(#bdb39c, #a39a86);
+	background: none;
+}
+
+/* A ranked row hangs from its number. */
+.rn-row:has(> .rn-row__pos),
+.sv-run {
+	width: auto;
+	padding-left: 66px;
+	margin-left: 10px;
+}
+
+.rn-row__pos,
+.sv-run > .rn-tag {
+	position: absolute;
+	top: 50%;
+	left: -10px;
+	display: grid;
+	place-items: center;
+	width: 62px;
+	min-width: 0;
+	height: 62px;
+	padding: 3px 0 0;
+	font-size: 28px;
+	color: var(--rn-cream);
+	background: #3d3632;
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 4px #26211e,
+		inset 0 7px 0 rgba(255, 255, 255, 0.07),
+		0 4px 0 rgba(0, 0, 0, 0.5);
+	translate: 0 -50%;
+}
+
+/* Gold, silver and bronze for the first three. */
+.rn-row__pos[data-rank="1"] {
+	color: var(--rn-ink);
+	background: linear-gradient(#f8d970, var(--rn-gold));
+	box-shadow:
+		inset 0 0 0 4px var(--rn-gold-dark),
+		inset 0 7px 0 rgba(255, 255, 255, 0.3),
+		0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.rn-row__pos[data-rank="2"] {
+	color: var(--rn-ink);
+	background: linear-gradient(#ecebe4, #bdbab0);
+	box-shadow:
+		inset 0 0 0 4px #8d897e,
+		inset 0 7px 0 rgba(255, 255, 255, 0.4),
+		0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.rn-row__pos[data-rank="3"] {
+	color: #3a1a12;
+	background: linear-gradient(#dc8a52, var(--rn-coin));
+	box-shadow:
+		inset 0 0 0 4px var(--rn-coin-ring),
+		inset 0 7px 0 rgba(255, 255, 255, 0.22),
+		0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* A finished run is sealed in red wax; one that fell short gets a dark seal. */
+.sv-run > .rn-tag {
+	font-size: 15px;
+	box-shadow:
+		inset 0 0 0 3px #3d3632,
+		inset 0 0 0 5px rgba(235, 226, 202, 0.55),
+		0 4px 0 rgba(0, 0, 0, 0.5);
+	clip-path: none;
+	rotate: -10deg;
+}
+
+.sv-run > .rn-tag--red {
+	color: #fff3e2;
+	background: var(--rn-red);
+	box-shadow:
+		inset 0 0 0 3px var(--rn-red),
+		inset 0 0 0 5px rgba(255, 243, 226, 0.7),
+		0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* A weapon slot: the slot token is the coin on the round end. */
+.lo-slot {
+	width: auto;
+	padding-left: 12px;
+	margin-left: 12px;
+}
+
+.lo-slot__art {
+	grid-template: 100% / 100%;
+	width: 82px;
+	margin-left: -24px;
+}
+
+.rn-app .lo-slot__art img {
+	width: 100px;
+	height: 100px;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45));
+}
+
+/* A spell: its icon leans out of the tag. */
+.sp-choice {
+	width: auto;
+	padding-left: 14px;
+	margin-left: 10px;
+}
+
+.rn-app img.sp-choice__art {
+	width: 64px;
+	height: 64px;
+	margin: -12px 0 -12px -24px;
+	rotate: -6deg;
+}
+
+/* The contract list: tags on a nail, each with a punched eyelet. */
+.ct-list__rows .rn-row {
+	--eyelet: radial-gradient(
+		circle at 23px 50%,
+		#0000 5.4px,
+		rgba(42, 39, 37, 0.42) 6px 8.2px,
+		#0000 8.8px
+	);
+	padding-left: 44px;
+}
+
+.ct-list__rows .rn-row::before {
+	background: var(--eyelet), var(--row-fill);
+}
+
+.ct-list__rows .rn-row::before,
+.ct-list__rows .rn-row::after {
+	mask: radial-gradient(circle at 23px 50%, #0000 5.4px, #000 6px);
+}
+
+/* ---------- Bursts: an item on paper ---------- */
+
+:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art) {
+	--burst: 168px;
+	--burst-y: 46%;
+	position: relative;
+	background: none;
+	box-shadow: none;
+}
+
+:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art)::before {
+	position: absolute;
+	top: var(--burst-y);
+	left: 50%;
+	z-index: -1;
+	width: var(--burst);
+	height: var(--burst);
+	pointer-events: none;
+	content: "";
+	background:
+		radial-gradient(circle, #0000 58%, rgba(42, 39, 37, 0.1) 59%),
+		repeating-conic-gradient(from -7.5deg, #e3d6ae 0 15deg, #d1c297 15deg 30deg);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 4px #b6a577,
+		0 0 0 3px rgba(42, 39, 37, 0.22);
+	translate: -50% -50%;
+}
+
+.rn-offer__art {
+	height: 124px;
+}
+
+.rn-app .rn-offer__art img {
+	position: relative;
+	max-width: 86%;
+	height: 132px;
+	margin-top: -30px;
+}
+
+.rn-offer__art .rn-coin {
+	position: relative;
+}
+
+/* Room above each shelf for what rises out of the cards. */
+:is(.pl-shelf, .st-grid, .st-slots) {
+	row-gap: 42px;
+	padding-top: 18px;
+}
+
+.lo-dossier {
+	margin-top: 18px;
+}
+
+.lo-dossier__art {
+	--burst: 268px;
+	--burst-y: 47%;
+	height: 232px;
+}
+
+.rn-app .lo-dossier__art img {
+	position: relative;
+	width: 204px;
+	height: 204px;
+	margin-top: -26px;
+}
+
+/* The 3D merc stands on the burst and rises out of the card top, like the
+ * painted art did. The painted art holds the spot until the model is in. */
+.lo-stage {
+	display: contents;
+}
+
+.lo-stage__canvas {
+	position: absolute;
+	inset: -78px -12px -6px;
+	z-index: 1;
+	width: calc(100% + 24px);
+	height: calc(100% + 84px);
+	cursor: grab;
+	touch-action: pan-y;
+	opacity: 0;
+	transition: opacity 0.45s ease;
+}
+
+.lo-stage__canvas:active {
+	cursor: grabbing;
+}
+
+.lo-stage.is-ready .lo-stage__canvas {
+	opacity: 1;
+}
+
+.lo-stage.is-failed .lo-stage__canvas {
+	display: none;
+}
+
+.rn-app .lo-stage .lo-stage__fallback {
+	transition:
+		opacity 0.3s ease,
+		rotate 0.3s,
+		scale 0.3s,
+		translate 0.3s;
+}
+
+.rn-app .lo-stage.is-ready .lo-stage__fallback {
+	opacity: 0;
+}
+
+.bp-inspect {
+	margin-top: 18px;
+}
+
+.bp-inspect__art {
+	--burst: 226px;
+	--burst-y: 46%;
+	height: 196px;
+}
+
+.rn-app .bp-inspect__art img {
+	position: relative;
+	width: 178px;
+	height: 178px;
+	margin-top: -24px;
+}
+
+/* ---------- Photos: a print taped to the sheet ---------- */
+
+.pl-sheet__photo {
+	margin: 4px 6px 6px;
+	box-shadow:
+		0 0 0 7px #fbf6e6,
+		0 0 0 8px rgba(42, 39, 37, 0.22),
+		5px 12px 0 2px rgba(42, 30, 14, 0.22);
+	rotate: -1.2deg;
+}
+
+.pl-sheet__photo::before {
+	position: absolute;
+	top: -19px;
+	left: 50%;
+	z-index: 1;
+	width: 92px;
+	height: 26px;
+	content: "";
+	background: linear-gradient(
+		rgba(226, 205, 140, 0.92),
+		rgba(205, 184, 120, 0.92)
+	);
+	clip-path: polygon(
+		0 12%,
+		4% 0,
+		8% 12%,
+		12% 0,
+		16% 12%,
+		20% 0,
+		100% 0,
+		96% 100%,
+		92% 88%,
+		88% 100%,
+		84% 88%,
+		80% 100%,
+		0 100%
+	);
+	rotate: 2.5deg;
+	translate: -50% 0;
+}
+
+.pl-sheet__site {
+	rotate: 1.2deg;
+}
+
+/* ---------- Labels ---------- */
+
+/* The slanted flag: Live, Next, counts on the map. */
+.rn-tag {
+	padding-right: 13px;
+	padding-left: 13px;
+	border-radius: 0;
+	clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+/* Hang tags: the facts of a mission. */
+.pl-sheet__facts {
+	gap: 7px 8px;
+	filter: drop-shadow(0 2px 0 rgba(42, 30, 14, 0.3));
+}
+
+.pl-sheet__facts li {
+	padding: 7px 12px 4px 27px;
+	color: var(--rn-ink);
+	background:
+		radial-gradient(
+			circle at 16px 50%,
+			#0000 3px,
+			rgba(42, 39, 37, 0.4) 3.6px 5.4px,
+			#0000 6px
+		),
+		linear-gradient(#e8d9ac, #d5c392);
+	border: 0;
+	border-radius: 0;
+	clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+	mask: radial-gradient(circle at 16px 50%, #0000 3px, #000 3.6px);
+}
+
+.pl-sheet__facts li:nth-child(odd) {
+	rotate: -1.5deg;
+}
+
+.pl-sheet__facts li:nth-child(even) {
+	rotate: 1deg;
+}
+
+/* What the pass gives: the same hang tags, on the big ticket. */
+.st-pass__perks {
+	margin: 4px 0 6px;
+}
+
+/* A rubber stamp has round shoulders and a second line inside. */
+.rn-stamp {
+	padding: 8px 15px 4px;
+	outline: 1.5px solid currentColor;
+	outline-offset: -6px;
+	border-radius: 9px;
+}
+
+/* ---------- Buttons, the name chip, backpack cells ---------- */
+
+.rn-btn,
+.rn-picks button {
+	border-radius: 7px;
+}
+
+.rn-btn--xl {
+	border-radius: 11px;
+}
+
+/* The account chip is a pill, round at both ends around the round avatar. */
+.rn-chip {
+	padding: 4px 18px 4px 4px;
+	border-radius: 999px;
+}
+
+.rn-chip__face,
+.rn-chip__face img:not(.rn-chip__badge) {
+	border-radius: 50%;
+}
+
+.bp-cell {
+	border-radius: 11px;
+}
+
+/* ---------- Hover: the item moves, the card stays ---------- */
+
+/* Cards used to lift as a whole. They hold still now. */
+button.rn-offer:hover,
+button.bp-cell:hover {
+	transform: none;
+}
+
+.pl-card:nth-child(odd):hover:not(.is-on) {
+	transform: rotate(-1.1deg);
+}
+
+.pl-card:nth-child(even):hover:not(.is-on) {
+	transform: rotate(0.9deg);
+}
+
+/* Map pins hold still too. Only the photo moves. */
+.fm-pin:hover:not(.is-on) {
+	transform: translate(-50%, -56%) rotate(var(--tilt));
+}
+
+:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art, .lo-slot__art) img,
+.bp-cell img,
+.pl-card__photo img,
+.fm-pin__photo img,
+.rn-picks button img,
+.rn-purse img,
+.rn-app img.sp-choice__art,
+.rn-app img.pl-fact__prize,
+.rn-seal.st-pass__seal {
+	--pop: cubic-bezier(0.3, 1.7, 0.45, 1);
+	transition:
+		translate 260ms var(--pop),
+		rotate 260ms var(--pop),
+		scale 260ms var(--pop),
+		filter 260ms;
+}
+
+/* A popped item hangs over its neighbours. It must not catch the pointer
+   there, or the card under it could not be reached. */
+:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art, .lo-slot__art) img,
+.bp-cell img,
+.rn-app img.sp-choice__art,
+.rn-app img.pl-fact__prize,
+.rn-medal {
+	pointer-events: none;
+}
+
+.rn-medal {
+	transition:
+		transform 260ms cubic-bezier(0.3, 1.7, 0.45, 1),
+		filter 260ms;
+}
+
+/* The sunburst turns a notch behind the item. */
+:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art)::before {
+	transition:
+		rotate 600ms cubic-bezier(0.2, 0.8, 0.3, 1),
+		scale 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes rn-locked {
+	30% {
+		rotate: 2deg;
+	}
+
+	65% {
+		rotate: -12deg;
+	}
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	/* The hovered card goes on top, so its item can hang over the next one. */
+	:is(.rn-offer, .bp-cell, .lo-slot, .sp-choice, .rn-slip, .pl-fact):hover {
+		z-index: 3;
+	}
+
+	/* Store and shop cards: the item jumps clear of the card. */
+	.rn-offer:hover .rn-offer__art img {
+		filter: drop-shadow(12px 20px 0 rgba(42, 30, 14, 0.2));
+		rotate: -9deg;
+		scale: 1.32;
+		translate: 0 -24px;
+	}
+
+	.rn-offer:nth-child(even):hover .rn-offer__art img {
+		rotate: 9deg;
+	}
+
+	/* The backpack card and the merc card hold big art, so less travel. */
+	.bp-inspect:hover .bp-inspect__art img,
+	.lo-dossier:hover .lo-dossier__art img {
+		filter: drop-shadow(12px 20px 0 rgba(42, 30, 14, 0.2));
+		rotate: -7deg;
+		scale: 1.18;
+		translate: 0 -18px;
+	}
+
+	:is(.rn-offer, .bp-inspect, .lo-dossier):hover
+		:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art)::before {
+		rotate: 30deg;
+		scale: 1.08;
+	}
+
+	/* Backpack slots: the item jumps out over the rim, the slot stays. */
+	button.bp-cell:hover img {
+		filter: drop-shadow(6px 12px 0 rgba(0, 0, 0, 0.4));
+		rotate: -9deg;
+		scale: 1.34;
+		translate: 0 -12px;
+	}
+
+	/* Weapon slots and spells. */
+	.lo-slot:hover .lo-slot__art img {
+		filter: drop-shadow(6px 10px 0 rgba(0, 0, 0, 0.35));
+		rotate: -12deg;
+		scale: 1.34;
+		translate: 0 -8px;
+	}
+
+	.sp-choice:not(.is-locked):hover img.sp-choice__art {
+		rotate: -16deg;
+		scale: 1.5;
+		translate: 0 -8px;
+	}
+
+	/* A locked spell only rattles. */
+	.sp-choice.is-locked:hover img.sp-choice__art {
+		animation: rn-locked 320ms ease-in-out;
+	}
+
+	/* The reward on the mission strip. */
+	.pl-fact:hover img.pl-fact__prize {
+		rotate: -8deg;
+		scale: 1.4;
+		translate: 0 -10px;
+	}
+
+	/* Contract rewards: the medal comes off the ticket. */
+	.rn-slip:hover .rn-medal,
+	.ct-sheet__prize:hover .rn-medal {
+		filter: drop-shadow(5px 9px 0 rgba(42, 39, 37, 0.28));
+		transform: translateY(-9px) rotate(-9deg) scale(1.4);
+	}
+
+	/* Map postcards: the photo moves in its frame. */
+	.pl-card:hover .pl-card__photo img {
+		scale: 1.14;
+	}
+
+	.fm-pin:hover .fm-pin__photo img {
+		scale: 1.18;
+	}
+
+	/* Small ones: class emblems on the picker, ducks and shards in the header. */
+	.rn-picks button:hover img,
+	.rn-purse > :hover img {
+		rotate: -14deg;
+		scale: 1.4;
+	}
+
+	.st-pass:hover .rn-seal.st-pass__seal {
+		rotate: -14deg;
+		scale: 1.14;
+	}
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.rn-row:has(> .rn-row__pos),
+	.sv-run {
+		padding-left: 56px;
+		margin-left: 8px;
+	}
+
+	.rn-row__pos,
+	.sv-run > .rn-tag {
+		left: -8px;
+		width: 54px;
+		height: 54px;
+		font-size: 24px;
+	}
+
+	.sv-run > .rn-tag {
+		font-size: 13px;
+	}
+
+	.lo-slot {
+		padding-left: 10px;
+		margin-left: 10px;
+	}
+
+	.lo-slot__art {
+		width: 60px;
+		margin-left: -20px;
+	}
+
+	.rn-app .lo-slot__art img {
+		width: 74px;
+		height: 74px;
+	}
+
+	.rn-app img.sp-choice__art {
+		width: 56px;
+		height: 56px;
+	}
+
+	.rn-offer__art {
+		--burst: 132px;
+		height: 96px;
+	}
+
+	.rn-app .rn-offer__art img {
+		height: 104px;
+		margin-top: -24px;
+	}
+
+	.lo-dossier__art {
+		--burst: 208px;
+		height: 176px;
+	}
+
+	.rn-app .lo-dossier__art img {
+		width: 160px;
+		height: 160px;
+		margin-top: -22px;
+	}
+
+	.bp-inspect {
+		margin-top: 0;
+	}
+
+	.bp-inspect__art {
+		--burst: 96px;
+		--burst-y: 50%;
+	}
+
+	.rn-app .bp-inspect__art img {
+		width: 88px;
+		height: 88px;
+		margin-top: 0;
+	}
+
+	.pl-sheet__photo {
+		margin: 4px 4px 4px;
+	}
+}

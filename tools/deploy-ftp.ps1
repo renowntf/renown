@@ -74,11 +74,9 @@ if (-not $RotationOnly) {
   "game/tf/materials/trails/beam_01.vmt",
   "game/tf/materials/trails/beam_01.vtf",
   "game/tf/maps/**",
-  "game/tf/scripts/population/cp_badlands_adv_machine_massacre.pop",
-  "game/tf/scripts/population/cp_foundry_adv_bone_shaker.pop",
-  "game/tf/scripts/population/koth_viaduct_exp_cataclysm.pop",
-  "game/tf/scripts/population/pl_upward_int_big_apple_barricade.pop",
-  "game/tf/scripts/population/ctf_2fort_adv_overclock.pop"
+  # Every population file: the AOT routes and the Workshop missions that
+  # tools/workshop-import.ts installed.
+  "game/tf/scripts/population/**"
   )
 }
 

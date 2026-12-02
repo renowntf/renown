@@ -5,6 +5,8 @@
 
 void HandleRenownGameEvent(Event event, const char[] name)
 {
+    // The robot log reads the same events, before the stats below count them.
+    HandleRenownRobotEvent(event, name);
     if (StrEqual(name, "player_spawn", false))
     {
         EventPlayerSpawn(event);
@@ -83,6 +85,9 @@ void HandleRenownGameEvent(Event event, const char[] name)
     {
         // TF2 respawns everyone when it resets the wave.
         ReleaseRenownHardcoreLock(false);
+        OnRenownLiveWaveFailed();
+        // Before FinishRenownRun, so the timer says why it stopped.
+        OnRenownTimerWaveFailed();
         FinishRenownRun(false);
         // An Expedition has no checkpoint: a wipe ends the run. A Mission
         // retries the wave, so it keeps the map.
@@ -145,6 +150,7 @@ void EventPlayerSpawn(Event event)
         {
             CreateTimer(0.05, Timer_TeleportSpawnToGrave, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
         }
+        OnRenownHaulSpawn(client);
         ApplyEnemyHealthVision(client);
         QueueRenownWeaponImprintApplication(client);
         QueueRenownGreeting(client);
@@ -231,6 +237,7 @@ void EventPlayerDeath(Event event)
     if (IsRenownPlayer(victim))
     {
         AddStat(victim, Stat_Deaths, 1);
+        OnRenownHaulDeath(victim, deathFlags);
         if (RenownModifierActive(Modifier_Hardcore))
         {
             // No grave and no revive marker: the merc is out until the wave
@@ -304,6 +311,8 @@ void EventMvmPickupCurrency(Event event)
     // MvM credit XP is picker-only. Teammates receive a separate 10% support XP
     // record, while the creditsCollected stat remains exclusive to the picker.
     AddStat(picker, Stat_CreditsCollected, currency);
+    // Before the XP, so the XP hint already shows the new haul.
+    AddRenownHaul(picker, currency);
     AddPlayerXp(picker, currency);
     int support = ApplyRenownPlaylistXpMultiplier(RoundToFloor(float(currency) * 0.10));
     for (int client = 1; client <= MaxClients; client++)
@@ -356,6 +365,11 @@ void EventMvmBeginWave(Event event)
     FormatEx(waveAnnouncement, sizeof(waveAnnouncement), "WAVE %d INCOMING\nPick up credits for XP\nWatch for tiered arrivals", g_Wave);
     ShowRenownAnnouncement(waveAnnouncement);
     AnnounceRenownPlaylistWave();
+    // After the wave announcements: an opening Teleporter is the news.
+    OnRenownExtractionWaveStarted();
+    OnRenownLiveWaveStarted(g_Wave);
+    // Starts the run timer when this is the route's first wave.
+    OnRenownTimerWaveStarted(g_Wave);
 }
 
 void EventMvmWaveComplete()
@@ -390,6 +404,9 @@ void EventMvmWaveComplete()
         completedWaveStars = CalculateWaveStars(waveDuration, true);
         g_WaveStars[completedWave - 1] = completedWaveStars;
     }
+    OnRenownLiveWaveCleared(completedWave);
+    // The split, before the run is closed on the last wave.
+    OnRenownTimerWaveCleared();
     if (!(g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves()))
     {
         PlayRenownWaveCompleteSound(false);
@@ -404,6 +421,8 @@ void EventMvmWaveComplete()
     }
     else if (g_Mode == Mode_Expedition)
     {
+        // After the wave-clear announcement: a called-in Teleporter is the news.
+        OnRenownExtractionWaveCleared(completedWave);
         QueueExpeditionAutoReadyAll();
         StartNextThreatWave();
     }

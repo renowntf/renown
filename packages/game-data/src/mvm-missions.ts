@@ -246,7 +246,8 @@ export const MVM_MISSIONS: readonly MvmMissionDefinition[] = [
 		"mvm_mannhattan_advanced2",
 		"Metro Malice",
 		"advanced",
-		5,
+		// TF2's own mvm_mannhattan_advanced2.pop has six Wave blocks.
+		6,
 		"bomb-carrier"
 	),
 	mission(

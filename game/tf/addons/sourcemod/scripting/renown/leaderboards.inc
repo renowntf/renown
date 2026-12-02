@@ -37,9 +37,13 @@ int CalculateWaveStars(int duration, bool completed)
 
 void FinishRenownRun(bool completed)
 {
+    // The run timer (timer.inc) finishes or stops with the run.
+    OnRenownTimerRunEnded(completed);
     if (!g_RunActive) return;
     g_RunActive = false;
     g_RunCompleted = completed;
+    OnRenownExtractionRunEnded(completed);
+    if (completed) OnRenownLiveRunWon();
     int duration = GetRunDurationSeconds();
     if (completed) PlayRenownMissionCompleteSound();
     else PlayRenownMissionFailSound();
@@ -97,7 +101,7 @@ void RecordLeaderboardRun(int client, int duration, bool completed, int stars, i
     if (g_Database == null || !IsRenownPlayer(client)) return;
     char steamId[32], map[PLATFORM_MAX_PATH], serverId[64], mission[RENOWN_MAX_RUN_MISSION], waveStars[512];
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true)) return;
-    GetCurrentMap(map, sizeof(map));
+    GetRenownMapName(map, sizeof(map));
     GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
     strcopy(mission, sizeof(mission), g_CurrentMission);
     waveStars[0] = '\0';

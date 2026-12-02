@@ -1,0 +1,942 @@
+/*
+ * Season 0 page, picture-led layout (after Valve's Deadlock update pages):
+ * headliner cards under the title, a two-line hook, change cards with art,
+ * the playlists as a numbered tour, highlighted titles, NEW stickers and a
+ * colour band behind every part, so the page reads in pictures first.
+ */
+
+/* ---------- Shared pieces ---------- */
+
+/* A marker stroke behind one word of a title. */
+.s0-mark {
+	padding: 0 0.16em;
+	color: var(--rn-ink);
+	-webkit-text-stroke: 0;
+	text-shadow: none;
+	background: var(--rn-orange);
+	border-radius: 4px;
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+	box-shadow: 0 0.08em 0 #26170e;
+}
+
+.s0-part__head h2 .s0-mark {
+	display: inline-block;
+	padding: 0.04em 0.14em 0;
+	margin: 0 0.04em;
+	rotate: -1.5deg;
+}
+
+/* A sticker, like "NEW HAUNT" on the Deadlock page. */
+.s0-sticker {
+	display: inline-block;
+	padding: 5px 10px 3px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red);
+	border-radius: 3px;
+	box-shadow: 0 3px 0 rgba(12, 10, 9, 0.6);
+	rotate: -4deg;
+}
+
+/* ---------- Hero: the headliner postcards ---------- */
+
+.s0-hero {
+	grid-template-rows: auto auto;
+	min-height: 0;
+}
+
+.s0-headliners {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 220px));
+	gap: clamp(12px, 2vw, 26px);
+	justify-content: center;
+	padding: 0 20px clamp(48px, 7vh, 80px);
+	margin: 0;
+	list-style: none;
+}
+
+.s0-headliners li {
+	--tilt: -2.5deg;
+}
+
+.s0-headliners li:nth-child(even) {
+	--tilt: 2deg;
+}
+
+.s0-headliners a {
+	position: relative;
+	display: grid;
+	gap: 2px;
+	padding: 8px 8px 12px;
+	color: var(--rn-ink);
+	text-decoration: none;
+	background: linear-gradient(#f6edd5, var(--rn-paper-low));
+	border-radius: 3px;
+	box-shadow:
+		0 8px 0 rgba(12, 10, 9, 0.6),
+		0 18px 30px rgba(0, 0, 0, 0.4);
+	rotate: var(--tilt);
+	transition:
+		rotate 200ms ease,
+		translate 200ms ease;
+}
+
+.s0-headliners a:hover,
+.s0-headliners a:focus-visible {
+	rotate: 0deg;
+	translate: 0 -8px;
+}
+
+.s0-headliners__photo {
+	position: relative;
+	display: block;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	background: var(--rn-ink);
+	border: 3px solid var(--rn-ink);
+}
+
+.s0-headliners__photo img {
+	object-fit: cover;
+}
+
+/* Pinned to the photo's top corner, clear of the name. */
+.s0-headliners__coin {
+	position: absolute;
+	top: -12px;
+	right: -12px;
+	transform: scale(0.85);
+}
+
+.s0-headliners b {
+	margin-top: 8px;
+	font-family: var(--rn-display);
+	font-size: clamp(20px, 2vw, 26px);
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.s0-headliners small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.s0-headliners li[data-accent="red"] a {
+	border-top: 6px solid var(--rn-red);
+}
+
+.s0-headliners li[data-accent="blue"] a {
+	border-top: 6px solid var(--rn-blu);
+}
+
+.s0-headliners li[data-accent="gold"] a {
+	border-top: 6px solid var(--rn-gold);
+}
+
+.s0-headliners li[data-accent="green"] a {
+	border-top: 6px solid var(--rn-green);
+}
+
+/* ---------- The hook ---------- */
+
+.s0-hook {
+	display: grid;
+	gap: 16px;
+	justify-items: center;
+	max-width: 760px;
+	margin: 0 auto;
+	text-align: center;
+}
+
+.s0-hook__lead {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(30px, 4.2vw, 52px);
+	line-height: 1.02;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 0 4px 0 #26170e;
+}
+
+.s0-hook__lead .s0-mark {
+	display: inline-block;
+	padding: 0.05em 0.16em 0;
+	rotate: -2deg;
+}
+
+.s0-hook__sum {
+	max-width: 620px;
+	margin: 0;
+	font-family: var(--s0-text);
+	font-size: 18px;
+	line-height: 1.6;
+	color: var(--rn-tan);
+}
+
+/* ---------- What Renown changes: cards with art ---------- */
+
+.s0-changes {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 18px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-changes li {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto auto 1fr auto;
+	gap: 6px;
+	padding: 12px 14px 14px;
+	color: var(--rn-ink);
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-radius: 4px;
+	box-shadow: 0 6px 0 #0c0a09;
+	transition: translate 160ms ease;
+}
+
+.s0-changes li:nth-child(odd) {
+	rotate: -0.6deg;
+}
+
+.s0-changes li:nth-child(even) {
+	rotate: 0.6deg;
+}
+
+.s0-changes li:hover {
+	translate: 0 -4px;
+}
+
+.s0-changes .s0-sticker {
+	position: absolute;
+	top: -10px;
+	left: -6px;
+	z-index: 2;
+	font-size: 13px;
+}
+
+.s0-changes h3 {
+	margin: 6px 0 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.s0-changes p {
+	margin: 0;
+	font-family: var(--s0-text);
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.s0-changes small {
+	padding-top: 6px;
+	font-size: 12px;
+	color: #7a7064;
+	text-decoration: line-through;
+	text-decoration-color: rgba(184, 56, 59, 0.6);
+	border-top: 1px dotted rgba(42, 39, 37, 0.3);
+}
+
+.s0-changes small span {
+	font-weight: 700;
+	text-decoration: none;
+}
+
+/* The picture panel on each card. */
+.s0-art {
+	position: relative;
+	display: grid;
+	height: 140px;
+	place-items: center;
+	overflow: hidden;
+	background:
+		radial-gradient(
+			80% 90% at 50% 40%,
+			rgba(255, 220, 160, 0.16),
+			transparent 70%
+		),
+		#2b2420;
+	border: 3px solid var(--rn-ink);
+	border-radius: 3px;
+}
+
+.s0-art--team b {
+	position: absolute;
+	top: 2px;
+	font-family: var(--rn-display);
+	font-size: 92px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-gold);
+	text-shadow: 0 5px 0 #0c0a09;
+}
+
+.s0-art--team span {
+	position: absolute;
+	bottom: 10px;
+	display: flex;
+}
+
+.s0-art--team img {
+	width: 30px;
+	height: 30px;
+	margin: 0 -3px;
+	background: var(--rn-paper);
+	border: 2px solid #0c0a09;
+	border-radius: 50%;
+}
+
+.s0-art--camera img {
+	object-fit: cover;
+	object-position: 15% 62%;
+}
+
+.s0-art--camera i {
+	position: absolute;
+	inset: 14px;
+	border: 3px solid rgba(255, 243, 226, 0.85);
+	-webkit-mask:
+		linear-gradient(#000 0 0) top left / 22px 22px no-repeat,
+		linear-gradient(#000 0 0) top right / 22px 22px no-repeat,
+		linear-gradient(#000 0 0) bottom left / 22px 22px no-repeat,
+		linear-gradient(#000 0 0) bottom right / 22px 22px no-repeat;
+	mask:
+		linear-gradient(#000 0 0) top left / 22px 22px no-repeat,
+		linear-gradient(#000 0 0) top right / 22px 22px no-repeat,
+		linear-gradient(#000 0 0) bottom left / 22px 22px no-repeat,
+		linear-gradient(#000 0 0) bottom right / 22px 22px no-repeat;
+}
+
+.s0-art--camera em {
+	position: absolute;
+	right: 20px;
+	bottom: 18px;
+	padding: 3px 7px 1px;
+	font-family: var(--rn-display);
+	font-size: 13px;
+	font-style: normal;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-gold);
+	border-radius: 2px;
+}
+
+.s0-art--grave {
+	grid-template-areas: "a";
+}
+
+.s0-art__stone {
+	display: grid;
+	grid-area: a;
+	width: 74px;
+	height: 86px;
+	place-items: center;
+	margin-top: 18px;
+	font-family: var(--rn-display);
+	font-size: 46px;
+	color: #b8f07a;
+	background: linear-gradient(#6d655c, #4a433c);
+	border-radius: 38px 38px 6px 6px;
+	box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.3);
+	text-shadow: 0 0 12px rgba(184, 240, 122, 0.8);
+}
+
+.s0-art--grave img {
+	position: absolute;
+	right: 26%;
+	bottom: 14px;
+	background: var(--rn-paper);
+	border: 3px solid #0c0a09;
+	border-radius: 50%;
+}
+
+.s0-art__ring {
+	position: absolute;
+	bottom: 10px;
+	width: 150px;
+	height: 26px;
+	border: 3px solid rgba(184, 240, 122, 0.7);
+	border-radius: 50%;
+	animation: s0-pulse 2.2s ease-in-out infinite;
+}
+
+.s0-art--robots i {
+	position: absolute;
+	width: calc(60px + var(--n) * 22px);
+	height: calc(60px + var(--n) * 22px);
+	border: 3px solid var(--c);
+	border-radius: 50%;
+	opacity: calc(1 - var(--n) * 0.12);
+}
+
+.s0-art--robots img {
+	position: relative;
+	width: auto;
+	height: 132px;
+	margin-top: 14px;
+	filter: drop-shadow(0 0 6px #eb4b4b);
+}
+
+.s0-art--credits {
+	grid-auto-flow: column;
+	gap: 10px;
+}
+
+.s0-art--credits img {
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.5));
+	animation: s0-bob 2.4s ease-in-out infinite;
+}
+
+.s0-art--credits span {
+	padding: 6px 10px 3px;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+	border-radius: 4px;
+	box-shadow: 0 4px 0 var(--rn-gold-dark);
+}
+
+.s0-art--tokens {
+	grid-auto-flow: column;
+}
+
+.s0-art--tokens img {
+	width: 72px;
+	height: 72px;
+	margin: 0 -10px;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55));
+}
+
+.s0-art--tokens img:nth-child(2) {
+	translate: 0 -10px;
+}
+
+.s0-art--tokens img:nth-child(3) {
+	width: 86px;
+	height: 86px;
+	translate: 0 -18px;
+}
+
+.s0-art--spells img:first-child {
+	rotate: -8deg;
+	filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.55));
+}
+
+.s0-art__spark {
+	position: absolute;
+	top: 14px;
+	right: 26%;
+	animation: s0-bob 2s ease-in-out infinite;
+}
+
+.s0-art--free img {
+	rotate: -10deg;
+	filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.55));
+}
+
+.s0-art__stamp {
+	position: absolute;
+	padding: 5px 10px 2px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	color: #e35d4f;
+	text-transform: uppercase;
+	border: 4px solid currentcolor;
+	border-radius: 5px;
+	rotate: -12deg;
+}
+
+@keyframes s0-bob {
+	50% {
+		translate: 0 -6px;
+	}
+}
+
+@keyframes s0-pulse {
+	50% {
+		opacity: 0.35;
+		scale: 1.08;
+	}
+}
+
+.s0-versus__more {
+	justify-self: center;
+	width: 100%;
+}
+
+.s0-versus__more summary {
+	display: block;
+	width: fit-content;
+	padding: 10px 18px 7px;
+	margin: 0 auto;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: linear-gradient(#f1e8d0, var(--rn-tan));
+	border-radius: 8px;
+	box-shadow: 0 4px 0 #0c0a09;
+	list-style: none;
+}
+
+.s0-versus__more summary::-webkit-details-marker {
+	display: none;
+}
+
+.s0-versus__more[open] summary {
+	margin-bottom: 18px;
+}
+
+/* ---------- Playlists: the tour ---------- */
+
+.s0-tour {
+	position: relative;
+	display: grid;
+	gap: clamp(40px, 6vw, 72px);
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* The dashed route that joins the stops, down the middle. */
+.s0-tour::before {
+	position: absolute;
+	top: 30px;
+	bottom: 30px;
+	left: 50%;
+	content: "";
+	border-left: 3px dashed rgba(235, 226, 202, 0.25);
+}
+
+.s0-stop {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+	gap: clamp(28px, 5vw, 64px);
+	align-items: center;
+	scroll-margin-top: 90px;
+}
+
+.s0-stop:nth-child(even) .s0-stop__photo {
+	order: 2;
+}
+
+.s0-stop__photo {
+	position: relative;
+	aspect-ratio: 16 / 10;
+	margin: 0;
+	overflow: visible;
+	background: var(--rn-ink);
+	border: 6px solid #e8dcc0;
+	border-radius: 2px;
+	box-shadow:
+		0 10px 0 rgba(12, 10, 9, 0.6),
+		0 24px 40px rgba(0, 0, 0, 0.4);
+	rotate: -1.5deg;
+}
+
+.s0-stop:nth-child(even) .s0-stop__photo {
+	rotate: 1.5deg;
+}
+
+.s0-stop__photo img {
+	object-fit: cover;
+}
+
+/* The street sign on the photo, like "B BROADWAY". */
+.s0-stop__sign {
+	position: absolute;
+	bottom: -22px;
+	left: 18px;
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 8px 20px 6px 8px;
+	font-family: var(--rn-display);
+	font-size: clamp(26px, 3vw, 38px);
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: #0c0a09;
+	border: 4px solid var(--accent, var(--rn-red));
+	border-radius: 999px;
+	box-shadow: 0 6px 0 rgba(0, 0, 0, 0.5);
+}
+
+.s0-stop__sign .rn-coin {
+	transform: scale(0.8);
+}
+
+.s0-stop[data-accent="red"] {
+	--accent: var(--rn-red);
+}
+
+.s0-stop[data-accent="blue"] {
+	--accent: var(--rn-blu);
+}
+
+.s0-stop[data-accent="gold"] {
+	--accent: var(--rn-gold);
+}
+
+.s0-stop[data-accent="green"] {
+	--accent: var(--rn-green);
+}
+
+.s0-stop__text {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	gap: 10px;
+	justify-items: start;
+}
+
+.s0-stop__head {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+}
+
+.s0-stop__pin {
+	display: grid;
+	width: 54px;
+	height: 54px;
+	place-items: center;
+	padding-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 30px;
+	color: var(--rn-ink);
+	background: var(--accent, var(--rn-gold));
+	border: 4px solid #0c0a09;
+	border-radius: 50%;
+	box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.s0-stop__tag {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	color: var(--accent, var(--rn-tan));
+	text-transform: uppercase;
+	filter: brightness(1.25);
+}
+
+.s0-stop h3 {
+	margin: -4px 0 0;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 5vw, 64px);
+	font-weight: 400;
+	line-height: 0.9;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 0 5px 0 #26170e;
+}
+
+.s0-stop__text > p:not(.s0-stop__tag) {
+	max-width: 440px;
+	margin: 0;
+	font-family: var(--s0-text);
+	font-size: 17px;
+	line-height: 1.55;
+	color: #e9dfc6;
+}
+
+/* Ticked lines: what stock MvM does not do. */
+.s0-ticks {
+	display: grid;
+	gap: 8px;
+	max-width: 460px;
+	padding: 0;
+	margin: 4px 0 0;
+	list-style: none;
+}
+
+.s0-ticks li {
+	position: relative;
+	padding-left: 30px;
+	font-family: var(--s0-text);
+	font-size: 15px;
+	line-height: 1.4;
+	color: var(--rn-cream);
+}
+
+.s0-ticks li::before {
+	position: absolute;
+	top: 1px;
+	left: 0;
+	width: 20px;
+	height: 20px;
+	content: "";
+	background: var(--accent, var(--rn-gold));
+	border-radius: 50%;
+	box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.s0-ticks li::after {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	width: 8px;
+	height: 5px;
+	content: "";
+	border-bottom: 2px solid var(--rn-ink);
+	border-left: 2px solid var(--rn-ink);
+	transform: rotate(-45deg);
+}
+
+/* ---------- Extraction: three steps ---------- */
+
+.s0-steps {
+	display: grid;
+	gap: 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	counter-reset: s0-step;
+}
+
+.s0-steps li {
+	position: relative;
+	display: grid;
+	gap: 4px;
+	padding: 14px 16px 14px 70px;
+	color: var(--rn-ink);
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-radius: 4px;
+	box-shadow: 0 5px 0 #0c0a09;
+	counter-increment: s0-step;
+}
+
+.s0-steps li::before {
+	position: absolute;
+	top: 50%;
+	left: 14px;
+	display: grid;
+	width: 42px;
+	height: 42px;
+	place-items: center;
+	padding-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	color: #fff3e2;
+	content: counter(s0-step);
+	background: var(--rn-red);
+	border-radius: 50%;
+	transform: translateY(-50%);
+}
+
+.s0-steps b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.s0-steps span {
+	font-family: var(--s0-text);
+	font-size: 15px;
+	line-height: 1.45;
+}
+
+/* ---------- Community: a strip of map stamps ---------- */
+
+.s0-stamps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 18px;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-stamps li {
+	position: relative;
+	padding: 8px 8px 30px;
+	background: #f6edd5;
+	box-shadow: 0 6px 0 rgba(12, 10, 9, 0.6);
+	/* Perforated edges: a solid middle, with notches only along the sides. */
+	-webkit-mask:
+		linear-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px)
+		no-repeat,
+		radial-gradient(circle 4px, #0000 92%, #000) 0 0 / 12px 12px round;
+	mask:
+		linear-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px)
+		no-repeat,
+		radial-gradient(circle 4px, #0000 92%, #000) 0 0 / 12px 12px round;
+	rotate: -2deg;
+}
+
+.s0-stamps li:nth-child(even) {
+	rotate: 2.5deg;
+}
+
+.s0-stamps img {
+	display: block;
+	width: 170px;
+	height: 128px;
+	object-fit: cover;
+}
+
+.s0-stamps span {
+	position: absolute;
+	right: 10px;
+	bottom: 6px;
+	left: 10px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+/* ---------- A colour band behind every part ---------- */
+
+.s0-part {
+	position: relative;
+	isolation: isolate;
+}
+
+.s0-part[data-world]::before {
+	position: absolute;
+	inset: calc(clamp(56px, 8vw, 96px) * -0.5) calc(50% - 50vw);
+	z-index: -1;
+	content: "";
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 236, 200, 0.022) 0 2px,
+			#0000 2px 9px
+		),
+		var(--world, transparent);
+	/* Torn edges top and bottom. */
+	-webkit-mask:
+		linear-gradient(#000 0 0) center / 100% calc(100% - 24px) no-repeat,
+		radial-gradient(14px 10px at 50% 100%, #000 98%, #0000) top / 26px 12px
+		repeat-x,
+		radial-gradient(14px 10px at 50% 0, #000 98%, #0000) bottom / 26px 12px
+		repeat-x;
+	mask:
+		linear-gradient(#000 0 0) center / 100% calc(100% - 24px) no-repeat,
+		radial-gradient(14px 10px at 50% 100%, #000 98%, #0000) top / 26px 12px
+		repeat-x,
+		radial-gradient(14px 10px at 50% 0, #000 98%, #0000) bottom / 26px 12px
+		repeat-x;
+}
+
+.s0-part[data-world="teal"] {
+	--world: linear-gradient(#17282b, #132124);
+}
+
+.s0-part[data-world="wine"] {
+	--world: linear-gradient(#2c1518, #241114);
+}
+
+.s0-part[data-world="sand"] {
+	--world: linear-gradient(#2b2416, #241e12);
+}
+
+.s0-part[data-world="ember"] {
+	--world: radial-gradient(70% 60% at 30% 50%, #4a1a12, #2a110d 70%);
+}
+
+.s0-part[data-world="steel"] {
+	--world: linear-gradient(#18202a, #141a22);
+}
+
+.s0-part[data-world="night"] {
+	--world: radial-gradient(60% 60% at 50% 40%, #2a2338, #17131e 75%);
+}
+
+.s0-part[data-world="olive"] {
+	--world: linear-gradient(#262714, #1f2011);
+}
+
+.s0-part[data-world="iron"] {
+	--world: linear-gradient(#232323, #1b1b1b);
+}
+
+.s0-part[data-world="moss"] {
+	--world: linear-gradient(#16261c, #122017);
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 1100px) {
+	.s0-changes {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 860px) {
+	.s0-headliners {
+		grid-template-columns: repeat(2, minmax(0, 200px));
+	}
+
+	.s0-tour::before {
+		left: 26px;
+	}
+
+	.s0-stop {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 40px;
+	}
+
+	.s0-stop:nth-child(even) .s0-stop__photo {
+		order: 0;
+	}
+}
+
+@media (max-width: 560px) {
+	.s0-headliners {
+		gap: 12px;
+		padding-bottom: 36px;
+	}
+
+	.s0-headliners b {
+		font-size: 18px;
+	}
+
+	.s0-headliners__coin {
+		display: none;
+	}
+
+	.s0-changes {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.s0-stop__sign {
+		font-size: 22px;
+	}
+
+	.s0-stamps img {
+		width: 130px;
+		height: 98px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.s0-art__ring,
+	.s0-art--credits img,
+	.s0-art__spark,
+	.s0-headliners a,
+	.s0-changes li {
+		animation: none !important;
+		transition: none !important;
+	}
+}

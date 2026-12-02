@@ -20,7 +20,9 @@ TF2 / MvM event
 
 Renown stores the MvM-supported career counters plus the run metrics needed for leaderboards:
 
-`kills`, `deaths`, `assists`, `damage`, `healing`, `buildingsBuilt`, `buildingsDestroyed`, `robotsKilled`, `giantsKilled`, `tanksDestroyed`, `sentryBustersDestroyed`, `creditsCollected`, `wavesCleared`, `revives`, `bossDamage`, `bombResets`, `headshots`, `backstabs`, `captures`, `damageTaken`, `timePlayedSeconds`, `bestWave`, and `missionsCompleted`.
+`kills`, `deaths`, `assists`, `damage`, `healing`, `buildingsBuilt`, `buildingsDestroyed`, `robotsKilled`, `giantsKilled`, `tanksDestroyed`, `sentryBustersDestroyed`, `creditsCollected`, `wavesCleared`, `revives`, `bossDamage`, `bombResets`, `headshots`, `backstabs`, `captures`, `damageTaken`, `timePlayedSeconds`, `bestWave`, `missionsCompleted`, `ducksEarned`, and the three extraction counters `extractions`, `haulBanked` and `bestHaul`.
+
+The API refuses a snapshot with a stat key it does not know, so the API is updated before a plugin that sends a new one.
 
 Time is sampled while a run is active. Wave completion updates the personal best and writes a `leaderboard_runs` row containing server, map, mode, Mission ID, wave, duration, completion state, and the active 2x event ID when one applies.
 
@@ -72,3 +74,54 @@ The backend rejects stale sequences, invalid map/mode pairs, unknown contracts, 
 The plugin also requests `/api/renown/server-config` and replaces its local contract definitions only when the admin-configured array is valid. This is why `renown_contracts.seed.cfg` is only a first-boot fallback.
 
 The authenticated free armory uses `POST /api/renown/spell-shop/purchase`. The backend resolves the Steam account from Better Auth, seeds only from a server-synced Spell Shard balance, performs an atomic duplicate/balance check, and records the selected primary, secondary, or melee attribute. SourceMod polls `/api/renown/player-config` with the server bearer token and applies the saved imprint with TF2Attributes after inventory refresh.
+
+## Robot log
+
+The plugin reads each robot's identity off the robot itself: the name its population file gave it, its class, its wave-bar icon, and whether it is a giant or has a boss health bar. Per merc it counts how many robots of each kind arrived (`seen`) and how many the merc helped destroy (`destroyed`), and sends the counts since its last report to `POST /api/renown/server-robots` with the server bearer token. The body is strict JSON:
+
+- server ID, Steam ID, map, Mission ID, a `batch` name, and a UTC `syncedAt` timestamp;
+- `robots`, 1 to 48 entries, each with `id`, `name`, `class`, `icon`, `giant`, `boss`, `seen` and `destroyed` (0 to 5000 each, never both 0).
+
+The robot id is made from the name, as `robotIdFromName` in `@renown/game-data` does it, so a report cannot file a robot under another robot's id. A robot without a name is logged under its class, and the Tank is always `tank`. The API refuses a listed robot twice, an id that does not match its name, and a `syncedAt` more than five minutes from its own clock.
+
+A report is identified by server ID, Steam ID and `batch`. The first copy is counted and answered with `202` and the names of the robots it put in the merc's log for the first time. A copy of a counted report is answered with `200` and `duplicate: true`, and changes nothing. A report that could not be stored is not marked as counted, so the plugin's retry counts it.
+
+The site reads the log with three endpoints:
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/renown/robots` | The signed-in merc's own log: each robot with its counts, first and last sighting, first kill, first Mission and every Mission it was met on, oldest first, plus totals. An account with no linked Steam ID gets an empty log. |
+| `GET /api/renown/robots/player/{steamId}` | The same log for any merc. A merc who met no robot has an empty log. |
+| `GET /api/renown/robots/catalog` | Every robot the game has shown to anybody, by id, with its identity and the Missions it was met on. |
+
+## Achievements
+
+The API judges achievements, not the plugin. After it stores a sync, it reads the merc's numbers, strikes every coin they have earned, and names the new coins in the answer of the sync:
+
+```json
+{
+  "accepted": true,
+  "contracts": 12,
+  "achievements": [
+    { "id": "tank-buster", "tier": 1, "tierId": "bronze", "name": "Tank Buster", "label": "Bronze", "title": "", "xp": 250 }
+  ]
+}
+```
+
+The plugin tells the merc in chat and grants the XP of each coin in the list. `title` is set only on the Australium coin. An API older than this feature sends no list, and a plugin older than it ignores the list, so either side can ship first; ship the API first so no coin is announced before it can be stored.
+
+Rules the API keeps:
+
+- **One payment per coin.** A coin is stored in `renown_achievement_coins` under Steam ID, achievement and tier. The write that hands it to a game server also marks it as announced, so a second sync, or a second game server syncing at the same moment, never gets it again. If the answer of a sync is lost on the way, that coin's XP is not paid: paying twice was judged worse than a rare miss.
+- **At most 8 coins per answer**, lower metals first. A veteran's first sync earns many coins at once; the rest follow on the next syncs.
+- **No double counting across game servers.** Each game server keeps its own counters for a merc. The API takes the highest value of each stat, not the sum.
+- **Missions cleared** are the completed runs of stock Missions plus completed mission-clear contracts. **Map stamps** are the stock maps with at least one cleared Mission. **Medals** are completed season contracts. **Spells** are the different spell tokens held.
+- **Robots logged** follows the Collector's Book: a robot of the stock roster counts once the merc cleared a Mission that sends it, or once a game server reported it in the robot log.
+- A failure while striking coins never fails the sync. The coins are struck on the next one.
+
+The site reads coins with two endpoints. Both only read: a goal reached since the last sync shows as reached, with no date and its XP as pending, until a game server syncs.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/renown/achievements` | The signed-in merc's standing: per achievement its `value`, `tier` (-1 to 3), `next` goal and the date each coin was struck, plus `coins`, `coinsByTier`, `coinsTotal`, `titles`, `xpEarned` and `xpPending`. An account with no linked Steam ID has no coins. |
+| `GET /api/renown/achievements/player/{steamId}` | The same for any merc. |

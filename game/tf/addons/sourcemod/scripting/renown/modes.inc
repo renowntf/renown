@@ -26,6 +26,9 @@ void CreateRenownModeConVars()
     g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "10", "Maximum real players allowed in a Renown MvM match", FCVAR_NOTIFY);
     g_CvarTopdownCamera = CreateConVar("renown_topdown_camera", "1", "Enable the server-side Fortnite-style shoulder third-person camera; set to 0 for the normal TF2 view", FCVAR_NOTIFY);
     CreateRenownPlaylistConVars();
+    CreateRenownExtractionConVars();
+    CreateRenownEscortConVars();
+    CreateRenownTimerConVars();
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
@@ -61,10 +64,12 @@ void RenownMapStart()
     PrecacheRenownSounds();
     PrecacheRenownSeasonalModels();
     RenownReviveMapStart();
-    GetCurrentMap(g_CurrentMap, sizeof(g_CurrentMap));
+    GetRenownMapName(g_CurrentMap, sizeof(g_CurrentMap));
     InitializeRenownSpawnCache();
     RenownSpellsMapStart();
     RenownSkeletonsMapStart();
+    RenownExtractionMapStart();
+    RenownEscortMapStart();
     g_Wave = 0;
     g_TotalWaves = 0;
     g_RenownAotRuntime = false;
@@ -148,6 +153,7 @@ void CreateRenownTimers()
 {
     if (g_SyncTimer == null) g_SyncTimer = CreateTimer(120.0, Timer_RenownSync, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_HeartbeatTimer == null) g_HeartbeatTimer = CreateTimer(30.0, Timer_RenownHeartbeat, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_LiveTimer == null) g_LiveTimer = CreateTimer(5.0, Timer_RenownLive, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_RulesTimer == null) g_RulesTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ExpeditionRules, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_PressureTimer == null) g_PressureTimer = CreateTimer(1.0, Timer_ExpeditionPressure, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_ReviveTimer == null) g_ReviveTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ReviveMarkers, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -166,6 +172,7 @@ void ResetRenownMapTimerHandles()
     g_SpawnCacheTimer = null;
     g_SyncTimer = null;
     g_HeartbeatTimer = null;
+    g_LiveTimer = null;
     g_RulesTimer = null;
     g_VppAdsTimer = null;
     g_PressureTimer = null;
@@ -188,6 +195,11 @@ void KillRenownModeTimers()
     {
         KillTimer(g_HeartbeatTimer);
         g_HeartbeatTimer = null;
+    }
+    if (g_LiveTimer != null)
+    {
+        KillTimer(g_LiveTimer);
+        g_LiveTimer = null;
     }
     if (g_RulesTimer != null)
     {
@@ -244,6 +256,7 @@ public Action Timer_ExpeditionRules(Handle timer)
 {
     TickRenownTimePlayed();
     TickRenownHardcoreLock();
+    TickRenownExtraction();
     if (g_Mode != Mode_Expedition)
     {
         return Plugin_Continue;
@@ -639,7 +652,7 @@ bool IsMvMMap()
     if (g_CurrentMap[0] == '\0')
     {
         char map[PLATFORM_MAX_PATH];
-        GetCurrentMap(map, sizeof(map));
+        GetRenownMapName(map, sizeof(map));
         return StrContains(map, "mvm_", false) == 0;
     }
     return StrContains(g_CurrentMap, "mvm_", false) == 0;

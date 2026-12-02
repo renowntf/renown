@@ -3,7 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
 	clean: true,
 	deps: {
-		alwaysBundle: [/@renown\/.*/],
+		alwaysBundle: [/@renown\/.*/, "@amajorai/gamecloud"],
 		neverBundle: ["mongodb"],
 	},
 	entry: "./src/index.ts",

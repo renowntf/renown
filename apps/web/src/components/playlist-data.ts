@@ -17,6 +17,7 @@ import type {
 } from "@renown/game-data";
 import {
 	findMapById,
+	findWorkshopMap,
 	getPlaylistState,
 	getPlaylistStates,
 	isModifierId,
@@ -44,11 +45,13 @@ export const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
 export function mapHeroImage(mapId: string | undefined): string {
 	return (
 		(mapId ? MAP_HERO_IMAGE_URLS[mapId] : undefined) ??
+		// A Steam Workshop map shows the picture its author published.
+		(mapId ? findWorkshopMap(mapId)?.image : undefined) ??
 		"/assets/maps/mvm_mannworks.png"
 	);
 }
 
-export type ActivityStatus = "loading" | "ready" | "error";
+export type ActivityStatus = "loading" | "ready" | "error" | "offline";
 
 export const DEFAULT_PLAYLIST_ID: PlaylistId = "missions";
 
@@ -56,13 +59,14 @@ export const COUNTDOWN_PREFIX: Readonly<Record<PlaylistId, string>> = {
 	blitz: "New map in",
 	elite: "New rules in",
 	expeditions: "New maps in",
-	missions: "New routes in",
+	missions: "New missions in",
 };
 
 export const DIFFICULTY_LABELS: Readonly<Record<string, string>> = {
 	advanced: "Advanced",
 	expert: "Expert",
 	intermediate: "Intermediate",
+	nightmare: "Nightmare",
 	normal: "Normal",
 };
 
@@ -295,6 +299,46 @@ export function playerFacing(value: string): string {
 		.replace(/\bmvm_[a-z0-9_]+\b/gi, "this map")
 		.replace(/\bpopulation file\b/gi, "route")
 		.replace(/\bweapon lane\b/gi, "weapon slot");
+}
+
+// What a stat contract asks for, as a verb and the thing it counts.
+const STAT_GOALS: Readonly<Record<string, readonly [string, string]>> = {
+	assists: ["Get", "assists"],
+	backstabs: ["Land", "backstabs"],
+	bombResets: ["Force", "bomb resets"],
+	bossDamage: ["Deal", "boss damage"],
+	buildingsBuilt: ["Build", "buildings"],
+	buildingsDestroyed: ["Destroy", "robot buildings"],
+	captures: ["Make", "captures"],
+	creditsCollected: ["Collect", "credits"],
+	damage: ["Deal", "damage"],
+	damageTaken: ["Take", "damage"],
+	giantsKilled: ["Destroy", "giant robots"],
+	headshots: ["Land", "headshots"],
+	healing: ["Heal", "health"],
+	missionsCompleted: ["Finish", "missions"],
+	revives: ["Revive", "teammates"],
+	robotsKilled: ["Destroy", "robots"],
+	sentryBustersDestroyed: ["Destroy", "Sentry Busters"],
+	tanksDestroyed: ["Destroy", "tanks"],
+	wavesCleared: ["Clear", "waves"],
+};
+
+/** A season contract in plain words, such as "Destroy 250 robots". Other
+ * contracts keep the description they were written with. */
+export function objectiveLine(contract: ContractDefinition): string {
+	const goal = STAT_GOALS[contract.statKey];
+	if (contract.cadence !== "season" || !goal) {
+		return playerFacing(contract.description);
+	}
+	return `${goal[0]} ${contract.goal.toLocaleString("en-US")} ${goal[1]}`;
+}
+
+/** Progress on a contract with the thing it counts: "105 of 250 robots". */
+export function progressLine(contract: ContractDefinition): string {
+	const count = `${Math.min(contract.progress, contract.goal).toLocaleString("en-US")} of ${contract.goal.toLocaleString("en-US")}`;
+	const goal = STAT_GOALS[contract.statKey];
+	return contract.cadence === "season" && goal ? `${count} ${goal[1]}` : count;
 }
 
 export function cosmeticLabel(value: string): string {

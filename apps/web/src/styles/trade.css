@@ -1,0 +1,1137 @@
+/* ==========================================================================
+ * Items: the Mann Co. Trading Post and its counter.
+ *
+ * RED is always your side of a trade and BLU the other merc's, on the offer
+ * slips, on the counter and in the chat. A trade offer is a waybill: a paper
+ * slip with the two loads in dark wells and a rubber stamp once it is
+ * closed. The counter has your backpack on the left and the two trays on the
+ * right. A tray turns green when its merc is ready and gold when they have
+ * confirmed, the way Steam's trade window does.
+ * ========================================================================== */
+
+/* The count of offers that wait for you, on the Items switch. */
+.it-switch i.is-new {
+	color: #fff3e2;
+	background: var(--rn-red);
+}
+
+.it-switch .is-on i.is-new {
+	color: var(--rn-red-dark);
+	background: #fff3e2;
+}
+
+/* ---------- Item cells ---------- */
+
+.tr-cell {
+	padding: 5px;
+	border-color: var(--quality, #17120f);
+}
+
+.tr-cell--still {
+	background: radial-gradient(circle at 50% 40%, #54483e 0, #2a2420 68%);
+}
+
+.rn-app .tr-cell img {
+	width: 82%;
+}
+
+.tr-cell.is-empty {
+	border-color: #17120f;
+}
+
+.tr-cell__count {
+	position: absolute;
+	right: 6px;
+	bottom: 2px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-style: normal;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-shadow:
+		2px 2px 0 #17120f,
+		-1px -1px 0 #17120f,
+		1px -1px 0 #17120f,
+		-1px 1px 0 #17120f;
+	pointer-events: none;
+}
+
+button.tr-cell.is-spent {
+	cursor: default;
+	background: #2a2420;
+	border-color: #17120f;
+}
+
+.tr-cell.is-spent img {
+	opacity: 0.28;
+	filter: grayscale(1);
+}
+
+.tr-cell.is-spent .tr-cell__count {
+	opacity: 0.5;
+}
+
+.tr-cells {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.tr-cells .tr-cell {
+	width: 66px;
+}
+
+.tr-cells .tr-cell__count {
+	font-size: 15px;
+}
+
+.tr-none {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 66px;
+	color: #8b8073;
+	text-transform: uppercase;
+}
+
+/* ---------- A merc's face ---------- */
+
+.tr-face {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	background: linear-gradient(#7aa5c0, var(--rn-blu) 50%, var(--rn-blu-dark));
+	border: 2px solid #17120f;
+	border-radius: 10px;
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+
+.tr-face--red {
+	background: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+}
+
+.rn-app .tr-face img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 7px;
+}
+
+.tr-face b {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.tr-face i,
+.tp-find__key i {
+	width: 14px;
+	height: 14px;
+	background: #6f675c;
+	border: 2px solid #17120f;
+	border-radius: 50%;
+}
+
+.tr-face i {
+	position: absolute;
+	right: -5px;
+	bottom: -5px;
+}
+
+.tr-face i.is-on,
+.tp-find__key i.is-on {
+	background: #8fd44a;
+}
+
+/* ---------- The trading post ---------- */
+
+.tp {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 26px;
+}
+
+.tp-top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 18px 40px;
+	align-items: flex-end;
+	justify-content: space-between;
+}
+
+.tp-top h2,
+.td-head h2 {
+	margin: 4px 0 8px;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.rn-stub.tp-link {
+	display: flex;
+	gap: 6px 14px;
+	align-items: center;
+	padding: 10px 12px 10px 16px;
+	white-space: normal;
+	rotate: 0.8deg;
+}
+
+.tp-link b {
+	max-width: 300px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--rn-ink);
+	text-transform: none;
+	white-space: nowrap;
+}
+
+/* A notice across the page: an invite, a hold. */
+.tp-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 16px;
+	align-items: center;
+	padding: 14px 20px;
+	margin: 0;
+	color: #f2f6f8;
+	background:
+		var(--rn-stripes), linear-gradient(var(--rn-blu), var(--rn-blu-dark));
+	border-radius: 12px;
+	box-shadow: var(--rn-drop);
+}
+
+.tp-strip--red {
+	color: #fff3e2;
+	background:
+		var(--rn-stripes), linear-gradient(var(--rn-red), var(--rn-red-dark));
+}
+
+.tp-strip p {
+	flex: 1;
+	min-width: 200px;
+	margin: 0;
+}
+
+.tp-strip strong {
+	display: block;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.tp-strip span {
+	display: block;
+	margin-top: 5px;
+	font-size: 13px;
+}
+
+.tp-strip--red strong {
+	margin-right: 14px;
+}
+
+.tp-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 420px;
+	gap: 40px;
+	align-items: start;
+}
+
+.tp-offers,
+.tp-find {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+}
+
+.tp-offers .rn-rule,
+.tp-find .rn-rule {
+	margin: 0;
+}
+
+.tp-offers .rn-picks i {
+	padding: 3px 7px 1px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-style: normal;
+	line-height: 1;
+	text-shadow: none;
+	background: rgba(42, 39, 37, 0.16);
+	border-radius: 999px;
+}
+
+.tp-offers .rn-picks .is-on i {
+	background: rgba(0, 0, 0, 0.28);
+}
+
+/* ---------- An offer slip ---------- */
+
+.tp-slips {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
+	gap: 22px 20px;
+	align-items: start;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.tp-slip {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	padding: 16px 20px 20px;
+}
+
+.tp-slip.is-closed {
+	--cut-fill: linear-gradient(#e3d9be, #cfc4a6);
+}
+
+.tp-slip > header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: center;
+	padding-bottom: 10px;
+	border-bottom: 2px dashed rgba(42, 39, 37, 0.3);
+}
+
+.tp-slip__no {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.tp-slip > header time {
+	margin-left: auto;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.tp-slip__who,
+.tp-merc {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+
+.tp-slip__who p,
+.tp-merc p {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+.tp-slip__who b,
+.tp-merc b {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+.tp-slip__who small,
+.tp-merc small {
+	display: block;
+	margin-top: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.tp-slip__note {
+	padding: 2px 0 2px 12px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-ink);
+	border-left: 4px solid rgba(42, 39, 37, 0.3);
+}
+
+.tp-slip__note::before {
+	content: "\201C";
+}
+
+.tp-slip__note::after {
+	content: "\201D";
+}
+
+.tp-slip__sides {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+	margin-top: 6px;
+}
+
+/* A load: the items of one side, in a dark well with its label on the rim. */
+.tp-side {
+	position: relative;
+	padding: 20px 12px 11px;
+	background: #2a2420;
+	border-left: 6px solid var(--rn-red);
+	border-radius: 10px;
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.tp-side--blu {
+	border-left-color: var(--rn-blu);
+}
+
+.tp-side > .rn-tag {
+	position: absolute;
+	top: -9px;
+	left: 8px;
+}
+
+.rn-tag.tp-tag--blu {
+	color: #f2f6f8;
+	background: var(--rn-blu);
+}
+
+.rn-stamp.tp-slip__stamp {
+	flex: none;
+	margin: -2px 2px 0 0;
+	font-size: 20px;
+	color: var(--rn-ink-soft);
+	border-color: currentColor;
+	/* One transform: .rn-stamp sets its tilt with transform too. */
+	transform: rotate(5deg);
+}
+
+.rn-stamp.tp-slip__stamp.is-accepted {
+	color: var(--rn-green-dark);
+}
+
+.rn-stamp.tp-slip__stamp.is-declined,
+.rn-stamp.tp-slip__stamp.is-failed {
+	color: var(--rn-red);
+}
+
+.tp-slip > footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+}
+
+.tp-slip > footer span {
+	margin-right: auto;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.tp-slip__sure {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+	padding: 12px 12px 12px 14px;
+	border: 2px solid var(--rn-gold-dark);
+	border-radius: 10px;
+}
+
+.tp-slip__sure p {
+	flex: 1 1 220px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+/* Said plainly when a trade is one-sided, or has fallen through. */
+.td-warn {
+	padding: 9px 13px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-red-dark);
+	background: rgba(184, 56, 59, 0.13);
+	border-left: 5px solid var(--rn-red);
+	border-radius: 0 8px 8px 0;
+}
+
+.td .td-warn {
+	color: #f6d3c4;
+	background: rgba(184, 56, 59, 0.24);
+}
+
+/* ---------- Mercs to trade with ---------- */
+
+.tp-mercs {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 9px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.tp-merc {
+	gap: 10px;
+	padding: 8px 10px 8px 8px;
+	color: var(--rn-ink);
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	border-radius: 14px;
+	box-shadow:
+		var(--rn-bevel),
+		0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.tp-merc b {
+	font-size: 20px;
+	white-space: nowrap;
+}
+
+.tp-merc .rn-btn {
+	padding: 8px 11px 6px;
+	font-size: 16px;
+}
+
+.tp-find__key {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 0;
+	font-size: 12px;
+	color: var(--rn-muted);
+}
+
+/* ---------- How it works: shown when signed out or not open yet ---------- */
+
+.tp-how {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 20px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.tp-how .rn-stub {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+	padding: 16px 18px 16px;
+	white-space: normal;
+}
+
+.tp-how .rn-stub:nth-child(odd) {
+	rotate: -0.7deg;
+}
+
+.tp-how .rn-stub:nth-child(even) {
+	rotate: 0.6deg;
+}
+
+.tp-how strong {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.tp-how span {
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+	text-transform: none;
+}
+
+.tp-closed .rn-stamp {
+	margin-bottom: 10px;
+	color: var(--rn-gold);
+	border-color: var(--rn-gold);
+}
+
+/* ---------- The counter ---------- */
+
+.td {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 24px;
+}
+
+.td-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 22px;
+	align-items: center;
+}
+
+.td-head h2 {
+	margin-bottom: 0;
+}
+
+.td-head__note {
+	max-width: 400px;
+	margin: 0 0 0 auto;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+.td-body {
+	display: grid;
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+	gap: 34px;
+	align-items: start;
+}
+
+.td-shelf {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	padding: 18px;
+}
+
+.td-shelf h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.td-shelf__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+	gap: 7px;
+}
+
+.td-shelf__hint {
+	margin: 0;
+	font-size: 12px;
+	color: var(--rn-muted);
+}
+
+.td-shelf__none {
+	color: var(--rn-cream);
+}
+
+.td-counter {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+}
+
+.td-sides {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	gap: 10px;
+	align-items: center;
+}
+
+.rn-coin.td-swap {
+	z-index: 2;
+	width: 46px;
+	height: 46px;
+	margin: 0 -18px;
+	rotate: 90deg;
+}
+
+/* A tray: one side of the trade. */
+.td-tray {
+	--tray: var(--rn-red);
+	--tray-hi: #d95c50;
+	--tray-low: var(--rn-red-dark);
+	overflow: hidden;
+	background: #211c19;
+	border: 3px solid var(--tray-low);
+	border-radius: 16px;
+	box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5);
+	transition: border-color 200ms;
+}
+
+.td-tray--blu {
+	--tray: var(--rn-blu);
+	--tray-hi: #7aa5c0;
+	--tray-low: var(--rn-blu-dark);
+}
+
+.td-tray.is-ready {
+	--tray: var(--rn-green);
+	--tray-hi: #93bd50;
+	--tray-low: var(--rn-green-dark);
+}
+
+.td-tray.is-confirmed {
+	--tray: var(--rn-gold);
+	--tray-hi: #f6d264;
+	--tray-low: var(--rn-gold-dark);
+}
+
+.td-tray > header {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 8px 12px 8px 8px;
+	color: #fff3e2;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
+	background: linear-gradient(var(--tray-hi), var(--tray) 50%, var(--tray-low));
+	transition: background 200ms;
+}
+
+.td-tray.is-confirmed > header {
+	color: var(--rn-ink);
+	text-shadow: none;
+}
+
+.td-tray.is-away > header {
+	filter: saturate(0.45) brightness(0.8);
+}
+
+.td-tray .tr-face {
+	width: 38px;
+	height: 38px;
+	border-radius: 9px;
+}
+
+.td-tray .tr-face b {
+	font-size: 22px;
+}
+
+.td-tray > header p {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+.td-tray > header b {
+	display: block;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.td-tray > header small {
+	display: block;
+	margin-top: 3px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+	opacity: 0.9;
+}
+
+.td-tray__state,
+.td-tray__count {
+	flex: none;
+	padding: 6px 10px 3px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-shadow: none;
+	background: rgba(0, 0, 0, 0.28);
+	border-radius: 999px;
+}
+
+.td-tray.is-ready .td-tray__state {
+	color: var(--rn-green-dark);
+	background: #fff9e6;
+}
+
+.td-tray.is-confirmed .td-tray__state {
+	color: #fff3e2;
+	background: var(--rn-ink);
+}
+
+.td-tray__cells {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+	padding: 10px;
+}
+
+.td-tray.is-away .td-tray__cells {
+	opacity: 0.55;
+}
+
+/* The other merc just changed their side. */
+.td-tray.is-changed {
+	animation: td-changed 600ms steps(2, jump-none) 3;
+}
+
+@keyframes td-changed {
+	50% {
+		border-color: var(--rn-gold);
+		box-shadow:
+			0 0 0 4px var(--rn-gold),
+			0 5px 0 rgba(0, 0, 0, 0.5);
+	}
+}
+
+/* The stamp that lands across both trays. */
+.rn-stamp.td-done {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 4;
+	padding: 16px 26px 9px;
+	font-size: clamp(34px, 5vw, 58px);
+	color: var(--rn-green-dark);
+	white-space: nowrap;
+	outline-width: 2px;
+	outline-offset: -11px;
+	background: rgba(243, 233, 207, 0.95);
+	border: 5px solid currentColor;
+	border-radius: 14px;
+	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.45);
+	transform: translate(-50%, -50%) rotate(-7deg);
+	animation: td-done 420ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+@keyframes td-done {
+	from {
+		opacity: 0;
+		transform: translate(-50%, -50%) rotate(6deg) scale(2.6);
+	}
+
+	45% {
+		opacity: 1;
+	}
+}
+
+.td-act {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+
+.td-line {
+	padding-left: 12px;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--rn-cream);
+	border-left: 5px solid var(--rn-tan-dark);
+}
+
+.td-line--confirm {
+	color: #f6d264;
+	border-left-color: var(--rn-gold);
+}
+
+.td-line--locked {
+	color: #f3b98b;
+	border-left-color: var(--rn-orange);
+}
+
+.td-line--hold,
+.td-line--sent {
+	border-left-color: var(--rn-green);
+}
+
+.td-act__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.rn-btn.td-act__main {
+	flex: 1;
+	padding: 13px 22px 10px;
+	font-size: 30px;
+	border-radius: 11px;
+	box-shadow:
+		var(--rn-bevel),
+		0 6px 0 rgba(0, 0, 0, 0.55);
+}
+
+.rn-btn.td-act__main small {
+	font-size: 17px;
+}
+
+.rn-btn.td-act__main:disabled {
+	box-shadow: 0 6px 0 rgba(0, 0, 0, 0.55);
+}
+
+.td-note {
+	display: grid;
+	gap: 6px;
+}
+
+.td-note span {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.td-receipt {
+	display: grid;
+	gap: 10px;
+	padding: 14px 18px 16px;
+}
+
+.td-receipt .rn-eyebrow {
+	color: var(--rn-red-dark);
+}
+
+.td-receipt .tr-none {
+	line-height: 1.3;
+	color: var(--rn-ink-soft);
+}
+
+/* Chat reads like TF2's own: the name in its team colour, then the line. */
+.td-chat {
+	background: var(--rn-panel-deep);
+	border: 2px solid #17120f;
+	border-radius: 12px;
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.td-chat ol {
+	display: grid;
+	gap: 3px;
+	align-content: start;
+	height: 132px;
+	padding: 10px 14px;
+	margin: 0;
+	overflow-y: auto;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-cream);
+	list-style: none;
+	scrollbar-color: #6f675c transparent;
+}
+
+.td-chat li {
+	overflow-wrap: anywhere;
+}
+
+.td-chat li.is-system {
+	color: #9d927f;
+}
+
+.td-chat b.is-red {
+	color: #ff5b55;
+}
+
+.td-chat b.is-blu {
+	color: #99ccff;
+}
+
+.td-chat form {
+	display: flex;
+	gap: 8px;
+	padding: 8px;
+	border-top: 2px solid #17120f;
+}
+
+.td-chat .rn-input {
+	padding: 8px 12px 7px;
+	font-size: 14px;
+	border-radius: 7px;
+}
+
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 1180px) {
+	.tp-body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 34px;
+	}
+
+	.tp-mercs {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+	}
+
+	.td-body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 22px;
+	}
+
+	/* The trays come first, then the backpack to fill them from. */
+	.td-counter {
+		display: contents;
+	}
+
+	.td-sides {
+		order: 1;
+	}
+
+	.td-act {
+		order: 2;
+	}
+
+	.td-shelf {
+		order: 3;
+	}
+
+	.td-chat {
+		order: 4;
+	}
+
+	.td-head__note {
+		margin-left: 0;
+	}
+}
+
+@media (max-width: 760px) {
+	.tp-top h2,
+	.td-head h2 {
+		font-size: 28px;
+	}
+
+	.rn-stub.tp-link {
+		flex-wrap: wrap;
+		width: 100%;
+		rotate: none;
+	}
+
+	.tp-link b {
+		flex: 1 1 100%;
+		order: 2;
+		max-width: none;
+	}
+
+	.tp-link .rn-btn {
+		order: 3;
+		margin-left: auto;
+	}
+
+	.tp-how {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 14px;
+	}
+
+	.tp-strip .rn-btn {
+		flex: 1;
+	}
+
+	/* A name gets the whole row; the two buttons go under it. */
+	.tp-merc {
+		flex-wrap: wrap;
+		padding: 9px 10px 11px;
+	}
+
+	.tp-merc p {
+		flex-basis: calc(100% - 60px);
+	}
+
+	.tp-merc .rn-btn {
+		flex: 1;
+	}
+
+	.tp-slip {
+		padding: 14px 14px 18px;
+	}
+
+	.tp-slip > footer .rn-btn,
+	.tp-slip__sure .rn-btn {
+		flex: 1;
+	}
+
+	.tr-cells .tr-cell {
+		width: 58px;
+	}
+
+	.tr-none {
+		line-height: 58px;
+	}
+
+	.td-sides {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+		justify-items: center;
+	}
+
+	.td-tray {
+		width: 100%;
+	}
+
+	.rn-coin.td-swap {
+		margin: -12px 0;
+		rotate: none;
+	}
+
+	.td-shelf {
+		padding: 14px;
+	}
+
+	.td-shelf__grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	.rn-btn.td-act__main {
+		flex: 1 1 100%;
+		font-size: 26px;
+	}
+
+	.td-act__row .rn-btn:not(.td-act__main) {
+		flex: 1;
+	}
+
+	.td-head .rn-btn {
+		order: 2;
+		margin-left: auto;
+	}
+
+	.td-head__note {
+		order: 3;
+	}
+}
+
+/* No Shift key on a touch screen. */
+@media (hover: none) {
+	.td-shelf__hint span {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.td-tray.is-changed,
+	.rn-stamp.td-done {
+		animation: none;
+	}
+
+	.td-tray.is-changed {
+		border-color: var(--rn-gold);
+	}
+}

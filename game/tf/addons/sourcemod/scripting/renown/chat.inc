@@ -11,12 +11,18 @@
 //   {value}  numbers, rewards and names of things the player earned
 //   {error}  the reason something did not happen
 //   {reset}  back to the normal chat color
+//   {ahead}  a run timer split or time ahead of the one it is compared to
+//   {behind} a run timer split or time behind it
+//   {gold}   a new record
 // TF2 only applies color bytes when the message starts with one, so every
 // line starts with \x01 before the gold prefix.
 #define RENOWN_CHAT_PREFIX "\x01\x07D4A017[Renown]\x01 "
 #define RENOWN_CHAT_PLAIN_PREFIX "[Renown] "
 #define RENOWN_CHAT_VALUE "\x0799CC66"
 #define RENOWN_CHAT_ERROR "\x07FF6B5B"
+#define RENOWN_CHAT_AHEAD "\x0740FF60"
+#define RENOWN_CHAT_BEHIND "\x07FF4848"
+#define RENOWN_CHAT_GOLD "\x07FFD700"
 #define RENOWN_CHAT_RESET "\x01"
 #define RENOWN_CHAT_LENGTH 512
 
@@ -25,6 +31,9 @@ void RenownChatPrepareFormat(const char[] format, char[] prepared, int maxlen, b
     strcopy(prepared, maxlen, format);
     ReplaceString(prepared, maxlen, "{value}", colored ? RENOWN_CHAT_VALUE : "");
     ReplaceString(prepared, maxlen, "{error}", colored ? RENOWN_CHAT_ERROR : "");
+    ReplaceString(prepared, maxlen, "{ahead}", colored ? RENOWN_CHAT_AHEAD : "");
+    ReplaceString(prepared, maxlen, "{behind}", colored ? RENOWN_CHAT_BEHIND : "");
+    ReplaceString(prepared, maxlen, "{gold}", colored ? RENOWN_CHAT_GOLD : "");
     ReplaceString(prepared, maxlen, "{reset}", colored ? RENOWN_CHAT_RESET : "");
 }
 

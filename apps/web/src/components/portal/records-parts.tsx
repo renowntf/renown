@@ -1,0 +1,446 @@
+"use client";
+
+// Small parts every Records screen shares: links that stay inside the
+// portal, track chips, rank title tags, times, deltas, squads and the split
+// chart.
+
+import type {
+	TimerIndex,
+	TimerSquadMember,
+	TimerTrack,
+} from "@renown/game-data";
+import {
+	formatRunTime,
+	formatTimeDelta,
+	TIMER_TRACK_LABELS,
+} from "@renown/game-data";
+import {
+	type CSSProperties,
+	createContext,
+	type MouseEvent,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useState,
+} from "react";
+
+import { recordsHref, tierById, tierInk } from "../timer-view";
+import type { TimerLoad } from "../use-timer";
+import { EmptyState, Glyph, type GlyphName } from "./shared";
+
+/** Moves to another records address without leaving the portal. */
+export const RecordsNav = createContext<(href: string) => void>(() => {
+	// Outside the portal a link is an ordinary link.
+});
+
+/** The click handler of a records link. A plain click stays in the portal;
+ * a middle click or a modified click opens the address as usual. */
+function useRecordsClick(href: string) {
+	const navigate = useContext(RecordsNav);
+	return (event: MouseEvent<HTMLAnchorElement>) => {
+		if (
+			event.defaultPrevented ||
+			event.button !== 0 ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		) {
+			return;
+		}
+		event.preventDefault();
+		navigate(href);
+	};
+}
+
+/** A link to a records screen. */
+export function RecordsLink({
+	children,
+	className,
+	href,
+	label,
+}: {
+	children: ReactNode;
+	className?: string;
+	href: string;
+	label?: string;
+}) {
+	const open = useRecordsClick(href);
+	return (
+		<a aria-label={label} className={className} href={href} onClick={open}>
+			{children}
+		</a>
+	);
+}
+
+const TRACK_GLYPHS: Readonly<Record<TimerTrack, GlyphName>> = {
+	blitz: "blitz",
+	elite: "elite",
+	mission: "missions",
+};
+
+/** Full mission, Blitz or Elite Ops, with the playlist's own glyph. */
+export function TrackChip({ track }: { track: TimerTrack }) {
+	return (
+		<span className="rc-track" data-track={track}>
+			<Glyph name={TRACK_GLYPHS[track]} />
+			{TIMER_TRACK_LABELS[track]}
+		</span>
+	);
+}
+
+/** A rank title, drawn in its TF2 item quality colour. */
+export function TierTag({ tierId }: { tierId: string }) {
+	const tier = tierById(tierId);
+	return (
+		<span
+			className="rc-tier"
+			data-tier={tier.id}
+			style={
+				{
+					"--tier": tier.color,
+					"--tier-ink": tierInk(tier.color),
+				} as CSSProperties
+			}
+		>
+			{tier.label}
+		</span>
+	);
+}
+
+/** A time as a stopwatch shows it: the thousandths smaller than the rest. */
+export function RunTime({ ms }: { ms: number }) {
+	const text = formatRunTime(ms);
+	const dot = text.lastIndexOf(".");
+	return (
+		<span className="rc-time">
+			{text.slice(0, dot)}
+			<span className="rc-time__ms">{text.slice(dot)}</span>
+		</span>
+	);
+}
+
+/** A time that winds up from zero once, when it first shows. Still for
+ * anyone who asked for less motion. */
+export function RollTime({ ms }: { ms: number }) {
+	const [shown, setShown] = useState(ms);
+	useEffect(() => {
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			setShown(ms);
+			return;
+		}
+		const length = 1100;
+		let frame = 0;
+		let start = 0;
+		const tick = (at: number) => {
+			start ||= at;
+			const part = Math.min(1, (at - start) / length);
+			// Fast at first, slowing into the last thousandths.
+			setShown(Math.round(ms * (1 - (1 - part) ** 4)));
+			if (part < 1) {
+				frame = requestAnimationFrame(tick);
+			}
+		};
+		frame = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(frame);
+	}, [ms]);
+	return (
+		<span aria-label={formatRunTime(ms)} role="img">
+			<span aria-hidden="true">
+				<RunTime ms={shown} />
+			</span>
+		</span>
+	);
+}
+
+/** Ahead in green, behind in red, even in plain ink. */
+export function Delta({ ms }: { ms: number | null }) {
+	if (ms === null) {
+		return <span className="rc-delta">None</span>;
+	}
+	let sign = "even";
+	if (ms < 0) {
+		sign = "ahead";
+	} else if (ms > 0) {
+		sign = "behind";
+	}
+	return (
+		<span className="rc-delta" data-sign={sign}>
+			{formatTimeDelta(ms)}
+		</span>
+	);
+}
+
+/** The place on a board, as the coin every ranked row hangs from. Gold,
+ * silver and bronze for the first three. */
+export function PlaceCoin({ place }: { place: number }) {
+	return (
+		<span className="rn-row__pos" data-rank={place}>
+			{place}
+		</span>
+	);
+}
+
+/** The squad of a run: names, with mercs who joined late marked. */
+export function SquadNames({
+	linked = false,
+	squad,
+	you,
+}: {
+	linked?: boolean;
+	squad: readonly TimerSquadMember[];
+	you?: string | null;
+}) {
+	const finishers = squad.filter((member) => member.fromStart);
+	const late = squad.length - finishers.length;
+	return (
+		<span className="rc-squad">
+			{finishers.map((member, index) => (
+				<span
+					className={member.steamId === you ? "is-you" : undefined}
+					key={member.steamId}
+				>
+					{index > 0 ? ", " : null}
+					{linked ? (
+						<RecordsLink
+							href={recordsHref({ kind: "player", steamId: member.steamId })}
+						>
+							{member.displayName}
+						</RecordsLink>
+					) : (
+						member.displayName
+					)}
+				</span>
+			))}
+			{finishers.length === 0 ? "Unknown squad" : null}
+			{late > 0 ? <em> +{late} joined late</em> : null}
+		</span>
+	);
+}
+
+/** The running gap to the record, wave by wave: above the line is ahead
+ * (green), below is behind (red). */
+export function DeltaChart({
+	deltas,
+	startWave,
+}: {
+	deltas: readonly (number | null)[];
+	startWave: number;
+}) {
+	const points = deltas.flatMap((delta, index) =>
+		delta === null ? [] : [{ delta, wave: startWave + index }]
+	);
+	if (points.length === 0) {
+		return null;
+	}
+	const width = 360;
+	const height = 150;
+	const padX = 26;
+	const padTop = 24;
+	const padBottom = 26;
+	// The scale runs from the furthest ahead to the furthest behind, with
+	// the record's line always in view.
+	const ahead = Math.max(0, ...points.map((point) => -point.delta));
+	const behind = Math.max(0, ...points.map((point) => point.delta));
+	const span = Math.max(1000, ahead + behind);
+	const scale = (height - padTop - padBottom) / span;
+	const zero = padTop + ahead * scale;
+	const step = points.length > 1 ? (width - padX * 2) / (points.length - 1) : 0;
+	const coords = points.map((point, index) => ({
+		...point,
+		x: points.length > 1 ? padX + index * step : width / 2,
+		y: zero + point.delta * scale,
+	}));
+	const line = coords.map((point) => `${point.x},${point.y}`).join(" ");
+	const [first] = coords;
+	const last = coords.at(-1);
+	const area =
+		first && last ? `${first.x},${zero} ${line} ${last.x},${zero}` : "";
+	const worst = points.reduce((most, point) =>
+		Math.abs(point.delta) > Math.abs(most.delta) ? point : most
+	);
+	return (
+		<figure className="rc-chart">
+			<svg
+				aria-label={`Gap to the record by wave. Largest gap ${formatTimeDelta(worst.delta)} at wave ${worst.wave}.`}
+				role="img"
+				viewBox={`0 0 ${width} ${height}`}
+			>
+				<defs>
+					<clipPath id="rc-chart-ahead">
+						<rect height={zero} width={width} x="0" y="0" />
+					</clipPath>
+					<clipPath id="rc-chart-behind">
+						<rect height={height - zero} width={width} x="0" y={zero} />
+					</clipPath>
+				</defs>
+				{ahead > 0 ? (
+					<text className="rc-chart__note" x="4" y="14">
+						Ahead {formatTimeDelta(-ahead)}
+					</text>
+				) : null}
+				{behind > 0 ? (
+					<text className="rc-chart__note" x="4" y={height - padBottom - 4}>
+						Behind {formatTimeDelta(behind)}
+					</text>
+				) : null}
+				<polygon
+					className="rc-chart__ahead"
+					clipPath="url(#rc-chart-ahead)"
+					points={area}
+				/>
+				<polygon
+					className="rc-chart__behind"
+					clipPath="url(#rc-chart-behind)"
+					points={area}
+				/>
+				<line
+					className="rc-chart__zero"
+					x1={padX - 10}
+					x2={width - padX + 10}
+					y1={zero}
+					y2={zero}
+				/>
+				<polyline className="rc-chart__line" points={line} />
+				{coords.map((point) => {
+					let sign = "even";
+					if (point.delta < 0) {
+						sign = "ahead";
+					} else if (point.delta > 0) {
+						sign = "behind";
+					}
+					return (
+						<g key={point.wave}>
+							<circle
+								className="rc-chart__dot"
+								cx={point.x}
+								cy={point.y}
+								data-sign={sign}
+								r="5"
+							/>
+							<text
+								className="rc-chart__wave"
+								textAnchor="middle"
+								x={point.x}
+								y={height - 6}
+							>
+								{point.wave}
+							</text>
+						</g>
+					);
+				})}
+			</svg>
+			<figcaption>Gap to the record after each wave</figcaption>
+		</figure>
+	);
+}
+
+/** Shown while a records answer is on its way. */
+export function RecordsLoading() {
+	return (
+		<div aria-live="polite" className="rn-empty" role="status">
+			<strong>Opening the record books</strong>
+			<small>One moment.</small>
+		</div>
+	);
+}
+
+export interface RecordsShared {
+	authenticated: boolean;
+	index: TimerLoad<TimerIndex> & { previous: TimerIndex | null };
+	/** The signed-in merc's Steam id, when the site knows it. */
+	mySteamId: string | null;
+	now: number;
+	/** The current season id: the API's, or the site's own before it answers. */
+	seasonId: string;
+}
+
+/** What a records screen says when the API has no records to give. */
+export function RecordsUnavailable({
+	status,
+}: {
+	status: "error" | "missing" | "offline";
+}) {
+	if (status === "offline") {
+		return (
+			<EmptyState title="Records need a connection">
+				You are offline. The record books open again when you are back.
+			</EmptyState>
+		);
+	}
+	if (status === "error") {
+		return (
+			<EmptyState title="The record books did not open">
+				The records desk did not answer. Try again in a minute.
+			</EmptyState>
+		);
+	}
+	return (
+		<EmptyState title="Records open with the first servers">
+			Every timed mission clear will land here: world records, season records
+			and personal bests, to the millisecond.
+		</EmptyState>
+	);
+}
+
+/** A tab or a switch that is a link, so each choice has its own address. */
+export function RecordsTab({
+	href,
+	label,
+	on,
+}: {
+	href: string;
+	label: string;
+	on: boolean;
+}) {
+	const open = useRecordsClick(href);
+	return (
+		<a
+			aria-selected={on}
+			className={on ? "rc-pick is-on" : "rc-pick"}
+			href={href}
+			onClick={open}
+			role="tab"
+		>
+			{label}
+		</a>
+	);
+}
+
+/** Previous and next page, with where you are. */
+export function Pager({
+	onPage,
+	page,
+	pages,
+}: {
+	onPage: (page: number) => void;
+	page: number;
+	pages: number;
+}) {
+	if (pages <= 1) {
+		return null;
+	}
+	return (
+		<nav aria-label="Pages" className="rc-pager">
+			<button
+				className="rn-btn rn-btn--sm"
+				disabled={page <= 1}
+				onClick={() => onPage(page - 1)}
+				type="button"
+			>
+				Previous
+			</button>
+			<span>
+				Page {page} of {pages}
+			</span>
+			<button
+				className="rn-btn rn-btn--sm"
+				disabled={page >= pages}
+				onClick={() => onPage(page + 1)}
+				type="button"
+			>
+				Next
+			</button>
+		</nav>
+	);
+}

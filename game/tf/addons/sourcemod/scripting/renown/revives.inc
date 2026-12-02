@@ -208,6 +208,7 @@ public Action Timer_ReviveMarkers(Handle timer)
                     StopReviveBeam(record);
                     g_ReviveMarkers.Erase(record);
                     CleanupReviveMarker(owner, marker, false);
+                    OnRenownHaulRevived(owner);
                     NotifyRenownRevive(owner, helpers, helperCount);
                 }
                 continue;
@@ -776,6 +777,7 @@ void RevivePlayerAtMarker(int owner, int marker, int helpers[MAXPLAYERS + 1], in
     GetEntPropVector(marker, Prop_Send, "m_vecOrigin", origin);
     g_RespawnAtGrave[owner] = false;
     CleanupReviveMarker(owner, marker, false);
+    OnRenownHaulRevived(owner);
     TF2_RespawnPlayer(owner);
     TeleportEntity(owner, origin, NULL_VECTOR, NULL_VECTOR);
 

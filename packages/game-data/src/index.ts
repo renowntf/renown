@@ -1,10 +1,34 @@
+import type { ClassMasterySnapshot } from "./class-mastery";
 import type { MvmMissionDefinition } from "./mvm-missions";
 import {
 	MVM_MAP_CONTRACTS,
 	MVM_MISSION_CONTRACTS,
 	MVM_MISSIONS,
 } from "./mvm-missions";
+import {
+	enabledWorkshopMissions,
+	findWorkshopMap,
+	WORKSHOP_MISSIONS,
+	withWorkshopContracts,
+	workshopCredit,
+} from "./workshop";
 
+export * from "./achievement-progress";
+export * from "./achievements";
+export * from "./class-mastery";
+export * from "./class-mastery-contracts";
+export * from "./collector-level";
+export * from "./contract-points";
+export * from "./debrief";
+export * from "./live-match";
+export * from "./mvm-robots";
+export * from "./party";
+export * from "./recruitment";
+export * from "./robot-log";
+export * from "./showcase";
+export * from "./timer";
+export * from "./trading";
+export * from "./workshop";
 export {
 	MVM_MAP_CONTRACTS,
 	MVM_MISSION_CONTRACTS,
@@ -57,7 +81,12 @@ export type StatKey =
 	| "timePlayedSeconds"
 	| "bestWave"
 	| "missionsCompleted"
-	| "ducksEarned";
+	| "ducksEarned"
+	// Extraction (Expeditions): times extracted, bonus XP taken out in total,
+	// and the largest haul taken out at once.
+	| "extractions"
+	| "haulBanked"
+	| "bestHaul";
 
 export type RenownEventName =
 	| "player_death"
@@ -201,6 +230,12 @@ export interface ProfileSnapshot {
 	spellTokens: readonly SpellId[];
 	statDisplays: readonly ProfileStatDisplay[];
 	title: string;
+	/**
+	 * Upgrade tokens the player holds, as the game server last reported them.
+	 * The key is `class:<tier>:<class>` or `weapon:<tier>:<slot>`, for example
+	 * `class:freelance:soldier`. Only tokens the player has are listed.
+	 */
+	tokens: Readonly<Record<string, number>>;
 }
 
 export interface ActivityServer {
@@ -285,6 +320,10 @@ export interface ContractDefinition {
 	mapId: string;
 	mission?: string;
 	mode: GameModeId;
+	/** Set on a bonus objective: the id of its contract. */
+	parent?: string;
+	/** What one count adds. Default 1. */
+	points?: number;
 	progress: number;
 	reward: ContractReward;
 	statKey: StatKey;
@@ -422,6 +461,8 @@ export interface AdminContractDefinition {
 	masteryLevel?: number;
 	mission?: string;
 	mode?: GameModeId | "any";
+	parent?: string;
+	points?: number;
 	progress?: number;
 	reward?: ContractReward;
 	rewards?: ContractReward;
@@ -483,6 +524,8 @@ export interface WeeklyRotation {
 
 export interface PortalSnapshot {
 	activity: readonly ActivityServer[];
+	/** The signed-in merc's class mastery ranks. Absent until the API sends it. */
+	classMastery?: ClassMasterySnapshot;
 	aotRoutes: readonly AotRouteDefinition[];
 	botTiers: readonly BotTierDefinition[];
 	dailyExpeditions: readonly DailyRotation[];
@@ -507,6 +550,12 @@ export interface PortalSnapshot {
 	seasonPassRewards: readonly SeasonPassReward[];
 	shopItems: readonly ShopItem[];
 	spellShop: readonly SpellShopItem[];
+	/**
+	 * Whether the website can sell spell imprints. False where the game
+	 * server is the only place that keeps the Spell Shard balance: there the
+	 * Store lists the spells and their cost, and they are bought in the game.
+	 */
+	webSpellPurchases: boolean;
 	spells: readonly SpellDefinition[];
 	today: DailyRotation;
 	tokenCatalog: readonly TokenDefinition[];
@@ -1528,6 +1577,14 @@ export const MASTERY_CONTRACTS: readonly MasteryContractDefinition[] = (
 	weaponName,
 })) as readonly MasteryContractDefinition[];
 
+/**
+ * The offers that are on sale. An offer goes on this list only when its Polar
+ * product exists and the game hands over what was paid for. None does yet, so
+ * the store sells nothing: a shelf of things nobody can receive is not shown.
+ */
+export const SHOP_ITEMS_ON_SALE: ReadonlySet<string> = new Set();
+
+/** Every offer Renown plans to sell. See `SHOP_ITEMS_ON_SALE` for what is sold. */
 export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
 		badge: "BEST VALUE",
@@ -1962,6 +2019,7 @@ export const DEFAULT_PROFILE: ProfileSnapshot = {
 		},
 	],
 	title: "Recruit",
+	tokens: {},
 };
 export const DEFAULT_ACTIVITY: readonly ActivityServer[] = [];
 export const DEFAULT_RUNS: readonly RunSession[] = [];
@@ -2012,7 +2070,11 @@ function resolveAdminConfig(
 	return {
 		...base,
 		...config,
-		contracts: config?.contracts ?? base.contracts,
+		contracts: withWorkshopContracts(
+			config?.contracts ?? base.contracts,
+			config?.enabledMapIds ?? base.enabledMapIds,
+			config?.enabledMissionIds ?? base.enabledMissionIds
+		),
 		duckPassRewards: config?.duckPassRewards ?? base.duckPassRewards,
 		enabledAotRouteIds: config?.enabledAotRouteIds ?? base.enabledAotRouteIds,
 		enabledMapIds: config?.enabledMapIds ?? base.enabledMapIds,
@@ -2083,9 +2145,12 @@ function configuredRotationCandidates(
 ): readonly RotationCandidate[] {
 	const mapIds = new Set(config.enabledMapIds);
 	const missionIds = new Set(config.enabledMissionIds);
-	const stock = MVM_MISSIONS.filter(
-		(mission) => mapIds.has(mission.mapId) && missionIds.has(mission.popfile)
-	).map((mission) => ({ kind: "stock" as const, mission }));
+	const stock = [
+		...MVM_MISSIONS.filter(
+			(mission) => mapIds.has(mission.mapId) && missionIds.has(mission.popfile)
+		),
+		...enabledWorkshopMissions(config.enabledMapIds, config.enabledMissionIds),
+	].map((mission) => ({ kind: "stock" as const, mission }));
 	const aot = configuredAotRoutes(config).map((route) => ({
 		kind: "aot" as const,
 		route,
@@ -2133,6 +2198,8 @@ export function normalizeAdminContract(
 		mapId: mapId === "*" ? "any" : mapId,
 		mission: entry.mission,
 		mode: entry.mode === "any" || !entry.mode ? "rift" : entry.mode,
+		...(entry.parent ? { parent: entry.parent } : {}),
+		...(entry.points === undefined ? {} : { points: entry.points }),
 		progress: Math.max(0, entry.progress ?? 0),
 		reward,
 		statKey: entry.statKey ?? "kills",
@@ -2186,6 +2253,7 @@ function configuredStockContract(
 	const contracts = config.contracts.map(normalizeAdminContract);
 	const contract = contracts.find(
 		(entry) =>
+			!entry.parent &&
 			entry.mapId === mission.mapId &&
 			(entry.mode === mode || entry.mode === "rift") &&
 			(entry.mission === mission.popfile ||
@@ -2216,7 +2284,44 @@ function configuredStockContract(
 }
 
 export function findMapById(mapId: string): MapDefinition | undefined {
-	return MAPS.find((map) => map.id === mapId);
+	const map = MAPS.find((entry) => entry.id === mapId);
+	if (map) {
+		return map;
+	}
+	const workshop = findWorkshopMap(mapId);
+	return workshop
+		? {
+				id: workshop.id,
+				label: workshop.label,
+				modes: ["rift", "expedition"],
+				origin: "Steam Workshop",
+				source: "workshop",
+				threat: workshopCredit(workshop.authors),
+			}
+		: undefined;
+}
+
+const RUN_MISSION_WAVES: ReadonlyMap<string, number> = new Map(
+	[
+		...MVM_MISSIONS,
+		...WORKSHOP_MISSIONS,
+		...AOT_ROUTES.map((route) => ({
+			popfile: route.popfile,
+			waves: route.waves,
+		})),
+	].map((mission): [string, number] => [
+		mission.popfile.toLowerCase().replaceAll(/[^a-z0-9_-]/g, "-"),
+		mission.waves,
+	])
+);
+
+/**
+ * How many waves the mission behind a run has, or undefined for a mission
+ * outside the catalogs. A game server reports the population file name with
+ * every character outside a-z, 0-9, "_" and "-" turned into "-".
+ */
+export function findMissionWaves(runMissionId: string): number | undefined {
+	return RUN_MISSION_WAVES.get(runMissionId.toLowerCase());
 }
 
 export function getDailyMapCycle(): readonly MapDefinition[] {
@@ -2460,7 +2565,7 @@ export function getPortalSnapshot(
 	const activeAotRoutes = configuredAotRoutes(resolved);
 	const enabledMaps = new Set(resolved.enabledMapIds);
 	const enabledMissions = new Set(resolved.enabledMissionIds);
-	const missionCatalog = MVM_MISSIONS.filter(
+	const missionCatalog = [...MVM_MISSIONS, ...WORKSHOP_MISSIONS].filter(
 		(mission) =>
 			enabledMaps.has(mission.mapId) && enabledMissions.has(mission.popfile)
 	);
@@ -2496,9 +2601,10 @@ export function getPortalSnapshot(
 		seasonalTheme: getSeasonalTheme(date),
 		seasonContracts: resolved.seasonContracts.map(normalizeSeasonContract),
 		seasonPassRewards: resolved.seasonPassRewards,
-		shopItems: SHOP_ITEMS,
+		shopItems: SHOP_ITEMS.filter((item) => SHOP_ITEMS_ON_SALE.has(item.slug)),
 		spellShop: SPELL_SHOP_ITEMS,
 		spells: SPELLS,
+		webSpellPurchases: false,
 		today: dailyExpeditions[0] ?? getDailyRotation(date),
 		tokenCatalog: TOKEN_CATALOG,
 		tokenRecipes: TOKEN_RECIPES,
@@ -2541,6 +2647,21 @@ const STAR_TIME_THRESHOLDS: Readonly<
 	mvm_mannworks: [1800, 1500, 1260, 1080, 900],
 	pl_upward: [1800, 1500, 1260, 1080, 900],
 };
+
+/**
+ * The clear time each star needs on a mission, in seconds, from one star to
+ * five: the same thresholds `calculateRunStars` uses, scaled to its waves.
+ */
+export function starParSeconds(
+	mapId: string,
+	waves: number
+): readonly number[] {
+	const thresholds = STAR_TIME_THRESHOLDS[mapId] ?? [
+		2100, 1800, 1500, 1260, 1080,
+	];
+	const scale = Math.max(1, waves) / 8;
+	return thresholds.map((seconds) => Math.round(seconds * scale));
+}
 
 export function calculateRunStars(
 	mapId: string,
@@ -2613,6 +2734,7 @@ export function ducksFromStars(stars: number): number {
 export const DEFAULT_STATS: PlayerStats = {
 	assists: 0,
 	backstabs: 0,
+	bestHaul: 0,
 	bestWave: 0,
 	bombResets: 0,
 	bossDamage: 0,
@@ -2624,7 +2746,9 @@ export const DEFAULT_STATS: PlayerStats = {
 	damageTaken: 0,
 	deaths: 0,
 	ducksEarned: 0,
+	extractions: 0,
 	giantsKilled: 0,
+	haulBanked: 0,
 	headshots: 0,
 	healing: 0,
 	kills: 0,
@@ -2710,6 +2834,11 @@ export interface PlaylistDefinition {
 	rules: readonly string[];
 	slotHours: number;
 	tagline: string;
+	/**
+	 * What this playlist does that normal Mann vs. Machine does not, in a few
+	 * short lines for players who know stock MvM. Only what the game does now.
+	 */
+	versusStock: readonly string[];
 	xpMultiplier: number;
 }
 
@@ -2726,6 +2855,8 @@ export interface PlaylistEntry {
 	subtitle: string;
 	title: string;
 	waves: number | null;
+	/** Set for a Steam Workshop map: the game server loads it by this id. */
+	workshopId: string | null;
 }
 
 export interface PlaylistWindow {
@@ -2799,7 +2930,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 	{
 		accent: "red",
 		cadence: "weekly",
-		cadenceLabel: "New routes every Tuesday",
+		cadenceLabel: "New missions every Tuesday",
 		description:
 			"Full MvM missions. Hold the hatch through every wave, beat the boss wave and race the clock for five stars.",
 		durationLabel: "35-50 min",
@@ -2814,7 +2945,12 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 			"Credits are Renown XP",
 		],
 		slotHours: 0,
-		tagline: "Five routes a week",
+		tagline: "Five missions a week",
+		versusStock: [
+			"Up to 10 mercs on the team, not 6",
+			"Some robots roll a threat grade: bigger, tougher, and dropped in away from the robot spawn",
+			"Your clear time earns up to five stars",
+		],
 		xpMultiplier: 1,
 	},
 	{
@@ -2836,6 +2972,11 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		],
 		slotHours: 0,
 		tagline: "How deep can you go?",
+		versusStock: [
+			"No bomb and no hatch: the waves never stop, so there is no win, only how far you get",
+			"Unlimited ammo, and health comes back after a few seconds out of combat",
+			"Every 3 waves a RED Teleporter opens: bank your haul as XP, or risk it for more",
+		],
 		xpMultiplier: 1,
 	},
 	{
@@ -2857,6 +2998,11 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		],
 		slotHours: 2,
 		tagline: "Quick play",
+		versusStock: [
+			"Skips the early waves: you start at the last three, boss included",
+			"Starting cash is already in hand, so you upgrade before the first robot",
+			"One modifier changes the rules, such as Low Gravity or Glass Cannon",
+		],
 		xpMultiplier: 1.25,
 	},
 	{
@@ -2864,7 +3010,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		cadence: "daily",
 		cadenceLabel: "New modifiers every day",
 		description:
-			"Advanced and Expert missions with two daily modifiers stacked on top. The hardest thing on the board, and it pays 1.5x XP.",
+			"Advanced, Expert and Nightmare missions with two daily modifiers stacked on top. The hardest thing on the board, and it pays 1.5x XP.",
 		durationLabel: "40-60 min",
 		id: "elite",
 		label: "Elite Ops",
@@ -2872,12 +3018,17 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		minPlayers: 3,
 		mode: "rift",
 		rules: [
-			"Advanced and Expert missions only",
+			"Advanced, Expert and Nightmare missions only",
 			"Two modifiers, new every day",
 			"1.5x Renown XP",
 		],
 		slotHours: 0,
 		tagline: "For full squads",
+		versusStock: [
+			"Advanced, Expert and Nightmare missions only, Ghost Town included",
+			"Two modifiers stacked, new every day; Hardcore turns off grave revives",
+			"Needs at least 3 mercs and pays 1.5x XP",
+		],
 		xpMultiplier: 1.5,
 	},
 ];
@@ -3011,6 +3162,7 @@ function playlistEntry(
 		subtitle,
 		title: mode === "expedition" ? mapLabel : candidateTitle(candidate),
 		waves,
+		workshopId: findWorkshopMap(mapId)?.workshopId ?? null,
 	};
 }
 
@@ -3114,7 +3266,9 @@ function playlistWindowAt(
 			(candidate) =>
 				candidate.kind === "stock" &&
 				(candidate.mission.difficulty === "advanced" ||
-					candidate.mission.difficulty === "expert")
+					candidate.mission.difficulty === "expert" ||
+					// Ghost Town's Caliginous Caper: one 911-robot wave.
+					candidate.mission.difficulty === "nightmare")
 		);
 		const usable = hard.length > 0 ? hard : candidates;
 		entries = pickDistinctCandidates(usable, weeklyIndex(startsAt) * 3, 3).map(
@@ -3196,4 +3350,80 @@ export function getPlaylistNextMap(
 		windowEndsAt: state.current.endsAt,
 		xpMultiplier: state.playlist.xpMultiplier * doubled,
 	};
+}
+
+/* -------------------------------------------------------------------------- */
+/* Lobby and queue                                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * What the queue is doing for one player.
+ * - `searching`: waiting for a slot on a live server.
+ * - `starting`: a server is being started for the playlist.
+ * - `ready`: a slot is held for the player, who can join now.
+ */
+export type QueueStage = "searching" | "starting" | "ready";
+
+/**
+ * Whether servers can be started on demand for a playlist.
+ * - `off`: this deployment cannot start servers.
+ * - `idle`: a server can be started when a player queues.
+ * - `starting`: a server is on its way up.
+ * - `busy`: every on-demand server is already in use.
+ */
+export type FleetState = "off" | "idle" | "starting" | "busy";
+
+/** The slot the queue holds for a player on a live server. */
+export interface QueueMatch {
+	connectAddress: string;
+	/** After this time the slot goes to the next player in the queue. */
+	expiresAt: string;
+	label: string;
+	serverId: string;
+}
+
+export interface QueueTicket {
+	/** Seconds until a starting server should be up; null when unknown. */
+	etaSeconds: number | null;
+	joinedAt: string;
+	match: QueueMatch | null;
+	/** Display names of the mercs waiting on this playlist, oldest first. */
+	mercs: readonly string[];
+	playlistId: PlaylistId;
+	/** The player's place in the playlist queue, starting at 1. */
+	position: number;
+	stage: QueueStage;
+}
+
+/** One playlist as the lobby shows it to every visitor. */
+export interface LobbyPlaylist {
+	/** Seconds until a starting server should be up; null when unknown. */
+	etaSeconds: number | null;
+	fleet: FleetState;
+	/** Open slots across the live servers of the playlist. */
+	openSlots: number;
+	playlistId: PlaylistId;
+	/** Mercs waiting in the queue, not counting those with a held slot. */
+	queued: number;
+	/** Live servers on the playlist, full ones included. */
+	servers: number;
+}
+
+export interface LobbyState {
+	generatedAt: string;
+	playlists: readonly LobbyPlaylist[];
+}
+
+/** The answer of every queue endpoint: the lobby and the caller's ticket. */
+export interface QueueStatus {
+	lobby: LobbyState;
+	ticket: QueueTicket | null;
+}
+
+/**
+ * Whether a player can queue for a playlist: there is a live server to wait
+ * for, or one can be started. Otherwise a queue would never end.
+ */
+export function canQueue(playlist: LobbyPlaylist): boolean {
+	return playlist.servers > 0 || playlist.fleet !== "off";
 }

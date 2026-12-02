@@ -1,0 +1,308 @@
+{
+	"maps": [
+		{
+			"workshopId": "512422248",
+			"addedIn": "season-0",
+			"label": "Area 52",
+			"missions": {
+				"link": "https://drive.google.com/file/d/1zNmdwbsgkegibgpUHyuVhmzCJMlsB_Yf/view?usp=sharing",
+				"licence": "Workshop page: \"DOWNLOAD THE MAP AND ALL MISSIONS + RESOURCES HERE\""
+			}
+		},
+		{
+			"workshopId": "947749085",
+			"addedIn": "season-0",
+			"label": "Waterfront",
+			"missions": {
+				"link": "https://drive.google.com/file/d/1tZpwpSpKHYO6jNMBrhG99Untpl6pu8ch/view?usp=drive_link",
+				"licence": "Workshop page: \"DOWNLOAD THE MAP AND MISSIONS HERE\"",
+				"notes": {
+					"mvm_waterfront_rc4": {
+						"name": "Aquatic Assault",
+						"author": "Pluto"
+					},
+					"mvm_waterfront_rc4_intermediate1": {
+						"name": "Biological Bombardment",
+						"author": "signalmax"
+					},
+					"mvm_waterfront_rc4_advanced1": {
+						"name": "Lakeside Blitz",
+						"author": "signalmax"
+					},
+					"mvm_waterfront_rc4_advanced2": {
+						"name": "Watershed Waylay",
+						"author": "Swordstone"
+					},
+					"mvm_waterfront_rc4_advanced3": {
+						"name": "Short Circuit",
+						"author": "Slimeakku"
+					},
+					"mvm_waterfront_rc4_expert1": {
+						"name": "Wild Wires",
+						"author": "Mo_"
+					}
+				}
+			}
+		},
+		{
+			"workshopId": "454195144",
+			"addedIn": "season-0",
+			"label": "Underground",
+			"missions": {
+				"link": "https://drive.google.com/file/d/1l6N3xFwkXfXjohN-dCJTGNFC2RfgPXOT/view?usp=sharing",
+				"licence": "Workshop page: \"DOWNLOAD THE MAP AND ALL MISSIONS + RESOURCES HERE\""
+			}
+		},
+		{
+			"workshopId": "792857459",
+			"addedIn": "season-0",
+			"label": "Metro",
+			"missions": {
+				"link": "https://drive.google.com/file/d/1I6aweeXSBwS7A3x6eBH1ZfiYXbkvZh0m/view?usp=drive_link",
+				"licence": "Workshop page: \"DOWNLOAD THE MAP AND MISSIONS HERE\"",
+				"notes": {
+					"mvm_metro_rc4": {
+						"name": "Back-alley Burnout",
+						"author": "Lamiiku"
+					},
+					"mvm_metro_rc4_intermediate1": {
+						"name": "Synthwave Showdown",
+						"author": "signalmax"
+					},
+					"mvm_metro_rc4_advanced1": {
+						"name": "Neon Nightmares",
+						"author": "Lamiiku"
+					},
+					"mvm_metro_rc4_advanced2": {
+						"name": "Synthetic Synthwave",
+						"author": "Retrowave"
+					}
+				}
+			}
+		},
+		{
+			"workshopId": "546248385",
+			"addedIn": "season-0",
+			"label": "Meltdown",
+			"missions": {
+				"link": "https://drive.google.com/file/d/1wc5hUKhxGB1-3dhz9Cq37Q83tb8V-wPR/view?usp=sharing",
+				"licence": "Workshop page: \"DOWNLOAD THE MAP AND MISSIONS HERE\"",
+				"notes": {
+					"mvm_meltdown_rc7": {
+						"name": "Atomic Assault",
+						"author": "Jay"
+					},
+					"mvm_meltdown_rc7_intermediate": {
+						"name": "Radioactive Rampage",
+						"author": "Jay"
+					},
+					"mvm_meltdown_rc7_advanced1": {
+						"name": "Power-Station Pummel",
+						"author": "Jay"
+					},
+					"mvm_meltdown_rc7_advanced2": {
+						"name": "Australium Annihilation",
+						"author": "Jay"
+					},
+					"mvm_meltdown_rc7_advanced3": {
+						"name": "Mechanical Manufacture",
+						"author": "Andrew Xtreme"
+					},
+					"mvm_meltdown_rc7_expert": {
+						"name": "Apocalypse",
+						"author": "Jay"
+					},
+					"mvm_meltdown_rc7_expert2": {
+						"name": "Cascade",
+						"author": "Alox"
+					}
+				}
+			}
+		},
+		{
+			"workshopId": "1084992001",
+			"addedIn": "season-0",
+			"label": "Intersection",
+			"missions": {
+				"link": "https://www.dropbox.com/sh/4mx3qh47qvhz1oe/AACY5SkSpn9WmckgFPUM2Rj2a?dl=0",
+				"licence": "Workshop page: \"Pop files download\""
+			}
+		},
+		{
+			"workshopId": "705485024",
+			"addedIn": "season-0",
+			"label": "Giza",
+			"missions": {
+				"link": "https://www.dropbox.com/s/m53lcummcqdr4k7/mvm_giza_b7_resources.zip?dl=0",
+				"licence": "Workshop page: \"For hosting this map you will need these files (players do not need them)\""
+			}
+		},
+		{
+			"workshopId": "1231287299",
+			"addedIn": "season-0",
+			"label": "Coastrock",
+			"missions": {
+				"link": "https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
+				"licence": "Workshop page: \"DOWNLOAD THE MAP AND MISSIONS HERE\"",
+				"notes": {
+					"mvm_coastrock_rc3": {
+						"name": "Crust Crushers",
+						"author": "Pluto"
+					},
+					"mvm_coastrock_rc3_intermediate1": {
+						"name": "Maritime Mania",
+						"author": "signalmax"
+					},
+					"mvm_coastrock_rc3_intermediate2": {
+						"name": "Beach Breachers",
+						"author": "Slimeakku"
+					},
+					"mvm_coastrock_rc3_advanced1": {
+						"name": "Seaside Sacrifice",
+						"author": "Mince"
+					},
+					"mvm_coastrock_rc3_advanced2": {
+						"name": "Landfall Lament",
+						"author": "Andrew Xtreme"
+					},
+					"mvm_coastrock_rc3_advanced3": {
+						"name": "Coastal Calamity",
+						"author": "Jakapoa"
+					},
+					"mvm_coastrock_rc3_expert": {
+						"name": "Coastal Cash-in",
+						"author": "Mo_"
+					}
+				}
+			}
+		},
+		{
+			"workshopId": "780075766",
+			"addedIn": "season-0",
+			"label": "Underworld",
+			"missions": {
+				"link": "https://drive.google.com/file/d/1F-u2I_UIEUhVr0Kg6s7psoqK2S7GdmEW/view?usp=drive_link",
+				"licence": "Workshop page: \"DOWNLOAD THE MAP AND ALL MISSIONS + RESOURCES HERE\""
+			}
+		},
+		{
+			"workshopId": "512476725",
+			"addedIn": "season-0",
+			"label": "Isolation",
+			"missions": {
+				"link": "https://www.dropbox.com/s/gl68rmuakblrlm9/mvm_isolation_rc3_missions_and_nav_only.zip?dl=0",
+				"licence": "Workshop page: \"In addition to the map you can get by hitting SUBSCRIBE above, you will ALSO need the missions found here\"",
+				"notes": {
+					"mvm_isolation_rc3": {
+						"author": "Lvl. 100 Spycrab"
+					},
+					"mvm_isolation_rc3_intermediate": {
+						"author": "Lvl. 100 Spycrab"
+					},
+					"mvm_isolation_rc3_advanced1": {
+						"author": "Lvl. 100 Spycrab"
+					},
+					"mvm_isolation_rc3_advanced2": {
+						"author": "Lvl. 100 Spycrab"
+					},
+					"mvm_isolation_rc3_expert": {
+						"author": "Alias and Hydrogen"
+					}
+				}
+			}
+		},
+		{
+			"workshopId": "628371793",
+			"addedIn": "season-0",
+			"label": "Downtown",
+			"missions": {
+				"link": "https://www.dropbox.com/sh/ybuv7d1shosp764/AADqmdnGLj7KaDZP6wOisIXSa?dl=0",
+				"licence": "Workshop page: \"Map assets are here\""
+			}
+		},
+		{
+			"workshopId": "528867291",
+			"addedIn": "season-0",
+			"label": "Yucatan",
+			"missions": {
+				"link": "https://www.dropbox.com/s/cxuldda2m23fymk/mvm_yucatan_rc4.zip?dl=1",
+				"licence": "Workshop page: \"The BSP is in the zip too, just in case you need to add it manually.\"",
+				"notes": {
+					"mvm_yucatan_rc4": {
+						"author": "Hydrogen"
+					},
+					"mvm_yucatan_rc4_intermediate": {
+						"author": "Hydrogen and Alias"
+					},
+					"mvm_yucatan_rc4_advanced1": {
+						"author": "Lvl. 100 Spycrab"
+					},
+					"mvm_yucatan_rc4_advanced2": {
+						"author": "Lvl. 100 Spycrab"
+					},
+					"mvm_yucatan_rc4_expert": {
+						"author": "Hydrogen and Alias"
+					}
+				}
+			}
+		},
+		{
+			"workshopId": "557887338",
+			"addedIn": "season-0",
+			"label": "Badwater",
+			"missions": {
+				"link": "https://www.dropbox.com/sh/d2uh4ud0y1e3eq8/AAARnnBqfVFR-v-G3tQNfIAxa?dl=0",
+				"licence": "Workshop page: \"Map .nav and .pop files are in here\""
+			}
+		},
+		{
+			"workshopId": "454176200",
+			"addedIn": "season-0",
+			"label": "New Normandy",
+			"missions": {
+				"link": "https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
+				"licence": "Workshop page: \"Download this file once you have the map in your TF2 dictionary.\""
+			}
+		},
+		{
+			"workshopId": "1097782363",
+			"addedIn": "season-0",
+			"label": "Spacepost",
+			"missions": {
+				"packed": true,
+				"licence": "Workshop page: \"Missions (.pop) and .nav file are packed with the map.\"",
+				"notes": {
+					"norm_stellar_smash": {
+						"name": "Stellar Smash"
+					},
+					"int_stardust_crusade": {
+						"name": "Stardust Crusade"
+					},
+					"adv_wormhole_wreck": {
+						"name": "Wormhole Wreck"
+					},
+					"exp_outworld_oppression": {
+						"name": "Outworld Oppression"
+					}
+				}
+			}
+		},
+		{
+			"workshopId": "1094987903",
+			"addedIn": "season-0",
+			"label": "Sequoia",
+			"missions": {
+				"packed": true,
+				"licence": "Workshop page: \"Featuring these missions!\"",
+				"notes": {
+					"mvm_sequoia_rc8": {
+						"name": "Sequoia"
+					},
+					"mvm_sequoia_rc8_adv_timber_takedown": {
+						"name": "Timber Takedown"
+					}
+				}
+			}
+		}
+	]
+}

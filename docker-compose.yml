@@ -36,6 +36,15 @@ services:
       POLAR_ACCESS_TOKEN: ${POLAR_ACCESS_TOKEN}
       POLAR_SERVER: ${POLAR_SERVER:-sandbox}
       POLAR_SUCCESS_URL: ${POLAR_SUCCESS_URL}
+      # Game servers started on demand for the queue. See the "Lobby and
+      # queue" page of the docs before turning this on: every start is billed.
+      RENOWN_FLEET: ${RENOWN_FLEET:-off}
+      RENOWN_FLEET_SERVERS: ${RENOWN_FLEET_SERVERS:-}
+      RENOWN_FLEET_DAILY_WAKES: ${RENOWN_FLEET_DAILY_WAKES:-60}
+      ALCHEMY_API_KEY: ${ALCHEMY_API_KEY:-}
+      ALCHEMY_API_URL: ${ALCHEMY_API_URL:-}
+      # closed: sign-ups only. open: everyone may play.
+      RENOWN_PLAY: ${RENOWN_PLAY:-closed}
       RENOWN_SYNC_SERVER_ID: ${RENOWN_SYNC_SERVER_ID:-}
       RENOWN_SYNC_SERVER_IDS: ${RENOWN_SYNC_SERVER_IDS:-missions-chicago,expeditions-chicago}
       RENOWN_SYNC_TOKEN: ${RENOWN_SYNC_TOKEN:?RENOWN_SYNC_TOKEN must be configured}

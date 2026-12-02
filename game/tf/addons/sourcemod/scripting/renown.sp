@@ -46,9 +46,15 @@
 #include "renown/leaderboards.inc"
 #include "renown/sync.inc"
 #include "renown/loadout.inc"
+#include "renown/live.inc"
 #include "renown/playlist.inc"
+#include "renown/extraction.inc"
+#include "renown/escort.inc"
+#include "renown/robots.inc"
+#include "renown/achievements.inc"
 #include "renown/ui.inc"
 #include "renown/menu.inc"
+#include "renown/timer.inc"
 #include "renown/topdown.inc"
 #include "renown/events.inc"
 
@@ -92,6 +98,9 @@ public void OnPluginStart()
     RegisterContractEventHooks();
     InitRenownLoadoutReports();
     RegisterRenownCommands();
+    InitRenownTimer();
+    InitRenownRobots();
+    InitRenownAchievements();
     CreateRenownTimers();
     for (int client = 1; client <= MaxClients; client++)
     {
@@ -124,6 +133,7 @@ public void OnMapStart()
 {
     CreateRenownTimers();
     RenownMapStart();
+    RenownRobotsMapStart();
     RenownPlaylistMapStart();
     RenownNavGenMapStart();
     StartRenownVppAdsTimer();
@@ -134,9 +144,13 @@ public void OnMapStart()
 public void OnMapEnd()
 {
     ResetRenownMapTimerHandles();
+    // Before FinishRenownRun: a timed run ends quietly with the map.
+    OnRenownTimerMapEnd();
     FinishRenownRun(false);
     PersistRenownSpawnLocations();
     FlushAllPlayers();
+    // The robots met on this map, while the mission's name is still known.
+    RenownRobotsMapEnd();
     StopTeamObjectives();
     StopRenownVppAdsTimer();
     RenownPlaylistMapEnd();
@@ -162,7 +176,10 @@ public void OnClientPutInServer(int client)
     // Per-connection feedback state. Kept out of ResetClientState because
     // LoadPlayerState calls that again once cookies arrive.
     ResetRenownXpNotice(client);
+    ResetRenownHaul(client);
+    ResetRenownRobotClient(client);
     g_RenownGreetPendingUserId[client] = 0;
+    OnRenownTimerClientPutInServer(client);
     SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     if (AreClientCookiesCached(client))
     {
@@ -173,17 +190,22 @@ public void OnClientPutInServer(int client)
 public void OnClientCookiesCached(int client)
 {
     LoadPlayerState(client);
+    LoadRenownTimerHudPreference(client);
 }
 
 public void OnClientDisconnect(int client)
 {
     ResetRenownTopdownCamera(client);
+    // Before the contract snapshot below, so the robot counts leave with it.
+    OnRenownRobotClientDisconnect(client);
     if (IsRenownPlayer(client) && g_StateLoaded[client])
     {
         SavePlayerState(client);
         SyncPlayer(client);
     }
     SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
+    // A haul that was not extracted leaves with the merc.
+    ResetRenownHaul(client);
     g_BotTier[client] = -1;
     g_BotBaseHealth[client] = 0;
     g_DefenderBot[client] = false;
@@ -221,6 +243,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 {
     HandleRenownEntityCreated(entity, classname);
     HandleRenownPlaylistEntityCreated(entity, classname);
+    HandleRenownRobotEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

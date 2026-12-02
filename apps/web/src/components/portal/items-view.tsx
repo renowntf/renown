@@ -1,24 +1,32 @@
 "use client";
 
-// Items: the backpack. A grid of cells like TF2's own, and a card for the
-// item you picked.
+// Items: the backpack and the Collector's Book. The backpack is a grid of
+// cells like TF2's own: a slot holds only the item, and pointing at it opens
+// the item's info box. The card on the right keeps the item you picked. The
+// book shows every item there is, with the ones you still miss.
 
-import type { PortalSnapshot } from "@renown/game-data";
+import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
 import { SPELLS } from "@renown/game-data";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
-import {
-	AuthStrip,
-	Brief,
-	CLASS_ICON_URLS,
-	SLOT_ICON_URLS,
-	SPELLBOOK_IMAGE_URL,
-} from "./shared";
+import type { SoundId } from "../sound";
+import type { TradeBoardState } from "../use-trades";
+import { useRobotLog } from "../use-robot-log";
+import { buildCollectorBook, CollectorBook } from "./collector-book";
+import { AuthStrip, spellArt, tokenArt } from "./shared";
+import { tipStyle, useSlotTip } from "./slot-tip";
+import type { DeskYou } from "./trade-desk";
+import { TRADE_HASH, TradingPost } from "./trading";
 
 export type TokenInventory = Record<string, number>;
 
 type ItemFilter = "all" | "badges" | "spells" | "tokens";
+export type ItemsPage = "backpack" | "book" | "trade";
+
+/** The address of the book inside Items: /items#book. */
+const BOOK_HASH = "#book";
 
 interface BackpackItem {
 	detail: string;
@@ -38,34 +46,86 @@ const FILTERS: readonly { id: ItemFilter; label: string }[] = [
 
 const BACKPACK_CELLS = 18;
 
-function tokenImage(key: string): string {
-	if (key.includes("primary")) {
-		return SLOT_ICON_URLS.primary;
+/** The pickup sound of an item, as TF2's backpack plays it: a weapon spell
+ * clinks like a bottle, a weapon slot token like a weapon. Others follow the
+ * shared rules for their kind. */
+function pickSound(id: string): SoundId | undefined {
+	if (id.startsWith("weapon-spell-")) {
+		return "item-bottle";
 	}
-	if (key.includes("secondary")) {
-		return SLOT_ICON_URLS.secondary;
-	}
-	if (key.includes("melee")) {
-		return SLOT_ICON_URLS.melee;
-	}
-	return CLASS_ICON_URLS.soldier ?? "/assets/tf2/class-soldier.png";
+	return id.startsWith("token-slot:") ? "item-weapon" : undefined;
 }
+
+const PAGE_HASHES: Readonly<Record<ItemsPage, string>> = {
+	backpack: "",
+	book: BOOK_HASH,
+	trade: TRADE_HASH,
+};
+
+const AUTH_WORDS: Readonly<Record<ItemsPage, string>> = {
+	backpack: "open your backpack",
+	book: "fill your Collector's Book",
+	trade: "trade with other mercs",
+};
 
 export function ItemsView({
 	authenticated,
 	inventory,
+	onPageChange,
+	onTradeTokens,
 	snapshot,
+	trades,
+	you,
 }: {
 	authenticated: boolean;
 	inventory: TokenInventory;
+	/** Tells the portal which page of Items is on screen. */
+	onPageChange?: (page: ItemsPage) => void;
+	onTradeTokens: (tokens: TradeTokens) => void;
 	snapshot: PortalSnapshot;
+	trades: TradeBoardState;
+	you: DeskYou;
 }) {
 	const [filter, setFilter] = useState<ItemFilter>("all");
 	const [query, setQuery] = useState("");
 	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const { hide: hideTip, show: showTip, tip } = useSlotTip();
+	const [page, setPage] = useState<ItemsPage>("backpack");
+	// A link to /items#book opens the book, /items#trade the trading post.
+	useEffect(() => {
+		function fromHash() {
+			if (window.location.hash === BOOK_HASH) {
+				setPage("book");
+			} else if (window.location.hash === TRADE_HASH) {
+				setPage("trade");
+			}
+		}
+		fromHash();
+		window.addEventListener("hashchange", fromHash);
+		return () => window.removeEventListener("hashchange", fromHash);
+	}, []);
+	useEffect(() => {
+		onPageChange?.(page);
+	}, [page, onPageChange]);
+	function openPage(next: ItemsPage) {
+		setPage(next);
+		hideTip();
+		window.history.replaceState(
+			null,
+			"",
+			`${window.location.pathname}${window.location.search}${PAGE_HASHES[next]}`
+		);
+	}
+	const openOffers =
+		(trades.board?.invites.length ?? 0) +
+		(trades.board?.offers.filter(
+			(offer) => offer.incoming && offer.status === "open"
+		).length ?? 0);
+	const robotLog = useRobotLog(authenticated);
+	const book = buildCollectorBook(snapshot, inventory, authenticated, robotLog);
 	const items: readonly BackpackItem[] = [
 		...snapshot.profile.badges.map((badge, index) => ({
-			detail: "A badge you earned. It shows on your profile.",
+			detail: "",
 			id: `badge-${badge}`,
 			image: `/assets/tf2/casual-tier${Math.min(8, index + 2)}.png`,
 			kind: "badges" as const,
@@ -79,7 +139,7 @@ export function ItemsView({
 						{
 							detail: spell.effect,
 							id: `spell-${spell.id}`,
-							image: SPELLBOOK_IMAGE_URL,
+							image: spellArt(spell.id),
 							kind: "spells" as const,
 							label: spell.label,
 							quality: "Spell token",
@@ -94,7 +154,7 @@ export function ItemsView({
 						{
 							detail: item.description,
 							id: `weapon-spell-${item.id}`,
-							image: SPELLBOOK_IMAGE_URL,
+							image: spellArt(item.spellId),
 							kind: "spells" as const,
 							label: item.label,
 							quality: "Weapon spell",
@@ -110,9 +170,9 @@ export function ItemsView({
 			const tier = key.split(":")[1] ?? "freelance";
 			return [
 				{
-					detail: `${count} token${count === 1 ? "" : "s"} ready to use in Loadout.`,
+					detail: `You have ${count}.`,
 					id: `token-${key}`,
-					image: tokenImage(key),
+					image: tokenArt(key),
 					kind: "tokens" as const,
 					label: `${identity.replaceAll("-", " ")} token`,
 					quality: tier,
@@ -130,23 +190,74 @@ export function ItemsView({
 	);
 	const selected = visible.find((item) => item.id === selectedId) ?? visible[0];
 	const emptyCells = Math.max(0, BACKPACK_CELLS - visible.length);
+	const tipped = tip ? visible.find((item) => item.id === tip.id) : undefined;
 
 	return (
 		<div className="rn-view">
-			<Brief
-				label="Backpack"
-				value={
-					items.length > 0
-						? `${items.length} item${items.length === 1 ? "" : "s"}`
-						: "Empty"
-				}
-			>
-				Everything you have earned: badges, spell tokens and the tokens that
-				upgrade your weapons. Click an item to read what it does.
-			</Brief>
-			{authenticated ? null : <AuthStrip what="open your backpack" />}
+			{authenticated ? null : <AuthStrip what={AUTH_WORDS[page]} />}
 
-			<section aria-label="Backpack" className="bp" data-testid="inventory-shell">
+			<div aria-label="Items" className="it-switch" role="tablist">
+				<button
+					aria-selected={page === "backpack"}
+					className={page === "backpack" ? "is-on" : ""}
+					onClick={() => openPage("backpack")}
+					role="tab"
+					type="button"
+				>
+					Backpack
+					<i>{items.length}</i>
+				</button>
+				<button
+					aria-selected={page === "book"}
+					className={page === "book" ? "is-on" : ""}
+					data-sound="item-paper"
+					onClick={() => openPage("book")}
+					role="tab"
+					type="button"
+				>
+					Collector's Book
+					<i>
+						{book.collected}/{book.total}
+					</i>
+				</button>
+				<button
+					aria-selected={page === "trade"}
+					className={page === "trade" ? "is-on" : ""}
+					data-testid="items-trade"
+					onClick={() => openPage("trade")}
+					role="tab"
+					type="button"
+				>
+					Trading
+					{openOffers > 0 ? <i className="is-new">{openOffers}</i> : null}
+				</button>
+			</div>
+
+			{page === "book" ? (
+				<CollectorBook
+					authenticated={authenticated}
+					book={book}
+					owner={snapshot.profile.displayName}
+					seasonName={snapshot.season.label.split(" · ")[0] ?? "Season"}
+				/>
+			) : null}
+
+			{page === "trade" ? (
+				<TradingPost
+					authenticated={authenticated}
+					onTokens={onTradeTokens}
+					snapshot={snapshot}
+					trades={trades}
+					you={you}
+				/>
+			) : null}
+
+			<section
+				aria-label="Backpack"
+				className="bp"
+				data-testid="inventory-shell"
+				hidden={page !== "backpack"}
+			>
 				<div className="bp-bar">
 					<div aria-label="Item filters" className="rn-picks" role="tablist">
 						{FILTERS.map((entry) => (
@@ -179,20 +290,36 @@ export function ItemsView({
 					<div className="rn-panel bp-grid">
 						{visible.map((item) => (
 							<button
+								aria-describedby={tip?.id === item.id ? "bp-tip" : undefined}
+								aria-label={item.label}
 								aria-pressed={item.id === selected?.id}
 								className={`bp-cell bp-cell--${item.kind} ${item.id === selected?.id ? "is-on" : ""}`}
+								data-sound={pickSound(item.id)}
 								key={item.id}
+								onBlur={hideTip}
 								onClick={() => setSelectedId(item.id)}
+								onFocus={(event) => {
+									// Only for the keyboard: a click focuses too.
+									if (event.currentTarget.matches(":focus-visible")) {
+										showTip(item.id, event.currentTarget);
+									}
+								}}
+								onPointerEnter={(event) => {
+									// A finger has no hover: a tap picks the item instead.
+									if (event.pointerType !== "touch") {
+										showTip(item.id, event.currentTarget);
+									}
+								}}
+								onPointerLeave={hideTip}
 								type="button"
 							>
 								<Image
 									alt=""
-									height={72}
+									height={96}
 									src={item.image}
 									unoptimized
-									width={72}
+									width={96}
 								/>
-								<span>{item.label}</span>
 							</button>
 						))}
 						{Array.from({ length: emptyCells }).map((_, index) => (
@@ -216,26 +343,39 @@ export function ItemsView({
 										width={170}
 									/>
 								</span>
-								<p className={`bp-inspect__quality bp-inspect__quality--${selected.kind}`}>
+								<p
+									className={`bp-inspect__quality bp-inspect__quality--${selected.kind}`}
+								>
 									{selected.quality}
 								</p>
 								<h2>{selected.label}</h2>
-								<p>{selected.detail}</p>
+								{selected.detail ? <p>{selected.detail}</p> : null}
 								<span className="rn-stamp">Owned</span>
 							</>
 						) : (
-							<>
-								<h2>Nothing here yet</h2>
-								<p>
-									{items.length > 0
-										? "No item matches that search."
-										: "Finish a run and what you earn lands in this backpack."}
-								</p>
-							</>
+							<h2>
+								{items.length > 0 ? "No item matches" : "Backpack is empty"}
+							</h2>
 						)}
 					</aside>
 				</div>
 			</section>
+			{tip && tipped
+				? createPortal(
+						<div
+							className={`bp-tip bp-tip--${tipped.kind}`}
+							id="bp-tip"
+							key={tipped.id}
+							role="tooltip"
+							style={tipStyle(tip)}
+						>
+							<b>{tipped.label}</b>
+							<span>{tipped.quality}</span>
+							{tipped.detail ? <p>{tipped.detail}</p> : null}
+						</div>,
+						document.body
+					)
+				: null}
 		</div>
 	);
 }

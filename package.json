@@ -35,6 +35,7 @@
 		"generate:mvm-contracts": "bun tools/generate-mvm-contract-seed.ts",
 		"generate:aot-popfiles": "bun tools/generate-aot-popfiles.ts",
 		"seed:season0": "bun tools/seed-season-0.ts",
+		"workshop": "bun tools/workshop-import.ts",
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "dev:native": "turbo run dev -F native --",

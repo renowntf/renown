@@ -181,9 +181,13 @@
 	gap: 10px;
 }
 
-.sp-choice .rn-coin {
-	width: 42px;
-	height: 42px;
+/* The spell's own icon. A spell you have not found yet is a grey print. */
+.rn-app img.sp-choice__art {
+	flex: none;
+	width: 48px;
+	height: 48px;
+	object-fit: contain;
+	filter: drop-shadow(2px 3px 0 rgba(42, 30, 14, 0.3));
 }
 
 .sp-choice.is-locked {
@@ -191,20 +195,9 @@
 	background: linear-gradient(#bdb39c, #a39a86);
 }
 
-.sp-choice.is-locked .rn-coin {
-	color: #6f675b;
-	background: #8f8674;
-	box-shadow:
-		inset 0 0 0 4px #7d7566,
-		0 3px 0 rgba(0, 0, 0, 0.35);
-}
-
-.sp-choice.is-on .rn-coin {
-	color: var(--rn-red-dark);
-	background: #fff3e2;
-	box-shadow:
-		inset 0 0 0 4px #f0c9b4,
-		0 3px 0 rgba(0, 0, 0, 0.35);
+.rn-app .sp-choice.is-locked img.sp-choice__art {
+	filter: grayscale(1) contrast(0.8);
+	opacity: 0.5;
 }
 
 /* ---------- Items: the backpack ---------- */
@@ -258,14 +251,16 @@
 	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35);
 }
 
+/* A filled cell is lit in the middle, so dark art (the bats) still reads. */
 button.bp-cell {
 	cursor: pointer;
+	background: radial-gradient(circle at 50% 40%, #54483e 0, #2a2420 68%);
 	border-color: var(--quality, #17120f);
 	transition: transform 120ms;
 }
 
 button.bp-cell:hover {
-	background: #3a322c;
+	background: radial-gradient(circle at 50% 40%, #66584b 0, #3a322c 68%);
 	transform: translateY(-2px);
 }
 
@@ -282,26 +277,90 @@ button.bp-cell:hover {
 }
 
 .rn-app .bp-cell img {
-	width: 62%;
+	width: 76%;
 	height: auto;
 	aspect-ratio: 1;
 	object-fit: contain;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
 }
 
-.bp-cell span {
-	max-width: 100%;
-	overflow: hidden;
-	font-family: var(--rn-label);
-	font-size: 15px;
+/* The item's info box, as in TF2's backpack: it opens under the slot you
+   point at. The name takes the item's quality colour. It lives on the page
+   body, fixed to the screen, so no panel can cut it off. */
+.bp-tip {
+	position: fixed;
+	z-index: 60;
+	display: grid;
+	gap: 5px;
+	justify-items: center;
+	width: 268px;
+	padding: 13px 16px 14px;
+	color: var(--rn-cream);
+	text-align: center;
+	pointer-events: none;
+	background: #2b2623;
+	border: 2px solid #766b5e;
+	border-radius: 7px;
+	box-shadow:
+		inset 0 0 0 2px #1b1715,
+		0 7px 0 rgba(0, 0, 0, 0.5);
+	translate: -50% 0;
+	animation: bp-tip-in 110ms ease-out;
+}
+
+.bp-tip--badges {
+	--quality: var(--q-unique);
+}
+
+.bp-tip--spells {
+	--quality: var(--q-unusual);
+}
+
+.bp-tip--tokens {
+	--quality: var(--q-strange);
+}
+
+.bp-tip b {
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
 	line-height: 1;
 	color: var(--quality, var(--rn-cream));
-	text-overflow: ellipsis;
 	text-transform: uppercase;
-	white-space: nowrap;
+	text-wrap: balance;
+}
+
+.bp-tip span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: #8b8073;
+	text-transform: uppercase;
+}
+
+.bp-tip p {
+	margin: 4px 0 0;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.4;
+	text-wrap: pretty;
+}
+
+@keyframes bp-tip-in {
+	from {
+		opacity: 0;
+		translate: -50% -5px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bp-tip {
+		animation: none;
+	}
 }
 
 .bp-cell.is-on {
-	background: #4a4037;
+	background: radial-gradient(circle at 50% 40%, #75665a 0, #4a4037 68%);
 	box-shadow:
 		0 0 0 3px var(--rn-cream),
 		0 6px 0 rgba(0, 0, 0, 0.5);
@@ -627,6 +686,20 @@ button.bp-cell:hover {
 	flex: none;
 }
 
+.ct-sheet__prize {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	min-width: 0;
+}
+
+.ct-sheet__prize .rn-medal {
+	flex: none;
+	width: 58px;
+	height: 58px;
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+}
+
 .ct-sheet__stamp {
 	position: absolute;
 	top: 30px;
@@ -640,6 +713,11 @@ button.bp-cell:hover {
 .ct-season {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 12px 24px;
+}
+
+.ct-season .rn-medal {
+	width: 64px;
+	height: 64px;
 }
 
 /* ---------- Stats ---------- */
@@ -1682,6 +1760,11 @@ button.bp-cell:hover {
 
 	.ct-season {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.ct-season .rn-medal {
+		width: 52px;
+		height: 52px;
 	}
 
 	.sv-cols {
