@@ -138,6 +138,15 @@ export function facingYaw(
 const MERC_COLUMNS = 1.28;
 /** You, on the home lobby: taller than the rest and a step forward. */
 const HERO_COLUMNS = 1.9;
+/** The tallest you can stand, in columns: a Heavy (the tallest class), a
+ * step forward, at the lobby's hero size (lineup-stage CLASS_HEIGHTS,
+ * FORWARD_SCALE; squad-lineup HERO_SCALE). */
+const HERO_TALLEST_COLUMNS = MERC_COLUMNS * 1.07 * 1.06 * 1.34;
+/** Under your feet (the plate's floor) and over your head, in pixels: what
+ * a short room must keep free so you stand whole in it. */
+const HERO_ROOM_PX = 140;
+/** The smallest a column gets on the home lobby, however low the room. */
+const LOBBY_LEAST_COLUMN = 100;
 
 /**
  * The widest a column may get on the home lobby, in pixels, for a room
@@ -145,9 +154,12 @@ const HERO_COLUMNS = 1.9;
  * or the rank furthest back with its name tags) still stand under the
  * ceiling. So a few mercs in a tall room stand large and fill it, and they
  * only get smaller as more join: more in a row makes the columns narrower,
- * and more ranks behind reach higher. Never under `least` (the old fixed
- * size) and never over `most`. (Owner, 30 Nov 2026: a Big Squad lobby with
- * three mercs looked empty.)
+ * and more ranks behind reach higher. Never over `most`, and not under
+ * `least` (the old fixed size) unless the room is too low for you to stand
+ * whole at that size, as on a phone: then you shrink to fit rather than
+ * being cut off at the waist. (Owner, 30 Nov 2026: a Big Squad lobby with
+ * three mercs looked empty. Owner, 3 Dec 2026: on a phone only the
+ * Heavy's legs showed.)
  */
 export function lobbyColumnCap(
 	height: number,
@@ -166,5 +178,8 @@ export function lobbyColumnCap(
 		RANK_LIFT * back + MERC_COLUMNS * RANK_SCALE ** back + 0.3
 	);
 	const fit = (height - floor) / reach;
-	return Math.round(Math.max(least, Math.min(most, fit)));
+	const wanted = Math.max(least, Math.min(most, fit));
+	// How wide a column may be for you to stand whole in this room.
+	const whole = (height - HERO_ROOM_PX) / HERO_TALLEST_COLUMNS;
+	return Math.round(Math.max(LOBBY_LEAST_COLUMN, Math.min(wanted, whole)));
 }

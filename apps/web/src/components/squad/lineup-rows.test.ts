@@ -133,9 +133,21 @@ describe("facingYaw", () => {
 });
 
 describe("lobbyColumnCap", () => {
-	test("before the room is measured, and in a low room, it is the old size", () => {
+	test("before the room is measured, and in a lowish room, it is the old size", () => {
 		expect(lobbyColumnCap(0, 1, 220, 230, 420)).toBe(230);
-		expect(lobbyColumnCap(560, 1, 220, 230, 420)).toBe(230);
+		expect(lobbyColumnCap(600, 1, 220, 230, 420)).toBe(230);
+	});
+
+	test("a phone's low room shrinks you so you stand whole, not cut off", () => {
+		// A Heavy, a step forward at hero size, is about 1.95 columns tall;
+		// 140 px stay free for the plate under him and air over his head.
+		for (const height of [360, 420, 500, 560]) {
+			const column = lobbyColumnCap(height, 1, 220, 230, 420);
+			expect(column).toBeLessThan(230);
+			expect(column * 1.95 + 140).toBeLessThanOrEqual(height + 2);
+		}
+		// ...but never smaller than a usable size.
+		expect(lobbyColumnCap(200, 1, 220, 230, 420)).toBe(100);
 	});
 
 	test("a taller room lets a few mercs stand larger, up to the most", () => {
