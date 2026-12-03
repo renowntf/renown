@@ -2,6 +2,8 @@
 // The game server reports it; the API answers GET /api/renown/live with
 // { match: LiveMatch | null }. Never cached: it holds one player's contracts.
 
+import type { PlaylistId } from "./playlist-ids";
+
 export const TF_CLASS_IDS = [
 	"scout",
 	"soldier",
@@ -32,6 +34,9 @@ export interface LiveMatchPlayer {
 	/** Stable for the match. Not the Steam id. */
 	id: string;
 	isYou: boolean;
+	/** The merc's ping to the game server in milliseconds, as the in-game
+	 * scoreboard shows it. Null or missing when the server did not say. */
+	ping?: number | null;
 	/** Null when the merc has no Renown record yet. */
 	seasonLevel: number | null;
 	support: number;
@@ -70,17 +75,25 @@ export interface LiveMatch {
 	/** Bonus XP the signed-in player carries and loses if they do not
 	 * extract. */
 	haul: number;
+	/** The data centre the server runs in, an Alchemy location id such as
+	 * "nbg1" or "sin". Null or missing when the API does not know it. */
+	location?: string | null;
 	mapId: string;
 	maxPlayers: number;
+	/** An HTTPS URL on the game host that answers 204, for an exact ping.
+	 * Null or missing: the site pings the location's metro instead. */
+	pingUrl?: string | null;
 	missionTitle: string;
 	mode: "rift" | "expedition" | "aot";
 	phase: LiveMatchPhase;
 	players: readonly LiveMatchPlayer[];
-	playlistId: "missions" | "expeditions" | "blitz" | "elite" | null;
+	playlistId: PlaylistId | null;
 	/** Robots still to destroy in this wave; null when the server cannot tell. */
 	robotsLeft: number | null;
 	robotsTotal: number | null;
 	serverId: string;
+	/** Expeditions: the server's threat, shown instead of the wave. */
+	threat?: number | null;
 	serverLabel: string;
 	startedAt: string;
 	/** When the game server last reported. The page calls it lost after 30 s. */

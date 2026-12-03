@@ -1,0 +1,29 @@
+/* ---------- Bonus event strip ---------- */
+
+.pl-event {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	padding: 12px 18px;
+	background: var(--rn-stripes), var(--rn-panel);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-left: 8px solid var(--rn-gold);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop);
+}
+
+.pl-event p {
+	margin: 0;
+	font-size: 14px;
+	color: #e3d9c2;
+}
+
+.pl-event b {
+	margin-right: 10px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}

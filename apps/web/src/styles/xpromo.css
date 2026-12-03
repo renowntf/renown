@@ -1,0 +1,194 @@
+/* The Renown x Alchemy cross-promo (components/xpromo.tsx), in the site's own
+   kit so it reads as part of the game: a dark plate like every other panel,
+   tan button when quiet, the Play screen's gold event stripe and a gold button
+   during a tentpole. The footer link is small print. */
+
+/* ---------- Card: Play screen and run report ---------- */
+
+.xp-card {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+	align-items: center;
+	justify-content: space-between;
+	max-width: 760px;
+	padding: 14px 18px 14px 20px;
+	margin-top: 24px;
+}
+
+/* Inside a screen's grid, the grid's own gap spaces it. */
+.rn-view > .xp-card {
+	margin-top: 0;
+}
+
+.xp-card__text {
+	display: grid;
+	flex: 1 1 300px;
+	gap: 4px;
+	min-width: 0;
+}
+
+.xp-card__head {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.xp-card__body {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.15;
+	color: var(--rn-muted);
+}
+
+.xp-card__go {
+	flex: none;
+}
+
+/* A tentpole: the event stripe down the left, gold headline. */
+.rn-panel.xp-card.is-loud,
+.rn-panel.xp-banner {
+	--cut-fill:
+		linear-gradient(90deg, var(--rn-gold) 0 8px, #0000 0), var(--rn-stripes),
+		var(--rn-panel);
+}
+
+.xp-card.is-loud {
+	padding-left: 26px;
+}
+
+.xp-card.is-loud .xp-card__head {
+	font-size: 24px;
+	color: var(--rn-gold);
+}
+
+/* ---------- Footer link ---------- */
+
+.xp-foot {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.xp-foot:hover,
+.xp-foot:focus-visible {
+	color: var(--rn-cream);
+}
+
+/* ---------- Banner: only during a tentpole ---------- */
+
+.xp-banner {
+	display: flex;
+	gap: 10px 20px;
+	align-items: center;
+	padding: 14px 14px 14px 28px;
+	margin-bottom: 24px;
+}
+
+.xp-banner__text {
+	display: grid;
+	flex: 1 1 auto;
+	gap: 4px;
+	min-width: 0;
+	margin: 0;
+}
+
+.xp-banner__text b {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
+.xp-banner__text span {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.15;
+	color: var(--rn-cream);
+}
+
+.xp-banner__go {
+	flex: none;
+}
+
+.xp-banner__close {
+	display: grid;
+	flex: none;
+	place-items: center;
+	align-self: flex-start;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	color: var(--rn-tan);
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.25);
+	border: 0;
+	border-radius: 50%;
+}
+
+.xp-banner__close:hover,
+.xp-banner__close:focus-visible {
+	color: #fff3e2;
+	background: #a0503a;
+}
+
+.xp-banner__close svg {
+	width: 12px;
+	height: 12px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.xp-banner {
+		animation: xp-banner-in 240ms ease-out;
+	}
+}
+
+@keyframes xp-banner-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.xp-card__go {
+		width: 100%;
+	}
+
+	.xp-banner {
+		flex-wrap: wrap;
+		padding: 12px 12px 12px 24px;
+	}
+
+	.xp-banner__text {
+		flex-basis: calc(100% - 48px);
+	}
+
+	.xp-banner__text b {
+		font-size: 21px;
+	}
+
+	.xp-banner__text span {
+		font-size: 16px;
+	}
+
+	.xp-banner__go {
+		order: 3;
+		width: 100%;
+	}
+}

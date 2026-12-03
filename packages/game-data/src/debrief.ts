@@ -8,7 +8,7 @@
 // tokens, spell tokens, Spell Shards and ducks. None of it is ever sold.
 
 import type { MvmMissionDifficulty } from "./mvm-missions";
-import { parseTradeItemId } from "./trading";
+import { parseTradeItemId } from "./trading/stacks";
 
 export type DebriefDropKind = "token" | "spell" | "shards" | "ducks";
 
@@ -57,10 +57,17 @@ export interface DebriefMerc {
 	avatarUrl: string | null;
 	/** The class played at the end of the run. */
 	classId: string | null;
+	/**
+	 * Proposed: damage dealt to robots in the run, for the squad lineup and
+	 * its MVP. Missing from older servers.
+	 */
+	damage?: number;
 	displayName: string;
 	/** In the order they are revealed. */
 	drops: readonly DebriefDrop[];
 	playerId: string;
+	/** Proposed: robots destroyed in the run. Missing from older servers. */
+	robots?: number;
 	/** One line of praise, when the merc led the squad at something. */
 	ribbon: string | null;
 	xp: DebriefXp;
@@ -231,6 +238,13 @@ function parseMerc(
 		ribbon: text(value.ribbon, 40),
 		xp: parseXp(value.xp),
 		you: value.you === true,
+		// Only when the server sends them, so an older answer reads as before.
+		...(typeof value.damage === "number"
+			? { damage: count(value.damage, 1_000_000_000) }
+			: {}),
+		...(typeof value.robots === "number"
+			? { robots: count(value.robots, 100_000) }
+			: {}),
 	};
 }
 

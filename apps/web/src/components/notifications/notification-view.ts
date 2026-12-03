@@ -1,0 +1,333 @@
+// Notifications as the site shows them: which cards pop, what the bell
+// counts, how the list filters, and how a notice the site makes itself (from
+// the trade and party polls) gives way to the same notice from the API. No
+// markup and no requests live here, so all of it can be tested on its own.
+
+import type {
+	NotificationAction,
+	NotificationCategory,
+	NotificationKind,
+	NotificationsAnswer,
+	RenownNotification,
+} from "@renown/game-data";
+import {
+	ANNOUNCEMENT_ID_PREFIX,
+	defaultNotificationActions,
+	notificationKindInfo,
+	sortNotifications,
+} from "@renown/game-data";
+
+/** Ids of notices the site made itself start with this. */
+export const LOCAL_ID_PREFIX = "local:";
+/** Cards on screen at once. The rest wait their turn. */
+export const CARDS_SHOWN = 3;
+/** A card that is not sticky slides away after this, unless hovered. */
+export const CARD_SHOW_MS = 8000;
+/** Only notices this new pop a card; older ones wait in the list. */
+export const POP_FRESH_MS = 15 * 60_000;
+/** How many ids the device remembers per list (popped, read, dismissed). */
+export const REMEMBERED_MAX = 200;
+
+export type NotificationFilter = NotificationCategory | "all";
+
+/** What this device has done before the API knows: read and dismissed. */
+export interface NotificationLedger {
+	/** Everything made up to this time counts as read ("Mark all read"). */
+	allReadAt: number | null;
+	dismissed: ReadonlySet<string>;
+	read: ReadonlySet<string>;
+}
+
+export const EMPTY_LEDGER: NotificationLedger = {
+	allReadAt: null,
+	dismissed: new Set(),
+	read: new Set(),
+};
+
+export function isLocalNotification(item: RenownNotification): boolean {
+	return item.id.startsWith(LOCAL_ID_PREFIX);
+}
+
+export function isAnnouncementId(id: string): boolean {
+	return id.startsWith(ANNOUNCEMENT_ID_PREFIX);
+}
+
+/** The data keys that name the thing a notice is about. */
+const EVENT_KEYS = [
+	"offerId",
+	"inviteId",
+	"tradeId",
+	"partyId",
+	"matchId",
+] as const;
+
+/** Kinds that tell of the same event, so a local notice and the API's match. */
+function family(kind: NotificationKind): string {
+	if (kind === "trade_invite") {
+		return "trade-live";
+	}
+	if (kind.startsWith("trade_")) {
+		return "trade-offer";
+	}
+	if (kind === "party_invite") {
+		return "party-invite";
+	}
+	return kind;
+}
+
+/** What makes two notices the same event: "trade-offer:offer-12". */
+export function eventKeys(item: RenownNotification): string[] {
+	const head = `${family(item.kind)}:`;
+	// Comings and goings are about one merc in one party.
+	if (item.kind === "party_joined" || item.kind === "party_left") {
+		return item.data.partyId
+			? [`${head}${item.data.partyId}:${item.data.steamId ?? ""}`]
+			: [];
+	}
+	const keys = EVENT_KEYS.flatMap((key) =>
+		item.data[key] ? [`${head}${item.data[key]}`] : []
+	);
+	// A queue that is ready is one event at a time, whatever the API names it.
+	return item.kind === "queue_ready" ? [...keys, "queue_ready"] : keys;
+}
+
+/**
+ * The API's notices and the site's own, as one list, newest first. A local
+ * notice the API also sent is dropped: the API's has the id that read and
+ * dismiss calls know. Dismissed ones are left out.
+ */
+export function mergeNotifications(
+	server: readonly RenownNotification[],
+	local: readonly RenownNotification[],
+	ledger: NotificationLedger = EMPTY_LEDGER
+): RenownNotification[] {
+	const known = new Set(server.flatMap(eventKeys));
+	const fromSite = local.filter(
+		(item) => !eventKeys(item).some((key) => known.has(key))
+	);
+	return sortNotifications(
+		[...server, ...fromSite].filter((item) => !ledger.dismissed.has(item.id))
+	);
+}
+
+/**
+ * Local notices made again on the next poll keep the time they were first
+ * seen, so a notice does not keep looking new (or pop again).
+ */
+export function keepFirstSeen(
+	previous: readonly RenownNotification[],
+	next: readonly RenownNotification[]
+): RenownNotification[] {
+	const seen = new Map(previous.map((item) => [item.id, item.createdAt]));
+	return next.map((item) => {
+		const first = seen.get(item.id);
+		return first && first !== item.createdAt
+			? { ...item, createdAt: first }
+			: item;
+	});
+}
+
+export function isRead(
+	item: RenownNotification,
+	ledger: NotificationLedger
+): boolean {
+	return (
+		item.readAt !== null ||
+		ledger.read.has(item.id) ||
+		(ledger.allReadAt !== null &&
+			Date.parse(item.createdAt) <= ledger.allReadAt)
+	);
+}
+
+export function isExpired(item: RenownNotification, now: number): boolean {
+	return item.expiresAt !== null && Date.parse(item.expiresAt) <= now;
+}
+
+/**
+ * What the bell counts. The API counts every unread notice it keeps, not only
+ * the ones it listed; what this device read since that answer comes off, and
+ * the site's own unread notices go on.
+ */
+export function unreadCount(
+	answer: Pick<NotificationsAnswer, "items" | "unread" | "serverTime"> | null,
+	local: readonly RenownNotification[],
+	ledger: NotificationLedger
+): number {
+	let server = 0;
+	if (answer) {
+		const answeredAt = Date.parse(answer.serverTime);
+		if (ledger.allReadAt !== null && answeredAt <= ledger.allReadAt) {
+			// Everything was marked read after this answer: only newer ones count.
+			server = answer.items.filter((item) => !isRead(item, ledger)).length;
+		} else {
+			const readHere = answer.items.filter(
+				(item) =>
+					item.readAt === null &&
+					(isRead(item, ledger) || ledger.dismissed.has(item.id))
+			).length;
+			server = Math.max(0, answer.unread - readHere);
+		}
+	}
+	const own = mergeNotifications(answer?.items ?? [], local, ledger).filter(
+		(item) => isLocalNotification(item) && !isRead(item, ledger)
+	).length;
+	return server + own;
+}
+
+/**
+ * The notices that should pop a card now: unread, not dismissed or expired,
+ * not popped before on this device, and new (or waiting for an answer).
+ */
+export function itemsToPop(
+	items: readonly RenownNotification[],
+	popped: ReadonlySet<string>,
+	ledger: NotificationLedger,
+	now: number
+): RenownNotification[] {
+	return items
+		.filter(
+			(item) =>
+				!popped.has(item.id) &&
+				!ledger.dismissed.has(item.id) &&
+				!isRead(item, ledger) &&
+				!isExpired(item, now) &&
+				(notificationKindInfo(item.kind).sticky ||
+					now - Date.parse(item.createdAt) <= POP_FRESH_MS)
+		)
+		.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+}
+
+/**
+ * The cards waiting, oldest first, with the ones that are gone (answered,
+ * dismissed, expired) taken out. The first `CARDS_SHOWN` are on screen.
+ */
+export function liveCards(
+	queue: readonly string[],
+	items: readonly RenownNotification[],
+	ledger: NotificationLedger,
+	now: number
+): RenownNotification[] {
+	const byId = new Map(items.map((item) => [item.id, item]));
+	return queue.flatMap((id) => {
+		const item = byId.get(id);
+		return item && !ledger.dismissed.has(id) && !isExpired(item, now)
+			? [item]
+			: [];
+	});
+}
+
+export function filterByCategory(
+	items: readonly RenownNotification[],
+	filter: NotificationFilter
+): RenownNotification[] {
+	return filter === "all"
+		? [...items]
+		: items.filter(
+				(item) => notificationKindInfo(item.kind).category === filter
+			);
+}
+
+/** Notices per category, for the filter chips: only categories with any. */
+export function categoryCounts(
+	items: readonly RenownNotification[]
+): Partial<Record<NotificationCategory, number>> {
+	const counts: Partial<Record<NotificationCategory, number>> = {};
+	for (const item of items) {
+		const { category } = notificationKindInfo(item.kind);
+		counts[category] = (counts[category] ?? 0) + 1;
+	}
+	return counts;
+}
+
+/** The card's buttons: its own, or the kind's when it brings none. */
+export function cardActions(item: RenownNotification): NotificationAction[] {
+	return item.actions.length > 0
+		? [...item.actions]
+		: defaultNotificationActions(item.kind);
+}
+
+/** Keeps the newest `REMEMBERED_MAX` ids, in order, without repeats. */
+export function remember(
+	ids: readonly string[],
+	add: readonly string[]
+): string[] {
+	const next = [...ids.filter((id) => !add.includes(id)), ...add];
+	return next.slice(Math.max(0, next.length - REMEMBERED_MAX));
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago". */
+export function timeAgo(iso: string, now: number): string {
+	const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
+	if (seconds < 60) {
+		return "just now";
+	}
+	const minutes = Math.round(seconds / 60);
+	if (minutes < 60) {
+		return `${minutes} min ago`;
+	}
+	const hours = Math.round(minutes / 60);
+	if (hours < 24) {
+		return `${hours} h ago`;
+	}
+	const days = Math.round(hours / 24);
+	return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+/** A site path or https link only: anything else is not followed. */
+export function safeLink(link: string | null): string | null {
+	if (!link) {
+		return null;
+	}
+	return /^\/(?!\/)/.test(link) || link.startsWith("https://") ? link : null;
+}
+
+const KIND_ICONS: Readonly<Record<NotificationKind, string>> = {
+	achievement: "/assets/renown/medals/giant-slayer.webp",
+	announcement: "/assets/renown/logo/rosette-round-256.png",
+	badge: "/assets/renown/medals/season-finisher.webp",
+	chat_mention: "/assets/tf2/class-scout.png",
+	community_goal: "/assets/tf2/mvm-credits-large.png",
+	contract_complete: "/assets/tf2/contracker-shell.png",
+	honor: "/assets/renown/medals/hold-the-line.webp",
+	item_received: "/assets/tf2/australium-bar.png",
+	level_up: "/assets/tf2/casual-tier5.png",
+	party_invite: "/assets/tf2/class-soldier.png",
+	party_joined: "/assets/tf2/class-heavy.png",
+	party_left: "/assets/tf2/class-heavy.png",
+	party_leader: "/assets/tf2/class-soldier.png",
+	party_removed: "/assets/tf2/class-heavy.png",
+	queue_ready: "/assets/tf2/mvm-tab.png",
+	recruit_joined: "/assets/renown/logo/rosette-round-128.png",
+	surge_starting: "/assets/tf2/casual-xp-breakdown.png",
+	trade_accepted:
+		"/assets/renown/tf/icons/backpack/crafting/token_primary.webp",
+	trade_countered:
+		"/assets/renown/tf/icons/backpack/crafting/token_secondary.webp",
+	trade_declined: "/assets/renown/tf/icons/backpack/crafting/token_melee.webp",
+	trade_invite: "/assets/renown/tf/icons/backpack/crafting/token_pda.webp",
+	trade_offer: "/assets/renown/tf/icons/backpack/crafting/token_primary.webp",
+};
+
+/** The card's picture: its own, or its kind's. */
+export function notificationIcon(item: RenownNotification): string {
+	return item.icon ?? KIND_ICONS[item.kind];
+}
+
+/** The site sound for a kind (names from sound.ts). */
+export function notificationSound(
+	kind: NotificationKind
+): "item-pick" | "level-up" | "medal" | "notify" | "queue" {
+	if (kind === "level_up") {
+		return "level-up";
+	}
+	switch (notificationKindInfo(kind).sound) {
+		case "item":
+			return "item-pick";
+		case "achievement":
+			return "medal";
+		case "alert":
+			return kind === "queue_ready" ? "queue" : "notify";
+		default:
+			return "notify";
+	}
+}

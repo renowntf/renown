@@ -1,0 +1,117 @@
+"use client";
+
+// The pieces of the Loadout shared by the player's own Loadout screen and the
+// read-only loadout on a public profile: a weapon box and the last run's
+// Upgrade Station buys. The rules behind them (which boxes a class has, the
+// item each shows) are in loadout-rules.ts; the hats and miscs worn in TF2 in
+// loadout-tf-cosmetics.tsx. Both are also exported here for the screens.
+
+import type { CSSProperties, ReactNode } from "react";
+
+import type { BoxItem, WeaponBox } from "./loadout-rules";
+import { TfIcon } from "./loadout-tf-icon";
+import { type UpgradeBuy, upgradeInfo, upgradeTitle } from "./loadout-upgrades";
+
+export {
+	agoText,
+	type BoxItem,
+	boxBuys,
+	boxItem,
+	runWhen,
+	STOCK_QUALITY,
+	type WeaponBox,
+	weaponBoxesFor,
+} from "./loadout-rules";
+export { TfIcon } from "./loadout-tf-icon";
+export {
+	type TfCosmeticsNote,
+	TfCosmeticsPanel,
+} from "./loadout-tf-cosmetics";
+
+// ---------- The last run ----------
+
+/** One bought upgrade: its Upgrade Station icon and level. */
+function UpgradeChip({ buy }: { buy: UpgradeBuy }) {
+	const info = upgradeInfo(buy.id);
+	const title = upgradeTitle(buy);
+	return (
+		<li
+			className="ld-up"
+			data-past={info.max !== undefined && buy.level > info.max}
+			title={title}
+		>
+			{info.icon ? (
+				<TfIcon size={32} src={info.icon} />
+			) : (
+				<span aria-hidden="true" className="ld-up__blank">
+					{info.label.charAt(0)}
+				</span>
+			)}
+			<b aria-hidden="true">{buy.level}</b>
+			<span className="ld-sr">{title}</span>
+		</li>
+	);
+}
+
+/** The last run's buys for one weapon or the merc, labelled "Last run". */
+export function LastRunStrip({
+	buys,
+	label = "Last run",
+	when,
+}: {
+	buys: readonly UpgradeBuy[];
+	label?: string;
+	/** The mission and how long ago, once per class. */
+	when?: string;
+}) {
+	return (
+		<div className="ld-run">
+			<span className="ld-run__label">{label}</span>
+			{when ? <span className="ld-run__when">{when}</span> : null}
+			{buys.length > 0 ? (
+				<ul aria-label={`${label} upgrades`} className="ld-run__list">
+					{buys.map((buy) => (
+						<UpgradeChip buy={buy} key={buy.id} />
+					))}
+				</ul>
+			) : (
+				<span className="ld-run__none">Nothing bought</span>
+			)}
+		</div>
+	);
+}
+
+// ---------- One weapon box ----------
+
+export function WeaponCard({
+	box,
+	item,
+	run,
+	tokens,
+}: {
+	box: WeaponBox;
+	item: BoxItem;
+	/** The last run's buys for it; undefined hides the strip. */
+	run?: readonly UpgradeBuy[];
+	/** The Renown token line and pips; none on a public profile. */
+	tokens?: ReactNode;
+}) {
+	return (
+		<li
+			className="ld-item ld-item--weapon"
+			data-real={item.real}
+			style={{ "--quality": item.color } as CSSProperties}
+		>
+			<span className="ld-item__slot">{box.label}</span>
+			<span className="ld-item__art">
+				<TfIcon fallback={item.fallbackIcon} size={128} src={item.icon} />
+			</span>
+			<span className="ld-item__text">
+				<b className="ld-item__name">{item.name}</b>
+				<small>{item.real ? "Equipped in TF2" : "TF2 stock"}</small>
+				{tokens}
+			</span>
+			{run ? <LastRunStrip buys={run} /> : null}
+		</li>
+	);
+}

@@ -1,0 +1,129 @@
+// The party as the party bar shows it: its members (a player on their own is
+// a party of one), who leads, how often to ask again, the places of the bar
+// and the invite link.
+
+import type {
+	PartyMember,
+	PartyPending,
+	PartyStatus,
+	QueueSelection,
+} from "@renown/game-data";
+import {
+	ANY_MISSION,
+	PARTY_MAX_INVITES,
+	PARTY_MAX_MEMBERS,
+	STOCK_TEAM_SIZE,
+} from "@renown/game-data";
+
+/** The members, with a player on their own as a party of one. */
+export function partyMembers(status: PartyStatus): readonly PartyMember[] {
+	if (status.party) {
+		return status.party.members;
+	}
+	return [
+		{
+			away: false,
+			cleared: status.me.cleared,
+			displayName: status.me.displayName,
+			image: status.me.image,
+			leader: true,
+			playerClass: status.me.playerClass ?? null,
+			steamId: status.me.steamId,
+			wants: [],
+			you: true,
+		},
+	];
+}
+
+/** True when this player decides for the party: its leader, or on their own. */
+export function isPartyLeader(status: PartyStatus): boolean {
+	return partyMembers(status).some((member) => member.you && member.leader);
+}
+
+export function partySelection(status: PartyStatus): QueueSelection {
+	return status.party?.selection ?? ANY_MISSION;
+}
+
+/** Polling: fast while something is going on that others can change. */
+export const PARTY_POLL_BUSY_MS = 4000;
+export const PARTY_POLL_IDLE_MS = 15_000;
+
+export function partyPollDelay(status: PartyStatus | null): number {
+	if (!status) {
+		return PARTY_POLL_IDLE_MS;
+	}
+	const busy =
+		(status.party?.members.length ?? 1) > 1 ||
+		(status.party?.pending.length ?? 0) > 0 ||
+		(status.party?.requests?.length ?? 0) > 0 ||
+		status.invites.length > 0 ||
+		status.queue !== null;
+	return busy ? PARTY_POLL_BUSY_MS : PARTY_POLL_IDLE_MS;
+}
+
+export type PartySlot =
+	| { kind: "member"; member: PartyMember }
+	| { kind: "pending"; pending: PartyPending }
+	| { kind: "empty"; index: number };
+
+/**
+ * How many places the party bar shows: a stock team of six, or all ten once
+ * the six are taken by members and invites, so a seventh can be asked.
+ */
+export function partySeats(status: PartyStatus): number {
+	const taken =
+		partyMembers(status).length + (status.party?.pending.length ?? 0);
+	return taken >= STOCK_TEAM_SIZE ? PARTY_MAX_MEMBERS : STOCK_TEAM_SIZE;
+}
+
+/**
+ * The places of the party bar: members, then invites not answered yet,
+ * then empty places. `hiddenInvites` counts invites with no place left.
+ */
+export function partySlots(status: PartyStatus): {
+	hiddenInvites: number;
+	seats: number;
+	slots: readonly PartySlot[];
+} {
+	const seats = partySeats(status);
+	const slots: PartySlot[] = partyMembers(status)
+		.slice(0, seats)
+		.map((member) => ({ kind: "member", member }));
+	const pending = status.party?.pending ?? [];
+	const room = Math.max(0, seats - slots.length);
+	for (const invite of pending.slice(0, room)) {
+		slots.push({ kind: "pending", pending: invite });
+	}
+	while (slots.length < seats) {
+		slots.push({ index: slots.length, kind: "empty" });
+	}
+	return { hiddenInvites: Math.max(0, pending.length - room), seats, slots };
+}
+
+/** True when no more mercs can be invited. */
+export function partyFull(status: PartyStatus): boolean {
+	const members = partyMembers(status).length;
+	const pending = status.party?.pending.length ?? 0;
+	return members >= PARTY_MAX_MEMBERS || pending >= PARTY_MAX_INVITES;
+}
+
+/** The invite link of a party, on this site. */
+export function partyInviteUrl(code: string, origin: string): string {
+	return `${origin}/play?party=${encodeURIComponent(code)}`;
+}
+
+const CODE_PATTERN = /^[A-Za-z0-9_-]{3,64}$/;
+
+/** The party code of an invite link, from `location.search`, or null. */
+export function partyCodeFromSearch(search: string): string | null {
+	const code = new URLSearchParams(search).get("party")?.trim() ?? "";
+	return CODE_PATTERN.test(code) ? code : null;
+}
+
+/** `location.search` without the party code, for `history.replaceState`. */
+export function searchWithoutParty(search: string): string {
+	const params = new URLSearchParams(search);
+	params.delete("party");
+	const rest = params.toString();
+	return rest ? `?${rest}` : "";
+}

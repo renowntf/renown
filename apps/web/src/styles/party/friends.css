@@ -1,0 +1,219 @@
+/* ---------- The friends list ---------- */
+
+.pt-link,
+.pt-search {
+	display: grid;
+	gap: 6px;
+}
+
+.pt-link label,
+.pt-search span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-link > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pt-link .rn-input {
+	flex: 1 1 220px;
+	min-width: 0;
+	font-size: 13px;
+}
+
+/* Paper on paper: the field is a shade darker than the sheet, so it shows
+ * without a line round it. */
+.pt-link .rn-input,
+.pt-search .rn-input {
+	background: var(--rn-paper-low);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.18);
+}
+
+.pt-link .rn-input::placeholder,
+.pt-search .rn-input::placeholder {
+	color: var(--rn-ink-soft);
+}
+
+.pt-link small {
+	font-size: 12.5px;
+	color: var(--rn-ink-soft);
+}
+
+.pt-friend-list {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pt-friend {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 8px 10px;
+	background: var(--rn-fill-tan-soft);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop-3-35);
+}
+
+/* Steam's own colours for a friend's state, as a ring round the picture. */
+.pt-friend .pt-face {
+	box-shadow: 0 0 0 3px #7c7c7c;
+}
+
+.pt-friend.is-in-tf2 .pt-face {
+	box-shadow: 0 0 0 3px #90ba3c;
+}
+
+.pt-friend.is-online .pt-face {
+	box-shadow: 0 0 0 3px #57cbde;
+}
+
+.pt-friend.is-away .pt-face {
+	box-shadow: 0 0 0 3px #3f7383;
+}
+
+.pt-friend.is-offline .pt-face {
+	opacity: 0.7;
+}
+
+.pt-friend__name {
+	display: grid;
+	flex: 1;
+	gap: 3px;
+	min-width: 0;
+}
+
+.pt-friend__name b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.pt-friend__name small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-friend.is-in-tf2 .pt-friend__name small {
+	color: var(--rn-green-dark);
+}
+
+.pt-friend > .rn-btn,
+.pt-friend > .rn-tag {
+	flex: none;
+}
+
+/* Join their party, and invite them to yours (matchmaking settings). */
+.pt-friend__actions {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	gap: 6px;
+	justify-content: flex-end;
+	max-width: 50%;
+}
+
+.pt-problem {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+	padding: 12px 14px;
+	background: #fbf4df;
+	border: 2px dashed rgba(42, 39, 37, 0.45);
+	border-radius: var(--rn-r-control);
+}
+
+.pt-problem b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.pt-problem p {
+	margin: 0;
+	font-size: 13.5px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+/* A switch, drawn as a lever on the paper. The real checkbox stays under it
+ * for the keyboard and screen readers. */
+.pt-switch {
+	position: relative;
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.pt-switch input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+}
+
+.pt-switch__track {
+	position: relative;
+	flex: none;
+	width: 48px;
+	height: 26px;
+	background: #57504a;
+	border-radius: 13px;
+	box-shadow: var(--rn-inset-shade);
+	transition: background 120ms;
+}
+
+.pt-switch__track::after {
+	position: absolute;
+	top: 4px;
+	left: 4px;
+	width: 18px;
+	height: 18px;
+	content: "";
+	background: var(--rn-cream);
+	border-radius: 50%;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+	transition: transform 120ms;
+}
+
+.pt-switch input:checked + .pt-switch__track {
+	background: var(--rn-green);
+}
+
+.pt-switch input:checked + .pt-switch__track::after {
+	transform: translateX(22px);
+}
+
+.pt-switch input:focus-visible + .pt-switch__track {
+	outline: 3px solid var(--rn-blu);
+	outline-offset: 3px;
+}
+
+.pt-switch:has(input:disabled) {
+	cursor: default;
+	opacity: 0.55;
+}

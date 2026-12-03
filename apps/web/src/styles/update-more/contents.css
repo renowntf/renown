@@ -1,0 +1,96 @@
+/* ---------- The pinned contents ---------- */
+
+.s0-nav {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	width: min(1200px, 100% - 24px);
+	margin: 0 auto 60px;
+	background: rgba(27, 23, 21, 0.92);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-top: 0;
+	border-radius: 0 0 12px 12px;
+	box-shadow: var(--rn-drop-6-45);
+	backdrop-filter: blur(6px);
+}
+
+.s0-nav ol {
+	position: relative;
+	display: flex;
+	gap: 0;
+	padding: 6px 8px;
+	margin: 0;
+	overflow-x: auto;
+	list-style: none;
+	scrollbar-width: none;
+}
+
+/* Centred while it fits, scrollable from the first item when it does not. */
+.s0-nav li:first-child {
+	margin-left: auto;
+}
+
+.s0-nav li:last-child {
+	margin-right: auto;
+}
+
+.s0-nav ol::-webkit-scrollbar {
+	display: none;
+}
+
+.s0-nav a {
+	display: flex;
+	gap: 5px;
+	align-items: center;
+	padding: 8px 7px 6px;
+	font-family: var(--rn-display);
+	font-size: 13.5px;
+	line-height: 1;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-decoration: none;
+	border-radius: 7px;
+	transition:
+		background-color 160ms ease,
+		color 160ms ease;
+}
+
+.s0-nav a span {
+	display: grid;
+	place-items: center;
+	min-width: 22px;
+	height: 22px;
+	padding-top: 2px;
+	font-size: 13px;
+	color: var(--rn-ink);
+	background: var(--rn-tan-dark);
+	border-radius: 999px;
+}
+
+.s0-nav a:hover {
+	color: var(--rn-cream);
+	background: rgba(255, 236, 200, 0.06);
+}
+
+.s0-nav a[aria-current="true"] {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+.s0-nav a[aria-current="true"] span {
+	color: var(--rn-gold);
+	background: var(--rn-ink);
+}
+
+.s0-nav__progress {
+	position: absolute;
+	right: 10px;
+	bottom: 0;
+	left: 10px;
+	height: 3px;
+	background: var(--rn-orange);
+	border-radius: var(--rn-r-bar);
+	transform-origin: left;
+}

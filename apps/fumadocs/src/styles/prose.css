@@ -1,0 +1,122 @@
+/* ---------- Long-form text: Verdana at a comfortable measure ---------- */
+
+.prose {
+	--tw-prose-body: #e3d9c2;
+	--tw-prose-headings: var(--rn-cream);
+	--tw-prose-lead: #d8ceb6;
+	--tw-prose-links: var(--rn-link);
+	--tw-prose-bold: #f6eedb;
+	--tw-prose-counters: var(--rn-orange);
+	--tw-prose-bullets: var(--rn-red);
+	--tw-prose-hr: var(--rn-line);
+	--tw-prose-quotes: var(--rn-cream);
+	--tw-prose-quote-borders: var(--rn-red);
+	--tw-prose-captions: var(--rn-muted);
+	--tw-prose-code: #f6eedb;
+	--tw-prose-th-borders: var(--rn-line);
+	--tw-prose-td-borders: var(--rn-line);
+	font-size: 15px;
+	line-height: 1.75;
+}
+
+.prose :where(p, li) {
+	max-width: 74ch;
+}
+
+.prose :where(strong, b) {
+	font-weight: 700;
+}
+
+.prose :where(a):not(:where([data-card], .not-prose *)) {
+	font-weight: 400;
+	color: var(--rn-link);
+	text-decoration: underline;
+	text-decoration-color: rgba(143, 184, 211, 0.45);
+	text-underline-offset: 3px;
+}
+
+.prose :where(a):not(:where([data-card], .not-prose *)):hover {
+	color: #b5d3e6;
+	text-decoration-color: currentColor;
+}
+
+/* Headings: TF2 Build in upper case, as on every renown.tf screen. */
+.prose :where(h2, h3, h4):not(.not-prose, .not-prose *) {
+	font-family: var(--rn-display);
+	font-weight: 400;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.prose :where(h2):not(.not-prose, .not-prose *) {
+	margin-top: 2.2em;
+	font-size: 30px;
+	line-height: 1;
+}
+
+/* h2 carries the main site's section rule. */
+.prose :where(h2):not(.not-prose, .not-prose *)::after {
+	flex: 1;
+	min-width: 24px;
+	height: 2px;
+	margin-inline-start: 8px;
+	content: "";
+	background: var(--rn-line);
+}
+
+.prose :where(h3):not(.not-prose, .not-prose *) {
+	margin-top: 1.9em;
+	font-size: 22px;
+	line-height: 1.05;
+	color: var(--rn-orange);
+}
+
+.prose :where(h4):not(.not-prose, .not-prose *) {
+	font-family: var(--rn-label);
+	font-size: 19px;
+	line-height: 1.1;
+	color: var(--rn-tan);
+}
+
+.prose :where(h2, h3, h4) a[data-card] {
+	color: inherit;
+	text-decoration: none;
+}
+
+.prose :where(hr) {
+	border-top: 2px solid var(--rn-line);
+}
+
+.prose :where(blockquote) {
+	font-style: normal;
+	border-inline-start: 4px solid var(--rn-red);
+}
+
+.prose :where(ul > li)::marker {
+	color: var(--rn-red);
+}
+
+/* Inline code: Verdana on a small timber chip (no monospace on renown.tf). */
+.prose :where(:not(pre) > code) {
+	padding: 2px 6px 1px;
+	font-family: var(--rn-text);
+	font-size: 0.86em;
+	font-weight: 400;
+	color: #f6eedb;
+	background: rgba(235, 226, 202, 0.09);
+	border: 1px solid rgba(235, 226, 202, 0.14);
+	border-radius: 2px;
+}
+
+.prose :where(:not(pre) > code)::before,
+.prose :where(:not(pre) > code)::after {
+	content: none;
+}
+
+.prose :where(kbd) {
+	font-family: var(--rn-label);
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	border-radius: 2px;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}

@@ -5,11 +5,19 @@ import {
 	findMapById,
 	findMissionWaves,
 	getCasualProgression,
+	LEVEL_CLASSES,
+	type MasteryClassId,
 	MAX_SERVER_CONTRACTS,
 	MASTERY_CONTRACTS,
+	MVM_STAT_KEYS,
+	RUN_STAT_KEYS,
 	SEASON_CONTRACTS,
+	TF_CLASS_IDS,
 } from "@renown/game-data";
 import { z } from "zod";
+
+import { playlistIdSchema } from "./schemas";
+import { tfLoadoutReportSchema } from "./tf-loadout-schema";
 
 /** Counts by key, with a limit on how many keys one report can carry. */
 function tokenCounts(key: RegExp, maxKeys: number) {
@@ -21,14 +29,46 @@ function tokenCounts(key: RegExp, maxKeys: number) {
 		.refine((counts) => Object.keys(counts).length <= maxKeys);
 }
 
+/** MvM upgrades bought for one item or for the merc: name and level. */
+const upgradeBuys = z
+	.array(
+		z
+			.object({
+				id: z.string().regex(/^[A-Za-z0-9_][A-Za-z0-9_ ]{0,63}$/),
+				level: z.number().int().min(1).max(99),
+			})
+			.strict()
+	)
+	.max(24);
+
+/** A lifetime figure per class, keyed by the nine class ids (levels.ts). */
+function perClass(max: number) {
+	return z
+		.object(
+			Object.fromEntries(
+				LEVEL_CLASSES.map(({ id }) => [
+					id,
+					z.number().int().nonnegative().max(max).optional(),
+				])
+			) as Record<MasteryClassId, z.ZodOptional<z.ZodNumber>>
+		)
+		.strict();
+}
+
 export const renownSyncPayloadSchema = z
 	.object({
+		// Levels (levels-store.ts): seconds played and XP earned per class,
+		// for life. Optional: an older plugin sends neither, and its sync
+		// then keeps and pays no levels.
+		classSeconds: perClass(315_360_000).optional(),
+		classXp: perClass(2_000_000_000).optional(),
 		contracts: z
 			.array(
 				z
 					.object({
 						completed: z.boolean(),
-						id: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+						// Long enough for a robot bounty's bonus objective id.
+						id: z.string().regex(/^[a-z0-9_-]{1,96}$/),
 						progress: z.number().int().nonnegative().max(1_000_000_000),
 					})
 					.strict()
@@ -52,32 +92,139 @@ export const renownSyncPayloadSchema = z
 			.optional(),
 		map: z.string().regex(/^[a-z0-9_]{1,64}$/),
 		mode: z.enum(["rift", "expedition", "aot"]),
-		playlistId: z
-			.enum(["missions", "expeditions", "blitz", "elite"])
-			.optional(),
+		// The class the merc is on right now, for the squad lineup of a party.
+		// Optional: an older plugin, or a merc still choosing, sends none.
+		playerClass: z.enum(TF_CLASS_IDS).optional(),
+		playlistId: playlistIdSchema.optional(),
 		run: z
 			.object({
+				// The merc's part in the run, for the squad on the end screen:
+				// class, damage, healing and robots destroyed. Optional: a
+				// plugin older than these fields sends none.
+				classId: z.enum(TF_CLASS_IDS).optional(),
+				// `completed` is the squad's result. `completedRun` is this merc's:
+				// true only when they cleared every wave of the run's route
+				// (on RED from each wave's start to its clear). Optional: an
+				// older plugin sends neither it nor `wavesCompleted`, and the
+				// squad's result then stands for every merc, as before.
 				completed: z.boolean(),
+				completedRun: z.boolean().optional(),
+				damage: z.number().int().nonnegative().max(2_147_483_647).optional(),
+				// Gauntlet: the waves the squad had cleared when this merc's
+				// run ended (the Gauntlet board's depth). Optional: other runs
+				// and an older plugin send none; a Gauntlet run then counts
+				// the merc's own cleared waves.
+				depth: z.number().int().nonnegative().max(10_000).optional(),
 				ducksEarned: z.number().int().nonnegative().max(5),
 				durationSeconds: z.number().int().nonnegative().max(31_536_000),
+				healing: z.number().int().nonnegative().max(2_147_483_647).optional(),
+				// The fewest mercs on RED for a wave played short-handed
+				// (short-handed.ts). Optional, like `shortHanded`.
+				lowestTeamSize: z.number().int().min(0).max(10).optional(),
 				missionId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+				robots: z.number().int().nonnegative().max(1_000_000).optional(),
 				runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+				// The merc's scoreboard for this run (mvm-stats.ts
+				// RUN_STAT_KEYS). Optional: an older plugin sends none.
+				scoreboard: z
+					.partialRecord(
+						z.enum(RUN_STAT_KEYS),
+						z.number().int().nonnegative().max(2_147_483_647)
+					)
+					.optional(),
+				// True when a wave of the run was played with a seat empty
+				// (short-handed.ts). Optional: an older plugin sends none.
+				shortHanded: z.boolean().optional(),
+				// The most mercs on RED at once in the run (Big Squad: 7 to
+				// 10). Optional: an older plugin sends none.
+				squadSize: z.number().int().min(1).max(10).optional(),
+				// A free-for-all Expedition session's highest threat. Optional:
+				// other runs and an older plugin send none.
+				peakThreat: z.number().int().min(1).max(100_000).optional(),
 				stars: z.number().int().min(0).max(5),
 				wave: z.number().int().nonnegative().max(10_000),
-				waveStars: z.array(z.number().int().min(0).max(5)).max(10),
+				// The class each of `wavesCompleted` was cleared as, in the same
+				// order (class-clears.ts); null where it is not known. Optional:
+				// an older plugin sends none, and only mission class clears pay.
+				waveClasses: z
+					.array(z.enum(TF_CLASS_IDS).nullable())
+					.max(128)
+					.optional(),
+				waveStars: z.array(z.number().int().min(0).max(5)).max(128),
+				// The waves this merc cleared in the run, in order.
+				wavesCompleted: z
+					.array(z.number().int().min(1).max(10_000))
+					.max(128)
+					.optional(),
 			})
 			.strict()
 			.optional(),
+		// The season the game server counts this merc's season XP and season
+		// contracts in. Older plugins leave it out; the API then assumes the
+		// season in force.
+		seasonNumber: z.number().int().nonnegative().max(100_000).optional(),
+		// Season XP past season level 100 this season (`xp.season` stays at
+		// level 100): it makes season stars. Optional, like classXp.
+		seasonOvertimeXp: z
+			.number()
+			.int()
+			.nonnegative()
+			.max(2_000_000_000)
+			.optional(),
 		sequence: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
 		serverId: z.string().regex(/^[a-z0-9_-]{1,32}$/),
+		// The older stats are 32-bit counters in the plugin; the MvM stats
+		// (mvm-stats.ts) are 64-bit totals, kept exact up to 2^53 - 1. An
+		// older plugin sends none of those. See validateRenownSyncSemantics.
 		stats: z
 			.record(
 				z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,31}$/),
-				z.number().int().nonnegative().max(1_000_000_000)
+				z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
 			)
-			.refine((stats) => Object.keys(stats).length <= 32),
+			.refine((stats) => Object.keys(stats).length <= 96),
 		steamId: z.string().regex(/^(?:[0-9]{17}|STEAM_[0-5]:[01]:[0-9]+)$/),
+		// The Rush and Storm bonus this merc earned per event and session, a
+		// running total with Unix seconds of the first and last bonus. The
+		// API checks each against the real event and pays it (surge-claims.ts).
+		// Optional: an older plugin sends none.
+		surges: z
+			.array(
+				z
+					.object({
+						firstAt: z.number().int().nonnegative().max(4_102_444_800),
+						id: z.string().regex(/^[a-z]{3,5}-[0-9]{8}-[0-9]{1,4}$/),
+						kind: z.enum(["double_xp", "overcharge"]),
+						lastAt: z.number().int().nonnegative().max(4_102_444_800),
+						xp: z.number().int().nonnegative().max(100_000),
+					})
+					.strict()
+			)
+			.max(4)
+			.optional(),
 		syncedAt: z.iso.datetime(),
+		// The TF2 items the merc wears on their class, read at spawn: what
+		// the site's Loadout shows when their Steam backpack is private.
+		// Optional: an older plugin sends none. See tf-loadout-schema.ts.
+		tfLoadout: tfLoadoutReportSchema.optional(),
+		// The MvM upgrades the merc ended a run with, at mission end, by
+		// TF2's attribute names. Optional: an older plugin sends none.
+		upgrades: z
+			.object({
+				classId: z.enum(TF_CLASS_IDS),
+				player: upgradeBuys,
+				weapons: z
+					.object({
+						building: upgradeBuys.optional(),
+						melee: upgradeBuys.optional(),
+						pda: upgradeBuys.optional(),
+						pda2: upgradeBuys.optional(),
+						primary: upgradeBuys.optional(),
+						secondary: upgradeBuys.optional(),
+					})
+					.strict(),
+			})
+			.strict()
+			.optional(),
 		xp: z
 			.object({
 				career: z.number().int().nonnegative().max(1_000_000_000),
@@ -132,7 +279,11 @@ const contractById = new Map<string, { goal: number }>([
 		{ goal: contract.goal ?? 0 },
 	]),
 ]);
-const allowedStatKeys = new Set(Object.keys(DEFAULT_STATS));
+const allowedStatKeys = new Set([
+	...Object.keys(DEFAULT_STATS),
+	...MVM_STAT_KEYS,
+]);
+const mvmStatKeys = new Set<string>(MVM_STAT_KEYS);
 
 export function validateRenownSyncSemantics(
 	payload: RenownSyncPayload,
@@ -145,6 +296,14 @@ export function validateRenownSyncSemantics(
 
 	if (Object.keys(payload.stats).some((key) => !allowedStatKeys.has(key))) {
 		return "Snapshot contains an unsupported stat key";
+	}
+	// The older stats are 32-bit in the plugin, which stops them there.
+	if (
+		Object.entries(payload.stats).some(
+			([key, value]) => !mvmStatKeys.has(key) && value > 2_147_483_647
+		)
+	) {
+		return "Snapshot contains a stat past its counter";
 	}
 	if (payload.xp.weeklyBoostConsumed > payload.xp.weeklyBoostBank) {
 		return "Weekly XP boost consumption exceeds its bank";
@@ -213,4 +372,62 @@ export function validateRenownSyncSemantics(
 	if (payload.run && payload.run.waveStars.length > payload.run.wave) {
 		return "Run contains more wave ratings than waves reached";
 	}
+	if (payload.run?.completedRun && !payload.run.completed) {
+		return "A merc cannot complete a run the squad did not complete";
+	}
+	const waves = payload.run?.wavesCompleted;
+	if (
+		payload.run &&
+		waves &&
+		waves.some(
+			(wave, index) =>
+				wave > payload.run!.wave || (index > 0 && wave <= waves[index - 1]!)
+		)
+	) {
+		return "Completed waves must be in order and within the waves reached";
+	}
+	const classes = payload.run?.waveClasses;
+	if (classes && classes.length !== (waves?.length ?? -1)) {
+		return "Wave classes must match the completed waves one for one";
+	}
+}
+
+type RunReport = NonNullable<RenownSyncPayload["run"]>;
+
+/**
+ * Whether the run counts as completed for the merc who sent it. A plugin
+ * that reports `completedRun` decides it by the waves the merc was there for
+ * from start to clear; an older one did not, and the squad's result stands.
+ */
+export function mercCompletedRun(run: RunReport): boolean {
+	return run.completedRun ?? run.completed;
+}
+
+/** Whether the merc cleared at least one wave of the run. */
+export function mercClearedAWave(run: RunReport): boolean {
+	if (run.wavesCompleted !== undefined) {
+		return run.wavesCompleted.length > 0 || mercCompletedRun(run);
+	}
+	return run.completed || run.waveStars.length > 0;
+}
+
+/**
+ * Whether the merc's wave reached counts for the wave record: they cleared
+ * every wave before it (all of them in a completed run). A report without
+ * `wavesCompleted` counts, as before.
+ */
+export function mercHoldsWaveRecord(run: RunReport): boolean {
+	if (run.wavesCompleted === undefined || mercCompletedRun(run)) {
+		return true;
+	}
+	if (run.completed) {
+		return false;
+	}
+	const cleared = new Set(run.wavesCompleted);
+	for (let wave = 1; wave < run.wave; wave++) {
+		if (!cleared.has(wave)) {
+			return false;
+		}
+	}
+	return true;
 }

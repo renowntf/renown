@@ -1,0 +1,454 @@
+/* The home lobby's taunt button and its bar of eight slots
+ * (components/lobby/taunt-bar.tsx), and the taunt shop beside your merc
+ * (components/lobby/taunt-shop.tsx). The lobby itself is lobby.css. */
+
+/* ---------- Taunts ---------- */
+
+/* The way to the taunt bar, beside Background. */
+.lb__taunt {
+	position: absolute;
+	top: 68px;
+	left: calc(var(--lb-left) + var(--lb-pad) * 2 + 156px);
+	z-index: 4;
+	opacity: 0.82;
+}
+
+.lb__taunt:hover,
+.lb__taunt:focus-visible,
+.lb__taunt[aria-expanded="true"] {
+	opacity: 1;
+}
+
+/* The bar: eight slots, four to a row, over the squad's heads, as TF2's own
+ * taunt menu sits over the game. A slot is wide enough for a taunt's whole
+ * name ("Schadenfreude", "Rock, Paper, Scissors" on two lines). */
+.lb-taunts {
+	position: absolute;
+	top: 116px;
+	left: 50%;
+	z-index: 6;
+	display: grid;
+	gap: 8px;
+	justify-items: center;
+	width: max-content;
+	max-width: calc(100% - 24px);
+	padding: 12px 12px 8px;
+	background: var(--rn-stripes), rgba(27, 23, 21, 0.94);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 10px;
+	box-shadow: var(--rn-panel-lift);
+	translate: -50% 0;
+	animation: lb-taunts-in 160ms ease-out backwards;
+}
+
+@keyframes lb-taunts-in {
+	from {
+		opacity: 0;
+		translate: -50% 8px;
+	}
+}
+
+.lb-taunts ol {
+	display: grid;
+	grid-template-columns: repeat(4, 148px);
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.lb-taunts li button {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 8px;
+	align-items: center;
+	width: 100%;
+	height: 52px;
+	padding: 6px 8px;
+	font: inherit;
+	color: var(--rn-ink);
+	text-align: left;
+	cursor: pointer;
+	background: var(--rn-fill-tan-flat);
+	border: 0;
+	border-radius: 7px;
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.lb-taunts li button:hover {
+	filter: brightness(1.06);
+	translate: 0 -2px;
+}
+
+.lb-taunts li button b {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+/* An empty slot: a hollow in the bar, and the way to the taunt shop. */
+.lb-taunts li button.is-empty {
+	color: var(--rn-muted);
+	background: rgba(235, 226, 202, 0.07);
+	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.lb-taunts li button.is-empty:hover {
+	color: var(--rn-cream);
+	background: rgba(235, 226, 202, 0.14);
+	filter: none;
+}
+
+.lb-taunts li button.is-empty .rn-key {
+	opacity: 0.45;
+}
+
+.lb-taunts li button:disabled {
+	cursor: default;
+}
+
+.lb-taunts__more {
+	margin: 2px 0 4px;
+}
+
+/* ---------- The end screen ---------- */
+
+/* Under the squad on the end screen (components/lobby/debrief-taunts.tsx):
+ * the same button and bar, the bar opening upwards over the squad. */
+.db-taunt {
+	position: relative;
+	display: flex;
+	justify-content: center;
+	margin: -4px 0 18px;
+}
+
+.db-taunt .lb__taunt {
+	position: static;
+	opacity: 1;
+}
+
+.db-taunt .lb-taunts {
+	top: auto;
+	bottom: calc(100% + 10px);
+}
+
+/* ---------- The taunt shop ---------- */
+
+/* Over the lobby's left side, as wide as that side and its gutter: your
+ * merc stands free beside it and plays what you pick. */
+.lb-shop {
+	position: absolute;
+	top: var(--lb-pad);
+	bottom: var(--lb-pad);
+	left: var(--lb-pad);
+	z-index: 7;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-columns: minmax(0, 1fr);
+	width: calc(var(--lb-left) + var(--lb-pad) - 8px);
+	overflow: hidden;
+	background: var(--rn-stripes), rgba(30, 26, 23, 0.96);
+	border-radius: 12px;
+	box-shadow: var(--rn-panel-lift);
+	animation: lb-shop-in 200ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes lb-shop-in {
+	from {
+		opacity: 0;
+		translate: -24px 0;
+	}
+}
+
+@keyframes lb-shop-up {
+	from {
+		opacity: 0;
+		translate: 0 24px;
+	}
+}
+
+.lb-shop__head {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 14px 9px;
+	background: #1b1715;
+}
+
+.lb-shop__head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.lb-shop__head p {
+	margin: 5px 0 0;
+	font-size: 12px;
+	color: var(--rn-gold);
+}
+
+.lb-shop__list {
+	display: grid;
+	gap: 7px;
+	align-content: start;
+	min-height: 0;
+	padding: 12px;
+	margin: 0;
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+	list-style: none;
+}
+
+/* A taunt on the shelf: its name, who it is for, and where you stand to it
+ * (its slot, its price, earned, or not in the Catalog yet). */
+.lb-shop__item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 3px 10px;
+	align-items: center;
+	width: 100%;
+	padding: 10px 12px 8px;
+	font: inherit;
+	color: var(--rn-cream);
+	text-align: left;
+	cursor: pointer;
+	background: #3a332c;
+	border: 0;
+	border-radius: 8px;
+	box-shadow: var(--rn-inset-shine), var(--rn-drop-3-45);
+}
+
+.lb-shop__item:hover {
+	background: #4a4037;
+}
+
+.lb-shop__item b {
+	grid-column: 1;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.lb-shop__item small {
+	grid-column: 1;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lb-shop__note {
+	grid-row: 1 / span 2;
+	grid-column: 2;
+	padding: 6px 8px 3px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: #26201c;
+	border-radius: 5px;
+}
+
+.lb-shop__item[data-state="owned"] .lb-shop__note {
+	color: #f6f9ec;
+	background: var(--rn-green-dark);
+}
+
+.lb-shop__item[data-state="sale"] .lb-shop__note {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+/* The one you picked: the tan plate, as the tab you are on. */
+.lb-shop__item[aria-pressed="true"] {
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-flat);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.lb-shop__item[aria-pressed="true"] small {
+	color: var(--rn-ink-soft);
+}
+
+/* What you picked, on paper at the foot of the shop. */
+.lb-shop__detail {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 9px;
+	justify-items: start;
+	padding: 14px 14px 10px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: 12px 12px 0 0;
+	box-shadow: 0 -4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.lb-shop__detail h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.lb-shop__detail p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.lb-shop__detail .lb-shop__hint {
+	font-size: 12px;
+	color: var(--rn-ink-soft);
+}
+
+/* The eight slots of your bar: where this taunt stands, and where else it
+ * can go. A slot another taunt holds is dark; this taunt's own is RED. */
+.lb-shop__slots {
+	display: grid;
+	gap: 7px;
+	width: 100%;
+}
+
+.lb-shop__slots span {
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.lb-shop__slots ol {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 5px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.lb-shop__slots button {
+	width: 100%;
+	height: 34px;
+	padding: 3px 0 0;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	cursor: pointer;
+	background: rgba(42, 39, 37, 0.13);
+	border: 0;
+	border-radius: 7px;
+}
+
+.lb-shop__slots button.is-taken {
+	color: var(--rn-cream);
+	background: var(--rn-ink-soft);
+}
+
+.lb-shop__slots button:hover {
+	filter: brightness(1.12);
+}
+
+.lb-shop__slots button[aria-pressed="true"] {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.lb-shop__buy {
+	width: 100%;
+}
+
+/* The taunt that plays when you win: chosen, it is a gold seal, not a button. */
+.lb-shop__victory {
+	justify-self: start;
+}
+
+.lb-shop__victory[aria-pressed="true"]:disabled {
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+/* A taunt your merc's class cannot play: whose it is, on a quiet slip where
+ * "Play it again" would be. The slots' own fill, so it reads as a note. */
+.lb-shop__detail .lb-shop__class {
+	padding: 7px 10px 6px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.13);
+	border-radius: var(--rn-r-label);
+}
+
+/* What the shop last did, read out to a screen reader too. */
+.lb-shop__detail .lb-shop__said {
+	min-height: 17px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--rn-green-dark);
+}
+
+@media (max-width: 1180px) {
+	.lb__taunt {
+		top: 100px;
+		left: 12px;
+	}
+
+	.lb-taunts {
+		top: 150px;
+	}
+
+	/* Over the lobby's left edge, above the Today and Background buttons. */
+	.lb-shop {
+		top: 8px;
+		bottom: 8px;
+		left: 8px;
+		z-index: 9;
+		width: min(330px, calc(100% - 16px));
+	}
+}
+
+@media (max-width: 760px) {
+	.lb__taunt {
+		top: 92px;
+	}
+
+	.lb-taunts {
+		top: 136px;
+	}
+
+	.lb-taunts ol {
+		grid-template-columns: repeat(2, minmax(0, 156px));
+	}
+
+	/* A phone: the shop is the lower part of the screen, your merc above. */
+	.lb-shop {
+		top: auto;
+		right: 8px;
+		width: auto;
+		max-height: 58%;
+		animation-name: lb-shop-up;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lb-taunts,
+	.lb-shop {
+		animation: none;
+	}
+}

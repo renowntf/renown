@@ -1,0 +1,89 @@
+/*
+ * One announcement strip at a time under a screen's title, with a stepper to
+ * the next (components/notifications/announcement-banner.tsx). The strips
+ * themselves are in notifications-list.css, the Titan.TF one in
+ * titan-promo.css.
+ */
+
+/* The stepper at a strip's end: "1 of 3" and an arrow on to the next. Only
+   the place where one strip shows at a time uses it (below). */
+.nt-banner__pager {
+	display: none;
+	flex: none;
+	gap: 5px;
+	align-items: center;
+	height: 26px;
+	padding: 1px 7px 0 10px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: inherit;
+	white-space: nowrap;
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.2);
+	border: 0;
+	border-radius: var(--rn-r-control);
+}
+
+.nt-banner__pager svg {
+	width: 12px;
+	height: 12px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.nt-banner__pager:hover {
+	background: rgba(0, 0, 0, 0.32);
+}
+
+/* The app's blue focus ring is lost on a blue strip: use the strip's ink. */
+.nt-banner__strip .nt-banner__pager:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* Under a screen's title the banner is a child of .rn-page__scroll, and there
+   only the strip marked current shows. The rest wait in the same grid cell,
+   unseen, so the place is one strip tall and keeps its height from step to
+   step. The lobby's Today list and the admin preview are not that place:
+   there every strip shows, as before. */
+.rn-page__scroll > .nt-banner > .nt-banner__strip {
+	grid-area: 1 / 1;
+}
+
+/* No animation while it waits, so it plays again each time a strip comes up. */
+.rn-page__scroll > .nt-banner > .nt-banner__strip:not([data-current]) {
+	visibility: hidden;
+	animation: none;
+}
+
+.rn-page__scroll > .nt-banner .nt-banner__pager {
+	display: inline-flex;
+}
+
+/* On a phone, with the stepper, there is no room beside the words. The tag,
+   the stepper and the cross take the first row; the words go under them, with
+   "Read more" at their side. A strip with no stepper stays as it was. */
+@media (max-width: 760px) {
+	.rn-page__scroll
+		> .nt-banner
+		> .nt-banner__strip[data-paged]
+		.nt-banner__tag {
+		margin-right: auto;
+	}
+
+	.rn-page__scroll
+		> .nt-banner
+		> .nt-banner__strip[data-paged]
+		.nt-banner__text {
+		flex-basis: calc(100% - 132px);
+		order: 3;
+	}
+
+	.rn-page__scroll > .nt-banner > .nt-banner__strip[data-paged] > .nt-btn {
+		order: 4;
+	}
+}

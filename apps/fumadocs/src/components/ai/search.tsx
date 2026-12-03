@@ -1,55 +1,20 @@
 "use client";
-import { type UseChatHelpers, useChat } from "@ai-sdk/react";
-import {
-	DefaultChatTransport,
-	type Tool,
-	type UIMessage,
-	type UIToolInvocation,
-} from "ai";
 import { cn } from "cnfast";
-import {
-	Loader2,
-	MessageCircleIcon,
-	RefreshCw,
-	SearchIcon,
-	Send,
-	X,
-} from "lucide-react";
-import {
-	type ChangeEvent,
-	type ComponentProps,
-	createContext,
-	type KeyboardEvent as ReactKeyboardEvent,
-	type ReactNode,
-	type SyntheticEvent,
-	use,
-	useCallback,
-	useEffect,
-	useEffectEvent,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { X } from "lucide-react";
+import { type ComponentProps, useCallback, useState } from "react";
 import { flushSync } from "react-dom";
-import { Markdown } from "../markdown";
-import { buttonVariants } from "../ui/button";
 
-export type ChatUIMessage = UIMessage<
-	never,
-	{
-		client: {
-			location: string;
-		};
-	}
->;
+import { roundButton } from "./round-button";
+import { useAISearchContext, useHotKey } from "./search-context";
+import { AISearchInput, AISearchInputActions } from "./search-input";
+import { AISearchPanelList } from "./search-messages";
 
-export type SearchTool = Tool<{ query: string; limit: number }>;
+// The Ask AI panel: the button that opens it, and the panel beside the docs
+// (a dialog on narrow screens). The chat state is in search-context.tsx.
 
-const Context = createContext<{
-	open: boolean;
-	setOpen: (open: boolean) => void;
-	chat: UseChatHelpers<ChatUIMessage>;
-} | null>(null);
+// The header and the question box are the same raised plate.
+const plate =
+	"rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm";
 
 export function AISearchPanelHeader({
 	className,
@@ -60,10 +25,7 @@ export function AISearchPanelHeader({
 
 	return (
 		<div
-			className={cn(
-				"sticky top-0 flex items-start gap-2 rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm",
-				className
-			)}
+			className={cn("sticky top-0 flex items-start gap-2", plate, className)}
 			{...props}
 		>
 			<div className="flex-1 px-3 py-2">
@@ -75,13 +37,11 @@ export function AISearchPanelHeader({
 
 			<button
 				aria-label="Close"
-				className={cn(
-					buttonVariants({
-						className: "rounded-full text-fd-muted-foreground",
-						color: "ghost",
-						size: "icon-sm",
-					})
-				)}
+				className={roundButton({
+					className: "text-fd-muted-foreground",
+					color: "ghost",
+					size: "icon-sm",
+				})}
 				onClick={closePanel}
 				tabIndex={-1}
 				type="button"
@@ -89,303 +49,6 @@ export function AISearchPanelHeader({
 				<X />
 			</button>
 		</div>
-	);
-}
-
-export function AISearchInputActions() {
-	const { messages, status, setMessages, regenerate } = useChatContext();
-	const isLoading = status === "streaming";
-	const retry = useCallback(() => regenerate(), [regenerate]);
-	const clearMessages = useCallback(() => setMessages([]), [setMessages]);
-
-	if (messages.length === 0) {
-		return null;
-	}
-
-	return (
-		<>
-			{!isLoading && messages.at(-1)?.role === "assistant" && (
-				<button
-					className={cn(
-						buttonVariants({
-							className: "gap-1.5 rounded-full",
-							color: "secondary",
-							size: "sm",
-						})
-					)}
-					onClick={retry}
-					type="button"
-				>
-					<RefreshCw className="size-4" />
-					Retry
-				</button>
-			)}
-			<button
-				className={cn(
-					buttonVariants({
-						className: "rounded-full",
-						color: "secondary",
-						size: "sm",
-					})
-				)}
-				onClick={clearMessages}
-				type="button"
-			>
-				Clear Chat
-			</button>
-		</>
-	);
-}
-
-const StorageKeyInput = "__ai_search_input";
-export function AISearchInput(props: ComponentProps<"form">) {
-	const { status, sendMessage, stop } = useChatContext();
-	const [input, setInput] = useState(
-		() => localStorage.getItem(StorageKeyInput) ?? ""
-	);
-	const isLoading = status === "streaming" || status === "submitted";
-	const onStart = useCallback(
-		(e?: SyntheticEvent) => {
-			e?.preventDefault();
-			const message = input.trim();
-			if (message.length === 0) {
-				return;
-			}
-
-			sendMessage({
-				parts: [
-					{
-						data: {
-							location: location.href,
-						},
-						type: "data-client",
-					},
-					{
-						text: message,
-						type: "text",
-					},
-				],
-				role: "user",
-			});
-			setInput("");
-			localStorage.removeItem(StorageKeyInput);
-		},
-		[input, sendMessage]
-	);
-	const onChange = useCallback((e: ChangeEvent<HTMLTextAreaElement>) => {
-		setInput(e.target.value);
-		localStorage.setItem(StorageKeyInput, e.target.value);
-	}, []);
-	const onKeyDown = useCallback(
-		(event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-			// keyCode 229: Safari fires `compositionend` before this keydown, `isComposing` is already false
-			if (event.nativeEvent.isComposing || event.keyCode === 229) {
-				return;
-			}
-			if (!event.shiftKey && event.key === "Enter") {
-				onStart(event);
-			}
-		},
-		[onStart]
-	);
-
-	useEffect(() => {
-		if (isLoading) {
-			document.getElementById("nd-ai-input")?.focus();
-		}
-	}, [isLoading]);
-
-	return (
-		<form
-			{...props}
-			className={cn("flex items-start pe-2", props.className)}
-			onSubmit={onStart}
-		>
-			<Input
-				autoFocus
-				className="p-3"
-				disabled={status === "streaming" || status === "submitted"}
-				onChange={onChange}
-				onKeyDown={onKeyDown}
-				placeholder={isLoading ? "AI is answering..." : "Ask a question"}
-				value={input}
-			/>
-			{isLoading ? (
-				<button
-					className={cn(
-						buttonVariants({
-							className: "mt-2 gap-2 rounded-full transition-all",
-							color: "secondary",
-						})
-					)}
-					key="bn"
-					onClick={stop}
-					type="button"
-				>
-					<Loader2 className="size-4 animate-spin text-fd-muted-foreground" />
-					Abort Answer
-				</button>
-			) : (
-				<button
-					className={cn(
-						buttonVariants({
-							className: "mt-2 rounded-full transition-all",
-							color: "primary",
-						})
-					)}
-					disabled={input.length === 0}
-					key="bn"
-					type="submit"
-				>
-					<Send className="size-4" />
-				</button>
-			)}
-		</form>
-	);
-}
-
-function List(props: Omit<ComponentProps<"div">, "dir">) {
-	const containerRef = useRef<HTMLDivElement>(null);
-
-	useEffect(() => {
-		function callback(container: HTMLDivElement | null) {
-			if (container === null) {
-				return;
-			}
-			container.scrollTo({
-				behavior: "instant",
-				top: container.scrollHeight,
-			});
-		}
-
-		const observer = new ResizeObserver(() => callback(containerRef.current));
-		callback(containerRef.current);
-
-		const element = containerRef.current?.firstElementChild;
-
-		if (element) {
-			observer.observe(element);
-		}
-
-		return () => {
-			observer.disconnect();
-		};
-	}, []);
-
-	return (
-		<div
-			ref={containerRef}
-			{...props}
-			className={cn(
-				"fd-scroll-container flex min-w-0 flex-col overflow-y-auto",
-				props.className
-			)}
-		>
-			{props.children}
-		</div>
-	);
-}
-
-function Input(props: ComponentProps<"textarea">) {
-	const ref = useRef<HTMLDivElement>(null);
-	const shared = cn("col-start-1 row-start-1", props.className);
-
-	return (
-		<div className="grid flex-1">
-			<textarea
-				id="nd-ai-input"
-				{...props}
-				className={cn(
-					"resize-none bg-transparent placeholder:text-fd-muted-foreground focus-visible:outline-none",
-					shared
-				)}
-			/>
-			<div className={cn(shared, "invisible break-all")} ref={ref}>
-				{`${props.value?.toString() ?? ""}\n`}
-			</div>
-		</div>
-	);
-}
-
-const roleName: Record<string, string> = {
-	assistant: "fumadocs",
-	user: "you",
-};
-
-function Message({
-	message,
-	...props
-}: { message: ChatUIMessage } & ComponentProps<"div">) {
-	let markdown = "";
-	const searchCalls: UIToolInvocation<SearchTool>[] = [];
-
-	for (const part of message.parts) {
-		if (part.type === "text") {
-			markdown += part.text;
-			continue;
-		}
-
-		if (part.type.startsWith("tool-")) {
-			const toolName = part.type.slice("tool-".length);
-			const p = part as UIToolInvocation<Tool>;
-
-			if (toolName !== "search" || !p.toolCallId) {
-				continue;
-			}
-			searchCalls.push(p);
-		}
-	}
-
-	return (
-		<div {...props}>
-			<p
-				className={cn(
-					"mb-1 font-medium text-fd-muted-foreground text-sm",
-					message.role === "assistant" && "text-fd-primary"
-				)}
-			>
-				{roleName[message.role] ?? "unknown"}
-			</p>
-			<div className="prose text-sm">
-				<Markdown text={markdown} />
-			</div>
-
-			{searchCalls.map((call) => (
-				<div
-					className="mt-3 flex flex-row items-center gap-2 rounded-lg border bg-fd-secondary p-2 text-fd-muted-foreground text-xs"
-					key={call.toolCallId}
-				>
-					<SearchIcon className="size-4" />
-					{call.state === "output-error" || call.state === "output-denied" ? (
-						<p className="text-fd-error">
-							{call.errorText ?? "Failed to search"}
-						</p>
-					) : (
-						<p>
-							{call.output
-								? `${call.output.length} search results`
-								: "Searching…"}
-						</p>
-					)}
-				</div>
-			))}
-		</div>
-	);
-}
-
-export function AISearch({ children }: { children: ReactNode }) {
-	const [open, setOpen] = useState(false);
-	const chat = useChat<ChatUIMessage>({
-		id: "search",
-		transport: new DefaultChatTransport({
-			api: "/api/chat",
-		}),
-	});
-
-	return (
-		<Context value={useMemo(() => ({ chat, open, setOpen }), [chat, open])}>
-			{children}
-		</Context>
 	);
 }
 
@@ -479,7 +142,7 @@ export function AISearchPanel() {
 					<div className="flex size-full flex-col p-2 lg:w-(--ai-chat-width) lg:p-3">
 						<AISearchPanelHeader />
 						<AISearchPanelList className="flex-1" />
-						<div className="rounded-xl border bg-fd-secondary text-fd-secondary-foreground shadow-sm has-focus-visible:shadow-md">
+						<div className={cn(plate, "has-focus-visible:shadow-md")}>
 							<AISearchInput />
 							<div className="flex items-center gap-1.5 p-1 empty:hidden">
 								<AISearchInputActions />
@@ -490,83 +153,4 @@ export function AISearchPanel() {
 			) : null}
 		</>
 	);
-}
-
-export function AISearchPanelList({
-	className,
-	style,
-	...props
-}: ComponentProps<"div">) {
-	const chat = useChatContext();
-	const messages = chat.messages.filter((msg) => msg.role !== "system");
-
-	return (
-		<List
-			className={cn("overscroll-contain py-4", className)}
-			style={{
-				maskImage:
-					"linear-gradient(to bottom, transparent, white 1rem, white calc(100% - 1rem), transparent 100%)",
-				...style,
-			}}
-			{...props}
-		>
-			{messages.length === 0 ? (
-				<div className="flex size-full flex-col items-center justify-center gap-2 text-center text-fd-muted-foreground/80 text-sm">
-					<MessageCircleIcon fill="currentColor" stroke="none" />
-					<p>Start a new chat below.</p>
-				</div>
-			) : (
-				<div className="flex flex-col gap-4 px-3">
-					{chat.error ? (
-						<div className="rounded-lg border bg-fd-secondary p-2 text-fd-secondary-foreground">
-							<p className="mb-1 text-fd-muted-foreground text-xs">
-								Request Failed: {chat.error.name}
-							</p>
-							<p className="text-sm">{chat.error.message}</p>
-						</div>
-					) : null}
-					{messages.map((item) => (
-						<Message key={item.id} message={item} />
-					))}
-				</div>
-			)}
-		</List>
-	);
-}
-
-export function useHotKey() {
-	const { open, setOpen } = useAISearchContext();
-
-	const onKeyPress = useEffectEvent((e: KeyboardEvent) => {
-		if (e.key === "Escape" && open) {
-			setOpen(false);
-			e.preventDefault();
-		}
-
-		if (e.key === "/" && (e.metaKey || e.ctrlKey) && !open) {
-			setOpen(true);
-			e.preventDefault();
-		}
-	});
-
-	useEffect(() => {
-		window.addEventListener("keydown", onKeyPress);
-		return () => window.removeEventListener("keydown", onKeyPress);
-	}, []);
-}
-
-export function useAISearchContext() {
-	return useAISearchContextValue();
-}
-
-function useAISearchContextValue() {
-	const context = use(Context);
-	if (context === null) {
-		throw new Error("AI search components must be rendered inside <AISearch>.");
-	}
-	return context;
-}
-
-function useChatContext() {
-	return useAISearchContextValue().chat;
 }

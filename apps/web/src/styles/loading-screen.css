@@ -1,0 +1,200 @@
+/* ==========================================================================
+ * The loading screen (components/shell/loading-screen.tsx): the art of the
+ * "loading" slot from edge to edge, the mission on a card, a tip and the
+ * hazard bar.
+ * It covers the frame's middle, under the top bar. Tokens live in index.css.
+ * ========================================================================== */
+
+.ls {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	container-type: size;
+	overflow: hidden;
+	background: #14110f;
+	animation: ls-in 320ms ease-out backwards;
+}
+
+@keyframes ls-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/* The picture covers the screen. */
+.ls__art {
+	position: absolute;
+	inset: 0;
+	animation: ls-drift 16s ease-out forwards;
+}
+
+.ls__art img {
+	object-fit: cover;
+}
+
+@keyframes ls-drift {
+	from {
+		scale: 1.04;
+	}
+}
+
+/* Dark where the words stand: along the bottom. */
+.ls::after {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	content: "";
+	background: linear-gradient(
+		0deg,
+		rgba(16, 11, 8, 0.94) 0,
+		rgba(16, 11, 8, 0.55) 22%,
+		rgba(16, 11, 8, 0) 46%
+	);
+}
+
+/* ---------- The mission ---------- */
+
+.ls-card {
+	display: grid;
+	align-content: center;
+	justify-items: start;
+}
+
+.ls-card__kicker {
+	font-family: var(--rn-label);
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.ls-card__title {
+	font-family: var(--rn-display);
+	font-weight: 400;
+	line-height: 0.92;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.ls-card__detail {
+	font-family: var(--rn-label);
+	line-height: 1.1;
+	text-transform: uppercase;
+}
+
+.ls-card--plate .ls-card__kicker {
+	padding: 4px 8px 2px;
+	font-size: 15px;
+	color: #fff3e2;
+	background: var(--rn-red);
+}
+
+.ls-card--plate .ls-card__title {
+	font-size: clamp(30px, 5cqw, 58px);
+}
+
+.ls-card--plate .ls-card__detail {
+	font-size: 17px;
+	color: var(--rn-ink-soft);
+}
+
+/* ---------- Status, tip and the bar ---------- */
+
+.ls__foot {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 2;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+	gap: 8px 28px;
+	align-items: end;
+	padding: 0 clamp(16px, 4cqw, 56px) clamp(18px, 4cqh, 40px);
+}
+
+.ls__status,
+.ls__tip {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+	color: var(--rn-cream);
+}
+
+.ls__status b {
+	font-family: var(--rn-display);
+	font-size: clamp(22px, 3cqw, 34px);
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	text-shadow: 2px 3px 0 #17100c;
+}
+
+.ls__status small {
+	font-size: 12px;
+	color: var(--rn-muted);
+}
+
+.ls__tip {
+	justify-items: end;
+	font-size: 14px;
+	text-align: right;
+	animation: ls-in 400ms ease-out backwards;
+}
+
+.ls__tip span {
+	padding: 3px 7px 1px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-gold);
+}
+
+/* The hazard tape, running: MvM's hatch, used only on this loading bar now. */
+.ls__bar {
+	grid-column: 1 / -1;
+	height: 10px;
+	background:
+		repeating-linear-gradient(135deg, var(--rn-gold) 0 14px, #1b1715 14px 28px)
+		0 0 / 39.6px 100%;
+	border-radius: var(--rn-r-bar);
+	box-shadow:
+		0 0 0 2px #0c0a09,
+		var(--rn-drop-3-50);
+	animation: ls-tape 900ms linear infinite;
+}
+
+@keyframes ls-tape {
+	to {
+		background-position: 39.6px 0;
+	}
+}
+
+@media (max-width: 760px) {
+	.ls__foot {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 10px;
+	}
+
+	.ls__tip {
+		justify-items: start;
+		text-align: left;
+	}
+
+	.ls__foot .rn-btn {
+		justify-self: start;
+	}
+
+	.ls-card--plate {
+		bottom: calc(clamp(18px, 4cqh, 40px) + 214px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ls,
+	.ls__art,
+	.ls__bar,
+	.ls__tip {
+		animation: none;
+	}
+}

@@ -1,0 +1,201 @@
+/* ---------- The stage: mercs on their plinths ---------- */
+
+/* A warm lamp over the podium, as over TF2's loadout stage. */
+.pd[data-stage] .pd__set {
+	background: radial-gradient(
+		ellipse 58% 62% at 50% 52%,
+		rgba(255, 205, 150, 0.16),
+		transparent 72%
+	);
+}
+
+/* One canvas over the whole podium draws the three mercs. It never takes a
+ * click: the plates under it stay links. */
+.pd__canvas {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.pd[data-stage] .pd__stand {
+	grid-template-rows: auto 14px auto;
+	row-gap: 0;
+	padding-top: 0;
+}
+
+/* Each place runs down the three rows: merc and plinth, the floor, the
+ * plate. */
+.pd[data-stage] .pd__spot {
+	display: grid;
+	grid-template-rows: subgrid;
+	grid-row: 1 / span 3;
+	align-self: stretch;
+}
+
+.pd[data-stage] .pd__stand::after {
+	z-index: 1;
+	height: 14px;
+	background:
+		linear-gradient(rgba(255, 220, 170, 0.14), transparent 4px),
+		repeating-linear-gradient(
+			90deg,
+			transparent 0 92px,
+			rgba(0, 0, 0, 0.32) 92px 94px
+		),
+		linear-gradient(#5a4636, #3a2c22 60%, #241b15);
+}
+
+.pd[data-stage] {
+	--pd-figure: clamp(150px, 38cqi, 260px);
+}
+
+.pd[data-stage] .pd__spot[data-place="1"] {
+	--pd-h: 118px;
+}
+
+.pd[data-stage] .pd__spot[data-place="2"] {
+	--pd-h: 86px;
+}
+
+.pd[data-stage] .pd__spot[data-place="3"] {
+	--pd-h: 62px;
+}
+
+.pd__base {
+	display: flex;
+	flex-direction: column;
+	grid-row: 1;
+	justify-content: flex-end;
+	min-width: 0;
+}
+
+/* Where the merc stands: its bottom edge is the middle of the plinth's top,
+ * and the canvas stands the merc's feet there. */
+.pd__figure {
+	position: relative;
+	display: grid;
+	place-items: end center;
+	height: var(--pd-figure);
+	margin-bottom: 6px;
+	pointer-events: none;
+}
+
+/* The class emblem: until the 3D merc is drawn, and for good without WebGL. */
+.pd__art {
+	display: block;
+	width: min(72%, 160px);
+	height: auto;
+	margin-bottom: 2px;
+	filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
+	transition: opacity 260ms ease;
+}
+
+.pd[data-mode="wait"] .pd__art,
+.pd[data-mode="3d"] .pd__art {
+	opacity: 0.4;
+}
+
+.pd__figure[data-drawn] .pd__art {
+	opacity: 0;
+}
+
+/* A merc with no class: their avatar, framed, on the plinth. */
+.pd__face--stand,
+.pd__spot[data-place="1"] .pd__face--stand {
+	width: min(58%, 112px);
+	height: auto;
+	aspect-ratio: 1;
+	margin-bottom: 14px;
+	box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+}
+
+.pd__face--stand.pd__face--plate {
+	font-size: clamp(26px, 8cqi, 40px);
+}
+
+/* Nobody here yet: an empty merc shape. */
+.pd__shape {
+	width: auto;
+	height: 62%;
+	margin-bottom: 8px;
+	fill: rgba(0, 0, 0, 0.22);
+	stroke: rgba(235, 226, 202, 0.3);
+	stroke-width: 2;
+	stroke-dasharray: 5 4;
+}
+
+.pd[data-stage] .pd__plinth {
+	padding-top: 12px;
+}
+
+.pd[data-stage] .pd__coin {
+	width: 48px;
+	height: 48px;
+	font-size: 26px;
+}
+
+.pd[data-stage] .pd__spot[data-place="1"] .pd__coin {
+	width: 62px;
+	height: 62px;
+	font-size: 34px;
+}
+
+/* The plate, under the floor. */
+.pd[data-stage] .pd__card,
+.pd[data-stage] .pd__spot[data-place="1"] .pd__card {
+	grid-row: 3;
+	gap: 6px;
+	align-self: start;
+	padding: 12px 10px;
+	margin: 14px 2px 0;
+}
+
+.pd[data-stage] .pd__spot[data-place="1"] .pd__card {
+	box-shadow:
+		inset 0 4px 0 var(--rn-gold),
+		var(--rn-bevel),
+		var(--rn-drop);
+}
+
+.pd[data-stage] .pd__spot[data-you] .pd__card {
+	box-shadow:
+		inset 0 0 0 3px var(--rn-red),
+		var(--rn-bevel),
+		var(--rn-drop);
+}
+
+.pd[data-stage] .pd__card > .pd__face {
+	display: none;
+}
+
+.pd[data-stage] .pd__name {
+	font-size: 19px;
+}
+
+.pd[data-stage] .pd__spot[data-place="1"] .pd__name {
+	font-size: 22px;
+}
+
+.pd__class {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: #8a3a2c;
+	text-transform: uppercase;
+}
+
+.pd[data-stage] .pd__value {
+	font-size: 26px;
+}
+
+.pd[data-stage] .pd__spot[data-place="1"] .pd__value {
+	font-size: 30px;
+}
+
+.pd[data-stage] .pd__spot[data-state="open"] .pd__card {
+	margin-top: 14px;
+}

@@ -1,0 +1,110 @@
+@media (min-width: 1000px) and (min-height: 620px) {
+	/* ---------- The picker and the search: one row ---------- */
+
+	.sv-fixed .sv-bar {
+		flex: none;
+		flex-wrap: nowrap;
+		gap: 10px;
+		margin: 0;
+	}
+
+	/* The boards never wrap: the row scrolls sideways when they do not fit.
+	 * The padding, taken back by the margin, keeps the buttons' shadows and
+	 * focus rings from being cut by the scroll box. */
+	.sv-fixed .sv-bar .rn-picks {
+		flex: 1;
+		flex-wrap: nowrap;
+		gap: 5px;
+		min-width: 0;
+		padding: 6px;
+		margin: -6px;
+		overflow: auto hidden;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+
+	.sv-fixed .sv-bar .rn-picks::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* An end that hides more boards fades out (stats-pick-row.tsx marks it). */
+	.sv-fixed .sv-bar .rn-picks[data-more="end"] {
+		mask-image: linear-gradient(90deg, #000 calc(100% - 44px), #0000);
+	}
+
+	.sv-fixed .sv-bar .rn-picks[data-more="start"] {
+		mask-image: linear-gradient(270deg, #000 calc(100% - 44px), #0000);
+	}
+
+	.sv-fixed .sv-bar .rn-picks[data-more="both"] {
+		mask-image: linear-gradient(
+			90deg,
+			#0000,
+			#000 44px,
+			#000 calc(100% - 44px),
+			#0000
+		);
+	}
+
+	.sv-fixed .sv-bar .rn-picks button {
+		flex: none;
+		padding: 7px 11px 5px;
+		font-size: 15px;
+		white-space: nowrap;
+	}
+
+	.sv-fixed .sv-bar .rn-input {
+		flex: none;
+		width: clamp(150px, 24%, 220px);
+		padding: 6px 12px 5px;
+		font-size: 14px;
+	}
+
+	/* ---------- Under the bar: the podium, then the ranks ---------- */
+
+	/* --sv-figure is how tall a merc stands on the podium: a fifth of the
+	 * panel, so the ranks keep the rest. A quarter once the panel is tall. */
+	.sv-fixed .sv-board__body {
+		--sv-figure: min(28cqi, 20cqb);
+	}
+
+	@container sv-board (min-height: 600px) {
+		.sv-fixed .sv-board__body {
+			--sv-figure: min(30cqi, 27cqb);
+		}
+	}
+
+	.sv-fixed .sv-board__body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 8px;
+		order: 2;
+		min-height: 0;
+	}
+
+	/* A level board's pickers, podium and rows join the same column. */
+	.sv-fixed .lb {
+		display: contents;
+	}
+
+	/* Both lists scroll inside a darker well, so the cut edge reads as a
+	 * window on the list and not as a clipped page. */
+	.sv-fixed :is(.sv-board, .sv-latest) .rn-rows {
+		flex: 1;
+		gap: 6px;
+		align-content: start;
+		min-height: 0;
+		padding: 7px 2px 8px 6px;
+		overflow: hidden auto;
+		scrollbar-gutter: stable;
+		overscroll-behavior: contain;
+		background: rgba(0, 0, 0, 0.2);
+		border-radius: var(--rn-r-control);
+	}
+
+	/* Two ranks always show under the podium. */
+	.sv-fixed .sv-board .rn-rows {
+		min-height: 76px;
+	}
+}

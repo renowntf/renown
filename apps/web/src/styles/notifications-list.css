@@ -1,0 +1,433 @@
+/*
+ * The bell's list and the announcement strips. The list is the card plate
+ * made tall; on a phone it is a sheet from the bottom, the screen's width.
+ */
+
+/* ---------- The list ---------- */
+
+.nt-sheet {
+	position: absolute;
+	top: calc(100% + 14px);
+	right: -8px;
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	width: min(410px, calc(100vw - 24px));
+	max-height: min(72vh, 640px);
+	color: var(--rn-cream);
+	text-align: left;
+	background: var(--rn-grain), var(--nt-plate);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 9px;
+	box-shadow:
+		inset 0 0 0 1px var(--nt-rim),
+		0 6px 0 rgba(0, 0, 0, 0.4),
+		0 18px 40px rgba(0, 0, 0, 0.55);
+	animation: nt-sheet-in 200ms ease-out;
+}
+
+@keyframes nt-sheet-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+
+.nt-sheet__scrim {
+	display: none;
+}
+
+.nt-sheet__head {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 12px 12px 8px 16px;
+}
+
+.nt-sheet__head h2 {
+	flex: 1;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: #f2e8cf;
+	text-shadow: var(--rn-drop-2-45);
+}
+
+.nt-sheet__all {
+	padding: 4px 2px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-gold);
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+.nt-sheet__all:hover:not(:disabled) {
+	text-decoration: underline;
+}
+
+.nt-sheet__all:disabled {
+	color: var(--rn-tan-dark);
+	cursor: default;
+}
+
+.nt-sheet__close,
+.nt-row__dismiss,
+.nt-banner__close {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	color: var(--rn-tan);
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.22);
+	border: 0;
+	border-radius: 50%;
+}
+
+.nt-sheet__close:hover,
+.nt-row__dismiss:hover,
+.nt-banner__close:hover {
+	color: #fff3e2;
+	background: #a0503a;
+}
+
+/* Filter chips: the backpack's little tabs. */
+.nt-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 0 14px 10px;
+	border-bottom: 2px solid rgba(0, 0, 0, 0.35);
+}
+
+.nt-chips button {
+	padding: 5px 10px 3px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: rgba(20, 16, 13, 0.55);
+	border: 0;
+	border-radius: 12px;
+}
+
+.nt-chips button small {
+	margin-left: 3px;
+	font-size: 12px;
+	opacity: 0.75;
+}
+
+.nt-chips button:hover {
+	color: var(--rn-cream);
+}
+
+.nt-chips button[aria-pressed="true"] {
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-flat);
+}
+
+.nt-list {
+	display: grid;
+	gap: 2px;
+	padding: 6px;
+	margin: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	list-style: none;
+}
+
+.nt-row {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 4px 6px;
+	align-items: start;
+	padding: 4px 6px 4px 4px;
+	border-radius: 6px;
+}
+
+.nt-row:hover {
+	background: rgba(255, 240, 210, 0.06);
+}
+
+.nt-row__open {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) 10px;
+	gap: 10px;
+	align-items: start;
+	padding: 4px;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+.nt-row .nt-icon {
+	width: 44px;
+	height: 44px;
+}
+
+.nt-row__text {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+
+.nt-row__text b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: #f2e8cf;
+}
+
+.nt-row__text span {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.15;
+	color: var(--rn-tan);
+	overflow-wrap: anywhere;
+}
+
+.nt-row__text small {
+	font-size: 11px;
+	color: var(--rn-tan-dark);
+}
+
+.nt-row[data-read] .nt-row__text b,
+.nt-row[data-read] .nt-row__text span {
+	color: var(--rn-tan-dark);
+}
+
+.nt-row[data-read] .nt-icon {
+	opacity: 0.7;
+}
+
+.nt-row__dot {
+	width: 10px;
+	height: 10px;
+	margin-top: 6px;
+	background: var(--rn-orange);
+	border-radius: 50%;
+	box-shadow: 0 0 6px rgba(232, 133, 61, 0.8);
+}
+
+.nt-row__actions {
+	display: flex;
+	grid-column: 1;
+	gap: 6px;
+	padding: 0 0 6px 58px;
+}
+
+.nt-row__dismiss {
+	grid-row: 1;
+	grid-column: 2;
+	width: 22px;
+	height: 22px;
+	margin-top: 4px;
+}
+
+.nt-empty {
+	display: grid;
+	gap: 6px;
+	padding: 34px 24px 40px;
+	margin: 0;
+	text-align: center;
+}
+
+.nt-empty b {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	color: #f2e8cf;
+}
+
+.nt-empty span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	color: var(--rn-tan);
+}
+
+/* ---------- Announcement strips ---------- */
+
+/* Under a screen's title one shows at a time: notifications-queue.css. */
+.nt-banner {
+	display: grid;
+}
+
+.nt-banner__strip {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 8px var(--rn-gutter);
+	color: #f2f6f8;
+	background: linear-gradient(#6a97b4, var(--rn-blu) 50%, var(--rn-blu-dark));
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.25),
+		var(--rn-drop-3-45);
+	animation: nt-strip-in 320ms ease-out;
+}
+
+@keyframes nt-strip-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+.nt-banner__strip[data-severity="event"] {
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+}
+
+.nt-banner__strip[data-severity="warning"] {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+}
+
+/* Maintenance: a dark strip warmed with gold from the left, and a gold tag.
+   No hazard tape along its edges: colour says it, not a striped border. */
+.nt-banner__strip[data-severity="maintenance"] {
+	color: var(--rn-cream);
+	background:
+		linear-gradient(
+			90deg,
+			rgba(240, 194, 71, 0.24),
+			rgba(240, 194, 71, 0.06) 45%,
+			rgba(240, 194, 71, 0) 70%
+		),
+		var(--rn-stripes), #2b2520;
+}
+
+.nt-banner__strip[data-severity="maintenance"] .nt-banner__tag {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+.nt-banner__tag {
+	flex: none;
+	padding: 4px 8px 2px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	text-transform: uppercase;
+	background: rgba(0, 0, 0, 0.28);
+	border-radius: var(--rn-r-label);
+}
+
+.nt-banner__text {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	gap: 2px 10px;
+	align-items: baseline;
+	min-width: 0;
+	margin: 0;
+}
+
+.nt-banner__text b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.nt-banner__text span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.15;
+}
+
+.nt-banner__close {
+	color: inherit;
+	background: rgba(0, 0, 0, 0.2);
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.nt-stack {
+		right: 8px;
+		bottom: max(
+			calc(88px + env(safe-area-inset-bottom, 0px)),
+			calc(var(--nt-lift, 0px) + 8px)
+		);
+		left: 8px;
+		width: auto;
+	}
+
+	.nt-card {
+		grid-template-columns: 48px minmax(0, 1fr);
+	}
+
+	.nt-card .nt-icon {
+		width: 48px;
+		height: 48px;
+	}
+
+	.nt-sheet__scrim {
+		position: fixed;
+		inset: 0;
+		z-index: 80;
+		display: block;
+		padding: 0;
+		background: rgba(12, 9, 7, 0.62);
+		border: 0;
+	}
+
+	.nt-sheet {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 81;
+		width: 100%;
+		max-height: 84vh;
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		border-width: 2px 0 0;
+		border-radius: 14px 14px 0 0;
+		animation: nt-sheet-up 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+	}
+
+	@keyframes nt-sheet-up {
+		from {
+			transform: translateY(100%);
+		}
+	}
+
+	.nt-banner__strip {
+		flex-wrap: wrap;
+		gap: 6px 10px;
+		padding: 8px 12px;
+	}
+
+	.nt-banner__text {
+		flex-basis: calc(100% - 120px);
+	}
+
+	.nt-banner__text b {
+		font-size: 17px;
+	}
+
+	.nt-banner__text span {
+		font-size: 14px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nt-card,
+	.nt-card[data-leaving],
+	.nt-sheet,
+	.nt-banner__strip {
+		animation-duration: 1ms;
+	}
+}

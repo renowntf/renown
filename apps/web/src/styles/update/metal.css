@@ -1,0 +1,45 @@
+/* ---------- Part 6: metal ingots ---------- */
+
+.s0-metal {
+	display: grid;
+	gap: 16px;
+	justify-items: center;
+	padding: 28px 20px;
+	background: linear-gradient(#2c2420, #231d1a);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 10px;
+	box-shadow: 0 5px 0 #0c0a09;
+}
+
+.s0-metal__bar {
+	display: grid;
+	place-items: center;
+	width: min(260px, 100%);
+	height: 56px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.35);
+	clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+}
+
+.s0-metal__bar--scrap {
+	background: linear-gradient(#b7b1a6, #7d776d);
+}
+.s0-metal__bar--reclaimed {
+	background: linear-gradient(#d7d3cb, #9d988e);
+}
+.s0-metal__bar--refined {
+	background: linear-gradient(#f4f1ea, #bdb7ab);
+}
+
+.s0-metal p {
+	margin: 4px 0 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-tan);
+	text-align: center;
+	text-transform: uppercase;
+}

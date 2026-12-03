@@ -1,0 +1,106 @@
+/* Opened: the item's lines and all five steps. */
+.wm-row__more {
+	display: grid;
+	gap: 10px;
+	padding: 10px 12px 12px;
+	background: rgba(0, 0, 0, 0.25);
+	border-top: 2px solid #14100d;
+	border-radius: 0 0 var(--rn-r-control) var(--rn-r-control);
+}
+
+.wm-steps {
+	display: grid;
+	gap: 4px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.wm-steps li {
+	display: grid;
+	grid-template-columns: 26px minmax(0, 1fr) auto;
+	gap: 8px;
+	align-items: center;
+	font-size: 12px;
+	line-height: 1.3;
+	color: #ddd3bb;
+}
+
+.wm-steps li[data-state="locked"] {
+	color: var(--rn-muted);
+}
+
+.wm-steps__numeral {
+	padding: 3px 0 1px;
+	font-family: var(--rn-display);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-align: center;
+	background: rgba(235, 226, 202, 0.16);
+	border-radius: var(--rn-r-label);
+}
+
+.wm-steps li[data-state="done"] .wm-steps__numeral {
+	background: var(--rn-red);
+}
+
+.wm-steps li[data-state="current"] .wm-steps__numeral {
+	color: var(--rn-ink);
+	background: var(--rn-cream);
+}
+
+.wm-steps li[data-last="true"] .wm-steps__numeral {
+	color: var(--rn-ink);
+	background: var(--rn-foil-gold);
+}
+
+.wm-steps__task {
+	font-family: var(--rn-text);
+}
+
+.wm-steps em {
+	font-family: var(--rn-display);
+	font-size: 12px;
+	font-style: normal;
+	line-height: 1;
+	color: var(--rn-gold);
+}
+
+.wm-steps li[data-state="done"] em {
+	color: var(--rn-muted);
+}
+
+/* The hover box, as TF2's item tooltip. */
+.wm-tip {
+	position: fixed;
+	z-index: 60;
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	width: 268px;
+	padding: 13px 16px 14px;
+	color: var(--rn-cream);
+	text-align: center;
+	pointer-events: none;
+	background: #2b2623;
+	border: 2px solid #766b5e;
+	border-radius: 7px;
+	box-shadow:
+		inset 0 0 0 2px #1b1715,
+		0 7px 0 rgba(0, 0, 0, 0.5);
+	translate: -50% 0;
+}
+
+.wm-tip .wm-name {
+	font-size: 20px;
+	text-wrap: balance;
+}
+
+.wm-tip__rank {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: #8b8073;
+	text-transform: uppercase;
+}

@@ -1,0 +1,162 @@
+/* ==========================================================================
+ * Attack on Teufort minisite: the "watch out for" panels between stops and
+ * the torn note that introduces mercs on BLU.
+ * ========================================================================== */
+
+/* ---------- Watch out for ---------- */
+
+.aot-look {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: minmax(150px, 230px) 1fr;
+	gap: clamp(1rem, 3vw, 2rem);
+	align-items: center;
+	width: min(100%, 760px);
+	padding: 1.4rem clamp(1.2rem, 3vw, 2.2rem);
+	margin-inline: auto;
+	color: #f1e6cc;
+	background: var(--aot-panel);
+	border-radius: 14px;
+	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+	rotate: var(--tilt);
+}
+
+.aot-look__art {
+	display: grid;
+	place-items: center;
+}
+
+/* Every robot is a cut-out render that stands out of its panel. */
+.aot-look__art img {
+	width: 100%;
+	height: auto;
+	margin: -5.5rem 0 -2.4rem;
+	filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.35));
+}
+
+/* The Tank is wider than it is tall, so it gets a wider column and sticks out
+ * of the side of the panel, not the top. */
+.aot-look[data-shape="wide"] {
+	grid-template-columns: minmax(200px, 330px) 1fr;
+}
+
+.aot-look[data-shape="wide"] .aot-look__art img {
+	width: 118%;
+	max-width: none;
+	margin: -2.6rem 0 -2rem -18%;
+}
+
+.aot-look__text {
+	display: grid;
+	gap: 0.35rem;
+}
+
+.aot-look__name {
+	font-family: var(--aot-display);
+	font-size: clamp(2rem, 4.4vw, 3rem);
+	line-height: 1;
+	color: var(--aot-cyan);
+}
+
+.aot-look__body {
+	color: #cfc6b0;
+}
+
+/* ---------- The note ---------- */
+
+.aot-note {
+	position: relative;
+	z-index: 1;
+	justify-self: center;
+	width: min(100%, 360px);
+	padding: 2.4rem 1.6rem 1.8rem;
+	color: var(--aot-paper-ink);
+	text-align: center;
+	background: var(--aot-paper-2);
+	clip-path: polygon(
+		0 3%,
+		6% 0,
+		13% 2%,
+		21% 0,
+		30% 3%,
+		38% 1%,
+		47% 3%,
+		55% 0,
+		64% 2%,
+		72% 0,
+		81% 3%,
+		89% 1%,
+		100% 2%,
+		98% 12%,
+		100% 25%,
+		99% 40%,
+		100% 55%,
+		98% 70%,
+		100% 85%,
+		99% 98%,
+		90% 100%,
+		80% 97%,
+		70% 100%,
+		60% 98%,
+		50% 100%,
+		40% 97%,
+		30% 100%,
+		20% 98%,
+		10% 100%,
+		0 97%,
+		2% 85%,
+		0 70%,
+		2% 55%,
+		0 40%,
+		2% 25%,
+		0 12%
+	);
+	rotate: 2.5deg;
+}
+
+.aot-note__pre {
+	font-family: var(--aot-label);
+	font-size: 1.1rem;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.aot-note__tag {
+	display: inline-block;
+	padding: 0.15rem 0.8rem 0.05rem;
+	margin: 0.2rem 0 0.9rem;
+	font-family: var(--aot-display);
+	font-size: 2rem;
+	color: #f6ecd2;
+	background: var(--aot-blu);
+	border-radius: 6px;
+	box-shadow: 0 4px 0 var(--aot-blu-dark);
+	rotate: -3deg;
+}
+
+.aot-note__body {
+	font-size: 1.02rem;
+}
+
+@media (max-width: 860px) {
+	.aot-look {
+		grid-template-columns: 1fr;
+		justify-items: center;
+		text-align: center;
+	}
+
+	.aot-look__art img {
+		width: 180px;
+		margin: -4.5rem 0 -0.6rem;
+	}
+
+	.aot-look[data-shape="wide"] {
+		grid-template-columns: 1fr;
+	}
+
+	.aot-look[data-shape="wide"] .aot-look__art img {
+		width: 250px;
+		margin: -3.4rem 0 -0.6rem;
+	}
+}

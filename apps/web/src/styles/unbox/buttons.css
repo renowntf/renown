@@ -1,0 +1,41 @@
+/* ---------- Buttons ---------- */
+
+.ub-foot {
+	position: relative;
+	z-index: 3;
+	display: grid;
+	visibility: hidden;
+	gap: 10px;
+	justify-items: center;
+	padding: 12px 18px 20px;
+	opacity: 0;
+	transition:
+		opacity 260ms ease,
+		visibility 0s 260ms;
+}
+
+.ub-foot[data-shown="true"] {
+	visibility: visible;
+	opacity: 1;
+	transition: opacity 260ms ease;
+}
+
+.ub-foot__note {
+	max-width: 54ch;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-muted);
+	text-align: center;
+}
+
+.ub-foot__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	justify-content: center;
+}
+
+.ub-foot__actions .rn-btn {
+	min-width: 140px;
+}

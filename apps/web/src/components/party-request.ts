@@ -1,0 +1,61 @@
+// One request to the party desk of the API. Every answer is the whole party,
+// so a success hands back the new party answer and a refusal its message.
+
+import { env } from "@renown/env/web";
+import type { PartyStatus } from "@renown/game-data";
+
+import { isRecord } from "@/lib/api-read";
+
+import { parsePartyStatus } from "./party-parse";
+
+export type PartyAnswer =
+	| { kind: "status"; status: PartyStatus }
+	| { error: string; httpStatus: number; kind: "refused" };
+
+const FALLBACK_ERROR = "The party desk did not answer. Try again.";
+
+/** Asks the party desk: GET without a body, POST with one. */
+export async function askPartyDesk(
+	path: string,
+	body?: unknown,
+	signal?: AbortSignal
+): Promise<PartyAnswer> {
+	const response = await fetch(
+		new URL(`/api/renown/party${path}`, env.NEXT_PUBLIC_SERVER_URL),
+		{
+			body: body === undefined ? undefined : JSON.stringify(body),
+			cache: "no-store",
+			credentials: "include",
+			headers:
+				body === undefined ? undefined : { "Content-Type": "application/json" },
+			method: body === undefined ? "GET" : "POST",
+			signal,
+		}
+	);
+	const answer: unknown = await response.json().catch(() => null);
+	if (response.ok) {
+		const status = parsePartyStatus(answer);
+		if (status) {
+			return { kind: "status", status };
+		}
+		return { error: FALLBACK_ERROR, httpStatus: 502, kind: "refused" };
+	}
+	return {
+		error:
+			isRecord(answer) &&
+			typeof answer.error === "string" &&
+			answer.error.trim() &&
+			response.status !== 404
+				? answer.error
+				: FALLBACK_ERROR,
+		httpStatus: response.status,
+		kind: "refused",
+	};
+}
+
+/** The message for a request that never got an answer. */
+export function partyRefusal(error: unknown): string {
+	return error instanceof TypeError
+		? "Could not reach the party desk. Check your connection."
+		: FALLBACK_ERROR;
+}

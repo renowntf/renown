@@ -1,6 +1,6 @@
 ---
 title: Renown
-description: The player and server guide for Renown, a top-down/isometric TF2 PvE game layer.
+description: The player and server guide for Renown, co-op Mann vs. Machine for TF2 with seasons, contracts and eight playlists.
 ---
 
 Renown is a persistent co-op game layer for Team Fortress 2. It keeps Mann vs. Machine waves, maps, classes, and pickups underneath a readable top-down/isometric experience inspired by mo.co. The website at [renown.tf](https://renown.tf) is the lobby, profile, contract board, arsenal, leaderboard, and shop.
@@ -22,7 +22,7 @@ The same table is on the Season 0 page (`/season-0#versus`), and each playlist l
 | Credits | Spent on upgrades, gone after the mission | Still spent on upgrades, and also XP for the picker; living teammates get 10% |
 | Upgrades | Stock Upgrade Station limits | Tokens dropped by robots extend the limits for good |
 | Spells | Halloween events only | A spell book on every map |
-| Ways to play | One mission | Four playlists: Missions, Expeditions, Blitz, Elite Ops |
+| Ways to play | One mission | Eight playlists: Missions, Expeditions, Blitz, Elite Ops, Raid, Escort, Invasion and Gauntlet |
 | What a win is worth | Boot Camp gives nothing; Mann Up loot needs a paid ticket | Season and career levels, medals from contracts, up to five stars per clear |
 | The price | Mann Up tickets cost money | Free; nothing is for sale |
 
@@ -31,15 +31,15 @@ Unchanged: Valve's MvM maps and wave files, the robots (Tanks and Sentry Busters
 ## Start here
 
 <Cards>
-  <Card title="Game modes" href="./game-modes" description="Missions, endless Expeditions, and AOT routes inside both queues." />
-  <Card title="Rotations and contracts" href="./rotations" description="Daily maps, weekly features, and server-configured jobs." />
-  <Card title="Progression and economy" href="./progression" description="Credit XP, tiered tokens, stars, ducks, spells, and cosmetic passes." />
-  <Card title="Drops and upgrades" href="./drops-and-upgrades" description="Existing MvM bots, six threat tiers, bonus packs, and permanent upgrades." />
-  <Card title="Profiles and activity" href="./profiles-and-activity" description="Badges, nine stat slots, live presence, and leaderboards." />
-  <Card title="Telemetry and sync" href="./telemetry-and-sync" description="Event routing, SQLite-first storage, and signed snapshots." />
-  <Card title="Portal and authentication" href="./portal-and-auth" description="MOTD auto-auth, Steam login, admin config, and Polar checkout." />
-  <Card title="Host a server" href="./host-a-server" description="Alchemy hosting (coming soon) and the steps to run a server yourself." />
-  <Card title="Deployment" href="./deployment" description="Pinned SourceMod dependencies, FTP rollout, CI, and Dokploy boundaries." />
+  <Card title="Game modes" href="/docs/game-modes" description="Missions, endless Expeditions, and AOT routes inside both queues." />
+  <Card title="Rotations and contracts" href="/docs/rotations" description="Daily maps, weekly features, and server-configured jobs." />
+  <Card title="Progression and economy" href="/docs/progression" description="Credit XP, tiered tokens, stars, ducks, spells, and cosmetic passes." />
+  <Card title="Drops and upgrades" href="/docs/drops-and-upgrades" description="Existing MvM bots, charged robots, bonus packs, and permanent upgrades." />
+  <Card title="Profiles and activity" href="/docs/profiles-and-activity" description="Badges, nine stat slots, live presence, and leaderboards." />
+  <Card title="Telemetry and sync" href="/docs/telemetry-and-sync" description="Event routing, SQLite-first storage, and signed snapshots." />
+  <Card title="Portal and authentication" href="/docs/portal-and-auth" description="MOTD auto-auth, Steam login, admin config, and Polar checkout." />
+  <Card title="Host a server" href="/docs/host-a-server" description="Alchemy hosting (coming soon) and the steps to run a server yourself." />
+  <Card title="Deployment" href="/docs/deployment" description="Pinned SourceMod dependencies, FTP rollout, CI, and Dokploy boundaries." />
 </Cards>
 
 ## The Renown loop
@@ -56,7 +56,7 @@ Unchanged: Valve's MvM maps and wave files, the robots (Tanks and Sentry Busters
 | Term | Meaning |
 | --- | --- |
 | Mission | An eight-wave, MvM-derived weekly route with a named finish and boss cache. This is the public name in the website, MOTD, HUD, and server announcements. |
-| Expedition | An infinite MvM wave run with no bomb objective, unlimited ammo, combat-delay health regeneration, temporary invisible Game Type 6 pressure flags, and looping team objectives. |
+| Expedition | An infinite MvM wave run with no bomb objective, unlimited ammo, combat-delay health regeneration, an invisible pressure marker that sends the robots after the mercs, and looping team objectives. |
 | AOT route | PvE invasion population on a normal TF2 map, offered through the Missions or Expeditions queue. |
 | MvM credits | The money already dropped by MvM bots. The player who picks it up owns its XP; it is not a shared wallet. |
 | Tokens | Generic tiered class and weapon drops used to extend MvM upgrades permanently. |
@@ -64,4 +64,4 @@ Unchanged: Valve's MvM maps and wave files, the robots (Tanks and Sentry Busters
 | Live 2x event | A server-run, time-limited multiplier on a selected mode, map, or server. The portal and MOTD show its scope and remaining time. |
 | Run record | A completed Mission or Expedition result with players, map, wave, duration, outcome, and event context. |
 
-Threat tiers use the six-grade TF2 order, Civilian, Freelance, Mercenary, Commando, Assassin, Elite. The SourceMod 1.12 plugin is the in-run authority. MongoDB and the website provide the durable account, admin, activity, leaderboard, and commerce surfaces without letting a browser forge a reward.
+In Expeditions some robots arrive charged: Overcharged, Megacharged or Chaos, bigger, tougher and better paid. The SourceMod 1.12 plugin is the in-run authority. MongoDB and the website provide the durable account, admin, activity, leaderboard, and commerce surfaces without letting a browser forge a reward.

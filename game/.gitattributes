@@ -1,0 +1,5 @@
+# Workshop popfiles keep the bytes tools/workshop-import.ts downloaded: the
+# workshop catalog (packages/game-data/src/workshop-catalog) pins each
+# mission's size and sha256, and packages/game-data/tests/workshop.test.ts
+# checks them on disk. So git never converts their line ends.
+tf/scripts/population/*.pop -text

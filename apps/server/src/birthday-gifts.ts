@@ -1,0 +1,321 @@
+import {
+	BIRTHDAY_BOOST_HOURS,
+	BIRTHDAY_REFINED,
+	type BirthdayGift,
+	birthdayGifts,
+	birthdayWeek,
+	CAKE_GIVER_XP,
+	CAKE_GIVES_PER_DAY,
+	CAKE_SLICE_XP,
+	CAKE_SLICES,
+	CAKE_WHOLE_NAMEPLATE,
+	CAKE_WHOLE_XP,
+	giftState,
+	isBirthdayWeek,
+} from "@renown/game-data";
+import type { Db } from "mongodb";
+import {
+	BIRTHDAY_CAKE,
+	type BirthdayRefusal,
+	BIRTHDAYS,
+	iso,
+	readStored,
+	REWARD_GRANTS,
+	type StoredBirthday,
+	type StoredRewardGrant,
+	type StoredSlice,
+	type StoredXpGrant,
+	utcDayStart,
+	XP_GRANT_NEWS_MAX,
+	XP_GRANTS,
+	type XpGrantNews,
+} from "./birthday-records";
+import { insertOnce } from "./lib/mongo-once";
+
+/** Owns an item once, from the first gift that gives it. True when new. */
+async function grantItem(
+	db: Db,
+	steamId: string,
+	gift: Pick<BirthdayGift, "id" | "kind" | "label">,
+	source: string,
+	now: Date
+): Promise<boolean> {
+	const result = await insertOnce(
+		db.collection<StoredRewardGrant>(REWARD_GRANTS),
+		`${steamId}:${gift.id}`,
+		{
+			at: now,
+			itemId: gift.id,
+			kind: gift.kind,
+			label: gift.label,
+			refined: 0,
+			source,
+			steamId,
+		}
+	);
+	return result;
+}
+
+/** Adds refined metal once per key. True when new. */
+async function grantMetal(
+	db: Db,
+	steamId: string,
+	key: string,
+	refined: number,
+	source: string,
+	now: Date
+): Promise<boolean> {
+	const result = await insertOnce(
+		db.collection<StoredRewardGrant>(REWARD_GRANTS),
+		`${steamId}:${key}`,
+		{
+			at: now,
+			itemId: "refined-metal",
+			kind: "metal",
+			label: `${refined} Refined Metal`,
+			refined,
+			source,
+			steamId,
+		}
+	);
+	return result;
+}
+
+/** Owes a merc XP once per id; a game server pays it on the next sync. */
+async function grantXp(
+	db: Db,
+	grant: Pick<StoredXpGrant, "_id" | "label" | "source" | "steamId" | "xp">,
+	now: Date
+): Promise<boolean> {
+	const result = await insertOnce(
+		db.collection<StoredXpGrant>(XP_GRANTS),
+		grant._id,
+		{
+			createdAt: now,
+			label: grant.label,
+			paidAt: null,
+			paidBy: null,
+			source: grant.source,
+			steamId: grant.steamId,
+			xp: grant.xp,
+		}
+	);
+	return result;
+}
+
+/**
+ * Opens this year's gift crate: the keepsake of this birthday with Renown,
+ * the refined metal and the 24 hour boost. Once per birthday, only on the
+ * birthday week.
+ */
+export async function openBirthdayCrate(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<BirthdayRefusal | { gifts: readonly BirthdayGift[] }> {
+	const stored = await readStored(db, steamId);
+	if (!stored) {
+		return { error: "No birthday on file", status: 409 };
+	}
+	const week = birthdayWeek(stored.birthday, now);
+	const openedAt = stored.openedYear === week.year ? stored.openedAt : null;
+	if (
+		giftState({ birthday: stored.birthday, openedAt: iso(openedAt) }, now) !==
+		"ready"
+	) {
+		return { error: "No crate to open", status: 409 };
+	}
+	const opened = await db
+		.collection<StoredBirthday>(BIRTHDAYS)
+		.findOneAndUpdate(
+			{ _id: steamId, openedYear: { $ne: week.year } },
+			{
+				$inc: { celebrated: 1 },
+				$set: {
+					boostUntil: new Date(
+						now.getTime() + BIRTHDAY_BOOST_HOURS * 3_600_000
+					),
+					openedAt: now,
+					openedYear: week.year,
+				},
+			},
+			{ returnDocument: "after" }
+		);
+	if (!opened) {
+		return { error: "No crate to open", status: 409 };
+	}
+	const gifts = birthdayGifts(opened.celebrated);
+	for (const gift of gifts) {
+		if (gift.kind === "metal") {
+			await grantMetal(
+				db,
+				steamId,
+				`birthday-metal:${week.year}`,
+				BIRTHDAY_REFINED,
+				"birthday",
+				now
+			);
+		} else if (gift.kind !== "boost") {
+			await grantItem(db, steamId, gift, "birthday", now);
+		}
+	}
+	return { gifts };
+}
+
+/**
+ * Sends a friend a slice of their birthday cake. The caller checks that
+ * they are Steam friends.
+ */
+export async function sendCakeSlice(
+	db: Db,
+	from: { name: string; steamId: string },
+	toSteamId: string,
+	now: Date
+): Promise<BirthdayRefusal | null> {
+	if (from.steamId === toSteamId) {
+		return { error: "A merc cannot send cake to themselves", status: 409 };
+	}
+	const friend = await readStored(db, toSteamId);
+	if (!(friend && isBirthdayWeek(friend.birthday, now))) {
+		return { error: "It is not their birthday week", status: 409 };
+	}
+	const cake = db.collection<StoredSlice>(BIRTHDAY_CAKE);
+	const sentToday = await cake.countDocuments({
+		at: { $gte: utcDayStart(now) },
+		fromSteamId: from.steamId,
+	});
+	if (sentToday >= CAKE_GIVES_PER_DAY) {
+		return { error: "That is all the cake for today", status: 409 };
+	}
+	const year = birthdayWeek(friend.birthday, now).year;
+	if ((await cake.countDocuments({ toSteamId, year })) >= CAKE_SLICES) {
+		return { error: "Their cake is already whole", status: 409 };
+	}
+	const id = `${toSteamId}:${year}:${from.steamId}`;
+	const sent = await insertOnce(cake, id, {
+		at: now,
+		fromName: from.name,
+		fromSteamId: from.steamId,
+		toSteamId,
+		year,
+	});
+	if (!sent) {
+		return { error: "You already sent them a slice", status: 409 };
+	}
+	// Two friends sending the last slice at once: the later one is taken back.
+	const slices = await cake
+		.find({ toSteamId, year })
+		.sort({ at: 1 })
+		.limit(CAKE_SLICES + 4)
+		.toArray();
+	const place = slices.findIndex((slice) => slice._id === id);
+	if (place >= CAKE_SLICES) {
+		await cake.deleteOne({ _id: id });
+		return { error: "Their cake is already whole", status: 409 };
+	}
+	await grantXp(
+		db,
+		{
+			_id: `cake:${id}`,
+			label: `Cake from ${from.name}`,
+			source: "birthday-cake",
+			steamId: toSteamId,
+			xp: CAKE_SLICE_XP,
+		},
+		now
+	);
+	await grantXp(
+		db,
+		{
+			_id: `cake-giver:${id}`,
+			label: `Cake for ${friend.name}`,
+			source: "birthday-cake-giver",
+			steamId: from.steamId,
+			xp: CAKE_GIVER_XP,
+		},
+		now
+	);
+	if (Math.min(slices.length, CAKE_SLICES) === CAKE_SLICES) {
+		await grantXp(
+			db,
+			{
+				_id: `cake-whole:${toSteamId}:${year}`,
+				label: "A whole birthday cake",
+				source: "birthday-cake-whole",
+				steamId: toSteamId,
+				xp: CAKE_WHOLE_XP,
+			},
+			now
+		);
+		await grantItem(db, toSteamId, CAKE_WHOLE_NAMEPLATE, "birthday-cake", now);
+	}
+	return null;
+}
+
+/** Hands a game server the XP the API owes this merc, each grant once. */
+export async function claimXpGrants(
+	db: Db,
+	merc: { serverId: string; steamId: string },
+	now: Date
+): Promise<XpGrantNews[]> {
+	const collection = db.collection<StoredXpGrant>(XP_GRANTS);
+	const owed = await collection
+		.find({ paidAt: null, steamId: merc.steamId })
+		.sort({ createdAt: 1 })
+		.limit(XP_GRANT_NEWS_MAX)
+		.toArray();
+	const news: XpGrantNews[] = [];
+	for (const grant of owed) {
+		const claimed = await collection.updateOne(
+			{ _id: grant._id, paidAt: null },
+			{ $set: { paidAt: now, paidBy: merc.serverId } }
+		);
+		if (claimed.modifiedCount === 1) {
+			news.push({ label: grant.label, xp: grant.xp });
+		}
+	}
+	return news;
+}
+
+/**
+ * Team Fortress's party gifts, once a year for a merc who played a mission
+ * during it: 1 Refined Metal, and a Party Hat or another Refined if they
+ * own one.
+ */
+export async function strikePartyGifts(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<string[]> {
+	const year = now.getUTCFullYear();
+	const first = await grantMetal(
+		db,
+		steamId,
+		`tf-birthday-metal:${year}`,
+		1,
+		"tf-birthday",
+		now
+	);
+	if (!first) {
+		return [];
+	}
+	const hat = await grantItem(
+		db,
+		steamId,
+		{ id: "hat-party-hat", kind: "avatar_hat", label: "Party Hat" },
+		"tf-birthday",
+		now
+	);
+	if (hat) {
+		return ["Party Hat", "1 Refined Metal"];
+	}
+	await grantMetal(
+		db,
+		steamId,
+		`tf-birthday-hat-metal:${year}`,
+		1,
+		"tf-birthday",
+		now
+	);
+	return ["2 Refined Metal"];
+}

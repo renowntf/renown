@@ -1,0 +1,111 @@
+/* ==========================================================================
+ * Site footer (components/site-footer.tsx): renown.tf's small print.
+ * ========================================================================== */
+
+.rn-foot {
+	position: relative;
+	margin-top: 9px;
+	background: var(--rn-stripes), #1b1715;
+	box-shadow: 0 -3px 0 #0c0a09;
+}
+
+/* Hazard tape on the top edge: the MvM hatch from the renown.tf masthead. */
+.rn-foot::before {
+	position: absolute;
+	top: -9px;
+	right: 0;
+	left: 0;
+	height: 6px;
+	content: "";
+	background: repeating-linear-gradient(
+		135deg,
+		var(--rn-gold) 0 14px,
+		#1b1715 14px 28px
+	);
+	box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.rn-foot__inner {
+	display: grid;
+	gap: 26px;
+	max-width: 1560px;
+	padding: 36px var(--rn-gutter) 30px;
+	margin: 0 auto;
+}
+
+.rn-foot__top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 30px 56px;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.rn-foot__brand {
+	display: grid;
+	gap: 20px;
+	justify-items: start;
+	max-width: 420px;
+}
+
+.rn-foot__brand p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.55;
+	color: var(--rn-muted);
+}
+
+.rn-foot__cols {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 26px 64px;
+}
+
+.rn-foot__col h2 {
+	margin: 0 0 12px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.rn-foot__col ul {
+	display: grid;
+	gap: 7px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rn-foot__col a {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+	text-decoration: none;
+	text-transform: uppercase;
+}
+
+.rn-foot__col a:hover {
+	color: var(--rn-cream);
+}
+
+.rn-foot__legal {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 28px;
+	align-items: center;
+	justify-content: space-between;
+	padding-top: 20px;
+	font-size: 12px;
+	line-height: 1.5;
+	color: #8d8474;
+	border-top: 2px solid var(--rn-line);
+}
+
+.rn-foot__legal p {
+	max-width: 760px;
+	margin: 0;
+}

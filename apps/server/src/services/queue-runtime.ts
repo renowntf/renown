@@ -1,0 +1,183 @@
+import type { PingLimitMember, PlaylistId } from "@renown/game-data";
+import { getPlaylistStates } from "@renown/game-data";
+import { Clock, Effect } from "effect";
+
+import type { StoredServerHeartbeat } from "../domain";
+import type { DatabaseError } from "../errors";
+import {
+	type QueueSnapshot,
+	type StoredQueueTicket,
+	type StoredServerOrder,
+	TICKET_IDLE_MS,
+} from "../matchmaking";
+import { notifyQueueReady } from "../notification-producers";
+import { SERVER_ORDERS } from "../server-orders";
+import { ONLINE_WINDOW_MS, readRenownConfig } from "../store";
+import { type LiveServer, UncertainWake } from "./alchemy-fleet";
+import { Database } from "./database";
+import type { Fleet, FleetStatus } from "./fleet";
+import { makeQueueMemory } from "./queue-memory";
+import { FLEET_LOG_EVERY_MS } from "./queue-model";
+
+const TICKETS = "renown_queue_tickets";
+
+type Db = Parameters<Parameters<Database["Service"]["run"]>[0]>[0];
+
+function ticketCollection(db: Db) {
+	return db.collection<StoredQueueTicket>(TICKETS);
+}
+
+function orderCollection(db: Db) {
+	return db.collection<StoredServerOrder>(SERVER_ORDERS);
+}
+
+/** The seat a merc is told about when their match is ready. */
+type ReadySeat = {
+	entryId?: string | null;
+	label: string;
+	location?: string | null;
+	pingUrl?: string | null;
+	serverId: string;
+};
+
+/** The services, collections and memory that every part of the queue shares. */
+export type QueueRuntime = ReturnType<typeof makeQueueRuntime>;
+
+/**
+ * Builds what the parts of the queue share: the ticket and order
+ * collections, the in-memory limits, and the reads of a matchmaking pass.
+ */
+export function makeQueueRuntime(
+	database: Database["Service"],
+	fleet: Fleet["Service"]
+) {
+	const memory = makeQueueMemory();
+	let fleetLoggedAt = Number.NEGATIVE_INFINITY;
+	let indexed = false;
+
+	const tickets = <A>(
+		query: (collection: ReturnType<typeof ticketCollection>) => Promise<A>
+	) => database.run((db) => query(ticketCollection(db)));
+
+	const orders = <A>(
+		query: (collection: ReturnType<typeof orderCollection>) => Promise<A>
+	) => database.run((db) => query(orderCollection(db)));
+
+	/** Tells a merc their match is ready (notification-producers.ts). */
+	const tellReady = (
+		steamId: string,
+		seat: ReadySeat,
+		expiresAt: Date,
+		now: number
+	) =>
+		database
+			.run((db) =>
+				notifyQueueReady(
+					db,
+					{ ...seat, entryId: seat.entryId ?? null, expiresAt, steamId },
+					new Date(now)
+				)
+			)
+			.pipe(Effect.ignore);
+
+	const readSnapshot = (now: number) =>
+		Effect.all(
+			{
+				heartbeats: database.run((db) =>
+					db
+						.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+						// A private server never takes queued strangers.
+						.find({
+							private: { $ne: true },
+							syncedAt: { $gte: new Date(now - ONLINE_WINDOW_MS) },
+						})
+						.limit(100)
+						.toArray()
+				),
+				held: tickets((collection) =>
+					collection
+						.find({ "match.expiresAt": { $gt: new Date(now) } })
+						.limit(500)
+						.toArray()
+				),
+				orders: orders((collection) =>
+					collection.find({}).limit(200).toArray()
+				),
+				tickets: tickets((collection) =>
+					collection
+						.find({ seenAt: { $gte: new Date(now - TICKET_IDLE_MS) } })
+						.sort({ joinedAt: 1 })
+						.limit(500)
+						.toArray()
+				),
+			},
+			{ concurrency: "unbounded" }
+		) satisfies Effect.Effect<
+			QueueSnapshot & { orders: StoredServerOrder[] },
+			DatabaseError
+		>;
+
+	/**
+	 * What the fleet does for a playlist. A provider that fails is
+	 * reported as busy: the queue keeps working on live servers.
+	 */
+	const fleetFor = (
+		playlistId: PlaylistId,
+		live: readonly LiveServer[],
+		start: boolean,
+		members: readonly PingLimitMember[] = []
+	) =>
+		(start
+			? fleet.start(playlistId, live, members)
+			: fleet.status(playlistId, live)
+		).pipe(
+			Effect.catchTag("FleetError", (error) =>
+				Effect.gen(function* () {
+					const now = yield* Clock.currentTimeMillis;
+					// A wake without a clear answer may be billed all the
+					// same, so it counts as a start.
+					const maybeWoke = start && error.cause instanceof UncertainWake;
+					if (now - fleetLoggedAt >= FLEET_LOG_EVERY_MS) {
+						fleetLoggedAt = now;
+						yield* Effect.logWarning("The fleet did not answer", error.cause);
+					}
+					return (
+						maybeWoke
+							? { etaSeconds: null, state: "starting", woke: true }
+							: { etaSeconds: null, state: "busy" }
+					) as FleetStatus;
+				})
+			)
+		);
+
+	const playlistStates = (now: number) =>
+		Effect.map(readRenownConfig, (config) =>
+			getPlaylistStates(new Date(now), config)
+		).pipe(Effect.provideService(Database, database));
+
+	const ensureIndexes = Effect.gen(function* () {
+		if (indexed) {
+			return;
+		}
+		yield* tickets(async (collection) => {
+			await collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+			await collection.createIndex({ seenAt: 1 });
+		});
+		yield* orders((collection) =>
+			collection.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+		);
+		indexed = true;
+	});
+
+	return {
+		...memory,
+		database,
+		ensureIndexes,
+		fleetFor,
+		orders,
+		playlistStates,
+		readSnapshot,
+		tellReady,
+		tickets,
+	};
+}

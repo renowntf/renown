@@ -1,0 +1,160 @@
+// @renown/emails: the HTML and plain-text templates for every Renown email.
+//
+// Pure functions, no dependencies, no sending. Each template takes its data
+// and an EmailContext and returns { subject, preheader, html, text }. The
+// sender (queue worker, useSend) owns delivery, opt-in and rate limits.
+
+import { achievement } from "./templates/achievement";
+import { birthday } from "./templates/birthday";
+import { confirmEmail } from "./templates/confirm-email";
+import { enlisted } from "./templates/enlisted";
+import { monthlyReport } from "./templates/monthly-report";
+import { partyInvite } from "./templates/party-invite";
+import { receipt } from "./templates/receipt";
+import { referralCredit } from "./templates/referral-credit";
+import { seasonRecap } from "./templates/season-recap";
+import { serversOpen } from "./templates/servers-open";
+import type { EmailContext, RenderedEmail } from "./types";
+
+export type EmailKind = "transactional" | "recurring";
+
+export interface EmailTemplateEntry<Data> {
+	id: string;
+	kind: EmailKind;
+	/** The preference this mail belongs to, for opt-out checks. */
+	preference:
+		| "account"
+		| "orders"
+		| "squad"
+		| "recruitment"
+		| "birthday"
+		| "achievements"
+		| "monthly"
+		| "season";
+	description: string;
+	render: (data: Data, ctx: EmailContext) => RenderedEmail;
+}
+
+function entry<Data>(e: EmailTemplateEntry<Data>): EmailTemplateEntry<Data> {
+	return e;
+}
+
+export const EMAIL_TEMPLATES = {
+	"confirm-email": entry({
+		description:
+			"Confirm the address a merc typed in (Steam gives none). Button, code fallback, expiry.",
+		id: "confirm-email",
+		kind: "transactional",
+		preference: "account",
+		render: confirmEmail,
+	}),
+	enlisted: entry({
+		description:
+			"Welcome to the list: recruit number, call-up link, ways to bank XP before day one.",
+		id: "enlisted",
+		kind: "transactional",
+		preference: "account",
+		render: enlisted,
+	}),
+	"servers-open": entry({
+		description: "Play is open, for mercs who asked to be told. Sent once.",
+		id: "servers-open",
+		kind: "transactional",
+		preference: "account",
+		render: serversOpen,
+	}),
+	receipt: entry({
+		description:
+			"Mann Co. receipt. Metal for TF2 items, dollars only for passes and subscriptions.",
+		id: "receipt",
+		kind: "transactional",
+		preference: "orders",
+		render: receipt,
+	}),
+	"party-invite": entry({
+		description:
+			"A friend invited you to a squad: mission, map, squad, join link.",
+		id: "party-invite",
+		kind: "transactional",
+		preference: "squad",
+		render: partyInvite,
+	}),
+	birthday: entry({
+		description: "Birthday gift crate is ready.",
+		id: "birthday",
+		kind: "transactional",
+		preference: "birthday",
+		render: birthday,
+	}),
+	"referral-credit": entry({
+		description: "A friend answered your call-up: XP banked, next milestone.",
+		id: "referral-credit",
+		kind: "transactional",
+		preference: "recruitment",
+		render: referralCredit,
+	}),
+	achievement: entry({
+		description: "New coin, medal or title, or a digest of several.",
+		id: "achievement",
+		kind: "transactional",
+		preference: "achievements",
+		render: achievement,
+	}),
+	"monthly-report": entry({
+		description:
+			"The merc's month in Mann vs. Machine, with a quiet-month variant.",
+		id: "monthly-report",
+		kind: "recurring",
+		preference: "monthly",
+		render: monthlyReport,
+	}),
+	"season-recap": entry({
+		description:
+			"End of season recap and the new season announcement (recap: null for announcement only).",
+		id: "season-recap",
+		kind: "recurring",
+		preference: "season",
+		render: seasonRecap,
+	}),
+};
+
+export type EmailTemplateId = keyof typeof EMAIL_TEMPLATES;
+
+export type EmailData<Id extends EmailTemplateId> = Parameters<
+	(typeof EMAIL_TEMPLATES)[Id]["render"]
+>[0];
+
+export const EMAIL_TEMPLATE_IDS = Object.keys(
+	EMAIL_TEMPLATES
+) as EmailTemplateId[];
+
+/** Render any template by id. */
+export function renderEmail<Id extends EmailTemplateId>(
+	id: Id,
+	data: EmailData<Id>,
+	ctx: EmailContext
+): RenderedEmail {
+	const render = EMAIL_TEMPLATES[id].render as (
+		d: EmailData<Id>,
+		c: EmailContext
+	) => RenderedEmail;
+	return render(data, ctx);
+}
+
+export {
+	EMAIL_EXAMPLE_VARIANTS,
+	EMAIL_EXAMPLES,
+	EXAMPLE_CONTEXT,
+} from "./examples";
+export { dollars, esc, metal } from "./kit";
+export * from "./templates/achievement";
+export * from "./templates/birthday";
+export * from "./templates/confirm-email";
+export * from "./templates/enlisted";
+export * from "./templates/monthly-report";
+export * from "./templates/party-invite";
+export * from "./templates/receipt";
+export * from "./templates/referral-credit";
+export * from "./templates/season-recap";
+export * from "./templates/servers-open";
+export type * from "./types";

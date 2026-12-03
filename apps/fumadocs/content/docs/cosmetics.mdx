@@ -22,7 +22,7 @@ TF2 already has a crafting currency, so Renown uses it instead of inventing coin
 | Reclaimed Metal | 3 Scrap | Weekly and mission contracts, a banked extraction haul |
 | Refined Metal | 3 Reclaimed | Season contracts, 5-star mission clears, every 10 season levels |
 
-Metal buys from the **Mann Co. Catalog** on the Store page. Rare items (unusual effects, Australium, Strange ranks) are never in the catalog: they are earned directly.
+Metal buys from the **Mann Co. Catalog** on the Store page. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for metal, and paid by play too (see Weapon looks).
 
 ## Item qualities
 
@@ -125,6 +125,23 @@ A ring around the avatar.
 - **Australium:** gold, earned with the Season finisher medal.
 - **Merasmus' ring:** a green arcane circle, Haunted, earned in Scream Fortress.
 
+## Avatar backgrounds
+
+A plate behind your framed avatar, like a custom background for your picture. It peeks out around the frame, so it shows with a Steam picture too, and its pattern fills the picture behind a class portrait. It is one slot (`backdrop`) and shows everywhere the avatar does: lists, the party bar, squad lineups and profile cards. Renown draws every one in CSS in TF2's colours, so no Valve art is used.
+
+| Background | What it is | Source |
+| --- | --- | --- |
+| Gravel Pit | Plain grey gravel | Free |
+| RED Rays | A red burst that turns slowly on your card | 1 Refined |
+| BLU Rays | The same burst in BLU | 1 Refined |
+| Blueprint | A sheet of BLU engineering paper | 2 Refined |
+| Supply Crate | The side of a Mann Co. supply crate | 2 Refined |
+| Wrapping Paper | Smissmas paper, Genuine | Smissmas event |
+| Ectoplasm | A glowing green blob that drifts, Haunted | Scream Fortress |
+| Australium | A gold diamond with a moving shine, Strange | Tour of Duty coin, Australium tier |
+
+In an API answer the look is the item's `effect`: `gravel`, `red-rays`, `blu-rays`, `blueprint`, `crate`, `wrapping-paper`, `ectoplasm` or `australium`. A new background is one CSS block in `styles/cosmetics/backdrops.css` and one id in `BACKDROP_IDS`.
+
 ## Unusual effects
 
 An unusual effect belongs to a hat, as in TF2: it plays behind the hat on your avatar and above your merc's head in the server, using TF2's own particle systems. On the site it is drawn in the browser to match the in-game particle. They are never sold: each one comes from a hard feat, so seeing one means something.
@@ -167,7 +184,7 @@ A strip behind your name in squad lists, leaderboards and the lobby queue.
 
 Hazard stripe, Mann Co. paper, Blueprint, RED dossier, Gravel pit, Saxxy gold (earned: top 10 of a season leaderboard), Strange counter (shows your chosen counter, see below). 1 to 3 Refined each.
 
-## Banners and backdrops
+## Banners
 
 The header image of your profile card. The existing pass banners (Foundry Route, Invasion Route) plus a painted postcard for every stock map: 2 Refined each, or free for the map you have cleared most.
 
@@ -225,20 +242,70 @@ Robot models use the same poses, so a Robot Soldier can laugh too.
 
 Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (a 2 Refined pose becomes animated for 2 more). The loadout idle is animated for free from season level 50. In lists the avatar stays still, and the animation plays on the profile card, in the lobby, and when you hover a player.
 
+### Taunts
+
+A taunt is a real TF2 taunt animation your merc plays in the lobby. Press G (or the Taunt button) for the taunt bar, then 1 to 8, like TF2's own taunt menu.
+
+- **Free:** each class's own weapon taunt.
+- **Bought or earned:** every other taunt is a Catalog item of kind `taunt`. Prices: 3 Refined for a one-class taunt, 4 for an all-class one, 5 for a partner taunt. A taunt that was first sold as a pose (Schadenfreude) also belongs to whoever owns that pose.
+- **The taunt shop:** the bar's "Get more taunts" button opens it beside your merc. Picking a taunt plays it on your merc at once, owned or not, so you can try before you buy.
+- **The bar:** 8 slots. A taunt you get takes the first empty slot. In the shop you move it to any slot or take it off.
+
+For the API: the site sells the taunts it has an animation for (the list in `apps/web/src/components/lobby/taunts.ts`). It matches a Catalog item to a taunt by id (`taunt-schadenfreude`, `taunt-conga`) and reads only the id and the source from the catalog. Buying is the same `POST /cosmetics/buy`. The slot arrangement is kept on the device today; it needs a taunt loadout (8 item ids) on `GET /cosmetics/me` and a way to save it.
+
+Not built: your party seeing your taunt, partner taunts, taunts you own on Steam, and taunts in the game server.
+
 ### Rules
 
 - Bought with metal earned from play, never with money, like everything here.
 - Only Valve's own models and animations from TF2's files, never models from promotional or crossover items.
 - Each item is checked for size before it ships: a pose is one still image, an animated pose a small 3D file that only loads on the profile card.
 
+## Weapon looks
+
+Two looks go on a merc's weapons in the server. Both are TF2's own effects, so they follow the money rule: bought with metal or paid by play, never sold for real money. Neither changes what a weapon does. The data is in game-data `cosmetics/weapons.ts`.
+
+### Killstreak sheens
+
+The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows.
+
+| Sheen | Colour | Price |
+| --- | --- | --- |
+| Team Shine | RED or BLU, after your team | 4 Refined |
+| Deadly Daffodil | `#F2AC0A` | 4 Refined |
+| Manndarin | `#FF4B05` | 4 Refined |
+| Mean Green | `#64FF0A` | 4 Refined |
+| Agonizing Emerald | `#28FF46` | 6 Refined |
+| Villainous Violet | `#6914FF` | 6 Refined |
+| Hot Rod | `#FF1EFF` | 6 Refined |
+
+Play pays them too: a season pass level that pays a sheen pays the catalog's own sheen item, so a claimed sheen and a bought one are the same item.
+
+### Australium weapons
+
+The Locker's **Australium weapons** tab, with the same class filter as hats. An Australium weapon has no slot: every one a merc owns is solid gold in the server whenever they carry that weapon. The Locker's slot list counts them ("2 of 19 gold").
+
+- **Price:** 15 Refined each, in Strange quality.
+- **Earned by play:** mastering the weapon (weapon mastery Rank V) pays its Australium copy at once.
+- **The nineteen:** TF2's own Australium weapons. Scout: Scattergun, Force-a-Nature. Soldier: Rocket Launcher, Black Box. Pyro: Flame Thrower, Axtinguisher. Demoman: Grenade Launcher, Stickybomb Launcher, Eyelander. Heavy: Minigun, Tomislav. Engineer: Frontier Justice, Wrench. Medic: Medi Gun, Blutsauger. Sniper: Sniper Rifle, SMG. Spy: Knife, Ambassador.
+- **Stock weapons:** TF2 gives the gold style to a stock weapon's Upgradeable copy (a Strange, renamed or killstreak one), not to the plain stock item. A merc carrying the plain stock weapon sees no gold; the Locker says so on the item.
+
 ## In the server
 
 These follow you into TF2, through the game plugin.
 
 - **Name colour and title** in in-game chat.
-- **Trails, auras and sheens** from the pass (already in the game through Trails Chroma).
+- **Killstreak sheen** on every weapon, and **Australium weapons** in gold (plugin `renown/weapon_looks.inc`, see below).
+- **Trails and auras** from the pass (already in the game through Trails Chroma).
 - **Noisemaker** on connect.
-- **Killstreak sheen names** for sheens: Team Shine, Deadly Daffodil, Manndarin, Mean Green, Agonizing Emerald, Villainous Violet, Hot Rod.
+
+How the weapon looks work:
+
+- The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons`: `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour, on join and every sync tick.
+- On every resupply the plugin sets TF2's own attributes with tf2attributes: `killstreak tier` and `killstreak idleeffect` for the sheen, `is australium item` and `item style override` for gold. A weapon is never swapped for another item, so MvM upgrades are kept.
+- Only the nineteen gold-style items can turn gold; anything else in the answer is dropped. A killstreak kit or Australium on the merc's own TF2 item is left as it is.
+- A Renown look is never reported as the merc's own TF2 item (the loadout report, `tf_loadout.inc`, skips it).
+- Robots and other bots wear nothing. `renown_weapon_looks 0` turns it off. Without tf2attributes nothing is set.
 
 ## Useful items
 
@@ -257,11 +324,20 @@ None of these touch combat.
 
 | Place | Shows |
 | --- | --- |
-| Profile card | Avatar, hat, frame, unusual effect, profile effect, banner, name colour, title, medal shelf, counters, bio |
-| Leaderboards and Stats | Nameplate, name colour, title, small avatar with hat |
+| Profile card | Avatar, hat, frame, avatar background, unusual effect, profile effect, banner, name colour, title, medal shelf, counters, bio |
+| Leaderboards and Stats | Nameplate, name colour, title, small avatar with hat, frame and avatar background |
 | Live board squad | Nameplate, name colour, title |
-| Lobby queue | Avatar with hat and effect, noisemaker on join |
+| Lobby queue | Avatar with hat, avatar background and effect, noisemaker on join |
 | In-game chat | Name colour, title |
+| In the server | Killstreak sheen on every weapon, owned Australium weapons in gold |
+
+## How looks are loaded
+
+Renown keeps every look itself. Nothing here is read from a player's Steam inventory, so there is no Steam call to repeat: Steam is asked only for a name and picture at sign-in and for the friends list.
+
+- **Your own cosmetics:** read once when a page opens and then changed in place by every buy and equip. Your row in a list or the party bar changes with the Locker at once.
+- **Other mercs:** one request for all the mercs on a page (up to 100 ids). Each look is kept in the browser for 7 days (the newest 300). A kept look draws at once and is asked for again only when it is older than 5 minutes. When the API is down the kept look stays on screen.
+- **In the server (not built):** the plugin should load a merc's look once when they join and keep it for the map, and take a changed look with the next sync, not ask on a timer.
 
 ## Not built yet
 

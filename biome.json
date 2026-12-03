@@ -12,6 +12,7 @@
       "apps/server/**",
       "packages/**",
       "apps/fumadocs/content/**",
+      "!apps/web/public/assets",
       "!**/.next",
       "!**/dist",
       "!**/.turbo",
@@ -72,5 +73,17 @@
       "tailwindDirectives": true
     }
   },
-  "extends": ["ultracite/biome/core", "ultracite/biome/react", "ultracite/biome/next"]
+  "extends": ["ultracite/biome/core", "ultracite/biome/react", "ultracite/biome/next"],
+  "overrides": [
+    {
+      "includes": ["apps/server/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    }
+  ]
 }

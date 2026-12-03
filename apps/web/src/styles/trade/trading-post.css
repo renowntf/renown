@@ -1,0 +1,128 @@
+/* ---------- The trading post ---------- */
+
+.tp {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 26px;
+}
+
+.tp-top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 18px 40px;
+	align-items: flex-end;
+	justify-content: space-between;
+}
+
+.tp-top h2,
+.td-head h2 {
+	margin: 4px 0 8px;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.rn-stub.tp-link {
+	display: flex;
+	gap: 6px 14px;
+	align-items: center;
+	padding: 10px 12px 10px 16px;
+	white-space: normal;
+	rotate: 0.8deg;
+}
+
+.tp-link b {
+	max-width: 300px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--rn-ink);
+	text-transform: none;
+	white-space: nowrap;
+}
+
+/* A notice across the page: an invite, a hold. */
+.tp-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 16px;
+	align-items: center;
+	padding: 14px 20px;
+	margin: 0;
+	color: #f2f6f8;
+	background:
+		var(--rn-stripes), linear-gradient(var(--rn-blu), var(--rn-blu-dark));
+	border-radius: 12px;
+	box-shadow: var(--rn-drop);
+}
+
+.tp-strip--red {
+	color: #fff3e2;
+	background:
+		var(--rn-stripes), linear-gradient(var(--rn-red), var(--rn-red-dark));
+}
+
+.tp-strip p {
+	flex: 1;
+	min-width: 200px;
+	margin: 0;
+}
+
+.tp-strip strong {
+	display: block;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	text-shadow: var(--rn-text-drop);
+}
+
+.tp-strip span {
+	display: block;
+	margin-top: 5px;
+	font-size: 13px;
+}
+
+.tp-strip--red strong {
+	margin-right: 14px;
+}
+
+.tp-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 420px;
+	gap: 40px;
+	align-items: start;
+}
+
+.tp-offers,
+.tp-find {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+}
+
+.tp-offers .rn-rule,
+.tp-find .rn-rule {
+	margin: 0;
+}
+
+.tp-offers .rn-picks i {
+	padding: 3px 7px 1px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-style: normal;
+	line-height: 1;
+	text-shadow: none;
+	background: rgba(42, 39, 37, 0.16);
+	border-radius: 999px;
+}
+
+.tp-offers .rn-picks .is-on i {
+	background: rgba(0, 0, 0, 0.28);
+}

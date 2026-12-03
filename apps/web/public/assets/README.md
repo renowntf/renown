@@ -18,6 +18,19 @@ season ticket, the three bar packs and one per cosmetic kind (trail, banner,
 aura, sheen, title, emote). The token-*.webp files there are the TF2 class and
 slot tokens recoloured per Renown tier (Freelance, Mercenary, Commando, Elite).
 
+The tf2/art/ files are Valve's own pictures from the TF2 Wiki, in place of
+generated paintings: gray-horde.webp is the robot army from the Mann vs.
+Machine update page (Day 1, "The Gray Horde Approaches"), coal-town-night.webp
+an in-map view of Coal Town, red-teleporter.webp the RED Teleporter's render
+on a plain sheet. The lobby and loading backgrounds in tf2/menu/ are TF2's
+main menu backgrounds, one per update, from the same wiki.
+
+renown/robots/renders/ holds cut-out stills of the game's own robot models in
+renown/robots/models/ (heavy, heavy_giant from heavy_boss, sentry_buster,
+tank), lit like the robot dossier's stage (merc-stage-look.ts). Use these
+wherever a robot is shown as a picture, not the main menu character art. The
+Tank's treads are a separate game model, so its render has none.
+
 art/field-map.webp is Renown’s own painting of the Badlands seen from above,
 2400×1680, under the field map on the Play screen. The site positions, river
 trace and rail lines in field-map.tsx are laid out on this exact painting, so
@@ -47,6 +60,21 @@ as MP3, 43 files, about 740 KB). File name, then the game file it came from:
 sound.ts sets how loud each one plays; sound-board.tsx says which control
 plays which.
 
+The music/ files are TF2's menu music from the same archive, levelled to one
+loudness (-20 LUFS) and encoded as 96 kbps MP3 (38 files, about 49 MB; only
+the track playing is downloaded). File name, then the game file:
+
+- menu-01 to menu-29: ui/gamestartup1 to gamestartup29
+- menu-saxxy, menu-soldier: ui/holiday/gamestartup_saxxy, gamestartup_soldier
+- menu-upgrade: items/tf_music_upgrade_machine
+- halloween-haunted, halloween-misfortune: ui/holiday/gamestartup_halloween,
+  gamestartup_halloween1
+- halloween-bump, halloween-carousel: music/bump_in_the_night,
+  carousel_of_curses
+- summer-mannrobics: music/mannrobics. winter-cossack: music/cossack_sandvich
+
+music-tracks.ts names them and says which play in which season.
+
 Sources:
 
 - [Official TF2 Wiki map images](https://wiki.teamfortress.com/wiki/Category:Screenshot_images)
@@ -58,6 +86,10 @@ Sources:
 - [Rottenburg base](https://wiki.teamfortress.com/wiki/File:Rottenburg_base.png)
 - [Ghost Town screenshot](https://wiki.teamfortress.com/wiki/File:Mvm_ghost_town8.png)
 - [Badlands screenshot](https://wiki.teamfortress.com/wiki/File:Badlands1.png)
+- [Mann vs. Machine update page, Day 1](https://wiki.teamfortress.com/wiki/File:MvM_update_page_Day_1.jpg)
+- [Coal Town at night](https://wiki.teamfortress.com/wiki/File:Mvm_coaltown_event.png)
+- [RED Teleporter](https://wiki.teamfortress.com/wiki/File:RED_Teleporter.png)
+- [Main menu backgrounds](https://wiki.teamfortress.com/wiki/Main_menu)
 - [Foundry overview](https://wiki.teamfortress.com/wiki/File:Foundry_overview.png)
 - [Viaduct overview](https://wiki.teamfortress.com/wiki/File:Viaduct_overview.png)
 - [Upward screenshot](https://wiki.teamfortress.com/wiki/File:Upward1.png)

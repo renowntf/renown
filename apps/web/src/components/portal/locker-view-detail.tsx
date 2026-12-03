@@ -1,0 +1,171 @@
+"use client";
+
+// The picked item's detail: its quality, source, price and the buy, equip
+// and play buttons.
+
+import type { CSSProperties } from "react";
+
+import {
+	type CosmeticItem,
+	formatMetal,
+	isCosmeticSlot,
+	QUALITY_COLORS,
+	QUALITY_WORDS,
+} from "../cosmetics/types";
+import { isSoundId } from "../sound";
+import { ItemArt } from "./locker-view-art";
+import {
+	alsoEarnedLine,
+	hasClassFilter,
+	KIND_ONE,
+	priceOf,
+	sourceLine,
+	wornBy,
+} from "./locker-view-items";
+import { MetalBars } from "./locker-view-metal";
+
+export function Detail({
+	authenticated,
+	busy,
+	equipped,
+	item,
+	meReady,
+	metal,
+	mine,
+	note,
+	onBuy,
+	onEquip,
+	onPlay,
+}: {
+	authenticated: boolean;
+	busy: boolean;
+	equipped: boolean;
+	item: CosmeticItem;
+	meReady: "ready" | "loading" | "down";
+	metal: number;
+	mine: boolean;
+	note: string | null;
+	onBuy: (item: CosmeticItem, button: HTMLButtonElement) => void;
+	onEquip: (item: CosmeticItem, on: boolean, button: HTMLButtonElement) => void;
+	onPlay: (item: CosmeticItem) => void;
+}) {
+	const price = priceOf(item);
+	const colour = QUALITY_COLORS[item.quality];
+	let reason: string | null = null;
+	if (!authenticated) {
+		reason = "Sign in with Steam to buy";
+	} else if (meReady !== "ready") {
+		reason =
+			meReady === "loading"
+				? "Your metal is still loading"
+				: "Your locker is unavailable right now";
+	} else if (price !== null && price > metal) {
+		reason = `You need ${formatMetal(price - metal)} more`;
+	}
+	const playable =
+		item.kind === "noisemaker" && item.sound && isSoundId(item.sound);
+
+	return (
+		<article
+			aria-label={`${item.name} details`}
+			className="lk-detail"
+			style={{ "--quality": colour } as CSSProperties}
+		>
+			<div className="lk-detail__art">
+				<ItemArt item={item} />
+			</div>
+			<div className="lk-detail__text">
+				<h3 style={{ color: colour }}>{item.name}</h3>
+				<p className="lk-detail__kind">
+					<span style={{ color: colour }}>{QUALITY_WORDS[item.quality]}</span>{" "}
+					{KIND_ONE[item.kind]}
+					{hasClassFilter(item.kind) ? ` · ${wornBy(item)}` : ""}
+					{item.season
+						? ` · ${item.season.replace(/^season-(\d+)$/, "Season $1")}`
+						: ""}
+				</p>
+				<p className="lk-detail__blurb">{item.blurb}</p>
+				<p className="lk-detail__source">
+					{item.source.kind === "metal" ? (
+						<>
+							Mann Co. Catalog <MetalBars scrap={item.source.scrap} />
+						</>
+					) : (
+						sourceLine(item)
+					)}
+				</p>
+				{alsoEarnedLine(item) ? (
+					<p className="lk-detail__source lk-detail__earn">
+						{alsoEarnedLine(item)}
+					</p>
+				) : null}
+				<div className="lk-detail__actions">
+					{playable ? (
+						<button
+							className="rn-btn rn-btn--sm"
+							data-sound="none"
+							onClick={() => onPlay(item)}
+							type="button"
+						>
+							Play
+						</button>
+					) : null}
+					{mine && !isCosmeticSlot(item.kind) ? (
+						<small className="lk-detail__why">
+							Yours. Gold in the server whenever you carry it.
+						</small>
+					) : mine ? (
+						equipped ? (
+							<button
+								className="rn-btn rn-btn--sm"
+								data-sound="item-drop"
+								disabled={busy}
+								onClick={(event) => onEquip(item, false, event.currentTarget)}
+								type="button"
+							>
+								Unequip
+							</button>
+						) : (
+							<button
+								className="rn-btn rn-btn--sm rn-btn--go"
+								data-sound="item-pick"
+								disabled={busy}
+								onClick={(event) => onEquip(item, true, event.currentTarget)}
+								type="button"
+							>
+								Equip
+							</button>
+						)
+					) : price === null ? (
+						item.source.kind === "earned" ? null : (
+							<small className="lk-detail__why">Sign in to equip it</small>
+						)
+					) : (
+						<>
+							<button
+								aria-describedby={reason ? "lk-buy-reason" : undefined}
+								className="rn-btn rn-btn--sm rn-btn--go"
+								data-sound="cart"
+								disabled={busy || reason !== null}
+								onClick={(event) => onBuy(item, event.currentTarget)}
+								type="button"
+							>
+								Buy for {formatMetal(price)}
+							</button>
+							{reason ? (
+								<small className="lk-detail__why" id="lk-buy-reason">
+									{reason}
+								</small>
+							) : null}
+						</>
+					)}
+				</div>
+				{note ? (
+					<p aria-live="polite" className="lk-detail__note" role="status">
+						{note}
+					</p>
+				) : null}
+			</div>
+		</article>
+	);
+}

@@ -1,0 +1,300 @@
+#if defined _RENOWN_TESTS_PROGRESS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_TESTS_PROGRESS_INCLUDED
+
+// Unit tests: UTC dates, boosts, birthdays, levels and contracts.
+// Included from tests.inc.
+
+// ---------------------------------------------------------------- birthdays
+
+void ExpectUtcMonthDay(int unixTime, int month, int day)
+{
+    int gotMonth, gotDay;
+    RenownUtcMonthDay(unixTime, gotMonth, gotDay);
+    char text[64];
+    FormatEx(text, sizeof(text), "month of %d", unixTime);
+    AssertEq(text, gotMonth, month);
+    FormatEx(text, sizeof(text), "day of %d", unixTime);
+    AssertEq(text, gotDay, day);
+}
+
+public void RenownTest_UtcDates()
+{
+    ExpectUtcMonthDay(0, 1, 1);
+    ExpectUtcMonthDay(86399, 1, 1);
+    ExpectUtcMonthDay(86400, 1, 2);
+}
+
+// Fixture keys are Unix times, values "month-day" from JavaScript's own UTC
+// calendar: leap days, month ends, Team Fortress's birthday, 2038.
+public void RenownTest_UtcDateParity()
+{
+    RequireRenownTestFixture("utc_dates");
+    AssertTrue("utc_dates has entries", g_RenownTestFixtures.GotoFirstSubKey(false));
+    int count = 0;
+    do
+    {
+        char key[16];
+        char value[16];
+        g_RenownTestFixtures.GetSectionName(key, sizeof(key));
+        g_RenownTestFixtures.GetString(NULL_STRING, value, sizeof(value));
+        char parts[2][8];
+        AssertEq("a month-day value", ExplodeString(value, "-", parts, sizeof(parts), sizeof(parts[])), 2);
+        ExpectUtcMonthDay(StringToInt(key), StringToInt(parts[0]), StringToInt(parts[1]));
+        count++;
+    }
+    while (g_RenownTestFixtures.GotoNextKey(false));
+    AssertTrue("at least 20 dates checked", count >= 20);
+}
+
+public void RenownTest_DutyBoost()
+{
+    int savedDuty = g_RenownDutyBoostUntil[1];
+    int savedBirthday = g_RenownBirthdayBoostUntil[1];
+    g_RenownBirthdayBoostUntil[1] = 0;
+    g_RenownDutyBoostUntil[1] = GetTime() + 600;
+    int boosted = GetRenownDutyBonus(1, 50);
+    int noCredits = GetRenownDutyBonus(1, 0);
+    int world = GetRenownDutyBonus(0, 50);
+    g_RenownBirthdayBoostUntil[1] = GetTime() + 600;
+    int withBirthday = GetRenownDutyBonus(1, 50);
+    int birthdayStill = GetRenownBirthdayBonus(1, 50);
+    g_RenownBirthdayBoostUntil[1] = 0;
+    g_RenownDutyBoostUntil[1] = GetTime() - 1;
+    int expired = GetRenownDutyBonus(1, 50);
+    g_RenownDutyBoostUntil[1] = savedDuty;
+    g_RenownBirthdayBoostUntil[1] = savedBirthday;
+
+    AssertEq("duty boost doubles: 50 credits add 50 XP", boosted, 50);
+    AssertEq("no credits, no duty bonus", noCredits, 0);
+    AssertEq("the world gets no duty bonus", world, 0);
+    AssertEq("no duty bonus while the Birthday Boost runs", withBirthday, 0);
+    AssertEq("the Birthday Boost still doubles", birthdayStill, 50);
+    AssertEq("an ended duty boost adds nothing", expired, 0);
+}
+
+public void RenownTest_SquadBanner()
+{
+    bool savedActive = g_RunActive;
+    char savedRun[64];
+    strcopy(savedRun, sizeof(savedRun), g_RunId);
+    char savedBanner[64];
+    strcopy(savedBanner, sizeof(savedBanner), g_RenownBannerRunId);
+    int savedRemainder = g_RenownBannerRemainder[1];
+    int savedDuty = g_RenownDutyBoostUntil[1];
+    g_RenownDutyBoostUntil[1] = 0;
+    g_RenownBannerRemainder[1] = 0;
+
+    g_RunActive = true;
+    strcopy(g_RunId, sizeof(g_RunId), "test_map-1");
+    strcopy(g_RenownBannerRunId, sizeof(g_RenownBannerRunId), "test_map-1");
+    int hundred = GetRenownSquadBannerBonus(1, 100);
+    // Five pickups of 5 credits: 2.5 XP owed, paid as it adds up.
+    int small = 0;
+    for (int pickup = 0; pickup < 5; pickup++)
+    {
+        small += GetRenownSquadBannerBonus(1, 5);
+    }
+    int world = GetRenownSquadBannerBonus(0, 100);
+    int viaDuty = GetRenownDutyBonus(1, 100);
+    strcopy(g_RunId, sizeof(g_RunId), "test_map-2");
+    int nextRun = GetRenownSquadBannerBonus(1, 100);
+    g_RunActive = false;
+    strcopy(g_RunId, sizeof(g_RunId), "test_map-1");
+    int noRun = GetRenownSquadBannerBonus(1, 100);
+
+    g_RunActive = savedActive;
+    strcopy(g_RunId, sizeof(g_RunId), savedRun);
+    strcopy(g_RenownBannerRunId, sizeof(g_RenownBannerRunId), savedBanner);
+    g_RenownBannerRemainder[1] = savedRemainder;
+    g_RenownDutyBoostUntil[1] = savedDuty;
+
+    AssertEq("a banner adds 10%: 100 credits add 10 XP", hundred, 10);
+    AssertEq("small pickups add up: 25 credits add 2 XP so far", small, 2);
+    AssertEq("the world gets no banner XP", world, 0);
+    AssertEq("the banner is part of the daily duty bonus", viaDuty, 10);
+    AssertEq("the banner is gone in the next run", nextRun, 0);
+    AssertEq("no banner XP outside a run", noRun, 0);
+}
+
+public void RenownTest_BirthdayBoost()
+{
+    int saved = g_RenownBirthdayBoostUntil[1];
+    g_RenownBirthdayBoostUntil[1] = GetTime() + 600;
+    int boosted = GetRenownBirthdayBonus(1, 50);
+    int noCredits = GetRenownBirthdayBonus(1, 0);
+    int negative = GetRenownBirthdayBonus(1, -5);
+    int world = GetRenownBirthdayBonus(0, 50);
+    int outside = GetRenownBirthdayBonus(MaxClients + 1, 50);
+    g_RenownBirthdayBoostUntil[1] = GetTime() - 1;
+    int expired = GetRenownBirthdayBonus(1, 50);
+    g_RenownBirthdayBoostUntil[1] = saved;
+
+    AssertEq("boost doubles: 50 credits add 50 XP", boosted, 50);
+    AssertEq("no credits, no bonus", noCredits, 0);
+    AssertEq("negative credits, no bonus", negative, 0);
+    AssertEq("client 0 gets nothing", world, 0);
+    AssertEq("a client past MaxClients gets nothing", outside, 0);
+    AssertEq("an expired boost gives nothing", expired, 0);
+}
+
+// Switching the mode must turn tf_birthday on and put the old value back.
+public void RenownTest_TfBirthdayParty()
+{
+    AssertTrue("renown_tf_birthday exists", g_CvarRenownTfBirthday != null);
+    ConVar birthday = FindConVar("tf_birthday");
+    AssertTrue("tf_birthday exists", birthday != null);
+
+    int savedMode = g_CvarRenownTfBirthday.IntValue;
+    int original = birthday.IntValue;
+
+    g_CvarRenownTfBirthday.SetInt(1);
+    bool onParty = IsRenownTfBirthdayParty();
+    int onValue = birthday.IntValue;
+    g_CvarRenownTfBirthday.SetInt(0);
+    bool offParty = IsRenownTfBirthdayParty();
+    int offValue = birthday.IntValue;
+    g_CvarRenownTfBirthday.SetInt(savedMode);
+
+    AssertTrue("mode 1 is a party", onParty);
+    AssertEq("mode 1 sets tf_birthday 1", onValue, 1);
+    AssertFalse("mode 0 is no party", offParty);
+    AssertEq("mode 0 puts tf_birthday back", offValue, original);
+}
+
+// ---------------------------------------------------------------- levels
+
+public void RenownTest_CasualLevels()
+{
+    AssertEq("step to level 2", GetCasualXpStepForLevel(2), 750);
+    AssertEq("step to level 26", GetCasualXpStepForLevel(26), 750);
+    AssertEq("step to level 27", GetCasualXpStepForLevel(27), 1250);
+    AssertEq("step to level 150", GetCasualXpStepForLevel(150), 7000);
+    AssertEq("XP for level 0", GetCasualXpRequiredForLevel(0), 0);
+    AssertEq("XP for level 1", GetCasualXpRequiredForLevel(1), 0);
+    AssertEq("XP for level 2", GetCasualXpRequiredForLevel(2), 750);
+    AssertEq("XP for level 27", GetCasualXpRequiredForLevel(27), 20000);
+    AssertEq("XP for level 150", GetCasualXpRequiredForLevel(150), 455500);
+    AssertEq("level 151 counts as 150", GetCasualXpRequiredForLevel(151), 455500);
+
+    AssertEq("level at 0 XP", GetCasualLevelForXp(0), 1);
+    AssertEq("level at -10 XP", GetCasualLevelForXp(-10), 1);
+    AssertEq("level at 749 XP", GetCasualLevelForXp(749), 1);
+    AssertEq("level at 750 XP", GetCasualLevelForXp(750), 2);
+    AssertEq("level at a full tier", GetCasualLevelForXp(455500), 150);
+    AssertEq("level one XP into tier 2", GetCasualLevelForXp(455501), 1);
+
+    AssertEq("tier at 0 XP", GetCasualTierForXp(0), 1);
+    AssertEq("tier at a full tier", GetCasualTierForXp(455500), 1);
+    AssertEq("tier one XP later", GetCasualTierForXp(455501), 2);
+    AssertEq("tier is capped at 8", GetCasualTierForXp(455500 * 20), 8);
+    AssertEq("rank one XP into tier 2", GetCasualRankForXp(455501), 151);
+
+    char grade[32];
+    GetCasualGradeForLevel(25, grade, sizeof(grade));
+    AssertStrEq("grade at 25", grade, "Civilian");
+    GetCasualGradeForLevel(26, grade, sizeof(grade));
+    AssertStrEq("grade at 26", grade, "Freelance");
+    GetCasualGradeForLevel(125, grade, sizeof(grade));
+    AssertStrEq("grade at 125", grade, "Assassin");
+    GetCasualGradeForLevel(126, grade, sizeof(grade));
+    AssertStrEq("grade at 126", grade, "Elite");
+}
+
+// Fixture: level to total XP, from game-data's casualXpRequiredForLevel.
+public void RenownTest_CasualLevelParity()
+{
+    RequireRenownTestFixture("casual_xp");
+    AssertTrue("casual_xp has entries", g_RenownTestFixtures.GotoFirstSubKey(false));
+    int count = 0;
+    do
+    {
+        char key[8];
+        g_RenownTestFixtures.GetSectionName(key, sizeof(key));
+        int level = StringToInt(key);
+        int xp = g_RenownTestFixtures.GetNum(NULL_STRING);
+        char text[64];
+        FormatEx(text, sizeof(text), "XP for level %d", level);
+        AssertEq(text, GetCasualXpRequiredForLevel(level), xp);
+        FormatEx(text, sizeof(text), "level at %d XP", xp);
+        AssertEq(text, GetCasualLevelForXp(xp), level);
+        count++;
+    }
+    while (g_RenownTestFixtures.GotoNextKey(false));
+    AssertEq("every casual level checked", count, 150);
+}
+
+// ---------------------------------------------------------------- contracts
+
+public void RenownTest_ContractMatching()
+{
+    AssertTrue("empty filter matches", MatchesText("Soldier", ""));
+    AssertTrue("any matches", MatchesText("Soldier", "any"));
+    AssertTrue("* matches", MatchesText("Soldier", "*"));
+    AssertTrue("case does not matter", MatchesText("Soldier", "soldier"));
+    AssertFalse("another word does not match", MatchesText("Soldier", "heavy"));
+    AssertTrue("contains:", MatchesText("tf_projectile_rocket", "contains:rocket"));
+    AssertFalse("contains: a missing part", MatchesText("tf_projectile_pipe", "contains:rocket"));
+    AssertTrue("one of a list", MatchesText("flamethrower", "degreaser|flamethrower"));
+    AssertTrue("contains: inside a list", MatchesText("backburner", "phlogistinator|contains:burn"));
+    AssertFalse("none of a list", MatchesText("minigun", "degreaser|flamethrower"));
+    AssertFalse("blank options match nothing", MatchesText("x", "a| |b"));
+
+    AssertTrue("player_class is a merc filter", IsRenownMercClassFilter("player_class"));
+    AssertTrue("attacker_class is a merc filter", IsRenownMercClassFilter("attacker_class"));
+    AssertFalse("robot_class is not", IsRenownMercClassFilter("robot_class"));
+    AssertEq("a class filter names one class", GetRenownClassFilterBits("soldier"), 1 << 3);
+    AssertEq("a class list names each class", GetRenownClassFilterBits("Medic|pyro"), (1 << 5) | (1 << 7));
+    AssertEq("any class is every class, not none", GetRenownClassFilterBits("any"), 0x3FE);
+    AssertEq("an empty class filter fits nobody", GetRenownClassFilterBits(""), 0);
+    AssertEq("an unknown class fits nobody", GetRenownClassFilterBits("robot"), 0);
+    AssertTrue("an event name is looked up by name", IsPlainContractEvent("player_death"));
+    AssertFalse("any, a list, contains: and no event are patterns", IsPlainContractEvent("Any") || IsPlainContractEvent("a|b") || IsPlainContractEvent("contains:robot") || IsPlainContractEvent(""));
+    AssertTrue("every loaded contract is on its event once, in list order", IsContractEventIndexComplete());
+
+    AssertEq("1 point each", ScaleContractPoints(5, 1), 5);
+    AssertEq("0 points counts as 1", ScaleContractPoints(5, 0), 5);
+    AssertEq("3 points each", ScaleContractPoints(5, 3), 15);
+    AssertEq("a huge amount is capped first", ScaleContractPoints(2000000, 10), 10000000);
+
+    AssertTrue("safe id", IsSafeIdentifier("mvm_decoy-1"));
+    AssertFalse("empty id", IsSafeIdentifier(""));
+    AssertFalse("id with a space", IsSafeIdentifier("a b"));
+    AssertFalse("id with a semicolon", IsSafeIdentifier("a;b"));
+
+    char run[32];
+    strcopy(run, sizeof(run), "run 1;quit");
+    SanitizeRunIdentifier(run, sizeof(run));
+    AssertStrEq("run id", run, "run-1-quit");
+}
+
+// The event index (contracts_index.inc) against the loaded contracts: each
+// named contract is once in its event's range (looked up in another case),
+// in list order, and named plus pattern contracts are all of them.
+bool IsContractEventIndexComplete()
+{
+    int indexed = g_PatternEventContractCount;
+    for (int contract = 0; contract < g_ContractCount; contract++)
+    {
+        char upper[sizeof(g_ContractEvent[])];
+        strcopy(upper, sizeof(upper), g_ContractEvent[contract]);
+        upper[0] = CharToUpper(upper[0]);
+        int first, last, found = 0;
+        GetContractEventRange(upper, first, last);
+        for (int index = first; index < last; index++)
+        {
+            found += g_EventContracts[index] == contract ? 1 : 0;
+            if (index > first && g_EventContracts[index] <= g_EventContracts[index - 1])
+            {
+                return false;
+            }
+        }
+        indexed += found;
+        if (found != (IsPlainContractEvent(upper) ? 1 : 0))
+        {
+            return false;
+        }
+    }
+    return indexed == g_ContractCount;
+}

@@ -1,0 +1,94 @@
+/* ---------- Buttons: one shape, four jobs ---------- */
+
+.rn-btn {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 2px;
+	align-items: center;
+	justify-content: center;
+	padding: 10px 22px 9px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	text-decoration: none;
+	cursor: pointer;
+	background: var(--rn-fill-tan);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+	transition:
+		transform 90ms,
+		box-shadow 90ms,
+		filter 90ms;
+}
+
+.rn-btn:hover {
+	filter: brightness(1.08);
+}
+
+.rn-btn:active {
+	box-shadow:
+		var(--rn-bevel),
+		0 1px 0 rgba(0, 0, 0, 0.5);
+	transform: translateY(3px);
+}
+
+.rn-btn small {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	opacity: 0.92;
+}
+
+.rn-btn--go {
+	color: #fff9e6;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+	background: var(--rn-fill-green);
+}
+
+.rn-btn--red {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-red);
+}
+
+.rn-btn--blu {
+	color: #f2f6f8;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-blu);
+}
+
+.rn-btn--gold {
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+}
+
+.rn-btn--sm {
+	padding: 8px 14px 6px;
+	font-size: 17px;
+}
+
+.rn-btn--xl {
+	width: 100%;
+	padding: 13px 18px 11px;
+	font-size: 54px;
+	box-shadow:
+		var(--rn-bevel),
+		0 7px 0 rgba(0, 0, 0, 0.55);
+}
+
+.rn-btn--xl small {
+	font-size: 18px;
+}
+
+.rn-btn:disabled {
+	color: #8a8274;
+	text-shadow: none;
+	cursor: default;
+	background: #57504a;
+	box-shadow: var(--rn-drop);
+	filter: none;
+	transform: none;
+}

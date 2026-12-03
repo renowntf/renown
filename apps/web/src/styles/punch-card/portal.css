@@ -1,0 +1,126 @@
+/* ---- Daily duty in the portal ---- */
+
+.dd {
+	margin-bottom: 28px;
+}
+
+.dd-how {
+	max-width: 90ch;
+	margin: 6px 0 18px;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+/* What a star is good for, under its line. */
+.dd-what {
+	font-style: italic;
+}
+
+/* The star's pay stub: the mark from the card, struck in the colour of
+ * what it is. Metal grey, XP and boosts Australium, the rest team RED. */
+.dd-pay em {
+	display: inline-block;
+	padding: 6px 8px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	font-style: normal;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-fill-tan);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel);
+}
+
+.dd-pay[data-kind="boost"] em,
+.dd-pay[data-kind="banner"] em {
+	background: var(--rn-fill-gold);
+}
+
+.dd-pay[data-kind="slip"] em,
+.dd-pay[data-kind="reroll"] em,
+.dd-pay[data-kind="title"] em {
+	color: #fff;
+	background: var(--rn-fill-red);
+}
+
+/* On Play: a paper reminder while today is open. */
+.dd-notice {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	width: 100%;
+	padding: 12px 16px;
+	margin-bottom: 18px;
+	font: inherit;
+	color: var(--rn-ink);
+	text-align: left;
+	cursor: pointer;
+	background:
+		var(--rn-grain), linear-gradient(180deg, var(--rn-red) 0 4px, #0000 4px),
+		linear-gradient(#eddcb4, #e0cd9f);
+	border: 0;
+	border-radius: 6px;
+	box-shadow: var(--rn-drop);
+}
+
+.dd-notice > span:nth-child(2) {
+	display: grid;
+	flex: 1;
+	gap: 2px;
+}
+
+.dd-notice b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.dd-notice small {
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+/* Three punched holes, a sliver of the card itself. */
+.dd-notice__card {
+	display: grid;
+	grid-template-columns: repeat(3, 10px);
+	gap: 5px;
+	padding: 8px;
+	background: #f6ead0;
+	border-radius: var(--rn-r-label);
+	box-shadow: inset 0 0 0 1px rgba(126, 37, 39, 0.22);
+	rotate: -4deg;
+}
+
+.dd-notice__card i {
+	width: 10px;
+	height: 10px;
+	background: var(--rn-wall);
+	border-radius: 50%;
+}
+
+.dd-notice__card i:last-child {
+	background: none;
+	box-shadow: inset 0 0 0 1.5px rgba(184, 56, 59, 0.7);
+}
+
+.dd-notice__go {
+	padding: 10px 16px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: #fff;
+	text-transform: uppercase;
+	background: var(--rn-fill-red);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel);
+}
+
+@media (max-width: 700px) {
+	.dd-notice {
+		flex-wrap: wrap;
+	}
+}

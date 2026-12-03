@@ -1,0 +1,152 @@
+"use client";
+
+// The status strip's wire (shell.css): one line of news after another, built
+// only from what the API reports, plus Team Fortress's birthday, the
+// enlistment call before the servers open, and the offline note.
+
+import {
+	findMapById,
+	type PlaylistState,
+	type PortalSnapshot,
+	tfBirthdayParty,
+} from "@renown/game-data";
+
+import { type EnlistmentState, recruitNumber } from "../enlistment";
+import { formatSavedAt } from "../offline";
+import { formatLocalStart } from "../playlist-data";
+import { recruitsLine } from "../portal/enlist-action";
+import { formatDuration } from "../portal/shared";
+
+/** Team Fortress's birthday, 23 to 25 August: bunting under the scene and a
+ * line on the wire. Outside production, ?party=tf-birthday previews it. */
+export function tfBirthdayOn(
+	now: number | null,
+	hydrated: boolean
+): { age: number | null; on: boolean } {
+	const party = now === null ? null : tfBirthdayParty(new Date(now));
+	const on =
+		Boolean(party?.active) ||
+		(hydrated &&
+			process.env.NODE_ENV !== "production" &&
+			new URLSearchParams(window.location.search).get("party") ===
+				"tf-birthday");
+	return { age: party?.age ?? null, on };
+}
+
+/** One line of news, built only from what the API reports. */
+function wireItems(
+	snapshot: PortalSnapshot,
+	playlists: readonly PlaylistState[]
+): readonly string[] {
+	const lines: string[] = [];
+	const mercs = snapshot.activity.reduce(
+		(total, server) => total + Math.max(0, server.players),
+		0
+	);
+	if (mercs > 0) {
+		lines.push(`${mercs} merc${mercs === 1 ? "" : "s"} in the field`);
+	}
+	for (const server of snapshot.activity.slice(0, 3)) {
+		if (server.players > 0) {
+			lines.push(
+				`${server.label}: ${server.players} of ${server.maxPlayers} on ${findMapById(server.mapId)?.label ?? server.mapId}`
+			);
+		}
+	}
+	if (snapshot.featuredEvent.multiplier > 1) {
+		lines.push(
+			`${snapshot.featuredEvent.label}: ${snapshot.featuredEvent.multiplier}x XP`
+		);
+	}
+	for (const state of playlists) {
+		lines.push(
+			`${state.playlist.label} rotates ${formatLocalStart(state.current.endsAt)}`
+		);
+	}
+	for (const run of snapshot.recentRuns
+		.filter((entry) => entry.completed)
+		.slice(0, 3)) {
+		lines.push(
+			`${run.displayName} cleared ${findMapById(run.mapId)?.label ?? run.mission} in ${formatDuration(run.durationSeconds)}`
+		);
+	}
+	return lines;
+}
+
+interface WireLinesInput {
+	birthday: { age: number | null; on: boolean };
+	/** When the data on screen came from the API, for the offline note. */
+	dataAt: number | null;
+	gate: EnlistmentState;
+	online: boolean;
+	playlists: readonly PlaylistState[];
+	snapshot: PortalSnapshot;
+}
+
+/** Every line the wire runs, in order. */
+export function portalWireLines({
+	birthday,
+	dataAt,
+	gate,
+	online,
+	playlists,
+	snapshot,
+}: WireLinesInput): readonly string[] {
+	const recruits = recruitsLine(gate.recruits);
+	const board = [
+		...(birthday.on && birthday.age !== null
+			? [
+					`Team Fortress turns ${birthday.age}. Party hats on every server until 25 August`,
+				]
+			: []),
+		...(gate.status === "ready" && !gate.open
+			? [
+					gate.me
+						? `The servers are not open yet. You are recruit ${recruitNumber(gate.me.number)}`
+						: "The servers are not open yet. Sign in to enlist",
+					...(recruits ? [recruits] : []),
+				]
+			: []),
+		...wireItems(snapshot, playlists),
+	];
+	if (online) {
+		return board;
+	}
+	return [
+		dataAt
+			? `Offline. Showing what was saved ${formatSavedAt(dataAt)}`
+			: "Offline. Nothing saved on this device yet",
+		...board,
+	];
+}
+
+/** The strip itself: the lines twice over, so the loop has no gap. */
+export function NewsWire({
+	hydrated,
+	lines,
+}: {
+	hydrated: boolean;
+	lines: readonly string[];
+}) {
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: a fieldset cannot hold the scrolling wire
+		<div aria-label="News from the field" className="rn-wire" role="group">
+			<div className="rn-wire__window">
+				{hydrated ? (
+					<div className="rn-wire__track">
+						<ul>
+							{lines.map((line) => (
+								<li key={line}>{line}</li>
+							))}
+						</ul>
+						<ul aria-hidden="true">
+							{lines.map((line) => (
+								<li key={line}>{line}</li>
+							))}
+						</ul>
+					</div>
+				) : null}
+			</div>
+		</div>
+	);
+}

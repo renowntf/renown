@@ -1,0 +1,88 @@
+/* ---------- Sheets: the friends list and the mission picker ---------- */
+
+/* The CSS reset clears the margin a modal dialog centres itself with. */
+.pt-sheet {
+	inset: 0;
+	width: min(1000px, calc(100vw - 24px));
+	max-width: none;
+	max-height: calc(100svh - 32px);
+	padding: 0;
+	margin: auto;
+	overflow: visible;
+	color: inherit;
+	background: transparent;
+	border: 0;
+}
+
+.pt-sheet::backdrop {
+	background: rgba(23, 19, 17, 0.74);
+}
+
+.pt-sheet.pt-friends {
+	width: min(580px, calc(100vw - 24px));
+}
+
+.pt-sheet[open] .pt-sheet__body {
+	animation: pl-sheet-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.pt-sheet__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	max-height: calc(100svh - 32px);
+	padding: 20px 22px 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	accent-color: var(--rn-red);
+	color-scheme: light;
+}
+
+/* The sheets scroll inside themselves, so they are one plain sheet: the cut
+   paper layers of cut.css would only cover the first screenful (as on the
+   pass dialog). */
+.rn-paper.pt-sheet__body {
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop-6-50);
+}
+
+.rn-paper.pt-sheet__body::before {
+	display: none;
+}
+
+/* The last row keeps a little paper under it. */
+.rn-paper.pt-sheet__body::after {
+	position: static;
+	z-index: auto;
+	height: 6px;
+	content: "";
+	background: none;
+	mask: none;
+	translate: none;
+}
+
+.pt-sheet__head {
+	display: flex;
+	gap: 14px;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.pt-sheet__head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.pt-sheet__label {
+	margin: 0 0 4px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}

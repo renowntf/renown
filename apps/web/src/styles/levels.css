@@ -18,7 +18,7 @@
 	box-shadow:
 		inset 0 0 0 calc(var(--size, 72px) * 0.07) var(--wax-dark),
 		inset 0 -4px 0 calc(var(--size, 72px) * 0.07) rgba(0, 0, 0, 0.18),
-		0 3px 0 rgba(0, 0, 0, 0.35);
+		var(--rn-drop-3-35);
 	/* The bumpy rim of pressed wax: short teeth all round the edge. */
 	-webkit-mask:
 		radial-gradient(closest-side, #000 calc(100% - 6px), #0000 calc(100% - 5px)),
@@ -49,7 +49,7 @@
 	font-weight: 400;
 	line-height: 1;
 	color: #fff4e6;
-	text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+	text-shadow: var(--rn-drop-2-35);
 }
 
 .cl-seal[data-top="true"] b {
@@ -96,7 +96,7 @@
 	font-style: normal;
 	color: #fff4e6;
 	background: #aa0000;
-	border-radius: 4px;
+	border-radius: var(--rn-r-label);
 }
 
 .cl-card__line {
@@ -111,31 +111,31 @@
 }
 
 /* Every level at once, on Stats > Achievements. */
-.lv {
+.lvl {
 	display: grid;
 	grid-template-columns: minmax(300px, 1.6fr) repeat(4, minmax(0, 1fr));
 	gap: 10px;
 	align-items: stretch;
 }
 
-.lv > .cl-card,
-.lv-cell {
+.lvl > .cl-card,
+.lvl-cell {
 	padding: 14px 16px;
 	color: var(--rn-ink);
 	background: var(--rn-paper);
 	border-radius: 10px;
 	box-shadow:
 		inset 0 -4px 0 rgba(42, 39, 37, 0.14),
-		0 3px 0 rgba(0, 0, 0, 0.35);
+		var(--rn-drop-3-35);
 }
 
-.lv-cell {
+.lvl-cell {
 	display: grid;
 	gap: 4px;
 	align-content: center;
 }
 
-.lv-cell span {
+.lvl-cell span {
 	font-family: var(--rn-label);
 	font-size: 13px;
 	line-height: 1;
@@ -143,30 +143,30 @@
 	text-transform: uppercase;
 }
 
-.lv-cell b {
+.lvl-cell b {
 	font-family: var(--rn-display);
 	font-size: 34px;
 	font-weight: 400;
 	line-height: 1;
 }
 
-.lv-cell[data-level="career"] b,
-.lv-cell[data-level="season"] b {
+.lvl-cell[data-level="career"] b,
+.lvl-cell[data-level="season"] b {
 	color: var(--rn-gold-dark);
 }
 
-.lv-cell small {
+.lvl-cell small {
 	font-size: 12px;
 	line-height: 1.3;
 	color: var(--rn-ink-soft);
 }
 
 @media (max-width: 1100px) {
-	.lv {
+	.lvl {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.lv > .cl-card {
+	.lvl > .cl-card {
 		grid-column: 1 / -1;
 	}
 }

@@ -1,0 +1,28 @@
+/* ==========================================================================
+ * The frame (components/renown-portal.tsx): the site as a game's menu. It is
+ * exactly as tall as the window and the window never scrolls. Top: one bar
+ * with the logo, the menu and the account. Middle: the lobby, or a screen
+ * that scrolls inside itself. Bottom: the status strip with the news wire.
+ * On a phone the menu is the bar under the thumb (phone.css) and the strip
+ * is gone. It behaves like a menu too: nothing selects or drags like a page,
+ * screens turn in from the side, and the keys work (use-menu-keys.ts).
+ * Tokens and shared parts live in index.css.
+ * ========================================================================== */
+
+/* The sections, in cascade order (one partial each in shell/). @import must
+ * come before every rule, so the rule of this sheet follows them. */
+@import "./shell/frame.css";
+@import "./shell/top-bar.css";
+@import "./shell/menu-icons.css";
+@import "./shell/system-menu.css";
+@import "./shell/screen-turns.css";
+@import "./shell/screen.css";
+@import "./shell/status-strip.css";
+@import "./shell/responsive.css";
+
+html:has(.rn-frame),
+html:has(.rn-frame) body {
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+}

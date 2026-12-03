@@ -1,0 +1,120 @@
+/* ---------- Tables: a tan header plate over timber rows ---------- */
+
+.prose :where(table) {
+	font-size: 13.5px;
+	line-height: 1.5;
+	border-collapse: separate;
+	border-spacing: 0;
+	border: 2px solid #0c0a09;
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+}
+
+.prose :where(thead th) {
+	padding: 10px 14px 8px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-ink);
+	text-align: start;
+	text-transform: uppercase;
+	background: linear-gradient(#f1e8d0, var(--rn-tan));
+	border: 0;
+}
+
+.prose :where(tbody td) {
+	padding: 10px 14px;
+	vertical-align: top;
+	background: #2a231f;
+	border-color: var(--rn-line);
+}
+
+.prose :where(tbody tr:nth-child(even) td) {
+	background: #322a25;
+}
+
+.prose :where(tbody td:first-child) {
+	color: var(--rn-cream);
+}
+
+/* ---------- Code blocks: a deep timber panel, Verdana text ---------- */
+
+figure.shiki {
+	background: var(--rn-stripes), #15110f;
+	border: 2px solid #0c0a09;
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+}
+
+figure.shiki > div:first-child:not(:last-child) {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+	background: #1e1a17;
+	border-bottom: 2px solid #0c0a09;
+}
+
+figure.shiki pre,
+figure.shiki code {
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.7;
+}
+
+figure.shiki button {
+	color: var(--rn-muted);
+	backdrop-filter: none;
+}
+
+/* ---------- Callouts: a paper slip with a coloured edge ---------- */
+
+[style*="--callout-color"] {
+	--color-fd-card: var(--rn-paper);
+	--color-fd-card-foreground: var(--rn-ink);
+	--color-fd-muted-foreground: #3f3931;
+	--tw-prose-body: #3f3931;
+	--tw-prose-bold: var(--rn-ink);
+	--tw-prose-links: var(--rn-blu-dark);
+	--tw-prose-code: var(--rn-ink);
+	gap: 12px;
+	padding: 14px 18px 14px 14px;
+	font-size: 14px;
+	line-height: 1.6;
+	color: var(--rn-ink);
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border: 0;
+	border-inline-start: 8px solid var(--callout-color);
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+}
+
+[style*="--callout-color"] > [role="none"] {
+	display: none;
+}
+
+[style*="--callout-color"] > svg {
+	margin-top: 1px;
+}
+
+/* The callout title is the plate label, in TF2 Build. */
+[style*="--callout-color"] > div > p:first-child:not(:only-child) {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.prose [style*="--callout-color"] a:not([data-card]) {
+	color: var(--rn-blu-dark);
+	text-decoration-color: rgba(57, 90, 112, 0.5);
+}
+
+.prose [style*="--callout-color"] :where(:not(pre) > code) {
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.08);
+	border-color: rgba(42, 39, 37, 0.18);
+}

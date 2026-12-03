@@ -199,6 +199,39 @@ describe("robotReportEntryProblem", () => {
 		);
 	});
 
+	test("a Halloween boss goes by its own rules", () => {
+		const merasmus = entry({
+			boss: true,
+			class: "halloween",
+			destroyed: 1,
+			giant: false,
+			icon: "",
+			id: "halloween-merasmus",
+			name: "Merasmus",
+		});
+		expect(robotReportEntryProblem(merasmus)).toBeUndefined();
+		// Not the id its name would give a robot, and still not a robot.
+		expect(robotReportEntryProblem({ ...merasmus, id: "merasmus" })).toBe(
+			"Not a Halloween boss"
+		);
+		expect(robotReportEntryProblem({ ...merasmus, name: "Wizard" })).toBe(
+			"Halloween boss name does not match its id"
+		);
+	});
+
+	test("a robot cannot take a Halloween boss id", () => {
+		expect(
+			robotReportEntryProblem(
+				entry({ id: "halloween-merasmus", name: "Halloween Merasmus" })
+			)
+		).toBe("Only a Halloween boss has a Halloween boss id");
+		expect(
+			robotReportEntryProblem(
+				entry({ class: "tank", id: "halloween-tank", name: "Tank" })
+			)
+		).toBe("Only a Halloween boss has a Halloween boss id");
+	});
+
 	test("refuses an entry that reports nothing", () => {
 		expect(robotReportEntryProblem(entry({ destroyed: 0, seen: 0 }))).toBe(
 			"Robot entry reports nothing"

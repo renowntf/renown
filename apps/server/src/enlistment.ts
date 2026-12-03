@@ -1,6 +1,9 @@
 import { Clock, Effect } from "effect";
 import { z } from "zod";
 
+import { isDuplicateKey } from "./lib/mongo-once";
+import { notifyRecruitJoined } from "./notification-producers";
+import { findCallUpOwner } from "./recruit-drive";
 import { Database } from "./services/database";
 
 // Enlistment: the list of accounts that signed up before the servers open
@@ -19,6 +22,11 @@ export type EnlistRegion = (typeof ENLIST_REGIONS)[number];
 export const enlistRequestSchema = z
 	.object({
 		email: z.union([z.email().max(254), z.null()]).optional(),
+		/** A friend's call-up code or name (/join/NAME). Counts on the first enlist only. */
+		referredBy: z
+			.string()
+			.regex(/^[A-Za-z0-9-]{3,32}$/)
+			.optional(),
 		region: z.union([z.enum(ENLIST_REGIONS), z.null()]).optional(),
 	})
 	.strict();
@@ -27,12 +35,20 @@ export type EnlistRequest = z.output<typeof enlistRequestSchema>;
 export type StoredEnlistment = {
 	/** The account ID. */
 	_id: string;
+	/** The recruitment drive's call-up code, made when first needed. */
+	callUpCode?: string | null;
+	/** The merc's named call-up link (/join/<handle>), made from their name
+	 *  when first needed and never changed after, so shared links keep
+	 *  working. Lower case. */
+	callUpHandle?: string | null;
 	/** Set only when the player asked for a notice. Never public. */
 	email: string | null;
 	enlistedAt: Date;
 	name: string;
 	/** The order of enlisting, from 1. A number is never given twice. */
 	number: number;
+	/** The account whose call-up link brought this one in, set on enlisting. */
+	referredBy?: string | null;
 	region: EnlistRegion | null;
 	/** Null for an account made with an email address only. */
 	steamId: string | null;
@@ -68,14 +84,6 @@ export function publicEnlistment(stored: StoredEnlistment): Enlistment {
 		region: stored.region,
 		steam: stored.steamId !== null,
 	};
-}
-
-function isDuplicateKey(error: unknown): boolean {
-	return (
-		typeof error === "object" &&
-		error !== null &&
-		(error as { code?: unknown }).code === 11_000
-	);
 }
 
 /**
@@ -125,18 +133,41 @@ export const enlist = Effect.fn("enlist")(function* (
 					{ $inc: { value: 1 } },
 					{ returnDocument: "after", upsert: true }
 				);
+			// A friend's call-up link counts for a new recruit only, and never
+			// for the recruit's own code.
+			let referredBy: string | null = null;
+			if (changes.referredBy) {
+				const owner = await findCallUpOwner(db, changes.referredBy);
+				if (owner && owner !== recruit.userId) {
+					referredBy = owner;
+				}
+			}
 			const fresh: StoredEnlistment = {
 				_id: recruit.userId,
+				callUpCode: null,
 				email: email ?? null,
 				enlistedAt: now,
 				name: recruit.name,
 				number: counter?.value ?? 1,
+				referredBy,
 				region: changes.region ?? null,
 				steamId: recruit.steamId,
 				updatedAt: now,
 			};
 			try {
 				await enlistments.insertOne(fresh);
+				if (referredBy) {
+					// The merc whose call-up brought this one in hears of it.
+					const referrer = await enlistments
+						.findOne({ _id: referredBy })
+						.catch(() => null);
+					await notifyRecruitJoined(
+						db,
+						{ steamId: referrer?.steamId ?? null },
+						{ name: recruit.name, userId: recruit.userId },
+						now
+					);
+				}
 				return fresh;
 			} catch (error) {
 				// Two requests of one account at once: the other one enlisted it.

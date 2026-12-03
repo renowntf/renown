@@ -20,7 +20,7 @@ renown.tf is a TF2-inspired co-op portal and SourceMod game mode. The browser is
   queues, using PvE invasions on standard TF2 maps.
 - Existing MvM currency drops are Renown XP. The `mvm_pickup_currency` event awards 100% of the credit XP to the picker and a separate 10% support-XP record to other living defenders.
 - Bonus drops use `item_bonuspack` or Player Destruction-style `item_teamflag` entities. Pickup events award generic, tiered class or weapon tokens to the merc who collected the drop.
-- Threat tiers follow Civilian, Freelance, Mercenary, Commando, Assassin, and Elite. They become rarer, larger, tougher, faster, and more rewarding, with size capped at 2.0x. Renown decorates existing MvM bots and teleports them to valid random spawn points; it never creates fake enemy replacements.
+- In Expeditions some robots arrive charged: Overcharged, Megacharged or Chaos (Megacharged stats plus two Chaos traits). Each is rarer, larger, tougher, harder hitting and more rewarding, with size capped at 1.9x (2.2x for a giant). Renown decorates existing MvM bots and teleports them to valid random spawn points; it never creates fake enemy replacements.
 - Four token quality tiers—Freelance, Mercenary, Commando, Elite—combine at 20 → 10 → 5 ratios and extend permanent MvM class/weapon upgrades. MvM cash still buys the normal in-run upgrade path.
 - Halloween spells are enabled on every map with one persistent spell slot, and five-star Mission/wave results award ducks to the earned-only Duck pass.
 - Four quality tiers of class and weapon tokens craft at 20 → 10 → 5 ratios and extend permanent MvM upgrades. Australium Bars are premium shop currency and never buy combat power.

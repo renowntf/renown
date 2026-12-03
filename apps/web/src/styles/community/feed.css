@@ -1,0 +1,107 @@
+/* Field reports: every hit, repair, order and vote, with the Administrator's
+ * line under the big ones. */
+
+.cg-feed__list {
+	display: grid;
+	gap: 2px;
+	max-height: 560px;
+	padding: 0;
+	margin: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.cg-event {
+	display: grid;
+	grid-template-columns: 68px minmax(0, 1fr) auto;
+	gap: 10px;
+	align-items: start;
+	padding: 8px 4px;
+	border-bottom: 1px solid rgba(42, 39, 37, 0.1);
+}
+
+.cg-event__mark {
+	padding: 3px 6px 1px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: #fff6e6;
+	text-align: center;
+	background: var(--rn-ink-soft);
+	border-radius: var(--rn-r-label);
+}
+
+.cg-event.is-damage .cg-event__mark,
+.cg-event.is-defeated .cg-event__mark {
+	background: var(--rn-red);
+}
+
+.cg-event.is-repair .cg-event__mark,
+.cg-event.is-objective-missed .cg-event__mark,
+.cg-event.is-sabotage .cg-event__mark {
+	background: var(--rn-red-dark);
+}
+
+.cg-event.is-objective-done .cg-event__mark,
+.cg-event.is-phase .cg-event__mark {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+.cg-event.is-vote .cg-event__mark,
+.cg-event.is-start .cg-event__mark {
+	background: var(--rn-blu-dark);
+}
+
+.cg-event__body p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.4;
+}
+
+.cg-event__voice {
+	padding: 6px 10px;
+	margin: 6px 0 0;
+	font-style: italic;
+	background: rgba(42, 39, 37, 0.07);
+	border-left: 3px solid var(--rn-red);
+	border-radius: 0 var(--rn-r-label) var(--rn-r-label) 0;
+}
+
+.cg-event__voice p {
+	font-size: 13px;
+}
+
+.cg-event__voice cite {
+	display: block;
+	margin-top: 2px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	font-style: normal;
+	color: var(--rn-ink-soft);
+}
+
+.cg-event__side {
+	display: grid;
+	gap: 2px;
+	justify-items: end;
+	white-space: nowrap;
+}
+
+.cg-event__side b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+}
+
+.cg-event__side .is-hit {
+	color: var(--rn-red);
+}
+
+.cg-event__side .is-heal {
+	color: var(--rn-green-dark);
+}
+
+.cg-event__side time {
+	font-size: 12px;
+	color: var(--rn-ink-soft);
+}

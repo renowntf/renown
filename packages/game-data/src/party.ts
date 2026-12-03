@@ -3,15 +3,27 @@
 // a party's choice of missions. This file stands on its own, so the portal
 // and the API can each use it without the rest of the game data.
 
-/** A full MvM team. */
-export const PARTY_MAX_MEMBERS = 6;
+import type { PartyInviteMode } from "./matchmaking-settings";
+import { isPlaylistId, type PlaylistId } from "./playlist-ids";
+
+/** A stock MvM team: what every match holds without Big Squad. */
+export const STOCK_TEAM_SIZE = 6;
+/** The team of a match that runs the Big Squad modifier. */
+export const BIG_SQUAD_TEAM_SIZE = 10;
+/** The modifier that opens a match to 7 to 10 mercs. Matches `ModifierId`. */
+export const BIG_SQUAD_MODIFIER = "big_squad";
+/**
+ * The most mercs a party can hold. A party of more than STOCK_TEAM_SIZE can
+ * only queue for a playlist whose current window runs Big Squad.
+ */
+export const PARTY_MAX_MEMBERS = BIG_SQUAD_TEAM_SIZE;
 /** Invites a party can have out at one time. */
 export const PARTY_MAX_INVITES = 12;
 /** Missions one queue request can name. */
 export const QUEUE_MAX_ENTRIES = 32;
 
-/** The playlists a mission can be queued on. Matches `PlaylistId`. */
-export type PartyPlaylistId = "missions" | "expeditions" | "blitz" | "elite";
+/** The playlists a mission can be queued on: every playlist. */
+export type PartyPlaylistId = PlaylistId;
 
 /**
  * How the queue reads the missions a party picked.
@@ -24,6 +36,11 @@ export type QueuePick = "chosen" | "uncompleted";
 export interface QueueSelection {
 	/** Playlist entry ids, for example `missions:mvm_decoy_advanced.pop`. */
 	entryIds: readonly string[];
+	/**
+	 * False keeps the party out of runs already in progress (a seat a merc
+	 * left mid-run). Missing means true, the default.
+	 */
+	joinInProgress?: boolean;
 	pick: QueuePick;
 }
 
@@ -32,13 +49,53 @@ export const ANY_MISSION: QueueSelection = { entryIds: [], pick: "chosen" };
 export interface PartyMember {
 	/** True when the member's browser has not asked for a while. */
 	away: boolean;
-	/** Entries of the current schedule this member has cleared. */
+	/** Entries of the current schedule this member has cleared in its round. */
 	cleared: readonly string[];
 	displayName: string;
 	image: string | null;
 	leader: boolean;
+	/**
+	 * The TF2 class the merc will play (`scout` ... `spy`), for the squad
+	 * lineup's model: the class they picked on the site or the one they played
+	 * last on a Renown server, whichever is newer. Null when neither is known,
+	 * and missing from an API older than the field.
+	 */
+	playerClass?: string | null;
+	/**
+	 * The member's own ping limit in ms (matchmaking-settings.ts), null when
+	 * they use the default. Shown to the party only; missing from an older API.
+	 */
+	pingLimit?: number | null;
+	/**
+	 * The member's live ping per matchmaking region in ms (a ServerRegionId
+	 * of regions.ts), as their browser measured it lately. Null for a region
+	 * that did not answer. Shown to the party only; missing when unknown.
+	 */
+	pings?: Readonly<Record<string, number | null>> | null;
 	steamId: string;
+	/**
+	 * Entries this member suggests to the leader (party-lead.ts), at most
+	 * PARTY_MAX_WANTS. Missing from an API older than suggestions.
+	 */
+	wants?: readonly string[];
 	you: boolean;
+}
+
+/**
+ * Why the party has a new leader:
+ * - `away`: the leader did nothing on the site for LEADER_IDLE_MS while the
+ *   party was not in the queue, so the lead passed to a member who is here.
+ * - `left`: the leader left or dropped out of the party.
+ * - `promoted`: the leader made another member the leader.
+ */
+export type PartyHandoverReason = "away" | "left" | "promoted";
+
+/** The last change of leader, shown to the party for a short while. */
+export interface PartyHandover {
+	at: string;
+	from: { displayName: string; steamId: string };
+	reason: PartyHandoverReason;
+	to: { displayName: string; steamId: string };
 }
 
 /** An invite the party sent that is not answered yet. */
@@ -52,9 +109,24 @@ export interface PartyPending {
 export interface Party {
 	/** The code of the invite link: /play?party=CODE. */
 	code: string;
+	/**
+	 * The last change of leader while it is news (HANDOVER_NOTICE_MS).
+	 * Null or missing otherwise.
+	 */
+	handover?: PartyHandover | null;
 	id: string;
+	/**
+	 * How friends get in from the friends list: the leader's setting
+	 * (matchmaking-settings.ts). Missing from an older API.
+	 */
+	inviteMode?: PartyInviteMode;
 	members: readonly PartyMember[];
 	pending: readonly PartyPending[];
+	/**
+	 * Friends who asked to join while the mode is `request`, oldest first.
+	 * The leader accepts or declines them. Missing from an older API.
+	 */
+	requests?: readonly PartyPending[];
 	selection: QueueSelection;
 }
 
@@ -82,7 +154,18 @@ export interface PartyQueueMatch {
 	entryId: string | null;
 	/** After this time the slots go to the next party in the queue. */
 	expiresAt: string;
+	/**
+	 * Set when the seat is in a run already in progress: the wave in play
+	 * and the run's waves (0 when endless). Missing from an older API.
+	 */
+	inProgress?: { wave: number; waves: number } | null;
 	label: string;
+	/** The data centre the server runs in, an Alchemy location id such as
+	 * "nbg1" or "sin". Null or missing when the API does not know it. */
+	location?: string | null;
+	/** An HTTPS URL on the game host itself that answers 204, for an exact
+	 * ping. Null or missing: the site pings the location's metro instead. */
+	pingUrl?: string | null;
 	serverId: string;
 }
 
@@ -93,6 +176,12 @@ export interface PartyQueue {
 	etaSeconds: number | null;
 	joinedAt: string;
 	match: PartyQueueMatch | null;
+	/**
+	 * Set while the queue searches and no region is inside every member's
+	 * ping limit: who to ask ("No region is inside everyone's ping limit:
+	 * Example Heavy 350, you 80"). Missing from an older API.
+	 */
+	pingBlock?: string | null;
 	/** The party's place in the queue, starting at 1. 0 once it has slots. */
 	position: number;
 	stage: PartyQueueStage;
@@ -107,6 +196,27 @@ export interface PartyLobbyPlaylist {
 	servers: number;
 }
 
+/**
+ * The way back to the team a player just played a run with. When a run ends,
+ * the server holds a slot for every merc of it for a few minutes, through the
+ * map change, a crash or a trip to the website. Only that merc can take it.
+ */
+export interface PartyRejoin {
+	connectAddress: string;
+	/** The entry the server runs, when the schedule knows it. */
+	entryId: string | null;
+	/** After this time the slot is open to anyone. */
+	expiresAt: string;
+	label: string;
+	/** The data centre the server runs in, as on PartyQueueMatch. */
+	location?: string | null;
+	mapId: string;
+	/** As on PartyQueueMatch. */
+	pingUrl?: string | null;
+	playlistId: PartyPlaylistId;
+	serverId: string;
+}
+
 /** The answer of every party endpoint. */
 export interface PartyStatus {
 	generatedAt: string;
@@ -114,9 +224,17 @@ export interface PartyStatus {
 	invites: readonly PartyInvite[];
 	lobby: { generatedAt: string; playlists: readonly PartyLobbyPlaylist[] };
 	me: {
+		/** Entries this player cleared in their current round (rotation-clears.ts). */
 		cleared: readonly string[];
+		/**
+		 * Entries this player cleared in an earlier round but not in this one:
+		 * open again, with the mark of the earlier clear. Absent from an older API.
+		 */
+		clearedBefore?: readonly string[];
 		displayName: string;
 		image: string | null;
+		/** As on `PartyMember`: the class this player will play. */
+		playerClass?: string | null;
 		steamId: string;
 	};
 	/** False before the servers open: a party can form but not queue. */
@@ -124,6 +242,11 @@ export interface PartyStatus {
 	/** Null for a player who is on their own and has not picked anything. */
 	party: Party | null;
 	queue: PartyQueue | null;
+	/**
+	 * Set while a server holds a slot for this player because they played
+	 * its last run and are not on it. Missing from an older API.
+	 */
+	rejoin?: PartyRejoin | null;
 }
 
 export type SteamFriendStatus = "offline" | "online" | "away" | "in_tf2";
@@ -137,8 +260,24 @@ export interface SteamFriend {
 	invited: boolean;
 	/** True when the friend has a Renown account and can be invited here. */
 	onRenown: boolean;
+	/**
+	 * The party the friend is in, if any: its size and how its leader lets
+	 * friends in (POST /api/renown/party/join with `friend`). Missing from
+	 * an older API.
+	 */
+	party?: FriendParty | null;
 	status: SteamFriendStatus;
 	steamId: string;
+	/** False when the friend ignores party invites. Missing means true. */
+	takesInvites?: boolean;
+}
+
+/** A friend's party as the friends list shows it. */
+export interface FriendParty {
+	members: number;
+	mode: PartyInviteMode;
+	/** True when this player asked to join it and waits for the leader. */
+	requested: boolean;
 }
 
 /**
@@ -168,12 +307,86 @@ export function missionKey(popfile: string): string {
 /** The playlist an entry id belongs to, or undefined for a malformed id. */
 export function entryPlaylistId(entryId: string): PartyPlaylistId | undefined {
 	const playlistId = entryId.slice(0, Math.max(0, entryId.indexOf(":")));
-	return playlistId === "missions" ||
-		playlistId === "expeditions" ||
-		playlistId === "blitz" ||
-		playlistId === "elite"
-		? playlistId
-		: undefined;
+	return isPlaylistId(playlistId) ? playlistId : undefined;
+}
+
+/** What the size rules need to know of a playlist's current window. */
+export interface TeamSizeRules {
+	/** A drop-in playlist (free-for-all Expeditions): no 6 or 10 team. */
+	dropIn?: boolean;
+	label: string;
+	/** The playlist's own ceiling, as on `PlaylistDefinition`. */
+	maxPlayers: number;
+	/** Mercs a match needs before it starts. The queue fills the rest. */
+	minPlayers: number;
+	/** The modifiers of the current window. */
+	modifiers: readonly string[];
+}
+
+/**
+ * The most mercs one match of this window holds: 6, or up to 10 when the
+ * window runs Big Squad, never more than the playlist's own ceiling.
+ */
+export function teamSize(
+	rules: Pick<TeamSizeRules, "dropIn" | "maxPlayers" | "modifiers">
+): number {
+	// A drop-in playlist takes every merc its servers take.
+	if (rules.dropIn) {
+		return Math.max(1, Math.trunc(rules.maxPlayers));
+	}
+	const cap = rules.modifiers.includes(BIG_SQUAD_MODIFIER)
+		? BIG_SQUAD_TEAM_SIZE
+		: STOCK_TEAM_SIZE;
+	return Math.max(1, Math.min(cap, Math.trunc(rules.maxPlayers)));
+}
+
+/**
+ * Why a party cannot queue for a playlist:
+ * - `needs_big_squad`: the playlist can take a team this big, but not today.
+ * - `too_big`: the playlist never takes a team this big.
+ */
+export type PartyFitProblem = "needs_big_squad" | "too_big";
+
+export interface PartyFit {
+	/** Mercs the queue adds before the match can start. 0 when none. */
+	fillFromQueue: number;
+	ok: boolean;
+	problem: PartyFitProblem | null;
+	/** One short line for the player, or null when the party fits. */
+	reason: string | null;
+	teamSize: number;
+}
+
+/**
+ * Whether a party of `partySize` mercs can queue for this window. A party
+ * smaller than `minPlayers` can still queue: the queue seats other mercs
+ * with it, so that is reported in `fillFromQueue`, never as a refusal.
+ */
+export function partyFit(rules: TeamSizeRules, partySize: number): PartyFit {
+	const size = Math.max(1, Math.trunc(partySize));
+	const seats = teamSize(rules);
+	const fillFromQueue = Math.max(0, Math.trunc(rules.minPlayers) - size);
+	if (size <= seats) {
+		return {
+			fillFromQueue,
+			ok: true,
+			problem: null,
+			reason: null,
+			teamSize: seats,
+		};
+	}
+	const bigSquadWouldFit =
+		!rules.modifiers.includes(BIG_SQUAD_MODIFIER) &&
+		size <= Math.min(BIG_SQUAD_TEAM_SIZE, Math.trunc(rules.maxPlayers));
+	return {
+		fillFromQueue: 0,
+		ok: false,
+		problem: bigSquadWouldFit ? "needs_big_squad" : "too_big",
+		reason: bigSquadWouldFit
+			? `${rules.label} is ${seats} mercs today. A party of ${size} needs a Big Squad day.`
+			: `${rules.label} takes ${seats} mercs at most. Your party has ${size}.`,
+		teamSize: seats,
+	};
 }
 
 export interface ResolvedSelection {

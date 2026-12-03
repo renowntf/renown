@@ -1,0 +1,321 @@
+#if defined _RENOWN_TESTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_TESTS_INCLUDED
+
+// Unit tests of the plugin's own rules. Only a test build has them:
+// spcomp ... RENOWN_TESTS=1. Never ship a test build.
+//
+// The checks use SourceMod's testing.inc: each one prints
+// "[n] <suite>: ... OK" or "[n] <suite> FAIL: ..." to the server console, and
+// a failed check ends its suite with an error. Each suite runs as its own
+// call, so one failure does not stop the others.
+//
+//   sm_renown_test        (server console or RCON) run every suite now
+//   -renown_test          (srcds command line) run once the server is up
+//   -renown_test_quit     (srcds command line) and quit after
+//   -renown_test_live <command>  (srcds command line, with -renown_test) run
+//                         one in-game check (sm_renown_test_weaponlooks,
+//                         sm_renown_test_tfloadout) instead of every suite
+//
+// The last line is "[RENOWN TEST] DONE suites=<n> failed=<n>".
+// tools/plugin-test.ts compiles the test build, runs it on a local TF2
+// server and reads the results; docs in plugin-tests.mdx.
+//
+// Rules the plugin shares with game-data (robot ids, casual XP levels, UTC
+// dates, modifier names) are checked against data/renown_test_fixtures.cfg,
+// which the runner writes from the TypeScript rules, so the plugin and the
+// API cannot drift apart without a failing test.
+
+#include <testing>
+
+#define RENOWN_TEST_TAG "[RENOWN TEST]"
+#define RENOWN_TEST_FIXTURES "data/renown_test_fixtures.cfg"
+#define RENOWN_TEST_EXPECTED_FAILURE "harness (expected failure)"
+
+int g_RenownTestSuites;
+int g_RenownTestFailed;
+char g_RenownTestFailedNames[1024];
+KeyValues g_RenownTestFixtures;
+
+// The self-test (tests/renown_aot_selftest.sp) plays with one RED bot by this
+// name. A test build treats it as a merc whose progress is loaded, so XP,
+// hauls and contracts are paid to it like to a player.
+#define RENOWN_TEST_MERC_NAME "Renown Test Merc"
+
+bool IsRenownTestMerc(int client)
+{
+    if (client < 1 || client > MaxClients || !IsClientInGame(client) || !IsFakeClient(client))
+    {
+        return false;
+    }
+    char name[MAX_NAME_LENGTH];
+    GetClientName(client, name, sizeof(name));
+    // "Renown Test Merc Helper" is the second stand-in of sm_renown_test_revive;
+    // "Renown Test Merc 12" and the like are Expedition stand-ins (exp_tests.inc).
+    return StrContains(name, RENOWN_TEST_MERC_NAME) == 0;
+}
+
+public Action Timer_RenownTestMercs(Handle timer, any value)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownTestMerc(client) && !g_StateLoaded[client])
+        {
+            g_StateLoaded[client] = true;
+            RenownTrace("test_merc", "client=%d", client);
+        }
+    }
+    return Plugin_Continue;
+}
+
+// sm_renown_test_modifiers <id,id,...|none> [xp multiplier]: what a playlist
+// sets from the API, for a server without it.
+public Action Command_RenownTestModifiers(int args)
+{
+    char csv[256];
+    GetCmdArg(1, csv, sizeof(csv));
+    float xp = args >= 2 ? GetCmdArgFloat(2) : 1.0;
+    int bits = StrEqual(csv, "none", false) ? 0 : ParseRenownModifierCsv(csv);
+    SetRenownModifiers(bits, xp);
+    char list[256];
+    FormatRenownModifierList(bits, list, sizeof(list));
+    PrintToServer("%s modifiers now: %s", RENOWN_TEST_TAG, list);
+    return Plugin_Handled;
+}
+
+// sm_renown_test_pending <map> <popfile>: what the playlist remembers before
+// it changes the map, for a server without the API. Change the map after it.
+public Action Command_RenownTestPending(int args)
+{
+    GetCmdArg(1, g_PlaylistPendingMap, sizeof(g_PlaylistPendingMap));
+    GetCmdArg(2, g_PlaylistPendingPopfile, sizeof(g_PlaylistPendingPopfile));
+    PrintToServer("%s pending mission: %s on %s", RENOWN_TEST_TAG, g_PlaylistPendingPopfile, g_PlaylistPendingMap);
+    return Plugin_Handled;
+}
+
+// sm_renown_test_popfile <popfile>: the playlist's mission switch on the map
+// that is up, for a server without the API.
+public Action Command_RenownTestPopfile(int args)
+{
+    char popfile[RENOWN_MAX_RUN_MISSION];
+    GetCmdArg(1, popfile, sizeof(popfile));
+    bool changed = ApplyRenownPlaylistPopfile(popfile);
+    PrintToServer("%s mission switch to %s: %s", RENOWN_TEST_TAG, popfile, changed ? "loading" : "not changed");
+    return Plugin_Handled;
+}
+
+void InitRenownTests()
+{
+    RegServerCmd("sm_renown_test", Command_RenownTest, "Run the Renown plugin unit tests");
+    RegServerCmd("sm_renown_test_pending", Command_RenownTestPending, "Test build: set the playlist's pending map and mission without the API");
+    RegServerCmd("sm_renown_test_popfile", Command_RenownTestPopfile, "Test build: switch the mission as the playlist does, without the API");
+    RegServerCmd("sm_renown_test_modifiers", Command_RenownTestModifiers, "Test build: set playlist modifiers without the API");
+    RegServerCmd("sm_renown_test_tier", Command_RenownTestTier, "Test build: charge every live robot that has no charge (sm_renown_test_tier <1-3>)");
+    RegServerCmd("sm_renown_test_tierlist", Command_RenownTestTierList, "Test build: list every live robot's tier, scale and health");
+    CreateTimer(1.0, Timer_RenownTestMercs, 0, TIMER_REPEAT);
+    if (FindCommandLineParam("-renown_test"))
+    {
+        // Late enough for the map and every config to be up. No map-change
+        // flag: the playlist may change the map at start.
+        CreateTimer(5.0, Timer_RenownTestAutorun, 0);
+    }
+}
+
+public Action Command_RenownTest(int args)
+{
+    RunRenownTests();
+    return Plugin_Handled;
+}
+
+public Action Timer_RenownTestAutorun(Handle timer, any value)
+{
+    char live[64];
+    if (GetCommandLineParam("-renown_test_live", live, sizeof(live), "") && StrContains(live, "sm_renown_test_") == 0)
+    {
+        // An in-game check: it spawns its stand-ins and reports a second
+        // later, so the server quits once it has had time to finish.
+        LoadRenownTestFixtures();
+        PrintToServer("%s START live %s", RENOWN_TEST_TAG, live);
+        ServerCommand("%s", live);
+        if (FindCommandLineParam("-renown_test_quit"))
+        {
+            CreateTimer(10.0, Timer_RenownTestQuit, 0);
+        }
+        return Plugin_Stop;
+    }
+    RunRenownTests();
+    if (FindCommandLineParam("-renown_test_quit"))
+    {
+        ServerCommand("quit");
+    }
+    return Plugin_Stop;
+}
+
+public Action Timer_RenownTestQuit(Handle timer, any value)
+{
+    ServerCommand("quit");
+    return Plugin_Stop;
+}
+
+// Reads the fixtures tools/plugin-test.ts wrote, for the parity suites.
+void LoadRenownTestFixtures()
+{
+    delete g_RenownTestFixtures;
+    char path[PLATFORM_MAX_PATH];
+    BuildPath(Path_SM, path, sizeof(path), RENOWN_TEST_FIXTURES);
+    g_RenownTestFixtures = new KeyValues("renown_test_fixtures");
+    if (!g_RenownTestFixtures.ImportFromFile(path))
+    {
+        delete g_RenownTestFixtures;
+        PrintToServer("%s no fixtures at %s: run tools/plugin-test.ts to write them", RENOWN_TEST_TAG, path);
+    }
+}
+
+void RunRenownTests()
+{
+    g_RenownTestSuites = 0;
+    g_RenownTestFailed = 0;
+    g_RenownTestFailedNames[0] = '\0';
+    PrintToServer("%s START", RENOWN_TEST_TAG);
+    LoadRenownTestFixtures();
+
+    CheckRenownTestHarness();
+    RunRenownTestSuite("robot names", RenownTest_RobotNames);
+    RunRenownTestSuite("robot ids match game-data", RenownTest_RobotIdParity);
+    RunRenownTestSuite("bounty robot ids match game-data", RenownTest_BountyIdParity);
+    RunRenownTestSuite("utc dates", RenownTest_UtcDates);
+    RunRenownTestSuite("utc dates match game-data", RenownTest_UtcDateParity);
+    RunRenownTestSuite("birthday boost", RenownTest_BirthdayBoost);
+    RunRenownTestSuite("daily duty boost", RenownTest_DutyBoost);
+    RunRenownTestSuite("squad banner", RenownTest_SquadBanner);
+    RunRenownTestSuite("tf birthday party", RenownTest_TfBirthdayParty);
+    RunRenownTestSuite("casual levels", RenownTest_CasualLevels);
+    RunRenownTestSuite("casual levels match game-data", RenownTest_CasualLevelParity);
+    RunRenownTestSuite("contract matching", RenownTest_ContractMatching);
+    RunRenownTestSuite("event players", RenownTest_EventPlayers);
+    RunRenownTestSuite("playlist names", RenownTest_PlaylistNames);
+    RunRenownTestSuite("playlist formats", RenownTest_PlaylistFormats);
+    RunRenownTestSuite("modifiers", RenownTest_Modifiers);
+    RunRenownTestSuite("modifiers match game-data", RenownTest_ModifierParity);
+    // Defined in wave_pars_tests.inc: Mission star times.
+    RunRenownTestSuite("star times", RenownTest_StarTimes);
+    RunRenownTestSuite("star times match game-data", RenownTest_StarTimeParity);
+    // Defined in gauntlet_tests.inc: the Gauntlet and its game-data parity.
+    // Pure rules, so they run before the suites that make bots.
+    RunRenownGauntletTests();
+    // Defined in adverts.inc.
+    RunRenownTestSuite("chat adverts", RenownTest_Adverts);
+    // Defined in cosmetics.inc.
+    RunRenownTestSuite("chat cosmetics", RenownTest_Cosmetics);
+    // Defined in weapon_looks_tests.inc: sheens, Australium and their parity.
+    RunRenownWeaponLooksTests();
+    // Defined in smissmas.inc.
+    RunRenownTestSuite("smissmas theme", RenownTest_SmissmasTheme);
+    RunRenownTestSuite("smissmas hat gate", RenownTest_SmissmasHatGate);
+    RunRenownTestSuite("smissmas festive weapons", RenownTest_SmissmasFestive);
+    RunRenownTestSuite("smissmas festive live robot", RenownTest_SmissmasFestiveLive);
+    // Defined in weapons.inc.
+    RunRenownTestSuite("weapon mastery", RenownTest_WeaponMastery);
+    RunRenownTestSuite("robot tiers", RenownTest_RobotTiers);
+    // Defined in tf_loadout_tests.inc.
+    RunRenownTestSuite("tf loadout reports", RenownTest_TfLoadout);
+    // Defined in charge_tests.inc.
+    RunRenownTestSuite("charge classes", RenownTest_ChargeClasses);
+    RunRenownTestSuite("charge roll", RenownTest_ChargeRoll);
+    RunRenownTestSuite("charged robot look and reset", RenownTest_ChargeLook);
+    RunRenownTestSuite("chaos traits", RenownTest_ChaosTraits);
+    // Defined in wave_credit.inc and private_server.inc.
+    RunRenownTestSuite("wave credit", RenownTest_WaveCredit);
+    RunRenownTestSuite("private server", RenownTest_PrivateServer);
+    // Defined in levels.inc.
+    RunRenownTestSuite("levels and season overtime", RenownTest_Levels);
+    // Defined in tests_end_screen.inc.
+    RunRenownTestSuite("end screen", RenownTest_EndScreen);
+    // Defined in exp_tests.inc: free-for-all Expeditions.
+    RunRenownTestSuite("expedition rules", RenownTest_ExpeditionRules);
+    RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
+    RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
+    RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+
+    delete g_RenownTestFixtures;
+    if (g_RenownTestFailed > 0)
+    {
+        PrintToServer("%s DONE suites=%d failed=%d (%s)", RENOWN_TEST_TAG, g_RenownTestSuites, g_RenownTestFailed, g_RenownTestFailedNames);
+    }
+    else
+    {
+        PrintToServer("%s DONE suites=%d failed=0", RENOWN_TEST_TAG, g_RenownTestSuites);
+    }
+}
+
+// Runs one suite as its own call: a failed check throws, which ends that
+// call only, and Call_Finish reports it.
+bool CallRenownTestSuite(const char[] name, Function suite)
+{
+    SetTestContext(name);
+    Call_StartFunction(null, suite);
+    return Call_Finish() == SP_ERROR_NONE;
+}
+
+void RunRenownTestSuite(const char[] name, Function suite)
+{
+    g_RenownTestSuites++;
+    if (CallRenownTestSuite(name, suite))
+    {
+        PrintToServer("%s PASS %s", RENOWN_TEST_TAG, name);
+        return;
+    }
+    g_RenownTestFailed++;
+    if (g_RenownTestFailedNames[0] != '\0')
+    {
+        StrCat(g_RenownTestFailedNames, sizeof(g_RenownTestFailedNames), ", ");
+    }
+    StrCat(g_RenownTestFailedNames, sizeof(g_RenownTestFailedNames), name);
+    PrintToServer("%s FAIL %s", RENOWN_TEST_TAG, name);
+}
+
+// Proves on every run that a failed check is caught, so a green run means
+// something. Its FAIL line is expected; the runner skips it.
+void CheckRenownTestHarness()
+{
+    g_RenownTestSuites++;
+    if (CallRenownTestSuite(RENOWN_TEST_EXPECTED_FAILURE, RenownTest_MustFail))
+    {
+        g_RenownTestFailed++;
+        StrCat(g_RenownTestFailedNames, sizeof(g_RenownTestFailedNames), "harness");
+        PrintToServer("%s FAIL harness: a failed check was not caught", RENOWN_TEST_TAG);
+        return;
+    }
+    PrintToServer("%s PASS harness: a failed check is caught", RENOWN_TEST_TAG);
+}
+
+public void RenownTest_MustFail()
+{
+    AssertTrue("this check fails on purpose", false);
+}
+
+// Jumps to a fixture section, or fails the suite when the runner did not
+// write it.
+void RequireRenownTestFixture(const char[] section)
+{
+    AssertTrue("fixtures file was written by tools/plugin-test.ts", g_RenownTestFixtures != null);
+    g_RenownTestFixtures.Rewind();
+    char text[96];
+    FormatEx(text, sizeof(text), "fixture section %s", section);
+    AssertTrue(text, g_RenownTestFixtures.JumpToKey(section));
+}
+
+#include "renown/tests_robots.inc"
+
+#include "renown/tests_progress.inc"
+
+#include "renown/tests_playlists.inc"
+
+#include "renown/tests_tiers.inc"
+
+#include "renown/tests_end_screen.inc"
+
+#include "renown/exp_tests.inc"
+
+#include "renown/wave_pars_tests.inc"

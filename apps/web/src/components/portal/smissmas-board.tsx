@@ -1,0 +1,192 @@
+"use client";
+
+// The Smissmas contracts on the Contracts page: a board of their own while
+// the season wears the winter theme, each slip with its medal, what it pays,
+// and under them the shelf of everything Smissmas pays. Earned, never sold.
+
+import type { PortalSnapshot } from "@renown/game-data";
+import {
+	isSmissmasContract,
+	SANTA_HAT,
+	SMISSMAS_EMBLEMS,
+	SMISSMAS_REWARDS,
+	type SmissmasReward,
+	seasonalThemeById,
+	seasonDisplayLabel,
+} from "@renown/game-data";
+
+import { useMyCosmetics } from "../cosmetics/use-cosmetics";
+import { objectiveLine } from "../playlist-data";
+import { formatNumber, Meter } from "./shared";
+import { SantaHat, SmissmasGifts } from "./smissmas-art";
+import {
+	SmissmasMedal,
+	SmissmasRewardArt,
+	SmissmasStamp,
+} from "./smissmas-medals";
+import { SantaHatFeature, type SantaHatState } from "./smissmas-hat";
+
+const KIND_LABELS: Readonly<Record<SmissmasReward["kind"], string>> = {
+	banner: "Profile banner",
+	frame: "Profile frame",
+	hat: "Hat",
+	paint: "Name paint",
+	stamp: "Book stamp",
+	title: "Title",
+};
+
+export function SmissmasBoard({
+	authenticated,
+	snapshot,
+}: {
+	authenticated: boolean;
+	snapshot: PortalSnapshot;
+}) {
+	const contracts = snapshot.seasonContracts.filter(isSmissmasContract);
+	// The Locker knows whether the hat is owned (the pass pays it too) and on.
+	const { answer: mine } = useMyCosmetics(authenticated);
+	if (contracts.length === 0) {
+		return null;
+	}
+	const theme = seasonalThemeById(snapshot.seasonalTheme?.id);
+	const isDone = (contract: (typeof contracts)[number]) =>
+		authenticated && contract.progress >= contract.goal;
+	const done = new Set(contracts.filter(isDone).map((contract) => contract.id));
+	const listed = new Set(contracts.map((contract) => contract.id));
+	const shelf = SMISSMAS_REWARDS.filter(
+		(reward) => reward.kind !== "stamp" && listed.has(reward.contractId)
+	);
+	const titleOf = (id: string) =>
+		contracts.find((contract) => contract.id === id)?.title ?? "";
+	const hatContract = contracts.find(
+		(contract) => contract.reward.cosmetic === SANTA_HAT.id
+	);
+	const locker = mine.status === "ready" ? mine.data : null;
+	let hatState: SantaHatState = "locked";
+	if (locker?.equipped.hat === SANTA_HAT.id) {
+		hatState = "worn";
+	} else if (
+		locker?.owned.includes(SANTA_HAT.id) ||
+		(hatContract && done.has(hatContract.id))
+	) {
+		hatState = "owned";
+	}
+
+	return (
+		<section aria-labelledby="xm-board-title" className="xm-board">
+			<header className="xm-board__head">
+				<span aria-hidden="true" className="xm-board__snow" />
+				<SantaHat className="xm-board__hat" />
+				<div className="xm-board__titles">
+					<p className="xm-board__kicker">
+						{seasonDisplayLabel(snapshot.season, theme)}
+					</p>
+					<h2 id="xm-board-title">Smissmas at the Foundry</h2>
+					{theme?.tagline ? <p>{theme.tagline}</p> : null}
+				</div>
+				<SmissmasGifts className="xm-board__gifts" />
+				{authenticated ? (
+					<p className="xm-board__count">
+						<b>{done.size}</b> of {contracts.length} done
+					</p>
+				) : null}
+			</header>
+
+			{hatContract ? (
+				<SantaHatFeature
+					progress={authenticated ? hatContract.progress : undefined}
+					state={hatState}
+				/>
+			) : null}
+
+			<ul className="xm-board__list">
+				{contracts.map((contract) => {
+					const finished = done.has(contract.id);
+					const emblem = SMISSMAS_EMBLEMS[contract.id] ?? "snowflake";
+					const pays = SMISSMAS_REWARDS.filter(
+						(reward) => reward.contractId === contract.id
+					);
+					return (
+						<li
+							className={`xm-slip ${finished ? "is-done" : ""}`}
+							key={contract.id}
+						>
+							<SmissmasMedal badge={contract.badge} emblem={emblem} />
+							<div className="xm-slip__body">
+								<b>{contract.title}</b>
+								<span className="xm-slip__goal">{objectiveLine(contract)}</span>
+								<em>{contract.description}</em>
+								{authenticated ? (
+									<span className="xm-slip__meter">
+										<Meter max={contract.goal} value={contract.progress} />
+										<small>
+											{formatNumber(Math.min(contract.progress, contract.goal))}{" "}
+											of {formatNumber(contract.goal)}
+										</small>
+									</span>
+								) : null}
+								<ul aria-label="Pays" className="xm-slip__pay">
+									<li>{contract.badge} medal</li>
+									{pays.map((reward) => (
+										<li data-kind={reward.kind} key={reward.id}>
+											{reward.kind === "stamp"
+												? "Book stamp"
+												: `${KIND_LABELS[reward.kind]}: ${reward.label}`}
+										</li>
+									))}
+								</ul>
+							</div>
+							{finished ? <span className="rn-stamp">Paid</span> : null}
+						</li>
+					);
+				})}
+			</ul>
+
+			<div className="xm-shelf">
+				<div className="xm-shelf__head">
+					<h3>What Smissmas pays</h3>
+				</div>
+				<ul className="xm-shelf__items">
+					{shelf.map((reward) => {
+						const got =
+							done.has(reward.contractId) ||
+							(reward.id === SANTA_HAT.id && hatState !== "locked");
+						return (
+							<li data-got={got} key={reward.id}>
+								<SmissmasRewardArt
+									colors={reward.colors}
+									image={reward.image}
+									kind={reward.kind}
+									label={reward.label}
+								/>
+								<small>{KIND_LABELS[reward.kind]}</small>
+								<b>{reward.label}</b>
+								<span>{reward.detail}</span>
+								<i>{got ? "Earned" : `From "${titleOf(reward.contractId)}"`}</i>
+							</li>
+						);
+					})}
+					<li className="xm-shelf__stamps" data-got={done.size > 0}>
+						<span aria-hidden="true" className="xm-shelf__stamp-row">
+							{contracts.slice(0, 3).map((contract) => (
+								<SmissmasStamp
+									cancelled={done.has(contract.id)}
+									emblem={SMISSMAS_EMBLEMS[contract.id] ?? "snowflake"}
+									key={contract.id}
+									label={contract.badge}
+								/>
+							))}
+						</span>
+						<small>{KIND_LABELS.stamp}</small>
+						<b>Smissmas stamps</b>
+						<i>
+							{authenticated
+								? `${done.size} of ${contracts.length} cancelled`
+								: `${contracts.length} to collect`}
+						</i>
+					</li>
+				</ul>
+			</div>
+		</section>
+	);
+}

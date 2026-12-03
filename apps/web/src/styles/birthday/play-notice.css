@@ -1,0 +1,57 @@
+/* ---------- On Play: the birthday notice ---------- */
+
+.bd-notice {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	width: 100%;
+	padding: 12px 16px;
+	margin-bottom: 18px;
+	font: inherit;
+	color: var(--rn-ink);
+	text-align: left;
+	text-decoration: none;
+	cursor: pointer;
+	background:
+		var(--rn-grain), linear-gradient(90deg, rgba(231, 181, 59, 0.5), #0000 40%),
+		linear-gradient(#f3e9cf, #e0d5b8);
+	border: 0;
+	border-radius: 8px;
+	box-shadow: var(--rn-drop);
+}
+
+.bd-notice > span:nth-child(2) {
+	display: grid;
+	flex: 1;
+	gap: 2px;
+}
+
+.bd-notice b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.bd-notice small {
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.bd-notice__hat svg {
+	position: static;
+	width: 34px;
+	rotate: -10deg;
+}
+
+.bd-notice__go {
+	padding: 10px 16px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: #fff;
+	text-transform: uppercase;
+	background: var(--rn-fill-green);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel);
+}

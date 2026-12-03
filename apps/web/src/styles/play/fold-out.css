@@ -1,0 +1,29 @@
+/* The order sheet's fold-out: what this playlist changes from stock MvM. */
+.pl-versus {
+	padding: 8px 12px;
+	background: rgba(184, 56, 59, 0.07);
+	border-left: 4px solid var(--rn-red);
+	border-radius: 0 4px 4px 0;
+}
+
+.pl-versus summary {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.pl-versus ul {
+	display: grid;
+	gap: 5px;
+	padding: 0 0 0 18px;
+	margin: 8px 0 6px;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink);
+}
+
+.pl-versus .rn-textlink {
+	font-size: 13px;
+}

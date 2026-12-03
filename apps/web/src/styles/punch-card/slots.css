@@ -1,0 +1,93 @@
+/* ---- The thirty slots. The grid has no paper of its own: each slot paints
+ * its square, so a punched slot can cut a real hole through it. ---- */
+.pc-grid {
+	display: grid;
+	grid-template-columns: repeat(10, minmax(0, 1fr));
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	/* The card's margin round the slots is a border in the stock colour. */
+	border: solid var(--pc-stock);
+	border-width: 6px 14px;
+}
+
+.pc-grid li {
+	/* How far down the slot the punch lands. */
+	--pc-y: 45%;
+	--pc-hole: 0px;
+	--pc-r: #0000;
+	--pc-b: #0000;
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1 / 1.08;
+}
+
+/* The slot's paper with its printed rules on the right and the bottom. */
+.pc-grid li::before {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background:
+		linear-gradient(90deg, #0000 calc(100% - 1px), var(--pc-r) 0),
+		linear-gradient(180deg, #0000 calc(100% - 1px), var(--pc-b) 0),
+		var(--pc-stock);
+}
+
+.pc-grid li:not(:nth-child(10n)) {
+	--pc-r: var(--pc-rule);
+}
+
+.pc-grid li:not(:nth-last-child(-n + 10)) {
+	--pc-b: var(--pc-rule);
+}
+
+/* The printed ring with the day in it. */
+.pc-slot {
+	position: absolute;
+	top: var(--pc-y);
+	left: 50%;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: var(--pc-ring);
+	height: var(--pc-ring);
+	padding: 0;
+	font-family: var(--rn-label);
+	font-size: var(--pc-num);
+	line-height: 1;
+	color: var(--pc-ink-soft);
+	background: none;
+	border: 1.5px solid var(--pc-ink-soft);
+	border-radius: 50%;
+	translate: -50% -50%;
+}
+
+.pc-grid li[data-shape="star"] .pc-slot {
+	width: calc(var(--pc-ring) + 8px);
+	height: calc(var(--pc-ring) + 8px);
+	padding-top: 3px;
+	font-size: calc(var(--pc-num) - 2px);
+	color: var(--pc-ink);
+	background: var(--pc-star-ink) center / 100% 100% no-repeat;
+	border: 0;
+	border-radius: 0;
+}
+
+/* What a streak day pays, printed under its star. */
+.pc-mark {
+	position: absolute;
+	right: 0;
+	bottom: 5%;
+	left: 0;
+	z-index: 1;
+	padding: 0 2px;
+	font-family: var(--rn-text);
+	font-size: var(--pc-mark);
+	font-weight: 700;
+	line-height: 1.1;
+	color: var(--rn-red);
+	text-align: center;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}

@@ -20,7 +20,6 @@ manifest.
 | SourcePawn NavMesh | Fetched by `tools/compile-sourcemod.ps1` | Self-contained fallback nav cache when the Titan EntControl extension is unavailable; filters TF2 spawn-room and no-spawn nav attributes. | [sourcepawn-navmesh](https://github.com/KitRifty/sourcepawn-navmesh) |
 | REST in Pawn | External include/runtime dependency | JSON HTTP transport for admin config, one-time MOTD tickets, activity heartbeats, and SQLite snapshot sync. | [sm-ripext](https://github.com/ErikMinekus/sm-ripext) |
 | Jansson | External include/runtime dependency | Optional JSON primitives for companion SourceMod integrations. | [sm-jansson](https://github.com/rejchev/sm-jansson) |
-| SourcePawn Stripper | `stripper/Stripper.sp` | 64-bit-safe entity-lump edits for AOT map spawns before the map creates its entities. | [sm-plugin-stripper](https://github.com/srcdslab/sm-plugin-stripper) |
 
 The copied sources have their corresponding license records under
 `third_party/licenses/`. Keep those records with the source when updating an
@@ -29,8 +28,8 @@ integration.
 ## Runtime notes
 
 - Renown never creates fake enemy bots for threat variants. It reuses the MvM
-  population's existing Blue bots, rolls Civilian → Freelance → Mercenary →
-  Commando → Assassin → Elite on `player_spawn`, applies capped 2.0x size and
+  population's existing Blue bots, rolls a charge class (stock, Overcharged,
+  Megacharged, Chaos) on `player_spawn` in Expeditions, applies capped size and
   combat attributes, then teleports the chosen bot to a random cached nav hiding
   spot outside the spawn-room volumes.
 - The `teleporter_mvm_bot` particle is created at that destination for 1.15
@@ -51,7 +50,7 @@ integration.
 
 ### Existing MvM bots only
 
-Renown never creates a fake enemy to represent a threat tier. The MvM
+Renown never creates a fake enemy to represent a charged robot. The MvM
 population director spawns the normal Blue bot first. Renown rolls a variant
 on that bot's `player_spawn` event, applies the configured health, size,
 movement, and attack-speed tuning, then teleports the same entity to a random
@@ -66,23 +65,19 @@ leaves the bot at the MvM director's original location. The teleport runs
 after the MvM spawn event so the bot remains part of the original wave.
 
 The arrival cue uses `teleporter_mvm_bot` for the spawn window only. The
-particle is removed after arrival and is not a permanent tier aura.
+particle is removed after arrival. A charged robot keeps its own Unusual
+effect and outline while it lives (charge.inc).
 
-### Six TF2 threat tiers
+### Charged robots
 
-The public order and colors match the TF2 grade scheme:
-
-| Tier | Color | Scale cap |
+| Class | Outline | Size |
 | --- | --- | ---: |
-| Civilian | `#B0C3D9` | 0.90x |
-| Freelance | `#5E98D9` | 1.00x |
-| Mercenary | `#4B69FF` | 1.15x |
-| Commando | `#8847FF` | 1.32x |
-| Assassin | `#D32CE6` | 1.58x |
-| Elite | `#EB4B4B` | 2.00x |
+| Overcharged | `#5E98D9` | 1.3x |
+| Megacharged | `#FFD700` | 1.65x |
+| Chaos | `#8650AC` | 1.65x |
 
-Higher tiers are rarer and have better loot. The model scale stays capped at
-2.0x so the variant can still move through ordinary corridors.
+Higher classes are rarer and have better loot. Size stays capped at 1.9x
+(2.2x for a giant) so the robot can still move through ordinary corridors.
 
 ### Revive and presentation boundaries
 

@@ -1,0 +1,230 @@
+/* Avatar backgrounds -------------------------------------------------------
+   The backdrop item: a plate behind the framed avatar that peeks out around
+   it, and the same pattern inside the picture well, behind a class portrait.
+   Every look is CSS in TF2's colours; no Valve art. `.cos-bd` alone draws the
+   plate, so the Locker shows the very same drawing as its item icon. */
+
+.cos-av,
+.cos-bd {
+	/* One unit is 1px on a 40px avatar, so patterns scale with the size. */
+	--u: calc(var(--s, 40px) / 40);
+}
+
+:is(.cos-av[data-backdrop="red-rays"], .cos-bd[data-look="red-rays"]) {
+	--bd:
+		radial-gradient(circle, rgba(255, 220, 160, 0.6) 0, transparent 46%),
+		repeating-conic-gradient(
+			from -6.43deg,
+			#cf4a40 0 12.86deg,
+			#962a2b 12.86deg 25.72deg
+		);
+	--bd-edge: #5e1719;
+}
+
+:is(.cos-av[data-backdrop="blu-rays"], .cos-bd[data-look="blu-rays"]) {
+	--bd:
+		radial-gradient(circle, rgba(220, 240, 255, 0.6) 0, transparent 46%),
+		repeating-conic-gradient(
+			from -6.43deg,
+			#74a3bf 0 12.86deg,
+			#3d6883 12.86deg 25.72deg
+		);
+	--bd-edge: #1f3b4d;
+}
+
+:is(.cos-av[data-backdrop$="-rays"], .cos-bd[data-look$="-rays"]) {
+	--bd-inset: -24%;
+	--bd-radius: 0;
+	--bd-tilt: 0deg;
+	--bd-shape: polygon(
+		50% 0%,
+		59.1% 10%,
+		71.7% 5%,
+		75.6% 17.9%,
+		89.1% 18.8%,
+		86.9% 32.2%,
+		98.7% 38.9%,
+		91% 50%,
+		98.7% 61.1%,
+		86.9% 67.8%,
+		89.1% 81.2%,
+		75.6% 82.1%,
+		71.7% 95%,
+		59.1% 90%,
+		50% 100%,
+		40.9% 90%,
+		28.3% 95%,
+		24.4% 82.1%,
+		10.9% 81.2%,
+		13.1% 67.8%,
+		1.3% 61.1%,
+		9% 50%,
+		1.3% 38.9%,
+		13.1% 32.2%,
+		10.9% 18.8%,
+		24.4% 17.9%,
+		28.3% 5%,
+		40.9% 10%
+	);
+}
+
+:is(.cos-av[data-backdrop="blueprint"], .cos-bd[data-look="blueprint"]) {
+	--bd:
+		radial-gradient(
+			circle at 74% 26%,
+			transparent 0 calc(var(--u) * 7),
+			rgba(255, 255, 255, 0.6) calc(var(--u) * 7) calc(var(--u) * 8),
+			transparent calc(var(--u) * 8)
+		),
+		linear-gradient(rgba(255, 255, 255, 0.3) 1px, transparent 1px) 0 0 /
+		calc(var(--u) * 6) calc(var(--u) * 6),
+		linear-gradient(90deg, rgba(255, 255, 255, 0.3) 1px, transparent 1px) 0 0 /
+		calc(var(--u) * 6) calc(var(--u) * 6),
+		linear-gradient(#3a76a3, #25506f);
+	--bd-edge: #e6eef3;
+	--bd-radius: 6%;
+	--bd-tilt: -7deg;
+}
+
+:is(.cos-av[data-backdrop="crate"], .cos-bd[data-look="crate"]) {
+	--bd:
+		linear-gradient(
+			rgba(58, 32, 10, 0.75) 0 13%,
+			transparent 13% 87%,
+			rgba(58, 32, 10, 0.75) 87%
+		),
+		repeating-linear-gradient(
+			90deg,
+			transparent 0 calc(var(--u) * 8),
+			rgba(40, 22, 8, 0.7) calc(var(--u) * 8) calc(var(--u) * 9)
+		),
+		linear-gradient(#c79757, #8c5f31);
+	--bd-edge: #2e1a0a;
+	--bd-radius: 8%;
+	--bd-tilt: 5deg;
+}
+
+:is(.cos-av[data-backdrop="gravel"], .cos-bd[data-look="gravel"]) {
+	--bd:
+		radial-gradient(circle, rgba(0, 0, 0, 0.32) 20%, transparent 23%) 0 0 /
+		calc(var(--u) * 7) calc(var(--u) * 7),
+		radial-gradient(circle, rgba(255, 255, 255, 0.2) 15%, transparent 18%)
+		calc(var(--u) * 3) calc(var(--u) * 4) / calc(var(--u) * 9)
+		calc(var(--u) * 9),
+		linear-gradient(#93846f, #5d5347);
+	--bd-edge: #2b2520;
+	--bd-radius: 30% 22% 34% 24%;
+	--bd-tilt: 8deg;
+}
+
+:is(
+	.cos-av[data-backdrop="wrapping-paper"],
+	.cos-bd[data-look="wrapping-paper"]
+) {
+	--bd: repeating-linear-gradient(
+		45deg,
+		#c0393b 0 calc(var(--u) * 5),
+		#f3e9cf calc(var(--u) * 5) calc(var(--u) * 6),
+		#2f7a4b calc(var(--u) * 6) calc(var(--u) * 12),
+		#f3e9cf calc(var(--u) * 12) calc(var(--u) * 13)
+	);
+	--bd-edge: #153a24;
+	--bd-radius: 8%;
+	--bd-tilt: -6deg;
+}
+
+:is(.cos-av[data-backdrop="ectoplasm"], .cos-bd[data-look="ectoplasm"]) {
+	--bd:
+		radial-gradient(circle at 24% 22%, #7dffd0 0, transparent 26%),
+		radial-gradient(
+			circle at 80% 30%,
+			rgba(56, 243, 171, 0.9) 0,
+			transparent 22%
+		),
+		radial-gradient(circle at 70% 82%, #38f3ab 0, transparent 30%),
+		radial-gradient(
+			circle at 20% 78%,
+			rgba(125, 255, 208, 0.7) 0,
+			transparent 20%
+		),
+		linear-gradient(#1c5a45, #0b241c);
+	--bd-edge: #38f3ab;
+	--bd-inset: -17%;
+	--bd-radius: 52% 44% 56% 46% / 46% 56% 44% 54%;
+	--bd-tilt: 0deg;
+}
+
+:is(.cos-av[data-backdrop="australium"], .cos-bd[data-look="australium"]) {
+	--bd:
+		linear-gradient(
+			135deg,
+			#fff0b5 0%,
+			#e7b53b 22%,
+			#a97a1f 46%,
+			#f6d681 64%,
+			#e7b53b 80%,
+			#8a5f12 100%
+		)
+		0 0 / 220% 220%;
+	--bd-edge: #5a3d08;
+	/* A diamond: its four tips stay inside the card's padding. */
+	--bd-inset: 2%;
+	--bd-radius: 10%;
+	--bd-tilt: 45deg;
+}
+
+.cos-bd {
+	position: relative;
+	display: block;
+}
+
+.cos-bd::before {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: var(--bd, #5d5347);
+	border-radius: var(--bd-radius, 14%);
+	box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 1.3)) var(--bd-edge, #14100d);
+	clip-path: var(--bd-shape, none);
+	transform: rotate(var(--bd-tilt, -6deg));
+}
+
+.cos-av__bg {
+	position: absolute;
+	inset: var(--bd-inset, -13%);
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* Behind a class portrait the picture well carries the same pattern. A Steam
+   picture covers it. */
+.cos-av[data-backdrop] .cos-av__pic {
+	background: var(--bd, #241e1a);
+}
+
+/* The party bar's round avatars get round plates (the rays keep their burst). */
+.cos-card--chip .cos-av:not([data-backdrop$="-rays"]) .cos-bd::before {
+	border-radius: 50%;
+	transform: none;
+}
+
+.cos-card--chip .cos-av[data-backdrop="australium"] .cos-av__bg {
+	inset: -13%;
+}
+
+/* On full cards the plate casts TF2's hard shadow, and three looks move. */
+.cos-card__avatar .cos-av__bg {
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.5));
+}
+
+.cos-card__avatar .cos-av[data-backdrop$="-rays"] .cos-bd::before {
+	animation: cos-spin 70s linear infinite;
+}
+
+.cos-card__avatar .cos-av[data-backdrop="ectoplasm"] .cos-bd::before {
+	animation: cos-spin 26s linear infinite;
+}
+
+.cos-card__avatar .cos-av[data-backdrop="australium"] .cos-bd::before {
+	animation: cos-gold 7s ease-in-out infinite alternate;
+}

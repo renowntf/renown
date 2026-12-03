@@ -1,0 +1,99 @@
+/* Nameplates: a strip behind the name ------------------------------------ */
+
+.cos-card__plate {
+	position: relative;
+	display: flex;
+	min-width: 0;
+	border-radius: var(--rn-r-label);
+}
+
+.cos-card__plate[data-plate] {
+	padding: 0.32em 0.75em 0.28em;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.14),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+		var(--rn-drop-2-45);
+}
+
+.cos-card__plate[data-plate="hazard"] {
+	padding-inline: 1.3em;
+	background:
+		repeating-linear-gradient(-45deg, #f2c230 0 4px, #1d1a17 4px 8px) left /
+		0.65em 100% no-repeat,
+		repeating-linear-gradient(-45deg, #f2c230 0 4px, #1d1a17 4px 8px) right /
+		0.65em 100% no-repeat,
+		linear-gradient(#332b25, #241f1b);
+}
+
+.cos-card__plate[data-plate="mann-paper"] {
+	background: var(--rn-grain), linear-gradient(#f5ecd3, #ddd0b0);
+}
+
+.cos-card__plate[data-plate="blueprint"] {
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 / 8px
+		8px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 /
+		8px 8px,
+		#2d5f86;
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+		var(--rn-drop-2-45);
+}
+
+.cos-card__plate[data-plate="red-dossier"] {
+	background: var(--rn-grain), linear-gradient(#ad463b, #842e27);
+	border-top-left-radius: 0;
+}
+
+.cos-card__plate[data-plate="red-dossier"]::before {
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	width: min(4.5em, 40%);
+	height: 5px;
+	content: "";
+	background: #ad463b;
+	border-radius: var(--rn-r-bar) var(--rn-r-bar) 0 0;
+}
+
+.cos-card__plate[data-plate="gravel"] {
+	background:
+		radial-gradient(circle, rgba(255, 255, 255, 0.12) 0.8px, transparent 1.4px)
+		0 0 / 7px 7px,
+		radial-gradient(circle, rgba(0, 0, 0, 0.35) 1.1px, transparent 1.8px) 3px
+		4px / 9px 9px,
+		linear-gradient(#5f564a, #433c34);
+}
+
+.cos-card__plate[data-plate="saxxy"] {
+	background: linear-gradient(#f7da82, #e7b53b 48%, #b6852a);
+	box-shadow: var(--rn-bevel), var(--rn-drop-2-45);
+}
+
+/* Light plates: dark ink for unpainted names, an outline for painted ones. */
+.cos-card__plate[data-plate="mann-paper"] .cos-name__text,
+.cos-card__plate[data-plate="saxxy"] .cos-name__text {
+	color: var(--rn-ink);
+	text-shadow:
+		1px 0 0 rgba(42, 39, 37, 0.85),
+		-1px 0 0 rgba(42, 39, 37, 0.85),
+		0 1px 0 rgba(42, 39, 37, 0.85),
+		0 -1px 0 rgba(42, 39, 37, 0.85);
+}
+
+.cos-card__plate[data-plate="mann-paper"] .cos-name__text:not([style]),
+.cos-card__plate[data-plate="saxxy"] .cos-name__text:not([style]) {
+	text-shadow: none;
+}
+
+.cos-card__plate[data-plate="mann-paper"] .cos-name__title,
+.cos-card__plate[data-plate="saxxy"] .cos-name__title {
+	color: var(--rn-ink-soft);
+	text-shadow: none;
+}
+
+/* Gold paint keeps its shine on every plate. */
+.cos-card__plate[data-plate] .cos-name__text--shine {
+	text-shadow: none;
+}

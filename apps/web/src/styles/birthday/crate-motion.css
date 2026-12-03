@@ -1,0 +1,115 @@
+/* Ready: the crate rattles now and then, as if something inside wants out. */
+.bd-crate[data-state="ready"][data-phase="closed"] .bd-box {
+	animation: bd-rattle 3.2s ease-in-out infinite;
+}
+
+@keyframes bd-rattle {
+	0%,
+	72%,
+	100% {
+		transform: none;
+	}
+	76% {
+		transform: rotate(-2.5deg) translateY(-3px);
+	}
+	80% {
+		transform: rotate(2.5deg) translateY(-5px);
+	}
+	84% {
+		transform: rotate(-1.5deg) translateY(-2px);
+	}
+	88% {
+		transform: none;
+	}
+}
+
+/* Opening: the bow lifts off, the ribbon drops away, the lid flips back. */
+.bd-crate[data-phase="opening"] .bd-bow,
+.bd-crate[data-phase="open"] .bd-bow {
+	opacity: 0;
+	transform: translate(40px, -120px) rotate(35deg);
+}
+
+.bd-crate[data-phase="opening"] .bd-ribbon,
+.bd-crate[data-phase="open"] .bd-ribbon {
+	opacity: 0;
+	transform: translateY(40px);
+}
+
+.bd-crate[data-phase="opening"] .bd-ribbon--across,
+.bd-crate[data-phase="open"] .bd-ribbon--across {
+	transform: scaleX(0);
+}
+
+.bd-crate[data-phase="opening"] .bd-gifttag,
+.bd-crate[data-phase="open"] .bd-gifttag {
+	rotate: 24deg;
+	translate: 8px 30px;
+	transition:
+		rotate 600ms ease,
+		translate 600ms ease;
+	animation: none;
+}
+
+.bd-crate[data-phase="opening"] .bd-box__lid,
+.bd-crate[data-phase="open"] .bd-box__lid {
+	transform: translate(-30px, -70px) rotate(-28deg);
+}
+
+.bd-crate[data-phase="open"] .bd-box__lid {
+	opacity: 0;
+}
+
+/* Waiting: the crate sits dimmer, a padlock-free promise. */
+.bd-crate[data-state="waiting"] .bd-box {
+	filter: saturate(0.75) brightness(0.92);
+}
+
+/* The burst: TF2's birthday confetti, RED, BLU and gold. */
+.bd-burst {
+	position: absolute;
+	top: 30%;
+	left: 50%;
+	z-index: 5;
+	pointer-events: none;
+}
+
+.bd-burst i {
+	position: absolute;
+	width: 8px;
+	height: 14px;
+	background: var(--rn-red);
+	border-radius: 1px;
+	opacity: 0;
+	animation: bd-pop 1500ms cubic-bezier(0.15, 0.7, 0.35, 1) 520ms forwards;
+}
+
+.bd-burst i:nth-child(3n) {
+	background: var(--rn-blu);
+}
+
+.bd-burst i:nth-child(3n + 1) {
+	background: var(--rn-gold);
+}
+
+.bd-burst i:nth-child(4n) {
+	width: 6px;
+	height: 6px;
+	background: var(--rn-cream);
+	border-radius: 50%;
+}
+
+@keyframes bd-pop {
+	0% {
+		opacity: 1;
+		transform: rotate(var(--a)) translateY(0) rotate(0);
+	}
+	70% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(540deg)
+			translateY(60px);
+	}
+}

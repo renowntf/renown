@@ -1,0 +1,31 @@
+/* ---------- Contracts ---------- */
+
+.wm-picks {
+	margin-bottom: 4px;
+}
+
+.wm-picks button {
+	gap: 6px;
+	min-height: 40px;
+	padding-left: 8px;
+}
+
+.rn-app .wm-picks button img {
+	width: 32px;
+	height: 32px;
+}
+
+.wm-card .wm-icon {
+	border-radius: 6px;
+}
+
+.cm-card__text > small.wm-card__name {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	color: #8a6d1c;
+	text-transform: none;
+}
+
+.cm-card__text > small.wm-card__name[data-strange="true"] {
+	color: #b4531f;
+}

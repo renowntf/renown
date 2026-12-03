@@ -27,8 +27,15 @@ void CreateRenownModeConVars()
     g_CvarTopdownCamera = CreateConVar("renown_topdown_camera", "1", "Enable the server-side Fortnite-style shoulder third-person camera; set to 0 for the normal TF2 view", FCVAR_NOTIFY);
     CreateRenownPlaylistConVars();
     CreateRenownExtractionConVars();
+    CreateRenownBossConVars();
     CreateRenownEscortConVars();
+    CreateRenownObjectiveConVars();
+    CreateRenownWaveParConVars();
     CreateRenownTimerConVars();
+    CreateRenownEndScreenConVars();
+    CreateRenownHeartbeatConVars();
+    CreateRenownExpeditionConVars();
+    CreateRenownGauntletConVars();
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
@@ -36,8 +43,6 @@ void CreateRenownModeConVars()
     g_CvarMvmMinPlayers = FindConVar("tf_mvm_min_players_to_start");
     g_CvarMvmEndless = FindConVar("tf_mvm_endless_force_on");
     g_CvarMvmPopfile = FindConVar("tf_mvm_popfile");
-    g_CvarAotEnabled = CreateConVar("renown_aot_enabled", "1", "Enable AOT map support inside the Missions/Expeditions pool", FCVAR_NOTIFY);
-    g_CvarAotPopfile = CreateConVar("renown_aot_popfile", "auto", "AOT population file override; auto reads configs/renown_aot_popfiles.cfg", FCVAR_PROTECTED);
 }
 
 void ResolveRenownMission(char[] mission, int maxlen)
@@ -69,7 +74,11 @@ void RenownMapStart()
     RenownSpellsMapStart();
     RenownSkeletonsMapStart();
     RenownExtractionMapStart();
+    RenownBossesMapStart();
     RenownEscortMapStart();
+    RenownObjectiveMapStart();
+    RenownExpeditionMapStart();
+    RenownGauntletMapStart();
     g_Wave = 0;
     g_TotalWaves = 0;
     g_RenownAotRuntime = false;
@@ -77,6 +86,13 @@ void RenownMapStart()
     g_RunActive = false;
     g_CustomThreatLoop = false;
     g_NextPressureAt = GetGameTime() + 5.0;
+    // Game time starts again with every map: a time kept from the last map
+    // would stop these checks for as long as that map ran.
+    g_NextStuckRobotCheckAt = 0.0;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        g_RobotInSpawnSince[client] = 0.0;
+    }
     g_NextRandomEventAt = GetGameTime() + GetRandomFloat(90.0, 180.0);
     g_RandomEventEndsAt = 0.0;
     g_RandomEventMultiplier = 1;
@@ -252,518 +268,77 @@ void KillRenownModeTimers()
     StopRenownVppAdsTimer();
 }
 
-public Action Timer_ExpeditionRules(Handle timer)
+#include "renown/modes_expedition.inc"
+
+#include "renown/modes_players.inc"
+
+#include "renown/modes_objectives.inc"
+
+#include "renown/modes_names.inc"
+
+// ---- A new run on a running map starts the game's mission over ------------
+//
+// MvM upgrades live in three places: attributes on the merc, attributes on
+// his weapons, and the population manager's history per Steam ID (upgrades
+// and cash spent), which TF2 applies again on every respawn. Cash is
+// acquired credits + the mission's StartingCurrency - cash spent. A map
+// change and a new popfile (tf_mvm_popfile) reset all of it in TF2 itself,
+// but a new run on the same map (sm_renown_start, a mode switch) left the
+// game's mission as it was: the mercs kept every upgrade and all their cash.
+
+// Until this game time an mvm_wave_failed is the reset Renown ordered (TF2
+// sends one when it restarts the round), not a lost wave.
+float g_RenownMvmResetUntil;
+
+bool IsRenownMvmResetPending()
 {
-    TickRenownTimePlayed();
-    TickRenownHardcoreLock();
-    TickRenownExtraction();
-    if (g_Mode != Mode_Expedition)
-    {
-        return Plugin_Continue;
-    }
-
-    float now = GetGameTime();
-    float delay = GetConVarFloat(g_CvarExpeditionRegenDelay);
-    float rate = GetConVarFloat(g_CvarExpeditionRegenRate);
-    // Read once per tick instead of once per player per tick.
-    bool unlimitedAmmo = GetConVarBool(g_CvarExpeditionUnlimitedAmmo);
-    // Bloodlust replaces passive regen with healing on every robot kill.
-    bool regen = !RenownModifierActive(Modifier_Bloodlust);
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (!IsRenownPlayer(client) || !IsPlayerAlive(client))
-        {
-            continue;
-        }
-        if (unlimitedAmmo)
-        {
-            ApplyExpeditionAmmoRegen(client);
-            RefillPlayerAmmo(client);
-        }
-        if (!regen || now - g_LastDamageTime[client] < delay)
-        {
-            continue;
-        }
-
-        int currentHealth = GetClientHealth(client);
-        int maxHealth = currentHealth;
-        if (HasEntProp(client, Prop_Data, "m_iMaxHealth"))
-        {
-            maxHealth = GetEntProp(client, Prop_Data, "m_iMaxHealth");
-        }
-        if (maxHealth <= 0 || currentHealth >= maxHealth)
-        {
-            continue;
-        }
-
-        int heal = RoundToCeil(rate * RENOWN_HEALTH_TICK);
-        if (heal < 1)
-        {
-            heal = 1;
-        }
-        int nextHealth = currentHealth + heal;
-        if (nextHealth > maxHealth)
-        {
-            nextHealth = maxHealth;
-        }
-        SetEntityHealth(client, nextHealth);
-    }
-    return Plugin_Continue;
+    return g_RenownMvmResetUntil > GetGameTime();
 }
 
-public Action Timer_ExpeditionPressure(Handle timer)
+// Takes every merc's upgrades off (player and weapon attributes and the
+// game's history of them) and reloads the mission, which TF2 starts at wave
+// 1 with the popfile's starting cash. Works without tf2attributes: both are
+// TF2's own (VScript and the tf_mvm_popfile command). Robots are not touched.
+// Returns false when there is nothing to reset or a wave is being played.
+bool ResetRenownMvmMission(const char[] reason)
 {
-    if (g_Mode != Mode_Expedition || !g_RunActive)
-    {
-        return Plugin_Continue;
-    }
-
-    float now = GetGameTime();
-    if (now < g_NextPressureAt)
-    {
-        return Plugin_Continue;
-    }
-
-    float interval = GetConVarFloat(g_CvarExpeditionPressureInterval);
-    if (interval < 5.0)
-    {
-        interval = 5.0;
-    }
-    g_NextPressureAt = now + interval;
-    TeleportPressureFlagToRandomPlayer(-1);
-    return Plugin_Continue;
-}
-
-public Action Timer_ApplyExpeditionObjective(Handle timer)
-{
-    if (g_Mode == Mode_Expedition)
-    {
-        DisableExpeditionBombObjective();
-    }
-    g_ObjectiveTimer = null;
-    return Plugin_Stop;
-}
-
-public Action Timer_RandomBonusEvent(Handle timer)
-{
-    if (!g_RunActive)
-    {
-        return Plugin_Continue;
-    }
-    float now = GetGameTime();
-    if (g_RandomEventMultiplier > 1 && now >= g_RandomEventEndsAt)
-    {
-        g_RandomEventMultiplier = 1;
-        g_RandomEventName[0] = '\0';
-        RenownChatAll("Credit Surge is over. XP is back to normal.");
-        ShowRenownAnnouncement("BONUS EVENT ENDED\nCredit Surge is offline\nReturn to the normal XP rate");
-        g_NextRandomEventAt = now + GetRandomFloat(240.0, 420.0);
-    }
-    if (g_RandomEventMultiplier == 1 && now >= g_NextRandomEventAt && GetRandomInt(0, 100) <= 35)
-    {
-        g_RandomEventMultiplier = 2;
-        g_RandomEventEndsAt = now + GetRandomFloat(150.0, 300.0);
-        strcopy(g_RandomEventName, sizeof(g_RandomEventName), "Credit Surge");
-        RenownChatAll("{value}Credit Surge{reset}. Credits are worth {value}2x XP{reset} for the next few minutes.");
-        ShowRenownAnnouncement("RANDOM EVENT\nCREDIT SURGE · 2x XP\nPick up MvM credits now");
-    }
-    return Plugin_Continue;
-}
-
-void RefillPlayerAmmo(int client)
-{
-    if (!HasEntProp(client, Prop_Send, "m_iAmmo"))
-    {
-        return;
-    }
-    int ammoCount = GetEntPropArraySize(client, Prop_Send, "m_iAmmo");
-    if (ammoCount < 1)
-    {
-        return;
-    }
-    if (ammoCount > 64)
-    {
-        ammoCount = 64;
-    }
-    for (int ammo = 0; ammo < ammoCount; ammo++)
-    {
-        SetEntProp(client, Prop_Send, "m_iAmmo", 999, 4, ammo);
-    }
-}
-
-void ApplyExpeditionAmmoRegen(int client)
-{
-#if defined _tf2attributes_included
-    if (!IsRenownPlayer(client) || !IsPlayerAlive(client))
-    {
-        return;
-    }
-
-    // Attribute 112 is an on-wearer percentage that replenishes reserved ammo
-    // every five seconds. 100% plus the server refill loop makes the Expedition
-    // rule reliable even for weapons whose client ammo HUD lags behind.
-    Address current = TF2Attrib_GetByDefIndex(client, RENOWN_EXPEDITION_AMMO_REGEN_ATTRIBUTE);
-    if (current == Address_Null || FloatAbs(TF2Attrib_GetValue(current) - RENOWN_EXPEDITION_AMMO_REGEN_VALUE) > 0.01)
-    {
-        if (TF2Attrib_SetByDefIndex(client, RENOWN_EXPEDITION_AMMO_REGEN_ATTRIBUTE, RENOWN_EXPEDITION_AMMO_REGEN_VALUE))
-        {
-            TF2Attrib_ClearCache(client);
-        }
-    }
-#endif
-}
-
-void ApplyMvMPlayerLimits()
-{
-    if (g_CvarMvmMinPlayers != null)
-    {
-        SetConVarInt(g_CvarMvmMinPlayers, 1, true, true);
-    }
     if (!IsRenownMvmRuntime())
     {
-        return;
+        return false;
     }
-
-    int players = GetConVarInt(g_CvarMvmPlayerSlots);
-    if (players < 1)
+    if (IsRenownMvmWaveRunning())
     {
-        players = RENOWN_MVM_PLAYER_SLOTS;
+        LogMessage("Renown keeps the mission on %s for %s: a wave is being played", g_CurrentMap, reason);
+        return false;
     }
-    if (players > 10)
-    {
-        players = 10;
-    }
-
-    int maxConnected = GetConVarInt(g_CvarMvmMaxConnected);
-    if (maxConnected < players)
-    {
-        maxConnected = players;
-    }
-    if (maxConnected > 32)
-    {
-        maxConnected = 32;
-    }
-    if (g_CvarMvmDefenders != null)
-    {
-        SetConVarInt(g_CvarMvmDefenders, players);
-    }
-    if (g_CvarMvmMaxConnectedPlayers != null)
-    {
-        SetConVarInt(g_CvarMvmMaxConnectedPlayers, maxConnected);
-    }
-    if (MaxClients < players)
-    {
-        LogError("Renown requested %d MvM players but MaxClients=%d; launch the server with +maxplayers 32 or higher", players, MaxClients);
-    }
-}
-
-void QueueExpeditionAutoReady(int client)
-{
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime() || !IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
-    {
-        return;
-    }
-    CreateTimer(1.0, Timer_AutoReadyExpeditionPlayer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-}
-
-void QueueExpeditionAutoReadyAll()
-{
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime())
-    {
-        return;
-    }
+    int stripped;
     for (int client = 1; client <= MaxClients; client++)
     {
-        QueueExpeditionAutoReady(client);
-    }
-}
-
-public Action Timer_AutoReadyExpeditionPlayer(Handle timer, any userid)
-{
-    int client = GetClientOfUserId(userid);
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime() || !IsRenownPlayer(client))
-    {
-        return Plugin_Stop;
-    }
-
-    int required = 1;
-    if (g_CvarMvmMinPlayers != null)
-    {
-        required = GetConVarInt(g_CvarMvmMinPlayers);
-        if (required < 1)
-        {
-            required = 1;
-        }
-    }
-    int readyPlayers = 0;
-    for (int player = 1; player <= MaxClients; player++)
-    {
-        if (IsRenownPlayer(player) && GetClientTeam(player) == view_as<int>(TFTeam_Red))
-        {
-            readyPlayers++;
-        }
-    }
-    if (readyPlayers < required)
-    {
-        return Plugin_Stop;
-    }
-
-    FakeClientCommand(client, "tournament_player_readystate 1");
-    return Plugin_Stop;
-}
-
-void DisableExpeditionBombObjective()
-{
-    if (g_Mode != Mode_Expedition)
-    {
-        return;
-    }
-    DisableObjectiveClass("item_teamflag");
-    DisableObjectiveClass("tf_generic_bomb");
-}
-
-void DisableObjectiveClass(const char[] classname)
-{
-    int entity = -1;
-    while ((entity = FindEntityByClassname(entity, classname)) != -1)
-    {
-        if (entity == g_ExpeditionPressureFlag || FindDropRecord(entity) != -1)
+        if (!IsClientInGame(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
         {
             continue;
         }
-        if (FindDisabledObjective(entity) == -1)
+        // Renown's own RED bots (Courier, defender stand-ins) bought nothing.
+        if (IsFakeClient(client) && !IsRenownPlayer(client))
         {
-            g_DisabledObjectiveFlags.Push(EntIndexToEntRef(entity));
+            continue;
         }
-        AcceptEntityInput(entity, "Disable");
-        SetEntityRenderMode(entity, RENDER_NONE);
+        // A respec: TF2 removes the bought attributes from the merc and his
+        // items and drops them from its history (no cheats needed to remove).
+        SetVariantString("self.GrantOrRemoveAllUpgrades(true, true)");
+        AcceptEntityInput(client, "RunScriptCode");
+        stripped++;
     }
-}
-
-void RestoreExpeditionBombObjective()
-{
-    if (g_DisabledObjectiveFlags == null)
+    char popfile[RENOWN_MAX_RUN_MISSION];
+    if (!ReadRenownMvmPopfile(popfile, sizeof(popfile)))
     {
-        return;
+        LogMessage("Renown took the upgrades off %d mercs for %s; no popfile to reload on %s", stripped, reason, g_CurrentMap);
+        return stripped > 0;
     }
-    for (int index = 0; index < g_DisabledObjectiveFlags.Length; index++)
-    {
-        int entity = EntRefToEntIndex(g_DisabledObjectiveFlags.Get(index));
-        if (entity != INVALID_ENT_REFERENCE && IsValidEntity(entity))
-        {
-            AcceptEntityInput(entity, "Enable");
-            SetEntityRenderMode(entity, RENDER_NORMAL);
-        }
-    }
-    g_DisabledObjectiveFlags.Clear();
-}
-
-int FindDisabledObjective(int entity)
-{
-    if (g_DisabledObjectiveFlags == null)
-    {
-        return -1;
-    }
-    for (int index = 0; index < g_DisabledObjectiveFlags.Length; index++)
-    {
-        if (EntRefToEntIndex(g_DisabledObjectiveFlags.Get(index)) == entity)
-        {
-            return index;
-        }
-    }
-    return -1;
-}
-
-void ScheduleExpeditionObjectiveDisable()
-{
-    if (g_ObjectiveTimer != null)
-    {
-        KillTimer(g_ObjectiveTimer);
-    }
-    g_ObjectiveTimer = CreateTimer(1.0, Timer_ApplyExpeditionObjective, _, TIMER_FLAG_NO_MAPCHANGE);
-}
-
-void CreatePressureFlag()
-{
-    if (g_ExpeditionPressureFlag != -1 && IsValidEntity(g_ExpeditionPressureFlag))
-    {
-        return;
-    }
-    int entity = CreateRenownPickup("item_teamflag", "renown_expedition_pressure");
-    if (entity == -1)
-    {
-        LogError("Renown Expedition could not create the GameType 6 pressure flag");
-        return;
-    }
-    SetEntityRenderMode(entity, RENDER_NONE);
-    if (HasEntProp(entity, Prop_Send, "m_iTeamNum"))
-    {
-        SetEntProp(entity, Prop_Send, "m_iTeamNum", 0);
-    }
-    SDKHook(entity, SDKHook_StartTouch, OnPressureFlagStartTouch);
-    g_ExpeditionPressureFlag = entity;
-}
-
-void TeleportPressureFlagToRandomPlayer(int exclude)
-{
-    if (g_Mode != Mode_Expedition || !g_RunActive)
-    {
-        return;
-    }
-    CreatePressureFlag();
-    if (g_ExpeditionPressureFlag == -1 || !IsValidEntity(g_ExpeditionPressureFlag))
-    {
-        return;
-    }
-
-    int target = FindRandomRenownPlayer(exclude);
-    if (target == -1)
-    {
-        return;
-    }
-    AcceptEntityInput(g_ExpeditionPressureFlag, "ForceDrop");
-    float origin[3];
-    GetClientAbsOrigin(target, origin);
-    origin[2] += 36.0;
-    TeleportEntity(g_ExpeditionPressureFlag, origin, NULL_VECTOR, NULL_VECTOR);
-    SetEntityRenderMode(g_ExpeditionPressureFlag, RENDER_NONE);
-    PlayRenownPressureSound(g_ExpeditionPressureFlag);
-    PrintHintText(target, "Expedition pressure shifted to you");
-}
-
-public Action OnPressureFlagStartTouch(int entity, int other)
-{
-    // The flag is intentionally invisible and has no pickup reward. It is an
-    // Expedition pressure marker that keeps the team moving between waves.
-    return Plugin_Continue;
-}
-
-void RemovePressureFlag()
-{
-    if (g_ExpeditionPressureFlag != -1 && IsValidEntity(g_ExpeditionPressureFlag))
-    {
-        AcceptEntityInput(g_ExpeditionPressureFlag, "Kill");
-    }
-    g_ExpeditionPressureFlag = -1;
-}
-
-bool IsMvMMap()
-{
-    if (g_CurrentMap[0] == '\0')
-    {
-        char map[PLATFORM_MAX_PATH];
-        GetRenownMapName(map, sizeof(map));
-        return StrContains(map, "mvm_", false) == 0;
-    }
-    return StrContains(g_CurrentMap, "mvm_", false) == 0;
-}
-
-char[] GetModeDisplayName()
-{
-    static char name[32];
-    switch (g_Mode)
-    {
-        case Mode_Rift: strcopy(name, sizeof(name), "Mission");
-        case Mode_Expedition: strcopy(name, sizeof(name), "Expedition");
-        case Mode_Aot: strcopy(name, sizeof(name), "Attack on Teufort");
-    }
-    return name;
-}
-
-void SetMode(RenownMode mode)
-{
-    g_Mode = mode;
-    if (g_CvarMode != null)
-    {
-        SetConVarString(g_CvarMode, GetModeName());
-    }
-    if (mode == Mode_Expedition)
-    {
-        ScheduleExpeditionObjectiveDisable();
-        g_NextPressureAt = GetGameTime() + 5.0;
-        if (g_CvarMvmEndless != null && IsRenownMvmRuntime())
-        {
-            SetConVarInt(g_CvarMvmEndless, 1);
-        }
-    }
-    else
-    {
-        RestoreExpeditionBombObjective();
-        if (g_CvarMvmEndless != null && IsRenownMvmRuntime())
-        {
-            SetConVarInt(g_CvarMvmEndless, 0);
-        }
-    }
-    ApplyMvMPlayerLimits();
-}
-
-bool SetModeFromString(const char[] mode)
-{
-    if (StrEqual(mode, "rift", false))
-    {
-        SetMode(Mode_Rift);
-        return true;
-    }
-    if (StrEqual(mode, "expedition", false))
-    {
-        SetMode(Mode_Expedition);
-        return true;
-    }
-    if (StrEqual(mode, "aot", false))
-    {
-        SetMode(Mode_Aot);
-        return true;
-    }
-    return false;
-}
-
-char[] GetModeName()
-{
-    static char name[24];
-    switch (g_Mode)
-    {
-        case Mode_Rift: strcopy(name, sizeof(name), "rift");
-        case Mode_Expedition: strcopy(name, sizeof(name), "expedition");
-        // AOT is a normal-map route family inside Missions, not a public
-        // third queue. Keep the internal enum while reporting the Mission
-        // contract namespace to the server/backend.
-        case Mode_Aot: strcopy(name, sizeof(name), "rift");
-    }
-    return name;
-}
-
-bool IsRenownPlayer(int client)
-{
-    return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) >= view_as<int>(TFTeam_Spectator);
-}
-
-int FindRandomRenownPlayer(int exclude)
-{
-    int players[MAXPLAYERS + 1];
-    int count = 0;
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (client != exclude && IsRenownPlayer(client))
-        {
-            players[count++] = client;
-        }
-    }
-    if (count == 0)
-    {
-        return -1;
-    }
-    return players[GetRandomInt(0, count - 1)];
-}
-
-int FillAllRenownPlayers(int actors[MAXPLAYERS + 1], int maxActors)
-{
-    int count = 0;
-    for (int client = 1; client <= MaxClients && count < maxActors; client++)
-    {
-        if (IsRenownPlayer(client))
-        {
-            actors[count++] = client;
-        }
-    }
-    return count;
+    // TF2 answers with mvm_wave_failed now and again at the round restart.
+    g_RenownMvmResetUntil = GetGameTime() + 20.0;
+    ServerCommand("tf_mvm_popfile %s", popfile);
+    RenownTrace("mission_reset", "popfile=%s mercs=%d reason=%s", popfile, stripped, reason);
+    LogMessage("Renown starts %s over on %s for %s: upgrades and cash reset for %d mercs", popfile, g_CurrentMap, reason, stripped);
+    return true;
 }

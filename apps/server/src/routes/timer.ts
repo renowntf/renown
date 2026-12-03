@@ -11,6 +11,7 @@ import {
 	type TimerCategory,
 	type TimerTrack,
 	timedRunProblem,
+	birthdayConfig,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -27,19 +28,27 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { readPublicBirthday } from "../birthday-store";
+import {
+	countryMercs,
+	timerBoardWithCountries,
+	timerRankingWithCountries,
+} from "../country-boards-store";
+import { orDefault } from "../lib/or-default";
+import { readServiceStanding } from "../service-store";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { findSteamIdForUser, readRenownConfig } from "../store";
+import { readTimerRanking } from "../timer-ranking";
 import {
 	readTimerBoard,
-	readTimerCompare,
 	readTimerFeed,
 	readTimerIndex,
 	readTimerPlayer,
-	readTimerRanking,
-	readTimerRunDetail,
-	submitTimedRun,
-} from "../timer-store";
+} from "../timer-reads";
+import { readTimerCompare, readTimerRunDetail } from "../timer-run-reads";
+import { submitTimedRun } from "../timer-submit";
+import { seasonInForce } from "../tunables-store";
 
 // Timed missions: the game server reports a cleared run, and the site reads
 // the records, boards and rankings. The rules are in `@renown/game-data`
@@ -71,6 +80,9 @@ const submissionSchema = z
 	.object({
 		durationMs: z.number().int().positive().max(TIMER_MAX_RUN_MS),
 		finishedAt: z.iso.datetime(),
+		// Short-handed runs (short-handed.ts). Optional: an older plugin
+		// sends none.
+		lowestTeamSize: z.number().int().min(1).max(TIMER_MAX_SQUAD).optional(),
 		mapId: z.string().regex(/^[a-z0-9_]{1,64}$/),
 		missionId: missionIdSchema,
 		runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
@@ -111,9 +123,16 @@ const pageSchema = (defaultLimit: number, maxLimit: number) => ({
 	offset: z.coerce.number().int().min(0).max(100_000).optional().default(0),
 });
 
+/** A country filter on a board or the ranking (country-boards-store.ts). */
+const countrySchema = z
+	.string()
+	.regex(/^[A-Z]{2}$/)
+	.optional();
+
 const boardQuerySchema = z
 	.object({
 		category: categorySchema.optional().default("any"),
+		country: countrySchema,
 		missionId: missionIdSchema,
 		period: periodSchema.optional().default(TIMER_ALL_TIME),
 		track: trackSchema,
@@ -123,6 +142,7 @@ const boardQuerySchema = z
 
 const rankingQuerySchema = z
 	.object({
+		country: countrySchema,
 		period: periodSchema.optional().default(TIMER_ALL_TIME),
 		...pageSchema(50, 100),
 	})
@@ -168,7 +188,7 @@ function queryOf(c: AppContext, keys: readonly string[]) {
 /** The season boards count for: the configured season, or the default. */
 const currentSeasonId = Effect.gen(function* () {
 	const config = yield* readRenownConfig;
-	const id = config.season?.id;
+	const id = config.season ? seasonInForce(config).id : undefined;
 	return typeof id === "string" && periodSchema.safeParse(id).success
 		? id
 		: DEFAULT_SEASON.id;
@@ -308,6 +328,7 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 					boardQuerySchema,
 					queryOf(c, [
 						"category",
+						"country",
 						"limit",
 						"missionId",
 						"offset",
@@ -318,6 +339,7 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 					"Invalid timer board"
 				);
 				const viewer = yield* viewerSteamId(c);
+				const only = yield* countryMercs(query.country);
 				const answer = yield* database
 					.run((db) =>
 						readTimerBoard(
@@ -329,11 +351,16 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 								track: query.track,
 							},
 							{ limit: query.limit, offset: query.offset },
-							viewer.steamId
+							viewer.steamId,
+							only
 						)
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
-				return c.json(answer, 200, viewer.signedIn ? PRIVATE : PUBLIC);
+				return c.json(
+					yield* timerBoardWithCountries(answer),
+					200,
+					viewer.signedIn ? PRIVATE : PUBLIC
+				);
 			})
 		)
 	);
@@ -364,22 +391,28 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 				const database = yield* Database;
 				const query = yield* decode(
 					rankingQuerySchema,
-					queryOf(c, ["limit", "offset", "period"]),
+					queryOf(c, ["country", "limit", "offset", "period"]),
 					400,
 					"Invalid timer ranking"
 				);
 				const viewer = yield* viewerSteamId(c);
+				const only = yield* countryMercs(query.country);
 				const answer = yield* database
 					.run((db) =>
 						readTimerRanking(
 							db,
 							query.period,
 							{ limit: query.limit, offset: query.offset },
-							viewer.steamId
+							viewer.steamId,
+							only
 						)
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
-				return c.json(answer, 200, viewer.signedIn ? PRIVATE : PUBLIC);
+				return c.json(
+					yield* timerRankingWithCountries(answer),
+					200,
+					viewer.signedIn ? PRIVATE : PUBLIC
+				);
 			})
 		)
 	);
@@ -402,7 +435,28 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 				if (!player) {
 					return yield* refuse(404, "No timed runs for this merc", PUBLIC);
 				}
-				return c.json(player, 200, PUBLIC);
+				// The merc's first day (Years of Service) and their birthday, as
+				// far as they show it. Neither may cost the answer.
+				const config = yield* readRenownConfig;
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const extra = yield* database
+					.run(async (db) => {
+						const [birthday, service] = await Promise.all([
+							birthdayConfig(config).enabled
+								? readPublicBirthday(db, steamId, now)
+								: { birthday: null, birthdayToday: false },
+							readServiceStanding(db, { steamId }, now),
+						]);
+						return { ...birthday, serviceSince: service.since };
+					})
+					.pipe(
+						orDefault(() => ({
+							birthday: null,
+							birthdayToday: false,
+							serviceSince: null,
+						}))
+					);
+				return c.json({ ...player, ...extra }, 200, PUBLIC);
 			})
 		)
 	);

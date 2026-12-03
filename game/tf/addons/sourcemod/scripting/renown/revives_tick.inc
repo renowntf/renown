@@ -1,0 +1,190 @@
+#if defined _RENOWN_REVIVES_TICK_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_REVIVES_TICK_INCLUDED
+
+// Revives: the marker tick and the grave respawn timers.
+// Included from revives.inc.
+
+public Action Timer_ReviveMarkers(Handle timer)
+{
+    if (RenownModifierActive(Modifier_Hardcore))
+    {
+        // Markers made before Hardcore came on are removed with the list.
+        for (int record = g_ReviveMarkers.Length - 1; record >= 0; record--)
+        {
+            int marker = EntRefToEntIndex(g_ReviveMarkers.Get(record, 0));
+            EraseReviveMarkerRecord(record);
+            if (marker != INVALID_ENT_REFERENCE && IsValidEntity(marker))
+            {
+                AcceptEntityInput(marker, "Kill");
+            }
+        }
+        return Plugin_Continue;
+    }
+    EnsureRenownReviveNative();
+    for (int record = g_ReviveMarkers.Length - 1; record >= 0; record--)
+    {
+        int markerRef = g_ReviveMarkers.Get(record, 0);
+        int marker = EntRefToEntIndex(markerRef);
+        if (marker == INVALID_ENT_REFERENCE || !IsValidEntity(marker))
+        {
+            EraseReviveMarkerRecord(record);
+            continue;
+        }
+
+        int owner = g_ReviveMarkers.Get(record, 1);
+        int propOwner = GetReviveMarkerOwner(marker);
+        if (propOwner > 0)
+        {
+            owner = propOwner;
+            g_ReviveMarkers.Set(record, owner, 1);
+        }
+        if (!IsRenownPlayer(owner) || IsPlayerAlive(owner))
+        {
+            EraseReviveMarkerRecord(record);
+            continue;
+        }
+
+        float origin[3];
+        GetEntPropVector(marker, Prop_Send, "m_vecOrigin", origin);
+        int helpers[MAXPLAYERS + 1];
+        int helperCount = CollectReviveHelpers(owner, origin, helpers, sizeof(helpers));
+        if (helperCount == 0)
+        {
+            StopRenownRevivePrompt(owner);
+            continue;
+        }
+
+        PromptRenownRevive(owner, marker);
+        StartReviveBeam(record, marker, helpers[0]);
+
+        float required = GetConVarFloat(g_CvarReviveSeconds);
+
+        // Every helper contributes one native MvM marker-heal tick. This is the
+        // same CTFReviveMarker path used by a Medic's medigun, so Valve owns the
+        // marker health, screen fade, revive sound, teleport, and completion event.
+        if (CanUseRenownReviveNative())
+        {
+            float markerMaxHealth = float(GetReviveMarkerMaxHealth(marker));
+            if (markerMaxHealth > 0.0)
+            {
+                float healPerHelper = markerMaxHealth * GetRenownReviveShare(1, required, RENOWN_HEALTH_TICK);
+                int nativeReviver = -1;
+                bool nativeCompleted = false;
+                bool nativeFailed = false;
+
+                for (int index = 0; index < helperCount; index++)
+                {
+                    int helper = helpers[index];
+                    if (!IsRenownPlayer(helper) || !IsPlayerAlive(helper))
+                    {
+                        continue;
+                    }
+
+                    // AddMarkerHealth calls into m_pReviver: no SDKCall
+                    // without a real pointer there.
+                    if (!SetReviveMarkerReviver(marker, helper))
+                    {
+                        nativeFailed = true;
+                        break;
+                    }
+                    SetReviveObserverTarget(owner, helper);
+                    // Gauntlet's Field Medic revives faster (gauntlet_combat.inc).
+                    SDKCall(g_RenownReviveAddMarkerHealth, marker, healPerHelper * GetRenownGauntletReviveRate(helper));
+                    nativeReviver = helper;
+
+                    if (IsPlayerAlive(owner))
+                    {
+                        nativeCompleted = true;
+                        break;
+                    }
+                }
+
+                if (nativeCompleted)
+                {
+                    // Valve emitted one completion event for the final native
+                    // reviver. Emit the same event for the other helpers so the
+                    // shared-marker interaction keeps individual attribution.
+                    for (int index = 0; index < helperCount; index++)
+                    {
+                        if (helpers[index] != nativeReviver)
+                        {
+                            EmitReviveCompleteEvent(helpers[index]);
+                        }
+                    }
+                    // TF2 removes the marker inside AddMarkerHealth when the
+                    // revive completes, and OnEntityDestroyed may already have
+                    // dropped this record: look it up again by reference.
+                    RemoveReviveMarkerRef(markerRef);
+                    CleanupReviveMarker(owner, EntRefToEntIndex(markerRef), false);
+                    OnRenownHaulRevived(owner);
+                    NotifyRenownRevive(owner, helpers, helperCount);
+                    continue;
+                }
+                // No pointer to a helper who may leave stays behind.
+                SetReviveMarkerReviver(marker, -1);
+                if (!nativeFailed)
+                {
+                    continue;
+                }
+                DisableRenownReviveNative("could not get a player pointer for CTFReviveMarker::m_pReviver");
+            }
+        }
+
+        // Safe fallback for servers without the bundled native signature:
+        // advance the networked marker health and use the existing respawn path.
+        float progress = view_as<float>(g_ReviveMarkers.Get(record, 2));
+        int markerMax = GetReviveMarkerMaxHealth(marker);
+        int markerHealth = GetReviveMarkerHealth(marker);
+        if (markerMax <= 0)
+        {
+            markerMax = GetFallbackReviveMaxHealth(owner);
+            SetReviveMarkerMaxHealth(marker, markerMax);
+        }
+        if (progress < float(markerHealth))
+        {
+            progress = float(markerHealth);
+        }
+        float helperRate = 0.0;
+        for (int index = 0; index < helperCount; index++)
+        {
+            helperRate += GetRenownGauntletReviveRate(helpers[index]);
+        }
+        progress += float(markerMax) * GetRenownReviveShare(1, required, RENOWN_HEALTH_TICK) * helperRate;
+        if (progress >= float(markerMax))
+        {
+            SetReviveMarkerHealth(marker, markerMax);
+            EraseReviveMarkerRecord(record);
+            RevivePlayerAtMarker(owner, marker, helpers, helperCount);
+            continue;
+        }
+
+        g_ReviveMarkers.Set(record, view_as<int>(progress), 2);
+        SetReviveMarkerHealth(marker, RoundToFloor(progress));
+    }
+    return Plugin_Continue;
+}
+
+public Action Timer_EnsureReviveMarker(Handle timer, any userid)
+{
+    int client = GetClientOfUserId(userid);
+    if (!RenownModifierActive(Modifier_Hardcore) && IsRenownPlayer(client) && !IsPlayerAlive(client) && FindReviveMarkerForOwner(client) == -1)
+    {
+        CreateReviveMarker(client);
+    }
+    return Plugin_Stop;
+}
+
+public Action Timer_TeleportSpawnToGrave(Handle timer, any userid)
+{
+    int client = GetClientOfUserId(userid);
+    if (g_Mode != Mode_Expedition || !IsRenownPlayer(client) || !IsPlayerAlive(client) || !g_RespawnAtGrave[client])
+    {
+        return Plugin_Stop;
+    }
+    TeleportEntity(client, g_GraveOrigins[client], NULL_VECTOR, NULL_VECTOR);
+    g_RespawnAtGrave[client] = false;
+    PrintHintText(client, "Expedition respawn: back to your grave");
+    return Plugin_Stop;
+}

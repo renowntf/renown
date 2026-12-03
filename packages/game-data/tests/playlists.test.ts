@@ -7,14 +7,19 @@ import {
 	getPlaylistStates,
 	getPortalSnapshot,
 	getWeeklyMissionRotations,
+	isExpeditionAotMap,
 	isModifierId,
 	isPlaylistId,
 	MAPS,
 	MODIFIERS,
+	MVM_MISSIONS,
 	PLAYLIST_IDS,
 	PLAYLISTS,
+	partyFit,
 	playlistById,
 	playlistWindowBounds,
+	STOCK_TEAM_SIZE,
+	teamSize,
 } from "../src/index";
 
 // Thursday 27 Nov 2026, 10:30 UTC.
@@ -73,9 +78,7 @@ describe("playlist schedule", () => {
 	const states = getPlaylistStates(NOW);
 
 	test("every playlist has a current and a next window with real maps", () => {
-		expect(states.map((state) => state.playlist.id)).toEqual([
-			...PLAYLIST_IDS,
-		]);
+		expect(states.map((state) => state.playlist.id)).toEqual([...PLAYLIST_IDS]);
 		for (const state of states) {
 			for (const window of [state.current, state.next]) {
 				expect(window.entries.length).toBeGreaterThan(0);
@@ -92,7 +95,7 @@ describe("playlist schedule", () => {
 		}
 	});
 
-	test("missions and expeditions match the existing rotation board", () => {
+	test("missions match the rotation board, expeditions keep to their map pool", () => {
 		const missions = getPlaylistState("missions", NOW);
 		expect(missions.current.entries.map((entry) => entry.mapId)).toEqual(
 			getWeeklyMissionRotations(NOW).map((rotation) => rotation.map.id)
@@ -100,10 +103,19 @@ describe("playlist schedule", () => {
 		expect(missions.current.entries.map((entry) => entry.contractId)).toEqual(
 			getWeeklyMissionRotations(NOW).map((rotation) => rotation.mission.id)
 		);
+		// The board's daily Expeditions draw from the whole rotation pool; the
+		// playlist only from the Expedition map pool (expeditions.ts): stock
+		// MvM maps and normal maps that pass the AOT suite.
 		const expeditions = getPlaylistState("expeditions", NOW);
-		expect(expeditions.current.entries.map((entry) => entry.mapId)).toEqual(
-			getDailyExpeditionRotations(NOW).map((rotation) => rotation.map.id)
-		);
+		const mapIds = expeditions.current.entries.map((entry) => entry.mapId);
+		expect(mapIds).toHaveLength(getDailyExpeditionRotations(NOW).length);
+		expect(new Set(mapIds).size).toBe(mapIds.length);
+		for (const mapId of mapIds) {
+			expect(
+				isExpeditionAotMap(mapId) ||
+					MVM_MISSIONS.some((mission) => mission.mapId === mapId)
+			).toBe(true);
+		}
 		expect(
 			expeditions.current.entries.every((entry) => entry.mode === "expedition")
 		).toBe(true);
@@ -126,10 +138,13 @@ describe("playlist schedule", () => {
 
 	test("elite ops uses hard missions and two different modifiers", () => {
 		const elite = getPlaylistState("elite", NOW);
-		expect(elite.current.modifiers).toHaveLength(2);
-		expect(new Set(elite.current.modifiers).size).toBe(2);
+		const rolled = elite.current.modifiers.filter((id) => id !== "big_squad");
+		expect(rolled).toHaveLength(2);
+		expect(new Set(rolled).size).toBe(2);
 		for (const entry of elite.current.entries) {
-			expect(["advanced", "expert", "nightmare"]).toContain(entry.difficulty ?? "");
+			expect(["advanced", "expert", "nightmare"]).toContain(
+				entry.difficulty ?? ""
+			);
 		}
 		const tomorrow = getPlaylistState(
 			"elite",
@@ -180,7 +195,9 @@ describe("next map for a server", () => {
 		const byMap = getPlaylistNextMap("expeditions", NOW, {
 			mapId: entries[0]?.mapId,
 		});
-		expect(byMap.entry).toEqual(entries[1 % entries.length] as (typeof entries)[number]);
+		expect(byMap.entry).toEqual(
+			entries[1 % entries.length] as (typeof entries)[number]
+		);
 		const unknown = getPlaylistNextMap("expeditions", NOW, {
 			mapId: "pl_nowhere",
 		});
@@ -204,5 +221,82 @@ describe("guards", () => {
 		expect(isPlaylistId("rift")).toBe(false);
 		expect(isModifierId(MODIFIERS[0]?.id)).toBe(true);
 		expect(isModifierId("moon_boots")).toBe(false);
+	});
+});
+
+describe("Big Squad and party sizes", () => {
+	const rulesOf = (
+		id: "missions" | "expeditions" | "blitz" | "elite",
+		at = NOW
+	) => {
+		const state = getPlaylistState(id, at);
+		return {
+			label: state.playlist.label,
+			maxPlayers: state.playlist.maxPlayers,
+			minPlayers: state.playlist.minPlayers,
+			modifiers: state.current.modifiers,
+		};
+	};
+
+	test("Missions and Expeditions run Big Squad every window", () => {
+		for (const id of ["missions", "expeditions"] as const) {
+			const state = getPlaylistState(id, NOW);
+			expect(state.current.modifiers).toContain("big_squad");
+			expect(state.next.modifiers).toContain("big_squad");
+			expect(teamSize(rulesOf(id))).toBe(10);
+		}
+	});
+
+	test("Blitz never runs Big Squad, so it stays a team of 6", () => {
+		for (let hour = 0; hour < 48; hour += 2) {
+			const at = new Date(NOW.getTime() + hour * 3_600_000);
+			expect(getPlaylistState("blitz", at).current.modifiers).not.toContain(
+				"big_squad"
+			);
+			expect(teamSize(rulesOf("blitz", at))).toBe(STOCK_TEAM_SIZE);
+		}
+	});
+
+	test("Elite Ops runs Big Squad every other day", () => {
+		const today = getPlaylistState("elite", NOW).current.modifiers;
+		const tomorrow = getPlaylistState(
+			"elite",
+			new Date("2026-11-28T10:30:00.000Z")
+		).current.modifiers;
+		expect(today.includes("big_squad")).not.toBe(
+			tomorrow.includes("big_squad")
+		);
+	});
+
+	test("a party of 7 to 10 fits only a Big Squad window", () => {
+		const blitz = rulesOf("blitz");
+		expect(partyFit(blitz, 6).ok).toBe(true);
+		const seven = partyFit(blitz, 7);
+		expect(seven.ok).toBe(false);
+		expect(seven.problem).toBe("too_big");
+		const missions = rulesOf("missions");
+		expect(partyFit(missions, 10).ok).toBe(true);
+		expect(partyFit(missions, 11).problem).toBe("too_big");
+		const eliteStock = {
+			label: "Elite Ops",
+			maxPlayers: 10,
+			minPlayers: 3,
+			modifiers: ["hardcore"],
+		};
+		expect(partyFit(eliteStock, 8).problem).toBe("needs_big_squad");
+		expect(partyFit({ ...eliteStock, modifiers: ["big_squad"] }, 8).ok).toBe(
+			true
+		);
+	});
+
+	test("a party under the minimum still queues and the queue fills it", () => {
+		const elite = {
+			label: "Elite Ops",
+			maxPlayers: 10,
+			minPlayers: 3,
+			modifiers: [],
+		};
+		expect(partyFit(elite, 1)).toMatchObject({ fillFromQueue: 2, ok: true });
+		expect(partyFit(elite, 3).fillFromQueue).toBe(0);
 	});
 });

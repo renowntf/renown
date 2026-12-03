@@ -1,0 +1,15 @@
+/*
+ * The mission board on Play: every mission of every playlist that is on now,
+ * as postcards on one board. A playlist is a band with a file-divider head in
+ * its own colour (TF2's red, blue, gold and green), and short bands share a
+ * line, so the whole rotation fits without a tab. Phones turn each postcard
+ * into a row, so every mission can be read in one scroll.
+ */
+
+/* The sections, in cascade order (one partial each in board/). */
+@import "./board/filter.css";
+@import "./board/groups.css";
+@import "./board/bands.css";
+@import "./board/postcards.css";
+@import "./board/queue-tick.css";
+@import "./board/empty-and-other.css";

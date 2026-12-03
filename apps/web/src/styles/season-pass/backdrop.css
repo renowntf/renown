@@ -1,0 +1,35 @@
+.bp-back {
+	padding: 20px 16px;
+}
+
+.bp {
+	/* Item quality colours on dark slots (TF2's, lifted a touch to read). */
+	--bp-q-unique: #ffd700;
+	--bp-q-genuine: #6f9a78;
+	--bp-q-haunted: #38f3ab;
+	--bp-q-strange: #cf6a32;
+	--bp-q-unusual: #a66bd0;
+	--bp-q-vintage: #7493c6;
+	--bp-q-collectors: #c8423f;
+	--bp-slot: #2b2622;
+	--bp-slot-deep: #1f1b18;
+	--bp-pad: 28px;
+	--bp-cell-w: 132px;
+	--bp-cell-h: 162px;
+
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+	width: min(1240px, 100%);
+	max-height: calc(100svh - 40px);
+	padding-bottom: 22px;
+	/* Up and down only: a pixel or two of sideways spill gets no bar. */
+	overflow: hidden auto;
+	font-family: var(--rn-text);
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: 10px;
+	box-shadow: var(--rn-drop);
+	animation: ps-in 280ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}

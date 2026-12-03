@@ -1,0 +1,44 @@
+/* ---------- Less motion: the slip simply appears, stamped, then goes ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.pfx[data-dir][data-phase] .pfx-slip {
+		animation: pfx-fade 160ms ease-out both;
+	}
+
+	.pfx[data-dir][data-phase="out"] .pfx-slip {
+		animation: pfx-fade-out 240ms ease-in both;
+	}
+
+	.pfx .pfx-mouth,
+	.pfx-flyer,
+	.pfx-bag {
+		display: none;
+	}
+
+	.pfx[data-phase] .pfx-stamp {
+		animation: none;
+	}
+
+	.pfx[data-phase="stamp"] .pfx-stamp,
+	.pfx[data-phase="fly"] .pfx-stamp,
+	.pfx[data-phase="out"] .pfx-stamp {
+		opacity: 0.92;
+		transform: rotate(-11deg);
+	}
+
+	.pfx-stamp-slam {
+		animation: none;
+	}
+}
+
+@keyframes pfx-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes pfx-fade-out {
+	to {
+		opacity: 0;
+	}
+}

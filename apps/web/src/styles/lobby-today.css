@@ -1,0 +1,194 @@
+/* The home lobby's "Today" list down the left (components/lobby/
+ * lobby-orders.tsx). The lobby itself is lobby.css. */
+
+/* ---------- Today ---------- */
+
+.lb-orders {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	min-height: 0;
+	max-height: 100%;
+	background: var(--rn-stripes), rgba(30, 26, 23, 0.93);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.lb-orders__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 11px 14px 7px;
+	background: #1b1715;
+	/* Inside the panel's rounded top, less its 2px edge. */
+	border-radius: calc(var(--rn-r-surface) - 2px) calc(var(--rn-r-surface) - 2px)
+		0 0;
+	box-shadow: 0 2px 0 #0c0a09;
+}
+
+.lb-orders__head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.lb-orders__list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	align-content: start;
+	min-height: 0;
+	padding: 12px;
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+}
+
+/* The notices are made for a wide page: here each is a narrow card. */
+.lb-orders__list :is(.dd-notice, .bd-notice, .xp-banner) {
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	padding: 10px 12px;
+	margin: 0;
+}
+
+.lb-orders__list :is(.dd-notice, .bd-notice) b {
+	font-size: 19px;
+}
+
+.lb-orders__list :is(.dd-notice__go, .bd-notice__go) {
+	padding: 8px 14px 6px;
+	margin-left: auto;
+}
+
+.lb-orders__list .pl-event {
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	padding: 10px 12px 10px 20px;
+}
+
+.lb-orders__list .pl-event b {
+	display: block;
+}
+
+.lb-orders__list .nt-banner {
+	gap: 8px;
+}
+
+.lb-orders__list .nt-banner__strip {
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	padding: 9px 12px;
+	border-radius: var(--rn-r-surface);
+}
+
+.lb-orders__list .nt-banner__text {
+	flex: 1 1 100%;
+	order: 3;
+}
+
+.lb-block {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+}
+
+.lb-block h3 {
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+	justify-content: space-between;
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.lb-block h3 .rn-textlink {
+	font-size: 15px;
+}
+
+.lb-block .rn-slips {
+	gap: 8px;
+}
+
+.lb-pass p {
+	display: grid;
+	gap: 2px;
+	margin: 0;
+}
+
+.lb-pass p b {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
+.lb-pass p span,
+.lb-pass small {
+	font-size: 12px;
+	color: var(--rn-muted);
+}
+
+/* The match you are in: one red line that opens the live board. */
+.lb-live {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	width: 100%;
+	padding: 10px 12px;
+	font: inherit;
+	color: #fff3e2;
+	text-align: left;
+	cursor: pointer;
+	background: var(--rn-fill-red);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.lb-live > span:nth-child(2) {
+	display: grid;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.lb-live b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.lb-live small {
+	font-size: 12px;
+}
+
+.lb-live__go {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+	.lb-orders__close {
+		display: inline-flex;
+	}
+
+	.lb-orders {
+		box-shadow:
+			var(--rn-panel-lift),
+			0 0 0 100vmax rgba(23, 19, 17, 0.74);
+	}
+}

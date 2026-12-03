@@ -1,0 +1,264 @@
+"use client";
+
+// The Ranking view of the records hub: the points ranking for all time or the
+// season, its top three on the podium, paged 50 at a time.
+
+import type { TimerRanking, TimerRankingRow } from "@renown/game-data";
+import { TIMER_ALL_TIME } from "@renown/game-data";
+import { useState } from "react";
+
+import { CosmeticName, ProfileCard } from "../cosmetics/profile-card";
+import type { CardLook } from "../cosmetics/types";
+import { ShareBar } from "../share-bar";
+import {
+	ordinal,
+	parseTimerRanking,
+	periodLabel,
+	type RecordsRoute,
+	recordsHref,
+} from "../timer-view";
+import { useTimerAnswer } from "../use-timer";
+import { Podium, type PodiumPlace } from "./podium";
+import {
+	Pager,
+	PlaceCoin,
+	RecordsLink,
+	type RecordsShared,
+	RecordsTab,
+	RecordsUnavailable,
+	TierTag,
+} from "./records-parts";
+import { useRowLooks } from "./records-view-looks";
+import { EmptyState, formatNumber, Rule } from "./shared";
+
+const RANKING_PAGE = 50;
+
+export function RankingRow({
+	compact = false,
+	look,
+	mySteamId,
+	row,
+}: {
+	compact?: boolean;
+	/** The merc's cosmetics: small avatar, name in its paint, title. */
+	look?: CardLook;
+	mySteamId: string | null;
+	row: TimerRankingRow;
+}) {
+	return (
+		<RecordsLink
+			className={`rn-row rc-rank ${row.steamId === mySteamId ? "is-you" : ""} ${compact ? "is-compact" : ""}`}
+			href={recordsHref({ kind: "player", steamId: row.steamId })}
+		>
+			<PlaceCoin place={row.place} />
+			<span className="rn-row__name">
+				{look ? <ProfileCard look={look} size="row" /> : row.displayName}
+				<small>
+					<TierTag tierId={row.tierId} />
+					{compact ? null : (
+						<span className="rc-rank__more rc-show-phone">
+							{row.records > 0
+								? `${row.records} record${row.records === 1 ? "" : "s"} · `
+								: ""}
+							{row.runs} board{row.runs === 1 ? "" : "s"}
+						</span>
+					)}
+				</small>
+			</span>
+			<span className="rn-row__value rc-rank__points">
+				{formatNumber(row.points)}
+				<small>pts</small>
+			</span>
+			{compact ? null : (
+				<>
+					<span className="rc-num rc-hide-phone">{row.records}</span>
+					<span className="rc-num rc-hide-phone">{row.runs}</span>
+				</>
+			)}
+		</RecordsLink>
+	);
+}
+
+/** The top three of the points ranking, on the podium. */
+function RankingPodium({
+	lookFor,
+	mySteamId,
+	period,
+	rows,
+}: {
+	lookFor?: (row: TimerRankingRow) => CardLook;
+	mySteamId: string | null;
+	period: string;
+	rows: readonly TimerRankingRow[];
+}) {
+	const places: PodiumPlace[] = rows.map((row) => ({
+		classId: row.classId ?? undefined,
+		steamId: row.steamId,
+		detail: `${row.records > 0 ? `${formatNumber(row.records)} record${row.records === 1 ? "" : "s"} · ` : ""}${formatNumber(row.runs)} board${row.runs === 1 ? "" : "s"}`,
+		href: recordsHref({ kind: "player", steamId: row.steamId }),
+		key: row.steamId,
+		name: lookFor ? <CosmeticName look={lookFor(row)} /> : row.displayName,
+		plainName: row.displayName,
+		unit: "pts",
+		value: formatNumber(row.points),
+		you: row.steamId === mySteamId,
+	}));
+	const line = rows
+		.map((row) => `${ordinal(row.place)} ${row.displayName}`)
+		.join(", ");
+	return (
+		<Podium
+			entries={places}
+			footer={
+				rows.length >= 3 ? (
+					<ShareBar
+						className="pd-share"
+						path="/records"
+						text={`Top 3 in the Renown time trials, ${periodLabel(period).toLowerCase()}: ${line}. Think you can catch them?`}
+						title="Renown records: top 3"
+					/>
+				) : null
+			}
+			link={RecordsLink}
+			openLabel="Post a timed clear to take it"
+		/>
+	);
+}
+
+function RankingRows({
+	loading,
+	mySteamId,
+	onPage,
+	page,
+	period,
+	ranking,
+}: {
+	loading: boolean;
+	mySteamId: string | null;
+	onPage: (page: number) => void;
+	page: number;
+	period: string;
+	ranking: TimerRanking;
+}) {
+	const lookFor = useRowLooks(
+		ranking.you ? [...ranking.rows, ranking.you] : ranking.rows
+	);
+	if (ranking.rows.length === 0) {
+		return (
+			<EmptyState
+				title={`Nobody is ranked for ${periodLabel(period).toLowerCase()} yet`}
+			/>
+		);
+	}
+	const { you } = ranking;
+	const youShown =
+		you !== null && ranking.rows.some((row) => row.steamId === you.steamId);
+	const pages = Math.max(1, Math.ceil(ranking.ranked / RANKING_PAGE));
+	// The first page stands its top three on the podium; the list carries on
+	// from fourth. Places, not the page number, decide, so a page that is
+	// still loading never puts 51st on the podium.
+	const podium = ranking.rows.filter((row) => row.place <= 3).slice(0, 3);
+	const rest = ranking.rows.filter((row) => !podium.includes(row));
+	return (
+		<>
+			{podium.length > 0 ? (
+				<RankingPodium
+					lookFor={lookFor}
+					mySteamId={mySteamId}
+					period={period}
+					rows={podium}
+				/>
+			) : null}
+			{rest.length > 0 ? (
+				<>
+					<div aria-hidden="true" className="rc-colhead rc-rank">
+						<span>Merc</span>
+						<span>Points</span>
+						<span className="rc-hide-phone">Records</span>
+						<span className="rc-hide-phone">Boards</span>
+					</div>
+					<ol className="rn-rows" data-loading={loading} start={rest[0]?.place}>
+						{rest.map((row) => (
+							<li key={row.steamId}>
+								<RankingRow
+									look={lookFor(row)}
+									mySteamId={mySteamId}
+									row={row}
+								/>
+							</li>
+						))}
+					</ol>
+				</>
+			) : null}
+			{you && !youShown ? (
+				<div className="rc-pinned">
+					<p>Your place</p>
+					<RankingRow look={lookFor(you)} mySteamId={mySteamId} row={you} />
+				</div>
+			) : null}
+			<Pager onPage={onPage} page={page} pages={pages} />
+		</>
+	);
+}
+
+export function RankingView({
+	mySteamId,
+	route,
+	shared,
+}: {
+	mySteamId: string | null;
+	route: Extract<RecordsRoute, { kind: "hub" }>;
+	shared: RecordsShared;
+}) {
+	const [page, setPage] = useState(1);
+	const [pageFor, setPageFor] = useState(route.period);
+	if (pageFor !== route.period) {
+		setPageFor(route.period);
+		setPage(1);
+	}
+	const ranking = useTimerAnswer(
+		`/ranking?period=${encodeURIComponent(route.period)}&offset=${(page - 1) * RANKING_PAGE}&limit=${RANKING_PAGE}`,
+		parseTimerRanking
+	);
+	const data = ranking.data ?? ranking.previous;
+	const periods = [TIMER_ALL_TIME, shared.seasonId];
+	return (
+		<section aria-label="Ranking">
+			<Rule
+				note={data ? `${formatNumber(data.ranked)} mercs ranked` : undefined}
+			>
+				Ranking
+			</Rule>
+			<div className="sv-bar">
+				<div aria-label="Period" className="rn-picks" role="tablist">
+					{periods.map((period) => (
+						<RecordsTab
+							href={recordsHref({ ...route, period })}
+							key={period}
+							label={periodLabel(period)}
+							on={route.period === period}
+						/>
+					))}
+				</div>
+			</div>
+			{ranking.status === "loading" && !data ? (
+				<Podium entries={[]} loading />
+			) : null}
+			{ranking.status === "missing" ||
+			ranking.status === "error" ||
+			ranking.status === "offline" ? (
+				<RecordsUnavailable status={ranking.status} />
+			) : null}
+			{data && ranking.status !== "missing" ? (
+				<RankingRows
+					loading={ranking.status === "loading"}
+					mySteamId={mySteamId}
+					onPage={setPage}
+					page={page}
+					period={route.period}
+					ranking={data}
+				/>
+			) : null}
+		</section>
+	);
+}

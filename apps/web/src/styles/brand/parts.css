@@ -1,0 +1,48 @@
+/* ---------- Parts ---------- */
+
+.bk-page {
+	display: grid;
+	gap: clamp(56px, 8vw, 96px);
+	width: var(--bk-col);
+	padding: clamp(32px, 5vw, 56px) 0 64px;
+	margin: 0 auto;
+}
+
+.bk-chapter {
+	display: grid;
+	gap: 24px;
+	scroll-margin-top: 24px;
+}
+
+.bk-chapter__head {
+	display: grid;
+	gap: 6px;
+	max-width: 44em;
+}
+
+.bk-chapter__kicker {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.bk-chapter h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(38px, 5vw, 60px);
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 0 4px 0 #0c0a09;
+}
+
+.bk-chapter__lead {
+	margin: 8px 0 0;
+	font-family: var(--bk-text);
+	font-size: 16px;
+	line-height: 1.55;
+	color: var(--rn-muted);
+}

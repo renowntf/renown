@@ -1,0 +1,118 @@
+/* ---------- Motion off ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-app *,
+	.rn-app *::before,
+	.rn-app *::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+
+	.rn-wire__track {
+		animation: none !important;
+	}
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 1100px) {
+}
+
+@media (max-width: 760px) {
+	.rn-app {
+		font-size: 14px;
+	}
+
+	.rn-logo__kicker {
+		padding: 4px 8px 1px;
+		margin: 0 0 -3px 3px;
+		font-size: 14px;
+	}
+
+	.rn-logo__word {
+		font-size: 42px;
+		-webkit-text-stroke-width: 7px;
+		text-shadow:
+			0 2px 0 #26170e,
+			0 5px 0 #26170e,
+			0 8px 0 rgba(0, 0, 0, 0.45);
+	}
+
+	.rn-chip {
+		padding: 3px;
+	}
+
+	.rn-chip__face {
+		width: 30px;
+		height: 30px;
+	}
+
+	/* The logo fills most of a phone bar, so the chip is the badge alone. */
+	.rn-chip > span:not(.rn-chip__face) {
+		display: none;
+	}
+
+	/* Beside the logo a phone has room for two words, so the label is cut to
+	 * "Sign in". The full name stays in aria-label. */
+	.rn-mast .steam-auth-button {
+		padding: 8px 12px 6px;
+		font-size: 0;
+	}
+
+	.rn-mast .steam-auth-button::after {
+		font-size: 16px;
+		content: "Sign in";
+	}
+
+	.rn-mast__note {
+		display: none;
+	}
+
+	.rn-mast .steam-auth-button svg {
+		display: none;
+	}
+
+	.rn-view {
+		gap: 30px;
+	}
+
+	.rn-brief {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.rn-callout {
+		min-width: 0;
+	}
+
+	.rn-rule {
+		gap: 10px;
+		font-size: 22px;
+	}
+
+	.rn-rule small {
+		font-size: 15px;
+	}
+
+	.rn-row {
+		gap: 10px;
+		padding: 9px 12px 8px;
+	}
+
+	.rn-row__name {
+		font-size: 18px;
+	}
+
+	.rn-row__value {
+		font-size: 17px;
+	}
+
+	.rn-btn--xl {
+		font-size: 46px;
+	}
+
+	.rn-panel {
+		padding: 18px 16px;
+	}
+}

@@ -1,0 +1,57 @@
+/* ---------- The icon in flight, and the stand-in backpack ---------- */
+
+.pfx-flyer {
+	position: fixed;
+	top: 0;
+	left: 0;
+	visibility: hidden;
+	object-fit: contain;
+	filter: var(--rn-lift-3);
+	will-change: transform;
+}
+
+.pfx-flyer.is-flying {
+	visibility: visible;
+}
+
+/* Shown only when no backpack tab is on screen to fly into. */
+.pfx-bag {
+	position: fixed;
+	top: max(16px, env(safe-area-inset-top));
+	right: 16px;
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	color: var(--rn-coin-glyph);
+	background: var(--rn-coin);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 4px var(--rn-coin-ring),
+		var(--rn-drop-3-45);
+	animation: pfx-bag-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.pfx-bag svg {
+	width: 56%;
+	height: 56%;
+	fill: currentColor;
+}
+
+.pfx[data-phase="out"] .pfx-bag {
+	animation: pfx-bag-out 240ms ease-in both;
+}
+
+@keyframes pfx-bag-in {
+	from {
+		opacity: 0;
+		transform: scale(0.4);
+	}
+}
+
+@keyframes pfx-bag-out {
+	to {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}

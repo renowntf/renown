@@ -15,6 +15,25 @@ export const env = createEnv({
 		BETTER_AUTH_URL: z.url(),
 		CORS_ORIGIN: z.url(),
 		DATABASE_URL: z.string().min(1),
+		// The Discord bot (apps/server/src/discord). Off while the application
+		// id or public key is unset. The public key checks Discord's request
+		// signatures. The bot token is only for registering the slash commands
+		// (register-commands.ts): never logged, never in an answer.
+		DISCORD_APPLICATION_ID: z
+			.string()
+			.regex(/^[0-9]{15,21}$/)
+			.optional(),
+		DISCORD_BOT_TOKEN: z.string().min(50).optional(),
+		// Optional: register the commands in one server only (they update at
+		// once there; global commands can take up to an hour).
+		DISCORD_GUILD_ID: z
+			.string()
+			.regex(/^[0-9]{15,21}$/)
+			.optional(),
+		DISCORD_PUBLIC_KEY: z
+			.string()
+			.regex(/^[0-9a-fA-F]{64}$/)
+			.optional(),
 		NODE_ENV: z
 			.enum(["development", "production", "test"])
 			.default("development"),
@@ -34,6 +53,11 @@ export const env = createEnv({
 		// wakes sleeping servers on Alchemy Game Cloud and needs
 		// ALCHEMY_API_KEY and RENOWN_FLEET_SERVERS.
 		RENOWN_FLEET: z.enum(["off", "simulated", "alchemy"]).default("off"),
+		// Free-for-all Expeditions: `on` keeps every server of the
+		// expeditions pool awake around the clock, so a join from the TF2
+		// server browser always finds it up (billed every hour). `off` (the
+		// default) lets them sleep when empty; the site's Join now wakes one.
+		RENOWN_EXPEDITION_ALWAYS_ON: z.enum(["on", "off"]).default("off"),
 		// How many servers the queue starts in a day for all players together.
 		// Every start is billed for at least an hour. 0 starts none.
 		RENOWN_FLEET_DAILY_WAKES: z.coerce

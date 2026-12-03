@@ -1,0 +1,279 @@
+import {
+	COSMETIC_CATALOG,
+	type CosmeticEarnRule,
+	type CosmeticItem,
+	cosmeticEarnRule,
+	weaponRankKey,
+} from "@renown/game-data";
+import type { Db } from "mongodb";
+import { ACHIEVEMENT_COINS } from "./achievement-store";
+import { REWARD_GRANTS } from "./birthday-store";
+import { COLLECTOR_MILESTONES_COLLECTION } from "./collector-store";
+import type { StoredServerProgress } from "./domain";
+import { isRecord, whole } from "./lib/stored-values";
+import { CLASS_MASTERY_RANKS } from "./mastery-store";
+import {
+	COSMETIC_WALLETS,
+	ensureWallet,
+	readWallet,
+	type StoredWallet,
+} from "./metal-store";
+import { readEarlyRewardsOf } from "./recruit-drive";
+import { WEAPON_MASTERY_COLLECTION } from "./weapon-mastery-store";
+
+export const RUN_SESSIONS = "renown_run_sessions";
+const SERVER_PROGRESS = "renown_server_progress";
+
+/** Most rows read for one merc from each source. */
+const ROW_LIMIT = 200;
+
+/** What a refused buy or equip answers, as the site's mock does. */
+export type CosmeticRefusal = { error: string; status: 400 | 403 | 404 | 409 };
+
+// Earned items ---------------------------------------------------------------
+
+/** The facts the earn rules read, each loaded once and only when needed. */
+class EarnFacts {
+	private readonly cache = new Map<string, Promise<unknown>>();
+
+	constructor(
+		private readonly db: Db,
+		private readonly steamId: string,
+		private readonly now: Date
+	) {}
+
+	private once<T>(name: string, load: () => Promise<T>): Promise<T> {
+		let found = this.cache.get(name) as Promise<T> | undefined;
+		if (!found) {
+			found = load();
+			this.cache.set(name, found);
+		}
+		return found;
+	}
+
+	private rows(collection: string, filter: Record<string, unknown> = {}) {
+		return this.db
+			.collection(collection)
+			.find({ steamId: this.steamId, ...filter })
+			.limit(ROW_LIMIT)
+			.toArray() as Promise<Record<string, unknown>[]>;
+	}
+
+	progress(): Promise<StoredServerProgress[]> {
+		return this.once(
+			"progress",
+			() => this.rows(SERVER_PROGRESS) as Promise<StoredServerProgress[]>
+		);
+	}
+
+	masteryRanks(): Promise<Record<string, unknown>[]> {
+		return this.once("mastery", () => this.rows(CLASS_MASTERY_RANKS));
+	}
+
+	/** The weapon mastery rank keys held ("weapon:scattergun:5"). */
+	weaponRanks(): Promise<Set<string>> {
+		return this.once("weapons", async () => {
+			const doc = await this.db
+				.collection<{ _id: string; paid?: unknown }>(WEAPON_MASTERY_COLLECTION)
+				.findOne({ _id: this.steamId });
+			return new Set(
+				Array.isArray(doc?.paid)
+					? doc.paid.filter((key): key is string => typeof key === "string")
+					: []
+			);
+		});
+	}
+
+	collectorLevel(): Promise<number> {
+		return this.once("collector", async () =>
+			Math.max(
+				0,
+				...(await this.rows(COLLECTOR_MILESTONES_COLLECTION)).map((row) =>
+					whole(row.level)
+				)
+			)
+		);
+	}
+
+	coins(): Promise<Record<string, unknown>[]> {
+		return this.once("coins", () => this.rows(ACHIEVEMENT_COINS));
+	}
+
+	grantedItems(): Promise<Set<string>> {
+		return this.once(
+			"grants",
+			async () =>
+				new Set(
+					(await this.rows(REWARD_GRANTS)).flatMap((row) =>
+						typeof row.itemId === "string" ? [row.itemId] : []
+					)
+				)
+		);
+	}
+
+	driveRewards(): Promise<Set<string>> {
+		return this.once(
+			"drive",
+			async () =>
+				new Set(
+					(
+						await readEarlyRewardsOf(this.db, this.steamId, this.now.getTime())
+					).map((reward) => reward.id)
+				)
+		);
+	}
+
+	completedContracts(): Promise<Set<string>> {
+		return this.once("contracts", async () => {
+			const done = new Set<string>();
+			for (const row of await this.progress()) {
+				for (const contract of Array.isArray(row.contracts)
+					? row.contracts
+					: []) {
+					if (
+						isRecord(contract) &&
+						contract.completed === true &&
+						typeof contract.id === "string"
+					) {
+						done.add(contract.id);
+					}
+				}
+			}
+			return done;
+		});
+	}
+
+	async stat(key: string): Promise<number> {
+		return Math.max(
+			0,
+			...(await this.progress()).map((row) =>
+				whole(isRecord(row.stats) ? row.stats[key] : 0)
+			)
+		);
+	}
+
+	async xp(key: string, seasonNumber?: number): Promise<number> {
+		return Math.max(
+			0,
+			...(await this.progress())
+				.filter(
+					(row) =>
+						seasonNumber === undefined ||
+						(row.seasonNumber ?? 0) === seasonNumber
+				)
+				.map((row) => whole(isRecord(row.xp) ? row.xp[key] : 0))
+		);
+	}
+
+	async playedSeason(seasonNumber: number): Promise<boolean> {
+		return (await this.progress()).some(
+			(row) => (row.seasonNumber ?? 0) === seasonNumber
+		);
+	}
+
+	async missionClear(stars: number, playlist?: string): Promise<boolean> {
+		const count = await this.db.collection(RUN_SESSIONS).countDocuments({
+			completed: true,
+			stars: { $gte: stars },
+			steamId: this.steamId,
+			...(playlist ? { playlistId: playlist } : {}),
+		});
+		return count > 0;
+	}
+}
+
+/** True when the merc's facts meet an earn rule. Unread rules are false. */
+async function ruleMet(
+	rule: CosmeticEarnRule,
+	facts: EarnFacts
+): Promise<boolean> {
+	switch (rule.type) {
+		case "classMastery":
+			return (await facts.masteryRanks()).some(
+				(row) => row.classId === rule.class && whole(row.rank) >= rule.rank
+			);
+		case "weaponMastery":
+			return (await facts.weaponRanks()).has(
+				weaponRankKey(rule.weapon, rule.rank)
+			);
+		case "collectorLevel":
+			return (await facts.collectorLevel()) >= rule.level;
+		case "achievement":
+			return (await facts.coins()).some(
+				(row) =>
+					row.achievementId === rule.achievementId &&
+					typeof row.tier === "number" &&
+					row.tier >= rule.tier
+			);
+		case "contract":
+			return (await facts.completedContracts()).has(rule.contractId);
+		case "rewardGrant":
+			return (await facts.grantedItems()).has(rule.itemId);
+		case "recruitDrive":
+			return (await facts.driveRewards()).has(rule.reward);
+		case "stat":
+			return (await facts.stat(rule.stat)) >= rule.count;
+		case "careerLevel":
+			return (await facts.xp("careerLevel")) >= rule.level;
+		case "seasonLevel":
+			return (
+				(await facts.xp("seasonPassLevel", rule.seasonNumber)) >= rule.level
+			);
+		case "missionClear":
+			return facts.missionClear(rule.stars, rule.playlist);
+		case "playedSeason":
+			return facts.playedSeason(rule.seasonNumber);
+		case "anyOf":
+			for (const inner of rule.rules) {
+				if (await ruleMet(inner, facts)) {
+					return true;
+				}
+			}
+			return false;
+		default:
+			return false;
+	}
+}
+
+/**
+ * Every item play pays, with its rule: the earned items, and the items on
+ * the shelf that play pays too (killstreak sheens, Australium weapons).
+ */
+const EARNED_ITEMS: readonly { item: CosmeticItem; rule: CosmeticEarnRule }[] =
+	COSMETIC_CATALOG.flatMap((item) => {
+		const rule = cosmeticEarnRule(item);
+		return rule ? [{ item, rule }] : [];
+	});
+
+/**
+ * Grants every earned item the merc now meets the rule of and does not own
+ * yet. Returns the ids granted by this call. Items are only added, never
+ * taken away.
+ */
+export async function grantEarnedCosmetics(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<string[]> {
+	const wallet = await readWallet(db, steamId);
+	const owned = new Set(wallet?.owned ?? []);
+	const facts = new EarnFacts(db, steamId, now);
+	const due: string[] = [];
+	for (const { item, rule } of EARNED_ITEMS) {
+		if (!owned.has(item.id) && (await ruleMet(rule, facts))) {
+			due.push(item.id);
+		}
+	}
+	if (due.length === 0) {
+		return [];
+	}
+	await ensureWallet(db, steamId, now);
+	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
+	for (const id of due) {
+		await wallets.updateOne(
+			{ _id: steamId },
+			{ $addToSet: { owned: id }, $set: { updatedAt: now } }
+		);
+	}
+	return due;
+}

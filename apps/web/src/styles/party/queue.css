@@ -1,0 +1,168 @@
+/* ---------- The queue, where the Play button was ---------- */
+
+/* The column may not grow past the card for a long mission name. */
+.pl-go.pt-queue {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.pt-stage {
+	display: grid;
+	gap: 5px;
+	justify-items: center;
+	width: 100%;
+	min-width: 0;
+	padding: 14px 12px 12px;
+	color: var(--rn-ink);
+	text-align: center;
+	background: #fbf4df;
+	border: 2px dashed rgba(42, 39, 37, 0.45);
+	border-radius: var(--rn-r-label);
+}
+
+.pt-stage > b {
+	max-width: 100%;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+	/* A long mission name such as CTRL+ALT+DESTRUCTION has no space to wrap at. */
+	overflow-wrap: anywhere;
+}
+
+.pt-stage.is-ready > b {
+	color: var(--rn-green-dark);
+}
+
+/* While the queue works, a scan bar runs along the foot of the slip. */
+.pt-stage {
+	position: relative;
+	overflow: hidden;
+}
+
+.pt-stage:not(.is-ready)::after {
+	position: absolute;
+	bottom: 0;
+	left: -35%;
+	width: 35%;
+	height: 4px;
+	content: "";
+	background: var(--rn-orange);
+	animation: pt-scan 1.8s ease-in-out infinite;
+}
+
+/* Ready: the slip lights up green, once. */
+.pt-stage.is-ready {
+	border-color: var(--rn-green-dark);
+	animation: pt-ready 700ms ease-out;
+}
+
+@keyframes pt-scan {
+	to {
+		left: 100%;
+	}
+}
+
+@keyframes pt-ready {
+	0% {
+		box-shadow: 0 0 0 0 rgba(127, 166, 69, 0.8);
+	}
+	100% {
+		box-shadow: 0 0 0 16px rgba(127, 166, 69, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pt-stage::after,
+	.pt-stage.is-ready {
+		animation: none !important;
+	}
+}
+
+.pt-stage > span {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-stage > small {
+	font-size: 12.5px;
+	color: var(--rn-ink-soft);
+}
+
+/* Four lamps, lit one after the other as the queue gets further. */
+.pt-lamps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	justify-content: center;
+	padding: 0;
+	margin: 6px 0 0;
+	list-style: none;
+}
+
+.pt-lamps li {
+	padding: 5px 9px 3px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	background: #d8cdb2;
+	border-radius: var(--rn-r-label);
+}
+
+.pt-lamps li.is-done {
+	color: var(--rn-cream);
+	background: var(--rn-tan-dark);
+}
+
+.pt-lamps li.is-on {
+	color: #fff3e2;
+	background: var(--rn-red);
+	animation: pt-lamp 1.4s ease-in-out infinite;
+}
+
+.pt-stage.is-ready .pt-lamps li.is-on {
+	background: var(--rn-green-dark);
+	animation: none;
+}
+
+@keyframes pt-lamp {
+	50% {
+		filter: brightness(1.25);
+	}
+}
+
+.pt-join {
+	animation: pt-join 1.6s ease-in-out infinite;
+}
+
+/* Back to the team: the held slot comes first, a new game below it. */
+.pt-rejoin__or {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	width: 100%;
+	margin: 4px 0 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-rejoin__or::before,
+.pt-rejoin__or::after {
+	flex: 1;
+	height: 2px;
+	content: "";
+	background: rgba(42, 39, 37, 0.25);
+}
+
+@keyframes pt-join {
+	50% {
+		filter: brightness(1.12);
+	}
+}

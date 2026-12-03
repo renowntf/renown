@@ -6,8 +6,10 @@ import {
 	achievementCoinKey,
 	achievementProgress,
 	achievementStrike,
+	achievementTierXp,
 	coinsToStrike,
 	compareCoins,
+	DEFAULT_TUNABLES,
 	EMPTY_ACHIEVEMENT_NUMBERS,
 	getCasualProgression,
 	isAchievementCoin,
@@ -18,6 +20,7 @@ import {
 	type StatKey,
 	type StruckCoin,
 	stockMissionCounts,
+	type TunableValues,
 } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
@@ -28,7 +31,9 @@ import {
 	SERVER_STAT_KEYS,
 	type StoredServerProgress,
 } from "./domain";
-import { ROBOT_LOG, upsertOnce } from "./robot-log-store";
+import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { isRecord } from "./lib/stored-values";
+import { ROBOT_LOG } from "./robot-log-store";
 import { Database } from "./services/database";
 
 // Achievements: coins a merc strikes in four metals. The catalog and the
@@ -108,10 +113,6 @@ export function achievementContractRules(
 		}
 	}
 	return { missionOf, seasonIds };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** The ids of the contracts one progress row reports as completed. */
@@ -269,7 +270,9 @@ export async function strikeAchievementCoins(
 	db: Db,
 	merc: { serverId: string; steamId: string },
 	rules: AchievementContractRules,
-	now: Date
+	now: Date,
+	/** Admin's tunables: the XP of each metal. */
+	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<AchievementStrike[]> {
 	const { serverId, steamId } = merc;
 	const [numbers, coins] = await Promise.all([
@@ -288,24 +291,16 @@ export async function strikeAchievementCoins(
 	);
 	await Promise.all(
 		fresh.map((coin) =>
-			upsertOnce(() =>
-				collection.updateOne(
-					{ _id: coinId(coin) },
-					{
-						$setOnInsert: {
-							achievementId: coin.achievementId,
-							announcedAt: null,
-							announcedBy: null,
-							steamId,
-							struckAt: now,
-							tier: coin.tier,
-							value: coin.value,
-							xp: 0,
-						},
-					},
-					{ upsert: true }
-				)
-			)
+			insertOnce(collection, coinId(coin), {
+				achievementId: coin.achievementId,
+				announcedAt: null,
+				announcedBy: null,
+				steamId,
+				struckAt: now,
+				tier: coin.tier,
+				value: coin.value,
+				xp: 0,
+			})
 		)
 	);
 
@@ -314,16 +309,20 @@ export async function strikeAchievementCoins(
 		.slice(0, ACHIEVEMENT_NEWS_MAX);
 	const strikes: AchievementStrike[] = [];
 	for (const coin of waiting) {
-		const news = achievementStrike(coin.achievementId, coin.tier);
-		if (!news) {
+		const struck = achievementStrike(coin.achievementId, coin.tier);
+		if (!struck) {
 			continue;
 		}
+		const news = {
+			...struck,
+			xp: achievementTierXp(coin.tier, values) ?? struck.xp,
+		};
 		// Only the call that flips `announcedAt` hands the coin out.
-		const claimed = await collection.updateOne(
-			{ _id: coinId(coin), announcedAt: null },
-			{ $set: { announcedAt: now, announcedBy: serverId, xp: news.xp } }
-		);
-		if (claimed.modifiedCount === 1) {
+		if (
+			await announceOnce(collection, coinId(coin), now, serverId, {
+				xp: news.xp,
+			})
+		) {
 			strikes.push(news);
 		}
 	}

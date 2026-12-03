@@ -1,0 +1,162 @@
+/* ---------- Header ---------- */
+
+.bk-hero {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	min-height: min(78vh, 720px);
+	overflow: hidden;
+	isolation: isolate;
+}
+
+.bk-hero__art {
+	z-index: -2;
+	object-fit: cover;
+	object-position: 50% 60%;
+}
+
+.bk-hero::after {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+	background:
+		radial-gradient(60% 55% at 50% 42%, #1b171566, #0000 70%),
+		linear-gradient(#1b171500 40%, #1b1715cc 78%, #1b1715);
+}
+
+.bk-hero__back {
+	justify-self: start;
+	padding: 9px 16px 6px;
+	margin: 18px var(--rn-gutter) 0;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-decoration: none;
+	background: rgba(27, 23, 21, 0.72);
+	border-radius: var(--rn-r-control);
+	transition: background 0.12s;
+}
+
+.bk-hero__back:hover {
+	background: rgba(27, 23, 21, 0.92);
+}
+
+.bk-hero__back::before {
+	content: "‹ ";
+}
+
+.bk-hero__body {
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	padding: 24px 20px 32px;
+	text-align: center;
+}
+
+.bk-hero__logo {
+	width: min(560px, 86vw);
+	height: auto;
+	filter: drop-shadow(0 6px 0 rgba(12, 10, 9, 0.45));
+}
+
+.bk-hero__kicker {
+	padding: 6px 14px 3px;
+	margin: 22px 0 0;
+	font-family: var(--rn-display);
+	font-size: clamp(14px, 1.5vw, 18px);
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red);
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 3px 0 rgba(12, 10, 9, 0.6);
+	rotate: -1.5deg;
+}
+
+.bk-hero h1 {
+	margin: 12px 0 0;
+	font-family: var(--rn-display);
+	font-size: clamp(56px, 9vw, 112px);
+	font-weight: 400;
+	line-height: 0.9;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow:
+		0 5px 0 #26170e,
+		0 9px 18px rgba(0, 0, 0, 0.45);
+}
+
+.bk-hero__lead {
+	max-width: 34em;
+	margin: 18px 0 0;
+	font-family: var(--bk-text);
+	font-size: clamp(15px, 1.4vw, 18px);
+	line-height: 1.5;
+	color: #f3ead6;
+	text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.bk-hero__actions {
+	margin-top: 26px;
+}
+
+.bk-hero__actions small {
+	font-family: var(--bk-text);
+	font-size: 12px;
+	text-transform: none;
+	opacity: 0.9;
+}
+
+/* The chapters as a row of tan tabs along the foot of the painting. */
+.bk-hero__nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: center;
+	padding: 0 20px 26px;
+}
+
+.bk-hero__nav a {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	padding: 8px 14px 6px 8px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	text-decoration: none;
+	background: var(--rn-fill-tan);
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		var(--rn-bevel),
+		0 3px 0 #0c0a09;
+	transition:
+		translate 0.12s,
+		box-shadow 0.12s;
+}
+
+.bk-hero__nav a:hover {
+	translate: 0 -2px;
+}
+
+.bk-hero__nav a:active {
+	box-shadow:
+		var(--rn-bevel),
+		0 1px 0 #0c0a09;
+	translate: 0 2px;
+}
+
+.bk-hero__nav b {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding-top: 2px;
+	font-weight: 400;
+	color: #fff3e2;
+	background: var(--rn-red);
+	border-radius: 50%;
+}

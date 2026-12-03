@@ -1,0 +1,244 @@
+import { isLevelClass } from "@renown/game-data";
+
+import { isBoardId } from "./commands";
+import type { BoardQuery } from "./data";
+import {
+	callerOf,
+	type Interaction,
+	type InteractionResponse,
+	InteractionType,
+	optionsOf,
+	ResponseType,
+} from "./discord-api";
+import {
+	boardEmbed,
+	classStatsEmbed,
+	liveEmbed,
+	noticeEmbed,
+	playlistEmbeds,
+	profileEmbed,
+	rankEmbed,
+	statsEmbed,
+} from "./embeds";
+import {
+	equipAutocomplete,
+	equipCommand,
+	lockerCommand,
+	unequipCommand,
+} from "./locker-handlers";
+import { resolvePlayer } from "./player";
+import {
+	type BotContext,
+	LINK_SOON,
+	refusal,
+	reply,
+	UNAVAILABLE,
+} from "./reply";
+
+// One handler per slash command, and the dispatcher the interactions route
+// calls once a request is verified. Handlers read through the data port only,
+// so the tests run them on fake data.
+
+export type { BotContext } from "./reply";
+
+type Handler = (
+	interaction: Interaction,
+	ctx: BotContext
+) => Promise<InteractionResponse>;
+
+/** The merc the `player` option names, or the refusal to answer with. */
+async function playerOf(interaction: Interaction, ctx: BotContext) {
+	return resolvePlayer(
+		ctx.data,
+		optionsOf(interaction).player,
+		callerOf(interaction)?.id ?? null
+	);
+}
+
+const rank: Handler = async (interaction, ctx) => {
+	const resolved = await playerOf(interaction, ctx);
+	if (!resolved.ok) {
+		return refusal(resolved.message);
+	}
+	const answer = await ctx.data.rank(resolved.merc);
+	return answer
+		? reply([rankEmbed(answer, ctx.siteUrl)])
+		: refusal(UNAVAILABLE);
+};
+
+const ID_PATTERNS = {
+	country: /^[A-Za-z]{2}$/,
+	map: /^[a-z0-9_]{1,64}$/,
+	mission: /^[A-Za-z0-9_.-]{1,96}$/,
+	weapon: /^[a-z0-9-]{1,64}$/,
+} as const;
+
+/** The board query from the options, or the line that says what is missing. */
+export function boardQueryOf(
+	options: Record<string, string | number | boolean>
+): BoardQuery | string {
+	const board = options.board ?? "season";
+	if (!isBoardId(board)) {
+		return "No such board.";
+	}
+	const text = (name: string) => {
+		const value = options[name];
+		return typeof value === "string" && value.trim() ? value.trim() : undefined;
+	};
+	const country = text("country");
+	const classId = text("class")?.toLowerCase();
+	const weaponId = text("weapon")?.toLowerCase();
+	const missionId = text("mission");
+	const mapId = text("map")?.toLowerCase();
+	if (country && !ID_PATTERNS.country.test(country)) {
+		return "A country is two letters, such as SG or DE.";
+	}
+	if (classId && !isLevelClass(classId)) {
+		return "No such class.";
+	}
+	if (weaponId && !ID_PATTERNS.weapon.test(weaponId)) {
+		return "A weapon is its id, such as rocket-launcher.";
+	}
+	if (missionId && !ID_PATTERNS.mission.test(missionId)) {
+		return "A mission is its id, such as mvm_decoy_advanced.";
+	}
+	if (mapId && !ID_PATTERNS.map.test(mapId)) {
+		return "A map is its file name, such as mvm_decoy.";
+	}
+	if ((board === "class" || board === "quartermaster") && !classId) {
+		return "Pick a class for this board.";
+	}
+	if (board === "weapon" && !weaponId) {
+		return "Name a weapon for this board.";
+	}
+	if (board === "clear" && !missionId) {
+		return "Name a mission for timed clears.";
+	}
+	if (board === "map" && !mapId) {
+		return "Name a map for this board.";
+	}
+	return {
+		board,
+		...(country ? { country: country.toUpperCase() } : {}),
+		...(classId && (board === "class" || board === "quartermaster")
+			? { classId }
+			: {}),
+		...(weaponId && board === "weapon" ? { weaponId } : {}),
+		...(missionId && board === "clear" ? { missionId } : {}),
+		...(mapId && (board === "map" || board === "mission") ? { mapId } : {}),
+	};
+}
+
+const leaderboard: Handler = async (interaction, ctx) => {
+	const query = boardQueryOf(optionsOf(interaction));
+	if (typeof query === "string") {
+		return refusal(query);
+	}
+	const answer = await ctx.data.board(query);
+	if (answer.kind === "closed") {
+		return refusal(answer.reason);
+	}
+	if (answer.kind === "unavailable") {
+		return refusal(UNAVAILABLE);
+	}
+	return reply([boardEmbed(query, answer.title, answer.rows, ctx.siteUrl)]);
+};
+
+const profile: Handler = async (interaction, ctx) => {
+	const resolved = await playerOf(interaction, ctx);
+	if (!resolved.ok) {
+		return refusal(resolved.message);
+	}
+	const answer = await ctx.data.profile(resolved.merc);
+	return answer
+		? reply([profileEmbed(answer, ctx.siteUrl)])
+		: refusal(UNAVAILABLE);
+};
+
+const stats: Handler = async (interaction, ctx) => {
+	const classId = optionsOf(interaction).class;
+	if (classId !== undefined && !isLevelClass(classId)) {
+		return refusal("No such class.");
+	}
+	const resolved = await playerOf(interaction, ctx);
+	if (!resolved.ok) {
+		return refusal(resolved.message);
+	}
+	if (classId !== undefined) {
+		const line = await ctx.data.classStats(resolved.merc, classId);
+		return line
+			? reply([classStatsEmbed(line, ctx.siteUrl)])
+			: refusal(UNAVAILABLE);
+	}
+	const answer = await ctx.data.stats(resolved.merc);
+	return answer
+		? reply([statsEmbed(answer, ctx.siteUrl)])
+		: refusal(UNAVAILABLE);
+};
+
+const live: Handler = async (_interaction, ctx) => {
+	const servers = await ctx.data.live();
+	return servers ? reply([liveEmbed(servers, ctx.siteUrl)]) : refusal(UNAVAILABLE);
+};
+
+const playlist: Handler = async (_interaction, ctx) => {
+	const states = await ctx.data.playlists();
+	return states
+		? reply(playlistEmbeds(states, ctx.siteUrl))
+		: refusal(UNAVAILABLE);
+};
+
+// The link flow is the security builder's (signature check, one-time code,
+// storage). Until it lands both commands only say it opens soon.
+const linkSoon: Handler = async () => refusal(LINK_SOON);
+
+export const HANDLERS: Readonly<Record<string, Handler>> = {
+	equip: equipCommand,
+	leaderboard,
+	link: linkSoon,
+	live,
+	locker: lockerCommand,
+	playlist,
+	profile,
+	rank,
+	stats,
+	unequip: unequipCommand,
+	unlink: linkSoon,
+};
+
+/**
+ * Answers one VERIFIED interaction. The route must check Discord's signature
+ * before it calls this; nothing here trusts the caller's identity otherwise.
+ */
+export async function handleInteraction(
+	interaction: Interaction,
+	ctx: BotContext
+): Promise<InteractionResponse> {
+	if (interaction.type === InteractionType.Ping) {
+		return { type: ResponseType.Pong };
+	}
+	const name = interaction.data?.name ?? "";
+	if (interaction.type === InteractionType.Autocomplete) {
+		return name === "equip"
+			? await equipAutocomplete(interaction, ctx).catch(() => ({
+					data: { choices: [] },
+					type: ResponseType.AutocompleteResult,
+				}))
+			: { data: { choices: [] }, type: ResponseType.AutocompleteResult };
+	}
+	const handler =
+		interaction.type === InteractionType.ApplicationCommand &&
+		Object.hasOwn(HANDLERS, name)
+			? HANDLERS[name]
+			: undefined;
+	if (!handler) {
+		return reply([noticeEmbed("Renown does not know that command.")], {
+			ephemeral: true,
+		});
+	}
+	try {
+		return await handler(interaction, ctx);
+	} catch {
+		return refusal(UNAVAILABLE);
+	}
+}

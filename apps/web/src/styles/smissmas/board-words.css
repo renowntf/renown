@@ -1,0 +1,50 @@
+/* Words drawn inside the Smissmas art. */
+.xm-stamp__word {
+	font-family: var(--rn-display);
+	letter-spacing: 0.04em;
+}
+
+.xm-stamp {
+	overflow: visible;
+}
+
+@media (max-width: 640px) {
+	.xm-board__head {
+		grid-template-columns: auto minmax(0, 1fr);
+		padding-bottom: 34px;
+	}
+
+	/* The header's season tag sits just above on a phone. */
+	.xm-board__kicker {
+		display: none;
+	}
+
+	/* Tree and gifts stand in the corner beside the count. */
+	.xm-board__head > .xm-board__gifts {
+		position: absolute;
+		right: 14px;
+		bottom: 22px;
+		width: 92px;
+		height: 74px;
+		margin: 0;
+	}
+
+	.xm-board__count {
+		display: flex;
+		grid-column: 1 / -1;
+		gap: 8px;
+		align-items: baseline;
+		justify-self: start;
+		rotate: -2deg;
+	}
+
+	.xm-board__count b {
+		display: inline;
+		font-size: 28px;
+	}
+
+	.xm-board__hat {
+		width: 56px;
+		height: 56px;
+	}
+}

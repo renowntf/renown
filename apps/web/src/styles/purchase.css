@@ -1,0 +1,20 @@
+/* ==========================================================================
+ * Purchase receipt: what every buy on the site does once the server says yes.
+ *
+ * A Mann Co. till slip feeds out of the button that was pressed, in short
+ * jerks like a till printer, and tears off. A rubber stamp slams PAID on it,
+ * the item icon arcs into the backpack (or the loadout), and the balance
+ * counts down. A refused buy shakes the button instead.
+ *
+ * The component is components/purchase/purchase-receipt.tsx. Times here
+ * match the timeline there (TIMES): change both together.
+ * ========================================================================== */
+
+/* The sections, in cascade order (one partial each in purchase/). */
+@import "./purchase/feed.css";
+@import "./purchase/slip.css";
+@import "./purchase/stamp.css";
+@import "./purchase/slip-motion.css";
+@import "./purchase/flight.css";
+@import "./purchase/success-and-phones.css";
+@import "./purchase/less-motion.css";

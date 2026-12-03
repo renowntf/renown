@@ -1,0 +1,162 @@
+/* Frames */
+
+.cos-av[data-frame="hazard"] .cos-av__frame {
+	--w: max(3px, calc(var(--s) * 0.07));
+	background: repeating-linear-gradient(
+		-45deg,
+		#f2c230 0 var(--w),
+		#1d1a17 var(--w) calc(var(--w) * 2)
+	);
+	box-shadow:
+		inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+		var(--rn-drop-2-50);
+}
+
+.cos-av[data-frame="stamp"] .cos-av__frame {
+	--hole: max(1.6px, calc(var(--s) * 0.032));
+	--step: calc(var(--hole) * 3.2);
+	padding: calc(var(--hole) * 2.6);
+	background: none;
+	border-radius: 0;
+	box-shadow: none;
+	filter: var(--rn-lift-2);
+}
+
+.cos-av[data-frame="stamp"] .cos-av__frame::before {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	content: "";
+	background: var(--rn-paper, #f3e9cf);
+	/* Holes centred on the outer edge: the perforation. The inner holes sit
+	   under the picture. */
+	-webkit-mask:
+		radial-gradient(
+			circle at center,
+			transparent var(--hole),
+			#000 calc(var(--hole) + 0.5px)
+		)
+		calc(var(--step) / -2) calc(var(--step) / -2) / var(--step) var(--step);
+	mask:
+		radial-gradient(
+			circle at center,
+			transparent var(--hole),
+			#000 calc(var(--hole) + 0.5px)
+		)
+		calc(var(--step) / -2) calc(var(--step) / -2) / var(--step) var(--step);
+}
+
+.cos-av[data-frame="stamp"] .cos-av__pic {
+	border-radius: 1px;
+}
+
+/* The Mann Co. postmark, on cards only. */
+.cos-card--card .cos-av[data-frame="stamp"] .cos-av__frame::after,
+.cos-card--hero .cos-av[data-frame="stamp"] .cos-av__frame::after {
+	position: absolute;
+	right: -10%;
+	bottom: 6%;
+	display: grid;
+	place-items: center;
+	width: 42%;
+	aspect-ratio: 1;
+	font-family: var(--rn-display);
+	font-size: calc(var(--s) * 0.075);
+	line-height: 1;
+	color: rgba(184, 56, 59, 0.9);
+	text-align: center;
+	text-transform: uppercase;
+	content: "Mann Co.";
+	border: 2px solid rgba(184, 56, 59, 0.85);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 2px rgba(184, 56, 59, 0.3);
+	transform: rotate(-16deg);
+}
+
+.cos-av[data-frame="blueprint"] .cos-av__frame {
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px) 0 0 / 5px 5px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px) 0 0 /
+		5px 5px,
+		#2d5f86;
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+		var(--rn-drop-2-50);
+}
+
+.cos-av[data-frame="red-dossier"] .cos-av__frame {
+	background: var(--rn-grain), linear-gradient(#ad463b, #842e27);
+	border-radius: 0 10% 10% 10%;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.25),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+		var(--rn-drop-2-50);
+}
+
+/* The folder tab. */
+.cos-av[data-frame="red-dossier"] .cos-av__frame::before {
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	width: 38%;
+	height: 13%;
+	content: "";
+	background: #ad463b;
+	border-radius: 4px 4px 0 0;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.cos-av[data-frame="australium"] .cos-av__frame {
+	background:
+		linear-gradient(
+			135deg,
+			#fff0b5 0%,
+			#e7b53b 22%,
+			#a97a1f 46%,
+			#f6d681 64%,
+			#e7b53b 80%,
+			#8a5f12 100%
+		)
+		0 0 / 220% 220%;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.6),
+		inset 0 -2px 0 rgba(80, 50, 5, 0.45),
+		var(--rn-drop-2-50);
+}
+
+.cos-card--card .cos-av[data-frame="australium"] .cos-av__frame,
+.cos-card--hero .cos-av[data-frame="australium"] .cos-av__frame {
+	animation: cos-gold 7s ease-in-out infinite alternate;
+}
+
+.cos-av[data-frame="merasmus"] .cos-av__frame {
+	background: linear-gradient(#24463a, #142a22);
+	box-shadow:
+		inset 0 0 0 1px #38f3ab,
+		var(--rn-drop-2-50);
+}
+
+.cos-av__arcane {
+	position: absolute;
+	inset: -22%;
+	z-index: 1;
+	width: 144%;
+	height: 144%;
+	overflow: visible;
+	pointer-events: none;
+	fill: none;
+	stroke: #38f3ab;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+}
+
+.cos-av__arcane circle:nth-child(2) {
+	opacity: 0.8;
+	stroke-width: 1.2;
+	stroke-dasharray: 3 4;
+}
+
+.cos-card--card .cos-av__arcane,
+.cos-card--hero .cos-av__arcane {
+	animation: cos-spin 28s linear infinite;
+}

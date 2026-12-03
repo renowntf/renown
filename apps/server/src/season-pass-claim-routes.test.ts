@@ -1,0 +1,157 @@
+import { describe, expect, test } from "bun:test";
+import {
+	battlePassXpForLevel,
+	DUTY_MAX_REROLLS,
+	SANTA_HAT,
+} from "@renown/game-data";
+
+import {
+	claim,
+	clock,
+	DECEMBER,
+	database,
+	JANUARY,
+	merc,
+	pass,
+	rewardAt,
+	setClock,
+	setSession,
+	sitePass,
+	sync,
+	useSeasonPassRoutes,
+	wallet,
+} from "./season-pass-routes-harness";
+
+// Claiming season pass rewards, Vintage quality after the season, and the
+// pass news a sync carries into the game.
+
+useSeasonPassRoutes();
+
+describe("Claiming", () => {
+	test("each reward is claimed and paid once", async () => {
+		await sync(12_430, 3);
+		setSession({ user: merc });
+		const metal = rewardAt(clock, 1, "metal");
+		const first = await claim(metal.id);
+		expect(first.status).toBe(200);
+		expect(first.data.claimed).toContain(metal.id);
+		expect(wallet()?.metalScrap).toBe(1);
+		const again = await claim(metal.id);
+		expect(again.status).toBe(200);
+		expect(again.data.claimed.filter((id) => id === metal.id)).toHaveLength(1);
+		expect(wallet()?.metalScrap).toBe(1);
+		expect(
+			database
+				.documents("renown_season_pass_claims")
+				.filter((doc) => doc.rewardId === metal.id)
+		).toHaveLength(1);
+	});
+
+	test("a title lands in the Locker and a Contract Reroll in the pocket", async () => {
+		await sync(12_430, 3);
+		setSession({ user: merc });
+		const title = rewardAt(clock, 3, "title");
+		expect((await claim(title.id)).status).toBe(200);
+		expect(wallet()?.owned).toContain(title.cosmeticId ?? "");
+		const grants = database
+			.documents("renown_reward_grants")
+			.filter((grant) => grant.source === "season-pass");
+		expect(grants).toHaveLength(1);
+		expect(grants[0]).toMatchObject({
+			itemId: title.cosmeticId,
+			kind: "title",
+			season: "season-3",
+			steamId: merc.steamId,
+		});
+
+		const reroll = rewardAt(clock, 15, "contractReroll");
+		await claim(reroll.id);
+		await claim(reroll.id);
+		const duty = database
+			.documents("renown_daily_duty")
+			.find((doc) => doc._id === merc.steamId);
+		expect(duty?.rerolls).toBe(1);
+		expect(DUTY_MAX_REROLLS).toBeGreaterThan(1);
+	});
+
+	test("a reward above the merc's level is refused", async () => {
+		await sync(12_430, 3);
+		setSession({ user: merc });
+		const later = rewardAt(clock, 23, "title");
+		const refused = await claim(later.id);
+		expect(refused.status).toBe(409);
+		expect(refused.data.error).toBe("Reach level 23 first");
+		expect((await claim(rewardAt(clock, 18, "metal").id)).status).toBe(409);
+		expect((await pass()).claimed).toEqual([]);
+		expect(database.documents("renown_season_pass_claims")).toHaveLength(0);
+	});
+
+	test("unknown rewards, other seasons and the premium column are refused", async () => {
+		await sync(48_750, 3);
+		setSession({ user: merc });
+		expect((await claim("no-such-reward")).status).toBe(400);
+		expect((await claim(42)).status).toBe(400);
+		expect((await claim("season-2-free-1-metal-1")).status).toBe(400);
+		const premium = sitePass(clock).rewards.find(
+			(reward) => reward.track === "premium"
+		);
+		expect(premium).toBeDefined();
+		expect((await claim(premium?.id)).status).toBe(403);
+		expect((await pass()).premiumColumn).toBe("hidden");
+	});
+});
+
+describe("Vintage", () => {
+	test("Smissmas items are Genuine in December and Vintage after it", async () => {
+		setClock(DECEMBER);
+		await sync(battlePassXpForLevel(SANTA_HAT.passLevel), 4);
+		setSession({ user: merc });
+		const hat = sitePass(clock).rewards.find(
+			(reward) => reward.cosmeticId === SANTA_HAT.id
+		);
+		expect(hat?.level).toBe(SANTA_HAT.passLevel);
+		expect((await claim(hat?.id)).status).toBe(200);
+		expect(wallet()?.owned).toContain(SANTA_HAT.id);
+		expect((await pass()).items).toEqual([
+			{
+				cosmeticId: SANTA_HAT.id,
+				kind: "hat",
+				label: SANTA_HAT.label,
+				quality: "genuine",
+				rewardId: hat?.id ?? "",
+				season: "season-4",
+			},
+		]);
+
+		setClock(JANUARY);
+		const january = await pass();
+		expect(january.seasonId).toBe("season-5");
+		expect(january.items.map((item) => item.quality)).toEqual(["vintage"]);
+		// A new season, a new pass: nothing of it claimed yet.
+		expect(january.claimed).toEqual([]);
+	});
+});
+
+describe("In game", () => {
+	test("a sync that raises the pass level says so once", async () => {
+		expect(await sync(0, 3)).toBeNull();
+		const news = await sync(12_430, 3);
+		expect(news).toEqual({
+			level: 17,
+			waiting: sitePass(clock).rewards.filter(
+				(reward) => reward.track === "free" && reward.level <= 17
+			).length,
+		});
+		expect(await sync(12_430, 3)).toBeNull();
+		setSession({ user: merc });
+		await claim("season-3-free-1-metal-1");
+		const next = await sync(battlePassXpForLevel(18), 3);
+		expect(next?.level).toBe(18);
+		// Everything up to 18, less the one claimed.
+		expect(next?.waiting).toBe(
+			sitePass(clock).rewards.filter(
+				(reward) => reward.track === "free" && reward.level <= 18
+			).length - 1
+		);
+	});
+});

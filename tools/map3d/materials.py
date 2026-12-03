@@ -1,0 +1,150 @@
+# Finds a map's materials in TF2's files and the map's own packed files, and
+# turns each into a small web picture: the material's base texture, shrunk,
+# as JPEG (or PNG when it has see-through parts).
+
+import io
+import os
+import zipfile
+from dataclasses import dataclass
+
+from PIL import Image
+from srctools.filesys import FileSystemChain, VPKFileSystem, ZipFileSystem
+from srctools.vmt import Material
+from srctools.vtf import VTF
+
+# Shaders whose surfaces are not drawn in the backdrop.
+SKIP_SHADERS = {"water", "refract", "sprite", "spritecard", "subrect", "eyerefract", "teeth"}
+SKIP_PREFIXES = ("tools/", "dev/dev_blendmeasure")
+
+
+@dataclass
+class WebMaterial:
+    name: str
+    image: bytes | None
+    mime: str
+    alpha: str  # "OPAQUE", "MASK" or "BLEND"
+    blend_image: bytes | None = None  # second texture of a blended displacement
+    tint: tuple = (1.0, 1.0, 1.0)
+    unlit: bool = False
+    additive: bool = False  # light shafts and glows: added on top, never solid
+
+
+def open_filesystem(tf_dir: str, pak: zipfile.ZipFile | None) -> FileSystemChain:
+    """The map's packed files first, then TF2's, then Half-Life 2's."""
+    chain = FileSystemChain()
+    if pak is not None:
+        chain.add_sys(ZipFileSystem("pakfile", pak))
+    root = os.path.dirname(tf_dir)
+    for vpk in (
+        os.path.join(tf_dir, "tf2_textures_dir.vpk"),
+        os.path.join(tf_dir, "tf2_misc_dir.vpk"),
+        os.path.join(root, "hl2", "hl2_textures_dir.vpk"),
+        os.path.join(root, "hl2", "hl2_misc_dir.vpk"),
+    ):
+        if os.path.exists(vpk):
+            chain.add_sys(VPKFileSystem(vpk))
+    return chain
+
+
+class Library:
+    def __init__(self, fsys: FileSystemChain, max_size: int = 256):
+        self.fsys = fsys
+        self.max_size = max_size
+        self.materials: dict[str, WebMaterial | None] = {}
+        self.textures: dict[str, tuple] = {}
+
+    def _exists(self, path: str) -> bool:
+        try:
+            self.fsys[path]
+            return True
+        except FileNotFoundError:
+            return False
+
+    def material_exists(self, name: str) -> bool:
+        return self._exists(f"materials/{name}.vmt")
+
+    def _read_material(self, name: str) -> Material | None:
+        path = f"materials/{name}.vmt"
+        try:
+            file = self.fsys[path]
+        except FileNotFoundError:
+            return None
+        with file.open_str() as handle:
+            material = Material.parse(handle, path)
+        try:
+            return material.apply_patches(self.fsys)
+        except Exception:  # A broken include: use the material as it is.
+            return material
+
+    def _texture(self, name: str):
+        """(bytes, mime, has_alpha) of a VTF texture, or None."""
+        name = name.lower().replace("\\", "/").removesuffix(".vtf")
+        if name in self.textures:
+            return self.textures[name]
+        result = None
+        try:
+            file = self.fsys[f"materials/{name}.vtf"]
+            with file.open_bin() as handle:
+                vtf = VTF.read(handle)
+                image = vtf.get().to_PIL()
+        except Exception:
+            image = None
+        if image is not None:
+            image = image.convert("RGBA")
+            scale = min(1.0, self.max_size / max(image.size))
+            if scale < 1.0:
+                size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
+                image = image.resize(size, Image.LANCZOS)
+            alpha = image.getchannel("A")
+            has_alpha = alpha.getextrema()[0] < 250
+            out = io.BytesIO()
+            if has_alpha:
+                image.save(out, "PNG", optimize=True)
+                result = (out.getvalue(), "image/png", True)
+            else:
+                image.convert("RGB").save(out, "JPEG", quality=82, optimize=True)
+                result = (out.getvalue(), "image/jpeg", False)
+        self.textures[name] = result
+        return result
+
+    def get(self, name: str) -> WebMaterial | None:
+        name = name.lower().replace("\\", "/").removesuffix(".vmt")
+        if name in self.materials:
+            return self.materials[name]
+        result = None
+        if not name.startswith(SKIP_PREFIXES):
+            material = self._read_material(name)
+            if material is not None and material.shader.lower() not in SKIP_SHADERS:
+                result = self._web(name, material)
+        self.materials[name] = result
+        return result
+
+    def _web(self, name: str, material: Material) -> WebMaterial | None:
+        if material.get("$nodraw", "0") == "1":
+            return None
+        base = material.get("$basetexture")
+        texture = self._texture(base) if base else None
+        image, mime, has_alpha = texture if texture else (None, "", False)
+        alpha = "OPAQUE"
+        if material.get("$translucent", "0") == "1":
+            alpha = "BLEND" if has_alpha else "OPAQUE"
+        elif material.get("$alphatest", "0") == "1" and has_alpha:
+            alpha = "MASK"
+        tint = (1.0, 1.0, 1.0)
+        color = material.get("$color2") or material.get("$color")
+        if color:
+            numbers = [float(x) for x in color.strip("[]{} ").split()[:3] if x.replace(".", "", 1).isdigit()]
+            if len(numbers) == 3:
+                tint = tuple(n / 255.0 if "{" in color else n for n in numbers)
+        blend = None
+        second = material.get("$basetexture2")
+        if second and material.shader.lower() == "worldvertextransition":
+            texture2 = self._texture(second)
+            blend = texture2[0] if texture2 else None
+        unlit = material.shader.lower() in {"unlitgeneric", "unlittwotexture"}
+        additive = material.get("$additive", "0") == "1"
+        if additive:
+            alpha = "BLEND"
+        if image is None:
+            return None
+        return WebMaterial(name, image, mime, alpha, blend, tint, unlit, additive)

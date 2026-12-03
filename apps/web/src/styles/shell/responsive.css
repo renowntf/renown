@@ -1,0 +1,122 @@
+/* ---------- Wider and narrower ---------- */
+
+/* What the menu has beside a signed-in account, and so which row fits:
+ *   window          the bar leaves the menu     row
+ *   2280 and up     1174 and up                 22px (needs 1080)
+ *   1640 to 2279    965 to 1166                 20px (needs 961)
+ *   1497 to 1639    857 to 966                  18px (needs 856)
+ *   1440 to 1496    800 to 856                  17px (needs 798)
+ *   1124 to 1439    702 to 928                  16px, no key caps (needs 701)
+ *   761 to 1123     385 to 706                  icons
+ * Each "needs" has 22px to spare for the dot a match in progress adds.
+ *
+ * The account spells itself out one part at a time, each only once the
+ * menu beside it keeps the 20px row. */
+@media (min-width: 1840px) {
+	.rn-chip > span:not(.rn-chip__face) {
+		display: block;
+	}
+}
+
+@media (min-width: 1980px) {
+	.rn-mast__pass span {
+		display: inline;
+	}
+}
+
+@media (min-width: 2080px) {
+	.rn-purse small {
+		display: inline;
+	}
+}
+
+@media (max-width: 1560px) {
+	.rn-mast {
+		gap: 10px;
+	}
+
+	.rn-mast :is(.rn-logo__word, .rn-logo__mark) {
+		font-size: 38px;
+	}
+}
+
+@media (max-width: 1360px) {
+	.rn-purse {
+		display: none;
+	}
+}
+
+/* The season pass button goes before the menu's words do: it is on the
+ * lobby and in the store too. */
+@media (max-width: 1210px) {
+	.rn-mast__pass {
+		display: none;
+	}
+}
+
+/* A tablet held upright: a smaller logo, so the menu's icons all fit. */
+@media (max-width: 900px) {
+	.rn-mast :is(.rn-logo__word, .rn-logo__mark) {
+		font-size: 30px;
+		-webkit-text-stroke-width: 5px;
+	}
+}
+
+/* A phone: the menu is the bar under the thumb (phone.css). The strip is
+ * gone, and the system menu's button is in the top bar. */
+@media (max-width: 760px) {
+	.rn-frame {
+		grid-template-rows: auto minmax(0, 1fr);
+		/* Room for the tab bar. */
+		padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.rn-mast {
+		gap: 8px;
+		height: 52px;
+		/* Room for the Menu button. */
+		padding: 0 74px 0 12px;
+	}
+
+	.rn-logo {
+		margin: 6px auto 0 0;
+	}
+
+	.rn-mast .rn-logo__kicker {
+		font-size: 12px;
+	}
+
+	/* The word is put away on a phone and the mark stands for it, with the
+	 * season plate beside it (logo-mark.css). */
+	.rn-mast .rn-logo__mark {
+		font-size: 40px;
+	}
+
+	.rn-tabs,
+	.rn-wire {
+		display: none;
+	}
+
+	.rn-page__body {
+		gap: 34px;
+		padding-top: 20px;
+		padding-bottom: 28px;
+	}
+}
+
+@media (max-width: 760px) {
+	.rn-menu {
+		top: 0;
+		right: 12px;
+		bottom: auto;
+		height: 52px;
+	}
+
+	.rn-menu span {
+		padding: 9px 10px 6px;
+		color: var(--rn-ink);
+		background: var(--rn-fill-tan-flat);
+		border-radius: var(--rn-r-control);
+		box-shadow: var(--rn-bevel-drop);
+	}
+}

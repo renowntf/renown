@@ -1,0 +1,155 @@
+import type {
+	LeaderboardEntry,
+	LeaderboardSnapshot,
+	RenownAdminConfig,
+} from "@renown/game-data";
+import { DEFAULT_LEADERBOARDS, effectiveTunables } from "@renown/game-data";
+import { Clock, Effect } from "effect";
+
+import {
+	BOARD_SCAN_LIMIT,
+	entriesWithCountries,
+	firstPerMerc,
+	LEADERBOARD_SIZE,
+	type LeaderboardReadOptions,
+	onlyFilter,
+} from "./board-rows";
+import { readRenownConfig } from "./config-store";
+import { publicLeaderboardEntry, type StoredLeaderboardEntry } from "./domain";
+import { orDefault } from "./lib/or-default";
+import { readPlayerClasses } from "./player-class";
+import type { LeaderboardScope } from "./schemas";
+import { Database } from "./services/database";
+import { seasonInForce } from "./tunables-store";
+
+// The ranked boards of renown_leaderboard_entries, as the portal shows them.
+
+/** How many places stand on a leaderboard's podium. */
+export const PODIUM_PLACES = 3;
+
+/**
+ * The season the season board holds, or null when it keeps every season
+ * (Admin's seasons.resetLeaderboard off).
+ */
+export function seasonBoardNumber(
+	config: RenownAdminConfig,
+	now: Date
+): number | null {
+	return effectiveTunables(config).seasons.resetLeaderboard
+		? seasonInForce(config, now).number
+		: null;
+}
+
+/** The stand-in rows a board shows while nobody has a record on it. */
+function defaultBoard(scope: LeaderboardScope): readonly LeaderboardEntry[] {
+	return Object.hasOwn(DEFAULT_LEADERBOARDS, scope)
+		? DEFAULT_LEADERBOARDS[scope as keyof LeaderboardSnapshot]
+		: [];
+}
+
+/**
+ * The top 50 of one leaderboard, or the defaults when it is empty. Every
+ * entry carries its merc's country (country-store.ts).
+ */
+export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
+	function* (
+		scope: LeaderboardScope,
+		filter: Readonly<Record<string, unknown>> = {},
+		/** The season in force, when the caller already knows it; null for a
+		 * board that keeps every season (Admin's seasons.resetLeaderboard off). */
+		knownSeasonNumber?: number | null,
+		options: LeaderboardReadOptions = {}
+	) {
+		const database = yield* Database;
+		// A map board is the Mission board of one map: each merc once, at
+		// their fastest clear of any of its missions.
+		const stored = scope === "map" ? "mission" : scope;
+		const limit = options.limit ?? LEADERBOARD_SIZE;
+		// A Mission record is a clear time, so the fastest one leads. Every
+		// other scope ranks the highest value first. The older record wins a tie.
+		const sortDirection = stored === "mission" ? 1 : -1;
+		// The season board holds only the season in force. Rows written before
+		// seasons were numbered belong to Season 0.
+		let seasonFilter = {};
+		if (scope === "season") {
+			const current =
+				knownSeasonNumber === undefined
+					? seasonBoardNumber(
+							yield* readRenownConfig,
+							new Date(yield* Clock.currentTimeMillis)
+						)
+					: knownSeasonNumber;
+			// With Admin's season reset of the board off, it keeps every season.
+			seasonFilter =
+				current === null
+					? {}
+					: { seasonNumber: current === 0 ? { $in: [0, null] } : current };
+		}
+		// Public portal data must still render while Mongo is unavailable.
+		const entries = yield* database
+			.run((db) =>
+				db
+					.collection<StoredLeaderboardEntry>("renown_leaderboard_entries")
+					.find({
+						scope: stored,
+						...filter,
+						...seasonFilter,
+						...onlyFilter(options),
+					})
+					.sort({ value: sortDirection, updatedAt: 1 })
+					.limit(scope === "map" ? BOARD_SCAN_LIMIT : limit)
+					.toArray()
+			)
+			.pipe(
+				Effect.map((rows) =>
+					(scope === "map" ? firstPerMerc(rows).slice(0, limit) : rows).reduce<
+						LeaderboardEntry[]
+					>((result, row) => {
+						const entry = publicLeaderboardEntry(row, result.length + 1);
+						if (entry) {
+							result.push(entry);
+						}
+						return result;
+					}, [])
+				),
+				orDefault((): LeaderboardEntry[] => [])
+			);
+		if (entries.length === 0) {
+			// A country view, a map board or a Nations read shows no stand-ins.
+			return options.only || options.limit ? [] : defaultBoard(scope);
+		}
+		return yield* entriesWithCountries(yield* withPodiumClasses(entries));
+	}
+);
+
+/**
+ * Gives the podium places their merc's class, so the site can stand each one
+ * there as their own merc. A failed read leaves the classes off, never the
+ * board.
+ */
+const withPodiumClasses = Effect.fn("withPodiumClasses")(function* (
+	entries: LeaderboardEntry[]
+) {
+	const podium = entries.slice(0, PODIUM_PLACES);
+	const steamIds = podium.flatMap((entry) =>
+		entry.steamId ? [entry.steamId] : []
+	);
+	if (steamIds.length === 0) {
+		return entries;
+	}
+	const database = yield* Database;
+	const classes = yield* database
+		.run((db) => readPlayerClasses(db, steamIds))
+		.pipe(orDefault(() => null));
+	if (!classes) {
+		return entries;
+	}
+	return entries.map((entry, index) =>
+		index < PODIUM_PLACES
+			? {
+					...entry,
+					classId: entry.steamId ? (classes.get(entry.steamId) ?? null) : null,
+				}
+			: entry
+	);
+});

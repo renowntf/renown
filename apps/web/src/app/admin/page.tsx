@@ -7,25 +7,20 @@ import {
 	DEFAULT_ADMIN_CONFIG,
 	MAPS,
 	MVM_MISSIONS,
-	WORKSHOP_MAPS,
-	WORKSHOP_MISSIONS,
-	workshopCredit,
 } from "@renown/game-data";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 
-import { ENLIST_REGIONS } from "@/components/enlistment";
-
-import "../../styles/enlist.css";
-
-/** What the API counts on the enlistment list. */
-type EnlistmentSummary = {
-	byDay: { count: number; day: string }[];
-	byRegion: Record<string, number>;
-	total: number;
-	withEmail: number;
-	withSteam: number;
-};
+import { AdminBirthdays } from "@/components/admin/admin-birthdays";
+import {
+	AdminCommunityMaps,
+	AdminWorkshopMissions,
+} from "@/components/admin/admin-community-maps";
+import { AdminEnlistments } from "@/components/admin/admin-enlistments";
+import { AdminSeason } from "@/components/admin/admin-season";
+import { AdminServerCap } from "@/components/admin/admin-server-cap";
+import { AdminAnnouncements } from "@/components/notifications/admin-announcements";
+import { AdminMatchRatings } from "@/components/portal/admin-match-ratings";
 
 function pretty(value: unknown): string {
 	return JSON.stringify(value, null, 2);
@@ -61,37 +56,6 @@ export default function AdminPage() {
 		pretty(DEFAULT_ADMIN_CONFIG.featuredEvent)
 	);
 	const [message, setMessage] = useState("Loading the Season 0 configuration");
-	const [enlistments, setEnlistments] = useState<EnlistmentSummary | null>(
-		null
-	);
-
-	// Who signed up before the servers open. The panel stays away when the
-	// answer is missing: an older API, or an account without the admin role.
-	useEffect(() => {
-		const controller = new AbortController();
-		fetch(
-			new URL("/api/renown/admin/enlistments", env.NEXT_PUBLIC_SERVER_URL),
-			{
-				credentials: "include",
-				signal: controller.signal,
-			}
-		)
-			.then(async (response) => {
-				const summary = response.ok
-					? ((await response.json()) as Partial<EnlistmentSummary>)
-					: null;
-				if (
-					summary &&
-					typeof summary.total === "number" &&
-					summary.byRegion &&
-					Array.isArray(summary.byDay)
-				) {
-					setEnlistments(summary as EnlistmentSummary);
-				}
-			})
-			.catch(() => undefined);
-		return () => controller.abort();
-	}, []);
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -139,24 +103,6 @@ export default function AdminPage() {
 			...current,
 			[key]: toggleValue(current[key], value),
 		}));
-	}
-
-	// A Workshop map goes in or out of the rotation with all its missions.
-	function setWorkshopMap(mapId: string, enabled: boolean) {
-		const popfiles = WORKSHOP_MISSIONS.filter(
-			(mission) => mission.mapId === mapId
-		).map((mission) => mission.popfile);
-		setConfig((current) => {
-			const maps = current.enabledMapIds.filter((id) => id !== mapId);
-			const missions = current.enabledMissionIds.filter(
-				(id) => !popfiles.includes(id)
-			);
-			return {
-				...current,
-				enabledMapIds: enabled ? [...maps, mapId] : maps,
-				enabledMissionIds: enabled ? [...missions, ...popfiles] : missions,
-			};
-		});
 	}
 
 	async function save(event: FormEvent<HTMLFormElement>) {
@@ -218,74 +164,12 @@ export default function AdminPage() {
 					Back to Play
 				</a>
 			</header>
-			{enlistments ? (
-				<section className="rn-panel admin-section">
-					<div className="admin-section__heading">
-						<div>
-							<p className="rn-eyebrow">Before the servers open</p>
-							<h2>Enlistment list</h2>
-						</div>
-						<a
-							className="rn-btn rn-btn--sm"
-							href={new URL(
-								"/api/renown/admin/enlistments?format=csv",
-								env.NEXT_PUBLIC_SERVER_URL
-							).toString()}
-						>
-							Notice list (CSV)
-						</a>
-					</div>
-					<ul className="admin-enlist">
-						<li>
-							<b>{enlistments.total}</b>Enlisted
-						</li>
-						<li>
-							<b>{enlistments.withSteam}</b>With Steam
-						</li>
-						<li>
-							<b>{enlistments.withEmail}</b>Want an email
-						</li>
-						<li>
-							<b>{enlistments.byDay.at(-1)?.count ?? 0}</b>Today (UTC)
-						</li>
-						{ENLIST_REGIONS.map((region) => (
-							<li key={region.id}>
-								<b>{enlistments.byRegion[region.id] ?? 0}</b>
-								{region.label}
-							</li>
-						))}
-						<li>
-							<b>{enlistments.byRegion.unset ?? 0}</b>No region yet
-						</li>
-					</ul>
-				</section>
-			) : null}
+			<AdminEnlistments />
+			<AdminServerCap />
+			<AdminAnnouncements />
+			<AdminMatchRatings />
 			<form onSubmit={save}>
-				<section className="rn-panel admin-section">
-					<div className="admin-section__heading">
-						<div>
-							<p className="rn-eyebrow">Season</p>
-							<h2>{config.season.label}</h2>
-						</div>
-						<label htmlFor="end-date">
-							End date
-							<input
-								id="end-date"
-								onChange={(event) =>
-									setConfig((current) => ({
-										...current,
-										season: {
-											...current.season,
-											endDate: event.target.value || null,
-										},
-									}))
-								}
-								type="date"
-								value={config.season.endDate ?? ""}
-							/>
-						</label>
-					</div>
-				</section>
+				<AdminSeason config={config} setConfig={setConfig} />
 
 				<section className="rn-panel admin-section">
 					<div className="admin-section__heading">
@@ -392,6 +276,8 @@ export default function AdminPage() {
 					</div>
 				</section>
 
+				<AdminBirthdays config={config} setConfig={setConfig} />
+
 				<section className="rn-panel admin-section">
 					<div className="admin-section__heading">
 						<div>
@@ -417,47 +303,7 @@ export default function AdminPage() {
 					</div>
 				</section>
 
-				<section className="rn-panel admin-section">
-					<div className="admin-section__heading">
-						<div>
-							<p className="rn-eyebrow">Steam Workshop</p>
-							<h2>Community maps</h2>
-						</div>
-						<span>
-							{
-								WORKSHOP_MAPS.filter((map) =>
-									config.enabledMapIds.includes(map.id)
-								).length
-							}{" "}
-							of {WORKSHOP_MAPS.length} enabled
-						</span>
-					</div>
-					<div className="admin-choice-grid">
-						{WORKSHOP_MAPS.map((map) => (
-							<label className="admin-choice" key={map.id}>
-								<input
-									checked={config.enabledMapIds.includes(map.id)}
-									onChange={(event) =>
-										setWorkshopMap(map.id, event.target.checked)
-									}
-									type="checkbox"
-								/>
-								<span>
-									<strong>{map.label}</strong>
-									<small>
-										{map.id} ·{" "}
-										{
-											WORKSHOP_MISSIONS.filter(
-												(mission) => mission.mapId === map.id
-											).length
-										}{" "}
-										missions {workshopCredit(map.authors)}
-									</small>
-								</span>
-							</label>
-						))}
-					</div>
-				</section>
+				<AdminCommunityMaps config={config} setConfig={setConfig} />
 
 				<section className="rn-panel admin-section">
 					<div className="admin-section__heading">
@@ -485,25 +331,7 @@ export default function AdminPage() {
 								</span>
 							</label>
 						))}
-						{WORKSHOP_MISSIONS.filter((mission) =>
-							config.enabledMapIds.includes(mission.mapId)
-						).map((mission) => (
-							<label className="admin-choice" key={mission.popfile}>
-								<input
-									checked={config.enabledMissionIds.includes(mission.popfile)}
-									onChange={() =>
-										setPoolValue("enabledMissionIds", mission.popfile)
-									}
-									type="checkbox"
-								/>
-								<span>
-									<strong>{mission.name}</strong>
-									<small>
-										{mission.mapId} · Workshop · {mission.waves} waves
-									</small>
-								</span>
-							</label>
-						))}
+						<AdminWorkshopMissions config={config} setConfig={setConfig} />
 						{AOT_ROUTES.map((route) => (
 							<label className="admin-choice" key={route.id}>
 								<input

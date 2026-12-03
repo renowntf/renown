@@ -1,0 +1,133 @@
+/* ---------- objectives and the voucher ---------- */
+
+.db-bonus {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 300px;
+	gap: 26px;
+	align-items: start;
+	padding: 0 26px;
+}
+
+.db-goals ol {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.db-goal {
+	position: relative;
+	display: grid;
+	grid-template-columns: 40px minmax(0, 1fr);
+	gap: 10px;
+	align-items: start;
+	min-height: 128px;
+	padding: 14px 14px 40px;
+	background: #fbf4e0;
+	border: 2px solid rgba(42, 39, 37, 0.18);
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+	opacity: 0.35;
+	transition: opacity 200ms ease;
+}
+
+/* The punched hole and string of a tag. */
+.db-goal::before {
+	position: absolute;
+	top: 10px;
+	right: 12px;
+	width: 10px;
+	height: 10px;
+	content: "";
+	background: var(--rn-paper-low);
+	border: 2px solid rgba(42, 39, 37, 0.3);
+	border-radius: 50%;
+}
+
+.db-goal[data-shown="true"] {
+	opacity: 1;
+	animation: db-tag 340ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.db-goal__mark {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	color: var(--rn-cream);
+	background: var(--rn-tan-dark);
+	border-radius: 50%;
+	box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+}
+
+.db-goal__mark svg {
+	width: 22px;
+	height: 22px;
+	fill: currentcolor;
+}
+
+.db-goal[data-shown="true"][data-met="true"] .db-goal__mark {
+	background: var(--rn-green);
+}
+
+.db-goal__words {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.db-goal__words b {
+	padding-right: 16px;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.db-goal__words small {
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}
+
+.db-goal__words em {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-style: normal;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.db-goal__stamp {
+	position: absolute;
+	right: 12px;
+	bottom: 10px;
+	padding: 4px 9px 1px;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--rn-tan-dark);
+	text-transform: uppercase;
+	border: 3px solid currentcolor;
+	border-radius: var(--rn-r-label);
+	opacity: 0;
+	transform: rotate(-8deg);
+}
+
+.db-goal[data-met="true"] .db-goal__stamp {
+	color: var(--rn-green-dark);
+}
+
+.db-goal[data-shown="true"] .db-goal__stamp {
+	opacity: 1;
+	animation: db-stamp 300ms 160ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+@keyframes db-tag {
+	from {
+		transform: translateY(-14px) rotate(-3deg);
+	}
+}

@@ -1,0 +1,129 @@
+@keyframes ub-shackle {
+	to {
+		transform: translateY(-7px) rotate(28deg);
+	}
+}
+
+@keyframes ub-lock-pop {
+	0% {
+		transform: none;
+	}
+	18% {
+		transform: translateY(-8px) scale(1.12);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(90px, -150px) rotate(240deg) scale(0.8);
+	}
+}
+
+@keyframes ub-lid-fly {
+	0% {
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(-50px, -200px) rotate(-42deg);
+	}
+}
+
+@keyframes ub-board-fly {
+	0% {
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(var(--fly-x), var(--fly-y)) rotate(var(--fly-r));
+	}
+}
+
+@keyframes ub-break {
+	0% {
+		transform: none;
+	}
+	30% {
+		opacity: 1;
+		transform: scale(1.06);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(0.8) translateY(30px);
+	}
+}
+
+@keyframes ub-flash {
+	0% {
+		opacity: 0.95;
+		transform: scale(0.2);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(var(--grow, 8));
+	}
+}
+
+@keyframes ub-ring {
+	0% {
+		opacity: 1;
+		transform: scale(0.4);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(6);
+	}
+}
+
+@keyframes ub-splinter {
+	0% {
+		opacity: 1;
+		transform: translateY(0) rotate(var(--a)) translateX(0) rotate(0);
+	}
+	75% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(46px) rotate(var(--a)) translateX(var(--d))
+			rotate(var(--s));
+	}
+}
+
+@keyframes ub-rise {
+	0% {
+		opacity: 0;
+		transform: translateY(80px) scale(0.5) rotate(var(--tilt, 0deg));
+	}
+	45% {
+		opacity: 1;
+	}
+}
+
+@keyframes ub-pop {
+	0% {
+		transform: scale(0.4) rotate(-12deg);
+	}
+	60% {
+		transform: scale(1.14) rotate(3deg);
+	}
+}
+
+@keyframes ub-stamp {
+	0% {
+		opacity: 0;
+		transform: scale(2.2) rotate(-10deg);
+	}
+	70% {
+		opacity: 1;
+		transform: scale(0.94) rotate(1deg);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes ub-type {
+	from {
+		opacity: 0;
+	}
+}

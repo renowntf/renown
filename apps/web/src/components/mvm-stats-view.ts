@@ -1,0 +1,175 @@
+// The MvM stats screens, as plain data (game-data mvm-stats.ts): one cell
+// per stat with its full number, its short form and its unit, grouped like
+// the catalog. My stats, the public player shelf, All mercs and the run
+// report all read these.
+
+import type {
+	CatalogStatKey,
+	RunScoreboard,
+	StatDefinition,
+	StatGroupId,
+	StatScope,
+} from "@renown/game-data";
+import {
+	COMMUNITY_STAT_KEYS,
+	formatStatFull,
+	formatStatShort,
+	isCatalogStatKey,
+	STAT_CATALOG,
+	STAT_GROUPS,
+	statDefinition,
+	statShownValue,
+} from "@renown/game-data";
+
+/** One stat as shown. */
+export interface StatCell {
+	id: CatalogStatKey;
+	label: string;
+	unit: string;
+	/** Every digit: "140,278,020,214". */
+	full: string;
+	/** "140.3B" when the number is big enough to need it; null otherwise. */
+	short: string | null;
+	zero: boolean;
+	/** What counts it, for a tooltip. */
+	source: string;
+}
+
+export interface StatSection {
+	id: StatGroupId;
+	label: string;
+	cells: StatCell[];
+}
+
+/** Below this the full number reads fine on its own. */
+const SHORT_FROM = 10_000;
+
+/** A stored value as the screen shows it: hours for time, the count else. */
+export function shownNumbers(
+	id: string,
+	stored: unknown
+): { full: string; short: string | null; value: number } {
+	const value = statShownValue(id, stored);
+	return {
+		full: formatStatFull(value),
+		short: value >= SHORT_FROM ? formatStatShort(value) : null,
+		value,
+	};
+}
+
+export function statCell(entry: StatDefinition, stored: unknown): StatCell {
+	const shown = shownNumbers(entry.id, stored);
+	return {
+		full: shown.full,
+		id: entry.id,
+		label: entry.label,
+		short: shown.short,
+		source: entry.source,
+		unit: entry.unit,
+		zero: shown.value === 0,
+	};
+}
+
+/**
+ * The stats in `keys` (every catalog stat by default) grouped Combat to
+ * Survival, in catalog order. A key with no value counts as 0. Groups with
+ * nothing in them are left out.
+ */
+export function statSections(
+	values: Readonly<Record<string, unknown>>,
+	keys: readonly string[] = STAT_CATALOG.map((entry) => entry.id)
+): StatSection[] {
+	const wanted = new Set(keys);
+	return STAT_GROUPS.flatMap((group) => {
+		const cells = STAT_CATALOG.filter(
+			(entry) => entry.group === group.id && wanted.has(entry.id)
+		).map((entry) => statCell(entry, values[entry.id]));
+		return cells.length > 0
+			? [{ cells, id: group.id, label: group.label }]
+			: [];
+	});
+}
+
+/** All mercs: only the stats that add up (a best does not). */
+export function communitySections(
+	totals: Readonly<Record<string, unknown>>
+): StatSection[] {
+	return statSections(totals, COMMUNITY_STAT_KEYS);
+}
+
+/** A run's scoreboard: only the stats the run reported, grouped. */
+export function scoreboardSections(
+	scoreboard: RunScoreboard | undefined
+): StatSection[] {
+	if (!scoreboard) {
+		return [];
+	}
+	return statSections(scoreboard, Object.keys(scoreboard));
+}
+
+/** How many stats in the sections are above zero. */
+export function countedStats(sections: readonly StatSection[]): number {
+	return sections.reduce(
+		(sum, section) => sum + section.cells.filter((cell) => !cell.zero).length,
+		0
+	);
+}
+
+export const STAT_SCOPE_LABELS: Readonly<Record<StatScope, string>> = {
+	career: "Career",
+	season: "Season",
+};
+
+/** "Season 3" when the number is known, "Season" before the first. */
+export function scopeLabel(scope: StatScope, seasonNumber: number): string {
+	return scope === "season" && seasonNumber > 0
+		? `Season ${seasonNumber}`
+		: STAT_SCOPE_LABELS[scope];
+}
+
+/** The stat a board opens on. */
+export const DEFAULT_BOARD_STAT: CatalogStatKey = "damage";
+
+/** A stat id from an address or a picker, or the default board's. */
+export function boardStatOf(value: unknown): CatalogStatKey {
+	return isCatalogStatKey(value) ? value : DEFAULT_BOARD_STAT;
+}
+
+/** The board route's address. The country is the 2-letter code, or none. */
+export function statBoardPath(
+	stat: CatalogStatKey,
+	scope: StatScope,
+	country: string | null = null
+): string {
+	const params = new URLSearchParams([
+		["stat", stat],
+		["scope", scope],
+	]);
+	if (country) {
+		params.set("country", country);
+	}
+	return `/api/renown/stats/board?${params.toString()}`;
+}
+
+/** The stat picker: every stat by group, for a select with optgroups. */
+export function statPickerGroups(): {
+	id: StatGroupId;
+	label: string;
+	stats: { id: CatalogStatKey; label: string }[];
+}[] {
+	return STAT_GROUPS.map((group) => ({
+		id: group.id,
+		label: group.label,
+		stats: STAT_CATALOG.filter((entry) => entry.group === group.id).map(
+			(entry) => ({ id: entry.id, label: entry.label })
+		),
+	}));
+}
+
+/** A stat's label and unit, with a plain fallback for an unknown id. */
+export function statHeading(id: string): { label: string; unit: string } {
+	const entry = statDefinition(id);
+	return entry
+		? { label: entry.label, unit: entry.unit }
+		: { label: id, unit: "" };
+}

@@ -1,0 +1,76 @@
+:root,
+.dark {
+	/* ---------- renown.tf tokens, as in apps/web/src/index.css ---------- */
+	--rn-wall-deep: #171311;
+	--rn-wall: #26201c;
+	--rn-panel: #3a332c;
+	--rn-panel-deep: #1e1a17;
+	--rn-line: rgba(235, 226, 202, 0.18);
+
+	--rn-cream: #ebe2ca;
+	--rn-paper: #f3e9cf;
+	--rn-paper-low: #e0d5b8;
+	--rn-tan: #c5bba5;
+	--rn-tan-dark: #9a9080;
+	--rn-ink: #2a2725;
+	--rn-ink-soft: #5d554a;
+	--rn-muted: #b9ae99;
+
+	--rn-red: #b8383b;
+	--rn-red-dark: #7e2527;
+	--rn-blu: #5885a2;
+	--rn-blu-dark: #395a70;
+	--rn-orange: #e8853d;
+	--rn-gold: #e7b53b;
+	--rn-gold-dark: #a97a1f;
+	--rn-green: #7fa645;
+	--rn-green-dark: #4c6b22;
+
+	--rn-display: "TF2 Build", "Arial Narrow", sans-serif;
+	--rn-label: "TF2 Secondary", "TF2 Build", sans-serif;
+	--rn-text: Verdana, "DejaVu Sans", Geneva, sans-serif;
+
+	--rn-drop: 0 4px 0 rgba(0, 0, 0, 0.5);
+	--rn-bevel:
+		inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(42, 39, 37, 0.22);
+	--rn-gutter: clamp(16px, 4vw, 56px);
+	--rn-stripes: repeating-linear-gradient(
+		135deg,
+		rgba(255, 255, 255, 0.035) 0 3px,
+		transparent 3px 9px
+	);
+	--rn-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.16'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+
+	/* Docs only: BLU lifted so link text reads on the dark wall. */
+	--rn-link: #8fb8d3;
+	--rn-head-h: 70px;
+
+	/* ---------- Fumadocs palette, mapped onto the tokens above ---------- */
+	--color-fd-background: #221c18;
+	--color-fd-foreground: var(--rn-cream);
+	--color-fd-muted: #2e2722;
+	--color-fd-muted-foreground: var(--rn-muted);
+	--color-fd-popover: var(--rn-panel-deep);
+	--color-fd-popover-foreground: var(--rn-cream);
+	--color-fd-card: var(--rn-panel);
+	--color-fd-card-foreground: var(--rn-cream);
+	--color-fd-border: var(--rn-line);
+	/* RED is "selected" on renown.tf; this tint of it reads on the dark wall. */
+	--color-fd-primary: #e0625a;
+	--color-fd-primary-foreground: #fff3e2;
+	--color-fd-secondary: var(--rn-panel);
+	--color-fd-secondary-foreground: var(--rn-cream);
+	--color-fd-accent: #4a4037;
+	--color-fd-accent-foreground: #fff3e2;
+	--color-fd-ring: var(--rn-blu);
+	--color-fd-overlay: rgba(12, 10, 9, 0.72);
+
+	/* Callout edges: one job per colour, as on the main site. */
+	--color-fd-info: var(--rn-blu);
+	--color-fd-warning: var(--rn-gold);
+	--color-fd-error: var(--rn-red);
+	--color-fd-success: var(--rn-green);
+	--color-fd-idea: var(--rn-orange);
+
+	color-scheme: dark;
+}

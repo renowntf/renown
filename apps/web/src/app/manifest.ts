@@ -4,8 +4,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
 	return {
 		background_color: "#1b1715",
+		categories: ["games", "entertainment"],
 		description:
-			"Co-op Mann vs. Machine for Team Fortress 2. Four playlists on one schedule.",
+			"Co-op Mann vs. Machine for Team Fortress 2. Missions, endless Expeditions, the Gauntlet and more on one schedule.",
 		display: "standalone",
 		// The Renown emblem. "maskable" ones sit on a dark square with
 		// room to spare, so a phone can crop them to any shape.
@@ -37,6 +38,14 @@ export default function manifest(): MetadataRoute.Manifest {
 		],
 		id: "/",
 		name: "renown.tf",
+		// Held down on the app icon: straight to a screen. There are no
+		// screenshots in public/ yet, so the manifest lists none.
+		shortcuts: [
+			{ name: "Play", short_name: "Play", url: "/play" },
+			{ name: "Records", short_name: "Records", url: "/records" },
+			{ name: "Contracts", short_name: "Contracts", url: "/contracts" },
+			{ name: "Enlist for Season 0", short_name: "Enlist", url: "/enlist" },
+		],
 		short_name: "Renown",
 		start_url: "/",
 		theme_color: "#1b1715",

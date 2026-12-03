@@ -1,0 +1,54 @@
+/* ---------- Extraction: three steps ---------- */
+
+.s0-steps {
+	display: grid;
+	gap: 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	counter-reset: s0-step;
+}
+
+.s0-steps li {
+	position: relative;
+	display: grid;
+	gap: 4px;
+	padding: 14px 16px 14px 70px;
+	color: var(--rn-ink);
+	counter-increment: s0-step;
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 5px 0 #0c0a09;
+}
+
+.s0-steps li::before {
+	position: absolute;
+	top: 50%;
+	left: 14px;
+	display: grid;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	padding-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	color: #fff3e2;
+	content: counter(s0-step);
+	background: var(--rn-red);
+	border-radius: 50%;
+	transform: translateY(-50%);
+}
+
+.s0-steps b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.s0-steps span {
+	font-family: var(--s0-text);
+	font-size: 15px;
+	line-height: 1.45;
+}

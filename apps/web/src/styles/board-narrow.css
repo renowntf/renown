@@ -1,0 +1,179 @@
+/*
+ * The mission board (board.css) on tablets and phones. A phone turns each
+ * postcard into a row, so every mission can be read in one scroll. Loaded
+ * after board.css, so its rules come after the ones they change.
+ */
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 1240px) {
+	/* The sheet is under the board: leave air when the page moves to it. */
+	.pl-order {
+		scroll-margin-top: 76px;
+	}
+}
+
+@media (max-width: 760px) {
+	.jb-bar {
+		gap: 10px;
+		margin-bottom: 22px;
+	}
+
+	.jb-bar .rn-picks {
+		flex-wrap: nowrap;
+		max-width: calc(100% + var(--rn-gutter) * 2);
+		padding: 0 var(--rn-gutter) 6px;
+		margin: 0 calc(var(--rn-gutter) * -1) -6px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.jb-bar .rn-picks button {
+		flex: none;
+	}
+
+	.jb-bar__end {
+		flex-basis: 100%;
+		gap: 10px;
+	}
+
+	.jb-bar__end .rn-picks {
+		max-width: none;
+		padding: 0;
+		margin: 0;
+		overflow: visible;
+	}
+
+	.jb-bar .ct-sort {
+		flex: 1 1 100%;
+	}
+
+	.jb-bar .ct-sort select {
+		flex: 1;
+		min-width: 0;
+	}
+
+	/* One row per mission: the photo, then the name and the facts. */
+	.jb-bands {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 30px;
+	}
+
+	.jb-band {
+		gap: 14px;
+	}
+
+	.jb-band__head {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+	}
+
+	.jb-band__head .rn-coin {
+		grid-row: auto;
+		width: 40px;
+		height: 40px;
+	}
+
+	.jb-band__head h3 {
+		align-self: center;
+		font-size: 24px;
+	}
+
+	.jb-band__clock {
+		display: grid;
+		gap: 3px;
+		align-self: center;
+		justify-items: end;
+		font-size: 14px;
+	}
+
+	.jb-band__clock b {
+		font-size: 18px;
+	}
+
+	.jb-cards {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 10px;
+	}
+
+	.jb-item {
+		width: auto;
+	}
+
+	.jb-item .jb-card {
+		grid-template-columns: 92px minmax(0, 1fr);
+		gap: 12px;
+		align-items: center;
+		padding: 8px 12px 8px 8px;
+	}
+
+	.jb-item .jb-card,
+	.jb-item:nth-child(even) .jb-card:not(:hover, .is-on) {
+		transform: none;
+	}
+
+	/* The queue tick has its own place at the end of the row. */
+	.jb-item:has(.jb-pick) .jb-card {
+		padding-right: 58px;
+	}
+
+	.jb-card .pl-card__photo {
+		aspect-ratio: 4 / 3;
+		margin-bottom: 0;
+	}
+
+	.jb-card .pl-card__photo .rn-tag {
+		top: 5px;
+		left: 5px;
+		padding: 4px 6px 2px;
+		font-size: 13px;
+	}
+
+	.jb-card .pl-clear {
+		right: 4px;
+		bottom: 4px;
+		transform: rotate(-7deg) scale(0.66);
+		transform-origin: right bottom;
+	}
+
+	.jb-item .jb-card b {
+		font-size: 18px;
+	}
+
+	.jb-item .jb-card small {
+		padding-top: 3px;
+	}
+
+	.jb-card__foot {
+		padding-top: 6px;
+	}
+
+	.jb-pick {
+		top: 50%;
+		right: 8px;
+		flex-direction: column;
+		gap: 3px;
+		padding: 6px 5px 3px;
+		font-size: 11px;
+		rotate: none;
+		translate: 0 -50%;
+	}
+
+	.jb-pick i {
+		width: 22px;
+		height: 22px;
+		margin-top: 0;
+	}
+
+	.jb-pick svg {
+		width: 17px;
+		height: 17px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.jb-item .jb-card {
+		transition: none;
+	}
+}

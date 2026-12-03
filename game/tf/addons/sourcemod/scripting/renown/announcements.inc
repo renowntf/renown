@@ -63,16 +63,50 @@ char g_RenownCivilianDownloads[][] =
     "models/player/civilian/civilian.vvd",
 };
 
+// The Civilian is the one model here that does not ship with TF2: its files
+// sit in the server's own tf folder and reach players through the downloads
+// table. On a server without them the model is never precached or set, so
+// the Courier and the objective Engineers keep their class model instead of
+// showing an error model.
+bool g_RenownCivilianModelReady;
+bool g_RenownCivilianModelWarned;
+
 void PrecacheRenownSeasonalModels()
 {
+    g_RenownCivilianModelReady = true;
     for (int asset = 0; asset < sizeof(g_RenownCivilianDownloads); asset++)
     {
-        AddFileToDownloadsTable(g_RenownCivilianDownloads[asset]);
+        if (!FileExists(g_RenownCivilianDownloads[asset], true))
+        {
+            g_RenownCivilianModelReady = false;
+            if (!g_RenownCivilianModelWarned)
+            {
+                g_RenownCivilianModelWarned = true;
+                LogMessage("Renown: Civilian model file %s is missing, escort bots keep their class model", g_RenownCivilianDownloads[asset]);
+            }
+            break;
+        }
     }
-    PrecacheModel(RENOWN_CIVILIAN_MODEL, true);
+    if (g_RenownCivilianModelReady)
+    {
+        for (int asset = 0; asset < sizeof(g_RenownCivilianDownloads); asset++)
+        {
+            AddFileToDownloadsTable(g_RenownCivilianDownloads[asset]);
+        }
+        PrecacheModel(RENOWN_CIVILIAN_MODEL, true);
+    }
     for (int seasonal = 0; seasonal < view_as<int>(Seasonal_Count); seasonal++)
     {
         PrecacheModel(g_RenownSeasonalModels[seasonal], true);
+    }
+}
+
+// Dresses a bot as the Civilian, when this server has the model.
+void SetRenownCivilianModel(int client)
+{
+    if (g_RenownCivilianModelReady)
+    {
+        SetEntityModel(client, RENOWN_CIVILIAN_MODEL);
     }
 }
 

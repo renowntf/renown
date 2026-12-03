@@ -1,0 +1,194 @@
+import type { PlaylistEntry, PlaylistId } from "@renown/game-data";
+import { Effect } from "effect";
+
+import {
+	hasHeldSlot,
+	MATCH_HOLD_MS,
+	type PlaylistPlan,
+	PREPARE_MS,
+	type QueueSnapshot,
+	type StoredServerOrder,
+	serverEntry,
+} from "../matchmaking";
+import { ORDER_TTL_MS } from "../server-orders";
+import { ORDER_IDLE_MS, soloKey, TICKET_TTL_MS } from "./queue-model";
+import type { QueueRuntime } from "./queue-runtime";
+
+/**
+ * Follows up on the orders. A server that reports its ordered mission lets
+ * the waiting party in. One that did not load it in time loses the order,
+ * and its party waits in line again. An order whose party left frees the
+ * server. Answers true when something changed.
+ */
+export const settleOrders = (
+	runtime: QueueRuntime,
+	now: number,
+	snapshot: QueueSnapshot & { orders: readonly StoredServerOrder[] },
+	entriesOf: ReadonlyMap<PlaylistId, readonly PlaylistEntry[]>
+) =>
+	Effect.gen(function* () {
+		const { orders, tickets } = runtime;
+		let changed = false;
+		const live = new Map(snapshot.orders.map((order) => [order._id, order]));
+		for (const order of snapshot.orders) {
+			const heartbeat = snapshot.heartbeats.find(
+				(entry) => entry.serverId === order._id
+			);
+			if (!order.fulfilledAt) {
+				const current = heartbeat
+					? serverEntry(heartbeat, entriesOf.get(order.playlistId) ?? [])
+					: undefined;
+				if (
+					heartbeat &&
+					current?.id === order.entryId &&
+					heartbeat.syncedAt.getTime() >= order.createdAt.getTime()
+				) {
+					const fulfilledAt = new Date(now);
+					yield* orders((collection) =>
+						collection.updateOne({ _id: order._id }, { $set: { fulfilledAt } })
+					);
+					live.set(order._id, { ...order, fulfilledAt });
+					changed = true;
+				} else if (now - order.createdAt.getTime() > PREPARE_MS) {
+					yield* orders((collection) =>
+						collection.deleteOne({ _id: order._id })
+					);
+					live.delete(order._id);
+					runtime.blocked.add(order._id, order.entryId, now);
+					changed = true;
+					yield* Effect.logWarning(
+						`Server ${order._id} did not load ${order.entryId} in time`
+					);
+				}
+				continue;
+			}
+			const holds = snapshot.held.some(
+				(ticket) =>
+					hasHeldSlot(ticket, now) && ticket.match.serverId === order._id
+			);
+			if (
+				!(holds || (heartbeat && heartbeat.players > 0)) &&
+				now - order.fulfilledAt.getTime() > ORDER_IDLE_MS
+			) {
+				yield* orders((collection) => collection.deleteOne({ _id: order._id }));
+				live.delete(order._id);
+				changed = true;
+			}
+		}
+		for (const ticket of snapshot.held) {
+			if (!(hasHeldSlot(ticket, now) && ticket.match.preparingSince)) {
+				continue;
+			}
+			const { match } = ticket;
+			const order = live.get(match.serverId);
+			if (order && !order.fulfilledAt) {
+				continue;
+			}
+			const players = snapshot.heartbeats.find(
+				(entry) => entry.serverId === match.serverId
+			)?.players;
+			// The mission is up: the hold starts over, so the party has the full
+			// time to join. Without an order the load failed, and the ticket
+			// waits again with its place in line.
+			yield* tickets((collection) =>
+				collection.updateOne(
+					{ _id: ticket._id, "match.serverId": match.serverId },
+					{
+						$set: {
+							expiresAt: new Date(now + TICKET_TTL_MS),
+							match: order
+								? {
+										...match,
+										expiresAt: new Date(now + MATCH_HOLD_MS),
+										playersAtHold: Math.max(0, Math.trunc(players ?? 0)),
+										preparingSince: null,
+									}
+								: null,
+						},
+					}
+				)
+			);
+			runtime.answers.forget(ticket._id);
+			changed = true;
+			if (order) {
+				yield* runtime.tellReady(
+					ticket._id,
+					match,
+					new Date(now + MATCH_HOLD_MS),
+					now
+				);
+			}
+		}
+		return changed;
+	});
+
+/** Holds the slots of a plan, and orders the missions they need. */
+export const writeSeats = (
+	runtime: QueueRuntime,
+	now: number,
+	playlistId: PlaylistId,
+	plan: PlaylistPlan
+) =>
+	Effect.gen(function* () {
+		const { orders, tickets } = runtime;
+		const holdUntil = new Date(now + MATCH_HOLD_MS);
+		const ordered = new Set<string>();
+		for (const [steamId, seat] of plan.seats) {
+			yield* tickets((collection) =>
+				collection.updateOne(
+					{ _id: steamId },
+					{
+						$set: {
+							expiresAt: new Date(now + TICKET_TTL_MS),
+							match: {
+								connectAddress: seat.connectAddress,
+								entryId: seat.entryId,
+								expiresAt: holdUntil,
+								inProgress: seat.inProgress,
+								label: seat.label,
+								location: seat.location,
+								pingUrl: seat.pingUrl,
+								playersAtHold: seat.players,
+								preparingSince: seat.preparing ? new Date(now) : null,
+								serverId: seat.serverId,
+							},
+						},
+					}
+				)
+			);
+			runtime.answers.forget(steamId);
+			// The match is ready unless the server loads the mission first.
+			if (!seat.preparing) {
+				yield* runtime.tellReady(steamId, seat, holdUntil, now);
+			}
+			const entryId = seat.order?.[0];
+			if (!(seat.order && entryId) || ordered.has(seat.serverId)) {
+				continue;
+			}
+			ordered.add(seat.serverId);
+			const wanted = seat.order;
+			// A player alone gets a key too, so that leaving the queue can call
+			// the order off.
+			const partyId =
+				plan.waiting.find((ticket) => ticket._id === steamId)?.partyId ??
+				soloKey(steamId);
+			yield* orders((collection) =>
+				collection.updateOne(
+					{ _id: seat.serverId },
+					{
+						$set: {
+							createdAt: new Date(now),
+							entryId,
+							expiresAt: new Date(now + ORDER_TTL_MS),
+							fulfilledAt: null,
+							partyId,
+							playlistId,
+							wanted,
+						},
+					},
+					{ upsert: true }
+				)
+			);
+			yield* Effect.logInfo(`Ordered ${entryId} from server ${seat.serverId}`);
+		}
+	});

@@ -1,0 +1,244 @@
+/* The count hangs on a gift tag. */
+.xm-board__count {
+	padding: 8px 14px 6px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-align: center;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--xm-snow);
+	border-radius: 6px 6px 6px 18px;
+	box-shadow: 0 4px 0 rgba(30, 12, 10, 0.4);
+	rotate: 4deg;
+}
+
+.xm-board__count b {
+	display: block;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	color: var(--xm-green);
+}
+
+.xm-board__list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.xm-slip {
+	position: relative;
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr);
+	gap: 14px;
+	align-items: start;
+	padding: 12px 14px 14px;
+	background: #fbf5e3;
+	border-left: 6px solid var(--xm-red);
+	border-radius: 6px;
+	box-shadow:
+		inset 0 0 0 1px rgba(42, 39, 37, 0.14),
+		0 2px 0 rgba(42, 39, 37, 0.22);
+}
+
+.xm-slip:nth-child(even) {
+	border-left-color: var(--xm-green);
+}
+
+.xm-slip .rn-medal {
+	width: 64px;
+	height: 64px;
+}
+
+.xm-slip__body {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.xm-slip__body > b {
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.xm-slip__goal {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.1;
+	color: var(--xm-red-dark);
+	text-transform: uppercase;
+}
+
+.xm-slip__body em {
+	font-size: 13px;
+	font-style: normal;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.xm-slip__meter {
+	display: grid;
+	gap: 3px;
+	margin-top: 4px;
+}
+
+.xm-slip__meter small {
+	font-size: 12px;
+	color: var(--rn-ink-soft);
+}
+
+.xm-slip__pay {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	padding: 0;
+	margin: 6px 0 0;
+	list-style: none;
+}
+
+.xm-slip__pay li {
+	padding: 3px 8px 1px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: rgba(231, 181, 59, 0.35);
+	border-radius: 999px;
+}
+
+/* The hat is the season's item: its chip is the RED one. */
+.xm-slip__pay li[data-kind="hat"] {
+	color: #fff3e2;
+	background: var(--xm-red);
+}
+
+.xm-slip__pay li[data-kind="title"],
+.xm-slip__pay li[data-kind="paint"],
+.xm-slip__pay li[data-kind="banner"],
+.xm-slip__pay li[data-kind="frame"] {
+	color: #fff3e2;
+	background: var(--xm-green);
+}
+
+.xm-slip .rn-stamp {
+	position: absolute;
+	top: 10px;
+	right: 12px;
+}
+
+.xm-slip.is-done {
+	opacity: 0.85;
+}
+
+/* The shelf of what Smissmas pays. */
+.xm-shelf {
+	display: grid;
+	gap: 14px;
+	padding-top: 18px;
+	border-top: 2px dashed rgba(42, 39, 37, 0.22);
+}
+
+.xm-shelf__head h3 {
+	margin: 0 0 4px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+.xm-shelf__head p {
+	max-width: 70ch;
+	margin: 0;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.xm-shelf__items {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.xm-shelf__items > li {
+	display: grid;
+	gap: 3px;
+	align-content: start;
+	justify-items: center;
+	padding: 12px 10px 12px;
+	text-align: center;
+	background: #fbf5e3;
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1px rgba(42, 39, 37, 0.14);
+}
+
+.xm-shelf__items .xm-reward__art {
+	width: 72px;
+	height: 72px;
+	margin-bottom: 4px;
+}
+
+.xm-shelf__stamp-row {
+	display: flex;
+	margin-bottom: 4px;
+}
+
+.xm-shelf__stamp-row .xm-stamp {
+	width: 46px;
+	height: 46px;
+	margin: 0 -6px;
+}
+
+.xm-shelf__stamp-row .xm-stamp:nth-child(1) {
+	rotate: -8deg;
+}
+
+.xm-shelf__stamp-row .xm-stamp:nth-child(3) {
+	rotate: 7deg;
+}
+
+.xm-shelf__items small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--xm-red-dark);
+	text-transform: uppercase;
+}
+
+.xm-shelf__items b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.xm-shelf__items span {
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}
+
+.xm-shelf__items i {
+	margin-top: 4px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	font-style: normal;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.xm-shelf__items li[data-got="true"] i {
+	color: var(--xm-green);
+}

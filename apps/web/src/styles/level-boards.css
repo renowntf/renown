@@ -1,0 +1,150 @@
+/*
+ * Level boards on Stats > Leaderboards (portal/level-boards.tsx): the class
+ * chips and the weapon picker over the usual podium and rows, and the small
+ * board links on the Classes and weapons rows.
+ */
+
+.lb {
+	display: grid;
+	gap: 12px;
+}
+
+.lb-pick {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+	align-items: center;
+}
+
+.lb-pick:empty {
+	display: none;
+}
+
+.lb-classes button {
+	min-height: 42px;
+	padding: 4px 6px;
+}
+
+.lb-weapon {
+	display: flex;
+	flex: 1 1 260px;
+	gap: 10px;
+	align-items: center;
+	min-width: 0;
+}
+
+.lb-weapon__icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 58px;
+	height: 44px;
+	overflow: hidden;
+	background: radial-gradient(circle at 50% 40%, #4a4037, #1c1814 78%);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+}
+
+.rn-app .lb-weapon__icon img {
+	width: 100%;
+	height: 100%;
+	padding: 3px;
+	object-fit: contain;
+}
+
+.lb-weapon__label {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lb-weapon select {
+	flex: 1;
+	min-width: 0;
+	max-width: 320px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.lb-title {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	align-items: baseline;
+	margin: 2px 0 0;
+}
+
+.lb-title b {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	color: #f0e6cc;
+	text-transform: uppercase;
+	text-shadow: var(--rn-drop-3-45);
+}
+
+.lb-title small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lb-rows .rn-row__name a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.lb-rows .rn-row__name a:hover,
+.lb-rows .rn-row__name a:focus-visible {
+	text-decoration: underline;
+}
+
+/* ---------- Board links on the Classes and weapons rows ---------- */
+
+.lb-link {
+	display: inline-flex;
+	gap: 5px;
+	align-items: center;
+	padding: 5px 9px 3px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-decoration: none;
+	background: rgba(0, 0, 0, 0.32);
+	border: 1px solid rgba(235, 226, 202, 0.18);
+	border-radius: var(--rn-r-label);
+}
+
+.lb-link:hover,
+.lb-link:focus-visible {
+	color: var(--rn-ink);
+	background: linear-gradient(#f6d264, var(--rn-gold) 55%, var(--rn-gold-dark));
+	border-color: transparent;
+}
+
+.lb-link svg {
+	width: 13px;
+	height: 13px;
+	fill: currentColor;
+}
+
+@media (max-width: 520px) {
+	.lb-weapon select {
+		max-width: none;
+	}
+
+	.lb-title b {
+		font-size: 20px;
+	}
+}

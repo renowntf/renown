@@ -1,0 +1,171 @@
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 1240px) {
+	.cb-book {
+		--cover: 320px;
+	}
+
+	.cb-title {
+		font-size: 44px;
+	}
+
+	.cb-tabs i {
+		display: none;
+	}
+
+	.cb-tabs button {
+		padding-right: 10px;
+		padding-left: 10px;
+	}
+
+	.cb-grid {
+		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+	}
+
+	.cb-columns,
+	.cb-column {
+		gap: 8px;
+	}
+
+	.cb-key li {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+	}
+}
+
+/* The binder closes to one page: the chapter card lies on top of it. */
+@media (max-width: 1000px) {
+	.cb-book {
+		--board: 12px;
+	}
+
+	.cb-tabs {
+		margin: 0 calc(var(--board) + 6px);
+	}
+
+	.cb-tabs i {
+		display: inline;
+	}
+
+	.cb-tabs button {
+		padding-right: 12px;
+		padding-left: 12px;
+	}
+
+	.cb-spread {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cb-page--title {
+		order: 2;
+		min-height: 0;
+		margin: 22px 8px 12px;
+		transform: none;
+	}
+
+	.cb-emboss {
+		display: none;
+	}
+
+	.cb-page--mounts {
+		min-height: 0;
+		padding: 24px 22px 44px;
+		background: var(--rn-grain), var(--rn-fill-paper);
+		border-radius: 3px 3px 9px 9px;
+	}
+
+	.cb-rings {
+		display: none;
+	}
+
+	.cb-spread[data-turn] .cb-page--mounts {
+		animation-name: cb-turn-flat;
+	}
+}
+
+@keyframes cb-turn-flat {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
+
+@media (max-width: 760px) {
+	.it-switch {
+		gap: 8px;
+	}
+
+	.it-switch button {
+		flex: 1 1 0;
+		gap: 8px;
+		justify-content: center;
+		padding: 12px 10px 9px;
+		font-size: 18px;
+	}
+
+	.cb-top h2 {
+		font-size: 28px;
+	}
+
+	.cb-book {
+		--board: 9px;
+		--tabs: 42px;
+	}
+
+	.cb-tabs button {
+		padding: 6px 12px 2px;
+		font-size: 16px;
+	}
+
+	.cb-page--mounts {
+		gap: 20px;
+		padding: 20px 14px 40px;
+	}
+
+	.cb-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 14px 10px;
+	}
+
+	.cb-mount__name {
+		font-size: 15px;
+	}
+
+	.cb-page--title {
+		padding: 26px 22px 22px;
+	}
+
+	.cb-title {
+		font-size: 40px;
+	}
+
+	/* Tokens turn on their side: a row for each class, a column for each tier. */
+	.cb-columns {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+
+	.cb-column {
+		grid-template-columns: 70px repeat(4, minmax(0, 1fr));
+		gap: 8px;
+		align-items: center;
+	}
+
+	.cb-column__head b {
+		font-size: 14px;
+	}
+
+	.rn-app .cb-column__head img {
+		width: 44px;
+		height: 44px;
+	}
+
+	.cb-key {
+		grid-column: auto;
+		margin-top: 8px;
+	}
+
+	.rn-stamp.cb-blank__stamp {
+		font-size: 20px;
+	}
+}

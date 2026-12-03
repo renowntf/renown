@@ -1,0 +1,50 @@
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 1100px) {
+	.lo-body,
+	.bp-body,
+	.ct,
+	.sv-cols {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.lo-dossier {
+		grid-template-columns: 220px minmax(0, 1fr);
+		column-gap: 10px;
+		align-content: center;
+	}
+
+	.lo-dossier__art {
+		grid-row: 1 / span 3;
+		height: 100%;
+		min-height: 210px;
+	}
+
+	.rn-app .lo-dossier__art img {
+		width: 150px;
+		height: 150px;
+	}
+
+	.lo-dossier__label {
+		align-self: end;
+	}
+
+	.lo-dossier__token {
+		align-self: start;
+		margin-top: 12px;
+	}
+
+	.bp-inspect {
+		position: relative;
+		top: 0;
+		grid-row: 1;
+	}
+
+	.ct-list__rows {
+		max-height: 330px;
+	}
+
+	.ct {
+		gap: 30px;
+	}
+}

@@ -1,0 +1,14 @@
+/*
+ * Weapon mastery (portal/weapon-mastery.tsx). The Loadout panel is the dark
+ * brown board of TF2's loadout, with each weapon in a backpack tile; the
+ * Contracts board reuses the class mastery cards; the public shelf is a row
+ * of backpack cells. Names take TF2's quality colours: Unique yellow until
+ * the weapon is counted, then Strange orange. Rank V is an Australium frame.
+ */
+
+/* The sections, in cascade order (one partial each in weapon-mastery/). */
+@import "./weapon-mastery/shared.css";
+@import "./weapon-mastery/loadout.css";
+@import "./weapon-mastery/opened-and-tooltip.css";
+@import "./weapon-mastery/contracts.css";
+@import "./weapon-mastery/public-page.css";

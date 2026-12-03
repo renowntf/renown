@@ -1,0 +1,105 @@
+/* ==========================================================================
+ * The Rosette, the mark of the logo (components/shell/rosette-mark.tsx), and
+ * how it stands with the wordmark in the top bar and on the stand-alone
+ * pages. The mark is sized in em and given the word's own font size, so the
+ * two step down together:
+ *   the top bar           the sizes are in shell.css, on the word's rules
+ *   stand-alone pages     the sizes are here, and follow views.css
+ * Tokens live in index.css.
+ * ========================================================================== */
+
+.rn-rosette {
+	display: block;
+	flex: none;
+	/* The edge is drawn past the mark's own box. */
+	overflow: visible;
+}
+
+/* The wordmark's dark edge (index.css), behind the mark. The mark is 460
+ * units high: 80 of them is the weight the word's edge has in the top bar. */
+.rn-rosette__edge {
+	fill: #26170e;
+	stroke: #26170e;
+	stroke-width: 80;
+	stroke-linejoin: round;
+}
+
+/* ---------- Beside the wordmark ---------- */
+
+/* The mark stands left of the word, on the word's own baseline. A font's
+ * baseline is not at the same height on Windows and on a Mac, so the grid
+ * lines the two up and nothing here is a measured offset. The mark is taller
+ * than the word's row: the margin lets it rise beside the season plate
+ * without pushing the word down. Its tips hang a hair under the line, as a
+ * round letter does. The gap is wide for a letter's: the mark reads as an R,
+ * and close to the word it would spell "RRENOWN". */
+.rn-logo__mark {
+	position: relative;
+	top: 0.04em;
+	grid-area: 2 / 1;
+	align-self: baseline;
+	width: 0.778em;
+	height: 1em;
+	margin: -0.4em 0.28em 0 0;
+	font-size: 42px;
+	/* The word's drop in the top bar (shell.css). */
+	filter: drop-shadow(0 4px 0 #26170e) drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+}
+
+/* The plate and the word keep to the second column. */
+.rn-logo__mark ~ .rn-logo__kicker {
+	grid-area: 1 / 2;
+}
+
+.rn-logo__mark ~ .rn-logo__word {
+	grid-area: 2 / 2;
+	align-self: baseline;
+}
+
+/* A phone's bar: the word alone is wider than the room a small phone has
+ * left, so the mark stands for it and the season plate moves beside the
+ * mark. The button still says "Renown" to a screen reader. */
+@media (max-width: 760px) {
+	.rn-mast .rn-logo__mark {
+		top: 0;
+		grid-row: 1;
+		margin-top: 0;
+	}
+
+	.rn-mast .rn-logo__mark ~ .rn-logo__kicker {
+		align-self: center;
+		margin: 0;
+	}
+
+	.rn-mast .rn-logo__mark ~ .rn-logo__word {
+		display: none;
+	}
+}
+
+/* ---------- Stand-alone pages ---------- */
+
+/* 76px is the word's size there (views.css). For its size the word's edge is
+ * thinner than in the bar and its drop is taller (index.css), so the mark's
+ * are too. */
+.rn-solo__logo .rn-logo__mark {
+	font-size: 76px;
+	filter: drop-shadow(0 9px 0 #26170e) drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45));
+}
+
+.rn-solo__logo .rn-rosette__edge {
+	stroke-width: 66;
+}
+
+@media (max-width: 760px) {
+	/* With the mark beside it, the 56px word of views.css is wider than a
+	 * phone. The two step down to fit a screen 360px wide, and a narrower
+	 * screen by its width. */
+	.rn-solo .rn-solo__logo :is(.rn-logo__word, .rn-logo__mark) {
+		font-size: min(48px, 13.1vw);
+	}
+
+	.rn-solo__logo .rn-logo__mark {
+		filter: drop-shadow(0 5px 0 #26170e)
+			drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+	}
+}

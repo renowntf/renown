@@ -1,0 +1,230 @@
+/* ---------- Run report ---------- */
+
+.rc-report {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 24px 40px;
+	align-items: center;
+	padding: 24px 30px 26px;
+}
+
+.rc-report__kicker,
+.rc-report__label {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.rc-report h2 {
+	margin: 6px 0 12px;
+	font-family: var(--rn-display);
+	font-size: clamp(34px, 4.4vw, 54px);
+	font-weight: 400;
+	line-height: 0.92;
+	text-transform: uppercase;
+}
+
+.rc-report__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	align-items: center;
+	margin: 0 0 6px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.2;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rc-report__time {
+	display: grid;
+	gap: 6px;
+	justify-items: end;
+	text-align: right;
+}
+
+.rc-report__time > .rc-time {
+	font-family: var(--rn-display);
+	font-size: clamp(48px, 6vw, 76px);
+	line-height: 0.9;
+}
+
+.rc-report__gap,
+.rc-report__place {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1.1;
+	text-transform: uppercase;
+}
+
+.rc-report__place {
+	font-family: var(--rn-label);
+	color: var(--rn-ink-soft);
+}
+
+.rn-stamp.rc-report__stamp {
+	margin: 4px 6px 4px 0;
+	color: var(--rn-gold-dark);
+	border-color: var(--rn-gold-dark);
+}
+
+.rc-report__time .rn-btn {
+	margin-top: 8px;
+}
+
+.rc-runcols {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	gap: 48px;
+	align-items: start;
+}
+
+/* The splits: a ruled ledger sheet. */
+.rc-ledger {
+	padding: 10px 18px 14px;
+}
+
+.rc-ledger table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.rc-ledger th,
+.rc-ledger td {
+	padding: 9px 8px 7px;
+	text-align: right;
+	border-bottom: 1px solid rgba(42, 39, 37, 0.16);
+}
+
+.rc-ledger thead th {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	border-bottom: 2px solid rgba(42, 39, 37, 0.45);
+}
+
+.rc-ledger tbody th,
+.rc-ledger tfoot th {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	text-align: left;
+}
+
+.rc-ledger thead th:first-child {
+	text-align: left;
+}
+
+.rc-ledger td {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+}
+
+.rc-ledger td small {
+	margin-top: 3px;
+}
+
+.rc-ledger tfoot th,
+.rc-ledger tfoot td {
+	font-size: 21px;
+	border-top: 3px double rgba(42, 39, 37, 0.5);
+	border-bottom: 0;
+}
+
+.rc-ledger tbody tr:hover {
+	background: rgba(42, 39, 37, 0.06);
+}
+
+.rc-chartbox {
+	padding: 16px 18px 12px;
+}
+
+.rc-chart {
+	margin: 0;
+}
+
+.rc-chart svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+
+.rc-chart figcaption {
+	margin-top: 6px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-muted);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.rc-chart__ahead {
+	fill: rgba(127, 166, 69, 0.42);
+}
+
+.rc-chart__behind {
+	fill: rgba(216, 84, 76, 0.4);
+}
+
+.rc-chart__zero {
+	stroke: rgba(235, 226, 202, 0.55);
+	stroke-width: 1.5;
+	stroke-dasharray: 5 4;
+}
+
+.rc-chart__line {
+	fill: none;
+	stroke: var(--rn-cream);
+	stroke-width: 2.5;
+	stroke-linejoin: round;
+}
+
+.rc-chart__dot {
+	fill: var(--rn-cream);
+	stroke: #1e1a17;
+	stroke-width: 2;
+}
+
+.rc-chart__dot[data-sign="ahead"] {
+	fill: #a6d36b;
+}
+
+.rc-chart__dot[data-sign="behind"] {
+	fill: #ef7d70;
+}
+
+.rc-chart__wave,
+.rc-chart__note {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	text-transform: uppercase;
+	fill: var(--rn-muted);
+}
+
+.rc-mercs .rn-row {
+	padding-top: 11px;
+	padding-bottom: 10px;
+}
+
+.rc-mercs .rn-row__name {
+	font-size: 19px;
+}
+
+.rc-mercs .rn-row__name small {
+	line-height: 1.15;
+	white-space: normal;
+}
+
+.rn-tag.rc-late {
+	flex: none;
+	background: var(--rn-ink-soft);
+}

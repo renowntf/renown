@@ -1,0 +1,122 @@
+#if defined _RENOWN_EXP_TESTS_SESSIONS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_EXP_TESTS_SESSIONS_INCLUDED
+
+// Free-for-all Expeditions: personal sessions. Included from exp_tests.inc.
+
+// A contract slot no contract uses, for a wave filter of the test's own.
+int FindRenownExpTestContractSlot()
+{
+    return g_ContractCount < RENOWN_MAX_CONTRACTS ? RENOWN_MAX_CONTRACTS - 1 : -1;
+}
+
+bool RenownExpWaveFilterFits(int slot, int merc, const char[] value)
+{
+    strcopy(g_ContractFilterFields[slot][0], sizeof(g_ContractFilterFields[][]), "wave");
+    strcopy(g_ContractFilterValues[slot][0], sizeof(g_ContractFilterValues[][]), value);
+    return RenownContractFitsMercWave(slot, merc);
+}
+
+public void RenownTest_ExpeditionSessions()
+{
+    RenownMode savedMode = g_Mode;
+    bool savedRunActive = g_RunActive;
+    int savedThreat = g_RenownThreat;
+    int savedWave = g_Wave;
+    bool savedTesting = g_WaveCreditTesting;
+    bool savedOpen = g_WaveCreditOpen;
+    int savedCreditWave = g_WaveCreditWave;
+    g_Mode = Mode_Expedition;
+    g_RunActive = true;
+    g_RenownThreat = 4;
+    // The server has played 200 waves; the merc has played none of them.
+    g_Wave = 200;
+    int merc = CreateRenownExpTestMerc("S1");
+    int ducksBefore = merc > 0 ? g_Stats[merc][Stat_DucksEarned] : 0;
+    int clearedBefore = merc > 0 ? g_Stats[merc][Stat_WavesCleared] : 0;
+    BeginRenownSession(merc);
+    bool started = HasRenownSession(merc);
+    int firstWave = GetRenownMercWave(merc);
+    for (int wave = 0; wave < 4; wave++)
+    {
+        OnRenownSessionWaveSurvived(merc);
+    }
+    // The fifth wave the way the game counts it: wave 200 of the server,
+    // past the wave credit bits.
+    g_WaveCreditTesting = true;
+    g_WaveCreditTestOnRed[merc] = true;
+    OpenRenownWaveCredit(200);
+    SettleRenownWaveCredit(200);
+    bool earnsWaveContract = RenownMercEarnsEventCredit(merc, "mvm_wave_complete");
+    g_WaveCreditTestOnRed[merc] = false;
+    int waves = GetRenownSessionWaves(merc);
+    int stars = GetRenownSessionStars(merc);
+    int ducks = merc > 0 ? g_Stats[merc][Stat_DucksEarned] - ducksBefore : 0;
+    int cleared = merc > 0 ? g_Stats[merc][Stat_WavesCleared] - clearedBefore : 0;
+    int mercWave = GetRenownMercWave(merc);
+    NoteRenownSessionsThreat(9);
+    NoteRenownSessionsThreat(3);
+    int peak = g_ExpSessionPeakThreat[merc];
+    char prefix[PLATFORM_MAX_PATH];
+    FormatEx(prefix, sizeof(prefix), "%s-s", g_CurrentMap);
+    LowercaseRenownString(prefix);
+    bool runIdMine = StrContains(g_ExpSessionRunId[merc], prefix) == 0;
+    char waveStars[64];
+    FormatRenownSessionWaveStars(waves, waveStars, sizeof(waveStars));
+    int slot = FindRenownExpTestContractSlot();
+    bool fitsOwnWave = slot >= 0 && RenownExpWaveFilterFits(slot, merc, "5");
+    bool fitsServerWave = slot >= 0 && RenownExpWaveFilterFits(slot, merc, "200");
+    bool mercFilter = IsRenownMercFilter("wave");
+    g_Mode = Mode_Rift;
+    bool riftEventFilter = !IsRenownMercFilter("wave") && slot >= 0 && RenownExpWaveFilterFits(slot, merc, "200");
+    g_Mode = Mode_Expedition;
+    if (slot >= 0)
+    {
+        g_ContractFilterFields[slot][0][0] = '\0';
+        g_ContractFilterValues[slot][0][0] = '\0';
+    }
+#if defined _ripext_included_
+    JSONObject run = new JSONObject();
+    AddRenownSessionRunSync(merc, run);
+    int syncWave = run.GetInt("wave");
+    int syncPeak = run.GetInt("peakThreat");
+    bool syncCompleted = run.GetBool("completed");
+    bool syncNoCredit = !run.HasKey("wavesCompleted");
+    delete run;
+#endif
+    EndRenownSession(merc, "test");
+    bool ended = !HasRenownSession(merc);
+    KickRenownExpTestMerc(merc);
+    g_WaveCreditTesting = savedTesting;
+    g_WaveCreditOpen = savedOpen;
+    g_WaveCreditWave = savedCreditWave;
+    g_Mode = savedMode;
+    g_RunActive = savedRunActive;
+    g_RenownThreat = savedThreat;
+    g_Wave = savedWave;
+
+    AssertTrue("a stand-in merc joined", merc > 0);
+    AssertTrue("a merc on RED starts a session", started);
+    AssertEq("a new joiner is on their own wave 1, not the server's 200", firstWave, 1);
+    AssertEq("five waves survived", waves, 5);
+    AssertTrue("a wave past the credit bits still pays the wave contract", earnsWaveContract);
+    AssertEq("and counts as a cleared wave", cleared, 1);
+    AssertEq("five waves: one star", stars, 1);
+    AssertEq("one duck paid on the way, once", ducks, 1);
+    AssertEq("best wave and contracts read the merc's own wave", mercWave, 5);
+    AssertEq("peak threat is the highest seen", peak, 9);
+    AssertTrue("the session has its own run id on this map", runIdMine);
+    AssertStrEq("wave stars of the session", waveStars, "0,0,0,0,1");
+    AssertTrue("an Expedition wave filter is a merc filter", mercFilter);
+    AssertTrue("a wave filter fits the merc's own wave", fitsOwnWave);
+    AssertFalse("a wave filter never fits the server's wave", fitsServerWave);
+    AssertTrue("outside an Expedition the wave filter stays on the event", riftEventFilter);
+#if defined _ripext_included_
+    AssertEq("sync: the session's waves", syncWave, 5);
+    AssertEq("sync: the session's peak threat", syncPeak, 9);
+    AssertFalse("sync: a session is never a completed run", syncCompleted);
+    AssertTrue("sync: no wavesCompleted, the session counts whole", syncNoCredit);
+#endif
+    AssertTrue("leaving ends the session", ended);
+}

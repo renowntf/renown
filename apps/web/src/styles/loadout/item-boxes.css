@@ -1,0 +1,179 @@
+/* ---------- Body ---------- */
+
+.ld-body {
+	display: grid;
+	grid-template-columns: minmax(0, 320px) minmax(0, 1fr) minmax(0, 320px);
+	gap: 18px;
+	align-items: stretch;
+	min-height: 520px;
+}
+
+.ld-col {
+	display: grid;
+	grid-auto-rows: min-content;
+	gap: 18px;
+	align-content: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* One item box, after TF2's loadout: a dark panel with the slot's name on
+   its rim, the item art filling a backpack tile bordered in the item's
+   quality colour, and the name in that colour. Weapon boxes keep the last
+   run's Upgrade Station buys along the bottom. */
+.ld-item {
+	--quality: var(--q-normal);
+	position: relative;
+	display: grid;
+	grid-template-areas:
+		"art text"
+		"run run";
+	grid-template-columns: 116px minmax(0, 1fr);
+	gap: 10px 12px;
+	align-items: center;
+	padding: 16px 12px 12px;
+	background: linear-gradient(
+		color-mix(in srgb, var(--rn-panel) 92%, var(--rn-cream)),
+		var(--rn-panel)
+	);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	box-shadow: var(--rn-inset-shine-thin), var(--rn-drop-3-45);
+}
+
+.ld-item__slot {
+	position: absolute;
+	top: -10px;
+	left: 10px;
+	padding: 2px 8px 0;
+	font-family: var(--rn-display);
+	font-size: 12px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-tan);
+	background-origin: border-box;
+	border: 1px solid transparent;
+	border-radius: var(--rn-r-label);
+}
+
+/* The backpack tile: lit from the middle, tinted by the quality. */
+.ld-item__art {
+	display: grid;
+	grid-area: art;
+	place-items: center;
+	width: 116px;
+	height: 92px;
+	overflow: hidden;
+	background: radial-gradient(
+		circle at 50% 40%,
+		color-mix(in srgb, var(--quality) 20%, #3d362f),
+		#1c1814 78%
+	);
+	border: 2px solid color-mix(in srgb, var(--quality) 70%, #14100d);
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+		inset 0 -12px 18px rgba(0, 0, 0, 0.3);
+}
+
+.ld-item__art img {
+	width: 100%;
+	height: 100%;
+	padding: 4px;
+	object-fit: contain;
+	filter: var(--rn-lift-3);
+}
+
+.ld-item__text {
+	display: grid;
+	grid-area: text;
+	gap: 5px;
+	align-content: center;
+	min-width: 0;
+}
+
+.ld-item__text b {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.02;
+	color: var(--quality);
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+	filter: brightness(1.15);
+}
+
+/* A TF2 item's name reads as the backpack writes it, not shouted. */
+.ld-item__text .ld-item__name {
+	text-transform: none;
+}
+
+.ld-item__text small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ld-item--weapon[data-real="false"] .ld-item__text > small {
+	color: color-mix(in srgb, var(--rn-muted) 75%, transparent);
+}
+
+/* No spell equipped: the slot shows a spell, greyed out. */
+.ld-item[data-empty="true"] .ld-item__art img {
+	opacity: 0.3;
+	filter: grayscale(1);
+}
+
+/* The Renown part of a box: a red tag, the tier, then the four counts. */
+.ld-tokens {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 6px;
+	align-items: center;
+	padding-top: 5px;
+	border-top: 1px solid rgba(235, 226, 202, 0.1);
+}
+
+.ld-tokens__tag,
+.ld-panel__tag {
+	padding: 2px 6px 0;
+	font-family: var(--rn-display);
+	font-size: 11px;
+	line-height: 1.2;
+	color: #f0e6cc;
+	text-transform: uppercase;
+	background: #b8383b;
+	border-radius: var(--rn-r-label);
+}
+
+.ld-tokens .ld-pips {
+	flex-basis: 100%;
+}
+
+/* Token counts per tier: four chips in the tier colours. */
+.ld-pips {
+	display: flex;
+	gap: 4px;
+}
+
+.ld-pip {
+	min-width: 30px;
+	padding: 3px 5px 1px;
+	font-family: var(--rn-display);
+	font-size: 13px;
+	line-height: 1;
+	color: #fff;
+	text-align: center;
+	background: var(--tier);
+	border-radius: var(--rn-r-label);
+	box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.ld-pip[data-empty="true"] {
+	color: rgba(255, 255, 255, 0.45);
+	background: color-mix(in srgb, var(--tier) 25%, #2a2420);
+}

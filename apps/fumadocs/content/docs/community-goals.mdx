@@ -1,0 +1,66 @@
+---
+title: Community goals
+description: One giant robot the whole community fights on the website, a season boss and a weekly boss, always running. How damage is counted, how the rotation picks the bosses, and what pays out.
+---
+
+A community goal is a giant robot the whole community fights together on the website. Nobody meets it in a match: every mission, wave and robot cleared on any Renown server, every daily duty punch and every paid contract counts as damage against its health bar. A season boss runs for the whole season, and a weekly boss runs next to it, Tuesday to Tuesday.
+
+The rules live in `packages/game-data/src/community-goals.ts`. The Smissmas 2026 bosses are in `community-goals-smissmas.ts`; every other season and week gets a boss from `community-goals-rotation.ts`. The API and the site keep identical copies of all three, so their numbers agree. Tests: `packages/game-data/tests/community-goals.test.ts`, `community-goals-rotation.test.ts` and `apps/server/src/community-goals-routes.test.ts`.
+
+## Which bosses run
+
+- **Admin first.** The admin config's `communityGoals` list replaces the defaults (the Smissmas 2026 bosses). Each goal is checked when it is saved: its shape, then `validateCommunityGoal` (phases in order, damage sources named, missions and robots that exist).
+- **The rotation fills the rest.** Any stretch of time no goal covers gets a boss built for it, so there is always one season boss and one weekly boss. A rotation boss that starts after a listed goal ends starts when it ends (in January 2027, the season boss starts on 5 January, when Saint Nickel leaves).
+- **Seasons** follow the season schedule. With an Automated schedule (or a Manual season with an end date) the season boss runs the season's dates. Otherwise a season is a calendar month, and Season 0 is August 2026.
+- **Weeks** run Tuesday 00:00 UTC to Tuesday, like the weekly contracts.
+- **The same every time.** Everything is drawn from the season number or the week's Tuesday, so the site with no API answer shows the same boss the API runs.
+
+## The rotation
+
+| | Weekly boss | Season boss |
+| --- | --- | --- |
+| Sized for | About 100 mission clears a week | About 400 mission clears a month |
+| Health | 180,000 for a full week | 720,000 for 30 days |
+| Robot | A giant or the Tank (Deflector Dan, The Iron Hearse, Sergeant Salvo...) | A named boss (Captain Punch, Sergeant Crits, Sir Nukesalot...) |
+| Featured missions | 3 stock missions, new every week | 2 stock missions, new every week |
+| Phases | 2: at half health it repairs faster and has a weak point | 4: armour plates, a weak point, then a Last Stand |
+
+The tuning is at the top of `community-goals-rotation.ts` (`ROTATION_WEEKLY_CLEARS`, `ROTATION_SEASON_CLEARS`, `ROTATION_DAMAGE_PER_CLEAR`). A clear by each merc of a squad counts once for that merc.
+
+- **Featured missions** come from the Intermediate, Advanced and Expert stock missions that are switched on. No mission featured one week is featured the next.
+- **The boss** never repeats the one before it.
+- **Orders** each week: the weekly boss always has "Clear 50 missions by Saturday" and "Clear (a featured mission) 8 times", plus one drawn order (Tanks, Sentry Busters, giants, bomb resets, revives, Expedition waves, duty punches, contracts or credits). Filled orders hit the boss; missed ones heal it.
+- **A vote** in the first 24 hours of each week picks one of two modifiers.
+
+## Damage
+
+Each damage source names a counter and its damage per count. What counts:
+
+| Counter | Where it comes from |
+| --- | --- |
+| `missionsCompleted`, `wavesCleared`, `robotsKilled`, `giantsKilled`, `tanksDestroyed`, `sentryBustersDestroyed`, `bombResets`, `revives`, `creditsCollected`, `headshots`, `backstabs`, `bossDamage`, `buildingsDestroyed` | The plugin's stats in each server sync |
+| `dutyPunches` | A daily duty punch, from the site or from a cleared wave |
+| `contractsCompleted` | A contract whose XP the sync pays (contracts with no XP are not counted) |
+
+- **Only what is new.** A sync counts what grew since the last counted report from the same game server. A resent or stale sync is refused before it counts, and two syncs at once count once. A stat that went down was reset, so what it shows is new. One sync adds at most a few missions and waves (`SYNC_STAT_CAPS`), so a merc's first sync on a new server cannot dump a career into one hour.
+- **Scoped.** Each count also goes in by mission (`stat@mvm_decoy_intermediate`), by playlist (`stat@expeditions`) and by the class played (`stat~demoman`), for featured missions, Expedition orders and the class weak point.
+- **By the hour.** The API keeps one tally an hour for the community and one per merc. The hour running now counts at once.
+- **Never in the way.** A failure to count never fails the sync.
+
+## Rewards
+
+When a fight ends (the boss is down, or it got away at the end), every merc who dealt damage is paid once, a few minutes after the hour closes. A merc's rewards depend on their own damage and rank:
+
+- **XP** is owed through `renown_xp_grants`, so the merc's next game server sync pays it, in grants of at most 1,000 XP.
+- **Titles, banners and nameplates** go to the Locker through `renown_reward_grants`: Clockwork Crusher (weekly boss down), Gray Mann's Nemesis (season boss down), the Scrap Heap banner (season overkill), the Most Wanted nameplate (season top 25), and the Smissmas ones (Naughty Listed, Home for Smissmas, Empty Sack, Lump of Coal and a title for each weekly boss).
+- **Trophies** are kept on the merc's record (`renown_community_rewards`).
+- **Contributor tiers** (Bronze, Silver, Gold, Australium) pay XP by the merc's own damage, win or lose.
+
+Every reward is earned by playing. None is sold and none changes a fight.
+
+## API
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/renown/community-goals` | The season goal and the weekly goal: `{ goals: [{ definition, state, top, contributors, me }] }`. Anyone may read it; `me` (damage, rank, damage by source, this week's vote) is only there for a signed-in merc with Steam linked. |
+| `POST /api/renown/community-goals/:id/vote` | `{ optionId }`: a vote for one of this week's two options, while voting is open. Signed in with Steam, from the site. One vote per merc and week; voting again while it is open changes it. Answers the goal as one entry of the GET. |

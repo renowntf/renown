@@ -1,0 +1,208 @@
+#if defined _RENOWN_CONTRACTS_EVENTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_CONTRACTS_EVENTS_INCLUDED
+
+// Contracts: event hooks, team objectives and event matching.
+// Included from contracts.inc.
+
+void RegisterContractEventHooks()
+{
+    for (int index = 0; index < sizeof(g_CoreContractEvents); index++)
+    {
+        HookContractEvent(g_CoreContractEvents[index]);
+    }
+    for (int index = 0; index < g_ContractCount; index++)
+    {
+        HookContractEvent(g_ContractEvent[index]);
+    }
+}
+
+void HookContractEvent(const char[] eventName)
+{
+    if (eventName[0] == '\0')
+    {
+        return;
+    }
+    // These are raised by the plugin itself, not by the game.
+    if (StrEqual(eventName, "renown_team_objective", false) || StrEqual(eventName, "renown_extraction", false) || StrEqual(eventName, "renown_robot_destroyed", false) || StrEqual(eventName, "renown_robot_seen", false) || StrEqual(eventName, "renown_boss_defeated", false)
+        || StrEqual(eventName, "renown_bomb_deployed", false) || StrEqual(eventName, "renown_defender_destroyed", false)
+        || StrEqual(eventName, "renown_gauntlet_wave", false) || StrEqual(eventName, "renown_perk_picked", false))
+    {
+        return;
+    }
+    for (int index = 0; index < g_HookedEventCount; index++)
+    {
+        if (StrEqual(g_HookedEvents[index], eventName))
+        {
+            return;
+        }
+    }
+    if (g_HookedEventCount >= RENOWN_MAX_HOOKED_EVENTS)
+    {
+        LogError("Renown event hook limit reached; cannot hook %s", eventName);
+        return;
+    }
+    if (!HookEventEx(eventName, Event_RenownGameEvent, EventHookMode_Post))
+    {
+        LogError("Renown could not hook event %s; contracts using it will not progress", eventName);
+        return;
+    }
+    strcopy(g_HookedEvents[g_HookedEventCount], sizeof(g_HookedEvents[]), eventName);
+    g_HookedEventCount++;
+}
+
+void AdvanceTeamObjectiveContracts(const char[] objective, int amount)
+{
+    int first, last;
+    if (amount <= 0 || !GetContractEventRange("renown_team_objective", first, last))
+    {
+        return;
+    }
+    for (int index = first; index < last; index++)
+    {
+        int contract = g_EventContracts[index];
+        if (!MatchesText(GetModeName(), g_ContractMode[contract]) || !MatchesText(g_CurrentMap, g_ContractMap[contract]))
+        {
+            continue;
+        }
+        bool matches = false;
+        for (int filter = 0; filter < RENOWN_MAX_CONTRACT_FILTERS; filter++)
+        {
+            if (StrEqual(g_ContractFilterFields[contract][filter], "objective", false))
+            {
+                matches = MatchesText(objective, g_ContractFilterValues[contract][filter]);
+                break;
+            }
+        }
+        if (!matches)
+        {
+            continue;
+        }
+        if (StrEqual(g_ContractCadence[contract], "loop", false))
+        {
+            bool loopComplete = false;
+            for (int client = 1; client <= MaxClients; client++)
+            {
+                if (IsRenownPlayer(client) && g_ContractCompleted[client][contract])
+                {
+                    loopComplete = true;
+                    break;
+                }
+            }
+            if (loopComplete)
+            {
+                for (int client = 1; client <= MaxClients; client++)
+                {
+                    if (IsRenownPlayer(client))
+                    {
+                        g_ContractProgress[client][contract] = 0;
+                        g_ContractCompleted[client][contract] = false;
+                    }
+                }
+                ShowRenownSharedMessage("TEAM CONTRACT COMPLETE\nNew Engineer escort loop\nProtect the next defenders");
+            }
+        }
+        int actors[MAXPLAYERS + 1];
+        int actorCount = FillAllRenownPlayers(actors, sizeof(actors));
+        for (int actor = 0; actor < actorCount; actor++)
+        {
+            ApplyContractProgress(actors[actor], contract, amount);
+        }
+        SendSharedContractHint(contract, objective);
+    }
+}
+
+public void Event_RenownGameEvent(Event event, const char[] name, bool dontBroadcast)
+{
+    // Invasion turns MvM's wave results around (invasion_waves.inc).
+    if (HandleRenownInvasionWaveEvent(name))
+    {
+        return;
+    }
+    HandleRenownGameEvent(event, name);
+    AdvanceContractsFromEvent(event, name);
+}
+
+// Runs for every hooked event, so it checks only the contracts this event can
+// match (contracts_index.inc).
+void AdvanceContractsFromEvent(Event event, const char[] eventName)
+{
+    int cursor[3];
+    GetContractEventRange(eventName, cursor[0], cursor[1]);
+    int contract;
+    while ((contract = NextContractOnEvent(cursor)) != -1)
+    {
+        if (!MatchesContractContext(contract, event, eventName))
+        {
+            continue;
+        }
+        int amount = GetContractEventAmount(contract, event);
+        if (amount <= 0)
+        {
+            continue;
+        }
+        int actors[MAXPLAYERS + 1];
+        int actorCount = ResolveContractActors(contract, event, actors, sizeof(actors));
+        for (int actor = 0; actor < actorCount; actor++)
+        {
+            // A wave clear or a mission pays only the mercs who cleared that
+            // wave or completed the run (wave_credit.inc).
+            if (RenownContractFitsMerc(contract, actors[actor]) && RenownMercEarnsEventCredit(actors[actor], eventName))
+            {
+                ApplyContractProgress(actors[actor], contract, amount);
+            }
+        }
+    }
+}
+
+bool MatchesContractContext(int contract, Event event, const char[] eventName)
+{
+    if (!MatchesText(eventName, g_ContractEvent[contract]) || !MatchesText(GetModeName(), g_ContractMode[contract]) || !MatchesText(g_CurrentMap, g_ContractMap[contract]))
+    {
+        return false;
+    }
+    if (g_ContractMission[contract][0] != '\0' && !MatchesText(g_ContractMission[contract], "any"))
+    {
+        char mission[96];
+        bool eventMissionMatches = GetEventText(event, "mission", mission, sizeof(mission)) && MatchesText(mission, g_ContractMission[contract]);
+        if (!eventMissionMatches && !MatchesText(g_CurrentMission, g_ContractMission[contract]))
+        {
+            return false;
+        }
+    }
+    for (int filter = 0; filter < RENOWN_MAX_CONTRACT_FILTERS; filter++)
+    {
+        if (g_ContractFilterFields[contract][filter][0] == '\0' || IsRenownMercFilter(g_ContractFilterFields[contract][filter]))
+        {
+            continue;
+        }
+        char actual[96];
+        bool eventFieldMatches = GetEventText(event, g_ContractFilterFields[contract][filter], actual, sizeof(actual)) && MatchesText(actual, g_ContractFilterValues[contract][filter]);
+        bool waveFieldMatches = false;
+        if (StrEqual(g_ContractFilterFields[contract][filter], "wave", false) || StrEqual(g_ContractFilterFields[contract][filter], "wave_index", false))
+        {
+            IntToString(g_Wave, actual, sizeof(actual));
+            waveFieldMatches = MatchesText(actual, g_ContractFilterValues[contract][filter]);
+        }
+        if (!eventFieldMatches && !waveFieldMatches)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+int GetContractEventAmount(int contract, Event event)
+{
+    if (g_ContractAmountField[contract][0] == '\0')
+    {
+        return 1;
+    }
+    char amountText[32];
+    if (!GetEventText(event, g_ContractAmountField[contract], amountText, sizeof(amountText)))
+    {
+        return 0;
+    }
+    return StringToInt(amountText);
+}

@@ -1,0 +1,199 @@
+/* ---------- Keyframes ---------- */
+
+@keyframes ub-dim {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes ub-in {
+	from {
+		opacity: 0;
+		transform: translateY(24px) scale(0.94);
+	}
+}
+
+@keyframes ub-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes ub-spin {
+	to {
+		rotate: 360deg;
+	}
+}
+
+@keyframes ub-shake {
+	0%,
+	12% {
+		transform: none;
+	}
+	20% {
+		transform: rotate(-2deg);
+	}
+	28% {
+		transform: rotate(2deg);
+	}
+	36% {
+		transform: rotate(-3deg) translateY(-2px);
+	}
+	44% {
+		transform: rotate(3deg);
+	}
+	52% {
+		transform: rotate(-4deg) translateY(-4px);
+	}
+	60% {
+		transform: rotate(4deg) translateY(-1px);
+	}
+	68% {
+		transform: rotate(-5deg) translateY(-6px);
+	}
+	76% {
+		transform: rotate(5deg) translateY(-2px);
+	}
+	84% {
+		transform: translateY(-14px) scale(1.04, 0.96);
+	}
+	92% {
+		transform: translateY(0) scale(1.08, 0.9);
+	}
+	100% {
+		transform: translateY(-4px) scale(0.97, 1.05);
+	}
+}
+
+@keyframes ub-shake-big {
+	0%,
+	8% {
+		transform: none;
+	}
+	14% {
+		transform: rotate(-2deg);
+	}
+	20% {
+		transform: rotate(2deg);
+	}
+	26% {
+		transform: rotate(-3deg) translateY(-3px);
+	}
+	32% {
+		transform: rotate(3deg);
+	}
+	38% {
+		transform: none;
+	}
+	46% {
+		transform: rotate(-5deg) translateY(-8px);
+	}
+	50% {
+		transform: rotate(5deg) translateY(-3px);
+	}
+	54% {
+		transform: rotate(-6deg) translateY(-10px);
+	}
+	58% {
+		transform: rotate(6deg) translateY(-2px);
+	}
+	62% {
+		transform: none;
+	}
+	68% {
+		transform: rotate(-7deg) translateY(-14px);
+	}
+	71% {
+		transform: rotate(7deg) translateY(-6px);
+	}
+	74% {
+		transform: rotate(-8deg) translateY(-16px);
+	}
+	77% {
+		transform: rotate(8deg) translateY(-6px);
+	}
+	80% {
+		transform: rotate(-6deg) translateY(-12px);
+	}
+	86% {
+		transform: translateY(-26px) scale(1.05, 0.95);
+	}
+	93% {
+		transform: translateY(0) scale(1.12, 0.86);
+	}
+	100% {
+		transform: translateY(-6px) scale(0.96, 1.07);
+	}
+}
+
+@keyframes ub-tremor {
+	0%,
+	64% {
+		transform: none;
+	}
+	68% {
+		transform: translate(-2px, 1px);
+	}
+	72% {
+		transform: translate(2px, -1px);
+	}
+	76% {
+		transform: translate(-3px, 0);
+	}
+	80% {
+		transform: translate(3px, 1px);
+	}
+	84% {
+		transform: translate(-2px, -1px);
+	}
+	88%,
+	100% {
+		transform: none;
+	}
+}
+
+@keyframes ub-rattle {
+	0%,
+	100% {
+		transform: none;
+	}
+	20% {
+		transform: rotate(-3deg) translateY(-3px);
+	}
+	40% {
+		transform: rotate(3deg) translateY(-5px);
+	}
+	60% {
+		transform: rotate(-2deg) translateY(-2px);
+	}
+	80% {
+		transform: rotate(1deg);
+	}
+}
+
+@keyframes ub-quake {
+	0% {
+		transform: none;
+	}
+	12% {
+		transform: translate(-7px, 4px) rotate(-0.6deg);
+	}
+	24% {
+		transform: translate(6px, -5px) rotate(0.5deg);
+	}
+	36% {
+		transform: translate(-5px, 3px);
+	}
+	48% {
+		transform: translate(4px, -2px) rotate(0.3deg);
+	}
+	62% {
+		transform: translate(-3px, 2px);
+	}
+	78% {
+		transform: translate(2px, -1px);
+	}
+	100% {
+		transform: none;
+	}
+}

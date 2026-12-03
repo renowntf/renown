@@ -7,10 +7,13 @@ int CalculateRunStars(int wave, int duration, bool completed)
 {
     if (wave <= 0) return 0;
     if (!completed && g_Mode != Mode_Expedition) return 0;
-    if (g_Mode == Mode_Expedition) return wave / 10 >= 5 ? 5 : (wave / 10) + (wave % 10 >= 5 ? 1 : 0);
+    if (g_Mode == Mode_Expedition) return RenownExpeditionStars(wave);
     if (!completed) return 0;
-    // Projected full-mission time from the waves actually played, so a run
-    // that started late (Blitz) is rated on the same scale as a full one.
+    // Missions, Blitz and Elite Ops: the cleared waves' time against their
+    // pars (wave_pars.inc), so a run that started late (Blitz) is rated on
+    // its own waves.
+    if (RenownUsesStarTimes()) return RenownRunStarsFromWaves();
+    // Invasion: projected full-mission time from the waves actually played.
     int played = wave - (g_RunStartWave - 1);
     if (played < 1) played = 1;
     int perWave = duration * GetRenownTotalWaves() / played;
@@ -21,12 +24,13 @@ int CalculateRunStars(int wave, int duration, bool completed)
     return 1;
 }
 
+// Invasion's fixed wave times; Missions use star times (wave_pars.inc).
 int CalculateWaveStars(int duration, bool completed)
 {
     if (!completed || duration < 0) return 0;
     if (g_Mode == Mode_Expedition)
     {
-        return g_Wave / 10 >= 5 ? 5 : (g_Wave / 10) + (g_Wave % 10 >= 5 ? 1 : 0);
+        return RenownExpeditionStars(g_Wave);
     }
     if (duration <= 120) return 5;
     if (duration <= 150) return 4;
@@ -43,67 +47,108 @@ void FinishRenownRun(bool completed)
     g_RunActive = false;
     g_RunCompleted = completed;
     OnRenownExtractionRunEnded(completed);
+    OnRenownBossesRunEnded();
     if (completed) OnRenownLiveRunWon();
     int duration = GetRunDurationSeconds();
     if (completed) PlayRenownMissionCompleteSound();
     else PlayRenownMissionFailSound();
     g_RunStars = CalculateRunStars(g_RunBestWave, duration, completed);
     g_RunDucks = g_RunStars;
+    RenownTrace("run_end", "completed=%d best_wave=%d stars=%d seconds=%d", completed, g_RunBestWave, g_RunStars, duration);
     for (int client = 1; client <= MaxClients; client++)
     {
         if (IsRenownPlayer(client) && g_StateLoaded[client])
         {
-            AddStat(client, Stat_DucksEarned, g_RunDucks);
+            RecordRenownMercRun(client, duration, completed, g_RunStars, g_RunDucks);
         }
     }
-    for (int client = 1; client <= MaxClients; client++)
+    // An Expedition has no shared result: each merc's session ended above
+    // and told them their own (exp_session.inc).
+    char recordMessage[128];
+    if (IsRenownGauntletRun())
     {
-        if (!IsRenownPlayer(client) || !g_StateLoaded[client]) continue;
-        if (g_RunBestWave > g_Stats[client][Stat_BestWave]) g_Stats[client][Stat_BestWave] = g_RunBestWave;
-        if (completed) AddStat(client, Stat_MissionsCompleted, 1);
-        RecordLeaderboardRun(client, duration, completed, g_RunStars, g_RunDucks);
-        SavePlayerState(client);
-        SyncPlayer(client);
-#if defined _ripext_included_
-        if (completed)
-        {
-            RequestRenownMatchMOTD(client);
-        }
-#endif
+        FormatEx(recordMessage, sizeof(recordMessage), "GAUNTLET RUN ENDED\nDepth %d · %d stars\nYour run is saved", GetRenownGauntletDepth(), RenownGauntletStars(GetRenownGauntletDepth()));
     }
-    if (completed)
+    else if (IsRenownThreatActive())
     {
-        RenownChatAll("%s complete. Wave {value}%d{reset} in %d:%02d. {value}%d{reset} stars, {value}%d{reset} ducks.", GetModeDisplayName(), g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+        strcopy(recordMessage, sizeof(recordMessage), "EXPEDITION RUN ENDED\nYour session is saved");
     }
     else
     {
-        RenownChatAll("%s over. Reached wave {value}%d{reset} in %d:%02d. {value}%d{reset} stars, {value}%d{reset} ducks.", GetModeDisplayName(), g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
-    }
-    // Ducks are granted above at the end of the run; this is the moment the
-    // player hears it.
-    if (g_RunDucks > 0)
-    {
-        for (int client = 1; client <= MaxClients; client++)
+        if (completed)
+        {
+            RenownChatAll("%s complete. Wave {value}%d{reset} in %d:%02d. {value}%d{reset} stars, {value}%d{reset} ducks.", GetModeDisplayName(), g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+        }
+        else
+        {
+            RenownChatAll("%s over. Reached wave {value}%d{reset} in %d:%02d. {value}%d{reset} stars, {value}%d{reset} ducks.", GetModeDisplayName(), g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+        }
+        // Ducks are granted above at the end of the run; this is the moment
+        // the player hears it.
+        for (int client = 1; client <= MaxClients && g_RunDucks > 0; client++)
         {
             if (IsRenownPlayer(client) && g_StateLoaded[client])
             {
                 RenownPlayClientSound(client, RENOWN_SOUND_DUCK_PICKUP);
             }
         }
+        FormatEx(recordMessage, sizeof(recordMessage), "RUN %s\nWave %d · %d:%02d\nStars %d / 5 · Ducks %d", completed ? "COMPLETE" : "ENDED", g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
     }
-    char recordMessage[128];
-    FormatEx(recordMessage, sizeof(recordMessage), "RUN %s\nWave %d · %d:%02d\nStars %d / 5 · Ducks %d", completed ? "COMPLETE" : "ENDED", g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
     ShowRenownAnnouncement(recordMessage);
+    // Then every merc sees the website end screen, won or lost, and is asked
+    // how the match was once they close it (end_screen.inc).
+    OnRenownEndScreenRunEnded();
+    OnRenownMatchRatingRunEnded(completed);
+    // The mercs who finished together keep their slots for the next run.
+    OnRenownCrewRunEnded();
+}
+
+// One merc's share of a run that ends: ducks, best wave, a completed mission
+// and their row on the boards, then saved and synced. FinishRenownRun calls it
+// for everyone there at the end; an Expedition, which never ends while it is
+// played (drop in, drop out), calls it for a merc who leaves mid-run.
+void RecordRenownMercRun(int client, int duration, bool completed, int stars, int ducks)
+{
+    // An Expedition merc's run is their own session (exp_session.inc).
+    if (HasRenownSession(client))
+    {
+        EndRenownSession(client, completed ? "run_won" : "run_end");
+        return;
+    }
+    AddStat(client, Stat_DucksEarned, ducks);
+    if (g_RunBestWave > g_Stats[client][Stat_BestWave]) g_Stats[client][Stat_BestWave] = g_RunBestWave;
+    // A won run counts only for a merc with every wave of its route
+    // (wave_credit.inc), not for whoever is here at the end.
+    bool mercCompleted = completed && RenownMercCompletedRun(client);
+    if (mercCompleted) AddStat(client, Stat_MissionsCompleted, 1);
+    if (mercCompleted && RenownUsesStarTimes()) PayRenownRunStarXp(client, stars);
+    RecordLeaderboardRun(client, duration, mercCompleted, stars, ducks);
+    SavePlayerState(client);
+    SyncPlayer(client);
+}
+
+// An Expedition merc who leaves while the run goes on takes their session
+// with them: their own waves, stars and ducks (exp_session.inc). One who
+// never stood on RED has no session and is just saved.
+void RecordRenownLeavingExpeditionMerc(int client)
+{
+    if (!IsRenownPlayer(client) || !g_StateLoaded[client])
+    {
+        return;
+    }
+    RenownTrace("expedition_merc_left", "client=%d session=%d waves=%d", client, HasRenownSession(client), GetRenownSessionWaves(client));
+    if (HasRenownSession(client))
+    {
+        EndRenownSession(client, "left");
+        return;
+    }
+    SavePlayerState(client);
+    SyncPlayer(client);
 }
 
 void RecordLeaderboardRun(int client, int duration, bool completed, int stars, int ducks)
 {
-    if (g_Database == null || !IsRenownPlayer(client)) return;
-    char steamId[32], map[PLATFORM_MAX_PATH], serverId[64], mission[RENOWN_MAX_RUN_MISSION], waveStars[512];
-    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true)) return;
-    GetRenownMapName(map, sizeof(map));
-    GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
-    strcopy(mission, sizeof(mission), g_CurrentMission);
+    char waveStars[512];
     waveStars[0] = '\0';
     int waveCount = g_RunBestWave < RENOWN_MAX_WAVE_RECORDS ? g_RunBestWave : RENOWN_MAX_WAVE_RECORDS;
     for (int wave = 0; wave < waveCount; wave++)
@@ -113,13 +158,32 @@ void RecordLeaderboardRun(int client, int duration, bool completed, int stars, i
         if (wave > 0) StrCat(waveStars, sizeof(waveStars), ",");
         StrCat(waveStars, sizeof(waveStars), value);
     }
+    RecordLeaderboardRow(client, g_RunId, g_RunBestWave, duration, completed, stars, ducks, waveStars, false);
+}
+
+// One row of leaderboard_runs. `replace` first removes the merc's row of
+// the same run, so a session saved after every wave keeps one row.
+void RecordLeaderboardRow(int client, const char[] runId, int reachedWave, int duration, bool completed, int stars, int ducks, const char[] waveStars, bool replace)
+{
+    if (g_Database == null || !IsRenownPlayer(client)) return;
+    char steamId[32], map[PLATFORM_MAX_PATH], serverId[64], mission[RENOWN_MAX_RUN_MISSION];
+    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true)) return;
+    GetRenownMapName(map, sizeof(map));
+    GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
+    strcopy(mission, sizeof(mission), g_CurrentMission);
     char eSteam[64], eMap[PLATFORM_MAX_PATH], eServer[64], eMission[RENOWN_MAX_RUN_MISSION], eRun[96], eWaveStars[640], query[1400];
     SQL_EscapeString(g_Database, steamId, eSteam, sizeof(eSteam));
     SQL_EscapeString(g_Database, map, eMap, sizeof(eMap));
     SQL_EscapeString(g_Database, serverId, eServer, sizeof(eServer));
     SQL_EscapeString(g_Database, mission, eMission, sizeof(eMission));
-    SQL_EscapeString(g_Database, g_RunId, eRun, sizeof(eRun));
+    SQL_EscapeString(g_Database, runId, eRun, sizeof(eRun));
     SQL_EscapeString(g_Database, waveStars, eWaveStars, sizeof(eWaveStars));
-    FormatEx(query, sizeof(query), "INSERT INTO leaderboard_runs (run_id, steam_id, server_id, map, mode, mission_id, wave, duration_seconds, completed, stars, ducks_earned, wave_stars) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', %d, %d, %d, %d, %d, '%s');", eRun, eSteam, eServer, eMap, GetModeName(), eMission, g_RunBestWave, duration, completed ? 1 : 0, stars, ducks, eWaveStars);
+    FormatEx(query, sizeof(query), "INSERT INTO leaderboard_runs (run_id, steam_id, server_id, map, mode, mission_id, wave, duration_seconds, completed, stars, ducks_earned, wave_stars) VALUES ('%s', '%s', '%s', '%s', '%s', '%s', %d, %d, %d, %d, %d, '%s');", eRun, eSteam, eServer, eMap, GetModeName(), eMission, reachedWave, duration, completed ? 1 : 0, stars, ducks, eWaveStars);
+    if (replace)
+    {
+        char removeQuery[256];
+        FormatEx(removeQuery, sizeof(removeQuery), "DELETE FROM leaderboard_runs WHERE run_id = '%s' AND steam_id = '%s';", eRun, eSteam);
+        SQL_FastQuery(g_Database, removeQuery);
+    }
     SQL_FastQuery(g_Database, query);
 }

@@ -1,0 +1,167 @@
+/* ---------- The crate, drawn ---------- */
+
+.ub-crate {
+	position: relative;
+	width: clamp(150px, 40vw, 210px);
+	aspect-ratio: 1 / 0.92;
+}
+
+.ub-crate__box {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template-rows: 24% 1fr 1fr 1fr;
+	filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.45));
+	transform-origin: 50% 100%;
+}
+
+.ub-crate__photo {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+/* The lid: one thick plank across the top, a touch wider than the box. */
+.ub-crate__lid {
+	position: relative;
+	z-index: 2;
+	margin: 0 -4%;
+	background:
+		linear-gradient(180deg, rgba(255, 214, 160, 0.22) 0 2px, #0000 2px),
+		repeating-linear-gradient(
+			90deg,
+			#0000 0 37px,
+			rgba(40, 20, 6, 0.18) 37px 38px
+		),
+		linear-gradient(180deg, #b78049, #8a5b32);
+	border-radius: 4px;
+	box-shadow:
+		inset 0 0 0 5px #5a3a1e,
+		inset 0 0 0 6px rgba(255, 214, 160, 0.12),
+		0 5px 0 rgba(20, 10, 4, 0.4);
+}
+
+/* Three boards down the front, each a slightly different cut. */
+.ub-crate__board {
+	--fly-x: -170px;
+	--fly-y: -30px;
+	--fly-r: -34deg;
+	position: relative;
+	background:
+		linear-gradient(
+			180deg,
+			rgba(26, 14, 6, 0.55) 0 2px,
+			rgba(255, 214, 160, 0.16) 2px 3px,
+			#0000 3px
+		),
+		repeating-linear-gradient(
+			90deg,
+			#0000 0 23px,
+			rgba(40, 20, 6, 0.1) 23px 24px,
+			#0000 24px 51px
+		),
+		#9c6a3b;
+}
+
+.ub-crate__board[data-board="1"] {
+	--fly-x: 180px;
+	--fly-y: 20px;
+	--fly-r: 28deg;
+	background-color: #8a5b32;
+}
+
+.ub-crate__board[data-board="2"] {
+	--fly-x: -110px;
+	--fly-y: 140px;
+	--fly-r: -16deg;
+	background-color: #a3713f;
+	border-radius: 0 0 4px 4px;
+}
+
+/* Sprayed through a stencil on the middle board. */
+.ub-crate__stencil {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	font-family: var(--rn-display);
+	font-size: clamp(22px, 6vw, 30px);
+	font-weight: 400;
+	line-height: 0.85;
+	color: #24140a;
+	text-transform: uppercase;
+	white-space: nowrap;
+	mix-blend-mode: multiply;
+	opacity: 0.6;
+	rotate: -3deg;
+}
+
+.ub-crate__stencil small {
+	font-size: 0.42em;
+	letter-spacing: 0.24em;
+}
+
+/* The frame round the boards, with its cross brace. */
+.ub-crate__frame {
+	position: absolute;
+	inset: 24% 0 0;
+	z-index: 1;
+	pointer-events: none;
+	background: linear-gradient(
+		to top right,
+		#0000 calc(50% - 7px),
+		rgba(40, 20, 6, 0.5) calc(50% - 7px) calc(50% - 6px),
+		#7a4f27 calc(50% - 6px) calc(50% + 5px),
+		rgba(255, 214, 160, 0.18) calc(50% + 5px) calc(50% + 6px),
+		#0000 calc(50% + 6px)
+	);
+	border-radius: 0 0 4px 4px;
+	box-shadow:
+		inset 0 0 0 9px #5a3a1e,
+		inset 0 0 0 10px rgba(20, 10, 4, 0.55),
+		inset 0 -26px 40px rgba(30, 16, 6, 0.3);
+}
+
+/* Steel corner brackets, riveted on. */
+.ub-crate__corner {
+	position: absolute;
+	z-index: 3;
+	width: 26px;
+	height: 26px;
+	background:
+		radial-gradient(
+			circle at 7px 7px,
+			#e4e7ea 0 1.5px,
+			#59606a 2px 3px,
+			#0000 3.5px
+		),
+		linear-gradient(135deg, #b8bec5, #7c848d 55%, #555c64);
+	clip-path: polygon(0 0, 100% 0, 100% 12px, 12px 12px, 12px 100%, 0 100%);
+}
+
+.ub-crate__corner[data-corner="tl"] {
+	top: 24%;
+	left: 0;
+}
+
+.ub-crate__corner[data-corner="tr"] {
+	top: 24%;
+	right: 0;
+	scale: -1 1;
+}
+
+.ub-crate__corner[data-corner="bl"] {
+	bottom: 0;
+	left: 0;
+	scale: 1 -1;
+}
+
+.ub-crate__corner[data-corner="br"] {
+	right: 0;
+	bottom: 0;
+	scale: -1 -1;
+}

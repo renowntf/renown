@@ -1,0 +1,485 @@
+/* ==========================================================================
+ * The squad lineup's plates (components/squad/lineup-plates.tsx): a tan
+ * plate on the floor in front of each merc's feet with everything about
+ * them. Their menu and the Invite buttons are squad-plate-actions.css, the
+ * room they stand in is squad.css. Tokens and shared parts live in index.css.
+ * ========================================================================== */
+
+/* The plates stand on the floor and grow up from it, never past its front
+ * edge. */
+.sq__plates {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 3;
+	align-items: end;
+	padding-bottom: 12px;
+	pointer-events: none;
+}
+
+/* A row whose plate has its menu open comes over the rows behind it. */
+.sq__plates:has(.sq-menu) {
+	z-index: 6;
+}
+
+.sq-plate {
+	position: relative;
+	left: calc(var(--sq-nx, 0) * var(--sq-col));
+	display: grid;
+	/* Never wider than the plate: a long title ends in "..." instead. */
+	grid-template-columns: minmax(0, 1fr);
+	gap: 3px;
+	align-content: start;
+	justify-items: center;
+	justify-self: center;
+	width: min(calc(100% - 10px), 190px);
+	min-width: 0;
+	padding: 0 0 7px;
+	container-type: inline-size;
+	font-family: var(--rn-text);
+	color: var(--rn-ink);
+	text-align: center;
+	pointer-events: auto;
+	background: linear-gradient(180deg, #d3c9b2 0%, var(--rn-tan) 100%);
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		var(--rn-bevel),
+		0 3px 0 #7c7262,
+		0 5px 0 rgba(0, 0, 0, 0.35);
+	/* Leaning back a touch, set into the room rather than over it. */
+	transform: perspective(560px) rotateX(8deg);
+	transform-origin: 50% 100%;
+	transition: translate 120ms ease-out;
+}
+
+/* Its shadow on the boards. */
+.sq-plate::after {
+	position: absolute;
+	right: 2%;
+	bottom: -13px;
+	left: 2%;
+	height: 8px;
+	pointer-events: none;
+	content: "";
+	background: radial-gradient(
+		ellipse 50% 50% at 50% 50%,
+		rgba(8, 4, 2, 0.6),
+		transparent 100%
+	);
+}
+
+.sq-plate.is-you {
+	box-shadow:
+		inset 0 -3px 0 var(--rn-red),
+		var(--rn-bevel),
+		0 3px 0 #7c7262,
+		0 5px 0 rgba(0, 0, 0, 0.35);
+}
+
+.sq-plate.is-mvp {
+	background: linear-gradient(180deg, #e9d9a8 0%, #d2bf8a 100%);
+	box-shadow:
+		inset 0 -3px 0 var(--rn-gold-dark),
+		var(--rn-bevel),
+		0 3px 0 #8a7340,
+		0 5px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Away: the avatar and name fade the way an idle friend does in Steam. */
+.sq-plate.is-away .sq-plate__name {
+	opacity: 0.6;
+	filter: grayscale(0.8);
+}
+
+/* The MVP ribbon, gold, pinned over the plate. */
+.sq-plate__mvp {
+	position: absolute;
+	top: -13px;
+	left: 50%;
+	z-index: 1;
+	padding: 4px 14px 2px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-gold);
+	box-shadow: var(--rn-bevel);
+	clip-path: polygon(
+		0 0,
+		100% 0,
+		calc(100% - 7px) 50%,
+		100% 100%,
+		0 100%,
+		7px 50%
+	);
+	transform: translateX(-50%);
+}
+
+/* The avatar and the name sit on a dark strip, so every paint colour reads. */
+.sq-plate__name {
+	display: flex;
+	gap: 7px;
+	align-items: center;
+	justify-content: center;
+	justify-self: stretch;
+	min-width: 0;
+	padding: 6px 7px 5px;
+	color: var(--rn-cream);
+	text-align: left;
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+}
+
+.sq-plate.is-mvp .sq-plate__name {
+	padding-top: 11px;
+}
+
+.sq-plate__name .cos-name {
+	display: grid;
+	min-width: 0;
+	line-height: 1.1;
+}
+
+/* A long name takes two lines rather than losing its end. It breaks between
+ * words, and inside a word only when that word alone is too wide. */
+.sq-plate__name .cos-name__text {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+	font-size: 15px;
+	line-height: 1.05;
+	overflow-wrap: break-word;
+	white-space: normal;
+}
+
+.sq-plate__name .cos-name__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sq-plate__name .cos-name__title {
+	font-size: 12px;
+	color: var(--rn-muted);
+}
+
+/* The merc's own ping limit, only while it blocks a match. */
+.sq-plate__limit {
+	flex: none;
+	padding: 2px 4px 1px;
+	font-family: var(--rn-label);
+	font-size: 11px;
+	line-height: 1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-red);
+	border-radius: var(--rn-r-label);
+}
+
+/* The avatar wears its hat, frame and unusual; the leader's star on it. */
+.sq-plate__avatar {
+	position: relative;
+	flex: none;
+	line-height: 0;
+}
+
+.sq-plate__crown {
+	position: absolute;
+	top: -6px;
+	left: -6px;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	width: 17px;
+	height: 17px;
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+	border-radius: 50%;
+	box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+
+.sq-plate__crown svg {
+	width: 11px;
+	height: 11px;
+	fill: currentColor;
+}
+
+/* Today's honours: rosettes with their titles, in the honour colour on a
+ * dark tag so they read on tan. */
+.sq-plate .hn-held {
+	gap: 2px 7px;
+	justify-content: center;
+	max-width: calc(100% - 8px);
+	padding: 3px 6px 2px;
+	background: rgba(42, 39, 37, 0.92);
+	border-radius: var(--rn-r-control);
+}
+
+.sq-plate .hn-held__one {
+	gap: 3px;
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.sq-plate .hn-rosette {
+	width: 14px;
+	height: 16px;
+}
+
+/* The class and, beside it, ready or away. */
+.sq-plate__line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px 6px;
+	align-items: center;
+	justify-content: center;
+	max-width: 100%;
+	padding: 0 5px;
+}
+
+.sq-plate__class {
+	box-sizing: border-box;
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.2;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.sq-plate__class-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sq-plate__emblem {
+	flex: none;
+	width: 20px;
+	height: 15px;
+	object-fit: contain;
+}
+
+/* ---------- Status and numbers ---------- */
+
+.sq-status {
+	padding: 2px 6px 1px;
+	font-family: var(--rn-label);
+	font-size: 11px;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: var(--rn-ink-soft);
+	border-radius: var(--rn-r-label);
+}
+
+.sq-status.is-ready,
+.sq-status.is-held {
+	background: var(--rn-green-dark);
+}
+
+.sq-status.is-queued,
+.sq-status.is-loading {
+	background: var(--rn-blu-dark);
+}
+
+.sq-status.is-away {
+	color: var(--rn-ink);
+	background: var(--rn-tan-dark);
+}
+
+/* The numbers in one row; a narrow plate puts them two to a row. */
+.sq-stats {
+	display: grid;
+	grid-auto-flow: column;
+	gap: 1px 9px;
+	justify-content: center;
+	padding: 0 6px;
+	margin: 0;
+}
+
+.sq-stats > div {
+	display: grid;
+	justify-items: center;
+}
+
+.sq-stats dt {
+	font-family: var(--rn-label);
+	font-size: 11px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.sq-stats dd {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+}
+
+@container (max-width: 150px) {
+	.sq-stats {
+		grid-template-columns: repeat(2, auto);
+		grid-auto-flow: row;
+		gap: 1px 7px;
+		padding: 0 4px;
+	}
+
+	.sq-stats dt {
+		font-size: 10px;
+	}
+
+	.sq-stats dd {
+		font-size: 15px;
+	}
+}
+
+.sq-plate__ribbon {
+	max-width: 100%;
+	padding: 0 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	font-style: normal;
+	line-height: 1.2;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* ---------- Narrow columns: smaller type so each plate fits ---------- */
+
+.sq[data-size="wide"] .sq-plate {
+	width: calc(100% - 6px);
+}
+
+/* The avatar stands over the name, so the name has the plate's whole width. */
+.sq[data-size="wide"] .sq-plate__name {
+	flex-direction: column;
+	gap: 3px;
+	padding: 5px 4px 4px;
+	text-align: center;
+}
+
+.sq[data-size="wide"] .sq-plate__name .cos-name {
+	grid-template-columns: minmax(0, 1fr);
+	width: 100%;
+}
+
+.sq[data-size="wide"] .sq-plate__name .cos-name__text {
+	font-size: 13px;
+}
+
+.sq[data-size="wide"] .sq-plate__line {
+	padding: 0 3px;
+}
+
+.sq[data-size="wide"] .sq-plate__name .cos-name__title {
+	font-size: 10.5px;
+}
+
+.sq[data-size="wide"] .sq-plate__class {
+	font-size: 11px;
+}
+
+/* The model says the class: a narrow plate keeps only its emblem. */
+.sq[data-size="wide"] .sq-plate__class-name {
+	display: none;
+}
+
+.sq[data-size="wide"] .sq-plate__emblem {
+	width: 16px;
+	height: 12px;
+}
+
+/* A long honour ("West Coast Warlord") takes two lines on a narrow plate. */
+.sq[data-size="wide"] .sq-plate .hn-held__one {
+	min-width: 0;
+	max-width: 100%;
+	font-size: 10px;
+	line-height: 1.05;
+	text-align: left;
+	white-space: normal;
+}
+
+.sq[data-size="wide"] .sq-plate__ribbon,
+.sq[data-size="wide"] .sq-status {
+	font-size: 11px;
+}
+
+.sq[data-size="wide"] .sq-plate__mvp {
+	font-size: 13px;
+}
+
+.sq[data-size="wide"] .sq-plate__open {
+	font-size: 14px;
+}
+
+.sq[data-size="wide"] .sq-stats {
+	gap: 1px 5px;
+	padding: 0 3px;
+}
+
+.sq[data-size="wide"] .sq-stats dt {
+	font-size: 9px;
+}
+
+.sq[data-size="wide"] .sq-stats dd {
+	font-size: 14px;
+}
+
+.sq[data-size="wide"] .sq-menu {
+	min-width: 156px;
+}
+
+.sq[data-size="wide"] .sq-menu button {
+	font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sq-plate {
+		transition: none;
+	}
+
+	.sq-plate.is-pending .sq-plate__open::before {
+		animation: none;
+	}
+}
+
+/* ---------- A rank behind: name tags over the heads ---------- */
+
+/* A merc in a rank behind has no room for a plate at their feet (the rank in
+ * front stands there). Their plate is a tag over their head, with the name
+ * and the menu only. */
+.sq__row.is-behind .sq__plates {
+	bottom: calc(var(--sq-feet) + var(--sq-col) * 1.44);
+	padding-bottom: 0;
+}
+
+.sq__row.is-behind .sq-plate {
+	width: calc(var(--sq-col) * 0.98);
+	padding: 3px 4px 2px;
+	box-shadow: var(--rn-bevel), var(--rn-drop-2-45);
+	transform: none;
+}
+
+.sq__row.is-behind .sq-plate::after,
+.sq__row.is-behind
+	.sq-plate
+	> :not(.sq-plate__name, .sq-plate__hit, .sq-menu, .sq-plate__open),
+.sq__row.is-behind .sq-plate__avatar,
+.sq__row.is-behind .cos-name__title {
+	display: none;
+}

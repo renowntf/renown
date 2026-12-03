@@ -1,0 +1,67 @@
+/* ---------- The site chrome ---------- */
+
+/* String lights strung under the top bar, across the lobby. */
+html[data-season="winter"] .rn-stage::before {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 34px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-lights-a) 0 0 / 132px 34px repeat-x;
+	filter: var(--rn-lift-soft);
+	animation: xm-twinkle 1.4s steps(1) infinite;
+}
+
+@keyframes xm-twinkle {
+	0% {
+		background-image: var(--xm-lights-a);
+	}
+	50% {
+		background-image: var(--xm-lights-b);
+	}
+}
+
+/* Snow settled on the season plate by the logo. The plate turns Smissmas
+   RED with a gold edge and a green shadow. */
+html[data-season="winter"] .rn-logo__kicker {
+	box-shadow:
+		inset 0 0 0 2px var(--xm-gold),
+		0 3px 0 var(--xm-green-dark);
+}
+
+html[data-season="winter"] .rn-logo__kicker::before,
+html[data-season="winter"] .rn-tabs button::before {
+	position: absolute;
+	top: -5px;
+	right: -3px;
+	left: -3px;
+	height: 9px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-cap) 0 0 / 100% 100% no-repeat;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
+}
+
+html[data-season="winter"] .rn-tabs button::before {
+	top: 0;
+	right: 6px;
+	left: 6px;
+	height: 7px;
+}
+
+/* The news wire's markers alternate RED and green. */
+html[data-season="winter"] .rn-wire li:nth-child(even)::after {
+	background: var(--xm-green);
+}
+
+html[data-season="winter"] .rn-wire li:nth-child(3n)::after {
+	background: var(--xm-gold);
+}
+
+@media (max-width: 760px) {
+	html[data-season="winter"] .rn-stage::before {
+		height: 30px;
+		background-size: 116px 30px;
+	}
+}

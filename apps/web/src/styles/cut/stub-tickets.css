@@ -1,0 +1,120 @@
+/* ---------- Tickets with a stub along the bottom ---------- */
+
+/*
+ * The top piece is painted by a pseudo-element placed on the grid, so it ends
+ * exactly where the stub starts, whatever the height. Two scooped pieces that
+ * meet make the notch.
+ */
+:is(.ct-sheet, .lo-dossier, .rn-offer) > * {
+	grid-column: 1;
+}
+
+:is(.ct-sheet, .lo-dossier, .rn-offer)::before {
+	position: relative;
+	inset: auto;
+	grid-column: 1;
+}
+
+:is(.ct-sheet, .lo-dossier, .rn-offer)::after {
+	content: none;
+}
+
+:is(.ct-sheet__pay, .lo-dossier__token, .rn-offer__stub) {
+	border-top: 0;
+}
+
+/* Contract sheet: photo and objective on top, the pay on a dark stub. */
+.ct-sheet {
+	grid-template-rows: auto auto auto 1fr auto;
+}
+
+.ct-sheet::before {
+	grid-row: 1 / 5;
+	margin: -10px -10px 0;
+}
+
+.ct-sheet__photo {
+	grid-row: 1;
+}
+
+.ct-sheet__label {
+	grid-row: 2;
+}
+
+.ct-sheet > h2 {
+	grid-row: 3;
+}
+
+.ct-sheet__facts {
+	grid-row: 4;
+}
+
+.ct-sheet__pay {
+	--cut-fill:
+		linear-gradient(90deg, rgba(235, 226, 202, 0.5) 56%, #0000 0) 5px 0 / 9px
+		2px repeat-x,
+		var(--rn-stripes), var(--rn-ink);
+	grid-row: 5;
+	padding: 18px 28px 16px;
+}
+
+/* Merc dossier: the class token is the tear-off part. */
+.lo-dossier {
+	grid-template-rows: auto auto 1fr auto;
+}
+
+.lo-dossier::before {
+	grid-row: 1 / 4;
+	margin: -10px -10px 0;
+}
+
+.lo-dossier__art {
+	grid-row: 1;
+}
+
+.lo-dossier__label {
+	grid-row: 2;
+}
+
+.lo-dossier > h2 {
+	grid-row: 3;
+	padding-bottom: 16px;
+}
+
+.lo-dossier__token {
+	--cut-fill:
+		linear-gradient(90deg, var(--perf) 56%, #0000 0) 5px 0 / 9px 2px repeat-x,
+		linear-gradient(#f9eecb, #e6d6a6);
+	grid-row: 4;
+	padding: 15px 22px 16px;
+	margin: 0 -10px;
+}
+
+/* Store coupon: the price is the stub. */
+.rn-offer::before {
+	grid-row: 1 / 4;
+	margin: -8px -8px 0;
+}
+
+.rn-offer__art {
+	grid-row: 1;
+}
+
+.rn-offer__name {
+	grid-row: 2;
+	padding-bottom: 14px;
+}
+
+.rn-offer__text {
+	grid-row: 3;
+	padding-bottom: 14px;
+	margin-top: -6px;
+}
+
+.rn-offer__stub {
+	--cut-fill:
+		linear-gradient(90deg, var(--perf) 56%, #0000 0) 5px 0 / 9px 2px repeat-x,
+		linear-gradient(#f9eecb, #e6d6a6);
+	padding: 13px 18px 11px;
+	margin: 0 -8px;
+}

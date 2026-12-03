@@ -1,0 +1,132 @@
+/* ---------- Logo cards ---------- */
+
+.bk-grid {
+	display: grid;
+	gap: 18px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.bk-grid--marks {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.bk-grid--badges {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+
+.bk-grid--lockups {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+
+.bk-logo {
+	display: grid;
+	grid-template-rows: auto 1fr;
+	overflow: hidden;
+	background: var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		var(--rn-inset-shine),
+		0 5px 0 #0c0a09;
+}
+
+.bk-logo[data-wide="true"] {
+	grid-column: 1 / -1;
+}
+
+/* The logo fills the stage less a margin (--bk-pad-y, --bk-pad-x) and keeps
+ * its shape inside it. */
+.bk-logo__stage {
+	--bk-pad-y: 16%;
+	--bk-pad-x: 16%;
+	position: relative;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	isolation: isolate;
+}
+
+.bk-grid--lockups .bk-logo__stage {
+	--bk-pad-y: 20%;
+	--bk-pad-x: 10%;
+	aspect-ratio: 16 / 7;
+}
+
+.bk-logo[data-wide="true"] .bk-logo__stage {
+	--bk-pad-y: 18%;
+	--bk-pad-x: 16%;
+	aspect-ratio: 16 / 5;
+}
+
+.bk-logo__stage[data-backdrop="paper"] {
+	background: var(--rn-grain), var(--rn-fill-paper);
+}
+
+.bk-logo__stage[data-backdrop="wall"] {
+	background: var(--rn-stripes), var(--rn-wall);
+}
+
+.bk-logo__stage[data-backdrop="red"] {
+	background:
+		radial-gradient(80% 90% at 50% 30%, #d0514c, #0000 70%), var(--rn-red-dark);
+}
+
+/* The painting, blurred a touch and darkened, like a thumbnail or banner. */
+.bk-logo__stage[data-backdrop="photo"] {
+	background: #2a2018;
+}
+
+.bk-logo__stage[data-backdrop="photo"]::before {
+	position: absolute;
+	inset: -12px;
+	z-index: -1;
+	content: "";
+	background: url("/assets/tf2/art/coal-town-night.webp") 50% 60% / cover;
+	filter: blur(3px) brightness(0.8) saturate(1.1);
+}
+
+.bk-logo__art {
+	position: absolute;
+	top: var(--bk-pad-y);
+	left: var(--bk-pad-x);
+	width: calc(100% - 2 * var(--bk-pad-x));
+	height: calc(100% - 2 * var(--bk-pad-y));
+	object-fit: contain;
+	transition: scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.bk-logo:hover .bk-logo__art {
+	scale: 1.06;
+}
+
+.bk-logo__info {
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	gap: 4px;
+	padding: 16px 18px 18px;
+}
+
+.bk-logo__info h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.bk-logo__info p {
+	margin: 0;
+	font-family: var(--bk-text);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--rn-muted);
+}
+
+.bk-logo__get {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
+}

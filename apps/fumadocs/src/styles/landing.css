@@ -1,0 +1,172 @@
+/* ==========================================================================
+ * Docs landing page (app/(home)/page.tsx)
+ * ========================================================================== */
+
+.rn-hero {
+	position: relative;
+	min-height: clamp(400px, 54vh, 520px);
+	overflow: hidden;
+	background: #1a1512;
+}
+
+.rn-hero__art {
+	position: absolute;
+	inset: 0;
+}
+
+.rn-hero__art img {
+	object-fit: cover;
+	object-position: 50% 42%;
+}
+
+.rn-hero::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background:
+		linear-gradient(
+			90deg,
+			rgba(20, 13, 9, 0.88),
+			rgba(20, 13, 9, 0.5) 40%,
+			rgba(20, 13, 9, 0) 68%
+		),
+		linear-gradient(0deg, rgba(20, 13, 9, 0.85), rgba(20, 13, 9, 0) 55%);
+}
+
+.rn-hero__body {
+	position: relative;
+	z-index: 2;
+	display: grid;
+	gap: 14px;
+	align-content: end;
+	justify-items: start;
+	max-width: 1560px;
+	min-height: inherit;
+	padding: 48px var(--rn-gutter) 46px;
+	margin: 0 auto;
+}
+
+.rn-hero__body .rn-eyebrow {
+	font-size: 18px;
+	text-shadow: 2px 2px 0 #17100c;
+}
+
+.rn-hero h1 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(56px, 7vw, 100px);
+	font-weight: 400;
+	line-height: 0.86;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 3px 4px 0 #17100c;
+}
+
+.rn-hero__lede {
+	max-width: 540px;
+	margin: 4px 0 0;
+	font-size: 15px;
+	line-height: 1.6;
+	color: #e3d9c2;
+	text-shadow: 1px 1px 0 #17100c;
+}
+
+.rn-hero__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	margin-top: 10px;
+}
+
+/* A paper callout pinned to the scene, as on the renown.tf briefs. */
+.rn-hero__note {
+	position: absolute;
+	right: var(--rn-gutter);
+	bottom: 50px;
+	z-index: 3;
+	display: grid;
+	gap: 5px;
+	max-width: 270px;
+	padding: 13px 18px 12px;
+	color: var(--rn-ink);
+	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+	transform: rotate(2deg);
+}
+
+.rn-hero__note span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rn-hero__note strong {
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rn-hero__note small {
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+.rn-scene-bar {
+	position: relative;
+	z-index: 2;
+	height: 6px;
+	background: var(--rn-tan);
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.rn-home {
+	display: grid;
+	gap: 44px;
+	width: 100%;
+	max-width: 1560px;
+	padding: 44px var(--rn-gutter) 84px;
+	margin: 0 auto;
+}
+
+.rn-home__intro {
+	display: grid;
+	gap: 12px;
+}
+
+.rn-home__intro p {
+	max-width: 760px;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.65;
+	color: #e3d9c2;
+}
+
+.rn-home__intro a {
+	color: var(--rn-link);
+	text-underline-offset: 3px;
+}
+
+.rn-shelf {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 28px;
+}
+
+@media (min-width: 700px) {
+	.rn-shelf {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1240px) {
+	.rn-shelf {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 24px;
+	}
+}

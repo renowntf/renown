@@ -1,0 +1,64 @@
+/* ---------- The scene: one painted panorama, a different view per tab ---------- */
+
+.rn-count {
+	display: inline-grid;
+	place-items: center;
+	min-width: 22px;
+	height: 22px;
+	padding: 2px 5px 0;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: #fff3e2;
+	background: var(--rn-red);
+	border-radius: 11px;
+}
+
+/* ---------- The wire: one line of live news ---------- */
+
+.rn-wire__track {
+	display: flex;
+	flex: none;
+	width: max-content;
+	animation: rn-wire 70s linear infinite;
+}
+
+.rn-wire ul {
+	display: flex;
+	flex: none;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rn-wire li {
+	display: flex;
+	align-items: center;
+	padding: 2px 0 0 24px;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 36px;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.rn-wire li::after {
+	width: 7px;
+	height: 7px;
+	margin: -2px 0 0 24px;
+	content: "";
+	background: var(--rn-red);
+}
+
+@keyframes rn-wire {
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+@keyframes rn-blink {
+	50% {
+		opacity: 0.25;
+	}
+}

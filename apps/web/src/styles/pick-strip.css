@@ -1,0 +1,376 @@
+/* ---------- Upgrade pick, part 2: the build and squad strip, the empty
+ * state, and the short and narrow MOTD windows. Part 1 is pick.css. ---------- */
+
+/* Below the cards: your build, and the squad */
+
+.pk-foot {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+	gap: clamp(12px, 2vw, 26px);
+}
+
+.pk-build,
+.pk-squad {
+	padding: 12px 16px 14px;
+	background: rgba(0, 0, 0, 0.28);
+	border-radius: var(--rn-r-surface);
+}
+
+.pk-foot h2 {
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+	justify-content: space-between;
+	margin: 0 0 10px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.pk-foot h2 span {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+	text-transform: none;
+	letter-spacing: 0;
+}
+
+.pk-build ul,
+.pk-squad ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pk-build li {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	padding: 4px 12px 4px 4px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--q);
+	background: rgba(235, 226, 202, 0.07);
+	border-radius: var(--rn-r-control);
+}
+
+.pk-build li img {
+	border-radius: 7px;
+}
+
+.pk-build li b {
+	font-family: var(--rn-display);
+	font-weight: 400;
+	color: var(--rn-gold);
+}
+
+.pk-build li.is-fresh {
+	background: rgba(231, 181, 59, 0.2);
+	animation: pk-land 420ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+@keyframes pk-land {
+	from {
+		opacity: 0;
+		transform: translateY(-14px) scale(1.2);
+	}
+}
+
+.pk-build__none {
+	margin: 0;
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
+.pk-squad ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+	gap: 6px 18px;
+}
+
+.pk-merc {
+	display: grid;
+	grid-template-columns: 28px minmax(48px, 1fr) minmax(0, max-content);
+	gap: 8px;
+	align-items: center;
+	min-height: 30px;
+	font-size: 14px;
+}
+
+.pk-merc__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	white-space: nowrap;
+}
+
+.pk-merc.is-self .pk-merc__name {
+	color: var(--rn-gold);
+}
+
+.pk-merc__pick {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	justify-self: end;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--q);
+	white-space: nowrap;
+}
+
+.pk-merc__pick img {
+	flex: none;
+	border-radius: 5px;
+}
+
+.pk-merc__wait {
+	justify-self: end;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-tan-dark);
+}
+
+.pk-merc__wait::after {
+	display: inline-block;
+	width: 1.2em;
+	text-align: left;
+	content: "";
+	animation: pk-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes pk-dots {
+	0% {
+		content: "";
+	}
+	25% {
+		content: ".";
+	}
+	50% {
+		content: "..";
+	}
+	75% {
+		content: "...";
+	}
+}
+
+/* Nothing to pick, or still loading */
+.pk--empty {
+	grid-template-rows: 1fr;
+	place-items: center;
+}
+
+.pk-empty {
+	max-width: 520px;
+	text-align: center;
+}
+
+.pk-empty p:last-child {
+	margin: 12px 0 0;
+	font-size: 15px;
+	color: var(--rn-muted);
+}
+
+/* A short MOTD window: tighter, so all of it fits without scrolling. */
+@media (max-height: 780px) and (min-width: 721px) {
+	.pk {
+		gap: 10px;
+		padding-block: 12px 10px;
+	}
+
+	.pk-head h1 {
+		font-size: 36px;
+	}
+
+	.pk-sub {
+		margin-top: 4px;
+	}
+
+	.pk-clock {
+		width: 70px;
+		height: 70px;
+	}
+
+	.pk-clock b {
+		font-size: 28px;
+	}
+
+	.pk-card__well {
+		height: 104px;
+	}
+
+	.pk-card__icon {
+		width: 76px;
+	}
+
+	.pk-card__text {
+		padding: 8px 14px 10px;
+	}
+
+	.pk-card__lines {
+		margin-top: 4px;
+	}
+
+	.pk-line {
+		font-size: 15px;
+	}
+
+	.pk-card__take {
+		padding-block: 8px 6px;
+	}
+
+	.pk-card__stamp {
+		top: 30px;
+		font-size: 28px;
+	}
+
+	.pk-build,
+	.pk-squad {
+		padding: 8px 12px 10px;
+	}
+
+	.pk-foot h2 {
+		margin-bottom: 6px;
+	}
+}
+
+/* A very short window: the hint line goes, the slots get shorter. */
+@media (max-height: 600px) and (min-width: 721px) {
+	.pk {
+		gap: 8px;
+	}
+
+	.pk-sub {
+		display: none;
+	}
+
+	.pk-head h1 {
+		font-size: 32px;
+	}
+
+	.pk-card__well {
+		height: 84px;
+	}
+
+	.pk-card__icon {
+		width: 62px;
+	}
+
+	.pk-card__quality {
+		top: 8px;
+		left: 8px;
+	}
+
+	.pk-card__key {
+		top: 6px;
+		right: 6px;
+	}
+
+	.pk-card__name {
+		font-size: 21px;
+	}
+
+	.pk-line {
+		font-size: 14px;
+	}
+
+	.pk-merc {
+		min-height: 24px;
+	}
+
+	.pk-build li {
+		padding-block: 2px;
+	}
+
+	.pk-build li img {
+		width: 26px;
+		height: 26px;
+	}
+}
+
+/* Narrow: each card turns on its side, slot on the left. */
+@media (max-width: 720px) {
+	.pk-head {
+		align-items: flex-start;
+	}
+
+	.pk-clock {
+		width: 66px;
+		height: 66px;
+	}
+
+	.pk-clock b {
+		font-size: 26px;
+	}
+
+	.pk-cards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pk-card {
+		grid-template-rows: 1fr auto;
+		grid-template-columns: 116px minmax(0, 1fr);
+	}
+
+	.pk-card__well {
+		grid-row: 1 / span 2;
+		height: auto;
+		min-height: 132px;
+	}
+
+	.pk-card__icon {
+		width: 76px;
+	}
+
+	.pk-card__quality {
+		top: 8px;
+		left: 8px;
+	}
+
+	.pk-card__key {
+		top: auto;
+		right: auto;
+		bottom: 8px;
+		left: 8px;
+	}
+
+	.pk-card__text {
+		padding: 12px 14px 8px;
+		text-align: left;
+	}
+
+	.pk-card__stamp {
+		top: 50%;
+		left: 58px;
+		padding: 6px 10px 3px;
+		font-size: 22px;
+		transform: translate(-50%, -50%) rotate(-9deg);
+	}
+
+	@keyframes pk-stamp {
+		from {
+			opacity: 0;
+			transform: translate(-50%, -50%) rotate(-9deg) scale(1.9);
+		}
+	}
+
+	.pk-cards li:nth-child(2) .pk-card:not(:disabled):hover,
+	.pk-card:not(:disabled):hover,
+	.pk-card:not(:disabled):focus-visible {
+		transform: translateY(-3px);
+	}
+
+	.pk-foot {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

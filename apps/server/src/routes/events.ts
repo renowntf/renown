@@ -1,0 +1,133 @@
+import {
+	EVENT_HEARTBEAT_MS,
+	EVENT_READY,
+	EVENT_RESET,
+	parseEventTopics,
+	type RenownStreamEvent,
+} from "@renown/game-data";
+import { Effect } from "effect";
+import type { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
+
+import { type BusEvent, eventBus } from "../events";
+import { resolveTopics } from "../events/access";
+import { admitStream } from "../events/streams";
+import { type AppEnv, orUnavailable, refuse, route } from "../http";
+import { clientIp } from "../lib/client-ip";
+import { Auth } from "../services/auth";
+import { Database } from "../services/database";
+import { findSteamIdForUser } from "../store";
+
+// The live event stream (game-data events.ts): one Server-Sent Events
+// stream per tab, for the topics it asks for. A reconnect resumes with
+// Last-Event-ID (or `lastEventId=` when the tab opens a new stream for new
+// topics); a comment every 25 s keeps proxies from closing it.
+
+const TAB = /^[A-Za-z0-9_-]{1,64}$/;
+
+function lastIdOf(
+	header: string | undefined,
+	query: string | undefined
+): number | null {
+	const value = Number(header ?? query ?? "");
+	return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+export function registerEventRoutes(app: Hono<AppEnv>): void {
+	app.get(
+		"/api/renown/events",
+		route(
+			Effect.fn("GET /api/renown/events")(function* (c) {
+				const topics = parseEventTopics(c.req.query("topics"));
+				if (!topics) {
+					return yield* refuse(400, "Unknown or too many topics");
+				}
+				const session = yield* (yield* Auth).session(c.req.raw.headers);
+				const steamId = session
+					? yield* findSteamIdForUser(session.user.id)
+					: undefined;
+				const database = yield* Database;
+				const resolved = yield* database
+					.run((db) => resolveTopics(db, topics, steamId))
+					.pipe(orUnavailable("Live updates are not available right now"));
+				if (!(resolved instanceof Map)) {
+					return yield* refuse(resolved.status, resolved.error);
+				}
+				const owner = session ? session.user.id : `guest:${clientIp(c)}`;
+				const tab = c.req.query("tab");
+				let close = () => {};
+				const release = admitStream({
+					close: () => close(),
+					owner,
+					tab: tab && TAB.test(tab) ? `${owner}|${tab}` : null,
+				});
+				if (!release) {
+					return yield* refuse(429, "Too many live streams open", {
+						"Retry-After": "30",
+					});
+				}
+				const afterId = lastIdOf(
+					c.req.header("last-event-id"),
+					c.req.query("lastEventId")
+				);
+				c.header("X-Accel-Buffering", "no");
+				c.header("Cache-Control", "no-store");
+				return streamSSE(c, async (stream) => {
+					const finished = new Promise<void>((resolve) => {
+						close = resolve;
+						stream.onAbort(resolve);
+					});
+					// Events are written one after another, in order.
+					let writing = Promise.resolve();
+					const send = (event: BusEvent) => {
+						const message: RenownStreamEvent = {
+							data: event.data,
+							id: String(event.id),
+							topic: resolved.get(event.topic) ?? event.topic,
+							type: event.type,
+						};
+						writing = writing.then(() =>
+							stream.writeSSE({ data: JSON.stringify(message), id: message.id })
+						);
+					};
+					await stream.writeSSE({
+						data: JSON.stringify({
+							data: { lastId: String(eventBus().lastId), topics },
+							id: "",
+							topic: "",
+							type: EVENT_READY,
+						}),
+						retry: 3000,
+					});
+					const subscription = eventBus().subscribe(
+						[...resolved.keys()],
+						send,
+						{ afterId }
+					);
+					if (!subscription.resumed) {
+						await stream.writeSSE({
+							data: JSON.stringify({
+								data: null,
+								id: "",
+								topic: "",
+								type: EVENT_RESET,
+							}),
+						});
+					}
+					const heartbeat = setInterval(() => {
+						writing = writing.then(() =>
+							stream.write(": keepalive\n\n").then(() => undefined)
+						);
+					}, EVENT_HEARTBEAT_MS);
+					try {
+						await finished;
+					} finally {
+						clearInterval(heartbeat);
+						subscription.unsubscribe();
+						release();
+					}
+				});
+			})
+		)
+	);
+}

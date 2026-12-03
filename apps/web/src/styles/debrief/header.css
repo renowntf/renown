@@ -1,0 +1,141 @@
+.db {
+	--db-well: #231d19;
+	--db-well-deep: #15110e;
+	display: grid;
+	gap: 26px;
+	width: min(1120px, 100%);
+	padding: 0 0 26px;
+	overflow: hidden;
+}
+
+/* ---------- header ---------- */
+
+.db-head {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+	gap: 26px;
+	align-items: center;
+	padding: 14px 26px 0 14px;
+}
+
+.db-head__shot {
+	position: relative;
+	min-width: 0;
+}
+
+.db-head__photo {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	background: var(--rn-ink);
+	border: 4px solid var(--rn-ink);
+	box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+	transform: rotate(-1.2deg);
+}
+
+.db-head__photo img {
+	object-fit: cover;
+}
+
+.db[data-result="lost"] .db-head__photo img {
+	filter: grayscale(0.7) brightness(0.8);
+}
+
+.db-head__text {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+}
+
+.db-head__text .rn-eyebrow {
+	color: var(--rn-red-dark);
+}
+
+.db-head h1 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(34px, 4.4vw, 54px);
+	font-weight: 400;
+	line-height: 0.92;
+	text-transform: uppercase;
+}
+
+.db-head__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 16px;
+	align-items: center;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.db-diff {
+	padding: 4px 10px 2px;
+	font-family: var(--rn-display);
+	color: var(--rn-cream);
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-control);
+}
+
+.db-diff[data-difficulty="intermediate"] {
+	background: var(--rn-blu-dark);
+}
+
+.db-diff[data-difficulty="advanced"] {
+	background: var(--rn-red-dark);
+}
+
+.db-diff[data-difficulty="expert"],
+.db-diff[data-difficulty="nightmare"] {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+.db-head__stars {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.db-head__stars b {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+.rn-stamp.db-verdict {
+	position: absolute;
+	bottom: 14px;
+	left: 16px;
+	padding: 8px 14px 3px;
+	font-size: clamp(26px, 2.8vw, 34px);
+	color: var(--rn-green);
+	background: rgba(243, 233, 207, 0.9);
+	border: 5px solid currentcolor;
+	border-radius: 6px;
+	box-shadow: 0 0 0 3px rgba(243, 233, 207, 0.9);
+	transform: rotate(-9deg);
+	animation: db-stamp 420ms 420ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.db[data-result="lost"] .db-verdict {
+	color: var(--rn-red);
+}
+
+.db-skip {
+	position: absolute;
+	top: 18px;
+	right: 22px;
+}
+
+@keyframes db-stamp {
+	from {
+		opacity: 0;
+		transform: rotate(-16deg) scale(2.4);
+	}
+}

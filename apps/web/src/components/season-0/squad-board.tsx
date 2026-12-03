@@ -9,6 +9,8 @@ import { MVM_MISSIONS } from "@renown/game-data";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
+import { sentenceCase } from "@/lib/sentence-case";
+
 import { playSound } from "../sound";
 
 type Seat = {
@@ -50,10 +52,6 @@ const STAGE_LINES: Readonly<Record<Stage, string>> = {
 	ready: "Ready. TF2 opens and drops the whole squad in.",
 	searching: "Looking for a server for the squad.",
 };
-
-function sentenceCase(value: string): string {
-	return value.charAt(0).toUpperCase() + value.slice(1);
-}
 
 export function SquadBoard() {
 	const [invited, setInvited] = useState(2);

@@ -1,0 +1,149 @@
+/* Sub tabs inside a screen: class picker, filters, weapon slot. */
+.rn-picks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.rn-picks button {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 8px 14px 6px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--rn-fill-tan);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.rn-picks button:hover {
+	filter: brightness(1.08);
+}
+
+.rn-picks button.is-on {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-red);
+}
+
+.rn-input {
+	width: 100%;
+	padding: 10px 14px 9px;
+	font-family: var(--rn-text);
+	font-size: 15px;
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}
+
+.rn-input::placeholder {
+	color: #8a8274;
+}
+
+/* Australium bar: the XP meter. Notched like a ruler, never a glow. */
+.rn-xp {
+	position: relative;
+	height: 22px;
+	background: var(--rn-panel-deep);
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.rn-xp i {
+	display: block;
+	width: var(--fill);
+	height: 100%;
+	background:
+		repeating-linear-gradient(
+			90deg,
+			transparent 0 38px,
+			rgba(42, 39, 37, 0.35) 38px 40px
+		),
+		linear-gradient(#f6d264, var(--rn-gold) 45%, var(--rn-gold-dark));
+	transition: width 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.rn-xp--thin {
+	height: 8px;
+}
+
+/* Plain progress on paper: ink on tan. */
+.rn-meter {
+	display: block;
+	height: 9px;
+	background: rgba(42, 39, 37, 0.2);
+}
+
+.rn-meter i {
+	display: block;
+	width: var(--fill);
+	height: 100%;
+	background: var(--rn-ink);
+}
+
+.rn-panel .rn-meter,
+.rn-meter--dark {
+	background: var(--rn-panel-deep);
+}
+
+.rn-panel .rn-meter i,
+.rn-meter--dark i {
+	background: var(--rn-cream);
+}
+
+.rn-stars {
+	display: inline-flex;
+	gap: 2px;
+	color: rgba(42, 39, 37, 0.25);
+}
+
+.rn-stars svg {
+	width: 18px;
+	height: 18px;
+	fill: currentColor;
+}
+
+.rn-stars .is-on {
+	color: var(--rn-gold-dark);
+}
+
+.rn-panel .rn-stars,
+.rn-stars--dark {
+	color: rgba(235, 226, 202, 0.2);
+}
+
+.rn-panel .rn-stars .is-on,
+.rn-stars--dark .is-on {
+	color: var(--rn-gold);
+}
+
+.rn-empty {
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	padding: 34px 20px;
+	text-align: center;
+	border: 2px dashed var(--rn-line);
+}
+
+.rn-empty strong {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rn-empty small {
+	max-width: 420px;
+	font-size: 13px;
+	color: var(--rn-muted);
+}

@@ -1,0 +1,267 @@
+import type {
+	LobbyState,
+	PartyPlaylistId,
+	PartyRejoin,
+	PlaylistId,
+} from "@renown/game-data";
+import { teamSize } from "@renown/game-data";
+import { Clock, Effect } from "effect";
+
+import type { StoredServerHeartbeat } from "../domain";
+import {
+	crewRejoin,
+	hasHeldSlot,
+	heartbeatPlaylistId,
+	lobbyPlaylist,
+	type PlannedPlaylist,
+	type PlaylistPlan,
+	planPlaylist,
+	publicPartyQueue,
+	publicTicket,
+	ticketPlaylists,
+} from "../matchmaking";
+import type { FleetStatus } from "./fleet";
+import { type QueueLook, queueTuning, TICKET_TTL_MS } from "./queue-model";
+import type { QueueRuntime } from "./queue-runtime";
+import { settleOrders, writeSeats } from "./queue-seats";
+
+/** One playlist of a matchmaking pass, before the servers to start are asked for. */
+type Round = {
+	awake: StoredServerHeartbeat[];
+	dropIn: boolean;
+	plan: PlaylistPlan;
+	playlistId: PlaylistId;
+	seats: boolean;
+	seen: FleetStatus;
+};
+
+/**
+ * The lobby from one snapshot. For the playlists of `seatFor`, the seats of
+ * their plans are written first, and a server is requested for whoever is
+ * left on all of them.
+ */
+export const viewQueue = (
+	runtime: QueueRuntime,
+	now: number,
+	seatFor: readonly PlaylistId[]
+) =>
+	Effect.gen(function* () {
+		const { limits } = runtime;
+		const states = yield* runtime.playlistStates(now);
+		const entriesOf = new Map(
+			states.map((state) => [state.playlist.id, state.current.entries])
+		);
+		let snapshot = yield* runtime.readSnapshot(now);
+		if (
+			seatFor.length > 0 &&
+			(yield* settleOrders(runtime, now, snapshot, entriesOf))
+		) {
+			snapshot = yield* runtime.readSnapshot(now);
+		}
+		const blockedNow = runtime.blocked.current(now);
+
+		// First the slots on every playlist, so that a ticket that waits on
+		// several of them is seated once.
+		const seatedIds = new Set<string>();
+		const rounds: Round[] = [];
+		for (const state of states) {
+			const playlistId = state.playlist.id;
+			const reporting = snapshot.heartbeats.filter(
+				(heartbeat) => heartbeatPlaylistId(heartbeat) === playlistId
+			);
+			const seen = yield* runtime.fleetFor(playlistId, reporting, false);
+			// A server that went to sleep still shows its last report for a
+			// while. Nobody is seated on it.
+			const asleep = new Set(seen.asleep ?? []);
+			const heartbeats = snapshot.heartbeats.filter(
+				(heartbeat) => !asleep.has(heartbeat.serverId)
+			);
+			const plan = planPlaylist(playlistId, { ...snapshot, heartbeats }, now, {
+				blocked: blockedNow,
+				// Free-for-all Expeditions: any server, lowest ping.
+				dropIn: state.playlist.dropIn === true,
+				entries: state.current.entries,
+				orders: snapshot.orders,
+				skip: seatedIds,
+				// Big Squad: 10 seats, else 6, whatever a server reports; a
+				// drop-in playlist: every seat it has.
+				teamSize: teamSize({
+					dropIn: state.playlist.dropIn,
+					maxPlayers: state.playlist.maxPlayers,
+					modifiers: state.current.modifiers,
+				}),
+			});
+			const seats = seatFor.includes(playlistId);
+			if (seats) {
+				yield* writeSeats(runtime, now, playlistId, plan);
+				for (const steamId of plan.seats.keys()) {
+					seatedIds.add(steamId);
+				}
+			}
+			rounds.push({
+				awake: reporting.filter((heartbeat) => !asleep.has(heartbeat.serverId)),
+				dropIn: state.playlist.dropIn === true,
+				plan,
+				playlistId,
+				seats,
+				seen,
+			});
+		}
+
+		// Then the servers to start. A ticket left over on several playlists
+		// has one server started, on the first of them that can.
+		const claimed = new Set<string>();
+		const plans = new Map<PlaylistId, PlannedPlaylist>();
+		const lobby: LobbyState["playlists"][number][] = [];
+		for (const round of rounds) {
+			const { playlistId } = round;
+			if (!round.seats) {
+				lobby.push(lobbyPlaylist(playlistId, round.plan, round.seen, false));
+				continue;
+			}
+			const unseated = round.plan.unseated.filter(
+				(ticket) => !seatedIds.has(ticket._id)
+			);
+			const plan = { ...round.plan, unseated };
+			// A server is asked for only when a player is left over who waited
+			// long enough and has starts left.
+			const payer = unseated.find(
+				(ticket) =>
+					!claimed.has(ticket._id) &&
+					// A drop-in Join now is a click on purpose: no wait.
+					(round.dropIn ||
+						now - ticket.joinedAt.getTime() >= queueTuning.wakeAfterMs) &&
+					limits.mayWakeFor(ticket._id, now)
+			);
+			// The server starts where the payer's whole group is within their
+			// own ping limits (matchmaking-settings.ts).
+			const group = payer
+				? unseated.filter((ticket) =>
+						payer.partyId
+							? ticket.partyId === payer.partyId
+							: ticket._id === payer._id
+					)
+				: [];
+			const status = payer
+				? yield* runtime.fleetFor(playlistId, round.awake, true, group)
+				: round.seen;
+			if (payer && status.woke) {
+				const started = limits.noteWake(payer._id, now);
+				yield* Effect.logInfo(
+					`Started a server for ${playlistId}: ${started} in the last day`
+				);
+			}
+			if (status.state === "starting") {
+				for (const ticket of unseated) {
+					claimed.add(ticket._id);
+				}
+			}
+			plans.set(playlistId, { fleet: status, plan });
+			lobby.push(lobbyPlaylist(playlistId, plan, status, true));
+		}
+		return {
+			lobby: {
+				generatedAt: new Date(now).toISOString(),
+				playlists: lobby,
+			} satisfies LobbyState,
+			plans,
+			/** The server that holds a slot for a player's crew, if one does. */
+			rejoinOf: (steamId: string | undefined): PartyRejoin | null => {
+				const found = steamId
+					? crewRejoin(
+							steamId,
+							snapshot.heartbeats,
+							(playlistId) => entriesOf.get(playlistId) ?? [],
+							now
+						)
+					: null;
+				return found
+					? {
+							...found,
+							expiresAt: found.expiresAt.toISOString(),
+							playlistId: found.playlistId as PartyPlaylistId,
+						}
+					: null;
+			},
+		};
+	});
+
+/** The answer of a look at the queue by someone without a ticket. */
+const lookWithoutTicket = (
+	runtime: QueueRuntime,
+	now: number,
+	steamId?: string
+) =>
+	Effect.map(viewQueue(runtime, now, []), ({ lobby, rejoinOf }): QueueLook => {
+		const rejoin = rejoinOf(steamId);
+		return {
+			detail: { lobby, partyId: null, queue: null, rejoin },
+			status: { lobby, rejoin, ticket: null },
+		};
+	});
+
+/**
+ * One look at the queue for a player: keeps the ticket alive, runs a
+ * matchmaking pass for its playlists, and answers in both shapes.
+ */
+export const lookAtQueue = (
+	runtime: QueueRuntime,
+	steamId: string | undefined
+) =>
+	Effect.gen(function* () {
+		const { tickets } = runtime;
+		const now = yield* Clock.currentTimeMillis;
+		const ticket = steamId
+			? yield* tickets((collection) => collection.findOne({ _id: steamId }))
+			: null;
+		if (!ticket) {
+			return yield* lookWithoutTicket(runtime, now, steamId);
+		}
+		// A hold that ended means the player joined or missed the slot. Either
+		// way the ticket is done.
+		if (ticket.match && !hasHeldSlot(ticket, now)) {
+			yield* tickets((collection) => collection.deleteOne({ _id: ticket._id }));
+			return yield* lookWithoutTicket(runtime, now, steamId);
+		}
+		const seenAt = new Date(now);
+		yield* tickets((collection) =>
+			collection.updateOne(
+				{ _id: ticket._id },
+				{ $set: { expiresAt: new Date(now + TICKET_TTL_MS), seenAt } }
+			)
+		);
+		const { lobby, plans, rejoinOf } = yield* viewQueue(
+			runtime,
+			now,
+			ticketPlaylists(ticket)
+		);
+		const rejoin = rejoinOf(ticket._id);
+		// The pass may have changed the ticket: a mission came up, or its
+		// load failed.
+		const fresh =
+			(yield* tickets((collection) =>
+				collection.findOne({ _id: ticket._id })
+			)) ?? ticket;
+		const mine = { ...fresh, seenAt };
+		// The playlist of a ticket can be turned off by an admin while its
+		// player waits. Then nothing was seated.
+		const seated =
+			[...plans.values()].find(({ plan }) => plan.seats.has(mine._id)) ??
+			plans.get(mine.playlistId) ??
+			plans.values().next().value;
+		return {
+			detail: {
+				lobby,
+				partyId: mine.partyId ?? null,
+				queue: seated ? publicPartyQueue(mine, plans, now) : null,
+				rejoin,
+			},
+			status: {
+				lobby,
+				rejoin,
+				ticket: seated
+					? publicTicket(mine, seated.plan, seated.fleet, now)
+					: null,
+			},
+		} satisfies QueueLook;
+	});

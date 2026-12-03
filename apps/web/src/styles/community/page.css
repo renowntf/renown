@@ -1,0 +1,156 @@
+/* The page itself: the board, the way back, the title and the boss tabs. */
+
+.cg-page {
+	--cg-col: min(1180px, 100% - 40px);
+	min-height: 100vh;
+	padding-bottom: 72px;
+	color: var(--rn-cream);
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 236, 200, 0.018) 0 2px,
+			#0000 2px 9px
+		),
+		radial-gradient(80% 36% at 50% 22%, rgba(184, 56, 59, 0.16), #0000 70%),
+		radial-gradient(90% 40% at 50% 78%, rgba(120, 70, 40, 0.14), #0000 70%),
+		#1b1715;
+}
+
+.cg-page__back {
+	display: inline-block;
+	padding: 9px 16px 6px;
+	margin: 18px var(--rn-gutter) 0;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-decoration: none;
+	background: rgba(255, 236, 200, 0.08);
+	border-radius: var(--rn-r-control);
+	transition: background 0.12s;
+}
+
+.cg-page__back:hover {
+	background: rgba(255, 236, 200, 0.16);
+}
+
+.cg-page__back::before {
+	content: "‹ ";
+}
+
+.cg {
+	display: grid;
+	gap: 28px;
+	width: var(--cg-col);
+	margin: 0 auto;
+}
+
+.cg-head {
+	display: grid;
+	gap: 8px;
+	justify-items: center;
+	padding-top: 20px;
+	text-align: center;
+}
+
+.cg-head h1 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(36px, 6vw, 64px);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+	text-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.cg-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	justify-content: center;
+	margin-top: 12px;
+}
+
+.cg-tab {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 8px 14px 8px 8px;
+	color: var(--rn-ink);
+	text-align: left;
+	cursor: pointer;
+	background: var(--rn-fill-tan-soft);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+	transition: filter 0.12s;
+}
+
+.cg-tab:hover {
+	filter: brightness(1.06);
+}
+
+.cg-tab.is-active {
+	color: #fff6e6;
+	background: var(--rn-fill-red);
+}
+
+.cg-tab img {
+	width: 36px;
+	height: 36px;
+	object-fit: contain;
+}
+
+.cg-tab span {
+	display: grid;
+	gap: 2px;
+}
+
+.cg-tab small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	opacity: 0.8;
+}
+
+.cg-tab b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.cg-tab em {
+	margin-left: 6px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-style: normal;
+}
+
+.cg-note {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+.cg > .cg-note {
+	padding: 14px 18px;
+	color: var(--rn-cream);
+	text-align: center;
+	background: rgba(255, 236, 200, 0.06);
+	border-radius: var(--rn-r-surface);
+}
+
+.cg-note.is-bad {
+	color: var(--rn-red);
+}
+
+.cg-sub {
+	margin: 18px 0 8px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	text-transform: uppercase;
+}

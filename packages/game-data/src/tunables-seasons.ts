@@ -1,0 +1,132 @@
+// Season, Smissmas and metal rules with the admin tunables in force: the
+// holiday's contracts and dates, metal earnings and prices, the season pass
+// curve and the automated season schedule.
+
+import { SMISSMAS_CONTRACTS } from "./smissmas";
+import type { TunableOverrides, TunableValues } from "./tunables-fields";
+import { DEFAULT_TUNABLES } from "./tunables-sections";
+
+/** The Smissmas season contracts with the goals in force. */
+export function smissmasContractsWith(
+	values: TunableValues = DEFAULT_TUNABLES
+) {
+	const goals = values.smissmas.contractGoals;
+	return SMISSMAS_CONTRACTS.map((contract) => {
+		const goal = goals[contract.id];
+		return goal === undefined ? contract : { ...contract, goal };
+	});
+}
+
+/**
+ * Whether Smissmas is on at a moment: held on or off by an admin, or by its
+ * dates (UTC days, both included).
+ */
+export function smissmasOn(
+	values: TunableValues = DEFAULT_TUNABLES,
+	now: Date | number = Date.now()
+): boolean {
+	const tuning = values.smissmas;
+	if (tuning.theme === "on") {
+		return true;
+	}
+	if (tuning.theme === "off") {
+		return false;
+	}
+	const day = new Date(now).toISOString().slice(0, 10);
+	return day >= tuning.startDate && day <= tuning.endDate;
+}
+
+/** Metal a merc earns in play, in Scrap (METAL_EARNINGS' shape), in force. */
+export function metalEarningsWith(values: TunableValues = DEFAULT_TUNABLES) {
+	const tuning = values.cosmetics;
+	return {
+		dailyContract: tuning.dailyContract,
+		dailyDuty: values.dailyDuty.punchScrap,
+		extraction: tuning.extraction,
+		fiveStarClear: tuning.fiveStarClear,
+		missionContract: tuning.missionContract,
+		seasonContract: tuning.seasonContract,
+		tenSeasonLevels: tuning.tenSeasonLevels,
+		wave: tuning.wave,
+		weeklyContract: tuning.weeklyContract,
+	};
+}
+
+/** A catalog item's price in Scrap, in force. */
+export function cosmeticPriceWith(
+	item: { id: string; source: { kind: string; scrap?: number } },
+	values: TunableValues = DEFAULT_TUNABLES
+): number | undefined {
+	if (item.source.kind !== "metal") {
+		return undefined;
+	}
+	return values.cosmetics.prices[item.id] ?? item.source.scrap;
+}
+
+/** Season XP needed to reach a pass level, on the curve in force. */
+export function battlePassXpForLevelWith(
+	level: number,
+	values: TunableValues = DEFAULT_TUNABLES
+): number {
+	const tuning = values.seasons;
+	const safe = Math.min(tuning.passLevels, Math.max(1, Math.floor(level)));
+	const early = Math.min(safe, tuning.passLateFrom) - 1;
+	const late = Math.max(0, safe - tuning.passLateFrom);
+	return early * tuning.passEarlyXp + late * tuning.passLateXp;
+}
+
+/** battlePassProgress, on the pass table in force. */
+export function battlePassProgressWith(
+	seasonXp: number,
+	values: TunableValues = DEFAULT_TUNABLES
+) {
+	const top = values.seasons.passLevels;
+	const xpTotal = Number.isFinite(seasonXp)
+		? Math.max(0, Math.floor(seasonXp))
+		: 0;
+	let level = 1;
+	while (
+		level < top &&
+		battlePassXpForLevelWith(level + 1, values) <= xpTotal
+	) {
+		level++;
+	}
+	if (level === top) {
+		return { level, xpForLevel: 0, xpIntoLevel: 0, xpToNext: 0 };
+	}
+	const floor = battlePassXpForLevelWith(level, values);
+	const next = battlePassXpForLevelWith(level + 1, values);
+	return {
+		level,
+		xpForLevel: next - floor,
+		xpIntoLevel: xpTotal - floor,
+		xpToNext: next - xpTotal,
+	};
+}
+
+/**
+ * The automated season schedule in force, for resolveSeason. `monthThemes`
+ * is there only when an admin set it, so a season with no theme of its own
+ * still dresses by its name and month as before.
+ */
+export interface SeasonScheduleTuning {
+	lengthMonths: number;
+	monthNames: readonly string[];
+	monthThemes?: readonly string[];
+	startDay: number;
+}
+
+export function seasonScheduleWith(
+	values: TunableValues = DEFAULT_TUNABLES,
+	overrides?: TunableOverrides | null
+): SeasonScheduleTuning {
+	const tuning = values.seasons;
+	return {
+		lengthMonths: tuning.lengthMonths,
+		monthNames: tuning.monthNames,
+		...(overrides?.seasons?.monthThemes
+			? { monthThemes: tuning.monthThemes }
+			: {}),
+		startDay: tuning.startDay,
+	};
+}

@@ -29,7 +29,17 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-designer/types/**/*.ts",
+    ".next-designer/dev/types/**/*.ts",
+    ".next-ping/types/**/*.ts",
+    ".next-ping/dev/types/**/*.ts",
+    ".next-wm/types/**/*.ts",
+    ".next-wm/dev/types/**/*.ts",
+    ".next-stats/types/**/*.ts",
+    ".next-stats/dev/types/**/*.ts",
+    ".next-notif/types/**/*.ts",
+    ".next-notif/dev/types/**/*.ts"
   ],
   "exclude": ["./node_modules", "**/*.test.ts", "**/*.test.tsx"]
 }

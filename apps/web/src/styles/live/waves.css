@@ -1,0 +1,138 @@
+/* ---------- Waves ---------- */
+
+.lv-waves {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 32px;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 20px;
+	padding: 14px 36px 16px;
+	background: #14110f;
+	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
+}
+
+.lv-waves:empty {
+	padding: 0;
+}
+
+.lv-waves__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.lv-waves__row li {
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	width: 54px;
+	height: 58px;
+	color: #8d8474;
+	background: #2e2824;
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+
+.lv-waves__row b {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.lv-waves__row span {
+	display: flex;
+	gap: 2px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink);
+}
+
+.lv-waves__row svg {
+	width: 14px;
+	height: 14px;
+	margin-top: -3px;
+	fill: var(--rn-gold-dark);
+}
+
+.lv-waves__row .is-clear {
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-soft);
+	box-shadow:
+		inset 0 -3px 0 rgba(42, 39, 37, 0.22),
+		var(--rn-drop-3-50);
+}
+
+.lv-waves__row .is-clear b {
+	font-size: 21px;
+}
+
+/* The wave being played stands up out of the row. */
+.lv-waves__row .is-now {
+	color: #fff3e2;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+	background: var(--rn-fill-red);
+	box-shadow:
+		inset 0 0 0 3px #fff3e2,
+		0 5px 0 rgba(0, 0, 0, 0.5);
+	scale: 1.14;
+	translate: 0 -3px;
+}
+
+.lv-waves__row .is-now b {
+	font-size: 32px;
+}
+
+.lv-bots {
+	display: flex;
+	flex: 1;
+	gap: 10px;
+	align-items: center;
+	justify-content: flex-end;
+	min-width: 260px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* Robots are BLU, so the part of the wave still standing is blue. */
+.lv-bots [role="progressbar"] {
+	flex: 1;
+	max-width: 420px;
+	height: 18px;
+	background: #2e2824;
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.lv-bots i {
+	display: block;
+	width: var(--fill);
+	height: 100%;
+	background:
+		repeating-linear-gradient(
+			90deg,
+			transparent 0 22px,
+			rgba(20, 17, 15, 0.45) 22px 24px
+		),
+		var(--rn-fill-blu);
+	transition: width 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lv-bots b {
+	margin-left: 6px;
+	font-family: var(--rn-display);
+	font-size: 32px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+	color: var(--rn-cream);
+}

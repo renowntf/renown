@@ -1,0 +1,100 @@
+/* ---------- the poster ---------- */
+
+.enl-poster {
+	position: relative;
+	display: grid;
+	grid-area: poster;
+	gap: 0;
+	padding: 14px 14px 20px;
+	margin: 6px 0 0;
+	color: var(--rn-ink);
+	background: var(--rn-grain), linear-gradient(#f3e3bd, #e6d2a3);
+	box-shadow:
+		0 10px 0 rgba(0, 0, 0, 0.35),
+		0 24px 40px rgba(0, 0, 0, 0.35);
+	transform: rotate(-1.6deg);
+	animation: enl-pin 520ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+.enl-poster__art {
+	position: relative;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	background: var(--rn-ink);
+	background-clip: padding-box;
+	background-origin: border-box;
+	border: 3px solid transparent;
+}
+
+.enl-poster__art img {
+	object-fit: cover;
+	/* The robots under the carrier are the point of the picture. */
+	object-position: 50% 78%;
+	animation: enl-drift 26s ease-in-out infinite alternate;
+}
+
+.enl-poster figcaption {
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+	padding: 14px 6px 0;
+	text-align: center;
+}
+
+.enl-poster__kicker {
+	font-family: var(--rn-display);
+	font-size: clamp(16px, 1.6vw, 20px);
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.enl-poster strong {
+	font-family: var(--rn-display);
+	font-size: clamp(36px, 4.6vw, 62px);
+	font-weight: 400;
+	line-height: 0.88;
+	color: var(--rn-red);
+	text-transform: uppercase;
+	text-shadow: 3px 3px 0 rgba(42, 39, 37, 0.25);
+}
+
+.enl-poster__small {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.enl-tape {
+	position: absolute;
+	top: -12px;
+	width: 96px;
+	height: 28px;
+	background: rgba(240, 228, 196, 0.72);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.enl-tape--left {
+	left: -18px;
+	transform: rotate(-32deg);
+}
+
+.enl-tape--right {
+	right: -18px;
+	transform: rotate(28deg);
+}
+
+@keyframes enl-pin {
+	from {
+		opacity: 0;
+		transform: translateY(-24px) rotate(-5deg);
+	}
+}
+
+@keyframes enl-drift {
+	to {
+		transform: scale(1.08) translateX(-2%);
+	}
+}

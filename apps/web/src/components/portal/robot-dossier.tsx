@@ -52,9 +52,9 @@ export function robotModel(robot: MvmRobotDefinition): string {
 }
 
 export interface RobotFile {
-	number: number;
 	/** What the game's robot log says, when the API has one. */
 	log?: RobotLogLine;
+	number: number;
 	robot: MvmRobotDefinition;
 	seen: boolean;
 	/** Missions cleared that send it. */
@@ -158,7 +158,11 @@ export function RobotDossier({
 					<ul className="rb-file__facts">
 						<li>
 							<span>Class</span>
-							<b>{robot.className ?? "Tank"}</b>
+							<b
+								data-long={(robot.className ?? "Tank").length > 6 || undefined}
+							>
+								{robot.className ?? "Tank"}
+							</b>
 						</li>
 						<li>
 							<span>Health</span>

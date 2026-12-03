@@ -1,0 +1,99 @@
+/* ---------- The season's hat ---------- */
+
+/* An item card: TF2's own icon in a backpack slot with its year tag, the
+   name in Genuine green as the game writes an item, and the two roads to it.
+   "paper" sits on the cream board, "dark" on the season page. */
+.xm-hat {
+	--xm-hat-ink: var(--rn-ink);
+	--xm-hat-soft: var(--rn-ink-soft);
+	--xm-hat-genuine: #3f6548;
+	--xm-hat-way: #fbf5e3;
+	--xm-hat-rule: rgba(42, 39, 37, 0.16);
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(170px, 250px) minmax(0, 1fr);
+	gap: clamp(16px, 2.6vw, 30px);
+	align-items: center;
+	padding: clamp(14px, 2vw, 22px);
+	color: var(--xm-hat-ink);
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(184, 56, 59, 0.07) 0 12px,
+			#0000 12px 24px
+		),
+		#fbf5e3;
+	border: 2px solid var(--xm-red);
+	border-radius: 10px;
+	box-shadow:
+		inset 0 0 0 3px #fbf5e3,
+		inset 0 0 0 5px var(--xm-green),
+		0 3px 0 rgba(42, 39, 37, 0.25);
+}
+
+.xm-hat[data-tone="dark"] {
+	--xm-hat-ink: var(--xm-snow);
+	--xm-hat-soft: #d9cfb2;
+	--xm-hat-genuine: #8fc79c;
+	--xm-hat-way: rgba(246, 236, 210, 0.08);
+	--xm-hat-rule: rgba(246, 236, 210, 0.2);
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(246, 236, 210, 0.04) 0 12px,
+			#0000 12px 24px
+		),
+		#16210c;
+	border-color: var(--xm-gold);
+	box-shadow:
+		inset 0 0 0 3px #16210c,
+		inset 0 0 0 5px var(--xm-red),
+		0 5px 0 #0c0a09;
+}
+
+/* The backpack slot: dark, with the Genuine border the game gives it. */
+.xm-hat__slot {
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	background:
+		radial-gradient(70% 60% at 50% 46%, rgba(246, 236, 210, 0.16), #0000 72%),
+		linear-gradient(#3c352e, #26211d);
+	border: 3px solid #4d7455;
+	border-radius: 8px;
+	box-shadow:
+		inset 0 0 0 2px rgba(0, 0, 0, 0.35),
+		var(--rn-drop-4-40);
+}
+
+/* Snow settled on the slot's top edge. */
+.xm-hat__slot::before {
+	position: absolute;
+	inset: -9px -3px auto;
+	height: 14px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-cap) 0 0 / 100% 100% no-repeat;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
+}
+
+.xm-hat__img {
+	width: 92%;
+	height: auto;
+	user-select: none;
+	filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.5));
+	animation: xm-hat-bob 5.2s ease-in-out infinite;
+}
+
+@keyframes xm-hat-bob {
+	0%,
+	100% {
+		translate: 0 -2px;
+		rotate: -2deg;
+	}
+	50% {
+		translate: 0 4px;
+		rotate: 2deg;
+	}
+}

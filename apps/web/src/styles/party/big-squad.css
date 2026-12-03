@@ -1,0 +1,16 @@
+/* ---------- Big Squad: a party of 7 to 10 ---------- */
+
+.pt-bigtag {
+	display: inline-block;
+	padding: 4px 8px 2px;
+	margin-left: 10px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	vertical-align: middle;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel);
+}

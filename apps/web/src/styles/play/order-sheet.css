@@ -1,0 +1,171 @@
+/* ---------- The order sheet ---------- */
+
+.pl-order {
+	position: sticky;
+	top: 18px;
+}
+
+.pl-sheet {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	padding: 20px 22px 22px;
+	animation: pl-sheet-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes pl-sheet-in {
+	from {
+		opacity: 0.4;
+		transform: translateY(8px) rotate(0.6deg);
+	}
+}
+
+/* The tear-off stub with the countdown. */
+.pl-sheet > .rn-stub {
+	position: absolute;
+	top: 14px;
+	right: -12px;
+	z-index: 2;
+	transform: rotate(4deg);
+}
+
+.pl-sheet > .rn-stub b {
+	display: block;
+}
+
+.pl-sheet__head {
+	display: flex;
+	gap: 13px;
+	align-items: center;
+	min-height: 62px;
+	padding-right: 128px;
+}
+
+.pl-sheet__head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 40px;
+	font-weight: 400;
+	line-height: 0.9;
+	text-transform: uppercase;
+}
+
+.pl-sheet__head p {
+	margin: 5px 0 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.05;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pl-sheet__photo {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	background: var(--rn-ink);
+	box-shadow: 0 0 0 2px var(--rn-ink);
+}
+
+.pl-sheet__photo img {
+	object-fit: cover;
+}
+
+.pl-sheet__site {
+	position: absolute;
+	bottom: 12px;
+	left: -8px;
+	padding: 7px 14px 4px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: var(--rn-ink);
+	box-shadow: var(--rn-drop-3-45);
+}
+
+.pl-sheet__photo .rn-seal {
+	top: -20px;
+	right: -14px;
+}
+
+.pl-sheet__eyebrow {
+	margin: 4px 0 -8px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.pl-sheet__mission {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.pl-sheet__facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pl-sheet__facts li {
+	padding: 5px 9px 2px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	text-transform: uppercase;
+	border: 2px solid rgba(42, 39, 37, 0.4);
+	border-radius: var(--rn-r-control);
+}
+
+.pl-sheet__lede {
+	margin: 0;
+	font-size: 13.5px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+}
+
+.pl-mods {
+	display: grid;
+	gap: 8px;
+	padding: 12px 0 0;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
+	list-style: none;
+	border-top: var(--rn-rule-dashed);
+}
+
+.pl-mods li {
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+}
+
+.pl-mods .rn-tag {
+	flex: none;
+}
+
+.pl-go {
+	display: grid;
+	gap: 10px;
+	justify-items: center;
+	margin-top: 4px;
+}
+
+.pl-go p {
+	margin: 4px 0 0;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+	text-align: center;
+}

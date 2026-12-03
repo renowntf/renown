@@ -1,0 +1,19 @@
+{
+  "name": "@renown/emails",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "bun test",
+    "preview": "bun tools/preview.ts"
+  },
+  "devDependencies": {
+    "@renown/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,110 @@
+// Email kit: safe strings and URLs, numbers and words.
+
+import type { EmailContext } from "../types";
+
+// ---------- Safe strings and URLs ----------
+
+const ESCAPES: Record<string, string> = {
+	'"': "&quot;",
+	"&": "&amp;",
+	"'": "&#39;",
+	"<": "&lt;",
+	">": "&gt;",
+};
+
+/** Escape anything for HTML text or a double-quoted attribute. */
+export function esc(value: unknown): string {
+	return String(value ?? "").replace(/[&<>"']/g, (ch) => ESCAPES[ch] ?? ch);
+}
+
+function siteRoot(ctx: EmailContext): string {
+	return ctx.siteUrl.replace(/\/+$/, "");
+}
+
+/**
+ * An absolute http(s) URL from a site path ("/play") or a full URL. Anything
+ * else (javascript:, data:, a bare word) falls back to the site root, so a
+ * bad value can never become a dangerous link.
+ */
+export function link(
+	ctx: EmailContext,
+	pathOrUrl: string | null | undefined
+): string {
+	const value = String(pathOrUrl ?? "").trim();
+	if (/^https?:\/\//i.test(value)) return value;
+	if (value.startsWith("/") && !value.startsWith("//"))
+		return siteRoot(ctx) + value;
+	return siteRoot(ctx) + "/";
+}
+
+/** A site asset, by its path under public/. */
+export function asset(ctx: EmailContext, path: string): string {
+	return siteRoot(ctx) + (path.startsWith("/") ? path : `/${path}`);
+}
+
+/** A path segment from a user value (a code, a Steam id). */
+export function seg(value: string | number): string {
+	return encodeURIComponent(String(value));
+}
+
+/** The host for display: "renown.tf". */
+export function host(ctx: EmailContext): string {
+	return siteRoot(ctx).replace(/^https?:\/\//i, "");
+}
+
+// ---------- Numbers and words ----------
+
+export function num(value: number): string {
+	const rounded = Math.round(value);
+	const sign = rounded < 0 ? "-" : "";
+	return sign + String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+export function ordinal(value: number): string {
+	const n = Math.round(value);
+	const mod100 = n % 100;
+	if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+	switch (n % 10) {
+		case 1:
+			return `${n}st`;
+		case 2:
+			return `${n}nd`;
+		case 3:
+			return `${n}rd`;
+		default:
+			return `${n}th`;
+	}
+}
+
+export function plural(count: number, one: string, many = `${one}s`): string {
+	return `${num(count)} ${count === 1 ? one : many}`;
+}
+
+/** A run time from seconds: "18:42" or "1:04:09". */
+export function runTime(seconds: number): string {
+	const total = Math.max(0, Math.round(seconds));
+	const h = Math.floor(total / 3600);
+	const m = Math.floor((total % 3600) / 60);
+	const s = total % 60;
+	const ss = String(s).padStart(2, "0");
+	return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+/** Metal from scrap: 9 scrap is 1 refined. Shown the TF2 way, "2.33 ref". */
+export function metal(scrap: number): string {
+	const whole = Math.max(0, Math.round(scrap));
+	const ref = Math.floor((whole / 9) * 100 + 1e-9) / 100;
+	const text = ref.toFixed(2).replace(/\.00$/, "");
+	return `${text} ref`;
+}
+
+/** Dollars from cents: "$4.99". Only ever for passes and subscriptions. */
+export function dollars(cents: number): string {
+	const whole = Math.max(0, Math.round(cents));
+	return `$${num(Math.floor(whole / 100))}.${String(whole % 100).padStart(2, "0")}`;
+}
+
+export function recipient(ctx: EmailContext): string {
+	const name = (ctx.recipientName ?? "").trim();
+	return name.length > 0 ? name : "merc";
+}

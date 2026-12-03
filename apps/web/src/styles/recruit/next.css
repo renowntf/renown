@@ -1,0 +1,69 @@
+/* ---------- what happens next ---------- */
+
+.enl-next {
+	grid-area: next;
+	padding: 18px 22px;
+	color: var(--rn-cream);
+	background: rgba(23, 19, 17, 0.82);
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.enl-next h2 {
+	margin: 0 0 10px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.enl-next ol {
+	display: grid;
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	list-style: none;
+	counter-reset: rc-step;
+}
+
+.enl-next li {
+	position: relative;
+	padding-left: 42px;
+	counter-increment: rc-step;
+}
+
+.enl-next li::before {
+	position: absolute;
+	top: -2px;
+	left: 0;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	padding-top: 3px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-ink);
+	content: counter(rc-step);
+	background: var(--rn-gold);
+	border-radius: 50%;
+	box-shadow: inset 0 -3px 0 var(--rn-gold-dark);
+}
+
+.enl-next ol b {
+	color: #fff;
+}
+
+.enl-next__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 22px;
+	margin: 14px 0 0;
+}
+
+.enl-next .rn-textlink {
+	color: var(--rn-cream);
+}

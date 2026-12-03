@@ -240,6 +240,53 @@ export async function readSummaries(
 	return found;
 }
 
+const countriesSchema = z.object({
+	response: z.object({
+		players: z
+			.array(
+				z.object({
+					loccountrycode: z.string().max(8).optional(),
+					steamid: z.string(),
+				})
+			)
+			.max(SUMMARY_BATCH),
+	}),
+});
+
+/**
+ * The country on up to 100 Steam profiles, for the country leaderboards
+ * (country-store.ts): the 2-letter code as the merc set it on Steam, or null
+ * when they set none. Null for the whole answer when Steam could not be
+ * asked, so nothing kept is overwritten. Nothing else of the profile is kept.
+ */
+export async function readSteamCountries(
+	steamIds: readonly string[]
+): Promise<ReadonlyMap<string, string | null> | null> {
+	const key = env.STEAM_API_KEY;
+	const wanted = steamIds
+		.filter((id) => STEAM_ID.test(id))
+		.slice(0, SUMMARY_BATCH);
+	if (!key || wanted.length === 0) {
+		return null;
+	}
+	const answer = await askSteam("/ISteamUser/GetPlayerSummaries/v0002/", {
+		key,
+		steamids: wanted.join(","),
+	});
+	const parsed = countriesSchema.safeParse(answer.body);
+	if (!parsed.success) {
+		return null;
+	}
+	const found = new Map<string, string | null>(wanted.map((id) => [id, null]));
+	for (const player of parsed.data.response.players) {
+		if (found.has(player.steamid)) {
+			const code = (player.loccountrycode ?? "").trim().toUpperCase();
+			found.set(player.steamid, /^[A-Z]{2}$/.test(code) ? code : null);
+		}
+	}
+	return found;
+}
+
 /** Forgets everything read from Steam. For tests. */
 export function forgetSteamFriends(): void {
 	friendsOf.clear();

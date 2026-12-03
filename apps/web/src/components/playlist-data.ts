@@ -23,9 +23,17 @@ import {
 	isModifierId,
 	isPlaylistId,
 	MODIFIERS,
+	teamSize,
 } from "@renown/game-data";
 import type { Route } from "next";
 import { useMemo, useSyncExternalStore } from "react";
+
+import {
+	entryObjective,
+	GAUNTLET_STARS_RULE,
+	objectiveFact,
+	objectiveRoute,
+} from "./objective-rules";
 
 export const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
 	cp_badlands: "/assets/maps/cp_badlands.png",
@@ -58,8 +66,12 @@ export const DEFAULT_PLAYLIST_ID: PlaylistId = "missions";
 export const COUNTDOWN_PREFIX: Readonly<Record<PlaylistId, string>> = {
 	blitz: "New map in",
 	elite: "New rules in",
+	escort: "New maps in",
 	expeditions: "New maps in",
+	gauntlet: "New maps in",
+	invasion: "New missions in",
 	missions: "New missions in",
+	raid: "New maps in",
 };
 
 export const DIFFICULTY_LABELS: Readonly<Record<string, string>> = {
@@ -265,10 +277,19 @@ export function formatMultiplier(value: number): string {
 	return `${Number.isInteger(value) ? value : value.toFixed(2).replace(/0$/, "")}x`;
 }
 
-export function partySize(playlist: PlaylistDefinition): string {
+/** The team size of a playlist's window: 6, or up to 10 with Big Squad. */
+export function partySize(
+	playlist: PlaylistDefinition,
+	modifiers: readonly string[]
+): string {
+	const most = teamSize({
+		dropIn: playlist.dropIn,
+		maxPlayers: playlist.maxPlayers,
+		modifiers,
+	});
 	return playlist.minPlayers > 1
-		? `${playlist.minPlayers} to ${playlist.maxPlayers} mercs`
-		: `Up to ${playlist.maxPlayers} mercs`;
+		? `${playlist.minPlayers} to ${most} mercs`
+		: `Up to ${most} mercs`;
 }
 
 export function findContract(
@@ -375,6 +396,13 @@ export function routeRule(
 	playlistId: PlaylistId,
 	entry: PlaylistEntry
 ): { label: string; text: string } {
+	const objective = objectiveRoute(playlistId, entry);
+	if (objective) {
+		return { label: objective.label, text: objective.text };
+	}
+	if (entryObjective(entry) === "gauntlet") {
+		return { label: GAUNTLET_STARS_RULE.label, text: GAUNTLET_STARS_RULE.text };
+	}
 	if (entry.mode === "expedition") {
 		return { label: "Stars", text: "One star for every 10 waves survived" };
 	}
@@ -400,7 +428,9 @@ export function routeRule(
 export function entryFacts(entry: PlaylistEntry): readonly string[] {
 	const facts: string[] = [];
 	if (entry.mode === "expedition") {
-		facts.push("Endless");
+		// Raid and Escort count points or legs, Gauntlet its Spare Parts; an
+		// Expedition never ends.
+		facts.push(objectiveFact(entryObjective(entry)) || "Endless");
 	} else if (entry.waves && entry.startWave > 1) {
 		facts.push(`Waves ${entry.startWave} to ${entry.waves}`);
 	} else if (entry.waves) {

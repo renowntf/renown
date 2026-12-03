@@ -1,0 +1,53 @@
+/* Signed out, no Steam, or no answer: one paper line with a way on. */
+.pc-pocket--note {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 16px;
+	font-size: 13px;
+	line-height: 1.4;
+	background:
+		var(--rn-grain), linear-gradient(180deg, var(--rn-red) 0 4px, #0000 4px),
+		linear-gradient(var(--pc-stock), #e3d0a2);
+	border-radius: 6px;
+	box-shadow: var(--rn-drop-3-35);
+}
+
+.pc-pocket--note a {
+	font-weight: 700;
+	color: var(--rn-red-dark);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+@container pc-pocket (max-width: 760px) {
+	.pc-pocket__item--banner,
+	.pc-pocket__item--reroll {
+		grid-column: 1 / -1;
+	}
+}
+
+@container pc-pocket (max-width: 480px) {
+	.pc-pocket__item--banner {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.pc-pocket__item--reroll {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pc-pocket__act {
+		grid-column: 1 / -1;
+		grid-auto-flow: column;
+		align-items: center;
+		justify-content: start;
+		justify-items: start;
+	}
+
+	.pc-pocket__go {
+		width: auto;
+		min-width: 150px;
+	}
+}

@@ -1,0 +1,82 @@
+"use client";
+
+// The live server list for the portal: fetched at once, then every 30 seconds
+// while the tab is visible, so the Play button never points at a stale
+// server. A request that fails at the network level marks the API as down.
+
+import { env } from "@renown/env/web";
+import type { PortalSnapshot } from "@renown/game-data";
+import { type Dispatch, type SetStateAction, useEffect } from "react";
+
+import type { ActivityStatus } from "./playlist-data";
+
+interface ServerActivityOptions {
+	networkUp: boolean;
+	setActivityStatus: Dispatch<SetStateAction<ActivityStatus>>;
+	setApiDown: Dispatch<SetStateAction<boolean>>;
+	setSnapshot: Dispatch<SetStateAction<PortalSnapshot>>;
+}
+
+/** Drops the server list: the one from before may name servers that are gone. */
+function withoutServers(current: PortalSnapshot): PortalSnapshot {
+	return current.activity.length > 0 ? { ...current, activity: [] } : current;
+}
+
+export function useServerActivity({
+	networkUp,
+	setActivityStatus,
+	setApiDown,
+	setSnapshot,
+}: ServerActivityOptions) {
+	useEffect(() => {
+		if (!networkUp) {
+			setSnapshot(withoutServers);
+			setActivityStatus("offline");
+			return;
+		}
+		setActivityStatus((status) => (status === "offline" ? "loading" : status));
+		const controller = new AbortController();
+		async function refreshActivity() {
+			if (document.visibilityState === "hidden") {
+				return;
+			}
+			try {
+				const response = await fetch(
+					new URL("/api/renown/activity", env.NEXT_PUBLIC_SERVER_URL),
+					{ cache: "no-store", signal: controller.signal }
+				);
+				setApiDown(false);
+				if (!response.ok) {
+					throw new Error(`activity ${response.status}`);
+				}
+				const activity = (await response.json()) as {
+					servers?: PortalSnapshot["activity"];
+				};
+				if (Array.isArray(activity.servers)) {
+					const servers = activity.servers;
+					setSnapshot((current) => ({ ...current, activity: servers }));
+					setActivityStatus("ready");
+				}
+			} catch (error) {
+				if (error instanceof Error && error.name === "AbortError") {
+					return;
+				}
+				if (error instanceof TypeError) {
+					setApiDown(true);
+					setSnapshot(withoutServers);
+					setActivityStatus("offline");
+					return;
+				}
+				setActivityStatus((status) => (status === "ready" ? status : "error"));
+			}
+		}
+		void refreshActivity();
+		const interval = window.setInterval(refreshActivity, 30_000);
+		document.addEventListener("visibilitychange", refreshActivity);
+		return () => {
+			controller.abort();
+			window.clearInterval(interval);
+			document.removeEventListener("visibilitychange", refreshActivity);
+		};
+	}, [networkUp, setActivityStatus, setApiDown, setSnapshot]);
+}

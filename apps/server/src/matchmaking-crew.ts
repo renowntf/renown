@@ -1,0 +1,158 @@
+import type { PlaylistEntry, PlaylistId } from "@renown/game-data";
+import { isPlaylistId, missionKey } from "@renown/game-data";
+import type { StoredServerHeartbeat } from "./domain";
+import {
+	CREW_HOLD_MAX_MS,
+	SEAT_FRESH_MS,
+	type StoredQueueMatch,
+	type StoredQueueTicket,
+} from "./matchmaking-model";
+
+/**
+ * The playlist a live server counts toward. A server older than playlists
+ * runs the default one for its mode, as the web portal assumes too.
+ */
+export function heartbeatPlaylistId(
+	heartbeat: Pick<StoredServerHeartbeat, "mode" | "playlistId">
+): PlaylistId {
+	if (isPlaylistId(heartbeat.playlistId)) {
+		return heartbeat.playlistId;
+	}
+	return heartbeat.mode === "expedition" ? "expeditions" : "missions";
+}
+
+/**
+ * The crew hold of a heartbeat as it is stored: who the server holds slots
+ * for and until when. A hold that already ended, or names nobody, is none.
+ */
+export function crewHold(
+	heartbeat: { crewHeld?: readonly string[]; crewHeldUntil?: string },
+	now: number
+): { crewHeld: string[]; crewHeldUntil: Date | null } {
+	const until = Date.parse(heartbeat.crewHeldUntil ?? "");
+	const crewHeld = [...new Set(heartbeat.crewHeld ?? [])];
+	if (!Number.isFinite(until) || until <= now || crewHeld.length === 0) {
+		return { crewHeld: [], crewHeldUntil: null };
+	}
+	return {
+		crewHeld,
+		crewHeldUntil: new Date(Math.min(until, now + CREW_HOLD_MAX_MS)),
+	};
+}
+
+/** The Steam IDs a server still holds slots for. */
+export function heldCrew(
+	heartbeat: Pick<StoredServerHeartbeat, "crewHeld" | "crewHeldUntil">,
+	now: number
+): readonly string[] {
+	return (heartbeat.crewHeldUntil?.getTime() ?? 0) > now
+		? (heartbeat.crewHeld ?? [])
+		: [];
+}
+
+/** The way back to the server a player's crew plays on. */
+export type CrewRejoin = {
+	connectAddress: string;
+	/** The mission the server runs, when the window knows it. */
+	entryId: string | null;
+	/** When the server lets go of the slot. */
+	expiresAt: Date;
+	label: string;
+	/** Where the server runs and how a browser times its ping, when known. */
+	location: string | null;
+	mapId: string;
+	pingUrl: string | null;
+	playlistId: PlaylistId;
+	serverId: string;
+};
+
+/**
+ * The server that holds a slot for the player because they played its last
+ * run, if one does. Only a server that reported lately counts.
+ */
+export function crewRejoin(
+	steamId: string,
+	heartbeats: readonly StoredServerHeartbeat[],
+	entriesOf: (playlistId: PlaylistId) => readonly PlaylistEntry[],
+	now: number
+): CrewRejoin | null {
+	for (const heartbeat of heartbeats) {
+		if (
+			!heartbeat.connectAddress ||
+			now - heartbeat.syncedAt.getTime() > SEAT_FRESH_MS ||
+			!heldCrew(heartbeat, now).includes(steamId)
+		) {
+			continue;
+		}
+		const playlistId = heartbeatPlaylistId(heartbeat);
+		return {
+			connectAddress: heartbeat.connectAddress,
+			entryId: serverEntry(heartbeat, entriesOf(playlistId))?.id ?? null,
+			expiresAt: heartbeat.crewHeldUntil ?? new Date(now),
+			label: heartbeat.label,
+			location: heartbeat.location ?? null,
+			mapId: heartbeat.map,
+			pingUrl: heartbeat.pingUrl ?? null,
+			playlistId,
+			serverId: heartbeat.serverId,
+		};
+	}
+	return null;
+}
+
+/** True while the slot of a ticket is still held for its player. */
+export function hasHeldSlot(
+	ticket: Pick<StoredQueueTicket, "match">,
+	now: number
+): ticket is { match: StoredQueueMatch } {
+	return (
+		Boolean(ticket.match) && (ticket.match?.expiresAt.getTime() ?? 0) > now
+	);
+}
+
+/** The playlists a ticket waits on. */
+export function ticketPlaylists(
+	ticket: Pick<StoredQueueTicket, "playlistId" | "playlistIds">
+): readonly PlaylistId[] {
+	return ticket.playlistIds && ticket.playlistIds.length > 0
+		? ticket.playlistIds
+		: [ticket.playlistId];
+}
+
+/**
+ * The entry of the window a server runs, from its report. A server names
+ * its mission by popfile. A report without a known mission counts for the
+ * entry of its map when the window has only one there.
+ */
+export function serverEntry(
+	heartbeat: Pick<StoredServerHeartbeat, "map" | "missionId">,
+	entries: readonly PlaylistEntry[]
+): PlaylistEntry | undefined {
+	const mission = heartbeat.missionId.toLowerCase();
+	const byMission = entries.filter(
+		(entry) => entry.popfile && missionKey(entry.popfile) === mission
+	);
+	if (byMission.length === 1) {
+		return byMission[0];
+	}
+	const pool = byMission.length > 0 ? byMission : entries;
+	const onMap = pool.filter((entry) => entry.mapId === heartbeat.map);
+	return onMap.length === 1 ? onMap[0] : byMission[0];
+}
+
+/** Waiting tickets as the groups that are seated together, oldest first. */
+export function groupTickets(
+	tickets: readonly StoredQueueTicket[]
+): StoredQueueTicket[][] {
+	const groups = new Map<string, StoredQueueTicket[]>();
+	for (const ticket of tickets) {
+		const key = ticket.partyId ? `party:${ticket.partyId}` : ticket._id;
+		const group = groups.get(key);
+		if (group) {
+			group.push(ticket);
+		} else {
+			groups.set(key, [ticket]);
+		}
+	}
+	return [...groups.values()];
+}

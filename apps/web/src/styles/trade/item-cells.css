@@ -1,0 +1,84 @@
+/* The count of offers that wait for you, on the Items switch. */
+.it-switch i.is-new {
+	color: #fff3e2;
+	background: var(--rn-red);
+}
+
+.it-switch .is-on i.is-new {
+	color: var(--rn-red-dark);
+	background: #fff3e2;
+}
+
+/* ---------- Item cells ---------- */
+
+.tr-cell {
+	padding: 5px;
+	border-color: var(--quality, #17120f);
+}
+
+.tr-cell--still {
+	background: radial-gradient(circle at 50% 40%, #54483e 0, #2a2420 68%);
+}
+
+.rn-app .tr-cell img {
+	width: 82%;
+}
+
+.tr-cell.is-empty {
+	border-color: #17120f;
+}
+
+.tr-cell__count {
+	position: absolute;
+	right: 6px;
+	bottom: 2px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-style: normal;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-shadow:
+		2px 2px 0 #17120f,
+		-1px -1px 0 #17120f,
+		1px -1px 0 #17120f,
+		-1px 1px 0 #17120f;
+	pointer-events: none;
+}
+
+button.tr-cell.is-spent {
+	cursor: default;
+	background: #2a2420;
+	border-color: #17120f;
+}
+
+.tr-cell.is-spent img {
+	opacity: 0.28;
+	filter: grayscale(1);
+}
+
+.tr-cell.is-spent .tr-cell__count {
+	opacity: 0.5;
+}
+
+.tr-cells {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.tr-cells .tr-cell {
+	width: 66px;
+}
+
+.tr-cells .tr-cell__count {
+	font-size: 15px;
+}
+
+.tr-none {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 66px;
+	color: #8b8073;
+	text-transform: uppercase;
+}

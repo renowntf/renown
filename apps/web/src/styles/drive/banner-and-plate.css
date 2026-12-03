@@ -1,0 +1,48 @@
+/* The banner: the recruitment poster, framed. */
+.dr-banner {
+	position: relative;
+	display: block;
+	width: 120px;
+	height: 60px;
+	overflow: hidden;
+	border: 3px solid #f6ecd2;
+	border-radius: var(--rn-r-surface);
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.dr-banner img {
+	object-fit: cover;
+}
+
+/* The recruit plate: a stamped brass plate with the number. */
+.dr-plate {
+	display: grid;
+	justify-items: center;
+	padding: 6px 12px 5px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: var(--rn-ink);
+	background: var(--rn-foil-gold);
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 0 0 2px rgba(122, 82, 20, 0.5),
+		0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.dr-plate small {
+	font-family: var(--rn-label);
+	font-size: 10px;
+	text-transform: uppercase;
+}
+
+@media (max-width: 700px) {
+	.dr-crate__slots {
+		gap: 8px;
+		padding: 10px;
+	}
+
+	.dr-crate__slots small {
+		display: none;
+	}
+}

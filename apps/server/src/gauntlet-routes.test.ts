@@ -1,0 +1,175 @@
+import { describe, expect, setSystemTime, test } from "bun:test";
+import {
+	type GauntletBoardAnswer,
+	getCasualProgression,
+} from "@renown/game-data";
+
+import {
+	ada,
+	ben,
+	database,
+	json,
+	request,
+	START,
+	useGauntletRoutes,
+} from "./gauntlet-routes-harness";
+
+// The MOTD ticket of the pick page and the Gauntlet board. The picks
+// themselves are in gauntlet-picks-routes.test.ts.
+// Example data only: the mercs, servers and runs are made up (harness).
+
+useGauntletRoutes();
+
+describe("MOTD ticket for the pick page", () => {
+	test("accepts the pick purpose, with no run id or the plugin's empty one", async () => {
+		for (const body of [
+			{ purpose: "pick", serverId: "teufort-01", steamId: ada.steamId },
+			{
+				purpose: "pick",
+				runId: "",
+				serverId: "teufort-01",
+				steamId: ada.steamId,
+			},
+		]) {
+			const response = await request(
+				"/api/renown/motd-ticket",
+				json("POST", body, true)
+			);
+			expect(response.status).toBe(201);
+		}
+		const withRun = await request(
+			"/api/renown/motd-ticket",
+			json(
+				"POST",
+				{
+					purpose: "pick",
+					runId: "srv1-run42",
+					serverId: "teufort-01",
+					steamId: ada.steamId,
+				},
+				true
+			)
+		);
+		expect(withRun.status).toBe(400);
+		const stored = database.documents("renown_motd_tickets");
+		expect(stored.map((ticket) => ticket.purpose)).toEqual(["pick", "pick"]);
+		expect(stored.every((ticket) => !("runId" in ticket))).toBe(true);
+	});
+});
+
+describe("Gauntlet board", () => {
+	const season = getCasualProgression(0);
+	const xp = {
+		career: 0,
+		careerGrade: season.grade,
+		careerLevel: season.level,
+		careerRank: season.rank,
+		careerTier: season.tier,
+		careerXpForLevel: season.xpForLevel,
+		careerXpToNext: season.xpToNext,
+		season: 0,
+		seasonGrade: season.grade,
+		seasonLevel: season.level,
+		seasonPassLevel: season.level,
+		seasonTier: season.tier,
+		seasonXpForLevel: season.xpForLevel,
+		seasonXpToNext: season.xpToNext,
+		spellShards: 0,
+		teamSupport: 0,
+		weeklyBoostBank: 100_000,
+		weeklyBoostConsumed: 0,
+		weeklyBoostUnlocked: false,
+		weeklyDailyStreak: 0,
+		weeklyDailyStreakGoal: 3,
+	};
+	let sequence = 0;
+
+	async function syncRun(
+		steamId: string,
+		runId: string,
+		depth: number,
+		at: number,
+		playlistId = "gauntlet"
+	) {
+		sequence += 1;
+		setSystemTime(new Date(at));
+		const response = await request(
+			"/api/renown/server-sync",
+			json(
+				"POST",
+				{
+					contracts: [],
+					map: "mvm_decoy",
+					mode: "expedition",
+					playlistId,
+					run: {
+						classId: "soldier",
+						completed: false,
+						depth,
+						ducksEarned: Math.min(5, Math.floor(depth / 5)),
+						durationSeconds: depth * 90,
+						missionId: "mvm_decoy",
+						runId,
+						stars: Math.min(5, Math.floor(depth / 5)),
+						wave: depth + 1,
+						waveStars: [],
+					},
+					sequence,
+					serverId: "teufort-01",
+					stats: {
+						gauntletBestDepth: depth,
+						gauntletRuns: 1,
+						perksPicked: depth,
+					},
+					steamId,
+					syncedAt: new Date(at).toISOString(),
+					xp,
+				},
+				true
+			)
+		);
+		expect(response.status).toBe(202);
+	}
+
+	test("lists the deepest runs of the day and of all time, with their squads", async () => {
+		const yesterday = START - 86_400_000;
+		await syncRun(ada.steamId, "run-old", 21, yesterday);
+		await syncRun(ada.steamId, "run-today", 12, START + 60_000);
+		await syncRun(ben.steamId, "run-today", 9, START + 120_000);
+		await syncRun(
+			ben.steamId,
+			"run-expedition",
+			40,
+			START + 180_000,
+			"expeditions"
+		);
+		const rows = database.documents("renown_run_sessions");
+		expect(
+			rows.find(
+				(row) => row.runId === "run-today" && row.steamId === ben.steamId
+			)?.depth
+		).toBe(9);
+		expect(
+			rows.find((row) => row.runId === "run-expedition")?.depth
+		).toBeUndefined();
+		// Gauntlet waves stay off the map's wave record board.
+		expect(
+			database
+				.documents("renown_leaderboard_entries")
+				.filter((row) => row.steamId === ada.steamId && row.scope === "wave")
+		).toEqual([]);
+
+		const response = await request("/api/renown/gauntlet/board");
+		expect(response.status).toBe(200);
+		const board = (await response.json()) as GauntletBoardAnswer;
+		expect(board.dayKey).toBe("2026-12-02");
+		expect(board.today.map((run) => [run.key, run.depth, run.stars])).toEqual([
+			["teufort-01:run-today", 12, 2],
+		]);
+		expect(board.today[0]?.squad.map((merc) => merc.steamId)).toEqual([
+			ada.steamId,
+			ben.steamId,
+		]);
+		expect(board.allTime.map((run) => run.depth)).toEqual([21, 12]);
+	});
+});

@@ -7,6 +7,8 @@ node_modules
 dist
 build
 *.tsbuildinfo
+# TF2 server test output (tools/ci-tf2-tests.ts)
+tf2-report
 
 # Generated files
 apps/web/src/routeTree.gen.ts
@@ -74,3 +76,5 @@ game/tf/addons/sourcemod/gamedata/accelerator.games.txt
 /.cursor/
 renown-*.png
 tf2-main-tab*.png
+tools/.sourcemod-ci/
+__pycache__/

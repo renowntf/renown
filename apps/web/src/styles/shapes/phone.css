@@ -1,0 +1,81 @@
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.rn-row:has(> .rn-row__pos),
+	.sv-run {
+		padding-left: 56px;
+		margin-left: 8px;
+	}
+
+	.rn-row__pos,
+	.sv-run > .rn-tag {
+		left: -8px;
+		width: 54px;
+		height: 54px;
+		font-size: 24px;
+	}
+
+	.sv-run > .rn-tag {
+		font-size: 13px;
+	}
+
+	.lo-slot {
+		padding-left: 10px;
+		margin-left: 10px;
+	}
+
+	.lo-slot__art {
+		width: 60px;
+		margin-left: -20px;
+	}
+
+	.rn-app .lo-slot__art img {
+		width: 74px;
+		height: 74px;
+	}
+
+	.rn-app img.sp-choice__art {
+		width: 56px;
+		height: 56px;
+	}
+
+	.rn-offer__art {
+		--burst: 132px;
+		height: 96px;
+	}
+
+	.rn-app .rn-offer__art img {
+		height: 104px;
+		margin-top: -24px;
+	}
+
+	.lo-dossier__art {
+		--burst: 208px;
+		height: 176px;
+	}
+
+	.rn-app .lo-dossier__art img {
+		width: 160px;
+		height: 160px;
+		margin-top: -22px;
+	}
+
+	.bp-inspect {
+		margin-top: 0;
+	}
+
+	.bp-inspect__art {
+		--burst: 96px;
+		--burst-y: 50%;
+	}
+
+	.rn-app .bp-inspect__art img {
+		width: 88px;
+		height: 88px;
+		margin-top: 0;
+	}
+
+	.pl-sheet__photo {
+		margin: 4px 4px 4px;
+	}
+}

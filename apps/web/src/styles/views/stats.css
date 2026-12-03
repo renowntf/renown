@@ -1,0 +1,50 @@
+/* ---------- Stats ---------- */
+
+.sv-cols {
+	display: grid;
+	grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+	gap: 48px;
+	align-items: start;
+}
+
+.sv-bar {
+	margin-bottom: 18px;
+}
+
+.sv-side {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 40px;
+}
+
+.sv-now {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+	margin: 0;
+}
+
+.sv-now dt {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.05;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.sv-now dd {
+	margin: 6px 0 0;
+	font-family: var(--rn-display);
+	font-size: 38px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.sv-run .rn-tag {
+	flex: none;
+}
+
+.sv-run .rn-stars svg {
+	width: 16px;
+	height: 16px;
+}

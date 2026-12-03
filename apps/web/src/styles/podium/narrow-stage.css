@@ -1,0 +1,74 @@
+/* ---------- Narrow column on the stage: the mercs stay side by side ---------- */
+
+@container pd (max-width: 539px) {
+	.pd[data-stage] .pd__stand {
+		column-gap: 6px;
+	}
+
+	.pd[data-stage] .pd__spot[data-place="1"] {
+		--pd-h: 92px;
+	}
+
+	.pd[data-stage] .pd__spot[data-place="2"] {
+		--pd-h: 68px;
+	}
+
+	.pd[data-stage] .pd__spot[data-place="3"] {
+		--pd-h: 50px;
+	}
+
+	.pd[data-stage] .pd__plinth {
+		padding-top: 8px;
+	}
+
+	.pd[data-stage] .pd__coin,
+	.pd[data-stage] .pd__spot[data-place="1"] .pd__coin {
+		width: 36px;
+		height: 36px;
+		font-size: 20px;
+	}
+
+	.pd[data-stage] .pd__spot[data-place="1"] .pd__coin {
+		width: 44px;
+		height: 44px;
+		font-size: 25px;
+	}
+
+	.pd[data-stage] .pd__card,
+	.pd[data-stage] .pd__spot[data-place="1"] .pd__card {
+		gap: 4px;
+		padding: 9px 6px 10px;
+		margin: 12px 0 0;
+	}
+
+	.pd[data-stage] .pd__name,
+	.pd[data-stage] .pd__spot[data-place="1"] .pd__name {
+		font-size: 15px;
+	}
+
+	.pd[data-stage] .pd__class,
+	.pd[data-stage] .pd__detail {
+		font-size: 12px;
+	}
+
+	.pd[data-stage] .pd__value,
+	.pd[data-stage] .pd__spot[data-place="1"] .pd__value {
+		font-size: 20px;
+	}
+
+	.pd[data-stage] .pd__value small {
+		font-size: 12px;
+	}
+
+	.pd[data-stage] .pd__you {
+		right: 50%;
+		font-size: 12px;
+		translate: 50% 0;
+	}
+}
+
+@container pd (max-width: 400px) {
+	.pd[data-stage] .pd__spot[data-state="taken"] .pd__detail {
+		display: none;
+	}
+}

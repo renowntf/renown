@@ -33,6 +33,7 @@ $files = @()
 if (-not $RotationOnly) {
   $files = @(
   "game/tf/addons/sourcemod/plugins/renown.smx",
+  "game/tf/addons/sourcemod/plugins/aot.smx",
   "game/tf/addons/sourcemod/plugins/navmesh.smx",
   "game/tf/addons/sourcemod/plugins/AllClassReviveMarker.smx",
   "game/tf/addons/sourcemod/plugins/ghostmode.smx",
@@ -42,16 +43,14 @@ if (-not $RotationOnly) {
   "game/tf/addons/sourcemod/plugins/TF2Chat-Annotations.smx",
   "game/tf/addons/sourcemod/plugins/tf2dropweapon.smx",
   "game/tf/addons/sourcemod/plugins/tf2dropweapon_config.smx",
-  "game/tf/addons/sourcemod/plugins/Stripper.smx",
   "game/tf/addons/sourcemod/plugins/tf2attributes.smx",
   "game/tf/addons/sourcemod/plugins/tf2_defenderbots.smx",
   "game/tf/addons/sourcemod/configs/renown_maps.cfg",
   "game/tf/addons/sourcemod/configs/renown_contracts.seed.cfg",
   "game/tf/addons/sourcemod/configs/renown_mvm_contracts.seed.cfg",
-  "game/tf/addons/sourcemod/configs/renown_aot_popfiles.cfg",
-  "game/tf/addons/sourcemod/configs/stripper/**",
   "game/tf/addons/sourcemod/configs/tf2_team_radar.cfg",
   "game/tf/addons/sourcemod/configs/trails-list.cfg",
+  "game/tf/addons/sourcemod/gamedata/renown.revivemarker.txt",
   "game/tf/addons/sourcemod/gamedata/tf2.allclassrevivemarker.txt",
   "game/tf/addons/sourcemod/gamedata/tfdropweapon.games.txt",
   "game/tf/addons/sourcemod/gamedata/tf2.attributes.txt",
@@ -66,7 +65,6 @@ if (-not $RotationOnly) {
   "game/tf/addons/sourcemod/configs/ripext/ca-bundle.crt",
   "game/tf/addons/sourcemod/configs/defenderbots/**",
   "game/tf/cfg/sourcemod/renown.cfg",
-  "game/tf/cfg/sourcemod/stripper.cfg",
   "game/tf/cfg/sourcemod/allclassrevivemarker.cfg",
   "game/tf/cfg/sourcemod/trails-chroma.cfg",
   "game/tf/cfg/sourcemod/stamina.cfg",
@@ -74,10 +72,20 @@ if (-not $RotationOnly) {
   "game/tf/materials/trails/beam_01.vmt",
   "game/tf/materials/trails/beam_01.vtf",
   "game/tf/maps/**",
-  # Every population file: the AOT routes and the Workshop missions that
-  # tools/workshop-import.ts installed.
+  # The Workshop missions that tools/workshop-import.ts installed.
   "game/tf/scripts/population/**"
   )
+}
+# Attack on Teufort's configs and missions come from its own checkout
+# (tools/aot-source.ts), the files its release ships; aot.smx is built with
+# the plugins above.
+$aotFiles = @()
+if (-not $RotationOnly) {
+  $aotJson = & bun (Join-Path $PSScriptRoot "aot-files.ts")
+  if ($LASTEXITCODE -ne 0) {
+    throw "The Attack on Teufort file list failed (bun tools/aot-files.ts)"
+  }
+  $aotFiles = @($aotJson | ConvertFrom-Json)
 }
 
 if ($RotationOnly -and [string]::IsNullOrWhiteSpace($RotationFile)) {
@@ -243,6 +251,10 @@ foreach ($relativePath in $files) {
     $resolvedRelativePath = $localPath.Substring((Get-Location).Path.Length + 1).Replace([IO.Path]::DirectorySeparatorChar, "/")
     Upload-FtpFile $localPath $resolvedRelativePath $resolvedRelativePath
   }
+}
+
+foreach ($aotFile in $aotFiles) {
+  Upload-FtpFile $aotFile.from "game/tf/$($aotFile.to)" "aot: $($aotFile.to)"
 }
 
 if ($temporaryCoreConfig) {

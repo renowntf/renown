@@ -1,0 +1,45 @@
+/* ---------- Photos: a print taped to the sheet ---------- */
+
+.pl-sheet__photo {
+	margin: 4px 6px 6px;
+	box-shadow:
+		0 0 0 7px #fbf6e6,
+		0 0 0 8px rgba(42, 39, 37, 0.22),
+		5px 12px 0 2px rgba(42, 30, 14, 0.22);
+	rotate: -1.2deg;
+}
+
+.pl-sheet__photo::before {
+	position: absolute;
+	top: -19px;
+	left: 50%;
+	z-index: 1;
+	width: 92px;
+	height: 26px;
+	content: "";
+	background: linear-gradient(
+		rgba(226, 205, 140, 0.92),
+		rgba(205, 184, 120, 0.92)
+	);
+	clip-path: polygon(
+		0 12%,
+		4% 0,
+		8% 12%,
+		12% 0,
+		16% 12%,
+		20% 0,
+		100% 0,
+		96% 100%,
+		92% 88%,
+		88% 100%,
+		84% 88%,
+		80% 100%,
+		0 100%
+	);
+	rotate: 2.5deg;
+	translate: -50% 0;
+}
+
+.pl-sheet__site {
+	rotate: 1.2deg;
+}

@@ -1,0 +1,98 @@
+/* ---------- Metal ---------- */
+
+.lk-purse {
+	display: grid;
+	gap: 4px;
+	justify-items: end;
+}
+
+.lk-purse__label {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lk-purse__ref {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-tan);
+}
+
+.lk-purse__none {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lk-metal {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-cream);
+}
+
+.lk-metal__part {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+}
+
+.lk-metal__part[data-zero="true"] {
+	opacity: 0.4;
+}
+
+.lk-metal--lg {
+	gap: 8px 14px;
+	padding: 8px 12px;
+	font-size: 22px;
+	background: rgba(0, 0, 0, 0.28);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-label);
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.lk-metal--lg .lk-metal__part {
+	gap: 6px;
+}
+
+.lk-metal--lg small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+/* A metal ingot, drawn as TF2's bar: a bevelled plate, brighter per tier. */
+.lk-ingot {
+	display: inline-block;
+	width: 18px;
+	height: 10px;
+	box-shadow:
+		inset 0 3px 0 rgba(255, 255, 255, 0.45),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+	clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+}
+
+.lk-metal--lg .lk-ingot {
+	width: 30px;
+	height: 16px;
+}
+
+.lk-ingot--scrap {
+	background: linear-gradient(#a49d90, #6d675e);
+}
+
+.lk-ingot--reclaimed {
+	background: linear-gradient(#cdc8be, #8f8a80);
+}
+
+.lk-ingot--refined {
+	background: linear-gradient(#f6f3ec, #b7b1a5);
+}

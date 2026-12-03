@@ -1,0 +1,123 @@
+/* ==========================================================================
+ * Attack on Teufort minisite: the fan of postcards under the title, one per
+ * stop, each a link down to its stop.
+ * ========================================================================== */
+
+/* The postcards, one per stop. */
+.aot-cards {
+	width: 100%;
+	margin-top: clamp(2rem, 5vw, 3.5rem);
+}
+
+.aot-cards ol {
+	display: flex;
+	justify-content: center;
+	padding: 0 0 2.5rem;
+	margin: 0;
+	list-style: none;
+}
+
+.aot-cards li {
+	--tilt: calc(var(--i) * 5deg);
+	--drop: calc(var(--i) * var(--i) * 7px);
+
+	width: clamp(104px, 18vw, 200px);
+	margin-inline: clamp(-14px, -1.5vw, -4px);
+	rotate: var(--tilt);
+	translate: 0 var(--drop);
+}
+
+.aot-cards li:hover,
+.aot-cards li:focus-within {
+	z-index: 2;
+	rotate: 0deg;
+	translate: 0 calc(var(--drop) - 18px);
+}
+
+.aot-card {
+	position: relative;
+	display: block;
+	padding: 7px;
+	color: #2a2421;
+	text-decoration: none;
+	background: #f6ecd2;
+	border-radius: 12px;
+	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.45);
+}
+
+.aot-card__photo {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 11 / 17;
+	object-fit: cover;
+	object-position: var(--focus, 50% 50%);
+	border-radius: 7px;
+}
+
+.aot-card__num {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: grid;
+	place-items: center;
+	width: 2.3rem;
+	aspect-ratio: 1;
+	font-family: var(--aot-display);
+	font-size: 1.4rem;
+	color: #12222b;
+	background: var(--aot-cyan);
+	border-radius: 50%;
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+	translate: -30% -30%;
+}
+
+.aot-card__name {
+	display: block;
+	padding: 0.4rem 0 0.1rem;
+	font-family: var(--aot-display);
+	font-size: clamp(1rem, 2vw, 1.45rem);
+	line-height: 1;
+}
+
+.aot-card__mode {
+	display: block;
+	font-family: var(--aot-label);
+	font-size: 0.8rem;
+	color: #6b5a45;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.aot-cards li {
+		transition:
+			rotate 0.25s ease,
+			translate 0.25s ease;
+	}
+}
+
+@media (max-width: 700px) {
+	.aot-cards li {
+		--drop: calc(var(--i) * var(--i) * 5px);
+
+		width: 19vw;
+		margin-inline: -0.5vw;
+	}
+
+	.aot-card {
+		padding: 5px;
+	}
+
+	.aot-card__num {
+		width: 1.8rem;
+		font-size: 1.1rem;
+	}
+
+	.aot-card__name {
+		font-size: 0.72rem;
+		letter-spacing: -0.01em;
+	}
+
+	.aot-card__mode {
+		font-size: 0.7rem;
+	}
+}

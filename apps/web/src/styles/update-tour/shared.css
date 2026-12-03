@@ -1,0 +1,36 @@
+/* ---------- Shared pieces ---------- */
+
+/* A marker stroke behind one word of a title. */
+.s0-mark {
+	padding: 0 0.16em;
+	color: var(--rn-ink);
+	-webkit-text-stroke: 0;
+	text-shadow: none;
+	background: var(--rn-orange);
+	border-radius: var(--rn-r-label);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+	box-shadow: 0 0.08em 0 #26170e;
+}
+
+.s0-part__head h2 .s0-mark {
+	display: inline-block;
+	padding: 0.04em 0.14em 0;
+	margin: 0 0.04em;
+	rotate: -1.5deg;
+}
+
+/* A sticker, like "NEW HAUNT" on the Deadlock page. */
+.s0-sticker {
+	display: inline-block;
+	padding: 5px 10px 3px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red);
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 3px 0 rgba(12, 10, 9, 0.6);
+	rotate: -4deg;
+}

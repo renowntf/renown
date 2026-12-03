@@ -1,0 +1,82 @@
+/* ---------- Notices: the toast is a tan plate with a coloured edge ---------- */
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+	gap: 10px;
+	padding: 13px 16px 12px;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-soft);
+	border: 0;
+	border-left: 8px solid var(--rn-ink);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] {
+	border-left-color: var(--rn-green-dark);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+	border-left-color: var(--rn-red);
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-title] {
+	font-weight: 700;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-icon] {
+	color: var(--rn-ink);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] {
+	color: var(--rn-green-dark);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] {
+	color: var(--rn-red);
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-description] {
+	color: var(--rn-ink-soft);
+}
+
+/* A notice's button is a small game button, not sonner's black pill. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+	height: auto;
+	padding: 7px 12px 5px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: #fff9e6;
+	text-transform: uppercase;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-blu);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"][data-type="success"]
+	[data-button] {
+	background: var(--rn-fill-green);
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-button][data-cancel] {
+	color: var(--rn-ink);
+	text-shadow: none;
+	background: var(--rn-fill-tan);
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-close-button] {
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	background-origin: border-box;
+	border: 2px solid transparent;
+}

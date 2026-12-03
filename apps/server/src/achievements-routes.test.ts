@@ -1,228 +1,23 @@
+import { describe, expect, test } from "bun:test";
 import {
-	afterAll,
-	beforeEach,
-	describe,
-	expect,
-	mock,
-	setSystemTime,
-	test,
-} from "bun:test";
-import {
-	ACHIEVEMENT_COIN_COUNT,
 	ACHIEVEMENT_NEWS_MAX,
-	type AchievementProgress,
 	type AchievementStrike,
-	getCasualProgression,
 } from "@renown/game-data";
+import {
+	ada,
+	ben,
+	clock,
+	database,
+	entry,
+	progressOf,
+	setCoinsDown,
+	START,
+	sync,
+	useAchievementsRoutes,
+} from "./achievements-routes-harness";
+import { syncXp } from "./test-helpers/sync-payload";
 
-import type { RenownSyncPayload } from "./renown-sync-schema";
-import { createFakeMongoClient } from "./test-helpers/fake-mongo";
-
-// Example data only: the mercs, servers, stats and dates below are made up.
-
-interface AuthSession {
-	user: { id: string; name: string };
-}
-
-interface MiddlewareContext {
-	set: (name: string, value: unknown) => void;
-}
-
-const database = createFakeMongoClient();
-let authSession: AuthSession | null = null;
-// The same token and server ids as the other route tests: the game server
-// list is read once per process, whichever test file loads the app first.
-const syncToken = "renown-test-sync-token-012345678901234567890123";
-
-process.env.NODE_ENV = "production";
-
-/** When set, every read or write of the coins fails. */
-let coinsDown = false;
-
-function coins() {
-	const collection = database.collection("renown_achievement_coins");
-	const guard = <A extends unknown[], R>(run: (...args: A) => R) => {
-		return (...args: A): R => {
-			if (coinsDown) {
-				throw new Error("Example outage");
-			}
-			return run(...args);
-		};
-	};
-	return {
-		...collection,
-		find: guard(collection.find),
-		updateOne: guard(collection.updateOne),
-	};
-}
-
-mock.module("@renown/db", () => ({
-	client: {
-		collection: (name: string) =>
-			name === "renown_achievement_coins" ? coins() : database.collection(name),
-	},
-}));
-const testEnv = {
-	ALCHEMY_API_KEY: undefined as string | undefined,
-	ALCHEMY_API_URL: undefined as string | undefined,
-	CORS_ORIGIN: "http://localhost:3000",
-	RENOWN_FLEET: "off",
-	RENOWN_FLEET_DAILY_WAKES: 60,
-	RENOWN_FLEET_SERVERS: undefined as string | undefined,
-	RENOWN_PLAY: "open" as "closed" | "open",
-	RENOWN_SYNC_SERVER_ID: "teufort-01",
-	RENOWN_SYNC_SERVER_IDS: "expeditions-01",
-	RENOWN_SYNC_TOKEN: syncToken,
-	RENOWN_WEB_SPELL_PURCHASES: "off",
-	RENOWN_WEB_URL: "http://localhost:3000",
-};
-mock.module("@renown/env/server", () => ({ env: testEnv }));
-mock.module("@renown/auth", () => ({
-	auth: {
-		api: { getSession: async () => authSession },
-		handler: async () => new Response("Not implemented", { status: 501 }),
-	},
-}));
-mock.module("evlog", () => ({ initLogger: () => undefined }));
-mock.module("evlog/better-auth", () => ({
-	createAuthMiddleware:
-		() => async (_log: unknown, _headers: Headers, _path: string) =>
-			undefined,
-}));
-mock.module("evlog/hono", () => ({
-	evlog:
-		() => async (context: MiddlewareContext, next: () => Promise<void>) => {
-			context.set("log", {});
-			await next();
-		},
-}));
-mock.module("evlog/fs", () => ({ createFsDrain: () => undefined }));
-
-const { default: app } = await import("./index");
-
-const START = Date.parse("2026-11-20T12:00:00.000Z");
-/** The API's clock, moved a minute on for every sync. */
-let clock = START;
-let sequence = 0;
-
-const ada = {
-	id: "coin-merc-1",
-	name: "Example Striker",
-	steamId: "76561198000005001",
-};
-const ben = {
-	id: "coin-merc-2",
-	name: "Example Bystander",
-	steamId: "76561198000005002",
-};
-/** Signed in, but no Steam account linked. */
-const cy = { id: "coin-merc-3", name: "Example Newcomer" };
-
-/** The XP block of a sync, as the plugin builds it from the XP curve. */
-function xpFor(careerXp: number): RenownSyncPayload["xp"] {
-	const career = getCasualProgression(careerXp);
-	const season = getCasualProgression(0);
-	return {
-		career: careerXp,
-		careerGrade: career.grade,
-		careerLevel: career.level,
-		careerRank: career.rank,
-		careerTier: career.tier,
-		careerXpForLevel: career.xpForLevel,
-		careerXpToNext: career.xpToNext,
-		season: 0,
-		seasonGrade: season.grade,
-		seasonLevel: Math.min(100, season.level),
-		seasonPassLevel: Math.min(100, season.level),
-		seasonTier: season.tier,
-		seasonXpForLevel: season.xpForLevel,
-		seasonXpToNext: season.xpToNext,
-		spellShards: 0,
-		teamSupport: 0,
-		weeklyBoostBank: 100_000,
-		weeklyBoostConsumed: 0,
-		weeklyBoostUnlocked: false,
-		weeklyDailyStreak: 0,
-		weeklyDailyStreakGoal: 3,
-	};
-}
-
-const baseXp = xpFor(0);
-
-function syncBody(
-	fields: Partial<RenownSyncPayload> = {}
-): Record<string, unknown> {
-	sequence += 1;
-	clock += 60_000;
-	setSystemTime(new Date(clock));
-	return {
-		contracts: [],
-		map: "mvm_decoy",
-		mode: "rift",
-		sequence,
-		serverId: "teufort-01",
-		stats: {},
-		steamId: ada.steamId,
-		syncedAt: new Date(clock).toISOString(),
-		xp: baseXp,
-		...fields,
-	};
-}
-
-async function request(path: string, init?: RequestInit): Promise<Response> {
-	return await app.request(new Request(`http://renown.test${path}`, init));
-}
-
-interface SyncAnswer {
-	accepted?: boolean;
-	achievements?: AchievementStrike[];
-	contracts?: number;
-	error?: string;
-}
-
-/** Sends a sync that must be accepted, and answers its new coins. */
-async function sync(
-	fields: Partial<RenownSyncPayload> = {}
-): Promise<AchievementStrike[]> {
-	const response = await request("/api/renown/server-sync", {
-		body: JSON.stringify(syncBody(fields)),
-		headers: {
-			authorization: `Bearer ${syncToken}`,
-			"content-type": "application/json",
-		},
-		method: "POST",
-	});
-	const data = (await response.json()) as SyncAnswer;
-	expect(data.error).toBeUndefined();
-	expect(response.status).toBe(202);
-	expect(data.accepted).toBe(true);
-	expect(Array.isArray(data.achievements)).toBe(true);
-	return data.achievements ?? [];
-}
-
-async function getJson<T>(
-	path: string
-): Promise<{ data: T; response: Response }> {
-	const response = await request(path);
-	expect(response.status).toBe(200);
-	return { data: (await response.json()) as T, response };
-}
-
-async function progressOf(steamId: string): Promise<AchievementProgress> {
-	return (
-		await getJson<AchievementProgress>(
-			`/api/renown/achievements/player/${steamId}`
-		)
-	).data;
-}
-
-function entry(progress: AchievementProgress, id: string) {
-	const found = progress.achievements.find((item) => item.id === id);
-	if (!found) {
-		throw new Error(`No achievement ${id}`);
-	}
-	return found;
-}
+useAchievementsRoutes();
 
 function coinRow(steamId: string, achievementId: string, tier: number) {
 	return database
@@ -233,23 +28,6 @@ function coinRow(steamId: string, achievementId: string, tier: number) {
 function names(strikes: AchievementStrike[]): string[] {
 	return strikes.map((strike) => `${strike.id}:${strike.tier}`);
 }
-
-beforeEach(() => {
-	database.clear();
-	authSession = null;
-	coinsDown = false;
-	sequence = 0;
-	clock = START;
-	setSystemTime(new Date(clock));
-	database.seed("account", [
-		{ accountId: ada.steamId, providerId: "steam", userId: ada.id },
-		{ accountId: ben.steamId, providerId: "steam", userId: ben.id },
-	]);
-});
-
-afterAll(() => {
-	setSystemTime();
-});
 
 describe("Striking coins on a sync", () => {
 	test("a sync below every goal strikes nothing", async () => {
@@ -391,7 +169,7 @@ describe("Striking coins on a sync", () => {
 			},
 			stats: { timePlayedSeconds: 3600 },
 			// Career level 32 on the XP curve.
-			xp: xpFor(26_250),
+			xp: syncXp(26_250),
 		});
 		expect(names(strikes)).toEqual([
 			"shift-worker:0",
@@ -516,11 +294,11 @@ describe("Striking coins on a sync", () => {
 	});
 
 	test("a failing coin store never costs the merc the sync", async () => {
-		coinsDown = true;
+		setCoinsDown(true);
 		expect(await sync({ stats: { robotsKilled: 100 } })).toEqual([]);
 		expect(database.documents("renown_server_progress")).toHaveLength(1);
 		// The coin is struck and paid at the next sync that works.
-		coinsDown = false;
+		setCoinsDown(false);
 		expect(names(await sync({ stats: { robotsKilled: 100 } }))).toEqual([
 			"scrap-merchant:0",
 		]);
@@ -542,106 +320,5 @@ describe("Striking coins on a sync", () => {
 		]);
 		expect(await sync()).toEqual([]);
 		expect(coinRow(ada.steamId, "retired-feat", 0)?.announcedAt).toBeNull();
-	});
-});
-
-describe("Reading achievements", () => {
-	test("a merc with nothing counted has every achievement and no coin", async () => {
-		const { data, response } = await getJson<AchievementProgress>(
-			`/api/renown/achievements/player/${ben.steamId}`
-		);
-		expect(response.headers.get("cache-control")).toContain("public");
-		expect(data.steamId).toBe(ben.steamId);
-		expect(data.coins).toBe(0);
-		expect(data.coinsTotal).toBe(ACHIEVEMENT_COIN_COUNT);
-		expect(data.achievements).toHaveLength(ACHIEVEMENT_COIN_COUNT / 4);
-		expect(data.titles).toEqual([]);
-	});
-
-	test("the public answer shows value, tier, next goal and coin dates", async () => {
-		await sync({ stats: { robotsKilled: 1200, tanksDestroyed: 1000 } });
-		const struck = new Date(clock).toISOString();
-		const progress = await progressOf(ada.steamId);
-		expect(entry(progress, "scrap-merchant")).toEqual({
-			id: "scrap-merchant",
-			next: 5000,
-			struckAt: [struck, struck, null, null],
-			tier: 1,
-			value: 1200,
-		});
-		expect(entry(progress, "tank-buster")).toEqual({
-			id: "tank-buster",
-			next: null,
-			struckAt: [struck, struck, struck, struck],
-			tier: 3,
-			value: 1000,
-		});
-		expect(progress.coins).toBe(6);
-		expect(progress.coinsByTier).toEqual([2, 2, 1, 1]);
-		expect(progress.titles).toEqual(["Tank Buster"]);
-		expect(progress.xpEarned).toBe(100 + 250 + 100 + 250 + 500 + 1000);
-		expect(progress.xpPending).toBe(0);
-	});
-
-	test("reading never strikes a coin: a goal reached waits for the next sync", async () => {
-		database.seed("renown_server_progress", [
-			{
-				serverId: "teufort-01",
-				stats: { robotsKilled: 100 },
-				steamId: ada.steamId,
-				syncedAt: new Date(START),
-				xp: { career: 0 },
-			},
-		]);
-		const progress = await progressOf(ada.steamId);
-		const robots = entry(progress, "scrap-merchant");
-		expect(robots.tier).toBe(0);
-		expect(robots.struckAt).toEqual([null, null, null, null]);
-		expect(progress.xpEarned).toBe(0);
-		expect(progress.xpPending).toBe(100);
-		expect(database.documents("renown_achievement_coins")).toHaveLength(0);
-	});
-
-	test("the signed-in merc reads their own coins, privately", async () => {
-		await sync({ stats: { robotsKilled: 100 } });
-		expect((await request("/api/renown/achievements")).status).toBe(401);
-		authSession = { user: { id: ada.id, name: ada.name } };
-		const own = await getJson<AchievementProgress>("/api/renown/achievements");
-		expect(own.response.headers.get("cache-control")).toContain("private");
-		expect(own.data.steamId).toBe(ada.steamId);
-		expect(own.data.coins).toBe(1);
-		authSession = { user: { id: ben.id, name: ben.name } };
-		const other = await getJson<AchievementProgress>(
-			"/api/renown/achievements"
-		);
-		expect(other.data.steamId).toBe(ben.steamId);
-		expect(other.data.coins).toBe(0);
-	});
-
-	test("an account with no linked Steam ID has no coins", async () => {
-		authSession = { user: { id: cy.id, name: cy.name } };
-		const { data } = await getJson<AchievementProgress>(
-			"/api/renown/achievements"
-		);
-		expect(data.steamId).toBeNull();
-		expect(data.coins).toBe(0);
-		expect(data.achievements).toHaveLength(ACHIEVEMENT_COIN_COUNT / 4);
-	});
-
-	test("a Steam ID of the wrong shape is refused", async () => {
-		for (const steamId of ["123", "STEAM_0:1:12345", "7656119800000500x"]) {
-			const response = await request(
-				`/api/renown/achievements/player/${steamId}`
-			);
-			expect(response.status).toBe(400);
-		}
-	});
-
-	test("a failing database answers 503, not an empty book", async () => {
-		coinsDown = true;
-		const response = await request(
-			`/api/renown/achievements/player/${ada.steamId}`
-		);
-		expect(response.status).toBe(503);
 	});
 });

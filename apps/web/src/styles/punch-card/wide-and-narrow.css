@@ -1,0 +1,156 @@
+/* ---- Wide: a landscape card with full-size punches ---- */
+@container (min-width: 900px) {
+	.pc-card {
+		--pc-ring: 38px;
+		--pc-num: 16px;
+		--pc-mark: 10px;
+	}
+
+	.pc-grid li {
+		aspect-ratio: 1 / 0.86;
+	}
+
+	.pc-card {
+		grid-template-columns: minmax(0, 1fr) 210px;
+	}
+
+	.pc-stub__streak {
+		font-size: 92px;
+	}
+}
+
+/* ---- Narrow: six slots a row, the stub torn along the bottom ---- */
+@container (max-width: 640px) {
+	.pc-card {
+		grid-template-columns: minmax(0, 1fr);
+		rotate: -0.4deg;
+	}
+
+	.pc-head {
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 8px 12px;
+		padding: 14px 14px 10px 26px;
+	}
+
+	.pc-head h3 {
+		grid-row: 2;
+		grid-column: 1 / -1;
+		font-size: 28px;
+		text-align: left;
+	}
+
+	.pc-grid {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		border-width: 6px 8px;
+	}
+
+	/* A label wraps to two lines here, so the slots are taller and a
+	 * labelled slot's punch sits higher. */
+	.pc-grid li {
+		aspect-ratio: 1 / 1.2;
+	}
+
+	.pc-grid li:has(.pc-mark) {
+		--pc-y: 34%;
+	}
+
+	/* Rules for six a row instead of ten. */
+	.pc-grid li:nth-child(n) {
+		--pc-r: var(--pc-rule);
+		--pc-b: var(--pc-rule);
+	}
+
+	.pc-grid li:nth-child(6n) {
+		--pc-r: #0000;
+	}
+
+	.pc-grid li:nth-last-child(-n + 6) {
+		--pc-b: #0000;
+	}
+
+	.pc-foot {
+		padding: 8px 14px 10px;
+		border-radius: 0;
+	}
+
+	.pc-stub {
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 2px 14px;
+		align-items: center;
+		justify-items: start;
+		padding: 18px 14px 14px;
+		text-align: left;
+		background:
+			linear-gradient(180deg, #0000 9px, var(--pc-rule) 9px 10px, #0000 10px),
+			var(--pc-stock);
+		border-radius: 0 0 10px 10px;
+		-webkit-mask:
+			radial-gradient(circle at 50% 0, #0000 4px, #000 4.6px) 0 0 / 13px 100%
+			repeat-x;
+		mask:
+			radial-gradient(circle at 50% 0, #0000 4px, #000 4.6px) 0 0 / 13px 100%
+			repeat-x;
+	}
+
+	.pc-stub__label {
+		grid-row: 1;
+		grid-column: 1;
+	}
+
+	.pc-stub__streak {
+		grid-row: 2 / span 2;
+		grid-column: 1;
+		font-size: 60px;
+	}
+
+	.pc-stub__line {
+		grid-row: 1;
+		grid-column: 2;
+	}
+
+	.pc-stub__next {
+		grid-row: 2;
+		grid-column: 2;
+		padding-top: 0;
+		border-top: 0;
+	}
+
+	.pc-stub__go {
+		grid-column: 1 / -1;
+		justify-self: stretch;
+	}
+
+	.pc-stub__done {
+		grid-column: 1 / -1;
+		justify-self: center;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pc-grid li[data-fresh],
+	.pc-card:has(li[data-fresh]),
+	.pc-today .pc-slot {
+		animation: none;
+	}
+
+	.pc,
+	.pc[data-tilt="on"] {
+		scale: none;
+	}
+
+	.pc-card {
+		transform: none;
+	}
+
+	.pc-chad {
+		display: none;
+	}
+
+	.pc-pocket__flag,
+	.pc-pocket__flag[data-state="planted"] .pc-pocket__cloth,
+	.pc-pocket__item[data-fresh] .pc-pocket__flag,
+	.pc-pocket__item[data-fresh] .pc-pocket__stamp {
+		transition: none;
+		animation: none;
+	}
+}

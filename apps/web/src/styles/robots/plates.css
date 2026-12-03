@@ -1,0 +1,151 @@
+/* A robot's mount is its wave bar tile: TF2's own icon on a plate. The ranks
+   stand on BLU steel, giants and bosses on the red plate the wave bar gives
+   them, bosses with an Australium rim. Support and the Tank are grey. */
+.cb-robot {
+	--plate: linear-gradient(160deg, #6b93ad, #3d6077 55%, #2b4556);
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 78%;
+	aspect-ratio: 1;
+	overflow: hidden;
+	background: var(--plate);
+	border-radius: 7px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.28),
+		inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+		0 2px 0 rgba(42, 39, 37, 0.3);
+}
+
+.cb-robot[data-kind="giant"],
+.cb-robot[data-kind="boss"] {
+	--plate: linear-gradient(160deg, #cf5a4b, #9c3229 55%, #6c1f19);
+}
+
+.cb-robot[data-kind="boss"] {
+	box-shadow:
+		inset 0 0 0 2.5px var(--rn-gold),
+		inset 0 2px 0 4px rgba(255, 255, 255, 0.22),
+		0 2px 0 rgba(42, 39, 37, 0.3);
+}
+
+.cb-robot[data-kind="support"],
+.cb-robot[data-kind="tank"] {
+	--plate: linear-gradient(160deg, #9b958b, #6c665d 55%, #4b463f);
+}
+
+/* A slow shine across a boss plate, like a strange part catching light. */
+.cb-robot[data-kind="boss"]::after {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(115deg, #0000 35%, rgba(255, 236, 170, 0.45) 48%, #0000 60%)
+		0 0 / 300% 100%;
+	animation: cb-foil 6s ease-in-out infinite;
+}
+
+/* A Halloween boss stands on a night plate in Haunted quality's green, with
+   a candle glow from below and a ghostly rim, the way Scream Fortress items
+   look in the backpack. */
+.cb-robot[data-kind="halloween"] {
+	--plate:
+		radial-gradient(90% 70% at 50% 100%, rgba(56, 243, 171, 0.42), #0000 70%),
+		linear-gradient(165deg, #3d2a52, #22182f 55%, #120d1a);
+	box-shadow:
+		inset 0 0 0 2px rgba(56, 243, 171, 0.75),
+		inset 0 2px 0 3px rgba(255, 255, 255, 0.12),
+		0 2px 0 rgba(42, 39, 37, 0.3);
+}
+
+/* The candle flickers. */
+.cb-robot[data-kind="halloween"]::after {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	content: "";
+	background: radial-gradient(
+		70% 45% at 50% 105%,
+		rgba(255, 170, 60, 0.35),
+		#0000 70%
+	);
+	animation: cb-candle 3.2s ease-in-out infinite;
+}
+
+@keyframes cb-candle {
+	0%,
+	100% {
+		opacity: 0.55;
+	}
+	40% {
+		opacity: 1;
+	}
+	55% {
+		opacity: 0.7;
+	}
+	70% {
+		opacity: 0.95;
+	}
+}
+
+.rn-app .cb-mount .cb-robot img {
+	width: 100%;
+	margin: 0;
+	image-rendering: auto;
+	opacity: 1;
+	filter: none;
+}
+
+/* A boss portrait fills its plate and stands a little in front of it. */
+.rn-app .cb-mount .cb-boss img {
+	position: relative;
+	z-index: 1;
+	width: 92%;
+	filter: var(--rn-lift-3);
+}
+
+/* Not met yet: an empty plate with the robot's shadow on it. */
+.cb-mount.is-missing .cb-robot {
+	--plate: rgba(42, 39, 37, 0.07);
+	box-shadow: inset 0 0 0 1.5px rgba(42, 39, 37, 0.14);
+}
+
+.rn-app .cb-mount.is-missing .cb-robot img {
+	width: 100%;
+	margin: 0;
+	opacity: 0.26;
+	filter: brightness(0);
+}
+
+.cb-mount.is-missing .cb-robot::after {
+	content: none;
+}
+
+.cb-mount .cb-robot ~ i {
+	bottom: 3%;
+}
+
+@media (hover: hover) {
+	.rn-app .cb-mount:hover .cb-robot {
+		translate: 0 -2px;
+	}
+}
+
+.cb-next__art .cb-robot {
+	--plate: rgba(42, 39, 37, 0.08);
+	width: 100%;
+	box-shadow: inset 0 0 0 1.5px rgba(42, 39, 37, 0.16);
+}
+
+.rn-app .cb-next__art .cb-robot img {
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0.3;
+	filter: brightness(0);
+}
+
+.cb-next__art .cb-robot::after {
+	content: none;
+}

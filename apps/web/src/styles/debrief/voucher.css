@@ -1,0 +1,128 @@
+/* A gold voucher with punched edges and a perforated stub. */
+.db-voucher {
+	position: relative;
+	display: grid;
+	gap: 6px;
+	padding: 20px 22px 22px 30px;
+	margin-top: 40px;
+	color: var(--rn-ink);
+	background: linear-gradient(160deg, #f8d974, var(--rn-gold) 55%, #d39b2c);
+	border-radius: 6px;
+	box-shadow:
+		0 4px 0 var(--rn-gold-dark),
+		0 8px 0 rgba(0, 0, 0, 0.25);
+	opacity: 0.3;
+	-webkit-mask:
+		radial-gradient(circle 10px at 0 50%, transparent 98%, #000) left / 51% 100%
+		no-repeat,
+		radial-gradient(circle 10px at 100% 50%, transparent 98%, #000) right / 51%
+		100% no-repeat;
+	mask:
+		radial-gradient(circle 10px at 0 50%, transparent 98%, #000) left / 51% 100%
+		no-repeat,
+		radial-gradient(circle 10px at 100% 50%, transparent 98%, #000) right / 51%
+		100% no-repeat;
+	transform: rotate(1.5deg);
+}
+
+.db-voucher[data-shown="true"] {
+	opacity: 1;
+	animation: db-voucher 520ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.db-voucher.is-void {
+	color: var(--rn-ink-soft);
+	background:
+		repeating-linear-gradient(
+			-45deg,
+			transparent 0 10px,
+			rgba(42, 39, 37, 0.06) 10px 20px
+		),
+		var(--rn-paper-low);
+	box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+	opacity: 1;
+}
+
+.db-voucher::before {
+	position: absolute;
+	top: 12px;
+	bottom: 12px;
+	left: 14px;
+	content: "";
+	border-left: 3px dotted rgba(42, 39, 37, 0.35);
+}
+
+.db-voucher__kicker,
+.db-voucher__what,
+.db-voucher__sum,
+.db-voucher__total,
+.db-voucher__note {
+	margin: 0;
+}
+
+.db-voucher__kicker {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.db-voucher__what,
+.db-voucher__note {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	text-transform: uppercase;
+	opacity: 0.8;
+}
+
+.db-voucher__note {
+	font-family: var(--rn-text);
+	font-size: 12px;
+	text-transform: none;
+}
+
+.db-voucher__sum {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 22px;
+}
+
+.db-voucher__times {
+	padding: 3px 8px 0;
+	color: var(--rn-cream);
+	background: var(--rn-red);
+	border-radius: var(--rn-r-label);
+}
+
+.db-voucher__total {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	text-transform: uppercase;
+}
+
+.db-voucher__total b {
+	font-size: 46px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.rn-stamp.db-voucher__first {
+	justify-self: end;
+	margin: -4px 0 -6px;
+	font-size: 18px;
+	background: rgba(248, 217, 116, 0.6);
+	transform: rotate(-11deg);
+}
+
+.db-voucher[data-shown="true"] .db-voucher__first {
+	animation: db-stamp 360ms 420ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+@keyframes db-voucher {
+	from {
+		opacity: 0;
+		transform: translateX(60px) rotate(12deg);
+	}
+}

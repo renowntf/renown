@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 
+import { failPurchaseFx, TickingBalance } from "../purchase/purchase-receipt";
 import { playSound } from "../sound";
 import {
 	AuthStrip,
@@ -52,9 +53,11 @@ export function StoreView({
 	spellShards: number;
 	spellSlot: WeaponSlot;
 }) {
-	async function purchase(slug: string) {
+	// Checkout leaves the site for the payment page; the receipt is the
+	// /success page it comes back to. Only a refusal is shown here.
+	async function purchase(slug: string, button: Element) {
 		if (!authenticated) {
-			playSound("error");
+			failPurchaseFx(button);
 			toast.error("Sign in with Steam to buy from Mann Co.");
 			return;
 		}
@@ -62,7 +65,7 @@ export function StoreView({
 		try {
 			await authClient.checkout({ slug });
 		} catch {
-			playSound("error");
+			failPurchaseFx(button);
 			toast.error("Checkout is not set up on this server yet");
 		}
 	}
@@ -90,7 +93,7 @@ export function StoreView({
 						<button
 							className="rn-btn rn-btn--go"
 							data-sound="none"
-							onClick={() => purchase(pass.slug)}
+							onClick={(event) => purchase(pass.slug, event.currentTarget)}
 							type="button"
 						>
 							Get the pass
@@ -108,9 +111,15 @@ export function StoreView({
 			<section>
 				<Rule
 					note={
-						authenticated
-							? `${formatNumber(spellShards)} Spell Shards`
-							: "Paid with Spell Shards"
+						authenticated ? (
+							<TickingBalance
+								currency="shards"
+								unit="Spell Shards"
+								value={spellShards}
+							/>
+						) : (
+							"Paid with Spell Shards"
+						)
 					}
 				>
 					Weapon spells
@@ -187,7 +196,7 @@ export function StoreView({
 
 			{offers.length > 0 ? (
 				<section aria-label="Mann Co. shelf">
-					<Rule note="This rotation">Mann Co. shelf</Rule>
+					<Rule>Mann Co. shelf</Rule>
 					<div className="st-grid">
 						{offers.map((item) => (
 							<article className="rn-paper rn-offer" key={item.id}>
@@ -204,7 +213,9 @@ export function StoreView({
 									<button
 										className="rn-btn rn-btn--go rn-btn--sm"
 										data-sound="none"
-										onClick={() => purchase(item.slug)}
+										onClick={(event) =>
+											purchase(item.slug, event.currentTarget)
+										}
 										type="button"
 									>
 										Buy

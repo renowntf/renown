@@ -1,0 +1,76 @@
+/* ---------- The picked cell, described ---------- */
+
+.bp-detail {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 18px;
+	align-items: center;
+	padding: 16px 18px;
+	margin: 0 var(--bp-pad);
+	color: var(--rn-cream);
+	background: var(--rn-stripes), var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+.bp-detail li > span > span {
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.bp-detail li small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+}
+
+.bp-detail li small.bp-detail__rule {
+	font-family: var(--rn-text);
+	font-size: 12px;
+}
+
+.bp-detail__empty {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
+.bp-detail__state {
+	display: inline-block;
+	max-width: 240px;
+	padding: 8px 12px 6px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	background: var(--rn-tan);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel);
+}
+
+.bp-detail__state[data-state="plus"] {
+	color: var(--rn-cream);
+	background: var(--rn-ink);
+}
+
+.bp-foot {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	justify-content: space-between;
+	margin: 0 var(--bp-pad);
+}
+
+.bp-foot p {
+	margin: 0;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.bp-foot .rn-btn {
+	flex: none;
+}

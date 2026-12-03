@@ -1,0 +1,137 @@
+/* ---------- Part 6: the token ladder ---------- */
+
+.s0-craft {
+	display: grid;
+	gap: 10px;
+	justify-items: center;
+}
+
+.s0-craft__ladder {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-craft__step {
+	display: grid;
+	gap: 8px;
+	justify-items: center;
+	width: 196px;
+	padding: 16px 10px 12px;
+	text-align: center;
+	background: linear-gradient(#3d3632, #2c2622);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 11px;
+	box-shadow:
+		var(--rn-inset-shine-thin),
+		0 4px 0 #0c0a09;
+}
+
+.s0-craft__step[data-flash="true"] {
+	animation: s0-crafted 600ms ease-out;
+}
+
+.s0-craft__coin {
+	position: relative;
+}
+
+.s0-craft__coin i {
+	position: absolute;
+	right: -8px;
+	bottom: -2px;
+	padding: 3px 7px 1px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-style: normal;
+	color: var(--rn-cream);
+	background: #0c0a09;
+	border-radius: 999px;
+}
+
+.s0-craft__step b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	color: var(--tier);
+	text-transform: uppercase;
+}
+
+.s0-craft__btn {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	padding: 7px 10px 5px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+	background: var(--rn-fill-tan-flat);
+	border: 0;
+	border-radius: 6px;
+	box-shadow: 0 3px 0 #0c0a09;
+}
+
+.s0-craft__btn:disabled {
+	cursor: default;
+	opacity: 0.4;
+}
+
+.s0-craft__btn:not(:disabled):hover {
+	filter: brightness(1.08);
+}
+
+.s0-craft__top {
+	padding: 7px 0 5px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}
+
+.s0-craft__foot {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}
+
+.s0-craft__reset {
+	padding: 0;
+	font: inherit;
+	color: var(--rn-gold);
+	text-transform: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+@keyframes s0-crafted {
+	0% {
+		box-shadow:
+			0 0 0 0 var(--tier),
+			0 4px 0 #0c0a09;
+		transform: scale(1.06);
+	}
+	100% {
+		box-shadow:
+			0 0 0 18px transparent,
+			0 4px 0 #0c0a09;
+		transform: scale(1);
+	}
+}
+
+/* All eight spells on one row on a wide screen. */
+@media (min-width: 1000px) {
+	.s0-spells li {
+		width: 110px;
+	}
+}

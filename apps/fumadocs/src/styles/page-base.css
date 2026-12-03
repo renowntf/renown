@@ -1,0 +1,42 @@
+/* The neutral preset lifts the sidebar greys in dark mode; keep timber. */
+.dark #nd-sidebar {
+	--color-fd-muted: #2e2722;
+	--color-fd-secondary: var(--rn-panel);
+	--color-fd-muted-foreground: var(--rn-muted);
+}
+
+html {
+	min-width: 320px;
+	scrollbar-gutter: stable;
+	background: var(--rn-wall-deep);
+}
+
+html > body[data-scroll-locked] {
+	--removed-body-scroll-bar-size: 0px !important;
+	margin-right: 0px !important;
+}
+
+/* The wall: lamp-lit from the top, with the same grain as renown.tf. */
+body {
+	font-family: var(--rn-text);
+	color: var(--rn-cream);
+	background:
+		var(--rn-grain),
+		radial-gradient(
+			110% 620px at 50% 0,
+			rgba(196, 122, 66, 0.13),
+			rgba(196, 122, 66, 0) 72%
+		),
+		linear-gradient(#2c2520, #201a17);
+	-webkit-font-smoothing: antialiased;
+}
+
+::selection {
+	color: #fff3e2;
+	background: var(--rn-red);
+}
+
+:focus-visible {
+	outline: 3px solid var(--rn-blu);
+	outline-offset: 3px;
+}

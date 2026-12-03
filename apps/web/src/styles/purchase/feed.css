@@ -1,0 +1,69 @@
+.pfx {
+	position: fixed;
+	inset: 0;
+	z-index: 80;
+	pointer-events: none;
+}
+
+/* ---------- The feed: a window the slip is fed through ---------- */
+
+.pfx-feed {
+	position: fixed;
+	overflow: hidden;
+	overflow: clip;
+}
+
+.pfx[data-dir="up"] .pfx-feed {
+	padding-top: 10px;
+}
+
+.pfx[data-dir="down"] .pfx-feed {
+	padding-bottom: 10px;
+}
+
+/* Once torn off, the slip is free of the printer. */
+.pfx[data-phase="torn"] .pfx-feed,
+.pfx[data-phase="stamp"] .pfx-feed,
+.pfx[data-phase="fly"] .pfx-feed,
+.pfx[data-phase="out"] .pfx-feed,
+.pfx[data-dir="center"] .pfx-feed {
+	overflow: visible;
+}
+
+/* The printer mouth: a dark slot along the top (or bottom) of the button. */
+.pfx-mouth {
+	position: fixed;
+	height: 8px;
+	background: var(--rn-ink);
+	border-radius: 4px;
+	box-shadow:
+		inset 0 2px 0 rgba(0, 0, 0, 0.55),
+		0 2px 0 rgba(255, 255, 255, 0.18);
+	transform-origin: center;
+	animation: pfx-mouth-open 120ms ease-out both;
+}
+
+.pfx[data-phase="torn"] .pfx-mouth,
+.pfx[data-phase="stamp"] .pfx-mouth,
+.pfx[data-phase="fly"] .pfx-mouth,
+.pfx[data-phase="out"] .pfx-mouth {
+	animation: pfx-mouth-shut 160ms ease-in both;
+}
+
+.pfx[data-dir="center"] .pfx-mouth {
+	display: none;
+}
+
+@keyframes pfx-mouth-open {
+	from {
+		transform: scaleX(0.2);
+		opacity: 0;
+	}
+}
+
+@keyframes pfx-mouth-shut {
+	to {
+		transform: scaleX(0.2);
+		opacity: 0;
+	}
+}

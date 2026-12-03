@@ -1,0 +1,208 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	clampWeaponCounts,
+	addWeaponCounts,
+	masteredDefindexes,
+	QUARTERMASTER_XP,
+	strangeRankName,
+	WEAPON_MASTERY,
+	WEAPON_MILESTONES,
+	WEAPON_RANKS,
+	WEAPON_REPORT_CAPS,
+	WEAPONS,
+	weaponById,
+	weaponForDefindex,
+	weaponMasteryDefinition,
+	weaponMasterySnapshot,
+	weaponProgress,
+	weaponRanksHeld,
+	weaponsOfClass,
+	weaponStrike,
+	weaponTitles,
+	weaponTrack,
+} from "../src/index";
+
+function definition(id: string) {
+	const found = weaponMasteryDefinition(id);
+	if (!found) throw new Error(`missing ${id}`);
+	return found;
+}
+
+describe("weapon mastery roster", () => {
+	test("every weapon has five steps with goals that never go down", () => {
+		expect(WEAPONS.length).toBeGreaterThanOrEqual(150);
+		expect(WEAPON_MASTERY).toHaveLength(WEAPONS.length);
+		expect(WEAPON_RANKS).toHaveLength(5);
+		for (const entry of WEAPON_MASTERY) {
+			expect(entry.steps).toHaveLength(5);
+			for (const step of entry.steps) {
+				expect(step.goal).toBeGreaterThan(0);
+				expect(step.task).not.toContain("—");
+			}
+			// Steps on the same counter rise, so an earlier one is never harder.
+			const byCounter = new Map<string, number>();
+			for (const step of entry.steps) {
+				const prior = byCounter.get(step.counter) ?? 0;
+				expect(step.goal).toBeGreaterThan(prior);
+				byCounter.set(step.counter, step.goal);
+			}
+		}
+	});
+
+	test("ids are unique and every class has weapons", () => {
+		const ids = new Set(WEAPONS.map((weapon) => weapon.id));
+		expect(ids.size).toBe(WEAPONS.length);
+		for (const cls of [
+			"scout",
+			"soldier",
+			"pyro",
+			"demoman",
+			"heavy",
+			"engineer",
+			"medic",
+			"sniper",
+			"spy",
+		] as const) {
+			expect(weaponsOfClass(cls).length).toBeGreaterThanOrEqual(10);
+		}
+	});
+
+	test("variants fold into the weapon they copy", () => {
+		// Festive Rocket Launcher (658) and the Original's id stay apart.
+		expect(weaponForDefindex(18)?.id).toBe("rocket-launcher");
+		expect(weaponForDefindex(658)?.id).toBe("rocket-launcher");
+		expect(weaponForDefindex(205)?.id).toBe("rocket-launcher");
+		expect(weaponForDefindex(127)?.id).toBe("direct-hit");
+		expect(weaponForDefindex(30_000)).toBeUndefined();
+		const all = masteredDefindexes();
+		expect(all).toContain(658);
+		expect(new Set(all).size).toBe(all.length);
+	});
+
+	test("tracks fit the weapon", () => {
+		expect(weaponTrack(definition("medi-gun").weapon)).toBe("medigun");
+		expect(weaponTrack(definition("buff-banner").weapon)).toBe("worn");
+		expect(weaponTrack(definition("chargin-targe").weapon)).toBe("worn");
+		expect(weaponTrack(definition("invis-watch").weapon)).toBe("worn");
+		expect(weaponTrack(definition("knife").weapon)).toBe("primary");
+		expect(weaponTrack(definition("bat").weapon)).toBe("melee");
+		expect(weaponTrack(definition("shotgun").weapon)).toBe("secondary");
+		expect(definition("sniper-rifle").steps[3]?.counter).toBe("headshots");
+		expect(definition("knife").steps[3]?.counter).toBe("backstabs");
+		expect(definition("kritzkrieg").steps[3]?.counter).toBe("charges");
+	});
+});
+
+describe("weapon progress", () => {
+	test("ranks need the steps in order", () => {
+		const direct = definition("direct-hit");
+		// 600 kills but no giants: stuck at Rank II.
+		expect(weaponProgress(direct, { kills: 600 }).rank).toBe(2);
+		const giants = weaponProgress(direct, { giants: 30, kills: 600 });
+		expect(giants.rank).toBe(3);
+		expect(giants.goal).toBe(100);
+		expect(giants.progress).toBe(30);
+		const done = weaponProgress(direct, { giants: 100, kills: 2000 });
+		expect(done.rank).toBe(5);
+		expect(done.goal).toBe(0);
+	});
+
+	test("the Strange rank reads the main count", () => {
+		expect(strangeRankName(0)).toBe("Strange");
+		expect(strangeRankName(9)).toBe("Strange");
+		expect(strangeRankName(10)).toBe("Unremarkable");
+		expect(strangeRankName(8500)).toBe("Hale's Own");
+		expect(
+			weaponProgress(definition("rocket-launcher"), { kills: 120 }).strange
+		).toBe(strangeRankName(120));
+	});
+
+	test("a Medi Gun's Strange rank counts charges, not healing", () => {
+		const medi = weaponProgress(definition("medi-gun"), {
+			charges: 12,
+			healing: 90_000,
+		});
+		expect(medi.strangeCount).toBe(12);
+		expect(medi.strange).toBe(strangeRankName(12));
+	});
+
+	test("snapshots skip unknown weapons and empty ones", () => {
+		const snapshot = weaponMasterySnapshot({
+			"direct-hit": { kills: 60 },
+			"medi-gun": {},
+			"not-a-weapon": { kills: 5 },
+		});
+		expect(Object.keys(snapshot)).toEqual(["direct-hit"]);
+		expect(snapshot["direct-hit"]?.rank).toBe(1);
+	});
+});
+
+describe("reports", () => {
+	test("counts are cleaned and capped", () => {
+		const clean = clampWeaponCounts({
+			bogus: 5,
+			giants: -3,
+			healing: 1e12,
+			kills: 12.7,
+			worn: "9",
+		});
+		expect(clean).toEqual({ healing: WEAPON_REPORT_CAPS.healing, kills: 12 });
+		expect(clampWeaponCounts(null)).toEqual({});
+		expect(addWeaponCounts({ kills: 2 }, { giants: 1, kills: 3 })).toEqual({
+			giants: 1,
+			kills: 5,
+		});
+	});
+});
+
+describe("ranks held and strikes", () => {
+	test("keys for each rank, Rank V titles, and no repeats", () => {
+		const keys = weaponRanksHeld(
+			weaponMasterySnapshot({ "direct-hit": { giants: 100, kills: 2000 } })
+		);
+		expect(keys).toEqual([1, 2, 3, 4, 5].map((r) => `weapon:direct-hit:${r}`));
+		expect(weaponStrike("weapon:direct-hit:5")).toEqual({
+			key: "weapon:direct-hit:5",
+			name: "Direct Hit V: Mastered",
+			title: "Direct Hit Master",
+			xp: 1000,
+		});
+		expect(weaponStrike("weapon:direct-hit:2")?.title).toBe("");
+		expect(weaponStrike("weapon:nope:1")).toBeNull();
+		expect(weaponStrike("weapon:direct-hit:6")).toBeNull();
+		expect(weaponTitles(keys)).toEqual(["Direct Hit Master"]);
+	});
+
+	test("a class's Quartermaster and the milestones", () => {
+		const counts: Record<string, Record<string, number>> = {};
+		for (const entry of weaponMasteryDefinitionsOf("spy")) {
+			const c: Record<string, number> = {};
+			for (const step of entry.steps) {
+				c[step.counter] = Math.max(c[step.counter] ?? 0, step.goal);
+			}
+			counts[entry.weapon.id] = c;
+		}
+		const keys = weaponRanksHeld(weaponMasterySnapshot(counts));
+		expect(keys).toContain("quartermaster:spy");
+		expect(keys).toContain("arsenal:5");
+		expect(keys).not.toContain("quartermaster:sniper");
+		expect(weaponStrike("quartermaster:spy")).toEqual({
+			key: "quartermaster:spy",
+			name: "Spy Quartermaster",
+			title: "Spy Quartermaster",
+			xp: QUARTERMASTER_XP,
+		});
+		expect(weaponStrike("arsenal:25")?.title).toBe("Armorer");
+		expect(WEAPON_MILESTONES.at(-1)?.count).toBe(WEAPONS.length);
+	});
+
+	test("weapon lookup by id", () => {
+		expect(weaponById("direct-hit")?.shortName).toBe("Direct Hit");
+		expect(weaponById("connivers-kunai")?.shortName).toBe("Kunai");
+	});
+});
+
+function weaponMasteryDefinitionsOf(cls: "spy") {
+	return WEAPON_MASTERY.filter((entry) => entry.weapon.classes.includes(cls));
+}

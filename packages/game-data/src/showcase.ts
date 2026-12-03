@@ -11,28 +11,36 @@
 //   mastery:<classId>:<rank>      a class mastery shield, rank 1 to 5
 //   collector:<level>             the Collector level seal
 //   spell:<spellId>               a spell token
+//   boss:<bossId>                 a Halloween boss defeated
+//   service:<years>               a Years of Service club badge (Two-Year Club)
 //
 // The server checks that the merc owns each key before saving it.
+
+import { SERVICE_BADGE_MAX_YEARS } from "./service-years";
 
 export const SHOWCASE_SLOTS = 6;
 
 export type ShowcaseKind =
+	| "boss"
 	| "coin"
 	| "collector"
 	| "grade"
 	| "mastery"
 	| "medal"
 	| "robot"
+	| "service"
 	| "spell"
 	| "stamp";
 
 export type ShowcaseItem =
+	| { bossId: string; kind: "boss" }
 	| { achievementId: string; kind: "coin"; tier: number }
 	| { kind: "collector"; level: number }
 	| { kind: "grade"; level: number }
 	| { classId: string; kind: "mastery"; rank: number }
 	| { badge: string; kind: "medal" }
 	| { kind: "robot"; robotId: string }
+	| { kind: "service"; years: number }
 	| { kind: "spell"; spellId: string }
 	| { kind: "stamp"; mapId: string };
 
@@ -51,6 +59,8 @@ function whole(text: string | undefined, min: number, max: number) {
 export function parseShowcaseKey(key: string): ShowcaseItem | null {
 	const [kind, first, second] = key.split(":");
 	switch (kind) {
+		case "boss":
+			return first && ID.test(first) ? { bossId: first, kind } : null;
 		case "coin": {
 			const tier = whole(second, 0, 3);
 			return first && ID.test(first) && tier !== null
@@ -77,6 +87,10 @@ export function parseShowcaseKey(key: string): ShowcaseItem | null {
 		}
 		case "robot":
 			return first && ID.test(first) ? { kind, robotId: first } : null;
+		case "service": {
+			const years = whole(first, 1, SERVICE_BADGE_MAX_YEARS);
+			return years === null ? null : { kind, years };
+		}
 		case "spell":
 			return first && ID.test(first) ? { kind, spellId: first } : null;
 		case "stamp":
@@ -89,6 +103,8 @@ export function parseShowcaseKey(key: string): ShowcaseItem | null {
 /** The key of an item: the inverse of parseShowcaseKey. */
 export function showcaseKey(item: ShowcaseItem): string {
 	switch (item.kind) {
+		case "boss":
+			return `boss:${item.bossId}`;
 		case "coin":
 			return `coin:${item.achievementId}:${item.tier}`;
 		case "collector":
@@ -101,6 +117,8 @@ export function showcaseKey(item: ShowcaseItem): string {
 			return `medal:${item.badge}`;
 		case "robot":
 			return `robot:${item.robotId}`;
+		case "service":
+			return `service:${item.years}`;
 		case "spell":
 			return `spell:${item.spellId}`;
 		case "stamp":

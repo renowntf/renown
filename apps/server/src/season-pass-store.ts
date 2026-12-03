@@ -1,0 +1,418 @@
+import {
+	type BattlePassDefinition,
+	type BattlePassQuality,
+	type BattlePassReward,
+	type BattlePassThemeId,
+	battlePassProgressWith,
+	effectiveTunables,
+	isCosmeticSlot,
+	isCurrentSeasonProgress,
+	type PremiumColumnMode,
+	passForSeason,
+	passRewardsUpTo,
+	type RenownAdminConfig,
+	type SeasonConfig,
+} from "@renown/game-data";
+import { Effect } from "effect";
+import type { Db } from "mongodb";
+
+import { REWARD_GRANTS, type StoredRewardGrant } from "./birthday-store";
+import { addDutyReroll } from "./daily-duty-store";
+import { nonNegativeNumber, type StoredServerProgress } from "./domain";
+import { insertOnce } from "./lib/mongo-once";
+import {
+	COSMETIC_WALLETS,
+	creditMetal,
+	ensureWallet,
+	type StoredWallet,
+} from "./metal-store";
+import { Database } from "./services/database";
+import { seasonInForce } from "./tunables-store";
+
+// The season pass: fifty levels a season, a free reward on every level. The
+// content and the rules are in game-data season-pass.ts, the same file the
+// site has; this module keeps the claims and pays them.
+//
+// - The season is the one in force (resolveSeason: in automated mode a new
+//   one every calendar month), and its pass is `passForSeason` of it, so the
+//   theme (Foundry, Scream Fortress, Smissmas, Summer) changes by itself.
+// - The pass level comes from the merc's season XP: the highest any game
+//   server reports for this season, on the Casual curve, capped at 50.
+// - `renown_season_pass_claims` keeps one document per merc and reward,
+//   keyed steamId:rewardId (also a unique index), so a reward is claimed
+//   once. Claiming again answers the same state and pays nothing.
+// - Payouts go the existing ways: metal to the metal ledger (keyed
+//   season-pass:<rewardId>), a Contract Reroll to the daily duty pocket, and
+//   every item to `renown_reward_grants` (keyed the same), with the items
+//   that have a Locker slot added to the merc's wallet.
+// - Season items carry their season and turn Vintage once it is over.
+// - Free column only: the premium column is hidden and nothing is sold.
+// - `renown_season_pass_levels` keeps the level a game server last told the
+//   merc about, so a level up is said in chat once.
+
+export const SEASON_PASS_CLAIMS = "renown_season_pass_claims";
+export const SEASON_PASS_LEVELS = "renown_season_pass_levels";
+
+/** The premium column: hidden until the owner approves anything else. */
+export const SEASON_PASS_PREMIUM_COLUMN: PremiumColumnMode = "hidden";
+
+/** Most progress rows read for one merc: one per game server. */
+const PROGRESS_LIMIT = 64;
+/** Most claims read for one merc. */
+const CLAIM_LIMIT = 2000;
+/** Most past items an answer lists. */
+const ITEMS_MAX = 500;
+
+export interface StoredSeasonPassClaim {
+	/** steamId:rewardId */
+	_id: string;
+	amount: number;
+	claimedAt: Date;
+	cosmeticId: string | null;
+	kind: string;
+	label: string;
+	level: number;
+	/** When it was paid; null while the payout is still owed. */
+	paidAt: Date | null;
+	/** The quality while its season runs. */
+	quality: BattlePassQuality;
+	rewardId: string;
+	/** The season the item is stamped with; null for metal and rerolls. */
+	season: string | null;
+	seasonId: string;
+	seasonNumber: number;
+	steamId: string;
+	theme: BattlePassThemeId;
+}
+
+/** One item a merc claimed from a pass, as it stands now. */
+export interface SeasonPassItem {
+	cosmeticId: string;
+	kind: string;
+	label: string;
+	quality: BattlePassQuality;
+	rewardId: string;
+	season: string;
+}
+
+/**
+ * GET /api/renown/season-pass, and the claim answer: the shape the site's
+ * season-pass-view.ts parses, and `items` besides (the site ignores it).
+ */
+export interface SeasonPassAnswer {
+	claimed: string[];
+	/** Every pass item the merc claimed, any season, Vintage once it is over. */
+	items: SeasonPassItem[];
+	level: number;
+	premium: boolean;
+	premiumColumn: PremiumColumnMode;
+	seasonId: string;
+	theme: BattlePassThemeId;
+	xp: number;
+	xpToNext: number;
+}
+
+export type SeasonPassRefusal = { error: string; status: 400 | 403 | 409 };
+
+/** What a sync answer tells the game server: the pass level went up. */
+export interface SeasonPassSyncNews {
+	level: number;
+	/** Free rewards up to the level not claimed yet. */
+	waiting: number;
+}
+
+/** The season in force and its pass. */
+export function currentSeasonPass(
+	config: Pick<RenownAdminConfig, "season" | "tunables">,
+	now: Date
+): { pass: BattlePassDefinition; season: SeasonConfig } {
+	const season = seasonInForce(config, now);
+	return { pass: passForSeason(season), season };
+}
+
+/** The pass level and XP around it, on Admin's pass table. */
+function passProgress(config: Pick<RenownAdminConfig, "tunables">, xp: number) {
+	return battlePassProgressWith(xp, effectiveTunables(config));
+}
+
+/**
+ * Whether a season is over: it is no longer the one in force, or its own
+ * end date has passed. Its items are Vintage from then on.
+ */
+export function isSeasonOver(
+	seasonId: string,
+	current: Pick<SeasonConfig, "endDate" | "id">,
+	now: Date
+): boolean {
+	if (seasonId !== current.id) {
+		return true;
+	}
+	const end = current.endDate
+		? Date.parse(`${current.endDate}T00:00:00Z`)
+		: Number.NaN;
+	return Number.isFinite(end) && now.getTime() >= end + 86_400_000;
+}
+
+/** The quality a claimed item shows now: Vintage after its season. */
+export function claimQuality(
+	claim: Pick<StoredSeasonPassClaim, "quality" | "season" | "seasonId">,
+	current: Pick<SeasonConfig, "endDate" | "id">,
+	now: Date
+): BattlePassQuality {
+	return claim.season && isSeasonOver(claim.seasonId, current, now)
+		? "vintage"
+		: claim.quality;
+}
+
+/** The merc's season XP: the highest a game server reports this season. */
+export async function readSeasonXp(
+	db: Db,
+	steamId: string,
+	seasonNumber: number
+): Promise<number> {
+	const rows = await db
+		.collection<StoredServerProgress>("renown_server_progress")
+		.find({ steamId })
+		.limit(PROGRESS_LIMIT)
+		.toArray();
+	let xp = 0;
+	for (const row of rows) {
+		if (isCurrentSeasonProgress(row.seasonNumber, seasonNumber)) {
+			xp = Math.max(xp, Math.floor(nonNegativeNumber(row.xp?.season)));
+		}
+	}
+	return xp;
+}
+
+async function readClaims(
+	db: Db,
+	steamId: string
+): Promise<StoredSeasonPassClaim[]> {
+	return (await db
+		.collection<StoredSeasonPassClaim>(SEASON_PASS_CLAIMS)
+		.find({ steamId })
+		.limit(CLAIM_LIMIT)
+		.toArray()) as StoredSeasonPassClaim[];
+}
+
+/** The pass state of a merc, or of an account with no Steam id (level 1). */
+export async function readSeasonPassState(
+	db: Db,
+	steamId: string | null,
+	config: Pick<RenownAdminConfig, "season" | "tunables">,
+	now: Date
+): Promise<SeasonPassAnswer> {
+	const { pass, season } = currentSeasonPass(config, now);
+	const xp = steamId ? await readSeasonXp(db, steamId, season.number) : 0;
+	const progress = passProgress(config, xp);
+	const claims = steamId ? await readClaims(db, steamId) : [];
+	const items: SeasonPassItem[] = [];
+	for (const claim of claims) {
+		if (claim.season && claim.cosmeticId && items.length < ITEMS_MAX) {
+			items.push({
+				cosmeticId: claim.cosmeticId,
+				kind: claim.kind,
+				label: claim.label,
+				quality: claimQuality(claim, season, now),
+				rewardId: claim.rewardId,
+				season: claim.season,
+			});
+		}
+	}
+	return {
+		claimed: claims
+			.filter((claim) => claim.seasonId === pass.seasonId)
+			.map((claim) => claim.rewardId),
+		items,
+		level: progress.level,
+		premium: false,
+		premiumColumn: SEASON_PASS_PREMIUM_COLUMN,
+		seasonId: pass.seasonId,
+		theme: pass.theme,
+		xp,
+		xpToNext: progress.xpToNext,
+	};
+}
+
+/** Pays one claimed reward. Every write is keyed, so a retry pays nothing twice. */
+async function payClaim(
+	db: Db,
+	steamId: string,
+	pass: BattlePassDefinition,
+	reward: BattlePassReward,
+	now: Date,
+	config: Pick<RenownAdminConfig, "tunables"> = {}
+): Promise<void> {
+	const key = `season-pass:${reward.id}`;
+	const reason = `${pass.label}, pass level ${reward.level}: ${reward.label}`;
+	if (reward.kind === "metal") {
+		await creditMetal(db, steamId, reward.amount ?? 0, reason, key, now);
+	} else {
+		await insertOnce(
+			db.collection<StoredRewardGrant & Record<string, unknown>>(REWARD_GRANTS),
+			`${steamId}:${key}`,
+			{
+				amount: reward.amount ?? 0,
+				at: now,
+				itemId: reward.cosmeticId ?? reward.kind,
+				kind: reward.kind,
+				label: reward.label,
+				quality: reward.quality,
+				refined: 0,
+				season: reward.season,
+				source: "season-pass",
+				steamId,
+			}
+		);
+		// Items with a Locker slot go in the wallet, as earned items do.
+		if (reward.cosmeticId && isCosmeticSlot(reward.kind)) {
+			await ensureWallet(db, steamId, now);
+			await db
+				.collection<StoredWallet>(COSMETIC_WALLETS)
+				.updateOne(
+					{ _id: steamId },
+					{ $addToSet: { owned: reward.cosmeticId }, $set: { updatedAt: now } }
+				);
+		}
+	}
+	// Only the call that marks the claim paid adds what is not keyed.
+	const marked = await db
+		.collection<StoredSeasonPassClaim>(SEASON_PASS_CLAIMS)
+		.updateOne(
+			{ _id: `${steamId}:${reward.id}`, paidAt: null },
+			{ $set: { paidAt: now } }
+		);
+	if (marked.modifiedCount === 1 && reward.kind === "contractReroll") {
+		for (let count = 0; count < (reward.amount ?? 1); count++) {
+			await addDutyReroll(db, steamId, now, effectiveTunables(config));
+		}
+	}
+}
+
+/**
+ * Claims one reward of the season in force for the merc. Null when it is
+ * claimed (now or before); a refusal otherwise. Checked against the pass of
+ * the season in force only, never against anything else the browser sends.
+ */
+export async function claimSeasonPassReward(
+	db: Db,
+	steamId: string,
+	config: Pick<RenownAdminConfig, "season" | "tunables">,
+	rewardId: string,
+	now: Date
+): Promise<SeasonPassRefusal | null> {
+	const { pass, season } = currentSeasonPass(config, now);
+	const reward = pass.rewards.find((entry) => entry.id === rewardId);
+	if (!reward) {
+		return { error: "No such reward this season", status: 400 };
+	}
+	if (reward.track !== "free") {
+		return { error: "The premium column is not open", status: 403 };
+	}
+	const claims = db.collection<StoredSeasonPassClaim>(SEASON_PASS_CLAIMS);
+	const id = `${steamId}:${reward.id}`;
+	let claim = await claims.findOne({ _id: id });
+	if (!claim) {
+		const level = passProgress(
+			config,
+			await readSeasonXp(db, steamId, season.number)
+		).level;
+		if (reward.level > level) {
+			return { error: `Reach level ${reward.level} first`, status: 409 };
+		}
+		await insertOnce(claims, id, {
+			amount: reward.amount ?? 0,
+			claimedAt: now,
+			cosmeticId: reward.cosmeticId,
+			kind: reward.kind,
+			label: reward.label,
+			level: reward.level,
+			paidAt: null,
+			quality: reward.quality,
+			rewardId: reward.id,
+			season: reward.season,
+			seasonId: pass.seasonId,
+			seasonNumber: pass.seasonNumber,
+			steamId,
+			theme: pass.theme,
+		});
+		claim = await claims.findOne({ _id: id });
+	}
+	if (claim && !(claim.paidAt instanceof Date)) {
+		await payClaim(db, steamId, pass, reward, now, config);
+	}
+	return null;
+}
+
+/**
+ * The season pass part of a sync answer: the level, when it went up since a
+ * game server last told the merc, and how many rewards wait. Null otherwise.
+ * Only the sync that raises the stored level gets it, so chat says it once.
+ */
+export async function seasonPassSyncNews(
+	db: Db,
+	steamId: string,
+	config: Pick<RenownAdminConfig, "season" | "tunables">,
+	now: Date
+): Promise<SeasonPassSyncNews | null> {
+	if (!/^\d{17}$/.test(steamId)) {
+		return null;
+	}
+	const { pass, season } = currentSeasonPass(config, now);
+	const level = passProgress(
+		config,
+		await readSeasonXp(db, steamId, season.number)
+	).level;
+	const levels = db.collection<{
+		_id: string;
+		level: number;
+		seasonId: string;
+		steamId: string;
+		updatedAt: Date;
+	}>(SEASON_PASS_LEVELS);
+	const id = `${steamId}:${pass.seasonId}`;
+	await insertOnce(levels, id, {
+		level: 1,
+		seasonId: pass.seasonId,
+		steamId,
+		updatedAt: now,
+	});
+	const raised = await levels.updateOne(
+		{ _id: id, level: { $lt: level } },
+		{ $set: { level, updatedAt: now } }
+	);
+	if (raised.modifiedCount !== 1) {
+		return null;
+	}
+	const claimed = new Set(
+		(await readClaims(db, steamId))
+			.filter((claim) => claim.seasonId === pass.seasonId)
+			.map((claim) => claim.rewardId)
+	);
+	return {
+		level,
+		waiting: passRewardsUpTo(pass, level).filter(
+			(reward) => !claimed.has(reward.id)
+		).length,
+	};
+}
+
+/** Indexes for the season pass, created in the background at start. */
+export const ensureSeasonPassIndexes = Effect.gen(function* () {
+	const database = yield* Database;
+	yield* database
+		.run(async (db) => {
+			// One claim per merc and reward, also if a key were ever built
+			// another way.
+			await db
+				.collection(SEASON_PASS_CLAIMS)
+				.createIndex({ steamId: 1, rewardId: 1 }, { unique: true });
+			return db.collection(SEASON_PASS_LEVELS).createIndex({ steamId: 1 });
+		})
+		.pipe(
+			Effect.tapError(() =>
+				Effect.logWarning("Renown could not create the season pass indexes")
+			),
+			Effect.orElseSucceed(() => "")
+		);
+});

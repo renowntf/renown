@@ -1,23 +1,74 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+
+import { appName, siteUrl } from "@/lib/shared";
 
 import "./global.css";
 
-const inter = Inter({
-	subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-	metadataBase: new URL("https://renown.tf"),
-	title: "renown.tf docs",
+	applicationName: appName,
+	description:
+		"The Renown field manual: how co-op Mann vs. Machine on renown.tf works, from playlists and contracts to the servers behind them.",
+	icons: {
+		apple: "/icons/apple-icon-180.png",
+		icon: "/icons/favicon-196.png",
+	},
+	metadataBase: new URL(siteUrl),
+	// A fallback card for any page without its own, such as a 404.
+	openGraph: {
+		images: [{ height: 630, url: "/og/docs/image.png", width: 1200 }],
+		locale: "en_US",
+		siteName: appName,
+		type: "website",
+	},
+	title: {
+		default: "Field manual | Renown",
+		template: "%s | Renown field manual",
+	},
+	twitter: {
+		card: "summary_large_image",
+		images: ["/og/docs/image.png"],
+	},
+};
+
+/** Tints the browser bar like renown.tf. */
+export const viewport: Viewport = {
+	colorScheme: "dark",
+	themeColor: "#1b1715",
 };
 
 export default function Layout({ children }: LayoutProps<"/">) {
 	return (
-		<html className={inter.className} lang="en" suppressHydrationWarning>
+		<html className="dark" lang="en" suppressHydrationWarning>
+			<head>
+				{/* The TF2 faces draw the header on first paint. */}
+				<link
+					as="font"
+					crossOrigin=""
+					href="/fonts/tf2-build.ttf"
+					rel="preload"
+					type="font/ttf"
+				/>
+				<link
+					as="font"
+					crossOrigin=""
+					href="/fonts/tf2-secondary.ttf"
+					rel="preload"
+					type="font/ttf"
+				/>
+			</head>
 			<body className="flex min-h-screen flex-col">
-				<RootProvider>{children}</RootProvider>
+				{/* renown.tf is dark only, so the docs are too. */}
+				<RootProvider
+					theme={{
+						defaultTheme: "dark",
+						enableSystem: false,
+						forcedTheme: "dark",
+						hotKey: false,
+					}}
+				>
+					{children}
+				</RootProvider>
 			</body>
 		</html>
 	);

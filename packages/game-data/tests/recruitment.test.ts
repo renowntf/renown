@@ -41,7 +41,7 @@ describe("recruitment drive", () => {
 		expect(nextStreak(0)?.days).toBe(3);
 		expect(nextStreak(30)).toBeNull();
 		expect(nextReferral(1)?.friends).toBe(3);
-		expect(callUpPath("R0042")).toBe("/enlist?by=R0042");
+		expect(callUpPath("R0042")).toBe("/join/R0042");
 	});
 	test("early rewards follow the drive", () => {
 		const has = (id: string, drive: RecruitDrive, steam: boolean) => {

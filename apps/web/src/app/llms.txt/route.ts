@@ -1,0 +1,124 @@
+import { MAPS, MODIFIERS, PLAYLISTS } from "@renown/game-data";
+
+import {
+	docsUrl,
+	PLAYLIST_COUNT_WORD,
+	SITE_DESCRIPTION,
+	SITE_NAME,
+	siteUrl,
+} from "@/lib/site";
+
+// /llms.txt: what Renown is, in plain Markdown, for AI answer engines
+// (the llmstxt.org format). Built once from the game data, so the playlists
+// and maps here are the same ones the Play screen and the boards use.
+
+export const dynamic = "force-static";
+
+/** A line ends with a full stop unless it already ends a sentence. */
+function sentence(line: string): string {
+	return /[.!?]$/.test(line) ? line : `${line}.`;
+}
+
+function link(name: string, path: string, notes: string): string {
+	return `- [${name}](${siteUrl(path)}): ${notes}`;
+}
+
+function playlistLine(playlist: (typeof PLAYLISTS)[number]): string {
+	const notes = [
+		sentence(playlist.tagline),
+		playlist.description,
+		sentence(
+			`${playlist.durationLabel}, ${playlist.minPlayers} to ${playlist.maxPlayers} mercs`
+		),
+		sentence(playlist.cadenceLabel),
+		// Elite Ops already names its rate in its description: say it once.
+		...(playlist.xpMultiplier > 1 &&
+		!playlist.description.includes(`${playlist.xpMultiplier}x`)
+			? [`Pays ${playlist.xpMultiplier}x Renown XP.`]
+			: []),
+	];
+	return link(playlist.label, `/play/${playlist.id}`, notes.join(" "));
+}
+
+function body(): string {
+	const maps = MAPS.filter((map) => map.source !== "workshop");
+	return [
+		`# ${SITE_NAME}`,
+		"",
+		`> ${SITE_NAME} is a community game mode for Team Fortress 2. ${SITE_DESCRIPTION}`,
+		"",
+		"Renown is a fan project and is not affiliated with Valve Corporation. Team Fortress, the Team Fortress logo and all related art are trademarks of Valve Corporation.",
+		"",
+		"Modifiers that a playlist can roll on top of a mission:",
+		"",
+		...MODIFIERS.map(
+			(modifier) => `- ${modifier.label}: ${modifier.description}`
+		),
+		"",
+		"## Playlists",
+		"",
+		link(
+			"Play",
+			"/play",
+			"Pick a playlist and queue up for co-op Mann vs. Machine."
+		),
+		...PLAYLISTS.map(playlistLine),
+		"",
+		"## Get started",
+		"",
+		link(
+			"Enlist for Season 0",
+			"/enlist",
+			// No "servers are not open yet": this file is static and would keep
+			// saying it after opening day.
+			"Sign in with Steam to hold your place, bank XP before day one and call up your squad."
+		),
+		link(
+			"Season 0: The Foundry",
+			"/season-0",
+			`The season page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
+		),
+		"",
+		"## Records",
+		"",
+		link(
+			"Records",
+			"/records",
+			"World records, season records and personal bests for every timed Mann vs. Machine mission."
+		),
+		...maps.map((map) =>
+			link(
+				map.label,
+				`/records/map/${encodeURIComponent(map.id)}`,
+				`The map's profile on Renown. ${sentence(map.threat)}`
+			)
+		),
+		"",
+		"## Progression",
+		"",
+		link(
+			"Contracts",
+			"/contracts",
+			"Daily, weekly and season contracts. Destroy robots, clear waves and earn XP, medals and titles."
+		),
+		"",
+		"## Field manual",
+		"",
+		`- [Field manual](${docsUrl("/docs")}): how Renown works, from playlists and the queue, contracts and levels, drops, cosmetics, trading and the servers behind it.`,
+		`- [Field manual for AI](${docsUrl("/llms.txt")}): the manual's own llms.txt, with every page as Markdown.`,
+		"",
+		"## Optional",
+		"",
+		link("Sitemap", "/sitemap.xml", "Every public page of the site."),
+		"",
+	].join("\n");
+}
+
+export function GET() {
+	return new Response(body(), {
+		headers: {
+			"Cache-Control": "public, max-age=3600, s-maxage=86400",
+			"Content-Type": "text/markdown; charset=utf-8",
+		},
+	});
+}

@@ -1,0 +1,53 @@
+/* ---------- Labels ---------- */
+
+/* The slanted flag: Live, Next, counts on the map. */
+.rn-tag {
+	padding-right: 13px;
+	padding-left: 13px;
+	border-radius: 0;
+	clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+/* Hang tags: the facts of a mission. */
+.pl-sheet__facts {
+	gap: 7px 8px;
+	filter: drop-shadow(0 2px 0 rgba(42, 30, 14, 0.3));
+}
+
+.pl-sheet__facts li {
+	padding: 7px 12px 4px 27px;
+	color: var(--rn-ink);
+	background:
+		radial-gradient(
+			circle at 16px 50%,
+			#0000 3px,
+			rgba(42, 39, 37, 0.4) 3.6px 5.4px,
+			#0000 6px
+		),
+		linear-gradient(#e8d9ac, #d5c392);
+	border: 0;
+	border-radius: 0;
+	clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+	mask: radial-gradient(circle at 16px 50%, #0000 3px, #000 3.6px);
+}
+
+.pl-sheet__facts li:nth-child(odd) {
+	rotate: -1.5deg;
+}
+
+.pl-sheet__facts li:nth-child(even) {
+	rotate: 1deg;
+}
+
+/* What the pass gives: the same hang tags, on the big ticket. */
+.st-pass__perks {
+	margin: 4px 0 6px;
+}
+
+/* A rubber stamp has round shoulders and a second line inside. */
+.rn-stamp {
+	padding: 8px 15px 4px;
+	outline: 1.5px solid currentColor;
+	outline-offset: -6px;
+	border-radius: 9px;
+}

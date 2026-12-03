@@ -1,0 +1,47 @@
+/* ---------- The item's info box, on top of the backpack's ---------- */
+
+.cb-tip {
+	--quality: var(--tone);
+}
+
+.cb-tip__state {
+	margin-top: 4px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-style: normal;
+	line-height: 1;
+	color: #9bbf5e;
+	text-transform: uppercase;
+}
+
+.cb-tip.is-missing .cb-tip__state {
+	color: #c9bda6;
+}
+
+.cb-tip p.cb-tip__how {
+	margin-top: 0;
+	color: #fff3d6;
+}
+
+.cb-tip__meter {
+	display: grid;
+	gap: 5px;
+	width: 100%;
+	margin-top: 4px;
+}
+
+.cb-tip__meter .rn-meter {
+	height: 7px;
+	background: #171311;
+}
+
+.cb-tip__meter .rn-meter i {
+	background: var(--rn-cream);
+}
+
+.cb-tip__meter small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: #c9bda6;
+}

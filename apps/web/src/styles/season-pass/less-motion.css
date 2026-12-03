@@ -1,0 +1,22 @@
+/* ---------- Less motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.bp,
+	.bp-back {
+		animation: none;
+	}
+
+	.bp-cell {
+		transition: none;
+	}
+
+	.bp-cell:hover,
+	.bp-cell:focus-visible,
+	.bp-cell[aria-pressed="true"] {
+		translate: none;
+	}
+
+	.bp-track {
+		scroll-behavior: auto;
+	}
+}

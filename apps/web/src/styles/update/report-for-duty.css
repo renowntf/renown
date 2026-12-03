@@ -1,0 +1,79 @@
+/* ---------- Report for duty ---------- */
+
+.s0-join {
+	display: grid;
+	gap: 22px;
+	justify-items: center;
+	padding: clamp(28px, 5vw, 48px);
+	text-align: center;
+	background:
+		repeating-linear-gradient(135deg, #e7b53b 0 22px, #1b1715 22px 44px) top /
+		100% 10px no-repeat,
+		linear-gradient(#3a2a20, #231d1a);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 12px;
+	box-shadow: 0 6px 0 #0c0a09;
+}
+
+.s0-join h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 6vw, 64px);
+	font-weight: 400;
+	color: var(--rn-cream);
+	-webkit-text-stroke: 8px #26170e;
+	text-transform: uppercase;
+	text-shadow: 0 5px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.s0-join ol {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 18px;
+	max-width: 900px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	counter-reset: s0-step;
+}
+
+.s0-join li {
+	position: relative;
+	padding: 34px 16px 18px;
+	font-family: var(--s0-text);
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--rn-ink);
+	counter-increment: s0-step;
+	background: linear-gradient(#f6ecd4, #e4d6b2);
+	border-radius: 8px;
+}
+
+.s0-join li::before {
+	position: absolute;
+	top: -18px;
+	left: 50%;
+	display: grid;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	color: #fff3e2;
+	content: counter(s0-step);
+	background: var(--rn-red);
+	border: var(--rn-edge-gold);
+	border-radius: 50%;
+	translate: -50% 0;
+}
+
+.s0-join li b {
+	display: block;
+	margin-bottom: 4px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	text-transform: uppercase;
+}

@@ -1,0 +1,53 @@
+#if defined _RENOWN_TESTS_END_SCREEN_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_TESTS_END_SCREEN_INCLUDED
+
+// Unit tests: the end screen's link and the map hold (end_screen.inc).
+// Included from tests.inc.
+
+public void RenownTest_EndScreen()
+{
+    char savedSite[256], url[320];
+    GetConVarString(g_CvarPublicMotdUrl, savedSite, sizeof(savedSite));
+    float savedHold = GetConVarFloat(g_CvarEndScreenHold);
+
+    ResetRenownEndScreen();
+    strcopy(g_EndScreenRunId, sizeof(g_EndScreenRunId), "mvm_decoy-1796000000");
+    SetConVarString(g_CvarPublicMotdUrl, "https://renown.tf/");
+    FormatRenownEndScreenUrl(url, sizeof(url));
+    AssertStrEq("link with a trailing slash", url, "https://renown.tf/match?runId=mvm_decoy-1796000000");
+    SetConVarString(g_CvarPublicMotdUrl, "https://renown.tf");
+    FormatRenownEndScreenUrl(url, sizeof(url));
+    AssertStrEq("link without one", url, "https://renown.tf/match?runId=mvm_decoy-1796000000");
+
+    AssertFalse("no hold before any end screen opened", RenownEndScreensHoldMap());
+
+    int merc = CreateFakeClient("Renown End Screen Test");
+    AssertTrue("stand-in joined", merc > 0);
+    SetConVarFloat(g_CvarEndScreenHold, 60.0);
+    g_EndScreenOpenedAt = GetEngineTime();
+    g_EndScreenUserId[merc] = GetClientUserId(merc);
+    AssertTrue("open end screen", IsRenownEndScreenOpen(merc));
+    AssertTrue("an open end screen holds the map", RenownEndScreensHoldMap());
+
+    // The slot passes to someone else: their screen is not the old one.
+    g_EndScreenUserId[merc] = GetClientUserId(merc) + 1;
+    AssertFalse("another user id in the slot", IsRenownEndScreenOpen(merc));
+    AssertFalse("so nothing holds the map", RenownEndScreensHoldMap());
+
+    g_EndScreenUserId[merc] = GetClientUserId(merc);
+    g_EndScreenOpenedAt = GetEngineTime() - 61.0;
+    AssertFalse("the hold runs out", RenownEndScreensHoldMap());
+
+    // Closing the window clears it.
+    g_EndScreenOpenedAt = GetEngineTime();
+    OnRenownMotdClosed(merc, "closed_htmlpage", 0);
+    AssertFalse("closed end screen", IsRenownEndScreenOpen(merc));
+    AssertFalse("a closed end screen releases the map", RenownEndScreensHoldMap());
+
+    KickClient(merc);
+    SetConVarString(g_CvarPublicMotdUrl, savedSite);
+    SetConVarFloat(g_CvarEndScreenHold, savedHold);
+    ResetRenownEndScreen();
+}

@@ -1,0 +1,163 @@
+// The site's public address and words, for metadata, share cards, the
+// sitemap and structured data. NEXT_PUBLIC_SITE_URL overrides the address on
+// a staging host; production is renown.tf.
+
+import { PLAYLISTS } from "@renown/game-data";
+
+export const SITE_URL = (
+	process.env.NEXT_PUBLIC_SITE_URL ?? "https://renown.tf"
+).replace(/\/$/, "");
+
+/**
+ * The field manual (apps/fumadocs), served on its own host like Ryu's and
+ * Alchemy's docs. renown.tf/docs redirects there (next.config.ts).
+ */
+export const DOCS_URL = (
+	process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.renown.tf"
+).replace(/\/$/, "");
+
+/** An absolute address for a page of the field manual, such as "/docs/contracts". */
+export function docsUrl(path = "/docs"): string {
+	return `${DOCS_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+export const SITE_NAME = "Renown";
+
+export const SITE_TAGLINE = "Co-op Mann vs. Machine for Team Fortress 2";
+
+const NUMBER_WORDS = [
+	"no",
+	"one",
+	"two",
+	"three",
+	"four",
+	"five",
+	"six",
+	"seven",
+	"eight",
+	"nine",
+	"ten",
+	"eleven",
+	"twelve",
+];
+
+/** How many playlists run, as a word ("eight"), so no page's words fall
+ *  behind game-data when a playlist is added. */
+export const PLAYLIST_COUNT_WORD =
+	NUMBER_WORDS[PLAYLISTS.length] ?? String(PLAYLISTS.length);
+
+/** Every playlist by name, "Missions, Expeditions, ... and Gauntlet". */
+export function playlistNames(joiner: "and" | "or" = "and"): string {
+	const labels = PLAYLISTS.map((playlist) => playlist.label);
+	return labels.length < 2
+		? (labels[0] ?? "")
+		: `${labels.slice(0, -1).join(", ")} ${joiner} ${labels.at(-1)}`;
+}
+
+/** "Eight" for the start of a sentence. */
+export function capitalized(word: string): string {
+	return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+export const SITE_DESCRIPTION = `Co-op MvM for Team Fortress 2 with seasons, contracts and leaderboards. ${capitalized(PLAYLIST_COUNT_WORD)} playlists on one schedule: ${playlistNames()}.`;
+
+export const SITE_KEYWORDS = [
+	"Team Fortress 2",
+	"TF2",
+	"Mann vs. Machine",
+	"MvM",
+	"TF2 MvM servers",
+	"co-op",
+	"TF2 community servers",
+	"MvM leaderboards",
+	"TF2 speedrun",
+	"Renown",
+];
+
+/** An absolute address for a path on the site. */
+export function siteUrl(path = "/"): string {
+	return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/** The stock maps with a photo in public/assets/maps, for share cards. */
+const MAP_PHOTOS = new Set([
+	"cp_badlands",
+	"cp_foundry",
+	"ctf_2fort",
+	"koth_viaduct",
+	"mvm_bigrock",
+	"mvm_coaltown",
+	"mvm_decoy",
+	"mvm_ghost_town",
+	"mvm_mannhattan",
+	"mvm_mannworks",
+	"mvm_rottenburg",
+	"pl_upward",
+]);
+
+/** A map's photo for a share card, or undefined for the stock wall. */
+export function mapPhoto(mapId: string | null | undefined): string | undefined {
+	return mapId && MAP_PHOTOS.has(mapId)
+		? `/assets/maps/${mapId}.png`
+		: undefined;
+}
+
+export interface PageMetaInput {
+	description: string;
+	/**
+	 * False for a page with its own opengraph-image file. Next only uses that
+	 * file when the metadata leaves openGraph.images unset, and a page that
+	 * sets openGraph without images loses the site's card, so every other
+	 * page names the site's card.
+	 */
+	siteCard?: boolean;
+	/** The preview title, when it should differ from "<title> | Renown". */
+	shareTitle?: string;
+	/** Keep crawlers off a page, such as a private or empty one. */
+	noIndex?: boolean;
+	path: string;
+	title: string;
+}
+
+/**
+ * A page's title, description, canonical address and the words its link
+ * preview shows. The picture comes from the page's own opengraph-image file,
+ * or the site's, so it is not set here.
+ */
+export function pageMeta(input: PageMetaInput) {
+	const shareTitle = input.shareTitle ?? `${input.title} | ${SITE_NAME}`;
+	const card =
+		input.siteCard === false
+			? {}
+			: {
+					images: [
+						{
+							alt: `${SITE_NAME}: ${SITE_TAGLINE}`,
+							height: 630,
+							url: "/opengraph-image",
+							width: 1200,
+						},
+					],
+				};
+	return {
+		alternates: { canonical: input.path },
+		description: input.description,
+		openGraph: {
+			description: input.description,
+			locale: "en_US",
+			...card,
+			siteName: SITE_NAME,
+			title: shareTitle,
+			type: "website" as const,
+			url: input.path,
+		},
+		...(input.noIndex ? { robots: { follow: true, index: false } } : {}),
+		title: input.title,
+		twitter: {
+			card: "summary_large_image" as const,
+			description: input.description,
+			...card,
+			title: shareTitle,
+		},
+	};
+}

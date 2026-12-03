@@ -1,0 +1,429 @@
+/* ==========================================================================
+ * Attack on Teufort minisite: the tour. Five stops down a dashed route that
+ * draws itself as you scroll, with the MvM bomb riding its tip, "watch out
+ * for" panels and the torn note about mercs on BLU.
+ * ========================================================================== */
+
+.aot-tour {
+	position: relative;
+	max-width: 1140px;
+	padding: 0 1.2rem;
+	margin: clamp(3rem, 8vw, 6rem) auto 0;
+}
+
+.aot-tour__intro {
+	display: grid;
+	gap: 0.3rem;
+	justify-items: center;
+	max-width: 44rem;
+	margin: 0 auto clamp(3rem, 7vw, 5rem);
+	text-align: center;
+}
+
+.aot-tour__sub {
+	padding: 0.15rem 0.8rem 0.05rem;
+	margin-top: -0.2rem;
+	font-family: var(--aot-display);
+	font-size: clamp(1.2rem, 2.6vw, 1.7rem);
+	color: #f6ecd2;
+	background: var(--aot-blu);
+	border-radius: 6px;
+	box-shadow: 0 4px 0 var(--aot-blu-dark);
+	rotate: 2deg;
+}
+
+.aot-tour__lede {
+	margin-top: 1.3rem;
+	font-size: clamp(1rem, 1.7vw, 1.12rem);
+	color: var(--aot-ink-soft);
+}
+
+.aot-tour__route-wrap {
+	view-timeline: --aot-route;
+	position: relative;
+	display: grid;
+	gap: clamp(3.5rem, 8vw, 6rem);
+	padding-bottom: 2rem;
+}
+
+/* The dashed route down the middle. */
+.aot-tour__route {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	width: 4px;
+	background: repeating-linear-gradient(
+		var(--aot-route) 0 14px,
+		transparent 14px 26px
+	);
+	border-radius: 4px;
+	translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	@supports ((animation-timeline: view()) and (animation-range: entry)) {
+		.aot-tour__route {
+			animation: aot-draw linear both;
+			animation-timeline: --aot-route;
+			/* Keeps the drawn tip at 60% of the window's height. */
+			animation-range: cover 40vh cover calc(100% - 60vh);
+		}
+
+		/* The bomb's light burns from orange to red as it nears the end. */
+		.aot-tour__bomb-light {
+			animation: aot-fuse linear both;
+			animation-timeline: --aot-route;
+			animation-range: cover 40vh cover calc(100% - 60vh);
+		}
+	}
+}
+
+.aot-tour__bomb-track {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	z-index: 2;
+	width: 0;
+}
+
+.aot-tour__bomb {
+	position: sticky;
+	top: calc(60vh - 26px);
+	display: block;
+	width: 52px;
+	height: 52px;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45));
+	translate: -50% 0;
+}
+
+@keyframes aot-fuse {
+	to {
+		fill: #c4433f;
+	}
+}
+
+@keyframes aot-draw {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+.aot-tour__leg {
+	position: relative;
+	display: grid;
+	gap: clamp(2.5rem, 6vw, 4rem);
+}
+
+/* ---------- A stop ---------- */
+
+.aot-stop {
+	position: relative;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: clamp(2rem, 6vw, 5rem);
+	align-items: center;
+	scroll-margin-top: 2rem;
+}
+
+.aot-stop__frame {
+	position: relative;
+	z-index: 1;
+	padding: 9px;
+	background: var(--aot-paper);
+	border-radius: 12px;
+	box-shadow: 0 9px 0 rgba(0, 0, 0, 0.4);
+	rotate: -2.2deg;
+}
+
+.aot-stop[data-side="right"] .aot-stop__frame {
+	order: 2;
+}
+
+.aot-stop[data-side="right"] .aot-stop__frame {
+	rotate: 1.8deg;
+}
+
+.aot-stop__zoom {
+	position: relative;
+	display: block;
+	width: 100%;
+	padding: 0;
+	overflow: hidden;
+	cursor: zoom-in;
+	background: none;
+	border: 0;
+	border-radius: 7px;
+}
+
+.aot-stop__photo {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	object-position: var(--focus, 50% 50%);
+}
+
+.aot-stop__zoom:hover .aot-stop__photo {
+	scale: 1.04;
+}
+
+.aot-stop__expand {
+	position: absolute;
+	right: 0.7rem;
+	bottom: 0.7rem;
+	width: 2rem;
+	height: 2rem;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.6));
+	fill: none;
+	stroke: #f6ecd2;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+}
+
+.aot-stop__text {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	gap: 0.6rem;
+	padding: 1.2rem 1.4rem 1.4rem;
+	background: var(--aot-bg);
+	border-radius: 12px;
+}
+
+.aot-stop__title {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	align-items: center;
+	font-family: var(--aot-display);
+	font-size: clamp(2.3rem, 4.6vw, 3.5rem);
+	font-weight: 400;
+	line-height: 1;
+}
+
+.aot-stop__num {
+	display: grid;
+	place-items: center;
+	width: 1.15em;
+	aspect-ratio: 1;
+	font-size: 0.8em;
+	color: #12222b;
+	background: var(--aot-cyan);
+	border-radius: 50%;
+	box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+.aot-stop__mode {
+	padding: 0.3em 0.5em 0.2em;
+	font-size: 0.36em;
+	color: #f6ecd2;
+	letter-spacing: 0.04em;
+	background: var(--aot-red);
+	border-radius: 6px;
+}
+
+.aot-stop__mode[data-mode="CP"] {
+	background: var(--aot-blu);
+}
+
+.aot-stop__mode[data-mode="KOTH"] {
+	background: #8a6a2c;
+}
+
+.aot-stop__mode[data-mode="PL"] {
+	color: #1b1310;
+	background: var(--aot-orange);
+}
+
+.aot-stop__lead {
+	font-family: var(--aot-label);
+	font-size: 1.1rem;
+	color: var(--aot-orange);
+}
+
+.aot-stop__body {
+	color: var(--aot-ink-soft);
+}
+
+.aot-stop__notes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0.3rem 0 0;
+}
+
+.aot-stop__notes div {
+	display: flex;
+	gap: 0.45rem;
+	padding: 0.35rem 0.7rem;
+	font-size: 0.85rem;
+	background: var(--aot-bg-2);
+	border-radius: 999px;
+}
+
+.aot-stop__notes dt {
+	color: var(--aot-ink-soft);
+}
+
+.aot-stop__notes dd {
+	margin: 0;
+	font-weight: 700;
+	color: var(--aot-ink);
+}
+
+/* The big photo: a modal dialog, centred by the browser in the top layer. */
+.aot-pop {
+	width: min(1200px, 94vw);
+	max-height: 94dvh;
+	padding: 10px;
+	/* The site reset zeroes margins; the browser centres a modal with auto. */
+	margin: auto;
+	color: #2a2421;
+	background: #f6ecd2;
+	border: 0;
+	border-radius: 14px;
+	box-shadow: 0 12px 0 rgba(0, 0, 0, 0.5);
+}
+
+.aot-pop[open] {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 8px 1rem;
+	align-items: center;
+}
+
+.aot-pop:modal {
+	overscroll-behavior: contain;
+}
+
+.aot-pop::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+	background: rgba(8, 11, 15, 0.82);
+}
+
+.aot-pop__title {
+	padding-left: 0.4rem;
+	font-family: var(--aot-display);
+	font-size: 1.5rem;
+	line-height: 1;
+}
+
+.aot-pop img {
+	display: block;
+	grid-column: 1 / -1;
+	width: 100%;
+	height: auto;
+	border-radius: 8px;
+}
+
+.aot-pop__close {
+	min-height: 2.75rem;
+	padding: 0.4rem 1rem;
+	font-family: var(--aot-display);
+	font-size: 1.1rem;
+	color: #f6ecd2;
+	cursor: pointer;
+	background: #2a2421;
+	border: 0;
+	border-radius: 9px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.aot-stop__photo {
+		transition: scale 0.4s ease;
+	}
+
+	/* In and out of the top layer: fade and settle, then hand back. */
+	.aot-pop,
+	.aot-pop::backdrop {
+		opacity: 0;
+		transition:
+			opacity 0.25s ease-out,
+			scale 0.25s ease-out,
+			overlay 0.25s allow-discrete,
+			display 0.25s allow-discrete;
+	}
+
+	.aot-pop {
+		scale: 0.94;
+	}
+
+	.aot-pop[open],
+	.aot-pop[open]::backdrop {
+		opacity: 1;
+		scale: 1;
+	}
+
+	@starting-style {
+		.aot-pop[open],
+		.aot-pop[open]::backdrop {
+			opacity: 0;
+		}
+
+		.aot-pop[open] {
+			scale: 0.94;
+		}
+	}
+}
+
+/* ---------- Scroll moments ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+	@supports ((animation-timeline: view()) and (animation-range: entry)) {
+		.aot-stop__frame,
+		.aot-look,
+		.aot-note {
+			animation: aot-arrive both ease-out;
+			animation-timeline: view();
+			animation-range: entry 0% entry 70%;
+		}
+	}
+}
+
+@keyframes aot-arrive {
+	from {
+		opacity: 0;
+		translate: 0 3rem;
+		rotate: 0deg;
+	}
+}
+
+/* ---------- Narrow ---------- */
+
+@media (max-width: 860px) {
+	.aot-tour__route,
+	.aot-tour__bomb-track {
+		left: 1.5rem;
+	}
+
+	/* Under the cards here, so it never covers a stop's words or bars. */
+	.aot-tour__bomb-track {
+		z-index: 0;
+	}
+
+	.aot-tour__bomb {
+		width: 40px;
+		height: 40px;
+	}
+
+	.aot-stop {
+		grid-template-columns: 1fr;
+		gap: 1.2rem;
+	}
+
+	.aot-stop[data-side="right"] .aot-stop__frame {
+		order: 0;
+	}
+
+	.aot-stop__text {
+		padding: 1rem 1.1rem 1.2rem;
+	}
+}

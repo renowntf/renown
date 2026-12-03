@@ -1,0 +1,33 @@
+/* ---------- The app: a dark wall, lamp-lit from the top. No ruled lines. ---------- */
+
+.rn-app {
+	min-height: 100svh;
+	overflow-x: clip;
+	font-family: var(--rn-text);
+	font-size: 15px;
+	line-height: 1.55;
+	color: var(--rn-cream);
+	background:
+		var(--rn-grain),
+		radial-gradient(
+			110% 620px at 50% 0,
+			rgba(196, 122, 66, 0.13),
+			rgba(196, 122, 66, 0) 72%
+		),
+		linear-gradient(#2c2520, #201a17);
+}
+
+/* Zero weight on purpose: a part that names its own font (.rn-btn, .rn-row)
+ * must win over this reset. With weight, every <button> fell back to Verdana. */
+:where(.rn-app button) {
+	font-family: inherit;
+}
+
+.rn-app :focus-visible {
+	outline: 3px solid var(--rn-blu);
+	outline-offset: 3px;
+}
+
+.rn-app img {
+	max-width: none;
+}

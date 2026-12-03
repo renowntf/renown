@@ -12,8 +12,14 @@ import type {
 	LiveMatchPlayer,
 	TfClassId,
 } from "@renown/game-data";
-import { isPlaylistId, TF_CLASS_IDS } from "@renown/game-data";
+import {
+	isPlaylistId,
+	isServerLocationId,
+	TF_CLASS_IDS,
+} from "@renown/game-data";
 import { useEffect, useState } from "react";
+
+import { filledText, isRecord } from "@/lib/api-read";
 
 /** How often to ask while a match is on, and while waiting for one to start. */
 const LIVE_POLL_MS = 5000;
@@ -24,31 +30,23 @@ export const LIVE_LOST_AFTER_MS = 30_000;
 
 const PHASES: readonly LiveMatchPhase[] = ["setup", "wave", "won", "lost"];
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function count(value: unknown): number {
 	return typeof value === "number" && Number.isFinite(value)
 		? Math.max(0, Math.trunc(value))
 		: 0;
 }
 
-function text(value: unknown): string | null {
-	return typeof value === "string" && value.trim() ? value : null;
-}
-
 function parsePlayer(value: unknown, index: number): LiveMatchPlayer | null {
 	if (!isRecord(value)) {
 		return null;
 	}
-	const displayName = text(value.displayName);
+	const displayName = filledText(value.displayName);
 	if (!displayName) {
 		return null;
 	}
 	return {
 		alive: value.alive !== false,
-		avatarUrl: text(value.avatarUrl),
+		avatarUrl: filledText(value.avatarUrl),
 		classId: TF_CLASS_IDS.includes(value.classId as TfClassId)
 			? (value.classId as TfClassId)
 			: null,
@@ -56,8 +54,16 @@ function parsePlayer(value: unknown, index: number): LiveMatchPlayer | null {
 		damage: count(value.damage),
 		displayName,
 		healing: count(value.healing),
-		id: text(value.id) ?? `${index}:${displayName}`,
+		id: filledText(value.id) ?? `${index}:${displayName}`,
 		isYou: value.isYou === true,
+		// TF2 shows ping up to 999; anything past that is a broken report.
+		ping:
+			typeof value.ping === "number" &&
+			Number.isFinite(value.ping) &&
+			value.ping >= 0 &&
+			value.ping < 1000
+				? Math.round(value.ping)
+				: null,
 		seasonLevel:
 			typeof value.seasonLevel === "number" ? count(value.seasonLevel) : null,
 		support: count(value.support),
@@ -69,7 +75,7 @@ function parseContract(value: unknown): LiveMatchContract | null {
 	if (!isRecord(value)) {
 		return null;
 	}
-	const id = text(value.id);
+	const id = filledText(value.id);
 	if (!id) {
 		return null;
 	}
@@ -86,7 +92,7 @@ function parseExtraction(value: unknown): LiveMatchExtraction | null {
 	if (!isRecord(value)) {
 		return null;
 	}
-	const closesAt = text(value.closesAt);
+	const closesAt = filledText(value.closesAt);
 	const open =
 		value.open === true &&
 		closesAt !== null &&
@@ -104,9 +110,9 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 	if (!isRecord(match)) {
 		return null;
 	}
-	const mapId = text(match.mapId);
-	const startedAt = text(match.startedAt);
-	const updatedAt = text(match.updatedAt);
+	const mapId = filledText(match.mapId);
+	const startedAt = filledText(match.startedAt);
+	const updatedAt = filledText(match.updatedAt);
 	if (
 		!(mapId && startedAt && updatedAt && Array.isArray(match.players)) ||
 		Number.isNaN(Date.parse(startedAt)) ||
@@ -121,33 +127,40 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 	const mode =
 		match.mode === "expedition" || match.mode === "aot" ? match.mode : "rift";
 	return {
-		connectAddress: text(match.connectAddress),
+		connectAddress: filledText(match.connectAddress),
 		contracts: Array.isArray(match.contracts)
 			? match.contracts.flatMap((contract) => {
 					const parsed = parseContract(contract);
 					return parsed ? [parsed] : [];
 				})
 			: [],
-		difficulty: text(match.difficulty),
+		difficulty: filledText(match.difficulty),
 		ducksEarned: count(match.ducksEarned),
 		extraction: parseExtraction(match.extraction),
 		haul: count(match.haul),
+		location: isServerLocationId(match.location) ? match.location : null,
 		mapId,
 		maxPlayers: Math.max(players.length, count(match.maxPlayers)),
-		missionTitle: text(match.missionTitle) ?? "",
+		missionTitle: filledText(match.missionTitle) ?? "",
 		mode,
 		phase: PHASES.includes(match.phase as LiveMatchPhase)
 			? (match.phase as LiveMatchPhase)
 			: "wave",
+		pingUrl: filledText(match.pingUrl),
 		players,
 		playlistId: isPlaylistId(match.playlistId) ? match.playlistId : null,
 		robotsLeft:
 			typeof match.robotsLeft === "number" ? count(match.robotsLeft) : null,
 		robotsTotal:
 			typeof match.robotsTotal === "number" ? count(match.robotsTotal) : null,
-		serverId: text(match.serverId) ?? "",
-		serverLabel: text(match.serverLabel) ?? "",
+		serverId: filledText(match.serverId) ?? "",
+		serverLabel: filledText(match.serverLabel) ?? "",
 		startedAt,
+		// Expeditions: shown instead of the wave (expeditions.ts).
+		threat:
+			typeof match.threat === "number" && match.threat >= 1
+				? count(match.threat)
+				: null,
 		updatedAt,
 		wave: Math.max(1, count(match.wave)),
 		waveStars: Array.isArray(match.waveStars)

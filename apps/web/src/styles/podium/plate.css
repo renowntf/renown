@@ -1,0 +1,186 @@
+/* ---------- The plate ---------- */
+
+.pd__card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+	padding: 16px 12px 14px;
+	margin: 0 4px 12px;
+	color: var(--rn-ink);
+	text-align: center;
+	text-decoration: none;
+	background: var(--rn-fill-tan-soft);
+	border-radius: 12px;
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.pd__spot[data-place="1"] .pd__card {
+	padding: 20px 14px 16px;
+}
+
+a.pd__card:hover {
+	filter: brightness(1.06);
+}
+
+a.pd__card:focus-visible {
+	outline: 3px solid var(--rn-cream);
+	outline-offset: 3px;
+}
+
+.pd__spot[data-you] .pd__card {
+	box-shadow:
+		inset 0 0 0 3px var(--rn-red),
+		var(--rn-bevel),
+		var(--rn-drop);
+}
+
+.pd__you {
+	position: absolute;
+	top: -10px;
+	right: 10px;
+	padding: 4px 9px 2px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red);
+	border-radius: 3px;
+	box-shadow: var(--rn-drop-3-50);
+	rotate: -4deg;
+}
+
+/* Avatar in a metal frame, or an initials plate when there is none. */
+.pd__face {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 66px;
+	height: 66px;
+	padding: 4px;
+	overflow: hidden;
+	background: linear-gradient(var(--pd-hi), var(--pd-lo));
+	border-radius: 8px;
+	box-shadow: var(--rn-drop-3-40);
+}
+
+.pd__spot[data-place="1"] .pd__face {
+	width: 82px;
+	height: 82px;
+}
+
+.pd__face img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 5px;
+}
+
+.pd__face--plate {
+	padding: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	line-height: 1;
+	color: var(--rn-cream);
+	background: #3d3632;
+	box-shadow:
+		inset 0 0 0 4px var(--pd-lo),
+		inset 0 7px 0 rgba(255, 255, 255, 0.07),
+		var(--rn-drop-3-40);
+}
+
+.pd__spot[data-place="1"] .pd__face--plate {
+	font-size: 34px;
+}
+
+.pd__who {
+	display: grid;
+	gap: 5px;
+	width: 100%;
+	min-width: 0;
+}
+
+.pd__name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	line-height: 1.05;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.pd__spot[data-place="1"] .pd__name {
+	font-size: 24px;
+}
+
+.pd__name a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.pd__name a:hover {
+	text-decoration: underline;
+}
+
+.pd__name em {
+	font-family: var(--rn-label);
+	font-size: 0.7em;
+	font-style: normal;
+	color: var(--rn-ink-soft);
+}
+
+.pd__detail {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	white-space: nowrap;
+}
+
+.pd__value {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 6px;
+	align-items: baseline;
+	justify-content: center;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	color: var(--rn-ink);
+}
+
+.pd__spot[data-place="1"] .pd__value {
+	font-size: 34px;
+	color: #7a5310;
+}
+
+.pd__value small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pd__value a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.pd__value a:hover {
+	text-decoration: underline;
+}
+
+.pd__value .rc-time__ms {
+	font-size: 0.7em;
+	opacity: 0.8;
+}

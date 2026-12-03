@@ -1,0 +1,157 @@
+/* ---------- Cards: the tan plates of the main site ---------- */
+
+[data-card][class*="bg-fd-card"] {
+	--color-fd-muted-foreground: var(--rn-ink-soft);
+	color: var(--rn-ink);
+	text-decoration: none;
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	border: 0;
+	border-radius: 2px;
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+	transition:
+		filter 90ms,
+		transform 90ms;
+}
+
+a[data-card][class*="bg-fd-card"]:hover {
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	filter: brightness(1.06);
+}
+
+a[data-card][class*="bg-fd-card"]:active {
+	transform: translateY(2px);
+}
+
+[data-card][class*="bg-fd-card"] h3 {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+[data-card][class*="bg-fd-card"] p {
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+[data-card][class*="bg-fd-card"] > div.not-prose {
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.1);
+	border-color: rgba(42, 39, 37, 0.2);
+	border-radius: 2px;
+	box-shadow: none;
+}
+
+/* ---------- Tabs, steps ---------- */
+
+.prose div[class*="rounded-xl"][class*="bg-fd-secondary"] {
+	background: var(--rn-panel-deep);
+	border: 2px solid #0c0a09;
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+}
+
+[role="tablist"] button[role="tab"] {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+[role="tablist"] button[role="tab"][data-active] {
+	color: var(--rn-cream);
+	border-color: var(--rn-red);
+}
+
+[role="tabpanel"][class*="bg-fd-background"] {
+	background: #221c18;
+	border-radius: 0;
+}
+
+.fd-step::before {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: #fff3e2;
+	background: var(--rn-red);
+	border-radius: 2px;
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.fd-steps {
+	border-color: var(--rn-line);
+	border-inline-start-width: 2px;
+}
+
+/* ---------- Accordions, file trees, type tables ---------- */
+
+[data-orientation][class*="divide-fd-border"][class*="bg-fd-card"],
+.prose div[class*="rounded-lg"][class*="divide-y"][class*="bg-fd-card"] {
+	background: var(--rn-stripes), var(--rn-panel);
+	border: 2px solid var(--rn-panel-deep);
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+}
+
+h3.not-prose[class*="scroll-m-24"] {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+h3.not-prose[class*="scroll-m-24"] button {
+	padding: 13px 14px 10px;
+}
+
+h3.not-prose[class*="scroll-m-24"] button:hover {
+	color: #fff3e2;
+	background: rgba(235, 226, 202, 0.06);
+}
+
+.not-prose[class*="rounded-md"][class*="bg-fd-card"],
+div[class*="rounded-2xl"][class*="bg-fd-card"] {
+	background: var(--rn-stripes), var(--rn-panel-deep);
+	border: 2px solid #0c0a09;
+	border-radius: 2px;
+	box-shadow: var(--rn-drop);
+}
+
+div[class*="rounded-2xl"][class*="bg-fd-card"] > div[class*="rounded-xl"] {
+	border-radius: 2px;
+}
+
+[data-fd-search-dialog-input]:focus-visible {
+	outline: none;
+}
+
+/* ---------- TOC ---------- */
+
+#toc-title {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+#toc-title svg {
+	display: none;
+}
+
+#nd-toc a[data-active] {
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--rn-muted);
+}
+
+#nd-toc a[data-active]:hover {
+	color: var(--rn-cream);
+}
+
+#nd-toc a[data-active="true"] {
+	color: var(--rn-cream);
+}

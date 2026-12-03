@@ -1,0 +1,229 @@
+/* ---------- Also in Season 0: Ghost Town ---------- */
+
+/* The haunted map: the photo under green moonlight (TF2's Haunted quality),
+   drifting fog, and "Wave 666" stencilled in Halloween orange. */
+.s0-ghost {
+	--haunt: #38f3ab;
+	--pumpkin: #f08a24;
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	overflow: hidden;
+	color: #e9f7ef;
+	background:
+		radial-gradient(80% 60% at 85% 10%, rgba(56, 243, 171, 0.14), #0000 70%),
+		linear-gradient(160deg, #13201c, #0c1311 70%);
+	border: 2px solid rgba(56, 243, 171, 0.35);
+	border-radius: 14px;
+	box-shadow:
+		0 0 0 4px rgba(0, 0, 0, 0.35),
+		0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.s0-ghost__photo {
+	position: relative;
+	min-height: 340px;
+}
+
+.s0-ghost__photo img {
+	object-fit: cover;
+	filter: saturate(0.55) hue-rotate(40deg) brightness(0.8) contrast(1.1);
+}
+
+/* Moonlight over the town, darker toward the copy. */
+.s0-ghost__photo::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background:
+		radial-gradient(60% 50% at 30% 20%, rgba(56, 243, 171, 0.28), #0000 70%),
+		linear-gradient(90deg, #0000 55%, #0c1311 100%);
+	mix-blend-mode: normal;
+}
+
+.s0-ghost__fog {
+	position: absolute;
+	inset: auto -20% 0;
+	z-index: 1;
+	height: 45%;
+	pointer-events: none;
+	background:
+		radial-gradient(40% 60% at 20% 70%, rgba(210, 255, 236, 0.22), #0000 70%),
+		radial-gradient(45% 55% at 70% 80%, rgba(210, 255, 236, 0.18), #0000 70%);
+	filter: blur(6px);
+	animation: s0-fog 18s ease-in-out infinite alternate;
+}
+
+@keyframes s0-fog {
+	to {
+		translate: 12% 0;
+	}
+}
+
+.s0-ghost__wave {
+	position: absolute;
+	bottom: 18px;
+	left: 20px;
+	z-index: 2;
+	display: grid;
+	font-family: var(--rn-display);
+	font-size: clamp(56px, 8vw, 96px);
+	line-height: 0.85;
+	color: var(--pumpkin);
+	text-shadow:
+		0 3px 0 #3b1a05,
+		0 0 24px rgba(240, 138, 36, 0.45);
+	rotate: -4deg;
+}
+
+.s0-ghost__wave small {
+	font-size: 0.32em;
+	color: #ffd39a;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+}
+
+.s0-ghost__copy {
+	display: grid;
+	gap: 14px;
+	align-content: center;
+	padding: 30px 32px 30px 12px;
+}
+
+.s0-ghost__kicker {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--haunt);
+	text-transform: uppercase;
+}
+
+.s0-ghost h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 5vw, 64px);
+	font-weight: 400;
+	line-height: 0.9;
+	text-transform: uppercase;
+	text-shadow: 0 0 18px rgba(56, 243, 171, 0.35);
+}
+
+.s0-ghost__lead {
+	margin: 0;
+	font-family: var(--s0-text);
+	font-size: 16px;
+	line-height: 1.55;
+	color: #c6dcd2;
+}
+
+.s0-ghost__facts {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-ghost__facts li {
+	display: grid;
+	gap: 2px;
+	justify-items: center;
+	padding: 10px 6px 8px;
+	background: rgba(56, 243, 171, 0.07);
+	border: 1.5px solid rgba(56, 243, 171, 0.25);
+	border-radius: 8px;
+}
+
+.s0-ghost__facts b {
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-weight: 400;
+	line-height: 1;
+	color: #fff;
+}
+
+.s0-ghost__facts span {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: #9fc7b6;
+	text-transform: uppercase;
+}
+
+/* The robots it sends, as the wave bar shows them. */
+.s0-ghost__bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	padding: 8px;
+	margin: 0;
+	list-style: none;
+	background: rgba(0, 0, 0, 0.35);
+	border-radius: 8px;
+}
+
+.s0-ghost__bar li {
+	width: 36px;
+	height: 36px;
+	background: var(--rn-foil-blu);
+	border-radius: var(--rn-r-control);
+}
+
+.s0-ghost__bar li[data-kind="giant"],
+.s0-ghost__bar li[data-kind="boss"] {
+	background: var(--rn-foil-red);
+}
+
+.s0-ghost__bar li[data-kind="tank"] {
+	background: linear-gradient(160deg, #9b958b, #4b463f);
+}
+
+.s0-ghost__bar img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.s0-ghost__where {
+	margin: 0;
+	font-family: var(--s0-text);
+	font-size: 14px;
+	line-height: 1.5;
+	color: #9fc7b6;
+}
+
+.s0-ghost__where b {
+	color: #e9f7ef;
+}
+
+@media (max-width: 860px) {
+	.s0-ghost {
+		grid-template-columns: 1fr;
+	}
+
+	.s0-ghost__photo {
+		min-height: 240px;
+	}
+
+	.s0-ghost__photo::after {
+		background:
+			radial-gradient(60% 50% at 30% 20%, rgba(56, 243, 171, 0.28), #0000 70%),
+			linear-gradient(180deg, #0000 55%, #0c1311 100%);
+	}
+
+	.s0-ghost__copy {
+		padding: 6px 20px 26px;
+	}
+
+	.s0-ghost__facts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.s0-ghost__fog {
+		animation: none;
+	}
+}

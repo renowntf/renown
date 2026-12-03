@@ -1,0 +1,98 @@
+/* ---------- Store shelf and offers (also used by the Store screen) ---------- */
+
+.pl-shelf {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 22px;
+}
+
+.rn-offer {
+	display: grid;
+	grid-template-rows: auto auto 1fr auto;
+	grid-template-columns: minmax(0, 1fr);
+	padding: 8px 8px 0;
+	text-align: left;
+	border: 0;
+}
+
+button.rn-offer {
+	cursor: pointer;
+	transition: transform 180ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+button.rn-offer:hover {
+	transform: translateY(-5px) rotate(-0.6deg);
+}
+
+.rn-offer__art {
+	display: grid;
+	place-items: center;
+	height: 150px;
+	background:
+		radial-gradient(rgba(42, 39, 37, 0.16) 1.3px, transparent 1.6px) 0 0 / 9px
+		9px,
+		linear-gradient(#d9cdae, #c5b894);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}
+
+.rn-app .rn-offer__art img {
+	width: auto;
+	max-width: 80%;
+	height: 112px;
+	object-fit: contain;
+	filter: drop-shadow(4px 5px 0 rgba(42, 30, 14, 0.3));
+}
+
+.rn-offer__art .rn-coin {
+	width: 84px;
+	height: 84px;
+}
+
+.rn-offer__name {
+	display: block;
+	padding: 13px 8px 0;
+	font-family: var(--rn-display);
+	font-size: 23px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rn-offer__name small {
+	display: block;
+	margin-top: 5px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+}
+
+.rn-offer__text {
+	padding: 9px 8px 0;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+}
+
+.rn-offer__stub {
+	display: flex;
+	grid-row: 4;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 11px 8px 10px;
+	margin-top: 13px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	border-top: 2px dashed rgba(42, 39, 37, 0.4);
+}
+
+.rn-offer__stub b {
+	font-family: var(--rn-display);
+	font-size: 25px;
+	font-weight: 400;
+	color: var(--rn-ink);
+}

@@ -1,0 +1,178 @@
+/* ---------- A robot's file ---------- */
+
+.rb-veil,
+.rn-app.rb-veil {
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	display: grid;
+	place-items: center;
+	min-height: 0;
+	padding: 24px;
+	overflow: hidden;
+	background: none;
+}
+
+.rb-veil__shade {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	cursor: pointer;
+	background: rgba(24, 21, 19, 0.7);
+	border: 0;
+	animation: rb-fade 0.2s ease-out;
+}
+
+.rb-file {
+	position: relative;
+	display: grid;
+	/* A fixed height: the file scrolls inside, the stage keeps its size. */
+	grid-template-rows: minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	width: min(1000px, 100%);
+	height: min(640px, calc(100dvh - 48px));
+	overflow: hidden;
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	border-radius: 14px;
+	box-shadow:
+		0 0 0 3px var(--rn-ink),
+		0 18px 0 -6px rgba(0, 0, 0, 0.35),
+		0 30px 60px rgba(0, 0, 0, 0.45);
+	animation: rb-rise 0.32s cubic-bezier(0.25, 1.4, 0.5, 1);
+}
+
+@keyframes rb-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes rb-rise {
+	from {
+		opacity: 0;
+		transform: translateY(24px) rotate(-1deg) scale(0.97);
+	}
+}
+
+/* The left page: Gray Mann's assembly bay. BLU light, a blueprint grid, a
+   plinth with a hazard stripe, the robot turning on it. */
+.rb-file__stage {
+	position: relative;
+	min-height: 0;
+	overflow: hidden;
+	background:
+		radial-gradient(70% 60% at 50% 38%, rgba(158, 205, 232, 0.55), #0000 70%),
+		linear-gradient(180deg, #4d7891 0%, #2c4b5e 62%, #1d3240 100%);
+}
+
+.rb-file[data-kind="giant"] .rb-file__stage,
+.rb-file[data-kind="boss"] .rb-file__stage {
+	background:
+		radial-gradient(70% 60% at 50% 38%, rgba(255, 178, 150, 0.5), #0000 70%),
+		linear-gradient(180deg, #8e3b32 0%, #5c2420 62%, #3a1614 100%);
+}
+
+.rb-file[data-seen="false"] .rb-file__stage {
+	filter: saturate(0.35);
+}
+
+.rb-file__grid {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.08) 1px, #0000 1px) 0 0 / 28px 28px,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, #0000 1px) 0 0 / 28px
+		28px;
+	-webkit-mask: linear-gradient(#000 30%, #0000 85%);
+	mask: linear-gradient(#000 30%, #0000 85%);
+}
+
+.rb-file__plinth {
+	position: absolute;
+	right: 14%;
+	bottom: 30px;
+	left: 14%;
+	height: 46px;
+	pointer-events: none;
+	background:
+		repeating-linear-gradient(135deg, #e7b53b 0 12px, var(--rn-ink) 12px 24px)
+		bottom / 100% 9px no-repeat,
+		radial-gradient(closest-side, rgba(0, 0, 0, 0.5), #0000) center 30% / 100%
+		70% no-repeat;
+	border-radius: 0 0 6px 6px;
+}
+
+.rb-stage {
+	position: absolute;
+	inset: 0 0 34px;
+	display: block;
+}
+
+.rb-stage__canvas {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	touch-action: pan-y;
+	cursor: grab;
+	opacity: 0;
+	transition: opacity 0.4s ease;
+}
+
+.rb-stage__canvas:active {
+	cursor: grabbing;
+}
+
+.rb-stage.is-ready .rb-stage__canvas {
+	opacity: 1;
+}
+
+.rb-stage.is-failed .rb-stage__canvas {
+	display: none;
+}
+
+.rn-app .rb-stage .rb-stage__fallback {
+	position: absolute;
+	top: 46%;
+	left: 50%;
+	width: 128px;
+	height: auto;
+	transform: translate(-50%, -50%);
+	transition: opacity 0.3s ease;
+}
+
+.rn-app .rb-stage.is-ready .rb-stage__fallback {
+	opacity: 0;
+}
+
+.rb-file__number {
+	position: absolute;
+	top: 16px;
+	left: 20px;
+	z-index: 2;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	line-height: 1;
+	color: rgba(255, 255, 255, 0.92);
+	text-shadow: var(--rn-drop-3-35);
+}
+
+.rb-file__drag {
+	position: absolute;
+	bottom: 8px;
+	left: 50%;
+	z-index: 2;
+	padding: 5px 11px 3px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	pointer-events: none;
+	background: rgba(24, 21, 19, 0.55);
+	border-radius: 999px;
+	translate: -50% 0;
+}

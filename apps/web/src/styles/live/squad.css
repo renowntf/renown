@@ -1,0 +1,215 @@
+/* ---------- Body ---------- */
+
+.lv-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(380px, 430px);
+	gap: 40px;
+	align-items: start;
+	padding-top: 40px;
+}
+
+/* ---------- Squad ---------- */
+
+.lv-cols {
+	display: grid;
+	grid-template-columns: repeat(5, var(--lv-col));
+	justify-content: end;
+	padding-right: 30px;
+	margin: -4px 0 8px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-align: right;
+	text-transform: uppercase;
+}
+
+.lv-roster {
+	gap: 12px;
+}
+
+.lv-merc {
+	gap: 12px;
+	width: auto;
+	min-height: 62px;
+	padding-left: 82px;
+	margin-left: 18px;
+}
+
+/* The class coin hangs on the round end of the tag. */
+.lv-merc__class {
+	position: absolute;
+	top: 50%;
+	left: -22px;
+	display: grid;
+	place-items: center;
+	width: 100px;
+	height: 75px;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45));
+	translate: 0 -50%;
+	transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.lv-merc__class img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.lv-merc__class i {
+	display: grid;
+	place-items: center;
+	width: 60px;
+	height: 60px;
+	padding-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-style: normal;
+	line-height: 1;
+	color: var(--rn-cream);
+	background: #3d3632;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 4px #26211e;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.lv-merc:hover .lv-merc__class {
+		transform: translateY(-3px) rotate(-9deg) scale(1.16);
+	}
+}
+
+.lv-merc__face {
+	flex: none;
+	width: 36px;
+	height: 36px;
+	object-fit: cover;
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-label);
+}
+
+.lv-merc .rn-row__name {
+	white-space: nowrap;
+}
+
+/* A merc who is down gets stamped across the coin. */
+.lv-merc > .rn-stamp {
+	position: absolute;
+	top: 50%;
+	left: -16px;
+	z-index: 1;
+	padding: 4px 7px 1px;
+	font-size: 17px;
+	background: rgba(243, 233, 207, 0.94);
+	transform: translateY(-50%) rotate(-12deg);
+}
+
+.lv-merc__stats {
+	display: grid;
+	flex: none;
+	grid-template-columns: repeat(5, var(--lv-col));
+	margin: 0;
+}
+
+.lv-merc__stats div {
+	display: grid;
+	justify-items: end;
+}
+
+/* The column names sit above the roster; each row keeps its own for readers. */
+.lv-merc__stats dt {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+.lv-merc__stats dd {
+	padding: 5px 0 2px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 23px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+/* Phones show the short form of a number, wide screens the full one. */
+.lv-short {
+	display: none;
+}
+
+/* Best on the squad in a column: struck in gold on a dark plate. */
+.lv-merc__stats .is-best dd {
+	padding: 5px 9px 2px;
+	margin-right: -9px;
+	color: var(--rn-gold);
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop-2-35);
+}
+
+.lv-merc.is-down {
+	--row-fill: linear-gradient(#b3ab9b, #8f8778);
+	color: #4a443c;
+}
+
+.lv-merc.is-down.is-on {
+	--row-fill: linear-gradient(#93504b, #6b2f2f);
+	color: #f0d9cd;
+}
+
+.lv-merc.is-down .lv-merc__class img,
+.lv-merc.is-down .lv-merc__face {
+	filter: grayscale(1) brightness(0.8);
+}
+
+.lv-seat {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 58px;
+	padding: 8px 14px 8px 30px;
+	margin-left: 18px;
+	font-family: var(--rn-label);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	border: 2px dashed var(--rn-line);
+	border-radius: 12px;
+}
+
+.lv-lineup {
+	display: flex;
+	gap: 2px;
+	align-items: center;
+	padding: 0;
+	margin: 22px 0 0 8px;
+	list-style: none;
+}
+
+.lv-lineup li {
+	position: relative;
+	width: 60px;
+}
+
+.lv-lineup img {
+	display: block;
+	width: 100%;
+	height: auto;
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.4));
+}
+
+.lv-lineup .is-missing img {
+	opacity: 0.5;
+	filter: grayscale(1) brightness(0.7);
+}
+
+.lv-lineup .rn-count {
+	position: absolute;
+	right: 2px;
+	bottom: -2px;
+}

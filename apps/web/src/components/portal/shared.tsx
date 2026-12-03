@@ -13,6 +13,12 @@ import type { CSSProperties, ReactNode } from "react";
 
 import SteamSignInButton from "../steam-sign-in-button";
 import { Medal } from "./medal";
+import {
+	ESCORT_GLYPH,
+	GAUNTLET_GLYPH,
+	INVASION_GLYPH,
+	RAID_GLYPH,
+} from "./playlist-glyphs";
 
 /** What each kind of pass reward is, in words a player knows. */
 export const PASS_KIND_NAMES: Readonly<Record<PassRewardKind, string>> = {
@@ -58,9 +64,12 @@ export const SPELLBOOK_IMAGE_URL = "/assets/tf2/spellbook.png";
 export const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits-large.png";
 export const DUCK_JOURNAL_IMAGE_URL = "/assets/tf2/duck-journal.png";
 export const AUSTRALIUM_BAR_IMAGE_URL = "/assets/tf2/australium-bar.png";
-export const ROBOT_IMAGE_URL = "/assets/tf2/character-mvm-heavy.png";
-// 3840 px wide, so the banner (115vw) stays sharp on large and high-density screens.
-export const KEY_ART_URL = "/assets/art/outpost-dusk.webp";
+/** The robot Heavy, rendered from the game model (robots/models/heavy.glb). */
+export const ROBOT_IMAGE_URL = "/assets/renown/robots/renders/heavy.webp";
+// The picture behind every screen's name and every stand-alone page: TF2's
+// own main menu from the Tough Break update (TF2 Wiki, 1820 px wide). No
+// generated painting here (owner, 1 Dec 2026: they read as AI at a glance).
+export const KEY_ART_URL = "/assets/tf2/menu/tough-break.webp";
 /** The painted Badlands under the field map, laid out like TF2's own Map of
  * Badlands. */
 export const FIELD_MAP_IMAGE_URL = "/assets/art/badlands.webp";
@@ -174,6 +183,14 @@ export function formatDuration(seconds: number): string {
 	return `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, "0")}`;
 }
 
+/** Time played, rounded: "45 min" under an hour, then whole hours. */
+export function formatHours(seconds: number): string {
+	if (seconds < 3600) {
+		return `${Math.max(0, Math.round(seconds / 60))} min`;
+	}
+	return `${Math.floor(seconds / 3600).toLocaleString("en-US")} h`;
+}
+
 export function progressPercent(value: number, max: number): number {
 	return Math.min(100, Math.round((value / Math.max(1, max)) * 100));
 }
@@ -204,12 +221,15 @@ const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 			fillRule="evenodd"
 		/>
 	),
+	escort: ESCORT_GLYPH,
 	expeditions: (
 		<>
 			<path d="M3 3.5l9 6 9-6v4.2l-9 6-9-6z" />
 			<path d="M3 10.8l9 6 9-6v4.2l-9 6-9-6z" />
 		</>
 	),
+	gauntlet: GAUNTLET_GLYPH,
+	invasion: INVASION_GLYPH,
 	lock: (
 		<path
 			clipRule="evenodd"
@@ -225,6 +245,7 @@ const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 			<path d="M20.2 1.2l.5 1.7 1.7.5-1.7.5-.5 1.7-.5-1.7-1.7-.5 1.7-.5z" />
 		</>
 	),
+	raid: RAID_GLYPH,
 	star: (
 		<path d="M12 1.8l3 6.7 7.3.8-5.5 4.9 1.6 7.2L12 17.7l-6.4 3.7 1.6-7.2L1.7 9.3 9 8.5z" />
 	),

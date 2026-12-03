@@ -1,0 +1,80 @@
+/* ---- The printed header, with the cut corner of a real punch card ---- */
+.pc-head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 16px;
+	align-items: end;
+	padding: 16px 20px 12px 34px;
+	background: var(--pc-stock);
+	border-bottom: 2px solid var(--pc-ink);
+	clip-path: polygon(28px 0, 100% 0, 100% 100%, 0 100%, 0 28px);
+}
+
+.pc-head__brand {
+	display: grid;
+	gap: 3px;
+}
+
+.pc-head__brand b {
+	justify-self: start;
+	padding: 3px 7px 1px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--pc-stock);
+	text-transform: uppercase;
+	background: var(--rn-red);
+	border-radius: var(--rn-r-label);
+}
+
+.pc-head__brand small {
+	font-family: var(--rn-label);
+	font-size: 11px;
+	line-height: 1;
+	color: var(--pc-ink);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.pc-head h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 32px;
+	font-weight: 400;
+	line-height: 0.9;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.pc-head__no {
+	display: flex;
+	gap: 14px;
+	margin: 0;
+}
+
+.pc-head__no div {
+	display: grid;
+	gap: 2px;
+	justify-items: end;
+}
+
+.pc-head__no dt {
+	font-family: var(--rn-label);
+	font-size: 10px;
+	line-height: 1;
+	color: var(--pc-ink);
+	text-transform: uppercase;
+}
+
+.pc-head__no dd {
+	min-width: 2ch;
+	padding-bottom: 1px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	text-align: right;
+	border-bottom: 1px solid var(--pc-rule);
+}

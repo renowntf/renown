@@ -1,0 +1,195 @@
+/* ---------- Rotation clears: marks by round (clear-marks.tsx) ---------- */
+
+/* One rule on every screen: green and filled is this round's clear; sepia,
+ * hollow and dashed is a clear from an earlier round, open again. */
+.cm-before,
+.fm-pin__done--before,
+.jb-band__tally i.is-before,
+.pl-next li.is-before .pl-next__done {
+	--cm-ink: #6a5132;
+	--cm-paper: #f1e5c6;
+}
+
+/* Cleared in an earlier round: an old stamp in sepia ink on a reissued
+ * contract. The mission is open again, so it must not read as done. The two
+ * words stack, so the mark fits the small photo of a phone card. */
+.cm-before {
+	position: absolute;
+	right: 6px;
+	bottom: 6px;
+	z-index: 1;
+	display: inline-flex;
+	gap: 5px;
+	align-items: center;
+	padding: 3px 7px 2px 4px;
+	font-family: var(--rn-display);
+	font-size: 11px;
+	line-height: 0.95;
+	color: var(--cm-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	pointer-events: none;
+	background: var(--cm-paper);
+	border: 2px dashed rgba(106, 81, 50, 0.85);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop-2-35);
+	transform: rotate(-5deg);
+}
+
+.cm-before__ring {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	border: 2px solid currentColor;
+	border-radius: 50%;
+}
+
+.cm-before__ring svg {
+	width: 10px;
+	height: 10px;
+	fill: currentColor;
+}
+
+.cm-before__words {
+	display: grid;
+}
+
+/* On the order sheet the map's name plate runs along the photo's foot, and
+ * the mark takes the free top left corner, on one line. */
+.cm-before--sheet {
+	top: 12px;
+	right: auto;
+	bottom: auto;
+	left: 12px;
+	gap: 7px;
+	padding: 4px 11px 2px 5px;
+	font-size: 18px;
+	line-height: 1;
+}
+
+.cm-before--sheet .cm-before__words {
+	display: inline;
+}
+
+.cm-before--sheet .cm-before__ring {
+	width: 24px;
+	height: 24px;
+}
+
+.cm-before--sheet .cm-before__ring svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* The lobby's short sheet: the round's countdown slip hangs over the photo's
+ * top right corner, so the mark stacks its words to stay clear of it. */
+.pl-sheet.is-compact .cm-before--sheet {
+	top: 9px;
+	left: 9px;
+	font-size: 15px;
+	line-height: 0.95;
+}
+
+.pl-sheet.is-compact .cm-before--sheet .cm-before__words {
+	display: grid;
+}
+
+/* A pin on the field map for a site cleared only in an earlier round: the
+ * same corner as the green tick (play.css), as a hollow sepia ring. */
+/* Either mark stays above the pin's "on" tag, which crowds it on a phone. */
+.fm-pin__done {
+	z-index: 3;
+}
+
+.fm-pin__done.fm-pin__done--before {
+	color: var(--cm-ink);
+	outline: 2px dashed var(--cm-ink);
+	outline-offset: -2px;
+	background: var(--cm-paper);
+	box-shadow: 0 2px 0 rgba(42, 30, 14, 0.45);
+}
+
+.fm-pin__done--before svg {
+	width: 13px;
+	height: 13px;
+}
+
+/* The clear XP left to earn, at the end of a card's foot line. */
+.jb-card__foot .cm-xp {
+	padding: 3px 6px 1px;
+	margin-left: auto;
+	font-size: 12px;
+}
+
+/* A box in the band's tally for a mission cleared only in an earlier round:
+ * dashed, with the ghost of a tick. */
+.jb-band__tally i.is-before {
+	position: relative;
+	background: rgba(241, 229, 198, 0.1);
+	border-color: #b39a68;
+	border-style: dashed;
+}
+
+.jb-band__tally i.is-before::after {
+	position: absolute;
+	inset: 1px;
+	content: "";
+	background: #b39a68;
+	opacity: 0.6;
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.2 16.6 4.9 12.3l-1.8 1.8 6.1 6.1L21 8.4l-1.8-1.8z'/%3E%3C/svg%3E")
+		center / contain no-repeat;
+}
+
+/* The sheet's line for the mission: earlier round and XP to earn. */
+.pl-sheet__facts .cm-fact {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+
+/* The lobby's sheet folds to a bar on a tablet and a phone (lobby-sheet.css)
+ * and drops the photo and the facts. The round's line stays, cut to one
+ * short line: it is the one that says whether the mission still pays. */
+@media (max-width: 1180px) {
+	.pl-sheet.is-compact .pl-sheet__facts:has(> :is(.is-todo, .is-cleared)) {
+		display: flex;
+		margin: 0;
+	}
+
+	.pl-sheet.is-compact .pl-sheet__facts > li:not(.is-todo, .is-cleared),
+	.pl-sheet.is-compact .cm-fact__more {
+		display: none;
+	}
+
+	.pl-sheet.is-compact .pl-sheet__facts > li {
+		padding-block: 3px 2px;
+		font-size: 15px;
+	}
+}
+
+/* Up next is a new round, so every tick there is an earlier clear. */
+.pl-next li.is-before b .pl-next__done {
+	color: var(--cm-ink);
+	outline: 1.5px dashed var(--cm-ink);
+	outline-offset: -1.5px;
+	background: none;
+	box-shadow: none;
+}
+
+.pl-next li.is-before b .pl-next__done svg {
+	width: 10px;
+	height: 10px;
+}
+
+@media (max-width: 760px) {
+	.jb-card .cm-before {
+		right: 3px;
+		bottom: 3px;
+		transform: rotate(-5deg) scale(0.86);
+		transform-origin: right bottom;
+	}
+}

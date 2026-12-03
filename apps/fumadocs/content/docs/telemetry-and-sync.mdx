@@ -20,7 +20,7 @@ TF2 / MvM event
 
 Renown stores the MvM-supported career counters plus the run metrics needed for leaderboards:
 
-`kills`, `deaths`, `assists`, `damage`, `healing`, `buildingsBuilt`, `buildingsDestroyed`, `robotsKilled`, `giantsKilled`, `tanksDestroyed`, `sentryBustersDestroyed`, `creditsCollected`, `wavesCleared`, `revives`, `bossDamage`, `bombResets`, `headshots`, `backstabs`, `captures`, `damageTaken`, `timePlayedSeconds`, `bestWave`, `missionsCompleted`, `ducksEarned`, and the three extraction counters `extractions`, `haulBanked` and `bestHaul`.
+`kills`, `deaths`, `assists`, `damage`, `healing`, `buildingsBuilt`, `buildingsDestroyed`, `robotsKilled`, `giantsKilled`, `tanksDestroyed`, `sentryBustersDestroyed`, `creditsCollected`, `wavesCleared`, `revives`, `bossDamage`, `bombResets`, `headshots`, `backstabs`, `captures`, `damageTaken`, `timePlayedSeconds`, `bestWave`, `missionsCompleted`, `ducksEarned`, the three extraction counters `extractions`, `haulBanked` and `bestHaul`, and the three Gauntlet stats `gauntletRuns`, `gauntletBestDepth` and `perksPicked`.
 
 The API refuses a snapshot with a stat key it does not know, so the API is updated before a plugin that sends a new one.
 
@@ -68,6 +68,8 @@ Every two minutes the plugin sends a strict JSON snapshot to `POST /api/renown/s
 - completed wave and Mission records used by the public leaderboards.
 
 The separate server heartbeat runs every 30 seconds and advertises each configured `renown_server_id` to the public activity list. Its `syncedAt` value is UTC so the API can apply the short freshness window consistently across server timezones. The API accepts a reset sequence after the previous heartbeat expires, so a plugin reload or server restart can recover without manual database cleanup. The comma-separated IDs in `RENOWN_SYNC_SERVER_IDS` are required when more than one game server reports to the same backend.
+
+After a run, the heartbeat can also carry `crewHeld` (up to 10 SteamID64s) and `crewHeldUntil` (UTC): the mercs of the last run whose slots the server holds, and until when. See [Lobby and queue](/docs/lobby-and-queue#staying-together). The API keeps a hold for 15 minutes at most and refuses a heartbeat with anything but Steam IDs in it.
 
 The backend rejects stale sequences, invalid map/mode pairs, unknown contracts, impossible progress, unsafe identifiers, oversized payloads, and completed Missions that report fewer than eight waves. It then writes short-lived activity heartbeats and durable leaderboard entries.
 
@@ -125,3 +127,11 @@ The site reads coins with two endpoints. Both only read: a goal reached since th
 | --- | --- |
 | `GET /api/renown/achievements` | The signed-in merc's standing: per achievement its `value`, `tier` (-1 to 3), `next` goal and the date each coin was struck, plus `coins`, `coinsByTier`, `coinsTotal`, `titles`, `xpEarned` and `xpPending`. An account with no linked Steam ID has no coins. |
 | `GET /api/renown/achievements/player/{steamId}` | The same for any merc. |
+
+## End-of-match ratings
+
+Four seconds after a run ends, the game asks every merc on RED "How was that match?" with Very good, Good or Bad. `!rate` opens the menu again for 3 minutes after the run, to rate late or change the answer.
+
+- The game server posts the answer to `POST /api/renown/match-rating` (sync token, known server id, timestamp within 5 minutes) with the run id, map, mission, mode, playlist, modifiers, whether the run was won and the wave reached. One rating per merc and run is kept in `renown_match_ratings`; rating again replaces it.
+- `GET /api/renown/admin/match-ratings` (admins) answers the totals and the ratings by playlist, mission, modifier, won or lost, and day, with a score from 0 (all Bad) to 2 (all Very good), plus the latest 20.
+- A game server without the HTTP extension only logs the rating.

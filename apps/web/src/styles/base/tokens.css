@@ -1,0 +1,145 @@
+:root {
+	/* Wall and panels: dark outpost timber */
+	--rn-wall-deep: #171311;
+	--rn-wall: #26201c;
+	--rn-panel: #3a332c;
+	--rn-panel-deep: #1e1a17;
+	--rn-line: rgba(235, 226, 202, 0.18);
+
+	/* Plates and paper: TF2 menu tans */
+	--rn-cream: #ebe2ca;
+	--rn-paper: #f3e9cf;
+	--rn-paper-low: #e0d5b8;
+	--rn-tan: #c5bba5;
+	--rn-tan-dark: #9a9080;
+	--rn-ink: #2a2725;
+	--rn-ink-soft: #5d554a;
+	--rn-muted: #b9ae99;
+
+	/* Teams. RED = selected and live. BLU = Steam and links. */
+	--rn-red: #b8383b;
+	--rn-red-dark: #7e2527;
+	--rn-blu: #5885a2;
+	--rn-blu-dark: #395a70;
+
+	/* TF2 logo orange: the small label above a heading, and the logo. */
+	--rn-orange: #e8853d;
+
+	/* The Raid and Escort playlists: TF2's Strange orange and Unusual purple. */
+	--rn-raid: #cf6a32;
+	--rn-raid-dark: #8f4520;
+	--rn-raid-light: #e48b58;
+	--rn-escort: #8650ac;
+	--rn-escort-dark: #5b3478;
+	--rn-escort-light: #b791d6;
+
+	/* The Invasion playlist: the Reverse-Engineered Ruby's cyan. */
+	--rn-invasion: #2db9c8;
+	--rn-invasion-dark: #1c7a85;
+	--rn-invasion-light: #7fdbe4;
+
+	/* The Gauntlet playlist: TF2's Haunted quality green. */
+	--rn-gauntlet: #38f3ab;
+	--rn-gauntlet-dark: #1b8a60;
+	--rn-gauntlet-light: #9af9d4;
+
+	/* Renown's own colour: Australium. XP, rank, bonus stamps. Nothing else. */
+	--rn-gold: #e7b53b;
+	--rn-gold-dark: #a97a1f;
+
+	/* Go: the one green button per screen (Play, Buy). */
+	--rn-green: #7fa645;
+	--rn-green-dark: #4c6b22;
+
+	/* Emblem coin, from the TF2 class emblems. */
+	--rn-coin: #c9733b;
+	--rn-coin-ring: #a85a2c;
+	--rn-coin-glyph: #8a2a25;
+
+	/* TF2 item qualities: item names only. */
+	--q-normal: #b2b2b2;
+	--q-unique: #ffd700;
+	--q-strange: #cf6a32;
+	--q-unusual: #a66bd0;
+	--q-genuine: #6f9a78;
+	--q-haunted: #38f3ab;
+
+	--rn-display: "TF2 Build", "Arial Narrow", sans-serif;
+	--rn-label: "TF2 Secondary", "TF2 Build", sans-serif;
+	--rn-text: Verdana, "DejaVu Sans", Geneva, sans-serif;
+
+	/* Corners (owner, 1 Dec 2026: no hard corners). A thin bar is a pill, a
+	 * small label is softly rounded, a control (button, input, tile) a little
+	 * more, a surface (panel, card, sheet, picture) the most. */
+	--rn-r-bar: 999px;
+	--rn-r-label: 6px;
+	--rn-r-control: 9px;
+	--rn-r-surface: 12px;
+	--rn-drop: 0 4px 0 rgba(0, 0, 0, 0.5);
+	--rn-bevel:
+		inset 0 2px 0 rgba(255, 255, 255, 0.45),
+		inset 0 -3px 0 rgba(42, 39, 37, 0.22);
+	--rn-gutter: clamp(16px, 4vw, 56px);
+	--rn-stripes: repeating-linear-gradient(
+		135deg,
+		rgba(255, 255, 255, 0.035) 0 3px,
+		transparent 3px 9px
+	);
+	--rn-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.16'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+
+	/* Shared fills, shadows and lifts: one definition each, used across screens. */
+	--rn-fill-paper: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	--rn-fill-tan: linear-gradient(
+		#f1e8d0,
+		var(--rn-tan) 55%,
+		var(--rn-tan-dark)
+	);
+	--rn-fill-tan-soft: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	--rn-fill-red: linear-gradient(
+		#d95c50,
+		var(--rn-red) 50%,
+		var(--rn-red-dark)
+	);
+	--rn-fill-blu: linear-gradient(
+		#7aa5c0,
+		var(--rn-blu) 50%,
+		var(--rn-blu-dark)
+	);
+	--rn-fill-green: linear-gradient(
+		#93bd50,
+		var(--rn-green) 45%,
+		var(--rn-green-dark)
+	);
+	--rn-fill-gold: linear-gradient(#f6d264, var(--rn-gold) 50%, #cf9a2b);
+	--rn-foil-gold: linear-gradient(160deg, #f8d974, #e7b53b 55%, #c9952c);
+	--rn-foil-blu: linear-gradient(160deg, #6b93ad, #2b4556);
+	--rn-foil-red: linear-gradient(160deg, #cf5a4b, #6c1f19);
+	--rn-bevel-drop: var(--rn-bevel), var(--rn-drop-3-50);
+	--rn-panel-lift: var(--rn-inset-shine), var(--rn-drop);
+	--rn-lift-2: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
+	--rn-lift-3: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+	--rn-lift-soft: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+
+	/* Hard drops, named offset-alpha: --rn-drop-3-45 is 3px down at 45% black. */
+	--rn-drop-2-35: 0 2px 0 rgba(0, 0, 0, 0.35);
+	--rn-drop-2-45: 0 2px 0 rgba(0, 0, 0, 0.45);
+	--rn-drop-2-50: 0 2px 0 rgba(0, 0, 0, 0.5);
+	--rn-drop-3-35: 0 3px 0 rgba(0, 0, 0, 0.35);
+	--rn-drop-3-40: 0 3px 0 rgba(0, 0, 0, 0.4);
+	--rn-drop-3-45: 0 3px 0 rgba(0, 0, 0, 0.45);
+	--rn-drop-3-50: 0 3px 0 rgba(0, 0, 0, 0.5);
+	--rn-drop-4-40: 0 4px 0 rgba(0, 0, 0, 0.4);
+	--rn-drop-6-45: 0 6px 0 rgba(0, 0, 0, 0.45);
+	--rn-drop-6-50: 0 6px 0 rgba(0, 0, 0, 0.5);
+	--rn-text-drop: 2px 2px 0 rgba(0, 0, 0, 0.3);
+	--rn-inset-shade: inset 0 3px 0 rgba(0, 0, 0, 0.35);
+	--rn-inset-shine: inset 0 2px 0 rgba(255, 255, 255, 0.06);
+	--rn-inset-shine-thin: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+	/* Edges and fills that many screens repeat. */
+	--rn-edge-gold: 3px solid var(--rn-gold);
+	--rn-edge-ink: 2px solid var(--rn-ink);
+	--rn-rule-dashed: 2px dashed rgba(42, 39, 37, 0.3);
+	--rn-fill-tan-flat: linear-gradient(#f1e8d0, var(--rn-tan));
+	--rn-fill-timber: linear-gradient(#3a322b, #241f1b);
+}

@@ -1,0 +1,159 @@
+/* This week's orders: each order's progress, time left and what is at stake;
+ * a sabotage reads as a Mann Co. bulletin. */
+
+.cg-orders__list {
+	display: grid;
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cg-order {
+	display: grid;
+	gap: 8px;
+	padding: 12px 14px;
+	background: var(--rn-fill-tan-soft);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel);
+}
+
+.cg-order.is-done {
+	background: linear-gradient(#e3ecd0, #c7d6a8);
+}
+
+.cg-order.is-missed,
+.cg-order.is-void {
+	opacity: 0.7;
+}
+
+.cg-order.is-sabotage {
+	background: linear-gradient(#f1d9cf, #d9b2a4);
+}
+
+.cg-order__bulletin {
+	display: grid;
+	gap: 2px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.cg-order__bulletin b {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	font-weight: 400;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.cg-order__head {
+	display: flex;
+	gap: 12px;
+	align-items: baseline;
+	justify-content: space-between;
+}
+
+.cg-order__head h4 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.cg-order__due {
+	flex: none;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+}
+
+.cg-order__stamp {
+	flex: none;
+	padding: 2px 8px 0;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	border: 2px solid currentColor;
+	border-radius: var(--rn-r-label);
+	transform: rotate(-3deg);
+}
+
+.cg-order.is-done .cg-order__stamp {
+	color: var(--rn-green-dark);
+}
+
+.cg-order__track {
+	display: block;
+	height: 10px;
+	overflow: hidden;
+	background: rgba(42, 39, 37, 0.16);
+	border-radius: var(--rn-r-bar);
+}
+
+.cg-order__track i {
+	display: block;
+	height: 100%;
+	background: var(--rn-fill-gold);
+}
+
+.cg-order.is-sabotage .cg-order__track i {
+	background: var(--rn-fill-red);
+}
+
+.cg-order__count {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+}
+
+.cg-order__count span {
+	color: var(--rn-ink-soft);
+}
+
+.cg-order__stakes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+}
+
+.cg-order__stakes div {
+	display: flex;
+	gap: 6px;
+	padding: 4px 10px 2px;
+	font-size: 13px;
+	color: #fff6e6;
+	border-radius: var(--rn-r-label);
+}
+
+.cg-order__stakes .is-good {
+	background: var(--rn-green-dark);
+}
+
+.cg-order__stakes .is-bad {
+	background: var(--rn-red-dark);
+}
+
+.cg-order__stakes dt {
+	font-weight: 700;
+}
+
+.cg-order__stakes dd {
+	margin: 0;
+}
+
+.cg-earlier {
+	margin-top: 14px;
+}
+
+.cg-earlier summary {
+	margin-bottom: 10px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	text-transform: uppercase;
+	cursor: pointer;
+}

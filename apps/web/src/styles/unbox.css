@@ -1,0 +1,26 @@
+/* ---------- Unboxing: every crate on the site opens this way ----------
+ *
+ * TF2's own crate unbox. The Mann Co. crate rattles, the padlock pops, the
+ * lid and boards fly off in splinters with a flash in the best item's
+ * quality colour, then the item cards rise one by one: quality stamped on,
+ * name typed in place. A rare item (Strange, Australium, Unusual) rattles
+ * longer, shakes the stage, and an Unusual gets its particle swirl.
+ * components/unbox/unbox-reveal.tsx drives the phases through data-phase:
+ * shake, hold, burst, deal, done.
+ */
+
+/* The sections, in cascade order (one partial each in unbox/). */
+@import "./unbox/dialog.css";
+@import "./unbox/stage.css";
+@import "./unbox/crate.css";
+@import "./unbox/lock-and-gift.css";
+@import "./unbox/shake.css";
+@import "./unbox/burst.css";
+@import "./unbox/cards.css";
+@import "./unbox/buttons.css";
+@import "./unbox/phone.css";
+@import "./unbox/mini-crate.css";
+@import "./unbox/keyframes-shake.css";
+@import "./unbox/keyframes-open.css";
+@import "./unbox/keyframes-mini.css";
+@import "./unbox/reduced-motion.css";

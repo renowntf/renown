@@ -43,11 +43,9 @@ export function EnlistAction({
 			<div className="pl-go pl-enlist" data-testid="play-action">
 				<button className="rn-btn rn-btn--xl" disabled type="button">
 					{gate.status === "error" ? "Enlist" : "Play"}
-					<small>
-						{gate.status === "error"
-							? "The list is unreachable"
-							: "Checking servers"}
-					</small>
+					{gate.status === "error" ? (
+						<small>The list is unreachable</small>
+					) : null}
 				</button>
 			</div>
 		);
@@ -64,10 +62,7 @@ export function EnlistAction({
 					Enlist
 					<small>Sign in with Steam</small>
 				</button>
-				<p>
-					The servers are not open yet. Sign in to hold your place
-					{count ? `. ${count}.` : "."}
-				</p>
+				{count ? <p>{count}</p> : null}
 				<Link className="rn-textlink" href="/login#new">
 					Enlist with an email
 				</Link>
@@ -92,10 +87,8 @@ export function EnlistAction({
 					}}
 					type="button"
 				>
-					Enlist
-					<small>{gate.saving ? "Enlisting" : "Hold your place"}</small>
+					{gate.saving ? "Enlisting" : "Enlist"}
 				</button>
-				<p>The servers are not open yet.</p>
 			</div>
 		);
 	}
@@ -136,10 +129,7 @@ function Enlisted({
 				<b>{recruitNumber(me.number)}</b>
 				<span className="rn-stamp">Enlisted</span>
 			</div>
-			<p>
-				The servers are not open yet. Your place is held
-				{count ? `. ${count}.` : "."}
-			</p>
+			{count ? <p>{count}</p> : null}
 			<label className="pl-enlist__field">
 				Where do you play?
 				<select
@@ -156,14 +146,12 @@ function Enlisted({
 					))}
 				</select>
 			</label>
-			{me.steam ? null : (
-				<p>This account has no Steam yet. Playing takes a Steam sign-in.</p>
-			)}
+			{me.steam ? null : <p>Needs a Steam sign-in to play</p>}
 			<Link className="rn-textlink" href="/enlist">
 				{me.email ? "Change your notice" : "Email me when it opens"}
 			</Link>
 			<Link className="rn-textlink" href="/enlist#drive">
-				Recruitment drive: bank XP before day one
+				Recruitment drive
 			</Link>
 		</div>
 	);

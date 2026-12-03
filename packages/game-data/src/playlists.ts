@@ -1,0 +1,136 @@
+// Every playlist on the Play screen, with the rules players see.
+
+import { GAUNTLET_PLAYLIST } from "./gauntlet-playlist";
+import { INVASION_PLAYLIST } from "./invasion-playlist";
+import { byId } from "./lib/by-id";
+import { OBJECTIVE_PLAYLISTS } from "./objective-playlists";
+import type { PlaylistId } from "./playlist-ids";
+import type { PlaylistDefinition } from "./playlist-types";
+
+export const PLAYLISTS: readonly PlaylistDefinition[] = [
+	{
+		accent: "red",
+		cadence: "weekly",
+		cadenceLabel: "New missions every Tuesday",
+		description:
+			"Full MvM missions. Hold the hatch through every wave, beat the boss wave and race the clock for five stars.",
+		durationLabel: "35-50 min",
+		id: "missions",
+		label: "Missions",
+		maxPlayers: 10,
+		minPlayers: 1,
+		mode: "rift",
+		objective: "none",
+		rules: [
+			"Every wave of the mission, boss wave included",
+			"Stars from each wave's clear time against its par",
+			"Credits are Renown XP",
+		],
+		slotHours: 0,
+		tagline: "Five missions a week",
+		versusStock: [
+			"Big Squad every week: up to 10 mercs on the team, not 6",
+			"Some robots roll a threat grade: bigger, tougher, and dropped in away from the robot spawn",
+			"Your clear time earns up to five stars",
+		],
+		xpMultiplier: 1,
+	},
+	{
+		accent: "blue",
+		cadence: "daily",
+		cadenceLabel: "New map when a server empties",
+		description:
+			"A public server that never ends: join any time, leave any time. Robots come from anywhere and threat rises with every wave you clear. Ammo never runs out and health comes back out of combat.",
+		dropIn: true,
+		durationLabel: "Drop in, drop out",
+		id: "expeditions",
+		label: "Expeditions",
+		maxPlayers: 30,
+		minPlayers: 1,
+		mode: "expedition",
+		objective: "none",
+		rules: [
+			"Join and leave any time, up to 30 mercs",
+			"Threat rises with every wave cleared",
+			"Stars for every 10 waves of your session",
+		],
+		slotHours: 0,
+		tagline: "How deep can you go?",
+		versusStock: [
+			"No bomb and no hatch: the waves never stop, so there is no win, only how far you get",
+			"Never lost: free-for-all PvE, and a wave the robots take just starts again",
+			"Unlimited ammo, and health comes back after a few seconds out of combat",
+			"Every 3 waves a RED Teleporter opens: bank your haul as XP, or risk it for more",
+			"A public server like any TF2 server: up to 30 mercs, join and leave any time, no ready check",
+			"Robots spawn anywhere on the map, never in sight of a merc",
+			"Threat, not a wave count: it rises with each wave cleared, up to a ceiling set by the mercs there",
+		],
+		xpMultiplier: 1,
+	},
+	{
+		accent: "gold",
+		cadence: "slot",
+		cadenceLabel: "New map every 2 hours",
+		description:
+			"Jump straight into the last three waves of a mission, boss included, with one random modifier. Ten minutes, all action.",
+		durationLabel: "8-12 min",
+		id: "blitz",
+		label: "Blitz",
+		maxPlayers: 6,
+		minPlayers: 1,
+		mode: "rift",
+		objective: "none",
+		rules: [
+			"Starts at the final three waves",
+			"One random modifier",
+			"Starting cash for the late waves",
+		],
+		slotHours: 2,
+		tagline: "Quick play",
+		versusStock: [
+			"Skips the early waves: you start at the last three, boss included",
+			"Starting cash is already in hand, so you upgrade before the first robot",
+			"One modifier changes the rules, such as Low Gravity or Glass Cannon",
+		],
+		xpMultiplier: 1.25,
+	},
+	{
+		accent: "green",
+		cadence: "daily",
+		cadenceLabel: "New modifiers every day",
+		description:
+			"Advanced, Expert and Nightmare missions with two daily modifiers stacked on top. The hardest thing on the board, and it pays 1.5x XP.",
+		durationLabel: "40-60 min",
+		id: "elite",
+		label: "Elite Ops",
+		maxPlayers: 10,
+		minPlayers: 3,
+		mode: "rift",
+		objective: "none",
+		rules: [
+			"Advanced, Expert and Nightmare missions only",
+			"Two modifiers, new every day",
+			"1.5x Renown XP",
+		],
+		slotHours: 0,
+		tagline: "For full squads",
+		versusStock: [
+			"Advanced, Expert and Nightmare missions only, Ghost Town included",
+			"Two modifiers stacked, new every day; Hardcore turns off grave revives",
+			"Big Squad every other day: up to 10 mercs instead of 6",
+			"Needs at least 3 mercs and pays 1.5x XP",
+		],
+		xpMultiplier: 1.5,
+	},
+	...OBJECTIVE_PLAYLISTS,
+	INVASION_PLAYLIST,
+	GAUNTLET_PLAYLIST,
+];
+
+export const PLAYLIST_IDS: readonly PlaylistId[] = PLAYLISTS.map(
+	(playlist) => playlist.id
+);
+
+export function playlistById(id: PlaylistId): PlaylistDefinition {
+	return byId(PLAYLISTS, id, "playlist");
+}

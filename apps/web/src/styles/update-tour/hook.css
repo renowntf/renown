@@ -1,0 +1,35 @@
+/* ---------- The hook ---------- */
+
+.s0-hook {
+	display: grid;
+	gap: 16px;
+	justify-items: center;
+	max-width: 760px;
+	margin: 0 auto;
+	text-align: center;
+}
+
+.s0-hook__lead {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(30px, 4.2vw, 52px);
+	line-height: 1.02;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 0 4px 0 #26170e;
+}
+
+.s0-hook__lead .s0-mark {
+	display: inline-block;
+	padding: 0.05em 0.16em 0;
+	rotate: -2deg;
+}
+
+.s0-hook__sum {
+	max-width: 620px;
+	margin: 0;
+	font-family: var(--s0-text);
+	font-size: 18px;
+	line-height: 1.6;
+	color: var(--rn-tan);
+}

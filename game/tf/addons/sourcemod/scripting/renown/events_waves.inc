@@ -1,0 +1,217 @@
+#if defined _RENOWN_EVENTS_WAVES_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_EVENTS_WAVES_INCLUDED
+
+// Game events: waves starting, rolling and completing.
+// Included from events.inc.
+
+void EventMvmBeginWave(Event event)
+{
+    BeginRenownWave(event.GetInt("wave_index", -1));
+}
+
+// TF2's endless MvM, which an Expedition runs, has no break after a cleared
+// wave: the round keeps running, the next wave's robots come a few seconds
+// later, and the game sends no "mvm_begin_wave" for it. Without this, Renown
+// saw only the first wave of an Expedition start: no wave announcement, no
+// extraction Teleporter, no boss, no Courier and no wave timer after it
+// (found by the self-test). The next wave counts as started when its first
+// robot or Tank is there.
+void QueueRenownRollingWave()
+{
+    g_RollingWaveClearedAt = 0.0;
+    if (g_Mode == Mode_Expedition && IsRenownMvmRuntime() && g_CvarMvmEndless != null && GetConVarBool(g_CvarMvmEndless))
+    {
+        g_RollingWaveClearedAt = GetGameTime();
+    }
+}
+
+void TickRenownRollingWave()
+{
+    if (g_RollingWaveClearedAt <= 0.0)
+    {
+        return;
+    }
+    if (g_Mode != Mode_Expedition || !g_RunActive || !IsRenownMvmRuntime())
+    {
+        g_RollingWaveClearedAt = 0.0;
+        return;
+    }
+    // A Gauntlet holds the next wave while the mercs pick perks
+    // (gauntlet_picks.inc): the wait starts once they are done.
+    if (IsRenownGauntletHolding())
+    {
+        g_RollingWaveClearedAt = GetGameTime();
+        return;
+    }
+    // A break after all: the game will send its own wave start.
+    if (GameRules_GetRoundState() != RoundState_RoundRunning)
+    {
+        return;
+    }
+    float waited = GetGameTime() - g_RollingWaveClearedAt;
+    if (waited < 2.0)
+    {
+        return;
+    }
+    bool enemies = FindEntityByClassname(-1, "tank_boss") != -1;
+    for (int client = 1; client <= MaxClients && !enemies; client++)
+    {
+        enemies = IsClientInGame(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue) && IsPlayerAlive(client);
+    }
+    if (!enemies && waited < 30.0)
+    {
+        return;
+    }
+    BeginRenownWave(-1);
+    // The Courier and the run's objective listen to the game's event on
+    // their own (escort.inc, run_objective.inc).
+    if (IsRenownEscortWanted())
+    {
+        CreateTimer(RENOWN_ESCORT_START_DELAY, Timer_RenownEscortWaveBegin, _, TIMER_FLAG_NO_MAPCHANGE);
+    }
+    QueueRenownRunObjective();
+}
+
+void BeginRenownWave(int eventWaveIndex)
+{
+    g_RollingWaveClearedAt = 0.0;
+    g_RunActive = true;
+    if (g_Mode == Mode_Expedition)
+    {
+        DisableExpeditionBombObjective();
+        // Again a second later: the map's own wave-start outputs can turn
+        // the bomb back on after this event.
+        ScheduleExpeditionObjectiveDisable();
+        // The robots' objective is on a merc from the wave's first second.
+        g_NextPressureAt = 0.0;
+    }
+    RefreshRenownMvmContext();
+    char configuredMission[RENOWN_MAX_RUN_MISSION];
+    GetConVarString(g_CvarMissionId, configuredMission, sizeof(configuredMission));
+    if (StrEqual(configuredMission, "auto", false) || configuredMission[0] == '\0')
+    {
+        ResolveRenownMission(g_CurrentMission, sizeof(g_CurrentMission));
+        SanitizeRunIdentifier(g_CurrentMission, sizeof(g_CurrentMission));
+    }
+    // RefreshRenownMvmContext read the 1-based wave from the objective
+    // resource. The event only has the 0-based wave_index, so it is the
+    // fallback for when that resource is missing.
+    if (ReadRenownMvmCurrentWave() < 1)
+    {
+        int waveIndex = eventWaveIndex;
+        if (waveIndex >= 0)
+        {
+            g_Wave = waveIndex + 1;
+        }
+    }
+    if (g_Wave < 1)
+    {
+        g_Wave = g_RunBestWave + 1;
+    }
+    if (g_Wave > g_RunBestWave)
+    {
+        g_RunBestWave = g_Wave;
+    }
+    // The mercs on RED now are the ones who can clear this wave.
+    OpenRenownWaveCredit(g_Wave);
+    // A Gauntlet's first wave makes its squad (gauntlet.inc). Before threat
+    // and the boss, which read the Gauntlet's wave.
+    OnRenownGauntletWaveStarted();
+    OnRenownThreatWaveStarted();
+    g_WaveStartedAt = GetGameTime();
+    OnRenownWaveParsWaveStarted();
+    PlayRenownWaveStartSound();
+    char waveAnnouncement[128], progress[32];
+    FormatRenownProgressLabel(progress, sizeof(progress), true);
+    FormatEx(waveAnnouncement, sizeof(waveAnnouncement), "%s INCOMING\nPick up credits for XP%s", progress, RenownRareGradesActive() ? "\nWatch for charged robots" : "");
+    ShowRenownAnnouncement(waveAnnouncement);
+    AnnounceRenownPlaylistWave();
+    // After the wave announcements: an opening Teleporter is the news.
+    OnRenownExtractionWaveStarted();
+    OnRenownBossesWaveStarted();
+    OnRenownLiveWaveStarted(g_Wave);
+    // Starts the run timer when this is the route's first wave.
+    OnRenownTimerWaveStarted(g_Wave);
+    RenownTrace("wave_start", "wave=%d total=%d", g_Wave, GetRenownTotalWaves());
+}
+
+void EventMvmWaveComplete()
+{
+    // Hardcore: everyone who went down this wave comes back now.
+    ReleaseRenownHardcoreLock(true);
+    RefreshRenownMvmContext();
+    if (g_Wave < 1)
+    {
+        g_Wave = g_RunBestWave + 1;
+    }
+    if (g_Wave > g_RunBestWave)
+    {
+        g_RunBestWave = g_Wave;
+    }
+    // wavesCleared and the wave itself go only to the mercs on RED from the
+    // wave's start to now (wave_credit.inc).
+    SettleRenownWaveCredit(g_Wave);
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownPlayer(client))
+        {
+            int mercWave = GetRenownMercWave(client);
+            if (mercWave > g_Stats[client][Stat_BestWave])
+            {
+                g_Stats[client][Stat_BestWave] = mercWave;
+            }
+        }
+    }
+    int completedWave = g_Wave;
+    int completedWaveStars = 0;
+    if (completedWave >= 1 && completedWave <= RENOWN_MAX_WAVE_RECORDS)
+    {
+        int waveDuration = RoundToFloor(GetGameTime() - g_WaveStartedAt);
+        // Missions, Blitz and Elite Ops: against the wave's par, with the
+        // star XP (wave_pars.inc). The wave's credit is settled above.
+        completedWaveStars = RenownUsesStarTimes() ? SettleRenownWaveStars(completedWave, waveDuration) : CalculateWaveStars(waveDuration, true);
+        g_WaveStars[completedWave - 1] = completedWaveStars;
+    }
+    RenownTrace("wave_clear", "wave=%d stars=%d", completedWave, completedWaveStars);
+    // The Gauntlet is one wave deeper and picks perks; before threat, which
+    // follows its depth (gauntlet.inc).
+    OnRenownGauntletWaveCleared();
+    OnRenownThreatWaveCleared(completedWave);
+    QueueRenownRollingWave();
+    OnRenownLiveWaveCleared(completedWave);
+    // The split, before the run is closed on the last wave.
+    OnRenownTimerWaveCleared();
+    OnRenownBossesWaveCleared(completedWave);
+    if (!(g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves()))
+    {
+        PlayRenownWaveCompleteSound(false);
+    }
+    char waveClearAnnouncement[128];
+    if (IsRenownGauntletRun())
+    {
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nPick a perk: !perk\nThreat %d next", GetRenownGauntletDepth(), GetRenownThreat());
+    }
+    else if (IsRenownThreatActive())
+    {
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE CLEAR\nThreat %d next\nYour waves count for your session", GetRenownThreat());
+    }
+    else
+    {
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\n%d stars recorded\nNext wave is preparing", completedWave, completedWaveStars);
+    }
+    ShowRenownAnnouncement(waveClearAnnouncement);
+    if (g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves())
+    {
+        FinishRenownRun(true);
+        OnRenownPlaylistRunEnded();
+    }
+    else if (g_Mode == Mode_Expedition)
+    {
+        // After the wave-clear announcement: a called-in Teleporter is the news.
+        OnRenownExtractionWaveCleared(completedWave);
+        QueueExpeditionAutoReadyAll();
+        StartNextThreatWave();
+    }
+}

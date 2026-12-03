@@ -122,7 +122,7 @@ export function registerQueueRoutes(app: Hono<AppEnv>): void {
 				);
 				return c.json(
 					yield* queue
-						.join(player, request.playlistId)
+						.join(player, request.playlistId, request.joinInProgress)
 						.pipe(orUnavailable(UNAVAILABLE)),
 					200,
 					PRIVATE

@@ -1,0 +1,238 @@
+/* ==========================================================================
+ * Site header (components/site-header.tsx): the renown.tf masthead, with the
+ * main site's tabs growing out of the tan bar.
+ * ========================================================================== */
+
+.rn-head {
+	position: sticky;
+	top: 0;
+	z-index: 40;
+	height: var(--rn-head-h);
+	background: var(--rn-stripes), #1b1715;
+	box-shadow: 0 3px 0 #0c0a09;
+}
+
+/* The tan bar the tabs stand on (rn-scene-bar on renown.tf). */
+.rn-head::after {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 6px;
+	content: "";
+	background: var(--rn-tan);
+}
+
+.rn-head__bar {
+	position: relative;
+	display: flex;
+	gap: 28px;
+	align-items: stretch;
+	height: 100%;
+	padding: 0 var(--rn-gutter);
+}
+
+.rn-head__logo {
+	display: flex;
+	flex: none;
+	align-items: flex-start;
+	padding-top: 9px;
+}
+
+.rn-head__tabs {
+	display: flex;
+	flex: 1;
+	gap: 4px;
+	align-items: flex-end;
+	min-width: 0;
+	padding-bottom: 6px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.rn-head__tabs::-webkit-scrollbar {
+	display: none;
+}
+
+.rn-head__tabs a {
+	display: flex;
+	flex: none;
+	align-items: center;
+	padding: 11px 16px 7px;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-decoration: none;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: linear-gradient(#4a4037, #2b2521);
+	border-radius: 10px 10px 0 0;
+	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08);
+}
+
+.rn-head__tabs a:hover {
+	background: linear-gradient(#5f5347, #3a322c);
+}
+
+.rn-head__tabs a[aria-current="page"] {
+	color: var(--rn-ink);
+	background: linear-gradient(#f1e8d0, var(--rn-tan));
+	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+.rn-head__tools {
+	display: flex;
+	flex: none;
+	gap: 12px;
+	align-items: center;
+	padding-bottom: 6px;
+}
+
+/* Search reads as the main site's paper input. */
+.rn-search {
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	width: 210px;
+	height: 38px;
+	padding: 2px 8px 0 12px;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	color: #6f675b;
+	cursor: pointer;
+	background: var(--rn-paper);
+	border: 2px solid #0c0a09;
+	border-radius: 2px;
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}
+
+.rn-search:hover {
+	color: var(--rn-ink);
+	background: #fbf4df;
+}
+
+.rn-search svg {
+	color: var(--rn-ink-soft);
+}
+
+.rn-search kbd {
+	padding: 1px 5px 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	background: var(--rn-paper-low);
+	border: 1px solid rgba(42, 39, 37, 0.25);
+	border-radius: 2px;
+}
+
+/* The icon search is a coin, like the speaker on renown.tf. */
+.rn-search-coin {
+	display: none;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	padding: 0;
+	color: #8a2a25;
+	cursor: pointer;
+	background: #c9733b;
+	border: 0;
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 3px #a85a2c,
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.rn-search-coin:hover {
+	color: #8a2a25;
+	background: #c9733b;
+	filter: brightness(1.1);
+}
+
+.rn-search-coin svg {
+	width: 18px;
+	height: 18px;
+	stroke-width: 2.6;
+}
+
+@media (max-width: 1280px) {
+	.rn-head__bar {
+		gap: 20px;
+	}
+
+	.rn-head__tabs a {
+		padding: 10px 12px 7px;
+		font-size: 17px;
+	}
+
+	.rn-search {
+		display: none;
+	}
+
+	.rn-search-coin {
+		display: grid;
+	}
+}
+
+/* Docs pages: Fumadocs' sidebar and TOC start under the sticky header. The
+ * layout treats it as a banner (--fd-banner-height feeds --fd-docs-row-1). */
+@media (min-width: 768px) {
+	:root {
+		--fd-banner-height: var(--rn-head-h);
+	}
+}
+
+/* Phones: two rows (logo and tools, then the tabs), and the header scrolls
+ * away so Fumadocs' own bar (menu and section) is the one that sticks. */
+@media (max-width: 767px) {
+	.rn-head {
+		position: relative;
+		height: auto;
+	}
+
+	.rn-head__bar {
+		flex-wrap: wrap;
+		gap: 0 12px;
+		padding: 0 16px;
+	}
+
+	.rn-head__logo {
+		flex: 1;
+		height: 60px;
+	}
+
+	.rn-head__tools {
+		height: 60px;
+		padding-bottom: 0;
+	}
+
+	.rn-head__tabs {
+		flex: 1 0 100%;
+		order: 3;
+		padding: 2px 16px 6px;
+		margin: 0 -16px;
+	}
+
+	.rn-head__tabs a {
+		padding: 10px 12px 6px;
+		font-size: 17px;
+	}
+
+	.rn-head .rn-btn--sm {
+		padding: 8px 12px 6px;
+		font-size: 16px;
+	}
+
+	.rn-head .rn-logo__word {
+		font-size: 30px;
+		-webkit-text-stroke-width: 6px;
+	}
+
+	.rn-head__tools {
+		gap: 10px;
+	}
+
+	.rn-hide-phone {
+		display: none;
+	}
+}

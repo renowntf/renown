@@ -16,7 +16,7 @@
 	padding: 12px 16px 9px;
 	background: #fbf4df;
 	border: 2px dashed rgba(42, 39, 37, 0.45);
-	border-radius: 2px;
+	border-radius: var(--rn-r-surface);
 }
 
 .pl-enlist__card span {

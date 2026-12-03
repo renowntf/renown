@@ -1,0 +1,166 @@
+"use client";
+
+// The mission board as the party's mission picker (owner, 1 Dec 2026: the
+// board's map and stamps are the picker, not a separate sheet). The leader
+// ticks stamps for the queue; the other members suggest. This file makes the
+// board's picks and the bar over the stamps: what the queue will draw, the
+// "only uncompleted" switch, the party's suggestions and Clear picks.
+
+import type { PlaylistState } from "@renown/game-data";
+import {
+	missionSuggestions,
+	QUEUE_MAX_ENTRIES,
+	resolveSelection,
+} from "@renown/game-data";
+
+import {
+	isPartyLeader,
+	partyMembers,
+	pickableIds,
+	pickGroups,
+	queueSummary,
+	togglePicks,
+} from "../party-view";
+import type { PartyState } from "../use-party";
+import type { BoardPicks } from "./mission-board";
+import { SuggestionBoard, WantButton, wantersOf } from "./party-wants";
+
+import "../../styles/party.css";
+import "../../styles/party-wants.css";
+import "../../styles/board-picks.css";
+
+/** The board's picks for this party, or null without a party answer. */
+export function boardPicks(
+	party: PartyState,
+	playlists: readonly PlaylistState[]
+): BoardPicks | null {
+	const { status } = party;
+	if (!status) {
+		return null;
+	}
+	const members = partyMembers(status);
+	const groups = pickGroups(playlists, members.length);
+	const available = pickableIds(groups);
+	const ids = party.selection.entryIds.filter((id) => available.includes(id));
+	const leader = isPartyLeader(status);
+	const me = members.find((member) => member.you);
+	const suggestions = missionSuggestions(members);
+	const toggle = (entryIds: readonly string[], on: boolean) =>
+		party.setSelection({
+			...party.selection,
+			entryIds: togglePicks(party.selection.entryIds, available, entryIds, on),
+		});
+	return {
+		atLimit: ids.length >= QUEUE_MAX_ENTRIES,
+		available,
+		ids,
+		locked: !leader || status.queue !== null,
+		onToggle: (entryId, on) => toggle([entryId], on),
+		onToggleMany: (entryIds, on) => toggle(entryIds, on),
+		shut: new Map(
+			groups.flatMap((group) =>
+				group.fit.reason ? [[group.playlist.id, group.fit.reason]] : []
+			)
+		),
+		want:
+			members.length > 1 && !leader && me
+				? (entryId) => <WantButton entryId={entryId} me={me} party={party} />
+				: null,
+		wanters: (entryId) => wantersOf(suggestions, entryId),
+	};
+}
+
+/** Over the stamps: what the queue draws, and the party's suggestions. */
+export function PickBar({
+	party,
+	picks,
+	playlists,
+}: {
+	party: PartyState;
+	picks: BoardPicks;
+	playlists: readonly PlaylistState[];
+}) {
+	const { status } = party;
+	if (!status) {
+		return null;
+	}
+	const members = partyMembers(status);
+	const groups = pickGroups(playlists, members.length);
+	const { selection } = party;
+	const resolved = resolveSelection(
+		selection,
+		picks.available,
+		members.map((member) => member.cleared)
+	);
+	const summary = queueSummary(selection, resolved);
+	const leader = isPartyLeader(status);
+	const queued = status.queue !== null;
+	const inParty = members.length > 1;
+
+	return (
+		<section aria-label="Your picks" className="rn-paper bp">
+			<div className="bp__bar">
+				<p aria-live="polite" className="bp__sum">
+					<b>{summary.title}</b>
+					<small>
+						{summary.detail ||
+							(leader
+								? "Tick the stamps the party queues for. None ticked is any mission."
+								: "The party leader ticks the stamps the party queues for.")}
+					</small>
+				</p>
+				<label className="pt-switch">
+					<input
+						aria-checked={selection.pick === "uncompleted"}
+						checked={selection.pick === "uncompleted"}
+						disabled={picks.locked}
+						onChange={(event) =>
+							party.setSelection({
+								...selection,
+								pick: event.target.checked ? "uncompleted" : "chosen",
+							})
+						}
+						role="switch"
+						type="checkbox"
+						// The native switch (Safari today). React's types do not know the
+						// attribute yet; role="switch" and the drawn lever cover the rest.
+						{...({ switch: "" } as object)}
+					/>
+					<span aria-hidden="true" className="pt-switch__track" />
+					<span>Only uncompleted</span>
+				</label>
+				{leader ? (
+					<button
+						className="rn-btn rn-btn--sm"
+						disabled={picks.locked || picks.ids.length === 0}
+						onClick={() => party.setSelection({ ...selection, entryIds: [] })}
+						type="button"
+					>
+						Clear picks
+					</button>
+				) : null}
+			</div>
+			{queued ? (
+				<p className="bp__note">
+					The party is in the queue. Leave it to change the missions.
+				</p>
+			) : null}
+			{picks.atLimit && !picks.locked ? (
+				<p className="bp__note">
+					That is the most one queue can name ({QUEUE_MAX_ENTRIES}).
+				</p>
+			) : null}
+			{inParty ? (
+				<SuggestionBoard
+					groups={groups}
+					leader={leader}
+					locked={picks.locked}
+					me={members.find((member) => member.you)}
+					onPick={(entryId) => picks.onToggle(entryId, true)}
+					picked={picks.ids}
+					suggestions={missionSuggestions(members)}
+				/>
+			) : null}
+		</section>
+	);
+}

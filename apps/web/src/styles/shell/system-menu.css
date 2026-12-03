@@ -1,0 +1,34 @@
+/* ---------- The system menu's button ---------- */
+
+/* At the right end of the status strip; on a phone, of the top bar. */
+.rn-menu {
+	position: absolute;
+	right: var(--rn-frame-gutter);
+	bottom: 0;
+	z-index: 7;
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	height: var(--rn-strip);
+	padding: 2px 0 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+.rn-menu:hover {
+	color: var(--rn-cream);
+}
+
+/* ---------- The lobby's place ---------- */
+
+.rn-stage {
+	position: relative;
+	min-height: 0;
+	overflow: hidden;
+}

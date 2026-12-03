@@ -2,12 +2,99 @@
 
 // The run report: shown in the in-game browser when a run ends.
 
-import type { PlayerStats, PortalSnapshot } from "@renown/game-data";
-import { findMapById } from "@renown/game-data";
+import type {
+	PlayerStats,
+	PortalSnapshot,
+	RunSession,
+} from "@renown/game-data";
+import {
+	findMapById,
+	MVM_MISSIONS,
+	WORKSHOP_MISSIONS,
+} from "@renown/game-data";
 import Image from "next/image";
 
 import { mapHeroImage, playerFacing } from "../playlist-data";
+import { ShareBar } from "../share-bar";
+import { timerMissionId } from "../timer-view";
 import { formatDuration, formatNumber, Stars } from "./shared";
+
+/**
+ * Where a finished run can be shown off. The report itself sits at a
+ * signed-in address, and its run number is not a timed-run id, so a share
+ * points at the mission's public records board, or at the map's profile when
+ * the run has no board (an Expedition, an unknown mission). Null when
+ * neither is known.
+ */
+export function runSharePath(
+	run: Pick<RunSession, "mapId" | "mission" | "mode">
+): string | null {
+	const mission =
+		run.mode === "rift"
+			? [...MVM_MISSIONS, ...WORKSHOP_MISSIONS].find(
+					(entry) =>
+						entry.id === run.mission ||
+						entry.popfile === run.mission ||
+						timerMissionId(entry.popfile) === run.mission
+				)
+			: undefined;
+	if (mission) {
+		return `/records/${encodeURIComponent(timerMissionId(mission.popfile))}`;
+	}
+	if (findMapById(run.mapId)) {
+		return `/records/map/${encodeURIComponent(run.mapId)}`;
+	}
+	return null;
+}
+
+/** The post for a finished run, from what its report shows. The map is left
+ *  out when it is not known, so no raw id reaches the post. */
+export function runShareText(
+	run: Pick<
+		RunSession,
+		"completed" | "durationSeconds" | "mode" | "stars" | "wave"
+	>,
+	missionLabel: string,
+	mapLabel: string | null
+): string {
+	const where =
+		mapLabel && missionLabel !== mapLabel
+			? `${missionLabel} on ${mapLabel}`
+			: missionLabel;
+	const time = formatDuration(run.durationSeconds);
+	// An Expedition has no win, only how far the squad got.
+	if (run.mode === "expedition") {
+		return run.wave > 0
+			? `${where}: wave ${run.wave} reached in ${time}, ${run.stars} of 5 stars. How deep can your squad go? Co-op MvM on Renown.`
+			: `${where}: an Expedition of ${time}. How deep can your squad go? Co-op MvM on Renown.`;
+	}
+	if (run.completed) {
+		return `${where}: cleared in ${time}, ${run.stars} of 5 stars. Think your squad is faster? Co-op MvM on Renown.`;
+	}
+	return run.wave > 0
+		? `${where}: the robots held at wave ${run.wave} after ${time}. Rematch? Co-op MvM on Renown.`
+		: `${where}: the robots held after ${time}. Rematch? Co-op MvM on Renown.`;
+}
+
+/** The mission's name as players know it. For a route that is not in the
+ *  game data, the map's name, never a file name. */
+export function runMissionLabel(
+	run: Pick<RunSession, "mission">,
+	mapLabel: string | null
+): string {
+	const known = [...MVM_MISSIONS, ...WORKSHOP_MISSIONS].find(
+		(entry) =>
+			entry.id === run.mission ||
+			entry.popfile === run.mission ||
+			timerMissionId(entry.popfile) === run.mission
+	);
+	if (known) {
+		return known.name;
+	}
+	return /^mvm_/i.test(run.mission) && mapLabel
+		? mapLabel
+		: playerFacing(run.mission);
+}
 
 export function MatchResultPanel({
 	runOverride,
@@ -37,7 +124,10 @@ export function MatchResultPanel({
 		);
 	}
 	const stats = statsOverride ?? snapshot.defaultStats;
-	const mapLabel = findMapById(run.mapId)?.label ?? run.mapId;
+	const mapName = findMapById(run.mapId)?.label ?? null;
+	const mapLabel = mapName ?? run.mapId;
+	const missionLabel = runMissionLabel(run, mapName);
+	const sharePath = runSharePath(run);
 	return (
 		<section
 			aria-label="Run report"
@@ -60,7 +150,7 @@ export function MatchResultPanel({
 			<p className="mr__label">
 				{run.mode === "rift" ? "Mission" : "Expedition"} · {run.serverLabel}
 			</p>
-			<h2>{playerFacing(run.mission)}</h2>
+			<h2>{missionLabel}</h2>
 			<div className="mr__stars">
 				<Stars stars={run.stars} />
 				<b>{run.stars} of 5 stars</b>
@@ -107,6 +197,15 @@ export function MatchResultPanel({
 					<dd>{formatNumber(stats.robotsKilled)}</dd>
 				</div>
 			</dl>
+			{sharePath ? (
+				<ShareBar
+					className="sh-spot--report"
+					compact
+					path={sharePath}
+					text={runShareText(run, missionLabel, mapName)}
+					title={`${missionLabel} on Renown`}
+				/>
+			) : null}
 		</section>
 	);
 }

@@ -1,0 +1,177 @@
+#if defined _RENOWN_SYNC_PAYOUTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_SYNC_PAYOUTS_INCLUDED
+
+// XP the API pays through a sync answer: contracts it judged done, the
+// recruitment drive and the Years of Service badges. The API hands each one
+// to one game server once, so a merc on two servers is paid once. Each
+// amount is capped here so a broken answer cannot hand out a fortune.
+
+#if defined _ripext_included_
+// Reads the "contractXp" list of a sync answer: contracts this merc finished
+// whose XP the API has not paid yet, such as a robot bounty's "+300 XP".
+#define RENOWN_CONTRACT_XP_CAP 5000
+
+void PayRenownContractXp(int client, HTTPResponse response)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    JSONArray payouts = GetRenownAnswerList(response, "contractXp");
+    if (payouts == null)
+    {
+        return;
+    }
+    int total = payouts.Length;
+    int paid = 0;
+    for (int index = 0; index < total && paid < 8; index++)
+    {
+        JSONObject payout = view_as<JSONObject>(payouts.Get(index));
+        if (payout == null)
+        {
+            continue;
+        }
+        char title[96];
+        GetRenownJsonString(payout, "title", title, sizeof(title));
+        int xp = GetRenownJsonInt(payout, "xp");
+        // Daily orders and weekly operations say what they are and the metal
+        // they paid (contract_rotation.inc).
+        char kind[16];
+        GetRenownJsonString(payout, "kind", kind, sizeof(kind));
+        int scrap = GetRenownJsonInt(payout, "metalScrap");
+        delete payout;
+        if (xp <= 0)
+        {
+            continue;
+        }
+        if (xp > RENOWN_CONTRACT_XP_CAP)
+        {
+            xp = RENOWN_CONTRACT_XP_CAP;
+        }
+        CleanRenownChatText(title, sizeof(title));
+        GrantRenownXp(client, xp);
+        if (!AnnounceRenownRotationPayout(client, kind, title, xp, scrap < 0 ? 0 : scrap))
+        {
+            RenownChat(client, "Contract paid: {value}%s{reset}. {value}+%d XP{reset}.", title, xp);
+        }
+        paid++;
+    }
+    delete payouts;
+    if (paid > 0)
+    {
+        SavePlayerState(client);
+    }
+}
+
+// Reads the "recruitDrive" object of a sync answer: on opening day, the XP a
+// merc banked on the waitlist (check-ins, friends brought in, sign-up orders)
+// and the early rewards they earned.
+#define RENOWN_RECRUIT_XP_CAP 50000
+
+void PayRenownRecruitDrive(int client, HTTPResponse response)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    JSONObject drive = GetRenownAnswerObject(response, "recruitDrive");
+    if (drive == null)
+    {
+        return;
+    }
+    int xp = GetRenownJsonInt(drive, "xp");
+    char rewards[256];
+    rewards[0] = '\0';
+    if (drive.HasKey("rewards"))
+    {
+        JSONArray list = view_as<JSONArray>(drive.Get("rewards"));
+        if (list != null)
+        {
+            JoinRenownJsonStrings(list, 10, 10, 48, ", ", rewards, sizeof(rewards));
+            delete list;
+        }
+    }
+    delete drive;
+    if (xp > RENOWN_RECRUIT_XP_CAP)
+    {
+        xp = RENOWN_RECRUIT_XP_CAP;
+    }
+    if (xp <= 0)
+    {
+        return;
+    }
+    GrantRenownXp(client, xp);
+    RenownChat(client, "Welcome in, recruit. Your recruitment drive paid {value}+%d XP{reset}.", xp);
+    if (rewards[0] != '\0')
+    {
+        RenownChat(client, "Early rewards: {value}%s{reset}.", rewards);
+    }
+    PlayRenownContractCompleteSound(client);
+    SavePlayerState(client);
+}
+
+// Reads the "serviceBadges" list of a sync answer: the Years of Service club
+// badges (One-Year Club, Two-Year Club...) this merc earned since the last
+// sync. It pays their XP and the whole server hears about the newest.
+#define RENOWN_SERVICE_XP_CAP 1000
+
+void PayRenownServiceBadges(int client, HTTPResponse response)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    JSONArray badges = GetRenownAnswerList(response, "serviceBadges");
+    if (badges == null)
+    {
+        return;
+    }
+    int total = badges.Length;
+    int paid = 0;
+    int newestYears = 0;
+    char newestName[48];
+    newestName[0] = '\0';
+    for (int index = 0; index < total && paid < 8; index++)
+    {
+        JSONObject badge = view_as<JSONObject>(badges.Get(index));
+        if (badge == null)
+        {
+            continue;
+        }
+        char name[48];
+        bool named = GetRenownJsonString(badge, "name", name, sizeof(name));
+        int years = GetRenownJsonInt(badge, "years");
+        int xp = GetRenownJsonInt(badge, "xp");
+        delete badge;
+        if (!named || years < 1)
+        {
+            continue;
+        }
+        if (xp > RENOWN_SERVICE_XP_CAP)
+        {
+            xp = RENOWN_SERVICE_XP_CAP;
+        }
+        CleanRenownChatText(name, sizeof(name));
+        if (xp > 0)
+        {
+            GrantRenownXp(client, xp);
+        }
+        RenownChat(client, "Years of Service: {value}%s{reset} badge earned. {value}+%d XP{reset}.", name, xp);
+        if (years > newestYears)
+        {
+            newestYears = years;
+            strcopy(newestName, sizeof(newestName), name);
+        }
+        paid++;
+    }
+    delete badges;
+    if (paid > 0)
+    {
+        RenownChatAll("{value}%N{reset} has served Renown for %d year%s: {value}%s{reset}!", client, newestYears, newestYears == 1 ? "" : "s", newestName);
+        PlayRenownContractCompleteSound(client);
+        SavePlayerState(client);
+    }
+}
+#endif

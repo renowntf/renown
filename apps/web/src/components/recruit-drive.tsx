@@ -1,7 +1,7 @@
 "use client";
 
 // The recruitment drive on the recruiting office page, in the same language
-// as the rest of Renown: a duty roster you stamp in on each day, a call-up
+// as the rest of Renown: a Mann Co. time card you punch each day, a call-up
 // card for your squad, and every task as a real contract ticket with its pay
 // stub, the way the Contracts tab shows them. Everything banks XP for the
 // Season 0 level, and the early rewards wait in the supply crate.
@@ -27,11 +27,15 @@ import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Medal } from "./portal/medal";
 import { formatNumber, Meter, Rule, SlipPay } from "./portal/shared";
+import { PunchCard } from "./punch-card";
 import { playSound } from "./sound";
+import type { UnboxItem } from "./unbox/unbox-items";
+import { UnboxReveal } from "./unbox/unbox-reveal";
 import type { DriveAction } from "./use-recruit-drive";
 
 type Pay = { badge: string; bonusXp: number; cosmetic: string; title: string };
@@ -78,84 +82,13 @@ function Ticket({
 	);
 }
 
-/** The week on the duty roster: seven days on a clipboard. A day you
- * reported for has the red PRESENT stamp; today waits for yours. */
-function DutyRoster({
-	busy,
-	onReport,
-	streak,
-	today,
-	total,
-}: {
-	busy: boolean;
-	onReport: () => void;
-	streak: number;
-	today: boolean;
-	total: number;
-}) {
-	// Days already stamped this week of seven, today included once reported.
-	const stamped = streak === 0 ? 0 : ((streak - 1) % 7) + 1;
-	const week = Math.floor(Math.max(0, streak - 1) / 7) + 1;
-	const todayIndex = today ? stamped - 1 : stamped % 7;
-	const next = nextStreak(streak);
-	return (
-		<article className="dr-roster">
-			<span aria-hidden="true" className="dr-roster__clip" />
-			<header className="dr-roster__head">
-				<p>Duty roster · Week {week}</p>
-				<h3>Report for duty</h3>
-				<span>
-					+{CHECK_IN_XP} XP a day. {streak} in a row, {total} in all.
-				</span>
-			</header>
-			<ol aria-label={`${streak} days in a row`} className="dr-days">
-				{Array.from({ length: 7 }, (_, day) => {
-					let state = "ahead";
-					if (day < stamped && !(day === todayIndex && !today)) {
-						state = "present";
-					}
-					if (day === todayIndex && !today) {
-						state = "today";
-					}
-					return (
-						// biome-ignore lint/suspicious/noArrayIndexKey: fixed days
-						<li data-state={state} key={day}>
-							<span className="dr-day__label">Day {day + 1}</span>
-							{state === "present" ? (
-								<span className="dr-day__stamp">
-									<span className="dr-day__long">Present</span>
-									<span aria-hidden="true" className="dr-day__short">
-										In
-									</span>
-								</span>
-							) : null}
-							{state === "today" ? (
-								<button
-									className="dr-day__go"
-									disabled={busy}
-									onClick={onReport}
-									type="button"
-								>
-									Stamp in
-									<small>+{CHECK_IN_XP} XP</small>
-								</button>
-							) : null}
-							{state === "ahead" ? (
-								<span className="dr-day__xp">+{CHECK_IN_XP}</span>
-							) : null}
-						</li>
-					);
-				})}
-			</ol>
-			<p className="dr-roster__foot">
-				{today ? "Reported for today. Back tomorrow. " : ""}
-				{next
-					? `${next.days - streak} more ${next.days - streak === 1 ? "day" : "days"} in a row: ${next.reward}.`
-					: "Every streak reward is yours."}
-			</p>
-		</article>
-	);
-}
+/** What a streak day prints on card 1, short enough for its slot. */
+const STREAK_MARKS: Record<number, string> = {
+	3: "+100 XP",
+	7: "Early Bird",
+	14: "+600 XP",
+	30: "Day One",
+};
 
 /** An early reward's picture, by what it is. */
 function RewardArt({
@@ -206,20 +139,66 @@ function OpeningDayCrate({
 	number: string;
 	steam: boolean;
 }) {
-	const earned = EARLY_REWARDS.filter((reward) =>
-		earlyRewardEarned(reward, drive, { steam })
-	).length;
+	const got = useMemo(
+		() =>
+			EARLY_REWARDS.filter((reward) =>
+				earlyRewardEarned(reward, drive, { steam })
+			),
+		[drive, steam]
+	);
+	const earned = got.length;
+	// What comes out when the crate is opened: everything earned so far.
+	const [unboxing, setUnboxing] = useState<readonly UnboxItem[] | null>(null);
+	function openCrate() {
+		setUnboxing(
+			got.map(
+				(reward): UnboxItem => ({
+					art: <RewardArt number={number} reward={reward} />,
+					key: reward.id,
+					name: reward.label,
+					note: reward.what,
+					quality: "genuine",
+				})
+			)
+		);
+	}
 	return (
 		<section aria-labelledby="dr-crate" className="dr-crate">
+			{/* The crate's front: planks in a frame, steel corners, the shipping
+			    manifest pasted on and the Mann Co. stencil sprayed beside it. */}
 			<header className="dr-crate__lid">
-				<span aria-hidden="true" className="dr-crate__stencil">
-					Mann Co. supply crate
-				</span>
-				<h3 id="dr-crate">Opening day rewards</h3>
-				<p>
-					{earned} of {EARLY_REWARDS.length} in the crate. Everything here is
-					Genuine quality and handed out the day the servers open. None of it is
-					ever sold.
+				{["tl", "tr", "bl", "br"].map((corner) => (
+					<span
+						aria-hidden="true"
+						className="dr-crate__corner"
+						data-corner={corner}
+						key={corner}
+					/>
+				))}
+				<div className="dr-crate__label">
+					<h3 id="dr-crate">Opening day rewards</h3>
+					<p>Handed out the day the servers open.</p>
+					{earned > 0 ? (
+						<button
+							className="rn-btn rn-btn--sm rn-btn--go"
+							data-sound="none"
+							onClick={openCrate}
+							type="button"
+						>
+							Open the crate
+						</button>
+					) : null}
+				</div>
+				<div aria-hidden="true" className="dr-crate__brand">
+					<b>Mann Co.</b>
+					<span>Series #0</span>
+				</div>
+				<p className="dr-crate__count">
+					<b>
+						{earned}
+						<small>/{EARLY_REWARDS.length}</small>
+					</b>
+					<span>in the crate</span>
 				</p>
 			</header>
 			<ul className="dr-crate__slots">
@@ -238,6 +217,15 @@ function OpeningDayCrate({
 					);
 				})}
 			</ul>
+			{unboxing ? (
+				<UnboxReveal
+					crate={{ label: "Opening day supply crate", series: "Series #0" }}
+					eyebrow="Opening day rewards"
+					items={unboxing}
+					onKeep={() => setUnboxing(null)}
+					title="You found:"
+				/>
+			) : null}
 		</section>
 	);
 }
@@ -274,6 +262,7 @@ export function RecruitDriveBoard({
 	// The XP is paid in on opening day: the season level it is worth now.
 	const dayOneLevel = getCasualProgression(banked).level;
 	const best = Math.max(drive.checkIns.best, drive.checkIns.streak);
+	const nextUp = nextStreak(drive.checkIns.streak);
 	const friends = drive.referrals.enlisted;
 	const milestone = nextReferral(friends);
 	const done = new Set(drive.done);
@@ -282,15 +271,16 @@ export function RecruitDriveBoard({
 			? callUpPath(drive.referrals.code)
 			: `${window.location.origin}${callUpPath(drive.referrals.code)}`;
 
-	async function checkIn() {
+	async function checkIn(): Promise<boolean> {
 		const ok = await act("check-in");
 		if (ok) {
 			playSound("item-paper");
-			toast.success(`Present. +${CHECK_IN_XP} XP banked`);
+			toast.success(`Punched in. +${CHECK_IN_XP} XP banked`);
 		} else {
 			playSound("error");
-			toast.error("Could not report in. Try again in a minute.");
+			toast.error("Could not punch in. Try again in a minute.");
 		}
+		return ok;
 	}
 
 	async function sendCallUp() {
@@ -323,10 +313,6 @@ export function RecruitDriveBoard({
 				<div>
 					<p className="rn-eyebrow">Mann Co. recruitment drive</p>
 					<h2 id="dr-title">Earn your stripes before day one</h2>
-					<p className="dr-head__lead">
-						Every contract below banks XP, paid into your Season 0 level the day
-						the servers open, with every badge and title you earn here.
-					</p>
 				</div>
 				<div className="dr-bank">
 					<span>XP banked</span>
@@ -340,10 +326,22 @@ export function RecruitDriveBoard({
 			</header>
 
 			<div className="dr-top">
-				<DutyRoster
+				<PunchCard
+					best={best}
 					busy={busy}
-					onReport={() => void checkIn()}
+					form="Form 30-D"
+					marks={STREAK_MARKS}
+					marksEveryCard={false}
+					next={
+						nextUp
+							? `${nextUp.days - drive.checkIns.streak} more: ${nextUp.reward}`
+							: "Every streak reward is yours."
+					}
+					number={number}
+					onReport={checkIn}
+					punchXp={CHECK_IN_XP}
 					streak={drive.checkIns.streak}
+					title="Report for duty"
 					today={drive.checkIns.today}
 					total={drive.checkIns.total}
 				/>
@@ -351,7 +349,6 @@ export function RecruitDriveBoard({
 				{/* ---------- The call-up: a recruitment notice to send out ---------- */}
 				<article className="dr-callup">
 					<header>
-						<p>Call-up notice · {number}</p>
 						<h3>Bring your squad</h3>
 						<span>
 							+{formatNumber(REFERRAL_XP)} XP for each friend who enlists with

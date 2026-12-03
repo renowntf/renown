@@ -56,7 +56,7 @@ export interface WorkshopMissionDefinition extends MvmMissionDefinition {
  * The most contracts one game server tracks. The plugin's tables and the sync
  * payload are sized for it, so the catalog may not push the list past it.
  */
-export const MAX_SERVER_CONTRACTS = 256;
+export const MAX_SERVER_CONTRACTS = 512;
 
 export const WORKSHOP_MAPS: readonly WorkshopMapDefinition[] =
 	WORKSHOP_CATALOG_MAPS;

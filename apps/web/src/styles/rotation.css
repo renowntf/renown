@@ -1,0 +1,12 @@
+/* Daily orders and weekly operations (portal/contract-rotation-board.tsx):
+ * ConTracker-style order cards on tan paper, a dark header band like the
+ * game's contract sheets, a green COMPLETE stamp, and TF2 metal ingots for
+ * the pay. Gold only for XP and the earned weekly star. */
+
+/* The sections, in cascade order (one partial each in rotation/). */
+@import "./rotation/plates.css";
+@import "./rotation/order-cards.css";
+@import "./rotation/pay.css";
+@import "./rotation/weekly.css";
+@import "./rotation/reroll-and-tally.css";
+@import "./rotation/phone.css";

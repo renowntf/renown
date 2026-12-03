@@ -1,0 +1,28 @@
+/* ---------- Public profile: the birthday balloon ---------- */
+
+.rc-birthday {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	padding: 4px 12px 4px 6px;
+	margin: 6px 0 0;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: linear-gradient(#f6d264, var(--rn-gold));
+	border-radius: 20px;
+}
+
+.rc-birthday svg {
+	width: 22px;
+	height: 26px;
+	animation: bd-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes bd-bob {
+	50% {
+		translate: 0 -3px;
+		rotate: 6deg;
+	}
+}

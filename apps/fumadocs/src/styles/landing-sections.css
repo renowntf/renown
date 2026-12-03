@@ -1,0 +1,112 @@
+/* A section of the manual: a striped timber panel holding tan plates. */
+.rn-shelf__panel {
+	display: grid;
+	gap: 16px;
+	align-content: start;
+	padding: 20px 20px 22px;
+	background: var(--rn-stripes), var(--rn-panel);
+	border: 2px solid var(--rn-panel-deep);
+	border-radius: 2px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.06),
+		var(--rn-drop);
+}
+
+.rn-shelf__panel header {
+	display: grid;
+	gap: 6px;
+}
+
+.rn-shelf__panel h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.rn-shelf__panel header p:not(.rn-eyebrow) {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+.rn-shelf ul {
+	display: grid;
+	gap: 9px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* The tan row from renown.tf (rn-row), as a link to one page. */
+.rn-plate {
+	display: grid;
+	gap: 5px;
+	padding: 11px 16px 10px;
+	color: var(--rn-ink);
+	text-decoration: none;
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	border-radius: 2px;
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+	transition:
+		filter 90ms,
+		transform 90ms;
+}
+
+.rn-plate:hover {
+	filter: brightness(1.06);
+}
+
+.rn-plate:active {
+	transform: translateY(2px);
+}
+
+.rn-plate strong {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rn-plate small {
+	display: -webkit-box;
+	overflow: hidden;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+@media (max-width: 760px) {
+	.rn-hero {
+		min-height: 460px;
+	}
+
+	.rn-hero__body {
+		padding: 32px 16px 32px;
+	}
+
+	.rn-hero__note {
+		display: none;
+	}
+
+	.rn-home {
+		gap: 36px;
+		padding: 32px 16px 56px;
+	}
+
+	.rn-rule {
+		gap: 10px;
+		font-size: 22px;
+	}
+
+	.rn-shelf__panel {
+		padding: 18px 14px;
+	}
+}

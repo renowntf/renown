@@ -1,0 +1,137 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	getPlaylistStates,
+	type PartyHandover,
+	type PartyMember,
+	type PartyStatus,
+} from "@renown/game-data";
+
+import { pickableIds, pickGroups } from "./mission-pick";
+import { parsePartyStatus } from "./party-parse";
+import { partySeats, partySlots } from "./party-roster";
+
+// Example data only: made-up mercs and a fixed day of the schedule.
+const NOW = new Date("2026-11-27T10:30:00.000Z");
+
+function member(index: number): PartyMember {
+	return {
+		away: false,
+		cleared: [],
+		displayName: `Example Merc ${index}`,
+		image: null,
+		leader: index === 1,
+		steamId: `76561198${String(index).padStart(9, "0")}`,
+		you: index === 1,
+	};
+}
+
+function statusWith(size: number, pending = 0): PartyStatus {
+	return {
+		generatedAt: NOW.toISOString(),
+		invites: [],
+		lobby: { generatedAt: NOW.toISOString(), playlists: [] },
+		me: {
+			cleared: [],
+			displayName: "Example Merc 1",
+			image: null,
+			steamId: member(1).steamId,
+		},
+		open: true,
+		party: {
+			code: "ABCDEFGH",
+			id: "example-party",
+			members: Array.from({ length: size }, (_, index) => member(index + 1)),
+			pending: Array.from({ length: pending }, (_, index) => ({
+				displayName: `Example Invite ${index + 1}`,
+				image: null,
+				sentAt: NOW.toISOString(),
+				steamId: `76561198${String(100 + index).padStart(9, "0")}`,
+			})),
+			selection: { entryIds: [], pick: "chosen" },
+		},
+		queue: null,
+	};
+}
+
+describe("party seats", () => {
+	test("a party shows six places until six are taken", () => {
+		expect(partySeats(statusWith(1))).toBe(6);
+		expect(partySeats(statusWith(5))).toBe(6);
+		expect(partySeats(statusWith(5, 1))).toBe(10);
+		expect(partySlots(statusWith(6)).slots).toHaveLength(10);
+		expect(partySlots(statusWith(10)).slots).toHaveLength(10);
+	});
+});
+
+describe("missions a party can pick", () => {
+	const playlists = getPlaylistStates(NOW);
+
+	test("a stock party can pick every playlist", () => {
+		const groups = pickGroups(playlists, 4);
+		expect(groups.every((group) => group.fit.ok)).toBe(true);
+	});
+
+	test("a party of eight loses Blitz but keeps the Big Squad playlists", () => {
+		const groups = pickGroups(playlists, 8);
+		const blitz = groups.find((group) => group.playlist.id === "blitz");
+		expect(blitz?.fit.ok).toBe(false);
+		const ids = pickableIds(groups);
+		expect(ids.some((id) => id.startsWith("blitz:"))).toBe(false);
+		expect(ids.some((id) => id.startsWith("missions:"))).toBe(true);
+		expect(ids.some((id) => id.startsWith("expeditions:"))).toBe(true);
+	});
+});
+
+describe("reading who leads and what members suggest", () => {
+	test("suggestions and the last handover come through, an older API gives none", () => {
+		const answer = statusWith(2);
+		const party = answer.party;
+		if (!party) {
+			throw new Error("example party missing");
+		}
+		const handover: PartyHandover = {
+			at: NOW.toISOString(),
+			from: { displayName: "Example Merc 2", steamId: member(2).steamId },
+			reason: "away",
+			to: { displayName: "Example Merc 1", steamId: member(1).steamId },
+		};
+		const read = parsePartyStatus({
+			...answer,
+			party: {
+				...party,
+				handover,
+				members: [{ ...member(1), wants: ["missions:a", 7] }, { ...member(2) }],
+			},
+		});
+		expect(read?.party?.members.map((entry) => entry.wants)).toEqual([
+			["missions:a"],
+			[],
+		]);
+		expect(read?.party?.handover).toEqual(handover);
+
+		const odd = parsePartyStatus({
+			...answer,
+			party: { ...party, handover: { ...handover, reason: "vote" } },
+		});
+		expect(odd?.party?.handover).toBeNull();
+	});
+});
+
+describe("reading rotation rounds", () => {
+	const answer = (me: Record<string, unknown>) =>
+		parsePartyStatus({ ...statusWith(1), me: { ...statusWith(1).me, ...me } });
+
+	test("keeps this round's clears apart from earlier rounds'", () => {
+		const read = answer({
+			cleared: ["missions:a"],
+			clearedBefore: ["missions:b", 7, "elite:c"],
+		});
+		expect(read?.me.cleared).toEqual(["missions:a"]);
+		expect(read?.me.clearedBefore).toEqual(["missions:b", "elite:c"]);
+	});
+
+	test("an older API that sends no earlier rounds reads as none", () => {
+		expect(answer({ cleared: ["missions:a"] })?.me.clearedBefore).toEqual([]);
+	});
+});

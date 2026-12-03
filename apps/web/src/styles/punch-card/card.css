@@ -1,0 +1,104 @@
+/* The punch opens the hole from nothing, so its size animates. */
+@property --pc-hole {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+.pc {
+	--pc-stock: #eddcb4;
+	--pc-ink: rgba(184, 56, 59, 0.82);
+	--pc-ink-soft: rgba(126, 37, 39, 0.5);
+	--pc-rule: rgba(126, 37, 39, 0.22);
+	--pc-ring: 30px;
+	--pc-num: 14px;
+	--pc-mark: 9px;
+	--pc-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.2l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 17.8l-6.5 3.5 1.3-7.3L1.5 8.9l7.3-1z'/%3E%3C/svg%3E");
+	--pc-star-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.2l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3L12 17.8l-6.5 3.5 1.3-7.3L1.5 8.9l7.3-1z' fill='none' stroke='%23b8383b' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E");
+	padding: 6px 2px 10px;
+	container-type: inline-size;
+	color: var(--rn-ink);
+}
+
+/* The card itself. Its shadow is a drop shadow, so it shows through the
+ * holes too: a punched hole reads as a hole, not a dot. */
+.pc-card {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 168px;
+	filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.42))
+		drop-shadow(0 14px 16px rgba(0, 0, 0, 0.32));
+	/* The hover tilt (use-tilt.ts, Ryu's pass card): the card turns toward
+	 * the pointer, ticked by a spring in script. */
+	transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+	rotate: -0.8deg;
+	transition: filter 0.2s ease-out;
+}
+
+/* ---- Hover: the card lifts off the wall and tilts to the pointer ---- */
+
+/* The perspective host scales, the card under it turns: two elements, as in
+ * Ryu's card, so the lift and the tilt foreshorten correctly. */
+.pc {
+	position: relative;
+	perspective: 1000px;
+	transition: scale 0.2s ease-out;
+}
+
+.pc[data-tilt="on"] {
+	z-index: 2;
+	scale: 1.05;
+}
+
+/* Lifted, the shadow drops further and softer. */
+.pc[data-tilt="on"] .pc-card {
+	filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.38))
+		drop-shadow(0 26px 30px rgba(0, 0, 0, 0.5));
+}
+
+/* The light follows the pointer. On card stock it is a lamp, not a gloss:
+ * the side away from the pointer falls into shade, multiplied like the fibre
+ * above, so a punched hole stays a hole instead of catching a white shine. */
+.pc-card::before {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+	content: "";
+	background: radial-gradient(
+		circle at var(--glare-x, 50%) var(--glare-y, 50%),
+		rgba(255, 255, 255, 0) 0%,
+		rgba(255, 255, 255, 0) 25%,
+		rgba(96, 62, 24, 0.24) 80%
+	);
+	mix-blend-mode: multiply;
+	opacity: 0;
+	transition: opacity 0.25s;
+}
+
+.pc[data-tilt="on"] .pc-card::before {
+	opacity: 1;
+}
+
+/* The fibre of the card stock and a little light across it, over every part
+ * at once. Multiplied, so it vanishes over the dark wall in a hole. */
+.pc-card::after {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	content: "";
+	background:
+		var(--rn-grain),
+		linear-gradient(
+			100deg,
+			rgba(255, 255, 255, 0) 30%,
+			rgba(120, 82, 36, 0.14) 100%
+		);
+	mix-blend-mode: multiply;
+}
+
+.pc-face {
+	display: grid;
+	grid-template-rows: auto auto auto;
+	min-width: 0;
+}

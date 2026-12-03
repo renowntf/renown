@@ -1,0 +1,219 @@
+/* ---------- The chapter card, in the pockets of the inside cover ---------- */
+
+.cb-page--title {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	align-self: start;
+	min-height: 600px;
+	padding: 30px 28px 24px;
+	margin: 22px 30px 62px 10px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: 0 4px 0 rgba(0, 0, 0, 0.34);
+	transform: rotate(-0.7deg);
+}
+
+.cb-page--title::after {
+	position: absolute;
+	inset: -5px;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(135deg, var(--pocket) 0 19px, #0000 0) top left / 40px 40px
+		no-repeat,
+		linear-gradient(225deg, var(--pocket) 0 19px, #0000 0) top right / 40px 40px
+		no-repeat,
+		linear-gradient(45deg, var(--pocket) 0 19px, #0000 0) bottom left / 40px
+		40px no-repeat,
+		linear-gradient(315deg, var(--pocket) 0 19px, #0000 0) bottom right / 40px
+		40px no-repeat;
+}
+
+.cb-title {
+	margin: -4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 52px;
+	font-weight: 400;
+	line-height: 0.9;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+.cb-blurb {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+	text-wrap: pretty;
+}
+
+.cb-count {
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+	margin-top: 6px;
+}
+
+.cb-count b {
+	font-family: var(--rn-display);
+	font-size: 46px;
+	font-weight: 400;
+	line-height: 0.9;
+}
+
+.cb-count span {
+	font-family: var(--rn-label);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+/* The contents list: a name, a dotted leader, a count. */
+.cb-contents {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 4px 0 0;
+	list-style: none;
+}
+
+.cb-contents li {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.cb-contents li span {
+	display: flex;
+	flex: 1;
+	gap: 8px;
+	align-items: baseline;
+}
+
+.cb-contents li span::after {
+	flex: 1;
+	height: 0;
+	content: "";
+	border-bottom: 2px dotted rgba(42, 39, 37, 0.4);
+}
+
+.cb-contents b {
+	font-weight: 400;
+}
+
+.cb-next {
+	padding-top: 12px;
+	margin-top: 4px;
+	border-top: 2px solid rgba(42, 39, 37, 0.16);
+}
+
+.cb-next h4 {
+	margin: 0 0 8px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.cb-next ul {
+	display: grid;
+	gap: 10px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cb-next li {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr);
+	gap: 12px;
+	align-items: center;
+}
+
+.cb-next__art {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: var(--rn-rule-dashed);
+	border-radius: 8px;
+}
+
+.rn-app .cb-next__art :is(img, svg) {
+	width: 30px;
+	height: 30px;
+	object-fit: contain;
+	opacity: 0.3;
+	filter: brightness(0);
+}
+
+.cb-next__text {
+	display: grid;
+	gap: 3px;
+	min-width: 0;
+}
+
+.cb-next__text b {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.cb-next__text small {
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}
+
+.cb-next__text .rn-meter {
+	height: 6px;
+	margin-top: 2px;
+}
+
+.cb-foot {
+	display: grid;
+	gap: 14px;
+	justify-items: start;
+	padding-top: 14px;
+	margin-top: auto;
+}
+
+/* The seal of a chapter: an empty ring until every mount is filled. */
+.cb-seal--empty {
+	padding: 9px 14px 6px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: rgba(42, 39, 37, 0.42);
+	text-transform: uppercase;
+	border: var(--rn-rule-dashed);
+	border-radius: 9px;
+	transform: rotate(-4deg);
+}
+
+.rn-stamp.cb-seal {
+	margin: 0 0 10px 6px;
+	font-size: 30px;
+	animation: cb-stamp 360ms 320ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+.cb-owner {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.15;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}

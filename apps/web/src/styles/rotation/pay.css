@@ -1,0 +1,60 @@
+/* ---------- Pay: XP in Australium, metal as ingots ---------- */
+
+.rot-pay {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	align-items: center;
+}
+
+.rot-pay__xp {
+	padding: 5px 9px 3px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-gold);
+	white-space: nowrap;
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-control);
+}
+
+.rot-metal {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+}
+
+.rot-metal__piece {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+/* TF2 metal: Scrap is a small dull slab, Reclaimed a cleaner bar, Refined
+ * a bright bar. Drawn flat with a bevel, never a glow. */
+.rot-ingot {
+	display: inline-block;
+	width: 22px;
+	height: 12px;
+	background: linear-gradient(#c8c6c0, #8d8a83 55%, #5f5c56);
+	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5);
+	clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+}
+
+.rot-ingot[data-metal="scrap"] {
+	width: 17px;
+	height: 10px;
+	background: linear-gradient(#a19c92, #6f6a61 55%, #4b4740);
+	clip-path: polygon(10% 18%, 40% 0, 92% 8%, 100% 100%, 0 100%);
+}
+
+.rot-ingot[data-metal="refined"] {
+	width: 24px;
+	height: 13px;
+	background: linear-gradient(#f4f3ee, #c9c7c0 50%, #8f8c85);
+}

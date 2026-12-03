@@ -1,0 +1,105 @@
+/* ---------- Part 1: playlist cards ---------- */
+
+.s0-playlists {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 20px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-card {
+	--accent: var(--rn-red);
+	display: grid;
+	grid-template-rows: auto auto auto 1fr auto;
+	gap: 6px;
+	padding: 10px 14px 16px;
+	color: var(--rn-ink);
+	background: linear-gradient(#f6ecd4, #e4d6b2);
+	border-top: 6px solid var(--accent);
+	border-radius: 8px;
+	box-shadow: 0 5px 0 #0c0a09;
+	transition: translate 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.s0-card--blue {
+	--accent: var(--rn-blu);
+}
+.s0-card--gold {
+	--accent: var(--rn-gold);
+}
+.s0-card--green {
+	--accent: var(--rn-green);
+}
+
+.s0-card:hover {
+	translate: 0 -6px;
+}
+
+.s0-card__photo {
+	position: relative;
+	aspect-ratio: 16 / 10;
+	margin-bottom: 10px;
+	background-origin: border-box;
+	border: 3px solid transparent;
+	border-radius: var(--rn-r-surface);
+}
+
+.rn-app .s0-card__photo img,
+.s0-card__photo img {
+	object-fit: cover;
+}
+
+.s0-card__coin {
+	position: absolute;
+	right: -10px;
+	bottom: -18px;
+	width: 46px;
+	height: 46px;
+}
+
+.s0-card h3 {
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.s0-card__tag {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-red);
+	text-transform: uppercase;
+}
+
+.s0-card p:not(.s0-card__tag) {
+	margin: 4px 0 0;
+	font-family: var(--s0-text);
+	font-size: 15px;
+	line-height: 1.45;
+}
+
+.s0-card__rules {
+	display: grid;
+	gap: 4px;
+	padding: 10px 0 0;
+	margin: 8px 0 0;
+	list-style: none;
+	border-top: 2px dashed rgba(42, 39, 37, 0.25);
+}
+
+.s0-card__rules li {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	text-transform: uppercase;
+}
+
+.s0-card__rules li::before {
+	margin-right: 6px;
+	color: var(--accent);
+	content: "★";
+}

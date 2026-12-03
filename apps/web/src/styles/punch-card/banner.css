@@ -1,0 +1,225 @@
+/* ---- The banner on its pole. Carried, it leans; planted, it stands in
+ * the ground and the cloth stirs. ---- */
+.pc-pocket__flag {
+	width: 58px;
+	height: 90px;
+	overflow: visible;
+	transform-origin: 16% 98%;
+	rotate: -14deg;
+	transition: rotate 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.pc-pocket__pole {
+	fill: #7b5530;
+}
+
+.pc-pocket__finial {
+	fill: var(--rn-gold);
+}
+
+.pc-pocket__cloth path {
+	fill: var(--rn-red);
+}
+
+.pc-pocket__cloth .pc-pocket__trim,
+.pc-pocket__cloth .pc-pocket__star {
+	fill: var(--rn-gold);
+}
+
+.pc-pocket__cloth .pc-pocket__star {
+	stroke: var(--rn-red-dark);
+	stroke-width: 0.8;
+	stroke-linejoin: round;
+}
+
+.pc-pocket__ground {
+	fill: none;
+	stroke: var(--pc-ink-soft);
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-dasharray: 3 3;
+}
+
+.pc-pocket__flag[data-state="planted"] {
+	rotate: 0deg;
+}
+
+.pc-pocket__flag[data-state="planted"] .pc-pocket__ground {
+	stroke: #7b5530;
+	stroke-dasharray: none;
+}
+
+.pc-pocket__flag[data-state="planted"] .pc-pocket__cloth {
+	transform-origin: left top;
+	transform-box: fill-box;
+	animation: pc-wave 3.4s ease-in-out infinite;
+}
+
+@keyframes pc-wave {
+	50% {
+		transform: skewY(-3deg) scaleX(0.96);
+	}
+}
+
+/* None held: an empty pole with the cloth drawn in dashes. */
+.pc-pocket__flag[data-state="empty"] .pc-pocket__cloth path {
+	fill: none;
+	stroke: var(--pc-ink-soft);
+	stroke-width: 1.2;
+	stroke-dasharray: 3 2.5;
+}
+
+.pc-pocket__flag[data-state="empty"] .pc-pocket__pole,
+.pc-pocket__flag[data-state="empty"] .pc-pocket__finial {
+	fill: var(--pc-rule);
+}
+
+/* Flown: brought home faded from the field. */
+.pc-pocket__flag[data-state="flown"] .pc-pocket__cloth {
+	filter: saturate(0.45) brightness(1.08);
+}
+
+/* Planted just now: the pole drops into the ground. */
+.pc-pocket__item[data-fresh] .pc-pocket__flag {
+	animation: pc-plant 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes pc-plant {
+	from {
+		translate: 0 -16px;
+		rotate: -14deg;
+	}
+}
+
+.pc-pocket__act {
+	display: grid;
+	gap: 10px;
+	justify-items: center;
+	min-width: 118px;
+}
+
+/* The pocket's own buttons, pressed from the stub's. */
+.pc-pocket__go {
+	display: grid;
+	gap: 2px;
+	justify-items: center;
+	width: 100%;
+	padding: 9px 12px 7px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: #fff4e6;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: linear-gradient(
+		180deg,
+		#d9534f,
+		var(--rn-red) 60%,
+		var(--rn-red-dark)
+	);
+	border: 0;
+	border-radius: 5px;
+	box-shadow: var(--rn-bevel), var(--rn-drop-3-35);
+}
+
+.pc-pocket__go small {
+	font-size: 11px;
+	opacity: 0.85;
+}
+
+.pc-pocket__go:hover:not(:disabled) {
+	filter: brightness(1.08);
+}
+
+.pc-pocket__go:active:not(:disabled) {
+	box-shadow: var(--rn-bevel);
+	translate: 0 2px;
+}
+
+.pc-pocket__go:disabled {
+	cursor: not-allowed;
+	opacity: 0.55;
+	filter: saturate(0.3);
+}
+
+.pc-pocket__go[aria-busy="true"] {
+	cursor: wait;
+}
+
+.pc-pocket__go:focus-visible,
+.pc-pocket__link:focus-visible,
+.pc-pocket__retry:focus-visible {
+	outline: var(--rn-edge-ink);
+	outline-offset: 2px;
+}
+
+.pc-pocket__link,
+.pc-pocket__retry {
+	display: inline-block;
+	padding: 9px 12px 7px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-decoration: none;
+	cursor: pointer;
+	background: var(--rn-fill-tan);
+	border: 0;
+	border-radius: 5px;
+	box-shadow:
+		var(--rn-bevel),
+		0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.pc-pocket__link:hover,
+.pc-pocket__retry:hover {
+	filter: brightness(1.06);
+}
+
+.pc-pocket__link:active,
+.pc-pocket__retry:active {
+	box-shadow: var(--rn-bevel);
+	translate: 0 2px;
+}
+
+/* The clerk's rubber stamp: red ink for a banner up, BLU for one flown. */
+.pc-pocket__stamp {
+	padding: 6px 10px 3px;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	line-height: 1;
+	color: var(--rn-red);
+	text-transform: uppercase;
+	outline: 1.5px solid currentColor;
+	outline-offset: -6px;
+	border: 3px solid currentColor;
+	border-radius: var(--rn-r-label);
+	opacity: 0.9;
+	-webkit-mask: radial-gradient(
+		circle at 30% 40%,
+		#000 60%,
+		rgba(0, 0, 0, 0.7)
+	);
+	mask: radial-gradient(circle at 30% 40%, #000 60%, rgba(0, 0, 0, 0.7));
+	rotate: -9deg;
+}
+
+.pc-pocket__stamp--flown {
+	color: var(--rn-blu-dark);
+	rotate: 6deg;
+}
+
+.pc-pocket__item[data-fresh] .pc-pocket__stamp {
+	animation: pc-stamp 0.36s 0.18s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+@keyframes pc-stamp {
+	from {
+		opacity: 0;
+		scale: 1.8;
+		rotate: -2deg;
+	}
+}

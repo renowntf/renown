@@ -1,0 +1,67 @@
+/* ---------- The full list of changes ---------- */
+
+.s0-notes {
+	justify-self: center;
+	width: 100%;
+	max-width: 860px;
+	color: var(--rn-ink);
+	background: linear-gradient(#f6ecd4, #e4d6b2);
+	border-radius: 8px;
+	box-shadow: 0 5px 0 #0c0a09;
+}
+
+.s0-notes summary {
+	padding: 18px 24px 14px;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	text-transform: uppercase;
+	cursor: pointer;
+	list-style: none;
+}
+
+.s0-notes summary::-webkit-details-marker {
+	display: none;
+}
+
+.s0-notes summary::after {
+	float: right;
+	color: var(--rn-red);
+	content: "+";
+}
+
+.s0-notes[open] summary::after {
+	content: "−";
+}
+
+.s0-notes__body {
+	padding: 0 24px 22px;
+	font-family: var(--s0-text);
+	font-size: 16px;
+	line-height: 1.55;
+}
+
+.s0-notes__body h3 {
+	margin: 18px 0 6px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	color: var(--rn-red);
+	text-transform: uppercase;
+}
+
+.s0-notes__body ul {
+	padding-left: 20px;
+	margin: 0;
+}
+
+.s0-foot {
+	display: grid;
+	gap: 10px;
+	justify-items: center;
+	justify-self: center;
+	max-width: 640px;
+	font-family: var(--s0-text);
+	font-size: 13px;
+	color: var(--rn-muted);
+	text-align: center;
+}

@@ -29,6 +29,9 @@ export type FakeMongoCollection = {
 		options?: FakeMongoUpdateOptions
 	): Promise<FakeMongoDocument | null>;
 	insertOne(document: FakeMongoDocument): Promise<{ insertedId: string }>;
+	insertMany(
+		documents: readonly FakeMongoDocument[]
+	): Promise<{ insertedCount: number }>;
 	replaceOne(
 		filter: FakeMongoFilter,
 		replacement: FakeMongoDocument,
@@ -107,6 +110,10 @@ function sameValue(actual: unknown, expected: unknown): boolean {
 	if (actual instanceof Date && expected instanceof Date) {
 		return actual.getTime() === expected.getTime();
 	}
+	// As in MongoDB, null also matches a field that is not there.
+	if (expected === null) {
+		return actual === null || actual === undefined;
+	}
 	return actual === expected;
 }
 
@@ -152,9 +159,15 @@ function matches(
 				return comparison !== undefined && comparison < 0;
 			}
 			if (operator === "$in") {
+				// As in MongoDB, an array also matches when one of its values is listed.
 				return (
 					Array.isArray(operand) &&
-					operand.some((entry) => sameValue(actual, entry))
+					operand.some(
+						(entry) =>
+							sameValue(actual, entry) ||
+							(Array.isArray(actual) &&
+								actual.some((value) => sameValue(value, entry)))
+					)
 				);
 			}
 			if (operator === "$ne") {
@@ -338,16 +351,24 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 			return found ? cloneDocument(found) : undefined;
 		},
 		findOneAndUpdate: async (filter, update, options) => {
+			// The document is picked before the update, as in MongoDB, so an
+			// update that changes a filtered field still returns it.
+			const before = documents.find((document) => matches(document, filter));
 			const result = await collection.updateOne(filter, update, options);
 			if (result.matchedCount + result.upsertedCount === 0) {
 				return null;
 			}
-			const found = documents.find((document) => matches(document, filter));
+			const found =
+				before ?? (result.upsertedCount === 1 ? documents.at(-1) : undefined);
 			return found ? cloneDocument(found) : null;
 		},
 		insertOne: async (document) => {
 			documents.push(cloneDocument(document));
 			return { insertedId: `${documents.length}` };
+		},
+		insertMany: async (inserted) => {
+			documents.push(...inserted.map(cloneDocument));
+			return { insertedCount: inserted.length };
 		},
 		replaceOne: async (filter, replacement, options) => {
 			const index = documents.findIndex((document) =>

@@ -10,9 +10,11 @@ void StartTeamObjectives()
     g_ObjectiveNextRespawn = GetGameTime();
     strcopy(g_ObjectiveKey, sizeof(g_ObjectiveKey), "protect-engineer");
     StopRenownEscort();
+    StopRenownRaid();
     // With renown_escort the Courier (escort.inc) replaces the standing
-    // Engineers and announces itself when it sets off.
-    if (!IsRenownEscortWanted())
+    // Engineers and announces itself when it sets off. A Raid or Escort
+    // playlist brings its own objective (run_objective.inc).
+    if (!IsRenownEscortWanted() && GetRenownRunObjective() == RenownObjective_None)
     {
         ShowRenownAnnouncement("TEAM OBJECTIVE\nProtect the Engineers\nKeep the Civilian escort alive");
     }
@@ -22,6 +24,28 @@ void StopTeamObjectives()
 {
     KickObjectiveEngineers();
     StopRenownEscort();
+    StopRenownRaid();
+}
+
+// Pays baseXp to every merc on RED (the playlist XP multiplier applies) and
+// plays them the sound. Returns the XP each merc got.
+int PayRenownRedTeamXp(int baseXp, const char[] sound)
+{
+    int xp = ApplyRenownPlaylistXpMultiplier(baseXp);
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red) || !g_StateLoaded[client])
+        {
+            continue;
+        }
+        if (xp > 0)
+        {
+            GrantRenownXp(client, xp);
+            SavePlayerState(client);
+        }
+        RenownPlayClientSound(client, sound);
+    }
+    return xp;
 }
 
 void KickObjectiveEngineers()
@@ -42,6 +66,12 @@ public Action Timer_TeamObjectiveTick(Handle timer)
 {
     if (g_Mode != Mode_Expedition || !g_RunActive)
     {
+        return Plugin_Continue;
+    }
+    if (GetRenownRunObjective() != RenownObjective_None)
+    {
+        // A Raid or Escort playlist has its own objective instead.
+        KickObjectiveEngineers();
         return Plugin_Continue;
     }
     if (IsRenownEscortEnabled())
@@ -116,7 +146,7 @@ void SpawnObjectiveEngineer()
     ChangeClientTeam(bot, TFTeam_Red);
     TF2_SetPlayerClass(bot, TFClass_Engineer, false, true);
     TF2_RespawnPlayer(bot);
-    SetEntityModel(bot, RENOWN_CIVILIAN_MODEL);
+    SetRenownCivilianModel(bot);
     SetObjectiveEngineerHealth(bot);
     float origin[3];
     if (FindRandomDefenderSpawnOrigin(origin, bot))

@@ -8,7 +8,7 @@
 
 import { env } from "@renown/env/web";
 import type { MvmRobotDefinition } from "@renown/game-data";
-import { MVM_ROBOTS } from "@renown/game-data";
+import { isHalloweenBossId, MVM_ROBOTS } from "@renown/game-data";
 import { useEffect, useState } from "react";
 
 /** What the site keeps of one log entry, by the roster's robot id. */
@@ -42,16 +42,44 @@ function count(value: unknown): number {
 		: 0;
 }
 
-/** Reads `{ robots: [...] }`; null when the answer is not a robot log. */
+/** Reads the Halloween bosses of `{ bosses: [...] }` into the log, under
+ *  their Book ids ("halloween-merasmus"). Destroyed is how often the merc
+ *  helped defeat one. */
+function readBosses(bosses: unknown, map: Map<string, RobotLogLine>): void {
+	if (!Array.isArray(bosses)) {
+		return;
+	}
+	for (const raw of bosses) {
+		if (!(raw && typeof raw === "object")) {
+			continue;
+		}
+		const entry = raw as Record<string, unknown>;
+		if (!isHalloweenBossId(entry.id)) {
+			continue;
+		}
+		map.set(entry.id as string, {
+			destroyed: count(entry.defeated),
+			firstMission:
+				typeof entry.firstMission === "string" ? entry.firstMission : "",
+			firstSeenAt:
+				typeof entry.firstSeenAt === "string" ? entry.firstSeenAt : "",
+			seen: count(entry.seen),
+		});
+	}
+}
+
+/** Reads `{ robots: [...], bosses: [...] }`; null when the answer is not a
+ *  robot log. */
 export function parseRobotLog(value: unknown): RobotLogMap | null {
 	if (!(value && typeof value === "object" && "robots" in value)) {
 		return null;
 	}
-	const { robots } = value as { robots: unknown };
+	const { bosses, robots } = value as { bosses?: unknown; robots: unknown };
 	if (!Array.isArray(robots)) {
 		return null;
 	}
 	const map = new Map<string, RobotLogLine>();
+	readBosses(bosses, map);
 	for (const raw of robots) {
 		if (!(raw && typeof raw === "object")) {
 			continue;

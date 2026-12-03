@@ -1,0 +1,201 @@
+/* Crowd ratings of missions and maps (components/portal/rating-stars.tsx):
+   gold TF2 stars filled to the average, the score in TF2 Build, the count in
+   the secondary face. Text takes the colour of the sheet it sits on. */
+
+.rt-stars {
+	--rt-star: 18px;
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+	vertical-align: middle;
+	color: inherit;
+}
+
+.rt-stars[data-size="sm"] {
+	--rt-star: 13px;
+	gap: 2px 6px;
+}
+
+.rt-stars__row {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	line-height: 0;
+}
+
+.rt-stars__base,
+.rt-stars__fill {
+	display: inline-flex;
+	gap: 2px;
+	white-space: nowrap;
+}
+
+.rt-stars__fill {
+	position: absolute;
+	inset: 0 auto 0 0;
+	overflow: hidden;
+}
+
+.rt-stars svg {
+	flex: none;
+	width: var(--rt-star);
+	height: var(--rt-star);
+}
+
+.rt-stars__base svg {
+	fill: rgba(0, 0, 0, 0.22);
+	stroke: rgba(0, 0, 0, 0.35);
+	stroke-width: 1;
+}
+
+.rt-stars__fill svg {
+	filter: drop-shadow(0 1.5px 0 var(--rn-gold-dark));
+	fill: var(--rn-gold);
+}
+
+/* Two classes deep, so a sheet's own `dd small` or `small` rules leave the
+   rating alone. */
+.rt-stars .rt-stars__score {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: calc(var(--rt-star) * 1.05);
+	font-weight: 400;
+	line-height: 1;
+	color: inherit;
+	letter-spacing: 0.02em;
+}
+
+.rt-stars .rt-stars__count {
+	display: inline;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 11px;
+	line-height: 1.2;
+	color: inherit;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	opacity: 0.75;
+}
+
+.rt-stars.is-empty em {
+	font-family: var(--rn-label);
+	font-size: 11px;
+	font-style: normal;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	opacity: 0.65;
+}
+
+/* How the answers split: Very good, Good, Bad. */
+.rt-spread {
+	display: flex;
+	flex-basis: 100%;
+	width: 100%;
+	max-width: 180px;
+	height: 6px;
+	overflow: hidden;
+	background: rgba(0, 0, 0, 0.15);
+	border: 1px solid rgba(0, 0, 0, 0.35);
+	border-radius: var(--rn-r-bar);
+}
+
+.rt-spread i {
+	flex-basis: 0;
+	min-width: 0;
+}
+
+.rt-spread i[data-band="very_good"] {
+	background: var(--rn-green);
+}
+
+.rt-spread i[data-band="good"] {
+	background: var(--rn-gold);
+}
+
+.rt-spread i[data-band="bad"] {
+	background: var(--rn-red);
+}
+
+/* The admin board of every rating. */
+.rt-admin {
+	display: grid;
+	gap: 18px;
+}
+
+.rt-admin__totals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 18px;
+	align-items: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rt-admin__totals li {
+	display: grid;
+	gap: 2px;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.rt-admin__totals b {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+}
+
+.rt-admin__groups {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 18px;
+	/* Each table keeps its own height (a short one is not stretched to its
+	 * neighbour's), and a table wider than the panel on a phone scrolls
+	 * inside it instead of running off the page. */
+	align-items: start;
+	overflow-x: auto;
+}
+
+/* The missions have the longest names: their table takes the whole row, so
+ * it never runs over the playlists beside it. */
+.rt-admin__groups > table:first-child {
+	grid-column: 1 / -1;
+}
+
+.rt-admin table {
+	width: 100%;
+	font-size: 13px;
+	border-collapse: collapse;
+}
+
+.rt-admin caption {
+	padding-bottom: 6px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	text-align: left;
+	text-transform: uppercase;
+}
+
+.rt-admin th,
+.rt-admin td {
+	padding: 5px 6px;
+	text-align: left;
+	border-bottom: 1px solid var(--rn-line);
+}
+
+.rt-admin th {
+	font-family: var(--rn-label);
+	font-size: 11px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	opacity: 0.75;
+}
+
+.rt-admin td:not(:first-child),
+.rt-admin th:not(:first-child) {
+	text-align: right;
+}

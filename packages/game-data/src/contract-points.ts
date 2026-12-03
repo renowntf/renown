@@ -6,7 +6,7 @@
 //
 // The rules here are shared by the plugin, the API and the site.
 
-import type { ContractDefinition, ContractReward } from "./index";
+import type { ContractDefinition, ContractReward } from "./contract-types";
 
 /** The most one event or one objective count can add. */
 export const CONTRACT_POINTS_MAX = 1000;

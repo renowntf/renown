@@ -1,0 +1,110 @@
+/* ---------- Page ---------- */
+
+.rn-view {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 40px;
+	animation: rn-view-in 220ms backwards;
+}
+
+@keyframes rn-view-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
+
+/* ---------- Type ---------- */
+
+.rn-eyebrow {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1.1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.rn-h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.rn-lede {
+	max-width: 680px;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.55;
+	color: #e3d9c2;
+}
+
+/* Section heading with a rule, as on TF2's own news and store pages. */
+.rn-rule {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	margin: 0 0 16px;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.rn-rule::after {
+	flex: 1;
+	height: 2px;
+	content: "";
+	background: var(--rn-line);
+}
+
+.rn-rule small {
+	order: 2;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-muted);
+	white-space: nowrap;
+}
+
+/* The line under the scene on every inner screen: what this screen is for,
+ * and one plate with the number that matters. */
+.rn-brief {
+	display: flex;
+	gap: 24px 40px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.rn-callout {
+	display: grid;
+	flex: none;
+	gap: 3px;
+	min-width: 220px;
+	padding: 12px 18px 10px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+	transform: rotate(1.2deg);
+}
+
+.rn-callout span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rn-callout strong {
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}

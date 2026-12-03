@@ -1,0 +1,20 @@
+@font-face {
+	font-family: "TF2 Build";
+	src: url("/fonts/tf2-build.ttf") format("truetype");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "TF2 Secondary";
+	src: url("/fonts/tf2-secondary.ttf") format("truetype");
+	font-display: swap;
+}
+
+/* Tailwind's font utilities (font-sans, font-mono) and its preflight for
+ * code, kbd and pre all resolve to the site's sentence face. */
+@theme {
+	--font-sans: Verdana, "DejaVu Sans", Geneva, sans-serif;
+	--font-mono: Verdana, "DejaVu Sans", Geneva, sans-serif;
+	--font-display: "TF2 Build", "Arial Narrow", sans-serif;
+	--font-label: "TF2 Secondary", "TF2 Build", sans-serif;
+}

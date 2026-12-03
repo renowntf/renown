@@ -1,0 +1,47 @@
+/* ---------- How it works: shown when signed out or not open yet ---------- */
+
+.tp-how {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 20px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.tp-how .rn-stub {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+	padding: 16px 18px 16px;
+	white-space: normal;
+}
+
+.tp-how .rn-stub:nth-child(odd) {
+	rotate: -0.7deg;
+}
+
+.tp-how .rn-stub:nth-child(even) {
+	rotate: 0.6deg;
+}
+
+.tp-how strong {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.tp-how span {
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+	text-transform: none;
+}
+
+.tp-closed .rn-stamp {
+	margin-bottom: 10px;
+	color: var(--rn-gold);
+	border-color: var(--rn-gold);
+}

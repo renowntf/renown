@@ -1,0 +1,62 @@
+/* ---------- The wordmark (components/renown-logo.tsx) ---------- */
+
+.rn-logo {
+	position: relative;
+	display: grid;
+	justify-items: start;
+	transform: rotate(-3deg);
+	transform-origin: 0 0;
+}
+
+.rn-logo__kicker {
+	position: relative;
+	z-index: 1;
+	padding: 4px 9px 1px;
+	margin: 0 0 -4px 5px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: #fff3e2;
+	text-decoration: none;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-red);
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+	transition: filter 120ms;
+}
+
+a.rn-logo__kicker:hover {
+	filter: brightness(1.12);
+}
+
+.rn-logo__word {
+	font-family: var(--rn-display);
+	font-size: 40px;
+	line-height: 0.9;
+	color: var(--rn-cream);
+	text-decoration: none;
+	text-transform: uppercase;
+	white-space: nowrap;
+	paint-order: stroke fill;
+	-webkit-text-stroke: 7px #26170e;
+	text-shadow:
+		0 2px 0 #26170e,
+		0 4px 0 #26170e,
+		0 7px 0 rgba(0, 0, 0, 0.45);
+	transition: transform 140ms;
+}
+
+a.rn-logo__word:hover {
+	transform: scale(1.03);
+	transform-origin: 0 50%;
+}
+
+.rn-logo__word b {
+	font-weight: 400;
+	color: var(--rn-orange);
+}
+
+.rn-logo--sm .rn-logo__word {
+	font-size: 32px;
+	-webkit-text-stroke-width: 6px;
+}

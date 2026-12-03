@@ -1,0 +1,172 @@
+/* ---------- Tag rows: ranking, feed, board, personal bests ---------- */
+
+.rc .rn-row {
+	text-decoration: none;
+}
+
+.rc a.rn-row:hover {
+	filter: brightness(1.06);
+}
+
+.rc .rn-row.is-you {
+	--row-fill: linear-gradient(#f8dd85, var(--rn-gold) 60%, #c99a33);
+}
+
+.rc .rn-row.is-you .rc-squad .is-you {
+	color: var(--rn-ink);
+}
+
+.rc-num {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	text-align: right;
+}
+
+/* Column labels over a list of rows, lined up with the row cells. */
+.rc-colhead {
+	display: grid;
+	column-gap: 14px;
+	padding: 0 22px 8px 66px;
+	margin-left: 10px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.rc-colhead > span:not(:first-child) {
+	text-align: right;
+}
+
+.rc-rank {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 100px 80px 70px;
+	column-gap: 14px;
+	align-items: center;
+}
+
+.rn-row.rc-rank.is-compact {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.rc-rank .rn-row__name small {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	margin-top: 6px;
+}
+
+.rc-rank__more {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+}
+
+.rc-rank__points {
+	font-variant-numeric: tabular-nums;
+}
+
+.rc-pinned {
+	padding-top: 16px;
+	margin-top: 18px;
+	border-top: 2px dashed var(--rn-line);
+}
+
+.rc-pinned > p {
+	margin: 0 0 10px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
+.rc-pager {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	justify-content: center;
+	margin-top: 24px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+/* Feed: what happened, on which mission, by whom, how fast. */
+.rc-feed {
+	display: grid;
+	grid-template-columns: 118px minmax(0, 1fr) auto 96px;
+	column-gap: 16px;
+	align-items: center;
+}
+
+.rn-row.rc-feed.is-compact {
+	grid-template-columns: minmax(0, 1fr) auto;
+	row-gap: 6px;
+}
+
+.rc-feed.is-compact .rc-feed__kind {
+	grid-column: 1 / -1;
+}
+
+.rc-feed__kind {
+	justify-self: start;
+	padding: 5px 8px 3px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-cream);
+	border: 2px solid rgba(42, 39, 37, 0.35);
+	border-radius: var(--rn-r-label);
+}
+
+.rc-feed__kind[data-kind="record"] {
+	color: #fff3e2;
+	background: var(--rn-red);
+	border-color: var(--rn-red-dark);
+	rotate: -3deg;
+}
+
+.rc-feed__kind[data-kind="season-record"] {
+	background: var(--rn-gold);
+	border-color: var(--rn-gold-dark);
+}
+
+.rc-feed__title {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	align-items: center;
+}
+
+.rc-feed__cat {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+}
+
+.rc-feed .rn-row__name,
+.rc-feed .rn-row__name small {
+	white-space: normal;
+}
+
+.rc-feed .rn-row__value small .rc-delta {
+	font-family: var(--rn-label);
+}
+
+.rc-feed__ago {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	text-align: right;
+	text-transform: uppercase;
+}

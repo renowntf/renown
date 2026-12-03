@@ -1,0 +1,191 @@
+.lv {
+	--lv-col: 92px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- Head ---------- */
+
+.lv-head {
+	position: relative;
+	display: flex;
+	gap: 28px;
+	align-items: flex-end;
+	justify-content: space-between;
+	min-height: 264px;
+	padding: 44px 36px 26px;
+	background: var(--rn-wall-deep);
+	isolation: isolate;
+}
+
+/* Hazard tape along the top: this part of the page is in use. */
+.lv-head::before {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 12px;
+	content: "";
+	background: repeating-linear-gradient(
+		-45deg,
+		var(--rn-gold) 0 16px,
+		#1b1715 16px 32px
+	);
+	box-shadow: var(--rn-drop-3-45);
+}
+
+.lv-head__photo {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+}
+
+.lv-head__photo img {
+	object-fit: cover;
+	object-position: 50% 42%;
+}
+
+.lv-head__photo::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background:
+		linear-gradient(
+			90deg,
+			rgba(23, 19, 17, 0.95) 0,
+			rgba(23, 19, 17, 0.82) 34%,
+			rgba(23, 19, 17, 0.2) 72%,
+			rgba(23, 19, 17, 0.45) 100%
+		),
+		linear-gradient(0deg, rgba(23, 19, 17, 0.7) 0, #0000 46%);
+}
+
+.lv.is-lost .lv-head__photo img {
+	filter: grayscale(1) brightness(0.7);
+}
+
+.lv-head__title {
+	min-width: 0;
+}
+
+.lv-lamp {
+	display: inline-flex;
+	gap: 9px;
+	align-items: center;
+	padding: 6px 12px 3px;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red);
+	box-shadow: var(--rn-drop-3-50);
+	rotate: -2deg;
+}
+
+.lv-lamp::before {
+	width: 10px;
+	height: 10px;
+	margin-top: -3px;
+	content: "";
+	background: #fff3e2;
+	animation: rn-blink 1.2s steps(2, jump-none) infinite;
+}
+
+.lv[data-phase="won"] .lv-lamp {
+	background: var(--rn-green-dark);
+}
+
+.lv[data-phase="lost"] .lv-lamp {
+	background: #3d3632;
+}
+
+.lv.is-lost .lv-lamp {
+	color: var(--rn-ink);
+	background: var(--rn-tan);
+}
+
+.lv:is(.is-lost, [data-phase="won"], [data-phase="lost"]) .lv-lamp::before {
+	background: currentColor;
+	animation: none;
+}
+
+.lv-head h2 {
+	margin: 14px 0 12px;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 5.6vw, 88px);
+	font-weight: 400;
+	line-height: 0.88;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 4px 5px 0 rgba(0, 0, 0, 0.55);
+}
+
+.lv-head ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 0;
+	align-items: center;
+	padding: 0;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 22px;
+	line-height: 1;
+	color: #e3d9c2;
+	text-transform: uppercase;
+	list-style: none;
+}
+
+.lv-head li + li::before {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin: 0 12px 3px;
+	content: "";
+	background: var(--rn-red);
+}
+
+.lv-head li:has(.rn-tag)::before {
+	visibility: hidden;
+	margin: 0 5px;
+}
+
+/* The clock: wave and time on a paper stub pinned to the photo. */
+.lv-clock {
+	flex: none;
+	gap: 0;
+	min-width: 190px;
+	padding: 18px 26px 12px;
+	rotate: 2.5deg;
+}
+
+.lv-clock span {
+	font-size: 19px;
+	color: var(--rn-ink-soft);
+}
+
+.lv-clock b {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	font-size: 96px;
+	line-height: 0.92;
+}
+
+.lv-clock small {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	color: var(--rn-ink);
+}
+
+.lv-clock [role="timer"] {
+	width: 100%;
+	padding-top: 6px;
+	margin-top: 2px;
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-variant-numeric: tabular-nums;
+	color: var(--rn-ink);
+	text-align: center;
+	border-top: 2px dashed rgba(42, 39, 37, 0.38);
+}

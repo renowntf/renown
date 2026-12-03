@@ -1,0 +1,146 @@
+"use client";
+
+// The Matchmaking settings dialog, laid out like TF2's own panel: the party
+// invite mode, ignoring invites, the team rule co-op always keeps, and the
+// custom ping limit with every region's live ping (ping-limit-regions.tsx).
+// Every change shows at once and is saved after a short pause
+// (use-matchmaking-settings.ts). It opens from the lobby's ping line and
+// from the Esc menu.
+
+import {
+	DEFAULT_PING_LIMIT,
+	type MatchmakingSettings,
+	PARTY_INVITE_MODE_LABELS,
+	PARTY_INVITE_MODES,
+	type PartyInviteMode,
+} from "@renown/game-data";
+import { type ReactNode, useState } from "react";
+
+import {
+	closeMatchmakingSettings,
+	type SettingsLoad,
+	updateSettings,
+	useMatchmakingSettings,
+} from "../use-matchmaking-settings";
+import { PartySheet, SheetHead } from "./party-parts";
+import { PingLimitRegions } from "./ping-limit-regions";
+import { TfDropdown } from "./tf-dropdown";
+
+import "../../styles/matchmaking-settings.css";
+
+const MODE_OPTIONS = PARTY_INVITE_MODES.map((mode) => ({
+	label: PARTY_INVITE_MODE_LABELS[mode],
+	value: mode,
+}));
+
+function Check({
+	checked,
+	children,
+	disabled = false,
+	hint,
+	onChange,
+}: {
+	checked: boolean;
+	children: ReactNode;
+	disabled?: boolean;
+	hint?: string;
+	onChange?: (checked: boolean) => void;
+}) {
+	return (
+		<label className={`mm-check ${disabled ? "is-locked" : ""}`} title={hint}>
+			<input
+				checked={checked}
+				disabled={disabled}
+				onChange={(event) => onChange?.(event.currentTarget.checked)}
+				type="checkbox"
+			/>
+			<span>{children}</span>
+		</label>
+	);
+}
+
+function SettingsForm({ settings }: { settings: MatchmakingSettings }) {
+	// The last custom limit, so turning it off and on again keeps it.
+	const [lastLimit, setLastLimit] = useState(
+		settings.pingLimit ?? DEFAULT_PING_LIMIT
+	);
+	const custom = settings.pingLimit !== null;
+	const setLimit = (limit: number) => {
+		setLastLimit(limit);
+		updateSettings({ pingLimit: limit });
+	};
+	return (
+		<div className="mm-form">
+			<TfDropdown<PartyInviteMode>
+				label="Party invite mode"
+				onChange={(inviteMode) => updateSettings({ inviteMode })}
+				options={MODE_OPTIONS}
+				value={settings.inviteMode}
+			/>
+			<Check
+				checked={settings.ignoreInvites}
+				onChange={(ignoreInvites) => updateSettings({ ignoreInvites })}
+			>
+				Ignore invites to parties
+			</Check>
+			<Check
+				checked
+				disabled
+				hint="Always on: Mann vs. Machine puts the whole party on one team"
+			>
+				Keep party members on the same team
+			</Check>
+			<Check
+				checked={custom}
+				onChange={(on) => updateSettings({ pingLimit: on ? lastLimit : null })}
+			>
+				Use custom ping limit
+			</Check>
+			<p className="mm-note">
+				Matchmaking will find the best match within this ping tolerance. The
+				display below shows regions included within this ping limit.
+			</p>
+			<PingLimitRegions
+				limit={settings.pingLimit}
+				onLimit={custom ? setLimit : undefined}
+			/>
+		</div>
+	);
+}
+
+function Waiting({ load }: { load: SettingsLoad }) {
+	return (
+		<p aria-live="polite" className="mm-note" role="status">
+			{load === "error"
+				? "Your matchmaking settings did not load. Close this and try again."
+				: "Loading your matchmaking settings"}
+		</p>
+	);
+}
+
+/**
+ * The dialog while it is open, for a player signed in with Steam. Mounted
+ * once for the whole page.
+ */
+export function MatchmakingSettingsHost({ enabled }: { enabled: boolean }) {
+	const { load, open, settings } = useMatchmakingSettings(enabled);
+	if (!(enabled && open)) {
+		return null;
+	}
+	return (
+		<PartySheet
+			className="mm"
+			label="Matchmaking settings"
+			onClose={closeMatchmakingSettings}
+		>
+			<SheetHead label="Renown" onClose={closeMatchmakingSettings}>
+				Matchmaking settings
+			</SheetHead>
+			{settings ? (
+				<SettingsForm settings={settings} />
+			) : (
+				<Waiting load={load} />
+			)}
+		</PartySheet>
+	);
+}

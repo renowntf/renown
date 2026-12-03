@@ -1,5 +1,5 @@
 import {
-	isRobotClass,
+	isRobotReportClass,
 	ROBOT_ICON_MAX_LENGTH,
 	ROBOT_ICON_PATTERN,
 	ROBOT_ID_MAX_LENGTH,
@@ -7,7 +7,7 @@ import {
 	ROBOT_NAME_MAX_LENGTH,
 	ROBOT_REPORT_MAX_COUNT,
 	ROBOT_REPORT_MAX_ROBOTS,
-	type RobotClass,
+	type RobotReportClass,
 	robotReportEntryProblem,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
@@ -36,7 +36,8 @@ import { findSteamIdForUser } from "../store";
 
 // The robot log: the game server reports which robots each merc met and
 // helped destroy, and the site reads the log for the Collector's Book. The
-// rules are in `@renown/game-data` (robot-log.ts).
+// rules are in `@renown/game-data` (robot-log.ts). Halloween bosses go out in
+// the same report and come back under `bosses` (halloween-bosses.ts).
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
@@ -57,7 +58,8 @@ const NO_CONTROL_CHARACTERS = /^\P{Cc}*$/u;
 const robotSchema = z
 	.object({
 		boss: z.boolean(),
-		class: z.custom<RobotClass>(isRobotClass),
+		// A robot's class, or "halloween" for a Halloween boss.
+		class: z.custom<RobotReportClass>(isRobotReportClass),
 		destroyed: z.number().int().min(0).max(ROBOT_REPORT_MAX_COUNT),
 		giant: z.boolean(),
 		icon: z.string().max(ROBOT_ICON_MAX_LENGTH).regex(ROBOT_ICON_PATTERN),

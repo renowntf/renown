@@ -1,0 +1,138 @@
+import {
+	type PlaylistState,
+	ROTATION_CLEAR_KIND,
+	rotationClearKey,
+	rotationClearRound,
+	rotationClearXp,
+} from "@renown/game-data";
+import { Effect } from "effect";
+import type { Db } from "mongodb";
+
+import {
+	CONTRACT_PAYOUT_XP_CAP,
+	type ContractPayout,
+} from "./contract-payout-store";
+import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { Database } from "./services/database";
+
+// Rotation clears (rules in game-data rotation-clears.ts): a mission back in
+// rotation pays its clear XP again, once per merc, mission and round.
+//
+// `renown_rotation_clears` holds one document per merc, entry and round,
+// keyed steamId:entryId:roundKey. A won run strikes it; any later sync of
+// that merc hands it to the game server that syncs, which pays it like
+// contract XP. A payout that found no room in one answer goes with the next.
+
+export const ROTATION_CLEARS = "renown_rotation_clears";
+
+export interface StoredRotationClear {
+	_id: string;
+	announcedAt: Date | null;
+	announcedBy: string | null;
+	entryId: string;
+	missionId: string;
+	playlistId: string;
+	roundKey: string;
+	steamId: string;
+	struckAt: Date;
+	title: string;
+	xp: number;
+}
+
+/** A clear payout as a sync answer's `contractXp` carries it. */
+export interface RotationClearPayout extends ContractPayout {
+	kind: typeof ROTATION_CLEAR_KIND;
+}
+
+export interface WonRun {
+	missionId: string;
+	playlistId: string | null | undefined;
+	steamId: string;
+}
+
+/**
+ * Keeps the clear of a won run for its round. True when this run is the
+ * merc's first clear of the mission in the round; false for a repeat, a
+ * mission out of rotation or a playlist with nothing to clear.
+ */
+export async function strikeRotationClear(
+	db: Db,
+	run: WonRun,
+	states: readonly PlaylistState[],
+	now: Date
+): Promise<boolean> {
+	const round = rotationClearRound(states, run.playlistId, run.missionId);
+	if (!round) {
+		return false;
+	}
+	const xp = Math.min(CONTRACT_PAYOUT_XP_CAP, rotationClearXp(round.entry));
+	if (xp <= 0) {
+		return false;
+	}
+	return await insertOnce(
+		db.collection<StoredRotationClear>(ROTATION_CLEARS),
+		rotationClearKey(run.steamId, round.entry.id, round.roundKey),
+		{
+			announcedAt: null,
+			announcedBy: null,
+			entryId: round.entry.id,
+			missionId: run.missionId,
+			playlistId: round.entry.id.slice(0, round.entry.id.indexOf(":")),
+			roundKey: round.roundKey,
+			steamId: run.steamId,
+			struckAt: now,
+			title: round.entry.title,
+			xp,
+		}
+	);
+}
+
+/**
+ * Hands out the merc's clears no game server has paid yet, at most `room`
+ * of them. Only the call that marks one announced gets it.
+ */
+export async function announceRotationClears(
+	db: Db,
+	merc: { serverId: string; steamId: string },
+	room: number,
+	now: Date
+): Promise<RotationClearPayout[]> {
+	if (room <= 0) {
+		return [];
+	}
+	const collection = db.collection<StoredRotationClear>(ROTATION_CLEARS);
+	const waiting = await collection
+		.find({ announcedAt: null, steamId: merc.steamId })
+		.sort({ struckAt: 1 })
+		.limit(room)
+		.toArray();
+	const payouts: RotationClearPayout[] = [];
+	for (const clear of waiting) {
+		if (await announceOnce(collection, clear._id, now, merc.serverId)) {
+			payouts.push({
+				id: clear.entryId,
+				kind: ROTATION_CLEAR_KIND,
+				title: clear.title,
+				xp: clear.xp,
+			});
+		}
+	}
+	return payouts;
+}
+
+/** Index for the merc's waiting clears, created in the background at start. */
+export const ensureRotationClearIndexes = Effect.gen(function* () {
+	const database = yield* Database;
+	yield* database
+		.run((db) =>
+			db
+				.collection(ROTATION_CLEARS)
+				.createIndex({ steamId: 1, announcedAt: 1, struckAt: 1 })
+		)
+		.pipe(
+			Effect.tapError(() =>
+				Effect.logWarning("Renown could not create the rotation clear index")
+			),
+			Effect.orElseSucceed(() => "")
+		);
+});

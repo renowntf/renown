@@ -1,0 +1,177 @@
+/* Coal Town's postcard: wide wood type in small capitals, a red shadow, and
+   "Greetings from" spaced out over it. */
+.mp[data-lettering="postcard"] .mp-lockup h2 {
+	text-transform: none;
+	text-shadow:
+		0.04em 0.05em 0 var(--map-letter-shadow),
+		0.08em 0.1em 0 rgba(0, 0, 0, 0.55);
+}
+
+.mp[data-lettering="postcard"] .mp-lockup__over {
+	font-size: clamp(12px, calc(2.3cqi * var(--map-fs)), 24px);
+	text-transform: none;
+	letter-spacing: 0.22em;
+}
+
+/* Mannworks' poster: the name boxed like the Mann Co. sign, the motto in the
+   box under it. */
+.mp[data-lettering="sign"] .mp-lockup {
+	gap: 0;
+	justify-self: start;
+	width: fit-content;
+	max-width: calc(100% - 8cqi);
+	padding: 0.5em 0.7em 0.45em;
+	margin: 3.2cqi 4cqi;
+	font-size: clamp(14px, 2cqi, 26px);
+	background: color-mix(in srgb, var(--map-letter-shadow) 88%, transparent);
+	box-shadow:
+		inset 0 0 0 3px var(--map-letter-shadow),
+		inset 0 0 0 6px var(--map-letter);
+}
+
+.mp[data-lettering="sign"] .mp-lockup h2 {
+	font-weight: 800;
+	line-height: 0.9;
+	letter-spacing: -0.02em;
+	text-shadow: none;
+}
+
+.mp[data-lettering="sign"] .mp-lockup__tag {
+	font-size: clamp(11px, 1.45cqi, 19px);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-shadow: none;
+}
+
+/* Decoy's board: painted by hand, not quite level, the loud words
+   underlined. */
+.mp[data-lettering="painted"] .mp-lockup {
+	padding-top: 4.4cqi;
+	transform-origin: 0 0;
+	rotate: -2deg;
+}
+
+.mp[data-lettering="painted"] .mp-lockup h2 {
+	line-height: 0.86;
+	text-transform: none;
+	text-shadow:
+		0.03em 0.04em 0 var(--map-letter-shadow),
+		0.06em 0.08em 0 rgba(0, 0, 0, 0.4);
+}
+
+.mp[data-lettering="painted"] .mp-lockup__over,
+.mp[data-lettering="painted"] .mp-lockup__tag {
+	text-transform: none;
+	letter-spacing: 0.04em;
+}
+
+.mp[data-lettering="painted"] .mp-lockup em {
+	font-size: 1.35em;
+	line-height: 0.8;
+	text-decoration: underline;
+	text-decoration-thickness: 0.09em;
+	text-underline-offset: 0.1em;
+}
+
+/* The Mecha Update's film poster: slanted red block letters with a yellow
+   edge, standing on a deep extrusion. */
+.mp[data-lettering="film"] .mp-lockup {
+	justify-items: center;
+	text-align: center;
+}
+
+.mp[data-lettering="film"] .mp-lockup h2 {
+	padding: 0 0.12em;
+	-webkit-text-stroke: 0.035em #ffd23f;
+	letter-spacing: 0.02em;
+	text-shadow:
+		0 0.03em 0 var(--map-letter-shadow),
+		0 0.06em 0 var(--map-letter-shadow),
+		0 0.09em 0 var(--map-letter-shadow),
+		0 0.12em 0 var(--map-letter-shadow),
+		0 0.15em 0 var(--map-letter-shadow),
+		0 0.18em 0 #101a3a,
+		0 0.21em 0 #101a3a;
+	paint-order: stroke fill;
+	transform: skewX(-9deg);
+}
+
+.mp[data-lettering="film"] .mp-lockup__over,
+.mp[data-lettering="film"] .mp-lockup__tag {
+	color: #fff;
+	text-shadow:
+		0.05em 0.07em 0 var(--map-letter),
+		0.1em 0.14em 0 rgba(0, 0, 0, 0.6);
+	transform: skewX(-9deg);
+}
+
+.mp[data-lettering="film"] .mp-lockup__tag {
+	margin-top: 0.5em;
+	color: #cfe2ff;
+	text-shadow:
+		0.05em 0.07em 0 #2b5fb8,
+		0.1em 0.14em 0 rgba(0, 0, 0, 0.6);
+}
+
+/* A Halloween bill: the wave number shouted over a sickly name. */
+.mp[data-lettering="bill"] .mp-lockup {
+	justify-items: center;
+	text-align: center;
+}
+
+.mp[data-lettering="bill"] .mp-lockup h2 {
+	letter-spacing: 0.03em;
+	text-shadow:
+		0.04em 0.05em 0 var(--map-letter-shadow),
+		0.08em 0.1em 0 rgba(0, 0, 0, 0.7);
+}
+
+.mp[data-lettering="bill"] .mp-lockup__over {
+	font-size: clamp(20px, calc(3.6cqi * var(--map-fs)), 46px);
+	color: #f08a24;
+}
+
+.mp[data-lettering="bill"] .mp-lockup__tag {
+	color: #f3e9cf;
+	letter-spacing: 0.06em;
+}
+
+/* A theatre marquee: the name centred between ruled lines. */
+.mp[data-lettering="marquee"] .mp-lockup {
+	justify-items: center;
+	text-align: center;
+}
+
+.mp[data-lettering="marquee"] .mp-lockup h2 {
+	padding: 0.08em 0 0.1em;
+	letter-spacing: 0.03em;
+	border-top: 0.03em solid currentColor;
+	border-bottom: 0.03em solid currentColor;
+	box-shadow:
+		0 -0.07em 0 -0.045em currentColor,
+		0 0.07em 0 -0.045em currentColor;
+}
+
+.mp[data-lettering="marquee"] .mp-lockup__over {
+	font-size: clamp(13px, calc(2.1cqi * var(--map-fs)), 26px);
+	color: #f3e9cf;
+	letter-spacing: 0.3em;
+}
+
+/* Blackletter reads in lower case, so Rottenburg keeps its capitals. */
+.mp[data-lettering="blackletter"] .mp-lockup h2 {
+	text-transform: none;
+}
+
+.mp[data-lettering="blackletter"] .mp-lockup__over {
+	text-transform: none;
+	letter-spacing: 0.02em;
+}
+
+/* Neon tubes: the name in one colour, its echo in another. */
+.mp[data-lettering="neon"] .mp-lockup h2 {
+	letter-spacing: 0.02em;
+	text-shadow:
+		0.04em 0.04em 0 var(--map-letter-shadow),
+		0.08em 0.08em 0 rgba(0, 0, 0, 0.6);
+}

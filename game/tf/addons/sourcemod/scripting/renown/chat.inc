@@ -37,6 +37,15 @@ void RenownChatPrepareFormat(const char[] format, char[] prepared, int maxlen, b
     ReplaceString(prepared, maxlen, "{reset}", colored ? RENOWN_CHAT_RESET : "");
 }
 
+// Text from the API or a player, made safe to pass as a chat argument: braces
+// become parentheses so it shows as text, never as a color token. A stock:
+// a build without REST in Pawn has no API text to clean.
+stock void CleanRenownChatText(char[] text, int maxlen)
+{
+    ReplaceString(text, maxlen, "{", "(");
+    ReplaceString(text, maxlen, "}", ")");
+}
+
 bool IsRenownChatTarget(int client)
 {
     return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);

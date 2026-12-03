@@ -25,6 +25,8 @@ import {
 } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { isRecord } from "@/lib/api-read";
+
 /** How often the board is asked for: with the trading post open, and from
  * any other screen (so an invite still reaches you). */
 const BOARD_OPEN_MS = 5000;
@@ -41,10 +43,6 @@ export interface TradeBoardState {
 	board: TradeBoard | null;
 	refresh: () => void;
 	status: TradeBoardStatus;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** The request failed in a way the player should read about. */

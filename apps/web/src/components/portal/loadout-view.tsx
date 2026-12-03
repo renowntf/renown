@@ -1,155 +1,80 @@
 "use client";
 
 // Loadout, laid out like TF2's own class loadout screen: the class name and
-// the nine class tiles across the top, the weapon slots down the left, the
-// merc in 3D in the middle, and the spell and cosmetic slots down the right.
-// A spell book like the backpack sits underneath.
+// the nine class tiles across the top, the weapon boxes down the left, the
+// merc in 3D in the middle, and the spell, class upgrades and cosmetics down
+// the right. A spell book like the backpack sits underneath.
+//
+// Two sources meet here, and every box says which it is: TF2 (the items the
+// merc really wears, from the Steam backpack, and the last run's Upgrade
+// Station buys) and Renown (tokens, spells and the Locker).
 
-import type {
-	PortalSnapshot,
-	TokenKind,
-	TokenTier,
-	WeaponSlot,
-} from "@renown/game-data";
-import { SPELLS, TOKEN_TIERS } from "@renown/game-data";
-import Image from "next/image";
-import type { CSSProperties } from "react";
+import type { PortalSnapshot } from "@renown/game-data";
+import { SPELLS } from "@renown/game-data";
 import { useState } from "react";
 
+import { type CosmeticKind, wornId } from "../cosmetics/types";
+import { useCosmeticCatalog, useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { ClassMasteryPanel, masteryOf } from "./class-mastery";
 import type { TokenInventory } from "./items-view";
-import { MercStage } from "./merc-stage";
 import {
-	AuthStrip,
-	CLASS_ICON_URLS,
-	formatNumber,
-	SLOT_ICON_URLS,
-	spellArt,
-	tokenArt,
-} from "./shared";
+	boxBuys,
+	boxItem,
+	TfCosmeticsPanel,
+	WeaponCard,
+	weaponBoxesFor,
+} from "./loadout-parts";
+import {
+	bestTier,
+	cosmeticsNote,
+	LOADOUT_CLASSES,
+	type LoadoutClass,
+	STOCK_LOADOUT,
+	tokenCounts,
+} from "./loadout-view-data";
+import { TfLoadoutNote, TokenLine } from "./loadout-view-marks";
+import { useLoadoutPage } from "./loadout-view-page";
+import {
+	LoadoutHeader,
+	LockerPanel,
+	SpellAndClassStack,
+	SpellBook,
+} from "./loadout-view-panels";
+import { LockerView, type LockerYou } from "./locker-view";
+import { MercStage } from "./merc-stage";
+import { AuthStrip, CLASS_ICON_URLS } from "./shared";
+import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
+import { WeaponMasteryPanel } from "./weapon-mastery";
 
 import "../../styles/loadout.css";
-
-type LoadoutClass =
-	| "demoman"
-	| "engineer"
-	| "heavy"
-	| "medic"
-	| "pyro"
-	| "scout"
-	| "sniper"
-	| "soldier"
-	| "spy";
-
-const LOADOUT_CLASSES: readonly {
-	id: LoadoutClass;
-	label: string;
-	role: string;
-}[] = [
-	{ id: "scout", label: "Scout", role: "Offense" },
-	{ id: "soldier", label: "Soldier", role: "Offense" },
-	{ id: "pyro", label: "Pyro", role: "Offense" },
-	{ id: "demoman", label: "Demoman", role: "Defense" },
-	{ id: "heavy", label: "Heavy", role: "Defense" },
-	{ id: "engineer", label: "Engineer", role: "Defense" },
-	{ id: "medic", label: "Medic", role: "Support" },
-	{ id: "sniper", label: "Sniper", role: "Support" },
-	{ id: "spy", label: "Spy", role: "Support" },
-];
-
-const LOADOUT_SLOTS: readonly { id: WeaponSlot; label: string }[] = [
-	{ id: "primary", label: "Primary" },
-	{ id: "secondary", label: "Secondary" },
-	{ id: "melee", label: "Melee" },
-];
-
-const WEAPON_NAMES: Readonly<
-	Record<LoadoutClass, Readonly<Record<WeaponSlot, string>>>
-> = {
-	demoman: {
-		melee: "Bottle",
-		primary: "Grenade Launcher",
-		secondary: "Stickybomb Launcher",
-	},
-	engineer: { melee: "Wrench", primary: "Shotgun", secondary: "Pistol" },
-	heavy: { melee: "Fists", primary: "Minigun", secondary: "Shotgun" },
-	medic: { melee: "Bonesaw", primary: "Syringe Gun", secondary: "Medi Gun" },
-	pyro: { melee: "Fire Axe", primary: "Flame Thrower", secondary: "Shotgun" },
-	scout: { melee: "Bat", primary: "Scattergun", secondary: "Pistol" },
-	sniper: { melee: "Kukri", primary: "Sniper Rifle", secondary: "SMG" },
-	soldier: {
-		melee: "Shovel",
-		primary: "Rocket Launcher",
-		secondary: "Shotgun",
-	},
-	spy: { melee: "Knife", primary: "Revolver", secondary: "Sapper" },
-};
-
-/** The tokens held for one class or weapon slot, best tier first. */
-function tokenCounts(
-	inventory: TokenInventory,
-	kind: TokenKind,
-	identity: string
-): { color: string; count: number; label: string; tier: TokenTier }[] {
-	return TOKEN_TIERS.map((tier) => ({
-		color: tier.color,
-		count: inventory[`${kind}:${tier.id}:${identity}`] ?? 0,
-		label: tier.label,
-		tier: tier.id,
-	}));
-}
-
-/** The highest tier held, which names the slot's quality like TF2 does. */
-function bestTier(counts: ReturnType<typeof tokenCounts>) {
-	return [...counts].reverse().find((entry) => entry.count > 0) ?? null;
-}
-
-function TierPips({ counts }: { counts: ReturnType<typeof tokenCounts> }) {
-	return (
-		<span className="ld-pips">
-			{counts.map((entry) => (
-				<span
-					className="ld-pip"
-					data-empty={entry.count === 0}
-					key={entry.tier}
-					style={{ "--tier": entry.color } as CSSProperties}
-					title={`${entry.label}: ${entry.count}`}
-				>
-					{formatNumber(entry.count)}
-				</span>
-			))}
-		</span>
-	);
-}
-
-const RANK_NUMERALS = ["I", "II", "III", "IV", "V"] as const;
-
-/** A class tile's mastery rank, in a corner tag; gold once mastered. */
-function MasteryMark({ rank }: { rank: number }) {
-	if (rank <= 0) {
-		return null;
-	}
-	return (
-		<span aria-hidden="true" className="ld-class__rank" data-master={rank >= 5}>
-			{RANK_NUMERALS[Math.min(rank, 5) - 1]}
-		</span>
-	);
-}
-
-function quality(color: string | undefined): CSSProperties {
-	return { "--quality": color ?? "var(--q-normal)" } as CSSProperties;
-}
 
 export function LoadoutView({
 	authenticated,
 	inventory,
 	snapshot,
+	you,
 }: {
 	authenticated: boolean;
 	inventory: TokenInventory;
 	snapshot: PortalSnapshot;
+	/** The signed-in merc, for the Locker's card preview. */
+	you?: LockerYou;
 }) {
+	const { lockerKind, openPage, page } = useLoadoutPage();
+	const catalogAnswer = useCosmeticCatalog();
+	const { answer: myCosmetics } = useMyCosmetics(authenticated);
+	const wornItem = (kind: CosmeticKind) => {
+		const id =
+			myCosmetics.status === "ready"
+				? wornId(myCosmetics.data.equipped, kind)
+				: null;
+		return id && catalogAnswer.status === "ready"
+			? catalogAnswer.data.find((item) => item.id === id)
+			: undefined;
+	};
 	const [selectedClass, setSelectedClass] = useState<LoadoutClass>("soldier");
+	const { refresh: refreshTf, state: tfLoadout } = useTfLoadout(authenticated);
+	const tfCatalogNow = useTfCatalog(selectedClass);
 	const merc =
 		LOADOUT_CLASSES.find((entry) => entry.id === selectedClass) ??
 		LOADOUT_CLASSES[0];
@@ -163,9 +88,59 @@ export function LoadoutView({
 		(spell) => spell.id === snapshot.profile.equippedSpell
 	);
 	const ownedSpells = new Set(snapshot.profile.spellTokens);
+	// What the merc really has equipped in TF2, from the Steam backpack.
+	const tfWorn =
+		tfLoadout.kind === "ready"
+			? (tfLoadout.loadout.classes[merc.id] ?? [])
+			: null;
+	// The last run's Upgrade Station buys: the plugin records them, so a
+	// private backpack still has them.
+	const lastRuns =
+		tfLoadout.kind === "ready" || tfLoadout.kind === "private"
+			? tfLoadout.lastRun
+			: null;
+	const run = lastRuns?.[merc.id];
+	const boxes = weaponBoxesFor(merc.id);
+
+	// TF2's loadout has the class screen and the item picker; here the Locker
+	// is the picker for every cosmetic slot.
+	const pageSwitch = (
+		<nav aria-label="Loadout pages" className="lk-switch">
+			<button
+				aria-pressed={page === "class"}
+				onClick={() => openPage("class")}
+				type="button"
+			>
+				Class loadout
+			</button>
+			<button
+				aria-pressed={page === "locker"}
+				onClick={() => openPage("locker")}
+				type="button"
+			>
+				Locker
+			</button>
+		</nav>
+	);
+
+	if (page === "locker") {
+		return (
+			<div className="rn-view">
+				{pageSwitch}
+				<LockerView
+					authenticated={authenticated}
+					initialKind={lockerKind}
+					key={lockerKind}
+					onBack={() => openPage("class")}
+					you={you}
+				/>
+			</div>
+		);
+	}
 
 	return (
 		<div className="rn-view">
+			{pageSwitch}
 			{authenticated ? null : <AuthStrip what="see your loadout" />}
 
 			<section
@@ -174,75 +149,39 @@ export function LoadoutView({
 				data-testid="loadout-shell"
 			>
 				{/* ---------- Top: class name and the nine class tiles ---------- */}
-				<header className="ld-top">
-					<div className="ld-title">
-						<span className="ld-title__kicker">Loadout · {merc.role}</span>
-						<h2>{merc.label}</h2>
-					</div>
-					<div
-						aria-label="Choose a class"
-						className="ld-classes"
-						role="tablist"
-					>
-						{LOADOUT_CLASSES.map((entry, index) => (
-							<button
-								aria-label={entry.label}
-								aria-selected={entry.id === selectedClass}
-								className="ld-class"
-								data-gap={index === 3 || index === 6}
-								data-sound={`class-${entry.id}`}
-								key={entry.id}
-								onClick={() => setSelectedClass(entry.id)}
-								role="tab"
-								title={entry.label}
-								type="button"
-							>
-								<Image
-									alt=""
-									height={48}
-									src={CLASS_ICON_URLS[entry.id] ?? classIcon}
-									unoptimized
-									width={48}
-								/>
-								<MasteryMark
-									rank={masteryOf(snapshot, authenticated, entry.id).rank}
-								/>
-							</button>
-						))}
-					</div>
-				</header>
+				<LoadoutHeader
+					authenticated={authenticated}
+					classIcon={classIcon}
+					merc={merc}
+					onSelect={setSelectedClass}
+					selectedClass={selectedClass}
+					snapshot={snapshot}
+				/>
 
 				<div className="ld-body">
-					{/* ---------- Left: the weapon slots ---------- */}
-					<ul aria-label="Weapons" className="ld-col ld-col--left">
-						{LOADOUT_SLOTS.map((slot) => {
-							const counts = tokenCounts(inventory, "weapon", slot.id);
-							const best = bestTier(counts);
+					{/* ---------- Left: the weapon boxes ---------- */}
+					<ul
+						aria-label="Weapons"
+						className="ld-col ld-col--left"
+						data-count={boxes.length}
+					>
+						{boxes.map((box) => {
+							const item = boxItem(box, tfCatalogNow, tfWorn);
 							return (
-								<li
-									className="ld-item"
-									key={slot.id}
-									style={quality(best?.color)}
-									title={`Robots drop ${slot.label.toLowerCase()} weapon tokens. 20 Freelance make a Mercenary, 10 Mercenary a Commando, 5 Commando an Elite. Each tier raises this weapon's Upgrade Station limits in game.`}
-								>
-									<span className="ld-item__slot">{slot.label}</span>
-									<span className="ld-item__art">
-										<Image
-											alt=""
-											height={84}
-											src={SLOT_ICON_URLS[slot.id]}
-											unoptimized
-											width={84}
+								<WeaponCard
+									box={box}
+									item={item}
+									key={box.tf}
+									run={run ? boxBuys(merc.id, run, box) : undefined}
+									tokens={
+										<TokenLine
+											box={box}
+											classLabel={merc.label}
+											inventory={inventory}
+											itemName={item.name}
 										/>
-									</span>
-									<span className="ld-item__text">
-										<b>{WEAPON_NAMES[selectedClass][slot.id]}</b>
-										<small>
-											{best ? `${best.label} upgrades` : "Stock upgrades"}
-										</small>
-										<TierPips counts={counts} />
-									</span>
-								</li>
+									}
+								/>
 							);
 						})}
 					</ul>
@@ -255,83 +194,32 @@ export function LoadoutView({
 							classId={merc.id}
 							fallbackSrc={classIcon}
 							label={merc.label}
+							loadout={tfWorn ?? STOCK_LOADOUT}
 						/>
-						<p className="ld-stage__hint">Drag to turn · click to spin</p>
+						<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
 					</div>
 
 					{/* ---------- Right: spell, class upgrades, cosmetics ---------- */}
-					<ul aria-label="Spell and cosmetics" className="ld-col ld-col--right">
-						<li
-							className="ld-item"
-							data-empty={!equipped}
-							style={quality(equipped ? "var(--q-unusual)" : undefined)}
-							title={
-								equipped
-									? equipped.effect
-									: "Pick up a spell book in a match to learn a spell, then equip it in game."
-							}
-						>
-							<span className="ld-item__slot">Spell</span>
-							<span className="ld-item__art">
-								<Image
-									alt=""
-									height={84}
-									src={spellArt(equipped?.id ?? "fireball")}
-									unoptimized
-									width={84}
-								/>
-							</span>
-							<span className="ld-item__text">
-								<b>{equipped ? equipped.label : "No spell"}</b>
-								<small>
-									{equipped ? "Equipped in game" : "Equip one in a match"}
-								</small>
-							</span>
-						</li>
-						<li
-							className="ld-item"
-							style={quality(classBest?.color)}
-							title={`Robots drop ${merc.label} tokens. Each tier raises ${merc.label}'s class upgrade limits at the Upgrade Station.`}
-						>
-							<span className="ld-item__slot">Class upgrades</span>
-							<span className="ld-item__art">
-								<Image
-									alt=""
-									height={84}
-									src={tokenArt(
-										`class:${classBest?.tier ?? "freelance"}:${merc.id}`
-									)}
-									unoptimized
-									width={84}
-								/>
-							</span>
-							<span className="ld-item__text">
-								<b>{merc.label} tokens</b>
-								<small>
-									{classBest ? `${classBest.label} tier` : "None yet"}
-								</small>
-								<TierPips counts={classCounts} />
-							</span>
-						</li>
-						{["Cosmetic", "Cosmetic"].map((label, index) => (
-							<li
-								className="ld-item is-locked"
-								// biome-ignore lint/suspicious/noArrayIndexKey: fixed slots
-								key={index}
-								title="Hats, paints and effects, earned with metal from play. Never sold."
-							>
-								<span className="ld-item__slot">{label}</span>
-								<span
-									aria-hidden="true"
-									className="ld-item__art ld-item__lock"
-								/>
-								<span className="ld-item__text">
-									<b>Empty</b>
-									<small>Earned with metal · coming later</small>
-								</span>
-							</li>
-						))}
-					</ul>
+					<div className="ld-col ld-col--right">
+						<SpellAndClassStack
+							classBest={classBest}
+							classCounts={classCounts}
+							equipped={equipped}
+							lastRuns={lastRuns}
+							merc={merc}
+							run={run}
+						/>
+
+						{/* What the merc wears in TF2, then the Renown Locker: two
+						    panels, each tagged with where it comes from. */}
+						<TfCosmeticsPanel
+							catalog={tfCatalogNow}
+							classLabel={merc.label}
+							note={cosmeticsNote(tfLoadout)}
+							worn={tfWorn}
+						/>
+						<LockerPanel onOpen={openPage} wornItem={wornItem} />
+					</div>
 				</div>
 
 				{/* ---------- The class's mastery track ---------- */}
@@ -339,42 +227,10 @@ export function LoadoutView({
 					classId={merc.id}
 					mastery={masteryOf(snapshot, authenticated, merc.id)}
 				/>
+				<WeaponMasteryPanel authenticated={authenticated} classId={merc.id} />
 
 				{/* ---------- Underneath: the spell book, like the backpack ---------- */}
-				<section aria-labelledby="ld-book" className="ld-book">
-					<h3 id="ld-book">
-						Spell book
-						<small>
-							{ownedSpells.size} of {SPELLS.length} learned · one equipped at a
-							time, in game
-						</small>
-					</h3>
-					<ul>
-						{SPELLS.map((spell) => {
-							const owned = ownedSpells.has(spell.id);
-							const on = spell.id === equipped?.id;
-							return (
-								<li
-									className="ld-cell"
-									data-on={on}
-									data-owned={owned}
-									key={spell.id}
-									title={`${spell.label}: ${spell.effect}`}
-								>
-									<Image
-										alt=""
-										height={64}
-										src={spellArt(spell.id)}
-										unoptimized
-										width={64}
-									/>
-									<span>{spell.label}</span>
-									{on ? <i>Equipped</i> : null}
-								</li>
-							);
-						})}
-					</ul>
-				</section>
+				<SpellBook equipped={equipped} ownedSpells={ownedSpells} />
 			</section>
 		</div>
 	);

@@ -1,0 +1,119 @@
+/* The empty places of your party (components/squad/lineup-marks.tsx
+ * InviteTaps): the silhouette is the button. No plate and no Invite button
+ * under it. A plus stands in its middle, faint until the pointer is on the
+ * place; then the outline fills in and the plus turns green. The rows and
+ * columns are squad.css's own, so each button lies exactly on its outline. */
+
+/* Over the canvas (2), like the ready marks. Only the silhouette and the
+ * plus take a click, so a neighbour's plate under the box stays reachable. */
+.sq__row--taps {
+	z-index: 4;
+	pointer-events: none;
+}
+
+.sq__row--taps .sq__figures {
+	z-index: auto;
+}
+
+.sq-invite {
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	color: var(--rn-cream);
+	pointer-events: none;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* The same outline as the one under the models (squad.css .sq-shape), drawn
+ * again here to be the button's shape: clear until the pointer is on it. */
+.sq-invite .sq-shape.is-open path {
+	pointer-events: auto;
+	fill: rgba(235, 226, 202, 0);
+	stroke: rgba(235, 226, 202, 0);
+	stroke-width: 2px;
+	stroke-dasharray: none;
+	transition:
+		fill 140ms ease-out,
+		stroke 140ms ease-out;
+}
+
+.sq-invite:hover .sq-shape.is-open path,
+.sq-invite:focus-visible .sq-shape.is-open path {
+	fill: rgba(235, 226, 202, 0.16);
+	stroke: rgba(235, 226, 202, 0.95);
+}
+
+/* The plus, at the chest of the outline. */
+.sq-invite__plus {
+	position: absolute;
+	bottom: calc(var(--sq-foot) + var(--sq-col) * 0.66);
+	left: 50%;
+	display: grid;
+	place-items: center;
+	width: clamp(34px, calc(var(--sq-col) * 0.3), 58px);
+	aspect-ratio: 1;
+	pointer-events: auto;
+	background: rgba(27, 23, 21, 0.7);
+	border-radius: 50%;
+	opacity: 0.62;
+	translate: -50% 0;
+	transition:
+		opacity 140ms ease-out,
+		scale 160ms cubic-bezier(0.2, 1.5, 0.4, 1),
+		background-color 140ms ease-out;
+}
+
+.sq-invite__plus svg {
+	width: 58%;
+	height: 58%;
+}
+
+.sq-invite__plus path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 3.4;
+	stroke-linecap: round;
+}
+
+.sq-invite:hover .sq-invite__plus,
+.sq-invite:focus-visible .sq-invite__plus {
+	color: #fff;
+	background: var(--rn-green);
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.35),
+		inset 0 -3px 0 rgba(0, 0, 0, 0.22),
+		0 4px 0 rgba(0, 0, 0, 0.45);
+	opacity: 1;
+	scale: 1.18;
+}
+
+.sq-invite:active .sq-invite__plus {
+	scale: 1.06;
+}
+
+.sq-invite:focus-visible {
+	outline: none;
+}
+
+.sq-invite:focus-visible .sq-invite__plus {
+	outline: var(--rn-edge-gold);
+	outline-offset: 3px;
+}
+
+/* A touch screen has no hover: the plus is plain to see from the start. */
+@media (hover: none) {
+	.sq-invite__plus {
+		opacity: 0.9;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sq-invite .sq-shape.is-open path,
+	.sq-invite__plus {
+		transition: none;
+	}
+}

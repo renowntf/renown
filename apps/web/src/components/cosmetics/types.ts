@@ -1,0 +1,340 @@
+// Cosmetics as the site sees them: the catalog, what a merc owns and wears,
+// and the look a profile card draws. The design is in the docs
+// (apps/fumadocs/content/docs/cosmetics.mdx). Engineering's shared catalog in
+// @renown/game-data and the API answers replace the example data when they
+// land; parse-cosmetics.ts is the one place that maps their shape to this one.
+//
+// Money rule: anything made from Valve's TF2 art or sounds is earned with
+// metal from play, never sold for money. Nothing here changes combat.
+
+/** The equip slots: one item in each, or nothing. */
+export const COSMETIC_SLOTS = [
+	"paint",
+	"title",
+	"hat",
+	"frame",
+	"unusual",
+	"profileEffect",
+	"nameplate",
+	"banner",
+	"backdrop",
+	"noisemaker",
+	"pose",
+	"sheen",
+] as const;
+export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
+
+/**
+ * Every kind of item in the Locker: the slots, then the kinds with no slot.
+ * An Australium weapon is never equipped; an owned one is gold in the server
+ * whenever its merc carries that weapon.
+ */
+export const COSMETIC_KINDS = [...COSMETIC_SLOTS, "australium"] as const;
+export type CosmeticKind = (typeof COSMETIC_KINDS)[number];
+
+/** True for a kind that has an equip slot. */
+export function isCosmeticSlot(kind: unknown): kind is CosmeticSlot {
+	return (
+		typeof kind === "string" &&
+		(COSMETIC_SLOTS as readonly string[]).includes(kind)
+	);
+}
+
+/** TF2 item qualities; the quality colours an item's name. */
+export type CosmeticQuality =
+	| "unique"
+	| "vintage"
+	| "genuine"
+	| "strange"
+	| "haunted"
+	| "collectors"
+	| "unusual";
+
+/** The six unusual effects drawn in the browser. */
+export const UNUSUAL_EFFECT_IDS = [
+	"burning-flames",
+	"scorching-flames",
+	"circling-tf-logo",
+	"sunbeams",
+	"green-energy",
+	"purple-energy",
+] as const;
+export type UnusualEffectId = (typeof UNUSUAL_EFFECT_IDS)[number];
+
+export const PROFILE_EFFECT_IDS = [
+	"robot-invasion",
+	"money-rain",
+	"mann-co-stamp",
+	"upgrade-station",
+	"tank-wreck",
+	"smissmas-snow",
+	"scream-fortress-fog",
+	"australium-rain",
+] as const;
+export type ProfileEffectId = (typeof PROFILE_EFFECT_IDS)[number];
+
+export const FRAME_IDS = [
+	"casual-shell",
+	"hazard",
+	"stamp",
+	"blueprint",
+	"red-dossier",
+	"australium",
+	"merasmus",
+] as const;
+export type FrameId = (typeof FRAME_IDS)[number];
+
+export const NAMEPLATE_IDS = [
+	"hazard",
+	"mann-paper",
+	"blueprint",
+	"red-dossier",
+	"gravel",
+	"saxxy",
+] as const;
+export type NameplateId = (typeof NAMEPLATE_IDS)[number];
+
+/**
+ * Avatar backgrounds: a backdrop drawn right behind the framed avatar, so it
+ * shows wherever the avatar does (lists, the party bar, cards). Drawn in CSS
+ * by Renown, in TF2's colours; no Valve art.
+ */
+export const BACKDROP_IDS = [
+	"red-rays",
+	"blu-rays",
+	"blueprint",
+	"crate",
+	"gravel",
+	"wrapping-paper",
+	"ectoplasm",
+	"australium",
+] as const;
+export type BackdropId = (typeof BACKDROP_IDS)[number];
+
+/** How an item is had: bought with metal, or earned by a feat. */
+export type CosmeticSource =
+	| { kind: "metal"; scrap: number }
+	| { kind: "earned"; how: string }
+	| { kind: "free" };
+
+export interface CosmeticItem {
+	/**
+	 * A sold item that play pays too (killstreak sheens, Australium weapons):
+	 * how a merc gets it without spending metal.
+	 */
+	alsoEarned?: { how: string };
+	/** One short line: what it is or what it does. */
+	blurb: string;
+	/** hat and australium: the classes it is for; empty = all classes. */
+	classes?: readonly string[];
+	/** paint and sheen: the colour; "team" follows RED/BLU. */
+	color?: string;
+	/** unusual / profileEffect / frame / nameplate / backdrop: which look to draw. */
+	effect?:
+		| UnusualEffectId
+		| ProfileEffectId
+		| FrameId
+		| NameplateId
+		| BackdropId;
+	id: string;
+	/** A picture in public/, such as a hat's backpack icon. */
+	image?: string;
+	kind: CosmeticKind;
+	name: string;
+	quality: CosmeticQuality;
+	/** Season items turn Vintage after their season. */
+	season?: string;
+	/** sheen: TF2's sheen number, 1 to 7. */
+	sheen?: number;
+	/** paint: a slow shine, as Australium. */
+	shine?: boolean;
+	/** noisemaker: a sound id from components/sound.ts. */
+	sound?: string;
+	source: CosmeticSource;
+	/** australium: the weapon it turns gold, by its roster id. */
+	weapon?: string;
+}
+
+/** One item in each slot, or nothing. */
+export type CosmeticLoadout = Partial<Record<CosmeticSlot, string>>;
+
+/** The item id worn in a kind's slot; a kind with no slot has none. */
+export function wornId(
+	loadout: CosmeticLoadout,
+	kind: CosmeticKind
+): string | undefined {
+	return isCosmeticSlot(kind) ? loadout[kind] : undefined;
+}
+
+/** True when `item` is the one worn in its slot; an item with no slot never is. */
+export function isWorn(
+	loadout: CosmeticLoadout,
+	item: Pick<CosmeticItem, "id" | "kind">
+): boolean {
+	return isCosmeticSlot(item.kind) && loadout[item.kind] === item.id;
+}
+
+export interface CosmeticsMe {
+	equipped: CosmeticLoadout;
+	/** Metal in Scrap: 3 Scrap = 1 Reclaimed, 9 Scrap = 1 Refined. */
+	metalScrap: number;
+	owned: readonly string[];
+}
+
+/** What a profile card needs to draw a merc. Everything optional. */
+export interface CardLook {
+	avatarUrl?: string | null;
+	/** The avatar background, behind the frame. */
+	backdrop?: BackdropId;
+	/** Picture in public/ for the card header. */
+	banner?: string;
+	displayName: string;
+	frame?: FrameId;
+	/** Hat picture (backpack icon). */
+	hatImage?: string;
+	hatName?: string;
+	/** The hat's quality: it colours and prefixes the item line. */
+	hatQuality?: CosmeticQuality;
+	/** A CSS colour, or "team" for Team Spirit. */
+	nameColor?: string;
+	nameplate?: NameplateId;
+	nameShine?: boolean;
+	profileEffect?: ProfileEffectId;
+	steamId?: string;
+	team?: "red" | "blu";
+	title?: string;
+	unusual?: UnusualEffectId;
+}
+
+/** Sizes the card draws at: a list row, the party bar, a full card. */
+export type CardSize = "row" | "chip" | "card" | "hero";
+
+/** Metal as TF2 counts it: Refined, Reclaimed and Scrap, leaving out none. */
+export function metalParts(
+	scrap: number
+): { count: number; kind: "refined" | "reclaimed" | "scrap"; name: string }[] {
+	return [
+		{ count: Math.floor(scrap / 9), kind: "refined" as const, name: "Refined" },
+		{
+			count: Math.floor((scrap % 9) / 3),
+			kind: "reclaimed" as const,
+			name: "Reclaimed",
+		},
+		{ count: scrap % 3, kind: "scrap" as const, name: "Scrap" },
+	].filter((part) => part.count > 0);
+}
+
+/** Metal in TF2's trade shorthand: 13 Scrap is "1.44" (ref). */
+export function refValue(scrap: number): string {
+	const refined = Math.floor(scrap / 9);
+	const rest = scrap % 9;
+	return (refined + rest * 0.11).toFixed(2).replace(/\.00$/, "");
+}
+
+/** Metal for people: "2 Refined", "1 Refined 1 Reclaimed 2 Scrap". */
+export function formatMetal(scrap: number): string {
+	const parts = metalParts(scrap).map((part) => `${part.count} ${part.name}`);
+	return parts.length > 0 ? parts.join(" ") : "0 Scrap";
+}
+
+/** Each quality as TF2 writes it before an item's name ("Genuine"). */
+export const QUALITY_WORDS: Readonly<Record<CosmeticQuality, string>> = {
+	collectors: "Collector's",
+	genuine: "Genuine",
+	haunted: "Haunted",
+	strange: "Strange",
+	unique: "Unique",
+	unusual: "Unusual",
+	vintage: "Vintage",
+};
+
+export const QUALITY_COLORS: Readonly<Record<CosmeticQuality, string>> = {
+	collectors: "#aa0000",
+	genuine: "#4d7455",
+	haunted: "#38f3ab",
+	strange: "#cf6a32",
+	unique: "#ffd700",
+	unusual: "#8650ac",
+	vintage: "#476291",
+};
+
+/**
+ * The same qualities for text on the site's dark panels. TF2's own Genuine
+ * green, Vintage blue and Collector's red are too dim to read there, so they
+ * are lifted (the season pass sheet uses the same tints). On cream paper,
+ * such as the Locker's detail card, QUALITY_COLORS reads fine.
+ */
+export const QUALITY_INK: Readonly<Record<CosmeticQuality, string>> = {
+	collectors: "#c8423f",
+	genuine: "#7db389",
+	haunted: "#38f3ab",
+	strange: "#cf6a32",
+	unique: "#ffd700",
+	unusual: "#a66bd0",
+	vintage: "#7493c6",
+};
+
+/** Team Spirit paint: RED or BLU, following the merc's team. */
+export const TEAM_PAINT: Readonly<Record<"red" | "blu", string>> = {
+	blu: "#5885a2",
+	red: "#b8383b",
+};
+
+/** The colour a name is drawn in: a paint, Team Spirit, or none. */
+export function paintColorOf(
+	look: Pick<CardLook, "nameColor" | "team">
+): string | undefined {
+	if (!look.nameColor) {
+		return;
+	}
+	return look.nameColor === "team"
+		? TEAM_PAINT[look.team ?? "red"]
+		: look.nameColor;
+}
+
+export const UNUSUAL_EFFECT_NAMES: Readonly<Record<UnusualEffectId, string>> = {
+	"burning-flames": "Burning Flames",
+	"circling-tf-logo": "Circling TF Logo",
+	"green-energy": "Green Energy",
+	"purple-energy": "Purple Energy",
+	"scorching-flames": "Scorching Flames",
+	sunbeams: "Sunbeams",
+};
+
+export const PROFILE_EFFECT_NAMES: Readonly<Record<ProfileEffectId, string>> = {
+	"australium-rain": "Australium Rain",
+	"mann-co-stamp": "Mann Co. Stamp",
+	"money-rain": "Money Rain",
+	"robot-invasion": "Robot Invasion",
+	"scream-fortress-fog": "Scream Fortress Fog",
+	"smissmas-snow": "Smissmas Snow",
+	"tank-wreck": "Tank Wreck",
+	"upgrade-station": "Upgrade Station",
+};
+
+export const BACKDROP_NAMES: Readonly<Record<BackdropId, string>> = {
+	australium: "Australium",
+	"blu-rays": "BLU Rays",
+	blueprint: "Blueprint",
+	crate: "Supply Crate",
+	ectoplasm: "Ectoplasm",
+	gravel: "Gravel Pit",
+	"red-rays": "RED Rays",
+	"wrapping-paper": "Wrapping Paper",
+};
+
+export const KIND_LABELS: Readonly<Record<CosmeticKind, string>> = {
+	australium: "Australium weapons",
+	backdrop: "Avatar backgrounds",
+	banner: "Banners",
+	frame: "Frames",
+	hat: "Hats",
+	nameplate: "Nameplates",
+	noisemaker: "Noisemakers",
+	paint: "Paint",
+	pose: "Poses",
+	profileEffect: "Profile effects",
+	sheen: "Killstreak sheens",
+	title: "Titles",
+	unusual: "Unusual effects",
+};

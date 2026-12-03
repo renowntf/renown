@@ -1,0 +1,56 @@
+* {
+	box-sizing: border-box;
+}
+
+html {
+	min-width: 320px;
+	background: var(--rn-wall-deep);
+}
+
+body {
+	min-width: 320px;
+	margin: 0;
+	overflow-x: hidden;
+	/* A game menu, not a document: a drag selects nothing anywhere on the
+	 * site, and a long press on a phone brings up no "copy" bubble. */
+	cursor: default;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+/* What a player may want to copy stays selectable: what they type, and the
+ * "connect" line for the TF2 console. */
+:is(input, textarea, select, [contenteditable="true"], .pl-go p) {
+	cursor: auto;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/* No picture can be dragged off the page either. Firefox ignores this rule;
+ * components/no-image-drag.tsx covers it there. */
+img {
+	-webkit-user-drag: none;
+}
+
+button,
+a {
+	-webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+/* Words for screen readers only: one rule for every screen's own class. */
+.ld-sr,
+.pd-sr,
+.rc-sr,
+.s0-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}

@@ -1,0 +1,82 @@
+/* The ready marks of the squad lineup (components/squad/lineup-marks.tsx):
+ * a big green check at the top right of every ready merc, over the models.
+ * The rows and columns are squad.css's own, so each mark follows its merc. */
+
+/* Over the canvas (2) and the plates; nothing in it takes a click. */
+.sq__row--marks {
+	z-index: 4;
+	pointer-events: none;
+}
+
+.sq__row--marks .sq__figures {
+	z-index: auto;
+}
+
+/* By the merc's right shoulder, level with the head. The figure is about
+ * 1.45 columns tall from its feet (--sq-foot). */
+.sq-ready {
+	--sq-ready-k: 1;
+	--sq-ready-size: clamp(34px, calc(var(--sq-col) * 0.34), 68px);
+	position: absolute;
+	bottom: calc(var(--sq-foot) + var(--sq-col) * 1.02 * var(--sq-ready-k));
+	left: calc(50% + var(--sq-col) * 0.2 * var(--sq-ready-k));
+	display: grid;
+	place-items: center;
+	width: var(--sq-ready-size);
+	height: var(--sq-ready-size);
+	color: #fff;
+	background: radial-gradient(
+		circle at 34% 28%,
+		#a8d24f 0%,
+		#6f9a2c 52%,
+		#4c7420 100%
+	);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.35),
+		inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+		0 0 0 4px #1d2a0f,
+		0 6px 0 3px rgba(0, 0, 0, 0.35);
+	rotate: 8deg;
+	animation: sq-ready-in 320ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+/* You stand forward and larger: so does your mark. */
+.sq-fig.is-forward .sq-ready {
+	--sq-ready-k: var(--sq-hero, 1);
+	--sq-ready-size: clamp(
+		40px,
+		calc(var(--sq-col) * 0.36 * var(--sq-hero, 1)),
+		84px
+	);
+}
+
+.sq-ready svg {
+	width: 66%;
+	height: 66%;
+	overflow: visible;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
+}
+
+.sq-ready path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 4.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* Stamped on: it lands a touch large and settles. */
+@keyframes sq-ready-in {
+	from {
+		opacity: 0;
+		scale: 1.9;
+		rotate: -14deg;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sq-ready {
+		animation: none;
+	}
+}

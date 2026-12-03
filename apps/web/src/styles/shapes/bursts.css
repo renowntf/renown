@@ -1,0 +1,125 @@
+/* ---------- Bursts: an item on paper ---------- */
+
+:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art) {
+	--burst: 168px;
+	--burst-y: 46%;
+	position: relative;
+	background: none;
+	box-shadow: none;
+}
+
+:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art)::before {
+	position: absolute;
+	top: var(--burst-y);
+	left: 50%;
+	z-index: -1;
+	width: var(--burst);
+	height: var(--burst);
+	pointer-events: none;
+	content: "";
+	background:
+		radial-gradient(circle, #0000 58%, rgba(42, 39, 37, 0.1) 59%),
+		repeating-conic-gradient(from -7.5deg, #e3d6ae 0 15deg, #d1c297 15deg 30deg);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 4px #b6a577,
+		0 0 0 3px rgba(42, 39, 37, 0.22);
+	translate: -50% -50%;
+}
+
+.rn-offer__art {
+	height: 124px;
+}
+
+.rn-app .rn-offer__art img {
+	position: relative;
+	max-width: 86%;
+	height: 132px;
+	margin-top: -30px;
+}
+
+.rn-offer__art .rn-coin {
+	position: relative;
+}
+
+/* Room above each shelf for what rises out of the cards. */
+:is(.pl-shelf, .st-grid, .st-slots) {
+	row-gap: 42px;
+	padding-top: 18px;
+}
+
+.lo-dossier {
+	margin-top: 18px;
+}
+
+.lo-dossier__art {
+	--burst: 268px;
+	--burst-y: 47%;
+	height: 232px;
+}
+
+.rn-app .lo-dossier__art img {
+	position: relative;
+	width: 204px;
+	height: 204px;
+	margin-top: -26px;
+}
+
+/* The 3D merc stands on the burst and rises out of the card top, like the
+ * painted art did. The painted art holds the spot until the model is in. */
+.lo-stage {
+	display: contents;
+}
+
+.lo-stage__canvas {
+	position: absolute;
+	inset: -78px -12px -6px;
+	z-index: 1;
+	width: calc(100% + 24px);
+	height: calc(100% + 84px);
+	touch-action: pan-y;
+	cursor: grab;
+	opacity: 0;
+	transition: opacity 0.45s ease;
+}
+
+.lo-stage__canvas:active {
+	cursor: grabbing;
+}
+
+.lo-stage.is-ready .lo-stage__canvas {
+	opacity: 1;
+}
+
+.lo-stage.is-failed .lo-stage__canvas {
+	display: none;
+}
+
+.rn-app .lo-stage .lo-stage__fallback {
+	transition:
+		opacity 0.3s ease,
+		rotate 0.3s,
+		scale 0.3s,
+		translate 0.3s;
+}
+
+.rn-app .lo-stage.is-ready .lo-stage__fallback {
+	opacity: 0;
+}
+
+.bp-inspect {
+	margin-top: 18px;
+}
+
+.bp-inspect__art {
+	--burst: 226px;
+	--burst-y: 46%;
+	height: 196px;
+}
+
+.rn-app .bp-inspect__art img {
+	position: relative;
+	width: 178px;
+	height: 178px;
+	margin-top: -24px;
+}

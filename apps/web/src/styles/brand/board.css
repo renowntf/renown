@@ -1,0 +1,17 @@
+/* The page itself: the warm dark board and its type. */
+
+.bk {
+	--bk-col: min(1120px, 100% - 40px);
+	--bk-text: var(--font-geist-sans), "Segoe UI", sans-serif;
+	min-height: 100vh;
+	color: var(--rn-cream);
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 236, 200, 0.018) 0 2px,
+			#0000 2px 9px
+		),
+		radial-gradient(90% 40% at 50% 38%, rgba(120, 70, 40, 0.18), #0000 70%),
+		radial-gradient(90% 40% at 50% 78%, rgba(120, 70, 40, 0.14), #0000 70%),
+		#1b1715;
+}

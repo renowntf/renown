@@ -1,0 +1,80 @@
+/* ---- Today: the slot waiting for the punch ---- */
+.pc-today {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	padding: 0;
+	color: inherit;
+	cursor: pointer;
+	background: rgba(184, 56, 59, 0.07);
+	border: 0;
+}
+
+.pc-today .pc-slot {
+	color: var(--rn-red);
+	background: rgba(184, 56, 59, 0.1);
+	border: 2px dashed var(--rn-red);
+	animation: pc-wait 1.5s ease-in-out infinite;
+}
+
+.pc-grid li[data-shape="star"] .pc-today .pc-slot {
+	width: var(--pc-ring);
+	height: var(--pc-ring);
+	padding: 0;
+	font-size: var(--pc-num);
+	background: rgba(184, 56, 59, 0.1);
+	border: 2px dashed var(--rn-red);
+	border-radius: 50%;
+}
+
+.pc-today .pc-mark {
+	font-weight: 700;
+}
+
+.pc-today:hover,
+.pc-today:focus-visible {
+	outline: 0;
+	background: rgba(184, 56, 59, 0.16);
+}
+
+.pc-today:hover .pc-slot,
+.pc-today:focus-visible .pc-slot {
+	color: #fff4e6;
+	background: var(--rn-red);
+	border-style: solid;
+}
+
+.pc-today:disabled {
+	cursor: wait;
+}
+
+@keyframes pc-wait {
+	50% {
+		box-shadow: 0 0 0 6px rgba(184, 56, 59, 0.18);
+	}
+}
+
+/* ---- The footer, with the line every punch card carries ---- */
+.pc-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	justify-content: space-between;
+	padding: 9px 20px 12px;
+	font-family: var(--rn-text);
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--pc-ink);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	background: var(--pc-stock);
+	border-top: 2px solid var(--pc-ink);
+	border-bottom-left-radius: 10px;
+}
+
+.pc-foot span:last-child {
+	color: var(--pc-ink-soft);
+}

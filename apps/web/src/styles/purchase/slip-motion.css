@@ -1,0 +1,109 @@
+/* ---------- Motion of the slip ---------- */
+
+/* Fed out in jerks, the way a till printer does it. */
+.pfx[data-dir="up"] .pfx-slip {
+	animation: pfx-feed-up 680ms linear 80ms both;
+}
+
+.pfx[data-dir="down"] .pfx-slip {
+	animation: pfx-feed-down 680ms linear 80ms both;
+}
+
+.pfx[data-dir="center"] .pfx-slip {
+	animation: pfx-drop-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes pfx-feed-up {
+	0% {
+		transform: translateY(calc(100% + 10px));
+	}
+	20%,
+	28% {
+		transform: translateY(72%);
+	}
+	48%,
+	56% {
+		transform: translateY(44%);
+	}
+	76%,
+	84% {
+		transform: translateY(14%);
+	}
+	100% {
+		transform: translateY(0);
+	}
+}
+
+@keyframes pfx-feed-down {
+	0% {
+		transform: translateY(calc(-100% - 10px));
+	}
+	20%,
+	28% {
+		transform: translateY(-72%);
+	}
+	48%,
+	56% {
+		transform: translateY(-44%);
+	}
+	76%,
+	84% {
+		transform: translateY(-14%);
+	}
+	100% {
+		transform: translateY(0);
+	}
+}
+
+@keyframes pfx-drop-in {
+	from {
+		opacity: 0;
+		transform: translateY(-18px) rotate(-3deg);
+	}
+}
+
+/* Torn off: the slip kicks a little and hangs at a slant. */
+.pfx[data-phase="torn"] .pfx-slip,
+.pfx[data-phase="stamp"] .pfx-slip,
+.pfx[data-phase="fly"] .pfx-slip {
+	animation: pfx-tear 220ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes pfx-tear {
+	from {
+		transform: translateY(0) rotate(0);
+	}
+	to {
+		transform: translateY(-4px) rotate(-1.6deg);
+	}
+}
+
+.pfx[data-dir="down"][data-phase="torn"] .pfx-slip,
+.pfx[data-dir="down"][data-phase="stamp"] .pfx-slip,
+.pfx[data-dir="down"][data-phase="fly"] .pfx-slip {
+	animation-name: pfx-tear-down;
+}
+
+@keyframes pfx-tear-down {
+	from {
+		transform: translateY(0) rotate(0);
+	}
+	to {
+		transform: translateY(4px) rotate(1.6deg);
+	}
+}
+
+.pfx[data-phase="out"] .pfx-slip {
+	animation: pfx-out 360ms cubic-bezier(0.5, 0, 0.9, 0.5) both;
+}
+
+@keyframes pfx-out {
+	from {
+		opacity: 1;
+		transform: translateY(-4px) rotate(-1.6deg);
+	}
+	to {
+		opacity: 0;
+		transform: translateY(26px) rotate(5deg);
+	}
+}

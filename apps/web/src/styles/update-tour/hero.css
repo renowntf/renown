@@ -1,0 +1,119 @@
+/* ---------- Hero: the headliner postcards ---------- */
+
+.s0-hero {
+	grid-template-rows: auto auto;
+	min-height: 0;
+}
+
+.s0-headliners {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 210px));
+	gap: clamp(12px, 2vw, 26px);
+	justify-content: center;
+	padding: 0 20px clamp(48px, 7vh, 80px);
+	margin: 0;
+	list-style: none;
+}
+
+.s0-headliners li {
+	--tilt: -2.5deg;
+}
+
+.s0-headliners li:nth-child(even) {
+	--tilt: 2deg;
+}
+
+.s0-headliners a {
+	position: relative;
+	display: grid;
+	gap: 2px;
+	padding: 8px 8px 12px;
+	color: var(--rn-ink);
+	text-decoration: none;
+	background: linear-gradient(#f6edd5, var(--rn-paper-low));
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		0 8px 0 rgba(12, 10, 9, 0.6),
+		0 18px 30px rgba(0, 0, 0, 0.4);
+	rotate: var(--tilt);
+	transition:
+		rotate 200ms ease,
+		translate 200ms ease;
+}
+
+.s0-headliners a:hover,
+.s0-headliners a:focus-visible {
+	rotate: 0deg;
+	translate: 0 -8px;
+}
+
+.s0-headliners__photo {
+	position: relative;
+	display: block;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	background: var(--rn-ink);
+	background-clip: padding-box;
+	background-origin: border-box;
+	border: 3px solid transparent;
+}
+
+.s0-headliners__photo img {
+	object-fit: cover;
+}
+
+/* Pinned to the photo's top corner, clear of the name. */
+.s0-headliners__coin {
+	position: absolute;
+	top: -12px;
+	right: -12px;
+	transform: scale(0.85);
+}
+
+.s0-headliners b {
+	margin-top: 8px;
+	font-family: var(--rn-display);
+	font-size: clamp(20px, 2vw, 26px);
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.s0-headliners small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.s0-headliners li[data-accent="red"] a {
+	border-top: 6px solid var(--rn-red);
+}
+
+.s0-headliners li[data-accent="blue"] a {
+	border-top: 6px solid var(--rn-blu);
+}
+
+.s0-headliners li[data-accent="gold"] a {
+	border-top: 6px solid var(--rn-gold);
+}
+
+.s0-headliners li[data-accent="green"] a {
+	border-top: 6px solid var(--rn-green);
+}
+
+.s0-headliners li[data-accent="orange"] a {
+	border-top: 6px solid var(--rn-raid);
+}
+
+.s0-headliners li[data-accent="purple"] a {
+	border-top: 6px solid var(--rn-escort);
+}
+
+.s0-headliners li[data-accent="cyan"] a {
+	border-top: 6px solid var(--rn-invasion);
+}
+
+.s0-headliners li[data-accent="haunted"] a {
+	border-top: 6px solid var(--rn-gauntlet);
+}

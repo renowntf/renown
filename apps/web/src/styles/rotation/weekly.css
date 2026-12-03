@@ -1,0 +1,137 @@
+/* ---------- Weekly operations: bigger sheets with the map's photo ---------- */
+
+.rot-card__photo {
+	position: relative;
+	height: 118px;
+	overflow: hidden;
+	background: var(--rn-stripes), var(--rn-panel);
+	border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+}
+
+.rot-card__photo img {
+	object-fit: cover;
+}
+
+.rot-card__photo .rn-tag {
+	position: absolute;
+	bottom: 10px;
+	left: 12px;
+	max-width: calc(100% - 24px);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.rot-card--weekly .rot-card__title {
+	font-size: 28px;
+}
+
+.rot-card--weekly .rot-stamp {
+	top: 132px;
+}
+
+.rot-card--weekly.is-done .rot-card__photo img {
+	filter: grayscale(0.7);
+}
+
+/* ---------- The weekly star ---------- */
+
+.rot-star {
+	position: relative;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 14px 20px;
+	align-items: center;
+	padding: 16px 22px;
+	color: var(--rn-cream);
+	background: var(--rn-stripes), var(--rn-panel);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.rot-star__coin {
+	display: grid;
+	place-items: center;
+	width: 58px;
+	height: 58px;
+	color: var(--rn-panel-deep);
+	background: linear-gradient(#d8cfb8, var(--rn-tan-dark));
+	border: 3px solid var(--rn-panel-deep);
+	border-radius: 50%;
+	box-shadow: var(--rn-bevel);
+}
+
+.rot-star__coin svg {
+	width: 32px;
+	height: 32px;
+	fill: currentColor;
+}
+
+.rot-star.is-done .rot-star__coin {
+	color: #7a5512;
+	background: linear-gradient(#f6d264, var(--rn-gold) 50%, var(--rn-gold-dark));
+}
+
+.rot-star__text {
+	display: grid;
+	gap: 5px;
+}
+
+.rot-star__text > small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.rot-star__text b {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rot-star__count {
+	display: grid;
+	gap: 4px;
+	max-width: 360px;
+}
+
+.rot-star__count .rn-meter {
+	background: var(--rn-panel-deep);
+}
+
+.rot-star__count .rn-meter i {
+	background: var(--rn-cream);
+}
+
+.rot-star.is-done .rot-star__count .rn-meter i {
+	background: var(--rn-green);
+}
+
+.rot-star__count small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-muted);
+}
+
+.rot-star .rot-pay__xp {
+	background: var(--rn-panel-deep);
+}
+
+.rot-star .rot-metal__piece {
+	color: var(--rn-cream);
+}
+
+.rot-star .rot-stamp {
+	top: 50%;
+	right: auto;
+	left: 58%;
+	margin-top: -18px;
+	color: var(--rn-gold);
+	background: rgba(30, 26, 23, 0.85);
+	border-color: var(--rn-gold);
+}

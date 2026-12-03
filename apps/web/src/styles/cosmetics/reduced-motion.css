@@ -1,0 +1,23 @@
+/* Reduced motion: every effect shows its still frame. */
+@media (prefers-reduced-motion: reduce) {
+	.pfx *,
+	.cos-av__frame,
+	.cos-bd::before,
+	.cos-av__arcane,
+	.cos-name__text--shine {
+		animation: none !important;
+	}
+
+	.pfx--tank-wreck .pfx-tank {
+		filter: brightness(0.35) sepia(0.4);
+	}
+
+	.pfx--tank-wreck .pfx-smoke i:first-child {
+		opacity: 0.6;
+		transform: translateY(calc(var(--unit) * -0.8)) scale(1.1);
+	}
+
+	.pfx-dust {
+		display: none;
+	}
+}

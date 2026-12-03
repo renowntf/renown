@@ -1,0 +1,189 @@
+/* ---------- Admin: the same parts, set as a desk of forms ---------- */
+
+.rn-admin {
+	padding: 0 var(--rn-gutter) 60px;
+}
+
+.rn-admin__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px 30px;
+	align-items: flex-end;
+	justify-content: space-between;
+	max-width: 1240px;
+	padding: 34px 0 22px;
+	margin: 0 auto;
+}
+
+.rn-admin__head h1 {
+	margin: 4px 0 8px;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 5vw, 60px);
+	font-weight: 400;
+	line-height: 0.92;
+	text-transform: uppercase;
+}
+
+.rn-admin form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 22px;
+	max-width: 1240px;
+	margin: 0 auto;
+}
+
+.admin-section__heading {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+	align-items: flex-end;
+	justify-content: space-between;
+	margin-bottom: 16px;
+}
+
+.admin-section__heading h2 {
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.admin-section__heading > span {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.rn-admin label {
+	display: grid;
+	gap: 6px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.rn-admin input[type="date"],
+.rn-admin input[type="number"],
+.rn-admin select,
+.rn-admin textarea {
+	width: 100%;
+	padding: 10px 12px 9px;
+	font-family: var(--rn-text);
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--rn-ink);
+	text-transform: none;
+	background: var(--rn-paper);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}
+
+.rn-admin textarea {
+	font-size: 13px;
+	resize: vertical;
+}
+
+.admin-number-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 16px;
+}
+
+.admin-choice-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+	gap: 8px;
+}
+
+.rn-admin label.admin-choice {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 9px 14px 8px;
+	color: var(--rn-ink);
+	cursor: pointer;
+	background: var(--rn-fill-tan-soft);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.admin-choice:has(input:not(:checked)) {
+	color: #57504a;
+	background: linear-gradient(#bdb39c, #a39a86);
+}
+
+.admin-choice input {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	accent-color: var(--rn-red);
+}
+
+.admin-choice strong {
+	display: block;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.admin-choice small {
+	display: block;
+	margin-top: 4px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	text-transform: none;
+	opacity: 0.8;
+}
+
+/* A season's community map: when it joins the pool. */
+.admin-choice .rn-tag {
+	margin-top: 5px;
+	font-size: 13px;
+}
+
+.admin-section__note {
+	margin: -6px 0 14px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+}
+
+.admin-editors {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+}
+
+.rn-admin__save {
+	position: sticky;
+	bottom: 14px;
+	z-index: 3;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 22px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 18px;
+	background: var(--rn-stripes), #1b1715;
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop);
+}
+
+.rn-admin__save p {
+	margin: 0;
+	font-size: 13px;
+	color: #e3d9c2;
+}

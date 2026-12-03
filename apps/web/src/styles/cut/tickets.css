@@ -1,0 +1,62 @@
+/* ---------- Tickets: contracts ---------- */
+
+.rn-slip {
+	background: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.rn-slip__body {
+	--cut-fill:
+		linear-gradient(90deg, var(--rn-red) 0 9px, #0000 0), var(--rn-fill-paper);
+	padding-left: 26px;
+}
+
+/* The stub you tear off when the contract pays out. */
+.rn-slip__pay {
+	--cut-fill:
+		linear-gradient(var(--perf) 56%, #0000 0) 0 3px / 2px 9px repeat-y,
+		linear-gradient(#f9eecb, #e6d6a6);
+	width: 104px;
+	border-left: 0;
+}
+
+.rn-slip .rn-stamp {
+	right: 116px;
+}
+
+.rn-slip.is-done .rn-slip__body {
+	opacity: 1;
+}
+
+.rn-slip.is-done .rn-slip__body > * {
+	opacity: 0.6;
+}
+
+/* A paid ticket has been through the conductor's punch. */
+.rn-slip.is-done .rn-slip__pay::before,
+.rn-slip.is-done .rn-slip__pay::after {
+	mask:
+		radial-gradient(circle at calc(100% - 17px) 17px, #0000 5.4px, #000 6px),
+		radial-gradient(
+			circle at 0 0,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 100% 0,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 0 100%,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		),
+		radial-gradient(
+			circle at 100% 100%,
+			#0000 calc(var(--scoop) - 0.6px),
+			#000 var(--scoop)
+		);
+	mask-composite: intersect;
+}

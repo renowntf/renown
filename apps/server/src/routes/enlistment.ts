@@ -1,6 +1,7 @@
 import { DEFAULT_PROFILE } from "@renown/game-data";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
+import { z } from "zod";
 
 import {
 	enlist,
@@ -21,12 +22,30 @@ import {
 	requireSession,
 	route,
 } from "../http";
-import { mayPlay } from "../play-gate";
+import { mayPlay, playIsOpen } from "../play-gate";
+import {
+	CALL_UP_CODE,
+	CLAIMABLE_ORDERS,
+	checkIn,
+	claimOrder,
+	readCallUpSender,
+	readEarlyRewardsOf,
+	readRecruitStanding,
+} from "../recruit-drive";
 import { Auth } from "../services/auth";
+import { Database } from "../services/database";
 import { findSteamIdForUser } from "../store";
 import { requireOwnSite } from "./queue";
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
+
+const driveActionSchema = z
+	.object({
+		action: z.enum(["check-in", ...CLAIMABLE_ORDERS]),
+	})
+	.strict();
+
+const DRIVE_UNAVAILABLE = "The recruitment drive is not available right now";
 
 /**
  * Signing up before the servers open. The website asks here whether this
@@ -99,6 +118,127 @@ export function registerEnlistmentRoutes(app: Hono<AppEnv>): void {
 					200,
 					PRIVATE
 				);
+			})
+		)
+	);
+
+	// The recruitment drive of the signed-in merc: check-ins, call-ups and
+	// orders, banked as XP until the servers open. 404 when not enlisted.
+	app.get(
+		"/api/renown/enlistment/drive",
+		route(
+			Effect.fn("GET /api/renown/enlistment/drive")(function* (c) {
+				const database = yield* Database;
+				const session = yield* requireSession(c, PRIVATE);
+				const enlistment = yield* findEnlistment(session.user.id).pipe(
+					orUnavailable(DRIVE_UNAVAILABLE)
+				);
+				if (!enlistment) {
+					return c.json({ error: "Enlist first" }, 404, PRIVATE);
+				}
+				const now = yield* Clock.currentTimeMillis;
+				const drive = yield* database
+					.run((db) => readRecruitStanding(db, enlistment, now))
+					.pipe(orUnavailable(DRIVE_UNAVAILABLE));
+				return c.json(drive, 200, PRIVATE);
+			})
+		)
+	);
+
+	// Reports for duty ("check-in", once per UTC day) or marks an order the
+	// site saw happen ("call-up", "season-update"). Closed once the servers
+	// open: the drive is what it was worth on opening day.
+	app.post(
+		"/api/renown/enlistment/drive",
+		route(
+			Effect.fn("POST /api/renown/enlistment/drive")(function* (c) {
+				const database = yield* Database;
+				yield* requireOwnSite(c, "The drive takes requests from Renown only");
+				const session = yield* requireSession(c, PRIVATE);
+				yield* requireJson(c, "Drive reports must be JSON");
+				const { action } = yield* decode(
+					driveActionSchema,
+					yield* jsonBody(c),
+					400,
+					"Invalid drive report"
+				);
+				if (playIsOpen()) {
+					return c.json(
+						{ error: "The recruitment drive closed when the servers opened" },
+						409,
+						PRIVATE
+					);
+				}
+				const enlistment = yield* findEnlistment(session.user.id).pipe(
+					orUnavailable(DRIVE_UNAVAILABLE)
+				);
+				if (!enlistment) {
+					return c.json({ error: "Enlist first" }, 404, PRIVATE);
+				}
+				const now = yield* Clock.currentTimeMillis;
+				const drive = yield* database
+					.run(async (db) => {
+						if (action === "check-in") {
+							await checkIn(db, enlistment._id, now);
+						} else {
+							await claimOrder(db, enlistment._id, action, now);
+						}
+						return readRecruitStanding(db, enlistment, now);
+					})
+					.pipe(orUnavailable(DRIVE_UNAVAILABLE));
+				return c.json(drive, 200, PRIVATE);
+			})
+		)
+	);
+
+	// Any merc's early rewards from the recruitment drive (badges, titles, the
+	// poster banner, the Headhunter medal), for public profiles.
+	app.get(
+		"/api/renown/early-rewards/player/:steamId",
+		route(
+			Effect.fn("GET /api/renown/early-rewards/player/:steamId")(function* (c) {
+				const database = yield* Database;
+				const steamId = yield* decode(
+					z.string().regex(/^[0-9]{17}$/),
+					c.req.param("steamId"),
+					400,
+					"Invalid Steam ID"
+				);
+				const now = yield* Clock.currentTimeMillis;
+				const rewards = yield* database
+					.run((db) => readEarlyRewardsOf(db, steamId, now))
+					.pipe(orUnavailable(DRIVE_UNAVAILABLE));
+				return c.json({ rewards, steamId }, 200, {
+					"Cache-Control": "public, max-age=60, stale-while-revalidate=300",
+				});
+			})
+		)
+	);
+
+	// Who sent a call-up link, for its link preview ("Example Sergeant called
+	// you up"): the name they enlisted under and their recruit number, nothing
+	// else. 404 for a name or code nobody has.
+	app.get(
+		"/api/renown/call-up/:code",
+		route(
+			Effect.fn("GET /api/renown/call-up/:code")(function* (c) {
+				const database = yield* Database;
+				const code = yield* decode(
+					z.string().regex(CALL_UP_CODE),
+					c.req.param("code"),
+					400,
+					"Invalid call-up link"
+				);
+				const sender = yield* database
+					.run((db) => readCallUpSender(db, code))
+					.pipe(orUnavailable(DRIVE_UNAVAILABLE));
+				const cache = {
+					"Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
+				};
+				if (!sender) {
+					return c.json({ error: "No such call-up" }, 404, cache);
+				}
+				return c.json(sender, 200, cache);
 			})
 		)
 	);

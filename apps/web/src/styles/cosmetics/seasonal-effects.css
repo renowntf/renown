@@ -1,0 +1,99 @@
+/* Smissmas Snow */
+.pfx-snow {
+	transform: translateY(var(--still-y));
+	animation: pfx-snow var(--t) linear var(--d) infinite;
+}
+
+.pfx-flake {
+	position: absolute;
+	top: -12px;
+	left: var(--x);
+	width: var(--s);
+	height: var(--s);
+	background: #f6f3ea;
+	border-radius: 50%;
+	opacity: 0.9;
+	animation: pfx-sway 2.6s ease-in-out infinite alternate;
+}
+
+.pfx-present {
+	--c: #b8383b;
+	position: absolute;
+	top: -30px;
+	left: var(--x);
+	width: calc(var(--unit) * 0.62);
+	height: calc(var(--unit) * 0.62);
+	background:
+		linear-gradient(90deg, transparent 42%, #e7b53b 42% 58%, transparent 58%),
+		linear-gradient(transparent 42%, #e7b53b 42% 58%, transparent 58%), var(--c);
+	border-radius: 2px;
+	box-shadow:
+		inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+		0 2px 0 rgba(0, 0, 0, 0.4);
+	animation: pfx-tumble 3.6s ease-in-out infinite alternate;
+}
+
+.pfx-present--green {
+	--c: #4c6b22;
+}
+
+.pfx-present--blu {
+	--c: #5885a2;
+}
+
+/* Scream Fortress Fog */
+.pfx-fog {
+	position: absolute;
+	bottom: -12%;
+	left: 0;
+	width: 200%;
+	height: 58%;
+	background:
+		radial-gradient(
+			ellipse 16% 55% at 12% 70%,
+			rgba(178, 198, 182, 0.34),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 14% 45% at 37% 80%,
+			rgba(178, 198, 182, 0.28),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 16% 55% at 62% 70%,
+			rgba(178, 198, 182, 0.34),
+			transparent 70%
+		),
+		radial-gradient(
+			ellipse 14% 45% at 87% 80%,
+			rgba(178, 198, 182, 0.28),
+			transparent 70%
+		);
+	animation: pfx-fog 24s linear infinite;
+}
+
+.pfx-fog--front {
+	height: 40%;
+	animation-duration: 16s;
+	animation-direction: reverse;
+}
+
+.pfx-haunt {
+	transform: translateX(var(--still));
+	animation: pfx-haunt 13s linear var(--d) infinite;
+}
+
+.pfx-ghost {
+	position: absolute;
+	top: var(--y);
+	left: calc(var(--unit) * -1.2);
+	width: var(--unit);
+	opacity: 0.85;
+	animation: pfx-float 2.4s ease-in-out infinite alternate;
+}
+
+.pfx-ghost svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}

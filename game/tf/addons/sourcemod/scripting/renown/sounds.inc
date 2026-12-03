@@ -18,6 +18,7 @@
 #define RENOWN_SOUND_PRESSURE "mvm/mvm_used_powerup.wav"
 #define RENOWN_SOUND_CURRENCY "mvm/mvm_money_pickup.wav"
 #define RENOWN_SOUND_DROP_BEEP "player/cyoa_pda_beep8.wav"
+#define RENOWN_SOUND_SILENT "misc/null.wav"
 
 char g_RenownSupplyDropSounds[][] =
 {
@@ -43,10 +44,14 @@ void PrecacheRenownSounds()
     PrecacheSound(RENOWN_SOUND_PRESSURE, true);
     PrecacheSound(RENOWN_SOUND_CURRENCY, true);
     PrecacheSound(RENOWN_SOUND_DROP_BEEP, true);
+    // The silent sound the extraction and escort annotations play.
+    PrecacheSound(RENOWN_SOUND_SILENT, true);
     for (int index = 0; index < sizeof(g_RenownSupplyDropSounds); index++)
     {
         PrecacheSound(g_RenownSupplyDropSounds[index], true);
     }
+    // Chaos robots (chaos.inc).
+    PrecacheRenownChaosSounds();
 }
 
 void PlayRenownWaveStartSound()

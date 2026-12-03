@@ -1,0 +1,214 @@
+import type { PartyStatus, PlaylistEntry, TfClassId } from "@renown/game-data";
+import {
+	effectiveTunables,
+	getPlaylistStates,
+	type MatchmakingSettings,
+	pingLimitBlock,
+	roundStarts,
+} from "@renown/game-data";
+import { Clock, Effect, type Semaphore } from "effect";
+
+import { readSettingsOf } from "../matchmaking-settings-store";
+import {
+	type ClearRow,
+	type EntryClears,
+	entryClears,
+	publicInvite,
+	publicParty,
+} from "../party-rules";
+import { readPlayerClasses } from "../player-class";
+import { readRenownConfig } from "../store";
+import { Database } from "./database";
+import {
+	type Failure,
+	MEMORY,
+	type PartyPlayer,
+	partyTuning,
+	type StatusAsk,
+} from "./party-model";
+import type { PartyStore } from "./party-store";
+
+/** The cleared entries as a map of player to entry ids of this round. */
+function clearedOnly(clears: ReadonlyMap<string, EntryClears>) {
+	return new Map<string, readonly string[]>(
+		[...clears].map(([steamId, { cleared }]) => [steamId, cleared])
+	);
+}
+
+/**
+ * What a party change reads besides the party: the missions of today, the
+ * matchmaking settings and clears of the members, and the status the player
+ * sees. `change` runs one change at a time and answers with that status.
+ */
+export function makePartyReads(
+	store: PartyStore,
+	oneAtATime: Semaphore.Semaphore
+) {
+	const { database, queue } = store;
+	/** The cleared entries of a player, for one schedule. */
+	const clearedOf = new Map<
+		string,
+		{ at: number; clears: EntryClears; schedule: string }
+	>();
+
+	/** The current window of every playlist, for the team size rules. */
+	const currentStates = (now: number) =>
+		Effect.map(readRenownConfig, (config) =>
+			getPlaylistStates(new Date(now), config)
+		).pipe(Effect.provideService(Database, database));
+
+	/** Every mission that can be queued now, in display order. */
+	const currentEntries = (now: number) =>
+		Effect.map(currentStates(now), (states) =>
+			states.flatMap((state) => state.current.entries)
+		);
+
+	/**
+	 * The matchmaking settings of these players. A read that fails counts as
+	 * the defaults: it must not take a party screen down.
+	 */
+	const settingsFor = (steamIds: readonly string[]) =>
+		database
+			.run((db) => readSettingsOf(db, steamIds))
+			.pipe(Effect.orElseSucceed(() => new Map<string, MatchmakingSettings>()));
+
+	/** Admin's party size and invite caps (tunables `party`). */
+	const partyCaps = Effect.map(
+		readRenownConfig,
+		(config) => effectiveTunables(config).party
+	).pipe(Effect.provideService(Database, database));
+
+	/**
+	 * The entries each of these players has cleared in each entry's current
+	 * round, and those only cleared in an earlier round (rotation-clears.ts).
+	 */
+	const clearsFor = (
+		steamIds: readonly string[],
+		entries: readonly PlaylistEntry[],
+		now: number
+	) =>
+		Effect.gen(function* () {
+			const starts = roundStarts(yield* currentStates(now));
+			const schedule = entries
+				.map((entry) => `${entry.id}@${starts.get(entry.id) ?? ""}`)
+				.join();
+			const result = new Map<string, EntryClears>();
+			for (const steamId of steamIds) {
+				const known = clearedOf.get(steamId);
+				const age = known ? now - known.at : -1;
+				if (
+					known &&
+					known.schedule === schedule &&
+					age >= 0 &&
+					age < partyTuning.clearedMs
+				) {
+					result.set(steamId, known.clears);
+					continue;
+				}
+				// A read that fails shows the mission as not cleared: it must
+				// not take the party screen down.
+				const rows = yield* database
+					.run((db) =>
+						db
+							.collection<ClearRow>("renown_run_sessions")
+							.find({ steamId })
+							.sort({ syncedAt: -1 })
+							.limit(2000)
+							.toArray()
+					)
+					.pipe(Effect.orElseSucceed((): ClearRow[] => []));
+				const clears = entryClears(rows, entries, starts);
+				if (clearedOf.size >= MEMORY) {
+					clearedOf.clear();
+				}
+				clearedOf.set(steamId, { at: now, clears, schedule });
+				result.set(steamId, clears);
+			}
+			return result;
+		});
+
+	/** The entries each of these players has cleared in this round. */
+	const clearedFor = (
+		steamIds: readonly string[],
+		entries: readonly PlaylistEntry[],
+		now: number
+	) => Effect.map(clearsFor(steamIds, entries, now), clearedOnly);
+
+	/** The party, the invites and the queue of a player. */
+	const status = (player: PartyPlayer, ask: StatusAsk = {}) =>
+		Effect.gen(function* () {
+			const now = yield* Clock.currentTimeMillis;
+			const party = yield* oneAtATime.withPermits(1)(
+				store.load(player, now, ask.idle === true)
+			);
+			const invited = yield* store.parties((collection) =>
+				collection.find({ inviteIds: player.steamId }).limit(10).toArray()
+			);
+			const entries = yield* currentEntries(now);
+			const shownIds = party ? party.memberIds : [player.steamId];
+			const clears = yield* clearsFor(shownIds, entries, now);
+			const cleared = clearedOnly(clears);
+			// A read that fails shows plain silhouettes: it must not take the
+			// party screen down.
+			const classes = yield* database
+				.run((db) => readPlayerClasses(db, shownIds))
+				.pipe(Effect.orElseSucceed(() => new Map<string, TfClassId>()));
+			const detail = yield* queue.detail(player.steamId);
+			const settings = yield* settingsFor(shownIds);
+			const shown = party
+				? publicParty(party, player.steamId, cleared, now, classes, settings)
+				: null;
+			// Who to ask when no region suits every member's own limit.
+			const block =
+				detail.queue?.stage === "searching" && shown
+					? pingLimitBlock(shown.members)
+					: null;
+			return {
+				generatedAt: new Date(now).toISOString(),
+				invites: invited.flatMap(
+					(other) => publicInvite(other, player.steamId, now) ?? []
+				),
+				lobby: detail.lobby,
+				me: {
+					cleared: cleared.get(player.steamId) ?? [],
+					clearedBefore: clears.get(player.steamId)?.before ?? [],
+					displayName: player.displayName,
+					image: player.image,
+					playerClass: classes.get(player.steamId) ?? null,
+					steamId: player.steamId,
+				},
+				open: player.mayQueue,
+				party: shown,
+				queue: detail.queue
+					? { ...detail.queue, pingBlock: block?.reason ?? null }
+					: null,
+				rejoin: detail.rejoin,
+			} satisfies PartyStatus;
+		});
+
+	/** Runs one change one at a time, then answers with the new status. */
+	const change = (
+		player: PartyPlayer,
+		run: (now: number) => Effect.Effect<void, Failure>
+	) =>
+		Effect.gen(function* () {
+			const now = yield* Clock.currentTimeMillis;
+			yield* oneAtATime.withPermits(1)(run(now));
+			return yield* status(player);
+		});
+
+	return {
+		change,
+		clearedFor,
+		currentEntries,
+		currentStates,
+		partyCaps,
+		settingsFor,
+		status,
+	};
+}
+
+export type PartyReads = ReturnType<typeof makePartyReads>;
+
+/** The party documents and the reads that every party action works with. */
+export type PartyKit = PartyStore & PartyReads;

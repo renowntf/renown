@@ -1,0 +1,193 @@
+/* ---------- Narrow ---------- */
+
+@media (max-width: 1240px) {
+	.lv-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 900px) {
+	.lv {
+		--lv-col: 78px;
+	}
+}
+
+@media (max-width: 760px) {
+	.lv-head {
+		flex-direction: column;
+		gap: 18px;
+		align-items: flex-start;
+		min-height: 0;
+		padding: 32px 18px 20px;
+	}
+
+	.lv-head__photo::after {
+		background: linear-gradient(
+			0deg,
+			rgba(23, 19, 17, 0.96) 0,
+			rgba(23, 19, 17, 0.78) 60%,
+			rgba(23, 19, 17, 0.5) 100%
+		);
+	}
+
+	.lv-head ul {
+		font-size: 18px;
+	}
+
+	.lv-clock {
+		display: flex;
+		gap: 12px;
+		align-items: baseline;
+		min-width: 0;
+		padding: 13px 18px 9px;
+		rotate: -1.5deg;
+	}
+
+	.lv-clock b {
+		font-size: 44px;
+	}
+
+	.lv-clock small {
+		font-size: 19px;
+	}
+
+	.lv-clock [role="timer"] {
+		width: auto;
+		padding: 0 0 0 12px;
+		margin: 0;
+		font-size: 24px;
+		border-top: 0;
+		border-left: 2px dashed rgba(42, 39, 37, 0.38);
+	}
+
+	.lv-waves {
+		padding: 14px 18px;
+	}
+
+	/* Eight tiles to a line, so a seven-wave mission stays on one. */
+	.lv-waves__row {
+		display: grid;
+		flex: 1 0 100%;
+		grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+		gap: 5px;
+	}
+
+	.lv-waves__row li {
+		width: auto;
+		height: 50px;
+	}
+
+	.lv-waves__row b {
+		font-size: 22px;
+	}
+
+	.lv-waves__row .is-now b {
+		font-size: 26px;
+	}
+
+	.lv-waves__row .is-now {
+		scale: 1.08;
+	}
+
+	.lv-bots {
+		justify-content: flex-start;
+		min-width: 100%;
+		font-size: 17px;
+	}
+
+	.lv-bots b {
+		font-size: 26px;
+	}
+
+	.lv-body {
+		padding-top: 30px;
+	}
+
+	.lv-cols {
+		display: none;
+	}
+
+	/* The numbers drop under the name, each with its own label. */
+	.lv-merc {
+		flex-wrap: wrap;
+		row-gap: 8px;
+		padding: 12px 22px 10px 60px;
+		margin-left: 12px;
+	}
+
+	.lv-merc__class {
+		top: 32px;
+		left: -18px;
+		width: 76px;
+		height: 57px;
+	}
+
+	.lv-merc > .rn-stamp {
+		top: 32px;
+		font-size: 14px;
+	}
+
+	/* Wider than the row by its own negative margin, so it always takes a
+	   line to itself and never squeezes the name. */
+	.lv-merc__stats {
+		flex: 0 0 calc(100% + 44px);
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 4px;
+		margin-left: -44px;
+	}
+
+	.lv-merc__stats div {
+		justify-items: start;
+	}
+
+	.lv-merc__stats dt {
+		position: static;
+		width: auto;
+		height: auto;
+		font-family: var(--rn-label);
+		font-size: 13px;
+		line-height: 1;
+		text-transform: uppercase;
+		opacity: 0.75;
+		clip-path: none;
+	}
+
+	.lv-merc__stats dd {
+		font-size: 18px;
+	}
+
+	.lv-full {
+		display: none;
+	}
+
+	.lv-short {
+		display: inline;
+	}
+
+	.lv-merc__stats .is-best dd {
+		padding: 4px 6px 1px;
+		margin: 0 0 0 -6px;
+	}
+
+	.lv-seat {
+		margin-left: 12px;
+	}
+
+	.lv-lineup {
+		margin-left: 0;
+	}
+
+	.lv-lineup li {
+		flex: 1;
+		width: auto;
+		max-width: 56px;
+	}
+
+	.lv-haul dd {
+		font-size: 30px;
+	}
+
+	.lv-foot__age {
+		margin-left: 0 !important;
+	}
+}

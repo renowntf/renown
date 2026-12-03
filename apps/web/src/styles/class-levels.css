@@ -1,0 +1,319 @@
+/*
+ * Class and weapon levels (portal/class-levels.tsx, prestige-strip.tsx): the
+ * level badge is a round TF2 medal, a dark face with the level struck in and
+ * a bronze, silver or gold ring once a weapon reaches level 10, 20 or 30 (a
+ * class at 10, 25 or 50). The Classes and weapons table is in
+ * classes-and-weapons.css.
+ */
+
+/* ---------- The badge and the bar ---------- */
+
+.ml-badge {
+	--ring: #5a5047;
+	--ring-light: #7a6e62;
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	padding-top: 2px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.6);
+	background:
+		radial-gradient(circle at 50% 38%, #4a4037, #1c1814 75%) padding-box,
+		linear-gradient(160deg, var(--ring-light), var(--ring) 55%, #14100d)
+		border-box;
+	border: 3px solid transparent;
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 1px #14100d,
+		var(--rn-drop-2-45);
+}
+
+.ml-badge[data-size="sm"] {
+	width: 24px;
+	height: 24px;
+	font-size: 12px;
+	border-width: 2.5px;
+}
+
+.ml-badge[data-size="lg"] {
+	width: 42px;
+	height: 42px;
+	font-size: 20px;
+	border-width: 4px;
+}
+
+.ml-badge[data-ring="bronze"],
+.ml-tile__level[data-ring="bronze"] {
+	--ring: #a0592b;
+	--ring-light: #e6a46a;
+}
+
+.ml-badge[data-ring="silver"],
+.ml-tile__level[data-ring="silver"] {
+	--ring: #8d949b;
+	--ring-light: #f1f3f4;
+}
+
+.ml-badge[data-ring="gold"],
+.ml-tile__level[data-ring="gold"] {
+	--ring: #c9952c;
+	--ring-light: #fff1a8;
+}
+
+.ml-badge[data-ring="gold"] {
+	color: #fff1a8;
+	box-shadow:
+		0 0 0 1px #4a3409,
+		0 0 8px rgba(231, 181, 59, 0.45),
+		var(--rn-drop-2-45);
+}
+
+.ml-bar {
+	display: block;
+	height: 7px;
+	overflow: hidden;
+	background: #171311;
+	border-radius: var(--rn-r-bar);
+	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.ml-bar i {
+	display: block;
+	width: var(--ml-fill, 0%);
+	height: 100%;
+	background: linear-gradient(#f0e6cc, #c9bda6);
+}
+
+.ml-bar[data-gold="true"] i {
+	background: linear-gradient(#f6d264, var(--rn-gold) 45%, var(--rn-gold-dark));
+}
+
+/* ---------- Loadout class tiles ---------- */
+
+.ml-tile__bar {
+	position: absolute;
+	right: 5px;
+	bottom: 3px;
+	left: 12px;
+	height: 4px;
+	overflow: hidden;
+	pointer-events: none;
+	background: rgba(0, 0, 0, 0.55);
+	border-radius: var(--rn-r-bar);
+}
+
+.ml-tile__bar i {
+	display: block;
+	width: var(--ml-fill, 0%);
+	height: 100%;
+	background: linear-gradient(#f6d264, var(--rn-gold) 55%, var(--rn-gold-dark));
+}
+
+.ml-tile__level {
+	--ring: #5a5047;
+	--ring-light: #7a6e62;
+	position: absolute;
+	bottom: -5px;
+	left: -4px;
+	z-index: 1;
+	min-width: 20px;
+	padding: 3px 4px 1px;
+	font-family: var(--rn-display);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-align: center;
+	pointer-events: none;
+	background: #1c1814;
+	border: 1.5px solid var(--ring-light);
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.4);
+}
+
+.ml-tile__level[data-ring="gold"] {
+	color: var(--rn-ink);
+	background: linear-gradient(160deg, #fff1a8, #e7b53b 55%, #c9952c);
+	border-color: #fff1a8;
+}
+
+/* ---------- Weapon panel: the level next to the Strange name ---------- */
+
+.ml-nameline {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+}
+
+.ml-wtag {
+	display: inline-flex;
+	flex: none;
+	gap: 5px;
+	align-items: center;
+}
+
+.ml-wtag small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+/* ---------- Prestige and season stars ---------- */
+
+.ml-prestige {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 28px;
+	align-items: center;
+	padding: 12px 14px;
+	margin: 0 0 14px;
+	color: var(--rn-cream);
+	background: var(--rn-fill-timber);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.06),
+		var(--rn-drop-3-40);
+}
+
+/* On Play's record card (the merc's profile), between the tallies. */
+.pl-record .ml-prestige {
+	margin: 0;
+}
+
+.ml-prestige__career {
+	display: flex;
+	flex: 1 1 220px;
+	gap: 12px;
+	align-items: center;
+	min-width: 0;
+}
+
+.ml-prestige__shell {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 72px;
+	height: 72px;
+}
+
+.ml-prestige__shell img {
+	width: 72px;
+	height: 72px;
+	object-fit: contain;
+	filter: var(--rn-lift-3);
+}
+
+.ml-prestige__plain {
+	display: grid;
+	place-items: center;
+	width: 60px;
+	height: 60px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	color: var(--rn-cream);
+	background: radial-gradient(circle at 50% 38%, #4a4037, #1c1814 75%);
+	border: 3px solid #5a5047;
+	border-radius: 50%;
+}
+
+.ml-prestige__text,
+.ml-prestige__season {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.ml-prestige__season {
+	flex: 1 1 240px;
+}
+
+.ml-prestige small {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ml-prestige small em {
+	padding: 3px 7px 2px;
+	font-family: var(--rn-display);
+	font-size: 13px;
+	font-style: normal;
+	color: var(--rn-ink);
+	background: var(--rn-foil-gold);
+	border-radius: var(--rn-r-label);
+}
+
+.ml-prestige__text b {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: #f0e6cc;
+	text-transform: uppercase;
+	text-shadow: var(--rn-drop-3-50);
+}
+
+.ml-prestige__text span,
+.ml-prestige__next {
+	font-family: var(--rn-text);
+	font-size: 12px;
+	line-height: 1.3;
+	color: #ddd3bb;
+}
+
+.ml-stars {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	align-items: center;
+	color: var(--rn-gold);
+}
+
+.ml-stars svg {
+	width: 20px;
+	height: 20px;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5));
+	fill: currentColor;
+}
+
+.ml-stars .ml-stars__none {
+	color: rgba(235, 226, 202, 0.25);
+}
+
+.ml-stars b {
+	margin-left: 4px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+}
+
+.ml-stars i {
+	margin-left: 8px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-style: normal;
+	line-height: 1;
+	color: #f0e6cc;
+	text-transform: uppercase;
+}
+
+@media (max-width: 520px) {
+	.ml-prestige {
+		padding: 10px;
+	}
+}

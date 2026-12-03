@@ -1,0 +1,49 @@
+/* ---------- By the numbers ---------- */
+
+.s0-numbers {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-numbers li {
+	display: grid;
+	gap: 2px;
+	justify-items: center;
+	padding: 18px 8px 14px;
+	text-align: center;
+	background: linear-gradient(#3d3632, #2c2622);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 11px;
+	box-shadow:
+		var(--rn-inset-shine-thin),
+		0 4px 0 #0c0a09;
+}
+
+.s0-numbers b {
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 4.4vw, 56px);
+	font-weight: 400;
+	line-height: 0.9;
+	color: var(--rn-gold);
+	text-shadow: 0 3px 0 #0c0a09;
+}
+
+.s0-numbers span {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.s0-numbers small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.1;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}

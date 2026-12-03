@@ -1,0 +1,73 @@
+/* ---------- What Renown changes: cards with art ---------- */
+
+.s0-changes {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 18px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-changes li {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto auto 1fr auto;
+	gap: 6px;
+	padding: 12px 14px 14px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 6px 0 #0c0a09;
+	transition: translate 160ms ease;
+}
+
+.s0-changes li:nth-child(odd) {
+	rotate: -0.6deg;
+}
+
+.s0-changes li:nth-child(even) {
+	rotate: 0.6deg;
+}
+
+.s0-changes li:hover {
+	translate: 0 -4px;
+}
+
+.s0-changes .s0-sticker {
+	position: absolute;
+	top: -10px;
+	left: -6px;
+	z-index: 2;
+	font-size: 13px;
+}
+
+.s0-changes h3 {
+	margin: 6px 0 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.s0-changes p {
+	margin: 0;
+	font-family: var(--s0-text);
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.s0-changes small {
+	padding-top: 6px;
+	font-size: 12px;
+	color: #7a7064;
+	text-decoration: line-through;
+	text-decoration-color: rgba(184, 56, 59, 0.6);
+	border-top: 1px dotted rgba(42, 39, 37, 0.3);
+}
+
+.s0-changes small span {
+	font-weight: 700;
+	text-decoration: none;
+}

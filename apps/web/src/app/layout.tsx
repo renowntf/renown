@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 
 import "../index.css";
+import "../styles/shell.css";
 import "../styles/play.css";
 import "../styles/views.css";
 import "../styles/cut.css";
@@ -18,27 +19,97 @@ import "../styles/trade.css";
 import "../styles/debrief.css";
 import "../styles/timer.css";
 import "../styles/records.css";
+import "../styles/gauntlet.css";
+import "../styles/pick.css";
+import "../styles/pick-strip.css";
 import "../styles/map-profile.css";
+import "../styles/birthday.css";
+import "../styles/punch-card.css";
+import "../styles/rotation.css";
+import "../styles/share.css";
+import "../styles/podium.css";
+import "../styles/stats-screen.css";
+import "../styles/purchase.css";
+import "../styles/unbox.css";
 import "../styles/phone.css";
+import "../styles/locker.css";
+import "../styles/cosmetics.css";
+import "../styles/squad.css";
+import "../styles/season-pass.css";
 import Providers from "@/components/providers";
+import { SeasonalEffects } from "@/components/seasonal-effects";
+import { NoImageDrag } from "@/components/no-image-drag";
 import { ServiceWorker } from "@/components/service-worker";
+import { SiteJsonLd } from "@/components/json-ld";
+import {
+	SITE_DESCRIPTION,
+	SITE_KEYWORDS,
+	SITE_NAME,
+	SITE_TAGLINE,
+	SITE_URL,
+} from "@/lib/site";
 
 const geistSans = Geist({
 	subsets: ["latin"],
 	variable: "--font-geist-sans",
 });
 
+// Site ownership tokens for Google Search Console and Bing Webmaster Tools.
+// Each tag is printed only when its variable is set.
+const GOOGLE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const BING_VERIFICATION = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
+const verification: Metadata["verification"] = {
+	...(GOOGLE_VERIFICATION ? { google: GOOGLE_VERIFICATION } : {}),
+	...(BING_VERIFICATION
+		? { other: { "msvalidate.01": BING_VERIFICATION } }
+		: {}),
+};
+
 export const metadata: Metadata = {
-	description:
-		"Co-op Mann vs. Machine for Team Fortress 2. Four playlists on one schedule: Missions, Expeditions, Blitz and Elite Ops.",
+	alternates: { canonical: "/" },
+	applicationName: SITE_NAME,
+	appleWebApp: { capable: true, title: SITE_NAME },
+	authors: [{ name: SITE_NAME, url: SITE_URL }],
+	category: "games",
+	creator: SITE_NAME,
+	publisher: SITE_NAME,
+	description: SITE_DESCRIPTION,
+	formatDetection: { address: false, email: false, telephone: false },
 	icons: {
 		apple: "/icons/apple-icon-180.png",
 		icon: "/icons/favicon-196.png",
 	},
-	title: {
-		default: "renown.tf",
-		template: "renown.tf - %s",
+	keywords: SITE_KEYWORDS,
+	metadataBase: new URL(SITE_URL),
+	openGraph: {
+		description: SITE_DESCRIPTION,
+		locale: "en_US",
+		siteName: SITE_NAME,
+		title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+		type: "website",
+		url: "/",
 	},
+	robots: {
+		follow: true,
+		googleBot: {
+			follow: true,
+			index: true,
+			"max-image-preview": "large",
+			"max-snippet": -1,
+			"max-video-preview": -1,
+		},
+		index: true,
+	},
+	title: {
+		default: `${SITE_NAME}: ${SITE_TAGLINE}`,
+		template: `%s | ${SITE_NAME}`,
+	},
+	twitter: {
+		card: "summary_large_image",
+		description: SITE_DESCRIPTION,
+		title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+	},
+	...(GOOGLE_VERIFICATION || BING_VERIFICATION ? { verification } : {}),
 };
 
 /** Lets the phone tab bar clear the home indicator, and tints the browser bar. */
@@ -57,6 +128,9 @@ export default function RootLayout({
 			<body className={`${geistSans.variable} antialiased`}>
 				<Providers>{children}</Providers>
 				<ServiceWorker />
+				<NoImageDrag />
+				<SeasonalEffects />
+				<SiteJsonLd />
 			</body>
 		</html>
 	);

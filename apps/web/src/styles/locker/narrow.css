@@ -1,0 +1,73 @@
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 900px) {
+	.lk-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.lk-preview {
+		position: static;
+	}
+
+	.lk-preview__stage {
+		min-height: 0;
+	}
+}
+
+@media (max-width: 520px) {
+	.lk {
+		padding: 12px 10px 16px;
+	}
+
+	.lk-purse {
+		justify-items: start;
+	}
+
+	.lk-metal--lg {
+		gap: 6px 10px;
+		padding: 6px 8px;
+		font-size: 18px;
+	}
+
+	.lk-kinds {
+		flex-wrap: nowrap;
+		padding-bottom: 4px;
+		overflow-x: auto;
+	}
+
+	.lk-kind {
+		flex: none;
+	}
+
+	.lk-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 6px;
+	}
+
+	.lk-cell {
+		min-height: 124px;
+		padding: 8px 3px 6px;
+	}
+
+	.lk-cell__name {
+		font-size: 11px;
+	}
+
+	.lk-detail {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.lk-detail__art {
+		height: 80px;
+	}
+
+	.lk-slots {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lk-can[data-shine="true"] .lk-can__body::after {
+		animation: none;
+	}
+}

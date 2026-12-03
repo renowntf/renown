@@ -1,0 +1,172 @@
+"use client";
+
+// The signed-in merc's birthday (see game-data birthdays.ts):
+//   GET  /api/renown/birthday             the status
+//   PUT  /api/renown/birthday             { month, day, show } sets it
+//   POST /api/renown/birthday/open        opens this year's gift crate
+//   POST /api/renown/birthday/cake        { steamId } sends a friend a slice
+// Every answer is the whole status again. The API checks the dates, the
+// birthday week, the one-change-a-year rule and who counts as a friend; the
+// site only asks. A malformed answer never reaches the screen.
+
+import { env } from "@renown/env/web";
+import type {
+	Birthday,
+	BirthdayFriend,
+	BirthdayStatus,
+	CakeSlice,
+} from "@renown/game-data";
+import { CAKE_SLICES, cleanBirthday } from "@renown/game-data";
+import { useCallback, useEffect, useState } from "react";
+
+function isoOrNull(value: unknown): string | null {
+	return typeof value === "string" && !Number.isNaN(Date.parse(value))
+		? value
+		: null;
+}
+
+function parseSlice(value: unknown): CakeSlice | null {
+	if (!(value && typeof value === "object")) {
+		return null;
+	}
+	const slice = value as Record<string, unknown>;
+	const at = isoOrNull(slice.at);
+	if (!at || typeof slice.fromName !== "string") {
+		return null;
+	}
+	return {
+		at,
+		fromName: slice.fromName.slice(0, 32),
+		fromSteamId:
+			typeof slice.fromSteamId === "string" ? slice.fromSteamId : null,
+	};
+}
+
+function parseFriend(value: unknown): BirthdayFriend | null {
+	if (!(value && typeof value === "object")) {
+		return null;
+	}
+	const friend = value as Record<string, unknown>;
+	const birthday = cleanBirthday(friend.birthday);
+	if (
+		!birthday ||
+		typeof friend.name !== "string" ||
+		typeof friend.steamId !== "string"
+	) {
+		return null;
+	}
+	return {
+		avatar: typeof friend.avatar === "string" ? friend.avatar : null,
+		birthday,
+		name: friend.name.slice(0, 32),
+		sliceSent: friend.sliceSent === true,
+		steamId: friend.steamId,
+	};
+}
+
+export function parseBirthdayStatus(value: unknown): BirthdayStatus | null {
+	if (!(value && typeof value === "object")) {
+		return null;
+	}
+	const answer = value as Record<string, unknown>;
+	if (!(Array.isArray(answer.cake) && Array.isArray(answer.friends))) {
+		return null;
+	}
+	return {
+		birthday: cleanBirthday(answer.birthday),
+		boostUntil: isoOrNull(answer.boostUntil),
+		cake: answer.cake
+			.map(parseSlice)
+			.filter((slice): slice is CakeSlice => slice !== null)
+			.slice(0, CAKE_SLICES),
+		celebrated:
+			typeof answer.celebrated === "number" && answer.celebrated > 0
+				? Math.floor(answer.celebrated)
+				: 0,
+		changeableAt: isoOrNull(answer.changeableAt),
+		friends: answer.friends
+			.map(parseFriend)
+			.filter((friend): friend is BirthdayFriend => friend !== null),
+		openedAt: isoOrNull(answer.openedAt),
+		show: answer.show === true,
+	};
+}
+
+const PATH = "/api/renown/birthday";
+
+async function send(
+	path: string,
+	method: "POST" | "PUT",
+	body?: unknown
+): Promise<BirthdayStatus | null> {
+	try {
+		const response = await fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
+			body: body === undefined ? undefined : JSON.stringify(body),
+			credentials: "include",
+			headers: { "content-type": "application/json" },
+			method,
+		});
+		return response.ok ? parseBirthdayStatus(await response.json()) : null;
+	} catch {
+		return null;
+	}
+}
+
+export interface BirthdayState {
+	busy: boolean;
+	/** Sends a friend a slice of cake. */
+	giveSlice: (steamId: string) => Promise<boolean>;
+	/** Opens this year's crate. */
+	open: () => Promise<boolean>;
+	/** Sets the birthday and whether the date shows on the profile. */
+	save: (birthday: Birthday, show: boolean) => Promise<boolean>;
+	/** Null: signed out, loading, or no birthdays on this API yet. */
+	status: BirthdayStatus | null;
+}
+
+export function useBirthday(authenticated: boolean): BirthdayState {
+	const [status, setStatus] = useState<BirthdayStatus | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	useEffect(() => {
+		if (!authenticated) {
+			setStatus(null);
+			return;
+		}
+		const controller = new AbortController();
+		fetch(new URL(PATH, env.NEXT_PUBLIC_SERVER_URL), {
+			cache: "no-store",
+			credentials: "include",
+			signal: controller.signal,
+		})
+			.then((response) => (response.ok ? response.json() : null))
+			.then((answer: unknown) => setStatus(parseBirthdayStatus(answer)))
+			.catch(() => {
+				// No birthdays on this API: the page says so.
+			});
+		return () => controller.abort();
+	}, [authenticated]);
+
+	const run = useCallback(
+		async (call: () => Promise<BirthdayStatus | null>) => {
+			setBusy(true);
+			const next = await call();
+			setBusy(false);
+			if (next) {
+				setStatus(next);
+			}
+			return next !== null;
+		},
+		[]
+	);
+
+	return {
+		busy,
+		giveSlice: (steamId) =>
+			run(() => send(`${PATH}/cake`, "POST", { steamId })),
+		open: () => run(() => send(`${PATH}/open`, "POST")),
+		save: (birthday, show) =>
+			run(() => send(PATH, "PUT", { ...birthday, show })),
+		status,
+	};
+}

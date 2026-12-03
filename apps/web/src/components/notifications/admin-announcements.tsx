@@ -1,0 +1,435 @@
+"use client";
+
+// The admin's announcements (GET/POST /api/renown/admin/announcements, PATCH
+// and DELETE /:id): what is live, scheduled and ended, a form to write one
+// with a preview of its card and banner strip, and a button to take one
+// down. The section stays away when the answer is missing: an older API, or
+// an account without the admin role.
+
+import { env } from "@renown/env/web";
+import type {
+	Announcement,
+	AnnouncementAudience,
+	AnnouncementDraft,
+	AnnouncementSeverity,
+} from "@renown/game-data";
+import {
+	ANNOUNCEMENT_AUDIENCES,
+	ANNOUNCEMENT_BODY_MAX,
+	ANNOUNCEMENT_SEVERITIES,
+	announcementDraftProblem,
+	announcementIsLive,
+	announcementNotification,
+	NOTIFICATION_TITLE_MAX,
+	parseAnnouncement,
+} from "@renown/game-data";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+
+import { AnnouncementStrip, SEVERITY_LABELS } from "./announcement-banner";
+import { NotificationCardFace } from "./notification-cards";
+
+import "../../styles/notifications-admin.css";
+
+const AUDIENCE_LABELS: Readonly<Record<AnnouncementAudience, string>> = {
+	everyone: "Everyone (site and game)",
+	game: "Game servers only",
+	site: "Site only",
+};
+
+const BLANK: AnnouncementDraft = {
+	audience: "everyone",
+	body: "",
+	endsAt: null,
+	link: null,
+	severity: "info",
+	startsAt: null,
+	title: "",
+};
+
+function api(path = ""): URL {
+	return new URL(
+		`/api/renown/admin/announcements${path}`,
+		env.NEXT_PUBLIC_SERVER_URL
+	);
+}
+
+/** The list, whichever shape the API wraps it in. */
+function parseList(value: unknown): Announcement[] | null {
+	const record = value as { announcements?: unknown; items?: unknown } | null;
+	const list = Array.isArray(value)
+		? value
+		: (record?.announcements ?? record?.items);
+	return Array.isArray(list)
+		? list.flatMap((entry) => parseAnnouncement(entry) ?? [])
+		: null;
+}
+
+/** An ISO time as the value of a datetime-local field, in local time. */
+function toLocalInput(iso: string | null): string {
+	if (!iso) {
+		return "";
+	}
+	const at = new Date(iso);
+	return new Date(at.getTime() - at.getTimezoneOffset() * 60_000)
+		.toISOString()
+		.slice(0, 16);
+}
+
+function fromLocalInput(value: string): string | null {
+	return value ? new Date(value).toISOString() : null;
+}
+
+function when(iso: string): string {
+	return new Date(iso).toLocaleString(undefined, {
+		dateStyle: "medium",
+		timeStyle: "short",
+	});
+}
+
+type Phase = "ended" | "live" | "scheduled";
+
+function phaseOf(announcement: Announcement, now: Date): Phase {
+	if (announcementIsLive(announcement, now)) {
+		return "live";
+	}
+	return Date.parse(announcement.startsAt) > now.getTime()
+		? "scheduled"
+		: "ended";
+}
+
+const PHASES: readonly { id: Phase; label: string }[] = [
+	{ id: "live", label: "Live" },
+	{ id: "scheduled", label: "Scheduled" },
+	{ id: "ended", label: "Ended" },
+];
+
+export function AdminAnnouncements() {
+	const [list, setList] = useState<Announcement[] | null>(null);
+	const [draft, setDraft] = useState<AnnouncementDraft>(BLANK);
+	const [editing, setEditing] = useState<string | null>(null);
+	const [message, setMessage] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	const load = useCallback(async (signal?: AbortSignal) => {
+		const response = await fetch(api(), {
+			cache: "no-store",
+			credentials: "include",
+			signal,
+		});
+		setList(
+			response.ok ? parseList(await response.json().catch(() => null)) : null
+		);
+	}, []);
+
+	useEffect(() => {
+		const controller = new AbortController();
+		load(controller.signal).catch(() => undefined);
+		return () => controller.abort();
+	}, [load]);
+
+	if (!list) {
+		return null;
+	}
+
+	const set = <K extends keyof AnnouncementDraft>(
+		key: K,
+		value: AnnouncementDraft[K]
+	) => setDraft((current) => ({ ...current, [key]: value }));
+	const problem = announcementDraftProblem(draft);
+	const now = new Date();
+	const preview: Announcement = {
+		...draft,
+		createdAt: now.toISOString(),
+		createdBy: "You",
+		id: "preview",
+		startsAt: draft.startsAt ?? now.toISOString(),
+		title: draft.title.trim() || "Your title here",
+	};
+
+	async function send(
+		method: "DELETE" | "PATCH" | "POST",
+		path: string,
+		body?: unknown
+	) {
+		setBusy(true);
+		try {
+			const response = await fetch(api(path), {
+				body: body === undefined ? undefined : JSON.stringify(body),
+				credentials: "include",
+				headers:
+					body === undefined
+						? undefined
+						: { "Content-Type": "application/json" },
+				method,
+			});
+			const answer = (await response.json().catch(() => null)) as {
+				error?: unknown;
+			} | null;
+			if (!response.ok) {
+				setMessage(
+					typeof answer?.error === "string"
+						? answer.error
+						: "The server refused it."
+				);
+				return false;
+			}
+			await load();
+			return true;
+		} catch {
+			setMessage("No connection to the API.");
+			return false;
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const clean: AnnouncementDraft = {
+			...draft,
+			body: draft.body.trim(),
+			link: draft.link?.trim() || null,
+			title: draft.title.trim(),
+		};
+		const found = announcementDraftProblem(clean);
+		if (found) {
+			setMessage(found);
+			return;
+		}
+		const done = await send(
+			editing ? "PATCH" : "POST",
+			editing ? `/${encodeURIComponent(editing)}` : "",
+			clean
+		);
+		if (done) {
+			setMessage(editing ? "Saved." : "Posted. It shows from its start time.");
+			setDraft(BLANK);
+			setEditing(null);
+		}
+	}
+
+	async function takeDown(announcement: Announcement) {
+		if (window.confirm(`Take down "${announcement.title}"? It ends now.`)) {
+			if (await send("DELETE", `/${encodeURIComponent(announcement.id)}`)) {
+				setMessage("Taken down.");
+			}
+		}
+	}
+
+	function edit(announcement: Announcement) {
+		setEditing(announcement.id);
+		setDraft({
+			audience: announcement.audience,
+			body: announcement.body,
+			endsAt: announcement.endsAt,
+			link: announcement.link,
+			severity: announcement.severity,
+			startsAt: announcement.startsAt,
+			title: announcement.title,
+		});
+		setMessage(null);
+	}
+
+	return (
+		<section
+			className="rn-panel admin-section na-admin"
+			data-testid="admin-announcements"
+		>
+			<div className="admin-section__heading">
+				<div>
+					<p className="rn-eyebrow">Notifications</p>
+					<h2>Announcements</h2>
+				</div>
+				<span>
+					{list.filter((entry) => phaseOf(entry, now) === "live").length} live
+				</span>
+			</div>
+
+			<div className="na-admin__lists">
+				{PHASES.map((phase) => {
+					const rows = list.filter((entry) => phaseOf(entry, now) === phase.id);
+					return (
+						<div
+							className="na-admin__group"
+							data-phase={phase.id}
+							key={phase.id}
+						>
+							<h3>
+								{phase.label} <small>{rows.length}</small>
+							</h3>
+							{rows.length === 0 ? (
+								<p className="na-admin__none">None.</p>
+							) : null}
+							<ul>
+								{rows.map((entry) => (
+									<li data-severity={entry.severity} key={entry.id}>
+										<span className="na-admin__tag">
+											{SEVERITY_LABELS[entry.severity]}
+										</span>
+										<b>{entry.title}</b>
+										<small>
+											{when(entry.startsAt)} to{" "}
+											{entry.endsAt ? when(entry.endsAt) : "taken down"} ·{" "}
+											{AUDIENCE_LABELS[entry.audience]} · by {entry.createdBy}
+										</small>
+										{phase.id === "ended" ? null : (
+											<span className="na-admin__row-actions">
+												<button
+													className="rn-btn rn-btn--sm"
+													disabled={busy}
+													onClick={() => edit(entry)}
+													type="button"
+												>
+													Edit
+												</button>
+												<button
+													className="rn-btn rn-btn--sm rn-btn--red"
+													disabled={busy}
+													onClick={() => void takeDown(entry)}
+													type="button"
+												>
+													Take down
+												</button>
+											</span>
+										)}
+									</li>
+								))}
+							</ul>
+						</div>
+					);
+				})}
+			</div>
+
+			<form className="na-admin__form" onSubmit={submit}>
+				<h3>{editing ? "Edit announcement" : "New announcement"}</h3>
+				<label>
+					Title
+					<input
+						maxLength={NOTIFICATION_TITLE_MAX}
+						onChange={(event) => set("title", event.target.value)}
+						placeholder="Smissmas event live on every server"
+						value={draft.title}
+					/>
+				</label>
+				<label>
+					Text{" "}
+					<small>
+						{draft.body.length} / {ANNOUNCEMENT_BODY_MAX}
+					</small>
+					<textarea
+						maxLength={ANNOUNCEMENT_BODY_MAX}
+						onChange={(event) => set("body", event.target.value)}
+						rows={3}
+						value={draft.body}
+					/>
+				</label>
+				<label>
+					Link (optional, starts with / or https://)
+					<input
+						onChange={(event) => set("link", event.target.value || null)}
+						placeholder="/play"
+						value={draft.link ?? ""}
+					/>
+				</label>
+				<div className="na-admin__row">
+					<label>
+						Severity
+						<select
+							onChange={(event) =>
+								set("severity", event.target.value as AnnouncementSeverity)
+							}
+							value={draft.severity}
+						>
+							{ANNOUNCEMENT_SEVERITIES.map((severity) => (
+								<option key={severity} value={severity}>
+									{SEVERITY_LABELS[severity]}
+								</option>
+							))}
+						</select>
+					</label>
+					<label>
+						Audience
+						<select
+							onChange={(event) =>
+								set("audience", event.target.value as AnnouncementAudience)
+							}
+							value={draft.audience}
+						>
+							{ANNOUNCEMENT_AUDIENCES.map((audience) => (
+								<option key={audience} value={audience}>
+									{AUDIENCE_LABELS[audience]}
+								</option>
+							))}
+						</select>
+					</label>
+					<label>
+						Starts (empty: now)
+						<input
+							onChange={(event) =>
+								set("startsAt", fromLocalInput(event.target.value))
+							}
+							type="datetime-local"
+							value={toLocalInput(draft.startsAt)}
+						/>
+					</label>
+					<label>
+						Ends (empty: until taken down)
+						<input
+							onChange={(event) =>
+								set("endsAt", fromLocalInput(event.target.value))
+							}
+							type="datetime-local"
+							value={toLocalInput(draft.endsAt)}
+						/>
+					</label>
+				</div>
+
+				<section aria-label="Preview" className="na-admin__preview">
+					<p className="rn-eyebrow">Preview</p>
+					{draft.audience === "game" ? (
+						<p className="na-admin__none">
+							Game servers only: the site shows no banner or card.
+						</p>
+					) : (
+						<>
+							<div className="nt-banner">
+								<AnnouncementStrip announcement={preview} />
+							</div>
+							<div className="nt-card nt-card--still">
+								<NotificationCardFace
+									item={announcementNotification(preview, null)}
+								/>
+							</div>
+						</>
+					)}
+				</section>
+
+				<div className="na-admin__save">
+					<p aria-live="polite" role="status">
+						{message ?? problem ?? "Ready to post."}
+					</p>
+					{editing ? (
+						<button
+							className="rn-btn rn-btn--sm"
+							onClick={() => {
+								setEditing(null);
+								setDraft(BLANK);
+								setMessage(null);
+							}}
+							type="button"
+						>
+							Cancel
+						</button>
+					) : null}
+					<button
+						className="rn-btn rn-btn--go"
+						disabled={busy || problem !== null}
+						type="submit"
+					>
+						{editing ? "Save" : "Post announcement"}
+					</button>
+				</div>
+			</form>
+		</section>
+	);
+}

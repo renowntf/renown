@@ -6,17 +6,7 @@ name: Renown CI
 
 on:
   workflow_dispatch:
-    inputs:
-      generate_aot_popfiles:
-        description: "Expand every AOT population template across the checked-in map meshes"
-        required: false
-        default: false
-        type: boolean
   workflow_call:
-    inputs:
-      generate_aot_popfiles:
-        required: false
-        type: boolean
 
 permissions:
   contents: read
@@ -77,12 +67,6 @@ jobs:
           bun-version: 1.3.14
       - name: Generate MvM mission contract seed
         run: bun tools/generate-mvm-contract-seed.ts
-      - name: Expand AOT population templates
-        if: inputs.generate_aot_popfiles == true
-        shell: bash
-        run: |
-          git clone --depth 1 https://github.com/AttackOnTeufort/AOT.git .ci/aot
-          bun tools/generate-aot-popfiles.ts --source .ci/aot
       - name: Compile server plugins
         shell: pwsh
         run: ./tools/compile-sourcemod.ps1 -SkipOptionalAi

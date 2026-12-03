@@ -1,0 +1,120 @@
+.enl-form {
+	display: grid;
+	gap: 14px;
+}
+
+.enl-regions {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+
+.enl-regions legend {
+	padding: 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	text-transform: uppercase;
+}
+
+.enl-regions > p {
+	margin: 0 0 4px;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.enl-regions__tags {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.enl-region {
+	position: relative;
+	cursor: pointer;
+}
+
+.enl-region input {
+	position: absolute;
+	pointer-events: none;
+	opacity: 0;
+}
+
+.enl-region span {
+	display: grid;
+	place-items: center;
+	min-height: 52px;
+	padding: 8px 8px 6px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	background: #fbf4e0;
+	border: 2px solid rgba(42, 39, 37, 0.25);
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 3px 0 rgba(42, 39, 37, 0.18);
+	transition:
+		transform 120ms ease,
+		background-color 120ms ease;
+}
+
+.enl-region:hover span {
+	transform: translateY(-2px);
+}
+
+.enl-region input:focus-visible + span {
+	outline: 3px solid var(--rn-orange);
+	outline-offset: 2px;
+}
+
+.enl-region[data-picked="true"] span {
+	color: var(--rn-cream);
+	background: var(--rn-blu-dark);
+	border-color: var(--rn-ink);
+	box-shadow: 0 3px 0 var(--rn-ink);
+	transform: rotate(-1.5deg);
+}
+
+.enl-check {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.enl-check input {
+	width: 20px;
+	height: 20px;
+	accent-color: var(--rn-red);
+}
+
+.enl-email {
+	display: grid;
+	gap: 5px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.enl-hint {
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+.enl-hint--warn {
+	padding: 8px 10px;
+	color: var(--rn-ink);
+	background: rgba(184, 56, 59, 0.12);
+	border-left: 4px solid var(--rn-red);
+}
+
+.enl-save {
+	justify-self: start;
+}

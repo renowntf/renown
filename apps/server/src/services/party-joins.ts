@@ -1,0 +1,333 @@
+import { DEFAULT_MATCHMAKING_SETTINGS } from "@renown/game-data";
+import { Effect } from "effect";
+
+import {
+	closePartyInvite,
+	notifyPartyInvite,
+	notifyPartyJoined,
+} from "../notification-producers";
+import { friendJoin, withoutRequest, withRequest } from "../party-requests";
+import {
+	INVITE_TTL_MS,
+	openRequests,
+	pruneParty,
+	publicInvite,
+	type StoredParty,
+} from "../party-rules";
+import { readFriendIds, readSummaries } from "../steam-friends";
+import {
+	CODE_WINDOW_MS,
+	INVITE_WINDOW_MS,
+	type PartyJoin,
+	type PartyPlayer,
+	partyTuning,
+	refused,
+} from "./party-model";
+import type { PartyKit } from "./party-reads";
+import { asMember, leaderOnly } from "./party-store";
+
+/**
+ * How players come into a party: invites to Steam friends, invite codes,
+ * joins from the friends list and the requests a leader answers.
+ */
+export function makePartyJoins(kit: PartyKit) {
+	const { change, database, gates, parties, queue, save, tell } = kit;
+
+	/** Counts one invite or join request of the player; false when too many. */
+	const mayInvite = (player: PartyPlayer, now: number) =>
+		gates.invites.allow(
+			player.steamId,
+			now,
+			INVITE_WINDOW_MS,
+			partyTuning.invitesPerWindow
+		);
+
+	const invite = (player: PartyPlayer, steamId: string) =>
+		change(player, (now) =>
+			Effect.gen(function* () {
+				if (steamId === player.steamId) {
+					return yield* refused(400, "You are in your own party already");
+				}
+				const party = yield* kit.loadOrCreate(player, now);
+				if (party.memberIds.includes(steamId)) {
+					return;
+				}
+				const caps = yield* kit.partyCaps;
+				if (party.members.length >= caps.maxMembers) {
+					return yield* refused(409, "The party is full");
+				}
+				if (party.inviteIds.includes(steamId)) {
+					return;
+				}
+				if (party.invites.length >= caps.maxInvites) {
+					return yield* refused(
+						409,
+						"Too many invites are out. Wait for an answer or take one back."
+					);
+				}
+				if (!mayInvite(player, now)) {
+					return yield* refused(429, "Too many invites. Wait a moment.");
+				}
+				// Only a Steam friend can be invited, so nobody gets invites
+				// from strangers.
+				const list = yield* Effect.promise(() =>
+					readFriendIds(player.steamId, now)
+				);
+				if (list.problem) {
+					return yield* refused(
+						409,
+						list.problem === "private"
+							? "Your Steam friends list is not public. Share the party link instead."
+							: "Steam friends are not available right now. Share the party link instead."
+					);
+				}
+				if (!list.ids.includes(steamId)) {
+					return yield* refused(403, "You can invite your Steam friends only");
+				}
+				const account = yield* database.run((db) =>
+					db
+						.collection("account")
+						.findOne({ accountId: steamId, providerId: "steam" })
+				);
+				if (!account) {
+					return yield* refused(
+						404,
+						"That friend has no Renown account yet. Send them the party link."
+					);
+				}
+				// A player who ignores invites never hears of this one.
+				if ((yield* kit.settingsFor([steamId])).get(steamId)?.ignoreInvites) {
+					return;
+				}
+				const summary = (yield* Effect.promise(() =>
+					readSummaries([steamId], now)
+				)).get(steamId);
+				yield* save(
+					{
+						...party,
+						inviteIds: [...party.inviteIds, steamId],
+						invites: [
+							...party.invites,
+							{
+								displayName:
+									summary?.displayName ?? `Steam ${steamId.slice(-6)}`,
+								image: summary?.image ?? null,
+								invitedBy: player.steamId,
+								sentAt: new Date(now),
+								steamId,
+							},
+						],
+					},
+					now
+				);
+				yield* tell((db) =>
+					notifyPartyInvite(
+						db,
+						{
+							expiresAt: new Date(now + INVITE_TTL_MS),
+							from: player.displayName,
+							partyId: party._id,
+							sentAt: new Date(now),
+							steamId,
+						},
+						new Date(now)
+					)
+				);
+			})
+		);
+
+	/**
+	 * Brings a player into a party. A player is in one party: they leave the
+	 * one they were in and their queue, and the party's queue stops, as its
+	 * slots were for the old team.
+	 */
+	const admit = (
+		stored: StoredParty,
+		party: StoredParty,
+		player: PartyPlayer,
+		now: number
+	) =>
+		Effect.gen(function* () {
+			if (party.members.length >= (yield* kit.partyCaps).maxMembers) {
+				return yield* refused(409, "That party is full");
+			}
+			const current = yield* kit.load(player, now);
+			if (current) {
+				yield* kit.withoutMember(current, player.steamId, now);
+			}
+			yield* queue.dequeue([player.steamId], null);
+			yield* kit.stopQueueOf(stored);
+			yield* save(
+				{
+					...kit.withoutInvite(
+						withoutRequest(party, player.steamId, now),
+						player.steamId
+					),
+					memberIds: [...party.memberIds, player.steamId],
+					members: [...party.members, asMember(player, now)],
+				},
+				now
+			);
+			yield* tell(async (db) => {
+				await closePartyInvite(db, player.steamId, party._id, new Date(now));
+				await notifyPartyJoined(
+					db,
+					{ memberIds: party.memberIds, partyId: party._id },
+					player,
+					new Date(now)
+				);
+			});
+		});
+
+	/**
+	 * A join from the friends list. The leader's invite mode decides
+	 * (party-requests.ts); an invite already sent always lets them in.
+	 */
+	const joinFriend = (player: PartyPlayer, friendId: string, now: number) =>
+		Effect.gen(function* () {
+			const list = yield* Effect.promise(() =>
+				readFriendIds(player.steamId, now)
+			);
+			if (list.problem || !list.ids.includes(friendId)) {
+				return yield* refused(
+					403,
+					"You can join a Steam friend's party only. Ask them for the invite link."
+				);
+			}
+			const stored = yield* parties((collection) =>
+				collection.findOne({ memberIds: friendId })
+			);
+			const party = stored ? pruneParty(stored, now) : null;
+			if (!(stored && party)) {
+				return yield* refused(404, "Your friend is not in a party");
+			}
+			if (party.memberIds.includes(player.steamId)) {
+				return;
+			}
+			const mode =
+				(yield* kit.settingsFor([party.leaderId])).get(party.leaderId)
+					?.inviteMode ?? DEFAULT_MATCHMAKING_SETTINGS.inviteMode;
+			const verdict = friendJoin(
+				mode,
+				publicInvite(party, player.steamId, now) !== undefined
+			);
+			if (verdict.kind === "refuse") {
+				return yield* refused(403, verdict.message);
+			}
+			if (verdict.kind === "join") {
+				return yield* admit(stored, party, player, now);
+			}
+			const open = openRequests(party, now);
+			if (open.some((request) => request.steamId === player.steamId)) {
+				return;
+			}
+			if (open.length >= (yield* kit.partyCaps).maxInvites) {
+				return yield* refused(
+					409,
+					"That party has too many requests waiting. Try again later."
+				);
+			}
+			if (!mayInvite(player, now)) {
+				return yield* refused(429, "Too many requests. Wait a moment.");
+			}
+			// Only the requests change: the members are as they were.
+			const { requests } = withRequest(
+				party,
+				{
+					displayName: player.displayName,
+					image: player.image,
+					steamId: player.steamId,
+					userId: player.userId,
+				},
+				now
+			);
+			yield* parties((collection) =>
+				collection.updateOne({ _id: stored._id }, { $set: { requests } })
+			);
+		});
+
+	const join = (player: PartyPlayer, target: PartyJoin) =>
+		change(player, (now) =>
+			Effect.gen(function* () {
+				if ("friend" in target) {
+					return yield* joinFriend(player, target.friend, now);
+				}
+				const byCode = "code" in target;
+				if (
+					byCode &&
+					!gates.codes.allow(
+						player.steamId,
+						now,
+						CODE_WINDOW_MS,
+						partyTuning.codesPerMinute
+					)
+				) {
+					return yield* refused(429, "Too many tries. Wait a moment.");
+				}
+				const stored = yield* parties((collection) =>
+					collection.findOne(
+						byCode
+							? { code: target.code }
+							: { _id: target.partyId, inviteIds: player.steamId }
+					)
+				);
+				const party = stored ? pruneParty(stored, now) : null;
+				if (!(stored && party)) {
+					return yield* refused(
+						404,
+						byCode ? "No party has this code" : "That invite is no longer open"
+					);
+				}
+				if (party.memberIds.includes(player.steamId)) {
+					return;
+				}
+				if (!(byCode || publicInvite(party, player.steamId, now))) {
+					return yield* refused(404, "That invite is no longer open");
+				}
+				yield* admit(stored, party, player, now);
+			})
+		);
+
+	/** The leader lets a friend who asked to join in (`accept`), or not. */
+	const answerRequest = (
+		player: PartyPlayer,
+		steamId: string,
+		accept: boolean
+	) =>
+		change(player, (now) =>
+			Effect.gen(function* () {
+				const party = yield* kit.loadOwn(player, now);
+				yield* leaderOnly(party, player);
+				const request = openRequests(party, now).find(
+					(entry) => entry.steamId === steamId
+				);
+				if (!request) {
+					return yield* refused(404, "That request is no longer open");
+				}
+				if (!accept) {
+					yield* save(withoutRequest(party, steamId, now), now);
+					return;
+				}
+				// The friend asked to come: they join as they asked.
+				yield* admit(party, party, { ...request, mayQueue: false }, now);
+			})
+		);
+
+	const decline = (player: PartyPlayer, partyId: string) =>
+		change(player, (now) =>
+			Effect.gen(function* () {
+				const party = yield* parties((collection) =>
+					collection.findOne({ _id: partyId, inviteIds: player.steamId })
+				);
+				if (!party) {
+					return;
+				}
+				yield* save(kit.withoutInvite(party, player.steamId), now);
+				yield* tell((db) =>
+					closePartyInvite(db, player.steamId, partyId, new Date(now))
+				);
+			})
+		);
+
+	return { answerRequest, decline, invite, join };
+}

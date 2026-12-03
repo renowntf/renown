@@ -1,0 +1,60 @@
+// What the squad lineup (squad-lineup.tsx) stands up: its mercs, its open
+// places and what a click on a plate can do. No markup here.
+
+/** A stock MvM team: what a party stands until it grows past six. */
+export const LINEUP_MAX = 6;
+/** The end screen stands the whole squad, up to the larger modes' ten. */
+export const LINEUP_SQUAD_MAX = 10;
+
+export type LineupTone = "ready" | "away" | "held" | "queued" | "loading";
+
+export interface LineupStat {
+	label: string;
+	value: string;
+}
+
+/** One line of a plate's menu: "Make party leader", "Kick from party". */
+export interface LineupAction {
+	danger?: boolean;
+	disabled?: boolean;
+	key: string;
+	label: string;
+	run: () => void;
+}
+
+export interface LineupMerc {
+	/** What a click on the merc's plate offers; none leaves it still. */
+	actions?: readonly LineupAction[];
+	avatarUrl?: string | null;
+	/** Any spelling of a TF2 class; null or unknown shows an outline. */
+	classId: string | null;
+	displayName: string;
+	key: string;
+	leader?: boolean;
+	/**
+	 * Small by the name: the merc's own ping limit when it keeps the party
+	 * from a match ("Limit 80", matchmaking settings).
+	 */
+	limitNote?: string | null;
+	mvp?: boolean;
+	/** One line of praise: "Most healing". */
+	ribbon?: string | null;
+	stats?: readonly LineupStat[];
+	status?: { label: string; tone: LineupTone } | null;
+	/** Finds the merc's TF2 loadout, their equipped look and their honours. */
+	steamId?: string | null;
+	you?: boolean;
+}
+
+export interface LineupOpenSlot {
+	/** What a click on an invite's plate offers: "Withdraw invite". */
+	actions?: readonly LineupAction[];
+	key: string;
+	/** The second line: who was invited, for an invite still out. */
+	note?: string;
+	/** An empty place the reader can fill: its silhouette is the Invite
+	 * button. */
+	onInvite?: () => void;
+	/** An invite still out: the plate shows it waiting. */
+	pending?: boolean;
+}

@@ -24,6 +24,8 @@ import {
 	useState,
 } from "react";
 
+import { CosmeticAvatar } from "../cosmetics/profile-card";
+import { type CardLook, paintColorOf } from "../cosmetics/types";
 import { recordsHref, tierById, tierInk } from "../timer-view";
 import type { TimerLoad } from "../use-timer";
 import { EmptyState, Glyph, type GlyphName } from "./shared";
@@ -183,18 +185,39 @@ export function PlaceCoin({ place }: { place: number }) {
 
 /** The squad of a run: names, with mercs who joined late marked. */
 export function SquadNames({
+	faces = false,
 	linked = false,
+	looks,
 	squad,
 	you,
 }: {
+	/** Small cosmetic avatars before the names (needs `looks`). */
+	faces?: boolean;
 	linked?: boolean;
+	/** Each merc's cosmetics, by Steam id: names take their paint. */
+	looks?: ReadonlyMap<string, CardLook>;
 	squad: readonly TimerSquadMember[];
 	you?: string | null;
 }) {
 	const finishers = squad.filter((member) => member.fromStart);
 	const late = squad.length - finishers.length;
+	const paint = (steamId: string) => {
+		const look = looks?.get(steamId);
+		const color = look ? paintColorOf(look) : undefined;
+		return color ? { color } : undefined;
+	};
 	return (
 		<span className="rc-squad">
+			{faces && looks && finishers.length > 0 ? (
+				<span aria-hidden="true" className="lk-faces">
+					{finishers.slice(0, 6).map((member) => {
+						const look = looks.get(member.steamId);
+						return look ? (
+							<CosmeticAvatar key={member.steamId} look={look} size={22} />
+						) : null;
+					})}
+				</span>
+			) : null}
 			{finishers.map((member, index) => (
 				<span
 					className={member.steamId === you ? "is-you" : undefined}
@@ -205,10 +228,10 @@ export function SquadNames({
 						<RecordsLink
 							href={recordsHref({ kind: "player", steamId: member.steamId })}
 						>
-							{member.displayName}
+							<span style={paint(member.steamId)}>{member.displayName}</span>
 						</RecordsLink>
 					) : (
-						member.displayName
+						<span style={paint(member.steamId)}>{member.displayName}</span>
 					)}
 				</span>
 			))}
