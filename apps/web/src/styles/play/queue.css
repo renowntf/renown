@@ -1,0 +1,134 @@
+/* The queue: a place in line, a server on its way up, or a held slot. */
+.pl-queue__label {
+	display: inline-flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: center;
+}
+
+/* While the player waits the big button is a status board, not a dead
+   button: it keeps the dark plate and lights the words up. */
+.pl-queue__wait:disabled {
+	color: #f3e9cf;
+	background: linear-gradient(#4a433d, #35302c);
+}
+
+.pl-queue__wait:disabled small {
+	color: var(--rn-gold);
+	opacity: 1;
+}
+
+.pl-queue__clock {
+	font-variant-numeric: tabular-nums;
+}
+
+/* The lamp next to the words: on while the queue is working. */
+.pl-pulse {
+	flex: none;
+	width: 0.3em;
+	min-width: 10px;
+	height: 0.3em;
+	min-height: 10px;
+	background: var(--rn-gold);
+	border: 2px solid rgba(0, 0, 0, 0.55);
+	border-radius: 50%;
+	box-shadow: 0 0 0 0 rgba(231, 181, 59, 0.6);
+	animation: pl-pulse 1.4s ease-out infinite;
+}
+
+.pl-queue.is-ready .rn-btn--go {
+	animation: pl-ready 1.2s ease-in-out infinite;
+}
+
+@keyframes pl-pulse {
+	70% {
+		box-shadow: 0 0 0 10px rgba(231, 181, 59, 0);
+	}
+
+	100% {
+		box-shadow: 0 0 0 0 rgba(231, 181, 59, 0);
+	}
+}
+
+@keyframes pl-ready {
+	50% {
+		filter: brightness(1.12);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pl-pulse,
+	.pl-queue.is-ready .rn-btn--go {
+		animation: none;
+	}
+}
+
+.pl-next {
+	display: grid;
+	gap: 9px;
+	padding-top: 14px;
+	margin-top: 4px;
+	border-top: 2px dashed rgba(42, 39, 37, 0.4);
+}
+
+.pl-next p {
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+	justify-content: space-between;
+	margin: 0;
+}
+
+.pl-next p span {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.pl-next p b {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.pl-next ul {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pl-next li {
+	display: flex;
+	gap: 12px;
+	align-items: baseline;
+	justify-content: space-between;
+}
+
+.pl-next li b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.pl-next li span {
+	flex: none;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pl-next__mods {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}

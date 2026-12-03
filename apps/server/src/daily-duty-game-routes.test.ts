@@ -1,0 +1,172 @@
+import { describe, expect, test } from "bun:test";
+import { type DailyDuty, DUTY_PUNCH_XP } from "@renown/game-data";
+import {
+	card,
+	clock,
+	database,
+	DAY,
+	dutyAsOf,
+	merc,
+	nextDay,
+	ORIGIN,
+	punch,
+	punchDays,
+	request,
+	setAuthSession,
+	setClock,
+	START,
+	sync,
+	syncFor,
+	useDailyDutyRoutes,
+} from "./daily-duty-routes-harness";
+
+useDailyDutyRoutes();
+
+describe("In game", () => {
+	test("a sync with a cleared wave punches the day; one without does not", async () => {
+		expect((await sync("none")).dailyDuty.punched).toBeNull();
+		expect((await sync("no-wave")).dailyDuty.punched).toBeNull();
+		const answer = await sync("wave");
+		expect(answer.dailyDuty.punched).toEqual({ day: 1, reward: null });
+		// The XP comes in the same answer, with the other grants.
+		expect(answer.birthday.grants).toEqual([
+			{ label: "Daily duty, day 1", xp: DUTY_PUNCH_XP },
+		]);
+		expect((await sync("wave")).dailyDuty.punched).toBeNull();
+		setAuthSession({ user: merc });
+		expect(await card()).toMatchObject({
+			streak: 1,
+			today: true,
+			todayBy: "game",
+		});
+	});
+
+	test("the day 7 double XP waits for the next mission, then runs 24 hours", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(6);
+		nextDay();
+		// Day 7 punched in game; that sync carried a mission, so it starts.
+		const answer = await sync("wave");
+		expect(answer.dailyDuty.punched).toEqual({
+			day: 7,
+			reward: "Double XP for 24 hours, from your next mission",
+		});
+		const until = answer.dailyDuty.boostUntil;
+		expect(until).toBe(Math.floor((clock + DAY) / 1000));
+		expect((await card()).boostUntil).toBe(
+			new Date(until * 1000).toISOString()
+		);
+		// A second sync does not add the hours again.
+		expect((await sync("none")).dailyDuty.boostUntil).toBe(until);
+		nextDay(2);
+		expect((await sync("none")).dailyDuty.boostUntil).toBe(0);
+	});
+
+	test("a boost earned on the site starts with the first mission after it", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(7);
+		expect((await card()).boostUntil).toBeNull();
+		expect((await sync("none")).dailyDuty.boostUntil).toBe(0);
+		setClock(clock + 3_600_000);
+		expect((await sync("no-wave")).dailyDuty.boostUntil).toBe(
+			Math.floor((clock + DAY) / 1000)
+		);
+	});
+});
+
+async function plant(): Promise<{
+	data: DailyDuty & { error?: string };
+	status: number;
+}> {
+	const response = await request("/api/renown/daily-duty/banner", {
+		headers: { origin: ORIGIN },
+		method: "POST",
+	});
+	return {
+		data: (await response.json()) as DailyDuty & { error?: string },
+		status: response.status,
+	};
+}
+
+describe("Squad Banner", () => {
+	test("none to plant until day 14; then one, planted once", async () => {
+		setAuthSession({ user: merc });
+		await punch();
+		expect((await plant()).status).toBe(409);
+		nextDay();
+		await punchDays(13);
+		expect((await card()).banners).toBe(1);
+		const planted = await plant();
+		expect(planted.status).toBe(200);
+		expect(planted.data).toMatchObject({ bannerPlanted: true, banners: 0 });
+		const again = await plant();
+		expect(again.status).toBe(409);
+		expect(again.data.error).toBe(
+			"A banner is already planted for your next mission"
+		);
+	});
+
+	test("it flies in the merc's next mission once, then is spent", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(14);
+		await plant();
+		// No mission in this sync: it keeps waiting.
+		expect((await sync("none")).dailyDuty).toMatchObject({ banner: false });
+		expect((await syncFor(merc.steamId, "run-a")).dailyDuty.banner).toBe(true);
+		expect((await syncFor(merc.steamId, "run-a")).dailyDuty.banner).toBe(false);
+		expect(await card()).toMatchObject({ bannerPlanted: false, banners: 0 });
+	});
+
+	test("one banner per mission: a squadmate's waits for the next one", async () => {
+		const mate = {
+			id: "duty-merc-2",
+			name: "Example Mate",
+			steamId: "76561198000033002",
+		};
+		database.seed("account", [
+			{ accountId: merc.steamId, providerId: "steam", userId: merc.id },
+			{ accountId: mate.steamId, providerId: "steam", userId: mate.id },
+		]);
+		for (const who of [merc, mate]) {
+			setClock(START);
+			setAuthSession({ user: who });
+			await punchDays(14);
+			expect((await plant()).status).toBe(200);
+		}
+		expect((await syncFor(merc.steamId, "run-b")).dailyDuty.banner).toBe(true);
+		expect((await syncFor(mate.steamId, "run-b")).dailyDuty.banner).toBe(false);
+		setAuthSession({ user: mate });
+		expect((await card()).bannerPlanted).toBe(true);
+		// The same run id on another server is another mission.
+		expect(
+			(await syncFor(mate.steamId, "run-b", "expeditions-01")).dailyDuty.banner
+		).toBe(true);
+	});
+
+	test("banners are capped at three held", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(30 * 4);
+		expect((await card()).banners).toBe(3);
+	});
+});
+
+describe("Missed days, by the rules", () => {
+	test("slips cover missed days one each; too many end the streak and keep the slips", () => {
+		expect(dutyAsOf({ lastDay: 10, slips: 2, streak: 5 }, 11)).toEqual({
+			slips: 2,
+			slipsSpent: 0,
+			streak: 5,
+		});
+		expect(dutyAsOf({ lastDay: 10, slips: 2, streak: 5 }, 13)).toEqual({
+			slips: 0,
+			slipsSpent: 2,
+			streak: 5,
+		});
+		expect(dutyAsOf({ lastDay: 10, slips: 2, streak: 5 }, 14)).toEqual({
+			slips: 2,
+			slipsSpent: 0,
+			streak: 0,
+		});
+		expect(dutyAsOf({ lastDay: -1, slips: 0, streak: 0 }, 14).streak).toBe(0);
+	});
+});

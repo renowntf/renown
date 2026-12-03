@@ -1,0 +1,201 @@
+// Daily orders and weekly operations: the rotating contracts on the
+// Contracts tab and in the !renown menu. The API keeps each merc's progress,
+// rerolls and pay (apps/server contract-rotation-store.ts); this file holds the rules
+// every part shares, so the API, every game server and the site agree on
+// the same board.
+//
+// - Three daily orders, new at 00:00 UTC. Five to seven weekly operations,
+//   new on Tuesday 00:00 UTC. Both are picked by a random number seeded with
+//   the UTC day or the week, so the picks need no database: the same day
+//   gives the same orders everywhere.
+// - A contract id holds everything needed to build it again:
+//   `daily-2026-11-30-giants`, or `daily-2026-11-30-r1-tanks` after the
+//   merc's first reroll that day. The goal, map and mission come from a
+//   random number seeded with the id.
+// - Progress comes from the stats a game server already reports in its sync
+//   (StatKey in index.ts). Nothing here invents a stat.
+// - Finishing all of the week's operations earns the weekly star.
+//
+// Pay is XP (paid in game by the server that reports the finish) and metal
+// in Scrap: 3 Scrap is 1 Reclaimed, 9 Scrap is 1 Refined.
+//
+// The rules are split by concept: this file holds the types, the tuning and
+// the UTC days and weeks; contract-rotation-pools.ts the contract templates
+// and missions; contract-rotation-board.ts the ids, contracts and boards;
+// contract-rotation-progress.ts what a sync's stats add. They import only the
+// mission catalog and lib/, so the server and the site can hold the same
+// copy.
+
+import { DAY_MS, isoDay } from "./lib/calendar";
+
+export type ContractRotationKind = "daily" | "weekly";
+
+/** Where an order counts: anywhere, on one map, or in one mission. */
+export type ContractRotationScope = "any" | "map" | "mission";
+
+/** The stats the rotation reads. Every one is a StatKey a game server
+ *  reports in its sync and only ever counts up. */
+export type ContractRotationStatKey =
+	| "assists"
+	| "bombResets"
+	| "creditsCollected"
+	| "damage"
+	| "giantsKilled"
+	| "healing"
+	| "missionsCompleted"
+	| "revives"
+	| "robotsKilled"
+	| "sentryBustersDestroyed"
+	| "tanksDestroyed"
+	| "wavesCleared";
+
+export const CONTRACT_ROTATION_STAT_KEYS: readonly ContractRotationStatKey[] = [
+	"assists",
+	"bombResets",
+	"creditsCollected",
+	"damage",
+	"giantsKilled",
+	"healing",
+	"missionsCompleted",
+	"revives",
+	"robotsKilled",
+	"sentryBustersDestroyed",
+	"tanksDestroyed",
+	"wavesCleared",
+];
+
+/** What a contract pays. */
+export interface ContractRotationReward {
+	metalScrap: number;
+	xp: number;
+}
+
+export interface ContractRotationTemplate {
+	describe: (goal: string, place: string) => string;
+	goals: readonly number[];
+	/** Lower-case letters only: it is the last part of a contract id. */
+	key: string;
+	scope: ContractRotationScope;
+	statKey: ContractRotationStatKey;
+	title: string;
+	xp: number;
+}
+
+/** One contract as the rules build it, before any merc's progress. */
+export interface ContractRotationEntry {
+	description: string;
+	goal: number;
+	id: string;
+	kind: ContractRotationKind;
+	mapId: string | null;
+	missionId: string | null;
+	/** The UTC day (daily) or the Tuesday the week starts (weekly). */
+	periodKey: string;
+	reward: ContractRotationReward;
+	scope: ContractRotationScope;
+	statKey: ContractRotationStatKey;
+	templateKey: string;
+	title: string;
+}
+
+/** One contract in `GET /api/renown/contracts/rotation`. */
+export interface ContractRotationContractAnswer {
+	completedAt?: string;
+	description: string;
+	goal: number;
+	id: string;
+	mapId?: string;
+	missionId?: string;
+	progress: number;
+	reward: ContractRotationReward;
+	statKey: string;
+	title: string;
+}
+
+/** `GET /api/renown/contracts/rotation`. Signed out: no progress, no
+ *  rerolls, and no `freeReroll` or `rerollItems`. */
+export interface ContractRotationAnswer {
+	daily: {
+		contracts: ContractRotationContractAnswer[];
+		freeReroll?: boolean;
+		rerollItems?: number;
+		rerollsLeft: number;
+		resetsAt: string;
+	};
+	weekly: {
+		bonus: { completed: boolean; reward: ContractRotationReward };
+		contracts: ContractRotationContractAnswer[];
+		resetsAt: string;
+	};
+}
+
+/** `POST /api/renown/contracts/reroll`. */
+export interface ContractRerollAnswer {
+	contract: ContractRotationContractAnswer;
+	rerollsLeft: number;
+}
+
+export const CONTRACT_ROTATION_DAY_MS = DAY_MS;
+/** Tuesday, in Date#getUTCDay. */
+export const CONTRACT_ROTATION_WEEKLY_RESET_DAY = 2;
+export const CONTRACT_ROTATION_DAILY_COUNT = 3;
+export const CONTRACT_ROTATION_WEEKLY_MIN = 5;
+export const CONTRACT_ROTATION_WEEKLY_MAX = 7;
+/** One free reroll a day, for a daily order. Contract Rerolls (daily duty)
+ *  give more, and one swaps a daily order or a weekly operation. */
+export const CONTRACT_ROTATION_FREE_REROLLS = 1;
+
+/** Pay. The owner tunes these; the API reads them from here. */
+export const CONTRACT_ROTATION_DAILY_SCRAP = 1;
+export const CONTRACT_ROTATION_WEEKLY_SCRAP = 3;
+export const CONTRACT_ROTATION_STAR_REWARD: ContractRotationReward = {
+	metalScrap: 9,
+	xp: 5000,
+};
+/** The weekly star's id in payouts and metal ledger keys. */
+export const CONTRACT_ROTATION_STAR_ID = "weekly-star";
+
+// ---------- Days and weeks, in UTC ----------
+
+/** 00:00 UTC of the day `now` falls in. */
+export function rotationDayStart(now: number): number {
+	return Math.floor(now / CONTRACT_ROTATION_DAY_MS) * CONTRACT_ROTATION_DAY_MS;
+}
+
+/** The last Tuesday 00:00 UTC at or before `now`. */
+export function rotationWeekStart(now: number): number {
+	const today = rotationDayStart(now);
+	const back =
+		(new Date(today).getUTCDay() - CONTRACT_ROTATION_WEEKLY_RESET_DAY + 7) % 7;
+	return today - back * CONTRACT_ROTATION_DAY_MS;
+}
+
+/** The day's key, as in contract ids: "2026-11-30". */
+export function rotationDayKey(now: number): string {
+	return isoDay(rotationDayStart(now));
+}
+
+/** The week's key: the Tuesday it started on. */
+export function rotationWeekKey(now: number): string {
+	return isoDay(rotationWeekStart(now));
+}
+
+/** The next resets after `now`, as ISO times. */
+export function rotationResets(now: number): { daily: string; weekly: string } {
+	return {
+		daily: new Date(
+			rotationDayStart(now) + CONTRACT_ROTATION_DAY_MS
+		).toISOString(),
+		weekly: new Date(
+			rotationWeekStart(now) + 7 * CONTRACT_ROTATION_DAY_MS
+		).toISOString(),
+	};
+}
+
+/** The key of the period a kind runs in at `now`. */
+export function rotationPeriodKey(
+	kind: ContractRotationKind,
+	now: number
+): string {
+	return kind === "daily" ? rotationDayKey(now) : rotationWeekKey(now);
+}

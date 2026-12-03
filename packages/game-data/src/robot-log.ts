@@ -8,6 +8,15 @@
 // the site. The roster of every robot a mission can send is a separate file,
 // built from the population files.
 
+import {
+	HALLOWEEN_BOSS_CLASS,
+	type HalloweenBossLogEntry,
+	type HalloweenBossLogTotals,
+	halloweenBossReportProblem,
+	isHalloweenBossNamespace,
+} from "./halloween-bosses";
+import { ROBOT_DESTROYED_EVENT } from "./mvm-robots";
+
 /** A robot's class, lower case. A Tank is not a player class. */
 export const ROBOT_CLASSES = [
 	"scout",
@@ -128,7 +137,7 @@ export function robotDisplayName(
 // Contracts.
 
 /** A merc helped destroy a robot: the kill, an assist, or damage dealt. */
-export const ROBOT_DESTROYED_EVENT = "renown_robot_destroyed";
+// ROBOT_DESTROYED_EVENT is defined once, in mvm-robots.ts, and imported here.
 /** A robot arrived while the merc was on the defending team. */
 export const ROBOT_SEEN_EVENT = "renown_robot_seen";
 
@@ -258,10 +267,20 @@ export const ROBOT_REPORT_MAX_ROBOTS = 48;
 /** The most sightings or kills of one robot in one report. */
 export const ROBOT_REPORT_MAX_COUNT = 5000;
 
+/**
+ * The class of a report entry: a robot's class, or "halloween" for a
+ * Halloween boss (halloween-bosses.ts), which goes out in the same report.
+ */
+export type RobotReportClass = RobotClass | typeof HALLOWEEN_BOSS_CLASS;
+
+export function isRobotReportClass(value: unknown): value is RobotReportClass {
+	return value === HALLOWEEN_BOSS_CLASS || isRobotClass(value);
+}
+
 /** One robot in a report: who it is, and what the merc added since the last. */
 export interface RobotReportEntry {
 	boss: boolean;
-	class: RobotClass;
+	class: RobotReportClass;
 	/** Robots of this kind the merc helped destroy since the last report. */
 	destroyed: number;
 	giant: boolean;
@@ -298,11 +317,18 @@ export interface RobotReportAnswer {
 /**
  * Says what is wrong with a report entry that has the right shape, or
  * nothing. The id must be the one the name gives, so a report cannot file a
- * robot under another robot's id.
+ * robot under another robot's id. A Halloween boss has its own rules, and
+ * its ids are closed to robots.
  */
 export function robotReportEntryProblem(
 	entry: RobotReportEntry
 ): string | undefined {
+	if (entry.class === HALLOWEEN_BOSS_CLASS) {
+		return halloweenBossReportProblem(entry);
+	}
+	if (isHalloweenBossNamespace(entry.id)) {
+		return "Only a Halloween boss has a Halloween boss id";
+	}
 	if (entry.class === "tank") {
 		if (entry.id !== ROBOT_TANK_ID) {
 			return "A Tank is logged as the tank";
@@ -349,6 +375,9 @@ export interface RobotLogTotals {
 
 /** A merc's robot log: `GET /api/renown/robots`. */
 export interface RobotLog {
+	/** The Halloween bosses met, apart from the robots. */
+	bosses: readonly HalloweenBossLogEntry[];
+	bossTotals: HalloweenBossLogTotals;
 	robots: readonly RobotLogEntry[];
 	/** Null for a signed-in account with no linked Steam ID. */
 	steamId: string | null;

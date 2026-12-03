@@ -6,7 +6,7 @@
 #define RENOWN_VERSION "0.2.0"
 // Keep in step with MAX_SERVER_CONTRACTS in packages/game-data/src/workshop.ts
 // and with the contract limit of the sync schema on the API.
-#define RENOWN_MAX_CONTRACTS 256
+#define RENOWN_MAX_CONTRACTS 512
 #define RENOWN_MAX_CONTRACT_FILTERS 4
 #define RENOWN_MAX_HOOKED_EVENTS 96
 #define RENOWN_MAX_PAYLOAD 8192
@@ -16,6 +16,11 @@
 #define RENOWN_MVM_PLAYER_SLOTS 10
 #define RENOWN_MVM_MAX_CONNECTED 32
 #define RENOWN_HEALTH_TICK 0.25
+// CCaptureFlag m_nFlagStatus: 0 home, 1 carried, 2 dropped.
+#define RENOWN_FLAG_STATUS_DROPPED 2
+// Seconds a robot may stand in its spawn room, where nothing can hurt it,
+// before it is removed so the wave can end.
+#define RENOWN_ROBOT_SPAWN_ROOM_LIMIT 60.0
 #define RENOWN_WEEKLY_BOOST_CAP 100000
 #define RENOWN_TOTAL_MISSION_WAVES 8
 #define RENOWN_MAX_RUN_MISSION 96
@@ -39,14 +44,13 @@ enum RenownMode
     Mode_Aot,
 };
 
+// A robot's charge class (charge.inc). Civilian is a stock robot.
 enum RenownTier
 {
     Tier_Civilian,
-    Tier_Freelance,
-    Tier_Mercenary,
-    Tier_Commando,
-    Tier_Assassin,
-    Tier_Elite,
+    Tier_Overcharged,
+    Tier_Megacharged,
+    Tier_Chaos,
     Tier_Count,
 };
 
@@ -60,8 +64,31 @@ enum RenownModifier
     Modifier_Bloodlust,
     Modifier_Hardcore,
     Modifier_DoubleXp,
+    Modifier_X10,
+    Modifier_Haunted,
+    Modifier_NoRespawn,
     Modifier_Count,
 };
+
+// The timed objective an Expedition run plays for (run_objective.inc): none
+// for a plain Expedition, the Raid playlist's control points or the Escort
+// playlist's Civilian; Invasion (a Mission played as the robots,
+// invasion.inc); Gauntlet, the squad's roguelike run (gauntlet.inc). Same
+// order as the API's objective values.
+enum RenownObjective
+{
+    RenownObjective_None,
+    RenownObjective_Raid,
+    RenownObjective_Escort,
+    RenownObjective_Invasion,
+    RenownObjective_Gauntlet,
+    RenownObjective_Count,
+};
+
+char g_RenownObjectiveIds[RenownObjective_Count][] = { "none", "raid", "escort", "invasion", "gauntlet" };
+
+// x10: which mercs carry the ten-times clip and ammo attributes.
+bool g_RenownX10Applied[MAXPLAYERS + 1];
 
 enum RenownDropKind
 {
@@ -108,20 +135,37 @@ enum RenownStat
     Stat_Extractions,
     Stat_HaulBanked,
     Stat_BestHaul,
+    Stat_HalloweenBosses,
+    // Invasion (invasion_progress.inc).
+    Stat_BombsDeployed,
+    Stat_DefendersDestroyed,
+    // Gauntlet (gauntlet_rewards.inc). Best depth is a high mark, not a sum.
+    Stat_GauntletRuns,
+    Stat_GauntletBestDepth,
+    Stat_PerksPicked,
     Stat_Count,
 };
 
-// Gun Mettle grade order and colors. Elite is the rarest grade and the 2.0x cap.
-float g_TierScale[Tier_Count] = { 1.0, 1.08, 1.18, 1.32, 1.58, 2.0 };
-float g_TierHealth[Tier_Count] = { 1.0, 1.15, 1.5, 2.25, 3.5, 5.5 };
+// Charge classes, Civilian (stock), Overcharged, Megacharged, Chaos. A Chaos
+// robot has Megacharged stats plus two Chaos traits (chaos.inc).
+float g_TierScale[Tier_Count] = { 1.0, 1.3, 1.65, 1.65 };
+float g_TierHealth[Tier_Count] = { 1.0, 2.0, 4.5, 4.5 };
+// Damage a charged robot deals to mercs, times this (giants capped lower).
+float g_TierDamage[Tier_Count] = { 1.0, 1.3, 1.75, 1.75 };
+// How much faster it fires (shots per second, times this) and moves.
+float g_TierFireRate[Tier_Count] = { 1.0, 1.1, 1.3, 1.3 };
+float g_TierMoveSpeed[Tier_Count] = { 1.0, 1.0, 1.15, 1.15 };
+// What a charged robot pays: XP to the merc who destroys it (half to the
+// assister), and the chance in 100 that it drops a token (drops.inc).
+int g_RenownTierXp[Tier_Count] = { 0, 25, 150, 400 };
+int g_RenownTierDropChance[Tier_Count] = { 14, 40, 100, 100 };
+// Outline glow and tint: stock steel, electric blue, gold, Unusual purple.
 int g_TierColors[Tier_Count][3] =
 {
     { 176, 195, 217 },
     { 94, 152, 217 },
-    { 75, 105, 255 },
-    { 136, 71, 255 },
-    { 201, 90, 217 },
-    { 235, 75, 75 },
+    { 255, 215, 0 },
+    { 134, 80, 172 },
 };
 
 char g_StatJsonNames[Stat_Count][] =
@@ -153,6 +197,12 @@ char g_StatJsonNames[Stat_Count][] =
     "extractions",
     "haulBanked",
     "bestHaul",
+    "halloweenBosses",
+    "bombsDeployed",
+    "defendersDestroyed",
+    "gauntletRuns",
+    "gauntletBestDepth",
+    "perksPicked",
 };
 
 // Every event here is available to the generic contract dispatcher. Contract config can add more.
@@ -169,7 +219,6 @@ char g_CoreContractEvents[][] =
     "building_healed",
     "player_builtobject",
     "player_upgradedobject",
-    "object_spawned",
     "object_removed",
     "object_destroyed",
     "object_detonated",
@@ -182,7 +231,6 @@ char g_CoreContractEvents[][] =
     "controlpoint_initialized",
     "mvm_pickup_currency",
     "mvm_sniper_headshot_currency",
-    "mvm_kill_robot",
     "mvm_tank_destroyed_by_players",
     "mvm_kill_robot_delivering_bomb",
     "mvm_bomb_carrier_killed",
@@ -241,8 +289,6 @@ ConVar g_CvarMvmDefenders;
 ConVar g_CvarMvmMaxConnectedPlayers;
 ConVar g_CvarMvmMinPlayers;
 ConVar g_CvarMvmEndless;
-ConVar g_CvarAotEnabled;
-ConVar g_CvarAotPopfile;
 
 Handle g_SpawnTimer;
 Handle g_SpawnCacheTimer;
@@ -261,9 +307,17 @@ int g_Wave;
 int g_TotalWaves;
 bool g_RunActive;
 bool g_CustomThreatLoop;
+// Whether aot.smx runs this map as AOT, and its mission (aot_bridge.inc).
 bool g_RenownAotRuntime;
 char g_RenownAotPopfile[RENOWN_MAX_RUN_MISSION];
 float g_NextPressureAt;
+// Game time since which a robot has stood in its spawn room without a break;
+// 0 when it is not there (modes.inc TickRenownStuckRobots).
+float g_RobotInSpawnSince[MAXPLAYERS + 1];
+float g_NextStuckRobotCheckAt;
+// Game time of the last cleared wave while an endless run waits for the next
+// wave to roll in; 0 when not waiting (events.inc TickRenownRollingWave).
+float g_RollingWaveClearedAt;
 int g_ExpeditionPressureFlag = -1;
 char g_CurrentMap[PLATFORM_MAX_PATH];
 int g_RenownGemModelIndex[RENOWN_GEM_MODEL_COUNT];
@@ -324,7 +378,9 @@ bool RenownModifierActive(RenownModifier modifier)
 }
 
 int g_ContractCount;
-char g_ContractIds[RENOWN_MAX_CONTRACTS][64];
+// Long enough for a robot bounty's bonus objective id (78 characters today).
+#define RENOWN_CONTRACT_ID_LENGTH 96
+char g_ContractIds[RENOWN_MAX_CONTRACTS][RENOWN_CONTRACT_ID_LENGTH];
 char g_ContractDisplayNames[RENOWN_MAX_CONTRACTS][96];
 char g_ContractCadence[RENOWN_MAX_CONTRACTS][16];
 char g_ContractMode[RENOWN_MAX_CONTRACTS][24];
@@ -350,11 +406,17 @@ int g_ContractTarget[RENOWN_MAX_CONTRACTS];
 #define RENOWN_CONTRACT_POINTS_MAX 1000
 int g_ContractPoints[RENOWN_MAX_CONTRACTS];
 int g_ContractParent[RENOWN_MAX_CONTRACTS];
-char g_ContractParentIds[RENOWN_MAX_CONTRACTS][64];
+char g_ContractParentIds[RENOWN_MAX_CONTRACTS][RENOWN_CONTRACT_ID_LENGTH];
 char g_ContractRewardCosmetic[RENOWN_MAX_CONTRACTS][96];
 int g_ContractProgress[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
 int g_ContractPeriod[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
 bool g_ContractCompleted[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
+
+// The season in force, from the API's server config. Until the API answers it
+// is not known: season XP and season contracts are then left as stored, so a
+// server that cannot reach the API keeps counting one season as before.
+int g_RenownSeasonNumber = 0;
+bool g_RenownSeasonKnown = false;
 
 char g_HookedEvents[RENOWN_MAX_HOOKED_EVENTS][64];
 int g_HookedEventCount;
@@ -367,6 +429,7 @@ Cookie g_CookieCareerXp;
 Cookie g_CookieSeasonXp;
 Cookie g_CookieTeamSupportXp;
 Cookie g_CookieTeamSupportSeasonXp;
+Cookie g_CookieSeasonNumber;
 Cookie g_CookieWeeklyBoostPeriod;
 Cookie g_CookieWeeklyBoostConsumed;
 Cookie g_CookieWeeklyDailyStreak;
@@ -389,4 +452,40 @@ void GetRenownMapName(char[] map, int maxlen)
         strcopy(map, maxlen, raw);
     }
     LowercaseRenownString(map);
+}
+
+// ---- Test trace ---------------------------------------------------------------
+//
+// One line per moment the self-test checks (run and wave start and end, XP,
+// robots, contracts, extraction, escort, bosses, revives, modifiers), so a
+// mode can be proven working from the console without anyone playing:
+//   [RENOWN TRACE] wave_clear wave=3 stars=2
+// Only a test build (spcomp ... RENOWN_TESTS=1) prints them and hands them to
+// the Renown_OnTrace forward that tests/renown_aot_selftest.sp listens to; in
+// a normal build this does nothing.
+#if defined RENOWN_TESTS
+GlobalForward g_RenownTraceForward;
+#endif
+
+void RenownTrace(const char[] kind, const char[] format = "", any ...)
+{
+#if defined RENOWN_TESTS
+    char detail[256];
+    VFormat(detail, sizeof(detail), format, 3);
+    PrintToServer("[RENOWN TRACE] %s %s", kind, detail);
+    if (g_RenownTraceForward == null)
+    {
+        g_RenownTraceForward = new GlobalForward("Renown_OnTrace", ET_Ignore, Param_String, Param_String);
+    }
+    Call_StartForward(g_RenownTraceForward);
+    Call_PushString(kind);
+    Call_PushString(detail);
+    Call_Finish();
+#else
+    // Nothing to do; this only keeps the compiler from warning.
+    if (kind[0] == '\0' && format[0] == '\0')
+    {
+        return;
+    }
+#endif
 }

@@ -1,0 +1,165 @@
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 1180px) {
+	.tp-body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 34px;
+	}
+
+	.tp-mercs {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+	}
+
+	.td-body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 22px;
+	}
+
+	/* The trays come first, then the backpack to fill them from. */
+	.td-counter {
+		display: contents;
+	}
+
+	.td-sides {
+		order: 1;
+	}
+
+	.td-act {
+		order: 2;
+	}
+
+	.td-shelf {
+		order: 3;
+	}
+
+	.td-chat {
+		order: 4;
+	}
+
+	.td-head__note {
+		margin-left: 0;
+	}
+}
+
+@media (max-width: 760px) {
+	.tp-top h2,
+	.td-head h2 {
+		font-size: 28px;
+	}
+
+	.rn-stub.tp-link {
+		flex-wrap: wrap;
+		width: 100%;
+		rotate: none;
+	}
+
+	.tp-link b {
+		flex: 1 1 100%;
+		order: 2;
+		max-width: none;
+	}
+
+	.tp-link .rn-btn {
+		order: 3;
+		margin-left: auto;
+	}
+
+	.tp-how {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 14px;
+	}
+
+	.tp-strip .rn-btn {
+		flex: 1;
+	}
+
+	/* A name gets the whole row; the two buttons go under it. */
+	.tp-merc {
+		flex-wrap: wrap;
+		padding: 9px 10px 11px;
+	}
+
+	.tp-merc p {
+		flex-basis: calc(100% - 60px);
+	}
+
+	.tp-merc .rn-btn {
+		flex: 1;
+	}
+
+	.tp-slip {
+		padding: 14px 14px 18px;
+	}
+
+	.tp-slip > footer .rn-btn,
+	.tp-slip__sure .rn-btn {
+		flex: 1;
+	}
+
+	.tr-cells .tr-cell {
+		width: 58px;
+	}
+
+	.tr-none {
+		line-height: 58px;
+	}
+
+	.td-sides {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+		justify-items: center;
+	}
+
+	.td-tray {
+		width: 100%;
+	}
+
+	.rn-coin.td-swap {
+		margin: -12px 0;
+		rotate: none;
+	}
+
+	.td-shelf {
+		padding: 14px;
+	}
+
+	.td-shelf__grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	.rn-btn.td-act__main {
+		flex: 1 1 100%;
+		font-size: 26px;
+	}
+
+	.td-act__row .rn-btn:not(.td-act__main) {
+		flex: 1;
+	}
+
+	.td-head .rn-btn {
+		order: 2;
+		margin-left: auto;
+	}
+
+	.td-head__note {
+		order: 3;
+	}
+}
+
+/* No Shift key on a touch screen. */
+@media (hover: none) {
+	.td-shelf__hint span {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.td-tray.is-changed,
+	.rn-stamp.td-done {
+		animation: none;
+	}
+
+	.td-tray.is-changed {
+		border-color: var(--rn-gold);
+	}
+}

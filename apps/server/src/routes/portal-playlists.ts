@@ -1,0 +1,138 @@
+import {
+	getPlaylistNextMap,
+	getPlaylistStates,
+	isPlaylistId,
+	MODIFIERS,
+} from "@renown/game-data";
+import { Clock, Effect } from "effect";
+import type { Hono } from "hono";
+
+import { type AppEnv, decode, refuse, route } from "../http";
+import { playlistServerQuerySchema } from "../schemas";
+import { applyServerOrder } from "../server-orders";
+import { GameServers } from "../services/game-servers";
+import { readRenownConfig } from "../store";
+import { PUBLIC_BRIEF } from "./portal-headers";
+
+/** The playlist schedule, for the site and for the game servers that run it. */
+export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
+	// The playlist schedule: every playlist's current and next window. Public
+	// and identical for every visitor, so shared caches may hold it briefly.
+	app.get(
+		"/api/renown/playlists",
+		route(
+			Effect.fn("GET /api/renown/playlists")(function* (c) {
+				const config = yield* readRenownConfig;
+				const now = new Date(yield* Clock.currentTimeMillis);
+				return c.json(
+					{
+						generatedAt: now.toISOString(),
+						modifiers: MODIFIERS,
+						playlists: getPlaylistStates(now, config),
+					},
+					200,
+					PUBLIC_BRIEF
+				);
+			})
+		)
+	);
+
+	// What a game server on a playlist should run now and load next. The plugin
+	// calls it at every map start with its current map and popfile. Public: it
+	// only exposes the schedule. A game server that names itself and sends the
+	// sync token also gets the mission the queue ordered from it: until it
+	// runs that mission, its map counts as out of the window and the ordered
+	// mission is what comes next, so an empty server loads it at once.
+	app.get(
+		"/api/renown/playlists/:playlistId/server",
+		route(
+			Effect.fn("GET /api/renown/playlists/:playlistId/server")(function* (c) {
+				const playlistId = c.req.param("playlistId");
+				const query = yield* decode(
+					playlistServerQuerySchema,
+					{ map: c.req.query("map"), popfile: c.req.query("popfile") },
+					400,
+					"Invalid playlist server query"
+				);
+				const config = yield* readRenownConfig;
+				const now = new Date(yield* Clock.currentTimeMillis);
+				if (!isPlaylistId(playlistId)) {
+					return yield* refuse(404, "Unknown playlist");
+				}
+				const state = getPlaylistStates(now, config).find(
+					(entry) => entry.playlist.id === playlistId
+				);
+				if (!state) {
+					return yield* refuse(404, "Unknown playlist");
+				}
+				const map = query.map || null;
+				const popfile = query.popfile || null;
+				const entries = state.current.entries;
+				const current =
+					(popfile
+						? entries.find((entry) => entry.popfile === popfile)
+						: undefined) ??
+					(map ? entries.find((entry) => entry.mapId === map) : undefined);
+				const scheduled = getPlaylistNextMap(
+					playlistId,
+					now,
+					{
+						mapId: current?.mapId ?? map,
+						popfile: current?.popfile ?? popfile,
+					},
+					config
+				);
+				const serverId = c.req.query("serverId") ?? "";
+				const gameServers = yield* GameServers;
+				// A failed read of the order leaves the usual rotation.
+				const ordered =
+					gameServers.isKnown(serverId) &&
+					gameServers.authorizes(c.req.header("authorization"))
+						? yield* applyServerOrder(
+								serverId,
+								playlistId,
+								entries,
+								current
+							).pipe(Effect.orElseSucceed(() => undefined))
+						: undefined;
+				const next = ordered?.next
+					? { ...scheduled, entry: ordered.next }
+					: scheduled;
+				const endsAt = Date.parse(state.current.endsAt);
+				return c.json(
+					{
+						inWindow: Boolean(current) && ordered?.loaded !== false,
+						mode: current?.mode ?? state.playlist.mode,
+						modifierCsv: state.current.modifiers.join(","),
+						modifiers: state.current.modifiers,
+						next: {
+							mapId: next.entry.mapId,
+							mode: next.entry.mode,
+							popfile: next.entry.popfile,
+							startWave: next.entry.startWave,
+							title: next.entry.title,
+							// Set for a Steam Workshop map: the game server
+							// loads it by this id, not by a file in maps/.
+							workshopId: next.entry.workshopId,
+						},
+						// The playlist's timed team objective: "none", "raid"
+						// or "escort". An older API sends none of it.
+						objective: next.objective,
+						playlistId,
+						popfile: current?.popfile ?? null,
+						startWave: current?.startWave ?? 1,
+						title: current?.title ?? null,
+						windowEndsAt: state.current.endsAt,
+						windowEndsInSeconds: Math.max(
+							0,
+							Math.round((endsAt - now.getTime()) / 1000)
+						),
+						xpMultiplier: next.xpMultiplier,
+					},
+					200,
+					{ "Cache-Control": "no-store" }
+				);
+			})
+		)
+	);
+}

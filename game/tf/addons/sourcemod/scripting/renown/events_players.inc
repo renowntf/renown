@@ -1,0 +1,231 @@
+#if defined _RENOWN_EVENTS_PLAYERS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_EVENTS_PLAYERS_INCLUDED
+
+// Game events: spawns, greetings, deaths, damage, healing and credits.
+// Included from events.inc.
+
+void EventPlayerSpawn(Event event)
+{
+    int client = GetClientOfUserId(event.GetInt("userid"));
+    if (client < 1 || client > MaxClients || !IsClientInGame(client))
+    {
+        return;
+    }
+    g_LastDamageTime[client] = GetGameTime();
+    if (IsFakeClient(client) && !IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue))
+    {
+        HandleExistingBotSpawn(client);
+    }
+    else if (IsRenownPlayer(client))
+    {
+        if (g_Mode == Mode_Expedition)
+        {
+            ApplyExpeditionAmmoRegen(client);
+            QueueExpeditionAutoReady(client);
+        }
+        if (g_Mode == Mode_Expedition && g_RespawnAtGrave[client])
+        {
+            CreateTimer(0.05, Timer_TeleportSpawnToGrave, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+        }
+        OnRenownHaulSpawn(client);
+        QueueRenownX10Loadout(client);
+        ApplyEnemyHealthVision(client);
+        QueueRenownWeaponImprintApplication(client);
+        QueueRenownGreeting(client);
+        QueueRenownPlaylistNotice(client);
+        // Blitz: if TF2 reset the mission to wave 1 while the server sat
+        // empty, move it back to the playlist's start wave.
+        TryRenownPlaylistStartWaveJump();
+    }
+}
+
+#define RENOWN_GREETING_DELAY 4.0
+
+// Keyed by user ID, which survives a map change but not a reconnect, so the
+// greeting comes once per connection.
+int g_RenownGreetedUserId[MAXPLAYERS + 1];
+int g_RenownGreetPendingUserId[MAXPLAYERS + 1];
+
+void QueueRenownGreeting(int client)
+{
+    if (!IsRenownPlayer(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red))
+    {
+        return;
+    }
+    int userId = GetClientUserId(client);
+    if (g_RenownGreetedUserId[client] == userId || g_RenownGreetPendingUserId[client] == userId)
+    {
+        return;
+    }
+    g_RenownGreetPendingUserId[client] = userId;
+    CreateTimer(RENOWN_GREETING_DELAY, Timer_RenownGreeting, userId, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_RenownGreeting(Handle timer, any userId)
+{
+    int client = GetClientOfUserId(userId);
+    if (client < 1 || client > MaxClients || g_RenownGreetPendingUserId[client] != userId)
+    {
+        return Plugin_Stop;
+    }
+    g_RenownGreetPendingUserId[client] = 0;
+    if (!IsRenownPlayer(client))
+    {
+        return Plugin_Stop;
+    }
+    g_RenownGreetedUserId[client] = userId;
+    RenownChat(client, "This is {value}Renown{reset}: co-op MvM where your career, contracts and tokens carry over. Type {value}!renown{reset} for the menu.");
+    return Plugin_Stop;
+}
+
+void EventPlayerDeath(Event event)
+{
+    int victim = GetClientOfUserId(event.GetInt("userid"));
+    int attacker = ResolveEventClient(event, "attacker");
+    if (victim < 1 || victim > MaxClients)
+    {
+        return;
+    }
+
+    HandleObjectiveBotKill(attacker, event);
+    int deathFlags = event.GetInt("death_flags");
+    ApplyRenownBloodlustKill(attacker, victim, deathFlags);
+    if (IsThreatClient(victim))
+    {
+        RenownTier tier = GetThreatTier(victim);
+        if (IsRenownPlayer(attacker))
+        {
+            AddStat(attacker, Stat_Kills, 1);
+            AddStat(attacker, Stat_RobotsKilled, 1);
+            // A giant is the mission's own giant (TF2's mini-boss), not a
+            // robot that rolled a high grade.
+            if (IsRenownGiantRobot(victim))
+            {
+                AddStat(attacker, Stat_GiantsKilled, 1);
+            }
+        }
+        int assister = ResolveEventClient(event, "assister");
+        if (IsRenownPlayer(assister) && assister != attacker)
+        {
+            AddStat(assister, Stat_Assists, 1);
+        }
+        PayRenownRareKill(victim, tier, attacker, assister);
+        // Gauntlet perks that feed on kills (gauntlet_combat.inc).
+        OnRenownGauntletRobotKilled(attacker, victim);
+        DropBotLoot(victim, tier);
+        OnRenownChargedRobotDeath(victim, tier);
+        g_BotTier[victim] = -1;
+        return;
+    }
+
+    if (IsRenownPlayer(victim))
+    {
+        AddStat(victim, Stat_Deaths, 1);
+        OnRenownHaulDeath(victim, deathFlags);
+        if (RenownModifierActive(Modifier_Hardcore))
+        {
+            // No grave and no revive marker: the merc is out until the wave
+            // ends. A Dead Ringer feign is not a death.
+            g_RespawnAtGrave[victim] = false;
+            if ((deathFlags & RENOWN_DEATHFLAG_DEADRINGER) == 0)
+            {
+                OnRenownHardcoreDeath(victim);
+            }
+        }
+        else
+        {
+            if (g_Mode == Mode_Expedition)
+            {
+                GetClientAbsOrigin(victim, g_GraveOrigins[victim]);
+                g_GraveOrigins[victim][2] += 8.0;
+                g_RespawnAtGrave[victim] = true;
+            }
+            CreateTimer(0.2, Timer_EnsureReviveMarker, GetClientUserId(victim), TIMER_FLAG_NO_MAPCHANGE);
+            // No Respawns and Gauntlet waves: the grave is the only way back,
+            // unless a Gauntlet Phoenix stands the merc up.
+            if ((deathFlags & RENOWN_DEATHFLAG_DEADRINGER) == 0)
+            {
+                OnRenownGauntletMercDown(victim);
+                OnRenownNoRespawnDeath(victim);
+            }
+        }
+    }
+    if (IsObjectiveBot(victim))
+    {
+        HandleObjectiveBotDeath(victim);
+    }
+}
+
+void EventPlayerHurt(Event event)
+{
+    int victim = GetClientOfUserId(event.GetInt("userid"));
+    int attacker = ResolveEventClient(event, "attacker");
+    int damage = event.GetInt("damageamount", event.GetInt("damage", 0));
+    if (damage < 1)
+    {
+        damage = 1;
+    }
+    if (IsThreatClient(victim) && IsRenownPlayer(attacker))
+    {
+        AddStat(attacker, Stat_Damage, damage);
+        if (GetThreatTier(victim) >= Tier_Megacharged)
+        {
+            AddStat(attacker, Stat_BossDamage, damage);
+        }
+    }
+    if (IsRenownPlayer(victim))
+    {
+        AddStat(victim, Stat_DamageTaken, damage);
+        g_LastDamageTime[victim] = GetGameTime();
+    }
+}
+
+void EventPlayerHealed(Event event)
+{
+    int healer = ResolveEventClient(event, "healer");
+    int amount = event.GetInt("amount", 0);
+    if (amount > 0)
+    {
+        AddStat(healer, Stat_Healing, amount);
+    }
+}
+
+void EventMvmPickupCurrency(Event event)
+{
+    int picker = ResolveEventClient(event, "player");
+    int currency = event.GetInt("currency", 0);
+    // x10: the cash, never the XP below.
+    ApplyRenownX10Cash(currency);
+    AwardRenownCredits(picker, currency);
+}
+
+// Credits a player picked up, or earned another way (Invasion pays the
+// robots for defenders and won waves), become XP the same way.
+void AwardRenownCredits(int picker, int currency)
+{
+    if (!IsRenownPlayer(picker) || currency <= 0)
+    {
+        return;
+    }
+
+    // MvM credit XP is picker-only. Teammates receive a separate 10% support XP
+    // record, while the creditsCollected stat remains exclusive to the picker.
+    AddStat(picker, Stat_CreditsCollected, currency);
+    // Before the XP, so the XP hint already shows the new haul.
+    RenownTrace("credits", "client=%d credits=%d", picker, currency);
+    AddRenownHaul(picker, currency);
+    AddPlayerXp(picker, currency);
+    // Gauntlet's Scrap Collector (gauntlet_combat.inc).
+    PayRenownGauntletScrap(picker, currency);
+    int support = ApplyRenownPlaylistXpMultiplier(RoundToFloor(float(currency) * 0.10));
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (client == picker || !IsRenownPlayer(client) || !IsPlayerAlive(client) || GetClientTeam(client) != GetClientTeam(picker))
+        {
+            continue;
+        }
+        AddTeamSupportXp(client, support);
+    }
+}

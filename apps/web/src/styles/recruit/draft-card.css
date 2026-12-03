@@ -1,0 +1,132 @@
+/* ---------- the draft card ---------- */
+
+.enl-card {
+	position: relative;
+	display: grid;
+	grid-area: card;
+	gap: 18px;
+	padding: 26px 28px 24px;
+	/* Paper takes light form controls, not the site's dark ones. */
+	color-scheme: light;
+	/* Ruled like a form. */
+	background:
+		repeating-linear-gradient(
+			180deg,
+			transparent 0 31px,
+			rgba(88, 133, 162, 0.12) 31px 32px
+		),
+		var(--rn-fill-paper);
+	border-top: 10px solid var(--rn-red);
+	animation: enl-card 420ms 120ms cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+}
+
+.enl-card__head {
+	display: grid;
+	gap: 6px;
+	padding-bottom: 14px;
+	border-bottom: 3px double rgba(42, 39, 37, 0.35);
+}
+
+.enl-card h1 {
+	display: grid;
+	gap: 2px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.enl-card__label {
+	font-size: clamp(26px, 2.6vw, 34px);
+}
+
+.enl-card__number {
+	font-size: clamp(64px, 7vw, 92px);
+	font-weight: 400;
+	line-height: 0.85;
+	letter-spacing: 0.02em;
+}
+
+/* The empty line where the number will be written. */
+.enl-card__blank {
+	display: block;
+	width: min(240px, 70%);
+	height: clamp(56px, 6vw, 78px);
+	border-bottom: 4px solid rgba(42, 39, 37, 0.3);
+}
+
+.enl-card[data-enlisted="true"] h1 {
+	color: var(--rn-red-dark);
+}
+
+.enl-card__lead {
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.enl-card .enl-steam {
+	justify-content: center;
+	width: 100%;
+	padding: 16px 20px 13px;
+	font-size: 26px;
+}
+
+.enl-card .steam-auth-button.enl-steam {
+	color: #f2f6f8;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-blu);
+	box-shadow:
+		0 4px 0 var(--rn-blu-dark),
+		0 7px 0 rgba(0, 0, 0, 0.3);
+}
+
+.enl-card .enl-steam svg {
+	width: 28px;
+	height: 28px;
+}
+
+.enl-card__or {
+	margin: -6px 0 0;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+	text-align: center;
+}
+
+.rn-stamp.enl-card__stamp {
+	position: absolute;
+	top: 118px;
+	right: 24px;
+	font-size: 30px;
+	color: var(--rn-green-dark);
+	border-width: 4px;
+	transform: rotate(-10deg);
+	animation: enl-stamp 380ms 520ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.enl-card__facts {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	margin: 0;
+}
+
+.enl-card__facts div {
+	display: grid;
+	gap: 3px;
+}
+
+.enl-card__facts dt {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.enl-card__facts dd {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	text-transform: uppercase;
+}

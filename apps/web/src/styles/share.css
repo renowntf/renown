@@ -1,0 +1,162 @@
+/* ---------- Share bar ----------
+ * A strip of small tan plates, the way TF2's menu lays out its little
+ * buttons: a label in TF2 Secondary, then one plate per place to send the
+ * page. The phone's share sheet, where there is one, is the one big button.
+ */
+
+.sh-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.sh-bar__label {
+	margin-right: 2px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.sh-btn {
+	display: inline-flex;
+	gap: 7px;
+	align-items: center;
+	min-height: 34px;
+	padding: 7px 12px 5px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	text-decoration: none;
+	cursor: pointer;
+	background: var(--rn-fill-tan);
+	border: 0;
+	border-radius: 6px;
+	box-shadow: var(--rn-bevel-drop);
+	transition:
+		transform 90ms,
+		box-shadow 90ms,
+		filter 90ms;
+}
+
+.sh-btn svg {
+	flex: none;
+	margin-top: -2px;
+}
+
+.sh-btn:hover {
+	filter: brightness(1.06);
+	transform: translateY(-1px);
+}
+
+.sh-btn:active {
+	box-shadow:
+		var(--rn-bevel),
+		0 1px 0 rgba(0, 0, 0, 0.5);
+	transform: translateY(2px);
+}
+
+.sh-btn:focus-visible,
+.sh-bar__main:focus-visible {
+	outline: 2px solid var(--rn-gold);
+	outline-offset: 2px;
+}
+
+/* "More": the extra plates join the same row, after the button. */
+.sh-bar__more:not([hidden]) {
+	display: contents;
+}
+
+.sh-btn--more[aria-expanded="true"] {
+	filter: brightness(0.9);
+}
+
+/* Compact: marks only, for a result panel or a narrow sheet. The label
+ * stays for screen readers. */
+.sh-bar--compact {
+	gap: 6px;
+}
+
+.sh-bar--compact .sh-bar__label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+.sh-bar--compact .sh-btn__name {
+	display: none;
+}
+
+.sh-bar--compact .sh-btn {
+	justify-content: center;
+	min-width: 40px;
+	min-height: 40px;
+	padding: 8px 10px 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sh-btn {
+		transition: none;
+	}
+
+	.sh-btn:hover,
+	.sh-btn:active {
+		transform: none;
+	}
+}
+
+/* On paper (a run report), the label takes the ink of the page. */
+.rn-paper .sh-bar__label {
+	color: var(--rn-red);
+}
+
+/* Where each page puts it. */
+.rc-share {
+	margin: 14px 0 6px;
+}
+
+.mp-share {
+	margin: 16px 0 4px;
+}
+
+/* The Season 0 page, under the numbers. */
+.sh-spot--season {
+	justify-content: center;
+	margin: 22px 0 0;
+}
+
+/* The playlist order sheet, the run report and the debrief. */
+.sh-spot--sheet {
+	margin: 12px 0 4px;
+}
+
+.sh-spot--report {
+	margin: 16px 0 0;
+}
+
+/* Achievements: the public profile, under the coin tally. */
+.sh-spot--profile {
+	margin: 4px 0 16px;
+}
+
+@media (max-width: 560px) {
+	/* On a phone the share sheet does the work; the plates drop their
+	 * names and keep their marks, so the strip stays on one line. */
+	.sh-bar .sh-btn__name {
+		display: none;
+	}
+
+	.sh-btn {
+		justify-content: center;
+		min-width: 40px;
+		min-height: 40px;
+		padding: 8px 10px 6px;
+	}
+}

@@ -201,3 +201,52 @@ void PrintRenownSpellSlot(int client)
     }
     RenownChat(client, "Spell equipped: {value}%s{reset}, %d token(s).", g_RenownSpellLabels[spell], GetCookieInt(client, g_CookieSpellTokens[spell]));
 }
+
+public Action CommandEquipSpell(int client, int args)
+{
+    if (!IsRenownPlayer(client)) return Plugin_Handled;
+    if (args < 1)
+    {
+        PrintRenownSpellSlot(client);
+        RenownReply(client, "Usage: sm_renown_spell <fireball|bats|healing_aura|meteor_shower|teleport|invisibility|plague|skeleton_horde>. Or pick one in !renown > Spells.");
+        return Plugin_Handled;
+    }
+    char value[32];
+    GetCmdArg(1, value, sizeof(value));
+    if (!EquipRenownSpell(client, value)) RenownReply(client, "{error}You do not own that spell, or there is no spell by that name.");
+    return Plugin_Handled;
+}
+
+#if defined _ripext_included_
+// The spell parts of the sync inventory (sync_payload.inc): the spell tokens
+// held, and the equipped spell (null unless it is a spell id exactly).
+void AddRenownSpellInventory(int client, JSONObject inventory)
+{
+    JSONObject spellTokens = new JSONObject();
+    for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
+    {
+        SetRenownJsonHeld(spellTokens, g_RenownSpellIds[spell], GetCookieInt(client, g_CookieSpellTokens[spell]));
+    }
+    inventory.Set("spellTokens", spellTokens);
+    delete spellTokens;
+    char equippedSpell[32];
+    GetClientCookie(client, g_CookieEquippedSpell, equippedSpell, sizeof(equippedSpell));
+    bool knownSpell = false;
+    for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
+    {
+        if (StrEqual(equippedSpell, g_RenownSpellIds[spell]))
+        {
+            knownSpell = true;
+            break;
+        }
+    }
+    if (knownSpell)
+    {
+        inventory.SetString("equippedSpell", equippedSpell);
+    }
+    else
+    {
+        inventory.SetNull("equippedSpell");
+    }
+}
+#endif

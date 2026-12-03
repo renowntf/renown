@@ -1,0 +1,221 @@
+#if defined _RENOWN_INVASION_TEAMS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_INVASION_TEAMS_INCLUDED
+
+// Invasion teams: every human plays a robot on BLU, RED is Defender Bots
+// filled to the stock 6, and the wave starts when the robots are ready.
+//
+// Be With Robots makes a human a robot with its own sm_joinblue, and keeps
+// the class they picked through sm_bwree_berobot (own loadout of a class).
+// TF2 moves every BLU player to spectator at each round start (MvM's
+// teamplay_round_start, tf_gamerules.cpp) and Be With Robots then puts the
+// humans on RED, so Renown sends them back to BLU after every round start.
+//
+// MvM counts the invaders as always ready (PlayerReadyStatus_ArePlayersOnTeamReady):
+// only RED's ready state starts a wave. The robots ready up with F4 or
+// !ready; RED's bots are kept unready until every robot is.
+
+#define RENOWN_INVASION_DEFENDERS 6
+#define RENOWN_INVASION_FILL_COOLDOWN 15.0
+
+bool g_RenownInvasionReady[MAXPLAYERS + 1];
+float g_RenownInvasionNextFillAt;
+
+// A player Invasion makes a robot: a human (or a test build's stand-in).
+bool IsRenownInvasionRobotPlayer(int client)
+{
+    return g_RenownInvasion && IsRenownPlayer(client);
+}
+
+// A Renown player on BLU right now.
+bool IsRenownInvasionBluPlayer(int client)
+{
+    return IsRenownInvasionRobotPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue);
+}
+
+void InitRenownInvasionTeams()
+{
+    AddCommandListener(Listener_RenownInvasionReady, "tournament_player_readystate");
+    RegConsoleCmd("sm_ready", Command_RenownInvasionReady, "Invasion: the robots are ready for the wave");
+    HookEventEx("player_team", Event_RenownInvasionPlayerTeam, EventHookMode_Post);
+    HookEventEx("mvm_begin_wave", Event_RenownInvasionBeginWave, EventHookMode_Post);
+}
+
+void ResetRenownInvasionTeamClient(int client)
+{
+    g_RenownInvasionReady[client] = false;
+}
+
+// Sends a player to BLU as a robot. Be With Robots refunds every upgrade
+// when it takes a player in, so the ledger reads the refund back.
+void SendRenownInvasionPlayerToBlu(int client)
+{
+    if (!IsRenownInvasionRobotPlayer(client) || GetClientTeam(client) == view_as<int>(TFTeam_Blue))
+    {
+        return;
+    }
+    MirrorRenownInvasionCredits(client);
+    FakeClientCommand(client, "sm_joinblue");
+    ReadRenownInvasionCreditsBack(client);
+    RenownTrace("invasion_join_blu", "client=%d team=%d", client, GetClientTeam(client));
+}
+
+public void Event_RenownInvasionPlayerTeam(Event event, const char[] name, bool dontBroadcast)
+{
+    int client = GetClientOfUserId(event.GetInt("userid"));
+    if (client > 0 && IsRenownInvasionRobotPlayer(client) && !event.GetBool("disconnect") && event.GetInt("team") != view_as<int>(TFTeam_Blue))
+    {
+        // After TF2 and Be With Robots have finished moving the player.
+        CreateTimer(0.2, Timer_RenownInvasionSendToBlu, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+    }
+}
+
+public Action Timer_RenownInvasionSendToBlu(Handle timer, any userId)
+{
+    int client = GetClientOfUserId(userId);
+    if (client > 0)
+    {
+        SendRenownInvasionPlayerToBlu(client);
+    }
+    return Plugin_Stop;
+}
+
+// A robot spawned with another class than the one its player picked: Be
+// With Robots rolls a random own-loadout class, Invasion keeps the pick so
+// MvM upgrades stay on the class they were bought for. A giant is kept.
+void KeepRenownInvasionClass(int client)
+{
+    if (!IsRenownInvasionBluPlayer(client) || !IsPlayerAlive(client) || IsRenownGiantRobot(client))
+    {
+        return;
+    }
+    int desired = GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass");
+    if (desired < view_as<int>(TFClass_Scout) || desired > view_as<int>(TFClass_Engineer) || desired == view_as<int>(TF2_GetPlayerClass(client)))
+    {
+        return;
+    }
+    // Template type -1 is Be With Robots' own loadout; its id is the class.
+    ServerCommand("sm_bwree_berobot #%d -1 %d", GetClientUserId(client), desired);
+    RenownTrace("invasion_keep_class", "client=%d class=%d", client, desired);
+}
+
+// RED is Defender Bots only, filled to the stock 6 between waves.
+void FillRenownInvasionDefenders()
+{
+    RoundState state = GameRules_GetRoundState();
+    if (state == RoundState_RoundRunning || GetGameTime() < g_RenownInvasionNextFillAt)
+    {
+        return;
+    }
+    int missing = RENOWN_INVASION_DEFENDERS - GetTeamClientCount(view_as<int>(TFTeam_Red));
+    if (missing <= 0)
+    {
+        return;
+    }
+    g_RenownInvasionNextFillAt = GetGameTime() + RENOWN_INVASION_FILL_COOLDOWN;
+    ServerCommand("sm_addbots %d", missing);
+    RenownTrace("invasion_fill_red", "added=%d", missing);
+    LogMessage("Renown Invasion adds %d Defender Bots to RED", missing);
+}
+
+// ---- Ready ------------------------------------------------------------------
+
+public Action Listener_RenownInvasionReady(int client, const char[] command, int argc)
+{
+    if (!IsRenownInvasionBluPlayer(client))
+    {
+        return Plugin_Continue;
+    }
+    SetRenownInvasionReady(client, argc >= 1 ? GetCmdArgInt(1) != 0 : !g_RenownInvasionReady[client]);
+    // TF2 ignores a BLU player's ready state in MvM.
+    return Plugin_Handled;
+}
+
+public Action Command_RenownInvasionReady(int client, int args)
+{
+    if (IsRenownInvasionBluPlayer(client))
+    {
+        SetRenownInvasionReady(client, !g_RenownInvasionReady[client]);
+    }
+    return Plugin_Handled;
+}
+
+void SetRenownInvasionReady(int client, bool ready)
+{
+    if (GameRules_GetRoundState() == RoundState_RoundRunning || g_RenownInvasionReady[client] == ready)
+    {
+        return;
+    }
+    g_RenownInvasionReady[client] = ready;
+    int robots, readyRobots;
+    CountRenownInvasionReady(robots, readyRobots);
+    RenownChatAll("{value}%N{reset} is %s (%d of %d robots ready).", client, ready ? "ready" : "not ready", readyRobots, robots);
+    RenownTrace("invasion_ready", "client=%d ready=%d robots=%d ready_robots=%d", client, ready, robots, readyRobots);
+}
+
+void CountRenownInvasionReady(int &robots, int &readyRobots)
+{
+    robots = 0;
+    readyRobots = 0;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownInvasionBluPlayer(client))
+        {
+            robots++;
+            if (g_RenownInvasionReady[client])
+            {
+                readyRobots++;
+            }
+        }
+    }
+}
+
+// RED's bots follow the robots: ready once every robot is, unready before.
+void GateRenownInvasionDefendersReady()
+{
+    if (GameRules_GetRoundState() == RoundState_RoundRunning)
+    {
+        return;
+    }
+    int robots, readyRobots;
+    CountRenownInvasionReady(robots, readyRobots);
+    bool want = robots > 0 && readyRobots == robots;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsClientInGame(client) || !IsFakeClient(client) || IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+        {
+            continue;
+        }
+        if ((GameRules_GetProp("m_bPlayerReady", 1, client) != 0) != want)
+        {
+            FakeClientCommand(client, "tournament_player_readystate %d", want ? 1 : 0);
+        }
+    }
+}
+
+public void Event_RenownInvasionBeginWave(Event event, const char[] name, bool dontBroadcast)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        g_RenownInvasionReady[client] = false;
+    }
+}
+
+// Every robot on BLU, and how many are ready, for the waiting hint.
+void ShowRenownInvasionReadyHint()
+{
+    if (GameRules_GetRoundState() == RoundState_RoundRunning)
+    {
+        return;
+    }
+    int robots, readyRobots;
+    CountRenownInvasionReady(robots, readyRobots);
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownInvasionBluPlayer(client) && !IsFakeClient(client) && !g_RenownInvasionReady[client])
+        {
+            PrintHintText(client, "Press F4 or type !ready to start the wave (%d of %d robots ready)", readyRobots, robots);
+        }
+    }
+}

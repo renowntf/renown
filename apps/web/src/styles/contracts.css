@@ -115,12 +115,10 @@
 	background:
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232a2725' stroke-width='2.4'/%3E%3C/svg%3E")
 		right 14px center / 12px 8px no-repeat,
-		linear-gradient(#f1e8d0, var(--rn-tan) 55%, var(--rn-tan-dark));
+		var(--rn-fill-tan);
 	border: 0;
 	border-radius: 7px;
-	box-shadow:
-		var(--rn-bevel),
-		0 3px 0 rgba(0, 0, 0, 0.5);
+	box-shadow: var(--rn-bevel-drop);
 }
 
 .ct-sort select:hover {

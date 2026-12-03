@@ -1,0 +1,125 @@
+/* ---------- Shared parts ---------- */
+
+.wm-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 84px;
+	height: 66px;
+	overflow: hidden;
+	background: radial-gradient(circle at 50% 40%, #4a4037, #1c1814 78%);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+		inset 0 -10px 14px rgba(0, 0, 0, 0.3);
+}
+
+.wm-icon[data-size="sm"] {
+	width: 70px;
+	height: 56px;
+}
+
+.wm-icon[data-size="lg"] {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 4 / 3;
+}
+
+.rn-app .wm-icon img {
+	width: 100%;
+	height: 100%;
+	padding: 3px;
+	object-fit: contain;
+	filter: var(--rn-lift-3);
+}
+
+/* Rank V: the tile in an Australium frame, lit gold from the middle. */
+.wm-icon[data-master="true"] {
+	background:
+		radial-gradient(circle at 50% 40%, #6b5426, #1f1910 80%) padding-box,
+		linear-gradient(160deg, #fff1a8, #e7b53b 40%, #a97a1f 75%, #f6d264)
+		border-box;
+	border: 3px solid transparent;
+	box-shadow:
+		0 0 0 1px #4a3409,
+		inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.wm-name {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--q-unique);
+	overflow-wrap: anywhere;
+}
+
+.wm-name[data-strange="true"] {
+	color: var(--q-strange);
+}
+
+/* Five pips: red once done, the fifth Australium. */
+.wm-pips {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+}
+
+.wm-pips i {
+	width: 11px;
+	height: 11px;
+	background: rgba(0, 0, 0, 0.4);
+	border: 1.5px solid rgba(235, 226, 202, 0.35);
+	rotate: 45deg;
+}
+
+.wm-pips i[data-on="true"] {
+	background: var(--rn-red);
+	border-color: #f0e6cc;
+}
+
+.wm-pips i[data-last="true"][data-on="true"] {
+	background: linear-gradient(160deg, #fff1a8, #e7b53b 55%, #a97a1f);
+	border-color: #fff1a8;
+}
+
+.wm-title {
+	justify-self: start;
+	padding: 3px 7px 2px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-foil-gold);
+	border-radius: var(--rn-r-label);
+}
+
+/* TF2's item lines. */
+.wm-lines {
+	display: grid;
+	gap: 2px;
+}
+
+.wm-lines p {
+	margin: 0;
+	font-family: var(--rn-text);
+	font-size: 12px;
+	line-height: 1.35;
+	color: #ebe2ca;
+	white-space: pre-line;
+}
+
+.wm-lines p[data-tone="positive"] {
+	color: #99ccff;
+}
+
+.wm-lines p[data-tone="negative"] {
+	color: #ff4040;
+}
+
+.wm-lines .wm-lines__desc {
+	margin-top: 6px;
+}

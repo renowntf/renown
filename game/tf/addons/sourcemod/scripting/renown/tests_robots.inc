@@ -1,0 +1,208 @@
+#if defined _RENOWN_TESTS_ROBOTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_TESTS_ROBOTS_INCLUDED
+
+// Unit tests: robot names and ids, and event players.
+// Included from tests.inc.
+
+// ---------------------------------------------------------------- robots
+
+void ExpectStrippedName(const char[] name, const char[] expected)
+{
+    char value[64];
+    strcopy(value, sizeof(value), name);
+    StripRenownNameNumber(value);
+    AssertStrEq(name, value, expected);
+}
+
+void ExpectRobotId(const char[] name, int maxlen, const char[] expected)
+{
+    char id[64];
+    BuildRenownRobotId(name, id, maxlen);
+    AssertStrEq(name, id, expected);
+}
+
+void ExpectCleanIcon(const char[] icon, const char[] expected)
+{
+    char value[64];
+    strcopy(value, sizeof(value), icon);
+    CleanRenownRobotIcon(value);
+    AssertStrEq(icon, value, expected);
+}
+
+public void RenownTest_RobotNames()
+{
+    ExpectStrippedName("(1)Soldier", "Soldier");
+    ExpectStrippedName("(12)Giant Heavy", "Giant Heavy");
+    ExpectStrippedName("(1)", "(1)");
+    ExpectStrippedName("()Spy", "()Spy");
+    ExpectStrippedName("(x)Spy", "(x)Spy");
+    ExpectStrippedName("Soldier", "Soldier");
+
+    ExpectRobotId("Giant Heavy", 48, "giant-heavy");
+    ExpectRobotId("  Sir Nukesalot!! ", 48, "sir-nukesalot");
+    ExpectRobotId("Major-League", 48, "major-league");
+    ExpectRobotId("a__b", 48, "a-b");
+    ExpectRobotId("", 48, "");
+    ExpectRobotId("!!!", 48, "");
+    // Cut at the buffer, and never on a dash.
+    ExpectRobotId("abcdefghij", 8, "abcdefg");
+    ExpectRobotId("abc def", 6, "abc-d");
+    ExpectRobotId("abcd ef", 6, "abcd");
+
+    char name[32];
+    strcopy(name, sizeof(name), "BadXName");
+    name[3] = 1;
+    CleanRenownRobotName(name);
+    AssertStrEq("a control byte", name, "Bad?Name");
+
+    strcopy(name, sizeof(name), "BadXName");
+    name[3] = 0xC3;
+    CleanRenownRobotName(name);
+    AssertStrEq("a cut UTF-8 character", name, "Bad?Name");
+
+    strcopy(name, sizeof(name), "XYber");
+    name[0] = 0xC3;
+    name[1] = 0x9C;
+    CleanRenownRobotName(name);
+    AssertEq("a whole UTF-8 character stays (first byte)", name[0] & 0xFF, 0xC3);
+    AssertEq("a whole UTF-8 character stays (second byte)", name[1] & 0xFF, 0x9C);
+
+    strcopy(name, sizeof(name), "XYZ");
+    name[0] = 0xE0;
+    name[1] = 0x80;
+    name[2] = 0x80;
+    CleanRenownRobotName(name);
+    AssertStrEq("an overlong UTF-8 form", name, "???");
+
+    strcopy(name, sizeof(name), "  Spy  ");
+    CleanRenownRobotName(name);
+    AssertStrEq("spaces at the ends", name, "Spy");
+
+    ExpectCleanIcon("Heavy_Deflector", "heavy_deflector");
+    ExpectCleanIcon("heavy.dds", "heavy_dds");
+    ExpectCleanIcon("a b/c", "a_b_c");
+}
+
+// Each fixture is a robot name from TF2's population files (or an edge
+// case) with the id game-data's robotIdFromName gives it. The plugin builds
+// the id the way IdentifyRenownRobot does.
+public void RenownTest_RobotIdParity()
+{
+    CheckRenownRobotIdFixtures("robot_ids");
+}
+
+// The same names against robotGameId, the id bounty contracts filter on.
+public void RenownTest_BountyIdParity()
+{
+    CheckRenownRobotIdFixtures("bounty_ids");
+}
+
+void CheckRenownRobotIdFixtures(const char[] section)
+{
+    RequireRenownTestFixture(section);
+    AssertTrue("the section has entries", g_RenownTestFixtures.GotoFirstSubKey());
+    int count = 0;
+    do
+    {
+        char raw[RENOWN_ROBOT_NAME_LENGTH];
+        char robotClass[16];
+        char expected[RENOWN_ROBOT_ID_LENGTH];
+        g_RenownTestFixtures.GetString("name", raw, sizeof(raw));
+        g_RenownTestFixtures.GetString("class", robotClass, sizeof(robotClass));
+        g_RenownTestFixtures.GetString("id", expected, sizeof(expected));
+
+        // TF2 keeps 31 bytes of a player's name.
+        char name[32];
+        strcopy(name, sizeof(name), raw);
+        CleanRenownRobotName(name);
+        char id[RENOWN_ROBOT_ID_LENGTH];
+        BuildRenownRobotId(name, id, sizeof(id));
+        if (id[0] == '\0' || StrEqual(id, "tfbot"))
+        {
+            strcopy(id, sizeof(id), robotClass);
+        }
+        char text[128];
+        FormatEx(text, sizeof(text), "id of \"%s\"", raw);
+        AssertStrEq(text, id, expected);
+        count++;
+    }
+    while (g_RenownTestFixtures.GotoNextKey());
+    AssertTrue("at least 50 robot names checked", count >= 50);
+    g_RenownTestFixtures.GoBack();
+}
+
+// ---------------------------------------------------------------- event players
+
+// TF2 events name a player by entity index in some fields and by userid in
+// others. A userid of one player is often the index of another, above all on
+// a server that just started.
+public void RenownTest_EventPlayers()
+{
+    AssertTrue("\"player\" is an entity index", IsEventFieldEntityIndex("player"));
+    AssertTrue("\"userid\" is a userid", !IsEventFieldEntityIndex("userid"));
+    AssertTrue("\"attacker\" is a userid", !IsEventFieldEntityIndex("attacker"));
+    AssertTrue("\"assister\" is a userid", !IsEventFieldEntityIndex("assister"));
+
+    int first = CreateFakeClient("Renown Test Event A");
+    int second = CreateFakeClient("Renown Test Event B");
+    // Two players where the userid of one is the index of the other.
+    int byIndex;
+    int byUserId;
+    for (int a = 1; a <= MaxClients && byIndex == 0; a++)
+    {
+        if (!IsClientInGame(a))
+        {
+            continue;
+        }
+        for (int b = 1; b <= MaxClients; b++)
+        {
+            if (b != a && IsClientInGame(b) && GetClientUserId(b) == a)
+            {
+                byIndex = a;
+                byUserId = b;
+                break;
+            }
+        }
+    }
+    int picker = -2;
+    int attacker = -2;
+    Event pickup = CreateEvent("mvm_pickup_currency", true);
+    Event death = CreateEvent("player_death", true);
+    bool events = pickup != null && death != null;
+    if (events && byIndex != 0)
+    {
+        pickup.SetInt("player", byIndex);
+        picker = ResolveEventClient(pickup, "player");
+        death.SetInt("attacker", byIndex);
+        attacker = ResolveEventClient(death, "attacker");
+    }
+    if (pickup != null)
+    {
+        pickup.Cancel();
+    }
+    if (death != null)
+    {
+        death.Cancel();
+    }
+    if (first > 0)
+    {
+        KickClient(first, "Renown test");
+    }
+    if (second > 0)
+    {
+        KickClient(second, "Renown test");
+    }
+
+    AssertTrue("two test bots joined", first > 0 && second > 0);
+    AssertTrue("the game has the two events", events);
+    if (byIndex == 0)
+    {
+        // A server that has run for a while: every userid is past MaxClients.
+        PrintToServer("%s event players: no userid equals another player's index here; the lookup itself was not checked", RENOWN_TEST_TAG);
+        return;
+    }
+    AssertEq("mvm_pickup_currency \"player\" is the player with that index", picker, byIndex);
+    AssertEq("player_death \"attacker\" is the player with that userid", attacker, byUserId);
+}

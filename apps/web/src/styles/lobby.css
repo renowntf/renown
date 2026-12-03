@@ -1,0 +1,443 @@
+/* ==========================================================================
+ * The home lobby (components/lobby): the squad on a deck in front of the
+ * map of the mission you picked, "Today" down the left, the order sheet
+ * with Play on the right. It fills the frame (shell.css) and never scrolls;
+ * each side scrolls inside itself when it has to. On a narrow screen the
+ * sheet is a bar under the squad and "Today" opens over the lobby. Its parts
+ * have their own files: lobby-sheet.css, lobby-today.css, lobby-looks.css and
+ * lobby-taunts.css. The squad
+ * itself is squad.css; tokens and shared parts live in index.css.
+ * ========================================================================== */
+
+.lb {
+	--lb-pad: var(--rn-frame-gutter);
+	--lb-left: clamp(264px, 21vw, 330px);
+	--lb-right: clamp(316px, 25vw, 388px);
+	/* The boards the squad stands on, measured from the bottom. */
+	--lb-deck: clamp(200px, 31%, 270px);
+	position: relative;
+	height: 100%;
+	overflow: hidden;
+	background: #1a1512;
+	isolation: isolate;
+}
+
+/* ---------- The view: the site behind, the deck in front ---------- */
+
+/* --lb-px and --lb-py run from -1 to 1 with the pointer (use-parallax.ts):
+ * the background slides a little against it and the deck a little with it,
+ * so the view has depth. The background is a touch larger than the frame,
+ * so its edge never shows. */
+.lb__backdrop {
+	position: absolute;
+	inset: -14px -22px;
+	z-index: 0;
+	translate: calc(var(--lb-px, 0) * -16px) calc(var(--lb-py, 0) * -8px);
+	animation: lb-backdrop-in 700ms ease-out backwards;
+}
+
+/* Dust in the lamp light, drifting up and across: the lobby is never still. */
+.lb__dust {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+	background:
+		radial-gradient(
+			2px 2px at 12% 78%,
+			rgba(255, 226, 180, 0.7),
+			transparent 60%
+		),
+		radial-gradient(
+			2px 2px at 31% 42%,
+			rgba(255, 226, 180, 0.5),
+			transparent 60%
+		),
+		radial-gradient(
+			3px 3px at 47% 66%,
+			rgba(255, 226, 180, 0.45),
+			transparent 60%
+		),
+		radial-gradient(
+			2px 2px at 58% 28%,
+			rgba(255, 226, 180, 0.6),
+			transparent 60%
+		),
+		radial-gradient(
+			2px 2px at 69% 58%,
+			rgba(255, 226, 180, 0.5),
+			transparent 60%
+		),
+		radial-gradient(
+			3px 3px at 83% 36%,
+			rgba(255, 226, 180, 0.4),
+			transparent 60%
+		),
+		radial-gradient(
+			2px 2px at 91% 72%,
+			rgba(255, 226, 180, 0.6),
+			transparent 60%
+		);
+	background-size: 100% 100%;
+	translate: calc(var(--lb-px, 0) * 10px) calc(var(--lb-py, 0) * 6px);
+	animation: lb-dust 26s linear infinite;
+}
+
+@keyframes lb-dust {
+	from {
+		background-position:
+			0 0,
+			0 0,
+			0 0,
+			0 0,
+			0 0,
+			0 0,
+			0 0;
+		opacity: 0.2;
+	}
+
+	50% {
+		opacity: 0.9;
+	}
+
+	to {
+		background-position:
+			40px -120px,
+			-30px -160px,
+			50px -90px,
+			-40px -140px,
+			30px -110px,
+			-50px -150px,
+			20px -130px;
+		opacity: 0.2;
+	}
+}
+
+.lb__backdrop img {
+	object-fit: cover;
+}
+
+/* The mission's real map, live in 3D (lobby/map-scene.ts), over its photo.
+ * It fades in on its first frame and dips to black between camera shots. */
+.lb__map {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	transition: opacity 650ms ease;
+}
+
+.lb__map[data-state="on"][data-visible="true"] {
+	opacity: 1;
+}
+
+.lb__backdrop:has(.lb__map[data-state="on"]) {
+	background: #120c08;
+}
+
+.lb__backdrop:has(.lb__map[data-state="on"]) img {
+	opacity: 0;
+	transition: opacity 900ms ease 400ms;
+}
+
+/* Dusk over the map, so the tan plates and the green button stay the
+ * brightest things on screen: darker under the top bar, at the sides where
+ * the panels stand, and down where the deck begins. */
+.lb__backdrop::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background:
+		linear-gradient(
+			90deg,
+			rgba(23, 16, 12, 0.82) 0%,
+			rgba(23, 16, 12, 0.12) 30%,
+			rgba(23, 16, 12, 0.12) 68%,
+			rgba(23, 16, 12, 0.85) 100%
+		),
+		linear-gradient(
+			180deg,
+			rgba(23, 16, 12, 0.5) 0%,
+			rgba(196, 92, 34, 0.1) 24%,
+			rgba(120, 50, 20, 0.14) 60%,
+			rgba(20, 12, 8, 0.86) 100%
+		);
+}
+
+@keyframes lb-backdrop-in {
+	from {
+		opacity: 0;
+		scale: 1.03;
+	}
+}
+
+/* The deck: the same boards as the squad room's floor, from wall to wall,
+ * with a worn lip where it ends. */
+.sq__floor.lb__deck {
+	right: -24px;
+	left: -24px;
+	z-index: 1;
+	height: var(--lb-deck);
+	box-shadow:
+		inset 0 4px 0 #6a4430,
+		inset 0 5px 0 rgba(255, 226, 190, 0.28),
+		0 -4px 0 rgba(0, 0, 0, 0.45),
+		0 -22px 30px rgba(12, 7, 4, 0.5);
+	translate: calc(var(--lb-px, 0) * 8px) 0;
+}
+
+/* ---------- The squad ---------- */
+
+.lb-squad {
+	position: absolute;
+	inset: 0 calc(var(--lb-right) + var(--lb-pad) * 2) 0
+		calc(var(--lb-left) + var(--lb-pad) * 2);
+	z-index: 2;
+}
+
+/* The party line, over the squad's heads. */
+.lb-squad__head {
+	position: absolute;
+	top: 18px;
+	left: 50%;
+	z-index: 4;
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	width: max-content;
+	max-width: 100%;
+	padding: 6px 16px;
+	background: var(--rn-stripes), rgba(27, 23, 21, 0.9);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-panel-lift);
+	translate: -50% 0;
+}
+
+/* A button at the end (Leave, or Invite friends in the queue) sits closer
+ * to the edge than the words do. */
+.lb-squad__head:has(.rn-btn) {
+	padding-right: 8px;
+}
+
+.lb-squad__title {
+	display: flex;
+	gap: 10px;
+	align-items: baseline;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.lb-squad__title small {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	color: var(--rn-muted);
+}
+
+/* The lineup takes the whole height: the mercs stand on the deck, and the
+ * site shows over their heads instead of the room's wall. */
+.lb-squad .sq--hero,
+.lb-squad .sq--hero .sq__stage,
+.lb-squad .sq--hero .sq__set {
+	height: 100%;
+}
+
+.lb-squad .sq--hero {
+	display: block;
+}
+
+.lb-squad .sq--hero .sq__set {
+	overflow: visible;
+	background: none;
+	border: 0;
+	box-shadow: none;
+}
+
+/* The squad stands on the deck itself: no wall, no floor of its own. */
+.lb-squad .sq__row::before,
+.lb-squad .sq__row::after,
+.lb-squad .sq__floor {
+	display: none;
+}
+
+/* "Searching 1:24": the queue's clock, over the squad. */
+.lb-squad .sq__caption {
+	position: absolute;
+	top: 72px;
+	right: 0;
+	left: 0;
+	z-index: 4;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	color: var(--rn-cream);
+	text-align: center;
+	letter-spacing: 0;
+	text-shadow: 2px 3px 0 #17100c;
+}
+
+/* ---------- The two sides ---------- */
+
+.lb__side {
+	position: absolute;
+	top: var(--lb-pad);
+	bottom: var(--lb-pad);
+	z-index: 3;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	min-height: 0;
+}
+
+.lb__side--orders {
+	left: var(--lb-pad);
+	align-content: start;
+	width: var(--lb-left);
+}
+
+/* The sheet stands on the bottom, by the thumb of the mouse hand, and the
+ * side scrolls when a short window cannot hold it. */
+.lb__side--deploy {
+	right: var(--lb-pad);
+	width: var(--lb-right);
+	padding: 14px 4px 6px;
+	margin: -14px -4px -6px;
+	overflow: hidden auto;
+	scrollbar-width: none;
+}
+
+.lb__today,
+.lb-orders__close {
+	display: none;
+}
+
+/* ---------- Narrow: the sheet is a bar, Today opens over the lobby ---------- */
+
+@media (max-width: 1180px) {
+	.lb {
+		--lb-deck: clamp(200px, 30vh, 250px);
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* No panels stand at the sides here, so the map keeps its full width:
+	 * dusk only under the top bar and down where the deck begins. */
+	.lb__backdrop::after {
+		background: linear-gradient(
+			180deg,
+			rgba(23, 16, 12, 0.5) 0%,
+			rgba(196, 92, 34, 0.1) 24%,
+			rgba(120, 50, 20, 0.14) 60%,
+			rgba(20, 12, 8, 0.86) 100%
+		);
+	}
+
+	/* The deck ends where the sheet begins, under the squad's feet. */
+	.sq__floor.lb__deck {
+		position: relative;
+		inset: auto;
+		grid-area: 1 / 1;
+		align-self: end;
+	}
+
+	.lb-squad {
+		position: relative;
+		inset: auto;
+		grid-area: 1 / 1;
+		min-height: 0;
+	}
+
+	.lb-squad__head {
+		top: 12px;
+		right: 12px;
+		left: auto;
+		translate: none;
+	}
+
+	.lb-squad__title {
+		font-size: 20px;
+	}
+
+	.lb__side--deploy {
+		position: relative;
+		inset: auto;
+		grid-row: 2;
+		width: auto;
+		padding: 0 12px 10px;
+		margin: 0;
+		overflow: visible;
+	}
+
+	/* Today: a button on the lobby, and a panel over it. */
+	.lb__today {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		z-index: 4;
+		display: inline-flex;
+	}
+
+	.lb__side--orders {
+		display: none;
+	}
+
+	.lb[data-orders="true"] .lb__side--orders {
+		inset: 8px;
+		z-index: 9;
+		display: grid;
+		width: auto;
+	}
+}
+
+@media (max-width: 760px) {
+	/* Two rows over the squad's heads: Today and the purse (phone.css), then
+	 * Background and the party line. The Invite plates do the inviting. */
+	.lb-squad__head {
+		top: 50px;
+		right: 12px;
+		left: auto;
+		gap: 8px;
+		padding: 6px 8px 4px 12px;
+		translate: none;
+	}
+
+	.lb-squad__head .pt-bigtag {
+		display: none;
+	}
+
+	/* The ranks behind stand under these buttons on a phone: their name
+	 * tags would only pile up there, so the mercs stand without them. */
+	.lb-squad .sq__row.is-behind .sq__plates {
+		display: none;
+	}
+
+	.lb-squad__title {
+		margin: 0;
+		font-size: 18px;
+	}
+
+	.lb-squad__title small {
+		font-size: 14px;
+	}
+
+	.lb-squad__title small span,
+	.lb-squad__invite {
+		display: none;
+	}
+
+	.lb__today {
+		top: 8px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lb__backdrop,
+	.lb__dust {
+		animation: none;
+	}
+}

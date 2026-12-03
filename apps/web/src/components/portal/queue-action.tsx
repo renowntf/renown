@@ -5,13 +5,19 @@
 // it picked. Then the queue shows how far it got, and at the end a big Join
 // button that opens TF2 on the server holding the party's slots.
 
-import type { PartyStatus, PlaylistState } from "@renown/game-data";
-import { resolveSelection } from "@renown/game-data";
+import type {
+	PartyRejoin,
+	PartyStatus,
+	PlaylistState,
+} from "@renown/game-data";
+import { missionSuggestions, resolveSelection } from "@renown/game-data";
 import { useState } from "react";
-import { toast } from "sonner";
 
+import { entriesPlaylistIds, fleetBusyNote } from "../fleet-busy";
+import { launchGame } from "../launch";
 import {
 	findPickEntry,
+	formatWait,
 	isPartyLeader,
 	partyMembers,
 	pickableIds,
@@ -21,10 +27,12 @@ import {
 	queueStageLines,
 	queueSummary,
 } from "../party-view";
-import { playSound } from "../sound";
 import type { PartyState } from "../use-party";
+import { PingLimitLine } from "./ping-limit-line";
+import { ServerPing } from "./region-ping";
 
 import "../../styles/party.css";
+import "../../styles/party-wants.css";
 
 /** A zero-width space: an invisible place a long word may wrap. */
 const WRAP_HERE = String.fromCodePoint(0x20_0b);
@@ -52,14 +60,19 @@ function QueueStatus({
 		(stage) => stage.id === queue.stage
 	);
 	const address = queue.stage === "ready" ? queue.match?.connectAddress : null;
+	const busyNote =
+		queue.stage === "searching"
+			? fleetBusyNote(status.lobby, entriesPlaylistIds(queue.entryIds), true)
+			: null;
 
 	function launch(connectAddress: string) {
-		playSound("join");
 		setLaunched(connectAddress);
-		toast.success(
-			`Opening TF2 to join ${queue.match?.label || "your party's server"}`
-		);
-		window.location.href = `steam://connect/${connectAddress}`;
+		launchGame({
+			connectAddress,
+			entryTitle: title,
+			label: queue.match?.label || "your party's server",
+			mapId: entry?.mapId,
+		});
 	}
 
 	return (
@@ -75,11 +88,17 @@ function QueueStatus({
 				</p>
 				{/* A name like Ctrl+Alt+Destruction may wrap after each "+". */}
 				<b aria-hidden="true">{lines.title.replaceAll("+", `+${WRAP_HERE}`)}</b>
-				<span aria-hidden="true">{lines.detail}</span>
+				{lines.detail ? <span aria-hidden="true">{lines.detail}</span> : null}
 				{queue.match?.label &&
 				queue.stage !== "searching" &&
 				!lines.title.includes(queue.match.label) ? (
 					<small>{queue.match.label}</small>
+				) : null}
+				{queue.match ? (
+					<ServerPing
+						location={queue.match.location}
+						pingUrl={queue.match.pingUrl}
+					/>
 				) : null}
 				<ol aria-label="Queue stages" className="pt-lamps">
 					{QUEUE_STAGES.map((stage, index) => (
@@ -108,7 +127,6 @@ function QueueStatus({
 					type="button"
 				>
 					{launched === address ? "Launching" : "Join"}
-					<small>{lines.detail}</small>
 				</button>
 			) : null}
 			{address && launched === address ? (
@@ -116,6 +134,18 @@ function QueueStatus({
 					{`Nothing opened? Start Steam, or type "connect ${address}" in the TF2 console.`}
 				</p>
 			) : null}
+
+			{queue.pingBlock ? (
+				<p className="mm-block" data-testid="ping-block" role="note">
+					{queue.pingBlock}
+				</p>
+			) : null}
+			{busyNote ? (
+				<p data-testid="fleet-busy" role="note">
+					{busyNote}
+				</p>
+			) : null}
+			<PingLimitLine enabled />
 
 			<button
 				className="rn-btn rn-btn--sm rn-btn--red"
@@ -125,17 +155,87 @@ function QueueStatus({
 			>
 				{party.busy("queue-leave") ? "Leaving the queue" : "Cancel"}
 			</button>
-			<p>Cancel takes the whole party out of the queue.</p>
 		</div>
 	);
 }
 
+/**
+ * The way back to the team the merc just played with. When a run ends the
+ * server holds a slot for each of its mercs for a few minutes; a merc who
+ * dropped out (a crash, the map change, a look at the website) sees it here.
+ */
+function RejoinCrew({
+	now,
+	playlists,
+	rejoin,
+}: {
+	now: number;
+	playlists: readonly PlaylistState[];
+	rejoin: PartyRejoin;
+}) {
+	const [launched, setLaunched] = useState(false);
+	const left = (Date.parse(rejoin.expiresAt) - now) / 1000;
+	if (!(left > 0)) {
+		return null;
+	}
+	const title =
+		findPickEntry(pickGroups(playlists), rejoin.entryId)?.title ?? null;
+
+	function launch() {
+		setLaunched(true);
+		launchGame({
+			connectAddress: rejoin.connectAddress,
+			entryTitle: title,
+			label: rejoin.label,
+			verb: "rejoin",
+		});
+	}
+
+	return (
+		<>
+			<div className="pt-stage is-ready pt-rejoin">
+				<p className="sr-only" role="status">
+					{`Your team is still on ${rejoin.label}. Your slot is held.`}
+				</p>
+				<b aria-hidden="true">Your team is waiting</b>
+				<span aria-hidden="true">{`Slot held for ${formatWait(left)}`}</span>
+				<small>{title ? `${title} on ${rejoin.label}` : rejoin.label}</small>
+				<ServerPing location={rejoin.location} pingUrl={rejoin.pingUrl} />
+			</div>
+			<button
+				className="rn-btn rn-btn--go rn-btn--xl pt-join"
+				data-testid="rejoin-button"
+				onClick={launch}
+				type="button"
+			>
+				{launched ? "Launching" : "Rejoin your team"}
+			</button>
+			{launched ? (
+				<p>
+					{`Nothing opened? Start Steam, or type "connect ${rejoin.connectAddress}" in the TF2 console.`}
+				</p>
+			) : null}
+		</>
+	);
+}
+
+/** Brings the mission board, the party's picker, into view on its own page. */
+function scrollToBoard() {
+	document
+		.querySelector('[data-testid="mission-board"]')
+		?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 export function QueueAction({
 	now,
+	onPickMissions,
 	party,
 	playlists,
 }: {
 	now: number;
+	/** Opens the mission board, where the party picks. Missing on the board
+	 * itself: the button scrolls to the stamps. */
+	onPickMissions?: () => void;
 	party: PartyState;
 	playlists: readonly PlaylistState[];
 }) {
@@ -154,15 +254,17 @@ export function QueueAction({
 		);
 	}
 	const members = partyMembers(status);
-	const available = pickableIds(pickGroups(playlists));
+	const available = pickableIds(pickGroups(playlists, members.length));
 	const resolved = resolveSelection(
 		party.selection,
 		available,
 		members.map((member) => member.cleared)
 	);
-	const summary = queueSummary(party.selection, resolved, available.length);
+	const summary = queueSummary(party.selection, resolved);
 	const leader = isPartyLeader(status);
 	const starting = party.busy("queue");
+	// Missions the other members suggest, for the leader's button.
+	const suggested = leader ? missionSuggestions(members).length : 0;
 	let small = summary.title;
 	if (!status.open) {
 		small = "The queue opens with the servers";
@@ -172,11 +274,17 @@ export function QueueAction({
 		small = "Joining the queue";
 	}
 	const away = members.filter((member) => member.away && !member.you);
+	const busyNote = status.open
+		? fleetBusyNote(status.lobby, resolved.playlistIds, false)
+		: null;
 
 	return (
 		<div className="pt-queue pl-go" data-testid="play-action">
+			{status.rejoin ? (
+				<RejoinCrew now={now} playlists={playlists} rejoin={status.rejoin} />
+			) : null}
 			<button
-				className={`rn-btn rn-btn--xl ${status.open && leader ? "rn-btn--go" : ""}`}
+				className={`rn-btn rn-btn--xl ${status.open && leader && !status.rejoin ? "rn-btn--go" : ""}`}
 				data-testid="queue-button"
 				disabled={!(status.open && leader) || starting}
 				onClick={() => void party.queue()}
@@ -185,22 +293,27 @@ export function QueueAction({
 				Find a game
 				<small>{small}</small>
 			</button>
-			<p>
-				{summary.detail}
-				{members.length > 1 ? ` · ${members.length} mercs queue together` : ""}
-			</p>
 			{away.length > 0 ? (
 				<p>
 					{away.map((member) => member.displayName).join(", ")}{" "}
-					{away.length === 1 ? "looks" : "look"} away.
+					{away.length === 1 ? "is" : "are"} away
 				</p>
 			) : null}
+			{busyNote ? (
+				<p data-testid="fleet-busy" role="note">
+					{busyNote}
+				</p>
+			) : null}
+			<PingLimitLine enabled />
 			<button
 				className="rn-btn rn-btn--sm"
-				onClick={() => party.openPanel("picker")}
+				onClick={onPickMissions ?? scrollToBoard}
 				type="button"
 			>
-				{leader ? "Pick missions" : "See missions"}
+				{leader ? "Pick missions" : "Suggest missions"}
+				{suggested > 0 ? (
+					<span className="pw-count">{suggested} suggested</span>
+				) : null}
 			</button>
 		</div>
 	);

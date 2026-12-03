@@ -1,0 +1,201 @@
+/* ---------- Bands: one playlist each ---------- */
+
+.jb-bands {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 34px 30px;
+	align-items: start;
+}
+
+.jb-band {
+	--jb-accent: var(--rn-red);
+	display: grid;
+	flex: 0 1 auto;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+	max-width: 100%;
+}
+
+.jb-band[data-accent="blue"] {
+	--jb-accent: var(--rn-blu);
+}
+
+.jb-band[data-accent="gold"] {
+	--jb-accent: var(--rn-gold);
+}
+
+.jb-band[data-accent="green"] {
+	--jb-accent: var(--rn-green);
+}
+
+.jb-band[data-accent="orange"] {
+	--jb-accent: var(--rn-raid);
+}
+
+.jb-band[data-accent="purple"] {
+	--jb-accent: var(--rn-escort);
+}
+
+.jb-band[data-accent="cyan"] {
+	--jb-accent: var(--rn-invasion);
+}
+
+.jb-band[data-accent="haunted"] {
+	--jb-accent: var(--rn-gauntlet-dark);
+}
+
+/* The head: a file divider in the playlist's colour. */
+.jb-band__head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 3px 12px;
+	align-items: center;
+	padding-bottom: 11px;
+	border-bottom: 4px solid var(--jb-accent);
+}
+
+.jb-band__head .rn-coin {
+	grid-row: span 2;
+	width: 46px;
+	height: 46px;
+}
+
+.jb-band__head h3 {
+	display: flex;
+	gap: 9px;
+	align-items: center;
+	align-self: end;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+/* Mercs playing on this playlist, like the count on a TF2 notification. */
+.jb-band__head h3 i {
+	display: grid;
+	place-items: center;
+	min-width: 22px;
+	height: 22px;
+	padding: 2px 5px 0;
+	margin-top: -3px;
+	font-size: 14px;
+	font-style: normal;
+	color: #fff3e2;
+	background: var(--rn-red);
+	border-radius: 11px;
+	box-shadow: var(--rn-drop-2-45);
+}
+
+.jb-band__clock {
+	align-self: start;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.jb-band__clock b {
+	font-family: var(--rn-display);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+	color: var(--jb-accent);
+}
+
+.jb-band[data-accent="red"] .jb-band__clock b {
+	color: #e0635c;
+}
+
+.jb-band[data-accent="blue"] .jb-band__clock b {
+	color: #8db4cd;
+}
+
+.jb-band[data-accent="orange"] .jb-band__clock b {
+	color: var(--rn-raid-light);
+}
+
+.jb-band[data-accent="purple"] .jb-band__clock b {
+	color: var(--rn-escort-light);
+}
+
+.jb-band[data-accent="cyan"] .jb-band__clock b {
+	color: var(--rn-invasion-light);
+}
+
+.jb-band[data-accent="haunted"] .jb-band__clock b {
+	color: var(--rn-gauntlet-light);
+}
+
+.jb-band__meta {
+	display: flex;
+	flex-wrap: wrap;
+	grid-column: 1 / -1;
+	gap: 5px 6px;
+	align-items: center;
+	min-height: 24px;
+	margin-top: 6px;
+}
+
+.jb-band__meta .rn-tag {
+	padding: 4px 8px 2px;
+	font-size: 14px;
+	background: #14110f;
+}
+
+.jb-band__meta .rn-tag--gold {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+.jb-band__tally {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	margin: 0 0 0 auto;
+}
+
+.jb-band__tally span {
+	display: flex;
+	gap: 4px;
+}
+
+.jb-band__tally i {
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	background: rgba(243, 233, 207, 0.08);
+	border: 2px solid var(--rn-tan-dark);
+	border-radius: 3px;
+}
+
+.jb-band__tally i.is-done {
+	color: #fff9e6;
+	background: var(--rn-green);
+	border-color: var(--rn-green-dark);
+}
+
+.jb-band__tally svg {
+	width: 13px;
+	height: 13px;
+	fill: currentColor;
+}
+
+.jb-band__tally b {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.jb-band__tally.is-all b {
+	color: #b5d77a;
+}

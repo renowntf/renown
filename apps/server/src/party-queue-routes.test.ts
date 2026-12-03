@@ -1,0 +1,122 @@
+import { describe, expect, setSystemTime, test } from "bun:test";
+
+import {
+	database,
+	heartbeat,
+	leader,
+	MEMBER_AWAY_MS,
+	partyUp,
+	post,
+	second,
+	signIn,
+	status,
+	testEnv,
+	third,
+	usePartyRoutes,
+} from "./party-routes-harness";
+
+usePartyRoutes();
+
+describe("The party queue", () => {
+	test("a party gets slots on one server, and any member can cancel", async () => {
+		database.seed("renown_server_heartbeats", [
+			heartbeat({ players: 5, serverId: "teufort-01" }),
+			heartbeat({
+				connectAddress: "203.0.113.6:27015",
+				players: 3,
+				serverId: "expeditions-01",
+			}),
+		]);
+		await partyUp(second, third);
+		const queued = await post("/queue");
+		expect(queued.response.status).toBe(200);
+		// The fuller server has one slot, so the party of three goes to the other.
+		expect(queued.data.queue).toMatchObject({
+			entryIds: [],
+			match: {
+				connectAddress: "203.0.113.6:27015",
+				serverId: "expeditions-01",
+			},
+			position: 0,
+			stage: "ready",
+		});
+		for (const merc of [second, third]) {
+			signIn(merc);
+			expect((await status()).queue?.match?.serverId).toBe("expeditions-01");
+		}
+		expect(
+			database
+				.documents("renown_queue_tickets")
+				.map((ticket) => (ticket.match as { serverId: string }).serverId)
+		).toEqual(["expeditions-01", "expeditions-01", "expeditions-01"]);
+
+		signIn(third);
+		expect((await post("/queue/leave")).data.queue).toBeNull();
+		expect(database.documents("renown_queue_tickets")).toHaveLength(0);
+		signIn(leader);
+		expect((await status()).queue).toBeNull();
+	});
+
+	test("a party too big for the open slots waits in line", async () => {
+		database.seed("renown_server_heartbeats", [heartbeat({ players: 4 })]);
+		await partyUp(second, third);
+		const queued = await post("/queue");
+		expect(queued.data.queue).toMatchObject({
+			match: null,
+			position: 1,
+			stage: "searching",
+		});
+		expect(
+			queued.data.lobby.playlists.find(
+				(entry) => entry.playlistId === "missions"
+			)
+		).toMatchObject({ openSlots: 2, queued: 3 });
+	});
+
+	test("the queue stops when the party changes", async () => {
+		database.seed("renown_server_heartbeats", [heartbeat({ players: 4 })]);
+		const code = await partyUp(second);
+		await post("/queue");
+		expect(database.documents("renown_queue_tickets")).toHaveLength(2);
+
+		signIn(third);
+		await post("/join", { code });
+		expect(database.documents("renown_queue_tickets")).toHaveLength(0);
+
+		signIn(leader);
+		await post("/queue");
+		expect(database.documents("renown_queue_tickets")).toHaveLength(3);
+		signIn(second);
+		await post("/leave");
+		expect(database.documents("renown_queue_tickets")).toHaveLength(0);
+	});
+
+	test("everyone has to be here to start, and nobody queues before the servers open", async () => {
+		database.seed("renown_server_heartbeats", [heartbeat({ players: 1 })]);
+		await partyUp(second);
+		setSystemTime(new Date(Date.now() + MEMBER_AWAY_MS + 1000));
+		const away = await post("/queue");
+		expect(away.response.status).toBe(409);
+		expect(away.error).toContain("Example Merc 2 is away");
+
+		setSystemTime();
+		testEnv.RENOWN_PLAY = "closed";
+		signIn(second);
+		const closed = await status();
+		expect(closed.open).toBe(false);
+		expect(closed.party?.members).toHaveLength(2);
+		signIn(leader);
+		expect((await post("/queue")).response.status).toBe(403);
+		expect(database.documents("renown_queue_tickets")).toHaveLength(0);
+		// An admin can still go in to test.
+		signIn(leader, "admin");
+		expect((await status()).open).toBe(true);
+	});
+
+	test("without a server to wait for the queue says so", async () => {
+		signIn(leader);
+		const none = await post("/queue");
+		expect(none.response.status).toBe(409);
+		expect(none.error).toBe("No server is running these missions right now");
+	});
+});

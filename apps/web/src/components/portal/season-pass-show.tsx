@@ -1,0 +1,115 @@
+// The season pass sheet's headline reward: the level 50 items worn on a
+// profile card, listed beside it with a claim button once earned.
+
+import type { BattlePassDefinition, BattlePassReward } from "@renown/game-data";
+import { BATTLE_PASS_LEVELS } from "@renown/game-data";
+
+import { ProfileCard } from "../cosmetics/profile-card";
+import {
+	type CardLook,
+	PROFILE_EFFECT_IDS,
+	type ProfileEffectId,
+} from "../cosmetics/types";
+import { BATTLE_PASS_KIND_NAMES, type RewardState } from "../season-pass-view";
+import { knownFrame, PassRewardArt } from "./pass-reward-art";
+import { RewardName } from "./season-pass-item";
+
+function isProfileEffect(look: string | undefined): look is ProfileEffectId {
+	return !!look && (PROFILE_EFFECT_IDS as readonly string[]).includes(look);
+}
+
+/** A card look wearing the headline items, for the showcase. */
+function headlineLook(
+	headline: readonly BattlePassReward[],
+	displayName: string,
+	banner: string
+): CardLook {
+	const look: CardLook = { banner, displayName };
+	for (const reward of headline) {
+		if (reward.kind === "frame") {
+			look.frame = knownFrame(reward.look);
+		} else if (
+			reward.kind === "profileEffect" &&
+			isProfileEffect(reward.look)
+		) {
+			look.profileEffect = reward.look;
+		} else if (reward.kind === "paint" && reward.colors?.[0]) {
+			look.nameColor = reward.colors[0];
+		} else if (reward.kind === "title") {
+			look.title = reward.label;
+		}
+	}
+	return look;
+}
+
+export function HeadlineShow({
+	busy,
+	displayName,
+	headline,
+	headlineState,
+	onClaim,
+	pass,
+	playEffect,
+	seasonOver,
+}: {
+	busy: boolean;
+	displayName: string;
+	headline: readonly BattlePassReward[];
+	headlineState: RewardState;
+	onClaim: () => void;
+	pass: BattlePassDefinition;
+	playEffect: boolean;
+	seasonOver: boolean;
+}) {
+	return (
+		<section aria-label="Headline reward" className="bp-show">
+			<div className="bp-show__card">
+				<ProfileCard
+					look={headlineLook(headline, displayName, pass.art.background)}
+					playEffect={playEffect}
+					size="card"
+				/>
+			</div>
+			<div className="bp-show__text">
+				<p className="bp-show__kicker">
+					Level {BATTLE_PASS_LEVELS} · Headline reward
+				</p>
+				<h3>Finish the season in style</h3>
+				<ul>
+					{headline.map((reward) => (
+						<li key={reward.id}>
+							<PassRewardArt
+								background={pass.art.background}
+								reward={reward}
+								size={44}
+							/>
+							<span>
+								<RewardName reward={reward} seasonOver={seasonOver} />
+								<small>
+									{BATTLE_PASS_KIND_NAMES[reward.kind]} · {reward.detail}
+								</small>
+							</span>
+						</li>
+					))}
+				</ul>
+				{headlineState === "earned" ? (
+					<button
+						className="rn-btn rn-btn--go rn-btn--sm"
+						data-sound="none"
+						disabled={busy}
+						onClick={onClaim}
+						type="button"
+					>
+						Claim the headline reward
+					</button>
+				) : (
+					<p className="bp-show__state">
+						{headlineState === "claimed"
+							? "Yours. It turns Vintage when the season ends."
+							: `Free for every merc who reaches level ${BATTLE_PASS_LEVELS}.`}
+					</p>
+				)}
+			</div>
+		</section>
+	);
+}

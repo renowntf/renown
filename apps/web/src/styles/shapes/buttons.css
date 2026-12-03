@@ -1,0 +1,25 @@
+/* ---------- Buttons, the name chip, backpack cells ---------- */
+
+.rn-btn,
+.rn-picks button {
+	border-radius: 7px;
+}
+
+.rn-btn--xl {
+	border-radius: 11px;
+}
+
+/* The account chip is a pill, round at both ends around the round avatar. */
+.rn-chip {
+	padding: 4px 18px 4px 4px;
+	border-radius: 999px;
+}
+
+.rn-chip__face,
+.rn-chip__face img:not(.rn-chip__badge) {
+	border-radius: 50%;
+}
+
+.bp-cell {
+	border-radius: 11px;
+}

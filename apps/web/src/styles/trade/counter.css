@@ -1,0 +1,226 @@
+/* ---------- The counter ---------- */
+
+.td {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 24px;
+}
+
+.td-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 22px;
+	align-items: center;
+}
+
+.td-head h2 {
+	margin-bottom: 0;
+}
+
+.td-head__note {
+	max-width: 400px;
+	margin: 0 0 0 auto;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+.td-body {
+	display: grid;
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+	gap: 34px;
+	align-items: start;
+}
+
+.td-shelf {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	padding: 18px;
+}
+
+.td-shelf h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.td-shelf__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+	gap: 7px;
+}
+
+.td-shelf__hint {
+	margin: 0;
+	font-size: 12px;
+	color: var(--rn-muted);
+}
+
+.td-shelf__none {
+	color: var(--rn-cream);
+}
+
+.td-counter {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+}
+
+.td-sides {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	gap: 10px;
+	align-items: center;
+}
+
+.rn-coin.td-swap {
+	z-index: 2;
+	width: 46px;
+	height: 46px;
+	margin: 0 -18px;
+	rotate: 90deg;
+}
+
+/* A tray: one side of the trade. */
+.td-tray {
+	--tray: var(--rn-red);
+	--tray-hi: #d95c50;
+	--tray-low: var(--rn-red-dark);
+	overflow: hidden;
+	background: #211c19;
+	border: 3px solid var(--tray-low);
+	border-radius: 16px;
+	box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5);
+	transition: border-color 200ms;
+}
+
+.td-tray--blu {
+	--tray: var(--rn-blu);
+	--tray-hi: #7aa5c0;
+	--tray-low: var(--rn-blu-dark);
+}
+
+.td-tray.is-ready {
+	--tray: var(--rn-green);
+	--tray-hi: #93bd50;
+	--tray-low: var(--rn-green-dark);
+}
+
+.td-tray.is-confirmed {
+	--tray: var(--rn-gold);
+	--tray-hi: #f6d264;
+	--tray-low: var(--rn-gold-dark);
+}
+
+.td-tray > header {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 8px 12px 8px 8px;
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: linear-gradient(var(--tray-hi), var(--tray) 50%, var(--tray-low));
+	transition: background 200ms;
+}
+
+.td-tray.is-confirmed > header {
+	color: var(--rn-ink);
+	text-shadow: none;
+}
+
+.td-tray.is-away > header {
+	filter: saturate(0.45) brightness(0.8);
+}
+
+.td-tray .tr-face {
+	width: 38px;
+	height: 38px;
+	border-radius: 9px;
+}
+
+.td-tray .tr-face b {
+	font-size: 22px;
+}
+
+.td-tray > header p {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+.td-tray > header b {
+	display: block;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.td-tray > header small {
+	display: block;
+	margin-top: 3px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+	opacity: 0.9;
+}
+
+.td-tray__state,
+.td-tray__count {
+	flex: none;
+	padding: 6px 10px 3px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-shadow: none;
+	background: rgba(0, 0, 0, 0.28);
+	border-radius: 999px;
+}
+
+.td-tray.is-ready .td-tray__state {
+	color: var(--rn-green-dark);
+	background: #fff9e6;
+}
+
+.td-tray.is-confirmed .td-tray__state {
+	color: #fff3e2;
+	background: var(--rn-ink);
+}
+
+.td-tray__cells {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+	padding: 10px;
+}
+
+.td-tray.is-away .td-tray__cells {
+	opacity: 0.55;
+}
+
+/* The other merc just changed their side. */
+.td-tray.is-changed {
+	animation: td-changed 600ms steps(2, jump-none) 3;
+}
+
+@keyframes td-changed {
+	50% {
+		border-color: var(--rn-gold);
+		box-shadow:
+			0 0 0 4px var(--rn-gold),
+			0 5px 0 rgba(0, 0, 0, 0.5);
+	}
+}

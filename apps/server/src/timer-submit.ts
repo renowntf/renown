@@ -1,0 +1,328 @@
+import {
+	judgeTimedRun,
+	mergeBestSegments,
+	TIMER_ALL_TIME,
+	type TimedRunSubmission,
+	type TimerFeedKind,
+	type TimerJudgement,
+	type TimerOutcome,
+	type TimerSubmitAnswer,
+	timedRunFinishers,
+	timerCategoriesForSquad,
+	timerSizeCategory,
+} from "@renown/game-data";
+import type { Db } from "mongodb";
+
+import { isDuplicateKey } from "./lib/mongo-once";
+import { placeOnBoard, readBoardTop, squadOf } from "./timer-boards";
+import {
+	type Held,
+	heldBy,
+	pbId,
+	type StoredSquadMember,
+	type StoredTimedRun,
+	type StoredTimerFeed,
+	type StoredTimerPb,
+	TIMED_RUNS,
+	TIMER_FEED,
+	TIMER_PBS,
+	type TimerBoardKey,
+} from "./timer-store";
+
+// Submitting a run: store it once, judge it for every merc in from the start
+// on every board it counts on, keep their personal bests and the records feed.
+
+function displayNameOf(merc: { displayName: string; steamId: string }) {
+	return (
+		merc.displayName.trim().slice(0, 64) || `Steam ${merc.steamId.slice(-6)}`
+	);
+}
+
+/**
+ * Writes a faster personal best. A slower or equal time never replaces a
+ * stored one, even when two runs are written at once. False when a faster
+ * time was already there.
+ */
+async function writePersonalBest(
+	db: Db,
+	existing: StoredTimerPb | null,
+	doc: StoredTimerPb
+): Promise<boolean> {
+	const collection = db.collection<StoredTimerPb>(TIMER_PBS);
+	const { _id, firstSeenAt: _firstSeenAt, ...fields } = doc;
+	if (!existing) {
+		try {
+			await collection.insertOne(doc);
+			return true;
+		} catch (error) {
+			if (!isDuplicateKey(error)) {
+				throw error;
+			}
+		}
+	}
+	const result = await collection.updateOne(
+		{ _id, timeMs: { $gt: doc.timeMs } },
+		{ $set: fields }
+	);
+	return result.matchedCount > 0;
+}
+
+/** "all" and the season, the periods every run counts in. */
+function periods(seasonId: string): string[] {
+	return seasonId === TIMER_ALL_TIME
+		? [TIMER_ALL_TIME]
+		: [TIMER_ALL_TIME, seasonId];
+}
+
+interface JudgedBoard {
+	board: TimerBoardKey;
+	outcomes: TimerOutcome[];
+	/** What the run means for the board itself: a record or not. */
+	record: TimerJudgement;
+}
+
+/**
+ * One merc's finish on one board: judged against their personal best and
+ * the record read before the run was written, and kept when it is faster.
+ * Answers the run the merc holds on the board afterwards.
+ */
+async function judgeMerc(
+	db: Db,
+	run: StoredTimedRun,
+	board: TimerBoardKey,
+	merc: StoredSquadMember,
+	recordMs: number | null,
+	now: Date
+): Promise<{ held: Held; judgement: TimerJudgement; steamId: string }> {
+	const pbs = db.collection<StoredTimerPb>(TIMER_PBS);
+	const _id = pbId(merc.steamId, board);
+	const existing = await pbs.findOne({ _id });
+	const judgement = judgeTimedRun(run.timeMs, {
+		personalBestMs: existing?.timeMs ?? null,
+		recordMs,
+	});
+	const bestSegmentsMs = mergeBestSegments(
+		existing?.bestSegmentsMs,
+		run.splitsMs
+	);
+	if (
+		judgement.improvedPersonalBest &&
+		(await writePersonalBest(db, existing, {
+			_id,
+			bestSegmentsMs,
+			category: board.category,
+			displayName: merc.displayName,
+			finishedAt: run.finishedAt,
+			firstSeenAt: now,
+			mapId: run.mapId,
+			missionId: run.missionId,
+			period: board.period,
+			runId: run._id,
+			splitsMs: run.splitsMs,
+			steamId: merc.steamId,
+			timeMs: run.timeMs,
+			track: run.track,
+			updatedAt: now,
+		}))
+	) {
+		return {
+			held: heldBy({ ...run, runId: run._id }),
+			judgement,
+			steamId: merc.steamId,
+		};
+	}
+	// Not a personal best, but its waves still count for the best segments.
+	const current = await pbs.findOneAndUpdate(
+		{ _id },
+		{ $set: { bestSegmentsMs, displayName: merc.displayName, updatedAt: now } },
+		{ returnDocument: "after" }
+	);
+	const kept = current ?? existing;
+	return {
+		held: kept ? heldBy(kept) : heldBy({ ...run, runId: run._id }),
+		judgement,
+		steamId: merc.steamId,
+	};
+}
+
+/** Judges a run for every merc in from the start on one board. */
+async function judgeBoard(
+	db: Db,
+	run: StoredTimedRun,
+	board: TimerBoardKey,
+	now: Date
+): Promise<JudgedBoard> {
+	// The record is read once, before any merc of this run is written, so
+	// every merc of the run is judged against the same time.
+	const top = await readBoardTop(db, board);
+	const recordMs = top?.timeMs ?? null;
+	const finishers = timedRunFinishers(run);
+	const judged = await Promise.all(
+		finishers.map((merc) => judgeMerc(db, run, board, merc, recordMs, now))
+	);
+	const outcomes = await Promise.all(
+		judged.map(async ({ held, judgement, steamId }) => {
+			const standing = await placeOnBoard(db, board, held);
+			return {
+				...judgement,
+				category: board.category,
+				finishers: standing.finishers,
+				period: board.period,
+				place: standing.place,
+				steamId,
+			};
+		})
+	);
+	return {
+		board,
+		outcomes,
+		record: judgeTimedRun(run.timeMs, { personalBestMs: null, recordMs }),
+	};
+}
+
+/** The feed entry a run earns on one board, if any. */
+function feedKind(
+	judged: JudgedBoard,
+	all: readonly JudgedBoard[]
+): TimerFeedKind | null {
+	if (!judged.record.record) {
+		return null;
+	}
+	if (judged.board.period === TIMER_ALL_TIME) {
+		return "record";
+	}
+	// A season record that is also the all-time record shows as the record.
+	const allTime = all.find(
+		(entry) =>
+			entry.board.category === judged.board.category &&
+			entry.board.period === TIMER_ALL_TIME
+	);
+	return allTime?.record.record ? null : "season-record";
+}
+
+/** Puts the records a run set on the feed, once per run and board. */
+async function writeFeed(
+	db: Db,
+	run: StoredTimedRun,
+	judged: readonly JudgedBoard[],
+	now: Date
+): Promise<void> {
+	const feed = db.collection<StoredTimerFeed>(TIMER_FEED);
+	const squad = squadOf(run);
+	await Promise.all(
+		judged.map(async (entry) => {
+			const kind = feedKind(entry, judged);
+			if (!kind) {
+				return;
+			}
+			try {
+				await feed.insertOne({
+					_id: `${run._id}:${entry.board.category}:${entry.board.period}`,
+					category: entry.board.category,
+					createdAt: now,
+					finishedAt: run.finishedAt,
+					gainMs: entry.record.recordGainMs,
+					kind,
+					missionId: run.missionId,
+					period: entry.board.period,
+					runId: run._id,
+					squad,
+					timeMs: run.timeMs,
+					track: run.track,
+				});
+			} catch (error) {
+				if (!isDuplicateKey(error)) {
+					throw error;
+				}
+			}
+		})
+	);
+}
+
+export interface SubmitResult {
+	answer: TimerSubmitAnswer;
+	repeat: boolean;
+}
+
+function storedAnswer(run: StoredTimedRun): SubmitResult {
+	return {
+		answer: { accepted: true, outcomes: run.outcomes ?? [], runId: run._id },
+		repeat: true,
+	};
+}
+
+/**
+ * Stores a run, judges it for every merc in from the start on every board it
+ * counts on, and keeps their personal bests and the records feed. A run that
+ * is already stored answers what it answered the first time.
+ */
+export async function submitTimedRun(
+	db: Db,
+	run: TimedRunSubmission,
+	seasonId: string,
+	now: Date
+): Promise<SubmitResult> {
+	const id = `${run.serverId}:${run.runId}`;
+	const runs = db.collection<StoredTimedRun>(TIMED_RUNS);
+	const known = await runs.findOne({ _id: id });
+	if (known) {
+		return storedAnswer(known);
+	}
+	const finishers = timedRunFinishers(run);
+	const finishedAt = new Date(run.finishedAt).toISOString();
+	const squad: StoredSquadMember[] = run.squad.map((merc) => ({
+		className: merc.className,
+		displayName: displayNameOf(merc),
+		fromStart: merc.fromStart,
+		steamId: merc.steamId,
+	}));
+	const stored: StoredTimedRun = {
+		_id: id,
+		category: timerSizeCategory(finishers.length),
+		finishedAt,
+		...(run.lowestTeamSize ? { lowestTeamSize: run.lowestTeamSize } : {}),
+		mapId: run.mapId,
+		missionId: run.missionId,
+		outcomes: null,
+		receivedAt: now,
+		seasonId,
+		serverId: run.serverId,
+		serverRunId: run.runId,
+		splitsMs: [...run.splitsMs],
+		squad,
+		startWave: run.startWave,
+		timeMs: run.durationMs,
+		track: run.track,
+	};
+	try {
+		await runs.insertOne(stored);
+	} catch (error) {
+		if (!isDuplicateKey(error)) {
+			throw error;
+		}
+		const raced = await runs.findOne({ _id: id });
+		if (raced) {
+			return storedAnswer(raced);
+		}
+		throw error;
+	}
+
+	const boards = timerCategoriesForSquad(finishers.length).flatMap((category) =>
+		periods(seasonId).map(
+			(period): TimerBoardKey => ({
+				category,
+				missionId: run.missionId,
+				period,
+				track: run.track,
+			})
+		)
+	);
+	// Each board has its own personal bests, so the boards are judged at once.
+	const judged = await Promise.all(
+		boards.map((board) => judgeBoard(db, stored, board, now))
+	);
+	await writeFeed(db, stored, judged, now);
+	const outcomes = judged.flatMap((entry) => entry.outcomes);
+	await runs.updateOne({ _id: id }, { $set: { outcomes } });
+	return { answer: { accepted: true, outcomes, runId: id }, repeat: false };
+}

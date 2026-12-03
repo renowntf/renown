@@ -1,0 +1,88 @@
+/* ---------- The page ---------- */
+
+#nd-page {
+	gap: 18px;
+}
+
+#nd-page > h1 {
+	margin-top: 4px;
+	font-family: var(--rn-display);
+	font-size: clamp(38px, 4.4vw, 52px);
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 3px 4px 0 #17100c;
+}
+
+/* The description: the lede under the title. */
+#nd-page > h1 + p {
+	max-width: 720px;
+	font-size: 16px;
+	line-height: 1.6;
+	color: #d8ceb6;
+}
+
+/* Breadcrumb as the orange eyebrow. */
+#nd-page > div:first-child:not(.prose, .grid, .border-b) {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+#nd-page > div:first-child:not(.prose, .grid, .border-b) a {
+	color: var(--rn-orange);
+}
+
+/* The tool row under the description (copy as Markdown, open in). */
+#nd-page > div.border-b {
+	border-bottom: 2px solid var(--rn-line);
+}
+
+#nd-page > div.border-b button,
+#nd-page > div.border-b > a {
+	gap: 7px;
+	padding: 8px 12px 6px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-weight: 400;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 55%, var(--rn-tan-dark));
+	border: 0;
+	border-radius: 2px;
+	box-shadow: var(--rn-bevel), 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+#nd-page > div.border-b button:hover,
+#nd-page > div.border-b > a:hover {
+	color: var(--rn-ink);
+	filter: brightness(1.08);
+}
+
+/* Previous and next: tan plates at the foot of the page. */
+#nd-page a[class*="col-span-full"][class*="rounded-lg"] {
+	color: var(--rn-ink);
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	border: 0;
+	border-radius: 2px;
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+#nd-page a[class*="col-span-full"][class*="rounded-lg"]:hover {
+	color: var(--rn-ink);
+	filter: brightness(1.06);
+}
+
+#nd-page a[class*="col-span-full"][class*="rounded-lg"] > div {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+#nd-page a[class*="col-span-full"][class*="rounded-lg"] > p {
+	color: var(--rn-ink-soft);
+}

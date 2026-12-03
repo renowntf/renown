@@ -1,0 +1,23 @@
+/* ==========================================================================
+ * Stats > Leaderboards as a fixed screen (components/portal/stats-view.tsx).
+ *
+ * On a window at least 1000px wide and 620px tall the sub-page does not
+ * scroll. The sub-tabs stay on top. Under them the leaderboard panel (the
+ * picker and the search, the podium, the ranks from fourth) and, to its
+ * right, the live numbers over the latest runs fill the frame. Only the two
+ * lists scroll, inside their panels, so nothing slides under the title strip.
+ * Smaller windows, and the other three sub-pages, keep the stacked page that
+ * scrolls (styles/views.css).
+ *
+ * Everything hangs off .sv-fixed, which only the Leaderboards sub-page
+ * renders, so no other screen is touched. Each rule carries that class to
+ * win over the shared one wherever this file lands in the bundle.
+ * ========================================================================== */
+
+/* The sections, in cascade order (one partial each in stats-screen/). */
+@import "./stats-screen/frame.css";
+@import "./stats-screen/picker-and-board.css";
+@import "./stats-screen/slim-rows.css";
+@import "./stats-screen/podium.css";
+@import "./stats-screen/short-panel.css";
+@import "./stats-screen/right-panel.css";

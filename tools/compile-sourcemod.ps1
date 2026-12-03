@@ -48,7 +48,16 @@ $navMeshText = $navMeshText.Replace("view_as<NavPathCostFunctor>(GetNativeFuncti
 $navMeshText = $navMeshText.Replace("return g_TerrorNavMeshNavMaxViewDistance;", "return view_as<int>(g_TerrorNavMeshNavMaxViewDistance);")
 [IO.File]::WriteAllText($navMeshSource, $navMeshText, [Text.UTF8Encoding]::new($false))
 
-$includeArgs = @("-i", $stockInclude, "-i", $includeRoot, "-i", $sourceRoot, "-i", $trailsInclude, "-i", $dropWeaponRoot, "-i", $navMeshIncludeRoot)
+# Attack on Teufort, the game mode on normal maps, is its own project that
+# anyone can host. Renown builds the AOT commit tools/aot.lock.json pins,
+# unchanged, and uses it through AOT's include/aot.inc.
+$aotRoot = & bun (Join-Path $PSScriptRoot "aot-source.ts") | Select-Object -Last 1
+if ($LASTEXITCODE -ne 0 -or -not $aotRoot) {
+  throw "Attack on Teufort could not be fetched (bun tools/aot-source.ts)"
+}
+$aotSourceRoot = Join-Path $aotRoot "addons/sourcemod/scripting"
+
+$includeArgs = @("-i", $stockInclude, "-i", $includeRoot, "-i", (Join-Path $aotSourceRoot "include"), "-i", $sourceRoot, "-i", $trailsInclude, "-i", $dropWeaponRoot, "-i", $navMeshIncludeRoot)
 
 function Compile-Plugin([string]$name, [string]$source) {
   $output = Join-Path $pluginRoot $name
@@ -59,8 +68,8 @@ function Compile-Plugin([string]$name, [string]$source) {
   }
 }
 
+Compile-Plugin "aot.smx" (Join-Path $aotSourceRoot "aot.sp")
 Compile-Plugin "renown.smx" (Join-Path $sourceRoot "renown.sp")
-Compile-Plugin "Stripper.smx" (Join-Path $sourceRoot "third_party/stripper/Stripper.sp")
 Compile-Plugin "navmesh.smx" $navMeshSource
 Compile-Plugin "ghostmode.smx" (Join-Path $sourceRoot "third_party/ghostmode/ghostmode.sp")
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")

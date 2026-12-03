@@ -1,0 +1,163 @@
+/* ---------- Gift slots: what came out of the crate ---------- */
+
+.bd-slots {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 12px;
+	padding: 0;
+	margin: 6px 0 0;
+	list-style: none;
+}
+
+.bd-slots--row {
+	grid-template-columns: repeat(2, minmax(150px, 220px));
+}
+
+.bd-slot {
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+	padding: 14px 12px 12px;
+	text-align: center;
+	background: var(--rn-stripes), linear-gradient(#2c2622, #1e1a17);
+	border-radius: 6px;
+	box-shadow:
+		inset 0 0 0 1px rgba(235, 226, 202, 0.12),
+		var(--rn-drop-3-40);
+	animation: bd-land 520ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+	animation-delay: var(--d, 0s);
+}
+
+.bd-crate .bd-slot {
+	animation-delay: calc(var(--d, 0s) + 0.9s);
+}
+
+@keyframes bd-land {
+	from {
+		opacity: 0;
+		transform: translateY(18px) scale(0.85);
+	}
+}
+
+.bd-slot b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.bd-slot small {
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--rn-muted);
+}
+
+.bd-slot__art {
+	display: grid;
+	place-items: center;
+	width: 72px;
+	height: 72px;
+}
+
+.bd-slot__art svg {
+	width: 100%;
+	height: 100%;
+	filter: var(--rn-lift-soft);
+}
+
+/* The boost: an XP stamp in Australium. */
+.bd-boost {
+	display: grid;
+	place-items: center;
+	width: 64px;
+	height: 64px;
+	line-height: 0.9;
+	color: var(--rn-ink);
+	text-align: center;
+	background: linear-gradient(
+		160deg,
+		#f6d264,
+		var(--rn-gold) 50%,
+		var(--rn-gold-dark)
+	);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 3px rgba(255, 255, 255, 0.35),
+		inset 0 0 0 5px var(--rn-gold-dark),
+		var(--rn-drop-3-40);
+	rotate: -8deg;
+}
+
+.bd-boost b {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+}
+
+.bd-boost small {
+	font-family: var(--rn-label);
+	font-size: 9px;
+	text-transform: uppercase;
+}
+
+.bd-boostline {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 8px 14px 8px 8px;
+	margin: 0;
+	color: var(--rn-cream) !important;
+	background: rgba(231, 181, 59, 0.12);
+	border-radius: 40px;
+}
+
+.bd-boostline .bd-boost {
+	width: 46px;
+	height: 46px;
+}
+
+.bd-boostline .bd-boost b {
+	font-size: 18px;
+}
+
+.bd-boostline .bd-boost small {
+	font-size: 7px;
+}
+
+/* A name tag, as TF2's Name Tag item. */
+.bd-tag {
+	position: relative;
+	padding: 8px 10px 8px 22px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: linear-gradient(#f8efd8, #e3d3ad);
+	clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+	rotate: -6deg;
+}
+
+.bd-tag i {
+	position: absolute;
+	top: calc(50% - 3px);
+	left: 8px;
+	width: 6px;
+	height: 6px;
+	background: #1e1a17;
+	border-radius: 50%;
+}
+
+.bd-plate {
+	padding: 10px 14px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: linear-gradient(#f8efd8, #e3d3ad);
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		0 0 0 3px var(--bd-icing),
+		0 0 0 5px #fff4f7;
+}

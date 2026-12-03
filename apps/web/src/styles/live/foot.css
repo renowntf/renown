@@ -1,0 +1,71 @@
+/* ---------- Foot ---------- */
+
+.lv-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+	align-items: center;
+	padding-top: 18px;
+	margin-top: 34px;
+	border-top: 2px solid var(--rn-line);
+}
+
+.lv-foot p {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	align-items: baseline;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lv-foot b {
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	color: var(--rn-cream);
+}
+
+.lv-foot__age {
+	margin-left: auto !important;
+}
+
+.lv-foot__age::before {
+	width: 9px;
+	height: 9px;
+	margin-right: 8px;
+	content: "";
+	background: var(--rn-green);
+	translate: 0 -1px;
+}
+
+.lv.is-lost .lv-foot__age::before {
+	background: var(--rn-red);
+}
+
+/* The lamp on the Play tab while a match is on. */
+.lv-dot {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	margin-top: -4px;
+	background: var(--rn-red);
+	animation: rn-blink 1.2s steps(2, jump-none) infinite;
+}
+
+.rn-dock .lv-dot {
+	position: absolute;
+	top: 6px;
+	margin: 0 0 0 26px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lv-lamp::before,
+	.lv-dot {
+		animation: none;
+	}
+}

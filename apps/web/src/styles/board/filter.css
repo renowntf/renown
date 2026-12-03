@@ -1,0 +1,56 @@
+.jb {
+	--jb-gap: 16px;
+	--jb-card: clamp(124px, calc((100cqi - var(--jb-gap) * 4) / 5), 176px);
+	container-type: inline-size;
+}
+
+/* The robot's feet hang over the right end of this heading. */
+@media (min-width: 761px) {
+	.jb > .rn-rule {
+		padding-right: 27%;
+	}
+}
+
+/* ---------- Filter and sort ---------- */
+
+.jb-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 22px;
+	align-items: center;
+	margin-bottom: 26px;
+}
+
+.jb-bar__end {
+	display: flex;
+	flex: 1 1 420px;
+	flex-wrap: wrap;
+	gap: 12px 20px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.jb-bar .rn-picks button svg {
+	width: 16px;
+	height: 16px;
+	margin-top: -2px;
+	fill: currentColor;
+}
+
+/* The number on a chip: how many missions it would show. */
+.jb-bar .rn-picks button > i {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-style: normal;
+	opacity: 0.62;
+}
+
+.jb-bar .rn-picks button:disabled {
+	cursor: default;
+	opacity: 0.42;
+	filter: none;
+}
+
+.jb-bar .ct-sort {
+	margin-left: auto;
+}

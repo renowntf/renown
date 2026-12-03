@@ -1,0 +1,178 @@
+/* ---------- Using it ---------- */
+
+.bk-rules {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 18px;
+}
+
+.bk-space,
+.bk-do {
+	margin: 0;
+	background: var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		var(--rn-inset-shine),
+		0 5px 0 #0c0a09;
+}
+
+.bk-space {
+	display: grid;
+	grid-template-rows: auto 1fr;
+	overflow: hidden;
+}
+
+.bk-space__stage {
+	display: grid;
+	place-items: center;
+	padding: 28px;
+	background: var(--rn-grain), var(--rn-fill-paper);
+}
+
+/* The clear space as a hatched halo: the star's height on every side. */
+.bk-space__zone {
+	padding: 30px;
+	background: repeating-linear-gradient(
+		135deg,
+		rgba(184, 56, 59, 0.16) 0 6px,
+		rgba(184, 56, 59, 0.05) 6px 12px
+	);
+	border-radius: 10px;
+}
+
+.bk-space__art {
+	display: block;
+	width: clamp(110px, 14vw, 150px);
+	height: auto;
+	background: var(--rn-paper);
+}
+
+.bk-space figcaption,
+.bk-do {
+	padding: 18px 20px 20px;
+}
+
+.bk-rules h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.bk-rules p,
+.bk-do__list li {
+	font-family: var(--bk-text);
+	font-size: 15px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+.bk-rules p {
+	margin: 6px 0 0;
+}
+
+.bk-do__list {
+	padding: 0;
+	margin: 8px 0 22px;
+	list-style: none;
+}
+
+.bk-do__list li {
+	position: relative;
+	padding: 3px 0 3px 26px;
+}
+
+.bk-do__list li::before {
+	position: absolute;
+	top: 6px;
+	left: 0;
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1;
+	color: #fff3e2;
+	content: "✓";
+	background: var(--rn-green, #6b8e3a);
+	border-radius: 50%;
+}
+
+.bk-donts {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 12px;
+	padding: 0;
+	margin: 10px 0 0;
+	list-style: none;
+}
+
+.bk-dont p {
+	margin: 8px 0 0;
+	font-size: 13px;
+	line-height: 1.35;
+	text-align: center;
+}
+
+.bk-dont__stage {
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	overflow: hidden;
+	background: var(--rn-grain), var(--rn-fill-paper);
+	border-radius: 10px;
+}
+
+.bk-dont__art {
+	width: 46%;
+	height: auto;
+}
+
+.bk-dont__art[data-dont="stretch"] {
+	scale: 1.5 0.7;
+}
+
+.bk-dont__art[data-dont="recolour"] {
+	filter: hue-rotate(150deg) saturate(1.6);
+}
+
+.bk-dont__art[data-dont="tilt"] {
+	rotate: -24deg;
+}
+
+.bk-dont__art[data-dont="glow"] {
+	filter: drop-shadow(0 0 6px #ff45d0) drop-shadow(0 0 14px #6b7bff);
+}
+
+/* A red rubber stamp, slammed on at an angle. */
+.bk-dont__stamp {
+	position: absolute;
+	padding: 4px 10px 0;
+	font-family: var(--rn-display);
+	font-size: clamp(22px, 2.6vw, 32px);
+	line-height: 1;
+	color: #c1272d;
+	text-transform: uppercase;
+	background: rgba(255, 244, 228, 0.55);
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 3px #c1272d;
+	mix-blend-mode: multiply;
+	opacity: 0.92;
+	rotate: -14deg;
+	translate: 22% 30%;
+}
+
+.bk-dont:hover .bk-dont__stamp {
+	animation: bk-stamp 0.32s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+@keyframes bk-stamp {
+	from {
+		opacity: 0;
+		scale: 1.8;
+	}
+}

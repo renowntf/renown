@@ -1,0 +1,99 @@
+/* ---------- The binder ---------- */
+
+.cb-book {
+	--cover: 388px;
+	--board: 18px;
+	--tabs: 44px;
+	--pocket: #4d1719;
+
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	perspective: 2400px;
+}
+
+/* The boards: leatherette with a stitched line and brass corners. */
+.cb-book::before {
+	position: absolute;
+	inset: calc(var(--tabs) - var(--board)) 0 0;
+	content: "";
+	background:
+		linear-gradient(135deg, #e3bd62 0 15px, #8f6420 15px 17px, #0000 0) top left
+		/ 40px 40px no-repeat,
+		linear-gradient(225deg, #e3bd62 0 15px, #8f6420 15px 17px, #0000 0) top
+		right / 40px 40px no-repeat,
+		linear-gradient(45deg, #c99a3c 0 15px, #8f6420 15px 17px, #0000 0) bottom
+		left / 40px 40px no-repeat,
+		linear-gradient(315deg, #c99a3c 0 15px, #8f6420 15px 17px, #0000 0) bottom
+		right / 40px 40px no-repeat,
+		var(--rn-grain),
+		linear-gradient(#8a2a2d, #6b1f22);
+	border-radius: 14px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.16),
+		inset 0 -4px 0 rgba(0, 0, 0, 0.28),
+		0 8px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Index tabs, fixed to the page and standing above the boards. */
+.cb-tabs {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	gap: 4px;
+	align-items: flex-end;
+	height: var(--tabs);
+	padding-right: 4px;
+	margin-right: calc(var(--board) + 18px);
+	margin-left: calc(var(--board) + var(--cover) + 44px);
+	/* More chapters than the page is wide: the tabs slide. */
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.cb-tabs button {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 7px;
+	align-items: center;
+	height: calc(var(--tabs) - 7px);
+	padding: 6px 12px 2px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+	background: linear-gradient(#d3c8ad, #b3a88f);
+	border: 0;
+	border-radius: 10px 10px 0 0;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.4),
+		inset 0 -5px 0 rgba(42, 39, 37, 0.16);
+	transition: height 120ms;
+}
+
+.cb-tabs button:hover {
+	height: calc(var(--tabs) - 3px);
+}
+
+.cb-tabs button.is-on {
+	height: var(--tabs);
+	background: var(--rn-paper);
+	box-shadow: inset 0 5px 0 var(--rn-red);
+}
+
+/* A chapter that is not printed yet: a blank divider. */
+.cb-tabs button.is-coming:not(.is-on) {
+	color: #6d6557;
+	background: linear-gradient(#a59b85, #8c8371);
+}
+
+/* The open binder: the inside cover on the left, the page on the right. */
+.cb-spread {
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--cover) minmax(0, 1fr);
+	margin: 0 var(--board) var(--board);
+}

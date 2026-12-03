@@ -1,0 +1,44 @@
+.bd {
+	--bd-ribbon: #b8383b;
+	--bd-ribbon-dark: #7a2427;
+	--bd-plate: #e9e1cf;
+	--bd-plate-rim: #b9ae99;
+	--bd-icing: #f29bb8;
+	--bd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .28' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .08 0 0 0 0 .02 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='600' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+	display: grid;
+	gap: 28px;
+}
+
+.bd-head h2 {
+	margin: 2px 0 6px;
+	font-family: var(--rn-display);
+	font-size: clamp(34px, 4vw, 48px);
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.bd-head p:last-child {
+	max-width: 62ch;
+	margin: 0;
+	color: var(--rn-muted);
+}
+
+.bd-top {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+	gap: 22px;
+	align-items: start;
+}
+
+.bd-cols {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 22px;
+	align-items: start;
+}
+
+.bd-muted {
+	color: var(--rn-muted);
+}

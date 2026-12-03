@@ -1,0 +1,141 @@
+/* Mission suggestions on the mission board (portal/party-wants.tsx): the
+ * count on a stamp, the member's Suggest tag, and the leader's list. */
+
+/* "3 WANT", small on the top right of a stamp's photo, clear of the "4 on"
+ * tag on its left. */
+.pw-tag {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	z-index: 1;
+	display: inline-flex;
+	gap: 5px;
+	align-items: center;
+	padding: 3px 5px 2px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: #fff9e6;
+	text-transform: uppercase;
+	background: var(--rn-blu);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-drop-2-50);
+}
+
+.pw-tag b {
+	font-weight: 400;
+}
+
+.pw-tag__faces {
+	display: inline-flex;
+}
+
+.pw-tag__faces .pt-face {
+	box-shadow: 0 0 0 2px var(--rn-cream);
+}
+
+.pw-tag__faces .pt-face + .pt-face {
+	margin-left: -7px;
+}
+
+/* A member's Suggest tag, on the stamp's other corner from the leader's
+ * Queue tick (board.css .jb-pick), blue when on. */
+.jb-pick.pw-pick {
+	right: auto;
+	left: -7px;
+	border: 0;
+	rotate: -3deg;
+}
+
+.jb-pick.pw-pick.is-on {
+	background: linear-gradient(#7ea3bc, var(--rn-blu) 50%, #3f6680);
+}
+
+.jb-pick.pw-pick.is-on i {
+	background: #3f6680;
+}
+
+.jb-pick.pw-pick:disabled {
+	cursor: default;
+	opacity: 0.55;
+}
+
+.jb-pick.pw-pick:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+/* The leader's list of what the party wants. */
+.pw-board {
+	display: grid;
+	gap: 8px;
+	padding: 10px 12px 12px;
+	background: #fbf4df;
+	border: 2px solid var(--rn-blu);
+	border-radius: var(--rn-r-surface);
+}
+
+.pw-board h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-blu);
+	text-transform: uppercase;
+}
+
+.pw-board ul {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pw-board li {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	gap: 10px;
+	align-items: center;
+}
+
+.pw-board__line {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+
+.pw-board__line b {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.pw-board__line small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 12.5px;
+	color: var(--rn-ink-soft);
+	white-space: nowrap;
+}
+
+.pw-board__mine {
+	margin: 0;
+	font-size: 13.5px;
+	color: var(--rn-ink-soft);
+}
+
+/* "2 suggested" on the leader's Pick missions button. */
+.pw-count {
+	display: inline-block;
+	padding: 2px 6px 1px;
+	margin-left: 8px;
+	font-size: 0.85em;
+	vertical-align: 1px;
+	color: #fff9e6;
+	background: var(--rn-blu);
+	border-radius: var(--rn-r-label);
+}

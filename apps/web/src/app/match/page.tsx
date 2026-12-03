@@ -1,17 +1,26 @@
 "use client";
 
 import { env } from "@renown/env/web";
-import type { PortalSnapshot, RunDebrief } from "@renown/game-data";
-import { parseRunDebrief } from "@renown/game-data";
+import type {
+	MatchSquadMerc,
+	PortalSnapshot,
+	RunDebrief,
+} from "@renown/game-data";
+import { parseMatchSquad, parseRunDebrief } from "@renown/game-data";
 import { useEffect, useState } from "react";
 import { MatchResultPanel } from "@/components/portal/match-result";
 import { RunDebriefView } from "@/components/portal/run-debrief";
 import { SoloFrame } from "@/components/portal/solo-frame";
+import { matchLineup } from "@/components/squad/lineup-data";
+import { SquadLineup } from "@/components/squad/squad-lineup";
+import { XpromoCard } from "@/components/xpromo";
 
 type MatchPayload = {
 	/** The end screen. Absent from a server older than the debrief. */
 	debrief: RunDebrief | null;
 	run: PortalSnapshot["recentRuns"][number];
+	/** Who played the run, as which class. Empty from an older API. */
+	squad: readonly MatchSquadMerc[];
 	stats: PortalSnapshot["defaultStats"];
 };
 
@@ -37,9 +46,13 @@ export default function MatchPage() {
 					if (response.ok) {
 						const answer = (await response.json()) as Omit<
 							MatchPayload,
-							"debrief"
-						> & { debrief?: unknown };
-						setPayload({ ...answer, debrief: parseRunDebrief(answer.debrief) });
+							"debrief" | "squad"
+						> & { debrief?: unknown; squad?: unknown };
+						setPayload({
+							...answer,
+							debrief: parseRunDebrief(answer.debrief),
+							squad: parseMatchSquad(answer.squad),
+						});
 						return;
 					}
 					if (response.status !== 404 || attempt === 7) {
@@ -71,11 +84,23 @@ export default function MatchPage() {
 			{payload?.debrief ? (
 				<RunDebriefView debrief={payload.debrief} run={payload.run} />
 			) : payload ? (
-				<MatchResultPanel
-					runOverride={payload.run}
-					snapshot={{ defaultStats: payload.stats, recentRuns: [] }}
-					statsOverride={payload.stats}
-				/>
+				<>
+					{/* The squad in their class models, over the plain report. */}
+					{payload.squad.length > 0 ? (
+						<SquadLineup
+							caption="The squad"
+							celebrate={payload.run.completed}
+							label="The squad that played this run"
+							mercs={matchLineup(payload.squad)}
+							variant="debrief"
+						/>
+					) : null}
+					<MatchResultPanel
+						runOverride={payload.run}
+						snapshot={{ defaultStats: payload.stats, recentRuns: [] }}
+						statsOverride={payload.stats}
+					/>
+				</>
 			) : (
 				<section className="rn-paper rn-form">
 					<p className="rn-eyebrow">Run report</p>
@@ -87,6 +112,8 @@ export default function MatchPage() {
 					</p>
 				</section>
 			)}
+			{/* Alchemy, quietly, once the report is on screen. */}
+			{payload ? <XpromoCard surface="renown-run-report" /> : null}
 		</SoloFrame>
 	);
 }

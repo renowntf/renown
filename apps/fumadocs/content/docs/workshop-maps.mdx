@@ -54,7 +54,7 @@ Run `check` at the start of every season. A Workshop author can replace the map 
 
 ## Limits
 
-- A game server tracks at most 256 contracts. Every enabled Workshop mission adds one, on top of the 121 that ship with Renown. `bun test` fails when the whole catalog no longer fits.
+- A game server tracks at most 512 contracts. Every enabled Workshop mission adds one, on top of the 121 that ship with Renown, the 45 class mastery contracts and the 168 robot bounty rows. `bun test` fails when the whole catalog no longer fits.
 - Custom robot icons and sounds that a mission archive ships outside the map are not installed. Players see a placeholder icon for those robots.
 - The tool needs `steamcmd` to read a map's file name and the missions packed into it. Without it, set `mapId` in the sources by hand; packed missions are then not read. `steamcmd` downloads Team Fortress 2 Workshop items without a Steam account.
 - A Workshop map has no mission of its own name on a Renown server, so it starts without one. The playlist sets the mission a moment after the map loads, the way the map authors describe it (`map workshop/<id>`, then `tf_mvm_popfile <name>`).

@@ -1,0 +1,31 @@
+/* ---------- Stamps: the map postcards ---------- */
+
+.pl-card {
+	padding: 10px 10px 15px;
+}
+
+.pl-card::before,
+.pl-card::after {
+	mask:
+		radial-gradient(circle at 50% 0, #0000 3.4px, #000 4px) 0 0 / 11px 100%
+		round no-repeat,
+		radial-gradient(circle at 50% 100%, #0000 3.4px, #000 4px) 0 0 / 11px 100%
+		round no-repeat,
+		radial-gradient(circle at 0 50%, #0000 3.4px, #000 4px) 0 0 / 100% 11px
+		no-repeat round,
+		radial-gradient(circle at 100% 50%, #0000 3.4px, #000 4px) 0 0 / 100% 11px
+		no-repeat round;
+	mask-composite: intersect;
+}
+
+.pl-card.is-on {
+	--cut-fill: linear-gradient(#cf4a47, var(--rn-red));
+	--cut-drop: 8px;
+	color: #fff3e2;
+	box-shadow: none;
+	transform: translateY(-3px) rotate(0deg);
+}
+
+.pl-card.is-on small {
+	color: #f6d3c4;
+}

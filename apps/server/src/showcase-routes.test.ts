@@ -1,0 +1,331 @@
+import {
+	afterAll,
+	beforeEach,
+	describe,
+	expect,
+	mock,
+	setSystemTime,
+	test,
+} from "bun:test";
+import {
+	DEFAULT_PROFILE,
+	MVM_MISSIONS,
+	MVM_ROBOTS,
+	SPELLS,
+} from "@renown/game-data";
+import { createFakeMongoClient } from "./test-helpers/fake-mongo";
+import { syncXp } from "./test-helpers/sync-payload";
+
+// Example data only: the mercs, servers, stats and dates below are made up.
+
+interface AuthSession {
+	user: { id: string; name: string };
+}
+
+interface MiddlewareContext {
+	set: (name: string, value: unknown) => void;
+}
+
+const database = createFakeMongoClient();
+let authSession: AuthSession | null = null;
+// The same token and server ids as the other route tests: the game server
+// list is read once per process, whichever test file loads the app first.
+const syncToken = "renown-test-sync-token-012345678901234567890123";
+
+process.env.NODE_ENV = "production";
+
+mock.module("@renown/db", () => ({
+	client: { collection: (name: string) => database.collection(name) },
+}));
+const testEnv = {
+	ALCHEMY_API_KEY: undefined as string | undefined,
+	ALCHEMY_API_URL: undefined as string | undefined,
+	CORS_ORIGIN: "http://localhost:3000",
+	RENOWN_FLEET: "off",
+	RENOWN_FLEET_DAILY_WAKES: 60,
+	RENOWN_FLEET_SERVERS: undefined as string | undefined,
+	RENOWN_PLAY: "open" as "closed" | "open",
+	RENOWN_SYNC_SERVER_ID: "teufort-01",
+	RENOWN_SYNC_SERVER_IDS: "expeditions-01",
+	RENOWN_SYNC_TOKEN: syncToken,
+	RENOWN_WEB_SPELL_PURCHASES: "off",
+	RENOWN_WEB_URL: "http://localhost:3000",
+};
+mock.module("@renown/env/server", () => ({ env: testEnv }));
+mock.module("@renown/auth", () => ({
+	auth: {
+		api: { getSession: async () => authSession },
+		handler: async () => new Response("Not implemented", { status: 501 }),
+	},
+}));
+mock.module("evlog", () => ({ initLogger: () => undefined }));
+mock.module("evlog/better-auth", () => ({
+	createAuthMiddleware:
+		() => async (_log: unknown, _headers: Headers, _path: string) =>
+			undefined,
+}));
+mock.module("evlog/hono", () => ({
+	evlog:
+		() => async (context: MiddlewareContext, next: () => Promise<void>) => {
+			context.set("log", {});
+			await next();
+		},
+}));
+mock.module("evlog/fs", () => ({ createFsDrain: () => undefined }));
+
+const { default: app } = await import("./index");
+
+const START = Date.parse("2026-11-20T12:00:00.000Z");
+let clock = START;
+let sequence = 0;
+
+/** Example accounts only. */
+const ada = {
+	id: "case-merc-1",
+	name: "Example Curator",
+	steamId: "76561198000010001",
+};
+const ben = { id: "case-merc-2", name: "Example Email Merc" };
+
+const baseXp = syncXp(0);
+
+const spell = SPELLS[0]?.id ?? "";
+const decoy = MVM_MISSIONS.find((m) => m.mapId === "mvm_decoy");
+const decoyRobot = MVM_ROBOTS.find((robot) =>
+	robot.missions.some((s) => s.missionId === decoy?.popfile)
+);
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
+	return await app.request(new Request(`http://renown.test${path}`, init));
+}
+
+function as(user: { id: string; name: string } | null) {
+	authSession = user ? { user: { id: user.id, name: user.name } } : null;
+}
+
+async function put(slots: unknown): Promise<Response> {
+	return request("/api/renown/showcase", {
+		body: JSON.stringify({ slots }),
+		headers: { "content-type": "application/json" },
+		method: "PUT",
+	});
+}
+
+async function sync(fields: Record<string, unknown>) {
+	sequence += 1;
+	clock += 60_000;
+	setSystemTime(new Date(clock));
+	const response = await request("/api/renown/server-sync", {
+		body: JSON.stringify({
+			contracts: [],
+			map: "mvm_decoy",
+			mode: "rift",
+			sequence,
+			serverId: "teufort-01",
+			stats: {},
+			steamId: ada.steamId,
+			syncedAt: new Date(clock).toISOString(),
+			xp: baseXp,
+			...fields,
+		}),
+		headers: {
+			authorization: `Bearer ${syncToken}`,
+			"content-type": "application/json",
+		},
+		method: "POST",
+	});
+	expect(response.status).toBe(202);
+}
+
+const inventory = (spells: Record<string, number>) => ({
+	inventory: { equippedSpell: null, spellTokens: spells, tokens: {} },
+});
+
+beforeEach(() => {
+	database.clear();
+	as(null);
+	sequence = 0;
+	clock = START;
+	setSystemTime(new Date(clock));
+	database.seed("account", [
+		{ accountId: ada.steamId, providerId: "steam", userId: ada.id },
+	]);
+});
+
+afterAll(() => {
+	setSystemTime();
+});
+
+describe("Profile showcase", () => {
+	test("owned items are saved in order, the rest refused", async () => {
+		if (!(decoy && decoyRobot && spell)) throw new Error("no example data");
+		database.seed("renown_run_sessions", [
+			{
+				_id: "run-1",
+				completed: true,
+				missionId: decoy.popfile,
+				steamId: ada.steamId,
+			},
+		]);
+		await sync({
+			contracts: [
+				{ completed: true, id: "class-mastery-pyro-1", progress: 100 },
+			],
+			stats: { robotsKilled: 100 },
+			...inventory({ [spell]: 1 }),
+		});
+		as(ada);
+		const wanted = [
+			"coin:scrap-merchant:0",
+			"mastery:pyro:1",
+			`spell:${spell}`,
+			"coin:scrap-merchant:3",
+			"stamp:mvm_decoy",
+			`robot:${decoyRobot.id}`,
+			"mastery:spy:1",
+			"grade:1",
+			"collector:50",
+		];
+		const response = await put(wanted);
+		expect(response.status).toBe(200);
+		const saved = (await response.json()) as {
+			refused: string[];
+			slots: string[];
+		};
+		expect(saved.slots).toEqual([
+			"coin:scrap-merchant:0",
+			"mastery:pyro:1",
+			`spell:${spell}`,
+			"stamp:mvm_decoy",
+			`robot:${decoyRobot.id}`,
+		]);
+		// Only the first six keys are looked at; the rest are not featured.
+		expect(saved.refused).toEqual(["coin:scrap-merchant:3"]);
+		const second = await put([
+			`robot:${decoyRobot.id}`,
+			"grade:1",
+			"collector:1",
+			"coin:scrap-merchant:0",
+		]);
+		expect(((await second.json()) as { slots: string[] }).slots).toEqual([
+			`robot:${decoyRobot.id}`,
+			"grade:1",
+			"collector:1",
+			"coin:scrap-merchant:0",
+		]);
+		const own = (await (await request("/api/renown/showcase")).json()) as {
+			slots: string[];
+		};
+		expect(own.slots).toHaveLength(4);
+	});
+
+	test("a defeated Halloween boss can be featured, one only met cannot", async () => {
+		const at = new Date(START);
+		database.seed("renown_robot_log", [
+			{
+				_id: `${ada.steamId}:halloween-merasmus`,
+				class: "halloween",
+				destroyed: 1,
+				firstSeenAt: at,
+				robotId: "halloween-merasmus",
+				seen: 1,
+				steamId: ada.steamId,
+			},
+			{
+				_id: `${ada.steamId}:halloween-monoculus`,
+				class: "halloween",
+				destroyed: 0,
+				firstSeenAt: at,
+				robotId: "halloween-monoculus",
+				seen: 2,
+				steamId: ada.steamId,
+			},
+		]);
+		await sync({});
+		as(ada);
+		const response = await put([
+			"boss:halloween-merasmus",
+			"boss:halloween-monoculus",
+			"boss:halloween-pumpkin",
+		]);
+		expect(response.status).toBe(200);
+		const saved = (await response.json()) as {
+			refused: string[];
+			slots: string[];
+		};
+		expect(saved.slots).toEqual(["boss:halloween-merasmus"]);
+		expect(saved.refused).toEqual([
+			"boss:halloween-monoculus",
+			"boss:halloween-pumpkin",
+		]);
+	});
+
+	test("the public shelf drops what the merc no longer owns", async () => {
+		await sync({ stats: { robotsKilled: 100 }, ...inventory({ [spell]: 1 }) });
+		as(ada);
+		await put([`spell:${spell}`, "coin:scrap-merchant:0"]);
+		as(null);
+		const shelf = async () =>
+			(
+				(await (
+					await request(`/api/renown/showcase/player/${ada.steamId}`)
+				).json()) as {
+					slots: string[];
+				}
+			).slots;
+		expect(await shelf()).toEqual([`spell:${spell}`, "coin:scrap-merchant:0"]);
+		// The spell token is spent: it leaves the shelf, the coin stays.
+		await sync({ stats: { robotsKilled: 100 }, ...inventory({}) });
+		expect(await shelf()).toEqual(["coin:scrap-merchant:0"]);
+		const stranger = await request(
+			"/api/renown/showcase/player/76561198000010999"
+		);
+		expect(((await stranger.json()) as { slots: string[] }).slots).toEqual([]);
+		expect((await request("/api/renown/showcase/player/nope")).status).toBe(
+			400
+		);
+	});
+
+	test("recruitment and profile badges can be featured, also without Steam", async () => {
+		testEnv.RENOWN_PLAY = "closed";
+		try {
+			as(ada);
+			const enlisted = await request("/api/renown/enlistment", {
+				body: "{}",
+				headers: { "content-type": "application/json" },
+				method: "POST",
+			});
+			expect(enlisted.status).toBe(200);
+			const saved = (await (
+				await put(["medal:Founding Merc", "medal:Recruiter"])
+			).json()) as {
+				refused: string[];
+				slots: string[];
+			};
+			expect(saved.slots).toEqual(["medal:Founding Merc"]);
+			expect(saved.refused).toEqual(["medal:Recruiter"]);
+		} finally {
+			testEnv.RENOWN_PLAY = "open";
+		}
+		as(ben);
+		const badge = DEFAULT_PROFILE.badges[0];
+		if (badge) {
+			const own = (await (
+				await put([`medal:${badge}`, "coin:scrap-merchant:0"])
+			).json()) as {
+				slots: string[];
+			};
+			expect(own.slots).toEqual([`medal:${badge}`]);
+		}
+	});
+
+	test("the showcase needs a session and a clean body", async () => {
+		expect((await request("/api/renown/showcase")).status).toBe(401);
+		expect((await put(["coin:scrap-merchant:0"])).status).toBe(401);
+		as(ada);
+		expect((await put("nope")).status).toBe(400);
+		expect(
+			(await put(Array.from({ length: 13 }, () => "grade:1"))).status
+		).toBe(400);
+	});
+});

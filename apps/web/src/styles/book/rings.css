@@ -1,0 +1,41 @@
+/* ---------- The rings ---------- */
+
+.cb-rings {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: calc(var(--cover) - 24px);
+	display: grid;
+	align-content: space-around;
+	width: 66px;
+	padding: 34px 0;
+	pointer-events: none;
+}
+
+/* The hole in the page, then the ring through it. */
+.cb-rings i {
+	position: relative;
+	display: block;
+	height: 22px;
+	background: radial-gradient(circle at 51px 11px, #2a2420 0 9px, #0000 9.5px);
+}
+
+.cb-rings i::before {
+	position: absolute;
+	inset: 2px 14px 2px 0;
+	content: "";
+	background: linear-gradient(#f6dc8f, #c8962f 55%, #7d5618);
+	border-radius: 999px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.5),
+		var(--rn-drop-3-40);
+}
+
+.cb-rings i::after {
+	position: absolute;
+	inset: 8px 21px 8px 7px;
+	content: "";
+	background: linear-gradient(90deg, #5b1a1c 0 17px, #cfc3a5 17px);
+	border-radius: 999px;
+	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.4);
+}

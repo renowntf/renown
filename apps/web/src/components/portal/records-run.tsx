@@ -21,6 +21,12 @@ import {
 	periodLabel,
 	recordsHref,
 } from "../timer-view";
+import { ProfileCard } from "../cosmetics/profile-card";
+import {
+	lookOf,
+	useCosmeticCatalog,
+	usePlayerLooks,
+} from "../cosmetics/use-cosmetics";
 import { useTimerAnswer } from "../use-timer";
 import {
 	Delta,
@@ -33,6 +39,7 @@ import {
 	TrackChip,
 } from "./records-parts";
 import { Breakable, EmptyState, Rule } from "./shared";
+import { ShareBar } from "../share-bar";
 
 /** The splits of a run next to the record's, wave by wave. */
 function SplitsLedger({
@@ -149,6 +156,14 @@ export function RecordsRun({
 		track: null,
 		view: "missions",
 	});
+	// One batched request for the whole squad's looks.
+	const looks = usePlayerLooks(
+		answer.status === "ready"
+			? answer.data.squad.map((member) => member.steamId)
+			: []
+	);
+	const catalogAnswer = useCosmeticCatalog();
+	const catalog = catalogAnswer.status === "ready" ? catalogAnswer.data : [];
 
 	if (index.status === "loading" || answer.status === "loading") {
 		return <RecordsLoading />;
@@ -233,6 +248,11 @@ export function RecordsRun({
 					</RecordsLink>
 				</div>
 			</header>
+			<ShareBar
+				className="rc-share"
+				text={`${run.title} in ${formatRunTime(run.timeMs)}${isRecord ? ", a new world record" : run.place ? `, ${ordinal(run.place)} place` : ""} on Renown`}
+				title={`${run.title} run report`}
+			/>
 
 			<div className="rc-runcols">
 				<section aria-label="Splits">
@@ -266,7 +286,17 @@ export function RecordsRun({
 										})}
 									>
 										<span className="rn-row__name">
-											{member.displayName}
+											<ProfileCard
+												look={lookOf(
+													{
+														displayName: member.displayName,
+														steamId: member.steamId,
+													},
+													looks.get(member.steamId),
+													catalog
+												)}
+												size="row"
+											/>
 											<small>
 												{member.fromStart
 													? "Played the whole run"

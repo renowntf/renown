@@ -124,7 +124,14 @@ void TickRenownTopdownCamera()
         GetVectorAngles(lookDirection, cameraAngles);
         cameraAngles[2] = 0.0;
         TeleportEntity(camera, cameraOrigin, cameraAngles, NULL_VECTOR);
-        AcceptEntityInput(camera, "Enable", client);
+        // Enable only while the merc does not look through the camera yet.
+        // The game refuses a second Enable and prints "Viewcontrol ... was
+        // enabled twice in a row!" each time: once a frame for every merc,
+        // which filled the server console (found by the self-test).
+        if (GetEntPropEnt(client, Prop_Data, "m_hViewEntity") != camera)
+        {
+            AcceptEntityInput(camera, "Enable", client);
+        }
         SetClientViewEntity(client, camera);
 		// Keep the normal camera flag clear: the point_viewcontrol above is the
 		// Fortnite-style shoulder camera, not TF2's taunt camera.

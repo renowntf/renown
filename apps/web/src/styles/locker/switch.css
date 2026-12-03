@@ -1,0 +1,75 @@
+/* ---------- Class loadout / Locker switch ---------- */
+
+.lk-switch {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.lk-switch button {
+	padding: 8px 16px 6px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--rn-fill-timber);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-inset-shine);
+}
+
+.lk-switch button[aria-pressed="true"] {
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan);
+	background-origin: border-box;
+	box-shadow: var(--rn-bevel);
+}
+
+.lk-switch button:focus-visible,
+.lk-kind:focus-visible,
+.lk-class:focus-visible,
+.lk-slots button:focus-visible,
+.lk-cell:focus-visible {
+	outline: 3px solid var(--rn-cream);
+	outline-offset: 2px;
+}
+
+/* The class loadout's cosmetic slots open the Locker. */
+.ld-item--locker {
+	position: relative;
+}
+
+.ld-item__open {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	padding: 0;
+	cursor: pointer;
+	background: transparent;
+	border: 0;
+	border-radius: inherit;
+}
+
+.ld-item__open:hover {
+	background: rgba(255, 255, 255, 0.04);
+}
+
+.ld-item__paint {
+	width: 50px;
+	height: 50px;
+	background-origin: border-box;
+	border: 3px solid transparent;
+	border-radius: 50%;
+	box-shadow:
+		inset 5px 5px 0 rgba(255, 255, 255, 0.2),
+		var(--rn-drop-3-50);
+}
+
+.ld-item__open:focus-visible {
+	outline: 3px solid var(--rn-cream);
+	outline-offset: 2px;
+}

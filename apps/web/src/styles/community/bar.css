@@ -1,0 +1,160 @@
+/* TF2's boss health bar (Monoculus, Merasmus, the MvM Tank): the name over
+ * a chunky frame, the fill, a pale chunk for the last hit, phase notches. */
+
+.cg-bar {
+	display: grid;
+	gap: 6px;
+}
+
+.cg-bar__name {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	text-transform: uppercase;
+}
+
+.cg-bar__name b {
+	font-weight: 400;
+}
+
+.cg-bar__badge {
+	width: 34px;
+	height: 34px;
+	object-fit: contain;
+}
+
+.cg-bar__track {
+	position: relative;
+	display: block;
+	height: 30px;
+	overflow: hidden;
+	background: #120f0d;
+	border: 3px solid #0b0908;
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		0 0 0 2px rgba(255, 236, 200, 0.35),
+		var(--rn-drop);
+}
+
+.cg-bar--mini .cg-bar__track {
+	height: 10px;
+	border-width: 2px;
+}
+
+.cg-bar__ghost,
+.cg-bar__fill {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	transition: width 0.6s ease;
+}
+
+.cg-bar__ghost {
+	background: #f3e9cf;
+	opacity: 0.55;
+}
+
+.cg-bar__fill {
+	background: linear-gradient(#6fd14c, #3f9a2c 55%, #2d6e1f);
+}
+
+.cg-bar.is-low .cg-bar__fill {
+	background: linear-gradient(#ff6a50, var(--rn-red) 55%, var(--rn-red-dark));
+}
+
+.cg-bar__lights {
+	position: absolute;
+	inset: -8px 0 auto;
+	z-index: 2;
+	height: 22px;
+	pointer-events: none;
+	background: var(--xm-lights-b) repeat-x 0 0 / 88px 22px;
+	opacity: 0.85;
+}
+
+.cg-bar__notch {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	z-index: 1;
+	width: 3px;
+	background: rgba(0, 0, 0, 0.7);
+	transform: translateX(-50%);
+}
+
+.cg-bar__notch.is-passed {
+	background: rgba(255, 236, 200, 0.4);
+}
+
+.cg-bar__hp {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: #fff;
+	text-shadow: 0 2px 0 #000;
+}
+
+.cg-bar__phases {
+	position: relative;
+	height: 34px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cg-bar__phases li {
+	position: absolute;
+	top: 0;
+	display: grid;
+	justify-items: center;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.1;
+	color: var(--rn-muted);
+	white-space: nowrap;
+	transform: translateX(-50%);
+}
+
+.cg-bar__phases li b {
+	font-family: var(--rn-display);
+	font-size: 14px;
+	font-weight: 400;
+	color: var(--rn-cream);
+}
+
+.cg-bar__phases li.is-passed {
+	opacity: 0.5;
+}
+
+.cg-plates {
+	display: grid;
+	gap: 4px;
+}
+
+.cg-plates__label {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-blu);
+}
+
+.cg-plates__track {
+	display: block;
+	height: 10px;
+	overflow: hidden;
+	background: #120f0d;
+	border-radius: var(--rn-r-bar);
+}
+
+.cg-plates__track i {
+	display: block;
+	height: 100%;
+	background: var(--rn-fill-blu);
+}

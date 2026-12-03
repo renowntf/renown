@@ -1,0 +1,175 @@
+import { COSMETIC_SLOTS, type CosmeticSlot, LEVEL_CLASSES } from "@renown/game-data";
+
+import { OptionType } from "./discord-api";
+
+// The bot's slash commands, as register-commands.ts sends them to Discord
+// and as the handlers read them. Names and choices here are the contract:
+// change one and run the registration again.
+
+/** The boards /leaderboard knows. The API answers which are open today. */
+export const BOARDS = [
+	{ id: "career", label: "Career level" },
+	{ id: "season", label: "Season level" },
+	{ id: "wave", label: "Best wave" },
+	{ id: "mission", label: "Mission clear times" },
+	{ id: "map", label: "Map" },
+	{ id: "clear", label: "Timed clears" },
+	{ id: "class", label: "Class level" },
+	{ id: "classes", label: "All classes" },
+	{ id: "weapon", label: "Weapon level" },
+	{ id: "quartermaster", label: "Quartermaster" },
+] as const;
+export type BoardId = (typeof BOARDS)[number]["id"];
+
+export function isBoardId(value: unknown): value is BoardId {
+	return BOARDS.some((board) => board.id === value);
+}
+
+export const SLOT_LABELS: Readonly<Record<CosmeticSlot, string>> = {
+	backdrop: "Backdrop",
+	banner: "Banner",
+	frame: "Frame",
+	hat: "Hat",
+	nameplate: "Nameplate",
+	noisemaker: "Noisemaker",
+	paint: "Name paint",
+	pose: "Pose",
+	profileEffect: "Profile effect",
+	sheen: "Killstreak sheen",
+	title: "Title",
+	unusual: "Unusual effect",
+};
+
+const PLAYER_OPTION = {
+	description:
+		"Steam profile link, SteamID64, vanity name, or a linked @mention. Empty: you.",
+	max_length: 200,
+	name: "player",
+	required: false,
+	type: OptionType.String,
+} as const;
+
+const CLASS_CHOICES = LEVEL_CLASSES.map((entry) => ({
+	name: entry.label,
+	value: entry.id,
+}));
+
+export interface CommandOption {
+	name: string;
+	description: string;
+	type: number;
+	required?: boolean;
+	choices?: { name: string; value: string }[];
+	autocomplete?: boolean;
+	min_length?: number;
+	max_length?: number;
+}
+
+export interface CommandDefinition {
+	name: string;
+	description: string;
+	type: 1;
+	options: CommandOption[];
+	/** Guild channels and DMs with the bot. */
+	contexts: number[];
+	integration_types: number[];
+}
+
+function command(
+	name: string,
+	description: string,
+	options: CommandOption[] = []
+): CommandDefinition {
+	return {
+		contexts: [0, 1],
+		description,
+		integration_types: [0],
+		name,
+		options,
+		type: 1,
+	};
+}
+
+export const COMMANDS: readonly CommandDefinition[] = [
+	command("rank", "A merc's career and season level, prestige, and board places.", [
+		PLAYER_OPTION,
+	]),
+	command("leaderboard", "The top 10 of a Renown board.", [
+		{
+			choices: BOARDS.map((board) => ({ name: board.label, value: board.id })),
+			description: "Which board (default: season).",
+			name: "board",
+			type: OptionType.String,
+		},
+		{
+			description: "Two-letter country code, such as SG or DE.",
+			max_length: 2,
+			min_length: 2,
+			name: "country",
+			type: OptionType.String,
+		},
+		{
+			choices: CLASS_CHOICES,
+			description: "Class boards and Quartermaster: the class.",
+			name: "class",
+			type: OptionType.String,
+		},
+		{
+			description: "Weapon board: the weapon id, such as rocket-launcher.",
+			max_length: 64,
+			name: "weapon",
+			type: OptionType.String,
+		},
+		{
+			description: "Timed clears: the mission id, such as mvm_decoy_advanced.",
+			max_length: 96,
+			name: "mission",
+			type: OptionType.String,
+		},
+		{
+			description: "Mission and map boards: the map, such as mvm_decoy.",
+			max_length: 64,
+			name: "map",
+			type: OptionType.String,
+		},
+	]),
+	command("profile", "A merc's profile card: titles, showcase, main stats.", [
+		PLAYER_OPTION,
+	]),
+	command("stats", "A merc's main MvM stats, or one class's.", [
+		PLAYER_OPTION,
+		{
+			choices: CLASS_CHOICES,
+			description: "Only this class.",
+			name: "class",
+			type: OptionType.String,
+		},
+	]),
+	command("live", "Renown servers with mercs on them right now."),
+	command("playlist", "What is on now in Missions, Expeditions, Blitz and Elite Ops."),
+	command("locker", "A merc's earned items and what they wear.", [PLAYER_OPTION]),
+	command("equip", "Wear an item from your Locker.", [
+		{
+			autocomplete: true,
+			description: "The item, by name.",
+			max_length: 100,
+			name: "item",
+			required: true,
+			type: OptionType.String,
+		},
+	]),
+	command("unequip", "Empty one slot of your look.", [
+		{
+			choices: COSMETIC_SLOTS.map((slot) => ({
+				name: SLOT_LABELS[slot],
+				value: slot,
+			})),
+			description: "The slot to empty.",
+			name: "slot",
+			required: true,
+			type: OptionType.String,
+		},
+	]),
+	command("link", "Link your Discord account to your Steam account on Renown."),
+	command("unlink", "Remove the link between your Discord and Steam accounts."),
+];

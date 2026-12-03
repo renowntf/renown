@@ -1,4 +1,8 @@
 import {
+	HALLOWEEN_BOSS_CLASS,
+	type HalloweenBossLogEntry,
+	halloweenBoss,
+	halloweenBossLogTotals,
 	isRobotClass,
 	ROBOT_CLASS_LABELS,
 	ROBOT_ID_PATTERN,
@@ -9,6 +13,7 @@ import {
 	type RobotLogEntry,
 	type RobotReport,
 	type RobotReportAnswer,
+	type RobotReportClass,
 	type RobotReportEntry,
 	robotDisplayName,
 	robotLogTotals,
@@ -16,6 +21,8 @@ import {
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import { claimOnce, upsertOnce } from "./lib/mongo-once";
+import { isRecord, whole } from "./lib/stored-values";
 import { Database } from "./services/database";
 
 // The robot log: which robots each merc has met and destroyed. The rules live
@@ -25,9 +32,11 @@ import { Database } from "./services/database";
 //   serverId:steamId:batch, so a report sent twice is counted once. The rows
 //   expire after 14 days.
 // - `renown_robot_log` holds one document per merc and robot, keyed
-//   steamId:robotId.
+//   steamId:robotId. A Halloween boss is a row of the class "halloween"; a
+//   merc's log lists those under `bosses`, apart from the robots.
 // - `renown_robots` holds one document per robot id: every robot the game has
-//   shown to anybody.
+//   shown to anybody. Halloween bosses are not in it: their roster is fixed
+//   (halloween-bosses.ts).
 
 export const ROBOT_BATCHES = "renown_robot_batches";
 export const ROBOT_LOG = "renown_robot_log";
@@ -50,7 +59,7 @@ export interface StoredRobotBatch {
 export interface StoredRobotLogEntry {
 	_id: string;
 	boss: boolean;
-	class: RobotClass;
+	class: RobotReportClass;
 	destroyed: number;
 	firstDestroyedAt: Date | null;
 	firstMission: string;
@@ -77,31 +86,14 @@ export interface StoredRobot {
 	name: string;
 }
 
-function isDuplicateKey(error: unknown): boolean {
-	return (
-		typeof error === "object" &&
-		error !== null &&
-		(error as { code?: unknown }).code === 11_000
-	);
-}
-
 /**
- * Runs an upsert, once more when it lost a race: two upserts of the same new
- * `_id` at once can fail with a duplicate key, and the second try updates.
+ * The name a robot is logged under: "TFBot" and blanks become the class. A
+ * Halloween boss is logged under the name its roster gives it.
  */
-export async function upsertOnce<T>(write: () => Promise<T>): Promise<T> {
-	try {
-		return await write();
-	} catch (error) {
-		if (!isDuplicateKey(error)) {
-			throw error;
-		}
-		return await write();
-	}
-}
-
-/** The name a robot is logged under: "TFBot" and blanks become the class. */
 function loggedName(entry: RobotReportEntry): string {
+	if (entry.class === HALLOWEEN_BOSS_CLASS) {
+		return halloweenBoss(entry.id)?.name ?? entry.name;
+	}
 	return robotDisplayName(entry.name, entry.class);
 }
 
@@ -147,13 +139,20 @@ async function countRobot(
 	return result.upsertedCount > 0;
 }
 
-/** Puts one robot in the catalog of every robot anybody has met. */
+/**
+ * Puts one robot in the catalog of every robot anybody has met. A Halloween
+ * boss is not a robot of any mission, so the catalog leaves it out.
+ */
 async function catalogRobot(
 	db: Db,
 	report: RobotReport,
 	entry: RobotReportEntry,
 	now: Date
 ): Promise<void> {
+	const robotClass = entry.class;
+	if (robotClass === HALLOWEEN_BOSS_CLASS) {
+		return;
+	}
 	await upsertOnce(() =>
 		db.collection<StoredRobot>(ROBOTS).updateOne(
 			{ _id: entry.id },
@@ -162,7 +161,7 @@ async function catalogRobot(
 				$set: { lastSeenAt: now },
 				$setOnInsert: {
 					boss: entry.boss,
-					class: entry.class,
+					class: robotClass,
 					firstSeenAt: now,
 					giant: entry.giant,
 					icon: entry.icon,
@@ -186,13 +185,8 @@ export async function recordRobotReport(
 ): Promise<RobotReportAnswer> {
 	const batches = db.collection<StoredRobotBatch>(ROBOT_BATCHES);
 	const batchId = `${report.serverId}:${report.steamId}:${report.batch}`;
-	try {
-		await batches.insertOne({ _id: batchId, createdAt: now });
-	} catch (error) {
-		if (isDuplicateKey(error)) {
-			return { accepted: true, discovered: [], duplicate: true };
-		}
-		throw error;
+	if (!(await claimOnce(batches, { _id: batchId, createdAt: now }))) {
+		return { accepted: true, discovered: [], duplicate: true };
 	}
 	try {
 		const [added] = await Promise.all([
@@ -221,10 +215,6 @@ export async function recordRobotReport(
 // of the wrong type falls back to a default, and a robot without a sound id,
 // class or date is left out.
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isoDate(value: unknown): string | null {
 	let date: Date | null = null;
 	if (value instanceof Date) {
@@ -233,12 +223,6 @@ function isoDate(value: unknown): string | null {
 		date = new Date(value);
 	}
 	return date && Number.isFinite(date.getTime()) ? date.toISOString() : null;
-}
-
-function count(value: unknown): number {
-	return typeof value === "number" && Number.isFinite(value) && value > 0
-		? Math.floor(value)
-		: 0;
 }
 
 function text(value: unknown, fallback: string): string {
@@ -279,7 +263,7 @@ function logEntryOf(doc: unknown): RobotLogEntry | null {
 	return {
 		boss: flag(doc.boss),
 		class: robotClass,
-		destroyed: count(doc.destroyed),
+		destroyed: whole(doc.destroyed),
 		firstDestroyedAt: isoDate(doc.firstDestroyedAt),
 		firstMission: text(doc.firstMission, missions[0] ?? ""),
 		firstSeenAt,
@@ -289,7 +273,7 @@ function logEntryOf(doc: unknown): RobotLogEntry | null {
 		lastSeenAt,
 		missions,
 		name: text(doc.name, ROBOT_CLASS_LABELS[robotClass]),
-		seen: count(doc.seen),
+		seen: whole(doc.seen),
 	};
 }
 
@@ -313,12 +297,48 @@ function catalogEntryOf(doc: unknown): RobotCatalogEntry | null {
 	};
 }
 
-/** The log of a merc with no linked Steam ID, or of one who met no robot. */
-export function emptyRobotLog(steamId: string | null): RobotLog {
-	return { robots: [], steamId, totals: robotLogTotals([]) };
+/** A stored Halloween boss row, or null for anything else. */
+function bossEntryOf(doc: unknown): HalloweenBossLogEntry | null {
+	if (!(isRecord(doc) && doc.class === HALLOWEEN_BOSS_CLASS)) {
+		return null;
+	}
+	const boss =
+		typeof doc.robotId === "string" ? halloweenBoss(doc.robotId) : undefined;
+	const firstSeenAt = isoDate(doc.firstSeenAt) ?? isoDate(doc.lastSeenAt);
+	const lastSeenAt = isoDate(doc.lastSeenAt) ?? firstSeenAt;
+	if (!(boss && firstSeenAt && lastSeenAt)) {
+		return null;
+	}
+	const missions = missionsOf(doc.missions);
+	return {
+		defeated: whole(doc.destroyed),
+		firstDefeatedAt: isoDate(doc.firstDestroyedAt),
+		firstMission: text(doc.firstMission, missions[0] ?? ""),
+		firstSeenAt,
+		id: boss.id,
+		lastSeenAt,
+		missions,
+		// The roster's name, whatever was stored.
+		name: boss.name,
+		seen: whole(doc.seen),
+	};
 }
 
-/** A merc's robot log, the robots met first listed first. */
+/** The log of a merc with no linked Steam ID, or of one who met no robot. */
+export function emptyRobotLog(steamId: string | null): RobotLog {
+	return {
+		bosses: [],
+		bossTotals: halloweenBossLogTotals([]),
+		robots: [],
+		steamId,
+		totals: robotLogTotals([]),
+	};
+}
+
+/**
+ * A merc's robot log, the robots met first listed first, and the Halloween
+ * bosses in their own list.
+ */
 export async function readRobotLog(db: Db, steamId: string): Promise<RobotLog> {
 	const docs = await db
 		.collection(ROBOT_LOG)
@@ -332,7 +352,20 @@ export async function readRobotLog(db: Db, steamId: string): Promise<RobotLog> {
 			(a, b) =>
 				a.firstSeenAt.localeCompare(b.firstSeenAt) || a.id.localeCompare(b.id)
 		);
-	return { robots, steamId, totals: robotLogTotals(robots) };
+	const bosses = docs
+		.map(bossEntryOf)
+		.filter((entry): entry is HalloweenBossLogEntry => entry !== null)
+		.sort(
+			(a, b) =>
+				a.firstSeenAt.localeCompare(b.firstSeenAt) || a.id.localeCompare(b.id)
+		);
+	return {
+		bosses,
+		bossTotals: halloweenBossLogTotals(bosses),
+		robots,
+		steamId,
+		totals: robotLogTotals(robots),
+	};
 }
 
 /** Every robot any merc has met, by id. */

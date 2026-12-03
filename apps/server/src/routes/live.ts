@@ -7,6 +7,7 @@ import {
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import type { StoredServerHeartbeat } from "../domain";
 import {
 	type AppEnv,
 	decode,
@@ -119,6 +120,7 @@ export function liveMatchFor(
 		playlistId: stored.playlistId ?? null,
 		robotsLeft: stored.robotsLeft ?? null,
 		robotsTotal: stored.robotsTotal ?? null,
+		threat: stored.threat ?? null,
 		serverId: stored._id,
 		serverLabel: stored.label,
 		startedAt: stored.startedAt,
@@ -254,9 +256,26 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							{ sort: { syncedAt: -1 } }
 						)
 					);
-					return stored
-						? liveMatchFor(stored, steamId, avatar(session.user.image))
-						: null;
+					if (!stored) {
+						return null;
+					}
+					// Where the server runs and how to time its ping, from its
+					// heartbeat. A failed read leaves them out.
+					const where = yield* database
+						.run((db) =>
+							db
+								.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+								.findOne(
+									{ serverId: stored._id },
+									{ projection: { location: 1, pingUrl: 1 } }
+								)
+						)
+						.pipe(Effect.orElseSucceed(() => null));
+					return {
+						...liveMatchFor(stored, steamId, avatar(session.user.image)),
+						location: where?.location ?? null,
+						pingUrl: where?.pingUrl ?? null,
+					};
 				}).pipe(orUnavailable("Could not read the live match"));
 				// Before the servers open, the board hands out no link to bring
 				// friends in by.

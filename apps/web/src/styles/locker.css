@@ -1,0 +1,21 @@
+/*
+ * Locker (portal/locker-view.tsx): the cosmetics page of the Loadout, after
+ * TF2's character loadout and backpack. Same dark brown board as the class
+ * loadout (loadout.css), the live profile card on the left, kind tabs and a
+ * backpack grid on the right. Item names take their quality colour.
+ */
+
+/* The sections, in cascade order (one partial each in locker/). */
+@import "./locker/switch.css";
+@import "./locker/board.css";
+@import "./locker/metal.css";
+@import "./locker/signed-out.css";
+@import "./locker/preview.css";
+@import "./locker/tabs.css";
+@import "./locker/backpack-grid.css";
+@import "./locker/item-art.css";
+@import "./locker/backdrop-art.css";
+@import "./locker/weapon-art.css";
+@import "./locker/detail.css";
+@import "./locker/narrow.css";
+@import "./locker/profile-placements.css";

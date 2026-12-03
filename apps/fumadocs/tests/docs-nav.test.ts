@@ -1,25 +1,42 @@
+/// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
-
-import { loader } from "fumadocs-core/source";
 import type { Item, Node } from "fumadocs-core/page-tree";
+import { loader } from "fumadocs-core/source";
 
 // Builds the sidebar the way the docs site does, from the real files in
 // content/docs, so a page missing from meta.json or a renamed file shows up.
 
 const CONTENT_DIR = new URL("../content/docs/", import.meta.url);
+const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
+const TITLE_LINE = /^title:\s*(.+)$/m;
+const MDX_EXTENSION = /\.mdx$/;
+// "---Title---" entries are sidebar separators and "..." pulls in every page not listed
+const SEPARATOR = /^---.*---$/;
+const ALCHEMY_MD_LINK = /\]\(https?:\/\/[^)]*alchemy/i;
+const ALCHEMY_HREF = /href="https?:\/\/[^"]*alchemy/i;
+const PRICE_OR_TRIAL = /[$€£]\s?\d|\bper month\b|\btrial\b|\bfree\b/i;
 
 function readDoc(name: string): string {
 	return readFileSync(new URL(name, CONTENT_DIR), "utf8");
 }
 
-function frontmatterTitle(source: string): string | undefined {
-	const block = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-	return block?.[1]?.match(/^title:\s*(.+)$/m)?.[1]?.trim();
+function frontmatterTitle(text: string): string | undefined {
+	const block = text.match(FRONTMATTER);
+	return block?.[1]?.match(TITLE_LINE)?.[1]?.trim();
 }
 
-const docFiles = readdirSync(CONTENT_DIR).filter((name) => name.endsWith(".mdx"));
-const meta = JSON.parse(readDoc("meta.json")) as { pages: string[]; title: string };
+const docFiles = readdirSync(CONTENT_DIR).filter((name) =>
+	name.endsWith(".mdx")
+);
+const meta = JSON.parse(readDoc("meta.json")) as {
+	pages: string[];
+	title: string;
+};
+const pageNames = docFiles.map((name) => name.replace(MDX_EXTENSION, ""));
+const listedPages = meta.pages.filter(
+	(page) => !SEPARATOR.test(page) && page !== "..."
+);
 
 const source = loader({
 	baseUrl: "/docs",
@@ -64,9 +81,12 @@ describe("docs sidebar", () => {
 	});
 
 	test("every meta.json entry has a page, so no sidebar entry goes missing", () => {
-		const pageNames = new Set(docFiles.map((name) => name.replace(/\.mdx$/, "")));
-		expect(meta.pages.filter((page) => !pageNames.has(page))).toEqual([]);
-		expect(nav).toHaveLength(meta.pages.length);
+		expect(listedPages.filter((page) => !pageNames.includes(page))).toEqual([]);
+		expect(nav).toHaveLength(listedPages.length);
+	});
+
+	test("meta.json lists every page exactly once", () => {
+		expect([...listedPages].sort()).toEqual([...pageNames].sort());
 	});
 });
 
@@ -75,12 +95,12 @@ describe("Host a server page", () => {
 
 	test("has no live Alchemy link while hosting is not launched", () => {
 		expect(page).toContain("Alchemy hosting (coming soon)");
-		expect(page).not.toMatch(/\]\(https?:\/\/[^)]*alchemy/i);
-		expect(page).not.toMatch(/href="https?:\/\/[^"]*alchemy/i);
+		expect(page).not.toMatch(ALCHEMY_MD_LINK);
+		expect(page).not.toMatch(ALCHEMY_HREF);
 	});
 
 	test("offers no prices, trials or free plans", () => {
-		expect(page).not.toMatch(/[$€£]\s?\d|\bper month\b|\btrial\b|\bfree\b/i);
+		expect(page).not.toMatch(PRICE_OR_TRIAL);
 	});
 
 	test("links to the self-hosting Deployment page", () => {

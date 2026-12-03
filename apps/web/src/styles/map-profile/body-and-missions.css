@@ -1,0 +1,232 @@
+/* ---------- The body ---------- */
+
+.mp-body {
+	display: grid;
+	gap: 40px;
+	padding: 38px clamp(20px, 4vw, 48px) 46px;
+	container-type: inline-size;
+}
+
+.mp-section {
+	display: grid;
+	gap: 14px;
+}
+
+/* A heading in the map's own lettering, over a thick and a thin rule. */
+.mp-title {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 16px;
+	align-items: baseline;
+	padding-bottom: 10px;
+	margin: 0;
+	font-family: var(--map-font);
+	font-size: clamp(24px, calc(48px * var(--map-fs)), 58px);
+	font-weight: 400;
+	line-height: 1;
+	color: var(--map-letter);
+	text-transform: uppercase;
+	text-shadow: 0.05em 0.06em 0 var(--map-letter-shadow);
+	border-bottom: 3px solid var(--map-accent);
+	box-shadow: 0 4px 0 -3px var(--map-accent);
+}
+
+.mp[data-lettering="postcard"] .mp-title,
+.mp[data-lettering="painted"] .mp-title,
+.mp[data-lettering="blackletter"] .mp-title {
+	text-transform: none;
+}
+
+.mp[data-lettering="sign"] .mp-title {
+	font-weight: 800;
+	text-shadow: none;
+}
+
+.mp[data-lettering="film"] .mp-title {
+	color: #ffd23f;
+	text-shadow: 0.05em 0.06em 0 var(--map-letter);
+}
+
+.mp-title small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: color-mix(in srgb, var(--map-accent) 70%, white);
+	text-transform: uppercase;
+	text-shadow: none;
+}
+
+/* Missions: a ruled ledger sheet from the records office, printed in the
+   map's ink, one line a mission. */
+.mp-sheet {
+	--mp-cols: 62px minmax(0, 1.5fr) minmax(120px, 0.6fr) minmax(120px, 0.6fr)
+		minmax(0, 0.9fr);
+	overflow: hidden;
+	color: #2c2414;
+	background:
+		radial-gradient(
+			120% 90% at 50% 40%,
+			transparent 60%,
+			rgba(120, 90, 40, 0.2)
+		),
+		var(--rn-grain), #eee3c4;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		inset 0 0 0 1px rgba(90, 70, 30, 0.35),
+		var(--rn-drop-6-45);
+}
+
+.mp-sheet__head {
+	display: grid;
+	grid-template-columns: var(--mp-cols);
+	gap: 4px 18px;
+	padding: 10px 18px 8px 0;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: #5a4a2c;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-bottom: 3px double var(--map-paper-ink);
+}
+
+.mp-sheet__head span:first-child {
+	text-align: center;
+}
+
+.mp-sheet__head span:last-child {
+	text-align: right;
+}
+
+.mp-ledger {
+	display: grid;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.mp-ledger li + li {
+	border-top: 1px solid rgba(90, 70, 30, 0.24);
+}
+
+.mp-row {
+	display: grid;
+	grid-template-columns: var(--mp-cols);
+	gap: 4px 18px;
+	align-items: center;
+	padding: 14px 18px 13px 0;
+	color: inherit;
+	text-decoration: none;
+	transition: background-color 0.15s ease;
+}
+
+.mp-row:focus-visible {
+	outline: 3px solid var(--map-paper-ink);
+	outline-offset: -3px;
+}
+
+.mp-row__no {
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	margin: -14px 0 -13px;
+	font-family: var(--map-font);
+	font-size: clamp(15px, calc(26px * var(--map-fs)), 30px);
+	line-height: 1;
+	color: var(--map-paper-ink);
+	border-right: 1px solid rgba(90, 70, 30, 0.24);
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.mp-row__name {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+}
+
+.mp-row__name b {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	color: #1f1a10;
+	text-transform: uppercase;
+}
+
+.mp-row__name small {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: #5a4a2c;
+	text-transform: uppercase;
+}
+
+.mp-pips {
+	display: inline-flex;
+	gap: 3px;
+	padding: 0 2px;
+}
+
+.mp-pips i {
+	width: 8px;
+	height: 8px;
+	background: rgba(60, 45, 20, 0.2);
+	transform: rotate(45deg);
+}
+
+.mp-pips i[data-on="true"] {
+	background: var(--map-paper-ink);
+}
+
+.mp-row__time {
+	display: grid;
+	gap: 3px;
+}
+
+/* The column heads carry these labels on a wide sheet. */
+.mp-row__time small {
+	display: none;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1;
+	color: #6b5a38;
+	text-transform: uppercase;
+}
+
+.mp-row__time .rc-time {
+	font-family: var(--rn-display);
+	font-size: 23px;
+	line-height: 1;
+	color: #1f1a10;
+}
+
+.mp-row__time[data-col="record"] .rc-time {
+	color: var(--map-paper-ink);
+}
+
+.mp-row__time .rc-time__ms {
+	font-size: 0.72em;
+	opacity: 0.8;
+}
+
+.mp-row__time em {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	font-style: normal;
+	line-height: 1;
+	color: rgba(60, 45, 20, 0.5);
+	text-transform: uppercase;
+}
+
+.mp-row__tracks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	justify-content: flex-end;
+}

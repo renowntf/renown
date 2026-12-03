@@ -1,0 +1,197 @@
+#if defined _RENOWN_MENU_CONTRACTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_MENU_CONTRACTS_INCLUDED
+
+// Menu: contracts.
+// Included from menu.inc.
+
+// ---- Contracts ----------------------------------------------------------
+
+bool IsRenownContractInPlay(int contract)
+{
+    if (contract < 0 || contract >= g_ContractCount)
+    {
+        return false;
+    }
+    if (!MatchesText(GetModeName(), g_ContractMode[contract]) || !MatchesText(g_CurrentMap, g_ContractMap[contract]))
+    {
+        return false;
+    }
+    if (g_ContractMission[contract][0] != '\0' && !MatchesText(g_ContractMission[contract], "any") && !MatchesText(g_CurrentMission, g_ContractMission[contract]))
+    {
+        return false;
+    }
+    return true;
+}
+
+// Reads progress without touching it. A contract whose period has rolled over
+// shows as fresh, which is what the next progress event will make it.
+int GetRenownContractDisplayProgress(int client, int contract, bool &completed)
+{
+    completed = false;
+    if (g_ContractPeriod[client][contract] != GetContractPeriod(contract) && !IsSeasonPeriodPending(contract))
+    {
+        return 0;
+    }
+    completed = g_ContractCompleted[client][contract];
+    return g_ContractProgress[client][contract];
+}
+
+void ShowRenownContractsMenu(int client, int firstItem)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    Menu menu = new Menu(RenownContractsMenuHandler);
+    int total = 0;
+    int done = 0;
+    char display[160];
+    // Daily orders and weekly operations first (contract_rotation.inc), then
+    // the contracts of this map.
+    AddRenownRotationMenuSection(client, menu, RENOWN_ROTATION_DAILY);
+    AddRenownRotationMenuSection(client, menu, RENOWN_ROTATION_WEEKLY);
+    menu.AddItem("", "This map", ITEMDRAW_DISABLED);
+    // Open contracts first, finished ones after.
+    for (int pass = 0; pass < 2; pass++)
+    {
+        for (int contract = 0; contract < g_ContractCount; contract++)
+        {
+            // A bonus objective is listed inside its contract.
+            if (!IsRenownContractInPlay(contract) || g_ContractParent[contract] != RENOWN_CONTRACT_NO_PARENT)
+            {
+                continue;
+            }
+            bool completed;
+            int progress = GetRenownContractDisplayProgress(client, contract, completed);
+            if (completed != (pass == 1))
+            {
+                continue;
+            }
+            total++;
+            if (completed)
+            {
+                done++;
+                FormatEx(display, sizeof(display), "%s (done)", g_ContractDisplayNames[contract]);
+            }
+            else
+            {
+                FormatEx(display, sizeof(display), "%s  %d/%d", g_ContractDisplayNames[contract], progress, g_ContractTarget[contract]);
+            }
+            menu.AddItem(g_ContractIds[contract], display);
+        }
+    }
+    if (total == 0)
+    {
+        menu.AddItem("", "No contracts count on this map", ITEMDRAW_DISABLED);
+    }
+    menu.SetTitle("Contracts\n%d of %d done on this map\n ", done, total);
+    menu.ExitBackButton = true;
+    menu.DisplayAt(client, firstItem, MENU_TIME_FOREVER);
+}
+
+public int RenownContractsMenuHandler(Menu menu, MenuAction action, int client, int item)
+{
+    if (action == MenuAction_End)
+    {
+        delete menu;
+        return 0;
+    }
+    if (action == MenuAction_Cancel)
+    {
+        if (item == MenuCancel_ExitBack && IsRenownPlayer(client))
+        {
+            ShowRenownMainMenu(client);
+        }
+        return 0;
+    }
+    if (action != MenuAction_Select || !IsRenownPlayer(client))
+    {
+        return 0;
+    }
+    char contractId[RENOWN_CONTRACT_ID_LENGTH];
+    if (!menu.GetItem(item, contractId, sizeof(contractId)))
+    {
+        return 0;
+    }
+    g_RenownContractsMenuFirst[client] = menu.Selection;
+    int rotationSlot = GetRenownRotationMenuSlot(contractId);
+    if (rotationSlot != -1)
+    {
+        ShowRenownRotationPanel(client, rotationSlot);
+        return 0;
+    }
+    // The contract list can be reloaded from the backend while this menu is
+    // open, so look the contract up again by ID.
+    int contract = FindContractIndex(contractId);
+    if (contract == -1)
+    {
+        RenownChat(client, "{error}That contract is no longer in rotation.");
+        ShowRenownContractsMenu(client, 0);
+        return 0;
+    }
+    ShowRenownContractPanel(client, contract);
+    return 0;
+}
+
+void ShowRenownContractPanel(int client, int contract)
+{
+    if (!IsRenownPlayer(client) || contract < 0 || contract >= g_ContractCount)
+    {
+        return;
+    }
+    bool completed;
+    int progress = GetRenownContractDisplayProgress(client, contract, completed);
+    Panel panel = new Panel();
+    panel.SetTitle(g_ContractDisplayNames[contract]);
+    if (completed)
+    {
+        panel.DrawText("Complete");
+    }
+    else
+    {
+        DrawRenownPanelLine(panel, "Progress: %d of %d", progress, g_ContractTarget[contract]);
+    }
+    int objectives[8];
+    int objectiveCount = GetContractObjectives(contract, objectives, sizeof(objectives));
+    for (int index = 0; index < objectiveCount; index++)
+    {
+        int objective = objectives[index];
+        bool objectiveDone;
+        int counted = GetRenownContractDisplayProgress(client, objective, objectiveDone);
+        DrawRenownPanelLine(panel, "Bonus: %s  %d/%d  (+%d each)%s", g_ContractDisplayNames[objective], counted, g_ContractTarget[objective], g_ContractPoints[objective], objectiveDone ? "  done" : "");
+    }
+    if (StrEqual(g_ContractCadence[contract], "daily", false))
+    {
+        panel.DrawText("Resets every day");
+    }
+    else if (StrEqual(g_ContractCadence[contract], "weekly", false))
+    {
+        panel.DrawText("Resets every week");
+    }
+    else if (StrEqual(g_ContractCadence[contract], "loop", false))
+    {
+        panel.DrawText("Team contract, starts over when done");
+    }
+    else
+    {
+        panel.DrawText("Lasts the whole season");
+    }
+    if (g_ContractRewardCosmetic[contract][0] != '\0')
+    {
+        DrawRenownPanelLine(panel, "Reward: %s", g_ContractRewardCosmetic[contract]);
+    }
+    DrawRenownPanelFooter(panel);
+    panel.Send(client, RenownContractPanelHandler, MENU_TIME_FOREVER);
+    delete panel;
+}
+
+public int RenownContractPanelHandler(Menu menu, MenuAction action, int client, int key)
+{
+    if (action == MenuAction_Select && key == RENOWN_PANEL_KEY_BACK && IsRenownPlayer(client))
+    {
+        ShowRenownContractsMenu(client, g_RenownContractsMenuFirst[client]);
+    }
+    return 0;
+}

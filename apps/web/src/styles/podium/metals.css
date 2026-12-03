@@ -1,0 +1,42 @@
+.pd {
+	margin: 4px 0 26px;
+	container: pd / inline-size;
+}
+
+.pd__set {
+	position: relative;
+	max-width: 760px;
+	margin: 0 auto;
+}
+
+/* ---------- Metals ---------- */
+
+.pd__spot[data-place="1"] {
+	--pd-hi: #f8d970;
+	--pd-mid: var(--rn-gold);
+	--pd-lo: var(--rn-gold-dark);
+	--pd-deep: #6e4f12;
+	--pd-ink: var(--rn-ink);
+	--pd-h: 150px;
+	grid-column: 2;
+}
+
+.pd__spot[data-place="2"] {
+	--pd-hi: #ecebe4;
+	--pd-mid: #bdbab0;
+	--pd-lo: #8d897e;
+	--pd-deep: #5a574f;
+	--pd-ink: var(--rn-ink);
+	--pd-h: 108px;
+	grid-column: 1;
+}
+
+.pd__spot[data-place="3"] {
+	--pd-hi: #dc8a52;
+	--pd-mid: var(--rn-coin);
+	--pd-lo: var(--rn-coin-ring);
+	--pd-deep: #6b3418;
+	--pd-ink: #3a1a12;
+	--pd-h: 80px;
+	grid-column: 3;
+}

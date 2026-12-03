@@ -3,12 +3,16 @@
 #endif
 #define _RENOWN_TIERS_INCLUDED
 
+// Charge classes (sizes, health, damage, the roll and the look) are in
+// charge.inc, Chaos traits in chaos.inc.
+
 void StartRenownRun()
 {
     // A run can be started over without the old one ending first.
     OnRenownExtractionRunEnded(false);
     VoidRenownTimer("the run was restarted", true);
     g_RunActive = true;
+    g_RollingWaveClearedAt = 0.0;
     g_Wave = 0;
     g_TotalWaves = 0;
     g_RunBestWave = 0;
@@ -19,6 +23,7 @@ void StartRenownRun()
     {
         g_WaveStars[index] = 0;
     }
+    ResetRenownWavePars();
     g_RunStartedAt = GetGameTime();
     g_WaveStartedAt = g_RunStartedAt;
     char configuredMission[RENOWN_MAX_RUN_MISSION];
@@ -33,7 +38,9 @@ void StartRenownRun()
     }
     SanitizeRunIdentifier(g_CurrentMission, sizeof(g_CurrentMission));
     FormatEx(g_RunId, sizeof(g_RunId), "%s-%d", g_CurrentMap, GetTime());
+    OnRenownDutyRunStarted();
     OnRenownLiveRunStarted();
+    OnRenownExpeditionRunStarted();
     g_CustomThreatLoop = g_Mode == Mode_Expedition && !IsRenownMvmRuntime();
 
     if (g_Mode == Mode_Expedition)
@@ -49,23 +56,13 @@ void StartRenownRun()
     {
         StopTeamObjectives();
     }
+    RenownTrace("run_start", "mode=%s map=%s mission=%s", g_Mode == Mode_Expedition ? "expedition" : g_Mode == Mode_Aot ? "aot" : "rift", g_CurrentMap, g_CurrentMission);
     StartNextThreatWave();
-    RenownChatAll("%s started on {value}%s{reset}. Robots can arrive at higher tiers. Type !renown for the menu.", GetModeDisplayName(), g_CurrentMap);
+    bool charged = RenownRareGradesActive();
+    RenownChatAll("%s started on {value}%s{reset}.%s Type !renown for the menu.", GetModeDisplayName(), g_CurrentMap, charged ? " Robots can arrive Overcharged, Megacharged or Chaos." : "");
     char startAnnouncement[192];
-    FormatEx(startAnnouncement, sizeof(startAnnouncement), "%s ONLINE\nMap: %s\nExisting MvM bots can roll tiered variants", GetModeDisplayName(), g_CurrentMap);
+    FormatEx(startAnnouncement, sizeof(startAnnouncement), "%s ONLINE\nMap: %s%s", GetModeDisplayName(), g_CurrentMap, charged ? "\nWatch for charged robots" : "");
     ShowRenownAnnouncement(startAnnouncement);
-}
-
-void SanitizeRunIdentifier(char[] value, int maxlen)
-{
-    for (int index = 0; index < maxlen && value[index] != '\0'; index++)
-    {
-        char current = value[index];
-        if ((current < 'a' || current > 'z') && (current < 'A' || current > 'Z') && (current < '0' || current > '9') && current != '_' && current != '-')
-        {
-            value[index] = '-';
-        }
-    }
 }
 
 void StartNextThreatWave()
@@ -112,112 +109,14 @@ void HandleExistingBotSpawn(int client)
         return;
     }
 
-    RenownTier tier = ApplyRenownEliteSurge(GetRandomTier());
-    ApplyThreatVariant(client, tier);
-    AnnounceRenownHighTierThreat(client, tier);
+    // Stock until the roll below says otherwise. The roll waits a moment: TF2's
+    // population spawner sets a robot's scale, health and attributes after
+    // player_spawn, and would undo a tier applied now.
+    g_BotTier[client] = view_as<int>(Tier_Civilian);
+    g_BotBaseHealth[client] = 0;
+    ClearRenownTierBonus(client);
     CreateTimer(0.05, Timer_RandomizeThreatSpawn, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-}
-
-#define RENOWN_THREAT_NOTICE_INTERVAL 10.0
-
-char g_RenownTierLabels[Tier_Count][] = { "Civilian", "Freelance", "Mercenary", "Commando", "Assassin", "Elite" };
-// Indexed by TFClassType.
-char g_RenownThreatClassLabels[10][] = { "robot", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
-float g_RenownNextThreatNoticeAt;
-
-// Assassin and Elite arrivals get one chat line in their tier color, at most
-// one every RENOWN_THREAT_NOTICE_INTERVAL seconds for the whole server.
-void AnnounceRenownHighTierThreat(int bot, RenownTier tier)
-{
-    if (tier < Tier_Assassin || tier >= Tier_Count || bot < 1 || bot > MaxClients || !IsClientInGame(bot))
-    {
-        return;
-    }
-    float now = GetGameTime();
-    // A value further ahead than one interval is left over from an earlier
-    // map (game time restarts on map change), so it does not block.
-    if (now < g_RenownNextThreatNoticeAt && g_RenownNextThreatNoticeAt - now <= RENOWN_THREAT_NOTICE_INTERVAL)
-    {
-        return;
-    }
-    g_RenownNextThreatNoticeAt = now + RENOWN_THREAT_NOTICE_INTERVAL;
-    int classIndex = view_as<int>(TF2_GetPlayerClass(bot));
-    if (classIndex < 0 || classIndex >= sizeof(g_RenownThreatClassLabels))
-    {
-        classIndex = 0;
-    }
-    int color = (g_TierColors[tier][0] << 16) | (g_TierColors[tier][1] << 8) | g_TierColors[tier][2];
-    RenownChatAll("\x07%06X%s %s{reset} incoming with %.1fx health.", color, g_RenownTierLabels[tier], g_RenownThreatClassLabels[classIndex], g_TierHealth[tier]);
-}
-
-void ApplyThreatVariant(int client, RenownTier tier)
-{
-    if (tier < Tier_Civilian || tier >= Tier_Count || !IsClientInGame(client) || !IsFakeClient(client))
-    {
-        return;
-    }
-
-    g_BotTier[client] = tier;
-    SetEntPropFloat(client, Prop_Send, "m_flModelScale", g_TierScale[tier]);
-    int maxHealth = g_BotBaseHealth[client];
-    if (maxHealth < 1 && HasEntProp(client, Prop_Data, "m_iMaxHealth"))
-    {
-        maxHealth = GetEntProp(client, Prop_Data, "m_iMaxHealth");
-    }
-    if (maxHealth < 1)
-    {
-        maxHealth = 100;
-    }
-    g_BotBaseHealth[client] = maxHealth;
-    int health = RoundToFloor(float(maxHealth) * g_TierHealth[tier]);
-    if (health < 1)
-    {
-        health = 1;
-    }
-    if (HasEntProp(client, Prop_Data, "m_iMaxHealth"))
-    {
-        SetEntProp(client, Prop_Data, "m_iMaxHealth", health);
-    }
-    SetEntProp(client, Prop_Data, "m_iHealth", health);
-    SetEntProp(client, Prop_Send, "m_iHealth", health);
-    SetEntityRenderColor(client, g_TierColors[tier][0], g_TierColors[tier][1], g_TierColors[tier][2], 255);
-    if (HasEntProp(client, Prop_Send, "m_bGlowEnabled"))
-    {
-        SetEntProp(client, Prop_Send, "m_bGlowEnabled", 1);
-    }
-    if (HasEntProp(client, Prop_Send, "m_glowColorOverride"))
-    {
-        int packed = (g_TierColors[tier][0] << 16) | (g_TierColors[tier][1] << 8) | g_TierColors[tier][2];
-        SetEntProp(client, Prop_Send, "m_glowColorOverride", packed);
-    }
-    ApplyThreatCombatAttributes(client, tier);
-}
-
-void ApplyThreatCombatAttributes(int client, RenownTier tier)
-{
-#if defined _tf2attributes_included
-    // Without the tf2attributes plugin the natives are unbound and every robot
-    // spawn would throw, cutting the spawn handler short.
-    if (!LibraryExists("tf2attributes"))
-    {
-        return;
-    }
-    float attackRate = 1.0 / g_TierScale[tier];
-    if (attackRate < 0.5)
-    {
-        attackRate = 0.5;
-    }
-    for (int slot = 0; slot < 3; slot++)
-    {
-        int weapon = GetPlayerWeaponSlot(client, slot);
-        if (weapon == -1 || !IsValidEntity(weapon))
-        {
-            continue;
-        }
-        TF2Attrib_SetByName(weapon, "fire rate bonus", attackRate);
-        TF2Attrib_SetByName(weapon, "move speed bonus", g_TierScale[tier]);
-    }
-#endif
+    CreateTimer(0.2, Timer_ApplyThreatTier, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public Action Timer_RandomizeThreatSpawn(Handle timer, any userid)
@@ -229,7 +128,11 @@ public Action Timer_RandomizeThreatSpawn(Handle timer, any userid)
     }
 
     float origin[3];
-    if (GetConVarBool(g_CvarRandomizeVariantSpawns) && FindRandomThreatSpawnOrigin(origin, bot))
+    if (IsRenownThreatActive())
+    {
+        PlaceRenownExpeditionRobot(bot);
+    }
+    else if (GetConVarBool(g_CvarRandomizeVariantSpawns) && FindRandomThreatSpawnOrigin(origin, bot))
     {
         TeleportEntity(bot, origin, NULL_VECTOR, NULL_VECTOR);
         QueueThreatGroundCheck(bot);
@@ -319,37 +222,6 @@ public Action Timer_RemoveEntity(Handle timer, any ref)
         AcceptEntityInput(entity, "Kill");
     }
     return Plugin_Stop;
-}
-
-RenownTier GetRandomTier()
-{
-    int pressure = g_Wave * 4;
-    if (pressure > 200)
-    {
-        pressure = 200;
-    }
-    int roll = GetRandomInt(1, 1000);
-    if (roll <= 470 - pressure)
-    {
-        return Tier_Civilian;
-    }
-    if (roll <= 700 - pressure)
-    {
-        return Tier_Freelance;
-    }
-    if (roll <= 865 - (pressure / 2))
-    {
-        return Tier_Mercenary;
-    }
-    if (roll <= 950)
-    {
-        return Tier_Commando;
-    }
-    if (roll <= 988)
-    {
-        return Tier_Assassin;
-    }
-    return Tier_Elite;
 }
 
 RenownTier GetThreatTier(int client)

@@ -1,0 +1,41 @@
+/* The Titan.TF strip: the TF2 main menu's dark brown, with the logo orange
+   only on the small tag and a thin rule on top (the orange's one job, per
+   index.css). It reads as a neighbour's notice, apart from the admins'
+   coloured news. The button is the strips' usual one. */
+
+.nt-banner__strip--titan {
+	color: var(--rn-cream);
+	background:
+		linear-gradient(var(--rn-orange), var(--rn-orange)) top / 100% 2px no-repeat,
+		var(--rn-stripes),
+		linear-gradient(#3b322b, #2b2520 55%, #211c18);
+}
+
+.nt-banner__strip--titan .nt-banner__tag {
+	color: var(--rn-ink);
+	background: var(--rn-orange);
+	box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.nt-banner__strip--titan .nt-banner__text span {
+	color: var(--rn-tan);
+}
+
+/* The button is a link here: no underline, and it keeps its size. */
+.nt-btn--titan {
+	flex: none;
+	text-decoration: none;
+}
+
+.nt-btn--titan:focus-visible {
+	outline: 2px solid var(--rn-cream);
+	outline-offset: 2px;
+}
+
+/* Under a screen's title one strip shows at a time and this one is last in
+   line: it takes no room there until the admins' notices are gone, when
+   announcement-banner.tsx marks it current. In the lobby's Today list it
+   stays one more card. */
+.rn-page__scroll > .nt-banner > .nt-banner__strip--titan:not([data-current]) {
+	display: none;
+}

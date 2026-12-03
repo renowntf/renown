@@ -1,0 +1,40 @@
+/* ---------- Phone ---------- */
+
+@media (max-width: 720px) {
+	.ub {
+		padding: 8px;
+	}
+
+	.ub-panel {
+		max-height: calc(100dvh - 16px);
+	}
+
+	.ub-head {
+		padding: 10px 88px 9px 14px;
+	}
+
+	.ub-stage {
+		padding: 18px 12px 8px;
+	}
+
+	.ub-cards {
+		gap: 10px;
+	}
+
+	.ub-cards:is([data-count="3"], [data-count="4"], [data-count="5"]) {
+		--cols: 2;
+	}
+
+	.ub-card__art {
+		--art: 76px;
+	}
+
+	.ub-card__name {
+		font-size: 16px;
+	}
+
+	.ub-foot__actions .rn-btn {
+		flex: 1 1 130px;
+		min-width: 0;
+	}
+}

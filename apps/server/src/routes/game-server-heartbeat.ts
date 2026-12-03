@@ -1,0 +1,148 @@
+import { Clock, Effect } from "effect";
+import type { Hono } from "hono";
+
+import {
+	type AppEnv,
+	decode,
+	jsonBody,
+	orUnavailable,
+	refuse,
+	requireGameServer,
+	requireJson,
+	route,
+} from "../http";
+import { crewHold } from "../matchmaking";
+import { softly } from "../lib/or-default";
+import { heartbeatAnnouncements } from "../notification-producers";
+import { serverHeartbeatSchema } from "../schemas";
+import { readServerAccess, type ServerAccess } from "../server-access-store";
+import { BootstrapCache } from "../services/bootstrap-cache";
+import { Database } from "../services/database";
+import { heartbeatRunFields } from "../short-handed-store";
+import { ONLINE_WINDOW_MS } from "../store";
+import { CLOCK_SKEW_MS } from "./game-server-shared";
+
+/**
+ * The game server's heartbeat: where it runs, who is on it and what it
+ * plays. The answer carries its access list and the live announcements.
+ */
+export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
+	app.post(
+		"/api/renown/server-heartbeat",
+		route(
+			Effect.fn("POST /api/renown/server-heartbeat")(function* (c) {
+				const database = yield* Database;
+				const cache = yield* BootstrapCache;
+				const gameServers = yield* requireGameServer(
+					c,
+					"Heartbeat endpoint is not configured"
+				);
+				yield* requireJson(c, "Heartbeat payload must be JSON");
+				const heartbeat = yield* decode(
+					serverHeartbeatSchema,
+					yield* jsonBody(c),
+					403,
+					"Invalid heartbeat server"
+				);
+				if (!gameServers.isKnown(heartbeat.serverId)) {
+					return yield* refuse(403, "Invalid heartbeat server");
+				}
+				// Private or public (server-access-store.ts). When it cannot be
+				// read, the answer leaves it out and the game server keeps what
+				// it had.
+				const access = yield* database
+					.run((db) => readServerAccess(db, heartbeat.serverId))
+					.pipe(
+						softly(
+							"Renown could not read a server's access",
+							(): ServerAccess | null => null
+						)
+					);
+
+				yield* Effect.gen(function* () {
+					yield* database.run((db) =>
+						db
+							.collection("renown_server_heartbeats")
+							.createIndex({ serverId: 1 }, { unique: true })
+					);
+					const now = yield* Clock.currentTimeMillis;
+					const syncedAt = Date.parse(heartbeat.syncedAt);
+					if (
+						!Number.isFinite(syncedAt) ||
+						Math.abs(now - syncedAt) > CLOCK_SKEW_MS
+					) {
+						return yield* refuse(400, "Heartbeat timestamp is not current");
+					}
+					const existing = yield* database.run((db) =>
+						db
+							.collection("renown_server_heartbeats")
+							.findOne(
+								{ serverId: heartbeat.serverId },
+								{ projection: { sequence: 1, syncedAt: 1 } }
+							)
+					);
+					// A sequence may restart from zero only after the last report
+					// expired, which is what a restarted game server does.
+					if (
+						existing &&
+						typeof existing.sequence === "number" &&
+						heartbeat.sequence <= existing.sequence &&
+						existing.syncedAt instanceof Date &&
+						existing.syncedAt.getTime() >= now - ONLINE_WINDOW_MS
+					) {
+						return yield* refuse(409, "Stale heartbeat");
+					}
+					yield* database.run((db) =>
+						db.collection("renown_server_heartbeats").updateOne(
+							{ serverId: heartbeat.serverId },
+							{
+								$set: {
+									connectAddress: heartbeat.connectAddress || null,
+									...crewHold(heartbeat, now),
+									label: heartbeat.label,
+									// Where it runs and how a browser times its ping.
+									location: heartbeat.location ?? null,
+									map: heartbeat.map,
+									maxPlayers: heartbeat.maxPlayers,
+									missionId: heartbeat.missionId,
+									mode: heartbeat.mode,
+									pingUrl: heartbeat.pingUrl ?? null,
+									players: heartbeat.players,
+									playlistId: heartbeat.playlistId ?? null,
+									// Expeditions: threat and robots at once.
+									robotsAtOnce: heartbeat.robotsAtOnce ?? null,
+									threat: heartbeat.threat ?? null,
+									// A run in progress and its open seats (short-handed-store.ts).
+									...heartbeatRunFields(heartbeat),
+									// The live list and the queue leave it out.
+									...(access ? { private: access.private } : {}),
+									sequence: heartbeat.sequence,
+									status: heartbeat.status,
+									syncedAt: new Date(heartbeat.syncedAt),
+								},
+								$setOnInsert: { firstSeenAt: new Date() },
+							},
+							{ upsert: true }
+						)
+					);
+				}).pipe(orUnavailable("Could not persist heartbeat"));
+
+				yield* cache.invalidate;
+				// The admin's live game announcements (notifications.inc).
+				const announcements = yield* heartbeatAnnouncements(
+					new Date(yield* Clock.currentTimeMillis)
+				);
+				// A private server turns away everyone not on `allow`; a public
+				// one (the default) never turns anyone away.
+				return c.json(
+					{
+						accepted: true,
+						...(access ? { allow: access.allow, private: access.private } : {}),
+						...announcements,
+					},
+					202
+				);
+			})
+		)
+	);
+}

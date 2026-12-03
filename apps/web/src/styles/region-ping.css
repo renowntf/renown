@@ -1,0 +1,132 @@
+/* Live ping: signal bars and milliseconds, as in TF2's server browser.
+   Green for a ping that plays well, orange for playable, red for rough. */
+
+.rp-bars {
+	--rp-on: var(--rn-green-dark);
+	display: inline-flex;
+	flex: none;
+	gap: 2px;
+	align-items: flex-end;
+	height: 16px;
+}
+
+.rp-bars i {
+	width: 4px;
+	background: currentColor;
+	border-radius: 1px;
+	opacity: 0.22;
+}
+
+.rp-bars i:nth-child(1) {
+	height: 25%;
+}
+
+.rp-bars i:nth-child(2) {
+	height: 50%;
+}
+
+.rp-bars i:nth-child(3) {
+	height: 75%;
+}
+
+.rp-bars i:nth-child(4) {
+	height: 100%;
+}
+
+.rp-bars i.is-lit {
+	background: var(--rp-on);
+	opacity: 1;
+}
+
+.rp-bars.is-playable {
+	--rp-on: var(--rn-orange);
+}
+
+.rp-bars.is-rough {
+	--rp-on: var(--rn-red);
+}
+
+/* ---------- One line, by a Join button or on the live board ---------- */
+
+.rp-line {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 2px 8px;
+	align-items: center;
+	justify-content: center;
+	font-family: var(--rn-label);
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rp-line b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.rp-line small {
+	font-size: 13px;
+	opacity: 0.8;
+}
+
+.rp-line.is-great b,
+.rp-line.is-good b {
+	color: var(--rn-green-dark);
+}
+
+.rp-line.is-playable b {
+	color: #b55d1c;
+}
+
+.rp-line.is-rough b {
+	color: var(--rn-red-dark);
+}
+
+/* On the dark live board the darker tones would not read. */
+.lv .rp-line.is-great b,
+.lv .rp-line.is-good b,
+.lv .rp-bars {
+	--rp-on: var(--rn-green);
+}
+
+.lv .rp-line.is-great b,
+.lv .rp-line.is-good b {
+	color: var(--rn-green);
+}
+
+.lv .rp-line.is-playable b {
+	color: var(--rn-orange);
+}
+
+.lv .rp-line.is-rough b {
+	color: #e0575a;
+}
+
+.lv .rp-bars.is-playable {
+	--rp-on: var(--rn-orange);
+}
+
+.lv .rp-bars.is-rough {
+	--rp-on: #e0575a;
+}
+
+/* A merc's in-game ping on the live squad list. */
+.rp-merc {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	margin-right: 8px;
+	font-variant-numeric: tabular-nums;
+	vertical-align: -2px;
+	white-space: nowrap;
+}
+
+.rp-merc .rp-bars {
+	height: 11px;
+}
+
+.rp-merc .rp-bars i {
+	width: 3px;
+}

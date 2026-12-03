@@ -1,0 +1,20 @@
+{
+  "name": "discord",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "register-commands": "bun src/register-commands.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@renown/game-data": "workspace:*",
+    "dotenv": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@renown/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "^6.0.3"
+  }
+}

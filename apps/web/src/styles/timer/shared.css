@@ -1,0 +1,181 @@
+/* ---------- Shared bits ---------- */
+
+/* Links take the colour of what they sit on, unless a part says otherwise. */
+:where(.rc a) {
+	color: inherit;
+}
+
+.rc-time,
+.rc-delta {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.rc-delta[data-sign="ahead"] {
+	color: #3d6e1f;
+}
+
+.rc-delta[data-sign="behind"] {
+	color: var(--rn-red-dark);
+}
+
+.rn-panel .rc-delta[data-sign="ahead"] {
+	color: #a6d36b;
+}
+
+.rn-panel .rc-delta[data-sign="behind"] {
+	color: #ef7d70;
+}
+
+.rc-gold {
+	display: block;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.1;
+	color: var(--rn-gold-dark);
+	text-transform: uppercase;
+}
+
+.rc-hint {
+	max-width: 620px;
+	margin: 14px 0 0;
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+.sv-bar .rc-hint {
+	margin: 0;
+}
+
+.rc-show-phone {
+	display: none !important;
+}
+
+.rc [data-loading="true"] {
+	opacity: 0.6;
+	transition: opacity 120ms;
+}
+
+/* Track: the playlist's glyph on a dark tag, as on the Play screen's coins. */
+.rc-track {
+	display: inline-flex;
+	gap: 5px;
+	align-items: center;
+	padding: 4px 8px 2px 6px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	vertical-align: middle;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-label);
+}
+
+.rc-track svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	margin-top: -2px;
+	fill: var(--rn-coin);
+}
+
+.rc-track[data-track="blitz"] svg {
+	fill: var(--rn-gold);
+}
+
+.rc-track[data-track="elite"] svg {
+	fill: #e0675c;
+}
+
+/* Rank title: a TF2 item quality, in its colour. */
+span.rc-tier {
+	display: inline-block;
+	padding: 4px 8px 2px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	vertical-align: middle;
+	color: var(--tier-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--tier);
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+		inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.rc-squad .is-you {
+	font-weight: 700;
+	color: var(--rn-red-dark);
+}
+
+.rc-squad em {
+	font-style: normal;
+	color: var(--rn-ink-soft);
+}
+
+/* Tabs that are links look like the buttons of every other tab row. */
+.rn-picks .rc-pick {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 8px 14px 6px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-decoration: none;
+	background: var(--rn-fill-tan);
+	border-radius: 6px;
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.rn-picks .rc-pick:hover {
+	filter: brightness(1.08);
+}
+
+.rn-picks .rc-pick.is-on {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-red);
+}
+
+.rc-views .rc-pick {
+	padding: 10px 18px 8px;
+	font-size: 20px;
+}
+
+.rc-crumbs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	align-items: center;
+	margin-bottom: -18px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.rc-crumbs a {
+	color: var(--rn-orange);
+	text-decoration: none;
+}
+
+.rc-crumbs a:hover {
+	text-decoration: underline;
+}
+
+.rc-crumbs span:last-child {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

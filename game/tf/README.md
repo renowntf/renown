@@ -2,8 +2,8 @@
 
 This folder is the server-authoritative TF2 game layer. It reuses the map's
 existing MvM population and wave resources; the Renown plugin never creates a
-fake enemy for a threat tier. On `player_spawn`, it rolls a Civilian →
-Freelance → Mercenary → Commando → Assassin → Elite variant, applies the
+fake enemy for a charged robot. On `player_spawn` in an Expedition, it rolls a
+charge class (stock, Overcharged, Megacharged or Chaos), applies the
 server-side health/size/movement/attack tuning, and can teleport that same MvM
 bot to a random cached navigation hiding spot from the playable map. Accepted
 positions are persisted per map in SQLite and reused only after revalidation.
@@ -19,11 +19,18 @@ defenders, ten connected real players, and one minimum player to start. Launch
 the process with at least 32 client slots so the ten mercs and the MvM bot
 population have room. This replaces the old pre-2023 10vM workaround plugin.
 
-Normal-map AOT routes are part of the same Missions/Expeditions pool. Renown
-loads the selected AOT population file, bridges the normal map into MvM rules,
-and uses the SourcePawn Stripper replacement to inject `spawnbot` entities at
-map initialization. The archived native Stripper binaries are not deployed;
-they predate current 64-bit TF2 support.
+Normal-map AOT routes are part of the same Missions/Expeditions pool. The
+game mode is Attack on Teufort, `aot.smx`, its own project
+(github.com/AttackOnTeufort/AOT) that any server can host without Renown. It
+bridges the normal map into MvM rules, adds the robot spawns and its other map
+edits at map initialization and loads the mission. No AOT file lives in this
+repo: `tools/aot.lock.json` pins the AOT commit Renown uses, and
+`bun tools/aot-source.ts` checks it out into `.vendor-cache/aot`. The compile,
+test and deploy tools take `aot.sp`, the API `include/aot.inc`, its configs
+and its missions from there; Renown talks to AOT only through that API. To
+work on AOT, change it in the AOT repo; `AOT_DIR=<your AOT checkout>` makes
+the Renown tools use that checkout, and moving the pin lands the change here.
+AOT's releases, CI and population generator live in the AOT repo.
 
 The default Renown camera is a server-side shoulder third-person follow view
 (`renown_topdown_camera 1`) built with `point_viewcontrol`, `SetClientViewEntity`,
@@ -32,6 +39,27 @@ offset keeps the character to the left of the reticle. It is not the TF2 taunt
 camera. Set the cvar to `0` when a server wants the normal TF2 camera. Civilian escort bots use
 `models/player/civilian/civilian.mdl`, with its Titan-server material/model
 downloads precached at map start.
+
+## Sounds, models and particles
+
+Rules for every change to the plugin:
+
+- Precache every sound and model at map start, on every map, before anything
+  uses it. All of it runs from `OnMapStart` through `RenownMapStart`
+  (`modes.inc`): sounds in `PrecacheRenownSounds` (`sounds.inc`), models in the
+  `...MapStart` function of the file that uses them. Never precache at the
+  moment of use, and never behind a setting that can be switched on mid-map.
+- A sound file (`mvm/mvm_bought_upgrade.wav`) needs `PrecacheSound`. A game
+  sound name (`MVM.PlayerRevived`) needs `PrecacheScriptSound`, also when TF2
+  precaches it on MvM maps: Renown runs on normal maps too.
+- Use files that ship with TF2 wherever possible, so players download nothing.
+  Check a name against the server's VPK directory files before using it.
+- The Civilian model is the only file that does not ship with TF2. Its 21
+  files (`g_RenownCivilianDownloads` in `announcements.inc`) must be in the
+  server's `tf` folder and on the download server (`sv_downloadurl`). Without
+  them the plugin logs one line and the escort bots keep their class model.
+- Particle systems that ship with TF2 need no precache call. A custom one
+  would need its `.pcf` in the downloads table and its own precache.
 
 ## Required runtime
 
@@ -84,12 +112,14 @@ reload, and skips any map that now has a matching `.nav`. It is opt-in because
 the engine can make a server unresponsive while building a mesh; set
 `renown_navgen_auto 1` only when that interruption is intentional.
 
-The archived AOT batch generator is reproduced as the repeatable Bun command
-`bun run generate:aot-popfiles -- --source <AOT checkout>`. It expands all AOT
-templates across the `.bsp`/`.nav` map stems, skips existing files, and supports
-`--dry-run`, `--limit`, and `--overwrite`. The normal CI artifact keeps the
-runtime bundle small; a workflow-dispatch build can explicitly request the
-full expansion.
+The archived AOT batch generator is AOT's `bun tools/generate-popfiles.ts`, run
+in the AOT checkout. It copies each AOT template once, under its own name,
+skips existing files, and supports `--dry-run` and `--overwrite`. A mission
+named `<map>_<template>` loads `<map>_<template>.pop` when that file exists and
+the shared `<template>.pop` otherwise, so one file serves every map.
+`--per-map` (with `--limit`) still makes the upstream one copy per map. A
+deploy uploads only AOT's maintained missions unless its workflow-dispatch
+option `generate_aot_popfiles` adds the shared templates.
 
 ## Modes and attribution
 
@@ -114,6 +144,91 @@ merc is returned to their grave location instead of the room.
 
 Seasonal announcements, model precaches, and holiday pickup models are
 selected automatically for Foundry, Halloween, Summer, and Smissmas periods.
+
+## Chat adverts
+
+`renown/adverts.inc` posts one line from a short rotation to everyone's chat,
+with the usual `[Renown]` prefix. The lines are in
+`configs/renown_adverts.cfg` (edit, then change map or run
+`sm_renown_adverts_reload`); the same defaults are built in for when the file
+is missing. The shipped lines: host your own TF2 server on Alchemy
+(`alchemy.titan.tf`), the `!renown` menu, credits as XP and the Contracts
+page, and the records site with `!rank`.
+
+| Convar | Default | Meaning |
+| --- | --- | --- |
+| `renown_adverts` | `1` | Post the chat adverts (1/0). |
+| `renown_adverts_interval` | `300` | Seconds between two lines (60-3600). |
+| `renown_adverts_alchemy` | `1` | Include the host-your-own-server-on-Alchemy line (1/0). |
+
+Nothing is posted while no human is connected, and the clock starts again
+when the first one is in. In MvM nothing is posted during a wave: a line that
+falls due then goes out at the first check (every 5 seconds) after the wave
+ends.
+
+The Alchemy line (the entry with `"alchemy" "1"`) takes its copy from the
+shared tentpole calendar, `packages/game-data/src/tentpoles.ts`, surface
+`renown-chat`. At map start (after the configs) and every 30 minutes the
+plugin calls, without a token:
+
+```
+GET {renown_api_url}/api/renown/tentpoles?surface=renown-chat
+-> {"promo": {"campaign": string, "loud": boolean, "headline": string,
+              "body": string, "cta": string, "url": string} | null}
+```
+
+The chat line is `headline: url`, the url with its UTM tags and without
+`https://` (chat has no clicks, so the tags are its only tracking). While a
+tentpole runs (`loud` true) the line is also posted once at map start. A
+`null` promo skips the Alchemy line. When REST in Pawn is missing,
+`renown_api_url` is empty or the call fails, the line in the config is used:
+the calendar's evergreen copy, "Host your own TF2 server" with
+`alchemy.titan.tf`.
+
+## Cosmetics in chat
+
+`renown/cosmetics.inc` shows a merc's equipped Renown title and name paint in
+game chat, as on the site's profile cards:
+
+```
+[Robot Wrecker] Merc :  message
+```
+
+The tag is in the title's quality colour (Unique gold, Strange orange and so
+on) and the name in the paint colour. Team Spirit follows the speaker's team
+(RED `#b8383b`, BLU `#5885a2`). With a title and no paint the name keeps its
+team colour. TF2's own `(TEAM)`, `*DEAD*` and `*SPEC*` prefixes stay, in
+English. A merc with no title and no paint gets TF2's normal line, and so does
+everyone when the API cannot be reached. Nothing here changes combat.
+
+| Convar | Default | Meaning |
+| --- | --- | --- |
+| `renown_cosmetics_chat` | `1` | Show equipped titles and name paint in chat (1/0). |
+
+Both reads are public, sent without the sync token:
+
+```
+GET {renown_api_url}/api/renown/cosmetics
+-> {"items": [{"id", "kind", "name", "quality", "color"?, ...}]}
+GET {renown_api_url}/api/renown/cosmetics/player/<steamId64>
+-> {"steamId": string, "equipped": {"paint"?: itemId, "title"?: itemId, ...}}
+```
+
+The catalog is read at map start (and again on a sync tick while it is still
+empty); only paint colours and title names and qualities are kept. A merc's
+look is read once their Steam ID is known, again on every sync tick (2
+minutes), and dropped when they leave. A failed read keeps what was known; a
+404 clears the look.
+
+The line is rewritten in the engine's `SayText2` message, after every say
+hook has run, so the engine's own choice of who hears it holds (team chat,
+dead chat, spectators), gagged players (basecomm, SourceComms) are never
+shown, and plugins on `OnClientSayCommand_Post` (chat annotations) still see
+the message. A line too long for `SayText2` is left as TF2's.
+
+TF2 has no clan tag or other free scoreboard field, so the title is shown in
+chat only. The Renown menus do not show the player's name, so no title is
+added there either.
 
 ## Playlists
 
@@ -159,7 +274,7 @@ Modifiers:
 | Id | Effect in game |
 | --- | --- |
 | `glass_cannon` | Mercs deal 50% more damage to robots and tanks and take 50% more damage from robots. Self-damage and falls are unchanged. |
-| `elite_surge` | Every robot's threat tier rolls two grades higher, up to Elite. |
+| `elite_surge` | Charge Surge: every robot's charge roll goes one class higher, up to Chaos. |
 | `low_gravity` | `sv_gravity` drops to 40% of the configured value and goes back at map end or plugin unload. |
 | `bloodlust` | No Expedition passive regen. Each robot a merc destroys heals that merc 40 health, up to max. |
 | `hardcore` | No revive markers (grave or Medic). A merc who goes down during a wave stays down until the wave ends, then everyone respawns. |

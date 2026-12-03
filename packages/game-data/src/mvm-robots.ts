@@ -73,9 +73,7 @@ const KIND_RANK: Record<MvmRobotKind, number> = {
 /** The plugin's event when mercs help destroy a robot (kill, assist or
  * damage). Filters: robot (the robot's id), robot_class, robot_icon, giant,
  * boss, wave, attacker_class. */
-import { ROBOT_DESTROYED_EVENT } from "./robot-log";
-
-export { ROBOT_DESTROYED_EVENT };
+export const ROBOT_DESTROYED_EVENT = "renown_robot_destroyed";
 
 /** Contract Points a bounty is worth. */
 export const BOUNTY_POINTS = 100;

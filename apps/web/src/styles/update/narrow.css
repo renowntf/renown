@@ -1,0 +1,55 @@
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 980px) {
+	.s0-playlists {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.s0-split,
+	.s0-split--art-left {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 640px) {
+	/* Keep the squad on the ledge in frame on a narrow screen. */
+	.rn-app .s0-hero__art,
+	.s0-hero__art {
+		object-position: 18% 60%;
+	}
+
+	.s0-playlists,
+	.s0-join ol {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.s0-join ol {
+		gap: 30px;
+	}
+
+	.s0-medals {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.s0-memo__stamp {
+		position: static;
+		display: inline-block;
+		margin-top: 6px;
+	}
+
+	.s0-tokens li {
+		width: 140px;
+	}
+
+	.s0-spells li {
+		width: 96px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.s0-card,
+	.s0-medals img,
+	.s0-btn {
+		transition: none;
+	}
+}

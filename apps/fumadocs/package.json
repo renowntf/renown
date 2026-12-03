@@ -8,6 +8,7 @@
     "start": "next start",
     "types:check": "next typegen && tsc --noEmit",
     "lint": "biome check",
+    "lint:links": "bun ./scripts/lint-links.ts",
     "format": "biome format --write"
   },
   "dependencies": {
@@ -19,10 +20,13 @@
     "flexsearch": "^0.8.212",
     "fumadocs-core": "16.15.1",
     "fumadocs-mdx": "15.3.1",
+    "fumadocs-openapi": "12.5.4",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.15.1",
     "hast-util-to-jsx-runtime": "^2.3.6",
     "lucide-react": "^1.31.0",
+    "mermaid": "^11.16.1",
     "next": "16.4.6",
+    "next-themes": "catalog:",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "remark": "^15.0.1",
@@ -39,6 +43,8 @@
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "json-schema-typed": "^9.0.0",
+    "next-validate-link": "^1.6.7",
     "postcss": "^8.5.26",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3"

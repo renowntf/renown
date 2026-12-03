@@ -1,0 +1,22 @@
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 760px) {
+	.pt-sheet,
+	.pt-sheet.pt-friends {
+		width: calc(100vw - 16px);
+		max-height: calc(100svh - 16px);
+	}
+
+	.pt-sheet__body {
+		max-height: calc(100svh - 16px);
+		padding: 16px 14px 0;
+	}
+
+	.pt-sheet__head h2 {
+		font-size: 28px;
+	}
+
+	.pt-stage > b {
+		font-size: 28px;
+	}
+}

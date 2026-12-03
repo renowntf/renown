@@ -1,0 +1,271 @@
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 1240px) {
+	.pl-table {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pl-order {
+		position: static;
+		width: 100%;
+		max-width: 620px;
+	}
+
+	.pl-board {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.pl-board > div:first-child {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (max-width: 760px) {
+	.pl-event {
+		flex-direction: column;
+		gap: 8px;
+		align-items: flex-start;
+	}
+
+	.pl-event b {
+		display: block;
+		margin: 0 0 3px;
+	}
+
+	.pl-field {
+		gap: 28px;
+	}
+
+	/* The map goes edge to edge, and pins lose their names: the postcards
+	 * under the map carry them. */
+	.fm {
+		aspect-ratio: 10 / 8;
+		margin: 0 calc(var(--rn-gutter) * -1);
+	}
+
+	.fm::before,
+	.fm::after {
+		display: none;
+	}
+
+	.fm__title {
+		top: 4.5%;
+		left: 8%;
+		gap: 2px;
+		padding: 5px 9px 3px 26px;
+		outline: 0;
+	}
+
+	.fm__title-coin {
+		left: -14px;
+		width: 36px;
+		height: 36px;
+	}
+
+	.fm__title-coin svg {
+		width: 19px;
+		height: 19px;
+	}
+
+	.fm__title small {
+		display: none;
+	}
+
+	.fm__title b {
+		font-size: 18px;
+	}
+
+	.fm__title span:last-child {
+		font-size: 12px;
+	}
+
+	/* Too small to read at this size. The big region names stay. */
+	.fm-margin text,
+	.fm-names .fm-names__region,
+	.fm-names .fm-names__town,
+	.fm-names .fm-names__pipe,
+	.fm-names .fm-names__water,
+	.fm-names__house {
+		display: none;
+	}
+
+	.fm-pin {
+		width: 58px;
+		padding: 3px;
+	}
+
+	.fm-pin__name,
+	.fm-quiet__name,
+	.fm-quiet__next {
+		display: none;
+	}
+
+	.fm-pin.is-on .fm-pin__name {
+		position: absolute;
+		top: 100%;
+		left: 50%;
+		display: block;
+		padding: 5px 7px 2px;
+		overflow: visible;
+		color: var(--rn-cream);
+		background: var(--rn-ink);
+		transform: translateX(-50%);
+	}
+
+	.fm-pin.is-on[data-edge="w"] .fm-pin__name {
+		left: 0;
+		transform: none;
+	}
+
+	.fm-pin.is-on[data-edge="e"] .fm-pin__name {
+		right: 0;
+		left: auto;
+		transform: none;
+	}
+
+	.fm-quiet {
+		transform: translate(-50%, 9px);
+	}
+
+	.fm-quiet .rn-coin {
+		width: 18px;
+		height: 18px;
+	}
+
+	.rn-app img.fm__robot {
+		right: 0;
+		bottom: -5%;
+		height: 44%;
+	}
+
+	.pl-facts {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+
+	.pl-sheet {
+		padding: 18px 16px 18px;
+	}
+
+	.pl-sheet > .rn-stub {
+		top: 12px;
+		right: -6px;
+		padding: 7px 10px 4px;
+	}
+
+	.pl-sheet > .rn-stub b {
+		font-size: 24px;
+	}
+
+	.pl-sheet__head {
+		padding-right: 112px;
+	}
+
+	.pl-sheet__head h2 {
+		font-size: 32px;
+	}
+
+	.pl-sheet__head .rn-coin {
+		display: none;
+	}
+
+	.pl-sheet__site {
+		left: -6px;
+		font-size: 20px;
+	}
+
+	.pl-sheet__photo .rn-seal {
+		right: -6px;
+		width: 66px;
+		height: 66px;
+	}
+
+	.pl-sheet__mission {
+		font-size: 29px;
+	}
+
+	.pl-clear--sheet {
+		right: 8px;
+		bottom: 10px;
+		font-size: 20px;
+	}
+
+	.pl-clear--sheet .pl-clear__ring {
+		width: 24px;
+		height: 24px;
+	}
+
+	.pl-clear--sheet .pl-clear__ring svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	.fm-pin__done {
+		top: -7px;
+		left: -7px;
+		width: 19px;
+		height: 19px;
+	}
+
+	.fm-pin__done svg {
+		width: 13px;
+		height: 13px;
+	}
+
+	.pl-board {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 32px;
+	}
+
+	.pl-rank img {
+		width: 84px;
+		height: 84px;
+	}
+
+	.pl-rank__name {
+		font-size: 28px;
+	}
+
+	.pl-tally dd {
+		font-size: 28px;
+	}
+
+	.pl-tally > div {
+		padding-left: 10px;
+	}
+
+	.pl-pass {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.rn-slip__pay {
+		width: 78px;
+		font-size: 20px;
+	}
+
+	.rn-slip__pay .rn-medal {
+		width: 48px;
+		height: 48px;
+	}
+
+	.rn-slip__pay--art em {
+		font-size: 12px;
+	}
+
+	.rn-slip .rn-stamp {
+		right: 88px;
+	}
+
+	.pl-shelf {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rn-offer__art {
+		height: 128px;
+	}
+
+	.rn-app .rn-offer__art img {
+		height: 96px;
+	}
+}

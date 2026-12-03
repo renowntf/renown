@@ -1,0 +1,22 @@
+/* ---------- Less motion: straight to the items, with a short fade ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.ub,
+	.ub *,
+	.ub *::before,
+	.ub *::after,
+	.ub-mini *,
+	.ub-mini *::before {
+		transition: none !important;
+		animation: none !important;
+	}
+
+	.ub-stage__crate[data-gone="true"] {
+		display: none;
+	}
+
+	.ub .ub-card[data-dealt="true"],
+	.ub .ub-foot[data-shown="true"] {
+		animation: ub-fade 220ms ease-out both !important;
+	}
+}

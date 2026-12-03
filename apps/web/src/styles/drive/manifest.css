@@ -1,0 +1,99 @@
+/* The shipping manifest: a paper label pasted on with two strips of tape. */
+.dr-crate__label {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	gap: 6px;
+	padding: 16px 20px 15px;
+	background:
+		var(--rn-grain), linear-gradient(180deg, var(--rn-red) 0 6px, #0000 6px),
+		linear-gradient(#f8efd8, #ecdfbf);
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.4) inset,
+		0 4px 0 rgba(20, 10, 4, 0.4),
+		0 10px 18px rgba(20, 10, 4, 0.35);
+	rotate: -1deg;
+}
+
+.dr-crate__label::before,
+.dr-crate__label::after {
+	position: absolute;
+	top: -9px;
+	width: 64px;
+	height: 20px;
+	content: "";
+	background: rgba(236, 226, 196, 0.62);
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+}
+
+.dr-crate__label::before {
+	left: 14px;
+	rotate: -6deg;
+}
+
+.dr-crate__label::after {
+	right: 14px;
+	rotate: 5deg;
+}
+
+.dr-crate__stencil {
+	padding-top: 2px;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--rn-red);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.dr-crate__lid h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 32px;
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.dr-crate__label p {
+	max-width: 56ch;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+/* Opens the crate: the full unbox (styles/unbox.css). */
+.dr-crate__label .rn-btn {
+	justify-self: start;
+	margin-top: 4px;
+}
+
+/* Sprayed through a stencil: dark paint soaked into the boards. */
+.dr-crate__brand {
+	display: grid;
+	justify-items: center;
+	font-family: var(--rn-display);
+	line-height: 0.85;
+	color: #24140a;
+	text-transform: uppercase;
+	mix-blend-mode: multiply;
+	opacity: 0.62;
+	filter: blur(0.3px);
+	rotate: -2deg;
+}
+
+.dr-crate__brand b {
+	font-size: clamp(38px, 4.4vw, 66px);
+	font-weight: 400;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+
+.dr-crate__brand span {
+	margin-top: 6px;
+	font-size: 20px;
+	letter-spacing: 0.3em;
+}

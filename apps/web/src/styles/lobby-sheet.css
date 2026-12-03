@@ -1,0 +1,205 @@
+/* The order sheet as the home lobby shows it: compact, with Play
+ * (components/portal/order-sheet.tsx). The lobby itself is lobby.css. */
+
+/* ---------- The order sheet, compact ---------- */
+
+.pl-sheet.is-compact {
+	gap: 10px;
+	padding: 18px 18px 18px;
+	/* Stands on the bottom while the side has room, and scrolls from its
+	 * top when it does not. */
+	margin-top: auto;
+}
+
+.pl-sheet.is-compact .pl-sheet__head {
+	min-height: 54px;
+	padding-right: 0;
+}
+
+.pl-sheet.is-compact .pl-sheet__head h2 {
+	font-size: clamp(28px, 2.4vw, 36px);
+}
+
+/* The countdown stub is clipped to the photograph's corner, so the
+ * playlist's name has the whole line. */
+.pl-sheet.is-compact > .rn-stub {
+	top: 78px;
+}
+
+.pl-sheet.is-compact .pl-go > .rn-btn--sm,
+.pl-sheet.is-compact .pl-sheet__board {
+	padding-right: 8px;
+	padding-left: 8px;
+	font-size: 16px;
+	white-space: nowrap;
+}
+
+/* Under the big button, two small ones side by side: the queue's own
+ * ("Pick missions", or "Cancel" while it searches) and the way to the map
+ * and every mission on now. The action's parts join the sheet's own grid
+ * for that. */
+.pl-sheet.is-compact {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pl-sheet.is-compact > *,
+.pl-sheet.is-compact .pl-go > * {
+	grid-column: 1 / -1;
+}
+
+.pl-sheet.is-compact .pl-go {
+	display: contents;
+}
+
+.pl-sheet.is-compact .pl-go > .rn-btn--xl {
+	justify-self: stretch;
+	margin-top: 4px;
+}
+
+.pl-sheet.is-compact .pl-go > :is(p, .pt-stage) {
+	justify-self: center;
+}
+
+.pl-sheet.is-compact .pl-go > .rn-btn--sm:last-child {
+	grid-column: 1;
+}
+
+.pl-sheet.is-compact:has(.pl-go > .rn-btn--sm:last-child) .pl-sheet__board {
+	grid-column: 2;
+}
+
+.pl-sheet.is-compact .pl-sheet__board:not(:has(~ *)),
+.pl-sheet.is-compact .pl-sheet__board {
+	justify-self: stretch;
+}
+
+.pl-sheet.is-compact .pl-sheet__photo {
+	height: clamp(84px, 17vh, 176px);
+	aspect-ratio: auto;
+}
+
+.pl-sheet.is-compact .pl-sheet__mission {
+	font-size: clamp(24px, 2.2vw, 32px);
+}
+
+.pl-sheet.is-compact .rn-btn--xl {
+	font-size: clamp(40px, 3.6vw, 54px);
+}
+
+/* In the queue the sheet is the queue: its clock, its lamps and Join. The
+ * mission's facts step aside, so Join is never under the fold. */
+.pl-sheet.is-compact:has(.pt-stage)
+:is(.pl-sheet__facts, .pl-mods, .pl-sheet__eyebrow) {
+	display: none;
+}
+
+.pl-sheet.is-compact .pt-stage > b {
+	font-size: clamp(24px, 2.1vw, 30px);
+}
+
+@media (max-height: 800px) {
+	.pl-sheet.is-compact:has(.pt-stage) .pl-sheet__photo {
+		display: none;
+	}
+
+	.pl-sheet.is-compact:has(.pt-stage) > .rn-stub {
+		top: 14px;
+	}
+
+	.pl-sheet.is-compact:has(.pt-stage) .pl-sheet__head {
+		padding-right: 150px;
+	}
+
+	.pl-sheet.is-compact:has(.pt-stage) .pl-sheet__head .rn-coin {
+		display: none;
+	}
+}
+
+/* A shorter window keeps the mission and Play, and drops the rest: first
+ * the ping table (the queue names your server's ping anyway), then the
+ * rules, then the facts. */
+@media (max-height: 1040px) {
+	.pl-sheet.is-compact .rp {
+		display: none;
+	}
+}
+
+@media (max-height: 820px) {
+	.pl-sheet.is-compact :is(.pl-mods, .pl-sheet__eyebrow) {
+		display: none;
+	}
+}
+
+@media (max-height: 720px) {
+	.pl-sheet.is-compact .pl-sheet__facts {
+		display: none;
+	}
+}
+
+/* The big button's key, on its corner. */
+@media (hover: hover) and (pointer: fine) {
+	.lb .pl-go > .rn-btn--xl:not(:disabled) {
+		position: relative;
+	}
+
+	.lb .pl-go > .rn-btn--xl:not(:disabled)::after {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		padding: 4px 7px 2px;
+		font-family: var(--rn-label);
+		font-size: 13px;
+		line-height: 1;
+		color: var(--rn-ink);
+		content: "Space";
+		background: var(--rn-fill-tan-flat);
+		border-radius: var(--rn-r-label);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.6),
+			var(--rn-drop-2-35);
+	}
+}
+
+@media (max-width: 1180px) {
+	.pl-sheet.is-compact {
+		gap: 6px;
+		padding: 12px 14px 14px;
+	}
+
+	.pl-sheet.is-compact
+		:is(.pl-sheet__photo, .pl-sheet__eyebrow, .pl-sheet__facts, .pl-mods, .rp) {
+		display: none;
+	}
+
+	.pl-sheet.is-compact .pl-sheet__mission {
+		font-size: 22px;
+	}
+
+	.pl-sheet.is-compact .pl-go {
+		margin-top: 0;
+	}
+
+	.pl-sheet.is-compact .rn-btn--xl {
+		font-size: 36px;
+	}
+
+	/* In the queue the bar keeps the clock and the button: the mission is
+	 * named in the queue's own line, and the squad keeps its room. */
+	.pl-sheet.is-compact:has(.pt-stage) :is(.pl-sheet__mission, .pt-lamps) {
+		display: none;
+	}
+
+	/* No photograph here, so the stub is back beside the playlist's name. */
+	.pl-sheet.is-compact > .rn-stub {
+		top: 10px;
+	}
+
+	.pl-sheet.is-compact .pl-sheet__head {
+		min-height: 56px;
+		padding-right: 150px;
+	}
+
+	.pl-sheet.is-compact .pl-sheet__head .rn-coin {
+		display: none;
+	}
+}

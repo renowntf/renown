@@ -1,0 +1,281 @@
+#if defined _RENOWN_CONTRACTS_PROGRESS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_CONTRACTS_PROGRESS_INCLUDED
+
+// Contracts: progress, points, rewards and periods. Merc class filters are
+// in contracts_index.inc. Included from contracts.inc.
+
+// One matching event, counted "amount" times. A contract of its own gets its
+// points for each. A bonus objective counts up to its own target, and pays
+// its points into its contract for each count.
+void ApplyContractProgress(int client, int contract, int amount)
+{
+#if defined RENOWN_ROBOT_TEST
+    // A test build counts for the defenders' bots too (see robots.inc).
+    if (!IsRenownRobotMerc(client) || amount <= 0)
+#else
+    if (!IsRenownPlayer(client) || !g_StateLoaded[client] || amount <= 0)
+#endif
+    {
+        return;
+    }
+    int parent = g_ContractParent[contract];
+    if (parent == RENOWN_CONTRACT_NO_PARENT)
+    {
+        AddContractPoints(client, contract, ScaleContractPoints(amount, g_ContractPoints[contract]), "");
+        return;
+    }
+    if (parent < 0 || parent >= g_ContractCount)
+    {
+        return;
+    }
+    EnsureContractPeriod(client, contract);
+    if (g_ContractCompleted[client][contract])
+    {
+        return;
+    }
+    int remaining = g_ContractTarget[contract] - g_ContractProgress[client][contract];
+    if (amount > remaining)
+    {
+        amount = remaining;
+    }
+    if (amount <= 0)
+    {
+        return;
+    }
+    g_ContractProgress[client][contract] += amount;
+    bool done = g_ContractProgress[client][contract] >= g_ContractTarget[contract];
+    if (done)
+    {
+        g_ContractProgress[client][contract] = g_ContractTarget[contract];
+        g_ContractCompleted[client][contract] = true;
+    }
+    EnsureContractPeriod(client, parent);
+    if (g_ContractCompleted[client][parent])
+    {
+        // The contract is done; the bonus still counts toward its own star.
+        PrintHintText(client, "Bonus: %s\n%d / %d", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
+    }
+    else
+    {
+        AddContractPoints(client, parent, ScaleContractPoints(amount, g_ContractPoints[contract]), g_ContractDisplayNames[contract]);
+    }
+    if (done)
+    {
+        SavePlayerState(client);
+        RenownChat(client, "Bonus objective complete: {value}%s{reset} ({value}%s{reset}).", g_ContractDisplayNames[contract], g_ContractDisplayNames[parent]);
+    }
+}
+
+int ScaleContractPoints(int amount, int points)
+{
+    if (points <= 1)
+    {
+        return amount;
+    }
+    // Far above any target, and safe to multiply.
+    if (amount > 1000000)
+    {
+        amount = 1000000;
+    }
+    return amount * points;
+}
+
+// Adds points to a contract of its own. "objective" names the bonus
+// objective the points came from, or is empty.
+void AddContractPoints(int client, int contract, int amount, const char[] objective)
+{
+    EnsureContractPeriod(client, contract);
+    if (g_ContractCompleted[client][contract])
+    {
+        return;
+    }
+    int remaining = g_ContractTarget[contract] - g_ContractProgress[client][contract];
+    if (amount > remaining)
+    {
+        amount = remaining;
+    }
+    if (amount <= 0)
+    {
+        return;
+    }
+    g_ContractProgress[client][contract] += amount;
+    if (g_ContractProgress[client][contract] >= g_ContractTarget[contract])
+    {
+        g_ContractProgress[client][contract] = g_ContractTarget[contract];
+        g_ContractCompleted[client][contract] = true;
+        if (StrEqual(g_ContractCadence[contract], "daily", false))
+        {
+            OnDailyContractCompleted(client);
+        }
+        GrantContractRewards(client, contract);
+        SavePlayerState(client);
+        RenownChat(client, "Contract complete: {value}%s{reset}.", g_ContractDisplayNames[contract]);
+    }
+    else if (objective[0] != '\0')
+    {
+        PrintHintText(client, "Contract: %s\n+%d CP  %s\n%d / %d CP", g_ContractDisplayNames[contract], amount, objective, g_ContractProgress[client][contract], g_ContractTarget[contract]);
+    }
+    else
+    {
+        PrintHintText(client, "Contract: %s\n%d / %d", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
+    }
+}
+
+void SendSharedContractHint(int contract, const char[] objective)
+{
+    int progress = 0;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownPlayer(client))
+        {
+            progress = g_ContractProgress[client][contract];
+            break;
+        }
+    }
+    char text[256];
+    FormatEx(text, sizeof(text), "TEAM CONTRACT\n%s\n%s\n%d / %d", g_ContractDisplayNames[contract], objective, progress, g_ContractTarget[contract]);
+    ShowRenownSharedMessage(text);
+    if (g_KeyHintTextMessage < 0)
+    {
+        return;
+    }
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsRenownPlayer(client))
+        {
+            continue;
+        }
+        Handle message = StartMessageOne("KeyHintText", client);
+        if (message == null)
+        {
+            continue;
+        }
+        if (GetFeatureStatus(FeatureType_Native, "GetUserMessageType") == FeatureStatus_Available && GetUserMessageType() == UM_Protobuf)
+        {
+            PbAddString(message, "hints", text);
+        }
+        else
+        {
+            BfWriteByte(message, 1);
+            BfWriteString(message, text);
+        }
+        EndMessage();
+    }
+}
+
+void ShowRenownSharedMessage(const char[] text)
+{
+    int gameText = CreateEntityByName("game_text_tf");
+    if (gameText == -1)
+    {
+        return;
+    }
+    DispatchKeyValue(gameText, "message", text);
+    DispatchKeyValue(gameText, "channel", "5");
+    DispatchKeyValue(gameText, "x", "-1");
+    DispatchKeyValue(gameText, "y", "0.16");
+    DispatchKeyValue(gameText, "effect", "0");
+    DispatchKeyValue(gameText, "color", "255 210 90");
+    DispatchKeyValue(gameText, "fadein", "0.05");
+    DispatchKeyValue(gameText, "fadeout", "0.25");
+    DispatchKeyValue(gameText, "holdtime", "4.0");
+    if (!DispatchSpawn(gameText) || !IsValidEntity(gameText))
+    {
+        if (IsValidEntity(gameText))
+        {
+            AcceptEntityInput(gameText, "Kill");
+        }
+        return;
+    }
+    AcceptEntityInput(gameText, "Display");
+    CreateTimer(4.5, Timer_RemoveEntity, EntIndexToEntRef(gameText), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+void GrantContractRewards(int client, int contract)
+{
+    PlayRenownContractCompleteSound(client);
+    // A Smissmas contract says what it pays in the holiday's words.
+    if (IsRenownSmissmasContractId(g_ContractIds[contract]))
+    {
+        AnnounceRenownSmissmasContract(client, contract);
+        return;
+    }
+    // Contract completion unlocks cosmetics/badges only. MvM credits remain
+    // the sole XP source and tokens are earned from play, not a paid pass.
+    if (g_ContractRewardCosmetic[contract][0] != '\0')
+    {
+        RenownChat(client, "Unlocked {value}%s{reset}.", g_ContractRewardCosmetic[contract]);
+    }
+}
+
+void EnsureContractPeriod(int client, int contract)
+{
+    if (IsSeasonPeriodPending(contract))
+    {
+        return;
+    }
+    int period = GetContractPeriod(contract);
+    if (g_ContractPeriod[client][contract] != period)
+    {
+        g_ContractPeriod[client][contract] = period;
+        g_ContractProgress[client][contract] = 0;
+        g_ContractCompleted[client][contract] = false;
+    }
+}
+
+int GetContractPeriod(int contract)
+{
+    int now = GetTime();
+    if (StrEqual(g_ContractCadence[contract], "daily", false))
+    {
+        return now / 86400;
+    }
+    if (StrEqual(g_ContractCadence[contract], "weekly", false))
+    {
+        return now / 604800;
+    }
+    if (StrEqual(g_ContractCadence[contract], "season", false))
+    {
+        // One period per season, so a new season starts season contracts over.
+        return g_RenownSeasonNumber;
+    }
+    return 0;
+}
+
+// A season contract whose period cannot be checked yet: the API has not named
+// the season in force.
+bool IsSeasonPeriodPending(int contract)
+{
+    return !g_RenownSeasonKnown && StrEqual(g_ContractCadence[contract], "season", false);
+}
+
+int FindContractIndex(const char[] contractId)
+{
+    for (int contract = 0; contract < g_ContractCount; contract++)
+    {
+        if (StrEqual(contractId, g_ContractIds[contract]))
+        {
+            return contract;
+        }
+    }
+    return -1;
+}
+
+bool IsSafeIdentifier(const char[] value)
+{
+    if (value[0] == '\0')
+    {
+        return false;
+    }
+    for (int index = 0; value[index] != '\0'; index++)
+    {
+        char current = value[index];
+        if ((current < 'a' || current > 'z') && (current < 'A' || current > 'Z') && (current < '0' || current > '9') && current != '_' && current != '-')
+        {
+            return false;
+        }
+    }
+    return true;
+}

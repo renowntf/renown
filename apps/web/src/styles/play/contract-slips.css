@@ -1,0 +1,120 @@
+/* Contract slips: a paper slip with a pay stub torn along the right. */
+.rn-slips {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rn-slip {
+	position: relative;
+	display: flex;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop);
+}
+
+.rn-slip__body {
+	display: grid;
+	flex: 1;
+	gap: 6px;
+	min-width: 0;
+	padding: 12px 16px 10px;
+}
+
+.rn-slip__body b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.rn-slip__body > span {
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+.rn-slip__body small {
+	font-size: 12.5px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.rn-slip__pay {
+	display: grid;
+	flex: none;
+	place-content: center;
+	justify-items: center;
+	width: 92px;
+	padding: 8px 6px 6px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	line-height: 1;
+	color: var(--rn-ink);
+	border-left: 2px dashed rgba(42, 39, 37, 0.45);
+}
+
+.rn-slip__pay em {
+	font-size: 13px;
+	font-style: normal;
+	letter-spacing: 0;
+}
+
+.rn-slip__pay small {
+	margin-top: 2px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+/* The stub shows the reward itself: its picture, then its name. */
+.rn-slip__pay--art {
+	gap: 2px;
+	align-content: center;
+	padding: 6px 6px 10px;
+}
+
+.rn-medal {
+	display: block;
+	width: 56px;
+	height: 56px;
+	object-fit: contain;
+	filter: drop-shadow(0 2px 0 rgba(42, 39, 37, 0.3));
+	transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.rn-slip__pay--art em {
+	max-width: 100%;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 0.95;
+	text-align: center;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+/* Only the reward lifts off the ticket, not the ticket. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.rn-slip:hover .rn-medal,
+	.ct-sheet__prize:hover .rn-medal {
+		transform: translateY(-4px) rotate(-7deg) scale(1.16);
+	}
+}
+
+.rn-slip .rn-stamp {
+	position: absolute;
+	top: 50%;
+	right: 104px;
+	margin-top: -18px;
+	background: rgba(243, 233, 207, 0.86);
+}
+
+.rn-slip.is-done .rn-slip__body {
+	opacity: 0.62;
+}

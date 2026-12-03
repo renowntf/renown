@@ -1,0 +1,69 @@
+/* ---------- A colour band behind every part ---------- */
+
+.s0-part {
+	position: relative;
+	isolation: isolate;
+}
+
+.s0-part[data-world]::before {
+	position: absolute;
+	inset: calc(clamp(56px, 8vw, 96px) * -0.5) calc(50% - 50vw);
+	z-index: -1;
+	content: "";
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 236, 200, 0.022) 0 2px,
+			#0000 2px 9px
+		),
+		var(--world, transparent);
+	/* Torn edges top and bottom. */
+	-webkit-mask:
+		linear-gradient(#000 0 0) center / 100% calc(100% - 24px) no-repeat,
+		radial-gradient(14px 10px at 50% 100%, #000 98%, #0000) top / 26px 12px
+		repeat-x,
+		radial-gradient(14px 10px at 50% 0, #000 98%, #0000) bottom / 26px 12px
+		repeat-x;
+	mask:
+		linear-gradient(#000 0 0) center / 100% calc(100% - 24px) no-repeat,
+		radial-gradient(14px 10px at 50% 100%, #000 98%, #0000) top / 26px 12px
+		repeat-x,
+		radial-gradient(14px 10px at 50% 0, #000 98%, #0000) bottom / 26px 12px
+		repeat-x;
+}
+
+.s0-part[data-world="teal"] {
+	--world: linear-gradient(#17282b, #132124);
+}
+
+.s0-part[data-world="wine"] {
+	--world: linear-gradient(#2c1518, #241114);
+}
+
+.s0-part[data-world="sand"] {
+	--world: linear-gradient(#2b2416, #241e12);
+}
+
+.s0-part[data-world="ember"] {
+	--world: radial-gradient(70% 60% at 30% 50%, #4a1a12, #2a110d 70%);
+}
+
+.s0-part[data-world="steel"] {
+	--world: linear-gradient(#18202a, #141a22);
+}
+
+.s0-part[data-world="night"] {
+	--world: radial-gradient(60% 60% at 50% 40%, #2a2338, #17131e 75%);
+}
+
+.s0-part[data-world="olive"] {
+	--world: linear-gradient(#262714, #1f2011);
+}
+
+.s0-part[data-world="iron"] {
+	--world: linear-gradient(#232323, #1b1b1b);
+}
+
+.s0-part[data-world="moss"] {
+	--world: linear-gradient(#16261c, #122017);
+}

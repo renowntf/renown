@@ -1,0 +1,15 @@
+/* The Mann Co. punch card (components/punch-card.tsx): the waitlist drive on
+ * /enlist and daily duty in the portal use the same card. */
+
+/* The sections, in cascade order (one partial each in punch-card/). */
+@import "./punch-card/card.css";
+@import "./punch-card/header.css";
+@import "./punch-card/slots.css";
+@import "./punch-card/punched.css";
+@import "./punch-card/today-and-footer.css";
+@import "./punch-card/stub.css";
+@import "./punch-card/pocket.css";
+@import "./punch-card/banner.css";
+@import "./punch-card/signed-out.css";
+@import "./punch-card/portal.css";
+@import "./punch-card/wide-and-narrow.css";

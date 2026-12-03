@@ -43,12 +43,12 @@ function formatDay(iso: string): string {
 function Tally({ recruits }: { recruits: number | null }) {
 	const digits = recruits === null ? "----" : String(recruits).padStart(4, "0");
 	return (
-		<div className="rc-tally">
+		<div className="enl-tally">
 			<span
 				aria-label={
 					recruits === null ? "Counting recruits" : `${recruits} mercs enlisted`
 				}
-				className="rc-tally__wheels"
+				className="enl-tally__wheels"
 				role="img"
 			>
 				{[...digits].map((digit, index) => (
@@ -73,8 +73,13 @@ export default function EnlistPage() {
 	const me = gate.me;
 	const drive = useRecruitDrive(me !== null && !gate.open);
 	// Keep a friend's call-up code from the link until the visitor enlists.
+	// Then take ?by= off the address, so the page reads /enlist.
 	useEffect(() => {
-		rememberCallUp(window.location.search);
+		if (rememberCallUp(window.location.search)) {
+			const url = new URL(window.location.href);
+			url.searchParams.delete("by");
+			window.history.replaceState(window.history.state, "", url);
+		}
 	}, []);
 	const [region, setRegion] = useState<EnlistRegion | "">("");
 	const [notify, setNotify] = useState(false);
@@ -116,19 +121,19 @@ export default function EnlistPage() {
 	let body: ReactNode;
 	if (isPending || (userId && !me && gate.status === "loading")) {
 		body = (
-			<p aria-live="polite" className="rc-card__lead">
+			<p aria-live="polite" className="enl-card__lead">
 				Checking the list.
 			</p>
 		);
 	} else if (!userId) {
 		body = (
 			<>
-				<p className="rc-card__lead">
+				<p className="enl-card__lead">
 					The servers are not open yet. Sign in now to hold your place on the
 					list and get a recruit number. It takes ten seconds and costs nothing.
 				</p>
-				<SteamSignInButton className="rc-steam" label="Enlist with Steam" />
-				<p className="rc-card__or">
+				<SteamSignInButton className="enl-steam" label="Enlist with Steam" />
+				<p className="enl-card__or">
 					No Steam to hand?{" "}
 					<Link className="rn-textlink" href="/login#new">
 						Enlist with an email
@@ -139,8 +144,8 @@ export default function EnlistPage() {
 	} else if (me) {
 		body = (
 			<>
-				<span className="rn-stamp rc-card__stamp">Enlisted</span>
-				<dl className="rc-card__facts">
+				<span className="rn-stamp enl-card__stamp">Enlisted</span>
+				<dl className="enl-card__facts">
 					<div>
 						<dt>Signed up</dt>
 						<dd>{formatDay(me.enlistedAt)}</dd>
@@ -150,14 +155,14 @@ export default function EnlistPage() {
 						<dd>{gate.open ? "Cleared for duty" : "Awaiting orders"}</dd>
 					</div>
 				</dl>
-				<form className="rc-form" onSubmit={submit}>
-					<fieldset className="rc-regions">
+				<form className="enl-form" onSubmit={submit}>
+					<fieldset className="enl-regions">
 						<legend>Where do you play?</legend>
 						<p>The first servers go up where the most mercs are.</p>
-						<div className="rc-regions__tags">
+						<div className="enl-regions__tags">
 							{ENLIST_REGIONS.map((entry) => (
 								<label
-									className="rc-region"
+									className="enl-region"
 									data-picked={region === entry.id}
 									key={entry.id}
 								>
@@ -173,7 +178,7 @@ export default function EnlistPage() {
 							))}
 						</div>
 					</fieldset>
-					<label className="rc-check" htmlFor="enlist-notify">
+					<label className="enl-check" htmlFor="enlist-notify">
 						<input
 							checked={notify}
 							id="enlist-notify"
@@ -183,7 +188,7 @@ export default function EnlistPage() {
 						<span>Email me the day the servers open</span>
 					</label>
 					{notify ? (
-						<label className="rc-email" htmlFor="enlist-email">
+						<label className="enl-email" htmlFor="enlist-email">
 							Email
 							<input
 								autoComplete="email"
@@ -197,12 +202,12 @@ export default function EnlistPage() {
 							/>
 						</label>
 					) : null}
-					<p className="rc-hint">
+					<p className="enl-hint">
 						The address is used for that one notice and nothing else. Untick the
 						box and save to take it off the list.
 					</p>
 					<button
-						className="rn-btn rn-btn--go rc-save"
+						className="rn-btn rn-btn--go enl-save"
 						disabled={gate.saving}
 						type="submit"
 					>
@@ -210,7 +215,7 @@ export default function EnlistPage() {
 					</button>
 				</form>
 				{me.steam ? null : (
-					<p className="rc-hint rc-hint--warn">
+					<p className="enl-hint enl-hint--warn">
 						This account has no Steam yet. Playing will take a Steam sign-in.
 					</p>
 				)}
@@ -218,13 +223,13 @@ export default function EnlistPage() {
 		);
 	} else if (gate.open) {
 		body = (
-			<p className="rc-card__lead">
+			<p className="enl-card__lead">
 				Renown is open. Head to Play and pick a playlist.
 			</p>
 		);
 	} else {
 		body = (
-			<p aria-live="polite" className="rc-card__lead">
+			<p aria-live="polite" className="enl-card__lead">
 				{online
 					? "The list is unreachable right now. Try again in a minute."
 					: "You are offline. Enlisting needs a connection."}
@@ -234,47 +239,47 @@ export default function EnlistPage() {
 
 	return (
 		<SoloFrame kicker="Recruiting office" testId="enlist-page">
-			<div className="rc">
-				<figure className="rc-poster">
-					<div className="rc-poster__art">
+			<div className="enl">
+				<figure className="enl-poster">
+					<div className="enl-poster__art">
 						<Image
-							alt="Four mercs on a cliff watch a robot army and a Tank march out of a smoking factory."
+							alt="Gray Mann's robot army stands under its carrier, a giant Heavy robot at the front."
 							fill
 							priority
 							sizes="(max-width: 900px) 100vw, 520px"
-							src="/assets/update/hero.webp"
+							src="/assets/tf2/art/gray-horde.webp"
 						/>
 					</div>
 					<figcaption>
-						<span className="rc-poster__kicker">
+						<span className="enl-poster__kicker">
 							Mann Co. needs mercenaries
 						</span>
 						<strong>The robots are marching</strong>
-						<span className="rc-poster__small">
+						<span className="enl-poster__small">
 							Sign up for Season 0 · The Foundry
 						</span>
 					</figcaption>
-					<span aria-hidden="true" className="rc-tape rc-tape--left" />
-					<span aria-hidden="true" className="rc-tape rc-tape--right" />
+					<span aria-hidden="true" className="enl-tape enl-tape--left" />
+					<span aria-hidden="true" className="enl-tape enl-tape--right" />
 				</figure>
 
 				<section
 					aria-labelledby="renown-enlist-title"
-					className="rn-paper rc-card"
+					className="rn-paper enl-card"
 					data-enlisted={me !== null}
 				>
-					<header className="rc-card__head">
+					<header className="enl-card__head">
 						<p className="rn-eyebrow">Form R-0 · Enlistment</p>
 						<h1 id="renown-enlist-title">
-							<span className="rc-card__label">Recruit No.</span>
+							<span className="enl-card__label">Recruit No.</span>
 							{me ? (
-								<b className="rc-card__number">
+								<b className="enl-card__number">
 									{recruitNumber(me.number).replace("No. ", "")}
 								</b>
 							) : (
 								<span
 									aria-label="not given yet"
-									className="rc-card__blank"
+									className="enl-card__blank"
 									role="img"
 								/>
 							)}
@@ -304,10 +309,10 @@ export default function EnlistPage() {
 					</aside>
 				)}
 
-				<section aria-labelledby="rc-next" className="rc-next">
+				<section aria-labelledby="rc-next" className="enl-next">
 					<h2 id="rc-next">What happens next</h2>
 					<JoinSteps />
-					<p className="rc-next__links">
+					<p className="enl-next__links">
 						<Link className="rn-textlink" href="/season-0">
 							Read the Season 0 update
 						</Link>

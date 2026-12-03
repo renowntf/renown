@@ -1,0 +1,187 @@
+#if defined _RENOWN_EXP_PUBLIC_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_EXP_PUBLIC_INCLUDED
+
+// Free-for-all Expeditions: a public server anyone joins at any time, like
+// a normal TF2 server. It is listed in the server browser as
+// "Renown | Expedition | <map>" with the tags renown and expedition and no
+// password. A merc who joins goes straight onto RED and spawns as soon as
+// they have a class, mid-wave included; nothing waits for anyone to ready.
+// A private server (private_server.inc) keeps its own rules. Other modes get
+// the hostname, tags and password back as they were.
+
+#define RENOWN_EXP_TAGS "renown,expedition"
+
+ConVar g_CvarExpPublic;
+
+bool g_ExpPublicSaved;
+char g_ExpHostnameBefore[256];
+char g_ExpTagsBefore[256];
+char g_ExpPasswordBefore[128];
+// The connection each slot was put on RED for, and whether it spawned since.
+int g_ExpJoinUserId[MAXPLAYERS + 1];
+bool g_ExpJoinSpawned[MAXPLAYERS + 1];
+// The slots warning is logged once a map.
+bool g_ExpSlotsWarned;
+
+void CreateRenownExpeditionPublicConVars()
+{
+    g_CvarExpPublic = CreateConVar("renown_expedition_public", "1", "Expeditions run as a public drop-in server: browser name and tags, no password, join RED at once", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    CreateRenownExpeditionSpawnConVars();
+}
+
+bool IsRenownExpeditionPublic()
+{
+    return g_Mode == Mode_Expedition && g_CvarExpPublic != null && g_CvarExpPublic.BoolValue && !g_RenownPrivate;
+}
+
+void CopyRenownCvar(const char[] name, char[] value, int maxlen)
+{
+    ConVar cvar = FindConVar(name);
+    value[0] = '\0';
+    if (cvar != null)
+    {
+        cvar.GetString(value, maxlen);
+    }
+}
+
+void SetRenownCvarString(const char[] name, const char[] value)
+{
+    ConVar cvar = FindConVar(name);
+    if (cvar != null)
+    {
+        cvar.SetString(value);
+    }
+}
+
+// sv_tags with renown and expedition added to what the operator set.
+void BuildRenownExpeditionTags(const char[] before, char[] tags, int maxlen)
+{
+    strcopy(tags, maxlen, before);
+    char wanted[2][16] = { "renown", "expedition" };
+    for (int index = 0; index < sizeof(wanted); index++)
+    {
+        if (StrContains(tags, wanted[index], false) != -1)
+        {
+            continue;
+        }
+        if (tags[0] != '\0')
+        {
+            StrCat(tags, maxlen, ",");
+        }
+        StrCat(tags, maxlen, wanted[index]);
+    }
+}
+
+// Map start, configs and every heartbeat answer (private can change).
+void ApplyRenownExpeditionPublic()
+{
+    if (!IsRenownExpeditionPublic())
+    {
+        RestoreRenownExpeditionPublic();
+        return;
+    }
+    if (!g_ExpPublicSaved)
+    {
+        CopyRenownCvar("hostname", g_ExpHostnameBefore, sizeof(g_ExpHostnameBefore));
+        CopyRenownCvar("sv_tags", g_ExpTagsBefore, sizeof(g_ExpTagsBefore));
+        CopyRenownCvar("sv_password", g_ExpPasswordBefore, sizeof(g_ExpPasswordBefore));
+        g_ExpPublicSaved = true;
+    }
+    char hostname[256], tags[256];
+    // "Expedition", or "Gauntlet" for that playlist's run.
+    FormatEx(hostname, sizeof(hostname), "Renown | %s | %s", GetModeDisplayName(), g_CurrentMap);
+    BuildRenownExpeditionTags(g_ExpTagsBefore, tags, sizeof(tags));
+    SetRenownCvarString("hostname", hostname);
+    SetRenownCvarString("sv_tags", tags);
+    SetRenownCvarString("sv_password", "");
+    ApplyRenownExpeditionLimits();
+}
+
+void RestoreRenownExpeditionPublic()
+{
+    if (!g_ExpPublicSaved)
+    {
+        return;
+    }
+    SetRenownCvarString("hostname", g_ExpHostnameBefore);
+    SetRenownCvarString("sv_tags", g_ExpTagsBefore);
+    SetRenownCvarString("sv_password", g_ExpPasswordBefore);
+    g_ExpPublicSaved = false;
+}
+
+// RED holds every merc the server takes. Mercs, the most robots and two
+// spare slots must fit the player slots; when they do not, the merc cap gives
+// way down to what leaves the robot base, then robots give way.
+void ApplyRenownExpeditionLimits()
+{
+    int wanted = g_CvarExpMaxMercs.IntValue;
+    // A Gauntlet squad is a party of one to six (gauntlet_squad.inc).
+    wanted = LimitRenownGauntletSquad(wanted);
+    int mercs = RenownExpeditionMercCap(wanted, g_CvarExpRobotBase.IntValue, MaxClients);
+    if (g_CvarMvmDefenders != null)
+    {
+        SetConVarInt(g_CvarMvmDefenders, mercs);
+    }
+    if (g_CvarMvmMaxConnectedPlayers != null)
+    {
+        SetConVarInt(g_CvarMvmMaxConnectedPlayers, mercs);
+    }
+    int needed = wanted + g_CvarExpRobotCap.IntValue + 2;
+    if (needed > MaxClients && !g_ExpSlotsWarned)
+    {
+        g_ExpSlotsWarned = true;
+        LogError("Renown Expedition: %d mercs + %d robots + 2 spare need %d player slots, the server has %d. It takes %d mercs and keeps %d slots for robots. Launch with -unrestricted_maxplayers +maxplayers %d.", wanted, g_CvarExpRobotCap.IntValue, needed, MaxClients, mercs, MaxClients - mercs - 2, needed);
+    }
+    ApplyRenownRobotsAtOnce();
+}
+
+// Every rules tick: a new connection goes onto RED, and a merc with a class
+// who has not spawned yet spawns now, mid-wave or not.
+void TickRenownExpeditionJoins()
+{
+    if (!IsRenownExpeditionPublic() || !IsRenownMvmRuntime())
+    {
+        return;
+    }
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        // A Gauntlet run keeps its squad: anyone else waits in spectator.
+        if (!IsRenownPlayer(client) || HoldRenownGauntletJoin(client))
+        {
+            continue;
+        }
+        int userId = GetClientUserId(client);
+        if (g_ExpJoinUserId[client] != userId)
+        {
+            g_ExpJoinUserId[client] = userId;
+            g_ExpJoinSpawned[client] = false;
+            if (GetClientTeam(client) != view_as<int>(TFTeam_Red))
+            {
+                ChangeClientTeam(client, view_as<int>(TFTeam_Red));
+                if (!IsFakeClient(client))
+                {
+                    ShowVGUIPanel(client, "class_red");
+                }
+                RenownTrace("exp_join_red", "client=%d", client);
+            }
+            continue;
+        }
+        if (g_ExpJoinSpawned[client] || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+        {
+            continue;
+        }
+        if (IsPlayerAlive(client))
+        {
+            g_ExpJoinSpawned[client] = true;
+            continue;
+        }
+        if (TF2_GetPlayerClass(client) != TFClass_Unknown)
+        {
+            TF2_RespawnPlayer(client);
+            g_ExpJoinSpawned[client] = IsPlayerAlive(client);
+            RenownTrace("exp_join_spawn", "client=%d alive=%d wave_running=%d", client, g_ExpJoinSpawned[client], g_LiveWaveRunning);
+        }
+    }
+}

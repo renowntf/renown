@@ -1,0 +1,141 @@
+#if defined _RENOWN_SYNC_PAYLOAD_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_SYNC_PAYLOAD_INCLUDED
+
+// The parts of one merc's server-sync payload (SyncPlayer in sync.inc): XP
+// and levels, stats, contracts and the current run. The inventory parts are
+// built next to their tables (tokens.inc, spells.inc). An API older than a
+// field refuses the whole sync, so the API ships first.
+
+int GetRunDurationSeconds()
+{
+    if (g_RunStartedAt <= 0.0)
+    {
+        return 0;
+    }
+    int duration = RoundToFloor(GetGameTime() - g_RunStartedAt);
+    return duration < 0 ? 0 : duration;
+}
+
+#if defined _ripext_included_
+// "xp": career and season XP, ranks, levels, grades and the weekly boost.
+void AddRenownXpSync(int client, JSONObject payload)
+{
+    JSONObject xp = new JSONObject();
+    xp.SetInt("career", GetCookieInt(client, g_CookieCareerXp));
+    xp.SetInt("season", GetCookieInt(client, g_CookieSeasonXp));
+    xp.SetInt("careerRank", GetCareerRank(client));
+    xp.SetInt("careerTier", GetCareerTier(client));
+    xp.SetInt("careerXpForLevel", GetCasualXpRequiredForLevel(GetCareerLevel(client)));
+    xp.SetInt("careerXpToNext", GetCasualXpRequiredForLevel(GetCareerLevel(client) + 1));
+    char careerGrade[16];
+    GetCasualGradeForLevel(GetCareerLevel(client), careerGrade, sizeof(careerGrade));
+    xp.SetString("careerGrade", careerGrade);
+    xp.SetInt("teamSupport", GetCookieInt(client, g_CookieTeamSupportXp));
+    xp.SetInt("spellShards", GetRenownSpellShards(client));
+    xp.SetInt("seasonPassLevel", GetSeasonLevel(client));
+    xp.SetInt("careerLevel", GetCareerLevel(client));
+    xp.SetInt("seasonLevel", GetSeasonLevel(client));
+    xp.SetInt("seasonTier", GetSeasonTier(client));
+    xp.SetInt("seasonXpForLevel", GetCasualXpRequiredForLevel(GetSeasonLevel(client)));
+    xp.SetInt("seasonXpToNext", GetCasualXpRequiredForLevel(GetSeasonLevel(client) + 1));
+    char seasonGrade[16];
+    GetCasualGradeForLevel(GetSeasonLevel(client), seasonGrade, sizeof(seasonGrade));
+    xp.SetString("seasonGrade", seasonGrade);
+    xp.SetInt("weeklyBoostBank", RENOWN_WEEKLY_BOOST_CAP);
+    xp.SetInt("weeklyBoostConsumed", g_WeeklyBoostConsumed[client]);
+    xp.SetInt("weeklyDailyStreak", GetCookieInt(client, g_CookieWeeklyDailyStreak));
+    xp.SetInt("weeklyDailyStreakGoal", RENOWN_WEEKLY_STREAK_GOAL);
+    xp.SetBool("weeklyBoostUnlocked", GetCookieInt(client, g_CookieWeeklyBoostUnlocked) == 1);
+    payload.Set("xp", xp);
+    delete xp;
+}
+
+void AddRenownStatsSync(int client, JSONObject payload)
+{
+    JSONObject stats = new JSONObject();
+    for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++)
+    {
+        stats.SetInt(g_StatJsonNames[stat], g_Stats[client][stat]);
+    }
+    payload.Set("stats", stats);
+    delete stats;
+}
+
+// "inventory": what the player owns, so the website shows the real backpack
+// and loadout. Only what the player has is listed.
+void AddRenownInventorySync(int client, JSONObject payload)
+{
+    JSONObject inventory = new JSONObject();
+    AddRenownTokenInventory(client, inventory);
+    AddRenownSpellInventory(client, inventory);
+    payload.Set("inventory", inventory);
+    delete inventory;
+}
+
+void AddRenownContractsSync(int client, JSONObject payload)
+{
+    JSONArray contracts = new JSONArray();
+    for (int contract = 0; contract < g_ContractCount; contract++)
+    {
+        EnsureContractPeriod(client, contract);
+        JSONObject item = new JSONObject();
+        item.SetString("id", g_ContractIds[contract]);
+        item.SetInt("progress", g_ContractProgress[client][contract]);
+        item.SetBool("completed", g_ContractCompleted[client][contract]);
+        contracts.Push(item);
+        delete item;
+    }
+    payload.Set("contracts", contracts);
+    delete contracts;
+}
+
+// "run": the current run and this merc's part in it, for the squad on the
+// website's end screen. classId is left out while the merc has no class.
+void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
+{
+    JSONObject run = new JSONObject();
+    run.SetString("missionId", g_CurrentMission);
+    // An Expedition merc's run is their own session (exp_session.inc).
+    bool session = HasRenownSession(client);
+    if (session)
+    {
+        AddRenownSessionRunSync(client, run);
+    }
+    else
+    {
+        run.SetString("runId", g_RunId);
+        run.SetInt("wave", g_RunBestWave);
+        run.SetInt("durationSeconds", GetRunDurationSeconds());
+        run.SetBool("completed", g_RunCompleted);
+        run.SetInt("stars", g_RunStars);
+        run.SetInt("ducksEarned", g_RunDucks);
+    }
+    if (classId[0] != '\0')
+    {
+        run.SetString("classId", classId);
+    }
+    int runDamage, runHealing, runRobots;
+    GetRenownRunPart(client, runDamage, runHealing, runRobots);
+    run.SetInt("damage", runDamage);
+    run.SetInt("healing", runHealing);
+    run.SetInt("robots", runRobots);
+    if (session)
+    {
+        payload.Set("run", run);
+        delete run;
+        return;
+    }
+    JSONArray waveStars = new JSONArray();
+    int waveCount = g_RunBestWave < RENOWN_MAX_WAVE_RECORDS ? g_RunBestWave : RENOWN_MAX_WAVE_RECORDS;
+    for (int wave = 0; wave < waveCount; wave++) waveStars.PushInt(g_WaveStars[wave]);
+    run.Set("waveStars", waveStars);
+    delete waveStars;
+    // The waves this merc cleared and whether the run counts as completed
+    // for them (wave_credit.inc).
+    AddRenownWaveCreditReport(client, run);
+    payload.Set("run", run);
+    delete run;
+}
+#endif

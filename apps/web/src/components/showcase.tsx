@@ -294,12 +294,10 @@ export function ShowcaseEditor({
 	earned,
 	onSave,
 	slots,
-	synced,
 }: {
 	earned: readonly string[];
 	onSave: (slots: readonly string[]) => Promise<boolean>;
 	slots: readonly string[];
-	synced: boolean;
 }) {
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState<readonly string[]>(slots);
@@ -345,11 +343,6 @@ export function ShowcaseEditor({
 			<Rule note={`${slots.length} of ${SHOWCASE_SLOTS} cases filled`}>
 				<span id="sc-title">Your showcase</span>
 			</Rule>
-			<p className="sc-lead">
-				Six cases on your profile, for the things you are proudest of: coins,
-				medals, badges, robots, stamps, mastery shields.
-				{synced ? "" : " Kept in this browser until your profile syncs."}
-			</p>
 			<div className="sc-row">
 				<ShowcaseShelf keys={slots} />
 				<button
@@ -381,7 +374,6 @@ export function ShowcaseEditor({
 							>
 								<header className="sc-picker__head">
 									<div>
-										<p className="rn-eyebrow">Showcase</p>
 										<h3>Pick up to {SHOWCASE_SLOTS}</h3>
 									</div>
 									<span className="sc-picker__count">
@@ -472,12 +464,5 @@ export function MyShowcase({
 	const earned = earnedShowcaseKeys(snapshot, inventory, authenticated, log);
 	// A key you no longer own (or a stale one) leaves the shelf.
 	const slots = mine.slots.filter((key) => earned.includes(key));
-	return (
-		<ShowcaseEditor
-			earned={earned}
-			onSave={mine.save}
-			slots={slots}
-			synced={mine.synced}
-		/>
-	);
+	return <ShowcaseEditor earned={earned} onSave={mine.save} slots={slots} />;
 }

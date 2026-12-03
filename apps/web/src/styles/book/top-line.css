@@ -1,0 +1,55 @@
+/* ---------- The line above the book ---------- */
+
+.cb {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+}
+
+.cb-top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 40px;
+	align-items: flex-end;
+	justify-content: space-between;
+}
+
+.cb-top h2 {
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.cb-top__tally {
+	display: grid;
+	gap: 7px;
+	width: min(340px, 100%);
+}
+
+.cb-top__tally p {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.cb-top__tally b {
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-weight: 400;
+	color: var(--rn-cream);
+}
+
+.cb-top .rn-meter {
+	background: var(--rn-panel-deep);
+}
+
+.cb-top .rn-meter i {
+	background: var(--rn-cream);
+}

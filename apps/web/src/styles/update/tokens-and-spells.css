@@ -1,0 +1,65 @@
+/* ---------- Part 5: tokens and spells, as backpack slots ---------- */
+
+.s0-tokens,
+.s0-spells {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-tokens li,
+.s0-spells li {
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	width: 150px;
+	padding: 14px 10px 12px;
+	text-align: center;
+	background: linear-gradient(#3d3632, #2c2622);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 11px;
+	box-shadow:
+		var(--rn-inset-shine-thin),
+		0 4px 0 #0c0a09;
+}
+
+.s0-tokens li span,
+.s0-spells li span {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}
+
+.s0-spells li {
+	width: 118px;
+}
+
+.s0-spells li span {
+	color: #b98bd9;
+}
+
+.s0-q {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+.s0-q--freelance {
+	color: #5e98d9;
+}
+.s0-q--mercenary {
+	color: #6b86ff;
+}
+.s0-q--commando {
+	color: #a57bff;
+}
+.s0-q--elite {
+	color: #eb4b4b;
+}

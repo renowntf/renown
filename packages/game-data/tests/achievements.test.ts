@@ -6,7 +6,7 @@ import {
 	ACHIEVEMENTS,
 	achievementState,
 	achievementTask,
-	DEFAULT_STATS,
+	isCatalogStatKey,
 } from "../src/index";
 
 describe("achievements", () => {
@@ -22,7 +22,7 @@ describe("achievements", () => {
 			expect(d).toBeGreaterThan(c);
 			expect(achievement.task).toContain("{n}");
 			if (achievement.source.kind === "stat") {
-				expect(achievement.source.stat in DEFAULT_STATS).toBeTrue();
+				expect(isCatalogStatKey(achievement.source.stat)).toBeTrue();
 			}
 		}
 		expect(ACHIEVEMENT_COIN_COUNT).toBe(

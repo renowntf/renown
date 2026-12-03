@@ -1,0 +1,151 @@
+/* ---------- Reward cells: backpack slots ---------- */
+
+.bp-cell {
+	position: relative;
+	display: grid;
+	grid-template-rows: 56px auto auto 1fr;
+	gap: 3px;
+	justify-items: center;
+	min-width: 0;
+	padding: 8px 8px 6px;
+	font: inherit;
+	color: var(--rn-cream);
+	text-align: center;
+	cursor: pointer;
+	background: var(--rn-stripes), var(--bp-slot);
+	border: 2px solid rgba(0, 0, 0, 0.45);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop);
+	transition:
+		translate 120ms ease-out,
+		border-color 120ms ease-out;
+}
+
+/* views.css has an older .bp-cell that is square (aspect-ratio 1). Here the
+   slot is the row's full height, or two-line names lose their first line. */
+.bp .bp-cell {
+	aspect-ratio: auto;
+}
+
+.bp-cell:hover,
+.bp-cell:focus-visible {
+	border-color: var(--rn-cream);
+	translate: 0 -2px;
+}
+
+.bp-cell:focus-visible {
+	outline: 3px solid var(--rn-orange);
+	outline-offset: 2px;
+}
+
+.bp-cell[aria-pressed="true"] {
+	border-color: var(--rn-orange);
+	translate: 0 -3px;
+}
+
+.bp-cell[data-track="premium"] {
+	background: var(--rn-stripes), var(--bp-slot-deep);
+}
+
+.bp-cell[data-headline] {
+	border-color: var(--rn-red);
+	border-width: 3px;
+}
+
+.bp-cell__name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	/* Never squeezed below one whole line: a tall cell (art, name, "+ 1
+	   more", state) used to cut the name off at the top. */
+	min-height: 1em;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.bp-cell__more {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-muted);
+}
+
+.bp-cell__state {
+	align-self: end;
+	padding: 4px 8px 2px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	background: rgba(0, 0, 0, 0.35);
+	border-radius: var(--rn-r-label);
+}
+
+.bp-cell[data-state="earned"] {
+	border-color: var(--rn-green);
+}
+
+.bp-cell[data-state="earned"] .bp-cell__state {
+	color: var(--rn-ink);
+	background: var(--rn-green);
+	box-shadow: var(--rn-bevel);
+}
+
+.bp-cell[data-state="claimed"] .bp-cell__state {
+	color: var(--rn-ink);
+	background: var(--rn-tan);
+}
+
+.bp-cell[data-state="claimed"] .bp-art {
+	opacity: 0.7;
+}
+
+.bp-cell[data-state="locked"] .bp-art {
+	opacity: 0.6;
+	filter: grayscale(0.5);
+}
+
+.bp-cell[data-state="plus"] {
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 255, 255, 0.05) 0 6px,
+			transparent 6px 12px
+		),
+		var(--bp-slot-deep);
+}
+
+.bp-cell[data-state="plus"] > * {
+	opacity: 0.5;
+	filter: grayscale(1);
+}
+
+.bp-cell--empty {
+	cursor: default;
+	background: none;
+	border: 2px dashed rgba(42, 39, 37, 0.22);
+	box-shadow: none;
+}
+
+.bp-plusnote {
+	padding: 10px 14px 9px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+	background: var(--rn-paper-low);
+	border-left: 6px solid var(--rn-tan-dark);
+	border-radius: var(--rn-r-label);
+}
+
+.bp-plusnote b {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}

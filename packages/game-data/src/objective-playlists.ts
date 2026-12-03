@@ -1,0 +1,246 @@
+// Raid and Escort: two daily playlists on endless robots (the Expedition rules
+// underneath) that each add one timed team objective that wins or loses the
+// run. Raid captures 5 control points in order, Escort walks the Civilian
+// through 3 drop points; both have 10 minutes. index.ts builds their windows
+// with the rules here: the definitions, the stock maps of the day, the
+// modifiers by day and the entry subtitles.
+//
+// This file imports only types from index.ts, so index.ts can build on it.
+// Keep this file the same in both worktrees.
+
+import {
+	BOT_MULTIPLIER_FAMILY,
+	type BotMultiplierPlaylist,
+} from "./bot-multiplier";
+import type {
+	ModifierDefinition,
+	ModifierId,
+	PlaylistDefinition,
+} from "./playlist-types";
+import { type MvmMissionDefinition, MVM_MISSIONS } from "./mvm-missions";
+import type { PlaylistId, PlaylistObjective } from "./playlist-ids";
+import { chooseWith, seededRandom, shuffleWith } from "./lib/seeded";
+
+export type ObjectivePlaylistId = "raid" | "escort";
+
+/** Control points a Raid plans, and legs an Escort walks. */
+export const RAID_POINTS = 5;
+export const ESCORT_LEGS = 3;
+/** Maps a Raid or an Escort window runs each day. */
+export const OBJECTIVE_DAILY_MAPS = 2;
+
+export const NO_RESPAWN_MODIFIER: ModifierDefinition = {
+	description:
+		"Downed mercs never respawn. Only a grave revive brings them back. If every merc is down, the robots take the wave and it starts again.",
+	id: "no_respawn",
+	label: "No Respawns",
+	short: "Revives only",
+};
+
+const ENDLESS_RULES =
+	"Robots never stop coming, with unlimited ammo and regen out of combat";
+const NO_RESPAWN_LINE =
+	"No Respawns every other day: only a grave revive brings a merc back";
+const BIG_SQUAD_LINE = "Big Squad every day: up to 10 mercs on the team, not 6";
+
+/**
+ * The two playlists. `versusStock` is what the site shows next to stock MvM;
+ * the site's PlaylistDefinition carries it.
+ */
+export const OBJECTIVE_PLAYLISTS: readonly (PlaylistDefinition & {
+	versusStock: readonly string[];
+})[] = [
+	{
+		accent: "orange",
+		cadence: "daily",
+		cadenceLabel: "New maps every day",
+		description:
+			"Control points rise across the map one at a time. Capture all five in order before the 10 minute clock runs out, while the robots never stop coming.",
+		durationLabel: "10 min",
+		id: "raid",
+		label: "Raid",
+		maxPlayers: 10,
+		minPlayers: 1,
+		mode: "expedition",
+		objective: "raid",
+		rules: [
+			"Capture 5 control points in order",
+			"10 minutes on the clock",
+			"Robots never stop coming",
+		],
+		slotHours: 0,
+		tagline: "Take every point before time runs out",
+		versusStock: [
+			"No bomb and no hatch: you attack, capturing 5 control points in order",
+			"A 10 minute clock for the clear bonus. Run out and a new raid starts next wave: the run is never lost",
+			ENDLESS_RULES,
+			NO_RESPAWN_LINE,
+			BIG_SQUAD_LINE,
+		],
+		xpMultiplier: 1.25,
+	},
+	{
+		accent: "purple",
+		cadence: "daily",
+		cadenceLabel: "New maps every day",
+		description:
+			"Walk the Civilian through three drop points before the 10 minute clock runs out. He can't die, but the robots knock him down, and only mercs at his side get him back up.",
+		durationLabel: "10 min",
+		id: "escort",
+		label: "Escort",
+		maxPlayers: 10,
+		minPlayers: 1,
+		mode: "expedition",
+		objective: "escort",
+		rules: [
+			"Walk the Civilian through 3 drop points",
+			"The Civilian can't die, only be knocked down",
+			"10 minutes on the clock",
+		],
+		slotHours: 0,
+		tagline: "Protect the Civilian",
+		versusStock: [
+			"No bomb and no hatch: you walk the Civilian through 3 drop points",
+			"The Civilian can't die: robots knock him down and mercs at his side revive him",
+			"A 10 minute clock for the clear bonus. Run out and a new escort starts next wave: the run is never lost",
+			ENDLESS_RULES,
+			NO_RESPAWN_LINE,
+			BIG_SQUAD_LINE,
+		],
+		xpMultiplier: 1.25,
+	},
+];
+
+export function isObjectivePlaylistId(
+	id: PlaylistId
+): id is ObjectivePlaylistId {
+	return id === "raid" || id === "escort";
+}
+
+/** The objective a playlist runs: its own for Raid, Escort, Invasion and
+ * Gauntlet, else none. */
+export function playlistObjective(id: PlaylistId): PlaylistObjective {
+	return isObjectivePlaylistId(id) || id === "invasion" || id === "gauntlet"
+		? id
+		: "none";
+}
+
+/** "5 points · Mannworks", "3 legs · Mannworks" or "Until you fall ·
+ * Mannworks"; null without an objective. */
+export function objectiveSubtitle(
+	objective: PlaylistObjective,
+	mapLabel: string
+): string | null {
+	if (objective === "raid") {
+		return `${RAID_POINTS} points · ${mapLabel}`;
+	}
+	if (objective === "escort") {
+		return `${ESCORT_LEGS} legs · ${mapLabel}`;
+	}
+	if (objective === "gauntlet") {
+		return `Until you fall · ${mapLabel}`;
+	}
+	return null;
+}
+
+/**
+ * The day's modifiers before Big Squad: No Respawns on odd days for Raid and
+ * on even days for Escort, and the Bot Multiplier family on odd days, the
+ * way Expeditions roll it.
+ */
+export function objectiveModifiers(
+	id: ObjectivePlaylistId,
+	day: number
+): (ModifierId | typeof BOT_MULTIPLIER_FAMILY)[] {
+	const odd = day % 2 === 1;
+	const picked: (ModifierId | typeof BOT_MULTIPLIER_FAMILY)[] = [];
+	if (id === "raid" ? odd : !odd) {
+		picked.push("no_respawn");
+	}
+	if (odd) {
+		picked.push(BOT_MULTIPLIER_FAMILY);
+	}
+	return picked;
+}
+
+/**
+ * Raid and Escort roll the Bot Multiplier at Expedition levels, each from its
+ * own seed. Every other playlist rolls its own levels from the window key.
+ */
+export function botMultiplierRoll(
+	id: PlaylistId,
+	key: string
+): { playlist: BotMultiplierPlaylist; seed: string } {
+	if (isObjectivePlaylistId(id)) {
+		return { playlist: "expeditions", seed: `${id}:${key}` };
+	}
+	// Invasion and Gauntlet roll no modifiers; their seeds are their own.
+	return id === "invasion" || id === "gauntlet"
+		? { playlist: "missions", seed: `${id}:${key}` }
+		: { playlist: id, seed: key };
+}
+
+/** Enabled stock missions by map; every stock mission when none is on. */
+function stockMissionsByMap(
+	enabledMapIds: readonly string[],
+	enabledMissionIds: readonly string[]
+): Map<string, MvmMissionDefinition[]> {
+	const maps = new Set(enabledMapIds);
+	const missions = new Set(enabledMissionIds);
+	const enabled = MVM_MISSIONS.filter(
+		(mission) => maps.has(mission.mapId) && missions.has(mission.popfile)
+	);
+	const byMap = new Map<string, MvmMissionDefinition[]>();
+	for (const mission of enabled.length > 0 ? enabled : MVM_MISSIONS) {
+		byMap.set(mission.mapId, [...(byMap.get(mission.mapId) ?? []), mission]);
+	}
+	return byMap;
+}
+
+/** Up to `count` maps from the seed's order: maps not avoided first, then
+ * avoided ones; a taken map only when nothing else is left. */
+function pickMissions(
+	seed: string,
+	byMap: ReadonlyMap<string, readonly MvmMissionDefinition[]>,
+	taken: ReadonlySet<string>,
+	avoided: ReadonlySet<string>
+): MvmMissionDefinition[] {
+	const random = seededRandom(seed);
+	const order = shuffleWith(random, [...byMap.keys()].sort());
+	const free = order.filter((mapId) => !taken.has(mapId));
+	const ranked = [
+		...free.filter((mapId) => !avoided.has(mapId)),
+		...free.filter((mapId) => avoided.has(mapId)),
+	];
+	const mapIds = (ranked.length > 0 ? ranked : order).slice(
+		0,
+		OBJECTIVE_DAILY_MAPS
+	);
+	return mapIds.map((mapId) => chooseWith(random, byMap.get(mapId) ?? []));
+}
+
+/**
+ * The stock missions Raid or Escort runs on a day. Each has its own seed and
+ * keeps off the day's Expedition maps when it can; Escort never takes a map
+ * Raid has that day, unless the pool has only one map.
+ */
+export function objectiveMissions(
+	id: ObjectivePlaylistId,
+	day: number,
+	enabled: {
+		enabledMapIds: readonly string[];
+		enabledMissionIds: readonly string[];
+	},
+	expeditionMapIds: ReadonlySet<string>
+): readonly MvmMissionDefinition[] {
+	const byMap = stockMissionsByMap(
+		enabled.enabledMapIds,
+		enabled.enabledMissionIds
+	);
+	const raid = pickMissions(`raid:${day}`, byMap, new Set(), expeditionMapIds);
+	if (id === "raid") {
+		return raid;
+	}
+	const raidMapIds = new Set(raid.map((mission) => mission.mapId));
+	return pickMissions(`escort:${day}`, byMap, raidMapIds, expeditionMapIds);
+}

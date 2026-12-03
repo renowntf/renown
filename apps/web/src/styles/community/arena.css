@@ -1,0 +1,322 @@
+/* The arena: the boss on its stage beside the HUD (name, bar, facts). */
+
+.cg-arena {
+	display: grid;
+	grid-template-columns: minmax(260px, 5fr) minmax(0, 7fr);
+	gap: 24px;
+	align-items: stretch;
+	padding: 20px;
+	background: var(--rn-stripes), var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+/* ---------- Stage ---------- */
+
+.cg-stage {
+	position: relative;
+	min-height: 360px;
+	overflow: hidden;
+	background:
+		radial-gradient(60% 50% at 50% 40%, rgba(255, 220, 160, 0.16), #0000 70%),
+		linear-gradient(#2c2520, #15110f);
+	border-radius: var(--rn-r-surface);
+	isolation: isolate;
+}
+
+.cg-stage__spot {
+	position: absolute;
+	inset: -20% 15% 20%;
+	z-index: -1;
+	pointer-events: none;
+	background: radial-gradient(
+		50% 60% at 50% 30%,
+		rgba(255, 232, 180, 0.22),
+		#0000 70%
+	);
+}
+
+.cg-stage__floor {
+	position: absolute;
+	right: 12%;
+	bottom: 18px;
+	left: 12%;
+	z-index: -1;
+	height: 26px;
+	pointer-events: none;
+	background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), #0000);
+}
+
+.cg-stage__garland {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 3;
+	height: 34px;
+	pointer-events: none;
+	background: var(--xm-lights-a) repeat-x 0 0 / 132px 34px;
+}
+
+.cg-stage__hat {
+	position: absolute;
+	top: 14%;
+	left: 50%;
+	z-index: 2;
+	width: 64px;
+	height: 64px;
+	pointer-events: none;
+	transform: translateX(-10%) rotate(14deg);
+}
+
+.cg-model {
+	position: absolute;
+	inset: 0;
+	display: block;
+}
+
+.cg-model__canvas {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	touch-action: pan-y;
+	cursor: grab;
+	opacity: 0;
+	transition: opacity 0.45s ease;
+}
+
+.cg-model__canvas:active {
+	cursor: grabbing;
+}
+
+.cg-model.is-ready .cg-model__canvas {
+	opacity: 1;
+}
+
+.cg-model.is-failed .cg-model__canvas {
+	display: none;
+}
+
+.cg-model__fallback {
+	position: absolute;
+	top: 48%;
+	left: 50%;
+	width: min(220px, 70%);
+	height: auto;
+	transform: translate(-50%, -50%);
+	transition: opacity 0.3s ease;
+}
+
+.cg-model.is-ready .cg-model__fallback {
+	opacity: 0;
+}
+
+.cg-stage.is-defeated .cg-model,
+.cg-stage.is-escaped .cg-model {
+	filter: grayscale(0.85) brightness(0.7);
+}
+
+/* The weak point of the day: a red reticle and the class it is weak to. */
+.cg-reticle {
+	position: absolute;
+	top: 14px;
+	left: 14px;
+	z-index: 3;
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	max-width: calc(100% - 28px);
+	padding: 6px 12px 6px 6px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: #fff6e6;
+	background: rgba(27, 23, 21, 0.82);
+	border-radius: var(--rn-r-control);
+}
+
+.cg-reticle svg {
+	flex: none;
+	width: 30px;
+	height: 30px;
+	stroke: var(--rn-red);
+}
+
+.cg-reticle b {
+	margin-left: 6px;
+	font-family: var(--rn-display);
+	font-weight: 400;
+	color: var(--rn-gold);
+}
+
+/* Damage numbers coming off the boss. */
+.cg-pops {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	padding: 0;
+	margin: 0;
+	pointer-events: none;
+	list-style: none;
+}
+
+.cg-pop {
+	position: absolute;
+	top: 42%;
+	left: 50%;
+	font-family: var(--rn-display);
+	font-size: 30px;
+	color: #ff4d3d;
+	text-shadow:
+		0 2px 0 #000,
+		0 0 6px rgba(0, 0, 0, 0.6);
+	opacity: 0;
+	animation: cg-pop 4.5s ease-out infinite;
+}
+
+.cg-pop:nth-child(2n) {
+	left: 34%;
+}
+
+.cg-pop:nth-child(3n) {
+	left: 62%;
+}
+
+.cg-pop.is-heal {
+	color: var(--rn-green);
+}
+
+.cg-pop.is-crit {
+	font-size: 40px;
+	color: var(--rn-gold);
+}
+
+@keyframes cg-pop {
+	0% {
+		opacity: 0;
+		transform: translate(-50%, 0) scale(0.8);
+	}
+	10% {
+		opacity: 1;
+		transform: translate(-50%, -12px) scale(1.1);
+	}
+	45% {
+		opacity: 0;
+		transform: translate(-50%, -90px) scale(1);
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cg-pop {
+		display: none;
+	}
+}
+
+.cg-stamp {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 3;
+	padding: 8px 20px 4px;
+	font-family: var(--rn-display);
+	font-size: 46px;
+	color: var(--rn-red);
+	text-transform: uppercase;
+	border: 4px solid currentColor;
+	border-radius: var(--rn-r-control);
+	transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+.cg-stamp.is-escaped {
+	color: var(--rn-tan);
+}
+
+/* ---------- HUD ---------- */
+
+.cg-hud {
+	display: grid;
+	gap: 10px;
+	align-content: start;
+	min-width: 0;
+}
+
+.cg-hud__name {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(32px, 4.4vw, 52px);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.cg-hud__epithet {
+	margin: -4px 0 4px;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	color: var(--rn-muted);
+}
+
+.cg-hud__facts {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	margin: 6px 0 0;
+}
+
+.cg-hud__facts div {
+	padding: 8px 10px 6px;
+	background: rgba(255, 236, 200, 0.07);
+	border-radius: var(--rn-r-control);
+}
+
+.cg-hud__facts dt {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
+.cg-hud__facts dd {
+	margin: 2px 0 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1.05;
+}
+
+.cg-hud__phase,
+.cg-hud__modifier,
+.cg-hud__flavour {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.cg-hud__modifier {
+	padding: 8px 12px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-control);
+}
+
+.cg-hud__flavour {
+	font-style: italic;
+	color: var(--rn-muted);
+}
+
+@media (max-width: 860px) {
+	.cg-arena {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cg-stage {
+		min-height: 300px;
+	}
+
+	.cg-hud__facts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

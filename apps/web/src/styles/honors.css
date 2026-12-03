@@ -1,0 +1,206 @@
+/* Honours: titles held for one day. Every honour uses --honor (TF2's
+   Self-Made green) so the family reads as one. */
+
+.hn-board {
+	display: grid;
+	gap: 12px;
+}
+
+.hn-shelf {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* A plaque: dark wood with the rosette pinned on its left. */
+.hn-card {
+	position: relative;
+	display: grid;
+	grid-template-columns: 58px minmax(0, 1fr);
+	gap: 12px;
+	align-items: center;
+	padding: 12px 14px 12px 10px;
+	color: var(--rn-cream);
+	background:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.18)),
+		var(--rn-panel);
+	border-top: 3px solid var(--honor);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+.hn-card .hn-rosette {
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.4));
+}
+
+.hn-card__text {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.hn-card__title {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--honor);
+	text-transform: uppercase;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.hn-card__who {
+	display: flex;
+	gap: 7px;
+	align-items: center;
+	min-width: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.hn-card__who > span:last-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hn-card small {
+	font-size: 12px;
+	color: var(--rn-muted);
+}
+
+/* The XP an honour adds while held: a small gold tag. */
+.hn-boost {
+	display: inline-block;
+	padding: 3px 5px 2px;
+	/* The TF2 label face has no "%": plain bold text reads cleanly. */
+	font-family: var(--rn-text);
+	font-size: 10.5px;
+	font-weight: 700;
+	line-height: 1;
+	color: var(--rn-ink);
+	white-space: nowrap;
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel);
+}
+
+.hn-card__boost {
+	justify-self: start;
+	margin-top: 2px;
+}
+
+/* A region's Warlord: a bigger plaque in a row of its own, gold on top. */
+.hn-shelf--warlords {
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.hn-card.is-warlord {
+	padding-top: 16px;
+	padding-bottom: 16px;
+	background:
+		linear-gradient(180deg, rgba(231, 181, 59, 0.12), rgba(0, 0, 0, 0.22)),
+		var(--rn-panel);
+	border-top-color: var(--rn-gold);
+}
+
+.hn-card.is-warlord .hn-card__title {
+	font-size: 25px;
+	color: var(--rn-gold);
+}
+
+/* Worn next to a name: the rosette and the title in honour green. */
+.hn-held {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+	vertical-align: middle;
+}
+
+.hn-held__one {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--honor);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.hn-held.is-compact {
+	gap: 2px;
+	margin-left: 6px;
+}
+
+/* On a phone, two plaques a row, the rosette on top. */
+@media (max-width: 760px) {
+	.hn-shelf {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+
+	.hn-card {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 6px;
+		justify-items: center;
+		padding: 10px 8px;
+		text-align: center;
+	}
+
+	.hn-card .hn-rosette {
+		width: 40px;
+		height: 45px;
+	}
+
+	.hn-card__who {
+		justify-content: center;
+		font-size: 15px;
+	}
+
+	.hn-card__title,
+	.hn-card.is-warlord .hn-card__title {
+		font-size: 18px;
+	}
+
+	.hn-card__boost {
+		justify-self: center;
+	}
+}
+
+/* In the header chip: the rosettes pinned on the avatar's corner, the boost
+   at the end of the level line. */
+.rn-chip__face {
+	position: relative;
+}
+
+.rn-chip__face .hn-held {
+	position: absolute;
+	top: -6px;
+	left: -6px;
+	z-index: 1;
+	flex-wrap: nowrap;
+	margin: 0;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+
+.hn-boost--inline,
+.rn-rule .hn-boost--inline {
+	padding: 2px 4px 1px;
+	margin-left: 6px;
+	font-size: 9.5px;
+	vertical-align: 1px;
+}
+
+.rn-rule .hn-boost--inline {
+	margin-left: 12px;
+	font-size: 11px;
+	vertical-align: 4px;
+}

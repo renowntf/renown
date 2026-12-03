@@ -1,0 +1,35 @@
+// Server code only. Reading the API from the server, for metadata and share cards. A share card
+// must never break a page or hang a crawler, so every read has a short
+// timeout and answers null on any failure; the caller falls back to words
+// that need no data.
+
+const TIMEOUT_MS = 2500;
+/** Crawlers come in bursts; five minutes of cache keeps the API calm. */
+const REVALIDATE_SECONDS = 300;
+
+function apiBase(): string | null {
+	return (
+		process.env.RENOWN_INTERNAL_API_URL ??
+		process.env.NEXT_PUBLIC_SERVER_URL ??
+		null
+	);
+}
+
+export async function readApi<T>(
+	path: string,
+	parse: (value: unknown) => T | null
+): Promise<T | null> {
+	const base = apiBase();
+	if (!base) {
+		return null;
+	}
+	try {
+		const response = await fetch(new URL(path, base), {
+			next: { revalidate: REVALIDATE_SECONDS },
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		});
+		return response.ok ? parse(await response.json()) : null;
+	} catch {
+		return null;
+	}
+}

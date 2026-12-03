@@ -1,0 +1,209 @@
+"use client";
+
+// Mount once per page, where the session, the party and the trade board are
+// known: it runs the notification poll, turns trade and party news into
+// notices until the API sends them, and answers the cards' buttons (join a
+// party, open an offer, join a ready match).
+
+import type {
+	NotificationActionId,
+	PlaylistState,
+	RenownNotification,
+} from "@renown/game-data";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+
+import { playSound } from "../sound";
+import {
+	notificationActions,
+	useNotificationsPoll,
+} from "../use-notifications";
+import type { PartyState } from "../use-party";
+import { leaveLiveTrade, type TradeBoardState } from "../use-trades";
+import { NotificationCards } from "./notification-cards";
+import {
+	partyChanges,
+	partyNotifications,
+	TRADE_LINK,
+	tradeNotifications,
+} from "./notification-producers";
+import { safeLink } from "./notification-view";
+
+type Navigate = (path: string) => void;
+
+/** Opens a notice's link: a hash on this page, a page of the site, or a new tab. */
+export function followLink(link: string | null, navigate: Navigate) {
+	const target = safeLink(link);
+	if (!target) {
+		return;
+	}
+	const url = new URL(target, window.location.origin);
+	if (url.origin !== window.location.origin) {
+		window.open(url.toString(), "_blank", "noopener");
+		return;
+	}
+	if (
+		url.pathname === window.location.pathname &&
+		url.search === window.location.search
+	) {
+		if (url.hash) {
+			window.location.hash = url.hash;
+		}
+		return;
+	}
+	navigate(`${url.pathname}${url.search}${url.hash}`);
+}
+
+type Handler = (
+	item: RenownNotification,
+	action: NotificationActionId | "open"
+) => void;
+let current: Handler | null = null;
+
+/**
+ * Answers a notice's button from anywhere (the card stack, the bell's list).
+ * Before the center is mounted, it only opens the link.
+ */
+export function runNotificationAction(
+	item: RenownNotification,
+	action: NotificationActionId | "open",
+	navigate: Navigate
+) {
+	if (current) {
+		current(item, action);
+		return;
+	}
+	notificationActions.markRead([item.id]);
+	followLink(item.link, navigate);
+}
+
+export function NotificationCenter({
+	enabled,
+	party,
+	playlists,
+	trades,
+}: {
+	enabled: boolean;
+	party: PartyState;
+	playlists: readonly PlaylistState[];
+	trades: TradeBoardState;
+}) {
+	const router = useRouter();
+	useNotificationsPoll(enabled);
+
+	// The site's own notices, made again from every trade and party answer.
+	// The playlists change with the clock; they are read, not watched.
+	const board = trades.board;
+	const status = party.status;
+	const shownPlaylists = useRef(playlists);
+	shownPlaylists.current = playlists;
+	useEffect(() => {
+		const now = Date.now();
+		notificationActions.setLocal(
+			enabled
+				? [
+						...tradeNotifications(board, now),
+						...partyNotifications(status, shownPlaylists.current, now),
+					]
+				: []
+		);
+	}, [enabled, board, status]);
+
+	// Who joined or left the party since the last answer.
+	const lastStatus = useRef(status);
+	useEffect(() => {
+		if (enabled) {
+			notificationActions.addEvents(
+				partyChanges(lastStatus.current, status, Date.now())
+			);
+		}
+		lastStatus.current = status;
+	}, [enabled, status]);
+
+	const latest = useRef({ party, refreshTrades: trades.refresh });
+	latest.current = { party, refreshTrades: trades.refresh };
+
+	useEffect(() => {
+		const navigate: Navigate = (path) => router.push(path as Route);
+		const open = (item: RenownNotification, fallback: string | null = null) => {
+			notificationActions.markRead([item.id]);
+			notificationActions.closeCard(item.id);
+			followLink(item.link ?? fallback, navigate);
+		};
+		current = (item, action) => {
+			const { data, kind } = item;
+			const { party: liveParty, refreshTrades } = latest.current;
+			if (action === "dismiss") {
+				notificationActions.dismiss([item.id]);
+				return;
+			}
+			if (action === "open" || action === "view") {
+				open(item, kind.startsWith("trade_") ? TRADE_LINK : null);
+				return;
+			}
+			const accept = action === "accept";
+			if (kind === "party_invite" && data.partyId) {
+				const partyId = data.partyId;
+				notificationActions.markRead([item.id]);
+				void (
+					accept ? liveParty.join({ partyId }) : liveParty.decline(partyId)
+				).then((done) => {
+					if (done) {
+						notificationActions.dismiss([item.id]);
+					}
+				});
+				return;
+			}
+			if (kind === "queue_ready") {
+				if (!accept) {
+					// "Later": the card goes, the match stays in the list.
+					notificationActions.closeCard(item.id);
+					return;
+				}
+				const address =
+					data.connectAddress ??
+					liveParty.status?.queue?.match?.connectAddress ??
+					null;
+				notificationActions.markRead([item.id]);
+				notificationActions.closeCard(item.id);
+				if (address) {
+					playSound("join");
+					window.location.href = `steam://connect/${address}`;
+				}
+				return;
+			}
+			if (kind === "trade_invite") {
+				const tradeId = data.inviteId ?? data.tradeId;
+				if (accept) {
+					open(item, TRADE_LINK);
+				} else if (tradeId) {
+					notificationActions.dismiss([item.id]);
+					void leaveLiveTrade(tradeId)
+						.catch(() => undefined)
+						.then(refreshTrades);
+				}
+				return;
+			}
+			// Anything else: accept opens it, decline puts it away.
+			if (accept) {
+				open(item);
+			} else {
+				notificationActions.dismiss([item.id]);
+			}
+		};
+		return () => {
+			current = null;
+		};
+	}, [router]);
+
+	return enabled ? (
+		<NotificationCards
+			onAction={(item, action) =>
+				runNotificationAction(item, action, (path) =>
+					router.push(path as Route)
+				)
+			}
+		/>
+	) : null;
+}

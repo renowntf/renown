@@ -1,7 +1,9 @@
-import { client, disconnectDatabase } from "../packages/db/src/index.ts";
-import { DEFAULT_ADMIN_CONFIG } from "../packages/game-data/src/index.ts";
+import { client, disconnectDatabase } from "../packages/db/src/index";
+import type { StoredRenownConfig } from "../apps/server/src/domain";
+import { DEFAULT_ADMIN_CONFIG } from "../packages/game-data/src/index";
 
-const collection = client.collection("renown_game_config");
+// The same document the API reads (apps/server/src/config-store.ts).
+const collection = client.collection<StoredRenownConfig>("renown_game_config");
 const force = process.argv.includes("--force");
 const now = new Date();
 

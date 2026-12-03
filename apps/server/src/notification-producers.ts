@@ -1,0 +1,387 @@
+import { type AchievementStrike, CLASS_CLEAR_KIND } from "@renown/game-data";
+import { Effect } from "effect";
+import type { Db } from "mongodb";
+
+import { readGameAnnouncements } from "./announcement-store";
+import type { BirthdaySyncNews } from "./birthday-store";
+import type { ContractPayout } from "./contract-payout-store";
+import { readUnreadTotal } from "./notification-answer";
+import { closeNotifications, notifyDb } from "./notification-store";
+import type { RecruitPayout } from "./recruit-drive-model";
+import type { SeasonPassSyncNews } from "./season-pass-store";
+import type { ServiceBadgeNews } from "./service-store";
+import { Database } from "./services/database";
+
+// What each feature tells a merc, in TF2's short voice. Every one goes
+// through `notifyDb` (notification-store.ts) with a dedupe key, so the same
+// event never notifies twice, and none of them ever throws into the feature
+// that called it.
+
+/** The UTC day of a moment: a payout key for contracts paid once a period. */
+function dayOf(now: Date): string {
+	return now.toISOString().slice(0, 10);
+}
+
+/** One party invite: `inviteId` is the party and the moment it was sent. */
+export function partyInviteId(partyId: string, sentAt: Date): string {
+	return `${partyId}.${sentAt.getTime()}`;
+}
+
+export function notifyPartyInvite(
+	db: Db,
+	invite: {
+		expiresAt: Date;
+		from: string;
+		partyId: string;
+		sentAt: Date;
+		steamId: string;
+	},
+	now: Date
+): Promise<boolean> {
+	const inviteId = partyInviteId(invite.partyId, invite.sentAt);
+	return notifyDb(
+		db,
+		invite.steamId,
+		{
+			body: `${invite.from} invited you to their party.`,
+			data: { inviteId, partyId: invite.partyId },
+			dedupeKey: `party_invite:${inviteId}`,
+			expiresAt: invite.expiresAt,
+			kind: "party_invite",
+			link: "/play",
+			title: `Party invite from ${invite.from}`,
+		},
+		now
+	);
+}
+
+/** The invite was answered (taken or turned down): its card goes. */
+export function closePartyInvite(
+	db: Db,
+	steamId: string,
+	partyId: string,
+	now: Date
+): Promise<void> {
+	return closeNotifications(
+		db,
+		steamId,
+		{ dataKey: "partyId", dataValue: partyId, kind: "party_invite" },
+		now
+	);
+}
+
+/** Tells the members already in a party that someone joined. */
+export async function notifyPartyJoined(
+	db: Db,
+	party: { memberIds: readonly string[]; partyId: string },
+	joined: { displayName: string; steamId: string },
+	now: Date
+): Promise<void> {
+	for (const steamId of party.memberIds) {
+		if (steamId === joined.steamId) {
+			continue;
+		}
+		await notifyDb(
+			db,
+			steamId,
+			{
+				body: `${joined.displayName} joined your party.`,
+				data: { partyId: party.partyId, steamId: joined.steamId },
+				dedupeKey: `party_joined:${party.partyId}:${joined.steamId}:${now.getTime()}`,
+				kind: "party_joined",
+				link: "/play",
+			},
+			now
+		);
+	}
+}
+
+export function notifyPartyRemoved(
+	db: Db,
+	removed: { by: string; partyId: string; steamId: string },
+	now: Date
+): Promise<boolean> {
+	return notifyDb(
+		db,
+		removed.steamId,
+		{
+			body: `${removed.by} removed you from the party.`,
+			data: { partyId: removed.partyId },
+			dedupeKey: `party_removed:${removed.partyId}:${now.getTime()}`,
+			kind: "party_removed",
+			link: "/play",
+		},
+		now
+	);
+}
+
+/** A slot is held on a server: the merc's match is ready. */
+export function notifyQueueReady(
+	db: Db,
+	seat: {
+		entryId: string | null;
+		expiresAt: Date;
+		label: string;
+		location?: string | null;
+		pingUrl?: string | null;
+		serverId: string;
+		steamId: string;
+	},
+	now: Date
+): Promise<boolean> {
+	return notifyDb(
+		db,
+		seat.steamId,
+		{
+			body: `A spot is held for you on ${seat.label}. Join before it goes!`,
+			data: {
+				matchId: `${seat.serverId}.${seat.expiresAt.getTime()}`,
+				serverId: seat.serverId,
+				...(seat.entryId ? { entryId: seat.entryId } : {}),
+				// The card shows the merc's ping to the server.
+				...(seat.location ? { location: seat.location } : {}),
+				...(seat.pingUrl ? { pingUrl: seat.pingUrl } : {}),
+			},
+			dedupeKey: `queue_ready:${seat.serverId}:${seat.expiresAt.getTime()}`,
+			expiresAt: seat.expiresAt,
+			kind: "queue_ready",
+			link: "/play",
+		},
+		now
+	);
+}
+
+/** What one sync answer handed a game server for a merc. */
+export interface SyncNews {
+	achievements: readonly AchievementStrike[];
+	birthday: BirthdaySyncNews;
+	contractXp: readonly ContractPayout[];
+	recruitDrive: RecruitPayout | null;
+	seasonNumber: number;
+	seasonPass: SeasonPassSyncNews | null;
+	serviceBadges: readonly ServiceBadgeNews[];
+}
+
+/** One notification per thing a sync brought. Never throws. */
+export async function notifySyncNews(
+	db: Db,
+	steamId: string,
+	news: SyncNews,
+	now: Date
+): Promise<void> {
+	const day = dayOf(now);
+	for (const coin of news.achievements) {
+		await notifyDb(
+			db,
+			steamId,
+			{
+				body: `${coin.name}: ${coin.label} coin struck. +${coin.xp} XP`,
+				data: { achievementId: coin.id, tier: coin.tier },
+				dedupeKey: `achievement:${coin.id}:${coin.tier}`,
+				kind: "achievement",
+				link: "/stats#achievements",
+			},
+			now
+		);
+	}
+	for (const contract of news.contractXp) {
+		if ("kind" in contract && contract.kind === CLASS_CLEAR_KIND) {
+			await notifyDb(
+				db,
+				steamId,
+				{
+					body: `Class clear, ${contract.title}. +${contract.xp} XP`,
+					data: { contractId: contract.id },
+					dedupeKey: `class_clear:${contract.id}`,
+					kind: "contract_complete",
+					link: "/play",
+				},
+				now
+			);
+			continue;
+		}
+		await notifyDb(
+			db,
+			steamId,
+			{
+				body: `${contract.title} is complete. +${contract.xp} XP`,
+				data: { contractId: contract.id },
+				dedupeKey: `contract_complete:${contract.id}:${day}`,
+				kind: "contract_complete",
+				link: "/contracts",
+			},
+			now
+		);
+	}
+	for (const badge of news.serviceBadges) {
+		await notifyDb(
+			db,
+			steamId,
+			{
+				body: `New badge: ${badge.name}. Thanks for ${badge.years} ${badge.years === 1 ? "year" : "years"} of service!`,
+				data: { badgeId: badge.id },
+				dedupeKey: `badge:${badge.id}`,
+				kind: "badge",
+				link: "/locker",
+			},
+			now
+		);
+	}
+	for (const gift of news.birthday.partyGifts) {
+		await notifyDb(
+			db,
+			steamId,
+			{
+				body: `New item acquired: ${gift}. Happy birthday, Team Fortress!`,
+				dedupeKey: `tf_birthday_gift:${now.getUTCFullYear()}:${gift}`,
+				kind: "item_received",
+				link: "/locker",
+			},
+			now
+		);
+	}
+	const rewards = news.recruitDrive?.rewards ?? [];
+	if (rewards.length > 0) {
+		await notifyDb(
+			db,
+			steamId,
+			{
+				body: `New item acquired: ${rewards.join(", ")}. Your recruitment drive paid out.`,
+				dedupeKey: "recruit_drive_payout",
+				kind: "item_received",
+				link: "/locker",
+			},
+			now
+		);
+	}
+	if (news.seasonPass) {
+		const { level, waiting } = news.seasonPass;
+		await notifyDb(
+			db,
+			steamId,
+			{
+				body:
+					waiting > 0
+						? `You reached season pass level ${level}. ${waiting} ${waiting === 1 ? "reward waits" : "rewards wait"} for you.`
+						: `You reached season pass level ${level}.`,
+				data: { level },
+				dedupeKey: `level_up:season-${news.seasonNumber}:${level}`,
+				kind: "level_up",
+				link: "/pass",
+			},
+			now
+		);
+	}
+}
+
+/**
+ * The notification part of a sync: the news goes on the merc's bell, and
+ * the game server is told how many they have not read. Null when it cannot
+ * be worked out; it never costs the merc the sync.
+ */
+export function syncNotificationNews(
+	steamId: string,
+	news: SyncNews,
+	now: Date
+): Effect.Effect<{ unread: number } | null, never, Database> {
+	return Effect.gen(function* () {
+		const database = yield* Database;
+		return yield* database.run(async (db) => {
+			await notifySyncNews(db, steamId, news, now);
+			return { unread: await readUnreadTotal(db, steamId, now) };
+		});
+	}).pipe(
+		Effect.catchCause(() =>
+			Effect.logWarning("Renown could not keep a sync's notifications").pipe(
+				Effect.as(null)
+			)
+		)
+	);
+}
+
+/**
+ * The live game announcements for a heartbeat answer, as the plugin reads
+ * them. Left out when they cannot be read: the plugin keeps what it had.
+ */
+export function heartbeatAnnouncements(now: Date): Effect.Effect<
+	{
+		announcements?: {
+			body: string;
+			id: string;
+			link: string | null;
+			severity: string;
+			title: string;
+		}[];
+	},
+	never,
+	Database
+> {
+	return Effect.gen(function* () {
+		const database = yield* Database;
+		const live = yield* database.run((db) => readGameAnnouncements(db, now));
+		return {
+			announcements: live.map(({ body, id, link, severity, title }) => ({
+				body,
+				id,
+				link,
+				severity,
+				title,
+			})),
+		};
+	}).pipe(
+		Effect.catchCause(() =>
+			Effect.logWarning("Renown could not read the game announcements").pipe(
+				Effect.as({})
+			)
+		)
+	);
+}
+
+/** Tells the merc whose call-up link brought a recruit in. */
+export function notifyRecruitJoined(
+	db: Db,
+	referrer: { steamId: string | null },
+	recruit: { name: string; userId: string },
+	now: Date
+): Promise<boolean> {
+	if (!referrer.steamId) {
+		return Promise.resolve(false);
+	}
+	return notifyDb(
+		db,
+		referrer.steamId,
+		{
+			body: `${recruit.name.trim().slice(0, 64) || "A new merc"} enlisted through your call-up.`,
+			dedupeKey: `recruit_joined:${recruit.userId}`,
+			kind: "recruit_joined",
+			link: "/enlist#drive",
+		},
+		now
+	);
+}
+
+/** Tells a merc who fought in a community goal how it ended for them. */
+export function notifyCommunityGoal(
+	db: Db,
+	merc: { steamId: string; tier: string | null; xp: number },
+	goal: { defeated: boolean; id: string; name: string },
+	now: Date
+): Promise<boolean> {
+	const outcome = goal.defeated
+		? "is over: the robots are beaten"
+		: "is over: the robots got away";
+	const tier = merc.tier ? ` You finished as ${merc.tier}.` : "";
+	const xp = merc.xp > 0 ? ` +${merc.xp} XP` : "";
+	return notifyDb(
+		db,
+		merc.steamId,
+		{
+			body: `${goal.name} ${outcome}.${tier}${xp}`,
+			data: { goalId: goal.id },
+			dedupeKey: `community_goal:${goal.id}`,
+			kind: "community_goal",
+			title: goal.name,
+		},
+		now
+	);
+}

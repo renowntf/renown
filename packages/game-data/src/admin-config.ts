@@ -1,0 +1,102 @@
+// What Admin configures (maps, missions, contracts, season, tunables) and
+// its built-in defaults. The config in force on a date is in
+// admin-config-resolve.ts.
+
+import { AOT_ROUTES } from "./aot-routes";
+import { type BirthdayConfig, DEFAULT_BIRTHDAY_CONFIG } from "./birthdays";
+import type { CommunityGoalDefinition } from "./community-goals";
+import type { AdminContractDefinition } from "./contract-types";
+import { CONTRACTS } from "./contracts";
+import type { FeaturedBonusEvent } from "./featured-event";
+import { MAPS } from "./maps";
+import { MVM_MISSIONS } from "./mvm-missions";
+import {
+	DUCK_PASS_REWARDS,
+	type DuckPassReward,
+	SEASON_PASS_REWARDS,
+	type SeasonPassReward,
+} from "./pass-rewards";
+import type { PlaylistId } from "./playlist-ids";
+import { DEFAULT_SEASON, type SeasonConfig } from "./season-config";
+import { MASTERY_CONTRACTS, SEASON_CONTRACTS } from "./season-contracts";
+import type { BossOverrides } from "./tunables-bosses-types";
+import type { TunableOverrides } from "./tunables-fields";
+
+export interface OperationConfig {
+	dailyExpeditionCount: number;
+	dailyResetHourUtc: number;
+	maxPlayers: number;
+	minPlayers: number;
+	rotationPool: "aot" | "mixed" | "stock";
+	weeklyMissionCount: number;
+	weeklyResetDayUtc: number;
+}
+
+export interface RenownAdminConfig {
+	/** Birthdays (birthdays.ts); absent means on, TF2's party by the date. */
+	birthdays?: BirthdayConfig;
+	/** Community goals (community-goals.ts) in place of the defaults;
+	 * absent means DEFAULT_COMMUNITY_GOALS. The rotation fills any time
+	 * none of them covers. */
+	communityGoals?: readonly CommunityGoalDefinition[];
+	contracts: readonly AdminContractDefinition[];
+	duckPassRewards: readonly DuckPassReward[];
+	enabledAotRouteIds: readonly string[];
+	/** Season lineup maps (season-community-maps.ts) Admin switched off;
+	 * absent means none. */
+	disabledMapIds?: readonly string[];
+	/** Season lineup missions Admin switched off; absent means none. */
+	disabledMissionIds?: readonly string[];
+	enabledMapIds: readonly string[];
+	enabledMissionIds: readonly string[];
+	/** Playlists shown and served; empty or absent means all of them. */
+	enabledPlaylistIds?: readonly PlaylistId[];
+	featuredEvent: FeaturedBonusEvent | null;
+	mapContracts: Readonly<Record<string, readonly string[]>>;
+	masteryContracts: readonly AdminContractDefinition[];
+	operation: OperationConfig;
+	season: SeasonConfig;
+	seasonContracts: readonly AdminContractDefinition[];
+	seasonPassRewards: readonly SeasonPassReward[];
+	/** Admin's tunables by section and key (tunables.ts); absent means the
+	 * built-in values. */
+	tunables?: TunableOverrides;
+	/** Admin's boss fights by boss id (tunables-bosses.ts). */
+	bossOverrides?: BossOverrides;
+}
+
+export const DEFAULT_OPERATION_CONFIG: OperationConfig = {
+	dailyExpeditionCount: 2,
+	dailyResetHourUtc: 0,
+	maxPlayers: 10,
+	minPlayers: 1,
+	rotationPool: "mixed",
+	weeklyMissionCount: 5,
+	weeklyResetDayUtc: 2,
+};
+
+export const DEFAULT_ADMIN_CONFIG: RenownAdminConfig = {
+	birthdays: DEFAULT_BIRTHDAY_CONFIG,
+	contracts: CONTRACTS,
+	duckPassRewards: DUCK_PASS_REWARDS,
+	enabledAotRouteIds: AOT_ROUTES.map((route) => route.id),
+	enabledMapIds: MAPS.map((map) => map.id),
+	enabledMissionIds: [
+		...MVM_MISSIONS.map((mission) => mission.popfile),
+		...AOT_ROUTES.map((route) => route.popfile),
+	],
+	featuredEvent: null,
+	mapContracts: Object.fromEntries(
+		MAPS.map((map) => [
+			map.id,
+			CONTRACTS.filter((contract) => contract.mapId === map.id).map(
+				(contract) => contract.id
+			),
+		])
+	),
+	masteryContracts: MASTERY_CONTRACTS,
+	operation: DEFAULT_OPERATION_CONFIG,
+	season: DEFAULT_SEASON,
+	seasonContracts: SEASON_CONTRACTS,
+	seasonPassRewards: SEASON_PASS_REWARDS,
+};

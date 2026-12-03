@@ -1,0 +1,152 @@
+import { effectiveTunables, pluginTunables } from "@renown/game-data";
+import { Clock, Effect } from "effect";
+import type { Hono } from "hono";
+
+import { serverContractDefinition } from "../domain";
+import {
+	type AppEnv,
+	decode,
+	jsonBody,
+	refuse,
+	requireGameServer,
+	requireJson,
+	route,
+} from "../http";
+import { syncNotificationNews } from "../notification-producers";
+import {
+	renownSyncPayloadSchema,
+	validateRenownSyncSemantics,
+} from "../renown-sync-schema";
+import { BootstrapCache } from "../services/bootstrap-cache";
+import { syncCheckContracts } from "../smissmas-store";
+import { readRenownConfig } from "../store";
+import { seasonInForce } from "../tunables-store";
+import { CLOCK_SKEW_MS, type SyncContext } from "./game-server-shared";
+import { syncCalendarNews } from "./game-server-sync-news";
+import { recordSyncProgress } from "./game-server-sync-progress";
+import { strikeSyncRewards } from "./game-server-sync-rewards";
+
+/**
+ * A merc's sync from a game server: their progress, run and contracts. The
+ * answer carries everything the sync earned, for the game server to pay and
+ * announce.
+ */
+export function registerServerSyncRoute(app: Hono<AppEnv>): void {
+	app.post(
+		"/api/renown/server-sync",
+		route(
+			Effect.fn("POST /api/renown/server-sync")(function* (c) {
+				const cache = yield* BootstrapCache;
+				const gameServers = yield* requireGameServer(
+					c,
+					"Sync endpoint is not configured"
+				);
+				yield* requireJson(c, "Sync payload must be JSON");
+				const sync = yield* decode(
+					renownSyncPayloadSchema,
+					yield* jsonBody(c),
+					400,
+					"Invalid sync payload"
+				);
+				if (!gameServers.isKnown(sync.serverId)) {
+					return yield* refuse(403, "Unknown sync server");
+				}
+				const config = yield* readRenownConfig;
+				// Smissmas contracts stay known after the season, for a game
+				// server that has not fetched the new list yet.
+				const checkedAt = new Date(yield* Clock.currentTimeMillis);
+				const configuredContractGoals = new Map<string, number>(
+					syncCheckContracts(config, checkedAt).flatMap((contract) => {
+						if (!contract.id) {
+							return [];
+						}
+						return [[contract.id, serverContractDefinition(contract).target]];
+					})
+				);
+				const semanticError = validateRenownSyncSemantics(
+					sync,
+					configuredContractGoals
+				);
+				if (semanticError) {
+					return yield* refuse(400, semanticError);
+				}
+				const now = yield* Clock.currentTimeMillis;
+				if (Math.abs(now - Date.parse(sync.syncedAt)) > CLOCK_SKEW_MS) {
+					return yield* refuse(
+						409,
+						"Sync timestamp is outside the accepted window"
+					);
+				}
+
+				// The season this sync's season XP and season contracts count in.
+				// A plugin that sends none is taken to be in the season in force.
+				const currentSeasonNumber = seasonInForce(config, new Date(now)).number;
+				const seasonNumber = sync.seasonNumber ?? currentSeasonNumber;
+				const previousStats = yield* recordSyncProgress(
+					sync,
+					seasonNumber,
+					currentSeasonNumber,
+					now
+				);
+				const context: SyncContext = {
+					config,
+					now,
+					previousStats,
+					seasonNumber,
+					sync,
+					values: effectiveTunables(config),
+				};
+
+				const rewards = yield* strikeSyncRewards(context);
+				const { birthday, dailyDuty, seasonPass, surges } =
+					yield* syncCalendarNews(context, rewards.contractsCompleted);
+
+				// The news above on the merc's bell on the site, and their unread
+				// count for the plugin (notification-producers.ts).
+				const notifications = yield* syncNotificationNews(
+					sync.steamId,
+					{
+						achievements: rewards.achievements,
+						birthday,
+						contractXp: rewards.contractXp,
+						recruitDrive: rewards.recruitDrive,
+						seasonNumber: currentSeasonNumber,
+						seasonPass,
+						serviceBadges: rewards.serviceBadges,
+					},
+					new Date(now)
+				);
+
+				yield* cache.invalidate;
+				return c.json(
+					{
+						accepted: true,
+						achievements: rewards.achievements,
+						notifications,
+						birthday,
+						collector: rewards.collector,
+						contractXp: rewards.contractXp,
+						dailyDuty,
+						recruitDrive: rewards.recruitDrive,
+						rotation: rewards.rotation?.board ?? null,
+						contracts: sync.contracts.length,
+						// Level milestones to pay shards for and announce.
+						levels: rewards.levels,
+						mastery: rewards.mastery,
+						seasonPass,
+						serviceBadges: rewards.serviceBadges,
+						// Surge bonus paid (in birthday.grants) and dropped, by event.
+						surges,
+						// Admin's game server rules (tunables.ts PluginTunables).
+						tunables: pluginTunables(
+							context.values,
+							config.tunables,
+							new Date(now)
+						),
+					},
+					202
+				);
+			})
+		)
+	);
+}

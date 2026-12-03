@@ -9,7 +9,6 @@ import {
 	CASUAL_BADGE_ASSETS,
 	CASUAL_LEVEL_XP,
 	CONTRACTS,
-	calculateRunStars,
 	casualXpRequiredForLevel,
 	DEFAULT_ACTIVITY,
 	DEFAULT_ADMIN_CONFIG,
@@ -317,17 +316,6 @@ describe("Renown contracts, profiles, and records", () => {
 		expect(getSeasonLevelBadge(100).imageUrl).toContain(
 			"Casual_Mode_Tier5.png"
 		);
-	});
-
-	test("star thresholds reward faster completed stock runs", () => {
-		const slow = calculateRunStars("mvm_mannworks", "rift", 8, 1800, true);
-		const fast = calculateRunStars("mvm_mannworks", "rift", 8, 900, true);
-		expect(fast).toBe(5);
-		expect(fast).toBeGreaterThan(slow);
-		expect(calculateRunStars("mvm_mannworks", "rift", 7, 900, true)).toBe(0);
-		expect(
-			calculateRunStars("mvm_ghost_town", "expedition", 25, 1000, true)
-		).toBeGreaterThan(0);
 	});
 });
 

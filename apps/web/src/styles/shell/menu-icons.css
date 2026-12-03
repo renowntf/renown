@@ -1,0 +1,177 @@
+/* The row of icons. Both the window's width and the menu's own can ask for
+ * it, so it is switched by the properties those set (--rn-tab-icon and the
+ * rest), and written once here. The word of another screen is not removed,
+ * only given no size: a screen reader still reads it. */
+.rn-tabs__icon {
+	display: var(--rn-tab-icon, none);
+	flex: none;
+	width: var(--rn-tab-icon-size, 24px);
+	height: var(--rn-tab-icon-size, 24px);
+}
+
+.rn-tabs__icon svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+	fill: currentColor;
+}
+
+.rn-tabs button[aria-current="page"] .rn-tabs__icon svg {
+	filter: none;
+	fill: var(--rn-red);
+}
+
+.rn-tabs button:not([aria-current="page"]) .rn-tabs__label {
+	/* Its gap from the icon goes with it. */
+	margin-left: var(--rn-tab-word-pull, 0);
+	font-size: var(--rn-tab-word, inherit);
+}
+
+.rn-tabs button .rot-tally {
+	display: var(--rn-tab-tally, inline-grid);
+}
+
+/* The counts move to the icon's corner, as on the phone's bar. */
+.rn-tabs button:not([aria-current="page"]) :is(.rn-count, .lv-dot) {
+	position: var(--rn-tab-count, static);
+	top: 2px;
+	right: 1px;
+}
+
+.rn-tabs button:not([aria-current="page"]) .rn-count {
+	min-width: var(--rn-tab-count-size, 22px);
+	height: var(--rn-tab-count-size, 22px);
+	padding-inline: var(--rn-tab-count-pad, 5px);
+	font-size: var(--rn-tab-count-font, 14px);
+	box-shadow: var(--rn-tab-count-ring, none);
+}
+
+.rn-tabs button[aria-current="page"] .rn-count {
+	display: var(--rn-tab-count-here, inline-grid);
+}
+
+/* The sizes, smallest first. Each needs its window (the widths are worked
+ * out under "Wider and narrower") and room in the bar. */
+@media (min-width: 1440px) {
+	@container rn-tabs (min-width: 798px) {
+		.rn-tabs__row {
+			--rn-tab-h: 40px;
+			--rn-tab-size: 17px;
+			--rn-tab-gap: 6px;
+			--rn-tab-key: inline-grid;
+		}
+	}
+}
+
+@media (min-width: 1497px) {
+	@container rn-tabs (min-width: 856px) {
+		.rn-tabs__row {
+			--rn-tab-pad: 11px;
+			--rn-tab-size: 18px;
+			--rn-tab-gap: 7px;
+		}
+	}
+}
+
+@media (min-width: 1640px) {
+	@container rn-tabs (min-width: 965px) {
+		.rn-tabs__row {
+			--rn-tab-h: 42px;
+			--rn-tab-pad: 14px;
+			--rn-tab-size: 20px;
+			gap: 4px;
+		}
+	}
+}
+
+@media (min-width: 2280px) {
+	@container rn-tabs (min-width: 1170px) {
+		.rn-tabs__row {
+			--rn-tab-h: 44px;
+			--rn-tab-pad: 18px;
+			--rn-tab-size: 22px;
+			gap: 5px;
+		}
+	}
+}
+
+/* Icons, by the window and by the room. */
+@media (max-width: 1123.98px) {
+	.rn-tabs__row {
+		--rn-tab-pad: 11px;
+		--rn-tab-size: 17px;
+		--rn-tab-gap: 5px;
+		--rn-tab-icon: block;
+		--rn-tab-word: 0;
+		--rn-tab-word-pull: -5px;
+		--rn-tab-tally: none;
+		--rn-tab-count: absolute;
+		--rn-tab-count-size: 18px;
+		--rn-tab-count-pad: 4px;
+		--rn-tab-count-font: 12px;
+		--rn-tab-count-ring: 0 0 0 2px #2b2521;
+	}
+}
+
+@container rn-tabs (max-width: 701.98px) {
+	.rn-tabs__row {
+		--rn-tab-pad: 11px;
+		--rn-tab-size: 17px;
+		--rn-tab-gap: 5px;
+		--rn-tab-icon: block;
+		--rn-tab-word: 0;
+		--rn-tab-word-pull: -5px;
+		--rn-tab-tally: none;
+		--rn-tab-count: absolute;
+		--rn-tab-count-size: 18px;
+		--rn-tab-count-pad: 4px;
+		--rn-tab-count-font: 12px;
+		--rn-tab-count-ring: 0 0 0 2px #2b2521;
+	}
+}
+
+/* The tightest row, on a tablet held upright: the count of the screen you
+ * are on is left out, since that screen shows it. */
+@media (max-width: 900px) {
+	.rn-tabs__row {
+		--rn-tab-pad: 7px;
+		--rn-tab-icon-size: 22px;
+		--rn-tab-count-here: none;
+		gap: 2px;
+	}
+}
+
+@container rn-tabs (max-width: 489.98px) {
+	.rn-tabs__row {
+		--rn-tab-pad: 7px;
+		--rn-tab-icon-size: 22px;
+		--rn-tab-count-here: none;
+		gap: 2px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-tabs button {
+		transition: none;
+	}
+}
+
+/* The account side follows the menu, at the right end of the bar. */
+.rn-mast__pass {
+	flex: none;
+	flex-direction: row;
+	gap: 0;
+	white-space: nowrap;
+}
+
+/* "Season pass · " keeps its last space in front of the level. */
+.rn-mast__pass span {
+	display: none;
+	white-space: pre;
+}
+
+.rn-chip > span:not(.rn-chip__face),
+.rn-purse small {
+	display: none;
+}

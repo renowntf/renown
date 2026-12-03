@@ -1,0 +1,183 @@
+/* ---------- Loadout ---------- */
+
+.lo {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 24px;
+}
+
+.rn-app .rn-picks button img {
+	width: 26px;
+	height: 26px;
+	margin: -4px 0 -2px;
+	object-fit: contain;
+}
+
+.lo-body {
+	display: grid;
+	grid-template-columns: 380px minmax(0, 1fr);
+	gap: 36px;
+	align-items: start;
+}
+
+.lo-dossier {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding: 10px 10px 0;
+	transform: rotate(-0.8deg);
+}
+
+.lo-dossier__art {
+	height: 250px;
+}
+
+.rn-app .lo-dossier__art img {
+	width: 190px;
+	height: 190px;
+	object-fit: contain;
+	filter: drop-shadow(5px 6px 0 rgba(42, 30, 14, 0.3));
+	animation: lo-merc-in 260ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+@keyframes lo-merc-in {
+	from {
+		opacity: 0;
+		transform: scale(0.8) rotate(-8deg);
+	}
+}
+
+.lo-dossier__label {
+	padding: 0 12px;
+	margin: 16px 0 0;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.lo-dossier h2 {
+	padding: 0 12px;
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 56px;
+	font-weight: 400;
+	line-height: 0.9;
+	text-transform: uppercase;
+}
+
+.lo-dossier__token {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 13px 12px 14px;
+	margin-top: 16px;
+	border-top: 2px dashed rgba(42, 39, 37, 0.4);
+}
+
+.lo-dossier__token b {
+	display: block;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.lo-dossier__token span {
+	display: block;
+	margin-top: 4px;
+	font-size: 12.5px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.lo-dossier__token .rn-btn {
+	flex: none;
+}
+
+.lo-slots {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+}
+
+.lo-slot {
+	min-height: 92px;
+}
+
+.lo-slot__art {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 76px;
+	height: 72px;
+}
+
+.rn-app .lo-slot__art img {
+	width: 72px;
+	height: 72px;
+	object-fit: contain;
+	filter: drop-shadow(3px 4px 0 rgba(42, 30, 14, 0.25));
+}
+
+.lo-slot .rn-row__name {
+	font-size: 28px;
+}
+
+.lo-slot .rn-row__name small {
+	margin: 0 0 5px;
+	color: var(--rn-red-dark);
+}
+
+.lo-slot .rn-btn {
+	flex: none;
+}
+
+.lo-note {
+	margin: 14px 0 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #e3d9c2;
+}
+
+.lo-note b {
+	display: block;
+	margin-bottom: 6px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.sp-lede {
+	margin-bottom: 18px;
+}
+
+.sp-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+}
+
+/* The spell's own icon. A spell you have not found yet is a grey print. */
+.rn-app img.sp-choice__art {
+	flex: none;
+	width: 48px;
+	height: 48px;
+	object-fit: contain;
+	filter: drop-shadow(2px 3px 0 rgba(42, 30, 14, 0.3));
+}
+
+.sp-choice.is-locked {
+	color: #57504a;
+	background: linear-gradient(#bdb39c, #a39a86);
+}
+
+.rn-app .sp-choice.is-locked img.sp-choice__art {
+	opacity: 0.5;
+	filter: grayscale(1) contrast(0.8);
+}

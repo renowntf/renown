@@ -1,0 +1,266 @@
+import type { PlaylistId } from "@renown/game-data";
+import { canQueue } from "@renown/game-data";
+import { Clock, Effect } from "effect";
+
+import { ApiError } from "../errors";
+import {
+	hasHeldSlot,
+	JOIN_SETTLE_MS,
+	type StoredQueueTicket,
+	ticketPlaylists,
+} from "../matchmaking";
+import { leaverQueueRefusal } from "../short-handed-store";
+import {
+	type QueuePlayer,
+	type QueueRequest,
+	soloKey,
+	TICKET_TTL_MS,
+} from "./queue-model";
+import type { QueueRuntime } from "./queue-runtime";
+import { lookAtQueue, viewQueue } from "./queue-view";
+
+/** Refuses mercs who left too many runs lately (short-handed-store.ts). */
+const leaverGate = (
+	runtime: QueueRuntime,
+	now: number,
+	players: readonly QueuePlayer[]
+) =>
+	Effect.gen(function* () {
+		const refusal = yield* runtime.database.run((db) =>
+			leaverQueueRefusal(
+				db,
+				players.map((player) => player.steamId),
+				now,
+				new Map(players.map((player) => [player.steamId, player.displayName]))
+			)
+		);
+		if (refusal) {
+			return yield* Effect.fail(
+				new ApiError({ message: refusal, status: 403 })
+			);
+		}
+	});
+
+/** Puts the player in the queue of a playlist, or moves their ticket. */
+export const joinQueue = (
+	runtime: QueueRuntime,
+	player: QueuePlayer,
+	playlistId: PlaylistId,
+	joinInProgress = true
+) =>
+	Effect.gen(function* () {
+		const { tickets } = runtime;
+		const now = yield* Clock.currentTimeMillis;
+		yield* leaverGate(runtime, now, [player]);
+		const { lobby } = yield* viewQueue(runtime, now, []);
+		const playlist = lobby.playlists.find(
+			(entry) => entry.playlistId === playlistId
+		);
+		if (!playlist) {
+			return yield* Effect.fail(
+				new ApiError({ message: "Unknown playlist", status: 404 })
+			);
+		}
+		if (!canQueue(playlist)) {
+			return yield* Effect.fail(
+				new ApiError({
+					message: "No server is running this playlist right now",
+					status: 409,
+				})
+			);
+		}
+
+		yield* runtime.ensureIndexes;
+		const existing = yield* tickets((collection) =>
+			collection.findOne({ _id: player.steamId })
+		);
+		// Only a plain ticket for this one playlist keeps its place.
+		const keepsPlace =
+			existing?.playlistId === playlistId &&
+			ticketPlaylists(existing).length === 1 &&
+			!existing.partyId &&
+			(existing.entryIds ?? []).length === 0 &&
+			!(existing.match && !hasHeldSlot(existing, now));
+		const refreshed = {
+			displayName: player.displayName,
+			expiresAt: new Date(now + TICKET_TTL_MS),
+			joinInProgress,
+			seenAt: new Date(now),
+			userId: player.userId,
+		};
+		yield* tickets((collection) =>
+			collection.updateOne(
+				{ _id: player.steamId },
+				{
+					$set: keepsPlace
+						? refreshed
+						: {
+								...refreshed,
+								entryIds: null,
+								joinedAt: new Date(now),
+								match: null,
+								partyId: null,
+								// This route sends no pings: seated as before pings.
+								pings: null,
+								playlistId,
+								playlistIds: null,
+							},
+				},
+				{ upsert: true }
+			)
+		);
+		return (yield* lookAtQueue(runtime, player.steamId)).status;
+	});
+
+/** Puts players in the queue together, for the missions they named. */
+export const enqueuePlayers = (
+	runtime: QueueRuntime,
+	players: readonly QueuePlayer[],
+	request: QueueRequest
+) =>
+	Effect.gen(function* () {
+		const now = yield* Clock.currentTimeMillis;
+		yield* leaverGate(runtime, now, players);
+		const { lobby } = yield* viewQueue(runtime, now, []);
+		const playlistIds = request.playlistIds.filter((playlistId) => {
+			const playlist = lobby.playlists.find(
+				(entry) => entry.playlistId === playlistId
+			);
+			return playlist && canQueue(playlist);
+		});
+		const first = playlistIds[0];
+		const leader = players[0];
+		if (!(first && leader)) {
+			return yield* Effect.fail(
+				new ApiError({
+					message: "No server is running these missions right now",
+					status: 409,
+				})
+			);
+		}
+		yield* runtime.ensureIndexes;
+		// One time for the whole party, so its tickets stand together in line.
+		const joinedAt = new Date(now);
+		for (const player of players) {
+			yield* runtime.tickets((collection) =>
+				collection.updateOne(
+					{ _id: player.steamId },
+					{
+						$set: {
+							displayName: player.displayName,
+							entryIds:
+								request.entryIds.length > 0 ? [...request.entryIds] : null,
+							expiresAt: new Date(now + TICKET_TTL_MS),
+							joinInProgress: request.joinInProgress ?? true,
+							joinedAt,
+							match: null,
+							partyId: request.partyId,
+							// Each member's own limit (matchmaking-ping.ts).
+							pingLimit: player.pingLimit ?? null,
+							// Each member's latest pings (matchmaking-ping.ts).
+							pings: player.pings ?? null,
+							pingsAt: player.pings ? new Date(now) : null,
+							playlistId: first,
+							playlistIds,
+							seenAt: new Date(now),
+							userId: player.userId,
+						},
+					},
+					{ upsert: true }
+				)
+			);
+			runtime.answers.forget(player.steamId);
+		}
+		return (yield* lookAtQueue(runtime, leader.steamId)).detail;
+	});
+
+/** Takes players out of the queue and calls off the missions ordered for them. */
+export const dequeuePlayers = (
+	runtime: QueueRuntime,
+	steamIds: readonly string[],
+	partyId: string | null
+) =>
+	Effect.gen(function* () {
+		const { orders } = runtime;
+		for (const steamId of steamIds) {
+			yield* runtime.tickets((collection) =>
+				collection.deleteOne({ _id: steamId })
+			);
+			runtime.answers.forget(steamId);
+		}
+		// A mission a server still loads for these players is called off, so
+		// the server is free for the next party.
+		const keys = [...(partyId ? [partyId] : []), ...steamIds.map(soloKey)];
+		for (const key of keys) {
+			const waiting = yield* orders((collection) =>
+				collection.find({ partyId: key }).limit(10).toArray()
+			);
+			for (const order of waiting) {
+				if (!order.fulfilledAt) {
+					yield* orders((collection) =>
+						collection.deleteOne({ _id: order._id })
+					);
+				}
+			}
+		}
+	});
+
+/** Takes the player out of the queue. Answers the queue as a stranger sees it. */
+export const leaveQueue = (runtime: QueueRuntime, steamId: string) =>
+	Effect.gen(function* () {
+		yield* runtime.tickets((collection) =>
+			collection.deleteOne({ _id: steamId })
+		);
+		return (yield* lookAtQueue(runtime, undefined)).status;
+	});
+
+/** New ping facts for a player's ticket, if they have one. */
+export const noteTicket = (
+	runtime: QueueRuntime,
+	steamId: string,
+	fields: Pick<StoredQueueTicket, "pingLimit" | "pings" | "pingsAt">
+) =>
+	Effect.gen(function* () {
+		yield* runtime.tickets((collection) =>
+			collection.updateOne({ _id: steamId }, { $set: fields })
+		);
+		runtime.answers.forget(steamId);
+	});
+
+/**
+ * A game server says the player arrived. The held slot is let go a moment
+ * later, when the server counts the player itself.
+ */
+export const noteArrival = (
+	runtime: QueueRuntime,
+	steamId: string,
+	serverId: string
+) =>
+	Effect.gen(function* () {
+		const { tickets } = runtime;
+		const now = yield* Clock.currentTimeMillis;
+		const ticket = yield* tickets((collection) =>
+			collection.findOne({ _id: steamId })
+		);
+		const settledAt = now + JOIN_SETTLE_MS;
+		if (
+			!(ticket && hasHeldSlot(ticket, now)) ||
+			ticket.match.serverId !== serverId ||
+			ticket.match.expiresAt.getTime() <= settledAt
+		) {
+			return;
+		}
+		// Only while the ticket still holds this slot: the player may have left
+		// or moved the ticket in the meantime.
+		yield* tickets((collection) =>
+			collection.updateOne(
+				{ _id: steamId, "match.serverId": serverId },
+				{
+					$set: {
+						match: { ...ticket.match, expiresAt: new Date(settledAt) },
+					},
+				}
+			)
+		);
+		runtime.answers.forget(steamId);
+	});

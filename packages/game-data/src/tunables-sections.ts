@@ -1,0 +1,70 @@
+// Every admin tunable section, in the order the admin form, the history and
+// tunableKeysSet list them, and the built-in values they hold. The sections
+// themselves are declared in tunables-sections-*.ts by group.
+
+import type { TunableSection, TunableValues } from "./tunables-fields";
+import {
+	DAILY_DUTY_SECTION,
+	RECRUITMENT_SECTION,
+	SERVICE_BADGES_SECTION,
+	STREAK_REWARDS_SECTION,
+} from "./tunables-sections-duty";
+import {
+	BOT_MULTIPLIER_SECTION,
+	PLUGIN_SECTION,
+	ROBOT_TIERS_SECTION,
+} from "./tunables-sections-plugin";
+import {
+	ACHIEVEMENTS_SECTION,
+	CLASS_MASTERY_SECTION,
+	COLLECTOR_LEVEL_SECTION,
+	LEVELS_SECTION,
+	ROBOT_BOUNTIES_SECTION,
+	WEAPON_MASTERY_SECTION,
+} from "./tunables-sections-progression";
+import {
+	COMMUNITY_GOALS_SECTION,
+	COSMETICS_SECTION,
+	PARTY_SECTION,
+	SEASONS_SECTION,
+	SMISSMAS_SECTION,
+} from "./tunables-sections-seasons";
+
+export const TUNABLE_SECTIONS: readonly TunableSection[] = [
+	CLASS_MASTERY_SECTION,
+	WEAPON_MASTERY_SECTION,
+	LEVELS_SECTION,
+	ACHIEVEMENTS_SECTION,
+	COLLECTOR_LEVEL_SECTION,
+	DAILY_DUTY_SECTION,
+	STREAK_REWARDS_SECTION,
+	RECRUITMENT_SECTION,
+	SERVICE_BADGES_SECTION,
+	ROBOT_BOUNTIES_SECTION,
+	SMISSMAS_SECTION,
+	COSMETICS_SECTION,
+	PARTY_SECTION,
+	BOT_MULTIPLIER_SECTION,
+	SEASONS_SECTION,
+	COMMUNITY_GOALS_SECTION,
+	ROBOT_TIERS_SECTION,
+	PLUGIN_SECTION,
+];
+
+const SECTION_BY_ID = new Map<string, TunableSection>(
+	TUNABLE_SECTIONS.map((section) => [section.id, section])
+);
+
+export function tunableSection(id: string): TunableSection | undefined {
+	return SECTION_BY_ID.get(id);
+}
+
+/** Every tunable at its built-in value: what the game did before tunables. */
+export const DEFAULT_TUNABLES: TunableValues = Object.fromEntries(
+	TUNABLE_SECTIONS.map((section) => [
+		section.id,
+		Object.fromEntries(
+			section.fields.map((field) => [field.key, field.default])
+		),
+	])
+) as unknown as TunableValues;

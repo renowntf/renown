@@ -1,0 +1,191 @@
+import { TF_CLASS_IDS } from "@renown/game-data";
+import { z } from "zod";
+
+import {
+	anySteamIdSchema,
+	gameModeSchema,
+	mapIdSchema,
+	playlistIdSchema,
+	shortIdSchema,
+	steamId64Schema,
+} from "./schema-fields";
+
+// What game servers send: the MOTD ticket ask, the player config ask, the
+// playlist server ask, the heartbeat and the live match report.
+
+/** The address players join by, empty while the server has none. */
+const connectAddressSchema = z.string().regex(/^[A-Za-z0-9._:-]{0,128}$/);
+
+export const motdTicketRequestSchema = z
+	.object({
+		// "pick" opens the Gauntlet perk pick page (/pick).
+		purpose: z.enum(["match", "pick", "portal"]).default("portal"),
+		// The plugin sends "" for no run.
+		runId: z
+			.string()
+			.regex(/^[a-z0-9_-]{0,64}$/)
+			.optional(),
+		serverId: shortIdSchema,
+		steamId: anySteamIdSchema,
+	})
+	.strict()
+	.superRefine((value, context) => {
+		if (value.purpose === "match" && !value.runId) {
+			context.addIssue({
+				code: "custom",
+				message: "A match ticket requires a run ID",
+				path: ["runId"],
+			});
+		}
+		if (value.purpose !== "match" && value.runId) {
+			context.addIssue({
+				code: "custom",
+				message: `A ${value.purpose} ticket cannot include a run ID`,
+				path: ["runId"],
+			});
+		}
+	});
+export const playlistServerQuerySchema = z
+	.object({
+		map: z
+			.string()
+			.regex(/^[a-z0-9_]{0,64}$/)
+			.optional(),
+		popfile: z
+			.string()
+			.regex(/^[a-z0-9_+.-]{0,96}$/)
+			.optional(),
+	})
+	.strict();
+export const serverHeartbeatSchema = z
+	.object({
+		connectAddress: connectAddressSchema.nullable(),
+		crewHeld: z.array(steamId64Schema).max(10).optional(),
+		crewHeldUntil: z.iso.datetime().optional(),
+		label: z.string().min(1).max(96),
+		// Where the server runs, an Alchemy location id such as "fsn1"
+		// (game-data regions.ts). Optional: an older plugin sends none.
+		location: z
+			.string()
+			.regex(/^[a-z0-9-]{1,16}$/)
+			.optional(),
+		map: mapIdSchema,
+		// Up to 100: a free-for-all Expedition takes 30 mercs by default, and
+		// TF2 allows 100 with -unrestricted_maxplayers.
+		maxPlayers: z.number().int().min(1).max(100),
+		missionId: z.string().max(96),
+		mode: gameModeSchema,
+		// Short-handed runs (short-handed.ts). Optional: an older plugin sends
+		// none, and its server counts as not in a run.
+		openRedSlots: z.number().int().min(0).max(10).optional(),
+		// An HTTPS URL on the game host that answers 204, so a browser can
+		// time its ping to the server itself. Optional.
+		pingUrl: z
+			.string()
+			.max(256)
+			.regex(
+				/^https:\/\/[A-Za-z0-9.-]{1,200}(?::[0-9]{1,5})?\/[A-Za-z0-9._~/-]*$/
+			)
+			.optional(),
+		players: z.number().int().min(0).max(100),
+		playlistId: playlistIdSchema.optional(),
+		// Expeditions (expeditions.ts): the server's threat and robots at
+		// once. Optional: other modes and an older plugin send none.
+		robotsAtOnce: z.number().int().min(0).max(100).optional(),
+		threat: z.number().int().min(1).max(100_000).optional(),
+		runInProgress: z.boolean().optional(),
+		sequence: z.number().int().nonnegative(),
+		serverId: shortIdSchema,
+		status: z.enum(["live", "starting", "quiet"]),
+		syncedAt: z.iso.datetime(),
+		wave: z.number().int().min(0).max(10_000).optional(),
+		waves: z.number().int().min(0).max(10_000).optional(),
+	})
+	.strict()
+	.refine((value) => value.players <= value.maxPlayers, {
+		message: "players cannot exceed maxPlayers",
+		path: ["players"],
+	});
+export const playerConfigQuerySchema = z
+	.object({
+		serverId: shortIdSchema,
+		steamId: anySteamIdSchema,
+	})
+	.strict();
+
+/** A scoreboard number. TF2 keeps them in 32-bit ints. */
+const liveCount = z.number().int().min(0).max(2_147_483_647);
+
+/** One merc or bot on the RED team, as the plugin's live report has it. */
+export const liveMatchPlayerReportSchema = z
+	.object({
+		alive: z.boolean(),
+		bot: z.boolean(),
+		classId: z.enum(TF_CLASS_IDS).optional(),
+		/** Only for mercs whose Renown record has loaded. */
+		contracts: z
+			.array(
+				z
+					.object({
+						id: z.string().regex(/^[A-Za-z0-9_.:-]{1,96}$/),
+						progress: liveCount,
+						startProgress: liveCount,
+					})
+					.strict()
+			)
+			.max(24)
+			.optional(),
+		credits: liveCount,
+		damage: liveCount,
+		/** Expeditions only: bonus XP the merc carries and has not taken out. */
+		haul: liveCount.optional(),
+		healing: liveCount,
+		/** Left out when the Steam name is not valid UTF-8. */
+		name: z.string().max(128).optional(),
+		seasonLevel: z.number().int().min(0).max(100_000).optional(),
+		steamId: steamId64Schema.optional(),
+		support: liveCount,
+		tankDamage: liveCount,
+		uid: z.number().int().min(1).max(2_147_483_647),
+		xpEarned: liveCount.optional(),
+	})
+	.strict();
+
+/** What a game server reports every few seconds while mercs are on it. */
+export const liveMatchReportSchema = z
+	.object({
+		connectAddress: connectAddressSchema,
+		ducksEarned: z.number().int().min(0).max(1000),
+		/** Expeditions only. A plugin older than extraction does not send it. */
+		extraction: z
+			.object({
+				closesAt: z.iso.datetime().optional(),
+				inWaves: z.number().int().min(0).max(50),
+				open: z.boolean(),
+			})
+			.strict()
+			.optional(),
+		label: z.string().min(1).max(96),
+		map: mapIdSchema,
+		maxPlayers: z.number().int().min(1).max(100),
+		missionId: z.string().max(96),
+		mode: gameModeSchema,
+		phase: z.enum(["setup", "wave", "won", "lost"]),
+		players: z.array(liveMatchPlayerReportSchema).max(100),
+		playlistId: playlistIdSchema.optional(),
+		robotsLeft: z.number().int().min(0).max(100_000).optional(),
+		robotsTotal: z.number().int().min(0).max(100_000).optional(),
+		// Expeditions (expeditions.ts): the server's threat and robots at
+		// once. Optional: other modes and an older plugin send none.
+		robotsAtOnce: z.number().int().min(0).max(100).optional(),
+		threat: z.number().int().min(1).max(100_000).optional(),
+		runId: z.string().max(128),
+		serverId: shortIdSchema,
+		startedAt: z.iso.datetime(),
+		syncedAt: z.iso.datetime(),
+		wave: z.number().int().min(0).max(10_000),
+		waves: z.number().int().min(1).max(10_000).optional(),
+		waveStars: z.array(z.number().int().min(0).max(5)).max(256),
+	})
+	.strict();
+export type LiveMatchReport = z.infer<typeof liveMatchReportSchema>;

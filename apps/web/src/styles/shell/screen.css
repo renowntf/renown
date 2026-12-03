@@ -1,0 +1,60 @@
+/* ---------- A screen: its name stays, the rest scrolls under it ---------- */
+
+.rn-page {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr);
+	min-height: 0;
+}
+
+.rn-page__scroll {
+	min-height: 0;
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+}
+
+.rn-page__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 46px;
+	max-width: 1560px;
+	padding: 28px var(--rn-gutter) 56px;
+	margin: 0 auto;
+}
+
+/* The head of a screen: no picture and no big name, since the lit tab in the
+ * top bar already says where you are. Only a line for the mission board's
+ * way back; with nothing in it, it takes no room. */
+.rn-scene {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 14px;
+	align-items: center;
+	padding: 0 var(--rn-gutter);
+}
+
+.rn-scene:has(> .rn-btn, > p) {
+	padding-block: 14px 12px;
+}
+
+/* The screen's name stays for screen readers and the page outline. */
+.rn-scene__name {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+.rn-scene > p {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1.1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}

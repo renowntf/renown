@@ -1,0 +1,172 @@
+/* ---------- Tags: every row ---------- */
+
+.rn-row {
+	--row-fill: var(--rn-fill-tan-soft);
+	position: relative;
+	padding-right: 22px;
+	padding-left: 26px;
+	background: none;
+	border-radius: 0;
+	box-shadow: none;
+	isolation: isolate;
+}
+
+.rn-row::before,
+.rn-row::after {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+	background: var(--row-fill);
+	border-radius: 12px;
+	box-shadow: var(--rn-bevel);
+}
+
+.rn-row::after {
+	z-index: -2;
+	background: rgba(0, 0, 0, 0.5);
+	box-shadow: none;
+	translate: 0 4px;
+}
+
+.rn-row.is-on {
+	--row-fill: var(--rn-fill-red);
+	background: none;
+}
+
+.sp-choice.is-locked {
+	--row-fill: linear-gradient(#bdb39c, #a39a86);
+	background: none;
+}
+
+/* A ranked row hangs from its number. */
+.rn-row:has(> .rn-row__pos),
+.sv-run {
+	width: auto;
+	padding-left: 66px;
+	margin-left: 10px;
+}
+
+.rn-row__pos,
+.sv-run > .rn-tag {
+	position: absolute;
+	top: 50%;
+	left: -10px;
+	display: grid;
+	place-items: center;
+	width: 62px;
+	min-width: 0;
+	height: 62px;
+	padding: 3px 0 0;
+	font-size: 28px;
+	color: var(--rn-cream);
+	background: #3d3632;
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 4px #26211e,
+		inset 0 7px 0 rgba(255, 255, 255, 0.07),
+		var(--rn-drop);
+	translate: 0 -50%;
+}
+
+/* Gold, silver and bronze for the first three. */
+.rn-row__pos[data-rank="1"] {
+	color: var(--rn-ink);
+	background: linear-gradient(#f8d970, var(--rn-gold));
+	box-shadow:
+		inset 0 0 0 4px var(--rn-gold-dark),
+		inset 0 7px 0 rgba(255, 255, 255, 0.3),
+		var(--rn-drop);
+}
+
+.rn-row__pos[data-rank="2"] {
+	color: var(--rn-ink);
+	background: linear-gradient(#ecebe4, #bdbab0);
+	box-shadow:
+		inset 0 0 0 4px #8d897e,
+		inset 0 7px 0 rgba(255, 255, 255, 0.4),
+		var(--rn-drop);
+}
+
+.rn-row__pos[data-rank="3"] {
+	color: #3a1a12;
+	background: linear-gradient(#dc8a52, var(--rn-coin));
+	box-shadow:
+		inset 0 0 0 4px var(--rn-coin-ring),
+		inset 0 7px 0 rgba(255, 255, 255, 0.22),
+		var(--rn-drop);
+}
+
+/* A finished run is sealed in red wax; one that fell short gets a dark seal. */
+.sv-run > .rn-tag {
+	font-size: 15px;
+	box-shadow:
+		inset 0 0 0 3px #3d3632,
+		inset 0 0 0 5px rgba(235, 226, 202, 0.55),
+		var(--rn-drop);
+	clip-path: none;
+	rotate: -10deg;
+}
+
+.sv-run > .rn-tag--red {
+	color: #fff3e2;
+	background: var(--rn-red);
+	box-shadow:
+		inset 0 0 0 3px var(--rn-red),
+		inset 0 0 0 5px rgba(255, 243, 226, 0.7),
+		var(--rn-drop);
+}
+
+/* A weapon slot: the slot token is the coin on the round end. */
+.lo-slot {
+	width: auto;
+	padding-left: 12px;
+	margin-left: 12px;
+}
+
+.lo-slot__art {
+	grid-template: 100% / 100%;
+	width: 82px;
+	margin-left: -24px;
+}
+
+.rn-app .lo-slot__art img {
+	width: 100px;
+	height: 100px;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45));
+}
+
+/* A spell: its icon leans out of the tag. */
+.sp-choice {
+	width: auto;
+	padding-left: 14px;
+	margin-left: 10px;
+}
+
+.rn-app img.sp-choice__art {
+	width: 64px;
+	height: 64px;
+	margin: -12px 0 -12px -24px;
+	rotate: -6deg;
+}
+
+/* The contract list: tags on a nail, each with a punched eyelet. */
+.ct-list__rows .rn-row {
+	--eyelet: radial-gradient(
+		circle at 23px 50%,
+		#0000 5.4px,
+		rgba(42, 39, 37, 0.42) 6px 8.2px,
+		#0000 8.8px
+	);
+	padding-left: 44px;
+}
+
+.ct-list__rows .rn-row::before {
+	background: var(--eyelet), var(--row-fill);
+}
+
+.ct-list__rows .rn-row::before,
+.ct-list__rows .rn-row::after {
+	mask: radial-gradient(circle at 23px 50%, #0000 5.4px, #000 6px);
+}

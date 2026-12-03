@@ -1,11 +1,21 @@
 # Dokploy deployment plan
 
-The intended Dokploy project is named **renown** and contains three services:
+The intended Dokploy project is named **renown** and contains four services:
 
 1. `mongo` — the durable Better Auth, profile, activity, contract-config,
    leaderboard, and commerce database.
 2. `server` — the Bun/Hono API on port 3000.
 3. `web` — the Next.js portal on port 3001.
+4. `docs`: the field manual (`apps/fumadocs`) on port 3002, served on
+   `docs.renown.tf`. `renown.tf/docs` redirects there. Optional:
+   `DOCS_OPENROUTER_API_KEY` (and `DOCS_OPENROUTER_MODEL`) turn on Ask AI;
+   without them the manual ships without it. `RENOWN_DOCS_URL` overrides the
+   docs address on a staging host.
+
+The docs host needs a DNS A record for `docs.renown.tf`, the name in the
+nginx `server_name` lines (`infra/nginx/renown.conf`), the certificate in
+`/etc/nginx/ssl/renown/` reissued with that name, and the domain set on the
+`docs` service in Dokploy (port 3002).
 
 Create the project in Dokploy, connect the chosen GitHub repository, and use
 the checked-in root `docker-compose.yml` as the compose source. The

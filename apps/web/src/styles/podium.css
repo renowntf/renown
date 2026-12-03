@@ -1,0 +1,28 @@
+/*
+ * Podium: the top three of a leaderboard (components/portal/podium.tsx).
+ *
+ * Three metal plinths on a timber floor, first in the middle and tallest.
+ * Australium for first, silver for second, bronze for third, each with a
+ * milled coin on its face like a TF2 campaign medal. The merc stands on it as
+ * a tan menu plate: avatar or initials, name, the number the board counts.
+ *
+ * When the board knows the mercs' classes the podium becomes a stage
+ * (.pd[data-stage]): each merc stands on their plinth in 3D, drawn by one
+ * canvas over the whole podium (podium-stage.ts), and the plates move under
+ * the floor, as on TF2's Mann vs. Machine end screen. The canvas finds each
+ * merc's place from .pd__figure, so the merc's feet are that box's bottom.
+ *
+ * The podium sizes to its own column, not the window: in a narrow column (a
+ * phone, or a side panel) it folds into three stacked cards, first on top.
+ */
+
+/* The sections, in cascade order (one partial each in podium/). */
+@import "./podium/metals.css";
+@import "./podium/stand.css";
+@import "./podium/plate.css";
+@import "./podium/plinth.css";
+@import "./podium/open-places.css";
+@import "./podium/stage.css";
+@import "./podium/rise.css";
+@import "./podium/narrow-stack.css";
+@import "./podium/narrow-stage.css";

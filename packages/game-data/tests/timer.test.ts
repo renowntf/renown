@@ -11,6 +11,7 @@ import {
 	type TimedRunSubmission,
 	timedRunFinishers,
 	timedRunProblem,
+	TIMER_CATEGORY_LABELS,
 	timerCategoriesForSquad,
 	timerPoints,
 	timerSizeCategory,
@@ -69,7 +70,17 @@ describe("tracks and squad sizes", () => {
 		expect(timerSizeCategory(2)).toBe("duo");
 		expect(timerSizeCategory(4)).toBe("small");
 		expect(timerSizeCategory(6)).toBe("full");
-		expect(timerCategoriesForSquad(3)).toEqual(["any", "small"]);
+		expect(timerCategoriesForSquad(3)).toEqual(["any", "small", "stock"]);
+	});
+
+	test("puts a Big Squad run on the 7 to 10 board", () => {
+		expect(timerCategoriesForSquad(6)).toEqual(["any", "full", "stock"]);
+		expect(timerCategoriesForSquad(10)).toEqual(["any", "full", "big"]);
+		// Seven on RED at the peak, five who finished from the start.
+		expect(timerCategoriesForSquad(5, 7)).toEqual(["any", "full", "big"]);
+		expect(timerCategoriesForSquad(2, 6)).toEqual(["any", "duo", "stock"]);
+		expect(TIMER_CATEGORY_LABELS.stock).toBe("6 or fewer");
+		expect(TIMER_CATEGORY_LABELS.big).toBe("7 to 10");
 	});
 });
 

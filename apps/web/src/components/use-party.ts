@@ -7,185 +7,42 @@
 // screen takes the answer as it is. The rules of what a pick queues live in
 // `resolveSelection` of @renown/game-data, not here.
 
-import { env } from "@renown/env/web";
-import type {
-	FriendsAnswer,
-	PartyStatus,
-	QueueSelection,
-} from "@renown/game-data";
+import type { PartyStatus, QueueSelection } from "@renown/game-data";
 import { ANY_MISSION } from "@renown/game-data";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
-	PARTY_POLL_BUSY_MS,
-	parseFriendsAnswer,
-	parsePartyStatus,
+	copyText,
+	dropLinkFromAddress,
+	readStoredLink,
+	storeLink,
+} from "./party-link-store";
+import { askPartyDesk, partyRefusal } from "./party-request";
+import {
 	partyCodeFromSearch,
 	partyInviteUrl,
-	partyPollDelay,
 	partySelection,
-	searchWithoutParty,
-} from "./party-view";
+} from "./party-roster";
+import type {
+	PartyAvailability,
+	PartyPanel,
+	PartyState,
+	PartyTarget,
+} from "./party-state";
 import { playSound } from "./sound";
+import { usePartyFriends } from "./use-party-friends";
+import { usePartyPoll } from "./use-party-poll";
+import { usePartySelection } from "./use-party-selection";
+import { regionPingsNow } from "./use-region-ping";
 
-/** An API from before parties answers 404. Ask again only much later. */
-const PARTY_MISSING_MS = 5 * 60_000;
-/** The friends list is asked for at most this often while it is open. */
-const FRIENDS_MS = 60_000;
-/** Checkbox changes are saved together after this pause. */
-const SELECTION_SAVE_MS = 350;
-/** Where an invite link waits while a guest signs in with Steam. */
-const LINK_STORAGE_KEY = "renown.party-link";
-
-export type PartyAvailability =
-	/** Not asked yet, or the session is still being checked. */
-	| "loading"
-	/** Signed out. */
-	| "guest"
-	/** Signed in with an account that has no Steam. */
-	| "no-steam"
-	| "ready"
-	/** The API has no parties (an older API) or could not be reached. */
-	| "unavailable";
-
-export type PartyPanel = "friends" | "picker" | null;
-
-export type PartyTarget = { code: string } | { partyId: string };
-
-export interface PartyFriends {
-	answer: FriendsAnswer | null;
-	/** Asks Steam again now, for the "try again" button. */
-	reload: () => void;
-	status: "error" | "idle" | "loading" | "ready";
-}
-
-export interface PartyState {
-	/** Answers the invite link: join that party, or forget the link. */
-	answerLink: (accept: boolean) => Promise<void>;
-	availability: PartyAvailability;
-	/** True while the action with this key is on its way. */
-	busy: (key: string) => boolean;
-	/** Cancels the queue for the whole party. */
-	cancelQueue: () => Promise<boolean>;
-	/** Copies the invite link, making a party of one first when needed. */
-	copyInviteLink: () => Promise<string | null>;
-	decline: (partyId: string) => Promise<boolean>;
-	friends: PartyFriends;
-	invite: (steamId: string, displayName: string) => Promise<boolean>;
-	join: (target: PartyTarget) => Promise<boolean>;
-	kick: (steamId: string) => Promise<boolean>;
-	leave: () => Promise<boolean>;
-	/** The code of an invite link this visit came with, waiting for a yes. */
-	linkCode: string | null;
-	openPanel: (panel: PartyPanel) => void;
-	panel: PartyPanel;
-	promote: (steamId: string) => Promise<boolean>;
-	/** Starts the queue with the saved missions. Leader only. */
-	queue: () => Promise<boolean>;
-	/** The missions picked, with a change on screen before the API has it. */
-	selection: QueueSelection;
-	/** Sends a friend the invite link through Steam chat. */
-	sendLink: (steamId: string) => Promise<void>;
-	/** Picks missions. Saved after a short pause, so a run of clicks is one save. */
-	setSelection: (selection: QueueSelection) => void;
-	status: PartyStatus | null;
-}
-
-type Answer =
-	| { kind: "status"; status: PartyStatus }
-	| { error: string; httpStatus: number; kind: "refused" };
-
-const FALLBACK_ERROR = "The party desk did not answer. Try again.";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-async function ask(
-	path: string,
-	body?: unknown,
-	signal?: AbortSignal
-): Promise<Answer> {
-	const response = await fetch(
-		new URL(`/api/renown/party${path}`, env.NEXT_PUBLIC_SERVER_URL),
-		{
-			body: body === undefined ? undefined : JSON.stringify(body),
-			cache: "no-store",
-			credentials: "include",
-			headers:
-				body === undefined ? undefined : { "Content-Type": "application/json" },
-			method: body === undefined ? "GET" : "POST",
-			signal,
-		}
-	);
-	const answer: unknown = await response.json().catch(() => null);
-	if (response.ok) {
-		const status = parsePartyStatus(answer);
-		if (status) {
-			return { kind: "status", status };
-		}
-		return { error: FALLBACK_ERROR, httpStatus: 502, kind: "refused" };
-	}
-	return {
-		error:
-			isRecord(answer) &&
-			typeof answer.error === "string" &&
-			answer.error.trim() &&
-			response.status !== 404
-				? answer.error
-				: FALLBACK_ERROR,
-		httpStatus: response.status,
-		kind: "refused",
-	};
-}
-
-function readStoredLink(): string | null {
-	try {
-		return window.sessionStorage.getItem(LINK_STORAGE_KEY);
-	} catch {
-		return null;
-	}
-}
-
-function storeLink(code: string | null) {
-	try {
-		if (code) {
-			window.sessionStorage.setItem(LINK_STORAGE_KEY, code);
-		} else {
-			window.sessionStorage.removeItem(LINK_STORAGE_KEY);
-		}
-	} catch {
-		// Private windows can refuse storage. The link in the address bar stays.
-	}
-}
-
-function dropLinkFromAddress() {
-	const { hash, pathname, search } = window.location;
-	const rest = searchWithoutParty(search);
-	if (rest !== search) {
-		window.history.replaceState(
-			window.history.state,
-			"",
-			`${pathname}${rest}${hash}`
-		);
-	}
-}
-
-async function copyText(value: string): Promise<boolean> {
-	try {
-		await navigator.clipboard.writeText(value);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-function refusal(error: unknown): string {
-	return error instanceof TypeError
-		? "Could not reach the party desk. Check your connection."
-		: FALLBACK_ERROR;
-}
+export type {
+	PartyAvailability,
+	PartyFriends,
+	PartyPanel,
+	PartyState,
+	PartyTarget,
+} from "./party-state";
 
 /**
  * The signed-in player's party, invites and queue.
@@ -202,66 +59,9 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		() => new Set()
 	);
 	const [panel, setPanel] = useState<PartyPanel>(null);
-	const [tick, setTick] = useState(0);
 	const enabled = ready && userId !== null;
 
-	/* ---------- The party answer, polled ---------- */
-
-	const fast = partyPollDelay(status) === PARTY_POLL_BUSY_MS;
-	// biome-ignore lint/correctness/useExhaustiveDependencies: tick asks again
-	useEffect(() => {
-		if (!enabled) {
-			return;
-		}
-		const controller = new AbortController();
-		let timer: number | undefined;
-		async function load() {
-			window.clearTimeout(timer);
-			if (document.visibilityState === "hidden") {
-				return;
-			}
-			let wait = fast ? PARTY_POLL_BUSY_MS : partyPollDelay(null);
-			try {
-				const answer = await ask("", undefined, controller.signal);
-				if (answer.kind === "status") {
-					setStatus(answer.status);
-					setAvailability("ready");
-					wait = partyPollDelay(answer.status);
-				} else if (answer.httpStatus === 401) {
-					setStatus(null);
-					setAvailability("guest");
-				} else if (answer.httpStatus === 409) {
-					setStatus(null);
-					setAvailability("no-steam");
-					wait = PARTY_MISSING_MS;
-				} else if (answer.httpStatus === 404) {
-					setStatus(null);
-					setAvailability("unavailable");
-					wait = PARTY_MISSING_MS;
-				} else {
-					// A failed poll keeps the last party on screen.
-					setAvailability((current) =>
-						current === "ready" ? current : "unavailable"
-					);
-				}
-			} catch (error) {
-				if (error instanceof Error && error.name === "AbortError") {
-					return;
-				}
-				setAvailability((current) =>
-					current === "ready" ? current : "unavailable"
-				);
-			}
-			timer = window.setTimeout(load, wait);
-		}
-		void load();
-		document.addEventListener("visibilitychange", load);
-		return () => {
-			controller.abort();
-			window.clearTimeout(timer);
-			document.removeEventListener("visibilitychange", load);
-		};
-	}, [enabled, fast, tick]);
+	usePartyPoll(enabled, status, setStatus, setAvailability);
 
 	// Signing out forgets the party at once.
 	useEffect(() => {
@@ -286,24 +86,31 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		});
 	}, []);
 
-	/** Sends one action. The answer replaces the party; a refusal is a toast. */
-	const run = useCallback(
-		async (key: string, path: string, body: unknown): Promise<boolean> => {
+	/**
+	 * Sends one action. The answer replaces the party and comes back; a
+	 * refusal is a toast and null.
+	 */
+	const request = useCallback(
+		async (
+			key: string,
+			path: string,
+			body: unknown
+		): Promise<PartyStatus | null> => {
 			setBusy(key, true);
 			try {
-				const answer = await ask(path, body);
+				const answer = await askPartyDesk(path, body);
 				if (answer.kind === "status") {
 					setStatus(answer.status);
 					setAvailability("ready");
-					return true;
+					return answer.status;
 				}
 				playSound("error");
 				toast.error(answer.error);
-				return false;
+				return null;
 			} catch (error) {
 				playSound("error");
-				toast.error(refusal(error));
-				return false;
+				toast.error(partyRefusal(error));
+				return null;
 			} finally {
 				setBusy(key, false);
 			}
@@ -311,60 +118,25 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		[setBusy]
 	);
 
+	/** `request`, answering whether the API took the action. */
+	const run = useCallback(
+		async (key: string, path: string, body: unknown): Promise<boolean> =>
+			(await request(key, path, body)) !== null,
+		[request]
+	);
+
 	/* ---------- The mission pick, saved after a pause ---------- */
 
-	const [draft, setDraft] = useState<QueueSelection | null>(null);
-	const pendingSave = useRef<{
-		selection: QueueSelection;
-		timer: number;
-	} | null>(null);
-
 	const saveSelection = useCallback(
-		async (selection: QueueSelection) => {
-			await run("selection", "/selection", {
+		(selection: QueueSelection) =>
+			run("selection", "/selection", {
 				entryIds: selection.entryIds,
 				pick: selection.pick,
-			});
-			// A newer pick made while this one was saving stays on screen.
-			setDraft((current) => (current === selection ? null : current));
-		},
+			}),
 		[run]
 	);
-
-	const flushSelection = useCallback(async () => {
-		const pending = pendingSave.current;
-		if (!pending) {
-			return;
-		}
-		window.clearTimeout(pending.timer);
-		pendingSave.current = null;
-		await saveSelection(pending.selection);
-	}, [saveSelection]);
-
-	const setSelection = useCallback(
-		(selection: QueueSelection) => {
-			setDraft(selection);
-			if (pendingSave.current) {
-				window.clearTimeout(pendingSave.current.timer);
-			}
-			pendingSave.current = {
-				selection,
-				timer: window.setTimeout(() => {
-					void flushSelection();
-				}, SELECTION_SAVE_MS),
-			};
-		},
-		[flushSelection]
-	);
-
-	useEffect(
-		() => () => {
-			if (pendingSave.current) {
-				window.clearTimeout(pendingSave.current.timer);
-			}
-		},
-		[]
-	);
+	const { draft, flushSelection, setSelection } =
+		usePartySelection(saveSelection);
 
 	/* ---------- Invite links ---------- */
 
@@ -372,24 +144,9 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		if (status?.party?.code) {
 			return status.party.code;
 		}
-		setBusy("create", true);
-		try {
-			const answer = await ask("/create", {});
-			if (answer.kind === "status") {
-				setStatus(answer.status);
-				return answer.status.party?.code || null;
-			}
-			playSound("error");
-			toast.error(answer.error);
-			return null;
-		} catch (error) {
-			playSound("error");
-			toast.error(refusal(error));
-			return null;
-		} finally {
-			setBusy("create", false);
-		}
-	}, [status, setBusy]);
+		const created = await request("create", "/create", {});
+		return created?.party?.code || null;
+	}, [status, request]);
 
 	const copyInviteLink = useCallback(async () => {
 		const code = await ensureCode();
@@ -473,68 +230,7 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 
 	/* ---------- Friends ---------- */
 
-	const [friendsAnswer, setFriendsAnswer] = useState<FriendsAnswer | null>(
-		null
-	);
-	const [friendsStatus, setFriendsStatus] =
-		useState<PartyFriends["status"]>("idle");
-	const friendsAt = useRef(0);
-	const [friendsTick, setFriendsTick] = useState(0);
-	const friendsOpen = panel === "friends" && enabled;
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: friendsTick asks again
-	useEffect(() => {
-		if (!friendsOpen) {
-			return;
-		}
-		const controller = new AbortController();
-		async function load() {
-			setFriendsStatus((current) =>
-				current === "ready" ? current : "loading"
-			);
-			try {
-				const response = await fetch(
-					new URL("/api/renown/friends", env.NEXT_PUBLIC_SERVER_URL),
-					{
-						cache: "no-store",
-						credentials: "include",
-						signal: controller.signal,
-					}
-				);
-				const answer = response.ok
-					? parseFriendsAnswer(await response.json().catch(() => null))
-					: null;
-				friendsAt.current = Date.now();
-				if (answer) {
-					setFriendsAnswer(answer);
-					setFriendsStatus("ready");
-				} else {
-					setFriendsStatus("error");
-				}
-			} catch (error) {
-				if (error instanceof Error && error.name === "AbortError") {
-					return;
-				}
-				friendsAt.current = Date.now();
-				setFriendsStatus("error");
-			}
-		}
-		// Opening the panel again within a minute shows the list from before.
-		// Its Invite buttons follow the party answer, which is newer.
-		const age = Date.now() - friendsAt.current;
-		if (friendsTick > 0 || age >= FRIENDS_MS) {
-			void load();
-		}
-		const interval = window.setInterval(() => {
-			if (document.visibilityState !== "hidden") {
-				void load();
-			}
-		}, FRIENDS_MS);
-		return () => {
-			controller.abort();
-			window.clearInterval(interval);
-		};
-	}, [friendsOpen, friendsTick]);
+	const friends = usePartyFriends(panel === "friends" && enabled);
 
 	/* ---------- The rest of the actions ---------- */
 
@@ -542,7 +238,8 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 
 	const queue = useCallback(async () => {
 		await flushSelection();
-		const started = await run("queue", "/queue", {});
+		// The leader's latest pings come with the start (use-party-pings.ts).
+		const started = await run("queue", "/queue", { pings: regionPingsNow() });
 		if (started) {
 			playSound("queue");
 		}
@@ -553,16 +250,14 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 
 	return {
 		answerLink,
+		answerRequest: (steamId, accept) =>
+			run(`request:${steamId}`, "/request", { accept, steamId }),
 		availability: signedIn,
 		busy,
 		cancelQueue: () => run("queue-leave", "/queue/leave", {}),
 		copyInviteLink,
 		decline: (partyId) => run(`decline:${partyId}`, "/decline", { partyId }),
-		friends: {
-			answer: friendsAnswer,
-			reload: () => setFriendsTick((value) => value + 1),
-			status: friendsStatus,
-		},
+		friends,
 		invite: async (steamId, displayName) => {
 			const sent = await run(`invite:${steamId}`, "/invite", { steamId });
 			if (sent) {
@@ -572,6 +267,20 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 			return sent;
 		},
 		join,
+		joinFriend: async (steamId, displayName, ask) => {
+			const sent = await run(`join-friend:${steamId}`, "/join", {
+				friend: steamId,
+			});
+			if (sent) {
+				playSound(ask ? "item-paper" : "join");
+				toast.success(
+					ask
+						? `Asked to join ${displayName}'s party`
+						: `You joined ${displayName}'s party`
+				);
+			}
+			return sent;
+		},
 		kick: (steamId) => run(`kick:${steamId}`, "/kick", { steamId }),
 		leave: async () => {
 			const left = await run("leave", "/leave", {});
@@ -584,11 +293,14 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		linkCode,
 		openPanel: setPanel,
 		panel: enabled ? panel : null,
+		pickClass: (playerClass) => run("class", "/class", { playerClass }),
 		promote: (steamId) => run(`promote:${steamId}`, "/promote", { steamId }),
 		queue,
 		selection: draft ?? (status ? partySelection(status) : ANY_MISSION),
 		sendLink,
 		setSelection,
 		status: enabled ? status : null,
+		want: (entryId, on) =>
+			run(`want:${entryId}`, "/want", { entryId, want: on }),
 	};
 }

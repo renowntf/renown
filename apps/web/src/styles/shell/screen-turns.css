@@ -1,0 +1,79 @@
+/* ---------- Screens turn in ---------- */
+
+/* A screen further along the menu comes in from the right, one further back
+ * from the left; the lobby comes forward. The first screen of a visit just
+ * stands there. */
+.rn-page[data-turn="fwd"] {
+	animation: rn-turn-fwd 240ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.rn-page[data-turn="back"] {
+	animation: rn-turn-back 240ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.rn-stage[data-turn="back"] {
+	animation: rn-turn-home 320ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes rn-turn-fwd {
+	from {
+		opacity: 0;
+		translate: 42px 0;
+	}
+}
+
+@keyframes rn-turn-back {
+	from {
+		opacity: 0;
+		translate: -42px 0;
+	}
+}
+
+@keyframes rn-turn-home {
+	from {
+		opacity: 0;
+		scale: 1.035;
+	}
+}
+
+/* The page already turns: its views need no second entrance. */
+.rn-page .rn-view {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-page[data-turn],
+	.rn-stage[data-turn] {
+		animation: none;
+	}
+}
+
+/* An invite link's question, over the lobby. Centred with auto margins, not
+ * `translate`: a translate makes this box the frame of every fixed child, and
+ * the notification cards (fixed to the screen's corner) live in here. */
+.rn-stage__notices {
+	position: absolute;
+	top: 14px;
+	right: 0;
+	left: 0;
+	z-index: 8;
+	display: grid;
+	gap: 8px;
+	width: min(640px, calc(100% - 24px));
+	margin-inline: auto;
+}
+
+.rn-stage > .rn-empty {
+	position: absolute;
+	inset: 0;
+	width: max-content;
+	height: max-content;
+	margin: auto;
+}
+
+/* The loading screen while TF2 opens: over the whole frame. */
+.rn-launch {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+}

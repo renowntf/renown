@@ -1,0 +1,121 @@
+#if defined _RENOWN_TESTS_PLAYLISTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_TESTS_PLAYLISTS_INCLUDED
+
+// Unit tests: playlists and modifiers.
+// Included from tests.inc.
+
+// ---------------------------------------------------------------- playlists
+
+public void RenownTest_PlaylistNames()
+{
+    char text[32];
+    strcopy(text, sizeof(text), "MvM_Decoy");
+    LowercaseRenownString(text);
+    AssertStrEq("lower case", text, "mvm_decoy");
+
+    AssertTrue("popfile", IsRenownSafePopfileName("mvm_decoy_advanced.pop"));
+    AssertTrue("popfile with +", IsRenownSafePopfileName("robot_x+y"));
+    AssertFalse("empty popfile", IsRenownSafePopfileName(""));
+    AssertFalse("popfile with ..", IsRenownSafePopfileName("../cfg/server"));
+    AssertFalse("popfile with a command", IsRenownSafePopfileName("a;quit"));
+
+    AssertFalse("workshop id of 5 digits", IsRenownWorkshopId("12345"));
+    AssertTrue("workshop id of 6 digits", IsRenownWorkshopId("123456"));
+    AssertTrue("workshop id of 23 digits", IsRenownWorkshopId("12345678901234567890123"));
+    AssertFalse("workshop id of 24 digits", IsRenownWorkshopId("123456789012345678901234"));
+    AssertFalse("workshop id with a letter", IsRenownWorkshopId("12345a"));
+
+    AssertTrue("map", IsRenownSafeMapName("mvm_decoy"));
+    AssertTrue("workshop map", IsRenownSafeMapName("workshop/123456"));
+    AssertFalse("map with ..", IsRenownSafeMapName("a..b"));
+    AssertFalse("map with a space", IsRenownSafeMapName("a b"));
+    AssertFalse("empty map", IsRenownSafeMapName(""));
+
+#if defined _ripext_included_
+    // These two live with the playlist's HTTP code.
+    bool expedition = false;
+    AssertTrue("expedition mode", ParseRenownPlaylistMode("Expedition", expedition));
+    AssertTrue("expedition flag", expedition);
+    AssertTrue("rift mode", ParseRenownPlaylistMode("rift", expedition));
+    AssertFalse("rift flag", expedition);
+    AssertFalse("unknown mode", ParseRenownPlaylistMode("missions", expedition));
+
+    AssertEq("start wave 0", ClampRenownStartWave(0), 1);
+    AssertEq("start wave 5", ClampRenownStartWave(5), 5);
+    AssertEq("start wave 999", ClampRenownStartWave(999), RENOWN_MAX_WAVE_RECORDS);
+#endif
+}
+
+void ExpectMultiplier(float value, const char[] expected)
+{
+    char text[16];
+    FormatRenownMultiplier(value, text, sizeof(text));
+    AssertStrEq(expected, text, expected);
+}
+
+void ExpectDuration(int seconds, const char[] expected)
+{
+    char text[32];
+    FormatRenownDuration(seconds, text, sizeof(text));
+    AssertStrEq(expected, text, expected);
+}
+
+public void RenownTest_PlaylistFormats()
+{
+    ExpectMultiplier(1.5, "1.5");
+    ExpectMultiplier(2.0, "2");
+    ExpectMultiplier(1.25, "1.25");
+    ExpectMultiplier(10.0, "10");
+    ExpectMultiplier(0.0, "0");
+
+    ExpectDuration(-5, "0s");
+    ExpectDuration(59, "59s");
+    ExpectDuration(60, "1m");
+    ExpectDuration(3599, "59m");
+    ExpectDuration(3600, "1h 00m");
+    ExpectDuration(3725, "1h 02m");
+    ExpectDuration(86400, "1d 0h");
+    ExpectDuration(90000, "1d 1h");
+}
+
+public void RenownTest_Modifiers()
+{
+    AssertEq("one modifier", ParseRenownModifierCsv("glass_cannon"), 1);
+    AssertEq("two with a space", ParseRenownModifierCsv("glass_cannon, double_xp"), (1 << 0) | (1 << 5));
+    AssertEq("upper case", ParseRenownModifierCsv("GLASS_CANNON"), 1);
+    AssertEq("nothing", ParseRenownModifierCsv(""), 0);
+    AssertEq("an unknown one is skipped", ParseRenownModifierCsv("x10,not_a_modifier"), 1 << 6);
+
+    char list[128];
+    FormatRenownModifierList(0, list, sizeof(list));
+    AssertStrEq("no bits", list, "no modifiers");
+    FormatRenownModifierList((1 << 0) | (1 << 5), list, sizeof(list));
+    AssertStrEq("two bits", list, "Glass Cannon, Double XP");
+}
+
+// Fixture: every modifier game-data knows, id to label. The plugin must know
+// each one by the same id and show the same label.
+public void RenownTest_ModifierParity()
+{
+    RequireRenownTestFixture("modifiers");
+    AssertTrue("modifiers has entries", g_RenownTestFixtures.GotoFirstSubKey(false));
+    int count = 0;
+    do
+    {
+        char id[32];
+        char label[64];
+        g_RenownTestFixtures.GetSectionName(id, sizeof(id));
+        g_RenownTestFixtures.GetString(NULL_STRING, label, sizeof(label));
+        int modifier = FindRenownModifier(id);
+        char text[96];
+        FormatEx(text, sizeof(text), "the plugin knows modifier %s", id);
+        AssertTrue(text, modifier != -1);
+        FormatEx(text, sizeof(text), "label of %s", id);
+        AssertStrEq(text, g_RenownModifierLabels[modifier], label);
+        count++;
+    }
+    while (g_RenownTestFixtures.GotoNextKey(false));
+    AssertTrue("at least 5 modifiers checked", count >= 5);
+}

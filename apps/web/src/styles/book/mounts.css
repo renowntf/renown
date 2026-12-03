@@ -1,0 +1,201 @@
+/* ---------- The page of mounts ---------- */
+
+.cb-page--mounts {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+	min-height: 560px;
+	padding: 28px 30px 44px 62px;
+	color: var(--rn-ink);
+	background:
+		linear-gradient(90deg, rgba(42, 39, 37, 0.14), #0000 34px), var(--rn-grain),
+		var(--rn-fill-paper);
+	border-radius: 3px 9px 9px 3px;
+	/* The pages under this one. */
+	box-shadow:
+		4px 4px 0 #d8ccae,
+		5px 5px 0 #8f8672,
+		9px 9px 0 #cfc3a5,
+		10px 10px 0 rgba(0, 0, 0, 0.34);
+	transform-origin: left center;
+}
+
+.cb-set__head {
+	display: flex;
+	gap: 12px;
+	align-items: baseline;
+	margin-bottom: 12px;
+}
+
+.cb-set__head::after {
+	flex: 1;
+	order: 1;
+	height: 2px;
+	content: "";
+	background: rgba(42, 39, 37, 0.16);
+}
+
+.cb-set__head h4 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.cb-set__head span {
+	order: 2;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.cb-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+	gap: 16px 14px;
+}
+
+/* A mount: the square, and under it the item's name where the page prints
+   one. Missing: a dashed outline, the item's shadow, its number. */
+.cb-mount {
+	display: grid;
+	gap: 9px;
+	align-content: start;
+	min-width: 0;
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 9px;
+}
+
+span.cb-mount {
+	cursor: default;
+}
+
+.cb-mount__card {
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	border: var(--rn-rule-dashed);
+	border-radius: 9px;
+}
+
+.cb-mount__name {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.02;
+	text-align: center;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+.cb-mount.is-missing .cb-mount__name {
+	color: rgba(42, 39, 37, 0.62);
+}
+
+.rn-app .cb-mount :is(img, svg) {
+	width: 76%;
+	height: auto;
+	aspect-ratio: 1;
+	object-fit: contain;
+	transition:
+		transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1),
+		opacity 120ms;
+}
+
+.rn-app .cb-mount.is-missing :is(img, svg) {
+	width: 62%;
+	margin-bottom: 12%;
+	opacity: 0.15;
+	filter: brightness(0);
+}
+
+.cb-mount i {
+	position: absolute;
+	right: 0;
+	bottom: 6%;
+	left: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-style: normal;
+	line-height: 1;
+	color: rgba(42, 39, 37, 0.5);
+	text-align: center;
+}
+
+/* Collected: a card in four corner pockets, with the item's quality colour
+   along its foot, as TF2's backpack colours an item's border. */
+.cb-mount.is-got .cb-mount__card {
+	background: linear-gradient(#fdf8e9, #f4ebd2);
+	border: 0;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		inset 0 -5px 0 var(--tone),
+		inset 0 0 0 1.5px rgba(42, 39, 37, 0.16),
+		0 3px 0 rgba(42, 39, 37, 0.26);
+}
+
+.cb-mount.is-got .cb-mount__card::after {
+	position: absolute;
+	inset: -3px;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(135deg, var(--rn-ink) 0 9px, #0000 0) top left / 22px 22px
+		no-repeat,
+		linear-gradient(225deg, var(--rn-ink) 0 9px, #0000 0) top right / 22px 22px
+		no-repeat,
+		linear-gradient(45deg, var(--rn-ink) 0 9px, #0000 0) bottom left / 22px 22px
+		no-repeat,
+		linear-gradient(315deg, var(--rn-ink) 0 9px, #0000 0) bottom right / 22px
+		22px no-repeat;
+}
+
+.rn-app .cb-mount.is-got :is(img, svg) {
+	filter: drop-shadow(0 3px 0 rgba(42, 39, 37, 0.28));
+}
+
+/* How many you hold, on a tag. */
+.cb-mount em {
+	position: absolute;
+	right: -6px;
+	bottom: -7px;
+	z-index: 1;
+	padding: 4px 7px 2px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-style: normal;
+	line-height: 1;
+	color: var(--rn-cream);
+	background: var(--rn-ink);
+	border-radius: 999px;
+}
+
+.rn-app .cb-mount:focus-visible {
+	outline: 3px solid var(--rn-red);
+	outline-offset: 4px;
+}
+
+@media (hover: hover) {
+	.rn-app .cb-mount.is-got:hover :is(img, svg) {
+		transform: translateY(-4px) rotate(-6deg) scale(1.12);
+	}
+
+	.rn-app .cb-mount.is-missing:hover :is(img, svg) {
+		opacity: 0.3;
+	}
+
+	.cb-mount.is-missing:hover .cb-mount__card {
+		border-color: rgba(42, 39, 37, 0.55);
+	}
+}

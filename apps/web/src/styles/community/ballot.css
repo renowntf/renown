@@ -1,0 +1,98 @@
+/* The weekly vote: a ballot box with a slot, an option each with what it
+ * does, the counts once voted, and a Vote button. */
+
+.cg-ballot__box {
+	position: relative;
+	padding: 18px 12px 12px;
+	background: linear-gradient(#5a4a3a, #3a2f26);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel);
+}
+
+.cg-ballot__slot {
+	position: absolute;
+	top: 6px;
+	left: 50%;
+	width: 90px;
+	height: 6px;
+	background: #120f0d;
+	border-radius: var(--rn-r-bar);
+	transform: translateX(-50%);
+}
+
+.cg-ballot__options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 10px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cg-option {
+	display: grid;
+	grid-template-rows: auto auto 1fr auto auto;
+	gap: 4px;
+	padding: 12px;
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop);
+}
+
+.cg-option b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.cg-option p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.cg-option.is-winner {
+	box-shadow:
+		0 0 0 3px var(--rn-gold),
+		var(--rn-drop);
+}
+
+.cg-option.is-mine {
+	background: linear-gradient(#f7eccd, #e8d49c);
+}
+
+.cg-option__count {
+	position: relative;
+	display: block;
+	height: 22px;
+	margin-top: 6px;
+	overflow: hidden;
+	background: rgba(42, 39, 37, 0.12);
+	border-radius: var(--rn-r-label);
+}
+
+.cg-option__count i {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background: var(--rn-fill-gold);
+}
+
+.cg-option__count span {
+	position: relative;
+	display: block;
+	padding: 3px 8px 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+}
+
+.cg-option__vote {
+	justify-self: start;
+	margin-top: 8px;
+}
+
+.cg-ballot > .cg-note {
+	margin-top: 10px;
+}

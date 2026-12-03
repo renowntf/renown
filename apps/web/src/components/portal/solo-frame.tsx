@@ -1,11 +1,12 @@
 // The frame of every stand-alone page (sign in, run report, receipt,
-// account): the same wall and painted outpost as the main screens, the logo,
+// account): the same wall and TF2 menu picture as the main screens, the logo,
 // and room for one sheet.
 
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { RosetteMark } from "../shell/rosette-mark";
 import { KEY_ART_URL } from "./shared";
 
 export function SoloFrame({
@@ -22,7 +23,12 @@ export function SoloFrame({
 			<div className="rn-solo__scene">
 				<Image alt="" fill priority sizes="100vw" src={KEY_ART_URL} />
 			</div>
-			<Link aria-label="Renown, back to Play" className="rn-solo__logo" href="/">
+			<Link
+				aria-label="Renown, back to Play"
+				className="rn-solo__logo"
+				href="/"
+			>
+				<RosetteMark className="rn-logo__mark" outlined />
 				<span className="rn-logo__kicker">{kicker}</span>
 				<span className="rn-logo__word">
 					Renown<b>.tf</b>

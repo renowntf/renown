@@ -1,0 +1,80 @@
+#if defined _RENOWN_EXP_TESTS_SPAWNS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_EXP_TESTS_SPAWNS_INCLUDED
+
+// Free-for-all Expeditions: the spawn picker on the map that is up. Needs the
+// map's nav mesh. Included from exp_tests.inc.
+
+public void RenownTest_ExpeditionSpawns()
+{
+    RenownMode savedMode = g_Mode;
+    float savedDistance = g_CvarExpSpawnDistance.FloatValue;
+    g_Mode = Mode_Expedition;
+    ResetRenownExpeditionSpawns();
+    LoadRenownExpeditionSpawns();
+    int places = g_ExpSpawnPlaces.Length;
+    int merc = CreateRenownExpTestMerc("P1");
+    float home[3];
+    if (merc > 0)
+    {
+        GetClientAbsOrigin(merc, home);
+    }
+    float dest[3], place[3];
+    bool nearRefused = !IsRenownExpeditionSpawnOk(home, dest, -1, 1.0);
+    bool picked = PickRenownExpeditionPlace(place, -1, RENOWN_TIER_MAX_SCALE);
+    float pickedDistance = GetRenownNearestMercDistance(place);
+    bool pickedSeen = IsRenownSeenByMerc(place, RENOWN_TIER_MAX_SCALE);
+    float hullMins[3] = { -24.0, -24.0, 0.0 };
+    float hullMaxs[3] = { 24.0, 24.0, 82.0 };
+    bool pickedInRoom = IsRenownSpawnRoomPosition(place, hullMins, hullMaxs) || IsRenownHurtPosition(place, hullMins, hullMaxs);
+
+    // The group: the next robots come around the same place.
+    g_ExpGroupAnchor = place;
+    float buddy[3];
+    bool grouped = PickRenownGroupPlace(buddy, -1, 1.0);
+    float groupGap = GetVectorDistance(buddy, place);
+
+    // Without the distance rule: a merc standing there sees it, and the RED
+    // spawn room is still refused.
+    g_CvarExpSpawnDistance.SetFloat(0.0);
+    TeleportEntity(merc, place, NULL_VECTOR, NULL_VECTOR);
+    bool seenRefused = !IsRenownExpeditionSpawnOk(place, dest, -1, 1.0);
+    bool roomRefused = !IsRenownExpeditionSpawnOk(home, dest, -1, 1.0);
+    g_CvarExpSpawnDistance.SetFloat(savedDistance);
+
+    // Giants need wider places.
+    int wide;
+    for (int index = 0; index < places; index++)
+    {
+        if (g_ExpSpawnPlaces.Get(index, 3) >= RENOWN_EXP_HULL_WIDTH * RENOWN_TIER_MAX_GIANT_SCALE)
+        {
+            wide++;
+        }
+    }
+    // No places at all: the robot stays at the map's own spawn.
+    ArrayList kept = g_ExpSpawnPlaces;
+    g_ExpSpawnPlaces = new ArrayList(4);
+    bool fallback = !PickRenownExpeditionPlace(dest, -1, 1.0);
+    delete g_ExpSpawnPlaces;
+    g_ExpSpawnPlaces = kept;
+    PrintToServer("%s spawn picker on %s: %d places, %d wide enough for giants, picked %.0f units from the merc", RENOWN_TEST_TAG, g_CurrentMap, places, wide, pickedDistance);
+
+    KickRenownExpTestMerc(merc);
+    ResetRenownExpeditionSpawns();
+    g_Mode = savedMode;
+
+    AssertTrue("the map's nav mesh gives spawn places", places > 0);
+    AssertTrue("a stand-in merc is alive on RED", merc > 0);
+    AssertTrue("next to a merc: refused", nearRefused);
+    AssertTrue("a place was picked", picked);
+    AssertTrue("the picked place is 1500 units or more from every merc", pickedDistance >= 1500.0);
+    AssertFalse("no merc sees the picked place", pickedSeen);
+    AssertFalse("the picked place is in no spawn room or trigger_hurt", pickedInRoom);
+    AssertTrue("a group's next robot finds room near the first", grouped);
+    AssertTrue("and comes within the group's ring", groupGap <= RENOWN_EXP_GROUP_RING_MAX + 32.0);
+    AssertTrue("in sight of a merc: refused", seenRefused);
+    AssertTrue("in the RED spawn room: refused", roomRefused);
+    AssertTrue("giants have fewer places than the rest", wide <= places);
+    AssertTrue("no place passes: the map's own spawn stays", fallback);
+}

@@ -1,0 +1,135 @@
+"use client";
+
+// Class and weapon levels on the Loadout: a thin level bar and the level on
+// each class tile, and a weapon's level in a badge next to its Strange rank.
+// The badge wears a bronze, silver or gold ring at weapon level 10, 20, 30.
+// Everything hides while the API has no levels answer.
+
+import type { LevelsAnswer, WeaponLevelEntry } from "@renown/game-data";
+import type { CSSProperties } from "react";
+
+import {
+	classRing,
+	levelShare,
+	ringLabel,
+	ringTone,
+	weaponLevelOf,
+} from "../levels-view";
+import { useLevels } from "../use-levels";
+import { formatNumber } from "./shared";
+
+import "../../styles/class-levels.css";
+
+function fill(share: number): CSSProperties {
+	return { "--ml-fill": `${Math.round(share * 100)}%` } as CSSProperties;
+}
+
+/** A level in a round badge; the ring's metal shows 10, 20 or 30 reached. */
+export function LevelBadge({
+	level,
+	ring = 0,
+	size = "md",
+}: {
+	level: number;
+	ring?: number;
+	size?: "lg" | "md" | "sm";
+}) {
+	return (
+		<span
+			aria-hidden="true"
+			className="ml-badge"
+			data-ring={ringTone(ring) ?? "none"}
+			data-size={size}
+		>
+			{level}
+		</span>
+	);
+}
+
+/** A thin bar of the way into a level. */
+export function LevelBar({
+	bar,
+	gold = false,
+}: {
+	bar: { maxed: boolean; xpForLevel: number; xpIntoLevel: number };
+	gold?: boolean;
+}) {
+	const share = levelShare(bar);
+	return (
+		<span
+			aria-label={`${Math.round(share * 100)}% of the level`}
+			className="ml-bar"
+			data-gold={gold || bar.maxed}
+			role="img"
+			style={fill(share)}
+		>
+			<i />
+		</span>
+	);
+}
+
+/** On a Loadout class tile: the class level and its bar. */
+export function ClassLevelMark({
+	authenticated,
+	classId,
+}: {
+	authenticated: boolean;
+	classId: string;
+}) {
+	const answer = useLevels(authenticated);
+	const entry = answer?.classes.find((item) => item.classId === classId);
+	if (!entry) {
+		return null;
+	}
+	return (
+		<>
+			<span
+				aria-hidden="true"
+				className="ml-tile__bar"
+				data-maxed={entry.maxed}
+				style={fill(levelShare(entry))}
+			>
+				<i />
+			</span>
+			<span
+				aria-hidden="true"
+				className="ml-tile__level"
+				data-ring={ringTone(classRing(entry.level)) ?? "none"}
+			>
+				{entry.level}
+			</span>
+		</>
+	);
+}
+
+/** The words for a weapon's level: "Level 23 · Silver ring · 1,200 XP to 24". */
+export function weaponLevelTitle(entry: WeaponLevelEntry): string {
+	const ring = ringLabel(entry.ring);
+	const next = entry.maxed
+		? "Top level"
+		: `${formatNumber(entry.xpToNext)} XP to level ${entry.level + 1}`;
+	return [`Level ${entry.level}`, ring, next].filter(Boolean).join(" · ");
+}
+
+/** Next to a weapon's Strange name on the Loadout: its level and ring. */
+export function WeaponLevelTag({
+	answer,
+	classId,
+	weaponId,
+}: {
+	answer: LevelsAnswer | null;
+	classId: string;
+	weaponId: string;
+}) {
+	if (!answer) {
+		return null;
+	}
+	const entry = weaponLevelOf(answer, classId, weaponId);
+	const title = weaponLevelTitle(entry);
+	return (
+		<span aria-label={title} className="ml-wtag" role="img" title={title}>
+			<LevelBadge level={entry.level} ring={entry.ring} size="sm" />
+			<small>Lv {entry.level}</small>
+		</span>
+	);
+}

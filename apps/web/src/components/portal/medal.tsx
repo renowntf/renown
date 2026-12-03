@@ -5,7 +5,11 @@
 // a contract shows what it pays as a picture. A badge not painted yet gets a
 // plain drawn star medal in the same shape.
 
+import type { ServiceMetal, ServiceYearBadge } from "@renown/game-data";
+import { SMISSMAS_BADGES } from "@renown/game-data";
 import { useId } from "react";
+
+import { SmissmasMedal } from "./smissmas-medals";
 
 const MEDAL_ART = "/assets/renown/medals";
 
@@ -37,6 +41,10 @@ const BRASS = ["#f3d58a", "#c08a2e", "#6f4713"] as const;
 /** The medal of a badge. */
 export function Medal({ badge }: { badge: string }) {
 	const name = badge.toLowerCase();
+	const smissmas = SMISSMAS_BADGES[name];
+	if (smissmas) {
+		return <SmissmasMedal badge={badge} emblem={smissmas} />;
+	}
 	if (PAINTED.has(name)) {
 		return (
 			// biome-ignore lint/performance/noImgElement: small local painting
@@ -51,6 +59,136 @@ export function Medal({ badge }: { badge: string }) {
 		);
 	}
 	return <StarMedal badge={badge} />;
+}
+
+const SERVICE_METALS: Record<ServiceMetal, readonly [string, string, string]> =
+	{
+		australium: ["#fff1a8", "#e0a81e", "#7a5208"],
+		bronze: ["#f2bf91", "#b0693a", "#5a2f14"],
+		silver: ["#f7f9fb", "#aab3bd", "#4d5560"],
+	};
+
+/** A Years of service medal: a Mann Co. service medal on a RED and BLU
+ *  ribbon with the year struck on its face. Bronze for the first year,
+ *  silver for the second, Australium after, with a laurel every fifth year. */
+export function ServiceMedal({
+	badge,
+	locked = false,
+}: {
+	badge: ServiceYearBadge;
+	/** Not served yet: drawn as a blank strike. */
+	locked?: boolean;
+}) {
+	const id = useId();
+	const [light, mid, dark] = SERVICE_METALS[badge.metal];
+	const rim = `${id}-rim`;
+	const face = `${id}-face`;
+	const label = String(badge.years);
+	return (
+		<svg
+			aria-label={`${badge.name} badge`}
+			className="rn-medal rn-service"
+			data-locked={locked}
+			data-metal={badge.metal}
+			role="img"
+			viewBox="0 0 64 64"
+		>
+			<defs>
+				<linearGradient id={rim} x1="0.15" x2="0.85" y1="0.05" y2="0.95">
+					<stop offset="0" stopColor={light} />
+					<stop offset="0.5" stopColor={mid} />
+					<stop offset="1" stopColor={dark} />
+				</linearGradient>
+				<radialGradient cx="0.36" cy="0.3" id={face} r="0.8">
+					<stop offset="0" stopColor={light} />
+					<stop offset="0.6" stopColor={mid} />
+					<stop offset="1" stopColor={dark} />
+				</radialGradient>
+			</defs>
+
+			{/* Ribbon: RED, cream, BLU, folded behind the medal. */}
+			<path d="M18 1h28l-5 21H23z" fill="#3d5f78" />
+			<path d="M18 1h9.4l-1.7 21H23z" fill="#b8383b" />
+			<path d="M27.4 1h9.2l-.8 21h-7.6z" fill={CREAM} />
+			<path d="M18 1h28l-.8 3.4H18.8z" fill="#fff" opacity=".2" />
+			<path d="M21.6 15.5h20.8L41 22H23z" fill="#000" opacity=".3" />
+
+			{badge.laurel ? (
+				<g fill={mid} stroke={dark} strokeWidth=".6">
+					{[0, 1, 2, 3, 4].map((leaf) => {
+						const angle = 200 + leaf * 26;
+						return (
+							<g key={leaf}>
+								<ellipse
+									cx="32"
+									cy="16.5"
+									rx="2.4"
+									ry="4.6"
+									transform={`rotate(${angle} 32 39)`}
+								/>
+								<ellipse
+									cx="32"
+									cy="16.5"
+									rx="2.4"
+									ry="4.6"
+									transform={`rotate(${-angle} 32 39)`}
+								/>
+							</g>
+						);
+					})}
+				</g>
+			) : null}
+
+			{/* A cog-toothed rim, as on Mann Co.'s own seal, then the face. */}
+			<g transform="translate(32 39)">
+				{Array.from({ length: 16 }, (_, tooth) => (
+					<rect
+						fill={dark}
+						height="5"
+						// biome-ignore lint/suspicious/noArrayIndexKey: fixed teeth
+						key={tooth}
+						rx="1"
+						transform={`rotate(${tooth * 22.5}) translate(-3 -23.5)`}
+						width="6"
+					/>
+				))}
+			</g>
+			<circle cx="32" cy="39" fill={`url(#${rim})`} r="20.5" />
+			<circle cx="32" cy="39" fill={dark} r="16.4" />
+			<circle cx="32" cy="39" fill={`url(#${face})`} r="15.6" />
+			<text
+				className="rn-service__year"
+				fill={dark}
+				fontSize={label.length > 1 ? 17 : 21}
+				textAnchor="middle"
+				x="32"
+				y={label.length > 1 ? 45 : 46.5}
+			>
+				{label}
+			</text>
+			<text
+				className="rn-service__year"
+				fill={light}
+				fontSize={label.length > 1 ? 17 : 21}
+				opacity=".55"
+				textAnchor="middle"
+				x="31.4"
+				y={label.length > 1 ? 44.3 : 45.8}
+			>
+				{label}
+			</text>
+
+			{/* The light on the rim. */}
+			<path
+				d="M14.5 31.5a19 19 0 0 1 20.5-11.3"
+				fill="none"
+				opacity=".6"
+				stroke="#fff"
+				strokeLinecap="round"
+				strokeWidth="1.5"
+			/>
+		</svg>
+	);
 }
 
 /** The plain medal for a badge without a painting yet. */

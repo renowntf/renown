@@ -1,0 +1,15 @@
+{
+	"bytes": 28353320,
+	"failed": {
+		"model player/items/demo/demo_mnc": "The system cannot execute the specified program.",
+		"model player/items/engineer/engineer_mnc": "gltf-transform failed",
+		"model player/items/heavy/heavy_mnc": "The system cannot execute the specified program.",
+		"model player/items/pyro/pyro_mnc": "The system cannot execute the specified program."
+	},
+	"icons": 416,
+	"models": 796,
+	"wanted": {
+		"icons": 416,
+		"models": 800
+	}
+}

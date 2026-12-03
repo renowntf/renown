@@ -1,0 +1,325 @@
+import type { PlaylistEntry, PlaylistId } from "@renown/game-data";
+import {
+	type OpenServer,
+	type PlanContext,
+	type PlaylistPlan,
+	type QueueSnapshot,
+	type Seat,
+	SEAT_FRESH_MS,
+	type StoredQueueTicket,
+} from "./matchmaking-model";
+import {
+	groupTickets,
+	hasHeldSlot,
+	heartbeatPlaylistId,
+	heldCrew,
+	serverEntry,
+	ticketPlaylists,
+} from "./matchmaking-crew";
+import {
+	groupPassesLimits,
+	groupServerPing,
+	lowerPing,
+} from "./matchmaking-ping";
+
+/**
+ * Who waits on a playlist and who can be seated now. Slots go to the oldest
+ * tickets first and fill the busiest server first, so players land together.
+ * A held slot counts as taken until its player joins or the hold ends, so a
+ * server is never promised to more players than it has room for.
+ *
+ * The tickets of a party are seated on one server or not at all. A party
+ * that does not fit yet does not hold up the players behind it.
+ *
+ * A ticket that names missions gets a server that runs one of them, or an
+ * empty server nobody was promised, which is then told to load the first
+ * mission the ticket can have there. That seat is `preparing` until the
+ * server reports the mission.
+ *
+ * A server reports how many players it has, not who they are. So a player
+ * counts as joined when the server reports more players than it had when the
+ * oldest of its held slots was given out.
+ *
+ * Nobody is seated on a server whose last report is old: it may be gone.
+ */
+export function planPlaylist(
+	playlistId: PlaylistId,
+	snapshot: QueueSnapshot,
+	now: number,
+	context: PlanContext = {}
+): PlaylistPlan {
+	const entries = context.entries ?? [];
+	const holds = new Map<
+		string,
+		{
+			count: number;
+			parties: Set<string>;
+			playersBefore: number;
+			steamIds: Set<string>;
+		}
+	>();
+	for (const ticket of snapshot.held) {
+		if (hasHeldSlot(ticket, now)) {
+			const { playersAtHold, serverId } = ticket.match;
+			const hold = holds.get(serverId) ?? {
+				count: 0,
+				parties: new Set<string>(),
+				playersBefore: Number.POSITIVE_INFINITY,
+				steamIds: new Set<string>(),
+			};
+			hold.count += 1;
+			hold.steamIds.add(ticket._id);
+			if (ticket.partyId) {
+				hold.parties.add(ticket.partyId);
+			}
+			// A hold without a count is from an older version: nobody is
+			// taken to have joined for it.
+			hold.playersBefore = Math.min(
+				hold.playersBefore,
+				playersAtHold ?? Number.POSITIVE_INFINITY
+			);
+			holds.set(serverId, hold);
+		}
+	}
+	const orders = new Map(
+		(context.orders ?? [])
+			.filter(
+				(order) =>
+					order.playlistId === playlistId && order.expiresAt.getTime() > now
+			)
+			.map((order) => [order._id, order])
+	);
+
+	const live = snapshot.heartbeats.filter(
+		(heartbeat) => heartbeatPlaylistId(heartbeat) === playlistId
+	);
+	const open: OpenServer[] = [];
+	for (const heartbeat of live) {
+		const players = Math.max(0, Math.trunc(heartbeat.players));
+		const hold = holds.get(heartbeat.serverId);
+		const joined = hold ? Math.max(0, players - hold.playersBefore) : 0;
+		const stillHeld = hold ? Math.max(0, hold.count - joined) : 0;
+		// A crew member who got a slot through the queue is counted by that
+		// slot, not twice.
+		const crew = new Set(
+			heldCrew(heartbeat, now).filter((steamId) => !hold?.steamIds.has(steamId))
+		);
+		const freeSlots = Math.max(
+			0,
+			seatCap(heartbeat.maxPlayers, context.teamSize) -
+				players -
+				stillHeld -
+				crew.size
+		);
+		const fresh = now - heartbeat.syncedAt.getTime() <= SEAT_FRESH_MS;
+		if (heartbeat.connectAddress && fresh && (freeSlots > 0 || crew.size > 0)) {
+			const order = orders.get(heartbeat.serverId);
+			const switching = Boolean(order && !order.fulfilledAt);
+			// A run under way (short-handed.ts). A report from an older plugin
+			// says nothing, and the server counts as between runs.
+			const inProgress = heartbeat.runInProgress
+				? {
+						wave: Math.max(1, Math.trunc(heartbeat.wave ?? 1)),
+						waves: Math.max(0, Math.trunc(heartbeat.waves ?? 0)),
+					}
+				: null;
+			// The order is the better word while the server loads its
+			// mission, and until the server's next report names it.
+			const ordered =
+				order &&
+				(switching ||
+					(order.fulfilledAt?.getTime() ?? 0) > heartbeat.syncedAt.getTime());
+			open.push({
+				connectAddress: heartbeat.connectAddress,
+				crew,
+				entryId: ordered
+					? order.entryId
+					: (serverEntry(heartbeat, entries)?.id ?? null),
+				freeSlots,
+				// While mercs load in after a map change the server reports
+				// nobody, but it is not empty.
+				idle: players === 0 && !hold && !order && crew.size === 0,
+				inProgress,
+				label: heartbeat.label,
+				location: heartbeat.location ?? null,
+				parties: hold?.parties ?? new Set<string>(),
+				pingUrl: heartbeat.pingUrl ?? null,
+				players,
+				serverId: heartbeat.serverId,
+				shortHanded: inProgress !== null && (heartbeat.openRedSlots ?? 0) > 0,
+				switching,
+			});
+		}
+	}
+	open.sort(
+		(a, b) => b.players - a.players || a.serverId.localeCompare(b.serverId)
+	);
+	const openSlots = open.reduce((total, server) => total + server.freeSlots, 0);
+
+	// A ticket whose hold ended is on its way out, not back in the queue.
+	const waiting = snapshot.tickets.filter(
+		(ticket) =>
+			ticketPlaylists(ticket).includes(playlistId) &&
+			!ticket.match &&
+			!context.skip?.has(ticket._id)
+	);
+	const seats = new Map<string, Seat>();
+	const unseated: StoredQueueTicket[] = [];
+	for (const group of groupTickets(waiting)) {
+		const first = group[0];
+		if (!first) {
+			continue;
+		}
+		const best = pickServer(open, group, first, entries, context);
+		if (!best) {
+			unseated.push(...group);
+			continue;
+		}
+		const { order, server } = best;
+		// Crew members take the slots held for them.
+		const returning = group.filter((ticket) => server.crew.has(ticket._id));
+		for (const ticket of returning) {
+			server.crew.delete(ticket._id);
+		}
+		server.freeSlots -= group.length - returning.length;
+		server.idle = false;
+		if (first.partyId) {
+			server.parties.add(first.partyId);
+		}
+		if (order?.[0]) {
+			server.entryId = order[0];
+			server.switching = true;
+		}
+		for (const ticket of group) {
+			seats.set(ticket._id, {
+				connectAddress: server.connectAddress,
+				entryId: server.entryId,
+				inProgress: server.inProgress,
+				label: server.label,
+				location: server.location,
+				order,
+				pingUrl: server.pingUrl,
+				// Held crew slots count as players here: a crew member who
+				// comes back is not taken for the player of this slot.
+				players: server.players + server.crew.size,
+				preparing: server.switching,
+				serverId: server.serverId,
+			});
+		}
+	}
+	return { openSlots, seats, servers: live.length, unseated, waiting };
+}
+
+/**
+ * The seats a server has: what it reports, but never more than the team of
+ * the window it runs (Big Squad), so a 6-merc window never seats a 7th merc
+ * on a server that reports 10.
+ */
+export function seatCap(maxPlayers: number, teamSize?: number): number {
+	const reported = Math.max(0, Math.trunc(maxPlayers));
+	if (teamSize === undefined || !Number.isFinite(teamSize)) {
+		return reported;
+	}
+	return Math.min(reported, Math.max(1, Math.trunc(teamSize)));
+}
+
+/**
+ * The server a group of tickets is seated on, and the missions to order from
+ * it when it has to load one first. In order of preference: the server that
+ * holds slots for the group's mercs because they played its last run, the
+ * server the party already holds slots on, a server mid-run that lost a
+ * merc (short-handed.ts), a server that runs a wanted mission, a server that
+ * is loading one, an idle server. A group with a ticket that does not join
+ * games in progress skips servers mid-run. A server whose region a merc of
+ * the group pings above their own ping limit is skipped, and of servers that
+ * rank the same the lower worst ping wins (matchmaking-ping.ts).
+ */
+function pickServer(
+	open: readonly OpenServer[],
+	group: readonly StoredQueueTicket[],
+	first: StoredQueueTicket,
+	entries: readonly PlaylistEntry[],
+	context: PlanContext
+):
+	| { order: readonly string[] | null; rank: number; server: OpenServer }
+	| undefined {
+	// The missions the group can have on this playlist, best first. A group
+	// whose missions all left the window takes any mission.
+	const named = (first.entryIds ?? []).filter((id) =>
+		entries.some((entry) => entry.id === id)
+	);
+	const dropIn = context.dropIn === true;
+	const wanted = named.length > 0 && !dropIn ? named : null;
+	// A merc who turned off "join a game in progress" keeps the whole group
+	// off servers mid-run.
+	const freshRunsOnly =
+		!dropIn && group.some((ticket) => ticket.joinInProgress === false);
+	let best:
+		| { order: readonly string[] | null; rank: number; server: OpenServer }
+		| undefined;
+	let bestPing: number | null = null;
+	for (const server of open) {
+		const returning = group.filter((ticket) =>
+			server.crew.has(ticket._id)
+		).length;
+		if (server.freeSlots + returning < group.length) {
+			continue;
+		}
+		if (freshRunsOnly && server.inProgress && returning === 0) {
+			continue;
+		}
+		// Too far for a merc's own ping limit (matchmaking-ping.ts). Without
+		// ping data every server passes.
+		if (!groupPassesLimits(group, server)) {
+			continue;
+		}
+		const ping = groupServerPing(group, server);
+		// Back to the crew's server, whatever it runs: the group plays on
+		// with the mercs it just played with.
+		if (returning > 0) {
+			if (!best || best.rank > -1) {
+				best = { order: null, rank: -1, server };
+				bestPing = ping;
+			}
+			continue;
+		}
+		let rank: number;
+		let order: readonly string[] | null = null;
+		if (
+			!wanted ||
+			(server.entryId !== null && wanted.includes(server.entryId))
+		) {
+			rank = server.switching ? 2 : 1;
+			// The holes of a run that lost a merc are filled first.
+			if (server.shortHanded && !dropIn) {
+				rank = 0.5;
+			}
+		} else if (server.idle) {
+			const loadable = wanted.filter(
+				(id) => !context.blocked?.has(`${server.serverId}:${id}`)
+			);
+			if (loadable.length === 0) {
+				continue;
+			}
+			rank = 3;
+			order = loadable;
+		} else {
+			continue;
+		}
+		// A party that already holds slots on a server stays together.
+		if (first.partyId && server.parties.has(first.partyId)) {
+			rank = 0;
+		}
+		// A tie goes to the lower ping, then to the fuller server (the order
+		// of `open`).
+		if (
+			!best ||
+			rank < best.rank ||
+			(rank === best.rank && lowerPing(ping, bestPing))
+		) {
+			best = { order, rank, server };
+			bestPing = ping;
+		}
+	}
+	return best;
+}

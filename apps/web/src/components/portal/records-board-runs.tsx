@@ -1,0 +1,176 @@
+"use client";
+
+// The runs of one board as the page draws them: a row of the list, a top
+// time on its paper card (world record, season record, your best), and the
+// three fastest on the podium. Each merc wears their cosmetics, fetched once
+// for the whole board.
+
+import type { TimerBoardRow } from "@renown/game-data";
+
+import type { CardLook } from "../cosmetics/types";
+import { formatRunDate, ordinal, recordsHref } from "../timer-view";
+import { Podium } from "./podium";
+import { type PodiumPlace, podiumSquadMerc } from "./podium-places";
+import {
+	Delta,
+	PlaceCoin,
+	RecordsLink,
+	RunTime,
+	SquadNames,
+} from "./records-parts";
+import { useRowLooks } from "./records-view-looks";
+import { formatNumber } from "./shared";
+
+export type BoardLooks = ReadonlyMap<string, CardLook>;
+
+/** Every merc's cosmetics on a board: one batched request for the page. */
+export function useBoardLooks(
+	rows: readonly (TimerBoardRow | null | undefined)[]
+): BoardLooks {
+	const members = rows.flatMap((row) => row?.squad ?? []);
+	const lookFor = useRowLooks(members);
+	const looks = new Map<string, CardLook>();
+	for (const member of members) {
+		if (!looks.has(member.steamId)) {
+			looks.set(member.steamId, lookFor(member));
+		}
+	}
+	return looks;
+}
+
+/** The signed-in merc ran in this squad. */
+function ranIn(row: TimerBoardRow, you: string | null): boolean {
+	return you !== null && row.squad.some((member) => member.steamId === you);
+}
+
+/** "Record" on first place, else how far behind it. */
+function RecordGap({ row }: { row: TimerBoardRow }) {
+	return row.place === 1 ? "Record" : <Delta ms={row.gapMs} />;
+}
+
+/** The three fastest runs of a board, on the podium. Every name opens its
+ * merc; the time opens the run. */
+export function BoardPodium({
+	looks,
+	rows,
+	you,
+}: {
+	looks?: BoardLooks;
+	rows: readonly TimerBoardRow[];
+	you: string | null;
+}) {
+	const places: PodiumPlace[] = rows.map((row) => {
+		const finishers = row.squad.filter((member) => member.fromStart);
+		const lead = finishers[0]?.displayName ?? row.squad[0]?.displayName;
+		return {
+			...podiumSquadMerc(row.squad),
+			detail: (
+				<>
+					<RecordGap row={row} />
+					{" · "}
+					{formatRunDate(row.finishedAt)}
+				</>
+			),
+			key: row.runId,
+			name: <SquadNames linked looks={looks} squad={row.squad} you={you} />,
+			plainName: lead ?? "Squad",
+			value: (
+				<RecordsLink
+					href={recordsHref({ kind: "run", runId: row.runId })}
+					label={`${ordinal(row.place)} place time. Open the run.`}
+				>
+					<RunTime ms={row.timeMs} />
+				</RecordsLink>
+			),
+			you: ranIn(row, you),
+		};
+	});
+	return <Podium entries={places} openLabel="Clear it faster to take it" />;
+}
+
+/** One of the top times over the board, on its paper card. */
+export function TopRun({
+	empty,
+	kind,
+	label,
+	looks,
+	row,
+	you,
+}: {
+	empty: string;
+	kind: "record" | "season" | "you";
+	label: string;
+	looks?: BoardLooks;
+	row: TimerBoardRow | null;
+	you: string | null;
+}) {
+	return (
+		<div className="rn-paper rc-top" data-kind={kind}>
+			<p className="rc-top__label">{label}</p>
+			{row ? (
+				<>
+					<RecordsLink
+						className="rc-top__time"
+						href={recordsHref({ kind: "run", runId: row.runId })}
+					>
+						<RunTime ms={row.timeMs} />
+					</RecordsLink>
+					<p className="rc-top__who">
+						<SquadNames linked looks={looks} squad={row.squad} you={you} />
+					</p>
+					<p className="rc-top__when">
+						{kind === "you" ? `${ordinal(row.place)} place · ` : null}
+						{formatRunDate(row.finishedAt)}
+					</p>
+				</>
+			) : (
+				<p className="rc-top__none">{empty}</p>
+			)}
+		</div>
+	);
+}
+
+/** One run of the list under the podium. The whole row opens the run. */
+export function BoardRow({
+	looks,
+	row,
+	you,
+}: {
+	looks?: BoardLooks;
+	row: TimerBoardRow;
+	you: string | null;
+}) {
+	return (
+		<RecordsLink
+			className={`rn-row rc-run ${ranIn(row, you) ? "is-you" : ""}`}
+			href={recordsHref({ kind: "run", runId: row.runId })}
+			label={`${ordinal(row.place)} place, ${row.squad
+				.filter((member) => member.fromStart)
+				.map((member) => member.displayName)
+				.join(", ")}. Open the run.`}
+		>
+			<PlaceCoin place={row.place} />
+			<span className="rn-row__name">
+				<SquadNames faces looks={looks} squad={row.squad} you={you} />
+				<small className="rc-show-phone">{formatRunDate(row.finishedAt)}</small>
+			</span>
+			<span className="rc-run__time">
+				<RunTime ms={row.timeMs} />
+				<small className="rc-show-phone">
+					<RecordGap row={row} />
+				</small>
+			</span>
+			<span className="rc-run__gap rc-hide-phone">
+				{row.place === 1 ? (
+					<span className="rc-wr-mark">Record</span>
+				) : (
+					<Delta ms={row.gapMs} />
+				)}
+			</span>
+			<span className="rc-num rc-hide-phone">{formatNumber(row.points)}</span>
+			<span className="rc-run__date rc-hide-phone">
+				{formatRunDate(row.finishedAt)}
+			</span>
+		</RecordsLink>
+	);
+}

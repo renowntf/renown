@@ -1,0 +1,86 @@
+name: TF2 server tests
+
+# Runs the plugin tests that need a real TF2 dedicated server: Renown's unit
+# tests and the AOT self-test (robots, waves, bosses, every AOT map). The
+# steps live in tools/ci-tf2-tests.ts, so a red run repeats locally with
+# `bun tools/ci-tf2-tests.ts`.
+#
+# Runs on the self-hosted runner labelled aot-build (the owner's own machine),
+# against E:\tf2ds-ci, a TF2 server folder that belongs to CI alone:
+# GitHub-hosted minutes on a private repo are billed, and a TF2 server does
+# not fit on them anyway. The run waits until the machine has 6 GB memory
+# free and until no other run uses the server.
+#
+# - push and pull request: the unit tests (about 5 min);
+# - every night at 00:00 SGT and by hand: the unit tests and the self-test
+#   (up to 90 min); by hand, the suite and self-test entries can be chosen.
+
+on:
+  push:
+    branches: ["**"]
+    paths: &tested
+      - "game/tf/addons/sourcemod/scripting/**"
+      - "game/tf/addons/sourcemod/configs/**"
+      - "game/tf/addons/sourcemod/gamedata/**"
+      - "game/tf/cfg/sourcemod/**"
+      - "game/tf/scripts/population/**"
+      - "packages/game-data/src/**"
+      - "tools/plugin-test*.ts"
+      - "tools/aot-*.ts"
+      - "tools/aot.lock.json"
+      - "tools/ci-tf2-*.ts"
+      - "tools/srcds-processes.ts"
+      - ".github/workflows/tf2-tests.yml"
+  pull_request:
+    paths: *tested
+  schedule:
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "unit, selftest or all"
+        type: choice
+        options: [all, unit, selftest]
+        default: all
+      entries:
+        description: "Self-test entries (empty: every default entry), such as ctf_2fort,pl_upward"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# One TF2 server: every run waits for the one before it.
+concurrency:
+  group: tf2-server
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    # A pull request from a fork would run its code on the owner's machine.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, aot-build]
+    timeout-minutes: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 90 || 240 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      # The test tools use only Bun and Node built-ins: no install step.
+      - name: Run the TF2 server tests
+        shell: bash
+        env:
+          SUITE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'unit' || inputs.suite || 'all' }}
+          ENTRIES: ${{ inputs.entries }}
+        run: |
+          args=(--suite "$SUITE" --report tf2-report)
+          if [ -n "$ENTRIES" ]; then args+=(--entries "$ENTRIES"); fi
+          bun tools/ci-tf2-tests.ts "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tf2-report
+          path: tf2-report/
+          retention-days: 7

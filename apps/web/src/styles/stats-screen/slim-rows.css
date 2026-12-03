@@ -1,0 +1,68 @@
+@media (min-width: 1000px) and (min-height: 620px) {
+	/* ---------- Slim rows ---------- */
+
+	.sv-fixed :is(.rn-rows, .sv-mine) .rn-row {
+		gap: 10px;
+		min-height: 32px;
+		padding: 4px 12px 3px 40px;
+		margin-left: 8px;
+	}
+
+	.sv-fixed :is(.rn-rows, .sv-mine) .rn-row::after {
+		translate: 0 3px;
+	}
+
+	.sv-fixed .rn-row .rn-row__pos {
+		left: -8px;
+		width: 36px;
+		height: 36px;
+		padding-top: 2px;
+		font-size: 16px;
+	}
+
+	/* One line each: the unit sits beside its number, the board beside the
+	 * name. */
+	.sv-fixed .sv-board .rn-row__name,
+	.sv-fixed .sv-board .rn-row__value {
+		font-size: 16px;
+		white-space: nowrap;
+	}
+
+	.sv-fixed .sv-board .rn-row__name small {
+		display: inline;
+		margin: 0 0 0 8px;
+		font-size: 14px;
+	}
+
+	.sv-fixed .sv-board .rn-row__value small {
+		display: inline;
+		margin: 0 0 0 5px;
+		font-size: 13px;
+	}
+
+	/* Your own rank, pinned under the list. */
+	.sv-fixed .sv-mine {
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		padding: 2px 2px 3px 6px;
+	}
+
+	.sv-mine__tag {
+		flex: none;
+		font-family: var(--rn-label);
+		font-size: 15px;
+		line-height: 1;
+		color: var(--rn-gold);
+		text-transform: uppercase;
+	}
+
+	.sv-fixed .sv-mine .rn-row {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.sv-fixed .rn-empty {
+		padding: 18px 16px;
+	}
+}

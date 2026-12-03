@@ -1,0 +1,220 @@
+"use client";
+
+// The data every portal screen reads: the portal snapshot, the leaderboards,
+// the signed-in profile and the live server list, with the copy saved on this
+// device shown first and whenever there is no network.
+
+import { env } from "@renown/env/web";
+import { getPortalSnapshot, type PortalSnapshot } from "@renown/game-data";
+import { useEffect, useRef, useState } from "react";
+
+import {
+	forgetPlayer,
+	loadLastPlayerPortal,
+	loadSavedPortal,
+	type SavedPlayer,
+	type SavedPortal,
+	savePortal,
+} from "./offline";
+import type { ActivityStatus } from "./playlist-data";
+import { fetchLeaderboards } from "./portal/leaderboard-entries";
+import { useServerActivity } from "./use-server-activity";
+
+interface PortalDataOptions {
+	authPending: boolean;
+	/** True while the browser says it has a network. */
+	networkUp: boolean;
+	refetchSession: () => unknown;
+	/** The signed-in account, or null for a guest. */
+	user: SavedPlayer | null;
+}
+
+export function usePortalData({
+	authPending,
+	networkUp,
+	refetchSession,
+	user,
+}: PortalDataOptions) {
+	// The browser can say it is online while nothing gets through (a dead
+	// Wi-Fi, a captive portal). A request that fails at the network level
+	// counts as offline too, until one gets through again.
+	const [apiDown, setApiDown] = useState(false);
+	const online = networkUp && !apiDown;
+	// The data last saved on this device, shown at once and whenever there is
+	// no network. Without a network the session cannot be checked, so the
+	// player who was signed in last keeps their record on screen.
+	const [saved, setSaved] = useState<SavedPortal | null>(null);
+	/** True once this visit got data from the network: only that is saved. */
+	const fresh = useRef(false);
+	/** When the data on screen came from the API. */
+	const [dataAt, setDataAt] = useState<number | null>(null);
+	const [snapshot, setSnapshot] = useState<PortalSnapshot>(() =>
+		getPortalSnapshot(new Date())
+	);
+	const [activityStatus, setActivityStatus] =
+		useState<ActivityStatus>("loading");
+	const [spellShards, setSpellShards] = useState(snapshot.profile.spellShards);
+	const [ownedSpellItems, setOwnedSpellItems] = useState<Set<string>>(
+		() => new Set(snapshot.profile.ownedSpellItems)
+	);
+	const sessionUserId = user?.id ?? null;
+	const sessionName = user?.name ?? "";
+	const sessionImage = user?.image ?? null;
+
+	// Shows the saved data before the network answers, and instead of it when
+	// there is none. The live server list is not restored: it would offer
+	// servers that may be gone.
+	useEffect(() => {
+		if (authPending) {
+			return;
+		}
+		let found: SavedPortal | null;
+		if (sessionUserId) {
+			found = loadSavedPortal(sessionUserId);
+		} else if (online) {
+			found = loadSavedPortal(null);
+		} else {
+			found = loadLastPlayerPortal() ?? loadSavedPortal(null);
+		}
+		setSaved(found);
+		if (found && !fresh.current) {
+			setSnapshot({ ...found.snapshot, activity: [] });
+			setSpellShards(found.snapshot.profile.spellShards);
+			setOwnedSpellItems(new Set(found.snapshot.profile.ownedSpellItems));
+			setDataAt(found.savedAt);
+		}
+	}, [authPending, sessionUserId, online]);
+
+	// Keeps what the API sent for the next visit, per player.
+	useEffect(() => {
+		if (fresh.current && !authPending && online) {
+			savePortal(
+				sessionUserId
+					? { id: sessionUserId, image: sessionImage, name: sessionName }
+					: null,
+				snapshot
+			);
+		}
+	}, [snapshot, authPending, online, sessionUserId, sessionName, sessionImage]);
+
+	// Back online: check the session again, so a signed-in player is not
+	// shown as signed out for the rest of the visit.
+	const wasOnline = useRef(online);
+	useEffect(() => {
+		if (online && !wasOnline.current) {
+			void refetchSession();
+		}
+		wasOnline.current = online;
+	}, [online, refetchSession]);
+
+	useEffect(() => {
+		if (!networkUp) {
+			setActivityStatus("offline");
+			return;
+		}
+		// The server list keeps asking while the API is unreachable. When it
+		// gets through, this runs again.
+		if (apiDown) {
+			return;
+		}
+		const controller = new AbortController();
+		async function load() {
+			try {
+				const response = await fetch(
+					new URL("/api/renown/portal", env.NEXT_PUBLIC_SERVER_URL),
+					{
+						cache: "no-store",
+						credentials: "include",
+						signal: controller.signal,
+					}
+				);
+				if (!response.ok) {
+					setActivityStatus((status) =>
+						status === "ready" ? status : "error"
+					);
+					return;
+				}
+				const next = (await response.json()) as PortalSnapshot;
+				if (next.featuredModes && next.today && next.week && next.progression) {
+					fresh.current = true;
+					setDataAt(Date.now());
+					// This answer carries no servers of its own, so it must not wipe
+					// the list the activity request has already brought.
+					setSnapshot((current) =>
+						current.activity.length > 0 && !next.activity?.length
+							? { ...next, activity: current.activity }
+							: next
+					);
+					setSpellShards(next.progression.spellShards);
+					if (Array.isArray(next.activity)) {
+						setActivityStatus("ready");
+					}
+				}
+				const leaderboardResponses = await fetchLeaderboards(controller.signal);
+				setSnapshot((current) => {
+					const leaderboards = { ...current.leaderboards };
+					for (const result of leaderboardResponses) {
+						leaderboards[result.scope] = result.entries;
+					}
+					return { ...current, leaderboards };
+				});
+				if (sessionUserId) {
+					const profileResponse = await fetch(
+						new URL("/api/renown/profile", env.NEXT_PUBLIC_SERVER_URL),
+						{
+							cache: "no-store",
+							credentials: "include",
+							signal: controller.signal,
+						}
+					);
+					if (profileResponse.ok) {
+						const profile =
+							(await profileResponse.json()) as PortalSnapshot["profile"];
+						setSnapshot((current) => ({ ...current, profile }));
+						setSpellShards(profile.spellShards);
+						setOwnedSpellItems(new Set(profile.ownedSpellItems));
+					}
+				}
+			} catch (error) {
+				if (error instanceof Error && error.name === "AbortError") {
+					return;
+				}
+				if (error instanceof TypeError) {
+					setApiDown(true);
+					setActivityStatus("offline");
+					return;
+				}
+				setActivityStatus((status) => (status === "ready" ? status : "error"));
+			}
+		}
+		void load();
+		return () => controller.abort();
+	}, [sessionUserId, networkUp, apiDown]);
+
+	useServerActivity({ networkUp, setActivityStatus, setApiDown, setSnapshot });
+
+	/** Drops this player's saved record from the device. */
+	function forgetOnDevice(playerId: string | null) {
+		fresh.current = false;
+		if (playerId) {
+			forgetPlayer(playerId);
+		}
+		setSaved(null);
+		setSnapshot(getPortalSnapshot(new Date()));
+		setDataAt(null);
+	}
+
+	return {
+		activityStatus,
+		dataAt,
+		forgetOnDevice,
+		online,
+		ownedSpellItems,
+		saved,
+		setOwnedSpellItems,
+		setSnapshot,
+		setSpellShards,
+		snapshot,
+		spellShards,
+	};
+}

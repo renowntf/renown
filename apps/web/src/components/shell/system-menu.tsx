@@ -1,0 +1,158 @@
+"use client";
+
+// The system menu, the one a game opens on Escape: back to the game,
+// matchmaking settings, full screen, sound and music levels, snow, the
+// manual, Host a Renown
+// server, Sign out, the keys and the small print.
+// What a website keeps in a footer lives here, so no screen ends in one.
+
+import { useEffect, useState } from "react";
+
+import { HostServerButton } from "../host-server-button";
+import { PartySheet, SheetHead } from "../portal/party-parts";
+import { SnowToggle } from "../seasonal-effects";
+import { XpromoFooterLink } from "../xpromo";
+import { SoundSettingsPanel } from "./sound-settings-panel";
+
+import "../../styles/system-menu.css";
+
+export const LEGAL =
+	"Renown is a fan project and is not affiliated with Valve Corporation. Team Fortress, the Team Fortress logo and all related art are trademarks of Valve Corporation.";
+
+const KEYS: readonly {
+	/** The word between two keys: "1 to 7", "Q and E". */
+	join?: string;
+	keys: readonly string[];
+	what: string;
+}[] = [
+	{ join: "to", keys: ["1", "7"], what: "Open a screen" },
+	{ join: "and", keys: ["Q", "E"], what: "Screen before, screen after" },
+	{ keys: ["Space"], what: "Play, Find a game, Join" },
+	{ keys: ["Esc"], what: "Back to the lobby, then this menu" },
+];
+
+/** Whether the site fills the screen, and the way to switch. Null where the
+ * browser cannot (an iPhone). */
+function useFullscreen(): { on: boolean; toggle: () => void } | null {
+	const [state, setState] = useState<{ can: boolean; on: boolean }>({
+		can: false,
+		on: false,
+	});
+	useEffect(() => {
+		const read = () =>
+			setState({
+				can: document.fullscreenEnabled === true,
+				on: document.fullscreenElement !== null,
+			});
+		read();
+		document.addEventListener("fullscreenchange", read);
+		return () => document.removeEventListener("fullscreenchange", read);
+	}, []);
+	if (!state.can) {
+		return null;
+	}
+	return {
+		on: state.on,
+		toggle: () => {
+			if (document.fullscreenElement) {
+				void document.exitFullscreen();
+			} else {
+				void document.documentElement.requestFullscreen().catch(() => {
+					// Refused (an embedded page): the menu stays as it is.
+				});
+			}
+		},
+	};
+}
+
+export function SystemMenu({
+	onClose,
+	onMatchmakingSettings = null,
+	onSignOut,
+	seasonTheme,
+}: {
+	onClose: () => void;
+	/** Opens the Matchmaking settings dialog; null without Steam. */
+	onMatchmakingSettings?: (() => void) | null;
+	/** Null for a guest. */
+	onSignOut: (() => void) | null;
+	/** The season's theme id, for the snow switch. */
+	seasonTheme?: unknown;
+}) {
+	const fullscreen = useFullscreen();
+	return (
+		<PartySheet className="sm" label="Menu" onClose={onClose}>
+			<SheetHead label="Renown" onClose={onClose}>
+				Menu
+			</SheetHead>
+			<div className="sm__rows">
+				<button className="rn-btn rn-btn--go" onClick={onClose} type="button">
+					Back to the game
+				</button>
+				{onMatchmakingSettings ? (
+					<button
+						className="rn-btn"
+						onClick={() => {
+							onClose();
+							onMatchmakingSettings();
+						}}
+						type="button"
+					>
+						Matchmaking settings
+					</button>
+				) : null}
+				{fullscreen ? (
+					<button className="rn-btn" onClick={fullscreen.toggle} type="button">
+						{fullscreen.on ? "Leave full screen" : "Full screen"}
+					</button>
+				) : null}
+				<SoundSettingsPanel />
+				{/* Draws nothing outside winter, so its row is only there with it. */}
+				<div className="sm__switch">
+					<SnowToggle theme={seasonTheme} />
+					<span>Snow</span>
+				</div>
+				<a
+					className="rn-btn"
+					href={process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.renown.tf"}
+				>
+					Field manual
+				</a>
+				<a className="rn-btn" href="/brand">
+					Brand kit
+				</a>
+				{/* Draws nothing while Alchemy hosting is not open. */}
+				<HostServerButton className="rn-btn" />
+				<XpromoFooterLink />
+				{onSignOut ? (
+					<button
+						className="rn-btn rn-btn--red"
+						onClick={() => {
+							onClose();
+							onSignOut();
+						}}
+						type="button"
+					>
+						Sign out
+					</button>
+				) : null}
+			</div>
+			<dl className="sm__keys">
+				{KEYS.map((row) => (
+					<div key={row.what}>
+						<dt>
+							{row.keys.map((key, index) => (
+								<span key={key}>
+									{index > 0 ? ` ${row.join ?? "or"} ` : ""}
+									<kbd className="rn-key">{key}</kbd>
+								</span>
+							))}
+						</dt>
+						<dd>{row.what}</dd>
+					</div>
+				))}
+			</dl>
+			<p className="sm__legal">{LEGAL}</p>
+		</PartySheet>
+	);
+}

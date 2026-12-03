@@ -1,12 +1,39 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+/* API reference pages (lib/openapi.ts). */
+@import "fumadocs-openapi/css/preset.css";
 
-html {
-	scrollbar-gutter: stable;
-}
+/* ==========================================================================
+ * The Renown field manual wears renown.tf (apps/web/src/index.css): the same
+ * TF2 fonts, the dark outpost timber, tan plates with hard shadows, RED for
+ * what is selected, BLU for links, orange for the small label over a heading.
+ *
+ * Rules carried over from the main site:
+ *   - Shadows are hard offsets. No blur glows, no glass, no backdrop blur.
+ *   - Corners are 2px on plates, 10px on tab tops.
+ *   - TF2 Build never below 14px. Sentences are Verdana, sentence case.
+ *   - No monospace anywhere, code included.
+ *   - Dark only: renown.tf has no light mode, so neither do the docs.
+ *
+ * Fumadocs ships its styles in Tailwind layers, so the plain rules here win
+ * over its utility classes without !important.
+ * ========================================================================== */
 
-html > body[data-scroll-locked] {
-	--removed-body-scroll-bar-size: 0px !important;
-	margin-right: 0px !important;
-}
+/* The sections, in cascade order (one partial each in ../styles/). */
+@import "../styles/fonts-and-theme.css";
+@import "../styles/tokens.css";
+@import "../styles/page-base.css";
+@import "../styles/scrollbars.css";
+@import "../styles/parts.css";
+@import "../styles/wordmark.css";
+@import "../styles/site-header.css";
+@import "../styles/site-footer.css";
+@import "../styles/landing.css";
+@import "../styles/landing-sections.css";
+@import "../styles/sidebar.css";
+@import "../styles/page.css";
+@import "../styles/prose.css";
+@import "../styles/tables-code-callouts.css";
+@import "../styles/components.css";
+@import "../styles/search-and-toc.css";

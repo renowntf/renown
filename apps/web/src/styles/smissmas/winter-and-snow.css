@@ -1,0 +1,23 @@
+/* Parts of a page that exist only in winter, and the ones they replace. */
+html:not([data-season="winter"]) .xm-only {
+	display: none !important;
+}
+
+html[data-season="winter"] .xm-hide {
+	display: none !important;
+}
+
+/* ---------- Snow ---------- */
+
+.xm-snow {
+	position: fixed;
+	inset: 0;
+	z-index: 45;
+	width: 100vw;
+	height: 100vh;
+	pointer-events: none;
+}
+
+.xm-snow-toggle .xm-snow-toggle__off {
+	stroke-width: 2.6;
+}

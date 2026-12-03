@@ -1,0 +1,195 @@
+---
+title: Writing docs
+description: How to add a docs page and which components you can use in it, for contributors.
+icon: PenLine
+---
+
+Every page is an `.mdx` file in `apps/fumadocs/content/docs`. Add the file name (without `.mdx`) to `meta.json` to place it in the sidebar. Plain Markdown works everywhere, including tables, task lists and footnotes. The components below need no import.
+
+## Frontmatter
+
+```mdx
+---
+title: Trading
+description: One sentence that shows up under the title, in search and in link previews.
+icon: ArrowLeftRight
+---
+```
+
+`icon` is any [Lucide](https://lucide.dev/icons) icon name. The "Last updated" date at the bottom of a page comes from the last Git commit that touched the file, so there is nothing to keep in step by hand.
+
+## Callouts and cards
+
+<Callout type="warn" title="Keep it true">
+  Describe only what the game does today. Plans go on the roadmap, not in the guide.
+</Callout>
+
+```mdx
+<Callout type="warn" title="Keep it true">
+  Describe only what the game does today.
+</Callout>
+
+<Cards>
+  <Card title="Game modes" href="/docs/game-modes" />
+  <Card title="Contracts" href="/docs/contracts" />
+</Cards>
+```
+
+`type` is `info`, `warn`, `error` or `success`.
+
+## Steps
+
+<Steps>
+<Step>
+### Check the rotation
+
+Open the MOTD portal and look at today's map and the weekly Mission.
+</Step>
+<Step>
+### Join a server
+
+Pick one with open slots. Up to 10 mercs play together.
+</Step>
+</Steps>
+
+```mdx
+<Steps>
+<Step>
+### Check the rotation
+
+Open the MOTD portal and look at today's map and the weekly Mission.
+</Step>
+<Step>
+### Join a server
+
+Pick one with open slots. Up to 10 mercs play together.
+</Step>
+</Steps>
+```
+
+## Tabs
+
+<Tabs items={["Expeditions", "Missions"]}>
+  <Tab value="Expeditions">`renown_mode "expedition"` with the `expeditions-chicago` profile.</Tab>
+  <Tab value="Missions">`renown_mode "rift"` with the `missions-chicago` profile.</Tab>
+</Tabs>
+
+```mdx
+<Tabs items={["Expeditions", "Missions"]}>
+  <Tab value="Expeditions">...</Tab>
+  <Tab value="Missions">...</Tab>
+</Tabs>
+```
+
+Code blocks can share tabs too: give each fence a `tab="Name"` title and put them next to each other.
+
+## Accordions
+
+<Accordions type="single">
+  <Accordion title="Does Renown cost anything?">
+    No. Cosmetics are earned with metal from play, never bought with real money.
+  </Accordion>
+  <Accordion title="Do I need to install anything?">
+    No. Renown runs on the servers, with the TF2 install you already have.
+  </Accordion>
+</Accordions>
+
+```mdx
+<Accordions type="single">
+  <Accordion title="Does Renown cost anything?">No. ...</Accordion>
+</Accordions>
+```
+
+## Diagrams
+
+A `mermaid` code block becomes a diagram that follows the light or dark theme. See [Deployment](/docs/deployment) for one in use.
+
+```mermaid
+flowchart LR
+  Q[Queue] --> L[Lobby] --> M[Match] --> D[Debrief]
+```
+
+````mdx
+```mermaid
+flowchart LR
+  Q[Queue] --> L[Lobby] --> M[Match] --> D[Debrief]
+```
+````
+
+## File trees
+
+```files
+addons/sourcemod
+├── configs
+│   └── core.cfg
+├── extensions
+│   └── accelerator.ext.so
+└── plugins
+    └── renown.smx
+```
+
+````mdx
+```files
+addons/sourcemod
+├── configs
+│   └── core.cfg
+└── plugins
+    └── renown.smx
+```
+````
+
+## Settings tables
+
+`TypeTable` lists settings with their type, default and a short description. It suits server ConVars well.
+
+<TypeTable
+  type={{
+    renown_topdown_camera: {
+      description: "Over-the-shoulder third-person camera.",
+      type: "0 | 1",
+      default: "1",
+    },
+    renown_mode: {
+      description: "Which run logic the server executes.",
+      type: '"expedition" | "rift"',
+      required: true,
+    },
+  }}
+/>
+
+```mdx
+<TypeTable
+  type={{
+    renown_topdown_camera: {
+      description: "Over-the-shoulder third-person camera.",
+      type: "0 | 1",
+      default: "1",
+    },
+  }}
+/>
+```
+
+## Images
+
+Use normal Markdown images: `![Alt text](/images/lobby.png)`. Readers can click any image to see it full screen. Always write alt text that says what the image shows.
+
+## Links
+
+Link to other pages by URL (`/docs/trading`) or by file (`./trading.mdx`). Both work, and a file link keeps working if the URL scheme changes.
+
+In a `<Card href="...">`, use the full URL (`/docs/trading`). A card link is not rewritten, so `./trading` on the manual's front page would point at `/trading`.
+
+Run `bun run lint:links` in `apps/fumadocs` before you push. It checks every link and `#anchor` in every page and fails on a broken one. The docs Docker build runs it too, so a broken link stops the deploy.
+
+## API reference
+
+The API pages under `/docs/api` are made from `apps/fumadocs/openapi/renown-public.json`, an OpenAPI file of the public Renown API routes. There is one page per route, grouped by tag, each with its parameters, answers, code samples and a "Send" button to try it. To change them, change that file, not the pages. Keep admin and game server routes out of it.
+
+## What every page gets for free
+
+- "Copy Markdown" and an "Open" menu that sends the page to ChatGPT, Claude and other assistants.
+- A Markdown copy at the page URL plus `.md` (for example `/docs/trading.md`), and the whole site at `/llms.txt` and `/llms-full.txt`.
+- A social preview image, search, the sitemap and structured data for search engines.
+- Previous and next links, and the "Last updated" date.
+- An "On this page" outline that follows the reader down the page.
+- When docs feedback is configured, a "Was this page helpful?" form, and a "Feedback on this part" button when a reader selects text in a paragraph.

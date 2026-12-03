@@ -37,6 +37,7 @@ enum
     LiveBase_Healing,
     LiveBase_Credits,
     LiveBase_TankDamage,
+    LiveBase_Robots,
     LiveBase_Count,
 };
 
@@ -98,6 +99,12 @@ void OnRenownLiveRunWon()
     g_LiveOutcomeAt = GetTime();
 }
 
+// A wave an Expedition replays after the robots took it: nothing was lost.
+void OnRenownLiveWaveRestarted()
+{
+    g_LiveWaveRunning = false;
+}
+
 // TF2 also sends mvm_wave_failed when a mission is reset with no wave
 // running. Only a wave that was being played can be lost.
 void OnRenownLiveWaveFailed()
@@ -112,18 +119,7 @@ void OnRenownLiveWaveFailed()
 
 bool IsRenownLiveMerc(int client)
 {
-    return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsClientSourceTV(client) && !IsClientReplay(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red);
-}
-
-void FormatRenownLiveTimestamp(int unixTime, char[] buffer, int maxlen)
-{
-    // FormatTime prints local time. Measure the offset to print UTC.
-    char localTimestamp[32];
-    int now = GetTime();
-    FormatTime(localTimestamp, sizeof(localTimestamp), "%Y-%m-%dT%H:%M:%S", now);
-    int localAsUtc = ParseTime(localTimestamp, "%Y-%m-%dT%H:%M:%S");
-    int offset = localAsUtc > 0 ? localAsUtc - now : 0;
-    FormatTime(buffer, maxlen, "%Y-%m-%dT%H:%M:%SZ", unixTime - offset);
+    return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsClientSourceTV(client) && !IsClientReplay(client) && GetClientTeam(client) == RenownMercTeam();
 }
 
 // A scoreboard number of one player, or -1 when this build of TF2 does not
@@ -157,6 +153,7 @@ void EnsureRenownLiveBaseline(int client)
     g_LiveBaseStats[client][LiveBase_Healing] = g_Stats[client][Stat_Healing];
     g_LiveBaseStats[client][LiveBase_Credits] = g_Stats[client][Stat_CreditsCollected];
     g_LiveBaseStats[client][LiveBase_TankDamage] = g_Stats[client][Stat_BossDamage];
+    g_LiveBaseStats[client][LiveBase_Robots] = g_Stats[client][Stat_RobotsKilled];
     for (int contract = 0; contract < RENOWN_MAX_CONTRACTS; contract++)
     {
         if (contract < g_ContractCount)
@@ -165,6 +162,34 @@ void EnsureRenownLiveBaseline(int client)
         }
         g_LiveBaseContract[client][contract] = g_ContractProgress[client][contract];
     }
+}
+
+// A merc's TF2 class as the API names it. False while they have none, as in
+// spectator or before the first class pick.
+bool GetRenownClassId(int client, char[] classId, int maxlen)
+{
+    int classIndex = view_as<int>(TF2_GetPlayerClass(client));
+    if (classIndex < 1 || classIndex > 9)
+    {
+        return false;
+    }
+    strcopy(classId, maxlen, g_RenownClassIds[classIndex]);
+    return true;
+}
+
+// One merc's part in the run so far, for the squad on the end screen of the
+// website: damage and healing as on the scoreboard, and robots destroyed.
+// Where this build of TF2 does not publish a scoreboard number, it is what
+// this plugin counted since the merc joined the run.
+void GetRenownRunPart(int client, int &damage, int &healing, int &robots)
+{
+    EnsureRenownLiveBaseline(client);
+    int resource = GetPlayerResourceEntity();
+    damage = ReadRenownLiveScore(resource, "m_iDamage", client);
+    healing = ReadRenownLiveScore(resource, "m_iHealing", client);
+    if (damage < 0) damage = NonNegativeRenownLive(g_Stats[client][Stat_Damage] - g_LiveBaseStats[client][LiveBase_Damage]);
+    if (healing < 0) healing = NonNegativeRenownLive(g_Stats[client][Stat_Healing] - g_LiveBaseStats[client][LiveBase_Healing]);
+    robots = NonNegativeRenownLive(g_Stats[client][Stat_RobotsKilled] - g_LiveBaseStats[client][LiveBase_Robots]);
 }
 
 // True when a contract can move on this map in this mode. It follows what
@@ -277,265 +302,4 @@ bool ReadRenownLiveRobots(int &left, int &total)
     return true;
 }
 
-void SyncRenownLiveMatch()
-{
-#if defined _ripext_included_
-    int now = GetTime();
-    if (now < g_LiveMutedUntil)
-    {
-        return;
-    }
-    char url[256], token[256], serverId[64], publicAddress[128], map[PLATFORM_MAX_PATH];
-    GetConVarString(g_CvarSyncUrl, url, sizeof(url));
-    GetConVarString(g_CvarSyncToken, token, sizeof(token));
-    GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
-    GetConVarString(g_CvarPublicAddress, publicAddress, sizeof(publicAddress));
-    GetRenownMapName(map, sizeof(map));
-    if (url[0] == '\0' || token[0] == '\0' || serverId[0] == '\0')
-    {
-        return;
-    }
-
-    int humans = 0;
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (IsRenownLiveMerc(client) && !IsFakeClient(client))
-        {
-            humans++;
-        }
-    }
-    // An empty server says so once, so the website drops the match at once,
-    // and then stays silent.
-    if (humans == 0 && !g_LiveOccupied)
-    {
-        return;
-    }
-    if (humans > 0 && !g_LiveOccupied)
-    {
-        // The match starts for the website when the first merc arrives, not
-        // when the map loaded.
-        g_LiveStartedUnix = now;
-    }
-    g_LiveOccupied = humans > 0;
-    if (g_LiveStartedUnix <= 0 || g_LiveStartedUnix > now)
-    {
-        g_LiveStartedUnix = now;
-    }
-
-    bool mvm = IsRenownMvmRuntime();
-    bool running = mvm ? GameRules_GetRoundState() == RoundState_RoundRunning : g_RunActive;
-    char phase[8];
-    if (g_LiveOutcome == RENOWN_LIVE_OUTCOME_WON)
-    {
-        strcopy(phase, sizeof(phase), "won");
-    }
-    else if (g_LiveOutcome == RENOWN_LIVE_OUTCOME_LOST && now - g_LiveOutcomeAt < RENOWN_LIVE_LOST_SECONDS)
-    {
-        strcopy(phase, sizeof(phase), "lost");
-    }
-    else
-    {
-        strcopy(phase, sizeof(phase), running ? "wave" : "setup");
-    }
-
-    int wave = mvm ? ReadRenownMvmCurrentWave() : 0;
-    if (wave < 1)
-    {
-        wave = g_Wave;
-    }
-    bool won = g_LiveOutcome == RENOWN_LIVE_OUTCOME_WON;
-    if (won && g_LiveClearedWave > 0)
-    {
-        wave = g_LiveClearedWave;
-    }
-    if (wave < 1)
-    {
-        wave = 1;
-    }
-    // A mission that was reset to an earlier wave has not cleared the later
-    // ones any more.
-    int cleared = g_LiveClearedWave;
-    if (!won && cleared > wave - 1)
-    {
-        cleared = wave - 1;
-    }
-    if (cleared > RENOWN_MAX_WAVE_RECORDS)
-    {
-        cleared = RENOWN_MAX_WAVE_RECORDS;
-    }
-
-    char syncedAt[32], startedAt[32];
-    FormatRenownLiveTimestamp(now, syncedAt, sizeof(syncedAt));
-    FormatRenownLiveTimestamp(g_LiveStartedUnix, startedAt, sizeof(startedAt));
-
-    JSONObject payload = new JSONObject();
-    payload.SetString("serverId", serverId);
-    payload.SetString("label", serverId);
-    payload.SetString("connectAddress", publicAddress);
-    payload.SetString("map", map);
-    payload.SetString("mode", GetModeName());
-    payload.SetString("missionId", g_CurrentMission);
-    payload.SetString("runId", g_RunId);
-    payload.SetString("phase", phase);
-    payload.SetString("syncedAt", syncedAt);
-    payload.SetString("startedAt", startedAt);
-    payload.SetInt("maxPlayers", GetConVarInt(g_CvarMvmMaxConnectedPlayers));
-    payload.SetInt("wave", wave);
-    payload.SetInt("ducksEarned", g_RunDucks);
-    char playlistId[32];
-    if (GetConfiguredRenownPlaylistId(playlistId, sizeof(playlistId)))
-    {
-        payload.SetString("playlistId", playlistId);
-    }
-    // An Expedition has no last wave.
-    if (mvm && g_Mode != Mode_Expedition)
-    {
-        int waves = ReadRenownMvmTotalWaves();
-        if (waves > 0)
-        {
-            payload.SetInt("waves", waves);
-        }
-    }
-    int robotsLeft, robotsTotal;
-    if (mvm && !won && ReadRenownLiveRobots(robotsLeft, robotsTotal))
-    {
-        payload.SetInt("robotsLeft", robotsLeft);
-        payload.SetInt("robotsTotal", robotsTotal);
-    }
-    // Expeditions: is the way out open, and if not, how far off it is.
-    if (IsRenownExtractionActive())
-    {
-        JSONObject extraction = new JSONObject();
-        extraction.SetBool("open", IsRenownExtractionOpen());
-        extraction.SetInt("inWaves", GetRenownExtractionWavesLeft());
-        if (IsRenownExtractionOpen())
-        {
-            char closesAt[32];
-            FormatRenownLiveTimestamp(now + GetRenownExtractionSecondsLeft(), closesAt, sizeof(closesAt));
-            extraction.SetString("closesAt", closesAt);
-        }
-        payload.Set("extraction", extraction);
-        delete extraction;
-    }
-    JSONArray waveStars = new JSONArray();
-    for (int index = 0; index < cleared; index++)
-    {
-        waveStars.PushInt(g_WaveStars[index]);
-    }
-    payload.Set("waveStars", waveStars);
-    delete waveStars;
-
-    static const char classIds[10][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
-    int resource = GetPlayerResourceEntity();
-    JSONArray players = new JSONArray();
-    // Mercs first, then the bots that fill the team.
-    for (int pass = 0; pass < 2 && humans > 0; pass++)
-    {
-        for (int client = 1; client <= MaxClients; client++)
-        {
-            if (!IsRenownLiveMerc(client) || IsFakeClient(client) != (pass == 1))
-            {
-                continue;
-            }
-            bool bot = pass == 1;
-            bool loaded = !bot && g_StateLoaded[client];
-            if (loaded)
-            {
-                EnsureRenownLiveBaseline(client);
-            }
-            JSONObject player = new JSONObject();
-            player.SetInt("uid", GetClientUserId(client));
-            player.SetBool("bot", bot);
-            char name[MAX_NAME_LENGTH];
-            if (GetClientName(client, name, sizeof(name)))
-            {
-                // A name that is not valid UTF-8 is left out, and the API
-                // shows a stand-in.
-                player.SetString("name", name);
-            }
-            char steamId[32];
-            if (!bot && GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
-            {
-                player.SetString("steamId", steamId);
-            }
-            int classIndex = view_as<int>(TF2_GetPlayerClass(client));
-            if (classIndex >= 1 && classIndex <= 9)
-            {
-                player.SetString("classId", classIds[classIndex]);
-            }
-            player.SetBool("alive", IsPlayerAlive(client));
-
-            int damage = ReadRenownLiveScore(resource, "m_iDamage", client);
-            int tankDamage = ReadRenownLiveScore(resource, "m_iDamageBoss", client);
-            int healing = ReadRenownLiveScore(resource, "m_iHealing", client);
-            int credits = ReadRenownLiveScore(resource, "m_iCurrencyCollected", client);
-            // The Support column of the scoreboard is these four together.
-            int damageAssist = ReadRenownLiveScore(resource, "m_iDamageAssist", client);
-            int healingAssist = ReadRenownLiveScore(resource, "m_iHealingAssist", client);
-            int damageBlocked = ReadRenownLiveScore(resource, "m_iDamageBlocked", client);
-            int bonusPoints = ReadRenownLiveScore(resource, "m_iBonusPoints", client);
-            int support = NonNegativeRenownLive(damageAssist) + NonNegativeRenownLive(healingAssist) + NonNegativeRenownLive(damageBlocked) + NonNegativeRenownLive(bonusPoints) * 25;
-            // Without the scoreboard numbers, fall back on what this plugin
-            // counted since the merc joined the run.
-            if (damage < 0) damage = loaded ? NonNegativeRenownLive(g_Stats[client][Stat_Damage] - g_LiveBaseStats[client][LiveBase_Damage]) : 0;
-            if (tankDamage < 0) tankDamage = loaded ? NonNegativeRenownLive(g_Stats[client][Stat_BossDamage] - g_LiveBaseStats[client][LiveBase_TankDamage]) : 0;
-            if (healing < 0) healing = loaded ? NonNegativeRenownLive(g_Stats[client][Stat_Healing] - g_LiveBaseStats[client][LiveBase_Healing]) : 0;
-            if (credits < 0) credits = loaded ? NonNegativeRenownLive(g_Stats[client][Stat_CreditsCollected] - g_LiveBaseStats[client][LiveBase_Credits]) : 0;
-            player.SetInt("damage", damage);
-            player.SetInt("tankDamage", tankDamage);
-            player.SetInt("healing", healing);
-            player.SetInt("support", support);
-            player.SetInt("credits", credits);
-
-            if (loaded)
-            {
-                player.SetInt("seasonLevel", GetSeasonLevel(client));
-                player.SetInt("xpEarned", NonNegativeRenownLive(GetCookieInt(client, g_CookieCareerXp) - g_LiveBaseXp[client]));
-                if (IsRenownExtractionActive())
-                {
-                    // What the merc carries and has not taken out yet.
-                    player.SetInt("haul", GetRenownHaul(client));
-                }
-                JSONArray contracts = BuildRenownLiveContracts(client);
-                player.Set("contracts", contracts);
-                delete contracts;
-            }
-            players.Push(player);
-            delete player;
-        }
-    }
-    payload.Set("players", players);
-    delete players;
-
-    ReplaceString(url, sizeof(url), "/server-sync", "/server-live", false);
-    HTTPRequest request = new HTTPRequest(url);
-    request.SetHeader("Authorization", "Bearer %s", token);
-    request.SetHeader("Content-Type", "application/json");
-    request.Post(payload, OnRenownLiveResponse, 0);
-    delete payload;
-#endif
-}
-
-#if defined _ripext_included_
-public void OnRenownLiveResponse(HTTPResponse response, any value)
-{
-    if (response.Status >= HTTPStatus_OK && response.Status < HTTPStatus_MultipleChoices)
-    {
-        return;
-    }
-    int now = GetTime();
-    // An API from before the live board has no such endpoint. Ask again
-    // later, without a log line every few seconds.
-    if (response.Status == HTTPStatus_NotFound || response.Status == HTTPStatus_MethodNotAllowed)
-    {
-        g_LiveMutedUntil = now + RENOWN_LIVE_RETRY_SECONDS;
-        LogMessage("Renown API has no live match endpoint (HTTP %d). Asking again in %d seconds.", response.Status, RENOWN_LIVE_RETRY_SECONDS);
-        return;
-    }
-    if (now - g_LiveLoggedAt >= RENOWN_LIVE_LOG_SECONDS)
-    {
-        g_LiveLoggedAt = now;
-        LogError("Renown live match report failed with HTTP status %d", response.Status);
-    }
-}
-#endif
+#include "renown/live_sync.inc"

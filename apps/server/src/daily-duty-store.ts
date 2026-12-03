@@ -1,0 +1,163 @@
+import {
+	DEFAULT_TUNABLES,
+	type DailyDuty,
+	type TunableValues,
+} from "@renown/game-data";
+import { Effect } from "effect";
+import type { Db } from "mongodb";
+
+import { raiseSquadBanner } from "./daily-duty-banners";
+import {
+	BOOST_HOURS_MAX,
+	DAILY_DUTY,
+	type DutySyncNews,
+	dutyAnswer,
+	emptyDuty,
+	HOUR,
+	runningBoostEnd,
+	SQUAD_BANNERS,
+	type StoredDailyDuty,
+	validDate,
+} from "./daily-duty-model";
+import { punchDailyDuty } from "./daily-duty-punch";
+import { insertOnce } from "./lib/mongo-once";
+import { whole } from "./lib/stored-values";
+import { Database } from "./services/database";
+
+// Daily duty: the Mann Co. punch card in the live game (rules in game-data
+// daily-duty.ts, shared with the site). The waitlist drive (recruit-drive.ts)
+// used the same card before opening day; this one runs after it.
+//
+// - `renown_daily_duty` keeps one document per merc, keyed by Steam id: the
+//   last UTC day punched, the streak, the best, the total, and what the star
+//   days put in the merc's pocket (Late Slips, Contract Rerolls, Squad
+//   Banners, double XP hours waiting for the next mission).
+// - A punch comes from the site (POST /api/renown/daily-duty) or from a game
+//   server: a sync that reports a cleared wave punches the day by itself.
+// - The day's XP is owed through `renown_xp_grants`, so the next game server
+//   sync pays it once, the same way as cake. Metal, the title and the
+//   nameplate go to `renown_reward_grants`, keyed so each is given once.
+// - A missed day spends a Late Slip when the merc holds one, so the streak
+//   lives on; with none it starts over. The best streak is never lost.
+// - Two punches at once count once: the write only goes through while the
+//   stored last day is still the one the request read.
+//
+// Everything is earned, never sold, and nothing touches combat.
+//
+// The card and its pure rules are in daily-duty-model.ts, the punch and its
+// pay in daily-duty-punch.ts, and Squad Banners in daily-duty-banners.ts.
+
+export { plantSquadBanner } from "./daily-duty-banners";
+export {
+	DAILY_DUTY,
+	type DutyPunch,
+	type DutyRefusal,
+	type DutySyncNews,
+	dutyAnswer,
+	dutyAsOf,
+	dutyStarOf,
+	SQUAD_BANNERS,
+	type StoredDailyDuty,
+} from "./daily-duty-model";
+export { punchDailyDuty } from "./daily-duty-punch";
+
+export async function readDailyDuty(
+	db: Db,
+	steamId: string,
+	now: Date,
+	values: TunableValues = DEFAULT_TUNABLES
+): Promise<DailyDuty> {
+	const stored = await db
+		.collection<StoredDailyDuty>(DAILY_DUTY)
+		.findOne({ _id: steamId });
+	return dutyAnswer(stored, now, values);
+}
+
+/**
+ * Puts one Contract Reroll in the merc's pocket, the one the star days fill
+ * (the season pass pays them too). False when the pocket is full.
+ */
+export async function addDutyReroll(
+	db: Db,
+	steamId: string,
+	now: Date,
+	values: TunableValues = DEFAULT_TUNABLES
+): Promise<boolean> {
+	const duties = db.collection<StoredDailyDuty>(DAILY_DUTY);
+	const { _id, ...empty } = emptyDuty(steamId, now);
+	await insertOnce(duties, steamId, empty);
+	const added = await duties.updateOne(
+		{ _id: steamId, rerolls: { $lt: values.dailyDuty.maxRerolls } },
+		{ $inc: { rerolls: 1 }, $set: { updatedAt: now } }
+	);
+	return added.modifiedCount === 1;
+}
+
+/**
+ * The daily duty part of a sync answer. A sync that reports a cleared wave
+ * punches the day; a sync with a mission starts the double XP the star days
+ * left waiting.
+ */
+export async function dutySyncNews(
+	db: Db,
+	merc: {
+		clearedWave: boolean;
+		/** The mission this sync reports, when it reports one. */
+		run: { runId: string; serverId: string } | null;
+		steamId: string;
+	},
+	now: Date,
+	values: TunableValues = DEFAULT_TUNABLES
+): Promise<DutySyncNews> {
+	const punch = merc.clearedWave
+		? await punchDailyDuty(db, merc.steamId, "game", now, values)
+		: null;
+	const duties = db.collection<StoredDailyDuty>(DAILY_DUTY);
+	let stored = await duties.findOne({ _id: merc.steamId });
+	const banner =
+		stored?.bannerArmed === true && merc.run
+			? await raiseSquadBanner(db, { ...merc.run, steamId: merc.steamId }, now)
+			: false;
+	const pending = whole(stored?.pendingBoostHours);
+	if (stored && merc.run && pending > 0) {
+		const running = validDate(stored.boostUntil);
+		const from = Math.max(running?.getTime() ?? 0, now.getTime());
+		const until = new Date(
+			Math.min(from + pending * HOUR, now.getTime() + BOOST_HOURS_MAX * HOUR)
+		);
+		// Only the sync that still sees the hours waiting starts them.
+		const started = await duties.findOneAndUpdate(
+			{ _id: merc.steamId, pendingBoostHours: stored.pendingBoostHours },
+			{ $set: { boostUntil: until, pendingBoostHours: 0, updatedAt: now } },
+			{ returnDocument: "after" }
+		);
+		stored = started ?? (await duties.findOne({ _id: merc.steamId }));
+	}
+	const boost = runningBoostEnd(stored?.boostUntil, now);
+	return {
+		banner,
+		boostUntil: boost ? Math.floor(boost.getTime() / 1000) : 0,
+		punched: punch
+			? { day: punch.day, reward: punch.reward?.reward ?? null }
+			: null,
+	};
+}
+
+/** Indexes for the daily duty, created in the background at start. */
+export const ensureDailyDutyIndexes = Effect.gen(function* () {
+	const database = yield* Database;
+	yield* database
+		.run(async (db) => {
+			await db.collection(DAILY_DUTY).createIndex({ lastDay: 1 });
+			// Planted banners only matter while their mission runs.
+			return db
+				.collection(SQUAD_BANNERS)
+				.createIndex({ at: 1 }, { expireAfterSeconds: 7 * 86_400 });
+		})
+		.pipe(
+			Effect.tapError(() =>
+				Effect.logWarning("Renown could not create the daily duty indexes")
+			),
+			Effect.orElseSucceed(() => "")
+		);
+});

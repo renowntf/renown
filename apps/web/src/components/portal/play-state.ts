@@ -1,0 +1,91 @@
+// What the mission board and the home lobby both need to know before they
+// draw: whether play is open, whether the party queue stands in for the
+// direct Play, the mission on the order sheet and what the player cleared.
+
+import type {
+	PlaylistEntry,
+	PlaylistState,
+	PortalSnapshot,
+} from "@renown/game-data";
+
+import type { EnlistmentState } from "../enlistment";
+import {
+	clearedEntryIds,
+	type MissionClears,
+	missionClears,
+} from "../mission-progress";
+import type { ActivityStatus } from "../playlist-data";
+import type { PartyState } from "../use-party";
+
+export interface PlayState {
+	/** True before the servers open: enlisting stands in for Play. Without a
+	 * network there is no answer, and Play says "offline" instead. */
+	closed: boolean;
+	/** True once the API has the party of a merc signed in with Steam. */
+	partyOn: boolean;
+	/** True when "Find a game" stands in for the direct Play. */
+	queueOpen: boolean;
+}
+
+export function playState(
+	gate: EnlistmentState,
+	activityStatus: ActivityStatus,
+	party: PartyState | undefined
+): PlayState {
+	const partyOn = party?.availability === "ready" && party.status !== null;
+	return {
+		closed: !gate.open && activityStatus !== "offline",
+		partyOn,
+		queueOpen: partyOn && party?.status?.open === true,
+	};
+}
+
+/** The mission on the order sheet: the one picked, or once it has left the
+ * rotation, the first of the playlist. */
+export function chosenEntry(
+	selected: PlaylistState,
+	entryChoice: string | null
+): PlaylistEntry | null {
+	return (
+		selected.current.entries.find(
+			(candidate) => candidate.id === entryChoice
+		) ??
+		selected.current.entries[0] ??
+		null
+	);
+}
+
+/**
+ * What the signed-in player has cleared, by rotation round. The party API
+ * knows the rounds: `me.cleared` is this round, `me.clearedBefore` earlier
+ * ones. Their contracts only know that a mission was ever cleared, so a clear
+ * read from them alone counts as an earlier round: the mission shows open
+ * again with its mark, never wrongly as done. A guest sees no marks.
+ */
+export function clearedMissions(
+	authenticated: boolean,
+	playlists: readonly PlaylistState[],
+	selected: PlaylistState,
+	snapshot: PortalSnapshot,
+	party: PartyState | undefined
+): MissionClears {
+	if (!authenticated) {
+		return missionClears([]);
+	}
+	const me = party?.status?.me;
+	const entries = [
+		...playlists.flatMap((state) => state.current.entries),
+		...selected.next.entries,
+	];
+	// An Expedition, a Raid and an Escort have nothing to clear on the board:
+	// the party API counts them for the queue only (mission-progress.ts).
+	const endless = new Set(
+		entries.filter((entry) => entry.mode === "expedition").map(({ id }) => id)
+	);
+	const thisRound = (me?.cleared ?? []).filter((id) => !endless.has(id));
+	const ever = clearedEntryIds(entries, snapshot, [
+		...thisRound,
+		...(me?.clearedBefore ?? []),
+	]);
+	return missionClears(thisRound, ever);
+}

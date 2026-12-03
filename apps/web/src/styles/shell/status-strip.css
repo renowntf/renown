@@ -1,0 +1,23 @@
+/* ---------- The status strip ---------- */
+
+.rn-wire {
+	position: relative;
+	z-index: 5;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	height: var(--rn-strip);
+	/* Room for the Menu button at the end. */
+	padding-right: calc(var(--rn-frame-gutter) + 104px);
+	background: #14110f;
+	border-top: 2px solid #000;
+}
+
+.rn-wire__window {
+	min-width: 0;
+	overflow: hidden;
+}
+
+.rn-wire li {
+	font-size: 16px;
+	line-height: calc(var(--rn-strip) - 4px);
+}

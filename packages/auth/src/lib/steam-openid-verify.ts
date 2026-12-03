@@ -1,0 +1,105 @@
+// Steam OpenID: the sign-in request and callback fields, and the check of
+// Steam's answer with Steam itself.
+
+import { APIError } from "better-auth/api";
+import { z } from "zod";
+
+export const STEAM_OPENID_URL = "https://steamcommunity.com/openid/login";
+export const STEAM_STATE_COOKIE = "renown-steam-state";
+export const motdTicketQuerySchema = z
+	.object({
+		ticket: z.string().regex(/^[A-Za-z0-9-]{32,128}$/),
+	})
+	.strict();
+export const steamQuerySchema = z
+	.object({
+		"openid.assoc_handle": z.string().max(128),
+		"openid.claimed_id": z.string().url().max(256),
+		"openid.identity": z.string().url().max(256),
+		"openid.mode": z.string().max(32),
+		"openid.ns": z.string().url().max(256),
+		"openid.op_endpoint": z.string().url().max(256),
+		"openid.response_nonce": z.string().max(128),
+		"openid.return_to": z.string().url().max(512),
+		"openid.sig": z.string().max(256),
+		"openid.signed": z.string().max(512),
+		state: z.string().min(16).max(128),
+	})
+	.catchall(z.string().max(512));
+
+const OPENID_FIELDS = [
+	"openid.ns",
+	"openid.mode",
+	"openid.op_endpoint",
+	"openid.return_to",
+	"openid.response_nonce",
+	"openid.assoc_handle",
+	"openid.signed",
+	"openid.sig",
+	"openid.identity",
+	"openid.claimed_id",
+] as const;
+
+/**
+ * Where a MOTD sign-in lands, by the ticket's purpose: "match" goes to the
+ * run's match page, "pick" to the perk pick page (/pick, which reads the
+ * merc's open pick itself), anything else home.
+ */
+export function motdDestination(
+	ticket: Readonly<Record<string, unknown>>
+): string {
+	if (
+		ticket.purpose === "match" &&
+		typeof ticket.runId === "string" &&
+		/^[a-z0-9_-]{1,64}$/.test(ticket.runId)
+	) {
+		return `/match?runId=${encodeURIComponent(ticket.runId)}`;
+	}
+	if (ticket.purpose === "pick") {
+		return "/pick";
+	}
+	return "/?steam=connected";
+}
+
+export function invalidSteamResponse(message: string): never {
+	throw APIError.fromStatus("UNAUTHORIZED", { message, status: 401 });
+}
+
+export async function verifySteamResponse(
+	query: z.infer<typeof steamQuerySchema>
+): Promise<string> {
+	const claimedMatch =
+		/^https:\/\/steamcommunity\.com\/openid\/id\/(\d+)$/.exec(
+			query["openid.claimed_id"]
+		);
+	const steamId = claimedMatch?.[1];
+	if (!steamId) {
+		invalidSteamResponse("Steam identity is invalid");
+	}
+
+	const verificationParams = new URLSearchParams();
+	for (const field of OPENID_FIELDS) {
+		if (field === "openid.mode") {
+			verificationParams.set(field, "check_authentication");
+			continue;
+		}
+		const value = query[field];
+		if (value) {
+			verificationParams.set(field, value);
+		}
+	}
+
+	const response = await fetch(STEAM_OPENID_URL, {
+		body: verificationParams,
+		headers: { "content-type": "application/x-www-form-urlencoded" },
+		method: "POST",
+	});
+	if (!response.ok) {
+		invalidSteamResponse("Steam verification is unavailable");
+	}
+	const verificationBody = await response.text();
+	if (!/^is_valid:true$/m.test(verificationBody)) {
+		invalidSteamResponse("Steam verification failed");
+	}
+	return steamId;
+}

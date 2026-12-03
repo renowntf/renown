@@ -1,0 +1,148 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+
+import {
+	activityResponseSchema,
+	database,
+	postJson,
+	request,
+	resetRouteInvariants,
+	syncToken,
+	useRenownRoutes,
+} from "./renown-routes-harness";
+
+// Route invariants of game server heartbeats and the playlist schedule.
+
+useRenownRoutes();
+
+describe("Renown route invariants", () => {
+	beforeEach(resetRouteInvariants);
+
+	test("groups fresh activity heartbeats into one server session and ignores stale heartbeats", async () => {
+		const fresh = new Date(Date.now() - 30_000);
+		const stale = new Date(Date.now() - 181_000);
+		database.seed("renown_server_progress", [
+			{
+				map: "mvm_rottenburg",
+				mode: "rift",
+				serverId: "missions-01",
+				steamId: "76561198000000001",
+				syncedAt: fresh,
+			},
+			{
+				map: "mvm_rottenburg",
+				mode: "rift",
+				serverId: "missions-01",
+				steamId: "76561198000000002",
+				syncedAt: fresh,
+			},
+			{
+				map: "mvm_mannworks",
+				mode: "expedition",
+				serverId: "expeditions-01",
+				steamId: "76561198000000003",
+				syncedAt: fresh,
+			},
+			{
+				map: "mvm_coaltown",
+				mode: "rift",
+				serverId: "stale-01",
+				steamId: "76561198000000004",
+				syncedAt: stale,
+			},
+		]);
+
+		const response = await request("/api/renown/activity");
+		expect(response.status).toBe(200);
+		const data = activityResponseSchema.parse(await response.json());
+
+		expect(data.servers.map((server) => server.id)).toEqual([
+			"missions-01",
+			"expeditions-01",
+		]);
+		const missionSession = data.servers.find(
+			(server) => server.id === "missions-01"
+		);
+		expect(missionSession).toMatchObject({
+			mapId: "mvm_rottenburg",
+			maxPlayers: 10,
+			mode: "rift",
+			players: 2,
+			status: "live",
+		});
+		expect(missionSession?.members).toHaveLength(2);
+		expect(data.servers.some((server) => server.id === "stale-01")).toBe(false);
+	});
+
+	test("stores a server heartbeat and exposes its live operation state", async () => {
+		const syncedAt = new Date().toISOString();
+		const heartbeat = {
+			connectAddress: "expeditions.example.test:27015",
+			label: "Expeditions · Chicago",
+			map: "mvm_ghost_town",
+			maxPlayers: 10,
+			missionId: "caliginous-caper",
+			mode: "expedition",
+			players: 3,
+			sequence: 1,
+			serverId: "teufort-01",
+			status: "live",
+			syncedAt,
+		};
+		const accepted = await postJson("/api/renown/server-heartbeat", heartbeat, {
+			authorization: `Bearer ${syncToken}`,
+		});
+		expect(accepted.status).toBe(202);
+
+		const activityResponse = await request("/api/renown/activity");
+		const activity = activityResponseSchema.parse(
+			await activityResponse.json()
+		);
+		expect(activity.servers).toHaveLength(1);
+		expect(activity.servers[0]).toMatchObject({
+			connectAddress: heartbeat.connectAddress,
+			label: heartbeat.label,
+			mapId: heartbeat.map,
+			maxPlayers: heartbeat.maxPlayers,
+			mission: heartbeat.missionId,
+			mode: heartbeat.mode,
+			players: heartbeat.players,
+			status: heartbeat.status,
+		});
+
+		const stale = await postJson(
+			"/api/renown/server-heartbeat",
+			{ ...heartbeat, sequence: 1 },
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(stale.status).toBe(409);
+	});
+
+	test("serves the public playlist schedule", async () => {
+		const response = await request("/api/renown/playlists");
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toContain("public");
+		const data = (await response.json()) as {
+			modifiers: { id: string }[];
+			playlists: {
+				current: { endsAt: string; entries: { mapId: string }[] };
+				next: { startsAt: string };
+				playlist: { id: string };
+			}[];
+		};
+		expect(data.playlists.map((state) => state.playlist.id)).toEqual([
+			"missions",
+			"expeditions",
+			"blitz",
+			"elite",
+			"raid",
+			"escort",
+			"invasion",
+			"gauntlet",
+		]);
+		for (const state of data.playlists) {
+			expect(state.current.entries.length).toBeGreaterThan(0);
+			expect(state.next.startsAt).toBe(state.current.endsAt);
+		}
+		expect(data.modifiers.length).toBeGreaterThan(0);
+	});
+});

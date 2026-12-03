@@ -1,0 +1,73 @@
+/* ---------- Notices: invites on any screen ---------- */
+
+.pt-notices {
+	display: grid;
+	gap: 8px;
+	margin-bottom: -20px;
+}
+
+.pt-notices ul {
+	display: grid;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pt-notice {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	align-items: center;
+	padding: 10px 14px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-left: 8px solid var(--rn-blu);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+	animation: pt-notice-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes pt-notice-in {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+
+.pt-notice__text {
+	display: grid;
+	flex: 1 1 200px;
+	gap: 3px;
+	min-width: 0;
+}
+
+.pt-notice__text b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.pt-notice__text small {
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.pt-notice__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pt-quiet {
+	margin: 0;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.pt-notices .pt-quiet {
+	color: var(--rn-muted);
+}

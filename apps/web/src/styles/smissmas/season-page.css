@@ -1,0 +1,127 @@
+/* ---------- The Season 0 page ---------- */
+
+.s0-hero__markwrap {
+	position: relative;
+	display: inline-block;
+	line-height: 0;
+}
+
+.s0-hero__hat {
+	position: absolute;
+	top: -16%;
+	left: 44%;
+	width: 50%;
+	height: auto;
+	filter: drop-shadow(0 5px 0 rgba(12, 10, 9, 0.55));
+	rotate: 16deg;
+}
+
+/* Lights along the top of the painting, snow along its foot. */
+html[data-season="winter"] .s0-hero::before {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 40px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-lights-a) 0 0 / 154px 40px repeat-x;
+	filter: var(--rn-lift-soft);
+	animation: xm-twinkle 1.4s steps(1) infinite;
+}
+
+.xm-part {
+	display: grid;
+	gap: 26px;
+	padding: 34px clamp(16px, 3vw, 34px) 30px;
+	scroll-margin-top: 20px;
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 255, 255, 0.025) 0 2px,
+			#0000 2px 9px
+		),
+		linear-gradient(var(--xm-green-dark), #1d2b0f);
+	border-top: 6px solid var(--xm-red);
+	border-radius: 12px;
+	box-shadow: 0 5px 0 #0c0a09;
+}
+
+.xm-part__head {
+	display: grid;
+	gap: 8px;
+	justify-items: center;
+	text-align: center;
+}
+
+.xm-part__hat {
+	width: 70px;
+	height: 70px;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45));
+	rotate: -8deg;
+}
+
+.xm-part__head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(34px, 5vw, 60px);
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--xm-snow);
+	text-transform: uppercase;
+	text-shadow: 3px 4px 0 #0c0a09;
+}
+
+.xm-part__head > p:last-child {
+	max-width: 62ch;
+	margin: 0;
+	font-family: var(--s0-text, inherit);
+	font-size: 16px;
+	line-height: 1.55;
+	color: #e6dcc0;
+}
+
+.xm-part__medals,
+.xm-part__rewards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+	gap: 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.xm-part__medals li,
+.xm-part__rewards li {
+	display: grid;
+	gap: 4px;
+	align-content: start;
+	justify-items: center;
+	padding: 12px 10px 14px;
+	color: var(--rn-ink);
+	text-align: center;
+	background: linear-gradient(#f3e9cf, #e0d5b8);
+	border-radius: 8px;
+	box-shadow: var(--rn-drop-3-45);
+}
+
+.xm-part__medals .rn-medal,
+.xm-part__rewards svg {
+	width: 72px;
+	height: 72px;
+}
+
+.xm-part__medals b,
+.xm-part__rewards b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.xm-part__medals small,
+.xm-part__rewards small {
+	font-size: 12.5px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}

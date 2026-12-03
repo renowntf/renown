@@ -1,0 +1,183 @@
+/* ---------- squad loot ---------- */
+
+.db-squad {
+	padding: 0 26px;
+}
+
+.db-rows {
+	display: grid;
+	gap: 6px;
+	padding: 10px;
+	margin: 0;
+	list-style: none;
+	background: var(--db-well-deep);
+	border-radius: 6px;
+	box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.db-merc {
+	display: grid;
+	grid-template-columns: 230px minmax(0, 1fr) 120px;
+	gap: 16px;
+	align-items: center;
+	padding: 10px 14px;
+	color: var(--rn-cream);
+	background: var(--db-well);
+	border-left: 5px solid transparent;
+	border-radius: var(--rn-r-control);
+	opacity: 0.4;
+	transition:
+		opacity 220ms ease,
+		background-color 220ms ease;
+}
+
+.db-merc[data-shown="true"] {
+	opacity: 1;
+}
+
+.db-merc[data-you="true"] {
+	background:
+		linear-gradient(90deg, rgba(184, 56, 59, 0.28), transparent 60%),
+		var(--db-well);
+	border-left-color: var(--rn-red);
+}
+
+.db-merc__who {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	min-width: 0;
+}
+
+.db-merc__face {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	overflow: visible;
+	background: #3a2f28;
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+}
+
+.db-merc__face > img:first-child {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: var(--rn-r-control);
+}
+
+.db-merc__face b {
+	font-family: var(--rn-display);
+	font-size: 28px;
+}
+
+.db-merc__class {
+	position: absolute;
+	right: -6px;
+	bottom: -6px;
+	padding: 2px;
+	background: var(--db-well-deep);
+	border-radius: 50%;
+}
+
+.db-merc__name {
+	display: grid;
+	gap: 3px;
+	min-width: 0;
+}
+
+.db-merc__name b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.db-merc[data-you="true"] .db-merc__name b {
+	color: #ff8f80;
+}
+
+.db-merc__name small {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.db-merc__name em {
+	padding: 2px 6px 0;
+	font-style: normal;
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+	border-radius: var(--rn-r-label);
+}
+
+.db-merc__loot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding: 0 0 16px;
+	margin: 0;
+	list-style: none;
+}
+
+.db-drop {
+	--quality: var(--q-normal);
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 72px;
+	height: 72px;
+	background: #2c251f;
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+
+.db-drop.is-blank {
+	background: transparent;
+	border-color: rgba(235, 226, 202, 0.08);
+	border-style: dashed;
+	box-shadow: none;
+}
+
+.db-drop[data-open="true"] {
+	background:
+		radial-gradient(
+			circle at 50% 45%,
+			color-mix(in srgb, var(--quality) 38%, transparent),
+			transparent 70%
+		),
+		#2c251f;
+	border-color: var(--quality);
+}
+
+/* The closed crate in each slot is UnboxMiniCrate: styles/unbox.css. */
+
+.db-drop__item {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+}
+
+.db-drop__item img {
+	width: 54px;
+	height: 54px;
+	object-fit: contain;
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.5));
+}

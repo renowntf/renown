@@ -1,0 +1,166 @@
+/* A site this playlist runs on: a photo pinned to the map. */
+.fm-pin {
+	--tilt: -3deg;
+
+	z-index: 2;
+	display: grid;
+	width: clamp(64px, 12.6cqw, 132px);
+	padding: 4px 4px 3px;
+	color: var(--rn-ink);
+	cursor: pointer;
+	background: #fbf4df;
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 4px 0 rgba(42, 30, 14, 0.45);
+	transform: translate(-50%, -56%) rotate(var(--tilt));
+	transition:
+		transform 180ms cubic-bezier(0.3, 1.5, 0.5, 1),
+		box-shadow 180ms;
+	animation: fm-pin-in 320ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+.fm-pin:nth-child(2n) {
+	--tilt: 2.5deg;
+
+	animation-delay: 60ms;
+}
+
+.fm-pin:nth-child(3n) {
+	--tilt: -1.5deg;
+
+	animation-delay: 120ms;
+}
+
+@keyframes fm-pin-in {
+	from {
+		opacity: 0;
+		transform: translate(-50%, -90%) rotate(var(--tilt)) scale(1.25);
+	}
+}
+
+/* The pushpin */
+.fm-pin::before {
+	position: absolute;
+	top: -7px;
+	left: 50%;
+	z-index: 1;
+	width: 14px;
+	height: 14px;
+	margin-left: -7px;
+	content: "";
+	background: var(--rn-red);
+	border-radius: 50%;
+	box-shadow:
+		inset -2px -3px 0 rgba(0, 0, 0, 0.25),
+		0 3px 0 rgba(42, 30, 14, 0.4);
+}
+
+.fm-pin__photo {
+	position: relative;
+	display: block;
+	aspect-ratio: 16 / 10;
+	overflow: hidden;
+	background: var(--rn-ink);
+}
+
+.fm-pin__photo img {
+	object-fit: cover;
+}
+
+.fm-pin__name {
+	display: block;
+	padding: 5px 1px 1px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: clamp(11px, 1.42cqw, 16px);
+	line-height: 1;
+	text-align: center;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.fm-pin__live {
+	position: absolute;
+	top: -11px;
+	right: -14px;
+	z-index: 2;
+	transform: rotate(7deg);
+}
+
+.fm-pin:hover {
+	z-index: 4;
+	transform: translate(-50%, -60%) rotate(0deg) scale(1.07);
+}
+
+.fm-pin.is-on {
+	z-index: 3;
+	color: #fff3e2;
+	background: var(--rn-red);
+	box-shadow: 0 7px 0 rgba(42, 30, 14, 0.5);
+	transform: translate(-50%, -60%) rotate(0deg) scale(1.18);
+}
+
+.fm-pin.is-on::before {
+	background: #fff3e2;
+}
+
+/* A site this playlist is not on right now: its name on a paper label. */
+.fm-quiet {
+	z-index: 1;
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+	pointer-events: none;
+	transform: translate(-50%, 14px);
+}
+
+.fm-quiet__name {
+	padding: 4px 7px 2px;
+	font-family: var(--rn-label);
+	font-size: clamp(13px, 1.5cqw, 16px);
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: #f6ead0;
+	box-shadow:
+		inset 0 0 0 1px rgba(42, 33, 27, 0.5),
+		2px 3px 0 rgba(42, 30, 14, 0.4);
+	rotate: -1.5deg;
+}
+
+.fm-quiet:nth-child(2n) .fm-quiet__name {
+	rotate: 1.2deg;
+}
+
+.fm-quiet__coins {
+	display: flex;
+	gap: 3px;
+	pointer-events: auto;
+}
+
+.fm-quiet .rn-coin {
+	width: 24px;
+	height: 24px;
+	box-shadow:
+		inset 0 0 0 2px var(--rn-coin-ring),
+		0 2px 0 rgba(42, 30, 14, 0.4);
+}
+
+.fm-quiet__next {
+	padding: 4px 6px 2px;
+	font-size: 14px;
+}
+
+/* The robot stands on the east edge and breaks out of the frame. */
+.rn-app img.fm__robot {
+	position: absolute;
+	right: -5%;
+	bottom: -7%;
+	z-index: 3;
+	width: auto;
+	height: 54%;
+	pointer-events: none;
+	filter: drop-shadow(6px 7px 0 rgba(42, 30, 14, 0.38));
+}

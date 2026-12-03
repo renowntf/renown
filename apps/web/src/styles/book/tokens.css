@@ -1,0 +1,238 @@
+/* ---------- Tokens: a column for each class and slot, a row for each tier ---------- */
+
+.cb-columns {
+	display: grid;
+	grid-template-columns: repeat(9, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.cb-column {
+	display: grid;
+	gap: 10px;
+	align-content: start;
+	min-width: 0;
+}
+
+.cb-column__head {
+	display: grid;
+	gap: 5px;
+	justify-items: center;
+	padding-bottom: 2px;
+}
+
+.rn-app .cb-column__head img {
+	width: 50px;
+	height: 50px;
+	margin: -6px 0;
+	object-fit: contain;
+}
+
+.cb-column__head b {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.cb-column .cb-mount {
+	--art-size: 82%;
+}
+
+/* A burning token's art is fire around a smaller coin: it gets the room. */
+.rn-app .cb-column .cb-mount :is(img, svg) {
+	width: var(--art-size);
+}
+
+.rn-app .cb-column .cb-mount.is-missing :is(img, svg) {
+	width: 64%;
+	margin-bottom: 16%;
+}
+
+.cb-column .cb-mount.is-got .cb-mount__card::after {
+	background-size: 18px 18px;
+}
+
+/* A token past Freelance sits in a forge pocket: a dark card lit from below
+   by its own fire, hotter each tier. Every token you hold catches a glint
+   across its metal when pointed at; an Elite one glints on its own. */
+@property --heat {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
+
+.cb-mount[data-tier="mercenary"] {
+	--heat: 0.2;
+}
+
+.cb-mount[data-tier="commando"] {
+	--heat: 0.34;
+}
+
+.cb-mount[data-tier="elite"] {
+	--heat: 0.5;
+}
+
+.cb-mount.is-got:is(
+		[data-tier="mercenary"],
+		[data-tier="commando"],
+		[data-tier="elite"]
+	)
+	.cb-mount__card {
+	--art-size: 98%;
+
+	background:
+		radial-gradient(
+			62% 58% at 50% 60%,
+			rgb(255 150 50 / var(--heat)),
+			rgb(255 90 20 / 0) 100%
+		),
+		linear-gradient(#3d2c22, #1b1310);
+}
+
+.cb-mount.is-got[data-tier] .cb-mount__card::before {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(
+			112deg,
+			#0000 38%,
+			rgb(255 255 255 / 0.7) 48%,
+			rgb(255 246 220 / 0.9) 50%,
+			#0000 60%
+		)
+		150% 0 / 320% 100% no-repeat;
+	mix-blend-mode: soft-light;
+	opacity: 0;
+	mask: var(--art) center / var(--art-size) no-repeat;
+	/* Moves with the token when it hops on hover (mounts.css). */
+	transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.cb-mount.is-got[data-tier="elite"] .cb-mount__card {
+	animation: cb-forge 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes cb-forge {
+	to {
+		--heat: 0.68;
+	}
+}
+
+@keyframes cb-glint {
+	from {
+		background-position: 150% 0;
+		opacity: 1;
+	}
+
+	to {
+		background-position: -50% 0;
+		opacity: 1;
+	}
+}
+
+@keyframes cb-glint-rest {
+	0%,
+	62% {
+		background-position: 150% 0;
+		opacity: 1;
+	}
+
+	100% {
+		background-position: -50% 0;
+		opacity: 1;
+	}
+}
+
+.cb-mount.is-got[data-tier="elite"] .cb-mount__card::before {
+	animation: cb-glint-rest 4.2s ease-in-out infinite;
+}
+
+@media (hover: hover) {
+	.cb-mount.is-got[data-tier]:hover .cb-mount__card::before {
+		transform: translateY(-4px) rotate(-6deg) scale(1.12);
+		animation: cb-glint 0.7s ease-out;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cb-mount.is-got[data-tier] .cb-mount__card,
+	.cb-mount.is-got[data-tier] .cb-mount__card::before {
+		animation: none;
+	}
+}
+
+/* The key to the tiers, in the room beside the weapon tokens. */
+.cb-key {
+	grid-column: 5 / -1;
+	align-self: end;
+	padding: 16px 18px 14px;
+	border: 2px solid rgba(42, 39, 37, 0.2);
+	border-radius: 9px;
+}
+
+.cb-key h4 {
+	margin: 0 0 10px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.cb-key ul {
+	display: grid;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cb-key li {
+	display: grid;
+	grid-template-columns: 138px minmax(0, 1fr);
+	gap: 10px;
+	align-items: baseline;
+}
+
+.cb-key b {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.cb-key b::before {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	content: "";
+	background: var(--tone);
+	border-radius: 50%;
+	box-shadow: 0 2px 0 rgba(42, 39, 37, 0.3);
+}
+
+.cb-key span,
+.cb-key p {
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.cb-key p {
+	padding-top: 10px;
+	margin: 10px 0 0;
+	border-top: 2px solid rgba(42, 39, 37, 0.14);
+}

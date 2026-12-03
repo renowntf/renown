@@ -1,0 +1,127 @@
+/* ---------- Public page ---------- */
+
+.wm-shelf {
+	margin-top: 8px;
+	margin-bottom: 28px;
+}
+
+.wm-plaques {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 0;
+	margin: 0 0 14px;
+	list-style: none;
+}
+
+.wm-plaques li {
+	padding: 6px 12px 4px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-foil-gold);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop-3-45);
+}
+
+/* The board hugs its cells, like a backpack page. */
+.wm-shelf__grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	width: fit-content;
+	max-width: 100%;
+	padding: 12px;
+	margin: 0;
+	list-style: none;
+	background: var(--rn-fill-timber);
+	background-origin: border-box;
+	border: 3px solid transparent;
+	border-radius: 8px;
+	box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+}
+
+.wm-item {
+	display: grid;
+	gap: 6px;
+	align-content: start;
+	justify-items: center;
+	width: 184px;
+	padding: 8px 8px 10px;
+	text-align: center;
+	background: linear-gradient(
+		color-mix(in srgb, var(--rn-panel) 92%, var(--rn-cream)),
+		var(--rn-panel)
+	);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	box-shadow: var(--rn-drop-3-40);
+}
+
+.wm-item .wm-name {
+	font-size: 15px;
+	text-wrap: balance;
+}
+
+.wm-item__rank {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.wm-item .wm-title {
+	justify-self: center;
+	font-size: 13px;
+}
+
+@media (max-width: 680px) {
+	.wm-panel {
+		padding: 14px 12px 14px;
+	}
+
+	.wm-slots {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wm-qm {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.wm-icon {
+		width: 64px;
+		height: 52px;
+	}
+
+	.wm-row__face {
+		gap: 10px;
+		padding: 8px;
+	}
+
+	.wm-name {
+		font-size: 16px;
+	}
+
+	.wm-shelf__grid {
+		gap: 8px;
+		width: auto;
+		padding: 8px;
+	}
+
+	.wm-item {
+		width: calc(50% - 4px);
+	}
+
+	.wm-picks__label {
+		display: none;
+	}
+
+	.wm-picks button {
+		padding-right: 8px;
+	}
+}

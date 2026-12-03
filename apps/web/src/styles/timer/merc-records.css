@@ -1,0 +1,158 @@
+/* ---------- A merc's records ---------- */
+
+.rc-dossier {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	gap: 28px 48px;
+	align-items: center;
+}
+
+.rc-dossier__who h2 {
+	margin: 8px 0 12px;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 5vw, 66px);
+	font-weight: 400;
+	line-height: 0.9;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+	text-shadow: 3px 4px 0 #17100c;
+}
+
+.rc-dossier__who .rc-tier {
+	padding: 6px 10px 4px;
+	font-size: 18px;
+}
+
+.rc-dossier__line {
+	margin: 14px 0 0;
+	font-size: 13px;
+	color: var(--rn-muted);
+}
+
+.rc-dossier__ranks {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+}
+
+.rc-standing {
+	display: grid;
+	gap: 10px;
+	align-content: start;
+	justify-items: start;
+}
+
+.rc-standing__label {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.rc-standing__place {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 48px;
+	line-height: 0.9;
+	text-transform: uppercase;
+}
+
+.rc-standing__place small {
+	margin-left: 8px;
+	font-size: 20px;
+	color: var(--rn-muted);
+}
+
+.rc-standing dl {
+	display: grid;
+	grid-template-columns: repeat(3, auto);
+	gap: 4px 20px;
+	margin: 4px 0 0;
+}
+
+.rc-standing dt {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.rc-standing dd {
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.rc-standing__none {
+	margin: 6px 0 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.rc-pb {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 140px 120px 150px;
+	column-gap: 18px;
+	align-items: center;
+}
+
+.rc-pb__title {
+	text-decoration: none;
+}
+
+.rc-pb__title:hover {
+	text-decoration: underline;
+}
+
+.rc-pb .rn-row__name small {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	margin-top: 6px;
+	white-space: nowrap;
+}
+
+.rc-pb__cell {
+	display: grid;
+	gap: 3px;
+	justify-items: end;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	line-height: 1;
+	text-align: right;
+}
+
+.rc-pb__cell > small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rc-pb__cell a {
+	text-decoration: none;
+}
+
+.rc-pb__cell a:hover {
+	text-decoration: underline;
+}
+
+.rc-pb__cell .rc-delta {
+	font-family: var(--rn-label);
+	font-size: 15px;
+}
+
+.rc-pb__none {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}

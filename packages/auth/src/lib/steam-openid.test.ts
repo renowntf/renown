@@ -17,7 +17,11 @@ const { betterAuth } = await import("better-auth");
 const { memoryAdapter } = await import("better-auth/adapters/memory");
 const { steamOpenId } = await import("./steam-openid");
 
-const database = {
+// The memory adapter's tables; rows are whatever Better Auth writes.
+const database: Record<
+	"account" | "session" | "user" | "verification",
+	Record<string, unknown>[]
+> = {
 	account: [],
 	session: [],
 	user: [],

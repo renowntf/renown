@@ -1,0 +1,101 @@
+/* ==========================================================================
+ * Fumadocs: sidebar, page, TOC, search, and the MDX parts
+ * ========================================================================== */
+
+/* ---------- Sidebar: the dark timber column ---------- */
+
+#nd-sidebar > div,
+#nd-sidebar-mobile {
+	background: var(--rn-stripes), #1b1715;
+	border-color: #0c0a09;
+	border-inline-end-width: 2px;
+}
+
+#nd-sidebar-mobile {
+	border-inline-start: 3px solid #0c0a09;
+	box-shadow: none;
+}
+
+/* The section title at the top of the sidebar ("Field manual"). */
+.rn-nav-title {
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.rn-nav-title i {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	background: var(--rn-red);
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Page links in TF2 Secondary, the main site's label face. */
+#nd-sidebar a[data-active],
+#nd-sidebar-mobile a[data-active],
+#nd-sidebar button[data-active],
+#nd-sidebar-mobile button[data-active] {
+	padding: 8px 10px 6px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.15;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	border-radius: 2px;
+}
+
+#nd-sidebar a[data-active]:hover,
+#nd-sidebar-mobile a[data-active]:hover {
+	color: var(--rn-cream);
+	background: rgba(235, 226, 202, 0.07);
+}
+
+/* The page you are on is the RED plate, like a selected row on renown.tf. */
+#nd-sidebar a[data-active="true"],
+#nd-sidebar-mobile a[data-active="true"] {
+	color: #fff3e2;
+	text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+	background: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.18),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+#nd-sidebar a[data-active="true"]:hover,
+#nd-sidebar-mobile a[data-active="true"]:hover {
+	color: #fff3e2;
+	background: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+}
+
+#nd-sidebar a[data-active="true"]::before,
+#nd-sidebar-mobile a[data-active="true"]::before {
+	display: none;
+}
+
+/* Folder and separator headings: the orange label over a heading. */
+#nd-sidebar p,
+#nd-sidebar-mobile p {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+/* ---------- Phone bar (Fumadocs' own, under the site header) ---------- */
+
+#nd-subnav {
+	background: var(--rn-stripes), #1b1715;
+	border-bottom: 3px solid #0c0a09;
+	backdrop-filter: none;
+}
+
+#nd-subnav button {
+	color: var(--rn-cream);
+}

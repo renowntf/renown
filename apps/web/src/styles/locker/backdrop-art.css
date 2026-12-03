@@ -1,0 +1,112 @@
+/* An avatar background: the plate itself (cosmetics.css, .cos-bd) with a
+   small framed avatar in front, so it reads as "behind your picture". */
+.lk-art--backdrop {
+	--s: 34px;
+}
+
+.lk-art--backdrop .cos-bd {
+	grid-area: 1 / 1;
+	width: 48px;
+	height: 48px;
+	filter: var(--rn-lift-2);
+}
+
+.lk-art--backdrop .cos-bd[data-look$="-rays"] {
+	width: 58px;
+	height: 58px;
+}
+
+.lk-art--backdrop .cos-bd[data-look="australium"] {
+	width: 42px;
+	height: 42px;
+}
+
+.lk-art--backdrop i {
+	position: relative;
+	grid-area: 1 / 1;
+	width: 30px;
+	height: 30px;
+	background:
+		radial-gradient(circle at 50% 38%, #b9a98f 0 5px, transparent 5.5px),
+		radial-gradient(ellipse at 50% 108%, #b9a98f 0 11px, transparent 11.5px),
+		#2a2420;
+	border: 3px solid var(--rn-tan);
+	border-radius: 5px;
+	box-shadow:
+		0 0 0 2px #14100d,
+		0 2px 0 2px rgba(0, 0, 0, 0.4);
+}
+
+.lk-art--banner span {
+	width: 60px;
+	height: 34px;
+	background:
+		linear-gradient(transparent 60%, rgba(0, 0, 0, 0.35)),
+		linear-gradient(160deg, #8b6a4a, #4c3d30);
+	border: 3px solid var(--rn-paper);
+	box-shadow: 0 0 0 2px #14100d;
+}
+
+.lk-art--card {
+	gap: 3px;
+	align-content: center;
+	width: 44px;
+	height: 58px;
+	margin: 3px auto 0;
+	background: var(--rn-paper-low);
+	border: 2px solid #14100d;
+	border-radius: 3px;
+}
+
+.lk-art--card span {
+	width: 28px;
+	height: 4px;
+	background: var(--rn-tan-dark);
+	border-radius: 2px;
+}
+
+.lk-art--card span:first-child {
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+}
+
+.lk-art--tag span {
+	max-width: 62px;
+	padding: 6px 8px 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-paper);
+	border: 2px solid #14100d;
+	border-radius: 2px 10px 10px 2px;
+	box-shadow: var(--rn-bevel);
+}
+
+.lk-art--sound svg {
+	width: 46px;
+	height: 46px;
+	fill: var(--rn-tan);
+	stroke: #14100d;
+	stroke-width: 2;
+}
+
+.lk-art--sound .lk-art__wave {
+	fill: none;
+	stroke: var(--rn-tan);
+	stroke-width: 3;
+	stroke-linecap: round;
+}
+
+.lk-art__pose {
+	width: 40px;
+	height: 54px;
+	fill: var(--rn-tan);
+	stroke: #14100d;
+	stroke-width: 1.5;
+}

@@ -1,0 +1,19 @@
+/* ---------- Shake ---------- */
+
+.ub[data-phase="shake"] .ub-crate__box {
+	animation: ub-shake 900ms ease-in both;
+}
+
+.ub[data-phase="shake"][data-rare="true"] .ub-crate__box {
+	animation: ub-shake-big 1600ms ease-in both;
+}
+
+/* Something good inside: the stage trembles as the crate fights the lock. */
+.ub[data-phase="shake"][data-rare="true"] .ub-stage {
+	animation: ub-tremor 1600ms linear both;
+}
+
+/* Waiting on the server: it keeps rattling. */
+.ub[data-phase="hold"] .ub-crate__box {
+	animation: ub-rattle 560ms ease-in-out infinite;
+}

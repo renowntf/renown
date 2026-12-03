@@ -11,14 +11,8 @@
 
 import { useEffect } from "react";
 
-import {
-	isSoundId,
-	playSound,
-	type SoundId,
-	setSoundMuted,
-	unlockSound,
-	useSoundSettings,
-} from "./sound";
+import { isSoundId, playSound, type SoundId, unlockSound } from "./sound";
+import { setSoundMuted, useSoundSettings } from "./sound-settings";
 
 const CONTROLS =
 	'button, a[href], [role="tab"], [role="button"], summary, select, [data-sound], [data-sound-hover]';

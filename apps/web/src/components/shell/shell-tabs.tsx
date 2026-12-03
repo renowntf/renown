@@ -1,0 +1,244 @@
+"use client";
+
+// The main menu: the tabs in the top bar, and on a phone the bar under the
+// thumb. Both show the same counts: open contracts, trades waiting, and the
+// dot while you are in a match.
+
+import { useEffect, useRef, useState } from "react";
+
+import { ContractsTally } from "../portal/contract-rotation-board";
+import { Glyph } from "../portal/shared";
+import { type PortalTab, TABS } from "./tabs";
+
+export { type PortalTab, TABS } from "./tabs";
+
+/** The phone tab bar: five slots under the thumb, Play raised in the
+ * middle with two on each side. Items and Stats each hold two screens and
+ * open a small menu: Items and Store, Stats and Records. */
+interface DockSlot {
+	/** The first tab is the one the slot shows when none of its tabs is open. */
+	tabs: readonly PortalTab[];
+}
+
+const DOCK_SLOTS: readonly DockSlot[] = [
+	{ tabs: ["loadout"] },
+	{ tabs: ["inventory", "shop"] },
+	{ tabs: ["portal"] },
+	{ tabs: ["contracts"] },
+	{ tabs: ["stats", "records"] },
+];
+
+function tabEntry(id: PortalTab) {
+	const entry = TABS.find((candidate) => candidate.id === id);
+	if (!entry) {
+		throw new Error(`No tab ${id}`);
+	}
+	return entry;
+}
+
+export interface TabCounts {
+	authenticated: boolean;
+	/** True while the signed-in player is in a match. */
+	live: boolean;
+	openContracts: number;
+	tradesWaiting: number;
+}
+
+interface TabsProps extends TabCounts {
+	onOpen: (tab: PortalTab) => void;
+	tab: PortalTab;
+}
+
+/** The tabs in the top bar. */
+export function MainTabs({
+	authenticated,
+	live,
+	onOpen,
+	openContracts,
+	tab,
+	tradesWaiting,
+}: TabsProps) {
+	const nav = useRef<HTMLElement>(null);
+	// If the row is ever wider than the bar, the tab you are on stays in view.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
+	useEffect(() => {
+		const row = nav.current;
+		const here = row?.querySelector<HTMLElement>('[aria-current="page"]');
+		if (!(row && here) || row.scrollWidth <= row.clientWidth) {
+			return;
+		}
+		const offset =
+			here.getBoundingClientRect().left - row.getBoundingClientRect().left;
+		const left =
+			row.scrollLeft + offset - (row.clientWidth - here.offsetWidth) / 2;
+		row.scrollTo({ left: Math.max(0, left) });
+	}, [tab]);
+	return (
+		<nav aria-label="Main" className="rn-tabs" ref={nav}>
+			{/* The row sizes itself to the room the bar has left (shell.css). */}
+			<div className="rn-tabs__row">
+				{/* The keys that step through the menu, like a pad's bumpers. */}
+				{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a kbd key cap is never focusable; it only shows the shortcut */}
+				<kbd aria-hidden="true" className="rn-key">
+					Q
+				</kbd>
+				{TABS.map((entry) => (
+					<button
+						aria-current={entry.id === tab ? "page" : undefined}
+						data-testid={`tab-${entry.id}`}
+						key={entry.id}
+						onClick={() => onOpen(entry.id)}
+						type="button"
+					>
+						{/* Shown in place of the word when the bar is short of room. */}
+						<span className="rn-tabs__icon">
+							<Glyph name={entry.glyph} />
+						</span>
+						<span className="rn-tabs__label">{entry.label}</span>
+						{entry.id === "portal" && live ? (
+							<span className="lv-dot" role="img" aria-label="In a match" />
+						) : null}
+						{entry.id === "contracts" ? (
+							<ContractsTally authenticated={authenticated} />
+						) : null}
+						{entry.id === "contracts" && openContracts > 0 ? (
+							<span className="rn-count">{openContracts}</span>
+						) : null}
+						{entry.id === "inventory" && tradesWaiting > 0 ? (
+							<span className="rn-count">{tradesWaiting}</span>
+						) : null}
+					</button>
+				))}
+				{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a kbd key cap is never focusable; it only shows the shortcut */}
+				<kbd aria-hidden="true" className="rn-key">
+					E
+				</kbd>
+			</div>
+		</nav>
+	);
+}
+
+/** The phone's tab bar. */
+export function Dock({
+	authenticated,
+	onOpen,
+	openContracts,
+	tab,
+	tradesWaiting,
+}: TabsProps) {
+	// The open menu: the index of its slot, or null.
+	const [dockMenu, setDockMenu] = useState<number | null>(null);
+	// A new screen, however it was reached, closes the menu.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
+	useEffect(() => {
+		setDockMenu(null);
+	}, [tab]);
+	return (
+		<>
+			{dockMenu === null ? null : (
+				<button
+					aria-label="Close the menu"
+					className="rn-dock__scrim"
+					onClick={() => setDockMenu(null)}
+					type="button"
+				/>
+			)}
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape closes the dock menu; the keys come from the buttons inside */}
+			<nav
+				aria-label="Main"
+				className="rn-dock"
+				onKeyDown={(event) => {
+					if (event.key === "Escape") {
+						setDockMenu(null);
+					}
+				}}
+			>
+				{DOCK_SLOTS.map((slot, index) => {
+					const shown = tabEntry(
+						slot.tabs.find((id) => id === tab) ?? slot.tabs[0]
+					);
+					const here = slot.tabs.includes(tab);
+					const isPlay = shown.id === "portal";
+					const isMenu = slot.tabs.length > 1;
+					const count = (id: PortalTab) =>
+						id === "contracts"
+							? openContracts
+							: id === "inventory"
+								? tradesWaiting
+								: 0;
+					const slotCount = slot.tabs.reduce((sum, id) => sum + count(id), 0);
+					return (
+						<button
+							aria-current={here ? "page" : undefined}
+							aria-expanded={isMenu ? dockMenu === index : undefined}
+							aria-haspopup={isMenu ? "menu" : undefined}
+							className={isPlay ? "rn-dock__play" : undefined}
+							data-testid={`dock-${slot.tabs[0]}`}
+							key={slot.tabs[0]}
+							onClick={() => {
+								if (isMenu) {
+									setDockMenu(dockMenu === index ? null : index);
+									return;
+								}
+								setDockMenu(null);
+								onOpen(shown.id);
+							}}
+							type="button"
+						>
+							<span className="rn-dock__icon">
+								{/* Play's icon is the bolt, on a RED coin. */}
+								<Glyph name={isPlay ? "bolt" : shown.glyph} />
+								{slot.tabs.includes("contracts") ? (
+									<ContractsTally authenticated={authenticated} dock />
+								) : null}
+								{slotCount > 0 ? (
+									<span className="rn-count">{slotCount}</span>
+								) : null}
+							</span>
+							<span className="rn-dock__label">{shown.label}</span>
+						</button>
+					);
+				})}
+				{dockMenu === null ? null : (
+					<div
+						aria-label={tabEntry(DOCK_SLOTS[dockMenu].tabs[0]).label}
+						className="rn-dock__menu"
+						data-side={dockMenu < 2 ? "left" : "right"}
+						role="menu"
+					>
+						{DOCK_SLOTS[dockMenu].tabs.map((id) => {
+							const entry = tabEntry(id);
+							const count =
+								id === "inventory"
+									? tradesWaiting
+									: id === "contracts"
+										? openContracts
+										: 0;
+							return (
+								<button
+									aria-current={id === tab ? "page" : undefined}
+									data-testid={`dock-menu-${id}`}
+									key={id}
+									onClick={() => {
+										setDockMenu(null);
+										onOpen(id);
+									}}
+									role="menuitem"
+									type="button"
+								>
+									<span className="rn-dock__icon">
+										<Glyph name={entry.glyph} />
+									</span>
+									<span className="rn-dock__item">
+										<b>{entry.label}</b>
+									</span>
+									{count > 0 ? <span className="rn-count">{count}</span> : null}
+								</button>
+							);
+						})}
+					</div>
+				)}
+			</nav>
+		</>
+	);
+}

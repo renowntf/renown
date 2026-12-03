@@ -1,0 +1,293 @@
+/* ==========================================================================
+ * Matchmaking settings (components/portal/matchmaking-settings.tsx and
+ * ping-limit-regions.tsx), after TF2's own panel, on the party sheet
+ * (party.css). Also the lobby's small ping line (ping-limit-line.tsx) and
+ * the queue's "who blocks" note.
+ * ========================================================================== */
+
+.pt-sheet.mm {
+	width: min(560px, calc(100vw - 24px));
+}
+
+.mm-form {
+	display: grid;
+	gap: 12px;
+	padding-bottom: 14px;
+}
+
+/* ---------- Checkboxes, square and dark as in TF2 ---------- */
+
+.mm-check {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	line-height: 1;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.mm-check input {
+	display: grid;
+	flex: none;
+	place-content: center;
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	appearance: none;
+	cursor: inherit;
+	background: var(--rn-panel-deep, #241f1c);
+	border: 2px solid #f4ead4;
+	/* A tick box, not a radio button: only softly rounded. */
+	border-radius: 5px;
+	box-shadow: 0 0 0 2px var(--rn-ink);
+}
+
+.mm-check input::before {
+	width: 13px;
+	height: 7px;
+	content: "";
+	border-bottom: 3px solid #f4ead4;
+	border-left: 3px solid #f4ead4;
+	transform: translateY(-2px) rotate(-45deg) scale(0);
+}
+
+.mm-check input:checked::before {
+	transform: translateY(-2px) rotate(-45deg) scale(1);
+}
+
+.mm-check input:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 3px;
+}
+
+/* Always on in co-op: shown checked and greyed, as TF2 does. */
+.mm-check.is-locked {
+	color: var(--rn-muted);
+	cursor: default;
+}
+
+.mm-check.is-locked input {
+	opacity: 0.5;
+}
+
+.mm-note {
+	margin: -4px 0 0 34px;
+	font-size: 15px;
+	line-height: 1.3;
+	color: var(--rn-ink-soft);
+}
+
+/* ---------- The ping limit and its slider ---------- */
+
+.mm-limit {
+	display: grid;
+	gap: 8px;
+}
+
+.mm-limit__value {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.mm-limit__value small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	text-transform: none;
+}
+
+.mm-slider {
+	position: relative;
+	display: grid;
+	padding: 0 2px;
+}
+
+.mm-slider input {
+	width: 100%;
+	height: 28px;
+	margin: 0;
+	appearance: none;
+	cursor: pointer;
+	background: transparent;
+}
+
+.mm-slider input::-webkit-slider-runnable-track {
+	height: 6px;
+	background: var(--rn-ink);
+	border-radius: 1px;
+}
+
+.mm-slider input::-moz-range-track {
+	height: 6px;
+	background: var(--rn-ink);
+	border-radius: 1px;
+}
+
+.mm-slider input::-webkit-slider-thumb {
+	width: 14px;
+	height: 26px;
+	margin-top: -10px;
+	appearance: none;
+	background: #d9cfb8;
+	border: var(--rn-edge-ink);
+	border-radius: 1px;
+}
+
+.mm-slider input::-moz-range-thumb {
+	width: 12px;
+	height: 24px;
+	background: #d9cfb8;
+	border: var(--rn-edge-ink);
+	border-radius: 1px;
+}
+
+.mm-slider input:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+.mm-slider__ticks {
+	display: flex;
+	justify-content: space-between;
+	height: 8px;
+	padding: 0 7px;
+}
+
+.mm-slider__ticks i {
+	width: 2px;
+	background: var(--rn-ink-soft);
+}
+
+.mm-slider__ends {
+	display: flex;
+	justify-content: space-between;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.mm-limit.is-off .mm-slider {
+	opacity: 0.45;
+}
+
+.mm-limit.is-off .mm-slider input {
+	cursor: default;
+}
+
+/* ---------- Every region, a bar as long as its ping ---------- */
+
+.mm-regions {
+	display: grid;
+	gap: 3px;
+	min-height: 120px;
+	padding: 8px;
+	margin: 0;
+	list-style: none;
+	background: #2f2925;
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+}
+
+.mm-regions li {
+	position: relative;
+	padding: 5px 8px 3px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.1;
+	color: #f0e6cf;
+}
+
+.mm-regions li::before {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: calc(var(--mm-bar) * 100%);
+	min-width: 4px;
+	content: "";
+	background: color-mix(
+		in srgb,
+		#7c9b3a calc((1 - var(--mm-heat)) * 100%),
+		#c98a20
+	);
+}
+
+.mm-regions li span {
+	position: relative;
+}
+
+.mm-regions li.is-out {
+	color: rgba(240, 230, 207, 0.45);
+}
+
+/* A bar means "matchmaking may put you there": a region outside the limit
+ * has none, only its dimmed name and ping. */
+.mm-regions li.is-out::before {
+	display: none;
+}
+
+/* ---------- The lobby's ping line ---------- */
+
+.mm-line {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	align-self: center;
+	justify-content: center;
+	padding: 4px 10px 2px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--rn-r-label);
+}
+
+.mm-line:hover {
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.08);
+}
+
+.mm-line:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+.mm-line .rp-bars {
+	height: 13px;
+}
+
+/* ---------- Who blocks a match ---------- */
+
+.mm-block {
+	padding: 6px 10px 4px;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.3;
+	color: var(--rn-red-dark);
+	text-align: left;
+	background: rgba(184, 56, 59, 0.1);
+	border-left: 4px solid var(--rn-red);
+	border-radius: var(--rn-r-label);
+}
+
+@media (max-width: 520px) {
+	.mm-check {
+		font-size: 18px;
+	}
+
+	.mm-note {
+		margin-left: 0;
+	}
+
+	.mm-regions li {
+		font-size: 14px;
+	}
+}

@@ -1,0 +1,20 @@
+/* ---------- Gifts: birthdays ----------
+ * A gift-wrapped Mann Co. crate (the opening day crate's planks and steel,
+ * tied up in RED ribbon with a paper tag), a cake from above, friends'
+ * birthdays as ordinary rows, and TF2's own party on 24 August with bunting.
+ * Colours are TF2's: team RED and BLU, Australium gold, cake cream. */
+
+/* The sections, in cascade order (one partial each in birthday/). */
+@import "./birthday/gifts.css";
+@import "./birthday/crate.css";
+@import "./birthday/ribbon-and-tag.css";
+@import "./birthday/crate-motion.css";
+@import "./birthday/gift-slots.css";
+@import "./birthday/personnel-form.css";
+@import "./birthday/cake.css";
+@import "./birthday/friends.css";
+@import "./birthday/keepsake.css";
+@import "./birthday/tf2-birthday.css";
+@import "./birthday/play-notice.css";
+@import "./birthday/balloon.css";
+@import "./birthday/phones.css";

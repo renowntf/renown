@@ -1,0 +1,59 @@
+import type {
+	PartyPlaylistId,
+	PlaylistState,
+	ResolvedSelection,
+} from "@renown/game-data";
+import { entryPlaylistId, partyFit } from "@renown/game-data";
+
+// Big Squad: which playlists a party of this size can queue for today. A
+// party of 7 to 10 fits only a window that runs Big Squad (6 seats without
+// it, Blitz never more than 6). The site greys the others out; this is the
+// API's own check, so a party never waits for seats it cannot get.
+
+export type FittedSelection =
+	| {
+			entryIds: readonly string[];
+			ok: true;
+			playlistIds: readonly PartyPlaylistId[];
+	  }
+	| { ok: false; reason: string };
+
+/**
+ * The resolved selection without the playlists the party does not fit
+ * today, or the reason it fits none of them.
+ */
+export function fitSelection(
+	wanted: Pick<ResolvedSelection, "entryIds" | "playlistIds">,
+	states: readonly PlaylistState[],
+	partySize: number
+): FittedSelection {
+	let reason: string | null = null;
+	const playlistIds = wanted.playlistIds.filter((playlistId) => {
+		const state = states.find((entry) => entry.playlist.id === playlistId);
+		if (!state) {
+			return false;
+		}
+		const fit = partyFit(
+			{
+				label: state.playlist.label,
+				maxPlayers: state.playlist.maxPlayers,
+				minPlayers: state.playlist.minPlayers,
+				modifiers: state.current.modifiers,
+			},
+			partySize
+		);
+		reason ??= fit.reason;
+		return fit.ok;
+	});
+	if (playlistIds.length === 0) {
+		return {
+			ok: false,
+			reason: reason ?? "None of the picked missions can be queued now.",
+		};
+	}
+	const entryIds = wanted.entryIds.filter((id) => {
+		const playlistId = entryPlaylistId(id);
+		return playlistId !== undefined && playlistIds.includes(playlistId);
+	});
+	return { entryIds, ok: true, playlistIds };
+}

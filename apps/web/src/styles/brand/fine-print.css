@@ -1,0 +1,70 @@
+/* ---------- Fine print ---------- */
+
+.bk-fine {
+	display: grid;
+	gap: 8px;
+	padding: 20px 22px;
+	background: rgba(255, 236, 200, 0.04);
+	border-radius: var(--rn-r-surface);
+}
+
+.bk-fine p {
+	margin: 0;
+	font-family: var(--bk-text);
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 860px) {
+	.bk-rules {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 520px) {
+	.bk-grid--marks,
+	.bk-grid--badges {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+	}
+
+	.bk-grid--marks .bk-logo__info,
+	.bk-grid--badges .bk-logo__info {
+		padding: 12px 12px 14px;
+	}
+
+	.bk-grid--marks .bk-logo__info p,
+	.bk-grid--badges .bk-logo__info p {
+		font-size: 13px;
+	}
+
+	.bk-donts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.bk-hero__nav a {
+		font-size: 15px;
+	}
+
+	.bk-logo[data-wide="true"] .bk-logo__stage {
+		--bk-pad-x: 8%;
+		--bk-pad-y: 22%;
+		aspect-ratio: 16 / 7;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bk-logo__art,
+	.bk-hero__nav a,
+	.bk-swatch,
+	.bk-swatch__copied {
+		transition: none;
+	}
+
+	.bk-dont:hover .bk-dont__stamp {
+		animation: none;
+	}
+}

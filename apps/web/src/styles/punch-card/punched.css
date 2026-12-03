@@ -1,0 +1,98 @@
+/* ---- A punched day: the hole goes right through the card ---- */
+.pc-grid li[data-state="punched"] {
+	--pc-hole: calc(var(--pc-ring) / 2 - 1px);
+}
+
+.pc-grid li[data-state="punched"][data-shape="round"]::before {
+	-webkit-mask: radial-gradient(
+		circle at 50% var(--pc-y),
+		#0000 var(--pc-hole),
+		#000 calc(var(--pc-hole) + 0.6px)
+	);
+	mask: radial-gradient(
+		circle at 50% var(--pc-y),
+		#0000 var(--pc-hole),
+		#000 calc(var(--pc-hole) + 0.6px)
+	);
+}
+
+.pc-grid li[data-state="punched"][data-shape="star"]::before {
+	-webkit-mask:
+		var(--pc-star) 50% var(--pc-y) / calc(var(--pc-hole) * 2 + 8px)
+		calc(var(--pc-hole) * 2 + 8px) no-repeat,
+		linear-gradient(#000 0 0);
+	mask:
+		var(--pc-star) 50% var(--pc-y) / calc(var(--pc-hole) * 2 + 8px)
+		calc(var(--pc-hole) * 2 + 8px) no-repeat exclude,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+}
+
+/* The die crushes the fibre round the hole a little. */
+.pc-grid li[data-state="punched"][data-shape="round"] .pc-slot {
+	color: #0000;
+	border-color: #0000;
+	box-shadow: 0 0 0 2.5px rgba(120, 82, 36, 0.2);
+}
+
+.pc-grid li[data-state="punched"][data-shape="star"] .pc-slot {
+	color: #0000;
+	background: none;
+}
+
+/* Punched just now: the hole opens under the die and the chad falls out. */
+.pc-grid li[data-fresh] {
+	animation: pc-cut 0.22s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes pc-cut {
+	from {
+		--pc-hole: 0px;
+	}
+}
+
+.pc-chad {
+	position: absolute;
+	top: var(--pc-y);
+	left: 50%;
+	z-index: 4;
+	width: var(--pc-ring);
+	height: var(--pc-ring);
+	margin: calc(var(--pc-ring) / -2) 0 0 calc(var(--pc-ring) / -2);
+	pointer-events: none;
+	background: var(--pc-stock);
+	border-radius: 50%;
+	box-shadow: 0 2px 2px rgba(0, 0, 0, 0.3);
+	animation: pc-chad 0.9s cubic-bezier(0.4, 0, 0.9, 0.6) 0.08s both;
+}
+
+li[data-shape="star"] .pc-chad {
+	width: calc(var(--pc-ring) + 8px);
+	height: calc(var(--pc-ring) + 8px);
+	margin: calc(var(--pc-ring) / -2 - 4px) 0 0 calc(var(--pc-ring) / -2 - 4px);
+	border-radius: 0;
+	-webkit-mask: var(--pc-star) center / 100% 100% no-repeat;
+	mask: var(--pc-star) center / 100% 100% no-repeat;
+}
+
+@keyframes pc-chad {
+	0% {
+		opacity: 1;
+		transform: translate(0, 0) rotate(0) scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(26px, 150px) rotate(320deg) scale(0.8, 0.5);
+	}
+}
+
+/* The whole card jolts as the punch comes down. */
+.pc-card:has(li[data-fresh]) {
+	animation: pc-jolt 0.25s ease-out;
+}
+
+@keyframes pc-jolt {
+	30% {
+		translate: 0 3px;
+	}
+}

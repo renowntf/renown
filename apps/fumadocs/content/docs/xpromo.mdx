@@ -1,0 +1,41 @@
+---
+title: Cross-promotion
+description: The Renown x Alchemy tentpole calendar, the endpoints that serve it, and how promo clicks are counted.
+---
+
+Renown promotes Alchemy (hosted TF2 servers) and Alchemy promotes Renown. Both sides read one calendar of tentpoles: dated moments such as Smissmas, a season start or a launch day, when the promo gets louder.
+
+## The calendar
+
+The calendar lives in `packages/game-data/src/tentpoles.ts`. It is pure data and pure functions with no imports, and the same file is copied into two other repos (the plugin reads it through a generated config), so keep its exported shapes stable. Tests: `packages/game-data/tests/tentpoles.test.ts`.
+
+- `TENTPOLES` holds the fixed entries. Each has an `id` (also the `utm_campaign`), an `owner`, UTC `start` and `end` dates (inclusive, `YYYY-MM-DD`), and copy for each side with the surfaces it shows on.
+- Season starts are not in the list: `seasonTentpoles` builds a one-week tentpole for each season from the live season config.
+- Outside any tentpole, each side has an evergreen, quiet promo. Banners show nothing outside a tentpole.
+
+### Editing dates
+
+- Change `start` and `end` on the entry, both UTC and inclusive.
+- A `null` start keeps the entry but never shows it. `renown-opening-day` and `alchemy-launch` stay `null` until the day is known.
+- **TF2 event dates are approximate** (`approximate: true`). Valve announces each event's real dates shortly before it starts; edit them here once they are known.
+- Copy the edited file to the other repos that hold it, so every side shows the same calendar.
+
+## Endpoints
+
+| Endpoint | Access | Answer |
+| --- | --- | --- |
+| `GET /api/renown/tentpoles` | Public | `{ tentpoles: Tentpole[] }` |
+| `GET /api/renown/tentpoles?surface=<surface>` | Public | `{ promo: { campaign, loud, headline, body, cta, url } \| null }` |
+| `POST /api/renown/xpromo/click` | Public | `204`, body `{ surface, campaign }` |
+| `GET /api/renown/admin/xpromo?days=30` | Admin | Click totals |
+
+- **Tentpoles.** The fixed list plus season starts: the current season while its first week is on, and in automated mode the next two seasons. Manual mode has no upcoming seasons. Cached `public, max-age=300`.
+- **One surface.** With `?surface=`, the answer is what that surface shows now: the live tentpole that lists it (earliest start wins), else the evergreen copy, else `null`. `url` already carries `utm_source`, `utm_medium` and `utm_campaign`. The game plugin uses this for chat adverts. An unknown surface answers `400`.
+- **Clicks.** Accepts `application/json` and `text/plain` bodies, since the site sends clicks with `navigator.sendBeacon`. Only `renown-*` surfaces are counted here, and the campaign must be a known tentpole id, a `season-N-start` id or `evergreen`; anything else answers `400`.
+- **Admin totals.** `days` from 1 to 366 (default 30). The answer has `total`, `totals` per surface and campaign, and `byDay` with each day's rows, newest first.
+
+## How clicks are counted
+
+Each click adds one to a counter in the `renown_xpromo_clicks` collection, keyed by UTC day, surface and campaign (unique index on the three). Nothing about the visitor is stored: no IP, account, user agent or cookie.
+
+To stop floods, one IP may report 30 clicks a minute; the 31st answers `429`. The limiter keeps the IPs in memory only, forgets them when the server restarts, and reads the IP from the `X-Real-IP` or `X-Forwarded-For` header the edge proxy sets.

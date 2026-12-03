@@ -1,0 +1,205 @@
+"use client";
+
+// The Locker's backpack: the hat class filter and the grid of items for the
+// open kind, walked with the arrow keys.
+
+import Image from "next/image";
+import type { CSSProperties } from "react";
+
+import { isWorn, KIND_LABELS, QUALITY_INK } from "../cosmetics/types";
+import { isSoundId } from "../sound";
+import { ItemArt, Padlock } from "./locker-view-art";
+import { HAT_CLASSES, hasClassFilter, priceOf } from "./locker-view-items";
+import { QUALITY_WORDS } from "../cosmetics/types";
+import { MetalBars } from "./locker-view-metal";
+import type { LockerState } from "./locker-view-state";
+import { sentenceCase } from "@/lib/sentence-case";
+import { CLASS_ICON_URLS } from "./shared";
+
+export function LockerPack({
+	authenticated,
+	locker,
+}: {
+	authenticated: boolean;
+	locker: LockerState;
+}) {
+	const {
+		catalog,
+		catalogAnswer,
+		equipped,
+		gridRef,
+		has,
+		hatFilter,
+		items,
+		kind,
+		kindHave,
+		me,
+		onGridKey,
+		playNoise,
+		select,
+		selected,
+		setHatFilter,
+		setHoveredId,
+	} = locker;
+	return (
+		<>
+			{hasClassFilter(kind) ? (
+				// biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips
+				<div aria-label="Class" className="lk-classes" role="group">
+					<button
+						aria-pressed={hatFilter === "all"}
+						className="lk-class lk-class--all"
+						onClick={() => setHatFilter("all")}
+						type="button"
+					>
+						All
+					</button>
+					{HAT_CLASSES.map((entry) => (
+						<button
+							aria-label={sentenceCase(entry)}
+							aria-pressed={hatFilter === entry}
+							className="lk-class"
+							data-sound={`class-${entry}`}
+							key={entry}
+							onClick={() => setHatFilter(entry)}
+							title={sentenceCase(entry)}
+							type="button"
+						>
+							<Image
+								alt=""
+								height={30}
+								src={CLASS_ICON_URLS[entry] ?? ""}
+								unoptimized
+								width={30}
+							/>
+						</button>
+					))}
+				</div>
+			) : null}
+
+			<div className="lk-pack">
+				<p className="lk-pack__head">
+					<b>{KIND_LABELS[kind]}</b>
+					{catalog ? (
+						<small>
+							{me
+								? `${kindHave.have} of ${kindHave.total} owned`
+								: `${kindHave.total} in the catalog`}
+						</small>
+					) : null}
+				</p>
+				{catalogAnswer.status === "loading" ? (
+					<p className="lk-empty" role="status">
+						Opening the Mann Co. Catalog
+					</p>
+				) : catalogAnswer.status === "ready" ? (
+					items.length === 0 ? (
+						<p className="lk-empty">
+							{hasClassFilter(kind) && hatFilter !== "all"
+								? `No ${sentenceCase(hatFilter)} ${kind === "hat" ? "hats" : "Australium weapons"} yet.`
+								: "Nothing here yet."}
+						</p>
+					) : (
+						// biome-ignore lint/a11y/useSemanticElements: a 2D backpack grid of options, walked with the arrow keys
+						<div
+							aria-label={`${KIND_LABELS[kind]} items`}
+							className="lk-grid"
+							id="lk-grid"
+							onKeyDown={onGridKey}
+							onPointerLeave={() => setHoveredId(null)}
+							ref={gridRef}
+							role="listbox"
+							tabIndex={-1}
+						>
+							{items.map((item) => {
+								const mine = authenticated ? has(item) : false;
+								const on = isWorn(equipped, item);
+								const isSelected = item.id === selected?.id;
+								const price = priceOf(item);
+								return (
+									<div className="lk-slot" key={item.id}>
+										<button
+											aria-label={`${item.name}, ${QUALITY_WORDS[item.quality]}${on ? ", equipped" : mine ? ", owned" : ", locked"}`}
+											aria-selected={isSelected}
+											className="lk-cell"
+											data-equipped={on}
+											data-locked={authenticated && !mine}
+											data-owned={mine || !authenticated}
+											data-sound={
+												item.kind === "title" ||
+												item.kind === "nameplate" ||
+												item.kind === "backdrop" ||
+												item.kind === "banner"
+													? "item-paper"
+													: "item-pick"
+											}
+											data-sound-hover="item-hover"
+											onClick={() => select(item)}
+											onFocus={() => setHoveredId(null)}
+											onPointerEnter={() => setHoveredId(item.id)}
+											role="option"
+											style={
+												{
+													"--quality": QUALITY_INK[item.quality],
+												} as CSSProperties
+											}
+											tabIndex={isSelected ? 0 : -1}
+											type="button"
+										>
+											<ItemArt item={item} />
+											<span className="lk-cell__name">{item.name}</span>
+											{authenticated && !mine ? (
+												<span className="lk-cell__cost">
+													<Padlock />
+													{price === null ? (
+														item.source.kind === "earned" ? (
+															<small>Earned by: {item.source.how}</small>
+														) : null
+													) : (
+														<MetalBars scrap={price} />
+													)}
+												</span>
+											) : !authenticated && price !== null ? (
+												<span className="lk-cell__cost">
+													<MetalBars scrap={price} />
+												</span>
+											) : null}
+											{on ? <i className="lk-cell__on">Equipped</i> : null}
+											{item.kind === "australium" && authenticated && mine ? (
+												<i className="lk-cell__on">Gold in game</i>
+											) : null}
+										</button>
+										{item.kind === "noisemaker" ? (
+											<button
+												aria-label={`Play ${item.name}`}
+												className="lk-play"
+												data-sound="none"
+												disabled={!(item.sound && isSoundId(item.sound))}
+												onClick={() => playNoise(item)}
+												tabIndex={-1}
+												title={
+													item.sound && isSoundId(item.sound)
+														? `Play ${item.name}`
+														: "This sound is not on the site yet"
+												}
+												type="button"
+											>
+												<svg aria-hidden="true" viewBox="0 0 12 12">
+													<path d="M3 1.5v9l7.5-4.5z" />
+												</svg>
+											</button>
+										) : null}
+									</div>
+								);
+							})}
+						</div>
+					)
+				) : (
+					<p className="lk-empty" role="status">
+						The catalog is closed right now. Try again soon.
+					</p>
+				)}
+			</div>
+		</>
+	);
+}

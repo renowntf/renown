@@ -5,16 +5,13 @@
 
 void CreateRenownCookies()
 {
-    static const char classNames[9][] = { "scout", "soldier", "pyro", "demoman", "heavy", "engineer", "medic", "sniper", "spy" };
-    static const char slotNames[3][] = { "primary", "secondary", "melee" };
-    static const char tierNames[RENOWN_TOKEN_TIER_COUNT][] = { "freelance", "mercenary", "commando", "elite" };
     for (int classIndex = 0; classIndex < 9; classIndex++)
     {
         for (int tier = 0; tier < RENOWN_TOKEN_TIER_COUNT; tier++)
         {
             char name[64], description[96];
-            FormatEx(name, sizeof(name), "renown_class_token_%s_%s", classNames[classIndex], tierNames[tier]);
-            FormatEx(description, sizeof(description), "Permanent %s class token for %s", tierNames[tier], classNames[classIndex]);
+            FormatEx(name, sizeof(name), "renown_class_token_%s_%s", g_RenownClassKeys[classIndex], g_RenownTokenTierKeys[tier]);
+            FormatEx(description, sizeof(description), "Permanent %s class token for %s", g_RenownTokenTierKeys[tier], g_RenownClassKeys[classIndex]);
             g_CookieClassTokens[classIndex][tier] = RegClientCookie(name, description, CookieAccess_Protected);
         }
     }
@@ -23,8 +20,8 @@ void CreateRenownCookies()
         for (int tier = 0; tier < RENOWN_TOKEN_TIER_COUNT; tier++)
         {
             char name[64], description[96];
-            FormatEx(name, sizeof(name), "renown_weapon_token_%s_%s", slotNames[slot], tierNames[tier]);
-            FormatEx(description, sizeof(description), "Permanent %s %s weapon token", tierNames[tier], slotNames[slot]);
+            FormatEx(name, sizeof(name), "renown_weapon_token_%s_%s", g_RenownSlotNames[slot], g_RenownTokenTierKeys[tier]);
+            FormatEx(description, sizeof(description), "Permanent %s %s weapon token", g_RenownTokenTierKeys[tier], g_RenownSlotNames[slot]);
             g_CookieWeaponTokens[slot][tier] = RegClientCookie(name, description, CookieAccess_Protected);
         }
     }
@@ -32,6 +29,7 @@ void CreateRenownCookies()
     g_CookieSeasonXp = RegClientCookie("renown_season_xp", "MvM credit XP earned this season", CookieAccess_Protected);
     g_CookieTeamSupportXp = RegClientCookie("renown_team_support_xp", "Support XP from a teammate's MvM credit pickup", CookieAccess_Protected);
     g_CookieTeamSupportSeasonXp = RegClientCookie("renown_team_support_season_xp", "Support XP earned this season", CookieAccess_Protected);
+    g_CookieSeasonNumber = RegClientCookie("renown_season_number", "The season the season XP cookies count in (empty is Season 0)", CookieAccess_Protected);
     g_CookieWeeklyBoostPeriod = RegClientCookie("renown_weekly_boost_period", "UTC weekly XP boost period", CookieAccess_Protected);
     g_CookieWeeklyBoostConsumed = RegClientCookie("renown_weekly_boost_consumed", "Weekly 2x XP bank consumed", CookieAccess_Protected);
     g_CookieWeeklyDailyStreak = RegClientCookie("renown_weekly_daily_streak", "Daily contracts completed this week", CookieAccess_Protected);
@@ -46,12 +44,11 @@ void CreateRenownCookies()
         FormatEx(description, sizeof(description), "Owned free spell shop imprint: %s", shopIds[item]);
         g_CookieSpellShopOwned[item] = RegClientCookie(cookieName, description, CookieAccess_Protected);
     }
-    static const char weaponSpellSlots[3][] = { "primary", "secondary", "melee" };
     for (int slot = 0; slot < 3; slot++)
     {
         char cookieName[64], description[96];
-        FormatEx(cookieName, sizeof(cookieName), "renown_weapon_spell_%s", weaponSpellSlots[slot]);
-        FormatEx(description, sizeof(description), "Active free spell imprint on %s", weaponSpellSlots[slot]);
+        FormatEx(cookieName, sizeof(cookieName), "renown_weapon_spell_%s", g_RenownSlotNames[slot]);
+        FormatEx(description, sizeof(description), "Active free spell imprint on %s", g_RenownSlotNames[slot]);
         g_CookieWeaponSpell[slot] = RegClientCookie(cookieName, description, CookieAccess_Protected);
     }
     for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
@@ -61,6 +58,8 @@ void CreateRenownCookies()
         FormatEx(description, sizeof(description), "Renown spell token %d", spell);
         g_CookieSpellTokens[spell] = RegClientCookie(cookieName, description, CookieAccess_Protected);
     }
+    // Class XP, class play time and season overtime (levels.inc).
+    CreateRenownLevelCookies();
 }
 
 void ResetClientState(int client)
@@ -114,6 +113,12 @@ void ConnectRenownDatabase()
     SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN extractions INTEGER NOT NULL DEFAULT 0;");
     SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN haul_banked INTEGER NOT NULL DEFAULT 0;");
     SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN best_haul INTEGER NOT NULL DEFAULT 0;");
+    SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN halloween_bosses INTEGER NOT NULL DEFAULT 0;");
+    SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN bombs_deployed INTEGER NOT NULL DEFAULT 0;");
+    SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN defenders_destroyed INTEGER NOT NULL DEFAULT 0;");
+    SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN gauntlet_runs INTEGER NOT NULL DEFAULT 0;");
+    SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN gauntlet_best_depth INTEGER NOT NULL DEFAULT 0;");
+    SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN perks_picked INTEGER NOT NULL DEFAULT 0;");
     SQL_FastQuery(g_Database, "CREATE TABLE IF NOT EXISTS contract_definitions (id TEXT PRIMARY KEY, display_name TEXT NOT NULL, cadence TEXT NOT NULL, mode TEXT NOT NULL, map TEXT NOT NULL, mission TEXT NOT NULL, event TEXT NOT NULL, actor_field TEXT NOT NULL, actor_type TEXT NOT NULL, amount_field TEXT NOT NULL, target INTEGER NOT NULL, reward_cosmetic TEXT NOT NULL DEFAULT '', filter_1_field TEXT NOT NULL DEFAULT '', filter_1_value TEXT NOT NULL DEFAULT '', filter_2_field TEXT NOT NULL DEFAULT '', filter_2_value TEXT NOT NULL DEFAULT '', filter_3_field TEXT NOT NULL DEFAULT '', filter_3_value TEXT NOT NULL DEFAULT '', filter_4_field TEXT NOT NULL DEFAULT '', filter_4_value TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now')));");
     SQL_FastQuery(g_Database, "ALTER TABLE contract_definitions ADD COLUMN reward_cosmetic TEXT NOT NULL DEFAULT '';");
     SQL_FastQuery(g_Database, "ALTER TABLE contract_definitions ADD COLUMN parent TEXT NOT NULL DEFAULT '';");
@@ -140,7 +145,7 @@ void LoadPlayerState(int client)
     char steamId[32], escapedSteamId[64], query[4096];
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true)) { g_StateLoaded[client] = false; return; }
     SQL_EscapeString(g_Database, steamId, escapedSteamId, sizeof(escapedSteamId));
-    FormatEx(query, sizeof(query), "SELECT kills, deaths, assists, damage, healing, buildings_built, buildings_destroyed, robots_killed, giants_killed, tanks_destroyed, sentry_busters_destroyed, credits_collected, waves_cleared, revives, boss_damage, bomb_resets, headshots, backstabs, captures, damage_taken, time_played_seconds, best_wave, missions_completed, ducks_earned, extractions, haul_banked, best_haul FROM player_stats WHERE steam_id = '%s';", escapedSteamId);
+    FormatEx(query, sizeof(query), "SELECT kills, deaths, assists, damage, healing, buildings_built, buildings_destroyed, robots_killed, giants_killed, tanks_destroyed, sentry_busters_destroyed, credits_collected, waves_cleared, revives, boss_damage, bomb_resets, headshots, backstabs, captures, damage_taken, time_played_seconds, best_wave, missions_completed, ducks_earned, extractions, haul_banked, best_haul, halloween_bosses, bombs_deployed, defenders_destroyed, gauntlet_runs, gauntlet_best_depth, perks_picked FROM player_stats WHERE steam_id = '%s';", escapedSteamId);
     DBResultSet result = SQL_Query(g_Database, query);
     if (result != null)
     {
@@ -153,10 +158,12 @@ void LoadPlayerState(int client)
     {
         while (SQL_FetchRow(result))
         {
-            char id[64];
+            char id[RENOWN_CONTRACT_ID_LENGTH];
             SQL_FetchString(result, 0, id, sizeof(id));
             int contract = FindContractIndex(id);
-            if (contract != -1 && SQL_FetchInt(result, 1) == GetContractPeriod(contract))
+            // Before the API names the season, season progress loads as
+            // stored; the season check runs once the season is known.
+            if (contract != -1 && (SQL_FetchInt(result, 1) == GetContractPeriod(contract) || IsSeasonPeriodPending(contract)))
             {
                 g_ContractPeriod[client][contract] = SQL_FetchInt(result, 1);
                 g_ContractProgress[client][contract] = SQL_FetchInt(result, 2);
@@ -168,6 +175,66 @@ void LoadPlayerState(int client)
     g_WeeklyBoostPeriod[client] = GetCookieInt(client, g_CookieWeeklyBoostPeriod);
     g_WeeklyBoostConsumed[client] = GetCookieInt(client, g_CookieWeeklyBoostConsumed);
     EnsureWeeklyBoostPeriod(client);
+    EnsureRenownPlayerSeason(client);
+}
+
+// Starts a merc's season XP over when the season they earned it in has
+// ended. Season contracts start over on their own through their period.
+void EnsureRenownPlayerSeason(int client)
+{
+    if (!g_RenownSeasonKnown || !IsRenownPlayer(client) || !g_StateLoaded[client] || !AreClientCookiesCached(client))
+    {
+        return;
+    }
+    int playerSeason = GetCookieInt(client, g_CookieSeasonNumber);
+    if (playerSeason == g_RenownSeasonNumber)
+    {
+        return;
+    }
+    bool hadSeasonXp = GetCookieInt(client, g_CookieSeasonXp) > 0;
+    SetCookieInt(client, g_CookieSeasonXp, 0);
+    // Season stars start over with the season XP (levels.inc).
+    ResetRenownSeasonOvertimeXp(client);
+    SetCookieInt(client, g_CookieTeamSupportSeasonXp, 0);
+    SetCookieInt(client, g_CookieSeasonNumber, g_RenownSeasonNumber);
+    for (int contract = 0; contract < g_ContractCount; contract++)
+    {
+        EnsureContractPeriod(client, contract);
+    }
+    if (hadSeasonXp)
+    {
+        RenownChat(client, "{value}Season %d{reset} has started. Your season level and season contracts start fresh.", g_RenownSeasonNumber);
+    }
+}
+
+// The API named the season in force. A new number starts every merc on this
+// server into it.
+void ApplyRenownSeasonNumber(int seasonNumber)
+{
+    if (seasonNumber < 0)
+    {
+        return;
+    }
+    bool changed = !g_RenownSeasonKnown || g_RenownSeasonNumber != seasonNumber;
+    g_RenownSeasonNumber = seasonNumber;
+    g_RenownSeasonKnown = true;
+    if (!changed)
+    {
+        return;
+    }
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsClientInGame(client) || !IsRenownPlayer(client) || !g_StateLoaded[client])
+        {
+            continue;
+        }
+        EnsureRenownPlayerSeason(client);
+        // Season contracts loaded before the season was known.
+        for (int contract = 0; contract < g_ContractCount; contract++)
+        {
+            EnsureContractPeriod(client, contract);
+        }
+    }
 }
 
 void SavePlayerState(int client)
@@ -176,16 +243,22 @@ void SavePlayerState(int client)
     char steamId[32], escapedSteamId[64], query[4096];
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true)) return;
     SQL_EscapeString(g_Database, steamId, escapedSteamId, sizeof(escapedSteamId));
-    FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO player_stats (steam_id, kills, deaths, assists, damage, healing, buildings_built, buildings_destroyed, robots_killed, giants_killed, tanks_destroyed, sentry_busters_destroyed, credits_collected, waves_cleared, revives, boss_damage, bomb_resets, headshots, backstabs, captures, damage_taken, time_played_seconds, best_wave, missions_completed, ducks_earned, extractions, haul_banked, best_haul) VALUES ('%s', %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d);", escapedSteamId, g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Assists], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_BuildingsBuilt], g_Stats[client][Stat_BuildingsDestroyed], g_Stats[client][Stat_RobotsKilled], g_Stats[client][Stat_GiantsKilled], g_Stats[client][Stat_TanksDestroyed], g_Stats[client][Stat_SentryBustersDestroyed], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared], g_Stats[client][Stat_Revives], g_Stats[client][Stat_BossDamage], g_Stats[client][Stat_BombResets], g_Stats[client][Stat_Headshots], g_Stats[client][Stat_Backstabs], g_Stats[client][Stat_Captures], g_Stats[client][Stat_DamageTaken], g_Stats[client][Stat_TimePlayedSeconds], g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul]);
+    // One transaction for every row: a commit per contract row took 70 to
+    // 100 ms per save on a test PC, and contracts save inside game events.
+    SQL_FastQuery(g_Database, "BEGIN;");
+    FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO player_stats (steam_id, kills, deaths, assists, damage, healing, buildings_built, buildings_destroyed, robots_killed, giants_killed, tanks_destroyed, sentry_busters_destroyed, credits_collected, waves_cleared, revives, boss_damage, bomb_resets, headshots, backstabs, captures, damage_taken, time_played_seconds, best_wave, missions_completed, ducks_earned, extractions, haul_banked, best_haul, halloween_bosses, bombs_deployed, defenders_destroyed, gauntlet_runs, gauntlet_best_depth, perks_picked) VALUES ('%s', %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d);", escapedSteamId, g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Assists], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_BuildingsBuilt], g_Stats[client][Stat_BuildingsDestroyed], g_Stats[client][Stat_RobotsKilled], g_Stats[client][Stat_GiantsKilled], g_Stats[client][Stat_TanksDestroyed], g_Stats[client][Stat_SentryBustersDestroyed], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared], g_Stats[client][Stat_Revives], g_Stats[client][Stat_BossDamage], g_Stats[client][Stat_BombResets], g_Stats[client][Stat_Headshots], g_Stats[client][Stat_Backstabs], g_Stats[client][Stat_Captures], g_Stats[client][Stat_DamageTaken], g_Stats[client][Stat_TimePlayedSeconds], g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul], g_Stats[client][Stat_HalloweenBosses], g_Stats[client][Stat_BombsDeployed], g_Stats[client][Stat_DefendersDestroyed], g_Stats[client][Stat_GauntletRuns], g_Stats[client][Stat_GauntletBestDepth], g_Stats[client][Stat_PerksPicked]);
     SQL_FastQuery(g_Database, query);
     for (int contract = 0; contract < g_ContractCount; contract++)
     {
         EnsureContractPeriod(client, contract);
-        char escapedId[128];
+        char escapedId[RENOWN_CONTRACT_ID_LENGTH * 2 + 1];
         SQL_EscapeString(g_Database, g_ContractIds[contract], escapedId, sizeof(escapedId));
-        FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO contract_progress (steam_id, contract_id, period_key, progress, completed, updated_at) VALUES ('%s', '%s', %d, %d, %d, strftime('%%s','now'));", escapedSteamId, escapedId, GetContractPeriod(contract), g_ContractProgress[client][contract], g_ContractCompleted[client][contract] ? 1 : 0);
+        // The period the progress was counted in: the same as the current one,
+        // except for season progress kept as stored until the season is known.
+        FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO contract_progress (steam_id, contract_id, period_key, progress, completed, updated_at) VALUES ('%s', '%s', %d, %d, %d, strftime('%%s','now'));", escapedSteamId, escapedId, g_ContractPeriod[client][contract], g_ContractProgress[client][contract], g_ContractCompleted[client][contract] ? 1 : 0);
         SQL_FastQuery(g_Database, query);
     }
+    SQL_FastQuery(g_Database, "COMMIT;");
     SetCookieInt(client, g_CookieWeeklyBoostPeriod, g_WeeklyBoostPeriod[client]);
     SetCookieInt(client, g_CookieWeeklyBoostConsumed, g_WeeklyBoostConsumed[client]);
 }
@@ -210,12 +283,6 @@ void AddCookieInt(int client, Cookie cookie, int amount)
 {
     int next = SaturatingAdd(GetCookieInt(client, cookie), amount);
     SetCookieInt(client, cookie, next);
-}
-
-int SaturatingAdd(int current, int amount)
-{
-    if (amount > 0 && current > 2147483647 - amount) return 2147483647;
-    return current + amount;
 }
 
 void FlushAllPlayers()

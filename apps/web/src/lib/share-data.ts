@@ -1,0 +1,145 @@
+// The words and numbers behind each records page's title, description and
+// share card, read on the server. Every read may come back null (no API, a
+// slow API, a run that is gone); each helper then falls back to words that
+// need no data, so a link preview always shows something true.
+
+import type {
+	TimerBoard,
+	TimerPlayer,
+	TimerRunDetail,
+} from "@renown/game-data";
+import {
+	AOT_ROUTES,
+	findMapById,
+	formatRunTime,
+	MVM_MISSIONS,
+	TIMER_ALL_TIME,
+	WORKSHOP_MISSIONS,
+} from "@renown/game-data";
+
+import { timerMissionId } from "@/components/records-routes";
+import {
+	parseTimerBoard,
+	parseTimerPlayer,
+	parseTimerRun,
+} from "@/components/timer-parse";
+
+import { readApi } from "./server-api";
+
+export function loadRun(runId: string): Promise<TimerRunDetail | null> {
+	return readApi(
+		`/api/renown/timer/runs/${encodeURIComponent(runId)}`,
+		parseTimerRun
+	);
+}
+
+/** Who sent a call-up link: the name they enlisted under and their recruit
+ *  number. Null when nobody has that link, or the API cannot say. */
+export function loadCallUpSender(
+	code: string
+): Promise<{ name: string; number: number } | null> {
+	return readApi(`/api/renown/call-up/${encodeURIComponent(code)}`, (value) => {
+		if (!(value && typeof value === "object")) {
+			return null;
+		}
+		const answer = value as { name?: unknown; number?: unknown };
+		const name =
+			typeof answer.name === "string"
+				? answer.name
+						.replace(/[\u0000-\u001f\u007f]/g, "")
+						.trim()
+						.slice(0, 64)
+				: "";
+		const number =
+			typeof answer.number === "number" && Number.isInteger(answer.number)
+				? answer.number
+				: 0;
+		return name ? { name, number } : null;
+	});
+}
+
+export function loadPlayer(steamId: string): Promise<TimerPlayer | null> {
+	return readApi(
+		`/api/renown/timer/players/${encodeURIComponent(steamId)}`,
+		parseTimerPlayer
+	);
+}
+
+/** The top time on a mission's all-time board, any category. */
+export function loadBoardTop(missionId: string): Promise<TimerBoard | null> {
+	const query = new URLSearchParams({
+		category: "any",
+		limit: "1",
+		missionId,
+		offset: "0",
+		period: TIMER_ALL_TIME,
+		track: "mission",
+	});
+	return readApi(`/api/renown/timer/board?${query}`, parseTimerBoard);
+}
+
+export interface MissionFacts {
+	difficulty: string;
+	mapId: string;
+	name: string;
+	waves: number;
+}
+
+/** A mission by the id its runs are kept under (the popfile, cleaned). */
+export function missionByTimerId(missionId: string): MissionFacts | null {
+	const mission = [...MVM_MISSIONS, ...WORKSHOP_MISSIONS].find(
+		(entry) => timerMissionId(entry.popfile) === missionId
+	);
+	if (mission) {
+		return {
+			difficulty: mission.difficulty,
+			mapId: mission.mapId,
+			name: mission.name,
+			waves: mission.waves,
+		};
+	}
+	const route = AOT_ROUTES.find(
+		(entry) => timerMissionId(entry.popfile) === missionId
+	);
+	return route
+		? {
+				difficulty: "advanced",
+				mapId: route.mapId,
+				name: route.label,
+				waves: route.waves,
+			}
+		: null;
+}
+
+export function mapLabel(mapId: string): string {
+	return findMapById(mapId)?.label ?? mapId;
+}
+
+export function missionsOnMap(mapId: string): number {
+	return (
+		[...MVM_MISSIONS, ...WORKSHOP_MISSIONS].filter(
+			(entry) => entry.mapId === mapId
+		).length + AOT_ROUTES.filter((entry) => entry.mapId === mapId).length
+	);
+}
+
+/** "Doe's Drill in 12:34.567, 3rd place on Decoy" and the like. */
+export function runSentence(run: TimerRunDetail): string {
+	const map = mapLabel(run.mapId);
+	const squad = run.squad.length;
+	const isRecord = run.record?.runId === run.runId;
+	const place = isRecord
+		? "a world record"
+		: run.place
+			? `${ordinalWord(run.place)} place all time`
+			: "a timed run";
+	return `${run.title} cleared in ${formatRunTime(run.timeMs)} on ${map}: ${place}, ${squad} merc${squad === 1 ? "" : "s"}, ${run.splitsMs.length} wave${run.splitsMs.length === 1 ? "" : "s"}. Splits and the gap to the record on Renown.`;
+}
+
+export function ordinalWord(value: number): string {
+	const tens = value % 100;
+	if (tens >= 11 && tens <= 13) {
+		return `${value}th`;
+	}
+	return `${value}${["th", "st", "nd", "rd"][value % 10] ?? "th"}`;
+}

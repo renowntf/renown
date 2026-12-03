@@ -183,6 +183,13 @@ function isMedia(url) {
 	);
 }
 
+/** Menu music and any request for part of a file: left to the browser. */
+function isStreamed(request, url) {
+	return (
+		request.headers.has("range") || url.pathname.startsWith("/assets/music/")
+	);
+}
+
 /** Never stored: data, sign-in, the admin screen and deploy hooks. */
 function isPrivate(url) {
 	return (
@@ -340,6 +347,11 @@ self.addEventListener("fetch", (event) => {
 	if (request.headers.get("RSC") || url.searchParams.has("_rsc")) {
 		return;
 	}
+	// The menu music streams in parts (Range requests), which a cache cannot
+	// hold, and 49 MB of it would push the art out: the browser fetches it.
+	if (isStreamed(request, url)) {
+		return;
+	}
 	if (request.mode === "navigate") {
 		event.respondWith(page(event, url));
 		return;
@@ -371,7 +383,11 @@ async function storeSeen(files) {
 		} catch {
 			continue;
 		}
-		if (url.origin !== self.location.origin || isPrivate(url)) {
+		if (
+			url.origin !== self.location.origin ||
+			isPrivate(url) ||
+			url.pathname.startsWith("/assets/music/")
+		) {
 			continue;
 		}
 		const path = url.pathname + url.search;

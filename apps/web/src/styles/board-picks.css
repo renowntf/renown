@@ -1,0 +1,54 @@
+/* The picks bar over the mission board's stamps (portal/board-picks.tsx):
+ * what the queue draws, the "only uncompleted" switch, Clear picks and the
+ * party's suggestions, on a slip of paper pinned over the board. */
+
+.bp {
+	display: grid;
+	gap: 10px;
+	padding: 12px 14px 14px;
+	margin: 4px 0 22px;
+}
+
+/* The backpack and the season pass sheet use the name .bp too (season-pass/
+ * backdrop.css), and that sheet scrolls inside itself. This slip never does:
+ * without this it grew a scrollbar of its own a few pixels long. */
+.rn-paper.bp {
+	max-height: none;
+	overflow: visible;
+}
+
+.bp__bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 18px;
+	align-items: center;
+}
+
+.bp__sum {
+	display: grid;
+	flex: 1 1 260px;
+	gap: 3px;
+	margin: 0;
+}
+
+.bp__sum b {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.bp__sum small {
+	font-size: 12.5px;
+	color: var(--rn-ink-soft);
+}
+
+.bp__note {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}

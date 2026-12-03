@@ -1,0 +1,235 @@
+"use client";
+
+// The signed-in merc's cosmetics: metal, owned items and loadout, kept once
+// per page, with buy and equip. Both are optimistic: the screen changes at
+// once and goes back if the API refuses.
+
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+
+import { Store } from "@/lib/shared-store";
+
+import { catalogItem, loadCatalog, sourceOf } from "./catalog-store";
+import {
+	type Answer,
+	ERROR,
+	LOADING,
+	loadingSnapshot,
+	MISSING,
+} from "./cosmetics-answer";
+import { askCosmetics } from "./cosmetics-request";
+import { parseMe, parseMeSteamId, parseMeUpdate } from "./parse-cosmetics";
+import { setLooks } from "./player-looks";
+import type { CosmeticSlot, CosmeticSource, CosmeticsMe } from "./types";
+
+const meStore = new Store<Answer<CosmeticsMe>>(LOADING);
+let meAskedAt = 0;
+let meLoading = false;
+/** Bumped by every buy and equip, so an older GET never overwrites them. */
+let meVersion = 0;
+/** Who "me" is, when the API says: your own look in lists follows the locker. */
+let meSteamId: string | undefined;
+const pendingBuys = new Map<string, Promise<boolean>>();
+const equipTokens = new Map<CosmeticSlot, number>();
+
+function loadMe(force = false): void {
+	if (meLoading || (!force && Date.now() - meAskedAt < 30_000)) {
+		return;
+	}
+	meLoading = true;
+	meAskedAt = Date.now();
+	const version = meVersion;
+	askCosmetics("/me")
+		.then((reply) => {
+			if (version !== meVersion && meStore.get().status === "ready") {
+				return;
+			}
+			if (
+				reply &&
+				(reply.status === 401 || reply.status === 403 || reply.status === 404)
+			) {
+				meStore.set(MISSING);
+				return;
+			}
+			const me = reply?.ok ? parseMe(reply.answer) : null;
+			if (!me) {
+				meAskedAt = 0;
+				meStore.set(ERROR);
+				return;
+			}
+			meSteamId = parseMeSteamId(reply?.answer) ?? meSteamId;
+			meStore.set({ data: me, status: "ready" });
+		})
+		.catch(() => {
+			meAskedAt = 0;
+		})
+		.finally(() => {
+			meLoading = false;
+		});
+}
+
+function patchMe(change: (me: CosmeticsMe) => CosmeticsMe): void {
+	const current = meStore.get();
+	if (current.status === "ready") {
+		meVersion += 1;
+		const next = change(current.data);
+		meStore.set({ data: next, status: "ready" });
+		// Your own row in a list or the party bar changes with the locker, with
+		// no wait for the kept look to grow old.
+		if (meSteamId && next.equipped !== current.data.equipped) {
+			setLooks([[meSteamId, { data: next.equipped, status: "ready" }]]);
+		}
+	}
+}
+
+/** Lays what the server answered over our optimistic guess. */
+function applyServer(answer: unknown): boolean {
+	const update = parseMeUpdate(answer);
+	if (!update) {
+		return false;
+	}
+	patchMe((me) => ({ ...me, ...update }));
+	return true;
+}
+
+function priceOf(source: CosmeticSource | undefined): number | null {
+	if (!source) {
+		return null;
+	}
+	if (source.kind === "metal") {
+		return source.scrap;
+	}
+	return source.kind === "free" ? 0 : null;
+}
+
+function buyItem(itemId: string): Promise<boolean> {
+	// A second click while the first is on its way gets the same answer and
+	// spends nothing more.
+	const pending = pendingBuys.get(itemId);
+	if (pending) {
+		return pending;
+	}
+	const current = meStore.get();
+	if (current.status !== "ready") {
+		return Promise.resolve(false);
+	}
+	if (current.data.owned.includes(itemId)) {
+		return Promise.resolve(true);
+	}
+	const source = sourceOf(itemId);
+	if (source?.kind === "earned") {
+		return Promise.resolve(false);
+	}
+	const price = priceOf(source);
+	if (price !== null && price > current.data.metalScrap) {
+		return Promise.resolve(false);
+	}
+	const spent = price ?? 0;
+	patchMe((me) => ({
+		...me,
+		metalScrap: me.metalScrap - spent,
+		owned: [...me.owned, itemId],
+	}));
+	const run = (async () => {
+		const reply = await askCosmetics("/buy", {
+			body: { itemId },
+			method: "POST",
+		});
+		if (reply?.ok) {
+			if (!applyServer(reply.answer) || price === null) {
+				loadMe(true);
+			}
+			return true;
+		}
+		patchMe((me) => ({
+			...me,
+			metalScrap: me.metalScrap + spent,
+			owned: me.owned.filter((id) => id !== itemId),
+		}));
+		return false;
+	})().finally(() => {
+		pendingBuys.delete(itemId);
+	});
+	pendingBuys.set(itemId, run);
+	return run;
+}
+
+async function equipItem(
+	kind: CosmeticSlot,
+	itemId: string | null
+): Promise<boolean> {
+	const current = meStore.get();
+	if (current.status !== "ready") {
+		return false;
+	}
+	const before = current.data.equipped[kind];
+	if ((itemId ?? undefined) === before) {
+		return true;
+	}
+	if (itemId !== null && !current.data.owned.includes(itemId)) {
+		const item = catalogItem(itemId);
+		if (!item || item.source.kind !== "free") {
+			return false;
+		}
+	}
+	const token = (equipTokens.get(kind) ?? 0) + 1;
+	equipTokens.set(kind, token);
+	const setSlot = (value: string | undefined) =>
+		patchMe((me) => {
+			const equipped = { ...me.equipped };
+			if (value === undefined) {
+				delete equipped[kind];
+			} else {
+				equipped[kind] = value;
+			}
+			return { ...me, equipped };
+		});
+	setSlot(itemId ?? undefined);
+	const reply = await askCosmetics("/equip", {
+		body: { itemId, kind },
+		method: "PUT",
+	});
+	const latest = equipTokens.get(kind) === token;
+	if (reply?.ok) {
+		if (latest) {
+			applyServer(reply.answer);
+		}
+		return true;
+	}
+	if (latest) {
+		setSlot(before);
+	}
+	return false;
+}
+
+/**
+ * The signed-in merc's metal, owned items and loadout, with buy and equip.
+ * Both are optimistic: the screen changes at once and goes back if the API
+ * refuses. With `enabled` false (signed out) the answer is "missing".
+ */
+export function useMyCosmetics(enabled: boolean): {
+	answer: Answer<CosmeticsMe>;
+	buy: (itemId: string) => Promise<boolean>;
+	equip: (kind: CosmeticSlot, itemId: string | null) => Promise<boolean>;
+} {
+	const stored = useSyncExternalStore(
+		meStore.subscribe,
+		meStore.get,
+		loadingSnapshot
+	);
+	useEffect(() => {
+		if (enabled) {
+			loadMe();
+			loadCatalog();
+		}
+	}, [enabled]);
+	const buy = useCallback(
+		(itemId: string) => (enabled ? buyItem(itemId) : Promise.resolve(false)),
+		[enabled]
+	);
+	const equip = useCallback(
+		(kind: CosmeticSlot, itemId: string | null) =>
+			enabled ? equipItem(kind, itemId) : Promise.resolve(false),
+		[enabled]
+	);
+	return { answer: enabled ? stored : MISSING, buy, equip };
+}

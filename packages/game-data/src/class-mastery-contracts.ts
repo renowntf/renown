@@ -21,7 +21,7 @@ import {
 	masteryContractId,
 	masteryTitle,
 } from "./class-mastery";
-import type { AdminContractDefinition } from "./index";
+import type { AdminContractDefinition } from "./contract-types";
 import { MAX_SERVER_CONTRACTS } from "./workshop";
 
 /** Who an event credits: the plugin's actor_field and actor_type. */

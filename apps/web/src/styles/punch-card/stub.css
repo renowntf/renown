@@ -1,0 +1,165 @@
+/* ---- The tear-off stub: the streak, and the punch ---- */
+.pc-stub {
+	display: grid;
+	gap: 6px;
+	align-content: center;
+	justify-items: center;
+	padding: 18px 16px 18px 22px;
+	text-align: center;
+	background:
+		linear-gradient(90deg, #0000 9px, var(--pc-rule) 9px 10px, #0000 10px),
+		var(--pc-stock);
+	border-radius: 0 10px 10px 0;
+	/* Perforated where it tears off. */
+	-webkit-mask:
+		radial-gradient(circle at 0 50%, #0000 4px, #000 4.6px) 0 0 / 100% 13px
+		repeat-y;
+	mask:
+		radial-gradient(circle at 0 50%, #0000 4px, #000 4.6px) 0 0 / 100% 13px
+		repeat-y;
+}
+
+.pc-stub p {
+	margin: 0;
+}
+
+.pc-stub__label {
+	font-family: var(--rn-label);
+	font-size: 11px;
+	line-height: 1;
+	color: var(--pc-ink);
+	text-transform: uppercase;
+}
+
+.pc-stub__streak {
+	font-family: var(--rn-display);
+	font-size: 68px;
+	font-weight: 400;
+	line-height: 0.85;
+	color: var(--rn-red);
+}
+
+.pc-stub__line {
+	font-size: 12px;
+	color: var(--rn-ink-soft);
+}
+
+.pc-stub__next {
+	padding-top: 6px;
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--rn-ink);
+	border-top: 1px dashed var(--pc-rule);
+}
+
+.pc-stub__go {
+	display: grid;
+	gap: 2px;
+	justify-items: center;
+	width: 100%;
+	padding: 9px 8px 7px;
+	margin-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: #fff4e6;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: linear-gradient(
+		180deg,
+		#d9534f,
+		var(--rn-red) 60%,
+		var(--rn-red-dark)
+	);
+	border: 0;
+	border-radius: 5px;
+	box-shadow: var(--rn-bevel), var(--rn-drop-3-35);
+}
+
+.pc-stub__go small {
+	font-size: 11px;
+	opacity: 0.85;
+}
+
+.pc-stub__go:active {
+	box-shadow: var(--rn-bevel);
+	translate: 0 2px;
+}
+
+.pc-stub__go:disabled {
+	cursor: wait;
+	opacity: 0.7;
+}
+
+/* Done for the day: the clerk's rubber stamp. */
+.pc-stub__done {
+	padding: 5px 8px 3px;
+	margin-top: 6px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-red);
+	text-transform: uppercase;
+	border: 2.5px solid var(--rn-red);
+	border-radius: var(--rn-r-label);
+	opacity: 0.9;
+	-webkit-mask: radial-gradient(
+		circle at 30% 40%,
+		#000 60%,
+		rgba(0, 0, 0, 0.7)
+	);
+	mask: radial-gradient(circle at 30% 40%, #000 60%, rgba(0, 0, 0, 0.7));
+	rotate: -8deg;
+}
+
+/* ---- Daily duty extras on the stub: Late Slips and the double XP ---- */
+
+/* Late Slips: little pink carbon slips clipped to the stub, one per slot. */
+.pc-stub__slips {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	justify-content: center;
+	font-family: var(--rn-label);
+	font-size: 11px;
+	color: var(--pc-ink-soft);
+	text-transform: uppercase;
+}
+
+.pc-stub__slips i {
+	width: 14px;
+	height: 18px;
+	background:
+		repeating-linear-gradient(
+			180deg,
+			#0000 0 3px,
+			rgba(126, 37, 39, 0.25) 3px 4px
+		),
+		#f4c9cf;
+	border-radius: 1px;
+	box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+	rotate: -6deg;
+}
+
+.pc-stub__slips i + i {
+	rotate: 5deg;
+}
+
+.pc-stub__slips i[data-held="false"] {
+	background: none;
+	box-shadow: inset 0 0 0 1px var(--pc-rule);
+}
+
+.pc-stub__slips span {
+	margin-left: 4px;
+}
+
+.pc-stub__boost {
+	padding: 3px 8px;
+	font-family: var(--rn-display);
+	font-size: 13px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: linear-gradient(#f6d264, var(--rn-gold));
+	border-radius: var(--rn-r-label);
+}

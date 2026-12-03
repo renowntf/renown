@@ -9,12 +9,12 @@ import {
 } from "bun:test";
 import {
 	type ClassMasterySnapshot,
-	getCasualProgression,
 	type MasteryStrike,
 } from "@renown/game-data";
 
 import type { RenownSyncPayload } from "./renown-sync-schema";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
+import { syncXp } from "./test-helpers/sync-payload";
 
 // Example data only: the mercs, servers, stats and dates below are made up.
 
@@ -85,36 +85,7 @@ const ada = {
 	steamId: "76561198000006001",
 };
 
-/** The XP block of a sync, as the plugin builds it from the XP curve. */
-function xpFor(careerXp: number): RenownSyncPayload["xp"] {
-	const career = getCasualProgression(careerXp);
-	const season = getCasualProgression(0);
-	return {
-		career: careerXp,
-		careerGrade: career.grade,
-		careerLevel: career.level,
-		careerRank: career.rank,
-		careerTier: career.tier,
-		careerXpForLevel: career.xpForLevel,
-		careerXpToNext: career.xpToNext,
-		season: 0,
-		seasonGrade: season.grade,
-		seasonLevel: Math.min(100, season.level),
-		seasonPassLevel: Math.min(100, season.level),
-		seasonTier: season.tier,
-		seasonXpForLevel: season.xpForLevel,
-		seasonXpToNext: season.xpToNext,
-		spellShards: 0,
-		teamSupport: 0,
-		weeklyBoostBank: 100_000,
-		weeklyBoostConsumed: 0,
-		weeklyBoostUnlocked: false,
-		weeklyDailyStreak: 0,
-		weeklyDailyStreakGoal: 3,
-	};
-}
-
-const baseXp = xpFor(0);
+const baseXp = syncXp(0);
 
 /** One contract row of a sync, as the plugin sends it. */
 function row(id: string, progress: number, goal: number) {
@@ -217,7 +188,7 @@ describe("Class mastery", () => {
 			c.id.startsWith("class-mastery-")
 		);
 		expect(mastery).toHaveLength(45);
-		expect(config.contracts.length).toBeLessThanOrEqual(256);
+		expect(config.contracts.length).toBeLessThanOrEqual(512);
 		const pyroFire = mastery.find((c) => c.id === "class-mastery-pyro-2");
 		expect(pyroFire).toMatchObject({
 			actorField: "attacker",

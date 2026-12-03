@@ -1,0 +1,57 @@
+/* The name --------------------------------------------------------------- */
+
+.cos-name {
+	display: inline-flex;
+	flex-direction: column;
+	min-width: 0;
+	max-width: 100%;
+	line-height: 1.05;
+}
+
+.cos-name__text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+	white-space: nowrap;
+	text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.cos-name__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 0.74em;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Australium Gold paint. */
+.cos-name__text--shine {
+	color: #e7b53b;
+	-webkit-text-fill-color: transparent;
+	text-shadow: none;
+	background:
+		linear-gradient(
+			100deg,
+			#c3922a 0%,
+			#e7b53b 38%,
+			#fff1c2 50%,
+			#e7b53b 62%,
+			#c3922a 100%
+		)
+		0 0 / 260% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.55));
+}
+
+.cos-card--card .cos-name__text--shine,
+.cos-card--hero .cos-name__text--shine {
+	animation: cos-shine 6s linear infinite;
+}

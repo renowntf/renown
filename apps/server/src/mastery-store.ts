@@ -3,6 +3,8 @@ import {
 	type ClassMasterySnapshot,
 	CLASS_MASTERY,
 	classMasterySnapshot,
+	classMasteryXp,
+	DEFAULT_TUNABLES,
 	MASTERY_NEWS_MAX,
 	MASTERY_RANKS,
 	type MasteryClassId,
@@ -13,12 +15,14 @@ import {
 	masteryStrike,
 	masteryTitles,
 	parseMasteryContractId,
+	type TunableValues,
 } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import type { StoredServerProgress } from "./domain";
-import { upsertOnce } from "./robot-log-store";
+import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { isRecord } from "./lib/stored-values";
 import { Database } from "./services/database";
 
 // Class mastery: five ranks per class, each one a contract done as that class
@@ -63,10 +67,6 @@ export interface ClassMasteryStanding {
 	steamId: string | null;
 	/** Best title per class, then Grand Mercenary: "Pyro Master". */
 	titles: string[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** The best progress on each mastery contract across the merc's rows. */
@@ -153,7 +153,9 @@ export function withStruckRanks(
 }
 
 /** The standing of a merc with no linked Steam ID. */
-export function emptyClassMastery(steamId: string | null): ClassMasteryStanding {
+export function emptyClassMastery(
+	steamId: string | null
+): ClassMasteryStanding {
 	return { classMastery: {}, masters: 0, steamId, struckAt: {}, titles: [] };
 }
 
@@ -198,7 +200,9 @@ export async function readClassMastery(
 export async function strikeMasteryRanks(
 	db: Db,
 	merc: { serverId: string; steamId: string },
-	now: Date
+	now: Date,
+	/** Admin's tunables: the XP of each rank. */
+	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<MasteryStrike[]> {
 	const { serverId, steamId } = merc;
 	const [contracts, ranks] = await Promise.all([
@@ -216,23 +220,15 @@ export async function strikeMasteryRanks(
 	await Promise.all(
 		fresh.map((key) => {
 			const [classId, rankText] = key.split(":");
-			return upsertOnce(() =>
-				collection.updateOne(
-					{ _id: docId(key) },
-					{
-						$setOnInsert: {
-							announcedAt: null,
-							announcedBy: null,
-							classId: classId ?? "",
-							rank: Number(rankText),
-							steamId,
-							struckAt: now,
-							xp: 0,
-						},
-					},
-					{ upsert: true }
-				)
-			);
+			return insertOnce(collection, docId(key), {
+				announcedAt: null,
+				announcedBy: null,
+				classId: classId ?? "",
+				rank: Number(rankText),
+				steamId,
+				struckAt: now,
+				xp: 0,
+			});
 		})
 	);
 
@@ -244,20 +240,20 @@ export async function strikeMasteryRanks(
 	];
 	// Lower ranks first, so Rank I is announced before Rank II.
 	waiting.sort(
-		(a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1]) || a.localeCompare(b)
+		(a, b) =>
+			Number(a.split(":")[1]) - Number(b.split(":")[1]) || a.localeCompare(b)
 	);
 	const strikes: MasteryStrike[] = [];
 	for (const key of waiting.slice(0, MASTERY_NEWS_MAX)) {
-		const news = masteryStrike(key);
-		if (!news) {
+		const struck = masteryStrike(key);
+		if (!struck) {
 			continue;
 		}
+		const news = { ...struck, xp: classMasteryXp(key, values) ?? struck.xp };
 		// Only the call that flips `announcedAt` hands the rank out.
-		const claimed = await collection.updateOne(
-			{ _id: docId(key), announcedAt: null },
-			{ $set: { announcedAt: now, announcedBy: serverId, xp: news.xp } }
-		);
-		if (claimed.modifiedCount === 1) {
+		if (
+			await announceOnce(collection, docId(key), now, serverId, { xp: news.xp })
+		) {
 			strikes.push(news);
 		}
 	}

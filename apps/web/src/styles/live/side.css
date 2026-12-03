@@ -1,0 +1,68 @@
+/* ---------- Side: contracts and haul ---------- */
+
+.lv-gain {
+	margin-left: 9px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-style: normal;
+	color: var(--rn-green-dark);
+}
+
+.lv-haul {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	padding: 6px 24px;
+	margin: 30px 0 0;
+}
+
+.lv-haul > div {
+	padding: 14px 0 12px 18px;
+	border-left: 2px solid var(--rn-line);
+}
+
+.lv-haul > div:nth-child(odd) {
+	padding-left: 0;
+	border-left: 0;
+}
+
+.lv-haul > div:nth-child(n + 3) {
+	border-top: 2px solid var(--rn-line);
+}
+
+.lv-haul dt {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lv-haul dd {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 6px 0 0;
+	font-family: var(--rn-display);
+	font-size: 36px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.lv-haul dd img {
+	width: 36px;
+	height: 36px;
+	margin-top: -4px;
+	object-fit: contain;
+}
+
+.lv-haul dd small {
+	margin-top: 6px;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lv-haul .is-gold dd {
+	color: var(--rn-gold);
+}

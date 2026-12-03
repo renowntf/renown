@@ -1,0 +1,20 @@
+/* Renown cosmetics: the profile card (components/cosmetics/profile-card.tsx),
+   avatar frames, hats, nameplates, name paint, and the profile effects
+   (profile-effects.tsx). Unusual effects draw on canvases (unusual-effects.ts);
+   this file only places them.
+
+   TF2 look: tan plates, TF2 Build names, TF2 Secondary labels, hard drop
+   shadows. Moving parts animate transform and opacity only, pause off screen,
+   and stand still under reduced motion. */
+
+/* The sections, in cascade order (one partial each in cosmetics/). */
+@import "./cosmetics/avatar.css";
+@import "./cosmetics/frames.css";
+@import "./cosmetics/backdrops.css";
+@import "./cosmetics/name-paint.css";
+@import "./cosmetics/nameplates.css";
+@import "./cosmetics/sizes.css";
+@import "./cosmetics/profile-effects.css";
+@import "./cosmetics/seasonal-effects.css";
+@import "./cosmetics/keyframes.css";
+@import "./cosmetics/reduced-motion.css";

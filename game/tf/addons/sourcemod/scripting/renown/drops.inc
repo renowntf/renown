@@ -3,9 +3,6 @@
 #endif
 #define _RENOWN_DROPS_INCLUDED
 
-char g_RenownClassNames[9][] = { "Scout", "Soldier", "Pyro", "Demoman", "Heavy", "Engineer", "Medic", "Sniper", "Spy" };
-char g_RenownSlotNames[3][] = { "primary", "secondary", "melee" };
-char g_RenownTokenTierNames[RENOWN_TOKEN_TIER_COUNT][] = { "Freelance", "Mercenary", "Commando", "Elite" };
 float g_RenownTokenTierScale[RENOWN_TOKEN_TIER_COUNT] = { 1.0, 1.15, 1.32, 1.58 };
 
 char MDL_GEMS_NORMAL[RENOWN_GEM_MODEL_COUNT][] =
@@ -57,11 +54,21 @@ int GetRenownGemModelIndex(RenownTokenTier tier)
 
 public Action OnBonusDropStartTouch(int entity, int other)
 {
+    // A drop is for mercs: a robot would pick the flag up and carry it off.
+    if (IsRenownRobotTouch(other))
+    {
+        return Plugin_Handled;
+    }
     if (IsRenownPlayer(other))
     {
         AwardDrop(other, entity);
     }
     return Plugin_Continue;
+}
+
+public Action OnBonusDropTouch(int entity, int other)
+{
+    return IsRenownRobotTouch(other) ? Plugin_Handled : Plugin_Continue;
 }
 
 void DropBotLoot(int bot, RenownTier tier)
@@ -70,17 +77,27 @@ void DropBotLoot(int bot, RenownTier tier)
     {
         return;
     }
-    int chance = 14 + view_as<int>(tier) * 7;
-    if (GetRandomInt(1, 100) > chance)
+    // A stock robot drops a token now and then; an Overcharged one more often,
+    // Megacharged and Chaos always do, and a Chaos robot drops a second Elite
+    // token. Token tiers by class: Freelance, Mercenary, Commando, Elite.
+    if (GetRandomInt(1, 100) > g_RenownTierDropChance[tier])
     {
         return;
     }
     float origin[3];
     GetClientAbsOrigin(bot, origin);
+    if (tier >= Tier_Chaos)
+    {
+        float second[3];
+        second[0] = origin[0] + 24.0;
+        second[1] = origin[1];
+        second[2] = origin[2];
+        CreateRenownBonusPack(second, Drop_ClassToken, TokenTier_Elite, GetRandomInt(0, 8));
+    }
     RenownTokenTier tokenTier = TokenTier_Freelance;
-    if (tier >= Tier_Elite) tokenTier = TokenTier_Elite;
-    else if (tier >= Tier_Commando) tokenTier = TokenTier_Commando;
-    else if (tier >= Tier_Mercenary) tokenTier = TokenTier_Mercenary;
+    if (tier >= Tier_Chaos) tokenTier = TokenTier_Elite;
+    else if (tier >= Tier_Megacharged) tokenTier = TokenTier_Commando;
+    else if (tier >= Tier_Overcharged) tokenTier = TokenTier_Mercenary;
     RenownDropKind kind = GetRandomInt(0, 100) < 45 ? Drop_ClassToken : Drop_WeaponToken;
     int identity = kind == Drop_ClassToken ? GetRandomInt(0, 8) : GetRandomInt(0, 2);
     CreateRenownBonusPack(origin, kind, tokenTier, identity);
@@ -138,6 +155,7 @@ int CreateRenownBonusPack(const float origin[3], RenownDropKind kind, RenownToke
     g_Drops.Set(record, view_as<int>(tier), 3);
     g_Drops.Set(record, identity, 4);
     SDKHook(entity, SDKHook_StartTouch, OnBonusDropStartTouch);
+    SDKHook(entity, SDKHook_Touch, OnBonusDropTouch);
     SetVariantString("OnUser1 !self:Kill::60.0:1");
     AcceptEntityInput(entity, "AddOutput");
     AcceptEntityInput(entity, "FireUser1");
@@ -164,7 +182,10 @@ int CreateRenownPickup(const char[] classname, const char[] targetname, const ch
     }
     if (StrEqual(classname, "item_teamflag"))
     {
-        DispatchKeyValue(entity, "GameType", "6");
+        // Type 6 (Player Destruction) is a flag no robot looks for. The
+        // Expedition pressure marker is type 1, the bomb's own type, so the
+        // robots walk to it (modes.inc HoldPressureFlagDropped).
+        DispatchKeyValue(entity, "GameType", StrEqual(targetname, "renown_expedition_pressure") ? "1" : "6");
         DispatchKeyValue(entity, "TeamNum", "0");
     }
     if (!DispatchSpawn(entity) || !IsValidEntity(entity))

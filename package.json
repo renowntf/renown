@@ -31,18 +31,22 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-		"compile:tf2": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/compile-sourcemod.ps1",
-		"generate:mvm-contracts": "bun tools/generate-mvm-contract-seed.ts",
-		"generate:aot-popfiles": "bun tools/generate-aot-popfiles.ts",
-		"seed:season0": "bun tools/seed-season-0.ts",
-		"workshop": "bun tools/workshop-import.ts",
+    "compile:tf2": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/compile-sourcemod.ps1",
+    "test:plugin": "bun tools/plugin-test.ts",
+    "test:tf2-ci": "bun tools/ci-tf2-tests.ts",
+    "aot:fetch": "bun tools/aot-source.ts",
+    "generate:mvm-contracts": "bun tools/generate-mvm-contract-seed.ts",
+    "seed:season0": "bun tools/seed-season-0.ts",
+    "workshop": "bun tools/workshop-import.ts",
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "dev:native": "turbo run dev -F native --",
     "dev:web": "turbo run dev -F web --",
     "dev:server": "turbo run dev -F server --",
-    "check": "ultracite check apps/web/src/components/renown-portal.tsx apps/web/src/app/admin/page.tsx apps/web/src/app/match/page.tsx apps/web/src/index.css apps/server/src/index.ts apps/server/src/renown-sync-schema.ts packages/game-data/src/index.ts packages/game-data/src/mvm-missions.ts tools/generate-mvm-contract-seed.ts tools/generate-aot-popfiles.ts tools/seed-season-0.ts packages/auth/src/index.ts packages/auth/src/lib/steam-openid.ts --diagnostic-level=error --assist-enabled=false --skip=style --skip=performance --skip=complexity --skip=suspicious",
-    "fix": "ultracite fix"
+    "check": "ultracite check apps/web/src/components/renown-portal.tsx apps/web/src/app/admin/page.tsx apps/web/src/app/match/page.tsx apps/web/src/index.css apps/server/src/index.ts apps/server/src/renown-sync-schema.ts packages/game-data/src/index.ts packages/game-data/src/mvm-missions.ts tools/generate-mvm-contract-seed.ts tools/aot-source.ts tools/aot-files.ts tools/seed-season-0.ts packages/auth/src/index.ts packages/auth/src/lib/steam-openid.ts --diagnostic-level=error --assist-enabled=false --skip=style --skip=performance --skip=complexity --skip=suspicious",
+    "fix": "ultracite fix",
+    "check:lines": "bun tools/check-file-lines.ts --all",
+    "prepare": "husky"
   },
   "dependencies": {
     "@renown/env": "workspace:*",
@@ -53,6 +57,7 @@
     "@biomejs/biome": "2.5.3",
     "@renown/config": "workspace:*",
     "@types/bun": "catalog:",
+    "husky": "^9.1.7",
     "turbo": "^2.10.7",
     "typescript": "^6.0.3",
     "ultracite": "7.9.4"

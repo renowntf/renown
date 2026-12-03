@@ -1,0 +1,181 @@
+/* ---------- Phone: one level a row ---------- */
+
+@media (max-width: 720px) {
+	.bp-back {
+		place-items: stretch;
+		padding: 0;
+	}
+
+	.bp {
+		--bp-pad: 14px;
+
+		gap: 14px;
+		width: 100%;
+		max-height: 100svh;
+		border-radius: 0;
+	}
+
+	.bp-head {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 14px;
+		min-height: 0;
+		padding: 54px var(--bp-pad) 18px;
+		background:
+			linear-gradient(rgba(23, 19, 17, 0.6), rgba(23, 19, 17, 0.94) 70%),
+			var(--bp-art) center 30% / cover,
+			var(--rn-wall);
+		border-radius: 0;
+	}
+
+	.bp-head__character {
+		display: none;
+	}
+
+	.bp-head__level {
+		min-width: 0;
+		transform: none;
+	}
+
+	.bp-head__close {
+		top: 12px;
+		right: 12px;
+	}
+
+	.bp-show {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		padding: 16px 14px;
+	}
+
+	.bp-show__card {
+		justify-self: center;
+		width: min(100%, 340px);
+	}
+
+	.bp-trackwrap__nav {
+		display: none;
+	}
+
+	.bp-trackwrap__body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 6px;
+	}
+
+	.bp-rowlabels {
+		grid-template-rows: auto;
+		grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+		padding-top: 0;
+	}
+
+	.bp[data-premium="hidden"] .bp-rowlabels,
+	.bp[data-premium="hidden"] .bp-lv {
+		grid-template-rows: auto;
+		grid-template-columns: 44px minmax(0, 1fr);
+	}
+
+	.bp-rowlabels span {
+		font-size: 15px;
+	}
+
+	.bp-track {
+		flex-direction: column;
+		gap: 8px;
+		max-height: 70svh;
+		padding: 4px 2px 10px;
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior-y: contain;
+		scroll-snap-type: y proximity;
+	}
+
+	.bp-lv {
+		flex: none;
+		grid-template-rows: auto;
+		grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+		align-items: stretch;
+	}
+
+	.bp-lv::before {
+		top: 0;
+		right: auto;
+		bottom: -8px;
+		left: 20px;
+		width: 4px;
+		height: auto;
+	}
+
+	.bp-lv:first-child::before {
+		top: 50%;
+		left: 20px;
+	}
+
+	.bp-lv:last-child::before {
+		right: auto;
+		bottom: 50%;
+	}
+
+	.bp-node {
+		align-self: center;
+	}
+
+	.bp-lv[data-milestone] .bp-node {
+		width: 36px;
+		height: 36px;
+	}
+
+	.bp-cell {
+		grid-template-rows: auto auto auto;
+		grid-template-columns: 44px minmax(0, 1fr);
+		row-gap: 3px;
+		column-gap: 8px;
+		align-items: center;
+		justify-items: start;
+		padding: 8px;
+		text-align: left;
+	}
+
+	/* Art and state share the top line; the name gets the slot's full width
+	   below them, so "Santa Hat 2026" and "Peppermint" are never cut. */
+	.bp-cell .bp-art {
+		grid-row: 1;
+		grid-column: 1;
+		width: 44px !important;
+		height: 44px !important;
+	}
+
+	.bp-cell__name {
+		grid-column: 1 / -1;
+		font-size: 14px;
+	}
+
+	.bp-cell__more {
+		grid-column: 1 / -1;
+		font-size: 12px;
+	}
+
+	.bp-cell__state {
+		grid-row: 1;
+		grid-column: 2;
+		align-self: center;
+		justify-self: end;
+		font-size: 12px;
+	}
+
+	.bp-cell--empty {
+		min-height: 64px;
+	}
+
+	.bp-detail {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 14px;
+	}
+
+	.bp-detail__act .rn-btn {
+		width: 100%;
+	}
+
+	.bp-foot {
+		flex-direction: column;
+		align-items: stretch;
+	}
+}

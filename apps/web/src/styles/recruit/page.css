@@ -1,0 +1,10 @@
+.enl {
+	display: grid;
+	grid-template-areas:
+		"poster card"
+		"next card";
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	gap: 34px 40px;
+	align-items: start;
+	width: min(1120px, 100%);
+}

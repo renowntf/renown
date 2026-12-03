@@ -1,0 +1,182 @@
+#if defined _RENOWN_HEARTBEAT_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_HEARTBEAT_INCLUDED
+
+// The server's heartbeat to the API every 30 seconds: map, mode, players
+// and status for the server list. The answer carries whether the server is
+// private and the admin's live announcements.
+//
+// Two optional ConVars say where the server runs, for matchmaking by ping:
+// renown_server_location is the Alchemy location id ("nbg1", "sin"), and
+// renown_ping_url an https address on this host that answers 204, which
+// browsers time for the exact ping. A value the API would refuse is left out
+// of the heartbeat, so a typo never stops the server reporting.
+
+ConVar g_CvarServerLocation;
+ConVar g_CvarPingUrl;
+
+void CreateRenownHeartbeatConVars()
+{
+    g_CvarServerLocation = CreateConVar("renown_server_location", "", "Alchemy location id this server runs in (nbg1, fsn1, hel1, ash, hil, sin); empty when unknown");
+    g_CvarPingUrl = CreateConVar("renown_ping_url", "", "HTTPS URL on this host that answers 204 for browser ping timing; empty to use the location's metro probe");
+}
+
+// Lower case letters, digits and '-', 1 to 16 of them.
+bool IsRenownLocationId(const char[] value)
+{
+    int length = strlen(value);
+    if (length < 1 || length > 16)
+    {
+        return false;
+    }
+    for (int i = 0; i < length; i++)
+    {
+        int c = value[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// https://host[:port]/path with no query, fragment or spaces.
+bool IsRenownPingUrl(const char[] value)
+{
+    int length = strlen(value);
+    if (length < 10 || length > 256 || StrContains(value, "https://") != 0)
+    {
+        return false;
+    }
+    if (FindCharInString(value[8], '/') < 1)
+    {
+        return false;
+    }
+    for (int i = 8; i < length; i++)
+    {
+        int c = value[i];
+        if (c == '?' || c == '#' || c == ' ' || c == '@')
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+#if defined _ripext_included_
+// Adds location and pingUrl to the heartbeat when they are set and sound.
+void AddRenownServerPlace(JSONObject payload)
+{
+    char location[32], pingUrl[260];
+    GetConVarString(g_CvarServerLocation, location, sizeof(location));
+    TrimString(location);
+    if (IsRenownLocationId(location))
+    {
+        payload.SetString("location", location);
+    }
+    else if (location[0] != '\0')
+    {
+        LogError("renown_server_location \"%s\" is not a location id; left out of the heartbeat", location);
+    }
+    GetConVarString(g_CvarPingUrl, pingUrl, sizeof(pingUrl));
+    TrimString(pingUrl);
+    if (IsRenownPingUrl(pingUrl))
+    {
+        payload.SetString("pingUrl", pingUrl);
+    }
+    else if (pingUrl[0] != '\0')
+    {
+        LogError("renown_ping_url \"%s\" is not an https address without a query; left out of the heartbeat", pingUrl);
+    }
+}
+#endif
+
+public Action Timer_RenownHeartbeat(Handle timer)
+{
+    SyncRenownServerHeartbeat();
+    return Plugin_Continue;
+}
+
+void SyncRenownServerHeartbeat()
+{
+#if defined _ripext_included_
+    char url[256], token[256], serverId[64], publicAddress[128], map[PLATFORM_MAX_PATH];
+    if (!GetRenownServerEndpoint("/server-heartbeat", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)) || serverId[0] == '\0')
+    {
+        return;
+    }
+    GetConVarString(g_CvarPublicAddress, publicAddress, sizeof(publicAddress));
+    GetRenownMapName(map, sizeof(map));
+
+    int players;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) >= 2)
+        {
+            players++;
+        }
+    }
+
+    char mission[RENOWN_MAX_RUN_MISSION];
+    strcopy(mission, sizeof(mission), g_CurrentMission);
+    char mode[24];
+    strcopy(mode, sizeof(mode), GetModeName());
+    char status[16];
+    if (players == 0)
+    {
+        strcopy(status, sizeof(status), "quiet");
+    }
+    else if (g_RunActive)
+    {
+        strcopy(status, sizeof(status), "live");
+    }
+    else
+    {
+        strcopy(status, sizeof(status), "starting");
+    }
+
+    JSONObject payload = new JSONObject();
+    payload.SetString("serverId", serverId);
+    payload.SetString("label", serverId);
+    payload.SetString("map", map);
+    payload.SetString("mode", mode);
+    payload.SetString("missionId", mission);
+    payload.SetInt("players", players);
+    payload.SetInt("maxPlayers", GetConVarInt(g_CvarMvmMaxConnectedPlayers));
+    payload.SetString("status", status);
+    payload.SetString("connectAddress", publicAddress);
+    payload.SetString("syncedAt", GetIsoTimestamp());
+    char playlistId[32];
+    if (GetConfiguredRenownPlaylistId(playlistId, sizeof(playlistId)))
+    {
+        payload.SetString("playlistId", playlistId);
+    }
+    AddRenownCrewHeld(payload);
+    AddRenownServerPlace(payload);
+    AddRenownThreatFields(payload);
+    g_HeartbeatSequence++;
+    payload.SetInt("sequence", g_HeartbeatSequence);
+
+    HTTPRequest request = NewRenownServerRequest(url, token);
+    request.Post(payload, OnRenownHeartbeatResponse, 0);
+    delete payload;
+#endif
+}
+
+#if defined _ripext_included_
+public void OnRenownHeartbeatResponse(HTTPResponse response, any value)
+{
+    if (!IsRenownHttpSuccess(response))
+    {
+        LogError("Renown heartbeat failed with HTTP status %d", response.Status);
+        return;
+    }
+    // Private or public, and who may play here (private_server.inc).
+    ApplyRenownServerAccessAnswer(view_as<JSONObject>(response.Data));
+    // A private server leaves the browser, a public Expedition joins it.
+    ApplyRenownExpeditionMode();
+    // The admin's live announcements (notifications.inc).
+    ApplyRenownNotificationAnnouncements(view_as<JSONObject>(response.Data));
+}
+#endif

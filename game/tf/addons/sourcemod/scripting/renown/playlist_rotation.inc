@@ -1,0 +1,261 @@
+#if defined _RENOWN_PLAYLIST_ROTATION_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_PLAYLIST_ROTATION_INCLUDED
+
+// Playlists: moving on to the next map.
+// Included from playlist.inc.
+
+// ---- Rotation ---------------------------------------------------------------
+
+// A Mission was completed, or an objective (Raid, Escort, No Respawns) ended
+// an Expedition run: move on to the next map.
+void OnRenownPlaylistRunEnded()
+{
+    if (GetConfiguredRenownPlaylist() >= 0)
+    {
+        BeginRenownPlaylistRotation(Rotation_RunEnd, true);
+    }
+}
+
+void BeginRenownPlaylistRotation(RenownRotationReason reason, bool refresh)
+{
+    if (g_PlaylistRotationStage != Rotation_Idle)
+    {
+        return;
+    }
+    if (reason == Rotation_Empty)
+    {
+        if (GetEngineTime() < g_PlaylistNextEmptyRotationAt)
+        {
+            return;
+        }
+        if (g_PlaylistBlindChanges >= RENOWN_PLAYLIST_MAX_BLIND_CHANGES)
+        {
+            if (!g_PlaylistBlindWarned)
+            {
+                g_PlaylistBlindWarned = true;
+                LogError("Renown playlist: the last %d maps were all outside the playlist window. Staying on %s instead of changing again; check the schedule and the installed maps.", RENOWN_PLAYLIST_MAX_BLIND_CHANGES, g_CurrentMap);
+            }
+            return;
+        }
+        g_PlaylistNextEmptyRotationAt = GetEngineTime() + RENOWN_PLAYLIST_EMPTY_COOLDOWN;
+    }
+    g_PlaylistRotationStage = Rotation_Fetching;
+    g_PlaylistRotationReason = reason;
+    g_PlaylistFreshValid = false;
+    if (refresh && RequestRenownPlaylistState(PlaylistFetch_Rotation))
+    {
+        CreateTimer(RENOWN_PLAYLIST_FETCH_FALLBACK, Timer_RenownPlaylistRotationFallback, g_PlaylistSerial, TIMER_FLAG_NO_MAPCHANGE);
+        return;
+    }
+    FinishRenownPlaylistRotation();
+}
+
+public Action Timer_RenownPlaylistRotationFallback(Handle timer, any serial)
+{
+    // The fresh answer did not arrive in time; go with what this map knows.
+    if (serial == g_PlaylistSerial && g_PlaylistRotationStage == Rotation_Fetching)
+    {
+        FinishRenownPlaylistRotation();
+    }
+    return Plugin_Stop;
+}
+
+void FinishRenownPlaylistRotation()
+{
+    if (g_PlaylistRotationStage != Rotation_Fetching)
+    {
+        return;
+    }
+    char map[PLATFORM_MAX_PATH], popfile[RENOWN_MAX_RUN_MISSION], title[RENOWN_PLAYLIST_TITLE_LENGTH];
+    RenownRotationReason reason = g_PlaylistRotationReason;
+    if (reason == Rotation_AdminOff)
+    {
+        strcopy(map, sizeof(map), g_CurrentMap);
+        popfile[0] = '\0';
+        strcopy(title, sizeof(title), g_CurrentMap);
+    }
+    else if (reason == Rotation_Admin)
+    {
+        if (g_PlaylistFreshValid && g_PlaylistFresh.inWindow)
+        {
+            // This map is in the new playlist's window: reload it so the
+            // playlist's rules apply from a clean start.
+            strcopy(map, sizeof(map), g_CurrentMap);
+            strcopy(popfile, sizeof(popfile), g_PlaylistFresh.popfile);
+            strcopy(title, sizeof(title), g_PlaylistFresh.title[0] != '\0' ? g_PlaylistFresh.title : g_CurrentMap);
+        }
+        else if (g_PlaylistFreshValid && g_PlaylistFresh.nextMap[0] != '\0')
+        {
+            strcopy(map, sizeof(map), g_PlaylistFresh.nextMap);
+            strcopy(popfile, sizeof(popfile), g_PlaylistFresh.nextPopfile);
+            strcopy(title, sizeof(title), g_PlaylistFresh.nextTitle);
+        }
+        else
+        {
+            // No answer: reload, and the map start asks again.
+            strcopy(map, sizeof(map), g_CurrentMap);
+            popfile[0] = '\0';
+            strcopy(title, sizeof(title), g_CurrentMap);
+        }
+    }
+    else
+    {
+        if (g_PlaylistFreshValid)
+        {
+            if (g_PlaylistActive)
+            {
+                CopyRenownPlaylistSchedule(g_Playlist, g_PlaylistFresh);
+            }
+            strcopy(map, sizeof(map), g_PlaylistFresh.nextMap);
+            strcopy(popfile, sizeof(popfile), g_PlaylistFresh.nextPopfile);
+            strcopy(title, sizeof(title), g_PlaylistFresh.nextTitle);
+        }
+        else if (g_PlaylistActive)
+        {
+            strcopy(map, sizeof(map), g_Playlist.nextMap);
+            strcopy(popfile, sizeof(popfile), g_Playlist.nextPopfile);
+            strcopy(title, sizeof(title), g_Playlist.nextTitle);
+        }
+        else
+        {
+            map[0] = '\0';
+        }
+    }
+
+    if (map[0] == '\0')
+    {
+        // Nothing is known about the next map, so keep playing this one.
+        g_PlaylistRotationStage = Rotation_Idle;
+        return;
+    }
+    char level[PLATFORM_MAX_PATH], workshopId[RENOWN_WORKSHOP_ID_LENGTH];
+    GetRenownPlaylistWorkshopId(map, workshopId, sizeof(workshopId));
+    if (!IsRenownSafeMapName(map) || !GetRenownLevelName(map, workshopId, level, sizeof(level)))
+    {
+        if (!StrEqual(map, g_PlaylistMissingMapLogged))
+        {
+            strcopy(g_PlaylistMissingMapLogged, sizeof(g_PlaylistMissingMapLogged), map);
+            LogError("Renown playlist wants map %s, which is not installed on this server. Staying on %s.", map, g_CurrentMap);
+        }
+        g_PlaylistRotationStage = Rotation_Idle;
+        return;
+    }
+
+    float delay = RENOWN_PLAYLIST_ADMIN_DELAY;
+    if (reason == Rotation_RunEnd)
+    {
+        delay = GetConVarFloat(g_CvarPlaylistRotateDelay);
+    }
+    else if (reason == Rotation_Empty)
+    {
+        delay = RENOWN_PLAYLIST_EMPTY_DELAY;
+        g_PlaylistBlindChanges++;
+    }
+    strcopy(g_PlaylistPendingMap, sizeof(g_PlaylistPendingMap), map);
+    strcopy(g_PlaylistPendingLevel, sizeof(g_PlaylistPendingLevel), level);
+    strcopy(g_PlaylistPendingPopfile, sizeof(g_PlaylistPendingPopfile), popfile);
+    g_PlaylistRotationStage = Rotation_Scheduled;
+    CreateTimer(delay, Timer_RenownPlaylistChangeLevel, g_PlaylistSerial, TIMER_FLAG_NO_MAPCHANGE);
+
+    int seconds = RoundToNearest(delay);
+    if (reason == Rotation_RunEnd)
+    {
+        RenownChatAll("Next: {value}%s{reset} on %s. Changing map in %d seconds.", title, map, seconds);
+        char announcement[192];
+        FormatEx(announcement, sizeof(announcement), "NEXT UP\n%s\n%s in %d seconds", title, map, seconds);
+        ShowRenownAnnouncement(announcement);
+    }
+    else if (reason == Rotation_Admin)
+    {
+        int configured = GetConfiguredRenownPlaylist();
+        RenownChatAll("An admin moved this server to {value}%s{reset}. Loading {value}%s{reset} on %s in %d seconds.", configured >= 0 ? g_RenownPlaylistLabels[configured] : "a new playlist", title, map, seconds);
+    }
+    else if (reason == Rotation_AdminOff)
+    {
+        RenownChatAll("An admin took this server off its playlist. Reloading the map in %d seconds.", seconds);
+    }
+    LogMessage("Renown playlist changes map to %s%s%s in %.0f seconds", map, popfile[0] != '\0' ? " with popfile " : "", popfile, delay);
+}
+
+public Action Timer_RenownPlaylistChangeLevel(Handle timer, any serial)
+{
+    if (serial != g_PlaylistSerial || g_PlaylistRotationStage != Rotation_Scheduled)
+    {
+        return Plugin_Stop;
+    }
+    // After a run, mercs still on their end screen keep the map a while
+    // (end_screen.inc); look again in a second.
+    if (g_PlaylistRotationReason == Rotation_RunEnd && RenownEndScreensHoldMap())
+    {
+        CreateTimer(1.0, Timer_RenownPlaylistChangeLevel, serial, TIMER_FLAG_NO_MAPCHANGE);
+        return Plugin_Stop;
+    }
+    char level[PLATFORM_MAX_PATH];
+    if (g_PlaylistPendingLevel[0] == '\0' || FindMap(g_PlaylistPendingLevel, level, sizeof(level)) == FindMap_NotFound)
+    {
+        g_PlaylistRotationStage = Rotation_Idle;
+        return Plugin_Stop;
+    }
+    ForceChangeLevel(g_PlaylistPendingLevel, "Renown playlist rotation");
+    return Plugin_Stop;
+}
+
+public Action Timer_RenownPlaylistTick(Handle timer)
+{
+    if (GetConfiguredRenownPlaylist() < 0 || g_PlaylistRotationStage != Rotation_Idle)
+    {
+        return Plugin_Continue;
+    }
+    int humans = CountRenownPlaylistHumans();
+    if (!g_PlaylistActive)
+    {
+        // The map-start request failed. Ask again now and then, but only
+        // while nobody is playing, so a late answer never changes a live run.
+        if (humans == 0 && GetEngineTime() >= g_PlaylistNextRetryAt)
+        {
+            g_PlaylistNextRetryAt = GetEngineTime() + RENOWN_PLAYLIST_RETRY_SECONDS;
+            RequestRenownPlaylistState(PlaylistFetch_MapStart);
+        }
+        return Plugin_Continue;
+    }
+    if (!g_PlaylistExpiryChecked && g_Playlist.windowEndsAt > 0 && GetTime() >= g_Playlist.windowEndsAt)
+    {
+        // The window ended. Ask whether this map is in the new one.
+        g_PlaylistExpiryChecked = true;
+        RequestRenownPlaylistState(PlaylistFetch_Refresh);
+        return Plugin_Continue;
+    }
+    if (g_PlaylistOutOfWindow && humans == 0)
+    {
+        BeginRenownPlaylistRotation(Rotation_Empty, true);
+    }
+    return Plugin_Continue;
+}
+
+void HandleRenownPlaylistRefresh(RenownPlaylistSnapshot snapshot)
+{
+    if (!g_PlaylistActive)
+    {
+        return;
+    }
+    CopyRenownPlaylistSchedule(g_Playlist, snapshot);
+    if (snapshot.inWindow)
+    {
+        // This map is in the new window too; check again when that one ends.
+        g_PlaylistExpiryChecked = false;
+        return;
+    }
+    bool announce = !g_PlaylistOutOfWindow;
+    g_PlaylistOutOfWindow = true;
+    PrepareRenownPlaylistNextMap(snapshot);
+    if (CountRenownPlaylistHumans() == 0)
+    {
+        BeginRenownPlaylistRotation(Rotation_Empty, false);
+    }
+    else if (announce)
+    {
+        RenownChatAll("The {value}%s{reset} rotation has moved on. After this run the server goes to {value}%s{reset} on %s.", g_RenownPlaylistLabels[g_Playlist.playlist], g_Playlist.nextTitle, g_Playlist.nextMap);
+    }
+}

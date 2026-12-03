@@ -1,0 +1,103 @@
+/* ==========================================================================
+ * The TF2 dropdown (components/portal/tf-dropdown.tsx): a dark bar with a
+ * white triangle, as TF2's own menus draw a choice box, and a list under it.
+ * ========================================================================== */
+
+.tf-drop {
+	position: relative;
+	display: grid;
+	gap: 4px;
+}
+
+.tf-drop__label {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.tf-drop__box {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	min-height: 40px;
+	padding: 6px 12px 4px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: #f4ead4;
+	text-align: left;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--rn-panel-deep, #241f1c);
+	border: 2px solid #f4ead4;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop-2-35);
+}
+
+.tf-drop__box:hover,
+.tf-drop.is-open .tf-drop__box {
+	background: #3a322c;
+}
+
+.tf-drop__box:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+.tf-drop__arrow {
+	flex: none;
+	width: 0;
+	height: 0;
+	border-top: 11px solid #f4ead4;
+	border-right: 9px solid transparent;
+	border-left: 9px solid transparent;
+}
+
+.tf-drop.is-open .tf-drop__arrow {
+	transform: rotate(180deg);
+}
+
+.tf-drop__list {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	left: 0;
+	z-index: 5;
+	padding: 4px 0;
+	margin: 2px 0 0;
+	list-style: none;
+	background: #2f2925;
+	border: 2px solid #f4ead4;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop-6-45);
+}
+
+.tf-drop__list li {
+	padding: 8px 12px 6px;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	color: #e9dfc9;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.tf-drop__list li[aria-selected="true"] {
+	color: var(--rn-gold);
+}
+
+.tf-drop__list li.is-active {
+	color: #2a2725;
+	background: #e9dfc9;
+}
+
+@media (max-width: 520px) {
+	.tf-drop__box,
+	.tf-drop__list li {
+		font-size: 17px;
+	}
+}

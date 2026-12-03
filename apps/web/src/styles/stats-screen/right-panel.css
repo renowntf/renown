@@ -1,0 +1,108 @@
+@media (min-width: 1000px) and (min-height: 620px) {
+	/* ---------- The right panel ---------- */
+
+	.sv-fixed .sv-side {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-width: 0;
+		min-height: 0;
+	}
+
+	/* "Right now": three slim tiles in one strip, the number before its
+	 * label. The scooped plate around them is dropped. */
+	.sv-fixed .sv-now {
+		gap: 8px;
+		padding: 0;
+	}
+
+	.sv-fixed .sv-now::before,
+	.sv-fixed .sv-now::after {
+		content: none;
+	}
+
+	.sv-fixed .sv-now > div {
+		display: flex;
+		flex-direction: row-reverse;
+		gap: 8px;
+		align-items: center;
+		justify-content: flex-end;
+		min-width: 0;
+		padding: 8px 10px 6px;
+		background: var(--rn-stripes), var(--rn-panel);
+		border-radius: var(--rn-r-control);
+		box-shadow: var(--rn-panel-lift);
+	}
+
+	.sv-fixed .sv-now dt {
+		min-width: 0;
+		font-size: 14px;
+	}
+
+	.sv-fixed .sv-now dd {
+		flex: none;
+		margin: 0;
+		font-size: 26px;
+	}
+
+	/* Latest runs fill the rest of the height and scroll inside. */
+	.sv-fixed .sv-latest {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+		padding: 12px 12px 10px;
+		background: var(--rn-stripes), var(--rn-panel);
+		border-radius: var(--rn-r-surface);
+		box-shadow: var(--rn-panel-lift);
+	}
+
+	.sv-fixed .sv-latest > .rn-rule {
+		flex: none;
+		margin: 0 0 8px;
+		font-size: 20px;
+	}
+
+	/* On a tall window the runs grow a little to fill the panel, so it does
+	 * not end in a hole. On a short one they keep their height and scroll. */
+	.sv-fixed .sv-latest .rn-rows {
+		grid-auto-rows: minmax(auto, 60px);
+		gap: 7px;
+	}
+
+	.sv-fixed .rn-rows .sv-run {
+		min-height: 46px;
+		padding: 5px 12px 4px 48px;
+	}
+
+	/* The wax seal, smaller. The label face keeps "Clear" inside the ring. */
+	.sv-fixed .sv-run > .rn-tag {
+		left: -8px;
+		width: 46px;
+		height: 46px;
+		padding-top: 2px;
+		font-family: var(--rn-label);
+		font-size: 14px;
+	}
+
+	.sv-fixed .sv-run .rn-row__name {
+		font-size: 17px;
+		white-space: nowrap;
+	}
+
+	.sv-fixed .sv-run .rn-row__name small {
+		margin-top: 3px;
+		font-size: 14px;
+	}
+
+	.sv-fixed .sv-run .rn-row__value small {
+		margin-top: 3px;
+		font-size: 13px;
+		white-space: nowrap;
+	}
+
+	.sv-fixed .sv-run .rn-stars svg {
+		width: 14px;
+		height: 14px;
+	}
+}

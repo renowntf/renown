@@ -1,0 +1,124 @@
+/* ---------- The field map ---------- */
+
+/*
+ * A painted survey sheet of the Badlands, taped to the wall. Over the paint:
+ * a faint grid, the rail lines in ink, the robots' line of advance in red,
+ * a compass rose, and a paper margin with the grid letters and numbers.
+ */
+.fm {
+	position: relative;
+	aspect-ratio: 10 / 7;
+	container-type: inline-size;
+	background: #d9a05c;
+	box-shadow:
+		0 0 0 1px rgba(42, 30, 14, 0.5),
+		0 8px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Two strips of tape hold the map to the wall. */
+.fm::before,
+.fm::after {
+	position: absolute;
+	top: -13px;
+	z-index: 4;
+	width: 118px;
+	height: 30px;
+	content: "";
+	background:
+		repeating-linear-gradient(
+			90deg,
+			rgba(120, 96, 52, 0.12) 0 2px,
+			transparent 2px 7px
+		),
+		#e3d09a;
+	box-shadow: 0 3px 0 rgba(42, 30, 14, 0.3);
+}
+
+.fm::before {
+	left: 7%;
+	transform: rotate(-4deg);
+}
+
+.fm::after {
+	right: 16%;
+	transform: rotate(3deg);
+}
+
+/* Stretched with the sheet, so the ink always lies on the same paint. */
+.rn-app img.fm__paint {
+	object-fit: fill;
+	filter: saturate(0.86) contrast(0.94) brightness(1.05);
+}
+
+.fm__art {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.fm-grid {
+	fill: none;
+	stroke: rgba(54, 34, 14, 0.2);
+	stroke-width: 1.2;
+}
+
+/* Light on the painted river, drifting downstream. */
+.fm-flow {
+	fill: none;
+	stroke: #e9f6f1;
+	stroke-opacity: 0.7;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-dasharray: 10 34;
+	animation: fm-flow 7s linear infinite;
+}
+
+/* Rail lines: a pale bed so the ink reads on any paint, then rail and ties. */
+.fm-rail-bed {
+	stroke: rgba(246, 232, 196, 0.55);
+	stroke-width: 9;
+	stroke-linecap: round;
+}
+
+.fm-rail {
+	stroke: #2a211b;
+	stroke-width: 4.6;
+}
+
+.fm-tie {
+	stroke: #f1e3ba;
+	stroke-width: 2;
+	stroke-dasharray: 7 8;
+}
+
+.fm-bridge {
+	stroke: #2a211b;
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* The Badwater Pipeline: a hollow pipe in segments, as on Valve's map. */
+.fm-pipe-bed {
+	stroke: rgba(246, 232, 196, 0.6);
+	stroke-width: 14;
+	stroke-linecap: round;
+}
+
+.fm-pipe {
+	stroke: #2a211b;
+	stroke-width: 9.5;
+}
+
+.fm-pipe-core {
+	stroke: #d8c296;
+	stroke-width: 4.6;
+}
+
+.fm-pipe-joint {
+	stroke: #2a211b;
+	stroke-width: 12;
+	stroke-dasharray: 2.2 24;
+}

@@ -1,22 +1,20 @@
 ---
 title: Drops and upgrades
-description: Existing MvM bot variants, token drops, four quality tiers, native spell pickups, and permanent Upgrade Station extensions.
+description: Charged robots, token drops, four quality tiers, native spell pickups, and permanent Upgrade Station extensions.
 ---
 
-Every special threat is an existing MvM/TF2 bot with a server-side overlay, not a fake enemy replacement. Renown rolls the variant when the bot's `player_spawn` event arrives, adjusts its health, size, movement, and attack attributes when TF2Attributes is available, and may teleport that same bot to a random cached navigation hiding spot. The candidate is ground-snapped and full-hull traced before use, so staging-room anchors and blocked positions are rejected. The map's MvM wave still owns the population, route, bomb, and lifecycle.
+Every charged robot is an existing MvM/TF2 bot with a server-side overlay, not a fake enemy replacement. In Expeditions, Renown rolls the charge class shortly after the bot's `player_spawn` event, adjusts its health, size and damage (and its fire rate and movement when TF2Attributes is available), and may teleport that same bot to a random cached navigation hiding spot. The candidate is ground-snapped and full-hull traced before use, so staging-room anchors and blocked positions are rejected. The map's MvM wave still owns the population, route, bomb, and lifecycle.
 
-## Threat tiers
+## Charged robots
 
-| Tier | TF2 grade color | Scale cap | Health | Loot | Token chance |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Civilian | Pale steel `#B0C3D9` | 0.90x | 0.75x | 0.75x | 1% |
-| Freelance | Steel blue `#5E98D9` | 1.00x | 1.00x | 1.00x | 4% |
-| Mercenary | Signal blue `#4B69FF` | 1.15x | 1.50x | 1.75x | 9% |
-| Commando | Violet `#8847FF` | 1.32x | 2.25x | 3.00x | 17% |
-| Assassin | Magenta `#D32CE6` | 1.58x | 3.50x | 5.00x | 32% |
-| Elite | Signal red `#EB4B4B` | **2.00x** | 5.50x | 9.00x | 60% |
+| Class | Outline | Size | Health | Damage | Fire rate | XP | Token drop |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stock | none | 1x | 1x | 1x | 1x | 0 | 14% (Freelance) |
+| Overcharged | Electric blue `#5E98D9` | 1.3x | 2x | 1.3x | +10% | 25 | 40% (Mercenary) |
+| Megacharged | Gold `#FFD700` | 1.65x | 4.5x | 1.75x | +30%, moves +15% | 150 | 100% (Commando) |
+| Chaos | Purple `#8650AC` | 1.65x | 4.5x | 1.75x | +30%, moves +15% | 400 | 100% (Elite) plus a second Elite token and 10 Spell Shards |
 
-The order and colors follow the official TF2 Gun Mettle grade scheme. Larger tiers are rarer and pay better, but the model scale is hard-capped at 2.0x so corridor geometry remains usable.
+A Chaos robot also has two different Chaos traits (Vampiric, Regenerating, Ironclad, Volatile, Haste, Uber Pulse, Kritz Bursts, Hexed; see [Game modes](./game-modes#shared-combat-rules)). Size is capped at 1.9x for a robot and 2.2x for a giant, and a giant gets at most 3x health and 1.5x damage. Sentry Busters and bosses are never charged, and Missions, Blitz and Elite Ops never roll a charge. The token tiers (Freelance, Mercenary, Commando, Elite) are a separate thing: they are what the robots drop.
 
 ## Arrival and random placement
 
@@ -26,7 +24,7 @@ hiding-spot origin (with no teleport fallback when the map cache is unavailable)
 then the particle is removed after 1.15 seconds. Ground-snapped locations are
 deduplicated in SQLite and sampled again over time; a short post-teleport check
 uses `FL_ONGROUND` and retries another validated location up to three times.
-Renown never invents a free-world coordinate or a fake enemy to represent a tier.
+Renown never invents a free-world coordinate or a fake enemy to represent a charged robot.
 
 ## Token drops
 

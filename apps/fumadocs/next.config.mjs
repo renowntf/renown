@@ -1,10 +1,52 @@
+import { createRequire } from "node:module";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { createMDX } from "fumadocs-mdx/next";
 
 const withMDX = createMDX();
+const appRoot = dirname(fileURLToPath(import.meta.url));
+
+/*
+ * fumadocs-ui (the base-ui build) and this app resolve two copies of
+ * fumadocs-core, with different peer hashes. The link and framework context
+ * must be one module, or links inside the API reference and other fumadocs
+ * parts lose the Next router. Point every import at fumadocs-ui's copy, as
+ * Ryu's docs do.
+ */
+const uiRequire = createRequire(
+	createRequire(import.meta.url).resolve("fumadocs-ui/package.json")
+);
+const frameworkAliases = Object.fromEntries(
+	[
+		"fumadocs-core/framework",
+		"fumadocs-core/framework/next",
+		"fumadocs-core/link",
+		"fumadocs-core/dynamic-link",
+	].map((specifier) => [specifier, uiRequire.resolve(specifier)])
+);
 
 /** @type {import('next').NextConfig} */
 const config = {
+	// Self-contained server bundle for the docs Docker image
+	// (infra/dokploy/Dockerfile.docs). The workspace root is two levels up.
+	output: "standalone",
+	outputFileTracingRoot: join(appRoot, "../.."),
 	reactStrictMode: true,
+	turbopack: {
+		resolveAlias: Object.fromEntries(
+			Object.entries(frameworkAliases).map(([specifier, path]) => [
+				specifier,
+				`./${relative(appRoot, path).replaceAll("\\", "/")}`,
+			])
+		),
+	},
+	webpack(webpackConfig) {
+		for (const [specifier, path] of Object.entries(frameworkAliases)) {
+			webpackConfig.resolve.alias[`${specifier}$`] = path;
+		}
+		return webpackConfig;
+	},
 };
 
 export default withMDX(config);

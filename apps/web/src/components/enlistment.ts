@@ -39,16 +39,29 @@ export type EnlistChanges = {
 const CALL_UP_KEY = "renown:called-up-by";
 const CALL_UP_CODE = /^[A-Za-z0-9-]{3,32}$/;
 
-/** Keeps the code of a call-up link (?by=CODE) until the visitor enlists. */
-export function rememberCallUp(search: string): void {
-	const by = new URLSearchParams(search).get("by");
-	if (by && CALL_UP_CODE.test(by)) {
-		try {
-			localStorage.setItem(CALL_UP_KEY, by);
-		} catch {
-			// No storage: the friend just gets no credit.
-		}
+/** Keeps a call-up name or code until the visitor enlists. True when kept. */
+export function keepCallUp(code: string): boolean {
+	if (!CALL_UP_CODE.test(code)) {
+		return false;
 	}
+	try {
+		localStorage.setItem(CALL_UP_KEY, code);
+		return true;
+	} catch {
+		// No storage: the friend just gets no credit.
+		return false;
+	}
+}
+
+/** Keeps the code of an older call-up link (?by=CODE). True when there was
+ *  one, so the page can take it off the address. */
+export function rememberCallUp(search: string): boolean {
+	const by = new URLSearchParams(search).get("by");
+	if (!by) {
+		return false;
+	}
+	keepCallUp(by);
+	return true;
 }
 
 function calledUpBy(): string | null {

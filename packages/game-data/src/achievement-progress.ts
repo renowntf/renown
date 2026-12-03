@@ -18,12 +18,20 @@ import {
 	type AchievementTierId,
 	achievementState,
 } from "./achievements";
-import type { StatKey } from "./index";
+import { positiveWhole } from "./lib/numbers";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { MVM_ROBOTS_GENERATED } from "./mvm-robots.generated";
+import type { CatalogStatKey } from "./mvm-stats";
 
 /** The most coins one sync answer announces. The rest wait for the next. */
 export const ACHIEVEMENT_NEWS_MAX = 8;
+
+/**
+ * The most coins one sync answer hands a plugin that sums them up in one
+ * chat line (it sends `achievementBatch`): every coin there is, so a merc
+ * whose past stats earn many coins at once is paid for all of them at once.
+ */
+export const ACHIEVEMENT_BATCH_MAX = ACHIEVEMENT_COIN_COUNT;
 
 /** The numbers every achievement is judged on, for one merc. */
 export interface AchievementNumbers {
@@ -38,7 +46,13 @@ export interface AchievementNumbers {
 	robotsLogged: number;
 	/** Different spell tokens held. */
 	spells: number;
-	stats: Readonly<Partial<Record<StatKey, number>>>;
+	/** Career stats and the MvM catalog stats (mvm-stats.ts) a coin reads. */
+	stats: Readonly<Partial<Record<CatalogStatKey, number>>>;
+	/** Class coins (achievements/classes.ts). Absent counts as 0. */
+	classLevels?: Readonly<Partial<Record<string, number>>>;
+	prestige?: number;
+	quartermaster?: Readonly<Partial<Record<string, number>>>;
+	seasonStars?: number;
 }
 
 export const EMPTY_ACHIEVEMENT_NUMBERS: AchievementNumbers = {
@@ -51,12 +65,6 @@ export const EMPTY_ACHIEVEMENT_NUMBERS: AchievementNumbers = {
 	stats: {},
 };
 
-function whole(value: unknown): number {
-	return typeof value === "number" && Number.isFinite(value) && value > 0
-		? Math.floor(value)
-		: 0;
-}
-
 /** The number one achievement is judged on, in its own unit. */
 export function achievementValue(
 	source: AchievementSource,
@@ -66,20 +74,28 @@ export function achievementValue(
 		case "stat": {
 			const scale =
 				typeof source.scale === "number" && source.scale > 0 ? source.scale : 1;
-			return whole(whole(numbers.stats[source.stat]) / scale);
+			return positiveWhole(positiveWhole(numbers.stats[source.stat]) / scale);
 		}
 		case "career-level":
-			return whole(numbers.careerLevel);
+			return positiveWhole(numbers.careerLevel);
 		case "map-stamps":
-			return whole(numbers.mapStamps);
+			return positiveWhole(numbers.mapStamps);
 		case "medals":
-			return whole(numbers.medals);
+			return positiveWhole(numbers.medals);
 		case "missions-cleared":
-			return whole(numbers.missionsCleared);
+			return positiveWhole(numbers.missionsCleared);
 		case "robots-logged":
-			return whole(numbers.robotsLogged);
+			return positiveWhole(numbers.robotsLogged);
 		case "spells":
-			return whole(numbers.spells);
+			return positiveWhole(numbers.spells);
+		case "class-level":
+			return positiveWhole(numbers.classLevels?.[source.classId]);
+		case "quartermaster":
+			return positiveWhole(numbers.quartermaster?.[source.classId]);
+		case "prestige":
+			return positiveWhole(numbers.prestige);
+		case "season-stars":
+			return positiveWhole(numbers.seasonStars);
 		default:
 			return 0;
 	}

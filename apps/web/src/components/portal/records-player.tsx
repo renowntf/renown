@@ -3,8 +3,19 @@
 // One merc's records: rank title, points and place, and every personal best
 // with its place, its season best and its sum of best.
 
-import type { TimerPersonalBest, TimerRankingRow } from "@renown/game-data";
-import { sumOfBest, TIMER_ALL_TIME } from "@renown/game-data";
+import type {
+	Birthday,
+	TimerPersonalBest,
+	TimerPlayer,
+	TimerRankingRow,
+} from "@renown/game-data";
+import {
+	cleanBirthday,
+	formatBirthday,
+	serviceRecord,
+	sumOfBest,
+	TIMER_ALL_TIME,
+} from "@renown/game-data";
 
 import {
 	boardHref,
@@ -14,9 +25,21 @@ import {
 	periodLabel,
 	recordsHref,
 } from "../timer-view";
+import { ProfileCard } from "../cosmetics/profile-card";
+import {
+	lookOf,
+	useCosmeticCatalog,
+	usePlayerLook,
+} from "../cosmetics/use-cosmetics";
 import { ShowcaseShelf } from "../showcase";
 import { usePlayerShowcase } from "../use-showcase";
 import { useTimerAnswer } from "../use-timer";
+import { PublicLoadout } from "./loadout-public";
+import { ServiceMedal } from "./medal";
+import { WeaponMasteryShelf } from "./weapon-mastery";
+import { PlayerClassesAndWeapons } from "./classes-and-weapons";
+import { PlayerPrestige } from "./prestige-strip";
+import { GauntletBestLine } from "./records-gauntlet";
 import {
 	Delta,
 	PlaceCoin,
@@ -29,6 +52,91 @@ import {
 	TrackChip,
 } from "./records-parts";
 import { EmptyState, formatNumber, Rule } from "./shared";
+import { ShareBar } from "../share-bar";
+
+type ServedPlayer = TimerPlayer & {
+	/** The date, only when the merc chose to show it. */
+	birthday: Birthday | null;
+	/** True on the merc's birthday week, date shown or not. */
+	birthdayToday: boolean;
+	serviceSince: string | null;
+};
+
+/** The player answer, plus the merc's first day with Renown when the API
+ *  sends it (`serviceSince`), for their Years of service medal, and their
+ *  birthday as far as they share it. */
+function parseServedPlayer(value: unknown): ServedPlayer | null {
+	const player = parseTimerPlayer(value);
+	if (!player) {
+		return null;
+	}
+	const extra = value as {
+		birthday?: unknown;
+		birthdayToday?: unknown;
+		serviceSince?: unknown;
+	};
+	const since = extra.serviceSince;
+	return {
+		...player,
+		birthday: cleanBirthday(extra.birthday),
+		birthdayToday: extra.birthdayToday === true,
+		serviceSince:
+			typeof since === "string" && !Number.isNaN(Date.parse(since))
+				? since
+				: null,
+	};
+}
+
+/** A balloon beside the name on the merc's birthday week. */
+function BirthdayMark({
+	birthday,
+	today,
+}: {
+	birthday: Birthday | null;
+	today: boolean;
+}) {
+	if (!today) {
+		return null;
+	}
+	return (
+		<p className="rc-birthday">
+			<svg aria-hidden="true" viewBox="0 0 22 26">
+				<path
+					d="M11 17c1 3-2 5 0 9"
+					fill="none"
+					stroke="#3b2a1a"
+					strokeWidth="1.2"
+				/>
+				<ellipse cx="11" cy="8.5" fill="#b8383b" rx="7.5" ry="8.5" />
+				<path d="M9.5 16.8h3L11 18.6Z" fill="#7a2427" />
+				<ellipse cx="8.3" cy="5.5" fill="#fff" opacity=".4" rx="1.8" ry="3" />
+			</svg>
+			{birthday
+				? `Birthday week · ${formatBirthday(birthday)}`
+				: "Birthday week"}
+		</p>
+	);
+}
+
+/** The merc's Years of service medal beside their name, from their first
+ *  year on. Nothing in the first year. */
+function ServiceMark({ since }: { since: string | null }) {
+	const record = serviceRecord(since);
+	if (!record?.badge) {
+		return null;
+	}
+	return (
+		<p className="rc-service">
+			<ServiceMedal badge={record.badge} />
+			<span>
+				<b>{record.badge.name}</b>
+				<small>
+					With Renown since {new Date(record.since).getUTCFullYear()}
+				</small>
+			</span>
+		</p>
+	);
+}
 
 function Standing({
 	label,
@@ -139,7 +247,7 @@ export function RecordsPlayer({
 	const { index, seasonId } = shared;
 	const answer = useTimerAnswer(
 		index.status === "ready" ? `/players/${encodeURIComponent(steamId)}` : null,
-		parseTimerPlayer
+		parseServedPlayer
 	);
 	const hub = recordsHref({
 		kind: "hub",
@@ -149,6 +257,8 @@ export function RecordsPlayer({
 	});
 	const mine = steamId === shared.mySteamId;
 	const showcase = usePlayerShowcase(steamId);
+	const lookAnswer = usePlayerLook(steamId);
+	const catalog = useCosmeticCatalog();
 
 	if (index.status === "loading" || answer.status === "loading") {
 		return <RecordsLoading />;
@@ -167,9 +277,6 @@ export function RecordsPlayer({
 				<EmptyState
 					title={mine ? "You have no timed runs yet" : "No timed runs yet"}
 				>
-					{mine
-						? "Clear a mission from its first wave and your time lands on its board."
-						: "This merc has not finished a timed mission yet."}{" "}
 					<RecordsLink href={hub}>See the boards</RecordsLink>
 				</EmptyState>
 			</>
@@ -180,7 +287,7 @@ export function RecordsPlayer({
 	}
 
 	const player = answer.data;
-	const bests = [...player.personalBests].sort(
+	const bests = player.personalBests.toSorted(
 		(a, b) => a.place - b.place || a.title.localeCompare(b.title)
 	);
 	const records = bests.filter((best) => best.place === 1).length;
@@ -194,32 +301,66 @@ export function RecordsPlayer({
 				<span>{player.displayName}</span>
 			</nav>
 
+			<div className="lk-hero">
+				<ProfileCard
+					look={lookOf(
+						{ displayName: player.displayName, steamId: player.steamId },
+						lookAnswer.status === "ready" ? lookAnswer.data : undefined,
+						catalog.status === "ready" ? catalog.data : []
+					)}
+					playEffect
+					size="hero"
+				/>
+			</div>
+
 			<header className="rc-dossier">
 				<div className="rc-dossier__who">
-					<p className="rn-eyebrow">{mine ? "Your records" : "Merc records"}</p>
 					<h2>{player.displayName}</h2>
 					{player.ranking ? <TierTag tierId={player.ranking.tierId} /> : null}
+					<ServiceMark since={player.serviceSince} />
+					<BirthdayMark
+						birthday={player.birthday}
+						today={player.birthdayToday}
+					/>
 					<p className="rc-dossier__line">
 						{bests.length} personal best{bests.length === 1 ? "" : "s"} ·{" "}
 						{records} world record{records === 1 ? "" : "s"} · {topTen} in a top
 						ten
 					</p>
+					<GauntletBestLine steamId={player.steamId} />
 				</div>
 				<div className="rc-dossier__ranks">
 					<Standing label="All time" row={player.ranking} />
 					<Standing label={periodLabel(seasonId)} row={player.seasonRanking} />
 				</div>
 			</header>
+			<ShareBar
+				className="rc-share"
+				text={`${player.displayName}'s Mann vs. Machine records on Renown: ${bests.length} personal best${bests.length === 1 ? "" : "s"}, ${records} world record${records === 1 ? "" : "s"}`}
+				title={`${player.displayName}'s records`}
+			/>
+			<PlayerPrestige steamId={player.steamId} />
 
 			{showcase && showcase.length > 0 ? (
 				<section aria-label="Showcase" className="rc-showcase">
-					<Rule note="Picked by this merc">Showcase</Rule>
+					<Rule>Showcase</Rule>
 					<ShowcaseShelf keys={showcase} owner={player.displayName} />
 				</section>
 			) : null}
 
+			<WeaponMasteryShelf steamId={player.steamId} />
+			<PlayerClassesAndWeapons
+				displayName={player.displayName}
+				steamId={player.steamId}
+			/>
+
+			<PublicLoadout
+				displayName={player.displayName}
+				steamId={player.steamId}
+			/>
+
 			<section aria-label="Personal bests">
-				<Rule note="Best place first">Personal bests</Rule>
+				<Rule>Personal bests</Rule>
 				{bests.length > 0 ? (
 					<ol className="rn-rows rc-pbs">
 						{bests.map((best) => (
@@ -233,11 +374,6 @@ export function RecordsPlayer({
 				) : (
 					<EmptyState title="No personal bests yet" />
 				)}
-				<p className="rc-hint">
-					Sum of best adds up the fastest each wave was ever cleared in, across
-					all of this merc's runs on that board: the time a perfect run would
-					take.
-				</p>
 			</section>
 		</>
 	);

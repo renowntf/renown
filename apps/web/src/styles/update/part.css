@@ -1,0 +1,90 @@
+/* ---------- A part ---------- */
+
+.s0-part {
+	display: grid;
+	gap: 28px;
+	scroll-margin-top: 20px;
+}
+
+.s0-part__head {
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	text-align: center;
+}
+
+.s0-part__number {
+	padding: 5px 14px 2px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-gold);
+	border-radius: 999px;
+	box-shadow: 0 3px 0 #0c0a09;
+}
+
+.s0-part__head h2 {
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 6vw, 68px);
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	-webkit-text-stroke: 8px #26170e;
+	text-transform: uppercase;
+	text-shadow: 0 5px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.s0-part__head p {
+	max-width: 620px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: clamp(17px, 1.8vw, 21px);
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}
+
+.s0-copy {
+	font-family: var(--s0-text);
+	font-size: 18px;
+	line-height: 1.6;
+	color: #e9dfc6;
+}
+
+.s0-copy p {
+	margin: 0 0 14px;
+}
+
+.s0-copy b {
+	color: var(--rn-gold);
+}
+
+.s0-copy--wide {
+	justify-self: center;
+	max-width: 760px;
+	text-align: center;
+}
+
+.s0-note {
+	display: inline-block;
+	padding: 4px 12px 2px;
+	font-family: var(--rn-label);
+	font-size: 15px !important;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-tan);
+	border-radius: 999px;
+}
+
+.s0-split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	gap: clamp(24px, 4vw, 48px);
+	align-items: center;
+}
+
+.s0-split--art-left {
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}

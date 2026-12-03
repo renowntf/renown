@@ -1,0 +1,182 @@
+/* ---------- Order cards ---------- */
+
+.rot-daily,
+.rot-weekly {
+	display: grid;
+	gap: 18px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rot-daily {
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.rot-weekly {
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.rot-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.rot-card__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 9px 14px 6px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+}
+
+.rot-card__where {
+	min-width: 0;
+	color: var(--rn-muted);
+	text-align: right;
+}
+
+.rot-card__body {
+	display: grid;
+	flex: 1;
+	gap: 8px;
+	align-content: start;
+	padding: 14px 16px 12px;
+}
+
+.rot-card__title {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.rot-card__objective {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-ink-soft);
+}
+
+.rot-card__progress {
+	display: grid;
+	gap: 5px;
+	margin-top: 4px;
+}
+
+.rot-card__progress .rn-meter {
+	height: 11px;
+}
+
+.rot-card__progress small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+}
+
+.rot-card__locked {
+	margin: 4px 0 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rot-card__foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 10px 16px 12px;
+	border-top: 2px dashed rgba(42, 39, 37, 0.22);
+}
+
+/* Done: the band turns green, the meter fills green, the stamp lands. */
+.rot-card.is-done .rot-card__head {
+	background: var(--rn-green-dark);
+}
+
+.rot-card.is-done .rot-card__where {
+	color: #dfe9c8;
+}
+
+.rot-card.is-done .rn-meter i {
+	background: var(--rn-green);
+}
+
+.rot-card.is-done .rot-card__title,
+.rot-card.is-done .rot-card__objective {
+	opacity: 0.6;
+}
+
+.rot-stamp {
+	position: absolute;
+	top: 54px;
+	right: 14px;
+	font-size: 26px;
+	color: var(--rn-green-dark);
+	pointer-events: none;
+	background: rgba(243, 233, 207, 0.78);
+	border-color: var(--rn-green-dark);
+	transform: rotate(-8deg);
+}
+
+.rot-card.is-fresh .rot-stamp {
+	animation: rot-stamp 380ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+@keyframes rot-stamp {
+	from {
+		opacity: 0;
+		transform: rotate(-14deg) scale(1.9);
+	}
+	60% {
+		opacity: 1;
+	}
+	to {
+		transform: rotate(-8deg) scale(1);
+	}
+}
+
+/* A freshly rerolled order is a new sheet laid on the pile. */
+.rot-card.is-new {
+	animation: rot-new 320ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes rot-new {
+	from {
+		opacity: 0;
+		transform: translateY(-14px) rotate(-1.5deg);
+	}
+}
+
+.rot-card--wait {
+	min-height: 220px;
+	opacity: 0.55;
+}
+
+.rot-card--wait .rot-card__objective {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	text-transform: uppercase;
+}

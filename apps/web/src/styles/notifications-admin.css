@@ -1,0 +1,154 @@
+/* The admin's announcements: three short lists, the form, and a preview of
+   the strip and the card as players will see them. */
+
+.na-admin__lists {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 14px;
+	margin-bottom: 18px;
+}
+
+.na-admin__group h3,
+.na-admin__form h3 {
+	margin: 0 0 8px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+.na-admin__group h3 small {
+	font-size: 15px;
+	opacity: 0.7;
+}
+
+.na-admin__group ul {
+	display: grid;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.na-admin__group li {
+	display: grid;
+	gap: 4px;
+	padding: 10px 12px;
+	background: rgba(0, 0, 0, 0.22);
+	border-left: 6px solid var(--rn-blu);
+	border-radius: var(--rn-r-control);
+}
+
+.na-admin__group li[data-severity="event"] {
+	border-left-color: var(--rn-gold);
+}
+
+.na-admin__group li[data-severity="warning"] {
+	border-left-color: var(--rn-red);
+}
+
+.na-admin__group li[data-severity="maintenance"] {
+	border-left-color: var(--rn-orange);
+}
+
+.na-admin__group[data-phase="ended"] li {
+	opacity: 0.65;
+}
+
+.na-admin__group li b {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+}
+
+.na-admin__group li small {
+	font-size: 12px;
+	opacity: 0.8;
+}
+
+.na-admin__tag {
+	justify-self: start;
+	padding: 3px 6px 1px;
+	font-family: var(--rn-display);
+	font-size: 12px;
+	text-transform: uppercase;
+	background: rgba(0, 0, 0, 0.3);
+	border-radius: var(--rn-r-label);
+}
+
+.na-admin__row-actions {
+	display: flex;
+	gap: 8px;
+	margin-top: 4px;
+}
+
+.na-admin__none {
+	margin: 0;
+	font-size: 13px;
+	opacity: 0.7;
+}
+
+.na-admin__form {
+	display: grid;
+	gap: 12px;
+}
+
+.na-admin__form label {
+	display: grid;
+	gap: 4px;
+	font-size: 14px;
+}
+
+.na-admin__form input,
+.na-admin__form select,
+.na-admin__form textarea {
+	width: 100%;
+	padding: 8px 10px;
+	font: inherit;
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	border: 2px solid #1e1a17;
+	border-radius: var(--rn-r-control);
+}
+
+.na-admin__row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 12px;
+}
+
+.na-admin__preview {
+	display: grid;
+	gap: 12px;
+	padding: 14px;
+	background: rgba(0, 0, 0, 0.28);
+	border-radius: 6px;
+}
+
+.na-admin__preview .rn-eyebrow {
+	margin: 0;
+}
+
+.na-admin__preview .nt-banner__strip {
+	padding-inline: 14px;
+	border-radius: var(--rn-r-surface);
+	animation: none;
+}
+
+.nt-card--still {
+	max-width: 390px;
+	animation: none;
+}
+
+.na-admin__save {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+	justify-content: flex-end;
+}
+
+.na-admin__save p {
+	flex: 1;
+	margin: 0;
+}

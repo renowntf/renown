@@ -1,0 +1,157 @@
+/* The Gauntlet board on Records (records-gauntlet.tsx): today's and all
+ * time's deepest runs side by side, one column on a phone. The playlist's
+ * colour is TF2's Haunted green (--rn-gauntlet in index.css). */
+
+.gb {
+	display: grid;
+	gap: 18px;
+}
+
+.gb-head {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	padding: 14px 18px;
+	background: var(--rn-fill-tan-soft);
+	border-left: 6px solid var(--rn-gauntlet-dark);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.gb-head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	line-height: 1;
+	color: var(--rn-gauntlet-dark);
+	text-transform: uppercase;
+}
+
+.gb-head p {
+	margin: 4px 0 0;
+	color: var(--rn-ink-soft);
+}
+
+.gb-head .rn-coin {
+	flex: none;
+}
+
+.gb-boards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px;
+	align-items: start;
+}
+
+.gb-board {
+	display: grid;
+	gap: 10px;
+	min-width: 0;
+}
+
+.gb-run.is-you {
+	box-shadow:
+		inset 4px 0 0 var(--rn-gauntlet-dark),
+		var(--rn-bevel),
+		var(--rn-drop);
+}
+
+.gb-run .rn-row__name {
+	display: grid;
+	flex: 1 1 auto;
+	gap: 2px;
+	min-width: 0;
+}
+
+.gb-run__squad {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.gb-run .rn-row__name small {
+	color: var(--rn-ink-soft);
+}
+
+.gb-run__depth {
+	display: grid;
+	flex: none;
+	gap: 3px;
+	justify-items: end;
+}
+
+.gb-run__depth b {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.gb-run__depth b small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.gb-stars {
+	display: flex;
+	gap: 1px;
+}
+
+.gb-stars svg {
+	display: block;
+	width: 13px;
+	height: 13px;
+	fill: rgb(0 0 0 / 18%);
+}
+
+.gb-stars .is-on svg {
+	fill: var(--rn-gold);
+}
+
+/* Your own runs are gold rows: their stars go dark to stay readable. */
+.gb-run.is-you .gb-stars .is-on svg {
+	fill: var(--rn-red-dark);
+}
+
+@media (max-width: 900px) {
+	.gb-boards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* A phone row is narrow: the squad takes two lines before it cuts. */
+	.gb-run__squad {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		white-space: normal;
+	}
+
+	.gb-head h2 {
+		font-size: 24px;
+	}
+}
+
+/* The profile's Gauntlet line (records-player.tsx). */
+.gb-best {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+
+.gb-best > svg {
+	width: 16px;
+	height: 16px;
+	fill: var(--rn-gauntlet);
+}
+
+/* On the dark dossier, the stars not earned are a light trace. */
+.gb-best .gb-stars svg {
+	fill: rgb(255 255 255 / 22%);
+}
+
+.gb-best .gb-stars .is-on svg {
+	fill: var(--rn-gold);
+}

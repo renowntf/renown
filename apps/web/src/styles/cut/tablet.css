@@ -1,0 +1,38 @@
+/* ---------- Tablet: the dossier lies on its side ---------- */
+
+@media (min-width: 761px) and (max-width: 1100px) {
+	.lo-dossier {
+		grid-template-rows: auto auto auto;
+		padding-bottom: 10px;
+	}
+
+	.lo-dossier::before,
+	.lo-dossier::after {
+		position: relative;
+		inset: auto;
+		grid-area: 1 / 1 / 4 / 3;
+		margin: -10px;
+		content: "";
+	}
+
+	.lo-dossier__art {
+		grid-row: 1 / 4;
+		grid-column: 1;
+	}
+
+	.lo-dossier__label {
+		grid-row: 1;
+		grid-column: 2;
+	}
+
+	.lo-dossier > h2 {
+		grid-row: 2;
+		grid-column: 2;
+	}
+
+	.lo-dossier__token {
+		grid-row: 3;
+		grid-column: 2;
+		margin: 0;
+	}
+}

@@ -1,11 +1,12 @@
 "use client";
 
-// The pass sheets: the Season pass (free and premium reward at every level)
+// The pass sheets: the Season pass (the battle pass track, season-pass-sheet)
 // and the Duck pass (rewards bought with ducks from fast clears).
 
 import type { PortalSnapshot } from "@renown/game-data";
 
-import { AuthStrip, Meter, PASS_KIND_NAMES, passRewardLabel } from "./shared";
+import { SeasonPassSheet } from "./season-pass-sheet";
+import { AuthStrip, Meter } from "./shared";
 
 export type PassDialogKind = "duck" | "season";
 
@@ -20,15 +21,33 @@ export function PassDialog({
 	onClose: () => void;
 	snapshot: PortalSnapshot;
 }) {
-	const isSeason = kind === "season";
-	const progress = snapshot.progression;
-	const maxLevel = isSeason
-		? progress.seasonPassMaxLevel
-		: progress.duckPassMaxLevel;
-	let level: number | null = null;
-	if (authenticated) {
-		level = isSeason ? progress.seasonPassLevel : progress.duckPassLevel;
+	if (kind === "season") {
+		// Opened at /pass, closing goes back to the front page's address.
+		const close = () => {
+			if (window.location.pathname === "/pass") {
+				window.history.replaceState(null, "", "/");
+			}
+			onClose();
+		};
+		return (
+			<div className="ps-back bp-back">
+				<button
+					aria-label="Close the pass"
+					className="ps-back__close"
+					onClick={close}
+					type="button"
+				/>
+				<SeasonPassSheet
+					authenticated={authenticated}
+					onClose={close}
+					snapshot={snapshot}
+				/>
+			</div>
+		);
 	}
+	const progress = snapshot.progression;
+	const maxLevel = progress.duckPassMaxLevel;
+	const level: number | null = authenticated ? progress.duckPassLevel : null;
 	function rowClass(rowLevel: number): string {
 		if (level === null) {
 			return "";
@@ -47,19 +66,15 @@ export function PassDialog({
 				type="button"
 			/>
 			<section
-				aria-label={isSeason ? "Season pass" : "Duck pass"}
+				aria-label="Duck pass"
 				aria-modal="true"
 				className="rn-paper ps"
 				role="dialog"
 			>
 				<header className="ps__head">
 					<div>
-						<p className="ps__label">
-							{isSeason
-								? `${snapshot.season.label} · ${maxLevel} levels, one per season level`
-								: "Paid in ducks from fast clears"}
-						</p>
-						<h2>{isSeason ? "Season pass" : "Duck pass"}</h2>
+						<p className="ps__label">Paid in ducks from fast clears</p>
+						<h2>Duck pass</h2>
 					</div>
 					<div className="ps__level">
 						<span>{authenticated ? "Your level" : "Not signed in"}</span>
@@ -73,46 +88,20 @@ export function PassDialog({
 					</button>
 				</header>
 				{authenticated ? null : <AuthStrip what="track your pass" />}
-				{isSeason ? (
-					<ol aria-label="Season pass rewards" className="ps__rows">
-						<li className="ps__cols">
-							<span>Level</span>
-							<span>Free</span>
-							<span>Premium</span>
+				<ol aria-label="Duck pass rewards" className="ps__rows ps__rows--duck">
+					<li className="ps__cols">
+						<span>Level</span>
+						<span>Reward</span>
+						<span>Ducks</span>
+					</li>
+					{snapshot.duckPassRewards.map((reward) => (
+						<li className={rowClass(reward.level)} key={reward.level}>
+							<b>{reward.level}</b>
+							<span>{reward.reward}</span>
+							<span>{reward.ducksRequired}</span>
 						</li>
-						{snapshot.seasonPassRewards.map((reward) => (
-							<li className={rowClass(reward.level)} key={reward.level}>
-								<b>{reward.level}</b>
-								<span>
-									{passRewardLabel(reward.free)}
-									<small>{PASS_KIND_NAMES[reward.free.kind]}</small>
-								</span>
-								<span>
-									{passRewardLabel(reward.premium)}
-									<small>{PASS_KIND_NAMES[reward.premium.kind]}</small>
-								</span>
-							</li>
-						))}
-					</ol>
-				) : (
-					<ol
-						aria-label="Duck pass rewards"
-						className="ps__rows ps__rows--duck"
-					>
-						<li className="ps__cols">
-							<span>Level</span>
-							<span>Reward</span>
-							<span>Ducks</span>
-						</li>
-						{snapshot.duckPassRewards.map((reward) => (
-							<li className={rowClass(reward.level)} key={reward.level}>
-								<b>{reward.level}</b>
-								<span>{reward.reward}</span>
-								<span>{reward.ducksRequired}</span>
-							</li>
-						))}
-					</ol>
-				)}
+					))}
+				</ol>
 			</section>
 		</div>
 	);

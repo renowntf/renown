@@ -1,0 +1,23 @@
+/* ---------- Profile card placements ---------- */
+
+/* Public profile (records-player.tsx): the hero card above the dossier. */
+.lk-hero {
+	display: flex;
+	justify-content: center;
+	margin: 4px 0 18px;
+}
+
+.lk-hero > * {
+	width: 100%;
+}
+
+/* Mission boards (records-parts.tsx SquadNames): the squad's small avatars. */
+.lk-faces {
+	display: inline-flex;
+	margin-right: 6px;
+	vertical-align: middle;
+}
+
+.lk-faces > * + * {
+	margin-left: -6px;
+}

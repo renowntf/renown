@@ -1,0 +1,91 @@
+/* ==========================================================================
+ * Shared parts, with the same names and shapes as on renown.tf
+ * ========================================================================== */
+
+.rn-btn {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	padding: 10px 22px 9px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-decoration: none;
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 55%, var(--rn-tan-dark));
+	border: 0;
+	border-radius: 2px;
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+	transition:
+		transform 90ms,
+		box-shadow 90ms,
+		filter 90ms;
+}
+
+.rn-btn:hover {
+	filter: brightness(1.08);
+}
+
+.rn-btn:active {
+	box-shadow:
+		var(--rn-bevel),
+		0 1px 0 rgba(0, 0, 0, 0.5);
+	transform: translateY(3px);
+}
+
+.rn-btn svg {
+	width: 18px;
+	height: 18px;
+}
+
+.rn-btn--go {
+	color: #fff9e6;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+	background: linear-gradient(#93bd50, var(--rn-green) 45%, var(--rn-green-dark));
+}
+
+.rn-btn--red {
+	color: #fff3e2;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
+	background: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+}
+
+.rn-btn--sm {
+	padding: 8px 14px 6px;
+	font-size: 17px;
+}
+
+.rn-eyebrow {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1.1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+/* Section heading with a rule, as on TF2's own news and store pages. */
+.rn-rule {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.rn-rule::after {
+	flex: 1;
+	height: 2px;
+	content: "";
+	background: var(--rn-line);
+}

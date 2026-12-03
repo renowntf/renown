@@ -1,0 +1,180 @@
+/* ---------- The track ---------- */
+
+.bp-trackwrap {
+	display: grid;
+	gap: 10px;
+	margin: 0 var(--bp-pad);
+}
+
+.bp-trackwrap__bar {
+	display: flex;
+	gap: 16px;
+	align-items: end;
+	justify-content: space-between;
+}
+
+.bp-trackwrap__bar p {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+}
+
+.bp-trackwrap__bar b {
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.bp-trackwrap__bar span {
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.bp-trackwrap__nav {
+	display: flex;
+	flex: none;
+	gap: 8px;
+}
+
+.bp-trackwrap__body {
+	display: grid;
+	grid-template-columns: 92px minmax(0, 1fr);
+	gap: 10px;
+}
+
+.bp-rowlabels {
+	display: grid;
+	grid-template-rows: 44px var(--bp-cell-h) var(--bp-cell-h);
+	gap: 8px;
+	padding-top: 6px;
+}
+
+.bp-rowlabels span {
+	display: grid;
+	place-items: center;
+	padding: 6px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	background: var(--rn-tan);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel);
+}
+
+.bp-rowlabels span.bp-rowlabels__lv {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+	background: none;
+	box-shadow: none;
+}
+
+.bp[data-premium="hidden"] .bp-rowlabels {
+	grid-template-rows: 44px var(--bp-cell-h);
+}
+
+.bp-track {
+	position: relative;
+	display: flex;
+	gap: 10px;
+	padding: 6px 4px 14px;
+	margin: 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	list-style: none;
+	scroll-snap-type: x mandatory;
+	scroll-padding-inline: 8px;
+}
+
+.bp-lv {
+	position: relative;
+	display: grid;
+	flex: 0 0 var(--bp-cell-w);
+	grid-template-rows: 44px var(--bp-cell-h) var(--bp-cell-h);
+	gap: 8px;
+	scroll-snap-align: center;
+}
+
+.bp[data-premium="hidden"] .bp-lv {
+	grid-template-rows: 44px var(--bp-cell-h);
+}
+
+/* The wire between level nodes: gold up to your level. */
+.bp-lv::before {
+	position: absolute;
+	top: 20px;
+	right: 0;
+	left: -10px;
+	height: 4px;
+	content: "";
+	background: var(--rn-tan-dark);
+}
+
+.bp-lv:first-child::before {
+	left: 50%;
+}
+
+.bp-lv:last-child::before {
+	right: 50%;
+}
+
+.bp-lv[data-reached]::before {
+	background: var(--rn-gold-dark);
+}
+
+.bp-node {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	justify-self: center;
+	width: 40px;
+	height: 40px;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	background-origin: border-box;
+	border: 3px solid transparent;
+	border-radius: 50%;
+}
+
+.bp-node b {
+	font-weight: 400;
+	translate: 0 1px;
+}
+
+.bp-lv[data-reached] .bp-node {
+	background: var(--rn-gold);
+}
+
+.bp-lv[data-milestone] .bp-node {
+	width: 44px;
+	height: 44px;
+	color: var(--rn-cream);
+	background: var(--rn-red);
+	border-radius: var(--rn-r-control);
+	rotate: 45deg;
+}
+
+.bp-lv[data-milestone] .bp-node b {
+	rotate: -45deg;
+}
+
+.bp-lv[data-milestone][data-reached] .bp-node {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+.bp-lv[data-now] .bp-node {
+	box-shadow:
+		0 0 0 3px var(--rn-paper),
+		0 0 0 6px var(--rn-ink);
+	scale: 1.12;
+}

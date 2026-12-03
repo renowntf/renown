@@ -25,6 +25,15 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
 import { ensureAchievementIndexes } from "./achievement-store";
+import { ensureClassClearIndexes } from "./class-clear-store";
+import { ensureCollectorIndexes } from "./collector-store";
+import { ensureCommunityGoalIndexes } from "./community-goals-store";
+import { ensureContractPayoutIndexes } from "./contract-payout-store";
+import { ensureContractRotationIndexes } from "./contract-rotation-store";
+import { ensureRotationClearIndexes } from "./rotation-clear-store";
+import { ensureCountryIndexes } from "./country-store";
+import { ensureRecruitIndexes } from "./recruit-drive";
+import { ensureShowcaseIndexes } from "./showcase-store";
 import { ensureMasteryIndexes } from "./mastery-store";
 import {
 	type AppEnv,
@@ -35,26 +44,74 @@ import {
 	runtime,
 } from "./http";
 import { ensureRobotLogIndexes } from "./robot-log-store";
+import { ensureRunPickIndexes } from "./run-picks-store";
 import { registerAchievementRoutes } from "./routes/achievements";
+import { registerClassClearRoutes } from "./routes/class-clears";
 import { registerClassMasteryRoutes } from "./routes/class-mastery";
+import { registerCollectorRoutes } from "./routes/collector";
+import { registerCommunityGoalRoutes } from "./routes/community-goals";
+import { registerContractRotationRoutes } from "./routes/contract-rotation";
+import { registerCountryBoardRoutes } from "./routes/country-boards";
+import { registerCosmeticsRoutes } from "./routes/cosmetics";
+import { registerBirthdayRoutes } from "./routes/birthday";
+import { registerDailyDutyRoutes } from "./routes/daily-duty";
+import { registerServiceRoutes } from "./routes/service";
+import { registerSeasonPassRoutes } from "./routes/season-pass";
+import { registerShortHandedRoutes } from "./routes/short-handed";
+import { registerShowcaseRoutes } from "./routes/showcase";
+import { registerSurgeRoutes } from "./routes/surges";
+import { ensureSurgeIndexes } from "./surge-store";
+import { ensureSeasonPassIndexes } from "./season-pass-store";
+import { ensureServiceBadgeIndexes } from "./service-store";
+import { ensureBirthdayIndexes } from "./birthday-store";
+import { ensureDailyDutyIndexes } from "./daily-duty-store";
+import {
+	ensureMatchRatingIndexes,
+	registerMatchRatingRoutes,
+} from "./routes/match-ratings";
+import { registerPublicMatchRatingRoutes } from "./routes/match-ratings-public";
+import { ensureMvmStatsIndexes } from "./routes/mvm-stats";
+import {
+	ensureSiteRatingIndexes,
+	registerSiteRatingRoutes,
+} from "./routes/site-ratings";
 import { registerAdminRoutes } from "./routes/admin";
+import { registerFleetCapRoutes } from "./routes/fleet-cap";
 import { registerEnlistmentRoutes } from "./routes/enlistment";
 import { registerGameServerRoutes } from "./routes/game-server";
 import {
 	registerGameServerLoadoutRoutes,
 	SERVER_LOADOUT_PATH,
 } from "./routes/game-server-loadout";
+import { registerLevelRoutes } from "./routes/levels";
 import { registerLiveRoutes } from "./routes/live";
+import { registerLoadoutRoutes } from "./routes/loadout";
+import { registerMatchmakingSettingsRoutes } from "./routes/matchmaking-settings";
+import { registerNotificationRoutes } from "./routes/notifications";
+import { ensureAnnouncementIndexes } from "./announcement-store";
+import { ensureNotificationIndexes } from "./notification-store";
 import { registerPartyRoutes } from "./routes/party";
 import { registerPlayerRoutes } from "./routes/player";
 import { registerPortalRoutes } from "./routes/portal";
+import { registerPublicReadRoutes } from "./routes/public-reads";
 import { registerQueueRoutes } from "./routes/queue";
 import { registerRobotRoutes } from "./routes/robots";
+import { registerRunPickRoutes } from "./routes/run-picks";
+import { registerGauntletRoutes } from "./routes/gauntlet";
+import { registerServerAccessRoutes } from "./routes/server-access";
+import {
+	ensureRunStatsIndexes,
+	registerRunStatsRoutes,
+} from "./routes/run-stats";
 import { registerTimerRoutes } from "./routes/timer";
+import { registerTunableRoutes } from "./routes/tunables";
+import { registerWeaponRoutes } from "./routes/weapons";
+import { ensureXpromoIndexes, registerXpromoRoutes } from "./routes/xpromo";
 import { aiRequestSchema } from "./schemas";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { ensureReadIndexes } from "./store";
-import { ensureTimerIndexes } from "./timer-store";
+import { ensureTimerIndexes } from "./timer-indexes";
+import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
 
 // The Renown API. Hono routes the requests and runs the middleware. Each
 // handler is an Effect: its database, session and game server access are
@@ -86,7 +143,9 @@ app.use(
 	"/*",
 	cors({
 		allowHeaders: ["Content-Type", "Authorization"],
-		allowMethods: ["GET", "POST", "OPTIONS"],
+		// PATCH and DELETE: the admin's announcements. PUT: the showcase and
+		// the site's mission and map ratings.
+		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 		credentials: true,
 		origin: env.CORS_ORIGIN,
 	})
@@ -97,11 +156,18 @@ const BODY_LIMITS = [
 	["/api/renown/server-sync", 1_000_000, "Sync payload is too large"],
 	["/api/renown/server-heartbeat", 16_384, "Heartbeat payload is too large"],
 	[SERVER_LOADOUT_PATH, 16_384, "Loadout report is too large"],
+	["/api/renown/server-leaver", 1024, "Leaver report is too large"],
 	["/api/renown/server-live", 131_072, "Live match payload is too large"],
 	["/api/renown/motd-ticket", 4096, "MOTD ticket request is too large"],
+	["/api/renown/pick", 1024, "Pick is too large"],
+	["/api/renown/server-picks", 16_384, "Pick round is too large"],
+	["/api/renown/server-picks/*", 4096, "Pick choices are too large"],
 	["/api/renown/timer/runs", 32_768, "Timed run is too large"],
 	["/api/renown/server-robots", 65_536, "Robot report is too large"],
+	["/api/renown/server-weapons", 262_144, "Weapon report is too large"],
 	["/api/renown/admin/config", 250_000, "Admin configuration is too large"],
+	["/api/renown/admin/servers/*", 8192, "Server access is too large"],
+	["/api/renown/admin/fleet", 1024, "Server cap is too large"],
 	["/api/renown/profile", 16_384, "Profile payload is too large"],
 	[
 		"/api/renown/spell-shop/purchase",
@@ -109,9 +175,26 @@ const BODY_LIMITS = [
 		"Spell purchase payload is too large",
 	],
 	["/api/renown/enlistment", 4096, "Enlistment is too large"],
+	["/api/renown/enlistment/drive", 1024, "Drive report is too large"],
+	["/api/renown/showcase", 4096, "Showcase is too large"],
+	["/api/renown/match-rating", 4096, "Match rating is too large"],
+	["/api/renown/ratings/*", 1024, "Rating is too large"],
+	[
+		"/api/renown/matchmaking-settings",
+		1024,
+		"Matchmaking settings are too large",
+	],
 	["/api/renown/queue", 4096, "Queue request is too large"],
 	["/api/renown/queue/leave", 4096, "Queue request is too large"],
 	["/api/renown/party/*", 4096, "Party request is too large"],
+	["/api/renown/xpromo/click", 1024, "Click is too large"],
+	["/api/renown/community-goals/*", 1024, "Vote is too large"],
+	["/api/renown/season-pass/claim", 1024, "Claim is too large"],
+	["/api/renown/notifications/*", 16_384, "Notification request is too large"],
+	["/api/renown/admin/announcements", 8192, "Announcement is too large"],
+	["/api/renown/admin/announcements/*", 8192, "Announcement is too large"],
+	["/api/renown/surges/*", 1024, "Surge request is too large"],
+	["/api/renown/admin/surges/*", 8192, "Surge settings are too large"],
 	["/ai", 200_000, "AI request is too large"],
 ] as const;
 for (const [path, maxSize, error] of BODY_LIMITS) {
@@ -126,13 +209,42 @@ registerQueueRoutes(app);
 registerPartyRoutes(app);
 registerEnlistmentRoutes(app);
 registerAdminRoutes(app);
+registerFleetCapRoutes(app);
+registerServerAccessRoutes(app);
+registerTunableRoutes(app);
 registerGameServerRoutes(app);
 registerGameServerLoadoutRoutes(app);
 registerLiveRoutes(app);
 registerTimerRoutes(app);
+registerRunStatsRoutes(app);
 registerRobotRoutes(app);
+registerRunPickRoutes(app);
+registerGauntletRoutes(app);
+registerWeaponRoutes(app);
 registerAchievementRoutes(app);
 registerClassMasteryRoutes(app);
+registerClassClearRoutes(app);
+registerLevelRoutes(app);
+registerCollectorRoutes(app);
+registerServiceRoutes(app);
+registerBirthdayRoutes(app);
+registerDailyDutyRoutes(app);
+registerShowcaseRoutes(app);
+registerMatchRatingRoutes(app);
+registerPublicMatchRatingRoutes(app);
+registerSiteRatingRoutes(app);
+registerXpromoRoutes(app);
+registerCommunityGoalRoutes(app);
+registerContractRotationRoutes(app);
+registerCountryBoardRoutes(app);
+registerSeasonPassRoutes(app);
+registerLoadoutRoutes(app);
+registerMatchmakingSettingsRoutes(app);
+registerNotificationRoutes(app);
+registerCosmeticsRoutes(app);
+registerSurgeRoutes(app);
+registerShortHandedRoutes(app);
+registerPublicReadRoutes(app);
 
 const nativeAppUrl = "renown://";
 const allowedNativeProtocols = new Set([
@@ -209,9 +321,32 @@ function invalidatePortalBootstrap(): void {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(ensureReadIndexes);
 	runtime.runFork(ensureTimerIndexes);
+	runtime.runFork(ensureRunStatsIndexes);
+	runtime.runFork(ensureMvmStatsIndexes);
 	runtime.runFork(ensureRobotLogIndexes);
+	runtime.runFork(ensureWeaponMasteryIndexes);
 	runtime.runFork(ensureAchievementIndexes);
 	runtime.runFork(ensureMasteryIndexes);
+	runtime.runFork(ensureCollectorIndexes);
+	runtime.runFork(ensureContractPayoutIndexes);
+	runtime.runFork(ensureContractRotationIndexes);
+	runtime.runFork(ensureRotationClearIndexes);
+	runtime.runFork(ensureClassClearIndexes);
+	runtime.runFork(ensureCountryIndexes);
+	runtime.runFork(ensureRecruitIndexes);
+	runtime.runFork(ensureShowcaseIndexes);
+	runtime.runFork(ensureServiceBadgeIndexes);
+	runtime.runFork(ensureBirthdayIndexes);
+	runtime.runFork(ensureDailyDutyIndexes);
+	runtime.runFork(ensureMatchRatingIndexes);
+	runtime.runFork(ensureSiteRatingIndexes);
+	runtime.runFork(ensureXpromoIndexes);
+	runtime.runFork(ensureCommunityGoalIndexes);
+	runtime.runFork(ensureSeasonPassIndexes);
+	runtime.runFork(ensureNotificationIndexes);
+	runtime.runFork(ensureAnnouncementIndexes);
+	runtime.runFork(ensureSurgeIndexes);
+	runtime.runFork(ensureRunPickIndexes);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),

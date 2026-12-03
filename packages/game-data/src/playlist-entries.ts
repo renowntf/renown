@@ -1,0 +1,84 @@
+// One playlist entry from one rotation candidate, and the Expedition map
+// pool. Used by playlist-window.ts, not part of the public API.
+
+import type { RenownAdminConfig } from "./admin-config";
+import { isExpeditionAotMap } from "./expeditions";
+import { dayIndex } from "./lib/rotation-calendar";
+import { findMapById } from "./maps";
+import { MVM_MISSIONS } from "./mvm-missions";
+import { objectiveSubtitle, playlistObjective } from "./objective-playlists";
+import type { PlaylistId } from "./playlist-ids";
+import type { PlaylistEntry } from "./playlist-types";
+import {
+	candidateFacts,
+	dailyExpeditionCount,
+	pickDistinctCandidates,
+	type RotationCandidate,
+} from "./rotation-candidates";
+import { findWorkshopMap } from "./workshop";
+
+export function playlistEntry(
+	playlistId: PlaylistId,
+	candidate: RotationCandidate,
+	mode: "rift" | "expedition",
+	contractId: string | null,
+	startWave: number
+): PlaylistEntry {
+	const facts = candidateFacts(candidate);
+	const { mapId, popfile } = facts;
+	const mapLabel = findMapById(mapId)?.label ?? mapId;
+	const waves = mode === "expedition" ? null : facts.waves;
+	let subtitle = `${waves} waves · ${mapLabel}`;
+	if (mode === "expedition") {
+		subtitle = `Endless · ${mapLabel}`;
+	} else if (startWave > 1 && waves) {
+		subtitle = `Waves ${startWave}-${waves} · ${mapLabel}`;
+	}
+	const objective = playlistObjective(playlistId);
+	subtitle = objectiveSubtitle(objective, mapLabel) ?? subtitle;
+	return {
+		aotRouteId: candidate.kind === "aot" ? candidate.route.id : null,
+		contractId,
+		difficulty:
+			candidate.kind === "stock" ? candidate.mission.difficulty : null,
+		id: `${playlistId}:${popfile}`,
+		mapId,
+		mapLabel,
+		mode,
+		objective,
+		popfile,
+		startWave,
+		subtitle,
+		title: mode === "expedition" ? mapLabel : facts.title,
+		waves,
+		workshopId: findWorkshopMap(mapId)?.workshopId ?? null,
+	};
+}
+
+/**
+ * The Expedition map pool (expeditions.ts): stock MvM maps, and normal maps
+ * that pass the AOT suite; every candidate when none is in it.
+ */
+export function expeditionPool(
+	candidates: readonly RotationCandidate[]
+): readonly RotationCandidate[] {
+	const pool = candidates.filter((candidate) =>
+		candidate.kind === "aot"
+			? isExpeditionAotMap(candidate.route.mapId)
+			: MVM_MISSIONS.some((mission) => mission.id === candidate.mission.id)
+	);
+	return pool.length > 0 ? pool : candidates;
+}
+
+/** The day's Expedition picks; Raid and Escort keep off their maps. */
+export function expeditionCandidates(
+	candidates: readonly RotationCandidate[],
+	startsAt: Date,
+	config: RenownAdminConfig
+): readonly RotationCandidate[] {
+	return pickDistinctCandidates(
+		expeditionPool(candidates),
+		dayIndex(startsAt),
+		dailyExpeditionCount(config.operation)
+	);
+}

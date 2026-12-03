@@ -1,0 +1,138 @@
+/* ---- The pocket under the daily duty card (punch-card-pocket.tsx): the
+ * streak rewards spent by hand. Two paper slips in the card's own stock: the
+ * Squad Banner to plant, the Contract Rerolls to spend. ---- */
+
+.pc-pocket {
+	--pc-stock: #eddcb4;
+	--pc-ink: rgba(184, 56, 59, 0.82);
+	--pc-ink-soft: rgba(126, 37, 39, 0.5);
+	--pc-rule: rgba(126, 37, 39, 0.22);
+	display: grid;
+	grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+	gap: 14px;
+	margin: 8px 2px 18px;
+	container: pc-pocket / inline-size;
+	color: var(--rn-ink);
+}
+
+.pc-pocket p,
+.pc-pocket h4 {
+	margin: 0;
+}
+
+.pc-pocket__item {
+	position: relative;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 6px 16px;
+	align-items: center;
+	padding: 16px 18px 14px 14px;
+	background:
+		var(--rn-grain), linear-gradient(180deg, var(--pc-band) 0 5px, #0000 5px),
+		linear-gradient(var(--pc-stock), #e3d0a2);
+	border-radius: 6px;
+	box-shadow:
+		var(--rn-drop-4-40),
+		0 10px 14px rgba(0, 0, 0, 0.28);
+}
+
+/* The band across the top in the colour the Contracts list strikes the
+ * star in: the banner Australium, the reroll team RED. */
+.pc-pocket__item--banner {
+	--pc-band: var(--rn-gold);
+}
+
+.pc-pocket__item--reroll {
+	--pc-band: var(--rn-red);
+	grid-template-columns: minmax(0, 1fr) auto;
+	padding-left: 18px;
+}
+
+/* An API from before the banner: the reroll slip alone, full width. */
+.pc-pocket__item--reroll:only-child {
+	grid-column: 1 / -1;
+}
+
+.pc-pocket__body {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.pc-pocket__label {
+	font-family: var(--rn-label);
+	font-size: 11px;
+	line-height: 1;
+	color: var(--pc-ink);
+	text-transform: uppercase;
+}
+
+.pc-pocket__name {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.pc-pocket__line {
+	max-width: 52ch;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.pc-pocket__note {
+	font-size: 12px;
+	font-style: italic;
+	color: var(--pc-ink);
+}
+
+/* What is held, as little things in a row: pennants, or tickets. */
+.pc-pocket__held {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 11px;
+	color: var(--pc-ink-soft);
+	text-transform: uppercase;
+}
+
+.pc-pocket__held span {
+	margin-left: 4px;
+}
+
+.pc-pocket__held--banner i {
+	width: 12px;
+	height: 17px;
+	background: linear-gradient(180deg, var(--rn-gold) 0 3px, var(--rn-red) 3px);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+
+.pc-pocket__held--reroll i {
+	width: 19px;
+	height: 12px;
+	background: linear-gradient(#f6d264, var(--rn-gold) 55%, #cf9a2b);
+	border-radius: 2px;
+	/* A ticket's notches, punched from both sides. */
+	-webkit-mask:
+		radial-gradient(circle at 0 50%, #0000 2.6px, #000 3.1px) left / 51% 100%
+		no-repeat,
+		radial-gradient(circle at 100% 50%, #0000 2.6px, #000 3.1px) right / 51%
+		100% no-repeat;
+	mask:
+		radial-gradient(circle at 0 50%, #0000 2.6px, #000 3.1px) left / 51% 100%
+		no-repeat,
+		radial-gradient(circle at 100% 50%, #0000 2.6px, #000 3.1px) right / 51%
+		100% no-repeat;
+	rotate: -4deg;
+}
+
+.pc-pocket__held--reroll i + i {
+	rotate: 3deg;
+}
+
+.pc-pocket__held i[data-held="false"] {
+	background: var(--pc-rule);
+}

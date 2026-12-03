@@ -1,0 +1,239 @@
+// Self-test modes: map start, the merc's part while waves run, and wave checks.
+// Included from renown_selftest_modes.inc.
+
+void OnModesMapStart()
+{
+    g_StartSeen = false;
+    g_ClearedWaveHadStart = false;
+    g_Hold = false;
+    g_FollowCourier = false;
+    g_BossRef = INVALID_ENT_REFERENCE;
+    g_WaveCheckSerial++;
+    OnGauntletMapStart();
+}
+
+// After the static checks, before the first wave.
+void OnModesStaticDone()
+{
+    if (!HasRenownTrace())
+    {
+        Result("WARN", "renown", "the Renown test build is not loaded; only the map and wave checks run");
+        return;
+    }
+    if (g_EntryMods[0] != '\0')
+    {
+        ServerCommand("sm_renown_test_modifiers %s", g_EntryMods);
+    }
+    else
+    {
+        ServerCommand("sm_renown_test_modifiers none");
+    }
+    FindMercPost();
+}
+
+void OnModesWaveStart()
+{
+    g_TraceWave.Clear();
+}
+
+// Each second while waves run: play the merc's part.
+void TickModes()
+{
+    int merc = GetClientOfUserId(g_MercUserId);
+    if (merc <= 0 || !IsClientInGame(merc))
+    {
+        return;
+    }
+    // A Gauntlet holds the merc down until the wave ends or a wipe restarts
+    // it; Renown brings them back, not the test.
+    TickGauntlet(merc);
+    if (!IsPlayerAlive(merc))
+    {
+        if (!IsGauntletEntry())
+        {
+            TF2_RespawnPlayer(merc);
+        }
+        return;
+    }
+    float mercPos[3];
+    GetClientAbsOrigin(merc, mercPos);
+
+    if (g_Hold)
+    {
+        if (GetVectorDistance(mercPos, g_HoldPos) > 24.0)
+        {
+            float spot[3];
+            spot = g_HoldPos;
+            spot[2] += 4.0;
+            float stop[3];
+            TeleportEntity(merc, spot, NULL_VECTOR, stop);
+        }
+    }
+    else if (g_FollowCourier && FindCourier(merc) > 0)
+    {
+        int courier = FindCourier(merc);
+        float courierPos[3];
+        GetClientAbsOrigin(courier, courierPos);
+        if (GetVectorDistance(mercPos, courierPos) > 160.0)
+        {
+            courierPos[0] += 48.0;
+            courierPos[2] += 8.0;
+            TeleportEntity(merc, courierPos, NULL_VECTOR, NULL_VECTOR);
+        }
+    }
+    else if (g_Post && GetVectorDistance(mercPos, g_PostPos) > 96.0)
+    {
+        float stop[3];
+        TeleportEntity(merc, g_PostPos, NULL_VECTOR, stop);
+    }
+
+    // A defender shoots the bomb carrier first: a robot holding a flag is
+    // taken down at once, so a wave is not lost while the rest walk.
+    int flag = -1;
+    while ((flag = FindEntityByClassname(flag, "item_teamflag")) != -1)
+    {
+        int carrier = GetEntPropEnt(flag, Prop_Send, "m_hOwnerEntity");
+        if (carrier >= 1 && carrier <= MaxClients && IsClientInGame(carrier) && GetClientTeam(carrier) == 3 && IsPlayerAlive(carrier))
+        {
+            SDKHooks_TakeDamage(carrier, merc, merc, 100000.0, DMG_BLAST);
+        }
+    }
+
+    // Credits: every pack on the floor goes to the merc, who picks it up.
+    GetClientAbsOrigin(merc, mercPos);
+    int entity = -1;
+    while ((entity = FindEntityByClassname(entity, "item_currencypack_*")) != -1)
+    {
+        TeleportEntity(entity, mercPos, NULL_VECTOR, NULL_VECTOR);
+    }
+
+    // A Halloween boss: a few seconds to show up, then hit it until it drops.
+    if (g_BossRef != INVALID_ENT_REFERENCE && GetEngineTime() - g_BossAt >= 3.0)
+    {
+        int boss = EntRefToEntIndex(g_BossRef);
+        if (boss > 0 && IsValidEntity(boss))
+        {
+            SDKHooks_TakeDamage(boss, merc, merc, 2500.0, DMG_BULLET);
+        }
+        else
+        {
+            g_BossRef = INVALID_ENT_REFERENCE;
+        }
+    }
+}
+
+// Something the merc is in the middle of when the waves run out.
+bool IsModesBusy()
+{
+    if (g_Hold)
+    {
+        return true;
+    }
+    if (g_BossRef != INVALID_ENT_REFERENCE)
+    {
+        int boss = EntRefToEntIndex(g_BossRef);
+        return boss > 0 && IsValidEntity(boss);
+    }
+    return false;
+}
+
+int FindCourier(int merc)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (client != merc && IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == 2 && IsPlayerAlive(client))
+        {
+            return client;
+        }
+    }
+    return 0;
+}
+
+// A few seconds after a wave ends, when Renown has had its turn.
+void QueueModesWaveCheck(const char[] waveCheck, int killed, int currency)
+{
+    if (!HasRenownTrace())
+    {
+        return;
+    }
+    DataPack pack = new DataPack();
+    pack.WriteCell(g_WaveCheckSerial);
+    pack.WriteString(waveCheck);
+    pack.WriteCell(killed);
+    pack.WriteCell(currency);
+    CreateTimer(4.0, Timer_ModesWaveCheck, pack, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
+}
+
+public Action Timer_ModesWaveCheck(Handle timer, DataPack pack)
+{
+    pack.Reset();
+    if (pack.ReadCell() != g_WaveCheckSerial || !g_Running)
+    {
+        return Plugin_Stop;
+    }
+    char check[48];
+    pack.ReadString(check, sizeof(check));
+    int killed = pack.ReadCell();
+    int currency = pack.ReadCell();
+    // Read now, not when the wave ended: a Tank drops its cash as it ends.
+    int gamePickups = g_GamePickups;
+    int gameCredits = g_GameCredits;
+    char name[64];
+
+    FormatEx(name, sizeof(name), "%s renown", check);
+    int cleared = TraceCount(g_TraceWave, "wave_clear");
+    if (g_ClearedWaveHadStart && cleared > 0)
+    {
+        Result("PASS", name, "Renown saw the wave start and clear");
+    }
+    else
+    {
+        Result("FAIL", name, "Renown saw %s wave start and %d clears", g_ClearedWaveHadStart ? "the" : "no", cleared);
+    }
+
+    FormatEx(name, sizeof(name), "%s robots", check);
+    int robots = TraceCount(g_TraceWave, "robot");
+    if (killed == 0)
+    {
+        Result("WARN", name, "no robots were destroyed this wave");
+    }
+    else if (robots > 0)
+    {
+        Result("PASS", name, "Renown counted %d robots destroyed by the merc (%d killed)", robots, killed);
+    }
+    else
+    {
+        Result("FAIL", name, "%d robots killed by the merc, none counted by Renown", killed);
+    }
+
+    FormatEx(name, sizeof(name), "%s credits", check);
+    int credits = TraceCount(g_TraceWave, "credits");
+    int xp = TraceCount(g_TraceWave, "xp");
+    if (currency == 0)
+    {
+        Result("WARN", name, "no credits dropped this wave");
+    }
+    else if (credits > 0 && xp > 0)
+    {
+        Result("PASS", name, "%d credit pickups reached Renown (the game gave %d, %d credits) and %d XP payments were made", credits, gamePickups, gameCredits, xp);
+    }
+    else if (gamePickups == 0)
+    {
+        // The stand-in never got a pack: the test's doing, or packs it
+        // could not reach.
+        int left;
+        int entity = -1;
+        while ((entity = FindEntityByClassname(entity, "item_currencypack_*")) != -1)
+        {
+            left++;
+        }
+        int merc = GetClientOfUserId(g_MercUserId);
+        bool inGame = merc > 0 && IsClientInGame(merc);
+        Result("FAIL", name, "%d credit packs dropped and the game gave the merc none (%d still on the floor; merc team %d alive %d)", currency, left, inGame ? GetClientTeam(merc) : -1, inGame && IsPlayerAlive(merc));
+    }
+    else
+    {
+        Result("FAIL", name, "the game gave the merc %d pickups worth %d credits: %d reached Renown, %d XP payments", gamePickups, gameCredits, credits, xp);
+    }
+    return Plugin_Stop;
+}

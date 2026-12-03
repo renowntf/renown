@@ -5,13 +5,13 @@
 // game's sound archive; assets/README.md lists which is which.
 //
 // Nothing plays before the visitor has clicked or pressed a key once: browsers
-// do not allow it, and a page that makes noise on arrival is rude. The choice
-// to mute is kept on this device.
+// do not allow it, and a page that makes noise on arrival is rude. The
+// settings (sound-settings.ts) are kept on this device; the menu music
+// (music.ts) plays through the same mixer.
 
-import { useSyncExternalStore } from "react";
+import { getSoundSettings, subscribeSoundSettings } from "./sound-settings";
 
 const BASE_URL = "/assets/sounds/";
-const STORE_KEY = "renown:sound";
 
 /** How late a sound may start. A click that is heard half a second after it
  * happened is worse than no sound. */
@@ -34,6 +34,8 @@ const SOUNDS = {
 	"class-spy": ["mp3", 0.45],
 	click: ["wav", 0.8],
 	collapse: ["mp3", 0.9],
+	"crate-open": ["mp3", 0.3],
+	"crate-shake": ["mp3", 0.5],
 	error: ["mp3", 0.28],
 	expand: ["mp3", 0.6],
 	"folder-close": ["mp3", 0.9],
@@ -57,12 +59,17 @@ const SOUNDS = {
 	"panel-close": ["wav", 0.9],
 	"panel-open": ["wav", 0.9],
 	"pass-buy": ["mp3", 0.5],
+	purchase: ["mp3", 0.45],
+	"purchase-stamp": ["mp3", 0.7],
 	quack: ["mp3", 0.34],
 	"quack-2": ["mp3", 0.34],
 	"quack-3": ["mp3", 0.28],
 	queue: ["mp3", 0.34],
 	release: ["wav", 0.7],
 	tab: ["wav", 0.8],
+	"unbox-rare": ["mp3", 0.35],
+	"unbox-reveal": ["mp3", 0.55],
+	"unbox-unusual": ["mp3", 0.3],
 	xp: ["mp3", 0.34],
 } as const satisfies Record<string, readonly ["wav" | "mp3", number]>;
 
@@ -86,86 +93,57 @@ const FIRST_SOUNDS: readonly SoundId[] = [
  * use "queue"), so not fetched ahead. */
 const ON_DEMAND = new Set<SoundId>(["queue", "pass-buy"]);
 
-// ---------- Settings ----------
+// ---------- The mixer ----------
+//
+// effects ─┐
+//          ├─ master ─ speakers
+// music ───┘
+// Each is a gain set from the settings, so a slider moves at once, also for a
+// sound already playing.
 
-export interface SoundSettings {
-	muted: boolean;
-	/** 0 to 1. */
-	volume: number;
+let context: AudioContext | null = null;
+let master: GainNode | null = null;
+let effects: GainNode | null = null;
+let music: GainNode | null = null;
+
+function applySettings() {
+	const audio = context;
+	if (!(audio && master && effects && music)) {
+		return;
+	}
+	const now = getSoundSettings();
+	const at = audio.currentTime;
+	master.gain.setTargetAtTime(now.muted ? 0 : now.master, at, 0.02);
+	effects.gain.setTargetAtTime(now.effects, at, 0.02);
+	music.gain.setTargetAtTime(now.music, at, 0.05);
 }
 
-const DEFAULT_SETTINGS: SoundSettings = { muted: false, volume: 0.6 };
+subscribeSoundSettings(applySettings);
 
-function readSettings(): SoundSettings {
-	if (typeof window === "undefined") {
-		return DEFAULT_SETTINGS;
-	}
-	try {
-		const saved: unknown = JSON.parse(
-			window.localStorage.getItem(STORE_KEY) ?? "null"
-		);
-		if (typeof saved === "object" && saved !== null) {
-			const { muted, volume } = saved as Partial<SoundSettings>;
-			return {
-				muted: muted === true,
-				volume:
-					typeof volume === "number" && volume >= 0 && volume <= 1
-						? volume
-						: DEFAULT_SETTINGS.volume,
-			};
-		}
-	} catch {
-		// Private mode, or a value this code did not write: use the defaults.
-	}
-	return DEFAULT_SETTINGS;
+const readyListeners = new Set<() => void>();
+
+/** The audio context and the music channel, once sound is allowed. */
+export function musicOutput(): {
+	context: AudioContext;
+	input: GainNode;
+} | null {
+	return context && music ? { context, input: music } : null;
 }
 
-let settings = readSettings();
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-	listeners.add(listener);
-	return () => {
-		listeners.delete(listener);
-	};
-}
-
-function changeSettings(next: SoundSettings) {
-	settings = next;
-	try {
-		window.localStorage.setItem(STORE_KEY, JSON.stringify(next));
-	} catch {
-		// Nowhere to keep it: it still holds until the page is closed.
-	}
-	if (master && context) {
-		master.gain.setTargetAtTime(
-			next.muted ? 0 : next.volume,
-			context.currentTime,
-			0.02
-		);
-	}
-	for (const listener of listeners) {
+/** Calls back once sound is allowed (at once if it already is). */
+export function onSoundReady(listener: () => void): () => void {
+	if (context) {
 		listener();
+		return () => undefined;
 	}
-}
-
-export function setSoundMuted(muted: boolean) {
-	changeSettings({ ...settings, muted });
-}
-
-/** The visitor's sound settings. The server always renders them as on. */
-export function useSoundSettings(): SoundSettings {
-	return useSyncExternalStore(
-		subscribe,
-		() => settings,
-		() => DEFAULT_SETTINGS
-	);
+	readyListeners.add(listener);
+	return () => {
+		readyListeners.delete(listener);
+	};
 }
 
 // ---------- Playing ----------
 
-let context: AudioContext | null = null;
-let master: GainNode | null = null;
 const buffers = new Map<SoundId, Promise<AudioBuffer | null>>();
 /** What is playing on each channel, so a new sound can cut the old one. */
 const playing = new Map<
@@ -225,8 +203,19 @@ export function unlockSound() {
 	}
 	context = new AudioContextClass();
 	master = context.createGain();
-	master.gain.value = settings.muted ? 0 : settings.volume;
+	effects = context.createGain();
+	music = context.createGain();
+	const now = getSoundSettings();
+	master.gain.value = now.muted ? 0 : now.master;
+	effects.gain.value = now.effects;
+	music.gain.value = now.music;
+	effects.connect(master);
+	music.connect(master);
 	master.connect(context.destination);
+	for (const listener of readyListeners) {
+		listener();
+	}
+	readyListeners.clear();
 	for (const id of FIRST_SOUNDS) {
 		load(id);
 	}
@@ -248,21 +237,23 @@ async function preloadRest() {
 	}
 }
 
+/** Muted, or the effects turned all the way down. */
+function silent(): boolean {
+	const now = getSoundSettings();
+	return now.muted || now.master === 0 || now.effects === 0;
+}
+
 /** Plays a sound, if sound is on and allowed. Safe to call from anywhere. */
 export function playSound(id: SoundId, options?: { volume?: number }) {
 	const audio = context;
-	const out = master;
-	if (!(audio && out) || settings.muted || document.hidden) {
+	const out = effects;
+	if (!(audio && out) || silent() || document.hidden) {
 		return;
 	}
 	const asked = performance.now();
 	load(id)
 		.then((buffer) => {
-			if (
-				!buffer ||
-				settings.muted ||
-				performance.now() - asked > MAX_DELAY_MS
-			) {
+			if (!buffer || silent() || performance.now() - asked > MAX_DELAY_MS) {
 				return;
 			}
 			const channel = channelOf(id);

@@ -1,0 +1,366 @@
+/*
+ * Classes and weapons (portal/classes-and-weapons.tsx): one brown loadout
+ * row per class, opening to its weapons. The badge and bar are in
+ * class-levels.css.
+ */
+
+.ml-section {
+	margin-top: 18px;
+	margin-bottom: 28px;
+}
+
+.ml-sort {
+	margin-bottom: 12px;
+}
+
+.ml-head,
+.ml-class__face {
+	display: grid;
+	grid-template-columns:
+		minmax(130px, 0.9fr) minmax(170px, 1.2fr) minmax(86px, 0.55fr)
+		minmax(0, 2.4fr) 22px;
+	gap: 14px;
+	align-items: center;
+}
+
+.ml-head {
+	/* The face's columns, less the board link on its right. */
+	padding: 0 96px 6px 12px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ml-classes {
+	display: grid;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ml-class {
+	color: var(--rn-cream);
+	background: linear-gradient(#3e3730, #2c2622);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	box-shadow: var(--rn-inset-shine-thin), var(--rn-drop-3-40);
+}
+
+.ml-class[data-maxed="true"] {
+	border-color: #6b4f14;
+}
+
+.ml-class__top {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding-right: 10px;
+}
+
+.ml-class__face {
+	flex: 1;
+	min-width: 0;
+	padding: 8px 10px;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--rn-r-control);
+}
+
+.ml-class__face:hover {
+	background: rgba(255, 255, 255, 0.04);
+}
+
+.ml-class__face:focus-visible {
+	outline: 2px solid var(--rn-cream);
+	outline-offset: 2px;
+}
+
+.ml-class__who {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-width: 0;
+}
+
+.ml-class__who img {
+	flex: none;
+	width: 44px;
+	height: 44px;
+}
+
+.ml-class__who b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	color: #f0e6cc;
+	text-transform: uppercase;
+}
+
+.ml-class__level,
+.ml-weapon__level {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-width: 0;
+}
+
+.ml-class__level > span,
+.ml-weapon__level > span {
+	display: grid;
+	flex: 1;
+	gap: 4px;
+	min-width: 0;
+}
+
+.ml-class small,
+.ml-weapon small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-muted);
+}
+
+.ml-class__time {
+	display: grid;
+	gap: 3px;
+}
+
+.ml-class__time small {
+	text-transform: uppercase;
+}
+
+.ml-class__time b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.ml-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+	gap: 6px;
+	margin: 0;
+}
+
+.ml-stats div {
+	display: grid;
+	gap: 2px;
+	padding: 5px 8px 4px;
+	background: rgba(0, 0, 0, 0.25);
+	border-radius: var(--rn-r-control);
+}
+
+.ml-stats div[data-zero="true"] {
+	opacity: 0.45;
+}
+
+.ml-stats dt {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.ml-stats dd {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: #f0e6cc;
+}
+
+/* A chevron that turns when the row is open. */
+.ml-class__chev {
+	justify-self: end;
+	width: 10px;
+	height: 10px;
+	border-right: 2.5px solid var(--rn-muted);
+	border-bottom: 2.5px solid var(--rn-muted);
+	rotate: 45deg;
+	translate: 0 -3px;
+	transition: rotate 150ms ease;
+}
+
+.ml-class[data-open="true"] .ml-class__chev {
+	rotate: 225deg;
+	translate: 0 3px;
+}
+
+.ml-class__more {
+	padding: 4px 10px 12px;
+	border-top: 2px solid rgba(235, 226, 202, 0.1);
+}
+
+.ml-class__boards {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: center;
+	justify-content: space-between;
+	margin: 8px 2px 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ml-class__none {
+	margin: 8px 2px 0;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	color: #ddd3bb;
+}
+
+.ml-weapons {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 8px 0 0;
+	list-style: none;
+}
+
+.ml-weapon {
+	display: grid;
+	grid-template-columns:
+		auto minmax(150px, 1.2fr) minmax(160px, 1fr) minmax(0, 2fr)
+		auto;
+	gap: 12px;
+	align-items: center;
+	padding: 6px 8px;
+	background: rgba(0, 0, 0, 0.22);
+	border: 1px solid rgba(0, 0, 0, 0.5);
+	border-radius: var(--rn-r-control);
+}
+
+.ml-weapon__icon {
+	display: grid;
+	place-items: center;
+	width: 64px;
+	height: 50px;
+	overflow: hidden;
+	background: radial-gradient(circle at 50% 40%, #4a4037, #1c1814 78%);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+}
+
+.ml-weapon[data-ring="30"] .ml-weapon__icon {
+	background:
+		radial-gradient(circle at 50% 40%, #6b5426, #1f1910 80%) padding-box,
+		linear-gradient(160deg, #fff1a8, #e7b53b 40%, #a97a1f 75%, #f6d264)
+		border-box;
+	border: 2px solid transparent;
+}
+
+.rn-app .ml-weapon__icon img {
+	width: 100%;
+	height: 100%;
+	padding: 3px;
+	object-fit: contain;
+	filter: var(--rn-lift-2);
+}
+
+.ml-weapon__name {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.ml-weapon__name b {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--q-strange);
+	overflow-wrap: anywhere;
+}
+
+.ml-weapon .ml-stats {
+	grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+}
+
+.ml-weapon .ml-stats dd {
+	font-size: 16px;
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 900px) {
+	.ml-head {
+		display: none;
+	}
+
+	.ml-class__face {
+		grid-template-areas:
+			"who time chev"
+			"level level level"
+			"stats stats stats";
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 22px;
+		gap: 10px 12px;
+	}
+
+	.ml-class__who {
+		grid-area: who;
+	}
+
+	.ml-class__time {
+		grid-area: time;
+		justify-items: end;
+	}
+
+	.ml-class__chev {
+		grid-area: chev;
+	}
+
+	.ml-class__level {
+		grid-area: level;
+	}
+
+	.ml-class__face > .ml-stats {
+		grid-area: stats;
+	}
+
+	.ml-weapon {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+	}
+
+	.ml-weapon > .lb-link {
+		grid-row: 1;
+		grid-column: 3;
+	}
+
+	.ml-weapon__level,
+	.ml-weapon > .ml-stats {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (max-width: 520px) {
+	.ml-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.ml-weapon .ml-stats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.ml-class__who b {
+		font-size: 19px;
+	}
+}

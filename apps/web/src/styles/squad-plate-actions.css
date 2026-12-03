@@ -1,0 +1,166 @@
+/* ==========================================================================
+ * What a squad lineup plate does in a party (components/squad/
+ * lineup-plates.tsx): a member's plate opens their menu, an empty place is an
+ * Invite button, and an invite still out waits in its place. The plates
+ * themselves are squad-plates.css.
+ * ========================================================================== */
+
+/* ---------- A plate with a menu ---------- */
+
+/* The whole plate is the button; a small tab under it says so. */
+.sq-plate__hit {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: grid;
+	place-items: end center;
+	padding: 0;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--rn-r-surface);
+}
+
+.sq-plate__hit:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+.sq-plate__more {
+	width: 22px;
+	height: 11px;
+	padding: 2px 5px 1px;
+	margin-bottom: -10px;
+	background: var(--rn-tan-dark);
+	border-radius: 0 0 var(--rn-r-label) var(--rn-r-label);
+	box-shadow: var(--rn-drop-2-35);
+	fill: none;
+	stroke: var(--rn-ink);
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.sq-plate.has-menu:hover,
+.sq-plate.has-menu:has(.sq-plate__hit[aria-expanded="true"]) {
+	translate: 0 -3px;
+}
+
+.sq-plate.has-menu:hover .sq-plate__more,
+.sq-plate__hit[aria-expanded="true"] .sq-plate__more {
+	background: var(--rn-gold);
+}
+
+/* The menu: a paper slip that opens over the plate, into the room. */
+.sq-menu {
+	position: absolute;
+	bottom: calc(100% + 8px);
+	left: 50%;
+	z-index: 4;
+	display: grid;
+	min-width: 176px;
+	padding: 4px;
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop);
+	transform: translateX(-50%);
+}
+
+/* The end places open theirs towards the middle, inside the room. */
+.sq__plates > :first-child:not(:only-child) .sq-menu {
+	left: 0;
+	transform: none;
+}
+
+.sq__plates > :last-child:not(:only-child) .sq-menu {
+	right: 0;
+	left: auto;
+	transform: none;
+}
+
+.sq-menu button {
+	padding: 10px 12px 8px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: left;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: calc(var(--rn-r-control) - 4px);
+}
+
+.sq-menu button:hover,
+.sq-menu button:focus-visible {
+	outline: none;
+	background: rgba(0, 0, 0, 0.1);
+}
+
+.sq-menu button.is-danger {
+	color: var(--rn-red-dark);
+}
+
+.sq-menu button:disabled {
+	cursor: default;
+	opacity: 0.5;
+}
+
+/* ---------- Open places ---------- */
+
+.sq-plate.is-open {
+	padding: 9px 6px 8px;
+	background: rgba(20, 10, 8, 0.38);
+	border: 2px dashed rgba(235, 226, 202, 0.38);
+	box-shadow: none;
+}
+
+.sq-plate__open {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+/* An invite still out: the slot blinks its tan light, as in Steam. */
+.sq-plate.is-pending .sq-plate__open::before {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin: 0 6px 2px 0;
+	content: "";
+	background: var(--rn-tan);
+	border-radius: 50%;
+	animation: sq-blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes sq-blink {
+	50% {
+		opacity: 0.2;
+	}
+}
+
+.sq-plate__note {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+	white-space: nowrap;
+}
+
+/* An empty place in your party has no plate: its silhouette is the button
+ * (squad-invite.css). The place in the row stays, so the others keep theirs. */
+.sq-plate.is-invite {
+	visibility: hidden;
+	height: 0;
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+}

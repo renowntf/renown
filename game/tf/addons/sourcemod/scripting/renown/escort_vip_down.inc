@@ -1,0 +1,162 @@
+#if defined _RENOWN_ESCORT_VIP_DOWN_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_ESCORT_VIP_DOWN_INCLUDED
+
+// The Escort playlist's Civilian cannot die. Damage that would kill it
+// leaves it at 1 HP and knocks it down: stunned, not moving, and taking no
+// damage. TF2's annotation "The Civilian is down" shows to everyone through
+// walls. Mercs standing within RENOWN_VIP_REVIVE_RADIUS get it up with the
+// grave revive's rule: renown_vip_revive_seconds for one merc, n mercs n
+// times faster. It stands up at half health and walks on.
+// Included from escort.inc.
+
+#define RENOWN_VIP_REVIVE_RADIUS 120.0
+#define RENOWN_VIP_DOWN_ANNOTATION_ID 75000
+// Longer than any revive: the stun is taken off when the Civilian is up.
+#define RENOWN_VIP_DOWN_STUN 3600.0
+
+float g_VipReviveProgress;
+int g_VipDownTicks;
+// Where an unblockable death left the Civilian.
+float g_VipFallOrigin[3];
+
+// SDKHook_OnTakeDamageAlive on the Civilian: the damage TF2 is about to take
+// off its health, crits and falloff included.
+public Action OnRenownVipTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+    if (!g_EscortVip || victim != GetRenownEscortCourier())
+    {
+        return Plugin_Continue;
+    }
+    if (g_VipDown)
+    {
+        damage = 0.0;
+        return Plugin_Handled;
+    }
+    int health = GetClientHealth(victim);
+    if (float(health) - damage >= 1.0)
+    {
+        return Plugin_Continue;
+    }
+    damage = health > 1 ? float(health - 1) : 0.0;
+    KnockDownRenownVip(victim);
+    return Plugin_Changed;
+}
+
+void KnockDownRenownVip(int courier)
+{
+    g_VipDown = true;
+    g_VipReviveProgress = 0.0;
+    g_VipDownTicks = 0;
+    g_EscortMoving = false;
+    RenownTrace("vip_down", "leg=%d", g_VipLeg + 1);
+    LogMessage("Renown escort on %s: the Civilian is down", g_CurrentMap);
+    EmitSoundToAll(RENOWN_ESCORT_SOUND_FAILED);
+    RenownChatAll("{error}The Civilian is down!{reset} Stand next to them to get them back up.");
+    ShowRenownVipDownMarkers(courier);
+    // Stunned outside the damage callback.
+    RequestFrame(Frame_StunRenownVip, g_EscortSerial);
+}
+
+public void Frame_StunRenownVip(any serial)
+{
+    int courier = GetRenownEscortCourier();
+    if (serial != g_EscortSerial || !g_VipDown || courier == 0 || !IsPlayerAlive(courier))
+    {
+        return;
+    }
+    TF2_StunPlayer(courier, RENOWN_VIP_DOWN_STUN, 0.0, TF_STUNFLAG_BONKSTUCK);
+    TeleportEntity(courier, NULL_VECTOR, NULL_VECTOR, g_EscortStill);
+}
+
+void ShowRenownVipDownMarkers(int courier)
+{
+    float marker[3];
+    GetClientAbsOrigin(courier, marker);
+    marker[2] += 72.0;
+    ShowRenownWorldAnnotationToAll(RENOWN_VIP_DOWN_ANNOTATION_ID, marker, "The Civilian is down", 11.0);
+}
+
+void HideRenownVipDownMarkers()
+{
+    HideRenownWorldAnnotationFromAll(RENOWN_VIP_DOWN_ANNOTATION_ID);
+}
+
+// Every escort tick while the Civilian is down.
+void TickRenownVipRevive(int courier)
+{
+    if (!IsPlayerAlive(courier))
+    {
+        return;
+    }
+    g_VipDownTicks++;
+    // The marker lives 11 seconds and is sent again every 10.
+    if (g_VipDownTicks % 40 == 0)
+    {
+        ShowRenownVipDownMarkers(courier);
+    }
+    float origin[3];
+    GetClientAbsOrigin(courier, origin);
+    int helpers[MAXPLAYERS + 1];
+    int helperCount = CollectReviveHelpers(courier, origin, helpers, sizeof(helpers), RENOWN_VIP_REVIVE_RADIUS);
+    if (helperCount == 0)
+    {
+        // Like a grave, the progress waits for the next merc.
+        return;
+    }
+    g_VipReviveProgress += GetRenownReviveShare(helperCount, GetConVarFloat(g_CvarVipReviveSeconds), RENOWN_ESCORT_TICK);
+    if (g_VipReviveProgress >= 1.0)
+    {
+        ReviveRenownVip(courier, helpers, helperCount);
+        return;
+    }
+    int percent = RoundToFloor(g_VipReviveProgress * 100.0);
+    for (int index = 0; index < helperCount; index++)
+    {
+        PrintCenterText(helpers[index], "Getting the Civilian up: %d%%", percent);
+    }
+}
+
+void ReviveRenownVip(int courier, const int[] helpers, int helperCount)
+{
+    g_VipDown = false;
+    g_VipReviveProgress = 0.0;
+    TF2_RemoveCondition(courier, TFCond_Dazed);
+    int maxHealth = GetRenownClientMaxHealth(courier);
+    SetEntityHealth(courier, maxHealth > 1 ? maxHealth / 2 : 1);
+    HideRenownVipDownMarkers();
+    EmitGameSoundToAll("MVM.PlayerRevived", courier);
+    RenownTrace("vip_revived", "helpers=%d", helperCount);
+    LogMessage("Renown escort on %s: the Civilian is back up (%d merc%s, %d HP)", g_CurrentMap, helperCount, helperCount == 1 ? "" : "s", GetClientHealth(courier));
+    RenownChatAll("{value}The Civilian is back up{reset} and walks on.");
+    for (int index = 0; index < helperCount; index++)
+    {
+        PrintCenterText(helpers[index], "");
+        RenownChat(helpers[index], "You got {value}the Civilian{reset} back up.");
+    }
+}
+
+// A death the damage hook could not stop: the Civilian is brought back
+// where it fell, down, on the next frame.
+void RespawnRenownVipDown(int courier)
+{
+    GetClientAbsOrigin(courier, g_VipFallOrigin);
+    g_VipFallOrigin[2] += 8.0;
+    RenownTrace("vip_fell", "");
+    RequestFrame(Frame_RespawnRenownVipDown, g_EscortSerial);
+}
+
+public void Frame_RespawnRenownVipDown(any serial)
+{
+    int courier = GetRenownEscortCourier();
+    if (serial != g_EscortSerial || courier == 0)
+    {
+        return;
+    }
+    TF2_RespawnPlayer(courier);
+    DressRenownEscortCourier(courier);
+    TeleportEntity(courier, g_VipFallOrigin, NULL_VECTOR, g_EscortStill);
+    SetEntityHealth(courier, 1);
+    KnockDownRenownVip(courier);
+}

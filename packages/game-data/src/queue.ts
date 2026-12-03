@@ -1,0 +1,81 @@
+// The lobby and the queue: what every queue endpoint answers.
+
+import type { PartyRejoin } from "./party";
+import type { PlaylistId } from "./playlist-ids";
+
+/**
+ * What the queue is doing for one player.
+ * - `searching`: waiting for a slot on a live server.
+ * - `starting`: a server is being started for the playlist.
+ * - `ready`: a slot is held for the player, who can join now.
+ */
+export type QueueStage = "searching" | "starting" | "ready";
+
+/**
+ * Whether servers can be started on demand for a playlist.
+ * - `off`: this deployment cannot start servers.
+ * - `idle`: a server can be started when a player queues.
+ * - `starting`: a server is on its way up.
+ * - `busy`: every on-demand server is already in use.
+ */
+export type FleetState = "off" | "idle" | "starting" | "busy";
+
+/** The slot the queue holds for a player on a live server. */
+export interface QueueMatch {
+	connectAddress: string;
+	/** After this time the slot goes to the next player in the queue. */
+	expiresAt: string;
+	label: string;
+	serverId: string;
+}
+
+export interface QueueTicket {
+	/** Seconds until a starting server should be up; null when unknown. */
+	etaSeconds: number | null;
+	joinedAt: string;
+	match: QueueMatch | null;
+	/** Display names of the mercs waiting on this playlist, oldest first. */
+	mercs: readonly string[];
+	playlistId: PlaylistId;
+	/** The player's place in the playlist queue, starting at 1. */
+	position: number;
+	stage: QueueStage;
+}
+
+/** One playlist as the lobby shows it to every visitor. */
+export interface LobbyPlaylist {
+	/** Seconds until a starting server should be up; null when unknown. */
+	etaSeconds: number | null;
+	fleet: FleetState;
+	/** Open slots across the live servers of the playlist. */
+	openSlots: number;
+	playlistId: PlaylistId;
+	/** Mercs waiting in the queue, not counting those with a held slot. */
+	queued: number;
+	/** Live servers on the playlist, full ones included. */
+	servers: number;
+}
+
+export interface LobbyState {
+	generatedAt: string;
+	playlists: readonly LobbyPlaylist[];
+}
+
+/** The answer of every queue endpoint: the lobby and the caller's ticket. */
+export interface QueueStatus {
+	lobby: LobbyState;
+	/**
+	 * Set while a server holds a slot for the player because they played its
+	 * last run and are not on it. Missing from an older API.
+	 */
+	rejoin?: PartyRejoin | null;
+	ticket: QueueTicket | null;
+}
+
+/**
+ * Whether a player can queue for a playlist: there is a live server to wait
+ * for, or one can be started. Otherwise a queue would never end.
+ */
+export function canQueue(playlist: LobbyPlaylist): boolean {
+	return playlist.servers > 0 || playlist.fleet !== "off";
+}

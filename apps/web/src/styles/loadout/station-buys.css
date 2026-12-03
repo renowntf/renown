@@ -1,0 +1,106 @@
+/* ---------- The last run's Upgrade Station buys ---------- */
+
+.ld-run {
+	display: flex;
+	flex-wrap: wrap;
+	grid-area: run;
+	gap: 6px 8px;
+	align-items: center;
+	padding-top: 9px;
+	margin: 0;
+	border-top: 1px dashed rgba(235, 226, 202, 0.14);
+}
+
+.ld-run__label {
+	padding: 2px 6px 0;
+	font-family: var(--rn-display);
+	font-size: 11px;
+	line-height: 1.2;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: #ffd700;
+	border-radius: var(--rn-r-label);
+}
+
+.ld-run__when {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-muted);
+}
+
+.ld-run__none {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: color-mix(in srgb, var(--rn-muted) 70%, transparent);
+	text-transform: uppercase;
+}
+
+.ld-run--empty {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.25;
+	color: var(--rn-muted);
+}
+
+.ld-run__list {
+	display: flex;
+	flex-basis: 100%;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* One upgrade: TF2's station icon in a dark socket, the level in a gold
+   corner tag; red once Renown tokens took it past TF2's own cap. */
+.ld-up {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	background: #1a1612;
+	background-origin: border-box;
+	border: 1px solid transparent;
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.ld-up img {
+	width: 32px;
+	height: 32px;
+	border-radius: var(--rn-r-control);
+}
+
+.ld-up b {
+	position: absolute;
+	right: -4px;
+	bottom: -5px;
+	min-width: 16px;
+	height: 16px;
+	padding: 1px 3px 0;
+	font-family: var(--rn-display);
+	font-size: 11px;
+	font-weight: 400;
+	line-height: 15px;
+	color: var(--rn-ink);
+	text-align: center;
+	background: #e7b53b;
+	background-origin: border-box;
+	border: 1px solid transparent;
+	border-radius: var(--rn-r-label);
+}
+
+.ld-up[data-past="true"] b {
+	color: #f0e6cc;
+	background: #b8383b;
+}
+
+.ld-up__blank {
+	font-family: var(--rn-display);
+	font-size: 16px;
+	color: var(--rn-muted);
+}

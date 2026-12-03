@@ -1,0 +1,223 @@
+import { describe, expect, setSystemTime, test } from "bun:test";
+import { type PlaylistEntry } from "@renown/game-data";
+
+import {
+	database,
+	heartbeat,
+	leader,
+	missions,
+	partyUp,
+	post,
+	PREPARE_MS,
+	second,
+	serverAsks,
+	serverOn,
+	signIn,
+	status,
+	usePartyRoutes,
+} from "./party-routes-harness";
+
+usePartyRoutes();
+
+describe("A queue for chosen missions", () => {
+	test("an empty server is told to load the mission, then the party is let in", async () => {
+		const [running, wanted, other] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		database.seed("renown_server_heartbeats", [serverOn(running)]);
+		await partyUp(second);
+		await post("/selection", {
+			entryIds: [wanted.id, other.id],
+			pick: "chosen",
+		});
+
+		// Before any order the server hears the usual rotation.
+		expect((await serverAsks(running)).inWindow).toBe(true);
+
+		const queued = await post("/queue");
+		expect(queued.data.queue).toMatchObject({
+			entryIds: [wanted.id, other.id],
+			etaSeconds: 45,
+			match: { connectAddress: null, entryId: wanted.id },
+			position: 0,
+			stage: "preparing",
+		});
+		expect(database.documents("renown_server_orders")).toMatchObject([
+			{ _id: "teufort-01", entryId: wanted.id, wanted: [wanted.id, other.id] },
+		]);
+
+		// Without the sync token the order stays secret and changes nothing.
+		const stranger = await serverAsks(running, null);
+		expect(stranger.inWindow).toBe(true);
+		expect((await serverAsks(running, "wrong-token")).inWindow).toBe(true);
+
+		// The game server asks while it is empty: its map is out, the ordered
+		// mission is next.
+		const told = await serverAsks(running);
+		expect(told.inWindow).toBe(false);
+		expect(told.next).toMatchObject({
+			mapId: wanted.mapId,
+			popfile: wanted.popfile,
+		});
+		signIn(second);
+		expect((await status()).queue?.stage).toBe("preparing");
+
+		// It changed map and asks again from the ordered mission.
+		const loaded = await serverAsks(wanted);
+		expect(loaded.inWindow).toBe(true);
+		// After it, the party's other mission comes next.
+		expect(loaded.next.popfile).toBe(other.popfile);
+
+		for (const merc of [leader, second]) {
+			signIn(merc);
+			expect((await status()).queue).toMatchObject({
+				etaSeconds: null,
+				match: {
+					connectAddress: "203.0.113.5:27015",
+					entryId: wanted.id,
+					serverId: "teufort-01",
+				},
+				stage: "ready",
+			});
+		}
+	});
+
+	test("a server that runs a chosen mission is joined right away", async () => {
+		const [first, wanted] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		database.seed("renown_server_heartbeats", [
+			serverOn(first, { players: 2, serverId: "teufort-01" }),
+			serverOn(wanted, {
+				connectAddress: "203.0.113.6:27015",
+				players: 1,
+				serverId: "expeditions-01",
+			}),
+		]);
+		signIn(leader);
+		await post("/selection", { entryIds: [wanted.id], pick: "chosen" });
+		const queued = await post("/queue");
+		expect(queued.data.queue).toMatchObject({
+			match: { entryId: wanted.id, serverId: "expeditions-01" },
+			stage: "ready",
+		});
+		expect(database.documents("renown_server_orders")).toHaveLength(0);
+	});
+
+	test("a mission the server never loads sends the party back in line", async () => {
+		const [running, wanted] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		database.seed("renown_server_heartbeats", [serverOn(running)]);
+		signIn(leader);
+		await post("/selection", { entryIds: [wanted.id], pick: "chosen" });
+		expect((await post("/queue")).data.queue?.stage).toBe("preparing");
+
+		setSystemTime(new Date(Date.now() + PREPARE_MS + 1000));
+		database.seed("renown_server_heartbeats", [serverOn(running)]);
+		const after = await status();
+		// The server is not asked for that mission again for a while.
+		expect(after.queue).toMatchObject({ match: null, stage: "searching" });
+		expect(database.documents("renown_server_orders")).toHaveLength(0);
+	});
+
+	test("leaving the queue calls the order off", async () => {
+		// Not the mission of the test before: the server is not asked for
+		// that one again for a while.
+		const [running, , wanted] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		database.seed("renown_server_heartbeats", [serverOn(running)]);
+		signIn(leader);
+		await post("/selection", { entryIds: [wanted.id], pick: "chosen" });
+		await post("/queue");
+		expect(database.documents("renown_server_orders")).toHaveLength(1);
+		await post("/queue/leave");
+		expect(database.documents("renown_server_orders")).toHaveLength(0);
+		expect((await serverAsks(running)).inWindow).toBe(true);
+	});
+
+	test("only uncompleted: missions every member cleared are left out", async () => {
+		const [cleared, half, fresh] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		const run = (steamId: string, entry: PlaylistEntry, completed = true) => ({
+			completed,
+			map: entry.mapId,
+			missionId: (entry.popfile ?? "").replace(/[^A-Za-z0-9_-]/g, "-"),
+			mode: "rift",
+			playlistId: "missions",
+			runId: `${steamId}-${entry.id}`,
+			stars: completed ? 3 : 0,
+			steamId,
+			syncedAt: new Date(),
+		});
+		database.seed("renown_run_sessions", [
+			run(leader.steamId, cleared),
+			run(second.steamId, cleared),
+			run(leader.steamId, half),
+			// A run that was lost does not count.
+			run(second.steamId, fresh, false),
+		]);
+		database.seed("renown_server_heartbeats", [heartbeat({ players: 5 })]);
+		await partyUp(second);
+		const picked = await post("/selection", {
+			entryIds: [cleared.id, half.id, fresh.id],
+			pick: "uncompleted",
+		});
+		expect(picked.data.party?.members.map((member) => member.cleared)).toEqual([
+			[cleared.id, half.id],
+			[cleared.id],
+		]);
+		expect(picked.data.me.cleared).toEqual([cleared.id, half.id]);
+
+		const queued = await post("/queue");
+		// Nobody cleared the third, one member still needs the second.
+		expect(queued.data.queue?.entryIds).toEqual([fresh.id, half.id]);
+
+		// With everything cleared the whole pick is queued again.
+		await post("/queue/leave");
+		await post("/selection", { entryIds: [cleared.id], pick: "uncompleted" });
+		expect((await post("/queue")).data.queue?.entryIds).toEqual([cleared.id]);
+	});
+
+	test("a mission back in rotation is open again, marked as cleared before", async () => {
+		const [now, earlier, never] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		const run = (entry: PlaylistEntry, syncedAt: Date) => ({
+			completed: true,
+			map: entry.mapId,
+			missionId: (entry.popfile ?? "").replace(/[^A-Za-z0-9_-]/g, "-"),
+			mode: "rift",
+			playlistId: "missions",
+			runId: `${leader.steamId}-${entry.id}-${syncedAt.getTime()}`,
+			stars: 3,
+			steamId: leader.steamId,
+			syncedAt,
+		});
+		// The Missions round is a week: 60 days ago is an earlier round.
+		const longAgo = new Date(Date.now() - 60 * 86_400_000);
+		database.seed("renown_run_sessions", [
+			run(now, new Date()),
+			run(now, longAgo),
+			run(earlier, longAgo),
+		]);
+		signIn(leader);
+		const shown = await status();
+		expect(shown.me.cleared).toEqual([now.id]);
+		// Cleared in an earlier round only: open again, with its mark.
+		expect(shown.me.clearedBefore).toEqual([earlier.id]);
+		expect(shown.me.clearedBefore).not.toContain(never.id);
+	});
+});

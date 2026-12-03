@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SoloFrame } from "@/components/portal/solo-frame";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+	description: "Your Mann Co. receipt.",
+	noIndex: true,
+	path: "/success",
 	title: "Receipt",
-};
+});
 
 export default async function SuccessPage({
 	searchParams,
@@ -20,7 +24,7 @@ export default async function SuccessPage({
 			<section className="rn-paper rn-form">
 				<p className="rn-eyebrow">Receipt</p>
 				<h1>Paid in full</h1>
-				<span className="rn-stamp">Paid</span>
+				<span className="rn-stamp pfx-stamp-slam">Paid</span>
 				<p>
 					Thank you. Your order is on your Steam account now, and it shows in
 					the game the next time you join a server.

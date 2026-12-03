@@ -1,0 +1,79 @@
+/* ---------- Weapon looks: killstreak sheens and Australium ---------- */
+
+/* A sheen: an inked shotgun with TF2's glint in the sheen colour running
+   along it. Team Shine splits RED and BLU. */
+.lk-art--sheen {
+	--sheen-2: var(--sheen);
+}
+
+.lk-art--sheen[data-team="true"] {
+	--sheen: #b8383b;
+	--sheen-2: #5885a2;
+}
+
+.lk-art__gun {
+	width: 60px;
+	height: 30px;
+	overflow: visible;
+	filter: drop-shadow(0 0 3px var(--sheen)) drop-shadow(0 0 7px var(--sheen-2));
+}
+
+.lk-art__gun path {
+	fill: #4b4038;
+	stroke: #14100d;
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.lk-art__gun .lk-art__wood {
+	fill: #7a5232;
+}
+
+/* The glint: a bright band of the sheen colour sweeping the barrel. */
+.lk-art__glint {
+	position: absolute;
+	inset: 18px 4px;
+	pointer-events: none;
+	background: linear-gradient(
+		100deg,
+		transparent 30%,
+		color-mix(in srgb, var(--sheen) 70%, white) 46%,
+		color-mix(in srgb, var(--sheen-2) 70%, white) 54%,
+		transparent 70%
+	);
+	background-size: 260% 100%;
+	border-radius: 4px;
+	mix-blend-mode: screen;
+	opacity: 0.85;
+	animation: lk-shine 2.6s ease-in-out infinite;
+}
+
+/* Australium: the picture is the weapon itself; a slow gold glint passes. */
+.lk-art--gold::after {
+	position: absolute;
+	inset: 6px;
+	pointer-events: none;
+	content: "";
+	background: linear-gradient(
+		110deg,
+		transparent 38%,
+		rgba(255, 236, 160, 0.6) 50%,
+		transparent 62%
+	);
+	background-size: 250% 100%;
+	mix-blend-mode: screen;
+	animation: lk-shine 4s ease-in-out infinite;
+}
+
+.lk-cell[data-locked="true"] .lk-art__glint,
+.lk-cell[data-locked="true"] .lk-art--gold::after {
+	opacity: 0;
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lk-art__glint,
+	.lk-art--gold::after {
+		animation: none;
+	}
+}

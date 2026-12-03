@@ -158,9 +158,12 @@ export function nextReferral(friends: number): ReferralMilestone | null {
 	return REFERRAL_MILESTONES.find((entry) => entry.friends > friends) ?? null;
 }
 
-/** The call-up link for a code. */
+/**
+ * The call-up link for a code: a short address with its own link preview.
+ * The old form, /enlist?by=CODE, still works.
+ */
 export function callUpPath(code: string): string {
-	return `/enlist?by=${encodeURIComponent(code)}`;
+	return `/join/${encodeURIComponent(code)}`;
 }
 
 // ---------- Early rewards: what opening day hands out ----------

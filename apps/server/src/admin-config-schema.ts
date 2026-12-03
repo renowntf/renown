@@ -1,0 +1,244 @@
+import {
+	bossOverridesProblems,
+	DEFAULT_COMMUNITY_GOALS,
+	DEFAULT_OPERATION_CONFIG,
+	DEFAULT_SEASON,
+	effectiveTunables,
+} from "@renown/game-data";
+import { z } from "zod";
+
+import { communityGoalListSchema } from "./community-goal-schema";
+import {
+	CONTRACT_LISTS,
+	contractDefinitionSchema,
+	contractListProblem,
+	masteryContractDefinitionSchema,
+	seasonContractDefinitionSchema,
+} from "./contract-schemas";
+import {
+	gameModeSchema,
+	mapIdSchema,
+	playlistIdSchema,
+	shortIdSchema,
+} from "./schema-fields";
+import {
+	bossOverridesSchema,
+	tunablesIssueMessage,
+	tunablesSchema,
+} from "./tunables-schema";
+
+// The admin config Admin saves (routes/admin.ts) and the store reads back
+// (store.ts), with the rules that span more than one of its fields.
+
+export const seasonConfigSchema = z
+	.object({
+		endDate: z.iso.date().nullable(),
+		id: shortIdSchema,
+		label: z.string().min(1).max(96),
+		// "automated" starts a new season every calendar month from startDate.
+		mode: z.enum(["manual", "automated"]).default("manual"),
+		number: z.number().int().nonnegative().max(999),
+		passLevels: z.number().int().min(1).max(100),
+		startDate: z.iso.date(),
+		// The season's holiday dress; see SeasonConfig.theme in game-data.
+		theme: z
+			.enum(["auto", "foundry", "halloween", "summer", "winter"])
+			.optional(),
+	})
+	.strict();
+export const passRewardItemSchema = z
+	.object({
+		id: z.string().regex(/^[a-z0-9_-]{1,96}$/),
+		kind: z.enum([
+			"aura",
+			"badge",
+			"banner",
+			"emote",
+			"sheen",
+			"title",
+			"trail",
+		]),
+		label: z.string().min(1).max(96),
+	})
+	.strict();
+export const seasonPassRewardSchema = z
+	.object({
+		free: passRewardItemSchema,
+		level: z.number().int().min(1).max(100),
+		premium: passRewardItemSchema,
+	})
+	.strict();
+export const duckPassRewardSchema = z
+	.object({
+		ducksRequired: z.number().int().positive().max(1_000_000),
+		elite: z.boolean(),
+		level: z.number().int().min(1).max(100),
+		reward: z.string().min(1).max(96),
+	})
+	.strict();
+export const operationConfigSchema = z
+	.object({
+		dailyExpeditionCount: z.number().int().min(1).max(2),
+		dailyResetHourUtc: z.number().int().min(0).max(23),
+		maxPlayers: z.number().int().min(1).max(10),
+		minPlayers: z.number().int().min(1).max(10),
+		rotationPool: z.enum(["aot", "mixed", "stock"]),
+		weeklyMissionCount: z.number().int().min(1).max(5),
+		weeklyResetDayUtc: z.number().int().min(0).max(6),
+	})
+	.strict();
+export const featuredEventSchema = z
+	.object({
+		description: z.string().min(1).max(256),
+		endsAt: z.iso.datetime(),
+		id: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+		label: z.string().min(1).max(96),
+		mapId: mapIdSchema,
+		mode: gameModeSchema,
+		multiplier: z.number().int().min(1).max(4),
+	})
+	.strict();
+
+// Map and mission pool lists in the admin config.
+const mapIdListSchema = z.array(mapIdSchema).max(512).default([]);
+const missionIdListSchema = z
+	.array(z.string().regex(/^[a-z0-9_+.-]{1,96}$/))
+	.max(1024)
+	.default([]);
+
+export const adminConfigSchema = z
+	.object({
+		// Birthdays (birthday-store.ts): the gift crate, cake from friends and
+		// Team Fortress's party on 24 August ("auto" by the date).
+		birthdays: z
+			.object({
+				enabled: z.boolean(),
+				tfParty: z.enum(["auto", "off", "on"]),
+			})
+			.strict()
+			.default({ enabled: true, tfParty: "auto" }),
+		// Community goals (community-goals-store.ts) in place of the
+		// defaults. Absent keeps the defaults; the rotation fills the rest.
+		communityGoals: communityGoalListSchema.optional(),
+		contracts: z.array(contractDefinitionSchema).max(512).default([]),
+		duckPassRewards: z.array(duckPassRewardSchema).max(100).default([]),
+		enabledAotRouteIds: z
+			.array(z.string().regex(/^[a-z0-9_-]{1,96}$/))
+			.max(128)
+			.default([]),
+		// Season lineup maps and missions (season-community-maps.ts) Admin
+		// switched off; they join the pool otherwise.
+		disabledMapIds: mapIdListSchema,
+		disabledMissionIds: missionIdListSchema,
+		enabledMapIds: mapIdListSchema,
+		enabledMissionIds: missionIdListSchema,
+		enabledPlaylistIds: z.array(playlistIdSchema).max(16).default([]),
+		featuredEvent: featuredEventSchema.nullable().default(null),
+		mapContracts: z
+			.record(
+				mapIdSchema,
+				z.array(z.string().regex(/^[a-z0-9_-]{1,64}$/)).max(128)
+			)
+			.default({}),
+		masteryContracts: z
+			.array(masteryContractDefinitionSchema)
+			.max(128)
+			.default([]),
+		// Absent: game-data's defaults, the same ones a config that was never
+		// saved gets, so a stored config without them follows the season in force.
+		operation: operationConfigSchema.default(() => ({
+			...DEFAULT_OPERATION_CONFIG,
+		})),
+		season: seasonConfigSchema.default(() =>
+			seasonConfigSchema.parse(DEFAULT_SEASON)
+		),
+		seasonContracts: z
+			.array(seasonContractDefinitionSchema)
+			.max(512)
+			.default([]),
+		seasonPassRewards: z.array(seasonPassRewardSchema).max(100).default([]),
+		// Tunables (game-data tunables.ts) and the boss layer
+		// (tunables-bosses.ts). Absent leaves the stored ones as they are.
+		tunables: tunablesSchema.optional(),
+		bossOverrides: bossOverridesSchema.optional(),
+	})
+	.strict()
+	.superRefine((value, context) => {
+		if (value.bossOverrides) {
+			// The fights the boss layer builds, by the community goal rules.
+			for (const problem of bossOverridesProblems(
+				value.bossOverrides,
+				value.communityGoals ?? DEFAULT_COMMUNITY_GOALS,
+				effectiveTunables(value)
+			)) {
+				context.addIssue({
+					code: "custom",
+					message: problem,
+					path: ["bossOverrides"],
+				});
+			}
+		}
+		if (value.operation.minPlayers > value.operation.maxPlayers) {
+			context.addIssue({
+				code: "custom",
+				message: "minPlayers cannot exceed maxPlayers",
+				path: ["operation", "minPlayers"],
+			});
+		}
+		if (
+			value.enabledAotRouteIds.length > 0 &&
+			new Set(value.enabledAotRouteIds).size <
+				value.operation.weeklyMissionCount
+		) {
+			context.addIssue({
+				code: "custom",
+				message:
+					"The enabled AOT route pool must cover the weekly Mission count",
+				path: ["enabledAotRouteIds"],
+			});
+		}
+		if (
+			new Set(value.seasonPassRewards.map((reward) => reward.level)).size !==
+			value.seasonPassRewards.length
+		) {
+			context.addIssue({
+				code: "custom",
+				message: "Season pass levels must be unique",
+				path: ["seasonPassRewards"],
+			});
+		}
+		for (const list of CONTRACT_LISTS) {
+			const problem = contractListProblem(value[list]);
+			if (problem) {
+				context.addIssue({ code: "custom", message: problem, path: [list] });
+			}
+		}
+	});
+
+/** The points or objective problem that makes an admin config invalid. */
+export function adminConfigContractsProblem(
+	input: unknown
+): string | undefined {
+	const parsed = adminConfigSchema.safeParse(input);
+	if (parsed.success) {
+		return undefined;
+	}
+	return parsed.error.issues.find(
+		(issue) =>
+			issue.code === "custom" &&
+			issue.path.length === 1 &&
+			CONTRACT_LISTS.some((list) => list === issue.path[0])
+	)?.message;
+}
+
+/** The first tunables or boss layer problem of an admin config, in words. */
+export function adminConfigTunablesProblem(input: unknown): string | undefined {
+	const parsed = adminConfigSchema.safeParse(input);
+	if (parsed.success) {
+		return undefined;
+	}
+	const issue = parsed.error.issues.find(
+		(entry) => entry.path[0] === "tunables" || entry.path[0] === "bossOverrides"
+	);
+	return issue ? tunablesIssueMessage(issue) : undefined;
+}

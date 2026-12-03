@@ -1,0 +1,164 @@
+/* The item rises once its crate has rattled and popped: the crate is
+ * UnboxMiniCrate (styles/unbox.css), which rattles 260 ms, a rare one 620 ms. */
+.db-drop[data-open="true"] .db-drop__item {
+	opacity: 1;
+	animation: db-item 460ms cubic-bezier(0.2, 1.6, 0.4, 1) 260ms backwards;
+}
+
+.db-drop[data-open="true"][data-rare="true"] .db-drop__item {
+	animation-delay: 620ms;
+}
+
+.db-drop__count {
+	position: absolute;
+	right: 4px;
+	bottom: 2px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	font-style: normal;
+	color: var(--rn-cream);
+	text-shadow:
+		0 2px 0 #000,
+		0 0 4px #000;
+}
+
+/* The flash when a crate opens, larger for a rare drop. */
+.db-drop::after {
+	position: absolute;
+	inset: -2px;
+	pointer-events: none;
+	content: "";
+	border: 3px solid var(--quality);
+	border-radius: 8px;
+	opacity: 0;
+}
+
+.db-drop[data-open="true"]::after {
+	animation: db-ring 520ms ease-out 260ms;
+}
+
+.db-drop[data-open="true"][data-rare="true"]::after {
+	animation: db-ring-rare 900ms ease-out 620ms;
+}
+
+/* Rays behind a rare drop, turning slowly. */
+.db-drop[data-open="true"][data-rare="true"]::before {
+	position: absolute;
+	inset: -14px;
+	z-index: 0;
+	pointer-events: none;
+	content: "";
+	background: repeating-conic-gradient(
+		from 0deg,
+		color-mix(in srgb, var(--quality) 45%, transparent) 0 10deg,
+		transparent 10deg 30deg
+	);
+	border-radius: 50%;
+	-webkit-mask: radial-gradient(circle, #000 20%, transparent 70%);
+	mask: radial-gradient(circle, #000 20%, transparent 70%);
+	animation:
+		db-rays-in 300ms ease-out 620ms backwards,
+		db-rays 9s linear infinite;
+}
+
+.db-drop__tag {
+	position: absolute;
+	bottom: -15px;
+	left: 50%;
+	z-index: 3;
+	max-width: 68px;
+	padding: 2px 6px 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 11px;
+	line-height: 1.2;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-cream);
+	border-radius: var(--rn-r-label);
+	transform: translateX(-50%);
+}
+
+.db-drop[data-source="goal"] .db-drop__tag {
+	color: #fff;
+	background: var(--rn-green-dark);
+}
+
+.db-drop[data-source="completion"] .db-drop__tag {
+	background: var(--rn-gold);
+}
+
+.db-merc__xp {
+	display: grid;
+	justify-items: end;
+	margin: 0;
+	opacity: 0.3;
+}
+
+.db-merc__xp[data-shown="true"] {
+	opacity: 1;
+}
+
+.db-merc__xp b {
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	color: var(--rn-gold);
+}
+
+.db-merc[data-you="true"] .db-merc__xp b {
+	font-size: 36px;
+}
+
+.db-merc__xp small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
+@keyframes db-item {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.3);
+	}
+}
+
+@keyframes db-ring {
+	from {
+		opacity: 1;
+		transform: scale(1);
+	}
+	to {
+		opacity: 0;
+		transform: scale(1.35);
+	}
+}
+
+@keyframes db-ring-rare {
+	0% {
+		opacity: 1;
+		transform: scale(1);
+		box-shadow: 0 0 0 0 var(--quality);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.7);
+		box-shadow: 0 0 30px 10px transparent;
+	}
+}
+
+@keyframes db-rays {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes db-rays-in {
+	from {
+		opacity: 0;
+	}
+}

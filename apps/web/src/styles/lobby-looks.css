@@ -1,0 +1,168 @@
+/* The home lobby's Background button and the sheet that picks a
+ * background and a loading screen (components/lobby/lobby-looks.tsx). The
+ * lobby itself is lobby.css. */
+
+/* ---------- Backgrounds ---------- */
+
+/* The way to the backgrounds sheet: in the corner of the view it changes,
+ * under the party line (a Big Squad's line is as wide as the view). */
+.lb__looks {
+	position: absolute;
+	top: 68px;
+	left: calc(var(--lb-left) + var(--lb-pad) * 2);
+	z-index: 4;
+	opacity: 0.82;
+}
+
+.lb__looks:hover,
+.lb__looks:focus-visible {
+	opacity: 1;
+}
+
+/* A site photograph is flatter than a painting: it gets a little more
+ * colour, so the squad does not stand in front of fog. */
+.lb__backdrop[data-origin="tf2"] img {
+	filter: saturate(1.2) contrast(1.06);
+}
+
+.pt-sheet.lk {
+	width: min(1060px, calc(100vw - 24px));
+}
+
+.lk__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+	gap: 20px;
+	align-items: start;
+	padding-bottom: 20px;
+}
+
+/* The one on show. It stays in view while the tiles beside it scroll: a
+   merc with many map views unlocked has a long list. */
+.lk-show {
+	position: sticky;
+	top: 0;
+	display: grid;
+	gap: 12px;
+	margin: 0;
+}
+
+.lk-show__art,
+.lk-tile__art {
+	position: relative;
+	display: block;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	background: var(--rn-ink);
+	box-shadow: 0 0 0 2px var(--rn-ink);
+}
+
+.lk-show__art img,
+.lk-tile__art img {
+	object-fit: cover;
+}
+
+.lk-show figcaption {
+	display: grid;
+	gap: 4px;
+}
+
+.lk-show figcaption b {
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.lk-show figcaption > span {
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+}
+
+.lk-show__tags,
+.lk-show__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.lk-show__tags {
+	margin-top: 4px;
+}
+
+/* All of them. */
+.lk-tiles {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.lk-tile {
+	display: grid;
+	gap: 5px;
+	width: 100%;
+	padding: 6px 6px 8px;
+	font: inherit;
+	color: var(--rn-ink);
+	text-align: left;
+	cursor: pointer;
+	background: rgba(42, 39, 37, 0.08);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	transition: translate 120ms ease-out;
+}
+
+.lk-tile:hover {
+	translate: 0 -2px;
+}
+
+.lk-tile[aria-pressed="true"] {
+	color: var(--rn-cream);
+	background: var(--rn-ink);
+	box-shadow: var(--rn-drop-3-40);
+}
+
+.lk-tile b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.lk-tile small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+
+@media (max-width: 760px) {
+	.lk__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* One column: the tiles scroll under the preview, so it scrolls too. */
+	.lk-show {
+		position: static;
+	}
+}
+
+@media (max-width: 1180px) {
+	.lb__looks {
+		top: 56px;
+		left: 12px;
+	}
+}
+
+@media (max-width: 760px) {
+	.lb__looks {
+		top: 50px;
+	}
+}

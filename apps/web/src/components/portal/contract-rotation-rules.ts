@@ -1,0 +1,72 @@
+// What the contract board says about a contract, with no React: where it is
+// played, the map whose photo a weekly card shows, why Reroll is off and the
+// rerolls note.
+
+import { findMapById, MVM_MISSIONS } from "@renown/game-data";
+
+import type {
+	ContractRotation,
+	DailyRotation,
+	RotationContract,
+} from "../contract-rotation";
+
+/** "Mission · Map", the map alone, or empty for any map. */
+export function placeOf(contract: RotationContract): string {
+	const map = contract.mapId
+		? (findMapById(contract.mapId)?.label ?? null)
+		: null;
+	const mission = contract.missionId
+		? MVM_MISSIONS.find(
+				(entry) =>
+					entry.id === contract.missionId ||
+					entry.popfile === contract.missionId
+			)
+		: undefined;
+	if (mission) {
+		const missionMap = findMapById(mission.mapId)?.label ?? map;
+		return missionMap ? `${mission.name} · ${missionMap}` : mission.name;
+	}
+	return map ?? "";
+}
+
+/** The map a weekly operation's photo shows: its own, else its mission's. */
+export function photoMapId(contract: RotationContract): string | null {
+	return (
+		contract.mapId ??
+		MVM_MISSIONS.find((entry) => entry.id === contract.missionId)?.mapId ??
+		null
+	);
+}
+
+/** Why the Reroll button is off, short for the card and long for hover. */
+export interface RerollBlock {
+	long: string;
+	short: string;
+}
+
+export function rerollBlock(
+	authenticated: boolean,
+	rotation: ContractRotation
+): RerollBlock | null {
+	if (!authenticated) {
+		return {
+			long: "Sign in with Steam to reroll an order.",
+			short: "Sign in to reroll",
+		};
+	}
+	if (rotation.daily.rerollsLeft <= 0) {
+		return {
+			long: "Your free reroll comes back at 00:00 UTC. A Contract Reroll from the Mann Co. Catalog (1 Reclaimed) gives one more.",
+			short: "No rerolls left today",
+		};
+	}
+	return null;
+}
+
+/** "2 rerolls left", or the free reroll and the Contract Rerolls held. */
+export function rerollNote(daily: DailyRotation): string {
+	if (daily.freeReroll !== null && daily.rerollItems !== null) {
+		return `${daily.freeReroll ? "Free reroll ready" : "Free reroll used"} · ${daily.rerollItems} Contract ${daily.rerollItems === 1 ? "Reroll" : "Rerolls"}`;
+	}
+	return `${daily.rerollsLeft} ${daily.rerollsLeft === 1 ? "reroll" : "rerolls"} left`;
+}

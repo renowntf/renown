@@ -1,0 +1,158 @@
+import { birthdayConfig } from "@renown/game-data";
+import { Effect } from "effect";
+
+import { type BirthdaySyncNews, birthdaySyncNews } from "../birthday-store";
+import {
+	settleCommunityGoalsSometimes,
+	tallyCommunitySync,
+} from "../community-goals-store";
+import { type DutySyncNews, dutySyncNews } from "../daily-duty-store";
+import { softly } from "../lib/or-default";
+import { mercClearedAWave } from "../renown-sync-schema";
+import {
+	type SeasonPassSyncNews,
+	seasonPassSyncNews,
+} from "../season-pass-store";
+import { Database } from "../services/database";
+import { activeSeasonTheme, strikeSmissmasRewards } from "../smissmas-store";
+import { surgeSyncNews } from "../surge-claims";
+import type { SyncContext } from "./game-server-shared";
+
+// What a sync moves on in the calendar: the daily duty card, community
+// goals, surges, birthdays, the season pass and Smissmas. Each runs after
+// the rewards (game-server-sync-rewards.ts) and in this order, so the XP the
+// duty, goals and surges owe is paid with the birthday news of this answer.
+
+/**
+ * The calendar news of one sync. `contractsCompleted` is how many contracts
+ * this sync completed, which community goals count.
+ */
+export function syncCalendarNews(
+	context: SyncContext,
+	contractsCompleted: number
+) {
+	const { config, now, previousStats, sync, values } = context;
+	return Effect.gen(function* () {
+		const database = yield* Database;
+
+		// Daily duty: a cleared wave punches today's card, and a mission starts
+		// the double XP its star days left waiting.
+		const dailyDuty = yield* database
+			.run((db) =>
+				dutySyncNews(
+					db,
+					{
+						// A wave this merc was there for from start to clear.
+						clearedWave:
+							sync.run !== undefined &&
+							sync.run !== null &&
+							mercClearedAWave(sync.run),
+						run: sync.run
+							? { runId: sync.run.runId, serverId: sync.serverId }
+							: null,
+						steamId: sync.steamId,
+					},
+					new Date(now),
+					values
+				)
+			)
+			.pipe(
+				softly(
+					"Renown could not keep the daily duty",
+					(): DutySyncNews => ({ banner: false, boostUntil: 0, punched: null })
+				)
+			);
+
+		// Community goals: what this sync adds to the community's tally (only
+		// what is new since this server's last counted report), then any fight
+		// that is over is settled.
+		yield* database
+			.run(async (db) => {
+				await tallyCommunitySync(
+					db,
+					{
+						contractsCompleted,
+						dutyPunches: dailyDuty.punched ? 1 : 0,
+						missionId: sync.run?.missionId ?? null,
+						playedClass: sync.run?.classId ?? sync.playerClass ?? null,
+						playlistId: sync.playlistId ?? null,
+						sequence: sync.sequence,
+						serverId: sync.serverId,
+						stats: sync.stats,
+						steamId: sync.steamId,
+					},
+					previousStats,
+					new Date(now)
+				);
+				await settleCommunityGoalsSometimes(db, config, new Date(now));
+			})
+			.pipe(
+				softly(
+					"Renown could not count a sync for community goals",
+					() => undefined
+				)
+			);
+
+		// Double XP Rush and Overcharge Storm bonus: checked against the real
+		// events and owed through the XP grant path (surge-claims.ts).
+		const surges = yield* surgeSyncNews(sync, new Date(now));
+
+		// Birthdays: XP the API owes the merc (cake from friends), the birthday
+		// boost, the birthday week and Team Fortress's party gifts, each paid
+		// once by the game server that gets it here.
+		const birthday = yield* database
+			.run((db) =>
+				birthdaySyncNews(
+					db,
+					{
+						playedMission: sync.run !== undefined && sync.run !== null,
+						serverId: sync.serverId,
+						steamId: sync.steamId,
+					},
+					birthdayConfig(config),
+					new Date(now)
+				)
+			)
+			.pipe(
+				softly(
+					"Renown could not keep birthday news",
+					(): BirthdaySyncNews => ({
+						boostUntil: 0,
+						grants: [],
+						partyGifts: [],
+						week: false,
+					})
+				)
+			);
+
+		// Season pass: when the merc's pass level went up, the game server says
+		// in chat that a reward waits on renown.tf. Once per level.
+		const seasonPass = yield* database
+			.run((db) => seasonPassSyncNews(db, sync.steamId, config, new Date(now)))
+			.pipe(
+				softly(
+					"Renown could not keep season pass news",
+					(): SeasonPassSyncNews | null => null
+				)
+			);
+
+		// Smissmas: the title, cosmetic, medal and stamp of each holiday
+		// contract this sync reports complete, paid once (smissmas-store). The
+		// plugin says it in chat when the contract completes.
+		yield* database
+			.run((db) =>
+				strikeSmissmasRewards(
+					db,
+					sync.steamId,
+					sync.contracts,
+					activeSeasonTheme(config, new Date(now)).seasonId,
+					new Date(now)
+				)
+			)
+			.pipe(
+				softly("Renown could not pay Smissmas rewards", (): string[] => [])
+			);
+
+		return { birthday, dailyDuty, seasonPass, surges };
+	});
+}

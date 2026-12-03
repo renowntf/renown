@@ -11,10 +11,12 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useEnlistment } from "../enlistment";
 import type { SoundId } from "../sound";
 import type { TradeBoardState } from "../use-trades";
 import { useRobotLog } from "../use-robot-log";
 import { buildCollectorBook, CollectorBook } from "./collector-book";
+import { GIFTS_HASH, GiftsPage } from "./birthday-view";
 import { AuthStrip, spellArt, tokenArt } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
 import type { DeskYou } from "./trade-desk";
@@ -23,7 +25,7 @@ import { TRADE_HASH, TradingPost } from "./trading";
 export type TokenInventory = Record<string, number>;
 
 type ItemFilter = "all" | "badges" | "spells" | "tokens";
-export type ItemsPage = "backpack" | "book" | "trade";
+export type ItemsPage = "backpack" | "book" | "gifts" | "trade";
 
 /** The address of the book inside Items: /items#book. */
 const BOOK_HASH = "#book";
@@ -59,12 +61,14 @@ function pickSound(id: string): SoundId | undefined {
 const PAGE_HASHES: Readonly<Record<ItemsPage, string>> = {
 	backpack: "",
 	book: BOOK_HASH,
+	gifts: GIFTS_HASH,
 	trade: TRADE_HASH,
 };
 
 const AUTH_WORDS: Readonly<Record<ItemsPage, string>> = {
 	backpack: "open your backpack",
 	book: "fill your Collector's Book",
+	gifts: "put your birthday on file",
 	trade: "trade with other mercs",
 };
 
@@ -98,6 +102,8 @@ export function ItemsView({
 				setPage("book");
 			} else if (window.location.hash === TRADE_HASH) {
 				setPage("trade");
+			} else if (window.location.hash === GIFTS_HASH) {
+				setPage("gifts");
 			}
 		}
 		fromHash();
@@ -122,7 +128,15 @@ export function ItemsView({
 			(offer) => offer.incoming && offer.status === "open"
 		).length ?? 0);
 	const robotLog = useRobotLog(authenticated);
-	const book = buildCollectorBook(snapshot, inventory, authenticated, robotLog);
+	// The day you enlisted starts your Years of service.
+	const enlistment = useEnlistment(null, authenticated);
+	const book = buildCollectorBook(
+		snapshot,
+		inventory,
+		authenticated,
+		robotLog,
+		enlistment.me?.enlistedAt ?? null
+	);
 	const items: readonly BackpackItem[] = [
 		...snapshot.profile.badges.map((badge, index) => ({
 			detail: "",
@@ -231,7 +245,25 @@ export function ItemsView({
 					Trading
 					{openOffers > 0 ? <i className="is-new">{openOffers}</i> : null}
 				</button>
+				<button
+					aria-selected={page === "gifts"}
+					className={page === "gifts" ? "is-on" : ""}
+					data-sound="item-paper"
+					data-testid="items-gifts"
+					onClick={() => openPage("gifts")}
+					role="tab"
+					type="button"
+				>
+					Gifts
+				</button>
 			</div>
+
+			{page === "gifts" ? (
+				<GiftsPage
+					authenticated={authenticated}
+					name={you.name || snapshot.profile.displayName}
+				/>
+			) : null}
 
 			{page === "book" ? (
 				<CollectorBook

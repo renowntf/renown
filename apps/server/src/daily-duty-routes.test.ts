@@ -1,0 +1,185 @@
+import { describe, expect, test } from "bun:test";
+import {
+	DUTY_MAX_REROLLS,
+	DUTY_MAX_SLIPS,
+	DUTY_PUNCH_XP,
+} from "@renown/game-data";
+import {
+	card,
+	database,
+	merc,
+	nextDay,
+	punch,
+	punchDays,
+	request,
+	setAuthSession,
+	setClock,
+	START,
+	useDailyDutyRoutes,
+} from "./daily-duty-routes-harness";
+
+useDailyDutyRoutes();
+
+const EMAIL_ONLY = { id: "duty-email-only", name: "Example Email" };
+
+function grants(source: string) {
+	return database
+		.documents("renown_xp_grants")
+		.filter(
+			(grant) => grant.steamId === merc.steamId && grant.source === source
+		);
+}
+
+function rewards() {
+	return database
+		.documents("renown_reward_grants")
+		.filter((grant) => grant.steamId === merc.steamId);
+}
+
+describe("The card", () => {
+	test("guests get nothing, accounts without Steam are told to link it", async () => {
+		expect((await request("/api/renown/daily-duty")).status).toBe(401);
+		setAuthSession({ user: EMAIL_ONLY });
+		expect((await request("/api/renown/daily-duty")).status).toBe(409);
+	});
+
+	test("a new merc sees an empty card", async () => {
+		setAuthSession({ user: merc });
+		expect(await card()).toEqual({
+			bannerPlanted: false,
+			banners: 0,
+			best: 0,
+			boostUntil: null,
+			rerolls: 0,
+			slips: 0,
+			streak: 0,
+			today: false,
+			todayBy: null,
+			total: 0,
+		});
+	});
+
+	test("a punch from another site is refused", async () => {
+		setAuthSession({ user: merc });
+		const response = await request("/api/renown/daily-duty", {
+			headers: { origin: "https://example.invalid" },
+			method: "POST",
+		});
+		expect(response.status).toBe(403);
+		expect((await card()).total).toBe(0);
+	});
+});
+
+describe("Punching in", () => {
+	test("one punch a day: the second the same day changes nothing", async () => {
+		setAuthSession({ user: merc });
+		const first = await punch();
+		expect(first).toMatchObject({
+			streak: 1,
+			today: true,
+			todayBy: "site",
+			total: 1,
+		});
+		setClock(START + 6 * 3_600_000);
+		expect(await punch()).toEqual(first);
+		expect(grants("daily-duty")).toHaveLength(1);
+		expect(grants("daily-duty")[0]).toMatchObject({
+			paidAt: null,
+			xp: DUTY_PUNCH_XP,
+		});
+	});
+
+	test("the day turns at midnight UTC", async () => {
+		setAuthSession({ user: merc });
+		setClock(Date.parse("2027-04-01T23:59:00.000Z"));
+		await punch();
+		setClock(Date.parse("2027-04-02T00:01:00.000Z"));
+		expect(await card()).toMatchObject({ streak: 1, today: false });
+		expect(await punch()).toMatchObject({ streak: 2, today: true, total: 2 });
+	});
+
+	test("a missed day with no Late Slip starts the streak over, best is kept", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(4);
+		nextDay(2);
+		expect(await card()).toMatchObject({ best: 4, streak: 0, today: false });
+		expect(await punch()).toMatchObject({ best: 4, streak: 1, total: 5 });
+	});
+
+	test("every day pays XP and one Scrap Metal, each once", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(2);
+		expect(grants("daily-duty").map((grant) => grant.xp)).toEqual([
+			DUTY_PUNCH_XP,
+			DUTY_PUNCH_XP,
+		]);
+		const scrap = rewards().filter((grant) => grant.itemId === "scrap-metal");
+		expect(scrap).toHaveLength(2);
+		expect(
+			scrap.every((grant) => grant.scrap === 1 && grant.refined === 0)
+		).toBe(true);
+	});
+});
+
+describe("Star days", () => {
+	test("day 3 Reclaimed, day 5 a Reroll, day 10 a Late Slip, day 14 +1,000 XP", async () => {
+		setAuthSession({ user: merc });
+		const day14 = await punchDays(14);
+		expect(day14).toMatchObject({ rerolls: 1, slips: 1, streak: 14 });
+		const reclaimed = rewards().filter(
+			(grant) => grant.itemId === "reclaimed-metal"
+		);
+		expect(reclaimed).toHaveLength(1);
+		expect(reclaimed[0]).toMatchObject({ refined: 0, scrap: 3 });
+		const xpByDay = grants("daily-duty").map((grant) => grant.xp);
+		expect(xpByDay[13]).toBe(DUTY_PUNCH_XP + 1000);
+		expect(xpByDay.filter((value) => value !== DUTY_PUNCH_XP)).toHaveLength(1);
+		const banners = database
+			.documents("renown_daily_duty")
+			.find((duty) => duty._id === merc.steamId)?.banners;
+		expect(banners).toBe(1);
+	});
+
+	test("a Late Slip keeps the streak through a missed day", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(10);
+		nextDay(2);
+		expect(await card()).toMatchObject({ slips: 0, streak: 10, today: false });
+		expect(await punch()).toMatchObject({ slips: 0, streak: 11 });
+	});
+
+	test("day 21 pays 2 Refined, day 30 the title and nameplate once", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(30);
+		const refined = rewards().filter(
+			(grant) => grant.itemId === "refined-metal"
+		);
+		expect(refined).toHaveLength(1);
+		expect(refined[0]?.refined).toBe(2);
+		const items = rewards()
+			.filter((grant) => grant.kind === "title" || grant.kind === "nameplate")
+			.map((grant) => grant.itemId)
+			.sort();
+		expect(items).toEqual(["nameplate-time-card", "title-never-late"]);
+		// The second card pays its stars again, but the title only once.
+		nextDay();
+		await punchDays(30);
+		expect(
+			rewards().filter(
+				(grant) => grant.kind === "title" || grant.kind === "nameplate"
+			)
+		).toHaveLength(2);
+		expect(
+			rewards().filter((grant) => grant.itemId === "refined-metal")
+		).toHaveLength(2);
+	});
+
+	test("Rerolls and Late Slips are capped", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(30 * 4);
+		const duty = await card();
+		expect(duty.rerolls).toBe(DUTY_MAX_REROLLS);
+		expect(duty.slips).toBe(DUTY_MAX_SLIPS);
+		expect(duty.streak).toBe(120);
+	});
+});

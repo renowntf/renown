@@ -1,0 +1,103 @@
+/* The signed-in merc's own rank: only the fixed screen pins it. */
+.sv-mine {
+	display: none;
+}
+
+@media (min-width: 1000px) and (min-height: 620px) {
+	/* ---------- The frame: fill it, scroll nothing ---------- */
+
+	.rn-page__scroll:has(.sv-fixed) {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+
+	.rn-page__scroll:has(.sv-fixed) > *,
+	.rn-page__body:has(.sv-fixed) > * {
+		flex: none;
+	}
+
+	/* The notices above the screen keep their height; the screen takes
+	 * what is left, with tighter gaps than a page that scrolls. */
+	.rn-page__scroll:has(.sv-fixed) > .rn-page__body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 12px;
+		width: 100%;
+		min-height: 0;
+		padding-top: 14px;
+		padding-bottom: 16px;
+	}
+
+	.rn-page__body > .rn-view:has(> .sv-fixed) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 12px;
+		min-height: 0;
+	}
+
+	/* ---------- Two panels ---------- */
+
+	.sv-cols.sv-fixed {
+		flex: 1;
+		grid-template-rows: minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 440px);
+		gap: 14px;
+		align-items: stretch;
+		min-height: 0;
+	}
+
+	/* The panel is a size container: the podium and the layout under the bar
+	 * go by the height the panel really has, notices or not. Should the frame
+	 * ever stop giving it a height, it falls back to the one named here. If
+	 * the window is too short for even the smallest podium, the panel
+	 * scrolls. The page never does. */
+	.sv-fixed .sv-board {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		min-width: 0;
+		min-height: 0;
+		contain-intrinsic-block-size: 460px;
+		padding: 12px;
+		container: sv-board / size;
+		overflow: hidden auto;
+		background: var(--rn-stripes), var(--rn-panel);
+		border-radius: var(--rn-r-surface);
+		box-shadow: var(--rn-panel-lift);
+	}
+
+	/* The lit sub-tab already names the screen, so the heading is kept for
+	 * screen readers only. The same for "Right now" over its three numbers. */
+	.sv-fixed .sv-board > .rn-rule:not(:has(small)),
+	.sv-fixed .sv-live > .rn-rule {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+
+	/* During a search it comes back as one slim line under the bar, for its
+	 * note: "Every board". */
+	.sv-fixed .sv-board > .rn-rule {
+		flex: none;
+		gap: 10px;
+		order: 1;
+		margin: 0;
+		font-size: 18px;
+	}
+
+	.sv-fixed :is(.sv-board, .sv-latest) > .rn-rule::after {
+		content: none;
+	}
+
+	.sv-fixed .sv-board > .rn-rule small {
+		font-size: 15px;
+	}
+}

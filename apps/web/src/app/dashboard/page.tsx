@@ -7,10 +7,14 @@ import { SoloFrame } from "@/components/portal/solo-frame";
 import { authClient } from "@/lib/auth-client";
 
 import Dashboard from "./dashboard";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+	description: "Your Renown account.",
+	noIndex: true,
+	path: "/dashboard",
 	title: "Account",
-};
+});
 
 export default async function DashboardPage() {
 	const session = await authClient.getSession({

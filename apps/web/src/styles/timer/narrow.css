@@ -1,0 +1,201 @@
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 1180px) {
+	.rc-cols,
+	.rc-runcols,
+	.rc-dossier {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rc-run {
+		grid-template-columns: minmax(0, 1fr) 120px 100px 60px 110px;
+	}
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.rc-hide-phone {
+		display: none !important;
+	}
+
+	.rc-show-phone {
+		display: block !important;
+	}
+
+	.rc-crumbs {
+		margin-bottom: -14px;
+		font-size: 15px;
+	}
+
+	.rc-brief {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.rc-brief .rn-callout {
+		align-self: flex-start;
+	}
+
+	.rc-views .rc-pick {
+		padding: 10px 11px 8px;
+		font-size: 16px;
+	}
+
+	.rn-picks[role="tablist"] .rc-pick {
+		flex: none;
+		min-height: 40px;
+	}
+
+	.rc-cards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rc-card__times > div {
+		grid-template-columns: 84px minmax(0, 1fr);
+	}
+
+	.rc-colhead {
+		padding-left: 56px;
+		margin-left: 8px;
+	}
+
+	.rc-rank,
+	.rc-run {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.rc-run .rn-row__name {
+		font-size: 17px;
+		white-space: normal;
+	}
+
+	/* A big squad shows its first names; the run report lists them all. */
+	.rc-run .rc-squad {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+	}
+
+	.rc-run .rn-row__name small,
+	.rc-run__time small {
+		margin-top: 4px;
+		font-family: var(--rn-label);
+		font-size: 15px;
+	}
+
+	.rc-feed {
+		grid-template-columns: minmax(0, 1fr) auto;
+		row-gap: 6px;
+	}
+
+	.rc-feed .rc-feed__kind {
+		grid-column: 1 / -1;
+	}
+
+	.rc-head {
+		min-height: 200px;
+		padding: 20px 18px;
+	}
+
+	.rc-head__tracks {
+		justify-content: flex-start;
+	}
+
+	/* The two records side by side, your best under them. */
+	.rc-tops {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px 12px;
+	}
+
+	.rc-top {
+		padding: 12px 12px 14px;
+	}
+
+	.rc-top[data-kind="you"] {
+		grid-column: 1 / -1;
+	}
+
+	.rc-top__label {
+		font-size: 14px;
+	}
+
+	.rc-top__time {
+		font-size: 29px;
+	}
+
+	.rc-top[data-kind="you"] .rc-top__time {
+		font-size: 36px;
+	}
+
+	.rc-top__who,
+	.rc-top__when {
+		font-size: 12px;
+	}
+
+	.rc-top__when {
+		font-size: 14px;
+	}
+
+	.rc-top__none {
+		font-size: 17px;
+	}
+
+	.rc-report {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 20px 18px 22px;
+	}
+
+	.rc-report__time {
+		justify-items: start;
+		text-align: left;
+	}
+
+	.rc-ledger {
+		padding: 6px 8px 10px;
+	}
+
+	.rc-ledger th,
+	.rc-ledger td {
+		padding: 8px 5px 6px;
+	}
+
+	.rc-ledger td {
+		font-size: 16px;
+	}
+
+	.rc-ledger tbody th,
+	.rc-ledger tfoot th {
+		font-size: 18px;
+	}
+
+	.rc-ledger thead th {
+		font-size: 13px;
+	}
+
+	.rc-dossier__ranks {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.rc-pb {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		row-gap: 12px;
+		column-gap: 10px;
+	}
+
+	.rc-pb .rn-row__name {
+		grid-column: 1 / -1;
+	}
+
+	.rc-pb__cell {
+		justify-items: start;
+		font-size: 18px;
+		text-align: left;
+	}
+
+	.rc-pb .rn-row__name small {
+		flex-wrap: wrap;
+		white-space: normal;
+	}
+}

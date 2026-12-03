@@ -1,0 +1,138 @@
+import { isPlaylistId } from "@renown/game-data";
+import { Clock, Effect } from "effect";
+
+import type {
+	PublicActivityServer,
+	StoredServerHeartbeat,
+	StoredServerProgress,
+} from "./domain";
+import { orDefault } from "./lib/or-default";
+import { Database } from "./services/database";
+
+// The live game servers the portal lists, from their heartbeats and the
+// progress their players reported.
+
+/** A server or player counts as online for this long after its last report. */
+export const ONLINE_WINDOW_MS = 180_000;
+
+function serverOfHeartbeat(
+	heartbeat: StoredServerHeartbeat
+): PublicActivityServer {
+	return {
+		connectAddress: heartbeat.connectAddress,
+		id: heartbeat.serverId,
+		// A run under way, for the Play button's line (short-handed.ts).
+		inProgress: heartbeat.runInProgress
+			? {
+					wave: Math.max(1, heartbeat.wave ?? 1),
+					waves: Math.max(0, heartbeat.waves ?? 0),
+				}
+			: null,
+		label: heartbeat.label,
+		mapId: heartbeat.map,
+		maxPlayers: heartbeat.maxPlayers,
+		members: [],
+		mission: heartbeat.missionId || "Operation in progress",
+		mode: heartbeat.mode,
+		players: heartbeat.players,
+		// For the Expeditions card: the player's ping and the threat.
+		location: heartbeat.location ?? null,
+		pingUrl: heartbeat.pingUrl ?? null,
+		robotsAtOnce: heartbeat.robotsAtOnce ?? null,
+		threat: heartbeat.threat ?? null,
+		status: heartbeat.status,
+		...(isPlaylistId(heartbeat.playlistId)
+			? { playlistId: heartbeat.playlistId }
+			: {}),
+	};
+}
+
+/** A server known only from its players' progress (no heartbeat yet). */
+function serverOfProgress(
+	serverId: string,
+	map: string,
+	mode: PublicActivityServer["mode"]
+): PublicActivityServer {
+	return {
+		connectAddress: null,
+		id: serverId,
+		label: serverId,
+		mapId: map,
+		maxPlayers: 10,
+		members: [],
+		mission: mode === "rift" ? "Mission in progress" : "Run in progress",
+		mode,
+		players: 0,
+		status: "live",
+	};
+}
+
+/** Each server once, with the players its progress rows name. */
+function groupActivity(
+	heartbeats: readonly StoredServerHeartbeat[],
+	rows: readonly StoredServerProgress[]
+): PublicActivityServer[] {
+	const heartbeatServers = new Set(
+		heartbeats.map((heartbeat) => heartbeat.serverId)
+	);
+	const grouped = new Map<string, PublicActivityServer>();
+	for (const heartbeat of heartbeats) {
+		grouped.set(heartbeat.serverId, serverOfHeartbeat(heartbeat));
+	}
+	for (const row of rows) {
+		if (
+			typeof row.serverId !== "string" ||
+			typeof row.map !== "string" ||
+			typeof row.mode !== "string" ||
+			!["rift", "expedition", "aot"].includes(row.mode)
+		) {
+			continue;
+		}
+		const current =
+			grouped.get(row.serverId) ??
+			serverOfProgress(row.serverId, row.map, row.mode);
+		if (!heartbeatServers.has(row.serverId)) {
+			current.players += 1;
+		}
+		if (typeof row.steamId === "string") {
+			const displayName = `Steam ${row.steamId.slice(-6)}`;
+			if (
+				!current.members.some((member) => member.displayName === displayName)
+			) {
+				current.members.push({ displayName, status: "In game" });
+			}
+		}
+		grouped.set(row.serverId, current);
+	}
+	return [...grouped.values()];
+}
+
+/**
+ * The game servers that reported in the online window. A missing heartbeat
+ * means the server is not shown as online.
+ */
+export const readActivityServers = Effect.gen(function* () {
+	const database = yield* Database;
+	const cutoff = new Date((yield* Clock.currentTimeMillis) - ONLINE_WINDOW_MS);
+	const [heartbeats, rows] = yield* Effect.all(
+		[
+			database.run((db) =>
+				db
+					.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+					// A private server (server-access-store.ts) is not listed.
+					.find({ private: { $ne: true }, syncedAt: { $gte: cutoff } })
+					.limit(100)
+					.toArray()
+			),
+			database.run((db) =>
+				db
+					.collection<StoredServerProgress>("renown_server_progress")
+					.find({ syncedAt: { $gte: cutoff } })
+					.limit(500)
+					.toArray()
+			),
+		],
+		{ concurrency: "unbounded" }
+	);
+	return groupActivity(heartbeats, rows);
+}).pipe(orDefault((): PublicActivityServer[] => []));

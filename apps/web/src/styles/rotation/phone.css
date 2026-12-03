@@ -1,0 +1,52 @@
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.rot-daily,
+	.rot-weekly {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 14px;
+	}
+
+	.rot-plate {
+		flex: 1 1 140px;
+	}
+
+	.rot-plate--clock {
+		flex-basis: 100%;
+	}
+
+	.rot-card__title {
+		font-size: 24px;
+	}
+
+	.rot-card__photo {
+		height: 96px;
+	}
+
+	.rot-card--weekly .rot-stamp {
+		top: 110px;
+	}
+
+	.rot-star {
+		grid-template-columns: auto minmax(0, 1fr);
+		padding: 14px 16px;
+	}
+
+	.rot-star > .rot-pay {
+		grid-column: 1 / -1;
+	}
+
+	.rot-star .rot-stamp {
+		top: 14px;
+		right: 14px;
+		left: auto;
+		margin-top: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rot-card.is-fresh .rot-stamp,
+	.rot-card.is-new {
+		animation: none;
+	}
+}

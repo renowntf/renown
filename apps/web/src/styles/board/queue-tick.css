@@ -1,0 +1,108 @@
+/* ---------- The queue tick: the leader's picks, on the board ---------- */
+
+.jb-pick {
+	position: absolute;
+	top: -9px;
+	right: -7px;
+	z-index: 2;
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	padding: 4px 9px 2px 4px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--rn-fill-tan);
+	border-radius: 5px;
+	box-shadow: var(--rn-bevel-drop);
+	rotate: 3deg;
+}
+
+.jb-pick input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	cursor: pointer;
+	opacity: 0;
+}
+
+.jb-pick i {
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	margin-top: -2px;
+	background: #fbf4df;
+	border: 2px solid var(--rn-ink-soft);
+	border-radius: 3px;
+}
+
+.jb-pick svg {
+	width: 13px;
+	height: 13px;
+	fill: currentColor;
+}
+
+.jb-pick.is-on {
+	color: #fff9e6;
+	background: linear-gradient(
+		#93bb55,
+		var(--rn-green) 50%,
+		var(--rn-green-dark)
+	);
+}
+
+.jb-pick.is-on i {
+	color: #fff9e6;
+	background: var(--rn-green-dark);
+	border-color: #fff9e6;
+}
+
+.jb-pick:has(input:disabled) {
+	cursor: default;
+	opacity: 0.55;
+}
+
+/* With a mouse the tick waits for the pointer, so twelve of them do not
+ * crowd the board. A ticked one always shows. */
+@media (hover: hover) {
+	.jb-pick:not(.is-on) {
+		opacity: 0;
+		transition: opacity 120ms;
+	}
+
+	.jb-item:hover .jb-pick,
+	.jb-pick:has(input:focus-visible) {
+		opacity: 1;
+	}
+
+	.jb-item:hover .jb-pick:has(input:disabled) {
+		opacity: 0.55;
+	}
+}
+
+.jb-pick:has(input:focus-visible) {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+/* A playlist a party this size cannot queue for says why, under its head. */
+.jb-band__rule {
+	padding: 6px 10px 5px;
+	margin: -4px 0 12px;
+	font-size: 13px;
+	color: #fff9e6;
+	background: var(--rn-red-dark);
+	border-radius: 2px;
+}
+
+/* The leader's tick for a whole playlist, in its head. */
+.jb-band__all {
+	padding: 5px 10px 3px;
+	font-size: 14px;
+}

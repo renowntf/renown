@@ -1,0 +1,77 @@
+{
+	"scout": {
+		"Bonk Boy": 451,
+		"Boston Boom-Bringer": 707,
+		"Summer Shades": 486,
+		"Force-A-Nature": 45,
+		"Bonk! Atomic Punch": 46,
+		"Sandman": 44,
+		"Bill's Hat": 126
+	},
+	"soldier": {
+		"Team Captain": 378,
+		"Killer Exclusive": 538,
+		"Fancy Dress Uniform": 446,
+		"Original": 513,
+		"Gunboats": 133,
+		"Escape Plan": 775,
+		"Ghastly Gibus": 584
+	},
+	"pyro": {
+		"Pyromancer's Mask": 316,
+		"Last Breath": 570,
+		"Dead Cone": 435,
+		"Degreaser": 215,
+		"Flare Gun": 39,
+		"Powerjack": 214
+	},
+	"demoman": {
+		"Hustler's Hallmark": 146,
+		"Bounty Hat": 332,
+		"A Whiff of the Old Brimstone": 610,
+		"Ali Baba's Wee Booties": 405,
+		"Chargin' Targe": 131,
+		"Eyelander": 132
+	},
+	"heavy": {
+		"Tough Guy's Toque": 97,
+		"All-Father": 647,
+		"Purity Fist": 524,
+		"Tomislav": 424,
+		"Sandvich": 42,
+		"Gloves of Running Urgently": 239,
+		"Towering Pillar of Hats": 135
+	},
+	"engineer": {
+		"Texas Ten Gallon": 94,
+		"Googly Gazer": 389,
+		"Gold Digger": 30172,
+		"Frontier Justice": 141,
+		"Wrangler": 140,
+		"Gunslinger": 142
+	},
+	"medic": {
+		"Vintage Tyrolean": 101,
+		"Otolaryngologist's Mirror": 104,
+		"Surgeon's Stahlhelm": 616,
+		"Crusader's Crossbow": 305,
+		"Kritzkrieg": 35,
+		"Earbuds": 143
+	},
+	"sniper": {
+		"Trophy Belt": 53,
+		"Anger": 518,
+		"Crocleather Slouch": 344,
+		"Huntsman": 56,
+		"Razorback": 57,
+		"Bushwacka": 232
+	},
+	"spy": {
+		"Fancy Fedora": 55,
+		"Rogue's Col Roule": 483,
+		"Noh Mercy": 361,
+		"Ambassador": 61,
+		"Your Eternal Reward": 225,
+		"Dead Ringer": 59
+	}
+}

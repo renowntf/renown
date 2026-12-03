@@ -5,6 +5,8 @@
 //                         production starts: sign-ups only)
 //   MOCK_RECRUITS=127     how many example accounts are on the list already
 
+import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
+
 const REGIONS = ["na", "sa", "eu", "mea", "asia", "oce"];
 
 type MockEnlistment = {
@@ -40,10 +42,10 @@ const drives = new Map<string, MockDrive>();
 async function handleMockDrive(
 	request: Request,
 	userId: string | null
-): Promise<{ body: unknown; status: number }> {
+): Promise<MockAnswer> {
 	const me = userId ? enlisted.get(userId) : undefined;
 	if (!(userId && me)) {
-		return { body: { error: "Enlist first" }, status: 404 };
+		return refuse("Enlist first", 404);
 	}
 	let drive = drives.get(userId);
 	if (!drive) {
@@ -51,7 +53,7 @@ async function handleMockDrive(
 			checkIns: { best: 5, streak: 5, today: false, total: 9 },
 			done: ["enlist", ...(me.steam ? ["steam"] : [])],
 			referrals: {
-				code: `R${String(me.number).padStart(4, "0")}`,
+				code: "example-sergeant",
 				enlisted: 2,
 				steam: 1,
 			},
@@ -68,10 +70,7 @@ async function handleMockDrive(
 		}
 	}
 	if (request.method === "POST") {
-		const body = (await request.json().catch(() => null)) as {
-			action?: unknown;
-		} | null;
-		const action = body?.action;
+		const { action } = await readJsonBody(request);
 		if (action === "check-in") {
 			if (!drive.checkIns.today) {
 				drive.checkIns.today = true;
@@ -87,18 +86,25 @@ async function handleMockDrive(
 				drive.done.push(action);
 			}
 		} else {
-			return { body: { error: "Unknown action" }, status: 400 };
+			return refuse("Unknown action", 400);
 		}
 	}
-	return { body: drive, status: 200 };
+	return ok(drive);
 }
 
 /** Answers an enlistment request, or null when the path is another one. */
 export async function handleMockEnlistment(
 	request: Request,
 	userId: string | null
-): Promise<{ body: unknown; status: number } | null> {
+): Promise<MockAnswer | null> {
 	const { pathname } = new URL(request.url);
+	// Who sent a call-up link, for its link preview. "nobody" has no sender.
+	const callUp = pathname.match(/^\/api\/renown\/call-up\/([A-Za-z0-9-]{3,32})$/);
+	if (callUp) {
+		return callUp[1]?.toLowerCase() === "nobody"
+			? refuse("No such call-up", 404)
+			: ok({ name: "Example Sergeant", number: 42 });
+	}
 	if (pathname === "/api/renown/enlistment/drive") {
 		return handleMockDrive(request, userId);
 	}
@@ -106,10 +112,10 @@ export async function handleMockEnlistment(
 		return null;
 	}
 	if (request.method === "GET") {
-		return { body: answer(userId), status: 200 };
+		return ok(answer(userId));
 	}
 	if (!userId) {
-		return { body: { error: "Authentication required" }, status: 401 };
+		return refuse("Authentication required", 401);
 	}
 	const changes = (await request.json().catch(() => null)) as {
 		email?: unknown;
@@ -125,7 +131,7 @@ export async function handleMockEnlistment(
 		changes.region === null ||
 		REGIONS.includes(changes.region as string);
 	if (!(changes && emailOk && regionOk)) {
-		return { body: { error: "Invalid enlistment" }, status: 400 };
+		return refuse("Invalid enlistment", 400);
 	}
 	let mine = enlisted.get(userId);
 	if (!mine) {
@@ -149,5 +155,5 @@ export async function handleMockEnlistment(
 				? mine.region
 				: (changes.region as string | null),
 	});
-	return { body: answer(userId), status: 200 };
+	return ok(answer(userId));
 }

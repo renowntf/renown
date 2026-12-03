@@ -5,6 +5,7 @@
 #include <dbi>
 #include <sdkhooks>
 #include <sdktools>
+#include <dhooks>
 #include <sourcemod>
 #include <tf2>
 #include <tf2_stocks>
@@ -22,11 +23,20 @@
 #tryinclude <tf_econ_data>
 #tryinclude <entcontrol>
 #tryinclude <navmesh>
+// Attack on Teufort (aot.smx), optional: Renown loads without it.
+#include <aot>
 
 #include "renown/common.inc"
+#include "renown/json.inc"
+#include "renown/http.inc"
+#include "renown/names.inc"
+#include "renown/numbers.inc"
+#include "renown/merc_names.inc"
 #include "renown/chat.inc"
 #include "renown/sounds.inc"
 #include "renown/announcements.inc"
+// The annotations and outlines that mark a place for the mercs.
+#include "renown/world_marker.inc"
 #include "renown/spawn_safety.inc"
 #include "renown/database.inc"
 #include "renown/progression.inc"
@@ -35,28 +45,99 @@
 #include "renown/drops.inc"
 #include "renown/modes.inc"
 #include "renown/mvm_context.inc"
-#include "renown/aot.inc"
+#include "renown/aot_bridge.inc"
 #include "renown/navgen.inc"
 #include "renown/team_objectives.inc"
 #include "renown/revives.inc"
 #include "renown/tiers.inc"
+// Overcharged, Megacharged and Chaos robots, and the Chaos traits.
+#include "renown/charge.inc"
+#include "renown/charge_look.inc"
+#include "renown/chaos.inc"
 #include "renown/spells.inc"
 #include "renown/spellshop.inc"
 #include "renown/skeletons.inc"
 #include "renown/leaderboards.inc"
+#include "renown/tf_loadout.inc"
+#include "renown/heartbeat.inc"
 #include "renown/sync.inc"
-#include "renown/loadout.inc"
+#include "renown/sync_payload.inc"
+#include "renown/player_config.inc"
+#include "renown/server_config.inc"
 #include "renown/live.inc"
 #include "renown/playlist.inc"
 #include "renown/extraction.inc"
+#include "renown/bosses.inc"
 #include "renown/escort.inc"
+// The Raid and Escort playlists: their timed objective, its clock, the
+// raid itself and how an objective ends the run.
+#include "renown/objective_clock.inc"
+#include "renown/run_objective.inc"
+#include "renown/run_outcome.inc"
+#include "renown/raid.inc"
 #include "renown/robots.inc"
+// Weapon mastery: the roster's item indexes (generated) and the counts.
+#include "renown/weapons_table.inc"
+#include "renown/weapons.inc"
 #include "renown/achievements.inc"
+#include "renown/class_mastery.inc"
+#include "renown/sync_payouts.inc"
+#include "renown/birthdays.inc"
+#include "renown/daily_duty.inc"
+#include "renown/contract_rotation.inc"
+#include "renown/season_pass.inc"
+// Class XP and play time, season overtime, prestige and star news.
+#include "renown/levels.inc"
+#include "renown/tokens.inc"
+#include "renown/motd.inc"
 #include "renown/ui.inc"
 #include "renown/menu.inc"
 #include "renown/timer.inc"
 #include "renown/topdown.inc"
+#include "renown/end_screen.inc"
+#include "renown/ratings.inc"
+#include "renown/crew.inc"
+// Who cleared each wave and completed the run, and the private server gate.
+#include "renown/wave_credit.inc"
+// Invasion: reverse MvM, the players are the robots (invasion.inc).
+#include "renown/invasion_config.inc"
+#include "renown/invasion.inc"
+#include "renown/invasion_teams.inc"
+#include "renown/invasion_credits.inc"
+#include "renown/invasion_puppet.inc"
+#include "renown/invasion_augments.inc"
+#include "renown/invasion_augment_effects.inc"
+#include "renown/invasion_bomb.inc"
+#include "renown/invasion_inputs.inc"
+#include "renown/invasion_waves.inc"
+#include "renown/invasion_allies.inc"
+#include "renown/invasion_food.inc"
+#include "renown/invasion_station.inc"
+#include "renown/invasion_signs.inc"
+#include "renown/invasion_notices.inc"
+#include "renown/invasion_progress.inc"
+#include "renown/private_server.inc"
+// Star times: each wave's par from its popfile (wave_pars.inc).
+#include "renown/wave_pars.inc"
 #include "renown/events.inc"
+#include "renown/cosmetics.inc"
+#include "renown/adverts.inc"
+#include "renown/smissmas.inc"
+#include "renown/notifications.inc"
+// Free-for-all Expeditions: threat, sessions, spawns anywhere, public server.
+#include "renown/exp.inc"
+// Gauntlet: the squad's roguelike run on the Expedition engine.
+#include "renown/gauntlet.inc"
+// Unit tests, in a test build only (spcomp ... RENOWN_TESTS=1). See
+// tools/plugin-test.ts.
+#if defined RENOWN_TESTS
+#include "renown/tests.inc"
+#include "renown/charge_tests.inc"
+#include "renown/invasion_tests.inc"
+#include "renown/gauntlet_tests.inc"
+#include "renown/tf_loadout_live_tests.inc"
+#include "renown/weapon_looks_tests.inc"
+#endif
 
 public Plugin myinfo =
 {
@@ -70,7 +151,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
     // Optional plugins may be missing; the natives they own are then unbound.
-    MarkRenownLoadoutNativesOptional();
+    MarkRenownTfLoadoutNativesOptional();
     return APLRes_Success;
 }
 
@@ -96,11 +177,32 @@ public void OnPluginStart()
     SetupNativeReviveSupport();
     LoadContracts();
     RegisterContractEventHooks();
-    InitRenownLoadoutReports();
     RegisterRenownCommands();
     InitRenownTimer();
     InitRenownRobots();
     InitRenownAchievements();
+    InitRenownRatings();
+    InitRenownEndScreen();
+    InitRenownBosses();
+    InitRenownBirthdays();
+    InitRenownRotation();
+    CreateRenownCrewConVars();
+    InitRenownCrew();
+    InitRenownWaveCredit();
+    InitRenownInvasion();
+    InitRenownPrivateServer();
+    CreateRenownAdvertsConVars();
+    InitRenownAdverts();
+    InitRenownCosmetics();
+    InitRenownTfLoadout();
+    InitRenownSmissmas();
+    InitRenownNotifications();
+    InitRenownChaos();
+    InitRenownGauntlet();
+#if defined RENOWN_TESTS
+    InitRenownTests();
+    InitRenownInvasionTests();
+#endif
     CreateRenownTimers();
     for (int client = 1; client <= MaxClients; client++)
     {
@@ -121,10 +223,13 @@ public void OnPluginEnd()
     }
     StopRenownNavGeneration();
     RenownPlaylistPluginEnd();
+    RenownInvasionPluginEnd();
     FinishRenownRun(false);
     PersistRenownSpawnLocations();
     FlushAllPlayers();
     KillRenownModeTimers();
+    RestoreRenownTfBirthday();
+    RestoreRenownPrivateBrowser();
     delete g_Database;
     delete g_RenownSpawnLocations;
 }
@@ -133,10 +238,15 @@ public void OnMapStart()
 {
     CreateRenownTimers();
     RenownMapStart();
+    RenownInvasionMapStart();
     RenownRobotsMapStart();
     RenownPlaylistMapStart();
     RenownNavGenMapStart();
     StartRenownVppAdsTimer();
+    RenownAdvertsMapStart();
+    RenownCosmeticsMapStart();
+    RenownSmissmasMapStart();
+    RenownNotificationsMapStart();
     RequestServerContractConfig();
     SyncRenownServerHeartbeat();
 }
@@ -165,9 +275,12 @@ public void OnMapEnd()
 public void OnConfigsExecuted()
 {
     ApplyRenownConfiguration();
+    // After the cfg files, which may set tf_birthday themselves.
+    ApplyRenownTfBirthday();
     QueueExpeditionAutoReadyAll();
     // After renown_mode is applied: the playlist answer overrides it.
     RenownPlaylistConfigsExecuted();
+    RenownAdvertsConfigsExecuted();
 }
 
 public void OnClientPutInServer(int client)
@@ -178,13 +291,35 @@ public void OnClientPutInServer(int client)
     ResetRenownXpNotice(client);
     ResetRenownHaul(client);
     ResetRenownRobotClient(client);
+    ResetRenownBirthdayClient(client);
+    ResetRenownDutyClient(client);
+    ResetRenownRotationClient(client);
+    ResetRenownTfLoadoutClient(client);
+    ResetRenownNotificationsClient(client);
     g_RenownGreetPendingUserId[client] = 0;
     OnRenownTimerClientPutInServer(client);
+    RenownWaveCreditClientPutInServer(client);
+    RenownInvasionClientPutInServer(client);
     SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
+    // Gauntlet perks without tf2attributes, and Second Wind (gauntlet_effects.inc).
+    HookRenownGauntletClient(client);
     if (AreClientCookiesCached(client))
     {
         LoadPlayerState(client);
     }
+}
+
+// The Steam ID is known now, before the client loads the map.
+public void OnClientAuthorized(int client, const char[] auth)
+{
+    // A private server turns away anyone not on its list (private_server.inc).
+    if (CheckRenownPrivateAdmission(client))
+    {
+        return;
+    }
+    CheckRenownCrewAdmission(client);
+    RenownCosmeticsClientAuthorized(client);
+    RenownWaveCreditClientAuthorized(client);
 }
 
 public void OnClientCookiesCached(int client)
@@ -195,25 +330,42 @@ public void OnClientCookiesCached(int client)
 
 public void OnClientDisconnect(int client)
 {
+    g_RenownX10Applied[client] = false;
     ResetRenownTopdownCamera(client);
     // Before the contract snapshot below, so the robot counts leave with it.
     OnRenownRobotClientDisconnect(client);
+    RenownInvasionClientDisconnect(client);
+    ResetRenownCosmeticsClient(client);
     if (IsRenownPlayer(client) && g_StateLoaded[client])
     {
-        SavePlayerState(client);
-        SyncPlayer(client);
+        if (g_RunActive && g_Mode == Mode_Expedition)
+        {
+            // Saves and syncs too (leaderboards.inc).
+            RecordRenownLeavingExpeditionMerc(client);
+        }
+        else
+        {
+            SavePlayerState(client);
+            SyncPlayer(client);
+        }
     }
+    // After their run was paid above: out of the Gauntlet squad.
+    OnRenownGauntletClientDisconnect(client);
+    // After the last report: the wave in play leaves with the merc.
+    RenownWaveCreditClientDisconnect(client);
     SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     // A haul that was not extracted leaves with the merc.
     ResetRenownHaul(client);
     g_BotTier[client] = -1;
     g_BotBaseHealth[client] = 0;
+    ResetRenownChargeClient(client);
     g_DefenderBot[client] = false;
 }
 
 public void OnGameFrame()
 {
     TickRenownTopdownCamera();
+    TickRenownInvasionFrame();
 }
 
 public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
@@ -223,10 +375,28 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
         return Plugin_Continue;
     }
     Action result = ApplyRenownGlassCannon(victim, attacker, damage) ? Plugin_Changed : Plugin_Continue;
+    if (ApplyRenownTierDamage(victim, attacker, damage))
+    {
+        result = Plugin_Changed;
+    }
+    if (ApplyRenownChaosDamage(victim, attacker, damage, damagetype))
+    {
+        result = Plugin_Changed;
+    }
+    // Gauntlet perks: damage dealt and taken (gauntlet_combat.inc).
+    if (ApplyRenownGauntletDamage(victim, attacker, damage))
+    {
+        result = Plugin_Changed;
+    }
+    // Expedition robots are tougher with threat (exp_threat.inc).
+    if (ApplyRenownThreatArmor(victim, damage))
+    {
+        result = Plugin_Changed;
+    }
     if (IsThreatClient(victim) && IsRenownPlayer(attacker))
     {
         AddStat(attacker, Stat_Damage, RoundToFloor(damage));
-        if (GetThreatTier(victim) >= Tier_Commando)
+        if (GetThreatTier(victim) >= Tier_Megacharged)
         {
             AddStat(attacker, Stat_BossDamage, RoundToFloor(damage));
         }
@@ -244,6 +414,8 @@ public void OnEntityCreated(int entity, const char[] classname)
     HandleRenownEntityCreated(entity, classname);
     HandleRenownPlaylistEntityCreated(entity, classname);
     HandleRenownRobotEntityCreated(entity, classname);
+    OnRenownBossEntityCreated(entity, classname);
+    HandleRenownInvasionEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

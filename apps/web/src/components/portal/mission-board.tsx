@@ -1,0 +1,244 @@
+"use client";
+
+// The mission board: every mission of every playlist that is on right now, on
+// one board under the field map. Sorted by mode, each playlist is a band with
+// its coin, its countdown and its modifiers, and the bands follow each other
+// with nothing hidden behind a tab. Any other sort lays the same postcards
+// out as one list, each with the coin of its playlist. The chips above filter
+// by mode, by what is still to clear and by where mercs are playing.
+// With a queue it is also the mission picker: the leader ticks the stamps the
+// party queues for, the other members suggest (board-picks.tsx).
+
+import type { PlaylistId } from "@renown/game-data";
+import { type ReactNode, useState } from "react";
+
+import {
+	BOARD_PREFS_KEY,
+	BOARD_SORTS,
+	type BoardPrefs,
+	type BoardRow,
+	type BoardSort,
+	boardBands,
+	cadenceGroups,
+	DEFAULT_BOARD_PREFS,
+	filterRows,
+	modeCounts,
+	parseBoardPrefs,
+	sortRows,
+} from "../board-view";
+import { Band, CadenceGroup } from "./mission-board-bands";
+import { type BoardPicks, Card } from "./mission-board-card";
+import { EmptyState, Glyph, Rule } from "./shared";
+
+export type { BoardPicks } from "./mission-board-card";
+
+import "../../styles/board.css";
+// After board.css: it changes some of its rules on narrow screens.
+import "../../styles/board-narrow.css";
+
+function readPrefs(): BoardPrefs {
+	try {
+		return parseBoardPrefs(window.localStorage.getItem(BOARD_PREFS_KEY));
+	} catch {
+		return DEFAULT_BOARD_PREFS;
+	}
+}
+
+export function MissionBoard({
+	children,
+	chosenId,
+	now,
+	onChoose,
+	picks = null,
+	rows,
+	signedIn,
+}: {
+	/** Shown under the filters: the queue's picks bar, when there is one. */
+	children?: ReactNode;
+	chosenId: string | null;
+	now: number;
+	onChoose: (entryId: string) => void;
+	picks?: BoardPicks | null;
+	/** Every mission on now, before the filter and the sort. */
+	rows: readonly BoardRow[];
+	signedIn: boolean;
+}) {
+	const [prefs, setPrefs] = useState<BoardPrefs>(readPrefs);
+	function change(patch: Partial<BoardPrefs>) {
+		const next = { ...prefs, ...patch };
+		setPrefs(next);
+		try {
+			window.localStorage.setItem(BOARD_PREFS_KEY, JSON.stringify(next));
+		} catch {
+			// A private window may refuse to save; the board still works.
+		}
+	}
+	// A filter for a signed-in merc does nothing for a guest.
+	const active: BoardPrefs = { ...prefs, todo: prefs.todo && signedIn };
+	const counts = modeCounts(rows);
+	const modes = [
+		...new Map(rows.map((row) => [row.playlist.id, row.playlist])),
+	];
+	const inMode = filterRows(rows, {
+		live: false,
+		mode: active.mode,
+		todo: false,
+	});
+	const todoCount = inMode.filter(
+		(row) => row.clearable && !row.cleared
+	).length;
+	const liveCount = inMode.filter((row) => row.live > 0).length;
+	const shown = sortRows(filterRows(rows, active), active.sort);
+	const grouped = active.sort === "mode";
+	const filtered = active.mode !== "all" || active.todo || active.live;
+
+	return (
+		<section
+			aria-label="Missions on now"
+			className="jb"
+			data-testid="mission-board"
+		>
+			<Rule
+				note={
+					filtered
+						? `${shown.length} of ${rows.length} missions`
+						: `${rows.length} missions`
+				}
+			>
+				On now
+			</Rule>
+
+			<div className="jb-bar">
+				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
+				<div aria-label="Mode" className="rn-picks" role="group">
+					<button
+						aria-pressed={active.mode === "all"}
+						className={active.mode === "all" ? "is-on" : ""}
+						onClick={() => change({ mode: "all" })}
+						type="button"
+					>
+						All
+						<i>{rows.length}</i>
+					</button>
+					{modes.map(([id, playlist]) => (
+						<button
+							aria-pressed={active.mode === id}
+							className={active.mode === id ? "is-on" : ""}
+							data-testid={`board-mode-${id}`}
+							key={id}
+							onClick={() =>
+								change({
+									mode: active.mode === id ? "all" : (id as PlaylistId),
+								})
+							}
+							type="button"
+						>
+							<Glyph name={id} />
+							{playlist.label}
+							<i>{counts.get(id) ?? 0}</i>
+						</button>
+					))}
+				</div>
+
+				<div className="jb-bar__end">
+					{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
+					<div aria-label="Show only" className="rn-picks" role="group">
+						{signedIn ? (
+							<button
+								aria-pressed={active.todo}
+								className={active.todo ? "is-on" : ""}
+								disabled={todoCount === 0 && !active.todo}
+								onClick={() => change({ todo: !prefs.todo })}
+								type="button"
+							>
+								Not cleared
+								<i>{todoCount}</i>
+							</button>
+						) : null}
+						<button
+							aria-pressed={active.live}
+							className={active.live ? "is-on" : ""}
+							disabled={liveCount === 0 && !active.live}
+							onClick={() => change({ live: !prefs.live })}
+							type="button"
+						>
+							Live
+							<i>{liveCount}</i>
+						</button>
+					</div>
+					<label className="ct-sort">
+						<span>Sort by</span>
+						<select
+							aria-label="Sort the missions"
+							onChange={(event) =>
+								change({ sort: event.target.value as BoardSort })
+							}
+							value={active.sort}
+						>
+							{BOARD_SORTS.map((option) => (
+								<option key={option.id} value={option.id}>
+									{option.label}
+								</option>
+							))}
+						</select>
+					</label>
+				</div>
+			</div>
+
+			{children}
+
+			{shown.length === 0 ? (
+				<div className="jb-none">
+					<EmptyState title="No mission matches" />
+					{filtered ? (
+						<button
+							className="rn-btn rn-btn--sm"
+							onClick={() => change({ live: false, mode: "all", todo: false })}
+							type="button"
+						>
+							Show every mission
+						</button>
+					) : null}
+				</div>
+			) : grouped ? (
+				<div className="jb-groups">
+					{cadenceGroups(boardBands(shown)).map((group) => (
+						<CadenceGroup
+							group={group}
+							key={group.cadence + group.label}
+							now={now}
+							signedIn={signedIn}
+						>
+							{group.bands.map((band) => (
+								<Band
+									band={band}
+									chosenId={chosenId}
+									key={band.playlist.id}
+									now={now}
+									onChoose={onChoose}
+									picks={picks}
+									signedIn={signedIn}
+								/>
+							))}
+						</CadenceGroup>
+					))}
+				</div>
+			) : (
+				<ul className="jb-cards jb-cards--flat">
+					{shown.map((row) => (
+						<Card
+							chosen={row.entry.id === chosenId}
+							clock={active.sort === "ending"}
+							flat
+							key={row.entry.id}
+							now={now}
+							onChoose={onChoose}
+							picks={picks}
+							row={row}
+						/>
+					))}
+				</ul>
+			)}
+		</section>
+	);
+}

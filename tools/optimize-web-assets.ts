@@ -15,7 +15,25 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { brotliCompressSync, constants as zlibConstants } from "node:zlib";
 
-type Sharp = typeof import("sharp");
+// sharp is installed for Next.js, not for tools/, so its types do not resolve
+// here: these are the calls this file makes.
+interface SharpPipeline {
+	avif(options: { effort: number; quality: number }): SharpPipeline;
+	clone(): SharpPipeline;
+	resize(options: {
+		fit: "inside";
+		height?: number;
+		width?: number;
+		withoutEnlargement: boolean;
+	}): SharpPipeline;
+	toFile(path: string): Promise<unknown>;
+	webp(options: {
+		effort: number;
+		quality: number;
+		smartSubsample: boolean;
+	}): SharpPipeline;
+}
+type Sharp = (input: Buffer, options: { failOn: "none" }) => SharpPipeline;
 
 const root = resolve(import.meta.dir, "..");
 const assets = join(root, "apps/web/public/assets");

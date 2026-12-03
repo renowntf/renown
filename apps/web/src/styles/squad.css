@@ -1,0 +1,355 @@
+/* ==========================================================================
+ * The squad lineup (components/squad/squad-lineup.tsx): the mercs of a party,
+ * a queue or a finished run standing in a RED room, after TF2's loadout and
+ * its Mann vs. Machine victory screen. Each merc stands on a painted spot on
+ * the boards with a tan plate on the floor in front of their feet (the plates
+ * are in squad-plates.css). The squad stands in one row; off the home lobby
+ * a row too long for the screen scrolls sideways inside the room. On the
+ * lobby the mercs who do not fit the front rank stand in ranks behind it,
+ * each smaller and higher, with a name tag over the head (lineup-rows.ts).
+ * One canvas draws every model; open slots and the no-WebGL fallback show
+ * each class's real outline (class-shapes.ts) in the same places.
+ *
+ * Geometry shared with lineup-stage.ts: one column is --sq-col wide and one
+ * stage unit, the longest row plus 0.3 of a column at each end (STAGE_MARGIN)
+ * fills the room unless a column would pass --sq-colmax, each rank behind
+ * is --sq-s as large (RANK_SCALE per rank) and stands 0.5 of a column higher
+ * (RANK_LIFT), and a merc at depth z has its feet at
+ * --sq-feet - z * 0.1564 * --sq-col from the bottom of its row
+ * (0.1564 = TILT_SIN). Tokens and shared parts live in index.css.
+ * ========================================================================== */
+
+.sq {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+}
+
+.sq__caption {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* --sq-band (the floor the plates stand on), --sq-gap, --sq-n (the front
+ * rank), --sq-colmax and --sq-mincol come from the component; --sq-col
+ * resolves in the room against this container. */
+.sq__stage {
+	--sq-col: max(
+		var(--sq-mincol, 0px),
+		min(calc(100cqw / (var(--sq-n) + 0.6)), var(--sq-colmax))
+	);
+	--sq-feet: calc(var(--sq-band) + var(--sq-gap));
+	/* One row: a merc and the wall over his head, over the plates' floor. */
+	--sq-rowh: calc(var(--sq-col) * 1.74 + var(--sq-feet));
+	/* Where the floor meets the wall, a little behind. */
+	--sq-seam: calc(var(--sq-feet) + var(--sq-col) * 0.17);
+	width: 100%;
+	min-width: 0;
+	container-type: inline-size;
+}
+
+/* A row longer than the room (a full squad on a phone's end screen) scrolls
+ * sideways in here; the page stays put. */
+.sq:not(.sq--hero) .sq__stage {
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+}
+
+/* ---------- The room ---------- */
+
+/* The wall: RED paint under a lamp. */
+.sq__set {
+	position: relative;
+	min-width: calc(var(--sq-mincol, 0px) * (var(--sq-n) + 0.6));
+	height: var(--sq-rowh);
+	overflow: hidden;
+	background:
+		radial-gradient(
+			ellipse 55% 80% at 50% 0%,
+			rgba(255, 208, 160, 0.17),
+			transparent 70%
+		),
+		var(--rn-stripes),
+		linear-gradient(180deg, #5f2722 0%, #4a221c 55%, #3a1b16 100%);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.07),
+		var(--rn-drop);
+	isolation: isolate;
+}
+
+/* One rank of the squad: --sq-r is 0 for the front one. A rank behind is
+ * drawn smaller from its feet and stands higher, as if further away. No
+ * z-index here: the canvas has to fall between the floor and the plates. */
+.sq__row {
+	position: absolute;
+	right: 0;
+	bottom: calc(var(--sq-col) * 0.5 * var(--sq-r));
+	left: 0;
+	height: var(--sq-rowh);
+	transform: scale(var(--sq-s, 1));
+	transform-origin: 50% 100%;
+}
+
+/* Behind the row: the wainscot, one wooden panel behind each merc, under a
+ * dark chair rail. */
+.sq__row.is-front::before {
+	position: absolute;
+	right: 0;
+	bottom: var(--sq-seam);
+	left: 0;
+	z-index: 0;
+	height: calc(var(--sq-col) * 0.46);
+	content: "";
+	background:
+		linear-gradient(
+			90deg,
+			rgba(0, 0, 0, 0.3) 0 2px,
+			rgba(255, 222, 186, 0.05) 2px 4px,
+			transparent 4px calc(100% - 2px),
+			rgba(0, 0, 0, 0.18) calc(100% - 2px)
+		)
+		/* One panel per merc: edges on the row's centred columns. */
+		calc(50% + var(--sq-col) * (1 - var(--sq-k)) / 2) 0 / var(--sq-col) 100%,
+		linear-gradient(180deg, #43201a 0%, #351812 100%);
+	border-top: 4px solid #24120e;
+	box-shadow: 0 -1px 0 rgba(255, 220, 180, 0.12);
+}
+
+/* The skirting board where the wall meets the floor. */
+.sq__row.is-front::after {
+	position: absolute;
+	right: 0;
+	bottom: var(--sq-seam);
+	left: 0;
+	z-index: 0;
+	height: 7px;
+	content: "";
+	background: linear-gradient(180deg, #2c1611, #1a0d0a);
+	box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.14);
+}
+
+/* The floor: boards running back to the wall, lit under the lamp, darker
+ * towards the front edge. */
+.sq__floor {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 0;
+	height: var(--sq-seam);
+	overflow: hidden;
+	background: linear-gradient(180deg, #4a2c1e 0%, #2e1b12 100%);
+	perspective: 240px;
+	perspective-origin: 50% 0%;
+}
+
+.sq__floor::before {
+	position: absolute;
+	top: 0;
+	right: -80%;
+	left: -80%;
+	height: 420%;
+	content: "";
+	background:
+		repeating-linear-gradient(
+			90deg,
+			rgba(0, 0, 0, 0.34) 0 2px,
+			transparent 2px 44px
+		),
+		repeating-linear-gradient(
+			90deg,
+			rgba(255, 214, 170, 0.05) 0 44px,
+			rgba(0, 0, 0, 0.07) 44px 88px,
+			rgba(255, 214, 170, 0.02) 88px 132px
+		);
+	transform: rotateX(74deg);
+	transform-origin: 50% 0;
+}
+
+.sq__floor::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background:
+		radial-gradient(
+			ellipse 48% 70% at 50% 0%,
+			rgba(255, 206, 150, 0.2),
+			transparent 72%
+		),
+		linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0, transparent 14px),
+		linear-gradient(180deg, transparent 45%, rgba(10, 5, 3, 0.4) 100%);
+}
+
+.sq__canvas {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+/* ---------- Spots and outlines, one column each, under the models ---------- */
+
+/* Each row is centred on its own, so a short back row stands between the
+ * heads of the row in front. */
+.sq__figures,
+.sq__plates {
+	display: grid;
+	grid-template-columns: repeat(var(--sq-k), var(--sq-col));
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.sq__figures {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* --sq-nx steps a place sideways from its column, in columns: the ranks
+ * behind open around the merc in the middle (lineup-rows.ts). */
+.sq-fig {
+	--sq-foot: calc(var(--sq-feet) - var(--sq-z) * var(--sq-col) * 0.1564);
+	position: relative;
+	left: calc(var(--sq-nx, 0) * var(--sq-col));
+	min-width: 0;
+}
+
+/* The spot each merc stands on, painted on the boards: green for ready,
+ * blue in the queue, gold for the MVP, red for you. */
+.sq-spot {
+	--sq-spot: var(--rn-tan);
+	position: absolute;
+	bottom: calc(var(--sq-foot) - var(--sq-col) * 0.064);
+	left: 50%;
+	width: calc(var(--sq-col) * 0.82);
+	height: calc(var(--sq-col) * 0.128);
+	background: color-mix(in srgb, var(--sq-spot) 24%, transparent);
+	border: 2px solid color-mix(in srgb, var(--sq-spot) 80%, transparent);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.18);
+	transform: translateX(-50%);
+}
+
+/* --sq-hero is 1, or more on the home lobby, where you stand taller. */
+.sq-fig.is-forward .sq-spot {
+	bottom: calc(var(--sq-foot) - var(--sq-col) * 0.07 * var(--sq-hero, 1));
+	width: calc(var(--sq-col) * 0.9 * var(--sq-hero, 1));
+	height: calc(var(--sq-col) * 0.141 * var(--sq-hero, 1));
+}
+
+.sq-spot.is-ready,
+.sq-spot.is-held {
+	--sq-spot: #8db33f;
+}
+
+.sq-spot.is-queued,
+.sq-spot.is-loading {
+	--sq-spot: #6a9cc0;
+}
+
+.sq-spot.is-away,
+.sq-spot.is-plain {
+	--sq-spot: var(--rn-tan-dark);
+}
+
+.sq-spot.is-mvp {
+	--sq-spot: var(--rn-gold);
+}
+
+.sq-spot.is-you {
+	--sq-spot: #d8504a;
+}
+
+.sq-spot.is-open {
+	background: transparent;
+	border: 2px dashed rgba(235, 226, 202, 0.35);
+	box-shadow: none;
+}
+
+/* A class's real outline (viewBox -160 -290 270 310, 200 to a column):
+ * the feet point sits 160 from the left and 20 from the bottom. */
+.sq-shape {
+	position: absolute;
+	bottom: calc(var(--sq-foot) - var(--sq-col) * 0.1);
+	left: calc(50% - var(--sq-col) * 0.8);
+	width: calc(var(--sq-col) * 1.35);
+	height: calc(var(--sq-col) * 1.55);
+	overflow: visible;
+	transform-origin: 59.26% 93.55%;
+	transition: opacity 240ms ease-out;
+}
+
+.sq-fig.is-forward .sq-shape {
+	transform: scale(calc(1.06 * var(--sq-hero, 1)));
+}
+
+.sq-shape path {
+	vector-effect: non-scaling-stroke;
+	stroke-linejoin: round;
+}
+
+/* A merc whose model is on its way, or with no WebGL: a RED cut-out. */
+.sq-shape.is-merc path {
+	stroke: rgba(255, 228, 196, 0.5);
+	stroke-width: 1.5px;
+}
+
+.sq-fig[data-drawn="true"] .sq-shape.is-merc {
+	opacity: 0;
+}
+
+/* A merc who has not picked a class: a shadow, outlined. */
+.sq-shape.is-unknown path {
+	fill: #1c1a19;
+	stroke: rgba(235, 226, 202, 0.75);
+	stroke-width: 1.5px;
+}
+
+/* An open slot: the outline of a class the squad lacks, dashed. */
+.sq-shape.is-open path {
+	fill: rgba(22, 10, 8, 0.32);
+	stroke: rgba(235, 226, 202, 0.5);
+	stroke-width: 1.5px;
+	stroke-dasharray: 6 4;
+}
+
+/* ---------- Where it stands ---------- */
+
+/* The home lobby places it itself (lobby.css). */
+
+/* The end screen: under the header, before the objectives and the loot. */
+.db > .sq {
+	padding: 0 26px;
+}
+
+.db > .sq .sq__caption {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--rn-ink);
+}
+
+@media (max-width: 640px) {
+	.db > .sq {
+		padding: 0 14px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sq-shape {
+		transition: none;
+	}
+}

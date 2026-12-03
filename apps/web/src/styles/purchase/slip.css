@@ -1,0 +1,223 @@
+/* ---------- The slip ---------- */
+
+.pfx-slip {
+	position: relative;
+	display: grid;
+	gap: 8px;
+	padding: 14px 16px 16px;
+	color: var(--rn-ink);
+	background: var(--rn-grain), var(--rn-fill-paper);
+	/* A hard drop, as every paper part has. drop-shadow so the torn teeth cast
+	 * it too; no blur. */
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.5));
+	will-change: transform;
+}
+
+/* Torn edges: a row of teeth above and below. */
+.pfx-slip::before,
+.pfx-slip::after {
+	position: absolute;
+	right: 0;
+	left: 0;
+	height: 8px;
+	content: "";
+	background: var(--rn-paper);
+	-webkit-mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M6 0 12 8H0z'/%3E%3C/svg%3E")
+		0 0 / 12px 8px repeat-x;
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M6 0 12 8H0z'/%3E%3C/svg%3E")
+		0 0 / 12px 8px repeat-x;
+}
+
+.pfx-slip::before {
+	top: -8px;
+}
+
+.pfx-slip::after {
+	bottom: -8px;
+	background: var(--rn-paper-low);
+	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z'/%3E%3C/svg%3E");
+}
+
+.pfx-head {
+	display: grid;
+	gap: 2px;
+	justify-items: center;
+	text-align: center;
+}
+
+.pfx-brand {
+	font-family: var(--rn-display);
+	font-size: 28px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+.pfx-sub {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pfx-order {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	margin-top: 4px;
+	font-family: var(--rn-text);
+	font-size: 11px;
+	color: var(--rn-ink-soft);
+}
+
+.pfx-cut {
+	height: 0;
+	margin: 2px 0;
+	border-top: 2px dashed rgba(42, 39, 37, 0.35);
+}
+
+.pfx-line {
+	display: grid;
+	grid-template-columns: 52px minmax(0, 1fr) auto;
+	gap: 10px;
+	align-items: center;
+}
+
+.pfx-art {
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	background: linear-gradient(#4a423a, #2f2924);
+	border-radius: 2px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.12),
+		0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.pfx-art img {
+	width: 44px;
+	height: 44px;
+	object-fit: contain;
+	transition: opacity 160ms;
+}
+
+.pfx[data-phase="fly"] .pfx-art img,
+.pfx[data-phase="out"] .pfx-art img {
+	opacity: 0.18;
+}
+
+.pfx-name {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.pfx-name small {
+	font-family: var(--rn-text);
+	font-size: 11px;
+	line-height: 1.3;
+	color: var(--rn-ink-soft);
+	text-transform: none;
+}
+
+.pfx-qty {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	color: var(--rn-ink-soft);
+}
+
+.pfx-sums {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 6px 10px;
+	align-items: center;
+	margin: 0;
+}
+
+.pfx-sums dt {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pfx-sums dd {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+	justify-content: flex-end;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	text-align: right;
+	text-transform: uppercase;
+}
+
+.pfx-sums dd small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+}
+
+.pfx-coin {
+	width: 22px;
+	height: 22px;
+	object-fit: contain;
+}
+
+/* Metal: TF2's three ingots, as the trade guide draws them. */
+.pfx-metal {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 18px;
+}
+
+.pfx-ingot {
+	display: inline-block;
+	width: 18px;
+	height: 11px;
+	box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4);
+	clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+}
+
+.pfx-ingot--scrap {
+	background: linear-gradient(#b7b1a6, #7d776d);
+}
+
+.pfx-ingot--reclaimed {
+	background: linear-gradient(#d7d3cb, #9d988e);
+}
+
+.pfx-ingot--refined {
+	outline: 1px solid rgba(42, 39, 37, 0.25);
+	background: linear-gradient(#f4f1ea, #bdb7ab);
+}
+
+.pfx-left {
+	font-variant-numeric: tabular-nums;
+}
+
+.pfx-foot {
+	margin: 2px 0 0;
+	font-family: var(--rn-text);
+	font-size: 11px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+	text-align: center;
+}

@@ -10,6 +10,8 @@ import type {
 } from "@renown/game-data";
 import { parseTradeItemId } from "@renown/game-data";
 import Image from "next/image";
+
+import { sentenceCase } from "@/lib/sentence-case";
 import type { CSSProperties, ReactNode } from "react";
 
 import type { SoundId } from "../sound";
@@ -24,10 +26,6 @@ export interface TradeItemInfo {
 	sound: SoundId;
 	/** The colour of the name and of the cell's rim: the token's tier. */
 	tone: string;
-}
-
-function sentenceCase(text: string): string {
-	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** What a trade item is, in the same words as the Collector's Book. */

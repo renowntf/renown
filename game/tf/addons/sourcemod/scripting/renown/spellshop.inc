@@ -42,7 +42,6 @@ char g_RenownShopLabels[RENOWN_MAX_SPELL_SHOP_ITEMS][] =
     "Golden finish",
 };
 
-char g_RenownShopSlotNames[3][] = { "primary", "secondary", "melee" };
 int g_RenownShopCosts[RENOWN_MAX_SPELL_SHOP_ITEMS] = { 40, 45, 55, 65, 60, 70, 75, 85, 120 };
 
 enum RenownShopPurchaseResult
@@ -91,7 +90,7 @@ void ApplyRenownWeaponImprint(int client, int slot)
     }
     char attribute[64];
     GetClientCookie(client, g_CookieWeaponSpell[slot], attribute, sizeof(attribute));
-    if (attribute[0] == '\0')
+    if (attribute[0] == '\0' || !LibraryExists("tf2attributes"))
     {
         return;
     }
@@ -146,7 +145,7 @@ RenownShopPurchaseResult PurchaseRenownSpellImprint(int client, int item, int sl
     GetClientCookie(client, g_CookieWeaponSpell[slot], previousAttribute, sizeof(previousAttribute));
 #if defined _tf2attributes_included
     int weapon = GetPlayerWeaponSlot(client, slot);
-    if (weapon > MaxClients && IsValidEntity(weapon) && previousAttribute[0] != '\0')
+    if (weapon > MaxClients && IsValidEntity(weapon) && previousAttribute[0] != '\0' && LibraryExists("tf2attributes"))
     {
         TF2Attrib_RemoveByName(weapon, previousAttribute);
         TF2Attrib_ClearCache(weapon);
@@ -157,7 +156,7 @@ RenownShopPurchaseResult PurchaseRenownSpellImprint(int client, int item, int sl
     SetClientCookie(client, g_CookieWeaponSpell[slot], g_RenownShopAttributes[item]);
     ApplyRenownWeaponImprint(client, slot);
     SavePlayerState(client);
-    PrintHintText(client, "%s imprinted on %s · %d Spell Shards left", g_RenownShopLabels[item], g_RenownShopSlotNames[slot], GetCookieInt(client, g_CookieSpellShards));
+    PrintHintText(client, "%s imprinted on %s · %d Spell Shards left", g_RenownShopLabels[item], g_RenownSlotNames[slot], GetCookieInt(client, g_CookieSpellShards));
     return ShopPurchase_Ok;
 }
 
@@ -177,4 +176,55 @@ void GrantSpellShards(int client, int amount, const char[] reason, bool announce
 int GetRenownSpellShards(int client)
 {
     return IsRenownPlayer(client) ? GetCookieInt(client, g_CookieSpellShards) : 0;
+}
+
+// One place for the purchase messages, so the command and the menu say the
+// same thing.
+void SendRenownPurchaseResult(int client, bool asReply, RenownShopPurchaseResult result, int item, int slot)
+{
+    if (result == ShopPurchase_Ok)
+    {
+        RenownSay(client, asReply, "{value}%s{reset} is on your %s now.", g_RenownShopLabels[item], g_RenownSlotNames[slot]);
+        RenownPlayClientSound(client, RENOWN_SOUND_CURRENCY);
+    }
+    else if (result == ShopPurchase_Owned)
+    {
+        RenownSay(client, asReply, "{error}You already own that imprint.");
+    }
+    else if (result == ShopPurchase_Insufficient)
+    {
+        RenownSay(client, asReply, "{error}That costs %d Spell Shards. You have %d.", g_RenownShopCosts[item], GetRenownSpellShards(client));
+    }
+    else
+    {
+        RenownSay(client, asReply, "{error}Unknown item or slot. Golden finish only goes on melee.");
+    }
+}
+
+public Action CommandSpellShop(int client, int args)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return Plugin_Handled;
+    }
+    RenownChat(client, "Free armory. You have {value}%d{reset} Spell Shards. Buy imprints in !renown > Free armory.", GetRenownSpellShards(client));
+    RenownChat(client, "Console: sm_renown_buy_spell <spell-fireball|spell-bats|spell-healing-aura|spell-meteor-shower|spell-teleport|spell-invisibility|spell-plague|spell-skeleton-horde|golden-finish> <primary|secondary|melee>");
+    return Plugin_Handled;
+}
+
+public Action CommandBuySpell(int client, int args)
+{
+    if (!IsRenownPlayer(client) || args < 2)
+    {
+        RenownReply(client, "Usage: sm_renown_buy_spell <item> <primary|secondary|melee>. Or buy in !renown > Free armory.");
+        return Plugin_Handled;
+    }
+    char itemName[40], slotName[16];
+    GetCmdArg(1, itemName, sizeof(itemName));
+    GetCmdArg(2, slotName, sizeof(slotName));
+    int item = FindRenownShopItem(itemName);
+    int slot = FindSlotIndex(slotName);
+    RenownShopPurchaseResult result = PurchaseRenownSpellImprint(client, item, slot);
+    SendRenownPurchaseResult(client, true, result, item, slot);
+    return Plugin_Handled;
 }

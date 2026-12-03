@@ -1,0 +1,83 @@
+.ub {
+	position: fixed;
+	inset: 0;
+	z-index: 200;
+	display: grid;
+	place-items: center;
+	padding: 12px;
+	background: var(--rn-stripes), rgba(14, 11, 9, 0.88);
+	animation: ub-dim 220ms ease-out;
+}
+
+.ub-panel {
+	--quality: var(--q-unique);
+	position: relative;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	width: min(100%, 540px);
+	max-height: calc(100dvh - 24px);
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+	color: var(--rn-cream);
+	background:
+		var(--rn-stripes), linear-gradient(var(--rn-panel), var(--rn-panel-deep));
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		var(--rn-inset-shine),
+		0 8px 0 rgba(0, 0, 0, 0.55);
+	animation: ub-in 280ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.ub[data-many="true"] .ub-panel {
+	width: min(100%, 900px);
+}
+
+.ub-panel:focus {
+	outline: none;
+}
+
+/* The title bar: a tan plate, like the game's dialogs. */
+.ub-head {
+	position: relative;
+	z-index: 3;
+	display: grid;
+	gap: 3px;
+	padding: 12px 104px 10px 18px;
+	color: var(--rn-ink);
+	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, var(--rn-tan-dark));
+	box-shadow: var(--rn-bevel), var(--rn-drop-3-45);
+}
+
+.ub-head__kicker {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.ub-head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(22px, 4.6vw, 32px);
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.ub-skip {
+	position: absolute;
+	top: 50%;
+	right: 12px;
+	translate: 0 -50%;
+}
+
+.ub-skip:active {
+	transform: none;
+	translate: 0 calc(-50% + 3px);
+}

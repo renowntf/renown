@@ -1,0 +1,45 @@
+/* ---------- A chapter that is not printed yet ---------- */
+
+.cb-blank {
+	position: relative;
+}
+
+.cb-mount.is-blank .cb-mount__card {
+	border-color: rgba(42, 39, 37, 0.18);
+}
+
+.rn-stamp.cb-blank__stamp {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	font-size: 30px;
+	white-space: nowrap;
+	background: rgba(243, 233, 207, 0.9);
+	transform: translate(-50%, -50%) rotate(-7deg);
+}
+
+.cb-folio {
+	position: absolute;
+	right: 28px;
+	bottom: 14px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: rgba(42, 39, 37, 0.45);
+}
+
+/* Pressed into the leatherette, under the chapter card. */
+.cb-emboss {
+	position: absolute;
+	bottom: 18px;
+	left: 10px;
+	width: calc(var(--cover) - 40px);
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: rgba(30, 6, 7, 0.6);
+	text-align: center;
+	text-transform: uppercase;
+	text-shadow: 0 1px 0 rgba(255, 255, 255, 0.14);
+	pointer-events: none;
+}

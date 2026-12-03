@@ -5,10 +5,17 @@
 // the Records hub (records-view.tsx); on a phone this tab is the way in.
 
 import type { LeaderboardSnapshot, PortalSnapshot } from "@renown/game-data";
-import { findMapById } from "@renown/game-data";
+import { DEFAULT_PROFILE, findMapById } from "@renown/game-data";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { playerFacing } from "../playlist-data";
+import {
+	LevelBoardPanel,
+	LevelBoardPicks,
+	useLevelBoardRoute,
+} from "./level-boards";
+import { Podium, type PodiumPlace } from "./podium";
+import { usePickRow } from "./stats-pick-row";
 import {
 	EmptyState,
 	formatDuration,
@@ -19,12 +26,14 @@ import {
 
 export const RECORDS_HASH = "#records";
 export const ACHIEVEMENTS_HASH = "#achievements";
+export const CLASSES_HASH = "#classes";
 
-type StatsPage = "achievements" | "boards" | "records";
+type StatsPage = "achievements" | "boards" | "classes" | "records";
 
 const PAGE_HASH: Record<StatsPage, string> = {
 	achievements: ACHIEVEMENTS_HASH,
 	boards: "",
+	classes: CLASSES_HASH,
 	records: RECORDS_HASH,
 };
 
@@ -39,11 +48,14 @@ const SCOPES: readonly { id: Scope; label: string }[] = [
 
 export function StatsView({
 	achievements,
+	classes,
 	records,
 	snapshot,
 }: {
 	/** Your achievements, shown under "Achievements". */
 	achievements: ReactNode;
+	/** Your class and weapon levels, under "Classes and weapons". */
+	classes?: ReactNode;
 	/** The Records hub, shown under "Time trials". */
 	records: ReactNode;
 	snapshot: PortalSnapshot;
@@ -57,13 +69,20 @@ export function StatsView({
 				setPage("records");
 			} else if (hash === ACHIEVEMENTS_HASH) {
 				setPage("achievements");
+			} else if (hash === CLASSES_HASH) {
+				setPage("classes");
 			} else {
 				setPage("boards");
 			}
 		};
 		fromHash();
 		window.addEventListener("hashchange", fromHash);
-		return () => window.removeEventListener("hashchange", fromHash);
+		// A board link on Classes and weapons opens its board in place.
+		window.addEventListener("popstate", fromHash);
+		return () => {
+			window.removeEventListener("hashchange", fromHash);
+			window.removeEventListener("popstate", fromHash);
+		};
 	}, []);
 	function openPage(next: StatsPage) {
 		setPage(next);
@@ -71,41 +90,59 @@ export function StatsView({
 		window.history.replaceState(null, "", url);
 	}
 
+	// The sub-tabs head the page, under any notice, as on every screen.
+	const tabs = (
+		<div aria-label="Stats" className="it-switch" role="tablist">
+			<button
+				aria-selected={page === "boards"}
+				className={page === "boards" ? "is-on" : ""}
+				onClick={() => openPage("boards")}
+				role="tab"
+				type="button"
+			>
+				Leaderboards
+			</button>
+			<button
+				aria-selected={page === "records"}
+				className={page === "records" ? "is-on" : ""}
+				data-sound="tab"
+				onClick={() => openPage("records")}
+				role="tab"
+				type="button"
+			>
+				Time trials
+			</button>
+			<button
+				aria-selected={page === "achievements"}
+				className={page === "achievements" ? "is-on" : ""}
+				data-sound="tab"
+				onClick={() => openPage("achievements")}
+				role="tab"
+				type="button"
+			>
+				Achievements
+			</button>
+			{classes ? (
+				<button
+					aria-selected={page === "classes"}
+					className={page === "classes" ? "is-on" : ""}
+					data-sound="tab"
+					onClick={() => openPage("classes")}
+					role="tab"
+					type="button"
+				>
+					Classes and weapons
+				</button>
+			) : null}
+		</div>
+	);
+
 	return (
 		<div className="rn-view">
-			<div aria-label="Stats" className="it-switch" role="tablist">
-				<button
-					aria-selected={page === "boards"}
-					className={page === "boards" ? "is-on" : ""}
-					onClick={() => openPage("boards")}
-					role="tab"
-					type="button"
-				>
-					Leaderboards
-				</button>
-				<button
-					aria-selected={page === "records"}
-					className={page === "records" ? "is-on" : ""}
-					data-sound="tab"
-					onClick={() => openPage("records")}
-					role="tab"
-					type="button"
-				>
-					Time trials
-				</button>
-				<button
-					aria-selected={page === "achievements"}
-					className={page === "achievements" ? "is-on" : ""}
-					data-sound="tab"
-					onClick={() => openPage("achievements")}
-					role="tab"
-					type="button"
-				>
-					Achievements
-				</button>
-			</div>
+			{tabs}
 			{page === "records" ? records : null}
 			{page === "achievements" ? achievements : null}
+			{page === "classes" ? classes : null}
 			{page === "boards" ? <Boards snapshot={snapshot} /> : null}
 		</div>
 	);
@@ -115,8 +152,15 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 	const [scope, setScope] = useState<Scope>("season");
 	const [query, setQuery] = useState("");
 	const search = query.trim().toLowerCase();
+	// A level board (class, weapon...) when one is open: level-boards.tsx.
+	const [level, setLevel] = useLevelBoardRoute();
+	const levelOpen = level !== null && !search;
 
-	// A search looks through every board; otherwise show the chosen one.
+	// A search looks through every board; otherwise show the chosen one, its
+	// top three on the podium and the list carrying on from fourth.
+	const chosen = SCOPES.find((entry) => entry.id === scope) ?? SCOPES[0];
+	const board = levelOpen ? [] : snapshot.leaderboards[scope];
+	const podium = search ? [] : board.slice(0, 3);
 	const rows = (
 		search
 			? SCOPES.flatMap((entry) =>
@@ -125,11 +169,35 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 						scope: entry,
 					}))
 				).filter(({ row }) => row.displayName.toLowerCase().includes(search))
-			: snapshot.leaderboards[scope].map((row) => ({
+			: board.slice(3).map((row) => ({
 					row,
-					scope: SCOPES.find((entry) => entry.id === scope) ?? SCOPES[0],
+					scope: chosen,
 				}))
-	).slice(0, 20);
+	).slice(0, search ? 20 : 17);
+	// The board has no Steam ids, so the signed-in merc is found by name.
+	const myName =
+		snapshot.profile.displayName !== DEFAULT_PROFILE.displayName
+			? snapshot.profile.displayName.trim().toLowerCase()
+			: "";
+	const places: PodiumPlace[] = podium.map((row) => {
+		const map = row.mapId
+			? (findMapById(row.mapId)?.label ?? playerFacing(row.mapId))
+			: "";
+		return {
+			classId: row.classId ?? undefined,
+			detail: map || undefined,
+			key: `${scope}-${row.rank}-${row.displayName}`,
+			name: row.displayName,
+			plainName: row.displayName,
+			steamId: row.steamId ?? undefined,
+			unit: scope === "mission" ? "clear" : row.unit,
+			value:
+				scope === "mission"
+					? formatDuration(row.value)
+					: formatNumber(row.value),
+			you: myName !== "" && row.displayName.trim().toLowerCase() === myName,
+		};
+	});
 	const mercs = snapshot.activity.reduce(
 		(count, server) => count + Math.max(0, server.players),
 		0
@@ -137,10 +205,19 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 	const liveServers = snapshot.activity.filter(
 		(server) => server.status === "live"
 	).length;
+	// The picker row scrolls sideways when the boards do not fit beside the
+	// search, keeping the open one in view.
+	const openBoard = search ? "" : levelOpen ? "level" : scope;
+	const pickRow = usePickRow(openBoard);
+	// Your own place on the open board, pinned under the ranks when you are on it.
+	const mine =
+		myName && !search && !levelOpen
+			? board.find((row) => row.displayName.trim().toLowerCase() === myName)
+			: undefined;
 
 	return (
 		<>
-			<div className="sv-cols">
+			<div className="sv-cols sv-fixed">
 				<section
 					aria-label="Leaderboards"
 					className="sv-board"
@@ -148,14 +225,22 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 				>
 					<Rule note={search ? "Every board" : undefined}>Leaderboards</Rule>
 					<div className="sv-bar">
-						<div aria-label="Boards" className="rn-picks" role="tablist">
+						<div
+							aria-label="Boards"
+							className="rn-picks"
+							ref={pickRow}
+							role="tablist"
+						>
 							{SCOPES.map((entry) => (
 								<button
-									aria-selected={!search && entry.id === scope}
-									className={!search && entry.id === scope ? "is-on" : ""}
+									aria-selected={!(search || levelOpen) && entry.id === scope}
+									className={
+										!(search || levelOpen) && entry.id === scope ? "is-on" : ""
+									}
 									key={entry.id}
 									onClick={() => {
 										setScope(entry.id);
+										setLevel(null);
 										setQuery("");
 									}}
 									role="tab"
@@ -164,6 +249,13 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 									{entry.label}
 								</button>
 							))}
+							<LevelBoardPicks
+								onPick={(next) => {
+									setLevel(next);
+									setQuery("");
+								}}
+								route={search ? null : level}
+							/>
 						</div>
 						<input
 							aria-label="Find a merc by name"
@@ -177,40 +269,78 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 							value={query}
 						/>
 					</div>
-					{rows.length > 0 ? (
-						<ol aria-live="polite" className="rn-rows">
-							{rows.map(({ row, scope: board }) => (
-								<li
-									className="rn-row"
-									key={`${board?.id}-${row.rank}-${row.displayName}`}
-								>
-									<span className="rn-row__pos" data-rank={row.rank}>
-										{row.rank}
+					<div className="sv-board__body">
+						{places.length > 0 ? (
+							<Podium
+								entries={places}
+								key={scope}
+								openLabel="Climb the board to take it"
+							/>
+						) : null}
+						{rows.length > 0 ? (
+							<ol
+								aria-live="polite"
+								className="rn-rows"
+								start={search ? undefined : rows[0]?.row.rank}
+							>
+								{rows.map(({ row, scope: board }) => (
+									<li
+										className="rn-row"
+										key={`${board?.id}-${row.rank}-${row.displayName}`}
+									>
+										<span className="rn-row__pos" data-rank={row.rank}>
+											{row.rank}
+										</span>
+										<span className="rn-row__name">
+											{row.displayName}
+											{search ? <small>{board?.label}</small> : null}
+										</span>
+										<span className="rn-row__value">
+											{board?.id === "mission"
+												? formatDuration(row.value)
+												: formatNumber(row.value)}
+											<small>
+												{board?.id === "mission" ? "clear" : row.unit}
+											</small>
+										</span>
+									</li>
+								))}
+							</ol>
+						) : null}
+						{level && levelOpen ? (
+							<LevelBoardPanel
+								myName={myName}
+								onRoute={setLevel}
+								route={level}
+							/>
+						) : null}
+						{mine ? (
+							<div className="sv-mine">
+								<span className="sv-mine__tag">You</span>
+								<div className="rn-row">
+									<span className="rn-row__pos" data-rank={mine.rank}>
+										{mine.rank}
 									</span>
-									<span className="rn-row__name">
-										{row.displayName}
-										{search ? <small>{board?.label}</small> : null}
-									</span>
+									<span className="rn-row__name">{mine.displayName}</span>
 									<span className="rn-row__value">
-										{board?.id === "mission"
-											? formatDuration(row.value)
-											: formatNumber(row.value)}
-										<small>
-											{board?.id === "mission" ? "clear" : row.unit}
-										</small>
+										{scope === "mission"
+											? formatDuration(mine.value)
+											: formatNumber(mine.value)}
+										<small>{scope === "mission" ? "clear" : mine.unit}</small>
 									</span>
-								</li>
-							))}
-						</ol>
-					) : (
-						<EmptyState
-							title={search ? "No merc by that name" : "This board is empty"}
-						/>
-					)}
+								</div>
+							</div>
+						) : null}
+						{rows.length === 0 && places.length === 0 && !levelOpen ? (
+							<EmptyState
+								title={search ? "No merc by that name" : "This board is empty"}
+							/>
+						) : null}
+					</div>
 				</section>
 
 				<div className="sv-side">
-					<section aria-label="Right now">
+					<section aria-label="Right now" className="sv-live">
 						<Rule>Right now</Rule>
 						<dl className="rn-panel sv-now" data-testid="public-info-panel">
 							<div>
@@ -228,7 +358,11 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 						</dl>
 					</section>
 
-					<section aria-label="Latest runs" data-testid="recent-matches-panel">
+					<section
+						aria-label="Latest runs"
+						className="sv-latest"
+						data-testid="recent-matches-panel"
+					>
 						<Rule>Latest runs</Rule>
 						{snapshot.recentRuns.length > 0 ? (
 							<ul className="rn-rows">

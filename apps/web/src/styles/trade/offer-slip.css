@@ -1,0 +1,209 @@
+/* ---------- An offer slip ---------- */
+
+.tp-slips {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
+	gap: 22px 20px;
+	align-items: start;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.tp-slip {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	padding: 16px 20px 20px;
+}
+
+.tp-slip.is-closed {
+	--cut-fill: linear-gradient(#e3d9be, #cfc4a6);
+}
+
+.tp-slip > header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: center;
+	padding-bottom: 10px;
+	border-bottom: var(--rn-rule-dashed);
+}
+
+.tp-slip__no {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.tp-slip > header time {
+	margin-left: auto;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.tp-slip__who,
+.tp-merc {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+
+.tp-slip__who p,
+.tp-merc p {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+.tp-slip__who b,
+.tp-merc b {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+.tp-slip__who small,
+.tp-merc small {
+	display: block;
+	margin-top: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.tp-slip__note {
+	padding: 2px 0 2px 12px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-ink);
+	border-left: 4px solid rgba(42, 39, 37, 0.3);
+}
+
+.tp-slip__note::before {
+	content: "\201C";
+}
+
+.tp-slip__note::after {
+	content: "\201D";
+}
+
+.tp-slip__sides {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+	margin-top: 6px;
+}
+
+/* A load: the items of one side, in a dark well with its label on the rim. */
+.tp-side {
+	position: relative;
+	padding: 20px 12px 11px;
+	background: #2a2420;
+	border-left: 6px solid var(--rn-red);
+	border-radius: 10px;
+	box-shadow: var(--rn-inset-shade);
+}
+
+.tp-side--blu {
+	border-left-color: var(--rn-blu);
+}
+
+.tp-side > .rn-tag {
+	position: absolute;
+	top: -9px;
+	left: 8px;
+}
+
+.rn-tag.tp-tag--blu {
+	color: #f2f6f8;
+	background: var(--rn-blu);
+}
+
+.rn-stamp.tp-slip__stamp {
+	flex: none;
+	margin: -2px 2px 0 0;
+	font-size: 20px;
+	color: var(--rn-ink-soft);
+	border-color: currentColor;
+	/* One transform: .rn-stamp sets its tilt with transform too. */
+	transform: rotate(5deg);
+}
+
+.rn-stamp.tp-slip__stamp.is-accepted {
+	color: var(--rn-green-dark);
+}
+
+.rn-stamp.tp-slip__stamp.is-declined,
+.rn-stamp.tp-slip__stamp.is-failed {
+	color: var(--rn-red);
+}
+
+.tp-slip > footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+}
+
+.tp-slip > footer span {
+	margin-right: auto;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.tp-slip__sure {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+	padding: 12px 12px 12px 14px;
+	border: 2px solid var(--rn-gold-dark);
+	border-radius: 10px;
+}
+
+.tp-slip__sure p {
+	flex: 1 1 220px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+/* Said plainly when a trade is one-sided, or has fallen through. */
+.td-warn {
+	padding: 9px 13px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-red-dark);
+	background: rgba(184, 56, 59, 0.13);
+	border-left: 5px solid var(--rn-red);
+	border-radius: 0 8px 8px 0;
+}
+
+.td .td-warn {
+	color: #f6d3c4;
+	background: rgba(184, 56, 59, 0.24);
+}

@@ -1,0 +1,112 @@
+/* ---------- Coin, seal, stub, stamp, tag ---------- */
+
+.rn-coin {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	color: var(--rn-coin-glyph);
+	background: var(--rn-coin);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 4px var(--rn-coin-ring),
+		var(--rn-drop-3-45);
+}
+
+.rn-coin svg {
+	width: 54%;
+	height: 54%;
+	fill: currentColor;
+}
+
+/* Australium stamp: the only place a bonus is announced. */
+.rn-seal {
+	position: absolute;
+	display: grid;
+	place-content: center;
+	width: 76px;
+	height: 76px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	line-height: 0.9;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	background: var(--rn-gold);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 3px var(--rn-gold),
+		inset 0 0 0 5px var(--rn-gold-dark),
+		0 4px 0 rgba(0, 0, 0, 0.45);
+	transform: rotate(9deg);
+}
+
+.rn-seal small {
+	display: block;
+	font-size: 15px;
+}
+
+/* A paper stub: countdowns and short notices. */
+.rn-stub {
+	display: inline-grid;
+	justify-items: center;
+	padding: 9px 14px 6px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: #fbf4df;
+	border: 2px dashed rgba(42, 39, 37, 0.45);
+	box-shadow: var(--rn-drop);
+}
+
+.rn-stub b {
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	color: var(--rn-red-dark);
+}
+
+.rn-stamp {
+	display: inline-block;
+	padding: 5px 12px 1px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	line-height: 1;
+	color: var(--rn-red);
+	text-transform: uppercase;
+	border: 3px solid var(--rn-red);
+	border-radius: var(--rn-r-label);
+	transform: rotate(-7deg);
+}
+
+.rn-tag {
+	display: inline-block;
+	padding: 5px 9px 3px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-label);
+}
+
+.rn-tag--red {
+	color: #fff3e2;
+	background: var(--rn-red);
+}
+
+.rn-tag--paper {
+	color: var(--rn-ink);
+	background: var(--rn-cream);
+}
+
+.rn-tag--gold {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}

@@ -1,0 +1,17 @@
+.ld {
+	display: grid;
+	gap: 18px;
+	padding: 18px 20px 22px;
+	color: var(--rn-cream);
+	background:
+		radial-gradient(
+			60% 70% at 50% 45%,
+			rgba(255, 214, 160, 0.09),
+			transparent 70%
+		),
+		var(--rn-stripes), var(--rn-fill-timber);
+	background-origin: border-box;
+	border: 3px solid transparent;
+	border-radius: 8px;
+	box-shadow: var(--rn-inset-shine), var(--rn-drop-6-50);
+}

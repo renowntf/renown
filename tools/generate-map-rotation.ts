@@ -4,8 +4,8 @@ import {
 	getDailyExpeditionRotations,
 	getDailyMissionRotation,
 	getWeeklyMissionRotations,
-} from "../packages/game-data/src/index.ts";
-import type { DailyRotation, WeeklyRotation } from "../packages/game-data/src/index.ts";
+} from "../packages/game-data/src/index";
+import type { DailyRotation, WeeklyRotation } from "../packages/game-data/src/index";
 
 const outputDirectory = process.argv[2] ?? "game/tf/rotations";
 const requestedDate = process.argv[3];

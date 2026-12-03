@@ -1,0 +1,642 @@
+[
+	{
+		"id": "scattergun",
+		"image": "backpack/weapons/c_models/c_scattergun"
+	},
+	{
+		"id": "force-a-nature",
+		"image": "backpack/weapons/c_models/c_double_barrel"
+	},
+	{
+		"id": "shortstop",
+		"image": "backpack/workshop/weapons/c_models/c_shortstop/c_shortstop"
+	},
+	{
+		"id": "soda-popper",
+		"image": "backpack/workshop/weapons/c_models/c_soda_popper/c_soda_popper"
+	},
+	{
+		"id": "baby-faces-blaster",
+		"image": "backpack/workshop/weapons/c_models/c_pep_scattergun/c_pep_scattergun"
+	},
+	{
+		"id": "back-scatter",
+		"image": "backpack/workshop/weapons/c_models/c_scatterdrum/c_scatterdrum"
+	},
+	{
+		"id": "pistol",
+		"image": "backpack/weapons/c_models/c_pistol"
+	},
+	{
+		"id": "bonk-atomic-punch",
+		"image": "backpack/weapons/c_models/c_energy_drink/c_energy_drink"
+	},
+	{
+		"id": "crit-a-cola",
+		"image": "backpack/weapons/c_models/c_energy_drink/c_critcola"
+	},
+	{
+		"id": "mad-milk",
+		"image": "backpack/workshop/weapons/c_models/c_madmilk/c_madmilk"
+	},
+	{
+		"id": "winger",
+		"image": "backpack/workshop/weapons/c_models/c_winger_pistol/c_winger_pistol"
+	},
+	{
+		"id": "pretty-boys-pocket-pistol",
+		"image": "backpack/workshop/weapons/c_models/c_pep_pistol/c_pep_pistol"
+	},
+	{
+		"id": "flying-guillotine",
+		"image": "backpack/workshop_partner/weapons/c_models/c_sd_cleaver/c_sd_cleaver"
+	},
+	{
+		"id": "bat",
+		"image": "backpack/weapons/c_models/c_bat"
+	},
+	{
+		"id": "sandman",
+		"image": "backpack/weapons/c_models/c_wooden_bat/c_wooden_bat"
+	},
+	{
+		"id": "holy-mackerel",
+		"image": "backpack/workshop/weapons/c_models/c_holymackerel/c_holymackerel"
+	},
+	{
+		"id": "candy-cane",
+		"image": "backpack/workshop/weapons/c_models/c_candy_cane/c_candy_cane"
+	},
+	{
+		"id": "boston-basher",
+		"image": "backpack/workshop/weapons/c_models/c_boston_basher/c_boston_basher"
+	},
+	{
+		"id": "sun-on-a-stick",
+		"image": "backpack/workshop/weapons/c_models/c_rift_fire_mace/c_rift_fire_mace"
+	},
+	{
+		"id": "fan-owar",
+		"image": "backpack/workshop_partner/weapons/c_models/c_shogun_warfan/c_shogun_warfan"
+	},
+	{
+		"id": "atomizer",
+		"image": "backpack/workshop/weapons/c_models/c_bonk_bat/c_bonk_bat"
+	},
+	{
+		"id": "wrap-assassin",
+		"image": "backpack/workshop/weapons/c_models/c_xms_giftwrap/c_xms_giftwrap"
+	},
+	{
+		"id": "rocket-launcher",
+		"image": "backpack/weapons/w_models/w_rocketlauncher"
+	},
+	{
+		"id": "direct-hit",
+		"image": "backpack/weapons/c_models/c_directhit/c_directhit"
+	},
+	{
+		"id": "black-box",
+		"image": "backpack/workshop/weapons/c_models/c_blackbox/c_blackbox"
+	},
+	{
+		"id": "rocket-jumper",
+		"image": "backpack/weapons/c_models/c_rocketjumper/c_rocketjumper"
+	},
+	{
+		"id": "liberty-launcher",
+		"image": "backpack/workshop/weapons/c_models/c_liberty_launcher/c_liberty_launcher"
+	},
+	{
+		"id": "cow-mangler-5000",
+		"image": "backpack/workshop/weapons/c_models/c_drg_cowmangler/c_drg_cowmangler"
+	},
+	{
+		"id": "original",
+		"image": "backpack/workshop_partner/weapons/c_models/c_bet_rocketlauncher/c_bet_rocketlauncher"
+	},
+	{
+		"id": "beggars-bazooka",
+		"image": "backpack/workshop/weapons/c_models/c_dumpster_device/c_dumpster_device"
+	},
+	{
+		"id": "air-strike",
+		"image": "backpack/workshop/weapons/c_models/c_atom_launcher/c_atom_launcher"
+	},
+	{
+		"id": "shotgun",
+		"image": "backpack/weapons/w_models/w_shotgun"
+	},
+	{
+		"id": "buff-banner",
+		"image": "backpack/weapons/c_models/c_buffpack/c_buffpack"
+	},
+	{
+		"id": "gunboats",
+		"image": "backpack/weapons/c_models/c_rocketboots_soldier"
+	},
+	{
+		"id": "battalions-backup",
+		"image": "backpack/workshop/weapons/c_models/c_battalion_buffpack/c_battalion_buffpack"
+	},
+	{
+		"id": "concheror",
+		"image": "backpack/workshop_partner/weapons/c_models/c_shogun_warpack/c_shogun_warpack"
+	},
+	{
+		"id": "reserve-shooter",
+		"image": "backpack/workshop/weapons/c_models/c_reserve_shooter/c_reserve_shooter"
+	},
+	{
+		"id": "righteous-bison",
+		"image": "backpack/workshop/weapons/c_models/c_drg_righteousbison/c_drg_righteousbison"
+	},
+	{
+		"id": "mantreads",
+		"image": "backpack/workshop/player/items/soldier/mantreads/mantreads"
+	},
+	{
+		"id": "base-jumper",
+		"image": "backpack/workshop/weapons/c_models/c_paratrooper_pack/c_paratrooper_pack"
+	},
+	{
+		"id": "panic-attack",
+		"image": "backpack/workshop/weapons/c_models/c_trenchgun/c_trenchgun"
+	},
+	{
+		"id": "shovel",
+		"image": "backpack/weapons/w_models/w_shovel"
+	},
+	{
+		"id": "equalizer",
+		"image": "backpack/weapons/c_models/c_pickaxe/c_pickaxe_s2"
+	},
+	{
+		"id": "pain-train",
+		"image": "backpack/workshop/weapons/c_models/c_paintrain/c_paintrain"
+	},
+	{
+		"id": "half-zatoichi",
+		"image": "backpack/workshop_partner/weapons/c_models/c_shogun_katana/c_shogun_katana"
+	},
+	{
+		"id": "market-gardener",
+		"image": "backpack/workshop/weapons/c_models/c_market_gardener/c_market_gardener"
+	},
+	{
+		"id": "disciplinary-action",
+		"image": "backpack/workshop/weapons/c_models/c_riding_crop/c_riding_crop"
+	},
+	{
+		"id": "escape-plan",
+		"image": "backpack/weapons/c_models/c_pickaxe/c_pickaxe"
+	},
+	{
+		"id": "flame-thrower",
+		"image": "backpack/weapons/c_models/c_flamethrower/c_flamethrower"
+	},
+	{
+		"id": "backburner",
+		"image": "backpack/weapons/c_models/c_backburner/c_backburner"
+	},
+	{
+		"id": "degreaser",
+		"image": "backpack/workshop/weapons/c_models/c_degreaser/c_degreaser"
+	},
+	{
+		"id": "phlogistinator",
+		"image": "backpack/workshop/weapons/c_models/c_drg_phlogistinator/c_drg_phlogistinator"
+	},
+	{
+		"id": "dragons-fury",
+		"image": "backpack/weapons/c_models/c_flameball/c_flameball"
+	},
+	{
+		"id": "flare-gun",
+		"image": "backpack/weapons/c_models/c_flaregun_pyro/c_flaregun_pyro"
+	},
+	{
+		"id": "detonator",
+		"image": "backpack/workshop/weapons/c_models/c_detonator/c_detonator"
+	},
+	{
+		"id": "manmelter",
+		"image": "backpack/workshop/weapons/c_models/c_drg_manmelter/c_drg_manmelter"
+	},
+	{
+		"id": "scorch-shot",
+		"image": "backpack/workshop/weapons/c_models/c_scorch_shot/c_scorch_shot"
+	},
+	{
+		"id": "thermal-thruster",
+		"image": "backpack/weapons/c_models/c_rocketpack/c_rocketpack"
+	},
+	{
+		"id": "gas-passer",
+		"image": "backpack/weapons/c_models/c_gascan/c_gascan"
+	},
+	{
+		"id": "fire-axe",
+		"image": "backpack/weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro"
+	},
+	{
+		"id": "axtinguisher",
+		"image": "backpack/weapons/c_models/c_axtinguisher/c_axtinguisher_pyro"
+	},
+	{
+		"id": "homewrecker",
+		"image": "backpack/workshop/weapons/c_models/c_sledgehammer/c_sledgehammer"
+	},
+	{
+		"id": "powerjack",
+		"image": "backpack/workshop/weapons/c_models/c_powerjack/c_powerjack"
+	},
+	{
+		"id": "back-scratcher",
+		"image": "backpack/workshop/weapons/c_models/c_back_scratcher/c_back_scratcher"
+	},
+	{
+		"id": "sharpened-volcano-fragment",
+		"image": "backpack/workshop/weapons/c_models/c_rift_fire_axe/c_rift_fire_axe"
+	},
+	{
+		"id": "third-degree",
+		"image": "backpack/workshop/weapons/c_models/c_drg_thirddegree/c_drg_thirddegree"
+	},
+	{
+		"id": "neon-annihilator",
+		"image": "backpack/workshop_partner/weapons/c_models/c_sd_neonsign/c_sd_neonsign"
+	},
+	{
+		"id": "hot-hand",
+		"image": "backpack/weapons/c_models/c_slapping_glove/w_slapping_glove"
+	},
+	{
+		"id": "grenade-launcher",
+		"image": "backpack/weapons/w_models/w_grenadelauncher"
+	},
+	{
+		"id": "loch-n-load",
+		"image": "backpack/workshop/weapons/c_models/c_lochnload/c_lochnload"
+	},
+	{
+		"id": "ali-babas-wee-booties",
+		"image": "backpack/workshop/player/items/demo/demo_booties/demo_booties"
+	},
+	{
+		"id": "loose-cannon",
+		"image": "backpack/workshop/weapons/c_models/c_demo_cannon/c_demo_cannon"
+	},
+	{
+		"id": "iron-bomber",
+		"image": "backpack/workshop/weapons/c_models/c_quadball/c_quadball"
+	},
+	{
+		"id": "stickybomb-launcher",
+		"image": "backpack/weapons/w_models/w_stickybomb_launcher"
+	},
+	{
+		"id": "scottish-resistance",
+		"image": "backpack/weapons/w_models/w_stickybomb_defender"
+	},
+	{
+		"id": "chargin-targe",
+		"image": "backpack/weapons/c_models/c_targe/c_targe"
+	},
+	{
+		"id": "sticky-jumper",
+		"image": "backpack/weapons/c_models/c_sticky_jumper/c_sticky_jumper"
+	},
+	{
+		"id": "splendid-screen",
+		"image": "backpack/workshop/weapons/c_models/c_persian_shield/c_persian_shield"
+	},
+	{
+		"id": "tide-turner",
+		"image": "backpack/workshop/weapons/c_models/c_wheel_shield/c_wheel_shield"
+	},
+	{
+		"id": "quickiebomb-launcher",
+		"image": "backpack/workshop/weapons/c_models/c_kingmaker_sticky/c_kingmaker_sticky"
+	},
+	{
+		"id": "bottle",
+		"image": "backpack/weapons/w_models/w_bottle"
+	},
+	{
+		"id": "eyelander",
+		"image": "backpack/weapons/c_models/c_claymore/c_claymore"
+	},
+	{
+		"id": "scotsmans-skullcutter",
+		"image": "backpack/workshop/weapons/c_models/c_battleaxe/c_battleaxe"
+	},
+	{
+		"id": "ullapool-caber",
+		"image": "backpack/workshop/weapons/c_models/c_caber/c_caber"
+	},
+	{
+		"id": "claidheamh-mor",
+		"image": "backpack/workshop/weapons/c_models/c_claidheamohmor/c_claidheamohmor"
+	},
+	{
+		"id": "persian-persuader",
+		"image": "backpack/workshop/weapons/c_models/c_demo_sultan_sword/c_demo_sultan_sword"
+	},
+	{
+		"id": "minigun",
+		"image": "backpack/weapons/w_models/w_minigun"
+	},
+	{
+		"id": "natascha",
+		"image": "backpack/weapons/c_models/c_w_ludmila/c_w_ludmila"
+	},
+	{
+		"id": "brass-beast",
+		"image": "backpack/workshop/weapons/c_models/c_gatling_gun/c_gatling_gun"
+	},
+	{
+		"id": "tomislav",
+		"image": "backpack/workshop/weapons/c_models/c_tomislav/c_tomislav"
+	},
+	{
+		"id": "huo-long-heater",
+		"image": "backpack/workshop_partner/weapons/c_models/c_canton/c_canton"
+	},
+	{
+		"id": "sandvich",
+		"image": "backpack/weapons/c_models/c_sandwich/c_sandwich"
+	},
+	{
+		"id": "dalokohs-bar",
+		"image": "backpack/workshop/weapons/c_models/c_chocolate/c_chocolate"
+	},
+	{
+		"id": "buffalo-steak-sandvich",
+		"image": "backpack/workshop/weapons/c_models/c_buffalo_steak/c_buffalo_steak"
+	},
+	{
+		"id": "family-business",
+		"image": "backpack/workshop/weapons/c_models/c_russian_riot/c_russian_riot"
+	},
+	{
+		"id": "second-banana",
+		"image": "backpack/weapons/c_models/c_banana/c_banana"
+	},
+	{
+		"id": "fists",
+		"image": "backpack/weapons/v_models/v_fist_heavy"
+	},
+	{
+		"id": "killing-gloves-of-boxing",
+		"image": "backpack/weapons/c_models/c_boxing_gloves/c_boxing_gloves"
+	},
+	{
+		"id": "gloves-of-running-urgently",
+		"image": "backpack/weapons/c_models/c_boxing_gloves_urgency/c_boxing_gloves_urgency"
+	},
+	{
+		"id": "warriors-spirit",
+		"image": "backpack/workshop/weapons/c_models/c_bear_claw/c_bear_claw"
+	},
+	{
+		"id": "fists-of-steel",
+		"image": "backpack/workshop/weapons/c_models/c_fists_of_steel/c_fists_of_steel"
+	},
+	{
+		"id": "eviction-notice",
+		"image": "backpack/workshop/weapons/c_models/c_eviction_notice/c_eviction_notice"
+	},
+	{
+		"id": "holiday-punch",
+		"image": "backpack/workshop/weapons/c_models/c_xms_gloves/c_xms_gloves"
+	},
+	{
+		"id": "frontier-justice",
+		"image": "backpack/weapons/c_models/c_frontierjustice/c_frontierjustice"
+	},
+	{
+		"id": "widowmaker",
+		"image": "backpack/workshop_partner/weapons/c_models/c_dex_shotgun/c_dex_shotgun"
+	},
+	{
+		"id": "pomson-6000",
+		"image": "backpack/workshop/weapons/c_models/c_drg_pomson/c_drg_pomson"
+	},
+	{
+		"id": "rescue-ranger",
+		"image": "backpack/workshop/weapons/c_models/c_tele_shotgun/c_tele_shotgun"
+	},
+	{
+		"id": "wrangler",
+		"image": "backpack/weapons/c_models/c_wrangler"
+	},
+	{
+		"id": "short-circuit",
+		"image": "backpack/workshop_partner/weapons/c_models/c_dex_arm/c_dex_arm"
+	},
+	{
+		"id": "wrench",
+		"image": "backpack/weapons/w_models/w_wrench"
+	},
+	{
+		"id": "gunslinger",
+		"image": "backpack/weapons/gunslinger"
+	},
+	{
+		"id": "southern-hospitality",
+		"image": "backpack/workshop/weapons/c_models/c_spikewrench/c_spikewrench"
+	},
+	{
+		"id": "jag",
+		"image": "backpack/workshop/weapons/c_models/c_jag/c_jag"
+	},
+	{
+		"id": "eureka-effect",
+		"image": "backpack/workshop/weapons/c_models/c_drg_wrenchmotron/c_drg_wrenchmotron"
+	},
+	{
+		"id": "construction-pda",
+		"image": "backpack/weapons/w_models/w_builder"
+	},
+	{
+		"id": "syringe-gun",
+		"image": "backpack/weapons/w_models/w_syringegun"
+	},
+	{
+		"id": "blutsauger",
+		"image": "backpack/weapons/c_models/c_leechgun/c_leechgun"
+	},
+	{
+		"id": "crusaders-crossbow",
+		"image": "backpack/workshop/weapons/c_models/c_crusaders_crossbow/c_crusaders_crossbow"
+	},
+	{
+		"id": "overdose",
+		"image": "backpack/weapons/c_models/c_proto_syringegun/c_proto_syringegun"
+	},
+	{
+		"id": "medi-gun",
+		"image": "backpack/weapons/c_models/c_medigun/c_medigun"
+	},
+	{
+		"id": "kritzkrieg",
+		"image": "backpack/weapons/c_models/c_overhealer/c_overhealer"
+	},
+	{
+		"id": "quick-fix",
+		"image": "backpack/weapons/c_models/c_proto_medigun/c_proto_medigun"
+	},
+	{
+		"id": "vaccinator",
+		"image": "backpack/workshop/weapons/c_models/c_medigun_defense/c_medigun_defense"
+	},
+	{
+		"id": "bonesaw",
+		"image": "backpack/weapons/c_models/c_bonesaw/c_bonesaw"
+	},
+	{
+		"id": "ubersaw",
+		"image": "backpack/weapons/c_models/c_ubersaw/c_ubersaw"
+	},
+	{
+		"id": "vita-saw",
+		"image": "backpack/workshop/weapons/c_models/c_uberneedle/c_uberneedle"
+	},
+	{
+		"id": "amputator",
+		"image": "backpack/workshop/weapons/c_models/c_amputator/c_amputator"
+	},
+	{
+		"id": "solemn-vow",
+		"image": "backpack/weapons/c_models/c_hippocrates_bust/c_hippocrates_bust"
+	},
+	{
+		"id": "sniper-rifle",
+		"image": "backpack/weapons/w_models/w_sniperrifle"
+	},
+	{
+		"id": "huntsman",
+		"image": "backpack/weapons/c_models/c_bow/c_bow"
+	},
+	{
+		"id": "sydney-sleeper",
+		"image": "backpack/workshop/weapons/c_models/c_sydney_sleeper/c_sydney_sleeper"
+	},
+	{
+		"id": "bazaar-bargain",
+		"image": "backpack/workshop/weapons/c_models/c_bazaar_sniper/c_bazaar_sniper"
+	},
+	{
+		"id": "machina",
+		"image": "backpack/workshop_partner/weapons/c_models/c_dex_sniperrifle/c_dex_sniperrifle"
+	},
+	{
+		"id": "hitmans-heatmaker",
+		"image": "backpack/workshop/weapons/c_models/c_pro_rifle/c_pro_rifle"
+	},
+	{
+		"id": "classic",
+		"image": "backpack/weapons/c_models/c_tfc_sniperrifle/c_tfc_sniperrifle"
+	},
+	{
+		"id": "smg",
+		"image": "backpack/weapons/w_models/w_smg"
+	},
+	{
+		"id": "razorback",
+		"image": "backpack/player/items/sniper/knife_shield"
+	},
+	{
+		"id": "jarate",
+		"image": "backpack/weapons/c_models/urinejar"
+	},
+	{
+		"id": "darwins-danger-shield",
+		"image": "backpack/workshop/player/items/sniper/croc_shield/croc_shield"
+	},
+	{
+		"id": "cozy-camper",
+		"image": "backpack/workshop/player/items/sniper/xms_sniper_commandobackpack/xms_sniper_commandobackpack"
+	},
+	{
+		"id": "cleaners-carbine",
+		"image": "backpack/workshop/weapons/c_models/c_pro_smg/c_pro_smg"
+	},
+	{
+		"id": "kukri",
+		"image": "backpack/weapons/w_models/w_machete"
+	},
+	{
+		"id": "tribalmans-shiv",
+		"image": "backpack/workshop/weapons/c_models/c_wood_machete/c_wood_machete"
+	},
+	{
+		"id": "bushwacka",
+		"image": "backpack/workshop/weapons/c_models/c_croc_knife/c_croc_knife"
+	},
+	{
+		"id": "shahanshah",
+		"image": "backpack/workshop/weapons/c_models/c_scimitar/c_scimitar"
+	},
+	{
+		"id": "revolver",
+		"image": "backpack/weapons/w_models/w_revolver"
+	},
+	{
+		"id": "ambassador",
+		"image": "backpack/weapons/c_models/c_ambassador/parts/c_ambassador_opt"
+	},
+	{
+		"id": "letranger",
+		"image": "backpack/workshop/weapons/c_models/c_letranger/c_letranger"
+	},
+	{
+		"id": "enforcer",
+		"image": "backpack/workshop/weapons/c_models/c_snub_nose/c_snub_nose"
+	},
+	{
+		"id": "diamondback",
+		"image": "backpack/workshop_partner/weapons/c_models/c_dex_revolver/c_dex_revolver"
+	},
+	{
+		"id": "sapper",
+		"image": "backpack/weapons/w_models/w_sapper"
+	},
+	{
+		"id": "red-tape-recorder",
+		"image": "backpack/workshop_partner/weapons/c_models/c_sd_sapper/c_sd_sapper"
+	},
+	{
+		"id": "knife",
+		"image": "backpack/weapons/w_models/w_knife"
+	},
+	{
+		"id": "your-eternal-reward",
+		"image": "backpack/workshop/weapons/c_models/c_eternal_reward/c_eternal_reward"
+	},
+	{
+		"id": "connivers-kunai",
+		"image": "backpack/workshop_partner/weapons/c_models/c_shogun_kunai/c_shogun_kunai"
+	},
+	{
+		"id": "big-earner",
+		"image": "backpack/workshop/weapons/c_models/c_switchblade/c_switchblade"
+	},
+	{
+		"id": "spy-cicle",
+		"image": "backpack/workshop/weapons/c_models/c_xms_cold_shoulder/c_xms_cold_shoulder"
+	},
+	{
+		"id": "invis-watch",
+		"image": "backpack/weapons/c_models/c_spy_watch/parts/c_spy_watch"
+	},
+	{
+		"id": "dead-ringer",
+		"image": "backpack/weapons/c_models/c_pocket_watch/parts/c_pocket_watch"
+	},
+	{
+		"id": "cloak-and-dagger",
+		"image": "backpack/weapons/c_models/c_leather_watch/parts/c_leather_watch"
+	}
+]

@@ -1,0 +1,16 @@
+/* ---------- Years of service medals ---------- */
+
+.rn-service__year {
+	font-family: var(--rn-display);
+	font-weight: 400;
+}
+
+/* Not served yet: a blank strike in the mount, its year still readable. */
+.rn-service[data-locked="true"] {
+	opacity: 0.4;
+	filter: grayscale(1) contrast(0.8);
+}
+
+.rn-service[data-metal="australium"]:not([data-locked="true"]) {
+	filter: drop-shadow(0 0 3px rgba(255, 214, 90, 0.45));
+}

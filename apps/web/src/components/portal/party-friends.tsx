@@ -14,6 +14,7 @@ import {
 	sortFriends,
 } from "../party-view";
 import type { PartyState } from "../use-party";
+import { FriendJoinButton } from "./party-friend-join";
 import { Face, PartySheet, SheetHead } from "./party-parts";
 
 function FriendButton({
@@ -45,6 +46,14 @@ function FriendButton({
 			</button>
 		);
 	}
+	// Their matchmaking settings drop every invite (they would never see it).
+	if (friend.takesInvites === false) {
+		return (
+			<span className="rn-tag" title="This friend ignores party invites">
+				Not taking invites
+			</span>
+		);
+	}
 	const busy = party.busy(`invite:${friend.steamId}`);
 	return (
 		<button
@@ -71,11 +80,9 @@ function Problem({
 			<div className="pt-problem" role="note">
 				<b>Your Steam friends list is private</b>
 				<p>
-					Renown can only see it when it is public. In Steam, open your Profile,
-					then Edit Profile, then Privacy Settings, and set Friends List to
+					In Steam: Profile, Edit Profile, Privacy Settings, set Friends List to
 					Public.
 				</p>
-				<p>Or just copy the invite link and send it to your friends.</p>
 			</div>
 		);
 	}
@@ -83,10 +90,6 @@ function Problem({
 		return (
 			<div className="pt-problem" role="note">
 				<b>No friends list here</b>
-				<p>
-					This server cannot read Steam friends lists. Copy the invite link and
-					send it to your friends.
-				</p>
 			</div>
 		);
 	}
@@ -97,7 +100,6 @@ function Problem({
 					? "Steam did not answer"
 					: "Could not load your friends"}
 			</b>
-			<p>Try again in a moment, or send the invite link instead.</p>
 			<button
 				className="rn-btn rn-btn--sm"
 				onClick={party.friends.reload}
@@ -158,7 +160,6 @@ export function PartyFriends({
 						Copy invite link
 					</button>
 				</div>
-				<small>Anyone with the link can join while there is room.</small>
 			</div>
 
 			{problem ? <Problem party={party} problem={problem} /> : null}
@@ -195,7 +196,18 @@ export function PartyFriends({
 											{friend.onRenown ? "" : " · Not on Renown yet"}
 										</small>
 									</span>
-									<FriendButton friend={friend} party={party} status={status} />
+									<span className="pt-friend__actions">
+										<FriendJoinButton
+											friend={friend}
+											party={party}
+											status={status}
+										/>
+										<FriendButton
+											friend={friend}
+											party={party}
+											status={status}
+										/>
+									</span>
 								</li>
 							))}
 						</ul>

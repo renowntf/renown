@@ -1,0 +1,111 @@
+/* ---------- The postcards ---------- */
+
+.jb-cards {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 20px var(--jb-gap);
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.jb-item {
+	position: relative;
+	display: grid;
+	width: var(--jb-card);
+}
+
+.jb-item:nth-child(even) .jb-card:not(:hover, .is-on) {
+	transform: rotate(0.9deg);
+}
+
+.jb-card__text {
+	display: grid;
+	align-content: start;
+}
+
+/* In a sorted list a postcard names its own playlist. */
+.jb-card__mode {
+	display: flex;
+	gap: 5px;
+	align-items: center;
+	padding: 0 4px 5px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.jb-card__mode[data-accent="blue"] {
+	color: var(--rn-blu-dark);
+}
+
+.jb-card__mode[data-accent="gold"] {
+	color: var(--rn-gold-dark);
+}
+
+.jb-card__mode[data-accent="green"] {
+	color: var(--rn-green-dark);
+}
+
+.jb-card__mode[data-accent="orange"] {
+	color: var(--rn-raid-dark);
+}
+
+.jb-card__mode[data-accent="purple"] {
+	color: var(--rn-escort-dark);
+}
+
+.jb-card__mode[data-accent="cyan"] {
+	color: var(--rn-invasion-dark);
+}
+
+.jb-card__mode[data-accent="haunted"] {
+	color: var(--rn-gauntlet-dark);
+}
+
+.jb-card__mode svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	margin-top: -2px;
+	fill: currentColor;
+}
+
+.jb-card__foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 6px;
+	align-items: center;
+	padding: 8px 4px 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.jb-card__foot .ct-pips {
+	gap: 3px;
+	padding: 0 1px;
+}
+
+.jb-card__foot .ct-pips i {
+	width: 6px;
+	height: 6px;
+}
+
+.jb-card__foot:empty {
+	display: none;
+}
+
+.jb-card__foot time {
+	margin-left: auto;
+	font-family: var(--rn-display);
+	font-variant-numeric: tabular-nums;
+}
+
+.jb-card.is-on :is(.jb-card__mode, .jb-card__foot) {
+	color: #f6d3c4;
+}

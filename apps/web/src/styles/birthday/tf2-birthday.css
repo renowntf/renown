@@ -1,0 +1,85 @@
+/* ---------- Team Fortress's birthday ---------- */
+
+/* Bunting: a string of RED, gold and BLU pennants. */
+.bd-bunting {
+	--flag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 4Q60 16 120 4' fill='none' stroke='%233b2a1a' stroke-width='2'/%3E%3Cpath d='M6 6 26 9 16 34Z' fill='%23b8383b'/%3E%3Cpath d='M46 11 66 11 56 36Z' fill='%23e7b53b'/%3E%3Cpath d='M86 9 106 6 96 34Z' fill='%235885a2'/%3E%3C/svg%3E");
+	display: block;
+	height: 40px;
+	background: var(--flag) 0 0 / 120px 40px repeat-x;
+}
+
+.bd-tf {
+	position: relative;
+	overflow: hidden;
+	color: var(--rn-ink);
+	background:
+		var(--rn-grain),
+		radial-gradient(60% 120% at 0 0, rgba(231, 181, 59, 0.35), #0000 60%),
+		linear-gradient(#f3e9cf, #e0d5b8);
+	border-radius: 10px;
+	box-shadow: var(--rn-drop);
+}
+
+.bd-tf__body {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 24px;
+	align-items: center;
+	padding: 6px 28px 26px;
+}
+
+.bd-tf__date {
+	display: grid;
+	justify-items: center;
+	padding: 12px 16px 10px;
+	margin: 0;
+	line-height: 0.85;
+	color: var(--rn-cream);
+	background: linear-gradient(var(--rn-red), var(--rn-red-dark));
+	border-radius: 6px;
+	box-shadow: 0 4px 0 rgba(20, 10, 4, 0.4);
+	rotate: -4deg;
+}
+
+.bd-tf__date b {
+	font-family: var(--rn-display);
+	font-size: 64px;
+	font-weight: 400;
+}
+
+.bd-tf__date span {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+}
+
+.bd-tf h3 {
+	margin: 2px 0 8px;
+	font-family: var(--rn-display);
+	font-size: clamp(26px, 3vw, 38px);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.bd-tf p:not(.bd-tf__date, .rn-eyebrow) {
+	max-width: 60ch;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+}
+
+.bd-tf .bd-slot b {
+	color: var(--rn-ink) !important;
+}
+
+.bd-tf .bd-slot {
+	background: rgba(42, 39, 37, 0.08);
+	box-shadow: inset 0 0 0 1px rgba(42, 39, 37, 0.15);
+}
+
+.bd-tf .bd-slot small {
+	color: var(--rn-ink-soft);
+}

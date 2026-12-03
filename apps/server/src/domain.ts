@@ -1,4 +1,5 @@
 import type {
+	ActivityServer,
 	LeaderboardEntry,
 	PlayerStats,
 	PlaylistId,
@@ -11,7 +12,9 @@ import {
 	type DEFAULT_PROFILE,
 	DEFAULT_PROGRESSION,
 	getCasualProgression,
+	isCurrentSeasonProgress,
 	normalizeAdminContract,
+	parseRunScoreboard,
 	SPELLS,
 } from "@renown/game-data";
 
@@ -22,9 +25,12 @@ export type StoredLeaderboardEntry = {
 	displayName?: unknown;
 	mapId?: unknown;
 	mode?: unknown;
+	steamId?: unknown;
 	unit?: unknown;
 	value?: unknown;
 };
+
+const STEAM_ID_64 = /^[0-9]{17}$/;
 
 export function isLeaderboardMode(
 	value: unknown
@@ -58,16 +64,26 @@ export function publicLeaderboardEntry(
 	if (isLeaderboardMode(row.mode)) {
 		entry.mode = row.mode;
 	}
+	// Public already: a merc's records page is at their Steam ID. The site
+	// uses it to find their look for the podium.
+	if (typeof row.steamId === "string" && STEAM_ID_64.test(row.steamId)) {
+		entry.steamId = row.steamId;
+	}
 	return entry;
 }
 
 export type StoredRenownConfig = RenownAdminConfig & {
 	_id: string;
 	seedVersion?: number;
+	/** Who changed which tunable or boss, newest last (tunables-store.ts). */
+	tunablesHistory?: unknown[];
 	updatedAt?: Date;
 };
 
 export type StoredServerProgress = {
+	/** Contract progress as the game server last reported it. Read loosely:
+	 * rows from older syncs may hold anything here. */
+	contracts?: unknown;
 	/** What the player owns, as the game server last reported it. */
 	inventory?: {
 		equippedSpell?: unknown;
@@ -77,6 +93,8 @@ export type StoredServerProgress = {
 	map?: string;
 	missionId?: string;
 	mode?: "rift" | "expedition" | "aot";
+	/** The season the season XP in `xp` was earned in; missing means Season 0. */
+	seasonNumber?: number;
 	serverId?: string;
 	stats?: Record<string, unknown>;
 	steamId: string;
@@ -86,17 +104,42 @@ export type StoredServerProgress = {
 
 export type StoredServerHeartbeat = {
 	connectAddress: string | null;
+	/**
+	 * Steam IDs of the mercs of the last run whose slots the server holds:
+	 * gone, or still loading in. They are not in `players`.
+	 */
+	crewHeld?: readonly string[] | null;
+	/** When the server lets go of `crewHeld`. */
+	crewHeldUntil?: Date | null;
 	label: string;
+	/** The Alchemy location id the server runs in, when it says. */
+	location?: string | null;
 	map: string;
 	maxPlayers: number;
 	missionId: string;
 	mode: "rift" | "expedition" | "aot";
+	/** An HTTPS URL on the game host that answers 204, for an exact ping. */
+	pingUrl?: string | null;
+	/**
+	 * RED seats mercs left mid-run that nobody filled yet (short-handed.ts).
+	 * Missing from an older plugin: none.
+	 */
+	openRedSlots?: number | null;
 	players: number;
 	playlistId?: PlaylistId | null;
+	/** Expeditions: robots at once right now (expeditions.ts). */
+	robotsAtOnce?: number | null;
+	/** True while a run is under way. Missing from an older plugin: false. */
+	runInProgress?: boolean | null;
 	sequence: number;
 	serverId: string;
 	status: "live" | "starting" | "quiet";
 	syncedAt: Date;
+	/** Expeditions: the server's threat. Missing from other modes. */
+	threat?: number | null;
+	/** The wave in play or next, and the run's waves (0 when endless). */
+	wave?: number | null;
+	waves?: number | null;
 };
 
 export type StoredSpellLoadout = {
@@ -163,6 +206,12 @@ export const SERVER_STAT_KEYS: readonly StatKey[] = [
 	"extractions",
 	"haulBanked",
 	"bestHaul",
+	"halloweenBosses",
+	"bombsDeployed",
+	"defendersDestroyed",
+	"gauntletRuns",
+	"gauntletBestDepth",
+	"perksPicked",
 ];
 
 export function nonNegativeNumber(value: unknown): number {
@@ -192,12 +241,23 @@ export function storedRunStats(value: unknown): PlayerStats | undefined {
 	});
 }
 
+/**
+ * A merc's progression from their latest progress row. Season XP and the
+ * season pass level count only in the season they were earned in: once the
+ * season moves on, the merc starts the new one at level 1 until a game server
+ * reports otherwise.
+ */
 export function playerProgressionFromProgress(
 	progress: StoredServerProgress,
-	seasonPassMaxLevel: number
+	seasonPassMaxLevel: number,
+	currentSeasonNumber = 0
 ): ProgressionSnapshot {
+	const thisSeason = isCurrentSeasonProgress(
+		progress.seasonNumber,
+		currentSeasonNumber
+	);
 	const careerXp = nonNegativeNumber(progress.xp?.career);
-	const seasonXp = nonNegativeNumber(progress.xp?.season);
+	const seasonXp = thisSeason ? nonNegativeNumber(progress.xp?.season) : 0;
 	const career = getCasualProgression(careerXp);
 	const season = getCasualProgression(seasonXp);
 	const stats = playerStatsFromProgress(progress);
@@ -206,7 +266,8 @@ export function playerProgressionFromProgress(
 		Math.max(
 			1,
 			Math.trunc(
-				nonNegativeNumber(progress.xp?.seasonPassLevel) || season.level
+				(thisSeason ? nonNegativeNumber(progress.xp?.seasonPassLevel) : 0) ||
+					season.level
 			)
 		)
 	);
@@ -333,22 +394,15 @@ export function publicRunSession(
 		serverLabel:
 			typeof row.serverId === "string" ? row.serverId : "Renown server",
 		stars: typeof row.stars === "number" ? row.stars : 0,
+		scoreboard: parseRunScoreboard(row.scoreboard),
 		stats: storedRunStats(row.stats),
 		wave: typeof row.wave === "number" ? row.wave : 0,
 		waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
 	};
 }
 
-export type PublicActivityServer = {
-	connectAddress: string | null;
-	id: string;
-	label: string;
-	mapId: string;
-	maxPlayers: number;
+/** A live server as the portal lists it (game-data's ActivityServer), with
+ * members to fill in. */
+export type PublicActivityServer = Omit<ActivityServer, "members"> & {
 	members: Array<{ displayName: string; status: string }>;
-	mission: string;
-	mode: "rift" | "expedition" | "aot";
-	playlistId?: PlaylistId;
-	players: number;
-	status: "live" | "starting" | "quiet";
 };

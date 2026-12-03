@@ -1,0 +1,458 @@
+/* ---------- Upgrade pick, in the in-game MOTD window ----------
+ * Three run upgrades drawn as TF2 item cards: the backpack slot tinted by the
+ * item quality, the name in the quality colour, attribute lines blue for an
+ * upside and red for a downside. Sized for the MOTD window first (often only
+ * about 600 to 800 pixels tall), then the browser. The build and squad strip
+ * and the short and narrow windows are in pick-strip.css.
+ */
+
+.pk {
+	--pk-up: #99ccff;
+	--pk-down: #ff4040;
+	--pk-pad: clamp(14px, 3vw, 34px);
+	position: relative;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto auto;
+	gap: clamp(12px, 2.4vh, 24px);
+	min-height: 100dvh;
+	padding: var(--pk-pad) var(--pk-pad) calc(var(--pk-pad) - 4px);
+	color: var(--rn-cream);
+	background:
+		radial-gradient(
+			70% 55% at 50% -8%,
+			rgba(232, 133, 61, 0.2),
+			rgba(232, 133, 61, 0) 70%
+		),
+		var(--rn-grain), var(--rn-stripes),
+		linear-gradient(180deg, #2a221d, var(--rn-wall-deep) 70%);
+}
+
+.pk > * {
+	width: 100%;
+	max-width: 1180px;
+	margin-inline: auto;
+}
+
+.pk-q-unique {
+	--q: var(--q-unique);
+	--q-tint: rgba(255, 215, 0, 0.16);
+}
+
+.pk-q-strange {
+	--q: var(--q-strange);
+	--q-tint: rgba(207, 106, 50, 0.22);
+}
+
+.pk-q-unusual {
+	--q: var(--q-unusual);
+	--q-tint: rgba(134, 80, 172, 0.32);
+}
+
+/* Header: what this is, and the clock */
+
+.pk-head {
+	display: flex;
+	gap: 18px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.pk-kicker {
+	margin: 0 0 4px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.pk-kicker span {
+	color: var(--rn-muted);
+}
+
+.pk-head h1,
+.pk-empty h1 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(34px, 5.2vw, 58px);
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+}
+
+.is-locked .pk-head h1 {
+	color: var(--rn-gold);
+}
+
+.pk-sub {
+	margin: 8px 0 0;
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
+.pk-clock {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-content: center;
+	justify-items: center;
+	width: 86px;
+	height: 86px;
+	background: conic-gradient(
+		var(--rn-gold) calc(var(--pk-left, 1) * 360deg),
+		rgba(235, 226, 202, 0.1) 0
+	);
+	border-radius: 50%;
+	box-shadow: var(--rn-drop);
+	transition: background 250ms linear;
+}
+
+.pk-clock::before {
+	position: absolute;
+	inset: 8px;
+	content: "";
+	background: linear-gradient(#3a332c, var(--rn-panel-deep));
+	border-radius: 50%;
+}
+
+.pk-clock b,
+.pk-clock span {
+	position: relative;
+	line-height: 1;
+}
+
+.pk-clock b {
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+}
+
+.pk-clock span {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.pk-clock.is-low {
+	background: conic-gradient(
+		var(--rn-red) calc(var(--pk-left, 1) * 360deg),
+		rgba(235, 226, 202, 0.1) 0
+	);
+	animation: pk-beat 1s ease-in-out infinite;
+}
+
+.pk-clock.is-low b {
+	color: #ff8a7a;
+}
+
+@keyframes pk-beat {
+	50% {
+		transform: scale(1.06);
+	}
+}
+
+/* The three cards */
+
+.pk-cards {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(12px, 2vw, 26px);
+	align-items: stretch;
+	align-self: center;
+	padding: 0;
+	margin: 0 auto;
+	list-style: none;
+}
+
+.pk-cards li {
+	display: grid;
+	animation: pk-deal 520ms cubic-bezier(0.25, 1.35, 0.45, 1) backwards;
+	animation-delay: calc(var(--pk-i, 0) * 110ms + 60ms);
+}
+
+@keyframes pk-deal {
+	from {
+		opacity: 0;
+		transform: translateY(44px) rotate(-7deg) scale(0.9);
+	}
+}
+
+.pk-card {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	min-height: 0;
+	padding: 0;
+	overflow: hidden;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+	background: linear-gradient(180deg, #37302a, #241e1a);
+	border: 0;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.07),
+		var(--rn-drop-6-50);
+	transition:
+		transform 160ms cubic-bezier(0.3, 1.5, 0.5, 1),
+		opacity 220ms,
+		filter 220ms;
+}
+
+.pk-card:not(:disabled):hover,
+.pk-card:not(:disabled):focus-visible {
+	outline: none;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.07),
+		0 13px 0 rgba(0, 0, 0, 0.45);
+	transform: translateY(-7px) rotate(-0.8deg);
+}
+
+.pk-cards li:nth-child(2) .pk-card:not(:disabled):hover,
+.pk-cards li:nth-child(2) .pk-card:not(:disabled):focus-visible {
+	transform: translateY(-7px) rotate(0.8deg);
+}
+
+.pk-card.is-sending {
+	transform: translateY(2px);
+}
+
+.pk-card.is-other {
+	cursor: default;
+	opacity: 0.42;
+	filter: grayscale(0.8);
+	transform: scale(0.96);
+}
+
+.pk-card.is-chosen {
+	cursor: default;
+	box-shadow:
+		inset 0 0 0 4px var(--rn-gold),
+		inset 0 2px 0 rgba(255, 255, 255, 0.07),
+		0 10px 0 rgba(0, 0, 0, 0.45);
+	transform: translateY(-4px);
+}
+
+/* The backpack slot: the icon on a quality tint */
+.pk-card__well {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: clamp(120px, 22vh, 190px);
+	overflow: hidden;
+	background:
+		radial-gradient(closest-side, var(--q-tint), rgba(0, 0, 0, 0) 100%) 50% 58%
+		/ 78% 120% no-repeat,
+		var(--rn-stripes),
+		linear-gradient(var(--q-tint), rgba(0, 0, 0, 0) 85%),
+		#1b1715;
+}
+
+.pk-card__icon {
+	position: relative;
+	width: clamp(84px, 14vh, 128px);
+	height: auto;
+	border-radius: 14px;
+	filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.55));
+	transition: transform 200ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.pk-card:not(:disabled):hover .pk-card__icon,
+.pk-card.is-chosen .pk-card__icon {
+	transform: scale(1.08) rotate(-3deg);
+}
+
+.pk-card__quality {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	padding: 4px 9px 2px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	color: #1b1715;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	background: var(--q);
+	border-radius: var(--rn-r-label);
+}
+
+.pk-card__key {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+}
+
+/* Unusual: slow embers rise through the slot, like an unusual effect. */
+.pk-card__embers {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.pk-card__embers i {
+	position: absolute;
+	bottom: -10px;
+	width: 7px;
+	height: 7px;
+	background: #c79cf0;
+	border-radius: 50%;
+	opacity: 0;
+	animation: pk-ember 3.6s linear infinite;
+}
+
+.pk-card__embers i:nth-child(1) {
+	left: 26%;
+}
+
+.pk-card__embers i:nth-child(2) {
+	left: 40%;
+	width: 5px;
+	height: 5px;
+	animation-delay: 0.9s;
+}
+
+.pk-card__embers i:nth-child(3) {
+	left: 58%;
+	animation-delay: 1.7s;
+}
+
+.pk-card__embers i:nth-child(4) {
+	left: 70%;
+	width: 5px;
+	height: 5px;
+	animation-delay: 2.4s;
+}
+
+.pk-card__embers i:nth-child(5) {
+	left: 48%;
+	width: 4px;
+	height: 4px;
+	animation-delay: 3s;
+}
+
+@keyframes pk-ember {
+	0% {
+		opacity: 0;
+		transform: translate(0, 0) scale(1);
+	}
+	15% {
+		opacity: 0.9;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(14px, -170px) scale(0.4);
+	}
+}
+
+/* The item text, set like a TF2 item tooltip */
+.pk-card__text {
+	display: grid;
+	gap: 4px;
+	align-content: start;
+	padding: 14px 18px 16px;
+	text-align: center;
+}
+
+.pk-card__name {
+	font-family: var(--rn-display);
+	font-size: clamp(20px, 2.3vw, 27px);
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--q);
+	text-transform: uppercase;
+}
+
+.pk-card__level {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: #a1968a;
+}
+
+.pk-card__lines {
+	display: grid;
+	gap: 3px;
+	margin-top: 8px;
+}
+
+.pk-line {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.2;
+}
+
+.pk-line--up {
+	color: var(--pk-up);
+}
+
+.pk-line--down {
+	color: var(--pk-down);
+}
+
+.pk-line--note {
+	color: var(--rn-muted);
+}
+
+.pk-card__take {
+	display: block;
+	padding: 11px 12px 9px;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	background: var(--rn-fill-tan);
+	box-shadow: var(--rn-bevel);
+}
+
+.pk-card:not(:disabled):hover .pk-card__take,
+.pk-card:not(:disabled):focus-visible .pk-card__take {
+	color: #fff;
+	text-shadow: var(--rn-drop-2-35);
+	background: var(--rn-fill-green);
+}
+
+.pk-card.is-chosen .pk-card__take {
+	background: var(--rn-fill-gold);
+}
+
+.pk-card:disabled:not(.is-chosen) {
+	cursor: default;
+}
+
+/* Stamped on the chosen card */
+.pk-card__stamp {
+	position: absolute;
+	top: clamp(40px, 8vh, 66px);
+	left: 50%;
+	padding: 8px 16px 4px;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel-drop);
+	transform: translateX(-50%) rotate(-9deg);
+	animation: pk-stamp 340ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+@keyframes pk-stamp {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) rotate(-9deg) scale(1.9);
+	}
+}
+
+.pk-error {
+	margin: -6px auto 0;
+	font-size: 14px;
+	color: #ff8a7a;
+	text-align: center;
+}

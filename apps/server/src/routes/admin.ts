@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
 import type { StoredRenownConfig } from "../domain";
@@ -12,10 +12,21 @@ import {
 	requireJson,
 	route,
 } from "../http";
-import { adminConfigContractsProblem, adminConfigSchema } from "../schemas";
+import {
+	adminConfigContractsProblem,
+	adminConfigSchema,
+	adminConfigTunablesProblem,
+} from "../schemas";
+import { Auth } from "../services/auth";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
+import {
+	seasonDatesProblem,
+	withoutSeasonAnswer,
+	withSeasonMonthlyFrom,
+} from "../season-admin";
 import { readRenownConfig } from "../store";
+import { saveTunables } from "../tunables-store";
 
 /** The game configuration an admin reads and replaces. */
 export function registerAdminRoutes(app: Hono<AppEnv>): void {
@@ -24,7 +35,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("GET /api/renown/admin/config")(function* (c) {
 				yield* requireAdmin(c);
-				return c.json(yield* readRenownConfig);
+				return c.json(withSeasonMonthlyFrom(yield* readRenownConfig));
 			})
 		)
 	);
@@ -37,11 +48,17 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 				const cache = yield* BootstrapCache;
 				yield* requireAdmin(c);
 				yield* requireJson(c, "Config payload must be JSON");
-				const body = yield* jsonBody(c);
+				// The answer's own fields come back with the config; they are not saved.
+				const body = withoutSeasonAnswer(yield* jsonBody(c));
 				// Name a broken bonus objective instead of the generic answer.
 				const contractsProblem = adminConfigContractsProblem(body);
 				if (contractsProblem) {
 					return yield* refuse(400, contractsProblem);
+				}
+				// And an out-of-range tunable or a broken boss edit by name.
+				const tunablesProblem = adminConfigTunablesProblem(body);
+				if (tunablesProblem) {
+					return yield* refuse(400, tunablesProblem);
 				}
 				const config = yield* decode(
 					adminConfigSchema,
@@ -49,19 +66,42 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 					400,
 					"Invalid admin configuration"
 				);
+				const datesProblem = seasonDatesProblem(config.season);
+				if (datesProblem) {
+					return yield* refuse(400, datesProblem);
+				}
+				const { bossOverrides, tunables, ...rest } = config;
 				yield* database
 					.run((db) =>
 						db
 							.collection<StoredRenownConfig>("renown_game_config")
 							.updateOne(
 								{ _id: "current" },
-								{ $set: { ...config, updatedAt: new Date() } },
+								{ $set: { ...rest, updatedAt: new Date() } },
 								{ upsert: true }
 							)
 					)
 					.pipe(orUnavailable("Could not persist admin configuration"));
+				// Tunables and the boss layer keep a change history.
+				if (tunables !== undefined || bossOverrides !== undefined) {
+					const auth = yield* Auth;
+					const user = (yield* auth.session(c.req.raw.headers))?.user as
+						| { id?: unknown; name?: unknown }
+						| undefined;
+					yield* saveTunables(
+						{
+							...(tunables === undefined ? {} : { tunables }),
+							...(bossOverrides === undefined ? {} : { bossOverrides }),
+						},
+						{
+							id: typeof user?.id === "string" ? user.id : "unknown",
+							name: typeof user?.name === "string" ? user.name : "",
+						},
+						new Date(yield* Clock.currentTimeMillis)
+					).pipe(orUnavailable("Could not persist admin configuration"));
+				}
 				yield* cache.invalidate;
-				return c.json({ saved: true, ...config }, 202);
+				return c.json({ saved: true, ...withSeasonMonthlyFrom(config) }, 202);
 			})
 		)
 	);

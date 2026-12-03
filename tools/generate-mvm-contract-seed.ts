@@ -17,6 +17,17 @@ function quote(value: string): string {
 	return '"' + value.replaceAll("\\", "\\\\").replaceAll('"', '\\"') + '"';
 }
 
+type SeedField = "actorField" | "actorType" | "amountField" | "event" | "mission";
+
+/** A field the plugin needs to count the contract; the AOT kind may lack it. */
+function needed(contract: (typeof contracts)[number], field: SeedField): string {
+	const value = contract[field];
+	if (value === undefined) {
+		throw new Error(`Contract ${contract.id} has no ${field} for the seed`);
+	}
+	return value;
+}
+
 const lines = [
 	"// Generated from packages/game-data/src/mvm-missions.ts.",
 	"// Keep this file in sync with: bun tools/generate-mvm-contract-seed.ts",
@@ -30,11 +41,11 @@ for (const contract of contracts) {
 	lines.push('        "cadence" ' + quote(contract.cadence));
 	lines.push('        "mode" ' + quote(contract.mode));
 	lines.push('        "map" ' + quote(contract.mapId));
-	lines.push('        "mission" ' + quote(contract.mission));
-	lines.push('        "event" ' + quote(contract.event));
-	lines.push('        "actor_field" ' + quote(contract.actorField));
-	lines.push('        "actor_type" ' + quote(contract.actorType));
-	lines.push('        "amount_field" ' + quote(contract.amountField));
+	lines.push('        "mission" ' + quote(needed(contract, "mission")));
+	lines.push('        "event" ' + quote(needed(contract, "event")));
+	lines.push('        "actor_field" ' + quote(needed(contract, "actorField")));
+	lines.push('        "actor_type" ' + quote(needed(contract, "actorType")));
+	lines.push('        "amount_field" ' + quote(needed(contract, "amountField")));
 	lines.push('        "target" ' + quote(String(contract.goal)));
 	// Only bonus objectives and contracts worth more than 1 per event.
 	const parent = ("parent" in contract && contract.parent) || "";
@@ -47,7 +58,7 @@ for (const contract of contracts) {
 	}
 	lines.push('        "reward_cosmetic" ' + quote(contract.reward.cosmetic));
 	for (const [index, [field, value]] of Object.entries(
-		contract.filters
+		contract.filters ?? {}
 	).entries()) {
 		if (index >= 4) {
 			break;

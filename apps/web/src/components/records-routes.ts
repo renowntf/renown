@@ -1,0 +1,172 @@
+// The addresses of every Records screen: reading one into a route, and
+// writing a route back into the shortest address. No markup, no requests.
+
+import type { TimerCategory, TimerTrack } from "@renown/game-data";
+import { isTimerTrack, TIMER_ALL_TIME } from "@renown/game-data";
+
+import { timerCategoryOf, timerTrackOf } from "./timer-parse";
+
+export const RECORDS_VIEWS = [
+	"missions",
+	"ranking",
+	"recent",
+	"gauntlet",
+] as const;
+export type RecordsHubView = (typeof RECORDS_VIEWS)[number];
+
+export type RecordsRoute =
+	| {
+			kind: "hub";
+			period: string;
+			track: TimerTrack | null;
+			view: RecordsHubView;
+	  }
+	| {
+			category: TimerCategory;
+			kind: "board";
+			missionId: string;
+			page: number;
+			period: string;
+			track: TimerTrack;
+	  }
+	| { kind: "run"; runId: string }
+	| { kind: "player"; steamId: string }
+	| { kind: "map"; mapId: string };
+
+const TRAILING_SLASHES = /\/+$/;
+
+/** Rows on one page of a board. */
+export const BOARD_PAGE_SIZE = 25;
+
+function decode(part: string): string {
+	try {
+		return decodeURIComponent(part);
+	} catch {
+		return part;
+	}
+}
+
+/** The records screen an address stands for. Anything else is the hub. */
+export function parseRecordsLocation(
+	pathname: string,
+	search: string
+): RecordsRoute {
+	const query = new URLSearchParams(search);
+	const parts = pathname
+		.replace(TRAILING_SLASHES, "")
+		.split("/")
+		.filter(Boolean)
+		.slice(1)
+		.map(decode);
+	const period = query.get("period") || TIMER_ALL_TIME;
+	const [first, second] = parts;
+	if (first === "run" && second) {
+		return { kind: "run", runId: second };
+	}
+	if (first === "player" && second) {
+		return { kind: "player", steamId: second };
+	}
+	if (first === "map" && second) {
+		return { kind: "map", mapId: second };
+	}
+	if (first && first !== "run" && first !== "player" && first !== "map") {
+		const page = Number(query.get("page"));
+		return {
+			category: timerCategoryOf(query.get("category")),
+			kind: "board",
+			missionId: first,
+			page: Number.isInteger(page) && page > 1 ? page : 1,
+			period,
+			track: timerTrackOf(query.get("track")),
+		};
+	}
+	const view = RECORDS_VIEWS.find((entry) => entry === query.get("view"));
+	const filter = query.get("track");
+	return {
+		kind: "hub",
+		period,
+		track: isTimerTrack(filter) ? filter : null,
+		view: view ?? "missions",
+	};
+}
+
+function withQuery(path: string, query: URLSearchParams): string {
+	const rest = query.toString();
+	return rest ? `${path}?${rest}` : path;
+}
+
+function hubHref(route: Extract<RecordsRoute, { kind: "hub" }>): string {
+	const query = new URLSearchParams();
+	if (route.view !== "missions") {
+		query.set("view", route.view);
+	}
+	if (route.view === "missions" && route.track) {
+		query.set("track", route.track);
+	}
+	if (route.view === "ranking" && route.period !== TIMER_ALL_TIME) {
+		query.set("period", route.period);
+	}
+	return withQuery("/records", query);
+}
+
+function boardRouteHref(
+	route: Extract<RecordsRoute, { kind: "board" }>
+): string {
+	const query = new URLSearchParams();
+	if (route.track !== "mission") {
+		query.set("track", route.track);
+	}
+	if (route.category !== "any") {
+		query.set("category", route.category);
+	}
+	if (route.period !== TIMER_ALL_TIME) {
+		query.set("period", route.period);
+	}
+	if (route.page > 1) {
+		query.set("page", String(route.page));
+	}
+	return withQuery(`/records/${encodeURIComponent(route.missionId)}`, query);
+}
+
+/** The address of a records screen. Defaults are left out. */
+export function recordsHref(route: RecordsRoute): string {
+	switch (route.kind) {
+		case "hub":
+			return hubHref(route);
+		case "board":
+			return boardRouteHref(route);
+		case "run":
+			return `/records/run/${encodeURIComponent(route.runId)}`;
+		case "player":
+			return `/records/player/${encodeURIComponent(route.steamId)}`;
+		case "map":
+			return `/records/map/${encodeURIComponent(route.mapId)}`;
+		default:
+			return "/records";
+	}
+}
+
+/** A board's address, with the usual defaults. */
+export function boardHref(
+	missionId: string,
+	boardTrack: TimerTrack,
+	options: { category?: TimerCategory; period?: string } = {}
+): string {
+	return recordsHref({
+		category: options.category ?? "any",
+		kind: "board",
+		missionId,
+		page: 1,
+		period: options.period ?? TIMER_ALL_TIME,
+		track: boardTrack,
+	});
+}
+
+/**
+ * The mission id a run is kept under: the population file name with every
+ * character outside a-z, 0-9, "_" and "-" turned into "-", as the game
+ * server reports it.
+ */
+export function timerMissionId(popfile: string): string {
+	return popfile.toLowerCase().replaceAll(/[^a-z0-9_-]/g, "-");
+}

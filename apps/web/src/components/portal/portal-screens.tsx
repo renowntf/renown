@@ -1,0 +1,129 @@
+"use client";
+
+// The screen under each tab but the lobby: the mission board, Loadout, Items,
+// Stats, Records, Contracts and the Store. The portal (renown-portal.tsx)
+// owns the data and hands each screen its part.
+
+import type { PortalSnapshot } from "@renown/game-data";
+import type { ComponentProps } from "react";
+
+import type { PortalTab } from "../shell/shell-tabs";
+import { MyShowcase } from "../showcase";
+import type { useTradeBoard } from "../use-trades";
+import { AchievementsView } from "./achievements-view";
+import { MyClassesAndWeapons } from "./classes-and-weapons";
+import { ContractsView } from "./contracts-view";
+import { ItemsView, type TokenInventory } from "./items-view";
+import { LoadoutView } from "./loadout-view";
+import { PlayView } from "./play-view";
+import { TAB_ROUTES } from "./portal-routes";
+import { RecordsView } from "./records-view";
+import { StatsView } from "./stats-view";
+import { StoreView } from "./store-view";
+
+type ItemsProps = ComponentProps<typeof ItemsView>;
+
+interface PortalScreenProps {
+	authenticated: boolean;
+	inventory: TokenInventory;
+	now: number;
+	onOpenRecords: (href: string) => void;
+	onTradePage: ItemsProps["onPageChange"];
+	onTradeTokens: ItemsProps["onTradeTokens"];
+	/** The mission board's part; the lobby gets the same. */
+	play: ComponentProps<typeof PlayView>;
+	/** The records screen on show: its path and query. */
+	recordsLocation: string;
+	snapshot: PortalSnapshot;
+	steamId: string | null;
+	store: ComponentProps<typeof StoreView>;
+	tab: PortalTab;
+	trades: ReturnType<typeof useTradeBoard>;
+	you: { image: string | null; name: string };
+}
+
+export function PortalScreen({
+	authenticated,
+	inventory,
+	now,
+	onOpenRecords,
+	onTradePage,
+	onTradeTokens,
+	play,
+	recordsLocation,
+	snapshot,
+	steamId,
+	store,
+	tab,
+	trades,
+	you,
+}: PortalScreenProps) {
+	const records = (location: string) => (
+		<RecordsView
+			authenticated={authenticated}
+			location={location}
+			mySteamId={steamId}
+			now={now}
+			onNavigate={onOpenRecords}
+			seasonFallback={snapshot.season.id}
+		/>
+	);
+	switch (tab) {
+		case "portal":
+			return <PlayView {...play} />;
+		case "loadout":
+			return (
+				<LoadoutView
+					authenticated={authenticated}
+					inventory={inventory}
+					snapshot={snapshot}
+					you={{ ...you, steamId }}
+				/>
+			);
+		case "inventory":
+			return (
+				<ItemsView
+					authenticated={authenticated}
+					inventory={inventory}
+					onPageChange={onTradePage}
+					onTradeTokens={onTradeTokens}
+					snapshot={snapshot}
+					trades={trades}
+					you={you}
+				/>
+			);
+		case "stats":
+			return (
+				<StatsView
+					achievements={
+						<AchievementsView
+							authenticated={authenticated}
+							inventory={inventory}
+							showcase={
+								<MyShowcase
+									authenticated={authenticated}
+									inventory={inventory}
+									snapshot={snapshot}
+								/>
+							}
+							snapshot={snapshot}
+							steamId={steamId}
+						/>
+					}
+					classes={<MyClassesAndWeapons authenticated={authenticated} />}
+					records={records(TAB_ROUTES.records)}
+					snapshot={snapshot}
+				/>
+			);
+		case "records":
+			return records(recordsLocation);
+		case "contracts":
+			return (
+				<ContractsView authenticated={authenticated} snapshot={snapshot} />
+			);
+		case "shop":
+			return <StoreView {...store} />;
+		default:
+			return null;
+	}
+}

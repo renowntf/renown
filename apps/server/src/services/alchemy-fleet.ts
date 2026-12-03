@@ -1,13 +1,53 @@
-import {
-	ApiError,
-	type GameServer,
-	type ServerStatus,
-} from "@amajorai/gamecloud";
-import type { PlaylistId } from "@renown/game-data";
-import { isPlaylistId } from "@renown/game-data";
+import { ApiError, type GameServer } from "@amajorai/gamecloud";
+import type {
+	FleetUsage,
+	PingLimitMember,
+	PlaylistId,
+} from "@renown/game-data";
 
 import { SEAT_FRESH_MS } from "../matchmaking";
-import type { FleetStatus } from "./fleet";
+import { CapGuard } from "./alchemy-fleet-cap";
+import { PoolReads } from "./alchemy-fleet-reads";
+import {
+	type AlchemyClient,
+	type FleetAnswer,
+	type FleetPools,
+	type LiveServer,
+	reportsByServer,
+	UncertainWake,
+} from "./alchemy-fleet-reports";
+import {
+	BROKEN,
+	COMING_UP,
+	MAX_IDLE_MINUTES,
+	NOT_SERVING,
+	OFF,
+	pickWake,
+	secondsUntil,
+	type Seen,
+	SETTLE_MS,
+	SILENT_BENCH_MAX_MS,
+	SILENT_BENCH_MS,
+	sleepsAgain,
+	sooner,
+	STARTUP_BUDGET_MS,
+	type Wake,
+	WAKE_BUDGET_MS,
+	WAKE_GRACE_MS,
+	WAKE_RETRY_MS,
+} from "./alchemy-fleet-rules";
+export {
+	parseFleetPools,
+	reportsByServer,
+	reportsFrom,
+	UncertainWake,
+} from "./alchemy-fleet-reports";
+export type {
+	AlchemyClient,
+	FleetAnswer,
+	FleetPools,
+	LiveServer,
+} from "./alchemy-fleet-reports";
 
 // Game servers on Alchemy Game Cloud, woken when players queue. Each playlist
 // has a fixed pool of servers that are set up once (TF2, the Renown plugin and
@@ -24,303 +64,22 @@ import type { FleetStatus } from "./fleet";
 // - a server that never reports is left asleep for an hour, then two, then
 //   four, up to a day;
 // - a server that would not go back to sleep by itself within an hour is
-//   never woken.
-
-/** The part of the Alchemy SDK client the fleet uses. */
-export type AlchemyClient = {
-	servers: {
-		get(id: string): Promise<GameServer>;
-		wake(id: string): Promise<unknown>;
-	};
-};
-
-export type FleetPools = ReadonlyMap<PlaylistId, readonly string[]>;
-
-/** A game server that reports to Renown right now. */
-export type LiveServer = {
-	connectAddress: string | null;
-	serverId: string;
-	/** When the report came in. A report without it counts as current. */
-	syncedAt?: Date;
-};
-
-/**
- * A wake that got no clear answer: Alchemy failed half way or did not answer.
- * The server may be coming up and billed all the same, so the queue counts it
- * against the start limits.
- */
-export class UncertainWake extends Error {
-	constructor(cause: unknown) {
-		super("The wake got no clear answer", { cause });
-		this.name = "UncertainWake";
-	}
-}
-
-export type FleetAnswer = {
-	/**
-	 * Renown ids of servers that reported a moment ago but sleep by now. Their
-	 * last report is stale: nobody can join them.
-	 */
-	asleep: readonly string[];
-	status: FleetStatus;
-	/** Things an operator should fix. Each one is reported once. */
-	warnings: readonly string[];
-	/** True when this call sent a wake to Alchemy. */
-	woke: boolean;
-};
-
-/**
- * Reads `RENOWN_FLEET_SERVERS` (`missions=id,id;expeditions=id`: the Alchemy
- * server ids of each playlist). A server id counts for the first playlist that
- * names it: one server cannot run two playlists.
- */
-export function parseFleetPools(raw: string | undefined): {
-	pools: FleetPools;
-	problems: readonly string[];
-} {
-	const pools = new Map<PlaylistId, string[]>();
-	const problems: string[] = [];
-	const taken = new Set<string>();
-	for (const part of (raw ?? "").split(";")) {
-		const [name = "", list = ""] = part.trim().split("=");
-		if (!name) {
-			continue;
-		}
-		if (!isPlaylistId(name)) {
-			problems.push(`RENOWN_FLEET_SERVERS names an unknown playlist: ${name}`);
-			continue;
-		}
-		const ids = pools.get(name) ?? [];
-		for (const id of list.split(",").map((entry) => entry.trim())) {
-			if (!id) {
-				continue;
-			}
-			if (taken.has(id)) {
-				problems.push(`RENOWN_FLEET_SERVERS lists server ${id} twice`);
-				continue;
-			}
-			taken.add(id);
-			ids.push(id);
-		}
-		if (ids.length > 0) {
-			pools.set(name, ids);
-		}
-	}
-	return { pools, problems };
-}
-
-function splitAddress(address: string): { host: string; port: string | null } {
-	const text = address.trim().toLowerCase();
-	if (text.startsWith("[")) {
-		const end = text.indexOf("]");
-		return {
-			host: text.slice(1, end),
-			port: text.slice(end + 2) || null,
-		};
-	}
-	const colon = text.lastIndexOf(":");
-	// More than one colon without brackets is a bare IPv6 address.
-	if (colon > 0 && text.indexOf(":") === colon) {
-		return { host: text.slice(0, colon), port: text.slice(colon + 1) || null };
-	}
-	return { host: text, port: null };
-}
-
-/** The Renown server id is the name or slug of the Alchemy server. */
-function sameName(live: LiveServer, server: GameServer): boolean {
-	const id = live.serverId.toLowerCase();
-	return id === server.slug?.toLowerCase() || id === server.name?.toLowerCase();
-}
-
-/**
- * The address the game reports is the one Alchemy gave the server. Host and
- * port must both match: several game servers can share one machine.
- */
-function sameAddress(live: LiveServer, server: GameServer): boolean {
-	if (!(live.connectAddress && server.connectAddress)) {
-		return false;
-	}
-	const theirs = splitAddress(live.connectAddress);
-	const ours = splitAddress(server.connectAddress);
-	if (!(theirs.port && theirs.port === ours.port)) {
-		return false;
-	}
-	const hosts = new Set<string>();
-	for (const host of [
-		server.ipv4,
-		server.ipv6,
-		server.hostname,
-		server.platformHostname,
-		ours.host,
-	]) {
-		if (host) {
-			hosts.add(host.toLowerCase());
-		}
-	}
-	return hosts.has(theirs.host);
-}
-
-/**
- * Whether a report to Renown comes from an Alchemy server. The two are tied
- * by name (the Renown server id is the name or slug of the Alchemy server) or
- * by address (the address the game reports is the one Alchemy gave it).
- */
-export function reportsFrom(live: LiveServer, server: GameServer): boolean {
-	return sameName(live, server) || sameAddress(live, server);
-}
-
-/**
- * The reports of each server of a pool, by Alchemy server id. A report counts
- * for one server only, and a name outranks an address: a report named after
- * one server is never taken for another on the same machine.
- */
-export function reportsByServer(
-	live: readonly LiveServer[],
-	servers: readonly GameServer[]
-): ReadonlyMap<string, readonly LiveServer[]> {
-	const reports = new Map<string, LiveServer[]>();
-	for (const entry of live) {
-		const owner =
-			servers.find((server) => sameName(entry, server)) ??
-			servers.find((server) => sameAddress(entry, server));
-		if (owner) {
-			reports.set(owner.id, [...(reports.get(owner.id) ?? []), entry]);
-		}
-	}
-	return reports;
-}
-
-/** A server in one of these states is on its way up. */
-const COMING_UP: ReadonlySet<ServerStatus> = new Set([
-	"queued",
-	"provisioning",
-	"installing",
-	"waking",
-]);
-
-/** A server in one of these states needs a person. It is left alone. */
-const BROKEN: ReadonlySet<ServerStatus> = new Set([
-	"pending_payment",
-	"unreachable",
-	"suspended",
-	"deleting",
-	"deleted",
-	"error",
-]);
-
-/** In these states the game is not running, whatever it reported last. */
-const NOT_SERVING: ReadonlySet<ServerStatus> = new Set([
-	"hibernating",
-	"hibernated",
-	"waking",
-]);
-
-/** The usual time from a wake to the first report. Only for the estimate. */
-const WAKE_BUDGET_MS = 150_000;
-/**
- * The usual time from Alchemy reporting a woken server as active to the game
- * reporting to Renown: it still has to load a map. Only for the estimate.
- */
-const SETTLE_MS = 90_000;
-/**
- * A server on its way up gets this long, from the first time it is seen, to
- * report to Renown. Until then it counts as starting, so no second server is
- * woken for the same players.
- */
-const STARTUP_BUDGET_MS = 600_000;
-/**
- * A server that came up and never reported is not woken again for this long.
- * The time doubles with every silent start in a row, up to a day.
- */
-const SILENT_BENCH_MS = 3_600_000;
-const SILENT_BENCH_MAX_MS = 86_400_000;
-/**
- * A server is woken only when it goes back to sleep by itself after at most
- * this many empty minutes.
- */
-const MAX_IDLE_MINUTES = 60;
-/** A wake Alchemy does not show yet is not sent again for this long. */
-const WAKE_GRACE_MS = 30_000;
-/** A server whose wake Alchemy refused is not asked again for this long. */
-const WAKE_RETRY_MS = 60_000;
-
-/** How long one read of a pool is reused. */
-const READ_TTL_MS = 10_000;
-/** While a server comes up the queue wants fresher answers. */
-const READ_TTL_MOVING_MS = 4000;
-/** A failed read is not repeated for this long, so the queue stays fast. */
-const READ_TTL_FAILED_MS = 15_000;
-
-type Pool = {
-	/**
-	 * Servers Alchemy did not answer for, with a short reason. `gone` says
-	 * Alchemy answered clearly that the key has no such server.
-	 */
-	failed: readonly { gone: boolean; id: string; reason: string }[];
-	servers: readonly GameServer[];
-};
-
-type PoolRead = {
-	at: number;
-	pool: Promise<Pool>;
-	ttlMs: number;
-};
-
-type Wake = {
-	/** When Alchemy first reported the server as active after the wake. */
-	activeAt?: number;
-	requestedAt: number;
-};
-
-type Seen =
-	| { etaSeconds: number | null; is: "coming-up" }
-	| { is: "asleep" | "broken" | "going-down" | "up" };
-
-const OFF: FleetStatus = { etaSeconds: null, state: "off" };
-
-function secondsUntil(time: number, now: number): number | null {
-	return time > now ? Math.ceil((time - now) / 1000) : null;
-}
-
-/** The earlier of two estimates; an unknown one loses to a known one. */
-function sooner(a: number | null, b: number | null): number | null {
-	if (a === null) {
-		return b;
-	}
-	return b === null ? a : Math.min(a, b);
-}
-
-/** Why a read failed, in a few words and without anything secret. */
-function reasonOf(error: unknown): string {
-	if (error instanceof ApiError) {
-		return `${error.status} ${error.code}`;
-	}
-	return error instanceof Error ? error.name : "no answer";
-}
-
-/** Alchemy said clearly that this key has no such server. */
-function isGone(error: unknown): boolean {
-	return (
-		error instanceof ApiError && (error.status === 403 || error.status === 404)
-	);
-}
-
-/** Whether a server goes back to sleep by itself soon enough to be woken. */
-function sleepsAgain(server: GameServer): boolean {
-	const idle = server.autoHibernate;
-	return idle?.enabled === true && idle.idleMinutes <= MAX_IDLE_MINUTES;
-}
+//   never woken;
+// - no server is woken while the hard cap of servers running at once is
+//   reached (Admin sets it; alchemy-fleet-cap.ts).
 
 export class AlchemyFleet {
 	/** Servers that came up and never reported, with the time they may be woken again. */
 	readonly #benched = new Map<string, number>();
+	/** The hard cap on servers running at once, across every pool. */
+	readonly #cap: CapGuard;
 	readonly #client: AlchemyClient;
 	/** Playlists whose last wake failed, with the time the next one may be sent. */
 	readonly #holdOff = new Map<PlaylistId, number>();
 	/** Servers on their way up, with the time they were first seen so. */
 	readonly #pending = new Map<string, number>();
 	readonly #pools: FleetPools;
-	readonly #reads = new Map<PlaylistId, PoolRead>();
+	readonly #reader: PoolReads;
 	/** Servers whose wake was refused, with the time they may be asked again. */
 	readonly #refused = new Map<string, number>();
 	/**
@@ -335,44 +94,70 @@ export class AlchemyFleet {
 	readonly #wakes = new Map<string, Wake>();
 	readonly #warned = new Set<string>();
 
-	constructor(client: AlchemyClient, pools: FleetPools) {
+	constructor(
+		client: AlchemyClient,
+		pools: FleetPools,
+		/** Servers kept awake around the clock (RENOWN_EXPEDITION_ALWAYS_ON). */
+		private readonly alwaysOn: ReadonlySet<string> = new Set()
+	) {
 		this.#client = client;
 		this.#pools = pools;
+		this.#reader = new PoolReads(
+			client,
+			(id) => this.#wakes.has(id) || this.#pending.has(id)
+		);
+		this.#cap = new CapGuard(pools, this.#reader, this.#wakes);
 	}
 
-	/** What the pool of a playlist is doing. It wakes nothing. */
+	/**
+	 * What the pool of a playlist is doing. It wakes nothing. `cap` is the
+	 * most servers that may run at once across every pool.
+	 */
 	status(
 		playlistId: PlaylistId,
 		now: number,
-		live: readonly LiveServer[]
+		live: readonly LiveServer[],
+		cap = Number.POSITIVE_INFINITY
 	): Promise<FleetAnswer> {
-		return this.#look(playlistId, now, live, false);
+		return this.#look(playlistId, now, live, false, [], cap);
+	}
+
+	/** The servers that run or start now, by pool, for the admin page. */
+	usage(now: number): Promise<Omit<FleetUsage, "provider">> {
+		return this.#cap.usage(now);
 	}
 
 	/**
 	 * Wakes one sleeping server of the playlist, unless one is on its way up
 	 * already. Calling it again while a server starts changes nothing. `live`
 	 * are the servers of the playlist that report to Renown right now.
+	 * `members` are the players it is for: only a server in a region within
+	 * all their ping limits is woken (pickWake). Nothing is woken while `cap`
+	 * servers or more run or start across every pool.
 	 */
 	start(
 		playlistId: PlaylistId,
 		now: number,
-		live: readonly LiveServer[]
+		live: readonly LiveServer[],
+		members: readonly PingLimitMember[] = [],
+		cap = Number.POSITIVE_INFINITY
 	): Promise<FleetAnswer> {
-		return this.#look(playlistId, now, live, true);
+		return this.#look(playlistId, now, live, true, members, cap);
 	}
 
 	async #look(
 		playlistId: PlaylistId,
 		now: number,
 		live: readonly LiveServer[],
-		start: boolean
+		start: boolean,
+		members: readonly PingLimitMember[],
+		cap: number
 	): Promise<FleetAnswer> {
 		const ids = this.#pools.get(playlistId);
 		if (!ids || ids.length === 0) {
 			return { asleep: [], status: OFF, warnings: [], woke: false };
 		}
-		const pool = await this.#read(playlistId, ids, now);
+		const pool = await this.#reader.read(playlistId, ids, now);
 		const warnings: string[] = [];
 		const unread = new Map(
 			pool.failed.map((entry) => [entry.id, entry.reason])
@@ -445,8 +230,12 @@ export class AlchemyFleet {
 			};
 		}
 		const canWake = wakeable.length > 0 && !unsure;
-		if (!start) {
-			const state = canWake || goingDown ? "idle" : "busy";
+		const wakes = start || ids.some((id) => this.alwaysOn.has(id));
+		// Nothing is woken while the cap is reached (alchemy-fleet-cap.ts).
+		const full =
+			(canWake || goingDown) && (await this.#full(now, cap, warnings));
+		if (!wakes) {
+			const state = (canWake || goingDown) && !full ? "idle" : "busy";
 			return {
 				asleep,
 				status: { etaSeconds: null, state },
@@ -455,9 +244,14 @@ export class AlchemyFleet {
 			};
 		}
 		const heldOff = (this.#holdOff.get(playlistId) ?? 0) > now;
-		const next = heldOff || unsure ? undefined : wakeable[0];
-		if (next) {
-			await this.#wake(playlistId, next.id, now);
+		// No server in a region within everyone's ping limit: the queue
+		// keeps searching.
+		const next =
+			full || heldOff || unsure ? undefined : pickWake(wakeable, members);
+		if (
+			next &&
+			(await this.#wakeUnderCap(playlistId, next.id, now, cap, warnings))
+		) {
 			return {
 				asleep,
 				status: {
@@ -471,7 +265,10 @@ export class AlchemyFleet {
 		// A server on its way to sleep is woken on a later pass, once it sleeps.
 		return {
 			asleep,
-			status: { etaSeconds: null, state: goingDown ? "starting" : "busy" },
+			status: {
+				etaSeconds: null,
+				state: goingDown && !full ? "starting" : "busy",
+			},
 			warnings,
 			woke: false,
 		};
@@ -530,7 +327,7 @@ export class AlchemyFleet {
 			this.#warnOnce(
 				warnings,
 				`${id}:awake-forever`,
-				sleepsAgain(server)
+				sleepsAgain(server) || this.alwaysOn.has(id)
 					? null
 					: `Alchemy server ${server.name} does not sleep within ${MAX_IDLE_MINUTES} minutes of being empty. Turn on auto-hibernate with at most ${MAX_IDLE_MINUTES} idle minutes, or it is billed around the clock.`
 			);
@@ -622,7 +419,7 @@ export class AlchemyFleet {
 
 	/** Whether a sleeping server may be woken now. */
 	#mayWake(server: GameServer, now: number, warnings: string[]): boolean {
-		const sleeps = sleepsAgain(server);
+		const sleeps = sleepsAgain(server) || this.alwaysOn.has(server.id);
 		this.#warnOnce(
 			warnings,
 			`${server.id}:never-sleeps`,
@@ -643,7 +440,7 @@ export class AlchemyFleet {
 	 * whether this one is coming up. The pool is read again on the next pass.
 	 */
 	async #wake(playlistId: PlaylistId, id: string, now: number): Promise<void> {
-		this.#reads.delete(playlistId);
+		this.#reader.forget(playlistId);
 		this.#settled.delete(id);
 		try {
 			await this.#client.servers.wake(id);
@@ -663,62 +460,26 @@ export class AlchemyFleet {
 		this.#wakes.set(id, { requestedAt: now });
 	}
 
-	/**
-	 * The servers of a pool, read at most once per time window. A server that
-	 * cannot be read is left out. The read fails only when none can be read.
-	 */
-	#read(
+	/** Whether `cap` servers or more run or start now, across every pool. */
+	async #full(now: number, cap: number, warnings: string[]): Promise<boolean> {
+		const warning = await this.#cap.check(now, cap);
+		this.#warnOnce(warnings, "fleet:cap", warning);
+		return warning !== null;
+	}
+
+	/** Wakes a server unless the cap is reached. True when it was woken. */
+	async #wakeUnderCap(
 		playlistId: PlaylistId,
-		ids: readonly string[],
-		now: number
-	): Promise<Pool> {
-		const cached = this.#reads.get(playlistId);
-		if (cached && now - cached.at < cached.ttlMs) {
-			return cached.pool;
-		}
-		const read: PoolRead = {
-			at: now,
-			pool: Promise.allSettled(
-				ids.map((id) => this.#client.servers.get(id))
-			).then((results) => {
-				const servers: GameServer[] = [];
-				const failed: { gone: boolean; id: string; reason: string }[] = [];
-				for (const [index, result] of results.entries()) {
-					if (result.status === "fulfilled") {
-						servers.push(result.value);
-					} else {
-						failed.push({
-							gone: isGone(result.reason),
-							id: ids[index] ?? "",
-							reason: reasonOf(result.reason),
-						});
-					}
-				}
-				const [first] = results;
-				if (servers.length === 0 && first?.status === "rejected") {
-					throw first.reason;
-				}
-				return { failed, servers };
-			}),
-			ttlMs: READ_TTL_MOVING_MS,
-		};
-		read.pool.then(
-			({ servers }) => {
-				const moving = servers.some(
-					(server) =>
-						COMING_UP.has(server.status) ||
-						server.status === "hibernating" ||
-						this.#wakes.has(server.id) ||
-						this.#pending.has(server.id)
-				);
-				read.ttlMs = moving ? READ_TTL_MOVING_MS : READ_TTL_MS;
-			},
-			() => {
-				read.ttlMs = READ_TTL_FAILED_MS;
-			}
+		id: string,
+		now: number,
+		cap: number,
+		warnings: string[]
+	): Promise<boolean> {
+		const warning = await this.#cap.wakeUnder(now, cap, () =>
+			this.#wake(playlistId, id, now)
 		);
-		this.#reads.set(playlistId, read);
-		return read.pool;
+		this.#warnOnce(warnings, "fleet:cap", warning);
+		return warning === null;
 	}
 
 	#warnOnce(warnings: string[], key: string, message: string | null): void {

@@ -1,0 +1,198 @@
+import {
+	BIRTHDAY_CHANGE_DAYS,
+	type Birthday,
+	isBirthdayWeek,
+} from "@renown/game-data";
+import { Effect } from "effect";
+import type { Db } from "mongodb";
+
+import { insertOnce } from "./lib/mongo-once";
+import { Database } from "./services/database";
+import {
+	BIRTHDAY_CAKE,
+	type BirthdayRefusal,
+	BIRTHDAYS,
+	type BirthdaySettings,
+	type BirthdaySyncNews,
+	DAY,
+	readStored,
+	REWARD_GRANTS,
+	type StoredBirthday,
+	tfPartyOn,
+	validDate,
+	XP_GRANTS,
+} from "./birthday-records";
+import { claimXpGrants, strikePartyGifts } from "./birthday-gifts";
+export {
+	BIRTHDAY_CAKE,
+	BIRTHDAYS,
+	readBirthdayStatus,
+	REWARD_GRANTS,
+	tfPartyOn,
+	XP_GRANT_NEWS_MAX,
+	XP_GRANTS,
+} from "./birthday-records";
+export type {
+	BirthdayRefusal,
+	BirthdaySettings,
+	BirthdaySyncNews,
+	FriendNamer,
+	StoredBirthday,
+	StoredRewardGrant,
+	StoredXpGrant,
+	XpGrantNews,
+} from "./birthday-records";
+export { openBirthdayCrate, sendCakeSlice } from "./birthday-gifts";
+
+// Birthdays: the merc's own day and Team Fortress's. The rules are in
+// `@renown/game-data` (birthdays.ts), shared with the site.
+//
+// - `renown_birthdays` keeps one document per merc (keyed by Steam id): the
+//   month and day (never the year), whether it is public, when it was set,
+//   how many crates were opened and this year's boost.
+// - `renown_birthday_cake` keeps one slice per friend and birthday, keyed
+//   to:year:from, so a friend can send one slice a birthday.
+// - `renown_xp_grants` is XP the API owes a merc: cake slices, the giver's
+//   thanks, a whole cake. The first game server that syncs the merc claims
+//   each grant once and pays it (see routes/game-server.ts).
+// - `renown_reward_grants` is what the merc now owns from a gift: a keepsake
+//   (once, keyed steamId:itemId) or refined metal (keyed by its source and
+//   year). The cosmetics locker and the metal balance read it.
+//
+// Every gift is earned, never sold, and none touches combat.
+
+/**
+ * Sets the merc's birthday. The date can change once a year; showing or
+ * hiding it can change any time.
+ */
+export async function saveBirthday(
+	db: Db,
+	merc: { accountId: string; name: string; steamId: string },
+	input: { birthday: Birthday; show: boolean },
+	now: Date
+): Promise<BirthdayRefusal | null> {
+	const collection = db.collection<StoredBirthday>(BIRTHDAYS);
+	const stored = await readStored(db, merc.steamId);
+	if (stored) {
+		const same =
+			stored.birthday.month === input.birthday.month &&
+			stored.birthday.day === input.birthday.day;
+		if (same) {
+			await collection.updateOne(
+				{ _id: merc.steamId },
+				{ $set: { name: merc.name, show: input.show } }
+			);
+			return null;
+		}
+		if (stored.setAt.getTime() + BIRTHDAY_CHANGE_DAYS * DAY > now.getTime()) {
+			return {
+				error: "A birthday can be changed once a year",
+				status: 409,
+			};
+		}
+		// Only if nobody changed it in the meantime.
+		const changed = await collection.updateOne(
+			{ _id: merc.steamId, setAt: stored.setAt },
+			{
+				$set: {
+					accountId: merc.accountId,
+					birthday: input.birthday,
+					name: merc.name,
+					setAt: now,
+					show: input.show,
+				},
+			}
+		);
+		return changed.matchedCount === 1
+			? null
+			: { error: "A birthday can be changed once a year", status: 409 };
+	}
+	const created = await insertOnce(collection, merc.steamId, {
+		accountId: merc.accountId,
+		birthday: input.birthday,
+		boostUntil: null,
+		celebrated: 0,
+		name: merc.name,
+		openedAt: null,
+		openedYear: null,
+		setAt: now,
+		show: input.show,
+	});
+	return created
+		? null
+		: { error: "A birthday can be changed once a year", status: 409 };
+}
+
+/** The birthday part of a sync answer. */
+export async function birthdaySyncNews(
+	db: Db,
+	merc: { playedMission: boolean; serverId: string; steamId: string },
+	settings: BirthdaySettings,
+	now: Date
+): Promise<BirthdaySyncNews> {
+	// Grants already owed are paid even with birthdays switched off: the merc
+	// earned them.
+	const grants = await claimXpGrants(db, merc, now);
+	if (!settings.enabled) {
+		return { boostUntil: 0, grants, partyGifts: [], week: false };
+	}
+	const stored = await readStored(db, merc.steamId);
+	const boost = validDate(stored?.boostUntil);
+	const partyGifts =
+		merc.playedMission && tfPartyOn(settings, now)
+			? await strikePartyGifts(db, merc.steamId, now)
+			: [];
+	return {
+		boostUntil:
+			boost && boost.getTime() > now.getTime()
+				? Math.floor(boost.getTime() / 1000)
+				: 0,
+		grants,
+		partyGifts,
+		// The game server tells everybody, so only a shown birthday counts.
+		week: stored?.show === true && isBirthdayWeek(stored.birthday, now),
+	};
+}
+
+/**
+ * What the public player answer says about a birthday: the date and the
+ * week, only when the merc chose to show it. Otherwise nothing, not even
+ * the week, which would give the date away.
+ */
+export async function readPublicBirthday(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<{ birthday: Birthday | null; birthdayToday: boolean }> {
+	const stored = await readStored(db, steamId);
+	if (!stored?.show) {
+		return { birthday: null, birthdayToday: false };
+	}
+	return {
+		birthday: stored.birthday,
+		birthdayToday: isBirthdayWeek(stored.birthday, now),
+	};
+}
+
+/** Indexes for the birthday reads, created in the background at start. */
+export const ensureBirthdayIndexes = Effect.gen(function* () {
+	const database = yield* Database;
+	yield* database
+		.run(async (db) => {
+			await db
+				.collection(BIRTHDAY_CAKE)
+				.createIndex({ toSteamId: 1, year: 1, at: 1 });
+			await db.collection(BIRTHDAY_CAKE).createIndex({ fromSteamId: 1, at: 1 });
+			await db
+				.collection(XP_GRANTS)
+				.createIndex({ steamId: 1, paidAt: 1, createdAt: 1 });
+			await db.collection(REWARD_GRANTS).createIndex({ steamId: 1 });
+			return "";
+		})
+		.pipe(
+			Effect.tapError(() =>
+				Effect.logWarning("Renown could not create the birthday indexes")
+			),
+			Effect.orElseSucceed(() => "")
+		);
+});

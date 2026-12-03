@@ -1,0 +1,27 @@
+/* ---------- Nothing matches ---------- */
+
+.jb-none {
+	display: grid;
+	gap: 14px;
+	justify-items: center;
+}
+
+.jb-none .rn-empty {
+	width: 100%;
+}
+
+/* ---------- A site on the map another playlist runs on ---------- */
+
+.fm__sites .fm-quiet--go {
+	padding: 0;
+	font: inherit;
+	pointer-events: auto;
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+.fm-quiet--go:hover .fm-quiet__name {
+	color: #fff3e2;
+	background: var(--rn-red);
+}

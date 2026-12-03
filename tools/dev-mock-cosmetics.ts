@@ -1,0 +1,146 @@
+// Cosmetics in the mock API (see dev-mock-api.ts and the design in
+// apps/fumadocs/content/docs/cosmetics.mdx). EXAMPLE DATA ONLY: the catalog,
+// the example merc's metal and items, and every other merc's look are made up
+// for previews. Nothing of it may reach the app; the real catalog and answers
+// come from Engineering's API.
+//
+//   GET  /api/renown/cosmetics                   the catalog, every item in the doc,
+//                                                and the taunts (dev-mock-taunts.ts)
+//   GET  /api/renown/cosmetics/me                the example merc (MOCK_SIGNED_IN=1):
+//                                                about 14 Refined, a mix of items,
+//                                                a full loadout on
+//   POST /api/renown/cosmetics/buy    { itemId } spends metal, kept in memory
+//   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
+//   GET  /api/renown/cosmetics/player/:steamId   a merc's look (varied per merc)
+//   GET  /api/renown/cosmetics/players?ids=a,b   PROPOSAL, many looks at once:
+//                                                { players: { [steamId]: equipped } }
+//
+//   MOCK_COSMETICS=closed   answer 404, as an API from before cosmetics does
+//
+// Pictures: the backpack icons in apps/web/public/assets/renown/cosmetics
+// (hats/, paints/, noisemakers/, manifest.json). A missing file is fine: the
+// card leaves the hat off rather than showing a broken image.
+//
+// Money rule: metal only (in Scrap: 3 Scrap = 1 Reclaimed, 9 = 1 Refined),
+// never dollars, and nothing here changes combat.
+//
+// The parts: dev-mock-cosmetics-source.ts (prices), -wearables.ts and
+// -card.ts (the items), -catalog.ts (all of them) and -looks.ts (who wears
+// what).
+
+import { isCosmeticSlot } from "../apps/web/src/components/cosmetics/types";
+import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
+import {
+	CATALOG_BY_ID,
+	catalogOfKind,
+	MOCK_CATALOG,
+} from "./dev-mock-cosmetics-catalog";
+import { lookOf, me, meAnswer } from "./dev-mock-cosmetics-looks";
+import { MOCK_TAUNTS, MOCK_TAUNTS_BY_ID } from "./dev-mock-taunts";
+
+export { MOCK_CATALOG } from "./dev-mock-cosmetics-catalog";
+export { STRANGE_RANKS } from "./dev-mock-cosmetics-wearables";
+
+const mode = process.env.MOCK_COSMETICS ?? "open";
+
+function buy(itemId: unknown): MockAnswer {
+	// A card item, or a taunt (dev-mock-taunts.ts).
+	const item =
+		typeof itemId === "string"
+			? (CATALOG_BY_ID.get(itemId) ?? MOCK_TAUNTS_BY_ID.get(itemId))
+			: undefined;
+	if (!item) {
+		return refuse("No such item", 404);
+	}
+	if (me.owned.includes(item.id)) {
+		return refuse("Already in your backpack", 409);
+	}
+	if (item.source.kind === "earned") {
+		return refuse("Earned in play, never sold", 403);
+	}
+	const price = item.source.kind === "metal" ? item.source.scrap : 0;
+	if (price > me.metalScrap) {
+		return refuse("Not enough metal", 409);
+	}
+	me.metalScrap -= price;
+	me.owned.push(item.id);
+	return ok(meAnswer());
+}
+
+function equip(kind: unknown, itemId: unknown): MockAnswer {
+	// Only a kind with an equip slot can be equipped (not an Australium).
+	const slot =
+		isCosmeticSlot(kind) && catalogOfKind(kind).length > 0 ? kind : null;
+	if (!slot) {
+		return refuse("No such slot", 400);
+	}
+	if (itemId === null || itemId === undefined || itemId === "") {
+		const equipped = { ...me.equipped };
+		delete equipped[slot];
+		me.equipped = equipped;
+		return ok(meAnswer());
+	}
+	const item =
+		typeof itemId === "string" ? CATALOG_BY_ID.get(itemId) : undefined;
+	if (!item) {
+		return refuse("No such item", 404);
+	}
+	if (item.kind !== slot) {
+		return refuse("That item does not go in this slot", 400);
+	}
+	if (!me.owned.includes(item.id) && item.source.kind !== "free") {
+		return refuse("Not in your backpack", 403);
+	}
+	me.equipped = { ...me.equipped, [slot]: item.id };
+	return ok(meAnswer());
+}
+
+/** Answers a cosmetics request, or null when the path is another one. */
+export async function handleMockCosmetics(
+	request: Request,
+	signedIn: boolean
+): Promise<MockAnswer | null> {
+	const { pathname, searchParams } = new URL(request.url);
+	if (!pathname.startsWith("/api/renown/cosmetics")) {
+		return null;
+	}
+	if (mode === "closed") {
+		return refuse("Not in the mock API", 404);
+	}
+	const path = pathname.slice("/api/renown/cosmetics".length);
+	if (path === "" || path === "/") {
+		return ok({ items: [...MOCK_CATALOG, ...MOCK_TAUNTS] });
+	}
+	if (path === "/me") {
+		return signedIn ? ok(meAnswer()) : refuse("Authentication required", 401);
+	}
+	if (path === "/buy" && request.method === "POST") {
+		if (!signedIn) {
+			return refuse("Authentication required", 401);
+		}
+		return buy((await readJsonBody(request)).itemId);
+	}
+	if (path === "/equip" && request.method === "PUT") {
+		if (!signedIn) {
+			return refuse("Authentication required", 401);
+		}
+		const body = await readJsonBody(request);
+		return equip(body.kind, body.itemId);
+	}
+	const player = path.match(/^\/player\/([^/]+)$/);
+	if (player) {
+		const steamId = decodeURIComponent(player[1] ?? "");
+		return ok({ equipped: lookOf(steamId), steamId });
+	}
+	if (path === "/players") {
+		const ids = (searchParams.get("ids") ?? "")
+			.split(",")
+			.map((id) => id.trim())
+			.filter(Boolean)
+			.slice(0, 200);
+		return ok({
+			players: Object.fromEntries(ids.map((id) => [id, lookOf(id)])),
+		});
+	}
+	return refuse("Not in the mock API", 404);
+}

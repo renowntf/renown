@@ -35,13 +35,17 @@ void AddPlayerXp(int client, int credits)
     // credits, next to the 2x bank and Credit Surge, so stacked boosts add up
     // instead of multiplying each other.
     int playlistBonus = GetRenownPlaylistXpBonus(credits);
-    int earned = SaturatingAdd(SaturatingAdd(SaturatingAdd(credits, boosted), eventBonus), playlistBonus);
+    // The birthday boost (birthdays.inc) is one more bonus on the raw credits.
+    int birthdayBonus = GetRenownBirthdayBonus(client, credits);
+    // So is the daily duty double XP (daily_duty.inc), never with the birthday one.
+    int dutyBonus = GetRenownDutyBonus(client, credits);
+    int earned = SaturatingAdd(SaturatingAdd(SaturatingAdd(SaturatingAdd(SaturatingAdd(credits, boosted), eventBonus), playlistBonus), birthdayBonus), dutyBonus);
     if (earned < 0)
     {
         earned = 0;
     }
     GrantRenownXp(client, earned);
-    QueueRenownXpNotice(client, earned, boosted, eventBonus, playlistBonus);
+    QueueRenownXpNotice(client, earned, boosted, eventBonus, playlistBonus, birthdayBonus, dutyBonus);
 }
 
 // Adds XP that is already final to the career and the season, with the
@@ -53,17 +57,19 @@ void GrantRenownXp(int client, int earned)
     {
         return;
     }
+    RenownTrace("xp", "client=%d earned=%d", client, earned);
     int careerRankBefore = GetCareerRank(client);
     int seasonLevelBefore = GetSeasonLevel(client);
     AddCookieInt(client, g_CookieCareerXp, earned);
-    int seasonXpCap = GetCasualXpRequiredForLevel(100);
-    int seasonXp = GetCookieInt(client, g_CookieSeasonXp);
-    int nextSeasonXp = SaturatingAdd(seasonXp, earned);
-    if (nextSeasonXp > seasonXpCap)
-    {
-        nextSeasonXp = seasonXpCap;
-    }
+    // Season XP stays capped at level 100 (the API checks it against the
+    // Casual curve); the part past the cap is kept as overtime (levels.inc).
+    int seasonOvertime = 0;
+    int nextSeasonXp = SplitRenownSeasonXp(GetCookieInt(client, g_CookieSeasonXp), earned, GetCasualXpRequiredForLevel(100), seasonOvertime);
     SetCookieInt(client, g_CookieSeasonXp, nextSeasonXp);
+    AddRenownSeasonOvertimeXp(client, seasonOvertime);
+    // Class XP is added here only: every XP passes here once (AddPlayerXp
+    // calls this), so adding it there too would count it twice.
+    AddRenownClassXp(client, earned);
     int careerLevelsGained = GetCareerRank(client) - careerRankBefore;
     int seasonLevelsGained = GetSeasonLevel(client) - seasonLevelBefore;
     int shardReward = SaturatingAdd(careerLevelsGained * 5, seasonLevelsGained * 10);
@@ -102,6 +108,8 @@ int g_RenownXpNoticeEarned[MAXPLAYERS + 1];
 int g_RenownXpNoticeBoosted[MAXPLAYERS + 1];
 int g_RenownXpNoticeEvent[MAXPLAYERS + 1];
 int g_RenownXpNoticePlaylist[MAXPLAYERS + 1];
+int g_RenownXpNoticeBirthday[MAXPLAYERS + 1];
+int g_RenownXpNoticeDuty[MAXPLAYERS + 1];
 int g_RenownXpNoticeUserId[MAXPLAYERS + 1];
 float g_RenownXpNoticeShownAt[MAXPLAYERS + 1];
 
@@ -115,11 +123,13 @@ void ResetRenownXpNotice(int client)
     g_RenownXpNoticeBoosted[client] = 0;
     g_RenownXpNoticeEvent[client] = 0;
     g_RenownXpNoticePlaylist[client] = 0;
+    g_RenownXpNoticeBirthday[client] = 0;
+    g_RenownXpNoticeDuty[client] = 0;
     g_RenownXpNoticeUserId[client] = 0;
     g_RenownXpNoticeShownAt[client] = 0.0;
 }
 
-void QueueRenownXpNotice(int client, int earned, int boosted, int eventBonus, int playlistBonus)
+void QueueRenownXpNotice(int client, int earned, int boosted, int eventBonus, int playlistBonus, int birthdayBonus = 0, int dutyBonus = 0)
 {
     if (!IsRenownPlayer(client) || earned <= 0)
     {
@@ -129,6 +139,8 @@ void QueueRenownXpNotice(int client, int earned, int boosted, int eventBonus, in
     g_RenownXpNoticeBoosted[client] = SaturatingAdd(g_RenownXpNoticeBoosted[client], boosted);
     g_RenownXpNoticeEvent[client] = SaturatingAdd(g_RenownXpNoticeEvent[client], eventBonus);
     g_RenownXpNoticePlaylist[client] = SaturatingAdd(g_RenownXpNoticePlaylist[client], playlistBonus);
+    g_RenownXpNoticeBirthday[client] = SaturatingAdd(g_RenownXpNoticeBirthday[client], birthdayBonus);
+    g_RenownXpNoticeDuty[client] = SaturatingAdd(g_RenownXpNoticeDuty[client], dutyBonus);
     int userId = GetClientUserId(client);
     if (g_RenownXpNoticeUserId[client] == userId)
     {
@@ -168,10 +180,14 @@ void FlushRenownXpNotice(int client)
     int boosted = g_RenownXpNoticeBoosted[client];
     int eventBonus = g_RenownXpNoticeEvent[client];
     int playlistBonus = g_RenownXpNoticePlaylist[client];
+    int birthdayBonus = g_RenownXpNoticeBirthday[client];
+    int dutyBonus = g_RenownXpNoticeDuty[client];
     g_RenownXpNoticeEarned[client] = 0;
     g_RenownXpNoticeBoosted[client] = 0;
     g_RenownXpNoticeEvent[client] = 0;
     g_RenownXpNoticePlaylist[client] = 0;
+    g_RenownXpNoticeBirthday[client] = 0;
+    g_RenownXpNoticeDuty[client] = 0;
     if (!IsRenownPlayer(client) || earned <= 0)
     {
         return;
@@ -194,6 +210,16 @@ void FlushRenownXpNotice(int client)
         FormatEx(part, sizeof(part), "%s%d from the playlist", breakdown[0] != '\0' ? ", " : "", playlistBonus);
         StrCat(breakdown, sizeof(breakdown), part);
     }
+    if (birthdayBonus > 0)
+    {
+        FormatEx(part, sizeof(part), "%s%d from your Birthday Boost", breakdown[0] != '\0' ? ", " : "", birthdayBonus);
+        StrCat(breakdown, sizeof(breakdown), part);
+    }
+    if (dutyBonus > 0)
+    {
+        FormatEx(part, sizeof(part), "%s%d from daily duty", breakdown[0] != '\0' ? ", " : "", dutyBonus);
+        StrCat(breakdown, sizeof(breakdown), part);
+    }
     // In an Expedition the hint also says what the merc is carrying.
     char haul[96];
     if (FormatRenownHaulLine(client, haul, sizeof(haul)))
@@ -203,6 +229,16 @@ void FlushRenownXpNotice(int client)
             StrCat(breakdown, sizeof(breakdown), "\n");
         }
         StrCat(breakdown, sizeof(breakdown), haul);
+    }
+    // And how long the mercs still have for a Halloween boss.
+    char boss[96];
+    if (FormatRenownBossLine(boss, sizeof(boss)))
+    {
+        if (breakdown[0] != '\0')
+        {
+            StrCat(breakdown, sizeof(breakdown), "\n");
+        }
+        StrCat(breakdown, sizeof(breakdown), boss);
     }
     if (breakdown[0] != '\0')
     {
@@ -294,9 +330,12 @@ void TickRenownTimePlayed()
         if (IsRenownPlayer(client) && g_StateLoaded[client])
         {
             AddStat(client, Stat_TimePlayedSeconds, seconds);
-            if (g_Wave > g_Stats[client][Stat_BestWave])
+            // And to the class the merc is playing (levels.inc).
+            AddRenownClassSeconds(client, seconds);
+            int mercWave = GetRenownMercWave(client);
+            if (mercWave > g_Stats[client][Stat_BestWave])
             {
-                g_Stats[client][Stat_BestWave] = g_Wave;
+                g_Stats[client][Stat_BestWave] = mercWave;
             }
         }
     }

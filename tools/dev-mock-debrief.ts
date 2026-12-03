@@ -7,6 +7,7 @@
 
 import type { RunSession } from "../packages/game-data/src/index";
 import { DEFAULT_STATS } from "../packages/game-data/src/index";
+import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 
 const AVATAR = null;
 
@@ -95,7 +96,10 @@ const WIN = {
 					goalId: "cash",
 				},
 			],
+			// EXAMPLE DATA: the proposed damage and robots for the squad lineup.
+			damage: 48210,
 			playerId: "heavy",
+			robots: 212,
 			ribbon: "Most damage",
 			xp: {
 				completion: 1200,
@@ -132,7 +136,9 @@ const WIN = {
 					goalId: "cash",
 				},
 			],
+			damage: 6120,
 			playerId: "medic",
+			robots: 31,
 			ribbon: "Most healing",
 			xp: {
 				completion: 1200,
@@ -163,7 +169,9 @@ const WIN = {
 					goalId: "cash",
 				},
 			],
+			damage: 19340,
 			playerId: "scout",
+			robots: 118,
 			ribbon: "Most credits",
 			xp: {
 				completion: 1200,
@@ -200,7 +208,9 @@ const WIN = {
 					goalId: "cash",
 				},
 			],
+			damage: 27650,
 			playerId: "engie",
+			robots: 164,
 			ribbon: null,
 			xp: {
 				completion: 1200,
@@ -231,7 +241,9 @@ const WIN = {
 					goalId: "cash",
 				},
 			],
+			damage: 33480,
 			playerId: "demo",
+			robots: 171,
 			ribbon: null,
 			xp: {
 				completion: 1200,
@@ -274,7 +286,9 @@ const WIN = {
 					goalId: "cash",
 				},
 			],
+			damage: 39905,
 			playerId: "example-user",
+			robots: 189,
 			ribbon: "Tank buster",
 			xp: {
 				completion: 1200,
@@ -348,42 +362,40 @@ export function handleMockMatch(
 	pathname: string,
 	searchParams: URLSearchParams,
 	signedIn: boolean
-): { body: unknown; status: number } | null {
+): MockAnswer | null {
 	if (pathname !== "/api/renown/match") {
 		return null;
 	}
 	if (!signedIn) {
-		return { body: { error: "Authentication required" }, status: 401 };
+		return refuse("Authentication required", 401);
 	}
 	const runId = searchParams.get("runId");
 	if (runId === "example") {
-		return {
-			body: { debrief: WIN, run: run({}), stats: DEFAULT_STATS },
-			status: 200,
-		};
+		return ok({
+			debrief: WIN,
+			run: run({}),
+			stats: DEFAULT_STATS,
+		});
 	}
 	if (runId === "example-loss") {
-		return {
-			body: {
-				debrief: LOSS,
-				run: run({
-					completed: false,
-					durationSeconds: 1210,
-					mapId: "mvm_rottenburg",
-					mission: "mvm_rottenburg_advanced",
-					mode: "expedition",
-					serverLabel: "Expeditions · Chicago",
-					stars: 2,
-					wave: 4,
-					waveStars: [4, 3, 2],
-				}),
-				stats: DEFAULT_STATS,
-			},
-			status: 200,
-		};
+		return ok({
+			debrief: LOSS,
+			run: run({
+				completed: false,
+				durationSeconds: 1210,
+				mapId: "mvm_rottenburg",
+				mission: "mvm_rottenburg_advanced",
+				mode: "expedition",
+				serverLabel: "Expeditions · Chicago",
+				stars: 2,
+				wave: 4,
+				waveStars: [4, 3, 2],
+			}),
+			stats: DEFAULT_STATS,
+		});
 	}
 	if (runId === "example-plain") {
-		return { body: { run: run({}), stats: DEFAULT_STATS }, status: 200 };
+		return ok({ run: run({}), stats: DEFAULT_STATS });
 	}
-	return { body: { error: "Match record not found" }, status: 404 };
+	return refuse("Match record not found", 404);
 }

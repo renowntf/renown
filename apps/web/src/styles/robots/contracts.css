@@ -1,0 +1,316 @@
+/* ---------- Contracts: a mission's robots and bounties ---------- */
+
+.ct-robots {
+	display: grid;
+	gap: 10px;
+	margin-top: 14px;
+}
+
+.ct-robots__label {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.ct-robots__label small {
+	margin-left: 4px;
+	font-size: 13px;
+	opacity: 0.7;
+}
+
+/* The wave bar: TF2's row of robot icons, with how many of each come. */
+.ct-wavebar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 8px;
+	margin: 0;
+	list-style: none;
+	background: rgba(42, 39, 37, 0.86);
+	border-radius: 8px;
+	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.ct-wavebar__tile {
+	--plate: var(--rn-foil-blu);
+	position: relative;
+	display: block;
+	width: 46px;
+	height: 46px;
+	padding: 0;
+	cursor: pointer;
+	background: var(--plate);
+	border: 0;
+	border-radius: 5px;
+	box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.25);
+	transition: translate 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.ct-wavebar__tile[data-kind="giant"],
+.ct-wavebar__tile[data-kind="boss"] {
+	--plate: var(--rn-foil-red);
+}
+
+.ct-wavebar__tile[data-kind="boss"] {
+	box-shadow: inset 0 0 0 2px var(--rn-gold);
+}
+
+.ct-wavebar__tile[data-kind="support"],
+.ct-wavebar__tile[data-kind="tank"] {
+	--plate: linear-gradient(160deg, #9b958b, #4b463f);
+}
+
+.rn-app .ct-wavebar__tile img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.ct-wavebar__tile i {
+	position: absolute;
+	right: -4px;
+	bottom: -5px;
+	min-width: 20px;
+	padding: 3px 4px 1px;
+	font-family: var(--rn-display);
+	font-size: 13px;
+	font-style: normal;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	background: var(--rn-cream);
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.4);
+}
+
+.ct-wavebar__tile:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+@media (hover: hover) {
+	.ct-wavebar__tile:hover {
+		translate: 0 -2px;
+	}
+}
+
+/* A bounty: a TF2 campaign contract that names a robot. The mission's
+   headliner is a Wanted poster with the robot turning on it; the regular
+   bounty is a slip. Both show their Contract Points and bonus objectives. */
+.ct-bounty,
+.ct-wanted {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 14px;
+	align-items: start;
+	padding: 12px 14px 12px 12px;
+	color: var(--rn-ink);
+	background: #fbf4e1;
+	border: var(--rn-rule-dashed);
+	border-radius: 8px;
+}
+
+.ct-wanted {
+	grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.4fr);
+	padding: 0;
+	overflow: hidden;
+	background:
+		radial-gradient(120% 80% at 20% 0%, rgba(255, 255, 255, 0.5), #0000 60%),
+		#f4e3b8;
+	border: 2px solid var(--rn-red);
+	box-shadow: 0 4px 0 rgba(126, 37, 39, 0.35);
+}
+
+.ct-wanted__stage {
+	position: relative;
+	min-height: 250px;
+	background:
+		radial-gradient(70% 60% at 50% 40%, rgba(158, 205, 232, 0.5), #0000 70%),
+		linear-gradient(180deg, #4d7891, #22394a);
+}
+
+.ct-wanted[data-kind="giant"] .ct-wanted__stage,
+.ct-wanted[data-kind="boss"] .ct-wanted__stage {
+	background:
+		radial-gradient(70% 60% at 50% 40%, rgba(255, 178, 150, 0.45), #0000 70%),
+		linear-gradient(180deg, #8e3b32, #3a1614);
+}
+
+.ct-wanted__stage .rb-stage {
+	inset: 0 0 12px;
+}
+
+.ct-wanted__floor {
+	position: absolute;
+	right: 10%;
+	bottom: 8px;
+	left: 10%;
+	height: 7px;
+	background: repeating-linear-gradient(
+		135deg,
+		#e7b53b 0 10px,
+		#2a2725 10px 20px
+	);
+	border-radius: 2px;
+}
+
+.ct-wanted .ct-bounty__text {
+	padding: 14px 16px 14px 0;
+}
+
+.ct-wanted__name {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(26px, 2.6vw, 34px);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.ct-bounty__art {
+	display: block;
+	width: 52px;
+	height: 52px;
+	background: var(--rn-foil-blu);
+	border-radius: 6px;
+}
+
+.ct-bounty__art[data-kind="giant"],
+.ct-bounty__art[data-kind="boss"] {
+	background: var(--rn-foil-red);
+}
+
+.rn-app .ct-bounty__art img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.ct-bounty__text {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+}
+
+.ct-bounty__text > small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-red);
+	text-transform: uppercase;
+}
+
+.ct-wanted .ct-bounty__text > small {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	letter-spacing: 0.08em;
+}
+
+.ct-bounty__text > b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.ct-bounty__text > span {
+	font-size: 13px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}
+
+/* ---------- Contracts: a mission's class clears ---------- */
+
+.ct-sheet__classes {
+	grid-column: 1 / -1;
+}
+
+.ct-sheet__classes dt small {
+	margin-left: 6px;
+	font-size: 14px;
+	color: var(--rn-red-dark);
+}
+
+.ct-classes {
+	display: grid;
+	grid-template-columns: repeat(9, minmax(0, 1fr));
+	gap: 6px;
+	padding: 0;
+	margin: 4px 0 0;
+	list-style: none;
+}
+
+.ct-classes__tile {
+	display: grid;
+	justify-items: center;
+	gap: 4px;
+	padding: 7px 2px 6px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1.5px rgba(42, 39, 37, 0.14);
+}
+
+.ct-classes__tile img {
+	opacity: 0.45;
+	filter: grayscale(1);
+}
+
+.ct-classes__tile[data-started="true"] img {
+	opacity: 0.85;
+	filter: grayscale(0.4);
+}
+
+.ct-classes__tile[data-done="true"] {
+	background: var(--rn-foil-red);
+	box-shadow: inset 0 0 0 2px var(--rn-gold);
+}
+
+.ct-classes__tile[data-done="true"] img {
+	opacity: 1;
+	filter: none;
+}
+
+.ct-classes__tile img {
+	width: min(56px, 100%);
+	height: auto;
+	margin: -6px 0 -4px;
+}
+
+.ct-classes__name {
+	max-width: 100%;
+	overflow: hidden;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.ct-classes__tile[data-done="true"] .ct-classes__name {
+	color: var(--rn-cream);
+	opacity: 0.85;
+}
+
+.ct-classes__waves {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.ct-classes__tile[data-done="true"] .ct-classes__waves {
+	color: var(--rn-cream);
+}
+
+@media (max-width: 520px) {
+	.ct-classes {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}

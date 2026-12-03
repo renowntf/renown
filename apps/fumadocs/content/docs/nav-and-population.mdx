@@ -28,21 +28,28 @@ explicitly chooses to run it on a live host.
 ## AOT population expansion
 
 The archived AOT generator was a Windows batch pair: it copied all 152 templates
-from `_popfiles/popfiles` for every map in its map lists. The repeatable Bun
-replacement is:
+from `_popfiles/popfiles` for every map in its map lists. Attack on Teufort is
+its own project (github.com/AttackOnTeufort/AOT); Renown uses the AOT commit
+pinned in `tools/aot.lock.json`, which `bun tools/aot-source.ts` checks out
+into `.vendor-cache/aot`. The repeatable Bun replacement lives there and runs
+in that checkout:
 
 ```text
-bun run generate:aot-popfiles -- --source <AOT checkout> --dry-run
-bun run generate:aot-popfiles -- --source <AOT checkout>
+cd .vendor-cache/aot
+bun tools/generate-popfiles.ts --dry-run
+bun tools/generate-popfiles.ts
 ```
 
-It discovers `.bsp` and `.nav` map stems, produces the same
-`<map>_<template>.pop` names, skips existing files unless `--overwrite` is
-passed, and supports `--limit` for a small validation run. The normal CI build
-does not expand thousands of files; the workflow-dispatch option
-`generate_aot_popfiles` turns the full expansion on for an intentional artifact
-build and server upload.
+It copies each template once, under its own name, and skips existing files
+unless `--overwrite` is passed. No copy per map is needed: a mission is still
+named `<map>_<template>`, and the plugin loads `<map>_<template>.pop` when the
+map has a file of its own and the shared `<template>.pop` otherwise. TF2 loads
+a population file by its exact name on any map, so one file serves every map.
+`--per-map` brings back the upstream expansion to one renamed copy per map
+(120 maps and 152 templates make 18,240 files), with `--limit` for a small
+run. The deploy workflow's dispatch option `generate_aot_popfiles` adds the
+shared templates to a server upload.
 
-Only the maintained Renown AOT route files are in the default runtime bundle.
+Only AOT's maintained missions are in the default runtime bundle.
 The legacy private plugin/binary from the archive is not copied into the
 repository.

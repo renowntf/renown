@@ -1,0 +1,82 @@
+/* The board sits on the dark page like every other screen: cream headings,
+   paper only where there is paper (the roster, the notice, the tickets). */
+.dr,
+.dr-teaser {
+	grid-column: 1 / -1;
+}
+
+.dr {
+	display: grid;
+	gap: 26px;
+	padding-top: 8px;
+}
+
+.dr-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px 32px;
+	align-items: end;
+	justify-content: space-between;
+	padding-bottom: 18px;
+	border-bottom: 2px solid rgba(235, 226, 202, 0.12);
+}
+
+.dr-head h2 {
+	margin: 2px 0 8px;
+	font-family: var(--rn-display);
+	font-size: clamp(30px, 3.4vw, 46px);
+	font-weight: 400;
+	line-height: 0.9;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: var(--rn-drop-3-45);
+}
+
+.dr-head > div:first-child {
+	flex: 1 1 480px;
+	min-width: 0;
+}
+
+.dr-head__lead {
+	max-width: 60ch;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+/* The XP bank: a gold pay envelope with the total stamped on it. */
+.dr-bank {
+	display: grid;
+	justify-items: center;
+	min-width: 200px;
+	padding: 14px 20px 12px;
+	color: var(--rn-ink);
+	text-align: center;
+	background: var(--rn-foil-gold);
+	border-radius: 8px;
+	box-shadow: var(--rn-bevel), var(--rn-drop-4-40);
+	rotate: 2deg;
+}
+
+.dr-bank span,
+.dr-bank small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.1;
+	text-transform: uppercase;
+}
+
+.dr-bank b {
+	font-family: var(--rn-display);
+	font-size: 46px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.dr-top {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+	align-items: stretch;
+}

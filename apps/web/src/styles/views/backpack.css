@@ -1,0 +1,234 @@
+/* ---------- Items: the backpack ---------- */
+
+.bp {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 20px;
+}
+
+.bp-bar,
+.sv-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 20px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.bp-bar .rn-input,
+.sv-bar .rn-input {
+	width: 260px;
+}
+
+.bp-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 350px;
+	gap: 36px;
+	align-items: start;
+}
+
+.bp-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+	gap: 8px;
+	padding: 16px;
+}
+
+.bp-cell {
+	position: relative;
+	display: grid;
+	gap: 4px;
+	place-content: center;
+	justify-items: center;
+	aspect-ratio: 1;
+	padding: 8px 6px 6px;
+	color: var(--rn-cream);
+	background: #2a2420;
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	box-shadow: var(--rn-inset-shade);
+}
+
+/* A filled cell is lit in the middle, so dark art (the bats) still reads. */
+button.bp-cell {
+	cursor: pointer;
+	background: radial-gradient(circle at 50% 40%, #54483e 0, #2a2420 68%);
+	border-color: var(--quality, #17120f);
+	transition: transform 120ms;
+}
+
+button.bp-cell:hover {
+	background: radial-gradient(circle at 50% 40%, #66584b 0, #3a322c 68%);
+	transform: translateY(-2px);
+}
+
+.bp-cell--badges {
+	--quality: var(--q-unique);
+}
+
+.bp-cell--spells {
+	--quality: var(--q-unusual);
+}
+
+.bp-cell--tokens {
+	--quality: var(--q-strange);
+}
+
+.rn-app .bp-cell img {
+	width: 76%;
+	height: auto;
+	aspect-ratio: 1;
+	object-fit: contain;
+	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+}
+
+/* The item's info box, as in TF2's backpack: it opens under the slot you
+   point at. The name takes the item's quality colour. It lives on the page
+   body, fixed to the screen, so no panel can cut it off. */
+.bp-tip {
+	position: fixed;
+	z-index: 60;
+	display: grid;
+	gap: 5px;
+	justify-items: center;
+	width: 268px;
+	padding: 13px 16px 14px;
+	color: var(--rn-cream);
+	text-align: center;
+	pointer-events: none;
+	background: #2b2623;
+	border: 2px solid #766b5e;
+	border-radius: 7px;
+	box-shadow:
+		inset 0 0 0 2px #1b1715,
+		0 7px 0 rgba(0, 0, 0, 0.5);
+	translate: -50% 0;
+	animation: bp-tip-in 110ms ease-out;
+}
+
+.bp-tip--badges {
+	--quality: var(--q-unique);
+}
+
+.bp-tip--spells {
+	--quality: var(--q-unusual);
+}
+
+.bp-tip--tokens {
+	--quality: var(--q-strange);
+}
+
+.bp-tip b {
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--quality, var(--rn-cream));
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+.bp-tip span {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: #8b8073;
+	text-transform: uppercase;
+}
+
+.bp-tip p {
+	margin: 4px 0 0;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.4;
+	text-wrap: pretty;
+}
+
+@keyframes bp-tip-in {
+	from {
+		opacity: 0;
+		translate: -50% -5px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bp-tip {
+		animation: none;
+	}
+}
+
+.bp-cell.is-on {
+	background: radial-gradient(circle at 50% 40%, #75665a 0, #4a4037 68%);
+	box-shadow:
+		0 0 0 3px var(--rn-cream),
+		var(--rn-drop-6-50);
+}
+
+.bp-cell.is-empty {
+	background:
+		linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)), #2a2420;
+}
+
+.bp-inspect {
+	position: sticky;
+	top: 18px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding: 10px 10px 22px;
+	transform: rotate(0.8deg);
+}
+
+.bp-inspect__art {
+	height: 210px;
+	margin-bottom: 16px;
+}
+
+.rn-app .bp-inspect__art img {
+	width: 160px;
+	height: 160px;
+	object-fit: contain;
+	filter: drop-shadow(5px 6px 0 rgba(42, 30, 14, 0.3));
+}
+
+.bp-inspect > p,
+.bp-inspect > h2 {
+	padding: 0 12px;
+	margin: 0;
+}
+
+.bp-inspect > p {
+	margin-top: 8px;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+}
+
+.bp-inspect > p.bp-inspect__quality {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.bp-inspect h2 {
+	margin-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.bp-inspect > h2:first-child {
+	margin-top: 14px;
+}
+
+.bp-inspect .rn-stamp {
+	position: absolute;
+	top: 22px;
+	right: 18px;
+	background: rgba(243, 233, 207, 0.86);
+}

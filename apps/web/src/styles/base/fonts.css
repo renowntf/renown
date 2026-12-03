@@ -1,0 +1,11 @@
+@font-face {
+	font-family: "TF2 Build";
+	src: url("/assets/tf2/tf2-build.ttf") format("truetype");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "TF2 Secondary";
+	src: url("/assets/tf2/tf2-secondary.ttf") format("truetype");
+	font-display: swap;
+}

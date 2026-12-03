@@ -1,10 +1,21 @@
 import { GameCloud } from "@amajorai/gamecloud";
 import { env } from "@renown/env/server";
-import type { FleetState, PlaylistId } from "@renown/game-data";
-import { PLAYLIST_IDS, playlistById } from "@renown/game-data";
+import type {
+	FleetState,
+	FleetUsage,
+	PingLimitMember,
+	PlaylistId,
+} from "@renown/game-data";
+import {
+	FLEET_CAP_DEFAULT,
+	PLAYLIST_IDS,
+	playlistById,
+} from "@renown/game-data";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 
 import type { DatabaseError } from "../errors";
+import { readFleetCap } from "../fleet-cap-store";
+import { isFresh } from "../lib/fresh";
 import {
 	AlchemyFleet,
 	type FleetAnswer,
@@ -35,25 +46,42 @@ type FleetProvider = {
 	/**
 	 * Asks for a server on the playlist. Calling it again while one starts
 	 * changes nothing, so the queue may call it on every pass. `live` are
-	 * the servers of the playlist that report to Renown right now.
+	 * the servers of the playlist that report to Renown right now. `members`
+	 * are the players it is for: it starts in the region within all their
+	 * ping limits that they ping best, and nowhere when none is. Nothing
+	 * starts while `cap` servers or more run or start (fleet-cap.ts).
 	 */
 	start(
 		playlistId: PlaylistId,
-		live: readonly LiveServer[]
+		live: readonly LiveServer[],
+		members: readonly PingLimitMember[],
+		cap: number
 	): Effect.Effect<FleetStatus, DatabaseError | FleetError>;
 	/** What the fleet is doing for the playlist. It starts nothing. */
 	status(
 		playlistId: PlaylistId,
-		live: readonly LiveServer[]
+		live: readonly LiveServer[],
+		cap: number
 	): Effect.Effect<FleetStatus, DatabaseError | FleetError>;
+	/** The servers that run or start now, for the admin page. */
+	usage(): Effect.Effect<FleetUsage, FleetError>;
 };
 
 const OFF: FleetStatus = { etaSeconds: null, state: "off" };
+const BUSY: FleetStatus = { etaSeconds: null, state: "busy" };
 
 /** A deployment without on-demand servers: players queue for live ones only. */
 const offProvider: FleetProvider = {
 	start: () => Effect.succeed(OFF),
 	status: () => Effect.succeed(OFF),
+	usage: () =>
+		Effect.succeed({
+			active: 0,
+			byPlaylist: [],
+			pooled: 0,
+			provider: "off",
+			unknown: 0,
+		}),
 };
 
 /** How long a simulated server takes to come up. */
@@ -76,16 +104,26 @@ function makeSimulatedProvider(
 		{ announcedAt: number | null; lastAskedAt: number; startedAt: number }
 	>();
 
-	const look = (playlistId: PlaylistId, start: boolean) =>
+	/** Forgets servers nobody asked about for a while: they are gone. */
+	const sweep = (now: number) => {
+		for (const [playlistId, server] of servers) {
+			if (now - server.lastAskedAt > SIMULATED_IDLE_MS) {
+				servers.delete(playlistId);
+			}
+		}
+	};
+
+	const look = (playlistId: PlaylistId, start: boolean, cap: number) =>
 		Effect.gen(function* () {
 			const now = yield* Clock.currentTimeMillis;
+			sweep(now);
 			let server = servers.get(playlistId);
-			if (server && now - server.lastAskedAt > SIMULATED_IDLE_MS) {
-				servers.delete(playlistId);
-				server = undefined;
-			}
 			let woke = false;
 			if (!server) {
+				// The same hard cap as on Alchemy, so it can be tried locally.
+				if (servers.size >= cap) {
+					return BUSY;
+				}
 				if (!start) {
 					return { etaSeconds: null, state: "idle" } satisfies FleetStatus;
 				}
@@ -136,8 +174,23 @@ function makeSimulatedProvider(
 		});
 
 	return {
-		start: (playlistId) => look(playlistId, true),
-		status: (playlistId) => look(playlistId, false),
+		start: (playlistId, _live, _members, cap) => look(playlistId, true, cap),
+		status: (playlistId, _live, cap) => look(playlistId, false, cap),
+		usage: () =>
+			Effect.map(Clock.currentTimeMillis, (now): FleetUsage => {
+				sweep(now);
+				return {
+					active: servers.size,
+					byPlaylist: PLAYLIST_IDS.map((playlistId) => ({
+						active: servers.has(playlistId) ? 1 : 0,
+						playlistId,
+						pooled: 1,
+					})),
+					pooled: PLAYLIST_IDS.length,
+					provider: "simulated",
+					unknown: 0,
+				};
+			}),
 	};
 }
 
@@ -148,6 +201,9 @@ function simulatedFleetIsOn(): boolean {
 		(env.NODE_ENV as string | undefined) !== "production"
 	);
 }
+
+/** How long a read of the saved cap is used before it is read again. */
+const CAP_READ_TTL_MS = 5000;
 
 /** Alchemy answers in well under a second. A slow answer must not hold the queue. */
 const ALCHEMY_TIMEOUT_MS = 5000;
@@ -165,7 +221,8 @@ function makeAlchemyProvider(): () => FleetProvider {
 		const apiKey = env.ALCHEMY_API_KEY;
 		const servers = env.RENOWN_FLEET_SERVERS;
 		const baseUrl = env.ALCHEMY_API_URL;
-		const settings = JSON.stringify([apiKey, servers, baseUrl]);
+		const alwaysOn = env.RENOWN_EXPEDITION_ALWAYS_ON === "on";
+		const settings = JSON.stringify([apiKey, servers, baseUrl, alwaysOn]);
 		if (built?.settings === settings) {
 			return built.fleet;
 		}
@@ -188,7 +245,9 @@ function makeAlchemyProvider(): () => FleetProvider {
 				timeoutMs: ALCHEMY_TIMEOUT_MS,
 				userAgent: "renown-queue",
 			});
-			built = { fleet: new AlchemyFleet(client, pools), settings };
+			// Always-on Expedition servers never sleep (expeditions.ts).
+			const awake = new Set(alwaysOn ? (pools.get("expeditions") ?? []) : []);
+			built = { fleet: new AlchemyFleet(client, pools, awake), settings };
 		} catch (error) {
 			// The SDK refuses some settings, such as an address without https.
 			pending.push(
@@ -199,18 +258,26 @@ function makeAlchemyProvider(): () => FleetProvider {
 		return built.fleet;
 	};
 
+	/** The fleet, after the warnings about its settings are logged. */
+	const fleetLogged = Effect.gen(function* () {
+		const alchemy = fleet();
+		const warnings = pending;
+		pending = [];
+		for (const warning of warnings) {
+			yield* Effect.logWarning(warning);
+		}
+		return alchemy;
+	});
+
 	const ask = (
 		playlistId: PlaylistId,
 		live: readonly LiveServer[],
-		start: boolean
+		start: boolean,
+		members: readonly PingLimitMember[],
+		cap: number
 	) =>
 		Effect.gen(function* () {
-			const alchemy = fleet();
-			const warnings = pending;
-			pending = [];
-			for (const warning of warnings) {
-				yield* Effect.logWarning(warning);
-			}
+			const alchemy = yield* fleetLogged;
 			if (!alchemy) {
 				return OFF;
 			}
@@ -219,8 +286,8 @@ function makeAlchemyProvider(): () => FleetProvider {
 				catch: (cause) => new FleetError({ cause }),
 				try: () =>
 					start
-						? alchemy.start(playlistId, now, live)
-						: alchemy.status(playlistId, now, live),
+						? alchemy.start(playlistId, now, live, members, cap)
+						: alchemy.status(playlistId, now, live, cap),
 			});
 			for (const warning of answer.warnings) {
 				yield* Effect.logWarning(warning);
@@ -233,8 +300,22 @@ function makeAlchemyProvider(): () => FleetProvider {
 		});
 
 	const provider: FleetProvider = {
-		start: (playlistId, live) => ask(playlistId, live, true),
-		status: (playlistId, live) => ask(playlistId, live, false),
+		start: (playlistId, live, members, cap) =>
+			ask(playlistId, live, true, members, cap),
+		status: (playlistId, live, cap) => ask(playlistId, live, false, [], cap),
+		usage: () =>
+			Effect.gen(function* () {
+				const alchemy = yield* fleetLogged;
+				if (!alchemy) {
+					return yield* offProvider.usage();
+				}
+				const now = yield* Clock.currentTimeMillis;
+				const usage = yield* Effect.tryPromise({
+					catch: (cause) => new FleetError({ cause }),
+					try: () => alchemy.usage(now),
+				});
+				return { ...usage, provider: "alchemy" } satisfies FleetUsage;
+			}),
 	};
 	return () => provider;
 }
@@ -248,14 +329,32 @@ function makeAlchemyProvider(): () => FleetProvider {
  * `RENOWN_FLEET` picks the provider. `off` (the default) starts nothing.
  * `simulated` is for development. `alchemy` wakes a sleeping server of the
  * playlist's pool on Alchemy Game Cloud (see `alchemy-fleet.ts`).
+ *
+ * Every provider keeps under the hard cap Admin sets on the admin page
+ * (fleet-cap-store.ts): no server starts while that many run or start.
  */
-export class Fleet extends Context.Service<Fleet, FleetProvider>()(
-	"renown/server/Fleet"
-) {
+export class Fleet extends Context.Service<
+	Fleet,
+	{
+		/** Tells the fleet of a cap Admin just saved, so it holds at once. */
+		capChanged(maxActive: number): Effect.Effect<void>;
+		start(
+			playlistId: PlaylistId,
+			live: readonly LiveServer[],
+			members?: readonly PingLimitMember[]
+		): Effect.Effect<FleetStatus, DatabaseError | FleetError>;
+		status(
+			playlistId: PlaylistId,
+			live: readonly LiveServer[]
+		): Effect.Effect<FleetStatus, DatabaseError | FleetError>;
+		usage(): Effect.Effect<FleetUsage, FleetError>;
+	}
+>()("renown/server/Fleet") {
 	static readonly layer = Layer.effect(
 		Fleet,
 		Effect.gen(function* () {
-			const simulated = makeSimulatedProvider(yield* Database);
+			const database = yield* Database;
+			const simulated = makeSimulatedProvider(database);
 			const alchemy = makeAlchemyProvider();
 			const provider = () => {
 				if (env.RENOWN_FLEET === "alchemy") {
@@ -263,9 +362,45 @@ export class Fleet extends Context.Service<Fleet, FleetProvider>()(
 				}
 				return simulatedFleetIsOn() ? simulated : offProvider;
 			};
+			let cap = { at: Number.NEGATIVE_INFINITY, maxActive: FLEET_CAP_DEFAULT };
+			// The saved cap, read again every few seconds, and at once when the
+			// clock went back. While it cannot be read the last one read holds,
+			// or the default before any.
+			const capNow = Effect.gen(function* () {
+				const now = yield* Clock.currentTimeMillis;
+				if (isFresh(cap.at, now, CAP_READ_TTL_MS)) {
+					return cap.maxActive;
+				}
+				const read = yield* readFleetCap.pipe(
+					Effect.provideService(Database, database),
+					Effect.map((setting) => setting.maxActive),
+					Effect.catchTag("DatabaseError", (error) =>
+						Effect.as(
+							Effect.logWarning(
+								`The server cap could not be read; ${cap.maxActive} holds`,
+								error.cause
+							),
+							cap.maxActive
+						)
+					)
+				);
+				cap = { at: now, maxActive: read };
+				return read;
+			});
 			return Fleet.of({
-				start: (playlistId, live) => provider().start(playlistId, live),
-				status: (playlistId, live) => provider().status(playlistId, live),
+				capChanged: (maxActive) =>
+					Effect.map(Clock.currentTimeMillis, (now) => {
+						cap = { at: now, maxActive };
+					}),
+				start: (playlistId, live, members = []) =>
+					Effect.flatMap(capNow, (limit) =>
+						provider().start(playlistId, live, members, limit)
+					),
+				status: (playlistId, live) =>
+					Effect.flatMap(capNow, (limit) =>
+						provider().status(playlistId, live, limit)
+					),
+				usage: () => provider().usage(),
 			});
 		})
 	);

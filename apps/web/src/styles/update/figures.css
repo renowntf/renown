@@ -1,0 +1,54 @@
+/* ---------- Figures ---------- */
+
+.s0-figure {
+	margin: 0;
+}
+
+.s0-figure img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.s0-figure--map img {
+	border: 10px solid #f3e9cf;
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		0 8px 0 #0c0a09,
+		0 20px 40px rgba(0, 0, 0, 0.45);
+	rotate: 0.4deg;
+}
+
+.s0-figure figcaption {
+	max-width: 760px;
+	margin: 22px auto 0;
+	font-family: var(--s0-text);
+	font-size: 17px;
+	line-height: 1.6;
+	color: #e9dfc6;
+	text-align: center;
+}
+
+.s0-figure--tilt {
+	position: relative;
+	padding: 10px 10px 26px;
+	background: #f3e9cf;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		0 8px 0 #0c0a09,
+		0 18px 36px rgba(0, 0, 0, 0.45);
+	rotate: -2.5deg;
+}
+
+.s0-figure--tilt::before {
+	position: absolute;
+	top: -14px;
+	left: 50%;
+	width: 120px;
+	height: 30px;
+	content: "";
+	background: rgba(226, 205, 140, 0.85);
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+	rotate: 3deg;
+	translate: -50% 0;
+}

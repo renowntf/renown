@@ -1,0 +1,54 @@
+/* The mission picker dialog over the lobby (portal/mission-picker.tsx): the
+ * mission board on its own dark brown wall, wide enough for five stamps in a
+ * row, scrolling inside the dialog. */
+
+.pt-sheet.mp {
+	width: min(1120px, calc(100vw - 24px));
+}
+
+.mp .rn-paper.pt-sheet__body {
+	gap: 18px;
+	padding: 18px 24px 0;
+	color: var(--rn-cream);
+	color-scheme: dark;
+	background: var(--rn-wall);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	box-shadow:
+		inset 0 0 0 1px rgba(197, 187, 165, 0.16),
+		0 10px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* The head sits on the wall: cream on brown, as the board's own headings. */
+.mp .pt-sheet__head {
+	position: sticky;
+	top: -18px;
+	z-index: 5;
+	padding: 18px 0 12px;
+	margin: -18px 0 0;
+	background: linear-gradient(var(--rn-wall) 80%, rgba(38, 32, 28, 0));
+}
+
+.mp .pt-sheet__label {
+	color: #b9ad97;
+}
+
+.mp .pt-sheet__head h2 {
+	color: var(--rn-cream);
+}
+
+/* The last row of stamps keeps a little wall under it. */
+.mp .jb {
+	padding-bottom: 22px;
+}
+
+/* The map's Heavy steps out past the map on the board page; in the dialog
+ * that would push a sideways scrollbar, so he stands on the map's edge. */
+.mp .rn-app img.fm__robot,
+.rn-app .mp img.fm__robot {
+	right: 0;
+}
+
+.mp .rn-paper.pt-sheet__body {
+	overflow-x: hidden;
+}

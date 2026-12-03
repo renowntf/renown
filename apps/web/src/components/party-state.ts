@@ -1,0 +1,82 @@
+// What the party hook hands the Play screen: whether parties can be used, the
+// party answer, and every action on it.
+
+import type {
+	FriendsAnswer,
+	PartyStatus,
+	QueueSelection,
+} from "@renown/game-data";
+
+export type PartyAvailability =
+	/** Not asked yet, or the session is still being checked. */
+	| "loading"
+	/** Signed out. */
+	| "guest"
+	/** Signed in with an account that has no Steam. */
+	| "no-steam"
+	| "ready"
+	/** The API has no parties (an older API) or could not be reached. */
+	| "unavailable";
+
+export type PartyPanel = "friends" | null;
+
+export type PartyTarget = { code: string } | { partyId: string };
+
+export interface PartyFriends {
+	answer: FriendsAnswer | null;
+	/** Asks Steam again now, for the "try again" button. */
+	reload: () => void;
+	status: "error" | "idle" | "loading" | "ready";
+}
+
+export interface PartyState {
+	/** Answers the invite link: join that party, or forget the link. */
+	answerLink: (accept: boolean) => Promise<void>;
+	/** The leader lets a friend who asked to join in (`accept`), or not. */
+	answerRequest: (steamId: string, accept: boolean) => Promise<boolean>;
+	availability: PartyAvailability;
+	/** True while the action with this key is on its way. */
+	busy: (key: string) => boolean;
+	/** Cancels the queue for the whole party. */
+	cancelQueue: () => Promise<boolean>;
+	/** Copies the invite link, making a party of one first when needed. */
+	copyInviteLink: () => Promise<string | null>;
+	decline: (partyId: string) => Promise<boolean>;
+	friends: PartyFriends;
+	invite: (steamId: string, displayName: string) => Promise<boolean>;
+	join: (target: PartyTarget) => Promise<boolean>;
+	/**
+	 * Joins a Steam friend's party from the friends list. Their leader's
+	 * invite mode may make it a request instead (matchmaking settings).
+	 */
+	joinFriend: (
+		steamId: string,
+		displayName: string,
+		/** True when the leader has to say yes first. */
+		ask: boolean
+	) => Promise<boolean>;
+	kick: (steamId: string) => Promise<boolean>;
+	leave: () => Promise<boolean>;
+	/** The code of an invite link this visit came with, waiting for a yes. */
+	linkCode: string | null;
+	openPanel: (panel: PartyPanel) => void;
+	panel: PartyPanel;
+	/**
+	 * Sets the class the player shows as in the squad lineup (`scout` ...
+	 * `spy`). Their own, in a party or alone; the answer carries it back as
+	 * `me.playerClass` and on their place in the party.
+	 */
+	pickClass: (playerClass: string) => Promise<boolean>;
+	promote: (steamId: string) => Promise<boolean>;
+	/** Starts the queue with the saved missions. Leader only. */
+	queue: () => Promise<boolean>;
+	/** The missions picked, with a change on screen before the API has it. */
+	selection: QueueSelection;
+	/** Sends a friend the invite link through Steam chat. */
+	sendLink: (steamId: string) => Promise<void>;
+	/** Picks missions. Saved after a short pause, so a run of clicks is one save. */
+	setSelection: (selection: QueueSelection) => void;
+	status: PartyStatus | null;
+	/** Suggests a mission to the leader (`on`), or takes it back. */
+	want: (entryId: string, on: boolean) => Promise<boolean>;
+}

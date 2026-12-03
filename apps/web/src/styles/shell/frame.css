@@ -1,0 +1,43 @@
+.rn-frame {
+	--rn-frame-gutter: clamp(14px, 2vw, 28px);
+	--rn-strip: 34px;
+	position: relative;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-columns: minmax(0, 1fr);
+	height: 100dvh;
+	min-height: 0;
+	overflow: hidden;
+	/* No text selection or picture dragging here either: set on the whole site
+	 * in index.css. */
+}
+
+/* A key on the keyboard, drawn as its cap: beside the thing it presses. */
+.rn-key {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	min-width: 22px;
+	height: 22px;
+	padding: 2px 5px 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-style: normal;
+	line-height: 1;
+	vertical-align: middle;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-fill-tan-flat);
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.6),
+		0 2px 0 #7c7262,
+		var(--rn-drop-3-40);
+}
+
+/* Key caps are for a keyboard: a touch screen shows none. */
+@media not ((hover: hover) and (pointer: fine)) {
+	.rn-frame .rn-key {
+		display: none;
+	}
+}

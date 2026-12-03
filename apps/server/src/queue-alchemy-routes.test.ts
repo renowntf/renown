@@ -1,0 +1,184 @@
+import { beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+
+import {
+	alchemyFleet,
+	heartbeat,
+	mercs,
+	playlist,
+	queue,
+	type QueueAnswer,
+	resetQueue,
+	seedServers,
+	signIn,
+} from "./queue-routes-harness";
+import {
+	queueTuning,
+	request,
+	testEnv,
+	useRenownRoutes,
+} from "./renown-routes-harness";
+
+// The queue with the Alchemy fleet: waking sleeping servers and what happens
+// when Alchemy fails.
+
+useRenownRoutes();
+
+describe("Queue and lobby", () => {
+	beforeEach(resetQueue);
+
+	test("a woken server whose last report is from before it slept wakes no second server", async () => {
+		const alchemy = alchemyFleet({ pools: "missions=teufort-01,teufort-02" });
+		const start = Date.now();
+		setSystemTime(new Date(start));
+		// teufort-01 reported just before it fell asleep.
+		seedServers(heartbeat({ players: 0, syncedAt: new Date(start - 5000) }));
+		signIn(mercs[0]);
+		const joined = await queue("/api/renown/queue", { playlistId: "missions" });
+		expect(joined.data.ticket).toMatchObject({
+			match: null,
+			stage: "starting",
+		});
+		expect(alchemy.wakes()).toHaveLength(1);
+
+		// The machine is up, the game still loads a map. The old report is
+		// fresh enough to seat on, but it is from before the wake.
+		alchemy.statuses.set("teufort-01", "active");
+		setSystemTime(new Date(start + 50_000));
+		const loading = await queue();
+		expect(loading.data.ticket).toMatchObject({
+			match: null,
+			stage: "starting",
+		});
+
+		// Later the old report is too old to seat on. The server still counts
+		// as coming up, so the other server stays asleep.
+		setSystemTime(new Date(start + 90_000));
+		const later = await queue();
+		expect(later.data.ticket).toMatchObject({ match: null, stage: "starting" });
+		expect(alchemy.wakes()).toHaveLength(1);
+
+		// The game reports: the player gets the slot.
+		seedServers(heartbeat({ players: 0, syncedAt: new Date(start + 95_000) }));
+		setSystemTime(new Date(start + 100_000));
+		const seated = await queue();
+		expect(seated.data.ticket).toMatchObject({
+			match: { serverId: "teufort-01" },
+			stage: "ready",
+		});
+		expect(alchemy.wakes()).toHaveLength(1);
+	});
+
+	test("a wake that fails but may have started a server counts against the limits", async () => {
+		const alchemy = alchemyFleet({
+			pools: "blitz=pool-b;missions=pool-m;expeditions=pool-e",
+			wakeFails: true,
+		});
+		queueTuning.playerWakesPerHour = 1;
+		signIn(mercs[4]);
+		for (const playlistId of ["blitz", "missions", "expeditions"]) {
+			const moved = await queue("/api/renown/queue", { playlistId });
+			expect(moved.response.status).toBe(200);
+		}
+		expect(alchemy.wakes()).toHaveLength(1);
+	});
+
+	test("the Alchemy fleet wakes a sleeping server for a player who queues", async () => {
+		const alchemy = alchemyFleet();
+		const before = (await (
+			await request("/api/renown/lobby")
+		).json()) as QueueAnswer["lobby"];
+		expect(
+			before.playlists.find((entry) => entry.playlistId === "blitz")?.fleet
+		).toBe("idle");
+		expect(
+			before.playlists.find((entry) => entry.playlistId === "missions")?.fleet
+		).toBe("off");
+		expect(alchemy.wakes()).toEqual([]);
+
+		signIn(mercs[0]);
+		const joined = await queue("/api/renown/queue", { playlistId: "blitz" });
+		expect(joined.response.status).toBe(200);
+		expect(joined.data.ticket).toMatchObject({
+			match: null,
+			position: 1,
+			stage: "starting",
+		});
+		expect(joined.data.ticket?.etaSeconds).toBeGreaterThan(0);
+		expect(playlist(joined.data, "blitz")?.fleet).toBe("starting");
+		expect(alchemy.wakes()).toHaveLength(1);
+		expect(alchemy.calls.every((call) => call.includes(".example/"))).toBe(
+			true
+		);
+
+		// A second player and more looks wake nothing else.
+		signIn(mercs[1]);
+		const second = await queue("/api/renown/queue", { playlistId: "blitz" });
+		expect(second.data.ticket).toMatchObject({
+			position: 2,
+			stage: "starting",
+		});
+		await queue();
+		expect(alchemy.wakes()).toHaveLength(1);
+	});
+
+	test("the queue keeps working while Alchemy does not answer", async () => {
+		const alchemy = alchemyFleet({ down: true });
+		seedServers(heartbeat({ players: 6 }));
+		signIn(mercs[0]);
+		const joined = await queue("/api/renown/queue", {
+			playlistId: "missions",
+		});
+		expect(joined.response.status).toBe(200);
+		expect(joined.data.ticket).toMatchObject({ stage: "searching" });
+
+		const lobby = await request("/api/renown/lobby");
+		expect(lobby.status).toBe(200);
+		expect(
+			playlist(
+				{ lobby: (await lobby.json()) as QueueAnswer["lobby"], ticket: null },
+				"blitz"
+			)?.fleet
+		).toBe("busy");
+		expect(alchemy.wakes()).toEqual([]);
+	});
+
+	test("a server that sleeps on Alchemy takes no players, whatever it reported last", async () => {
+		const alchemy = alchemyFleet();
+		// The last report of the server is two minutes old and shows room.
+		seedServers(
+			heartbeat({
+				label: "Example Blitz",
+				players: 0,
+				playlistId: "blitz",
+				serverId: "blitz-pool-1",
+				syncedAt: new Date(Date.now() - 40_000),
+			})
+		);
+		signIn(mercs[0]);
+		const joined = await queue("/api/renown/queue", { playlistId: "blitz" });
+		expect(joined.data.ticket).toMatchObject({
+			match: null,
+			stage: "starting",
+		});
+		expect(playlist(joined.data, "blitz")).toMatchObject({
+			openSlots: 0,
+			servers: 0,
+		});
+		expect(alchemy.wakes()).toHaveLength(1);
+	});
+
+	test("an Alchemy address the SDK refuses turns the fleet off, not the queue", async () => {
+		const alchemy = alchemyFleet();
+		testEnv.ALCHEMY_API_URL = "http://alchemy-plain.example";
+		seedServers(heartbeat({ players: 5 }));
+		expect((await request("/api/renown/lobby")).status).toBe(200);
+		signIn(mercs[0]);
+		const joined = await queue("/api/renown/queue", {
+			playlistId: "missions",
+		});
+		expect(joined.response.status).toBe(200);
+		expect(joined.data.ticket?.stage).toBe("ready");
+		expect(playlist(joined.data, "blitz")?.fleet).toBe("off");
+		expect(alchemy.calls).toEqual([]);
+	});
+});

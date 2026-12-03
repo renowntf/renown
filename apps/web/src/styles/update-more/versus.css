@@ -1,0 +1,244 @@
+/* ---------- What Renown changes: the comparison sheet ---------- */
+
+.s0-versus {
+	display: grid;
+	gap: 22px;
+	scroll-margin-top: 80px;
+}
+
+.s0-versus__head {
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	text-align: center;
+}
+
+.s0-versus__head h2 {
+	margin: 4px 0 0;
+	font-family: var(--rn-display);
+	font-size: clamp(40px, 6vw, 68px);
+	font-weight: 400;
+	line-height: 0.95;
+	color: var(--rn-cream);
+	-webkit-text-stroke: 8px #26170e;
+	text-transform: uppercase;
+	text-shadow: 0 5px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.s0-versus__head p {
+	max-width: 620px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: clamp(17px, 1.8vw, 21px);
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}
+
+/* A Mann Co. spec sheet: stock on the left in grey, Renown on the right. */
+.s0-versus__sheet {
+	width: 100%;
+	overflow: hidden;
+	color: var(--rn-ink);
+	border-spacing: 0;
+	border-collapse: separate;
+	background: var(--rn-fill-paper);
+	border-radius: 6px;
+	box-shadow: 0 6px 0 #0c0a09;
+}
+
+.s0-versus__sheet thead th {
+	padding: 14px 18px 10px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	text-align: left;
+	text-transform: uppercase;
+	border-bottom: 3px solid rgba(42, 39, 37, 0.3);
+}
+
+.s0-versus__sheet thead th.is-stock {
+	color: var(--rn-ink-soft);
+}
+
+.s0-versus__sheet thead th.is-renown {
+	color: var(--rn-cream);
+	background: var(--rn-red);
+}
+
+.s0-versus__sheet tbody th,
+.s0-versus__sheet tbody td {
+	padding: 12px 18px;
+	vertical-align: top;
+	border-bottom: 1px dotted rgba(42, 39, 37, 0.28);
+}
+
+.s0-versus__sheet tbody tr:last-child > * {
+	border-bottom: 0;
+}
+
+.s0-versus__sheet tbody th {
+	width: 18%;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1.1;
+	text-align: left;
+	text-transform: uppercase;
+}
+
+.s0-versus__sheet td.is-stock {
+	width: 30%;
+	font-family: var(--s0-text);
+	font-size: 15px;
+	line-height: 1.45;
+	color: #7a7064;
+}
+
+.s0-versus__sheet td.is-renown {
+	position: relative;
+	padding-left: 44px;
+	font-family: var(--s0-text);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.45;
+	background: rgba(184, 56, 59, 0.07);
+}
+
+/* A gold tick before every Renown line. */
+.s0-versus__sheet td.is-renown::before {
+	position: absolute;
+	top: 13px;
+	left: 16px;
+	width: 18px;
+	height: 18px;
+	content: "";
+	background: var(--rn-gold);
+	border-radius: 50%;
+	box-shadow: inset 0 -2px 0 var(--rn-gold-dark);
+	-webkit-mask: none;
+}
+
+.s0-versus__sheet td.is-renown::after {
+	position: absolute;
+	top: 17px;
+	left: 21px;
+	width: 8px;
+	height: 5px;
+	content: "";
+	border-bottom: var(--rn-edge-ink);
+	border-left: var(--rn-edge-ink);
+	transform: rotate(-45deg);
+}
+
+.s0-versus__same {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	align-items: center;
+	justify-content: center;
+}
+
+.s0-versus__same b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+}
+
+.s0-versus__same ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-versus__same li {
+	padding: 5px 12px 3px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: rgba(255, 236, 200, 0.06);
+	border: 2px solid rgba(235, 226, 202, 0.18);
+	border-radius: 999px;
+}
+
+/* Each playlist card: what it does that stock MvM does not. */
+.s0-card__versus {
+	display: grid;
+	gap: 6px;
+	padding: 10px 12px;
+	margin-top: auto;
+	background: rgba(184, 56, 59, 0.08);
+	border-left: 4px solid var(--rn-red);
+	border-radius: 0 4px 4px 0;
+}
+
+.s0-card__versus b {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	font-weight: 400;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.s0-card__versus ul {
+	display: grid;
+	gap: 5px;
+	padding: 0 0 0 16px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+@media (max-width: 760px) {
+	.s0-versus__sheet thead {
+		display: none;
+	}
+
+	.s0-versus__sheet,
+	.s0-versus__sheet tbody,
+	.s0-versus__sheet tr,
+	.s0-versus__sheet th,
+	.s0-versus__sheet td {
+		display: block;
+		width: auto !important;
+	}
+
+	.s0-versus__sheet tr {
+		padding: 12px 14px;
+		border-bottom: 1px dotted rgba(42, 39, 37, 0.28);
+	}
+
+	.s0-versus__sheet tbody th,
+	.s0-versus__sheet tbody td {
+		padding: 2px 0;
+		border-bottom: 0;
+	}
+
+	.s0-versus__sheet td.is-stock::before {
+		font-weight: 700;
+		content: "Normal MvM: ";
+	}
+
+	.s0-versus__sheet td.is-renown {
+		padding: 8px 10px 8px 38px;
+		margin-top: 6px;
+		border-radius: 4px;
+	}
+
+	.s0-versus__sheet td.is-renown::before {
+		top: 10px;
+		left: 10px;
+	}
+
+	.s0-versus__sheet td.is-renown::after {
+		top: 14px;
+		left: 15px;
+	}
+}

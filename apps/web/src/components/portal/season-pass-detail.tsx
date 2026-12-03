@@ -1,0 +1,84 @@
+// The season pass sheet's detail: the picked cell's rewards in full, with a
+// claim button once earned, else what it takes to earn them.
+
+import type { BattlePassDefinition, BattlePassReward } from "@renown/game-data";
+
+import { BATTLE_PASS_KIND_NAMES, type RewardState } from "../season-pass-view";
+import { PassRewardArt } from "./pass-reward-art";
+import { RewardName } from "./season-pass-item";
+import { detailStateLine, ruleLine } from "./season-pass-words";
+
+export function PassDetail({
+	authenticated,
+	busy,
+	level,
+	onClaim,
+	pass,
+	rewards,
+	seasonOver,
+	state,
+}: {
+	authenticated: boolean;
+	busy: boolean;
+	/** The picked cell's level. */
+	level: number;
+	onClaim: () => void;
+	pass: BattlePassDefinition;
+	rewards: readonly BattlePassReward[];
+	seasonOver: boolean;
+	state: RewardState;
+}) {
+	return (
+		<section aria-live="polite" className="bp-detail">
+			{rewards.length === 0 ? (
+				<p className="bp-detail__empty">
+					Nothing in this column at level {level}.
+				</p>
+			) : (
+				<>
+					<ul>
+						{rewards.map((reward) => (
+							<li key={reward.id}>
+								<PassRewardArt
+									background={pass.art.background}
+									reward={reward}
+									size={64}
+								/>
+								<span>
+									<RewardName reward={reward} seasonOver={seasonOver} />
+									<small>
+										{BATTLE_PASS_KIND_NAMES[reward.kind]} · Level {reward.level}{" "}
+										· {reward.track === "free" ? "Free" : "Renown Plus"}
+									</small>
+									<span>{reward.detail}</span>
+									{reward.season ? (
+										<small className="bp-detail__rule">
+											{ruleLine(reward, pass.endDate, seasonOver)}
+										</small>
+									) : null}
+								</span>
+							</li>
+						))}
+					</ul>
+					<div className="bp-detail__act">
+						{state === "earned" ? (
+							<button
+								className="rn-btn rn-btn--go"
+								data-sound="none"
+								disabled={busy}
+								onClick={onClaim}
+								type="button"
+							>
+								Claim
+							</button>
+						) : (
+							<span className="bp-detail__state" data-state={state}>
+								{detailStateLine(state, level, authenticated)}
+							</span>
+						)}
+					</div>
+				</>
+			)}
+		</section>
+	);
+}

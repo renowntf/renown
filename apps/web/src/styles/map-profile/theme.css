@@ -1,0 +1,24 @@
+/* The theme comes in as --map-* custom properties from map-themes.ts and
+   map-fonts.ts. The page sinks into the map's deep colour, the name is
+   lettered in the map's own typeface the way its art letters it
+   (data-lettering), and the accent colours every rule and number. */
+.mp {
+	--map-paper-ink: color-mix(in srgb, var(--map-letter-shadow) 88%, #1a1208);
+	position: relative;
+	display: grid;
+	gap: 0;
+	margin: 0 calc(var(--rn-gutter) * -1);
+	overflow: hidden;
+	color: var(--rn-cream);
+	background: var(--map-texture), var(--map-deep);
+	border-radius: 14px;
+}
+
+/* The Mecha Update poster prints in its red. */
+.mp[data-map="mvm_bigrock"] {
+	--map-paper-ink: color-mix(in srgb, var(--map-letter) 80%, #2a0a00);
+}
+
+.mp-crumbs {
+	padding: 16px clamp(20px, 4vw, 48px) 0;
+}

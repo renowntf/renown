@@ -1,0 +1,209 @@
+/* ==========================================================================
+ * The system menu (components/shell/system-menu.tsx): the sheet Escape opens
+ * from the lobby. One column of big buttons, the keys, the small print.
+ * The sheet itself is the party sheets' (party.css).
+ * ========================================================================== */
+
+.pt-sheet.sm {
+	width: min(440px, calc(100vw - 24px));
+}
+
+.sm__rows {
+	display: grid;
+	gap: 10px;
+}
+
+.sm__rows > .rn-btn {
+	width: 100%;
+	text-decoration: none;
+}
+
+/* The promo's footer link stands here as one more row. */
+.sm__rows > .xp-foot {
+	padding: 6px 0 2px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-ink-soft);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+/* Sound and snow: the coin switch with what it says beside it. */
+.sm__switch {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 6px 12px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	text-transform: uppercase;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
+}
+
+/* A switch that is not on offer (snow outside winter) takes its row along. */
+.sm__switch:not(:has(button)) {
+	display: none;
+}
+
+/* Sound: the switch, three level sliders and the track playing now, on one
+ * plate like TF2's audio options. */
+.sm__sound {
+	display: grid;
+	gap: 8px;
+	padding: 0 0 4px;
+}
+
+.sm__level {
+	display: grid;
+	grid-template-columns: 76px minmax(0, 1fr) 34px;
+	gap: 12px;
+	align-items: center;
+	padding: 2px 12px;
+}
+
+.sm__level label,
+.sm__level output {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.sm__level output {
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+/* The slider: a dark groove filled in orange up to the level, and a tan block
+ * for the handle. --sm-fill is the level, set inline. */
+.sm__level input[type="range"] {
+	width: 100%;
+	height: 22px;
+	margin: 0;
+	appearance: none;
+	cursor: pointer;
+	background: transparent;
+}
+
+.sm__level input[type="range"]:disabled {
+	cursor: not-allowed;
+	opacity: 0.45;
+}
+
+.sm__level input[type="range"]::-webkit-slider-runnable-track {
+	height: 8px;
+	background: linear-gradient(
+		to right,
+		var(--rn-orange) 0 var(--sm-fill, 50%),
+		rgba(42, 39, 37, 0.55) var(--sm-fill, 50%) 100%
+	);
+	border-radius: 2px;
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.sm__level input[type="range"]::-moz-range-track {
+	height: 8px;
+	background: rgba(42, 39, 37, 0.55);
+	border-radius: 2px;
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.sm__level input[type="range"]::-moz-range-progress {
+	height: 8px;
+	background: var(--rn-orange);
+	border-radius: 2px;
+}
+
+.sm__level input[type="range"]::-webkit-slider-thumb {
+	width: 14px;
+	height: 22px;
+	margin-top: -7px;
+	appearance: none;
+	background: var(--rn-paper);
+	border: 2px solid var(--rn-ink);
+	border-radius: 2px;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.sm__level input[type="range"]::-moz-range-thumb {
+	width: 10px;
+	height: 18px;
+	background: var(--rn-paper);
+	border: 2px solid var(--rn-ink);
+	border-radius: 2px;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.sm__level input[type="range"]:focus-visible {
+	outline: 2px solid var(--rn-orange);
+	outline-offset: 2px;
+}
+
+.sm__track {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 10px;
+	align-items: center;
+	padding: 6px 6px 6px 12px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
+}
+
+.sm__note {
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-orange);
+}
+
+.sm__track-name {
+	display: grid;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1.1;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.sm__track-name small {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	color: var(--rn-ink-soft);
+}
+
+.sm__skip {
+	padding-inline: 14px;
+}
+
+.sm__keys {
+	display: grid;
+	gap: 6px;
+	padding: 12px 0 0;
+	margin: 0;
+	border-top: 2px dashed rgba(42, 39, 37, 0.25);
+}
+
+.sm__keys > div {
+	display: grid;
+	grid-template-columns: 112px minmax(0, 1fr);
+	gap: 10px;
+	align-items: center;
+}
+
+.sm__keys dt,
+.sm__keys dd {
+	margin: 0;
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.sm__legal {
+	margin: 0 0 18px;
+	font-size: 11px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+}

@@ -1,0 +1,11 @@
+# Every staged file must stay under 500 lines (tools/check-file-lines.ts).
+# bun is not always on PATH for git's shell on Windows.
+if command -v bun >/dev/null 2>&1; then
+  BUN=bun
+elif [ -x "$HOME/.bun/bin/bun" ] || [ -x "$HOME/.bun/bin/bun.exe" ]; then
+  BUN="$HOME/.bun/bin/bun"
+else
+  echo "pre-commit: bun not found; install bun (https://bun.sh) to commit." >&2
+  exit 1
+fi
+"$BUN" tools/check-file-lines.ts

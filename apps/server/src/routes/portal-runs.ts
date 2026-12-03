@@ -1,0 +1,170 @@
+import {
+	DEFAULT_RUNS,
+	DEFAULT_STATS,
+	parseRunScoreboard,
+} from "@renown/game-data";
+import { Clock, Effect } from "effect";
+import type { Hono } from "hono";
+import type { Document } from "mongodb";
+
+import { playerStatsFromProgress, storedRunStats } from "../domain";
+import {
+	type AppEnv,
+	decode,
+	orUnavailable,
+	refuse,
+	requireSession,
+	route,
+} from "../http";
+import {
+	matchSquad,
+	readSquadRows,
+	type SquadRow,
+	squadSteamIds,
+} from "../match-squad";
+import { matchQuerySchema } from "../schemas";
+import { Database } from "../services/database";
+import { readSummaries, steamAvatar } from "../steam-friends";
+import { findLatestServerProgress, findSteamIdForUser } from "../store";
+import { PRIVATE } from "./portal-headers";
+
+/** A stored text field, or `fallback` when the row has none. */
+function textOr(value: unknown, fallback: string): string {
+	return typeof value === "string" ? value : fallback;
+}
+
+/** A stored count, or 0 when the row has none. */
+function countOf(value: unknown): number {
+	return typeof value === "number" ? value : 0;
+}
+
+/** The fields every view of one stored run row shares. */
+function storedRunBasics(row: Document) {
+	return {
+		completed: row.completed === true,
+		ducksEarned: countOf(row.ducksEarned),
+		durationSeconds: countOf(row.durationSeconds),
+		mapId: textOr(row.map, "unknown"),
+		serverLabel: textOr(row.serverId, "Renown server"),
+		stars: countOf(row.stars),
+		wave: countOf(row.wave),
+		waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
+	};
+}
+
+/** The recent runs on the site, and one merc's own match report. */
+export function registerRunRoutes(app: Hono<AppEnv>): void {
+	app.get(
+		"/api/renown/runs",
+		route(
+			Effect.fn("GET /api/renown/runs")(function* (c) {
+				const database = yield* Database;
+				const rows = yield* database
+					.run((db) =>
+						db
+							.collection("renown_run_sessions")
+							.find({})
+							.sort({ syncedAt: -1 })
+							.limit(50)
+							.toArray()
+					)
+					// An empty response is truthful while the match collection is
+					// unavailable.
+					.pipe(Effect.orElseSucceed(() => []));
+				const sessions = rows.map((row) => ({
+					...storedRunBasics(row),
+					displayName: textOr(
+						row.displayName,
+						`Steam ${typeof row.steamId === "string" ? row.steamId.slice(-6) : "player"}`
+					),
+					id:
+						typeof row.runId === "string"
+							? `${row.runId}-${row.steamId}`
+							: String(row._id),
+					mission: textOr(row.missionId, "run"),
+					mode: row.mode,
+					scoreboard: parseRunScoreboard(row.scoreboard),
+					stats: storedRunStats(row.stats),
+				}));
+				return c.json({
+					sessions: sessions.length > 0 ? sessions : DEFAULT_RUNS,
+				});
+			})
+		)
+	);
+
+	app.get(
+		"/api/renown/match",
+		route(
+			Effect.fn("GET /api/renown/match")(function* (c) {
+				const database = yield* Database;
+				const session = yield* requireSession(c);
+				const query = yield* decode(
+					matchQuerySchema,
+					{ runId: c.req.query("runId") },
+					400,
+					"Invalid match"
+				);
+				const steamId = yield* findSteamIdForUser(session.user.id);
+				if (!steamId) {
+					return yield* refuse(409, "Steam account required");
+				}
+				return yield* Effect.gen(function* () {
+					const rows = yield* database.run((db) =>
+						db
+							.collection("renown_run_sessions")
+							.find({ runId: query.runId, steamId })
+							.sort({ syncedAt: -1 })
+							.limit(1)
+							.toArray()
+					);
+					const row = rows[0];
+					if (!row) {
+						return yield* refuse(404, "Match record not found");
+					}
+					const latest = yield* findLatestServerProgress(steamId);
+					const stats =
+						storedRunStats(row.stats) ??
+						(latest ? playerStatsFromProgress(latest) : DEFAULT_STATS);
+					const mode = ["rift", "expedition", "aot"].includes(row.mode)
+						? (row.mode as "rift" | "expedition" | "aot")
+						: "rift";
+					// Everyone who played this run, for the end screen's lineup.
+					// A read that fails costs the lineup, never the report.
+					const mates = yield* database
+						.run((db) => readSquadRows(db, query.runId, row.serverId))
+						.pipe(Effect.orElseSucceed((): SquadRow[] => []));
+					const nowMs = yield* Clock.currentTimeMillis;
+					const summaries = yield* Effect.promise(() =>
+						readSummaries(squadSteamIds(mates), nowMs)
+					);
+					const squad = matchSquad(
+						mates,
+						{
+							avatarUrl: steamAvatar(session.user.image),
+							displayName: (session.user.name ?? "").trim().slice(0, 64),
+							steamId,
+						},
+						summaries
+					);
+					return c.json(
+						{
+							run: {
+								...storedRunBasics(row),
+								displayName: textOr(row.displayName, session.user.name),
+								id: `${query.runId}-${steamId}`,
+								mission: textOr(row.missionId, "Operation"),
+								mode,
+								stats,
+							},
+							squad,
+							stats,
+						},
+						200,
+						PRIVATE
+					);
+				}).pipe(orUnavailable("Could not read match record"));
+			})
+		)
+	);
+}

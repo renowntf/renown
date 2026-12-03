@@ -41,6 +41,23 @@ const POPULATION_DIR = join(
 	"scripts",
 	"population"
 );
+/** AOT's missions (the space missions among them) live in the AOT repo, and a
+ * server gets them from the pinned AOT checkout (tools/aot-files.ts). The
+ * checkout is AOT_DIR, else .vendor-cache/aot: `bun run aot:fetch` makes it. */
+const AOT_POPULATION_DIR = join(
+	process.env.AOT_DIR ??
+		join(import.meta.dirname, "..", "..", "..", ".vendor-cache", "aot"),
+	"scripts",
+	"population"
+);
+const POPULATION_DIRS = [POPULATION_DIR, AOT_POPULATION_DIR];
+
+/** Where a server gets this population file from: Renown's own, else AOT's. */
+function popfilePath(name: string): string {
+	const file = `${name}.pop`;
+	const found = POPULATION_DIRS.find((dir) => existsSync(join(dir, file)));
+	return join(found ?? POPULATION_DIR, file);
+}
 const MAP_NAME = /^[a-z0-9_]{1,64}$/;
 const POPFILE_NAME = /^[a-z0-9_+.-]{1,96}$/;
 const WORKSHOP_ID = /^\d{6,20}$/;
@@ -237,7 +254,7 @@ describe("workshop catalog", () => {
 
 	test("the population files on disk are the ones the catalog was built from", () => {
 		for (const mission of WORKSHOP_MISSIONS) {
-			const path = join(POPULATION_DIR, `${mission.popfile}.pop`);
+			const path = popfilePath(mission.popfile);
 			expect(existsSync(path)).toBe(true);
 			const bytes = readFileSync(path);
 			expect(bytes.length).toBe(mission.bytes);
@@ -260,7 +277,7 @@ describe("workshop catalog", () => {
 		}
 		for (const name of WORKSHOP_POPULATION_FILES) {
 			expect(name).toMatch(POPFILE_NAME);
-			expect(existsSync(join(POPULATION_DIR, `${name}.pop`))).toBe(true);
+			expect(existsSync(popfilePath(name))).toBe(true);
 		}
 	});
 
@@ -271,13 +288,10 @@ describe("workshop catalog", () => {
 			"robot_gatebot",
 		]);
 		for (const mission of WORKSHOP_MISSIONS) {
-			const text = readFileSync(
-				join(POPULATION_DIR, `${mission.popfile}.pop`),
-				"utf8"
-			);
+			const text = readFileSync(popfilePath(mission.popfile), "utf8");
 			for (const base of summarizePopfile(text)?.bases ?? []) {
 				if (!stockBases.has(base)) {
-					expect(existsSync(join(POPULATION_DIR, `${base}.pop`))).toBe(true);
+					expect(existsSync(popfilePath(base))).toBe(true);
 				}
 			}
 		}

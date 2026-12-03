@@ -1,0 +1,50 @@
+/* ---------- Search dialog: a timber panel with a paper field ---------- */
+
+[role="dialog"][class*="bg-fd-popover"] {
+	background: var(--rn-stripes), var(--rn-panel-deep);
+	border: 2px solid #0c0a09;
+	border-radius: 2px;
+	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.55);
+}
+
+[data-fd-search-dialog-input] {
+	font-family: var(--rn-text);
+	font-size: 16px;
+	color: var(--rn-cream);
+}
+
+#fd-search-dialog-content [data-active="true"] {
+	color: #fff3e2;
+	background: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+	border-radius: 2px;
+}
+
+#fd-search-dialog-content [data-active="true"] * {
+	color: inherit;
+}
+
+/* No glass anywhere: overlays are a flat dim, not a blur. */
+[class*="backdrop-blur"] {
+	backdrop-filter: none;
+}
+
+/* ---------- "Ask AI" (docs/layout.tsx) ---------- */
+
+.rn-ask {
+	width: auto;
+	transition:
+		translate 150ms,
+		opacity 150ms,
+		filter 90ms;
+}
+
+/* ---------- Clerk-style TOC: the rail and its thumb ---------- */
+
+#nd-toc [role="none"] {
+	background: var(--rn-line);
+}
+
+#nd-toc [data-active="true"]::before,
+#nd-toc .bg-fd-primary {
+	background: var(--rn-orange);
+}

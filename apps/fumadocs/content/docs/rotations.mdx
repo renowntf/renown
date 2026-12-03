@@ -33,8 +33,31 @@ The menu presentation also follows the UTC holiday calendar automatically. The
 Foundry MvM scene is the default; Scream Fortress takes over from October 1
 through November 7, Smissmas runs from December 1 through January 7, and the
 summer operation runs from July 1 through August 14. These are presentation
-themes based on TF2's holiday conventions—the server still enables the Renown
+themes based on TF2's holiday conventions; the server still enables the Renown
 spell system on every map and does not gate combat power behind a holiday.
+
+## Rotation rounds and clears
+
+A round is one window of a playlist's schedule: from the moment a mission rotates in until the window ends. A mission that comes back in a later window starts a new round, so it is open again for every merc.
+
+| On the board | Meaning |
+| --- | --- |
+| Cleared stamp, green tick | The merc cleared the mission in this round. |
+| Faded, dashed "Cleared before" mark | The merc cleared it in an earlier round, not in this one. It counts as not cleared: Only uncompleted draws it, the playlist tally shows a dashed box, and the gold tag shows the clear XP still to earn. |
+| No mark | Never cleared. |
+
+**Clear XP.** A won run pays the mission's clear XP once per merc, mission and round. It pays again each time the mission rotates back in, and never twice in one round.
+
+| Rule | Value |
+| --- | --- |
+| Per wave the playlist runs | 100 XP |
+| Least per clear | 200 XP |
+| Most per clear | 800 XP |
+| Expeditions, Raid, Escort | No clear XP and no mark on the board: they have nothing to clear there. For the party's Only uncompleted they count as cleared from the first star in the round. |
+
+The first clear ever still gives the mission's season title and banner, once. A run reported with no time counts as an earlier round.
+
+The API strikes the payout when a game server reports the won run (collection `renown_rotation_clears`, key `steamId:entryId:roundKey`) and hands it to the next sync of that merc as a `contractXp` item of kind `clear`. The game pays it like contract XP and says so in chat. The party answer lists `cleared` (this round) for the merc and each member, and `clearedBefore` (earlier rounds only) for the signed-in merc. Rules: game-data `rotation-clears.ts`; server `rotation-clear-store.ts`, `party-rules.ts`.
 
 ## Current map catalog
 

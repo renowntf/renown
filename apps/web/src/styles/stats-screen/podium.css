@@ -1,0 +1,209 @@
+@media (min-width: 1000px) and (min-height: 620px) {
+	/* ---------- The podium, compact ---------- */
+
+	.sv-fixed .pd {
+		margin: 0;
+	}
+
+	.sv-fixed .pd__set,
+	.sv-fixed .pd__stand {
+		max-width: 580px;
+	}
+
+	.sv-fixed .pd__status {
+		margin-top: 6px;
+		font-size: 15px;
+	}
+
+	.sv-fixed .sv-board .pd .pd__spot[data-place="1"] {
+		--pd-h: 60px;
+	}
+
+	.sv-fixed .sv-board .pd .pd__spot[data-place="2"] {
+		--pd-h: 46px;
+	}
+
+	.sv-fixed .sv-board .pd .pd__spot[data-place="3"] {
+		--pd-h: 36px;
+	}
+
+	/* The stage: the mercs stand as tall as the panel allows. */
+	.sv-fixed .pd[data-stage] {
+		--pd-figure: clamp(60px, var(--sv-figure), 180px);
+	}
+
+	/* The emblem and the avatar may not stand taller than the merc's place,
+	 * or they would rise out of the podium. */
+	.sv-fixed .pd[data-stage] .pd__art {
+		width: auto;
+		max-width: min(72%, 160px);
+		height: auto;
+		max-height: calc(var(--pd-figure) - 4px);
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__face--stand {
+		width: auto;
+		height: min(var(--pd-figure) - 14px, 104px);
+		margin-bottom: 8px;
+	}
+
+	.sv-fixed
+		.pd[data-stage]
+		.pd__spot[data-place]
+		.pd__face--stand.pd__face--plate {
+		font-size: clamp(18px, calc(var(--pd-figure) * 0.3), 36px);
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__plinth {
+		padding-top: 7px;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__coin {
+		width: 24px;
+		height: 24px;
+		padding-top: 2px;
+		font-size: 14px;
+		box-shadow:
+			inset 0 0 0 2px var(--pd-lo),
+			inset 0 0 0 4px rgba(255, 255, 255, 0.28),
+			var(--rn-drop-3-45);
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place="1"] .pd__coin {
+		width: 32px;
+		height: 32px;
+		padding-top: 3px;
+		font-size: 18px;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__coin::before {
+		inset: -3px;
+	}
+
+	/* The plate under the floor: the class and the map share one line. */
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__card {
+		gap: 3px;
+		padding: 7px 8px 6px;
+		margin: 8px 2px 0;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__who {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 8px;
+		justify-content: center;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__name {
+		flex: 0 0 100%;
+		font-size: 15px;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place="1"] .pd__name {
+		font-size: 17px;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__class,
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__detail {
+		min-width: 0;
+		font-size: 13px;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__value {
+		font-size: 19px;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place="1"] .pd__value {
+		font-size: 22px;
+	}
+
+	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__value small {
+		font-size: 13px;
+	}
+
+	/* A board that knows no classes: plates on plinths, smaller. In a narrow
+	 * column the podium already folds into three cards (podium.css). */
+	@container pd (min-width: 540px) {
+		.sv-fixed .pd:not([data-stage]) .pd__stand {
+			padding-top: 8px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__card {
+			gap: 4px;
+			padding: 9px 8px 7px;
+			margin: 0 4px 12px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__face {
+			width: 40px;
+			height: 40px;
+			padding: 3px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place="1"] .pd__face {
+			width: 48px;
+			height: 48px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__face--plate,
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__face--open {
+			padding: 3px 0 0;
+			font-size: 18px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place="1"] .pd__face--plate {
+			font-size: 22px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__who {
+			gap: 2px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__name {
+			font-size: 15px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place="1"] .pd__name {
+			font-size: 17px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__detail,
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__value small {
+			font-size: 13px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__value {
+			font-size: 19px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place="1"] .pd__value {
+			font-size: 22px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__plinth {
+			padding-top: 7px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__coin {
+			width: 24px;
+			height: 24px;
+			padding-top: 2px;
+			font-size: 14px;
+			box-shadow:
+				inset 0 0 0 2px var(--pd-lo),
+				inset 0 0 0 4px rgba(255, 255, 255, 0.28),
+				var(--rn-drop-3-45);
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place="1"] .pd__coin {
+			width: 32px;
+			height: 32px;
+			padding-top: 3px;
+			font-size: 18px;
+		}
+
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__coin::before {
+			inset: -3px;
+		}
+	}
+}
