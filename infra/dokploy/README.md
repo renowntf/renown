@@ -97,13 +97,16 @@ compose refresh token from the Deployments tab in Dokploy.
 The origin answers only requests that come through Cloudflare. A visitor who
 reaches the host address directly gets 403 on both ports, on the deploy webhook
 path too; only `/.well-known/acme-challenge/` stays open for certificate
-renewal. Five files in `infra/nginx/` make up the site, and all five must be
+renewal. Six files in `infra/nginx/` make up the site, and all six must be
 installed together:
 
 - `renown.conf` goes to `/etc/nginx/sites-available/renown.tf`.
 - `conf.d/renown-cf-only.conf` goes to `/etc/nginx/conf.d/`. It holds the
   Cloudflare ranges and decides, from the address of the connection, whether a
   request came through Cloudflare.
+- `conf.d/renown-hook-log.conf` goes to `/etc/nginx/conf.d/` too. It defines
+  the log format that writes the deploy webhook's request line without the
+  token.
 - `snippets/renown-cf-only.conf`, `snippets/renown-cloudflare-realip.conf` and
   `snippets/renown-proxy.conf` go to `/etc/nginx/snippets/`.
 
@@ -114,6 +117,14 @@ address and answer 403 to everyone. When Cloudflare changes its ranges
 (https://www.cloudflare.com/ips-v4 and /ips-v6), update both
 `conf.d/renown-cf-only.conf` and `snippets/renown-cloudflare-realip.conf`.
 Check with `nginx -t` before `systemctl reload nginx`.
+
+The deploy webhook works over HTTPS only. The port 80 server answers 403 on the
+webhook path and passes nothing to Dokploy, so set the webhook URL in GitHub
+with `https://`. The token in the path is a secret: both webhook locations log
+with the `renown_hook` format, which leaves it out, and the HTTPS location
+keeps upstream errors out of the error log for the same reason. A failed call
+still shows as a 5xx status in the access log. Keep the Cloudflare zone on
+Full (strict) with a minimum TLS version of 1.2.
 
 The manual FTP step of the deploy workflow uploads an allow-listed set of plugin,
 config, gamedata, translation, and material files and never deletes remote
