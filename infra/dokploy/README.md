@@ -94,6 +94,27 @@ for every push to `master`. Keep that location in `infra/nginx/renown.conf`
 when the Nginx site file changes, or pushes stop deploying. The token is the
 compose refresh token from the Deployments tab in Dokploy.
 
+The origin answers only requests that come through Cloudflare. A visitor who
+reaches the host address directly gets 403 on both ports, on the deploy webhook
+path too; only `/.well-known/acme-challenge/` stays open for certificate
+renewal. Five files in `infra/nginx/` make up the site, and all five must be
+installed together:
+
+- `renown.conf` goes to `/etc/nginx/sites-available/renown.tf`.
+- `conf.d/renown-cf-only.conf` goes to `/etc/nginx/conf.d/`. It holds the
+  Cloudflare ranges and decides, from the address of the connection, whether a
+  request came through Cloudflare.
+- `snippets/renown-cf-only.conf`, `snippets/renown-cloudflare-realip.conf` and
+  `snippets/renown-proxy.conf` go to `/etc/nginx/snippets/`.
+
+The lock checks `$realip_remote_addr`, the address of the connection, and not
+`$remote_addr`, which the real-IP snippet replaces with the visitor's address.
+An `allow`/`deny` list of the Cloudflare ranges would test the visitor's
+address and answer 403 to everyone. When Cloudflare changes its ranges
+(https://www.cloudflare.com/ips-v4 and /ips-v6), update both
+`conf.d/renown-cf-only.conf` and `snippets/renown-cloudflare-realip.conf`.
+Check with `nginx -t` before `systemctl reload nginx`.
+
 The manual FTP step of the deploy workflow uploads an allow-listed set of plugin,
 config, gamedata, translation, and material files and never deletes remote
 files. If Dokploy is installed behind an existing reverse proxy, keep the
