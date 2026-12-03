@@ -8,7 +8,7 @@
 import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
 import { SPELLS } from "@renown/game-data";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useEnlistment } from "../enlistment";
@@ -31,6 +31,8 @@ export type ItemsPage = "backpack" | "book" | "gifts" | "trade";
 const BOOK_HASH = "#book";
 
 interface BackpackItem {
+	/** How many are in the stack. The cell shows it from two up. */
+	count?: number;
 	detail: string;
 	id: string;
 	image: string;
@@ -113,6 +115,14 @@ export function ItemsView({
 	useEffect(() => {
 		onPageChange?.(page);
 	}, [page, onPageChange]);
+	// On a phone the filters scroll sideways: keep the chosen one in sight.
+	const picksRef = useRef<HTMLDivElement>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: filter is the signal that the chosen chip moved
+	useEffect(() => {
+		picksRef.current
+			?.querySelector('[aria-selected="true"]')
+			?.scrollIntoView({ block: "nearest", inline: "nearest" });
+	}, [filter]);
 	function openPage(next: ItemsPage) {
 		setPage(next);
 		hideTip();
@@ -184,6 +194,7 @@ export function ItemsView({
 			const tier = key.split(":")[1] ?? "freelance";
 			return [
 				{
+					count,
 					detail: `You have ${count}.`,
 					id: `token-${key}`,
 					image: tokenArt(key),
@@ -291,7 +302,12 @@ export function ItemsView({
 				hidden={page !== "backpack"}
 			>
 				<div className="bp-bar">
-					<div aria-label="Item filters" className="rn-picks" role="tablist">
+					<div
+						aria-label="Item filters"
+						className="rn-picks"
+						ref={picksRef}
+						role="tablist"
+					>
 						{FILTERS.map((entry) => (
 							<button
 								aria-selected={entry.id === filter}
@@ -352,6 +368,11 @@ export function ItemsView({
 									unoptimized
 									width={96}
 								/>
+								{item.count && item.count > 1 ? (
+									<i aria-hidden="true" className="bp-cell__count">
+										{item.count}
+									</i>
+								) : null}
 							</button>
 						))}
 						{Array.from({ length: emptyCells }).map((_, index) => (

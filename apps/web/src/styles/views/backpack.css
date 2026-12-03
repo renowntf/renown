@@ -75,6 +75,24 @@ button.bp-cell:hover {
 	--quality: var(--q-strange);
 }
 
+/* How many are in a stack, in the slot's corner. */
+.bp-cell__count {
+	position: absolute;
+	right: 5px;
+	bottom: 4px;
+	min-width: 26px;
+	padding: 1px 6px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	font-style: normal;
+	line-height: 1.2;
+	color: var(--rn-cream);
+	text-align: center;
+	background: var(--rn-wall-deep);
+	border-radius: var(--rn-r-bar);
+	box-shadow: var(--rn-drop-2-50);
+}
+
 .rn-app .bp-cell img {
 	width: 76%;
 	height: auto;

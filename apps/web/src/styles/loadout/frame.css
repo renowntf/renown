@@ -1,8 +1,30 @@
+/* ---------- The frame ---------- */
+
+/* No board around the Loadout: it stands on the page's own background and
+   runs to the edges of the window, the way TF2's loadout fills the whole
+   menu. Only a thin margin keeps the boxes off the glass. */
+.rn-page__body:has(> .ld-screen) {
+	--ld-edge: clamp(12px, 1.6vw, 28px);
+
+	max-width: none;
+	padding-inline: var(--ld-edge);
+}
+
+/* The page switch sits right over the screen it switches. */
+.rn-view.ld-screen {
+	gap: 18px;
+}
+
 .ld {
 	display: grid;
 	gap: 18px;
-	padding: 18px 20px 22px;
 	color: var(--rn-cream);
+}
+
+/* On a merc's public page the loadout is one section among others, so there
+   it keeps its board. */
+.ld--public {
+	padding: 18px 20px 22px;
 	background:
 		radial-gradient(
 			60% 70% at 50% 45%,
@@ -14,4 +36,117 @@
 	border: 3px solid transparent;
 	border-radius: 8px;
 	box-shadow: var(--rn-inset-shine), var(--rn-drop-6-50);
+}
+
+/* The Locker is the Loadout's second page: no board either. */
+.ld-screen > .lk {
+	padding: 0;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* ---------- The open screen ---------- */
+
+/* With no board, nothing needs ruling off. */
+.ld-screen .ld-top,
+.ld-screen .lk-top {
+	padding-bottom: 0;
+	border-bottom: 0;
+}
+
+.ld-screen .ld-book {
+	padding-top: 0;
+	border-top: 0;
+}
+
+/* The item boxes take a share of the window, so a wide one is used and the
+   merc is not left alone in the middle of it. */
+.ld-screen .ld-body {
+	/* What is left of the window under the masthead, the page switch and the
+	   class name: the merc is sized to it, so the whole merc shows without
+	   scrolling. */
+	--ld-stage-h: clamp(420px, 100dvh - 346px, 860px);
+
+	grid-template-columns:
+		clamp(320px, 24%, 460px) minmax(0, 1fr)
+		clamp(320px, 24%, 460px);
+	align-items: start;
+	min-height: 0;
+}
+
+/* The weapon boxes sit level with the merc's middle, as in TF2, and run on
+   downwards when a class has more of them than fit beside the merc. */
+.ld-screen .ld-col--left {
+	min-height: var(--ld-stage-h);
+}
+
+/* The merc stands on the page itself, in a pool of light: no recessed box. */
+.ld-screen .ld-stage {
+	height: var(--ld-stage-h);
+	min-height: 0;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.ld-screen .ld-stage__glow {
+	background: radial-gradient(
+		min(440px, 46%) 55% at 50% 45%,
+		rgba(255, 214, 160, 0.2),
+		transparent 72%
+	);
+}
+
+.ld-screen .ld-stage__floor {
+	width: min(62%, 460px);
+}
+
+/* Weapon mastery: the same, straight on the page, its slots sharing the
+   whole width. */
+.ld-screen .wm-panel {
+	padding: 0;
+	margin-top: 10px;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.ld-screen .wm-panel__head {
+	padding-bottom: 0;
+	border-bottom: 0;
+}
+
+.ld-screen .wm-slots {
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+@media (max-width: 1100px) {
+	.ld-screen .ld-body {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.ld-screen .ld-stage {
+		height: 420px;
+	}
+
+	/* Under the merc the two columns start level, with no hole over the
+	   shorter one. */
+	.ld-screen .ld-col {
+		align-content: start;
+		min-height: 0;
+	}
+}
+
+@media (max-width: 680px) {
+	.ld-screen .ld-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.ld-screen .ld-stage {
+		height: 360px;
+	}
 }

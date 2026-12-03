@@ -43,7 +43,8 @@
 	--art-size: 82%;
 }
 
-/* A burning token's art is fire around a smaller coin: it gets the room. */
+/* A token's art is a cut gem, and the higher tiers grow crystal points and
+   a gold burst round it: it gets the room. */
 .rn-app .cb-column .cb-mount :is(img, svg) {
 	width: var(--art-size);
 }
@@ -57,25 +58,27 @@
 	background-size: 18px 18px;
 }
 
-/* A token past Freelance sits in a forge pocket: a dark card lit from below
-   by its own fire, hotter each tier. Every token you hold catches a glint
-   across its metal when pointed at; an Elite one glints on its own. */
-@property --heat {
-	syntax: "<number>";
+/* A token past Freelance sits on a dark card with comic rays behind it, in
+   flat colour: brighter each tier, and an Elite one's rays turn slowly. No
+   soft glow: the tokens are drawn like a cartoon, and so is their card.
+   Every token you hold catches a hard glint across it when pointed at; an
+   Elite one glints on its own. */
+@property --rays-turn {
+	syntax: "<angle>";
 	inherits: true;
-	initial-value: 0;
+	initial-value: 0deg;
 }
 
 .cb-mount[data-tier="mercenary"] {
-	--heat: 0.2;
+	--rays: rgb(130 160 255 / 0.14);
 }
 
 .cb-mount[data-tier="commando"] {
-	--heat: 0.34;
+	--rays: rgb(176 136 246 / 0.2);
 }
 
 .cb-mount[data-tier="elite"] {
-	--heat: 0.5;
+	--rays: rgb(255 196 70 / 0.3);
 }
 
 .cb-mount.is-got:is(
@@ -87,10 +90,10 @@
 	--art-size: 98%;
 
 	background:
-		radial-gradient(
-			62% 58% at 50% 60%,
-			rgb(255 150 50 / var(--heat)),
-			rgb(255 90 20 / 0) 100%
+		repeating-conic-gradient(
+			from var(--rays-turn) at 50% 56%,
+			var(--rays) 0 11.25deg,
+			#0000 11.25deg 22.5deg
 		),
 		linear-gradient(#3d2c22, #1b1310);
 }
@@ -104,10 +107,11 @@
 	background:
 		linear-gradient(
 			112deg,
-			#0000 38%,
-			rgb(255 255 255 / 0.7) 48%,
-			rgb(255 246 220 / 0.9) 50%,
-			#0000 60%
+			#0000 43%,
+			rgb(255 252 236 / 0.85) 43% 49%,
+			#0000 49% 52%,
+			rgb(255 252 236 / 0.6) 52% 54%,
+			#0000 54%
 		)
 		150% 0 / 320% 100% no-repeat;
 	mix-blend-mode: soft-light;
@@ -117,13 +121,14 @@
 	transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
+/* One ray's width a turn, so the loop has no seam. */
 .cb-mount.is-got[data-tier="elite"] .cb-mount__card {
-	animation: cb-forge 2.8s ease-in-out infinite alternate;
+	animation: cb-rays 7s linear infinite;
 }
 
-@keyframes cb-forge {
+@keyframes cb-rays {
 	to {
-		--heat: 0.68;
+		--rays-turn: 22.5deg;
 	}
 }
 

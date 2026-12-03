@@ -125,7 +125,7 @@ export function LoadoutView({
 
 	if (page === "locker") {
 		return (
-			<div className="rn-view">
+			<div className="rn-view ld-screen">
 				{pageSwitch}
 				<LockerView
 					authenticated={authenticated}
@@ -139,7 +139,7 @@ export function LoadoutView({
 	}
 
 	return (
-		<div className="rn-view">
+		<div className="rn-view ld-screen">
 			{pageSwitch}
 			{authenticated ? null : <AuthStrip what="see your loadout" />}
 
