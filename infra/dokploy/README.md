@@ -54,6 +54,28 @@ the server-specific `renown_server_id` in each TF2 server's private
 `cfg/sourcemod/renown.cfg`. The CI FTP deploy uses the checked-in Missions and
 Expeditions profiles to keep those IDs and public connection addresses distinct.
 
+## Image builds
+
+Dokploy builds the `server`, `web` and `docs` images on the same host that
+serves the site, so a deploy must leave memory for the running containers. On
+4 Dec 2026 a deploy rebuilt all three at the same time from a cold cache and
+the host ran out of memory.
+
+- Build one image at a time: set `COMPOSE_PARALLEL_LIMIT=1` in the Environment
+  tab. Dokploy writes that tab to the `.env` beside the root Compose file, and
+  Compose reads its `COMPOSE_*` settings from there. Without it Compose builds
+  every service in parallel. No key in the Compose file can set this.
+- Each Dockerfile keeps one cold build under 3 GB of peak memory: Bun installs
+  only the app being built (`--filter '<app>...'`), the install layer depends
+  on the workspace manifests and `bun.lock` only, and the Next builds run with
+  `RENOWN_IMAGE_BUILD=1` (`packages/config/next-image-build.mjs`): standalone
+  output, two static workers, loaders in worker threads, Node heap capped at
+  2 GB, and the TypeScript check in its own step before `next build`.
+- A Bun version bump changes the base image of every build stage, so it still
+  reinstalls and rebuilds all three images; with the limit above they build
+  one after another. The `web` and `docs` runtime images are plain Node and do
+  not change with Bun.
+
 ## Database login
 
 MongoDB runs with `--auth`, so every connection needs a user and a password.

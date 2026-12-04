@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 
 import { createMDX } from "fumadocs-mdx/next";
 
+// Shared with apps/web. Relative, because the docs app does not depend on the
+// @renown/config workspace package.
+import { imageBuildConfig } from "../../packages/config/next-image-build.mjs";
+
 const withMDX = createMDX();
 const appRoot = dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +32,8 @@ const frameworkAliases = Object.fromEntries(
 
 /** @type {import('next').NextConfig} */
 const config = {
+	// Lower-memory settings for the Docker image build (infra/dokploy).
+	...imageBuildConfig(),
 	// Self-contained server bundle for the docs Docker image
 	// (infra/dokploy/Dockerfile.docs). The workspace root is two levels up.
 	output: "standalone",
