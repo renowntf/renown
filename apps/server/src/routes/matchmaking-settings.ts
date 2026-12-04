@@ -1,12 +1,6 @@
-import {
-	MATCHMAKING_SETTINGS_GAP_MS,
-	PARTY_INVITE_MODES,
-	PING_LIMIT_MAX,
-	PING_LIMIT_MIN,
-} from "@renown/game-data";
+import { MATCHMAKING_SETTINGS_GAP_MS } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
-import { z } from "zod";
 
 import {
 	type AppContext,
@@ -20,6 +14,7 @@ import {
 	route,
 } from "../http";
 import { readSettings, saveSettings } from "../matchmaking-settings-store";
+import { matchmakingSettingsSchema } from "../party-schemas";
 import { Database } from "../services/database";
 import { Queue } from "../services/queue";
 import { findSteamIdForUser } from "../store";
@@ -37,19 +32,6 @@ const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const UNAVAILABLE = "Matchmaking settings are not available right now";
 /** The limiter forgets everyone once it holds this many players. */
 const MEMORY = 10_000;
-
-const settingsSchema = z
-	.object({
-		ignoreInvites: z.boolean(),
-		inviteMode: z.enum(PARTY_INVITE_MODES),
-		pingLimit: z
-			.number()
-			.int()
-			.min(PING_LIMIT_MIN)
-			.max(PING_LIMIT_MAX)
-			.nullable(),
-	})
-	.strict();
 
 /** When each player last saved. */
 const savedAt = new Map<string, number>();
@@ -96,7 +78,7 @@ export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {
 				const steamId = yield* requireSteamId(c);
 				yield* requireJson(c, "Matchmaking settings must be JSON");
 				const body = yield* decode(
-					settingsSchema,
+					matchmakingSettingsSchema,
 					yield* jsonBody(c),
 					400,
 					"Invalid matchmaking settings"

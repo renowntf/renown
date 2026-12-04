@@ -18,9 +18,6 @@ import {
 } from "../loadout-schema";
 import { mergeClassLoadouts } from "../loadout-store";
 
-/** The path the TF2 plugin posts a merc's worn items to. */
-export const SERVER_LOADOUT_PATH = "/api/renown/server-loadout";
-
 /**
  * The game server's report of what a merc wears: the weapons and wearables
  * of the class being played, read when their inventory is applied. It
@@ -28,9 +25,9 @@ export const SERVER_LOADOUT_PATH = "/api/renown/server-loadout";
  */
 export function registerGameServerLoadoutRoutes(app: Hono<AppEnv>): void {
 	app.post(
-		SERVER_LOADOUT_PATH,
+		"/api/renown/server-loadout",
 		route(
-			Effect.fn(`POST ${SERVER_LOADOUT_PATH}`)(function* (c) {
+			Effect.fn("POST /api/renown/server-loadout")(function* (c) {
 				const gameServers = yield* requireGameServer(
 					c,
 					"Loadout endpoint is not configured"

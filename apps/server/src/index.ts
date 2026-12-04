@@ -25,6 +25,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
 import { ensureAchievementIndexes } from "./achievement-store";
+import { BODY_LIMITS } from "./body-limits";
 import { ensureClassClearIndexes } from "./class-clear-store";
 import { ensureCollectorIndexes } from "./collector-store";
 import { ensureCommunityGoalIndexes } from "./community-goals-store";
@@ -65,6 +66,7 @@ import { ensureSeasonPassIndexes } from "./season-pass-store";
 import { ensureServiceBadgeIndexes } from "./service-store";
 import { ensureBirthdayIndexes } from "./birthday-store";
 import { ensureDailyDutyIndexes } from "./daily-duty-store";
+import type { ErrorAnswer } from "./errors";
 import {
 	ensureMatchRatingIndexes,
 	registerMatchRatingRoutes,
@@ -79,10 +81,7 @@ import { registerAdminRoutes } from "./routes/admin";
 import { registerFleetCapRoutes } from "./routes/fleet-cap";
 import { registerEnlistmentRoutes } from "./routes/enlistment";
 import { registerGameServerRoutes } from "./routes/game-server";
-import {
-	registerGameServerLoadoutRoutes,
-	SERVER_LOADOUT_PATH,
-} from "./routes/game-server-loadout";
+import { registerGameServerLoadoutRoutes } from "./routes/game-server-loadout";
 import { registerLevelRoutes } from "./routes/levels";
 import { registerLiveRoutes } from "./routes/live";
 import { registerLoadoutRoutes } from "./routes/loadout";
@@ -99,6 +98,7 @@ import { registerRobotRoutes } from "./routes/robots";
 import { registerRunPickRoutes } from "./routes/run-picks";
 import { registerGauntletRoutes } from "./routes/gauntlet";
 import { registerServerAccessRoutes } from "./routes/server-access";
+import { registerStatusRoutes } from "./routes/status";
 import {
 	ensureRunStatsIndexes,
 	registerRunStatsRoutes,
@@ -151,54 +151,14 @@ app.use(
 	})
 );
 
-// The largest body each write endpoint accepts, in bytes.
-const BODY_LIMITS = [
-	["/api/renown/server-sync", 1_000_000, "Sync payload is too large"],
-	["/api/renown/server-heartbeat", 16_384, "Heartbeat payload is too large"],
-	[SERVER_LOADOUT_PATH, 16_384, "Loadout report is too large"],
-	["/api/renown/server-leaver", 1024, "Leaver report is too large"],
-	["/api/renown/server-live", 131_072, "Live match payload is too large"],
-	["/api/renown/motd-ticket", 4096, "MOTD ticket request is too large"],
-	["/api/renown/pick", 1024, "Pick is too large"],
-	["/api/renown/server-picks", 16_384, "Pick round is too large"],
-	["/api/renown/server-picks/*", 4096, "Pick choices are too large"],
-	["/api/renown/timer/runs", 32_768, "Timed run is too large"],
-	["/api/renown/server-robots", 65_536, "Robot report is too large"],
-	["/api/renown/server-weapons", 262_144, "Weapon report is too large"],
-	["/api/renown/admin/config", 250_000, "Admin configuration is too large"],
-	["/api/renown/admin/servers/*", 8192, "Server access is too large"],
-	["/api/renown/admin/fleet", 1024, "Server cap is too large"],
-	["/api/renown/profile", 16_384, "Profile payload is too large"],
-	[
-		"/api/renown/spell-shop/purchase",
-		4096,
-		"Spell purchase payload is too large",
-	],
-	["/api/renown/enlistment", 4096, "Enlistment is too large"],
-	["/api/renown/enlistment/drive", 1024, "Drive report is too large"],
-	["/api/renown/showcase", 4096, "Showcase is too large"],
-	["/api/renown/match-rating", 4096, "Match rating is too large"],
-	["/api/renown/ratings/*", 1024, "Rating is too large"],
-	[
-		"/api/renown/matchmaking-settings",
-		1024,
-		"Matchmaking settings are too large",
-	],
-	["/api/renown/queue", 4096, "Queue request is too large"],
-	["/api/renown/queue/leave", 4096, "Queue request is too large"],
-	["/api/renown/party/*", 4096, "Party request is too large"],
-	["/api/renown/xpromo/click", 1024, "Click is too large"],
-	["/api/renown/community-goals/*", 1024, "Vote is too large"],
-	["/api/renown/season-pass/claim", 1024, "Claim is too large"],
-	["/api/renown/notifications/*", 16_384, "Notification request is too large"],
-	["/api/renown/admin/announcements", 8192, "Announcement is too large"],
-	["/api/renown/admin/announcements/*", 8192, "Announcement is too large"],
-	["/api/renown/surges/*", 1024, "Surge request is too large"],
-	["/api/renown/admin/surges/*", 8192, "Surge settings are too large"],
-	["/ai", 200_000, "AI request is too large"],
-] as const;
-for (const [path, maxSize, error] of BODY_LIMITS) {
-	app.use(path, bodyLimit({ maxSize, onError: (c) => c.json({ error }, 413) }));
+for (const { error, maxSize, path } of BODY_LIMITS) {
+	app.use(
+		path,
+		bodyLimit({
+			maxSize,
+			onError: (c) => c.json({ error } satisfies ErrorAnswer, 413),
+		})
+	);
 }
 
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
@@ -245,6 +205,7 @@ registerCosmeticsRoutes(app);
 registerSurgeRoutes(app);
 registerShortHandedRoutes(app);
 registerPublicReadRoutes(app);
+registerStatusRoutes(app);
 
 const nativeAppUrl = "renown://";
 const allowedNativeProtocols = new Set([
@@ -302,12 +263,6 @@ app.post(
 			});
 		})
 	)
-);
-
-app.get("/", (c) => c.text("OK"));
-
-app.get("/health", (c) =>
-	c.json({ ok: true, service: "renown-server", time: new Date().toISOString() })
 );
 
 /** How long a stop signal waits for running requests. Docker kills at 10 s. */

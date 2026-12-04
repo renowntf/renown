@@ -1,6 +1,15 @@
 import { Schema } from "effect";
 
 /**
+ * The body of every error answer: a 4xx or 503 the API chose to send, and
+ * the 413 of a body over its size limit (body-limits.ts).
+ */
+export interface ErrorAnswer {
+	/** What went wrong, as one sentence a player can read. */
+	error: string;
+}
+
+/**
  * A request the API refuses. The HTTP edge turns it into a JSON answer of the
  * form `{ "error": message }` with the given status and headers.
  */

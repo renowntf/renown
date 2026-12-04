@@ -1,0 +1,4097 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"description": "The Renown API behind renown.tf: the lobby and queue, parties, records, progress, seasons and the shop. This document lists every route a visitor or a signed-in player can call. Admin routes, game server routes and webhooks are left out.\n\n**Sessions.** Signed-in routes read the Better Auth session cookie that Steam sign-in on renown.tf sets. Browsers send it with `credentials: \"include\"` from renown.tf; the API's CORS allows that site only.\n\n**Errors.** Every refusal answers JSON of the form `{ \"error\": \"...\" }` with a 4xx status, or 503 when a store behind the route is down. A body over a route's size limit answers 413 with the same shape.\n\n**Caching.** Public reads send `Cache-Control: public` with a short max-age. Answers for one player send `private, no-store`.",
+		"title": "Renown API",
+		"version": "1.0.0"
+	},
+	"jsonSchemaDialect": "https://spec.openapis.org/oas/3.1/dialect/base",
+	"servers": [
+		{
+			"description": "Production",
+			"url": "https://api.renown.tf"
+		}
+	],
+	"tags": [
+		{
+			"description": "Whether the API is up, and this document. No session needed, safe to cache.",
+			"name": "Status"
+		},
+		{
+			"description": "The main menu's boards: the public bootstrap, the signed-in portal, playlists, servers and activity.",
+			"name": "Portal"
+		},
+		{
+			"description": "A merc's own profile: badges, stat displays, the spell shop, the showcase shelf and the shown country.",
+			"name": "Profile"
+		},
+		{
+			"description": "The lobby every visitor sees and the queue a signed-in player waits in, with their matchmaking settings.",
+			"name": "Queue"
+		},
+		{
+			"description": "Parties of Steam friends: invites, requests, the leader's playlist pick and queueing together.",
+			"name": "Party"
+		},
+		{
+			"description": "Signing up before the servers open, the recruitment drive and its call-up codes.",
+			"name": "Enlistment"
+		},
+		{
+			"description": "Matches in progress on the live servers, as the live board shows them.",
+			"name": "Live"
+		},
+		{
+			"description": "Leaderboards, match records, run history and the MvM statistics boards.",
+			"name": "Records"
+		},
+		{
+			"description": "Timed runs: the speedrun boards, rankings and single runs.",
+			"name": "Timed runs"
+		},
+		{
+			"description": "Progress a merc earns by playing: achievements, class mastery, class clears, levels, the Collector book and service badges.",
+			"name": "Progress"
+		},
+		{
+			"description": "Weapon records and the robots a merc has fought.",
+			"name": "Arsenal"
+		},
+		{
+			"description": "Gauntlet perk picks between waves and the Gauntlet board.",
+			"name": "Gauntlet"
+		},
+		{
+			"description": "Contract rotation boards and rerolls.",
+			"name": "Contracts"
+		},
+		{
+			"description": "The season pass, its rewards and the community goals of the season.",
+			"name": "Seasons"
+		},
+		{
+			"description": "Seasonal events: birthdays, daily duty and surges of double rewards.",
+			"name": "Events"
+		},
+		{
+			"description": "The Mann Co. catalog of cosmetics bought with earned metal, and what a merc wears.",
+			"name": "Cosmetics"
+		},
+		{
+			"description": "Class loadouts as Steam and the game servers report them.",
+			"name": "Loadout"
+		},
+		{
+			"description": "Ratings of matches, missions and maps.",
+			"name": "Ratings"
+		},
+		{
+			"description": "A merc's notifications: read, dismiss and list them.",
+			"name": "Notifications"
+		},
+		{
+			"description": "Promotions the site and the game servers show, and the clicks on them.",
+			"name": "Promotions"
+		},
+		{
+			"description": "Game balance values the site shows to players.",
+			"name": "Tunables"
+		}
+	],
+	"paths": {
+		"/": {
+			"get": {
+				"description": "Answers the plain text `OK` while the API process runs.",
+				"operationId": "getRoot",
+				"responses": {
+					"200": {
+						"content": {
+							"text/plain": {
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"description": "The API is running."
+					}
+				},
+				"security": [],
+				"summary": "Liveness",
+				"tags": [
+					"Status"
+				]
+			}
+		},
+		"/api/renown/friends": {
+			"get": {
+				"description": "The player's Steam friends and which of them can be invited. Steam is asked for the signed-in player only.",
+				"operationId": "getFriends",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FriendsAnswer"
+								}
+							}
+						},
+						"description": "The friends, or the reason Steam gave none."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Steam friends are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Steam friends",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/lobby": {
+			"get": {
+				"description": "How busy each playlist is: live servers, open slots, mercs waiting and whether a server can be started. The same for every visitor, cached for five seconds.",
+				"operationId": "getLobby",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LobbyState"
+								}
+							}
+						},
+						"description": "Every playlist."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The queue is not available right now."
+					}
+				},
+				"security": [],
+				"summary": "Lobby",
+				"tags": [
+					"Queue"
+				]
+			}
+		},
+		"/api/renown/matchmaking-settings": {
+			"get": {
+				"description": "The signed-in player's matchmaking settings: their ping limit, how others may join the party they lead, and whether party invites are ignored.",
+				"operationId": "getMatchmakingSettings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MatchmakingSettings"
+								}
+							}
+						},
+						"description": "The settings, or the defaults when none are saved."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Matchmaking settings are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Matchmaking settings",
+				"tags": [
+					"Queue"
+				]
+			},
+			"put": {
+				"description": "Saves every matchmaking setting at once, at most once a second. A new ping limit also counts for a ticket already in the queue.",
+				"operationId": "putMatchmakingSettings",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"ignoreInvites": {
+										"type": "boolean"
+									},
+									"inviteMode": {
+										"type": "string",
+										"enum": [
+											"freely",
+											"request",
+											"invite_only"
+										]
+									},
+									"pingLimit": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 25,
+												"maximum": 350
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"ignoreInvites",
+									"inviteMode",
+									"pingLimit"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MatchmakingSettings"
+								}
+							}
+						},
+						"description": "The saved settings."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "A setting is missing or out of range."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 1024 bytes (\"Matchmaking settings are too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Settings save once a second at most (see `Retry-After`)."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Matchmaking settings are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Save matchmaking settings",
+				"tags": [
+					"Queue"
+				]
+			}
+		},
+		"/api/renown/openapi.json": {
+			"get": {
+				"description": "This document: the OpenAPI 3.1 description of every public and signed-in route, built from the API's own route definitions. Cached for five minutes.",
+				"operationId": "getOpenapiJson",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OpenApiDocument"
+								}
+							}
+						},
+						"description": "The OpenAPI document."
+					}
+				},
+				"security": [],
+				"summary": "OpenAPI document",
+				"tags": [
+					"Status"
+				]
+			}
+		},
+		"/api/renown/party": {
+			"get": {
+				"description": "The player's party, the invites waiting for them and the party's queue. Asking keeps the player's place in the party and the queue alive, so the site asks every few seconds.",
+				"operationId": "getParty",
+				"parameters": [
+					{
+						"description": "1 when nobody used the site for a while: a leader who stays idle hands the lead on.",
+						"in": "query",
+						"name": "idle",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"1"
+							]
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The party status."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Party status",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/class": {
+			"post": {
+				"description": "Sets the class the player shows as in the squad lineup. A player on their own sets it too.",
+				"operationId": "postPartyClass",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"playerClass": {
+										"type": "string",
+										"enum": [
+											"scout",
+											"soldier",
+											"pyro",
+											"demoman",
+											"heavy",
+											"engineer",
+											"medic",
+											"sniper",
+											"spy"
+										]
+									}
+								},
+								"required": [
+									"playerClass"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Pick a class",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/create": {
+			"post": {
+				"description": "Starts a party led by the player, or keeps the one they are in.",
+				"operationId": "postPartyCreate",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Create a party",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/decline": {
+			"post": {
+				"description": "Turns down an invite to another party. An invite that is gone already changes nothing.",
+				"operationId": "postPartyDecline",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"partyId": {
+										"type": "string",
+										"format": "uuid",
+										"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+									}
+								},
+								"required": [
+									"partyId"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Decline an invite",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/invite": {
+			"post": {
+				"description": "Invites a Steam friend who has a Renown account to the player's party, making the party first when needed.",
+				"operationId": "postPartyInvite",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"steamId": {
+										"type": "string",
+										"pattern": "^[0-9]{17}$"
+									}
+								},
+								"required": [
+									"steamId"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is invalid, or it names the player."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site, the player does not lead the party, or the player is not a Steam friend."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "That friend has no Renown account yet."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The party is full, too many invites are out, or the Steam friends list is private or unavailable."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Too many invites. Wait a moment."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Invite a friend",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/join": {
+			"post": {
+				"description": "Joins a party by invite (`partyId`), by its code (`code`), or asks to join a Steam friend's party (`friend`) as that leader's invite mode allows.",
+				"operationId": "postPartyJoin",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"partyId": {
+												"type": "string",
+												"format": "uuid",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+											}
+										},
+										"required": [
+											"partyId"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"friend": {
+												"type": "string",
+												"pattern": "^[0-9]{17}$"
+											}
+										},
+										"required": [
+											"friend"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"code": {
+												"type": "string",
+												"maxLength": 32
+											}
+										},
+										"required": [
+											"code"
+										],
+										"additionalProperties": false
+									}
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site, or the friend's party takes no requests from the player."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No party has this code, the invite is no longer open, or the friend is not in a party."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The party is full, or too many requests are waiting."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Too many tries. Wait a moment."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Join a party",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/kick": {
+			"post": {
+				"description": "The leader removes a member, or takes back an invite to that player.",
+				"operationId": "postPartyKick",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"steamId": {
+										"type": "string",
+										"pattern": "^[0-9]{17}$"
+									}
+								},
+								"required": [
+									"steamId"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is invalid, or it names the leader (leave instead)."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site. Or only the party leader can do that."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The player is not in a party."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Remove a member",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/leave": {
+			"post": {
+				"description": "Takes the player out of their party and out of the queue. The lead passes on when the leader leaves.",
+				"operationId": "postPartyLeave",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Leave the party",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/ping": {
+			"post": {
+				"description": "The player's ping to each matchmaking region, sent every 30 seconds while the site is open on a party or the queue. Shared with the party only.",
+				"operationId": "postPartyPing",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"pings": {
+										"type": "object",
+										"propertyNames": {
+											"type": "string",
+											"enum": [
+												"eu-central",
+												"us-east",
+												"us-west",
+												"ap-southeast"
+											]
+										},
+										"additionalProperties": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 2000
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									}
+								},
+								"required": [
+									"pings"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Pings come every 10 seconds at most."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Report pings",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/promote": {
+			"post": {
+				"description": "The leader makes another member the leader.",
+				"operationId": "postPartyPromote",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"steamId": {
+										"type": "string",
+										"pattern": "^[0-9]{17}$"
+									}
+								},
+								"required": [
+									"steamId"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site. Or only the party leader can do that."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The player is not in a party. Or that player is not in the party."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Hand on the lead",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/queue": {
+			"post": {
+				"description": "The leader puts the whole party in the queue for the picked missions, with their latest pings when sent.",
+				"operationId": "postPartyQueue",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"pings": {
+										"type": "object",
+										"propertyNames": {
+											"type": "string",
+											"enum": [
+												"eu-central",
+												"us-east",
+												"us-west",
+												"ap-southeast"
+											]
+										},
+										"additionalProperties": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 2000
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site, Renown is not open yet, or only the party leader can do that."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked. Or a member is away, or no picked mission fits the party today."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Queue the party",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/queue/leave": {
+			"post": {
+				"description": "Takes the party, or the player on their own, out of the queue.",
+				"operationId": "postPartyQueueLeave",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Stop the party's queue",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/request": {
+			"post": {
+				"description": "The leader lets a friend who asked to join in (`accept: true`), or turns them away.",
+				"operationId": "postPartyRequest",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"accept": {
+										"type": "boolean"
+									},
+									"steamId": {
+										"type": "string",
+										"pattern": "^[0-9]{17}$"
+									}
+								},
+								"required": [
+									"accept",
+									"steamId"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site. Or only the party leader can do that."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The player is not in a party. Or that request is no longer open."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Answer a join request",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/selection": {
+			"post": {
+				"description": "The leader picks the missions the party queues for: chosen entries, or every one not cleared yet. A running search stops.",
+				"operationId": "postPartySelection",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"entryIds": {
+										"maxItems": 32,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^(?:missions|expeditions|blitz|elite):[A-Za-z0-9_.+-]{1,96}$"
+										}
+									},
+									"joinInProgress": {
+										"type": "boolean"
+									},
+									"pick": {
+										"type": "string",
+										"enum": [
+											"chosen",
+											"uncompleted"
+										]
+									}
+								},
+								"required": [
+									"entryIds",
+									"pick"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site. Or only the party leader can do that."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Pick the missions",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/party/want": {
+			"post": {
+				"description": "A member suggests a mission of today's rotation to the leader (`want: true`), or takes the suggestion back.",
+				"operationId": "postPartyWant",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"entryId": {
+										"type": "string",
+										"pattern": "^(?:missions|expeditions|blitz|elite):[A-Za-z0-9_.+-]{1,96}$"
+									},
+									"want": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"entryId",
+									"want"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PartyStatus"
+								}
+							}
+						},
+						"description": "The player's party status after the change."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body does not match the request schema."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The player is not in a party. Or that mission is not in rotation now."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The player leads the party or is on their own, or already suggests the most missions at a time."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Party request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Too many suggestions. Wait a moment."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Parties are not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Suggest a mission",
+				"tags": [
+					"Party"
+				]
+			}
+		},
+		"/api/renown/queue": {
+			"get": {
+				"description": "The signed-in player's ticket and the lobby. Asking keeps the ticket alive and runs one matchmaking pass, so the site asks every few seconds while the player waits.",
+				"operationId": "getQueue",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/QueueStatus"
+								}
+							}
+						},
+						"description": "The lobby and the player's ticket, or a null ticket."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site. Or Renown is not open yet (enlistment only)."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The queue is not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Queue ticket",
+				"tags": [
+					"Queue"
+				]
+			},
+			"post": {
+				"description": "Puts the player in the queue of a playlist, or moves their ticket to another one. A slot is held for them once a live server has room.",
+				"operationId": "postQueue",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"joinInProgress": {
+										"type": "boolean"
+									},
+									"playlistId": {
+										"type": "string",
+										"enum": [
+											"missions",
+											"expeditions",
+											"blitz",
+											"elite",
+											"raid",
+											"escort",
+											"invasion",
+											"gauntlet"
+										]
+									}
+								},
+								"required": [
+									"playlistId"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/QueueStatus"
+								}
+							}
+						},
+						"description": "The lobby and the player's new ticket."
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not a known playlist."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site. Or Renown is not open yet (enlistment only). Or the player left too many matches and must wait."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No playlist has this id today."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked. Or no server runs the playlist and none can be started."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Queue request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Too many queue requests. Wait a moment."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The queue is not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Join the queue",
+				"tags": [
+					"Queue"
+				]
+			}
+		},
+		"/api/renown/queue/leave": {
+			"post": {
+				"description": "Takes the player out of the queue and frees a slot held for them.",
+				"operationId": "postQueueLeave",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"description": "Any JSON, for example {}. The body is not read; the JSON content type is required."
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/QueueStatus"
+								}
+							}
+						},
+						"description": "The lobby and a null ticket."
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "No signed-in session."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The request came from another site. Or Renown is not open yet (enlistment only)."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The account has no Steam account linked."
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is over 4096 bytes (\"Queue request is too large\")."
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The body is not JSON."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "Too many queue requests. Wait a moment."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The queue is not available right now."
+					}
+				},
+				"security": [
+					{
+						"steamSession": []
+					}
+				],
+				"summary": "Leave the queue",
+				"tags": [
+					"Queue"
+				]
+			}
+		},
+		"/health": {
+			"get": {
+				"description": "Answers that the API is up, with its clock. It reads no database, so it says the process runs, not that every store is reachable.",
+				"operationId": "getHealth",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HealthAnswer"
+								}
+							}
+						},
+						"description": "The API is up."
+					}
+				},
+				"security": [],
+				"summary": "Health check",
+				"tags": [
+					"Status"
+				]
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorAnswer": {
+				"type": "object",
+				"properties": {
+					"error": {
+						"type": "string",
+						"description": "What went wrong, as one sentence a player can read."
+					}
+				},
+				"required": [
+					"error"
+				],
+				"additionalProperties": false,
+				"description": "The body of every error answer: a 4xx or 503 the API chose to send, and the 413 of a body over its size limit (body-limits.ts)."
+			},
+			"FleetState": {
+				"type": "string",
+				"enum": [
+					"off",
+					"idle",
+					"starting",
+					"busy"
+				],
+				"description": "Whether servers can be started on demand for a playlist.\n- `off`: this deployment cannot start servers.\n- `idle`: a server can be started when a player queues.\n- `starting`: a server is on its way up.\n- `busy`: every on-demand server is already in use."
+			},
+			"FriendParty": {
+				"type": "object",
+				"properties": {
+					"members": {
+						"type": "number"
+					},
+					"mode": {
+						"$ref": "#/components/schemas/PartyInviteMode"
+					},
+					"requested": {
+						"type": "boolean",
+						"description": "True when this player asked to join it and waits for the leader."
+					}
+				},
+				"required": [
+					"members",
+					"mode",
+					"requested"
+				],
+				"additionalProperties": false,
+				"description": "A friend's party as the friends list shows it."
+			},
+			"FriendsAnswer": {
+				"type": "object",
+				"properties": {
+					"friends": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/SteamFriend"
+						}
+					},
+					"more": {
+						"type": "number",
+						"description": "Friends Steam listed beyond the ones in `friends`."
+					},
+					"problem": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/FriendsProblem"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"friends",
+					"more",
+					"problem"
+				],
+				"additionalProperties": false
+			},
+			"FriendsProblem": {
+				"type": "string",
+				"enum": [
+					"private",
+					"unavailable",
+					"off"
+				],
+				"description": "Why the friends list is empty:\n- `private`: the player's Steam friends list is not public.\n- `unavailable`: Steam did not answer.\n- `off`: this deployment has no Steam Web API key."
+			},
+			"HealthAnswer": {
+				"type": "object",
+				"properties": {
+					"ok": {
+						"type": "boolean",
+						"const": true
+					},
+					"service": {
+						"type": "string",
+						"const": "renown-server"
+					},
+					"time": {
+						"type": "string",
+						"description": "The API's clock when it answered (ISO 8601)."
+					}
+				},
+				"required": [
+					"ok",
+					"service",
+					"time"
+				],
+				"additionalProperties": false,
+				"description": "The answer of GET /health."
+			},
+			"JsonSchema": {
+				"type": "object",
+				"additionalProperties": {},
+				"description": "A JSON Schema (draft 2020-12, as OpenAPI 3.1 reads it)."
+			},
+			"LobbyPlaylist": {
+				"type": "object",
+				"properties": {
+					"etaSeconds": {
+						"type": [
+							"number",
+							"null"
+						],
+						"description": "Seconds until a starting server should be up; null when unknown."
+					},
+					"fleet": {
+						"$ref": "#/components/schemas/FleetState"
+					},
+					"openSlots": {
+						"type": "number",
+						"description": "Open slots across the live servers of the playlist."
+					},
+					"playlistId": {
+						"$ref": "#/components/schemas/PlaylistId"
+					},
+					"queued": {
+						"type": "number",
+						"description": "Mercs waiting in the queue, not counting those with a held slot."
+					},
+					"servers": {
+						"type": "number",
+						"description": "Live servers on the playlist, full ones included."
+					}
+				},
+				"required": [
+					"etaSeconds",
+					"fleet",
+					"openSlots",
+					"playlistId",
+					"queued",
+					"servers"
+				],
+				"additionalProperties": false,
+				"description": "One playlist as the lobby shows it to every visitor."
+			},
+			"LobbyState": {
+				"type": "object",
+				"properties": {
+					"generatedAt": {
+						"type": "string"
+					},
+					"playlists": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/LobbyPlaylist"
+						}
+					}
+				},
+				"required": [
+					"generatedAt",
+					"playlists"
+				],
+				"additionalProperties": false
+			},
+			"MatchmakingSettings": {
+				"type": "object",
+				"properties": {
+					"ignoreInvites": {
+						"type": "boolean",
+						"description": "True drops every party invite to this player without a word."
+					},
+					"inviteMode": {
+						"$ref": "#/components/schemas/PartyInviteMode",
+						"description": "The mode of the party this player leads."
+					},
+					"pingLimit": {
+						"type": [
+							"number",
+							"null"
+						],
+						"description": "The highest ping in ms this player is seated at, PING_LIMIT_MIN to PING_LIMIT_MAX. Null: no custom limit, DEFAULT_PING_LIMIT counts."
+					}
+				},
+				"required": [
+					"ignoreInvites",
+					"inviteMode",
+					"pingLimit"
+				],
+				"additionalProperties": false,
+				"description": "What GET /api/renown/matchmaking-settings answers and PUT takes."
+			},
+			"MediaType": {
+				"type": "object",
+				"properties": {
+					"schema": {
+						"$ref": "#/components/schemas/JsonSchema"
+					}
+				},
+				"required": [
+					"schema"
+				],
+				"additionalProperties": false
+			},
+			"OpenApiDocument": {
+				"type": "object",
+				"properties": {
+					"components": {
+						"type": "object",
+						"properties": {
+							"schemas": {
+								"type": "object",
+								"additionalProperties": {
+									"$ref": "#/components/schemas/JsonSchema"
+								}
+							},
+							"securitySchemes": {
+								"type": "object",
+								"additionalProperties": {
+									"$ref": "#/components/schemas/SecurityScheme"
+								}
+							}
+						},
+						"required": [
+							"schemas",
+							"securitySchemes"
+						],
+						"additionalProperties": false
+					},
+					"info": {
+						"type": "object",
+						"properties": {
+							"description": {
+								"type": "string"
+							},
+							"title": {
+								"type": "string"
+							},
+							"version": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"description",
+							"title",
+							"version"
+						],
+						"additionalProperties": false
+					},
+					"jsonSchemaDialect": {
+						"type": "string"
+					},
+					"openapi": {
+						"type": "string",
+						"const": "3.1.0"
+					},
+					"paths": {
+						"type": "object",
+						"additionalProperties": {
+							"$ref": "#/components/schemas/PathItem"
+						},
+						"description": "Keyed by path, with `{name}` path parameters."
+					},
+					"servers": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"description": {
+									"type": "string"
+								},
+								"url": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"description",
+								"url"
+							],
+							"additionalProperties": false
+						}
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"description": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"description",
+								"name"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"components",
+					"info",
+					"jsonSchemaDialect",
+					"openapi",
+					"paths",
+					"servers",
+					"tags"
+				],
+				"additionalProperties": false,
+				"description": "The published description of the Renown API."
+			},
+			"OperationObject": {
+				"type": "object",
+				"properties": {
+					"description": {
+						"type": "string"
+					},
+					"operationId": {
+						"type": "string"
+					},
+					"parameters": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/Parameter"
+						}
+					},
+					"requestBody": {
+						"type": "object",
+						"properties": {
+							"content": {
+								"type": "object",
+								"additionalProperties": {
+									"$ref": "#/components/schemas/MediaType"
+								}
+							},
+							"required": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"content",
+							"required"
+						],
+						"additionalProperties": false
+					},
+					"responses": {
+						"type": "object",
+						"additionalProperties": {
+							"$ref": "#/components/schemas/ResponseObject"
+						},
+						"description": "Keyed by HTTP status."
+					},
+					"security": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"additionalProperties": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							}
+						},
+						"description": "Empty for a public route; `{}` in the list makes the session optional."
+					},
+					"summary": {
+						"type": "string"
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				},
+				"required": [
+					"description",
+					"operationId",
+					"responses",
+					"security",
+					"summary",
+					"tags"
+				],
+				"additionalProperties": false
+			},
+			"Parameter": {
+				"type": "object",
+				"properties": {
+					"description": {
+						"type": "string"
+					},
+					"in": {
+						"type": "string",
+						"enum": [
+							"path",
+							"query"
+						]
+					},
+					"name": {
+						"type": "string"
+					},
+					"required": {
+						"type": "boolean"
+					},
+					"schema": {
+						"$ref": "#/components/schemas/JsonSchema"
+					}
+				},
+				"required": [
+					"in",
+					"name",
+					"required",
+					"schema"
+				],
+				"additionalProperties": false
+			},
+			"Party": {
+				"type": "object",
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "The code of the invite link: /play?party=CODE."
+					},
+					"handover": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PartyHandover"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The last change of leader while it is news (HANDOVER_NOTICE_MS). Null or missing otherwise."
+					},
+					"id": {
+						"type": "string"
+					},
+					"inviteMode": {
+						"$ref": "#/components/schemas/PartyInviteMode",
+						"description": "How friends get in from the friends list: the leader's setting (matchmaking-settings.ts). Missing from an older API."
+					},
+					"members": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PartyMember"
+						}
+					},
+					"pending": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PartyPending"
+						}
+					},
+					"requests": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PartyPending"
+						},
+						"description": "Friends who asked to join while the mode is `request`, oldest first. The leader accepts or declines them. Missing from an older API."
+					},
+					"selection": {
+						"$ref": "#/components/schemas/QueueSelection"
+					}
+				},
+				"required": [
+					"code",
+					"id",
+					"members",
+					"pending",
+					"selection"
+				],
+				"additionalProperties": false
+			},
+			"PartyHandover": {
+				"type": "object",
+				"properties": {
+					"at": {
+						"type": "string"
+					},
+					"from": {
+						"type": "object",
+						"properties": {
+							"displayName": {
+								"type": "string"
+							},
+							"steamId": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"displayName",
+							"steamId"
+						],
+						"additionalProperties": false
+					},
+					"reason": {
+						"$ref": "#/components/schemas/PartyHandoverReason"
+					},
+					"to": {
+						"type": "object",
+						"properties": {
+							"displayName": {
+								"type": "string"
+							},
+							"steamId": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"displayName",
+							"steamId"
+						],
+						"additionalProperties": false
+					}
+				},
+				"required": [
+					"at",
+					"from",
+					"reason",
+					"to"
+				],
+				"additionalProperties": false,
+				"description": "The last change of leader, shown to the party for a short while."
+			},
+			"PartyHandoverReason": {
+				"type": "string",
+				"enum": [
+					"away",
+					"left",
+					"promoted"
+				],
+				"description": "Why the party has a new leader:\n- `away`: the leader did nothing on the site for LEADER_IDLE_MS while the   party was not in the queue, so the lead passed to a member who is here.\n- `left`: the leader left or dropped out of the party.\n- `promoted`: the leader made another member the leader."
+			},
+			"PartyInvite": {
+				"type": "object",
+				"properties": {
+					"from": {
+						"type": "object",
+						"properties": {
+							"displayName": {
+								"type": "string"
+							},
+							"image": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"steamId": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"displayName",
+							"image",
+							"steamId"
+						],
+						"additionalProperties": false
+					},
+					"members": {
+						"type": "number"
+					},
+					"partyId": {
+						"type": "string"
+					},
+					"sentAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"from",
+					"members",
+					"partyId",
+					"sentAt"
+				],
+				"additionalProperties": false,
+				"description": "An invite to someone else's party, as the invited player sees it."
+			},
+			"PartyInviteMode": {
+				"type": "string",
+				"enum": [
+					"freely",
+					"request",
+					"invite_only"
+				]
+			},
+			"PartyLobbyPlaylist": {
+				"type": "object",
+				"properties": {
+					"etaSeconds": {
+						"type": [
+							"number",
+							"null"
+						]
+					},
+					"fleet": {
+						"type": "string",
+						"enum": [
+							"off",
+							"idle",
+							"starting",
+							"busy"
+						]
+					},
+					"openSlots": {
+						"type": "number"
+					},
+					"playlistId": {
+						"$ref": "#/components/schemas/PartyPlaylistId"
+					},
+					"queued": {
+						"type": "number"
+					},
+					"servers": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"etaSeconds",
+					"fleet",
+					"openSlots",
+					"playlistId",
+					"queued",
+					"servers"
+				],
+				"additionalProperties": false
+			},
+			"PartyMember": {
+				"type": "object",
+				"properties": {
+					"away": {
+						"type": "boolean",
+						"description": "True when the member's browser has not asked for a while."
+					},
+					"cleared": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Entries of the current schedule this member has cleared in its round."
+					},
+					"displayName": {
+						"type": "string"
+					},
+					"image": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"leader": {
+						"type": "boolean"
+					},
+					"playerClass": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The TF2 class the merc will play (`scout` ... `spy`), for the squad lineup's model: the class they picked on the site or the one they played last on a Renown server, whichever is newer. Null when neither is known, and missing from an API older than the field."
+					},
+					"pingLimit": {
+						"type": [
+							"number",
+							"null"
+						],
+						"description": "The member's own ping limit in ms (matchmaking-settings.ts), null when they use the default. Shown to the party only; missing from an older API."
+					},
+					"pings": {
+						"anyOf": [
+							{
+								"type": "object",
+								"additionalProperties": {
+									"type": [
+										"number",
+										"null"
+									]
+								}
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The member's live ping per matchmaking region in ms (a ServerRegionId of regions.ts), as their browser measured it lately. Null for a region that did not answer. Shown to the party only; missing when unknown."
+					},
+					"steamId": {
+						"type": "string"
+					},
+					"wants": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Entries this member suggests to the leader (party-lead.ts), at most PARTY_MAX_WANTS. Missing from an API older than suggestions."
+					},
+					"you": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"away",
+					"cleared",
+					"displayName",
+					"image",
+					"leader",
+					"steamId",
+					"you"
+				],
+				"additionalProperties": false
+			},
+			"PartyPending": {
+				"type": "object",
+				"properties": {
+					"displayName": {
+						"type": "string"
+					},
+					"image": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"sentAt": {
+						"type": "string"
+					},
+					"steamId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"displayName",
+					"image",
+					"sentAt",
+					"steamId"
+				],
+				"additionalProperties": false,
+				"description": "An invite the party sent that is not answered yet."
+			},
+			"PartyPlaylistId": {
+				"$ref": "#/components/schemas/PlaylistId",
+				"description": "The playlists a mission can be queued on: every playlist."
+			},
+			"PartyQueue": {
+				"type": "object",
+				"properties": {
+					"entryIds": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The entries the queue looks for. Empty means any mission."
+					},
+					"etaSeconds": {
+						"type": [
+							"number",
+							"null"
+						],
+						"description": "Seconds until a starting server should be up; null when unknown."
+					},
+					"joinedAt": {
+						"type": "string"
+					},
+					"match": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PartyQueueMatch"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"pingBlock": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Set while the queue searches and no region is inside every member's ping limit: who to ask (\"No region is inside everyone's ping limit: Example Heavy 350, you 80\"). Missing from an older API."
+					},
+					"position": {
+						"type": "number",
+						"description": "The party's place in the queue, starting at 1. 0 once it has slots."
+					},
+					"stage": {
+						"$ref": "#/components/schemas/PartyQueueStage"
+					}
+				},
+				"required": [
+					"entryIds",
+					"etaSeconds",
+					"joinedAt",
+					"match",
+					"position",
+					"stage"
+				],
+				"additionalProperties": false
+			},
+			"PartyQueueMatch": {
+				"type": "object",
+				"properties": {
+					"connectAddress": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Null while the server is still loading the mission."
+					},
+					"entryId": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The entry the server runs or is loading, when the queue knows it."
+					},
+					"expiresAt": {
+						"type": "string",
+						"description": "After this time the slots go to the next party in the queue."
+					},
+					"inProgress": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"wave": {
+										"type": "number"
+									},
+									"waves": {
+										"type": "number"
+									}
+								},
+								"required": [
+									"wave",
+									"waves"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Set when the seat is in a run already in progress: the wave in play and the run's waves (0 when endless). Missing from an older API."
+					},
+					"label": {
+						"type": "string"
+					},
+					"location": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The data centre the server runs in, an Alchemy location id such as \"nbg1\" or \"sin\". Null or missing when the API does not know it."
+					},
+					"pingUrl": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "An HTTPS URL on the game host itself that answers 204, for an exact ping. Null or missing: the site pings the location's metro instead."
+					},
+					"serverId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"connectAddress",
+					"entryId",
+					"expiresAt",
+					"label",
+					"serverId"
+				],
+				"additionalProperties": false
+			},
+			"PartyQueueStage": {
+				"type": "string",
+				"enum": [
+					"searching",
+					"starting",
+					"preparing",
+					"ready"
+				],
+				"description": "What the queue is doing for a party.\n- `searching`: waiting for a server with room that runs a wanted mission.\n- `starting`: a server is being started.\n- `preparing`: slots are held and the server is loading the mission.\n- `ready`: slots are held and the party can join now."
+			},
+			"PartyRejoin": {
+				"type": "object",
+				"properties": {
+					"connectAddress": {
+						"type": "string"
+					},
+					"entryId": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The entry the server runs, when the schedule knows it."
+					},
+					"expiresAt": {
+						"type": "string",
+						"description": "After this time the slot is open to anyone."
+					},
+					"label": {
+						"type": "string"
+					},
+					"location": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "The data centre the server runs in, as on PartyQueueMatch."
+					},
+					"mapId": {
+						"type": "string"
+					},
+					"pingUrl": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "As on PartyQueueMatch."
+					},
+					"playlistId": {
+						"$ref": "#/components/schemas/PartyPlaylistId"
+					},
+					"serverId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"connectAddress",
+					"entryId",
+					"expiresAt",
+					"label",
+					"mapId",
+					"playlistId",
+					"serverId"
+				],
+				"additionalProperties": false,
+				"description": "The way back to the team a player just played a run with. When a run ends, the server holds a slot for every merc of it for a few minutes, through the map change, a crash or a trip to the website. Only that merc can take it."
+			},
+			"PartyStatus": {
+				"type": "object",
+				"properties": {
+					"generatedAt": {
+						"type": "string"
+					},
+					"invites": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PartyInvite"
+						},
+						"description": "Invites to other parties that wait for this player's answer."
+					},
+					"lobby": {
+						"type": "object",
+						"properties": {
+							"generatedAt": {
+								"type": "string"
+							},
+							"playlists": {
+								"type": "array",
+								"items": {
+									"$ref": "#/components/schemas/PartyLobbyPlaylist"
+								}
+							}
+						},
+						"required": [
+							"generatedAt",
+							"playlists"
+						],
+						"additionalProperties": false
+					},
+					"me": {
+						"type": "object",
+						"properties": {
+							"cleared": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Entries this player cleared in their current round (rotation-clears.ts)."
+							},
+							"clearedBefore": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Entries this player cleared in an earlier round but not in this one: open again, with the mark of the earlier clear. Absent from an older API."
+							},
+							"displayName": {
+								"type": "string"
+							},
+							"image": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"playerClass": {
+								"type": [
+									"string",
+									"null"
+								],
+								"description": "As on `PartyMember`: the class this player will play."
+							},
+							"steamId": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"cleared",
+							"displayName",
+							"image",
+							"steamId"
+						],
+						"additionalProperties": false
+					},
+					"open": {
+						"type": "boolean",
+						"description": "False before the servers open: a party can form but not queue."
+					},
+					"party": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Party"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Null for a player who is on their own and has not picked anything."
+					},
+					"queue": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PartyQueue"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"rejoin": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PartyRejoin"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Set while a server holds a slot for this player because they played its last run and are not on it. Missing from an older API."
+					}
+				},
+				"required": [
+					"generatedAt",
+					"invites",
+					"lobby",
+					"me",
+					"open",
+					"party",
+					"queue"
+				],
+				"additionalProperties": false,
+				"description": "The answer of every party endpoint."
+			},
+			"PathItem": {
+				"type": "object",
+				"properties": {
+					"delete": {
+						"$ref": "#/components/schemas/OperationObject"
+					},
+					"get": {
+						"$ref": "#/components/schemas/OperationObject"
+					},
+					"patch": {
+						"$ref": "#/components/schemas/OperationObject"
+					},
+					"post": {
+						"$ref": "#/components/schemas/OperationObject"
+					},
+					"put": {
+						"$ref": "#/components/schemas/OperationObject"
+					}
+				},
+				"additionalProperties": false
+			},
+			"PlaylistId": {
+				"type": "string",
+				"enum": [
+					"missions",
+					"expeditions",
+					"blitz",
+					"elite",
+					"raid",
+					"escort",
+					"invasion",
+					"gauntlet"
+				]
+			},
+			"QueueMatch": {
+				"type": "object",
+				"properties": {
+					"connectAddress": {
+						"type": "string"
+					},
+					"expiresAt": {
+						"type": "string",
+						"description": "After this time the slot goes to the next player in the queue."
+					},
+					"label": {
+						"type": "string"
+					},
+					"serverId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"connectAddress",
+					"expiresAt",
+					"label",
+					"serverId"
+				],
+				"additionalProperties": false,
+				"description": "The slot the queue holds for a player on a live server."
+			},
+			"QueuePick": {
+				"type": "string",
+				"enum": [
+					"chosen",
+					"uncompleted"
+				],
+				"description": "How the queue reads the missions a party picked.\n- `chosen`: any of the picked missions. Nothing picked means any mission.\n- `uncompleted`: of the picked missions (or of all of them when nothing is   picked), those a member of the party has not cleared yet."
+			},
+			"QueueSelection": {
+				"type": "object",
+				"properties": {
+					"entryIds": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Playlist entry ids, for example `missions:mvm_decoy_advanced.pop`."
+					},
+					"joinInProgress": {
+						"type": "boolean",
+						"description": "False keeps the party out of runs already in progress (a seat a merc left mid-run). Missing means true, the default."
+					},
+					"pick": {
+						"$ref": "#/components/schemas/QueuePick"
+					}
+				},
+				"required": [
+					"entryIds",
+					"pick"
+				],
+				"additionalProperties": false
+			},
+			"QueueStage": {
+				"type": "string",
+				"enum": [
+					"searching",
+					"starting",
+					"ready"
+				],
+				"description": "What the queue is doing for one player.\n- `searching`: waiting for a slot on a live server.\n- `starting`: a server is being started for the playlist.\n- `ready`: a slot is held for the player, who can join now."
+			},
+			"QueueStatus": {
+				"type": "object",
+				"properties": {
+					"lobby": {
+						"$ref": "#/components/schemas/LobbyState"
+					},
+					"rejoin": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PartyRejoin"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Set while a server holds a slot for the player because they played its last run and are not on it. Missing from an older API."
+					},
+					"ticket": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/QueueTicket"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"lobby",
+					"ticket"
+				],
+				"additionalProperties": false,
+				"description": "The answer of every queue endpoint: the lobby and the caller's ticket."
+			},
+			"QueueTicket": {
+				"type": "object",
+				"properties": {
+					"etaSeconds": {
+						"type": [
+							"number",
+							"null"
+						],
+						"description": "Seconds until a starting server should be up; null when unknown."
+					},
+					"joinedAt": {
+						"type": "string"
+					},
+					"match": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/QueueMatch"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"mercs": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Display names of the mercs waiting on this playlist, oldest first."
+					},
+					"playlistId": {
+						"$ref": "#/components/schemas/PlaylistId"
+					},
+					"position": {
+						"type": "number",
+						"description": "The player's place in the playlist queue, starting at 1."
+					},
+					"stage": {
+						"$ref": "#/components/schemas/QueueStage"
+					}
+				},
+				"required": [
+					"etaSeconds",
+					"joinedAt",
+					"match",
+					"mercs",
+					"playlistId",
+					"position",
+					"stage"
+				],
+				"additionalProperties": false
+			},
+			"ResponseObject": {
+				"type": "object",
+				"properties": {
+					"content": {
+						"type": "object",
+						"additionalProperties": {
+							"$ref": "#/components/schemas/MediaType"
+						}
+					},
+					"description": {
+						"type": "string"
+					},
+					"headers": {
+						"type": "object",
+						"additionalProperties": {
+							"type": "object",
+							"properties": {
+								"description": {
+									"type": "string"
+								},
+								"schema": {
+									"$ref": "#/components/schemas/JsonSchema"
+								}
+							},
+							"required": [
+								"description",
+								"schema"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"description"
+				],
+				"additionalProperties": false
+			},
+			"SecurityScheme": {
+				"type": "object",
+				"properties": {
+					"description": {
+						"type": "string"
+					},
+					"in": {
+						"type": "string",
+						"const": "cookie"
+					},
+					"name": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"const": "apiKey"
+					}
+				},
+				"required": [
+					"description",
+					"in",
+					"name",
+					"type"
+				],
+				"additionalProperties": false
+			},
+			"SteamFriend": {
+				"type": "object",
+				"properties": {
+					"displayName": {
+						"type": "string"
+					},
+					"image": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"inParty": {
+						"type": "boolean",
+						"description": "True when this friend is in the player's party."
+					},
+					"invited": {
+						"type": "boolean",
+						"description": "True when the party already invited this friend."
+					},
+					"onRenown": {
+						"type": "boolean",
+						"description": "True when the friend has a Renown account and can be invited here."
+					},
+					"party": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/FriendParty"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The party the friend is in, if any: its size and how its leader lets friends in (POST /api/renown/party/join with `friend`). Missing from an older API."
+					},
+					"status": {
+						"$ref": "#/components/schemas/SteamFriendStatus"
+					},
+					"steamId": {
+						"type": "string"
+					},
+					"takesInvites": {
+						"type": "boolean",
+						"description": "False when the friend ignores party invites. Missing means true."
+					}
+				},
+				"required": [
+					"displayName",
+					"image",
+					"inParty",
+					"invited",
+					"onRenown",
+					"status",
+					"steamId"
+				],
+				"additionalProperties": false
+			},
+			"SteamFriendStatus": {
+				"type": "string",
+				"enum": [
+					"offline",
+					"online",
+					"away",
+					"in_tf2"
+				]
+			}
+		},
+		"securitySchemes": {
+			"steamSession": {
+				"description": "The Better Auth session cookie that Steam sign-in on renown.tf sets. On an API served over plain http (a local one) the cookie has no `__Secure-` prefix.",
+				"in": "cookie",
+				"name": "__Secure-better-auth.session_token",
+				"type": "apiKey"
+			}
+		}
+	}
+}

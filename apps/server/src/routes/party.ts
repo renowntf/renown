@@ -1,15 +1,7 @@
-import {
-	DEFAULT_PROFILE,
-	PING_REPORT_MAX_MS,
-	PING_REPORT_MIN_MS,
-	QUEUE_MAX_ENTRIES,
-	SERVER_REGION_IDS,
-	type ServerRegionId,
-	TF_CLASS_IDS,
-} from "@renown/game-data";
+import { DEFAULT_PROFILE } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Hono } from "hono";
-import { z } from "zod";
+import type { z } from "zod";
 
 import {
 	type AppContext,
@@ -22,7 +14,18 @@ import {
 	requireSession,
 	route,
 } from "../http";
-import { PARTY_CODE_PATTERN } from "../party-rules";
+import {
+	emptyPartyRequestSchema,
+	partyClassSchema,
+	partyDeclineSchema,
+	partyJoinSchema,
+	partyMemberSchema,
+	partyPingReportSchema,
+	partyQueueStartSchema,
+	partyRequestAnswerSchema,
+	partySelectionSchema,
+	partyWantSchema,
+} from "../party-schemas";
 import { mayPlay } from "../play-gate";
 import { Parties, type PartyPlayer } from "../services/party";
 import { steamAvatar } from "../steam-friends";
@@ -31,60 +34,6 @@ import { requireOwnSite } from "./queue";
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const UNAVAILABLE = "Parties are not available right now";
-
-const steamIdSchema = z.string().regex(/^[0-9]{17}$/);
-const partyIdSchema = z.uuid();
-const emptySchema = z.object({}).strict();
-const memberSchema = z.object({ steamId: steamIdSchema }).strict();
-const declineSchema = z.object({ partyId: partyIdSchema }).strict();
-const classSchema = z.object({ playerClass: z.enum(TF_CLASS_IDS) }).strict();
-const joinSchema = z.union([
-	z.object({ partyId: partyIdSchema }).strict(),
-	// A Steam friend's party, from the friends list (their leader's mode).
-	z.object({ friend: steamIdSchema }).strict(),
-	z
-		.object({
-			// A code typed by hand may come in lower case or with spaces.
-			code: z
-				.string()
-				.max(32)
-				.transform((value) => value.replace(/[\s-]/g, "").toUpperCase())
-				.pipe(z.string().regex(PARTY_CODE_PATTERN)),
-		})
-		.strict(),
-]);
-/** A playlist entry id, for example `missions:mvm_decoy_advanced.pop`. */
-const entryIdSchema = z
-	.string()
-	.regex(/^(?:missions|expeditions|blitz|elite):[A-Za-z0-9_.+-]{1,96}$/);
-const selectionSchema = z
-	.object({
-		entryIds: z.array(entryIdSchema).max(QUEUE_MAX_ENTRIES),
-		// "Join a game in progress" (short-handed.ts). Optional: on by default.
-		// Each player's own ping limit is a matchmaking setting, not a pick.
-		joinInProgress: z.boolean().optional(),
-		pick: z.enum(["chosen", "uncompleted"]),
-	})
-	.strict();
-/**
- * A browser's ping to each matchmaking region: known regions only, whole ms,
- * null for a region that did not answer.
- */
-const pingsSchema = z.partialRecord(
-	z.enum(SERVER_REGION_IDS as unknown as [ServerRegionId, ...ServerRegionId[]]),
-	z.number().int().min(PING_REPORT_MIN_MS).max(PING_REPORT_MAX_MS).nullable()
-);
-/** The leader's answer to a friend who asked to join. */
-const requestSchema = z
-	.object({ accept: z.boolean(), steamId: steamIdSchema })
-	.strict();
-/** A mission suggested to the leader (`want`), or taken back. */
-const wantSchema = z
-	.object({ entryId: entryIdSchema, want: z.boolean() })
-	.strict();
-const pingReportSchema = z.object({ pings: pingsSchema }).strict();
-// An older site sends {} to start the queue: pings are optional.
-const queueStartSchema = z.object({ pings: pingsSchema.optional() }).strict();
 
 /**
  * The signed-in player behind a party request. A party is for joining a
@@ -190,52 +139,52 @@ export function registerPartyRoutes(app: Hono<AppEnv>): void {
 			)
 		);
 
-	change("/api/renown/party/create", emptySchema, (parties, player) =>
+	change("/api/renown/party/create", emptyPartyRequestSchema, (parties, player) =>
 		parties.create(player)
 	);
-	change("/api/renown/party/invite", memberSchema, (parties, player, body) =>
+	change("/api/renown/party/invite", partyMemberSchema, (parties, player, body) =>
 		parties.invite(player, body.steamId)
 	);
-	change("/api/renown/party/join", joinSchema, (parties, player, body) =>
+	change("/api/renown/party/join", partyJoinSchema, (parties, player, body) =>
 		parties.join(player, body)
 	);
-	change("/api/renown/party/decline", declineSchema, (parties, player, body) =>
+	change("/api/renown/party/decline", partyDeclineSchema, (parties, player, body) =>
 		parties.decline(player, body.partyId)
 	);
-	change("/api/renown/party/request", requestSchema, (parties, player, body) =>
+	change("/api/renown/party/request", partyRequestAnswerSchema, (parties, player, body) =>
 		parties.answerRequest(player, body.steamId, body.accept)
 	);
-	change("/api/renown/party/leave", emptySchema, (parties, player) =>
+	change("/api/renown/party/leave", emptyPartyRequestSchema, (parties, player) =>
 		parties.leave(player)
 	);
-	change("/api/renown/party/kick", memberSchema, (parties, player, body) =>
+	change("/api/renown/party/kick", partyMemberSchema, (parties, player, body) =>
 		parties.kick(player, body.steamId)
 	);
-	change("/api/renown/party/promote", memberSchema, (parties, player, body) =>
+	change("/api/renown/party/promote", partyMemberSchema, (parties, player, body) =>
 		parties.promote(player, body.steamId)
 	);
-	change("/api/renown/party/want", wantSchema, (parties, player, body) =>
+	change("/api/renown/party/want", partyWantSchema, (parties, player, body) =>
 		parties.want(player, body.entryId, body.want)
 	);
 	change(
 		"/api/renown/party/selection",
-		selectionSchema,
+		partySelectionSchema,
 		(parties, player, body) => parties.select(player, body)
 	);
 	// The class the player shows as in the squad lineup. Not a party change:
 	// a player on their own sets it too.
-	change("/api/renown/party/class", classSchema, (parties, player, body) =>
+	change("/api/renown/party/class", partyClassSchema, (parties, player, body) =>
 		parties.pickClass(player, body.playerClass)
 	);
-	change("/api/renown/party/queue", queueStartSchema, (parties, player, body) =>
+	change("/api/renown/party/queue", partyQueueStartSchema, (parties, player, body) =>
 		parties.startQueue(player, body.pings ?? null)
 	);
 	// The player's live ping to each region, every 30 seconds while the site
 	// is open on a party or the queue. Shared with the party only.
-	change("/api/renown/party/ping", pingReportSchema, (parties, player, body) =>
+	change("/api/renown/party/ping", partyPingReportSchema, (parties, player, body) =>
 		parties.notePings(player, body.pings)
 	);
-	change("/api/renown/party/queue/leave", emptySchema, (parties, player) =>
+	change("/api/renown/party/queue/leave", emptyPartyRequestSchema, (parties, player) =>
 		parties.stopQueue(player)
 	);
 }
