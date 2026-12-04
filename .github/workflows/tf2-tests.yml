@@ -67,7 +67,7 @@ jobs:
           clean: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.14
+          bun-version: 1.4.5
       # The test tools use only Bun and Node built-ins: no install step.
       - name: Run the TF2 server tests
         shell: bash
