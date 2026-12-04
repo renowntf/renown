@@ -9,6 +9,7 @@ import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
 import type { OpenAPIPageData } from "fumadocs-openapi/server";
 
+import { pageLastModified } from "./content-dates";
 import { hasOpenAPISpec, openapi } from "./openapi";
 import { docsContentRoute, docsImageRoute, docsRoute, siteUrl } from "./shared";
 
@@ -16,9 +17,9 @@ import { docsContentRoute, docsImageRoute, docsRoute, siteUrl } from "./shared";
 const docs = defineDocs({
 	dir: "content/docs",
 	docs: {
-		// The date of the last Git commit that touched each page. Pages without
-		// Git history (new files, or a build without .git) simply have none.
-		lastModified: true,
+		// The date of the last commit that touched each page: from Git, or from
+		// content-timestamps.json where the build has no history (lib/content-dates.ts).
+		lastModified: pageLastModified,
 		postprocess: {
 			includeProcessedMarkdown: true,
 		},
