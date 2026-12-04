@@ -21,7 +21,7 @@ describe("staleEntries", () => {
 
 	it("accepts a manifest date within the hook's margin", () => {
 		expect(
-			staleEntries(git, { "content/docs/a.mdx": "2026-12-01T02:00:40.000Z" }),
+			staleEntries(git, { "content/docs/a.mdx": "2026-12-01T02:00:40.000Z" })
 		).toEqual([]);
 	});
 
@@ -32,8 +32,8 @@ describe("staleEntries", () => {
 				{
 					"content/docs/a.mdx": "2026-11-01T00:00:00Z",
 					"content/docs/gone.mdx": "2026-10-01T00:00:00Z",
-				},
-			),
+				}
+			)
 		).toEqual([
 			"content/docs/a.mdx",
 			"content/docs/gone.mdx",
@@ -60,19 +60,19 @@ describe("a copy without Git history (the Docker build)", () => {
 	it("keys pages with forward slashes, from absolute and relative paths", () => {
 		expect(manifestKey(copyDir, page)).toBe("content/docs/intro.mdx");
 		expect(manifestKey(copyDir, "content/docs/intro.mdx")).toBe(
-			"content/docs/intro.mdx",
+			"content/docs/intro.mdx"
 		);
 	});
 
 	it("dates a page from the manifest, and a page missing from it with nothing", async () => {
 		writeFileSync(
 			path.join(copyDir, MANIFEST_FILE),
-			JSON.stringify({ "content/docs/intro.mdx": "2026-12-03T09:00:00Z" }),
+			JSON.stringify({ "content/docs/intro.mdx": "2026-12-03T09:00:00Z" })
 		);
 		const read = createContentTimestampReader(createDateLookup(copyDir));
 		expect((await read(page))?.toISOString()).toBe("2026-12-03T09:00:00.000Z");
 		expect(await read(path.join(copyDir, "content", "docs", "x.mdx"))).toBe(
-			null,
+			null
 		);
 	});
 });

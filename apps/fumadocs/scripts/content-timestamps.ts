@@ -36,14 +36,18 @@ async function collect(stagedNow: boolean) {
 					"--name-only",
 					"--relative",
 					"--",
-					"content/docs",
+					"content/docs"
 				)
-			: [],
+			: []
 	);
 	const now = new Date().toISOString();
+	const files = gitPages("ls-files", "--", "content/docs").sort();
+	const found = await Promise.all(
+		files.map((file) => (staged.has(file) ? now : gitDate(appDir, file)))
+	);
 	const dates: Record<string, string> = {};
-	for (const file of gitPages("ls-files", "--", "content/docs").sort()) {
-		const date = staged.has(file) ? now : await gitDate(appDir, file);
+	for (const [index, file] of files.entries()) {
+		const date = found[index];
 		if (date) {
 			dates[file] = date;
 		}
@@ -53,7 +57,7 @@ async function collect(stagedNow: boolean) {
 
 if (!(await hasFullHistory(appDir))) {
 	process.stdout.write(
-		`${MANIFEST_FILE}: skipped, this clone has no full Git history\n`,
+		`${MANIFEST_FILE}: skipped, this clone has no full Git history\n`
 	);
 	process.exit(0);
 }
@@ -62,7 +66,7 @@ if (args.has("--check")) {
 	const stale = staleEntries(await collect(false), readManifest(appDir));
 	if (stale.length > 0) {
 		process.stderr.write(
-			`${MANIFEST_FILE} is out of date for:\n${stale.map((key) => `  ${key}`).join("\n")}\nRun: bun run --cwd apps/fumadocs timestamps, then commit the file.\n`,
+			`${MANIFEST_FILE} is out of date for:\n${stale.map((key) => `  ${key}`).join("\n")}\nRun: bun run --cwd apps/fumadocs timestamps, then commit the file.\n`
 		);
 		process.exit(1);
 	}
@@ -71,7 +75,9 @@ if (args.has("--check")) {
 	const dates = await collect(args.has("--staged"));
 	writeFileSync(
 		path.join(appDir, MANIFEST_FILE),
-		`${JSON.stringify(dates, null, 2)}\n`,
+		`${JSON.stringify(dates, null, 2)}\n`
 	);
-	process.stdout.write(`${MANIFEST_FILE}: ${Object.keys(dates).length} pages\n`);
+	process.stdout.write(
+		`${MANIFEST_FILE}: ${Object.keys(dates).length} pages\n`
+	);
 }

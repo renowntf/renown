@@ -19,7 +19,7 @@ export async function gitDate(cwd: string, relativePath: string) {
 	const { stdout } = await execFileAsync(
 		"git",
 		["log", "-1", "--format=%aI", "--", relativePath],
-		{ cwd, encoding: "utf8", timeout: GIT_TIMEOUT_MS },
+		{ cwd, encoding: "utf8", timeout: GIT_TIMEOUT_MS }
 	);
 	return stdout.trim();
 }
@@ -34,7 +34,7 @@ export async function hasFullHistory(cwd: string) {
 		const { stdout } = await execFileAsync(
 			"git",
 			["rev-parse", "--is-shallow-repository"],
-			{ cwd, encoding: "utf8", timeout: GIT_TIMEOUT_MS },
+			{ cwd, encoding: "utf8", timeout: GIT_TIMEOUT_MS }
 		);
 		return stdout.trim() === "false";
 	} catch {
@@ -69,7 +69,7 @@ export const DATE_TOLERANCE_MS = 60 * 60 * 1000;
 export function staleEntries(
 	expected: Record<string, string>,
 	actual: Record<string, string>,
-	toleranceMs = DATE_TOLERANCE_MS,
+	toleranceMs = DATE_TOLERANCE_MS
 ) {
 	const keys = new Set([...Object.keys(expected), ...Object.keys(actual)]);
 	return [...keys].sort().filter((key) => {

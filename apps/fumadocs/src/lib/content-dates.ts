@@ -2,7 +2,7 @@ import { createDateLookup } from "./content-history";
 import { createContentTimestampReader } from "./content-timestamps";
 
 const readPageDate = createContentTimestampReader(
-	createDateLookup(process.cwd()),
+	createDateLookup(process.cwd())
 );
 
 /**

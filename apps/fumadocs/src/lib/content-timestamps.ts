@@ -4,7 +4,7 @@
  */
 export function createContentTimestampReader(
 	lookup: (filePath: string) => Promise<string>,
-	concurrency = 4,
+	concurrency = 4
 ) {
 	const pending: Array<() => void> = [];
 	let active = 0;
