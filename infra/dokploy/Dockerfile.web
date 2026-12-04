@@ -34,16 +34,14 @@ ENV NEXT_PUBLIC_ALCHEMY_URL=${NEXT_PUBLIC_ALCHEMY_URL}
 ARG NEXT_PUBLIC_DOCS_URL=https://docs.renown.tf
 ENV NEXT_PUBLIC_DOCS_URL=${NEXT_PUBLIC_DOCS_URL}
 # The image builds on the host that serves the site, so the build is held to
-# a lower peak (see "Image builds" in infra/dokploy/README.md and
-# packages/config/next-image-build.mjs). Types are checked in their own step,
-# then Next builds without its own TypeScript pass.
+# a lower peak: webpack with the settings in
+# packages/config/next-image-build.mjs, and no TypeScript pass (the repo
+# checks run it). See "Image builds" in infra/dokploy/README.md.
 ENV RENOWN_IMAGE_BUILD=1 \
     NODE_OPTIONS=--max-old-space-size=2048 \
     NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app/apps/web
-RUN node node_modules/next/dist/bin/next typegen \
- && node node_modules/typescript/bin/tsc --noEmit
-RUN node node_modules/next/dist/bin/next build
+RUN node node_modules/next/dist/bin/next build --webpack
 
 # Standalone output: the server and its traced node_modules, plus the static
 # files and the public folder.

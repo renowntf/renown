@@ -22,7 +22,9 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
-COPY package.json bun.lock tsconfig.json ./
+# No root tsconfig.json: it extends @renown/config, which the filtered install
+# below does not link at the root, and the docs app has its own.
+COPY package.json bun.lock ./
 COPY --from=manifests /app ./
 # Only the docs app, not the whole monorepo, and the download cache leaves in
 # the same layer.
@@ -42,16 +44,14 @@ ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     OPENROUTER_API_KEY=${OPENROUTER_API_KEY} \
     NEXT_TELEMETRY_DISABLED=1
 # The image builds on the host that serves the site, so the build is held to
-# a lower peak (see "Image builds" in infra/dokploy/README.md and
-# packages/config/next-image-build.mjs). Types are checked in their own step,
-# then Next builds without its own TypeScript pass.
+# a lower peak: webpack with the settings in
+# packages/config/next-image-build.mjs, and no TypeScript pass (the repo
+# checks run it). See "Image builds" in infra/dokploy/README.md.
 ENV RENOWN_IMAGE_BUILD=1 \
     NODE_OPTIONS=--max-old-space-size=2048
 WORKDIR /app/apps/fumadocs
 RUN bun run lint:links \
- && node node_modules/next/dist/bin/next typegen \
- && node node_modules/typescript/bin/tsc --noEmit
-RUN node node_modules/next/dist/bin/next build
+ && node node_modules/next/dist/bin/next build --webpack
 
 # Standalone output: the server, its traced node_modules, static files, and
 # the content folder (the Markdown copies and API spec are read at run time).
