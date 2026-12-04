@@ -52,6 +52,8 @@ export function makeQueueRuntime(
 	fleet: Fleet["Service"]
 ) {
 	const memory = makeQueueMemory();
+	/** When expired holds were last judged (queue-conduct.ts). */
+	const conductSweep = { at: Number.NEGATIVE_INFINITY };
 	let fleetLoggedAt = Number.NEGATIVE_INFINITY;
 	let indexed = false;
 
@@ -171,6 +173,7 @@ export function makeQueueRuntime(
 
 	return {
 		...memory,
+		conductSweep,
 		database,
 		ensureIndexes,
 		fleetFor,

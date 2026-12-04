@@ -153,6 +153,8 @@ void SyncRenownServerHeartbeat()
         payload.SetString("playlistId", playlistId);
     }
     AddRenownCrewHeld(payload);
+    // In a run or not, its wave and the seats the queue may fill (shorthanded.inc).
+    AddRenownRunFields(payload);
     AddRenownServerPlace(payload);
     AddRenownThreatFields(payload);
     g_HeartbeatSequence++;
@@ -178,5 +180,7 @@ public void OnRenownHeartbeatResponse(HTTPResponse response, any value)
     ApplyRenownExpeditionMode();
     // The admin's live announcements (notifications.inc).
     ApplyRenownNotificationAnnouncements(view_as<JSONObject>(response.Data));
+    // Queued mercs on their way: the last ready-up waits for them (inbound.inc).
+    ApplyRenownInboundAnswer(view_as<JSONObject>(response.Data));
 }
 #endif

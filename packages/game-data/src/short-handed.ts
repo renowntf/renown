@@ -1,14 +1,19 @@
 // A merc leaves or goes AFK mid-run and the team drops to five. The game
 // server keeps the seat for a short grace, then reports it open so the queue
 // can fill it, and scales the run while it stays empty. The plugin
-// (renown/shorthanded.inc) keeps the same numbers; the API uses the queue and
-// leaver parts, and the portal the mid-run wording.
+// (renown/shorthanded.inc) keeps the same numbers; the API uses the queue
+// parts, and the portal the mid-run wording. What a leave costs the merc is
+// in conduct.ts.
 //
 // This file stands on its own, so the portal and the API can each use it
 // without the rest of the game data.
 
-/** Seconds a merc who disconnects mid-run keeps their seat. */
-export const RECONNECT_GRACE_SECONDS = 120;
+/**
+ * Seconds a merc who disconnects mid-run keeps their seat: enough to restart
+ * TF2 after a crash and load the map. Dota 2 gives 5 minutes, Overwatch 1 to
+ * 2; a co-op team waits on the seat, so Renown sits between.
+ */
+export const RECONNECT_GRACE_SECONDS = 180;
 /** Seconds an open seat waits for a backfill before the run scales. */
 export const BACKFILL_WAIT_SECONDS = 60;
 /** Each missing merc: robots lose this much health, credits and XP gain it. */
@@ -17,12 +22,6 @@ export const SHORT_HANDED_STEP_PERCENT = 10;
 export const SHORT_HANDED_MAX_PERCENT = 30;
 /** The XP bonus of a merc who fills an open seat mid-run, for that run. */
 export const REINFORCEMENT_XP_PERCENT = 25;
-/** Leaves counted for the queue cooldown look back this far. */
-export const LEAVER_WINDOW_MS = 86_400_000;
-/** This many leaves in the window bring a cooldown. */
-export const LEAVER_LIMIT = 3;
-/** How long the queue stays closed to a repeated leaver. */
-export const LEAVER_COOLDOWN_MS = 600_000;
 
 /** Why a RED seat opened mid-run: the merc left, or AFK moved them. */
 export type SeatOpenReason = "left" | "afk";
@@ -76,36 +75,6 @@ export function bonusXp(credits: number, percent: number): number {
 		return 0;
 	}
 	return Math.floor((credits * percent) / 100);
-}
-
-/**
- * Until when a merc cannot queue, from the times they left runs (ms): the
- * third leave in 24 hours closes the queue for 10 minutes from that leave.
- * Null when the queue is open.
- */
-export function leaverCooldownUntil(
-	leftAt: readonly number[],
-	now: number
-): number | null {
-	const recent = leftAt
-		.filter((at) => at <= now && now - at < LEAVER_WINDOW_MS)
-		.sort((a, b) => a - b);
-	if (recent.length < LEAVER_LIMIT) {
-		return null;
-	}
-	const until = (recent.at(-1) ?? now) + LEAVER_COOLDOWN_MS;
-	return until > now ? until : null;
-}
-
-/** What a merc in a leaver cooldown is told when they try to queue. */
-export function leaverCooldownLine(
-	until: number,
-	now: number,
-	who: string | null = null
-): string {
-	const minutes = Math.max(1, Math.ceil((until - now) / 60_000));
-	const subject = who ? `${who} left` : "You left";
-	return `${subject} ${LEAVER_LIMIT} runs in 24 hours. The queue opens again in ${minutes} min.`;
 }
 
 /** A run in progress, as a seat in it is offered. */

@@ -20,6 +20,7 @@ import { makeQueueRuntime } from "./queue-runtime";
 import {
 	dequeuePlayers,
 	enqueuePlayers,
+	inboundMercs,
 	joinQueue,
 	leaveQueue,
 	noteArrival,
@@ -64,10 +65,15 @@ export class Queue extends Context.Service<
 			steamId: string,
 			serverId: string
 		): Effect.Effect<void, DatabaseError>;
-		/** Takes players out of the queue and frees their held slots. */
+		/**
+		 * Takes players out of the queue and frees their held slots. `by` is
+		 * the player who chose to stop: a ready match they leave counts as
+		 * declined (queue-conduct.ts).
+		 */
 		dequeue(
 			steamIds: readonly string[],
-			partyId: string | null
+			partyId: string | null,
+			by?: string | null
 		): Effect.Effect<void, DatabaseError>;
 		/**
 		 * The player's ticket as the party endpoints show it, and the lobby.
@@ -96,6 +102,12 @@ export class Queue extends Context.Service<
 		leave(
 			steamId: string
 		): Effect.Effect<QueueStatus, ApiError | DatabaseError>;
+		/**
+		 * The mercs a game server waits for: their match on it is ready and
+		 * they have not arrived. The server holds its ready-up for them a
+		 * little (plugin renown/inbound.inc). It changes nothing.
+		 */
+		inbound(serverId: string): Effect.Effect<string[], DatabaseError>;
 		/** Every playlist as the lobby shows it. It changes nothing. */
 		readonly lobby: Effect.Effect<LobbyState, DatabaseError>;
 		/**
@@ -179,8 +191,8 @@ export class Queue extends Context.Service<
 				// Not one at a time with the rest: a game server must not wait
 				// for a matchmaking pass, and this only shortens one hold.
 				arrived: (steamId, serverId) => noteArrival(runtime, steamId, serverId),
-				dequeue: (steamIds, partyId) =>
-					serial(dequeuePlayers(runtime, steamIds, partyId)),
+				dequeue: (steamIds, partyId, by) =>
+					serial(dequeuePlayers(runtime, steamIds, partyId, by ?? null)),
 				detail: (steamId) =>
 					Effect.map(throttledLook(steamId), (answer) => answer.detail),
 				enqueue: (by, players, request) =>
@@ -188,6 +200,7 @@ export class Queue extends Context.Service<
 						counted(by),
 						serial(enqueuePlayers(runtime, players, request))
 					),
+				inbound: (serverId) => inboundMercs(runtime, serverId),
 				join: (player, playlistId, joinInProgress) =>
 					Effect.andThen(
 						counted(player.steamId),

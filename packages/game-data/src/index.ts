@@ -23,6 +23,7 @@ export * from "./class-mastery-contracts";
 export * from "./collector-level";
 export * from "./collector-progress";
 export * from "./community-goals";
+export * from "./conduct";
 export * from "./community-goals-rotation";
 export * from "./community-goals-rotation-config";
 export * from "./community-goals-rotation-schedule";

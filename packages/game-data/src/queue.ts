@@ -1,5 +1,6 @@
 // The lobby and the queue: what every queue endpoint answers.
 
+import type { QueueConduct } from "./conduct";
 import type { PartyRejoin } from "./party";
 import type { PlaylistId } from "./playlist-ids";
 
@@ -63,6 +64,11 @@ export interface LobbyState {
 
 /** The answer of every queue endpoint: the lobby and the caller's ticket. */
 export interface QueueStatus {
+	/**
+	 * The player's standing with the queue (conduct.ts): a warning or a
+	 * cooldown. Null for a visitor; missing from an older API.
+	 */
+	conduct?: QueueConduct | null;
 	lobby: LobbyState;
 	/**
 	 * Set while a server holds a slot for the player because they played its

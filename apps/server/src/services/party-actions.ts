@@ -51,7 +51,7 @@ export function makePartyActions(kit: PartyKit) {
 				if (party) {
 					yield* kit.withoutMember(party, player.steamId, now);
 				}
-				yield* queue.dequeue([player.steamId], null);
+				yield* queue.dequeue([player.steamId], null, player.steamId);
 			})
 		);
 
@@ -257,7 +257,8 @@ export function makePartyActions(kit: PartyKit) {
 				const party = yield* kit.load(player, now);
 				yield* queue.dequeue(
 					party ? party.memberIds : [player.steamId],
-					party?._id ?? null
+					party?._id ?? null,
+					player.steamId
 				);
 			})
 		);

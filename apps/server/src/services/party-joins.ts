@@ -155,7 +155,7 @@ export function makePartyJoins(kit: PartyKit) {
 			if (current) {
 				yield* kit.withoutMember(current, player.steamId, now);
 			}
-			yield* queue.dequeue([player.steamId], null);
+			yield* queue.dequeue([player.steamId], null, player.steamId);
 			yield* kit.stopQueueOf(stored);
 			yield* save(
 				{

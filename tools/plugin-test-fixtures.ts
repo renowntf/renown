@@ -9,6 +9,7 @@ import {
 	fallbackPlan,
 	MODIFIERS,
 	MVM_ROBOTS,
+	RECONNECT_GRACE_SECONDS,
 	ROBOT_CLASSES,
 	type RobotClass,
 	robotGameId,
@@ -240,6 +241,13 @@ export function fixturesText(): string {
 	lines.push(...gauntletFixtureLines(kvString));
 	// Weapon looks: the gold items, sheens and the killstreak tier.
 	lines.push(...weaponLookFixtureLines(kvString));
+	// Seats: how long a merc who drops out keeps theirs (shorthanded.inc).
+	lines.push(
+		'\t"seats"',
+		"\t{",
+		`\t\t"reconnect_grace"\t"${RECONNECT_GRACE_SECONDS}"`,
+		"\t}"
+	);
 	lines.push("}", "");
 	return lines.join("\n");
 }

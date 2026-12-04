@@ -128,6 +128,10 @@
 #include "renown/exp.inc"
 // Gauntlet: the squad's roguelike run on the Expedition engine.
 #include "renown/gauntlet.inc"
+// A merc who drops out keeps their seat for a while, then it opens for the
+// queue; queued mercs on their way hold the last ready-up.
+#include "renown/shorthanded.inc"
+#include "renown/inbound.inc"
 // Unit tests, in a test build only (spcomp ... RENOWN_TESTS=1). See
 // tools/plugin-test.ts.
 #if defined RENOWN_TESTS
@@ -188,6 +192,10 @@ public void OnPluginStart()
     InitRenownRotation();
     CreateRenownCrewConVars();
     InitRenownCrew();
+    CreateRenownSeatHoldConVars();
+    InitRenownSeatHold();
+    CreateRenownInboundConVars();
+    InitRenownInbound();
     InitRenownWaveCredit();
     InitRenownInvasion();
     InitRenownPrivateServer();
@@ -331,6 +339,7 @@ public void OnClientCookiesCached(int client)
 public void OnClientDisconnect(int client)
 {
     g_RenownX10Applied[client] = false;
+    ResetRenownInboundClient(client);
     ResetRenownTopdownCamera(client);
     // Before the contract snapshot below, so the robot counts leave with it.
     OnRenownRobotClientDisconnect(client);

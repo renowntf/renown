@@ -164,6 +164,7 @@ export function makePartyReads(
 					? pingLimitBlock(shown.members)
 					: null;
 			return {
+				conduct: detail.conduct,
 				generatedAt: new Date(now).toISOString(),
 				invites: invited.flatMap(
 					(other) => publicInvite(other, player.steamId, now) ?? []

@@ -21,6 +21,11 @@ import {
 	ticketPlaylists,
 } from "../matchmaking";
 import type { FleetStatus } from "./fleet";
+import {
+	conductOf,
+	judgeOwnExpiredHold,
+	settleMissedHolds,
+} from "./queue-conduct";
 import { type QueueLook, queueTuning, TICKET_TTL_MS } from "./queue-model";
 import type { QueueRuntime } from "./queue-runtime";
 import { settleOrders, writeSeats } from "./queue-seats";
@@ -52,6 +57,8 @@ export const viewQueue = (
 			states.map((state) => [state.playlist.id, state.current.entries])
 		);
 		let snapshot = yield* runtime.readSnapshot(now);
+		// Holds that ran out: missed matches are counted (queue-conduct.ts).
+		yield* settleMissedHolds(runtime, now, snapshot.heartbeats);
 		if (
 			seatFor.length > 0 &&
 			(yield* settleOrders(runtime, now, snapshot, entriesOf))
@@ -192,12 +199,14 @@ const lookWithoutTicket = (
 	now: number,
 	steamId?: string
 ) =>
-	Effect.map(viewQueue(runtime, now, []), ({ lobby, rejoinOf }): QueueLook => {
+	Effect.gen(function* () {
+		const { lobby, rejoinOf } = yield* viewQueue(runtime, now, []);
 		const rejoin = rejoinOf(steamId);
+		const conduct = yield* conductOf(runtime, steamId, now);
 		return {
-			detail: { lobby, partyId: null, queue: null, rejoin },
-			status: { lobby, rejoin, ticket: null },
-		};
+			detail: { conduct, lobby, partyId: null, queue: null, rejoin },
+			status: { conduct, lobby, rejoin, ticket: null },
+		} satisfies QueueLook;
 	});
 
 /**
@@ -218,9 +227,9 @@ export const lookAtQueue = (
 			return yield* lookWithoutTicket(runtime, now, steamId);
 		}
 		// A hold that ended means the player joined or missed the slot. Either
-		// way the ticket is done.
+		// way the ticket is done; a miss is counted (queue-conduct.ts).
 		if (ticket.match && !hasHeldSlot(ticket, now)) {
-			yield* tickets((collection) => collection.deleteOne({ _id: ticket._id }));
+			yield* judgeOwnExpiredHold(runtime, ticket, now);
 			return yield* lookWithoutTicket(runtime, now, steamId);
 		}
 		const seenAt = new Date(now);
@@ -236,6 +245,7 @@ export const lookAtQueue = (
 			ticketPlaylists(ticket)
 		);
 		const rejoin = rejoinOf(ticket._id);
+		const conduct = yield* conductOf(runtime, ticket._id, now);
 		// The pass may have changed the ticket: a mission came up, or its
 		// load failed.
 		const fresh =
@@ -251,12 +261,14 @@ export const lookAtQueue = (
 			plans.values().next().value;
 		return {
 			detail: {
+				conduct,
 				lobby,
 				partyId: mine.partyId ?? null,
 				queue: seated ? publicPartyQueue(mine, plans, now) : null,
 				rejoin,
 			},
 			status: {
+				conduct,
 				lobby,
 				rejoin,
 				ticket: seated

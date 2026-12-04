@@ -50,6 +50,11 @@ export const LISTED_MERCS = 10;
 export const CREW_HOLD_MAX_MS = 900_000;
 
 export type StoredQueueMatch = {
+	/**
+	 * When the game server said the merc arrived. A hold that ends without it
+	 * is a missed match (services/queue-conduct.ts).
+	 */
+	arrivedAt?: Date | null;
 	connectAddress: string;
 	/** The mission the slot is for, when the queue knows it. */
 	entryId?: string | null;
@@ -162,6 +167,12 @@ export type OpenServer = {
 	 */
 	crew: Set<string>;
 	entryId: string | null;
+	/**
+	 * True while a squad gathers between runs: the server has mercs, held
+	 * slots or a crew coming back, and no run under way. Its seats are filled
+	 * before an empty server's, so the squad starts full.
+	 */
+	forming: boolean;
 	freeSlots: number;
 	/** Empty, promised to nobody and under no order: it can load any mission. */
 	idle: boolean;

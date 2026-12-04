@@ -32,6 +32,8 @@
 //   MOCK_PICK=chosen|none                         see tools/dev-mock-pick.ts
 //   MOCK_GAUNTLET=empty|closed                    see tools/dev-mock-gauntlet.ts
 //   MOCK_FLEET=off                                no servers started on demand
+//   MOCK_CONDUCT=warning|cooldown                 a queue warning or cooldown,
+//                                                 see tools/dev-mock-party-status.ts
 //   MOCK_WORKSHOP=1                               the rotation runs the Steam
 //                                                 Workshop maps of the catalog
 //   The queue is scripted                         see tools/dev-mock-queue.ts

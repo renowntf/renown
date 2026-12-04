@@ -2,17 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	bonusXp,
-	LEAVER_COOLDOWN_MS,
-	leaverCooldownLine,
-	leaverCooldownUntil,
 	midRunLine,
 	missingMercs,
+	RECONNECT_GRACE_SECONDS,
 	shortHandedPercent,
 	shortHandedScaling,
 } from "../src/short-handed";
-
-const MIN = 60_000;
-const HOUR = 60 * MIN;
 
 describe("missingMercs", () => {
 	test("counts the seats emptied since the team's peak", () => {
@@ -56,30 +51,8 @@ describe("shortHandedScaling", () => {
 	});
 });
 
-describe("leaverCooldownUntil", () => {
-	const now = 100 * HOUR;
-
-	test("two leaves in a day: no cooldown", () => {
-		expect(leaverCooldownUntil([now - 2 * HOUR, now - MIN], now)).toBeNull();
-	});
-
-	test("the third leave in a day closes the queue for 10 minutes", () => {
-		const left = [now - 5 * HOUR, now - HOUR, now - 2 * MIN];
-		expect(leaverCooldownUntil(left, now)).toBe(
-			now - 2 * MIN + LEAVER_COOLDOWN_MS
-		);
-		expect(leaverCooldownLine(now + 8 * MIN, now)).toBe(
-			"You left 3 runs in 24 hours. The queue opens again in 8 min."
-		);
-	});
-
-	test("the cooldown ends, and old leaves fall out of the window", () => {
-		const left = [now - 30 * HOUR, now - HOUR, now - 2 * MIN];
-		expect(leaverCooldownUntil(left, now)).toBeNull();
-		expect(
-			leaverCooldownUntil([now - 3 * HOUR, now - 2 * HOUR, now - HOUR], now)
-		).toBeNull();
-	});
+test("a crashed merc keeps their seat for 3 minutes", () => {
+	expect(RECONNECT_GRACE_SECONDS).toBe(180);
 });
 
 describe("midRunLine", () => {

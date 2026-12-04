@@ -131,11 +131,38 @@ void OnRenownCrewRunEnded()
     }
 }
 
-// Turns away a stranger who would take a slot held for the crew. Called once
-// the client's Steam ID is validated, before it has loaded the map.
+// A merc whose seat was held when the run ended (shorthanded.inc) keeps a
+// slot for the next run with the crew. Starts the hold when nobody else made
+// the crew.
+void AddRenownCrewMember(const char[] steamId)
+{
+    int hold = g_CvarCrewHold == null ? 0 : GetConVarInt(g_CvarCrewHold);
+    if (hold <= 0 || g_CrewCount >= RENOWN_CREW_MAX || FindRenownCrewMember(steamId) != -1)
+    {
+        return;
+    }
+    strcopy(g_CrewSteamIds[g_CrewCount], sizeof(g_CrewSteamIds[]), steamId);
+    g_CrewAway[g_CrewCount] = true;
+    g_CrewCount++;
+    if (g_CrewHoldUntil <= GetTime())
+    {
+        g_CrewHoldUntil = GetTime() + hold;
+        g_CrewLastSeenAt = GetTime();
+    }
+}
+
+// True while the crew hold keeps a slot for this merc.
+bool IsRenownCrewHeldFor(const char[] steamId)
+{
+    return IsRenownCrewHoldActive() && FindRenownCrewMember(steamId) != -1;
+}
+
+// Turns away a stranger who would take a slot held for the crew, or for a
+// merc who dropped out of the run in play (shorthanded.inc). Called once the
+// client's Steam ID is validated, before it has loaded the map.
 void CheckRenownCrewAdmission(int client)
 {
-    if (!IsRenownCrewHoldActive() || client < 1 || client > MaxClients || !IsRenownCrewHuman(client))
+    if ((!IsRenownCrewHoldActive() && !HasRenownSeatHolds()) || client < 1 || client > MaxClients || !IsRenownCrewHuman(client))
     {
         return;
     }
@@ -144,8 +171,7 @@ void CheckRenownCrewAdmission(int client)
     {
         return;
     }
-    int index = FindRenownCrewMember(steamId);
-    if (index != -1)
+    if (IsRenownCrewHeldFor(steamId) || FindRenownSeatHold(steamId) != -1)
     {
         return;
     }
@@ -158,18 +184,25 @@ void CheckRenownCrewAdmission(int client)
             taken++;
         }
     }
-    taken += CountRenownCrewGone();
+    taken += CountRenownCrewGone() + CountRenownSeatsGone();
     if (taken < capacity)
     {
         return;
     }
-    int minutes = (g_CrewHoldUntil - GetTime() + 59) / 60;
-    KickClient(client, "The open slots are held for the team that just played. Try again in %d min, or queue from Play on renown.tf", minutes < 1 ? 1 : minutes);
+    int left = IsRenownCrewHoldActive() ? g_CrewHoldUntil - GetTime() : 0;
+    int seatsLeft = GetRenownSeatHoldLeft();
+    left = seatsLeft > left ? seatsLeft : left;
+    int minutes = (left + 59) / 60;
+    KickClient(client, "The open slots are held for mercs coming back to their team. Try again in %d min, or queue from Play on renown.tf", minutes < 1 ? 1 : minutes);
 }
 
 // Crew members who are not connected at all.
 int CountRenownCrewGone()
 {
+    if (!IsRenownCrewHoldActive())
+    {
+        return 0;
+    }
     int gone = 0;
     for (int index = 0; index < g_CrewCount; index++)
     {
@@ -244,26 +277,29 @@ bool IsRenownCrewMemberPlaying(const char[] steamId)
 }
 
 // Adds the held slots to a heartbeat: crewHeld lists the Steam IDs of crew
-// members the heartbeat does not count as players, crewHeldUntil when the
-// hold ends.
+// members the heartbeat does not count as players, and of mercs whose seat in
+// the run is held (shorthanded.inc); crewHeldUntil when the last hold ends.
 void AddRenownCrewHeld(JSONObject payload)
 {
-    if (!IsRenownCrewHoldActive())
-    {
-        return;
-    }
     JSONArray held = new JSONArray();
-    for (int index = 0; index < g_CrewCount; index++)
+    int holdUntil = 0;
+    if (IsRenownCrewHoldActive())
     {
-        if (!IsRenownCrewMemberPlaying(g_CrewSteamIds[index]))
+        for (int index = 0; index < g_CrewCount; index++)
         {
-            held.PushString(g_CrewSteamIds[index]);
+            if (!IsRenownCrewMemberPlaying(g_CrewSteamIds[index]))
+            {
+                held.PushString(g_CrewSteamIds[index]);
+                holdUntil = g_CrewHoldUntil;
+            }
         }
     }
-    if (held.Length > 0)
+    int seatsUntil = AddRenownSeatsHeld(held);
+    holdUntil = seatsUntil > holdUntil ? seatsUntil : holdUntil;
+    if (held.Length > 0 && holdUntil > GetTime())
     {
         char until[32];
-        FormatRenownIsoTime(g_CrewHoldUntil, until, sizeof(until));
+        FormatRenownIsoTime(holdUntil, until, sizeof(until));
         payload.Set("crewHeld", held);
         payload.SetString("crewHeldUntil", until);
     }

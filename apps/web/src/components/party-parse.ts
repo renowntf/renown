@@ -28,6 +28,7 @@ import {
 	isServerLocationId,
 	PLAYLIST_ID_ORDER,
 	parseHandover,
+	parseQueueConduct,
 } from "@renown/game-data";
 
 import { isRecord, parsedList } from "@/lib/api-read";
@@ -286,6 +287,8 @@ export function parsePartyStatus(value: unknown): PartyStatus | null {
 	}
 	const lobby = isRecord(value.lobby) ? value.lobby : {};
 	return {
+		// A warning or a queue cooldown (conduct.ts); none from an older API.
+		conduct: parseQueueConduct(value.conduct),
 		generatedAt: text(value.generatedAt) ?? new Date().toISOString(),
 		invites: parsedList(value.invites, parseInvite),
 		lobby: {

@@ -3,6 +3,7 @@
 // a party's choice of missions. This file stands on its own, so the portal
 // and the API can each use it without the rest of the game data.
 
+import type { QueueConduct } from "./conduct";
 import type { PartyInviteMode } from "./matchmaking-settings";
 import { isPlaylistId, type PlaylistId } from "./playlist-ids";
 
@@ -219,6 +220,11 @@ export interface PartyRejoin {
 
 /** The answer of every party endpoint. */
 export interface PartyStatus {
+	/**
+	 * The player's standing with the queue (conduct.ts): a warning or a
+	 * cooldown. Missing from an older API.
+	 */
+	conduct?: QueueConduct | null;
 	generatedAt: string;
 	/** Invites to other parties that wait for this player's answer. */
 	invites: readonly PartyInvite[];

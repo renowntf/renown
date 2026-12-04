@@ -99,8 +99,10 @@ void FinishRenownRun(bool completed)
     // how the match was once they close it (end_screen.inc).
     OnRenownEndScreenRunEnded();
     OnRenownMatchRatingRunEnded(completed);
-    // The mercs who finished together keep their slots for the next run.
+    // The mercs who finished together keep their slots for the next run,
+    // with those whose seat was still held for a reconnect (shorthanded.inc).
     OnRenownCrewRunEnded();
+    OnRenownSeatHoldRunEnded();
 }
 
 // One merc's share of a run that ends: ducks, best wave, a completed mission

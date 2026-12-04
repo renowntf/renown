@@ -135,6 +135,8 @@ export function planPlaylist(
 				entryId: ordered
 					? order.entryId
 					: (serverEntry(heartbeat, entries)?.id ?? null),
+				forming:
+					inProgress === null && (players > 0 || stillHeld > 0 || crew.size > 0),
 				freeSlots,
 				// While mercs load in after a map change the server reports
 				// nobody, but it is not empty.
@@ -228,8 +230,9 @@ export function seatCap(maxPlayers: number, teamSize?: number): number {
  * it when it has to load one first. In order of preference: the server that
  * holds slots for the group's mercs because they played its last run, the
  * server the party already holds slots on, a server mid-run that lost a
- * merc (short-handed.ts), a server that runs a wanted mission, a server that
- * is loading one, an idle server. A group with a ticket that does not join
+ * merc (short-handed.ts), a squad gathering before its run on a wanted
+ * mission (backfill), a server that runs a wanted mission, a server that is
+ * loading one, an idle server. A group with a ticket that does not join
  * games in progress skips servers mid-run. A server whose region a merc of
  * the group pings above their own ping limit is skipped, and of servers that
  * rank the same the lower worst ping wins (matchmaking-ping.ts).
@@ -290,9 +293,13 @@ function pickServer(
 			(server.entryId !== null && wanted.includes(server.entryId))
 		) {
 			rank = server.switching ? 2 : 1;
-			// The holes of a run that lost a merc are filled first.
+			// The holes of a run that lost a merc are filled first, then a
+			// squad that gathers before its run (backfill), so it starts full
+			// instead of the queue opening a second, empty server.
 			if (server.shortHanded && !dropIn) {
 				rank = 0.5;
+			} else if (server.forming && !server.switching && !dropIn) {
+				rank = 0.75;
 			}
 		} else if (server.idle) {
 			const loadable = wanted.filter(

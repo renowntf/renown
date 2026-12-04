@@ -237,6 +237,8 @@ void RunRenownTests()
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+    // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
+    RunRenownSeatHoldTests();
 
     delete g_RenownTestFixtures;
     if (g_RenownTestFailed > 0)
@@ -319,3 +321,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/exp_tests.inc"
 
 #include "renown/wave_pars_tests.inc"
+
+#include "renown/seat_hold_tests.inc"

@@ -3,6 +3,7 @@ import type {
 	PartyQueue,
 	PartyRejoin,
 	PlaylistId,
+	QueueConduct,
 	QueueStatus,
 	RegionPingMap,
 } from "@renown/game-data";
@@ -77,6 +78,8 @@ export type QueueRequest = {
 
 /** The queue as the party endpoints show it. */
 export type QueueDetail = {
+	/** The player's standing with the queue (conduct.ts); null for a visitor. */
+	conduct: QueueConduct | null;
 	lobby: LobbyState;
 	/** The party the ticket was queued for, or null for a player alone. */
 	partyId: string | null;

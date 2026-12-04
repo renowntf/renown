@@ -277,25 +277,31 @@ describe("leavers", () => {
 
 	test("one run counts once, AFK moves count the same", async () => {
 		const first = await leave(MERC.steamId, "run-1");
-		expect(await first.json()).toMatchObject({ counted: true, runsLeft: 1 });
+		expect(await first.json()).toMatchObject({
+			cooldownUntil: null,
+			counted: true,
+			runsLeft: 1,
+		});
 		const again = await leave(MERC.steamId, "run-1", "afk");
 		expect(await again.json()).toMatchObject({ counted: false, runsLeft: 1 });
 		const afk = await leave(MERC.steamId, "run-2", "afk");
+		// The second offence in a day closes the queue for 5 minutes
+		// (game-data conduct.ts).
 		expect(await afk.json()).toMatchObject({
-			cooldownUntil: null,
+			cooldownUntil: new Date(NOW + 5 * MIN).toISOString(),
 			counted: true,
 			runsLeft: 2,
 		});
 	});
 
-	test("three leaves in 24 hours close the queue for 10 minutes", async () => {
+	test("the third leave in 24 hours closes the queue for 15 minutes", async () => {
 		await leave(MERC.steamId, "run-1");
 		setSystemTime(new Date(NOW + 60 * MIN));
 		await leave(MERC.steamId, "run-2");
 		setSystemTime(new Date(NOW + 120 * MIN));
 		const third = await leave(MERC.steamId, "run-3");
 		expect((await third.json()) as { cooldownUntil: string }).toMatchObject({
-			cooldownUntil: new Date(NOW + 130 * MIN).toISOString(),
+			cooldownUntil: new Date(NOW + 135 * MIN).toISOString(),
 		});
 
 		database.seed("renown_server_heartbeats", [
@@ -305,10 +311,10 @@ describe("leavers", () => {
 		const refused = await party("/queue");
 		expect(refused.status).toBe(403);
 		expect(refused.data.error).toBe(
-			"You left 3 runs in 24 hours. The queue opens again in 10 min."
+			"You are in a queue cooldown for leaving or missing matches. The queue opens again in 15 min."
 		);
 
-		setSystemTime(new Date(NOW + 131 * MIN));
+		setSystemTime(new Date(NOW + 136 * MIN));
 		// The game server kept sending heartbeats meanwhile.
 		database.seed("renown_server_heartbeats", [
 			storedHeartbeat({ players: 2 }),
@@ -334,7 +340,9 @@ describe("leavers", () => {
 		signIn(MERC);
 		const refused = await party("/queue");
 		expect(refused.status).toBe(403);
-		expect(refused.data.error).toContain("Example Friend left 3 runs");
+		expect(refused.data.error).toContain(
+			"Example Friend is in a queue cooldown"
+		);
 	});
 
 	test("runsLeft is for admins only", async () => {
@@ -347,7 +355,15 @@ describe("leavers", () => {
 		const view = await request("/api/renown/admin/leavers");
 		expect(view.status).toBe(200);
 		expect(await view.json()).toMatchObject({
-			leavers: [{ leavesToday: 1, runsLeft: 1, steamId: MERC.steamId }],
+			leavers: [
+				{
+					leavesToday: 1,
+					matchesMissed: 0,
+					offencesToday: { left: 1 },
+					runsLeft: 1,
+					steamId: MERC.steamId,
+				},
+			],
 		});
 	});
 });

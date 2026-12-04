@@ -2,6 +2,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { readLeavers } from "../conduct-store";
 import {
 	type AppEnv,
 	decode,
@@ -14,7 +15,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
-import { readLeavers, recordLeave } from "../short-handed-store";
+import { recordLeave } from "../short-handed-store";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 

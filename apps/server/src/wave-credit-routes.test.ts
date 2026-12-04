@@ -343,7 +343,14 @@ function admin() {
 /** A heartbeat answer: the server's access, and no Admin announcement
  * running (announcement-store.ts). */
 function accessAnswer(allow: string[], isPrivate: boolean) {
-	return { accepted: true, allow, announcements: [], private: isPrivate };
+	// No queued mercs on their way here (inbound.inc).
+	return {
+		accepted: true,
+		allow,
+		announcements: [],
+		inbound: [],
+		private: isPrivate,
+	};
 }
 
 describe("private servers", () => {

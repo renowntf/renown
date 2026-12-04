@@ -9,7 +9,11 @@ import {
 	type StoredQueueTicket,
 	ticketPlaylists,
 } from "../matchmaking";
-import { leaverQueueRefusal } from "../short-handed-store";
+import {
+	conductGate,
+	noteDecline,
+	waitsOnReadyMatch,
+} from "./queue-conduct";
 import {
 	type QueuePlayer,
 	type QueueRequest,
@@ -18,28 +22,6 @@ import {
 } from "./queue-model";
 import type { QueueRuntime } from "./queue-runtime";
 import { lookAtQueue, viewQueue } from "./queue-view";
-
-/** Refuses mercs who left too many runs lately (short-handed-store.ts). */
-const leaverGate = (
-	runtime: QueueRuntime,
-	now: number,
-	players: readonly QueuePlayer[]
-) =>
-	Effect.gen(function* () {
-		const refusal = yield* runtime.database.run((db) =>
-			leaverQueueRefusal(
-				db,
-				players.map((player) => player.steamId),
-				now,
-				new Map(players.map((player) => [player.steamId, player.displayName]))
-			)
-		);
-		if (refusal) {
-			return yield* Effect.fail(
-				new ApiError({ message: refusal, status: 403 })
-			);
-		}
-	});
 
 /** Puts the player in the queue of a playlist, or moves their ticket. */
 export const joinQueue = (
@@ -51,7 +33,7 @@ export const joinQueue = (
 	Effect.gen(function* () {
 		const { tickets } = runtime;
 		const now = yield* Clock.currentTimeMillis;
-		yield* leaverGate(runtime, now, [player]);
+		yield* conductGate(runtime, now, [player]);
 		const { lobby } = yield* viewQueue(runtime, now, []);
 		const playlist = lobby.playlists.find(
 			(entry) => entry.playlistId === playlistId
@@ -120,7 +102,7 @@ export const enqueuePlayers = (
 ) =>
 	Effect.gen(function* () {
 		const now = yield* Clock.currentTimeMillis;
-		yield* leaverGate(runtime, now, players);
+		yield* conductGate(runtime, now, players);
 		const { lobby } = yield* viewQueue(runtime, now, []);
 		const playlistIds = request.playlistIds.filter((playlistId) => {
 			const playlist = lobby.playlists.find(
@@ -174,15 +156,30 @@ export const enqueuePlayers = (
 		return (yield* lookAtQueue(runtime, leader.steamId)).detail;
 	});
 
-/** Takes players out of the queue and calls off the missions ordered for them. */
+/**
+ * Takes players out of the queue and calls off the missions ordered for them.
+ * `by` is the player who chose to stop: if their match was ready, they
+ * declined it (queue-conduct.ts). The others are not at fault.
+ */
 export const dequeuePlayers = (
 	runtime: QueueRuntime,
 	steamIds: readonly string[],
-	partyId: string | null
+	partyId: string | null,
+	by: string | null = null
 ) =>
 	Effect.gen(function* () {
 		const { orders } = runtime;
+		const now = yield* Clock.currentTimeMillis;
 		for (const steamId of steamIds) {
+			if (steamId === by) {
+				yield* noteDecline(
+					runtime,
+					yield* runtime.tickets((collection) =>
+						collection.findOne({ _id: steamId })
+					),
+					now
+				);
+			}
 			yield* runtime.tickets((collection) =>
 				collection.deleteOne({ _id: steamId })
 			);
@@ -208,10 +205,43 @@ export const dequeuePlayers = (
 /** Takes the player out of the queue. Answers the queue as a stranger sees it. */
 export const leaveQueue = (runtime: QueueRuntime, steamId: string) =>
 	Effect.gen(function* () {
+		// Leaving once the match is ready declines it (queue-conduct.ts).
+		yield* noteDecline(
+			runtime,
+			yield* runtime.tickets((collection) =>
+				collection.findOne({ _id: steamId })
+			),
+			yield* Clock.currentTimeMillis
+		);
 		yield* runtime.tickets((collection) =>
 			collection.deleteOne({ _id: steamId })
 		);
 		return (yield* lookAtQueue(runtime, undefined)).status;
+	});
+
+/** Steam IDs a server is told it waits for, at most a full Big Squad. */
+const INBOUND_MAX = 10;
+
+/**
+ * The mercs a game server waits for: their match on it is ready (not still
+ * loading a mission) and the server has not seen them arrive.
+ */
+export const inboundMercs = (runtime: QueueRuntime, serverId: string) =>
+	Effect.gen(function* () {
+		const now = yield* Clock.currentTimeMillis;
+		const held = yield* runtime.tickets((collection) =>
+			collection
+				.find({
+					"match.expiresAt": { $gt: new Date(now) },
+					"match.serverId": serverId,
+				})
+				.limit(INBOUND_MAX * 2)
+				.toArray()
+		);
+		return held
+			.filter((ticket) => waitsOnReadyMatch(ticket, now))
+			.map((ticket) => ticket._id)
+			.slice(0, INBOUND_MAX);
 	});
 
 /** New ping facts for a player's ticket, if they have one. */
@@ -228,8 +258,9 @@ export const noteTicket = (
 	});
 
 /**
- * A game server says the player arrived. The held slot is let go a moment
- * later, when the server counts the player itself.
+ * A game server says the player arrived. The arrival is noted, so the end of
+ * the hold is no missed match, and the held slot is let go a moment later,
+ * when the server counts the player itself.
  */
 export const noteArrival = (
 	runtime: QueueRuntime,
@@ -242,14 +273,18 @@ export const noteArrival = (
 		const ticket = yield* tickets((collection) =>
 			collection.findOne({ _id: steamId })
 		);
-		const settledAt = now + JOIN_SETTLE_MS;
 		if (
 			!(ticket && hasHeldSlot(ticket, now)) ||
 			ticket.match.serverId !== serverId ||
-			ticket.match.expiresAt.getTime() <= settledAt
+			ticket.match.arrivedAt
 		) {
 			return;
 		}
+		const settledAt = now + JOIN_SETTLE_MS;
+		const expiresAt =
+			ticket.match.expiresAt.getTime() <= settledAt
+				? ticket.match.expiresAt
+				: new Date(settledAt);
 		// Only while the ticket still holds this slot: the player may have left
 		// or moved the ticket in the meantime.
 		yield* tickets((collection) =>
@@ -257,7 +292,7 @@ export const noteArrival = (
 				{ _id: steamId, "match.serverId": serverId },
 				{
 					$set: {
-						match: { ...ticket.match, expiresAt: new Date(settledAt) },
+						match: { ...ticket.match, arrivedAt: new Date(now), expiresAt },
 					},
 				}
 			)

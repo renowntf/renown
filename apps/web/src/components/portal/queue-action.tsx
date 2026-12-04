@@ -29,6 +29,12 @@ import {
 } from "../party-view";
 import type { PartyState } from "../use-party";
 import { PingLimitLine } from "./ping-limit-line";
+import {
+	ConductNote,
+	cooldownButtonLine,
+	cooldownEnd,
+	DeclineWarning,
+} from "./queue-conduct";
 import { ServerPing } from "./region-ping";
 
 import "../../styles/party.css";
@@ -146,6 +152,7 @@ function QueueStatus({
 				</p>
 			) : null}
 			<PingLimitLine enabled />
+			{queue.stage === "ready" ? <DeclineWarning /> : null}
 
 			<button
 				className="rn-btn rn-btn--sm rn-btn--red"
@@ -160,9 +167,10 @@ function QueueStatus({
 }
 
 /**
- * The way back to the team the merc just played with. When a run ends the
- * server holds a slot for each of its mercs for a few minutes; a merc who
- * dropped out (a crash, the map change, a look at the website) sees it here.
+ * The way back to the team the merc plays with. A merc who drops out of a run
+ * (a crash, a lost connection) keeps their seat for 3 minutes, and when a run
+ * ends the server holds a slot for each of its mercs for a few minutes; a merc
+ * who dropped out (a crash, the map change, a look at the website) sees it here.
  */
 function RejoinCrew({
 	now,
@@ -265,9 +273,14 @@ export function QueueAction({
 	const starting = party.busy("queue");
 	// Missions the other members suggest, for the leader's button.
 	const suggested = leader ? missionSuggestions(members).length : 0;
+	// A queue cooldown for leaving or missing matches (conduct.ts). The API
+	// refuses a party with any member in one; the merc's own shows here.
+	const cooldownUntil = cooldownEnd(status.conduct, now);
 	let small = summary.title;
 	if (!status.open) {
 		small = "The queue opens with the servers";
+	} else if (cooldownUntil !== null) {
+		small = cooldownButtonLine(cooldownUntil, now);
 	} else if (!leader) {
 		small = "The party leader starts the queue";
 	} else if (starting) {
@@ -284,15 +297,18 @@ export function QueueAction({
 				<RejoinCrew now={now} playlists={playlists} rejoin={status.rejoin} />
 			) : null}
 			<button
-				className={`rn-btn rn-btn--xl ${status.open && leader && !status.rejoin ? "rn-btn--go" : ""}`}
+				className={`rn-btn rn-btn--xl ${status.open && leader && !status.rejoin && cooldownUntil === null ? "rn-btn--go" : ""}`}
 				data-testid="queue-button"
-				disabled={!(status.open && leader) || starting}
+				disabled={
+					!(status.open && leader) || starting || cooldownUntil !== null
+				}
 				onClick={() => void party.queue()}
 				type="button"
 			>
 				Find a game
 				<small>{small}</small>
 			</button>
+			<ConductNote conduct={status.conduct} now={now} />
 			{away.length > 0 ? (
 				<p>
 					{away.map((member) => member.displayName).join(", ")}{" "}

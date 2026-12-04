@@ -198,3 +198,92 @@ describe("backfill: open seats in runs in progress", () => {
 		expect(plan.seats.get(ticket(1)._id)?.inProgress).toBeNull();
 	});
 });
+
+describe("backfill: squads gathering before their run", () => {
+	// A merc in Singapore: the empty server is closer than the gathering one,
+	// and both are within the merc's own ping limit.
+	const pings = { "ap-southeast": 20, "eu-central": 90 };
+
+	test("a squad waiting to start is filled before a closer empty server", () => {
+		const plan = seatOf(
+			[
+				server({ location: "sin", players: 0, serverId: "missions-empty" }),
+				server({ location: "fsn1", players: 2, serverId: "missions-gather" }),
+			],
+			[ticket(1, { pings })]
+		);
+		expect(plan.seats.get(ticket(1)._id)?.serverId).toBe("missions-gather");
+	});
+
+	test("held slots and a returning crew make a squad that is gathering", () => {
+		const held = ticket(9, {
+			match: {
+				connectAddress: "203.0.113.5:27015",
+				expiresAt: new Date(NOW + 60_000),
+				label: "Example Missions",
+				playersAtHold: 0,
+				serverId: "missions-held",
+			},
+		});
+		const byHold = seatOf(
+			[
+				server({ location: "sin", serverId: "missions-empty" }),
+				server({ location: "fsn1", serverId: "missions-held" }),
+			],
+			[ticket(1, { pings })],
+			[held]
+		);
+		expect(byHold.seats.get(ticket(1)._id)?.serverId).toBe("missions-held");
+		const byCrew = seatOf(
+			[
+				server({ location: "sin", serverId: "missions-empty" }),
+				server({
+					crewHeld: ["76561198000009999"],
+					crewHeldUntil: new Date(NOW + 120_000),
+					location: "fsn1",
+					serverId: "missions-crew",
+				}),
+			],
+			[ticket(1, { pings })]
+		);
+		expect(byCrew.seats.get(ticket(1)._id)?.serverId).toBe("missions-crew");
+	});
+
+	test("a short-handed run still comes before a gathering squad", () => {
+		const plan = seatOf(
+			[server({ players: 3, serverId: "missions-gather" }), shortServer()],
+			[ticket(1)]
+		);
+		expect(plan.seats.get(ticket(1)._id)?.serverId).toBe("missions-short");
+	});
+
+	test("a server too far for the merc's own limit is never chosen", () => {
+		const plan = seatOf(
+			[
+				server({ location: "sin", serverId: "missions-empty" }),
+				server({ location: "fsn1", players: 2, serverId: "missions-gather" }),
+			],
+			[ticket(1, { pingLimit: 60, pings })]
+		);
+		expect(plan.seats.get(ticket(1)._id)?.serverId).toBe("missions-empty");
+	});
+
+	test("a run already under way is not a gathering squad", () => {
+		const plan = seatOf(
+			[
+				server({ location: "sin", serverId: "missions-empty" }),
+				server({
+					location: "fsn1",
+					maxPlayers: 6,
+					players: 4,
+					runInProgress: true,
+					serverId: "missions-running",
+					wave: 2,
+					waves: 6,
+				}),
+			],
+			[ticket(1, { pings })]
+		);
+		expect(plan.seats.get(ticket(1)._id)?.serverId).toBe("missions-empty");
+	});
+});

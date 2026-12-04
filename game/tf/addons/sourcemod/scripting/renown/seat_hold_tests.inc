@@ -1,0 +1,169 @@
+#if defined _RENOWN_SEAT_HOLD_TESTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_SEAT_HOLD_TESTS_INCLUDED
+
+// Unit tests of the seat hold (shorthanded.inc) and the ready-up hold for
+// queued mercs (inbound.inc). Test build only (tests.inc). Steam IDs are
+// made up and never connected.
+
+#define RENOWN_SEAT_TEST_A "76561190000000001"
+#define RENOWN_SEAT_TEST_B "76561190000000002"
+#define RENOWN_SEAT_TEST_C "76561190000000003"
+
+void RunRenownSeatHoldTests()
+{
+    RunRenownTestSuite("seat hold", RenownTest_SeatHold);
+    RunRenownTestSuite("seat hold matches game-data", RenownTest_SeatHoldParity);
+    RunRenownTestSuite("inbound ready hold", RenownTest_InboundHold);
+}
+
+void AddRenownSeatTestHold(const char[] steamId, int since)
+{
+    strcopy(g_SeatSteamIds[g_SeatCount], sizeof(g_SeatSteamIds[]), steamId);
+    strcopy(g_SeatNames[g_SeatCount], sizeof(g_SeatNames[]), steamId);
+    g_SeatSince[g_SeatCount] = since;
+    g_SeatCount++;
+}
+
+public void RenownTest_SeatHold()
+{
+    bool savedRun = g_RunActive;
+    RenownMode savedMode = g_Mode;
+    char savedRunId[sizeof(g_RunId)];
+    strcopy(savedRunId, sizeof(savedRunId), g_RunId);
+    int savedOpened = g_SeatsOpened;
+    g_SeatCount = 0;
+    ClearRenownCrew();
+
+    // The run id the API takes.
+    strcopy(g_RunId, sizeof(g_RunId), "MvM_Decoy.Adv-1764800000");
+    char runId[72];
+    GetRenownApiRunId(runId, sizeof(runId));
+    AssertStrEq("run id: lower case, other characters to '-'", runId, "mvm_decoy-adv-1764800000");
+
+    // Which runs hold seats.
+    g_Mode = Mode_Rift;
+    g_RunActive = true;
+    AssertTrue("a Mission in play is a squad run", IsRenownSquadRun());
+    g_Mode = Mode_Expedition;
+    AssertFalse("a free-for-all Expedition is not", IsRenownSquadRun() && !IsRenownGauntletRun());
+    g_Mode = Mode_Rift;
+    g_RunActive = false;
+    AssertFalse("between runs no seat is held", IsRenownSquadRun());
+    g_RunActive = true;
+
+    // The list keeps its order when one leaves it.
+    int now = GetTime();
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_A, now - 10);
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_B, now - 20);
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_C, now - 30);
+    AssertTrue("seats are held", HasRenownSeatHolds());
+    RemoveRenownSeatHold(1);
+    AssertEq("two seats left", g_SeatCount, 2);
+    AssertEq("the first stays first", FindRenownSeatHold(RENOWN_SEAT_TEST_A), 0);
+    AssertEq("the third moves up", FindRenownSeatHold(RENOWN_SEAT_TEST_C), 1);
+    AssertEq("the removed one is gone", FindRenownSeatHold(RENOWN_SEAT_TEST_B), -1);
+    AssertEq("a seat opens a grace after the drop", GetRenownSeatHoldEnd(0), now - 10 + GetRenownReconnectGrace());
+    AssertEq("both held mercs are away", CountRenownSeatsGone(), 2);
+    int left = GetRenownSeatHoldLeft();
+    AssertTrue("the last seat opens within the grace", left > 0 && left <= GetRenownReconnectGrace());
+
+    // Open seats: only those opened this run, and only if really empty.
+    g_SeatCount = 0;
+    g_SeatsOpened = 2;
+    int capacity = g_CvarMvmMaxConnectedPlayers == null ? 6 : GetConVarInt(g_CvarMvmMaxConnectedPlayers);
+    int humans = 0;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownCrewHuman(client))
+        {
+            humans++;
+        }
+    }
+    int empty = capacity - humans;
+    AssertEq("two opened seats are reported open", GetRenownOpenRedSlots(), empty < 2 ? empty : 2);
+    for (int index = 0; index < capacity; index++)
+    {
+        AddRenownSeatTestHold(RENOWN_SEAT_TEST_A, now);
+    }
+    AssertEq("seats held for a reconnect are not open", GetRenownOpenRedSlots(), 0);
+    g_SeatCount = 0;
+    OnRenownSeatFilled();
+    AssertEq("a reinforcement fills one", g_SeatsOpened, 1);
+    g_RunActive = false;
+    AssertEq("no open seats between runs", GetRenownOpenRedSlots(), 0);
+    g_RunActive = true;
+
+    // The run ends: held seats go without an offence, into the crew hold.
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_A, now - 5);
+    OnRenownSeatHoldRunEnded();
+    AssertFalse("no seat is held after the run", HasRenownSeatHolds());
+    AssertEq("no open seats after the run", g_SeatsOpened, 0);
+    bool crewOn = g_CvarCrewHold != null && GetConVarInt(g_CvarCrewHold) > 0;
+    AssertEq("the merc keeps a slot with the crew", IsRenownCrewHeldFor(RENOWN_SEAT_TEST_A), crewOn);
+    AssertFalse("a stranger does not", IsRenownCrewHeldFor(RENOWN_SEAT_TEST_B));
+
+    ClearRenownCrew();
+    g_SeatCount = 0;
+    g_SeatsOpened = savedOpened;
+    g_RunActive = savedRun;
+    g_Mode = savedMode;
+    strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+}
+
+public void RenownTest_SeatHoldParity()
+{
+    RequireRenownTestFixture("seats");
+    int grace = g_RenownTestFixtures.GetNum("reconnect_grace", -1);
+    g_RenownTestFixtures.Rewind();
+    char text[96];
+    FormatEx(text, sizeof(text), "renown_reconnect_grace default is game-data's %d s", grace);
+    char value[16];
+    g_CvarReconnectGrace.GetDefault(value, sizeof(value));
+    AssertEq(text, StringToInt(value), grace);
+}
+
+public void RenownTest_InboundHold()
+{
+    RenownMode savedMode = g_Mode;
+    int savedCount = g_InboundCount;
+    g_Mode = Mode_Rift;
+    int hold = GetConVarInt(g_CvarInboundHold);
+    int now = GetTime();
+
+    g_InboundCount = 1;
+    strcopy(g_InboundSteamIds[0], sizeof(g_InboundSteamIds[]), RENOWN_SEAT_TEST_A);
+    g_InboundSeenAt[0] = now;
+    AssertEq("a merc on the way is waited for", CountRenownInboundWaiting(), hold > 0 ? 1 : 0);
+    AssertTrue("for the hold at most", GetRenownInboundHoldLeft() <= hold);
+    g_InboundSeenAt[0] = now - hold - 1;
+    AssertEq("not once the hold ran out", CountRenownInboundWaiting(), 0);
+    g_InboundSeenAt[0] = now;
+
+    // The last ready is held back while one is on the way, between waves.
+    int merc = CreateRenownExpTestMerc("Inbound");
+    AssertTrue("a stand-in merc joined", merc > 0);
+    if (GameRules_GetRoundState() == RoundState_BetweenRounds && hold > 0)
+    {
+        AssertEq("the ready that would start the wave waits", Listener_RenownInboundReady(merc, "tournament_player_readystate", 0), Plugin_Handled);
+        AssertTrue("the merc is readied later", g_InboundHeldReady[merc]);
+        g_InboundCount = 0;
+        AssertEq("with nobody on the way it goes through", Listener_RenownInboundReady(merc, "tournament_player_readystate", 0), Plugin_Continue);
+    }
+    else
+    {
+        PrintToServer("%s inbound ready hold: round state %d, listener check skipped", RENOWN_TEST_TAG, GameRules_GetRoundState());
+    }
+    g_Mode = Mode_Expedition;
+    g_InboundCount = 1;
+    if (!IsRenownGauntletRun())
+    {
+        AssertFalse("a free-for-all Expedition never waits", IsRenownInboundHolding());
+    }
+    ResetRenownInboundClient(merc);
+    KickRenownExpTestMerc(merc);
+
+    g_InboundCount = savedCount;
+    g_Mode = savedMode;
+}

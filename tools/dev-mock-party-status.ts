@@ -5,10 +5,11 @@
 // of the party bar can be looked at.
 
 import type {
+	ConductRecord,
 	PartyPlaylistId,
 	PartyStatus,
 } from "../packages/game-data/src/index";
-import { getPortalSnapshot } from "../packages/game-data/src/index";
+import { getPortalSnapshot, queueConduct } from "../packages/game-data/src/index";
 import {
 	inviteMode,
 	memberPingFacts,
@@ -40,6 +41,23 @@ function rejoinStatus(): PartyStatus["rejoin"] {
 		playlistId: "missions",
 		serverId: "example-sg-01",
 	};
+}
+
+// MOCK_CONDUCT=warning: the example merc missed one match 20 minutes ago.
+// MOCK_CONDUCT=cooldown: and left a run 3 minutes ago, so the queue is closed.
+// Read through the real rules (game-data conduct.ts), as the API answers.
+const MOCK_STARTED = Date.now();
+const MOCK_OFFENCES: Record<string, ConductRecord[]> = {
+	cooldown: [
+		{ at: MOCK_STARTED - 20 * 60_000, kind: "no_show" },
+		{ at: MOCK_STARTED - 3 * 60_000, kind: "left" },
+	],
+	warning: [{ at: MOCK_STARTED - 20 * 60_000, kind: "no_show" }],
+};
+
+function conductStatus(): PartyStatus["conduct"] {
+	const offences = MOCK_OFFENCES[process.env.MOCK_CONDUCT ?? ""];
+	return offences ? queueConduct(offences, Date.now()) : null;
 }
 
 function queueStatus(
@@ -123,6 +141,7 @@ export function partyStatus(): PartyStatus {
 		you: member.steamId === ME.steamId,
 	}));
 	return {
+		conduct: conductStatus(),
 		generatedAt: now,
 		invites: state.incoming
 			? [
