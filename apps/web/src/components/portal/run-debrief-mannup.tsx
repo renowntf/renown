@@ -37,7 +37,7 @@ import { createLootFx, type LootFx } from "./mannup-fx";
 import { MercStage } from "./merc-stage";
 import { lookOf, OPEN_AT, quality, rarityOf } from "./run-debrief-looks";
 import { type Step, sameStep, useCountUp } from "./run-debrief-reveal";
-import { sentenceCase } from "./sentence-case";
+import { sentenceCase } from "@/lib/sentence-case";
 import { CLASS_ICON_URLS, formatNumber } from "./shared";
 
 const ART = "/assets/tf2/mannup";

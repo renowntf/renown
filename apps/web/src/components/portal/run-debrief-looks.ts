@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
 
 import { playerFacing } from "../playlist-data";
 import type { SoundId } from "../sound";
-import { sentenceCase } from "./sentence-case";
+import { sentenceCase } from "@/lib/sentence-case";
 import {
 	DUCK_JOURNAL_IMAGE_URL,
 	SPELL_SHARD_IMAGE_URL,

@@ -30,24 +30,22 @@
 }
 
 @media (max-width: 640px) {
-	.db {
+	.db,
+	.db-sheet {
 		gap: 20px;
 	}
 
-	.db-head {
+	.rn-paper.db-head {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 14px;
-		padding: 10px 10px 0;
+		gap: 10px;
+		padding: 14px 14px 16px;
 	}
 
-	.db-head__text {
-		padding: 0 6px;
-	}
-
-	.db-skip {
-		top: auto;
-		right: 16px;
-		bottom: -6px;
+	.rn-stamp.db-verdict {
+		justify-self: start;
+		max-width: none;
+		font-size: 24px;
+		transform: rotate(-5deg);
 	}
 
 	.db-bonus,

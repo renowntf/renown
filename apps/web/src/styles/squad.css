@@ -341,24 +341,8 @@
 
 /* ---------- Where it stands ---------- */
 
-/* The home lobby places it itself (lobby.css). */
-
-/* The end screen: under the header, before the objectives and the loot. */
-.db > .sq {
-	padding: 0 26px;
-}
-
-.db > .sq .sq__caption {
-	font-family: var(--rn-display);
-	font-size: 18px;
-	color: var(--rn-ink);
-}
-
-@media (max-width: 640px) {
-	.db > .sq {
-		padding: 0 14px;
-	}
-}
+/* The home lobby places it itself (lobby.css), and so does the end screen,
+ * on the map of the run (debrief/scene.css). */
 
 @media (prefers-reduced-motion: reduce) {
 	.sq-shape {

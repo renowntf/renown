@@ -19,7 +19,6 @@ import { ShareBar } from "../share-bar";
 import { debriefLineup } from "../squad/lineup-data";
 import { SquadLineup } from "../squad/squad-lineup";
 import { runSharePath, runShareText } from "./match-result";
-import { DebriefHeads } from "./run-debrief-heads";
 import { DIFFICULTY_NAMES, missionName } from "./run-debrief-looks";
 import { MannUpLoot } from "./run-debrief-mannup";
 import { useDebriefReveal } from "./run-debrief-reveal";
@@ -148,7 +147,7 @@ export function RunDebriefView({
 			</div>
 
 			{/* Under the first screen, the report on paper: objectives, the
-			    bonus, every merc's crates, heads and your take. */}
+			    bonus, every merc's crates and your take. */}
 			<div className="rn-paper db-sheet">
 				<DebriefBonus
 					debrief={debrief}
@@ -166,17 +165,10 @@ export function RunDebriefView({
 					rolls={rolls}
 				/>
 
-				<DebriefHeads
-					reader={reader}
-					shown={isShown({ kind: "you" })}
-					squad={order}
-				/>
-
 				{reader ? (
 					<YourTake
 						debrief={debrief}
 						reader={reader}
-						run={run}
 						shown={isShown({ kind: "you" })}
 					/>
 				) : null}

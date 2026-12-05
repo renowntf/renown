@@ -7,7 +7,7 @@ When a run ends, the game opens the run report in the in-game browser (`/match?r
 
 ## What plays, in order
 
-1. **The verdict.** "Mission complete" in green or "Mission failed" in red is stamped on the map photo.
+1. **The verdict.** The squad stands on the run's own map, live in 3D as in the lobby (the map's photo when there is no 3D map), under a paper plate with the mission, difficulty, time and stars. "Mission complete" in green or "Mission failed" in red is stamped on the plate; an Expedition is always "Expedition complete".
 2. **Squad objectives.** Up to five paper tags, one by one. A goal met is stamped "+1 roll": every merc gets one more loot roll. A goal missed is stamped "Missed". A tag can show how close the squad got ("3 of 4 Tanks").
 3. **Completion bonus.** A gold voucher: the difficulty, the base XP, the first-clear multiplier and the total each merc gets, with a "First clear" stamp. A lost run shows a void voucher instead, "Paid only on a clear".
 4. **Squad loot**, as TF2's Mann Up victory screen (Tour of Duty). A tab per merc runs along the top, the reader last as the payoff and marked with a red dot; the tabs follow the reveal, and a click on one shows that merc until the next merc's loot starts. On the left the merc stands in stock in TF2's stand pose, with their ribbon ("Most damage"); the reader also sees their season pass bar fill. On the right the loot sits in rows of six behind the ticket it came from: **Mission loot** (or **Expedition loot**) behind the Tour of Duty ticket, **Squad surplus** (one roll per objective met) behind the Squad Surplus voucher, and **Completion bonus** behind a whole ticket. The ticket tears as the merc's loot starts. Every drop starts as one of TF2's dynamite prize crates and bursts as in the game, with its sounds:
@@ -16,8 +16,7 @@ When a run ends, the game opens the run report in the in-game browser (`/match?r
    - ultra rare (spells): comic words and a sparkler for 3.3 s, then the crate bursts and the item stays in god rays.
 
    The item then shows with its quality bar. The merc's XP counts up last.
-5. **Head count.** The robot heads you picked up tip out of your sack, with each merc's count beside them. Shown only when someone picked up a head. See [Robot heads](/docs/robot-heads).
-6. **Your take.** The reader's XP line by line and in all, and the season pass meter filling, with a "Level up" stamp when a level was gained.
+5. **Your take.** The reader's XP line by line and in all, and the season pass meter filling, with a "Level up" stamp when a level was gained.
 
 A common crate holds the reveal for about half a second, a rare one for 3 s and an ultra rare one for about 5 s (the game holds 17 s). **Show all** skips to the end. With reduced motion turned on, everything shows at once and no burst is drawn. Each step has a sound from the site's sound set (medal, token, quack, level-up, the crate smashes), and none plays with sound off.
 
@@ -58,7 +57,6 @@ A common crate holds the reveal for about half a second, a rare one for 3 s and 
 
 - `drops` open group by group (`run`, then `goal`, then `completion`), and in their order within a group. `kind` is `token` (a trade item id), `spell` (a spell id), `shards` or `ducks`. `source` is `run`, `completion` or `goal`; a `goal` drop names its `goalId`.
 - `xp.completion` is already multiplied. `completion` is null on a loss.
-- `heads` (optional) lists the robot heads a merc picked up, as in [Robot heads](/docs/robot-heads).
 - `you` marks the merc reading the report. The parser keeps only the first one marked.
 - Limits: 10 mercs, 12 drops a merc, 5 goals. Anything the site cannot show (an unknown item, a zero count, an avatar that is not https) is dropped quietly.
 

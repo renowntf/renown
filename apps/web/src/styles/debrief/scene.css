@@ -1,0 +1,153 @@
+/* ---------- The first screen: the run's map, as the lobby ----------
+ * run-debrief.tsx: the map of the run, live in 3D (lobby/map-scene.ts), from
+ * edge to edge of the window and at least its height, with the header plate
+ * over it and the squad standing on the map's own ground. The map's
+ * photograph stays underneath until the map draws, and for good when there is
+ * no 3D map or no WebGL. */
+
+/* The stand-alone frame (solo-frame.tsx) gives up its painted top, and its
+ * logo steps into the map's top left corner. */
+.rn-solo:has(.db-scene) {
+	grid-template-rows: auto auto;
+}
+
+.rn-solo:has(.db-scene) .rn-solo__scene {
+	display: none;
+}
+
+.rn-solo:has(.db-scene) .rn-solo__logo {
+	position: absolute;
+	top: 14px;
+	left: var(--rn-gutter);
+	z-index: 4;
+	margin: 0;
+	transform-origin: 0 0;
+	scale: 0.52;
+}
+
+.db-scene {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto auto;
+	grid-template-columns: minmax(0, 1fr);
+	justify-self: stretch;
+	min-height: max(100svh, 620px);
+	padding: 26px var(--rn-gutter) 0;
+	margin-inline: calc(-1 * var(--rn-gutter));
+	overflow: hidden;
+	isolation: isolate;
+}
+
+.db-scene__map {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: #120c08;
+}
+
+.db-scene__map img {
+	object-fit: cover;
+}
+
+.db-scene__map .lb__map-host {
+	display: contents;
+}
+
+.db-scene__map .lb__map {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	transition: opacity 650ms ease;
+}
+
+.db-scene__map .lb__map[data-state="on"][data-visible="true"] {
+	opacity: 1;
+}
+
+.db-scene__map:has(.lb__map[data-state="on"]) img {
+	opacity: 0;
+	transition: opacity 900ms ease 400ms;
+}
+
+/* A lost run: the map a little drained, as the photo used to be. */
+.db[data-result="lost"] .db-scene__map > :is(img, .lb__map) {
+	filter: grayscale(0.55) brightness(0.85);
+}
+
+/* Dusk at the top, under the plate, and at the bottom, where the plates
+ * stand and the paper begins. The middle keeps the map's own daylight. */
+.db-scene__map::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: linear-gradient(
+		180deg,
+		rgba(18, 13, 10, 0.5) 0%,
+		rgba(18, 13, 10, 0) 28%,
+		rgba(18, 13, 10, 0) 64%,
+		rgba(18, 13, 10, 0.6) 100%
+	);
+}
+
+/* ---------- The squad on the map ---------- */
+
+.db-scene .sq {
+	grid-row: 3;
+	justify-self: center;
+	width: min(100%, 1400px);
+}
+
+/* No room of its own: no wall, no wainscot. */
+.db-scene .sq__set {
+	background: none;
+	border: 0;
+	box-shadow: none;
+}
+
+.db-scene .sq__row.is-front::before {
+	display: none;
+}
+
+/* On the map's ground the boards step aside, as the lobby's deck does. On a
+ * map with no floor to stand on, or the photograph, they stay. */
+.db-scene:has(.lb__map[data-state="on"][data-grounded="true"]) .sq__floor,
+.db-scene:has(.lb__map[data-state="on"][data-grounded="true"])
+	.sq__row.is-front::after {
+	visibility: hidden;
+}
+
+.db-scene .db-taunt {
+	grid-row: 4;
+}
+
+/* ---------- Narrower ---------- */
+
+/* The logo no longer has a corner of its own: the plate starts under it. */
+@media (max-width: 1240px) {
+	.db-scene {
+		padding-top: 92px;
+	}
+
+	.db-skip {
+		top: 30px;
+	}
+}
+
+@media (max-width: 640px) {
+	.rn-solo:has(.db-scene) .rn-solo__logo {
+		top: 12px;
+		scale: 0.56;
+	}
+
+	.db-scene {
+		min-height: max(100svh, 560px);
+		padding-top: 76px;
+	}
+
+	.db-skip {
+		top: 22px;
+	}
+}
