@@ -5,6 +5,7 @@
 import type { TfClassId, TfClassLoadout } from "@renown/game-data";
 import type * as Three from "three";
 
+import { showBodygroups } from "./merc-bodygroups";
 import {
 	applyStance,
 	type DressedMerc,
@@ -63,6 +64,8 @@ export async function dressInStance(
 	} = {}
 ): Promise<StanceDress | null> {
 	noteRestPose(THREE, merc);
+	// Stock first, so a merc whose catalog never comes is still drawn right.
+	showBodygroups(merc);
 	const breath: BreathPart[] = [];
 	let dressed: DressedMerc | null = null;
 	let posed = false;
