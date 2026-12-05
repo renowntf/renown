@@ -223,6 +223,7 @@ void SendRenownGlobalChat(int client, const char[] text)
     request.Post(payload, OnRenownGlobalChatPosted, GetClientUserId(client));
     delete payload;
 #else
+    #pragma unused text
     RenownReply(client, "{error}The global chat is not set up on this server.");
 #endif
 }
@@ -236,21 +237,19 @@ void StartRenownGlobalChatPoll()
     {
         return;
     }
-    char url[320], token[256], serverId[64];
+    char url[256], token[256], serverId[64];
     if (!GetRenownServerEndpoint("/server-chat/poll", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)) || serverId[0] == '\0')
     {
         return;
     }
+    HTTPRequest request = NewRenownServerRequest(url, token, false);
+    request.AppendQueryParam("serverId", "%s", serverId);
+    // Only a real line id is named; without one the API answers the newest.
     g_RenownGlobalChatAskedAfter = IsRenownGlobalChatId(g_RenownGlobalChatLast);
     if (g_RenownGlobalChatAskedAfter)
     {
-        Format(url, sizeof(url), "%s?serverId=%s&after=%s", url, serverId, g_RenownGlobalChatLast);
+        request.AppendQueryParam("after", "%s", g_RenownGlobalChatLast);
     }
-    else
-    {
-        Format(url, sizeof(url), "%s?serverId=%s", url, serverId);
-    }
-    HTTPRequest request = NewRenownServerRequest(url, token, false);
     request.SetHeader("Accept", "application/json");
     request.ConnectTimeout = 5;
     request.Timeout = RENOWN_GLOBAL_CHAT_POLL_TIMEOUT;
@@ -377,7 +376,8 @@ public void OnRenownGlobalChatPolled(HTTPResponse response, any value)
     JSONArray lines = GetRenownJsonList(root, "lines");
     if (lines != null)
     {
-        for (int index = 0; index < lines.Length; index++)
+        // Turned off while the request was out: its lines are not printed.
+        for (int index = 0; RenownGlobalChatOn() && index < lines.Length; index++)
         {
             if (lines.IsNull(index))
             {
