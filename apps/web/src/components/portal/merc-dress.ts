@@ -75,7 +75,9 @@ export type MercStance = Record<string, number[]>;
 
 const stances = new Map<string, Promise<Record<string, MercStance>>>();
 
-/** The class's TF2 stand poses (stand_PRIMARY and so on), fetched once. */
+/** The class's TF2 stand poses (stand_PRIMARY and so on), fetched once.
+ * Demoman's primary pose is TF2's with the left arm re-posed, so the hand
+ * holds the launcher's fore-end: tools/tf-loadout/stance_grip.py. */
 export function tfStances(
 	classId: string
 ): Promise<Record<string, MercStance>> {
