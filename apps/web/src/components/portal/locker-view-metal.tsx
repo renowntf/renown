@@ -1,7 +1,8 @@
-// Metal as bar plates: Refined, Reclaimed and Scrap. The split, the names
-// and the words live once in cosmetics/types.ts.
+// Metal as TF2's own icons: Refined, Reclaimed and Scrap. The split, the
+// names and the words live once in cosmetics/types.ts.
 
 import { formatMetal, metalParts } from "../cosmetics/types";
+import { TfMetal } from "../tf-backpack-art";
 
 /** 13 Scrap is one of each unit: every unit's name in TF2's order. */
 const METAL_UNITS = metalParts(9 + 3 + 1);
@@ -15,7 +16,7 @@ function balanceParts(scrap: number) {
 	);
 }
 
-/** Metal as bar plates: Refined, Reclaimed and Scrap with their counts. */
+/** Metal as TF2's icons: Refined, Reclaimed and Scrap with their counts. */
 export function MetalBars({
 	all = false,
 	scrap,
@@ -41,7 +42,7 @@ export function MetalBars({
 					key={part.kind}
 					title={part.name}
 				>
-					<i aria-hidden="true" className={`lk-ingot lk-ingot--${part.kind}`} />
+					<TfMetal className="lk-ingot" kind={part.kind} />
 					<b>{part.count}</b>
 					{size === "lg" ? <small>{part.name}</small> : null}
 				</span>

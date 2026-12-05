@@ -12,6 +12,17 @@ spellbook and Duck Journal art used by the portal. The `TF2 Build` font is used
 for menu headings, `TF2 Secondary` for body copy, and `TF2 Professor` for the
 seasonal handwritten accent.
 
+The tf2/metal/ and tf2/paint/ files are TF2's own backpack icons, taken from
+the game's tf2_textures archive and saved as WebP (components/tf-backpack-art.tsx).
+metal/scrap, reclaimed and refined are Scrap, Reclaimed and Refined Metal
+(backpack/crafting/pile_of_junk, pile_of_junk2, pile_of_junk3). paint/can.webp
+is the paint can (backpack/player/items/crafting/paintcan) and can-paint.webp
+its paint layer (paintcan_paintcolor), which the site tints in each paint's
+colour as the game's backpack does. paint/team.webp is Team Spirit's pair of
+cans (teampaint), with team-red and team-blu the two drips the site tints
+(teampaint_red_mask, teampaint_blu_mask). The two layers of each can share one
+canvas, so they must be replaced together.
+
 The renown/items/ files are Renown's own item icons, painted for this project
 in the TF2 backpack style: one per spell, the gold finish, the Spell Shard, the
 season ticket, the three bar packs and one per cosmetic kind (trail, banner,
@@ -31,6 +42,18 @@ tank), lit like the robot dossier's stage (merc-stage-look.ts). Use these
 wherever a robot is shown as a picture, not the main menu character art. The
 Tank's treads are a separate game model, so its render has none.
 
+tf2/mannup/ holds the art of TF2's Mann Up victory screen, taken from the
+game's tf2_textures archive and saved as WebP for the end screen's loot
+(run-debrief-mannup.tsx): crate-1 to crate-5 are the dynamite prize crates
+(backpack/player/items/crafting/prize_crate_1 to 5), ticket and ticket-ripped
+the Tour of Duty ticket (backpack/crafting/mvm_ticket_large and
+mvm_ticket_ripped_large), surplus and surplus-ripped the Squad Surplus
+voucher (mvm_squad_surplus_large and mvm_squad_surplus_ripped_large),
+vignette the loot panel's vignette (hud/mvm_lootpanel_vignette), godray the
+god rays (vgui/replay/mainmenu_godray), and pow-*.webp the comic words the
+crates burst with (effects/mvm_pow_*). The bursts themselves are drawn on a
+canvas after the game's particle systems in particles/mvm.pcf (mannup-fx.ts).
+
 art/field-map.webp is Renown’s own painting of the Badlands seen from above,
 2400×1680, under the field map on the Play screen. The site positions, river
 trace and rail lines in field-map.tsx are laid out on this exact painting, so
@@ -38,7 +61,7 @@ a new painting needs new positions.
 
 The sounds/ files are Team Fortress 2's own sounds, taken from the game's
 tf2_sound_misc archive and cut down for the web (short clicks as WAV, the rest
-as MP3, 43 files, about 740 KB). File name, then the game file it came from:
+as MP3, 53 files, about 1.2 MB). File name, then the game file it came from:
 
 - hover, click, release: ui/buttonrollover, buttonclick, buttonclickrelease
 - tab: ui/cyoa_switch. panel-open, panel-close: ui/panel_open, panel_close
@@ -56,6 +79,9 @@ as MP3, 43 files, about 740 KB). File name, then the game file it came from:
 - pass-buy: ui/quest_operation_pass_buy
 - quack, quack-2, quack-3: ambient/bumper_car_quack1, 2 and 3
 - class-scout to class-spy: music/class_menu_01 to class_menu_09
+- mvm-smash, mvm-smash-rare, mvm-smash-ultra: ui/itemcrate_smash_common,
+  itemcrate_smash_mid, itemcrate_smash_ultrarare_fireworks (the Mann Up loot
+  screen's crates, 128 kbps MP3)
 
 sound.ts sets how loud each one plays; sound-board.tsx says which control
 plays which.

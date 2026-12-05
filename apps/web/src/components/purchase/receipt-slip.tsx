@@ -20,6 +20,7 @@ import {
 	MVM_CASH_IMAGE_URL,
 	SPELL_SHARD_IMAGE_URL,
 } from "../portal/shared";
+import { TfMetal } from "../tf-backpack-art";
 import {
 	CALM_TIMES,
 	formatAmount,
@@ -48,7 +49,7 @@ function Price({
 			<>
 				{metalParts(amount).map((part) => (
 					<span className="pfx-metal" key={part.kind}>
-						<i className={`pfx-ingot pfx-ingot--${part.kind}`} />
+						<TfMetal className="pfx-ingot" kind={part.kind} />
 						{part.count}
 						<small>{part.name}</small>
 					</span>

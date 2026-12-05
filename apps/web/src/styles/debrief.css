@@ -1,14 +1,17 @@
 /* The mission debrief: the end screen of a run (run-debrief.tsx).
-   A cream after-action report. Objectives are paper tags that get stamped,
+   The squad on the run's own map (scene.css), then a cream after-action
+   report. Objectives are paper tags that get stamped,
    the completion bonus is a punched voucher, and each merc's loot sits in
    Mann Co. crates in a dark well that open one by one. */
 
 /* The sections, in cascade order (one partial each in debrief/). */
 @import "./debrief/header.css";
+@import "./debrief/scene.css";
 @import "./debrief/titles.css";
 @import "./debrief/objectives.css";
 @import "./debrief/voucher.css";
 @import "./debrief/squad-loot.css";
 @import "./debrief/loot-reveal.css";
+@import "./debrief/mannup.css";
 @import "./debrief/your-take.css";
 @import "./debrief/narrow.css";

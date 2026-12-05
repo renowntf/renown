@@ -1,8 +1,11 @@
-// Gift art for the birthday crate, drawn in TF2's flat painted look.
+// Gift art for the birthday crate, drawn in TF2's flat painted look. The paint
+// and the metal are the game's own backpack art (tf-backpack-art.tsx).
 
 import type { BirthdayGift } from "@renown/game-data";
 import { BIRTHDAY_QUALITY_COLOURS } from "@renown/game-data";
 import type { CSSProperties } from "react";
+
+import { TfMetal, TfPaintCan } from "../tf-backpack-art";
 
 function PartyHat() {
 	return (
@@ -58,19 +61,6 @@ function Balloons() {
 	);
 }
 
-function PaintCan({ colour }: { colour: string }) {
-	return (
-		<svg aria-hidden="true" viewBox="0 0 64 64">
-			<path d="M14 18h36v36a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4Z" fill="#8b9096" />
-			<path d="M14 26h36v20H14Z" fill="#e9dcc0" />
-			<path d="M20 30h24v12H20Z" fill={colour} />
-			<ellipse cx="32" cy="18" fill="#b9bec4" rx="18" ry="5" />
-			<ellipse cx="32" cy="18" fill={colour} rx="13" ry="3" />
-			<path d="M26 18c0 6 2 9 3 9s1-4 3-4 1 6 3 6 2-5 2-11" fill={colour} />
-		</svg>
-	);
-}
-
 function Confetti() {
 	const bits = [
 		[10, 14, "#b8383b", 20],
@@ -103,23 +93,6 @@ function Confetti() {
 	);
 }
 
-function RefinedMetal() {
-	return (
-		<svg aria-hidden="true" viewBox="0 0 64 64">
-			{[0, 1, 2].map((index) => (
-				<g
-					key={index}
-					transform={`translate(${index * 6 - 6} ${index * -8 + 8})`}
-				>
-					<path d="M14 40 24 30h28l-10 10Z" fill="#d7dade" />
-					<path d="M14 40h28v10H14Z" fill="#9ea4ab" />
-					<path d="M42 40 52 30v10L42 50Z" fill="#6f767e" />
-				</g>
-			))}
-		</svg>
-	);
-}
-
 export function BoostStamp() {
 	return (
 		<span className="bd-boost">
@@ -138,11 +111,11 @@ export function GiftArt({ gift }: { gift: BirthdayGift }) {
 		case "profile_effect":
 			return <Balloons />;
 		case "name_colour":
-			return <PaintCan colour="#f29bb8" />;
+			return <TfPaintCan className="bd-can" color="#f29bb8" />;
 		case "unusual":
 			return <Confetti />;
 		case "metal":
-			return <RefinedMetal />;
+			return <TfMetal className="bd-metal" kind="refined" />;
 		case "boost":
 			return <BoostStamp />;
 		case "title":

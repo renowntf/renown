@@ -4,7 +4,8 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import type { CosmeticItem } from "../cosmetics/types";
-import { TEAM_BLU, TEAM_RED, UNUSUAL_TINT } from "./locker-view-items";
+import { TfPaintCan } from "../tf-backpack-art";
+import { UNUSUAL_TINT } from "./locker-view-items";
 import { CLASS_ICON_URLS } from "./shared";
 
 function HatShape() {
@@ -58,24 +59,10 @@ export function ItemArt({ item }: { item: CosmeticItem }) {
 		);
 	}
 	if (item.kind === "paint") {
-		const team = item.color === "team";
+		// TF2's own paint can, tinted in the paint (tf-backpack-art.tsx).
 		return (
-			<span
-				aria-hidden="true"
-				className="lk-art lk-can"
-				data-shine={item.shine === true}
-				data-team={team}
-				style={
-					{
-						"--paint": team ? TEAM_RED : (item.color ?? "#7c6c57"),
-						"--paint-2": team ? TEAM_BLU : (item.color ?? "#7c6c57"),
-					} as CSSProperties
-				}
-			>
-				<span className="lk-can__lid" />
-				<span className="lk-can__body">
-					<span className="lk-can__label" />
-				</span>
+			<span aria-hidden="true" className="lk-art lk-can">
+				<TfPaintCan color={item.color} shine={item.shine === true} />
 			</span>
 		);
 	}

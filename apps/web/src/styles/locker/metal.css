@@ -69,30 +69,11 @@
 	text-transform: uppercase;
 }
 
-/* A metal ingot, drawn as TF2's bar: a bevelled plate, brighter per tier. */
+/* A metal: TF2's own icon (tf-backpack-art.css). */
 .lk-ingot {
-	display: inline-block;
-	width: 18px;
-	height: 10px;
-	box-shadow:
-		inset 0 3px 0 rgba(255, 255, 255, 0.45),
-		inset 0 -2px 0 rgba(0, 0, 0, 0.3);
-	clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+	width: 26px;
 }
 
 .lk-metal--lg .lk-ingot {
-	width: 30px;
-	height: 16px;
-}
-
-.lk-ingot--scrap {
-	background: linear-gradient(#a49d90, #6d675e);
-}
-
-.lk-ingot--reclaimed {
-	background: linear-gradient(#cdc8be, #8f8a80);
-}
-
-.lk-ingot--refined {
-	background: linear-gradient(#f6f3ec, #b7b1a5);
+	width: 44px;
 }
