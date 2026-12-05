@@ -9,3 +9,10 @@ else
   exit 1
 fi
 "$BUN" tools/check-file-lines.ts
+
+# Docs page dates for the Docker build, which has no Git history
+# (apps/fumadocs/content-timestamps.json). Deleted pages count too.
+if git diff --cached --name-only | grep -q '^apps/fumadocs/content/docs/'; then
+  "$BUN" apps/fumadocs/scripts/content-timestamps.ts --staged
+  git add apps/fumadocs/content-timestamps.json
+fi

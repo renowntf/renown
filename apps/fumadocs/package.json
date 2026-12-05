@@ -9,6 +9,9 @@
     "types:check": "next typegen && tsc --noEmit",
     "lint": "biome check",
     "lint:links": "bun ./scripts/lint-links.ts",
+    "test": "bun test",
+    "timestamps": "bun scripts/content-timestamps.ts",
+    "timestamps:check": "bun scripts/content-timestamps.ts --check",
     "format": "biome format --write"
   },
   "dependencies": {

@@ -16,7 +16,7 @@ icon: ArrowLeftRight
 ---
 ```
 
-`icon` is any [Lucide](https://lucide.dev/icons) icon name. The "Last updated" date at the bottom of a page comes from the last Git commit that touched the file, so there is nothing to keep in step by hand.
+`icon` is any [Lucide](https://lucide.dev/icons) icon name. The "Last updated" date at the bottom of a page comes from the last Git commit that touched the file. The Docker build has no Git history, so it reads the same dates from `apps/fumadocs/content-timestamps.json`, which the pre-commit hook rewrites whenever a page is staged; `bun run --cwd apps/fumadocs timestamps:check` fails when that file is out of date.
 
 ## Callouts and cards
 
