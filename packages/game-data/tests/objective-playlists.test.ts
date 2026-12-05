@@ -22,6 +22,13 @@ const DAYS = Array.from(
 );
 const STOCK_MAP_IDS = new Set(MVM_MISSIONS.map((mission) => mission.mapId));
 const dayIndexOf = (date: Date) => Math.floor(date.getTime() / 86_400_000);
+// Rotation weeks start on Tuesday; day 5 after the epoch was one.
+const weekIndexOf = (date: Date) => Math.floor((dayIndexOf(date) - 5) / 7);
+// Ten Tuesdays from 1 Dec 2026, at midday.
+const WEEKS = Array.from(
+	{ length: 10 },
+	(_, week) => new Date(Date.UTC(2026, 11, 1 + week * 7, 12, 0))
+);
 
 describe("Raid and Escort playlists", () => {
 	test("join the playlists in the plugin's order", () => {
@@ -59,7 +66,7 @@ describe("Raid and Escort playlists", () => {
 		const raid = playlistById("raid");
 		expect(raid).toMatchObject({
 			accent: "orange",
-			cadence: "daily",
+			cadence: "weekly",
 			durationLabel: "10 min",
 			label: "Raid",
 			maxPlayers: 10,
@@ -77,10 +84,11 @@ describe("Raid and Escort playlists", () => {
 		});
 	});
 
-	test("run 2 stock maps a day, never the same map in both", () => {
-		for (const date of DAYS) {
+	test("run 2 stock maps a week, never the same map in both", () => {
+		for (const date of WEEKS) {
 			const raid = getPlaylistState("raid", date).current.entries;
 			const escort = getPlaylistState("escort", date).current.entries;
+			// The Expedition maps of the week's first day, a Tuesday.
 			const expeditions = getPlaylistState("expeditions", date).current.entries;
 			expect(raid).toHaveLength(2);
 			expect(escort).toHaveLength(2);
@@ -101,15 +109,24 @@ describe("Raid and Escort playlists", () => {
 		}
 	});
 
-	test("change maps from day to day on their own seeds", () => {
-		const picks = (id: "raid" | "escort") =>
-			DAYS.map((date) =>
+	test("keep their maps all week and change them from week to week", () => {
+		const picks = (id: "raid" | "escort", dates: readonly Date[]) =>
+			dates.map((date) =>
 				getPlaylistState(id, date)
 					.current.entries.map((entry) => entry.popfile)
 					.join(",")
 			);
-		expect(new Set(picks("raid")).size).toBeGreaterThan(7);
-		expect(new Set(picks("escort")).size).toBeGreaterThan(7);
+		for (const id of ["raid", "escort"] as const) {
+			// 1 to 7 Dec is one week, 8 to 14 Dec the next.
+			expect(new Set(picks(id, DAYS.slice(0, 7))).size).toBe(1);
+			expect(new Set(picks(id, DAYS.slice(7))).size).toBe(1);
+			expect(new Set(picks(id, WEEKS)).size).toBeGreaterThan(5);
+			const state = getPlaylistState(id, DAYS[0] as Date);
+			expect(state.current.key).toBe("week-2969");
+			expect(
+				Date.parse(state.current.endsAt) - Date.parse(state.current.startsAt)
+			).toBe(7 * 86_400_000);
+		}
 	});
 
 	test("a pool of one map still fills both, with the same map", () => {
@@ -124,9 +141,9 @@ describe("Raid and Escort playlists", () => {
 		}
 	});
 
-	test("No Respawns: Raid on odd days, Escort on even days", () => {
-		for (const date of DAYS) {
-			const odd = dayIndexOf(date) % 2 === 1;
+	test("No Respawns: Raid in odd weeks, Escort in even weeks", () => {
+		for (const date of [...DAYS, ...WEEKS]) {
+			const odd = weekIndexOf(date) % 2 === 1;
 			const raid = getPlaylistState("raid", date).current.modifiers;
 			const escort = getPlaylistState("escort", date).current.modifiers;
 			expect(raid.includes("no_respawn")).toBe(odd);
@@ -134,7 +151,7 @@ describe("Raid and Escort playlists", () => {
 			for (const modifiers of [raid, escort]) {
 				expect(modifiers).toContain("big_squad");
 				expect(modifiers.every(isModifierId)).toBe(true);
-				// The Bot Multiplier rolls on odd days, as in Expeditions.
+				// The Bot Multiplier rolls in odd weeks.
 				const bots = modifiers.filter((id) => id.startsWith("bots_"));
 				expect(bots.length).toBeLessThanOrEqual(odd ? 1 : 0);
 			}

@@ -1,5 +1,5 @@
 // Gauntlet, part 4: the Gauntlet board on Records, the deepest runs of the
-// day and of all time. A Gauntlet run is stored like every run, one row per
+// week and of all time. A Gauntlet run is stored like every run, one row per
 // merc in `renown_run_sessions` with `playlistId: "gauntlet"`, and its depth
 // is the waves the squad cleared. The API folds the rows into runs with
 // foldGauntletRuns (GET /api/renown/gauntlet/board) and the site reads the
@@ -44,7 +44,8 @@ export interface GauntletBoardRun {
 }
 
 export interface GauntletBoardAnswer {
-	/** The Gauntlet day the "today" board covers ("2026-12-02"). */
+	/** The Gauntlet week the "today" board covers ("week-2969"). The names
+	 * dayKey and today stay for the API; the window is now a week. */
 	dayKey: string;
 	today: readonly GauntletBoardRun[];
 	allTime: readonly GauntletBoardRun[];

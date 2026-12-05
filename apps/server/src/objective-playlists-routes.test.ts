@@ -16,11 +16,11 @@ import {
 useSurgeRoutes();
 
 const SERVER_AUTH = { headers: { authorization: `Bearer ${syncToken}` } };
-// Wednesday 2 Dec 2026 and the day after. Odd and even are game-data's
-// dayIndex, days since 1 Jan 1970: 2 Dec 2026 is day 20789, an odd day
-// (No Respawns in Raid). 1 Dec is day 20788, an even one.
-const ODD_DAY = Date.parse("2026-12-02T10:30:00.000Z");
-const EVEN_DAY = ODD_DAY + 86_400_000;
+// Wednesday 2 Dec 2026 and a week later. Raid and Escort rotate weekly from
+// Tuesday: 2 Dec 2026 is in rotation week 2969, an odd week (No Respawns in
+// Raid), and 9 Dec in week 2970, an even one (No Respawns in Escort).
+const ODD_WEEK = Date.parse("2026-12-02T10:30:00.000Z");
+const EVEN_WEEK = ODD_WEEK + 7 * 86_400_000;
 
 interface ServerAnswer {
 	inWindow: boolean;
@@ -40,8 +40,9 @@ async function serverAnswer(path: string): Promise<ServerAnswer> {
 
 describe("Raid and Escort on the API", () => {
 	test("the playlist server answer carries the objective", async () => {
-		setClock(ODD_DAY);
-		const entries = getPlaylistState("raid", new Date(ODD_DAY)).current.entries;
+		setClock(ODD_WEEK);
+		const entries = getPlaylistState("raid", new Date(ODD_WEEK)).current
+			.entries;
 		const first = entries[0];
 		const raid = await serverAnswer(
 			`/api/renown/playlists/raid/server?map=${first?.mapId}&popfile=${first?.popfile}`
@@ -65,7 +66,7 @@ describe("Raid and Escort on the API", () => {
 		expect(escort).toMatchObject({ objective: "escort", playlistId: "escort" });
 		expect(escort.modifiers).not.toContain("no_respawn");
 
-		setClock(EVEN_DAY);
+		setClock(EVEN_WEEK);
 		const evenEscort = await serverAnswer(
 			"/api/renown/playlists/escort/server"
 		);
@@ -80,7 +81,7 @@ describe("Raid and Escort on the API", () => {
 	});
 
 	test("admin can run only the new playlists", async () => {
-		setClock(ODD_DAY);
+		setClock(ODD_WEEK);
 		database.seed("renown_game_config", [
 			{ _id: "current", enabledPlaylistIds: ["raid", "escort"] },
 		]);

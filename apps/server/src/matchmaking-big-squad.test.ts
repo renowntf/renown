@@ -200,10 +200,10 @@ describe("the team size of each playlist's window", () => {
 		}
 	});
 
-	test("Elite Ops is 10 on a Big Squad day and 6 on the next", () => {
-		const day = 86_400_000;
+	test("Elite Ops is 10 in a Big Squad week and 6 in the next", () => {
+		const week = 7 * 86_400_000;
 		const sizes = [0, 1].map((offset) => {
-			const state = getPlaylistState("elite", new Date(NOW + offset * day));
+			const state = getPlaylistState("elite", new Date(NOW + offset * week));
 			return teamSize({
 				maxPlayers: state.playlist.maxPlayers,
 				modifiers: state.current.modifiers,

@@ -131,9 +131,9 @@ describe("Gauntlet board", () => {
 		expect(response.status).toBe(202);
 	}
 
-	test("lists the deepest runs of the day and of all time, with their squads", async () => {
-		const yesterday = START - 86_400_000;
-		await syncRun(ada.steamId, "run-old", 21, yesterday);
+	test("lists the deepest runs of the week and of all time, with their squads", async () => {
+		const lastWeek = START - 7 * 86_400_000;
+		await syncRun(ada.steamId, "run-old", 21, lastWeek);
 		await syncRun(ada.steamId, "run-today", 12, START + 60_000);
 		await syncRun(ben.steamId, "run-today", 9, START + 120_000);
 		await syncRun(
@@ -162,7 +162,7 @@ describe("Gauntlet board", () => {
 		const response = await request("/api/renown/gauntlet/board");
 		expect(response.status).toBe(200);
 		const board = (await response.json()) as GauntletBoardAnswer;
-		expect(board.dayKey).toBe("2026-12-02");
+		expect(board.dayKey).toBe("week-2969");
 		expect(board.today.map((run) => [run.key, run.depth, run.stars])).toEqual([
 			["teufort-01:run-today", 12, 2],
 		]);

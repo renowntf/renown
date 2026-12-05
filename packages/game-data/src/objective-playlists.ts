@@ -1,9 +1,9 @@
-// Raid and Escort: two daily playlists on endless robots (the Expedition rules
+// Raid and Escort: two weekly playlists on endless robots (the Expedition rules
 // underneath) that each add one timed team objective that wins or loses the
 // run. Raid captures 5 control points in order, Escort walks the Civilian
 // through 3 drop points; both have 10 minutes. index.ts builds their windows
-// with the rules here: the definitions, the stock maps of the day, the
-// modifiers by day and the entry subtitles.
+// with the rules here: the definitions, the stock maps of the week, the
+// modifiers by week and the entry subtitles.
 //
 // This file imports only types from index.ts, so index.ts can build on it.
 // Keep this file the same in both worktrees.
@@ -26,8 +26,8 @@ export type ObjectivePlaylistId = "raid" | "escort";
 /** Control points a Raid plans, and legs an Escort walks. */
 export const RAID_POINTS = 5;
 export const ESCORT_LEGS = 3;
-/** Maps a Raid or an Escort window runs each day. */
-export const OBJECTIVE_DAILY_MAPS = 2;
+/** Maps a Raid or an Escort window runs each week. */
+export const OBJECTIVE_WEEKLY_MAPS = 2;
 
 export const NO_RESPAWN_MODIFIER: ModifierDefinition = {
 	description:
@@ -40,7 +40,7 @@ export const NO_RESPAWN_MODIFIER: ModifierDefinition = {
 const ENDLESS_RULES =
 	"Robots never stop coming, with unlimited ammo and regen out of combat";
 const NO_RESPAWN_LINE =
-	"No Respawns every other day: only a grave revive brings a merc back";
+	"No Respawns every other week: only a grave revive brings a merc back";
 const BIG_SQUAD_LINE = "Big Squad every day: up to 10 mercs on the team, not 6";
 
 /**
@@ -52,8 +52,8 @@ export const OBJECTIVE_PLAYLISTS: readonly (PlaylistDefinition & {
 })[] = [
 	{
 		accent: "orange",
-		cadence: "daily",
-		cadenceLabel: "New maps every day",
+		cadence: "weekly",
+		cadenceLabel: "New maps every Tuesday",
 		description:
 			"Control points rise across the map one at a time. Capture all five in order before the 10 minute clock runs out, while the robots never stop coming.",
 		durationLabel: "10 min",
@@ -81,8 +81,8 @@ export const OBJECTIVE_PLAYLISTS: readonly (PlaylistDefinition & {
 	},
 	{
 		accent: "purple",
-		cadence: "daily",
-		cadenceLabel: "New maps every day",
+		cadence: "weekly",
+		cadenceLabel: "New maps every Tuesday",
 		description:
 			"Walk the Civilian through three drop points before the 10 minute clock runs out. He can't die, but the robots knock him down, and only mercs at his side get him back up.",
 		durationLabel: "10 min",
@@ -144,15 +144,14 @@ export function objectiveSubtitle(
 }
 
 /**
- * The day's modifiers before Big Squad: No Respawns on odd days for Raid and
- * on even days for Escort, and the Bot Multiplier family on odd days, the
- * way Expeditions roll it.
+ * The week's modifiers before Big Squad: No Respawns in odd weeks for Raid
+ * and in even weeks for Escort, and the Bot Multiplier family in odd weeks.
  */
 export function objectiveModifiers(
 	id: ObjectivePlaylistId,
-	day: number
+	week: number
 ): (ModifierId | typeof BOT_MULTIPLIER_FAMILY)[] {
-	const odd = day % 2 === 1;
+	const odd = week % 2 === 1;
 	const picked: (ModifierId | typeof BOT_MULTIPLIER_FAMILY)[] = [];
 	if (id === "raid" ? odd : !odd) {
 		picked.push("no_respawn");
@@ -214,19 +213,19 @@ function pickMissions(
 	];
 	const mapIds = (ranked.length > 0 ? ranked : order).slice(
 		0,
-		OBJECTIVE_DAILY_MAPS
+		OBJECTIVE_WEEKLY_MAPS
 	);
 	return mapIds.map((mapId) => chooseWith(random, byMap.get(mapId) ?? []));
 }
 
 /**
- * The stock missions Raid or Escort runs on a day. Each has its own seed and
- * keeps off the day's Expedition maps when it can; Escort never takes a map
- * Raid has that day, unless the pool has only one map.
+ * The stock missions Raid or Escort runs in a week. Each has its own seed and
+ * keeps off the Expedition maps of the week's first day when it can; Escort
+ * never takes a map Raid has that week, unless the pool has only one map.
  */
 export function objectiveMissions(
 	id: ObjectivePlaylistId,
-	day: number,
+	week: number,
 	enabled: {
 		enabledMapIds: readonly string[];
 		enabledMissionIds: readonly string[];
@@ -237,10 +236,10 @@ export function objectiveMissions(
 		enabled.enabledMapIds,
 		enabled.enabledMissionIds
 	);
-	const raid = pickMissions(`raid:${day}`, byMap, new Set(), expeditionMapIds);
+	const raid = pickMissions(`raid:${week}`, byMap, new Set(), expeditionMapIds);
 	if (id === "raid") {
 		return raid;
 	}
 	const raidMapIds = new Set(raid.map((mission) => mission.mapId));
-	return pickMissions(`escort:${day}`, byMap, raidMapIds, expeditionMapIds);
+	return pickMissions(`escort:${week}`, byMap, raidMapIds, expeditionMapIds);
 }

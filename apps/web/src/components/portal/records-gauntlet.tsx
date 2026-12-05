@@ -1,7 +1,7 @@
 "use client";
 
 // The Gauntlet board on Records (/records?view=gauntlet): the deepest
-// Gauntlet runs of today's Gauntlet day and of all time, by waves cleared.
+// Gauntlet runs of this Gauntlet week and of all time, by waves cleared.
 // Every number comes from the API (use-gauntlet-board.ts); with no runs yet
 // the board says so instead of showing made-up depths.
 
@@ -161,17 +161,17 @@ export function RecordsGauntlet({
 					<h2>{GAUNTLET_PLAYLIST.label}</h2>
 					<p>
 						{GAUNTLET_PLAYLIST.tagline} One star per {GAUNTLET_WAVES_PER_STAR}{" "}
-						waves cleared; the day's board starts over with the day's maps.
+						waves cleared; the week's board starts over with the week's maps.
 					</p>
 				</div>
 			</header>
 			<div className="gb-boards">
 				<Board
-					empty="No Gauntlet runs today yet"
+					empty="No Gauntlet runs this week yet"
 					mySteamId={mySteamId}
 					now={now}
 					runs={board.data.today}
-					title="Deepest today"
+					title="Deepest this week"
 				/>
 				<Board
 					empty="No Gauntlet runs yet"

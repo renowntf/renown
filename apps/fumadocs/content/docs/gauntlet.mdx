@@ -1,6 +1,6 @@
 ---
 title: Gauntlet
-description: The roguelike playlist. A squad's run on endless robot waves, a perk to pick after every wave, three Spare Parts for the squad, and a daily board of the deepest runs.
+description: The roguelike playlist. A squad's run on endless robot waves, a perk to pick after every wave, three Spare Parts for the squad, and a weekly board of the deepest runs.
 ---
 
 Gauntlet is Renown's roguelike mode: one run on endless robot waves that the
@@ -18,7 +18,7 @@ own playlist on top of the same engine.
 | --- | --- |
 | Id | `gauntlet`, label "Gauntlet", TF2's Haunted green (`--rn-gauntlet`) |
 | Tagline | One run. Three spare parts. Pick your perks. |
-| Rotation | Daily: 3 maps a UTC day from the Expedition map pool, drawn from the day's key (`gauntlet:2026-12-02`), the same for every merc so the day's board is fair |
+| Rotation | Weekly: 3 maps a week (from Tuesday 00:00 UTC) from the Expedition map pool, drawn from the week's key (`gauntlet:week-2969`), the same for every merc so the week's board is fair |
 | Length | Until you fall |
 | Squad | 1 to 6; no Big Squad, no modifiers |
 | XP | 1.25x |
@@ -121,7 +121,7 @@ The run is reported like every run, with `playlistId: "gauntlet"` and
 `run.depth`, the waves the squad had cleared when the merc's run ended. It
 stays off the map's wave and mission record boards and has its own: the
 **Gauntlet board** on Records (`/records?view=gauntlet`) lists the deepest
-runs of the day and of all time, with their squads. A merc's deepest run is on
+runs of the week and of all time, with their squads. A merc's deepest run is on
 their records profile and in their stats.
 
 Contract events, raised for each merc of the run:
@@ -145,7 +145,7 @@ The seed contracts every game server tracks: `gauntlet-into-the-gauntlet`
 | `POST /api/renown/server-picks` | Game server | Opens a round: each merc's offers and build; answers the round id, the deadline and one pick id per merc |
 | `GET /api/renown/server-picks/:pickRoundId` | Game server | The choices so far, and whether everyone has picked |
 | `POST /api/renown/server-picks/:pickRoundId/choices` | Game server | Picks taken in game (the menu, or the timeout's first offer) |
-| `GET /api/renown/gauntlet/board` | Anyone | The day's and all time's deepest runs |
+| `GET /api/renown/gauntlet/board` | Anyone | The week's and all time's deepest runs (the answer keeps its `dayKey` and `today` names; `dayKey` is now the week's key) |
 
 Game server routes take the sync token, like the server sync. Picks are kept
 in `renown_run_picks` and expire a day after they open. The MOTD ticket

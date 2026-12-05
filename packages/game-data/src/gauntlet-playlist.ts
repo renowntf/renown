@@ -1,8 +1,8 @@
-// Gauntlet, part 2: the playlist, its daily maps and its contracts. The run
-// rules, perks and offer roll are in gauntlet.ts. A daily playlist like Raid
-// and Escort: 3 maps a UTC day from the Expedition map pool, the same for
-// every merc so the day's Gauntlet board is fair. index.ts builds its windows
-// with the rules here.
+// Gauntlet, part 2: the playlist, its weekly maps and its contracts. The run
+// rules, perks and offer roll are in gauntlet.ts. A weekly playlist like Raid
+// and Escort: 3 maps a week from the Expedition map pool, the same for every
+// merc so the Gauntlet board is fair. index.ts builds its windows with the
+// rules here.
 //
 // This file imports only types from index.ts, so index.ts can build on it.
 
@@ -15,8 +15,8 @@ import type { AdminContractDefinition } from "./contract-types";
 import type { PlaylistDefinition } from "./playlist-types";
 import { seededRandom, shuffleWith } from "./lib/seeded";
 
-/** Maps a Gauntlet day runs. */
-export const GAUNTLET_DAILY_MAPS = 3;
+/** Maps a Gauntlet week runs. */
+export const GAUNTLET_WEEKLY_MAPS = 3;
 
 /**
  * The playlist. `versusStock` is what the site shows next to stock MvM; the
@@ -26,8 +26,8 @@ export const GAUNTLET_PLAYLIST: PlaylistDefinition & {
 	versusStock: readonly string[];
 } = {
 	accent: "haunted",
-	cadence: "daily",
-	cadenceLabel: "New maps every day",
+	cadence: "weekly",
+	cadenceLabel: "New maps every Tuesday",
 	description:
 		"A roguelike run on endless robot waves. Every wave cleared, each merc picks 1 of 3 random perks for this run only. The squad shares 3 Spare Parts; when they are gone, the run is over. Go as deep as you can.",
 	durationLabel: "Until you fall",
@@ -73,19 +73,22 @@ function ordinalWord(value: number): string {
 }
 
 /**
- * The day's maps: up to 3 entries on different maps from the Expedition map
- * pool, drawn from the day's key ("2026-12-02"), the same for every merc.
+ * The week's maps: up to 3 entries on different maps from the Expedition map
+ * pool, drawn from the week's key ("week-2918"), the same for every merc.
  */
-export function gauntletDailyPicks<T>(
+export function gauntletWeeklyPicks<T>(
 	pool: readonly T[],
 	mapIdOf: (entry: T) => string,
-	dayKey: string
+	weekKey: string
 ): T[] {
 	const sorted = [...pool].sort((a, b) => mapIdOf(a).localeCompare(mapIdOf(b)));
 	const picked: T[] = [];
 	const maps = new Set<string>();
-	for (const entry of shuffleWith(seededRandom(`gauntlet:${dayKey}`), sorted)) {
-		if (picked.length >= GAUNTLET_DAILY_MAPS) {
+	for (const entry of shuffleWith(
+		seededRandom(`gauntlet:${weekKey}`),
+		sorted
+	)) {
+		if (picked.length >= GAUNTLET_WEEKLY_MAPS) {
 			break;
 		}
 		if (!maps.has(mapIdOf(entry))) {

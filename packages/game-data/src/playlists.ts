@@ -96,10 +96,10 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 	},
 	{
 		accent: "green",
-		cadence: "daily",
-		cadenceLabel: "New modifiers every day",
+		cadence: "weekly",
+		cadenceLabel: "New missions every Tuesday",
 		description:
-			"Advanced, Expert and Nightmare missions with two daily modifiers stacked on top. The hardest thing on the board, and it pays 1.5x XP.",
+			"Advanced, Expert and Nightmare missions with two modifiers stacked on top, all week. The hardest thing on the board, and it pays 1.5x XP.",
 		durationLabel: "40-60 min",
 		id: "elite",
 		label: "Elite Ops",
@@ -109,15 +109,15 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		objective: "none",
 		rules: [
 			"Advanced, Expert and Nightmare missions only",
-			"Two modifiers, new every day",
+			"Two modifiers, new every Tuesday",
 			"1.5x Renown XP",
 		],
 		slotHours: 0,
 		tagline: "For full squads",
 		versusStock: [
 			"Advanced, Expert and Nightmare missions only, Ghost Town included",
-			"Two modifiers stacked, new every day; Hardcore turns off grave revives",
-			"Big Squad every other day: up to 10 mercs instead of 6",
+			"Two modifiers stacked, new every Tuesday; Hardcore turns off grave revives",
+			"Big Squad every other week: up to 10 mercs instead of 6",
 			"Needs at least 3 mercs and pays 1.5x XP",
 		],
 		xpMultiplier: 1.5,

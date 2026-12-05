@@ -12,7 +12,7 @@ import { Database } from "../services/database";
 import { readRenownConfig } from "../store";
 
 // The Gauntlet board on Records: GET /api/renown/gauntlet/board, the deepest
-// runs of today's Gauntlet day and of all time (gauntlet-board-store.ts).
+// runs of this Gauntlet week and of all time (gauntlet-board-store.ts).
 // The same for every visitor, so it is kept in memory for 30 seconds.
 
 const TTL_MS = 30_000;

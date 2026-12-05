@@ -146,11 +146,20 @@ describe("playlist schedule", () => {
 				entry.difficulty ?? ""
 			);
 		}
-		const tomorrow = getPlaylistState(
+		// The same all week (to Monday 30 Nov), new from Tuesday 1 Dec.
+		const monday = getPlaylistState(
 			"elite",
-			new Date("2026-11-28T10:30:00.000Z")
+			new Date("2026-11-30T10:30:00.000Z")
 		);
-		expect(tomorrow.current.modifiers).not.toEqual(elite.current.modifiers);
+		expect(monday.current.modifiers).toEqual(elite.current.modifiers);
+		expect(monday.current.entries).toEqual(elite.current.entries);
+		const nextWeek = getPlaylistState(
+			"elite",
+			new Date("2026-12-01T10:30:00.000Z")
+		);
+		expect(nextWeek.current.modifiers).not.toEqual(elite.current.modifiers);
+		expect(elite.playlist.cadence).toBe("weekly");
+		expect(elite.current.key).toBe("week-2968");
 	});
 
 	test("the schedule is the same for every caller at the same time", () => {
@@ -257,14 +266,14 @@ describe("Big Squad and party sizes", () => {
 		}
 	});
 
-	test("Elite Ops runs Big Squad every other day", () => {
-		const today = getPlaylistState("elite", NOW).current.modifiers;
-		const tomorrow = getPlaylistState(
+	test("Elite Ops runs Big Squad every other week", () => {
+		const thisWeek = getPlaylistState("elite", NOW).current.modifiers;
+		const nextWeek = getPlaylistState(
 			"elite",
-			new Date("2026-11-28T10:30:00.000Z")
+			new Date("2026-12-01T10:30:00.000Z")
 		).current.modifiers;
-		expect(today.includes("big_squad")).not.toBe(
-			tomorrow.includes("big_squad")
+		expect(thisWeek.includes("big_squad")).not.toBe(
+			nextWeek.includes("big_squad")
 		);
 	});
 
