@@ -35,7 +35,10 @@ export const findSteamIdForUser = Effect.fn("findSteamIdForUser")(
 		const account = yield* database.run((db) =>
 			db
 				.collection<StoredAccount>("account")
-				.findOne({ providerId: "steam", userId: { $in: storedUserIds(userId) } })
+				.findOne({
+					providerId: "steam",
+					userId: { $in: storedUserIds(userId) },
+				})
 		);
 		return account?.providerId === "steam" &&
 			typeof account.accountId === "string" &&

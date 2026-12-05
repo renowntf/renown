@@ -60,7 +60,7 @@ const hostile: ChatLine = {
 function assertInert(html: string): void {
 	expect(html).not.toContain("<script");
 	expect(html).not.toContain("<img src=x");
-	expect(html).not.toContain("onerror=\"alert");
+	expect(html).not.toContain('onerror="alert');
 	expect(html).not.toContain('href="javascript:');
 	expect(html).not.toContain('src="javascript:');
 	// It is there as text: escaped.
@@ -127,7 +127,11 @@ describe("A chat line on the page", () => {
 		const linked = row(system);
 		assertInert(linked);
 		expect(linked).toContain('href="/records/mvm-decoy-mission-1"');
-		for (const link of ["javascript:alert(1)", "//evil.example", "https://evil.example"]) {
+		for (const link of [
+			"javascript:alert(1)",
+			"//evil.example",
+			"https://evil.example",
+		]) {
 			const html = row({ ...system, system: { event: "record", link } });
 			expect(html).not.toContain("<a ");
 			assertInert(html);
@@ -154,7 +158,11 @@ describe("The admin view", () => {
 
 	test("a reported line, its writer's name and the reporter's note are shown as text", () => {
 		const html = renderToStaticMarkup(
-			<ReportRow onMute={() => undefined} report={report} run={() => undefined} />
+			<ReportRow
+				onMute={() => undefined}
+				report={report}
+				run={() => undefined}
+			/>
 		);
 		assertInert(html);
 		expect(html).toContain("2 reports: Spam, Abuse or harassment");

@@ -50,7 +50,12 @@ const muteSchema = z
 	})
 	.strict();
 const deleteSchema = z
-	.object({ reason: z.string().max(CHAT_REASON_MAX * 2).optional() })
+	.object({
+		reason: z
+			.string()
+			.max(CHAT_REASON_MAX * 2)
+			.optional(),
+	})
 	.strict();
 
 /** The admin of a write, on a request from Renown's own pages. */

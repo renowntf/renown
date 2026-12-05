@@ -132,9 +132,9 @@ describe("Chat lines on the page", () => {
 	});
 
 	test("a line that names the reader is marked", () => {
-		expect(namesMerc(line(1, { mentions: [me.steamId ?? ""] }), me.steamId)).toBe(
-			true
-		);
+		expect(
+			namesMerc(line(1, { mentions: [me.steamId ?? ""] }), me.steamId)
+		).toBe(true);
 		expect(namesMerc(line(1), me.steamId)).toBe(false);
 		expect(namesMerc(line(1, { mentions: ["x"] }), null)).toBe(false);
 	});
@@ -164,9 +164,9 @@ describe("Who may write", () => {
 			kind: "ready",
 		});
 		const ban = { ...mute, until: null };
-		expect(
-			composerState({ ...me, mute: ban }, true, START + 9e12).kind
-		).toBe("muted");
+		expect(composerState({ ...me, mute: ban }, true, START + 9e12).kind).toBe(
+			"muted"
+		);
 	});
 
 	test("the wait counts down in whole seconds and stops at 0", () => {

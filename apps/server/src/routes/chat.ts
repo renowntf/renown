@@ -79,7 +79,10 @@ export function registerChatRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/chat")(function* (c) {
 				const database = yield* Database;
 				const before = c.req.query("before");
-				if (before !== undefined && !chatLineIdSchema.safeParse(before).success) {
+				if (
+					before !== undefined &&
+					!chatLineIdSchema.safeParse(before).success
+				) {
 					return yield* refuse(400, "Unknown chat page", CHAT_PRIVATE);
 				}
 				const merc = yield* chatMercOf(c);
@@ -201,7 +204,10 @@ export function registerChatRoutes(app: Hono<AppEnv>): void {
 							return { error: "That line is gone", status: 404 };
 						}
 						if (!line.author) {
-							return { error: "Only a merc's line can be reported", status: 400 };
+							return {
+								error: "Only a merc's line can be reported",
+								status: 400,
+							};
 						}
 						if (line.author.steamId === reporter) {
 							return { error: "That is your own line", status: 400 };

@@ -216,7 +216,10 @@ async function writeChatLine(
 	// The mercs it names, and the one it answers, get a notice. `notifyDb`
 	// never throws, so a notice that fails never fails the line.
 	const answered = reply && reply.steamId !== steamId ? reply.steamId : null;
-	for (const target of new Set([...(answered ? [answered] : []), ...mentions])) {
+	for (const target of new Set([
+		...(answered ? [answered] : []),
+		...mentions,
+	])) {
 		await notifyDb(
 			db,
 			target,

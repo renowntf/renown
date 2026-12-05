@@ -15,8 +15,9 @@ export interface OpenStream {
 	tab: string | null;
 }
 
-export const streamLimits: Record<keyof typeof EVENT_STREAM_LIMITS, number> =
-	{ ...EVENT_STREAM_LIMITS };
+export const streamLimits: Record<keyof typeof EVENT_STREAM_LIMITS, number> = {
+	...EVENT_STREAM_LIMITS,
+};
 /** How often a quiet stream gets its comment line (tests shorten it). */
 export const streamTuning = { heartbeatMs: EVENT_HEARTBEAT_MS };
 

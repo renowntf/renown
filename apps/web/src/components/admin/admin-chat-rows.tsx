@@ -95,7 +95,9 @@ export function ReportRow({
 				) : null}
 				<button
 					className="ch-btn"
-					onClick={() => run(() => closeChatReport(report.id), "Report closed.")}
+					onClick={() =>
+						run(() => closeChatReport(report.id), "Report closed.")
+					}
 					type="button"
 				>
 					Close report

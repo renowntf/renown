@@ -160,7 +160,11 @@ export function ChatComposer({
 
 	function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
 		// Enter sends; Shift and Enter makes a new row.
-		if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+		if (
+			event.key === "Enter" &&
+			!event.shiftKey &&
+			!event.nativeEvent.isComposing
+		) {
 			event.preventDefault();
 			void send();
 		}
@@ -210,7 +214,11 @@ export function ChatComposer({
 		);
 	}
 	return (
-		<form className="ch-compose" data-testid="chat-composer" onSubmit={onSubmit}>
+		<form
+			className="ch-compose"
+			data-testid="chat-composer"
+			onSubmit={onSubmit}
+		>
 			{replyTo?.author ? (
 				<p className="ch-compose__reply">
 					<span>

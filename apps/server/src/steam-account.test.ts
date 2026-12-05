@@ -15,9 +15,9 @@ describe("The stored forms of an account's user id", () => {
 		expect(forms[1]).toBeInstanceOf(ObjectId);
 		expect((forms[1] as ObjectId).toHexString()).toBe(id);
 		// Upper case hex is the same id.
-		expect(
-			(storedUserIds(id.toUpperCase())[1] as ObjectId).toHexString()
-		).toBe(id);
+		expect((storedUserIds(id.toUpperCase())[1] as ObjectId).toHexString()).toBe(
+			id
+		);
 	});
 
 	test("an id that is not an ObjectId is looked up as it is, and only so", () => {

@@ -77,7 +77,11 @@ export function chatMuteProblem(
 ): string | null {
 	if (
 		minutes !== null &&
-		!(Number.isInteger(minutes) && minutes >= 1 && minutes <= CHAT_MUTE_MAX_MINUTES)
+		!(
+			Number.isInteger(minutes) &&
+			minutes >= 1 &&
+			minutes <= CHAT_MUTE_MAX_MINUTES
+		)
 	) {
 		return `A mute lasts 1 to ${CHAT_MUTE_MAX_MINUTES} minutes. Longer is a ban.`;
 	}
@@ -103,7 +107,10 @@ export function chatMuteWords(mute: ChatMute, now: number): string {
 	if (mute.until === null) {
 		return "Banned from chat";
 	}
-	const minutes = Math.max(1, Math.ceil((Date.parse(mute.until) - now) / 60_000));
+	const minutes = Math.max(
+		1,
+		Math.ceil((Date.parse(mute.until) - now) / 60_000)
+	);
 	if (minutes < 60) {
 		return `Muted for ${minutes} min`;
 	}

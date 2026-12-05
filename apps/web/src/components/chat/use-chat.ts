@@ -87,9 +87,7 @@ async function load(signal: AbortSignal): Promise<void> {
 		const current = store.get();
 		// A failed read keeps the lines already on screen.
 		change(
-			current.status === "ready"
-				? {}
-				: { error: answer.error, status: "error" }
+			current.status === "ready" ? {} : { error: answer.error, status: "error" }
 		);
 		return;
 	}
@@ -114,7 +112,11 @@ function follow(): () => void {
 			unfollowOwn = followStream({
 				onEvent(event) {
 					const me = store.get().me;
-					if (event.type === CHAT_STANDING_EVENT && me && isRecord(event.data)) {
+					if (
+						event.type === CHAT_STANDING_EVENT &&
+						me &&
+						isRecord(event.data)
+					) {
 						change({ me: { ...me, mute: parseChatMute(event.data.mute) } });
 					}
 				},
@@ -205,11 +207,7 @@ export const chatActions = {
  * opens the panel for a notification's link (`/?chat=open`).
  */
 export function useChat(userId: string | null, enabled: boolean): ChatState {
-	const state = useSyncExternalStore(
-		store.subscribe,
-		store.get,
-		() => INITIAL
-	);
+	const state = useSyncExternalStore(store.subscribe, store.get, () => INITIAL);
 	// The panel as it was left on this device, or as a link asks for it.
 	useEffect(() => {
 		const asked =

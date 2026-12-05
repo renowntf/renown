@@ -192,7 +192,11 @@ export function ChatLineActions({
 				</button>
 			) : null}
 			{me.canPost && !mine ? (
-				<button className="ch-btn" onClick={() => setMode("report")} type="button">
+				<button
+					className="ch-btn"
+					onClick={() => setMode("report")}
+					type="button"
+				>
 					Report
 				</button>
 			) : null}

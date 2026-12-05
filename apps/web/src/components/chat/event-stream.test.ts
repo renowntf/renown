@@ -37,7 +37,12 @@ describe("Event stream", () => {
 		expect(first.searchParams.get("tab")).toBe("tab1");
 		expect(first.searchParams.has("lastEventId")).toBe(false);
 		const again = new URL(
-			stream.streamUrl("https://api.example", "chat", "tab1", "1764590400000012")
+			stream.streamUrl(
+				"https://api.example",
+				"chat",
+				"tab1",
+				"1764590400000012"
+			)
 		);
 		expect(again.searchParams.get("lastEventId")).toBe("1764590400000012");
 	});
