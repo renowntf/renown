@@ -1,7 +1,8 @@
 "use client";
 
 // The picked item's detail: its quality, source, price and the buy, equip
-// and play buttons.
+// and play buttons. In the Locker you wear what you have; in the Store you
+// buy, and an item you have points back to the Locker.
 
 import type { CSSProperties } from "react";
 
@@ -23,6 +24,8 @@ import {
 	wornBy,
 } from "./locker-view-items";
 import { MetalBars } from "./locker-view-metal";
+import type { LockerMode } from "./locker-view-state";
+import { openLocker, openStore } from "./store-nav";
 
 export function Detail({
 	authenticated,
@@ -32,6 +35,7 @@ export function Detail({
 	meReady,
 	metal,
 	mine,
+	mode = "locker",
 	note,
 	onBuy,
 	onEquip,
@@ -44,6 +48,7 @@ export function Detail({
 	meReady: "ready" | "loading" | "down";
 	metal: number;
 	mine: boolean;
+	mode?: LockerMode;
 	note: string | null;
 	onBuy: (item: CosmeticItem, button: HTMLButtonElement) => void;
 	onEquip: (item: CosmeticItem, on: boolean, button: HTMLButtonElement) => void;
@@ -110,7 +115,34 @@ export function Detail({
 							Play
 						</button>
 					) : null}
-					{mine && !isCosmeticSlot(item.kind) ? (
+					{mine && mode === "shop" ? (
+						<>
+							<small className="lk-detail__why">
+								{isCosmeticSlot(item.kind)
+									? equipped
+										? "Yours, and you are wearing it."
+										: "Yours. Wear it from your Locker."
+									: "Yours. Gold in the server whenever you carry it."}
+							</small>
+							{isCosmeticSlot(item.kind) ? (
+								<button
+									className="rn-btn rn-btn--sm"
+									onClick={() => openLocker(item.id)}
+									type="button"
+								>
+									Open in Locker
+								</button>
+							) : null}
+						</>
+					) : !mine && mode === "locker" && price !== null ? (
+						<button
+							className="rn-btn rn-btn--sm rn-btn--go"
+							onClick={() => openStore("cosmetics", item.kind)}
+							type="button"
+						>
+							Buy in the Store
+						</button>
+					) : mine && !isCosmeticSlot(item.kind) ? (
 						<small className="lk-detail__why">
 							Yours. Gold in the server whenever you carry it.
 						</small>

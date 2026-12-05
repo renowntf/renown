@@ -1,9 +1,10 @@
 "use client";
 
-// The taunt shop: a panel on the lobby's left side, so your merc stays in
-// view beside it. Picking a taunt plays it on your merc at once, whether you
-// own it or not. A taunt of the Mann Co. Catalog is bought here with metal;
-// one you own is put in any of the bar's eight slots, or taken off.
+// The taunt panel: on the lobby's left side, so your merc stays in view
+// beside it. Picking a taunt plays it on your merc at once, whether you own
+// it or not. One you own is put in any of the bar's eight slots, or taken
+// off. Taunts are bought in the Store (portal/store-taunts.tsx); a taunt
+// for sale here says its price and sends you there.
 //
 // A taunt of one class says so in its tag ("Heavy only"). Every class can buy
 // it and give it a slot; it only plays, here and on the bar, while your merc
@@ -16,7 +17,7 @@ import { useEffect, useState } from "react";
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { formatMetal } from "../cosmetics/types";
-import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
+import { openStore } from "../portal/store-nav";
 import { playSound } from "../sound";
 import { playLobbyTaunt } from "./taunt-bar";
 import {
@@ -49,18 +50,6 @@ function rowNote(offer: TauntOffer, slot: number): string {
 	}
 }
 
-/** What the shop says once a taunt is bought. */
-function boughtNote(offer: TauntOffer, barFull: boolean): string {
-	const name = offer.taunt.name;
-	if (barFull) {
-		return `${name} is yours. Your bar is full: pick a slot for it.`;
-	}
-	// A taunt of another class has its slot too; the bar shows it later.
-	return offer.playable
-		? `${name} is yours and on your taunt bar.`
-		: `${name} is yours. It is on your taunt bar when you play ${tauntClassNames(offer.taunt)}.`;
-}
-
 /** What the shop says once a taunt is the victory pose. */
 function victoryNote(offer: TauntOffer): string {
 	const who = tauntClassNames(offer.taunt);
@@ -81,7 +70,7 @@ export function TauntShop({
 	mercKey: string;
 	onClose: () => void;
 }) {
-	const { answer: mine, buy } = useMyCosmetics(authenticated);
+	const { answer: mine } = useMyCosmetics(authenticated);
 	const sources = useTauntSources();
 	const save = useTauntBar();
 	const me = mine.status === "ready" ? mine.data : null;
@@ -92,7 +81,6 @@ export function TauntShop({
 	const ids = tauntBarIds(owned, save);
 
 	const [pickedId, setPickedId] = useState<string | null>(null);
-	const [busy, setBusy] = useState(false);
 	const [note, setNote] = useState<string | null>(null);
 	const picked =
 		offers.find((offer) => offer.taunt.id === pickedId) ?? offers[0] ?? null;
@@ -143,56 +131,17 @@ export function TauntShop({
 		}
 	}
 
-	async function doBuy(offer: TauntOffer, button: HTMLButtonElement) {
-		const itemId = offer.taunt.itemId;
-		if (!me || offer.state !== "sale" || !itemId || busy) {
-			return;
-		}
-		setBusy(true);
-		setNote(null);
-		const before = me.metalScrap;
-		const barFull = !ids.includes(null);
-		const ok = await buy(itemId);
-		setBusy(false);
-		if (!ok) {
-			failPurchaseFx(button);
-			setNote("Mann Co. could not complete that order. No metal was spent.");
-			return;
-		}
-		playPurchaseFx({
-			balance: Math.max(0, before - offer.scrap),
-			currency: "metal",
-			detail: "Taunt",
-			from: button,
-			item: offer.taunt.name,
-			price: offer.scrap,
-			target: "loadout",
-		});
-		if (offer.playable) {
-			playLobbyTaunt(mercKey, offer.taunt);
-		}
-		setNote(boughtNote(offer, barFull));
-	}
-
 	const pickedSlot = picked ? ids.indexOf(picked.taunt.id) : -1;
 	// The taunt you chose to play when a run is won, whatever your class now:
 	// a pose of one class stays chosen while you play another.
 	const isVictory = picked?.taunt.id === victoryTaunt(owned, save).id;
-	const short =
-		picked?.state === "sale" && me ? picked.scrap - me.metalScrap : 0;
 
 	return (
 		<aside aria-label="Taunts" className="lb-shop" data-testid="taunt-shop">
 			<header className="lb-shop__head">
 				<div>
 					<h2>Taunts</h2>
-					<p>
-						{me
-							? `Your metal: ${formatMetal(me.metalScrap)}`
-							: authenticated
-								? "Counting your metal"
-								: "Sign in with Steam to buy"}
-					</p>
+					<p>Try any taunt on. Buy them in the Store.</p>
 				</div>
 				<button className="rn-btn rn-btn--sm" onClick={onClose} type="button">
 					Close
@@ -272,29 +221,17 @@ export function TauntShop({
 						<>
 							<button
 								className="rn-btn rn-btn--go lb-shop__buy"
-								data-sound="none"
-								disabled={!me || busy || short > 0}
-								onClick={(event) => doBuy(picked, event.currentTarget)}
+								onClick={() => openStore("taunts")}
 								type="button"
 							>
-								Buy
+								Buy in the Store
 								<small>{formatMetal(picked.scrap)}</small>
 							</button>
-							{me && short > 0 ? (
-								<p className="lb-shop__hint">
-									You need {formatMetal(short)} more. Metal comes from waves,
-									contracts and 5 star clears.
-								</p>
-							) : null}
-							{me ? null : (
-								<p className="lb-shop__hint">
-									{authenticated
-										? "Your metal is not counted yet."
-										: picked.playable
-											? "Sign in with Steam to buy it. You can try it on now."
-											: "Sign in with Steam to buy it."}
-								</p>
-							)}
+							<p className="lb-shop__hint">
+								{picked.playable
+									? "Not yours yet. You can try it on here as often as you like."
+									: "Not yours yet."}
+							</p>
 						</>
 					) : null}
 

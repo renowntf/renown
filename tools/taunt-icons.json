@@ -1,0 +1,110 @@
+[
+ {
+  "id": "commending-clap",
+  "image": "backpack/workshop/player/items/all_class/taunt_commending_clap/taunt_commending_clap"
+ },
+ {
+  "id": "conga",
+  "image": "backpack/player/items/all_class/taunt_conga"
+ },
+ {
+  "id": "flippin-awesome",
+  "image": "backpack/player/items/all_class/taunt_flip"
+ },
+ {
+  "id": "kazotsky-kick",
+  "image": "backpack/player/items/all_class/taunt_russian"
+ },
+ {
+  "id": "mannrobics",
+  "image": "backpack/player/items/all_class/taunt_manrobic"
+ },
+ {
+  "id": "mourning-mercs",
+  "image": "backpack/workshop/player/items/all_class/taunt_mourning_mercs/taunt_mourning_mercs"
+ },
+ {
+  "id": "skullcracker",
+  "image": "backpack/player/items/all_class/taunt_skullcracker"
+ },
+ {
+  "id": "square-dance",
+  "image": "backpack/player/items/all_class/taunt_dosido"
+ },
+ {
+  "id": "critical-fail",
+  "image": "backpack/workshop/player/items/all_class/taunt_the_critical_fail/taunt_the_critical_fail"
+ },
+ {
+  "id": "fist-bump",
+  "image": "backpack/workshop/player/items/all_class/taunt_the_fist_bump/taunt_the_fist_bump"
+ },
+ {
+  "id": "high-five",
+  "image": "backpack/player/items/all_class/taunt_highfive"
+ },
+ {
+  "id": "scaredy-cat",
+  "image": "backpack/workshop/player/items/all_class/taunt_the_scaredycat/taunt_the_scaredycat"
+ },
+ {
+  "id": "unleashed-rage",
+  "image": "backpack/workshop/player/items/all_class/taunt_unleashed_rage/taunt_unleashed_rage"
+ },
+ {
+  "id": "bear-hug",
+  "image": "backpack/workshop/player/items/all_class/taunt_bear_hug/taunt_bear_hug"
+ },
+ {
+  "id": "russian-arms-race",
+  "image": "backpack/workshop/player/items/heavy/taunt_heavy_workout/taunt_heavy_workout"
+ },
+ {
+  "id": "meet-the-medic",
+  "image": "backpack/player/items/medic/medic_heroic_taunt"
+ },
+ {
+  "id": "sear-you-later",
+  "image": "backpack/workshop/player/items/pyro/taunt_sear_you_later/taunt_sear_you_later"
+ },
+ {
+  "id": "battin-a-thousand",
+  "image": "backpack/player/items/all_class/taunt_battin_thousand"
+ },
+ {
+  "id": "showrunners-spirit",
+  "image": "backpack/workshop/player/items/scout/taunt_showrunners_spirit/taunt_showrunners_spirit"
+ },
+ {
+  "id": "boston-breakdance",
+  "image": "backpack/workshop/player/items/scout/taunt_the_boston_breakdance/taunt_the_boston_breakdance"
+ },
+ {
+  "id": "carlton",
+  "image": "backpack/player/items/all_class/taunt_freshbeats"
+ },
+ {
+  "id": "i-see-you",
+  "image": "backpack/player/items/all_class/taunt_i_see_you"
+ },
+ {
+  "id": "neck-snap",
+  "image": "backpack/workshop/player/items/all_class/taunt_neck_snap/taunt_neck_snap"
+ },
+ {
+  "id": "disco-fever",
+  "image": "backpack/workshop/player/items/spy/disco_fever/disco_fever"
+ },
+ {
+  "id": "schadenfreude",
+  "image": "backpack/player/items/all_class/all_laugh_taunt"
+ },
+ {
+  "id": "rock-paper-scissors",
+  "image": "backpack/player/items/all_class/taunt_rps"
+ },
+ {
+  "id": "proletariat-posedown",
+  "image": "backpack/workshop/player/items/heavy/taunt_soviet_showoff/taunt_soviet_showoff"
+ }
+]

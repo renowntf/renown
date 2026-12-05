@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 
 import { DEFAULT_PLAYLIST_ID, playlistRoute } from "./playlist-data";
 import { locationState, SCENES, TAB_ROUTES } from "./portal/portal-routes";
+import { PORTAL_GO_EVENT } from "./portal/store-nav";
 import { scrollScreenTop } from "./shell/scroll";
 import type { PortalTab } from "./shell/shell-tabs";
 
@@ -110,8 +111,33 @@ export function usePortalNav({
 				setRecordsPath(`${window.location.pathname}${window.location.search}`);
 			}
 		}
+		// A link inside a screen to another one (store-nav.ts): the Store's
+		// sections from the lobby or the Locker, the Locker from the Store.
+		function onGo(event: Event) {
+			const href = (event as CustomEvent<string>).detail;
+			if (typeof href !== "string" || !href.startsWith("/")) {
+				return;
+			}
+			const { hash, pathname, search } = window.location;
+			const from = pathname;
+			if (`${pathname}${search}${hash}` !== href) {
+				window.history.pushState(null, "", href);
+			}
+			syncFromLocation();
+			const state = locationState(window.location.pathname);
+			if (state) {
+				document.title = `renown.tf - ${SCENES[state.tab].title}`;
+			}
+			if (window.location.pathname !== from) {
+				scrollScreenTop();
+			}
+		}
 		window.addEventListener("popstate", syncFromLocation);
-		return () => window.removeEventListener("popstate", syncFromLocation);
+		window.addEventListener(PORTAL_GO_EVENT, onGo);
+		return () => {
+			window.removeEventListener("popstate", syncFromLocation);
+			window.removeEventListener(PORTAL_GO_EVENT, onGo);
+		};
 	}, []);
 
 	return {

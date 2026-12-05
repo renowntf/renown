@@ -22,7 +22,7 @@ TF2 already has a crafting currency, so Renown uses it instead of inventing coin
 | Reclaimed Metal | 3 Scrap | Weekly and mission contracts, a banked extraction haul |
 | Refined Metal | 3 Reclaimed | Season contracts, 5-star mission clears, every 10 season levels |
 
-Metal buys from the **Mann Co. Catalog** on the Store page. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for metal, and paid by play too (see Weapon looks).
+Metal buys from the **Mann Co. Catalog** in the Store. Everything you can buy is in the Store, in its own section: **Taunts** and **Cosmetics** (metal), **Weapon spells** (Spell Shards), and **Mann Co.** (the pass and the money shelf, only while something is on sale). The section is the address's hash (`/mann-co#taunts`, `/mann-co#cosmetics-hat`). The **Locker** (a page of the Loadout) holds what you have: your items and the ones earned in play, to wear. It sells nothing: each kind ends with a tile for the items of that kind still in the Store, and the Store's item detail has Open in Locker for what you own. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for metal, and paid by play too (see Weapon looks).
 
 ## Item qualities
 
@@ -248,8 +248,9 @@ A taunt is a real TF2 taunt animation your merc plays in the lobby. Press G (or 
 
 - **Free:** each class's own weapon taunt.
 - **Bought or earned:** every other taunt is a Catalog item of kind `taunt`. Prices: 3 Refined for a one-class taunt, 4 for an all-class one, 5 for a partner taunt. A taunt that was first sold as a pose (Schadenfreude) also belongs to whoever owns that pose.
-- **The taunt shop:** the bar's "Get more taunts" button opens it beside your merc. Picking a taunt plays it on your merc at once, owned or not, so you can try before you buy.
-- **The bar:** 8 slots. A taunt you get takes the first empty slot. In the shop you move it to any slot or take it off.
+- **Buying:** in the Store's Taunts section, each with TF2's own backpack icon (`public/assets/renown/taunt-icons`, made by `tools/taunt-icons.py` from `tools/taunt-icons.json`; the Director's Vision has no icon in TF2's files and shows the Renown rosette). A class filter narrows the shelf to what one class can play.
+- **The taunt panel:** the bar's "Get more taunts" button opens it beside your merc. Picking a taunt plays it on your merc at once, owned or not, so you can try before you buy. A taunt you do not own shows its price and a Buy in the Store button. The Store's Try it on opens the lobby with the panel up (`/?taunts`).
+- **The bar:** 8 slots. A taunt you get takes the first empty slot. In the taunt panel you move it to any slot or take it off.
 
 For the API: the site sells the taunts it has an animation for (the list in `apps/web/src/components/lobby/taunts.ts`). It matches a Catalog item to a taunt by id (`taunt-schadenfreude`, `taunt-conga`) and reads only the id and the source from the catalog. Buying is the same `POST /cosmetics/buy`. The slot arrangement is kept on the device today; it needs a taunt loadout (8 item ids) on `GET /cosmetics/me` and a way to save it.
 

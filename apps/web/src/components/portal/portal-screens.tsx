@@ -37,7 +37,7 @@ interface PortalScreenProps {
 	recordsLocation: string;
 	snapshot: PortalSnapshot;
 	steamId: string | null;
-	store: ComponentProps<typeof StoreView>;
+	store: Omit<ComponentProps<typeof StoreView>, "you">;
 	tab: PortalTab;
 	trades: ReturnType<typeof useTradeBoard>;
 	you: { image: string | null; name: string };
@@ -127,7 +127,7 @@ export function PortalScreen({
 				<SeasonEventView authenticated={authenticated} snapshot={snapshot} />
 			);
 		case "shop":
-			return <StoreView {...store} />;
+			return <StoreView {...store} you={{ ...you, steamId }} />;
 		default:
 			return null;
 	}

@@ -15,7 +15,7 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { EnlistmentState } from "../enlistment";
 import { type ActivityStatus, mapHeroImage } from "../playlist-data";
@@ -86,7 +86,14 @@ export function LobbyView({
 	const [ordersOpen, setOrdersOpen] = useState(false);
 	const [looksOpen, setLooksOpen] = useState(false);
 	// The taunt shop: a panel over the left side, your merc beside it.
+	// The Store's "Try it on" opens the lobby at /?taunts, with the panel up.
 	const [tauntsOpen, setTauntsOpen] = useState(false);
+	useEffect(() => {
+		if (new URLSearchParams(window.location.search).has("taunts")) {
+			window.history.replaceState(window.history.state, "", "/");
+			setTauntsOpen(true);
+		}
+	}, []);
 	// The mission picker: the mission board in a dialog over the lobby.
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const openPicker = () => setPickerOpen(true);
