@@ -382,6 +382,10 @@ export function SquadLineup({
 	const [mode, setMode] = useState<"wait" | "3d" | "flat">("wait");
 	const [stageVersion, setStageVersion] = useState(0);
 	const [drawn, setDrawn] = useState<ReadonlySet<number>>(NO_COLUMNS);
+	// Whether the stage has finished drawing the mercs it was given. Until
+	// then a merc's place stays empty; only a model that could not be drawn
+	// shows its class outline.
+	const [settled, setSettled] = useState(false);
 
 	// Decide, and start three.js only once the lineup comes near the screen.
 	useEffect(() => {
@@ -440,6 +444,7 @@ export function SquadLineup({
 			return;
 		}
 		let live = true;
+		setSettled(false);
 		stage
 			.setFigures(JSON.parse(figuresKey) as StageFigure[], {
 				feetPx: band + FEET_GAP,
@@ -450,11 +455,13 @@ export function SquadLineup({
 			.then((done) => {
 				if (live) {
 					setDrawn(new Set(done));
+					setSettled(true);
 				}
 			})
 			.catch(() => {
 				if (live) {
 					setDrawn(NO_COLUMNS);
+					setSettled(true);
 				}
 			});
 		return () => {
@@ -530,6 +537,7 @@ export function SquadLineup({
 			aria-label={label}
 			className={`sq sq--${variant} ${hero ? "sq--hero" : ""} ${className ?? ""}`}
 			data-mode={mode}
+			data-settled={mode === "flat" || settled}
 			data-names={overhead ? "heads" : "feet"}
 			data-ranks={ranksKey}
 			data-size={compact ? "wide" : "team"}

@@ -40,6 +40,13 @@
 	opacity: 1;
 }
 
+/* While a merc's model loads their place is empty, so is the air over it:
+ * the tag comes in with the model. Mercs already standing keep theirs. */
+.sq:not([data-settled="true"])
+.sq-head[data-kind="merc"]:not([data-drawn="true"]) {
+	opacity: 0;
+}
+
 /* You stand forward and larger: your tag has your wider place. */
 .sq-head.is-forward {
 	--sq-k: var(--sq-hero, 1);

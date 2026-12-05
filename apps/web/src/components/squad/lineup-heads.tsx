@@ -182,6 +182,7 @@ function OpenTag({ slot }: { slot: LineupOpenSlot }) {
 function HeadSpot({
 	children,
 	column,
+	drawn,
 	forward,
 	index,
 	rank,
@@ -189,6 +190,8 @@ function HeadSpot({
 }: {
 	children: ReactNode;
 	column: Column;
+	/** True once the stage has drawn this place's model. */
+	drawn: boolean;
 	forward: boolean;
 	/** The place's index in the lineup: how the stage names it. */
 	index: number;
@@ -205,6 +208,8 @@ function HeadSpot({
 				.filter(Boolean)
 				.join(" ")}
 			data-column={index}
+			data-drawn={drawn}
+			data-kind={column.kind}
 			data-size={small ? "small" : "full"}
 			style={{ "--sq-s": rankScale(rank) } as CSSProperties}
 		>
@@ -533,6 +538,7 @@ export function HeadTags({
 				return (
 					<HeadSpot
 						column={column}
+						drawn={drawn.has(index)}
 						forward={forward}
 						index={index}
 						key={columnKey(column)}

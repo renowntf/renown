@@ -304,12 +304,14 @@
 	stroke-linejoin: round;
 }
 
-/* A merc whose model is on its way, or with no WebGL: a RED cut-out. */
+/* A merc with no WebGL, or whose model could not be drawn: a RED cut-out.
+ * While the model is on its way the place stays empty. */
 .sq-shape.is-merc path {
 	stroke: rgba(255, 228, 196, 0.5);
 	stroke-width: 1.5px;
 }
 
+.sq:not([data-settled="true"]) .sq-shape.is-merc,
 .sq-fig[data-drawn="true"] .sq-shape.is-merc {
 	opacity: 0;
 }
