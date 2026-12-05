@@ -3,16 +3,12 @@
 // How an item of the Collector's Book is drawn in its mount: a medal, a map
 // stamp, a paint can, a hat, a boss portrait, a robot tile or its picture.
 
-import type { CSSProperties } from "react";
-
 import { QUALITY_COLORS } from "../cosmetics/types";
+import { TfPaintCan } from "../tf-backpack-art";
 import type { BookItem, StampFace } from "./collector-book-types";
 import { FestiveWeapon } from "./festive-weapon";
 import { Medal, ServiceMedal } from "./medal";
 import { SmissmasStamp } from "./smissmas-medals";
-
-/** Team Spirit: half RED, half BLU. */
-const TEAM_SPIRIT = "linear-gradient(90deg, #b8383b 50%, #5885a2 50%)";
 
 /** The colour of each unusual effect drawn in the browser. */
 const EFFECT_COLORS: Record<string, string> = {
@@ -23,26 +19,6 @@ const EFFECT_COLORS: Record<string, string> = {
 	"scorching-flames": "#f0a020",
 	sunbeams: "#f2c94c",
 };
-
-/** A TF2 paint can in the item's colour. Team Spirit is half RED, half BLU. */
-function PaintCan({ color, shine }: { color?: string; shine?: boolean }) {
-	const team = color === "team";
-	return (
-		<span
-			aria-hidden="true"
-			className="cb-cos-can"
-			data-shine={Boolean(shine)}
-			data-team={team}
-			style={
-				{
-					"--paint": team ? TEAM_SPIRIT : (color ?? "#7c6c57"),
-				} as CSSProperties
-			}
-		>
-			<span className="cb-cos-can__label" />
-		</span>
-	);
-}
 
 /** A hat's shape, for hats with no picture yet. */
 function HatShape({ halo }: { halo?: string }) {
@@ -116,7 +92,14 @@ export function ItemArt({ item }: { item: BookItem }) {
 		return <StampArt stamp={item.stamp} />;
 	}
 	if (item.cosmetic?.kind === "paint") {
-		return <PaintCan color={item.cosmetic.color} shine={item.cosmetic.shine} />;
+		// TF2's own paint can, tinted in the paint (tf-backpack-art.tsx).
+		return (
+			<TfPaintCan
+				className="cb-cos-can"
+				color={item.cosmetic.color}
+				shine={item.cosmetic.shine === true}
+			/>
+		);
 	}
 	if (item.cosmetic?.kind === "unusual" && !item.image) {
 		const effect = item.cosmetic.effect;

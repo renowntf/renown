@@ -179,7 +179,7 @@
 	object-fit: contain;
 }
 
-/* Metal: TF2's three ingots, as the trade guide draws them. */
+/* Metal: TF2's own icons for its three metals (tf-backpack-art.css). */
 .pfx-metal {
 	display: inline-flex;
 	gap: 4px;
@@ -189,24 +189,7 @@
 }
 
 .pfx-ingot {
-	display: inline-block;
-	width: 18px;
-	height: 11px;
-	box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4);
-	clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
-}
-
-.pfx-ingot--scrap {
-	background: linear-gradient(#b7b1a6, #7d776d);
-}
-
-.pfx-ingot--reclaimed {
-	background: linear-gradient(#d7d3cb, #9d988e);
-}
-
-.pfx-ingot--refined {
-	outline: 1px solid rgba(42, 39, 37, 0.25);
-	background: linear-gradient(#f4f1ea, #bdb7ab);
+	width: 30px;
 }
 
 .pfx-left {

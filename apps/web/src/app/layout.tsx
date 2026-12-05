@@ -7,6 +7,7 @@ import "../styles/play.css";
 import "../styles/views.css";
 import "../styles/cut.css";
 import "../styles/shapes.css";
+import "../styles/tf-backpack-art.css";
 import "../styles/contracts.css";
 import "../styles/live.css";
 import "../styles/book.css";

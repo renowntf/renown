@@ -4,10 +4,18 @@
 
 import Image from "next/image";
 
+import { type MetalKind, TfMetal } from "../tf-backpack-art";
 import { CrateDemo } from "./crate-demo";
 import { MEDALS, SPELLS } from "./season-facts";
 import { Part } from "./season-part";
 import { TokenCraft } from "./token-craft";
+
+/** TF2's three metals, smallest first, as the game's icons. */
+const METAL_TIERS: readonly (readonly [MetalKind, string])[] = [
+	["scrap", "Scrap"],
+	["reclaimed", "Reclaimed"],
+	["refined", "Refined"],
+];
 
 /** Part 6: tokens, crafting and spells. */
 export function LoadoutPart() {
@@ -174,11 +182,12 @@ export function EarnedPart() {
 					<p className="s0-note">Coming later in Season 0.</p>
 				</div>
 				<div className="s0-metal">
-					<span className="s0-metal__bar s0-metal__bar--scrap">Scrap</span>
-					<span className="s0-metal__bar s0-metal__bar--reclaimed">
-						Reclaimed
-					</span>
-					<span className="s0-metal__bar s0-metal__bar--refined">Refined</span>
+					{METAL_TIERS.map(([kind, name]) => (
+						<span className="s0-metal__bar" key={kind}>
+							<TfMetal className="s0-metal__pic" kind={kind} />
+							{name}
+						</span>
+					))}
 					<p>3 Scrap make a Reclaimed. 3 Reclaimed make a Refined.</p>
 				</div>
 			</div>

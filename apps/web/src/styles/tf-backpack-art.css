@@ -1,0 +1,90 @@
+/* ---------- TF2 backpack art: metal and paint cans ---------- */
+/* components/tf-backpack-art.tsx. The pictures are the game's own. */
+
+/* A metal: the game's icon. Size it with width; the height follows. */
+.tf-metal {
+	display: inline-block;
+	flex: none;
+	width: 24px;
+	aspect-ratio: 160 / 108;
+	background: url("/assets/tf2/metal/scrap.webp") center / contain no-repeat;
+}
+
+.tf-metal[data-metal="reclaimed"] {
+	background-image: url("/assets/tf2/metal/reclaimed.webp");
+}
+
+.tf-metal[data-metal="refined"] {
+	background-image: url("/assets/tf2/metal/refined.webp");
+}
+
+/*
+ * A paint can: the game's can, and over it the paint layer in the paint's
+ * colour. The layer is the game's own paint picture multiplied by the colour
+ * and cut to its own shape, so the paint keeps the picture's light and shade.
+ */
+.tf-can {
+	position: relative;
+	display: inline-block;
+	flex: none;
+	width: 48px;
+	aspect-ratio: 192 / 224;
+	background: url("/assets/tf2/paint/can.webp") center / contain no-repeat;
+}
+
+.tf-can__coat {
+	position: absolute;
+	inset: 0;
+	background:
+		url("/assets/tf2/paint/can-paint.webp") center / contain no-repeat,
+		var(--paint);
+	background-blend-mode: multiply;
+	mask: url("/assets/tf2/paint/can-paint.webp") center / contain no-repeat;
+}
+
+/* Team Spirit: the RED can and the BLU can, each with its own drip. */
+.tf-can[data-team="true"] {
+	aspect-ratio: 192 / 132;
+	background-image: url("/assets/tf2/paint/team.webp");
+}
+
+.tf-can[data-team="true"] .tf-can__coat {
+	background-image: url("/assets/tf2/paint/team-red.webp");
+	mask-image: url("/assets/tf2/paint/team-red.webp");
+}
+
+.tf-can[data-team="true"] .tf-can__coat--blu {
+	background-color: var(--paint-2);
+	background-image: url("/assets/tf2/paint/team-blu.webp");
+	mask-image: url("/assets/tf2/paint/team-blu.webp");
+}
+
+/* Australium paint: a slow gold glint across the can, cut to its shape. */
+.tf-can[data-shine="true"]::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background:
+		linear-gradient(105deg, #0000 40%, rgba(255, 244, 200, 0.8) 50%, #0000 60%)
+		100% 0 / 300% 100% no-repeat;
+	mask: url("/assets/tf2/paint/can.webp") center / contain no-repeat;
+	animation: tf-can-shine 4.5s ease-in-out infinite;
+}
+
+@keyframes tf-can-shine {
+	0%,
+	55% {
+		background-position: 100% 0;
+	}
+
+	100% {
+		background-position: 0% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tf-can[data-shine="true"]::after {
+		background-position: 50% 0;
+		animation: none;
+	}
+}

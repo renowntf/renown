@@ -10,6 +10,7 @@ import {
 	timeLeft,
 } from "../contract-rotation";
 import { formatMetal, metalParts } from "../cosmetics/types";
+import { TfMetal } from "../tf-backpack-art";
 import { formatNumber, Meter } from "./shared";
 
 const WEEKLY_TIME = new Intl.DateTimeFormat(undefined, {
@@ -50,7 +51,7 @@ export function Countdown({
 	);
 }
 
-/** One piece of TF2 metal, drawn as its ingot, with how many. */
+/** One piece of TF2 metal, as the game's icon, with how many. */
 function Metal({ scrap }: { scrap: number }) {
 	const pieces = metalParts(scrap);
 	if (pieces.length === 0) {
@@ -60,7 +61,7 @@ function Metal({ scrap }: { scrap: number }) {
 		<span className="rot-metal" title={`${formatMetal(scrap)} Metal`}>
 			{pieces.map(({ count, kind, name }) => (
 				<span className="rot-metal__piece" key={kind}>
-					<i aria-hidden="true" className="rot-ingot" data-metal={kind} />
+					<TfMetal className="rot-ingot" kind={kind} />
 					{count} {name}
 				</span>
 			))}

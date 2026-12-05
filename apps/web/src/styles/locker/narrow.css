@@ -65,9 +65,3 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
-
-@media (prefers-reduced-motion: reduce) {
-	.lk-can[data-shine="true"] .lk-can__body::after {
-		animation: none;
-	}
-}
