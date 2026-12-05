@@ -87,26 +87,6 @@
 	border-radius: var(--rn-r-control);
 }
 
-/* Photo corners on a filled mount. */
-.s0-binder li[data-owned="true"]::before,
-.s0-binder li[data-owned="true"]::after {
-	position: absolute;
-	width: 14px;
-	height: 14px;
-	content: "";
-	background: linear-gradient(135deg, #2a2725 50%, transparent 50%);
-}
-
-.s0-binder li[data-owned="true"]::before {
-	top: 3px;
-	left: 3px;
-}
-
-.s0-binder li[data-owned="true"]::after {
-	right: 3px;
-	bottom: 3px;
-	transform: rotate(180deg);
-}
 
 .s0-binder li img {
 	width: 58px;

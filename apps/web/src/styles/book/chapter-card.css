@@ -16,21 +16,6 @@
 	transform: rotate(-0.7deg);
 }
 
-.cb-page--title::after {
-	position: absolute;
-	inset: -5px;
-	pointer-events: none;
-	content: "";
-	background:
-		linear-gradient(135deg, var(--pocket) 0 19px, #0000 0) top left / 40px 40px
-		no-repeat,
-		linear-gradient(225deg, var(--pocket) 0 19px, #0000 0) top right / 40px 40px
-		no-repeat,
-		linear-gradient(45deg, var(--pocket) 0 19px, #0000 0) bottom left / 40px
-		40px no-repeat,
-		linear-gradient(315deg, var(--pocket) 0 19px, #0000 0) bottom right / 40px
-		40px no-repeat;
-}
 
 .cb-title {
 	margin: -4px 0 0;
