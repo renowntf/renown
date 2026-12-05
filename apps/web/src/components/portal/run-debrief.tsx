@@ -4,7 +4,8 @@
 // screen: the squad stands on the run's own map, live in 3D as in the lobby,
 // then the squad's shared objectives are stamped one by one, the completion
 // bonus is paid, and every merc's crates burst in turn on the Mann Up loot
-// panel (run-debrief-mannup.tsx), with the reader last.
+// panel (run-debrief-mannup.tsx), with the reader last, then the robot
+// heads the squad picked up (run-debrief-heads.tsx).
 // It plays once by itself; "Show all" skips to the end.
 
 import type { RunDebrief, RunSession } from "@renown/game-data";
@@ -19,6 +20,7 @@ import { ShareBar } from "../share-bar";
 import { debriefLineup } from "../squad/lineup-data";
 import { SquadLineup } from "../squad/squad-lineup";
 import { runSharePath, runShareText } from "./match-result";
+import { DebriefHeads } from "./run-debrief-heads";
 import { DIFFICULTY_NAMES, missionName } from "./run-debrief-looks";
 import { MannUpLoot } from "./run-debrief-mannup";
 import { useDebriefReveal } from "./run-debrief-reveal";
@@ -163,6 +165,12 @@ export function RunDebriefView({
 					order={order}
 					pass={debrief.pass}
 					rolls={rolls}
+				/>
+
+				<DebriefHeads
+					reader={reader}
+					shown={done || isShown({ kind: "you" })}
+					squad={order}
 				/>
 
 				{reader ? (

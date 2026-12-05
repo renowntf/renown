@@ -3,7 +3,7 @@
 // it, like credits, and every merc gets their own copy, so nobody steals a
 // head from a squadmate (HEAD_PICKUP_SECONDS). Heads ride in the merc's sack
 // for the run and are counted on the debrief; when the run ends with the merc
-// still in it, the sack goes into the backpack's head rack. Each kind of head
+// still in it, the sack goes into the backpack. Each kind of head
 // has a cap: heads past it are melted into metal, so no pick-up is wasted.
 // Leaving a run early loses the sack.
 //
@@ -12,25 +12,21 @@
 // Soldier's is not a Soldier's. A Workshop robot not in the Book is its own
 // kind by name and size. Tanks have no head.
 //
-// A charged robot (Overclocked, Australium, Cursed) drops its head more
+// A charged robot (Overcharged, Megacharged, Chaos) drops its head more
 // often: it gets a second roll, by its charge class (headDropChance).
 //
-// The game server rolls the drops and counts the sack; the API keeps the rack.
+// The game server rolls the drops and counts the sack; the API keeps the
+// heads in the backpack.
 // Heads are earned in play only and are never sold (money rule).
 
 import { MVM_ROBOTS, type MvmRobotKind, robotById } from "./mvm-robots";
-import {
-	type LegacyRobotChargeClass,
-	ROBOT_CHARGE_CLASSES,
-	type RobotChargeClass,
-	robotChargeClass,
-} from "./robot-charge";
+import { ROBOT_CHARGE_CLASSES, type RobotChargeClass } from "./robot-charge";
 
 export const HEAD_SIZES = ["robot", "giant", "boss", "buster"] as const;
 export type HeadSize = (typeof HEAD_SIZES)[number];
 
 export interface HeadSizeRule {
-	/** How many of one head kind the rack holds. */
+	/** How many of one head kind the backpack holds. */
 	cap: number;
 	/** The chance, 0 to 1, that a destroyed robot of this size drops its head. */
 	dropChance: number;
@@ -48,20 +44,19 @@ export const HEAD_SIZE_RULES: Readonly<Record<HeadSize, HeadSizeRule>> = {
 
 /**
  * The chance, 0 to 1, that a destroyed robot drops its head. A charged robot
- * (robot-charge.ts) gets a second roll on top of its size's: an Overclocked
- * robot drops its head about 1 time in 4, an Australium one about 7 in 10,
- * a Cursed one always. The head is still the robot's own kind. In whole
+ * (robot-charge.ts) gets a second roll on top of its size's: an Overcharged
+ * robot drops its head about 1 time in 4, a Megacharged one about 7 in 10,
+ * a Chaos one always. The head is still the robot's own kind. In whole
  * thousandths, as the plugin rolls it.
  */
 export function headDropChance(
 	size: HeadSize,
-	charge: RobotChargeClass | LegacyRobotChargeClass = "stock"
+	charge: RobotChargeClass = "stock"
 ): number {
 	const first = HEAD_SIZE_RULES[size].dropChance;
-	const id = robotChargeClass(charge);
 	const second =
-		(ROBOT_CHARGE_CLASSES.find((entry) => entry.id === id)?.headChance ?? 0) /
-		100;
+		(ROBOT_CHARGE_CLASSES.find((entry) => entry.id === charge)?.headChance ??
+			0) / 100;
 	return Math.round((first + (1 - first) * second) * 1000) / 1000;
 }
 
@@ -77,7 +72,7 @@ export const HEAD_PICKUP_SECONDS = 60;
 export const HEAD_PICKUP_EVENT = "renown_head_collected";
 
 export interface RobotHeadKind {
-	/** The robot's class, for the rack's shelves. Null for none. */
+	/** The robot's class, to sort heads in the backpack. Null for none. */
 	className: string | null;
 	/** The robot's wave bar icon, which is the head's art. */
 	icon: string;
@@ -189,7 +184,7 @@ function buildHeadKinds(): readonly RobotHeadKind[] {
 			continue;
 		}
 		kinds.push({
-			// A Sentry Buster is its own shelf, whatever class the popfile says.
+			// A Sentry Buster sorts on its own, whatever class the popfile says.
 			className: size === "buster" ? null : robot.className,
 			icon: robot.icon,
 			id: robot.id,
@@ -219,7 +214,7 @@ const HEAD_KINDS_BY_ID = new Map(
 );
 
 /** A head kind by id. A Workshop robot not in the Book gets a plain entry
- * from its id, so the rack and the debrief still show it. */
+ * from its id, so the backpack and the debrief still show it. */
 export function robotHeadKind(id: string): RobotHeadKind | null {
 	const known = HEAD_KINDS_BY_ID.get(id);
 	if (known) {
@@ -255,7 +250,7 @@ export interface HeadBanked {
 	/** Heads of this kind picked up in the run. */
 	count: number;
 	headId: string;
-	/** Put on the rack. */
+	/** Put in the backpack. */
 	kept: number;
 	/** Past the cap, melted into metal. */
 	melted: number;
@@ -263,21 +258,21 @@ export interface HeadBanked {
 
 export interface HeadBankResult {
 	heads: readonly HeadBanked[];
-	/** The rack after banking. */
-	rack: Readonly<Record<string, number>>;
+	/** The backpack after banking. */
+	backpack: Readonly<Record<string, number>>;
 	/** Scrap metal from the melted heads. */
 	scrap: number;
 }
 
 /**
- * Banks a run's sack into the rack: each kind fills up to its cap, the rest
+ * Banks a run's sack into the backpack: each kind fills up to its cap, the rest
  * melts into scrap metal. Unknown ids are dropped.
  */
 export function bankHeads(
-	rack: Readonly<Record<string, number>>,
+	backpack: Readonly<Record<string, number>>,
 	sack: Readonly<Record<string, number>>
 ): HeadBankResult {
-	const next: Record<string, number> = { ...rack };
+	const next: Record<string, number> = { ...backpack };
 	const heads: HeadBanked[] = [];
 	let scrap = 0;
 	for (const [headId, raw] of Object.entries(sack)) {
@@ -294,7 +289,7 @@ export function bankHeads(
 		scrap += melted * rule.meltScrap;
 		heads.push({ count, headId, kept, melted });
 	}
-	return { heads: sortBanked(heads), rack: next, scrap };
+	return { heads: sortBanked(heads), backpack: next, scrap };
 }
 
 /** Bosses first, then giants, so the best heads lead the tally. */
@@ -314,14 +309,14 @@ export function headsTotal(
 	return heads.reduce((sum, head) => sum + head.count, 0);
 }
 
-/** One kind of head on the rack. */
+/** One kind of head in the backpack. */
 export interface HeadStack {
 	count: number;
 	headId: string;
 }
 
-/** GET /api/renown/heads: the signed-in merc's head rack. */
-export interface HeadRack {
+/** GET /api/renown/heads: the signed-in merc's backpack. */
+export interface HeadBackpack {
 	/** Heads picked up over all runs, kept or melted. */
 	collected: number;
 	/** Scrap metal made from heads past the cap, over all runs. */
@@ -371,7 +366,7 @@ export function parseHeadSack(value: unknown): readonly HeadBanked[] {
 }
 
 /** Reads GET /api/renown/heads. Stacks are capped to their kind's cap. */
-export function parseHeadRack(value: unknown): HeadRack | null {
+export function parseHeadBackpack(value: unknown): HeadBackpack | null {
 	if (!isRecord(value)) {
 		return null;
 	}
@@ -392,11 +387,11 @@ export function parseHeadRack(value: unknown): HeadRack | null {
 	};
 }
 
-/** How full the rack is: kinds with a head, kinds full, heads on it. */
-export function headRackTotals(rack: Pick<HeadRack, "stacks">) {
+/** How full the backpack is: kinds with a head, kinds full, heads in it. */
+export function headBackpackTotals(backpack: Pick<HeadBackpack, "stacks">) {
 	let heads = 0;
 	let full = 0;
-	for (const stack of rack.stacks) {
+	for (const stack of backpack.stacks) {
 		heads += stack.count;
 		if (stack.count >= headCap(stack.headId)) {
 			full += 1;
@@ -406,7 +401,64 @@ export function headRackTotals(rack: Pick<HeadRack, "stacks">) {
 	return {
 		full,
 		heads,
-		kinds: rack.stacks.filter((stack) => known.has(stack.headId)).length,
+		kinds: backpack.stacks.filter((stack) => known.has(stack.headId)).length,
 		total: ROBOT_HEAD_KINDS.length,
 	};
+}
+
+/** One merc of a run's Head count: who they are and the heads they banked.
+ * A debrief merc (debrief.ts) has the same fields. */
+export interface HeadCountMerc {
+	avatarUrl: string | null;
+	classId: string | null;
+	displayName: string;
+	heads: readonly HeadBanked[];
+	playerId: string;
+	you: boolean;
+}
+
+/** Mercs in a run's Head count, as many as a squad holds. */
+const HEAD_COUNT_SQUAD_MAX = 10;
+
+function shortText(value: unknown, max: number): string | null {
+	return typeof value === "string" && value.length > 0
+		? value.slice(0, max)
+		: null;
+}
+
+/**
+ * Reads `headCount` of GET /api/renown/match: the squad with the robot heads
+ * each merc banked from the run. Null when it is missing, malformed or no
+ * merc has a head, so the report shows no Head count.
+ */
+export function parseHeadCount(
+	value: unknown
+): { squad: readonly HeadCountMerc[] } | null {
+	if (!(isRecord(value) && Array.isArray(value.squad))) {
+		return null;
+	}
+	let you = false;
+	const squad = value.squad
+		.flatMap((entry): HeadCountMerc[] => {
+			const playerId = isRecord(entry) ? shortText(entry.playerId, 64) : null;
+			if (!(isRecord(entry) && playerId)) {
+				return [];
+			}
+			const avatar = shortText(entry.avatarUrl, 400);
+			// Only the first merc marked is the reader.
+			const isYou = entry.you === true && !you;
+			you ||= isYou;
+			return [
+				{
+					avatarUrl: avatar && /^https:\/\//.test(avatar) ? avatar : null,
+					classId: shortText(entry.classId, 20),
+					displayName: shortText(entry.displayName, 32) ?? "Merc",
+					heads: parseHeadSack(entry.heads),
+					playerId,
+					you: isYou,
+				},
+			];
+		})
+		.slice(0, HEAD_COUNT_SQUAD_MAX);
+	return squad.some((merc) => merc.heads.length > 0) ? { squad } : null;
 }

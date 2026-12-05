@@ -3,7 +3,8 @@
 // Items: the backpack and the Collector's Book. The backpack is a grid of
 // cells like TF2's own: a slot holds only the item, and pointing at it opens
 // the item's info box. The card on the right keeps the item you picked. The
-// book shows every item there is, with the ones you still miss.
+// book shows every item there is, with the ones you still miss. Robot heads
+// are backpack items like any other (items-backpack.ts).
 
 import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
 import { SPELLS } from "@renown/game-data";
@@ -14,9 +15,17 @@ import { createPortal } from "react-dom";
 import { useEnlistment } from "../enlistment";
 import type { SoundId } from "../sound";
 import type { TradeBoardState } from "../use-trades";
+import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
+import {
+	type BackpackItem,
+	emptyWords,
+	headItems,
+	type ItemFilter,
+} from "./items-backpack";
 import { buildCollectorBook, CollectorBook } from "./collector-book";
 import { GIFTS_HASH, GiftsPage } from "./birthday-view";
+import { MetalBars } from "./locker-view-metal";
 import { AuthStrip, spellArt, tokenArt } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
 import type { DeskYou } from "./trade-desk";
@@ -24,28 +33,19 @@ import { TRADE_HASH, TradingPost } from "./trading";
 
 export type TokenInventory = Record<string, number>;
 
-type ItemFilter = "all" | "badges" | "spells" | "tokens";
 export type ItemsPage = "backpack" | "book" | "gifts" | "trade";
 
 /** The address of the book inside Items: /items#book. */
 const BOOK_HASH = "#book";
-
-interface BackpackItem {
-	/** How many are in the stack. The cell shows it from two up. */
-	count?: number;
-	detail: string;
-	id: string;
-	image: string;
-	kind: Exclude<ItemFilter, "all">;
-	label: string;
-	quality: string;
-}
+/** The backpack with only the robot heads: /items#heads. */
+const HEADS_HASH = "#heads";
 
 const FILTERS: readonly { id: ItemFilter; label: string }[] = [
 	{ id: "all", label: "All items" },
 	{ id: "badges", label: "Badges" },
 	{ id: "spells", label: "Spells" },
 	{ id: "tokens", label: "Tokens" },
+	{ id: "heads", label: "Heads" },
 ];
 
 const BACKPACK_CELLS = 18;
@@ -106,6 +106,9 @@ export function ItemsView({
 				setPage("trade");
 			} else if (window.location.hash === GIFTS_HASH) {
 				setPage("gifts");
+			} else if (window.location.hash === HEADS_HASH) {
+				setPage("backpack");
+				setFilter("heads");
 			}
 		}
 		fromHash();
@@ -115,7 +118,8 @@ export function ItemsView({
 	useEffect(() => {
 		onPageChange?.(page);
 	}, [page, onPageChange]);
-	// On a phone the filters scroll sideways: keep the chosen one in sight.
+	// On a phone the filters scroll sideways: keep the chosen one in sight,
+	// as when /items#heads opens on Heads.
 	const picksRef = useRef<HTMLDivElement>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: filter is the signal that the chosen chip moved
 	useEffect(() => {
@@ -138,6 +142,7 @@ export function ItemsView({
 			(offer) => offer.incoming && offer.status === "open"
 		).length ?? 0);
 	const robotLog = useRobotLog(authenticated);
+	const heads = useRobotHeads(authenticated);
 	// The day you enlisted starts your Years of service.
 	const enlistment = useEnlistment(null, authenticated);
 	const book = buildCollectorBook(
@@ -204,6 +209,7 @@ export function ItemsView({
 				},
 			];
 		}),
+		...headItems(heads.status === "ready" ? heads.backpack : null),
 	];
 	const search = query.trim().toLowerCase();
 	const visible = items.filter(
@@ -215,6 +221,13 @@ export function ItemsView({
 	);
 	const selected = visible.find((item) => item.id === selectedId) ?? visible[0];
 	const emptyCells = Math.max(0, BACKPACK_CELLS - visible.length);
+	const empty = emptyWords(
+		filter,
+		search.length > 0,
+		items.length,
+		heads.status === "down"
+	);
+	const meltedScrap = heads.status === "ready" ? heads.backpack.meltedScrap : 0;
 	const tipped = tip ? visible.find((item) => item.id === tip.id) : undefined;
 
 	return (
@@ -334,6 +347,13 @@ export function ItemsView({
 					/>
 				</div>
 
+				{heads.status === "down" && (filter === "all" || filter === "heads") ? (
+					<p className="bp-note" role="status">
+						Your robot heads could not be read just now. They are safe; try
+						again in a minute.
+					</p>
+				) : null}
+
 				<div className="bp-body">
 					<div className="rn-panel bp-grid">
 						{visible.map((item) => (
@@ -342,6 +362,8 @@ export function ItemsView({
 								aria-label={item.label}
 								aria-pressed={item.id === selected?.id}
 								className={`bp-cell bp-cell--${item.kind} ${item.id === selected?.id ? "is-on" : ""}`}
+								data-full={item.full ? "true" : undefined}
+								data-size={item.size}
 								data-sound={pickSound(item.id)}
 								key={item.id}
 								onBlur={hideTip}
@@ -398,17 +420,27 @@ export function ItemsView({
 								</span>
 								<p
 									className={`bp-inspect__quality bp-inspect__quality--${selected.kind}`}
+									data-size={selected.size}
 								>
 									{selected.quality}
 								</p>
 								<h2>{selected.label}</h2>
 								{selected.detail ? <p>{selected.detail}</p> : null}
-								<span className="rn-stamp">Owned</span>
+								{selected.kind === "heads" && meltedScrap > 0 ? (
+									<p className="bp-inspect__melt">
+										Melted from spare heads so far
+										<MetalBars scrap={meltedScrap} />
+									</p>
+								) : null}
+								<span className="rn-stamp">
+									{selected.full ? "Full stack" : "Owned"}
+								</span>
 							</>
 						) : (
-							<h2>
-								{items.length > 0 ? "No item matches" : "Backpack is empty"}
-							</h2>
+							<>
+								<h2>{empty.title}</h2>
+								{empty.hint ? <p>{empty.hint}</p> : null}
+							</>
 						)}
 					</aside>
 				</div>
@@ -417,6 +449,7 @@ export function ItemsView({
 				? createPortal(
 						<div
 							className={`bp-tip bp-tip--${tipped.kind}`}
+							data-size={tipped.size}
 							id="bp-tip"
 							key={tipped.id}
 							role="tooltip"

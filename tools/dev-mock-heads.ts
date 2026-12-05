@@ -1,15 +1,16 @@
 // Robot heads in the mock API (see dev-mock-api.ts). Example data only.
 //
-//   GET /api/renown/heads     the example merc's head rack
+//   GET /api/renown/heads     the example merc's backpack
 //   MOCK_HEADS=empty|closed   no heads yet, or the API down (503)
 //
-// The debrief mock adds each merc's sack with `withMockHeads`.
+// The debrief mock adds each merc's sack with `withMockHeads`, and a plain
+// report (no debrief) gets the API's Head count with `mockHeadCount`.
 
 import { bankHeads } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 
-/** EXAMPLE DATA: the rack before the example run (Collector's Book ids). */
-const RACK_BEFORE: Readonly<Record<string, number>> = {
+/** EXAMPLE DATA: the backpack before the example run (Collector's Book ids). */
+const BACKPACK_BEFORE: Readonly<Record<string, number>> = {
 	bowman: 14,
 	"buff-soldier": 3,
 	"captain-punch": 2,
@@ -60,10 +61,10 @@ const SACKS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
 	scout: { "force-a-nature-scout": 1, pyro: 2, scout: 5 },
 };
 
-const BANKED = bankHeads(RACK_BEFORE, SACKS["example-user"] ?? {});
+const BANKED = bankHeads(BACKPACK_BEFORE, SACKS["example-user"] ?? {});
 
-/** Adds the example sacks to a debrief's squad, as banked into a rack. The
- * reader banks into the example rack; the others into empty racks. */
+/** Adds the example sacks to a debrief's squad, as banked into a backpack. The
+ * reader banks into the example backpack; the others into empty backpacks. */
 export function withMockHeads<T extends { squad: readonly object[] }>(
 	debrief: T
 ): T {
@@ -98,7 +99,7 @@ export function handleMockHeads(
 	if (mode === "empty") {
 		return ok({ collected: 0, meltedScrap: 0, stacks: [] });
 	}
-	const stacks = Object.entries(BANKED.rack).map(([headId, count]) => ({
+	const stacks = Object.entries(BANKED.backpack).map(([headId, count]) => ({
 		count,
 		headId,
 	}));
@@ -107,4 +108,28 @@ export function handleMockHeads(
 		meltedScrap: 140 + BANKED.scrap,
 		stacks,
 	});
+}
+
+/** The `headCount` of GET /api/renown/match for a run with no debrief, as
+ * the API builds it (match-heads.ts): each merc of the example squad with
+ * the heads their sack banked. */
+export function mockHeadCount(debrief: {
+	squad: readonly {
+		avatarUrl: string | null;
+		classId: string | null;
+		displayName: string;
+		playerId: string;
+		you: boolean;
+	}[];
+}) {
+	return {
+		squad: withMockHeads(debrief).squad.map((merc) => ({
+			avatarUrl: merc.avatarUrl,
+			classId: merc.classId,
+			displayName: merc.displayName,
+			heads: (merc as { heads?: unknown }).heads ?? [],
+			playerId: merc.playerId,
+			you: merc.you,
+		})),
+	};
 }

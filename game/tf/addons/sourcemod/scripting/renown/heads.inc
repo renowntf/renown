@@ -11,7 +11,7 @@
 // every merc who can take it has it, or when its time runs out. So nobody
 // steals a head from a squadmate. Heads ride in the merc's sack
 // (heads_sack.inc) until the run ends; then the sack goes to the API with
-// the merc's sync, which puts it on the head rack in the backpack.
+// the merc's sync, which puts the heads in the backpack.
 //
 // The rules are game-data's (packages/game-data/src/robot-heads.ts): the
 // drop chance by the robot's size, the pickup time, the contract event and
@@ -24,9 +24,9 @@
 //   - Only robots the defenders destroyed drop heads, and only while a run
 //     is on. Invasion has none: there the players are the robots.
 //   - A charged robot (charge.inc) drops its head more often: a second roll
-//     by its charge class, Overclocked 20%, Australium 70%, Cursed always
+//     by its charge class, Overcharged 20%, Megacharged 70%, Chaos always
 //     (g_RenownTierHeadChance in common.inc). The head is still the robot's
-//     own kind, so an Overclocked Soldier drops a Soldier head.
+//     own kind, so an Overcharged Soldier drops a Soldier head.
 //   - Only mercs pick heads up (IsRenownPlayer on the mercs' team), never a
 //     bot.
 //   - Contracts can count pick-ups: event "renown_head_collected", with the

@@ -1,21 +1,23 @@
 "use client";
 
-// The signed-in merc's head rack (`GET /api/renown/heads`): how many of each
+// The signed-in merc's backpack (`GET /api/renown/heads`): how many of each
 // robot head they keep, up to each kind's cap. Read by a parser, so a bad
 // answer never reaches the screen. Rules: game-data robot-heads.ts.
 
 import { env } from "@renown/env/web";
-import { type HeadRack, parseHeadRack } from "@renown/game-data";
+import { type HeadBackpack, parseHeadBackpack } from "@renown/game-data";
 import { useEffect, useState } from "react";
 
-export type HeadRackAnswer =
+export type HeadBackpackAnswer =
 	| { status: "loading" }
 	| { status: "signed-out" }
 	| { status: "down" }
-	| { rack: HeadRack; status: "ready" };
+	| { backpack: HeadBackpack; status: "ready" };
 
-export function useRobotHeads(authenticated: boolean): HeadRackAnswer {
-	const [answer, setAnswer] = useState<HeadRackAnswer>({ status: "loading" });
+export function useRobotHeads(authenticated: boolean): HeadBackpackAnswer {
+	const [answer, setAnswer] = useState<HeadBackpackAnswer>({
+		status: "loading",
+	});
 	useEffect(() => {
 		if (!authenticated) {
 			setAnswer({ status: "signed-out" });
@@ -30,8 +32,10 @@ export function useRobotHeads(authenticated: boolean): HeadRackAnswer {
 		})
 			.then((response) => (response.ok ? response.json() : null))
 			.then((value: unknown) => {
-				const rack = parseHeadRack(value);
-				setAnswer(rack ? { rack, status: "ready" } : { status: "down" });
+				const backpack = parseHeadBackpack(value);
+				setAnswer(
+					backpack ? { backpack, status: "ready" } : { status: "down" }
+				);
 			})
 			.catch((error: unknown) => {
 				if (!controller.signal.aborted) {

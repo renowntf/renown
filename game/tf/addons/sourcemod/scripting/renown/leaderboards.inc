@@ -111,6 +111,9 @@ void FinishRenownRun(bool completed)
 // played (drop in, drop out), calls it for a merc who leaves mid-run.
 void RecordRenownMercRun(int client, int duration, bool completed, int stars, int ducks)
 {
+    // The merc is still in the run: their robot heads go with the sync below
+    // (heads_sack.inc).
+    BankRenownHeadSack(client);
     // An Expedition merc's run is their own session (exp_session.inc).
     if (HasRenownSession(client))
     {

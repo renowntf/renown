@@ -18,6 +18,7 @@ import "../styles/levels.css";
 import "../styles/showcase.css";
 import "../styles/trade.css";
 import "../styles/debrief.css";
+import "../styles/heads.css";
 import "../styles/timer.css";
 import "../styles/records.css";
 import "../styles/gauntlet.css";

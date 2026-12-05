@@ -1,7 +1,8 @@
 // The plugin test's fixtures file (tools/plugin-test.ts, step 1): game-data's
 // own answers for robot ids, bounty ids, UTC dates, Casual XP levels,
-// modifiers, star times, the Gauntlet (plugin-test-fixtures-gauntlet.ts)
-// and weapon looks (plugin-test-fixtures-weapon-looks.ts), written as KeyValues for the
+// modifiers, star times, the Gauntlet (plugin-test-fixtures-gauntlet.ts),
+// robot heads (plugin-test-fixtures-heads.ts) and weapon looks
+// (plugin-test-fixtures-weapon-looks.ts), written as KeyValues for the
 // plugin's tests to check themselves against (scripting/renown/tests.inc).
 
 import {
@@ -18,6 +19,7 @@ import {
 } from "../packages/game-data/src/index";
 import { MVM_WAVE_PLANS } from "../packages/game-data/src/mvm-wave-pars.generated";
 import { gauntletFixtureLines } from "./plugin-test-fixtures-gauntlet";
+import { headFixtureLines } from "./plugin-test-fixtures-heads";
 import { weaponLookFixtureLines } from "./plugin-test-fixtures-weapon-looks";
 
 /** KeyValues text: quotes and backslashes cannot be written safely. */
@@ -239,6 +241,8 @@ export function fixturesText(): string {
 	lines.push("\t}");
 	// Gauntlet: its perks, the offer roll, run rules, playlists and stats.
 	lines.push(...gauntletFixtureLines(kvString));
+	// Robot heads: drop chances, pickup time, event and sack limit.
+	lines.push(...headFixtureLines(kvString));
 	// Weapon looks: the gold items, sheens and the killstreak tier.
 	lines.push(...weaponLookFixtureLines(kvString));
 	// Seats: how long a merc who drops out keeps theirs (shorthanded.inc).

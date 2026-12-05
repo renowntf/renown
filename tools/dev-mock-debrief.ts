@@ -4,10 +4,14 @@
 //   /match?runId=example        an Advanced clear, first clear, six mercs
 //   /match?runId=example-loss   a lost Expedition: no completion bonus
 //   /match?runId=example-plain  an older server's answer, with no debrief
+//   /match?runId=example-heads  the API's answer today: no debrief, the
+//                               squad's robot heads (Head count)
+//   Every debrief carries each merc's robot heads (dev-mock-heads.ts).
 
 import type { RunSession } from "../packages/game-data/src/index";
 import { DEFAULT_STATS } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
+import { mockHeadCount, withMockHeads } from "./dev-mock-heads";
 
 const AVATAR = null;
 
@@ -372,14 +376,14 @@ export function handleMockMatch(
 	const runId = searchParams.get("runId");
 	if (runId === "example") {
 		return ok({
-			debrief: WIN,
+			debrief: withMockHeads(WIN),
 			run: run({}),
 			stats: DEFAULT_STATS,
 		});
 	}
 	if (runId === "example-loss") {
 		return ok({
-			debrief: LOSS,
+			debrief: withMockHeads(LOSS),
 			run: run({
 				completed: false,
 				durationSeconds: 1210,
@@ -396,6 +400,14 @@ export function handleMockMatch(
 	}
 	if (runId === "example-plain") {
 		return ok({ run: run({}), stats: DEFAULT_STATS });
+	}
+	if (runId === "example-heads") {
+		return ok({
+			headCount: mockHeadCount(WIN),
+			run: run({}),
+			squad: [],
+			stats: DEFAULT_STATS,
+		});
 	}
 	return refuse("Match record not found", 404);
 }

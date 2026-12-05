@@ -19,6 +19,9 @@ export interface RobotChargeClassDefinition {
 	damageMultiplier: number;
 	/** Shots per second, times this (needs tf2attributes). */
 	fireRateMultiplier: number;
+	/** Chance in 100 of a second roll for its head, on top of the roll its
+	 * size gets (headDropChance in robot-heads.ts). */
+	headChance: number;
 	/** Health, times this (a giant at most 3x). */
 	healthMultiplier: number;
 	id: RobotChargeClass;
@@ -44,6 +47,7 @@ export const ROBOT_CHARGE_CLASSES = [
 		color: "#b0c3d9",
 		damageMultiplier: 1,
 		fireRateMultiplier: 1,
+		headChance: 0,
 		healthMultiplier: 1,
 		id: "stock",
 		label: "Stock",
@@ -59,6 +63,7 @@ export const ROBOT_CHARGE_CLASSES = [
 		color: "#5e98d9",
 		damageMultiplier: 1.3,
 		fireRateMultiplier: 1.1,
+		headChance: 20,
 		healthMultiplier: 2,
 		id: "overcharged",
 		label: "Overcharged",
@@ -74,6 +79,7 @@ export const ROBOT_CHARGE_CLASSES = [
 		color: "#ffd700",
 		damageMultiplier: 1.75,
 		fireRateMultiplier: 1.3,
+		headChance: 70,
 		healthMultiplier: 4.5,
 		id: "megacharged",
 		label: "Megacharged",
@@ -89,6 +95,7 @@ export const ROBOT_CHARGE_CLASSES = [
 		color: "#8650ac",
 		damageMultiplier: 1.75,
 		fireRateMultiplier: 1.3,
+		headChance: 100,
 		healthMultiplier: 4.5,
 		id: "chaos",
 		label: "Chaos",

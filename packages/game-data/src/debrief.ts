@@ -8,6 +8,7 @@
 // tokens, spell tokens, Spell Shards and ducks. None of it is ever sold.
 
 import type { MvmMissionDifficulty } from "./mvm-missions";
+import { type HeadBanked, parseHeadSack } from "./robot-heads";
 import { parseTradeItemId } from "./trading/stacks";
 
 export type DebriefDropKind = "token" | "spell" | "shards" | "ducks";
@@ -65,6 +66,11 @@ export interface DebriefMerc {
 	displayName: string;
 	/** In the order they are revealed. */
 	drops: readonly DebriefDrop[];
+	/**
+	 * Robot heads picked up in the run, as banked into the backpack
+	 * (robot-heads.ts). Empty from servers older than heads.
+	 */
+	heads: readonly HeadBanked[];
 	playerId: string;
 	/** Proposed: robots destroyed in the run. Missing from older servers. */
 	robots?: number;
@@ -234,6 +240,7 @@ function parseMerc(
 			.map((drop) => parseDrop(drop, goals))
 			.filter((drop): drop is DebriefDrop => drop !== null)
 			.slice(0, DEBRIEF_LIMITS.drops),
+		heads: parseHeadSack(value.heads),
 		playerId,
 		ribbon: text(value.ribbon, 40),
 		xp: parseXp(value.xp),

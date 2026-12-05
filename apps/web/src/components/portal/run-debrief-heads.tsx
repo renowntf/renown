@@ -3,9 +3,10 @@
 // Head count: the robot heads the squad picked up in the run. Your sack tips
 // out onto the table, the count ticks up, and each head says whether it went
 // into your backpack or past its stack's cap into the melting pot. Beside it, how
-// many heads every merc grabbed. Rules: game-data robot-heads.ts.
+// many heads every merc grabbed. The same section closes a plain run report
+// (match page) from the API's Head count. Rules: game-data robot-heads.ts.
 
-import type { DebriefMerc, HeadBanked } from "@renown/game-data";
+import type { HeadBanked, HeadCountMerc } from "@renown/game-data";
 import {
 	HEAD_SIZE_RULES,
 	headsTotal,
@@ -16,9 +17,10 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
+import { sentenceCase } from "@/lib/sentence-case";
+
 import { MetalBars } from "./locker-view-metal";
 import { useCountUp } from "./run-debrief-reveal";
-import { sentenceCase } from "./sentence-case";
 import { CLASS_ICON_URLS } from "./shared";
 
 /** One head on a round plate tinted by its size, with its count. */
@@ -73,9 +75,12 @@ export function DebriefHeads({
 	shown,
 	squad,
 }: {
-	reader: DebriefMerc | null;
+	/** The merc reading the report, if they played the run. */
+	reader: HeadCountMerc | null;
+	/** Whether the count has been revealed (the debrief's reveal order). */
 	shown: boolean;
-	squad: readonly DebriefMerc[];
+	/** A debrief's squad, or a plain report's Head count (parseHeadCount). */
+	squad: readonly HeadCountMerc[];
 }) {
 	const counts = squad.map((merc) => ({ merc, total: headsTotal(merc.heads) }));
 	const best = Math.max(0, ...counts.map((entry) => entry.total));

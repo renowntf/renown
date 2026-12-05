@@ -16,7 +16,8 @@
 //   -renown_test_quit     (srcds command line) and quit after
 //   -renown_test_live <command>  (srcds command line, with -renown_test) run
 //                         one in-game check (sm_renown_test_weaponlooks,
-//                         sm_renown_test_tfloadout) instead of every suite
+//                         sm_renown_test_tfloadout, sm_renown_test_heads)
+//                         instead of every suite
 //
 // The last line is "[RENOWN TEST] DONE suites=<n> failed=<n>".
 // tools/plugin-test.ts compiles the test build, runs it on a local TF2
@@ -204,6 +205,8 @@ void RunRenownTests()
     // Defined in gauntlet_tests.inc: the Gauntlet and its game-data parity.
     // Pure rules, so they run before the suites that make bots.
     RunRenownGauntletTests();
+    // Defined in heads_tests.inc: robot heads and their game-data parity.
+    RunRenownHeadTests();
     // Defined in adverts.inc.
     RunRenownTestSuite("chat adverts", RenownTest_Adverts);
     // Defined in cosmetics.inc.

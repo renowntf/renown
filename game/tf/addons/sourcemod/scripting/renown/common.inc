@@ -159,6 +159,9 @@ float g_TierMoveSpeed[Tier_Count] = { 1.0, 1.0, 1.15, 1.15 };
 // assister), and the chance in 100 that it drops a token (drops.inc).
 int g_RenownTierXp[Tier_Count] = { 0, 25, 150, 400 };
 int g_RenownTierDropChance[Tier_Count] = { 14, 40, 100, 100 };
+// The chance in 100 of a second roll for its head, on top of the roll its
+// size gets (heads.inc). Mirrors headChance in game-data's robot-charge.ts.
+int g_RenownTierHeadChance[Tier_Count] = { 0, 20, 70, 100 };
 // Outline glow and tint: stock steel, electric blue, gold, Unusual purple.
 int g_TierColors[Tier_Count][3] =
 {

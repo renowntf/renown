@@ -1,26 +1,18 @@
 import {
 	type HeadBanked,
+	type HeadCountMerc,
 	type MatchSquadMerc,
 	parseHeadSack,
 } from "@renown/game-data";
 
 // The Head count of a run's report (GET /api/renown/match, `headCount`): the
 // squad of the run, each merc with the robot heads their sync banked
-// (head-rack-store.ts keeps them on the merc's row of the run). Built only
+// (head-backpack-store.ts keeps them on the merc's row of the run). Built only
 // from what is stored: no XP, loot or goals, which the API does not keep.
 //
-// It has the shape of the debrief (game-data debrief.ts), so parseRunDebrief
-// reads it, but it is sent on its own: the site's debrief shows XP and loot
+// Each merc has the fields of a debrief merc (game-data debrief.ts), and the
+// site reads it with parseHeadCount (robot-heads.ts). It is sent on its own: the site's debrief shows XP and loot
 // sections, which would read as zeros here.
-
-export interface HeadCountMerc {
-	avatarUrl: string | null;
-	classId: string | null;
-	displayName: string;
-	heads: readonly HeadBanked[];
-	playerId: string;
-	you: boolean;
-}
 
 /** The rows of a run as read for the squad, with their banked heads. */
 interface HeadRow {

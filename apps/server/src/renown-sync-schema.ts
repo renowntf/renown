@@ -16,6 +16,7 @@ import {
 } from "@renown/game-data";
 import { z } from "zod";
 
+import { headSackReportSchema } from "./head-sack";
 import { playlistIdSchema } from "./schemas";
 import { tfLoadoutReportSchema } from "./tf-loadout-schema";
 
@@ -74,6 +75,10 @@ export const renownSyncPayloadSchema = z
 					.strict()
 			)
 			.max(MAX_SERVER_CONTRACTS),
+		// The robot heads of a run that ended with the merc in it, until the
+		// API answers for them (head-sack.ts). Optional: only then, and an
+		// older plugin sends none.
+		heads: headSackReportSchema.optional(),
 		// What the player owns on this game server. Optional: a plugin older
 		// than this field does not send it.
 		inventory: z

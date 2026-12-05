@@ -2,7 +2,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
 import { sackByHeadId } from "../head-sack";
-import { bankRunHeads, readHeadRack } from "../head-rack-store";
+import { bankRunHeads, readHeadBackpack } from "../head-backpack-store";
 import {
 	type AppEnv,
 	orUnavailable,
@@ -15,14 +15,14 @@ import { Database } from "../services/database";
 import { findSteamIdForUser } from "../store";
 import { PRIVATE } from "./portal-headers";
 
-// Robot heads (head-rack-store.ts, game-data robot-heads.ts):
+// Robot heads (head-backpack-store.ts, game-data robot-heads.ts):
 //
-//   GET /api/renown/heads   the signed-in merc's head rack (HeadRack)
+//   GET /api/renown/heads   the signed-in merc's backpack (HeadBackpack)
 //
 // and the banking of a run's sack when a game server's sync carries one.
 
-const NO_STEAM = "Sign in with Steam to see your head rack";
-const UNAVAILABLE = "The head rack is not available right now";
+const NO_STEAM = "Sign in with Steam to see your backpack";
+const UNAVAILABLE = "The backpack is not available right now";
 
 export function registerHeadRoutes(app: Hono<AppEnv>): void {
 	app.get(
@@ -35,10 +35,10 @@ export function registerHeadRoutes(app: Hono<AppEnv>): void {
 				if (!steamId) {
 					return yield* refuse(404, NO_STEAM, PRIVATE);
 				}
-				const rack = yield* database
-					.run((db) => readHeadRack(db, steamId))
+				const backpack = yield* database
+					.run((db) => readHeadBackpack(db, steamId))
 					.pipe(orUnavailable(UNAVAILABLE));
-				return c.json(rack, 200, PRIVATE);
+				return c.json(backpack, 200, PRIVATE);
 			})
 		)
 	);

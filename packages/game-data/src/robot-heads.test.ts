@@ -8,9 +8,10 @@ import {
 	HEAD_SIZES,
 	headCap,
 	headDropChance,
-	headRackTotals,
+	headBackpackTotals,
 	headSizeOf,
-	parseHeadRack,
+	parseHeadBackpack,
+	parseHeadCount,
 	parseHeadSack,
 	parseRobotHeadId,
 	ROBOT_HEAD_KINDS,
@@ -32,13 +33,13 @@ describe("robot head kinds", () => {
 		expect(headDropChance("robot")).toBe(HEAD_SIZE_RULES.robot.dropChance);
 		expect(headDropChance("giant", "stock")).toBe(0.4);
 		// 1 - (1 - size) x (1 - charge): 6% and 20%, 6% and 70%.
-		expect(headDropChance("robot", "overclocked")).toBeCloseTo(0.248, 6);
-		expect(headDropChance("robot", "australium")).toBeCloseTo(0.718, 6);
-		expect(headDropChance("giant", "overclocked")).toBeCloseTo(0.52, 6);
-		expect(headDropChance("giant", "australium")).toBeCloseTo(0.82, 6);
-		// A Cursed robot always drops its head, whatever its size.
+		expect(headDropChance("robot", "overcharged")).toBeCloseTo(0.248, 6);
+		expect(headDropChance("robot", "megacharged")).toBeCloseTo(0.718, 6);
+		expect(headDropChance("giant", "overcharged")).toBeCloseTo(0.52, 6);
+		expect(headDropChance("giant", "megacharged")).toBeCloseTo(0.82, 6);
+		// A Chaos robot always drops its head, whatever its size.
 		for (const size of HEAD_SIZES) {
-			expect(headDropChance(size, "cursed")).toBe(1);
+			expect(headDropChance(size, "chaos")).toBe(1);
 		}
 		// Never worse than the same robot uncharged, and each class beats
 		// the one below it.
@@ -100,8 +101,8 @@ describe("banking a sack", () => {
 			{ "giant-soldier": cap - 2 },
 			{ "giant-soldier": 5, scout: 3 }
 		);
-		expect(result.rack["giant-soldier"]).toBe(cap);
-		expect(result.rack.scout).toBe(3);
+		expect(result.backpack["giant-soldier"]).toBe(cap);
+		expect(result.backpack.scout).toBe(3);
 		expect(result.heads[0]).toEqual({
 			count: 5,
 			headId: "giant-soldier",
@@ -116,18 +117,18 @@ describe("banking a sack", () => {
 			{ soldier: HEAD_SIZE_RULES.robot.cap },
 			{ "crit-soldier": 2, soldier: 1 }
 		);
-		expect(result.rack["crit-soldier"]).toBe(2);
+		expect(result.backpack["crit-soldier"]).toBe(2);
 		expect(result.heads.find((head) => head.headId === "soldier")?.melted).toBe(
 			1
 		);
 	});
 
-	test("a full rack melts everything and drops junk", () => {
+	test("a full backpack melts everything and drops junk", () => {
 		const result = bankHeads(
 			{ "captain-punch": 99 },
 			{ "captain-punch": 1, nope: 4, scout: 0, tank: 2 }
 		);
-		expect(result.rack["captain-punch"]).toBe(HEAD_SIZE_RULES.boss.cap);
+		expect(result.backpack["captain-punch"]).toBe(HEAD_SIZE_RULES.boss.cap);
 		expect(result.heads).toEqual([
 			{ count: 1, headId: "captain-punch", kept: 0, melted: 1 },
 		]);
@@ -150,8 +151,8 @@ describe("reading answers", () => {
 		expect(parseHeadSack(undefined)).toEqual([]);
 	});
 
-	test("a rack caps each stack and counts full kinds", () => {
-		const rack = parseHeadRack({
+	test("a backpack caps each stack and counts full kinds", () => {
+		const backpack = parseHeadBackpack({
 			collected: 120,
 			meltedScrap: 30,
 			stacks: [
@@ -160,14 +161,55 @@ describe("reading answers", () => {
 				{ count: 0, headId: "pyro" },
 			],
 		});
-		expect(rack?.stacks).toEqual([
+		expect(backpack?.stacks).toEqual([
 			{ count: headCap("scout"), headId: "scout" },
 			{ count: 3, headId: "captain-punch" },
 		]);
-		const totals = headRackTotals(rack ?? { stacks: [] });
+		const totals = headBackpackTotals(backpack ?? { stacks: [] });
 		expect(totals.full).toBe(1);
 		expect(totals.kinds).toBe(2);
 		expect(totals.total).toBe(ROBOT_HEAD_KINDS.length);
-		expect(parseHeadRack("x")).toBeNull();
+		expect(parseHeadBackpack("x")).toBeNull();
+	});
+
+	test("a Head count keeps the mercs with ids and one reader", () => {
+		const count = parseHeadCount({
+			squad: [
+				{
+					avatarUrl: "http://insecure.example/a.png",
+					classId: "soldier",
+					displayName: "Ace",
+					heads: [{ count: 2, headId: "scout", kept: 2 }],
+					playerId: "76561198000000001",
+					you: true,
+				},
+				{ displayName: "No id", heads: [] },
+				{
+					classId: null,
+					displayName: "",
+					heads: "junk",
+					playerId: "76561198000000002",
+					you: true,
+				},
+			],
+		});
+		expect(count?.squad).toHaveLength(2);
+		expect(count?.squad[0]?.avatarUrl).toBeNull();
+		expect(count?.squad[0]?.heads).toEqual([
+			{ count: 2, headId: "scout", kept: 2, melted: 0 },
+		]);
+		expect(count?.squad[1]?.displayName).toBe("Merc");
+		expect(count?.squad[1]?.you).toBe(false);
+		expect(count?.squad[1]?.heads).toEqual([]);
+	});
+
+	test("a Head count with no heads, or none at all, is null", () => {
+		expect(
+			parseHeadCount({
+				squad: [{ heads: [], playerId: "76561198000000001", you: true }],
+			})
+		).toBeNull();
+		expect(parseHeadCount(null)).toBeNull();
+		expect(parseHeadCount({ squad: "x" })).toBeNull();
 	});
 });

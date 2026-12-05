@@ -16,8 +16,8 @@ import {
 useRenownRoutes();
 
 // After the harness has mocked the database and env modules.
-const { bankRunHeads, HEAD_BANKS, HEAD_RACKS } = await import(
-	"./head-rack-store"
+const { bankRunHeads, HEAD_BANKS, HEAD_BACKPACKS } = await import(
+	"./head-backpack-store"
 );
 
 const steamId = defaultPayload.steamId;
@@ -29,11 +29,17 @@ const db = {
 const now = new Date("2026-12-02T12:00:00.000Z");
 
 function bank(sack: Record<string, number>, runId = RUN) {
-	return bankRunHeads(db, { now, runId, sack, serverId: "teufort-01", steamId });
+	return bankRunHeads(db, {
+		now,
+		runId,
+		sack,
+		serverId: "teufort-01",
+		steamId,
+	});
 }
 
-function storedRack() {
-	return database.documents(HEAD_RACKS).find((doc) => doc._id === steamId);
+function storedBackpack() {
+	return database.documents(HEAD_BACKPACKS).find((doc) => doc._id === steamId);
 }
 
 describe("robot head banking", () => {
@@ -47,11 +53,11 @@ describe("robot head banking", () => {
 		for (const answer of settled) {
 			expect(answer).toEqual(settled[0]!);
 		}
-		expect(storedRack()?.collected).toBe(5);
-		expect(storedRack()?.version).toBe(1);
+		expect(storedBackpack()?.collected).toBe(5);
+		expect(storedBackpack()?.version).toBe(1);
 		// One that answered nothing settles on the next sync.
 		expect(await bank(sack)).toEqual(settled[0]!);
-		expect(storedRack()?.collected).toBe(5);
+		expect(storedBackpack()?.collected).toBe(5);
 	});
 
 	test("two runs at once both bank, one after the other", async () => {
@@ -64,17 +70,19 @@ describe("robot head banking", () => {
 		const kept = (first?.heads[0]?.kept ?? 0) + (second?.heads[0]?.kept ?? 0);
 		// The robot head cap is 40: 20 of the 60 melt.
 		expect(kept).toBe(40);
-		expect(storedRack()?.stacks).toEqual([{ count: 40, headId: "soldier" }]);
-		expect(storedRack()?.meltedScrap).toBe(20);
+		expect(storedBackpack()?.stacks).toEqual([
+			{ count: 40, headId: "soldier" },
+		]);
+		expect(storedBackpack()?.meltedScrap).toBe(20);
 	});
 
-	test("a bank cut off after the rack was written is finished by the replay", async () => {
+	test("a bank cut off after the backpack was written is finished by the replay", async () => {
 		const bankId = `${steamId}:${RUN}`;
 		const pending = {
 			heads: [{ count: 1, headId: "sentry-buster", kept: 1, melted: 0 }],
 			scrap: 0,
 		};
-		database.seed(HEAD_RACKS, [
+		database.seed(HEAD_BACKPACKS, [
 			{
 				_id: steamId,
 				banked: [bankId],
@@ -102,7 +110,7 @@ describe("robot head banking", () => {
 			runId: RUN,
 			scrap: 0,
 		});
-		expect(storedRack()?.collected).toBe(1);
+		expect(storedBackpack()?.collected).toBe(1);
 		expect(database.documents(HEAD_BANKS)[0]?.applied).toBe(true);
 	});
 
@@ -115,7 +123,7 @@ describe("robot head banking", () => {
 			steamId: "STEAM_0:1:12345",
 		});
 		expect(answer).toBeNull();
-		expect(database.documents(HEAD_RACKS)).toHaveLength(0);
+		expect(database.documents(HEAD_BACKPACKS)).toHaveLength(0);
 	});
 });
 
@@ -172,13 +180,17 @@ describe("the Head count on the run report", () => {
 			],
 			playerId: steamId,
 		});
-		const mate = answer.headCount?.squad.find((merc) => merc.playerId === mateId);
+		const mate = answer.headCount?.squad.find(
+			(merc) => merc.playerId === mateId
+		);
 		expect(mate).toMatchObject({ classId: "medic", heads: [], you: false });
 	});
 
 	test("is null when nobody banked a head", async () => {
 		database.seed("renown_run_sessions", [row(steamId), row(mateId)]);
 		const response = await request(`/api/renown/match?runId=${RUN}`);
-		expect(((await response.json()) as { headCount: unknown }).headCount).toBeNull();
+		expect(
+			((await response.json()) as { headCount: unknown }).headCount
+		).toBeNull();
 	});
 });

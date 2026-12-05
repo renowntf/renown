@@ -2,14 +2,20 @@
 
 import { env } from "@renown/env/web";
 import type {
+	HeadCountMerc,
 	MatchSquadMerc,
 	PortalSnapshot,
 	RunDebrief,
 } from "@renown/game-data";
-import { parseMatchSquad, parseRunDebrief } from "@renown/game-data";
+import {
+	parseHeadCount,
+	parseMatchSquad,
+	parseRunDebrief,
+} from "@renown/game-data";
 import { useEffect, useState } from "react";
 import { MatchResultPanel } from "@/components/portal/match-result";
 import { RunDebriefView } from "@/components/portal/run-debrief";
+import { DebriefHeads } from "@/components/portal/run-debrief-heads";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { matchLineup } from "@/components/squad/lineup-data";
 import { SquadLineup } from "@/components/squad/squad-lineup";
@@ -18,6 +24,9 @@ import { XpromoCard } from "@/components/xpromo";
 type MatchPayload = {
 	/** The end screen. Absent from a server older than the debrief. */
 	debrief: RunDebrief | null;
+	/** The robot heads each merc banked from the run, when the report has no
+	 * debrief. Null when nobody picked up a head, or from an older API. */
+	headCount: { squad: readonly HeadCountMerc[] } | null;
 	run: PortalSnapshot["recentRuns"][number];
 	/** Who played the run, as which class. Empty from an older API. */
 	squad: readonly MatchSquadMerc[];
@@ -46,11 +55,12 @@ export default function MatchPage() {
 					if (response.ok) {
 						const answer = (await response.json()) as Omit<
 							MatchPayload,
-							"debrief" | "squad"
-						> & { debrief?: unknown; squad?: unknown };
+							"debrief" | "headCount" | "squad"
+						> & { debrief?: unknown; headCount?: unknown; squad?: unknown };
 						setPayload({
 							...answer,
 							debrief: parseRunDebrief(answer.debrief),
+							headCount: parseHeadCount(answer.headCount),
 							squad: parseMatchSquad(answer.squad),
 						});
 						return;
@@ -100,6 +110,18 @@ export default function MatchPage() {
 						snapshot={{ defaultStats: payload.stats, recentRuns: [] }}
 						statsOverride={payload.stats}
 					/>
+					{/* The robot heads the squad picked up, at the foot. */}
+					{payload.headCount ? (
+						<div className="rn-paper db-sheet">
+							<DebriefHeads
+								reader={
+									payload.headCount.squad.find((merc) => merc.you) ?? null
+								}
+								shown
+								squad={payload.headCount.squad}
+							/>
+						</div>
+					) : null}
 				</>
 			) : (
 				<section className="rn-paper rn-form">

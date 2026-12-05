@@ -75,7 +75,33 @@ button.bp-cell:hover {
 	--quality: var(--q-strange);
 }
 
-/* How many are in a stack, in the slot's corner. */
+/* A robot head takes its size's colour, the way an item takes its
+   quality's: BLU steel for a robot, orange for a giant, gold for a boss, red
+   for a Sentry Buster. */
+.bp-cell--heads,
+.bp-tip--heads {
+	--quality: #8fb4cc;
+}
+
+:is(.bp-cell--heads, .bp-tip--heads)[data-size="giant"] {
+	--quality: #f0934a;
+}
+
+:is(.bp-cell--heads, .bp-tip--heads)[data-size="boss"] {
+	--quality: var(--rn-gold);
+}
+
+:is(.bp-cell--heads, .bp-tip--heads)[data-size="buster"] {
+	--quality: #e07a6c;
+}
+
+/* TF2's robot portraits are drawn small in their square: a head fills its
+   slot as a token does. */
+.rn-app .bp-cell--heads img {
+	scale: 1.28;
+}
+
+/* How many are in a stack, in the slot's corner. A full stack turns gold. */
 .bp-cell__count {
 	position: absolute;
 	right: 5px;
@@ -91,6 +117,20 @@ button.bp-cell:hover {
 	background: var(--rn-wall-deep);
 	border-radius: var(--rn-r-bar);
 	box-shadow: var(--rn-drop-2-50);
+}
+
+.bp-cell[data-full="true"] .bp-cell__count {
+	color: #2a1e0e;
+	background: var(--rn-gold);
+}
+
+/* Something the backpack could not read, said once over the grid. */
+.bp-note {
+	padding: 10px 14px;
+	margin: 0;
+	font-size: 13px;
+	background: rgba(231, 181, 59, 0.22);
+	border-radius: var(--rn-r-control);
 }
 
 .rn-app .bp-cell img {
@@ -229,6 +269,26 @@ button.bp-cell:hover {
 	line-height: 1;
 	color: var(--rn-red-dark);
 	text-transform: uppercase;
+}
+
+/* Metal made from heads past their stack's cap, under a head's own lines. */
+.bp-inspect > p.bp-inspect__melt {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	align-items: center;
+	margin-top: 14px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+/* The metal plates are cream: they need a dark chip on the paper. */
+.bp-inspect__melt .lk-metal {
+	padding: 5px 9px;
+	background: #2a2420;
+	border-radius: var(--rn-r-control);
 }
 
 .bp-inspect h2 {

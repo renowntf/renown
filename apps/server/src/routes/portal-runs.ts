@@ -16,6 +16,7 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { matchHeadCount } from "../match-heads";
 import {
 	matchSquad,
 	readSquadRows,
@@ -159,6 +160,10 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 							},
 							squad,
 							stats,
+							// The robot heads each merc banked from this run, or null
+							// when nobody did (match-heads.ts). Not a `debrief`: the
+							// API keeps no XP or loot to fill one.
+							headCount: matchHeadCount(squad, [row, ...mates]),
 						},
 						200,
 						PRIVATE

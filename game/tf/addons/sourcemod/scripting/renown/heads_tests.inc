@@ -59,28 +59,28 @@ public void RenownTest_HeadRules()
     AssertEq("a boss always drops its head", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_BOSS), 1000);
     // A charged robot gets a second roll: 6% and 20%, 6% and 70%, 40% and 20%.
     AssertEq("a stock robot keeps its size's chance", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Civilian), 60);
-    AssertEq("an Overclocked robot drops its head 24.8% of the time", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Overclocked), 248);
-    AssertEq("an Australium robot 71.8%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Australium), 718);
-    AssertEq("a Cursed robot always", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Cursed), 1000);
-    AssertEq("an Overclocked giant 52%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Overclocked), 520);
-    AssertEq("an Australium giant 82%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Australium), 820);
-    AssertEq("a Cursed giant always", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Cursed), 1000);
+    AssertEq("an Overcharged robot drops its head 24.8% of the time", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Overcharged), 248);
+    AssertEq("a Megacharged robot 71.8%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Megacharged), 718);
+    AssertEq("a Chaos robot always", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Chaos), 1000);
+    AssertEq("an Overcharged giant 52%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Overcharged), 520);
+    AssertEq("a Megacharged giant 82%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Megacharged), 820);
+    AssertEq("a Chaos giant always", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Chaos), 1000);
     AssertEq("a charge class that is none is stock", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, view_as<RenownTier>(-1)), 60);
     // The rolls themselves, 4000 each: 6% is 240 of them, 24.8% is 992,
     // 71.8% is 2872. The ranges are more than four deviations wide.
     int plain = CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Civilian, 4000);
-    int over = CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Overclocked, 4000);
-    int australium = CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Australium, 4000);
+    int over = CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Overcharged, 4000);
+    int megacharged = CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Megacharged, 4000);
     AssertTrue("stock robots drop about 6% of their heads", plain >= 170 && plain <= 310);
-    AssertTrue("Overclocked robots about a quarter", over >= 870 && over <= 1115);
-    AssertTrue("Australium robots about 7 in 10", australium >= 2740 && australium <= 3000);
-    AssertEq("Cursed robots every one", CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Cursed, 4000), 4000);
+    AssertTrue("Overcharged robots about a quarter", over >= 870 && over <= 1115);
+    AssertTrue("Megacharged robots about 7 in 10", megacharged >= 2740 && megacharged <= 3000);
+    AssertEq("Chaos robots every one", CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Chaos, 4000), 4000);
     SetConVarFloat(g_CvarHeadsDropChance, 1.0);
     AssertEq("the test override drops every head", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT), 1000);
     AssertTrue("the override always rolls a drop", RollRenownHeadDrop(RENOWN_HEAD_SIZE_ROBOT));
     SetConVarFloat(g_CvarHeadsDropChance, 0.0);
     AssertFalse("an override of 0 never drops", RollRenownHeadDrop(RENOWN_HEAD_SIZE_BOSS));
-    AssertFalse("not a Cursed robot's either", RollRenownHeadDrop(RENOWN_HEAD_SIZE_ROBOT, Tier_Cursed));
+    AssertFalse("not a Chaos robot's either", RollRenownHeadDrop(RENOWN_HEAD_SIZE_ROBOT, Tier_Chaos));
     SetConVarFloat(g_CvarHeadsDropChance, saved);
 
     char model[PLATFORM_MAX_PATH];
@@ -235,12 +235,12 @@ public void RenownTest_HeadCharged()
     if (bot > 0 && robot != -1)
     {
         NoteChargeCheck("heads are on for the run", AreRenownHeadsOn());
-        ApplyThreatVariant(bot, Tier_Cursed);
+        ApplyThreatVariant(bot, Tier_Chaos);
         int before = CountRenownLiveHeads();
         OnRenownHeadRobotDeath(bot, robot, false);
-        NoteChargeCheck("a Cursed robot the mercs did not destroy drops nothing", CountRenownLiveHeads() == before);
+        NoteChargeCheck("a Chaos robot the mercs did not destroy drops nothing", CountRenownLiveHeads() == before);
         OnRenownHeadRobotDeath(bot, robot, true);
-        NoteChargeCheck("a Cursed robot the mercs destroyed always drops its head", CountRenownLiveHeads() == before + 1);
+        NoteChargeCheck("a Chaos robot the mercs destroyed always drops its head", CountRenownLiveHeads() == before + 1);
         bool ownKind = false;
         for (int slot = 0; slot < RENOWN_HEAD_MAX_LIVE; slot++)
         {
@@ -253,7 +253,7 @@ public void RenownTest_HeadCharged()
         // The test override still wins over the charge.
         SetConVarFloat(g_CvarHeadsDropChance, 0.0);
         OnRenownHeadRobotDeath(bot, robot, true);
-        NoteChargeCheck("with the drop chance forced to 0 not even Cursed drops", CountRenownLiveHeads() == before + 1);
+        NoteChargeCheck("with the drop chance forced to 0 not even Chaos drops", CountRenownLiveHeads() == before + 1);
     }
     for (int slot = 0; slot < RENOWN_HEAD_MAX_LIVE; slot++)
     {

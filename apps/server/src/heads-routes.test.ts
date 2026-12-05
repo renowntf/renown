@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { parseHeadRack } from "@renown/game-data";
+import { parseHeadBackpack } from "@renown/game-data";
 
 import type { HeadSackReport } from "./head-sack";
 import {
@@ -41,11 +41,11 @@ async function syncHeads(heads: unknown, runId = RUN) {
 	return await postJson("/api/renown/server-sync", body, auth);
 }
 
-async function readRack() {
+async function readBackpack() {
 	setSession({ user: { id: "head-merc", name: "Example Head Hunter" } });
 	const response = await request("/api/renown/heads");
 	expect(response.status).toBe(200);
-	return parseHeadRack(await response.json());
+	return parseHeadBackpack(await response.json());
 }
 
 const FIRST_SACK = sack([
@@ -65,7 +65,7 @@ describe("robot heads", () => {
 		]);
 	});
 
-	test("banks a run's sack into the rack under Book ids", async () => {
+	test("banks a run's sack into the backpack under Book ids", async () => {
 		const response = await syncHeads(FIRST_SACK);
 		expect(response.status).toBe(202);
 		const answer = (await response.json()) as { heads: unknown };
@@ -78,10 +78,10 @@ describe("robot heads", () => {
 			runId: RUN,
 			scrap: 0,
 		});
-		const rack = await readRack();
-		expect(rack?.collected).toBe(6);
-		expect(rack?.meltedScrap).toBe(0);
-		expect(rack?.stacks).toEqual(
+		const backpack = await readBackpack();
+		expect(backpack?.collected).toBe(6);
+		expect(backpack?.meltedScrap).toBe(0);
+		expect(backpack?.stacks).toEqual(
 			expect.arrayContaining([
 				{ count: 2, headId: "giant-rapid-fire-soldier" },
 				{ count: 1, headId: "giant-soldier" },
@@ -99,10 +99,10 @@ describe("robot heads", () => {
 		expect(((await again.json()) as { heads: unknown }).heads).toEqual(
 			first.heads
 		);
-		const rack = await readRack();
-		expect(rack?.collected).toBe(6);
+		const backpack = await readBackpack();
+		expect(backpack?.collected).toBe(6);
 		expect(
-			rack?.stacks.find((stack) => stack.headId === "soldier")?.count
+			backpack?.stacks.find((stack) => stack.headId === "soldier")?.count
 		).toBe(3);
 		expect(database.documents("renown_head_banks")).toHaveLength(1);
 
@@ -114,7 +114,7 @@ describe("robot heads", () => {
 			),
 			"mvm_rottenburg-1764679999"
 		);
-		const after = await readRack();
+		const after = await readBackpack();
 		expect(after?.collected).toBe(7);
 		expect(
 			after?.stacks.find((stack) => stack.headId === "soldier")?.count
@@ -122,7 +122,7 @@ describe("robot heads", () => {
 	});
 
 	test("heads past the cap melt into scrap metal, paid once", async () => {
-		database.seed("renown_head_racks", [
+		database.seed("renown_head_backpacks", [
 			{
 				_id: steamId,
 				banked: [],
@@ -158,12 +158,12 @@ describe("robot heads", () => {
 			amount: 6,
 			applied: true,
 			key: `heads:${RUN}`,
-			reason: "Robot heads melted down past the rack's cap",
+			reason: "Robot heads melted down past the backpack's cap",
 		});
-		const rack = await readRack();
-		expect(rack?.meltedScrap).toBe(6);
-		expect(rack?.collected).toBe(17);
-		expect(rack?.stacks).toEqual([
+		const backpack = await readBackpack();
+		expect(backpack?.meltedScrap).toBe(6);
+		expect(backpack?.collected).toBe(17);
+		expect(backpack?.stacks).toEqual([
 			{ count: 15, headId: "giant-rapid-fire-soldier" },
 		]);
 	});
@@ -184,9 +184,9 @@ describe("robot heads", () => {
 		await syncHeads(
 			sack([{ count: 1, robot: "crusher-of-teufort", size: "giant" }])
 		);
-		const rack = await readRack();
+		const backpack = await readBackpack();
 		// The size rides in the id, so the head keeps a giant's cap.
-		expect(rack?.stacks).toEqual([
+		expect(backpack?.stacks).toEqual([
 			{ count: 1, headId: "crusher-of-teufort:giant" },
 		]);
 	});
@@ -207,11 +207,11 @@ describe("robot heads", () => {
 			const response = await syncHeads(heads);
 			expect(response.status).toBe(400);
 		}
-		expect(database.documents("renown_head_racks")).toHaveLength(0);
+		expect(database.documents("renown_head_backpacks")).toHaveLength(0);
 	});
 
-	test("a rack that cannot be written costs the bank, not the sync", async () => {
-		downCollections.add("renown_head_racks");
+	test("a backpack that cannot be written costs the bank, not the sync", async () => {
+		downCollections.add("renown_head_backpacks");
 		const down = await syncHeads(FIRST_SACK);
 		expect(down.status).toBe(202);
 		expect(((await down.json()) as { heads: unknown }).heads).toBeNull();
@@ -220,15 +220,15 @@ describe("robot heads", () => {
 		expect(
 			((await again.json()) as { heads: { runId: string } }).heads.runId
 		).toBe(RUN);
-		expect((await readRack())?.collected).toBe(6);
+		expect((await readBackpack())?.collected).toBe(6);
 	});
 
-	test("answers the signed-in merc's rack, and nobody else's", async () => {
+	test("answers the signed-in merc's backpack, and nobody else's", async () => {
 		setSession(null);
 		expect((await request("/api/renown/heads")).status).toBe(401);
 		setSession({ user: { id: "no-steam", name: "Example Email Merc" } });
 		expect((await request("/api/renown/heads")).status).toBe(404);
-		const empty = await readRack();
+		const empty = await readBackpack();
 		expect(empty).toEqual({ collected: 0, meltedScrap: 0, stacks: [] });
 		const response = await request("/api/renown/heads");
 		expect(response.headers.get("cache-control")).toContain("no-store");

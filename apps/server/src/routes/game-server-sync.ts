@@ -25,6 +25,7 @@ import { CLOCK_SKEW_MS, type SyncContext } from "./game-server-shared";
 import { syncCalendarNews } from "./game-server-sync-news";
 import { recordSyncProgress } from "./game-server-sync-progress";
 import { strikeSyncRewards } from "./game-server-sync-rewards";
+import { bankSyncHeads } from "./heads";
 
 /**
  * A merc's sync from a game server: their progress, run and contracts. The
@@ -98,6 +99,9 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				};
 
 				const rewards = yield* strikeSyncRewards(context);
+				// After the run's row is written above: the robot heads of a run
+				// that ended, banked once (routes/heads.ts).
+				const heads = yield* bankSyncHeads(sync);
 				const { birthday, dailyDuty, seasonPass, surges } =
 					yield* syncCalendarNews(context, rewards.contractsCompleted);
 
@@ -127,6 +131,9 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						collector: rewards.collector,
 						contractXp: rewards.contractXp,
 						dailyDuty,
+						// The robot heads banked: the plugin stops sending a sack
+						// once it sees its run id here.
+						heads,
 						recruitDrive: rewards.recruitDrive,
 						rotation: rewards.rotation?.board ?? null,
 						contracts: sync.contracts.length,

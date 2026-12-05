@@ -30,6 +30,7 @@
 //   MOCK_LEVELS=open|empty|closed                 see tools/dev-mock-levels.ts
 //   MOCK_NOTIFICATIONS=open|empty|closed          see tools/dev-mock-notifications.ts
 //   MOCK_PICK=chosen|none                         see tools/dev-mock-pick.ts
+//   MOCK_HEADS=empty|closed                       see tools/dev-mock-heads.ts
 //   MOCK_GAUNTLET=empty|closed                    see tools/dev-mock-gauntlet.ts
 //   MOCK_FLEET=off                                no servers started on demand
 //   MOCK_CONDUCT=warning|cooldown                 a queue warning or cooldown,
@@ -49,6 +50,7 @@ import { handleMockDailyDuty } from "./dev-mock-daily-duty";
 import { handleMockMatch } from "./dev-mock-debrief";
 import { handleMockEnlistment } from "./dev-mock-enlistment";
 import { handleMockGauntlet } from "./dev-mock-gauntlet";
+import { handleMockHeads } from "./dev-mock-heads";
 import { handleMockHonors } from "./dev-mock-honors";
 import { handleMockLevels } from "./dev-mock-levels";
 import { handleMockLive } from "./dev-mock-live";
@@ -105,6 +107,7 @@ const HANDLERS: readonly Handler[] = [
 	handleMockBirthday,
 	handleMockTimer,
 	handleMockPick,
+	(request, signedIn) => handleMockHeads(urlOf(request).pathname, signedIn),
 	// Before the run stats: it also answers one merc's stat sheet.
 	handleMockGauntlet,
 	handleMockStats,

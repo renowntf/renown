@@ -24,7 +24,7 @@ export function headFixtureLines(
 	}
 	// A charged robot's chance, by size and charge class: the key is the size
 	// and the class's place in ROBOT_CHARGE_CLASSES, which is the plugin's
-	// RenownTier (0 stock to 3 Cursed).
+	// RenownTier (0 stock to 3 Chaos).
 	lines.push("\t\t}", '\t\t"charged_drop_permille"', "\t\t{");
 	for (const size of HEAD_SIZES) {
 		ROBOT_CHARGE_CLASSES.forEach((charge, tier) => {

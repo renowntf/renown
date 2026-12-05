@@ -81,6 +81,9 @@ void SyncPlayer(int client)
     AddRenownTfLoadout(client, payload);
     AddRenownContractsSync(client, payload);
     AddRenownRunSync(client, payload, syncClassId);
+    // The robot heads of a run that ended, until the API banks them
+    // (heads_sack.inc).
+    AddRenownHeadsSync(client, payload);
 
     HTTPRequest request = NewRenownServerRequest(url, token);
     // The answer can name achievements this merc just reached. It is matched
@@ -120,6 +123,8 @@ public void OnRenownSyncResponse(HTTPResponse response, any userId)
         AnnounceRenownUnreadNotifications(client, response);
         // Prestige, season stars, class and weapon milestones (levels.inc).
         AnnounceRenownLevels(client, response);
+        // The API banked the merc's robot heads (heads_sack.inc).
+        AcknowledgeRenownHeadSack(client, response);
     }
 }
 #endif

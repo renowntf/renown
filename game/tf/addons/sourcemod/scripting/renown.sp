@@ -132,6 +132,8 @@
 // queue; queued mercs on their way hold the last ready-up.
 #include "renown/shorthanded.inc"
 #include "renown/inbound.inc"
+// Robot heads: drops, pick-ups and each merc's sack.
+#include "renown/heads.inc"
 // Unit tests, in a test build only (spcomp ... RENOWN_TESTS=1). See
 // tools/plugin-test.ts.
 #if defined RENOWN_TESTS
@@ -140,6 +142,8 @@
 #include "renown/invasion_tests.inc"
 #include "renown/gauntlet_tests.inc"
 #include "renown/tf_loadout_live_tests.inc"
+#include "renown/heads_tests.inc"
+#include "renown/heads_live_tests.inc"
 #include "renown/weapon_looks_tests.inc"
 #endif
 
@@ -207,6 +211,7 @@ public void OnPluginStart()
     InitRenownNotifications();
     InitRenownChaos();
     InitRenownGauntlet();
+    InitRenownHeads();
 #if defined RENOWN_TESTS
     InitRenownTests();
     InitRenownInvasionTests();
@@ -255,6 +260,7 @@ public void OnMapStart()
     RenownCosmeticsMapStart();
     RenownSmissmasMapStart();
     RenownNotificationsMapStart();
+    RenownHeadsMapStart();
     RequestServerContractConfig();
     SyncRenownServerHeartbeat();
 }
@@ -304,6 +310,7 @@ public void OnClientPutInServer(int client)
     ResetRenownRotationClient(client);
     ResetRenownTfLoadoutClient(client);
     ResetRenownNotificationsClient(client);
+    ResetRenownHeadClient(client);
     g_RenownGreetPendingUserId[client] = 0;
     OnRenownTimerClientPutInServer(client);
     RenownWaveCreditClientPutInServer(client);
@@ -365,6 +372,9 @@ public void OnClientDisconnect(int client)
     SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     // A haul that was not extracted leaves with the merc.
     ResetRenownHaul(client);
+    // So does the sack of robot heads: leaving the run loses it. A closed
+    // sack still waiting for the API went with the sync above.
+    ResetRenownHeadClient(client);
     g_BotTier[client] = -1;
     g_BotBaseHealth[client] = 0;
     ResetRenownChargeClient(client);

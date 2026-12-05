@@ -98,6 +98,7 @@ export * from "./region-boards";
 export * from "./regions";
 export * from "./renown-events";
 export * from "./robot-charge";
+export * from "./robot-heads";
 export * from "./robot-log";
 export * from "./rotation-clears";
 export * from "./rotations";
