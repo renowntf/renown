@@ -15,17 +15,14 @@
 //
 // No React and no markup here, so a test page can drive it on its own.
 
-import type * as Three from "three";
-
 import { loadMercKit, mercModelUrl } from "../portal/merc-stage";
-import { materialsOf } from "../portal/merc-stage-kit";
 import { BREATH_SPEED } from "../portal/merc-stage-pose";
 import {
 	type Built,
 	buildMerc,
-	disposeMaterial,
 	figureKey,
 	lightRoom,
+	releaseModel,
 	type StageFigure,
 	shadowTexture,
 } from "./lineup-stage-kit";
@@ -37,109 +34,31 @@ import {
 	tauntClips,
 } from "./lineup-stage-taunts";
 import { facingYaw, RANK_LIFT, rankScale } from "./lineup-rows";
+import {
+	CLASS_HEIGHTS,
+	CLASS_YAW,
+	columnDepth,
+	FORWARD_SCALE,
+	type LineupStage,
+	MERC_HEIGHT,
+	ROW_BACK,
+	STAGE_MARGIN,
+	STAGE_TILT,
+	STAGE_YAW,
+	type StageHead,
+	type StageLayout,
+	TILT_SIN,
+} from "./lineup-stage-sizes";
 
 export type { StageFigure } from "./lineup-stage-kit";
-
-/** How far the camera looks down on the stage. */
-export const STAGE_TILT = (9 * Math.PI) / 180;
-/** sin(STAGE_TILT): how far up the screen one unit of depth moves a merc's
- * feet, in columns. squad.css repeats it as 0.1564. */
-export const TILT_SIN = Math.sin(STAGE_TILT);
-
-/** Room at each end of the row, in columns, so a Heavy's minigun at the end
- * stays in the room. squad.css repeats it. */
-export const STAGE_MARGIN = 0.3;
-
-/** How far back each rank stands, in stage units, so a front-rank merc's
- * hat or rifle covers the rank behind rather than the other way. How much
- * smaller and higher a rank shows is lineup-rows.ts (RANK_SCALE, RANK_LIFT),
- * which squad.css follows. */
-const ROW_BACK = 3;
-
-/** A Medic's height in stage units; one column is one unit wide. */
-export const MERC_HEIGHT = 1.28;
-
-/** How tall each class stands next to the others, a Medic being 1. */
-export const CLASS_HEIGHTS: Readonly<Record<string, number>> = {
-	demoman: 0.97,
-	engineer: 0.9,
-	heavy: 1.07,
-	medic: 1,
-	pyro: 0.97,
-	scout: 0.94,
-	sniper: 1.02,
-	soldier: 0.98,
-	spy: 1,
-};
-
-/** The merc in front stands this much taller (and a step closer). */
-export const FORWARD_SCALE = 1.06;
-
-/** How far a merc turns: the three-quarter way of TF2's loadout. Which way
- * depends on where it stands (lineup-rows.ts facingYaw). The
- * Heavy's stand pose points the minigun at the camera, so he turns further
- * and it reads side-on (merc-stage.tsx does the same). */
-export const STAGE_YAW = -0.38;
-export const CLASS_YAW: Partial<Readonly<Record<string, number>>> = {
-	heavy: -0.62,
-};
-
-/** Where a merc stands in its row, front to back: the merc in front a step
- * forward, the others in a small stagger. */
-export function columnDepth(spot: number, forward: boolean): number {
-	if (forward) {
-		return 0.5;
-	}
-	return spot % 2 === 0 ? 0 : -0.24;
-}
-
-export interface StageLayout {
-	/** The widest a column may get, in pixels: the room is as wide as the
-	 * canvas, and a short lineup stands in its middle. */
-	maxColumnPx: number;
-	/** The longest row, in columns. */
-	perRow: number;
-	/** Pixels from the bottom of the canvas to the feet of a front-row merc
-	 * at depth 0; also the plates' floor under every row. */
-	feetPx: number;
-	/** How much higher each rank behind stands than RANK_LIFT, in pixels:
-	 * the room the name tags over the rank in front take (the home lobby). */
-	rankLiftPx?: number;
-}
-
-/** Where a merc's head is on the canvas, for the name tag that hangs over
- * it (lineup-heads.tsx). */
-export interface StageHead {
-	/** True while a taunt moves the merc about. */
-	busy: boolean;
-	/** The place it stands in. */
-	column: number;
-	/** How far a hat stands over the bare head, in pixels. */
-	crown: number;
-	/** The top of the bare head, in CSS pixels from the canvas's left... */
-	x: number;
-	/** ...and from its top. */
-	y: number;
-}
-
-export interface LineupStage {
-	dispose: () => void;
-	/**
-	 * Plays a taunt on the merc in a place: out of the stand pose, the taunt,
-	 * then back. Answers false when that merc has no model on stage or the
-	 * taunt has no animation for its class.
-	 */
-	/** Tells where every merc's head is each time a frame is drawn, so a
-	 * name tag follows the head as it breathes or taunts. One listener;
-	 * null stops it. */
-	onHeads: (listener: ((heads: readonly StageHead[]) => void) | null) => void;
-	playTaunt: (column: number, taunt: StageTaunt) => Promise<boolean>;
-	/** Stands these mercs up; answers the places that got their model. */
-	setFigures: (
-		figures: readonly StageFigure[],
-		layout: StageLayout
-	) => Promise<readonly number[]>;
-}
+// The stage's measures and shapes live in lineup-stage-sizes.ts; the lobby's
+// map (map-backdrop.tsx) reads these two from here.
+export type {
+	LineupStage,
+	StageHead,
+	StageLayout,
+} from "./lineup-stage-sizes";
+export { MERC_HEIGHT, STAGE_MARGIN } from "./lineup-stage-sizes";
 
 export async function createLineupStage(
 	canvas: HTMLCanvasElement,
@@ -522,19 +441,8 @@ export async function createLineupStage(
 			room.dispose();
 			// The clones share these, so one pass over each loaded model frees
 			// all of them, also a model that lands after the unmount.
-			const release = (root: Three.Object3D) =>
-				root.traverse((child) => {
-					const mesh = child as Three.Mesh;
-					if (!mesh.isMesh) {
-						return;
-					}
-					mesh.geometry.dispose();
-					for (const material of materialsOf(mesh)) {
-						disposeMaterial(THREE, material);
-					}
-				});
 			for (const pending of models.values()) {
-				pending.then((gltf) => gltf && release(gltf.scene));
+				pending.then((gltf) => gltf && releaseModel(THREE, gltf.scene));
 			}
 			renderer.dispose();
 			// Give the context back now rather than at garbage collection, but

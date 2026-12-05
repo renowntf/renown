@@ -13,11 +13,11 @@
  * steel plate on the floor with nobody on it (squad-invite.css adds the
  * plus you invite with).
  *
- * Geometry shared with lineup-stage.ts: one column is --sq-col wide and one
- * stage unit, the longest row plus 0.3 of a column at each end (STAGE_MARGIN)
- * fills the room unless a column would pass --sq-colmax, each rank behind
- * is --sq-s as large (RANK_SCALE per rank) and stands 0.5 of a column higher
- * (RANK_LIFT), and a merc at depth z has its feet at
+ * Geometry shared with lineup-stage-sizes.ts: one column is --sq-col wide
+ * and one stage unit, the longest row plus 0.3 of a column at each end
+ * (STAGE_MARGIN) fills the room unless a column would pass --sq-colmax,
+ * each rank behind is --sq-s as large (RANK_SCALE per rank) and stands 0.5
+ * of a column higher (RANK_LIFT), and a merc at depth z has its feet at
  * --sq-feet - z * 0.1564 * --sq-col from the bottom of its row
  * (0.1564 = TILT_SIN). Tokens and shared parts live in index.css.
  * ========================================================================== */

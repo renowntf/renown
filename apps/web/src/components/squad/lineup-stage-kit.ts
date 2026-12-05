@@ -134,6 +134,20 @@ export function disposeMaterial(THREE: typeof Three, material: Three.Material) {
 	material.dispose();
 }
 
+/** Frees a loaded model's meshes: their geometry, materials and textures. */
+export function releaseModel(THREE: typeof Three, root: Three.Object3D) {
+	root.traverse((child) => {
+		const mesh = child as Three.Mesh;
+		if (!mesh.isMesh) {
+			return;
+		}
+		mesh.geometry.dispose();
+		for (const material of materialsOf(mesh)) {
+			disposeMaterial(THREE, material);
+		}
+	});
+}
+
 /**
  * The Loadout light (merc-stage), so a merc looks the same in the party room
  * as on their own stand: a warm key, a soft front fill so faces and guns read

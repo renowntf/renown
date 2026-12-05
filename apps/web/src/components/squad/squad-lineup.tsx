@@ -23,18 +23,17 @@
 // motion every merc holds still. Without WebGL, or on a small or low-power
 // device, the traced outlines stand in the same places.
 
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { usePlayerLooks } from "../cosmetics/player-looks";
 import type { CosmeticItem } from "../cosmetics/types";
 import { tfLoadoutOf, useTfLoadouts } from "../portal/use-tf-loadouts";
 import { useHonors } from "../use-honors";
+import { NO_COLUMNS, useLineupCanvas } from "./lineup-canvas";
 import { HeadTags } from "./lineup-heads";
 import { InviteTaps, ReadyMarks } from "./lineup-marks";
-import { useTallestPlate } from "./lineup-measure";
 import { standInRanks } from "./lineup-order";
 import {
 	ClassShape,
@@ -42,26 +41,20 @@ import {
 	lineupColumns,
 	shapeLook,
 	spotOf,
-	useHeight,
 	useWidth,
-	wantsFlat,
 } from "./lineup-parts";
 import { RankPlates } from "./lineup-plates";
+import { FEET_GAP, useLineupSizes } from "./lineup-room";
 import {
 	LINEUP_MIN_COLUMN,
 	lineupRanks,
-	lobbyColumnCap,
 	lobbyFrontCap,
 	placeInRanks,
 	rankScale,
 } from "./lineup-rows";
-import {
-	columnDepth,
-	createLineupStage,
-	type LineupStage,
-	type StageFigure,
-} from "./lineup-stage";
-import { type LineupTaunt, useLineupTaunts } from "./lineup-taunt";
+import type { StageFigure } from "./lineup-stage";
+import { columnDepth } from "./lineup-stage-sizes";
+import type { LineupTaunt } from "./lineup-taunt";
 import {
 	LINEUP_MAX,
 	LINEUP_SQUAD_MAX,
@@ -71,157 +64,11 @@ import {
 
 export * from "./lineup-types";
 
-/** The floor in front of each row, where the plates stand, in pixels: less
- * where the columns are narrow and the plates drop the class's name. */
-const PLATE_BAND = {
-	debrief: { compact: 128, full: 150 },
-	party: { compact: 96, full: 116 },
-} as const;
-/** On the home lobby the names hang over the heads (lineup-heads.tsx), so
- * the floor in front of the feet holds only the painted spots. */
-const HEAD_TAG_FLOOR = { compact: 48, full: 72 } as const;
-/** Each rank behind stands this far over the name tags of the rank in
- * front, in pixels, so no tag covers a face. */
-const HEAD_TAG_CLEARANCE = 12;
-/** Under the tallest plate: the plates' bottom padding and a little air. */
-const PLATE_CLEARANCE = 14;
-/** From the top of that band to the mercs' feet. */
-const FEET_GAP = 8;
 /** How long the lineup waits for the loadouts before it dresses in stock. */
 const LOADOUT_WAIT_MS = 2500;
-/** The widest a column gets, on the home lobby and elsewhere, and under
- * what width its plate goes compact. */
-const COLUMN_MAX_PX = { hero: 230, heroTall: 420, single: 200 } as const;
-/** On the home lobby, the room a merc cannot stand in: the plates' floor
- * under the feet and the party's strip over the heads, in pixels. */
-const LOBBY_FLOOR_PX = 220;
-/** With the names over the heads, that room is the floor of the painted
- * spots (80), the party's strip (66) and what a tag stands off a head: its
- * tail, a hat and the "ready" check on its corner (34). Your own tag's
- * height comes on top; before it is measured, this. */
-const OVERHEAD_ROOM_PX = 180;
-const YOUR_TAG_USUAL_PX = 88;
-/** A lobby lower than this keeps the plates at the feet: it cannot hold you
- * at the smallest size (lineup-rows.ts LOBBY_LEAST_COLUMN) with a tag over
- * your head under the party's strip. */
-const OVERHEAD_MIN_ROOM_PX = 460;
-const COMPACT_UNDER_PX = 124;
 /** On the home lobby you stand this much taller than the squad around you. */
 const HERO_SCALE = 1.34;
 
-/** The floor in front of each row, in pixels. With the names over the heads
- * (overhead), only the room the painted spots need. Else the plates stand
- * there: the usual band, or more, so the tallest plate never covers a merc's
- * legs. */
-function floorBand(
-	overhead: boolean,
-	debrief: boolean,
-	compact: boolean,
-	tallest: number
-): number {
-	const size = compact ? "compact" : "full";
-	if (overhead) {
-		return HEAD_TAG_FLOOR[size];
-	}
-	const usual = (debrief ? PLATE_BAND.debrief : PLATE_BAND.party)[size];
-	return Math.max(usual, tallest > 0 ? tallest + PLATE_CLEARANCE : 0);
-}
-
-/** How much higher each rank behind stands for the name tags over the rank
- * in front, in pixels: nothing with the names on the floor, with one rank,
- * or before a tag is measured. */
-function tagLift(overhead: boolean, ranks: number, tallest: number): number {
-	return overhead && ranks > 1 && tallest > 0
-		? tallest + HEAD_TAG_CLEARANCE
-		: 0;
-}
-
-/**
- * How large the lineup stands in its room, and where the names go: the
- * column's width, the floor in front of the feet, and how much higher the
- * ranks behind stand.
- */
-function useLineupSizes({
-	debrief,
-	hero,
-	perRow,
-	platesKey,
-	ranks,
-	sectionRef,
-	setRef,
-	width,
-}: {
-	debrief: boolean;
-	hero: boolean;
-	/** How many stand in the front rank. */
-	perRow: number;
-	/** Changes when the plates or the tags do: who stands where. */
-	platesKey: string;
-	/** How many ranks stand. */
-	ranks: number;
-	sectionRef: RefObject<HTMLElement | null>;
-	setRef: RefObject<HTMLElement | null>;
-	width: number;
-}) {
-	// The home lobby hangs each merc's name over their head, where it moves
-	// with the head (lineup-heads.tsx). Elsewhere it is on the plate at their
-	// feet, with the numbers of the run. So it is in a lobby too low to hold
-	// you with a tag over your head (a phone, a narrow window, where the
-	// sheet takes the height): there the mercs would have to stand at half
-	// their size.
-	const roomHeight = useHeight(sectionRef);
-	const overhead =
-		hero && !(roomHeight > 0 && roomHeight < OVERHEAD_MIN_ROOM_PX);
-	// The tallest plate; over the heads, the tallest name tag of the front
-	// rank (yours aside: you stand taller than the rank behind anyway).
-	const tallest = useTallestPlate(
-		setRef,
-		platesKey,
-		overhead ? ".sq-head.is-front:not(.is-forward) .sq-tag" : ".sq-plate"
-	);
-	// Each rank behind stands that much higher, clear of those tags.
-	const rankLiftPx = tagLift(overhead, ranks, tallest);
-	// Your own tag: the room keeps its height free over your head.
-	const yourTag = useTallestPlate(
-		setRef,
-		overhead ? platesKey : "",
-		".sq-head.is-forward .sq-tag"
-	);
-	const lobbyFloorPx = overhead
-		? OVERHEAD_ROOM_PX + (yourTag || YOUR_TAG_USUAL_PX)
-		: LOBBY_FLOOR_PX;
-
-	// On the home lobby a few mercs grow to fill a tall room, and get
-	// smaller only as more join (lineup-rows.ts lobbyColumnCap).
-	const maxColumnPx = hero
-		? lobbyColumnCap(
-				roomHeight,
-				ranks,
-				lobbyFloorPx + rankLiftPx * (ranks - 1),
-				COLUMN_MAX_PX.hero,
-				COLUMN_MAX_PX.heroTall,
-				overhead ? lobbyFloorPx : undefined
-			)
-		: COLUMN_MAX_PX.single;
-	// A column is as wide as the row allows. Off the lobby it never goes under
-	// LINEUP_MIN_COLUMN: the row gets wider than the room and scrolls.
-	const fitPx =
-		width > 0 ? Math.min(width / (perRow + 0.6), maxColumnPx) : maxColumnPx;
-	const columnPx = hero ? fitPx : Math.max(LINEUP_MIN_COLUMN, fitPx);
-	const compact = columnPx < COMPACT_UNDER_PX;
-	const band = floorBand(overhead, debrief, compact, tallest);
-	return {
-		band,
-		columnPx,
-		compact,
-		maxColumnPx,
-		overhead,
-		rankLiftPx,
-		roomHeight,
-	};
-}
-
-const NO_COLUMNS: ReadonlySet<number> = new Set();
 const NO_ITEMS: readonly CosmeticItem[] = [];
 
 export function SquadLineup({
@@ -378,130 +225,18 @@ export function SquadLineup({
 		setRef,
 		width,
 	});
-	const canvasRef = useRef<HTMLCanvasElement>(null);
-	const stageRef = useRef<LineupStage | null>(null);
-	const [mode, setMode] = useState<"wait" | "3d" | "flat">("wait");
-	const [stageVersion, setStageVersion] = useState(0);
-	const [drawn, setDrawn] = useState<ReadonlySet<number>>(NO_COLUMNS);
-	// Whether the stage has finished drawing the mercs it was given. Until
-	// then a merc's place stays empty; only a model that could not be drawn
-	// shows its class outline.
-	const [settled, setSettled] = useState(false);
-
-	// Decide, and start three.js only once the lineup comes near the screen.
-	useEffect(() => {
-		const set = setRef.current;
-		if (!set) {
-			return;
-		}
-		if (wantsFlat()) {
-			setMode("flat");
-			return;
-		}
-		const watch = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) {
-					watch.disconnect();
-					setMode("3d");
-				}
-			},
-			{ rootMargin: "200px" }
-		);
-		watch.observe(set);
-		return () => watch.disconnect();
-	}, []);
-
-	useEffect(() => {
-		const canvas = canvasRef.current;
-		if (mode !== "3d" || !canvas) {
-			return;
-		}
-		let cancelled = false;
-		const reducedMotion = prefersReducedMotion();
-		createLineupStage(canvas, reducedMotion)
-			.then((stage) => {
-				if (cancelled) {
-					stage.dispose();
-					return;
-				}
-				stageRef.current = stage;
-				setStageVersion((version) => version + 1);
-			})
-			.catch(() => {
-				if (!cancelled) {
-					setMode("flat");
-				}
-			});
-		return () => {
-			cancelled = true;
-			stageRef.current?.dispose();
-			stageRef.current = null;
-		};
-	}, [mode]);
-
-	useEffect(() => {
-		const stage = stageRef.current;
-		if (!stage || stageVersion === 0 || !loadoutsSettled) {
-			return;
-		}
-		let live = true;
-		setSettled(false);
-		stage
-			.setFigures(JSON.parse(figuresKey) as StageFigure[], {
-				feetPx: band + FEET_GAP,
-				maxColumnPx,
-				perRow,
-				rankLiftPx,
-			})
-			.then((done) => {
-				if (live) {
-					setDrawn(new Set(done));
-					setSettled(true);
-				}
-			})
-			.catch(() => {
-				if (live) {
-					setDrawn(NO_COLUMNS);
-					setSettled(true);
-				}
-			});
-		return () => {
-			live = false;
-		};
-	}, [
-		stageVersion,
-		figuresKey,
-		perRow,
-		maxColumnPx,
-		band,
-		rankLiftPx,
-		loadoutsSettled,
-	]);
-
-	// A taunt started for one of these mercs plays on their model.
-	useLineupTaunts((taunt) => {
-		const column = columns.findIndex(
-			(entry) => entry.kind === "merc" && entry.merc.key === taunt.mercKey
-		);
-		if (column >= 0) {
-			void stageRef.current?.playTaunt(column, taunt);
-		}
-	});
-
-	// The victory taunt: once, when its merc has been drawn.
-	const victoryPlayed = useRef(false);
-	useEffect(() => {
-		if (!victory || victoryPlayed.current) {
-			return;
-		}
-		const column = columns.findIndex(
-			(entry) => entry.kind === "merc" && entry.merc.key === victory.mercKey
-		);
-		if (column >= 0 && drawn.has(column)) {
-			victoryPlayed.current = true;
-			void stageRef.current?.playTaunt(column, victory);
-		}
-	}, [victory, drawn, columns]);
+	const { canvasRef, drawn, mode, settled, stageRef, stageVersion } =
+		useLineupCanvas({
+			band,
+			columns,
+			figuresKey,
+			loadoutsSettled,
+			maxColumnPx,
+			perRow,
+			rankLiftPx,
+			setRef,
+			victory,
+		});
 
 	const equipped = usePlayerLooks(steamIds);
 	const catalogAnswer = useCosmeticCatalog();
