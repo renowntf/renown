@@ -64,23 +64,16 @@ function mergeHeads(cwd: string) {
 		: [];
 }
 
-/** For the pre-commit hook: the staged pages and each merged commit's pages. */
-function commitInProgress(cwd: string) {
-	const staged = gitFields(cwd, [
-		"diff",
-		"--cached",
-		"--name-only",
-		"--relative",
-		"-z",
-		"--",
-		PAGES_DIR,
-	]);
-	const merged = mergeHeads(cwd).map((rev) => ({
-		rev,
-		blobs: pageBlobs(cwd, ["ls-tree", "-r", "-z", rev]),
-	}));
-	return { merged, staged: new Set(staged) };
-}
+/** `git diff` arguments: the pages staged for the commit being made. */
+const STAGED_PAGES = [
+	"diff",
+	"--cached",
+	"--name-only",
+	"--relative",
+	"-z",
+	"--",
+	PAGES_DIR,
+];
 
 /**
  * Every tracked page's date, keyed as in the manifest, as `git log` reports
@@ -91,16 +84,18 @@ function commitInProgress(cwd: string) {
  */
 export async function collectPageDates(cwd: string, staged = false) {
 	const tracked = pageBlobs(cwd, ["ls-files", "-s", "-z"]);
-	const commit = staged
-		? commitInProgress(cwd)
-		: { merged: [], staged: new Set<string>() };
+	const changed = new Set(staged ? gitFields(cwd, STAGED_PAGES) : []);
+	const merged = (staged ? mergeHeads(cwd) : []).map((rev) => ({
+		rev,
+		blobs: pageBlobs(cwd, ["ls-tree", "-r", "-z", rev]),
+	}));
 	const now = new Date().toISOString();
-	const dateOf = async (file: string) => {
-		if (!commit.staged.has(file)) {
+	const dateOf = (file: string) => {
+		if (!changed.has(file)) {
 			return gitDate(cwd, file);
 		}
 		const blob = tracked.get(file);
-		const side = commit.merged.find(({ blobs }) => blobs.get(file) === blob);
+		const side = merged.find(({ blobs }) => blobs.get(file) === blob);
 		return side ? gitDate(cwd, file, side.rev) : now;
 	};
 	const files = [...tracked.keys()].sort();
