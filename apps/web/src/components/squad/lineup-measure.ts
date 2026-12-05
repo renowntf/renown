@@ -16,7 +16,9 @@ const STEP_PX = 4;
 export function useTallestPlate(
 	ref: RefObject<HTMLElement | null>,
 	/** Changes when the plates do: who stands where, compact or not. */
-	key: string
+	key: string,
+	/** What to measure: the plates, or the name tags of the home lobby. */
+	selector = ".sq-plate"
 ): number {
 	const [tallest, setTallest] = useState(0);
 	useEffect(() => {
@@ -26,17 +28,17 @@ export function useTallestPlate(
 		}
 		const measure = () => {
 			let most = 0;
-			for (const plate of root.querySelectorAll<HTMLElement>(".sq-plate")) {
+			for (const plate of root.querySelectorAll<HTMLElement>(selector)) {
 				most = Math.max(most, plate.offsetHeight);
 			}
 			setTallest(Math.ceil(most / STEP_PX) * STEP_PX);
 		};
 		const watch = new ResizeObserver(measure);
-		for (const plate of root.querySelectorAll<HTMLElement>(".sq-plate")) {
+		for (const plate of root.querySelectorAll<HTMLElement>(selector)) {
 			watch.observe(plate);
 		}
 		measure();
 		return () => watch.disconnect();
-	}, [ref, key]);
+	}, [ref, key, selector]);
 	return tallest;
 }

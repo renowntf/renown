@@ -68,6 +68,13 @@ export interface Built {
 	} | null;
 	/** The model itself, under the holder. */
 	root: Three.Object3D;
+	/** The head bone, which a name tag over the head follows; null when the
+	 * model has none. */
+	head: Three.Object3D | null;
+	/** From the head bone up to the top of the bare head, in model units. */
+	headLift: number;
+	/** How far a hat stands over the bare head, in model units. */
+	crown: number;
 	/** The body's height in model units, hats and weapons left out. */
 	height: number;
 	holder: Three.Group;
@@ -194,6 +201,37 @@ function bodyBox(THREE: typeof Three, root: Three.Object3D): Three.Box3 {
 	return box;
 }
 
+/** The bone a hat hangs on, and a name tag follows. */
+const HEAD_BONE = "bip_head";
+/** The tallest hat a name tag steps over, as a share of the body's height:
+ * a taller one (a tower of hats) stands in front of the tag instead of
+ * lifting it out of the room. */
+const CROWN_MOST = 0.16;
+
+/** The top of what the merc wears on the head, as posed now: every item
+ * that hangs on the head bone. Weapons and capes hang elsewhere, so a
+ * rocket launcher on the shoulder does not count. */
+function hatTop(root: Three.Object3D): number {
+	let top = Number.NEGATIVE_INFINITY;
+	root.traverse((child) => {
+		const mesh = child as Three.SkinnedMesh;
+		if (!(mesh.isSkinnedMesh && mesh.userData.rnItem && mesh.visible)) {
+			return;
+		}
+		if (!mesh.skeleton.bones.some((bone) => bone.name === HEAD_BONE)) {
+			return;
+		}
+		mesh.computeBoundingBox();
+		if (mesh.boundingBox) {
+			top = Math.max(
+				top,
+				mesh.boundingBox.clone().applyMatrix4(mesh.matrixWorld).max.y
+			);
+		}
+	});
+	return top;
+}
+
 type Gltf = Awaited<ReturnType<GLTFLoader["loadAsync"]>>;
 
 export interface BuildKit {
@@ -289,12 +327,26 @@ export async function buildMerc(
 	const box = bodyBox(THREE, root);
 	const size = box.getSize(new THREE.Vector3());
 	const center = box.getCenter(new THREE.Vector3());
+	// Where a name tag hangs: over the head bone, clear of the bare head and
+	// of a hat. Measured here, in the stand pose, before the model moves.
+	const head = root.getObjectByName(HEAD_BONE) ?? null;
+	const headAt = head
+		? new THREE.Vector3().setFromMatrixPosition(head.matrixWorld).y
+		: box.max.y;
+	const headLift = Math.min(Math.max(0, box.max.y - headAt), size.y * 0.3);
+	const crown = Math.min(
+		Math.max(0, hatTop(root) - box.max.y),
+		size.y * CROWN_MOST
+	);
 	root.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
 
 	return {
 		breath,
 		classId: figure.classId,
 		clips: gltf.animations,
+		crown,
+		head,
+		headLift,
 		height: size.y,
 		holder,
 		key: figureKey(figure),

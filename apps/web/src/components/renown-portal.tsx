@@ -40,6 +40,8 @@ import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
 import { PortalPage } from "./shell/portal-page";
 import { PortalMast } from "./shell/portal-mast";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
+import { menuTabs } from "./shell/tabs";
+import { useSeasonTab } from "./shell/use-season-tab";
 import { SystemMenu } from "./shell/system-menu";
 import { useMenuKeys } from "./shell/use-menu-keys";
 import { useScreenTurn } from "./shell/use-screen-turn";
@@ -133,6 +135,8 @@ export default function RenownPortal({
 	const turn = useScreenTurn(
 		lobby ? -1 : TABS.findIndex((entry) => entry.id === tab)
 	);
+	// The tabs the menu shows: the holiday event's only while it runs.
+	const shownTabs = menuTabs(useSeasonTab());
 	// The season dresses the site whether or not the menu with the snow
 	// switch is open.
 	const seasonThemeId = snapshot.seasonalTheme?.id;
@@ -265,6 +269,7 @@ export default function RenownPortal({
 		onMenu: () => setMenuOpen(true),
 		onTab: openTab,
 		tab,
+		tabs: shownTabs,
 	});
 
 	const birthday = tfBirthdayOn(now, hydrated);

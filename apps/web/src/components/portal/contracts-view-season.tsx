@@ -35,7 +35,7 @@ export function SeasonContracts({
 	};
 	const isDone = (contract: SeasonContract) =>
 		authenticated && contract.progress >= contract.goal;
-	// The Smissmas contracts have their own board above this one.
+	// The Smissmas contracts have their own tab (season-event-view.tsx).
 	const all = snapshot.seasonContracts.filter(
 		(contract) => !isSmissmasContract(contract)
 	);

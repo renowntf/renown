@@ -99,3 +99,287 @@
 	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 	gap: 24px;
 }
+
+/* ---------- Sections: one folder tab per thing you can buy ---------- */
+
+/* The open tab and its panel share the timber fill, like a TF2 folder; the
+ * closed tabs sit darker behind. Each tab says what it is paid with. */
+.st-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 28px;
+	align-items: end;
+	justify-content: space-between;
+}
+
+.st-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: end;
+}
+
+.st-tab {
+	display: grid;
+	gap: 4px;
+	justify-items: start;
+	padding: 12px 22px 11px;
+	color: var(--rn-muted);
+	text-align: left;
+	cursor: pointer;
+	background: linear-gradient(#3a322b, #221d1a);
+	border: 0;
+	border-radius: 8px 8px 0 0;
+	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.06);
+}
+
+.st-tab b {
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.st-tab__pay {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-gold-dark);
+	text-transform: uppercase;
+}
+
+.st-tab:hover {
+	color: var(--rn-cream);
+}
+
+.st-tab[aria-selected="true"] {
+	padding-bottom: 15px;
+	color: var(--rn-cream);
+	background: var(--rn-stripes), var(--rn-fill-timber);
+	box-shadow: var(--rn-inset-shine);
+}
+
+.st-tab[aria-selected="true"] .st-tab__pay {
+	color: var(--rn-gold);
+}
+
+.st-purse {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 22px;
+	align-items: end;
+	margin: 0 0 10px;
+}
+
+.st-purse > div {
+	display: grid;
+	gap: 4px;
+}
+
+.st-purse dt {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.st-purse dd {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	color: var(--rn-cream);
+}
+
+.st-purse__none {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
+.st-panel {
+	display: grid;
+	gap: 18px;
+	padding: 22px 26px 30px;
+	color: var(--rn-cream);
+	background: var(--rn-stripes), var(--rn-fill-timber);
+	border-radius: 0 8px 8px;
+	box-shadow: var(--rn-inset-shine), var(--rn-drop-6-50);
+}
+
+.st-blurb {
+	max-width: 70ch;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.5;
+	color: rgba(235, 226, 202, 0.78);
+}
+
+.st-said {
+	min-height: 1.4em;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-gold);
+}
+
+.st-said:empty {
+	display: none;
+}
+
+/* The cosmetics section is the Locker's board without its own frame. */
+.st-panel .lk[data-mode="shop"] {
+	padding: 0;
+	background: none;
+	box-shadow: none;
+}
+
+/* ---------- Taunts ---------- */
+
+.st-taunts {
+	display: grid;
+	gap: 12px;
+}
+
+.st-taunts > section {
+	display: grid;
+	gap: 4px;
+}
+
+.st-grid--taunts {
+	grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+}
+
+.st-classes .lk-class {
+	min-width: 46px;
+	height: 46px;
+}
+
+.st-classes .lk-class img {
+	width: 34px;
+	height: 34px;
+	opacity: 0.9;
+}
+
+/* TF2's taunt icon is a film frame: no sunburst behind it, tipped a little
+ * like a photo pinned to the card. */
+.st-taunt .rn-offer__art::before {
+	content: none;
+}
+
+.st-taunt .rn-offer__art {
+	display: grid;
+	place-items: center;
+	height: auto;
+	min-height: 120px;
+}
+
+.rn-app .st-taunt .rn-offer__art img {
+	width: 88%;
+	max-width: 210px;
+	height: auto;
+	margin-top: -30px;
+	rotate: -2deg;
+	filter: drop-shadow(0 6px 6px rgba(42, 39, 37, 0.35));
+}
+
+.st-taunt:nth-child(even) .rn-offer__art img {
+	rotate: 2deg;
+}
+
+.rn-app .st-taunt .rn-offer__art img.st-taunt__class {
+	width: 72px;
+	margin-top: 0;
+	rotate: 0deg;
+	opacity: 0.85;
+}
+
+.st-taunt .rn-offer__text {
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.st-taunt__how {
+	font-size: 13px;
+	line-height: 1.3;
+}
+
+.st-taunt[data-state="owned"] .rn-offer__art img {
+	filter: drop-shadow(0 6px 6px rgba(42, 39, 37, 0.35)) saturate(0.85);
+}
+
+.st-taunt:is([data-state="earned"], [data-state="soon"]) .rn-offer__art img {
+	filter: grayscale(0.7) opacity(0.8);
+}
+
+/* ---------- Locker: where to buy more ---------- */
+
+.lk-top__shop {
+	align-self: center;
+}
+
+.lk-cell.lk-cell--store {
+	grid-template-rows: 64px auto;
+	place-content: center;
+	color: var(--rn-gold);
+	background: linear-gradient(#5a4126, #3b2a19);
+	background-origin: border-box;
+}
+
+.lk-cell.lk-cell--store:hover {
+	color: var(--rn-cream);
+	background: linear-gradient(#6b4d2c, #46321d);
+	background-origin: border-box;
+}
+
+.lk-cell__more {
+	align-self: center;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	line-height: 1;
+}
+
+.lk-cell__cost--owned {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	color: var(--rn-green);
+	text-transform: uppercase;
+}
+
+/* The tab row sits on the panel's top edge, so the open tab joins it. */
+.st-folder {
+	display: grid;
+}
+
+/* A phone: the three tabs fit on one row. */
+@media (max-width: 560px) {
+	.st-tabs {
+		flex-wrap: nowrap;
+		gap: 4px;
+	}
+
+	.st-tab {
+		padding: 9px 11px 8px;
+	}
+
+	.st-tab b {
+		font-size: 18px;
+	}
+
+	.st-tab__pay {
+		font-size: 10px;
+	}
+
+	.st-panel {
+		padding: 16px 14px 22px;
+	}
+}
+
+/* On a phone the Store shows what is for sale before the preview card. */
+@media (max-width: 900px) {
+	.st-panel .lk[data-mode="shop"] .lk-main {
+		order: -1;
+	}
+}

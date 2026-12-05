@@ -1,11 +1,13 @@
-/* The empty places of your party (components/squad/lineup-marks.tsx
- * InviteTaps): the silhouette is the button. No plate and no Invite button
- * under it. A plus stands in its middle, faint until the pointer is on the
- * place; then the outline fills in and the plus turns green. The rows and
- * columns are squad.css's own, so each button lies exactly on its outline. */
+/* The empty places of your party you can invite into
+ * (components/squad/lineup-marks.tsx InviteTaps): a plus floating over the
+ * place's steel plate, and nothing else. No outline of a merc, no name plate
+ * and no Invite button under it. The plus and the plate are one button: the
+ * pointer on either lights the plate's lip and turns the plus green. The
+ * rows and columns are squad.css's own, so each button lies exactly on its
+ * place. */
 
-/* Over the canvas (2), like the ready marks. Only the silhouette and the
- * plus take a click, so a neighbour's plate under the box stays reachable. */
+/* Over the canvas (2), like the ready marks. Only the plus and the plate
+ * take a click, so a neighbour's name tag in the box stays reachable. */
 .sq__row--taps {
 	z-index: 4;
 	pointer-events: none;
@@ -28,55 +30,71 @@
 	-webkit-tap-highlight-color: transparent;
 }
 
-/* The same outline as the one under the models (squad.css .sq-shape), drawn
- * again here to be the button's shape: clear until the pointer is on it. */
-.sq-invite .sq-shape.is-open path {
+/* The plate under the models is the lineup's own (squad.css
+ * .sq-spot.is-open). This one lies exactly on it, clear, to take the pointer
+ * and to light its lip. */
+.sq-invite__plate {
+	position: absolute;
+	bottom: calc(var(--sq-foot) - var(--sq-col) * 0.064);
+	left: 50%;
+	width: calc(var(--sq-col) * 0.82);
+	height: calc(var(--sq-col) * 0.128);
 	pointer-events: auto;
-	fill: rgba(235, 226, 202, 0);
-	stroke: rgba(235, 226, 202, 0);
-	stroke-width: 2px;
-	stroke-dasharray: none;
+	border-radius: 50%;
+	translate: -50% 0;
 	transition:
-		fill 140ms ease-out,
-		stroke 140ms ease-out;
+		background-color 140ms ease-out,
+		box-shadow 140ms ease-out;
 }
 
-.sq-invite:hover .sq-shape.is-open path,
-.sq-invite:focus-visible .sq-shape.is-open path {
-	fill: rgba(235, 226, 202, 0.16);
-	stroke: rgba(235, 226, 202, 0.95);
+.sq-invite:hover .sq-invite__plate,
+.sq-invite:focus-visible .sq-invite__plate {
+	background: color-mix(in srgb, var(--rn-green) 26%, transparent);
+	box-shadow:
+		inset 0 0 0 3px var(--rn-green),
+		0 0 18px color-mix(in srgb, var(--rn-green) 55%, transparent);
 }
 
-/* The plus, at the chest of the outline. */
+/* The plus, floating over the plate at a merc's chest: a dark chip with a
+ * thick cream cross, the way the name tags are cut. */
 .sq-invite__plus {
 	position: absolute;
-	bottom: calc(var(--sq-foot) + var(--sq-col) * 0.66);
+	bottom: calc(var(--sq-foot) + var(--sq-col) * 0.58);
 	left: 50%;
 	display: grid;
 	place-items: center;
-	width: clamp(34px, calc(var(--sq-col) * 0.3), 58px);
+	width: clamp(40px, calc(var(--sq-col) * 0.27), 60px);
 	aspect-ratio: 1;
 	pointer-events: auto;
-	background: rgba(27, 23, 21, 0.7);
-	border-radius: 50%;
-	opacity: 0.62;
+	background: rgba(27, 23, 21, 0.86);
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 -3px 0 rgba(0, 0, 0, 0.3),
+		0 3px 0 rgba(0, 0, 0, 0.45);
 	translate: -50% 0;
 	transition:
-		opacity 140ms ease-out,
 		scale 160ms cubic-bezier(0.2, 1.5, 0.4, 1),
-		background-color 140ms ease-out;
+		background-color 140ms ease-out,
+		color 140ms ease-out;
+}
+
+/* A finger needs more than the chip: the same button, a little wider. */
+.sq-invite__plus::after {
+	position: absolute;
+	inset: -8px;
+	content: "";
 }
 
 .sq-invite__plus svg {
-	width: 58%;
-	height: 58%;
+	width: 62%;
+	height: 62%;
 }
 
 .sq-invite__plus path {
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 3.4;
-	stroke-linecap: round;
+	stroke-width: 4.2;
+	stroke-linecap: butt;
 }
 
 .sq-invite:hover .sq-invite__plus,
@@ -87,12 +105,11 @@
 		inset 0 2px 0 rgba(255, 255, 255, 0.35),
 		inset 0 -3px 0 rgba(0, 0, 0, 0.22),
 		0 4px 0 rgba(0, 0, 0, 0.45);
-	opacity: 1;
-	scale: 1.18;
+	scale: 1.14;
 }
 
 .sq-invite:active .sq-invite__plus {
-	scale: 1.06;
+	scale: 1.04;
 }
 
 .sq-invite:focus-visible {
@@ -104,15 +121,24 @@
 	outline-offset: 3px;
 }
 
-/* A touch screen has no hover: the plus is plain to see from the start. */
-@media (hover: none) {
-	.sq-invite__plus {
-		opacity: 0.9;
-	}
+/* Where the names hang over the heads (the home lobby, data-names="heads"),
+ * a plus moves out of the way of a tag as a tag does of another (--sq-step,
+ * --sq-slide, set by lineup-heads.tsx): the "Invited" tag of the place
+ * beside it hangs at the same height. */
+.sq[data-names="heads"] .sq-invite__plus {
+	translate: calc(-50% + var(--sq-slide, 0px)) calc(var(--sq-step, 0px) * -1);
+}
+
+/* A room too low for that (a phone, data-names="feet"): the lobby's own
+ * buttons stand where a plus would float, so it stands on its plate. */
+.sq[data-names="feet"] .sq-invite__plus {
+	bottom: calc(var(--sq-foot) + var(--sq-col) * 0.02);
+	/* The ranks behind are drawn smaller (--sq-s): the chip is not. */
+	width: calc(clamp(38px, var(--sq-col) * 0.34, 60px) / var(--sq-s, 1));
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sq-invite .sq-shape.is-open path,
+	.sq-invite__plate,
 	.sq-invite__plus {
 		transition: none;
 	}

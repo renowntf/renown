@@ -5,6 +5,9 @@
 // as you hover or pick an item; the kind tabs, the backpack grid and the
 // item's detail sit on the right. Metal only, earned in play; nothing here
 // changes combat (docs: cosmetics.mdx).
+//
+// The Locker holds what you have. What Mann Co. sells is bought in the
+// Store, whose cosmetics section is this same board in "shop" mode.
 
 import {
 	COSMETIC_KINDS,
@@ -18,7 +21,12 @@ import { Detail } from "./locker-view-detail";
 import { MetalBars } from "./locker-view-metal";
 import { LockerPack } from "./locker-view-pack";
 import { LockerPreview } from "./locker-view-preview";
-import { type LockerYou, useLocker } from "./locker-view-state";
+import {
+	type LockerMode,
+	type LockerYou,
+	useLocker,
+} from "./locker-view-state";
+import { openStore } from "./store-nav";
 
 export { MetalBars } from "./locker-view-metal";
 export type { LockerYou } from "./locker-view-state";
@@ -26,16 +34,20 @@ export type { LockerYou } from "./locker-view-state";
 export function LockerView({
 	authenticated,
 	initialKind = "paint",
+	mode = "locker",
 	onBack,
 	you,
 }: {
 	authenticated: boolean;
 	initialKind?: CosmeticKind;
+	/** "shop" is the Store's cosmetics section: what is for sale. */
+	mode?: LockerMode;
 	/** Back to the class loadout. */
 	onBack?: () => void;
 	you?: LockerYou;
 }) {
-	const locker = useLocker({ authenticated, initialKind, you });
+	const locker = useLocker({ authenticated, initialKind, mode, you });
+	const shop = mode === "shop";
 	const {
 		busy,
 		counts,
@@ -54,31 +66,45 @@ export function LockerView({
 	} = locker;
 
 	return (
-		<section aria-label="Locker" className="lk" data-testid="locker">
-			<header className="lk-top">
-				<div className="ld-title">
-					<h2>Locker</h2>
-				</div>
-				<div className="lk-purse">
-					<span className="lk-purse__label">Your metal</span>
-					{me ? (
-						<>
-							<MetalBars all scrap={metal} size="lg" />
-							<span className="lk-purse__ref">{refValue(metal)} ref</span>
-						</>
-					) : (
-						<span className="lk-purse__none">
-							{authenticated
-								? meAnswer.status === "loading"
-									? "Counting metal"
-									: "Metal unavailable"
-								: "Sign in to see it"}
-						</span>
-					)}
-				</div>
-			</header>
+		<section
+			aria-label={shop ? "Cosmetics for sale" : "Locker"}
+			className="lk"
+			data-mode={mode}
+			data-testid={shop ? "store-cosmetics" : "locker"}
+		>
+			{shop ? null : (
+				<header className="lk-top">
+					<div className="ld-title">
+						<h2>Locker</h2>
+					</div>
+					<div className="lk-purse">
+						<span className="lk-purse__label">Your metal</span>
+						{me ? (
+							<>
+								<MetalBars all scrap={metal} size="lg" />
+								<span className="lk-purse__ref">{refValue(metal)} ref</span>
+							</>
+						) : (
+							<span className="lk-purse__none">
+								{authenticated
+									? meAnswer.status === "loading"
+										? "Counting metal"
+										: "Metal unavailable"
+									: "Sign in to see it"}
+							</span>
+						)}
+					</div>
+					<button
+						className="rn-btn rn-btn--sm lk-top__shop"
+						onClick={() => openStore("cosmetics", kind)}
+						type="button"
+					>
+						Buy cosmetics in the Store
+					</button>
+				</header>
+			)}
 
-			{authenticated ? null : (
+			{authenticated || shop ? null : (
 				<div className="lk-cta">
 					<p>
 						<strong>Browsing the catalog</strong>
@@ -99,6 +125,10 @@ export function LockerView({
 					<div aria-label="Cosmetic kinds" className="lk-kinds" role="tablist">
 						{COSMETIC_KINDS.map((entry) => {
 							const count = counts.get(entry);
+							// The Store shows only the kinds Mann Co. sells.
+							if (shop && !count?.total) {
+								return null;
+							}
 							return (
 								<button
 									aria-controls="lk-grid"
@@ -110,7 +140,11 @@ export function LockerView({
 									type="button"
 								>
 									{KIND_LABELS[entry]}
-									{count && count.total > 0 && me ? (
+									{shop ? (
+										count && count.total - (me ? count.have : 0) > 0 ? (
+											<small>{count.total - (me ? count.have : 0)}</small>
+										) : null
+									) : count && count.total > 0 && me ? (
 										<small>
 											{count.have}/{count.total}
 										</small>
@@ -137,6 +171,7 @@ export function LockerView({
 							}
 							metal={metal}
 							mine={authenticated && has(selected)}
+							mode={mode}
 							note={note}
 							onBuy={doBuy}
 							onEquip={doEquip}
@@ -146,7 +181,7 @@ export function LockerView({
 				</div>
 			</div>
 
-			{onBack ? (
+			{onBack && !shop ? (
 				<p className="lk-foot">
 					<button className="rn-btn rn-btn--sm" onClick={onBack} type="button">
 						Back to class loadout

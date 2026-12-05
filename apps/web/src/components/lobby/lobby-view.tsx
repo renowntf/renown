@@ -15,7 +15,7 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { EnlistmentState } from "../enlistment";
 import { type ActivityStatus, mapHeroImage } from "../playlist-data";
@@ -35,7 +35,6 @@ import { MapBackdrop } from "./map-backdrop";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
 import { useLobbyLook } from "./use-lobby-look";
-import { useParallax } from "./use-parallax";
 
 import "../../styles/lobby.css";
 import "../../styles/lobby-sheet.css";
@@ -87,13 +86,19 @@ export function LobbyView({
 	const [ordersOpen, setOrdersOpen] = useState(false);
 	const [looksOpen, setLooksOpen] = useState(false);
 	// The taunt shop: a panel over the left side, your merc beside it.
+	// The Store's "Try it on" opens the lobby at /?taunts, with the panel up.
 	const [tauntsOpen, setTauntsOpen] = useState(false);
+	useEffect(() => {
+		if (new URLSearchParams(window.location.search).has("taunts")) {
+			window.history.replaceState(window.history.state, "", "/");
+			setTauntsOpen(true);
+		}
+	}, []);
 	// The mission picker: the mission board in a dialog over the lobby.
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const openPicker = () => setPickerOpen(true);
 	const look = useLobbyLook();
 	const lobbyRef = useRef<HTMLDivElement>(null);
-	useParallax(lobbyRef);
 	const selected =
 		playlists.find((state) => state.playlist.id === selectedId) ?? playlists[0];
 	if (!selected) {
@@ -132,7 +137,7 @@ export function LobbyView({
 			data-testid="lobby"
 			ref={lobbyRef}
 		>
-			{/* The background, behind the deck the squad stands on. */}
+			{/* The background: the map the squad stands in. */}
 			<div
 				aria-hidden="true"
 				className="lb__backdrop"
@@ -153,7 +158,6 @@ export function LobbyView({
 				)}
 			</div>
 			<div aria-hidden="true" className="lb__dust" />
-			<div aria-hidden="true" className="sq__floor lb__deck" />
 
 			<LobbySquad party={partyOn ? party : null} you={you} />
 

@@ -13,7 +13,12 @@ from srctools.vmt import Material
 from srctools.vtf import VTF
 
 # Shaders whose surfaces are not drawn in the backdrop.
-SKIP_SHADERS = {"water", "refract", "sprite", "spritecard", "subrect", "eyerefract", "teeth"}
+SKIP_SHADERS = {"refract", "sprite", "spritecard", "subrect", "eyerefract", "teeth"}
+# Water is drawn as a flat sheet of its fog colour: without it a pool or a
+# river shows its dark bottom, and the lobby could stand the squad in it.
+WATER_SHADERS = {"water"}
+WATER_ALPHA = 225
+WATER_COLOR = (52, 70, 64)
 SKIP_PREFIXES = ("tools/", "dev/dev_blendmeasure")
 
 
@@ -76,11 +81,14 @@ class Library:
         except Exception:  # A broken include: use the material as it is.
             return material
 
-    def _texture(self, name: str):
-        """(bytes, mime, has_alpha) of a VTF texture, or None."""
+    def _texture(self, name: str, keep_alpha: bool = True):
+        """(bytes, mime, has_alpha) of a VTF texture, or None. Without
+        keep_alpha the alpha channel is dropped: most Source materials use it
+        as a mask (shine, self-light, tint), not to see through."""
         name = name.lower().replace("\\", "/").removesuffix(".vtf")
-        if name in self.textures:
-            return self.textures[name]
+        key = (name, keep_alpha)
+        if key in self.textures:
+            return self.textures[key]
         result = None
         try:
             file = self.fsys[f"materials/{name}.vtf"]
@@ -91,20 +99,27 @@ class Library:
             image = None
         if image is not None:
             image = image.convert("RGBA")
+            # Colour and alpha are shrunk apart. Shrinking RGBA in one go
+            # weighs colour by alpha, which turns colour black wherever the
+            # alpha is 0 (Spacepost's wall panels, chrome trims, floor tiles).
+            rgb = image.convert("RGB")
+            alpha = image.getchannel("A")
             scale = min(1.0, self.max_size / max(image.size))
             if scale < 1.0:
                 size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
-                image = image.resize(size, Image.LANCZOS)
-            alpha = image.getchannel("A")
-            has_alpha = alpha.getextrema()[0] < 250
+                rgb = rgb.resize(size, Image.LANCZOS)
+                alpha = alpha.resize(size, Image.LANCZOS)
+            has_alpha = keep_alpha and alpha.getextrema()[0] < 250
             out = io.BytesIO()
             if has_alpha:
-                image.save(out, "PNG", optimize=True)
+                rgba = rgb.copy()
+                rgba.putalpha(alpha)
+                rgba.save(out, "PNG", optimize=True)
                 result = (out.getvalue(), "image/png", True)
             else:
-                image.convert("RGB").save(out, "JPEG", quality=82, optimize=True)
+                rgb.save(out, "JPEG", quality=82, optimize=True)
                 result = (out.getvalue(), "image/jpeg", False)
-        self.textures[name] = result
+        self.textures[key] = result
         return result
 
     def get(self, name: str) -> WebMaterial | None:
@@ -114,16 +129,40 @@ class Library:
         result = None
         if not name.startswith(SKIP_PREFIXES):
             material = self._read_material(name)
-            if material is not None and material.shader.lower() not in SKIP_SHADERS:
+            if material is not None and material.shader.lower() in WATER_SHADERS:
+                result = self._water(name, material)
+            elif material is not None and material.shader.lower() not in SKIP_SHADERS:
                 result = self._web(name, material)
         self.materials[name] = result
         return result
+
+    def _water(self, name: str, material: Material) -> WebMaterial:
+        """A water surface: its fog colour, mostly opaque, unlit (the game
+        draws water with its own reflections, not the map's baked light)."""
+        color = WATER_COLOR
+        fog = material.get("$fogcolor", "")
+        numbers = [x for x in fog.strip("[]{} ").split()[:3]]
+        try:
+            values = [float(x) for x in numbers]
+            if len(values) == 3:
+                scale = 1.0 if "{" in fog or max(values) > 1.0 else 255.0
+                color = tuple(int(min(255, max(0, v * scale))) for v in values)
+        except ValueError:
+            pass
+        out = io.BytesIO()
+        Image.new("RGBA", (4, 4), (*color, WATER_ALPHA)).save(out, "PNG")
+        return WebMaterial(name, out.getvalue(), "image/png", "BLEND", unlit=True)
 
     def _web(self, name: str, material: Material) -> WebMaterial | None:
         if material.get("$nodraw", "0") == "1":
             return None
         base = material.get("$basetexture")
-        texture = self._texture(base) if base else None
+        # The base texture's alpha means see-through only for these; else it
+        # is a mask, and the web picture keeps the colour alone.
+        see_through = any(
+            material.get(flag, "0") == "1" for flag in ("$translucent", "$alphatest", "$additive")
+        )
+        texture = self._texture(base, see_through) if base else None
         image, mime, has_alpha = texture if texture else (None, "", False)
         alpha = "OPAQUE"
         if material.get("$translucent", "0") == "1":

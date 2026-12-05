@@ -2,7 +2,8 @@
 
 // The middle of the home lobby: your merc and your party, standing on the
 // deck in front of the map you are about to deploy to. Over their heads, the
-// party line with Invite; each merc's plate is at their feet (squad-lineup).
+// party line with Invite; each merc's name tag hangs over their head and
+// moves with it (squad-lineup, lineup-heads).
 
 import { STOCK_TEAM_SIZE } from "@renown/game-data";
 
@@ -36,9 +37,10 @@ export function LobbySquad({
 	const room = partyRoom(status, party);
 	const inParty = status.party !== null && status.party.members.length > 1;
 	const places = lobbyOpenPlaces(room.open, room.mercs.length);
-	// An empty silhouette is the Invite button. The button up here stays only
-	// while none of them can invite (in the queue), so nothing is said twice.
-	const silhouettesInvite = places.some((place) => place.onInvite);
+	// The plus over an empty plate is the Invite button. The button up here
+	// stays only while none of them can invite (in the queue), so nothing is
+	// said twice.
+	const platesInvite = places.some((place) => place.onInvite);
 	return (
 		<section aria-label="Your party" className="lb-squad">
 			<div className="lb-squad__head">
@@ -55,7 +57,7 @@ export function LobbySquad({
 						<span className="pt-bigtag">Big Squad</span>
 					) : null}
 				</p>
-				{silhouettesInvite ? null : (
+				{platesInvite ? null : (
 					<button
 						className="rn-btn rn-btn--sm rn-btn--blu lb-squad__invite"
 						onClick={() => party.openPanel("friends")}

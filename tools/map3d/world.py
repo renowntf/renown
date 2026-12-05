@@ -55,11 +55,21 @@ def _uv(points, axis, size):
     return (points @ axis[:3] + axis[3]) / max(size, 1)
 
 
-def build_world(bsp: Bsp, library, models=(0,), atlas_width=1024):
-    """{material name: {positions, uv0, uv1, colors, indices}} and the atlas."""
+# The 3D skybox's faces go in their own groups, named "<material>#sky".
+SKY_SUFFIX = "#sky"
+
+
+def build_world(bsp: Bsp, library, models=(0,), atlas_width=1024, sky=None):
+    """{material name: {positions, uv0, uv1, colors, indices}} and the atlas.
+
+    sky, when the map has a 3D skybox: {"faces": set of face indices in the
+    skybox room, "origin": the sky_camera's origin, "scale": its scale}. Those
+    faces are drawn where the game shows them, around the map at full size:
+    (point - origin) * scale."""
     atlas = Atlas(atlas_width)
     groups: dict[str, dict] = {}
     pending = []  # (group, points, uv0, luxel s/t, block, colors, triangles)
+    sky_faces = sky["faces"] if sky else set()
 
     def group_of(name):
         if name not in groups:
@@ -68,7 +78,9 @@ def build_world(bsp: Bsp, library, models=(0,), atlas_width=1024):
 
     for model_index, offset in models if isinstance(models[0], tuple) else [(m, np.zeros(3)) for m in models]:
         model = bsp.models[model_index]
-        for face in bsp.faces[model.first_face : model.first_face + model.num_faces]:
+        for face_index in range(model.first_face, model.first_face + model.num_faces):
+            face = bsp.faces[face_index]
+            in_sky = model_index == 0 and face_index in sky_faces
             if face.texinfo < 0:
                 continue
             info = bsp.texinfo[face.texinfo]
@@ -125,7 +137,11 @@ def build_world(bsp: Bsp, library, models=(0,), atlas_width=1024):
             else:
                 ls = np.zeros(len(flat))
                 lt = np.zeros(len(flat))
-            pending.append((group_of(name), points + offset, uv0, ls, lt, block, colors, triangles))
+            if in_sky:
+                placed = (points - sky["origin"]) * sky["scale"]
+                pending.append((group_of(name + SKY_SUFFIX), placed, uv0, ls, lt, block, colors, triangles))
+            else:
+                pending.append((group_of(name), points + offset, uv0, ls, lt, block, colors, triangles))
 
     image = atlas.image()
     height, width = image.shape[:2]

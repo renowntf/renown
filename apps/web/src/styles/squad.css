@@ -6,9 +6,12 @@
  * are in squad-plates.css). The squad stands in one row; off the home lobby
  * a row too long for the screen scrolls sideways inside the room. On the
  * lobby the mercs who do not fit the front rank stand in ranks behind it,
- * each smaller and higher, with a name tag over the head (lineup-rows.ts).
- * One canvas draws every model; open slots and the no-WebGL fallback show
- * each class's real outline (class-shapes.ts) in the same places.
+ * each smaller and higher (lineup-rows.ts), and every merc's name hangs
+ * over their head instead of standing at their feet (squad-heads.css).
+ * One canvas draws every model; the no-WebGL fallback shows each class's
+ * real outline (class-shapes.ts) in the same places. An open slot is a
+ * steel plate on the floor with nobody on it (squad-invite.css adds the
+ * plus you invite with).
  *
  * Geometry shared with lineup-stage.ts: one column is --sq-col wide and one
  * stage unit, the longest row plus 0.3 of a column at each end (STAGE_MARGIN)
@@ -91,7 +94,8 @@
 .sq__row {
 	position: absolute;
 	right: 0;
-	bottom: calc(var(--sq-col) * 0.5 * var(--sq-r));
+	/* --sq-lift: on the home lobby, the name tags over the rank in front. */
+	bottom: calc((var(--sq-col) * 0.5 + var(--sq-lift, 0px)) * var(--sq-r));
 	left: 0;
 	height: var(--sq-rowh);
 	transform: scale(var(--sq-s, 1));
@@ -274,10 +278,24 @@
 	--sq-spot: #d8504a;
 }
 
+/* An open slot: a steel plate lying on the floor, waiting for a merc. Seen
+ * from the camera's height it is a disc with a lit top, a cream lip and a
+ * dark edge under it; --sq-plate-edge is how thick that edge is. */
 .sq-spot.is-open {
-	background: transparent;
-	border: 2px dashed rgba(235, 226, 202, 0.35);
-	box-shadow: none;
+	--sq-plate-edge: max(4px, calc(var(--sq-col) * 0.028));
+	background:
+		radial-gradient(
+			ellipse 58% 58% at 50% 30%,
+			rgba(255, 244, 220, 0.3),
+			transparent 74%
+		),
+		linear-gradient(180deg, #7b746a 0%, #524c45 100%);
+	border: 0;
+	box-shadow:
+		inset 0 0 0 3px rgba(240, 232, 210, 0.82),
+		inset 0 0 0 calc(3px + var(--sq-col) * 0.02) rgba(27, 23, 21, 0.4),
+		0 var(--sq-plate-edge) 0 #26211e,
+		0 calc(var(--sq-plate-edge) + 6px) 10px rgba(0, 0, 0, 0.5);
 }
 
 /* A class's real outline (viewBox -160 -290 270 310, 200 to a column):
@@ -302,12 +320,14 @@
 	stroke-linejoin: round;
 }
 
-/* A merc whose model is on its way, or with no WebGL: a RED cut-out. */
+/* A merc with no WebGL, or whose model could not be drawn: a RED cut-out.
+ * While the model is on its way the place stays empty. */
 .sq-shape.is-merc path {
 	stroke: rgba(255, 228, 196, 0.5);
 	stroke-width: 1.5px;
 }
 
+.sq:not([data-settled="true"]) .sq-shape.is-merc,
 .sq-fig[data-drawn="true"] .sq-shape.is-merc {
 	opacity: 0;
 }
@@ -317,14 +337,6 @@
 	fill: #1c1a19;
 	stroke: rgba(235, 226, 202, 0.75);
 	stroke-width: 1.5px;
-}
-
-/* An open slot: the outline of a class the squad lacks, dashed. */
-.sq-shape.is-open path {
-	fill: rgba(22, 10, 8, 0.32);
-	stroke: rgba(235, 226, 202, 0.5);
-	stroke-width: 1.5px;
-	stroke-dasharray: 6 4;
 }
 
 /* ---------- Where it stands ---------- */

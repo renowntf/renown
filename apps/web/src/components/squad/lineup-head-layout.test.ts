@@ -1,0 +1,154 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	hangTags,
+	stackTags,
+	standingHead,
+	TAG_GAP,
+	type TagBox,
+} from "./lineup-head-layout";
+import { RANK_LIFT, RANK_SCALE } from "./lineup-rows";
+
+const ROOM = { column: 100, feet: 80, height: 600, rankLift: 0, width: 800 };
+
+function tag(key: number, x: number, y: number, width = 100): TagBox {
+	return { height: 30, key, width, x, y };
+}
+
+/** Where a tag ends up: its box in the room. */
+function boxOf(box: TagBox, shift: { slide: number; step: number }) {
+	const bottom = box.y - TAG_GAP - shift.step;
+	return {
+		bottom,
+		left: box.x + shift.slide - box.width / 2,
+		right: box.x + shift.slide + box.width / 2,
+		top: bottom - box.height,
+	};
+}
+
+function overlap(
+	tags: readonly TagBox[],
+	shifts: ReturnType<typeof stackTags>
+) {
+	const boxes = tags.map((box) =>
+		boxOf(box, shifts.get(box.key) ?? { slide: 0, step: 0 })
+	);
+	return boxes.some((a, i) =>
+		boxes.some(
+			(b, j) =>
+				j > i &&
+				a.left < b.right &&
+				a.right > b.left &&
+				a.top < b.bottom &&
+				a.bottom > b.top
+		)
+	);
+}
+
+describe("standingHead", () => {
+	test("a merc in the middle of the front rank stands over the feet line", () => {
+		const head = standingHead(
+			{ across: 0, drop: 0, rank: 0, tall: 1.28 },
+			ROOM
+		);
+		expect(head.x).toBe(400);
+		expect(head.y).toBeCloseTo(600 - 80 - 128, 5);
+	});
+
+	test("each column is one step to the side, a step forward is lower", () => {
+		const head = standingHead(
+			{ across: -2, drop: 0.1, rank: 0, tall: 1 },
+			ROOM
+		);
+		expect(head.x).toBe(200);
+		expect(head.y).toBeCloseTo(600 - (80 - 10) - 100, 5);
+	});
+
+	test("a rank behind stands smaller and higher, and higher again over tags", () => {
+		const place = { across: 1, drop: 0, rank: 1, tall: 1 };
+		const plain = standingHead(place, ROOM);
+		expect(plain.x).toBeCloseTo(400 + 100 * RANK_SCALE, 5);
+		expect(plain.y).toBeCloseTo(
+			600 - RANK_LIFT * 100 - 80 * RANK_SCALE - 100 * RANK_SCALE,
+			5
+		);
+		const lifted = standingHead(place, { ...ROOM, rankLift: 40 });
+		expect(lifted.y).toBeCloseTo(plain.y - 40, 5);
+	});
+});
+
+describe("stackTags", () => {
+	test("tags with room hang right over their heads", () => {
+		const shifts = stackTags([tag(0, 100, 300), tag(1, 220, 300)]);
+		expect(shifts.get(0)).toEqual({ slide: 0, step: 0 });
+		expect(shifts.get(1)).toEqual({ slide: 0, step: 0 });
+	});
+
+	test("two mercs leaning together: the later tag slides aside", () => {
+		const tags = [tag(0, 100, 300), tag(1, 190, 300)];
+		const shifts = stackTags(tags);
+		expect(shifts.get(0)).toEqual({ slide: 0, step: 0 });
+		expect(shifts.get(1)?.step).toBe(0);
+		expect(shifts.get(1)?.slide).toBeGreaterThan(0);
+		expect(overlap(tags, shifts)).toBe(false);
+	});
+
+	test("a tag right over another steps up, with no slide", () => {
+		const tags = [tag(0, 100, 300), tag(1, 110, 310)];
+		const shifts = stackTags(tags);
+		expect(shifts.get(1)?.slide).toBe(0);
+		expect(shifts.get(1)?.step).toBeGreaterThan(20);
+		expect(overlap(tags, shifts)).toBe(false);
+	});
+
+	test("a full squad never has two tags over each other", () => {
+		const tags: TagBox[] = [];
+		for (let index = 0; index < 5; index += 1) {
+			tags.push(tag(index, 100 + index * 105, 300, 120));
+		}
+		for (let index = 0; index < 4; index += 1) {
+			tags.push(tag(5 + index, 150 + index * 100, 262, 110));
+		}
+		tags.push(tag(9, 320, 230, 110));
+		expect(overlap(tags, stackTags(tags))).toBe(false);
+	});
+
+	test("between two tags it slides past one and steps over the other", () => {
+		// A wide tag on the left at the same height, a low one on the right:
+		// straight up would be a whole tag's height, a slide and a short step
+		// is far less.
+		const left = tag(0, 100, 300, 150);
+		const right = tag(1, 330, 320, 100);
+		const middle = tag(2, 200, 302, 100);
+		const tags = [left, right, middle];
+		const shifts = stackTags(tags);
+		expect(shifts.get(2)?.slide).toBeGreaterThan(0);
+		expect(shifts.get(2)?.step).toBeLessThan(20);
+		expect(overlap(tags, shifts)).toBe(false);
+	});
+
+	test("what stands in the room already is kept clear", () => {
+		const button = { bottom: 300, left: 60, right: 140, top: 250 };
+		const shifts = stackTags([tag(0, 100, 305)], [button]);
+		expect(shifts.get(0)?.step).toBeGreaterThan(0);
+	});
+});
+
+describe("hangTags", () => {
+	test("with nobody in the way your tag hangs over your head", () => {
+		const shifts = hangTags([tag(0, 100, 300)], tag(1, 400, 250, 180));
+		expect(shifts.get(1)).toEqual({ slide: 0, step: 0 });
+	});
+
+	test("the way that lifts a tag the least wins", () => {
+		// A merc behind your shoulder, a little under your tag: you step over
+		// it a few pixels rather than it over yours by a whole tag.
+		const behind = tag(0, 340, 262, 110);
+		const yours = tag(1, 400, 250, 180);
+		const shifts = hangTags([behind], yours);
+		expect(shifts.get(0)).toEqual({ slide: 0, step: 0 });
+		expect(shifts.get(1)?.step).toBeGreaterThan(0);
+		expect(shifts.get(1)?.step).toBeLessThan(30);
+		expect(overlap([behind, yours], shifts)).toBe(false);
+	});
+});

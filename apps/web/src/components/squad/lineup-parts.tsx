@@ -2,7 +2,8 @@
 
 // The small parts of the squad lineup (squad-lineup.tsx): the places it
 // stands up, a class's traced outline, the colour of a merc's spot, and
-// where the flat outlines stand in for the models.
+// where the flat outlines stand in for the models. An open slot has no
+// outline: it is a plate on the floor (squad.css .sq-spot.is-open).
 
 import type { TfClassId } from "@renown/game-data";
 import type { RefObject } from "react";
@@ -15,8 +16,8 @@ import { tfClassOf } from "../tf-class";
 import { CLASS_SHAPES, SHAPE_BOX } from "./class-shapes";
 import type { LineupMerc, LineupOpenSlot } from "./lineup-types";
 
-/** The outline an open slot (or a merc with no class) shows: the classes the
- * squad still lacks, in the order an MvM team usually fills them. */
+/** The outline a merc with no class shows: the classes the squad still
+ * lacks, in the order an MvM team usually fills them. */
 const FILL_ORDER: readonly TfClassId[] = [
 	"soldier",
 	"medic",
@@ -38,11 +39,11 @@ export type Column =
 			/** The outline it shows until its model stands, or for good. */
 			shape: TfClassId;
 	  }
-	| { kind: "open"; slot: LineupOpenSlot; shape: TfClassId };
+	| { kind: "open"; slot: LineupOpenSlot };
 
 /**
- * The lineup's places in squad order: the mercs, then the open ones, each
- * with the outline it shows.
+ * The lineup's places in squad order: the mercs, each with the outline it
+ * shows, then the open ones.
  */
 export function lineupColumns(
 	mercs: readonly LineupMerc[],
@@ -72,7 +73,7 @@ export function lineupColumns(
 		};
 	});
 	for (const slot of slots) {
-		list.push({ kind: "open", shape: filler(), slot });
+		list.push({ kind: "open", slot });
 	}
 	return list;
 }
@@ -91,14 +92,14 @@ export function wantsFlat(): boolean {
 /**
  * A class's real outline, traced from its model, standing where the model
  * would. "merc" is a merc whose model is on its way (or no WebGL), "unknown"
- * a merc with no class yet, "open" an empty place in the squad.
+ * a merc with no class yet.
  */
 export function ClassShape({
 	classId,
 	look,
 }: {
 	classId: TfClassId;
-	look: "merc" | "unknown" | "open";
+	look: "merc" | "unknown";
 }) {
 	const id = useId();
 	const [x, y, width, height] = SHAPE_BOX;
@@ -143,11 +144,10 @@ export function plateLook(
 	);
 }
 
-/** What a column's outline shows as. */
-export function shapeLook(column: Column): "merc" | "unknown" | "open" {
-	if (column.kind === "open") {
-		return "open";
-	}
+/** What a merc's outline shows as. */
+export function shapeLook(
+	column: Extract<Column, { kind: "merc" }>
+): "merc" | "unknown" {
 	return column.classId ? "merc" : "unknown";
 }
 

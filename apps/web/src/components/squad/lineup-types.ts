@@ -52,8 +52,8 @@ export interface LineupOpenSlot {
 	key: string;
 	/** The second line: who was invited, for an invite still out. */
 	note?: string;
-	/** An empty place the reader can fill: its silhouette is the Invite
-	 * button. */
+	/** An empty place the reader can fill: the plus over its plate is the
+	 * Invite button. */
 	onInvite?: () => void;
 	/** An invite still out: the plate shows it waiting. */
 	pending?: boolean;

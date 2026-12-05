@@ -2,7 +2,8 @@
 
 // Contracts: filter and sort the Mission contracts, pick one from the list,
 // read its objective and pay on the sheet, and follow the season contracts
-// under it.
+// under it. The holiday event's contracts have their own tab
+// (season-event-view.tsx).
 
 import type { PortalSnapshot } from "@renown/game-data";
 
@@ -12,7 +13,6 @@ import { MissionContracts } from "./contracts-view-missions";
 import { SeasonContracts } from "./contracts-view-season";
 import { DailyDutyBoard } from "./daily-duty";
 import { AuthStrip } from "./shared";
-import { SmissmasBoard } from "./smissmas-board";
 import { WeaponMasteryBoard } from "./weapon-mastery";
 
 export function ContractsView({
@@ -34,7 +34,6 @@ export function ContractsView({
 			<MissionContracts authenticated={authenticated} snapshot={snapshot} />
 			<ClassMasteryBoard authenticated={authenticated} snapshot={snapshot} />
 			<WeaponMasteryBoard authenticated={authenticated} />
-			<SmissmasBoard authenticated={authenticated} snapshot={snapshot} />
 			<SeasonContracts authenticated={authenticated} snapshot={snapshot} />
 		</div>
 	);

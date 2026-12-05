@@ -1,7 +1,8 @@
 "use client";
 
 // The Locker's backpack: the hat class filter and the grid of items for the
-// open kind, walked with the arrow keys.
+// open kind, walked with the arrow keys. The Store's cosmetics shelf is the
+// same grid of what is for sale (locker-view-state.ts).
 
 import Image from "next/image";
 import type { CSSProperties } from "react";
@@ -15,6 +16,7 @@ import { MetalBars } from "./locker-view-metal";
 import type { LockerState } from "./locker-view-state";
 import { sentenceCase } from "@/lib/sentence-case";
 import { CLASS_ICON_URLS } from "./shared";
+import { openStore } from "./store-nav";
 
 export function LockerPack({
 	authenticated,
@@ -30,10 +32,12 @@ export function LockerPack({
 		gridRef,
 		has,
 		hatFilter,
+		inStore,
 		items,
 		kind,
 		kindHave,
 		me,
+		mode,
 		onGridKey,
 		playNoise,
 		select,
@@ -82,9 +86,13 @@ export function LockerPack({
 					<b>{KIND_LABELS[kind]}</b>
 					{catalog ? (
 						<small>
-							{me
-								? `${kindHave.have} of ${kindHave.total} owned`
-								: `${kindHave.total} in the catalog`}
+							{mode === "shop"
+								? me && kindHave.have > 0
+									? `${kindHave.total - kindHave.have} for sale, ${kindHave.have} owned`
+									: `${kindHave.total} for sale`
+								: me
+									? `${kindHave.have} of ${kindHave.total} owned`
+									: `${kindHave.total} in the catalog`}
 						</small>
 					) : null}
 				</p>
@@ -93,11 +101,13 @@ export function LockerPack({
 						Opening the Mann Co. Catalog
 					</p>
 				) : catalogAnswer.status === "ready" ? (
-					items.length === 0 ? (
+					items.length === 0 && (mode === "shop" || inStore === 0) ? (
 						<p className="lk-empty">
 							{hasClassFilter(kind) && hatFilter !== "all"
-								? `No ${sentenceCase(hatFilter)} ${kind === "hat" ? "hats" : "Australium weapons"} yet.`
-								: "Nothing here yet."}
+								? `No ${sentenceCase(hatFilter)} ${kind === "hat" ? "hats" : "Australium weapons"} ${mode === "shop" ? "for sale" : "yet"}.`
+								: mode === "shop"
+									? "Nothing of this kind is for sale."
+									: "Nothing here yet."}
 						</p>
 					) : (
 						// biome-ignore lint/a11y/useSemanticElements: a 2D backpack grid of options, walked with the arrow keys
@@ -116,15 +126,19 @@ export function LockerPack({
 								const on = isWorn(equipped, item);
 								const isSelected = item.id === selected?.id;
 								const price = priceOf(item);
+								// In the Store a price is a price, not a lock.
+								const locked = mode === "locker" && authenticated && !mine;
 								return (
 									<div className="lk-slot" key={item.id}>
 										<button
-											aria-label={`${item.name}, ${QUALITY_WORDS[item.quality]}${on ? ", equipped" : mine ? ", owned" : ", locked"}`}
+											aria-label={`${item.name}, ${QUALITY_WORDS[item.quality]}${on ? ", equipped" : mine ? ", owned" : mode === "shop" ? ", for sale" : ", locked"}`}
 											aria-selected={isSelected}
 											className="lk-cell"
 											data-equipped={on}
-											data-locked={authenticated && !mine}
-											data-owned={mine || !authenticated}
+											data-locked={locked}
+											data-owned={
+												mode === "shop" ? mine : mine || !authenticated
+											}
 											data-sound={
 												item.kind === "title" ||
 												item.kind === "nameplate" ||
@@ -148,7 +162,17 @@ export function LockerPack({
 										>
 											<ItemArt item={item} />
 											<span className="lk-cell__name">{item.name}</span>
-											{authenticated && !mine ? (
+											{mode === "shop" ? (
+												mine ? (
+													<span className="lk-cell__cost lk-cell__cost--owned">
+														Owned
+													</span>
+												) : price !== null ? (
+													<span className="lk-cell__cost">
+														<MetalBars scrap={price} />
+													</span>
+												) : null
+											) : authenticated && !mine ? (
 												<span className="lk-cell__cost">
 													<Padlock />
 													{price === null ? (
@@ -164,7 +188,9 @@ export function LockerPack({
 													<MetalBars scrap={price} />
 												</span>
 											) : null}
-											{on ? <i className="lk-cell__on">Equipped</i> : null}
+											{on && mode === "locker" ? (
+												<i className="lk-cell__on">Equipped</i>
+											) : null}
 											{item.kind === "australium" && authenticated && mine ? (
 												<i className="lk-cell__on">Gold in game</i>
 											) : null}
@@ -192,6 +218,21 @@ export function LockerPack({
 									</div>
 								);
 							})}
+							{mode === "locker" && inStore > 0 ? (
+								<div className="lk-slot">
+									<button
+										className="lk-cell lk-cell--store"
+										onClick={() => openStore("cosmetics", kind)}
+										type="button"
+									>
+										<span className="lk-cell__more">+{inStore}</span>
+										<span className="lk-cell__name">
+											{inStore === 1 ? "One more" : `${inStore} more`} in the
+											Store
+										</span>
+									</button>
+								</div>
+							) : null}
 						</div>
 					)
 				) : (

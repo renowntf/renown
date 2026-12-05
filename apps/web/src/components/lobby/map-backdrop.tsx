@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { hasWebGL } from "../portal/merc-stage-kit";
+import { MERC_HEIGHT, STAGE_MARGIN } from "../squad/lineup-stage";
 import { type MapScene, startMapScene } from "./map-scene";
 
 /** Maps converted by tools/map3d, in public/assets/maps/3d: the stock maps
@@ -60,15 +61,38 @@ function shotOf(seed: string): number {
 	return Math.abs(hash);
 }
 
-/** Where the camera's centre stands on the canvas: a little below the
- * middle of the wall that shows over the lobby's deck. */
-function horizonOf(canvas: HTMLCanvasElement): number {
-	const deck = canvas.closest(".lb")?.querySelector(".lb__deck");
+/** Where the squad stands on the map's canvas, for the camera to put the
+ * map's floor under their feet: the feet line and a front merc's height,
+ * as fractions of the canvas height. The squad stage writes its sizes on
+ * itself (squad-lineup.tsx); the front merc is a column's MERC_HEIGHT,
+ * times --sq-hero in the lobby. */
+function stageOf(
+	canvas: HTMLCanvasElement
+): { feet: number; merc: number } | null {
+	const stage = canvas
+		.closest(".lb")
+		?.querySelector<HTMLElement>(".lb-squad .sq__stage");
+	const squad = stage?.querySelector(".sq__canvas");
 	const box = canvas.getBoundingClientRect();
-	if (!(deck && box.height)) {
-		return 0.5;
+	if (!(stage && squad && box.height)) {
+		return null;
 	}
-	return ((deck.getBoundingClientRect().top - box.top) * 0.6) / box.height;
+	const read = (name: string) =>
+		Number.parseFloat(stage.style.getPropertyValue(name)) || 0;
+	const room = squad.getBoundingClientRect();
+	if (!room.height) {
+		return null;
+	}
+	const columns = Math.max(1, read("--sq-n")) + 2 * STAGE_MARGIN;
+	const unit = Math.min(
+		room.width / columns,
+		read("--sq-colmax") || Number.POSITIVE_INFINITY
+	);
+	const feet = room.bottom - read("--sq-band") - read("--sq-gap");
+	return {
+		feet: (feet - box.top) / box.height,
+		merc: (unit * MERC_HEIGHT * (read("--sq-hero") || 1)) / box.height,
+	};
 }
 
 /** In development only, `?lobbyMap=<map id>` shows that map whatever the
@@ -106,16 +130,16 @@ export function MapBackdrop({
 		setState("loading");
 		let scene: MapScene | null = null;
 		let cancelled = false;
-		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		startMapScene(canvas, {
+			cancelled: () => cancelled,
 			firstShot: shotOf(missionId ?? mapId),
-			horizon: () => horizonOf(canvas),
 			lightUrl: `/assets/maps/3d/${mapId}-light.webp`,
 			onFade: (visible) => {
 				canvas.dataset.visible = String(visible);
 				setState("on");
 			},
-			still,
+			propLightUrl: `/assets/maps/3d/${mapId}-props.bin`,
+			stage: () => stageOf(canvas),
 			url: `/assets/maps/3d/${mapId}.glb`,
 		})
 			.then((started) => {

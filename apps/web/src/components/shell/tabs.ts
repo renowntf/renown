@@ -1,5 +1,7 @@
 // The screens of the main menu, in the order the top bar, the phone's bar and
-// the keys (1 to 7, Q and E) all follow. No markup here.
+// the keys (1 to 8, Q and E) all follow. No markup here.
+
+import { type SeasonalThemeId, seasonalThemeById } from "@renown/game-data";
 
 import type { GlyphName } from "../portal/shared";
 
@@ -10,18 +12,52 @@ export type PortalTab =
 	| "stats"
 	| "records"
 	| "contracts"
+	| "season"
 	| "shop";
 
-export const TABS: readonly {
+export interface TabEntry {
 	glyph: GlyphName;
 	id: PortalTab;
 	label: string;
-}[] = [
+}
+
+export const TABS: readonly TabEntry[] = [
 	{ glyph: "tab-play", id: "portal", label: "Play" },
 	{ glyph: "tab-loadout", id: "loadout", label: "Loadout" },
 	{ glyph: "tab-items", id: "inventory", label: "Items" },
 	{ glyph: "tab-store", id: "shop", label: "Store" },
 	{ glyph: "tab-contracts", id: "contracts", label: "Contracts" },
+	// The holiday event's own tab, named after it, only while it runs.
+	{ glyph: "tab-season", id: "season", label: "Event" },
 	{ glyph: "tab-stats", id: "stats", label: "Stats" },
 	{ glyph: "tab-records", id: "records", label: "Records" },
 ];
+
+/** The holiday event's tab: on while the season wears a theme with an event
+ * of its own (Smissmas so far), with the event's name as its label. */
+export interface SeasonTab {
+	label: string;
+	on: boolean;
+}
+
+/** Themes that have an event screen. The Foundry is the plain season. */
+const EVENT_THEMES: readonly SeasonalThemeId[] = ["winter"];
+
+export const NO_SEASON_TAB: SeasonTab = { label: "Event", on: false };
+
+export function seasonTab(themeId: unknown): SeasonTab {
+	const theme = seasonalThemeById(themeId);
+	if (!(theme && EVENT_THEMES.includes(theme.id))) {
+		return NO_SEASON_TAB;
+	}
+	return { label: theme.seasonName ?? theme.label, on: true };
+}
+
+/** The tabs the menu shows: all of them, or all but the event's when none
+ * runs. */
+export function menuTabs(season: SeasonTab = NO_SEASON_TAB): TabEntry[] {
+	return TABS.filter((entry) => entry.id !== "season" || season.on).map(
+		(entry) =>
+			entry.id === "season" ? { ...entry, label: season.label } : entry
+	);
+}

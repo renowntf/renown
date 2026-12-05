@@ -119,6 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		...PLAYLIST_IDS.map((playlist) => page(`/play/${playlist}`, 0.8, "daily")),
 		page("/records", 0.8, "hourly"),
 		page("/contracts", 0.6, "daily"),
+		page("/event", 0.5, "daily"),
 		page("/pass", 0.6, "weekly"),
 		page("/mann-co", 0.5, "weekly"),
 		...MAPS.filter((map) => map.source !== "workshop").map((map) =>

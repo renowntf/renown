@@ -3,6 +3,11 @@
 // The Locker's state: the catalog and your cosmetics, the open kind and hat
 // filter, the picked and hovered item, the live card preview, and buying,
 // equipping and playing items.
+//
+// Two shelves share it. The Locker ("locker") is what you have: your items
+// and the ones earned in play, to wear. The Store's cosmetics section
+// ("shop") is what Mann Co. sells for metal, to buy. An item for sale that
+// you do not have is only in the Store.
 
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 
@@ -39,13 +44,22 @@ export interface LockerYou {
 	steamId: string | null;
 }
 
+export type LockerMode = "locker" | "shop";
+
+/** True for an item Mann Co. sells for metal. */
+function forSale(item: CosmeticItem): boolean {
+	return item.source.kind === "metal";
+}
+
 export function useLocker({
 	authenticated,
 	initialKind,
+	mode = "locker",
 	you,
 }: {
 	authenticated: boolean;
 	initialKind: CosmeticKind;
+	mode?: LockerMode;
 	you?: LockerYou;
 }) {
 	const catalogAnswer = useCosmeticCatalog();
@@ -87,25 +101,39 @@ export function useLocker({
 				: item.source.kind === "metal"
 					? 1
 					: 2;
+		// The shop sells, the Locker holds: an item for sale you do not have
+		// is on the Store's shelf, not in the Locker.
+		const onShelf = (item: CosmeticItem) =>
+			mode === "shop"
+				? forSale(item)
+				: !forSale(item) || item.source.kind === "free" || owned.has(item.id);
+		// In the shop what you can buy comes first, what you have last.
+		const shopRank = (item: CosmeticItem) => (owned.has(item.id) ? 1 : 0);
 		return catalog
 			.filter(
 				(item) =>
 					item.kind === kind &&
+					onShelf(item) &&
 					(!hasClassFilter(kind) || fitsClass(item, hatFilter))
 			)
 			.map((item, index) => ({ index, item }))
 			.sort(
 				(a, b) =>
-					rank(a.item) - rank(b.item) ||
+					(mode === "shop"
+						? shopRank(a.item) - shopRank(b.item)
+						: rank(a.item) - rank(b.item)) ||
 					(priceOf(a.item) ?? 0) - (priceOf(b.item) ?? 0) ||
 					a.index - b.index
 			)
 			.map((entry) => entry.item);
-	}, [catalog, hatFilter, kind, owned]);
+	}, [catalog, hatFilter, kind, mode, owned]);
 
 	const selected =
 		items.find((item) => item.id === selectedId) ??
-		items.find((item) => item.id === wornId(equipped, kind)) ??
+		// The Locker opens on what you wear; the Store on what is for sale.
+		(mode === "locker"
+			? items.find((item) => item.id === wornId(equipped, kind))
+			: items.find((item) => !owned.has(item.id))) ??
 		items[0] ??
 		null;
 	const hovered = catalog?.find((item) => item.id === hoveredId) ?? null;
@@ -135,7 +163,9 @@ export function useLocker({
 		}
 		for (const item of catalog ?? []) {
 			const count = result.get(item.kind);
-			if (count) {
+			// The shop counts what is sold; the Locker the whole catalog, so
+			// "3/11" says how much of a kind you have collected.
+			if (count && (mode === "locker" || forSale(item))) {
 				count.total += 1;
 				if (item.source.kind === "free" || owned.has(item.id)) {
 					count.have += 1;
@@ -143,7 +173,21 @@ export function useLocker({
 			}
 		}
 		return result;
-	}, [catalog, owned]);
+	}, [catalog, mode, owned]);
+
+	/** For the Locker: how many items of the open kind the Store sells that
+	 * you do not have. */
+	const inStore = useMemo(
+		() =>
+			(catalog ?? []).filter(
+				(item) =>
+					item.kind === kind &&
+					forSale(item) &&
+					!owned.has(item.id) &&
+					(!hasClassFilter(kind) || fitsClass(item, hatFilter))
+			).length,
+		[catalog, hatFilter, kind, owned]
+	);
 
 	function pickKind(next: CosmeticKind) {
 		setKind(next);
@@ -267,12 +311,14 @@ export function useLocker({
 		gridRef,
 		has,
 		hatFilter,
+		inStore,
 		items,
 		kind,
 		kindHave,
 		me,
 		meAnswer,
 		metal,
+		mode,
 		note,
 		onGridKey,
 		pickKind,

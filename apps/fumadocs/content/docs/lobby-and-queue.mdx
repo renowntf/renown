@@ -80,11 +80,11 @@ A mission counts as cleared once a game server reported it completed on that pla
 
 ## Squad lineup
 
-The party answers are `PartyStatus` in `packages/game-data/src/party.ts`, read by `parsePartyStatus` in `apps/web/src/components/party-parse.ts`. The squad lineup (`apps/web/src/components/squad/squad-lineup.tsx`) stands the mercs side by side on a RED stage in their own TF2 class model, the way the loadout screen and the Mann vs. Machine victory screen do. Under each merc: a name plate in their paint colour with their title and hat, the class, and what the screen needs.
+The party answers are `PartyStatus` in `packages/game-data/src/party.ts`, read by `parsePartyStatus` in `apps/web/src/components/party-parse.ts`. The squad lineup (`apps/web/src/components/squad/squad-lineup.tsx`) stands the mercs side by side on a RED stage in their own TF2 class model, the way the loadout screen and the Mann vs. Machine victory screen do. Under each merc: a name plate in their paint colour with their title and hat, the class, and what the screen needs. On the home lobby the name is a tag over the merc's head instead (`lineup-heads.tsx`): it follows the head as the merc breathes or taunts, tags that would cover each other move apart (`lineup-head-layout.ts`), and the green ready check rides the tag's corner. A lobby under 460 px tall (a phone) keeps the plates at the feet.
 
 | Where | What it shows |
 | --- | --- |
-| Party (Play screen, the party section) | Every member, the leader a step in front, **Ready** or **Away**. Invites and empty places are dashed "Open slot" silhouettes. |
+| Party (Play screen, the party section) | Every member, the leader a step in front, **Ready** or **Away**. An empty place is a steel plate on the floor with nobody on it; where you can invite, a plus floats over the plate, and the plus and the plate are the Invite button (not while queued). An invite still out is the same plate with an **Invited** tag and its menu (Withdraw invite). |
 | Queue (the same section while queued) | The lobby: who waits with you, **In queue**, **Loading** or **Slot held**, and the queue stage over the stage. |
 | End screen (`/match`, top, before the loot) | The squad in scoreboard order with damage, robots, credits and XP, their ribbon, and a gold **MVP** ribbon; on a clear the MVP plays the proud pose. |
 
@@ -101,14 +101,14 @@ Example data: `tools/dev-mock-party.ts` gives each example merc a class (one wit
 
 ## Lobby background: the live map
 
-The lobby's default background, **Mission Site**, is the real map of the mission on the order sheet, drawn live in 3D behind the squad. It changes when the mission changes. The camera moves through the map's own spectator shots, the most open first, holds each for about 22 seconds while it creeps forward, then dips to black and cuts to the next. It leans a little toward the mouse.
+The lobby's default background, **Mission Site**, is the real map of the mission on the order sheet, drawn live in 3D behind the squad. It changes when the mission changes. The squad stands on the map's own floor: there is no deck. The camera stands still. On load the scene picks a patch of open, flat floor near the map's spectator shots (room behind for the camera, nothing in front of or right behind the squad, no pit at their feet) and puts the camera where that floor meets the squad's feet at their own scale and tilt. Each mission gets one of the best three spots of its map, kept in local storage. The view is metered once on load (auto exposure, as in game), so a dark cave is brightened and a sunny yard calmed.
 
-- **Files:** `tools/map3d` turns a map's `.bsp` into `<map>.glb` (world, props, sky, spectator shots, the map's sun and fog) and `<map>-light.webp` (the map's baked lighting), in `apps/web/public/assets/maps/3d`. A map is 3 to 11 MB and loads only in the lobby; all 28 come to about 176 MB.
+- **Files:** `tools/map3d` turns a map's `.bsp` into `<map>.glb` (world, props, the bomb hatch and the other model entities that show when a round starts, the 3D skybox stood at full size around the map, sky, spectator shots, the map's sun and fog) and `<map>-light.webp` (the map's baked lighting), in `apps/web/public/assets/maps/3d`. A map is 3 to 14 MB and loads only in the lobby; all 28 come to about 208 MB.
 - **Which maps:** every map a mission can be on, 28 in all, listed in `MAP_SCENES` (`apps/web/src/components/lobby/map-backdrop.tsx`): the 7 stock MvM maps, the 5 stock maps of the advanced missions (Badlands, Foundry, 2Fort, Viaduct, Upward) and the 16 Workshop maps. A map added later shows its photo until it is converted.
 - **Packed maps:** most Workshop maps are packed (LZMA). The converter reads them from an unpacked copy it writes next to the output and deletes when done.
 - **Shots:** a map without spectator cameras (Yucatan) gets shots made from the defenders' spawns, the bomb and midfield, looking across the map.
 - **Checking a map:** in development, `/?lobbyMap=<map id>` shows that map behind the lobby whatever the mission. Production builds ignore it.
-- **Fallback:** the map's photo stays underneath until the first frame is drawn, and stays for good without WebGL, with Save-Data, or for a map with no 3D version. With reduced motion the camera holds the first shot still.
+- **Fallback:** the map's photo stays underneath until the first frame is drawn, and stays for good without WebGL, with Save-Data, or for a map with no 3D version. A map with no good spot falls back to its first spectator shot.
 - **Add a map:** from `tools/`, run `python -m map3d.convert <stock map name or path to .bsp> --bun <bun>`, then add its name to `MAP_SCENES`. Workshop maps download with SteamCMD (`+login anonymous +workshop_download_item 440 <workshop id>`). The converter needs `srctools`, `numpy` and `pillow`.
 - These files are made from Valve's and the map makers' files. They are shown in the lobby only and never sold.
 

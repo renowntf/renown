@@ -1,6 +1,13 @@
 # Reads a TF2 model (.mdl with its .vvd vertices and .dx90.vtx triangles) into
-# meshes by material, for the map's static props. Only the first body part's
-# chosen model at full detail; no bones, since static props never move.
+# meshes by material, for the map's props and model entities. Every body
+# part in its default choice (model 0), as the game shows it, at full detail
+# and in the model's rest pose; no bones, since the backdrop never animates
+# them.
+#
+# A static prop is lit by the map: the map compiler bakes the light on each
+# of its vertices into a small file packed in the map (sp_hdr_<n>.vhv, in
+# the order of the map's prop list). baked_light reads it, so a crate in a
+# cave is as dark as the cave and one in the sun has its sunny side.
 #
 # Formats: https://developer.valvesoftware.com/wiki/MDL_(Source)
 
@@ -71,42 +78,58 @@ def load_model(fsys, path: str):
     uvs = floats[:, 6:8].astype(np.float64)
 
     # MDL body parts give each model's vertex start; VTX gives triangles.
+    # Drawn: model 0 of each body part at full detail. The baked light files
+    # list every model and every level of detail, a block of colours for
+    # each strip group in this same order, so the whole list is walked and
+    # `layout` notes each block: its size, and which vertices it lights
+    # (None for blocks that are not drawn).
+    (checksum,) = struct.unpack_from("<I", mdl, 8)
     body_count, body_offset = struct.unpack_from("<2i", mdl, 232)
+    (vtx_lods,) = struct.unpack_from("<i", vtx, 16)
     vtx_body_count, vtx_body_offset = struct.unpack_from("<2i", vtx, 28)
     meshes = []
-    for body in range(min(body_count, vtx_body_count, 1)):
+    layout = []
+    for body in range(min(body_count, vtx_body_count)):
         mdl_body = body_offset + body * 16
         _name, model_count, _base, model_offset = struct.unpack_from("<4i", mdl, mdl_body)
         vtx_body = vtx_body_offset + body * 8
         vtx_model_count, vtx_model_offset = struct.unpack_from("<2i", vtx, vtx_body)
-        if not model_count or not vtx_model_count:
-            continue
-        mdl_model = mdl_body + model_offset  # model 0 of the body part
-        mesh_count, mesh_offset, _vert_count, vertex_index = struct.unpack_from("<4i", mdl, mdl_model + 72)
-        model_vertex_start = vertex_index // 48
-        vtx_model = vtx_body + vtx_model_offset
-        _lods, lod_offset = struct.unpack_from("<2i", vtx, vtx_model)
-        vtx_lod = vtx_model + lod_offset
-        vtx_mesh_count, vtx_mesh_offset = struct.unpack_from("<2i", vtx, vtx_lod)
-        for mesh in range(min(mesh_count, vtx_mesh_count)):
-            mdl_mesh = mdl_model + mesh_offset + mesh * 116
-            material, _model_index, _num_verts, vertex_offset = struct.unpack_from("<4i", mdl, mdl_mesh)
-            vtx_mesh = vtx_lod + vtx_mesh_offset + mesh * 9
-            group_count, group_offset = struct.unpack_from("<2i", vtx, vtx_mesh)
-            tris = []
-            for group in range(group_count):
-                vtx_group = vtx_mesh + group_offset + group * 25
-                n_verts, verts_off, n_idx, idx_off = struct.unpack_from("<4i", vtx, vtx_group)
-                vrows = np.frombuffer(vtx, dtype=np.uint8, count=n_verts * 9, offset=vtx_group + verts_off).reshape(-1, 9)
-                orig = vrows[:, 4:6].copy().view("<u2").reshape(-1).astype(np.int64)
-                indices = np.frombuffer(vtx, dtype="<u2", count=n_idx, offset=vtx_group + idx_off).astype(np.int64)
-                tris.append(orig[indices] + model_vertex_start + vertex_offset)
-            if tris:
-                meshes.append((material, np.concatenate(tris).reshape(-1, 3)))
+        for model_index in range(min(model_count, vtx_model_count)):
+            mdl_model = mdl_body + model_offset + model_index * 148
+            mesh_count, mesh_offset, _vert_count, vertex_index = struct.unpack_from("<4i", mdl, mdl_model + 72)
+            model_vertex_start = vertex_index // 48
+            vtx_model = vtx_body + vtx_model_offset + model_index * 8
+            lod_count, lod_offset = struct.unpack_from("<2i", vtx, vtx_model)
+            for lod in range(min(lod_count, max(1, vtx_lods))):
+                drawn = model_index == 0 and lod == 0
+                vtx_lod = vtx_model + lod_offset + lod * 12
+                vtx_mesh_count, vtx_mesh_offset = struct.unpack_from("<2i", vtx, vtx_lod)
+                for mesh in range(min(mesh_count, vtx_mesh_count)):
+                    mdl_mesh = mdl_model + mesh_offset + mesh * 116
+                    material, _model_index, _num_verts, vertex_offset = struct.unpack_from("<4i", mdl, mdl_mesh)
+                    vtx_mesh = vtx_lod + vtx_mesh_offset + mesh * 9
+                    group_count, group_offset = struct.unpack_from("<2i", vtx, vtx_mesh)
+                    tris = []
+                    for group in range(group_count):
+                        vtx_group = vtx_mesh + group_offset + group * 25
+                        n_verts, verts_off, n_idx, idx_off = struct.unpack_from("<4i", vtx, vtx_group)
+                        if not drawn:
+                            layout.append((n_verts, None))
+                            continue
+                        vrows = np.frombuffer(vtx, dtype=np.uint8, count=n_verts * 9, offset=vtx_group + verts_off).reshape(-1, 9)
+                        orig = vrows[:, 4:6].copy().view("<u2").reshape(-1).astype(np.int64)
+                        indices = np.frombuffer(vtx, dtype="<u2", count=n_idx, offset=vtx_group + idx_off).astype(np.int64)
+                        lit = orig + model_vertex_start + vertex_offset
+                        layout.append((n_verts, lit))
+                        tris.append(lit[indices])
+                    if tris:
+                        meshes.append((material, np.concatenate(tris).reshape(-1, 3)))
 
     if not meshes:
         return None
     return {
+        "checksum": checksum,
+        "layout": layout,
         "folders": folders,
         "textures": textures,
         "skins": skins,
@@ -132,3 +155,35 @@ def material_names(model, skin: int, library) -> list:
                 break
         names.append(found)
     return names
+
+
+def baked_light(model, data: bytes | None) -> np.ndarray | None:
+    """The light the map compiler baked on a static prop's vertices: linear
+    RGB (n, 3) for the model's vertices, from the prop's .vhv file. None
+    when the file is missing or was made for another version of the model
+    (the game then lights the prop as it lights a moving model).
+
+    The file: a header (version 2, the model's checksum, ..., the count of
+    blocks at 20), 28 bytes for each block (level of detail, vertex count,
+    offset of its colours), then 4 bytes for each vertex: blue, green, red,
+    alpha, the light as half its gamma 2.2 value so it holds up to 2."""
+    if not data or len(data) < 40:
+        return None
+    version, checksum, _flags, size, _total, blocks = struct.unpack_from("<iIIIIi", data, 0)
+    layout = model["layout"]
+    if version != 2 or size != 4 or checksum != model["checksum"] or blocks != len(layout):
+        return None
+    light = np.full((model["positions"].shape[0], 3), np.nan)
+    for block, (count, lit) in enumerate(layout):
+        _lod, vertices, offset = struct.unpack_from("<3I", data, 40 + block * 28)
+        if vertices != count or offset + count * 4 > len(data):
+            return None
+        if lit is None or not count:
+            continue
+        raw = np.frombuffer(data, dtype=np.uint8, count=count * 4, offset=offset).reshape(-1, 4)
+        light[lit] = np.power(raw[:, [2, 1, 0]].astype(np.float64) * (2.0 / 255.0), 2.2)
+    missing = np.isnan(light[:, 0])
+    if missing.all():
+        return None
+    light[missing] = light[~missing].mean(axis=0)
+    return light
