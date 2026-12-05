@@ -119,12 +119,13 @@ describe("the pre-commit hook in a merge", () => {
 		git(["add", "content"]);
 
 		const hook = await collectPageDates(repo, true);
-		expect(Date.parse(hook["content/docs/a.mdx"] ?? "")).toBe(
-			Date.parse("2026-11-03T00:00:00Z")
+		const parsed = Object.fromEntries(
+			Object.entries(hook).map(([page, date]) => [page, Date.parse(date)])
 		);
-		expect(Date.parse(hook["content/docs/b.mdx"] ?? "")).toBe(
-			Date.parse("2026-11-02T00:00:00Z")
-		);
+		expect(parsed).toMatchObject({
+			"content/docs/a.mdx": Date.parse("2026-11-03T00:00:00Z"),
+			"content/docs/b.mdx": Date.parse("2026-11-02T00:00:00Z"),
+		});
 		git(["commit", "-qm", "merge side"]);
 		expect(staleEntries(await collectPageDates(repo), hook)).toEqual([]);
 	});

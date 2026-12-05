@@ -7,7 +7,7 @@ const execFileAsync = promisify(execFile);
 const GIT_TIMEOUT_MS = 10_000;
 const PAGES_DIR = "content/docs";
 const PAGE_FILE = /\.mdx?$/;
-const OBJECT_ID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
+const OBJECT_ID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 
 /**
  * Committed page dates, keyed by the page path relative to apps/fumadocs
