@@ -1,9 +1,11 @@
 "use client";
 
 // The end screen of a run, in the manner of TF2's Mann vs. Machine loot
-// screen: the squad's shared objectives are stamped one by one, the
-// completion bonus is paid, then every merc's crates open in turn, with the
-// reader last. It plays once by itself; "Show all" skips to the end.
+// screen: the squad stands on the run's own map, live in 3D as in the lobby,
+// then the squad's shared objectives are stamped one by one, the completion
+// bonus is paid, and every merc's crates burst in turn on the Mann Up loot
+// panel (run-debrief-mannup.tsx), with the reader last.
+// It plays once by itself; "Show all" skips to the end.
 
 import type { RunDebrief, RunSession } from "@renown/game-data";
 import { debriefBonusRolls, findMapById } from "@renown/game-data";
@@ -11,16 +13,25 @@ import Image from "next/image";
 import { useMemo } from "react";
 
 import { DebriefTaunts, useVictoryTaunt } from "../lobby/debrief-taunts";
+import { MapBackdrop } from "../lobby/map-backdrop";
 import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { debriefLineup } from "../squad/lineup-data";
 import { SquadLineup } from "../squad/squad-lineup";
 import { runSharePath, runShareText } from "./match-result";
+import { DebriefHeads } from "./run-debrief-heads";
 import { DIFFICULTY_NAMES, missionName } from "./run-debrief-looks";
-import { MercRow } from "./run-debrief-merc-row";
+import { MannUpLoot } from "./run-debrief-mannup";
 import { useDebriefReveal } from "./run-debrief-reveal";
 import { DebriefBonus, YourTake } from "./run-debrief-sections";
 import { formatDuration, Stars } from "./shared";
+
+function verdictOf(expedition: boolean, won: boolean): string {
+	if (expedition) {
+		return "Expedition complete";
+	}
+	return won ? "Mission complete" : "Mission failed";
+}
 
 export function RunDebriefView({
 	debrief,
@@ -31,14 +42,16 @@ export function RunDebriefView({
 }) {
 	const { done, isShown, latest, order, showAll } = useDebriefReveal(debrief);
 
-	const won = run.completed;
+	// An Expedition cannot be lost: however it ends, it is complete and the
+	// squad takes its loot. Only a mission can fail.
+	const expedition = run.mode === "expedition";
+	const won = expedition || run.completed;
 	const mapLabel = findMapById(run.mapId)?.label ?? run.mapId;
 	const difficulty = debrief.difficulty
 		? DIFFICULTY_NAMES[debrief.difficulty]
 		: null;
 	const rolls = debriefBonusRolls(debrief);
 	const reader = order.find((merc) => merc.you) ?? null;
-	const lootSlots = Math.max(4, ...order.map((merc) => merc.drops.length));
 	// The squad on stage in their class models, before the loot.
 	const lineup = useMemo(() => debriefLineup(debrief), [debrief]);
 	// You can taunt here as in the lobby, and on a win your merc plays its
@@ -54,61 +67,65 @@ export function RunDebriefView({
 	return (
 		<section
 			aria-label="Mission debrief"
-			className="rn-paper db"
+			className="db"
 			data-done={done}
 			data-result={won ? "won" : "lost"}
 			data-testid="run-debrief"
 		>
-			<header className="db-head">
-				<div className="db-head__shot">
-					<div className="db-head__photo">
-						<Image
-							alt=""
-							fill
-							priority
-							sizes="(max-width: 640px) 100vw, 360px"
-							src={mapHeroImage(run.mapId)}
-						/>
-					</div>
+			{/* The first screen, as the lobby: the run's map, live in 3D, from
+			    edge to edge, and the squad standing on its ground. The map's
+			    photograph stays when there is no 3D map (MapBackdrop). */}
+			<div className="db-scene">
+				<div aria-hidden="true" className="db-scene__map">
+					<Image
+						alt=""
+						fill
+						priority
+						sizes="100vw"
+						src={mapHeroImage(run.mapId)}
+					/>
+					<MapBackdrop mapId={run.mapId} missionId={run.id} />
+				</div>
+				<header className="rn-paper db-head">
 					<span className="rn-stamp db-verdict">
-						{won ? "Mission complete" : "Mission failed"}
+						{verdictOf(expedition, won)}
 					</span>
-				</div>
-				<div className="db-head__text">
-					<p className="rn-eyebrow">
-						{run.mode === "expedition" ? "Expedition" : "Mission"}
-					</p>
-					<h1>{title}</h1>
-					<p className="db-head__meta">
-						{difficulty ? (
-							<span className="db-diff" data-difficulty={debrief.difficulty}>
-								{difficulty}
-							</span>
+					<div className="db-head__text">
+						<p className="rn-eyebrow">
+							{expedition ? "Expedition" : "Mission"}
+						</p>
+						<h1>{title}</h1>
+						<p className="db-head__meta">
+							{difficulty ? (
+								<span className="db-diff" data-difficulty={debrief.difficulty}>
+									{difficulty}
+								</span>
+							) : null}
+							<span>{mapLabel}</span>
+							<span>{formatDuration(run.durationSeconds)}</span>
+							<span>Wave {run.wave}</span>
+						</p>
+						<div className="db-head__stars">
+							<Stars stars={run.stars} />
+							<b>{run.stars} of 5 stars</b>
+						</div>
+						{sharePath ? (
+							<ShareBar
+								className="sh-spot--sheet"
+								compact
+								path={sharePath}
+								text={runShareText(
+									run,
+									difficulty && title !== mapLabel
+										? `${title} (${difficulty})`
+										: title,
+									findMapById(run.mapId) ? mapLabel : null
+								)}
+								title={`${title} on Renown`}
+							/>
 						) : null}
-						<span>{mapLabel}</span>
-						<span>{formatDuration(run.durationSeconds)}</span>
-						<span>Wave {run.wave}</span>
-					</p>
-					<div className="db-head__stars">
-						<Stars stars={run.stars} />
-						<b>{run.stars} of 5 stars</b>
 					</div>
-					{sharePath ? (
-						<ShareBar
-							className="sh-spot--sheet"
-							compact
-							path={sharePath}
-							text={runShareText(
-								run,
-								difficulty && title !== mapLabel
-									? `${title} (${difficulty})`
-									: title,
-								findMapById(run.mapId) ? mapLabel : null
-							)}
-							title={`${title} on Renown`}
-						/>
-					) : null}
-				</div>
+				</header>
 				{done ? null : (
 					<button
 						className="rn-btn rn-btn--sm db-skip"
@@ -119,55 +136,51 @@ export function RunDebriefView({
 						Show all
 					</button>
 				)}
-			</header>
 
-			<SquadLineup
-				caption="The squad"
-				celebrate={won}
-				label="The squad that played this run"
-				mercs={lineup}
-				variant="debrief"
-				victory={victory}
-			/>
-			{myKey ? <DebriefTaunts classId={myClass} mercKey={myKey} /> : null}
+				<SquadLineup
+					celebrate={won}
+					label="The squad that played this run"
+					mercs={lineup}
+					variant="debrief"
+					victory={victory}
+				/>
+				{myKey ? <DebriefTaunts classId={myClass} mercKey={myKey} /> : null}
+			</div>
 
-			<DebriefBonus
-				debrief={debrief}
-				difficulty={difficulty}
-				isShown={isShown}
-			/>
-
-			<section aria-labelledby="db-squad" className="db-squad">
-				<div className="db-title">
-					<h2 id="db-squad">Squad loot</h2>
-					{rolls > 0 ? (
-						<p>
-							{rolls} bonus {rolls === 1 ? "roll" : "rolls"} from objectives
-						</p>
-					) : null}
-				</div>
-				<ol className="db-rows">
-					{order.map((merc, mercIndex) => (
-						<MercRow
-							debrief={debrief}
-							isShown={isShown}
-							key={merc.playerId}
-							latest={latest}
-							merc={merc}
-							mercIndex={mercIndex}
-							slots={lootSlots}
-						/>
-					))}
-				</ol>
-			</section>
-
-			{reader ? (
-				<YourTake
+			{/* Under the first screen, the report on paper: objectives, the
+			    bonus, every merc's crates, heads and your take. */}
+			<div className="rn-paper db-sheet">
+				<DebriefBonus
 					debrief={debrief}
+					difficulty={difficulty}
+					isShown={isShown}
+				/>
+
+				<MannUpLoot
+					done={done}
+					expedition={expedition}
+					isShown={isShown}
+					latest={latest}
+					order={order}
+					pass={debrief.pass}
+					rolls={rolls}
+				/>
+
+				<DebriefHeads
 					reader={reader}
 					shown={isShown({ kind: "you" })}
+					squad={order}
 				/>
-			) : null}
+
+				{reader ? (
+					<YourTake
+						debrief={debrief}
+						reader={reader}
+						run={run}
+						shown={isShown({ kind: "you" })}
+					/>
+				) : null}
+			</div>
 		</section>
 	);
 }

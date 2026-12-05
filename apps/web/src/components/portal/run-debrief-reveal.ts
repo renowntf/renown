@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { SoundId } from "../sound";
 import { playSound } from "../sound";
-import { lookOf } from "./run-debrief-looks";
+import { lootHold, lootOrder } from "./run-debrief-looks";
 
 export type Step =
 	| { kind: "goal"; goal: number }
@@ -33,14 +33,17 @@ function holdOf(
 		case "completion":
 			return 1000;
 		case "merc":
-			return 260;
+			// The tab changes and the ticket tears before the first crate.
+			return 700;
 		case "drop": {
-			// The crate rattles, pops, and the item rises: a rare one longer.
+			// As the Mann Up loot screen: a common crate smashes at once, a
+			// rare one burns its fuse, an ultra rare one plays it all out.
 			const drop = order[step.merc]?.drops[step.drop];
-			return drop && lookOf(drop).rare ? 1150 : 560;
+			return drop ? lootHold(drop) : 450;
 		}
 		case "total":
-			return order[step.merc]?.you ? 900 : 380;
+			// The game rests on a merc's last item before the next tab.
+			return order[step.merc]?.you ? 2400 : 1600;
 		default:
 			return debrief.goals.length > 0 ? 300 : 0;
 	}
@@ -84,9 +87,11 @@ function buildSteps(
 	}
 	order.forEach((merc, index) => {
 		steps.push({ kind: "merc", merc: index });
-		merc.drops.forEach((_, drop) => {
+		// In the order the loot panel lays them out: run loot, then the squad
+		// surplus, then the completion bonus.
+		for (const drop of lootOrder(merc.drops)) {
 			steps.push({ drop, kind: "drop", merc: index });
-		});
+		}
 		steps.push({ kind: "total", merc: index });
 	});
 	steps.push({ kind: "you" });
