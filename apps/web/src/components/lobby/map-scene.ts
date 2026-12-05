@@ -327,11 +327,20 @@ function solidsOf(THREE: typeof Three, root: Three.Object3D): Three.Object3D[] {
 	return solids;
 }
 
+interface Floor {
+	/** Whether it is the map's own ground (a lit world surface), not a prop:
+	 * a hatch, a control point's base, a crate or a rock. */
+	ground: boolean;
+	point: Three.Vector3;
+	/** How upright the surface is: 1 is level, 0 a wall. */
+	upright: number;
+}
+
 interface Rays {
 	/** How far a ray goes before it hits something, up to far. */
 	clear: (from: Three.Vector3, direction: Three.Vector3, far: number) => number;
-	/** The floor under a point (a face that faces up), or null. */
-	floorUnder: (point: Three.Vector3, far?: number) => Three.Vector3 | null;
+	/** What is under a point, or null for nothing within far. */
+	floorUnder: (point: Three.Vector3, far?: number) => Floor | null;
 	/** What a ray hits first, or null. */
 	hit: (
 		from: Three.Vector3,
@@ -340,7 +349,43 @@ interface Rays {
 	) => Three.Intersection | null;
 }
 
-function raysOf(THREE: typeof Three, solids: Three.Object3D[]): Rays {
+/** The baked light at a point of the lightmap atlas, 0 (none) to 1 (the
+ * most it holds). The atlas is read back once, on the first question. */
+function lightReader(light: Three.Texture): (uv: Three.Vector2) => number {
+	let data: Uint8ClampedArray | null = null;
+	let width = 0;
+	let height = 0;
+	return (uv) => {
+		if (!data) {
+			const image = light.image as HTMLImageElement | ImageBitmap;
+			({ height, width } = image);
+			const canvas = document.createElement("canvas");
+			canvas.width = width;
+			canvas.height = height;
+			const context = canvas.getContext("2d", { willReadFrequently: true });
+			if (!(context && width && height)) {
+				return 1;
+			}
+			context.drawImage(image, 0, 0);
+			({ data } = context.getImageData(0, 0, width, height));
+		}
+		const x = Math.min(width - 1, Math.max(0, Math.floor(uv.x * width)));
+		const y = Math.min(height - 1, Math.max(0, Math.floor(uv.y * height)));
+		const at = (y * width + x) * 4;
+		return Math.max(data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0) / 255;
+	};
+}
+
+/** The least baked light a floor needs to be stood on: below it the map's
+ * compiler never lit it (a floor sealed under another, out of play), and it
+ * draws black. */
+const LEAST_FLOOR_LIGHT = 0.04;
+
+function raysOf(
+	THREE: typeof Three,
+	solids: Three.Object3D[],
+	lightAt: (uv: Three.Vector2) => number
+): Rays {
 	const ray = new THREE.Raycaster();
 	const down = new THREE.Vector3(0, -1, 0);
 	const normal = new THREE.Vector3();
@@ -349,47 +394,121 @@ function raysOf(THREE: typeof Three, solids: Three.Object3D[]): Rays {
 		ray.far = far;
 		return ray.intersectObjects(solids, false)[0] ?? null;
 	};
+	const floorOf = (point: Three.Vector3, far: number): Floor | null => {
+		const found = hit(point, down, far);
+		if (!found?.face) {
+			return null;
+		}
+		normal.copy(found.face.normal).transformDirection(found.object.matrixWorld);
+		const material = (found.object as Three.Mesh)
+			.material as Three.MeshBasicMaterial;
+		return {
+			ground: Boolean(
+				material.lightMap &&
+					found.uv1 &&
+					lightAt(found.uv1) >= LEAST_FLOOR_LIGHT
+			),
+			point: found.point.clone(),
+			upright: Math.abs(normal.y),
+		};
+	};
+	// The same rays come up again for each level tried: each is cast once.
+	const kept = new Map<string, number>();
+	const floors = new Map<string, Floor | null>();
+	const keyOf = (point: Three.Vector3, far: number, direction = down) =>
+		`${point.x.toFixed(2)},${point.y.toFixed(2)},${point.z.toFixed(2)},${direction.x.toFixed(3)},${direction.y.toFixed(3)},${direction.z.toFixed(3)},${far}`;
 	return {
-		clear: (from, direction, far) => hit(from, direction, far)?.distance ?? far,
-		floorUnder: (point, far = 30) => {
-			const found = hit(point, down, far);
-			if (!found?.face) {
-				return null;
+		clear: (from, direction, far) => {
+			const key = keyOf(from, far, direction);
+			let distance = kept.get(key);
+			if (distance === undefined) {
+				distance = hit(from, direction, far)?.distance ?? far;
+				kept.set(key, distance);
 			}
-			normal
-				.copy(found.face.normal)
-				.transformDirection(found.object.matrixWorld);
-			return Math.abs(normal.y) > 0.75 ? found.point.clone() : null;
+			return distance;
+		},
+		floorUnder: (point, far = 30) => {
+			const key = keyOf(point, far);
+			if (!floors.has(key)) {
+				floors.set(key, floorOf(point, far));
+			}
+			return floors.get(key) ?? null;
 		},
 		hit,
 	};
 }
 
-/** Where the squad stands at the end of a shot's look: the floor where it
- * looks, or just short of the wall it looks at. Null with no floor there,
- * or too low a roof for the camera. */
-function groundOf(
+/** How level the squad's floor must be, strictest first: the first level
+ * any spot of a map passes is used. Up to `misses` floor checks may fail;
+ * the rest must be the map's own ground (no hatch, crate or rock), at most
+ * `rise` above or below the squad's feet and at least `upright` level, with
+ * `side` clear to each side at chest height (a rock or wall beside the
+ * squad crowds it), and at most `blocked` of the camera's views to the
+ * squad cut by something in front of it (a cart, a railing). */
+const LEVELS = [
+	{ blocked: 0, misses: 0, rise: 0.05, side: 2.4, upright: 0.98 },
+	{ blocked: 0, misses: 1, rise: 0.12, side: 1.8, upright: 0.94 },
+	{ blocked: 1, misses: 3, rise: 0.25, side: 1, upright: 0.85 },
+	// Last: as the lobby picked before levels, so a map always has a spot.
+	{ blocked: 1, misses: 7, rise: 0.35, side: 0, upright: 0.75 },
+] as const;
+type Level = (typeof LEVELS)[number];
+
+/** Where along a shot's look the squad may stand: just short of what the
+ * shot looks at, and two places on the way there. */
+const ALONG_LOOK = [1, 0.72, 0.5] as const;
+/** How far to each side of a shot's look more places are tried, when none
+ * on the look itself is level enough. */
+const ASIDE = [3, -3] as const;
+
+interface Start {
+	ceiling: number;
+	ground: Three.Vector3;
+	look: Three.Vector3;
+}
+
+/** The places on the map's own level ground a shot looks over (or, with
+ * `aside`, that far beside its look), with the room over each. None where
+ * the roof is too low for the camera. */
+function groundsOf(
 	THREE: typeof Three,
 	rays: Rays,
-	shot: Shot
-): { ceiling: number; ground: Three.Vector3; look: Three.Vector3 } | null {
+	shot: Shot,
+	aside = 0
+): Start[] {
 	const up = new THREE.Vector3(0, 1, 0);
 	const from = new THREE.Vector3(...shot.position);
 	const look = new THREE.Vector3(...shot.target).sub(from).normalize();
+	const beside = new THREE.Vector3(look.z, 0, -look.x).normalize();
 	const hit = rays.hit(from, look, 80);
 	if (!hit) {
-		return null;
+		return [];
 	}
-	const probe = hit.point
-		.clone()
-		.addScaledVector(look, -0.8)
-		.addScaledVector(up, 0.3);
-	const ground = rays.floorUnder(probe);
-	if (!ground) {
-		return null;
+	const starts: Start[] = [];
+	for (const share of ALONG_LOOK) {
+		const along = hit.distance * share - 0.8;
+		if (along < 3) {
+			continue;
+		}
+		const probe = from
+			.clone()
+			.addScaledVector(look, along)
+			.addScaledVector(beside, aside)
+			.addScaledVector(up, 0.3);
+		const floor = rays.floorUnder(probe);
+		if (!floor?.ground || floor.upright < 0.94) {
+			continue;
+		}
+		const ceiling = rays.clear(
+			floor.point.clone().addScaledVector(up, 0.05),
+			up,
+			12
+		);
+		if (ceiling >= 2.4) {
+			starts.push({ ceiling, ground: floor.point, look });
+		}
 	}
-	const ceiling = rays.clear(ground.clone().addScaledVector(up, 0.05), up, 12);
-	return ceiling < 2.4 ? null : { ceiling, ground, look };
+	return starts;
 }
 
 /** How good a view is from behind a spot along a heading, or null when the
@@ -401,11 +520,32 @@ function judge(
 	ground: Three.Vector3,
 	ceiling: number,
 	heading: Three.Vector3,
-	yaw: number
+	yaw: number,
+	level: Level
 ): { room: number; score: number } | null {
 	const up = new THREE.Vector3(0, 1, 0);
 	const side = new THREE.Vector3().crossVectors(heading, up);
 	const chest = ground.clone().addScaledVector(up, 1);
+	const probe = new THREE.Vector3();
+	// The map's own level ground under every merc of a full squad, its
+	// ranks behind and the floor in front: anything else (a step, a slope, a
+	// hatch, a ledge) leaves some of them floating or sunk, since they all
+	// stand on one level.
+	let misses = 0;
+	for (const [across, along] of EVEN_PROBES) {
+		probe
+			.copy(ground)
+			.addScaledVector(side, across)
+			.addScaledVector(heading, along)
+			.addScaledVector(up, 0.6);
+		if (!onLevel(rays.floorUnder(probe, 1.5), ground, level)) {
+			misses += 1;
+			if (misses > level.misses) {
+				return null;
+			}
+		}
+	}
+	const even = EVEN_PROBES.length - misses;
 	// Room behind for the camera (a phone's small squad puts it farther
 	// back), and some to the sides for the squad.
 	const room = Math.min(
@@ -420,26 +560,12 @@ function judge(
 		return null;
 	}
 	const ahead = rays.clear(chest, heading, 40);
-	const wide =
-		Math.min(3, rays.clear(chest, side, 3)) +
-		Math.min(3, rays.clear(chest, side.clone().negate(), 3));
-	// Even floor under the squad's line and in front of it.
-	const probe = new THREE.Vector3();
-	let even = 0;
-	for (const [across, along] of EVEN_PROBES) {
-		probe
-			.copy(ground)
-			.addScaledVector(side, across)
-			.addScaledVector(heading, along)
-			.addScaledVector(up, 0.6);
-		const under = rays.floorUnder(probe, 1.5);
-		if (under && Math.abs(under.y - ground.y) < 0.25) {
-			even += 1;
-		}
-	}
-	if (even < 4) {
+	const left = rays.clear(chest, side.clone().negate(), 3);
+	const right = rays.clear(chest, side, 3);
+	if (Math.min(left, right) < level.side) {
 		return null;
 	}
+	const wide = left + right;
 	// Nothing (a desk, a bush, a railing) between the camera and the squad:
 	// rays from about where the camera stands to the squad's feet and chests.
 	const camera = ground
@@ -459,7 +585,7 @@ function judge(
 			blocked += 1;
 		}
 	}
-	if (blocked > 1) {
+	if (blocked > level.blocked) {
 		return null;
 	}
 	// Room just past the squad: a desk, barrier or railing right behind the
@@ -480,7 +606,7 @@ function judge(
 	const score =
 		Math.min(ahead, 30) +
 		Math.min(room, MAX_DISTANCE) +
-		3 * even +
+		2 * even +
 		wide +
 		Math.min(ceiling, 12) -
 		Math.abs(yaw) -
@@ -492,23 +618,46 @@ function judge(
 /** Where the view to the squad is checked: across its line, at the feet
  * and at the chest. */
 const SIGHT_PROBES: readonly (readonly [number, number])[] = [
-	[-1.5, 0.2],
+	[-2.2, 0.2],
+	[-1.1, 0.2],
 	[0, 0.2],
-	[1.5, 0.2],
+	[1.1, 0.2],
+	[2.2, 0.2],
 	[-1.5, 1],
 	[1.5, 1],
 ];
 
-/** Where the squad's floor is checked: across its line, past it and in
- * front of it toward the camera (a pit or drop there shows as a black hole
- * at their feet). */
+/** Whether a floor is the map's own ground, on the squad's level. */
+function onLevel(
+	floor: Floor | null,
+	ground: Three.Vector3,
+	level: Level
+): boolean {
+	return Boolean(
+		floor?.ground &&
+			floor.upright >= level.upright &&
+			Math.abs(floor.point.y - ground.y) <= level.rise
+	);
+}
+
+/** Where the squad's floor is checked, [across, along] from the middle
+ * merc's feet: across a full front rank of five, under the ranks behind,
+ * and in front toward the camera (a pit or drop there shows as a black
+ * hole at their feet). */
 const EVEN_PROBES: readonly (readonly [number, number])[] = [
-	[-1.2, 0],
-	[1.2, 0],
-	[0, 1.5],
-	[0, -1.5],
-	[-1.2, -1.2],
-	[1.2, -1.2],
+	[0, 0],
+	[-1.1, 0],
+	[1.1, 0],
+	[-2.2, 0],
+	[2.2, 0],
+	[-1.6, 1.2],
+	[0, 1.2],
+	[1.6, 1.2],
+	[-0.8, 2.3],
+	[0.8, 2.3],
+	[0, -1.3],
+	[-1.6, -1.1],
+	[1.6, -1.1],
 	[0, -2.6],
 ];
 
@@ -524,32 +673,26 @@ const BEHIND_PROBES: readonly (readonly [number, number])[] = [
 	[1.5, 1.1],
 ];
 
-/** The patch of open, flat floor the squad stands on, from the map's
- * spectator shots: where each shot looks it finds the floor, then tries a
- * few turns around the shot's heading (judge). It answers up to three
- * spots close to the best; the mission picks one. */
-async function findSpots(
+/** The spots among some places that pass a level, each place tried at a
+ * few turns around its shot's heading; null once the lobby moved on. */
+async function judgeAll(
 	THREE: typeof Three,
-	root: Three.Object3D,
-	shots: readonly Shot[],
+	rays: Rays,
+	starts: readonly Start[],
+	level: Level,
 	alive: () => boolean
-): Promise<Spot[]> {
-	const rays = raysOf(THREE, solidsOf(THREE, root));
+): Promise<(Spot & { score: number })[] | null> {
 	const found: (Spot & { score: number })[] = [];
-	for (const shot of shots.slice(0, 8)) {
-		const start = groundOf(THREE, rays, shot);
-		if (!start) {
-			continue;
-		}
+	for (const start of starts) {
 		const base = Math.atan2(start.look.x, start.look.z);
+		// A few thousand rays in all: a pause between places keeps each step
+		// short, so the lobby never stalls while the map loads.
+		// biome-ignore lint/performance/noAwaitInLoops: the pause is the point
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		if (!alive()) {
+			return null;
+		}
 		for (const yaw of YAWS) {
-			// A few thousand rays in all: a pause between turns keeps each
-			// step short, so the lobby never stalls while the map loads.
-			// biome-ignore lint/performance/noAwaitInLoops: the pause is the point
-			await new Promise((resolve) => setTimeout(resolve, 0));
-			if (!alive()) {
-				return [];
-			}
 			const heading = new THREE.Vector3(
 				Math.sin(base + yaw),
 				0,
@@ -561,7 +704,8 @@ async function findSpots(
 				start.ground,
 				start.ceiling,
 				heading,
-				yaw
+				yaw,
+				level
 			);
 			if (judged !== null) {
 				found.push({
@@ -572,6 +716,54 @@ async function findSpots(
 					score: judged.score,
 				});
 			}
+		}
+	}
+	return found;
+}
+
+/** The patch of open, flat floor the squad stands on, from the map's
+ * spectator shots: where each shot looks it finds the floor, then tries a
+ * few turns around the shot's heading (judge). It answers up to three
+ * spots close to the best; the mission picks one. */
+async function findSpots(
+	THREE: typeof Three,
+	root: Three.Object3D,
+	light: Three.Texture,
+	shots: readonly Shot[],
+	alive: () => boolean
+): Promise<Spot[]> {
+	const rays = raysOf(THREE, solidsOf(THREE, root), lightReader(light));
+	const shown = shots.slice(0, 8);
+	const starts = shown.flatMap((shot) => groundsOf(THREE, rays, shot));
+	let besides: Start[] | null = null;
+	const found: (Spot & { score: number })[] = [];
+	// The strictest level any place passes: first the places each shot looks
+	// at, then places beside them.
+	for (const level of LEVELS) {
+		for (const round of [0, 1]) {
+			if (round === 1) {
+				besides ??= shown.flatMap((shot) =>
+					ASIDE.flatMap((aside) => groundsOf(THREE, rays, shot, aside))
+				);
+			}
+			// biome-ignore lint/performance/noAwaitInLoops: one level at a time
+			const more = await judgeAll(
+				THREE,
+				rays,
+				round === 0 ? starts : (besides ?? []),
+				level,
+				alive
+			);
+			if (more === null) {
+				return [];
+			}
+			found.push(...more);
+			if (found.length > 0) {
+				break;
+			}
+		}
+		if (found.length > 0) {
+			break;
 		}
 	}
 	found.sort((a, b) => b.score - a.score);
@@ -591,11 +783,12 @@ async function findSpots(
 async function spotsOf(
 	THREE: typeof Three,
 	root: Three.Object3D,
+	light: Three.Texture,
 	shots: readonly Shot[],
 	url: string,
 	alive: () => boolean
 ): Promise<Spot[]> {
-	const key = `renown:map-spots:v4:${url}`;
+	const key = `renown:map-spots:v5:${url}`;
 	try {
 		const kept = JSON.parse(localStorage.getItem(key) ?? "null") as
 			| { ceiling: number; ground: number[]; heading: number[]; room: number }[]
@@ -611,7 +804,7 @@ async function spotsOf(
 	} catch {
 		// No storage or an old entry: work it out again.
 	}
-	const spots = await findSpots(THREE, root, shots, alive);
+	const spots = await findSpots(THREE, root, light, shots, alive);
 	if (alive()) {
 		try {
 			localStorage.setItem(
@@ -796,7 +989,14 @@ export async function startMapScene(
 	removers.push(() => {
 		disposed = true;
 	});
-	const spots = await spotsOf(THREE, root, shots, options.url, () => !disposed);
+	const spots = await spotsOf(
+		THREE,
+		root,
+		light,
+		shots,
+		options.url,
+		() => !disposed
+	);
 	if (disposed) {
 		return { dispose };
 	}

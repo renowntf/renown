@@ -13,7 +13,12 @@ from srctools.vmt import Material
 from srctools.vtf import VTF
 
 # Shaders whose surfaces are not drawn in the backdrop.
-SKIP_SHADERS = {"water", "refract", "sprite", "spritecard", "subrect", "eyerefract", "teeth"}
+SKIP_SHADERS = {"refract", "sprite", "spritecard", "subrect", "eyerefract", "teeth"}
+# Water is drawn as a flat sheet of its fog colour: without it a pool or a
+# river shows its dark bottom, and the lobby could stand the squad in it.
+WATER_SHADERS = {"water"}
+WATER_ALPHA = 225
+WATER_COLOR = (52, 70, 64)
 SKIP_PREFIXES = ("tools/", "dev/dev_blendmeasure")
 
 
@@ -124,10 +129,29 @@ class Library:
         result = None
         if not name.startswith(SKIP_PREFIXES):
             material = self._read_material(name)
-            if material is not None and material.shader.lower() not in SKIP_SHADERS:
+            if material is not None and material.shader.lower() in WATER_SHADERS:
+                result = self._water(name, material)
+            elif material is not None and material.shader.lower() not in SKIP_SHADERS:
                 result = self._web(name, material)
         self.materials[name] = result
         return result
+
+    def _water(self, name: str, material: Material) -> WebMaterial:
+        """A water surface: its fog colour, mostly opaque, unlit (the game
+        draws water with its own reflections, not the map's baked light)."""
+        color = WATER_COLOR
+        fog = material.get("$fogcolor", "")
+        numbers = [x for x in fog.strip("[]{} ").split()[:3]]
+        try:
+            values = [float(x) for x in numbers]
+            if len(values) == 3:
+                scale = 1.0 if "{" in fog or max(values) > 1.0 else 255.0
+                color = tuple(int(min(255, max(0, v * scale))) for v in values)
+        except ValueError:
+            pass
+        out = io.BytesIO()
+        Image.new("RGBA", (4, 4), (*color, WATER_ALPHA)).save(out, "PNG")
+        return WebMaterial(name, out.getvalue(), "image/png", "BLEND", unlit=True)
 
     def _web(self, name: str, material: Material) -> WebMaterial | None:
         if material.get("$nodraw", "0") == "1":
