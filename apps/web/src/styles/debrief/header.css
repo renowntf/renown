@@ -1,8 +1,14 @@
 /* The whole end screen: the first screen on the map (scene.css), then the
  * report on paper under it. */
-.db {
+/* The dark wells of the report, also for a report sheet on its own (the
+ * run report page's Head count sits in a .db-sheet outside .db). */
+.db,
+.db-sheet {
 	--db-well: #231d19;
 	--db-well-deep: #15110e;
+}
+
+.db {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 26px;
