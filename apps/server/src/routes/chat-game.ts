@@ -8,11 +8,10 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
-import { chatGameLine, holdChatPoll } from "../chat/chat-game";
+import { chatGameLine, chatServerPlace, holdChatPoll } from "../chat/chat-game";
 import { CHAT_UNAVAILABLE, chatBadgeRules } from "../chat/chat-merc";
 import { postChatLine } from "../chat/chat-post";
 import { chatStartId } from "../chat/chat-store";
-import type { StoredServerHeartbeat } from "../domain";
 import type { ApiError } from "../errors";
 import {
 	type AppEnv,
@@ -84,10 +83,7 @@ export function registerChatGameRoutes(app: Hono<AppEnv>): void {
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const result = yield* database
 					.run(async (db) => {
-						// The server's name and map as its heartbeat stored them.
-						const server = await db
-							.collection<StoredServerHeartbeat>("renown_server_heartbeats")
-							.findOne({ serverId }, { projection: { label: 1, map: 1 } });
+						const place = await chatServerPlace(db, serverId);
 						return await postChatLine(
 							db,
 							{
@@ -99,10 +95,9 @@ export function registerChatGameRoutes(app: Hono<AppEnv>): void {
 								},
 								role: null,
 								source: {
+									...place,
 									classId: sent.classId ?? null,
 									kind: "server",
-									label: chatName(server?.label ?? "", serverId),
-									map: typeof server?.map === "string" ? server.map : "",
 									serverId,
 								},
 							},

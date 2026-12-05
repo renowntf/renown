@@ -1,7 +1,14 @@
-import { CHAT_EVENTS, type ChatLine, chatSourceTag } from "@renown/game-data";
+import {
+	CHAT_EVENTS,
+	type ChatLine,
+	chatName,
+	chatSourceTag,
+} from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import type { StoredServerHeartbeat } from "../domain";
 import { eventBus } from "../events";
+import { readServerAccess } from "../server-access-store";
 import { readChatAfter } from "./chat-store";
 
 // The game servers' side of the global chat (routes/chat-game.ts): a line
@@ -41,6 +48,33 @@ const held = new Map<string, () => void>();
 /** How many requests are held now (tests). */
 export function heldChatPolls(): number {
 	return held.size;
+}
+
+/** What a line from a private server shows in place of its name. */
+const PRIVATE_SERVER = "Private server";
+
+/**
+ * The name and map a line from a game server shows: as its heartbeat stored
+ * them, or nothing of either for a private server, which the site leaves
+ * out of every list (server-access-store.ts).
+ */
+export async function chatServerPlace(
+	db: Db,
+	serverId: string
+): Promise<{ label: string; map: string }> {
+	const [server, access] = await Promise.all([
+		db
+			.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+			.findOne({ serverId }, { projection: { label: 1, map: 1 } }),
+		readServerAccess(db, serverId),
+	]);
+	if (access.private) {
+		return { label: PRIVATE_SERVER, map: "" };
+	}
+	return {
+		label: chatName(server?.label ?? "", serverId),
+		map: typeof server?.map === "string" ? server.map : "",
+	};
 }
 
 /** In-game chat has no line breaks: they become spaces. */

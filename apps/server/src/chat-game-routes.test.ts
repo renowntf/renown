@@ -164,6 +164,53 @@ describe("Chat game bridge: a line from a game", () => {
 		expect((await history()).lines).toHaveLength(1);
 	});
 
+	test("a private server is not named: not by a line from it, not by a badge", async () => {
+		// The site leaves a private server out of every list (server-access-store.ts).
+		await heartbeat({ players: 2 });
+		database.seed("renown_server_access", [
+			{ _id: SERVER, allow: [ada.steamId, ben.steamId], private: true },
+		]);
+		database.seed("renown_live_matches", [
+			{
+				_id: SERVER,
+				label: "Example Missions 01",
+				players: [],
+				steamIds: [ada.steamId],
+				syncedAt: new Date(START),
+			},
+		]);
+		const fromGame = await gameSay("gg from a private server");
+		expect(fromGame.response.status).toBe(201);
+		expect(fromGame.data.line).toMatchObject({ source: "Private server" });
+		// Ada plays there and writes on the site.
+		signIn(ada);
+		const fromSite = await said("back in a moment");
+		expect(fromSite.badges?.inGame).toBeNull();
+		const sent = JSON.stringify((await history()).lines);
+		expect(sent).not.toContain("Example Missions 01");
+		expect(sent).not.toContain("mvm_decoy");
+
+		// On a public server both are shown.
+		database.seed("renown_server_access", []);
+		advance(61_000);
+		const open = await gameSay("gg from a public server");
+		expect(open.data.line).toMatchObject({ source: "Example Missions 01" });
+		database.seed("renown_live_matches", [
+			{
+				_id: SERVER,
+				label: "Example Missions 01",
+				players: [],
+				steamIds: [ada.steamId],
+				syncedAt: new Date(START + 61_000),
+			},
+		]);
+		const shown = await said("and I am back");
+		expect(shown.badges?.inGame).toEqual({
+			label: "Example Missions 01",
+			serverId: SERVER,
+		});
+	});
+
 	test("the text takes the same cleaning, length and word filter as on the site", async () => {
 		const clean = await gameSay(
 			"\u0007FF0000{gold}you r3tard <b>bold</b>\nsecond row"

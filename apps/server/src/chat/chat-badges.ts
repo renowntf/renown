@@ -15,6 +15,7 @@ import { nonNegativeNumber } from "../domain";
 import { readPlayerClasses } from "../player-class";
 import { latestServerProgress } from "../progress-reads";
 import { findLiveMatchOf } from "../routes/live";
+import { readServerAccess } from "../server-access-store";
 
 // What a merc shows next to their name in chat (game-data ChatBadges),
 // worked out from their own records when they post and stored with the
@@ -44,16 +45,33 @@ async function soft<T>(read: Promise<T>): Promise<T | null> {
 	}
 }
 
+/**
+ * The server a merc plays on now, for the "in game" badge. A private server
+ * is left out, as it is from every list of the site, and so is one whose
+ * access could not be read.
+ */
+async function readInGame(
+	db: Db,
+	steamId: string,
+	now: number
+): Promise<Records["inGame"]> {
+	const match = await findLiveMatchOf(db, steamId, now);
+	if (!match || (await readServerAccess(db, match._id)).private) {
+		return null;
+	}
+	return { label: match.label, serverId: match._id };
+}
+
 async function readRecords(
 	db: Db,
 	steamId: string,
 	context: BadgeRules,
 	now: number
 ): Promise<Records> {
-	const [classes, collector, match, progress, looks] = await Promise.all([
+	const [classes, collector, inGame, progress, looks] = await Promise.all([
 		soft(readPlayerClasses(db, [steamId])),
 		soft(readCollectorStanding(db, steamId, context.rules, context.values)),
-		soft(findLiveMatchOf(db, steamId, now)),
+		soft(readInGame(db, steamId, now)),
 		soft(latestServerProgress(db, steamId)),
 		soft(readLooks(db, [steamId])),
 	]);
@@ -61,7 +79,7 @@ async function readRecords(
 	return {
 		classId: classes?.get(steamId) ?? null,
 		collectorLevel: collector && collector.level >= 1 ? collector.level : null,
-		inGame: match ? { label: match.label, serverId: match._id } : null,
+		inGame,
 		level: progress
 			? getCasualProgression(nonNegativeNumber(progress.xp?.career)).level
 			: null,
