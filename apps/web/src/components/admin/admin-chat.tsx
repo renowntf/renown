@@ -46,10 +46,7 @@ export function AdminChat() {
 	}, [load]);
 
 	/** Runs an admin action, then shows the view as it is after it. */
-	async function run(
-		action: () => Promise<ChatResult<unknown>>,
-		done: string
-	) {
+	async function run(action: () => Promise<ChatResult<unknown>>, done: string) {
 		const answer = await action();
 		if (!answer.ok) {
 			setMessage(answer.error);
@@ -75,7 +72,10 @@ export function AdminChat() {
 	}
 
 	return (
-		<section className="rn-panel admin-section admin-chat" data-testid="admin-chat">
+		<section
+			className="rn-panel admin-section admin-chat"
+			data-testid="admin-chat"
+		>
 			<div className="admin-section__heading">
 				<div>
 					<p className="rn-eyebrow">Global chat</p>
@@ -103,7 +103,13 @@ export function AdminChat() {
 						onDone={(next) => {
 							setView(next);
 							setNow(Date.now());
-							setMessage(`${muting.name} can no longer write in chat.`);
+							// The name the API found for a Steam ID typed in by hand.
+							const muted = next.mutes.find(
+								(row) => row.steamId === muting.steamId
+							);
+							setMessage(
+								`${muted?.name ?? muting.name} can no longer write in chat.`
+							);
 							setMuting(null);
 							setSteamId("");
 						}}

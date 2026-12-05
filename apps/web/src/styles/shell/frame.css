@@ -1,6 +1,12 @@
-.rn-frame {
+/* The frame's side gutter and the height of its status strip. On the root,
+ * so what stands outside the frame (the toasts' region) can keep clear of
+ * them too (chat/notices.css). */
+:root {
 	--rn-frame-gutter: clamp(14px, 2vw, 28px);
 	--rn-strip: 34px;
+}
+
+.rn-frame {
 	position: relative;
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr) auto;

@@ -1,0 +1,42 @@
+/* ---------- Notices next to the chat ---------- */
+
+/* Notice cards (notifications.css: a match that is ready, a party invite)
+ * and toasts stand in the lower right corner, where the chat is. A notice
+ * is never lost behind the chat, and the chat is not covered by one that
+ * stays:
+ *   - while the panel is open the notices are drawn over it, on a phone
+ *     too, where the panel is the whole screen;
+ *   - on a wide screen they stand above the status strip, clear of the live
+ *     counts and the Chat button;
+ *   - where there is room, they stand left of the open panel, clear of the
+ *     composer. */
+
+/* The cards live in the stage's notices box: over the panel while it is
+ * open, and still under the loading screen. */
+.rn-frame:has(.ch-panel) .rn-stage__notices {
+	z-index: 46;
+}
+
+@media (max-width: 760px) {
+	.rn-frame:has(.ch-panel) .rn-stage__notices {
+		z-index: 81;
+	}
+}
+
+@media (min-width: 761px) {
+	.rn-frame:has(.ch-dock) .nt-stack {
+		bottom: max(calc(var(--rn-strip) + 10px), calc(var(--nt-lift, 0px) + 10px));
+	}
+
+	body:has(.ch-dock) [data-sonner-toaster][data-y-position="bottom"] {
+		bottom: calc(var(--rn-strip) + 10px);
+	}
+}
+
+/* Room for a notice (390px) left of the panel. */
+@media (min-width: 900px) {
+	.rn-frame:has(.ch-panel) .nt-stack,
+	body:has(.ch-panel) [data-sonner-toaster][data-x-position="right"] {
+		right: calc(var(--rn-frame-gutter) + var(--ch-panel-width) + 12px);
+	}
+}

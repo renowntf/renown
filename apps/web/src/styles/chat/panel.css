@@ -1,5 +1,10 @@
 /* ---------- The panel ---------- */
 
+/* On the root: the notices beside the panel need its width (notices.css). */
+:root {
+	--ch-panel-width: min(420px, calc(100vw - 24px));
+}
+
 .ch-panel {
 	position: absolute;
 	right: var(--rn-frame-gutter);
@@ -7,7 +12,7 @@
 	z-index: 45;
 	display: flex;
 	flex-direction: column;
-	width: min(420px, calc(100vw - 24px));
+	width: var(--ch-panel-width);
 	height: min(640px, calc(100dvh - var(--rn-strip) - 96px));
 	color: var(--rn-cream);
 	background: var(--rn-stripes), var(--rn-fill-timber);

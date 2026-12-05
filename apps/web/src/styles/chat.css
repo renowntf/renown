@@ -9,6 +9,7 @@
 @import "./chat/panel.css";
 @import "./chat/lines.css";
 @import "./chat/compose.css";
+@import "./chat/notices.css";
 
 /* A small control of the chat: tan, as the site's buttons are. */
 .ch-btn {
