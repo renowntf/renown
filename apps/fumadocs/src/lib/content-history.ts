@@ -1,10 +1,13 @@
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 const GIT_TIMEOUT_MS = 10_000;
+const PAGES_DIR = "content/docs";
+const PAGE_FILE = /\.mdx?$/;
+const OBJECT_ID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 
 /**
  * Committed page dates, keyed by the page path relative to apps/fumadocs
@@ -14,14 +17,102 @@ const GIT_TIMEOUT_MS = 10_000;
  */
 export const MANIFEST_FILE = "content-timestamps.json";
 
-/** The last commit date (author date, ISO 8601) of one file, or "" when Git has none. */
-export async function gitDate(cwd: string, relativePath: string) {
+/**
+ * The last commit date (author date, ISO 8601) of one file in the history of
+ * `rev`, or "" when Git has none.
+ */
+export async function gitDate(cwd: string, relativePath: string, rev = "HEAD") {
 	const { stdout } = await execFileAsync(
 		"git",
-		["log", "-1", "--format=%aI", "--", relativePath],
+		["log", "-1", "--format=%aI", rev, "--", relativePath],
 		{ cwd, encoding: "utf8", timeout: GIT_TIMEOUT_MS }
 	);
 	return stdout.trim();
+}
+
+/** A git command's output split on NUL (the commands here run with -z). */
+const gitFields = (cwd: string, args: string[]) =>
+	execFileSync("git", args, {
+		cwd,
+		encoding: "utf8",
+		timeout: GIT_TIMEOUT_MS,
+	}).split("\0");
+
+/** Page blob ids by path, from `git ls-files -s -z` or `git ls-tree -r -z`. */
+function pageBlobs(cwd: string, args: string[]) {
+	const blobs = new Map<string, string>();
+	for (const entry of gitFields(cwd, [...args, "--", PAGES_DIR])) {
+		const tab = entry.indexOf("\t");
+		const file = entry.slice(tab + 1);
+		const id = entry
+			.slice(0, tab)
+			.split(" ")
+			.find((field) => OBJECT_ID.test(field));
+		if (tab > 0 && id && PAGE_FILE.test(file)) {
+			blobs.set(file, id);
+		}
+	}
+	return blobs;
+}
+
+/** The commits a merge in progress adds as parents (MERGE_HEAD), or none. */
+function mergeHeads(cwd: string) {
+	const args = ["rev-parse", "--git-path", "MERGE_HEAD"];
+	const file = path.resolve(cwd, gitFields(cwd, args).join("").trim());
+	return existsSync(file)
+		? readFileSync(file, "utf8").split(/\s+/).filter(Boolean)
+		: [];
+}
+
+/** For the pre-commit hook: the staged pages and each merged commit's pages. */
+function commitInProgress(cwd: string) {
+	const staged = gitFields(cwd, [
+		"diff",
+		"--cached",
+		"--name-only",
+		"--relative",
+		"-z",
+		"--",
+		PAGES_DIR,
+	]);
+	const merged = mergeHeads(cwd).map((rev) => ({
+		rev,
+		blobs: pageBlobs(cwd, ["ls-tree", "-r", "-z", rev]),
+	}));
+	return { merged, staged: new Set(staged) };
+}
+
+/**
+ * Every tracked page's date, keyed as in the manifest, as `git log` reports
+ * it. With `staged` (the pre-commit hook), dates for the commit being made: a
+ * staged page is dated now, unless a merge stages it exactly as a merged
+ * commit has it. Git's history of that page then follows that side, so the
+ * page keeps that side's date.
+ */
+export async function collectPageDates(cwd: string, staged = false) {
+	const tracked = pageBlobs(cwd, ["ls-files", "-s", "-z"]);
+	const commit = staged
+		? commitInProgress(cwd)
+		: { merged: [], staged: new Set<string>() };
+	const now = new Date().toISOString();
+	const dateOf = async (file: string) => {
+		if (!commit.staged.has(file)) {
+			return gitDate(cwd, file);
+		}
+		const blob = tracked.get(file);
+		const side = commit.merged.find(({ blobs }) => blobs.get(file) === blob);
+		return side ? gitDate(cwd, file, side.rev) : now;
+	};
+	const files = [...tracked.keys()].sort();
+	const found = await Promise.all(files.map(dateOf));
+	const dates: Record<string, string> = {};
+	for (const [index, file] of files.entries()) {
+		const date = found[index];
+		if (date) {
+			dates[file] = date;
+		}
+	}
+	return dates;
 }
 
 /**

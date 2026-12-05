@@ -1,10 +1,12 @@
 /// <reference types="bun" />
 import { afterAll, describe, expect, it } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import {
+	collectPageDates,
 	createDateLookup,
 	hasFullHistory,
 	MANIFEST_FILE,
@@ -74,6 +76,57 @@ describe("a copy without Git history (the Docker build)", () => {
 		expect(await read(path.join(copyDir, "content", "docs", "x.mdx"))).toBe(
 			null
 		);
+	});
+});
+
+describe("the pre-commit hook in a merge", () => {
+	const repo = mkdtempSync(path.join(tmpdir(), "docs-merge-"));
+	afterAll(() => rmSync(repo, { force: true, recursive: true }));
+	const config = path.join(repo, "gitconfig");
+	writeFileSync(
+		config,
+		"[user]\n\tname = Docs Test\n\temail = docs@example.invalid\n"
+	);
+	const git = (args: string[], date?: string) =>
+		execFileSync("git", args, {
+			cwd: repo,
+			encoding: "utf8",
+			env: {
+				...process.env,
+				GIT_CONFIG_GLOBAL: config,
+				GIT_CONFIG_NOSYSTEM: "1",
+				...(date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {}),
+			},
+		});
+	const write = (page: string, text: string) =>
+		writeFileSync(path.join(repo, "content", "docs", page), text);
+
+	it("dates what the merge brings in as its side does, and only its own edits now", async () => {
+		mkdirSync(path.join(repo, "content", "docs"), { recursive: true });
+		git(["init", "-q"]);
+		write("a.mdx", "a\n");
+		write("b.mdx", "b\n");
+		git(["add", "content"]);
+		git(["commit", "-qm", "base"], "2026-11-01T00:00:00Z");
+		git(["checkout", "-qb", "side"]);
+		write("b.mdx", "b on the side\n");
+		git(["commit", "-qam", "side"], "2026-11-02T00:00:00Z");
+		git(["checkout", "-q", "-"]);
+		write("a.mdx", "a on the main line\n");
+		git(["commit", "-qam", "main"], "2026-11-03T00:00:00Z");
+		git(["merge", "-q", "--no-ff", "--no-commit", "side"]);
+		write("c.mdx", "added by the merge\n");
+		git(["add", "content"]);
+
+		const hook = await collectPageDates(repo, true);
+		expect(Date.parse(hook["content/docs/a.mdx"] ?? "")).toBe(
+			Date.parse("2026-11-03T00:00:00Z")
+		);
+		expect(Date.parse(hook["content/docs/b.mdx"] ?? "")).toBe(
+			Date.parse("2026-11-02T00:00:00Z")
+		);
+		git(["commit", "-qm", "merge side"]);
+		expect(staleEntries(await collectPageDates(repo), hook)).toEqual([]);
 	});
 });
 
