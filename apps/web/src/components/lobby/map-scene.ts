@@ -1,10 +1,12 @@
 // The lobby's live map: the real TF2 map of the mission on the order sheet,
 // in 3D behind the squad. tools/map3d converts each map into a .glb (the
 // world, its props, the bomb hatch and other model entities, its 3D skybox
-// and sky, its spectator cameras) and a lightmap atlas, so
-// the map is lit exactly as in game with no lights to work out here: world
-// surfaces are their texture times the baked light, props take the map's
-// sun and ambient.
+// and sky, its spectator cameras), a lightmap atlas and the props' baked
+// light, so the map is lit as in game with no lights to work out here:
+// every surface is its texture times the light the map compiler baked on
+// it (the atlas for the world, a colour on each vertex for the props), and
+// the view is shown at the exposure the game would pick for it, inside the
+// range the map sets (meter).
 //
 // The camera stands still. It is put on the map's own floor, where the
 // squad stands: the converter's spectator shots say where the open parts
@@ -63,10 +65,11 @@ interface Shot {
 interface SceneInfo {
 	cameras?: Shot[];
 	light?: {
-		ambient: [number, number, number];
-		direction: [number, number, number];
+		/** The range the map keeps the game's auto exposure in. */
+		exposure?: [number, number];
 		fog: { color: [number, number, number]; end: number; start: number } | null;
-		sun: [number, number, number];
+		/** The most light the atlas and the props' colours hold. */
+		range?: number;
 	};
 }
 
@@ -78,6 +81,8 @@ export interface MapSceneOptions {
 	lightUrl: string;
 	/** Called once the first frame is drawn. */
 	onFade: (visible: boolean) => void;
+	/** The props' baked light (<map>-props.bin). */
+	propLightUrl: string;
 	/** Where the squad stands on the canvas: its feet line and a merc's
 	 * height, both as fractions of the canvas height; null when it is not
 	 * on screen. */
@@ -113,12 +118,150 @@ function inSkybox(object: Three.Object3D): boolean {
 	return false;
 }
 
+/** The props' baked light: 3 bytes for each vertex of each prop, packed
+ * with gzip. Null when it cannot be read; the props then take an even
+ * light. */
+async function loadPropLight(url: string): Promise<Uint8Array | null> {
+	try {
+		const response = await fetch(url);
+		if (!(response.ok && response.body && "DecompressionStream" in window)) {
+			return null;
+		}
+		const plain = response.body.pipeThrough(new DecompressionStream("gzip"));
+		return new Uint8Array(await new Response(plain).arrayBuffer());
+	} catch {
+		return null;
+	}
+}
+
+/** The byte of a light as bright as the texture itself, for props whose
+ * baked light is missing: the bytes hold the square root of the light over
+ * its range of 4. */
+const EVEN_LIGHT = 128;
+
+/** Gives a prop its own light. A model is stored once however often it
+ * stands on the map, so each standing copy gets a geometry that shares the
+ * model's shape and adds its own colours: its node says where its vertices
+ * start in the light file (userData.light), and each vertex carries its
+ * number in its second texture coordinate, since packing reorders them. */
+function lightProp(
+	THREE: typeof Three,
+	mesh: Three.Mesh,
+	propLight: Uint8Array | null
+) {
+	let start: number | null = null;
+	for (let node: Three.Object3D | null = mesh; node; node = node.parent) {
+		if (typeof node.userData?.light === "number") {
+			start = node.userData.light;
+			break;
+		}
+	}
+	const { geometry: shape } = mesh;
+	const numbers = shape.getAttribute("uv1");
+	const { count } = shape.getAttribute("position");
+	const colors = new Uint8Array(count * 3).fill(EVEN_LIGHT);
+	if (propLight && start !== null && numbers) {
+		for (let i = 0; i < count; i += 1) {
+			const from = (start + Math.round(numbers.getX(i))) * 3;
+			if (from + 2 < propLight.length) {
+				colors[i * 3] = propLight[from] ?? EVEN_LIGHT;
+				colors[i * 3 + 1] = propLight[from + 1] ?? EVEN_LIGHT;
+				colors[i * 3 + 2] = propLight[from + 2] ?? EVEN_LIGHT;
+			}
+		}
+	}
+	const own = new THREE.BufferGeometry();
+	own.setIndex(shape.index);
+	own.setAttribute("position", shape.getAttribute("position"));
+	const uv = shape.getAttribute("uv");
+	if (uv) {
+		own.setAttribute("uv", uv);
+	}
+	own.setAttribute("color", new THREE.BufferAttribute(colors, 3, true));
+	own.boundingBox = shape.boundingBox;
+	own.boundingSphere = shape.boundingSphere;
+	mesh.geometry = own;
+}
+
+/** The material a map surface is drawn with, by the converter's mark on it
+ * (tools/map3d/convert.py). */
+function bakedMaterial(
+	THREE: typeof Three,
+	source: Three.MeshStandardMaterial,
+	fog: boolean,
+	light: Three.Texture,
+	range: number
+): Three.Material {
+	const extras = source.userData ?? {};
+	const common = {
+		alphaTest: source.alphaTest,
+		color: source.color,
+		depthWrite: !source.transparent,
+		fog,
+		map: source.map,
+		side: THREE.DoubleSide,
+		transparent: source.transparent,
+	};
+	if (extras.sky) {
+		// The sky's pictures are as the game shows them: no exposure.
+		return new THREE.MeshBasicMaterial({
+			...common,
+			depthTest: false,
+			depthWrite: false,
+			fog: false,
+			toneMapped: false,
+		});
+	}
+	if (extras.additive) {
+		// Light shafts and glows add light; drawn solid they are white slabs.
+		return new THREE.MeshBasicMaterial({
+			...common,
+			blending: THREE.AdditiveBlending,
+			depthWrite: false,
+			transparent: true,
+		});
+	}
+	if (extras.lightmap) {
+		// Texture times baked light: the atlas holds the light over its range,
+		// and three.js's basic shader divides light maps by pi.
+		return new THREE.MeshBasicMaterial({
+			...common,
+			lightMap: light,
+			lightMapIntensity: range * Math.PI,
+		});
+	}
+	if (extras.prop) {
+		// Texture times the light baked on the prop's vertices: the colours
+		// hold the square root of the light over its range.
+		const material = new THREE.MeshBasicMaterial({
+			...common,
+			vertexColors: true,
+		});
+		material.onBeforeCompile = (shader) => {
+			shader.vertexShader = shader.vertexShader.replace(
+				"#include <color_vertex>",
+				`#include <color_vertex>
+	vColor.rgb = vColor.rgb * vColor.rgb * ${range.toFixed(2)};`
+			);
+		};
+		material.customProgramCacheKey = () => `baked-light:${range}`;
+		return material;
+	}
+	return new THREE.MeshBasicMaterial(common);
+}
+
 function dress(
 	THREE: typeof Three,
 	root: Three.Object3D,
 	light: Three.Texture,
+	propLight: Uint8Array | null,
+	range: number,
 	sky: Three.Object3D[]
 ) {
+	// A material is shared by every mesh that uses it (a prop standing fifty
+	// times), so each is made once.
+	const made = new Map<string, Three.Material>();
+	const sources = new Set<Three.Material>();
 	root.traverse((child) => {
 		const mesh = child as Three.Mesh;
 		if (!mesh.isMesh) {
@@ -126,23 +269,10 @@ function dress(
 		}
 		const source = mesh.material as Three.MeshStandardMaterial;
 		const extras = source.userData ?? {};
-		const common = {
-			alphaTest: source.alphaTest,
-			color: source.color,
-			depthWrite: !source.transparent,
-			// The 3D skybox stands far past the map's fog; in game it has its own.
-			fog: !(extras.sky3d || inSkybox(mesh)),
-			map: source.map,
-			side: THREE.DoubleSide,
-			transparent: source.transparent,
-		};
+		// The 3D skybox stands far past the map's fog; in game it has its own.
+		const fog = !(extras.sky3d || inSkybox(mesh));
+		sources.add(source);
 		if (extras.sky) {
-			mesh.material = new THREE.MeshBasicMaterial({
-				...common,
-				depthTest: false,
-				depthWrite: false,
-				fog: false,
-			});
 			if (source.map) {
 				source.map.wrapS = THREE.ClampToEdgeWrapping;
 				source.map.wrapT = THREE.ClampToEdgeWrapping;
@@ -151,30 +281,19 @@ function dress(
 			mesh.frustumCulled = false;
 			sky.push(mesh);
 		} else if (extras.additive) {
-			// Light shafts and glows add light; drawn solid they are white slabs.
-			mesh.material = new THREE.MeshBasicMaterial({
-				...common,
-				blending: THREE.AdditiveBlending,
-				depthWrite: false,
-				transparent: true,
-			});
 			mesh.renderOrder = 5;
-		} else if (extras.lightmap) {
-			// Texture times baked light: the atlas holds half the light (see
-			// tools/map3d/convert.py), and three.js's basic shader divides
-			// light maps by pi.
-			mesh.material = new THREE.MeshBasicMaterial({
-				...common,
-				lightMap: light,
-				lightMapIntensity: 2 * Math.PI,
-			});
 		} else if (extras.prop) {
-			mesh.material = new THREE.MeshLambertMaterial(common);
-		} else {
-			mesh.material = new THREE.MeshBasicMaterial(common);
+			lightProp(THREE, mesh, propLight);
 		}
-		source.dispose();
+		const key = `${source.uuid}:${fog}`;
+		const material =
+			made.get(key) ?? bakedMaterial(THREE, source, fog, light, range);
+		made.set(key, material);
+		mesh.material = material;
 	});
+	for (const source of sources) {
+		source.dispose();
+	}
 }
 
 interface Spot {
@@ -513,43 +632,84 @@ async function spotsOf(
 	return spots;
 }
 
-/** Linear light the metered view should average: a little over middle
- * grey, as Source's auto exposure aims for. */
-const KEY = 0.2;
+/** The game's auto exposure, in its own numbers: the brightest 2% of the
+ * view should sit at 60% light (mat_tonemap_percent_bright_pixels and
+ * _target), and the whole view should average at least 3%
+ * (mat_tonemap_min_avglum). */
+const BRIGHT_SHARE = 0.02;
+const BRIGHT_TARGET = 0.6;
+const LEAST_AVERAGE = 0.03;
+/** The game's exposure range when a map sets none (mat_autoexposure_min
+ * and _max). */
+const GAME_RANGE: [number, number] = [0.5, 2];
 
 /** Source maps are made for the game's auto exposure, which brightens a
- * dark cave and calms a sunny yard. This meters the view once, small and
- * before tone mapping, and answers the exposure that brings its average
- * (geometric mean) light to KEY, kept to a sane range. */
+ * dark cave and calms a sunny yard, inside the range each map sets. This
+ * meters the view once, small, without its sky and before the exposure,
+ * and answers the exposure the game would settle on. */
 function meter(
 	THREE: typeof Three,
 	renderer: Three.WebGLRenderer,
 	scene: Three.Scene,
-	camera: Three.Camera
+	camera: Three.Camera,
+	sky: Three.Object3D[],
+	range: [number, number]
 ): number {
-	const width = 64;
-	const height = 36;
+	const [low, high] = range;
+	const even = Math.min(high, Math.max(low, 1));
+	const width = 96;
+	const height = 54;
 	const target = new THREE.WebGLRenderTarget(width, height, {
 		type: THREE.FloatType,
 	});
+	const { background } = scene;
+	const alpha = renderer.getClearAlpha();
 	try {
+		// Only what the map lights is metered: the sky and the empty
+		// background stay clear (alpha 0).
+		scene.background = null;
+		renderer.setClearAlpha(0);
+		for (const piece of sky) {
+			piece.visible = false;
+		}
 		renderer.setRenderTarget(target);
+		renderer.clear();
 		renderer.render(scene, camera);
 		const pixels = new Float32Array(width * height * 4);
 		renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+		const lights: number[] = [];
 		let sum = 0;
 		for (let i = 0; i < pixels.length; i += 4) {
+			if ((pixels[i + 3] ?? 0) < 0.5) {
+				continue;
+			}
 			const light =
 				0.2126 * (pixels[i] ?? 0) +
 				0.7152 * (pixels[i + 1] ?? 0) +
 				0.0722 * (pixels[i + 2] ?? 0);
-			sum += Math.log(0.001 + light);
+			lights.push(light);
+			sum += light;
 		}
-		const average = Math.exp(sum / (width * height));
-		return Math.min(2.6, Math.max(1, KEY / average));
+		if (lights.length < width * height * 0.05) {
+			return even;
+		}
+		lights.sort((a, b) => a - b);
+		const bright =
+			lights[Math.floor((lights.length - 1) * (1 - BRIGHT_SHARE))] ?? 0;
+		const average = sum / lights.length;
+		const wanted = Math.max(
+			BRIGHT_TARGET / Math.max(bright, 0.0001),
+			LEAST_AVERAGE / Math.max(average, 0.0001)
+		);
+		return Math.min(high, Math.max(low, wanted));
 	} catch {
-		return 1.35;
+		return even;
 	} finally {
+		for (const piece of sky) {
+			piece.visible = true;
+		}
+		scene.background = background;
+		renderer.setClearAlpha(alpha);
 		renderer.setRenderTarget(null);
 		target.dispose();
 	}
@@ -562,9 +722,10 @@ export async function startMapScene(
 	const { GLTFLoader, MeshoptDecoder, THREE } = await loadMercKit();
 	// The maps are packed with gltfpack (meshopt), like the merc models.
 	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-	const [gltf, light] = await Promise.all([
+	const [gltf, light, propLight] = await Promise.all([
 		loader.loadAsync(options.url),
 		new THREE.TextureLoader().loadAsync(options.lightUrl),
+		loadPropLight(options.propLightUrl),
 	]);
 	// A map the lobby moved on from while it loaded is never drawn. The canvas
 	// has one WebGL context: a late renderer drawing into it and then freeing
@@ -582,9 +743,11 @@ export async function startMapScene(
 	});
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
-	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.35;
-	// Set again for each view by meter(), below.
+	// As the game shows it: light times exposure, cut off at white. No film
+	// curve, which the game does not have and which shifts TF2's colours.
+	renderer.toneMapping = THREE.LinearToneMapping;
+	// Set for each view by meter(), below.
+	renderer.toneMappingExposure = 1;
 
 	const root = gltf.scene;
 	const removers: (() => void)[] = [];
@@ -604,21 +767,14 @@ export async function startMapScene(
 	const scene = new THREE.Scene();
 	const info = (root.userData ?? {}) as SceneInfo;
 	const sky: Three.Object3D[] = [];
-	dress(THREE, root, light, sky);
+	const lit = info.light;
+	dress(THREE, root, light, propLight, lit?.range ?? 2, sky);
 	scene.add(root);
 
-	const lit = info.light;
-	const sun = new THREE.DirectionalLight(
-		new THREE.Color(...(lit?.sun ?? [1, 0.95, 0.85])),
-		2.2
-	);
-	sun.position.set(...(lit?.direction ?? [0.4, 1, 0.3]));
-	const ambient = new THREE.HemisphereLight(
-		new THREE.Color(...(lit?.ambient ?? [0.45, 0.5, 0.6])),
-		0x4a_3a_2a,
-		1.6
-	);
-	scene.add(sun, ambient);
+	const exposures: [number, number] = [
+		lit?.exposure?.[0] ?? GAME_RANGE[0],
+		lit?.exposure?.[1] ?? GAME_RANGE[1],
+	];
 	let fog: Three.Fog | null = null;
 	if (lit?.fog) {
 		const color = new THREE.Color(...lit.fog.color);
@@ -739,7 +895,15 @@ export async function startMapScene(
 			.join();
 		if (view !== metered) {
 			metered = view;
-			renderer.toneMappingExposure = meter(THREE, renderer, scene, camera);
+			renderer.toneMappingExposure = meter(
+				THREE,
+				renderer,
+				scene,
+				camera,
+				sky,
+				exposures
+			);
+			canvas.dataset.exposure = renderer.toneMappingExposure.toFixed(2);
 		}
 		renderer.render(scene, camera);
 	};

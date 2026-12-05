@@ -28,6 +28,16 @@ LUMP_DISPINFO = 26
 LUMP_DISP_VERTS = 33
 LUMP_TEXDATA_STRING_DATA = 43
 LUMP_TEXDATA_STRING_TABLE = 44
+# The light the game shows: maps are lit twice, and players see the HDR
+# pass. The older LDR lumps are read only when a map has no HDR pass.
+LUMP_WORLDLIGHTS = 15
+LUMP_LEAF_AMBIENT_INDEX_HDR = 51
+LUMP_LEAF_AMBIENT_INDEX = 52
+LUMP_LIGHTING_HDR = 53
+LUMP_WORLDLIGHTS_HDR = 54
+LUMP_LEAF_AMBIENT_LIGHTING_HDR = 55
+LUMP_LEAF_AMBIENT_LIGHTING = 56
+LUMP_FACES_HDR = 58
 
 # Texinfo flags of faces that are never drawn.
 SURF_SKY2D = 0x2
@@ -91,6 +101,17 @@ class Bsp:
     nodes: np.ndarray | None = None
     leaf_areas: np.ndarray | None = None
     leaf_faces: list = field(default_factory=list)
+    # Light away from the walls, for models: whether each leaf is solid, its
+    # box, its ambient samples (first, count) into ambient_cubes (n, 6, 3:
+    # light from +x -x +y -y +z -z) at ambient_spots (n, 3: where in the
+    # leaf's box, 0..1), and the map's lights (WorldLight).
+    leaf_solid: np.ndarray | None = None
+    leaf_boxes: np.ndarray | None = None  # (n, 2, 3) mins and maxs
+    leaf_ambient: np.ndarray | None = None  # (n, 2) first, count
+    ambient_cubes: np.ndarray | None = None
+    ambient_spots: np.ndarray | None = None
+    lights: list = field(default_factory=list)
+    hdr: bool = False
 
 
 def leaf_at(bsp: Bsp, point) -> int:
@@ -266,7 +287,9 @@ def read_bsp(path: str) -> Bsp:
             )
         )
 
-    raw = lumps[LUMP_FACES]
+    # The HDR pass has its own copy of the faces, pointing into its own light.
+    bsp.hdr = bool(lumps[LUMP_LIGHTING_HDR]) and len(lumps[LUMP_FACES_HDR]) == len(lumps[LUMP_FACES])
+    raw = lumps[LUMP_FACES_HDR] if bsp.hdr else lumps[LUMP_FACES]
     for offset in range(0, len(raw), 56):
         (
             _plane, _side, _on_node, first_edge, num_edges, texinfo, dispinfo, _fog,
@@ -299,7 +322,7 @@ def read_bsp(path: str) -> Bsp:
         bsp.dispinfo.append(DispInfo(start=np.array([sx, sy, sz]), vert_start=vert_start, power=power, map_face=map_face))
 
     bsp.disp_verts = np.frombuffer(lumps[LUMP_DISP_VERTS], dtype="<f4").reshape(-1, 5)
-    bsp.lighting = lumps[LUMP_LIGHTING]
+    bsp.lighting = lumps[LUMP_LIGHTING_HDR] if bsp.hdr else lumps[LUMP_LIGHTING]
 
     # Planes (20 bytes: normal, distance, type), nodes (32 bytes: plane,
     # two children, ...), leaves (32 bytes in version 1, 56 in version 0
@@ -317,7 +340,200 @@ def read_bsp(path: str) -> Bsp:
     count = leaves[:, 22:24].copy().view("<u2").reshape(-1).astype(np.int64)
     leaf_face_list = np.frombuffer(lumps[LUMP_LEAFFACES], dtype="<u2").astype(np.int64)
     bsp.leaf_faces = [leaf_face_list[f : f + n] for f, n in zip(first, count)]
+    bsp.leaf_solid = (leaves[:, 0:4].copy().view("<i4").reshape(-1) & 1).astype(bool)
+    bsp.leaf_boxes = leaves[:, 8:20].copy().view("<i2").reshape(-1, 2, 3).astype(np.float64)
+    _read_ambient(bsp, lumps, leaves, leaf_version)
+    _read_lights(bsp, lumps)
     return bsp
+
+
+def _rgbe(raw: np.ndarray) -> np.ndarray:
+    """Source's packed light (r, g, b, exponent) as linear floats."""
+    exponent = raw[..., 3].view(np.int8).astype(np.float32)
+    return raw[..., :3].astype(np.float32) * np.power(2.0, exponent)[..., None] / 255.0
+
+
+def _read_ambient(bsp: Bsp, lumps, leaves: np.ndarray, leaf_version: int):
+    """The ambient light of each leaf: a few samples, each a cube of light
+    from six sides. Old maps (leaf version 0) keep one cube in the leaf.
+    These are packed like the baked light but without its division by 255."""
+    count = len(leaves)
+    if leaf_version == 0:
+        cubes = np.ascontiguousarray(leaves[:, 30:54]).reshape(count, 6, 4)
+        bsp.ambient_cubes = _rgbe(cubes) * 255.0
+        bsp.ambient_spots = np.full((count, 3), 0.5)
+        bsp.leaf_ambient = np.stack([np.arange(count), np.ones(count, dtype=np.int64)], axis=1)
+        return
+    hdr = bsp.hdr and lumps[LUMP_LEAF_AMBIENT_LIGHTING_HDR]
+    index = lumps[LUMP_LEAF_AMBIENT_INDEX_HDR] if hdr else lumps[LUMP_LEAF_AMBIENT_INDEX]
+    samples = lumps[LUMP_LEAF_AMBIENT_LIGHTING_HDR] if hdr else lumps[LUMP_LEAF_AMBIENT_LIGHTING]
+    if len(index) < count * 4 or not samples:
+        return
+    pairs = np.frombuffer(index, dtype="<u2", count=count * 2).reshape(-1, 2).astype(np.int64)
+    bsp.leaf_ambient = pairs[:, ::-1]  # stored as count, first
+    rows = np.frombuffer(samples, dtype=np.uint8).reshape(-1, 28)
+    bsp.ambient_cubes = _rgbe(np.ascontiguousarray(rows[:, :24]).reshape(-1, 6, 4)) * 255.0
+    bsp.ambient_spots = rows[:, 24:27].astype(np.float64) / 255.0
+
+
+# Kinds of light in the map's light list.
+LIGHT_POINT, LIGHT_SPOT, LIGHT_SUN = 1, 2, 3
+
+
+@dataclass
+class WorldLight:
+    origin: np.ndarray
+    color: np.ndarray  # linear, in the units of the baked light
+    normal: np.ndarray  # the way the light travels (sun, spot)
+    kind: int
+    stopdot: float
+    stopdot2: float
+    exponent: float
+    radius: float
+    falloff: tuple  # constant, linear, quadratic
+
+
+def _read_lights(bsp: Bsp, lumps):
+    raw = lumps[LUMP_WORLDLIGHTS_HDR] if bsp.hdr and lumps[LUMP_WORLDLIGHTS_HDR] else lumps[LUMP_WORLDLIGHTS]
+    if len(raw) % 88:
+        return
+    for offset in range(0, len(raw), 88):
+        values = struct.unpack_from("<9f3i7f3i", raw, offset)
+        kind = values[10]
+        if kind not in (LIGHT_POINT, LIGHT_SPOT, LIGHT_SUN):
+            continue
+        bsp.lights.append(
+            WorldLight(
+                origin=np.array(values[0:3]),
+                color=np.array(values[3:6]),
+                normal=np.array(values[6:9]),
+                kind=kind,
+                stopdot=values[12],
+                stopdot2=values[13],
+                exponent=values[14],
+                radius=values[15],
+                falloff=(values[16], values[17], values[18]),
+            )
+        )
+
+
+def ambient_at(bsp: Bsp, point) -> np.ndarray | None:
+    """The ambient cube (6, 3) at a point: the leaf's samples, the nearer
+    the stronger. None in a wall or where the map has no ambient light."""
+    if bsp.leaf_ambient is None:
+        return None
+    leaf = leaf_at(bsp, point)
+    first, count = bsp.leaf_ambient[leaf]
+    if count <= 0 or first + count > len(bsp.ambient_cubes):
+        return None
+    mins, maxs = bsp.leaf_boxes[leaf]
+    spots = mins + (maxs - mins) * bsp.ambient_spots[first : first + count]
+    weight = 1.0 / (np.sum((spots - np.asarray(point, dtype=np.float64)) ** 2, axis=1) + 64.0)
+    cubes = bsp.ambient_cubes[first : first + count]
+    return (cubes * weight[:, None, None]).sum(axis=0) / weight.sum()
+
+
+def _reach(bsp: Bsp, start: np.ndarray, direction: np.ndarray, far: float, step=12.0):
+    """How far a ray goes before it is in a wall (far when it never is), and
+    the last open leaf on its way."""
+    last = leaf_at(bsp, start)
+    travelled = step
+    while travelled < far:
+        leaf = leaf_at(bsp, start + direction * travelled)
+        if bsp.leaf_solid[leaf]:
+            return travelled, last
+        last = leaf
+        travelled += step
+    return far, last
+
+
+def sees(bsp: Bsp, start, end) -> bool:
+    """Whether nothing of the world stands between two points."""
+    start = np.asarray(start, dtype=np.float64)
+    delta = np.asarray(end, dtype=np.float64) - start
+    length = float(np.linalg.norm(delta))
+    if length < 1.0:
+        return True
+    return _reach(bsp, start, delta / length, length)[0] >= length
+
+
+def sees_sky(bsp: Bsp, start, direction) -> bool:
+    """Whether a ray from a point ends on the sky: where it meets the world,
+    the face it meets is a sky face."""
+    start = np.asarray(start, dtype=np.float64)
+    direction = np.asarray(direction, dtype=np.float64)
+    direction = direction / max(np.linalg.norm(direction), 1e-9)
+    travelled, leaf = _reach(bsp, start, direction, 40000.0, step=16.0)
+    best, sky = None, False
+    for index in bsp.leaf_faces[leaf]:
+        face = bsp.faces[index]
+        points = face.points
+        if len(points) < 3 or face.texinfo < 0:
+            continue
+        normal = np.cross(points[1] - points[0], points[2] - points[0])
+        facing = float(normal @ direction)
+        if abs(facing) < 1e-9:
+            continue
+        along = float(normal @ (points[0] - start)) / facing
+        if along < 0 or abs(along - travelled) > 48.0:
+            continue
+        hit = start + direction * along
+        edges = np.roll(points, -1, axis=0) - points
+        sides = np.cross(edges, hit - points) @ normal
+        if not ((sides >= -1e-3).all() or (sides <= 1e-3).all()):
+            continue
+        if best is None or along < best:
+            best = along
+            sky = bool(bsp.texinfo[face.texinfo].flags & (SURF_SKY | SURF_SKY2D))
+    return sky
+
+
+def light_at(bsp: Bsp, point, normals: np.ndarray, strongest=4) -> np.ndarray | None:
+    """The light on a model that has no baked light of its own, as the game
+    lights its moving models: the ambient cube where it stands, plus the sun
+    when it can see the sky and the few strongest lamps it can see.
+    normals (n, 3) in map space; answers linear light (n, 3), or None in a
+    wall."""
+    point = np.asarray(point, dtype=np.float64)
+    cube = ambient_at(bsp, point)
+    if cube is None:
+        return None
+    squared = normals * normals
+    light = np.zeros((len(normals), 3))
+    for axis in range(3):
+        side = np.where(normals[:, axis] >= 0, 0, 1) + axis * 2
+        light += squared[:, axis : axis + 1] * cube[side]
+    lamps = []
+    for lamp in bsp.lights:
+        if lamp.kind == LIGHT_SUN:
+            toward = -lamp.normal
+            if sees_sky(bsp, point, toward):
+                light += lamp.color * np.clip(normals @ toward, 0, None)[:, None]
+            continue
+        delta = lamp.origin - point
+        distance = float(np.linalg.norm(delta))
+        if distance < 1.0 or (lamp.radius and distance > lamp.radius):
+            continue
+        constant, linear, quadratic = lamp.falloff
+        fall = constant + linear * distance + quadratic * distance * distance
+        if fall <= 0:
+            continue
+        toward = delta / distance
+        strength = 1.0 / fall
+        if lamp.kind == LIGHT_SPOT:
+            cone = float(-toward @ lamp.normal)
+            if cone <= lamp.stopdot2:
+                continue
+            if cone < lamp.stopdot and lamp.stopdot > lamp.stopdot2:
+                strength *= ((cone - lamp.stopdot2) / (lamp.stopdot - lamp.stopdot2)) ** max(lamp.exponent, 1.0)
+        color = lamp.color * strength
+        if color.max() > 0.02:
+            lamps.append((float(color.max()), color, toward, lamp.origin))
+    lamps.sort(key=lambda item: -item[0])
+    for _strength, color, toward, origin in lamps[:strongest]:
+        if sees(bsp, point, origin):
+            light += color * np.clip(normals @ toward, 0, None)[:, None]
+    return light
 
 
 def face_lightmap(bsp: Bsp, face: Face) -> np.ndarray | None:
@@ -327,10 +543,7 @@ def face_lightmap(bsp: Bsp, face: Face) -> np.ndarray | None:
     width, height = face.lm_size[0] + 1, face.lm_size[1] + 1
     count = width * height
     raw = np.frombuffer(bsp.lighting, dtype=np.uint8, count=count * 4, offset=face.lightofs)
-    raw = raw.reshape(height, width, 4)
-    exponent = raw[..., 3].view(np.int8).astype(np.float32)
-    rgb = raw[..., :3].astype(np.float32) * np.power(2.0, exponent)[..., None] / 255.0
-    return rgb
+    return _rgbe(raw.reshape(height, width, 4))
 
 
 def displacement(bsp: Bsp, face: Face):

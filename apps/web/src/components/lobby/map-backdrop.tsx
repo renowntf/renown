@@ -138,6 +138,7 @@ export function MapBackdrop({
 				canvas.dataset.visible = String(visible);
 				setState("on");
 			},
+			propLightUrl: `/assets/maps/3d/${mapId}-props.bin`,
 			stage: () => stageOf(canvas),
 			url: `/assets/maps/3d/${mapId}.glb`,
 		})

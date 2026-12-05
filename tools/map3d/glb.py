@@ -84,25 +84,35 @@ class Glb:
         self.gltf["materials"].append(material)
         return len(self.gltf["materials"]) - 1
 
+    def geometry(self, prim: dict) -> dict:
+        """The stored shape of a primitive (positions, indices and optional
+        uv0, uv1, normals), to hand to mesh() as "geometry" any number of
+        times: a prop that stands fifty times keeps one copy of its shape,
+        and each copy adds only its own colours."""
+        attributes = {"POSITION": self._accessor(prim["positions"].astype(np.float32), "VEC3", ARRAY_BUFFER, minmax=True)}
+        if prim.get("normals") is not None:
+            attributes["NORMAL"] = self._accessor(prim["normals"].astype(np.float32), "VEC3", ARRAY_BUFFER)
+        if prim.get("uv0") is not None:
+            attributes["TEXCOORD_0"] = self._accessor(prim["uv0"].astype(np.float32), "VEC2", ARRAY_BUFFER)
+        if prim.get("uv1") is not None:
+            attributes["TEXCOORD_1"] = self._accessor(prim["uv1"].astype(np.float32), "VEC2", ARRAY_BUFFER)
+        indices = prim["indices"].reshape(-1)
+        indices = indices.astype(np.uint16 if prim["positions"].shape[0] < 65536 else np.uint32)
+        return {"attributes": attributes, "indices": self._accessor(indices, "SCALAR", ELEMENT_ARRAY_BUFFER)}
+
     def mesh(self, name: str, primitives: list) -> int:
-        """primitives: dicts with positions, indices, material, and optional
-        uv0, uv1, normals, colors (n, 4 uint8)."""
+        """primitives: dicts with material, optional colors (n, 4 uint8), and
+        either a stored "geometry" or positions, indices and optional uv0,
+        uv1, normals."""
         out = []
         for prim in primitives:
-            attributes = {"POSITION": self._accessor(prim["positions"].astype(np.float32), "VEC3", ARRAY_BUFFER, minmax=True)}
-            if prim.get("normals") is not None:
-                attributes["NORMAL"] = self._accessor(prim["normals"].astype(np.float32), "VEC3", ARRAY_BUFFER)
-            if prim.get("uv0") is not None:
-                attributes["TEXCOORD_0"] = self._accessor(prim["uv0"].astype(np.float32), "VEC2", ARRAY_BUFFER)
-            if prim.get("uv1") is not None:
-                attributes["TEXCOORD_1"] = self._accessor(prim["uv1"].astype(np.float32), "VEC2", ARRAY_BUFFER)
+            shape = prim.get("geometry") or self.geometry(prim)
+            attributes = dict(shape["attributes"])
             if prim.get("colors") is not None:
                 attributes["COLOR_0"] = self._accessor(prim["colors"].astype(np.uint8), "VEC4", ARRAY_BUFFER, normalized=True)
-            indices = prim["indices"].reshape(-1)
-            indices = indices.astype(np.uint16 if prim["positions"].shape[0] < 65536 else np.uint32)
             out.append({
                 "attributes": attributes,
-                "indices": self._accessor(indices, "SCALAR", ELEMENT_ARRAY_BUFFER),
+                "indices": shape["indices"],
                 "material": prim["material"],
             })
         self.gltf["meshes"].append({"name": name, "primitives": out})

@@ -1,6 +1,7 @@
 # Converts a TF2 map into the lobby's 3D backdrop: one .glb with the world
 # (lit by the map's own baked light, packed in <map>-light.webp next to it),
-# the static props, the model entities that show at the start of a round
+# the static props (each with the light the map baked on its vertices, in
+# <map>-props.bin), the model entities that show at the start of a round
 # (the bomb hatch, doors, signs), the 3D skybox's miniature hills and far
 # buildings stood at full size around the map, the 2D sky, and the map's
 # spectator cameras.
@@ -14,6 +15,7 @@
 # from Valve's files: it is shown in the lobby only and never sold.
 
 import argparse
+import gzip
 import io
 import math
 import os
@@ -25,10 +27,10 @@ import numpy as np
 from PIL import Image
 from srctools.bsp import BSP
 
-from .bsp import area_at, area_faces, is_packed, read_bsp, unpack_bsp
+from .bsp import area_at, area_faces, is_packed, light_at, read_bsp, unpack_bsp
 from .glb import Glb
 from .materials import Library, open_filesystem
-from .props import load_model, material_names
+from .props import baked_light, load_model, material_names
 from .shots import rank_shots
 from .world import SCALE, SKY_SUFFIX, build_world, to_scene
 
@@ -116,13 +118,45 @@ def vector(text: str) -> np.ndarray:
     return np.array([float(v) for v in str(text).split()[:3]])
 
 
+# The most light the backdrop keeps: 4 times a texture's own colour. The
+# game shows bright maps at an exposure under 1, so light over 1 still shows.
+LIGHT_RANGE = 4.0
+
+
 def light_png(image: np.ndarray) -> bytes:
-    """Linear light stored as sRGB of half its value, so 2.0 fits in 8 bits."""
-    half = np.clip(image / 2.0, 0.0, 1.0)
+    """Linear light stored as sRGB of a quarter of its value (LIGHT_RANGE),
+    so 4.0 fits in 8 bits."""
+    half = np.clip(image / LIGHT_RANGE, 0.0, 1.0)
     srgb = np.where(half <= 0.0031308, half * 12.92, 1.055 * np.power(half, 1 / 2.4) - 0.055)
     out = io.BytesIO()
     Image.fromarray((srgb * 255 + 0.5).astype(np.uint8), "RGB").save(out, "WEBP", quality=88, method=6)
     return out.getvalue()
+
+
+def light_bytes(light: np.ndarray) -> bytes:
+    """A prop's baked light as 3 bytes a vertex: the square root of the
+    light over LIGHT_RANGE, which keeps the dark end in 8 bits. The site
+    squares it back (map-scene.ts)."""
+    return (np.sqrt(np.clip(light, 0.0, LIGHT_RANGE) / LIGHT_RANGE) * 255 + 0.5).astype(np.uint8).tobytes()
+
+
+def exposure(ents) -> list:
+    """The range the map keeps the game's auto exposure in: its
+    env_tonemap_controller is told so when the map starts (SetAutoExposureMin
+    and Max). A bright map sits under 1. The game's own range without one."""
+    low, high = 0.5, 2.0
+    for ent in ents.entities:
+        for out in ent.outputs:
+            name = out.input.lower()
+            try:
+                if name == "setautoexposuremin":
+                    low = float(out.params)
+                elif name == "setautoexposuremax":
+                    high = float(out.params)
+            except ValueError:
+                continue
+    low = min(max(low, 0.05), 8.0)
+    return [round(low, 3), round(max(high, low), 3)]
 
 
 def cameras(ents) -> list:
@@ -183,7 +217,8 @@ def made_cameras(ents) -> list:
 
 
 def lighting(ents) -> dict:
-    light = {"sun": [1, 0.95, 0.85], "ambient": [0.45, 0.5, 0.6], "direction": [0.4, 1, 0.3], "fog": None}
+    light = {"sun": [1, 0.95, 0.85], "ambient": [0.45, 0.5, 0.6], "direction": [0.4, 1, 0.3], "fog": None,
+             "exposure": exposure(ents), "range": LIGHT_RANGE}
     for ent in ents.by_class["light_environment"]:
         color = vector(ent["_light", "255 255 255 200"] + " 200")
         light["sun"] = [round(c / 255, 3) for c in color[:3]]
@@ -299,17 +334,31 @@ def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started):
         # the map. The site draws it behind the map and past the fog.
         glb.node(glb.mesh("skybox", sky_prims), name="skybox", extras={"sky3d": True})
 
-    model_cache: dict[tuple, int | None] = {}
+    # The light baked on each static prop: sp_hdr_<n>.vhv in the map's packed
+    # files, n being the prop's place in the map's prop list. A model is
+    # stored once however often it stands; what differs is its light, so
+    # that goes into one file next to the map (<map>-props.bin, gzip): 3
+    # bytes for each vertex of each prop. A prop's node says where its
+    # vertices start in it ("light"), and each vertex carries its own number
+    # in its second texture coordinate, since packing reorders vertices.
+    prop_light = bytearray()
+    packed = {name.lower(): name for name in meta.pakfile.namelist()} if meta.pakfile else {}
+    static_props = list(meta.props)
+    model_cache: dict[tuple, dict | None] = {}
     prop_count = 0
     sky_props = 0
-    for prop in [*meta.props, *model_entities(meta.ents)]:
+    baked_props = 0
+    for number, prop in enumerate([*static_props, *model_entities(meta.ents)]):
         key = (prop.model.lower(), prop.skin)
         if key not in model_cache:
             model_cache[key] = None
             model = load_model(fsys, prop.model)
             if model is not None:
                 names = material_names(model, prop.skin, library)
-                prop_prims = []
+                parts = []
+                drawn = np.unique(np.concatenate([triangles.reshape(-1) for _slot, triangles in model["meshes"]]))
+                number_of = np.full(model["positions"].shape[0], -1, dtype=np.int64)
+                number_of[drawn] = np.arange(len(drawn))
                 for slot, triangles in model["meshes"]:
                     name = names[slot] if slot < len(names) else None
                     material = library.get(name) if name else None
@@ -318,24 +367,54 @@ def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started):
                     used = np.unique(triangles)
                     remap = np.full(model["positions"].shape[0], -1, dtype=np.int64)
                     remap[used] = np.arange(len(used))
-                    extras = {"prop": not material.additive, "additive": material.additive}
-                    index = glb.material(name, material.image, material.alpha, material.tint, extras)
-                    prop_prims.append({
+                    # Lit by its vertex colours; glows and unlit signs are not.
+                    lit = not material.additive and not material.unlit
+                    extras = {"prop": lit, "additive": material.additive}
+                    parts.append({
                         "positions": model["positions"][used] @ C.T,
-                        "normals": model["normals"][used] @ C.T,
                         "uv0": model["uvs"][used],
+                        "uv1": np.stack([number_of[used], np.zeros(len(used))], axis=1).astype(np.float64),
                         "indices": remap[triangles][:, ::-1],
-                        "material": index,
+                        "material": glb.material(name, material.image, material.alpha, material.tint, extras),
                     })
-                if prop_prims:
-                    model_cache[key] = glb.mesh(os.path.basename(prop.model), prop_prims)
-        mesh = model_cache[key]
-        if mesh is None:
+                if parts:
+                    model_cache[key] = {
+                        "model": model,
+                        "drawn": drawn,
+                        "mesh": glb.mesh(os.path.basename(prop.model), parts),
+                    }
+        cached = model_cache[key]
+        if cached is None:
             continue
+        model = cached["model"]
         scaling = prop.scaling
         scale = np.array(list(scaling) if hasattr(scaling, "__iter__") else [scaling] * 3, dtype=np.float64)
-        rotation = angle_matrix(*prop.angles) @ np.diag(np.where(scale == 0, 1.0, scale))
+        turn = angle_matrix(*prop.angles)
+        rotation = turn @ np.diag(np.where(scale == 0, 1.0, scale))
         origin = np.array(prop.origin, dtype=np.float64)
+
+        light = None
+        if number < len(static_props):
+            for name in ((f"sp_hdr_{number}.vhv",) if raw.hdr else ()) + (f"sp_{number}.vhv",):
+                if name in packed:
+                    light = baked_light(model, meta.pakfile.read(packed[name]))
+                    if light is not None:
+                        break
+            baked_props += light is not None
+        if light is None:
+            # A model entity, or a prop the map did not bake: lit where it
+            # stands, as the game lights its moving models.
+            normals = model["normals"] @ turn.T
+            middle = origin + rotation @ model["positions"].mean(axis=0)
+            for at in (middle, origin + [0, 0, 24], origin + [0, 0, 64]):
+                light = light_at(raw, at, normals)
+                if light is not None:
+                    break
+            if light is None:
+                light = np.full((len(normals), 3), 0.35)
+        mesh = cached["mesh"]
+        extras = {"light": len(prop_light) // 3}
+        prop_light += light_bytes(light[cached["drawn"]])
         # A prop in the 3D skybox stands at full size around the map too.
         in_sky = sky is not None and area_at(raw, origin + [0, 0, 4]) == sky["area"]
         if in_sky:
@@ -344,11 +423,11 @@ def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started):
         matrix = np.eye(4)
         matrix[:3, :3] = SCALE * (C @ rotation @ C.T)
         matrix[:3, 3] = SCALE * (C @ origin)
-        # Named, so gltfpack keeps the node and its sky3d mark apart.
+        # Named, so gltfpack keeps the node with its light and its sky3d mark.
         if in_sky:
-            glb.node(mesh, matrix, name="skybox-prop", extras={"sky3d": True})
+            glb.node(mesh, matrix, name="skybox-prop", extras={**extras, "sky3d": True})
         else:
-            glb.node(mesh, matrix)
+            glb.node(mesh, matrix, name="prop", extras=extras)
         prop_count += 1
         sky_props += in_sky
 
@@ -370,10 +449,13 @@ def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started):
         glb.save(target)
     with open(os.path.join(out_dir, f"{map_name}-light.webp"), "wb") as handle:
         handle.write(light_png(atlas))
+    with open(os.path.join(out_dir, f"{map_name}-props.bin"), "wb") as handle:
+        handle.write(gzip.compress(bytes(prop_light), 9, mtime=0))
     size = os.path.getsize(os.path.join(out_dir, f"{map_name}.glb")) / 1e6
     sky_note = f"3D skybox {len(sky['faces'])} faces, {sky_props} props" if sky else "no 3D skybox"
     print(f"{map_name}: {len(shots)} shots (open {[c['open'] for c in shots]}), "
-          f"{len(world)} world materials, {prop_count} props, {sky_note}, "
+          f"{len(world)} world materials, {prop_count} props ({baked_props} of {len(static_props)} with baked light), "
+          f"{'HDR' if raw.hdr else 'LDR'} light, exposure {exposure(meta.ents)}, {sky_note}, "
           f"{len(model_cache)} prop models, atlas {atlas.shape[1]}x{atlas.shape[0]}, "
           f"{size:.1f} MB, {time.time() - started:.0f} s")
 
