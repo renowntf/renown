@@ -33,9 +33,9 @@ import { findSteamIdForUser } from "../store";
 import { chatLineIdSchema } from "./chat";
 import { requireOwnSite } from "./queue";
 
-// Staff routes of the global chat (game-data chat-moderation.ts). Each one
-// checks the role on the server (chat-staff.ts) and writes who did what to
-// the log (chat-moderation-store.ts).
+// Admin routes of the global chat (game-data chat-moderation.ts). Each one
+// calls `requireAdmin` first (through chat-staff.ts) and writes who did what
+// to the log (chat-moderation-store.ts).
 
 const OWN_SITE = "Chat takes requests from Renown only";
 
@@ -51,10 +51,11 @@ const deleteSchema = z
 	.object({ reason: z.string().max(CHAT_REASON_MAX * 2).optional() })
 	.strict();
 
-/** The staff member of a write, on a request from Renown's own pages. */
+/** The admin of a write, on a request from Renown's own pages. */
 const requireStaffWrite = Effect.fnUntraced(function* (c: AppContext) {
+	const staff = yield* requireChatStaff(c);
 	yield* requireOwnSite(c, OWN_SITE);
-	return yield* requireChatStaff(c);
+	return staff;
 });
 
 /** The staff view after a change, so the page shows it at once. */

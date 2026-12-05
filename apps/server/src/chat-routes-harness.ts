@@ -23,8 +23,24 @@ import {
 const { forgetChatBadges } = await import("./chat/chat-badges");
 const { forgetChatRates } = await import("./chat/chat-rate");
 const { forgetLiveCounts } = await import("./live-counts");
+const { eventBus } = await import("./events");
+const { openStreamCount, streamLimits, streamTuning } = await import(
+	"./events/streams"
+);
+const STREAM_LIMITS = { ...streamLimits };
+const STREAM_TUNING = { ...streamTuning };
 
-export { database, downCollections, postJson, request, syncToken };
+export {
+	database,
+	downCollections,
+	eventBus,
+	openStreamCount,
+	postJson,
+	request,
+	streamLimits,
+	streamTuning,
+	syncToken,
+};
 
 export const START = Date.parse("2026-12-01T12:00:00.000Z");
 let clock = START;
@@ -65,6 +81,7 @@ export const admin: TestMerc = {
 	name: "Example Admin",
 	steamId: "76561198000009099",
 };
+/** Signed in with a role that is not `admin`: no admin route takes it. */
 export const mod: TestMerc = {
 	id: "chat-mod",
 	name: "Example Mod",
@@ -128,6 +145,8 @@ export async function history(query = ""): Promise<{
 export interface TestStream {
 	/** Closes the stream, as a tab does when it goes. */
 	close(): Promise<void>;
+	/** How many keepalive comment lines came so far. */
+	comments(): number;
 	/** The next message, whatever its type. */
 	next(): Promise<RenownStreamEvent>;
 	/** The next message of a type, skipping others. */
@@ -140,17 +159,19 @@ const openStreams = new Set<TestStream>();
 /** Opens the event stream for some topics and reads its messages. */
 export async function openStream(
 	topics: string,
-	options: { lastEventId?: string; tab?: string } = {}
+	options: { address?: string; lastEventId?: string; tab?: string } = {}
 ): Promise<TestStream> {
 	const tab = options.tab ? `&tab=${options.tab}` : "";
 	const response = await request(`/api/renown/events?topics=${topics}${tab}`, {
-		headers: options.lastEventId
-			? { "last-event-id": options.lastEventId }
-			: {},
+		headers: {
+			...(options.lastEventId ? { "last-event-id": options.lastEventId } : {}),
+			...(options.address ? { "x-real-ip": options.address } : {}),
+		},
 	});
 	const reader = response.body?.getReader();
 	const decoder = new TextDecoder();
 	let buffer = "";
+	let comments = 0;
 	async function next(): Promise<RenownStreamEvent> {
 		if (!reader) {
 			throw new Error("The stream has no body");
@@ -160,6 +181,7 @@ export async function openStream(
 			if (split >= 0) {
 				const block = buffer.slice(0, split);
 				buffer = buffer.slice(split + 2);
+				comments += block.startsWith(":") ? 1 : 0;
 				const data = block
 					.split("\n")
 					.filter((line) => line.startsWith("data:"))
@@ -188,6 +210,7 @@ export async function openStream(
 			openStreams.delete(stream);
 			await reader?.cancel();
 		},
+		comments: () => comments,
 		next,
 		async nextOf(type) {
 			for (;;) {
@@ -239,6 +262,8 @@ export function useChatRoutes(): void {
 		forgetChatRates();
 		forgetChatBadges();
 		forgetLiveCounts();
+		Object.assign(streamLimits, STREAM_LIMITS);
+		Object.assign(streamTuning, STREAM_TUNING);
 		queueTuning.lobbyMs = 0;
 		clock = START;
 		setSystemTime(new Date(clock));
@@ -256,6 +281,8 @@ export function useChatRoutes(): void {
 			await stream.close();
 		}
 		queueTuning.lobbyMs = lobbyMs;
+		Object.assign(streamLimits, STREAM_LIMITS);
+		Object.assign(streamTuning, STREAM_TUNING);
 		setSystemTime();
 	});
 }

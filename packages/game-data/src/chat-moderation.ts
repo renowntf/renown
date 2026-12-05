@@ -1,8 +1,8 @@
-// Moderation of the global chat (chat.ts): a merc reports a line, and staff
-// (an account with the role `admin` or `mod`) delete lines, mute for a time
-// or ban from chat. Every staff action is kept in a log with who did it.
+// Moderation of the global chat (chat.ts): a merc reports a line, and admins
+// (an account with the role `admin`) delete lines, mute for a time or ban
+// from chat. Every admin action is kept in a log with who did it.
 //
-// API, staff only unless noted:
+// API, admins only unless noted:
 //   POST   /api/renown/chat/report            a signed-in Steam merc reports
 //   DELETE /api/renown/chat/lines/:id         removes a line
 //   GET    /api/renown/chat/mod               reports, mutes and the log

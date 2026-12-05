@@ -40,8 +40,16 @@ export const EVENT_TOPICS_MAX = 16;
 export const EVENT_HEARTBEAT_MS = 25_000;
 /** How far back a reconnect can resume with Last-Event-ID. */
 export const EVENT_RESUME_MS = 300_000;
-/** Open streams: per signed-in merc, per guest address, and in total. */
-export const EVENT_STREAM_LIMITS = { perUser: 6, total: 2000 } as const;
+/**
+ * Open streams: per signed-in merc or guest address (`perUser`), per network
+ * address whoever is signed in there (`perAddress`, wider, as a household
+ * shares one), and in total.
+ */
+export const EVENT_STREAM_LIMITS = {
+	perAddress: 24,
+	perUser: 6,
+	total: 2000,
+} as const;
 
 /** One pushed event as the stream sends it. */
 export interface RenownStreamEvent<T = unknown> {
