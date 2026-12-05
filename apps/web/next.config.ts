@@ -1,4 +1,5 @@
 import "@renown/env/web";
+import { imageBuildConfig } from "@renown/config/next-image-build.mjs";
 import type { NextConfig } from "next";
 
 const DOCS_URL = (
@@ -6,6 +7,8 @@ const DOCS_URL = (
 ).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+	// Lower-memory settings for the Docker image build (infra/dokploy).
+	...imageBuildConfig(),
 	// TEMP (Designer preview build, revert): a separate build folder.
 	distDir: process.env.NEXT_DIST_DIR || ".next",
 	images: {

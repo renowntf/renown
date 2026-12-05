@@ -1,18 +1,29 @@
 FROM node:22-bookworm-slim AS node-runtime
 
-FROM oven/bun:1.3.14
-
-# Bun is retained for the workspace install, but Next is built and served by
-# Node. Bun 1.3.14 crashes with SIGILL during Next's static generation on some
-# AVX-512 Linux hosts.
-COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
-RUN node --version
-
+# Workspace manifests only, so the install layer below is reused until a
+# package.json or bun.lock changes, not on every source edit.
+FROM oven/bun:1.4.5 AS manifests
 WORKDIR /app
-COPY package.json bun.lock turbo.json tsconfig.json ./
 COPY apps apps
 COPY packages packages
-RUN bun install --frozen-lockfile
+RUN find apps packages -mindepth 2 -maxdepth 2 ! -name package.json -exec rm -rf {} +
+
+# Bun is retained for the workspace install, but Next is built and served by
+# Node. Bun 1.3.x crashed with SIGILL during Next's static generation on some
+# AVX-512 Linux hosts.
+FROM oven/bun:1.4.5 AS build
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
+RUN node --version
+WORKDIR /app
+COPY package.json bun.lock tsconfig.json ./
+COPY --from=manifests /app ./
+# Only the web app and the workspace packages it uses, not the whole monorepo,
+# and the download cache leaves in the same layer.
+RUN bun install --frozen-lockfile --filter 'web...' \
+ && rm -rf /root/.bun/install/cache
+COPY packages packages
+COPY apps/web apps/web
+
 ARG NEXT_PUBLIC_SERVER_URL
 ENV NEXT_PUBLIC_SERVER_URL=${NEXT_PUBLIC_SERVER_URL}
 # Public values are baked into the build, so the hosting button needs them here.
@@ -22,10 +33,24 @@ ENV NEXT_PUBLIC_ALCHEMY_HOSTING=${NEXT_PUBLIC_ALCHEMY_HOSTING}
 ENV NEXT_PUBLIC_ALCHEMY_URL=${NEXT_PUBLIC_ALCHEMY_URL}
 ARG NEXT_PUBLIC_DOCS_URL=https://docs.renown.tf
 ENV NEXT_PUBLIC_DOCS_URL=${NEXT_PUBLIC_DOCS_URL}
-RUN node node_modules/turbo/bin/turbo run build --filter=web
+# The image builds on the host that serves the site, so the build is held to
+# a lower peak: webpack with the settings in
+# packages/config/next-image-build.mjs, and no TypeScript pass (the repo
+# checks run it). See "Image builds" in infra/dokploy/README.md.
+ENV RENOWN_IMAGE_BUILD=1 \
+    NODE_OPTIONS=--max-old-space-size=2048 \
+    NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app/apps/web
+RUN node node_modules/next/dist/bin/next build --webpack
 
-ENV NODE_ENV=production
-ENV PORT=3001
+# Standalone output: the server and its traced node_modules, plus the static
+# files and the public folder.
+FROM node:22-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production PORT=3001 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+COPY --from=build /app/apps/web/.next/standalone ./
+COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build /app/apps/web/public ./apps/web/public
 EXPOSE 3001
 WORKDIR /app/apps/web
-CMD ["node", "node_modules/next/dist/bin/next", "start"]
+CMD ["node", "server.js"]

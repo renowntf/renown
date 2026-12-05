@@ -1,3 +1,6 @@
+# Compose builds server, web and docs in parallel unless COMPOSE_PARALLEL_LIMIT
+# is set. Set it to 1 in Dokploy's Environment tab so the images build one at
+# a time (see "Image builds" in infra/dokploy/README.md).
 services:
   mongo:
     image: mongo:8
