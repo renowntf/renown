@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { ObjectId } from "mongodb";
 
 import { orDefault } from "./lib/or-default";
 import { Database } from "./services/database";
@@ -6,12 +7,26 @@ import { Database } from "./services/database";
 // The Steam account Better Auth linked to a site account.
 
 const STEAM_ID_PATTERN = /^(?:[0-9]{17}|STEAM_[0-5]:[01]:[0-9]+)$/;
+const OBJECT_ID_PATTERN = /^[0-9a-f]{24}$/i;
 
 type StoredAccount = {
 	accountId?: string;
 	providerId?: string;
-	userId?: string;
+	userId?: string | ObjectId;
 };
+
+/**
+ * The forms an account's `userId` can have in the database for one site
+ * account. Better Auth's Mongo adapter stores a reference to a user as an
+ * ObjectId when the id is one (every id it makes itself), and as the text
+ * otherwise, while a session carries the id as text. A lookup by the text
+ * alone finds nothing for an account the Steam sign-in made.
+ */
+export function storedUserIds(userId: string): (string | ObjectId)[] {
+	return OBJECT_ID_PATTERN.test(userId)
+		? [userId, new ObjectId(userId)]
+		: [userId];
+}
 
 /** The Steam ID linked to an account. Email-only accounts have none. */
 export const findSteamIdForUser = Effect.fn("findSteamIdForUser")(
@@ -20,7 +35,7 @@ export const findSteamIdForUser = Effect.fn("findSteamIdForUser")(
 		const account = yield* database.run((db) =>
 			db
 				.collection<StoredAccount>("account")
-				.findOne({ providerId: "steam", userId })
+				.findOne({ providerId: "steam", userId: { $in: storedUserIds(userId) } })
 		);
 		return account?.providerId === "steam" &&
 			typeof account.accountId === "string" &&
