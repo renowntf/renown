@@ -1,0 +1,103 @@
+/* The Mann Up panel on narrow screens and with reduced motion, last of the
+   mannup partials so it wins over mannup.css and mannup-loot.css. */
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 980px) {
+	.mu__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.mu-who {
+		grid-template-rows: auto auto auto;
+		grid-template-columns: 150px minmax(0, 1fr);
+		gap: 6px 16px;
+		align-items: center;
+	}
+
+	.mu-who__name {
+		grid-column: 2;
+		text-align: left;
+	}
+
+	.mu-who__name small {
+		justify-content: flex-start;
+	}
+
+	.mu-stage {
+		grid-row: 1 / span 3;
+		grid-column: 1;
+		height: 170px;
+	}
+
+	.mu-tour,
+	.mu-who__xp {
+		grid-column: 2;
+	}
+
+	.mu-who__xp {
+		justify-content: flex-start;
+	}
+}
+
+@media (max-width: 640px) {
+	.mu {
+		padding: 14px 10px 20px;
+	}
+
+	.mu__title {
+		font-size: 24px;
+	}
+
+	.mu-tab {
+		width: 50px;
+		height: 44px;
+	}
+
+	.mu-tab img {
+		width: 28px;
+		height: 28px;
+	}
+
+	.mu__body {
+		gap: 16px;
+		padding: 14px 10px;
+	}
+
+	.mu-who {
+		grid-template-columns: 110px minmax(0, 1fr);
+	}
+
+	.mu-stage {
+		height: 140px;
+	}
+
+	.mu-group__label {
+		padding-left: 0;
+	}
+
+	.mu-group__row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.mu-ticket {
+		display: none;
+	}
+
+	.mu-slots {
+		gap: 5px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mu *,
+	.mu *::before,
+	.mu *::after {
+		transition: none !important;
+		animation: none !important;
+	}
+
+	.mu-tour .mu-tour__fill {
+		width: var(--to);
+	}
+}

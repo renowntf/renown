@@ -13,5 +13,7 @@
 @import "./debrief/squad-loot.css";
 @import "./debrief/loot-reveal.css";
 @import "./debrief/mannup.css";
+@import "./debrief/mannup-loot.css";
+@import "./debrief/mannup-narrow.css";
 @import "./debrief/your-take.css";
 @import "./debrief/narrow.css";
