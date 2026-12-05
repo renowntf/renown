@@ -41,6 +41,7 @@
 //
 // Then run the web app with NEXT_PUBLIC_SERVER_URL=http://localhost:8787.
 
+import { serve } from "bun";
 import { type MockAnswer, refuse } from "./dev-mock/answer";
 import { handleMockBirthday } from "./dev-mock-birthday";
 import { handleMockClassClears } from "./dev-mock-class-clears";
@@ -148,7 +149,7 @@ function corsHeaders(request: Request): Record<string, string> {
 	};
 }
 
-Bun.serve({
+serve({
 	async fetch(request) {
 		if (delayMs > 0) {
 			await new Promise((resolve) => setTimeout(resolve, delayMs));
