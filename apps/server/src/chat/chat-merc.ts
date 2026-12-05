@@ -9,8 +9,8 @@ import { Effect } from "effect";
 
 import { achievementContractRules } from "../achievement-store";
 import type { AppContext } from "../http";
-import { avatarUrl } from "../lib/avatar-url";
 import { Auth } from "../services/auth";
+import { steamAvatar } from "../steam-friends";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import type { BadgeRules } from "./chat-badges";
 import { chatRoleOf } from "./chat-staff";
@@ -43,7 +43,10 @@ export const chatMercOf = Effect.fnUntraced(function* (c: AppContext) {
 		return null;
 	}
 	return {
-		avatar: avatarUrl(session.user.image),
+		// Every reader's browser loads a line's picture, and an account's
+		// picture is its owner's to set: only Steam's own avatar hosts go out,
+		// so no other host learns who reads the chat.
+		avatar: steamAvatar(session.user.image),
 		name: chatName(session.user.name ?? "", DEFAULT_PROFILE.displayName),
 		role: chatRoleOf(session),
 		steamId: yield* findSteamIdForUser(session.user.id),

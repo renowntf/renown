@@ -21,7 +21,6 @@ import {
 	requireSession,
 	route,
 } from "../http";
-import { avatarUrl } from "../lib/avatar-url";
 import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
 import { Database } from "../services/database";
@@ -62,6 +61,13 @@ const MISSIONS = new Map(
 		mission,
 	])
 );
+
+/** A Steam avatar URL the page may show, or null. */
+function avatar(image: unknown): string | null {
+	return typeof image === "string" && image.startsWith("https://")
+		? image
+		: null;
+}
 
 /** The match a merc is in now, by their Steam ID, or null. */
 export async function findLiveMatchOf(
@@ -277,7 +283,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						)
 						.pipe(Effect.orElseSucceed(() => null));
 					return {
-						...liveMatchFor(stored, steamId, avatarUrl(session.user.image)),
+						...liveMatchFor(stored, steamId, avatar(session.user.image)),
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
 					};

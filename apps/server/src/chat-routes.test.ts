@@ -15,6 +15,7 @@ import {
 	said,
 	say,
 	send,
+	setSession,
 	signIn,
 	useChatRoutes,
 } from "./chat-routes-harness";
@@ -86,6 +87,33 @@ describe("Global chat: who may write", () => {
 			mute: null,
 			steamId: ada.steamId,
 		});
+	});
+
+	test("only a picture on Steam's own hosts goes out with a line", async () => {
+		// An account's picture is the account owner's to set. Every reader's
+		// browser loads a line's picture, so any other host would learn who
+		// reads the chat.
+		const pictures: [string | null, string | null][] = [
+			[
+				"https://avatars.steamstatic.com/example_medium.jpg",
+				"https://avatars.steamstatic.com/example_medium.jpg",
+			],
+			["https://pictures.example/who-reads.png", null],
+			["http://avatars.steamstatic.com/example_medium.jpg", null],
+			["https://avatars.steamstatic.com.pictures.example/a.jpg", null],
+			["javascript:alert(1)", null],
+			[null, null],
+		];
+		for (const [index, [image, shown]] of pictures.entries()) {
+			setSession({ user: { id: ada.id, image, name: ada.name } });
+			const line = await said(`picture ${index}`);
+			expect(line.author?.avatar ?? null).toBe(shown);
+			advance(5000);
+		}
+		const sent = (await history()).lines.map((line) => line.author?.avatar);
+		expect(sent.filter(Boolean)).toEqual([
+			"https://avatars.steamstatic.com/example_medium.jpg",
+		]);
 	});
 
 	test("a request another site made the browser send is refused", async () => {
@@ -287,9 +315,9 @@ describe("Global chat: history", () => {
 
 	test("a page id that is not one is refused, and an outage answers 503", async () => {
 		expect((await request("/api/renown/chat?before=abc")).status).toBe(400);
-		expect(
-			(await request('/api/renown/chat?before={"$gt":""}')).status
-		).toBe(400);
+		expect((await request('/api/renown/chat?before={"$gt":""}')).status).toBe(
+			400
+		);
 		downCollections.add("renown_chat_lines");
 		expect((await request("/api/renown/chat")).status).toBe(503);
 	});
