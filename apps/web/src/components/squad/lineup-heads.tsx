@@ -14,6 +14,10 @@
 // other move apart (lineup-head-layout.ts): a little to the side, or up with
 // a longer tail. The end screen keeps its plates on the floor
 // (lineup-plates.tsx), and so does a lobby too low for tags (a phone).
+//
+// An open slot is a plate on the floor with nobody on it, so it has no tag.
+// Only an invite still out has one ("Invited", with its menu), over its
+// plate at the height the Invite plus floats at.
 
 import type { HonorsAnswer } from "@renown/game-data";
 import { levelClassLabel } from "@renown/game-data";
@@ -162,15 +166,16 @@ function ReadyCheck({ className }: { className: string }) {
 	);
 }
 
-/** An empty place that cannot be invited into from here: "Open slot", or an
- * invite still out with its menu ("Withdraw invite"). */
-function OpenTag({ slot }: { slot: LineupOpenSlot }) {
+/** How high over its plate an invite's tag hangs, in columns: where the
+ * Invite plus floats (squad-invite.css .sq-invite__plus). */
+const OPEN_TAG_HEIGHT = 0.6;
+
+/** An invite still out, with its menu ("Withdraw invite"). */
+function InvitedTag({ slot }: { slot: LineupOpenSlot }) {
 	const { menu, trigger } = useMenu(slot.key, slot.actions);
 	return (
-		<div
-			className={`sq-tag is-open ${slot.pending ? "is-pending" : ""} ${trigger ? "has-menu" : ""}`}
-		>
-			<b className="sq-plate__open">{slot.pending ? "Invited" : "Open slot"}</b>
+		<div className={`sq-tag is-open is-pending ${trigger ? "has-menu" : ""}`}>
+			<b className="sq-plate__open">Invited</b>
 			{slot.note ? <small className="sq-plate__note">{slot.note}</small> : null}
 			{trigger ? trigger(`${slot.note ?? "Invite"}. Open menu`) : null}
 			{menu}
@@ -419,9 +424,11 @@ export function HeadTags({
 				drop: columnDepth(place.spot, forward) * TILT_SIN,
 				rank: place.rank,
 				tall:
-					MERC_HEIGHT *
-					(CLASS_HEIGHTS[column.shape] ?? 1) *
-					(forward ? FORWARD_SCALE * hero : 1),
+					column.kind === "open"
+						? OPEN_TAG_HEIGHT
+						: MERC_HEIGHT *
+							(CLASS_HEIGHTS[column.shape] ?? 1) *
+							(forward ? FORWARD_SCALE * hero : 1),
 			},
 		};
 	});
@@ -528,9 +535,9 @@ export function HeadTags({
 		>
 			{columns.map((column, index) => {
 				const place = places[index];
-				// An empty place you can invite into has no tag: its silhouette is
-				// the button (lineup-marks.tsx InviteTaps).
-				if (!place || (column.kind === "open" && column.slot.onInvite)) {
+				// An empty place has no tag: it is a plate on the floor, with a
+				// plus over it where you can invite (lineup-marks.tsx InviteTaps).
+				if (!place || (column.kind === "open" && !column.slot.pending)) {
 					return null;
 				}
 				const forward = spots[index]?.forward ?? false;
@@ -559,7 +566,7 @@ export function HeadTags({
 								showYou={mercCount > 1}
 							/>
 						) : (
-							<OpenTag slot={column.slot} />
+							<InvitedTag slot={column.slot} />
 						)}
 					</HeadSpot>
 				);

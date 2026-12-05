@@ -8,7 +8,7 @@
  * squad-plates.css. Tokens and shared parts live in index.css.
  * ========================================================================== */
 
-/* Over the models (2) and the invite silhouettes; only the tags take a
+/* Over the models (2) and the Invite pluses (4); only the tags take a
  * click. The same box as the canvas, so the stage's pixels are its own. */
 .sq__heads {
 	position: absolute;

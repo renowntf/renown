@@ -10,7 +10,7 @@ export const LOBBY_MIN_PLACES = 3;
  * The open places the lobby shows beside the squad. Every invite still out
  * keeps its place. Of the empty ones there is always one to invite into, and
  * as many more as bring the room to LOBBY_MIN_PLACES: a full row of empty
- * outlines would only push the mercs who are here apart.
+ * plates would only push the mercs who are here apart.
  */
 export function lobbyOpenPlaces(
 	open: readonly LineupOpenSlot[],

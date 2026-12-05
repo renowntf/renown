@@ -154,9 +154,10 @@
 	white-space: nowrap;
 }
 
-/* An empty place in your party has no plate: its silhouette is the button
+/* An empty place has no name plate: the steel plate on the floor says it
+ * (squad.css .sq-spot.is-open), with the Invite plus over it
  * (squad-invite.css). The place in the row stays, so the others keep theirs. */
-.sq-plate.is-invite {
+.sq-plate.is-empty {
 	visibility: hidden;
 	height: 0;
 	min-height: 0;

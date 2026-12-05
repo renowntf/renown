@@ -6,10 +6,11 @@
 // Each merc stands on a painted spot on the floor with a plate in front of
 // their feet (lineup-plates.tsx) that carries everything about them: avatar,
 // name, title, honours, class, ready or away, the numbers and the MVP
-// ribbon. Open slots and mercs with no class yet stand as the real outline of
-// a class (class-shapes.ts), at full height. On the home lobby the name is
-// not at the feet: it hangs over the merc's head and moves with it
-// (lineup-heads.tsx), unless the room is too low for that.
+// ribbon. A merc with no class yet stands as the real outline of a class
+// (class-shapes.ts), at full height. An open slot is a steel plate on the
+// floor, with a plus over it where you can invite (lineup-marks.tsx). On
+// the home lobby the name is not at the feet: it hangs over the merc's head
+// and moves with it (lineup-heads.tsx), unless the room is too low for that.
 //
 // The squad stands in one row. On the end screen a row too long for the
 // screen scrolls sideways inside the room. On the home lobby (`hero`) you
@@ -581,10 +582,14 @@ export function SquadLineup({
 											}
 										>
 											<span className={`sq-spot is-${spotOf(column)}`} />
-											<ClassShape
-												classId={column.shape}
-												look={shapeLook(column)}
-											/>
+											{/* An open slot is its plate alone: nobody stands
+											    there yet. */}
+											{column.kind === "merc" ? (
+												<ClassShape
+													classId={column.shape}
+													look={shapeLook(column)}
+												/>
+											) : null}
 										</li>
 									);
 								})}

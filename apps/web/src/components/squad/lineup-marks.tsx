@@ -6,7 +6,7 @@
 
 import type { CSSProperties } from "react";
 
-import { ClassShape, type Column, columnKey } from "./lineup-parts";
+import { type Column, columnKey } from "./lineup-parts";
 import { rankScale } from "./lineup-rows";
 import { columnDepth } from "./lineup-stage";
 
@@ -88,11 +88,12 @@ export function ReadyMarks({
 }
 
 /**
- * The empty places of your party, each one a button the shape of its
- * outline (owner, 1 Dec 2026: no Invite button of its own under it). A tap
- * anywhere on the silhouette invites; a plus stands in its middle, faint
- * until the pointer is over the place. A layer of its own over the models,
- * laid out as the ready marks are.
+ * The empty places of your party you can invite into: a plus floating over
+ * the place's plate on the floor, and nothing else (owner, 4 Dec 2026: no
+ * outline of a merc, only a plus and a plate). The plus and the plate are
+ * one button; the plate under it is the lineup's own (squad.css
+ * .sq-spot.is-open), this one only takes the pointer and lights up. A layer
+ * of its own over the models, laid out as the ready marks are.
  */
 export function InviteTaps({
 	places,
@@ -143,7 +144,7 @@ export function InviteTaps({
 											onClick={onInvite}
 											type="button"
 										>
-											<ClassShape classId={column.shape} look="open" />
+											<span aria-hidden="true" className="sq-invite__plate" />
 											<span aria-hidden="true" className="sq-invite__plus">
 												<svg viewBox="0 0 24 24">
 													<title>Invite</title>
