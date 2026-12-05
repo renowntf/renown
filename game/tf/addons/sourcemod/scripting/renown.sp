@@ -124,6 +124,8 @@
 #include "renown/adverts.inc"
 #include "renown/smissmas.inc"
 #include "renown/notifications.inc"
+// The global chat with renown.tf and the other servers: !g and its poll.
+#include "renown/global_chat.inc"
 // Free-for-all Expeditions: threat, sessions, spawns anywhere, public server.
 #include "renown/exp.inc"
 // Gauntlet: the squad's roguelike run on the Expedition engine.
@@ -205,6 +207,7 @@ public void OnPluginStart()
     InitRenownTfLoadout();
     InitRenownSmissmas();
     InitRenownNotifications();
+    InitRenownGlobalChat();
     InitRenownChaos();
     InitRenownGauntlet();
 #if defined RENOWN_TESTS
@@ -255,6 +258,7 @@ public void OnMapStart()
     RenownCosmeticsMapStart();
     RenownSmissmasMapStart();
     RenownNotificationsMapStart();
+    RenownGlobalChatMapStart();
     RequestServerContractConfig();
     SyncRenownServerHeartbeat();
 }
@@ -304,6 +308,7 @@ public void OnClientPutInServer(int client)
     ResetRenownRotationClient(client);
     ResetRenownTfLoadoutClient(client);
     ResetRenownNotificationsClient(client);
+    ResetRenownGlobalChatClient(client);
     g_RenownGreetPendingUserId[client] = 0;
     OnRenownTimerClientPutInServer(client);
     RenownWaveCreditClientPutInServer(client);
