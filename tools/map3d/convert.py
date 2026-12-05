@@ -27,7 +27,9 @@ import numpy as np
 from PIL import Image
 from srctools.bsp import BSP
 
-from .bsp import area_at, area_faces, is_packed, light_at, read_bsp, unpack_bsp
+from .bsp import area_at, area_faces, read_bsp
+from .bsp_light import light_at
+from .bsp_pack import is_packed, unpack_bsp
 from .glb import Glb
 from .materials import Library, open_filesystem
 from .props import baked_light, load_model, material_names
@@ -136,7 +138,7 @@ def light_png(image: np.ndarray) -> bytes:
 def light_bytes(light: np.ndarray) -> bytes:
     """A prop's baked light as 3 bytes a vertex: the square root of the
     light over LIGHT_RANGE, which keeps the dark end in 8 bits. The site
-    squares it back (map-scene.ts)."""
+    squares it back (map-scene-dress.ts)."""
     return (np.sqrt(np.clip(light, 0.0, LIGHT_RANGE) / LIGHT_RANGE) * 255 + 0.5).astype(np.uint8).tobytes()
 
 

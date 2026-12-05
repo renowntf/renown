@@ -1,7 +1,9 @@
 # Reads the parts of a TF2 map file (.bsp, version 20) that the lobby's 3D
 # backdrop draws: the world's faces with their texture and lightmap
 # coordinates, displacement terrain, and the baked lighting. Entities, static
-# props and the map's packed files come from srctools (convert.py).
+# props and the map's packed files come from srctools (convert.py). Light on
+# models from what is read here is in bsp_light.py; unpacking a packed map
+# for srctools is in bsp_pack.py.
 #
 # Format: https://developer.valvesoftware.com/wiki/BSP_(Source)
 
@@ -171,85 +173,6 @@ def _lumps(data: bytes):
     return version, lumps
 
 
-LUMP_GAME = 35
-HEADER_SIZE = 8 + 64 * 16 + 4
-GAME_LUMP_COMPRESSED = 1
-
-
-def is_packed(path: str) -> bool:
-    with open(path, "rb") as handle:
-        head = handle.read(HEADER_SIZE)
-    if head[:4] != b"VBSP":
-        return False
-    for index in range(64):
-        _offset, length, _version, unpacked = struct.unpack_from("<iiii", head, 8 + index * 16)
-        if unpacked and length:
-            return True
-    # The game lump packs its parts one by one and keeps its own size field 0.
-    offset, length, _v, _u = struct.unpack_from("<iiii", head, 8 + LUMP_GAME * 16)
-    with open(path, "rb") as handle:
-        handle.seek(offset)
-        game = handle.read(min(length, 4 + 16 * 64))
-    if len(game) < 4:
-        return False
-    (count,) = struct.unpack_from("<i", game, 0)
-    for entry in range(min(count, (len(game) - 4) // 16)):
-        _id, flags, _ver, _ofs, _len = struct.unpack_from("<4sHHii", game, 4 + entry * 16)
-        if flags & GAME_LUMP_COMPRESSED:
-            return True
-    return False
-
-
-def unpack_bsp(path: str) -> bytes:
-    """The map with every packed lump and game lump unpacked, the way the
-    map compiler first wrote it. srctools cuts the last byte off each packed
-    game lump but the final one, which loses the end of the static props,
-    so packed Workshop maps are read from this copy instead."""
-    with open(path, "rb") as handle:
-        data = handle.read()
-    _version, lumps = _lumps(data)
-
-    # The game lump's directory holds offsets into the whole file.
-    offset, length, _v, _u = struct.unpack_from("<iiii", data, 8 + LUMP_GAME * 16)
-    game = data[offset : offset + length]
-    (count,) = struct.unpack_from("<i", game, 0)
-    parts = []
-    for entry in range(count):
-        part_id, flags, version, part_ofs, part_len = struct.unpack_from("<4sHHii", game, 4 + entry * 16)
-        if part_id == b"\0\0\0\0":
-            continue  # the end marker packed maps carry
-        raw = data[part_ofs : part_ofs + part_len] if part_len else b""
-        if flags & GAME_LUMP_COMPRESSED:
-            # The packed size comes from the part's own header, not from the
-            # gap to the next part.
-            (_ident, actual, packed) = struct.unpack_from("<4sII", data, part_ofs)
-            raw = _unlzma(data[part_ofs : part_ofs + 17 + packed], actual)
-            flags &= ~GAME_LUMP_COMPRESSED
-        parts.append((part_id, flags, version, raw))
-
-    out = bytearray(data[:HEADER_SIZE])
-    for index in range(64):
-        while len(out) % 4:
-            out.append(0)
-        start = len(out)
-        if index == LUMP_GAME:
-            directory = 4 + 16 * len(parts)
-            body = bytearray(struct.pack("<i", len(parts)))
-            cursor = start + directory
-            for part_id, flags, version, raw in parts:
-                body += struct.pack("<4sHHii", part_id, flags, version, cursor, len(raw))
-                cursor += len(raw)
-            for _id, _f, _ver, raw in parts:
-                body += raw
-            blob = bytes(body)
-        else:
-            blob = lumps[index]
-        out += blob
-        _o, _l, lump_version, _u = struct.unpack_from("<iiii", data, 8 + index * 16)
-        struct.pack_into("<iiii", out, 8 + index * 16, start if blob else 0, len(blob), lump_version, 0)
-    return bytes(out)
-
-
 def read_bsp(path: str) -> Bsp:
     with open(path, "rb") as handle:
         data = handle.read()
@@ -415,125 +338,6 @@ def _read_lights(bsp: Bsp, lumps):
                 falloff=(values[16], values[17], values[18]),
             )
         )
-
-
-def ambient_at(bsp: Bsp, point) -> np.ndarray | None:
-    """The ambient cube (6, 3) at a point: the leaf's samples, the nearer
-    the stronger. None in a wall or where the map has no ambient light."""
-    if bsp.leaf_ambient is None:
-        return None
-    leaf = leaf_at(bsp, point)
-    first, count = bsp.leaf_ambient[leaf]
-    if count <= 0 or first + count > len(bsp.ambient_cubes):
-        return None
-    mins, maxs = bsp.leaf_boxes[leaf]
-    spots = mins + (maxs - mins) * bsp.ambient_spots[first : first + count]
-    weight = 1.0 / (np.sum((spots - np.asarray(point, dtype=np.float64)) ** 2, axis=1) + 64.0)
-    cubes = bsp.ambient_cubes[first : first + count]
-    return (cubes * weight[:, None, None]).sum(axis=0) / weight.sum()
-
-
-def _reach(bsp: Bsp, start: np.ndarray, direction: np.ndarray, far: float, step=12.0):
-    """How far a ray goes before it is in a wall (far when it never is), and
-    the last open leaf on its way."""
-    last = leaf_at(bsp, start)
-    travelled = step
-    while travelled < far:
-        leaf = leaf_at(bsp, start + direction * travelled)
-        if bsp.leaf_solid[leaf]:
-            return travelled, last
-        last = leaf
-        travelled += step
-    return far, last
-
-
-def sees(bsp: Bsp, start, end) -> bool:
-    """Whether nothing of the world stands between two points."""
-    start = np.asarray(start, dtype=np.float64)
-    delta = np.asarray(end, dtype=np.float64) - start
-    length = float(np.linalg.norm(delta))
-    if length < 1.0:
-        return True
-    return _reach(bsp, start, delta / length, length)[0] >= length
-
-
-def sees_sky(bsp: Bsp, start, direction) -> bool:
-    """Whether a ray from a point ends on the sky: where it meets the world,
-    the face it meets is a sky face."""
-    start = np.asarray(start, dtype=np.float64)
-    direction = np.asarray(direction, dtype=np.float64)
-    direction = direction / max(np.linalg.norm(direction), 1e-9)
-    travelled, leaf = _reach(bsp, start, direction, 40000.0, step=16.0)
-    best, sky = None, False
-    for index in bsp.leaf_faces[leaf]:
-        face = bsp.faces[index]
-        points = face.points
-        if len(points) < 3 or face.texinfo < 0:
-            continue
-        normal = np.cross(points[1] - points[0], points[2] - points[0])
-        facing = float(normal @ direction)
-        if abs(facing) < 1e-9:
-            continue
-        along = float(normal @ (points[0] - start)) / facing
-        if along < 0 or abs(along - travelled) > 48.0:
-            continue
-        hit = start + direction * along
-        edges = np.roll(points, -1, axis=0) - points
-        sides = np.cross(edges, hit - points) @ normal
-        if not ((sides >= -1e-3).all() or (sides <= 1e-3).all()):
-            continue
-        if best is None or along < best:
-            best = along
-            sky = bool(bsp.texinfo[face.texinfo].flags & (SURF_SKY | SURF_SKY2D))
-    return sky
-
-
-def light_at(bsp: Bsp, point, normals: np.ndarray, strongest=4) -> np.ndarray | None:
-    """The light on a model that has no baked light of its own, as the game
-    lights its moving models: the ambient cube where it stands, plus the sun
-    when it can see the sky and the few strongest lamps it can see.
-    normals (n, 3) in map space; answers linear light (n, 3), or None in a
-    wall."""
-    point = np.asarray(point, dtype=np.float64)
-    cube = ambient_at(bsp, point)
-    if cube is None:
-        return None
-    squared = normals * normals
-    light = np.zeros((len(normals), 3))
-    for axis in range(3):
-        side = np.where(normals[:, axis] >= 0, 0, 1) + axis * 2
-        light += squared[:, axis : axis + 1] * cube[side]
-    lamps = []
-    for lamp in bsp.lights:
-        if lamp.kind == LIGHT_SUN:
-            toward = -lamp.normal
-            if sees_sky(bsp, point, toward):
-                light += lamp.color * np.clip(normals @ toward, 0, None)[:, None]
-            continue
-        delta = lamp.origin - point
-        distance = float(np.linalg.norm(delta))
-        if distance < 1.0 or (lamp.radius and distance > lamp.radius):
-            continue
-        constant, linear, quadratic = lamp.falloff
-        fall = constant + linear * distance + quadratic * distance * distance
-        if fall <= 0:
-            continue
-        toward = delta / distance
-        strength = 1.0 / fall
-        if lamp.kind == LIGHT_SPOT:
-            cone = float(-toward @ lamp.normal)
-            if cone <= lamp.stopdot2:
-                continue
-            if cone < lamp.stopdot and lamp.stopdot > lamp.stopdot2:
-                strength *= ((cone - lamp.stopdot2) / (lamp.stopdot - lamp.stopdot2)) ** max(lamp.exponent, 1.0)
-        color = lamp.color * strength
-        if color.max() > 0.02:
-            lamps.append((float(color.max()), color, toward, lamp.origin))
-    lamps.sort(key=lambda item: -item[0])
-    for _strength, color, toward, origin in lamps[:strongest]:
-        if sees(bsp, point, origin):
-            light += color * np.clip(normals @ toward, 0, None)[:, None]
-    return light
 
 
 def face_lightmap(bsp: Bsp, face: Face) -> np.ndarray | None:
