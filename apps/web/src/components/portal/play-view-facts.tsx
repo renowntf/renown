@@ -18,6 +18,7 @@ import {
 	rewardLine,
 	routeRule,
 } from "../playlist-data";
+import { rewardArt } from "./contract-pay";
 import { RouteMark } from "./route-mark";
 import {
 	Breakable,
@@ -25,7 +26,6 @@ import {
 	Glyph,
 	Meter,
 	MVM_CASH_IMAGE_URL,
-	rewardArt,
 } from "./shared";
 
 export function PlayEntryFacts({

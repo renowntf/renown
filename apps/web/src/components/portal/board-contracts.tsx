@@ -6,7 +6,8 @@
 import type { LiveMatch, PortalSnapshot } from "@renown/game-data";
 
 import { objectiveLine, progressLine } from "../playlist-data";
-import { EmptyState, Meter, SlipPay } from "./shared";
+import { SlipPay } from "./contract-pay";
+import { EmptyState, Meter } from "./shared";
 
 export function BoardContracts({
 	authenticated,

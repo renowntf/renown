@@ -30,8 +30,9 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { SlipPay } from "./portal/contract-pay";
 import { Medal } from "./portal/medal";
-import { formatNumber, Meter, Rule, SlipPay } from "./portal/shared";
+import { formatNumber, Meter, Rule } from "./portal/shared";
 import { PunchCard } from "./punch-card";
 import { playSound } from "./sound";
 import type { UnboxItem } from "./unbox/unbox-items";

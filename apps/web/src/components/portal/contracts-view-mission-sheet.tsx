@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import { mapHeroImage, playerFacing, rewardLine } from "../playlist-data";
 import { ratingKey, useCrowdRatings } from "../use-mission-ratings";
+import { RewardIcon } from "./contract-pay";
 import { MissionClassClears } from "./contracts-view-class-clears";
 import {
 	difficultyLabel,
@@ -19,7 +20,7 @@ import {
 } from "./contracts-view-model";
 import { MissionRobots } from "./contracts-view-robots";
 import { RatingStars } from "./rating-stars";
-import { formatNumber, Meter, RewardIcon } from "./shared";
+import { formatNumber, Meter } from "./shared";
 
 export function MissionSheet({
 	authenticated,

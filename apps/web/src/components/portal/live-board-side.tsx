@@ -6,6 +6,7 @@ import Image from "next/image";
 
 import { progressLine } from "../playlist-data";
 import { ordinal } from "../timer-words";
+import { SlipPay } from "./contract-pay";
 import type { BoardContract } from "./live-board-rules";
 import {
 	Breakable,
@@ -16,7 +17,6 @@ import {
 	Meter,
 	MVM_CASH_IMAGE_URL,
 	Rule,
-	SlipPay,
 } from "./shared";
 
 const MAX_CONTRACTS = 4;

@@ -7,6 +7,7 @@ import { isSmissmasContract } from "@renown/game-data";
 import { useState } from "react";
 
 import { objectiveLine } from "../playlist-data";
+import { SlipPay } from "./contract-pay";
 import { Chip, SortSelect } from "./contracts-view-controls";
 import {
 	byProgress,
@@ -17,7 +18,7 @@ import {
 	type SeasonContract,
 	type SeasonFilters,
 } from "./contracts-view-model";
-import { EmptyState, formatNumber, Meter, Rule, SlipPay } from "./shared";
+import { EmptyState, formatNumber, Meter, Rule } from "./shared";
 
 export function SeasonContracts({
 	authenticated,
