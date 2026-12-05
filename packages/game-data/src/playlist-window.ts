@@ -8,7 +8,7 @@ import {
 	fitBotMultiplierId,
 	resolveBotMultiplierFamily,
 } from "./bot-multiplier";
-import { gauntletDailyPicks } from "./gauntlet-playlist";
+import { gauntletWeeklyPicks } from "./gauntlet-playlist";
 import { invasionMissions } from "./invasion-playlist";
 import { HOUR_MS, isoDay, isWeekendDay } from "./lib/calendar";
 import { dayIndex, weekKey, weeklyIndex } from "./lib/rotation-calendar";
@@ -166,8 +166,8 @@ function invasionPicks({ config, startsAt }: WindowContext): WindowPicks {
 }
 
 function gauntletPicks({ candidates, startsAt }: WindowContext): WindowPicks {
-	const key = isoDay(startsAt);
-	const entries = gauntletDailyPicks(
+	const key = weekKey(startsAt);
+	const entries = gauntletWeeklyPicks(
 		expeditionPool(candidates),
 		rotationCandidateMapId,
 		key
@@ -177,29 +177,31 @@ function gauntletPicks({ candidates, startsAt }: WindowContext): WindowPicks {
 	return { entries, key, modifiers: [] };
 }
 
-/** Raid and Escort: their missions keep off the day's Expedition maps. */
+/** Raid and Escort: a week of missions, kept off the Expedition maps of the
+ * week's first day. */
 function objectivePicks(
 	{ candidates, config, startsAt }: WindowContext,
 	id: ObjectivePlaylistId
 ): WindowPicks {
-	const day = dayIndex(startsAt);
+	const week = weeklyIndex(startsAt);
 	const expeditionMapIds = new Set(
 		expeditionCandidates(candidates, startsAt, config).map(
 			rotationCandidateMapId
 		)
 	);
-	const entries = objectiveMissions(id, day, config, expeditionMapIds).map(
+	const entries = objectiveMissions(id, week, config, expeditionMapIds).map(
 		(mission) =>
 			playlistEntry(id, { kind: "stock", mission }, "expedition", null, 1)
 	);
 	return {
 		entries,
-		key: isoDay(startsAt),
-		modifiers: objectiveModifiers(id, day),
+		key: weekKey(startsAt),
+		modifiers: objectiveModifiers(id, week),
 	};
 }
 
-/** Elite Ops: three hard missions a week, two modifiers a day. */
+/** Elite Ops: three hard missions and two modifiers a week, Big Squad every
+ * other week. */
 function elitePicks({ candidates, startsAt }: WindowContext): WindowPicks {
 	const hard = candidates.filter(
 		(candidate) =>
@@ -210,17 +212,15 @@ function elitePicks({ candidates, startsAt }: WindowContext): WindowPicks {
 				candidate.mission.difficulty === "nightmare")
 	);
 	const usable = hard.length > 0 ? hard : candidates;
-	const entries = pickDistinctCandidates(
-		usable,
-		weeklyIndex(startsAt) * 3,
-		3
-	).map((candidate) => playlistEntry("elite", candidate, "rift", null, 1));
-	const day = dayIndex(startsAt);
-	const rolled = pickModifiers(ELITE_MODIFIER_POOL, day, 2);
+	const week = weeklyIndex(startsAt);
+	const entries = pickDistinctCandidates(usable, week * 3, 3).map((candidate) =>
+		playlistEntry("elite", candidate, "rift", null, 1)
+	);
+	const rolled = pickModifiers(ELITE_MODIFIER_POOL, week, 2);
 	return {
 		entries,
-		key: isoDay(startsAt),
-		modifiers: day % 2 === 0 ? [...rolled, "big_squad"] : rolled,
+		key: weekKey(startsAt),
+		modifiers: week % 2 === 0 ? [...rolled, "big_squad"] : rolled,
 	};
 }
 

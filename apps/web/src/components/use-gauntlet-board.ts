@@ -1,7 +1,7 @@
 "use client";
 
 // The Gauntlet board on Records: GET /api/renown/gauntlet/board, the deepest
-// runs of today's Gauntlet day and of all time (game-data gauntlet-board.ts).
+// runs of this Gauntlet week and of all time (game-data gauntlet-board.ts).
 // The answer is read by parseGauntletBoard, so a malformed one never reaches
 // the screen. An API from before Gauntlet answers 404: the board says so.
 

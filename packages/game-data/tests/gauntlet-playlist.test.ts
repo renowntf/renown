@@ -5,10 +5,10 @@ import {
 	COMPETITIVE_PLAYLISTS,
 	DEFAULT_STATS,
 	GAUNTLET_CONTRACTS,
-	GAUNTLET_DAILY_MAPS,
+	GAUNTLET_WEEKLY_MAPS,
 	GAUNTLET_EVENTS,
 	GAUNTLET_PLAYLIST,
-	gauntletDailyPicks,
+	gauntletWeeklyPicks,
 	getPlaylistNextMap,
 	getPlaylistState,
 	isExpeditionAotMap,
@@ -21,16 +21,18 @@ import {
 
 const DAY = new Date(Date.UTC(2026, 11, 2, 12, 0));
 const NEXT_DAY = new Date(Date.UTC(2026, 11, 3, 12, 0));
+// Tuesday 8 Dec: the next rotation week.
+const NEXT_WEEK = new Date(Date.UTC(2026, 11, 8, 12, 0));
 const STOCK_MAP_IDS = new Set(MVM_MISSIONS.map((mission) => mission.mapId));
 
 describe("Gauntlet playlist", () => {
-	test("is a daily squad playlist on the Expedition engine", () => {
+	test("is a weekly squad playlist on the Expedition engine", () => {
 		expect(isPlaylistId("gauntlet")).toBe(true);
 		const playlist = playlistById("gauntlet");
 		expect(playlist).toBe(GAUNTLET_PLAYLIST);
 		expect(playlist).toMatchObject({
 			accent: "haunted",
-			cadence: "daily",
+			cadence: "weekly",
 			durationLabel: "Until you fall",
 			label: "Gauntlet",
 			maxPlayers: 6,
@@ -48,10 +50,10 @@ describe("Gauntlet playlist", () => {
 		]);
 	});
 
-	test("runs 3 maps a day from the Expedition pool, no modifiers, no Big Squad", () => {
+	test("runs 3 maps a week from the Expedition pool, no modifiers, no Big Squad", () => {
 		const state = getPlaylistState("gauntlet", DAY);
 		const entries = state.current.entries;
-		expect(entries).toHaveLength(GAUNTLET_DAILY_MAPS);
+		expect(entries).toHaveLength(GAUNTLET_WEEKLY_MAPS);
 		expect(new Set(entries.map((entry) => entry.mapId)).size).toBe(
 			entries.length
 		);
@@ -68,31 +70,31 @@ describe("Gauntlet playlist", () => {
 			expect(entry.subtitle).toBe(`Until you fall · ${entry.mapLabel}`);
 		}
 		expect(state.current.modifiers).toEqual([]);
-		expect(state.current.key).toBe("2026-12-02");
+		expect(state.current.key).toBe("week-2969");
 		expect(state.next.startsAt).toBe(state.current.endsAt);
 	});
 
-	test("is the same for everyone on a day and new the next day", () => {
-		const first = getPlaylistState("gauntlet", DAY).current.entries.map(
-			(entry) => entry.id
+	test("is the same for everyone all week and new the next week", () => {
+		const ids = (date: Date) =>
+			getPlaylistState("gauntlet", date)
+				.current.entries.map((entry) => entry.id)
+				.join(",");
+		expect(ids(NEXT_DAY)).toBe(ids(DAY));
+		expect(getPlaylistState("gauntlet", NEXT_DAY).current.key).toBe(
+			"week-2969"
 		);
-		expect(
-			getPlaylistState("gauntlet", DAY).current.entries.map((entry) => entry.id)
-		).toEqual(first);
-		const days = new Set(
-			Array.from({ length: 7 }, (_, day) =>
-				getPlaylistState("gauntlet", new Date(DAY.getTime() + day * 86_400_000))
-					.current.entries.map((entry) => entry.id)
-					.join(",")
+		const weeks = new Set(
+			Array.from({ length: 6 }, (_, week) =>
+				ids(new Date(DAY.getTime() + week * 7 * 86_400_000))
 			)
 		);
-		expect(days.size).toBeGreaterThan(1);
-		expect(getPlaylistState("gauntlet", NEXT_DAY).current.key).toBe(
-			"2026-12-03"
+		expect(weeks.size).toBeGreaterThan(1);
+		expect(getPlaylistState("gauntlet", NEXT_WEEK).current.key).toBe(
+			"week-2970"
 		);
 	});
 
-	test("the daily draw keeps maps distinct and ignores the pool's order", () => {
+	test("the weekly draw keeps maps distinct and ignores the pool's order", () => {
 		const pool = [
 			{ map: "a", n: 1 },
 			{ map: "a", n: 2 },
@@ -100,18 +102,18 @@ describe("Gauntlet playlist", () => {
 			{ map: "c", n: 4 },
 			{ map: "d", n: 5 },
 		];
-		const picks = gauntletDailyPicks(pool, (entry) => entry.map, "2026-12-02");
+		const picks = gauntletWeeklyPicks(pool, (entry) => entry.map, "week-2969");
 		expect(picks).toHaveLength(3);
 		expect(new Set(picks.map((entry) => entry.map)).size).toBe(3);
 		expect(
-			gauntletDailyPicks(
+			gauntletWeeklyPicks(
 				[...pool].reverse(),
 				(entry) => entry.map,
-				"2026-12-02"
+				"week-2969"
 			).map((e) => e.map)
 		).toEqual(picks.map((entry) => entry.map));
 		expect(
-			gauntletDailyPicks(pool.slice(0, 2), (entry) => entry.map, "x")
+			gauntletWeeklyPicks(pool.slice(0, 2), (entry) => entry.map, "x")
 		).toHaveLength(1);
 	});
 

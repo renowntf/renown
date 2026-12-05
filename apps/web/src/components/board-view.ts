@@ -201,7 +201,7 @@ const CADENCE_GROUPS: readonly {
 	label: string;
 	note: string;
 }[] = [
-	{ cadence: "daily", label: "Daily", note: "New missions every day" },
+	{ cadence: "daily", label: "Daily", note: "New maps every day" },
 	{ cadence: "weekly", label: "Weekly", note: "New missions every Tuesday" },
 	{ cadence: "slot", label: "Every 2 hours", note: "A new map every 2 hours" },
 ];
