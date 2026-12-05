@@ -8,6 +8,7 @@ const GIT_TIMEOUT_MS = 10_000;
 const PAGES_DIR = "content/docs";
 const PAGE_FILE = /\.mdx?$/;
 const OBJECT_ID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
+const WHITESPACE = /\s+/;
 
 /**
  * Committed page dates, keyed by the page path relative to apps/fumadocs
@@ -60,7 +61,7 @@ function mergeHeads(cwd: string) {
 	const args = ["rev-parse", "--git-path", "MERGE_HEAD"];
 	const file = path.resolve(cwd, gitFields(cwd, args).join("").trim());
 	return existsSync(file)
-		? readFileSync(file, "utf8").split(/\s+/).filter(Boolean)
+		? readFileSync(file, "utf8").split(WHITESPACE).filter(Boolean)
 		: [];
 }
 
