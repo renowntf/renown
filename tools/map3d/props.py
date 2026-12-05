@@ -1,6 +1,8 @@
 # Reads a TF2 model (.mdl with its .vvd vertices and .dx90.vtx triangles) into
-# meshes by material, for the map's static props. Only the first body part's
-# chosen model at full detail; no bones, since static props never move.
+# meshes by material, for the map's props and model entities. Every body
+# part in its default choice (model 0), as the game shows it, at full detail
+# and in the model's rest pose; no bones, since the backdrop never animates
+# them.
 #
 # Formats: https://developer.valvesoftware.com/wiki/MDL_(Source)
 
@@ -74,7 +76,7 @@ def load_model(fsys, path: str):
     body_count, body_offset = struct.unpack_from("<2i", mdl, 232)
     vtx_body_count, vtx_body_offset = struct.unpack_from("<2i", vtx, 28)
     meshes = []
-    for body in range(min(body_count, vtx_body_count, 1)):
+    for body in range(min(body_count, vtx_body_count)):
         mdl_body = body_offset + body * 16
         _name, model_count, _base, model_offset = struct.unpack_from("<4i", mdl, mdl_body)
         vtx_body = vtx_body_offset + body * 8

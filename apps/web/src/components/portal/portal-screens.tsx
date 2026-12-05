@@ -1,7 +1,7 @@
 "use client";
 
 // The screen under each tab but the lobby: the mission board, Loadout, Items,
-// Stats, Records, Contracts and the Store. The portal (renown-portal.tsx)
+// Stats, Records, Contracts, the holiday event and the Store. The portal (renown-portal.tsx)
 // owns the data and hands each screen its part.
 
 import type { PortalSnapshot } from "@renown/game-data";
@@ -18,6 +18,7 @@ import { LoadoutView } from "./loadout-view";
 import { PlayView } from "./play-view";
 import { TAB_ROUTES } from "./portal-routes";
 import { RecordsView } from "./records-view";
+import { SeasonEventView } from "./season-event-view";
 import { StatsView } from "./stats-view";
 import { StoreView } from "./store-view";
 
@@ -120,6 +121,10 @@ export function PortalScreen({
 		case "contracts":
 			return (
 				<ContractsView authenticated={authenticated} snapshot={snapshot} />
+			);
+		case "season":
+			return (
+				<SeasonEventView authenticated={authenticated} snapshot={snapshot} />
 			);
 		case "shop":
 			return <StoreView {...store} />;

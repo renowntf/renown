@@ -15,9 +15,12 @@ LUMP_ENTITIES = 0
 LUMP_PLANES = 1
 LUMP_TEXDATA = 2
 LUMP_VERTEXES = 3
+LUMP_NODES = 5
 LUMP_TEXINFO = 6
 LUMP_FACES = 7
 LUMP_LIGHTING = 8
+LUMP_LEAFS = 10
+LUMP_LEAFFACES = 16
 LUMP_EDGES = 12
 LUMP_SURFEDGES = 13
 LUMP_MODELS = 14
@@ -81,6 +84,38 @@ class Bsp:
     dispinfo: list = field(default_factory=list)
     disp_verts: np.ndarray | None = None  # (n, 5): vec xyz, dist, alpha
     lighting: bytes = b""
+    # The tree that says which room (area) a point is in: planes (n, 4) as
+    # normal and distance, nodes (n, 3) as plane and two children (a child
+    # below 0 is leaf -1 - child), each leaf's area, and each leaf's faces.
+    planes: np.ndarray | None = None
+    nodes: np.ndarray | None = None
+    leaf_areas: np.ndarray | None = None
+    leaf_faces: list = field(default_factory=list)
+
+
+def leaf_at(bsp: Bsp, point) -> int:
+    """The leaf a point (map units) falls in."""
+    node = 0
+    x, y, z = (float(v) for v in point)
+    while node >= 0:
+        plane, front, back = bsp.nodes[node]
+        nx, ny, nz, dist = bsp.planes[plane]
+        node = front if nx * x + ny * y + nz * z - dist >= 0 else back
+    return -1 - node
+
+
+def area_at(bsp: Bsp, point) -> int:
+    """The area (room) a point is in; 0 is solid or outside the map."""
+    return int(bsp.leaf_areas[leaf_at(bsp, point)])
+
+
+def area_faces(bsp: Bsp, area: int) -> set:
+    """Every face listed in the leaves of one area."""
+    faces = set()
+    for leaf, leaf_area in enumerate(bsp.leaf_areas):
+        if leaf_area == area:
+            faces.update(bsp.leaf_faces[leaf])
+    return faces
 
 
 def _unlzma(raw: bytes, size: int) -> bytes:
@@ -265,6 +300,23 @@ def read_bsp(path: str) -> Bsp:
 
     bsp.disp_verts = np.frombuffer(lumps[LUMP_DISP_VERTS], dtype="<f4").reshape(-1, 5)
     bsp.lighting = lumps[LUMP_LIGHTING]
+
+    # Planes (20 bytes: normal, distance, type), nodes (32 bytes: plane,
+    # two children, ...), leaves (32 bytes in version 1, 56 in version 0
+    # with the ambient cube; area is the low 9 bits of the short at 6) and
+    # the leaf face list.
+    planes = np.frombuffer(lumps[LUMP_PLANES], dtype=np.uint8).reshape(-1, 20)
+    bsp.planes = planes[:, :16].copy().view("<f4").reshape(-1, 4).astype(np.float64)
+    nodes = np.frombuffer(lumps[LUMP_NODES], dtype=np.uint8).reshape(-1, 32)
+    bsp.nodes = nodes[:, :12].copy().view("<i4").reshape(-1, 3)
+    (leaf_version,) = struct.unpack_from("<i", data, 8 + LUMP_LEAFS * 16 + 8)
+    leaf_size = 56 if leaf_version == 0 else 32
+    leaves = np.frombuffer(lumps[LUMP_LEAFS], dtype=np.uint8).reshape(-1, leaf_size)
+    bsp.leaf_areas = (leaves[:, 6:8].copy().view("<u2").reshape(-1) & 0x1FF).astype(np.int64)
+    first = leaves[:, 20:22].copy().view("<u2").reshape(-1).astype(np.int64)
+    count = leaves[:, 22:24].copy().view("<u2").reshape(-1).astype(np.int64)
+    leaf_face_list = np.frombuffer(lumps[LUMP_LEAFFACES], dtype="<u2").astype(np.int64)
+    bsp.leaf_faces = [leaf_face_list[f : f + n] for f, n in zip(first, count)]
     return bsp
 
 

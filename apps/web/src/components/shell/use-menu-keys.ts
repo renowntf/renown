@@ -1,6 +1,6 @@
 "use client";
 
-// The keyboard, the way a game's menu has one: 1 to 7 open a screen, Q and E
+// The keyboard, the way a game's menu has one: 1 to 8 open a screen, Q and E
 // step to the screen before and after, Space presses the lobby's big button,
 // and Escape goes back (to the lobby, and from the lobby to the system
 // menu). Keys never fire while the player types, while a sheet or a menu is
@@ -8,7 +8,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { type PortalTab, TABS } from "./tabs";
+import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
 
 /** The lobby's one green button: Play, Find a game, Join or Rejoin. */
 const BIG_BUTTON =
@@ -26,8 +26,14 @@ export type MenuKey =
 
 export function menuKey(
 	key: string,
-	state: { lobby: boolean; tab: PortalTab }
+	state: {
+		lobby: boolean;
+		tab: PortalTab;
+		/** The tabs the menu shows; without the event's by default. */
+		tabs?: readonly TabEntry[];
+	}
 ): MenuKey {
+	const tabs = state.tabs ?? menuTabs();
 	if (key === "Escape") {
 		return state.lobby ? { kind: "menu" } : { kind: "back" };
 	}
@@ -35,15 +41,15 @@ export function menuKey(
 		return state.lobby ? { kind: "play" } : null;
 	}
 	if (/^[1-9]$/.test(key)) {
-		const entry = TABS[Number(key) - 1];
+		const entry = tabs[Number(key) - 1];
 		return entry ? { kind: "tab", tab: entry.id } : null;
 	}
 	const step = { e: 1, q: -1 }[key.toLowerCase()];
 	if (step === undefined) {
 		return null;
 	}
-	const index = TABS.findIndex((entry) => entry.id === state.tab);
-	const next = TABS[(index + step + TABS.length) % TABS.length];
+	const index = tabs.findIndex((entry) => entry.id === state.tab);
+	const next = tabs[(index + step + tabs.length) % tabs.length];
 	return next ? { kind: "tab", tab: next.id } : null;
 }
 
@@ -63,6 +69,7 @@ export function useMenuKeys(handlers: {
 	onMenu: () => void;
 	onTab: (tab: PortalTab) => void;
 	tab: PortalTab;
+	tabs: readonly TabEntry[];
 }) {
 	// The listener is added once and reads the newest handlers.
 	const latest = useRef(handlers);

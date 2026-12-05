@@ -35,7 +35,6 @@ import { MapBackdrop } from "./map-backdrop";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
 import { useLobbyLook } from "./use-lobby-look";
-import { useParallax } from "./use-parallax";
 
 import "../../styles/lobby.css";
 import "../../styles/lobby-sheet.css";
@@ -93,7 +92,6 @@ export function LobbyView({
 	const openPicker = () => setPickerOpen(true);
 	const look = useLobbyLook();
 	const lobbyRef = useRef<HTMLDivElement>(null);
-	useParallax(lobbyRef);
 	const selected =
 		playlists.find((state) => state.playlist.id === selectedId) ?? playlists[0];
 	if (!selected) {
@@ -132,7 +130,7 @@ export function LobbyView({
 			data-testid="lobby"
 			ref={lobbyRef}
 		>
-			{/* The background, behind the deck the squad stands on. */}
+			{/* The background: the map the squad stands in. */}
 			<div
 				aria-hidden="true"
 				className="lb__backdrop"
@@ -153,7 +151,6 @@ export function LobbyView({
 				)}
 			</div>
 			<div aria-hidden="true" className="lb__dust" />
-			<div aria-hidden="true" className="sq__floor lb__deck" />
 
 			<LobbySquad party={partyOn ? party : null} you={you} />
 

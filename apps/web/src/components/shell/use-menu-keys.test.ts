@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { menuTabs, seasonTab } from "./tabs";
 import { menuKey } from "./use-menu-keys";
 
 const lobby = { lobby: true, tab: "portal" } as const;
@@ -33,5 +34,28 @@ describe("menuKey", () => {
 	test("other keys do nothing", () => {
 		expect(menuKey("a", lobby)).toBeNull();
 		expect(menuKey("Enter", lobby)).toBeNull();
+	});
+	test("while the holiday event runs, its tab sits after Contracts", () => {
+		const tabs = menuTabs(seasonTab("winter"));
+		const contracts = { lobby: false, tab: "contracts", tabs } as const;
+		expect(menuKey("6", { ...lobby, tabs })).toEqual({
+			kind: "tab",
+			tab: "season",
+		});
+		expect(menuKey("8", { ...lobby, tabs })).toEqual({
+			kind: "tab",
+			tab: "records",
+		});
+		expect(menuKey("e", contracts)).toEqual({ kind: "tab", tab: "season" });
+		expect(tabs.find((entry) => entry.id === "season")?.label).toBe("Smissmas");
+	});
+
+	test("the event's tab hides outside a holiday event", () => {
+		expect(
+			menuTabs(seasonTab("foundry")).map((entry) => entry.id)
+		).not.toContain("season");
+		expect(
+			menuTabs(seasonTab("halloween")).map((entry) => entry.id)
+		).not.toContain("season");
 	});
 });

@@ -36,6 +36,10 @@ export const SCENES: Readonly<
 		line: "World records and personal bests",
 		title: "Records",
 	},
+	season: {
+		line: "The holiday event: its contracts and what they pay",
+		title: "Smissmas",
+	},
 	stats: { line: "Public records", title: "Stats" },
 };
 
@@ -45,6 +49,7 @@ export const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
 	loadout: "/loadout",
 	portal: "/play",
 	records: "/records",
+	season: "/event",
 	shop: "/mann-co",
 	stats: "/stats",
 };

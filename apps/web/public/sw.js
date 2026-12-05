@@ -31,6 +31,7 @@ const SHELL = [
 	"/items",
 	"/mann-co",
 	"/contracts",
+	"/event",
 	"/stats",
 	"/season-0",
 ];

@@ -206,6 +206,7 @@ export type GlyphName =
 	| "tab-loadout"
 	| "tab-play"
 	| "tab-records"
+	| "tab-season"
 	| "tab-stats"
 	| "tab-store";
 
@@ -291,6 +292,13 @@ const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 				d="M12 5a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 2.4a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2zM10.9 9h2.2v5.6l-1.1 1.2-1.1-1.2z"
 				fillRule="evenodd"
 			/>
+		</>
+	),
+	// A wrapped gift: the holiday event.
+	"tab-season": (
+		<>
+			<path d="M2 8h9v4H2zm11 0h9v4h-9zM3.5 13.4H11V22H3.5zm9.5 0h7.5V22H13z" />
+			<path d="M11.4 7.4C9.7 4.5 6.3 3.2 5.4 5.3c-.8 1.9 2.4 2.4 6 2.1zm1.2 0c1.7-2.9 5.1-4.2 6-2.1.8 1.9-2.4 2.4-6 2.1z" />
 		</>
 	),
 	// A medal on its ribbon.

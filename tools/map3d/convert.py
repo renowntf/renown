@@ -1,6 +1,9 @@
 # Converts a TF2 map into the lobby's 3D backdrop: one .glb with the world
 # (lit by the map's own baked light, packed in <map>-light.webp next to it),
-# the static props, the sky, and the map's spectator cameras.
+# the static props, the model entities that show at the start of a round
+# (the bomb hatch, doors, signs), the 3D skybox's miniature hills and far
+# buildings stood at full size around the map, the 2D sky, and the map's
+# spectator cameras.
 #
 #   python -m map3d.convert mvm_decoy [mvm_bigrock ...] [path/to/workshop_map.bsp]
 #       --tf "E:/SteamLibrary/steamapps/common/Team Fortress 2/tf"
@@ -22,18 +25,81 @@ import numpy as np
 from PIL import Image
 from srctools.bsp import BSP
 
-from .bsp import is_packed, read_bsp, unpack_bsp
+from .bsp import area_at, area_faces, is_packed, read_bsp, unpack_bsp
 from .glb import Glb
 from .materials import Library, open_filesystem
 from .props import load_model, material_names
 from .shots import rank_shots
-from .world import SCALE, build_world, to_scene
+from .world import SCALE, SKY_SUFFIX, build_world, to_scene
 
 C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], dtype=np.float64)
 SKY_SIDES = ("ft", "bk", "lf", "rt", "up", "dn")
 # Brush entities drawn with the world (doors, walls, func_brush props).
 BRUSH_CLASSES = {"func_brush", "func_wall", "func_door", "func_door_rotating", "func_detail",
                  "func_illusionary", "func_breakable", "func_movelinear", "func_tracktrain"}
+# Model entities drawn as they stand when a round starts: the bomb hatch,
+# the Tank barriers, the upgrade signs, doors, the blimp. Static props come
+# from the map's prop list; these are entities, so they were missing.
+MODEL_CLASSES = {"prop_dynamic", "prop_dynamic_override", "prop_physics", "prop_physics_override",
+                 "prop_physics_multiplayer"}
+# Models of a later moment that some maps leave switched on: the hatch
+# blown open (its pit and rubble) and the bomb path's hologram arrows.
+LATER_MODELS = ("hatch_destruction", "robot_hologram")
+
+
+class PropKey:
+    """A prop to place: its model, skin, origin, angles and scale."""
+
+    def __init__(self, model: str, skin: int, origin, angles, scale):
+        self.model = model
+        self.skin = skin
+        self.origin = np.array(origin, dtype=np.float64)
+        self.angles = tuple(angles)
+        self.scaling = scale
+
+
+def model_entities(ents) -> list:
+    """The model entities shown at round start: not disabled, not invisible."""
+    out = []
+    for classname in sorted(MODEL_CLASSES):
+        for ent in ents.by_class[classname]:
+            model = ent["model", ""]
+            if not model.lower().endswith(".mdl"):
+                continue
+            if ent["StartDisabled", "0"] == "1" or ent["rendermode", "0"] == "10":
+                continue
+            if ent["renderamt", "255"] == "0":
+                continue
+            if any(later in model.lower() for later in LATER_MODELS):
+                continue
+            try:
+                skin = int(float(ent["skin", "0"] or 0))
+                scale = float(ent["modelscale", "1"] or 1)
+            except ValueError:
+                skin, scale = 0, 1.0
+            out.append(PropKey(model, skin, vector(ent["origin", "0 0 0"]), vector(ent["angles", "0 0 0"]), scale))
+    return out
+
+
+def skybox(raw, ents) -> dict | None:
+    """The 3D skybox: the room the sky_camera stands in, which the game draws
+    around the map at sky_camera scale (16 times as a rule). Its faces are
+    the faces of that room's leaves, plus the terrain (displacements) whose
+    base stands in it."""
+    for ent in ents.by_class["sky_camera"]:
+        origin = vector(ent["origin", "0 0 0"])
+        scale = float(ent["scale", "16"] or 16)
+        area = area_at(raw, origin)
+        if area <= 0 or scale <= 0:
+            return None
+        faces = area_faces(raw, area)
+        world = raw.models[0]
+        for index in range(world.first_face, world.first_face + world.num_faces):
+            face = raw.faces[index]
+            if face.dispinfo >= 0 and area_at(raw, face.points.mean(axis=0) + [0, 0, 16]) == area:
+                faces.add(index)
+        return {"area": area, "faces": faces, "origin": origin, "scale": scale}
+    return None
 
 
 def angle_matrix(pitch, yaw, roll) -> np.ndarray:
@@ -169,9 +235,12 @@ def add_sky(glb: Glb, library, skyname: str):
 
 def pack(bun: str, source: str, target: str):
     """Meshopt compression, as the merc models have: about 60% smaller.
-    Float positions and texture coordinates, so a whole map has no cracks."""
+    Float positions and texture coordinates, so a whole map has no cracks.
+    -kv keeps the second UV set: no material names it (the lightmap is put on
+    in the site), so gltfpack would drop it and every face would take one
+    flat light."""
     subprocess.run(
-        [bun, "x", "gltfpack@0.25", "-i", source, "-o", target, "-cc", "-kn", "-km", "-ke", "-vpf", "-vtf"],
+        [bun, "x", "gltfpack@0.25", "-i", source, "-o", target, "-cc", "-kn", "-km", "-ke", "-kv", "-vpf", "-vtf"],
         check=True,
         capture_output=True,
     )
@@ -212,18 +281,28 @@ def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started):
     for ent in meta.ents.entities:
         if ent["classname"] in BRUSH_CLASSES and ent["model", ""].startswith("*"):
             models.append((int(ent["model"][1:]), vector(ent["origin", "0 0 0"])))
-    world, atlas = build_world(raw, library, models)
+    sky = skybox(raw, meta.ents)
+    world, atlas = build_world(raw, library, models, sky=sky)
     prims = []
+    sky_prims = []
     for name, mesh in world.items():
-        material = library.get(name)
+        in_sky = name.endswith(SKY_SUFFIX)
+        material = library.get(name.removesuffix(SKY_SUFFIX))
         extras = {"lightmap": not material.unlit and not material.additive, "additive": material.additive}
+        if in_sky:
+            extras["sky3d"] = True
         index = glb.material(name, material.image, material.alpha, material.tint, extras)
-        prims.append({**mesh, "material": index})
+        (sky_prims if in_sky else prims).append({**mesh, "material": index})
     glb.node(glb.mesh("world", prims), name="world")
+    if sky_prims:
+        # The 3D skybox: hills, cliffs and far buildings, at full size around
+        # the map. The site draws it behind the map and past the fog.
+        glb.node(glb.mesh("skybox", sky_prims), name="skybox", extras={"sky3d": True})
 
     model_cache: dict[tuple, int | None] = {}
     prop_count = 0
-    for prop in meta.props:
+    sky_props = 0
+    for prop in [*meta.props, *model_entities(meta.ents)]:
         key = (prop.model.lower(), prop.skin)
         if key not in model_cache:
             model_cache[key] = None
@@ -256,15 +335,28 @@ def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started):
         scaling = prop.scaling
         scale = np.array(list(scaling) if hasattr(scaling, "__iter__") else [scaling] * 3, dtype=np.float64)
         rotation = angle_matrix(*prop.angles) @ np.diag(np.where(scale == 0, 1.0, scale))
+        origin = np.array(prop.origin, dtype=np.float64)
+        # A prop in the 3D skybox stands at full size around the map too.
+        in_sky = sky is not None and area_at(raw, origin + [0, 0, 4]) == sky["area"]
+        if in_sky:
+            rotation = rotation * sky["scale"]
+            origin = (origin - sky["origin"]) * sky["scale"]
         matrix = np.eye(4)
         matrix[:3, :3] = SCALE * (C @ rotation @ C.T)
-        matrix[:3, 3] = SCALE * (C @ np.array(prop.origin))
-        glb.node(mesh, matrix)
+        matrix[:3, 3] = SCALE * (C @ origin)
+        # Named, so gltfpack keeps the node and its sky3d mark apart.
+        if in_sky:
+            glb.node(mesh, matrix, name="skybox-prop", extras={"sky3d": True})
+        else:
+            glb.node(mesh, matrix)
         prop_count += 1
+        sky_props += in_sky
 
     worldspawn = meta.ents.spawn
     add_sky(glb, library, worldspawn["skyname", "sky_tf2_04"])
-    shots = rank_shots(cameras(meta.ents), world)
+    # Shots are ranked on the playable map only, not the skybox around it.
+    playable = {name: mesh for name, mesh in world.items() if not name.endswith(SKY_SUFFIX)}
+    shots = rank_shots(cameras(meta.ents), playable)
     glb.extras({"map": map_name, "cameras": shots, "light": lighting(meta.ents), "scale": SCALE})
 
     os.makedirs(out_dir, exist_ok=True)
@@ -279,8 +371,9 @@ def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started):
     with open(os.path.join(out_dir, f"{map_name}-light.webp"), "wb") as handle:
         handle.write(light_png(atlas))
     size = os.path.getsize(os.path.join(out_dir, f"{map_name}.glb")) / 1e6
+    sky_note = f"3D skybox {len(sky['faces'])} faces, {sky_props} props" if sky else "no 3D skybox"
     print(f"{map_name}: {len(shots)} shots (open {[c['open'] for c in shots]}), "
-          f"{len(world)} world materials, {prop_count} props, "
+          f"{len(world)} world materials, {prop_count} props, {sky_note}, "
           f"{len(model_cache)} prop models, atlas {atlas.shape[1]}x{atlas.shape[0]}, "
           f"{size:.1f} MB, {time.time() - started:.0f} s")
 

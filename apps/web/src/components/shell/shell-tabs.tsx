@@ -8,28 +8,32 @@ import { useEffect, useRef, useState } from "react";
 
 import { ContractsTally } from "../portal/contract-rotation-board";
 import { Glyph } from "../portal/shared";
-import { type PortalTab, TABS } from "./tabs";
+import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
+import { useSeasonTab } from "./use-season-tab";
 
 export { type PortalTab, TABS } from "./tabs";
 
 /** The phone tab bar: five slots under the thumb, Play raised in the
  * middle with two on each side. Items and Stats each hold two screens and
- * open a small menu: Items and Store, Stats and Records. */
+ * open a small menu: Items and Store, Stats and Records. While a holiday
+ * event runs, Contracts opens one too: Contracts and the event. */
 interface DockSlot {
 	/** The first tab is the one the slot shows when none of its tabs is open. */
 	tabs: readonly PortalTab[];
 }
 
-const DOCK_SLOTS: readonly DockSlot[] = [
-	{ tabs: ["loadout"] },
-	{ tabs: ["inventory", "shop"] },
-	{ tabs: ["portal"] },
-	{ tabs: ["contracts"] },
-	{ tabs: ["stats", "records"] },
-];
+function dockSlots(season: boolean): readonly DockSlot[] {
+	return [
+		{ tabs: ["loadout"] },
+		{ tabs: ["inventory", "shop"] },
+		{ tabs: ["portal"] },
+		{ tabs: season ? ["contracts", "season"] : ["contracts"] },
+		{ tabs: ["stats", "records"] },
+	];
+}
 
-function tabEntry(id: PortalTab) {
-	const entry = TABS.find((candidate) => candidate.id === id);
+function tabEntry(tabs: readonly TabEntry[], id: PortalTab) {
+	const entry = tabs.find((candidate) => candidate.id === id);
 	if (!entry) {
 		throw new Error(`No tab ${id}`);
 	}
@@ -59,6 +63,7 @@ export function MainTabs({
 	tradesWaiting,
 }: TabsProps) {
 	const nav = useRef<HTMLElement>(null);
+	const tabs = menuTabs(useSeasonTab());
 	// If the row is ever wider than the bar, the tab you are on stays in view.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
 	useEffect(() => {
@@ -82,7 +87,7 @@ export function MainTabs({
 				<kbd aria-hidden="true" className="rn-key">
 					Q
 				</kbd>
-				{TABS.map((entry) => (
+				{tabs.map((entry) => (
 					<button
 						aria-current={entry.id === tab ? "page" : undefined}
 						data-testid={`tab-${entry.id}`}
@@ -128,6 +133,9 @@ export function Dock({
 }: TabsProps) {
 	// The open menu: the index of its slot, or null.
 	const [dockMenu, setDockMenu] = useState<number | null>(null);
+	const season = useSeasonTab();
+	const tabs = menuTabs(season);
+	const slots = dockSlots(season.on);
 	// A new screen, however it was reached, closes the menu.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
 	useEffect(() => {
@@ -153,8 +161,9 @@ export function Dock({
 					}
 				}}
 			>
-				{DOCK_SLOTS.map((slot, index) => {
+				{slots.map((slot, index) => {
 					const shown = tabEntry(
+						tabs,
 						slot.tabs.find((id) => id === tab) ?? slot.tabs[0]
 					);
 					const here = slot.tabs.includes(tab);
@@ -201,13 +210,13 @@ export function Dock({
 				})}
 				{dockMenu === null ? null : (
 					<div
-						aria-label={tabEntry(DOCK_SLOTS[dockMenu].tabs[0]).label}
+						aria-label={tabEntry(tabs, slots[dockMenu].tabs[0]).label}
 						className="rn-dock__menu"
 						data-side={dockMenu < 2 ? "left" : "right"}
 						role="menu"
 					>
-						{DOCK_SLOTS[dockMenu].tabs.map((id) => {
-							const entry = tabEntry(id);
+						{slots[dockMenu].tabs.map((id) => {
+							const entry = tabEntry(tabs, id);
 							const count =
 								id === "inventory"
 									? tradesWaiting

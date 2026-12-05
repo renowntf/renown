@@ -1,6 +1,6 @@
 "use client";
 
-// The Smissmas contracts on the Contracts page: a board of their own while
+// The Smissmas contracts on the event tab (season-event-view.tsx): a board while
 // the season wears the winter theme, each slip with its medal, what it pays,
 // and under them the shelf of everything Smissmas pays. Earned, never sold.
 

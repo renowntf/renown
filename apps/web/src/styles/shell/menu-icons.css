@@ -96,6 +96,57 @@
 	}
 }
 
+/* A holiday event adds an eighth tab (shell/use-season-tab.ts). Each width
+ * above then sets the words a size smaller and drops the Q and E caps (the
+ * keys still work), so the longer row still fits beside the account. */
+@media (min-width: 1124px) {
+	.rn-tabs__row:has(> button:nth-of-type(8)) {
+		--rn-tab-pad: 7px;
+		--rn-tab-size: 15px;
+		--rn-tab-gap: 4px;
+		--rn-tab-key: none;
+	}
+}
+
+@media (min-width: 1440px) {
+	@container rn-tabs (min-width: 798px) {
+		.rn-tabs__row:has(> button:nth-of-type(8)) {
+			--rn-tab-pad: 7px;
+			--rn-tab-size: 16px;
+		}
+	}
+}
+
+@media (min-width: 1497px) {
+	@container rn-tabs (min-width: 856px) {
+		.rn-tabs__row:has(> button:nth-of-type(8)) {
+			--rn-tab-pad: 8px;
+			--rn-tab-size: 17px;
+			--rn-tab-gap: 5px;
+		}
+	}
+}
+
+@media (min-width: 1640px) {
+	@container rn-tabs (min-width: 965px) {
+		.rn-tabs__row:has(> button:nth-of-type(8)) {
+			--rn-tab-pad: 11px;
+			--rn-tab-size: 19px;
+			--rn-tab-gap: 6px;
+		}
+	}
+}
+
+@media (min-width: 2280px) {
+	@container rn-tabs (min-width: 1170px) {
+		.rn-tabs__row:has(> button:nth-of-type(8)) {
+			--rn-tab-pad: 15px;
+			--rn-tab-size: 21px;
+			--rn-tab-key: inline-grid;
+		}
+	}
+}
+
 /* Icons, by the window and by the room. */
 @media (max-width: 1123.98px) {
 	.rn-tabs__row {
