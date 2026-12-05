@@ -7,13 +7,7 @@
 // bottom; a reader who scrolled up keeps their place and gets a button down.
 
 import type { LiveCounts } from "@renown/game-data";
-import {
-	type KeyboardEvent,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ChatComposer } from "./chat-composer";
 import { ChatLineRow } from "./chat-line";
@@ -34,6 +28,7 @@ export function ChatPanel({
 	counts: LiveCounts | null;
 	onClose: () => void;
 }) {
+	const panel = useRef<HTMLElement>(null);
 	const list = useRef<HTMLDivElement>(null);
 	/** True while the list should follow new lines. */
 	const following = useRef(true);
@@ -75,6 +70,26 @@ export function ChatPanel({
 		list.current?.focus({ preventScroll: true });
 	}, []);
 
+	// Escape inside the panel closes the chat, not the screen behind it: the
+	// frame's own keys (use-menu-keys.ts) leave a handled key alone. The
+	// listener is added once and calls the newest `onClose`.
+	const close = useRef(onClose);
+	close.current = onClose;
+	useEffect(() => {
+		const box = panel.current;
+		if (!box) {
+			return;
+		}
+		function onKey(event: KeyboardEvent) {
+			if (event.key === "Escape") {
+				event.preventDefault();
+				close.current();
+			}
+		}
+		box.addEventListener("keydown", onKey);
+		return () => box.removeEventListener("keydown", onKey);
+	}, []);
+
 	function onScroll() {
 		const box = list.current;
 		if (!box) {
@@ -101,20 +116,12 @@ export function ChatPanel({
 		void chatActions.loadOlder();
 	}
 
-	function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-		// Escape closes the chat, not the screen behind it.
-		if (event.key === "Escape") {
-			event.preventDefault();
-			onClose();
-		}
-	}
-
 	return (
 		<section
 			aria-label="Global chat"
 			className="ch-panel"
 			data-testid="chat-panel"
-			onKeyDown={onKeyDown}
+			ref={panel}
 		>
 			<header className="ch-panel__head">
 				<h2>Global chat</h2>
