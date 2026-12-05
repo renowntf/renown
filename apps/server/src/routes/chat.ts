@@ -25,7 +25,7 @@ import {
 	reportChatLine,
 } from "../chat/chat-moderation-store";
 import { postChatLine } from "../chat/chat-post";
-import { chatReportRate } from "../chat/chat-rate";
+import { chatReportRate, takeRatePlaces } from "../chat/chat-rate";
 import { findChatLine, readChatPage } from "../chat/chat-store";
 import {
 	type AppEnv,
@@ -183,13 +183,17 @@ export function registerChatRoutes(app: Hono<AppEnv>): void {
 				}
 				const reporter = writer.merc.steamId;
 				const now = yield* Clock.currentTimeMillis;
-				const wait = chatReportRate.waitSeconds(reporter, now);
-				if (wait > 0) {
+				const place = takeRatePlaces(
+					[{ key: reporter, window: chatReportRate }],
+					now
+				);
+				if ("waitSeconds" in place) {
 					return yield* refuse(429, "Too many reports. Wait a moment.", {
 						...CHAT_PRIVATE,
-						"Retry-After": String(wait),
+						"Retry-After": String(place.waitSeconds),
 					});
 				}
+				// A report that is refused or fails gives its place back.
 				const problem = yield* database
 					.run(async (db) => {
 						const line = await findChatLine(db, report.data.lineId);
@@ -214,11 +218,14 @@ export function registerChatRoutes(app: Hono<AppEnv>): void {
 						);
 						return null;
 					})
-					.pipe(orUnavailable(CHAT_UNAVAILABLE));
+					.pipe(
+						orUnavailable(CHAT_UNAVAILABLE),
+						Effect.tapError(() => Effect.sync(place.giveBack))
+					);
 				if (problem) {
+					place.giveBack();
 					return yield* refuse(problem.status, problem.error, CHAT_PRIVATE);
 				}
-				chatReportRate.note(reporter, now);
 				return c.json({ reported: true }, 202, CHAT_PRIVATE);
 			})
 		)

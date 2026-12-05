@@ -217,6 +217,35 @@ describe("Chat moderation: mutes and bans", () => {
 		expect(database.documents("renown_chat_mutes")).toHaveLength(0);
 	});
 
+	test("a merc who never wrote is listed by their account's name, a stranger by Steam ID", async () => {
+		database.seed("user", [{ _id: cal.id, name: "<i>Example</i> Pauling" }]);
+		signIn(admin, "admin");
+		const stranger = "76561198000009555";
+		for (const steamId of [cal.steamId, stranger]) {
+			const { response } = await send("POST", "/api/renown/chat/mod/mutes", {
+				minutes: 10,
+				reason: "Example reason",
+				steamId,
+			});
+			expect(response.status).toBe(200);
+		}
+		// A name sent in is not a known field: the request is refused.
+		const named = await send("POST", "/api/renown/chat/mod/mutes", {
+			minutes: 10,
+			name: "Example Admin",
+			reason: "Example reason",
+			steamId: ben.steamId,
+		});
+		expect(named.response.status).toBe(400);
+		const view = await modView();
+		expect(
+			Object.fromEntries(view.mutes.map((row) => [row.steamId, row.name]))
+		).toEqual({
+			[cal.steamId]: "<i>Example</i> Pauling",
+			[stranger]: stranger,
+		});
+	});
+
 	test("the admin view lists the mute with who gave it, and the log keeps every action", async () => {
 		signIn(ben);
 		await said("first");

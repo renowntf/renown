@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { ObjectId } from "mongodb";
+import { type Db, ObjectId } from "mongodb";
 
 import { orDefault } from "./lib/or-default";
 import { Database } from "./services/database";
@@ -45,3 +45,25 @@ export const findSteamIdForUser = Effect.fn("findSteamIdForUser")(
 	},
 	orDefault((): string | undefined => undefined)
 );
+
+/**
+ * The name of the site account a Steam ID is linked to, or null when no
+ * account has it (a merc who only ever played) or the account has no name.
+ */
+export async function findAccountNameOfSteamId(
+	db: Db,
+	steamId: string
+): Promise<string | null> {
+	const account = await db
+		.collection<StoredAccount>("account")
+		.findOne({ accountId: steamId, providerId: "steam" });
+	if (!account?.userId) {
+		return null;
+	}
+	const user = await db
+		.collection<{ _id: string | ObjectId; name?: unknown }>("user")
+		.findOne({ _id: { $in: storedUserIds(String(account.userId)) } });
+	return typeof user?.name === "string" && user.name.trim() !== ""
+		? user.name
+		: null;
+}

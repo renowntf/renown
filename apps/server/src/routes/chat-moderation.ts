@@ -2,6 +2,7 @@ import {
 	CHAT_MUTE_MAX_MINUTES,
 	CHAT_REASON_MAX,
 	chatMuteProblem,
+	chatName,
 	chatOneLine,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
@@ -29,6 +30,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
+import { findAccountNameOfSteamId } from "../steam-account";
 import { findSteamIdForUser } from "../store";
 import { chatLineIdSchema } from "./chat";
 import { requireOwnSite } from "./queue";
@@ -142,14 +144,18 @@ export function registerChatModerationRoutes(app: Hono<AppEnv>): void {
 				const now = new Date(yield* Clock.currentTimeMillis);
 				yield* database
 					.run(async (db) => {
-						// The name as the chat last showed it, never one sent in.
+						// The name as the chat last showed it, or the linked account's
+						// for a merc who never wrote; never one sent in.
 						const last = await findLastLineOf(db, mute.steamId);
+						const name =
+							last?.author?.name ??
+							chatName(
+								(await findAccountNameOfSteamId(db, mute.steamId)) ?? "",
+								mute.steamId
+							);
 						await setChatMute(
 							db,
-							{
-								name: last?.author?.name ?? mute.steamId,
-								steamId: mute.steamId,
-							},
+							{ name, steamId: mute.steamId },
 							mute.minutes,
 							reason,
 							staff,

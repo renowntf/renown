@@ -186,6 +186,25 @@ describe("Global chat: how often", () => {
 		expect(database.documents("renown_chat_lines")).toHaveLength(7);
 	});
 
+	test("lines sent at the same moment do not get past the limit", async () => {
+		signIn(ada);
+		const answers = await Promise.all(
+			Array.from({ length: 8 }, (_, index) => say(`burst ${index}`))
+		);
+		const statuses = answers.map(({ response }) => response.status).sort();
+		expect(statuses).toEqual([201, 429, 429, 429, 429, 429, 429, 429]);
+		expect(database.documents("renown_chat_lines")).toHaveLength(1);
+		// A refused line gives its place back: the same line twice is refused
+		// as a repeat, and the next line is held only by the first one.
+		advance(2000);
+		await said("after the burst");
+		advance(2000);
+		const repeat = await say("after the burst");
+		expect(repeat.response.status).toBe(400);
+		const next = await say("and one more");
+		expect(next.response.status).toBe(201);
+	});
+
 	test("one address has its own limit across accounts", async () => {
 		const from = { "x-real-ip": "203.0.113.77" };
 		const mercs = [ada, ben, cal];
@@ -403,5 +422,37 @@ describe("Global chat: reports", () => {
 		});
 		expect(sixth.response.status).toBe(429);
 		expect(database.documents("renown_chat_reports")).toHaveLength(5);
+	});
+
+	test("reports sent at the same moment do not get past the limit", async () => {
+		signIn(ben);
+		const ids: string[] = [];
+		for (let index = 0; index < 8; index += 1) {
+			ids.push((await said(`line ${index}`)).id);
+			advance(5000);
+		}
+		signIn(ada);
+		const answers = await Promise.all(
+			ids.map((lineId) =>
+				send("POST", "/api/renown/chat/report", { lineId, reason: "spam" })
+			)
+		);
+		const statuses = answers.map(({ response }) => response.status).sort();
+		expect(statuses).toEqual([202, 202, 202, 202, 202, 429, 429, 429]);
+		expect(database.documents("renown_chat_reports")).toHaveLength(5);
+		// A report that is refused for another reason does not count.
+		advance(60_000);
+		const gone = await send("POST", "/api/renown/chat/report", {
+			lineId: "00000000000000001",
+			reason: "spam",
+		});
+		expect(gone.response.status).toBe(404);
+		for (const lineId of ids.slice(0, 5)) {
+			const { response } = await send("POST", "/api/renown/chat/report", {
+				lineId,
+				reason: "abuse",
+			});
+			expect(response.status).toBe(202);
+		}
 	});
 });

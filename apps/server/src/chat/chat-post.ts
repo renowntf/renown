@@ -16,7 +16,7 @@ import type { Db } from "mongodb";
 import { notifyDb } from "../notification-store";
 import { type BadgeRules, readChatBadges } from "./chat-badges";
 import { publicChatMute, readChatMute } from "./chat-moderation-store";
-import { chatAddressRate, chatPostRate } from "./chat-rate";
+import { chatAddressRate, chatPostRate, takeRatePlaces } from "./chat-rate";
 import {
 	findChatLine,
 	findLastLineOf,
@@ -98,8 +98,57 @@ function rateRefusal(seconds: number): ChatPostResult {
 	};
 }
 
-/** Writes a merc's line and pushes it, or says why it was not taken. */
+/**
+ * Writes a merc's line and pushes it, or says why it was not taken. The
+ * place in the rate limit is taken before anything is read from the
+ * database, and given back when the line is refused or fails after that.
+ */
 export async function postChatLine(
+	db: Db,
+	poster: ChatPoster,
+	post: { replyTo?: string | null; text: string },
+	context: BadgeRules,
+	now: Date
+): Promise<ChatPostResult> {
+	const prepared = prepareChatText(post.text);
+	if ("problem" in prepared) {
+		return {
+			refusal: { error: prepared.problem, reason: "invalid" },
+			status: 400,
+		};
+	}
+	const places = takeRatePlaces(
+		[
+			{ key: poster.author.steamId, window: chatPostRate },
+			...(poster.address
+				? [{ key: poster.address, window: chatAddressRate }]
+				: []),
+		],
+		now.getTime()
+	);
+	if ("waitSeconds" in places) {
+		return rateRefusal(places.waitSeconds);
+	}
+	let taken = false;
+	try {
+		const result = await writeChatLine(
+			db,
+			poster,
+			{ replyTo: post.replyTo, text: prepared.text },
+			context,
+			now
+		);
+		taken = "line" in result;
+		return result;
+	} finally {
+		if (!taken) {
+			places.giveBack();
+		}
+	}
+}
+
+/** The checks that read the database, then the line and its notices. */
+async function writeChatLine(
 	db: Db,
 	poster: ChatPoster,
 	post: { replyTo?: string | null; text: string },
@@ -108,20 +157,6 @@ export async function postChatLine(
 ): Promise<ChatPostResult> {
 	const { steamId } = poster.author;
 	const at = now.getTime();
-	const prepared = prepareChatText(post.text);
-	if ("problem" in prepared) {
-		return {
-			refusal: { error: prepared.problem, reason: "invalid" },
-			status: 400,
-		};
-	}
-	const wait = Math.max(
-		chatPostRate.waitSeconds(steamId, at),
-		poster.address ? chatAddressRate.waitSeconds(poster.address, at) : 0
-	);
-	if (wait > 0) {
-		return rateRefusal(wait);
-	}
 	const mute = await readChatMute(db, steamId, now);
 	if (mute) {
 		const shown = publicChatMute(mute);
@@ -140,7 +175,7 @@ export async function postChatLine(
 	const last = await findLastLineOf(db, steamId);
 	if (
 		last &&
-		last.text === prepared.text &&
+		last.text === post.text &&
 		at - last.at.getTime() < CHAT_REPEAT_MS
 	) {
 		return {
@@ -150,7 +185,7 @@ export async function postChatLine(
 	}
 	const [reply, mentions, badges] = await Promise.all([
 		replyOf(db, post.replyTo),
-		mentionsOf(db, prepared.text, steamId),
+		mentionsOf(db, post.text, steamId),
 		readChatBadges(
 			db,
 			{
@@ -174,14 +209,10 @@ export async function postChatLine(
 				: null,
 			source: poster.source,
 			system: null,
-			text: prepared.text,
+			text: post.text,
 		},
 		now
 	);
-	chatPostRate.note(steamId, at);
-	if (poster.address) {
-		chatAddressRate.note(poster.address, at);
-	}
 	// The mercs it names, and the one it answers, get a notice. `notifyDb`
 	// never throws, so a notice that fails never fails the line.
 	const answered = reply && reply.steamId !== steamId ? reply.steamId : null;
@@ -190,7 +221,7 @@ export async function postChatLine(
 			db,
 			target,
 			{
-				body: `${poster.author.name}: ${chatQuote(prepared.text)}`,
+				body: `${poster.author.name}: ${chatQuote(post.text)}`,
 				data: { lineId: line.id },
 				dedupeKey: `chat_mention:${line.id}`,
 				kind: "chat_mention",
