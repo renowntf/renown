@@ -1,0 +1,125 @@
+/* ==========================================================================
+ * The global chat (components/chat/): the live counts and the Chat button at
+ * the end of the status strip, and the panel they open. On a phone the
+ * button is in the top bar and the panel is the whole screen. Built from the
+ * site's own parts (dark timber plate, tan controls); tokens in index.css.
+ * ========================================================================== */
+
+@import "./chat/dock.css";
+@import "./chat/panel.css";
+@import "./chat/lines.css";
+@import "./chat/compose.css";
+
+/* A small control of the chat: tan, as the site's buttons are. */
+.ch-btn {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	justify-content: center;
+	min-height: 32px;
+	padding: 6px 12px 4px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--rn-fill-tan-flat);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.ch-btn:hover:not(:disabled) {
+	filter: brightness(1.08);
+}
+
+.ch-btn:disabled {
+	color: #8a8274;
+	cursor: default;
+	background: #57504a;
+	box-shadow: var(--rn-drop-2-45);
+}
+
+.ch-btn--go {
+	color: #fff9e6;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-green);
+}
+
+.ch-btn--red {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-red);
+}
+
+/* The round close button. */
+.ch-x {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	color: var(--rn-tan);
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.28);
+	border: 0;
+	border-radius: 50%;
+}
+
+.ch-x:hover {
+	color: #fff3e2;
+	background: #a0503a;
+}
+
+.ch-x svg {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+/* ---------- The live counts ---------- */
+
+.ch-counts {
+	display: flex;
+	flex: none;
+	gap: 14px;
+	align-items: center;
+	padding: 0;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	white-space: nowrap;
+	list-style: none;
+}
+
+.ch-counts li {
+	display: flex;
+	gap: 5px;
+	align-items: baseline;
+}
+
+.ch-counts li::before {
+	width: 8px;
+	height: 8px;
+	content: "";
+	background: #5d554a;
+	border-radius: 50%;
+}
+
+.ch-counts li[data-live="true"]::before {
+	background: var(--rn-green);
+	box-shadow: 0 0 0 2px rgba(127, 166, 69, 0.25);
+}
+
+.ch-counts b {
+	font-weight: 400;
+	color: var(--rn-cream);
+}

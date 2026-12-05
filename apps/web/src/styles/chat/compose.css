@@ -1,0 +1,186 @@
+/* ---------- The composer ---------- */
+
+.ch-compose {
+	position: relative;
+	flex: none;
+	padding: 8px 10px 4px;
+	border-top: 2px solid rgba(0, 0, 0, 0.4);
+}
+
+.ch-compose__row {
+	display: flex;
+	gap: 8px;
+	align-items: flex-end;
+}
+
+.ch-compose textarea {
+	flex: 1;
+	min-width: 0;
+	min-height: 38px;
+	max-height: 132px;
+	padding: 8px 10px 6px;
+	font-family: var(--rn-text);
+	/* 16px: a smaller field makes a phone zoom in on focus. */
+	font-size: 16px;
+	line-height: 1.4;
+	color: var(--rn-ink);
+	resize: none;
+	field-sizing: content;
+	background: var(--rn-paper);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+	user-select: text;
+}
+
+.ch-compose .ch-btn--go {
+	flex: none;
+	min-width: 68px;
+	min-height: 38px;
+	font-size: 18px;
+}
+
+.ch-compose__emote {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	padding: 0;
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.3);
+	border: 0;
+	border-radius: var(--rn-r-control);
+}
+
+.ch-compose__emote[aria-pressed="true"],
+.ch-compose__emote:hover {
+	background: rgba(0, 0, 0, 0.55);
+}
+
+.ch-compose__note {
+	display: flex;
+	gap: 10px;
+	justify-content: space-between;
+	min-height: 18px;
+	margin: 3px 2px 0;
+	font-family: var(--rn-text);
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--rn-gold);
+}
+
+.ch-compose__note span {
+	margin-left: auto;
+	color: var(--rn-muted);
+}
+
+.ch-compose__note span[data-over="true"] {
+	color: #ff8f7d;
+}
+
+.ch-compose__reply {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+	margin: 0 0 6px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ch-compose__reply b {
+	font-weight: 400;
+	color: var(--rn-cream);
+}
+
+.ch-compose__reply .ch-x {
+	width: 24px;
+	height: 24px;
+}
+
+/* A reader who cannot write: why, and what to do about it. */
+.ch-compose--note {
+	display: grid;
+	gap: 8px;
+	justify-items: start;
+	padding: 12px 14px;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-muted);
+}
+
+.ch-compose--note p {
+	margin: 0;
+}
+
+.ch-compose--muted {
+	background: rgba(184, 56, 59, 0.2);
+	box-shadow: inset 4px 0 0 var(--rn-red);
+}
+
+.ch-compose--muted b {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	font-weight: 400;
+	color: #fff3e2;
+	text-transform: uppercase;
+}
+
+.ch-compose__reason {
+	color: var(--rn-cream);
+	overflow-wrap: anywhere;
+}
+
+/* ---------- The emote picker ---------- */
+
+.ch-emotes {
+	display: grid;
+	gap: 6px;
+	max-height: 190px;
+	padding: 8px;
+	margin: 0 0 8px;
+	overflow-y: auto;
+	background: rgba(0, 0, 0, 0.35);
+	border-radius: var(--rn-r-control);
+}
+
+.ch-emotes p {
+	margin: 0 0 4px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ch-emotes__grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.ch-emotes button {
+	display: grid;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	padding: 0;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--rn-r-label);
+}
+
+.ch-emotes button:hover,
+.ch-emotes button:focus-visible {
+	background: rgba(235, 226, 202, 0.18);
+}
+
+.ch-emotes img {
+	width: 28px;
+	height: 28px;
+	object-fit: contain;
+}

@@ -1,0 +1,181 @@
+"use client";
+
+// Every call the site makes to the chat API (game-data chat.ts and
+// chat-moderation.ts), in one place: the panel, the line menu and the admin
+// view all go through here. Each call sends the session cookie and answers
+// with the parsed result or the API's own words for why not.
+
+import { env } from "@renown/env/web";
+import {
+	type ChatAnswer,
+	type ChatLine,
+	type ChatModAnswer,
+	type ChatMuteRequest,
+	type ChatPost,
+	type ChatPostRefusal,
+	type ChatReportRequest,
+	parseChatAnswer,
+	parseChatLine,
+	parseChatModAnswer,
+	parseChatRefusal,
+} from "@renown/game-data";
+
+import { isRecord } from "@/lib/api-read";
+
+export type ChatResult<T> =
+	| { data: T; ok: true }
+	| { error: string; ok: false; status: number };
+
+const OFFLINE = "Could not reach Renown. Check your connection.";
+
+async function call(
+	path: string,
+	init: { body?: unknown; method?: string; signal?: AbortSignal } = {}
+): Promise<{ body: unknown; status: number } | null> {
+	try {
+		const response = await fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
+			...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+			cache: "no-store",
+			credentials: "include",
+			headers:
+				init.body === undefined ? {} : { "Content-Type": "application/json" },
+			method: init.method ?? "GET",
+			signal: init.signal,
+		});
+		return {
+			body: await response.json().catch(() => null),
+			status: response.status,
+		};
+	} catch {
+		return null;
+	}
+}
+
+function errorOf(body: unknown, fallback: string): string {
+	return isRecord(body) && typeof body.error === "string"
+		? body.error
+		: fallback;
+}
+
+/** Runs a call and reads its answer with `parse`. */
+async function ask<T>(
+	path: string,
+	init: Parameters<typeof call>[1],
+	parse: (body: unknown) => T | null,
+	fallback: string
+): Promise<ChatResult<T>> {
+	const answer = await call(path, init);
+	if (!answer) {
+		return { error: OFFLINE, ok: false, status: 0 };
+	}
+	const data =
+		answer.status >= 200 && answer.status < 300 ? parse(answer.body) : null;
+	return data === null
+		? {
+				error: errorOf(answer.body, fallback),
+				ok: false,
+				status: answer.status,
+			}
+		: { data, ok: true };
+}
+
+const done = (body: unknown) => (isRecord(body) ? true : null);
+
+/** The newest lines, or the page before the line `before`. */
+export function readChat(
+	before: string | null,
+	signal?: AbortSignal
+): Promise<ChatResult<ChatAnswer>> {
+	const query = before ? `?before=${encodeURIComponent(before)}` : "";
+	return ask(
+		`/api/renown/chat${query}`,
+		{ signal },
+		parseChatAnswer,
+		"Chat is not available right now"
+	);
+}
+
+/** Posts a line. A refusal says why, for the composer. */
+export async function postChat(
+	post: ChatPost
+): Promise<{ line: ChatLine } | { refusal: ChatPostRefusal }> {
+	const answer = await call("/api/renown/chat", { body: post, method: "POST" });
+	if (!answer) {
+		return { refusal: { error: OFFLINE, reason: "invalid" } };
+	}
+	const line =
+		answer.status === 201 && isRecord(answer.body)
+			? parseChatLine(answer.body.line)
+			: null;
+	return line ? { line } : { refusal: parseChatRefusal(answer.body) };
+}
+
+export function reportChatLine(
+	report: ChatReportRequest
+): Promise<ChatResult<true>> {
+	return ask(
+		"/api/renown/chat/report",
+		{ body: report, method: "POST" },
+		done,
+		"The report was not sent"
+	);
+}
+
+// The calls below are for admins. The API checks the role on every one.
+
+export function readChatMod(
+	signal?: AbortSignal
+): Promise<ChatResult<ChatModAnswer>> {
+	return ask(
+		"/api/renown/chat/mod",
+		{ signal },
+		parseChatModAnswer,
+		"Could not load chat moderation"
+	);
+}
+
+export function deleteChatLine(
+	lineId: string,
+	reason: string
+): Promise<ChatResult<true>> {
+	return ask(
+		`/api/renown/chat/lines/${encodeURIComponent(lineId)}`,
+		{ body: { reason }, method: "DELETE" },
+		done,
+		"The line was not deleted"
+	);
+}
+
+/** Mutes for `minutes`, or bans from chat with null. */
+export function muteChatMerc(
+	mute: ChatMuteRequest
+): Promise<ChatResult<ChatModAnswer>> {
+	return ask(
+		"/api/renown/chat/mod/mutes",
+		{ body: mute, method: "POST" },
+		parseChatModAnswer,
+		"The mute was not saved"
+	);
+}
+
+export function liftChatMute(
+	steamId: string
+): Promise<ChatResult<ChatModAnswer>> {
+	return ask(
+		`/api/renown/chat/mod/mutes/${encodeURIComponent(steamId)}`,
+		{ method: "DELETE" },
+		parseChatModAnswer,
+		"The mute was not lifted"
+	);
+}
+
+export function closeChatReport(
+	lineId: string
+): Promise<ChatResult<ChatModAnswer>> {
+	return ask(
+		`/api/renown/chat/mod/reports/${encodeURIComponent(lineId)}/close`,
+		{ method: "POST" },
+		parseChatModAnswer,
+		"The report was not closed"
+	);
+}

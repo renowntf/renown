@@ -12,6 +12,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 
+import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
 import { launchGame, useLaunch } from "./launch";
 import { LobbyView } from "./lobby/lobby-view";
@@ -435,6 +436,9 @@ export default function RenownPortal({
 			{launch ? <LaunchOverlay launch={launch} onClose={closeLaunch} /> : null}
 
 			<NewsWire hydrated={hydrated} lines={wireLines} />
+
+			{/* The global chat and the live counts, on every screen. */}
+			<ChatDock enabled={hydrated && online} userId={sessionUserId} />
 
 			{menuOpen ? (
 				<SystemMenu

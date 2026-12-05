@@ -12,6 +12,7 @@ import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 
 import { AdminBirthdays } from "@/components/admin/admin-birthdays";
+import { AdminChat } from "@/components/admin/admin-chat";
 import {
 	AdminCommunityMaps,
 	AdminWorkshopMissions,
@@ -167,6 +168,7 @@ export default function AdminPage() {
 			<AdminEnlistments />
 			<AdminServerCap />
 			<AdminAnnouncements />
+			<AdminChat />
 			<AdminMatchRatings />
 			<form onSubmit={save}>
 				<AdminSeason config={config} setConfig={setConfig} />

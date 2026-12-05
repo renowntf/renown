@@ -1,0 +1,122 @@
+/* ---------- The panel ---------- */
+
+.ch-panel {
+	position: absolute;
+	right: var(--rn-frame-gutter);
+	bottom: calc(var(--rn-strip) + 10px);
+	z-index: 45;
+	display: flex;
+	flex-direction: column;
+	width: min(420px, calc(100vw - 24px));
+	height: min(640px, calc(100dvh - var(--rn-strip) - 96px));
+	color: var(--rn-cream);
+	background: var(--rn-stripes), var(--rn-fill-timber);
+	background-origin: border-box;
+	border: 2px solid #0e0c0b;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		var(--rn-inset-shine),
+		var(--rn-drop-6-45),
+		0 18px 40px rgba(0, 0, 0, 0.55);
+	animation: ch-panel-in 160ms ease-out;
+}
+
+@keyframes ch-panel-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ch-panel {
+		animation: none;
+	}
+}
+
+.ch-panel__head {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: center;
+	padding: 10px 10px 8px 14px;
+	border-bottom: 2px solid rgba(0, 0, 0, 0.4);
+}
+
+.ch-panel__head h2 {
+	flex: 1;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	color: #f2e8cf;
+	text-transform: uppercase;
+	text-shadow: var(--rn-drop-2-45);
+}
+
+.ch-panel__head .ch-counts {
+	order: 3;
+	width: 100%;
+	font-size: 15px;
+}
+
+.ch-panel__list {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	padding: 8px 6px 10px 10px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	outline: none;
+}
+
+.ch-panel__note {
+	padding: 26px 16px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.ch-panel__older {
+	display: flex;
+	margin: 2px auto 10px;
+}
+
+.ch-panel__new {
+	position: absolute;
+	right: 50%;
+	bottom: 86px;
+	z-index: 2;
+	transform: translateX(50%);
+}
+
+/* A phone: the whole screen, over the tab bar. */
+@media (max-width: 760px) {
+	.ch-panel {
+		position: fixed;
+		inset: 0;
+		z-index: 80;
+		width: auto;
+		height: auto;
+		padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+			env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.ch-panel__head {
+		padding: 12px 12px 10px 14px;
+	}
+
+	.ch-x {
+		width: 40px;
+		height: 40px;
+	}
+}
