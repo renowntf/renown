@@ -7,6 +7,7 @@ import type { TfClassId, TfClassLoadout } from "@renown/game-data";
 import type * as Three from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { showBodygroups } from "../portal/merc-bodygroups";
 import {
 	applyStance,
 	dressFor,
@@ -223,6 +224,7 @@ export async function buildMerc(
 			mesh.frustumCulled = false;
 		}
 	});
+	showBodygroups(root);
 	const holder = new THREE.Group();
 	holder.add(root);
 

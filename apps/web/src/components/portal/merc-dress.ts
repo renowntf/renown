@@ -4,10 +4,13 @@
 //
 // The item catalog (tools/tf-items.ts) says, per class and definition index,
 // the item's name, slot, model, backpack icon and which of the merc's body
-// groups it hides (a hat hides the hat hair, headphones and so on).
+// groups it switches (a hat hides the hat hair, the Gunslinger swaps the
+// Engineer's right arm, boxing gloves hide the Heavy's hands).
 // tools/tf-loadout/pipeline.py turns the models into the GLBs.
 
 import type { TfClassId, TfClassLoadout, TfWornItem } from "@renown/game-data";
+
+import { showBodygroups } from "./merc-bodygroups";
 
 type Three = typeof import("three");
 type Object3D = import("three").Object3D;
@@ -61,12 +64,13 @@ export function tfModelUrl(model: string): string {
 	return `${TF_ASSET_URL}/models/${model}.glb`;
 }
 
-/** What the stage loads for one loadout: models, and body groups to hide. */
+/** What the stage loads for one loadout: models, and body group choices. */
 export interface MercDress {
 	/** The slot of the weapon in the merc's hands, for its stand pose. */
 	held?: string;
-	/** Body groups of the merc to hide, by name. */
-	hide: string[];
+	/** Body groups the items switch, by name, to the choice to show (TF2's
+	 * bodygroup value). A group not named shows its choice 0. */
+	groups: Record<string, number>;
 	parts: { model: string; paint?: number; key: string }[];
 }
 
@@ -174,14 +178,17 @@ export function dressFor(
 	catalog: TfClassCatalog,
 	loadout: TfClassLoadout
 ): MercDress {
-	const hide = new Set<string>();
+	const groups: Record<string, number> = {};
 	const parts: MercDress["parts"] = [];
-	const add = (entry: TfCatalogEntry, key: string, paint?: number) => {
+	const choose = (entry: TfCatalogEntry, only?: string) => {
 		for (const [group, value] of Object.entries(entry.b ?? {})) {
-			if (value > 0) {
-				hide.add(group);
+			if (value > 0 && (!only || group === only)) {
+				groups[group] = Math.max(groups[group] ?? 0, value);
 			}
 		}
+	};
+	const add = (entry: TfCatalogEntry, key: string, paint?: number) => {
+		choose(entry);
 		if (entry.m) {
 			parts.push({ key, model: entry.m, paint });
 		}
@@ -208,7 +215,11 @@ export function dressFor(
 		}
 		if (entry.w) {
 			add(entry, `${slot}:${defindex}`, worn?.paint);
-		} else if (!held) {
+		} else if (held) {
+			// A weapon left in the pack switches nothing, bar the Gunslinger:
+			// it is the Engineer's hand whatever he holds.
+			choose(entry, "rightarm");
+		} else {
 			held = slot;
 			add(entry, `${slot}:${defindex}`, worn?.paint);
 		}
@@ -219,7 +230,7 @@ export function dressFor(
 			add(entry, `${item.position}:${item.defindex}`, item.paint);
 		}
 	}
-	return { held, hide: [...hide], parts };
+	return { groups, held, parts };
 }
 
 // ---------- Putting it on ----------
@@ -417,9 +428,9 @@ export interface DressedMerc {
 }
 
 /**
- * Loads the dress's models and puts them on the merc. Body groups hidden by
- * the items are hidden on the merc. Answers once every model is on (a model
- * that fails to load is left off).
+ * Loads the dress's models and puts them on the merc, with the body group
+ * choices its items ask for. Answers once every model is on (a model that
+ * fails to load is left off).
  */
 export async function putOn(
 	THREE: Three,
@@ -428,15 +439,7 @@ export async function putOn(
 	dress: MercDress,
 	paintless = false
 ): Promise<DressedMerc> {
-	const hidden: Object3D[] = [];
-	const hide = new Set(dress.hide);
-	merc.traverse((child) => {
-		const group = child.userData?.bodygroup;
-		if (typeof group === "string" && hide.has(group) && child.visible) {
-			child.visible = false;
-			hidden.push(child);
-		}
-	});
+	const switched = showBodygroups(merc, dress.groups);
 	const added: Object3D[] = [];
 	const pose = mercBindPose(THREE, merc);
 	await Promise.all(
@@ -452,8 +455,8 @@ export async function putOn(
 	);
 	return {
 		undress() {
-			for (const child of hidden) {
-				child.visible = true;
+			for (const child of switched) {
+				child.visible = !child.visible;
 			}
 			for (const mesh of added) {
 				mesh.removeFromParent();

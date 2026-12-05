@@ -12,6 +12,7 @@ import {
 	idleClip,
 	loadMercKit,
 } from "./merc-stage-kit";
+import { showBodygroups } from "./merc-bodygroups";
 import { lightStage, shadeModel } from "./merc-stage-look";
 import {
 	BREATH_SPEED,
@@ -157,6 +158,7 @@ export async function createStage(
 				return;
 			}
 			const model = gltf.scene;
+			showBodygroups(model);
 			const dressed = await dress(model);
 			if (disposed) {
 				return;
