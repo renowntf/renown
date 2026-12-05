@@ -133,8 +133,8 @@ span.cb-mount {
 	text-align: center;
 }
 
-/* Collected: a card in four corner pockets, with the item's quality colour
-   along its foot, as TF2's backpack colours an item's border. */
+/* Collected: a raised card with the item's quality colour along its foot,
+   as TF2's backpack colours an item's border. */
 .cb-mount.is-got .cb-mount__card {
 	background: linear-gradient(#fdf8e9, #f4ebd2);
 	border: 0;
@@ -145,21 +145,6 @@ span.cb-mount {
 		0 3px 0 rgba(42, 39, 37, 0.26);
 }
 
-.cb-mount.is-got .cb-mount__card::after {
-	position: absolute;
-	inset: -3px;
-	pointer-events: none;
-	content: "";
-	background:
-		linear-gradient(135deg, var(--rn-ink) 0 9px, #0000 0) top left / 22px 22px
-		no-repeat,
-		linear-gradient(225deg, var(--rn-ink) 0 9px, #0000 0) top right / 22px 22px
-		no-repeat,
-		linear-gradient(45deg, var(--rn-ink) 0 9px, #0000 0) bottom left / 22px 22px
-		no-repeat,
-		linear-gradient(315deg, var(--rn-ink) 0 9px, #0000 0) bottom right / 22px
-		22px no-repeat;
-}
 
 .rn-app .cb-mount.is-got :is(img, svg) {
 	filter: drop-shadow(0 3px 0 rgba(42, 39, 37, 0.28));

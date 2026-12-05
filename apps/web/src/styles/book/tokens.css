@@ -54,9 +54,6 @@
 	margin-bottom: 16%;
 }
 
-.cb-column .cb-mount.is-got .cb-mount__card::after {
-	background-size: 18px 18px;
-}
 
 /* A token past Freelance sits on a dark card with comic rays behind it, in
    flat colour: brighter each tier, and an Elite one's rays turn slowly. No
