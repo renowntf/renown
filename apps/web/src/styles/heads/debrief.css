@@ -1,0 +1,293 @@
+/* The debrief's Head count (run-debrief-heads.tsx): the heads you took
+   dropping into a pile, what melted into metal, and the squad's hauls. */
+
+.db-heads {
+	padding: 0 26px;
+	opacity: 0.35;
+	transition: opacity 260ms ease;
+}
+
+.db-heads[data-shown="true"] {
+	opacity: 1;
+}
+
+/* The sack and the squad list sit in the debrief's dark well. */
+.db-heads__sack,
+.db-heads__squad {
+	border-radius: 8px;
+	box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.db-heads__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+	gap: 14px;
+}
+
+.db-heads__sack {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 14px 24px;
+	align-items: center;
+	padding: 18px 20px;
+	color: var(--rn-cream);
+	background:
+		radial-gradient(
+			120% 140% at 0% 0%,
+			rgba(88, 133, 162, 0.28),
+			transparent 55%
+		),
+		var(--db-well-deep);
+}
+
+.db-heads__big {
+	display: flex;
+	gap: 10px;
+	align-items: flex-end;
+	margin: 0;
+	line-height: 0.85;
+}
+
+.db-heads__big b {
+	font-family: var(--rn-display);
+	font-size: 92px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+	color: var(--rn-gold);
+	text-shadow: 0 5px 0 rgba(0, 0, 0, 0.55);
+}
+
+.db-heads__big span {
+	display: grid;
+	gap: 6px;
+	padding-bottom: 8px;
+	font-family: var(--rn-display);
+	font-size: 30px;
+	text-transform: uppercase;
+}
+
+.db-heads__big small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
+.db-heads__pile {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.db-heads__pile li {
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+	width: 92px;
+	text-align: center;
+}
+
+.db-heads__pile .hd-plate {
+	--s: 56px;
+}
+
+.db-heads[data-shown="true"] .db-heads__pile .hd-plate {
+	animation: hd-drop 620ms cubic-bezier(0.25, 1.5, 0.45, 1)
+		calc(var(--i) * 110ms + 200ms) backwards;
+}
+
+.db-heads__name {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.15;
+	color: var(--rn-cream);
+}
+
+.db-heads__melt {
+	padding: 1px 7px;
+	font-family: var(--rn-label);
+	font-size: 11px;
+	color: #2a1206;
+	text-transform: uppercase;
+	background: #e9824a;
+	border-radius: var(--rn-r-bar);
+}
+
+.db-heads__none {
+	margin: 0;
+	color: var(--rn-muted);
+}
+
+.db-heads__bank {
+	display: flex;
+	flex-wrap: wrap;
+	grid-column: 1 / -1;
+	gap: 10px 14px;
+	align-items: center;
+	padding: 10px 14px;
+	font-size: 13px;
+	background: rgba(235, 226, 202, 0.07);
+	border-radius: var(--rn-r-control);
+}
+
+.db-heads__bank p {
+	margin: 0;
+}
+
+.db-heads__bank b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	color: var(--rn-gold);
+}
+
+.db-heads__bank .rn-btn {
+	margin-left: auto;
+}
+
+.db-heads__squad {
+	display: grid;
+	gap: 5px;
+	align-content: start;
+	padding: 10px;
+	margin: 0;
+	list-style: none;
+	background: var(--db-well-deep);
+}
+
+.db-heads__squad li {
+	position: relative;
+	display: grid;
+	grid-template-columns: 28px minmax(0, 1fr) auto;
+	gap: 10px;
+	align-items: center;
+	padding: 6px 10px;
+	overflow: clip;
+	color: var(--rn-cream);
+	background: var(--db-well);
+	border-radius: var(--rn-r-control);
+}
+
+/* The bar behind each merc: their heads against the best haul. */
+.db-heads__squad li::before {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 0;
+	content: "";
+	background: linear-gradient(
+		90deg,
+		rgba(88, 133, 162, 0.45),
+		rgba(88, 133, 162, 0.2)
+	);
+	transition: width 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms;
+}
+
+.db-heads[data-shown="true"] .db-heads__squad li::before {
+	width: var(--share);
+}
+
+.db-heads__squad li[data-best="true"]::before {
+	background: linear-gradient(
+		90deg,
+		rgba(231, 181, 59, 0.55),
+		rgba(231, 181, 59, 0.2)
+	);
+}
+
+.db-heads__squad li[data-you="true"] {
+	background:
+		linear-gradient(90deg, rgba(184, 56, 59, 0.3), transparent 70%),
+		var(--db-well);
+}
+
+.db-heads__squad li > * {
+	position: relative;
+}
+
+.db-heads__who {
+	display: grid;
+	min-width: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+}
+
+.db-heads__who em {
+	font-size: 11px;
+	font-style: normal;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
+.db-heads__squad b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.db-heads__noicon {
+	width: 28px;
+	height: 28px;
+	background: var(--rn-panel);
+	border-radius: 50%;
+}
+
+@keyframes hd-drop {
+	0% {
+		opacity: 0;
+		transform: translateY(-46px) rotate(-24deg) scale(0.8);
+	}
+
+	60% {
+		opacity: 1;
+		transform: translateY(4px) rotate(6deg) scale(1.04);
+	}
+
+	100% {
+		transform: none;
+	}
+}
+
+@media (max-width: 980px) {
+	.db-heads__body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 640px) {
+	.db-heads {
+		padding: 0 12px;
+	}
+
+	.db-heads__sack {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 14px;
+	}
+
+	.db-heads__big b {
+		font-size: 72px;
+	}
+
+	.db-heads__pile li {
+		width: 76px;
+	}
+
+	.db-heads__pile .hd-plate {
+		--s: 46px;
+	}
+
+	.db-heads__bank .rn-btn {
+		margin-left: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.db-heads *,
+	.db-heads *::before {
+		transition: none !important;
+		animation: none !important;
+	}
+}

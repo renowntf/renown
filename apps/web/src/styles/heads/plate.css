@@ -1,0 +1,87 @@
+/* The head plate on the debrief: a round plate filled by the head's size. */
+
+/* ---------- size palette ---------- */
+
+/* BLU steel for a robot, orange for a giant, gold for a boss, red for a
+   Sentry Buster. */
+.hd-plate {
+	--size-hi: #8fb4cc;
+	--size: var(--rn-blu);
+	--size-lo: var(--rn-blu-dark);
+}
+
+.hd-plate[data-size="giant"] {
+	--size-hi: #f6b073;
+	--size: var(--rn-orange);
+	--size-lo: #a3541b;
+}
+
+.hd-plate[data-size="boss"] {
+	--size-hi: #fbe08a;
+	--size: var(--rn-gold);
+	--size-lo: var(--rn-gold-dark);
+}
+
+.hd-plate[data-size="buster"] {
+	--size-hi: #e07a6c;
+	--size: var(--rn-red);
+	--size-lo: var(--rn-red-dark);
+}
+
+/* ---------- head plate ---------- */
+
+.hd-plate {
+	--s: 64px;
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: calc(var(--s) + 14px);
+	height: calc(var(--s) + 14px);
+	background: radial-gradient(
+		circle at 50% 30%,
+		var(--size-hi),
+		var(--size) 46%,
+		var(--size-lo) 74%
+	);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 -5px 0 rgba(0, 0, 0, 0.32),
+		inset 0 3px 0 rgba(255, 255, 255, 0.22),
+		0 4px 0 rgba(0, 0, 0, 0.45);
+}
+
+.hd-plate img {
+	width: var(--s);
+	height: var(--s);
+	filter: var(--rn-lift-3);
+}
+
+.hd-plate__count {
+	position: absolute;
+	right: -6px;
+	bottom: -4px;
+	min-width: 30px;
+	padding: 1px 6px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-style: normal;
+	line-height: 1.2;
+	color: var(--rn-cream);
+	text-align: center;
+	background: var(--rn-wall-deep);
+	border-radius: var(--rn-r-bar);
+	box-shadow: var(--rn-drop-2-50);
+}
+
+/* A head that went straight into the melting pot glows hot. */
+.hd-plate[data-melted="true"] {
+	--size-hi: #ffd08a;
+	--size: #d8622a;
+	--size-lo: #6d2410;
+}
+
+.hd-plate[data-melted="true"] img {
+	filter: sepia(1) saturate(3) hue-rotate(-18deg) brightness(0.9)
+		var(--rn-lift-3);
+}

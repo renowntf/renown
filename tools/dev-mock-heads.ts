@@ -1,0 +1,110 @@
+// Robot heads in the mock API (see dev-mock-api.ts). Example data only.
+//
+//   GET /api/renown/heads     the example merc's head rack
+//   MOCK_HEADS=empty|closed   no heads yet, or the API down (503)
+//
+// The debrief mock adds each merc's sack with `withMockHeads`.
+
+import { bankHeads } from "../packages/game-data/src/index";
+import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
+
+/** EXAMPLE DATA: the rack before the example run (Collector's Book ids). */
+const RACK_BEFORE: Readonly<Record<string, number>> = {
+	bowman: 14,
+	"buff-soldier": 3,
+	"captain-punch": 2,
+	"crit-soldier": 6,
+	"cyber-scout:giant": 1,
+	demoknight: 31,
+	demoman: 22,
+	engineer: 2,
+	"force-a-nature-scout": 11,
+	"giant-charged-soldier": 15,
+	"giant-heavy": 9,
+	"giant-pyro": 4,
+	"giant-soldier": 7,
+	heavy: 40,
+	"heavyweight-champ": 17,
+	"minor-league-scout": 8,
+	pyro: 27,
+	scout: 38,
+	"sentry-buster": 10,
+	"sergeant-crits": 1,
+	soldier: 40,
+	spy: 5,
+	"super-scout": 6,
+	"uber-medic": 12,
+};
+
+/** EXAMPLE DATA: each example merc's sack from the example run. */
+const SACKS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+	demo: { demoknight: 3, soldier: 2, spy: 1 },
+	engie: { engineer: 1, scout: 2 },
+	"example-user": {
+		"crit-soldier": 2,
+		"giant-charged-soldier": 2,
+		"giant-heavy": 1,
+		heavy: 2,
+		scout: 4,
+		"sentry-buster": 1,
+		"sergeant-crits": 1,
+		soldier: 3,
+	},
+	heavy: {
+		"giant-charged-soldier": 1,
+		heavy: 3,
+		"heavyweight-champ": 2,
+		scout: 6,
+	},
+	medic: { "uber-medic": 1 },
+	scout: { "force-a-nature-scout": 1, pyro: 2, scout: 5 },
+};
+
+const BANKED = bankHeads(RACK_BEFORE, SACKS["example-user"] ?? {});
+
+/** Adds the example sacks to a debrief's squad, as banked into a rack. The
+ * reader banks into the example rack; the others into empty racks. */
+export function withMockHeads<T extends { squad: readonly object[] }>(
+	debrief: T
+): T {
+	return {
+		...debrief,
+		squad: debrief.squad.map((merc) => {
+			const id = (merc as { playerId?: string }).playerId ?? "";
+			const sack = SACKS[id];
+			if (!sack) {
+				return merc;
+			}
+			const result = id === "example-user" ? BANKED : bankHeads({}, sack);
+			return { ...merc, heads: result.heads };
+		}),
+	};
+}
+
+export function handleMockHeads(
+	pathname: string,
+	signedIn: boolean
+): MockAnswer | null {
+	if (pathname !== "/api/renown/heads") {
+		return null;
+	}
+	if (!signedIn) {
+		return refuse("Authentication required", 401);
+	}
+	const mode = process.env.MOCK_HEADS;
+	if (mode === "closed") {
+		return refuse("Heads are resting", 503);
+	}
+	if (mode === "empty") {
+		return ok({ collected: 0, meltedScrap: 0, stacks: [] });
+	}
+	const stacks = Object.entries(BANKED.rack).map(([headId, count]) => ({
+		count,
+		headId,
+	}));
+	return ok({
+		collected: 612,
+		meltedScrap: 140 + BANKED.scrap,
+		stacks,
+	});
+}

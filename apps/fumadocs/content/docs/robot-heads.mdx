@@ -1,0 +1,104 @@
+---
+title: Robot heads
+description: Robots sometimes drop their heads. Every merc grabs their own copy before it fades, see the count on the debrief, and keep them in your backpack as normal items, up to a cap for each kind.
+---
+
+A destroyed robot sometimes pops its head off, the way TF2's robots already throw a head gib. The head lies on the ground for 60 seconds. A merc picks it up by walking over it, like credits. Heads ride in the merc's sack until the run ends, then they go into the **backpack**, where a head is an item like any other.
+
+## Every merc gets their own head
+
+A dropped head is not first come, first served. Each merc picks up their own copy, so nobody steals a head from a squadmate and nobody has to race for it.
+
+- When you pick a head up, it disappears for you only. Your squadmates still see it, outline and all, until they pick up their own copy.
+- The head goes for good once every merc who can take it has theirs, or when its 60 seconds run out (it fades over the last 4).
+- A dead merc still counts, so a head waits for them to respawn and walk over it, within the 60 seconds.
+- A merc whose sack can't take that head (a sack holds 64 kinds) doesn't count, and neither do bots or spectators.
+- Each pick-up is its own head in that merc's sack, counts for that merc's contracts, and shows on the debrief's Head count.
+
+## Drops and caps
+
+The chance of a drop and how many of one head a backpack stack holds depend on the robot's size. A charged robot drops its head more often.
+
+| Size          | Drop chance | Stack holds | Past the cap melts into |
+| ------------- | ----------- | ----------- | ----------------------- |
+| Robot         | 6%          | 40          | 1 scrap                 |
+| Giant         | 40%         | 15          | 3 scrap                 |
+| Boss          | always      | 5           | 1 refined (9 scrap)     |
+| Sentry Buster | 25%         | 10          | 2 scrap                 |
+
+### Charged robots drop more
+
+In Expeditions a [charged robot](./drops-and-upgrades#charged-robots) gets a second roll for its head, on top of the roll for its size. The head is still the robot's own kind: an Overclocked Soldier drops a Soldier head.
+
+| Charge      | Second roll | A robot drops its head | A giant drops its head |
+| ----------- | ----------- | ---------------------- | ---------------------- |
+| Stock       | none        | 6%                     | 40%                    |
+| Overclocked | 20%         | 25% (24.8%)            | 52%                    |
+| Australium | 70%         | 72% (71.8%)            | 82%                    |
+| Cursed       | always      | always                 | always                 |
+
+The two rolls combine as 1 - (1 - size chance) x (1 - second roll). Sentry Busters and bosses are never charged, so their chances stay as above.
+
+### Kinds, caps and the sack
+
+- **A kind of head** is one robot in the Collector's Book. A Crit Soldier's head is not a Soldier's, and a Giant Rapid Fire Soldier's is not a Giant Soldier's. That makes 77 kinds in the stock missions, every Book robot but the Tank: 7 bosses, 28 giants, 41 robots and the Sentry Buster. A giant the mission leaves unnamed is the Book's giant of its class (`giant-soldier`). A Workshop robot that is not in the Book is its own kind, named from its robot name, with its size's cap.
+- **Tanks** have no head.
+- **The cap** keeps the backpack from filling up with plain Scout heads. No pick-up is wasted: a head past its cap melts into metal, paid when the run banks.
+- **The sack** banks when the run ends with the merc still in it, won or lost. Leaving early loses the sack.
+- Heads are earned in play only and are never sold, like everything made from TF2's art.
+
+## On the debrief
+
+After the squad loot, the debrief shows a **Head count**: your heads tip out of the sack and the count ticks up. Each head shows how many you picked up and, when its kind was already full, "Stack full, melted" or "2 melted". Under it, how many went to the backpack and the metal the rest melted into, with a link that opens the backpack on its heads. Beside it, every merc's count as a bar; the one with the most wears **Head hunter**. A run where nobody picked up a head shows no Head count.
+
+## In the backpack
+
+Heads have no screen of their own. In the backpack (`/items`) a head is a normal item cell, like a token or a spell, the way TF2's backpack holds every kind of item in one grid.
+
+- **One cell a kind.** The cell shows the robot's portrait and how many are in the stack. A full stack's count turns gold.
+- **Colour by size**, the way an item takes its quality's colour: BLU steel for a robot, orange for a giant, gold for a boss, red for a Sentry Buster.
+- **Order:** bosses first, then giants, Sentry Busters and robots, by name.
+- **Pointing at a cell** opens the same info box as any item: the head's name, its size, and the stack against its cap.
+- **Picking a cell** shows it on the card: the stack, a **Full stack** stamp when it is full, and all the metal melted from spare heads so far.
+- **The Heads filter** (`/items#heads`) is a plain filter of the same grid, like Badges, Spells and Tokens. Search works across heads too.
+- **Tokens show their stack count** the same way.
+
+There is no list of heads still to find. Which robots there are to hunt is the Collector's Book's Robots chapter, so the backpack does not repeat it.
+
+If the heads cannot be read, a line over the grid says so and the other items still show.
+
+## The data
+
+- **Rules:** `packages/game-data/src/robot-heads.ts`, with tests. `bankHeads(rack, sack)` fills each kind up to its cap and melts the rest; the server and the site use the same numbers.
+- **Head ids:** a Book robot id (`giant-rapid-fire-soldier`), or `<robot>:<size>` (`crusher-of-teufort:giant`) for a Workshop robot not in the Book. `robotHeadId(robot, size)` turns the robot log id the plugin sends into the head id; the API uses it when it banks a sack.
+- **Drop chance:** `headDropChance(size, charge)` gives the chance for a size and a charge class. The second roll is `headChance` on each class in `robot-charge.ts`; the plugin mirrors it in `g_RenownTierHeadChance` (`common.inc`), and the plugin tests check every size and class against game-data.
+- **Plugin:** rolls the drop when a robot dies (`headDropChance`, with the robot's charge class), spawns the head prop for `HEAD_PICKUP_SECONDS` (60), counts the sack by robot log id and size, and sends the contract event `renown_head_collected` on each pick-up (filters `robot`, `robot_icon`, `giant`, `boss`, `head_size`, like `renown_robot_destroyed`).
+- **Each merc's copy:** one prop per dropped head. The plugin keeps who took it (`g_HeadTaken`) and a SetTransmit hook stops sending the prop and its outline to those mercs. Both are hidden, because an outline sent to a client brings its parent prop along. The head is removed once no merc on the mercs' team can still take it (`IsRenownHeadWanted`) or its time runs out. A merc who leaves is forgotten, so the next player in that client slot sees every head. The admin command `sm_renown_heads` lists each head's copies taken.
+- **Test:** `bun tools/plugin-test.ts --live heads` runs `sm_renown_test_heads` on a local TF2 server with two stand-in mercs: one copy each, hidden only from the taker, gone when both have it, kept for a dead merc, gone after 60 seconds.
+- **Debrief:** each squad merc gets `heads`, a list of `{ "headId": "giant-soldier", "count": 2, "kept": 1 }`. `melted` is `count` minus `kept`. At most 64 entries. Older servers send none, and the section stays hidden.
+- **API:** `GET /api/renown/heads` answers the signed-in merc's heads:
+
+```json
+{
+  "collected": 612,
+  "meltedScrap": 155,
+  "stacks": [{ "headId": "soldier", "count": 40 }]
+}
+```
+
+The site trims any stack to its kind's cap. The plugin (`renown/heads.inc`, `heads_sack.inc`, `heads_props.inc`) and the API (`apps/server/src/routes/heads.ts`, `head-rack-store.ts`) are built; see their own notes for what was tested in game.
+
+## Try it
+
+Run the mock API (`MOCK_SIGNED_IN=1 bun tools/dev-mock-api.ts`) and open:
+
+- `/match?runId=example`: the Head count, with a boss head (Sergeant Crits), giants and a melted Soldier head.
+- `/items#heads`: the backpack on its heads. `MOCK_HEADS=empty` gives a merc with no heads, `MOCK_HEADS=closed` the API down.
+
+## Where the code is
+
+- `packages/game-data/src/robot-heads.ts`: kinds, caps, banking, parsers.
+- `apps/web/src/components/portal/run-debrief-heads.tsx`: the Head count.
+- `apps/web/src/components/portal/items-view.tsx` (`headItems`) and `use-robot-heads.ts`: the heads in the backpack.
+- `apps/web/src/styles/heads.css`: the Head count. `styles/views/backpack.css`: the head cells.
+- `tools/dev-mock-heads.ts`: the example heads and sacks.

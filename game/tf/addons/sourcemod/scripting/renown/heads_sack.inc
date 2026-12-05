@@ -1,0 +1,248 @@
+#if defined _RENOWN_HEADS_SACK_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_HEADS_SACK_INCLUDED
+
+// Robot heads: each merc's sack. Included from heads.inc.
+//
+// The sack counts heads per robot and size, at most 64 kinds (HEAD_LIMITS.sack
+// in robot-heads.ts). It belongs to the merc's run: the server's run, or
+// their own session in an Expedition. When that run ends with the merc still
+// in it (RecordRenownMercRun in leaderboards.inc), the sack is closed: it
+// becomes the "heads" part of their sync,
+//
+//   "heads": { "runId": "mvm_decoy-1764670000",
+//              "sack": [{ "robot": "giant-rapid-fire-soldier", "size": "giant", "count": 2 }] }
+//
+// and goes with every sync until the API answers it with the same runId
+// (the API banks a run's sack once, however often it comes). Leaving the run
+// early, a disconnect, loses the open sack. A sack from a run that was
+// started over without ending is dropped at the next pick-up.
+
+// Keep in step with HEAD_LIMITS.sack in robot-heads.ts.
+#define RENOWN_HEAD_SACK_KINDS 64
+// More heads of one kind than any run drops.
+#define RENOWN_HEAD_COUNT_CAP 999
+#define RENOWN_HEAD_RUN_LENGTH 64
+// 64 kinds of {"robot":"<47>","size":"buster","count":999} and the run id.
+#define RENOWN_HEAD_JSON_LENGTH 6144
+
+char g_HeadSackRobot[MAXPLAYERS + 1][RENOWN_HEAD_SACK_KINDS][RENOWN_ROBOT_ID_LENGTH];
+int g_HeadSackSize[MAXPLAYERS + 1][RENOWN_HEAD_SACK_KINDS];
+int g_HeadSackCount[MAXPLAYERS + 1][RENOWN_HEAD_SACK_KINDS];
+int g_HeadSackKinds[MAXPLAYERS + 1];
+char g_HeadSackRun[MAXPLAYERS + 1][RENOWN_HEAD_RUN_LENGTH];
+// The closed sack of a run that ended, as its sync JSON, until the API
+// answers for it.
+char g_HeadPending[MAXPLAYERS + 1][RENOWN_HEAD_JSON_LENGTH];
+char g_HeadPendingRun[MAXPLAYERS + 1][RENOWN_HEAD_RUN_LENGTH];
+
+void ResetRenownHeadSack(int client)
+{
+    g_HeadSackKinds[client] = 0;
+    g_HeadSackRun[client][0] = '\0';
+}
+
+// A merc who joins or leaves has no sack, open or closed.
+void ResetRenownHeadClient(int client)
+{
+    if (client < 1 || client > MAXPLAYERS)
+    {
+        return;
+    }
+    ResetRenownHeadSack(client);
+    g_HeadPending[client][0] = '\0';
+    g_HeadPendingRun[client][0] = '\0';
+    // Heads they took on the ground show again to whoever gets this slot.
+    ForgetRenownHeadsTakenBy(client);
+}
+
+// The run a merc's heads count for: their session's in an Expedition, the
+// server's otherwise.
+void GetRenownHeadRunId(int client, char[] runId, int maxlen)
+{
+    strcopy(runId, maxlen, HasRenownSession(client) ? g_ExpSessionRunId[client] : g_RunId);
+}
+
+int GetRenownHeadSackTotal(int client)
+{
+    int total = 0;
+    for (int kind = 0; kind < g_HeadSackKinds[client]; kind++)
+    {
+        total += g_HeadSackCount[client][kind];
+    }
+    return total;
+}
+
+// Whether the sack has room for this head: a kind it holds, or room for
+// one more kind. A sack from another run is dropped at the pick-up.
+bool CanRenownSackTake(int client, const char[] robotId, int size)
+{
+    char runId[RENOWN_HEAD_RUN_LENGTH];
+    GetRenownHeadRunId(client, runId, sizeof(runId));
+    return g_HeadSackKinds[client] < RENOWN_HEAD_SACK_KINDS || !StrEqual(g_HeadSackRun[client], runId) || FindRenownHeadKind(client, robotId, size) != -1;
+}
+
+// One more head in the merc's sack. Returns the heads in the sack after, or
+// 0 when it is full (64 kinds) and this is a new kind.
+int AddRenownHeadToSack(int client, const char[] robotId, int size)
+{
+    char runId[RENOWN_HEAD_RUN_LENGTH];
+    GetRenownHeadRunId(client, runId, sizeof(runId));
+    if (g_HeadSackKinds[client] > 0 && !StrEqual(g_HeadSackRun[client], runId))
+    {
+        RenownTrace("head_sack_dropped", "client=%d run=%s kinds=%d", client, g_HeadSackRun[client], g_HeadSackKinds[client]);
+        ResetRenownHeadSack(client);
+    }
+    strcopy(g_HeadSackRun[client], sizeof(g_HeadSackRun[]), runId);
+    int kind = FindRenownHeadKind(client, robotId, size);
+    if (kind == -1)
+    {
+        if (g_HeadSackKinds[client] >= RENOWN_HEAD_SACK_KINDS)
+        {
+            return 0;
+        }
+        kind = g_HeadSackKinds[client]++;
+        strcopy(g_HeadSackRobot[client][kind], sizeof(g_HeadSackRobot[][]), robotId);
+        g_HeadSackSize[client][kind] = size;
+        g_HeadSackCount[client][kind] = 0;
+    }
+    if (g_HeadSackCount[client][kind] < RENOWN_HEAD_COUNT_CAP)
+    {
+        g_HeadSackCount[client][kind]++;
+    }
+    return GetRenownHeadSackTotal(client);
+}
+
+int FindRenownHeadKind(int client, const char[] robotId, int size)
+{
+    for (int kind = 0; kind < g_HeadSackKinds[client]; kind++)
+    {
+        if (g_HeadSackSize[client][kind] == size && StrEqual(g_HeadSackRobot[client][kind], robotId))
+        {
+            return kind;
+        }
+    }
+    return -1;
+}
+
+// The sack as the "heads" JSON of the sync. Robot ids and run ids are
+// letters, digits, dashes and underscores, so nothing needs escaping.
+void FormatRenownHeadSackJson(int client, const char[] runId, char[] buffer, int maxlen)
+{
+    FormatEx(buffer, maxlen, "{\"runId\":\"%s\",\"sack\":[", runId);
+    for (int kind = 0; kind < g_HeadSackKinds[client]; kind++)
+    {
+        char item[128];
+        FormatEx(item, sizeof(item), "%s{\"robot\":\"%s\",\"size\":\"%s\",\"count\":%d}", kind > 0 ? "," : "", g_HeadSackRobot[client][kind], g_RenownHeadSizeIds[g_HeadSackSize[client][kind]], g_HeadSackCount[client][kind]);
+        StrCat(buffer, maxlen, item);
+    }
+    StrCat(buffer, maxlen, "]}");
+}
+
+// The merc's run ended with them in it: the sack is closed and goes to the
+// API with this and every later sync until it is answered. Called before
+// the run's last sync.
+void BankRenownHeadSack(int client)
+{
+    char runId[RENOWN_HEAD_RUN_LENGTH];
+    GetRenownHeadRunId(client, runId, sizeof(runId));
+    if (g_HeadSackKinds[client] == 0 || !StrEqual(g_HeadSackRun[client], runId))
+    {
+        ResetRenownHeadSack(client);
+        return;
+    }
+    if (g_HeadPending[client][0] != '\0')
+    {
+        LogMessage("Renown heads: the sack of run %s was never answered by the API and is replaced by run %s", g_HeadPendingRun[client], runId);
+    }
+    int total = GetRenownHeadSackTotal(client);
+    FormatRenownHeadSackJson(client, runId, g_HeadPending[client], sizeof(g_HeadPending[]));
+    strcopy(g_HeadPendingRun[client], sizeof(g_HeadPendingRun[]), runId);
+    ResetRenownHeadSack(client);
+    char name[MAX_NAME_LENGTH] = "merc";
+    char steamId[32] = "unknown";
+    if (client <= MaxClients && IsClientInGame(client))
+    {
+        GetClientName(client, name, sizeof(name));
+        GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true);
+    }
+    LogMessage("Renown heads: %s (%s) banks %d heads: %s", name, steamId, total, g_HeadPending[client]);
+    RenownChat(client, "Your sack of {value}%d{reset} robot %s goes to your head rack on {value}renown.tf{reset}.", total, total == 1 ? "head" : "heads");
+}
+
+#if defined _ripext_included_
+// "heads": the closed sack, while the API has not answered for it.
+void AddRenownHeadsSync(int client, JSONObject payload)
+{
+    if (g_HeadPending[client][0] == '\0')
+    {
+        return;
+    }
+    JSONObject heads = JSONObject.FromString(g_HeadPending[client]);
+    if (heads == null)
+    {
+        LogError("Renown heads: the sack of run %s is not valid JSON and is dropped", g_HeadPendingRun[client]);
+        g_HeadPending[client][0] = '\0';
+        return;
+    }
+    payload.Set("heads", heads);
+    delete heads;
+}
+
+// The API answers "heads" with the run id of the sack it banked.
+void AcknowledgeRenownHeadSack(int client, HTTPResponse response)
+{
+    if (g_HeadPending[client][0] == '\0')
+    {
+        return;
+    }
+    JSONObject heads = GetRenownAnswerObject(response, "heads");
+    if (heads == null)
+    {
+        return;
+    }
+    char runId[RENOWN_HEAD_RUN_LENGTH];
+    bool named = GetRenownJsonString(heads, "runId", runId, sizeof(runId));
+    delete heads;
+    if (named && StrEqual(runId, g_HeadPendingRun[client]))
+    {
+        g_HeadPending[client][0] = '\0';
+        g_HeadPendingRun[client][0] = '\0';
+    }
+}
+#endif
+
+void ReplyRenownHeadSacks(int client)
+{
+    for (int merc = 1; merc <= MaxClients; merc++)
+    {
+        if (!IsClientInGame(merc) || (g_HeadSackKinds[merc] == 0 && g_HeadPending[merc][0] == '\0'))
+        {
+            continue;
+        }
+        char sack[RENOWN_HEAD_JSON_LENGTH];
+        FormatRenownHeadSackJson(merc, g_HeadSackRun[merc], sack, sizeof(sack));
+        ReplyToCommand(client, "[Renown] %N sack (%d heads): %s", merc, GetRenownHeadSackTotal(merc), sack);
+        if (g_HeadPending[merc][0] != '\0')
+        {
+            ReplyToCommand(client, "[Renown] %N waits for the API: %s", merc, g_HeadPending[merc]);
+        }
+    }
+}
+
+public Action CommandRenownMyHeads(int client, int args)
+{
+    if (client < 1 || client > MaxClients || !IsClientInGame(client))
+    {
+        return Plugin_Handled;
+    }
+    int total = GetRenownHeadSackTotal(client);
+    if (total == 0)
+    {
+        RenownChat(client, "Your sack is empty. Destroyed robots sometimes drop their heads: walk over one to pick it up.");
+        return Plugin_Handled;
+    }
+    RenownChat(client, "Your sack: {value}%d{reset} robot heads of {value}%d{reset} kinds. They go to your head rack on {value}renown.tf{reset} when the run ends with you in it.", total, g_HeadSackKinds[client]);
+    return Plugin_Handled;
+}

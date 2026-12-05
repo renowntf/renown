@@ -1,0 +1,8 @@
+/* Robot heads on the debrief's Head count (run-debrief-heads.tsx). A head
+   sits on a round plate filled by its size: BLU steel for a robot, orange
+   for a giant, gold for a boss, red for a Sentry Buster. In the backpack a
+   head is a normal item cell (views/backpack.css). */
+
+/* The sections, in cascade order (one partial each in heads/). */
+@import "./heads/plate.css";
+@import "./heads/debrief.css";

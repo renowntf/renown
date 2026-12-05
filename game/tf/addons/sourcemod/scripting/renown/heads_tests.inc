@@ -1,0 +1,268 @@
+#if defined _RENOWN_HEADS_TESTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_HEADS_TESTS_INCLUDED
+
+// Robot heads: unit tests (RENOWN_TESTS builds only), run from tests.inc.
+// The rules the plugin mirrors are checked against the "robot_heads" section
+// of the fixtures, which tools/plugin-test-fixtures-heads.ts writes from
+// game-data's robot-heads.ts.
+
+#define RENOWN_HEADS_TEST_RUN_A "renown-test-heads-1"
+#define RENOWN_HEADS_TEST_RUN_B "renown-test-heads-2"
+
+void RunRenownHeadTests()
+{
+    RunRenownTestSuite("robot head rules", RenownTest_HeadRules);
+    RunRenownTestSuite("robot head sack", RenownTest_HeadSack);
+    RunRenownTestSuite("robot head rules match game-data", RenownTest_HeadParity);
+    RunRenownTestSuite("a charged robot's head", RenownTest_HeadCharged);
+}
+
+// How many of this many rolls drop a head.
+int CountRenownHeadTestDrops(int size, RenownTier tier, int rolls)
+{
+    int drops = 0;
+    for (int roll = 0; roll < rolls; roll++)
+    {
+        if (RollRenownHeadDrop(size, tier))
+        {
+            drops++;
+        }
+    }
+    return drops;
+}
+
+int CountRenownLiveHeads()
+{
+    int live = 0;
+    for (int slot = 0; slot < RENOWN_HEAD_MAX_LIVE; slot++)
+    {
+        if (EntRefToEntIndex(g_HeadRef[slot]) != INVALID_ENT_REFERENCE)
+        {
+            live++;
+        }
+    }
+    return live;
+}
+
+public void RenownTest_HeadRules()
+{
+    AssertEq("a Sentry Buster drops a buster head", GetRenownHeadSize("sentry_buster", true, false), RENOWN_HEAD_SIZE_BUSTER);
+    AssertEq("a boss bar makes a boss head", GetRenownHeadSize("heavy_chief", true, true), RENOWN_HEAD_SIZE_BOSS);
+    AssertEq("a giant drops a giant head", GetRenownHeadSize("soldier_spammer", true, false), RENOWN_HEAD_SIZE_GIANT);
+    AssertEq("a robot drops a robot head", GetRenownHeadSize("scout", false, false), RENOWN_HEAD_SIZE_ROBOT);
+
+    float saved = GetConVarFloat(g_CvarHeadsDropChance);
+    SetConVarFloat(g_CvarHeadsDropChance, -1.0);
+    AssertEq("a robot head drops 6% of the time", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT), 60);
+    AssertEq("a boss always drops its head", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_BOSS), 1000);
+    // A charged robot gets a second roll: 6% and 20%, 6% and 70%, 40% and 20%.
+    AssertEq("a stock robot keeps its size's chance", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Civilian), 60);
+    AssertEq("an Overclocked robot drops its head 24.8% of the time", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Overclocked), 248);
+    AssertEq("an Australium robot 71.8%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Australium), 718);
+    AssertEq("a Cursed robot always", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, Tier_Cursed), 1000);
+    AssertEq("an Overclocked giant 52%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Overclocked), 520);
+    AssertEq("an Australium giant 82%", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Australium), 820);
+    AssertEq("a Cursed giant always", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_GIANT, Tier_Cursed), 1000);
+    AssertEq("a charge class that is none is stock", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT, view_as<RenownTier>(-1)), 60);
+    // The rolls themselves, 4000 each: 6% is 240 of them, 24.8% is 992,
+    // 71.8% is 2872. The ranges are more than four deviations wide.
+    int plain = CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Civilian, 4000);
+    int over = CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Overclocked, 4000);
+    int australium = CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Australium, 4000);
+    AssertTrue("stock robots drop about 6% of their heads", plain >= 170 && plain <= 310);
+    AssertTrue("Overclocked robots about a quarter", over >= 870 && over <= 1115);
+    AssertTrue("Australium robots about 7 in 10", australium >= 2740 && australium <= 3000);
+    AssertEq("Cursed robots every one", CountRenownHeadTestDrops(RENOWN_HEAD_SIZE_ROBOT, Tier_Cursed, 4000), 4000);
+    SetConVarFloat(g_CvarHeadsDropChance, 1.0);
+    AssertEq("the test override drops every head", GetRenownHeadDropPermille(RENOWN_HEAD_SIZE_ROBOT), 1000);
+    AssertTrue("the override always rolls a drop", RollRenownHeadDrop(RENOWN_HEAD_SIZE_ROBOT));
+    SetConVarFloat(g_CvarHeadsDropChance, 0.0);
+    AssertFalse("an override of 0 never drops", RollRenownHeadDrop(RENOWN_HEAD_SIZE_BOSS));
+    AssertFalse("not a Cursed robot's either", RollRenownHeadDrop(RENOWN_HEAD_SIZE_ROBOT, Tier_Cursed));
+    SetConVarFloat(g_CvarHeadsDropChance, saved);
+
+    char model[PLATFORM_MAX_PATH];
+    float scale;
+    GetRenownHeadLook(view_as<int>(TFClass_Soldier), RENOWN_HEAD_SIZE_GIANT, model, sizeof(model), scale);
+    AssertStrEq("a giant Soldier wears TF2's giant head gib", model, "models/bots/gibs/soldierbot_gib_boss_head.mdl");
+    AssertTrue("a giant head gib is not scaled", scale == 1.0);
+    GetRenownHeadLook(view_as<int>(TFClass_Medic), RENOWN_HEAD_SIZE_BOSS, model, sizeof(model), scale);
+    AssertStrEq("a giant Medic wears the Medic head", model, "models/bots/gibs/medicbot_gib_head.mdl");
+    AssertTrue("scaled up like a giant", scale == RENOWN_HEAD_GIANT_SCALE);
+    GetRenownHeadLook(view_as<int>(TFClass_Scout), RENOWN_HEAD_SIZE_ROBOT, model, sizeof(model), scale);
+    AssertStrEq("a Scout wears the Scout head gib", model, "models/bots/gibs/scoutbot_gib_head.mdl");
+    GetRenownHeadLook(view_as<int>(TFClass_Engineer), RENOWN_HEAD_SIZE_ROBOT, model, sizeof(model), scale);
+    AssertStrEq("an Engineer, with no head gib, wears the worker robot's head", model, RENOWN_HEAD_MODEL_ENGINEER);
+    GetRenownHeadLook(view_as<int>(TFClass_DemoMan), RENOWN_HEAD_SIZE_BUSTER, model, sizeof(model), scale);
+    AssertStrEq("a Sentry Buster is a small Buster", model, RENOWN_HEAD_MODEL_BUSTER);
+    AssertTrue("at a third of its size", scale == RENOWN_HEAD_BUSTER_SCALE);
+}
+
+// A slot with nobody in it, for a stand-in sack.
+int FindRenownHeadTestSlot()
+{
+    for (int client = MaxClients; client >= 1; client--)
+    {
+        if (!IsClientConnected(client))
+        {
+            return client;
+        }
+    }
+    return 0;
+}
+
+public void RenownTest_HeadSack()
+{
+    int merc = FindRenownHeadTestSlot();
+    AssertTrue("a free slot for a stand-in sack", merc != 0);
+    char savedRunId[64];
+    strcopy(savedRunId, sizeof(savedRunId), g_RunId);
+    ResetRenownHeadClient(merc);
+
+    strcopy(g_RunId, sizeof(g_RunId), RENOWN_HEADS_TEST_RUN_A);
+    AssertEq("the first head", AddRenownHeadToSack(merc, "giant-rapid-fire-soldier", RENOWN_HEAD_SIZE_GIANT), 1);
+    AssertEq("the same head stacks", AddRenownHeadToSack(merc, "giant-rapid-fire-soldier", RENOWN_HEAD_SIZE_GIANT), 2);
+    AssertEq("a Soldier head", AddRenownHeadToSack(merc, "soldier", RENOWN_HEAD_SIZE_ROBOT), 3);
+    AssertEq("an unnamed giant Soldier is its own kind", AddRenownHeadToSack(merc, "soldier", RENOWN_HEAD_SIZE_GIANT), 4);
+    AssertEq("three kinds", g_HeadSackKinds[merc], 3);
+    char json[RENOWN_HEAD_JSON_LENGTH];
+    FormatRenownHeadSackJson(merc, RENOWN_HEADS_TEST_RUN_A, json, sizeof(json));
+    AssertStrEq("the sync's heads JSON", json, "{\"runId\":\"renown-test-heads-1\",\"sack\":[{\"robot\":\"giant-rapid-fire-soldier\",\"size\":\"giant\",\"count\":2},{\"robot\":\"soldier\",\"size\":\"robot\",\"count\":1},{\"robot\":\"soldier\",\"size\":\"giant\",\"count\":1}]}");
+
+    // At most 64 kinds: a new kind past that is refused, a known one stacks.
+    for (int kind = g_HeadSackKinds[merc]; kind < RENOWN_HEAD_SACK_KINDS; kind++)
+    {
+        char robotId[32];
+        FormatEx(robotId, sizeof(robotId), "test-robot-%d", kind);
+        AddRenownHeadToSack(merc, robotId, RENOWN_HEAD_SIZE_ROBOT);
+    }
+    AssertEq("the sack holds 64 kinds", g_HeadSackKinds[merc], RENOWN_HEAD_SACK_KINDS);
+    AssertFalse("a full sack takes no new kind", CanRenownSackTake(merc, "major-league", RENOWN_HEAD_SIZE_ROBOT));
+    AssertTrue("but takes a kind it holds", CanRenownSackTake(merc, "soldier", RENOWN_HEAD_SIZE_ROBOT));
+    AssertEq("a 65th kind does not fit", AddRenownHeadToSack(merc, "major-league", RENOWN_HEAD_SIZE_ROBOT), 0);
+    int total = GetRenownHeadSackTotal(merc);
+    AssertEq("a known kind still stacks", AddRenownHeadToSack(merc, "soldier", RENOWN_HEAD_SIZE_ROBOT), total + 1);
+    FormatRenownHeadSackJson(merc, RENOWN_HEADS_TEST_RUN_A, json, sizeof(json));
+    AssertTrue("a full sack's JSON is whole", StrContains(json, "\"test-robot-63\",\"size\":\"robot\",\"count\":1}]}") != -1);
+
+    // A run started over without ending: the old sack is dropped.
+    strcopy(g_RunId, sizeof(g_RunId), RENOWN_HEADS_TEST_RUN_B);
+    AssertEq("a new run starts a new sack", AddRenownHeadToSack(merc, "sentry-buster", RENOWN_HEAD_SIZE_BUSTER), 1);
+    AssertEq("one kind in it", g_HeadSackKinds[merc], 1);
+
+    // The run ends with the merc in it: the sack closes for the sync.
+    BankRenownHeadSack(merc);
+    AssertEq("the open sack is empty after banking", g_HeadSackKinds[merc], 0);
+    AssertStrEq("the closed sack waits for the API", g_HeadPending[merc], "{\"runId\":\"renown-test-heads-2\",\"sack\":[{\"robot\":\"sentry-buster\",\"size\":\"buster\",\"count\":1}]}");
+    AssertStrEq("under its run", g_HeadPendingRun[merc], RENOWN_HEADS_TEST_RUN_B);
+    BankRenownHeadSack(merc);
+    AssertStrEq("banking an empty sack changes nothing", g_HeadPendingRun[merc], RENOWN_HEADS_TEST_RUN_B);
+
+    // A sack from a run that is not the one ending is dropped, not banked.
+    AddRenownHeadToSack(merc, "scout", RENOWN_HEAD_SIZE_ROBOT);
+    strcopy(g_RunId, sizeof(g_RunId), RENOWN_HEADS_TEST_RUN_A);
+    BankRenownHeadSack(merc);
+    AssertEq("the stale sack is gone", g_HeadSackKinds[merc], 0);
+    AssertStrEq("and not banked", g_HeadPendingRun[merc], RENOWN_HEADS_TEST_RUN_B);
+
+    // Leaving loses everything.
+    AddRenownHeadToSack(merc, "scout", RENOWN_HEAD_SIZE_ROBOT);
+    ResetRenownHeadClient(merc);
+    AssertEq("leaving empties the sack", GetRenownHeadSackTotal(merc), 0);
+    AssertStrEq("and the closed one", g_HeadPending[merc], "");
+
+    strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+}
+
+public void RenownTest_HeadParity()
+{
+    RequireRenownTestFixture("robot_heads");
+    AssertTrue("fixture drop chances", g_RenownTestFixtures.JumpToKey("drop_permille"));
+    for (int size = 0; size < RENOWN_HEAD_SIZE_COUNT; size++)
+    {
+        char text[96];
+        FormatEx(text, sizeof(text), "%s head drop chance in thousandths", g_RenownHeadSizeIds[size]);
+        AssertEq(text, g_RenownHeadDropPermille[size], g_RenownTestFixtures.GetNum(g_RenownHeadSizeIds[size], -1));
+    }
+    g_RenownTestFixtures.GoBack();
+    // Every size at every charge class, as game-data's headDropChance has it.
+    float saved = GetConVarFloat(g_CvarHeadsDropChance);
+    SetConVarFloat(g_CvarHeadsDropChance, -1.0);
+    AssertTrue("fixture charged drop chances", g_RenownTestFixtures.JumpToKey("charged_drop_permille"));
+    for (int size = 0; size < RENOWN_HEAD_SIZE_COUNT; size++)
+    {
+        for (int tier = 0; tier < view_as<int>(Tier_Count); tier++)
+        {
+            char key[32];
+            FormatEx(key, sizeof(key), "%s_%d", g_RenownHeadSizeIds[size], tier);
+            char text[96];
+            FormatEx(text, sizeof(text), "%s head drop chance at charge class %d", g_RenownHeadSizeIds[size], tier);
+            AssertEq(text, GetRenownHeadDropPermille(size, view_as<RenownTier>(tier)), g_RenownTestFixtures.GetNum(key, -1));
+        }
+    }
+    g_RenownTestFixtures.GoBack();
+    SetConVarFloat(g_CvarHeadsDropChance, saved);
+    AssertEq("pickup seconds", RoundToNearest(RENOWN_HEAD_PICKUP_SECONDS), g_RenownTestFixtures.GetNum("pickup_seconds", -1));
+    AssertEq("sack kinds", RENOWN_HEAD_SACK_KINDS, g_RenownTestFixtures.GetNum("sack_kinds", -1));
+    char eventName[64];
+    g_RenownTestFixtures.GetString("event", eventName, sizeof(eventName));
+    AssertStrEq("pickup contract event", RENOWN_HEAD_EVENT, eventName);
+    char sizes[64];
+    g_RenownTestFixtures.GetString("sizes", sizes, sizeof(sizes));
+    char mine[64];
+    FormatEx(mine, sizeof(mine), "%s,%s,%s,%s", g_RenownHeadSizeIds[0], g_RenownHeadSizeIds[1], g_RenownHeadSizeIds[2], g_RenownHeadSizeIds[3]);
+    AssertStrEq("head sizes in order", mine, sizes);
+}
+
+// A charged robot's death, on a stand-in: the death handler rolls the head
+// with the robot's charge class, and the head is the robot's own kind. The
+// checks are noted first and asserted after the stand-in is gone.
+public void RenownTest_HeadCharged()
+{
+    int bot = CreateRenownTestRobot("Renown Test Head Robot", false, 1.0);
+    bool savedRun = g_RunActive;
+    bool savedInvasion = g_RenownInvasion;
+    bool savedHeads = GetConVarBool(g_CvarHeads);
+    float savedChance = GetConVarFloat(g_CvarHeadsDropChance);
+    g_RunActive = true;
+    g_RenownInvasion = false;
+    SetConVarBool(g_CvarHeads, true);
+    SetConVarFloat(g_CvarHeadsDropChance, -1.0);
+    int robot = bot > 0 ? IdentifyRenownRobot(bot) : -1;
+    NoteChargeCheck("a robot stand-in joined and the robot log knows it", bot > 0 && robot != -1);
+    if (bot > 0 && robot != -1)
+    {
+        NoteChargeCheck("heads are on for the run", AreRenownHeadsOn());
+        ApplyThreatVariant(bot, Tier_Cursed);
+        int before = CountRenownLiveHeads();
+        OnRenownHeadRobotDeath(bot, robot, false);
+        NoteChargeCheck("a Cursed robot the mercs did not destroy drops nothing", CountRenownLiveHeads() == before);
+        OnRenownHeadRobotDeath(bot, robot, true);
+        NoteChargeCheck("a Cursed robot the mercs destroyed always drops its head", CountRenownLiveHeads() == before + 1);
+        bool ownKind = false;
+        for (int slot = 0; slot < RENOWN_HEAD_MAX_LIVE; slot++)
+        {
+            if (EntRefToEntIndex(g_HeadRef[slot]) != INVALID_ENT_REFERENCE && g_HeadRobot[slot] == robot)
+            {
+                ownKind = g_HeadSize[slot] == RENOWN_HEAD_SIZE_ROBOT;
+            }
+        }
+        NoteChargeCheck("the head is the robot's own kind and size", ownKind);
+        // The test override still wins over the charge.
+        SetConVarFloat(g_CvarHeadsDropChance, 0.0);
+        OnRenownHeadRobotDeath(bot, robot, true);
+        NoteChargeCheck("with the drop chance forced to 0 not even Cursed drops", CountRenownLiveHeads() == before + 1);
+    }
+    for (int slot = 0; slot < RENOWN_HEAD_MAX_LIVE; slot++)
+    {
+        RemoveRenownHead(slot);
+    }
+    SetConVarFloat(g_CvarHeadsDropChance, savedChance);
+    SetConVarBool(g_CvarHeads, savedHeads);
+    g_RenownInvasion = savedInvasion;
+    g_RunActive = savedRun;
+    KickRenownChargeTestClient(bot);
+    AssertChargeChecks(bot > 0 && robot != -1 ? 6 : 1);
+}
