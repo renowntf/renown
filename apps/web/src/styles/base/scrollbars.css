@@ -1,11 +1,11 @@
 /* ==========================================================================
- * Scrollbars: TF2's own, from the backpack and the Mann Co. store, drawn in
- * the site's cartoon button style. The parts come from the game's textures
- * (materials/vgui/scroll_well, scroll_button_off/on, scroll_up_off/on): a
- * dark well between two tan rims, a knob, and an arrow button at each end.
- * The knob and the buttons are inked like .rn-btn: a dark outline, a light
- * top edge, a heavy bottom lip and three grip ridges. Under the pointer they
- * light up TanLight, as the "_on" textures do; pressed, the lip goes away.
+ * Scrollbars: TF2's own, as the game draws them in the backpack and the
+ * Advanced Options window. Three flat parts and nothing else: a plain grey
+ * slider with square corners, a solid grey triangle at each end, and a dark
+ * well behind them. No outline, no bevel, no grip ridges, no rims. Measured
+ * from the game: the slider and the arrows are rgb(180 180 180), the well
+ * is near black, and an arrow is twice as wide as it is tall.
+ * Under the pointer a part goes lighter, as the game's "_on" textures do.
  *
  * One rule for every scrolling box on the site, so no screen sets
  * scrollbar-color or scrollbar-width of its own (either one switches these
@@ -15,132 +15,62 @@
  * ========================================================================== */
 
 :root {
-	--rn-sb-size: 18px;
-	--rn-sb-rim: #9d9381;
-	--rn-sb-well: #3d372f;
-	--rn-sb-knob: #c5bba5;
-	--rn-sb-lit: #ece3cb;
-	--rn-sb-ink: #24201c;
+	--rn-sb-size: 16px;
+	--rn-sb-well: #14110f;
+	--rn-sb-knob: #b4b4b4;
+	--rn-sb-lit: #dcdcdc;
 }
 
 /* A mouse gets the full TF2 bar. A finger keeps the phone's own thin bar
- * that floats over the page: an 18px bar would only take room there. */
+ * that floats over the page: a 16px bar would only take room there. */
 @media (hover: hover) and (pointer: fine) {
 	::-webkit-scrollbar {
 		width: var(--rn-sb-size);
 		height: var(--rn-sb-size);
 	}
 
-	/* The well: sunk into the rims, with a cartoon shadow under its top edge. */
 	::-webkit-scrollbar-track {
 		background: var(--rn-sb-well);
-		border: 0 solid var(--rn-sb-rim);
-		box-shadow: inset 2px 3px 0 rgba(0, 0, 0, 0.35);
 	}
 
-	::-webkit-scrollbar-track:vertical {
-		border-width: 0 3px;
-	}
-
-	::-webkit-scrollbar-track:horizontal {
-		border-width: 3px 0;
-	}
-
-	/* The knob. A clear 2px border holds it off the rims, so the outline and
-	 * the bevel are inset shadows, drawn inside it. First listed sits on top:
-	 * outline, then the light top edge, then the bottom lip. */
+	/* The slider fills the well from side to side, as in the backpack. */
 	::-webkit-scrollbar-thumb {
-		--rn-sb-grip: color-mix(in srgb, var(--rn-sb-ink) 55%, transparent);
-		min-width: 36px;
-		min-height: 36px;
-		background-color: var(--rn-sb-knob);
-		background-repeat: no-repeat;
-		background-position: center;
-		background-clip: padding-box;
-		border: 2px solid transparent;
-		border-radius: 8px;
-		box-shadow:
-			inset 0 0 0 2px var(--rn-sb-ink),
-			inset 0 5px 0 rgba(255, 255, 255, 0.45),
-			inset 0 -7px 0 rgba(0, 0, 0, 0.28);
+		min-width: 28px;
+		min-height: 28px;
+		background: var(--rn-sb-knob);
 	}
 
-	::-webkit-scrollbar-thumb:vertical {
-		background-image: repeating-linear-gradient(
-			to bottom,
-			var(--rn-sb-grip) 0 2px,
-			transparent 2px 4px
-		);
-		background-size: 6px 10px;
-	}
-
-	::-webkit-scrollbar-thumb:horizontal {
-		background-image: repeating-linear-gradient(
-			to right,
-			var(--rn-sb-grip) 0 2px,
-			transparent 2px 4px
-		);
-		background-size: 10px 6px;
-	}
-
-	::-webkit-scrollbar-thumb:hover {
-		background-color: var(--rn-sb-lit);
-	}
-
+	::-webkit-scrollbar-thumb:hover,
 	::-webkit-scrollbar-thumb:active {
-		background-color: var(--rn-sb-lit);
-		box-shadow:
-			inset 0 0 0 2px var(--rn-sb-ink),
-			inset 0 4px 0 rgba(0, 0, 0, 0.22);
+		background: var(--rn-sb-lit);
 	}
 
-	/* One arrow at each end, never the doubled pair. The border is spent on
-	 * --rn-sb-gap: a clear strip that holds the button off the end of the bar,
-	 * so a box with round corners does not cut the button's corner off. */
+	/* One arrow at each end, never the doubled pair. An arrow is a triangle
+	 * drawn on the well: it has no button under it. */
 	::-webkit-scrollbar-button {
 		display: none;
 	}
 
 	::-webkit-scrollbar-button:single-button {
-		--rn-sb-gap: 5px;
+		--rn-sb-arrow: var(--rn-sb-knob);
 		display: block;
-		background-color: var(--rn-sb-knob);
+		width: var(--rn-sb-size);
+		height: var(--rn-sb-size);
+		background-color: var(--rn-sb-well);
 		background-repeat: no-repeat;
 		background-position: center;
-		background-clip: padding-box;
-		border: 0 solid transparent;
-		box-shadow:
-			inset 0 0 0 2px var(--rn-sb-ink),
-			inset 0 4px 0 rgba(255, 255, 255, 0.45),
-			inset 0 -5px 0 rgba(0, 0, 0, 0.28);
 	}
 
-	/* The window and a whole screen end on a straight edge: no gap. */
-	:root::-webkit-scrollbar-button:single-button,
-	.rn-page__scroll::-webkit-scrollbar-button:single-button {
-		--rn-sb-gap: 0px;
-	}
-
-	::-webkit-scrollbar-button:single-button:hover {
-		background-color: var(--rn-sb-lit);
-	}
-
+	::-webkit-scrollbar-button:single-button:hover,
 	::-webkit-scrollbar-button:single-button:active {
-		background-color: var(--rn-sb-lit);
-		box-shadow:
-			inset 0 0 0 2px var(--rn-sb-ink),
-			inset 0 3px 0 rgba(0, 0, 0, 0.22);
+		--rn-sb-arrow: var(--rn-sb-lit);
 	}
 
 	::-webkit-scrollbar-button:single-button:vertical {
-		width: var(--rn-sb-size);
-		height: calc(var(--rn-sb-size) + var(--rn-sb-gap));
 		background-size: 10px 5px;
 	}
 
 	::-webkit-scrollbar-button:single-button:horizontal {
-		width: calc(var(--rn-sb-size) + var(--rn-sb-gap));
-		height: var(--rn-sb-size);
 		background-size: 5px 10px;
 	}
 
@@ -148,63 +78,51 @@
 	::-webkit-scrollbar-button:single-button:vertical:decrement {
 		background-image: conic-gradient(
 			from 135deg at 50% 0,
-			var(--rn-sb-ink) 90deg,
+			var(--rn-sb-arrow) 90deg,
 			transparent 0
 		);
-		border-top-width: var(--rn-sb-gap);
-		border-radius:
-			6px / calc(6px + var(--rn-sb-gap)) calc(6px + var(--rn-sb-gap)) 4px 4px;
 	}
 
 	::-webkit-scrollbar-button:single-button:vertical:increment {
 		background-image: conic-gradient(
 			from -45deg at 50% 100%,
-			var(--rn-sb-ink) 90deg,
+			var(--rn-sb-arrow) 90deg,
 			transparent 0
 		);
-		border-bottom-width: var(--rn-sb-gap);
-		border-radius:
-			6px / 4px 4px calc(6px + var(--rn-sb-gap)) calc(6px + var(--rn-sb-gap));
 	}
 
 	::-webkit-scrollbar-button:single-button:horizontal:decrement {
 		background-image: conic-gradient(
 			from 45deg at 0 50%,
-			var(--rn-sb-ink) 90deg,
+			var(--rn-sb-arrow) 90deg,
 			transparent 0
 		);
-		border-left-width: var(--rn-sb-gap);
-		border-radius:
-			calc(6px + var(--rn-sb-gap)) 4px 4px calc(6px + var(--rn-sb-gap)) / 6px;
 	}
 
 	::-webkit-scrollbar-button:single-button:horizontal:increment {
 		background-image: conic-gradient(
 			from 225deg at 100% 50%,
-			var(--rn-sb-ink) 90deg,
+			var(--rn-sb-arrow) 90deg,
 			transparent 0
 		);
-		border-right-width: var(--rn-sb-gap);
-		border-radius:
-			4px calc(6px + var(--rn-sb-gap)) calc(6px + var(--rn-sb-gap)) 4px / 6px;
 	}
 
 	/* Where an upright bar meets a flat one. */
 	::-webkit-scrollbar-corner {
-		background: var(--rn-sb-rim);
+		background: var(--rn-sb-well);
 	}
 }
 
-/* Firefox draws its own bar and only takes two colours: knob and well. */
+/* Firefox draws its own bar and only takes two colours: slider and well. */
 @supports not selector(::-webkit-scrollbar) {
 	:root {
 		scrollbar-color: var(--rn-sb-knob) var(--rn-sb-well);
 	}
 }
 
-/* Touch: the floating bar in the rim's tan, over whatever is under it. */
+/* Touch: the floating bar in the slider's grey, over whatever is under it. */
 @media not ((hover: hover) and (pointer: fine)) {
 	:root {
-		scrollbar-color: var(--rn-sb-rim) transparent;
+		scrollbar-color: var(--rn-sb-knob) transparent;
 	}
 }
