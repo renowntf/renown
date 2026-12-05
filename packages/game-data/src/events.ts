@@ -8,7 +8,7 @@
 // Topics:
 //   public, anyone:    servers, honors, surges, goals, rotation, chat,
 //                      live-counts, live:<serverId>, ratings:<entryId>
-//   the signed-in merc only: queue:me, notifications:me
+//   the signed-in merc only: queue:me, notifications:me, chat:me
 //   members only:      party:<partyId>, trade:<tradeId>
 //
 // This file imports nothing, so the API and the site keep the same copy.
@@ -28,7 +28,7 @@ export type EventPublicTopic = (typeof EVENT_PUBLIC_TOPICS)[number];
 /** Topics with a parameter anyone may follow. */
 export const EVENT_PUBLIC_FAMILIES = ["live", "ratings"] as const;
 /** Topics only the signed-in merc's own stream gets (`queue:me`). */
-export const EVENT_SELF_FAMILIES = ["queue", "notifications"] as const;
+export const EVENT_SELF_FAMILIES = ["queue", "notifications", "chat"] as const;
 /** Topics only members of the party or trade get. */
 export const EVENT_MEMBER_FAMILIES = ["party", "trade"] as const;
 

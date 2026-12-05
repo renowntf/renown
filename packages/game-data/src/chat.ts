@@ -11,6 +11,7 @@
 //
 // Text is plain text, stored and shown as text, never HTML. This file
 // imports only `TfClassId`, so the API and the site keep the same copy.
+// Reports, mutes and bans are in chat-moderation.ts.
 
 import type { TfClassId } from "./live-match";
 
@@ -25,6 +26,17 @@ export const CHAT_RATE_LIMITS = [
 	{ lines: 1, windowMs: 2000 },
 	{ lines: 6, windowMs: 30_000 },
 ] as const;
+/**
+ * The same for one network address, whoever posts from it. Wider than a
+ * merc's own limit, as a household or a LAN shares one address.
+ */
+export const CHAT_ADDRESS_RATE_LIMITS = [
+	{ lines: 4, windowMs: 2000 },
+	{ lines: 24, windowMs: 30_000 },
+] as const;
+export type ChatRateLimits = readonly { lines: number; windowMs: number }[];
+/** The same line twice in a row within this time is refused. */
+export const CHAT_REPEAT_MS = 30_000;
 export const CHAT_NAME_MAX = 32;
 export const CHAT_REASON_MAX = 200;
 /** The longest mute an admin can give, in minutes (30 days); longer is a ban. */
@@ -56,7 +68,7 @@ export interface ChatBadges {
 	/** Their career level. */
 	level: number | null;
 	role: ChatRole | null;
-	/** The highest title they earned. */
+	/** The title they wear, from their Locker. */
 	title: string | null;
 }
 
@@ -124,6 +136,24 @@ export interface ChatAnswer {
 	me: ChatMe | null;
 }
 
+/** What the topic `chat` carries: a new line, and a removed one's id. */
+export const CHAT_EVENTS = {
+	line: "chat.line",
+	removed: "chat.removed",
+} as const;
+/**
+ * What the merc's own topic `chat:me` carries: their mute or ban changed
+ * (`{ mute: ChatMute | null }`).
+ */
+export const CHAT_STANDING_EVENT = "chat.standing";
+
+/** The body of POST /api/renown/chat. */
+export interface ChatPost {
+	/** The id of the line this one answers. */
+	replyTo?: string | null;
+	text: string;
+}
+
 /** The answer to a post: the line, or why not. */
 export type ChatPostRefusal =
 	| { error: string; reason: "guest" | "no-steam" | "invalid" }
@@ -182,6 +212,17 @@ export function chatTextProblem(text: string): string | null {
 	return length > CHAT_TEXT_MAX
 		? `Keep it to ${CHAT_TEXT_MAX} characters`
 		: null;
+}
+
+/** One clean line of at most `max` characters: a name, a reason, a note. */
+export function chatOneLine(raw: string, max: number): string {
+	const flat = cleanChatText(raw).replace(/\s+/g, " ");
+	return Array.from(flat).slice(0, max).join("").trim();
+}
+
+/** A name as the chat shows it: one clean line, at most `CHAT_NAME_MAX`. */
+export function chatName(raw: string, fallback = "Mercenary"): string {
+	return chatOneLine(raw, CHAT_NAME_MAX) || fallback;
 }
 
 /** The handle a name is mentioned by: "@ExampleGray" for "Example Gray". */

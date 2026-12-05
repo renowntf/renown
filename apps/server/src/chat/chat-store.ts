@@ -1,4 +1,5 @@
 import {
+	CHAT_EVENTS,
 	CHAT_KEEP_DAYS,
 	CHAT_PAGE_SIZE,
 	type ChatAuthor,
@@ -24,11 +25,6 @@ export const CHAT_LINES = "renown_chat_lines";
 export const CHAT_MOMENTS = "renown_chat_moments";
 
 const KEEP_MS = CHAT_KEEP_DAYS * 86_400_000;
-
-export const CHAT_EVENTS = {
-	line: "chat.line",
-	removed: "chat.removed",
-} as const;
 
 export interface StoredChatLine {
 	_id: string;
@@ -178,6 +174,21 @@ export async function findLastLineOf(
 		.limit(1)
 		.toArray();
 	return doc ?? null;
+}
+
+/** Which of these lines are still in the chat. */
+export async function standingChatLineIds(
+	db: Db,
+	ids: readonly string[]
+): Promise<Set<string>> {
+	if (ids.length === 0) {
+		return new Set();
+	}
+	const found = await lines(db)
+		.find({ _id: { $in: [...ids] } })
+		.limit(ids.length)
+		.toArray();
+	return new Set(found.map((doc) => doc._id));
 }
 
 /** Removes a line and tells the open chats. True when it was there. */

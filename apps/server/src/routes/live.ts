@@ -7,6 +7,8 @@ import {
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import type { Db } from "mongodb";
+
 import type { StoredServerHeartbeat } from "../domain";
 import {
 	type AppEnv,
@@ -19,6 +21,7 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { avatarUrl } from "../lib/avatar-url";
 import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
 import { Database } from "../services/database";
@@ -60,11 +63,19 @@ const MISSIONS = new Map(
 	])
 );
 
-/** A Steam avatar URL the page may show, or null. */
-function avatar(image: unknown): string | null {
-	return typeof image === "string" && image.startsWith("https://")
-		? image
-		: null;
+/** The match a merc is in now, by their Steam ID, or null. */
+export async function findLiveMatchOf(
+	db: Db,
+	steamId: string,
+	now: number
+): Promise<StoredLiveMatch | null> {
+	return await db.collection<StoredLiveMatch>(COLLECTION).findOne(
+		{
+			steamIds: steamId,
+			syncedAt: { $gte: new Date(now - LIVE_KEEP_MS) },
+		},
+		{ sort: { syncedAt: -1 } }
+	);
 }
 
 /** The board's view of a stored match for one signed-in player. */
@@ -248,13 +259,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 					}
 					const now = yield* Clock.currentTimeMillis;
 					const stored = yield* database.run((db) =>
-						db.collection<StoredLiveMatch>(COLLECTION).findOne(
-							{
-								steamIds: steamId,
-								syncedAt: { $gte: new Date(now - LIVE_KEEP_MS) },
-							},
-							{ sort: { syncedAt: -1 } }
-						)
+						findLiveMatchOf(db, steamId, now)
 					);
 					if (!stored) {
 						return null;
@@ -272,7 +277,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						)
 						.pipe(Effect.orElseSucceed(() => null));
 					return {
-						...liveMatchFor(stored, steamId, avatar(session.user.image)),
+						...liveMatchFor(stored, steamId, avatarUrl(session.user.image)),
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
 					};

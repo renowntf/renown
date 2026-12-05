@@ -13,6 +13,7 @@ import {
 } from "../http";
 import { crewHold } from "../matchmaking";
 import { softly } from "../lib/or-default";
+import { noteLiveServer } from "../live-counts";
 import { heartbeatAnnouncements } from "../notification-producers";
 import { serverHeartbeatSchema } from "../schemas";
 import { readServerAccess, type ServerAccess } from "../server-access-store";
@@ -125,6 +126,22 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 							},
 							{ upsert: true }
 						)
+					);
+					// The live counts follow each stored heartbeat (live-counts.ts).
+					noteLiveServer(
+						{
+							label: heartbeat.label,
+							map: heartbeat.map,
+							maxPlayers: heartbeat.maxPlayers,
+							mode: heartbeat.mode,
+							players: heartbeat.players,
+							playlistId: heartbeat.playlistId ?? null,
+							private: access?.private,
+							serverId: heartbeat.serverId,
+							status: heartbeat.status,
+							syncedAt: new Date(heartbeat.syncedAt),
+						},
+						now
 					);
 				}).pipe(orUnavailable("Could not persist heartbeat"));
 
