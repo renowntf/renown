@@ -102,7 +102,12 @@ export function createMemoryBus(now: () => number = Date.now): EventBus {
 				const listeners = byTopic.get(topic) ?? new Map<BusListener, boolean>();
 				listeners.set(listener, counted);
 				byTopic.set(topic, listeners);
-				if (counted) {
+			}
+			// Watchers hear of it once the listener follows all its topics: an
+			// event a watcher publishes at once (the live counts, when a chat
+			// opens) then reaches the new listener too, whatever the order.
+			if (counted) {
+				for (const topic of wanted) {
 					tell(topic);
 				}
 			}
@@ -120,7 +125,10 @@ export function createMemoryBus(now: () => number = Date.now): EventBus {
 						if (listeners?.size === 0) {
 							byTopic.delete(topic);
 						}
-						if (counted) {
+					}
+					// Off every topic first: a listener that left gets no event.
+					if (counted) {
+						for (const topic of wanted) {
 							tell(topic);
 						}
 					}

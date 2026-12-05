@@ -142,6 +142,23 @@ describe("Live counts", () => {
 		expect((await counts()).inChat).toBe(0);
 	});
 
+	test("a stream that opens the chat is pushed the count that includes itself", async () => {
+		signIn(ada);
+		// The counts as they stand before anyone opens the chat.
+		expect((await counts()).inChat).toBe(0);
+		// Either order of the topics: the page asks for them sorted.
+		const first = await openStream("chat,live-counts");
+		expect((await pushed(first)).inChat).toBe(1);
+		signIn(ben);
+		const second = await openStream("live-counts,chat");
+		expect((await pushed(second)).inChat).toBe(2);
+		expect((await pushed(first)).inChat).toBe(2);
+		// A stream that left is not sent the count of its own leaving.
+		await second.close();
+		expect((await pushed(first)).inChat).toBe(1);
+		await first.close();
+	});
+
 	test("a change is pushed once, and the same numbers are not pushed again", async () => {
 		signIn(null);
 		const watcher = await openStream("live-counts");
