@@ -104,6 +104,19 @@
 	outline-offset: 3px;
 }
 
+/* Where the names hang over the heads (the home lobby, data-names="heads"),
+ * the tags of the rank in front hang over the chest of an outline behind
+ * (squad-heads.css): there the plus is at its head, and
+ * it moves out of the way of a tag as a tag does of another (--sq-step,
+ * --sq-slide, set by lineup-heads.tsx). */
+.sq[data-names="heads"] .sq__row--taps:not([data-rank="0"]) .sq-invite__plus {
+	bottom: calc(var(--sq-foot) + var(--sq-col) * 0.98);
+}
+
+.sq[data-names="heads"] .sq-invite__plus {
+	translate: calc(-50% + var(--sq-slide, 0px)) calc(var(--sq-step, 0px) * -1);
+}
+
 /* A touch screen has no hover: the plus is plain to see from the start. */
 @media (hover: none) {
 	.sq-invite__plus {

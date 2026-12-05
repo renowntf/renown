@@ -6,7 +6,8 @@
  * are in squad-plates.css). The squad stands in one row; off the home lobby
  * a row too long for the screen scrolls sideways inside the room. On the
  * lobby the mercs who do not fit the front rank stand in ranks behind it,
- * each smaller and higher, with a name tag over the head (lineup-rows.ts).
+ * each smaller and higher (lineup-rows.ts), and every merc's name hangs
+ * over their head instead of standing at their feet (squad-heads.css).
  * One canvas draws every model; open slots and the no-WebGL fallback show
  * each class's real outline (class-shapes.ts) in the same places.
  *
@@ -91,7 +92,8 @@
 .sq__row {
 	position: absolute;
 	right: 0;
-	bottom: calc(var(--sq-col) * 0.5 * var(--sq-r));
+	/* --sq-lift: on the home lobby, the name tags over the rank in front. */
+	bottom: calc((var(--sq-col) * 0.5 + var(--sq-lift, 0px)) * var(--sq-r));
 	left: 0;
 	height: var(--sq-rowh);
 	transform: scale(var(--sq-s, 1));

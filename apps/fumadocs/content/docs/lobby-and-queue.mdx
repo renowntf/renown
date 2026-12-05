@@ -80,7 +80,7 @@ A mission counts as cleared once a game server reported it completed on that pla
 
 ## Squad lineup
 
-The party answers are `PartyStatus` in `packages/game-data/src/party.ts`, read by `parsePartyStatus` in `apps/web/src/components/party-parse.ts`. The squad lineup (`apps/web/src/components/squad/squad-lineup.tsx`) stands the mercs side by side on a RED stage in their own TF2 class model, the way the loadout screen and the Mann vs. Machine victory screen do. Under each merc: a name plate in their paint colour with their title and hat, the class, and what the screen needs.
+The party answers are `PartyStatus` in `packages/game-data/src/party.ts`, read by `parsePartyStatus` in `apps/web/src/components/party-parse.ts`. The squad lineup (`apps/web/src/components/squad/squad-lineup.tsx`) stands the mercs side by side on a RED stage in their own TF2 class model, the way the loadout screen and the Mann vs. Machine victory screen do. Under each merc: a name plate in their paint colour with their title and hat, the class, and what the screen needs. On the home lobby the name is a tag over the merc's head instead (`lineup-heads.tsx`): it follows the head as the merc breathes or taunts, tags that would cover each other move apart (`lineup-head-layout.ts`), and the green ready check rides the tag's corner. A lobby under 460 px tall (a phone) keeps the plates at the feet.
 
 | Where | What it shows |
 | --- | --- |

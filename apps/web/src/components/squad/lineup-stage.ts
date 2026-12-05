@@ -102,6 +102,24 @@ export interface StageLayout {
 	/** Pixels from the bottom of the canvas to the feet of a front-row merc
 	 * at depth 0; also the plates' floor under every row. */
 	feetPx: number;
+	/** How much higher each rank behind stands than RANK_LIFT, in pixels:
+	 * the room the name tags over the rank in front take (the home lobby). */
+	rankLiftPx?: number;
+}
+
+/** Where a merc's head is on the canvas, for the name tag that hangs over
+ * it (lineup-heads.tsx). */
+export interface StageHead {
+	/** True while a taunt moves the merc about. */
+	busy: boolean;
+	/** The place it stands in. */
+	column: number;
+	/** How far a hat stands over the bare head, in pixels. */
+	crown: number;
+	/** The top of the bare head, in CSS pixels from the canvas's left... */
+	x: number;
+	/** ...and from its top. */
+	y: number;
 }
 
 export interface LineupStage {
@@ -111,6 +129,10 @@ export interface LineupStage {
 	 * then back. Answers false when that merc has no model on stage or the
 	 * taunt has no animation for its class.
 	 */
+	/** Tells where every merc's head is each time a frame is drawn, so a
+	 * name tag follows the head as it breathes or taunts. One listener;
+	 * null stops it. */
+	onHeads: (listener: ((heads: readonly StageHead[]) => void) | null) => void;
 	playTaunt: (column: number, taunt: StageTaunt) => Promise<boolean>;
 	/** Stands these mercs up; answers the places that got their model. */
 	setFigures: (
@@ -184,7 +206,7 @@ export async function createLineupStage(
 			// the front rank's feet. A rank's feet belong RANK_LIFT columns
 			// higher per rank, over a floor that shrinks with the rank.
 			const up =
-				row * RANK_LIFT +
+				row * (RANK_LIFT + (layout.rankLiftPx ?? 0) / unit) +
 				(layout.feetPx * (scale - 1)) / unit -
 				z * scale * TILT_SIN;
 			const y = (up + back * TILT_SIN) / Math.cos(STAGE_TILT);
@@ -252,8 +274,44 @@ export async function createLineupStage(
 		return true;
 	}
 
+	// ---------- Where the heads are ----------
+	let headListener: ((heads: readonly StageHead[]) => void) | null = null;
+	const headPoint = new THREE.Vector3();
+	/** Each merc's head as just drawn: the head bone, up to the top of the
+	 * bare head. A model with no head bone answers the top of where it
+	 * stands. */
+	function reportHeads() {
+		const { clientWidth, clientHeight } = canvas;
+		if (!(headListener && clientWidth && clientHeight)) {
+			return;
+		}
+		// Pixels to a stage unit, up the screen.
+		const unit = clientHeight / (camera.top - camera.bottom);
+		const heads: StageHead[] = [];
+		for (const [column, built] of columns) {
+			const size = built.holder.scale.y;
+			if (built.head) {
+				headPoint.setFromMatrixPosition(built.head.matrixWorld);
+				headPoint.y += built.headLift * size;
+			} else {
+				headPoint.copy(built.holder.position);
+				headPoint.y += built.height * size;
+			}
+			headPoint.project(camera);
+			heads.push({
+				busy: built.taunt !== null,
+				column,
+				crown: built.crown * size * unit * Math.cos(STAGE_TILT),
+				x: ((headPoint.x + 1) / 2) * clientWidth,
+				y: ((1 - headPoint.y) / 2) * clientHeight,
+			});
+		}
+		headListener(heads);
+	}
+
 	function draw() {
 		renderer.render(scene, camera);
+		reportHeads();
 	}
 	function requestDraw() {
 		if (queued || disposed) {
@@ -448,6 +506,7 @@ export async function createLineupStage(
 			for (const built of live) {
 				endTaunt(built);
 			}
+			headListener = null;
 			resizeObserver.disconnect();
 			intersection.disconnect();
 			document.removeEventListener("visibilitychange", onVisibility);
@@ -483,6 +542,12 @@ export async function createLineupStage(
 			// already draw on the same canvas and the same context.
 			if (!canvas.isConnected) {
 				renderer.forceContextLoss();
+			}
+		},
+		onHeads(listener) {
+			headListener = listener;
+			if (listener && !disposed) {
+				requestDraw();
 			}
 		},
 		playTaunt,

@@ -111,6 +111,7 @@ export function InviteTaps({
 			{rows.map(({ rank, slice }) => (
 				<div
 					className="sq__row sq__row--taps"
+					data-rank={rank}
 					key={rank}
 					style={
 						{

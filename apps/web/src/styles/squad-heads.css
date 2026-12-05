@@ -1,0 +1,399 @@
+/* ==========================================================================
+ * The name tags of the home lobby (components/squad/lineup-heads.tsx): one
+ * over each merc's head, moving with the head. The script puts each anchor
+ * (.sq-head) on the top of its merc's bare head; the tag hangs over that,
+ * clear of a hat (--sq-crown) and of a tag in its way (--sq-step), and
+ * points down at the head with its tail. The "ready" check (squad-ready.css)
+ * is pinned to the tag's corner. The end screen's plates on the floor are
+ * squad-plates.css. Tokens and shared parts live in index.css.
+ * ========================================================================== */
+
+/* Over the models (2) and the invite silhouettes; only the tags take a
+ * click. The same box as the canvas, so the stage's pixels are its own. */
+.sq__heads {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	padding: 0;
+	margin: 0;
+	pointer-events: none;
+	list-style: none;
+}
+
+/* A point: the top of the head. Hidden until the script has placed it. */
+.sq-head {
+	--sq-k: 1;
+	/* A tag is never wider than its merc's column, so two in a rank never
+	 * touch. */
+	--sq-tagmax: min(calc(var(--sq-col) - 8px), 210px);
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 0;
+	opacity: 0;
+	transition: opacity 220ms ease-out;
+	will-change: transform;
+}
+
+.sq-head[data-placed="true"] {
+	opacity: 1;
+}
+
+/* You stand forward and larger: your tag has your wider place. */
+.sq-head.is-forward {
+	--sq-k: var(--sq-hero, 1);
+	--sq-tagmax: min(calc(var(--sq-col) * 1.9), 260px);
+	z-index: 1;
+}
+
+.sq-head:has(.sq-menu) {
+	z-index: 3;
+}
+
+/* ---------- The tag ---------- */
+
+/* A dark strip with the avatar and the name, on a tan foot. */
+.sq-tag {
+	--sq-tail: var(--rn-tan);
+	position: absolute;
+	bottom: calc(9px + var(--sq-crown, 0px) + var(--sq-step, 0px));
+	left: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	width: max-content;
+	min-width: 76px;
+	max-width: var(--sq-tagmax);
+	padding-bottom: 3px;
+	font-family: var(--rn-text);
+	color: var(--rn-ink);
+	text-align: center;
+	pointer-events: auto;
+	background: var(--rn-tan);
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 -3px 0 var(--sq-tail),
+		0 3px 0 rgba(0, 0, 0, 0.45);
+	translate: calc(-50% + var(--sq-slide, 0px)) 0;
+	transition:
+		bottom 180ms ease-out,
+		translate 120ms ease-out;
+}
+
+/* Its tail, down to the head: longer when the tag had to step up over
+ * another one. The dark one behind it is its shadow. */
+.sq-tag::before,
+.sq-tag::after {
+	position: absolute;
+	top: calc(100% - 1px);
+	left: calc(50% - var(--sq-slide, 0px));
+	width: 14px;
+	height: calc(8px + var(--sq-step, 0px));
+	pointer-events: none;
+	content: "";
+	background: var(--sq-tail);
+	clip-path: polygon(0 0, 100% 0, 50% 100%);
+	translate: -50% 0;
+}
+
+.sq-tag::before {
+	top: calc(100% + 2px);
+	background: rgba(0, 0, 0, 0.45);
+}
+
+.sq-tag.is-you {
+	--sq-tail: var(--rn-red);
+}
+
+.sq-tag__name {
+	display: flex;
+	gap: 7px;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	padding: 5px 10px 4px 6px;
+	color: var(--rn-cream);
+	text-align: left;
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-control) var(--rn-r-control) 5px 5px;
+	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08);
+}
+
+.sq-tag__name .cos-name {
+	display: grid;
+	min-width: 0;
+	line-height: 1.1;
+}
+
+/* A long name takes two lines rather than losing its end. */
+.sq-tag__name .cos-name__text {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+	font-size: 15px;
+	line-height: 1.05;
+	overflow-wrap: break-word;
+	white-space: normal;
+}
+
+.sq-tag__name .cos-name__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 12px;
+	color: var(--rn-muted);
+	white-space: nowrap;
+}
+
+/* Away: the avatar and name fade the way an idle friend does in Steam. */
+.sq-tag.is-away .sq-tag__name > * {
+	opacity: 0.6;
+	filter: grayscale(0.8);
+}
+
+/* Away or in the queue, a ping limit in the way, today's honours: a line on
+ * the tan under the name, only when there is something to say. */
+.sq-tag__line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px 6px;
+	align-items: center;
+	justify-content: center;
+	padding: 4px 6px 1px;
+}
+
+.sq-tag__line:empty {
+	display: none;
+}
+
+.sq-tag .hn-held {
+	gap: 2px 7px;
+	justify-content: center;
+	max-width: 100%;
+	padding: 3px 6px 2px;
+	background: rgba(42, 39, 37, 0.92);
+	border-radius: var(--rn-r-label);
+}
+
+.sq-tag .hn-held__one {
+	gap: 3px;
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.sq-tag .hn-rosette {
+	width: 14px;
+	height: 16px;
+}
+
+/* "You", first on your own tag's line when others stand with you. */
+.sq-tag__you {
+	padding: 3px 6px 1px;
+	font-family: var(--rn-display);
+	font-size: 12px;
+	line-height: 1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red-dark);
+	border-radius: var(--rn-r-label);
+}
+
+/* ---------- A tag with a menu ---------- */
+
+/* The whole tag is the button; a small arrow at its end says so. */
+.sq-tag.has-menu .sq-tag__name {
+	padding-right: 26px;
+}
+
+.sq-tag .sq-plate__hit {
+	place-items: start end;
+	border-radius: var(--rn-r-control);
+}
+
+.sq-tag .sq-plate__more {
+	width: 12px;
+	height: 8px;
+	padding: 0;
+	margin: 13px 9px 0 0;
+	background: none;
+	border-radius: 0;
+	box-shadow: none;
+	stroke: var(--rn-muted);
+}
+
+.sq-head[data-size="small"] .sq-plate__more {
+	width: 10px;
+	height: 7px;
+	margin: 11px 6px 0 0;
+}
+
+.sq-tag.has-menu:hover,
+.sq-tag.has-menu:has(.sq-plate__hit[aria-expanded="true"]) {
+	translate: calc(-50% + var(--sq-slide, 0px)) -2px;
+}
+
+.sq-tag.has-menu:hover .sq-plate__more,
+.sq-tag .sq-plate__hit[aria-expanded="true"] .sq-plate__more {
+	stroke: var(--rn-gold);
+}
+
+/* ---------- An open place ---------- */
+
+.sq-tag.is-open {
+	--sq-tail: rgba(27, 23, 21, 0.82);
+	gap: 1px;
+	padding: 6px 10px 5px;
+	background: var(--sq-tail);
+	box-shadow: none;
+}
+
+.sq-tag.is-open::before {
+	display: none;
+}
+
+.sq-tag.is-open.has-menu {
+	padding-right: 26px;
+}
+
+/* An invite still out: the slot blinks its tan light, as in Steam. */
+.sq-tag.is-pending .sq-plate__open::before {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin: 0 6px 2px 0;
+	content: "";
+	background: var(--rn-tan);
+	border-radius: 50%;
+	animation: sq-blink 1.2s steps(2, jump-none) infinite;
+}
+
+/* ---------- Narrow columns and the ranks behind: smaller type ---------- */
+
+.sq-head[data-size="small"] .sq-tag {
+	min-width: 60px;
+}
+
+.sq-head[data-size="small"] .sq-tag__name {
+	gap: 5px;
+	padding: 4px 7px 3px 4px;
+}
+
+.sq-head[data-size="small"] .sq-tag.has-menu .sq-tag__name {
+	padding-right: 19px;
+}
+
+.sq-head[data-size="small"] .sq-tag__name .cos-name__text {
+	font-size: 13px;
+}
+
+.sq-head[data-size="small"] .sq-tag__name .cos-name__title {
+	font-size: 10.5px;
+}
+
+.sq-head[data-size="small"] .sq-plate__open {
+	font-size: 14px;
+}
+
+.sq-head[data-size="small"] .sq-menu {
+	min-width: 156px;
+}
+
+.sq-head[data-size="small"] .sq-menu button {
+	font-size: 15px;
+}
+
+/* Columns too narrow for a name beside the avatar (a full squad on a small
+ * laptop): the others' tags give the name every pixel. No arrow: the whole
+ * tag is still the button. */
+.sq__heads[data-narrow="true"] .sq-head:not(.is-forward) .sq-tag__name,
+.sq__heads[data-narrow="true"]
+	.sq-head:not(.is-forward)
+	.sq-tag.has-menu
+	.sq-tag__name {
+	gap: 4px;
+	padding: 3px 6px 3px 3px;
+}
+
+.sq__heads[data-narrow="true"] .sq-head:not(.is-forward) .sq-plate__more {
+	display: none;
+}
+
+.sq__heads[data-narrow="true"]
+	.sq-head:not(.is-forward)
+	.sq-tag__name
+	.cos-name__text {
+	font-size: 12px;
+}
+
+/* A squad with ranks behind is a crowd: only your own tag keeps its title
+ * and honours; the others are the avatar and the name, and a line under it
+ * only for away, the queue or a ping limit. */
+.sq__heads[data-crowd="true"] .sq-head:not(.is-forward) .cos-name__title,
+.sq__heads[data-crowd="true"] .sq-head:not(.is-forward) .hn-held,
+.sq__heads[data-crowd="true"]
+	.sq-head:not(.is-forward)
+	.sq-tag__line:not(:has(.sq-status, .sq-plate__limit)) {
+	display: none;
+}
+
+/* ---------- Ready: the green check ---------- */
+
+/* Pinned to the corner of the tag, standing a little out of it, so it moves
+ * with the head too and never covers a face or another tag. Your own is the
+ * largest. */
+.sq-ready.sq-tag__ready {
+	--sq-ready-size: 32px;
+	top: -12px;
+	right: -12px;
+	bottom: auto;
+	left: auto;
+	z-index: 3;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.35),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+		0 0 0 3px #1d2a0f,
+		0 3px 0 2px rgba(0, 0, 0, 0.35);
+}
+
+.sq-head.is-forward .sq-ready.sq-tag__ready {
+	--sq-ready-size: 40px;
+	top: -16px;
+	right: -15px;
+}
+
+.sq-head[data-size="small"]:not(.is-forward) .sq-ready.sq-tag__ready {
+	--sq-ready-size: 26px;
+	top: -9px;
+	right: -9px;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.35),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+		0 0 0 2px #1d2a0f,
+		0 3px 0 1px rgba(0, 0, 0, 0.35);
+}
+
+/* A ready merc's tag stands on green, like the spot under their feet. */
+.sq-tag.is-ready {
+	--sq-tail: #8db33f;
+}
+
+/* By the head instead, where the tags are put away (the ranks behind on a
+ * phone, lobby.css): by the right shoulder, level with the face. */
+.sq-ready.sq-head__ready {
+	--sq-ready-size: clamp(
+		30px,
+		calc(var(--sq-col) * 0.34 * var(--sq-s, 1)),
+		68px
+	);
+	top: calc(var(--sq-col) * -0.02 * var(--sq-k));
+	bottom: auto;
+	left: calc(var(--sq-col) * 0.2 * var(--sq-k) * var(--sq-s, 1));
+	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sq-head,
+	.sq-tag {
+		transition: none;
+	}
+}

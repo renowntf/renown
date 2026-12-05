@@ -166,7 +166,10 @@ export function lobbyColumnCap(
 	ranks: number,
 	floor: number,
 	least: number,
-	most: number
+	most: number,
+	/** What a short room keeps free under your feet and over your head: more
+	 * where your name tag hangs over your head. */
+	heroRoom = HERO_ROOM_PX
 ): number {
 	if (!(height > 0)) {
 		return least;
@@ -180,6 +183,6 @@ export function lobbyColumnCap(
 	const fit = (height - floor) / reach;
 	const wanted = Math.max(least, Math.min(most, fit));
 	// How wide a column may be for you to stand whole in this room.
-	const whole = (height - HERO_ROOM_PX) / HERO_TALLEST_COLUMNS;
+	const whole = (height - heroRoom) / HERO_TALLEST_COLUMNS;
 	return Math.round(Math.max(LOBBY_LEAST_COLUMN, Math.min(wanted, whole)));
 }

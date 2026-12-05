@@ -7,16 +7,20 @@
 // on their plate, in the room: there is no second list of the squad.
 // In a party a plate is also the merc's menu (promote, kick, leave). An
 // empty place has no plate: its silhouette is the Invite button.
+// The home lobby hangs the same things over each merc's head instead
+// (lineup-heads.tsx); it shows these plates only in a room too low for that.
 
 import type { HonorsAnswer, TfClassId } from "@renown/game-data";
 import { levelClassLabel } from "@renown/game-data";
 import Image from "next/image";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
+import type { usePlayerLooks } from "../cosmetics/player-looks";
 import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
-import type { CardLook } from "../cosmetics/types";
+import type { CardLook, CosmeticItem } from "../cosmetics/types";
 import { HeldTitles } from "../portal/honors";
 import { CLASS_ICON_URLS, Glyph } from "../portal/shared";
+import { type Column, plateLook } from "./lineup-parts";
 import type { LineupAction, LineupMerc, LineupOpenSlot } from "./lineup-types";
 
 import "../../styles/squad-plates.css";
@@ -92,8 +96,12 @@ function nudgeStyle(nudge: number): CSSProperties | undefined {
 	return nudge === 0 ? undefined : ({ "--sq-nx": nudge } as CSSProperties);
 }
 
-/** The see-through button over a plate that opens its menu. */
-function useMenu(key: string, actions: readonly LineupAction[] | undefined) {
+/** The see-through button over a plate (or a name tag, lineup-heads.tsx)
+ * that opens its menu. */
+export function useMenu(
+	key: string,
+	actions: readonly LineupAction[] | undefined
+) {
 	const [open, setOpen] = useState(false);
 	const trigger = useRef<HTMLButtonElement>(null);
 	const id = `sq-menu-${key.replace(/[^a-z0-9-]/gi, "-")}`;
@@ -269,5 +277,48 @@ export function OpenPlate({
 			{trigger ? trigger(`${slot.note ?? "Invite"}. Open menu`) : null}
 			{menu}
 		</li>
+	);
+}
+
+/** The plates of one rank, in front of its mercs' feet. */
+export function RankPlates({
+	catalog,
+	compact,
+	equipped,
+	honors,
+	places,
+	row,
+}: {
+	catalog: readonly CosmeticItem[];
+	compact: boolean;
+	equipped: ReturnType<typeof usePlayerLooks>;
+	honors: HonorsAnswer | null;
+	/** Every place of the lineup, for the sideways step of each. */
+	places: readonly ({ nudge: number } | undefined)[];
+	/** The rank's columns with their index in the lineup. */
+	row: readonly { column: Column; index: number }[];
+}) {
+	return (
+		<ol className="sq__plates">
+			{row.map(({ column, index }) =>
+				column.kind === "open" ? (
+					<OpenPlate
+						key={column.slot.key}
+						nudge={places[index]?.nudge}
+						slot={column.slot}
+					/>
+				) : (
+					<MercPlate
+						classId={column.classId}
+						compact={compact}
+						honors={honors}
+						key={column.merc.key}
+						look={plateLook(column.merc, equipped, catalog)}
+						merc={column.merc}
+						nudge={places[index]?.nudge}
+					/>
+				)
+			)}
+		</ol>
 	);
 }

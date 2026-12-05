@@ -150,6 +150,15 @@ describe("lobbyColumnCap", () => {
 		expect(lobbyColumnCap(200, 1, 220, 230, 420)).toBe(100);
 	});
 
+	test("with your name over your head, the room keeps more free", () => {
+		// 268 px: the floor, the party's strip, your tag and its tail.
+		for (const height of [480, 560, 640]) {
+			const column = lobbyColumnCap(height, 1, 268, 230, 420, 268);
+			expect(column).toBeLessThan(lobbyColumnCap(height, 1, 220, 230, 420));
+			expect(column * 1.95 + 268).toBeLessThanOrEqual(height + 2);
+		}
+	});
+
 	test("a taller room lets a few mercs stand larger, up to the most", () => {
 		const laptop = lobbyColumnCap(806, 1, 220, 230, 420);
 		const desk = lobbyColumnCap(1000, 1, 220, 230, 420);

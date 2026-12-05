@@ -2,7 +2,8 @@
 
 // The middle of the home lobby: your merc and your party, standing on the
 // deck in front of the map you are about to deploy to. Over their heads, the
-// party line with Invite; each merc's plate is at their feet (squad-lineup).
+// party line with Invite; each merc's name tag hangs over their head and
+// moves with it (squad-lineup, lineup-heads).
 
 import { STOCK_TEAM_SIZE } from "@renown/game-data";
 
