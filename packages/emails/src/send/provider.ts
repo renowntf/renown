@@ -88,6 +88,20 @@ const consoleLogger: EmailLogger = {
 	warn: (message, fields) => console.warn(`[email] ${message}`, fields),
 };
 
+/** A logger that can never break a send: its own errors are dropped. */
+function safeLogger(logger: EmailLogger): EmailLogger {
+	const guard =
+		(write: EmailLogger["info"]): EmailLogger["info"] =>
+		(message, fields) => {
+			try {
+				write(message, fields);
+			} catch {
+				// Logging is best effort; the send result still comes back.
+			}
+		};
+	return { info: guard(logger.info), warn: guard(logger.warn) };
+}
+
 interface LogFields extends Record<string, unknown> {
 	recipientDomain: string;
 	template: string;
@@ -145,7 +159,7 @@ function isTimeout(error: unknown): boolean {
 export function createEmailProvider(
 	options: EmailProviderOptions
 ): EmailProvider {
-	const logger = options.logger ?? consoleLogger;
+	const logger = safeLogger(options.logger ?? consoleLogger);
 	const fetchImpl = options.fetch ?? fetch;
 	const sleep = options.sleep ?? defaultSleep;
 	const timeoutMs = options.timeoutMs ?? SEND_TIMEOUT_MS;
@@ -239,7 +253,7 @@ export function createEmailProvider(
 		try {
 			return await tryFrom(1, request, fields);
 		} catch (error) {
-			// Only a broken logger or sleep can land here; still never throw.
+			// Only a broken sleep or fetch wrapper can land here; still never throw.
 			logger.warn("email send crashed", {
 				...fields,
 				error: redactText(String(error)),
