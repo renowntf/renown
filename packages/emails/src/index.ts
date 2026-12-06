@@ -1,8 +1,9 @@
 // @renown/emails: the HTML and plain-text templates for every Renown email.
 //
 // Pure functions, no dependencies, no sending. Each template takes its data
-// and an EmailContext and returns { subject, preheader, html, text }. The
-// sender (queue worker, useSend) owns delivery, opt-in and rate limits.
+// and an EmailContext and returns { subject, preheader, html, text }.
+// Delivery lives apart in @renown/emails/send (useSend, retry, idempotency);
+// the caller owns opt-in and per-recipient limits.
 
 import { achievement } from "./templates/achievement";
 import { birthday } from "./templates/birthday";
