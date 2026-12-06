@@ -57,6 +57,9 @@ services:
       USESEND_URL: ${USESEND_URL}
       EMAIL_FROM: ${EMAIL_FROM}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO}
+      # Cloudflare Turnstile secret for the sign-up and sign-in captcha.
+      # Unset: no captcha check.
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
     networks: [renown]
 
   web:
@@ -82,6 +85,9 @@ services:
       NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
       # Server-rendered pages read the API over the private network.
       RENOWN_INTERNAL_API_URL: ${RENOWN_INTERNAL_API_URL:-http://server:3000}
+      # Public Turnstile site key. Read at request time by server-rendered
+      # pages (not baked into the build), and handed to the widget as a prop.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
     networks: [renown]
 
   # The field manual on docs.renown.tf (apps/fumadocs). renown.tf/docs

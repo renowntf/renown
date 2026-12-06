@@ -110,6 +110,9 @@ export const env = createEnv({
 			.string()
 			.regex(/^[A-Fa-f0-9]{32}$/)
 			.optional(),
+		// Cloudflare Turnstile secret for the sign-up and sign-in captcha.
+		// Unset: no captcha check.
+		TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
 		USESEND_API_KEY: z.string().min(1).optional(),
 		// Defaults to https://send.amajor.ai.
 		USESEND_URL: z.url().optional(),

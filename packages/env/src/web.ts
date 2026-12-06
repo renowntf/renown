@@ -18,10 +18,16 @@ export const env = createEnv({
 		NEXT_PUBLIC_ALCHEMY_URL: process.env.NEXT_PUBLIC_ALCHEMY_URL,
 		NEXT_PUBLIC_SERVER_URL: process.env.NEXT_PUBLIC_SERVER_URL,
 		RENOWN_INTERNAL_API_URL: process.env.RENOWN_INTERNAL_API_URL,
+		TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
 	},
 	server: {
 		// Where server-rendered pages reach the API, for example
 		// http://server:3000 inside Docker. Falls back to NEXT_PUBLIC_SERVER_URL.
 		RENOWN_INTERNAL_API_URL: z.url().optional(),
+		// The public Cloudflare Turnstile site key. A runtime variable of the
+		// web container, not NEXT_PUBLIC_: a server component reads it per
+		// request and passes it to the captcha widget as a prop, so changing it
+		// needs no rebuild. Unset: no widget.
+		TURNSTILE_SITE_KEY: z.string().min(1).optional(),
 	},
 });
