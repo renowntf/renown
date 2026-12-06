@@ -267,7 +267,8 @@ describe("Global chat: how often", () => {
 		expect(fifth.data.reason).toBe("rate");
 		// From another address the same merc writes at once.
 		expect(
-			(await say("d", {}, { [CLIENT_IP_HEADER]: "203.0.113.78" })).response.status
+			(await say("d", {}, { [CLIENT_IP_HEADER]: "203.0.113.78" })).response
+				.status
 		).toBe(201);
 	});
 });

@@ -154,6 +154,17 @@ address and answer 403 to everyone. When Cloudflare changes its ranges
 `conf.d/renown-cf-only.conf` and `snippets/renown-cloudflare-realip.conf`.
 Check with `nginx -t` before `systemctl reload nginx`.
 
+The API's limiters (chat lines, event streams, xpromo clicks) key on the
+visitor's address, and they read it from one header only:
+`X-Renown-Client-IP`, which `snippets/renown-proxy.conf` sets with
+`proxy_set_header X-Renown-Client-IP $remote_addr;`. Traefik rewrites
+`X-Real-IP` and `X-Forwarded-For` to Nginx's address on the Docker bridge, so
+the API never reads those two. Any proxy put in front of the API must set
+`X-Renown-Client-IP` itself, to one IPv4 or IPv6 address, over whatever the
+visitor sent. Without it every visitor shares one limiter key, and the API
+logs that once after it starts. The API must not be reachable around the
+proxy, or a caller could set the header directly.
+
 The deploy webhook works over HTTPS only. The port 80 server answers 403 on the
 webhook path and passes nothing to Dokploy, so set the webhook URL in GitHub
 with `https://`. The token in the path is a secret: both webhook locations log
