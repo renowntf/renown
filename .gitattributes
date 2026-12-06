@@ -1,0 +1,6 @@
+# Population files are kept byte for byte as the mission authors ship them
+# (most with CRLF line ends): the Workshop catalog pins each file's size and
+# sha256, and the game-data tests check the files on disk against it. With
+# -text no checkout or commit converts their line ends, whatever core.autocrlf
+# says on the machine.
+game/tf/scripts/population/*.pop -text
