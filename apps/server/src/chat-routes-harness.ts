@@ -5,6 +5,7 @@ import {
 	type RenownStreamEvent,
 } from "@renown/game-data";
 
+import { CLIENT_IP_HEADER } from "./lib/client-ip";
 import {
 	database,
 	downCollections,
@@ -160,13 +161,21 @@ const openStreams = new Set<TestStream>();
 /** Opens the event stream for some topics and reads its messages. */
 export async function openStream(
 	topics: string,
-	options: { address?: string; lastEventId?: string; tab?: string } = {}
+	options: {
+		/** The visitor's address, as the edge proxy reports it. */
+		address?: string;
+		/** More request headers, as a visitor could send them. */
+		headers?: Record<string, string>;
+		lastEventId?: string;
+		tab?: string;
+	} = {}
 ): Promise<TestStream> {
 	const tab = options.tab ? `&tab=${options.tab}` : "";
 	const response = await request(`/api/renown/events?topics=${topics}${tab}`, {
 		headers: {
 			...(options.lastEventId ? { "last-event-id": options.lastEventId } : {}),
-			...(options.address ? { "x-real-ip": options.address } : {}),
+			...options.headers,
+			...(options.address ? { [CLIENT_IP_HEADER]: options.address } : {}),
 		},
 	});
 	const reader = response.body?.getReader();

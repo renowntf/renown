@@ -19,6 +19,7 @@ import {
 	signIn,
 	useChatRoutes,
 } from "./chat-routes-harness";
+import { CLIENT_IP_HEADER } from "./lib/client-ip";
 
 // Example data only: the mercs and lines below are made up.
 
@@ -234,7 +235,7 @@ describe("Global chat: how often", () => {
 	});
 
 	test("one address has its own limit across accounts", async () => {
-		const from = { "x-real-ip": "203.0.113.77" };
+		const from = { [CLIENT_IP_HEADER]: "203.0.113.77" };
 		const mercs = [ada, ben, cal];
 		for (const [index, merc] of mercs.entries()) {
 			signIn(merc);
@@ -266,7 +267,7 @@ describe("Global chat: how often", () => {
 		expect(fifth.data.reason).toBe("rate");
 		// From another address the same merc writes at once.
 		expect(
-			(await say("d", {}, { "x-real-ip": "203.0.113.78" })).response.status
+			(await say("d", {}, { [CLIENT_IP_HEADER]: "203.0.113.78" })).response.status
 		).toBe(201);
 	});
 });

@@ -24,6 +24,7 @@ import {
 	streamTuning,
 	useChatRoutes,
 } from "./chat-routes-harness";
+import { CLIENT_IP_HEADER } from "./lib/client-ip";
 
 // The chat over the live event stream. Example data only.
 
@@ -235,7 +236,7 @@ describe("Chat stream: limits and clean-up", () => {
 			expect(stream.response.status).toBe(200);
 		}
 		const over = await request("/api/renown/events?topics=chat", {
-			headers: { "x-real-ip": "203.0.113.99" },
+			headers: { [CLIENT_IP_HEADER]: "203.0.113.99" },
 		});
 		expect(over.status).toBe(429);
 		expect(over.headers.get("retry-after")).toBe("30");
@@ -251,7 +252,7 @@ describe("Chat stream: limits and clean-up", () => {
 			expect((await openStream("chat", from)).response.status).toBe(200);
 		}
 		const over = await request("/api/renown/events?topics=chat", {
-			headers: { "x-real-ip": from.address },
+			headers: { [CLIENT_IP_HEADER]: from.address },
 		});
 		expect(over.status).toBe(429);
 		expect(
@@ -268,7 +269,7 @@ describe("Chat stream: limits and clean-up", () => {
 		}
 		signIn(admin, "admin");
 		const over = await request("/api/renown/events?topics=chat", {
-			headers: { "x-real-ip": from.address },
+			headers: { [CLIENT_IP_HEADER]: from.address },
 		});
 		expect(over.status).toBe(429);
 		expect(

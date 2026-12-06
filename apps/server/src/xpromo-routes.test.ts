@@ -13,6 +13,7 @@ import {
 	type Tentpole,
 } from "@renown/game-data";
 
+import { CLIENT_IP_HEADER } from "./lib/client-ip";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
 
 // Example data only: the dates, IPs and counts below are made up.
@@ -144,7 +145,7 @@ async function promo(surface: string): Promise<PromoAnswer["promo"]> {
 function click(body: unknown, contentType = "text/plain;charset=UTF-8") {
 	return request("/api/renown/xpromo/click", {
 		body: typeof body === "string" ? body : JSON.stringify(body),
-		headers: { "content-type": contentType, "x-real-ip": ip },
+		headers: { "content-type": contentType, [CLIENT_IP_HEADER]: ip },
 		method: "POST",
 	});
 }
