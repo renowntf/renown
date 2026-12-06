@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
+import Script from "next/script";
 
 import "../index.css";
 import "../styles/shell.css";
@@ -127,6 +128,16 @@ export default function RootLayout({
 }>) {
 	return (
 		<html lang="en" suppressHydrationWarning>
+			<head>
+				{process.env.NODE_ENV === "production" && (
+					<Script
+						data-domain="renown.tf"
+						defer
+						src="https://data.amajor.ai/js/script.outbound-links.js"
+						strategy="afterInteractive"
+					/>
+				)}
+			</head>
 			<body className={`${geistSans.variable} antialiased`}>
 				<Providers>{children}</Providers>
 				<ServiceWorker />
