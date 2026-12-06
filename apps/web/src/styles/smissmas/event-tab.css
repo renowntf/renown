@@ -75,6 +75,22 @@ html[data-season="winter"]
 	background: var(--xm-snow);
 }
 
+/* From any screen the bar says the event is on: the same gold star, on the
+   top edge of the slot the event lives in, whichever of its screens the slot
+   shows. */
+html[data-season="winter"] .rn-dock
+	> button:is([data-event-hint], [data-event-tab])::before {
+	position: absolute;
+	top: -10px;
+	right: 3px;
+	width: 16px;
+	height: 16px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-star) center / contain no-repeat;
+	rotate: 14deg;
+}
+
 /* The slot also carries the contracts' count: snow-white there, as a RED
    one would be lost on the RED. */
 html[data-season="winter"] .rn-dock
