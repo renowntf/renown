@@ -115,6 +115,10 @@
 	--color-fd-idea: var(--rn-orange);
 
 	/* Smissmas, the winter dress (apps/web styles/smissmas.css). */
+	--xm-red: #b8383b;
+	--xm-red-dark: #7e2527;
+	--xm-snow: #f6ecd2;
+	--xm-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.6l2.5 5.3 5.8.7-4.3 4 1.1 5.8L10 14.6l-5.1 2.8 1.1-5.8-4.3-4 5.8-.7z' fill='%23f0c247' stroke='%232a1a12' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
 	--xm-green: #4c6b22;
 	--xm-green-dark: #2f4516;
 	--xm-gold: #e7b53b;
