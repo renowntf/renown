@@ -13,9 +13,9 @@
 	line-height: 1;
 	color: var(--rn-ink);
 	text-align: center;
-	text-decoration: none;
 	text-transform: uppercase;
 	white-space: nowrap;
+	text-decoration: none;
 	cursor: pointer;
 	background: var(--rn-fill-tan);
 	border: 0;

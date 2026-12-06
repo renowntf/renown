@@ -23,18 +23,6 @@
 	color: #d8ceb6;
 }
 
-/* Breadcrumb as the orange eyebrow. */
-#nd-page > div:first-child:not(.prose, .grid, .border-b) {
-	font-family: var(--rn-display);
-	font-size: 15px;
-	color: var(--rn-orange);
-	text-transform: uppercase;
-}
-
-#nd-page > div:first-child:not(.prose, .grid, .border-b) a {
-	color: var(--rn-orange);
-}
-
 /* The tool row under the description (copy as Markdown, open in). */
 #nd-page > div.border-b {
 	padding-bottom: 6px;
@@ -60,6 +48,19 @@
 #nd-page > div.border-b > a:hover {
 	color: var(--rn-ink);
 	filter: brightness(1.08);
+}
+
+/* Breadcrumb as the orange eyebrow. It follows the tool row only for rule
+ * order: the two never match the same element. */
+#nd-page > div:first-child:not(.prose, .grid, .border-b) {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+#nd-page > div:first-child:not(.prose, .grid, .border-b) a {
+	color: var(--rn-orange);
 }
 
 /* Previous and next: tan plates at the foot of the page. */

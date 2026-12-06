@@ -54,7 +54,6 @@
 	line-height: 1;
 }
 
-
 .prose :where(h3):not(.not-prose, .not-prose *) {
 	margin-top: 1.9em;
 	font-size: 22px;

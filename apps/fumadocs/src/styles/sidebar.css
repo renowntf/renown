@@ -13,9 +13,9 @@
 #nd-sidebar {
 	--rn-side-gap: 14px;
 	padding-block: var(--rn-side-gap);
-	isolation: isolate;
 	background: none;
 	border: 0;
+	isolation: isolate;
 }
 
 #nd-sidebar::before {

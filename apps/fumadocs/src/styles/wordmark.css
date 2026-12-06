@@ -24,9 +24,9 @@
 	font-size: 11px;
 	line-height: 1;
 	color: #fff3e2;
-	text-decoration: none;
 	text-transform: uppercase;
 	white-space: nowrap;
+	text-decoration: none;
 	background: var(--rn-red);
 	box-shadow: var(--rn-drop-2-50);
 	transition: filter 120ms;
@@ -53,14 +53,14 @@ a.rn-logo__home:hover {
 	font-family: var(--rn-display);
 	font-size: var(--rn-logo-size);
 	line-height: 0.9;
+	-webkit-text-stroke: var(--rn-logo-edge) #26170e;
 	text-transform: uppercase;
 	white-space: nowrap;
-	paint-order: stroke fill;
-	-webkit-text-stroke: var(--rn-logo-edge) #26170e;
 	text-shadow:
 		0 2px 0 #26170e,
 		0 4px 0 #26170e,
 		0 7px 0 rgba(0, 0, 0, 0.45);
+	paint-order: stroke fill;
 }
 
 .rn-logo__word b {

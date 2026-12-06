@@ -179,8 +179,8 @@ export default function HomePage() {
 								<li>Contracts and medals</li>
 							</ul>
 							<p className="rn-update__line">
-								The robots are back, and this time it counts. See everything
-								the update brings, part by part.
+								The robots are back, and this time it counts. See everything the
+								update brings, part by part.
 							</p>
 							<div className="rn-update__go">
 								See the update
@@ -199,8 +199,8 @@ export default function HomePage() {
 					</h2>
 					<p>
 						Read <Link href="/docs">the overview</Link> first. It covers what
-						changes from normal Mann vs. Machine, what stays the same, and
-						where each part of the game is explained.
+						changes from normal Mann vs. Machine, what stays the same, and where
+						each part of the game is explained.
 					</p>
 				</section>
 

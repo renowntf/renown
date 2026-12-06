@@ -72,9 +72,9 @@
 	font-size: var(--rn-tab-size);
 	line-height: 1;
 	color: var(--rn-cream);
-	text-decoration: none;
 	text-transform: uppercase;
 	white-space: nowrap;
+	text-decoration: none;
 	text-shadow: var(--rn-drop-2-45);
 	background: linear-gradient(#54483d, #2b2521);
 	border-radius: 10px 10px 0 0;

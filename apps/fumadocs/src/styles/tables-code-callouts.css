@@ -4,8 +4,8 @@
 .prose :where(table) {
 	font-size: 13.5px;
 	line-height: 1.5;
-	border-collapse: separate;
 	border-spacing: 0;
+	border-collapse: separate;
 	border: 0;
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);

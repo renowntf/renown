@@ -44,18 +44,31 @@
 	--rn-drop-3-50: 0 3px 0 rgba(0, 0, 0, 0.5);
 	--rn-drop-6-50: 0 6px 0 rgba(0, 0, 0, 0.5);
 	--rn-bevel:
-		inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(42, 39, 37, 0.22);
+		inset 0 2px 0 rgba(255, 255, 255, 0.45),
+		inset 0 -3px 0 rgba(42, 39, 37, 0.22);
 	--rn-inset-shine: inset 0 2px 0 rgba(255, 255, 255, 0.06);
 	--rn-panel-lift: var(--rn-inset-shine), var(--rn-drop);
 	--rn-lift-soft: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
 
 	/* Shared fills, one definition each (apps/web styles/base/tokens.css). */
 	--rn-fill-paper: linear-gradient(var(--rn-paper), var(--rn-paper-low));
-	--rn-fill-tan: linear-gradient(#f1e8d0, var(--rn-tan) 55%, var(--rn-tan-dark));
+	--rn-fill-tan: linear-gradient(
+		#f1e8d0,
+		var(--rn-tan) 55%,
+		var(--rn-tan-dark)
+	);
 	--rn-fill-tan-soft: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
 	--rn-fill-tan-flat: linear-gradient(#f1e8d0, var(--rn-tan));
-	--rn-fill-red: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
-	--rn-fill-green: linear-gradient(#93bd50, var(--rn-green) 45%, var(--rn-green-dark));
+	--rn-fill-red: linear-gradient(
+		#d95c50,
+		var(--rn-red) 50%,
+		var(--rn-red-dark)
+	);
+	--rn-fill-green: linear-gradient(
+		#93bd50,
+		var(--rn-green) 45%,
+		var(--rn-green-dark)
+	);
 	--rn-fill-gold: linear-gradient(#f6d264, var(--rn-gold) 50%, #cf9a2b);
 
 	--rn-gutter: clamp(16px, 4vw, 56px);
