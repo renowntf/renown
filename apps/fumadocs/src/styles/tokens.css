@@ -30,10 +30,37 @@
 	--rn-label: "TF2 Secondary", "TF2 Build", sans-serif;
 	--rn-text: Verdana, "DejaVu Sans", Geneva, sans-serif;
 
+	/* Corners, as on renown.tf since 1 Dec 2026 (no hard corners): a thin bar
+	 * is a pill, a small label is softly rounded, a control a little more, a
+	 * surface (panel, card, sheet, picture) the most. */
+	--rn-r-bar: 999px;
+	--rn-r-label: 6px;
+	--rn-r-control: 9px;
+	--rn-r-surface: 12px;
+
 	--rn-drop: 0 4px 0 rgba(0, 0, 0, 0.5);
+	--rn-drop-2-45: 0 2px 0 rgba(0, 0, 0, 0.45);
+	--rn-drop-2-50: 0 2px 0 rgba(0, 0, 0, 0.5);
+	--rn-drop-3-50: 0 3px 0 rgba(0, 0, 0, 0.5);
+	--rn-drop-6-50: 0 6px 0 rgba(0, 0, 0, 0.5);
 	--rn-bevel:
 		inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(42, 39, 37, 0.22);
+	--rn-inset-shine: inset 0 2px 0 rgba(255, 255, 255, 0.06);
+	--rn-panel-lift: var(--rn-inset-shine), var(--rn-drop);
+	--rn-lift-soft: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+
+	/* Shared fills, one definition each (apps/web styles/base/tokens.css). */
+	--rn-fill-paper: linear-gradient(var(--rn-paper), var(--rn-paper-low));
+	--rn-fill-tan: linear-gradient(#f1e8d0, var(--rn-tan) 55%, var(--rn-tan-dark));
+	--rn-fill-tan-soft: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	--rn-fill-tan-flat: linear-gradient(#f1e8d0, var(--rn-tan));
+	--rn-fill-red: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+	--rn-fill-green: linear-gradient(#93bd50, var(--rn-green) 45%, var(--rn-green-dark));
+	--rn-fill-gold: linear-gradient(#f6d264, var(--rn-gold) 50%, #cf9a2b);
+
 	--rn-gutter: clamp(16px, 4vw, 56px);
+	/* The top bar's own side gutter (apps/web styles/shell/frame.css). */
+	--rn-frame-gutter: clamp(14px, 2vw, 28px);
 	--rn-stripes: repeating-linear-gradient(
 		135deg,
 		rgba(255, 255, 255, 0.035) 0 3px,
@@ -43,7 +70,7 @@
 
 	/* Docs only: BLU lifted so link text reads on the dark wall. */
 	--rn-link: #8fb8d3;
-	--rn-head-h: 70px;
+	--rn-head-h: 60px;
 
 	/* ---------- Fumadocs palette, mapped onto the tokens above ---------- */
 	--color-fd-background: #221c18;
@@ -54,7 +81,9 @@
 	--color-fd-popover-foreground: var(--rn-cream);
 	--color-fd-card: var(--rn-panel);
 	--color-fd-card-foreground: var(--rn-cream);
-	--color-fd-border: var(--rn-line);
+	/* No ruled lines on renown.tf: Fumadocs' own borders are switched off, and
+	 * surfaces are told apart by their fill. */
+	--color-fd-border: transparent;
 	/* RED is "selected" on renown.tf; this tint of it reads on the dark wall. */
 	--color-fd-primary: #e0625a;
 	--color-fd-primary-foreground: #fff3e2;
@@ -72,5 +101,12 @@
 	--color-fd-success: var(--rn-green);
 	--color-fd-idea: var(--rn-orange);
 
+	/* Smissmas, the winter dress (apps/web styles/smissmas.css). */
+	--xm-green: #4c6b22;
+	--xm-green-dark: #2f4516;
+	--xm-gold: #e7b53b;
+	--xm-lights-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='34'%3E%3Cpath d='M0 5Q33 17 66 5Q99 17 132 5' fill='none' stroke='%2314100d' stroke-width='2'/%3E%3Cg transform='rotate(-8 11 8.3)'%3E%3Crect x='8.4' y='7.800000000000001' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='11' cy='17.9' rx='3.9' ry='5.8' fill='%23d4453f' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='9.8' cy='15.9' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3Cg transform='rotate(8 33 11)'%3E%3Crect x='30.4' y='10.5' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='33' cy='20.6' rx='3.9' ry='5.8' fill='%236c9a33' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='31.8' cy='18.6' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3Cg transform='rotate(-8 55 8.3)'%3E%3Crect x='52.4' y='7.800000000000001' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='55' cy='17.9' rx='3.9' ry='5.8' fill='%23f0c247' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='53.8' cy='15.9' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3Cg transform='rotate(8 77 8.3)'%3E%3Crect x='74.4' y='7.800000000000001' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='77' cy='17.9' rx='3.9' ry='5.8' fill='%23d4453f' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='75.8' cy='15.9' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3Cg transform='rotate(-8 99 11)'%3E%3Crect x='96.4' y='10.5' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='99' cy='20.6' rx='3.9' ry='5.8' fill='%236c9a33' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='97.8' cy='18.6' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3Cg transform='rotate(8 121 8.3)'%3E%3Crect x='118.4' y='7.800000000000001' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='121' cy='17.9' rx='3.9' ry='5.8' fill='%23f0c247' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='119.8' cy='15.9' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3C/svg%3E");
+	--xm-lights-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='34'%3E%3Cpath d='M0 5Q33 17 66 5Q99 17 132 5' fill='none' stroke='%2314100d' stroke-width='2'/%3E%3Cg transform='rotate(-8 11 8.3)'%3E%3Crect x='8.4' y='7.800000000000001' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='11' cy='17.9' rx='3.9' ry='5.8' fill='%23d4453f' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='9.8' cy='15.9' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3Cg transform='rotate(8 33 11)'%3E%3Crect x='30.4' y='10.5' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='33' cy='20.6' rx='3.9' ry='5.8' fill='%232f4516' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='31.8' cy='18.6' rx='1' ry='1.8' fill='%23fff6df' opacity='0.15'/%3E%3C/g%3E%3Cg transform='rotate(-8 55 8.3)'%3E%3Crect x='52.4' y='7.800000000000001' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='55' cy='17.9' rx='3.9' ry='5.8' fill='%23f0c247' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='53.8' cy='15.9' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3Cg transform='rotate(8 77 8.3)'%3E%3Crect x='74.4' y='7.800000000000001' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='77' cy='17.9' rx='3.9' ry='5.8' fill='%237e2527' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='75.8' cy='15.9' rx='1' ry='1.8' fill='%23fff6df' opacity='0.15'/%3E%3C/g%3E%3Cg transform='rotate(-8 99 11)'%3E%3Crect x='96.4' y='10.5' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='99' cy='20.6' rx='3.9' ry='5.8' fill='%236c9a33' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='97.8' cy='18.6' rx='1' ry='1.8' fill='%23fff6df' opacity='0.6'/%3E%3C/g%3E%3Cg transform='rotate(8 121 8.3)'%3E%3Crect x='118.4' y='7.800000000000001' width='5.2' height='4.4' rx='1' fill='%233a332c' stroke='%2314100d' stroke-width='.8'/%3E%3Cellipse cx='121' cy='17.9' rx='3.9' ry='5.8' fill='%238a6418' stroke='%2314100d' stroke-width='.9'/%3E%3Cellipse cx='119.8' cy='15.9' rx='1' ry='1.8' fill='%23fff6df' opacity='0.15'/%3E%3C/g%3E%3C/svg%3E");
+	--xm-cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='10' preserveAspectRatio='none' viewBox='0 0 60 10'%3E%3Cpath d='M0 4C4 0 10 1 15 2s9-2 15-1 10 2 15 0 11 0 15 3v3c-3 2-5 0-7 2s-4-1-6 1-5-1-8 0-5-1-8 1-4-1-7 0-5-1-8 1-4-2-6-1-4 2-5 0z' fill='%23f6ecd2'/%3E%3C/svg%3E");
 	color-scheme: dark;
 }

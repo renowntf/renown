@@ -1,145 +1,341 @@
 /* ==========================================================================
- * Docs landing page (app/(home)/page.tsx)
+ * Docs landing page (app/(home)/page.tsx), laid out as the main site's Play
+ * screen is: one painted scene under the top bar, the words on its left and
+ * a paper card standing on its right. The card is the way to the major
+ * update page.
  * ========================================================================== */
 
-.rn-hero {
+.rn-stage {
 	position: relative;
-	min-height: clamp(400px, 54vh, 520px);
 	overflow: hidden;
-	background: #1a1512;
 }
 
-.rn-hero__art {
+/* The scene falls into the wall at its foot, so no line ends it: the
+ * picture and its shade fade out, and the wall behind shows through. */
+.rn-stage__art,
+.rn-stage::after {
 	position: absolute;
 	inset: 0;
+	mask-image: linear-gradient(#000 52%, rgba(0, 0, 0, 0.5) 78%, transparent);
 }
 
-.rn-hero__art img {
+.rn-stage__art img {
 	object-fit: cover;
 	object-position: 50% 42%;
 }
 
-.rn-hero::after {
-	position: absolute;
-	inset: 0;
+/* Shade on the left, for the words. */
+.rn-stage::after {
+	pointer-events: none;
 	content: "";
-	background:
-		linear-gradient(
-			90deg,
-			rgba(20, 13, 9, 0.88),
-			rgba(20, 13, 9, 0.5) 40%,
-			rgba(20, 13, 9, 0) 68%
-		),
-		linear-gradient(0deg, rgba(20, 13, 9, 0.85), rgba(20, 13, 9, 0) 55%);
+	background: linear-gradient(
+		90deg,
+		rgba(20, 13, 9, 0.9),
+		rgba(20, 13, 9, 0.55) 38%,
+		rgba(20, 13, 9, 0.08) 70%
+	);
 }
 
-.rn-hero__body {
+/* Smissmas: string lights under the top bar, as across the main site's
+ * lobby (apps/web styles/smissmas/chrome.css). */
+html[data-season="winter"] .rn-stage::before {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 3;
+	height: 34px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-lights-a) 0 0 / 132px 34px repeat-x;
+	filter: var(--rn-lift-soft);
+	animation: xm-twinkle 1.4s steps(1) infinite;
+}
+
+@keyframes xm-twinkle {
+	0% {
+		background-image: var(--xm-lights-a);
+	}
+
+	50% {
+		background-image: var(--xm-lights-b);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html[data-season="winter"] .rn-stage::before {
+		animation: none;
+	}
+}
+
+.rn-stage__inner {
 	position: relative;
 	z-index: 2;
 	display: grid;
-	gap: 14px;
-	align-content: end;
-	justify-items: start;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+	gap: 40px clamp(28px, 5vw, 80px);
+	align-items: center;
 	max-width: 1560px;
-	min-height: inherit;
-	padding: 48px var(--rn-gutter) 46px;
+	padding: 64px var(--rn-gutter) 56px;
 	margin: 0 auto;
 }
 
-.rn-hero__body .rn-eyebrow {
+.rn-stage__lead {
+	display: grid;
+	gap: 14px;
+	justify-items: start;
+}
+
+.rn-stage__lead .rn-eyebrow {
 	font-size: 18px;
 	text-shadow: 2px 2px 0 #17100c;
 }
 
-.rn-hero h1 {
+.rn-stage h1 {
 	margin: 0;
 	font-family: var(--rn-display);
-	font-size: clamp(56px, 7vw, 100px);
+	font-size: clamp(60px, 8vw, 124px);
 	font-weight: 400;
-	line-height: 0.86;
+	line-height: 0.84;
 	color: var(--rn-cream);
 	text-transform: uppercase;
-	text-shadow: 3px 4px 0 #17100c;
+	text-shadow:
+		0 3px 0 #17100c,
+		0 6px 0 #17100c,
+		0 10px 0 rgba(0, 0, 0, 0.45);
 }
 
-.rn-hero__lede {
-	max-width: 540px;
-	margin: 4px 0 0;
+.rn-stage__lede {
+	max-width: 520px;
+	margin: 6px 0 0;
 	font-size: 15px;
 	line-height: 1.6;
 	color: #e3d9c2;
 	text-shadow: 1px 1px 0 #17100c;
 }
 
-.rn-hero__actions {
+.rn-stage__actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 14px;
 	margin-top: 10px;
 }
 
-/* A paper callout pinned to the scene, as on the renown.tf briefs. */
-.rn-hero__note {
-	position: absolute;
-	right: var(--rn-gutter);
-	bottom: 50px;
-	z-index: 3;
-	display: grid;
-	gap: 5px;
-	max-width: 270px;
-	padding: 13px 18px 12px;
+/* ---------- The update card ----------
+ * A paper card as the main site's mission card is: a coin and a name, a
+ * taped photo with a stamp, the title, three small plates, and the one
+ * green button. Its foot is torn, so the drop is a filter on the card and
+ * not a box shadow. */
+.rn-update {
+	display: block;
 	color: var(--rn-ink);
-	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
-	border-radius: 2px;
-	box-shadow: var(--rn-drop);
-	transform: rotate(2deg);
+	text-decoration: none;
+	filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.5));
+	transform: rotate(1.2deg);
+	transition: transform 160ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-.rn-hero__note span {
+.rn-update:hover {
+	transform: rotate(0deg) translateY(-3px);
+}
+
+.rn-update__sheet {
+	display: grid;
+	gap: 14px;
+	padding: 18px 18px 30px;
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+	mask:
+		conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+		50% / 18px 100%;
+}
+
+.rn-update__head {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+
+/* The coin, with the Rosette as its emblem. */
+.rn-update__coin {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 46px;
+	height: 46px;
+	color: #8a2a25;
+	background: #c9733b;
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 4px #a85a2c,
+		0 3px 0 rgba(42, 39, 37, 0.35);
+}
+
+.rn-update__coin .rn-rosette {
+	width: 20px;
+	height: 26px;
+}
+
+.rn-update__head p {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.rn-update__head small {
+	display: block;
+	margin-top: 3px;
 	font-family: var(--rn-label);
 	font-size: 16px;
 	line-height: 1;
 	color: var(--rn-ink-soft);
-	text-transform: uppercase;
 }
 
-.rn-hero__note strong {
-	font-family: var(--rn-display);
-	font-size: 28px;
-	font-weight: 400;
-	line-height: 1;
-	text-transform: uppercase;
-}
-
-.rn-hero__note small {
-	font-size: 12px;
-	line-height: 1.45;
-	color: var(--rn-ink-soft);
-}
-
-.rn-scene-bar {
+/* The photo: pinned with a strip of tape, the stamp tilted over a corner. */
+.rn-update__photo {
 	position: relative;
-	z-index: 2;
-	height: 6px;
-	background: var(--rn-tan);
-	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+	aspect-ratio: 16 / 9;
+	margin-top: 4px;
+	background: #1a1512;
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		0 0 0 5px #fbf5e2,
+		0 0 0 6px rgba(42, 39, 37, 0.18),
+		0 8px 0 rgba(42, 39, 37, 0.14);
 }
+
+.rn-update__photo img {
+	object-fit: cover;
+	border-radius: var(--rn-r-label);
+}
+
+.rn-update__photo::before {
+	position: absolute;
+	top: -16px;
+	left: 50%;
+	z-index: 1;
+	width: 92px;
+	height: 24px;
+	content: "";
+	background: rgba(221, 206, 160, 0.86);
+	box-shadow: 0 2px 0 rgba(42, 39, 37, 0.16);
+	transform: translateX(-50%) rotate(-2deg);
+}
+
+.rn-update__stamp {
+	position: absolute;
+	top: -12px;
+	right: -12px;
+	z-index: 2;
+	display: grid;
+	gap: 1px;
+	padding: 7px 12px 5px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-align: center;
+	text-transform: uppercase;
+	background: var(--rn-paper);
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 0 0 2px rgba(42, 39, 37, 0.5),
+		0 3px 0 rgba(42, 39, 37, 0.3);
+	transform: rotate(5deg);
+}
+
+.rn-update__stamp b {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	color: var(--rn-red);
+}
+
+.rn-update__name {
+	position: absolute;
+	bottom: 10px;
+	left: -6px;
+	z-index: 2;
+	padding: 7px 12px 4px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: #1e1a17;
+	border-radius: 0 var(--rn-r-label) var(--rn-r-label) 0;
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+}
+
+.rn-update__title {
+	margin: 6px 0 0;
+	font-family: var(--rn-display);
+	font-size: 40px;
+	font-weight: 400;
+	line-height: 0.9;
+	text-transform: uppercase;
+}
+
+.rn-update__title b {
+	display: block;
+	font-weight: 400;
+	color: #c2571d;
+}
+
+.rn-update__line {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #3f3931;
+}
+
+.rn-update__go {
+	display: grid;
+	gap: 2px;
+	justify-items: center;
+	padding: 12px 18px 10px;
+	margin-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	line-height: 1;
+	color: #fff9e6;
+	text-transform: uppercase;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+	background: var(--rn-fill-green);
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		var(--rn-bevel),
+		0 6px 0 rgba(0, 0, 0, 0.5);
+	transition: filter 90ms;
+}
+
+.rn-update__go small {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	opacity: 0.92;
+}
+
+.rn-update:hover .rn-update__go {
+	filter: brightness(1.08);
+}
+
+/* ---------- Under the scene: the manual's sections ---------- */
 
 .rn-home {
 	display: grid;
-	gap: 44px;
+	gap: 40px;
 	width: 100%;
 	max-width: 1560px;
-	padding: 44px var(--rn-gutter) 84px;
+	padding: 36px var(--rn-gutter) 84px;
 	margin: 0 auto;
 }
 
 .rn-home__intro {
 	display: grid;
-	gap: 12px;
+	gap: 10px;
 }
 
-.rn-home__intro p {
+.rn-home__intro p:not(.rn-eyebrow) {
 	max-width: 760px;
 	margin: 0;
 	font-size: 15px;

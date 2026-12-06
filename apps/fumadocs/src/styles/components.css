@@ -4,9 +4,9 @@
 	--color-fd-muted-foreground: var(--rn-ink-soft);
 	color: var(--rn-ink);
 	text-decoration: none;
-	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	background: var(--rn-fill-tan-soft);
 	border: 0;
-	border-radius: 2px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel), var(--rn-drop);
 	transition:
 		filter 90ms,
@@ -39,17 +39,18 @@ a[data-card][class*="bg-fd-card"]:active {
 [data-card][class*="bg-fd-card"] > div.not-prose {
 	color: var(--rn-ink);
 	background: rgba(42, 39, 37, 0.1);
-	border-color: rgba(42, 39, 37, 0.2);
-	border-radius: 2px;
+	border: 0;
+	border-radius: var(--rn-r-label);
 	box-shadow: none;
 }
 
 /* ---------- Tabs, steps ---------- */
 
 .prose div[class*="rounded-xl"][class*="bg-fd-secondary"] {
+	overflow: hidden;
 	background: var(--rn-panel-deep);
-	border: 2px solid #0c0a09;
-	border-radius: 2px;
+	border: 0;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }
 
@@ -75,7 +76,7 @@ a[data-card][class*="bg-fd-card"]:active {
 	font-size: 16px;
 	color: #fff3e2;
 	background: var(--rn-red);
-	border-radius: 2px;
+	border-radius: var(--rn-r-label);
 	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
 }
 
@@ -88,10 +89,11 @@ a[data-card][class*="bg-fd-card"]:active {
 
 [data-orientation][class*="divide-fd-border"][class*="bg-fd-card"],
 .prose div[class*="rounded-lg"][class*="divide-y"][class*="bg-fd-card"] {
+	overflow: hidden;
 	background: var(--rn-stripes), var(--rn-panel);
-	border: 2px solid var(--rn-panel-deep);
-	border-radius: 2px;
-	box-shadow: var(--rn-drop);
+	border: 0;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
 }
 
 h3.not-prose[class*="scroll-m-24"] {
@@ -116,13 +118,13 @@ h3.not-prose[class*="scroll-m-24"] button:hover {
 .not-prose[class*="rounded-md"][class*="bg-fd-card"],
 div[class*="rounded-2xl"][class*="bg-fd-card"] {
 	background: var(--rn-stripes), var(--rn-panel-deep);
-	border: 2px solid #0c0a09;
-	border-radius: 2px;
+	border: 0;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }
 
 div[class*="rounded-2xl"][class*="bg-fd-card"] > div[class*="rounded-xl"] {
-	border-radius: 2px;
+	border-radius: var(--rn-r-control);
 }
 
 [data-fd-search-dialog-input]:focus-visible {

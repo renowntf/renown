@@ -5,13 +5,14 @@ import {
 	MAIN_SITE_LINKS,
 	MAIN_SITE_URL,
 	type SiteLink,
+	UPDATE_PAGE,
 } from "@/lib/layout.shared";
 
 /*
  * renown.tf's footer (apps/web renown-portal .rn-foot) for the docs: the
- * Valve notice in small print, links in the TF2 Secondary label face, and the
- * hazard tape from the main masthead on the top edge. Links to the main site
- * go to renown.tf; manual links stay on this site.
+ * Valve notice in small print and links in the TF2 Secondary label face.
+ * Links to the main site go to renown.tf, the major update page among them;
+ * manual links stay on this site.
  */
 
 const MANUAL_LINKS: readonly SiteLink[] = [
@@ -27,6 +28,12 @@ const SERVER_LINKS: readonly SiteLink[] = [
 	{ href: "/docs/telemetry-and-sync", label: "Telemetry and sync" },
 	{ href: "/docs/portal-and-auth", label: "Portal and sign-in" },
 	{ href: "/llms.txt", label: "llms.txt" },
+];
+
+/** renown.tf's tabs, then its major update page. */
+const RENOWN_LINKS: readonly SiteLink[] = [
+	...MAIN_SITE_LINKS,
+	{ href: UPDATE_PAGE.href, label: `${UPDATE_PAGE.label} update` },
 ];
 
 function Column({
@@ -72,7 +79,7 @@ export function SiteFooter() {
 						</a>
 					</div>
 					<nav aria-label="Footer" className="rn-foot__cols">
-						<Column external links={MAIN_SITE_LINKS} title="Renown.tf" />
+						<Column external links={RENOWN_LINKS} title="Renown.tf" />
 						<Column links={MANUAL_LINKS} title="Field manual" />
 						<Column links={SERVER_LINKS} title="Behind the servers" />
 					</nav>

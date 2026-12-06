@@ -54,15 +54,6 @@
 	line-height: 1;
 }
 
-/* h2 carries the main site's section rule. */
-.prose :where(h2):not(.not-prose, .not-prose *)::after {
-	flex: 1;
-	min-width: 24px;
-	height: 2px;
-	margin-inline-start: 8px;
-	content: "";
-	background: var(--rn-line);
-}
 
 .prose :where(h3):not(.not-prose, .not-prose *) {
 	margin-top: 1.9em;
@@ -103,9 +94,9 @@
 	font-size: 0.86em;
 	font-weight: 400;
 	color: #f6eedb;
-	background: rgba(235, 226, 202, 0.09);
-	border: 1px solid rgba(235, 226, 202, 0.14);
-	border-radius: 2px;
+	background: rgba(235, 226, 202, 0.12);
+	border: 0;
+	border-radius: var(--rn-r-label);
 }
 
 .prose :where(:not(pre) > code)::before,
@@ -116,7 +107,8 @@
 .prose :where(kbd) {
 	font-family: var(--rn-label);
 	color: var(--rn-ink);
-	background: var(--rn-paper);
-	border-radius: 2px;
+	background: var(--rn-fill-tan-flat);
+	border: 0;
+	border-radius: var(--rn-r-label);
 	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
 }

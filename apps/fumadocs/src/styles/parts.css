@@ -17,9 +17,9 @@
 	text-transform: uppercase;
 	white-space: nowrap;
 	cursor: pointer;
-	background: linear-gradient(#f1e8d0, var(--rn-tan) 55%, var(--rn-tan-dark));
+	background: var(--rn-fill-tan);
 	border: 0;
-	border-radius: 2px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel), var(--rn-drop);
 	transition:
 		transform 90ms,
@@ -46,13 +46,19 @@
 .rn-btn--go {
 	color: #fff9e6;
 	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
-	background: linear-gradient(#93bd50, var(--rn-green) 45%, var(--rn-green-dark));
+	background: var(--rn-fill-green);
 }
 
 .rn-btn--red {
 	color: #fff3e2;
 	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
-	background: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
+	background: var(--rn-fill-red);
+}
+
+/* Australium: the season and its update. */
+.rn-btn--gold {
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
 }
 
 .rn-btn--sm {
@@ -69,23 +75,49 @@
 	text-transform: uppercase;
 }
 
-/* Section heading with a rule, as on TF2's own news and store pages. */
+/* A section's heading on the wall. No rule beside it: renown.tf rules no
+ * lines, the size and the orange label above do the work. */
 .rn-rule {
-	display: flex;
-	gap: 14px;
-	align-items: center;
 	margin: 0;
 	font-family: var(--rn-display);
-	font-size: 26px;
+	font-size: 30px;
 	font-weight: 400;
 	line-height: 1;
 	color: var(--rn-cream);
 	text-transform: uppercase;
+	text-shadow: 2px 3px 0 #17100c;
 }
 
-.rn-rule::after {
-	flex: 1;
-	height: 2px;
+/* A small plate with a dot, as on the main site's mission card. */
+.rn-chip-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rn-chip-row li {
+	display: inline-flex;
+	gap: 7px;
+	align-items: center;
+	padding: 5px 10px 3px 8px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: linear-gradient(#e9dfc4, #d6caa9);
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 2px 0 rgba(42, 39, 37, 0.28);
+}
+
+.rn-chip-row li::before {
+	width: 9px;
+	height: 9px;
 	content: "";
-	background: var(--rn-line);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 2px var(--rn-tan-dark);
 }

@@ -1,10 +1,13 @@
 /* ---------- Search dialog: a timber panel with a paper field ---------- */
 
 [role="dialog"][class*="bg-fd-popover"] {
-	background: var(--rn-stripes), var(--rn-panel-deep);
-	border: 2px solid #0c0a09;
-	border-radius: 2px;
-	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.55);
+	overflow: hidden;
+	background: var(--rn-stripes), var(--rn-panel);
+	border: 0;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		var(--rn-inset-shine),
+		0 8px 0 rgba(0, 0, 0, 0.55);
 }
 
 [data-fd-search-dialog-input] {
@@ -15,8 +18,8 @@
 
 #fd-search-dialog-content [data-active="true"] {
 	color: #fff3e2;
-	background: linear-gradient(#d95c50, var(--rn-red) 50%, var(--rn-red-dark));
-	border-radius: 2px;
+	background: var(--rn-fill-red);
+	border-radius: var(--rn-r-control);
 }
 
 #fd-search-dialog-content [data-active="true"] * {

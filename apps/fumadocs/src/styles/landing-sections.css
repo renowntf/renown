@@ -5,11 +5,8 @@
 	align-content: start;
 	padding: 20px 20px 22px;
 	background: var(--rn-stripes), var(--rn-panel);
-	border: 2px solid var(--rn-panel-deep);
-	border-radius: 2px;
-	box-shadow:
-		inset 0 2px 0 rgba(255, 255, 255, 0.06),
-		var(--rn-drop);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
 }
 
 .rn-shelf__panel header {
@@ -49,8 +46,8 @@
 	padding: 11px 16px 10px;
 	color: var(--rn-ink);
 	text-decoration: none;
-	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
-	border-radius: 2px;
+	background: var(--rn-fill-tan-soft);
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel), var(--rn-drop);
 	transition:
 		filter 90ms,
@@ -83,30 +80,86 @@
 	-webkit-line-clamp: 2;
 }
 
+/* A tablet held upright: the card stands under the words. */
+@media (max-width: 980px) {
+	.rn-stage__inner {
+		grid-template-columns: minmax(0, 1fr);
+		padding-block: 56px 48px;
+	}
+
+	.rn-update {
+		max-width: 420px;
+	}
+}
+
 @media (max-width: 760px) {
-	.rn-hero {
-		min-height: 460px;
+	.rn-stage__inner {
+		gap: 34px;
+		padding: 54px 16px 40px;
 	}
 
-	.rn-hero__body {
-		padding: 32px 16px 32px;
+	.rn-update {
+		transform: none;
 	}
 
-	.rn-hero__note {
-		display: none;
+	.rn-update:hover {
+		transform: translateY(-3px);
+	}
+
+	.rn-update__title {
+		font-size: 36px;
 	}
 
 	.rn-home {
-		gap: 36px;
-		padding: 32px 16px 56px;
+		gap: 32px;
+		padding: 24px 16px 56px;
 	}
 
 	.rn-rule {
-		gap: 10px;
-		font-size: 22px;
+		font-size: 26px;
 	}
 
 	.rn-shelf__panel {
 		padding: 18px 14px;
 	}
+}
+
+/* ---------- A missing page ----------
+ * One striped panel on the wall, as the shelves are, with the ways on. */
+.rn-lost {
+	display: grid;
+	gap: 14px;
+	justify-items: start;
+	width: min(100% - 2 * var(--rn-gutter), 760px);
+	padding: 40px clamp(22px, 4vw, 44px) 44px;
+	margin: clamp(40px, 9vh, 110px) auto 84px;
+	background: var(--rn-stripes), var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.rn-lost h1 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(48px, 7vw, 88px);
+	font-weight: 400;
+	line-height: 0.86;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	text-shadow: 3px 3px 0 #17100c;
+}
+
+.rn-lost__lede {
+	max-width: 480px;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.6;
+	color: #e3d9c2;
+}
+
+.rn-lost__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	margin-top: 10px;
 }

@@ -24,6 +24,29 @@ export const MAIN_SITE_LINKS: readonly SiteLink[] = [
 ];
 
 /**
+ * The holiday event's tab on the main site ("Smissmas"), between Contracts
+ * and Stats while the winter dress is on (apps/web components/shell/tabs.ts).
+ */
+export const SEASON_EVENT_LINK: SiteLink = {
+	href: `${MAIN_SITE_URL}/event`,
+	label: "Smissmas",
+};
+
+/** The tab the event's tab follows. */
+export const SEASON_EVENT_AFTER = "Contracts";
+
+/**
+ * The major update page on the main site, in the shape of Valve's own TF2
+ * update minisites (apps/web app/season-0). The manual links to it from the
+ * top bar, the home page and the footer.
+ */
+export const UPDATE_PAGE = {
+	href: `${MAIN_SITE_URL}/season-0`,
+	label: "Season 0",
+	name: "The Foundry",
+} as const;
+
+/**
  * The site header and footer (components/site-header.tsx, site-footer.tsx)
  * stand in for Fumadocs' navbar, and renown.tf has no light mode, so the
  * theme switch is off. Search lives in the site header.

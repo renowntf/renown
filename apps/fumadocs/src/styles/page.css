@@ -37,7 +37,8 @@
 
 /* The tool row under the description (copy as Markdown, open in). */
 #nd-page > div.border-b {
-	border-bottom: 2px solid var(--rn-line);
+	padding-bottom: 6px;
+	border-bottom: 0;
 }
 
 #nd-page > div.border-b button,
@@ -49,10 +50,10 @@
 	font-weight: 400;
 	color: var(--rn-ink);
 	text-transform: uppercase;
-	background: linear-gradient(#f1e8d0, var(--rn-tan) 55%, var(--rn-tan-dark));
+	background: var(--rn-fill-tan);
 	border: 0;
-	border-radius: 2px;
-	box-shadow: var(--rn-bevel), 0 3px 0 rgba(0, 0, 0, 0.5);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop-3-50);
 }
 
 #nd-page > div.border-b button:hover,
@@ -64,9 +65,9 @@
 /* Previous and next: tan plates at the foot of the page. */
 #nd-page a[class*="col-span-full"][class*="rounded-lg"] {
 	color: var(--rn-ink);
-	background: linear-gradient(#f1e8d0, var(--rn-tan) 60%, #b3a892);
+	background: var(--rn-fill-tan-soft);
 	border: 0;
-	border-radius: 2px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel), var(--rn-drop);
 }
 

@@ -1,6 +1,7 @@
 /* ==========================================================================
- * Site header (components/site-header.tsx): the renown.tf masthead, with the
- * main site's tabs growing out of the tan bar.
+ * Site header (components/site-header.tsx): the renown.tf top bar, with the
+ * main site's tabs standing on its lower edge. Sizes and fills are the main
+ * site's (apps/web styles/shell/top-bar.css).
  * ========================================================================== */
 
 .rn-head {
@@ -9,44 +10,38 @@
 	z-index: 40;
 	height: var(--rn-head-h);
 	background: var(--rn-stripes), #1b1715;
-	box-shadow: 0 3px 0 #0c0a09;
-}
-
-/* The tan bar the tabs stand on (rn-scene-bar on renown.tf). */
-.rn-head::after {
-	position: absolute;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	height: 6px;
-	content: "";
-	background: var(--rn-tan);
+	/* No tape or rule under the bar: a soft shadow lifts it off the page. */
+	box-shadow:
+		0 2px 0 rgba(12, 10, 9, 0.6),
+		0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
 .rn-head__bar {
 	position: relative;
 	display: flex;
-	gap: 28px;
-	align-items: stretch;
-	height: 100%;
-	padding: 0 var(--rn-gutter);
+	gap: 12px;
+	align-items: center;
+	height: 60px;
+	padding: 0 var(--rn-frame-gutter);
 }
 
+/* The logo sits in the bar, tilted, its foot hanging over the page. */
 .rn-head__logo {
+	position: relative;
+	z-index: 2;
 	display: flex;
 	flex: none;
-	align-items: flex-start;
-	padding-top: 9px;
+	align-self: flex-start;
+	margin: 5px 10px 0 0;
 }
 
+/* The tabs: raised, shaded buttons on the bar's lower edge. The screen you
+ * are on is the tan one, a head taller than the rest. */
 .rn-head__tabs {
-	display: flex;
-	flex: 1;
-	gap: 4px;
-	align-items: flex-end;
+	flex: 1 1 auto;
+	align-self: stretch;
 	min-width: 0;
-	padding-bottom: 6px;
-	overflow-x: auto;
+	overflow: auto hidden;
 	scrollbar-width: none;
 }
 
@@ -54,57 +49,111 @@
 	display: none;
 }
 
-.rn-head__tabs a {
+.rn-head__row {
+	--rn-tab-h: 38px;
+	--rn-tab-pad: 9px;
+	--rn-tab-size: 16px;
+	display: flex;
+	gap: 3px;
+	align-items: flex-end;
+	width: max-content;
+	min-width: 100%;
+	height: 100%;
+}
+
+.rn-head__row a {
+	position: relative;
 	display: flex;
 	flex: none;
 	align-items: center;
-	padding: 11px 16px 7px;
+	height: var(--rn-tab-h);
+	padding: 4px var(--rn-tab-pad) 0;
 	font-family: var(--rn-display);
-	font-size: 19px;
+	font-size: var(--rn-tab-size);
 	line-height: 1;
 	color: var(--rn-cream);
 	text-decoration: none;
 	text-transform: uppercase;
 	white-space: nowrap;
-	background: linear-gradient(#4a4037, #2b2521);
+	text-shadow: var(--rn-drop-2-45);
+	background: linear-gradient(#54483d, #2b2521);
 	border-radius: 10px 10px 0 0;
-	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08);
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.12),
+		inset 0 -4px 0 rgba(0, 0, 0, 0.3);
+	transition:
+		height 120ms cubic-bezier(0.2, 0.8, 0.3, 1),
+		color 120ms;
 }
 
-.rn-head__tabs a:hover {
-	background: linear-gradient(#5f5347, #3a322c);
+.rn-head__row a:hover {
+	height: calc(var(--rn-tab-h) + 4px);
+	color: #fff6df;
+	background: linear-gradient(#6d5f50, #3a322c);
 }
 
-.rn-head__tabs a[aria-current="page"] {
+.rn-head__row a:active {
+	height: calc(var(--rn-tab-h) - 1px);
+}
+
+.rn-head__row a[aria-current="page"] {
+	height: calc(var(--rn-tab-h) + 7px);
 	color: var(--rn-ink);
-	background: linear-gradient(#f1e8d0, var(--rn-tan));
-	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5);
+	text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+	background: linear-gradient(#f6eed8, #ddd2b8 46%, var(--rn-tan));
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.7),
+		inset 0 -4px 0 rgba(42, 39, 37, 0.16);
+}
+
+/* The event's tab is there only while the site wears that season. */
+.rn-head__row a[data-season-tab] {
+	display: none;
+}
+
+html[data-season="winter"] .rn-head__row a[data-season-tab="winter"] {
+	display: flex;
+}
+
+/* Smissmas: snow settled on every tab (apps/web styles/smissmas/chrome.css). */
+html[data-season="winter"] .rn-head__row a::before {
+	position: absolute;
+	top: 0;
+	right: 6px;
+	left: 6px;
+	height: 7px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-cap) 0 0 / 100% 100% no-repeat;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
 }
 
 .rn-head__tools {
 	display: flex;
 	flex: none;
-	gap: 12px;
+	gap: 10px;
 	align-items: center;
-	padding-bottom: 6px;
 }
 
-/* Search reads as the main site's paper input. */
+/* Search reads as the main site's paper input: a fill and a pressed top
+ * edge, no outline. */
 .rn-search {
 	display: inline-flex;
 	gap: 10px;
 	align-items: center;
 	width: 210px;
-	height: 38px;
+	height: 36px;
 	padding: 2px 8px 0 12px;
 	font-family: var(--rn-text);
 	font-size: 13px;
 	color: #6f675b;
 	cursor: pointer;
 	background: var(--rn-paper);
-	border: 2px solid #0c0a09;
-	border-radius: 2px;
-	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 3px 0 rgba(42, 39, 37, 0.14),
+		var(--rn-drop-3-50);
 }
 
 .rn-search:hover {
@@ -116,14 +165,19 @@
 	color: var(--rn-ink-soft);
 }
 
+/* The key caps, as the main site draws a key (.rn-key). */
 .rn-search kbd {
-	padding: 1px 5px 0;
+	padding: 2px 5px 0;
 	font-family: var(--rn-label);
 	font-size: 14px;
-	color: var(--rn-ink-soft);
-	background: var(--rn-paper-low);
-	border: 1px solid rgba(42, 39, 37, 0.25);
-	border-radius: 2px;
+	line-height: 1.2;
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-flat);
+	border: 0;
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.6),
+		0 2px 0 #7c7262;
 }
 
 /* The icon search is a coin, like the speaker on renown.tf. */
@@ -140,7 +194,7 @@
 	border-radius: 50%;
 	box-shadow:
 		inset 0 0 0 3px #a85a2c,
-		0 3px 0 rgba(0, 0, 0, 0.5);
+		var(--rn-drop-3-50);
 }
 
 .rn-search-coin:hover {
@@ -155,14 +209,30 @@
 	stroke-width: 2.6;
 }
 
-@media (max-width: 1280px) {
+/* ---------- Wider and narrower ---------- */
+
+/* The main site's row grows with the window; so does this one. */
+@media (min-width: 1500px) {
+	.rn-head__row {
+		--rn-tab-h: 40px;
+		--rn-tab-size: 17px;
+	}
+}
+
+@media (min-width: 1700px) {
+	.rn-head__row {
+		--rn-tab-pad: 12px;
+		--rn-tab-size: 18px;
+	}
+}
+
+@media (max-width: 1560px) {
 	.rn-head__bar {
-		gap: 20px;
+		gap: 10px;
 	}
 
-	.rn-head__tabs a {
-		padding: 10px 12px 7px;
-		font-size: 17px;
+	.rn-head .rn-logo {
+		--rn-logo-size: 38px;
 	}
 
 	.rn-search {
@@ -171,6 +241,10 @@
 
 	.rn-search-coin {
 		display: grid;
+	}
+
+	.rn-hide-narrow {
+		display: none;
 	}
 }
 
@@ -182,54 +256,105 @@
 	}
 }
 
-/* Phones: two rows (logo and tools, then the tabs), and the header scrolls
- * away so Fumadocs' own bar (menu and section) is the one that sticks. */
+/* Under 1100px the bar has no room for the tabs beside the logo and the
+ * tools: they stand on a second row, still on the bar's lower edge. */
+@media (max-width: 1099px) {
+	:root {
+		--rn-head-h: 102px;
+	}
+
+	.rn-head__bar {
+		flex-wrap: wrap;
+		gap: 0 10px;
+		height: auto;
+	}
+
+	.rn-head__logo {
+		box-sizing: border-box;
+		flex: 1;
+		height: 60px;
+		padding-top: 5px;
+		margin: 0;
+	}
+
+	.rn-head__tools {
+		height: 60px;
+	}
+
+	.rn-head__tabs {
+		flex: 1 0 100%;
+		order: 3;
+		height: 42px;
+		/* The row runs to the window's edge, so a row wider than a phone is
+		 * seen to go on. */
+		padding: 0 var(--rn-frame-gutter);
+		margin: 0 calc(var(--rn-frame-gutter) * -1);
+	}
+
+	.rn-head__row {
+		--rn-tab-h: 34px;
+	}
+}
+
+/* Phones: the header scrolls away so Fumadocs' own bar (menu and section) is
+ * the one that sticks. The word is put away and the mark stands for it, with
+ * the plate beside it, as in the main site's top bar on a phone. */
 @media (max-width: 767px) {
 	.rn-head {
 		position: relative;
 		height: auto;
 	}
 
-	.rn-head__bar {
-		flex-wrap: wrap;
-		gap: 0 12px;
-		padding: 0 16px;
-	}
-
-	.rn-head__logo {
-		flex: 1;
-		height: 60px;
-	}
-
-	.rn-head__tools {
-		height: 60px;
-		padding-bottom: 0;
-	}
-
-	.rn-head__tabs {
-		flex: 1 0 100%;
-		order: 3;
-		padding: 2px 16px 6px;
-		margin: 0 -16px;
-	}
-
-	.rn-head__tabs a {
-		padding: 10px 12px 6px;
-		font-size: 17px;
-	}
-
-	.rn-head .rn-btn--sm {
-		padding: 8px 12px 6px;
-		font-size: 16px;
+	.rn-head .rn-logo {
+		--rn-logo-size: 40px;
+		display: flex;
+		flex-direction: row-reverse;
+		gap: 2px;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: 2px;
 	}
 
 	.rn-head .rn-logo__word {
-		font-size: 30px;
-		-webkit-text-stroke-width: 6px;
+		display: none;
+	}
+
+	.rn-head .rn-logo__mark {
+		top: 0;
+		margin: 0 0.2em 0 0;
+	}
+
+	.rn-head .rn-logo__kicker {
+		margin: 0;
+	}
+
+	/* The logo and the tools share one row down to a phone 320px wide. The
+	 * green button is put away: Play is the first tab, right under it. */
+	.rn-head__tools .rn-btn--go {
+		display: none;
+	}
+
+	.rn-head__bar {
+		padding: 0 12px;
+	}
+
+	.rn-head__tabs {
+		padding: 0 12px;
+		margin: 0 -12px;
 	}
 
 	.rn-head__tools {
-		gap: 10px;
+		gap: 7px;
+	}
+
+	.rn-head .rn-btn--sm {
+		padding: 8px 10px 6px;
+		font-size: 16px;
+	}
+
+	.rn-search-coin {
+		width: 36px;
+		height: 36px;
 	}
 
 	.rn-hide-phone {

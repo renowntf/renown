@@ -1,6 +1,8 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
 
+import { SeasonDress } from "@/components/season-dress";
+import { SEASON_DRESS_SCRIPT } from "@/lib/season";
 import { appName, siteUrl } from "@/lib/shared";
 
 import "./global.css";
@@ -41,6 +43,8 @@ export default function Layout({ children }: LayoutProps<"/">) {
 	return (
 		<html className="dark" lang="en" suppressHydrationWarning>
 			<head>
+				{/* The season's dress (Smissmas), set before the first paint. */}
+				<script>{SEASON_DRESS_SCRIPT}</script>
 				{/* The TF2 faces draw the header on first paint. */}
 				<link
 					as="font"
@@ -58,6 +62,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
 				/>
 			</head>
 			<body className="flex min-h-screen flex-col">
+				<SeasonDress />
 				{/* renown.tf is dark only, so the docs are too. */}
 				<RootProvider
 					theme={{

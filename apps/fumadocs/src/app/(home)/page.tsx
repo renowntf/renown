@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import { RosetteMark } from "@/components/rosette-mark";
+import { UPDATE_PAGE } from "@/lib/layout.shared";
 import { appName } from "@/lib/shared";
 import { source } from "@/lib/source";
 
@@ -38,8 +40,10 @@ export const metadata: Metadata = {
 };
 
 /*
- * The docs home: the renown.tf scene (the painted outpost at dusk, the title
- * in TF2 Build, the tan bar), then the manual's sections as striped timber
+ * The docs home, laid out as the main site's Play screen is: the painted
+ * outpost at dusk under the top bar, the title in TF2 Build on its left and
+ * a paper card on its right. The card is the way to the major update page on
+ * renown.tf. Under the scene, the manual's sections are striped timber
  * panels of tan plates, the way renown.tf lays out its boards. Page titles
  * and descriptions come from the docs themselves, so this page cannot drift
  * from them; a slug that no longer exists is skipped.
@@ -108,8 +112,8 @@ const SHELVES: readonly Shelf[] = [
 export default function HomePage() {
 	return (
 		<>
-			<section className="rn-hero">
-				<div className="rn-hero__art">
+			<section className="rn-stage">
+				<div className="rn-stage__art">
 					<Image
 						alt=""
 						fill
@@ -118,43 +122,85 @@ export default function HomePage() {
 						src="/art/outpost-dusk.webp"
 					/>
 				</div>
-				<div className="rn-hero__body">
-					<p className="rn-eyebrow">Renown.tf documentation</p>
-					<h1>Field manual</h1>
-					<p className="rn-hero__lede">
-						How Renown works, written down: the playlists and the queue,
-						contracts and levels, drops, cosmetics and trading, and the servers
-						that keep score.
-					</p>
-					<div className="rn-hero__actions">
-						<Link className="rn-btn rn-btn--red" href="/docs">
-							Open the manual
-						</Link>
-						<Link className="rn-btn" href="/docs/game-modes">
-							How to play
-						</Link>
+				<div className="rn-stage__inner">
+					<div className="rn-stage__lead">
+						<p className="rn-eyebrow">Renown.tf documentation</p>
+						<h1>Field manual</h1>
+						<p className="rn-stage__lede">
+							How Renown works, written down: the playlists and the queue,
+							contracts and levels, drops, cosmetics and trading, and the
+							servers that keep score.
+						</p>
+						<div className="rn-stage__actions">
+							<Link className="rn-btn rn-btn--red" href="/docs">
+								Open the manual
+							</Link>
+							<Link className="rn-btn" href="/docs/game-modes">
+								How to play
+							</Link>
+						</div>
 					</div>
+
+					<a
+						aria-label={`${UPDATE_PAGE.label}: ${UPDATE_PAGE.name}. See the major update on renown.tf`}
+						className="rn-update"
+						href={UPDATE_PAGE.href}
+					>
+						<div className="rn-update__sheet">
+							<div className="rn-update__head">
+								<span className="rn-update__coin">
+									<RosetteMark />
+								</span>
+								<p>
+									Major update
+									<small>On renown.tf</small>
+								</p>
+							</div>
+							<div className="rn-update__photo">
+								<Image
+									alt="Coal Town at night, the Mann Mining Company office and the bomb hatch behind the fence"
+									fill
+									sizes="(max-width: 980px) 90vw, 364px"
+									src="/art/season-0.jpg"
+								/>
+								<span className="rn-update__stamp">
+									Inside
+									<b>10 parts</b>
+								</span>
+								<span className="rn-update__name">Coal Town</span>
+							</div>
+							<h2 className="rn-update__title">
+								{UPDATE_PAGE.label}
+								<b>{UPDATE_PAGE.name}</b>
+							</h2>
+							<ul className="rn-chip-row">
+								<li>8 playlists</li>
+								<li>Up to 10 mercs</li>
+								<li>Contracts and medals</li>
+							</ul>
+							<p className="rn-update__line">
+								The robots are back, and this time it counts. See everything
+								the update brings, part by part.
+							</p>
+							<div className="rn-update__go">
+								See the update
+								<small>renown.tf/season-0</small>
+							</div>
+						</div>
+					</a>
 				</div>
-				<aside className="rn-hero__note">
-					<span>On every server</span>
-					<strong>Up to 10 mercs</strong>
-					<small>
-						Eight playlists on one schedule: Missions, Expeditions, Blitz,
-						Elite Ops, Raid, Escort, Invasion and Gauntlet.
-					</small>
-				</aside>
 			</section>
-			<div className="rn-scene-bar" />
 
 			<div className="rn-home">
 				<section aria-labelledby="start-here" className="rn-home__intro">
+					<p className="rn-eyebrow">New to Renown?</p>
 					<h2 className="rn-rule" id="start-here">
 						Start here
 					</h2>
 					<p>
-						New to Renown? Read <Link href="/docs">the overview</Link> first. It
-						covers what changes from normal Mann vs. Machine, what stays the
-						same, and where each part of the game is explained.
+						Read <Link href="/docs">the overview</Link> first. It covers what
+						changes from normal Mann vs. Machine, what stays the same, and
+						where each part of the game is explained.
 					</p>
 				</section>
 

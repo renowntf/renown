@@ -11,7 +11,9 @@
  *
  * Rules carried over from the main site:
  *   - Shadows are hard offsets. No blur glows, no glass, no backdrop blur.
- *   - Corners are 2px on plates, 10px on tab tops.
+ *   - No hard corners and no ruled lines: a label is softly rounded, a
+ *     control a little more, a surface the most (the --rn-r-* tokens), and
+ *     surfaces are told apart by their fill, never by a border.
  *   - TF2 Build never below 14px. Sentences are Verdana, sentence case.
  *   - No monospace anywhere, code included.
  *   - Dark only: renown.tf has no light mode, so neither do the docs.

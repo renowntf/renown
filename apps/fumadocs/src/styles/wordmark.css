@@ -1,9 +1,15 @@
-/* ---------- The wordmark (components/renown-logo.tsx) ---------- */
+/* ---------- The logo (components/renown-logo.tsx) ----------
+ * The same parts and sizes as the main site's top bar (apps/web
+ * styles/shell/top-bar.css and styles/logo-mark.css): the Rosette, the word,
+ * and the plate above the word. */
 
 .rn-logo {
+	--rn-logo-size: 42px;
+	--rn-logo-edge: 8px;
 	position: relative;
 	display: grid;
 	justify-items: start;
+	color: var(--rn-cream);
 	transform: rotate(-3deg);
 	transform-origin: 0 0;
 }
@@ -11,17 +17,18 @@
 .rn-logo__kicker {
 	position: relative;
 	z-index: 1;
-	padding: 4px 9px 1px;
-	margin: 0 0 -4px 5px;
+	padding: 3px 7px 1px;
+	/* Over the word, clear of the mark: the mark's width and its gap. */
+	margin: 0 0 -3px calc(var(--rn-logo-size) * 1.058 + 3px);
 	font-family: var(--rn-display);
-	font-size: 14px;
+	font-size: 11px;
 	line-height: 1;
 	color: #fff3e2;
 	text-decoration: none;
 	text-transform: uppercase;
 	white-space: nowrap;
 	background: var(--rn-red);
-	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+	box-shadow: var(--rn-drop-2-50);
 	transition: filter 120ms;
 }
 
@@ -29,26 +36,31 @@ a.rn-logo__kicker:hover {
 	filter: brightness(1.12);
 }
 
+.rn-logo__home {
+	display: flex;
+	align-items: baseline;
+	color: inherit;
+	text-decoration: none;
+	transition: transform 140ms;
+}
+
+a.rn-logo__home:hover {
+	transform: scale(1.03);
+	transform-origin: 0 50%;
+}
+
 .rn-logo__word {
 	font-family: var(--rn-display);
-	font-size: 40px;
+	font-size: var(--rn-logo-size);
 	line-height: 0.9;
-	color: var(--rn-cream);
-	text-decoration: none;
 	text-transform: uppercase;
 	white-space: nowrap;
 	paint-order: stroke fill;
-	-webkit-text-stroke: 7px #26170e;
+	-webkit-text-stroke: var(--rn-logo-edge) #26170e;
 	text-shadow:
 		0 2px 0 #26170e,
 		0 4px 0 #26170e,
 		0 7px 0 rgba(0, 0, 0, 0.45);
-	transition: transform 140ms;
-}
-
-a.rn-logo__word:hover {
-	transform: scale(1.03);
-	transform-origin: 0 50%;
 }
 
 .rn-logo__word b {
@@ -56,7 +68,56 @@ a.rn-logo__word:hover {
 	color: var(--rn-orange);
 }
 
-.rn-logo--sm .rn-logo__word {
-	font-size: 32px;
-	-webkit-text-stroke-width: 6px;
+/* The Rosette (components/rosette-mark.tsx). The mark stands left of the
+ * word, on the word's own baseline, and rises beside the plate. Its tips hang
+ * a hair under the line, as a round letter does. The gap is wide for a
+ * letter's: the mark reads as an R, and close to the word it would spell
+ * "RRENOWN". */
+.rn-rosette {
+	display: block;
+	flex: none;
+	/* The edge is drawn past the mark's own box. */
+	overflow: visible;
+}
+
+.rn-rosette__edge {
+	fill: #26170e;
+	stroke: #26170e;
+	stroke-width: 80;
+	stroke-linejoin: round;
+}
+
+.rn-logo__mark {
+	position: relative;
+	top: 0.04em;
+	width: 0.778em;
+	height: 1em;
+	margin: -0.4em 0.28em 0 0;
+	font-size: var(--rn-logo-size);
+	filter: drop-shadow(0 4px 0 #26170e) drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+}
+
+.rn-logo--sm {
+	--rn-logo-size: 32px;
+	--rn-logo-edge: 6px;
+}
+
+/* Smissmas: snow settled on the plate, which turns gold-edged with a green
+ * shadow (apps/web styles/smissmas/chrome.css). */
+html[data-season="winter"] .rn-logo__kicker {
+	box-shadow:
+		inset 0 0 0 2px var(--xm-gold),
+		0 3px 0 var(--xm-green-dark);
+}
+
+html[data-season="winter"] .rn-logo__kicker::before {
+	position: absolute;
+	top: -5px;
+	right: -3px;
+	left: -3px;
+	height: 9px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-cap) 0 0 / 100% 100% no-repeat;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
 }

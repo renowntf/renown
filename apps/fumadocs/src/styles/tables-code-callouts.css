@@ -1,12 +1,13 @@
-/* ---------- Tables: a tan header plate over timber rows ---------- */
+/* ---------- Tables: a tan header plate over timber rows. No ruled lines:
+ * the rows are told apart by their fill. ---------- */
 
 .prose :where(table) {
 	font-size: 13.5px;
 	line-height: 1.5;
 	border-collapse: separate;
 	border-spacing: 0;
-	border: 2px solid #0c0a09;
-	border-radius: 2px;
+	border: 0;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }
 
@@ -19,19 +20,35 @@
 	color: var(--rn-ink);
 	text-align: start;
 	text-transform: uppercase;
-	background: linear-gradient(#f1e8d0, var(--rn-tan));
+	background: var(--rn-fill-tan-flat);
 	border: 0;
+}
+
+.prose :where(thead th:first-child) {
+	border-start-start-radius: var(--rn-r-surface);
+}
+
+.prose :where(thead th:last-child) {
+	border-start-end-radius: var(--rn-r-surface);
+}
+
+.prose :where(tbody tr:last-child td:first-child) {
+	border-end-start-radius: var(--rn-r-surface);
+}
+
+.prose :where(tbody tr:last-child td:last-child) {
+	border-end-end-radius: var(--rn-r-surface);
 }
 
 .prose :where(tbody td) {
 	padding: 10px 14px;
 	vertical-align: top;
-	background: #2a231f;
-	border-color: var(--rn-line);
+	background: #2f2823;
+	border: 0;
 }
 
 .prose :where(tbody tr:nth-child(even) td) {
-	background: #322a25;
+	background: #39312b;
 }
 
 .prose :where(tbody td:first-child) {
@@ -41,9 +58,10 @@
 /* ---------- Code blocks: a deep timber panel, Verdana text ---------- */
 
 figure.shiki {
+	overflow: hidden;
 	background: var(--rn-stripes), #15110f;
-	border: 2px solid #0c0a09;
-	border-radius: 2px;
+	border: 0;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }
 
@@ -52,8 +70,8 @@ figure.shiki > div:first-child:not(:last-child) {
 	font-size: 15px;
 	color: var(--rn-tan);
 	text-transform: uppercase;
-	background: #1e1a17;
-	border-bottom: 2px solid #0c0a09;
+	background: #2a2420;
+	border-bottom: 0;
 }
 
 figure.shiki pre,
@@ -86,7 +104,7 @@ figure.shiki button {
 	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
 	border: 0;
 	border-inline-start: 8px solid var(--callout-color);
-	border-radius: 2px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-drop);
 }
 
@@ -115,6 +133,5 @@ figure.shiki button {
 
 .prose [style*="--callout-color"] :where(:not(pre) > code) {
 	color: var(--rn-ink);
-	background: rgba(42, 39, 37, 0.08);
-	border-color: rgba(42, 39, 37, 0.18);
+	background: rgba(42, 39, 37, 0.1);
 }

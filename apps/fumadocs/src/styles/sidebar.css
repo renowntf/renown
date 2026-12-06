@@ -2,18 +2,55 @@
  * Fumadocs: sidebar, page, TOC, search, and the MDX parts
  * ========================================================================== */
 
-/* ---------- Sidebar: the dark timber column ---------- */
-
-#nd-sidebar > div,
-#nd-sidebar-mobile {
-	background: var(--rn-stripes), #1b1715;
-	border-color: #0c0a09;
-	border-inline-end-width: 2px;
+/* ---------- Sidebar: a timber panel standing on the wall ----------
+ * As the main site's "Today" panel on the Play screen: a striped panel with
+ * soft corners and a hard drop, a little off the window's edge. No rule
+ * divides it from the page.
+ *
+ * Fumadocs' column is one <aside> as wide as the left margin plus the
+ * sidebar, with its three parts (title, list, foot) at its end. The panel is
+ * drawn behind the parts, so its stripes run through all three. */
+#nd-sidebar {
+	--rn-side-gap: 14px;
+	padding-block: var(--rn-side-gap);
+	isolation: isolate;
+	background: none;
+	border: 0;
 }
 
+#nd-sidebar::before {
+	position: absolute;
+	inset-block: var(--rn-side-gap);
+	inset-inline-end: 0;
+	z-index: -1;
+	width: calc(var(--fd-sidebar-width) - var(--rn-side-gap));
+	content: "";
+	background: var(--rn-stripes), var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+#nd-sidebar > div {
+	background: none;
+	border: 0;
+}
+
+/* The parts keep their own 16px inside the panel: the title and the foot
+ * are padded themselves, the list's padding is on its scrolling box. */
+#nd-sidebar > div:first-child,
+#nd-sidebar > div:last-child {
+	padding-inline-start: calc(16px + var(--rn-side-gap));
+}
+
+#nd-sidebar > div:nth-child(2) {
+	padding-inline-start: var(--rn-side-gap);
+}
+
+/* The drawer on a phone is the same panel, flush with the window. */
 #nd-sidebar-mobile {
-	border-inline-start: 3px solid #0c0a09;
-	box-shadow: none;
+	background: var(--rn-stripes), var(--rn-panel);
+	border: 0;
+	box-shadow: -6px 0 0 rgba(0, 0, 0, 0.35);
 }
 
 /* The section title at the top of the sidebar ("Field manual"). */
@@ -48,7 +85,7 @@
 	line-height: 1.15;
 	color: var(--rn-muted);
 	text-transform: uppercase;
-	border-radius: 2px;
+	border-radius: var(--rn-r-control);
 }
 
 #nd-sidebar a[data-active]:hover,
@@ -92,10 +129,49 @@
 
 #nd-subnav {
 	background: var(--rn-stripes), #1b1715;
-	border-bottom: 3px solid #0c0a09;
+	border-bottom: 0;
+	box-shadow:
+		0 2px 0 rgba(12, 10, 9, 0.6),
+		0 10px 24px rgba(0, 0, 0, 0.45);
 	backdrop-filter: none;
 }
 
 #nd-subnav button {
 	color: var(--rn-cream);
+}
+
+/* ---------- The gold ticket at the sidebar's foot (docs/layout.tsx) ----------
+ * The way to the major update page on renown.tf. Australium is the season's
+ * colour on the main site. */
+.rn-side-update {
+	display: grid;
+	gap: 3px;
+	width: 100%;
+	padding: 9px 14px 7px;
+	color: var(--rn-ink);
+	text-decoration: none;
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop-3-50);
+	transition: filter 90ms;
+}
+
+.rn-side-update:hover {
+	filter: brightness(1.08);
+}
+
+.rn-side-update small {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: #5b4310;
+	text-transform: uppercase;
+}
+
+.rn-side-update b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
 }
