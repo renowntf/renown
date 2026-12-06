@@ -8,7 +8,8 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { prefersReducedMotion } from "@/lib/reduced-motion";
-import { type Column, wantsFlat } from "./lineup-parts";
+import type { Column } from "./lineup-columns";
+import { wantsFlat } from "./lineup-parts";
 import { FEET_GAP } from "./lineup-room";
 import {
 	createLineupStage,

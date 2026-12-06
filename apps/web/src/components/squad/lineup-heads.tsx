@@ -34,7 +34,8 @@ import {
 	type TagBox,
 } from "./lineup-head-layout";
 import { isReady } from "./lineup-marks";
-import { type Column, columnKey, plateLook } from "./lineup-parts";
+import { type Column, columnKey } from "./lineup-columns";
+import { plateLook } from "./lineup-parts";
 import type { LineupPlace } from "./lineup-rows";
 import {
 	CLASS_HEIGHTS,

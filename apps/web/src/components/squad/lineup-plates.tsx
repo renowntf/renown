@@ -21,7 +21,8 @@ import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
 import type { CardLook, CosmeticItem } from "../cosmetics/types";
 import { HeldTitles } from "../portal/honors";
 import { CLASS_ICON_URLS, Glyph } from "../portal/shared";
-import { type Column, plateLook } from "./lineup-parts";
+import type { Column } from "./lineup-columns";
+import { plateLook } from "./lineup-parts";
 import type { LineupAction, LineupMerc, LineupOpenSlot } from "./lineup-types";
 
 import "../../styles/squad-plates.css";

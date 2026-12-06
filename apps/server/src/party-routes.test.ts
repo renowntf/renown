@@ -63,7 +63,7 @@ describe("Parties", () => {
 			clearedBefore: [],
 			displayName: "Example Merc 1",
 			image: AVATAR,
-			// No class picked or played yet: the lineup shows a silhouette.
+			// No class picked or played yet: the lineup names no class.
 			playerClass: null,
 			steamId: leader.steamId,
 		});

@@ -6,10 +6,10 @@
 // Each merc stands on a painted spot on the floor with a plate in front of
 // their feet (lineup-plates.tsx) that carries everything about them: avatar,
 // name, title, honours, class, ready or away, the numbers and the MVP
-// ribbon. A merc with no class yet stands as the real outline of a class
-// (class-shapes.ts), at full height. An open slot is a steel plate on the
-// floor, with a plus over it where you can invite (lineup-marks.tsx). On
-// the home lobby the name is not at the feet: it hangs over the merc's head
+// ribbon. A merc with no class yet stands as the model of the class the squad
+// lacks most (lineup-columns.ts), in full colour, with no class named. An
+// open slot is a steel plate on the floor, with a plus over it where you can
+// invite (lineup-marks.tsx). On the home lobby the name is not at the feet: it hangs over the merc's head
 // and moves with it (lineup-heads.tsx), unless the room is too low for that.
 //
 // The squad stands in one row. On the end screen a row too long for the
@@ -35,13 +35,9 @@ import { NO_COLUMNS, useLineupCanvas } from "./lineup-canvas";
 import { HeadTags } from "./lineup-heads";
 import { InviteTaps, ReadyMarks } from "./lineup-marks";
 import { standInRanks } from "./lineup-order";
-import {
-	ClassShape,
-	columnKey,
-	lineupColumns,
-	spotOf,
-	useWidth,
-} from "./lineup-parts";
+import { columnKey, lineupColumns } from "./lineup-columns";
+import { stageFigures } from "./lineup-figures";
+import { ClassShape, spotOf, useWidth } from "./lineup-parts";
 import { RankPlates } from "./lineup-plates";
 import { FEET_GAP, useLineupSizes } from "./lineup-room";
 import {
@@ -51,7 +47,6 @@ import {
 	placeInRanks,
 	rankScale,
 } from "./lineup-rows";
-import type { StageFigure } from "./lineup-stage";
 import { columnDepth } from "./lineup-stage-sizes";
 import type { LineupTaunt } from "./lineup-taunt";
 import {
@@ -178,33 +173,14 @@ export function SquadLineup({
 	}, [steamIdsKey]);
 	const loadoutsSettled = settledKey === steamIdsKey;
 
-	// What the stage stands up. It rebuilds only when a class, a place, the
-	// front merc or what someone wears changes, not on every poll. A merc
-	// with no class yet stands in the class of their outline (lineup-parts.ts
-	// lineupColumns), in full colour; only their tag and plate leave the
-	// class unnamed.
-	const figures: StageFigure[] = columns.flatMap((column, index) => {
-		const place = places[index];
-		if (column.kind !== "merc" || !place) {
-			return [];
-		}
-		const { key, steamId } = column.merc;
-		const forward = key === forwardKey;
-		const classId = column.classId ?? column.shape;
-		return [
-			{
-				classId,
-				column: index,
-				forward,
-				loadout: (steamId && loadouts.get(steamId)?.classes[classId]) || [],
-				nudge: place.nudge,
-				pose: celebrate && forward ? "proud" : "idle",
-				row: place.rank,
-				rowSize: place.size,
-				scale: hero && forward ? HERO_SCALE : 1,
-				spot: place.spot,
-			},
-		];
+	// What the stage stands up (lineup-figures.ts). It rebuilds only when a
+	// class, a place, the front merc or what someone wears changes, not on
+	// every poll.
+	const figures = stageFigures(columns, places, {
+		celebrate,
+		forwardKey,
+		heroScale: hero ? HERO_SCALE : 1,
+		loadouts,
 	});
 	const figuresKey = JSON.stringify(figures);
 

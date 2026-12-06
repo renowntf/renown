@@ -6,7 +6,7 @@
 
 import type { CSSProperties } from "react";
 
-import { type Column, columnKey } from "./lineup-parts";
+import { type Column, columnKey } from "./lineup-columns";
 import { rankScale } from "./lineup-rows";
 import { columnDepth } from "./lineup-stage-sizes";
 

@@ -148,7 +148,7 @@ export function makePartyReads(
 			const shownIds = party ? party.memberIds : [player.steamId];
 			const clears = yield* clearsFor(shownIds, entries, now);
 			const cleared = clearedOnly(clears);
-			// A read that fails shows plain silhouettes: it must not take the
+			// A read that fails names no classes: it must not take the
 			// party screen down.
 			const classes = yield* database
 				.run((db) => readPlayerClasses(db, shownIds))

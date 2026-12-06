@@ -26,7 +26,8 @@ export interface LineupMerc {
 	/** What a click on the merc's plate offers; none leaves it still. */
 	actions?: readonly LineupAction[];
 	avatarUrl?: string | null;
-	/** Any spelling of a TF2 class; null or unknown shows an outline. */
+	/** Any spelling of a TF2 class. Null or unknown names no class and
+	 * stands as the class the squad lacks most (lineup-columns.ts). */
 	classId: string | null;
 	displayName: string;
 	key: string;

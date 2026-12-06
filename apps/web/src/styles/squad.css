@@ -315,22 +315,19 @@
 	transform: scale(calc(1.06 * var(--sq-hero, 1)));
 }
 
+/* A merc with no WebGL, or whose model could not be drawn: a RED cut-out.
+ * While the model is on its way the place stays empty. A merc with no
+ * class yet stands as the class the squad lacks (lineup-columns.ts), so a
+ * merc never shows as a black shadow. */
 .sq-shape path {
 	vector-effect: non-scaling-stroke;
 	stroke-linejoin: round;
-}
-
-/* A merc with no WebGL, or whose model could not be drawn: a RED cut-out.
- * While the model is on its way the place stays empty. A merc with no
- * class yet stands in the class the squad lacks (lineup-parts.tsx), so
- * there is no black shadow of a merc. */
-.sq-shape.is-merc path {
 	stroke: rgba(255, 228, 196, 0.5);
 	stroke-width: 1.5px;
 }
 
-.sq:not([data-settled="true"]) .sq-shape.is-merc,
-.sq-fig[data-drawn="true"] .sq-shape.is-merc {
+.sq:not([data-settled="true"]) .sq-shape,
+.sq-fig[data-drawn="true"] .sq-shape {
 	opacity: 0;
 }
 

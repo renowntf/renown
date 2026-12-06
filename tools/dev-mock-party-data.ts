@@ -14,8 +14,9 @@ export const ME = {
  * EXAMPLE DATA: the class each example merc will play, for the squad
  * lineup (the proposed `playerClass`, see docs/lobby-and-queue.mdx). The
  * Example Soldier of the inviting party (MOCK_PARTY=invited) has none, so
- * the plain silhouette shows too. MOCK_CLASS=spy makes the signed-in
- * example merc another class (to see a taunt on each class's model).
+ * a merc with no class shows too. MOCK_CLASS=spy makes the signed-in
+ * example merc another class (to see a taunt on each class's model), and
+ * MOCK_CLASS= with nothing after it leaves them without one.
  */
 export const CLASSES: Readonly<Record<string, string>> = {
 	[EXAMPLE_MERC.steamId]: process.env.MOCK_CLASS ?? "soldier",

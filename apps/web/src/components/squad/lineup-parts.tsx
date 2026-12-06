@@ -1,9 +1,9 @@
 "use client";
 
-// The small parts of the squad lineup (squad-lineup.tsx): the places it
-// stands up, a class's traced outline, the colour of a merc's spot, and
-// where the flat outlines stand in for the models. An open slot has no
-// outline: it is a plate on the floor (squad.css .sq-spot.is-open).
+// The small parts of the squad lineup (squad-lineup.tsx): a class's traced
+// outline, the colour of a merc's spot, and where the flat outlines stand in
+// for the models. The places themselves are in lineup-columns.ts. An open
+// slot has no outline: it is a plate on the floor (squad.css .sq-spot.is-open).
 
 import type { TfClassId } from "@renown/game-data";
 import type { RefObject } from "react";
@@ -12,73 +12,9 @@ import { lookOf } from "../cosmetics/card-look";
 import type { usePlayerLooks } from "../cosmetics/player-looks";
 import type { CardLook, CosmeticItem } from "../cosmetics/types";
 import { hasWebGL, lowPowerDevice } from "../portal/merc-stage-kit";
-import { tfClassOf } from "../tf-class";
 import { CLASS_SHAPES, SHAPE_BOX } from "./class-shapes";
-import type { LineupMerc, LineupOpenSlot } from "./lineup-types";
-
-/** The class a merc with no class stands in: the classes the squad still
- * lacks, in the order an MvM team usually fills them. */
-const FILL_ORDER: readonly TfClassId[] = [
-	"soldier",
-	"medic",
-	"heavy",
-	"demoman",
-	"engineer",
-	"scout",
-	"pyro",
-	"sniper",
-	"spy",
-];
-
-export type Column =
-	| {
-			kind: "merc";
-			merc: LineupMerc;
-			/** The merc's class, or null when it is not known. */
-			classId: TfClassId | null;
-			/** The class it stands in: its own, or for a merc with no class
-			 * yet the one the squad lacks most (FILL_ORDER). Its model shows
-			 * in full colour; its outline only while the model cannot. */
-			shape: TfClassId;
-	  }
-	| { kind: "open"; slot: LineupOpenSlot };
-
-/**
- * The lineup's places in squad order: the mercs, each with the outline it
- * shows, then the open ones.
- */
-export function lineupColumns(
-	mercs: readonly LineupMerc[],
-	open: readonly LineupOpenSlot[],
-	max: number
-): readonly Column[] {
-	const people = mercs.slice(0, max);
-	const slots = open.slice(0, Math.max(0, max - people.length));
-	const present = new Set(
-		people.map((merc) => tfClassOf(merc.classId)).filter(Boolean)
-	);
-	const lacking = FILL_ORDER.filter((classId) => !present.has(classId));
-	const pool = lacking.length > 0 ? lacking : FILL_ORDER;
-	let next = 0;
-	const filler = () => {
-		const classId = pool[next % pool.length] as TfClassId;
-		next += 1;
-		return classId;
-	};
-	const list: Column[] = people.map((merc) => {
-		const classId = tfClassOf(merc.classId);
-		return {
-			classId,
-			kind: "merc",
-			merc,
-			shape: classId ?? filler(),
-		};
-	});
-	for (const slot of slots) {
-		list.push({ kind: "open", slot });
-	}
-	return list;
-}
+import type { Column } from "./lineup-columns";
+import type { LineupMerc } from "./lineup-types";
 
 /** True where the flat outlines should stand in for the models. */
 export function wantsFlat(): boolean {
@@ -102,7 +38,7 @@ export function ClassShape({ classId }: { classId: TfClassId }) {
 	return (
 		<svg
 			aria-hidden="true"
-			className="sq-shape is-merc"
+			className="sq-shape"
 			viewBox={`${x} ${y} ${width} ${height}`}
 		>
 			<defs>
@@ -151,10 +87,6 @@ export function spotOf(column: Column): string {
 		return merc.status.tone;
 	}
 	return merc.you ? "you" : "plain";
-}
-
-export function columnKey(column: Column): string {
-	return column.kind === "open" ? column.slot.key : column.merc.key;
 }
 
 /** The lineup's width in pixels, followed as the page resizes. */
