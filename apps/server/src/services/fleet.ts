@@ -104,10 +104,14 @@ function makeSimulatedProvider(
 		{ announcedAt: number | null; lastAskedAt: number; startedAt: number }
 	>();
 
-	/** Forgets servers nobody asked about for a while: they are gone. */
+	/**
+	 * Forgets servers nobody asked about for a while: they are gone. A clock
+	 * that went back (a test, a host time fix) forgets them too, or a server
+	 * last asked about "in the future" would stay booting until then.
+	 */
 	const sweep = (now: number) => {
 		for (const [playlistId, server] of servers) {
-			if (now - server.lastAskedAt > SIMULATED_IDLE_MS) {
+			if (!isFresh(server.lastAskedAt, now, SIMULATED_IDLE_MS)) {
 				servers.delete(playlistId);
 			}
 		}

@@ -184,6 +184,22 @@ describe("Queue and lobby", () => {
 		});
 	});
 
+	test("a clock set back forgets the simulated server it was starting", async () => {
+		testEnv.RENOWN_FLEET = "simulated";
+		const start = Date.now();
+		setSystemTime(new Date(start));
+		signIn(mercs[0]);
+		await queue("/api/renown/queue", { playlistId: "blitz" });
+		const left = await queue("/api/renown/queue/leave");
+		expect(playlist(left.data, "blitz")?.fleet).toBe("starting");
+
+		// The host clock is stepped back an hour. The server was last asked
+		// about "in the future": it is gone, not booting for another hour.
+		setSystemTime(new Date(start - 3_600_000));
+		const lobby = await queue();
+		expect(playlist(lobby.data, "blitz")?.fleet).toBe("idle");
+	});
+
 	test("leaving needs a JSON request, so no other site can send it", async () => {
 		seedServers(heartbeat({ players: 6 }));
 		signIn(mercs[0]);
