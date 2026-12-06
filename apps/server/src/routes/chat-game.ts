@@ -1,0 +1,151 @@
+import {
+	CHAT_NAME_MAX,
+	CHAT_TEXT_MAX,
+	chatName,
+	TF_CLASS_IDS,
+} from "@renown/game-data";
+import { Clock, Effect } from "effect";
+import type { Hono } from "hono";
+import { z } from "zod";
+
+import { chatGameLine, chatServerPlace, holdChatPoll } from "../chat/chat-game";
+import { CHAT_UNAVAILABLE, chatBadgeRules } from "../chat/chat-merc";
+import { postChatLine } from "../chat/chat-post";
+import { chatStartId } from "../chat/chat-store";
+import type { ApiError } from "../errors";
+import {
+	type AppEnv,
+	decode,
+	jsonBody,
+	orUnavailable,
+	refuse,
+	requireGameServer,
+	requireJson,
+	route,
+} from "../http";
+import { shortIdSchema, steamId64Schema } from "../schema-fields";
+import { Database } from "../services/database";
+import { chatLineIdSchema } from "./chat";
+import { NO_STORE } from "./game-server-shared";
+
+// The game servers' bridge to the global chat (game-data chat.ts). A merc
+// writes `!g hello` in game and the plugin posts the line here; each server
+// holds one request open for the lines written elsewhere (chat-game.ts).
+// Both need the sync token and a server id from the allow-list, like every
+// game server route. A line from a game takes the same checks as one from
+// the site (chat-post.ts): mutes and bans, the rate limit, the length and
+// the word filter.
+
+const NOT_CONFIGURED = "Chat endpoint is not configured";
+const UNKNOWN_SERVER = "Unknown chat server";
+
+const gameLineSchema = z
+	.object({
+		/** The class the merc is on, when they have picked one. */
+		classId: z.enum(TF_CLASS_IDS).nullable().optional(),
+		// Cleaned and cut to the chat's lengths before use.
+		name: z.string().max(CHAT_NAME_MAX * 4),
+		serverId: shortIdSchema,
+		steamId: steamId64Schema,
+		text: z.string().max(CHAT_TEXT_MAX * 4),
+	})
+	.strict();
+
+/** The server's id when it is on the allow-list, or a 403 answer. */
+function knownServer(
+	gameServers: { isKnown(serverId: string): boolean },
+	serverId: string | undefined
+): Effect.Effect<string, ApiError> {
+	return serverId && gameServers.isKnown(serverId)
+		? Effect.succeed(serverId)
+		: refuse(403, UNKNOWN_SERVER, NO_STORE);
+}
+
+export function registerChatGameRoutes(app: Hono<AppEnv>): void {
+	// A merc's `!g` line. The answer is the line as the server prints it, or
+	// why it was refused, for the plugin to tell the merc.
+	app.post(
+		"/api/renown/server-chat",
+		route(
+			Effect.fn("POST /api/renown/server-chat")(function* (c) {
+				const database = yield* Database;
+				// The token first: without it nothing of the body is looked at.
+				const gameServers = yield* requireGameServer(c, NOT_CONFIGURED);
+				yield* requireJson(c, "A chat line must be JSON");
+				const sent = yield* decode(
+					gameLineSchema,
+					yield* jsonBody(c),
+					400,
+					"Invalid chat line"
+				);
+				const serverId = yield* knownServer(gameServers, sent.serverId);
+				const context = yield* chatBadgeRules;
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const result = yield* database
+					.run(async (db) => {
+						const place = await chatServerPlace(db, serverId);
+						return await postChatLine(
+							db,
+							{
+								address: null,
+								author: {
+									avatar: null,
+									name: chatName(sent.name),
+									steamId: sent.steamId,
+								},
+								role: null,
+								source: {
+									...place,
+									classId: sent.classId ?? null,
+									kind: "server",
+									serverId,
+								},
+							},
+							{ text: sent.text },
+							context,
+							now
+						);
+					})
+					.pipe(orUnavailable(CHAT_UNAVAILABLE));
+				if ("line" in result) {
+					return c.json({ line: chatGameLine(result.line) }, 201, NO_STORE);
+				}
+				return c.json(result.refusal, result.status, NO_STORE);
+			})
+		)
+	);
+
+	// The lines written since `after`, anywhere but on this server. Without
+	// `after` (a server that just started) it answers the newest id only, so
+	// old lines are not replayed into a game.
+	app.get(
+		"/api/renown/server-chat/poll",
+		route(
+			Effect.fn("GET /api/renown/server-chat/poll")(function* (c) {
+				const database = yield* Database;
+				const serverId = yield* knownServer(
+					yield* requireGameServer(c, NOT_CONFIGURED),
+					c.req.query("serverId")
+				);
+				const after = c.req.query("after") ?? "";
+				if (after === "") {
+					const now = yield* Clock.currentTimeMillis;
+					const last = yield* database
+						.run((db) => chatStartId(db, now))
+						.pipe(orUnavailable(CHAT_UNAVAILABLE));
+					return c.json({ last, lines: [] }, 200, NO_STORE);
+				}
+				const from = yield* decode(
+					chatLineIdSchema,
+					after,
+					400,
+					"Unknown chat line"
+				);
+				const page = yield* database
+					.run((db) => holdChatPoll(db, serverId, from, c.req.raw.signal))
+					.pipe(orUnavailable(CHAT_UNAVAILABLE));
+				return c.json(page, 200, NO_STORE);
+			})
+		)
+	);
+}

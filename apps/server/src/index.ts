@@ -25,6 +25,9 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
 import { ensureAchievementIndexes } from "./achievement-store";
+import { ensureChatModerationIndexes } from "./chat/chat-moderation-store";
+import { ensureChatIndexes } from "./chat/chat-store";
+import { closeAllStreams } from "./events/streams";
 import { ensureClassClearIndexes } from "./class-clear-store";
 import { ensureCollectorIndexes } from "./collector-store";
 import { ensureCommunityGoalIndexes } from "./community-goals-store";
@@ -77,6 +80,11 @@ import {
 	registerSiteRatingRoutes,
 } from "./routes/site-ratings";
 import { registerAdminRoutes } from "./routes/admin";
+import { registerChatRoutes } from "./routes/chat";
+import { registerChatGameRoutes } from "./routes/chat-game";
+import { registerChatModerationRoutes } from "./routes/chat-moderation";
+import { registerEventRoutes } from "./routes/events";
+import { registerLiveCountRoutes } from "./routes/live-counts";
 import { registerFleetCapRoutes } from "./routes/fleet-cap";
 import { registerEnlistmentRoutes } from "./routes/enlistment";
 import { registerGameServerRoutes } from "./routes/game-server";
@@ -195,6 +203,9 @@ const BODY_LIMITS = [
 	["/api/renown/admin/announcements", 8192, "Announcement is too large"],
 	["/api/renown/admin/announcements/*", 8192, "Announcement is too large"],
 	["/api/renown/surges/*", 1024, "Surge request is too large"],
+	["/api/renown/chat", 4096, "Chat line is too large"],
+	["/api/renown/chat/*", 4096, "Chat request is too large"],
+	["/api/renown/server-chat", 4096, "Chat line is too large"],
 	["/api/renown/admin/surges/*", 8192, "Surge settings are too large"],
 	["/ai", 200_000, "AI request is too large"],
 ] as const;
@@ -246,6 +257,11 @@ registerCosmeticsRoutes(app);
 registerHeadRoutes(app);
 registerSurgeRoutes(app);
 registerShortHandedRoutes(app);
+registerEventRoutes(app);
+registerLiveCountRoutes(app);
+registerChatRoutes(app);
+registerChatModerationRoutes(app);
+registerChatGameRoutes(app);
 registerPublicReadRoutes(app);
 
 const nativeAppUrl = "renown://";
@@ -349,6 +365,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(ensureAnnouncementIndexes);
 	runtime.runFork(ensureSurgeIndexes);
 	runtime.runFork(ensureRunPickIndexes);
+	runtime.runFork(ensureChatIndexes);
+	runtime.runFork(ensureChatModerationIndexes);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),
@@ -358,6 +376,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// deploy no longer waits for a kill, and no write is cut off half way.
 	const shutdown = () => {
 		const stop = () => runtime.dispose().finally(() => process.exit(0));
+		// Open event streams never finish on their own: end them first.
+		closeAllStreams();
 		server.close(stop);
 		// A request that hangs must not hold the deploy: stop anyway.
 		setTimeout(stop, SHUTDOWN_GRACE_MS).unref();

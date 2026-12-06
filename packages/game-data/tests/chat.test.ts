@@ -160,6 +160,8 @@ describe("Live counts", () => {
 				{ openSlots: 2, playlistId: "missions", queued: 3, servers: 2 },
 				{ openSlots: 0, playlistId: "expeditions", queued: 1, servers: 0 },
 			],
+			// One of the four waits on both playlists.
+			queued: 3,
 			servers: [
 				{
 					label: "Example A",
@@ -179,7 +181,7 @@ describe("Live counts", () => {
 				},
 			],
 		});
-		expect(counts.queued).toBe(4);
+		expect(counts.queued).toBe(3);
 		expect(counts.playing).toBe(10);
 		expect(counts.servers[0]?.serverId).toBe("b");
 		expect(counts.playlists[0]).toEqual({

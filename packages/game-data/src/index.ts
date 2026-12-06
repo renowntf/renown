@@ -15,6 +15,7 @@ export * from "./casual-badges";
 export * from "./casual-levels";
 export * from "./chat";
 export * from "./chat-emotes";
+export * from "./chat-moderation";
 export * from "./chat-parse";
 export * from "./chat-system";
 export * from "./class-clears";

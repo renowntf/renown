@@ -1,5 +1,4 @@
 import {
-	EVENT_HEARTBEAT_MS,
 	EVENT_READY,
 	EVENT_RESET,
 	parseEventTopics,
@@ -11,7 +10,7 @@ import { streamSSE } from "hono/streaming";
 
 import { type BusEvent, eventBus } from "../events";
 import { resolveTopics } from "../events/access";
-import { admitStream } from "../events/streams";
+import { admitStream, streamTuning } from "../events/streams";
 import { type AppEnv, orUnavailable, refuse, route } from "../http";
 import { clientIp } from "../lib/client-ip";
 import { Auth } from "../services/auth";
@@ -21,9 +20,12 @@ import { findSteamIdForUser } from "../store";
 // The live event stream (game-data events.ts): one Server-Sent Events
 // stream per tab, for the topics it asks for. A reconnect resumes with
 // Last-Event-ID (or `lastEventId=` when the tab opens a new stream for new
-// topics); a comment every 25 s keeps proxies from closing it.
+// topics); a comment every 25 s keeps proxies from closing it. A stream
+// ends when the tab goes, when a write to it fails, or when the same tab
+// opens a new one; its bus listener and its place in the limits go with it.
 
 const TAB = /^[A-Za-z0-9_-]{1,64}$/;
+const KEEPALIVE = ": keepalive\n\n";
 
 function lastIdOf(
 	header: string | undefined,
@@ -31,6 +33,16 @@ function lastIdOf(
 ): number | null {
 	const value = Number(header ?? query ?? "");
 	return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/** A message of the stream itself (`stream.ready`), not of a topic. */
+function ownMessage(type: string, data: unknown): string {
+	return JSON.stringify({
+		data,
+		id: "",
+		topic: "",
+		type,
+	} satisfies RenownStreamEvent);
 }
 
 export function registerEventRoutes(app: Hono<AppEnv>): void {
@@ -53,10 +65,12 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 				if (!(resolved instanceof Map)) {
 					return yield* refuse(resolved.status, resolved.error);
 				}
-				const owner = session ? session.user.id : `guest:${clientIp(c)}`;
+				const address = clientIp(c);
+				const owner = session ? session.user.id : `guest:${address}`;
 				const tab = c.req.query("tab");
 				let close = () => {};
 				const release = admitStream({
+					address,
 					close: () => close(),
 					owner,
 					tab: tab && TAB.test(tab) ? `${owner}|${tab}` : null,
@@ -77,8 +91,15 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 						close = resolve;
 						stream.onAbort(resolve);
 					});
-					// Events are written one after another, in order.
+					// Events are written one after another, in order. A write that
+					// fails means the reader is gone: the stream ends.
 					let writing = Promise.resolve();
+					const write = (job: () => Promise<unknown>) => {
+						writing = writing.then(job).then(
+							() => undefined,
+							() => close()
+						);
+					};
 					const send = (event: BusEvent) => {
 						const message: RenownStreamEvent = {
 							data: event.data,
@@ -86,44 +107,36 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 							topic: resolved.get(event.topic) ?? event.topic,
 							type: event.type,
 						};
-						writing = writing.then(() =>
+						write(() =>
 							stream.writeSSE({ data: JSON.stringify(message), id: message.id })
 						);
 					};
-					await stream.writeSSE({
-						data: JSON.stringify({
-							data: { lastId: String(eventBus().lastId), topics },
-							id: "",
-							topic: "",
-							type: EVENT_READY,
-						}),
-						retry: 3000,
-					});
-					const subscription = eventBus().subscribe(
-						[...resolved.keys()],
-						send,
-						{ afterId }
+					let subscription: { unsubscribe(): void } | null = null;
+					const heartbeat = setInterval(
+						() => write(() => stream.write(KEEPALIVE)),
+						streamTuning.heartbeatMs
 					);
-					if (!subscription.resumed) {
-						await stream.writeSSE({
-							data: JSON.stringify({
-								data: null,
-								id: "",
-								topic: "",
-								type: EVENT_RESET,
-							}),
-						});
-					}
-					const heartbeat = setInterval(() => {
-						writing = writing.then(() =>
-							stream.write(": keepalive\n\n").then(() => undefined)
-						);
-					}, EVENT_HEARTBEAT_MS);
 					try {
+						await stream.writeSSE({
+							data: ownMessage(EVENT_READY, {
+								lastId: String(eventBus().lastId),
+								topics,
+							}),
+							retry: 3000,
+						});
+						const opened = eventBus().subscribe([...resolved.keys()], send, {
+							afterId,
+						});
+						subscription = opened;
+						if (!opened.resumed) {
+							write(() =>
+								stream.writeSSE({ data: ownMessage(EVENT_RESET, null) })
+							);
+						}
 						await finished;
 					} finally {
 						clearInterval(heartbeat);
-						subscription.unsubscribe();
+						subscription?.unsubscribe();
 						release();
 					}
 				});

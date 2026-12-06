@@ -1,0 +1,136 @@
+/* Chat moderation on the admin page (components/admin/admin-chat.tsx). The
+ * buttons and the mute form are the chat's own (chat.css). */
+
+.admin-chat h3 {
+	margin: 22px 0 10px;
+	font-family: var(--rn-label);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.admin-chat__list {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.admin-chat__row,
+.admin-chat__sheet {
+	padding: 12px 14px 10px;
+	background: rgba(0, 0, 0, 0.28);
+	border-radius: var(--rn-r-control);
+}
+
+.admin-chat__sheet {
+	margin-top: 14px;
+	box-shadow: inset 4px 0 0 var(--rn-red);
+}
+
+/* What a merc wrote, as text: line breaks kept, long words wrapped. */
+.admin-chat__text {
+	margin: 0 0 6px;
+	font-family: var(--rn-text);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--rn-cream);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	user-select: text;
+}
+
+.admin-chat__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.1;
+	color: var(--rn-muted);
+	user-select: text;
+}
+
+.admin-chat__meta b {
+	font-weight: 400;
+	color: var(--rn-cream);
+}
+
+.admin-chat__note,
+.admin-chat__empty,
+.admin-chat__message {
+	margin: 6px 0 0;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-muted);
+	overflow-wrap: anywhere;
+}
+
+.admin-chat__message {
+	color: var(--rn-gold);
+}
+
+.admin-chat__log {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 14px;
+	padding: 6px 2px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+	border-bottom: 1px solid var(--rn-line);
+}
+
+.admin-chat__log b {
+	font-weight: 400;
+	color: var(--rn-cream);
+}
+
+.admin-chat__log .admin-chat__text {
+	flex-basis: 100%;
+	margin: 2px 0 0;
+	font-size: 13px;
+	color: var(--rn-tan);
+}
+
+/* The admin page lays its one big form out as a grid; these small forms
+ * keep their own shape. */
+.rn-admin .admin-chat form {
+	gap: 8px;
+	max-width: none;
+	margin: 6px 0 4px;
+}
+
+.rn-admin .admin-chat form.admin-chat__find {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	align-items: flex-end;
+	margin-top: 18px;
+}
+
+.admin-chat__find label {
+	flex: 1 1 240px;
+	max-width: 340px;
+}
+
+.rn-admin .admin-chat input[type="text"] {
+	width: 100%;
+	min-height: 38px;
+	padding: 8px 10px 6px;
+	font-family: var(--rn-text);
+	font-size: 16px;
+	color: var(--rn-ink);
+	text-transform: none;
+	background: var(--rn-paper);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}

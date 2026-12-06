@@ -1,0 +1,175 @@
+// What the chat panel works out from the API's answers, with no React in
+// it: the list of lines as events change it, who may write, the words of the
+// live counts and the times. chat-view.test.ts checks each.
+
+import {
+	type ChatLine,
+	type ChatMe,
+	type ChatMute,
+	type ChatToken,
+	chatMuteActive,
+	chatTokens,
+	isChatEmote,
+	type LiveCounts,
+} from "@renown/game-data";
+
+/** Lines kept on the page; the oldest go first. */
+export const CHAT_LINES_KEPT = 1000;
+/** Two lines of one merc this close together share one name row. */
+const RUN_MS = 5 * 60_000;
+
+/**
+ * The list with some lines added: each id once (the newer copy wins),
+ * oldest first, at most `CHAT_LINES_KEPT`. Ids sort by time.
+ */
+export function mergeChatLines(
+	current: readonly ChatLine[],
+	incoming: readonly ChatLine[]
+): ChatLine[] {
+	if (incoming.length === 0) {
+		return [...current];
+	}
+	const byId = new Map(current.map((line) => [line.id, line]));
+	for (const line of incoming) {
+		byId.set(line.id, line);
+	}
+	return [...byId.values()]
+		.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+		.slice(-CHAT_LINES_KEPT);
+}
+
+/** The list without a removed line. The same list when it was not there. */
+export function withoutChatLine(
+	current: readonly ChatLine[],
+	id: string
+): readonly ChatLine[] {
+	return current.some((line) => line.id === id)
+		? current.filter((line) => line.id !== id)
+		: current;
+}
+
+/** A line cut into text, emotes and mentions, for drawing each as it is. */
+export function chatLineParts(text: string): ChatToken[] {
+	return chatTokens(text, isChatEmote);
+}
+
+/** True when the line continues the one before: same merc, same source, soon after. */
+export function continuesRun(
+	before: ChatLine | undefined,
+	line: ChatLine
+): boolean {
+	return (
+		before !== undefined &&
+		before.kind === "player" &&
+		line.kind === "player" &&
+		line.replyTo === null &&
+		before.author?.steamId === line.author?.steamId &&
+		JSON.stringify(before.source) === JSON.stringify(line.source) &&
+		Date.parse(line.at) - Date.parse(before.at) < RUN_MS
+	);
+}
+
+/** "14:05" for a line of today, "3 Dec 14:05" for an older one. */
+export function chatClock(iso: string, now: number): string {
+	const at = new Date(iso);
+	if (Number.isNaN(at.getTime())) {
+		return "";
+	}
+	const time = at.toLocaleTimeString(undefined, {
+		hour: "2-digit",
+		minute: "2-digit",
+	});
+	return at.toDateString() === new Date(now).toDateString()
+		? time
+		: `${at.toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${time}`;
+}
+
+export type ComposerState =
+	/** Still loading, or the chat could not be read. */
+	| { kind: "off" }
+	| { kind: "guest" }
+	| { kind: "no-steam" }
+	| { kind: "muted"; mute: ChatMute }
+	| { kind: "ready" };
+
+/** What the composer shows for this reader now. */
+export function composerState(
+	me: ChatMe | null,
+	ready: boolean,
+	now: number
+): ComposerState {
+	if (!ready) {
+		return { kind: "off" };
+	}
+	if (!me) {
+		return { kind: "guest" };
+	}
+	if (!me.canPost) {
+		return { kind: "no-steam" };
+	}
+	return me.mute && chatMuteActive(me.mute, now)
+		? { kind: "muted", mute: me.mute }
+		: { kind: "ready" };
+}
+
+/** Whole seconds until `until` (ms), never below 0. */
+export function secondsLeft(until: number, now: number): number {
+	return Math.max(0, Math.ceil((until - now) / 1000));
+}
+
+export interface LiveCountChip {
+	id: "queued" | "playing" | "inChat";
+	label: string;
+	title: string;
+	value: number;
+}
+
+/** The three numbers of the live counts strip, in order. */
+export function liveCountChips(counts: LiveCounts): LiveCountChip[] {
+	const servers = counts.servers.length;
+	return [
+		{
+			id: "queued",
+			label: "queuing",
+			title: `${counts.queued} ${counts.queued === 1 ? "merc waits" : "mercs wait"} in the queue`,
+			value: counts.queued,
+		},
+		{
+			id: "playing",
+			label: "playing",
+			title: `${counts.playing} ${counts.playing === 1 ? "merc plays" : "mercs play"} on ${servers} live ${servers === 1 ? "server" : "servers"}`,
+			value: counts.playing,
+		},
+		{
+			id: "inChat",
+			label: "in chat",
+			title: `${counts.inChat} ${counts.inChat === 1 ? "merc has" : "mercs have"} the chat open`,
+			value: counts.inChat,
+		},
+	];
+}
+
+/** A picture address the page may load: https only. */
+export function safeAvatar(url: string | null | undefined): string | null {
+	return typeof url === "string" && url.startsWith("https://") ? url : null;
+}
+
+/** A system line's link when it is a page of this site, else null. */
+export function siteLink(link: string | null | undefined): string | null {
+	return typeof link === "string" &&
+		link.startsWith("/") &&
+		!link.startsWith("//") &&
+		!link.includes("\\")
+		? link
+		: null;
+}
+
+/** True when the line names this merc or answers one of their lines. */
+export function namesMerc(line: ChatLine, steamId: string | null): boolean {
+	return steamId !== null && line.mentions.includes(steamId);
+}
+
+/** The first letter of a name, for a merc with no picture. */
+export function nameInitial(name: string): string {
+	return (Array.from(name.trim())[0] ?? "?").toUpperCase();
+}

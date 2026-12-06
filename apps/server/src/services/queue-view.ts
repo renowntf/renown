@@ -8,6 +8,7 @@ import { teamSize } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
 import type { StoredServerHeartbeat } from "../domain";
+import { noteLobby } from "../live-counts";
 import {
 	crewRejoin,
 	hasHeldSlot,
@@ -120,15 +121,23 @@ export const viewQueue = (
 		const claimed = new Set<string>();
 		const plans = new Map<PlaylistId, PlannedPlaylist>();
 		const lobby: LobbyState["playlists"][number][] = [];
+		// The mercs who wait, each once however many playlists they wait on.
+		const waitingIds = new Set<string>();
 		for (const round of rounds) {
 			const { playlistId } = round;
 			if (!round.seats) {
 				lobby.push(lobbyPlaylist(playlistId, round.plan, round.seen, false));
+				for (const ticket of round.plan.waiting) {
+					waitingIds.add(ticket._id);
+				}
 				continue;
 			}
 			const unseated = round.plan.unseated.filter(
 				(ticket) => !seatedIds.has(ticket._id)
 			);
+			for (const ticket of unseated) {
+				waitingIds.add(ticket._id);
+			}
 			const plan = { ...round.plan, unseated };
 			// A server is asked for only when a player is left over who waited
 			// long enough and has starts left.
@@ -166,11 +175,14 @@ export const viewQueue = (
 			plans.set(playlistId, { fleet: status, plan });
 			lobby.push(lobbyPlaylist(playlistId, plan, status, true));
 		}
+		const state: LobbyState = {
+			generatedAt: new Date(now).toISOString(),
+			playlists: lobby,
+		};
+		// The live counts follow every lobby worked out (live-counts.ts).
+		noteLobby(state, waitingIds.size, now);
 		return {
-			lobby: {
-				generatedAt: new Date(now).toISOString(),
-				playlists: lobby,
-			} satisfies LobbyState,
+			lobby: state,
 			plans,
 			/** The server that holds a slot for a player's crew, if one does. */
 			rejoinOf: (steamId: string | undefined): PartyRejoin | null => {

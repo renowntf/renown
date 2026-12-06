@@ -209,6 +209,8 @@ void RunRenownTests()
     RunRenownHeadTests();
     // Defined in adverts.inc.
     RunRenownTestSuite("chat adverts", RenownTest_Adverts);
+    // Defined in global_chat_tests.inc.
+    RunRenownTestSuite("global chat", RenownTest_GlobalChat);
     // Defined in cosmetics.inc.
     RunRenownTestSuite("chat cosmetics", RenownTest_Cosmetics);
     // Defined in weapon_looks_tests.inc: sheens, Australium and their parity.

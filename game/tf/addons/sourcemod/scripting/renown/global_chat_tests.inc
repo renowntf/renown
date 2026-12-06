@@ -1,0 +1,104 @@
+#if defined _RENOWN_GLOBAL_CHAT_TESTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_GLOBAL_CHAT_TESTS_INCLUDED
+
+// Global chat: unit tests of its rules (test build only, run from
+// tests.inc). Included from global_chat.inc. Example text only.
+
+#if defined RENOWN_TESTS
+#include <testing>
+
+public void RenownTest_GlobalChat()
+{
+    // A line id is 17 digits and nothing else reaches a request.
+    AssertTrue("a line id", IsRenownGlobalChatId("17964641257770000"));
+    AssertFalse("an empty id", IsRenownGlobalChatId(""));
+    AssertFalse("a short id", IsRenownGlobalChatId("1796464125777000"));
+    AssertFalse("a long id", IsRenownGlobalChatId("179646412577700001"));
+    AssertFalse("a query in the id", IsRenownGlobalChatId("1796464125777&x=1"));
+    AssertFalse("letters in the id", IsRenownGlobalChatId("1796464125777000a"));
+
+    // Text is printed as plain text: no color bytes, no quotes of a command.
+    char text[64];
+    strcopy(text, sizeof(text), "  \x07FF0000red \x01alert\x08  ");
+    AssertTrue("text is left", CleanRenownGlobalChatText(text));
+    AssertStrEq("control bytes become spaces", text, "FF0000red  alert");
+    strcopy(text, sizeof(text), "\"gg all\"");
+    AssertTrue("a quoted argument", CleanRenownGlobalChatText(text));
+    AssertStrEq("quotes of a console command are dropped", text, "gg all");
+    strcopy(text, sizeof(text), " \x01\x03 \t ");
+    AssertFalse("only control bytes and spaces", CleanRenownGlobalChatText(text));
+    strcopy(text, sizeof(text), "");
+    AssertFalse("nothing typed", CleanRenownGlobalChatText(text));
+    strcopy(text, sizeof(text), "100% {gold}free %s");
+    AssertTrue("percent and braces", CleanRenownGlobalChatText(text));
+    AssertStrEq("percent signs and braces stay text", text, "100% {gold}free %s");
+
+    // A long line is cut into pieces at a space, never inside a character.
+    AssertEq("a short text is one piece", RenownGlobalChatPieceEnd("hello there", 0, 40), 11);
+    AssertEq("cut at the last space of the second half", RenownGlobalChatPieceEnd("aaaa bbbb cccc dddd", 0, 12), 9);
+    AssertEq("the next piece starts where the last ended", RenownGlobalChatPieceEnd("aaaa bbbb cccc dddd", 10, 12), 19);
+    AssertEq("no space: cut at the limit", RenownGlobalChatPieceEnd("abcdefghijklmnopqrstuvwxyz", 0, 10), 10);
+    // "é" is two bytes (C3 A9): a cut never lands between them.
+    AssertEq("a two-byte character stays whole", RenownGlobalChatPieceEnd("abc\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9", 0, 6), 5);
+    // "€" is three bytes (E2 82 AC).
+    AssertEq("a three-byte character stays whole", RenownGlobalChatPieceEnd("ab\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC", 0, 6), 5);
+    AssertEq("a start past the end", RenownGlobalChatPieceEnd("abc", 9, 10), 3);
+    AssertEq("a limit below one character still moves on", RenownGlobalChatPieceEnd("abcdefgh", 0, 0), 4);
+
+    // Every piece of a long text ends later than it starts, so the print
+    // loop always finishes.
+    char longText[RENOWN_GLOBAL_CHAT_TEXT];
+    for (int index = 0; index < sizeof(longText) - 1; index++)
+    {
+        longText[index] = index % 7 == 6 ? ' ' : 'a';
+    }
+    longText[sizeof(longText) - 1] = '\0';
+    int start = 0, pieces = 0, length = strlen(longText);
+    bool moved = true;
+    while (start < length && moved)
+    {
+        int end = RenownGlobalChatPieceEnd(longText, start, 180);
+        moved = end > start && end - start <= 180;
+        start = end;
+        while (start < length && longText[start] == ' ')
+        {
+            start++;
+        }
+        pieces++;
+    }
+    AssertTrue("every piece moves on and fits", moved);
+    AssertEq("the longest line is printed in six pieces", pieces, 6);
+
+    // A name is cut to whole characters.
+    char name[32];
+    CopyRenownGlobalChatName("Example Saxton", name, sizeof(name), 64);
+    AssertStrEq("a name that fits", name, "Example Saxton");
+    CopyRenownGlobalChatName("abc\xC3\xA9\xC3\xA9", name, sizeof(name), 4);
+    AssertStrEq("a long name is cut before a split character", name, "abc");
+    CopyRenownGlobalChatName("Example Saxton", name, 8, 64);
+    AssertStrEq("a small buffer is never overrun", name, "Example");
+
+    // A failed poll is tried again later and later, up to a minute.
+    AssertTrue("first retry after 5 s", RenownGlobalChatRetryDelay(1) == 5.0);
+    AssertTrue("second retry after 10 s", RenownGlobalChatRetryDelay(2) == 10.0);
+    AssertTrue("third retry after 20 s", RenownGlobalChatRetryDelay(3) == 20.0);
+    AssertTrue("fourth retry after 40 s", RenownGlobalChatRetryDelay(4) == 40.0);
+    AssertTrue("capped at a minute", RenownGlobalChatRetryDelay(5) == 60.0);
+    AssertTrue("still a minute much later", RenownGlobalChatRetryDelay(500) == 60.0);
+    AssertTrue("zero failures waits the least", RenownGlobalChatRetryDelay(0) == 5.0);
+
+    // Lines are asked for only when somebody can read them.
+    AssertTrue("a human is here", ShouldRenownGlobalChatPoll(true, 1, false));
+    AssertFalse("nobody connected", ShouldRenownGlobalChatPoll(true, 0, false));
+    AssertFalse("a request is out", ShouldRenownGlobalChatPoll(true, 3, true));
+    AssertFalse("renown_global_chat 0", ShouldRenownGlobalChatPoll(false, 3, false));
+
+    // One line at a time per merc, with a short gap.
+    AssertTrue("the first line", CanRenownGlobalChatSend(false, 10.0, 0.0));
+    AssertFalse("the last line is not answered yet", CanRenownGlobalChatSend(true, 10.0, 0.0));
+    AssertFalse("inside the gap", CanRenownGlobalChatSend(false, 10.0, 10.5));
+    AssertTrue("after the gap", CanRenownGlobalChatSend(false, 11.0, 10.5));
+}
+#endif

@@ -185,6 +185,26 @@ tentpole runs (`loud` true) the line is also posted once at map start. A
 the calendar's evergreen copy, "Host your own TF2 server" with
 `alchemy.titan.tf`.
 
+## Global chat
+
+`renown/global_chat.inc` joins the server to the one chat renown.tf and every
+Renown server share. A merc types `!g hello` (or `/g hello`, which keeps the
+command itself out of the local chat); the server posts the line to the API
+with its sync token, and the API decides: mutes and bans, the rate limit, the
+length and the word filter all live there. A refused merc is told the API's
+own reason. Lines written elsewhere arrive over one request the server holds
+open (`GET .../server-chat/poll`), and are printed as
+`[Global] Name (Web): text`.
+
+| Convar or command | Default | Meaning |
+| --- | --- | --- |
+| `!g <message>`, `!global <message>` | | Write in the global chat. |
+| `renown_global_chat` | `1` | Global chat on this server (1/0). |
+
+It needs REST in Pawn, `renown_sync_url`, `renown_sync_token` and
+`renown_server_id`. Nothing is asked while no human is connected. See
+`apps/fumadocs/content/docs/global-chat.mdx`.
+
 ## Cosmetics in chat
 
 `renown/cosmetics.inc` shows a merc's equipped Renown title and name paint in

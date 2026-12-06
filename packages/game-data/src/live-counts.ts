@@ -8,6 +8,9 @@
 
 import { isRecord } from "./lib/numbers";
 
+/** The event the topic `live-counts` carries: the new `LiveCounts`. */
+export const LIVE_COUNTS_EVENT = "live-counts.changed";
+
 /** The most servers the counts list, busiest first. */
 export const LIVE_SERVERS_MAX = 20;
 
@@ -37,6 +40,10 @@ export interface LiveCounts {
 	inChat: number;
 	playing: number;
 	playlists: LivePlaylistCount[];
+	/**
+	 * Mercs waiting in the queue, each counted once: a merc who waits on two
+	 * playlists is in both playlists' numbers and once in this one.
+	 */
 	queued: number;
 	servers: LiveServerCount[];
 }
@@ -57,6 +64,8 @@ export function buildLiveCounts(input: {
 	at: Date;
 	inChat: number;
 	lobby: readonly LiveLobbyPlaylist[];
+	/** Mercs waiting on any playlist, each counted once. */
+	queued: number;
 	servers: readonly LiveServerCount[];
 }): LiveCounts {
 	const servers = [...input.servers]
@@ -87,7 +96,7 @@ export function buildLiveCounts(input: {
 		inChat: whole(input.inChat),
 		playing: servers.reduce((sum, server) => sum + server.players, 0),
 		playlists,
-		queued: playlists.reduce((sum, entry) => sum + entry.queued, 0),
+		queued: whole(input.queued),
 		servers: servers.slice(0, LIVE_SERVERS_MAX),
 	};
 }

@@ -1,10 +1,13 @@
-import { EVENT_STREAM_LIMITS } from "@renown/game-data";
+import { EVENT_HEARTBEAT_MS, EVENT_STREAM_LIMITS } from "@renown/game-data";
 
 // The open streams and their limits: one per browser tab (a new stream from
 // the same tab closes the old one), `perUser` per signed-in merc or guest
-// address, `total` in all. Over a limit, a stream is refused with 429.
+// address, `perAddress` per network address whoever is signed in there, and
+// `total` in all. Over a limit, a stream is refused with 429.
 
 export interface OpenStream {
+	/** The network address it came from, as the edge proxy reports it. */
+	address: string;
 	close(): void;
 	/** The merc's user id, or `guest:<address>`. */
 	owner: string;
@@ -12,7 +15,11 @@ export interface OpenStream {
 	tab: string | null;
 }
 
-export const streamLimits = { ...EVENT_STREAM_LIMITS };
+export const streamLimits: Record<keyof typeof EVENT_STREAM_LIMITS, number> = {
+	...EVENT_STREAM_LIMITS,
+};
+/** How often a quiet stream gets its comment line (tests shorten it). */
+export const streamTuning = { heartbeatMs: EVENT_HEARTBEAT_MS };
 
 const open = new Set<OpenStream>();
 
@@ -24,6 +31,14 @@ export function openStreamCount(owner?: string): number {
 	let count = 0;
 	for (const stream of open) {
 		count += stream.owner === owner ? 1 : 0;
+	}
+	return count;
+}
+
+function addressCount(address: string): number {
+	let count = 0;
+	for (const stream of open) {
+		count += stream.address === address ? 1 : 0;
 	}
 	return count;
 }
@@ -43,7 +58,8 @@ export function admitStream(stream: OpenStream): (() => void) | null {
 	}
 	if (
 		open.size >= streamLimits.total ||
-		openStreamCount(stream.owner) >= streamLimits.perUser
+		openStreamCount(stream.owner) >= streamLimits.perUser ||
+		addressCount(stream.address) >= streamLimits.perAddress
 	) {
 		return null;
 	}
@@ -51,4 +67,12 @@ export function admitStream(stream: OpenStream): (() => void) | null {
 	return () => {
 		open.delete(stream);
 	};
+}
+
+/** Closes every open stream: the API is stopping. */
+export function closeAllStreams(): void {
+	for (const stream of [...open]) {
+		open.delete(stream);
+		stream.close();
+	}
 }

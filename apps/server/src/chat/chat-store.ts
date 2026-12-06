@@ -1,4 +1,5 @@
 import {
+	CHAT_EVENTS,
 	CHAT_KEEP_DAYS,
 	CHAT_PAGE_SIZE,
 	type ChatAuthor,
@@ -24,11 +25,6 @@ export const CHAT_LINES = "renown_chat_lines";
 export const CHAT_MOMENTS = "renown_chat_moments";
 
 const KEEP_MS = CHAT_KEEP_DAYS * 86_400_000;
-
-export const CHAT_EVENTS = {
-	line: "chat.line",
-	removed: "chat.removed",
-} as const;
 
 export interface StoredChatLine {
 	_id: string;
@@ -138,26 +134,34 @@ export async function readChatPage(
 	};
 }
 
-/** Lines after `after`, oldest first, leaving out one server's own. */
+/**
+ * Lines after `after`, oldest first, leaving out one server's own. `last`
+ * is the newest id looked at, the server's own lines too, so the next read
+ * starts after them.
+ */
 export async function readChatAfter(
 	db: Db,
 	after: string,
 	exceptServerId: string,
 	limit: number
-): Promise<ChatLine[]> {
+): Promise<{ last: string; lines: ChatLine[] }> {
 	const found = await lines(db)
 		.find({ _id: { $gt: after } })
 		.sort({ _id: 1 })
 		.limit(limit)
 		.toArray();
-	return found
-		.filter(
-			(doc) =>
-				!(
-					doc.source.kind === "server" && doc.source.serverId === exceptServerId
-				)
-		)
-		.map(publicChatLine);
+	return {
+		last: found.at(-1)?._id ?? after,
+		lines: found
+			.filter(
+				(doc) =>
+					!(
+						doc.source.kind === "server" &&
+						doc.source.serverId === exceptServerId
+					)
+			)
+			.map(publicChatLine),
+	};
 }
 
 export async function findChatLine(
@@ -180,6 +184,21 @@ export async function findLastLineOf(
 	return doc ?? null;
 }
 
+/** Which of these lines are still in the chat. */
+export async function standingChatLineIds(
+	db: Db,
+	ids: readonly string[]
+): Promise<Set<string>> {
+	if (ids.length === 0) {
+		return new Set();
+	}
+	const found = await lines(db)
+		.find({ _id: { $in: [...ids] } })
+		.limit(ids.length)
+		.toArray();
+	return new Set(found.map((doc) => doc._id));
+}
+
 /** Removes a line and tells the open chats. True when it was there. */
 export async function removeChatLine(db: Db, id: string): Promise<boolean> {
 	const removed = await lines(db).deleteOne({ _id: id });
@@ -190,10 +209,14 @@ export async function removeChatLine(db: Db, id: string): Promise<boolean> {
 	return true;
 }
 
-/** The newest line id, or "" before the first line. */
-export async function newestChatId(db: Db): Promise<string> {
+/**
+ * The id a game server starts reading after: the newest line, or an id
+ * just before `now` while the chat is empty, so every later line is after it.
+ */
+export async function chatStartId(db: Db, now: number): Promise<string> {
 	const [doc] = await lines(db).find({}).sort({ _id: -1 }).limit(1).toArray();
-	return doc?._id ?? "";
+	const before = `${String(now - 1).padStart(13, "0")}9999`;
+	return doc && doc._id > before ? doc._id : before;
 }
 
 export const ensureChatIndexes = Effect.gen(function* () {

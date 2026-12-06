@@ -1,0 +1,303 @@
+/* ---------- The lines ---------- */
+
+.ch-lines {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ch-line {
+	position: relative;
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr) auto;
+	gap: 0 10px;
+	padding: 7px 6px 3px;
+	border-radius: var(--rn-r-label);
+}
+
+.ch-line[data-continued="true"] {
+	padding-top: 1px;
+}
+
+.ch-line:hover,
+.ch-line:focus-within {
+	background: rgba(0, 0, 0, 0.22);
+}
+
+/* A line that names the reader. */
+.ch-line[data-named="true"] {
+	background: rgba(231, 181, 59, 0.14);
+	box-shadow: inset 3px 0 0 var(--rn-gold);
+}
+
+.ch-line__face {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	overflow: hidden;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-flat);
+	border-radius: var(--rn-r-label);
+}
+
+.ch-line[data-continued="true"] .ch-line__face {
+	height: 0;
+	visibility: hidden;
+}
+
+.ch-line__face img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.ch-line__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px 7px;
+	align-items: center;
+	min-width: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-muted);
+}
+
+.ch-line__name {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 17px;
+	font-weight: 400;
+	color: #f2e8cf;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ch-line[data-mine="true"] .ch-line__name {
+	color: var(--rn-gold);
+}
+
+.ch-line time {
+	font-size: 13px;
+	color: var(--rn-tan-dark);
+	white-space: nowrap;
+}
+
+.ch-badge {
+	padding: 2px 5px 0;
+	font-size: 13px;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: rgba(0, 0, 0, 0.4);
+	border-radius: var(--rn-r-label);
+}
+
+.ch-badge--staff {
+	color: #fff3e2;
+	background: var(--rn-red);
+}
+
+.ch-badge--title {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+.ch-badge__class {
+	width: 18px;
+	height: 18px;
+}
+
+/* Where the line was written: the site, or a game server. */
+.ch-src {
+	max-width: 150px;
+	padding: 2px 5px 0;
+	overflow: hidden;
+	font-size: 13px;
+	color: #dbe7ee;
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-blu-dark);
+	border-radius: var(--rn-r-label);
+}
+
+.ch-src[data-kind="server"] {
+	color: #fff3e2;
+	background: var(--rn-raid-dark);
+}
+
+/* The text of a line: text, and only text. It keeps its line breaks, wraps
+ * anywhere (a long word cannot push the panel wide), and can be selected. */
+.ch-line__text {
+	grid-column: 2;
+	margin: 2px 0 0;
+	font-family: var(--rn-text);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--rn-cream);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	user-select: text;
+}
+
+.ch-line__quote {
+	padding: 1px 0 1px 8px;
+	margin: 3px 0 0;
+	overflow: hidden;
+	font-family: var(--rn-text);
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--rn-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	border-left: 3px solid var(--rn-tan-dark);
+}
+
+.ch-line__quote b {
+	color: var(--rn-tan);
+}
+
+.ch-mention {
+	font-weight: 700;
+	color: var(--rn-gold);
+}
+
+.ch-emote {
+	display: inline-block;
+	width: 22px;
+	height: 22px;
+	margin: -4px 1px -2px;
+	vertical-align: middle;
+	object-fit: contain;
+}
+
+/* A system line: what happened, with no writer. */
+.ch-line--system {
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: baseline;
+	padding: 5px 8px;
+	margin: 4px 0;
+	background: rgba(0, 0, 0, 0.25);
+}
+
+.ch-line--system .ch-line__text {
+	grid-column: 1;
+	margin: 0;
+	font-size: 13px;
+	color: var(--rn-gold);
+}
+
+.ch-line--system a {
+	color: inherit;
+}
+
+/* The line's own button: on show for touch, on hover or focus otherwise. */
+.ch-line__more {
+	display: grid;
+	grid-row: 1;
+	grid-column: 3;
+	place-items: center;
+	width: 28px;
+	height: 24px;
+	padding: 0;
+	color: var(--rn-tan-dark);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--rn-r-label);
+}
+
+.ch-line__more svg {
+	width: 16px;
+	height: 16px;
+	fill: currentColor;
+}
+
+.ch-line__more:hover,
+.ch-line__more:focus-visible {
+	color: var(--rn-cream);
+	background: rgba(0, 0, 0, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.ch-line__more {
+		opacity: 0;
+	}
+
+	.ch-line:hover .ch-line__more,
+	.ch-line:focus-within .ch-line__more {
+		opacity: 1;
+	}
+}
+
+@media (max-width: 760px) {
+	.ch-line__more {
+		width: 40px;
+		height: 32px;
+	}
+
+	.ch-line__text {
+		font-size: 15px;
+	}
+}
+
+/* ---------- A line's actions and their small forms ---------- */
+
+.ch-actions,
+.ch-form__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 6px 0 4px;
+}
+
+.ch-form {
+	display: grid;
+	gap: 8px;
+	padding: 10px;
+	margin: 6px 0 4px;
+	background: rgba(0, 0, 0, 0.3);
+	border-radius: var(--rn-r-control);
+}
+
+.ch-form label {
+	display: grid;
+	gap: 4px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ch-form :is(input, select) {
+	width: 100%;
+	min-height: 34px;
+	padding: 6px 9px 5px;
+	font-family: var(--rn-text);
+	/* 16px: a smaller field makes a phone zoom in on focus. */
+	font-size: 16px;
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	border: 0;
+	border-radius: var(--rn-r-label);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}
+
+.ch-form__row {
+	margin: 2px 0 0;
+}
+
+.ch-form__note {
+	margin: 4px 0;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-gold);
+}
