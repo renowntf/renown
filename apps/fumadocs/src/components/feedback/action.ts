@@ -11,6 +11,8 @@ const WINDOW_MS = 60 * 60 * 1000;
 const MAX_PER_WINDOW = 30;
 let windowStart = 0;
 let windowCount = 0;
+/** A line break in the quoted block, Windows or Unix. */
+const LINE_BREAK = /\r?\n/;
 
 function reserveSubmission(now = Date.now()) {
 	if (now - windowStart > WINDOW_MS) {
@@ -52,7 +54,7 @@ function issueBody(feedback: FeedbackInput, url: URL) {
 		lines.push(
 			`- Block: ${url.origin}${url.pathname}#${feedback.block.id}`,
 			"",
-			...feedback.block.text.split(/\r?\n/).map((line) => `> ${line}`)
+			...feedback.block.text.split(LINE_BREAK).map((line) => `> ${line}`)
 		);
 	}
 	lines.push("", feedback.message, "", "Sent from the docs site.");

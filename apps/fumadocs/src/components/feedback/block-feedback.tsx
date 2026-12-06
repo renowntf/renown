@@ -5,29 +5,25 @@ import { MessageSquare, X } from "lucide-react";
 import {
 	type FormEvent,
 	type ReactNode,
+	useCallback,
 	useEffect,
 	useRef,
 	useState,
-	useTransition,
 } from "react";
 
-import { submitDocsFeedback } from "./action";
-import {
-	type FeedbackResult,
-	feedbackErrorText,
-	MAX_MESSAGE_LENGTH,
-} from "./common";
+import { MAX_MESSAGE_LENGTH } from "./common";
+import { useFeedbackSend } from "./use-feedback-send";
 
 const PANEL_WIDTH = 320;
 const MAX_SELECTION = 2000;
 
-type Target = {
+interface Target {
 	blockId: string;
 	blockText: string;
 	excerpt: string;
 	left: number;
 	top: number;
-};
+}
 
 function clean(text: string) {
 	return text.replace(/\s+/g, " ").trim();
@@ -78,37 +74,45 @@ function readTarget(container: HTMLElement): Target | null {
  * Blocks are marked at build time by remarkBlockId (see source.config.ts).
  */
 export function BlockFeedback({ children }: { children: ReactNode }) {
-	const containerRef = useRef<HTMLDivElement>(null);
+	// The container as state (a callback ref), so the effect runs once it is
+	// in the page and again if React gives it a new element.
+	const [container, setContainer] = useState<HTMLDivElement | null>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
 	const [target, setTarget] = useState<Target | null>(null);
 	const [open, setOpen] = useState(false);
-	const [message, setMessage] = useState("");
 	const [status, setStatus] = useState<"idle" | "sent">("idle");
-	const [error, setError] = useState<string | null>(null);
-	const [isPending, startTransition] = useTransition();
+	const {
+		error,
+		isPending,
+		message,
+		onMessageChange,
+		send,
+		setError,
+		setMessage,
+	} = useFeedbackSend();
 
 	useEffect(() => {
-		const container = containerRef.current;
 		if (!container) {
 			return;
 		}
 		let timer: number | undefined;
 
-		function onSelectionEnd(event: Event) {
+		// An arrow after the check above, so `container` stays an element in it.
+		const onSelectionEnd = (event: Event) => {
 			if (panelRef.current?.contains(event.target as Node)) {
 				return;
 			}
 			window.clearTimeout(timer);
 			// Let the browser settle the selection first.
 			timer = window.setTimeout(() => {
-				if (open || !container) {
+				if (open) {
 					return;
 				}
 				setTarget(readTarget(container));
 				setStatus("idle");
 				setError(null);
 			}, 10);
-		}
+		};
 		function onPointerDown(event: PointerEvent) {
 			if (panelRef.current?.contains(event.target as Node)) {
 				return;
@@ -135,38 +139,33 @@ export function BlockFeedback({ children }: { children: ReactNode }) {
 			document.removeEventListener("pointerdown", onPointerDown);
 			document.removeEventListener("keydown", onKeyDown);
 		};
-	}, [open]);
+	}, [container, open, setError]);
 
-	function close() {
+	const close = useCallback(() => {
 		setOpen(false);
 		setTarget(null);
 		setMessage("");
 		setError(null);
-	}
+	}, [setError, setMessage]);
 
-	function submit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		if (!(target && message.trim()) || isPending) {
-			return;
-		}
-		startTransition(async () => {
-			const result = await submitDocsFeedback({
-				block: { id: target.blockId, text: target.blockText },
-				message: message.trim(),
-				url: window.location.href,
-			}).catch((): FeedbackResult => ({ ok: false, reason: "failed" }));
-			if (result.ok) {
+	const openPanel = useCallback(() => setOpen(true), []);
+
+	const submit = useCallback(
+		(event: FormEvent<HTMLFormElement>) => {
+			event.preventDefault();
+			if (!target) {
+				return;
+			}
+			send({ block: { id: target.blockId, text: target.blockText } }, () => {
 				setStatus("sent");
 				setMessage("");
-				setError(null);
-			} else {
-				setError(feedbackErrorText(result));
-			}
-		});
-	}
+			});
+		},
+		[send, setMessage, target]
+	);
 
 	return (
-		<div className="relative" ref={containerRef}>
+		<div className="relative" ref={setContainer}>
 			{children}
 			{target ? (
 				<div
@@ -208,7 +207,7 @@ export function BlockFeedback({ children }: { children: ReactNode }) {
 										className="w-full resize-y rounded-lg border bg-fd-background p-2 text-sm placeholder:text-fd-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
 										id="block-feedback-message"
 										maxLength={MAX_MESSAGE_LENGTH}
-										onChange={(event) => setMessage(event.target.value)}
+										onChange={onMessageChange}
 										placeholder="What is wrong or unclear here?"
 										required
 										rows={3}
@@ -232,7 +231,7 @@ export function BlockFeedback({ children }: { children: ReactNode }) {
 					) : (
 						<button
 							className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium text-xs"
-							onClick={() => setOpen(true)}
+							onClick={openPanel}
 							type="button"
 						>
 							<MessageSquare aria-hidden="true" className="size-3.5" />

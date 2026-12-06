@@ -14,7 +14,16 @@ export const siteUrl = (
 	process.env.NEXT_PUBLIC_SITE_URL ?? "https://docs.renown.tf"
 ).replace(/\/+$/, "");
 
-export const gitConfig = {
+interface GitConfig {
+	branch: string;
+	contentDir: string;
+	isPublic: boolean;
+	repo: string;
+	user: string;
+}
+
+/** isPublic is a switch: the GitHub links come back when it is true. */
+export const gitConfig: GitConfig = {
 	branch: "main",
 	/** The docs folder inside the monorepo. */
 	contentDir: "apps/fumadocs/content/docs",

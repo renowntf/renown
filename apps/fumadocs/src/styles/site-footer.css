@@ -71,8 +71,8 @@
 	font-size: 17px;
 	line-height: 1.2;
 	color: var(--rn-muted);
-	text-decoration: none;
 	text-transform: uppercase;
+	text-decoration: none;
 }
 
 .rn-foot__col a:hover {

@@ -19,6 +19,7 @@ html > body[data-scroll-locked] {
 /* The wall: lamp-lit from the top, with the same grain as renown.tf. */
 body {
 	font-family: var(--rn-text);
+	-webkit-font-smoothing: antialiased;
 	color: var(--rn-cream);
 	background:
 		var(--rn-grain),
@@ -28,7 +29,6 @@ body {
 			rgba(196, 122, 66, 0) 72%
 		),
 		linear-gradient(#2c2520, #201a17);
-	-webkit-font-smoothing: antialiased;
 }
 
 ::selection {

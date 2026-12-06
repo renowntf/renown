@@ -2,18 +2,53 @@
 
 import { cn } from "cnfast";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { type LucideIcon, ThumbsDown, ThumbsUp } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { type FormEvent, useEffect, useState, useTransition } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 
-import { submitDocsFeedback } from "./action";
-import {
-	type FeedbackResult,
-	feedbackErrorText,
-	MAX_MESSAGE_LENGTH,
-} from "./common";
+import { MAX_MESSAGE_LENGTH } from "./common";
+import { useFeedbackSend } from "./use-feedback-send";
 
 type Opinion = "good" | "bad";
+
+const OPINIONS: readonly [Opinion, string, LucideIcon][] = [
+	["good", "Yes", ThumbsUp],
+	["bad", "Not really", ThumbsDown],
+];
+
+/** One of the two answers to "Was this page helpful?". */
+function OpinionButton({
+	icon: Icon,
+	label,
+	onChoose,
+	pressed,
+	value,
+}: {
+	icon: LucideIcon;
+	label: string;
+	onChoose: (value: Opinion) => void;
+	pressed: boolean;
+	value: Opinion;
+}) {
+	const choose = useCallback(() => onChoose(value), [onChoose, value]);
+	return (
+		<button
+			aria-pressed={pressed}
+			className={cn(
+				buttonVariants({
+					color: pressed ? "primary" : "secondary",
+					size: "sm",
+				}),
+				"gap-1.5"
+			)}
+			onClick={choose}
+			type="button"
+		>
+			<Icon aria-hidden="true" className="size-3.5" />
+			{label}
+		</button>
+	);
+}
 
 function readSent(key: string) {
 	try {
@@ -37,37 +72,46 @@ export function PageFeedback() {
 	const storageKey = `renown-docs-feedback:${pathname}`;
 	const [sent, setSent] = useState(false);
 	const [opinion, setOpinion] = useState<Opinion | null>(null);
-	const [message, setMessage] = useState("");
-	const [error, setError] = useState<string | null>(null);
-	const [isPending, startTransition] = useTransition();
+	const {
+		error,
+		isPending,
+		message,
+		onMessageChange,
+		send,
+		setError,
+		setMessage,
+	} = useFeedbackSend();
 
 	useEffect(() => {
 		setSent(readSent(storageKey));
 		setOpinion(null);
 		setMessage("");
 		setError(null);
-	}, [storageKey]);
+	}, [setError, setMessage, storageKey]);
 
-	function submit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		if (!(opinion && message.trim()) || isPending) {
-			return;
-		}
-		startTransition(async () => {
-			const result = await submitDocsFeedback({
-				message: message.trim(),
-				opinion,
-				url: window.location.href,
-			}).catch((): FeedbackResult => ({ ok: false, reason: "failed" }));
-			if (result.ok) {
+	const choose = useCallback(
+		(value: Opinion) => {
+			setOpinion(value);
+			setError(null);
+		},
+		[setError]
+	);
+
+	const cancel = useCallback(() => setOpinion(null), []);
+
+	const submit = useCallback(
+		(event: FormEvent<HTMLFormElement>) => {
+			event.preventDefault();
+			if (!opinion) {
+				return;
+			}
+			send({ opinion }, () => {
 				writeSent(storageKey);
 				setSent(true);
-				setError(null);
-			} else {
-				setError(feedbackErrorText(result));
-			}
-		});
-	}
+			});
+		},
+		[opinion, send, storageKey]
+	);
 
 	if (sent) {
 		return (
@@ -87,31 +131,15 @@ export function PageFeedback() {
 					Was this page helpful?
 				</h2>
 				<div className="flex gap-2">
-					{(
-						[
-							["good", "Yes", ThumbsUp],
-							["bad", "Not really", ThumbsDown],
-						] as const
-					).map(([value, label, Icon]) => (
-						<button
-							aria-pressed={opinion === value}
-							className={cn(
-								buttonVariants({
-									color: opinion === value ? "primary" : "secondary",
-									size: "sm",
-								}),
-								"gap-1.5"
-							)}
+					{OPINIONS.map(([value, label, icon]) => (
+						<OpinionButton
+							icon={icon}
 							key={value}
-							onClick={() => {
-								setOpinion(value);
-								setError(null);
-							}}
-							type="button"
-						>
-							<Icon aria-hidden="true" className="size-3.5" />
-							{label}
-						</button>
+							label={label}
+							onChoose={choose}
+							pressed={opinion === value}
+							value={value}
+						/>
 					))}
 				</div>
 			</div>
@@ -126,7 +154,7 @@ export function PageFeedback() {
 						className="w-full resize-y rounded-lg border bg-fd-background p-3 text-sm placeholder:text-fd-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
 						id="page-feedback-message"
 						maxLength={MAX_MESSAGE_LENGTH}
-						onChange={(event) => setMessage(event.target.value)}
+						onChange={onMessageChange}
 						required
 						rows={3}
 						value={message}
@@ -139,7 +167,7 @@ export function PageFeedback() {
 					<div className="flex justify-end gap-2">
 						<button
 							className={buttonVariants({ color: "ghost", size: "sm" })}
-							onClick={() => setOpinion(null)}
+							onClick={cancel}
 							type="button"
 						>
 							Cancel

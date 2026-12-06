@@ -10,6 +10,7 @@ import {
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 
 import { APIPage } from "@/components/api-page";
 import { BlockFeedback } from "@/components/feedback/block-feedback";
@@ -115,14 +116,8 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 	const MDX = page.data.body;
 	const markdownUrl = getPageMarkdownUrl(page).url;
 	const feedback = isFeedbackEnabled();
-	const content = (
-		<MDX
-			components={getMDXComponents({
-				// this allows you to link to other pages with relative file paths
-				a: createRelativeLink(source, page),
-			})}
-		/>
-	);
+	// With feedback on, the body is wrapped so a selected block can be named.
+	const Body = feedback ? BlockFeedback : Fragment;
 
 	return (
 		<DocsPage
@@ -144,7 +139,14 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 				/>
 			</div>
 			<DocsBody>
-				{feedback ? <BlockFeedback>{content}</BlockFeedback> : content}
+				<Body>
+					<MDX
+						components={getMDXComponents({
+							// this allows you to link to other pages with relative file paths
+							a: createRelativeLink(source, page),
+						})}
+					/>
+				</Body>
 			</DocsBody>
 			{feedback ? <PageFeedback /> : null}
 			{page.data.lastModified ? (

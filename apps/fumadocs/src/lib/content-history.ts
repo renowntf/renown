@@ -87,8 +87,8 @@ export async function collectPageDates(cwd: string, staged = false) {
 	const tracked = pageBlobs(cwd, ["ls-files", "-s", "-z"]);
 	const changed = new Set(staged ? gitFields(cwd, STAGED_PAGES) : []);
 	const merged = (staged ? mergeHeads(cwd) : []).map((rev) => ({
-		rev,
 		blobs: pageBlobs(cwd, ["ls-tree", "-r", "-z", rev]),
+		rev,
 	}));
 	const now = new Date().toISOString();
 	const dateOf = (file: string) => {
