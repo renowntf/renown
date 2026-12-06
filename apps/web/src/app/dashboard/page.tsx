@@ -7,6 +7,7 @@ import { SoloFrame } from "@/components/portal/solo-frame";
 import { authClient } from "@/lib/auth-client";
 
 import Dashboard from "./dashboard";
+import { securitySettingsLive } from "@/lib/security-settings";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta({
@@ -40,6 +41,11 @@ export default async function DashboardPage() {
 				<p className="rn-eyebrow">Your account</p>
 				<h1>{session.user.name}</h1>
 				<Dashboard customerState={customerState} session={session} />
+				{securitySettingsLive() ? (
+					<Link className="rn-textlink" href="/dashboard/security">
+						Security: two-step sign-in, passkeys, devices
+					</Link>
+				) : null}
 				<Link className="rn-textlink" href="/">
 					Back to Play
 				</Link>
