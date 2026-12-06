@@ -11,6 +11,7 @@ export const ACCOUNT_EXAMPLE_CONTEXT: AccountEmailContext = {
 	siteUrl: "https://renown.tf",
 };
 
+// Tokens are as long as real ones, so previews show how the raw link wraps.
 const AT = "2026-12-06T07:04:00Z";
 const ADDRESS = "pete@example.org";
 
@@ -25,11 +26,13 @@ export const ACCOUNT_EMAIL_EXAMPLES: {
 	"email-change-verify": {
 		expiresInMinutes: 60,
 		newEmail: "pootis.pete@example.net",
-		verifyUrl: "https://api.renown.tf/api/auth/verify-email?token=EXAMPLE",
+		verifyUrl:
+			"https://api.renown.tf/api/auth/verify-email?token=EXAMPLE_k7Qm2xVb9TzR4wLp8NcY3hDf6JsA1uGe",
 	},
 	"magic-link": {
 		expiresInMinutes: 5,
-		signInUrl: "https://api.renown.tf/api/auth/magic-link/verify?token=EXAMPLE",
+		signInUrl:
+			"https://api.renown.tf/api/auth/magic-link/verify?token=EXAMPLE_k7Qm2xVb9TzR4wLp8NcY3hDf6JsA1uGe",
 	},
 	"new-sign-in": {
 		device: "Firefox on Windows",
@@ -40,14 +43,16 @@ export const ACCOUNT_EMAIL_EXAMPLES: {
 	"password-changed": { changedAt: AT, device: "Chrome on Android" },
 	"password-reset": {
 		expiresInMinutes: 60,
-		resetUrl: "https://renown.tf/reset-password?token=EXAMPLE",
+		resetUrl:
+			"https://renown.tf/reset-password?token=EXAMPLE_k7Qm2xVb9TzR4wLp8NcY3hDf6JsA1uGe",
 	},
 	"sign-in-code": { code: "482913", expiresInMinutes: 5 },
 	"two-factor-code": { code: "730215", expiresInMinutes: 5 },
 	"verify-email": {
 		email: ADDRESS,
 		expiresInMinutes: 60,
-		verifyUrl: "https://api.renown.tf/api/auth/verify-email?token=EXAMPLE",
+		verifyUrl:
+			"https://api.renown.tf/api/auth/verify-email?token=EXAMPLE_k7Qm2xVb9TzR4wLp8NcY3hDf6JsA1uGe",
 	},
 	"verify-email-code": { code: "195274", email: ADDRESS, expiresInMinutes: 10 },
 };

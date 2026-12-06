@@ -40,14 +40,19 @@ export function para(
 		bottom?: number;
 		top?: number;
 		align?: "left" | "center";
+		/** Let long words (a raw link) wrap anywhere on narrow screens. */
+		breakAnywhere?: boolean;
 	} = {}
 ): Part {
 	const s = TONES[tone];
 	const body = inline(content, tone);
+	const wrap = opts.breakAnywhere
+		? ";word-break:break-all;overflow-wrap:anywhere"
+		: "";
 	const size = opts.size ?? 14;
 	const html = row(
 		tone,
-		`<p style="margin:0;font-family:${FONT_BODY};font-size:${size}px;line-height:${Math.round(size * 1.6)}px;color:${opts.muted ? s.muted : s.text}">${body.html}</p>`,
+		`<p style="margin:0;font-family:${FONT_BODY};font-size:${size}px;line-height:${Math.round(size * 1.6)}px;color:${opts.muted ? s.muted : s.text}${wrap}">${body.html}</p>`,
 		opts.top ?? 0,
 		opts.bottom ?? 14,
 		opts.align ?? "left"

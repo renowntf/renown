@@ -9,6 +9,9 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "bun";
 import {
+	ACCOUNT_EMAIL_EXAMPLES,
+	ACCOUNT_EMAIL_TEMPLATES,
+	ACCOUNT_EXAMPLE_CONTEXT,
 	EMAIL_EXAMPLE_VARIANTS,
 	EMAIL_EXAMPLES,
 	EMAIL_TEMPLATES,
@@ -31,16 +34,37 @@ const EDGE_PATHS = [
 
 type AnyRender = (data: unknown, ctx: EmailContext) => RenderedEmail;
 
-const jobs: { name: string; id: string; data: unknown }[] = [
-	...Object.entries(EMAIL_EXAMPLES).map(([id, data]) => ({
-		data,
-		id,
-		name: id,
-	})),
-	...Object.entries(EMAIL_EXAMPLE_VARIANTS).map(([name, v]) => ({
-		data: v.data,
-		id: v.id,
-		name,
+interface Job {
+	name: string;
+	render: () => RenderedEmail;
+}
+
+function lifecycleJob(name: string, id: string, data: unknown): Job {
+	const render = (EMAIL_TEMPLATES as Record<string, { render: AnyRender }>)[id]
+		?.render;
+	if (!render) throw new Error(`No template ${id}`);
+	return { name, render: () => render(data, EXAMPLE_CONTEXT) };
+}
+
+const jobs: Job[] = [
+	...Object.entries(EMAIL_EXAMPLES).map(([id, data]) =>
+		lifecycleJob(id, id, data)
+	),
+	...Object.entries(EMAIL_EXAMPLE_VARIANTS).map(([name, v]) =>
+		lifecycleJob(name, v.id, v.data)
+	),
+	...Object.entries(ACCOUNT_EMAIL_TEMPLATES).map(([id, template]) => ({
+		name: `account-${id}`,
+		render: () =>
+			(
+				template.render as (
+					d: unknown,
+					c: typeof ACCOUNT_EXAMPLE_CONTEXT
+				) => RenderedEmail
+			)(
+				ACCOUNT_EMAIL_EXAMPLES[id as keyof typeof ACCOUNT_EMAIL_EXAMPLES],
+				ACCOUNT_EXAMPLE_CONTEXT
+			),
 	})),
 ];
 
@@ -50,11 +74,7 @@ const edge = EDGE_PATHS.find((p) => existsSync(p));
 if (shots && !edge) console.warn("Edge not found: writing HTML only.");
 
 for (const job of jobs) {
-	const render = (EMAIL_TEMPLATES as Record<string, { render: AnyRender }>)[
-		job.id
-	]?.render;
-	if (!render) throw new Error(`No template ${job.id}`);
-	const mail = render(job.data, EXAMPLE_CONTEXT);
+	const mail = job.render();
 	const htmlPath = join(outDir, `${job.name}.html`);
 	writeFileSync(htmlPath, mail.html);
 	writeFileSync(
@@ -68,7 +88,7 @@ for (const job of jobs) {
 	if (shots && edge) {
 		const fileUrl = `file:///${htmlPath.replace(/\\/g, "/")}`;
 		for (const [suffix, width, height] of [
-			["desktop", 640, 4000],
+			["desktop", 600, 4000],
 			["phone", 390, 6000],
 		] as const) {
 			const png = join(outDir, `${job.name}-${suffix}.png`);

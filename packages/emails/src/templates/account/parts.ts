@@ -30,7 +30,7 @@ export function linkFallback(url: string): Part {
 			{ href: url, t: url },
 		],
 		"dark",
-		{ muted: true, size: 12 }
+		{ breakAnywhere: true, muted: true, size: 12 }
 	);
 }
 
