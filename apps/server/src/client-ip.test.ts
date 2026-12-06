@@ -17,12 +17,12 @@ const IPV4 = "203.0.113.7";
 const IPV6 = "2001:db8::7";
 
 /** An app whose one route answers the limiter key of the request. */
-function reader(warn?: (message: string) => void) {
+function reader() {
 	const warnings: string[] = [];
-	const read = createClientIp(warn ?? ((message) => warnings.push(message)));
+	const read = createClientIp((message) => warnings.push(message));
 	const app = new Hono<AppEnv>().get("/", (c) => c.text(read(c)));
 	return {
-		async key(headers: HeadersInit = {}): Promise<string> {
+		async key(headers: Headers | Record<string, string> = {}): Promise<string> {
 			return await (await app.request("/", { headers })).text();
 		},
 		warnings,
