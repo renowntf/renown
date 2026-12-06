@@ -14,6 +14,7 @@
       "apps/fumadocs/content/**",
       "!apps/web/public/assets",
       "!**/.next",
+      "!**/.source",
       "!**/dist",
       "!**/.turbo",
       "!**/.output",
