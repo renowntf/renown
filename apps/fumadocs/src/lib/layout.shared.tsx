@@ -24,21 +24,20 @@ export const MAIN_SITE_LINKS: readonly SiteLink[] = [
 ];
 
 /**
- * The holiday event's tab on the main site ("Smissmas"), between Contracts
- * and Stats while the winter dress is on (apps/web components/shell/tabs.ts).
+ * The holiday event's tab on the main site ("Smissmas"), the first tab of
+ * the row while the winter dress is on (apps/web components/shell/tabs.ts).
+ * The event's page is also the way to the major update page from the top
+ * bar.
  */
 export const SEASON_EVENT_LINK: SiteLink = {
 	href: `${MAIN_SITE_URL}/event`,
 	label: "Smissmas",
 };
 
-/** The tab the event's tab follows. */
-export const SEASON_EVENT_AFTER = "Contracts";
-
 /**
  * The major update page on the main site, in the shape of Valve's own TF2
  * update minisites (apps/web app/season-0). The manual links to it from the
- * top bar, the home page and the footer.
+ * home page, the sidebar and the footer.
  */
 export const UPDATE_PAGE = {
 	href: `${MAIN_SITE_URL}/season-0`,

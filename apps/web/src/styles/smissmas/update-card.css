@@ -1,0 +1,163 @@
+/* ---------- Under the board: the way to the major update page ----------
+ * A poster in the update page's own paint (styles/update/header.css): Coal
+ * Town at night, the title in cream and orange, the emblem, and the gold
+ * plate that goes there. */
+
+.xm-update {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 24px;
+	align-items: center;
+	min-height: 320px;
+	padding: clamp(22px, 3.4vw, 44px);
+	overflow: hidden;
+	background: #1b1715;
+	border-radius: 10px;
+	box-shadow: var(--rn-drop);
+	isolation: isolate;
+}
+
+/* Over the frame's own rule for pictures (styles/base/frame.css). */
+.rn-app .xm-update__art {
+	z-index: -2;
+	object-fit: cover;
+	object-position: 50% 46%;
+}
+
+/* The painting goes dark behind the words and at its foot. */
+.xm-update::after {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(
+			90deg,
+			#1b1715f0 0%,
+			#1b1715c4 34%,
+			#1b171540 68%,
+			#1b171500 100%
+		),
+		linear-gradient(#1b171500 52%, #1b1715b8);
+}
+
+.xm-update__words {
+	display: grid;
+	gap: 14px;
+	justify-items: start;
+}
+
+.xm-update__kicker {
+	padding: 6px 14px 3px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(14px, 1.3vw, 18px);
+	line-height: 1.1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red);
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 3px 0 rgba(12, 10, 9, 0.6);
+	rotate: -2deg;
+}
+
+.xm-update h2 {
+	display: grid;
+	margin: 2px 0 0;
+	font-family: var(--rn-display);
+	font-weight: 400;
+	line-height: 0.86;
+	text-transform: uppercase;
+}
+
+.xm-update h2 span {
+	font-size: clamp(54px, 7.4vw, 104px);
+	color: var(--rn-cream);
+	-webkit-text-stroke: clamp(8px, 0.9vw, 12px) #26170e;
+	text-shadow:
+		0 5px 0 #26170e,
+		0 10px 0 rgba(12, 10, 9, 0.45);
+	paint-order: stroke fill;
+}
+
+.xm-update h2 b {
+	font-size: clamp(30px, 3.9vw, 54px);
+	font-weight: 400;
+	color: var(--rn-orange);
+	-webkit-text-stroke: clamp(6px, 0.6vw, 8px) #26170e;
+	text-shadow: 0 4px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.xm-update__line {
+	max-width: 44ch;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.5;
+	color: #efe5cf;
+	text-shadow: 0 1px 0 rgba(12, 10, 9, 0.7);
+}
+
+.xm-update__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+	margin-top: 4px;
+}
+
+.rn-app .xm-update__mark {
+	width: clamp(130px, 15vw, 210px);
+	height: auto;
+	margin-right: clamp(0px, 3vw, 44px);
+	filter: drop-shadow(0 7px 0 rgba(12, 10, 9, 0.55));
+	rotate: 5deg;
+}
+
+/* In the board's banner: the gold plate to the same page, in view without
+ * scrolling. It stands under the words, on a row of its own. */
+.xm-board__update {
+	grid-row: 2;
+	grid-column: 2;
+	justify-self: start;
+	margin-top: -4px;
+}
+
+/* On a phone it starts at the banner's left edge, clear of the tree and
+ * gifts in the corner. */
+@media (max-width: 640px) {
+	.xm-board__update {
+		grid-row: auto;
+		grid-column: 1 / -1;
+		margin-top: 0;
+	}
+}
+
+@media (max-width: 380px) {
+	.rn-btn.xm-board__update {
+		padding: 7px 10px 5px;
+		font-size: 15px;
+	}
+}
+
+@media (max-width: 760px) {
+	.xm-update {
+		grid-template-columns: minmax(0, 1fr);
+		min-height: 0;
+		padding-top: 150px;
+	}
+
+	.xm-update::after {
+		background: linear-gradient(#1b171500 0%, #1b1715d9 46%, #1b1715f5);
+	}
+
+	.rn-app .xm-update__mark {
+		position: absolute;
+		top: 18px;
+		right: 16px;
+		width: 104px;
+		margin: 0;
+	}
+}

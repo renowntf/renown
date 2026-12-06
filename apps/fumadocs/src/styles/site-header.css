@@ -229,28 +229,20 @@ html[data-season="winter"] .rn-head__row a::before {
 /* What the row has beside the logo and the tools, in winter with the event's
  * tab (the widest row), measured in the browser:
  *   window          row needs    to spare
- *   1880 and up     874 to 986   72 and up, with the search field
- *   1700 to 1879    874          64 and up, search as a coin
- *   1640 to 1699    784          94 and up
- *   1500 to 1639    784 to 847   62 and up, "Season 0" without "update"
- *   1440 to 1499    787          83 and up, "Play" without "now"
- *   1280 to 1439    718          66 and up, the tighter row below
+ *   1700 and up     874          93 and up, with the search field
+ *   1500 to 1699    784          186 and up, search as a coin
+ *   1440 to 1499    749          161 and up
+ *   1280 to 1439    652          138 and up, the tighter row below
  *   under 1280      two rows
  * The search field is the first thing to give way: it is 172px wider than
  * its coin, and the lit Docs tab is the last in the row. */
-@media (max-width: 1879px) {
+@media (max-width: 1699px) {
 	.rn-search {
 		display: none;
 	}
 
 	.rn-search-coin {
 		display: grid;
-	}
-}
-
-@media (max-width: 1639px) {
-	.rn-hide-narrow {
-		display: none;
 	}
 }
 
@@ -261,12 +253,6 @@ html[data-season="winter"] .rn-head__row a::before {
 
 	.rn-head .rn-logo {
 		--rn-logo-size: 38px;
-	}
-}
-
-@media (min-width: 1280px) and (max-width: 1499px) {
-	.rn-head__tools .rn-hide-phone {
-		display: none;
 	}
 }
 
@@ -383,7 +369,7 @@ html[data-season="winter"] .rn-head__row a::before {
 	}
 
 	/* The logo and the tools share one row down to a phone 320px wide. The
-	 * green button is put away: Play is the first tab, right under it. */
+	 * green button is put away: Play is a tab in the row right under it. */
 	.rn-head__tools .rn-btn--go {
 		display: none;
 	}

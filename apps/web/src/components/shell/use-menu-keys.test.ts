@@ -35,27 +35,60 @@ describe("menuKey", () => {
 		expect(menuKey("a", lobby)).toBeNull();
 		expect(menuKey("Enter", lobby)).toBeNull();
 	});
-	test("while the holiday event runs, its tab sits after Contracts", () => {
+	test("while the holiday event runs, its tab comes first", () => {
 		const tabs = menuTabs(seasonTab("winter"));
-		const contracts = { lobby: false, tab: "contracts", tabs } as const;
-		expect(menuKey("6", { ...lobby, tabs })).toEqual({
+		const event = { lobby: false, tab: "season", tabs } as const;
+		expect(tabs.map((entry) => entry.id)).toEqual([
+			"season",
+			"portal",
+			"loadout",
+			"inventory",
+			"shop",
+			"contracts",
+			"stats",
+			"records",
+		]);
+		expect(tabs[0]?.label).toBe("Smissmas");
+		// Every key moves up one: 1 is the event, 2 is Play, 8 is Records.
+		expect(menuKey("1", { ...lobby, tabs })).toEqual({
 			kind: "tab",
 			tab: "season",
+		});
+		expect(menuKey("2", { ...stats, tabs })).toEqual({
+			kind: "tab",
+			tab: "portal",
 		});
 		expect(menuKey("8", { ...lobby, tabs })).toEqual({
 			kind: "tab",
 			tab: "records",
 		});
-		expect(menuKey("e", contracts)).toEqual({ kind: "tab", tab: "season" });
-		expect(tabs.find((entry) => entry.id === "season")?.label).toBe("Smissmas");
+		expect(menuKey("9", { ...lobby, tabs })).toBeNull();
+		// Q and E step through the same row and wrap at its ends.
+		expect(menuKey("q", { ...lobby, tabs })).toEqual({
+			kind: "tab",
+			tab: "season",
+		});
+		expect(menuKey("e", event)).toEqual({ kind: "tab", tab: "portal" });
+		expect(menuKey("q", event)).toEqual({ kind: "tab", tab: "records" });
 	});
 
-	test("the event's tab hides outside a holiday event", () => {
-		expect(
-			menuTabs(seasonTab("foundry")).map((entry) => entry.id)
-		).not.toContain("season");
-		expect(
-			menuTabs(seasonTab("halloween")).map((entry) => entry.id)
-		).not.toContain("season");
+	test("outside a holiday event its tab hides and Play is first again", () => {
+		for (const theme of ["foundry", "halloween", undefined]) {
+			const tabs = menuTabs(seasonTab(theme));
+			expect(tabs.map((entry) => entry.id)).toEqual([
+				"portal",
+				"loadout",
+				"inventory",
+				"shop",
+				"contracts",
+				"stats",
+				"records",
+			]);
+			expect(menuKey("1", { ...stats, tabs })).toEqual({
+				kind: "tab",
+				tab: "portal",
+			});
+			expect(menuKey("8", { ...lobby, tabs })).toBeNull();
+		}
 	});
 });

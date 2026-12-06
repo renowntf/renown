@@ -1,5 +1,6 @@
-// The screens of the main menu, in the order the top bar, the phone's bar and
-// the keys (1 to 8, Q and E) all follow. No markup here.
+// The screens of the main menu, in the order the top bar and the keys (1 to
+// 8, Q and E) follow. The phone's bar has its own five slots (shell-tabs.tsx).
+// No markup here.
 
 import { type SeasonalThemeId, seasonalThemeById } from "@renown/game-data";
 
@@ -22,13 +23,15 @@ export interface TabEntry {
 }
 
 export const TABS: readonly TabEntry[] = [
+	// The holiday event's own tab, named after it, only while it runs. It
+	// stands first: while an event is on, it is the news. Key 1 opens it then,
+	// and Play and the rest move up one key.
+	{ glyph: "tab-season", id: "season", label: "Event" },
 	{ glyph: "tab-play", id: "portal", label: "Play" },
 	{ glyph: "tab-loadout", id: "loadout", label: "Loadout" },
 	{ glyph: "tab-items", id: "inventory", label: "Items" },
 	{ glyph: "tab-store", id: "shop", label: "Store" },
 	{ glyph: "tab-contracts", id: "contracts", label: "Contracts" },
-	// The holiday event's own tab, named after it, only while it runs.
-	{ glyph: "tab-season", id: "season", label: "Event" },
 	{ glyph: "tab-stats", id: "stats", label: "Stats" },
 	{ glyph: "tab-records", id: "records", label: "Records" },
 ];

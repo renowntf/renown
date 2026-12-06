@@ -14,6 +14,7 @@ import {
 	seasonalThemeById,
 	seasonDisplayLabel,
 } from "@renown/game-data";
+import Link from "next/link";
 
 import { useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { objectiveLine } from "../playlist-data";
@@ -85,6 +86,13 @@ export function SmissmasBoard({
 					{theme?.tagline ? <p>{theme.tagline}</p> : null}
 				</div>
 				<SmissmasGifts className="xm-board__gifts" />
+				{/* The major update page, one press from the top of the event. */}
+				<Link
+					className="rn-btn rn-btn--gold rn-btn--sm xm-board__update"
+					href="/season-0"
+				>
+					Season 0 update
+				</Link>
 				{authenticated ? (
 					<p className="xm-board__count">
 						<b>{done.size}</b> of {contracts.length} done
