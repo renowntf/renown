@@ -1,71 +1,150 @@
 /* ---------- The event's own tab ---------- */
 
-/* While Smissmas runs, its tab is the news, so it is dressed for it: Smissmas
-   RED with a snow-white word among the brown tabs, and a gold star on its
-   corner. It keeps the size of the other tabs, so the widths the row is
-   worked out for (shell.css, "Wider and narrower") hold. */
+/* While Smissmas runs, its tab is the news, so it is wrapped like a present
+   among the brown tabs: BLU wrapping paper with a faint snowflake print, a
+   gold ribbon down its side with a bow on top, and the snow every tab has,
+   settled a little deeper. It keeps the size of the other tabs, so the widths
+   the row is worked out for (shell.css, "Wider and narrower") hold: the
+   ribbon and the print are backgrounds, the bow hangs over the corner. */
 html[data-season="winter"] .rn-tabs button[data-event-tab] {
 	z-index: 1;
-	color: var(--xm-snow);
-	background: linear-gradient(#d24f51, var(--xm-red) 50%, #9a2c2f);
+	color: #fffaf0;
+	text-shadow:
+		0 2px 0 rgba(13, 30, 48, 0.7),
+		0 0 6px rgba(13, 30, 48, 0.45);
+	background:
+		var(--xm-ribbon) right 3px top / 5px 100% no-repeat,
+		var(--xm-paper) 0 0 / 18px 18px,
+		linear-gradient(#5795cc, var(--xm-blu) 52%, #2a5884);
 	box-shadow:
-		inset 0 2px 0 rgba(255, 255, 255, 0.24),
-		inset 0 -4px 0 var(--xm-red-dark);
+		inset 0 2px 0 rgba(255, 255, 255, 0.22),
+		inset 0 -4px 0 var(--xm-blu-dark);
+}
+
+html[data-season="winter"] .rn-tabs button[data-event-tab]::before {
+	top: -2px;
+	right: 3px;
+	left: 3px;
+	height: 10px;
 }
 
 html[data-season="winter"] .rn-tabs button[data-event-tab]::after {
 	position: absolute;
-	top: -6px;
-	right: -5px;
-	width: 16px;
-	height: 16px;
+	top: -9px;
+	right: -6px;
+	width: 23px;
+	height: 17px;
 	pointer-events: none;
 	content: "";
-	background: var(--xm-star) center / contain no-repeat;
-	rotate: 14deg;
-	transition: rotate 160ms cubic-bezier(0.2, 0.8, 0.3, 1);
+	background: var(--xm-bow) center / contain no-repeat;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+	rotate: 5deg;
+	transition: rotate 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 html[data-season="winter"] .rn-tabs button[data-event-tab]:hover {
-	color: #fffaf0;
-	background: linear-gradient(#e36163, #c84447 50%, #a83437);
+	color: #fff;
+	background:
+		var(--xm-ribbon) right 3px top / 5px 100% no-repeat,
+		var(--xm-paper) 0 0 / 18px 18px,
+		linear-gradient(#6aa7dc, #4179ae 52%, #306495);
 }
 
 html[data-season="winter"] .rn-tabs button[data-event-tab]:hover::after {
-	rotate: -8deg;
+	rotate: -7deg;
 }
 
-/* On its own screen it stays RED, taller like every tab you are on, and
+/* On its own screen it stays wrapped, taller like every tab you are on, and
    stands on a snow-white foot, where the others turn tan. */
 html[data-season="winter"] .rn-tabs
 	button[data-event-tab][aria-current="page"] {
-	color: #fffaf0;
-	text-shadow: var(--rn-drop-2-45);
-	background: linear-gradient(#e36163, #c84447 50%, #a83437);
+	color: #fff;
+	text-shadow:
+		0 2px 0 rgba(13, 30, 48, 0.7),
+		0 0 6px rgba(13, 30, 48, 0.45);
+	background:
+		var(--xm-ribbon) right 3px top / 5px 100% no-repeat,
+		var(--xm-paper) 0 0 / 18px 18px,
+		linear-gradient(#6aa7dc, #4179ae 52%, #306495);
 	box-shadow:
 		inset 0 2px 0 rgba(255, 255, 255, 0.3),
 		inset 0 -5px 0 var(--xm-snow);
 }
 
-/* The phone's bar: the slot that shows the event, and its row in the menu
-   over the Contracts slot, wear the same RED. */
+/* The phone's bar: the slot that shows the event is the same present, with
+   the snow drawn on its top edge. */
 html[data-season="winter"] .rn-dock
 	> button[data-event-tab][aria-current="page"] {
-	color: #fffaf0;
-	background: linear-gradient(#e36163, #c84447 50%, #a83437);
+	color: #fff;
+	text-shadow: 0 2px 0 rgba(13, 30, 48, 0.7);
+	background:
+		var(--xm-cap) 50% -1px / calc(100% - 8px) 9px no-repeat,
+		var(--xm-ribbon) right 2px top / 5px 100% no-repeat,
+		var(--xm-paper) 0 0 / 18px 18px,
+		linear-gradient(#6aa7dc, #4179ae 55%, #306495);
 	box-shadow:
-		inset 0 2px 0 rgba(255, 255, 255, 0.3),
+		inset 0 2px 0 rgba(255, 255, 255, 0.25),
 		0 -3px 0 rgba(0, 0, 0, 0.45);
 }
 
+/* From any screen the bar says the event is on: a small gold bow on the top
+   edge of the slot the event lives in, whichever of its screens the slot
+   shows. */
+html[data-season="winter"] .rn-dock
+	> button:is([data-event-hint], [data-event-tab])::before {
+	position: absolute;
+	top: -10px;
+	right: -7px;
+	width: 23px;
+	height: 17px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-bow) center / contain no-repeat;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+	rotate: 5deg;
+}
+
+/* Its row in the menu over the Contracts slot: the present again. */
 html[data-season="winter"] .rn-dock__menu button[data-event-tab] {
-	color: #fffaf0;
-	background: linear-gradient(#d24f51, var(--xm-red) 50%, #9a2c2f);
-	box-shadow: inset 0 -3px 0 var(--xm-red-dark);
+	color: #fff;
+	text-shadow: 0 2px 0 rgba(13, 30, 48, 0.7);
+	background:
+		var(--xm-ribbon) right 24px top / 8px 100% no-repeat,
+		var(--xm-paper) 0 0 / 18px 18px,
+		linear-gradient(#5795cc, var(--xm-blu) 52%, #2a5884);
+	box-shadow: inset 0 -3px 0 var(--xm-blu-dark);
+}
+
+html[data-season="winter"] .rn-dock__menu button[data-event-tab]::before {
+	position: absolute;
+	top: -3px;
+	right: 5px;
+	left: 5px;
+	height: 9px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-cap) 0 0 / 100% 100% no-repeat;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
+}
+
+html[data-season="winter"] .rn-dock__menu button[data-event-tab]::after {
+	position: absolute;
+	top: -11px;
+	right: 14px;
+	width: 28px;
+	height: 20px;
+	pointer-events: none;
+	content: "";
+	background: var(--xm-bow) center / contain no-repeat;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+	rotate: 5deg;
 }
 
 html[data-season="winter"] .rn-dock__menu button[data-event-tab]:active {
-	background: linear-gradient(#e36163, #c84447 50%, #a83437);
+	background:
+		var(--xm-ribbon) right 24px top / 8px 100% no-repeat,
+		var(--xm-paper) 0 0 / 18px 18px,
+		linear-gradient(#6aa7dc, #4179ae 52%, #306495);
 }
 
 html[data-season="winter"]
@@ -75,38 +154,11 @@ html[data-season="winter"]
 	background: var(--xm-snow);
 }
 
-/* From any screen the bar says the event is on: the same gold star, on the
-   top edge of the slot the event lives in, whichever of its screens the slot
-   shows. */
-html[data-season="winter"] .rn-dock
-	> button:is([data-event-hint], [data-event-tab])::before {
-	position: absolute;
-	top: -10px;
-	right: 3px;
-	width: 16px;
-	height: 16px;
-	pointer-events: none;
-	content: "";
-	background: var(--xm-star) center / contain no-repeat;
-	rotate: 14deg;
-}
-
-/* The slot also carries the contracts' count: snow-white there, as a RED
-   one would be lost on the RED. */
-html[data-season="winter"] .rn-dock
-	> button[data-event-tab][aria-current="page"]
-	.rn-count {
-	color: var(--xm-red-dark);
-	text-shadow: none;
-	background: var(--xm-snow);
-	box-shadow: 0 0 0 2px var(--xm-red-dark);
-}
-
-/* The icons: the menu's is RED on its snow tile; the bar's and the top
+/* The icons: the menu's is BLU on its snow tile; the bar's and the top
    bar's (shown in place of the word when the bar is short of room) are
-   snow-white on the RED, where the others turn RED on tan. */
+   white on the paper, where the others turn RED on tan. */
 html[data-season="winter"] .rn-dock__menu button[data-event-tab] svg {
-	fill: var(--xm-red);
+	fill: var(--xm-blu-dark);
 }
 
 html[data-season="winter"]
@@ -121,7 +173,7 @@ html[data-season="winter"]
 	button[data-event-tab][aria-current="page"]
 	.rn-tabs__icon
 	svg {
-	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+	filter: drop-shadow(0 2px 0 rgba(13, 30, 48, 0.6));
 	fill: currentColor;
 }
 

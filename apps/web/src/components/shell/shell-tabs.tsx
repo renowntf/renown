@@ -185,7 +185,7 @@ export function Dock({
 							aria-haspopup={isMenu ? "menu" : undefined}
 							className={isPlay ? "rn-dock__play" : undefined}
 							// The slot the event lives in says so while another of its
-							// screens is shown (the star in smissmas/event-tab.css).
+							// screens is shown (the bow in smissmas/event-tab.css).
 							data-event-hint={
 								slot.tabs.includes("season") && shown.id !== "season"
 									? ""
