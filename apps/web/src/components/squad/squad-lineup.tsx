@@ -39,7 +39,6 @@ import {
 	ClassShape,
 	columnKey,
 	lineupColumns,
-	shapeLook,
 	spotOf,
 	useWidth,
 } from "./lineup-parts";
@@ -180,21 +179,24 @@ export function SquadLineup({
 	const loadoutsSettled = settledKey === steamIdsKey;
 
 	// What the stage stands up. It rebuilds only when a class, a place, the
-	// front merc or what someone wears changes, not on every poll.
+	// front merc or what someone wears changes, not on every poll. A merc
+	// with no class yet stands in the class of their outline (lineup-parts.ts
+	// lineupColumns), in full colour; only their tag and plate leave the
+	// class unnamed.
 	const figures: StageFigure[] = columns.flatMap((column, index) => {
 		const place = places[index];
-		if (column.kind !== "merc" || !column.classId || !place) {
+		if (column.kind !== "merc" || !place) {
 			return [];
 		}
 		const { key, steamId } = column.merc;
 		const forward = key === forwardKey;
+		const classId = column.classId ?? column.shape;
 		return [
 			{
-				classId: column.classId,
+				classId,
 				column: index,
 				forward,
-				loadout:
-					(steamId && loadouts.get(steamId)?.classes[column.classId]) || [],
+				loadout: (steamId && loadouts.get(steamId)?.classes[classId]) || [],
 				nudge: place.nudge,
 				pose: celebrate && forward ? "proud" : "idle",
 				row: place.rank,
@@ -320,10 +322,7 @@ export function SquadLineup({
 											{/* An open slot is its plate alone: nobody stands
 											    there yet. */}
 											{column.kind === "merc" ? (
-												<ClassShape
-													classId={column.shape}
-													look={shapeLook(column)}
-												/>
+												<ClassShape classId={column.shape} />
 											) : null}
 										</li>
 									);

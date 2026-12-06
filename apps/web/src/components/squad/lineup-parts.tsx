@@ -16,7 +16,7 @@ import { tfClassOf } from "../tf-class";
 import { CLASS_SHAPES, SHAPE_BOX } from "./class-shapes";
 import type { LineupMerc, LineupOpenSlot } from "./lineup-types";
 
-/** The outline a merc with no class shows: the classes the squad still
+/** The class a merc with no class stands in: the classes the squad still
  * lacks, in the order an MvM team usually fills them. */
 const FILL_ORDER: readonly TfClassId[] = [
 	"soldier",
@@ -36,7 +36,9 @@ export type Column =
 			merc: LineupMerc;
 			/** The merc's class, or null when it is not known. */
 			classId: TfClassId | null;
-			/** The outline it shows until its model stands, or for good. */
+			/** The class it stands in: its own, or for a merc with no class
+			 * yet the one the squad lacks most (FILL_ORDER). Its model shows
+			 * in full colour; its outline only while the model cannot. */
 			shape: TfClassId;
 	  }
 	| { kind: "open"; slot: LineupOpenSlot };
@@ -91,36 +93,28 @@ export function wantsFlat(): boolean {
 
 /**
  * A class's real outline, traced from its model, standing where the model
- * would. "merc" is a merc whose model is on its way (or no WebGL), "unknown"
- * a merc with no class yet.
+ * would, painted RED: the flat lineup (no WebGL, a low-power device), and a
+ * merc whose model could not be drawn. Never a black shape.
  */
-export function ClassShape({
-	classId,
-	look,
-}: {
-	classId: TfClassId;
-	look: "merc" | "unknown";
-}) {
+export function ClassShape({ classId }: { classId: TfClassId }) {
 	const id = useId();
 	const [x, y, width, height] = SHAPE_BOX;
 	return (
 		<svg
 			aria-hidden="true"
-			className={`sq-shape is-${look}`}
+			className="sq-shape is-merc"
 			viewBox={`${x} ${y} ${width} ${height}`}
 		>
-			{look === "merc" ? (
-				<defs>
-					<linearGradient id={`${id}-paint`} x1="0" x2="0" y1="0" y2="1">
-						<stop offset="0" stopColor="#b8473b" />
-						<stop offset="0.55" stopColor="#8a2f29" />
-						<stop offset="1" stopColor="#4a1d19" />
-					</linearGradient>
-				</defs>
-			) : null}
+			<defs>
+				<linearGradient id={`${id}-paint`} x1="0" x2="0" y1="0" y2="1">
+					<stop offset="0" stopColor="#b8473b" />
+					<stop offset="0.55" stopColor="#8a2f29" />
+					<stop offset="1" stopColor="#4a1d19" />
+				</linearGradient>
+			</defs>
 			<path
 				d={CLASS_SHAPES[classId]}
-				fill={look === "merc" ? `url(#${id}-paint)` : undefined}
+				fill={`url(#${id}-paint)`}
 				fillRule="evenodd"
 			/>
 		</svg>
@@ -142,13 +136,6 @@ export function plateLook(
 		merc.steamId ? equipped.get(merc.steamId) : undefined,
 		catalog
 	);
-}
-
-/** What a merc's outline shows as. */
-export function shapeLook(
-	column: Extract<Column, { kind: "merc" }>
-): "merc" | "unknown" {
-	return column.classId ? "merc" : "unknown";
 }
 
 /** The colour of the spot a merc stands on. */
