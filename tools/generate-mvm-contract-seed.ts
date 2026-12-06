@@ -17,10 +17,18 @@ function quote(value: string): string {
 	return '"' + value.replaceAll("\\", "\\\\").replaceAll('"', '\\"') + '"';
 }
 
-type SeedField = "actorField" | "actorType" | "amountField" | "event" | "mission";
+type SeedField =
+	| "actorField"
+	| "actorType"
+	| "amountField"
+	| "event"
+	| "mission";
 
 /** A field the plugin needs to count the contract; the AOT kind may lack it. */
-function needed(contract: (typeof contracts)[number], field: SeedField): string {
+function needed(
+	contract: (typeof contracts)[number],
+	field: SeedField
+): string {
 	const value = contract[field];
 	if (value === undefined) {
 		throw new Error(`Contract ${contract.id} has no ${field} for the seed`);
@@ -45,7 +53,9 @@ for (const contract of contracts) {
 	lines.push('        "event" ' + quote(needed(contract, "event")));
 	lines.push('        "actor_field" ' + quote(needed(contract, "actorField")));
 	lines.push('        "actor_type" ' + quote(needed(contract, "actorType")));
-	lines.push('        "amount_field" ' + quote(needed(contract, "amountField")));
+	lines.push(
+		'        "amount_field" ' + quote(needed(contract, "amountField"))
+	);
 	lines.push('        "target" ' + quote(String(contract.goal)));
 	// Only bonus objectives and contracts worth more than 1 per event.
 	const parent = ("parent" in contract && contract.parent) || "";
