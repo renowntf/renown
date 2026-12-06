@@ -20,16 +20,16 @@ import { CLIENT_IP_HEADER } from "./lib/client-ip";
 // streams, xpromo clicks) take it only from the edge proxy's header. A
 // visitor who sends X-Real-IP or X-Forwarded-For gets no new limit, and
 // without the proxy's header everyone shares one. Example data only: every
-// address is from a documentation range (RFC 5737).
+// address is from a documentation range (RFC 5737, RFC 3849).
 
 useChatRoutes();
 
 /** What a visitor can send on their own; a new address on every call. */
 let forgedCount = 0;
 function forged(): Record<string, string> {
-	forgedCount += 1;
+	forgedCount = (forgedCount % 250) + 1;
 	return {
-		"x-forwarded-for": `192.0.2.${forgedCount}, 198.18.0.${forgedCount}`,
+		"x-forwarded-for": `192.0.2.${forgedCount}, 203.0.113.${forgedCount}`,
 		"x-real-ip": `192.0.2.${forgedCount}`,
 	};
 }
@@ -170,6 +170,7 @@ describe("Event streams: where the address limit takes its key", () => {
 });
 
 describe("Xpromo clicks: where the limit takes its key", () => {
+	/** The limit as the manual states it (xpromo.mdx): 30 clicks a minute. */
 	const CLICKS_PER_MINUTE = 30;
 
 	async function click(headers: Record<string, string>): Promise<number> {

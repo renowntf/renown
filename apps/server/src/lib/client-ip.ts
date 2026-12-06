@@ -21,8 +21,8 @@ export const UNKNOWN_CLIENT_IP = "unknown";
 /**
  * The header value as an address, or null. Only one IPv4 or IPv6 literal
  * passes: no port, no brackets, no list, no host name. An IPv6 zone
- * ("fe80::1%eth0") is refused too: a proxy never reports one, and a zone
- * would let one address be spelled as many keys.
+ * ("fe80::1%eth0") is refused too: a proxy never reports one. The address
+ * is kept as the proxy wrote it, and Nginx writes each address one way.
  */
 export function parseClientIp(value: string | undefined): string | null {
 	const address = value?.trim() ?? "";
