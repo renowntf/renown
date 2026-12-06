@@ -226,6 +226,34 @@ html[data-season="winter"] .rn-head__row a::before {
 	}
 }
 
+/* What the row has beside the logo and the tools, in winter with the event's
+ * tab (the widest row), measured in the browser:
+ *   window          row needs    to spare
+ *   1880 and up     874 to 986   72 and up, with the search field
+ *   1700 to 1879    874          64 and up, search as a coin
+ *   1640 to 1699    784          94 and up
+ *   1500 to 1639    784 to 847   62 and up, "Season 0" without "update"
+ *   1440 to 1499    787          83 and up, "Play" without "now"
+ *   1280 to 1439    718          66 and up, the tighter row below
+ *   under 1280      two rows
+ * The search field is the first thing to give way: it is 172px wider than
+ * its coin, and the lit Docs tab is the last in the row. */
+@media (max-width: 1879px) {
+	.rn-search {
+		display: none;
+	}
+
+	.rn-search-coin {
+		display: grid;
+	}
+}
+
+@media (max-width: 1639px) {
+	.rn-hide-narrow {
+		display: none;
+	}
+}
+
 @media (max-width: 1560px) {
 	.rn-head__bar {
 		gap: 10px;
@@ -234,17 +262,34 @@ html[data-season="winter"] .rn-head__row a::before {
 	.rn-head .rn-logo {
 		--rn-logo-size: 38px;
 	}
+}
 
-	.rn-search {
+@media (min-width: 1280px) and (max-width: 1499px) {
+	.rn-head__tools .rn-hide-phone {
 		display: none;
 	}
+}
 
-	.rn-search-coin {
-		display: grid;
+/* A laptop, 1280 to 1439 wide: the same row drawn tighter, with a smaller
+ * logo, so every tab and the lit one stay in view beside the tools. */
+@media (min-width: 1280px) and (max-width: 1439px) {
+	.rn-head .rn-logo {
+		--rn-logo-size: 34px;
+		--rn-logo-edge: 7px;
 	}
 
-	.rn-hide-narrow {
-		display: none;
+	.rn-head__logo {
+		margin-right: 4px;
+	}
+
+	.rn-head__row {
+		--rn-tab-pad: 6px;
+		--rn-tab-size: 15px;
+		gap: 2px;
+	}
+
+	.rn-head__tools {
+		gap: 8px;
 	}
 }
 
@@ -256,9 +301,9 @@ html[data-season="winter"] .rn-head__row a::before {
 	}
 }
 
-/* Under 1100px the bar has no room for the tabs beside the logo and the
+/* Under 1280px the bar has no room for the tabs beside the logo and the
  * tools: they stand on a second row, still on the bar's lower edge. */
-@media (max-width: 1099px) {
+@media (max-width: 1279px) {
 	:root {
 		--rn-head-h: 102px;
 	}
@@ -293,6 +338,15 @@ html[data-season="winter"] .rn-head__row a::before {
 
 	.rn-head__row {
 		--rn-tab-h: 34px;
+	}
+}
+
+/* Under 900px the second row is wider than the window and scrolls sideways.
+ * The lit Docs tab comes first there, so the screen you are on is in view
+ * and the row is seen to go on to the right. */
+@media (max-width: 899px) {
+	.rn-head__row a[aria-current="page"] {
+		order: -1;
 	}
 }
 

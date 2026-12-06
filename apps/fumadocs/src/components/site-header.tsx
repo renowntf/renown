@@ -25,7 +25,7 @@ import {
  * On the right: search, the gold plate to the major update page, and the one
  * green button.
  *
- * Under 1100px the tabs drop to a second row. On a phone the header scrolls
+ * Under 1280px the tabs drop to a second row. On a phone the header scrolls
  * away, so Fumadocs' own bar (section title and menu) is the one that sticks.
  */
 export function SiteHeader() {
