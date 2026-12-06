@@ -63,17 +63,17 @@ export interface EmailLogger {
 export interface EmailProviderOptions {
 	/** USESEND_API_KEY. Empty: nothing is sent. */
 	apiKey: string | null | undefined;
+	fetch?: typeof fetch;
 	/** EMAIL_FROM, "Renown <no-reply@renown.tf>". Empty: nothing is sent. */
 	from: string | null | undefined;
-	/** EMAIL_REPLY_TO; sent as the reply-to address when set. */
-	replyTo?: string | null;
-	/** USESEND_URL, the useSend origin. */
-	url?: string | null;
-	fetch?: typeof fetch;
 	logger?: EmailLogger;
 	random?: () => number;
+	/** EMAIL_REPLY_TO; sent as the reply-to address when set. */
+	replyTo?: string | null;
 	sleep?: (ms: number) => Promise<void>;
 	timeoutMs?: number;
+	/** USESEND_URL, the useSend origin. */
+	url?: string | null;
 }
 
 export interface EmailProvider {

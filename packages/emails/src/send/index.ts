@@ -17,7 +17,12 @@ export {
 	USESEND_DEFAULT_URL,
 } from "./provider";
 export { isPlaceholderAddress, recipientDomain, redactText } from "./redact";
-export { backoffMs, isRetryableStatus, MAX_ATTEMPTS, retryAfterMs } from "./retry";
+export {
+	backoffMs,
+	isRetryableStatus,
+	MAX_ATTEMPTS,
+	retryAfterMs,
+} from "./retry";
 
 /**
  * Starts a send and returns at once, so a sign-up, a reset or a sign-in never

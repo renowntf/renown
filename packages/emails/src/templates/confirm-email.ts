@@ -1,10 +1,10 @@
 import {
 	button,
 	codePlate,
+	duration,
 	hero,
 	para,
 	parts,
-	plural,
 	recipient,
 } from "../kit";
 import { shell } from "../layout";
@@ -21,18 +21,13 @@ export interface ConfirmEmailData {
 	expiresInMinutes: number;
 }
 
-function expiry(minutes: number): string {
-	if (minutes >= 60 && minutes % 60 === 0) return plural(minutes / 60, "hour");
-	return plural(minutes, "minute");
-}
-
 /** Steam gives Renown no email, so a merc confirms the one they typed in. */
 export function confirmEmail(
 	data: ConfirmEmailData,
 	ctx: EmailContext
 ): RenderedEmail {
 	const name = recipient(ctx);
-	const lasts = expiry(data.expiresInMinutes);
+	const lasts = duration(data.expiresInMinutes);
 	const body = parts([
 		hero({
 			kicker: "Confirm your address",

@@ -122,6 +122,30 @@ export function codePlate(code: string, tone: Tone): Part {
 	return { html: row(tone, inner, 2, 18), text: `Code: ${code}` };
 }
 
+/** Label and value rows in one tile: device, place, time. */
+export function facts(
+	rows: { label: string; value: string }[],
+	tone: Tone,
+	opts: { bottom?: number } = {}
+): Part {
+	const s = TONES[tone];
+	const cells = rows
+		.map(
+			(r, i) =>
+				`<tr><td valign="top" width="34%" style="width:34%;padding:${i === 0 ? 12 : 4}px 10px ${i === rows.length - 1 ? 12 : 4}px 14px;font-family:${FONT_BODY};font-size:10px;line-height:19px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${s.label}">${esc(r.label)}</td><td valign="top" style="padding:${i === 0 ? 12 : 4}px 14px ${i === rows.length - 1 ? 12 : 4}px 0;font-family:${FONT_BODY};font-size:14px;line-height:19px;color:${s.strong}">${esc(r.value)}</td></tr>`
+		)
+		.join("");
+	return {
+		html: row(
+			tone,
+			`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${s.tile}" style="background-color:${s.tile};border:1px solid ${s.tileEdge}">${cells}</table>`,
+			0,
+			opts.bottom ?? 18
+		),
+		text: rows.map((r) => `${r.label}: ${r.value}`).join("\n"),
+	};
+}
+
 export interface Stat {
 	label: string;
 	value: string;
