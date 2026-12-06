@@ -1,4 +1,10 @@
-import { afterAll, beforeEach, expect, mock, setSystemTime } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	expect,
+	setSystemTime,
+} from "bun:test";
 import {
 	DEFAULT_ADMIN_CONFIG,
 	DEFAULT_SEASON,
@@ -6,73 +12,50 @@ import {
 } from "@renown/game-data";
 import type { RenownSyncPayload } from "./renown-sync-schema";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
+import {
+	createRequests,
+	createTestEnv,
+	mockRouteModules,
+	TEST_ORIGIN,
+	TEST_SYNC_TOKEN,
+	type TestSession,
+} from "./test-helpers/route-app";
 import { seasonSyncXp } from "./test-helpers/sync-payload";
 
-// The Locker route tests (cosmetics-routes.test.ts, cosmetics-slots-routes
+// The Locker route tests (cosmetics-routes.test.ts, cosmetics-weapons-routes
 // .test.ts). Example data only: the mercs, servers and dates are made up.
 
-interface AuthSession {
-	user: { id: string; name: string };
-}
-
-interface MiddlewareContext {
-	set: (name: string, value: unknown) => void;
-}
-
 export const database = createFakeMongoClient();
-let authSession: AuthSession | null = null;
+let authSession: TestSession | null = null;
 
-export function signIn(value: AuthSession["user"] | null): void {
+export function signIn(value: TestSession["user"] | null): void {
 	authSession = value ? { user: value } : null;
 }
 // The same token and server ids as the other route tests: the game server
 // list is read once per process, whichever test file loads the app first.
-const syncToken = "renown-test-sync-token-012345678901234567890123";
-export const ORIGIN = "http://localhost:3000";
-
-process.env.NODE_ENV = "production";
-
-const testEnv = {
-	ALCHEMY_API_KEY: undefined as string | undefined,
-	ALCHEMY_API_URL: undefined as string | undefined,
-	CORS_ORIGIN: ORIGIN,
-	RENOWN_FLEET: "off",
-	RENOWN_FLEET_DAILY_WAKES: 60,
-	RENOWN_FLEET_SERVERS: undefined as string | undefined,
-	RENOWN_PLAY: "open" as "closed" | "open",
-	RENOWN_SYNC_SERVER_ID: "teufort-01",
-	RENOWN_SYNC_SERVER_IDS: "expeditions-01",
-	RENOWN_SYNC_TOKEN: syncToken,
-	RENOWN_WEB_SPELL_PURCHASES: "off",
-	RENOWN_WEB_URL: ORIGIN,
+const syncToken = TEST_SYNC_TOKEN;
+export const ORIGIN = TEST_ORIGIN;
+const testEnv = createTestEnv({
 	STEAM_API_KEY: undefined as string | undefined,
-};
-mock.module("@renown/db", () => ({
-	client: { collection: (name: string) => database.collection(name) },
-}));
-mock.module("@renown/env/server", () => ({ env: testEnv }));
-mock.module("@renown/auth", () => ({
-	auth: {
-		api: { getSession: async () => authSession },
-		handler: async () => new Response("Not implemented", { status: 501 }),
-	},
-}));
-mock.module("evlog", () => ({ initLogger: () => undefined }));
-mock.module("evlog/better-auth", () => ({
-	createAuthMiddleware:
-		() => async (_log: unknown, _headers: Headers, _path: string) =>
-			undefined,
-}));
-mock.module("evlog/hono", () => ({
-	evlog:
-		() => async (context: MiddlewareContext, next: () => Promise<void>) => {
-			context.set("log", {});
-			await next();
-		},
-}));
-mock.module("evlog/fs", () => ({ createFsDrain: () => undefined }));
+});
+
+/**
+ * Points the app at this harness's database, env and session. Bun loads this
+ * module once per process, so the second Locker test file, when another
+ * harness's file ran in between, mocks again before its tests
+ * (useCosmeticsRoutes) or it would read and write that harness's database.
+ */
+function mockModules(): void {
+	mockRouteModules({
+		collection: (name) => database.collection(name),
+		env: testEnv,
+		session: () => authSession,
+	});
+}
+mockModules();
 
 const { default: app } = await import("./index");
+export const { request } = createRequests(app);
 
 export const merc = {
 	id: "locker-merc-1",
@@ -96,13 +79,6 @@ let sequence = 0;
 export function setClock(ms: number) {
 	clock = ms;
 	setSystemTime(new Date(ms));
-}
-
-export async function request(
-	path: string,
-	init?: RequestInit
-): Promise<Response> {
-	return await app.request(new Request(`http://renown.test${path}`, init));
 }
 
 export async function json<T = Record<string, unknown>>(
@@ -253,12 +229,14 @@ export async function sync(
 }
 
 /**
- * Call once at the top of a Locker test file: a clean database, the two
- * mercs and the automated season before each test. Bun registers a hook for
+ * Call once at the top of a Locker test file: this harness's mocks before
+ * the file's tests, then a clean database, the two mercs and the automated
+ * season before each test. Bun registers a hook for
  * the file that calls it, so hooks at the top of this shared file would
  * run for the first test file only.
  */
 export function useCosmeticsRoutes(): void {
+	beforeAll(mockModules);
 	beforeEach(async () => {
 		database.clear();
 		authSession = null;
