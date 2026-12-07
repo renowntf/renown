@@ -39,9 +39,3 @@
 	color: var(--rn-ink-soft);
 	text-transform: none;
 }
-
-.tp-closed .rn-stamp {
-	margin-bottom: 10px;
-	color: var(--rn-gold);
-	border-color: var(--rn-gold);
-}

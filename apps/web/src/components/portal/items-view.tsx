@@ -17,7 +17,7 @@ import { LinkSteamPanel } from "../link-steam-panel";
 import type { SoundId } from "../sound";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
-import type { TradeBoardState } from "../use-trades";
+import { type TradeBoardState, tradingOpen } from "../use-trades";
 import { GIFTS_HASH, GiftsPage } from "./birthday-view";
 import { buildCollectorBook, CollectorBook } from "./collector-book";
 import {
@@ -26,6 +26,7 @@ import {
 	headItems,
 	type ItemFilter,
 } from "./items-backpack";
+import { type ItemsPage, itemsPages, shownItemsPage } from "./items-pages";
 import { MetalBars } from "./locker-view-metal";
 import { AuthStrip, spellArt, tokenArt } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
@@ -33,8 +34,6 @@ import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
 
 export type TokenInventory = Record<string, number>;
-
-export type ItemsPage = "backpack" | "book" | "gifts" | "trade";
 
 /** The address of the book inside Items: /items#book. */
 const BOOK_HASH = "#book";
@@ -97,8 +96,11 @@ export function ItemsView({
 	const [query, setQuery] = useState("");
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { hide: hideTip, show: showTip, tip } = useSlotTip();
-	const [page, setPage] = useState<ItemsPage>("backpack");
-	// A link to /items#book opens the book, /items#trade the trading post.
+	const [asked, setPage] = useState<ItemsPage>("backpack");
+	const pages = itemsPages({ trading: tradingOpen(trades) });
+	const page = shownItemsPage(asked, pages);
+	// A link to /items#book opens the book, /items#trade the trading post
+	// (while trading is open, items-pages.ts).
 	useEffect(() => {
 		function fromHash() {
 			if (window.location.hash === BOOK_HASH) {
@@ -259,17 +261,19 @@ export function ItemsView({
 						{book.collected}/{book.total}
 					</i>
 				</button>
-				<button
-					aria-selected={page === "trade"}
-					className={page === "trade" ? "is-on" : ""}
-					data-testid="items-trade"
-					onClick={() => openPage("trade")}
-					role="tab"
-					type="button"
-				>
-					Trading
-					{openOffers > 0 ? <i className="is-new">{openOffers}</i> : null}
-				</button>
+				{pages.includes("trade") ? (
+					<button
+						aria-selected={page === "trade"}
+						className={page === "trade" ? "is-on" : ""}
+						data-testid="items-trade"
+						onClick={() => openPage("trade")}
+						role="tab"
+						type="button"
+					>
+						Trading
+						{openOffers > 0 ? <i className="is-new">{openOffers}</i> : null}
+					</button>
+				) : null}
 				<button
 					aria-selected={page === "gifts"}
 					className={page === "gifts" ? "is-on" : ""}
