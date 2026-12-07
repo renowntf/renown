@@ -36,6 +36,7 @@ import {
 	PassDialog,
 	type PassDialogKind,
 } from "./portal/pass-dialog";
+import { closePassOnEscape } from "./portal/pass-escape";
 import type { PlayView } from "./portal/play-view";
 import { PortalScreen } from "./portal/portal-screens";
 import { useAutoConnect } from "./portal/ticket-action";
@@ -208,11 +209,11 @@ export default function RenownPortal({
 			return;
 		}
 		function closeOnEscape(event: KeyboardEvent) {
-			if (event.key === "Escape") {
+			closePassOnEscape(event, () => {
 				playSound("panel-close");
 				leavePassAddress();
 				setPassDialog(null);
-			}
+			});
 		}
 		window.addEventListener("keydown", closeOnEscape);
 		return () => window.removeEventListener("keydown", closeOnEscape);
