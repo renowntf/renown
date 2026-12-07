@@ -1,7 +1,8 @@
 "use client";
 
 // Store: everything you can buy, in one place, one section per thing.
-//   Taunts       TF2's taunts, for metal (store-taunts.tsx)
+//   Taunts       TF2's taunts, for metal (store-taunts.tsx), only while the
+//                Catalog lists a taunt
 //   Cosmetics    the Mann Co. Catalog: paints, hats, titles and the rest, for
 //                metal (the Locker's board in shop mode)
 //   Weapon spells   bought with earned Spell Shards
@@ -22,9 +23,11 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 
+import { useTauntSources } from "../cosmetics/catalog-store";
 import { meStateOf, purseWords } from "../cosmetics/me-words";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { COSMETIC_KINDS, type CosmeticKind } from "../cosmetics/types";
+import { catalogHasTaunts } from "../lobby/taunt-offers";
 import { failPurchaseFx, TickingBalance } from "../purchase/purchase-receipt";
 import { playSound } from "../sound";
 import { LockerView } from "./locker-view";
@@ -38,7 +41,12 @@ import {
 	shopArt,
 	spellArt,
 } from "./shared";
-import { PORTAL_GO_EVENT, type StoreSection, storePlace } from "./store-nav";
+import {
+	PORTAL_GO_EVENT,
+	type StoreSection,
+	storePlace,
+	storeSections,
+} from "./store-nav";
 import { StoreTaunts } from "./store-taunts";
 
 const WEAPON_SLOTS: readonly WeaponSlot[] = ["primary", "secondary", "melee"];
@@ -112,10 +120,11 @@ export function StoreView({
 	const offers = snapshot.shopItems.filter(
 		(item) => item.kind !== "subscription"
 	);
-	const sections: readonly StoreSection[] =
-		pass || offers.length > 0
-			? ["taunts", "cosmetics", "spells", "mann-co"]
-			: ["taunts", "cosmetics", "spells"];
+	const tauntSources = useTauntSources();
+	const sections = storeSections({
+		shelf: pass !== undefined || offers.length > 0,
+		taunts: catalogHasTaunts(tauntSources),
+	});
 
 	const { answer: mine } = useMyCosmetics(authenticated);
 	const me = mine.status === "ready" ? mine.data : null;
@@ -144,7 +153,7 @@ export function StoreView({
 			window.removeEventListener(PORTAL_GO_EVENT, soon);
 		};
 	}, []);
-	const open = sections.includes(section) ? section : "taunts";
+	const open = sections.includes(section) ? section : (sections[0] ?? section);
 
 	function pick(next: StoreSection) {
 		setSection(next);

@@ -19,6 +19,22 @@ export const STORE_SECTIONS = [
 
 export type StoreSection = (typeof STORE_SECTIONS)[number];
 
+/**
+ * The sections on the Store's tab bar: Taunts only while the Catalog lists
+ * a taunt, Mann Co. only while the server lists something on sale. The
+ * cosmetics and the weapon spells are always there.
+ */
+export function storeSections(show: {
+	shelf: boolean;
+	taunts: boolean;
+}): StoreSection[] {
+	return STORE_SECTIONS.filter(
+		(section) =>
+			(section !== "taunts" || show.taunts) &&
+			(section !== "mann-co" || show.shelf)
+	);
+}
+
 /** The event use-portal-nav.ts answers: open the screen at this address. */
 export const PORTAL_GO_EVENT = "renown:go";
 

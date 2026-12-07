@@ -43,10 +43,8 @@ function rowNote(offer: TauntOffer, slot: number): string {
 			return slot >= 0 ? `Slot ${slot + 1}` : "Owned";
 		case "sale":
 			return formatMetal(offer.scrap);
-		case "earned":
-			return "Earned";
 		default:
-			return "Soon";
+			return "Earned";
 	}
 }
 
@@ -238,14 +236,6 @@ export function TauntShop({
 					{picked.state === "earned" ? (
 						<p className="lb-shop__hint">
 							Earned in play, never sold: {picked.how}.
-						</p>
-					) : null}
-
-					{picked.state === "soon" ? (
-						<p className="lb-shop__hint">
-							{picked.playable
-								? "Coming to the Mann Co. Catalog. You can try it on for now."
-								: "Coming to the Mann Co. Catalog."}
 						</p>
 					) : null}
 

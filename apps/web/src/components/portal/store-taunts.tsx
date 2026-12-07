@@ -11,7 +11,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-
+import { sentenceCase } from "@/lib/sentence-case";
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { formatMetal } from "../cosmetics/types";
@@ -24,7 +24,6 @@ import {
 import { type TauntOffer, tauntOffers } from "../lobby/taunt-offers";
 import { useTauntBar } from "../lobby/use-taunt-bar";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
-import { sentenceCase } from "@/lib/sentence-case";
 import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
 import { MetalBars } from "./locker-view-metal";
 import { CLASS_ICON_URLS, Rule } from "./shared";
@@ -71,7 +70,6 @@ const GROUPS: readonly {
 	{ note: "Paid with metal", state: "sale", title: "For sale" },
 	{ note: "On your taunt bar in the lobby", state: "owned", title: "Yours" },
 	{ note: "Never sold", state: "earned", title: "Earned in play" },
-	{ note: "Not in the Catalog yet", state: "soon", title: "Coming soon" },
 ];
 
 export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
@@ -234,10 +232,8 @@ export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 														Try it on
 													</button>
 												</>
-											) : offer.state === "earned" ? (
-												<span className="st-taunt__how">{offer.how}</span>
 											) : (
-												<span>Soon</span>
+												<span className="st-taunt__how">{offer.how}</span>
 											)}
 										</span>
 									</article>
