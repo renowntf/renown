@@ -32,7 +32,7 @@
 		align-items: center;
 		min-width: 0;
 		height: var(--lb-dock-h);
-		padding: 6px 10px 4px 14px;
+		padding: 6px 9px 4px 12px;
 		font: inherit;
 		color: var(--rn-ink);
 		text-align: left;
@@ -68,7 +68,7 @@
 		grid-column: 1;
 		overflow: hidden;
 		font-family: var(--rn-display);
-		font-size: clamp(15px, 4.7vw, 20px);
+		font-size: clamp(14px, 4.3vw, 19px);
 		font-weight: 400;
 		line-height: 1.1;
 		text-overflow: ellipsis;
@@ -82,8 +82,8 @@
 		grid-row: 1 / -1;
 		grid-column: 2;
 		place-items: center;
-		width: 34px;
-		height: 34px;
+		width: 32px;
+		height: 32px;
 		color: var(--rn-cream);
 		background: var(--rn-ink);
 		border-radius: 9px;
