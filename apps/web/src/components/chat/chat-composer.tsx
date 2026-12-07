@@ -14,6 +14,7 @@ import {
 	chatLength,
 	chatMuteWords,
 	cleanChatText,
+	steamRequiredLine,
 } from "@renown/game-data";
 import Image from "next/image";
 import {
@@ -192,9 +193,8 @@ export function ChatComposer({
 	if (state.kind === "no-steam") {
 		return (
 			<div className="ch-compose ch-compose--note" data-testid="chat-no-steam">
-				<p>
-					This account has no Steam ID. Sign in with Steam to write in chat.
-				</p>
+				<p>{steamRequiredLine("chat")}. Everyone can read.</p>
+				<SteamSignInButton label="Sign in with Steam" />
 			</div>
 		);
 	}

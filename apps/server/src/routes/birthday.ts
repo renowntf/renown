@@ -23,7 +23,8 @@ import {
 } from "../http";
 import { Database } from "../services/database";
 import { readFriendIds, readSummaries } from "../steam-friends";
-import { findSteamIdForUser, readRenownConfig } from "../store";
+import { requireSteamId } from "../steam-required";
+import { readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
 
 // Birthdays: a merc's own day and Team Fortress's (see birthday-store.ts and
@@ -70,10 +71,7 @@ const requireMerc = Effect.fnUntraced(function* (c: AppContext) {
 		return yield* refuse(404, "Birthdays are switched off", PRIVATE);
 	}
 	const session = yield* requireSession(c, PRIVATE);
-	const steamId = yield* findSteamIdForUser(session.user.id);
-	if (!steamId) {
-		return yield* refuse(409, "Sign in with Steam to keep a birthday", PRIVATE);
-	}
+	const steamId = yield* requireSteamId(session.user.id, "birthday", PRIVATE);
 	const name = (session.user.name ?? "").trim().slice(0, 64);
 	return {
 		accountId: session.user.id,

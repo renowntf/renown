@@ -3,7 +3,8 @@
 // The party answer, asked for again and again: every 4 seconds while
 // something is going on (other members, invites, a queue), every 15 seconds
 // otherwise, never while the tab is hidden, and only every 5 minutes from an
-// API without parties.
+// API without parties. An account without Steam is told once and never asked
+// again (lib/steam-required.ts).
 
 import type { PartyStatus } from "@renown/game-data";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
@@ -31,9 +32,10 @@ export function usePartyPoll(
 		}
 		const controller = new AbortController();
 		let timer: number | undefined;
+		let known = false;
 		async function load() {
 			window.clearTimeout(timer);
-			if (document.visibilityState === "hidden") {
+			if (known || document.visibilityState === "hidden") {
 				return;
 			}
 			let wait = fast ? PARTY_POLL_BUSY_MS : partyPollDelay(null);
@@ -48,10 +50,11 @@ export function usePartyPoll(
 				} else if (answer.httpStatus === 401) {
 					setStatus(null);
 					setAvailability("guest");
-				} else if (answer.httpStatus === 409) {
+				} else if (answer.feature) {
 					setStatus(null);
 					setAvailability("no-steam");
-					wait = PARTY_MISSING_MS;
+					known = true;
+					return;
 				} else if (answer.httpStatus === 404) {
 					setStatus(null);
 					setAvailability("unavailable");

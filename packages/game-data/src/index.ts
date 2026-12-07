@@ -125,6 +125,7 @@ export * from "./showcase";
 export * from "./smissmas";
 export * from "./spells";
 export * from "./squad";
+export * from "./steam-required";
 export * from "./surge-plan";
 export * from "./surges";
 export * from "./tentpoles";

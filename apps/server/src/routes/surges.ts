@@ -3,8 +3,8 @@ import {
 	SURGE_ID_PATTERN,
 	SURGE_LIMITS,
 	type SurgeConfig,
-	surgeConfigProblem,
 	type SurgeKind,
+	surgeConfigProblem,
 	surgesAnswer,
 	surgeTimeline,
 } from "@renown/game-data";
@@ -28,7 +28,7 @@ import {
 import { softly } from "../lib/or-default";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
-import { findSteamIdForUser } from "../store";
+import { requireSteamId } from "../steam-required";
 import {
 	cancelSurge,
 	noticeSurgeStarting,
@@ -69,15 +69,7 @@ const startSchema = z
 /** The signed-in merc's Steam id; reminders go to it. */
 const requireSteamMerc = Effect.fnUntraced(function* (c: AppContext) {
 	const session = yield* requireSession(c, PRIVATE);
-	const steamId = yield* findSteamIdForUser(session.user.id);
-	if (!steamId) {
-		return yield* refuse(
-			409,
-			"Sign in with Steam to get surge reminders",
-			PRIVATE
-		);
-	}
-	return steamId;
+	return yield* requireSteamId(session.user.id, "surges", PRIVATE);
 });
 
 /** The admin's name as kept with a change, never a Steam id. */

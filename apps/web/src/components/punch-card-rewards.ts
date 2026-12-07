@@ -21,6 +21,8 @@ import { env } from "@renown/env/web";
 import { DUTY_MAX_BANNERS, DUTY_MAX_REROLLS } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { steamRequiredIn } from "@/lib/steam-required";
+
 export interface StreakPocket {
 	bannerPlanted: boolean;
 	/** Squad Banners held, or null when the API is from before the banner. */
@@ -33,7 +35,7 @@ export type PocketStatus =
 	| "ready"
 	/** 401: the session ran out. */
 	| "signed-out"
-	/** 409 on the card: the account has no Steam id for the rewards. */
+	/** The card's Steam-required answer (lib/steam-required.ts). */
 	| "no-steam"
 	/** 404: an API from before daily duty. */
 	| "missing"
@@ -94,7 +96,6 @@ async function said(response: Response): Promise<string | null> {
 const CARD_REFUSALS: Readonly<Record<number, PocketStatus>> = {
 	401: "signed-out",
 	404: "missing",
-	409: "no-steam",
 };
 
 /** Reads the card once: the pocket, or why there is none. */
@@ -110,6 +111,9 @@ async function readPocket(
 				signal,
 			}
 		);
+		if (await steamRequiredIn(response)) {
+			return { pocket: null, status: "no-steam" };
+		}
 		const refused = CARD_REFUSALS[response.status];
 		if (refused) {
 			return { pocket: null, status: refused };

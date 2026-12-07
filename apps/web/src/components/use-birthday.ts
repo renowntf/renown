@@ -7,7 +7,8 @@
 //   POST /api/renown/birthday/cake        { steamId } sends a friend a slice
 // Every answer is the whole status again. The API checks the dates, the
 // birthday week, the one-change-a-year rule and who counts as a friend; the
-// site only asks. A malformed answer never reaches the screen.
+// site only asks. A malformed answer never reaches the screen. An account
+// without Steam gets `steam` (lib/steam-required.ts) and is not asked again.
 
 import { env } from "@renown/env/web";
 import type {
@@ -18,6 +19,8 @@ import type {
 } from "@renown/game-data";
 import { CAKE_SLICES, cleanBirthday } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
+
+import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 
 function isoOrNull(value: unknown): string | null {
 	return typeof value === "string" && !Number.isNaN(Date.parse(value))
@@ -122,15 +125,19 @@ export interface BirthdayState {
 	save: (birthday: Birthday, show: boolean) => Promise<boolean>;
 	/** Null: signed out, loading, or no birthdays on this API yet. */
 	status: BirthdayStatus | null;
+	/** Set when the account has no Steam: birthdays live on the Steam account. */
+	steam: SteamFeature | null;
 }
 
 export function useBirthday(authenticated: boolean): BirthdayState {
 	const [status, setStatus] = useState<BirthdayStatus | null>(null);
+	const [steam, setSteam] = useState<SteamFeature | null>(null);
 	const [busy, setBusy] = useState(false);
 
 	useEffect(() => {
 		if (!authenticated) {
 			setStatus(null);
+			setSteam(null);
 			return;
 		}
 		const controller = new AbortController();
@@ -139,8 +146,12 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 			credentials: "include",
 			signal: controller.signal,
 		})
-			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) => setStatus(parseBirthdayStatus(answer)))
+			.then(async (response) => {
+				setSteam(await steamRequiredIn(response));
+				setStatus(
+					parseBirthdayStatus(response.ok ? await response.json() : null)
+				);
+			})
 			.catch(() => {
 				// No birthdays on this API: the page says so.
 			});
@@ -168,5 +179,6 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 		save: (birthday, show) =>
 			run(() => send(PATH, "PUT", { ...birthday, show })),
 		status,
+		steam,
 	};
 }

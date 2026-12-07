@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { Store } from "@/lib/shared-store";
+import { steamRequiredOf } from "@/lib/steam-required";
 
 import { catalogItem, loadCatalog, sourceOf } from "./catalog-store";
 import {
@@ -41,6 +42,11 @@ function loadMe(force = false): void {
 	askCosmetics("/me")
 		.then((reply) => {
 			if (version !== meVersion && meStore.get().status === "ready") {
+				return;
+			}
+			const feature = reply && steamRequiredOf(reply.status, reply.answer);
+			if (feature) {
+				meStore.set({ feature, status: "steam" });
 				return;
 			}
 			if (

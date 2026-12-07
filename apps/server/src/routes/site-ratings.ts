@@ -23,6 +23,7 @@ import {
 	readMyRatings,
 	saveSiteRating,
 } from "../site-ratings-store";
+import { requireSteamId } from "../steam-required";
 import { findSteamIdForUser } from "../store";
 import { requireOwnSite } from "./queue";
 
@@ -110,10 +111,11 @@ function registerVote(
 					400,
 					"Invalid rating"
 				);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(409, "Sign in with Steam to rate", PRIVATE);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"rating",
+					PRIVATE
+				);
 				const now = yield* Clock.currentTimeMillis;
 				if (!allowVote(steamId, now)) {
 					return yield* refuse(429, "Too many ratings. Wait a moment.", {

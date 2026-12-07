@@ -5,7 +5,7 @@
 // buy, and an item you have points back to the Locker.
 
 import type { CSSProperties } from "react";
-
+import { lockerRefusal, type MeState } from "../cosmetics/me-words";
 import {
 	type CosmeticItem,
 	formatMetal,
@@ -45,7 +45,7 @@ export function Detail({
 	busy: boolean;
 	equipped: boolean;
 	item: CosmeticItem;
-	meReady: "ready" | "loading" | "down";
+	meReady: MeState;
 	metal: number;
 	mine: boolean;
 	mode?: LockerMode;
@@ -60,10 +60,7 @@ export function Detail({
 	if (!authenticated) {
 		reason = "Sign in with Steam to buy";
 	} else if (meReady !== "ready") {
-		reason =
-			meReady === "loading"
-				? "Your metal is still loading"
-				: "Your locker is unavailable right now";
+		reason = lockerRefusal(meReady);
 	} else if (price !== null && price > metal) {
 		reason = `You need ${formatMetal(price - metal)} more`;
 	}

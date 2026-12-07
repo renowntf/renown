@@ -17,7 +17,7 @@ import {
 import { mayPlay } from "../play-gate";
 import { queueJoinSchema } from "../schemas";
 import { Queue, type QueuePlayer } from "../services/queue";
-import { findSteamIdForUser } from "../store";
+import { requireSteamId } from "../steam-required";
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const UNAVAILABLE = "The queue is not available right now";
@@ -59,10 +59,7 @@ const requirePlayer = Effect.fnUntraced(function* (c: AppContext) {
 	if (!mayPlay(session)) {
 		return yield* refuse(403, "Renown is not open yet", PRIVATE);
 	}
-	const steamId = yield* findSteamIdForUser(session.user.id);
-	if (!steamId) {
-		return yield* refuse(409, "Sign in with Steam to queue", PRIVATE);
-	}
+	const steamId = yield* requireSteamId(session.user.id, "queue", PRIVATE);
 	return {
 		displayName: session.user.name || DEFAULT_PROFILE.displayName,
 		steamId,

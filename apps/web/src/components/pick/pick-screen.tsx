@@ -13,8 +13,14 @@ import type {
 	RunPickQuality,
 	RunPickSquadMerc,
 } from "@renown/game-data";
-import { parseRunPick, RUN_PICK_QUALITY_NAME } from "@renown/game-data";
+import {
+	parseRunPick,
+	RUN_PICK_QUALITY_NAME,
+	steamRequiredLine,
+} from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { steamRequiredIn } from "@/lib/steam-required";
 
 import { CLASS_ICON_URLS } from "../portal/shared";
 
@@ -67,6 +73,11 @@ export function PickScreen() {
 				kind: "none",
 				message: "This window opens from the game. Pick your perk there.",
 			});
+			return;
+		}
+		const feature = await steamRequiredIn(response);
+		if (feature) {
+			setLoad({ kind: "none", message: `${steamRequiredLine(feature)}.` });
 			return;
 		}
 		if (!response.ok) {

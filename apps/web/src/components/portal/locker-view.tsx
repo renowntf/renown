@@ -9,6 +9,7 @@
 // The Locker holds what you have. What Mann Co. sells is bought in the
 // Store, whose cosmetics section is this same board in "shop" mode.
 
+import { meStateOf, purseWords } from "../cosmetics/me-words";
 import {
 	COSMETIC_KINDS,
 	type CosmeticKind,
@@ -16,6 +17,7 @@ import {
 	KIND_LABELS,
 	refValue,
 } from "../cosmetics/types";
+import { LinkSteamPanel } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
 import { Detail } from "./locker-view-detail";
 import { MetalBars } from "./locker-view-metal";
@@ -86,11 +88,7 @@ export function LockerView({
 							</>
 						) : (
 							<span className="lk-purse__none">
-								{authenticated
-									? meAnswer.status === "loading"
-										? "Counting metal"
-										: "Metal unavailable"
-									: "Sign in to see it"}
+								{purseWords(authenticated, meStateOf(meAnswer))}
 							</span>
 						)}
 					</div>
@@ -103,6 +101,10 @@ export function LockerView({
 					</button>
 				</header>
 			)}
+
+			{meAnswer.status === "steam" && !shop ? (
+				<LinkSteamPanel feature={meAnswer.feature} />
+			) : null}
 
 			{authenticated || shop ? null : (
 				<div className="lk-cta">
@@ -162,13 +164,7 @@ export function LockerView({
 							busy={busy}
 							equipped={isWorn(equipped, selected)}
 							item={selected}
-							meReady={
-								me === null
-									? meAnswer.status === "loading"
-										? "loading"
-										: "down"
-									: "ready"
-							}
+							meReady={me === null ? meStateOf(meAnswer) : "ready"}
 							metal={metal}
 							mine={authenticated && has(selected)}
 							mode={mode}

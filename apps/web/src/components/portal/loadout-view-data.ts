@@ -87,6 +87,8 @@ export function cosmeticsNote(state: TfLoadoutState): TfCosmeticsNote {
 				kind: "message",
 				text: "Sign in with Steam to show the hats and miscs you wear in TF2.",
 			};
+		case "steam":
+			return { feature: state.feature, kind: "steam" };
 		case "private":
 			return {
 				kind: "message",

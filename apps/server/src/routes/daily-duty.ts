@@ -17,7 +17,8 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
-import { findSteamIdForUser, readRenownConfig } from "../store";
+import { requireSteamId } from "../steam-required";
+import { readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
 
 // Daily duty: the Mann Co. punch card (see daily-duty-store.ts and game-data
@@ -39,11 +40,7 @@ const SITE_ONLY = "Daily duty takes requests from Renown only";
 /** The signed-in merc's Steam id; rewards are paid to it in game. */
 const requireSteamMerc = Effect.fnUntraced(function* (c: AppContext) {
 	const session = yield* requireSession(c, PRIVATE);
-	const steamId = yield* findSteamIdForUser(session.user.id);
-	if (!steamId) {
-		return yield* refuse(409, "Sign in with Steam to report for duty", PRIVATE);
-	}
-	return steamId;
+	return yield* requireSteamId(session.user.id, "daily-duty", PRIVATE);
 });
 
 export function registerDailyDutyRoutes(app: Hono<AppEnv>): void {

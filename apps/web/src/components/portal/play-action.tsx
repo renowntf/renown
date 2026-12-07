@@ -64,6 +64,7 @@ export function PlayAction({
 						: null,
 					playlistId: id,
 					playlistLabel: selected.playlist.label,
+					steam: queue.steam,
 					ticket,
 				})
 			: null;

@@ -13,18 +13,19 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useEnlistment } from "../enlistment";
+import { LinkSteamPanel } from "../link-steam-panel";
 import type { SoundId } from "../sound";
-import type { TradeBoardState } from "../use-trades";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
+import type { TradeBoardState } from "../use-trades";
+import { GIFTS_HASH, GiftsPage } from "./birthday-view";
+import { buildCollectorBook, CollectorBook } from "./collector-book";
 import {
 	type BackpackItem,
 	emptyWords,
 	headItems,
 	type ItemFilter,
 } from "./items-backpack";
-import { buildCollectorBook, CollectorBook } from "./collector-book";
-import { GIFTS_HASH, GiftsPage } from "./birthday-view";
 import { MetalBars } from "./locker-view-metal";
 import { AuthStrip, spellArt, tokenArt } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
@@ -347,6 +348,10 @@ export function ItemsView({
 					/>
 				</div>
 
+				{heads.status === "steam" &&
+				(filter === "all" || filter === "heads") ? (
+					<LinkSteamPanel feature={heads.feature} />
+				) : null}
 				{heads.status === "down" && (filter === "all" || filter === "heads") ? (
 					<p className="bp-note" role="status">
 						Your robot heads could not be read just now. They are safe; try

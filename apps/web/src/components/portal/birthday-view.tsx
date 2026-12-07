@@ -15,6 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { LinkSteamPanel } from "../link-steam-panel";
 import { useBirthday } from "../use-birthday";
 import { PartyHatMini } from "./birthday-view-art";
 import { CakePanel } from "./birthday-view-cake";
@@ -102,6 +103,9 @@ export function GiftsPage({
 				</>
 			) : null}
 
+			{authenticated && birthday.steam ? (
+				<LinkSteamPanel feature={birthday.steam} />
+			) : null}
 			{authenticated && !status ? (
 				<EmptyState title="Birthdays are not open yet" />
 			) : null}

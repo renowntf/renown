@@ -25,6 +25,7 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { useReducedMotion } from "../cosmetics/use-motion";
+import { LinkSteamPanel } from "../link-steam-panel";
 import { useClock } from "../playlist-data";
 import { cellRewards, cellState, rewardState } from "../season-pass-view";
 import { playSound } from "../sound";
@@ -53,7 +54,7 @@ export function SeasonPassSheet({
 }) {
 	const clock = useClock();
 	const reduced = useReducedMotion();
-	const { busy, claim, localClaims, source, state } =
+	const { busy, claim, localClaims, source, state, steam } =
 		useSeasonPass(authenticated);
 
 	const season = useMemo(
@@ -107,7 +108,10 @@ export function SeasonPassSheet({
 		if (ids.length === 0) {
 			return;
 		}
-		const done = await claim(ids);
+		const { done, steam: needs } = await claim(ids);
+		if (needs) {
+			return;
+		}
 		if (done > 0) {
 			playSound("item-pick");
 			const first = rewards.find((reward) => reward.id === ids[0]);
@@ -148,6 +152,7 @@ export function SeasonPassSheet({
 				</p>
 			)}
 			{authenticated ? null : <AuthStrip what="climb the season pass" />}
+			{steam ? <LinkSteamPanel feature={steam} /> : null}
 
 			<HeadlineShow
 				busy={busy}

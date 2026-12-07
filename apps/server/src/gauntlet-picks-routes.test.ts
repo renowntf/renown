@@ -12,8 +12,8 @@ import {
 	openRound,
 	request,
 	roundRequest,
-	START,
 	SERVER,
+	START,
 	useGauntletRoutes,
 } from "./gauntlet-routes-harness";
 
@@ -147,7 +147,7 @@ describe("Gauntlet picks: the merc's page", () => {
 	test("needs a signed-in Steam merc, and says when nothing is open", async () => {
 		expect((await myPick()).status).toBe(401);
 		as(cal);
-		expect((await myPick()).status).toBe(401);
+		expect((await myPick()).status).toBe(409);
 		as(ada);
 		expect((await myPick()).status).toBe(404);
 	});

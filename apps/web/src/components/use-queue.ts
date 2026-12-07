@@ -6,7 +6,8 @@
 // nobody polled for 30 seconds. A browser slows the timers of a tab that has
 // been hidden for minutes, down to one a minute: such a ticket keeps its
 // place and gets its turn at its next poll. An API older than the queue
-// answers 404 and the screen behaves as it did before.
+// answers 404 and the screen behaves as it did before. An account without
+// Steam is told once (`steam`, lib/steam-required.ts) and not asked again.
 
 import { env } from "@renown/env/web";
 import type {
@@ -17,6 +18,8 @@ import type {
 } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+
+import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
 import { errorText, parseLobby, parseQueueStatus } from "./queue-view";
 
@@ -36,6 +39,8 @@ export interface QueueHandle {
 	leave: () => Promise<void>;
 	lobby: LobbyState | null;
 	pending: boolean;
+	/** Set when the API said this account needs Steam to queue. */
+	steam: SteamFeature | null;
 	ticket: QueueTicket | null;
 }
 
@@ -43,6 +48,7 @@ interface QueueAnswer {
 	error: string | null;
 	httpStatus: number;
 	status: QueueStatus | null;
+	steam: SteamFeature | null;
 }
 
 function isAbort(error: unknown): boolean {
@@ -68,6 +74,7 @@ async function callQueue(
 		error: errorText(body),
 		httpStatus: response.status,
 		status: response.ok ? parseQueueStatus(body) : null,
+		steam: steamRequiredOf(response.status, body),
 	};
 }
 
@@ -75,6 +82,7 @@ export function useQueue(authenticated: boolean): QueueHandle {
 	const [lobby, setLobby] = useState<LobbyState | null>(null);
 	const [ticket, setTicket] = useState<QueueTicket | null>(null);
 	const [pending, setPending] = useState(false);
+	const [steam, setSteam] = useState<SteamFeature | null>(null);
 	// False until the API said once whether the player holds a ticket.
 	const [synced, setSynced] = useState(false);
 	// Aborts a join or leave still in flight when the screen goes away.
@@ -155,6 +163,11 @@ export function useQueue(authenticated: boolean): QueueHandle {
 			if (epoch !== epochRef.current) {
 				return;
 			}
+			if (answer.steam) {
+				setSteam(answer.steam);
+				setTicket(null);
+				return;
+			}
 			if (answer.httpStatus === 401 || answer.httpStatus === 404) {
 				setTicket(null);
 				return;
@@ -225,6 +238,11 @@ export function useQueue(authenticated: boolean): QueueHandle {
 				setTicket(answer.status.ticket);
 				return;
 			}
+			if (answer.steam) {
+				setSteam(answer.steam);
+				setTicket(null);
+				return;
+			}
 			if (answer.httpStatus === 401) {
 				setTicket(null);
 			}
@@ -252,6 +270,7 @@ export function useQueue(authenticated: boolean): QueueHandle {
 		leave: () => send("/api/renown/queue/leave", "{}"),
 		lobby,
 		pending,
+		steam: authenticated ? steam : null,
 		ticket: authenticated ? ticket : null,
 	};
 }

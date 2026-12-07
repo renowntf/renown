@@ -4,6 +4,8 @@ import {
 	chatName,
 	DEFAULT_PROFILE,
 	effectiveTunables,
+	STEAM_REQUIRED_STATUS,
+	steamRequiredBody,
 } from "@renown/game-data";
 import { Effect } from "effect";
 
@@ -57,7 +59,7 @@ export const chatMercOf = Effect.fnUntraced(function* (c: AppContext) {
 /** A refused request's answer, with its reason. */
 export function chatRefusal(
 	c: AppContext,
-	status: 400 | 401 | 403 | 429,
+	status: 400 | 401 | 403 | 409 | 429,
 	refusal: ChatPostRefusal,
 	headers: Record<string, string> = {}
 ): Response {
@@ -83,8 +85,8 @@ export function chatWriterOf(
 	const { steamId } = merc;
 	if (!steamId) {
 		return {
-			refused: chatRefusal(c, 403, {
-				error: "Link your Steam account to chat",
+			refused: chatRefusal(c, STEAM_REQUIRED_STATUS, {
+				...steamRequiredBody("chat"),
 				reason: "no-steam",
 			}),
 		};

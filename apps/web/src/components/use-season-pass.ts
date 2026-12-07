@@ -5,10 +5,13 @@
 //   POST /api/renown/season-pass/claim   { rewardId }
 // Payouts are the API's: the site asks, the answer is the truth. Until the
 // API has the pass (404 or no answer), claims are kept on this page only, so
-// the screen can be tried; the sheet says so.
+// the screen can be tried; the sheet says so. A claim from an account
+// without Steam gets `steam` (lib/steam-required.ts); no claim is sent again.
 
 import { env } from "@renown/env/web";
 import { useCallback, useEffect, useState } from "react";
+
+import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 
 import { parseSeasonPassState, type SeasonPassState } from "./season-pass-view";
 
@@ -24,16 +27,27 @@ export type SeasonPassSource =
 	/** Not signed in. */
 	| "signed-out";
 
+export interface SeasonPassClaim {
+	done: number;
+	steam: SteamFeature | null;
+}
+
 export function useSeasonPass(authenticated: boolean): {
 	busy: boolean;
-	/** Claims each reward in turn; answers how many went through. */
-	claim: (rewardIds: readonly string[]) => Promise<number>;
+	/**
+	 * Claims each reward in turn; answers how many went through, and the
+	 * feature when the account needs Steam to claim.
+	 */
+	claim: (rewardIds: readonly string[]) => Promise<SeasonPassClaim>;
 	/** Claimed on this page while the API has no pass. */
 	localClaims: ReadonlySet<string>;
 	source: SeasonPassSource;
 	state: SeasonPassState | null;
+	/** Set once a claim says the account needs Steam. */
+	steam: SteamFeature | null;
 } {
 	const [state, setState] = useState<SeasonPassState | null>(null);
+	const [steam, setSteam] = useState<SteamFeature | null>(null);
 	const [source, setSource] = useState<SeasonPassSource>(
 		authenticated ? "loading" : "signed-out"
 	);
@@ -71,18 +85,19 @@ export function useSeasonPass(authenticated: boolean): {
 
 	const claim = useCallback(
 		async (rewardIds: readonly string[]) => {
-			if (rewardIds.length === 0) {
-				return 0;
+			if (rewardIds.length === 0 || steam) {
+				return { done: 0, steam };
 			}
 			if (source !== "api") {
 				if (source !== "preview") {
-					return 0;
+					return { done: 0, steam: null };
 				}
 				setLocalClaims((before) => new Set([...before, ...rewardIds]));
-				return rewardIds.length;
+				return { done: rewardIds.length, steam: null };
 			}
 			setBusy(true);
 			let done = 0;
+			let needs: SteamFeature | null = null;
 			try {
 				for (const rewardId of rewardIds) {
 					const response = await fetch(
@@ -94,6 +109,11 @@ export function useSeasonPass(authenticated: boolean): {
 							method: "POST",
 						}
 					);
+					needs = await steamRequiredIn(response);
+					if (needs) {
+						setSteam(needs);
+						break;
+					}
 					const next = response.ok
 						? parseSeasonPassState(await response.json())
 						: null;
@@ -110,10 +130,10 @@ export function useSeasonPass(authenticated: boolean): {
 			} finally {
 				setBusy(false);
 			}
-			return done;
+			return { done, steam: needs };
 		},
-		[source]
+		[source, steam]
 	);
 
-	return { busy, claim, localClaims, source, state };
+	return { busy, claim, localClaims, source, state, steam };
 }

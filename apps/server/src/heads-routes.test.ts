@@ -227,7 +227,7 @@ describe("robot heads", () => {
 		setSession(null);
 		expect((await request("/api/renown/heads")).status).toBe(401);
 		setSession({ user: { id: "no-steam", name: "Example Email Merc" } });
-		expect((await request("/api/renown/heads")).status).toBe(404);
+		expect((await request("/api/renown/heads")).status).toBe(409);
 		const empty = await readBackpack();
 		expect(empty).toEqual({ collected: 0, meltedScrap: 0, stacks: [] });
 		const response = await request("/api/renown/heads");

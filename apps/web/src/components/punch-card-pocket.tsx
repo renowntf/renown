@@ -16,6 +16,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { LinkSteamPanel } from "./link-steam-panel";
 import { useStreakPocket } from "./punch-card-rewards";
 import { playSound } from "./sound";
 
@@ -291,12 +292,7 @@ export function PunchCardPocket({
 		);
 	}
 	if (status === "no-steam") {
-		return (
-			<PocketNote>
-				Streak rewards are paid to your Steam account.{" "}
-				<Link href="/login">Sign in with Steam</Link> to carry them.
-			</PocketNote>
-		);
+		return <LinkSteamPanel feature="daily-duty" />;
 	}
 	if (!pocket) {
 		if (status === "error" || status === "offline") {

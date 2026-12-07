@@ -22,8 +22,9 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 
+import { meStateOf, purseWords } from "../cosmetics/me-words";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
-import { type CosmeticKind, COSMETIC_KINDS } from "../cosmetics/types";
+import { COSMETIC_KINDS, type CosmeticKind } from "../cosmetics/types";
 import { failPurchaseFx, TickingBalance } from "../purchase/purchase-receipt";
 import { playSound } from "../sound";
 import { LockerView } from "./locker-view";
@@ -205,7 +206,7 @@ export function StoreView({
 									<MetalBars all scrap={me.metalScrap} />
 								) : (
 									<span className="st-purse__none">
-										{authenticated ? "Counting" : "Sign in"}
+										{purseWords(authenticated, meStateOf(mine))}
 									</span>
 								)}
 							</dd>

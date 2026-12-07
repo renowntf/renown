@@ -16,6 +16,7 @@ import {
 	readSeasonPassState,
 } from "../season-pass-store";
 import { Database } from "../services/database";
+import { requireSteamId } from "../steam-required";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
 
@@ -67,14 +68,11 @@ export function registerSeasonPassRoutes(app: Hono<AppEnv>): void {
 					400,
 					"No such reward this season"
 				);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(
-						409,
-						"Sign in with Steam to claim pass rewards",
-						PRIVATE
-					);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"season-pass",
+					PRIVATE
+				);
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const refusal = yield* database
