@@ -12,6 +12,7 @@ import { useState } from "react";
 
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { SteamGate } from "../link-steam-panel";
 import {
 	tauntBarIds,
 	victoryTaunt,
@@ -23,7 +24,6 @@ import { tauntClassNames, tauntReachLabel } from "../lobby/taunt-classes";
 import { type TauntOffer, tauntOffers } from "../lobby/taunt-offers";
 import { lobbyTaunt } from "../lobby/taunts";
 import { saveTauntBar, useTauntBar } from "../lobby/use-taunt-bar";
-import { SteamGate } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
 import { openStore } from "./store-nav";
 import { TauntArt } from "./store-taunts";
