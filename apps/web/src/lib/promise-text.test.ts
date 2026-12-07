@@ -37,6 +37,8 @@ const REMOVED: readonly { item: string; text: RegExp }[] = [
 	{ item: "R-13", text: /This board is not open yet/ },
 	{ item: "R-03", text: /Coming to the Mann Co\. Catalog\. You can try it on/ },
 	{ item: "R-03", text: /<span>Soon<\/span>/ },
+	{ item: "R-03 Backgrounds", text: /Coming to the Mann Co\. Catalog/ },
+	{ item: "R-03 Backgrounds", text: /"A season pass reward"/ },
 ];
 
 function sourceFiles(dir: string): string[] {

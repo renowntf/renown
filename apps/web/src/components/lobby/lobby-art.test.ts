@@ -11,7 +11,9 @@ import {
 import {
 	artCredit,
 	artImage,
+	type ArtSources,
 	artOfSlot,
+	artSourceLabel,
 	BACKGROUND_ART,
 	type BackgroundArt,
 	canKeepArt,
@@ -23,6 +25,7 @@ import {
 
 const PUBLIC = join(import.meta.dir, "../../../public");
 const NONE: MapClears = new Map();
+const NO_SOURCES: ArtSources = new Map();
 const MAP_ART = BACKGROUND_ART.filter((art) => art.source === "map");
 
 function poolOf(map: string): BackgroundArt[] {
@@ -157,13 +160,15 @@ describe("map background pools", () => {
 	test("the picker lists the unlocked views and the next one, not the rest", () => {
 		const pool = poolOf("mvm_coaltown");
 		const clears: MapClears = new Map([["mvm_coaltown", 2]]);
-		const listed = pool.filter((art) => isArtListed(art, clears));
+		const listed = pool.filter((art) => isArtListed(art, clears, NO_SOURCES));
 		expect(listed.map((art) => art.step)).toEqual([1, 2, 3]);
-		expect(pool.filter((art) => isArtListed(art, NONE))).toHaveLength(1);
+		expect(
+			pool.filter((art) => isArtListed(art, NONE, NO_SOURCES))
+		).toHaveLength(1);
 		for (const art of BACKGROUND_ART.filter(
-			(entry) => entry.source !== "map"
+			(entry) => entry.source === "free"
 		)) {
-			expect(isArtListed(art, NONE)).toBe(true);
+			expect(isArtListed(art, NONE, NO_SOURCES)).toBe(true);
 		}
 	});
 
@@ -182,14 +187,60 @@ describe("map background pools", () => {
 		}
 	});
 
-	test("clears never unlock catalog, season or earned art", () => {
+	test("clears never unlock catalog art", () => {
 		const everything = clearedMissionsByMap(
 			[...MVM_MISSIONS, ...WORKSHOP_MISSIONS].map((mission) => mission.popfile)
 		);
 		for (const art of BACKGROUND_ART) {
-			if (art.source !== "free" && art.source !== "map") {
+			if (art.source === "catalog") {
 				expect(canKeepArt(art, everything)).toBe(false);
 			}
 		}
+	});
+});
+
+// The audit of 7 Dec 2026 (the R-03 rule on the Backgrounds sheet): no line
+// promises art the Catalog does not have.
+describe("catalog backgrounds", () => {
+	const catalogArt = BACKGROUND_ART.filter((art) => art.source === "catalog");
+	const twoFort = findArt("lobby", "lobby-menu-2fort");
+
+	test("are not listed while the Catalog does not list them", () => {
+		expect(catalogArt.length).toBeGreaterThan(0);
+		for (const art of catalogArt) {
+			expect(isArtListed(art, NONE, NO_SOURCES)).toBe(false);
+		}
+	});
+
+	test("the real Catalog lists none of them today", async () => {
+		const { COSMETIC_CATALOG } = await import("@renown/game-data");
+		const ids = new Set(COSMETIC_CATALOG.map((item) => item.id));
+		expect(catalogArt.filter((art) => ids.has(art.key))).toEqual([]);
+	});
+
+	test("a listed one shows with what the Catalog says about it", () => {
+		const forMetal: ArtSources = new Map([
+			[twoFort.key, { kind: "metal", scrap: 21 }],
+		]);
+		expect(isArtListed(twoFort, NONE, forMetal)).toBe(true);
+		expect(artSourceLabel(twoFort, forMetal)).toBe(
+			"2 Refined 1 Reclaimed, Mann Co. Catalog"
+		);
+		const earned: ArtSources = new Map([
+			[twoFort.key, { how: "Clear Mann Manor", kind: "earned" }],
+		]);
+		expect(artSourceLabel(twoFort, earned)).toBe("Clear Mann Manor");
+		// Listed, still tried on only: the Catalog's equip path has no
+		// background slot.
+		expect(canKeepArt(twoFort, NONE)).toBe(false);
+	});
+
+	test("free and map art keep their own words", () => {
+		const standard = findArt("lobby", DEFAULT_ART.lobby);
+		expect(artSourceLabel(standard, NO_SOURCES)).toBe("Standard issue");
+		const [first] = poolOf("mvm_mannworks");
+		expect(first ? artSourceLabel(first, NO_SOURCES) : "").toBe(
+			"Clear a mission on Mannworks"
+		);
 	});
 });
