@@ -116,11 +116,17 @@ function startWorker(build: string) {
 		location: { origin: ORIGIN },
 		skipWaiting: () => undefined,
 	};
-	return loadWorker<{ MEDIA: string; PAGES: string; STATIC: string }>(
-		FILES,
-		{ caches, fetch: fakeFetch, self },
-		["MEDIA", "PAGES", "STATIC"]
-	);
+	return loadWorker<{
+		MEDIA: string;
+		PAGES: string;
+		STATIC: string;
+		trim: (name: string) => Promise<void>;
+	}>(FILES, { caches, fetch: fakeFetch, self }, [
+		"MEDIA",
+		"PAGES",
+		"STATIC",
+		"trim",
+	]);
 }
 
 /** Fires a worker event and waits for what it asked to wait for. */
@@ -157,8 +163,8 @@ beforeEach(() => {
 
 describe("the worker's stores", () => {
 	test("are named after the build", () => {
-		const names = startWorker("b");
-		expect(names).toEqual({
+		const { MEDIA, PAGES, STATIC } = startWorker("b");
+		expect({ MEDIA, PAGES, STATIC }).toEqual({
 			MEDIA: "renown-b-media",
 			PAGES: "renown-b-pages",
 			STATIC: "renown-b-static",
@@ -239,5 +245,21 @@ describe("answers", () => {
 			data: { build: "a", files: ["/icons/favicon-196.png"], type: "store" },
 		});
 		expect(fetched.map((file) => file.url)).toEqual(["/icons/favicon-196.png"]);
+	});
+
+	test("a full media store drops its oldest art but keeps the core files", async () => {
+		const { MEDIA, trim } = startWorker("b");
+		await fire("install");
+		const media = caches.stores.get(MEDIA);
+		for (let i = 0; i < 600; i += 1) {
+			media?.set(`${ORIGIN}/assets/art-${i}.webp`, answer(`art ${i}`));
+		}
+		await trim(MEDIA);
+		const left = [...(media?.keys() ?? [])];
+		expect(left).toHaveLength(500);
+		expect(left).toContain(`${ORIGIN}/assets/tf2/tf2-build.ttf`);
+		expect(left).toContain(`${ORIGIN}/assets/tf2/tf2-secondary.ttf`);
+		expect(left).not.toContain(`${ORIGIN}/assets/art-103.webp`);
+		expect(left).toContain(`${ORIGIN}/assets/art-104.webp`);
 	});
 });

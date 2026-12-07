@@ -13,7 +13,7 @@
 // The kill switch (off.js, infra/dokploy/README.md "Caching") replaces this
 // worker with one that removes itself.
 
-/* global BUILD, MEDIA, PAGES, STATIC, dropOldStores, filesOf, freshFirst, isBuilt, isMedia, isPrivate, page, routeOf, storeAll, storedFirst, trim */
+/* global BUILD, CORE, MEDIA, PAGES, STATIC, dropOldStores, filesOf, freshFirst, isBuilt, isMedia, isPrivate, page, routeOf, storeAll, storedFirst, trim */
 
 /** The screens of the portal, stored after the first visit so each opens offline. */
 const SHELL = [
@@ -31,17 +31,6 @@ const SHELL = [
 	"/event",
 	"/stats",
 	"/season-0",
-];
-
-/**
- * Files every screen needs that no page names in its HTML: the styles load
- * the two TF2 typefaces, the browser asks for the other two by itself.
- */
-const CORE = [
-	"/assets/tf2/tf2-build.ttf",
-	"/assets/tf2/tf2-secondary.ttf",
-	"/favicon.ico",
-	"/manifest.webmanifest",
 ];
 
 /** Kept in the pages store once the shell is stored, so it is stored once a build. */

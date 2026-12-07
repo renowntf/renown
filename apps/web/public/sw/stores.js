@@ -3,7 +3,7 @@
 // deploy's worker starts clean and drops every store of an older one when it
 // takes over.
 
-/* exported MEDIA, PAGES, STATIC, dropOldStores, filesOf, storeAll, trim */
+/* exported CORE, MEDIA, PAGES, STATIC, dropOldStores, filesOf, storeAll, trim */
 
 /** This build's id, set by /sw.js before it loads this file. */
 const BUILD = self.RENOWN_BUILD;
@@ -19,11 +19,30 @@ const LIMITS = { [MEDIA]: 500, [PAGES]: 40, [STATIC]: 600 };
 const PICTURE_ACCEPT =
 	"image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8";
 
+/**
+ * Files every screen needs that no page names in its HTML: the styles load
+ * the two TF2 typefaces, the browser asks for the other two by itself.
+ */
+const CORE = [
+	"/assets/tf2/tf2-build.ttf",
+	"/assets/tf2/tf2-secondary.ttf",
+	"/favicon.ico",
+	"/manifest.webmanifest",
+];
+
+/**
+ * Drops the oldest entries above the store's limit. The core files are
+ * stored first, so they are the oldest of the media store: they always
+ * stay, or a screen opened offline would lose its typefaces.
+ */
 async function trim(cacheName) {
 	const cache = await caches.open(cacheName);
-	const keys = await cache.keys();
-	const extra = keys.length - (LIMITS[cacheName] ?? Number.POSITIVE_INFINITY);
-	for (const request of keys.slice(0, Math.max(0, extra))) {
+	const kept = cacheName === MEDIA ? CORE : [];
+	const keys = (await cache.keys()).filter(
+		(request) => !kept.includes(new URL(request.url).pathname)
+	);
+	const limit = (LIMITS[cacheName] ?? Number.POSITIVE_INFINITY) - kept.length;
+	for (const request of keys.slice(0, Math.max(0, keys.length - limit))) {
 		await cache.delete(request);
 	}
 }
