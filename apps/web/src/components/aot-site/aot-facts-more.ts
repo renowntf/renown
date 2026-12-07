@@ -1,5 +1,5 @@
 // More of the Attack on Teufort page's words: charged robots, how a normal
-// map becomes Mann vs. Machine, the must-dos, and the server owner's kit.
+// map becomes Mann vs. Machine, and the must-dos.
 // Every number here comes from the game-modes docs page
 // (apps/fumadocs/content/docs/game-modes.mdx) or from @renown/game-data.
 
@@ -176,28 +176,3 @@ export const MUST_DOS: { art: string; title: string; body: string }[] = [
 	},
 ];
 
-export const HOST_FILES: [string, string][] = [
-	["plugins/aot.smx", "The plugin. SourceMod 1.12 or newer, nothing else."],
-	["configs/aot/popfiles.cfg", "Which maps run as AOT, and their mission."],
-	[
-		"configs/aot/map_entities.cfg",
-		"Hand-placed robot spawns, and map parts to remove.",
-	],
-	["cfg/sourcemod/aot.cfg", "The settings below."],
-	["scripts/population/*.pop", "The missions and their shared templates."],
-	["scripting/include/aot.inc", "The API, for plugins built on top."],
-];
-
-export const HOST_SETTINGS: [string, string, string][] = [
-	["aot_enabled", "1", "Run the listed maps as Mann vs. Machine."],
-	[
-		"aot_popfile",
-		"auto",
-		"One mission for every map, or auto to read the list.",
-	],
-	[
-		"aot_marker_interval",
-		"25",
-		"Seconds before the robots' marker moves to another RED merc.",
-	],
-];

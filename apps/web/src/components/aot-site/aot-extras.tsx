@@ -3,11 +3,11 @@ import type { CSSProperties } from "react";
 
 import { JoinSteps, PlayOrEnlistLink } from "@/components/enlist-cta";
 import { FINE_PRINT, LOCALS, QUEUES } from "./aot-facts";
-import { expeditionStops, HOST_FILES, HOST_SETTINGS } from "./aot-facts-more";
+import { expeditionStops } from "./aot-facts-more";
 
 // Everything after the tour: the robots arriving with TF2's wave bar of the
-// locals, where to catch the tour (two tickets), the server owner's kit,
-// the fine print and how to get in.
+// locals, where to catch the tour (two tickets), the fine print and how to
+// get in.
 
 export function AotArrivals() {
 	return (
@@ -100,57 +100,6 @@ export function AotTickets() {
 					</li>
 				))}
 			</ul>
-		</section>
-	);
-}
-
-export function AotHostNote() {
-	return (
-		<section aria-labelledby="host-title" className="aot-section aot-host">
-			<p aria-hidden className="aot-host__psst">
-				Psst...
-			</p>
-			<div className="aot-host__card">
-				<p className="aot-kicker aot-kicker--light">Run a server?</p>
-				<h2 className="aot-host__title" id="host-title">
-					Bring the tour home
-				</h2>
-				<p>
-					Attack on Teufort is its own SourceMod plugin. It runs without Renown,
-					without an API and without a database. SourceMod 1.12 or newer,
-					nothing else to install.
-				</p>
-				<div className="aot-host__kit">
-					<div>
-						<h3>In the box</h3>
-						<dl className="aot-host__files">
-							{HOST_FILES.map(([file, what]) => (
-								<div key={file}>
-									<dt>{file}</dt>
-									<dd>{what}</dd>
-								</div>
-							))}
-						</dl>
-					</div>
-					<div>
-						<h3>Three settings</h3>
-						<dl className="aot-host__files">
-							{HOST_SETTINGS.map(([name, value, what]) => (
-								<div key={name}>
-									<dt>
-										{name} <span>{value}</span>
-									</dt>
-									<dd>{what}</dd>
-								</div>
-							))}
-						</dl>
-						<p className="aot-host__add">
-							To add a map, give it one line in popfiles.cfg. The robots come
-							out of BLU's first spawn room unless you place spawns yourself.
-						</p>
-					</div>
-				</div>
-			</div>
 		</section>
 	);
 }

@@ -6,7 +6,6 @@ import {
 	AotArrivals,
 	AotFinePrint,
 	AotFooter,
-	AotHostNote,
 	AotJoin,
 	AotTickets,
 } from "@/components/aot-site/aot-extras";
@@ -74,7 +73,6 @@ export default function AttackOnTeufortPage() {
 				<AotBehind />
 				<AotMustDos />
 				<AotTickets />
-				<AotHostNote />
 				<AotFinePrint />
 				<AotJoin />
 			</main>

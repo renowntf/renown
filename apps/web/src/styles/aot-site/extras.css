@@ -225,56 +225,6 @@
 		rgba(0, 0, 0, 0.16);
 }
 
-/* ---------- Server owners ---------- */
-
-.aot-host {
-	position: relative;
-	display: grid;
-	justify-items: center;
-}
-
-.aot-host__psst {
-	position: relative;
-	z-index: 2;
-	margin-bottom: -1.4rem;
-	font-family: var(--aot-display);
-	font-size: clamp(2.6rem, 6vw, 4rem);
-	color: var(--aot-orange);
-	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45));
-	rotate: -6deg;
-}
-
-.aot-host__card {
-	display: grid;
-	gap: 0.8rem;
-	justify-items: center;
-	width: min(100%, 680px);
-	padding: 2.6rem clamp(1.4rem, 4vw, 3rem) 2.2rem;
-	color: #f1e6cc;
-	text-align: center;
-	background:
-		repeating-linear-gradient(
-			-45deg,
-			#0000 0 22px,
-			rgba(255, 255, 255, 0.035) 22px 44px
-		),
-		var(--aot-panel-2);
-	border-radius: 14px;
-	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
-}
-
-.aot-host__title {
-	font-family: var(--aot-display);
-	font-size: clamp(2.2rem, 5vw, 3.2rem);
-	font-weight: 400;
-	line-height: 1;
-}
-
-.aot-host__card > p:not(.aot-kicker) {
-	max-width: 32rem;
-	color: #cfc6b0;
-}
-
 /* ---------- Narrow ---------- */
 
 @media (max-width: 860px) {

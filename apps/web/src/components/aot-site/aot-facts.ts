@@ -213,8 +213,4 @@ export const FINE_PRINT: { q: string; a: string }[] = [
 		a: "On 2Fort they go for RED's intel, the way they go for the hatch at a depot. On maps with no flag, a marker leads them to a RED merc while the wave runs.",
 		q: "Where do the robots go on maps without a bomb hatch?",
 	},
-	{
-		a: "Yes. AOT is its own SourceMod plugin. It runs without Renown, without the Renown API and without a database, on SourceMod 1.12 or newer with no extra extensions.",
-		q: "I run a server. Can I host it myself?",
-	},
 ];
