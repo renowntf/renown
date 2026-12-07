@@ -65,9 +65,21 @@ export interface Swipe {
 	dx: number;
 	/** Downward travel, in pixels (up is negative). */
 	dy: number;
-	/** The sheet's scroll offset when the finger landed: a swipe only closes
-	 *  a sheet that was scrolled to its top, so scrolling back up never does. */
+	/** The sheet's scroll offset when the finger landed (swipeStartScroll):
+	 *  a swipe in the sheet only closes it from its top, so scrolling back up
+	 *  never does. */
 	startScrollTop: number;
+}
+
+/** The scroll offset a swipe starts from. A finger on the bar, the sheet's
+ *  handle, is outside the scrolled text, so a pull there closes the sheet
+ *  however far its text was scrolled; a finger in the text starts from the
+ *  text's own offset. */
+export function swipeStartScroll(
+	sheetScrollTop: number,
+	landedInSheet: boolean
+): number {
+	return landedInSheet ? sheetScrollTop : 0;
 }
 
 /** Whether a finished touch closes the open sheet: a pull down past

@@ -6,6 +6,7 @@ import {
 	dockTicketTop,
 	SWIPE_CLOSE_PX,
 	swipeCloses,
+	swipeStartScroll,
 	trappedFocus,
 } from "./order-dock-rules";
 
@@ -174,6 +175,20 @@ describe("swipeCloses", () => {
 
 	test("a slow pull closes it too, as a bottom sheet does", () => {
 		expect(swipeCloses(swipe({ dy: 120 }))).toBe(true);
+	});
+});
+
+describe("swipeStartScroll", () => {
+	test("a pull on the bar closes the sheet however far its text scrolled", () => {
+		const startScrollTop = swipeStartScroll(42, false);
+		expect(startScrollTop).toBe(0);
+		expect(swipeCloses(swipe({ dy: 150, startScrollTop }))).toBe(true);
+	});
+
+	test("a swipe in the scrolled text keeps the text's offset", () => {
+		const startScrollTop = swipeStartScroll(42, true);
+		expect(startScrollTop).toBe(42);
+		expect(swipeCloses(swipe({ dy: 150, startScrollTop }))).toBe(false);
 	});
 });
 

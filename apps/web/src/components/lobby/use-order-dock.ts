@@ -18,6 +18,7 @@ import {
 	DOCK_MEDIA,
 	FOCUSABLE,
 	swipeCloses,
+	swipeStartScroll,
 	trappedFocus,
 } from "./order-dock-rules";
 
@@ -131,10 +132,14 @@ export function useOrderDock(): OrderDock {
 
 	const onTouchStart = (event: TouchEvent<HTMLElement>) => {
 		const finger = event.touches.item(0);
+		const sheet = sheetIn(asideRef.current);
 		touch.current =
 			open && finger && event.touches.length === 1
 				? {
-						scrollTop: sheetIn(asideRef.current)?.scrollTop ?? 0,
+						scrollTop: swipeStartScroll(
+							sheet?.scrollTop ?? 0,
+							Boolean(sheet?.contains(event.target as Node))
+						),
 						x: finger.clientX,
 						y: finger.clientY,
 					}
