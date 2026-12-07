@@ -135,6 +135,14 @@
 		display: none;
 	}
 
+	/* A notice lands above the bar, never on the green button. */
+	:root:has(.lb[data-sheet="false"]) .nt-stack {
+		bottom: max(
+			calc(168px + env(safe-area-inset-bottom, 0px)),
+			calc(var(--nt-lift, 0px) + 8px)
+		);
+	}
+
 	/* ---------- Open: the whole sheet, over the lineup ---------- */
 
 	.lb[data-sheet="true"] .lb__side--deploy {
