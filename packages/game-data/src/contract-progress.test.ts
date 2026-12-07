@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { DEFAULT_ADMIN_CONFIG } from "./admin-config";
-import { CONTRACTS } from "./contracts";
 import {
 	contractProgressFromReport,
 	withContractProgress,
 } from "./contract-progress";
 import type { ContractDefinition } from "./contract-types";
+import { CONTRACTS } from "./contracts";
 import { getPortalSnapshot, type PortalSnapshot } from "./portal";
 import { MASTERY_CONTRACTS, SEASON_CONTRACTS } from "./season-contracts";
 import { SMISSMAS_CONTRACTS } from "./smissmas";
@@ -32,7 +32,8 @@ function everyContract(snapshot: PortalSnapshot): ContractDefinition[] {
 	];
 }
 
-function withProgress<Contract extends ContractDefinition>(
+/** A stored config's contracts, each carrying a progress count. */
+function withProgress<Contract extends { progress?: number }>(
 	contracts: readonly Contract[]
 ): Contract[] {
 	return contracts.map((contract) => ({ ...contract, progress: 105 }));
@@ -56,9 +57,7 @@ describe("Contract progress", () => {
 	test("the default snapshot shows 0 on every contract", () => {
 		const contracts = everyContract(getPortalSnapshot(DATE));
 		expect(contracts.length).toBeGreaterThan(0);
-		expect(contracts.filter((contract) => contract.progress !== 0)).toEqual(
-			[]
-		);
+		expect(contracts.filter((contract) => contract.progress !== 0)).toEqual([]);
 	});
 
 	test("a config carrying progress counts does not leak them", () => {
@@ -70,24 +69,19 @@ describe("Contract progress", () => {
 		});
 		const contracts = everyContract(snapshot);
 		expect(contracts.length).toBeGreaterThan(0);
-		expect(contracts.filter((contract) => contract.progress !== 0)).toEqual(
-			[]
-		);
+		expect(contracts.filter((contract) => contract.progress !== 0)).toEqual([]);
 	});
 
 	test("a merc's counts land on their contracts and nowhere else", () => {
 		const base = getPortalSnapshot(DATE);
-		const season = base.seasonContracts[0];
-		expect(season).toBeDefined();
-		const counted = withContractProgress(
-			base,
-			new Map([[season?.id ?? "", 7]])
-		);
+		const seasonId = base.seasonContracts[0]?.id ?? "";
+		expect(seasonId).not.toBe("");
+		const counted = withContractProgress(base, new Map([[seasonId, 7]]));
 		expect(
 			everyContract(counted)
 				.filter((contract) => contract.progress !== 0)
 				.map(({ id, progress }) => ({ id, progress }))
-		).toEqual([{ id: season?.id, progress: 7 }]);
+		).toEqual([{ id: seasonId, progress: 7 }]);
 	});
 
 	test("a report keeps only whole, non-negative counts by contract id", () => {
