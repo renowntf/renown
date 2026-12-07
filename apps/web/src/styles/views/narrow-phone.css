@@ -94,6 +94,12 @@
 		grid-column: 1 / -1;
 	}
 
+	/* With nothing picked there is no picture: the note and its button take
+	 * the card's whole width, not the picture's narrow column. */
+	.bp-inspect > h2:first-child ~ * {
+		grid-column: 1 / -1;
+	}
+
 	.bp-inspect .rn-stamp {
 		position: static;
 		justify-self: start;
