@@ -29,7 +29,7 @@ import {
 } from "./locker-view-items";
 import { MetalBars } from "./locker-view-metal";
 import type { LockerMode } from "./locker-view-state";
-import { openLocker, openStore } from "./store-nav";
+import { openLoadout, openStore } from "./store-nav";
 
 export function Detail({
 	authenticated,
@@ -122,23 +122,23 @@ export function Detail({
 								{isCosmeticSlot(item.kind)
 									? equipped
 										? "Yours, and you are wearing it."
-										: "Yours. Wear it from your Locker."
+										: "Yours. Wear it in your Loadout."
 									: "Yours. Gold in the server whenever you carry it."}
 							</small>
 							{isCosmeticSlot(item.kind) ? (
 								<button
 									className="rn-btn rn-btn--sm"
-									onClick={() => openLocker(item.id)}
+									onClick={() => openLoadout(item.kind, item.id)}
 									type="button"
 								>
-									Open in Locker
+									Wear it in your Loadout
 								</button>
 							) : null}
 						</>
 					) : !mine && mode === "locker" && price !== null ? (
 						<button
 							className="rn-btn rn-btn--sm rn-btn--go"
-							onClick={() => openStore("cosmetics", item.kind)}
+							onClick={() => openStore(item.kind)}
 							type="button"
 						>
 							Buy in the Store

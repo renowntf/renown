@@ -18,7 +18,7 @@ export const STEAM_FEATURES = {
 	chat: "chat",
 	"daily-duty": "daily duty",
 	loadout: "your TF2 loadout",
-	locker: "the Locker",
+	locker: "your cosmetics",
 	matchmaking: "matchmaking settings",
 	party: "parties",
 	picks: "perk picks",

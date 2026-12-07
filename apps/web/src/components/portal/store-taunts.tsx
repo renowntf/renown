@@ -3,8 +3,9 @@
 // The Store's taunts: every taunt of the Mann Co. Catalog, bought with metal
 // earned in play. Each card has TF2's own backpack icon for the taunt
 // (public/assets/renown/taunt-icons, from tools/taunt-icons.json and
-// tools/weapon-icons.py). What you buy goes on your taunt bar; you try a
-// taunt on your merc and arrange the bar in the lobby.
+// tools/weapon-icons.py). Only what is for sale is here: what you buy goes
+// on your taunt bar, arranged on the Loadout's Taunts shelf, and Try it on
+// plays a taunt on your merc in the lobby before you buy.
 //
 // Money rule: taunts are TF2's own animations, so they cost metal (or are
 // earned outright), never money.
@@ -26,14 +27,14 @@ import { useTauntBar } from "../lobby/use-taunt-bar";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
 import { MetalBars } from "./locker-view-metal";
-import { CLASS_ICON_URLS, Rule } from "./shared";
+import { CLASS_ICON_URLS } from "./shared";
 import { goTo } from "./store-nav";
 
 /** Taunts with no backpack icon in TF2's files: they show their class, or
  * the Renown rosette for every class. */
-const NO_ICON = new Set(["directors-vision"]);
+const NO_ICON = new Set(["directors-vision", "weapon"]);
 
-function TauntArt({ offer }: { offer: TauntOffer }) {
+export function TauntArt({ offer }: { offer: TauntOffer }) {
 	const { taunt } = offer;
 	if (!NO_ICON.has(taunt.id)) {
 		return (
@@ -62,16 +63,6 @@ function TauntArt({ offer }: { offer: TauntOffer }) {
 	);
 }
 
-const GROUPS: readonly {
-	note: string;
-	state: TauntOffer["state"];
-	title: string;
-}[] = [
-	{ note: "Paid with metal", state: "sale", title: "For sale" },
-	{ note: "On your taunt bar in the lobby", state: "owned", title: "Yours" },
-	{ note: "Never sold", state: "earned", title: "Earned in play" },
-];
-
 export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 	const { answer: mine, buy } = useMyCosmetics(authenticated);
 	const sources = useTauntSources();
@@ -89,7 +80,9 @@ export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 	const [note, setNote] = useState<string | null>(null);
 
 	const shown = offers.filter(
-		(offer) => filter === "all" || tauntFitsClass(offer.taunt, filter)
+		(offer) =>
+			offer.state === "sale" &&
+			(filter === "all" || tauntFitsClass(offer.taunt, filter))
 	);
 
 	async function doBuy(offer: TauntOffer, button: HTMLButtonElement) {
@@ -121,7 +114,7 @@ export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 		const who = tauntClassNames(offer.taunt);
 		setNote(
 			barFull
-				? `${offer.taunt.name} is yours. Your taunt bar is full: give it a slot in the lobby.`
+				? `${offer.taunt.name} is yours. Your taunt bar is full: give it a slot in your Loadout.`
 				: `${offer.taunt.name} is yours and on your taunt bar${who ? `, for ${who}` : ""}.`
 		);
 	}
@@ -164,88 +157,68 @@ export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 				{note}
 			</p>
 
-			{GROUPS.map((group) => {
-				const list = shown.filter((offer) => offer.state === group.state);
-				if (list.length === 0) {
-					return null;
-				}
-				return (
-					<section aria-label={group.title} key={group.state}>
-						<Rule note={group.note}>{group.title}</Rule>
-						<div className="st-grid st-grid--taunts">
-							{list.map((offer) => {
-								const short =
-									offer.state === "sale" && me
-										? offer.scrap - me.metalScrap
-										: 0;
-								const slot = ids.indexOf(offer.taunt.id);
-								return (
-									<article
-										className="rn-paper rn-offer st-taunt"
-										data-state={offer.state}
-										data-testid={`store-taunt-${offer.taunt.id}`}
-										key={offer.taunt.id}
+			<div className="st-grid st-grid--taunts">
+				{shown.map((offer) => {
+					if (offer.state !== "sale") {
+						return null;
+					}
+					const short = me ? offer.scrap - me.metalScrap : 0;
+					return (
+						<article
+							className="rn-paper rn-offer st-taunt"
+							data-state={offer.state}
+							data-testid={`store-taunt-${offer.taunt.id}`}
+							key={offer.taunt.id}
+						>
+							<span className="rn-offer__art st-taunt__art">
+								<TauntArt offer={offer} />
+							</span>
+							<span className="rn-offer__name">
+								{offer.taunt.name}
+								<small>{tauntReachLabel(offer.taunt)}</small>
+							</span>
+							<span className="rn-offer__text">{offer.taunt.line}</span>
+							<span className="rn-offer__stub">
+								<MetalBars scrap={offer.scrap} />
+								<span className="st-taunt__acts">
+									<button
+										className="rn-btn rn-btn--sm"
+										onClick={() => goTo("/?taunts")}
+										type="button"
 									>
-										<span className="rn-offer__art st-taunt__art">
-											<TauntArt offer={offer} />
-										</span>
-										<span className="rn-offer__name">
-											{offer.taunt.name}
-											<small>{tauntReachLabel(offer.taunt)}</small>
-										</span>
-										<span className="rn-offer__text">{offer.taunt.line}</span>
-										<span className="rn-offer__stub">
-											{offer.state === "sale" ? (
-												<>
-													<MetalBars scrap={offer.scrap} />
-													<button
-														className="rn-btn rn-btn--go rn-btn--sm"
-														data-sound="none"
-														disabled={!me || busyId !== null || short > 0}
-														onClick={(event) =>
-															doBuy(offer, event.currentTarget)
-														}
-														title={
-															!authenticated
-																? "Sign in with Steam to buy"
-																: !me
-																	? "Your metal is not counted yet"
-																	: short > 0
-																		? `You need ${formatMetal(short)} more`
-																		: undefined
-														}
-														type="button"
-													>
-														Buy
-													</button>
-												</>
-											) : offer.state === "owned" ? (
-												<>
-													<span>
-														{slot >= 0 ? `Slot ${slot + 1}` : "Owned"}
-													</span>
-													<button
-														className="rn-btn rn-btn--sm"
-														onClick={() => goTo("/?taunts")}
-														type="button"
-													>
-														Try it on
-													</button>
-												</>
-											) : (
-												<span className="st-taunt__how">{offer.how}</span>
-											)}
-										</span>
-									</article>
-								);
-							})}
-						</div>
-					</section>
-				);
-			})}
+										Try it on
+									</button>
+									<button
+										className="rn-btn rn-btn--go rn-btn--sm"
+										data-sound="none"
+										disabled={!me || busyId !== null || short > 0}
+										onClick={(event) => doBuy(offer, event.currentTarget)}
+										title={
+											authenticated
+												? me
+													? short > 0
+														? `You need ${formatMetal(short)} more`
+														: undefined
+													: "Your metal is not counted yet"
+												: "Sign in with Steam to buy"
+										}
+										type="button"
+									>
+										Buy
+									</button>
+								</span>
+							</span>
+						</article>
+					);
+				})}
+			</div>
 
 			{shown.length === 0 ? (
-				<p className="lk-empty">No taunts for this class yet.</p>
+				<p className="lk-empty">
+					{offers.some((offer) => offer.state === "sale")
+						? "Mann Co. sells no taunt for this class right now."
+						: "You own every taunt Mann Co. sells."}
+				</p>
 			) : null}
 		</div>
 	);

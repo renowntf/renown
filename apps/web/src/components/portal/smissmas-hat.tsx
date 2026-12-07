@@ -7,8 +7,10 @@
 
 import { SANTA_HAT, SMISSMAS_CONTRACTS } from "@renown/game-data";
 
-/** Where the Locker opens with the hat picked. */
-export const SANTA_HAT_LOCKER_URL = `/locker?kind=hat&item=${SANTA_HAT.id}`;
+import { loadoutHref } from "./store-nav";
+
+/** The Loadout's Hats shelf, with the hat picked. */
+export const SANTA_HAT_LOADOUT_URL = loadoutHref("hat", SANTA_HAT.id);
 
 const CONTRACT = SMISSMAS_CONTRACTS.find(
 	(contract) => contract.reward.cosmetic === SANTA_HAT.id
@@ -94,13 +96,13 @@ export function SantaHatFeature({
 				<p className="xm-hat__actions">
 					<a
 						className={`rn-btn rn-btn--sm ${has ? "rn-btn--go" : ""}`}
-						href={SANTA_HAT_LOCKER_URL}
+						href={SANTA_HAT_LOADOUT_URL}
 					>
 						{state === "worn"
-							? "Open the Locker"
+							? "See it in your Loadout"
 							: has
 								? "Put it on"
-								: "See it in the Locker"}
+								: "See it in your Loadout"}
 					</a>
 				</p>
 			</div>

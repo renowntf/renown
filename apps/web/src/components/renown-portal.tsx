@@ -428,11 +428,9 @@ export default function RenownPortal({
 							store={{
 								authenticated: isAuthenticated,
 								onBuySpell: spellShop.buySpell,
-								onSpellSlotChange: spellShop.setSpellSlot,
 								ownedSpellItems: data.ownedSpellItems,
 								snapshot,
 								spellShards: data.spellShards,
-								spellSlot: spellShop.spellSlot,
 							}}
 							tab={tab}
 							trades={trades}

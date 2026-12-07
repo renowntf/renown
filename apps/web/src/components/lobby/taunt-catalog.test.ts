@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 
-import { storeSections } from "../portal/store-nav";
 import { shownTauntSlots } from "./taunt-bar-slots";
 import {
 	catalogHasTaunts,
@@ -8,8 +7,9 @@ import {
 	tauntOffers,
 } from "./taunt-offers";
 
-// R-03: while the Catalog lists no taunt, the Store has no Taunts section,
-// the lobby has no way to the taunt shop, and no taunt carries a "Soon" tag.
+// R-03: while the Catalog lists no taunt, the Store has no Taunts shelf
+// (store-shelves.test.ts), the lobby has no way to the try-on panel and no
+// empty slot, and no taunt carries a "Soon" tag.
 // They come back by themselves once the Catalog lists taunts.
 
 const NONE = new Map<string, TauntSource>();
@@ -21,24 +21,6 @@ describe("taunts follow the Catalog", () => {
 	test("the shop shows only while the Catalog lists a taunt", () => {
 		expect(catalogHasTaunts(NONE)).toBe(false);
 		expect(catalogHasTaunts(ONE)).toBe(true);
-	});
-
-	test("the Store has a Taunts section only with Catalog taunts", () => {
-		expect(storeSections({ shelf: false, taunts: false })).toEqual([
-			"cosmetics",
-			"spells",
-		]);
-		expect(storeSections({ shelf: false, taunts: true })).toEqual([
-			"taunts",
-			"cosmetics",
-			"spells",
-		]);
-		expect(storeSections({ shelf: true, taunts: true })).toEqual([
-			"taunts",
-			"cosmetics",
-			"spells",
-			"mann-co",
-		]);
 	});
 
 	test("with no Catalog taunts the shelf holds only the merc's own", () => {

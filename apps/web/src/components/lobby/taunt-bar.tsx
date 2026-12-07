@@ -4,8 +4,10 @@
 // of eight slots, a number picks one, and your merc plays it where it stands.
 // The button says the same for a mouse and for a phone. While the bar is
 // open it owns the number keys, so they pick a taunt, not a screen. An empty
-// slot, and the button under the bar, open the taunt shop (taunt-shop.tsx);
-// with no shop (the Catalog lists no taunt) empty slots are not listed.
+// slot opens the Loadout's Taunts shelf, where the bar is set; the button
+// under the bar opens the try-on panel (taunt-shop.tsx). While the Catalog
+// lists no taunt there is no panel and nothing to fill a slot with, so empty
+// slots are not listed (shownTauntSlots).
 //
 // A taunt of one class shows only while your merc is that class: on any
 // other its slot reads empty, and it keeps its place for when you switch.
@@ -13,6 +15,7 @@
 import { useEffect, useState } from "react";
 
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { openLoadout } from "../portal/store-nav";
 import { playSound } from "../sound";
 import { playLineupTaunt } from "../squad/lineup-taunt";
 import {
@@ -52,8 +55,9 @@ export function TauntBar({
 	classId: string | null;
 	/** Your merc's key in the squad lineup. */
 	mercKey: string;
-	/** Opens the taunt shop, where the empty slots are filled. Without it
-	 * (no Catalog taunts, or the end screen) empty slots are not listed. */
+	/** Opens the try-on panel. With it (the lobby, while the Catalog lists a
+	 * taunt) an empty slot opens the Loadout's Taunts shelf; without it (no
+	 * Catalog taunts, or the end screen) empty slots are not listed. */
 	onOpenShop?: () => void;
 }) {
 	const [open, setOpen] = useState(false);
@@ -74,6 +78,12 @@ export function TauntBar({
 	function openShop() {
 		setOpen(false);
 		onOpenShop?.();
+	}
+
+	/** An empty slot is filled on the Loadout's Taunts shelf. */
+	function openTauntShelf() {
+		setOpen(false);
+		openLoadout("taunts");
 	}
 
 	useEffect(() => {
@@ -138,7 +148,7 @@ export function TauntBar({
 									<button
 										className={taunt ? "" : "is-empty"}
 										disabled={!(taunt || onOpenShop)}
-										onClick={() => (taunt ? play(taunt) : openShop())}
+										onClick={() => (taunt ? play(taunt) : openTauntShelf())}
 										role="menuitem"
 										type="button"
 									>
@@ -162,7 +172,7 @@ export function TauntBar({
 							role="menuitem"
 							type="button"
 						>
-							Get more taunts
+							Try on taunts
 						</button>
 					) : null}
 				</div>

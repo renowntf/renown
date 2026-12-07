@@ -10,7 +10,6 @@
 // you do not have is only in the Store.
 
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
-
 import {
 	type CardLook,
 	COSMETIC_KINDS,
@@ -18,6 +17,7 @@ import {
 	type CosmeticKind,
 	type CosmeticLoadout,
 	isCosmeticSlot,
+	QUALITY_WORDS,
 	wornId,
 } from "../cosmetics/types";
 import {
@@ -25,7 +25,6 @@ import {
 	useCosmeticCatalog,
 	useMyCosmetics,
 } from "../cosmetics/use-cosmetics";
-import { QUALITY_WORDS } from "../cosmetics/types";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { isSoundId, playSound } from "../sound";
 import {
@@ -46,7 +45,7 @@ export interface LockerYou {
 export type LockerMode = "locker" | "shop";
 
 /** True for an item Mann Co. sells for metal. */
-function forSale(item: CosmeticItem): boolean {
+export function forSale(item: CosmeticItem): boolean {
 	return item.source.kind === "metal";
 }
 
