@@ -32,7 +32,7 @@ import { goTo } from "./store-nav";
 
 /** Taunts with no backpack icon in TF2's files: they show their class, or
  * the Renown rosette for every class. */
-const NO_ICON = new Set(["directors-vision"]);
+const NO_ICON = new Set(["directors-vision", "weapon"]);
 
 export function TauntArt({ offer }: { offer: TauntOffer }) {
 	const { taunt } = offer;

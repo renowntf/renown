@@ -48,7 +48,7 @@ import {
 import { LockerView, type LockerYou } from "./locker-view";
 import { MercStage } from "./merc-stage";
 import { AuthStrip, CLASS_ICON_URLS } from "./shared";
-import { type ShelfTab, ShelfTabs } from "./shelf-tabs";
+import { ShelfLayout, type ShelfTab, ShelfTabs } from "./shelf-tabs";
 import { isKindShelf, SHELVES } from "./shelves";
 import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
 import { WeaponMasteryPanel } from "./weapon-mastery";
@@ -129,122 +129,124 @@ export function LoadoutView({
 	if (page !== "class") {
 		return (
 			<div className="rn-view ld-screen">
-				{shelfRow}
-				<section
-					aria-label={LOADOUT_TABS.find((tab) => tab.id === page)?.label}
-					className="ld-shelf"
-					role="tabpanel"
-				>
-					{isKindShelf(page) ? (
-						<LockerView
-							authenticated={authenticated}
-							key={page}
-							kind={page}
-							you={you}
-						/>
-					) : null}
-					{page === "taunts" ? (
-						<LoadoutTaunts authenticated={authenticated} />
-					) : null}
-					{page === "spells" ? (
-						<SpellBook equipped={equipped} ownedSpells={ownedSpells} />
-					) : null}
-				</section>
+				<ShelfLayout shelves={shelfRow}>
+					<section
+						aria-label={LOADOUT_TABS.find((tab) => tab.id === page)?.label}
+						className="ld-shelf"
+						role="tabpanel"
+					>
+						{isKindShelf(page) ? (
+							<LockerView
+								authenticated={authenticated}
+								key={page}
+								kind={page}
+								you={you}
+							/>
+						) : null}
+						{page === "taunts" ? (
+							<LoadoutTaunts authenticated={authenticated} />
+						) : null}
+						{page === "spells" ? (
+							<SpellBook equipped={equipped} ownedSpells={ownedSpells} />
+						) : null}
+					</section>
+				</ShelfLayout>
 			</div>
 		);
 	}
 
 	return (
 		<div className="rn-view ld-screen">
-			{shelfRow}
-			{authenticated ? null : <AuthStrip what="see your loadout" />}
+			<ShelfLayout shelves={shelfRow}>
+				{authenticated ? null : <AuthStrip what="see your loadout" />}
 
-			<section
-				aria-label="Class loadout"
-				className="ld"
-				data-testid="loadout-shell"
-			>
-				{/* ---------- Top: class name and the nine class tiles ---------- */}
-				<LoadoutHeader
-					authenticated={authenticated}
-					classIcon={classIcon}
-					merc={merc}
-					onSelect={setSelectedClass}
-					selectedClass={selectedClass}
-					snapshot={snapshot}
-				/>
+				<section
+					aria-label="Class loadout"
+					className="ld"
+					data-testid="loadout-shell"
+				>
+					{/* ---------- Top: class name and the nine class tiles ---------- */}
+					<LoadoutHeader
+						authenticated={authenticated}
+						classIcon={classIcon}
+						merc={merc}
+						onSelect={setSelectedClass}
+						selectedClass={selectedClass}
+						snapshot={snapshot}
+					/>
 
-				<div className="ld-body">
-					{/* ---------- Left: the weapon boxes ---------- */}
-					<ul
-						aria-label="Weapons"
-						className="ld-col ld-col--left"
-						data-count={boxes.length}
-					>
-						{boxes.map((box) => {
-							const item = boxItem(box, tfCatalogNow, tfWorn);
-							return (
-								<WeaponCard
-									box={box}
-									item={item}
-									key={box.tf}
-									run={run ? boxBuys(merc.id, run, box) : undefined}
-									tokens={
-										<TokenLine
-											box={box}
-											classLabel={merc.label}
-											inventory={inventory}
-											itemName={item.name}
-										/>
-									}
-								/>
-							);
-						})}
-					</ul>
+					<div className="ld-body">
+						{/* ---------- Left: the weapon boxes ---------- */}
+						<ul
+							aria-label="Weapons"
+							className="ld-col ld-col--left"
+							data-count={boxes.length}
+						>
+							{boxes.map((box) => {
+								const item = boxItem(box, tfCatalogNow, tfWorn);
+								return (
+									<WeaponCard
+										box={box}
+										item={item}
+										key={box.tf}
+										run={run ? boxBuys(merc.id, run, box) : undefined}
+										tokens={
+											<TokenLine
+												box={box}
+												classLabel={merc.label}
+												inventory={inventory}
+												itemName={item.name}
+											/>
+										}
+									/>
+								);
+							})}
+						</ul>
 
-					{/* ---------- Middle: the merc ---------- */}
-					<div className="ld-stage">
-						<span aria-hidden="true" className="ld-stage__glow" />
-						<span aria-hidden="true" className="ld-stage__floor" />
-						<MercStage
-							classId={merc.id}
-							fallbackSrc={classIcon}
-							label={merc.label}
-							loadout={tfWorn ?? STOCK_LOADOUT}
-						/>
-						<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
-					</div>
+						{/* ---------- Middle: the merc ---------- */}
+						<div className="ld-stage">
+							<span aria-hidden="true" className="ld-stage__glow" />
+							<span aria-hidden="true" className="ld-stage__floor" />
+							<MercStage
+								classId={merc.id}
+								fallbackSrc={classIcon}
+								label={merc.label}
+								loadout={tfWorn ?? STOCK_LOADOUT}
+							/>
+							<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
+						</div>
 
-					{/* ---------- Right: spell, class upgrades, cosmetics ---------- */}
-					<div className="ld-col ld-col--right">
-						<SpellAndClassStack
-							classBest={classBest}
-							classCounts={classCounts}
-							equipped={equipped}
-							lastRuns={lastRuns}
-							merc={merc}
-							run={run}
-						/>
+						{/* ---------- Right: spell, class upgrades, cosmetics ---------- */}
+						<div className="ld-col ld-col--right">
+							<SpellAndClassStack
+								classBest={classBest}
+								classCounts={classCounts}
+								equipped={equipped}
+								lastRuns={lastRuns}
+								merc={merc}
+								run={run}
+							/>
 
-						{/* What the merc wears in TF2, then the Renown Locker: two
+							{/* What the merc wears in TF2, then the Renown Locker: two
 						    panels, each tagged with where it comes from. */}
-						<TfCosmeticsPanel
-							catalog={tfCatalogNow}
-							classLabel={merc.label}
-							note={cosmeticsNote(tfLoadout)}
-							worn={tfWorn}
-						/>
-						<LockerPanel onOpen={openPage} wornItem={wornItem} />
+							<TfCosmeticsPanel
+								catalog={tfCatalogNow}
+								classLabel={merc.label}
+								note={cosmeticsNote(tfLoadout)}
+								worn={tfWorn}
+							/>
+							<LockerPanel onOpen={openPage} wornItem={wornItem} />
+						</div>
 					</div>
-				</div>
 
-				{/* ---------- The class's mastery track ---------- */}
-				<ClassMasteryPanel
-					classId={merc.id}
-					mastery={masteryOf(snapshot, authenticated, merc.id)}
-				/>
-				<WeaponMasteryPanel authenticated={authenticated} classId={merc.id} />
-			</section>
+					{/* ---------- The class's mastery track ---------- */}
+					<ClassMasteryPanel
+						classId={merc.id}
+						mastery={masteryOf(snapshot, authenticated, merc.id)}
+					/>
+					<WeaponMasteryPanel authenticated={authenticated} classId={merc.id} />
+				</section>
+			</ShelfLayout>
 		</div>
 	);
 }

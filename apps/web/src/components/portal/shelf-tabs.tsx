@@ -1,11 +1,14 @@
 "use client";
 
-// The one row of shelves above the Store and the Loadout (shelves.ts): a
-// folder tab per shelf, in groups with a little air between them. It never
-// wraps: when the screen is narrower than the row it scrolls sideways, the
-// open tab stays in view, and the cut edge fades so the row reads as more.
+// The shelves of the Store and the Loadout (shelves.ts), one level only.
+// On a wide screen they stand in a column beside the screen, each group
+// under its caption (On your merc, On your weapons, On your card). Below
+// 1100px they are one row of folder tabs over the screen that never wraps:
+// it scrolls sideways, the open tab stays in view, and the cut edge fades.
+// The layout is in shelves.css; ShelfLayout puts the shelves and the screen
+// side by side.
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import type { ShelfGroup } from "./shelves";
 
@@ -17,6 +20,28 @@ export interface ShelfTab<Id extends string> {
 	group: ShelfGroup | "lead";
 	id: Id;
 	label: string;
+}
+
+const CAPTIONS: Partial<Record<ShelfTab<string>["group"], string>> = {
+	card: "On your card",
+	merc: "On your merc",
+	weapons: "On your weapons",
+};
+
+/** The shelves beside (or above) the screen they open. */
+export function ShelfLayout({
+	children,
+	shelves,
+}: {
+	children: ReactNode;
+	shelves: ReactNode;
+}) {
+	return (
+		<div className="sh-layout">
+			{shelves}
+			<div className="sh-layout__screen">{children}</div>
+		</div>
+	);
 }
 
 export function ShelfTabs<Id extends string>({
@@ -79,6 +104,11 @@ export function ShelfTabs<Id extends string>({
 					<button
 						aria-selected={tab.id === value}
 						className="sh-tab"
+						data-caption={
+							index === 0 || tabs[index - 1]?.group !== tab.group
+								? CAPTIONS[tab.group]
+								: undefined
+						}
 						data-group-start={
 							index > 0 && tabs[index - 1]?.group !== tab.group ? "" : undefined
 						}

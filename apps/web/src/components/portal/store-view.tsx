@@ -38,7 +38,7 @@ import {
 	shopArt,
 	spellArt,
 } from "./shared";
-import { type ShelfTab, ShelfTabs } from "./shelf-tabs";
+import { ShelfLayout, type ShelfTab, ShelfTabs } from "./shelf-tabs";
 import { isKindShelf, SHELVES, shelfOfHash } from "./shelves";
 import { PORTAL_GO_EVENT, type StoreShelf } from "./store-nav";
 import { StoreTaunts } from "./store-taunts";
@@ -222,106 +222,111 @@ export function StoreView({
 							</dd>
 						</div>
 					</dl>
-					<ShelfTabs label="Store" onPick={pick} tabs={tabs} value={open} />
 				</header>
 
-				<section
-					aria-label={tabs.find((tab) => tab.id === open)?.label ?? "Store"}
-					className="st-panel"
-					data-section={open}
-					id="st-panel"
-					role="tabpanel"
+				<ShelfLayout
+					shelves={
+						<ShelfTabs label="Store" onPick={pick} tabs={tabs} value={open} />
+					}
 				>
-					{open === "taunts" ? (
-						<StoreTaunts authenticated={authenticated} />
-					) : null}
+					<section
+						aria-label={tabs.find((tab) => tab.id === open)?.label ?? "Store"}
+						className="st-panel"
+						data-section={open}
+						id="st-panel"
+						role="tabpanel"
+					>
+						{open === "taunts" ? (
+							<StoreTaunts authenticated={authenticated} />
+						) : null}
 
-					{openKind ? (
-						<LockerView
-							authenticated={authenticated}
-							key={openKind}
-							kind={openKind}
-							mode="shop"
-							you={you}
-						/>
-					) : null}
+						{openKind ? (
+							<LockerView
+								authenticated={authenticated}
+								key={openKind}
+								kind={openKind}
+								mode="shop"
+								you={you}
+							/>
+						) : null}
 
-					{open === "spells" ? (
-						<SpellShelf
-							onBuySpell={onBuySpell}
-							ownedSpellItems={ownedSpellItems}
-							snapshot={snapshot}
-							spellShards={spellShards}
-						/>
-					) : null}
+						{open === "spells" ? (
+							<SpellShelf
+								onBuySpell={onBuySpell}
+								ownedSpellItems={ownedSpellItems}
+								snapshot={snapshot}
+								spellShards={spellShards}
+							/>
+						) : null}
 
-					{open === "mann-co" ? (
-						<>
-							{pass ? (
-								<section className="rn-paper st-pass">
-									<div>
-										<p className="st-pass__label">{pass.name}</p>
-										<h2>More contracts, more style</h2>
-										<ul className="st-pass__perks pl-sheet__facts">
-											<li>6 extra contract slots</li>
-											<li>A new title every month</li>
-											<li>Premium cosmetic track</li>
-										</ul>
-										<button
-											className="rn-btn rn-btn--go"
-											data-sound="none"
-											onClick={(event) =>
-												purchase(pass.slug, event.currentTarget)
-											}
-											type="button"
-										>
-											Get the pass
-											<small>{pass.price}</small>
-										</button>
-									</div>
-									<span className="rn-seal st-pass__seal">
-										<span>
-											Pass<small>Season</small>
+						{open === "mann-co" ? (
+							<>
+								{pass ? (
+									<section className="rn-paper st-pass">
+										<div>
+											<p className="st-pass__label">{pass.name}</p>
+											<h2>More contracts, more style</h2>
+											<ul className="st-pass__perks pl-sheet__facts">
+												<li>6 extra contract slots</li>
+												<li>A new title every month</li>
+												<li>Premium cosmetic track</li>
+											</ul>
+											<button
+												className="rn-btn rn-btn--go"
+												data-sound="none"
+												onClick={(event) =>
+													purchase(pass.slug, event.currentTarget)
+												}
+												type="button"
+											>
+												Get the pass
+												<small>{pass.price}</small>
+											</button>
+										</div>
+										<span className="rn-seal st-pass__seal">
+											<span>
+												Pass<small>Season</small>
+											</span>
 										</span>
-									</span>
-								</section>
-							) : null}
+									</section>
+								) : null}
 
-							{offers.length > 0 ? (
-								<section aria-label="Mann Co. shelf">
-									<Rule>Mann Co. shelf</Rule>
-									<div className="st-grid">
-										{offers.map((item) => (
-											<article className="rn-paper rn-offer" key={item.id}>
-												<span className="rn-offer__art">
-													<OfferArt item={item} />
-												</span>
-												<span className="rn-offer__name">
-													{item.name}
-													<small>{item.badge}</small>
-												</span>
+								{offers.length > 0 ? (
+									<section aria-label="Mann Co. shelf">
+										<Rule>Mann Co. shelf</Rule>
+										<div className="st-grid">
+											{offers.map((item) => (
+												<article className="rn-paper rn-offer" key={item.id}>
+													<span className="rn-offer__art">
+														<OfferArt item={item} />
+													</span>
+													<span className="rn-offer__name">
+														{item.name}
+														<small>{item.badge}</small>
+													</span>
 
-												<span className="rn-offer__stub">
-													<b>{item.price}</b>
-													<button
-														className="rn-btn rn-btn--go rn-btn--sm"
-														data-sound="none"
-														onClick={(event) =>
-															purchase(item.slug, event.currentTarget)
-														}
-														type="button"
-													>
-														Buy
-													</button>
-												</span>
-											</article>
-										))}
-									</div>
-								</section>
-							) : null}
-						</>
-					) : null}
-				</section>
+													<span className="rn-offer__stub">
+														<b>{item.price}</b>
+														<button
+															className="rn-btn rn-btn--go rn-btn--sm"
+															data-sound="none"
+															onClick={(event) =>
+																purchase(item.slug, event.currentTarget)
+															}
+															type="button"
+														>
+															Buy
+														</button>
+													</span>
+												</article>
+											))}
+										</div>
+									</section>
+								) : null}
+							</>
+						) : null}
+					</section>
+				</ShelfLayout>
 			</div>
 		</div>
 	);

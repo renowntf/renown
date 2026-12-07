@@ -166,7 +166,7 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 						>
 							<span className="lt-card__more">+{inStore}</span>
 							<span className="rn-offer__name">
-								{inStore === 1 ? "One more" : `${inStore} more`} in the Store
+								{inStore === 1 ? "One more taunt" : "More taunts"} in the Store
 							</span>
 						</button>
 					) : null}

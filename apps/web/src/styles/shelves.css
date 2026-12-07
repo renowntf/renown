@@ -1,11 +1,22 @@
 /*
- * The shelf row of the Store and the Loadout (portal/shelf-tabs.tsx): one
- * row of folder tabs over the screen's panel, like the Store's old section
- * tabs but small enough for every shelf to sit side by side. The open tab
- * shares the panel's timber, the rest sit darker behind. A group starts with
- * a little air, never a line. Too narrow, the row scrolls and its cut edge
- * fades.
+ * The shelves of the Store and the Loadout (portal/shelf-tabs.tsx). Below
+ * 1100px: one row of folder tabs over the screen's panel; the open tab
+ * shares the panel's timber, the rest sit darker behind; a group starts with
+ * a little air, never a line; the row scrolls and its cut edge fades. From
+ * 1100px: a column beside the screen, each group under its caption, the open
+ * shelf in the Store's tan.
  */
+
+.sh-layout {
+	display: grid;
+	min-width: 0;
+}
+
+.sh-layout__screen {
+	display: grid;
+	gap: 18px;
+	min-width: 0;
+}
 
 .sh-tabs {
 	position: relative;
@@ -101,5 +112,88 @@
 
 	.sh-tab[data-group-start] {
 		margin-left: 8px;
+	}
+}
+
+/* ---------- Wide: the column ---------- */
+
+@media (min-width: 1100px) {
+	.sh-layout {
+		grid-template-columns: 210px minmax(0, 1fr);
+		gap: 20px;
+		align-items: start;
+	}
+
+	.sh-tabs {
+		position: sticky;
+		top: 12px;
+	}
+
+	/* No tab joins the panel here, so its corner rounds like the rest. */
+	.sh-layout__screen > :is(.st-panel, .ld-shelf) {
+		border-radius: 8px;
+	}
+
+	.sh-tabs[data-more-start] .sh-tabs__row,
+	.sh-tabs[data-more-end] .sh-tabs__row,
+	.sh-tabs[data-more-start][data-more-end] .sh-tabs__row {
+		mask-image: none;
+	}
+
+	.sh-tabs__row {
+		flex-direction: column;
+		gap: 3px;
+		align-items: stretch;
+		padding: 12px 10px 14px;
+		overflow: visible;
+		background: rgba(12, 10, 9, 0.32);
+		border-radius: 10px;
+	}
+
+	.sh-tab {
+		position: relative;
+		justify-content: space-between;
+		padding: 9px 12px 7px;
+		font-size: 18px;
+		text-align: left;
+		background: linear-gradient(#3a322b, #2a241f);
+		border-radius: 6px;
+	}
+
+	.sh-tab[aria-selected="true"] {
+		padding-bottom: 7px;
+		color: var(--rn-ink);
+		background: var(--rn-fill-tan);
+		box-shadow: var(--rn-bevel);
+	}
+
+	.sh-tab[aria-selected="true"] small {
+		color: var(--rn-ink-soft);
+	}
+
+	.sh-tab[data-group-start] {
+		margin: 12px 0 0;
+	}
+
+	/* A group's caption sits above its first shelf. */
+	.sh-tab[data-caption] {
+		margin-top: 26px;
+	}
+
+	.sh-tab[data-caption]:first-child {
+		margin-top: 22px;
+	}
+
+	.sh-tab[data-caption]::before {
+		position: absolute;
+		bottom: calc(100% + 6px);
+		left: 4px;
+		font-family: var(--rn-label);
+		font-size: 12px;
+		line-height: 1;
+		color: var(--rn-gold);
+		content: attr(data-caption);
+		text-transform: uppercase;
+		pointer-events: none;
 	}
 }

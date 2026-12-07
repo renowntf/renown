@@ -219,8 +219,10 @@
 	}
 
 	/* The picked taunt's slots come first on a phone, the list under them. */
+	/* Relative, not static: the paper's own layers are placed against it. */
 	.lt-detail {
-		position: static;
+		position: relative;
+		top: 0;
 		order: -1;
 	}
 
