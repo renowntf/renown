@@ -33,6 +33,14 @@ ENV NEXT_PUBLIC_ALCHEMY_HOSTING=${NEXT_PUBLIC_ALCHEMY_HOSTING}
 ENV NEXT_PUBLIC_ALCHEMY_URL=${NEXT_PUBLIC_ALCHEMY_URL}
 ARG NEXT_PUBLIC_DOCS_URL=https://docs.renown.tf
 ENV NEXT_PUBLIC_DOCS_URL=${NEXT_PUBLIC_DOCS_URL}
+# This build's id, the git commit: the id in every page, in /version.json and
+# in the service worker's store names, so open tabs and the worker move to a
+# deploy by themselves. Empty: next.config.ts makes a random one. "1" in
+# RENOWN_SW_OFF builds the service worker's kill switch. See "Caching" in
+# infra/dokploy/README.md.
+ARG RENOWN_BUILD_ID=
+ARG RENOWN_SW_OFF=
+ENV RENOWN_BUILD_ID=${RENOWN_BUILD_ID}     RENOWN_SW_OFF=${RENOWN_SW_OFF}
 # The image builds on the host that serves the site, so the build is held to
 # a lower peak: webpack with the settings in
 # packages/config/next-image-build.mjs, and no TypeScript pass (the repo

@@ -66,6 +66,10 @@ services:
         NEXT_PUBLIC_ALCHEMY_HOSTING: ${NEXT_PUBLIC_ALCHEMY_HOSTING:-0}
         NEXT_PUBLIC_ALCHEMY_URL: ${NEXT_PUBLIC_ALCHEMY_URL:-}
         NEXT_PUBLIC_DOCS_URL: ${RENOWN_DOCS_URL:-https://docs.renown.tf}
+        # The git commit of the deploy, and the service worker's kill switch.
+        # See "Caching" in infra/dokploy/README.md.
+        RENOWN_BUILD_ID: ${RENOWN_BUILD_ID:-}
+        RENOWN_SW_OFF: ${RENOWN_SW_OFF:-}
     restart: unless-stopped
     # Keep container logs small: three files of 10 MB at most.
     logging:

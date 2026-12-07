@@ -80,6 +80,37 @@ the host ran out of memory.
   one after another. The `web` and `docs` runtime images are plain Node and do
   not change with Bun.
 
+## Caching
+
+No visitor needs a hard refresh after a deploy. The work is split:
+
+- At the edge (Cloudflare, set by Infra, not in this repo): pages are sent
+  with `Cache-Control: no-cache` and never stored, files that keep their name
+  (art, icons, models, the manifest) reach browsers with `max-age=0`, hashed
+  `/_next/static` files stay a year, and `Clear-Site-Data: "cache"` is sent
+  once per browser. The code sends none of these headers.
+- In the web app: `/version.json` answers the build id, no-cache, and every
+  page carries the same id (`<meta name="renown-build">`). An open tab asks
+  `/version.json` on focus, when it is shown again and every 3 minutes; on a
+  new id it loads again at the next change of screen or once the tab is idle
+  or hidden, never while a field has the keyboard, holds typing that was not
+  sent, or the player is in the queue (`apps/web/src/lib/build-watch.ts`). A
+  chunk of code or styles that fails to load reloads the page once per build,
+  guarded in `sessionStorage` (`apps/web/src/lib/stale-code-guard.ts`).
+- The service worker (`/sw.js`, `apps/web/src/app/sw.js/route.ts` and
+  `apps/web/public/sw/`) names its stores `renown-<build id>-*`, asks art
+  that keeps its name with `cache: "no-cache"`, deletes every other store
+  when it takes over (the first worker's `renown-v1-*` too), and an open page
+  that an older worker controlled loads again once.
+
+The build id is the build argument `RENOWN_BUILD_ID` (the git commit), read by
+`apps/web/next.config.ts`, which falls back to a random id per build. Set it
+in Dokploy's Environment tab for each deploy; Compose passes it to
+`Dockerfile.web`.
+
+Kill switch: a build with `RENOWN_SW_OFF=1` serves a worker that deletes the
+site's stores, unregisters itself and reloads open pages, and registers none.
+
 ## Database login
 
 MongoDB runs with `--auth`, so every connection needs a user and a password.
