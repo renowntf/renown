@@ -45,7 +45,7 @@ describe("queueStageLines and queueTicketLine share one clock", () => {
 		expect(`${ticket.words} ${ticket.clock}`).toBe(sheet.title);
 	});
 
-	test("ready: the sheet's detail is the ticket's words and clock", () => {
+	test("ready: the sheet's detail is the ticket's words, for, and clock", () => {
 		const ready = queue({ match, position: 0, stage: "ready" });
 		const sheet = queueStageLines(ready, AT, JOINED, "Mannworks");
 		const ticket = queueTicketLine(ready, JOINED);
@@ -53,7 +53,8 @@ describe("queueStageLines and queueTicketLine share one clock", () => {
 			detail: "Slots held for 0:45",
 			title: "Ready: Mannworks",
 		});
-		expect(`${ticket.words} ${ticket.clock}`).toBe(sheet.detail);
+		expect(ticket.words).toBe("Slots held");
+		expect(`${ticket.words} for ${ticket.clock}`).toBe(sheet.detail);
 	});
 
 	test("a ready queue with no end time holds no clock", () => {

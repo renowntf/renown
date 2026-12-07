@@ -95,7 +95,7 @@ describe("dockTicketTop", () => {
 			line: {
 				clock: "0:45",
 				spoken: "Ready, slots held",
-				words: "Slots held for",
+				words: "Slots held",
 			},
 		});
 		expect(

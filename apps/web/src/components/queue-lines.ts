@@ -55,7 +55,7 @@ export function queueStageLines(
 		default: {
 			const held = heldClock(queue, now);
 			return {
-				detail: held === null ? "" : `${SLOTS_HELD} ${held}`,
+				detail: held === null ? "" : `${SLOTS_HELD} for ${held}`,
 				title: missionTitle ? `Ready: ${missionTitle}` : "Ready",
 			};
 		}
@@ -74,7 +74,8 @@ function heldClock(queue: PartyQueue, now: number): string | null {
 	return Number.isNaN(expires) ? null : formatWait((expires - now) / 1000);
 }
 
-const SLOTS_HELD = "Slots held for";
+/** "Slots held" 0:45 on the bar beside Join, "for" added on the sheet. */
+const SLOTS_HELD = "Slots held";
 
 /** The queue in one short line, its clock apart (null for none). */
 export interface QueueTicketLine {
