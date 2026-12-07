@@ -29,7 +29,7 @@ export function LinkSteamPanel({
 			data-feature={feature}
 			data-testid="link-steam"
 		>
-			<p>{steamRequiredLine(feature)}</p>
+			<p className="rn-link-steam__line">{steamRequiredLine(feature)}</p>
 			<SteamSignInButton label="Sign in with Steam" />
 		</div>
 	);

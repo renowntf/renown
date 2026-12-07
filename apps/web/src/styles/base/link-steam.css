@@ -14,8 +14,12 @@
 	box-shadow: var(--rn-drop);
 }
 
-.rn-link-steam p {
+/* Its own line keeps the panel's colour wherever the panel stands (a screen's
+ * own rule for its paragraphs, such as the lobby's .pl-go p, does not reach
+ * it). */
+.rn-link-steam .rn-link-steam__line {
 	margin: 0;
 	font-size: 14px;
 	font-weight: 700;
+	color: inherit;
 }

@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { Enlistment, EnlistmentState } from "../enlistment";
@@ -10,6 +12,8 @@ import type { EnlistAction as EnlistActionType } from "./enlist-action";
 // button stand whole above the card's foot; the region and links come after.
 
 let EnlistAction: typeof EnlistActionType;
+
+const LINE_RULE = /\.rn-link-steam \.rn-link-steam__line \{[^}]*\}/;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
@@ -51,6 +55,21 @@ describe("lobby enlisted block", () => {
 		expect(panel).toBeLessThan(field);
 		expect(html).toContain("Link your Steam account to use the queue");
 		expect(html).not.toContain("Needs a Steam sign-in");
+	});
+
+	test("the panel's line keeps the panel's colour inside the lobby card", () => {
+		// The lobby card greys its own paragraphs (.pl-go p, one class and one
+		// element); the panel's line rule has two classes, so it wins there.
+		const html = renderToStaticMarkup(
+			<EnlistAction authenticated gate={gateFor(ME)} />
+		);
+		expect(html).toContain('<p class="rn-link-steam__line">');
+		const css = readFileSync(
+			join(import.meta.dir, "../../styles/base/link-steam.css"),
+			"utf8"
+		);
+		const rule = css.match(LINE_RULE);
+		expect(rule?.[0]).toContain("color: inherit;");
 	});
 
 	test("a Steam account sees no panel", () => {
