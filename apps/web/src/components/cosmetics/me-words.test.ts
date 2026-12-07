@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	bookOwnedNote,
 	itemActionsShown,
 	lockerRefusal,
 	meStateOf,
@@ -24,6 +25,16 @@ describe("me-words", () => {
 		expect(purseWords(true, "loading")).toBe("Counting metal");
 		expect(purseWords(true, "steam")).toBe("Link Steam to see it");
 		expect(purseWords(true, "down")).toBe("Metal unavailable");
+	});
+
+	test("the Collector's Book asks an account without Steam to link it", () => {
+		expect(bookOwnedNote(true, "steam")).toBe(
+			"Link Steam to see what you own. Until then every item here shows as missing."
+		);
+		expect(bookOwnedNote(true, "steam")).not.toContain("did not open");
+		expect(bookOwnedNote(true, "ready")).toBeNull();
+		expect(bookOwnedNote(true, "down")).toContain("did not open");
+		expect(bookOwnedNote(false, "loading")).toContain("Sign in with Steam");
 	});
 
 	test("without Steam an item adds no second ask: no Buy, no reason", () => {

@@ -1,6 +1,7 @@
 // The cosmetics chapters of the Collector's Book (Hats, Paints, Unusuals),
 // printed in the browser from the Mann Co. Catalog and the merc's backpack.
 
+import { bookOwnedNote, meStateOf } from "../cosmetics/me-words";
 import {
 	type CosmeticItem,
 	formatMetal,
@@ -49,8 +50,7 @@ const COSMETIC_CHAPTERS: readonly CosmeticChapterSpec[] = [
 	},
 ];
 
-const COSMETIC_POINTS_NOTE =
-	"Cosmetic chapters do not add Collector points yet.";
+const COSMETIC_POINTS_NOTE = "Cosmetic chapters add no Collector points.";
 
 interface CosmeticShelf {
 	id: string;
@@ -279,17 +279,7 @@ export function useBookChapters(
 	const owned = new Set<string>(
 		authenticated && mine.status === "ready" ? mine.data.owned : []
 	);
-	let backpackNote: string | null = null;
-	if (!authenticated) {
-		backpackNote =
-			"Sign in with Steam to see what you own. Until then every item here shows as missing.";
-	} else if (mine.status === "loading") {
-		backpackNote =
-			"Opening your backpack. Until it opens, every item here shows as missing.";
-	} else if (mine.status !== "ready") {
-		backpackNote =
-			"Your backpack did not open, so every item here shows as missing for now.";
-	}
+	const backpackNote = bookOwnedNote(authenticated, meStateOf(mine));
 	const cosmeticNotes = backpackNote
 		? [backpackNote, COSMETIC_POINTS_NOTE]
 		: [COSMETIC_POINTS_NOTE];

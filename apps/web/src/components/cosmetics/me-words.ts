@@ -29,6 +29,30 @@ export function purseWords(authenticated: boolean, state: MeState): string {
 }
 
 /**
+ * The Collector's Book line over its cosmetics chapters while it cannot say
+ * what you own, or null once it can. An account without Steam is told to link
+ * it (the tab's one ask), never that its backpack "did not open".
+ */
+export function bookOwnedNote(
+	authenticated: boolean,
+	state: MeState
+): string | null {
+	if (!authenticated) {
+		return "Sign in with Steam to see what you own. Until then every item here shows as missing.";
+	}
+	switch (state) {
+		case "ready":
+			return null;
+		case "loading":
+			return "Opening your backpack. Until it opens, every item here shows as missing.";
+		case "steam":
+			return "Link Steam to see what you own. Until then every item here shows as missing.";
+		default:
+			return "Your backpack did not open, so every item here shows as missing for now.";
+	}
+}
+
+/**
  * True when an item can show its Buy or Equip control. An account without
  * Steam browses only: the purse line ("Link Steam to see it") is the screen's
  * one ask, so no item adds a second.
