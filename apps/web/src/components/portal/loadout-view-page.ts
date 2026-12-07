@@ -1,46 +1,30 @@
 "use client";
 
-// Which shelf of the Loadout is open: /loadout is the class page,
-// /loadout#hat the Hats shelf, /loadout#taunts the taunt bar (shelves.ts).
-// The browser's back button moves between them.
-//
-// /locker was the old name of the cosmetics shelves. It still opens here:
-// /locker, /locker?kind=hat and /locker?item=<id> turn into /loadout#<kind>
-// in the address bar, so no old link is lost.
+// Which shelf of the Loadout is open, read from the address
+// (loadout-address.ts, which also turns an old /locker address into the
+// Loadout's). The browser's back button moves between them.
 
 import { useEffect, useState } from "react";
-import { isShelfId, type ShelfId } from "./shelves";
+import { type LoadoutPage, loadoutAddress } from "./loadout-address";
 import { PORTAL_GO_EVENT } from "./store-nav";
 
-/** "class" is the nine mercs and their weapons; the rest are shelves. */
-export type LoadoutPage = "class" | ShelfId;
+export type { LoadoutPage } from "./loadout-address";
 
-const HASH_MARK = /^#/;
-
-/** The page the address names, rewriting an old /locker address on the way. */
+/** The page the address names, putting the Loadout's own address in the bar
+ * in place of an old one. */
 function pageOfLocation(): LoadoutPage {
 	if (typeof window === "undefined") {
 		return "class";
 	}
 	const { hash, pathname, search } = window.location;
-	const path = pathname.replace(/\/+$/, "");
-	if (path === "/locker") {
-		const params = new URLSearchParams(search);
-		const kind = params.get("kind");
-		const shelf: ShelfId = isShelfId(kind) ? kind : "paint";
-		const item = params.get("item");
-		window.history.replaceState(
-			window.history.state,
-			"",
-			`/loadout${item ? `?item=${encodeURIComponent(item)}` : ""}#${shelf}`
-		);
-		return shelf;
-	}
-	if (path !== "/loadout") {
+	const address = loadoutAddress(pathname, search, hash);
+	if (!address) {
 		return "class";
 	}
-	const value = hash.replace(HASH_MARK, "");
-	return isShelfId(value) ? value : "class";
+	if (address.rewrite) {
+		window.history.replaceState(window.history.state, "", address.rewrite);
+	}
+	return address.page;
 }
 
 /** Opens a Loadout page. */
@@ -54,8 +38,8 @@ export function useLoadoutPage(): {
 	const [page, setPage] = useState<LoadoutPage>(pageOfLocation);
 	useEffect(() => {
 		const sync = () => {
-			const path = window.location.pathname.replace(/\/+$/, "");
-			if (path === "/locker" || path === "/loadout") {
+			const { hash, pathname, search } = window.location;
+			if (loadoutAddress(pathname, search, hash)) {
 				setPage(pageOfLocation());
 			}
 		};
