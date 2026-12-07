@@ -118,7 +118,11 @@ export function LobbyView({
 			</div>
 		);
 	}
-	const { closed, partyOn, queueOpen } = playState(gate, activityStatus, party);
+	const { closed, partyOn, queue, queueOpen } = playState(
+		gate,
+		activityStatus,
+		party
+	);
 	const entry = chosenEntry(selected, entryChoice);
 	const cleared = clearedMissions(
 		authenticated,
@@ -210,6 +214,8 @@ export function LobbyView({
 				dock={dock}
 				list={entry ? selected.playlist.label : null}
 				mission={entry?.mapLabel ?? selected.playlist.label}
+				now={now}
+				queue={queue}
 			>
 				<OrderSheet
 					activityStatus={activityStatus}

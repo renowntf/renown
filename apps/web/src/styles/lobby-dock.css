@@ -64,6 +64,19 @@
 		white-space: nowrap;
 	}
 
+	/* In the queue its clock takes the playlist name's place (order-dock.tsx).
+	 * The Renown faces have no tabular figures, so each digit stands in a cell
+	 * as wide as their widest digit and the clock does not jitter as it ticks. */
+	.lb-dock__clock {
+		margin-left: 0.3em;
+	}
+
+	.lb-dock__digit {
+		display: inline-block;
+		width: 0.53em;
+		text-align: center;
+	}
+
 	.lb-dock__mission {
 		grid-column: 1;
 		overflow: hidden;

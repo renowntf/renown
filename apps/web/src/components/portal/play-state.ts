@@ -3,6 +3,7 @@
 // direct Play, the mission on the order sheet and what the player cleared.
 
 import type {
+	PartyQueue,
 	PlaylistEntry,
 	PlaylistState,
 	PortalSnapshot,
@@ -23,6 +24,8 @@ export interface PlayState {
 	closed: boolean;
 	/** True once the API has the party of a merc signed in with Steam. */
 	partyOn: boolean;
+	/** The party's queue while it is in one, else null. */
+	queue: PartyQueue | null;
 	/** True when "Find a game" stands in for the direct Play. */
 	queueOpen: boolean;
 }
@@ -36,6 +39,7 @@ export function playState(
 	return {
 		closed: !gate.open && activityStatus !== "offline",
 		partyOn,
+		queue: partyOn ? (party?.status?.queue ?? null) : null,
 		queueOpen: partyOn && party?.status?.open === true,
 	};
 }

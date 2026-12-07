@@ -1,5 +1,6 @@
-// The mission queue in words: the wait, each stage's lines, what a screen
-// reader hears when the stage changes, and the row of stage lamps.
+// The mission queue in words: the wait, each stage's lines, the one line on
+// the phone's order bar, what a screen reader hears when the stage changes,
+// and the row of stage lamps.
 
 import type { PartyQueue, PartyQueueStage } from "@renown/game-data";
 
@@ -33,7 +34,7 @@ export function queueStageLines(
 		case "searching":
 			return {
 				detail: queue.position > 0 ? `Place ${queue.position} in line` : "",
-				title: `Searching ${formatWait(secondsBetween(queue.joinedAt, now))}`,
+				title: `Searching ${searchClock(queue, now)}`,
 			};
 		case "starting": {
 			if (queue.etaSeconds === null) {
@@ -52,15 +53,68 @@ export function queueStageLines(
 				title: "Preparing",
 			};
 		default: {
-			const expires = queue.match
-				? Date.parse(queue.match.expiresAt)
-				: Number.NaN;
+			const held = heldClock(queue, now);
 			return {
-				detail: Number.isNaN(expires)
-					? ""
-					: `Slots held for ${formatWait((expires - now) / 1000)}`,
+				detail: held === null ? "" : `${SLOTS_HELD} ${held}`,
 				title: missionTitle ? `Ready: ${missionTitle}` : "Ready",
 			};
+		}
+	}
+}
+
+/** The time the party has waited in the queue, "1:24". */
+function searchClock(queue: PartyQueue, now: number): string {
+	return formatWait(secondsBetween(queue.joinedAt, now));
+}
+
+/** What is left of the slots held for a ready party, "0:45"; null when the
+ *  API sent no end time. */
+function heldClock(queue: PartyQueue, now: number): string | null {
+	const expires = queue.match ? Date.parse(queue.match.expiresAt) : Number.NaN;
+	return Number.isNaN(expires) ? null : formatWait((expires - now) / 1000);
+}
+
+const SLOTS_HELD = "Slots held for";
+
+/** The queue in one short line, its clock apart (null for none). */
+export interface QueueTicketLine {
+	clock: string | null;
+	/** What a screen reader hears: the stage, never the clock. */
+	spoken: string;
+	words: string;
+}
+
+/**
+ * The queue in one line for the phone's order bar (lobby/order-dock.tsx):
+ * how long the party has searched, then the stage, then the time its slots
+ * are held. The clock comes apart from the words so its digits can keep
+ * their places, and the spoken words leave it out, so a screen reader on
+ * the bar does not hear it every second.
+ */
+export function queueTicketLine(
+	queue: PartyQueue,
+	now: number
+): QueueTicketLine {
+	switch (queue.stage) {
+		case "searching":
+			return {
+				clock: searchClock(queue, now),
+				spoken: "Searching",
+				words: "Searching",
+			};
+		case "starting":
+			return {
+				clock: null,
+				spoken: "Starting a server",
+				words: "Starting a server",
+			};
+		case "preparing":
+			return { clock: null, spoken: "Preparing", words: "Preparing" };
+		default: {
+			const held = heldClock(queue, now);
+			return held === null
+				? { clock: null, spoken: "Ready", words: "Ready" }
+				: { clock: held, spoken: "Ready, slots held", words: SLOTS_HELD };
 		}
 	}
 }

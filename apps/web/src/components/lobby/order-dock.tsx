@@ -4,10 +4,18 @@
 // the squad with the mission's ticket and the one green button; open, the
 // whole sheet over the lineup, held like a dialog. The bar keeps its row
 // either way, so the squad never moves. Wider screens show the sheet as it
-// is and never see the bar. The behaviour is use-order-dock.ts.
+// is and never see the bar. While the party is in the queue, the ticket's
+// top line is the queue clock in place of the playlist name
+// (order-dock-rules.ts). The behaviour is use-order-dock.ts.
 
+import type { PartyQueue } from "@renown/game-data";
 import type { ReactNode } from "react";
 
+import {
+	clockCells,
+	type DockTicketTop,
+	dockTicketTop,
+} from "./order-dock-rules";
 import { DOCK_SHEET_ID, type OrderDock as Dock } from "./use-order-dock";
 
 export function OrderDock({
@@ -15,6 +23,8 @@ export function OrderDock({
 	dock,
 	list,
 	mission,
+	now,
+	queue,
 }: {
 	/** The order sheet (portal/order-sheet.tsx, compact). */
 	children: ReactNode;
@@ -24,8 +34,13 @@ export function OrderDock({
 	list: string | null;
 	/** The mission's map, or the playlist when none is chosen. */
 	mission: string;
+	/** The page's clock (renown-portal.tsx), which ticks the queue's. */
+	now: number;
+	/** The party's queue, null when it is in none. */
+	queue: PartyQueue | null;
 }) {
 	const { open } = dock;
+	const top = dockTicketTop(queue, list, now);
 	return (
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: open, the aside is a dialog over a dimmed lobby, and a tap on that dim beside the sheet closes it; the bar's button, Escape and a swipe down do the same
 		// biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-modal is set only while open, when the aside has role dialog
@@ -50,7 +65,7 @@ export function OrderDock({
 				type="button"
 			>
 				<span aria-hidden="true" className="lb-dock__grip" />
-				{list ? <span className="lb-dock__list">{list}</span> : null}
+				<TicketTop top={top} />
 				<b className="lb-dock__mission">{mission}</b>
 				<span className="lb-dock__more">
 					<span>{open ? "Close mission details" : "Mission details"}</span>
@@ -68,5 +83,38 @@ export function OrderDock({
 			</button>
 			{children}
 		</aside>
+	);
+}
+
+/** The line over the mission: the playlist name, or the queue. The queue's
+ *  words and clock are drawn for the eye; a screen reader gets the stage
+ *  alone (no live region here: queue-action.tsx announces the stages). */
+function TicketTop({ top }: { top: DockTicketTop }) {
+	if (top === null) {
+		return null;
+	}
+	if (top.kind === "list") {
+		return <span className="lb-dock__list">{top.text}</span>;
+	}
+	const { clock, spoken, words } = top.line;
+	return (
+		<span className="lb-dock__list is-queue" data-testid="dock-queue">
+			<span aria-hidden="true">
+				{words}
+				{clock ? (
+					<span className="lb-dock__clock">
+						{clockCells(clock).map((cell) => (
+							<span
+								className={cell.digit ? "lb-dock__digit" : undefined}
+								key={cell.place}
+							>
+								{cell.char}
+							</span>
+						))}
+					</span>
+				) : null}
+			</span>
+			<span className="sr-only">{`${spoken},`}</span>
+		</span>
 	);
 }
