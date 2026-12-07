@@ -90,6 +90,8 @@ export function MainTabs({
 				{tabs.map((entry) => (
 					<button
 						aria-current={entry.id === tab ? "page" : undefined}
+						// The event's tab has a look of its own (smissmas/event-tab.css).
+						data-event-tab={entry.id === "season" ? "" : undefined}
 						data-testid={`tab-${entry.id}`}
 						key={entry.id}
 						onClick={() => onOpen(entry.id)}
@@ -182,6 +184,14 @@ export function Dock({
 							aria-expanded={isMenu ? dockMenu === index : undefined}
 							aria-haspopup={isMenu ? "menu" : undefined}
 							className={isPlay ? "rn-dock__play" : undefined}
+							// The slot the event lives in says so while another of its
+							// screens is shown (the bow in smissmas/event-tab.css).
+							data-event-hint={
+								slot.tabs.includes("season") && shown.id !== "season"
+									? ""
+									: undefined
+							}
+							data-event-tab={shown.id === "season" ? "" : undefined}
 							data-testid={`dock-${slot.tabs[0]}`}
 							key={slot.tabs[0]}
 							onClick={() => {
@@ -226,6 +236,7 @@ export function Dock({
 							return (
 								<button
 									aria-current={id === tab ? "page" : undefined}
+									data-event-tab={id === "season" ? "" : undefined}
 									data-testid={`dock-menu-${id}`}
 									key={id}
 									onClick={() => {
