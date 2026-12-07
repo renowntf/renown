@@ -12,7 +12,7 @@
 //   bun tools/workshop-import.ts import     build the catalog from the sources
 //   bun tools/workshop-import.ts check      compare the catalog with Steam
 //
-// See apps/fumadocs/content/docs/workshop-maps.mdx for the season routine.
+// See docs/internal/workshop-maps.mdx for the season routine.
 //
 // The code is in tools/workshop-import/: config (paths, sources, command
 // line), steam, import-map, catalog, run-import, discover and check.

@@ -2,7 +2,6 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import { JoinSteps, PlayOrEnlistLink } from "@/components/enlist-cta";
-import { docsUrl } from "@/lib/site";
 import { FINE_PRINT, LOCALS, QUEUES } from "./aot-facts";
 import { expeditionStops, HOST_FILES, HOST_SETTINGS } from "./aot-facts-more";
 
@@ -151,12 +150,6 @@ export function AotHostNote() {
 						</p>
 					</div>
 				</div>
-				<a
-					className="aot-btn aot-btn--paper"
-					href={docsUrl("/docs/game-modes#run-aot-on-your-own-server")}
-				>
-					Read the setup guide
-				</a>
 			</div>
 		</section>
 	);

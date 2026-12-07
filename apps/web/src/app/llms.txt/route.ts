@@ -114,7 +114,7 @@ function body(): string {
 		"",
 		"## Field manual",
 		"",
-		`- [Field manual](${docsUrl("/docs")}): how Renown works, from playlists and the queue, contracts and levels, drops, cosmetics, trading and the servers behind it.`,
+		`- [Field manual](${docsUrl("/docs")}): how Renown works, from playlists and the queue, contracts and levels, seasons and the season pass, drops, cosmetics and Stats.`,
 		`- [Field manual for AI](${docsUrl("/llms.txt")}): the manual's own llms.txt, with every page as Markdown.`,
 		"",
 		"## Optional",
