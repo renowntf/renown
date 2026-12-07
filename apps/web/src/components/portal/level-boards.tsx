@@ -24,6 +24,7 @@ import {
 } from "../level-boards-view";
 import { recordsHref } from "../timer-view";
 import { useLevelBoard } from "../use-level-board";
+import { BOARD_FAILED } from "./board-failed";
 import { Podium, type PodiumPlace } from "./podium";
 import { CLASS_ICON_URLS, EmptyState } from "./shared";
 
@@ -218,11 +219,8 @@ export function LevelBoardPanel({
 				<b>{levelBoardTitle(route)}</b>
 				<small>{levelBoardNote(route)}</small>
 			</p>
-			{board.status === "missing" ? (
-				<EmptyState title="This board is not open yet">
-					The level boards fill in once the servers count class and weapon
-					levels.
-				</EmptyState>
+			{board.status === "failed" ? (
+				<EmptyState title={BOARD_FAILED.title}>{BOARD_FAILED.line}</EmptyState>
 			) : (
 				<Podium
 					entries={places}
