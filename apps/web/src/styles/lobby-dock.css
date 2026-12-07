@@ -283,6 +283,13 @@
 		transform: rotate(2deg);
 	}
 
+	/* The stub stands beside the playlist's name here. On a screen under
+	 * about 368 px the longest name (Expeditions) would run under it, so the
+	 * name shrinks with the screen: 28 px from 368 px up, 20.6 px at 320. */
+	.lb[data-sheet="true"] .pl-sheet.is-compact .pl-sheet__head h2 {
+		font-size: clamp(20px, calc(15.2vw - 28px), 28px);
+	}
+
 	@keyframes lb-dock-dim {
 		from {
 			background: rgba(20, 12, 8, 0);
