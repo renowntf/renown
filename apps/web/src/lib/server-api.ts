@@ -33,3 +33,26 @@ export async function readApi<T>(
 		return null;
 	}
 }
+
+/** As readApi, for a caller that must tell the API's own "no such thing"
+ *  from a failure: `read` gets the status and the body of whatever came
+ *  back. Null when there is no API or no answer at all. */
+export async function readApiAnswer<T>(
+	path: string,
+	read: (status: number, body: unknown) => T | null
+): Promise<T | null> {
+	const base = apiBase();
+	if (!base) {
+		return null;
+	}
+	try {
+		const response = await fetch(new URL(path, base), {
+			next: { revalidate: REVALIDATE_SECONDS },
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		});
+		const body: unknown = await response.json().catch(() => null);
+		return read(response.status, body);
+	} catch {
+		return null;
+	}
+}

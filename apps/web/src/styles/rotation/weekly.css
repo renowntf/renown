@@ -12,6 +12,19 @@
 	object-fit: cover;
 }
 
+/* An operation on any map shows the field map, each card its own stretch. */
+.rot-card__photo[data-plain] img {
+	object-position: 22% 34%;
+}
+
+.rot-card:nth-child(3n + 2) .rot-card__photo[data-plain] img {
+	object-position: 74% 22%;
+}
+
+.rot-card:nth-child(3n) .rot-card__photo[data-plain] img {
+	object-position: 48% 82%;
+}
+
 .rot-card__photo .rn-tag {
 	position: absolute;
 	bottom: 10px;

@@ -1,10 +1,9 @@
 // The Locker's words, filters and pure helpers: quality and slot names, the
-// hat class filter, prices and the sample loadout for signed-out visitors.
+// hat class filter, prices and the card a signed-out visitor tries items on.
 
 import {
 	type CosmeticItem,
 	type CosmeticKind,
-	type CosmeticLoadout,
 	formatMetal,
 } from "../cosmetics/types";
 import { sentenceCase } from "@/lib/sentence-case";
@@ -57,7 +56,12 @@ export const UNUSUAL_TINT: Readonly<Record<string, string>> = {
 	sunbeams: "#f5d76e",
 };
 
-export const SAMPLE_BASE = { displayName: "Sample Merc", team: "red" } as const;
+/** The card a signed-out visitor tries items on: a new recruit's, with
+ *  nothing worn. No sample name and no sample loadout. */
+export const VISITOR_BASE = {
+	displayName: "New Recruit",
+	team: "red",
+} as const;
 
 export function priceOf(item: CosmeticItem): number | null {
 	return item.source.kind === "metal" ? item.source.scrap : null;
@@ -92,28 +96,4 @@ export function fitsClass(item: CosmeticItem, filter: HatFilter): boolean {
 	}
 	const classes = (item.classes ?? []).map((entry) => entry.toLowerCase());
 	return classes.length === 0 || classes.includes(filter);
-}
-
-/** A sample loadout for signed-out visitors: one catalog item per slot. */
-export function sampleLoadout(
-	catalog: readonly CosmeticItem[]
-): CosmeticLoadout {
-	const loadout: CosmeticLoadout = {};
-	for (const kind of [
-		"paint",
-		"title",
-		"hat",
-		"frame",
-		"backdrop",
-		"nameplate",
-	] as const) {
-		const item =
-			catalog.find(
-				(entry) => entry.kind === kind && entry.source.kind === "metal"
-			) ?? catalog.find((entry) => entry.kind === kind);
-		if (item) {
-			loadout[kind] = item.id;
-		}
-	}
-	return loadout;
 }
