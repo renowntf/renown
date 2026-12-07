@@ -43,15 +43,15 @@ The site trims any stack to its kind's cap. The plugin is `renown/heads.inc`, `h
 
 Run the mock API (`MOCK_SIGNED_IN=1 bun tools/dev-mock-api.ts`) and open:
 
-- `/match?runId=example`: the Head count, with a boss head (Sergeant Crits), giants and a melted Soldier head.
-- `/match?runId=example-heads`: a run report with no debrief, as the API sends it, ending with the Head count.
-- `/items#heads`: the backpack on its heads. `MOCK_HEADS=empty` gives a merc with no heads, `MOCK_HEADS=closed` the API down.
+- `/match?runId=example` - the Head count, with a boss head (Sergeant Crits), giants and a melted Soldier head.
+- `/match?runId=example-heads` - a run report with no debrief, as the API sends it, ending with the Head count.
+- `/items#heads` - the backpack on its heads. `MOCK_HEADS=empty` gives a merc with no heads, `MOCK_HEADS=closed` the API down.
 
 ## Where the code is
 
-- `packages/game-data/src/robot-heads.ts`: kinds, caps, banking, parsers.
-- `apps/web/src/components/portal/run-debrief-heads.tsx`: the Head count.
-- `apps/web/src/components/portal/items-backpack.ts` (`headItems`), `items-view.tsx` and `use-robot-heads.ts`: the heads in the backpack.
-- `apps/web/src/app/match/page.tsx`: the Head count of a run report with no debrief.
-- `apps/web/src/styles/heads.css`: the Head count. `styles/views/backpack.css`: the head cells.
-- `tools/dev-mock-heads.ts`: the example heads and sacks.
+- `packages/game-data/src/robot-heads.ts` - kinds, caps, banking, parsers.
+- `apps/web/src/components/portal/run-debrief-heads.tsx` - the Head count.
+- `apps/web/src/components/portal/items-backpack.ts` (`headItems`), `items-view.tsx` and `use-robot-heads.ts` - the heads in the backpack.
+- `apps/web/src/app/match/page.tsx` - the Head count of a run report with no debrief.
+- `apps/web/src/styles/heads.css` - the Head count. `styles/views/backpack.css` - the head cells.
+- `tools/dev-mock-heads.ts` - the example heads and sacks.

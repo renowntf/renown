@@ -53,14 +53,14 @@ Everything here is earned in game. None of it is sold.
 
 Run the mock API (`MOCK_SIGNED_IN=1 bun tools/dev-mock-api.ts`) and open:
 
-- `/match?runId=example`: an Advanced first clear, six mercs, two objectives met.
-- `/match?runId=example-loss`: a lost Expedition.
-- `/match?runId=example-plain`: an older server's answer, so the plain report.
+- `/match?runId=example` - an Advanced first clear, six mercs, two objectives met.
+- `/match?runId=example-loss` - a lost Expedition.
+- `/match?runId=example-plain` - an older server's answer, so the plain report.
 
 ## Where the code is
 
-- `packages/game-data/src/debrief.ts`: the shape, the parser, the sums.
-- `apps/web/src/components/portal/run-debrief.tsx`: the end screen.
-- `apps/web/src/components/portal/run-debrief-mannup.tsx`: the squad's loot, with one merc's side in `run-debrief-mannup-merc.tsx` and a crate slot in `run-debrief-mannup-slot.tsx`; `mannup-fx.ts` draws the crate bursts (each particle's look in `mannup-fx-draw.ts`); `run-debrief-looks.ts` says how rare each drop is (`rarityOf`) and how long it holds the reveal.
-- `apps/web/src/styles/debrief.css` and its sections in `styles/debrief/`: its styles.
-- `tools/dev-mock-debrief.ts`: the example runs.
+- `packages/game-data/src/debrief.ts` - the shape, the parser, the sums.
+- `apps/web/src/components/portal/run-debrief.tsx` - the end screen.
+- `apps/web/src/components/portal/run-debrief-mannup.tsx` - the squad's loot, with one merc's side in `run-debrief-mannup-merc.tsx` and a crate slot in `run-debrief-mannup-slot.tsx`; `mannup-fx.ts` draws the crate bursts (each particle's look in `mannup-fx-draw.ts`); `run-debrief-looks.ts` says how rare each drop is (`rarityOf`) and how long it holds the reveal.
+- `apps/web/src/styles/debrief.css` and its sections in `styles/debrief/` - its styles.
+- `tools/dev-mock-debrief.ts` - the example runs.

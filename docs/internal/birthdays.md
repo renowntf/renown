@@ -45,7 +45,7 @@ During the birthday week each Steam friend who is a merc can send one slice. A c
 
 ## Team Fortress's birthday
 
-Team Fortress came out on 24 August 1996. From 23 to 25 August (UTC) every Renown server sets `tf_birthday 1`: party hats on every merc, balloons and confetti in place of gibs. The site strings bunting across the top of every screen and the wire says how old Team Fortress turns. Every merc who plays one mission during the party gets a Party Hat (or 1 more Refined if they have one) and 1 Refined Metal, once a year.
+Team Fortress came out on 24 August 1996. From 23 to 25 August (UTC) every Renown server sets `tf_birthday 1` - party hats on every merc, balloons and confetti in place of gibs. The site strings bunting across the top of every screen and the wire says how old Team Fortress turns. Every merc who plays one mission during the party gets a Party Hat (or 1 more Refined if they have one) and 1 Refined Metal, once a year.
 
 ## API
 

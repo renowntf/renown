@@ -83,7 +83,7 @@ A plate behind your framed avatar, like a custom background for your picture. It
 | Ectoplasm | A glowing green blob that drifts, Haunted | Scream Fortress |
 | Australium | A gold diamond with a moving shine, Strange | Tour of Duty coin, Australium tier |
 
-In an API answer the look is the item's `effect`: `gravel`, `red-rays`, `blu-rays`, `blueprint`, `crate`, `wrapping-paper`, `ectoplasm` or `australium`. A new background is one CSS block in `styles/cosmetics/backdrops.css` and one id in `BACKDROP_IDS`.
+In an API answer the look is the item's `effect` - `gravel`, `red-rays`, `blu-rays`, `blueprint`, `crate`, `wrapping-paper`, `ectoplasm` or `australium`. A new background is one CSS block in `styles/cosmetics/backdrops.css` and one id in `BACKDROP_IDS`.
 
 ## Unusual effects
 
@@ -222,7 +222,7 @@ These follow you into TF2, through the game plugin.
 
 How the weapon looks work:
 
-- The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons`: `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour, on join and every sync tick.
+- The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons` - `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour, on join and every sync tick.
 - On every resupply the plugin sets TF2's own attributes with tf2attributes: `killstreak tier` and `killstreak idleeffect` for the sheen, `is australium item` and `item style override` for gold. A weapon is never swapped for another item, so MvM upgrades are kept.
 - Only the nineteen gold-style items can turn gold; anything else in the answer is dropped. A killstreak kit or Australium on the merc's own TF2 item is left as it is.
 - A Renown look is never reported as the merc's own TF2 item (the loadout report, `tf_loadout.inc`, skips it).

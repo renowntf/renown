@@ -60,7 +60,7 @@ One WebGL canvas draws the whole row, three.js loads only when the row comes nea
 All optional; the site reads them defensively and works without them today.
 
 - **`playerClass`** on each `party.members[]` and on `me` in every party answer: the TF2 class the merc will play, one of `scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy`. The API sends the newer of two: the class they last played on a Renown server, and the class they last set with `POST /api/renown/party/class` (the site has no control that sends it yet). The parser also takes `classId` or `class`, and short names (`demo`, `engie`). Without it the merc stands as the class the squad lacks most (Soldier, then Medic, Heavy and on), in full colour, and the tag and plate name no class.
-- **`damage`** and **`robots`** on each `debrief.squad[]` of `GET /api/renown/match`: damage dealt to robots and robots destroyed in the run, whole numbers. The MVP is the merc with the most damage; without the numbers, the merc whose ribbon is for damage. `classId` there is already sent.
+- **`damage`** and **`robots`** on each `debrief.squad[]` of `GET /api/renown/match` - damage dealt to robots and robots destroyed in the run, whole numbers. The MVP is the merc with the most damage; without the numbers, the merc whose ribbon is for damage. `classId` there is already sent.
 
 Example data: `tools/dev-mock-party.ts` gives each example merc a class (`MOCK_CLASS=` with nothing after it leaves the signed-in merc without one), and `tools/dev-mock-debrief.ts` (`/match?runId=example`) has damage and robots for a full squad; `example-loss` shows an answer without them.
 
@@ -98,7 +98,7 @@ A value the API would refuse is left out of the heartbeat with a line in the ser
 
 | Route | Who | What |
 | --- | --- | --- |
-| `GET /api/renown/matchmaking-settings` | signed in with Steam | `{ "pingLimit", "inviteMode", "ignoreInvites" }`: `pingLimit` is `null` (off) or 25 to 350, `inviteMode` is `freely`, `request` or `invite_only`. |
+| `GET /api/renown/matchmaking-settings` | signed in with Steam | `{ "pingLimit", "inviteMode", "ignoreInvites" }` - `pingLimit` is `null` (off) or 25 to 350, `inviteMode` is `freely`, `request` or `invite_only`. |
 | `PUT /api/renown/matchmaking-settings` | signed in with Steam | The same three fields. Once a second at most (429 otherwise). A new limit counts for a ticket already waiting. |
 
 Settings live in the `renown_matchmaking_settings` collection, one row per Steam ID.

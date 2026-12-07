@@ -54,6 +54,6 @@ In game, the plugin can print one chat line when a mount fills: "New in your Col
 
 ## Where the code is
 
-- `apps/web/src/components/portal/collector-book.tsx`: the chapters and the book.
-- `apps/web/src/components/portal/slot-tip.ts`: the item info box, shared with the backpack.
-- `apps/web/src/styles/book.css` and its sections in `styles/book/`: the binder, the mounts and the Items switch.
+- `apps/web/src/components/portal/collector-book.tsx` - the chapters and the book.
+- `apps/web/src/components/portal/slot-tip.ts` - the item info box, shared with the backpack.
+- `apps/web/src/styles/book.css` and its sections in `styles/book/` - the binder, the mounts and the Items switch.

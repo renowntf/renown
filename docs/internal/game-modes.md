@@ -30,7 +30,7 @@ roll the Bot Multiplier in odd weeks. Their entries read
 `5 points · <map>` and `3 legs · <map>`.
 
 Modifiers: Glass Cannon (+50% damage dealt and taken), Charge Surge (id
-`elite_surge`: every robot's charge roll goes one class higher, so stock robots
+`elite_surge` - every robot's charge roll goes one class higher, so stock robots
 come Overcharged and there are more Megacharged and Chaos robots, with more
 loot; Expeditions only, so Blitz and Elite Ops never roll it), Low Gravity (40% gravity), Bloodlust (no regen,
 robot kills heal 40), Hardcore (no grave revives), Double XP, x10 (ten
@@ -99,7 +99,7 @@ On MvM maps and on normal (AOT) maps alike, a robot is moved a moment after it s
 
 ### Map pool
 
-Every stock MvM map, and the normal maps that pass the AOT suite (game-data `expeditions.ts`, `EXPEDITION_AOT_MAPS`: Badlands today). A new map joins by a line there.
+Every stock MvM map, and the normal maps that pass the AOT suite (game-data `expeditions.ts`, `EXPEDITION_AOT_MAPS` - Badlands today). A new map joins by a line there.
 
 - Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living merc and keeps a server-side reserve refill as a fallback.
 - The robots hunt the mercs. With the bomb off, a TF2 robot has nothing to walk to and waits at its spawn, where it cannot be hurt. So a hidden pressure marker is put on a random merc when a wave starts and moved to another every `renown_expedition_pressure_interval` seconds (25): a neutral `item_teamflag` of the bomb's own type (Game Type `1`), which the robots walk to as they would to a dropped bomb. Nobody can pick it up, and the plugin keeps it in the "dropped" state, because TF2 hands a flag that is "home" straight to a robot that just spawned.
@@ -123,7 +123,7 @@ runs in Expedition mode; Missions, Blitz and Elite Ops are unchanged.
 
 Extractions are counted in three stats (`extractions`, `haulBanked`,
 `bestHaul`), and a contract can ask for them with the event
-`renown_extraction`: without an amount field one extraction counts 1, with
+`renown_extraction` - without an amount field one extraction counts 1, with
 `amountField: "haul"` it counts the XP taken out.
 
 ### Escort
@@ -257,7 +257,7 @@ every other map loads as Valve made it.
 
 What turns a normal map into Mann vs. Machine happens while the map loads
 (`AppendAotLogic` in `aot/map_load.inc`, from `OnMapInit`), for every map that
-has a mission in `configs/aot/popfiles.cfg`:
+has a mission in `configs/aot/popfiles.cfg`, as below.
 
 - **The MvM switch.** TF2 decides the mode at map load, from a
   `tf_logic_mann_vs_machine` among the map's own entities. The plugin adds one

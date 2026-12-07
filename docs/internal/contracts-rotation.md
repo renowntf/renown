@@ -18,7 +18,7 @@ The site asks for the rotation once when the portal opens, again every minute wh
 
 ## Pay
 
-**1 Scrap** per daily order and **1 Reclaimed** (3 Scrap) per weekly operation. Each contract's XP comes from its template in `contract-rotation-pools.ts`: 500 to 900 XP a daily order, 2,500 to 4,000 XP an operation. The weekly star pays 5,000 XP and 1 Refined (9 Scrap). The owner tunes these in `packages/game-data/src/contract-rotation.ts`; the site shows whatever the API sends.
+**1 Scrap** per daily order and **1 Reclaimed** (3 Scrap) per weekly operation. Each contract's XP comes from its template in `contract-rotation-pools.ts` - 500 to 900 XP a daily order, 2,500 to 4,000 XP an operation. The weekly star pays 5,000 XP and 1 Refined (9 Scrap). The owner tunes these in `packages/game-data/src/contract-rotation.ts`; the site shows whatever the API sends.
 
 ## API
 

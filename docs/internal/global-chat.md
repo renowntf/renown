@@ -4,7 +4,7 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 
 Renown has one chat for everyone: a merc writes on renown.tf or types `!g hello` on a game server, and every open chat and every server shows the line at once. Next to it the site shows live counts: how many mercs queue, play and have the chat open. Nothing asks on a timer. The API pushes each change over one event stream per tab, and each game server holds one request open for the lines written elsewhere.
 
-The contract lives in `packages/game-data/src`: `chat.ts` (lines, limits, refusals), `chat-moderation.ts` (mutes, reports, the admin view), `events.ts` (the stream) and `live-counts.ts`. The API side is `apps/server/src/chat/`, `routes/chat.ts`, `routes/chat-moderation.ts`, `routes/chat-game.ts`, `routes/events.ts`, `routes/live-counts.ts` and `live-counts.ts`. The site side is `apps/web/src/components/chat/` and `components/admin/admin-chat.tsx`. Tests: `chat-routes.test.ts`, `chat-moderation-routes.test.ts`, `chat-stream.test.ts`, `chat-game-routes.test.ts`, `live-counts-routes.test.ts`, and on the site `chat-view.test.ts`, `chat-render.test.tsx` and `event-stream.test.ts`.
+The contract lives in `packages/game-data/src` - `chat.ts` (lines, limits, refusals), `chat-moderation.ts` (mutes, reports, the admin view), `events.ts` (the stream) and `live-counts.ts`. The API side is `apps/server/src/chat/`, `routes/chat.ts`, `routes/chat-moderation.ts`, `routes/chat-game.ts`, `routes/events.ts`, `routes/live-counts.ts` and `live-counts.ts`. The site side is `apps/web/src/components/chat/` and `components/admin/admin-chat.tsx`. Tests: `chat-routes.test.ts`, `chat-moderation-routes.test.ts`, `chat-stream.test.ts`, `chat-game-routes.test.ts`, `live-counts-routes.test.ts`, and on the site `chat-view.test.ts`, `chat-render.test.tsx` and `event-stream.test.ts`.
 
 ## Rules
 
@@ -21,10 +21,10 @@ The contract lives in `packages/game-data/src`: `chat.ts` (lines, limits, refusa
 
 | Route | Who | What |
 | --- | --- | --- |
-| `GET /api/renown/chat` | anyone | `ChatAnswer`: `lines`, `hasOlder` and `me` (null for a guest; else `canPost`, `handle`, `moderator`, `mute`, `steamId`). |
-| `POST /api/renown/chat` | signed-in merc with a Steam ID | `{ text, replyTo? }`. Answers 201 with `{ line }`, or a `ChatPostRefusal` with `reason`: `guest` (401), `no-steam` (403), `muted` (403), `rate` (429, with `retryAfterSeconds` and `Retry-After`), `invalid` (400). |
+| `GET /api/renown/chat` | anyone | `ChatAnswer` - `lines`, `hasOlder` and `me` (null for a guest; else `canPost`, `handle`, `moderator`, `mute`, `steamId`). |
+| `POST /api/renown/chat` | signed-in merc with a Steam ID | `{ text, replyTo? }`. Answers 201 with `{ line }`, or a `ChatPostRefusal` with `reason` - `guest` (401), `no-steam` (403), `muted` (403), `rate` (429, with `retryAfterSeconds` and `Retry-After`), `invalid` (400). |
 | `POST /api/renown/chat/report` | signed-in merc with a Steam ID | `{ lineId, reason, note? }`. One report per line and merc, never on your own line. |
-| `GET /api/renown/live-counts` | anyone | `LiveCounts`: `queued`, `playing`, `inChat`, and per playlist and server. |
+| `GET /api/renown/live-counts` | anyone | `LiveCounts` - `queued`, `playing`, `inChat`, and per playlist and server. |
 | `GET /api/renown/events?topics=...` | anyone | The event stream (below). |
 
 Writes take JSON from Renown's own pages only.
@@ -41,9 +41,9 @@ Writes take JSON from Renown's own pages only.
 
 ## Moderation (admin)
 
-Every route below checks the admin role first, the same role as `/api/renown/admin/config`: a guest and a signed-in merc both get 403. Each action is written to a log with the admin's account.
+Every route below checks the admin role first, the same role as `/api/renown/admin/config` - a guest and a signed-in merc both get 403. Each action is written to a log with the admin's account.
 
-- `GET /api/renown/chat/mod` answers `ChatModAnswer`: the reports that wait, the mutes and bans in force, and the last 100 log entries.
+- `GET /api/renown/chat/mod` answers `ChatModAnswer` - the reports that wait, the mutes and bans in force, and the last 100 log entries.
 - `DELETE /api/renown/chat/lines/:id` with `{ reason? }` removes a line for everyone and closes its reports.
 - `POST /api/renown/chat/mod/mutes` with `{ steamId, minutes, reason }` mutes for 1 to 43200 minutes (30 days); `minutes: null` bans from chat. An admin cannot mute themselves.
 - `DELETE /api/renown/chat/mod/mutes/:steamId` lifts it.
@@ -56,9 +56,9 @@ The admin page (`/admin`, section "Chat moderation") shows the same view. In the
 Both routes need the sync token and a server id from the allow-list, like every game server route. Without the token they answer 503 and look at nothing.
 
 - `POST /api/renown/server-chat` with `{ serverId, steamId, name, text, classId? }` is a merc's `!g` line. It takes the same checks as a line from the site: mutes and bans, the rate limit, the length and the word filter. The answer is `{ line }` as the server prints it (`{ id, name, source, system, text }`), or the refusal.
-- `GET /api/renown/server-chat/poll?serverId=<id>&after=<line id>` answers `{ last, lines }`: the lines written anywhere but on this server. With none to give, the request is held until a line is written or 25 seconds pass. Without `after` it answers the newest id only, so a server that just started replays nothing. One held request per server: a new one ends the one before it.
+- `GET /api/renown/server-chat/poll?serverId=<id>&after=<line id>` answers `{ last, lines }` - the lines written anywhere but on this server. With none to give, the request is held until a line is written or 25 seconds pass. Without `after` it answers the newest id only, so a server that just started replays nothing. One held request per server: a new one ends the one before it.
 
-The plugin side is `renown/global_chat.inc`:
+The plugin side is `renown/global_chat.inc`, as below.
 
 | Convar or command | Default | Meaning |
 | --- | --- | --- |

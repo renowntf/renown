@@ -31,8 +31,8 @@ The API keeps the values per merc and game server in `renown_levels` and reads t
 
 Reads:
 
-- `GET /api/renown/levels`: the signed-in merc.
-- `GET /api/renown/levels/player/:steamId`: any merc, public.
+- `GET /api/renown/levels` - the signed-in merc.
+- `GET /api/renown/levels/player/:steamId` - any merc, public.
 
 Both answer prestige (prestige, tier, rank, career XP, title), the season (overtime XP, stars, XP toward the next star, season title, season number), the nine classes (level, XP into the level, XP to the next, total XP, seconds played, stats, and the weapons with any count: level, ring, counts, Strange rank) and the titles paid.
 

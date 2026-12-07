@@ -127,7 +127,7 @@ Use the event `renown_robot_destroyed` or `renown_robot_seen`, set `mission` to 
 | `giant` | `1` for giants only, `0` for normal-size robots only. |
 | `boss` | `1` for robots with a boss health bar (the Tank has one), `0` for the rest. |
 | `wave` | The wave number. |
-| `attacker_class` or `player_class` | The class the merc is playing, `scout` to `spy`: "destroy one as a Medic". It counts for every credited merc of that class, also one who assisted. |
+| `attacker_class` or `player_class` | The class the merc is playing, `scout` to `spy` - "destroy one as a Medic". It counts for every credited merc of that class, also one who assisted. |
 
 A filter outside this table never matches. There is no filter for a mission's difficulty: name the mission instead. The actor fields are not used: the plugin already knows which mercs the robot counts for. Example: "Destroy 3 Giant Charged Soldiers on Decoy Advanced" is event `renown_robot_destroyed`, mission `mvm_decoy_advanced`, filter `robot` = `giant-charged-soldier`, target 3.
 
@@ -145,7 +145,7 @@ The setting `renown_robot_log` (on by default) switches the robot log and these 
 
 Any contract can filter on `player_class`, the class of the merc the event credits (`scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy`). It is checked for each merc, never against a field of the event. "Destroy 300 robots with fire as Pyro" is event `player_death`, actor `attacker` (userid), filters `player_class` = `pyro` and `weapon` = the flamethrowers' kill icons.
 
-A filter value can list several values with `|`: `flamethrower|backburner|degreaser` matches any of them, and each one can be a `contains:` value. A filter value holds at most 159 characters on a game server.
+A filter value can list several values with `|` - `flamethrower|backburner|degreaser` matches any of them, and each one can be a `contains:` value. A filter value holds at most 159 characters on a game server.
 
 ## Class mastery
 

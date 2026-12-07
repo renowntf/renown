@@ -10,7 +10,7 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 | Rotation | Weekly: 3 maps a week (from Tuesday 00:00 UTC) from the Expedition map pool, drawn from the week's key (`gauntlet:week-2969`), the same for every merc so the week's board is fair |
 | Mode | `expedition`, with `objective` `gauntlet` |
 
-The definitions are in `@renown/game-data`: `gauntlet.ts` (run rules, perk
+The definitions are in `@renown/game-data` - `gauntlet.ts` (run rules, perk
 catalog, the offer roll), `gauntlet-playlist.ts` (playlist, daily maps,
 contracts), `gauntlet-picks.ts` (the pick round between game server, API and
 the pick page) and `gauntlet-board.ts` (the Records board).

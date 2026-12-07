@@ -33,7 +33,7 @@ Each damage source names a counter and its damage per count. What counts:
 ## Rewards
 
 - **XP** is owed through `renown_xp_grants`, so the merc's next game server sync pays it, in grants of at most 1,000 XP.
-- **Titles, banners and nameplates** go to the Locker through `renown_reward_grants`: Clockwork Crusher (weekly boss down), Gray Mann's Nemesis (season boss down), the Scrap Heap banner (season overkill), the Most Wanted nameplate (season top 25), and the Smissmas ones (Naughty Listed, Home for Smissmas, Empty Sack, Lump of Coal and a title for each weekly boss).
+- **Titles, banners and nameplates** go to the Locker through `renown_reward_grants` - Clockwork Crusher (weekly boss down), Gray Mann's Nemesis (season boss down), the Scrap Heap banner (season overkill), the Most Wanted nameplate (season top 25), and the Smissmas ones (Naughty Listed, Home for Smissmas, Empty Sack, Lump of Coal and a title for each weekly boss).
 - **Trophies** are kept on the merc's record (`renown_community_rewards`).
 
 ## API
@@ -41,4 +41,4 @@ Each damage source names a counter and its damage per count. What counts:
 | Route | What it does |
 | --- | --- |
 | `GET /api/renown/community-goals` | The season goal and the weekly goal: `{ goals: [{ definition, state, top, contributors, me }] }`. Anyone may read it; `me` (damage, rank, damage by source, this week's vote) is only there for a signed-in merc with Steam linked. |
-| `POST /api/renown/community-goals/:id/vote` | `{ optionId }`: a vote for one of this week's two options, while voting is open. Signed in with Steam, from the site. One vote per merc and week; voting again while it is open changes it. Answers the goal as one entry of the GET. |
+| `POST /api/renown/community-goals/:id/vote` | `{ optionId }` - a vote for one of this week's two options, while voting is open. Signed in with Steam, from the site. One vote per merc and week; voting again while it is open changes it. Answers the goal as one entry of the GET. |
