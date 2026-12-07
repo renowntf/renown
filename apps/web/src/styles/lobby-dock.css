@@ -1,0 +1,262 @@
+/* The order sheet on a phone (components/lobby/lobby-view.tsx). Closed, it
+ * is a bar under the squad: the mission's ticket and the one green button.
+ * The ticket opens the whole sheet over the lineup. The bar keeps its height
+ * either way, so the squad never moves. Wider screens are lobby-sheet.css. */
+
+.lb-dock {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	.lb {
+		--lb-dock-h: 66px;
+		grid-template-rows: minmax(0, 1fr) calc(var(--lb-dock-h) + 14px);
+	}
+
+	/* ---------- Closed: the ticket and the button ---------- */
+
+	.lb__side--deploy {
+		z-index: 5;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 8px;
+		align-items: stretch;
+		padding: 0 12px 14px;
+	}
+
+	.lb-dock {
+		display: grid;
+		grid-template-rows: auto auto;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 10px;
+		align-content: center;
+		align-items: center;
+		min-width: 0;
+		height: var(--lb-dock-h);
+		padding: 9px 10px 6px 14px;
+		font: inherit;
+		color: var(--rn-ink);
+		text-align: left;
+		cursor: pointer;
+		background: var(--rn-fill-paper);
+		border: 0;
+		border-radius: var(--rn-r-surface);
+		box-shadow: var(--rn-drop);
+	}
+
+	.lb-dock:active {
+		filter: brightness(0.96);
+	}
+
+	.lb-dock__grip {
+		display: none;
+	}
+
+	.lb-dock__list {
+		grid-row: 1;
+		grid-column: 1;
+		overflow: hidden;
+		font-family: var(--rn-label);
+		font-size: 14px;
+		line-height: 1;
+		color: var(--rn-red-dark);
+		text-overflow: ellipsis;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.lb-dock__mission {
+		display: -webkit-box;
+		grid-row: 2;
+		grid-column: 1;
+		overflow: hidden;
+		font-family: var(--rn-display);
+		font-size: 18px;
+		font-weight: 400;
+		line-height: 1;
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+	}
+
+	/* The way in: a dark key with the arrow, the size of a thumb. */
+	.lb-dock__more {
+		display: grid;
+		grid-row: 1 / -1;
+		grid-column: 2;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		color: var(--rn-cream);
+		background: var(--rn-ink);
+		border-radius: 9px;
+	}
+
+	.lb-dock__more > span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* The sheet itself steps aside and leaves its one big button on the bar. */
+	.lb[data-sheet="false"] .pl-sheet.is-compact {
+		display: contents;
+	}
+
+	.lb[data-sheet="false"] .pl-sheet.is-compact::before,
+	.lb[data-sheet="false"] .pl-sheet.is-compact::after,
+	.lb[data-sheet="false"] .pl-sheet.is-compact > *,
+	.lb[data-sheet="false"] .pl-sheet.is-compact .pl-go > * {
+		display: none;
+	}
+
+	.lb[data-sheet="false"] .pl-sheet.is-compact > .pl-go {
+		display: contents;
+	}
+
+	.lb[data-sheet="false"] .pl-sheet.is-compact .pl-go > .rn-btn--xl {
+		display: inline-flex;
+		grid-column: 2;
+		align-self: stretch;
+		justify-self: stretch;
+		width: auto;
+		min-width: 116px;
+		height: var(--lb-dock-h);
+		padding: 4px 16px 0;
+		margin: 0;
+		font-size: 28px;
+		box-shadow:
+			var(--rn-bevel),
+			var(--rn-drop);
+	}
+
+	.lb[data-sheet="false"] .pl-sheet.is-compact .pl-go > .rn-btn--xl small {
+		display: none;
+	}
+
+	/* ---------- Open: the whole sheet, over the lineup ---------- */
+
+	.lb[data-sheet="true"] .lb__side--deploy {
+		position: absolute;
+		inset: 0;
+		z-index: 8;
+		display: flex;
+		flex-direction: column;
+		grid-area: 1 / 1 / -1 / -1;
+		gap: 0;
+		justify-content: flex-end;
+		padding: 58px 12px 14px;
+		background: rgba(20, 12, 8, 0.68);
+		animation: lb-dock-dim 160ms ease-out backwards;
+	}
+
+	/* The ticket is the sheet's top edge now: pull it, or tap it, to close. */
+	.lb[data-sheet="true"] .lb-dock {
+		position: relative;
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		height: 36px;
+		padding: 0;
+		background: var(--rn-paper);
+		border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+		box-shadow: none;
+		animation: lb-dock-up 200ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+	}
+
+	.lb[data-sheet="true"] .lb-dock__grip {
+		display: block;
+		width: 46px;
+		height: 5px;
+		background: rgba(42, 39, 37, 0.32);
+		border-radius: 3px;
+	}
+
+	.lb[data-sheet="true"] :is(.lb-dock__list, .lb-dock__mission) {
+		display: none;
+	}
+
+	.lb[data-sheet="true"] .lb-dock__more {
+		position: absolute;
+		top: 5px;
+		right: 8px;
+		width: 30px;
+		height: 26px;
+		border-radius: 8px;
+	}
+
+	.lb[data-sheet="true"] .lb-dock__more svg {
+		rotate: 180deg;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact {
+		flex: 0 1 auto;
+		gap: 10px;
+		min-height: 0;
+		padding: 4px 16px 18px;
+		margin: 0;
+		overflow: hidden auto;
+		scrollbar-width: none;
+		border-radius: 0 0 var(--rn-r-surface) var(--rn-r-surface);
+		animation: lb-dock-up 200ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+	}
+
+	/* Everything the bar left out is back: the photograph, the facts, the
+	 * rules of the rotation. */
+	.lb[data-sheet="true"] .pl-sheet.is-compact .pl-sheet__photo {
+		display: block;
+		height: clamp(96px, 20vh, 150px);
+		aspect-ratio: auto;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact .pl-sheet__eyebrow {
+		display: block;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact .pl-sheet__facts {
+		display: flex;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact .pl-mods {
+		display: grid;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact .pl-sheet__mission {
+		font-size: 26px;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact .rn-btn--xl {
+		font-size: 40px;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact > .rn-stub {
+		top: 6px;
+		right: 6px;
+		transform: rotate(2deg);
+	}
+
+	@keyframes lb-dock-dim {
+		from {
+			background: rgba(20, 12, 8, 0);
+		}
+	}
+
+	@keyframes lb-dock-up {
+		from {
+			opacity: 0.5;
+			transform: translateY(22px);
+		}
+	}
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+	.lb[data-sheet="true"] .lb__side--deploy,
+	.lb[data-sheet="true"] .lb-dock,
+	.lb[data-sheet="true"] .pl-sheet.is-compact {
+		animation: none;
+	}
+}

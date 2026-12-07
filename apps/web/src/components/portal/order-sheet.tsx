@@ -138,6 +138,7 @@ export function OrderSheet({
 		<div
 			className={`rn-paper pl-sheet ${compact ? "is-compact" : ""}`}
 			data-testid="order-sheet"
+			id={compact ? "lb-order-sheet" : undefined}
 		>
 			<span className="rn-stub" role="timer">
 				{COUNTDOWN_PREFIX[playlist.id]}{" "}
