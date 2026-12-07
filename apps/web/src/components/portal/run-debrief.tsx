@@ -19,6 +19,7 @@ import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { debriefLineup } from "../squad/lineup-data";
 import { SquadLineup } from "../squad/squad-lineup";
+import { MapLink } from "./map-link";
 import { runSharePath, runShareText } from "./match-result";
 import { DebriefHeads } from "./run-debrief-heads";
 import { DIFFICULTY_NAMES, missionName } from "./run-debrief-looks";
@@ -102,7 +103,9 @@ export function RunDebriefView({
 									{difficulty}
 								</span>
 							) : null}
-							<span>{mapLabel}</span>
+							<span>
+								<MapLink fallback={mapLabel} mapId={run.mapId} />
+							</span>
 							<span>{formatDuration(run.durationSeconds)}</span>
 							<span>Wave {run.wave}</span>
 						</p>

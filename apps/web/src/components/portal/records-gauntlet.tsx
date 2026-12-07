@@ -6,7 +6,6 @@
 // the board says so instead of showing made-up depths.
 
 import {
-	findMapById,
 	GAUNTLET_BOARD_LIMIT,
 	GAUNTLET_MAX_STARS,
 	GAUNTLET_PLAYLIST,
@@ -18,6 +17,7 @@ import {
 import { timeAgo } from "../timer-view";
 import { useGauntletBoard } from "../use-gauntlet-board";
 import { usePlayerStatSheet } from "../use-mvm-stats";
+import { MapLink } from "./map-link";
 import { PlaceCoin, RecordsLoading, RecordsUnavailable } from "./records-parts";
 import { Coin, EmptyState, Glyph, Rule } from "./shared";
 
@@ -68,7 +68,7 @@ function RunRow({
 					))}
 				</span>
 				<small>
-					{findMapById(run.map)?.label ?? run.map} · {timeAgo(run.at, now)}
+					<MapLink mapId={run.map} /> · {timeAgo(run.at, now)}
 				</small>
 			</span>
 			<span className="rn-row__value gb-run__depth">

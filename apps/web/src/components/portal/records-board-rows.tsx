@@ -80,7 +80,7 @@ export function BoardRows({
 				</div>
 			) : null}
 			<Pager
-				onPage={(page) => navigate(recordsHref({ ...route, page }))}
+				onPage={(page) => navigate?.(recordsHref({ ...route, page }))}
 				page={route.page}
 				pages={pages}
 			/>

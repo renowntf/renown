@@ -23,6 +23,7 @@ import { useEffect, useState } from "react";
 import { launchGame } from "../launch";
 import { isPartyLeader, partyMembers } from "../party-view";
 import type { PartyState } from "../use-party";
+import { MapLink } from "./map-link";
 import { ServerPing } from "./region-ping";
 
 import "../../styles/expedition-servers.css";
@@ -43,7 +44,9 @@ function ServerLine({
 			data-testid="expedition-server"
 		>
 			<div className="xs-map">
-				<b>{map}</b>
+				<b>
+					<MapLink fallback={map} mapId={server.mapId} />
+				</b>
 				<span className="xs-threat">
 					{server.threat === null
 						? "Threat rising"

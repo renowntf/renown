@@ -28,6 +28,7 @@ import {
 	usePlayerLooks,
 } from "../cosmetics/use-cosmetics";
 import { useTimerAnswer } from "../use-timer";
+import { MapLink } from "./map-link";
 import {
 	Delta,
 	DeltaChart,
@@ -212,7 +213,7 @@ export function RecordsRun({
 					<p className="rc-report__meta">
 						<TrackChip track={run.track} />
 						<span>
-							{map}
+							<MapLink fallback={map} mapId={run.mapId} />
 							{map ? " · " : ""}
 							{run.splitsMs.length} wave{run.splitsMs.length === 1 ? "" : "s"}
 							{run.startWave > 1 ? `, from wave ${run.startWave}` : ""}

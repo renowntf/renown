@@ -36,6 +36,7 @@ export default async function RecordsMapPage({ params }: Params) {
 			<BreadcrumbJsonLd
 				trail={[
 					{ name: "Records", path: "/records" },
+					{ name: "Maps", path: "/records/map" },
 					{
 						name: mapLabel(mapId),
 						path: `/records/map/${encodeURIComponent(mapId)}`,

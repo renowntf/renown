@@ -22,6 +22,7 @@ import { useTimerAnswer } from "../use-timer";
 import { RecordsBoard } from "./records-board";
 import { RecordsGauntlet } from "./records-gauntlet";
 import { RecordsMap } from "./records-map";
+import { MapsWall } from "./records-maps";
 import {
 	RecordsLink,
 	RecordsLoading,
@@ -97,6 +98,7 @@ export function RecordsView({
 
 const VIEWS: readonly { id: RecordsHubView; label: string }[] = [
 	{ id: "missions", label: "Missions" },
+	{ id: "maps", label: "Maps" },
 	{ id: "ranking", label: "Ranking" },
 	{ id: "recent", label: "Recent records" },
 	{ id: "gauntlet", label: "Gauntlet" },
@@ -118,6 +120,29 @@ function RecordsHub({
 	const you = top.data?.you ?? null;
 	const mySteamId = shared.mySteamId ?? you?.steamId ?? null;
 
+	const views = (
+		<div aria-label="Records" className="rn-picks rc-views" role="tablist">
+			{VIEWS.map((view) => (
+				<RecordsTab
+					href={recordsHref({ ...route, view: view.id })}
+					key={view.id}
+					label={view.label}
+					on={route.view === view.id}
+				/>
+			))}
+		</div>
+	);
+
+	// The wall of maps is game data, so it stands while the records load and
+	// when the API has none.
+	if (route.view === "maps" && index.status !== "ready") {
+		return (
+			<>
+				{views}
+				<MapsWall summaries={[]} />
+			</>
+		);
+	}
 	if (index.status === "loading") {
 		return <RecordsLoading />;
 	}
@@ -136,17 +161,11 @@ function RecordsHub({
 				/>
 			</section>
 
-			<div aria-label="Records" className="rn-picks rc-views" role="tablist">
-				{VIEWS.map((view) => (
-					<RecordsTab
-						href={recordsHref({ ...route, view: view.id })}
-						key={view.id}
-						label={view.label}
-						on={route.view === view.id}
-					/>
-				))}
-			</div>
+			{views}
 
+			{route.view === "maps" ? (
+				<MapsWall summaries={index.data.missions} />
+			) : null}
 			{route.view === "missions" ? (
 				<MissionsIndex
 					index={index.data}
