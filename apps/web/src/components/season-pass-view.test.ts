@@ -10,6 +10,7 @@ import { parseSeasonPassState, passSteamFeature } from "./season-pass-view";
 // shows the one link-Steam panel in place of every claim control.
 
 const ANSWER = { claimed: [], level: 1, seasonId: "season-1", xp: 0 };
+const SHEET_RULE = /^\t\.bp \{([^}]*)\}/m;
 
 describe("the pass answer and Steam", () => {
 	test("steam: false is an account that cannot claim", () => {
