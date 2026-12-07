@@ -130,6 +130,10 @@ function Enlisted({
 				<b>{recruitNumber(me.number)}</b>
 				<span className="rn-stamp">Enlisted</span>
 			</div>
+			{/* Right under the recruit card, so the ask and its button stand
+			    whole above the card's foot on a 900 px window; the region and
+			    the links scroll in below it. */}
+			{me.steam ? null : <LinkSteamPanel feature="queue" />}
 			{count ? <p>{count}</p> : null}
 			<label className="pl-enlist__field">
 				Where do you play?
@@ -147,7 +151,6 @@ function Enlisted({
 					))}
 				</select>
 			</label>
-			{me.steam ? null : <LinkSteamPanel feature="queue" />}
 			<Link className="rn-textlink" href="/enlist">
 				{me.email ? "Change your notice" : "Email me when it opens"}
 			</Link>
