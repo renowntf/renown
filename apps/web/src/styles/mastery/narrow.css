@@ -1,0 +1,110 @@
+/* Narrow: the tally drops under the name and the ladder stands upright,
+   the rail down the left and each card beside its plate. */
+@media (max-width: 900px) {
+	.cm-panel {
+		gap: 18px;
+		padding: 18px 16px 20px;
+	}
+
+	.cm-panel__head {
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 14px;
+	}
+
+	.cm-panel__head .cm-emblem {
+		width: 64px;
+		height: auto;
+	}
+
+	.cm-panel h3 {
+		font-size: 28px;
+	}
+
+	.cm-panel__pitch {
+		font-size: 14px;
+	}
+
+	.cm-panel__tally {
+		grid-template-columns: 1fr 1fr;
+		grid-column: 1 / -1;
+		grid-auto-flow: row;
+	}
+
+	.cm-panel__tally > div {
+		min-width: 0;
+		padding: 9px 12px 8px;
+	}
+
+	.cm-panel__tally b {
+		font-size: 25px;
+	}
+
+	.cm-panel__tally dd span {
+		font-size: 14px;
+	}
+
+	.cm-track {
+		--cm-node: 42px;
+
+		grid-template-columns: 1fr;
+	}
+
+	.cm-step {
+		grid-template-rows: none;
+		grid-template-columns: var(--cm-node) minmax(0, 1fr);
+		column-gap: 16px;
+		justify-items: stretch;
+		padding: 0 0 10px;
+	}
+
+	.cm-step:last-child {
+		padding-bottom: 0;
+	}
+
+	.cm-step::before,
+	.cm-step::after {
+		left: calc(var(--cm-node) / 2 - var(--cm-rail) / 2);
+		width: var(--cm-rail);
+	}
+
+	.cm-step::before {
+		top: 0;
+		height: calc(12px + var(--cm-node) / 2);
+		background: linear-gradient(
+			180deg,
+			var(--rn-red) var(--cm-before),
+			var(--cm-rail-off) var(--cm-before)
+		);
+	}
+
+	.cm-step::after {
+		top: calc(12px + var(--cm-node) / 2);
+		bottom: 0;
+		height: auto;
+		background: linear-gradient(
+			180deg,
+			var(--rn-red) var(--cm-after),
+			var(--cm-rail-off) var(--cm-after)
+		);
+	}
+
+	.cm-step:first-child::before {
+		display: none;
+	}
+
+	.cm-step__node {
+		align-self: start;
+		margin-top: 12px;
+		font-size: 19px;
+	}
+
+	.cm-step__card {
+		gap: 5px;
+		padding: 12px 13px 11px;
+	}
+
+	.cm-step__card::before {
+		top: calc(12px + var(--cm-node) / 2 - 8px);
+		left: -6px;
+	}
+}

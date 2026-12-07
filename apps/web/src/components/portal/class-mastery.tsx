@@ -113,9 +113,19 @@ export function MasteryEmblem({
 	);
 }
 
-function rankLabel(rank: number): string {
+/** "Rank I · Recruit". When it wraps, the dot goes down with the rank's
+ * name, so no line ends on a dot. */
+function RankLabel({ rank }: { rank: number }) {
 	const entry = MASTERY_RANKS[rank - 1];
-	return entry ? `Rank ${entry.numeral} · ${entry.title}` : "Unranked";
+	if (!entry) {
+		return "Unranked";
+	}
+	return (
+		<>
+			<span className="cm-keep">Rank {entry.numeral}</span>{" "}
+			<span className="cm-keep">· {entry.title}</span>
+		</>
+	);
 }
 
 /** XP every rank of a track pays, added up: 4,500. */
@@ -251,7 +261,11 @@ export function ClassMasteryPanel({
 				<div className="cm-panel__name">
 					<p className="rn-eyebrow">{definition.label} mastery</p>
 					<h3>
-						{master ? `${definition.label} Master` : rankLabel(mastery.rank)}
+						{master ? (
+							`${definition.label} Master`
+						) : (
+							<RankLabel rank={mastery.rank} />
+						)}
 					</h3>
 					<p className="cm-panel__pitch">{definition.pitch}</p>
 				</div>
