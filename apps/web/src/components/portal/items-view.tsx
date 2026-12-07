@@ -9,6 +9,7 @@
 import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
 import { SPELLS } from "@renown/game-data";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -440,6 +441,14 @@ export function ItemsView({
 							<>
 								<h2>{empty.title}</h2>
 								{empty.hint ? <p>{empty.hint}</p> : null}
+								{items.length === 0 ? (
+									<Link
+										className="rn-btn rn-btn--sm bp-inspect__go"
+										href="/contracts"
+									>
+										See the contracts
+									</Link>
+								) : null}
 							</>
 						)}
 					</aside>

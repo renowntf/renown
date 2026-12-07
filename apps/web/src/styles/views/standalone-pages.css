@@ -205,11 +205,12 @@
 	justify-content: space-between;
 }
 
+/* The stamp shares the eyebrow's line, so it clears a heading of any length. */
 .rn-form .rn-stamp {
 	position: absolute;
-	top: 26px;
-	right: 22px;
-	font-size: 26px;
+	top: 14px;
+	right: 20px;
+	font-size: 22px;
 }
 
 .rn-form__fact {
