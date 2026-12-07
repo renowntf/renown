@@ -4,7 +4,7 @@
 // the head as the merc breathes or taunts (owner, 4 Dec 2026: the plates at
 // the feet were to go over the heads and follow them). A tag carries what
 // the plate at the feet did, less the class, which the model shows: avatar
-// and name in their paint, their title, today's honours, away or queued,
+// and name in their paint, their title, away or queued,
 // and in a party the merc's menu (promote, kick, leave). The green "ready"
 // check rides the tag's corner.
 //
@@ -19,7 +19,6 @@
 // Only an invite still out has one ("Invited", with its menu), over its
 // plate at the height the Invite plus floats at.
 
-import type { HonorsAnswer } from "@renown/game-data";
 import { levelClassLabel } from "@renown/game-data";
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 
@@ -200,7 +199,6 @@ export function HeadTags({
 	equipped,
 	forwardKey,
 	hero,
-	honors,
 	places,
 	room,
 	stageRef,
@@ -217,7 +215,6 @@ export function HeadTags({
 	forwardKey: string | null;
 	/** How much taller the merc in front stands (squad-lineup HERO_SCALE). */
 	hero: number;
-	honors: HonorsAnswer | null;
 	places: readonly LineupPlace[];
 	room: HeadRoom;
 	stageRef: RefObject<LineupStage | null>;
@@ -338,7 +335,7 @@ export function HeadTags({
 
 	const mercCount = columns.filter((column) => column.kind === "merc").length;
 	// A squad with mercs in a rank behind is a crowd: every tag is a small
-	// one, and only yours keeps its title and honours.
+	// one, and only yours keeps its title.
 	const crowd = columns.some(
 		(column, index) => column.kind === "merc" && (places[index]?.rank ?? 0) > 0
 	);
@@ -377,11 +374,9 @@ export function HeadTags({
 								className={
 									column.classId ? levelClassLabel(column.classId) : null
 								}
-								honors={honors}
 								look={plateLook(column.merc, equipped, catalog)}
 								merc={column.merc}
 								ready={isReady(column)}
-								rosettes={small || crowd}
 								showYou={mercCount > 1}
 							/>
 						) : (

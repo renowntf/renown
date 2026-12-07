@@ -6,7 +6,7 @@
 // the last few minutes.
 //
 // Topics:
-//   public, anyone:    servers, honors, surges, goals, rotation, chat,
+//   public, anyone:    servers, surges, goals, rotation, chat,
 //                      live-counts, live:<serverId>, ratings:<entryId>
 //   the signed-in merc only: queue:me, notifications:me, chat:me
 //   members only:      party:<partyId>, trade:<tradeId>
@@ -16,7 +16,6 @@
 /** Topics anyone may follow, with no parameter. */
 export const EVENT_PUBLIC_TOPICS = [
 	"servers",
-	"honors",
 	"surges",
 	"goals",
 	"rotation",

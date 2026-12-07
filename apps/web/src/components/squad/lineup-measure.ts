@@ -1,7 +1,7 @@
 "use client";
 
 // How tall the tallest plate in the lineup stands, in pixels. A plate grows
-// with what it carries (a title, two honours, the numbers), and on a narrow
+// with what it carries (a title, the numbers), and on a narrow
 // screen its avatar stands over the name, so no fixed floor fits every
 // squad. The lineup lifts its mercs to clear the tallest plate instead of
 // letting a plate cover their legs.

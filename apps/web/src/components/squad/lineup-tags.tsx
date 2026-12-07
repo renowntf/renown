@@ -1,15 +1,13 @@
 "use client";
 
 // What hangs over a merc's head in the home lobby (lineup-heads.tsx places
-// it): the name tag with avatar, name, title, honours, status and the merc's
+// it): the name tag with avatar, name, title, status and the merc's
 // menu, an invite's tag, the green "ready" check, and the point each hangs
 // from. Markup only; where they go is lineup-heads.tsx.
 
-import type { HonorsAnswer } from "@renown/game-data";
 import type { CSSProperties, ReactNode } from "react";
 
 import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
-import { HeldTitles } from "../portal/honors";
 import { Glyph } from "../portal/shared";
 import { isReady } from "./lineup-marks";
 import type { Column } from "./lineup-columns";
@@ -21,23 +19,18 @@ import type { LineupMerc, LineupOpenSlot } from "./lineup-types";
 export function MercTag({
 	avatar,
 	className,
-	honors,
 	look,
 	merc,
 	ready,
-	rosettes,
 	showYou,
 }: {
 	/** The avatar's size, in pixels: smaller in a crowd or a narrow column. */
 	avatar: number;
 	className: string | null;
-	honors: HonorsAnswer | null;
 	look: ReturnType<typeof plateLook>;
 	merc: LineupMerc;
 	/** Ready: the green check pinned to the tag's corner. */
 	ready: boolean;
-	/** Honours as rosettes alone, their titles left to the tooltip. */
-	rosettes: boolean;
 	/** Mark your own tag: only where others stand with you. */
 	showYou: boolean;
 }) {
@@ -98,7 +91,6 @@ export function MercTag({
 						{merc.limitNote}
 					</small>
 				) : null}
-				<HeldTitles compact={rosettes} honors={honors} steamId={merc.steamId} />
 			</span>
 			{ready ? <ReadyCheck className="sq-tag__ready" /> : null}
 			{trigger ? (

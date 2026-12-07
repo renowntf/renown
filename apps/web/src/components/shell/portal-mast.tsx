@@ -6,7 +6,6 @@
 
 import {
 	getSeasonLevelBadge,
-	type HonorsAnswer,
 	type PortalSnapshot,
 	seasonalThemeById,
 	seasonDisplayLabel,
@@ -18,7 +17,6 @@ import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { paintColorOf } from "../cosmetics/types";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
-import { HeldTitles } from "../portal/honors";
 import type { PassDialogKind } from "../portal/pass-dialog";
 import {
 	DUCK_JOURNAL_IMAGE_URL,
@@ -34,7 +32,6 @@ interface PortalMastProps {
 	authPending: boolean;
 	/** When the data on screen came from the API, for the offline note. */
 	dataAt: number | null;
-	honors: HonorsAnswer | null;
 	online: boolean;
 	onOpenHome: () => void;
 	onOpenPass: (kind: PassDialogKind) => void;
@@ -43,7 +40,6 @@ interface PortalMastProps {
 	player: SavedPlayer | null;
 	snapshot: PortalSnapshot;
 	spellShards: number;
-	steamId: string | null;
 	tab: PortalTab;
 	tabCounts: TabCounts;
 }
@@ -66,7 +62,6 @@ function useChipPaint(enabled: boolean): string | undefined {
 export function PortalMast({
 	authPending,
 	dataAt,
-	honors,
 	online,
 	onOpenHome,
 	onOpenPass,
@@ -74,7 +69,6 @@ export function PortalMast({
 	player,
 	snapshot,
 	spellShards,
-	steamId,
 	tab,
 	tabCounts,
 }: PortalMastProps) {
@@ -189,7 +183,6 @@ export function PortalMast({
 							unoptimized
 							width={26}
 						/>
-						<HeldTitles compact honors={honors} steamId={steamId} />
 					</span>
 					<span>
 						<b style={chipPaint ? { color: chipPaint } : undefined}>

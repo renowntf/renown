@@ -20,13 +20,11 @@ import { useEffect } from "react";
 import { boardRows, playlistOfEntry } from "../board-view";
 import type { EnlistmentState } from "../enlistment";
 import { type ActivityStatus, mapHeroImage } from "../playlist-data";
-import { useHonors } from "../use-honors";
 import type { PartyState } from "../use-party";
 import { XpromoCard } from "../xpromo";
 import { BoardContracts } from "./board-contracts";
 import { boardPicks, PickBar } from "./board-picks";
 import { FieldMap } from "./field-map";
-import { HeldTitles, HonorsBoard } from "./honors";
 import { LiveBoard } from "./live-board";
 import { MissionBoard } from "./mission-board";
 import { OrderSheet } from "./order-sheet";
@@ -94,7 +92,6 @@ export function PlayView({
 			image.src = mapHeroImage(entry.mapId);
 		}
 	}, [selected]);
-	const honors = useHonors();
 	if (!selected) {
 		return (
 			<div className="rn-view" data-testid="playlist-picker">
@@ -246,11 +243,6 @@ export function PlayView({
 									</span>
 									<span className="rn-row__name">
 										{merc.displayName}
-										<HeldTitles
-											compact
-											honors={honors}
-											steamId={merc.steamId}
-										/>
 									</span>
 									<span className="rn-row__value">
 										{formatNumber(merc.value)}
@@ -271,12 +263,6 @@ export function PlayView({
 					</button>
 				</div>
 			</section>
-
-			<HonorsBoard
-				honors={honors}
-				mySteamId={party?.status?.me.steamId ?? null}
-				now={now}
-			/>
 
 			{offers.length > 0 ? (
 				<section>

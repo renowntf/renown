@@ -60,7 +60,6 @@ export * from "./gauntlet-board";
 export * from "./gauntlet-picks";
 export * from "./gauntlet-playlist";
 export * from "./halloween-bosses";
-export * from "./honors";
 export * from "./invasion-contracts";
 export * from "./invasion-playlist";
 export * from "./leaderboards";

@@ -1,8 +1,8 @@
 "use client";
 
 // The tan plates on the floor of the squad lineup, one in front of each
-// merc's feet: their avatar and name in their paint, their title, the
-// honours they hold today, their class, ready or away in a party, the
+// merc's feet: their avatar and name in their paint, their title, their
+// class, ready or away in a party, the
 // numbers and the MVP ribbon on the end screen. Everything about a merc is
 // on their plate, in the room: there is no second list of the squad.
 // In a party a plate is also the merc's menu (promote, kick, leave). An
@@ -11,7 +11,7 @@
 // The home lobby hangs the same things over each merc's head instead
 // (lineup-heads.tsx); it shows these plates only in a room too low for that.
 
-import type { HonorsAnswer, TfClassId } from "@renown/game-data";
+import type { TfClassId } from "@renown/game-data";
 import { levelClassLabel } from "@renown/game-data";
 import Image from "next/image";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
@@ -19,7 +19,6 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { usePlayerLooks } from "../cosmetics/player-looks";
 import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
 import type { CardLook, CosmeticItem } from "../cosmetics/types";
-import { HeldTitles } from "../portal/honors";
 import { CLASS_ICON_URLS, Glyph } from "../portal/shared";
 import type { Column } from "./lineup-columns";
 import { plateLook } from "./lineup-parts";
@@ -145,7 +144,6 @@ export function useMenu(
 export function MercPlate({
 	classId,
 	compact,
-	honors,
 	look,
 	merc,
 	nudge = 0,
@@ -153,7 +151,6 @@ export function MercPlate({
 	classId: TfClassId | null;
 	/** A narrow column: two numbers, not three, and a smaller avatar. */
 	compact: boolean;
-	honors: HonorsAnswer | null;
 	look: CardLook;
 	merc: LineupMerc;
 	/** Sideways from its column, in columns (a rank behind, on the lobby). */
@@ -232,7 +229,6 @@ export function MercPlate({
 					</span>
 				) : null}
 			</span>
-			<HeldTitles honors={honors} steamId={merc.steamId} />
 			{stats.length > 0 ? (
 				<dl className="sq-stats">
 					{stats.map((stat) => (
@@ -288,14 +284,12 @@ export function RankPlates({
 	catalog,
 	compact,
 	equipped,
-	honors,
 	places,
 	row,
 }: {
 	catalog: readonly CosmeticItem[];
 	compact: boolean;
 	equipped: ReturnType<typeof usePlayerLooks>;
-	honors: HonorsAnswer | null;
 	/** Every place of the lineup, for the sideways step of each. */
 	places: readonly ({ nudge: number } | undefined)[];
 	/** The rank's columns with their index in the lineup. */
@@ -314,7 +308,6 @@ export function RankPlates({
 					<MercPlate
 						classId={column.classId}
 						compact={compact}
-						honors={honors}
 						key={column.merc.key}
 						look={plateLook(column.merc, equipped, catalog)}
 						merc={column.merc}

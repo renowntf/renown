@@ -48,7 +48,6 @@ import { SystemMenu } from "./shell/system-menu";
 import { useMenuKeys } from "./shell/use-menu-keys";
 import { useScreenTurn } from "./shell/use-screen-turn";
 import { playSound } from "./sound";
-import { useHonors } from "./use-honors";
 import { useLiveMatch } from "./use-live-match";
 import { openMatchmakingSettings } from "./use-matchmaking-settings";
 import { useParty } from "./use-party";
@@ -145,7 +144,6 @@ export default function RenownPortal({
 	useEffect(() => {
 		publishSeasonTheme(seasonThemeId);
 	}, [seasonThemeId]);
-	const honors = useHonors();
 	// Asked for only while some server has mercs on it.
 	const live = useLiveMatch(
 		online &&
@@ -346,7 +344,6 @@ export default function RenownPortal({
 			<PortalMast
 				authPending={authPending}
 				dataAt={dataAt}
-				honors={honors}
 				onOpenHome={openHome}
 				onOpenPass={setPassDialog}
 				onOpenTab={openTab}
@@ -354,7 +351,6 @@ export default function RenownPortal({
 				player={signedInPlayer}
 				snapshot={snapshot}
 				spellShards={data.spellShards}
-				steamId={steamId}
 				tab={tab}
 				tabCounts={tabCounts}
 			/>

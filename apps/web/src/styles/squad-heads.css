@@ -158,7 +158,7 @@
 	filter: grayscale(0.8);
 }
 
-/* Away or in the queue, a ping limit in the way, today's honours: a line on
+/* Away or in the queue, a ping limit in the way: a line on
  * the tan under the name, only when there is something to say. */
 .sq-tag__line {
 	display: flex;
@@ -171,26 +171,6 @@
 
 .sq-tag__line:empty {
 	display: none;
-}
-
-.sq-tag .hn-held {
-	gap: 2px 7px;
-	justify-content: center;
-	max-width: 100%;
-	padding: 3px 6px 2px;
-	background: rgba(42, 39, 37, 0.92);
-	border-radius: var(--rn-r-label);
-}
-
-.sq-tag .hn-held__one {
-	gap: 3px;
-	font-size: 11px;
-	white-space: nowrap;
-}
-
-.sq-tag .hn-rosette {
-	width: 14px;
-	height: 16px;
 }
 
 /* "You", first on your own tag's line when others stand with you. */
@@ -332,11 +312,10 @@
 	font-size: 12px;
 }
 
-/* A squad with ranks behind is a crowd: only your own tag keeps its title
- * and honours; the others are the avatar and the name, and a line under it
+/* A squad with ranks behind is a crowd: only your own tag keeps its title;
+ * the others are the avatar and the name, and a line under it
  * only for away, the queue or a ping limit. */
 .sq__heads[data-crowd="true"] .sq-head:not(.is-forward) .cos-name__title,
-.sq__heads[data-crowd="true"] .sq-head:not(.is-forward) .hn-held,
 .sq__heads[data-crowd="true"]
 	.sq-head:not(.is-forward)
 	.sq-tag__line:not(:has(.sq-status, .sq-plate__limit)) {

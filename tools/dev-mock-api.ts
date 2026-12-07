@@ -52,7 +52,6 @@ import { handleMockMatch } from "./dev-mock-debrief";
 import { handleMockEnlistment } from "./dev-mock-enlistment";
 import { handleMockGauntlet } from "./dev-mock-gauntlet";
 import { handleMockHeads } from "./dev-mock-heads";
-import { handleMockHonors } from "./dev-mock-honors";
 import { handleMockLevels } from "./dev-mock-levels";
 import { handleMockLive } from "./dev-mock-live";
 import { handleMockLoadout } from "./dev-mock-loadout";
@@ -112,7 +111,6 @@ const HANDLERS: readonly Handler[] = [
 	// Before the run stats: it also answers one merc's stat sheet.
 	handleMockGauntlet,
 	handleMockStats,
-	handleMockHonors,
 	handleMockRatings,
 	handleMockWeapons,
 	handleMockLevels,

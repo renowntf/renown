@@ -5,7 +5,7 @@
 // way TF2's loadout and its Mann vs. Machine victory screen stand the team up.
 // Each merc stands on a painted spot on the floor with a plate in front of
 // their feet (lineup-plates.tsx) that carries everything about them: avatar,
-// name, title, honours, class, ready or away, the numbers and the MVP
+// name, title, class, ready or away, the numbers and the MVP
 // ribbon. A merc with no class yet stands as the model of the class the squad
 // lacks most (lineup-columns.ts), in full colour, with no class named. An
 // open slot is a steel plate on the floor, with a plus over it where you can
@@ -30,7 +30,6 @@ import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { usePlayerLooks } from "../cosmetics/player-looks";
 import type { CosmeticItem } from "../cosmetics/types";
 import { tfLoadoutOf, useTfLoadouts } from "../portal/use-tf-loadouts";
-import { useHonors } from "../use-honors";
 import { NO_COLUMNS, useLineupCanvas } from "./lineup-canvas";
 import { HeadTags } from "./lineup-heads";
 import { InviteTaps, ReadyMarks } from "./lineup-marks";
@@ -220,7 +219,6 @@ export function SquadLineup({
 	const catalogAnswer = useCosmeticCatalog();
 	const catalog =
 		catalogAnswer.status === "ready" ? catalogAnswer.data : NO_ITEMS;
-	const honors = useHonors();
 
 	const shown = mode === "3d" ? drawn : NO_COLUMNS;
 	const style = {
@@ -309,7 +307,6 @@ export function SquadLineup({
 									catalog={catalog}
 									compact={compact || rank > 0}
 									equipped={equipped}
-									honors={honors}
 									places={places}
 									row={row}
 								/>
@@ -331,7 +328,6 @@ export function SquadLineup({
 							equipped={equipped}
 							forwardKey={forwardKey}
 							hero={HERO_SCALE}
-							honors={honors}
 							places={places}
 							room={{
 								column: columnPx,

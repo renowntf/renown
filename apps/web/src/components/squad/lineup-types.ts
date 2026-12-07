@@ -42,7 +42,7 @@ export interface LineupMerc {
 	ribbon?: string | null;
 	stats?: readonly LineupStat[];
 	status?: { label: string; tone: LineupTone } | null;
-	/** Finds the merc's TF2 loadout, their equipped look and their honours. */
+	/** Finds the merc's TF2 loadout, and their equipped look. */
 	steamId?: string | null;
 	you?: boolean;
 }
