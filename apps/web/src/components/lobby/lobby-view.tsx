@@ -32,9 +32,11 @@ import { LobbyLooks } from "./lobby-looks";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
 import { MapBackdrop } from "./map-backdrop";
+import { OrderDock } from "./order-dock";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
 import { useLobbyLook } from "./use-lobby-look";
+import { useOrderDock } from "./use-order-dock";
 
 import "../../styles/lobby.css";
 import "../../styles/lobby-sheet.css";
@@ -97,23 +99,14 @@ export function LobbyView({
 	}, []);
 	// The mission picker: the mission board in a dialog over the lobby.
 	const [pickerOpen, setPickerOpen] = useState(false);
-	// On a phone the order sheet is a bar under the squad: the mission's
-	// ticket and the one green button. The ticket opens the whole sheet over
-	// the lineup, so the squad never moves (styles/lobby-dock.css).
-	const [sheetOpen, setSheetOpen] = useState(false);
-	useEffect(() => {
-		if (!sheetOpen) {
-			return;
-		}
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				setSheetOpen(false);
-			}
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [sheetOpen]);
-	const openPicker = () => setPickerOpen(true);
+	// On a phone the order sheet is a bar under the squad that opens over the
+	// lineup (order-dock.tsx); wider screens show the sheet as it is.
+	const dock = useOrderDock();
+	// The picker takes the place of an open sheet, and the focus with it.
+	const openPicker = () => {
+		dock.close(false);
+		setPickerOpen(true);
+	};
 	const look = useLobbyLook();
 	const lobbyRef = useRef<HTMLDivElement>(null);
 	const selected =
@@ -151,7 +144,7 @@ export function LobbyView({
 		<div
 			className="lb"
 			data-orders={ordersOpen}
-			data-sheet={sheetOpen}
+			data-sheet={dock.open}
 			data-testid="lobby"
 			ref={lobbyRef}
 		>
@@ -213,46 +206,11 @@ export function LobbyView({
 				/>
 			</aside>
 
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: a tap on the dimmed lobby beside the open sheet closes it; the ticket button and Escape do the same */}
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes it, see the effect above */}
-			<aside
-				aria-label="Orders"
-				className="lb__side lb__side--deploy"
-				onClick={(event) => {
-					if (sheetOpen && event.target === event.currentTarget) {
-						setSheetOpen(false);
-					}
-				}}
+			<OrderDock
+				dock={dock}
+				list={entry ? selected.playlist.label : null}
+				mission={entry?.mapLabel ?? selected.playlist.label}
 			>
-				<button
-					aria-controls="lb-order-sheet"
-					aria-expanded={sheetOpen}
-					className="lb-dock"
-					data-testid="lobby-dock"
-					onClick={() => setSheetOpen((open) => !open)}
-					type="button"
-				>
-					<span aria-hidden="true" className="lb-dock__grip" />
-					{entry ? (
-						<span className="lb-dock__list">{selected.playlist.label}</span>
-					) : null}
-					<b className="lb-dock__mission">
-						{entry?.mapLabel ?? selected.playlist.label}
-					</b>
-					<span className="lb-dock__more">
-						<span>{sheetOpen ? "Close" : "Details"}</span>
-						<svg aria-hidden="true" height="12" viewBox="0 0 16 12" width="16">
-							<path
-								d="M2 9.5 8 3l6 6.5"
-								fill="none"
-								stroke="currentColor"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								strokeWidth="3"
-							/>
-						</svg>
-					</span>
-				</button>
 				<OrderSheet
 					activityStatus={activityStatus}
 					authenticated={authenticated}
@@ -273,7 +231,7 @@ export function LobbyView({
 					selected={selected}
 					snapshot={snapshot}
 				/>
-			</aside>
+			</OrderDock>
 
 			{partyOn ? <PartyPanels party={party} /> : null}
 			{pickerOpen ? (

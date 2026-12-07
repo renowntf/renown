@@ -139,6 +139,7 @@ export function OrderSheet({
 			className={`rn-paper pl-sheet ${compact ? "is-compact" : ""}`}
 			data-testid="order-sheet"
 			id={compact ? "lb-order-sheet" : undefined}
+			tabIndex={compact ? -1 : undefined}
 		>
 			<span className="rn-stub" role="timer">
 				{COUNTDOWN_PREFIX[playlist.id]}{" "}
