@@ -24,6 +24,14 @@
 	box-shadow: none;
 }
 
+/* The Steam button in a shelf (the catalog banner, the link-Steam panel) may
+ * wrap its words: on a 320 px phone the shelf leaves it about 230 px. */
+.rn-app .ld-shelf .steam-auth-button {
+	max-width: 100%;
+	text-align: left;
+	white-space: normal;
+}
+
 .lt {
 	display: grid;
 	gap: 18px;
