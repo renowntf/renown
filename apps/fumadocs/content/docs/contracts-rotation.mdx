@@ -1,9 +1,9 @@
 ---
 title: Daily orders and weekly operations
-description: Proposal for Engineering. The rotating daily and weekly contracts on the Contracts tab, the API shape the site reads, rerolls, resets, and how to preview it with the mock API.
+description: The rotating daily and weekly contracts on the Contracts tab, the API that serves them, rerolls, resets, and how to preview it with the mock API.
 ---
 
-**Status: proposal.** The site screen is built against the shape below. Engineering owns the real rotation, the contract pool, the payout rules and the API; where the final API differs, only the parser changes (`apps/web/src/components/contract-rotation.ts`). Nothing about the rotation lives in `packages/game-data` yet, so the rules can land there without a clash.
+The rules every part shares (the contract pools, the picks, the pay and the resets) live in `packages/game-data/src/contract-rotation.ts` and the files it names. The API keeps each merc's board, progress, rerolls and pay (`apps/server/src/contract-rotation-store.ts`, routes in `apps/server/src/routes/contract-rotation.ts`). The site reads it with the parser in `apps/web/src/components/contract-rotation.ts`.
 
 ## What the player sees
 
@@ -22,11 +22,12 @@ The site asks for the rotation once when the portal opens, again every minute wh
 - One **free reroll a day**, back at 00:00 UTC.
 - Each **Contract Reroll** held gives one more (Mann Co. Catalog, 1 Reclaimed; and day 5 of every daily duty card, see Daily duty). The free reroll is spent first.
 - A reroll swaps one **open daily order** for a new one. A finished order cannot be rerolled. The new order starts at zero; the site asks the player to confirm when the old one had progress.
-- Weekly operations are not rerolled in this proposal. Daily duty's page says a Contract Reroll swaps "a daily or weekly contract"; Engineering decides which one holds and the two pages should then agree.
+- A **weekly operation** can be swapped too, but only with a Contract Reroll, never the free one.
+- Each order or operation can be rerolled once a period (a day or a week).
 
-## Pay (example numbers)
+## Pay
 
-From the cosmetics page: **1 Scrap** per daily order and **1 Reclaimed** (3 Scrap) per weekly operation. The XP per order and the weekly star's pay are Engineering's call; the mock pays 500 to 900 XP a daily order, 2,500 to 4,000 XP an operation and 5,000 XP plus 1 Refined for the weekly star. The site shows whatever the API sends.
+**1 Scrap** per daily order and **1 Reclaimed** (3 Scrap) per weekly operation. Each contract's XP comes from its template in `contract-rotation-pools.ts`: 500 to 900 XP a daily order, 2,500 to 4,000 XP an operation. The weekly star pays 5,000 XP and 1 Refined (9 Scrap). The owner tunes these in `packages/game-data/src/contract-rotation.ts`; the site shows whatever the API sends.
 
 ## API
 
@@ -88,7 +89,7 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
 | --- | --- |
 | `resetsAt` | ISO time of the next reset. Missing, unreadable or in the past, the site uses the rule: next 00:00 UTC (daily), next Tuesday 00:00 UTC (weekly). |
 | `rerollsLeft` | Free reroll plus Contract Rerolls held. 0 when signed out. |
-| `freeReroll`, `rerollItems` | **Optional, proposed.** Whether today's free reroll is unspent, and Contract Rerolls held. With both, the site says "Free reroll ready · 1 Contract Reroll"; without, "2 rerolls left". |
+| `freeReroll`, `rerollItems` | Whether today's free reroll is unspent, and Contract Rerolls held. Sent signed in. With both, the site says "Free reroll ready · 1 Contract Reroll"; without, "2 rerolls left". |
 | `id` | Unique and stable for the day (the site keys cards and detects completions by it). |
 | `statKey` | A `StatKey` from game-data. The site does not use it for display. |
 | `goal`, `progress` | Whole numbers. The site caps progress at the goal and drops a contract with no `id`, `title` or a goal below 1. |
@@ -97,21 +98,21 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
 | `completedAt` | Optional ISO time. An order is done when this is set or `progress >= goal`. |
 | `bonus.completed` | The weekly star is earned. |
 
-The parser also reads a few aliases while names settle (`resetAt`, `rerolls`, `orders`, `target`, `bonusXp`, `scrap`, `map`, `mission`, `completed: true`), and shows at most 5 daily and 10 weekly contracts.
+The parser also reads a few other names for the same fields (`resetAt`, `rerolls`, `orders`, `target`, `bonusXp`, `scrap`, `map`, `mission`, `completed: true`), and shows at most 5 daily and 10 weekly contracts.
 
 ### `POST /api/renown/contracts/reroll`
 
 Signed in. Body: `{ "contractId": "daily-2026-11-29-tanks" }`.
 
-Answer, proposed: `{ "contract": { ...the new daily contract }, "rerollsLeft": 1 }`. A bare contract is read too; the site then counts one reroll fewer itself.
+Answer: `{ "contract": { ...the new contract }, "rerollsLeft": 1 }`. A bare contract is read too; the site then counts one reroll fewer itself. The same reroll sent again answers the same swap and spends nothing.
 
 | Status | When | Site shows |
 | --- | --- | --- |
 | 200 | Swapped | The new card, the paper sound |
 | 400 | No `contractId` | The `error` text |
 | 401 | Not signed in | "Sign in again to reroll." |
-| 404 | Not on today's board (for example a reset happened) | The `error` text |
-| 409 | Already complete, or no rerolls left | The `error` text, for example "No rerolls left today." |
+| 404 | Not a daily order or weekly operation, or not on the merc's board | The `error` text |
+| 409 | Its day or week has ended, it was rerolled already, it is complete, no reroll is left, or the account has no Steam sign-in | The `error` text, for example "No rerolls left today. Daily duty star days give Contract Rerolls." |
 
 Errors as `{ "error": "Short sentence for the player." }` (under 160 characters); the site shows it in a toast.
 

@@ -15,6 +15,11 @@ const MDX_EXTENSION = /\.mdx$/;
 const SEPARATOR = /^---.*---$/;
 const ALCHEMY_MD_LINK = /\]\(https?:\/\/[^)]*alchemy/i;
 const ALCHEMY_HREF = /href="https?:\/\/[^"]*alchemy/i;
+const ALCHEMY_WORD = /alchemy/i;
+// Words that promise what is not live. "As soon as" and "soon after" are
+// plain time words, so only "coming soon" counts.
+const PROMISE =
+	/coming soon|\bproposals?\b|\bproposed\b|\broadmap\b|\bTBD\b|until the day is known/i;
 const PRICE_OR_TRIAL = /[$€£]\s?\d|\bper month\b|\btrial\b|\bfree\b/i;
 
 function readDoc(name: string): string {
@@ -93,8 +98,8 @@ describe("docs sidebar", () => {
 describe("Host a server page", () => {
 	const page = readDoc("host-a-server.mdx");
 
-	test("has no live Alchemy link while hosting is not launched", () => {
-		expect(page).toContain("Alchemy hosting (coming soon)");
+	test("offers no Alchemy hosting, which has no Renown server to pick", () => {
+		expect(page).not.toMatch(ALCHEMY_WORD);
 		expect(page).not.toMatch(ALCHEMY_MD_LINK);
 		expect(page).not.toMatch(ALCHEMY_HREF);
 	});
@@ -105,5 +110,21 @@ describe("Host a server page", () => {
 
 	test("links to the self-hosting Deployment page", () => {
 		expect(page).toContain("](./deployment)");
+	});
+});
+
+describe("every docs page", () => {
+	test("describes only what is live: no coming soon, proposal or roadmap", () => {
+		const promising = docFiles.flatMap((name) =>
+			readDoc(name)
+				.split("\n")
+				.filter((line) => PROMISE.test(line))
+				.map((line) => `${name}: ${line.trim()}`)
+		);
+		expect(promising).toEqual([]);
+	});
+
+	test("the overview has no Host a server card", () => {
+		expect(readDoc("index.mdx")).not.toContain('title="Host a server"');
 	});
 });

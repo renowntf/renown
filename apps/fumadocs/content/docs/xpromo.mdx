@@ -16,7 +16,7 @@ The calendar lives in `packages/game-data/src/tentpoles.ts`. It is pure data and
 ### Editing dates
 
 - Change `start` and `end` on the entry, both UTC and inclusive.
-- A `null` start keeps the entry but never shows it. `renown-opening-day` and `alchemy-launch` stay `null` until the day is known.
+- A `null` start keeps the entry but never shows it. `renown-opening-day` and `alchemy-launch` have a `null` start, so neither shows.
 - **TF2 event dates are approximate** (`approximate: true`). Valve announces each event's real dates shortly before it starts; edit them here once they are known.
 - Copy the edited file to the other repos that hold it, so every side shows the same calendar.
 

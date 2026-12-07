@@ -103,7 +103,6 @@ const SHELVES: readonly Shelf[] = [
 			"portal-and-auth",
 			"deployment",
 			"nav-and-population",
-			"business-model",
 		],
 		title: "Behind the servers",
 	},

@@ -1,6 +1,6 @@
 ---
 title: Season pass
-description: The monthly battle pass, fifty levels a season with a reward on every level, how its premium column is kept to Renown-made art, and the API it needs (a proposal for Engineering).
+description: The monthly battle pass, fifty levels a season with a reward on every level, how its premium column is kept to Renown-made art, and the API behind it.
 ---
 
 Every season is one calendar month (the season schedule: `season-N`, labelled "Season 4 · Smissmas 2026"). Each season has a **season pass**: fifty levels, a free reward on every level, a milestone every ten levels and a headline reward at level 50. The pass level is the season level, so there is no second currency and nothing to buy.
@@ -49,7 +49,7 @@ Level 50 is 48,750 season XP on the Casual curve. A merc in a full squad gets ab
 
 - **Free column:** everything earnable, including items made from Valve's TF2 assets (hats, paints, sheens, noisemakers, poses). Earned only, never sold.
 - **Premium column:** only art drawn for Renown: banners, nameplates, frames, profile effects and emotes. Never a TF2-asset kind, never metal, rerolls, XP or anything for combat. The tests check this for every theme.
-- The premium column would come with Renown Plus (see Business model). The owner has not approved Plus, so the column is a preview.
+- Nothing sells the premium column: Renown Plus is not on sale, so the site shows the column as a preview.
 
 `premiumColumn` (game-data `DEFAULT_BATTLE_PASS_SETTINGS`, or the API's answer):
 
@@ -59,9 +59,9 @@ Level 50 is 48,750 season XP on the Casual curve. A merc in a full squad gets ab
 | `preview` (default) | The column greyed, with "Comes with Renown Plus, not on sale yet" |
 | `on` | The live column; a merc with Plus claims it |
 
-## API (proposal)
+## API
 
-All for the signed-in merc. The API holds the level, the claims and the payouts; the site only asks.
+All for the signed-in merc. The API holds the level, the claims and the payouts; the site only asks. Routes: `apps/server/src/routes/season-pass.ts`, store: `apps/server/src/season-pass-store.ts`. The API keeps the premium column closed today: it answers `premium: false` and refuses every premium claim.
 
 ### `GET /api/renown/season-pass`
 
@@ -86,10 +86,10 @@ All for the signed-in merc. The API holds the level, the claims and the payouts;
 | `xp` | The merc's season XP total. |
 | `xpToNext` | XP still needed for the next level; 0 at level 50. |
 | `claimed` | Reward ids claimed this season. |
-| `premium` | True when the merc has the premium column (Renown Plus). |
+| `premium` | True when the merc has the premium column. Always false today, as the column is closed. |
 | `premiumColumn` | Optional; overrides the site's default setting. |
 
-Signed out: 401. No pass on this server: 404, and the site shows the pass with claims kept on the page as a preview.
+Signed out: 401. From an API without the pass (404) the site shows the pass with claims kept on the page as a preview.
 
 ### `POST /api/renown/season-pass/claim`
 
@@ -99,8 +99,8 @@ Body `{ "rewardId": "season-4-free-15-contract-reroll" }`. Answers the whole sta
 | --- | --- |
 | 200 | Claimed, or claimed before (claiming twice is harmless). |
 | 400 | No such reward this season. |
-| 403 | A premium reward without Plus, or while `premiumColumn` is not `on`. |
-| 409 | The merc's level is below the reward's. |
+| 403 | A premium reward: the premium column is not open. |
+| 409 | The merc's level is below the reward's, or the account has no Steam sign-in. |
 
 On a claim the server pays the reward: the cosmetic (stamped with the season), the metal in Scrap, or the Contract Rerolls. It checks the reward against `passForSeason` of the season in force, never against anything the browser sends besides the id.
 
