@@ -360,9 +360,10 @@ html[data-season="winter"] .rn-stage::before {
 	}
 }
 
-@media (min-width: 1240px) {
+/* Three shelves since the developer shelf left (docs audit, 7 Dec 2026). */
+@media (min-width: 1000px) {
 	.rn-shelf {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 24px;
 	}
 }
