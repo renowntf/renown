@@ -5,7 +5,7 @@
 // instead (or to enlist, before the servers open).
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { getSeasonLevelBadge } from "@renown/game-data";
+import { getSeasonLevelBadge, SERVERS_CLOSED } from "@renown/game-data";
 import Image from "next/image";
 
 import SteamSignInButton from "../steam-sign-in-button";
@@ -26,11 +26,7 @@ export function ServiceRecord({
 }) {
 	if (!authenticated) {
 		const steps = closed
-			? [
-					"Sign in with Steam",
-					"Say where you play",
-					"Play the day the servers open",
-				]
+			? ["Sign in with Steam", "Say where you play", SERVERS_CLOSED]
 			: [
 					"Sign in with Steam",
 					"Pick a playlist, press Play",

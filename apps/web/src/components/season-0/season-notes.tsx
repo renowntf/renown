@@ -57,8 +57,8 @@ export function SeasonNotes() {
 						spell and token, and a seal for every filled chapter.
 					</li>
 					<li>
-						New Enlist page. The servers are not open yet: sign in with Steam or
-						an email to hold your place and get a recruit number.
+						New Enlist page: sign in with Steam or an email to hold your place
+						and get a recruit number.
 					</li>
 					<li>
 						Added TF2's own sounds for menus, the backpack, contracts and the

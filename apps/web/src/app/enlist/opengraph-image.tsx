@@ -9,7 +9,7 @@ export const contentType = OG_CONTENT_TYPE;
 export default function Image() {
 	return ogCard({
 		kicker: "Mann Co. recruitment drive",
-		lines: ["Hold your place, bank XP before day one and call up your squad."],
+		lines: ["Hold your place, bank XP and call up your squad."],
 		stamp: "Now enlisting",
 		stats: [
 			{ label: "Daily punch-in", value: `+${CHECK_IN_XP} XP` },

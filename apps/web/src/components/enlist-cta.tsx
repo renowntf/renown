@@ -5,6 +5,7 @@
 // play. It reads the same gate as the Play screen, so one setting on the API
 // changes every page.
 
+import { SERVERS_CLOSED } from "@renown/game-data";
 import Link from "next/link";
 
 import { useEnlistment } from "./enlistment";
@@ -62,8 +63,8 @@ export function JoinSteps() {
 				mercs.
 			</li>
 			<li>
-				<b>Come back when the doors open.</b> The servers are not up yet. Leave
-				an email if you want to be told the day they are.
+				<b>{SERVERS_CLOSED}.</b> Leave an email if you want to be told when they
+				open.
 			</li>
 		</ol>
 	);

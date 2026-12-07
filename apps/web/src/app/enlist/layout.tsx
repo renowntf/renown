@@ -4,10 +4,10 @@ import { BreadcrumbJsonLd } from "@/components/json-ld";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta({
-	siteCard: false,
 	description:
-		"Renown's servers are not open yet. Sign in with Steam to hold your place, bank XP before day one and call up your squad.",
+		"Sign in with Steam to hold your place, bank XP and call up your squad.",
 	path: "/enlist",
+	siteCard: false,
 	title: "Enlist for Season 0",
 });
 

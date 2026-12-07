@@ -313,7 +313,7 @@ export function RecruitDriveBoard({
 			<header className="dr-head">
 				<div>
 					<p className="rn-eyebrow">Mann Co. recruitment drive</p>
-					<h2 id="dr-title">Earn your stripes before day one</h2>
+					<h2 id="dr-title">Earn your stripes</h2>
 				</div>
 				<div className="dr-bank">
 					<span>XP banked</span>

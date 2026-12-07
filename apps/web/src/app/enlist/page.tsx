@@ -5,6 +5,7 @@
 // card, where they say where they want a server and, if they like, where to
 // send the notice that the servers are open.
 
+import { serverStatusLine } from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -18,11 +19,11 @@ import {
 	rememberCallUp,
 	useEnlistment,
 } from "@/components/enlistment";
-import { RecruitDriveBoard } from "@/components/recruit-drive";
-import { useRecruitDrive } from "@/components/use-recruit-drive";
 import { useOnline } from "@/components/offline";
 import { SoloFrame } from "@/components/portal/solo-frame";
+import { RecruitDriveBoard } from "@/components/recruit-drive";
 import SteamSignInButton from "@/components/steam-sign-in-button";
+import { useRecruitDrive } from "@/components/use-recruit-drive";
 import { authClient } from "@/lib/auth-client";
 
 import "../../styles/recruit.css";
@@ -71,6 +72,7 @@ export default function EnlistPage() {
 	const userId = session?.user?.id ?? null;
 	const gate = useEnlistment(userId, !isPending && online);
 	const me = gate.me;
+	const closedLine = serverStatusLine(gate.open);
 	const drive = useRecruitDrive(me !== null && !gate.open);
 	// Keep a friend's call-up code from the link until the visitor enlists.
 	// Then take ?by= off the address, so the page reads /enlist.
@@ -129,8 +131,9 @@ export default function EnlistPage() {
 		body = (
 			<>
 				<p className="enl-card__lead">
-					The servers are not open yet. Sign in now to hold your place on the
-					list and get a recruit number. It takes ten seconds and costs nothing.
+					{closedLine ? `${closedLine}. ` : ""}Sign in now to hold your place on
+					the list and get a recruit number. It takes ten seconds and costs
+					nothing.
 				</p>
 				<SteamSignInButton className="enl-steam" label="Enlist with Steam" />
 				<p className="enl-card__or">
@@ -302,9 +305,9 @@ export default function EnlistPage() {
 					<aside className="dr-teaser">
 						<b>Recruitment drive</b>
 						<span>
-							Enlisted mercs bank XP before day one: report for duty each day,
-							bring friends in with your call-up link, and earn the Early Bird
-							badge and the Squad Leader title.
+							Enlisted mercs bank XP: report for duty each day, bring friends in
+							with your call-up link, and earn the Early Bird badge and the
+							Squad Leader title.
 						</span>
 					</aside>
 				)}

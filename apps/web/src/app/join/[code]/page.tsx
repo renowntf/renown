@@ -21,12 +21,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const { code } = await params;
 	const sender = CALL_UP_CODE.test(code) ? await loadCallUpSender(code) : null;
 	return pageMeta({
-		siteCard: false,
 		description: sender
-			? `${sender.name} called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to join their squad, bank XP before day one and get them their recruiter credit.`
-			: "A friend called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to hold your place, bank XP before day one and get them their recruiter credit.",
+			? `${sender.name} called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to join their squad, bank XP and get them their recruiter credit.`
+			: "A friend called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to hold your place, bank XP and get them their recruiter credit.",
 		noIndex: true,
 		path: `/join/${encodeURIComponent(code)}`,
+		siteCard: false,
 		title: sender ? `${sender.name} called you up` : "You've been called up",
 	});
 }

@@ -69,9 +69,8 @@ function body(): string {
 		link(
 			"Enlist for Season 0",
 			"/enlist",
-			// No "servers are not open yet": this file is static and would keep
-			// saying it after opening day.
-			"Sign in with Steam to hold your place, bank XP before day one and call up your squad."
+			// No server status here: this file is static and would go stale.
+			"Sign in with Steam to hold your place, bank XP and call up your squad."
 		),
 		link(
 			"Season 0: The Foundry",

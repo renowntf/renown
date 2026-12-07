@@ -131,7 +131,8 @@ describe("Enlisting before play opens", () => {
 				const refused = await postJson(path, { playlistId: "missions" });
 				expect(refused.status).toBe(403);
 				expect(await refused.json()).toEqual({
-					error: "Renown is not open yet",
+					code: "SERVERS_CLOSED",
+					error: "Servers are closed right now",
 				});
 			}
 			expect((await request("/api/renown/queue")).status).toBe(403);

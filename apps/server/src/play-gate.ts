@@ -1,4 +1,8 @@
 import { env } from "@renown/env/server";
+import { SERVERS_CLOSED, SERVERS_CLOSED_CODE } from "@renown/game-data";
+import { Effect } from "effect";
+
+import { ApiError } from "./errors";
 
 // Before the servers open, Renown takes sign-ups only (RENOWN_PLAY=closed).
 // This file is the one place that decides who may play. It reads the setting
@@ -18,6 +22,23 @@ export function mayPlay(session: { user: unknown } | null): boolean {
 	return (
 		playIsOpen() ||
 		(session?.user as { role?: unknown } | undefined)?.role === "admin"
+	);
+}
+
+/**
+ * The refusal to queue while play is shut: 403 with the one status line
+ * (game-data server-status.ts) and the code the site reads it by.
+ */
+export function serversClosed(
+	headers?: Record<string, string>
+): Effect.Effect<never, ApiError> {
+	return Effect.fail(
+		new ApiError({
+			code: SERVERS_CLOSED_CODE,
+			headers,
+			message: SERVERS_CLOSED,
+			status: 403,
+		})
 	);
 }
 

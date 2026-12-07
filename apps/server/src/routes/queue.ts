@@ -14,7 +14,7 @@ import {
 	requireSession,
 	route,
 } from "../http";
-import { mayPlay } from "../play-gate";
+import { mayPlay, serversClosed } from "../play-gate";
 import { queueJoinSchema } from "../schemas";
 import { Queue, type QueuePlayer } from "../services/queue";
 import { requireSteamId } from "../steam-required";
@@ -57,7 +57,7 @@ const requirePlayer = Effect.fnUntraced(function* (c: AppContext) {
 	const session = yield* requireSession(c, PRIVATE);
 	// Before the servers open, an account is on the list and cannot queue.
 	if (!mayPlay(session)) {
-		return yield* refuse(403, "Renown is not open yet", PRIVATE);
+		return yield* serversClosed(PRIVATE);
 	}
 	const steamId = yield* requireSteamId(session.user.id, "queue", PRIVATE);
 	return {

@@ -6,6 +6,7 @@
 // (use-portal-data.ts, use-portal-nav.ts); this file wires them together.
 
 import type { ActivityServer, GameModeId, PlaylistId } from "@renown/game-data";
+import { SERVERS_CLOSED } from "@renown/game-data";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -39,14 +40,14 @@ import { publishSeasonTheme } from "./season-theme";
 import { LaunchOverlay } from "./shell/launch-overlay";
 import { LoadingScreen } from "./shell/loading-screen";
 import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
-import { PortalPage } from "./shell/portal-page";
 import { PortalMast } from "./shell/portal-mast";
+import { PortalPage } from "./shell/portal-page";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
-import { menuTabs } from "./shell/tabs";
-import { useSeasonTab } from "./shell/use-season-tab";
 import { SystemMenu } from "./shell/system-menu";
+import { menuTabs } from "./shell/tabs";
 import { useMenuKeys } from "./shell/use-menu-keys";
 import { useScreenTurn } from "./shell/use-screen-turn";
+import { useSeasonTab } from "./shell/use-season-tab";
 import { playSound } from "./sound";
 import { useLiveMatch } from "./use-live-match";
 import { openMatchmakingSettings } from "./use-matchmaking-settings";
@@ -233,7 +234,7 @@ export default function RenownPortal({
 		}
 		if (!gate.open) {
 			playSound("locked");
-			toast.error("The servers are not open yet");
+			toast(SERVERS_CLOSED);
 			return;
 		}
 		if (!server.connectAddress || server.players >= server.maxPlayers) {
@@ -344,10 +345,10 @@ export default function RenownPortal({
 			<PortalMast
 				authPending={authPending}
 				dataAt={dataAt}
+				online={online}
 				onOpenHome={openHome}
 				onOpenPass={setPassDialog}
 				onOpenTab={openTab}
-				online={online}
 				player={signedInPlayer}
 				snapshot={snapshot}
 				spellShards={data.spellShards}

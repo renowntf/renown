@@ -10,11 +10,13 @@
 // Steam is told once (`steam`, lib/steam-required.ts) and not asked again.
 
 import { env } from "@renown/env/web";
-import type {
-	LobbyState,
-	PlaylistId,
-	QueueStatus,
-	QueueTicket,
+import {
+	isServersClosed,
+	type LobbyState,
+	type PlaylistId,
+	type QueueStatus,
+	type QueueTicket,
+	SERVERS_CLOSED,
 } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -45,6 +47,8 @@ export interface QueueHandle {
 }
 
 interface QueueAnswer {
+	/** The API's refusal while play is shut (game-data server-status.ts). */
+	closed: boolean;
 	error: string | null;
 	httpStatus: number;
 	status: QueueStatus | null;
@@ -71,6 +75,7 @@ async function callQueue(
 	});
 	const body: unknown = await response.json().catch(() => null);
 	return {
+		closed: isServersClosed(response.status, body),
 		error: errorText(body),
 		httpStatus: response.status,
 		status: response.ok ? parseQueueStatus(body) : null,
@@ -168,7 +173,11 @@ export function useQueue(authenticated: boolean): QueueHandle {
 				setTicket(null);
 				return;
 			}
-			if (answer.httpStatus === 401 || answer.httpStatus === 404) {
+			if (
+				answer.closed ||
+				answer.httpStatus === 401 ||
+				answer.httpStatus === 404
+			) {
 				setTicket(null);
 				return;
 			}
@@ -241,6 +250,11 @@ export function useQueue(authenticated: boolean): QueueHandle {
 			if (answer.steam) {
 				setSteam(answer.steam);
 				setTicket(null);
+				return;
+			}
+			if (answer.closed) {
+				setTicket(null);
+				toast(SERVERS_CLOSED);
 				return;
 			}
 			if (answer.httpStatus === 401) {
