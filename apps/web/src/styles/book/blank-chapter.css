@@ -1,22 +1,4 @@
-/* ---------- A chapter that is not printed yet ---------- */
-
-.cb-blank {
-	position: relative;
-}
-
-.cb-mount.is-blank .cb-mount__card {
-	border-color: rgba(42, 39, 37, 0.18);
-}
-
-.rn-stamp.cb-blank__stamp {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	font-size: 30px;
-	white-space: nowrap;
-	background: rgba(243, 233, 207, 0.9);
-	transform: translate(-50%, -50%) rotate(-7deg);
-}
+/* ---------- The page number and the cover's emboss ---------- */
 
 .cb-folio {
 	position: absolute;

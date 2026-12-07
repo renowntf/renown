@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import type { RobotLogMap } from "../use-robot-log";
 import { ItemArt } from "./collector-book-art";
-import { COSMETIC_WAIT, useBookChapters } from "./collector-book-cosmetics";
+import { useBookChapters } from "./collector-book-cosmetics";
 import { robotsChapter } from "./collector-book-enemies";
 import {
 	chapterItems,
@@ -29,7 +29,6 @@ import { tokensChapter } from "./collector-book-tokens";
 import type {
 	BookItem,
 	CollectorBookData,
-	ComingChapter,
 	TokenInventory,
 } from "./collector-book-types";
 import { RobotDossier, type RobotFile } from "./robot-dossier";
@@ -41,12 +40,6 @@ export {
 	CollectorLevelSeal,
 } from "./collector-book-level";
 export type { CollectorBookData } from "./collector-book-types";
-
-/** Chapters still at the printer. The cosmetics chapters (Hats, Paints,
- *  Unusuals) are printed from the Mann Co. Catalog: see collector-book-cosmetics. */
-const COMING: readonly ComingChapter[] = [];
-
-const BLANK_MOUNTS = 15;
 
 /** The whole book of one player, read from what the portal already holds. */
 export function buildCollectorBook(
@@ -109,21 +102,16 @@ export function CollectorBook({
 }) {
 	const chapters = useBookChapters(book, authenticated);
 
-	const tabs = [
-		...chapters.map((entry) => entry.id),
-		...COMING.map((entry) => entry.id),
-	];
-	const [chapterId, setChapterId] = useState(tabs[0] ?? "medals");
+	// Only chapters with items (printedChapters); the cosmetics chapters
+	// (Hats, Paints, Unusuals) join once the Mann Co. Catalog lists items.
+	const tabs = chapters.map((entry) => entry.id);
+	const [asked, setChapterId] = useState(tabs[0] ?? "medals");
+	const chapterId = tabs.includes(asked) ? asked : (tabs[0] ?? asked);
 	const [turn, setTurn] = useState<"back" | "next">("next");
 	const { hide, show, tip } = useSlotTip(250);
 	const [file, setFile] = useState<RobotFile | null>(null);
 
-	const shown = chapters.find((entry) => entry.id === chapterId);
-	// A printed chapter with its items in. A cosmetics chapter still waiting
-	// on the catalog shows its title page and empty mounts.
-	const chapter = shown && !shown.status ? shown : undefined;
-	const waiting = shown?.status ? COSMETIC_WAIT[shown.status] : null;
-	const coming = COMING.find((entry) => entry.id === chapterId);
+	const chapter = chapters.find((entry) => entry.id === chapterId);
 	const index = tabs.indexOf(chapterId);
 
 	function open(id: string) {
@@ -193,39 +181,22 @@ export function CollectorBook({
 								type="button"
 							>
 								{entry.label}
-								{entry.status ? null : (
-									<i>
-										{countOwned(all)}/{all.length}
-									</i>
-								)}
+								<i>
+									{countOwned(all)}/{all.length}
+								</i>
 							</button>
 						);
 					})}
-					{COMING.map((entry) => (
-						<button
-							aria-selected={entry.id === chapterId}
-							className={`is-coming ${entry.id === chapterId ? "is-on" : ""}`}
-							data-sound="item-paper"
-							key={entry.id}
-							onClick={() => open(entry.id)}
-							role="tab"
-							type="button"
-						>
-							{entry.label}
-						</button>
-					))}
 				</div>
 
 				<div className="cb-spread" data-turn={turn} key={chapterId}>
 					<div className="cb-page cb-page--title">
 						<p className="rn-eyebrow">
-							{shown
-								? `Chapter ${index + 1} of ${chapters.length}`
-								: "Not printed yet"}
+							Chapter {index + 1} of {chapters.length}
 						</p>
-						<h3 className="cb-title">{shown?.label ?? coming?.label}</h3>
-						<p className="cb-blurb">{shown?.blurb ?? coming?.blurb}</p>
-						{shown?.notes?.map((line) => (
+						<h3 className="cb-title">{chapter?.label}</h3>
+						<p className="cb-blurb">{chapter?.blurb}</p>
+						{chapter?.notes?.map((line) => (
 							<p className="cb-blurb cb-cos-note" key={line}>
 								{line}
 							</p>
@@ -273,20 +244,13 @@ export function CollectorBook({
 									</div>
 								)}
 							</>
-						) : (
-							<p className="cb-blurb">
-								{waiting?.line ??
-									"This chapter is printed when its items reach the game. Coming later in Season 0."}
-							</p>
-						)}
+						) : null}
 
 						<div className="cb-foot">
 							{full ? (
 								<span className="rn-stamp cb-seal">Chapter complete</span>
 							) : (
-								<span className="cb-seal cb-seal--empty">
-									{shown ? "Chapter seal" : "At the printer"}
-								</span>
+								<span className="cb-seal cb-seal--empty">Chapter seal</span>
 							)}
 							<p className="cb-owner">
 								{authenticated
@@ -345,20 +309,7 @@ export function CollectorBook({
 									</SetBlock>
 								))}
 							</>
-						) : (
-							<div className="cb-set cb-blank">
-								<div aria-hidden="true" className="cb-grid">
-									{Array.from({ length: BLANK_MOUNTS }).map((_, slot) => (
-										<span className="cb-mount is-blank" key={`blank-${slot}`}>
-											<span className="cb-mount__card" />
-										</span>
-									))}
-								</div>
-								<span className="rn-stamp cb-blank__stamp">
-									{waiting?.stamp ?? "Coming later in Season 0"}
-								</span>
-							</div>
-						)}
+						) : null}
 						<span aria-hidden="true" className="cb-folio">
 							{index + 1}
 						</span>

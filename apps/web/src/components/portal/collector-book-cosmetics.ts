@@ -14,7 +14,7 @@ import {
 	useMyCosmetics,
 } from "../cosmetics/use-cosmetics";
 import type { SoundId } from "../sound";
-import { CLASS_ORDER } from "./collector-book-helpers";
+import { CLASS_ORDER, printedChapters } from "./collector-book-helpers";
 import type {
 	BookChapter,
 	BookItem,
@@ -51,25 +51,6 @@ const COSMETIC_CHAPTERS: readonly CosmeticChapterSpec[] = [
 
 const COSMETIC_POINTS_NOTE =
 	"Cosmetic chapters do not add Collector points yet.";
-
-/** What the page of mounts says while a cosmetics chapter waits. */
-export const COSMETIC_WAIT: Record<
-	NonNullable<BookChapter["status"]>,
-	{ line: string; stamp: string }
-> = {
-	empty: {
-		line: "The Mann Co. Catalog has nothing on this shelf yet. Check back after the next restock.",
-		stamp: "Restocking",
-	},
-	error: {
-		line: "The Mann Co. Catalog did not open. Try again in a moment.",
-		stamp: "Catalog closed",
-	},
-	loading: {
-		line: "Opening the Mann Co. Catalog.",
-		stamp: "Opening the catalog",
-	},
-};
 
 interface CosmeticShelf {
 	id: string;
@@ -219,13 +200,14 @@ function cosmeticKindLine(item: CosmeticItem, kind: CosmeticChapterKind) {
 }
 
 /** A Hats, Paints or Unusuals chapter, printed from the Mann Co. Catalog and
- *  the merc's backpack. Cosmetics are worth no Collector points yet. */
+ *  the merc's backpack, or null while the Catalog has none of its items.
+ *  Cosmetics are worth no Collector points yet. */
 function cosmeticChapter(
 	spec: CosmeticChapterSpec,
 	catalog: Answer<readonly CosmeticItem[]>,
 	owned: ReadonlySet<string>,
 	notes: readonly string[]
-): BookChapter {
+): BookChapter | null {
 	const base = {
 		blurb: spec.blurb,
 		cosmetic: true,
@@ -233,15 +215,12 @@ function cosmeticChapter(
 		label: spec.label,
 		notes,
 	};
-	if (catalog.status === "loading" || catalog.status === "error") {
-		return { ...base, sets: [], status: catalog.status };
-	}
 	const items =
 		catalog.status === "ready"
 			? catalog.data.filter((item) => item.kind === spec.kind)
 			: [];
 	if (items.length === 0) {
-		return { ...base, sets: [], status: "empty" };
+		return null;
 	}
 	let number = 0;
 	const sets: BookSet[] = COSMETIC_SHELVES[spec.kind](items)
@@ -288,9 +267,9 @@ function cosmeticChapter(
 	return { ...base, sets };
 }
 
-/** The Book's chapters with the cosmetics chapters added. They read the
- *  catalog and the merc's backpack here, in the browser. Signed out, every
- *  cosmetic shows as missing. */
+/** The Book's chapters with the cosmetics chapters added, only those with
+ *  items (printedChapters). They read the catalog and the merc's backpack
+ *  here, in the browser. Signed out, every cosmetic shows as missing. */
 export function useBookChapters(
 	book: CollectorBookData,
 	authenticated: boolean
@@ -314,10 +293,10 @@ export function useBookChapters(
 	const cosmeticNotes = backpackNote
 		? [backpackNote, COSMETIC_POINTS_NOTE]
 		: [COSMETIC_POINTS_NOTE];
-	return [
+	return printedChapters([
 		...book.chapters,
 		...COSMETIC_CHAPTERS.map((spec) =>
 			cosmeticChapter(spec, catalog, owned, cosmeticNotes)
 		),
-	];
+	]);
 }
