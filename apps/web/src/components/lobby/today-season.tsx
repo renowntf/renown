@@ -22,6 +22,7 @@ export function TodaySeason() {
 				<span>{SEASON_UPDATE.season}</span>
 				<b>{SEASON_UPDATE.name}</b>
 			</h3>
+			<p className="lb-season__line">{SEASON_UPDATE.lead}</p>
 			<Link
 				className="rn-btn rn-btn--gold rn-btn--sm lb-season__go"
 				data-testid="today-season-link"
@@ -29,7 +30,6 @@ export function TodaySeason() {
 			>
 				{SEASON_UPDATE.cta}
 			</Link>
-			<p className="lb-season__line">{SEASON_UPDATE.lead}</p>
 		</section>
 	);
 }

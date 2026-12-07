@@ -54,17 +54,12 @@
 .lb-season {
 	position: relative;
 	display: grid;
-	grid-template-areas:
-		"title go"
-		"line line";
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 6px 10px;
-	align-items: center;
-	/* It clips its picture, and a clipping item of the scrolling list would
-	 * otherwise shrink to nothing when the list overflows. */
-	min-height: max-content;
-	padding: 12px 12px 11px 14px;
-	overflow: hidden;
+	gap: 6px;
+	justify-items: start;
+	padding: 12px 12px 12px 14px;
+	/* Clip, not hidden: a scroll container in the scrolling list would be
+	 * squeezed under its content when the list overflows. */
+	overflow: clip;
 	background: #1b1715;
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
@@ -91,7 +86,6 @@
 
 .lb-season h3 {
 	display: grid;
-	grid-area: title;
 	margin: 0;
 	font-family: var(--rn-display);
 	font-weight: 400;
@@ -117,11 +111,10 @@
 }
 
 .lb-season__go {
-	grid-area: go;
+	margin-top: 2px;
 }
 
 .lb-season__line {
-	grid-area: line;
 	margin: 0;
 	font-size: 13px;
 	line-height: 1.35;
