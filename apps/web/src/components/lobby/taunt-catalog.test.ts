@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { storeSections } from "../portal/store-nav";
+import { shownTauntSlots } from "./taunt-bar-slots";
 import {
 	catalogHasTaunts,
 	type TauntSource,
@@ -48,5 +49,21 @@ describe("taunts follow the Catalog", () => {
 		expect(states.every((state) => state === "owned" || state === "sale")).toBe(
 			true
 		);
+	});
+});
+
+describe("the taunt bar without a shop", () => {
+	const wave = { id: "class", name: "Class taunt" } as never;
+	const slots = [wave, null, null, null, null, null, null, null];
+
+	test("lists only filled slots, each keeping its number", () => {
+		expect(shownTauntSlots(slots, false)).toEqual([{ slot: 0, taunt: wave }]);
+		expect(shownTauntSlots([null, wave], false)).toEqual([
+			{ slot: 1, taunt: wave },
+		]);
+	});
+
+	test("with a shop, every slot shows so an empty one can be filled", () => {
+		expect(shownTauntSlots(slots, true)).toHaveLength(8);
 	});
 });

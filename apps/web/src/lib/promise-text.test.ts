@@ -34,6 +34,7 @@ const REMOVED: readonly { item: string; text: RegExp }[] = [
 	{ item: "R-23", text: /Enlist for (Renown )?Season 0/ },
 	{ item: "R-23", text: /Sign up for Season 0/ },
 	{ item: "R-23", text: /fifty level/i },
+	{ item: "R-23 admin", text: /Season 0 (configuration|is seeded)/ },
 	{ item: "R-04", text: /Opens later in Season/i },
 	{ item: "R-04", text: /The counter is still being built/ },
 	{ item: "R-05", text: /Birthdays are not open yet/i },

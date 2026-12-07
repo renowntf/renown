@@ -4,7 +4,8 @@
 // of eight slots, a number picks one, and your merc plays it where it stands.
 // The button says the same for a mouse and for a phone. While the bar is
 // open it owns the number keys, so they pick a taunt, not a screen. An empty
-// slot, and the button under the bar, open the taunt shop (taunt-shop.tsx).
+// slot, and the button under the bar, open the taunt shop (taunt-shop.tsx);
+// with no shop (the Catalog lists no taunt) empty slots are not listed.
 //
 // A taunt of one class shows only while your merc is that class: on any
 // other its slot reads empty, and it keeps its place for when you switch.
@@ -14,7 +15,11 @@ import { useEffect, useState } from "react";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { playSound } from "../sound";
 import { playLineupTaunt } from "../squad/lineup-taunt";
-import { lobbyTauntSlots, tauntSlotOfKey } from "./taunt-bar-slots";
+import {
+	lobbyTauntSlots,
+	shownTauntSlots,
+	tauntSlotOfKey,
+} from "./taunt-bar-slots";
 import type { LobbyTaunt } from "./taunts";
 import { useTauntBar } from "./use-taunt-bar";
 
@@ -48,7 +53,7 @@ export function TauntBar({
 	/** Your merc's key in the squad lineup. */
 	mercKey: string;
 	/** Opens the taunt shop, where the empty slots are filled. Without it
-	 * (the end screen) an empty slot is just empty. */
+	 * (no Catalog taunts, or the end screen) empty slots are not listed. */
 	onOpenShop?: () => void;
 }) {
 	const [open, setOpen] = useState(false);
@@ -127,23 +132,28 @@ export function TauntBar({
 			{open ? (
 				<div aria-label="Taunts" className="lb-taunts" role="menu">
 					<ol>
-						{slots.map((taunt, slot) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: slots are places, not items
-							<li key={slot}>
-								<button
-									className={taunt ? "" : "is-empty"}
-									disabled={!(taunt || onOpenShop)}
-									onClick={() => (taunt ? play(taunt) : openShop())}
-									role="menuitem"
-									type="button"
-								>
-									<kbd className="rn-key">{slot + 1}</kbd>
-									<b>
-										{taunt ? taunt.name : onOpenShop ? "Add a taunt" : "Empty"}
-									</b>
-								</button>
-							</li>
-						))}
+						{shownTauntSlots(slots, Boolean(onOpenShop)).map(
+							({ slot, taunt }) => (
+								<li key={slot}>
+									<button
+										className={taunt ? "" : "is-empty"}
+										disabled={!(taunt || onOpenShop)}
+										onClick={() => (taunt ? play(taunt) : openShop())}
+										role="menuitem"
+										type="button"
+									>
+										<kbd className="rn-key">{slot + 1}</kbd>
+										<b>
+											{taunt
+												? taunt.name
+												: onOpenShop
+													? "Add a taunt"
+													: "Empty"}
+										</b>
+									</button>
+								</li>
+							)
+						)}
 					</ol>
 					{onOpenShop ? (
 						<button
