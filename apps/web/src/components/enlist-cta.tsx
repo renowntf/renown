@@ -59,8 +59,7 @@ export function JoinSteps() {
 				a recruit number to prove it.
 			</li>
 			<li>
-				<b>Say where you play,</b> so the first servers go up near the most
-				mercs.
+				<b>Say where you play</b> on the Enlist page.
 			</li>
 			<li>
 				<b>{SERVERS_CLOSED}.</b> Leave an email if you want to be told when they

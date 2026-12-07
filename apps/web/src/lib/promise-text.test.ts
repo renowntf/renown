@@ -17,7 +17,7 @@ const REMOVED: readonly { item: string; text: RegExp }[] = [
 	{ item: "R-09", text: /servers are not up yet/i },
 	{ item: "R-09", text: /before day one/i },
 	{ item: "R-09", text: /Play the day the servers open/ },
-	{ item: "R-09 Enlist", text: /The first servers go up where/ },
+	{ item: "R-09 Enlist", text: /first servers go up/ },
 	{ item: "R-07 Enlist", text: /This account has no Steam yet/ },
 	{ item: "AOT host", text: /Bring the tour home/ },
 	{ item: "AOT host", text: /Can I host it myself/ },
