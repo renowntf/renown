@@ -46,7 +46,7 @@ describe("the pass sheet on a phone", () => {
 			join(import.meta.dir, "../styles/season-pass/phone.css"),
 			"utf8"
 		);
-		const sheet = css.match(/^\t\.bp \{([^}]*)\}/m)?.[1] ?? "";
+		const sheet = css.match(SHEET_RULE)?.[1] ?? "";
 		expect(sheet).toContain("grid-auto-rows: max-content;");
 	});
 });
