@@ -1,0 +1,80 @@
+// The service worker's stores (app/sw.js/route.ts loads this file first).
+// Each build has its own stores, named with its id, so a new deploy's worker
+// starts clean and drops every store of an older one when it takes over.
+
+/* exported BUILD, MEDIA, PAGES, STATIC, dropOldStores, filesOf, storeAll, trim */
+
+/** This build's id, set by /sw.js before it loads this file. */
+const BUILD = self.RENOWN_BUILD;
+const PREFIX = `renown-${BUILD}-`;
+const PAGES = `${PREFIX}pages`;
+const STATIC = `${PREFIX}static`;
+const MEDIA = `${PREFIX}media`;
+
+/** Stored entries above these counts are dropped, oldest first. */
+const LIMITS = { [MEDIA]: 500, [PAGES]: 40, [STATIC]: 600 };
+
+/** What a browser sends for a picture, so a resized one is stored as WebP. */
+const PICTURE_ACCEPT =
+	"image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8";
+
+async function trim(cacheName) {
+	const cache = await caches.open(cacheName);
+	const keys = await cache.keys();
+	const extra = keys.length - (LIMITS[cacheName] ?? Number.POSITIVE_INFINITY);
+	for (const request of keys.slice(0, Math.max(0, extra))) {
+		await cache.delete(request);
+	}
+}
+
+/**
+ * Deletes the stores of every other build: those of an older deploy, and
+ * the "renown-v1-*" stores of the first worker, which never changed name.
+ */
+async function dropOldStores() {
+	const names = await caches.keys();
+	await Promise.all(
+		names
+			.filter((name) => name.startsWith("renown-") && !name.startsWith(PREFIX))
+			.map((name) => caches.delete(name))
+	);
+}
+
+/** The files a page names in its HTML that match `pattern`. */
+function filesOf(html, pattern) {
+	const found = new Set();
+	for (const match of html.matchAll(pattern)) {
+		found.add(match[0].replaceAll("&amp;", "&"));
+	}
+	return [...found];
+}
+
+/**
+ * Stores the files that are not stored yet. One that fails is skipped.
+ * Answers whether every file is stored now.
+ */
+async function storeAll(cache, files) {
+	const stored = await Promise.all(
+		files.map(async (file) => {
+			try {
+				if (await cache.match(file, { ignoreVary: true })) {
+					return true;
+				}
+				const response = await fetch(file, {
+					cache: "no-cache",
+					headers: file.startsWith("/_next/image")
+						? { Accept: PICTURE_ACCEPT }
+						: undefined,
+				});
+				if (response.ok && response.type === "basic") {
+					await cache.put(file, response);
+					return true;
+				}
+			} catch {
+				// Stored on a later visit instead.
+			}
+			return false;
+		})
+	);
+	return stored.every(Boolean);
+}
