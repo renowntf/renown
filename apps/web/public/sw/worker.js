@@ -2,8 +2,9 @@
 // stores.js, routes.js and answers.js). It keeps the site usable without a
 // network and never keeps a visitor on an older deploy:
 //
-// - Each build has its own stores. A new deploy's worker takes over at once
-//   (skipWaiting, clients.claim) and deletes the stores of every older one.
+// - Each build has its own stores (stores.js). A new deploy's worker takes
+//   over at once (skipWaiting, clients.claim) and deletes every other store,
+//   then each open page loads again once (src/lib/build-watch.ts).
 // - Pages and art are asked from the network first, built code and art
 //   whose URL names the build come from the stores (routes.js).
 // - After one visit every screen of the portal and its small art are stored,
@@ -12,7 +13,7 @@
 // The kill switch (off.js, infra/dokploy/README.md "Caching") replaces this
 // worker with one that removes itself.
 
-/* global BUILD, LEGACY_PREFIX, MEDIA, PAGES, STATIC, dropOldStores, filesOf, freshFirst, isBuilt, isMedia, isPrivate, page, routeOf, storeAll, storedFirst, trim */
+/* global MEDIA, PAGES, STATIC, dropOldStores, filesOf, freshFirst, isBuilt, isMedia, isPrivate, page, routeOf, storeAll, storedFirst, trim */
 
 /** The screens of the portal, stored after the first visit so each opens offline. */
 const SHELL = [
@@ -197,21 +198,10 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-	event.waitUntil(
-		(async () => {
-			const dropped = await dropOldStores();
-			await self.clients.claim();
-			// The first worker answered art from its stores before the network,
-			// so a page it served may show last deploy's pictures. The page
-			// reloads once, quietly (src/components/fresh-build.tsx).
-			if (dropped.some((name) => name.startsWith(LEGACY_PREFIX))) {
-				const pages = await self.clients.matchAll({ type: "window" });
-				for (const client of pages) {
-					client.postMessage({ build: BUILD, type: "replaced-legacy" });
-				}
-			}
-		})()
-	);
+	// Every other build's stores go, then this worker takes over the open
+	// pages. A page an older worker controlled loads again once, quietly
+	// (controllerchange, src/lib/build-watch.ts).
+	event.waitUntil(dropOldStores().then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", (event) => {

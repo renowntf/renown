@@ -45,7 +45,8 @@ import { NoImageDrag } from "@/components/no-image-drag";
 import { ServiceWorker } from "@/components/service-worker";
 import { FreshBuild } from "@/components/fresh-build";
 import { SiteJsonLd } from "@/components/json-ld";
-import { versioned } from "@/lib/build-id";
+import { BUILD_ID, versioned } from "@/lib/build-id";
+import { staleCodeGuardScript } from "@/lib/stale-code-guard";
 import {
 	SITE_DESCRIPTION,
 	SITE_KEYWORDS,
@@ -88,6 +89,9 @@ export const metadata: Metadata = {
 	},
 	keywords: SITE_KEYWORDS,
 	metadataBase: new URL(SITE_URL),
+	// The build of this page, the one /version.json answers when it is the
+	// deployed one (src/lib/build-id.ts).
+	other: { "renown-build": BUILD_ID },
 	openGraph: {
 		description: SITE_DESCRIPTION,
 		locale: "en_US",
@@ -133,6 +137,12 @@ export default function RootLayout({
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
+				{/* First in the page: code of a build that is gone loads the page
+				    again once (src/lib/stale-code-guard.ts). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, the build id escaped
+					dangerouslySetInnerHTML={{ __html: staleCodeGuardScript(BUILD_ID) }}
+				/>
 				{process.env.NODE_ENV === "production" && (
 					<Script
 						data-domain="renown.tf"

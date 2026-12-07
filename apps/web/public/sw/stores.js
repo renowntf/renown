@@ -1,8 +1,9 @@
 // The service worker's stores (/sw.js loads this file first).
-// Each build has its own stores, named with its id, so a new deploy's worker
-// starts clean and drops every store of an older one when it takes over.
+// Each build has its own stores, named "renown-<build>-<kind>", so a new
+// deploy's worker starts clean and drops every store of an older one when it
+// takes over.
 
-/* exported BUILD, LEGACY_PREFIX, MEDIA, PAGES, STATIC, dropOldStores, filesOf, storeAll, trim */
+/* exported MEDIA, PAGES, STATIC, dropOldStores, filesOf, storeAll, trim */
 
 /** This build's id, set by /sw.js before it loads this file. */
 const BUILD = self.RENOWN_BUILD;
@@ -27,17 +28,13 @@ async function trim(cacheName) {
 	}
 }
 
-/** The stores of the first worker, which never changed their name. */
-const LEGACY_PREFIX = "renown-v1-";
-
 /**
- * Deletes the stores of every other build: those of an older deploy, and
- * the "renown-v1-*" stores of the first worker. Answers the names deleted.
+ * Deletes every store that is not this build's: those of an older deploy,
+ * and the "renown-v1-*" stores of the first worker, which kept its stores
+ * from one deploy to the next. Answers the names deleted.
  */
 async function dropOldStores() {
-	const old = (await caches.keys()).filter(
-		(name) => name.startsWith("renown-") && !name.startsWith(PREFIX)
-	);
+	const old = (await caches.keys()).filter((name) => !name.startsWith(PREFIX));
 	await Promise.all(old.map((name) => caches.delete(name)));
 	return old;
 }

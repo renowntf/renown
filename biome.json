@@ -74,18 +74,12 @@
       "tailwindDirectives": true
     }
   },
-  "extends": [
-    "ultracite/biome/core",
-    "ultracite/biome/react",
-    "ultracite/biome/next"
-  ],
+  "extends": ["ultracite/biome/core", "ultracite/biome/react", "ultracite/biome/next"],
   "overrides": [
     {
       "includes": ["apps/web/public/sw/**"],
       "javascript": {
         "globals": [
-          "BUILD",
-          "LEGACY_PREFIX",
           "MEDIA",
           "PAGES",
           "STATIC",

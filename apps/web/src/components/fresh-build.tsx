@@ -4,33 +4,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { BUILD_ID } from "@/lib/build-id";
-import {
-	claimReload,
-	deployedBuild,
-	isBuiltCodeUrl,
-	isEditable,
-	isStaleCodeError,
-	type ReloadReason,
-	shouldReloadNow,
-} from "@/lib/fresh-build";
+import { type BuildWatch, watchBuild } from "@/lib/build-watch";
+import { isEditable } from "@/lib/fresh-build";
+import { type Field, trackUnsavedInput } from "@/lib/unsaved-input";
 
-// Keeps an open page on the deployed build (rules in lib/fresh-build.ts):
-//
-// - It asks /version.json which build is deployed when the tab is shown
-//   again, when the window gets focus, every few minutes and once at the
-//   start. A different build waits for a safe moment, then the page loads
-//   again, once per build: the player sees nothing until then.
-// - A chunk of code that is gone from the site (the page is older than the
-//   deploy) loads the page again at once, once per build.
-// - The service worker that replaced the first one, which kept art of an
-//   older deploy, asks for one more load (public/sw/worker.js).
+// Keeps an open page on the deployed build: connects the build check
+// (lib/build-watch.ts) to the page's focus, tab, input, screen changes and
+// service worker. Code of a build that is gone is the stale-code guard's
+// (lib/stale-code-guard.ts, an inline script in app/layout.tsx).
 //
 // Off in development, where the dev server reloads by itself.
-
-/** How often an open tab asks which build is deployed. */
-const CHECK_EVERY_MS = 5 * 60_000;
-/** A page this young may load again at once: the player has barely started. */
-const JUST_LOADED_MS = 20_000;
 
 /** Screens that are in the queue or have a match on the way, by count. */
 let holds = 0;
@@ -51,120 +34,102 @@ export function useQuietReloadHold(held: boolean): void {
 	}, [held]);
 }
 
-/** Loads the page again unless it already did for this reason and build. */
-function reloadOnce(reason: ReloadReason): void {
-	if (claimReload(window.sessionStorage, reason)) {
-		window.location.reload();
-	}
-}
+/** What the player does that means the tab is in use. */
+const INPUT_EVENTS = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
 
-/** Whether a waiting reload may happen now (lib/fresh-build.ts). */
-function safeNow(navigated: boolean, loadedAt: number): boolean {
-	return shouldReloadNow({
-		editing: isEditable(document.activeElement as HTMLElement | null),
-		held: holds > 0,
-		hidden:
-			document.visibilityState === "hidden" ||
-			Date.now() - loadedAt < JUST_LOADED_MS,
-		navigated,
-	});
-}
-
-/** The file of a script or style element that failed to load, or null. */
-function fileOf(target: EventTarget | null): string | null {
-	if (target instanceof HTMLScriptElement) {
-		return target.src;
-	}
-	if (target instanceof HTMLLinkElement) {
-		return target.href;
-	}
-	return null;
+/** The form field an event came from, or null. */
+function fieldOf(target: EventTarget | null): (Element & Field) | null {
+	return target instanceof Element && isEditable(target as HTMLElement)
+		? (target as Element & Field)
+		: null;
 }
 
 export function FreshBuild() {
 	const pathname = usePathname();
-	/** The reload that waits for a safe moment, if any. */
-	const waiting = useRef<ReloadReason | null>(null);
-	const loadedAt = useRef(0);
+	const watch = useRef<BuildWatch | null>(null);
 	const lastPath = useRef(pathname);
-	/** Tries the waiting reload after a route change (set while mounted). */
-	const tryWaitingOnRoute = useRef<(() => void) | null>(null);
 
 	useEffect(() => {
 		if (process.env.NODE_ENV !== "production") {
 			return;
 		}
-		loadedAt.current = Date.now();
-		const tryWaiting = (navigated: boolean) => {
-			if (waiting.current && safeNow(navigated, loadedAt.current)) {
-				reloadOnce(waiting.current);
-			}
-		};
-		const wait = (reason: ReloadReason) => {
-			waiting.current = reason;
-			tryWaiting(false);
-		};
-		const check = () => {
-			fetch("/version.json", { cache: "no-store" })
-				.then((response) => (response.ok ? response.json() : null))
-				.then((answer: unknown) => {
-					const build = deployedBuild(answer);
-					if (build && build !== BUILD_ID) {
-						wait({ build, kind: "deploy" });
-					}
-				})
-				.catch(() => undefined);
-		};
-		const onStaleCode = () =>
-			reloadOnce({ build: BUILD_ID, kind: "stale-code" });
-		const onError = (event: ErrorEvent | Event) => {
-			const failedFile = fileOf(event.target);
-			if (
-				(failedFile && isBuiltCodeUrl(failedFile, window.location.origin)) ||
-				(event instanceof ErrorEvent &&
-					(isStaleCodeError(event.error) || isStaleCodeError(event.message)))
-			) {
-				onStaleCode();
-			}
-		};
-		const onRejection = (event: PromiseRejectionEvent) => {
-			if (isStaleCodeError(event.reason)) {
-				onStaleCode();
-			}
+		const worker =
+			"serviceWorker" in navigator ? navigator.serviceWorker : null;
+		const fields = trackUnsavedInput();
+		const watching = watchBuild(
+			{
+				build: BUILD_ID,
+				deployed: () =>
+					fetch("/version.json", { cache: "no-store" }).then((response) =>
+						response.ok ? response.json() : null
+					),
+				editing: () => isEditable(document.activeElement as HTMLElement | null),
+				held: () => holds > 0,
+				hidden: () => document.visibilityState === "hidden",
+				marks: window.sessionStorage,
+				now: () => Date.now(),
+				reload: () => window.location.reload(),
+				unsaved: () => fields.unsaved(),
+			},
+			Boolean(worker?.controller)
+		);
+		watch.current = watching;
+
+		const onInput = () => watching.input();
+		const onFocus = () => {
+			watching.check();
 		};
 		const onVisibility = () => {
 			if (document.visibilityState === "visible") {
-				check();
+				watching.check();
 			} else {
-				tryWaiting(false);
+				watching.hidden();
 			}
 		};
-		const onWorker = (event: MessageEvent) => {
-			const data = event.data as { build?: unknown; type?: unknown } | null;
-			if (data?.type === "replaced-legacy" && typeof data.build === "string") {
-				wait({ build: data.build, kind: "old-worker" });
+		const onFieldFocus = (event: FocusEvent) => {
+			const field = fieldOf(event.target);
+			if (field) {
+				fields.focus(field);
 			}
 		};
-		// Capture: a script or style that fails to load does not bubble.
-		window.addEventListener("error", onError, true);
-		window.addEventListener("unhandledrejection", onRejection);
-		window.addEventListener("focus", check);
+		const onFieldInput = (event: Event) => {
+			const field = fieldOf(event.target);
+			if (field) {
+				fields.input(field);
+			}
+		};
+		const onSubmit = (event: SubmitEvent) => {
+			if (event.target instanceof HTMLFormElement) {
+				fields.sent(
+					[...event.target.elements].filter(
+						(element): element is Element & Field => fieldOf(element) !== null
+					)
+				);
+			}
+		};
+		const onWorker = () => watching.workerChanged();
+
+		for (const type of INPUT_EVENTS) {
+			window.addEventListener(type, onInput, { capture: true, passive: true });
+		}
+		window.addEventListener("focus", onFocus);
 		document.addEventListener("visibilitychange", onVisibility);
-		const worker =
-			"serviceWorker" in navigator ? navigator.serviceWorker : null;
-		worker?.addEventListener("message", onWorker);
-		worker?.startMessages();
-		const timer = window.setInterval(check, CHECK_EVERY_MS);
-		check();
-		tryWaitingOnRoute.current = () => tryWaiting(true);
+		document.addEventListener("focusin", onFieldFocus, true);
+		document.addEventListener("input", onFieldInput, true);
+		document.addEventListener("submit", onSubmit, true);
+		worker?.addEventListener("controllerchange", onWorker);
 		return () => {
-			window.removeEventListener("error", onError, true);
-			window.removeEventListener("unhandledrejection", onRejection);
-			window.removeEventListener("focus", check);
+			for (const type of INPUT_EVENTS) {
+				window.removeEventListener(type, onInput, { capture: true });
+			}
+			window.removeEventListener("focus", onFocus);
 			document.removeEventListener("visibilitychange", onVisibility);
-			worker?.removeEventListener("message", onWorker);
-			window.clearInterval(timer);
-			tryWaitingOnRoute.current = null;
+			document.removeEventListener("focusin", onFieldFocus, true);
+			document.removeEventListener("input", onFieldInput, true);
+			document.removeEventListener("submit", onSubmit, true);
+			worker?.removeEventListener("controllerchange", onWorker);
+			watching.stop();
+			watch.current = null;
 		};
 	}, []);
 
@@ -174,7 +139,7 @@ export function FreshBuild() {
 			return;
 		}
 		lastPath.current = pathname;
-		tryWaitingOnRoute.current?.();
+		watch.current?.navigated();
 	}, [pathname]);
 
 	return null;

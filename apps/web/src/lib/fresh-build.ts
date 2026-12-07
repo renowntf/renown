@@ -1,26 +1,22 @@
 // The rules that keep an open page on the deployed build, with no browser
-// or React in them so they are tested on their own
-// (components/fresh-build.tsx runs them).
+// or React in them so they are tested on their own. The build check
+// (lib/build-watch.ts) and the stale-code guard (lib/stale-code-guard.ts)
+// run them.
 //
-// - A deploy: the page loads again, quietly and once per new build, at a
-//   safe moment (shouldReloadNow).
-// - Code of an older build that is gone from the site (a stale chunk): the
-//   page loads again once, at once, since it is broken anyway.
+// claimReload, isStaleCodeError and isBuiltCodeUrl use nothing outside
+// their own body: the stale-code guard sends their text to the page as an
+// inline script, which runs before any of the site's code.
 
 /** The part of sessionStorage the guards use. */
 export type ReloadMarks = Pick<Storage, "getItem" | "setItem">;
 
-const MARK_PREFIX = "renown-reload:";
-
-/** Why the page loads again, and for which build. */
-export type ReloadReason =
-	| { build: string; kind: "deploy" }
-	| { build: string; kind: "stale-code" }
-	| { build: string; kind: "old-worker" };
-
-/** The sessionStorage key of a reload: one per reason and build. */
-export function reloadKey(reason: ReloadReason): string {
-	return `${MARK_PREFIX}${reason.kind}:${reason.build}`;
+/**
+ * Why the page loads again, and for which build: "deploy" names the new
+ * build /version.json answered, the others the page's own build.
+ */
+export interface ReloadReason {
+	build: string;
+	kind: "deploy" | "new-worker" | "stale-code";
 }
 
 /**
@@ -28,9 +24,10 @@ export function reloadKey(reason: ReloadReason): string {
  * done before in this tab: a page that loads again for the same reason and
  * build stops there, so a broken file or a wrong answer never loops. Storage
  * that cannot be written (private mode on some browsers) answers false too.
+ * The key is "renown-reload:<kind>:<build>".
  */
 export function claimReload(marks: ReloadMarks, reason: ReloadReason): boolean {
-	const key = reloadKey(reason);
+	const key = `renown-reload:${reason.kind}:${reason.build}`;
 	try {
 		if (marks.getItem(key) !== null) {
 			return false;
@@ -42,14 +39,16 @@ export function claimReload(marks: ReloadMarks, reason: ReloadReason): boolean {
 	}
 }
 
-/** What browsers and Next say when a chunk of code could not be loaded. */
-const STALE_CODE =
-	/ChunkLoadError|Loading (?:CSS )?chunk [\w./-]+ failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i;
-
-/** Whether an error (or a rejection's reason) is code of a build that is gone. */
+/**
+ * Whether an error (or a rejection's reason, or an error's message) is code
+ * of a build that is gone: what Next, webpack and the browsers say when a
+ * chunk of code or styles could not be loaded.
+ */
 export function isStaleCodeError(error: unknown): boolean {
+	const staleCode =
+		/ChunkLoadError|Loading (?:CSS )?chunk [\w./-]+ failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i;
 	if (typeof error === "string") {
-		return STALE_CODE.test(error);
+		return staleCode.test(error);
 	}
 	if (typeof error !== "object" || error === null) {
 		return false;
@@ -57,7 +56,7 @@ export function isStaleCodeError(error: unknown): boolean {
 	const { message, name } = error as { message?: unknown; name?: unknown };
 	return (
 		name === "ChunkLoadError" ||
-		(typeof message === "string" && STALE_CODE.test(message))
+		(typeof message === "string" && staleCode.test(message))
 	);
 }
 
@@ -92,21 +91,26 @@ export interface PageMoment {
 	held: boolean;
 	/** The tab is not shown (another tab, a minimised window). */
 	hidden: boolean;
+	/** No input for a while, or the page has only just loaded. */
+	idle: boolean;
 	/** The player has just moved to another screen of the site. */
 	navigated: boolean;
+	/** A form field holds typing that was not sent. */
+	unsaved: boolean;
 }
 
 /**
- * The rule for a waiting reload: never while the player types, is in the
- * queue or has a match on the way; otherwise when the tab is not shown, or
- * when the player moves to another screen (which loads that screen in full
- * instead of in place). Nothing is shown while it waits.
+ * The rule for a waiting reload: never while the player types, has typing
+ * that was not sent, is in the queue or has a match on the way; otherwise
+ * when the tab is idle or not shown, or when the player moves to another
+ * screen (which then loads in full instead of in place). Nothing is shown
+ * while it waits.
  */
 export function shouldReloadNow(moment: PageMoment): boolean {
-	if (moment.editing || moment.held) {
+	if (moment.editing || moment.unsaved || moment.held) {
 		return false;
 	}
-	return moment.hidden || moment.navigated;
+	return moment.hidden || moment.idle || moment.navigated;
 }
 
 /** Elements that take typing: the keyboard is in use while one has focus. */
