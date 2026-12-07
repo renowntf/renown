@@ -13,7 +13,7 @@ const logged = evlogMiddleware();
  */
 export function proxy(
 	request: NextRequest
-): Promise<NextResponse> | NextResponse {
+): ReturnType<typeof logged> | NextResponse {
 	if (request.nextUrl.pathname.startsWith("/api/")) {
 		return logged(request);
 	}
