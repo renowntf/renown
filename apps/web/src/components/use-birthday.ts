@@ -115,15 +115,42 @@ async function send(
 	}
 }
 
+/**
+ * Where the Gifts page stands: signed out, asking, the status is here, the
+ * account has no Steam, or the API did not answer. Nothing is "not open".
+ */
+export type BirthdayPhase = "failed" | "guest" | "loading" | "ready" | "steam";
+
+export function birthdayPhase(state: {
+	authenticated: boolean;
+	failed: boolean;
+	status: BirthdayStatus | null;
+	steam: SteamFeature | null;
+}): BirthdayPhase {
+	if (!state.authenticated) {
+		return "guest";
+	}
+	if (state.steam) {
+		return "steam";
+	}
+	if (state.status) {
+		return "ready";
+	}
+	return state.failed ? "failed" : "loading";
+}
+
 export interface BirthdayState {
 	busy: boolean;
 	/** Sends a friend a slice of cake. */
 	giveSlice: (steamId: string) => Promise<boolean>;
 	/** Opens this year's crate. */
 	open: () => Promise<boolean>;
+	phase: BirthdayPhase;
+	/** Asks for the status again after a failed answer. */
+	retry: () => void;
 	/** Sets the birthday and whether the date shows on the profile. */
 	save: (birthday: Birthday, show: boolean) => Promise<boolean>;
-	/** Null: signed out, loading, or no birthdays on this API yet. */
+	/** Null: signed out, loading, no Steam, or the API did not answer. */
 	status: BirthdayStatus | null;
 	/** Set when the account has no Steam: birthdays live on the Steam account. */
 	steam: SteamFeature | null;
@@ -133,8 +160,13 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 	const [status, setStatus] = useState<BirthdayStatus | null>(null);
 	const [steam, setSteam] = useState<SteamFeature | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [failed, setFailed] = useState(false);
+	const [asked, setAsked] = useState(0);
+	const retry = useCallback(() => setAsked((value) => value + 1), []);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: asked asks again
 	useEffect(() => {
+		setFailed(false);
 		if (!authenticated) {
 			setStatus(null);
 			setSteam(null);
@@ -147,16 +179,21 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 			signal: controller.signal,
 		})
 			.then(async (response) => {
-				setSteam(await steamRequiredIn(response));
-				setStatus(
-					parseBirthdayStatus(response.ok ? await response.json() : null)
+				const steamNeeded = await steamRequiredIn(response);
+				const next = parseBirthdayStatus(
+					response.ok ? await response.json() : null
 				);
+				setSteam(steamNeeded);
+				setStatus(next);
+				setFailed(!(steamNeeded || next));
 			})
-			.catch(() => {
-				// No birthdays on this API: the page says so.
+			.catch((error: unknown) => {
+				if (!(error instanceof Error && error.name === "AbortError")) {
+					setFailed(true);
+				}
 			});
 		return () => controller.abort();
-	}, [authenticated]);
+	}, [authenticated, asked]);
 
 	const run = useCallback(
 		async (call: () => Promise<BirthdayStatus | null>) => {
@@ -176,6 +213,8 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 		giveSlice: (steamId) =>
 			run(() => send(`${PATH}/cake`, "POST", { steamId })),
 		open: () => run(() => send(`${PATH}/open`, "POST")),
+		phase: birthdayPhase({ authenticated, failed, status, steam }),
+		retry,
 		save: (birthday, show) =>
 			run(() => send(PATH, "PUT", { ...birthday, show })),
 		status,

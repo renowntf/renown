@@ -24,6 +24,7 @@ const REMOVED: readonly { item: string; text: RegExp }[] = [
 	{ item: "R-23", text: /fifty level/i },
 	{ item: "R-04", text: /Opens later in Season/i },
 	{ item: "R-04", text: /The counter is still being built/ },
+	{ item: "R-05", text: /Birthdays are not open yet/i },
 	{ item: "R-03", text: /Not in the Catalog yet/ },
 	{ item: "R-03", text: /Coming to the Mann Co\. Catalog\. You can try it on/ },
 	{ item: "R-03", text: /<span>Soon<\/span>/ },
