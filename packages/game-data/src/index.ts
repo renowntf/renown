@@ -40,6 +40,7 @@ export * from "./competitive-rating";
 export * from "./competitive-runs";
 export * from "./contract-normalize";
 export * from "./contract-points";
+export * from "./contract-progress";
 export * from "./contract-rotation";
 export * from "./contract-rotation-board";
 export * from "./contract-rotation-pools";

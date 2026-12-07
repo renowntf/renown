@@ -1,0 +1,179 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import {
+	type AdminContractDefinition,
+	DEFAULT_ADMIN_CONFIG,
+} from "@renown/game-data";
+
+import {
+	database,
+	defaultPayload,
+	makePayload,
+	postJson,
+	request,
+	resetRouteInvariants,
+	setSession,
+	syncToken,
+	useRenownRoutes,
+} from "./renown-routes-harness";
+
+// Contract progress on GET /api/renown/portal and GET /api/renown/bootstrap is
+// the caller's own and nothing else: a visitor and a new account see 0 on
+// every contract, even when the stored Admin config carries progress numbers.
+
+useRenownRoutes();
+
+interface Contract {
+	id: string;
+	progress: number;
+}
+interface Rotation {
+	contract: Contract;
+}
+interface Week {
+	mission: Contract;
+	rift: Contract;
+}
+interface ContractSnapshot {
+	dailyExpeditions: Rotation[];
+	dailyMission: Rotation;
+	mapContracts: Contract[];
+	masteryContracts: Contract[];
+	missionContracts: Contract[];
+	seasonContracts: Contract[];
+	today: Rotation;
+	week: Week;
+	weeklyMissions: Week[];
+}
+
+/** Every contract of every list a portal snapshot serves. */
+function everyContract(snapshot: ContractSnapshot): Contract[] {
+	return [
+		...snapshot.mapContracts,
+		...snapshot.masteryContracts,
+		...snapshot.missionContracts,
+		...snapshot.seasonContracts,
+		...[
+			snapshot.dailyMission,
+			snapshot.today,
+			...snapshot.dailyExpeditions,
+		].map((rotation) => rotation.contract),
+		...[snapshot.week, ...snapshot.weeklyMissions].flatMap((rotation) => [
+			rotation.mission,
+			rotation.rift,
+		]),
+	];
+}
+
+function counted(snapshot: ContractSnapshot): Contract[] {
+	return everyContract(snapshot).filter((contract) => contract.progress !== 0);
+}
+
+/** A stored config whose every contract carries a progress number. */
+function withStoredProgress(
+	contracts: readonly AdminContractDefinition[]
+): AdminContractDefinition[] {
+	return contracts.map((contract) => ({ ...contract, progress: 105 }));
+}
+
+async function portal(): Promise<{
+	cacheControl: string | null;
+	snapshot: ContractSnapshot;
+	vary: string | null;
+}> {
+	const response = await request("/api/renown/portal");
+	expect(response.status).toBe(200);
+	return {
+		cacheControl: response.headers.get("cache-control"),
+		snapshot: (await response.json()) as ContractSnapshot,
+		vary: response.headers.get("vary"),
+	};
+}
+
+async function bootstrap(): Promise<ContractSnapshot> {
+	const response = await request("/api/renown/bootstrap");
+	expect(response.status).toBe(200);
+	return ((await response.json()) as { snapshot: ContractSnapshot }).snapshot;
+}
+
+describe("Contract progress on the portal", () => {
+	beforeEach(() => {
+		resetRouteInvariants();
+		database.seed("renown_game_config", [
+			{
+				...DEFAULT_ADMIN_CONFIG,
+				_id: "current",
+				contracts: withStoredProgress(DEFAULT_ADMIN_CONFIG.contracts),
+				masteryContracts: withStoredProgress(
+					DEFAULT_ADMIN_CONFIG.masteryContracts
+				),
+				seasonContracts: withStoredProgress(
+					DEFAULT_ADMIN_CONFIG.seasonContracts
+				),
+			},
+		]);
+	});
+
+	test("signed out, every contract on the portal and the bootstrap is at 0", async () => {
+		const answer = await portal();
+		expect(everyContract(answer.snapshot).length).toBeGreaterThan(0);
+		expect(
+			answer.snapshot.seasonContracts.map((contract) => contract.id)
+		).toContain("season-kill-feed");
+		expect(counted(answer.snapshot)).toEqual([]);
+		expect(answer.cacheControl).toContain("public");
+
+		const shared = await bootstrap();
+		expect(everyContract(shared).length).toBeGreaterThan(0);
+		expect(counted(shared)).toEqual([]);
+	});
+
+	test("a fresh account sees 0 on every contract", async () => {
+		database.seed("account", [
+			{
+				accountId: defaultPayload.steamId,
+				providerId: "steam",
+				userId: "merc-new",
+			},
+		]);
+		setSession({ user: { id: "merc-new", name: "New merc" } });
+
+		const answer = await portal();
+		expect(everyContract(answer.snapshot).length).toBeGreaterThan(0);
+		expect(counted(answer.snapshot)).toEqual([]);
+		expect(answer.cacheControl).toBe("private, no-store");
+		expect(answer.vary).toContain("Cookie");
+
+		expect(counted(await bootstrap())).toEqual([]);
+	});
+
+	test("an account with no Steam link sees 0 on every contract", async () => {
+		setSession({ user: { id: "merc-unlinked", name: "Unlinked merc" } });
+		expect(counted((await portal()).snapshot)).toEqual([]);
+	});
+
+	test("a merc sees only the counts their game server reported", async () => {
+		database.seed("account", [
+			{
+				accountId: defaultPayload.steamId,
+				providerId: "steam",
+				userId: "merc-1",
+			},
+		]);
+		const sync = await postJson("/api/renown/server-sync", makePayload(), {
+			authorization: `Bearer ${syncToken}`,
+		});
+		expect(sync.status).toBe(202);
+		setSession({ user: { id: "merc-1", name: "Real merc" } });
+
+		const answer = await portal();
+		// The harness payload reports season-kill-feed at 42 and nothing else.
+		expect(counted(answer.snapshot)).toEqual([
+			expect.objectContaining({ id: "season-kill-feed", progress: 42 }),
+		]);
+		expect(answer.cacheControl).toBe("private, no-store");
+		expect(answer.vary).toContain("Cookie");
+
+		// The shared bootstrap holds no player's numbers.
+		expect(counted(await bootstrap())).toEqual([]);
+	});
+});

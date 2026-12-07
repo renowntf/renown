@@ -1,5 +1,10 @@
 import { env } from "@renown/env/server";
-import { getPortalSnapshot } from "@renown/game-data";
+import {
+	contractProgressFromReport,
+	getPortalSnapshot,
+	NO_CONTRACT_PROGRESS,
+	withContractProgress,
+} from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
@@ -81,12 +86,16 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 					webSpellPurchases: env.RENOWN_WEB_SPELL_PURCHASES === "on",
 				};
 				let snapshot = baseSnapshot;
+				// Contract progress is the caller's own: what their game server
+				// last reported, else 0 on every contract (signed out, new account).
+				let contractProgress = NO_CONTRACT_PROGRESS;
 				const session = yield* auth.session(c.req.raw.headers);
 				if (session) {
 					const steamId = yield* findSteamIdForUser(session.user.id);
 					const latest = steamId
 						? yield* findLatestServerProgress(steamId)
 						: undefined;
+					contractProgress = contractProgressFromReport(latest?.contracts);
 					snapshot = {
 						...baseSnapshot,
 						defaultStats: latest
@@ -122,10 +131,17 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 				const recentRuns = rows.length > 0 ? rows : snapshot.recentRuns;
 				// A signed-in answer holds that player's progression, so a shared
 				// cache must never store it.
-				return c.json({ ...snapshot, recentRuns }, 200, {
-					...(session ? PRIVATE : PUBLIC_BRIEF),
-					Vary: "Cookie",
-				});
+				return c.json(
+					{
+						...withContractProgress(snapshot, contractProgress),
+						recentRuns,
+					},
+					200,
+					{
+						...(session ? PRIVATE : PUBLIC_BRIEF),
+						Vary: "Cookie",
+					}
+				);
 			})
 		)
 	);

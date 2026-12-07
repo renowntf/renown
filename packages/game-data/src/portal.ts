@@ -12,6 +12,7 @@ import {
 	normalizeMasteryContract,
 	normalizeSeasonContract,
 } from "./contract-normalize";
+import { withContractProgress } from "./contract-progress";
 import type {
 	ContractDefinition,
 	MasteryContractDefinition,
@@ -150,7 +151,9 @@ export function getPortalSnapshot(
 	// The holiday contracts join the season board on the API, which knows
 	// whether Admin turned the holiday on (smissmas-store.ts).
 	const seasonalTheme = resolveSeasonalTheme(season, date);
-	return {
+	// Contract progress is the merc's own: none here, so 0 on every contract,
+	// whatever the definitions or a stored config carry.
+	return withContractProgress({
 		activity: DEFAULT_ACTIVITY,
 		aotRoutes: activeAotRoutes,
 		botTiers: BOT_TIERS,
@@ -184,5 +187,5 @@ export function getPortalSnapshot(
 		tokenTiers: TOKEN_TIERS,
 		week: weeklyMissions[0] ?? getWeeklyRotation(date),
 		weeklyMissions,
-	};
+	});
 }

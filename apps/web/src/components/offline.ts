@@ -11,7 +11,9 @@
 import type { PortalSnapshot } from "@renown/game-data";
 import { useSyncExternalStore } from "react";
 
-const PREFIX = "renown:offline:v1:";
+// v2: copies saved before contract progress became the merc's own may hold
+// sample counts, so they are no longer read.
+const PREFIX = "renown:offline:v2:";
 /** The id of the player who was signed in last, for a visit without a network. */
 const LAST_PLAYER = `${PREFIX}last-player`;
 const GUEST = "guest";
