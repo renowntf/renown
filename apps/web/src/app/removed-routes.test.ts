@@ -9,6 +9,7 @@ import robots from "./robots";
 // session cookie). Its only content was the Renown Pass checkout, which is not
 // on sale, so the route is gone rather than mended. Nothing may point to it.
 const SRC = join(import.meta.dir, "..");
+const SOURCE_FILE = /\.(tsx?|css|json)$/;
 
 function sourceFiles(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {
@@ -16,9 +17,7 @@ function sourceFiles(dir: string): string[] {
 		if (statSync(path).isDirectory()) {
 			return sourceFiles(path);
 		}
-		return /\.(tsx?|css|json)$/.test(name) && !name.endsWith(".test.ts")
-			? [path]
-			: [];
+		return SOURCE_FILE.test(name) && !name.endsWith(".test.ts") ? [path] : [];
 	});
 }
 

@@ -14,14 +14,7 @@ export default function robots(): MetadataRoute.Robots {
 		rules: [
 			{
 				allow: "/",
-				disallow: [
-					"/admin",
-					"/ai",
-					"/api/",
-					"/login",
-					"/match",
-					"/success",
-				],
+				disallow: ["/admin", "/ai", "/api/", "/login", "/match", "/success"],
 				userAgent: "*",
 			},
 		],

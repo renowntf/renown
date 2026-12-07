@@ -81,10 +81,15 @@ export function birthday(data: BirthdayData, ctx: EmailContext): RenderedEmail {
 			]),
 			{ form: "Mann Co. gift dispatch", stamp: "Fragile" }
 		),
-		button("Open my crate", link(ctx, data.openPath ?? BIRTHDAY_OPEN_PATH), "dark", {
-			top: 8,
-			variant: "red",
-		}),
+		button(
+			"Open my crate",
+			link(ctx, data.openPath ?? BIRTHDAY_OPEN_PATH),
+			"dark",
+			{
+				top: 8,
+				variant: "red",
+			}
+		),
 	]);
 
 	return shell(
