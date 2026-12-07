@@ -1,10 +1,10 @@
 /* ==========================================================================
  * The squad lineup (components/squad/squad-lineup.tsx): the mercs of a party,
  * a queue or a finished run standing in a RED room, after TF2's loadout and
- * its Mann vs. Machine victory screen. Each merc stands on a painted spot on
- * the boards with a tan plate on the floor in front of their feet (the plates
- * are in squad-plates.css). The squad stands in one row; off the home lobby
- * a row too long for the screen scrolls sideways inside the room. On the
+ * its Mann vs. Machine victory screen. Each merc stands on a plate on the
+ * boards, in the colour of their state, with a tan name plate in front of
+ * their feet (squad-plates.css). The squad stands in one row; off the home
+ * lobby a row too long for the screen scrolls sideways inside the room. On the
  * lobby the mercs who do not fit the front rank stand in ranks behind it,
  * each smaller and higher (lineup-rows.ts), and every merc's name hangs
  * over their head instead of standing at their feet (squad-heads.css).
@@ -232,24 +232,44 @@
 	min-width: 0;
 }
 
-/* The spot each merc stands on, painted on the boards: green for ready,
- * blue in the queue, gold for the MVP, red for you. */
+/* The plate every place has on the floor: a disc lying on the boards. Seen
+ * from the camera's height it has a lit top, a pale lip and a dark edge
+ * under it; --sq-plate-edge is how thick that edge is. An open slot's plate
+ * is bare steel, waiting for a merc. A merc's plate is the same plate in
+ * their colour: green for ready, blue in the queue, gold for the MVP, red
+ * for you. */
 .sq-spot {
-	--sq-spot: var(--rn-tan);
+	--sq-plate-hi: #7b746a;
+	--sq-plate-lo: #524c45;
+	--sq-plate-lip: rgba(240, 232, 210, 0.82);
+	--sq-plate-side: #26211e;
+	--sq-plate-k: 1;
+	--sq-plate-edge: max(4px, calc(var(--sq-col) * 0.028 * var(--sq-plate-k)));
 	position: absolute;
 	bottom: calc(var(--sq-foot) - var(--sq-col) * 0.064);
 	left: 50%;
 	width: calc(var(--sq-col) * 0.82);
 	height: calc(var(--sq-col) * 0.128);
-	background: color-mix(in srgb, var(--sq-spot) 24%, transparent);
-	border: 2px solid color-mix(in srgb, var(--sq-spot) 80%, transparent);
+	background:
+		radial-gradient(
+			ellipse 58% 58% at 50% 30%,
+			rgba(255, 244, 220, 0.3),
+			transparent 74%
+		),
+		linear-gradient(180deg, var(--sq-plate-hi) 0%, var(--sq-plate-lo) 100%);
 	border-radius: 50%;
-	box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.18);
+	box-shadow:
+		inset 0 0 0 3px var(--sq-plate-lip),
+		inset 0 0 0 calc(3px + var(--sq-col) * 0.02) rgba(27, 23, 21, 0.4),
+		0 var(--sq-plate-edge) 0 var(--sq-plate-side),
+		0 calc(var(--sq-plate-edge) + 6px) 10px rgba(0, 0, 0, 0.5);
 	transform: translateX(-50%);
 }
 
-/* --sq-hero is 1, or more on the home lobby, where you stand taller. */
+/* --sq-hero is 1, or more on the home lobby, where you stand taller and
+ * nearer: your plate is nearer too, so it is larger and its edge thicker. */
 .sq-fig.is-forward .sq-spot {
+	--sq-plate-k: var(--sq-hero, 1);
 	bottom: calc(var(--sq-foot) - var(--sq-col) * 0.07 * var(--sq-hero, 1));
 	width: calc(var(--sq-col) * 0.9 * var(--sq-hero, 1));
 	height: calc(var(--sq-col) * 0.141 * var(--sq-hero, 1));
@@ -257,45 +277,39 @@
 
 .sq-spot.is-ready,
 .sq-spot.is-held {
-	--sq-spot: #8db33f;
+	--sq-plate-hi: #8db33f;
+	--sq-plate-lo: #56782a;
+	--sq-plate-lip: rgba(230, 242, 188, 0.86);
+	--sq-plate-side: #1f2f10;
 }
 
 .sq-spot.is-queued,
 .sq-spot.is-loading {
-	--sq-spot: #6a9cc0;
+	--sq-plate-hi: #6a9cc0;
+	--sq-plate-lo: #3f6886;
+	--sq-plate-lip: rgba(216, 232, 244, 0.86);
+	--sq-plate-side: #162836;
 }
 
 .sq-spot.is-away,
 .sq-spot.is-plain {
-	--sq-spot: var(--rn-tan-dark);
+	--sq-plate-hi: #9a9080;
+	--sq-plate-lo: #6a6256;
+	--sq-plate-side: #2b2520;
 }
 
 .sq-spot.is-mvp {
-	--sq-spot: var(--rn-gold);
+	--sq-plate-hi: #e7b53b;
+	--sq-plate-lo: #b07f25;
+	--sq-plate-lip: rgba(255, 240, 198, 0.9);
+	--sq-plate-side: #46310b;
 }
 
 .sq-spot.is-you {
-	--sq-spot: #d8504a;
-}
-
-/* An open slot: a steel plate lying on the floor, waiting for a merc. Seen
- * from the camera's height it is a disc with a lit top, a cream lip and a
- * dark edge under it; --sq-plate-edge is how thick that edge is. */
-.sq-spot.is-open {
-	--sq-plate-edge: max(4px, calc(var(--sq-col) * 0.028));
-	background:
-		radial-gradient(
-			ellipse 58% 58% at 50% 30%,
-			rgba(255, 244, 220, 0.3),
-			transparent 74%
-		),
-		linear-gradient(180deg, #7b746a 0%, #524c45 100%);
-	border: 0;
-	box-shadow:
-		inset 0 0 0 3px rgba(240, 232, 210, 0.82),
-		inset 0 0 0 calc(3px + var(--sq-col) * 0.02) rgba(27, 23, 21, 0.4),
-		0 var(--sq-plate-edge) 0 #26211e,
-		0 calc(var(--sq-plate-edge) + 6px) 10px rgba(0, 0, 0, 0.5);
+	--sq-plate-hi: #d8504a;
+	--sq-plate-lo: #96302f;
+	--sq-plate-lip: rgba(250, 222, 208, 0.86);
+	--sq-plate-side: #3a1213;
 }
 
 /* A class's real outline (viewBox -160 -290 270 310, 200 to a column):
