@@ -25,7 +25,7 @@
 	}
 
 	.cm-panel__tally {
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		grid-column: 1 / -1;
 		grid-auto-flow: row;
 	}
@@ -39,8 +39,17 @@
 		font-size: 25px;
 	}
 
+	/* On the narrowest phones "of 4,500" drops under the number instead of
+	   pushing the panel past the screen. */
+	.cm-panel__tally dd {
+		white-space: normal;
+	}
+
 	.cm-panel__tally dd span {
+		display: inline-block;
+		margin-left: 0.25em;
 		font-size: 14px;
+		white-space: nowrap;
 	}
 
 	.cm-track {

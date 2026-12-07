@@ -17,6 +17,7 @@
 
 .ld {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 18px;
 	color: var(--rn-cream);
 }
@@ -121,7 +122,7 @@
 }
 
 .ld-screen .wm-slots {
-	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 }
 
 @media (max-width: 1100px) {
