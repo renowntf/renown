@@ -5,8 +5,9 @@ import { loadoutAddress } from "./loadout-address";
 
 /** Where the server sends an old address: the redirect rules next.config.ts
  * uses, applied the way Next applies them (the first rule whose `has` and
- * `missing` hold wins, and the request's query rides along). The real server
- * is checked in the round 2 real-app run. */
+ * `missing` hold wins; the request's query comes first, then the
+ * destination's own). The real next start answered the same Location headers
+ * in the round 2 real-app check. */
 function serverRedirect(address: string): string | null {
 	const url = new URL(address, "https://renown.tf");
 	for (const rule of LOCKER_REDIRECTS) {
@@ -24,10 +25,11 @@ function serverRedirect(address: string): string | null {
 			continue;
 		}
 		const to = new URL(rule.destination, url);
-		for (const [key, value] of url.searchParams) {
-			to.searchParams.append(key, value);
+		const query = new URLSearchParams(url.searchParams);
+		for (const [key, value] of to.searchParams) {
+			query.set(key, value);
 		}
-		return `${to.pathname}${to.search}`;
+		return `${to.pathname}?${query}`;
 	}
 	return null;
 }
@@ -43,7 +45,7 @@ describe("old /locker addresses land on the right Loadout shelf", () => {
 	test("the server sends /locker on to the Loadout with its query", () => {
 		expect(serverRedirect("/locker")).toBe("/loadout?kind=paint");
 		expect(serverRedirect("/locker?kind=hat")).toBe("/loadout?kind=hat");
-		expect(serverRedirect("/locker?item=x")).toBe("/loadout?kind=paint&item=x");
+		expect(serverRedirect("/locker?item=x")).toBe("/loadout?item=x&kind=paint");
 		expect(serverRedirect("/locker?kind=hat&item=x")).toBe(
 			"/loadout?kind=hat&item=x"
 		);
