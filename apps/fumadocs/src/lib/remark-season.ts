@@ -16,10 +16,24 @@ export function fillSeasonTokens(value: string): string {
 	return value.replace(TOKEN, (token) => SEASON_TOKENS[token] ?? token);
 }
 
+interface TextNode {
+	type: "text";
+	value: string;
+}
+
+function isTextNode(node: object): node is TextNode {
+	return (
+		"type" in node &&
+		node.type === "text" &&
+		"value" in node &&
+		typeof node.value === "string"
+	);
+}
+
 export function remarkSeason() {
 	return (tree: Parameters<typeof visit>[0]) => {
-		visit(tree, "text", (node) => {
-			if ("value" in node && typeof node.value === "string") {
+		visit(tree, (node) => {
+			if (isTextNode(node)) {
 				node.value = fillSeasonTokens(node.value);
 			}
 		});

@@ -48,6 +48,6 @@ export function seasonNowParts(): { name: string; season: string } {
 /** What each page token becomes. */
 export const SEASON_TOKENS: Readonly<Record<string, string>> = {
 	"%pass-levels%": String(SEASON_NOW.passLevels),
-	"%season%": SEASON_NOW.label,
 	"%season-dates%": `${longDate(SEASON_NOW.startDate)} to ${longDate(SEASON_NOW.endDate)}`,
+	"%season%": SEASON_NOW.label,
 };

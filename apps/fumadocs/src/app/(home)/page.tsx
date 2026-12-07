@@ -3,8 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { RosetteMark } from "@/components/rosette-mark";
-import { UPDATE_PAGE } from "@/lib/layout.shared";
 import { SHELVES } from "@/lib/home-shelves";
+import { UPDATE_PAGE } from "@/lib/layout.shared";
 import { appName } from "@/lib/shared";
 import { source } from "@/lib/source";
 

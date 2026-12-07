@@ -30,7 +30,8 @@ const INLINE_CODE = /`[^`]*`/g;
 
 describe("the season in the manual", () => {
 	test("is the season config's own season", () => {
-		expect(SEASON_NOW).toEqual({
+		const docs: Record<string, number | string | null> = { ...SEASON_NOW };
+		expect(docs).toEqual({
 			endDate: DEFAULT_SEASON.endDate,
 			label: DEFAULT_SEASON.label,
 			number: DEFAULT_SEASON.number,
@@ -60,11 +61,11 @@ describe("the season in the manual", () => {
 
 	test("fills them in a page's text when the MDX is compiled", () => {
 		const out = String(
-			remark().use(remarkSeason).processSync("The pass of %season% has %pass-levels% levels.")
+			remark()
+				.use(remarkSeason)
+				.processSync("The pass of %season% has %pass-levels% levels.")
 		);
-		expect(out.trim()).toBe(
-			"The pass of Season 1 · Smissmas has 100 levels."
-		);
+		expect(out.trim()).toBe("The pass of Season 1 · Smissmas has 100 levels.");
 	});
 });
 
@@ -83,7 +84,9 @@ describe("season tokens in the pages", () => {
 		const misplaced = docFiles.flatMap((file) => {
 			const text = readDoc(file);
 			const front = text.match(FRONTMATTER)?.[0] ?? "";
-			const found: string[] = front.match(TOKEN) ? [`${file}: frontmatter`] : [];
+			const found: string[] = front.match(TOKEN)
+				? [`${file}: frontmatter`]
+				: [];
 			let inFence = false;
 			for (const line of text.slice(front.length).split("\n")) {
 				if (CODE_FENCE.test(line.trim())) {
@@ -94,10 +97,7 @@ describe("season tokens in the pages", () => {
 					TOKEN.test(code)
 				);
 				TOKEN.lastIndex = 0;
-				if (
-					(inFence || HEADING.test(line) || inCode) &&
-					line.match(TOKEN)
-				) {
+				if ((inFence || HEADING.test(line) || inCode) && line.match(TOKEN)) {
 					found.push(`${file}: ${line.trim()}`);
 				}
 			}

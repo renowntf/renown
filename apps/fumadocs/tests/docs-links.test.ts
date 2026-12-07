@@ -22,6 +22,7 @@ const MD_LINK = /\]\(([^)\s]+)\)/g;
 const HREF = /href="([^"]+)"/g;
 const SRC_DOCS_PATH = /["'`](\/docs\/[a-z0-9-]+)/g;
 const SOURCE_EXTENSION = /\.(ts|tsx|mjs)$/;
+const INTERNAL_PATH = /docs\/internal|\.\.\/\.\.\/docs/;
 
 /** A link inside a page as a site path, or null when it leaves the manual. */
 function sitePathOf(target: string): string | null {
@@ -94,7 +95,7 @@ describe("the internal notes", () => {
 			"source.config.ts",
 			"next.config.mjs",
 		]) {
-			expect(readAppFile(file)).not.toMatch(/docs\/internal|\.\.\/\.\.\/docs/);
+			expect(readAppFile(file)).not.toMatch(INTERNAL_PATH);
 		}
 	});
 
