@@ -18,7 +18,10 @@
 	.bp-head {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 14px;
-		min-height: 0;
+		/* As tall as its words: the head hides its overflow, so in the sheet's
+		   grid (which scrolls inside 100svh) a 0 here let the row shrink and
+		   the show card covered the title, the chips and the level. */
+		min-height: min-content;
 		padding: 54px var(--bp-pad) 18px;
 		background:
 			linear-gradient(rgba(23, 19, 17, 0.6), rgba(23, 19, 17, 0.94) 70%),

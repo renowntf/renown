@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { stateWord } from "./portal/season-pass-words";
 import { parseSeasonPassState, passSteamFeature } from "./season-pass-view";
@@ -29,5 +31,20 @@ describe("the pass answer and Steam", () => {
 		expect(stateWord("earned", false)).toBe("Reached");
 		expect(stateWord("claimed", false)).toBe("Claimed");
 		expect(stateWord("locked", false)).toBe("Locked");
+	});
+});
+
+// On a phone the pass head keeps its height: it hides its overflow, so a
+// min-height of 0 let the sheet's grid row shrink to the close bar and the
+// show card covered the title, the "100 levels" and "1 of 100" chips.
+describe("the pass head on a phone", () => {
+	test("is never shrunk below its words", () => {
+		const css = readFileSync(
+			join(import.meta.dir, "../styles/season-pass/phone.css"),
+			"utf8"
+		);
+		const head = css.match(/^\t\.bp-head \{([^}]*)\}/m)?.[1] ?? "";
+		expect(head).toContain("min-height: min-content;");
+		expect(head).not.toMatch(/min-height: 0;/);
 	});
 });
