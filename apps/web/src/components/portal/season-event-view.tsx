@@ -1,9 +1,10 @@
 "use client";
 
-// The holiday event's own tab (Smissmas so far): its board of contracts, the
-// Santa hat and the shelf of what the event pays, kept apart from the year
-// round Contracts, and under them the way to the major update page. Mounted
-// by portal-screens.tsx while the event runs.
+// The holiday event's own tab (Smissmas so far): first the way to the major
+// update page, at the top under the nav, then the event's board of
+// contracts, the Santa hat and the shelf of what the event pays, kept apart
+// from the year round Contracts. Mounted by portal-screens.tsx while the
+// event runs.
 
 import type { PortalSnapshot } from "@renown/game-data";
 import { isSmissmasContract } from "@renown/game-data";
@@ -22,12 +23,10 @@ export function SeasonEventView({
 	const running = snapshot.seasonContracts.some(isSmissmasContract);
 	return (
 		<div className="rn-view">
+			{running ? <SeasonUpdateCard /> : null}
 			{authenticated ? null : <AuthStrip what="track the event's contracts" />}
 			{running ? (
-				<>
-					<SmissmasBoard authenticated={authenticated} snapshot={snapshot} />
-					<SeasonUpdateCard />
-				</>
+				<SmissmasBoard authenticated={authenticated} snapshot={snapshot} />
 			) : (
 				<EmptyState title="No holiday event is running">
 					The next one opens here when it starts.

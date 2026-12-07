@@ -1,6 +1,7 @@
 // The way from the event's tab to the major update page (app/season-0): a
-// poster under the event's board, in the update page's own paint. The event
-// is one part of that page, so the second button goes straight to it.
+// poster at the top of the event's tab, over its board, in the update
+// page's own paint. The event is one part of that page, so the second
+// button goes straight to it.
 
 import Image from "next/image";
 import Link from "next/link";
