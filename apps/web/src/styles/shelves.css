@@ -1,0 +1,105 @@
+/*
+ * The shelf row of the Store and the Loadout (portal/shelf-tabs.tsx): one
+ * row of folder tabs over the screen's panel, like the Store's old section
+ * tabs but small enough for every shelf to sit side by side. The open tab
+ * shares the panel's timber, the rest sit darker behind. A group starts with
+ * a little air, never a line. Too narrow, the row scrolls and its cut edge
+ * fades.
+ */
+
+.sh-tabs {
+	position: relative;
+	min-width: 0;
+}
+
+.sh-tabs__row {
+	display: flex;
+	flex-wrap: nowrap;
+	gap: 3px;
+	align-items: end;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+
+.sh-tabs__row::-webkit-scrollbar {
+	display: none;
+}
+
+.sh-tabs[data-more-end] .sh-tabs__row {
+	mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+}
+
+.sh-tabs[data-more-start] .sh-tabs__row {
+	mask-image: linear-gradient(90deg, transparent, #000 48px);
+}
+
+.sh-tabs[data-more-start][data-more-end] .sh-tabs__row {
+	mask-image: linear-gradient(
+		90deg,
+		transparent,
+		#000 48px,
+		#000 calc(100% - 48px),
+		transparent
+	);
+}
+
+.sh-tab {
+	display: inline-flex;
+	flex: none;
+	gap: 5px;
+	align-items: baseline;
+	padding: 10px 12px 8px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+	background: linear-gradient(#3a322b, #221d1a);
+	border: 0;
+	border-radius: 7px 7px 0 0;
+	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.06);
+}
+
+.sh-tab[data-group-start] {
+	margin-left: 12px;
+}
+
+.sh-tab small {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	color: var(--rn-gold-dark);
+}
+
+.sh-tab:hover {
+	color: var(--rn-cream);
+}
+
+.sh-tab[aria-selected="true"] {
+	padding-bottom: 12px;
+	color: var(--rn-cream);
+	background: var(--rn-stripes), var(--rn-fill-timber);
+	box-shadow: var(--rn-inset-shine);
+}
+
+.sh-tab[aria-selected="true"] small {
+	color: var(--rn-gold);
+}
+
+.sh-tab:focus-visible {
+	outline: 3px solid var(--rn-cream);
+	outline-offset: -3px;
+}
+
+@media (max-width: 720px) {
+	.sh-tab {
+		padding: 10px 11px 8px;
+		font-size: 16px;
+	}
+
+	.sh-tab[data-group-start] {
+		margin-left: 8px;
+	}
+}

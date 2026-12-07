@@ -1,0 +1,230 @@
+/*
+ * The Loadout's shelves (portal/loadout-view.tsx) and its Taunts shelf
+ * (portal/loadout-taunts.tsx). A shelf is the timber panel the open tab of
+ * the shelf row joins, like the Store's. The Taunts shelf: the eight-slot
+ * bar across the top, the taunts you have in a grid, and the picked taunt's
+ * slots beside them.
+ */
+
+.ld-shelf {
+	display: grid;
+	gap: 18px;
+	min-width: 0;
+	padding: 22px 26px 30px;
+	color: var(--rn-cream);
+	background: var(--rn-stripes), var(--rn-fill-timber);
+	border-radius: 0 8px 8px;
+	box-shadow: var(--rn-inset-shine), var(--rn-drop-6-50);
+}
+
+/* The cosmetics board drops its own frame inside the shelf. */
+.ld-shelf .lk {
+	padding: 0;
+	background: none;
+	box-shadow: none;
+}
+
+.lt {
+	display: grid;
+	gap: 18px;
+}
+
+/* ---------- The bar: eight numbered slots ---------- */
+
+.lt-bar {
+	display: grid;
+	gap: 8px;
+	padding: 14px 16px;
+	background: rgba(12, 10, 9, 0.35);
+	border-radius: 8px;
+}
+
+.lt-bar h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.lt-bar ol {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.lt-bar li {
+	display: grid;
+	gap: 4px;
+	align-content: start;
+	min-width: 0;
+	padding: 8px 8px 7px;
+	color: var(--rn-muted);
+	background: rgba(255, 255, 255, 0.04);
+	border-radius: 6px;
+}
+
+.lt-bar li[data-taken] {
+	color: var(--rn-cream);
+	background: rgba(255, 255, 255, 0.1);
+}
+
+.lt-bar li b {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-gold);
+}
+
+.lt-bar li span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.2;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.lt-bar__victory {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lt-bar__pose {
+	color: var(--rn-gold);
+}
+
+/* ---------- The taunts and the picked one ---------- */
+
+.lt-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+	gap: 22px;
+	align-items: start;
+}
+
+.lt-body:not(:has(.lt-detail)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.lt-card[aria-pressed="true"] {
+	outline: 3px solid var(--rn-gold);
+	outline-offset: 2px;
+}
+
+.lt-card--store {
+	place-content: center;
+	justify-items: center;
+	min-height: 200px;
+	padding: 18px;
+	text-align: center;
+	background: var(--rn-fill-tan);
+}
+
+.lt-card__more {
+	font-family: var(--rn-display);
+	font-size: 40px;
+	line-height: 1;
+	color: var(--rn-ink);
+}
+
+.lt-detail {
+	position: sticky;
+	top: 12px;
+	display: grid;
+	gap: 10px;
+	padding: 18px;
+	color: var(--rn-ink);
+}
+
+.lt-detail h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.lt-detail p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.lt-detail__where {
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.lt-slots {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 5px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.lt-slots button {
+	width: 100%;
+	height: 36px;
+	padding: 3px 0 0;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	cursor: pointer;
+	background: rgba(42, 39, 37, 0.13);
+	border: 0;
+	border-radius: 7px;
+}
+
+.lt-slots button[data-taken] {
+	color: var(--rn-cream);
+	background: var(--rn-ink-soft);
+}
+
+.lt-slots button:hover {
+	filter: brightness(1.12);
+}
+
+.lt-slots button[aria-pressed="true"] {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.lt-detail .st-said {
+	color: var(--rn-red-dark, #8f2b22);
+}
+
+@media (max-width: 900px) {
+	.ld-shelf {
+		padding: 16px 14px 22px;
+	}
+
+	.lt-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* The picked taunt's slots come first on a phone, the list under them. */
+	.lt-detail {
+		position: static;
+		order: -1;
+	}
+
+	.lt-bar ol {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}

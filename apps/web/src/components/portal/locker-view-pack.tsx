@@ -6,15 +6,18 @@
 
 import Image from "next/image";
 import type { CSSProperties } from "react";
-
-import { isWorn, KIND_LABELS, QUALITY_INK } from "../cosmetics/types";
+import { sentenceCase } from "@/lib/sentence-case";
+import {
+	isWorn,
+	KIND_LABELS,
+	QUALITY_INK,
+	QUALITY_WORDS,
+} from "../cosmetics/types";
 import { isSoundId } from "../sound";
 import { ItemArt, Padlock } from "./locker-view-art";
 import { HAT_CLASSES, hasClassFilter, priceOf } from "./locker-view-items";
-import { QUALITY_WORDS } from "../cosmetics/types";
 import { MetalBars } from "./locker-view-metal";
 import type { LockerState } from "./locker-view-state";
-import { sentenceCase } from "@/lib/sentence-case";
 import { CLASS_ICON_URLS } from "./shared";
 import { openStore } from "./store-nav";
 
@@ -167,11 +170,11 @@ export function LockerPack({
 													<span className="lk-cell__cost lk-cell__cost--owned">
 														Owned
 													</span>
-												) : price !== null ? (
+												) : price === null ? null : (
 													<span className="lk-cell__cost">
 														<MetalBars scrap={price} />
 													</span>
-												) : null
+												)
 											) : authenticated && !mine ? (
 												<span className="lk-cell__cost">
 													<Padlock />
@@ -222,7 +225,7 @@ export function LockerPack({
 								<div className="lk-slot">
 									<button
 										className="lk-cell lk-cell--store"
-										onClick={() => openStore("cosmetics", kind)}
+										onClick={() => openStore(kind)}
 										type="button"
 									>
 										<span className="lk-cell__more">+{inStore}</span>

@@ -1,14 +1,15 @@
 "use client";
 
-// Store: everything you can buy, in one place, one section per thing.
-//   Taunts       TF2's taunts, for metal (store-taunts.tsx)
-//   Cosmetics    the Mann Co. Catalog: paints, hats, titles and the rest, for
-//                metal (the Locker's board in shop mode)
-//   Weapon spells   bought with earned Spell Shards
-//   Mann Co.     the Renown Pass and the money shelf, only while the server
-//                lists something on sale
-// The Locker and the lobby's taunt panel are where you wear what you own;
-// they send you here to buy (store-nav.ts). Everything here is cosmetic.
+// Store: buying only. One row of shelves (shelves.ts), the same row and order
+// as the Loadout, where what you buy is worn:
+//   cosmetic shelves   the Mann Co. Catalog for metal (the Loadout's board in
+//                      "shop" mode)
+//   Taunts             TF2's taunts, for metal (store-taunts.tsx)
+//   Spells             weapon spells, for Spell Shards earned in play
+//   Mann Co.           the Renown Pass and the money shelf, only while the
+//                      server lists something on sale
+// A shelf shows only while it has something for sale. Every item says its
+// own price; the wallet sits above the row. Everything here is cosmetic.
 
 import type {
 	PortalSnapshot,
@@ -17,18 +18,18 @@ import type {
 	WeaponSlot,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
-import { type CosmeticKind, COSMETIC_KINDS } from "../cosmetics/types";
+import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
 import { failPurchaseFx, TickingBalance } from "../purchase/purchase-receipt";
 import { playSound } from "../sound";
 import { LockerView } from "./locker-view";
 import { MetalBars } from "./locker-view-metal";
-import type { LockerYou } from "./locker-view-state";
+import { forSale, type LockerYou } from "./locker-view-state";
 import {
 	AuthStrip,
 	Coin,
@@ -37,45 +38,12 @@ import {
 	shopArt,
 	spellArt,
 } from "./shared";
-import { PORTAL_GO_EVENT, type StoreSection, storePlace } from "./store-nav";
+import { type ShelfTab, ShelfTabs } from "./shelf-tabs";
+import { isKindShelf, SHELVES, shelfOfHash } from "./shelves";
+import { PORTAL_GO_EVENT, type StoreShelf } from "./store-nav";
 import { StoreTaunts } from "./store-taunts";
 
 const WEAPON_SLOTS: readonly WeaponSlot[] = ["primary", "secondary", "melee"];
-
-/** Each section's tab: its name, what it is paid with, and one line. */
-const SECTIONS: Readonly<
-	Record<StoreSection, { blurb: string; pay: string; title: string }>
-> = {
-	cosmetics: {
-		blurb:
-			"Paints, hats, titles and the rest of the Mann Co. Catalog. What you buy goes to your Locker, where you wear it.",
-		pay: "Metal",
-		title: "Cosmetics",
-	},
-	"mann-co": {
-		blurb: "The Renown Pass and Mann Co.'s own shelf.",
-		pay: "Money",
-		title: "Mann Co.",
-	},
-	spells: {
-		blurb:
-			"Halloween spells for your weapons. Spell Shards drop in play; a spell stays on the weapon you put it on.",
-		pay: "Spell Shards",
-		title: "Weapon spells",
-	},
-	taunts: {
-		blurb:
-			"TF2's taunts. What you buy goes on your taunt bar; try a taunt on your merc and arrange the bar in the lobby.",
-		pay: "Metal",
-		title: "Taunts",
-	},
-};
-
-function isKind(value: string | null): value is CosmeticKind {
-	return (
-		value !== null && (COSMETIC_KINDS as readonly string[]).includes(value)
-	);
-}
 
 function OfferArt({ item }: { item: ShopItem }) {
 	const art = shopArt(item);
@@ -89,20 +57,16 @@ function OfferArt({ item }: { item: ShopItem }) {
 export function StoreView({
 	authenticated,
 	onBuySpell,
-	onSpellSlotChange,
 	ownedSpellItems,
 	snapshot,
 	spellShards,
-	spellSlot,
 	you,
 }: {
 	authenticated: boolean;
 	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
-	onSpellSlotChange: (slot: WeaponSlot) => void;
 	ownedSpellItems: ReadonlySet<string>;
 	snapshot: PortalSnapshot;
 	spellShards: number;
-	spellSlot: WeaponSlot;
 	you?: LockerYou;
 }) {
 	// Only what the server lists as on sale. The pass and the shelf are not
@@ -111,25 +75,73 @@ export function StoreView({
 	const offers = snapshot.shopItems.filter(
 		(item) => item.kind !== "subscription"
 	);
-	const sections: readonly StoreSection[] =
-		pass || offers.length > 0
-			? ["taunts", "cosmetics", "spells", "mann-co"]
-			: ["taunts", "cosmetics", "spells"];
 
 	const { answer: mine } = useMyCosmetics(authenticated);
 	const me = mine.status === "ready" ? mine.data : null;
 
-	// The open section and cosmetic kind live in the address's hash, so a
-	// link from the Locker or the lobby opens the right shelf.
-	const [section, setSection] = useState<StoreSection>("taunts");
-	const [kind, setKind] = useState<CosmeticKind | null>(null);
+	// How many of each kind Mann Co. sells for metal. Until the catalog
+	// answers, every shelf that is ever sold stands.
+	const catalogAnswer = useCosmeticCatalog();
+	const forSaleCounts = useMemo(() => {
+		if (catalogAnswer.status !== "ready") {
+			return null;
+		}
+		const counts = new Map<string, number>();
+		for (const item of catalogAnswer.data) {
+			if (forSale(item)) {
+				counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
+			}
+		}
+		return counts;
+	}, [catalogAnswer]);
+
+	const tabs = useMemo(() => {
+		const list: ShelfTab<StoreShelf>[] = [];
+		for (const shelf of SHELVES) {
+			if (!shelf.sold) {
+				continue;
+			}
+			if (isKindShelf(shelf.id)) {
+				const count = forSaleCounts?.get(shelf.id);
+				if (forSaleCounts && !count) {
+					continue;
+				}
+				list.push({ ...shelf, count });
+			} else if (shelf.id === "spells") {
+				// Spells are a shelf only while the web can sell them; with web
+				// buying off, the game server keeps the ledger.
+				if (snapshot.webSpellPurchases && snapshot.spellShop.length > 0) {
+					list.push({ ...shelf, count: snapshot.spellShop.length });
+				}
+			} else {
+				list.push(shelf);
+			}
+		}
+		if (pass || offers.length > 0) {
+			list.push({ group: "lead", id: "mann-co", label: "Mann Co." });
+		}
+		return list;
+	}, [
+		forSaleCounts,
+		offers.length,
+		pass,
+		snapshot.spellShop.length,
+		snapshot.webSpellPurchases,
+	]);
+
+	// The open shelf lives in the address's hash, so a link from the
+	// Loadout or the lobby opens the right one.
+	const [shelf, setShelf] = useState<StoreShelf | null>(null);
 	useEffect(() => {
 		function read() {
-			const place = storePlace(window.location.hash);
-			if (place.section) {
-				setSection(place.section);
-				setKind(isKind(place.kind) ? place.kind : null);
+			const { hash } = window.location;
+			if (hash === "#mann-co") {
+				setShelf("mann-co");
+				return;
 			}
+			const place = shelfOfHash(hash);
+			// The old #cosmetics address opens the first cosmetic shelf.
+			setShelf(place === "cosmetics" ? "hat" : place);
 		}
 		read();
 		// The portal moves the address first; read it once it has.
@@ -143,11 +155,14 @@ export function StoreView({
 			window.removeEventListener(PORTAL_GO_EVENT, soon);
 		};
 	}, []);
-	const open = sections.includes(section) ? section : "taunts";
+	const open: StoreShelf =
+		(shelf && tabs.find((tab) => tab.id === shelf)?.id) ??
+		tabs[0]?.id ??
+		"taunts";
+	const openKind = open !== "mann-co" && isKindShelf(open) ? open : null;
 
-	function pick(next: StoreSection) {
-		setSection(next);
-		setKind(null);
+	function pick(next: StoreShelf) {
+		setShelf(next);
 		const { pathname, search } = window.location;
 		window.history.replaceState(
 			window.history.state,
@@ -169,7 +184,7 @@ export function StoreView({
 			await authClient.checkout({ slug });
 		} catch {
 			failPurchaseFx(button);
-			toast.error("Checkout is not set up on this server yet");
+			toast.error("Mann Co. could not open the checkout. Nothing was charged.");
 		}
 	}
 
@@ -179,24 +194,6 @@ export function StoreView({
 
 			<div className="st-folder">
 				<header className="st-head">
-					<div aria-label="Store sections" className="st-tabs" role="tablist">
-						{sections.map((entry) => (
-							<button
-								aria-controls="st-panel"
-								aria-selected={entry === open}
-								className="st-tab"
-								data-section={entry}
-								data-testid={`store-tab-${entry}`}
-								key={entry}
-								onClick={() => pick(entry)}
-								role="tab"
-								type="button"
-							>
-								<b>{SECTIONS[entry].title}</b>
-								<small className="st-tab__pay">{SECTIONS[entry].pay}</small>
-							</button>
-						))}
-					</div>
 					<dl className="st-purse">
 						<div>
 							<dt>Your metal</dt>
@@ -225,105 +222,37 @@ export function StoreView({
 							</dd>
 						</div>
 					</dl>
+					<ShelfTabs label="Store" onPick={pick} tabs={tabs} value={open} />
 				</header>
 
 				<section
-					aria-label={SECTIONS[open].title}
+					aria-label={tabs.find((tab) => tab.id === open)?.label ?? "Store"}
 					className="st-panel"
 					data-section={open}
 					id="st-panel"
 					role="tabpanel"
 				>
-					<p className="st-blurb">{SECTIONS[open].blurb}</p>
-
 					{open === "taunts" ? (
 						<StoreTaunts authenticated={authenticated} />
 					) : null}
 
-					{open === "cosmetics" ? (
+					{openKind ? (
 						<LockerView
 							authenticated={authenticated}
-							initialKind={kind ?? "paint"}
-							key={kind ?? "paint"}
+							key={openKind}
+							kind={openKind}
 							mode="shop"
 							you={you}
 						/>
 					) : null}
 
 					{open === "spells" ? (
-						<>
-							{snapshot.webSpellPurchases ? (
-								<div className="st-slots">
-									<span>Put the next spell on</span>
-									<div className="rn-picks">
-										{WEAPON_SLOTS.map((slot) => (
-											<button
-												className={spellSlot === slot ? "is-on" : ""}
-												key={slot}
-												onClick={() => onSpellSlotChange(slot)}
-												type="button"
-											>
-												{slot}
-											</button>
-										))}
-									</div>
-								</div>
-							) : null}
-							<div className="st-grid">
-								{snapshot.spellShop.map((item) => {
-									const owned = ownedSpellItems.has(item.id);
-									return (
-										<article className="rn-paper rn-offer" key={item.id}>
-											<span className="rn-offer__art">
-												<Image
-													alt=""
-													height={120}
-													src={spellArt(item.spellId)}
-													unoptimized
-													width={120}
-												/>
-											</span>
-											<span className="rn-offer__name">
-												{item.label}
-												<small>
-													{item.targetSlot === "any"
-														? "Any weapon"
-														: `${item.targetSlot} only`}
-												</small>
-											</span>
-
-											<span className="rn-offer__stub">
-												<span>
-													<b>{formatNumber(item.costSpellShards)}</b> shards
-												</span>
-												{snapshot.webSpellPurchases ? (
-													<button
-														className="rn-btn rn-btn--sm"
-														disabled={
-															owned || spellShards < item.costSpellShards
-														}
-														onClick={() =>
-															onBuySpell(
-																item,
-																item.targetSlot === "melee"
-																	? "melee"
-																	: spellSlot
-															)
-														}
-														type="button"
-													>
-														{owned ? "Owned" : "Add"}
-													</button>
-												) : null}
-												{!snapshot.webSpellPurchases && owned ? (
-													<span>Owned</span>
-												) : null}
-											</span>
-										</article>
-									);
-								})}
-							</div>
-						</>
+						<SpellShelf
+							onBuySpell={onBuySpell}
+							ownedSpellItems={ownedSpellItems}
+							snapshot={snapshot}
+							spellShards={spellShards}
+						/>
 					) : null}
 
 					{open === "mann-co" ? (
@@ -333,7 +262,7 @@ export function StoreView({
 									<div>
 										<p className="st-pass__label">{pass.name}</p>
 										<h2>More contracts, more style</h2>
-										<ul className="pl-sheet__facts st-pass__perks">
+										<ul className="st-pass__perks pl-sheet__facts">
 											<li>6 extra contract slots</li>
 											<li>A new title every month</li>
 											<li>Premium cosmetic track</li>
@@ -395,5 +324,100 @@ export function StoreView({
 				</section>
 			</div>
 		</div>
+	);
+}
+
+/** The spells, each with its price in Spell Shards. A spell is cast on one
+ * weapon when it is bought, so Buy asks which (a melee-only spell goes on
+ * the melee weapon). */
+function SpellShelf({
+	onBuySpell,
+	ownedSpellItems,
+	snapshot,
+	spellShards,
+}: {
+	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
+	ownedSpellItems: ReadonlySet<string>;
+	snapshot: PortalSnapshot;
+	spellShards: number;
+}) {
+	const [choosing, setChoosing] = useState<string | null>(null);
+	return (
+		<>
+			<p className="st-blurb">
+				Halloween spells for your weapons, paid with Spell Shards that drop in
+				play. A spell stays on the weapon you buy it for.
+			</p>
+			<div className="st-grid">
+				{snapshot.spellShop.map((item) => {
+					const owned = ownedSpellItems.has(item.id);
+					const short = spellShards < item.costSpellShards;
+					return (
+						<article className="rn-paper rn-offer" key={item.id}>
+							<span className="rn-offer__art">
+								<Image
+									alt=""
+									height={120}
+									src={spellArt(item.spellId)}
+									unoptimized
+									width={120}
+								/>
+							</span>
+							<span className="rn-offer__name">
+								{item.label}
+								<small>
+									{item.targetSlot === "any"
+										? "Any weapon"
+										: `${item.targetSlot} only`}
+								</small>
+							</span>
+
+							<span className="rn-offer__stub">
+								<span>
+									<b>{formatNumber(item.costSpellShards)}</b> shards
+								</span>
+								{owned ? (
+									<span>Owned</span>
+								) : choosing === item.id && item.targetSlot !== "melee" ? (
+									<span className="st-spell-slots">
+										{WEAPON_SLOTS.map((slot) => (
+											<button
+												className="rn-btn rn-btn--go rn-btn--sm"
+												key={slot}
+												onClick={() => {
+													setChoosing(null);
+													onBuySpell(item, slot);
+												}}
+												type="button"
+											>
+												{slot}
+											</button>
+										))}
+									</span>
+								) : (
+									<button
+										className="rn-btn rn-btn--go rn-btn--sm"
+										disabled={short}
+										onClick={() =>
+											item.targetSlot === "melee"
+												? onBuySpell(item, "melee")
+												: setChoosing(item.id)
+										}
+										title={
+											short
+												? `You need ${formatNumber(item.costSpellShards - spellShards)} more shards`
+												: undefined
+										}
+										type="button"
+									>
+										Buy
+									</button>
+								)}
+							</span>
+						</article>
+					);
+				})}
+			</div>
+		</>
 	);
 }

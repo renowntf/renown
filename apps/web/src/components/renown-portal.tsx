@@ -39,14 +39,14 @@ import { publishSeasonTheme } from "./season-theme";
 import { LaunchOverlay } from "./shell/launch-overlay";
 import { LoadingScreen } from "./shell/loading-screen";
 import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
-import { PortalPage } from "./shell/portal-page";
 import { PortalMast } from "./shell/portal-mast";
+import { PortalPage } from "./shell/portal-page";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
-import { menuTabs } from "./shell/tabs";
-import { useSeasonTab } from "./shell/use-season-tab";
 import { SystemMenu } from "./shell/system-menu";
+import { menuTabs } from "./shell/tabs";
 import { useMenuKeys } from "./shell/use-menu-keys";
 import { useScreenTurn } from "./shell/use-screen-turn";
+import { useSeasonTab } from "./shell/use-season-tab";
 import { playSound } from "./sound";
 import { useLiveMatch } from "./use-live-match";
 import { openMatchmakingSettings } from "./use-matchmaking-settings";
@@ -344,10 +344,10 @@ export default function RenownPortal({
 			<PortalMast
 				authPending={authPending}
 				dataAt={dataAt}
+				online={online}
 				onOpenHome={openHome}
 				onOpenPass={setPassDialog}
 				onOpenTab={openTab}
-				online={online}
 				player={signedInPlayer}
 				snapshot={snapshot}
 				spellShards={data.spellShards}
@@ -421,11 +421,9 @@ export default function RenownPortal({
 							store={{
 								authenticated: isAuthenticated,
 								onBuySpell: spellShop.buySpell,
-								onSpellSlotChange: spellShop.setSpellSlot,
 								ownedSpellItems: data.ownedSpellItems,
 								snapshot,
 								spellShards: data.spellShards,
-								spellSlot: spellShop.spellSlot,
 							}}
 							tab={tab}
 							trades={trades}

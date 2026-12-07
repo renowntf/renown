@@ -22,7 +22,7 @@ TF2 already has a crafting currency, so Renown uses it instead of inventing coin
 | Reclaimed Metal | 3 Scrap | Weekly and mission contracts, a banked extraction haul |
 | Refined Metal | 3 Reclaimed | Season contracts, 5-star mission clears, every 10 season levels |
 
-Metal buys from the **Mann Co. Catalog** in the Store. Everything you can buy is in the Store, in its own section: **Taunts** and **Cosmetics** (metal), **Weapon spells** (Spell Shards), and **Mann Co.** (the pass and the money shelf, only while something is on sale). The section is the address's hash (`/mann-co#taunts`, `/mann-co#cosmetics-hat`). The **Locker** (a page of the Loadout) holds what you have: your items and the ones earned in play, to wear. It sells nothing: each kind ends with a tile for the items of that kind still in the Store, and the Store's item detail has Open in Locker for what you own. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for metal, and paid by play too (see Weapon looks).
+Metal buys from the **Mann Co. Catalog** in the Store. The Store sells and the **Loadout** is where you wear what you own; both show the same single row of shelves in the same order. On your merc: **Hats**, **Paint**, **Unusuals** (Loadout only), **Taunts**, **Poses**, **Noisemakers**. On your weapons: **Spells**, **Australiums**, **Sheens**. On your card: **Titles** (Loadout only), **Frames**, **Nameplates**, **Banners**, **Backgrounds**, **Profile effects**. The Loadout's row starts with **Class** (the nine mercs and their weapons); the Store's ends with **Mann Co.** (the pass and the money shelf, only while something is on sale). A Store shelf shows only while it has something for sale, and Spells only while the web sells spells. The shelf is the address's hash (`/mann-co#taunts`, `/loadout#hat`); the old `/locker` and `/mann-co#cosmetics-hat` addresses still land on the right shelf. The Loadout sells nothing: each shelf ends with a tile for what of that kind is still in the Store, and the Store's item detail has Wear it in your Loadout for what you own. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for metal, and paid by play too (see Weapon looks).
 
 ## Item qualities
 
@@ -268,7 +268,7 @@ Two looks go on a merc's weapons in the server. Both are TF2's own effects, so t
 
 ### Killstreak sheens
 
-The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows.
+The **Sheens** shelf of the Store and the Loadout. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows.
 
 | Sheen | Colour | Price |
 | --- | --- | --- |
@@ -284,12 +284,12 @@ Play pays them too: a season pass level that pays a sheen pays the catalog's own
 
 ### Australium weapons
 
-The Locker's **Australium weapons** tab, with the same class filter as hats. An Australium weapon has no slot: every one a merc owns is solid gold in the server whenever they carry that weapon. The Locker's slot list counts them ("2 of 19 gold").
+The **Australiums** shelf of the Store and the Loadout, with the same class filter as hats. An Australium weapon has no slot: every one a merc owns is solid gold in the server whenever they carry that weapon. The Loadout's slot list counts them ("2 of 19 gold").
 
 - **Price:** 15 Refined each, in Strange quality.
 - **Earned by play:** mastering the weapon (weapon mastery Rank V) pays its Australium copy at once.
 - **The nineteen:** TF2's own Australium weapons. Scout: Scattergun, Force-a-Nature. Soldier: Rocket Launcher, Black Box. Pyro: Flame Thrower, Axtinguisher. Demoman: Grenade Launcher, Stickybomb Launcher, Eyelander. Heavy: Minigun, Tomislav. Engineer: Frontier Justice, Wrench. Medic: Medi Gun, Blutsauger. Sniper: Sniper Rifle, SMG. Spy: Knife, Ambassador.
-- **Stock weapons:** TF2 gives the gold style to a stock weapon's Upgradeable copy (a Strange, renamed or killstreak one), not to the plain stock item. A merc carrying the plain stock weapon sees no gold; the Locker says so on the item.
+- **Stock weapons:** TF2 gives the gold style to a stock weapon's Upgradeable copy (a Strange, renamed or killstreak one), not to the plain stock item. A merc carrying the plain stock weapon sees no gold; the Loadout says so on the item.
 
 ## In the server
 
@@ -336,7 +336,7 @@ None of these touch combat.
 
 Renown keeps every look itself. Nothing here is read from a player's Steam inventory, so there is no Steam call to repeat: Steam is asked only for a name and picture at sign-in and for the friends list.
 
-- **Your own cosmetics:** read once when a page opens and then changed in place by every buy and equip. Your row in a list or the party bar changes with the Locker at once.
+- **Your own cosmetics:** read once when a page opens and then changed in place by every buy and equip. Your row in a list or the party bar changes with the Loadout at once.
 - **Other mercs:** one request for all the mercs on a page (up to 100 ids). Each look is kept in the browser for 7 days (the newest 300). A kept look draws at once and is asked for again only when it is older than 5 minutes. When the API is down the kept look stays on screen.
 - **In the server (not built):** the plugin should load a merc's look once when they join and keep it for the map, and take a changed look with the next sync, not ask on a timer.
 

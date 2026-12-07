@@ -1,6 +1,6 @@
 "use client";
 
-// The Store's spell imprints: the weapon slot picked, and buying a spell with
+// The Store's spell imprints: buying a spell for a weapon slot with
 // Spell Shards through the API. The balance and the owned spells live with the
 // portal data (use-portal-data.ts); a purchase updates both.
 
@@ -10,7 +10,7 @@ import type {
 	SpellShopItem,
 	WeaponSlot,
 } from "@renown/game-data";
-import { type Dispatch, type SetStateAction, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
 
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
@@ -41,8 +41,6 @@ export function useSpellShop({
 	setSpellShards,
 	spellShards,
 }: SpellShopOptions) {
-	const [spellSlot, setSpellSlot] = useState<WeaponSlot>("primary");
-
 	async function buySpell(item: SpellShopItem, slot: WeaponSlot) {
 		if (ownedSpellItems.has(item.id) || offlineRefusal()) {
 			return;
@@ -98,5 +96,5 @@ export function useSpellShop({
 		}
 	}
 
-	return { buySpell, setSpellSlot, spellSlot };
+	return { buySpell };
 }

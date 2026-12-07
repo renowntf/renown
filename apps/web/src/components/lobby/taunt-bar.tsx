@@ -4,7 +4,8 @@
 // of eight slots, a number picks one, and your merc plays it where it stands.
 // The button says the same for a mouse and for a phone. While the bar is
 // open it owns the number keys, so they pick a taunt, not a screen. An empty
-// slot, and the button under the bar, open the taunt shop (taunt-shop.tsx).
+// slot opens the Loadout's Taunts shelf, where the bar is set; the button
+// under the bar opens the try-on panel (taunt-shop.tsx).
 //
 // A taunt of one class shows only while your merc is that class: on any
 // other its slot reads empty, and it keeps its place for when you switch.
@@ -12,6 +13,7 @@
 import { useEffect, useState } from "react";
 
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { openLoadout } from "../portal/store-nav";
 import { playSound } from "../sound";
 import { playLineupTaunt } from "../squad/lineup-taunt";
 import { lobbyTauntSlots, tauntSlotOfKey } from "./taunt-bar-slots";
@@ -47,8 +49,8 @@ export function TauntBar({
 	classId: string | null;
 	/** Your merc's key in the squad lineup. */
 	mercKey: string;
-	/** Opens the taunt shop, where the empty slots are filled. Without it
-	 * (the end screen) an empty slot is just empty. */
+	/** Opens the try-on panel. With it (the lobby) an empty slot opens the
+	 * Loadout's Taunts shelf; without it (the end screen) it is just empty. */
 	onOpenShop?: () => void;
 }) {
 	const [open, setOpen] = useState(false);
@@ -133,7 +135,14 @@ export function TauntBar({
 								<button
 									className={taunt ? "" : "is-empty"}
 									disabled={!(taunt || onOpenShop)}
-									onClick={() => (taunt ? play(taunt) : openShop())}
+									onClick={() => {
+										if (taunt) {
+											play(taunt);
+										} else {
+											setOpen(false);
+											openLoadout("taunts");
+										}
+									}}
 									role="menuitem"
 									type="button"
 								>
@@ -152,7 +161,7 @@ export function TauntBar({
 							role="menuitem"
 							type="button"
 						>
-							Get more taunts
+							Try on taunts
 						</button>
 					) : null}
 				</div>

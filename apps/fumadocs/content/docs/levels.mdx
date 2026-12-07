@@ -21,7 +21,7 @@ Career rank already follows TF2's Casual curve: levels 1 to 150 per tier, eight 
 | Prestige VI | 901 | 7 |
 | Prestige VII | 1051 | 8 |
 
-Each prestige pays its title ("Prestige III", a Locker title that also shows in game chat when equipped), the tier's Casual badge shell on the site (the TF2 Wiki art in `CASUAL_BADGE_ASSETS`) and 50 spell shards. After tier 8 the rank keeps counting; the merc stays Prestige VII.
+Each prestige pays its title ("Prestige III", a Loadout title that also shows in game chat when equipped), the tier's Casual badge shell on the site (the TF2 Wiki art in `CASUAL_BADGE_ASSETS`) and 50 spell shards. After tier 8 the rank keeps counting; the merc stays Prestige VII.
 
 ## Season stars
 
@@ -84,7 +84,7 @@ The plugin (`renown/levels.inc`) keeps one cookie per class for class XP and one
 The API keeps the values per merc and game server in `renown_levels` and reads the best per class across servers, so nothing is counted twice. From the synced career XP, overtime, class XP and the stored weapon counts it works out the milestones reached, and pays each once: the key goes into the merc's `paid` list in the same write that hands it out (`prestige:<n>`, `star:<season>:<n>`, `class:<class>:<level>`, `weapon-top:<weapon>`). Rewards are only struck on syncs from a plugin that reports class XP, so an older plugin never loses the shards.
 
 - Spell shards go back in the sync answer under `levels`, at most eight a sync. The game server pays them and says it in chat: a prestige to the whole server, stars, class milestones and weapon level 30 to the merc.
-- Metal and Locker items are reward grants (`renown_reward_grants`), like daily duty and community goals: metal is credited to the merc's balance, titles and banners appear in the Locker.
+- Metal and Loadout items are reward grants (`renown_reward_grants`), like daily duty and community goals: metal is credited to the merc's balance, titles and banners appear in the Loadout.
 
 Reads:
 
