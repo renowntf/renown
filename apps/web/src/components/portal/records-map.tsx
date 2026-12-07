@@ -99,6 +99,17 @@ export function RecordsMap({
 					Records
 				</RecordsLink>
 				<span aria-hidden="true">/</span>
+				<RecordsLink
+					href={recordsHref({
+						kind: "hub",
+						period: "all",
+						track: null,
+						view: "maps",
+					})}
+				>
+					Maps
+				</RecordsLink>
+				<span aria-hidden="true">/</span>
 				<span>{label}</span>
 			</nav>
 

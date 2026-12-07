@@ -8,6 +8,7 @@ import { timerCategoryOf, timerTrackOf } from "./timer-parse";
 
 export const RECORDS_VIEWS = [
 	"missions",
+	"maps",
 	"ranking",
 	"recent",
 	"gauntlet",
@@ -34,6 +35,9 @@ export type RecordsRoute =
 	| { kind: "map"; mapId: string };
 
 const TRAILING_SLASHES = /\/+$/;
+
+/** The wall of every map: the way in to each map's profile. */
+export const MAPS_HREF = "/records/map";
 
 /** Rows on one page of a board. */
 export const BOARD_PAGE_SIZE = 25;
@@ -69,6 +73,10 @@ export function parseRecordsLocation(
 	if (first === "map" && second) {
 		return { kind: "map", mapId: second };
 	}
+	// /records/map with no map named is the wall of every map.
+	if (first === "map") {
+		return { kind: "hub", period, track: null, view: "maps" };
+	}
 	if (first && first !== "run" && first !== "player" && first !== "map") {
 		const page = Number(query.get("page"));
 		return {
@@ -96,6 +104,9 @@ function withQuery(path: string, query: URLSearchParams): string {
 }
 
 function hubHref(route: Extract<RecordsRoute, { kind: "hub" }>): string {
+	if (route.view === "maps") {
+		return MAPS_HREF;
+	}
 	const query = new URLSearchParams();
 	if (route.view !== "missions") {
 		query.set("view", route.view);

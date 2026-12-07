@@ -86,6 +86,11 @@ function body(): string {
 			"/records",
 			"World records, season records and personal bests for every timed Mann vs. Machine mission."
 		),
+		link(
+			"Maps",
+			"/records/map",
+			"Every Mann vs. Machine map on Renown, each with its own profile: its missions, its robots and its fastest clears."
+		),
 		...maps.map((map) =>
 			link(
 				map.label,

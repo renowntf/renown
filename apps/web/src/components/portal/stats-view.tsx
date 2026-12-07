@@ -14,6 +14,7 @@ import {
 	LevelBoardPicks,
 	useLevelBoardRoute,
 } from "./level-boards";
+import { MapLink } from "./map-link";
 import { Podium, type PodiumPlace } from "./podium";
 import { usePickRow } from "./stats-pick-row";
 import {
@@ -27,13 +28,15 @@ import {
 export const RECORDS_HASH = "#records";
 export const ACHIEVEMENTS_HASH = "#achievements";
 export const CLASSES_HASH = "#classes";
+export const MAPS_HASH = "#maps";
 
-type StatsPage = "achievements" | "boards" | "classes" | "records";
+type StatsPage = "achievements" | "boards" | "classes" | "maps" | "records";
 
 const PAGE_HASH: Record<StatsPage, string> = {
 	achievements: ACHIEVEMENTS_HASH,
 	boards: "",
 	classes: CLASSES_HASH,
+	maps: MAPS_HASH,
 	records: RECORDS_HASH,
 };
 
@@ -49,6 +52,7 @@ const SCOPES: readonly { id: Scope; label: string }[] = [
 export function StatsView({
 	achievements,
 	classes,
+	maps,
 	records,
 	snapshot,
 }: {
@@ -56,6 +60,8 @@ export function StatsView({
 	achievements: ReactNode;
 	/** Your class and weapon levels, under "Classes and weapons". */
 	classes?: ReactNode;
+	/** The wall of every map, under "Maps": the way in to each map's profile. */
+	maps: ReactNode;
 	/** The Records hub, shown under "Time trials". */
 	records: ReactNode;
 	snapshot: PortalSnapshot;
@@ -71,6 +77,8 @@ export function StatsView({
 				setPage("achievements");
 			} else if (hash === CLASSES_HASH) {
 				setPage("classes");
+			} else if (hash === MAPS_HASH) {
+				setPage("maps");
 			} else {
 				setPage("boards");
 			}
@@ -113,6 +121,16 @@ export function StatsView({
 				Time trials
 			</button>
 			<button
+				aria-selected={page === "maps"}
+				className={page === "maps" ? "is-on" : ""}
+				data-sound="tab"
+				onClick={() => openPage("maps")}
+				role="tab"
+				type="button"
+			>
+				Maps
+			</button>
+			<button
 				aria-selected={page === "achievements"}
 				className={page === "achievements" ? "is-on" : ""}
 				data-sound="tab"
@@ -141,6 +159,7 @@ export function StatsView({
 		<div className="rn-view">
 			{tabs}
 			{page === "records" ? records : null}
+			{page === "maps" ? maps : null}
 			{page === "achievements" ? achievements : null}
 			{page === "classes" ? classes : null}
 			{page === "boards" ? <Boards snapshot={snapshot} /> : null}
@@ -377,8 +396,10 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 											{run.displayName}
 											<small>
 												{playerFacing(run.mission)} ·{" "}
-												{findMapById(run.mapId)?.label ??
-													playerFacing(run.mapId)}
+												<MapLink
+													fallback={playerFacing(run.mapId)}
+													mapId={run.mapId}
+												/>
 											</small>
 										</span>
 										<span className="rn-row__value">

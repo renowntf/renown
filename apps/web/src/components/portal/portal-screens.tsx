@@ -17,6 +17,8 @@ import { ItemsView, type TokenInventory } from "./items-view";
 import { LoadoutView } from "./loadout-view";
 import { PlayView } from "./play-view";
 import { TAB_ROUTES } from "./portal-routes";
+import { MapsScreen } from "./records-maps";
+import { RecordsNav } from "./records-parts";
 import { RecordsView } from "./records-view";
 import { SeasonEventView } from "./season-event-view";
 import { StatsView } from "./stats-view";
@@ -43,7 +45,17 @@ interface PortalScreenProps {
 	you: { image: string | null; name: string };
 }
 
-export function PortalScreen({
+/** The screen under the open tab. A map's name on any of them opens its
+ * profile in place, on the Records tab. */
+export function PortalScreen(props: PortalScreenProps) {
+	return (
+		<RecordsNav.Provider value={props.onOpenRecords}>
+			<TabScreen {...props} />
+		</RecordsNav.Provider>
+	);
+}
+
+function TabScreen({
 	authenticated,
 	inventory,
 	now,
@@ -112,6 +124,7 @@ export function PortalScreen({
 						/>
 					}
 					classes={<MyClassesAndWeapons authenticated={authenticated} />}
+					maps={<MapsScreen />}
 					records={records(TAB_ROUTES.records)}
 					snapshot={snapshot}
 				/>

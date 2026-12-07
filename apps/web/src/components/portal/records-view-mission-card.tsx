@@ -70,7 +70,8 @@ export function MissionCard({
 						className="rc-card__maplink"
 						href={recordsHref({ kind: "map", mapId: group.mapId })}
 					>
-						{map} profile
+						<span aria-hidden="true" className="rc-card__mappin" />
+						{map} map
 					</RecordsLink>
 				</p>
 			</div>

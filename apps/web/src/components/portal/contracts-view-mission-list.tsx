@@ -10,6 +10,7 @@ import {
 	type MissionRow,
 	waveCount,
 } from "./contracts-view-model";
+import { MapLink } from "./map-link";
 
 export function MissionList({
 	grouped,
@@ -54,7 +55,7 @@ export function MissionList({
 					<div className="ct-list__item" data-mission={entry.id} key={entry.id}>
 						{startsGroup ? (
 							<p className="ct-group">
-								{row.mapLabel}
+								<MapLink fallback={row.mapLabel} mapId={entry.mapId} />
 								<small>
 									{
 										rows.filter((other) => other.entry.mapId === entry.mapId)

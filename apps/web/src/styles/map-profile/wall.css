@@ -1,0 +1,277 @@
+/* ---------- The wall of maps: every map as a small print ---------- */
+
+/* Each print takes its map's own colours and lettering from map-themes.ts
+   and map-fonts.ts, the same ones its profile is dressed in. */
+.mw {
+	display: grid;
+	gap: 38px;
+}
+
+.mw-shelf {
+	display: grid;
+	gap: 18px;
+}
+
+.mw-prints {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
+	gap: 22px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.mw-print {
+	display: grid;
+	grid-template-rows: auto 1fr;
+	height: 100%;
+	padding: 8px 8px 0;
+	color: var(--rn-ink);
+	text-decoration: none;
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop-6-50);
+	transition:
+		translate 140ms ease-out,
+		rotate 140ms ease-out,
+		box-shadow 140ms ease-out;
+}
+
+.mw-print:hover,
+.mw-print:focus-visible {
+	box-shadow: 0 10px 0 rgba(0, 0, 0, 0.5);
+	rotate: -0.6deg;
+	translate: 0 -4px;
+}
+
+.mw-prints li:nth-child(even) .mw-print:hover,
+.mw-prints li:nth-child(even) .mw-print:focus-visible {
+	rotate: 0.6deg;
+}
+
+.mw-print:focus-visible {
+	outline: 3px solid var(--rn-gold);
+	outline-offset: 3px;
+}
+
+/* The print itself: the photograph of the place, sinking into the map's
+   deep colour, with the name lettered on its foot. */
+.mw-print__photo {
+	position: relative;
+	display: block;
+	aspect-ratio: 16 / 10;
+	container-type: inline-size;
+	overflow: hidden;
+	background: var(--map-deep);
+	border-radius: 6px;
+}
+
+.rn-app .mw-print__photo img {
+	object-fit: cover;
+	transition: scale 260ms ease-out;
+}
+
+.mw-print:hover .mw-print__photo img,
+.mw-print:focus-visible .mw-print__photo img {
+	scale: 1.05;
+}
+
+.mw-print__ink {
+	position: absolute;
+	inset: 0;
+	background:
+		var(--rn-grain),
+		linear-gradient(
+			transparent 30%,
+			color-mix(in srgb, var(--map-deep) 62%, transparent) 62%,
+			color-mix(in srgb, var(--map-deep) 94%, transparent)
+		);
+}
+
+.mw-print__name {
+	position: absolute;
+	inset: auto 0 0;
+	padding: 0 5cqi 4.5cqi;
+	font-family: var(--map-font);
+	font-size: calc(min(46px, calc(122cqi / var(--map-chars))) * var(--map-fs));
+	font-weight: 400;
+	line-height: 1;
+	color: var(--map-letter);
+	text-transform: uppercase;
+	text-wrap: balance;
+	text-shadow:
+		0.04em 0.05em 0 var(--map-letter-shadow),
+		0.08em 0.1em 0 rgba(0, 0, 0, 0.5);
+}
+
+/* The margin under the print: what there is to play. */
+.mw-print__foot {
+	display: grid;
+	gap: 5px;
+	align-content: start;
+	padding: 11px 6px 12px;
+}
+
+.mw-print__facts,
+.mw-print__more {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 14px;
+	align-items: baseline;
+	font-family: var(--rn-label);
+	line-height: 1.1;
+	text-transform: uppercase;
+}
+
+.mw-print__facts {
+	font-size: 16px;
+	color: var(--rn-ink-soft);
+}
+
+.mw-print__facts b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	color: var(--rn-ink);
+}
+
+.mw-print__more {
+	justify-content: space-between;
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+}
+
+.mw-print__more [data-tier="expert"],
+.mw-print__more [data-tier="nightmare"] {
+	color: var(--rn-red-dark);
+}
+
+.mw-print__wr {
+	padding: 2px 7px 1px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-label);
+}
+
+/* A map's name in a line of text, as the way in to its profile. */
+.rc-maplink {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 3px;
+}
+
+.rc-maplink:hover,
+.rc-maplink:focus-visible {
+	color: var(--rn-gold);
+}
+
+.rn-paper .rc-maplink:hover,
+.rn-paper .rc-maplink:focus-visible {
+	color: var(--rn-red);
+}
+
+/* On a mission card the map is a small tab with a pin, so it reads as a
+   place to go and not as a caption. */
+.rc-card__foot .rc-card__maplink {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	padding: 5px 10px 3px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	text-decoration: none;
+	background: var(--rn-fill-tan-flat);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-drop-2-35);
+}
+
+.rc-card__foot .rc-card__maplink:hover,
+.rc-card__foot .rc-card__maplink:focus-visible {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+}
+
+.rc-card__foot {
+	align-items: center;
+}
+
+/* The pin: a round head on a short point. */
+.rc-card__mappin {
+	position: relative;
+	width: 9px;
+	height: 9px;
+	margin-bottom: 3px;
+	background: currentcolor;
+	border-radius: 50% 50% 50% 0;
+	rotate: -45deg;
+}
+
+/* Phones: one print to a row, wide and short, so every name stays big
+   enough to read; what there is to play sits on one line under it. */
+@media (max-width: 620px) {
+	.mw {
+		gap: 30px;
+	}
+
+	.mw-prints {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+
+	.mw-print {
+		padding: 6px 6px 0;
+	}
+
+	.mw-print__photo {
+		aspect-ratio: 16 / 7;
+	}
+
+	.mw-print__name {
+		padding: 0 4cqi 3.4cqi;
+		font-size: calc(min(40px, calc(104cqi / var(--map-chars))) * var(--map-fs));
+	}
+
+	.mw-print__foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 14px;
+		align-items: baseline;
+		justify-content: space-between;
+		padding: 9px 6px 10px;
+	}
+
+	.mw-print__facts {
+		font-size: 15px;
+	}
+
+	.mw-print__facts b {
+		font-size: 20px;
+	}
+
+	.mw-print__more {
+		gap: 2px 10px;
+		font-size: 13px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mw-print,
+	.rn-app .mw-print__photo img {
+		transition: none;
+	}
+
+	.mw-print:hover,
+	.mw-print:focus-visible {
+		rotate: none;
+		translate: none;
+	}
+
+	.mw-print:hover .mw-print__photo img,
+	.mw-print:focus-visible .mw-print__photo img {
+		scale: none;
+	}
+}

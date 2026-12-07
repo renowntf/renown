@@ -7,7 +7,11 @@ import {
 } from "@renown/game-data";
 import type { MetadataRoute } from "next";
 
-import { recordsHref, timerMissionId } from "@/components/records-routes";
+import {
+	MAPS_HREF,
+	recordsHref,
+	timerMissionId,
+} from "@/components/records-routes";
 import {
 	parseTimerFeed,
 	parseTimerIndex,
@@ -122,6 +126,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		page("/event", 0.5, "daily"),
 		page("/pass", 0.6, "weekly"),
 		page("/mann-co", 0.5, "weekly"),
+		page(MAPS_HREF, 0.7, "weekly"),
 		...MAPS.filter((map) => map.source !== "workshop").map((map) =>
 			page(`/records/map/${encodeURIComponent(map.id)}`, 0.6, "weekly")
 		),

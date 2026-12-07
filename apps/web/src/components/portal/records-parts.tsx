@@ -30,10 +30,9 @@ import { recordsHref, tierById, tierInk } from "../timer-view";
 import type { TimerLoad } from "../use-timer";
 import { EmptyState, Glyph, type GlyphName } from "./shared";
 
-/** Moves to another records address without leaving the portal. */
-export const RecordsNav = createContext<(href: string) => void>(() => {
-	// Outside the portal a link is an ordinary link.
-});
+/** Moves to another records address without leaving the portal. With no
+ * portal around it there is nothing to move, and a link is an ordinary link. */
+export const RecordsNav = createContext<((href: string) => void) | null>(null);
 
 /** The click handler of a records link. A plain click stays in the portal;
  * a middle click or a modified click opens the address as usual. */
@@ -41,6 +40,7 @@ function useRecordsClick(href: string) {
 	const navigate = useContext(RecordsNav);
 	return (event: MouseEvent<HTMLAnchorElement>) => {
 		if (
+			navigate === null ||
 			event.defaultPrevented ||
 			event.button !== 0 ||
 			event.metaKey ||
