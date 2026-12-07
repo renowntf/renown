@@ -233,9 +233,11 @@ export function LobbyView({
 					type="button"
 				>
 					<span aria-hidden="true" className="lb-dock__grip" />
-					<span className="lb-dock__list">{selected.playlist.label}</span>
+					{entry ? (
+						<span className="lb-dock__list">{selected.playlist.label}</span>
+					) : null}
 					<b className="lb-dock__mission">
-						{entry?.title ?? selected.playlist.label}
+						{entry?.mapLabel ?? selected.playlist.label}
 					</b>
 					<span className="lb-dock__more">
 						<span>{sheetOpen ? "Close" : "Details"}</span>
