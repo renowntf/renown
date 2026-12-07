@@ -169,28 +169,15 @@ export function Detail({
 								Equip
 							</button>
 						)
-					) : !itemActionsShown(meReady) ? null : price === null ? (
-						item.source.kind === "earned" ? null : (
-							<small className="lk-detail__why">Sign in to equip it</small>
-						)
 					) : (
-						<>
-							<button
-								aria-describedby={reason ? "lk-buy-reason" : undefined}
-								className="rn-btn rn-btn--sm rn-btn--go"
-								data-sound="cart"
-								disabled={busy || reason !== null}
-								onClick={(event) => onBuy(item, event.currentTarget)}
-								type="button"
-							>
-								Buy for {formatMetal(price)}
-							</button>
-							{reason ? (
-								<small className="lk-detail__why" id="lk-buy-reason">
-									{reason}
-								</small>
-							) : null}
-						</>
+						<BuyControl
+							busy={busy}
+							item={item}
+							meReady={meReady}
+							onBuy={onBuy}
+							price={price}
+							reason={reason}
+						/>
 					)}
 				</div>
 				{note ? (
@@ -200,5 +187,54 @@ export function Detail({
 				) : null}
 			</div>
 		</article>
+	);
+}
+
+/**
+ * An item that is not yours: nothing while the screen's one ask stands in
+ * (itemActionsShown, the link-Steam rule), else the buy button and why it
+ * is off, or the sign-in line for an item with no price.
+ */
+function BuyControl({
+	busy,
+	item,
+	meReady,
+	onBuy,
+	price,
+	reason,
+}: {
+	busy: boolean;
+	item: CosmeticItem;
+	meReady: MeState;
+	onBuy: (item: CosmeticItem, button: HTMLButtonElement) => void;
+	price: number | null;
+	reason: string | null;
+}) {
+	if (!itemActionsShown(meReady)) {
+		return null;
+	}
+	if (price === null) {
+		return item.source.kind === "earned" ? null : (
+			<small className="lk-detail__why">Sign in to equip it</small>
+		);
+	}
+	return (
+		<>
+			<button
+				aria-describedby={reason ? "lk-buy-reason" : undefined}
+				className="rn-btn rn-btn--sm rn-btn--go"
+				data-sound="cart"
+				disabled={busy || reason !== null}
+				onClick={(event) => onBuy(item, event.currentTarget)}
+				type="button"
+			>
+				Buy for {formatMetal(price)}
+			</button>
+			{reason ? (
+				<small className="lk-detail__why" id="lk-buy-reason">
+					{reason}
+				</small>
+			) : null}
+		</>
 	);
 }

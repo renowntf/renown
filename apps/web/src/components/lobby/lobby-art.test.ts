@@ -9,9 +9,9 @@ import {
 } from "@renown/game-data";
 
 import {
+	type ArtSources,
 	artCredit,
 	artImage,
-	type ArtSources,
 	artOfSlot,
 	artSourceLabel,
 	BACKGROUND_ART,

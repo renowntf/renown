@@ -72,24 +72,52 @@ export function PassDetail({
 					<div className="bp-detail__act">
 						{steam ? (
 							<LinkSteamPanel feature={steam} />
-						) : state === "earned" ? (
-							<button
-								className="rn-btn rn-btn--go"
-								data-sound="none"
-								disabled={busy}
-								onClick={onClaim}
-								type="button"
-							>
-								Claim
-							</button>
 						) : (
-							<span className="bp-detail__state" data-state={state}>
-								{detailStateLine(state, level, authenticated)}
-							</span>
+							<ClaimControl
+								authenticated={authenticated}
+								busy={busy}
+								level={level}
+								onClaim={onClaim}
+								state={state}
+							/>
 						)}
 					</div>
 				</>
 			)}
 		</section>
+	);
+}
+
+/** For a Steam account: Claim once earned, else what it takes to earn it. */
+function ClaimControl({
+	authenticated,
+	busy,
+	level,
+	onClaim,
+	state,
+}: {
+	authenticated: boolean;
+	busy: boolean;
+	level: number;
+	onClaim: () => void;
+	state: RewardState;
+}) {
+	if (state === "earned") {
+		return (
+			<button
+				className="rn-btn rn-btn--go"
+				data-sound="none"
+				disabled={busy}
+				onClick={onClaim}
+				type="button"
+			>
+				Claim
+			</button>
+		);
+	}
+	return (
+		<span className="bp-detail__state" data-state={state}>
+			{detailStateLine(state, level, authenticated)}
+		</span>
 	);
 }
