@@ -1,8 +1,7 @@
-// The season pass sheet's headline reward: the level 50 items worn on a
+// The season pass sheet's headline reward: the items of the last level worn on a
 // profile card, listed beside it with a claim button once earned.
 
 import type { BattlePassDefinition, BattlePassReward } from "@renown/game-data";
-import { BATTLE_PASS_LEVELS } from "@renown/game-data";
 
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
@@ -71,9 +70,7 @@ export function HeadlineShow({
 				/>
 			</div>
 			<div className="bp-show__text">
-				<p className="bp-show__kicker">
-					Level {BATTLE_PASS_LEVELS} · Headline reward
-				</p>
+				<p className="bp-show__kicker">Level {pass.levels} · Headline reward</p>
 				<h3>Finish the season in style</h3>
 				<ul>
 					{headline.map((reward) => (
@@ -106,7 +103,7 @@ export function HeadlineShow({
 					<p className="bp-show__state">
 						{headlineState === "claimed"
 							? "Yours. It turns Vintage when the season ends."
-							: `Free for every merc who reaches level ${BATTLE_PASS_LEVELS}.`}
+							: `Free for every merc who reaches level ${pass.levels}.`}
 					</p>
 				)}
 			</div>

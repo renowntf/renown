@@ -1,4 +1,4 @@
-// The season pass reward track: fifty level nodes, the free column above the
+// The season pass reward track: one node per pass level, the free column above the
 // premium one, each cell a button that picks its rewards.
 
 import type {
@@ -7,7 +7,6 @@ import type {
 	BattlePassTrack,
 	PremiumColumnMode,
 } from "@renown/game-data";
-import { BATTLE_PASS_LEVELS } from "@renown/game-data";
 import type { RefObject } from "react";
 
 import {
@@ -20,11 +19,6 @@ import { PassRewardArt } from "./pass-reward-art";
 import type { Selection } from "./season-pass-hooks";
 import { itemName, qualityColor } from "./season-pass-item";
 import { PLUS_NOTE, STATE_WORDS } from "./season-pass-words";
-
-const LEVELS = Array.from(
-	{ length: BATTLE_PASS_LEVELS },
-	(_, index) => index + 1
-);
 
 function TrackCell({
 	background,
@@ -141,38 +135,40 @@ export function RewardTrack({
 					{premiumColumn === "hidden" ? null : <span>Renown Plus</span>}
 				</div>
 				<ol aria-label="Season pass levels" className="bp-track" ref={track}>
-					{LEVELS.map((lv) => {
-						const reached = level !== null && lv <= level;
-						return (
-							<li
-								className="bp-lv"
-								data-level={lv}
-								data-milestone={lv % 10 === 0 ? "" : undefined}
-								data-now={lv === level ? "" : undefined}
-								data-reached={reached ? "" : undefined}
-								key={lv}
-							>
-								<span className="bp-node">
-									<b>{lv}</b>
-								</span>
-								{tracks.map((column) => (
-									<TrackCell
-										background={pass.art.background}
-										key={column}
-										level={lv}
-										onSelect={onSelect}
-										rewards={cellRewards(pass, lv, column)}
-										seasonOver={seasonOver}
-										selected={
-											selected.level === lv && selected.track === column
-										}
-										stateOf={stateOf}
-										track={column}
-									/>
-								))}
-							</li>
-						);
-					})}
+					{Array.from({ length: pass.levels }, (_, index) => index + 1).map(
+						(lv) => {
+							const reached = level !== null && lv <= level;
+							return (
+								<li
+									className="bp-lv"
+									data-level={lv}
+									data-milestone={lv % 10 === 0 ? "" : undefined}
+									data-now={lv === level ? "" : undefined}
+									data-reached={reached ? "" : undefined}
+									key={lv}
+								>
+									<span className="bp-node">
+										<b>{lv}</b>
+									</span>
+									{tracks.map((column) => (
+										<TrackCell
+											background={pass.art.background}
+											key={column}
+											level={lv}
+											onSelect={onSelect}
+											rewards={cellRewards(pass, lv, column)}
+											seasonOver={seasonOver}
+											selected={
+												selected.level === lv && selected.track === column
+											}
+											stateOf={stateOf}
+											track={column}
+										/>
+									))}
+								</li>
+							);
+						}
+					)}
 				</ol>
 			</div>
 			{premiumColumn === "preview" ? (

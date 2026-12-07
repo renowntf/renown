@@ -102,7 +102,7 @@ export const SEASON_CONTRACTS: readonly SeasonContractDefinition[] = (
 ).map(([id, title, statKey, goal, badge], index) => ({
 	badge,
 	cadence: "season" as const,
-	description: `Complete the ${title.toLowerCase()} objective during Season 0.`,
+	description: `Complete the ${title.toLowerCase()} objective this season.`,
 	goal,
 	id,
 	mapId: "any",

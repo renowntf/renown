@@ -1,7 +1,7 @@
 "use client";
 
 // The left side of the home lobby: what is waiting for you today. The
-// Season 0 update first (today-season.tsx), then the match you are in, your
+// season update first (today-season.tsx), then the match you are in, your
 // daily punch-in, the bonus event, your contracts, your season pass and the
 // news. It scrolls inside itself, never the page.
 
@@ -54,7 +54,7 @@ export function LobbyOrders({
 				</button>
 			</header>
 			<div className="lb-orders__list">
-				<TodaySeason />
+				<TodaySeason season={snapshot.season} />
 				{live ? (
 					<button className="lb-live" onClick={onOpenBoard} type="button">
 						<span aria-hidden="true" className="lv-dot" />

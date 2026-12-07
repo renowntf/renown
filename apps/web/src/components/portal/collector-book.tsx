@@ -104,7 +104,7 @@ export function CollectorBook({
 	authenticated: boolean;
 	book: CollectorBookData;
 	owner: string;
-	/** The short name of the season, such as "Season 0". */
+	/** The short name of the season in force, such as "Season 1". */
 	seasonName: string;
 }) {
 	const chapters = useBookChapters(book, authenticated);

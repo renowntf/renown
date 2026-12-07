@@ -7,7 +7,7 @@
 // are backpack items like any other (items-backpack.ts).
 
 import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
-import { SPELLS } from "@renown/game-data";
+import { SPELLS, seasonLabelParts } from "@renown/game-data";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -295,7 +295,7 @@ export function ItemsView({
 					authenticated={authenticated}
 					book={book}
 					owner={snapshot.profile.displayName}
-					seasonName={snapshot.season.label.split(" · ")[0] ?? "Season"}
+					seasonName={seasonLabelParts(snapshot.season).season}
 				/>
 			) : null}
 

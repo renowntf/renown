@@ -18,15 +18,15 @@ import Link from "next/link";
 
 import { useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { objectiveLine } from "../playlist-data";
-import { SEASON_UPDATE } from "../season-0/season-update";
+import { SEASON_UPDATE, seasonUpdateName } from "../season-0/season-update";
 import { formatNumber, Meter } from "./shared";
 import { SantaHat, SmissmasGifts } from "./smissmas-art";
+import { SantaHatFeature, type SantaHatState } from "./smissmas-hat";
 import {
 	SmissmasMedal,
 	SmissmasRewardArt,
 	SmissmasStamp,
 } from "./smissmas-medals";
-import { SantaHatFeature, type SantaHatState } from "./smissmas-hat";
 
 const KIND_LABELS: Readonly<Record<SmissmasReward["kind"], string>> = {
 	banner: "Profile banner",
@@ -92,7 +92,7 @@ export function SmissmasBoard({
 					className="rn-btn rn-btn--gold rn-btn--sm xm-board__update"
 					href={SEASON_UPDATE.href}
 				>
-					Season 0 update
+					{seasonUpdateName(snapshot.season).season} update
 				</Link>
 				{authenticated ? (
 					<p className="xm-board__count">

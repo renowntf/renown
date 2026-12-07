@@ -5,7 +5,11 @@
 // card, where they say where they want a server and, if they like, where to
 // send the notice that the servers are open.
 
-import { serverStatusLine } from "@renown/game-data";
+import {
+	DEFAULT_SEASON,
+	DEFAULT_SEASON_PARTS,
+	serverStatusLine,
+} from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -259,7 +263,7 @@ export default function EnlistPage() {
 						</span>
 						<strong>The robots are marching</strong>
 						<span className="enl-poster__small">
-							Sign up for Season 0 · The Foundry
+							Sign up for {DEFAULT_SEASON.label}
 						</span>
 					</figcaption>
 					<span aria-hidden="true" className="enl-tape enl-tape--left" />
@@ -317,7 +321,7 @@ export default function EnlistPage() {
 					<JoinSteps />
 					<p className="enl-next__links">
 						<Link className="rn-textlink" href="/season-0">
-							Read the Season 0 update
+							Read the {DEFAULT_SEASON_PARTS.season} update
 						</Link>
 						<Link className="rn-textlink" href="/">
 							Back to the field map

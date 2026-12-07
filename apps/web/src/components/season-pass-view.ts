@@ -36,7 +36,7 @@ export interface SeasonPassState {
 	theme: BattlePassThemeId | null;
 	/** The merc's season XP total. */
 	xp: number;
-	/** XP still needed for the next level; 0 at level 50. */
+	/** XP still needed for the next level; 0 at the last level. */
 	xpToNext: number;
 }
 

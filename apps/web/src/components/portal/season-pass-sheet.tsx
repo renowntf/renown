@@ -2,7 +2,7 @@
 
 // The season battle pass: a TF2 menu sheet with the season's painted header,
 // the headline reward on a profile card, and the reward track. On a wide
-// screen the track runs left to right, fifty level nodes with the free column
+// screen the track runs left to right, one node per pass level, the free column
 // above the premium one, scrolled so your level sits in the middle; on a phone
 // it is a list, one level a row.
 //
@@ -78,7 +78,12 @@ export function SeasonPassSheet({
 	const seasonOver = clock !== null && isBattlePassOver(pass, new Date(clock));
 
 	// Level and XP: the pass API's, else the snapshot's season XP.
-	const progress = passLevel(state, authenticated, snapshot.progression);
+	const progress = passLevel(
+		pass.levels,
+		state,
+		authenticated,
+		snapshot.progression
+	);
 	const { level } = progress;
 
 	const premiumColumn =
@@ -97,7 +102,7 @@ export function SeasonPassSheet({
 			(reward.track === "free" || premiumColumn !== "hidden")
 	);
 
-	const [selected, select] = usePassSelection(level);
+	const [selected, select] = usePassSelection(level, pass.levels);
 	const levelUp = useLevelUp(level, pass.seasonId, source);
 	const { nudge, track } = useTrackScroll(level, pass.seasonId, reduced);
 

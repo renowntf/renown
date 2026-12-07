@@ -337,7 +337,7 @@ export const banners: CosmeticItem[] = [
 		}),
 	},
 	{
-		blurb: "The Season 0 recruitment poster across the top of your profile.",
+		blurb: "The recruitment poster across the top of your profile.",
 		id: "banner-recruitment-poster",
 		kind: "banner",
 		name: "Recruitment Poster",

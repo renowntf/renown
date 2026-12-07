@@ -1,11 +1,11 @@
-// Season pass levels: the season XP each of the fifty levels needs, and
-// where a season XP total stands.
+// Season pass levels: the season XP each level needs, and where a season XP
+// total stands.
 
 import { BATTLE_PASS_LEVELS } from "./season-pass";
 
 /**
  * Season XP needed to reach a pass level: the TF2 Casual curve the season
- * level uses (`casualXpRequiredForLevel` in index.ts), up to level 50.
+ * level uses (`casualXpRequiredForLevel` in index.ts), up to the last level.
  */
 export function battlePassXpForLevel(level: number): number {
 	const safe = Math.min(BATTLE_PASS_LEVELS, Math.max(1, Math.floor(level)));
@@ -16,10 +16,10 @@ export function battlePassXpForLevel(level: number): number {
 
 export interface BattlePassProgress {
 	level: number;
-	/** XP earned inside the current level. */
-	xpIntoLevel: number;
 	/** XP the current level takes; 0 at the last level. */
 	xpForLevel: number;
+	/** XP earned inside the current level. */
+	xpIntoLevel: number;
 	/** XP still needed for the next level; 0 at the last level. */
 	xpToNext: number;
 }

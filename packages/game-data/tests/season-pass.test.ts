@@ -128,7 +128,7 @@ describe("season battle pass content", () => {
 
 	for (const pass of PASSES) {
 		describe(pass.theme, () => {
-			test("has fifty levels and a free reward on every one", () => {
+			test("has the season's levels and a free reward on every one", () => {
 				expect(pass.levels).toBe(BATTLE_PASS_LEVELS);
 				for (let level = 1; level <= BATTLE_PASS_LEVELS; level++) {
 					expect(passRewardsAt(pass, level, "free").length).toBeGreaterThan(0);
@@ -185,8 +185,11 @@ describe("season battle pass content", () => {
 					level += BATTLE_PASS_MILESTONE_EVERY
 				) {
 					const free = passRewardsAt(pass, level, "free");
-					// A cosmetic, not only metal, and a Refined Metal with it.
-					expect(free.some((reward) => reward.cosmeticId !== null)).toBe(true);
+					// A cosmetic up to 40 and on the last level, and a Refined Metal
+					// on every milestone.
+					expect(free.some((reward) => reward.cosmeticId !== null)).toBe(
+						level <= 40 || level === BATTLE_PASS_LEVELS
+					);
 					expect(
 						free.some(
 							(reward) => reward.kind === "metal" && reward.amount === 9
@@ -232,11 +235,9 @@ describe("season battle pass content", () => {
 
 	test("Smissmas headline: festive frame, Smissmas Spirit and Smissmas Snow", () => {
 		const headline = passHeadline(passOf("smissmas"));
-		expect(headline.map((reward) => reward.kind).sort()).toEqual([
-			"frame",
-			"paint",
-			"profileEffect",
-		]);
+		expect(
+			headline.map((reward) => reward.kind).sort((a, b) => a.localeCompare(b))
+		).toEqual(["frame", "paint", "profileEffect"]);
 		const paint = headline.find((reward) => reward.kind === "paint");
 		// The same paint the Smissmas contract pays, not a second copy of it.
 		expect(paint?.cosmeticId).toBe("smissmas-paint-spirit");
@@ -305,11 +306,12 @@ describe("season battle pass content", () => {
 });
 
 describe("season battle pass pace and dates", () => {
-	test("levels follow the season's Casual curve", () => {
-		for (let level = 1; level <= BATTLE_PASS_LEVELS; level++) {
+	test("levels follow the season's Casual curve up to 50, then 1,250 a level", () => {
+		for (let level = 1; level <= 50; level++) {
 			expect(battlePassXpForLevel(level)).toBe(casualXpRequiredForLevel(level));
 		}
-		expect(battlePassXpForLevel(BATTLE_PASS_LEVELS)).toBe(48_750);
+		expect(battlePassXpForLevel(50)).toBe(48_750);
+		expect(battlePassXpForLevel(BATTLE_PASS_LEVELS)).toBe(111_250);
 	});
 
 	test("progress at level 17 and at the cap", () => {
@@ -322,7 +324,7 @@ describe("season battle pass pace and dates", () => {
 		});
 		expect(battlePassProgress(0).level).toBe(1);
 		expect(battlePassProgress(1_000_000)).toEqual({
-			level: 50,
+			level: BATTLE_PASS_LEVELS,
 			xpForLevel: 0,
 			xpIntoLevel: 0,
 			xpToNext: 0,
@@ -333,9 +335,7 @@ describe("season battle pass pace and dates", () => {
 		// About 17 missions a month at roughly 2,000 XP each at 1x, with the
 		// weekly 2x bank on about half of them (see season-pass.ts).
 		const monthXp = 17 * 2_000 + 8 * 2_000;
-		expect(monthXp).toBeGreaterThanOrEqual(
-			battlePassXpForLevel(BATTLE_PASS_LEVELS)
-		);
+		expect(monthXp).toBeGreaterThanOrEqual(battlePassXpForLevel(50));
 	});
 
 	test("a season ends one calendar month after it starts", () => {
@@ -353,5 +353,34 @@ describe("season battle pass pace and dates", () => {
 
 	test("the old reward list stays for the admin and the play card", () => {
 		expect(SEASON_PASS_REWARDS).toBe(DEFAULT_ADMIN_CONFIG.seasonPassRewards);
+	});
+});
+
+describe("R-23: the pass is as long as the season config says", () => {
+	test("Season 1 has 100 levels, the same as Today's season level", () => {
+		expect(BATTLE_PASS_LEVELS).toBe(DEFAULT_SEASON.passLevels);
+		expect(passForSeason(DEFAULT_SEASON).levels).toBe(100);
+	});
+
+	test("a season with fewer levels has a shorter pass, headline on its last", () => {
+		const short = passForSeason({ ...DEFAULT_SEASON, passLevels: 30 });
+		expect(short.levels).toBe(30);
+		expect(passHeadline(short).every((reward) => reward.level === 30)).toBe(
+			true
+		);
+		expect(Math.max(...short.rewards.map((reward) => reward.level))).toBe(30);
+	});
+
+	test("levels after 50 pay metal or a reroll, never a made-up item", () => {
+		const pass = passForSeason(DEFAULT_SEASON);
+		const late = pass.rewards.filter(
+			(reward) => reward.level > 50 && reward.level < pass.levels
+		);
+		expect(late.length).toBeGreaterThan(0);
+		expect(
+			late.every(
+				(reward) => reward.kind === "metal" || reward.kind === "contractReroll"
+			)
+		).toBe(true);
 	});
 });

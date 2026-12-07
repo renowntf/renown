@@ -1,8 +1,12 @@
 // The recruitment drive: contracts for the waitlist, before the servers open.
 // Enlisted mercs bank XP by reporting for duty each day, bringing friends in
-// and filling in their papers. The XP is paid into the Season 0 level the
-// day the servers open. Every reward is earned, never sold, and none of them
-// touch combat: XP, titles, badges and a profile banner.
+// and filling in their papers. The XP is paid into the season level (the
+// season config's, DEFAULT_SEASON). Every reward is earned, never sold, and
+// none of them touch combat: XP, titles, badges and a profile banner.
+
+import { DEFAULT_SEASON_PARTS } from "./season-config";
+
+const SEASON = DEFAULT_SEASON_PARTS.season;
 
 /** Orders done once each, on the site. */
 export type RecruitOrderId =
@@ -16,9 +20,9 @@ export type RecruitOrderId =
 export interface RecruitOrder {
 	/** How the site sees it done. */
 	how: string;
-	id: RecruitOrderId;
 	/** Where to go to do it, when it is done somewhere else. */
 	href?: string;
+	id: RecruitOrderId;
 	task: string;
 	title: string;
 	xp: number;
@@ -28,7 +32,7 @@ export const RECRUIT_ORDERS: readonly RecruitOrder[] = [
 	{
 		how: "Done the moment you enlist.",
 		id: "enlist",
-		task: "Sign up for Season 0 and get your recruit number.",
+		task: `Sign up for ${SEASON} and get your recruit number.`,
 		title: "Sign the papers",
 		xp: 250,
 	},
@@ -54,10 +58,10 @@ export const RECRUIT_ORDERS: readonly RecruitOrder[] = [
 		xp: 100,
 	},
 	{
-		how: "Open the Season 0 page.",
+		how: "Open the season update page.",
 		href: "/season-0",
 		id: "season-update",
-		task: "Read the Season 0 update: the playlists, the robots, the rules.",
+		task: `Read the ${SEASON} update: the playlists, the robots, the rules.`,
 		title: "Read the briefing",
 		xp: 100,
 	},
@@ -257,7 +261,7 @@ export const EARLY_REWARDS: readonly EarlyReward[] = [
 		kind: "banner",
 		label: "Recruitment poster banner",
 		rule: { friends: 5, kind: "friends" },
-		what: "The Season 0 recruitment poster across the top of your profile.",
+		what: "The recruitment poster across the top of your profile.",
 	},
 	{
 		how: "Bring in 10 friends.",

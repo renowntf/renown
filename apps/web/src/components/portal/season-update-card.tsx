@@ -3,12 +3,14 @@
 // page's own paint. The event is one part of that page, so the second
 // button goes straight to it.
 
+import type { SeasonConfig } from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 
-import { SEASON_UPDATE } from "../season-0/season-update";
+import { SEASON_UPDATE, seasonUpdateName } from "../season-0/season-update";
 
-export function SeasonUpdateCard() {
+export function SeasonUpdateCard({ season }: { season: SeasonConfig }) {
+	const title = seasonUpdateName(season);
 	return (
 		<aside aria-labelledby="xm-update-title" className="xm-update">
 			<Image
@@ -21,8 +23,8 @@ export function SeasonUpdateCard() {
 			<div className="xm-update__words">
 				<p className="xm-update__kicker">{SEASON_UPDATE.kicker}</p>
 				<h2 id="xm-update-title">
-					<span>{SEASON_UPDATE.season}</span>
-					<b>{SEASON_UPDATE.name}</b>
+					<span>{title.season}</span>
+					<b>{title.name}</b>
 				</h2>
 				<p className="xm-update__line">
 					{SEASON_UPDATE.lead} {SEASON_UPDATE.more}

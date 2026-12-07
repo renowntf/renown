@@ -1,3 +1,4 @@
+import { DEFAULT_SEASON_PARTS } from "@renown/game-data";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
@@ -8,7 +9,7 @@ export const metadata: Metadata = pageMeta({
 		"Sign in with Steam to hold your place, bank XP and call up your squad.",
 	path: "/enlist",
 	siteCard: false,
-	title: "Enlist for Season 0",
+	title: `Enlist for ${DEFAULT_SEASON_PARTS.season}`,
 });
 
 export default function EnlistLayout({

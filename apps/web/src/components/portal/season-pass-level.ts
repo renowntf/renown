@@ -2,7 +2,7 @@
 // season XP while signed in. Null level when signed out.
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { BATTLE_PASS_LEVELS, battlePassProgress } from "@renown/game-data";
+import { battlePassProgress } from "@renown/game-data";
 
 import { levelStep, type SeasonPassState } from "../season-pass-view";
 
@@ -16,6 +16,7 @@ export interface PassLevel {
 }
 
 export function passLevel(
+	levels: number,
 	state: SeasonPassState | null,
 	authenticated: boolean,
 	progress: PortalSnapshot["progression"]
@@ -29,15 +30,12 @@ export function passLevel(
 		xpInto = Math.max(0, xpStep - state.xpToNext);
 	} else if (authenticated) {
 		const fromXp = battlePassProgress(progress.seasonXp);
-		level = Math.max(
-			fromXp.level,
-			Math.min(BATTLE_PASS_LEVELS, progress.seasonLevel)
-		);
+		level = Math.max(fromXp.level, Math.min(levels, progress.seasonLevel));
 		xpStep = levelStep(level);
 		xpInto = level === fromXp.level ? fromXp.xpIntoLevel : 0;
 	}
 	return {
-		atCap: level !== null && level >= BATTLE_PASS_LEVELS,
+		atCap: level !== null && level >= levels,
 		level,
 		xpInto,
 		xpStep,

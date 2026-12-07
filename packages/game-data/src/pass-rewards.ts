@@ -1,7 +1,7 @@
 // The Duck Pass ladder and the season's free and premium reward track.
 // Every reward is cosmetic.
 
-import { DEFAULT_SEASON } from "./season-config";
+import { DEFAULT_SEASON, DEFAULT_SEASON_PARTS } from "./season-config";
 
 export interface DuckPassReward {
 	ducksRequired: number;
@@ -85,7 +85,7 @@ function passTrackItem(
 		id: `season-0-${track}-${level}`,
 		kind: milestone ? "badge" : catalog.kind,
 		label: milestone
-			? `Season 0 ${MILESTONE_BADGES[track]} · ${level}`
+			? `${DEFAULT_SEASON_PARTS.season} ${MILESTONE_BADGES[track]} · ${level}`
 			: `${catalog[track]} · ${String(level).padStart(2, "0")}`,
 	};
 }

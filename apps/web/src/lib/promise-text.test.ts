@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-// The audit of 7 Dec 2026: nothing on the site promises what is not there.
-// Each text below was removed; this test fails if one comes back anywhere in
-// the web source (tests aside).
+// The audit of 7 Dec 2026: nothing on the site promises what is not there,
+// and the season is named only from its config (R-23). Each text below was
+// removed; this test fails if one comes back anywhere in the web source
+// (tests aside).
 
 const ROOT = join(import.meta.dir, "..");
 const SOURCE = /\.(ts|tsx)$/;
@@ -16,6 +17,11 @@ const REMOVED: readonly { item: string; text: RegExp }[] = [
 	{ item: "R-09", text: /servers are not up yet/i },
 	{ item: "R-09", text: /before day one/i },
 	{ item: "R-09", text: /Play the day the servers open/ },
+	{ item: "R-23", text: /Season 0 · The Foundry/ },
+	{ item: "R-23", text: /Season 0: The Foundry/ },
+	{ item: "R-23", text: /Enlist for (Renown )?Season 0/ },
+	{ item: "R-23", text: /Sign up for Season 0/ },
+	{ item: "R-23", text: /fifty level/i },
 ];
 
 function sourceFiles(dir: string): string[] {

@@ -29,7 +29,8 @@ import {
 import { Database } from "./services/database";
 import { seasonInForce } from "./tunables-store";
 
-// The season pass: fifty levels a season, a free reward on every level. The
+// The season pass: one level for each of the season's `passLevels` (its
+// config, the one source of the pass length), a free reward on every level. The
 // content and the rules are in game-data season-pass.ts, the same file the
 // site has; this module keeps the claims and pays them.
 //
@@ -37,7 +38,8 @@ import { seasonInForce } from "./tunables-store";
 //   one every calendar month), and its pass is `passForSeason` of it, so the
 //   theme (Foundry, Scream Fortress, Smissmas, Summer) changes by itself.
 // - The pass level comes from the merc's season XP: the highest any game
-//   server reports for this season, on the Casual curve, capped at 50.
+//   server reports for this season, on Admin's pass table, capped at the
+//   pass length.
 // - `renown_season_pass_claims` keeps one document per merc and reward,
 //   keyed steamId:rewardId (also a unique index), so a reward is claimed
 //   once. Claiming again answers the same state and pays nothing.
@@ -130,9 +132,16 @@ export function currentSeasonPass(
 	return { pass: passForSeason(season), season };
 }
 
-/** The pass level and XP around it, on Admin's pass table. */
-function passProgress(config: Pick<RenownAdminConfig, "tunables">, xp: number) {
-	return battlePassProgressWith(xp, effectiveTunables(config));
+/** The pass level and XP around it, on Admin's pass table, at most the pass length. */
+function passProgress(
+	config: Pick<RenownAdminConfig, "tunables">,
+	pass: Pick<BattlePassDefinition, "levels">,
+	xp: number
+) {
+	const progress = battlePassProgressWith(xp, effectiveTunables(config));
+	return progress.level < pass.levels
+		? progress
+		: { level: pass.levels, xpForLevel: 0, xpIntoLevel: 0, xpToNext: 0 };
 }
 
 /**
@@ -204,7 +213,7 @@ export async function readSeasonPassState(
 ): Promise<SeasonPassAnswer> {
 	const { pass, season } = currentSeasonPass(config, now);
 	const xp = steamId ? await readSeasonXp(db, steamId, season.number) : 0;
-	const progress = passProgress(config, xp);
+	const progress = passProgress(config, pass, xp);
 	const claims = steamId ? await readClaims(db, steamId) : [];
 	const items: SeasonPassItem[] = [];
 	for (const claim of claims) {
@@ -315,6 +324,7 @@ export async function claimSeasonPassReward(
 	if (!claim) {
 		const level = passProgress(
 			config,
+			pass,
 			await readSeasonXp(db, steamId, season.number)
 		).level;
 		if (reward.level > level) {
@@ -361,6 +371,7 @@ export async function seasonPassSyncNews(
 	const { pass, season } = currentSeasonPass(config, now);
 	const level = passProgress(
 		config,
+		pass,
 		await readSeasonXp(db, steamId, season.number)
 	).level;
 	const levels = db.collection<{
@@ -406,7 +417,7 @@ export const ensureSeasonPassIndexes = Effect.gen(function* () {
 			// another way.
 			await db
 				.collection(SEASON_PASS_CLAIMS)
-				.createIndex({ steamId: 1, rewardId: 1 }, { unique: true });
+				.createIndex({ rewardId: 1, steamId: 1 }, { unique: true });
 			return db.collection(SEASON_PASS_LEVELS).createIndex({ steamId: 1 });
 		})
 		.pipe(

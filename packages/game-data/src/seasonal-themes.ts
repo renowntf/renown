@@ -49,7 +49,7 @@ const SEASONAL_THEMES: Readonly<
 > = {
 	foundry: {
 		announcement:
-			"Season 0 is live: stock MvM maps lead the rotation and every credit is XP.",
+			"The season is live: stock MvM maps lead the rotation and every credit is XP.",
 		backgroundImageUrl:
 			"https://wiki.teamfortress.com/w/images/f/f1/Background_mvm_widescreen.png",
 		characterImageUrl: RENOWN_SEASONAL_CHARACTER_URLS.foundry,

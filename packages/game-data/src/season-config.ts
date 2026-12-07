@@ -23,8 +23,9 @@ export interface SeasonConfig {
 	theme?: SeasonalThemeSetting;
 }
 
-// The launch season. Season 0 was the preseason (August to November 2026 on
-// the old servers). Season 1 runs from launch day to its own end date, then
+// The launch season, the one source of the season's name, dates and pass
+// length. The preseason before it (August to November 2026 on the old
+// servers) was season 0. Season 1 runs from launch day to its own end date, then
 // a new season starts every month (season-schedule.ts). Admin sets both dates.
 export const DEFAULT_SEASON: SeasonConfig = {
 	endDate: "2027-01-15",
@@ -38,3 +39,29 @@ export const DEFAULT_SEASON: SeasonConfig = {
 	// to 6 January wear the winter theme. Admin can pin a theme instead.
 	theme: "auto",
 };
+
+/** A season label in its two parts: "Season 1 · Smissmas" is "Season 1" and "Smissmas". */
+export interface SeasonLabelParts {
+	/** The season's name, or null when the label has none. */
+	name: string | null;
+	/** "Season 1". */
+	season: string;
+}
+
+/**
+ * The parts of a season's label. Every page that names the season reads them
+ * from the season config (the one the API serves), never from its own words.
+ */
+export function seasonLabelParts(
+	season: Pick<SeasonConfig, "label" | "number">
+): SeasonLabelParts {
+	const [head = "", ...rest] = season.label.split(" · ");
+	const name = rest.join(" · ").trim();
+	return {
+		name: name === "" ? null : name,
+		season: head.trim() === "" ? `Season ${season.number}` : head.trim(),
+	};
+}
+
+/** The parts of DEFAULT_SEASON's label, for pages built without a snapshot. */
+export const DEFAULT_SEASON_PARTS = seasonLabelParts(DEFAULT_SEASON);
