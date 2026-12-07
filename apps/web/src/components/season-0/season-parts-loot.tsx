@@ -133,7 +133,7 @@ export function EarnedPart() {
 				<div className="s0-copy">
 					<p>
 						Contracts, waves and hauls pay out in <b>metal</b>. Metal buys
-						paints, titles, hats and effects. None of it touches combat, and
+						paints, hats and profile card looks. None of it touches combat, and
 						none of it is sold for money.
 					</p>
 				</div>

@@ -1,8 +1,8 @@
 // The full list of changes at the foot of the season update page, in the
-// shape of Valve's own update notes. Only what is live today, counted from
-// the game data where it can be (R-08, audit of 7 Dec 2026).
-
-import { SEASON_CONTRACTS } from "@renown/game-data";
+// shape of Valve's own update notes. A line stays only when its feature is
+// in the shipped plugin, API and site and works for a player while a server
+// is up; whether servers are up is said once, by the status line (R-08 and
+// brief 2 of the audit of 7 Dec 2026).
 
 import { PLAYLIST_COUNT_WORD, playlistNames } from "@/lib/site";
 import { communityMapsOfSeason } from "./season-community";
@@ -33,28 +33,19 @@ export function SeasonNotes() {
 						Added season and career levels on TF2's Casual curve, with Casual
 						badge shells.
 					</li>
+					<li>Added class and weapon tokens in four tiers that robots drop.</li>
 					<li>
-						Added {SEASON_CONTRACTS.length} season contracts, each paying a
-						medal.
+						Added spell pickups on every map: each one is a spell token for the
+						Collector's Book.
 					</li>
-					<li>
-						Added class and weapon tokens in four tiers that extend Upgrade
-						Station limits.
-					</li>
-					<li>
-						Added spell books on every map, with one spell equipped at a time.
-					</li>
-					<li>
-						Added five-star records for missions and waves. Stars become ducks
-						for the Duck Pass.
-					</li>
+					<li>Added five-star records for missions and waves.</li>
 					<li>
 						Added extraction to Expeditions: a haul, a RED Teleporter every
 						three waves, and something to lose.
 					</li>
 					<li>
-						Added parties with your Steam friends, up to six, and a group queue
-						over the missions you pick.
+						Added parties with your Steam friends and a group queue over the
+						missions you pick.
 					</li>
 					{COMMUNITY_MAPS.length > 0 ? (
 						<li>
@@ -72,8 +63,8 @@ export function SeasonNotes() {
 					<li>New Contracts page with filters, sorting and painted medals.</li>
 					<li>New Items backpack with TF2-style info boxes.</li>
 					<li>
-						New Store: the Mann Co. Catalog of paints, titles, hats and effects,
-						paid with the metal you earn.
+						New Store: the Mann Co. Catalog of paints, hats and profile card
+						looks, paid with the metal you earn.
 					</li>
 					<li>
 						New Collector's Book on the Items page: a mount for every medal,
