@@ -170,8 +170,7 @@ export function MasteryTrack({
 				// rail's own start, so its first half carries all of it.
 				const arriving = fill[index] ?? 0;
 				const leaving = fill[index + 1] ?? 0;
-				const before =
-					index === 0 ? arriving : Math.max(0, arriving * 2 - 1);
+				const before = index === 0 ? arriving : Math.max(0, arriving * 2 - 1);
 				const after = Math.min(1, leaving * 2);
 				const shown = Math.min(progress, step.goal);
 				return (
