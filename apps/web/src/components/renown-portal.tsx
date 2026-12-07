@@ -30,7 +30,11 @@ import type { TokenInventory } from "./portal/items-view";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
 import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
 import { PartyNotices } from "./portal/party-notices";
-import { PassDialog, type PassDialogKind } from "./portal/pass-dialog";
+import {
+	leavePassAddress,
+	PassDialog,
+	type PassDialogKind,
+} from "./portal/pass-dialog";
 import type { PlayView } from "./portal/play-view";
 import { PortalScreen } from "./portal/portal-screens";
 import { useAutoConnect } from "./portal/ticket-action";
@@ -207,6 +211,7 @@ export default function RenownPortal({
 		function closeOnEscape(event: KeyboardEvent) {
 			if (event.key === "Escape") {
 				playSound("panel-close");
+				leavePassAddress();
 				setPassDialog(null);
 			}
 		}
