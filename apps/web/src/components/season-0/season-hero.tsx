@@ -10,6 +10,7 @@ import { GateNote } from "../gate-note";
 import { Glyph } from "../portal/shared";
 import { SantaHat } from "../portal/smissmas-art";
 import { playlistPhoto } from "./season-facts";
+import { SEASON_UPDATE } from "./season-update";
 
 /** The painted header, with the playlists along its foot. */
 export function SeasonHero() {
@@ -36,13 +37,13 @@ export function SeasonHero() {
 					{/* Smissmas: the emblem wears the B.M.O.C. too. */}
 					<SantaHat className="s0-hero__hat xm-only" />
 				</span>
-				<p className="s0-hero__kicker xm-hide">The Renown major update</p>
+				<p className="s0-hero__kicker xm-hide">{SEASON_UPDATE.kicker}</p>
 				<p className="s0-hero__kicker xm-only">
-					The Renown major update · Smissmas at the Foundry
+					{SEASON_UPDATE.kicker} · Smissmas at the Foundry
 				</p>
 				<h1>
-					<span>Season 0</span>
-					<b>The Foundry</b>
+					<span>{SEASON_UPDATE.season}</span>
+					<b>{SEASON_UPDATE.name}</b>
 				</h1>
 				<div className="s0-hero__actions">
 					<PlayOrEnlistLink className="s0-btn s0-btn--go" />

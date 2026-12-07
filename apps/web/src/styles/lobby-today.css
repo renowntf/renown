@@ -48,6 +48,83 @@
 	overscroll-behavior: contain;
 }
 
+/* The Season 0 update, first in the list (components/lobby/today-season.tsx):
+ * the event tab's poster (smissmas/update-card.css) in brief, its title in
+ * the same stroked display letters over Coal Town by night. */
+.lb-season {
+	position: relative;
+	display: grid;
+	grid-template-areas:
+		"title go"
+		"line line";
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 6px 10px;
+	align-items: center;
+	padding: 12px 12px 11px 14px;
+	overflow: hidden;
+	background: #1b1715;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+	isolation: isolate;
+}
+
+/* The picture, darkened on the left where the words stand. */
+.lb-season::before {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	content: "";
+	background: linear-gradient(
+		90deg,
+		rgba(27, 23, 21, 0.94) 35%,
+		rgba(27, 23, 21, 0.55)
+	);
+}
+
+.lb-season__art {
+	z-index: -2;
+	object-fit: cover;
+}
+
+.lb-season h3 {
+	display: grid;
+	grid-area: title;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-weight: 400;
+	line-height: 0.9;
+	text-transform: uppercase;
+}
+
+.lb-season h3 span {
+	font-size: 30px;
+	color: var(--rn-cream);
+	-webkit-text-stroke: 5px #26170e;
+	text-shadow: 0 3px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.lb-season h3 b {
+	font-size: 19px;
+	font-weight: 400;
+	color: var(--rn-orange);
+	-webkit-text-stroke: 4px #26170e;
+	text-shadow: 0 2px 0 #26170e;
+	paint-order: stroke fill;
+}
+
+.lb-season__go {
+	grid-area: go;
+}
+
+.lb-season__line {
+	grid-area: line;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.35;
+	color: #efe5cf;
+}
+
 /* The notices are made for a wide page: here each is a narrow card. */
 .lb-orders__list :is(.dd-notice, .bd-notice, .xp-banner) {
 	flex-wrap: wrap;

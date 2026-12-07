@@ -24,6 +24,7 @@ import {
 	PlaylistsPart,
 	SquadPart,
 } from "@/components/season-0/season-parts-play";
+import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import { SeasonVersus } from "@/components/season-0/season-versus";
 import { SmissmasPart } from "@/components/season-0/smissmas-part";
 import { ShareBar } from "@/components/share-bar";
@@ -46,7 +47,7 @@ export const metadata: Metadata = pageMeta({
 	description: `Renown Season 0: The Foundry. Co-op Mann vs. Machine for Team Fortress 2, with ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`,
 	path: "/season-0",
 	siteCard: false,
-	title: "Season 0: The Foundry",
+	title: SEASON_UPDATE_TITLE,
 });
 
 export default function SeasonZeroPage() {

@@ -1,8 +1,9 @@
 "use client";
 
-// The left side of the home lobby: what is waiting for you today. The match
-// you are in, your daily punch-in, the bonus event, your contracts, your
-// season pass and the news. It scrolls inside itself, never the page.
+// The left side of the home lobby: what is waiting for you today. The
+// Season 0 update first (today-season.tsx), then the match you are in, your
+// daily punch-in, the bonus event, your contracts, your season pass and the
+// news. It scrolls inside itself, never the page.
 
 import type { LiveMatch, PortalSnapshot } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
@@ -14,6 +15,7 @@ import { BoardContracts } from "../portal/board-contracts";
 import { DailyDutyNotice } from "../portal/daily-duty";
 import { formatNumber, Meter, passRewardName } from "../portal/shared";
 import { XpromoBanner } from "../xpromo";
+import { TodaySeason } from "./today-season";
 
 export function LobbyOrders({
 	authenticated,
@@ -52,6 +54,7 @@ export function LobbyOrders({
 				</button>
 			</header>
 			<div className="lb-orders__list">
+				<TodaySeason />
 				{live ? (
 					<button className="lb-live" onClick={onOpenBoard} type="button">
 						<span aria-hidden="true" className="lv-dot" />

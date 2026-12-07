@@ -18,6 +18,7 @@ import Link from "next/link";
 
 import { useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { objectiveLine } from "../playlist-data";
+import { SEASON_UPDATE } from "../season-0/season-update";
 import { formatNumber, Meter } from "./shared";
 import { SantaHat, SmissmasGifts } from "./smissmas-art";
 import {
@@ -89,7 +90,7 @@ export function SmissmasBoard({
 				{/* The major update page, one press from the top of the event. */}
 				<Link
 					className="rn-btn rn-btn--gold rn-btn--sm xm-board__update"
-					href="/season-0"
+					href={SEASON_UPDATE.href}
 				>
 					Season 0 update
 				</Link>

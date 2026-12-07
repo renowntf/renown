@@ -6,6 +6,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { SEASON_UPDATE } from "../season-0/season-update";
+
 export function SeasonUpdateCard() {
 	return (
 		<aside aria-labelledby="xm-update-title" className="xm-update">
@@ -14,28 +16,27 @@ export function SeasonUpdateCard() {
 				className="xm-update__art"
 				fill
 				sizes="(max-width: 760px) 100vw, 1400px"
-				src="/assets/tf2/art/coal-town-night.webp"
+				src={SEASON_UPDATE.art}
 			/>
 			<div className="xm-update__words">
-				<p className="xm-update__kicker">The Renown major update</p>
+				<p className="xm-update__kicker">{SEASON_UPDATE.kicker}</p>
 				<h2 id="xm-update-title">
-					<span>Season 0</span>
-					<b>The Foundry</b>
+					<span>{SEASON_UPDATE.season}</span>
+					<b>{SEASON_UPDATE.name}</b>
 				</h2>
 				<p className="xm-update__line">
-					The robots are back, and this time it counts. See everything the
-					update brings, part by part.
+					{SEASON_UPDATE.lead} {SEASON_UPDATE.more}
 				</p>
 				<div className="xm-update__actions">
 					<Link
 						className="rn-btn rn-btn--gold"
 						data-testid="season-update-link"
-						href="/season-0"
+						href={SEASON_UPDATE.href}
 					>
-						See the update
+						{SEASON_UPDATE.cta}
 					</Link>
-					<Link className="rn-btn rn-btn--sm" href="/season-0#smissmas">
-						The Smissmas part
+					<Link className="rn-btn rn-btn--sm" href={SEASON_UPDATE.smissmasHref}>
+						{SEASON_UPDATE.smissmasCta}
 					</Link>
 				</div>
 			</div>
