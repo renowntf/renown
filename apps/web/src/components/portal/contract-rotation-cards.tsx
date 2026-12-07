@@ -14,7 +14,7 @@ import {
 	placeOf,
 	type RerollBlock,
 } from "./contract-rotation-rules";
-import { formatNumber, Glyph, Meter } from "./shared";
+import { FIELD_MAP_IMAGE_URL, formatNumber, Glyph, Meter } from "./shared";
 
 export function DailyCard({
 	authenticated,
@@ -130,7 +130,15 @@ export function WeeklyCard({
 						sizes="(max-width: 760px) 100vw, 30vw"
 						src={mapHeroImage(mapId)}
 					/>
-				) : null}
+				) : (
+					// Any map: the whole front, a different stretch of it per card.
+					<Image
+						alt=""
+						fill
+						sizes="(max-width: 760px) 100vw, 30vw"
+						src={FIELD_MAP_IMAGE_URL}
+					/>
+				)}
 				<span className="rn-tag">{place || "Any map"}</span>
 			</div>
 			<CardBody authenticated={authenticated} contract={contract} />

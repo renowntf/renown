@@ -10,6 +10,14 @@ import { AuthStrip, Meter } from "./shared";
 
 export type PassDialogKind = "duck" | "season";
 
+/** A pass opened at /pass: closing it, by any road, puts the front page's
+ *  address back. */
+export function leavePassAddress(): void {
+	if (window.location.pathname === "/pass") {
+		window.history.replaceState(null, "", "/");
+	}
+}
+
 export function PassDialog({
 	authenticated,
 	kind,
@@ -22,11 +30,8 @@ export function PassDialog({
 	snapshot: PortalSnapshot;
 }) {
 	if (kind === "season") {
-		// Opened at /pass, closing goes back to the front page's address.
 		const close = () => {
-			if (window.location.pathname === "/pass") {
-				window.history.replaceState(null, "", "/");
-			}
+			leavePassAddress();
 			onClose();
 		};
 		return (

@@ -68,7 +68,9 @@
 	rotate: -1.5deg;
 }
 
-.fm__title-coin {
+/* Two classes: .rn-coin sets a size too, and the order the sheets load in
+ * must not decide which one wins. */
+.fm__title .fm__title-coin {
 	position: absolute;
 	top: 50%;
 	left: -20px;
