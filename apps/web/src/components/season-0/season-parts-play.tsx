@@ -87,10 +87,7 @@ export function SquadPart() {
 				</p>
 			</div>
 			<SquadBoard />
-			<p className="s0-demo-note">
-				Try it: a demo with example mercs.{" "}
-				<span className="s0-note">Comes with the first servers</span>
-			</p>
+			<p className="s0-demo-note">Try it: a demo with example mercs.</p>
 		</Part>
 	);
 }

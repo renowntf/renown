@@ -31,6 +31,9 @@ const REMOVED: readonly { item: string; text: RegExp }[] = [
 		text: /This chapter is printed when its items reach the game/,
 	},
 	{ item: "R-06", text: /"At the printer"/ },
+	{ item: "R-08", text: /Coming later in Season/i },
+	{ item: "R-08", text: /Comes with the first servers/i },
+	{ item: "R-08", text: /Collect and trade/ },
 	{ item: "R-03", text: /Coming to the Mann Co\. Catalog\. You can try it on/ },
 	{ item: "R-03", text: /<span>Soon<\/span>/ },
 ];

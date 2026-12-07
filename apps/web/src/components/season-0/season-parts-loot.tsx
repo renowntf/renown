@@ -1,11 +1,11 @@
-// Parts 6 to 10 of the Season 0 page: what a match leaves you with. The
-// loadout, the loot, the Collector's Book and trading, metal, and the
-// community maps.
+// Parts 6 to 10 of the season update page: what a match leaves you with.
+// The loadout, the loot, the Collector's Book, metal, and the community maps.
+// Only what is live: no "coming later" notes (R-08, audit of 7 Dec 2026).
 
 import Image from "next/image";
-
 import { type MetalKind, TfMetal } from "../tf-backpack-art";
 import { CrateDemo } from "./crate-demo";
+import { communityMapsOfSeason } from "./season-community";
 import { MEDALS, SPELLS } from "./season-facts";
 import { Part } from "./season-part";
 import { TokenCraft } from "./token-craft";
@@ -73,23 +73,20 @@ export function DebriefPart() {
 				</p>
 			</div>
 			<CrateDemo />
-			<p className="s0-demo-note">
-				Try it: example loot.{" "}
-				<span className="s0-note">Comes with the first servers</span>
-			</p>
+			<p className="s0-demo-note">Try it: example loot.</p>
 		</Part>
 	);
 }
 
-/** Part 8: the Collector's Book and trading. */
+/** Part 8: the Collector's Book. */
 export function CollectPart() {
 	return (
 		<Part
 			id="book"
-			kicker="A place for everything you earn, and a way to swap the spares."
-			mark="trade"
+			kicker="A place for everything you earn."
+			mark="Book"
 			number={8}
-			title="Collect and trade"
+			title="Collect them all"
 			world="olive"
 		>
 			<div className="s0-collect">
@@ -116,46 +113,6 @@ export function CollectPart() {
 						on the Items page, next to your backpack.
 					</figcaption>
 				</figure>
-				<figure className="s0-waybill">
-					<div className="s0-waybill__slip">
-						<p className="s0-waybill__no">
-							Offer No. 0043 <span>From Example Heavy</span>
-						</p>
-						<p className="s0-waybill__msg">
-							&ldquo;Need Freelance tokens to craft up. Fair?&rdquo;
-						</p>
-						<div className="s0-waybill__load is-give">
-							<span>You give</span>
-							<Image
-								alt="Soldier Freelance tokens"
-								height={56}
-								src="/assets/renown/items/token-soldier-freelance.webp"
-								width={56}
-							/>
-							<Image
-								alt="Heavy Freelance tokens"
-								height={56}
-								src="/assets/renown/items/token-heavy-freelance.webp"
-								width={56}
-							/>
-						</div>
-						<div className="s0-waybill__load is-get">
-							<span>You get</span>
-							<Image
-								alt="A Soldier Mercenary token"
-								height={56}
-								src="/assets/renown/items/token-soldier-mercenary.webp"
-								width={56}
-							/>
-						</div>
-						<span className="s0-waybill__stamp">Accepted</span>
-					</div>
-					<figcaption>
-						<b>Trading.</b> Send a trade offer the Steam way, or meet at the
-						counter and trade live. Item for item: there is no money in it.{" "}
-						<span className="s0-note">Coming later in Season 0</span>
-					</figcaption>
-				</figure>
 			</div>
 		</Part>
 	);
@@ -179,7 +136,6 @@ export function EarnedPart() {
 						paints, titles, hats and effects. None of it touches combat, and
 						none of it is sold for money.
 					</p>
-					<p className="s0-note">Coming later in Season 0.</p>
 				</div>
 				<div className="s0-metal">
 					{METAL_TIERS.map(([kind, name]) => (
@@ -212,28 +168,14 @@ export function CommunityPart() {
 					and its <b>Map Stamp</b> goes in your book.
 				</p>
 			</div>
-			<ul aria-label="Some of the community maps" className="s0-stamps">
-				{[
-					["mvm_metro_rc4", "Metro"],
-					["mvm_downtown_final4b", "Downtown"],
-					["mvm_giza_b7", "Giza"],
-					["mvm_waterfront_rc4", "Waterfront"],
-					["mvm_sequoia_rc8", "Sequoia"],
-				].map(([file, label]) => (
-					<li key={file}>
-						<Image
-							alt=""
-							height={180}
-							src={`/assets/maps/workshop/${file}.jpg`}
-							width={240}
-						/>
-						<span>{label}</span>
+			<ul aria-label="The community maps this season" className="s0-stamps">
+				{communityMapsOfSeason().map((map) => (
+					<li key={map.id}>
+						<Image alt="" height={180} src={map.image} width={240} />
+						<span>{map.label}</span>
 					</li>
 				))}
 			</ul>
-			<p className="s0-demo-note">
-				<span className="s0-note">Coming later in Season 0</span>
-			</p>
 		</Part>
 	);
 }
