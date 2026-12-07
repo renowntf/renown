@@ -3,6 +3,9 @@
 
 import type { BattlePassDefinition, BattlePassReward } from "@renown/game-data";
 
+import type { SteamFeature } from "@/lib/steam-required";
+
+import { LinkSteamPanel } from "../link-steam-panel";
 import { BATTLE_PASS_KIND_NAMES, type RewardState } from "../season-pass-view";
 import { PassRewardArt } from "./pass-reward-art";
 import { RewardName } from "./season-pass-item";
@@ -17,6 +20,7 @@ export function PassDetail({
 	rewards,
 	seasonOver,
 	state,
+	steam,
 }: {
 	authenticated: boolean;
 	busy: boolean;
@@ -27,6 +31,11 @@ export function PassDetail({
 	rewards: readonly BattlePassReward[];
 	seasonOver: boolean;
 	state: RewardState;
+	/**
+	 * Set when the account has no Steam: the link-Steam panel stands in place
+	 * of the claim control, the sheet's one ask.
+	 */
+	steam: SteamFeature | null;
 }) {
 	return (
 		<section aria-live="polite" className="bp-detail">
@@ -61,7 +70,9 @@ export function PassDetail({
 						))}
 					</ul>
 					<div className="bp-detail__act">
-						{state === "earned" ? (
+						{steam ? (
+							<LinkSteamPanel feature={steam} />
+						) : state === "earned" ? (
 							<button
 								className="rn-btn rn-btn--go"
 								data-sound="none"

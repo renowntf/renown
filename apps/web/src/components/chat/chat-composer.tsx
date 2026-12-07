@@ -2,7 +2,7 @@
 
 // Where a merc writes (chat.css). What it shows follows the reader's
 // standing from the API: a guest gets the Steam sign-in, an account with no
-// Steam ID a note, a muted merc the reason and how long, everyone else the
+// Steam ID the link-Steam panel, a muted merc the reason and how long, everyone else the
 // field. The API enforces all of it again: the length, the rate and the mute.
 
 import {
@@ -14,7 +14,6 @@ import {
 	chatLength,
 	chatMuteWords,
 	cleanChatText,
-	steamRequiredLine,
 } from "@renown/game-data";
 import Image from "next/image";
 import {
@@ -25,6 +24,7 @@ import {
 	useState,
 } from "react";
 
+import { LinkSteamPanel } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
 import { composerState, secondsLeft } from "./chat-view";
 import { chatActions } from "./use-chat";
@@ -192,10 +192,7 @@ export function ChatComposer({
 	}
 	if (state.kind === "no-steam") {
 		return (
-			<div className="ch-compose ch-compose--note" data-testid="chat-no-steam">
-				<p>{steamRequiredLine("chat")}. Everyone can read.</p>
-				<SteamSignInButton label="Sign in with Steam" />
-			</div>
+			<LinkSteamPanel className="ch-compose ch-compose--note" feature="chat" />
 		);
 	}
 	if (state.kind === "muted") {

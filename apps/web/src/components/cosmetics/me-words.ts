@@ -1,8 +1,6 @@
 // What the Locker and the Store say about your own cosmetics answer when it
 // is not ready: one set of words for both screens.
 
-import { steamRequiredLine } from "@renown/game-data";
-
 import type { Answer } from "./cosmetics-answer";
 
 /** Where your metal and locker stand, for a screen that has no data yet. */
@@ -30,15 +28,22 @@ export function purseWords(authenticated: boolean, state: MeState): string {
 	}
 }
 
+/**
+ * True when an item can show its Buy or Equip control. An account without
+ * Steam browses only: the purse line ("Link Steam to see it") is the screen's
+ * one ask, so no item adds a second.
+ */
+export function itemActionsShown(state: MeState): boolean {
+	return state !== "steam";
+}
+
 /** Why an item cannot be bought or worn yet, or null when it can. */
-export function lockerRefusal(state: MeState): string | null {
+export function lockerRefusal(state: Exclude<MeState, "steam">): string | null {
 	switch (state) {
 		case "ready":
 			return null;
 		case "loading":
 			return "Your metal is still loading";
-		case "steam":
-			return steamRequiredLine("locker");
 		default:
 			return "Your locker is unavailable right now";
 	}

@@ -43,6 +43,7 @@ function headlineLook(
 
 export function HeadlineShow({
 	busy,
+	claimable,
 	displayName,
 	headline,
 	headlineState,
@@ -52,6 +53,8 @@ export function HeadlineShow({
 	seasonOver,
 }: {
 	busy: boolean;
+	/** False for an account without Steam: the sheet's detail asks for it. */
+	claimable: boolean;
 	displayName: string;
 	headline: readonly BattlePassReward[];
 	headlineState: RewardState;
@@ -89,7 +92,7 @@ export function HeadlineShow({
 						</li>
 					))}
 				</ul>
-				{headlineState === "earned" ? (
+				{headlineState === "earned" && claimable ? (
 					<button
 						className="rn-btn rn-btn--go rn-btn--sm"
 						data-sound="none"

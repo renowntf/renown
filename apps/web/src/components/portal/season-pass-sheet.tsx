@@ -25,7 +25,6 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { useReducedMotion } from "../cosmetics/use-motion";
-import { LinkSteamPanel } from "../link-steam-panel";
 import { useClock } from "../playlist-data";
 import { cellRewards, cellState, rewardState } from "../season-pass-view";
 import { playSound } from "../sound";
@@ -157,10 +156,9 @@ export function SeasonPassSheet({
 				</p>
 			)}
 			{authenticated ? null : <AuthStrip what="climb the season pass" />}
-			{steam ? <LinkSteamPanel feature={steam} /> : null}
-
 			<HeadlineShow
 				busy={busy}
+				claimable={steam === null}
 				displayName={snapshot.profile.displayName || "Your name"}
 				headline={headline}
 				headlineState={cellState(headline.map(stateOf))}
@@ -191,6 +189,7 @@ export function SeasonPassSheet({
 				rewards={selectedRewards}
 				seasonOver={seasonOver}
 				state={cellState(selectedRewards.map(stateOf))}
+				steam={steam}
 			/>
 
 			<footer className="bp-foot">
@@ -199,7 +198,7 @@ export function SeasonPassSheet({
 						? "Preview: the pass is not live on the server yet, so claims stay on this page."
 						: null}
 				</p>
-				{claimable.length > 0 ? (
+				{claimable.length > 0 && steam === null ? (
 					<button
 						className="rn-btn rn-btn--go rn-btn--sm"
 						data-sound="none"

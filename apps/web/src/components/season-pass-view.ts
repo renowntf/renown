@@ -33,6 +33,11 @@ export interface SeasonPassState {
 	/** Optional: the API's own premium column setting. */
 	premiumColumn: PremiumColumnMode | null;
 	seasonId: string;
+	/**
+	 * False when the API says the account has no Steam: its claims would
+	 * answer STEAM_REQUIRED, so the sheet offers none.
+	 */
+	steam: boolean;
 	theme: BattlePassThemeId | null;
 	/** The merc's season XP total. */
 	xp: number;
@@ -82,6 +87,7 @@ export function parseSeasonPassState(value: unknown): SeasonPassState | null {
 			? value.premiumColumn
 			: null,
 		seasonId,
+		steam: value.steam !== false,
 		theme: isBattlePassThemeId(value.theme) ? value.theme : null,
 		xp,
 		xpToNext,

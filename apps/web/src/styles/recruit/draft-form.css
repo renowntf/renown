@@ -18,12 +18,6 @@
 	text-transform: uppercase;
 }
 
-.enl-regions > p {
-	margin: 0 0 4px;
-	font-size: 13px;
-	color: var(--rn-ink-soft);
-}
-
 .enl-regions__tags {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -106,13 +100,6 @@
 	font-size: 12px;
 	line-height: 1.45;
 	color: var(--rn-ink-soft);
-}
-
-.enl-hint--warn {
-	padding: 8px 10px;
-	color: var(--rn-ink);
-	background: rgba(184, 56, 59, 0.12);
-	border-left: 4px solid var(--rn-red);
 }
 
 .enl-save {

@@ -13,15 +13,12 @@ import type {
 	RunPickQuality,
 	RunPickSquadMerc,
 } from "@renown/game-data";
-import {
-	parseRunPick,
-	RUN_PICK_QUALITY_NAME,
-	steamRequiredLine,
-} from "@renown/game-data";
+import { parseRunPick, RUN_PICK_QUALITY_NAME } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { steamRequiredIn } from "@/lib/steam-required";
+import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 
+import { LinkSteamPanel } from "../link-steam-panel";
 import { CLASS_ICON_URLS } from "../portal/shared";
 
 const POLL_MS = 2000;
@@ -40,6 +37,7 @@ function iconUrl(icon: string): string {
 type Load =
 	| { kind: "loading" }
 	| { kind: "none"; message: string }
+	| { feature: SteamFeature; kind: "steam" }
 	| { kind: "open"; pick: RunPick };
 
 function useSecondsLeft(expiresAt: string | null): number | null {
@@ -77,7 +75,7 @@ export function PickScreen() {
 		}
 		const feature = await steamRequiredIn(response);
 		if (feature) {
-			setLoad({ kind: "none", message: `${steamRequiredLine(feature)}.` });
+			setLoad({ feature, kind: "steam" });
 			return;
 		}
 		if (!response.ok) {
@@ -198,6 +196,9 @@ export function PickScreen() {
 						{load.kind === "loading" ? "Opening the crate" : "Nothing to pick"}
 					</h1>
 					{load.kind === "none" ? <p>{load.message}</p> : null}
+					{load.kind === "steam" ? (
+						<LinkSteamPanel feature={load.feature} />
+					) : null}
 				</section>
 			</main>
 		);

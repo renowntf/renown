@@ -101,6 +101,7 @@ export function LoadoutView({
 			: null;
 	const run = lastRuns?.[merc.id];
 	const boxes = weaponBoxesFor(merc.id);
+	const tfNote = cosmeticsNote(tfLoadout);
 
 	// TF2's loadout has the class screen and the item picker; here the Locker
 	// is the picker for every cosmetic slot.
@@ -215,10 +216,14 @@ export function LoadoutView({
 						<TfCosmeticsPanel
 							catalog={tfCatalogNow}
 							classLabel={merc.label}
-							note={cosmeticsNote(tfLoadout)}
+							note={tfNote}
 							worn={tfWorn}
 						/>
-						<LockerPanel onOpen={openPage} wornItem={wornItem} />
+						{/* Without Steam the panel above is this screen's one ask: the
+						    Locker's slots, which the site cannot read, are left out. */}
+						{tfNote.kind === "steam" ? null : (
+							<LockerPanel onOpen={openPage} wornItem={wornItem} />
+						)}
 					</div>
 				</div>
 

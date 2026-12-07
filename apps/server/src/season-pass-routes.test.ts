@@ -93,9 +93,15 @@ describe("Who can see the pass", () => {
 			claimed: [],
 			level: 1,
 			seasonId: "season-3",
+			steam: false,
 			xp: 0,
 		});
 		expect((await claim("season-3-free-1-metal-1")).status).toBe(409);
+	});
+
+	test("a merc with Steam is told its claims can go through", async () => {
+		setSession({ user: merc });
+		expect(await pass()).toMatchObject({ steam: true });
 	});
 
 	test("a claim from another site is refused", async () => {

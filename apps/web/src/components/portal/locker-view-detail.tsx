@@ -5,7 +5,11 @@
 // buy, and an item you have points back to the Locker.
 
 import type { CSSProperties } from "react";
-import { lockerRefusal, type MeState } from "../cosmetics/me-words";
+import {
+	itemActionsShown,
+	lockerRefusal,
+	type MeState,
+} from "../cosmetics/me-words";
 import {
 	type CosmeticItem,
 	formatMetal,
@@ -59,7 +63,7 @@ export function Detail({
 	let reason: string | null = null;
 	if (!authenticated) {
 		reason = "Sign in with Steam to buy";
-	} else if (meReady !== "ready") {
+	} else if (meReady !== "ready" && meReady !== "steam") {
 		reason = lockerRefusal(meReady);
 	} else if (price !== null && price > metal) {
 		reason = `You need ${formatMetal(price - metal)} more`;
@@ -165,7 +169,7 @@ export function Detail({
 								Equip
 							</button>
 						)
-					) : price === null ? (
+					) : !itemActionsShown(meReady) ? null : price === null ? (
 						item.source.kind === "earned" ? null : (
 							<small className="lk-detail__why">Sign in to equip it</small>
 						)

@@ -7,8 +7,7 @@
 // notification cards now (see components/notifications), so the site has one
 // notification look.
 
-import { steamRequiredLine } from "@renown/game-data";
-
+import { LinkSteamPanel } from "../link-steam-panel";
 import { isPartyLeader } from "../party-view";
 import { steamSignInUrl } from "../steam-sign-in-button";
 import type { PartyState } from "../use-party";
@@ -45,17 +44,8 @@ function LinkPrompt({ party }: { party: PartyState }) {
 	if (party.availability === "no-steam") {
 		return (
 			<li className="pt-notice">
-				<div className="pt-notice__text">
-					<b>{steamRequiredLine("party")}</b>
-				</div>
+				<LinkSteamPanel feature="party" />
 				<div className="pt-notice__actions">
-					<button
-						className="rn-btn rn-btn--sm rn-btn--blu"
-						onClick={goToSteamSignIn}
-						type="button"
-					>
-						Sign in with Steam
-					</button>
 					<button
 						className="rn-btn rn-btn--sm"
 						onClick={() => void party.answerLink(false)}

@@ -23,6 +23,7 @@ import {
 	rememberCallUp,
 	useEnlistment,
 } from "@/components/enlistment";
+import { LinkSteamPanel } from "@/components/link-steam-panel";
 import { useOnline } from "@/components/offline";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { RecruitDriveBoard } from "@/components/recruit-drive";
@@ -152,6 +153,7 @@ export default function EnlistPage() {
 		body = (
 			<>
 				<span className="rn-stamp enl-card__stamp">Enlisted</span>
+				{closedLine ? <p className="enl-card__lead">{closedLine}.</p> : null}
 				<dl className="enl-card__facts">
 					<div>
 						<dt>Signed up</dt>
@@ -165,7 +167,6 @@ export default function EnlistPage() {
 				<form className="enl-form" onSubmit={submit}>
 					<fieldset className="enl-regions">
 						<legend>Where do you play?</legend>
-						<p>The first servers go up where the most mercs are.</p>
 						<div className="enl-regions__tags">
 							{ENLIST_REGIONS.map((entry) => (
 								<label
@@ -221,11 +222,7 @@ export default function EnlistPage() {
 						{gate.saving ? "Saving" : "Save my orders"}
 					</button>
 				</form>
-				{me.steam ? null : (
-					<p className="enl-hint enl-hint--warn">
-						This account has no Steam yet. Playing will take a Steam sign-in.
-					</p>
-				)}
+				{me.steam ? null : <LinkSteamPanel feature="queue" />}
 			</>
 		);
 	} else if (gate.open) {

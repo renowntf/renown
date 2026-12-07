@@ -5,8 +5,9 @@
 //   POST /api/renown/season-pass/claim   { rewardId }
 // Payouts are the API's: the site asks, the answer is the truth. Until the
 // API has the pass (404 or no answer), claims are kept on this page only, so
-// the screen can be tried; the sheet says so. A claim from an account
-// without Steam gets `steam` (lib/steam-required.ts); no claim is sent again.
+// the screen can be tried; the sheet says so. An account without Steam gets
+// `steam` from the pass answer (`steam: false`), or from a claim answered
+// STEAM_REQUIRED (lib/steam-required.ts); no claim is sent after that.
 
 import { env } from "@renown/env/web";
 import { useCallback, useEffect, useState } from "react";
@@ -73,6 +74,11 @@ export function useSeasonPass(authenticated: boolean): {
 			.then((answer: unknown) => {
 				const parsed = parseSeasonPassState(answer);
 				setState(parsed);
+				// An account without Steam is told so up front: no claim is
+				// offered, so none is sent to come back STEAM_REQUIRED.
+				if (parsed && !parsed.steam) {
+					setSteam("season-pass");
+				}
 				setSource(parsed ? "api" : "preview");
 			})
 			.catch(() => {

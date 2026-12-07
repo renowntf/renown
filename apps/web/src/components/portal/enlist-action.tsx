@@ -15,6 +15,7 @@ import {
 	type EnlistRegion,
 	recruitNumber,
 } from "../enlistment";
+import { LinkSteamPanel } from "../link-steam-panel";
 import { playSound } from "../sound";
 import { steamSignInUrl } from "../steam-sign-in-button";
 import { formatNumber } from "./shared";
@@ -146,7 +147,7 @@ function Enlisted({
 					))}
 				</select>
 			</label>
-			{me.steam ? null : <p>Needs a Steam sign-in to play</p>}
+			{me.steam ? null : <LinkSteamPanel feature="queue" />}
 			<Link className="rn-textlink" href="/enlist">
 				{me.email ? "Change your notice" : "Email me when it opens"}
 			</Link>

@@ -109,6 +109,12 @@ export interface SeasonPassAnswer {
 	premium: boolean;
 	premiumColumn: PremiumColumnMode;
 	seasonId: string;
+	/**
+	 * False for an account without Steam: its claims answer 409 STEAM_REQUIRED
+	 * (feature season-pass), so the site shows the link-Steam panel in place
+	 * of the claim control and never offers a claim.
+	 */
+	steam: boolean;
 	theme: BattlePassThemeId;
 	xp: number;
 	xpToNext: number;
@@ -237,6 +243,7 @@ export async function readSeasonPassState(
 		premium: false,
 		premiumColumn: SEASON_PASS_PREMIUM_COLUMN,
 		seasonId: pass.seasonId,
+		steam: steamId !== null,
 		theme: pass.theme,
 		xp,
 		xpToNext: progress.xpToNext,
