@@ -10,7 +10,7 @@ import "./global.css";
 export const metadata: Metadata = {
 	applicationName: appName,
 	description:
-		"The Renown field manual: how co-op Mann vs. Machine on renown.tf works, from playlists and contracts to the servers behind them.",
+		"The Renown field manual: how co-op Mann vs. Machine on renown.tf works, from playlists and contracts to levels, the season pass and items.",
 	icons: {
 		apple: "/icons/apple-icon-180.png",
 		icon: "/icons/favicon-196.png",

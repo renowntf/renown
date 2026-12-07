@@ -1,0 +1,198 @@
+# Contracts: internal notes
+
+Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the site.
+
+Old frontmatter description: A server-configured event-driven contract system for daily, weekly, season, mastery, and looping team goals.
+
+## Contracts
+
+Contracts are data, not one-off Mission code. The active definitions live in the server-side store and are configured by a Better Auth admin. The SourceMod server pulls the signed configuration into SQLite, hooks supported TF2/MvM events, applies map/mode/Mission filters, and advances every matching contract. The public label is always Mission, including in contract titles and HUD text.
+
+## Contract scopes
+
+| Scope | Reset | Typical use |
+| --- | --- | --- |
+| Season | Admin-controlled Season 0 window | A large catalog of combat, teamwork, and objective goals. |
+| Mastery | Admin-controlled season window | Class + weapon goals with bonus XP. |
+| Team objective | `loop` cadence, reset on completion | Protect an Engineer, earn melee eliminations, or keep a shared escort alive. |
+
+The Renown Pass adds six extra season contracts. The free board and the core daily/weekly rotation remain playable without a subscription.
+
+## Definition shape
+
+The admin API stores definitions with:
+
+| Field | Purpose |
+| --- | --- |
+| `id`, `displayName`, `cadence` | Stable identity, player label, and reset scope. |
+| `mode`, `map`, `mission` | Exact context filters; use `any` explicitly for cross-map goals. |
+| `event`, `actorField`, `actorType`, `amountField` | Which event, player field, and numeric value advance progress. |
+| `target` and `rewards` | Completion amount and profile cosmetic/badge/title unlocks. Tokens are earned from play, not paid contracts. |
+| `filters` | Additional event key/value filters such as `objective=protect-engineer`, a map, a Mission, or a live event scope. |
+
+Admins can change map assignments and the Season 0 end date in `/admin`. The
+server-side admin configuration is the source of truth. A local seed file may
+help a cold start, but it is replaced by the validated admin snapshot and is
+not a contract editor.
+
+## Stock MvM mission catalog
+
+Season 0 includes all **29 stock MvM population-file routes** across Decoy,
+Coal Town, Mannworks, Bigrock, Mannhattan, Rottenburg, and Ghost Town. The
+catalog records each real `tf_mvm_popfile` name, official mission name,
+difficulty, and wave count. It generates three server-side contracts per route:
+complete the Mission, clear its final population wave, and complete the route's
+signature pressure objective (tank or bomb-carrier kills). Seven additional map
+signature contracts cover map-level objectives.
+
+The plugin detects the current map with `GetCurrentMap` and the active Mission
+with `tf_mvm_popfile`, then follows Titan's `tf_objective_resource` fallback
+when the cvar has not replicated yet. Its `m_nMannVsMachineWaveCount` and
+`m_nMannVsMachineMaxWaveCount` properties provide the live wave context, so
+wave filters and Mission completion use the loaded population file's real
+length rather than assuming eight waves. The source inventory is based on the
+[MvM mission reference](https://wiki.teamfortress.com/wiki/Mann_vs._Machine_mission)
+and the checked population files in the [sigsegv-mvm population repository](https://github.com/sigsegv-mvm/population).
+
+The AOT route family adds fifteen matching definitions across five normal-map
+routes: two daily Expedition contracts, one daily Mission contract, and five
+weekly Mission contracts are selected from the route pool. Their population
+files come from the [Attack on Teufort source repository](https://github.com/AttackOnTeufort/AOT)
+and are loaded through the same map/mode/mission event dispatcher.
+
+## Event-to-contract flow
+
+```text
+TF2/MvM event -> normalized stat/event adapter -> matching active definitions
+             -> server HintText / KeyHintText -> SQLite progress -> signed backend sync
+```
+
+The normal `PrintHintText` HUD shows a player's progress. Looping team contracts also emit the `KeyHintText` user message to every merc so the shared goal stays visible in the same place for the whole team.
+
+| Event feed | Attribution |
+| --- | --- |
+| `mvm_pickup_currency` | Picker gets the credit value as XP and `creditsCollected`; living teammates get separate 10% support XP. |
+| `player_death` | Attacker, assister, victim, tier, and objective-bot paths are separated. |
+| `player_hurt` / `player_healed` | Damage and healing amount go to the named actor. |
+| `mvm_begin_wave` / `mvm_wave_complete` | Run wave, wave clear, Mission completion, time, and wave leaderboards. |
+| `mvm_bomb_reset_by_player` / tank / Sentry Buster events | Objective counters for Mission/AOT contracts. |
+| `revive_player_complete` | The helper who stood on the shared grave marker. The server also records the native MvM/Medic healing effect used by that revive. |
+| `item_pickup` and tracked Game Type 6 flag touches | Only the player who picked up that bonus record. |
+| `renown_team_objective` | Internal normalized event for looping Expedition escort/protection contracts. |
+| `renown_gauntlet_wave` / `renown_perk_picked` | Raised by the plugin in [Gauntlet](/docs/gauntlet) for each merc of the run: a cleared wave (`wave`, `boss`), a perk taken (`perk`, `quality`). |
+| `renown_robot_destroyed` / `renown_robot_seen` | Raised by the plugin for one robot. Destroyed counts for every merc who got the kill or the assist, or damaged the robot before the defenders killed it. Seen counts for every merc on the defending team when the robot arrives. |
+| `renown_2x_event_start` / `renown_2x_event_end` | Opens or closes a random live 2x event for the configured server, mode, or map. |
+
+The hook catalog also includes building, capture, headshot, backstab, bomb-carrier, Mission, wave, time, damage, healing, and supported MvM bonus events. See the [AlliedModders TF2 event reference](https://wiki.alliedmods.net/Team_Fortress_2_Events) when adding a definition. A personal contract uses `HintText`; a looping team contract uses `KeyHintText` for every active merc.
+
+## Contract points and bonus objectives
+
+Two optional fields on a contract definition do this.
+
+| Field | Meaning |
+| --- | --- |
+| `points` | What one matching event adds, 1 to 1000. Without it an event adds 1. |
+| `parent` | The id of another contract. This row is then a bonus objective of that contract. |
+
+A bonus objective keeps its own count, up to its own target, the way TF2 shows "(x/3)". Each time it counts, its `points` go into its contract. Bonus CP counts toward the contract's total, so a merc who chases the bonuses finishes sooner. An objective that reaches its target is marked complete and stops paying. When the contract is already complete, its objectives still count toward their own targets.
+
+Example, in the spirit of a TF2 mission contract (the numbers are an example):
+
+| Row | Event and filters | Points | Target |
+| --- | --- | --- | --- |
+| Decoy Advanced contract | `renown_robot_destroyed`, mission `mvm_decoy_advanced` | 1 | 100 CP |
+| Bonus: destroy a giant | same event, `giant` = `1`, `parent` = the contract | 10 | 3 times |
+| Bonus: destroy a Pyro | same event, `robot_class` = `pyro`, `parent` = the contract | 3 | 5 times |
+
+Rules the plugin and the API both hold to:
+
+- Objectives are one level deep. An objective cannot have objectives.
+- An objective has the cadence and mode of its contract, and pays no reward of its own.
+- An objective whose `parent` is missing, or is itself an objective, never counts. The plugin logs it.
+- Every row, contract or objective, takes one of the 512 contract slots of a game server.
+
+## Robot contracts
+
+A contract can name one robot, the way a population file names it. The plugin reads the name, class and wave-bar icon off the robot itself, so this works for every mission, also a Workshop one.
+
+A robot's id is its name in lower case with every run of other characters turned into one dash. "Giant Rapid Fire Soldier" is `giant-rapid-fire-soldier`. A robot without a name is its class (`scout`, `demoman`). A Tank is `tank`. TF2 keeps only the first 31 bytes of a name, so the id comes from those.
+
+Use the event `renown_robot_destroyed` or `renown_robot_seen`, set `mission` to the population file's name, and pick filters.
+
+| Filter | Value |
+| --- | --- |
+| `robot` | The robot's id, such as `giant-charged-soldier`. |
+| `robot_class` | `scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy` or `tank`. |
+| `robot_icon` | The wave-bar icon, such as `soldier_crit` or `heavy_deflector`. Robots that share a name differ by icon. |
+| `giant` | `1` for giants only, `0` for normal-size robots only. |
+| `boss` | `1` for robots with a boss health bar (the Tank has one), `0` for the rest. |
+| `wave` | The wave number. |
+| `attacker_class` or `player_class` | The class the merc is playing, `scout` to `spy`: "destroy one as a Medic". It counts for every credited merc of that class, also one who assisted. |
+
+A filter outside this table never matches. There is no filter for a mission's difficulty: name the mission instead. The actor fields are not used: the plugin already knows which mercs the robot counts for. Example: "Destroy 3 Giant Charged Soldiers on Decoy Advanced" is event `renown_robot_destroyed`, mission `mvm_decoy_advanced`, filter `robot` = `giant-charged-soldier`, target 3.
+
+### Mission bounties
+
+Every stock mission has robot bounties built from its population file (`packages/game-data/src/mvm-robots.ts`): one 100 CP bounty per named robot, paying CP for each one a merc helps destroy, with up to two bonus objectives (the class that counters it, its first wave, or as a Medic). The API sends all of them, 56 bounties and 112 bonus rows, to every game server with the class mastery contracts, ahead of Workshop contracts; a game server holds up to 512 contracts. Contract ids can be up to 95 characters.
+
+### Contract XP
+
+A contract's reward XP (a bounty's "+300 XP") is paid once per merc and contract period. A sync that reports the contract complete makes the API keep the payout in `renown_contract_payouts` and list it in the answer (`contractXp`); the game server pays it and says "Contract paid" in chat. Finishing a contract on two game servers pays once. Bonus objectives, loop contracts and class mastery ranks are not paid this way.
+
+The setting `renown_robot_log` (on by default) switches the robot log and these contracts off. `!robots` shows a merc how many kinds of robot they met since joining. See [Telemetry and sync](/docs/telemetry-and-sync) for what is reported to the API.
+
+## Class filter and lists of values
+
+Any contract can filter on `player_class`, the class of the merc the event credits (`scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy`). It is checked for each merc, never against a field of the event. "Destroy 300 robots with fire as Pyro" is event `player_death`, actor `attacker` (userid), filters `player_class` = `pyro` and `weapon` = the flamethrowers' kill icons.
+
+A filter value can list several values with `|`: `flamethrower|backburner|degreaser` matches any of them, and each one can be a `contains:` value. A filter value holds at most 159 characters on a game server.
+
+## Class mastery
+
+Every class has five ranks, Recruit, Regular, Veteran, Specialist and Master, and each rank is one contract done as that class. Rank V gives the title "Pyro Master" and so on; all nine Masters give "Grand Mercenary". The tracks are in `packages/game-data/src/class-mastery.ts`, the contracts game servers get in `class-mastery-contracts.ts`.
+
+- The API sends the 45 mastery contracts (ids `class-mastery-<class>-<rank>`) to every game server with its contract list, ahead of Workshop contracts. They are not on the portal's contract lists; the site shows them on their own board.
+- A merc's progress is the best across game servers. When a sync shows a new rank, the API keeps it in `renown_class_mastery` and says so once in the sync answer (`mastery`). The game server pays the rank's XP (250, 500, 750, 1,000, 2,000) and announces the title; a new Master or Grand Mercenary is announced to the whole server.
+- `!mastery` lists the five contracts of the class the merc is playing. `GET /api/renown/class-mastery` and `/api/renown/class-mastery/player/{steamId}` answer the ranks, when each was struck and the titles; the signed-in portal answer carries the ranks as `classMastery`.
+
+## Class clears
+
+A mission is worth playing once as every class. Each wave and the mission pay once more for each class a merc clears them as, and all nine classes on one mission pay a bonus. The rules are in `packages/game-data/src/class-clears.ts`, the store in `apps/server/src/class-clear-store.ts`.
+
+- **What the game server reports.** The run report has `waveClasses` beside `wavesCompleted`. It holds the class each cleared wave was cleared as, in the same order, with `null` where it is not known. The game server records the class at the moment the wave is cleared and keeps it with the merc's waves when they leave and come back. A plugin from before sends none, and only the mission pays.
+- **Pay.** A run report strikes the clears in `renown_class_clears`, one document per key (`<steamId>:<mission>:<class>`, `<steamId>:<mission>:w<wave>:<class>` or `<steamId>:<mission>:roster`), so a repeat or a second game server strikes nothing. The merc's waiting clears are added up into one payout of at most 5,000 XP, of kind `class` in the sync answer's `contractXp`, so a run's clears take one slot and one line of chat ("Class clear: Medic on Doe's Drill: mission, 8 waves"). What does not fit goes with the next sync.
+- **Site.** The mission sheet on the Contracts tab shows the nine classes, the waves each has cleared, the classes that completed the mission and the XP the mission still has. `GET /api/renown/class-clears` (signed in) and `/api/renown/class-clears/player/{steamId}` answer `{ missions: [{ missionId, classes, waves, roster }], steamId, xp }`.
+
+## Daily orders and weekly operations
+
+The rotating contracts at the top of the site's Contracts tab and the in-game Contracts menu. The rules are in `packages/game-data/src/contract-rotation.ts` (the site holds the same copy); the API keeps each merc's progress, rerolls and pay in `apps/server/src/contract-rotation-store.ts`.
+
+- **Picks by date.** Three daily orders, new at 00:00 UTC, and five to seven weekly operations, new on Tuesday 00:00 UTC. A random number seeded with the UTC day (or the Tuesday the week starts) picks them, so every game server, the API and the site show the same board with no database. A contract id carries everything needed to build it again: `daily-2026-11-30-giants`, or `daily-2026-11-30-r1-tanks` after a reroll.
+- **Progress from syncs.** The API counts what a merc's synced stats (robots, giants, tanks, Sentry Busters, bomb resets, waves, missions, credits, revives, healing, damage, assists) grew by since that game server's last counted sync. An order for one map or one mission only counts when both syncs were there. The first sync from a game server only sets the mark. A sync counts only when it moves the mark on from the sequence it read, so a resent, stale or doubled sync counts nothing. Growth is put in the period running when the sync arrives. Nothing new is tracked in the plugin, so every game server counts the merc's own board, rerolls included.
+- **Pay, once.** Each order pays XP and metal (1 Scrap a daily order, 3 Scrap a weekly operation); finishing all of the week's operations earns the weekly star (5,000 XP and 1 Refined). The pay goes the [contract XP](#contract-xp) way: one payout per merc, contract and period in `renown_contract_payouts`, handed in `contractXp` to the game server whose sync finished it, which pays the XP. Rotation payouts carry `kind` (`daily`, `weekly` or `star`) and `metalScrap`; a plugin from before reads them as any contract. The metal goes straight to the merc's wallet, keyed `order:<contract id>:<period>` in the metal ledger.
+- **Rerolls.** A merc gets one free reroll a day for a daily order. Contract Rerolls from the daily duty star days (`rerolls` on the duty card) give more, and one swaps a daily order or a weekly operation. The free one is spent first. Each slot can be rerolled once a period, a finished contract cannot be rerolled, and the new contract starts at zero. Sending the same reroll again answers the same swap and spends nothing.
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/renown/contracts/rotation` | `{ daily: { contracts, resetsAt, rerollsLeft, freeReroll, rerollItems }, weekly: { contracts, resetsAt, bonus: { completed, reward } } }`. Anyone may read it; a guest gets no progress, `rerollsLeft` 0 and no `freeReroll` or `rerollItems`. A contract is `{ id, title, description, statKey, goal, progress, reward: { xp, metalScrap }, mapId?, missionId?, completedAt? }`. |
+| `POST /api/renown/contracts/reroll` | `{ contractId }` from the site, signed in with Steam. Answers `{ contract, rerollsLeft }`; 409 when the contract is finished, was rerolled already, belongs to an ended period, or no reroll is left; 404 when it is not on the merc's board. |
+
+The sync answer carries `rotation`, the merc's board for the game server: `{ daily: { contracts, resetsAt }, weekly: { contracts, resetsAt, star: { done, xp, metalScrap } } }` with `resetsAt` in Unix seconds and each contract as `{ id, title, description, progress, goal, done, xp, metalScrap }`. The plugin (`contract_rotation.inc`) shows Daily orders and Weekly operations sections at the top of the `!renown` Contracts menu, says in chat when an order, an operation or the weekly star is complete, and tells everybody at 00:00 UTC (and Tuesday) that new orders are posted. Rerolls are made on the site.
+
+## Progress and rewards
+
+Progress clamps at the target and completion is written once. Contracts can award profile cosmetics, badges, titles, metal, and other non-combat unlocks. Contracts are the main source of metal, the currency for the Mann Co. Catalog; a browser request or a random bot drop cannot forge it.
+
+Mastery definitions name both class and weapon, such as "Soldier / Buff Banner" or "Spy / Knife," and add a bonus-XP payout. Expedition team definitions can protect an extra-health Engineer, count melee eliminations, count taunts, and replace the protected bot after a death. The profile unlock system can use contract completion to unlock stat displays, badges, titles, and banners.
+
+## Live 2x events
+
+A 2x event is a server event, not a hidden contract multiplier. Admins can
+scope it to a map, mode, or server and set its start and end time. The server
+attaches the event ID to affected credit pickups and run records. The portal,
+MOTD, chat, and HUD announce the active scope so a player can choose the right
+server.
+
+The weekly 100,000-XP bonus bank remains a separate progression rule. The
+server records both the live event and weekly-bank usage when they overlap, so
+the effective XP award can be audited without trusting a browser request.

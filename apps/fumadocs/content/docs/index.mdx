@@ -1,22 +1,20 @@
 ---
 title: Renown
-description: The player and server guide for Renown, co-op Mann vs. Machine for TF2 with seasons, contracts and eight playlists.
+description: The player guide for Renown, co-op Mann vs. Machine for TF2 with seasons, contracts and eight playlists.
 ---
 
-Renown is a persistent co-op game layer for Team Fortress 2. It keeps Mann vs. Machine waves, maps, classes, and pickups underneath a readable top-down/isometric experience inspired by mo.co. The website at [renown.tf](https://renown.tf) is the lobby, profile, contract board, arsenal, leaderboard, and shop.
+Renown is a persistent co-op game layer for Team Fortress 2. It keeps Mann vs. Machine waves, maps, classes and pickups, and adds what a run is worth afterwards: levels, contracts, medals, items and records. The website at [renown.tf](https://renown.tf) is the lobby, profile, contract board, Locker, leaderboards and Mann Co. Catalog.
 
 <Callout type="info" title="The short version">
-  Check today's map, the weekly Mission, the live 2x event, active players, and open server slots in the MOTD portal. Join up to 10 mercs, pick up MvM credits for your own XP, and bring home generic tiered class/weapon tokens. Cosmetics are earned with metal from play, never bought with real money.
+  Pick a playlist on renown.tf, queue alone or with a party of up to 10 mercs, and play MvM on Renown's servers. The MvM credits you pick up are your own XP, contracts pay medals and XP, and metal from play buys cosmetics in the Mann Co. Catalog. Nothing is sold for real money.
 </Callout>
 
 ## Renown against normal MvM
 
-The same table is on the Season 0 page (`/season-0#versus`), and each playlist lists its own differences (`versusStock` in `PLAYLISTS`). Keep all three in step, and list only what the game does today.
-
 | | Normal MvM | Renown |
 | --- | --- | --- |
 | The team | 6 mercs | Up to 10 mercs |
-| How it looks | First person | Over-the-shoulder third-person view (`renown_topdown_camera 1`, the default) |
+| How it looks | First person | Over-the-shoulder third-person view by default |
 | Going down | Wait out the respawn timer | Teammates revive you at your grave; more helpers are faster |
 | The robots | The same wave and spawn every time | Some robots roll a threat grade (bigger, tougher) and are dropped in away from the robot spawn |
 | Credits | Spent on upgrades, gone after the mission | Still spent on upgrades, and also XP for the picker; living teammates get 10% |
@@ -28,39 +26,45 @@ The same table is on the Season 0 page (`/season-0#versus`), and each playlist l
 
 Unchanged: Valve's MvM maps and wave files, the robots (Tanks and Sentry Busters included), the Upgrade Station and canteens, and the TF2 install players already have.
 
+## Your account
+
+Sign in on renown.tf with Steam. Every game feature lives on your Steam account: your items and Locker, your TF2 loadout, parties and the queue, daily duty, birthdays and the season pass rewards. An account made with an email address keeps the site, and each of those screens says "Link your Steam account to use" the feature, with a Sign in with Steam button.
+
+The game servers are closed right now. While none runs, the site says "Servers are closed right now".
+
 ## Start here
 
 <Cards>
-  <Card title="Game modes" href="/docs/game-modes" description="Missions, endless Expeditions, and AOT routes inside both queues." />
-  <Card title="Rotations and contracts" href="/docs/rotations" description="Daily maps, weekly features, and server-configured jobs." />
-  <Card title="Progression and economy" href="/docs/progression" description="Credit XP, tiered tokens, stars, ducks, spells, and cosmetic passes." />
-  <Card title="Drops and upgrades" href="/docs/drops-and-upgrades" description="Existing MvM bots, charged robots, bonus packs, and permanent upgrades." />
-  <Card title="Profiles and activity" href="/docs/profiles-and-activity" description="Badges, nine stat slots, live presence, and leaderboards." />
-  <Card title="Telemetry and sync" href="/docs/telemetry-and-sync" description="Event routing, SQLite-first storage, and signed snapshots." />
-  <Card title="Portal and authentication" href="/docs/portal-and-auth" description="MOTD auto-auth, Steam login, admin config, and Polar checkout." />
-  <Card title="Deployment" href="/docs/deployment" description="Pinned SourceMod dependencies, FTP rollout, CI, and Dokploy boundaries." />
+  <Card title="Game modes" href="/docs/game-modes" description="Missions, endless Expeditions and the other playlists." />
+  <Card title="Lobby and queue" href="/docs/lobby-and-queue" description="Parties, the queue and joining a server." />
+  <Card title="Contracts" href="/docs/contracts" description="Daily, weekly and season contracts and what they pay." />
+  <Card title="Progression and economy" href="/docs/progression" description="Credit XP, levels, tokens, stars and metal." />
+  <Card title="Seasons" href="/docs/seasons" description="The season in force, what it resets and what stays." />
+  <Card title="Season pass" href="/docs/season-pass" description="A reward on every level, earned by playing." />
+  <Card title="Cosmetics and items" href="/docs/cosmetics" description="The Locker, metal and the Mann Co. Catalog." />
+  <Card title="Stats" href="/docs/stats" description="Leaderboards, time trials, maps and achievements." />
 </Cards>
 
 ## The Renown loop
 
-1. Open the MOTD portal and check the daily rotation, weekly Mission, activity list, and live random 2x event.
-2. Join the selected server. MvM-derived queues allow 10 human defenders; AOT routes use the same Mission or Expedition queue.
-3. Clear the existing MvM wave population. Renown never creates fake enemy replacements: it rolls a variant on an existing bot's spawn event and may teleport that bot to a valid map spawn.
-4. Pick up MvM credits. The event's picker receives the credit value as career and season XP; living teammates receive a separate 10% support-XP record.
-5. Collect generic class/weapon tokens, combine their quality tiers, and slot permanent MvM upgrade extensions server-side.
-6. Revive downed mercs by standing on the shared grave marker. More helpers make the revive faster, and the grave uses the native MvM/Medic healing effect.
+1. Open renown.tf and pick a playlist on Play. The site shows what each playlist runs now and the week's Missions.
+2. Queue alone or with your party. Up to 10 mercs defend together.
+3. Clear the MvM waves. Some robots roll a threat grade and arrive away from the robot spawn.
+4. Pick up MvM credits. The picker gets the credit value as career and season XP; living teammates get 10% as support XP.
+5. Collect class and weapon tokens, combine their quality tiers, and use them to extend your MvM upgrades for good.
+6. Revive downed mercs by standing on their grave marker. More helpers make the revive faster.
+7. After the run, read the debrief, claim your season pass rewards, and spend metal in the Mann Co. Catalog.
 
 ## Vocabulary
 
 | Term | Meaning |
 | --- | --- |
-| Mission | An eight-wave, MvM-derived weekly route with a named finish and boss cache. This is the public name in the website, MOTD, HUD, and server announcements. |
-| Expedition | An infinite MvM wave run with no bomb objective, unlimited ammo, combat-delay health regeneration, an invisible pressure marker that sends the robots after the mercs, and looping team objectives. |
-| AOT route | PvE invasion population on a normal TF2 map, offered through the Missions or Expeditions queue. |
-| MvM credits | The money already dropped by MvM bots. The player who picks it up owns its XP; it is not a shared wallet. |
-| Tokens | Generic tiered class and weapon drops used to extend MvM upgrades permanently. |
+| Mission | A full MvM mission with its waves, a named finish and a boss. The weekly Missions change every Tuesday. |
+| Expedition | An endless MvM run with no bomb objective and no final wave, on a drop-in, drop-out server. |
+| AOT route | An MvM-style invasion on a normal TF2 map, played through the Missions or Expeditions queue. |
+| MvM credits | The money MvM robots drop. The merc who picks it up gets its XP; it is not a shared wallet. |
+| Tokens | Tiered class and weapon drops that extend MvM upgrades for good. |
 | Metal | The cosmetics currency (Scrap, Reclaimed, Refined), earned from contracts, waves, extraction hauls and levels, never bought. It buys items in the Mann Co. Catalog. |
-| Live 2x event | A server-run, time-limited multiplier on a selected mode, map, or server. The portal and MOTD show its scope and remaining time. |
-| Run record | A completed Mission or Expedition result with players, map, wave, duration, outcome, and event context. |
+| Run record | A finished Mission or Expedition: the squad, the map, the wave, the time and the result. |
 
-In Expeditions some robots arrive charged: Overcharged, Megacharged or Chaos, bigger, tougher and better paid. The SourceMod 1.12 plugin is the in-run authority. MongoDB and the website provide the durable account, admin, activity, leaderboard, and commerce surfaces without letting a browser forge a reward.
+In Expeditions some robots arrive charged: Overcharged, Megacharged or Chaos, bigger, tougher and better paid. See [Drops and upgrades](/docs/drops-and-upgrades).

@@ -1,98 +1,57 @@
 ---
 title: Notifications and announcements
-description: The merc's bell on renown.tf, the notifications each feature sends, the admin's announcements, and how the game servers show them.
+description: The bell on renown.tf, what each feature tells you, the announcements for everyone, and how the game servers show them.
 ---
 
-Renown tells a merc when something happens to them, the way TF2's main menu does: a small card slides in ("You have a new trade offer", "New item acquired!"), the bell counts what is unread, and the list keeps the last month. Admins can post announcements for everyone, shown as a banner on the site and as a HUD notice and chat line on the game servers.
-
-The contract lives in `packages/game-data/src/notifications.ts`, which imports nothing, so the API, the plugin tools and the site share one copy: the kinds, `RenownNotification`, `Announcement`, `AnnouncementDraft`, `NotificationsAnswer`, the draft check and the limits. The API side is `apps/server/src/notification-store.ts`, `announcement-store.ts`, `notification-answer.ts`, `notification-producers.ts` and `routes/notifications.ts`. Tests: `notifications-routes.test.ts` and `notifications-producers.test.ts`.
+Renown tells a merc when something happens to them, the way TF2's main menu does: a small card slides in ("New item acquired!"), the bell counts what is unread, and the list keeps the last month. Admins can post announcements for everyone, shown as a strip on the site and as a HUD notice and chat line on the game servers.
 
 ## Rules
 
-- **One list, two sources.** A merc's own notifications, and the live site announcements listed as `announcement:<id>`. Reading and dismissing work the same for both, and an announcement's marks are that merc's only.
-- **Kept 30 days** (`NOTIFICATION_KEEP_DAYS`), read or not. A merc keeps at most 200 (`NOTIFICATION_STORE_MAX`); past that the oldest go first. One answer lists the newest 50 (`NOTIFICATION_LIST_MAX`).
-- **Expired cards go.** A card with `expiresAt` (a party invite nobody answered, a held match) is not listed or counted after it.
-- **Never twice.** Every producer passes a `dedupeKey`. The same key for the same merc never notifies again, so a retried sync or a coin struck twice is one card. A dismissed card is kept until it ages out, so its event cannot come back.
-- **Never in the way.** `notify` never throws. A notification that cannot be written is logged and skipped, and the feature that called it carries on. A sync is never refused because of notifications.
+- **Signed in only.** A guest sees no bell. An account made with email gets the announcements only.
+- **Kept 30 days**, read or not. You keep at most 200; past that the oldest go first. The list shows the newest 50.
+- **Expired cards go.** A party invite nobody answered or a held spot that ran out is not listed or counted after it ends.
+- **Never twice.** The same event never notifies you twice. A card you dismiss stays dismissed.
 - **Nothing sold, nothing in combat.** Notifications only tell; every reward is paid by its own feature.
 
-## Kinds
+## The bell
 
-| Kind | Category | Sent when | Link |
+The bell shows how many notifications you have not read. Open it for the list:
+
+- **Mark all read** marks everything read.
+- **Filter chips** narrow the list to one group: Party, Items, Progress, Community or Announcements. A chip shows only when its group has something.
+- **Dismiss** takes one notification off the list.
+
+New notifications also pop up as cards, at most 3 on screen at once. A card slides away after 8 seconds, unless your pointer is on it. A party invite and a held spot stay until you answer them. Only notifications from the last 15 minutes pop a card; older ones wait in the list.
+
+## What you are told
+
+| Card | Group | Sent when | Opens |
 | --- | --- | --- | --- |
-| `party_invite` | Party | A friend invites you to their party. Accept / Decline, `data.partyId` and `data.inviteId`, expires with the invite (10 minutes). Taking or turning down the invite closes the card. | `/play` |
-| `party_joined` | Party | Someone joined your party. | `/play` |
-| `party_removed` | Party | The leader removed you. | `/play` |
-| `queue_ready` | Party | The queue holds a slot for you on a server. Expires with the hold. | `/play` |
-| `achievement` | Progress | A coin is struck (on the sync that announces it). | `/stats#achievements` |
-| `contract_complete` | Progress | A contract, daily order or weekly operation pays its XP. | `/contracts` |
-| `level_up` | Progress | Your season pass level goes up. | `/pass` |
-| `badge` | Items | A Years of Service club badge. | `/locker` |
-| `item_received` | Items | Team Fortress's birthday party gifts, recruitment drive rewards. | `/locker` |
-| `recruit_joined` | Community | A recruit enlisted through your call-up link. | `/enlist#drive` |
-| `community_goal` | Community | A community goal you fought in is settled: how it ended, your contributor tier and XP. One per merc who took part. | none |
-| `trade_offer`, `trade_accepted`, `trade_declined`, `trade_countered`, `trade_invite` | Trades | Ready for the trade API (below). | |
-| `honor` | Progress | Not sent yet: the API has no honours. | |
-| `announcement` | Announcements | An admin's announcement, listed for everyone. | its own |
+| Party invite | Party | A friend invites you to their party. Accept or Decline. It expires with the invite (10 minutes), and taking or turning down the invite closes the card. | Play |
+| Party | Party | Someone joined your party. | Play |
+| Party | Party | The leader removed you from the party. | Play |
+| Your match is ready! | Party | The queue holds a spot for you on a server. Join takes it. The card expires with the hold. | Play |
+| Achievement unlocked! | Progress | An achievement coin is struck, with its XP. | Stats, Achievements |
+| Contract complete! | Progress | A contract, daily order, weekly operation or class clear pays its XP. | Contracts (Play for a class clear) |
+| Level up! | Progress | Your season pass level goes up, with how many rewards wait for you. | The pass |
+| New badge! | Items | A Years of Service badge. | The Locker |
+| New item acquired! | Items | Team Fortress's birthday party gifts, recruitment drive rewards. | The Locker |
+| A recruit enlisted! | Community | A recruit enlisted through your call-up link. | Enlist |
+| Community goal | Community | A community goal you fought in is settled: how it ended, your contributor tier and XP. | |
+| Global chat | Community | Someone mentions you or replies to you in the [global chat](/docs/global-chat). | The chat |
+| Surge incoming! | Community | A surge you asked to be reminded of is about to start. | Play |
+| Announcement | Announcements | An admin's announcement, for everyone. | Its own link |
 
-Wording is short and in TF2's voice: "Example Saxton invited you to their party.", "Scrap Merchant: Gravel coin struck. +100 XP", "New item acquired: Party Hat."
+Wording is short and in TF2's voice: "Example Saxton invited you to their party."
 
-## Routes (signed-in merc)
+## Announcements
 
-All answer 401 to a guest, like the other player routes; the site then hides the bell. A merc without a Steam ID gets the announcements only.
+Admins post announcements for everyone. Each one shows on the site, on the game servers, or on both.
 
-- `GET /api/renown/notifications` answers `NotificationsAnswer`: `items` (newest first, not dismissed, not expired), `unread` (across everything kept, not only the items listed), `announcements` (live, audience everyone or site, not dismissed by this merc, for the banner) and `serverTime`. `?since=<iso>` lists only newer items; `unread` stays the full count.
-- `POST /api/renown/notifications/read` with `{ "ids": [...] }` or `{ "all": true }`.
-- `POST /api/renown/notifications/dismiss` with `{ "ids": [...] }`.
+- **On the site** an announcement is a strip under a screen's title: blue for news, gold for an event, red for a warning, hazard tape for maintenance. One strip shows at a time, the most pressing first, and a stepper at its end goes to the next. The lobby's Today list shows them all as cards.
+- **Putting one away** hides it for you for good. Announcements are in the bell's list too, and reading or dismissing them there works the same way.
 
-Both writes take JSON from Renown only and answer the new `NotificationsAnswer`. Ids starting with `announcement:` mark that announcement for this merc only. An id that is not the merc's own changes nothing.
+## In the game servers
 
-## Announcements (admin)
-
-Same admin role as `/api/renown/admin/config`.
-
-- `GET /api/renown/admin/announcements` answers `{ announcements }`, every one, newest first, also the ones taken down.
-- `POST /api/renown/admin/announcements` with an `AnnouncementDraft`, checked by `announcementDraftProblem`. A null `startsAt` starts it now; a null `endsAt` runs it until taken down. Answers 201 with `{ announcement }`.
-- `PATCH /api/renown/admin/announcements/:id` with any fields of the draft. The changed draft is checked again.
-- `DELETE /api/renown/admin/announcements/:id` takes it down: its end is set to now and the record stays.
-
-`createdBy` is the admin's display name, never a Steam ID ("Admin" when the name looks like one). At most `ANNOUNCEMENT_LIVE_MAX` (5) are live at any moment: a create or change that would make a sixth live at some point of its window is refused with 409 and a message saying so. Audience `site` shows on the site only, `game` on the game servers only, `everyone` on both.
-
-## Game servers
-
-- **Announcements.** The heartbeat answer (`POST /api/renown/server-heartbeat`, every 30 seconds and on map start) carries `announcements`: the live ones for audience everyone or game, as `{ id, title, body, link, severity }`. The list is read at most every 15 seconds per API process. When it cannot be read the field is left out and the plugin keeps what it had.
-- **Unread count.** The sync answer carries `notifications: { unread }` for the merc, the same count as the bell (null when it cannot be read).
-- **Plugin** (`renown/notifications.inc`). Each live announcement is shown to every player once per map as a TF2 HUD notice (stocksoup `hud_notify.inc`) and one chat line; players who join later see the live ones 20 seconds after joining. On the first sync answer after a merc joins, a merc with something unread hears "You have N new notifications at renown.tf." once. `renown_notifications 0` turns both off. An API without these fields sends nothing and nothing is shown.
-
-## Calling `notify` from a new feature
-
-```ts
-import { notify, notifyDb } from "./notification-store";
-
-// In an Effect handler: it never fails.
-yield* notify(steamId, {
-  kind: "item_received",
-  body: "New item acquired: Santa Hat 2026",
-  link: "/locker",
-  dedupeKey: `smissmas-hat:${steamId}:2026`,
-});
-
-// Inside a database.run(async (db) => ...) block: it never rejects.
-await notifyDb(db, steamId, { kind: "badge", body: "New badge: One-Year Club.", dedupeKey: "badge:one-year-club" }, now);
-```
-
-Only `kind` and `body` are needed. `title` defaults to the kind's heading, `actions` to the kind's own buttons (`defaultNotificationActions`). `data` holds the ids the buttons need. `expiresAt` hides the card after that time. Pick a `dedupeKey` that names the event (the coin, the invite, the payout period), not the moment, unless the moment is the event. Put the producer's wording in `notification-producers.ts` next to the others.
-
-### The trade API
-
-Trades have no API yet. When they land, the trade routes call `notify` for the merc on the other side:
-
-| Event | Kind | Example body | Data | Dedupe key |
-| --- | --- | --- | --- | --- |
-| An offer is sent | `trade_offer` | "You have a new trade offer from Saxton" | `offerId` | `trade_offer:<offerId>` |
-| The offer is accepted | `trade_accepted` | "Saxton accepted your trade." | `offerId` | `trade_accepted:<offerId>` |
-| The offer is declined | `trade_declined` | "Saxton declined your trade." | `offerId` | `trade_declined:<offerId>` |
-| A counter offer | `trade_countered` | "Saxton sent a counter offer." | `offerId` | `trade_countered:<offerId>:<round>` |
-| A live trade request | `trade_invite` | "Saxton wants to trade." | `inviteId`, `expiresAt` | `trade_invite:<inviteId>` |
-
-Link to `/trade?offer=<offerId>`. When an offer is answered, close its cards with `closeNotifications(db, steamId, { kind: "trade_offer", dataKey: "offerId", dataValue: offerId }, now)`.
+- Each live announcement is shown to every player once per map, as a TF2 HUD notice and one chat line. A player who joins later sees the live ones 20 seconds after joining.
+- When you join, a merc with something unread hears "You have N new notifications at renown.tf." once.

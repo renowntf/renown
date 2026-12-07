@@ -20,13 +20,13 @@ const MANUAL_LINKS: readonly SiteLink[] = [
 	{ href: "/docs/game-modes", label: "Game modes" },
 	{ href: "/docs/contracts", label: "Contracts" },
 	{ href: "/docs/progression", label: "Progression" },
-	{ href: "/docs/trading", label: "Trading" },
+	{ href: "/docs/seasons", label: "Seasons" },
 ];
 
-const SERVER_LINKS: readonly SiteLink[] = [
-	{ href: "/docs/deployment", label: "Deployment" },
-	{ href: "/docs/telemetry-and-sync", label: "Telemetry and sync" },
-	{ href: "/docs/portal-and-auth", label: "Portal and sign-in" },
+const MORE_LINKS: readonly SiteLink[] = [
+	{ href: "/docs/season-pass", label: "Season pass" },
+	{ href: "/docs/cosmetics", label: "Cosmetics" },
+	{ href: "/docs/stats", label: "Stats" },
 	{ href: "/llms.txt", label: "llms.txt" },
 ];
 
@@ -81,7 +81,7 @@ export function SiteFooter() {
 					<nav aria-label="Footer" className="rn-foot__cols">
 						<Column external links={RENOWN_LINKS} title="Renown.tf" />
 						<Column links={MANUAL_LINKS} title="Field manual" />
-						<Column links={SERVER_LINKS} title="Behind the servers" />
+						<Column links={MORE_LINKS} title="Your merc" />
 					</nav>
 				</div>
 				<div className="rn-foot__legal">

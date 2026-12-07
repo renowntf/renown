@@ -1,0 +1,218 @@
+# Lobby and queue: internal notes
+
+Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the site.
+
+Old frontmatter description: How the portal seats players on game servers, how it starts a server on Alchemy Game Cloud when none has room, and the squad lineup that stands every merc up in their class model in the party, the queue and on the end screen.
+
+## How a player moves through the queue
+
+- The browser asks about its ticket every 4 seconds. A ticket nobody asked about for 30 seconds is passed over, and removed after 10 minutes.
+- When the game server asks for the player's config, the player has arrived: the hold ends 45 seconds later, once the server counts the player in its own report.
+- Nobody is seated on a server whose last report is older than 75 seconds.
+
+## Routes
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /api/renown/lobby` | everyone | Servers, open slots, queue length and fleet state per playlist. Cached for 5 seconds. |
+| `GET /api/renown/queue` | signed in with Steam | The player's ticket and the lobby. Keeps the ticket alive. |
+| `POST /api/renown/queue` | signed in with Steam | Body `{ "playlistId": "missions" }`, any of `missions`, `expeditions`, `blitz`, `elite`, `raid` and `escort`. Joins or moves the ticket. |
+| `POST /api/renown/queue/leave` | signed in with Steam | Body `{}`. Leaves the queue and frees a held slot. |
+
+The queue routes refuse requests that another site made a player's browser send, and a player who joins and leaves more than 6 times in 10 seconds gets a 429 for a moment.
+
+## Expeditions: join now
+
+Expeditions are drop-in (`dropIn` on the playlist in game-data): public servers of up to 30 mercs that anyone joins at any time, like a normal TF2 server. There is no wait, no lobby and no ready check.
+
+- The Expeditions card lists every live Expedition server: map, `Threat N`, mercs on it out of its cap, the player's ping and a **Join now** button that opens TF2 on it (`steam://connect/ip:port`). The list comes from `GET /api/renown/activity` (`threat`, `location`, `pingUrl` and `robotsAtOnce` per server).
+- `POST /api/renown/queue` with `{ "playlistId": "expeditions" }` stays valid. It answers at once with a held slot and its connect string on the best server that has room for the whole party: any map, mid-run or not, the lowest worst ping of the party first (each member's own ping limit holds), then the busiest. No missions are ordered and no short-handed run comes first.
+- When no server has room, Join now wakes one at once (no 8 second wait: it is a click on purpose). The card shows "Starting a server" with its progress and opens TF2 when the seat is ready.
+- A join from the TF2 server browser cannot wake a sleeping server unless Alchemy's wake on connect is on for it (static IP and `autoWake`). Set `RENOWN_EXPEDITION_ALWAYS_ON=on` to keep every server of the `expeditions` pool awake: the fleet wakes any of them it finds asleep on every look, and a server with auto-hibernate off is not refused. It is off by default, to save money. With it on, turn auto-hibernate off on those servers in Alchemy.
+
+## Parties
+
+A party is up to 6 mercs who queue and play together, like a TF2 party. It sits at the top of the Play screen: one slot per merc, the leader marked with a star.
+
+- **Inviting.** ... The link (`/play?party=CODE`) lets anyone in while there is room.
+- **Steam friends.** Steam lists friends only when the player's friends list is public. Otherwise the sheet says so, and the invite link still works. The API asks Steam for the signed-in player only, keeps the answer in memory for a few minutes, and never stores it. It needs `STEAM_API_KEY`; without one the sheet shows the link only.
+- **An away leader passes it on.** The site tells the API when nobody touched it for a minute. A leader who did nothing on the site for 5 minutes, while the party is not in the queue, hands the lead to the longest-standing member who is here (not away, active within 5 minutes). If nobody is, the lead stays. The old leader stays in the party.
+- **Telling the party.** Every change of leader (away, left, promoted) comes with the party answer for 2 minutes as `handover`. The site shows it as a Party leader card: "You lead the party now" for the new leader, "New party leader" for the rest.
+- **Before play opens.** A party can form while `RENOWN_PLAY` is closed. Only the queue waits for play to open.
+- **Ignoring invites.** A player who ticks Ignore invites to parties gets no invites at all: the API drops them without telling the sender, and the friends list shows that player as Not taking invites.
+
+### Picking missions
+
+Rules: game-data `party-lead.ts`; server `party-lead.ts`.
+
+## Squad lineup
+
+The party answers are `PartyStatus` in `packages/game-data/src/party.ts`, read by `parsePartyStatus` in `apps/web/src/components/party-parse.ts`. The squad lineup (`apps/web/src/components/squad/squad-lineup.tsx`) stands the mercs side by side on a RED stage in their own TF2 class model, the way the loadout screen and the Mann vs. Machine victory screen do. Under each merc: a name plate in their paint colour with their title and hat, the class, and what the screen needs. On the home lobby the name is a tag over the merc's head instead (`lineup-heads.tsx`): it follows the head as the merc breathes or taunts, tags that would cover each other move apart (`lineup-head-layout.ts`), and the green ready check rides the tag's corner. A lobby under 460 px tall (a phone) keeps the plates at the feet.
+
+| Where | What it shows |
+| --- | --- |
+| End screen (`/match`, top, before the loot) | The squad in scoreboard order with damage, robots, credits and XP, their ribbon, and a gold **MVP** ribbon; on a clear the MVP plays the proud pose. |
+
+One WebGL canvas draws the whole row, three.js loads only when the row comes near the screen, it draws only while on screen and animating, and it is freed when the screen closes. With reduced motion the mercs stand still. Without WebGL, with Save-Data, or on a small or low-power device, the class emblems stand in the same places. Robot models are never used for players.
+
+### Fields for Engineering
+
+All optional; the site reads them defensively and works without them today.
+
+- **`playerClass`** on each `party.members[]` and on `me` in every party answer: the TF2 class the merc will play, one of `scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy`. The API sends the newer of two: the class they last played on a Renown server, and the class they last set with `POST /api/renown/party/class` (the site has no control that sends it yet). The parser also takes `classId` or `class`, and short names (`demo`, `engie`). Without it the merc stands as the class the squad lacks most (Soldier, then Medic, Heavy and on), in full colour, and the tag and plate name no class.
+- **`damage`** and **`robots`** on each `debrief.squad[]` of `GET /api/renown/match`: damage dealt to robots and robots destroyed in the run, whole numbers. The MVP is the merc with the most damage; without the numbers, the merc whose ribbon is for damage. `classId` there is already sent.
+
+Example data: `tools/dev-mock-party.ts` gives each example merc a class (`MOCK_CLASS=` with nothing after it leaves the signed-in merc without one), and `tools/dev-mock-debrief.ts` (`/match?runId=example`) has damage and robots for a full squad; `example-loss` shows an answer without them.
+
+## Lobby background: the live map
+
+Each mission gets one of the best three spots of its map, kept in local storage.
+
+- **Files:** `tools/map3d` turns a map's `.bsp` into `<map>.glb` (world, props, the bomb hatch and the other model entities that show when a round starts, the 3D skybox stood at full size around the map, sky, spectator shots, the map's sun and fog) and `<map>-light.webp` (the map's baked lighting), in `apps/web/public/assets/maps/3d`. A map is 3 to 14 MB and loads only in the lobby; all 28 come to about 208 MB.
+- **Which maps:** every map a mission can be on, 28 in all, listed in `MAP_SCENES` (`apps/web/src/components/lobby/map-backdrop.tsx`): the 7 stock MvM maps, the 5 stock maps of the advanced missions (Badlands, Foundry, 2Fort, Viaduct, Upward) and the 16 Workshop maps. A map added later shows its photo until it is converted.
+- **Packed maps:** most Workshop maps are packed (LZMA). The converter reads them from an unpacked copy it writes next to the output and deletes when done.
+- **Shots:** a map without spectator cameras (Yucatan) gets shots made from the defenders' spawns, the bomb and midfield, looking across the map.
+- **Checking a map:** in development, `/?lobbyMap=<map id>` shows that map behind the lobby whatever the mission. Production builds ignore it.
+- **Fallback:** the map's photo stays underneath until the first frame is drawn, and stays for good without WebGL, with Save-Data, or for a map with no 3D version. A map with no good spot falls back to its first spectator shot.
+- **Add a map:** from `tools/`, run `python -m map3d.convert <stock map name or path to .bsp> --bun <bun>`, then add its name to `MAP_SCENES`. Workshop maps download with SteamCMD (`+login anonymous +workshop_download_item 440 <workshop id>`). The converter needs `srctools`, `numpy` and `pillow`.
+- These files are made from Valve's and the map makers' files. They are shown in the lobby only and never sold.
+
+## Ping and matchmaking settings
+
+**The rule** (game-data `matchmaking-settings.ts`):
+
+- Without any ping data the queue seats exactly as before pings.
+
+**Pings.** The browser times each region through a probe in the same metro (game-data `regions.ts`), and the site sends the latest numbers to the party API every 30 seconds while the player is in a party with others or in the queue, and with the start of the queue. The API takes known regions only, whole ms from 1 to 2000, one report per player per 10 seconds. Pings and limits are shown to the player's party only, never in public answers, and go when the member leaves.
+
+**Where a server runs.** The plugin sends two optional ConVars with its heartbeat:
+
+| ConVar | Example | Meaning |
+| --- | --- | --- |
+| `renown_server_location` | `nbg1` | The Alchemy location id: `fsn1`, `nbg1`, `hel1`, `ash`, `hil` or `sin`. Without it the server has no region and passes every limit. |
+| `renown_ping_url` | `https://nbg1-03.example.net/renown-ping` | An https address on the game host that answers `204 No Content`. With it, the ping by a Join button times the server itself; without it the site times the location's metro and the number reads "about". |
+
+A value the API would refuse is left out of the heartbeat with a line in the server log, so a typo never stops the server reporting. Ship the API before the plugin.
+
+**The ping responder** (for whoever runs the game hosts): `GET` on the path of `renown_ping_url`, any query string ignored, answers `204` with an empty body, no redirects, no cookies and no CORS headers (the browser sends it as `no-cors` and only times it). It must answer from the game host itself over https with a valid certificate, quickly, and allow a few requests a minute per player.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /api/renown/matchmaking-settings` | signed in with Steam | `{ "pingLimit", "inviteMode", "ignoreInvites" }`: `pingLimit` is `null` (off) or 25 to 350, `inviteMode` is `freely`, `request` or `invite_only`. |
+| `PUT /api/renown/matchmaking-settings` | signed in with Steam | The same three fields. Once a second at most (429 otherwise). A new limit counts for a ticket already waiting. |
+
+Settings live in the `renown_matchmaking_settings` collection, one row per Steam ID.
+
+### Party routes
+
+All take a signed-in Steam account and refuse requests another site made a player's browser send. Changes are `POST` with a JSON body and return the same answer as `GET /api/renown/party`.
+
+| Route | Body | What |
+| --- | --- | --- |
+| `GET /api/renown/party` | | The party, invites to other parties, the queue and the lobby. Keeps the player's place. `?idle=1` says nobody used the site for a minute, so an idle leader can hand the lead on. |
+| `GET /api/renown/friends` | | The player's Steam friends, who can be invited, the party each is in with its invite mode (`party`), and who ignores invites (`takesInvites: false`). |
+| `/api/renown/party/create` | `{}` | Makes a party with the player as leader. |
+| `/api/renown/party/invite` | `{ "steamId" }` | Invites a Steam friend with a Renown account. |
+| `/api/renown/party/join` | `{ "partyId" }`, `{ "code" }` or `{ "friend" }` | Accepts an invite, uses the link, or joins a Steam friend's party from the friends list as its leader's invite mode allows (a request in `request` mode, refused in `invite_only`). Leaves any other party. |
+| `/api/renown/party/request` | `{ "steamId", "accept" }` | Leader only. Lets a friend who asked to join in, or declines. |
+| `/api/renown/party/decline` | `{ "partyId" }` | Declines an invite. |
+| `/api/renown/party/leave` | `{}` | Leaves the party. |
+| `/api/renown/party/kick` | `{ "steamId" }` | Removes a member (leader only) or takes back an invite (the leader or whoever sent it). |
+| `/api/renown/party/promote` | `{ "steamId" }` | Leader only. Hands the lead over. |
+| `/api/renown/party/selection` | `{ "entryIds", "pick" }` | Leader only. `pick` is `chosen` or `uncompleted`; up to 32 entries. |
+| `/api/renown/party/want` | `{ "entryId", "want" }` | Any member but the leader. Suggests a mission (`want: true`) or takes it back. 3 at a time. |
+| `/api/renown/party/queue` | `{ "pings"? }` | Leader only. Starts the queue, with the leader's latest pings per region when the site has them. |
+| `/api/renown/party/ping` | `{ "pings" }` | The player's latest ping per region, for their party and their ticket. Once per 10 seconds. |
+| `/api/renown/party/queue/leave` | `{}` | Any member. Leaves the queue. |
+
+Parties live in the `renown_parties` collection, and the orders to game servers in `renown_server_orders`.
+
+## Staying together
+
+- **Held slots.** For `renown_crew_hold` seconds (5 minutes by default, 0 turns it off) the server keeps a slot for every crew member who is not on it: through the map change, after a crash, or after a look at the website. A stranger who would take a held slot is turned away with a message saying when to try again. Crew members always get in.
+- **When it ends.** The hold ends when its time is up, or once no crew member has been connected for a minute, so an empty server is never kept closed. An admin can end it with `sm_renown_crew_release`.
+
+The server reports the held slots with its heartbeat (`crewHeld`, `crewHeldUntil`), and the party and queue answers carry the offer as `rejoin`. Ship the API before the plugin: an older API refuses a heartbeat with these fields.
+
+## Crashes, leavers and no-shows
+
+Rules live in game-data `conduct.ts` and `short-handed.ts`, the plugin side in `renown/shorthanded.inc` and `renown/inbound.inc`.
+
+**A crash is not an offence.** A merc who drops out of a squad run (Missions, AOT, Gauntlet) keeps their seat for `renown_reconnect_grace` seconds, 3 minutes by default.
+
+**When the grace runs out** the seat opens. The game server reports the leave to the API (`POST /api/renown/server-leaver`, reason `left`, or `afk` when the merc is still on the server in spectator), and its heartbeat reports the open seat (`openRedSlots`, with `runInProgress`, `wave` and `waves`) so the queue sends a reinforcement before it opens a new server. A run that ends while a seat is held lets it go without an offence, and that merc keeps a slot with the crew for the next run.
+
+The party and queue answers carry the standing as `conduct` (`cooldownUntil`, `line`, `offences`, `nextCooldownMinutes`). Offences are kept in `renown_leavers`, one record per merc. Admins see them at `GET /api/renown/admin/leavers`.
+
+## Backfill before a run
+
+Queued mercs whose match is ready are named in the heartbeat answer (`inbound`). While any of them is still loading in, the last ready-up that would start the wave is held back, for up to `renown_inbound_hold` seconds (2 minutes by default, 0 turns it off). Mercs who were held back are readied by the server once everyone is in or the wait ends. TF2's own 150-second countdown, which starts once some mercs are ready, still runs as usual.
+
+## Servers on demand
+
+`RENOWN_FLEET` picks where servers come from when players are left over.
+
+| Value | Meaning |
+| --- | --- |
+| `off` (default) | Nothing is started. Players queue for the servers that are up. |
+| `simulated` | Pretends to start a server after 20 seconds. For development only. Ignored in production. |
+| `alchemy` | Wakes a sleeping server on Alchemy Game Cloud. |
+
+### Alchemy setup
+
+Each playlist has a fixed pool of Alchemy servers. A pool server is set up once and then sleeps. The queue only wakes it. Alchemy puts it back to sleep after it sat empty.
+
+For each pool server:
+
+1. Create the server on Alchemy with TF2, the Renown plugin, its `renown_sync_url`, `renown_sync_token` and `renown_playlist`.
+2. Set `renown_server_id` to the name or slug of the Alchemy server. The queue ties a report to its Alchemy server by that name.
+3. Add that id to `RENOWN_SYNC_SERVER_IDS` on the API.
+4. Keep auto-hibernate on with at most 60 idle minutes. The queue never wakes a server that would not go back to sleep.
+5. Keep `tf_allow_server_hibernation 0` (it is in `renown.cfg`). An empty TF2 server that hibernates stops reporting, and the queue would give up on it.
+
+Then set on the API:
+
+| Setting | Example | Meaning |
+| --- | --- | --- |
+| `RENOWN_FLEET` | `alchemy` | Turns the fleet on. |
+| `ALCHEMY_API_KEY` | `agc_...` | A key limited to the pool servers with the `power` permission only. |
+| `RENOWN_FLEET_SERVERS` | `missions=id1,id2;expeditions=id3` | The Alchemy server ids of each playlist. |
+| `RENOWN_FLEET_DAILY_WAKES` | `60` | Starts per day for all players together. `0` starts none. |
+| `ALCHEMY_API_URL` | | Only for an Alchemy that is not the hosted one. Must be https. |
+
+### What keeps the bill small
+
+Alchemy bills a woken server for at least one hour, so the queue leans toward waking too little.
+
+- One server at a time per playlist, and none while another comes up. A woken server counts as coming up until its game reports to Renown after the wake. A report from before it slept does not count, and nobody is seated on it.
+- A server is started only for a player who waited 8 seconds, so a misclick starts nothing.
+- One player gets 2 starts an hour and 6 a day. All players together get `RENOWN_FLEET_DAILY_WAKES` a day.
+- While Alchemy does not answer for a server that may be coming up, no other server is woken.
+- A server that came up and never reported is left asleep for an hour, then two, then four, up to a day.
+- A failed wake is not repeated for 30 seconds, and a refused one not for a minute. A wake that failed without a clear answer may have started the server, so it counts against the start limits.
+
+The counts of starts live in the memory of the API process and begin again when it restarts. The queue assumes one API process.
+
+### Server cap
+
+A hard cap on how many on-demand servers run at once, across every playlist. Admin sets it on the admin page under **Game servers, Server cap**. It is 10 until someone sets it, and it can be 0 to 1000.
+
+- While that many servers run or start, no other server is woken. The lobby shows the playlist as busy, and queued players keep their place until a server frees up.
+- **Stop new servers** sets it to 0: nothing starts until it is raised again.
+- Lowering it never stops a running server or kicks a player. Each one goes back to sleep by itself when it is empty, and the next start waits until the count is under the cap.
+- A server counts while it is awake, starting or going to sleep, and from the moment its wake is sent. A server Alchemy does not answer for counts as running, so a failed read never lets more start. A server id the API key does not have counts as nothing.
+- One count and its wake happen at a time, so two playlists never both take the last place.
+- A new cap holds for the next start at once. The API reads the saved cap again every 5 seconds, and while the database cannot be read the last cap read holds.
+- The panel shows what runs now per playlist, refreshed every 15 seconds, and the last changes with who made them. The API keeps the last 50 changes.
+- `RENOWN_FLEET=simulated` keeps under the same cap, so it can be tried locally.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /api/renown/admin/fleet` | admin | The cap in force, whether it was set, who changed it when, and what runs now. |
+| `POST /api/renown/admin/fleet` | admin | Body `{ "maxActive": 8 }`. Saves the cap and notes the change. |
+
+The daily start limit above still applies on top of the cap.
+
+## Local preview
+
+`bun tools/dev-mock-api.ts` scripts the whole flow without a database: a signed-in merc who queues searches for 8 seconds, a server "starts" for 20 seconds, then a slot is held. Set `MOCK_SIGNED_IN=1 MOCK_EMPTY=1` to see it, and `MOCK_FLEET=off` for a deployment without on-demand servers.

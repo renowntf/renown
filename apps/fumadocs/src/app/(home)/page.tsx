@@ -9,7 +9,7 @@ import { source } from "@/lib/source";
 
 const HOME_TITLE = "Field manual | Renown";
 const HOME_DESCRIPTION =
-	"The Renown field manual: how co-op Mann vs. Machine on renown.tf works, from playlists and contracts to the servers behind them.";
+	"The Renown field manual: how co-op Mann vs. Machine on renown.tf works, from playlists and contracts to levels, the season pass and items.";
 /** The overview page's card (/og/docs/image.png) stands for the whole manual. */
 const HOME_IMAGE = {
 	alt: "Renown field manual",
@@ -70,41 +70,30 @@ const SHELVES: readonly Shelf[] = [
 		title: "In the field",
 	},
 	{
-		blurb: "Contracts, season and career levels, the season pass and drops.",
+		blurb: "Contracts, season and career levels, seasons, the pass and drops.",
 		eyebrow: "Progress",
 		slugs: [
 			"contracts",
 			"contracts-rotation",
 			"progression",
+			"seasons",
 			"season-pass",
 			"drops-and-upgrades",
 		],
 		title: "Contracts and levels",
 	},
 	{
-		blurb: "Cosmetics, the Collector's Book, trading and public profiles.",
+		blurb: "Cosmetics, the Collector's Book, public profiles and Stats.",
 		eyebrow: "Items",
 		slugs: [
 			"cosmetics",
 			"collector-book",
-			"trading",
+			"robot-heads",
 			"profiles-and-activity",
+			"stats",
 			"birthdays",
-			"workshop-stamps",
 		],
 		title: "Items and people",
-	},
-	{
-		blurb: "How the servers keep score, sign mercs in and ship new builds.",
-		eyebrow: "Running Renown",
-		slugs: [
-			"telemetry-and-sync",
-			"match-records",
-			"portal-and-auth",
-			"deployment",
-			"nav-and-population",
-		],
-		title: "Behind the servers",
 	},
 ];
 
@@ -127,8 +116,8 @@ export default function HomePage() {
 						<h1>Field manual</h1>
 						<p className="rn-stage__lede">
 							How Renown works, written down: the playlists and the queue,
-							contracts and levels, drops, cosmetics and trading, and the
-							servers that keep score.
+							contracts and levels, the season and its pass, drops, cosmetics
+							and your records.
 						</p>
 						<div className="rn-stage__actions">
 							<Link className="rn-btn rn-btn--red" href="/docs">

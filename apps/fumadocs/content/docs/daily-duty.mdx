@@ -1,16 +1,16 @@
 ---
 title: Daily duty
-description: The Mann Co. punch card that brings mercs back every day, its streak rewards, Late Slips, and its API.
+description: The Mann Co. punch card that brings mercs back every day, its streak rewards and Late Slips.
 ---
 
-The punch card from the waitlist drive stays after opening day as **daily duty**: one punch a day, a 30-day card, and star days that pay more. It is the reason to open Renown every day, even on a day with no time for a full mission.
+**Daily duty** is a Mann Co. punch card: one punch a day, a 30-day card, and star days that pay more. It is the reason to open Renown every day, even on a day with no time for a full mission.
 
-Rules: `packages/game-data/src/daily-duty.ts` (imports nothing, shared by API and site). Tests: `packages/game-data/tests/daily-duty.test.ts`. The card is one component, `apps/web/src/components/punch-card.tsx`, used by the waitlist drive on `/enlist` and by daily duty in the portal. It tilts toward the pointer on hover, like Ryu's pass card.
+Daily duty lives on your Steam account. An account made with email sees "Link your Steam account to use daily duty" with a Sign in with Steam button.
 
 ## How a day is punched
 
 - **On the site:** the Punch in button on the card (Contracts) or the reminder on Play.
-- **In game:** clearing one wave on any Renown server punches the day by itself (`todayBy: "game"`).
+- **In game:** clearing one wave on any Renown server punches the day by itself.
 - A day runs midnight to midnight UTC for everyone, so a squad's cards turn over together.
 
 ## Rewards
@@ -23,31 +23,19 @@ Every punch pays **+100 XP and 1 Scrap Metal**. Star days pay on every card, not
 | 5 | A Contract Reroll (hold up to 3) | Swap one daily or weekly contract for a new one |
 | 7 | Double XP for 24 hours, from the next mission | Every contract, wave and mission pays double |
 | 10 | A Late Slip (hold up to 2) | Saves the streak on a missed day |
-| 14 | +1,000 XP and a Squad Banner | The whole squad earns +10% metal for one run |
+| 14 | +1,000 XP and a Squad Banner (hold up to 3) | Plant it on Contracts before a mission and everybody in that mission earns +10% XP |
 | 21 | 2 Refined Metal | A paint can or a hat from the Catalog |
 | 30 | Double XP for 48 hours, the title Never Late, the Time Card nameplate the first time | A full card |
 
 Past day 30 a new card starts, the streak carries on, and every star pays again. Every reward is useful outside a fight; nothing is sold and nothing touches combat. On Contracts each star is a ticket with its progress on the current card.
 
-The API tracks `rerolls` (Contract Rerolls held) and spends one when a merc swaps a daily order or a weekly operation (see [Daily orders and weekly operations](./contracts-rotation)). The Squad Banner is the useful item of the same name in the cosmetics catalog.
+A Contract Reroll is spent when a merc swaps a daily order or a weekly operation (see [Daily orders and weekly operations](./contracts-rotation)).
 
 ## Late Slips
 
-A Late Slip saves the streak on a missed day. The API spends one by itself on the first missed day (`afterMissedDay`). A merc gets one on day 10 of every card and holds at most 2. With none, a missed day starts the streak over.
+A Late Slip saves the streak on a missed day. Each missed day spends one by itself. A merc gets one on day 10 of every card and holds at most 2. With none left, a missed day starts the streak over.
 
-## API (to build)
-
-| Route | Does |
-| --- | --- |
-| `GET /api/renown/daily-duty` | The merc's `DailyDuty` |
-| `POST /api/renown/daily-duty` | Punches today if open, pays `dutyPunchXp(streak)` XP, the Scrap, and any star reward; answers with the new `DailyDuty`. A second punch the same day changes nothing |
-
-Server sync from the plugin punches the day when a wave is cleared, with the same payout and `todayBy: "game"`. Missed days are settled on the next read or punch, one `afterMissedDay` per missed day.
-
-The waitlist drive's check-in (`/api/renown/enlistment/drive`) stays as it is until opening day; its streak can seed daily duty then.
-
-## Site
+## On the site
 
 - **Contracts:** the card at the top, with what each star pays.
 - **Play:** a reminder while today is open, which jumps to the card.
-- Preview: `MOCK_SIGNED_IN=1 MOCK_DUTY=open|done|new|closed bun tools/dev-mock-api.ts`.

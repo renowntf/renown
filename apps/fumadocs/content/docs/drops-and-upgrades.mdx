@@ -1,41 +1,24 @@
 ---
 title: Drops and upgrades
-description: Charged robots, token drops, four quality tiers, native spell pickups, and permanent Upgrade Station extensions.
+description: Charged robots, token drops, four quality tiers, spell pickups, and permanent Upgrade Station extensions.
 ---
 
-Every charged robot is an existing MvM/TF2 bot with a server-side overlay, not a fake enemy replacement. In Expeditions, Renown rolls the charge class shortly after the bot's `player_spawn` event, adjusts its health, size and damage (and its fire rate and movement when TF2Attributes is available), and may teleport that same bot to a random cached navigation hiding spot. The candidate is ground-snapped and full-hull traced before use, so staging-room anchors and blocked positions are rejected. The map's MvM wave still owns the population, route, bomb, and lifecycle.
+A charged robot is a normal robot of the MvM wave with a charge on top: it is bigger, tougher and hits harder. Charges roll only in Expeditions. A charged robot may arrive at a random spot on the map, with a teleporter effect. The wave still decides which robots come, their route and the bomb.
 
 ## Charged robots
 
 | Class | Outline | Size | Health | Damage | Fire rate | XP | Token drop | Head drop |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Stock | none | 1x | 1x | 1x | 1x | 0 | 14% (Freelance) | 6% |
-| Overcharged | Electric blue `#5E98D9` | 1.3x | 2x | 1.3x | +10% | 25 | 40% (Mercenary) | 25% |
-| Megacharged | Gold `#FFD700` | 1.65x | 4.5x | 1.75x | +30%, moves +15% | 150 | 100% (Commando) | 72% |
-| Chaos | Purple `#8650AC` | 1.65x | 4.5x | 1.75x | +30%, moves +15% | 400 | 100% (Elite) plus a second Elite token and 10 Spell Shards | 100% |
+| Overcharged | Electric blue | 1.3x | 2x | 1.3x | +10% | 25 | 40% (Mercenary) | 25% |
+| Megacharged | Gold | 1.65x | 4.5x | 1.75x | +30%, moves +15% | 150 | 100% (Commando) | 72% |
+| Chaos | Purple | 1.65x | 4.5x | 1.75x | +30%, moves +15% | 400 | 100% (Elite) plus a second Elite token and 10 Spell Shards | 100% |
 
 The head drop is for a robot of normal size; a charged giant drops its head more often still (see [Robot heads](./robot-heads#charged-robots-drop-more)). A Chaos robot also has two different Chaos traits (Vampiric, Regenerating, Ironclad, Volatile, Haste, Uber Pulse, Kritz Bursts, Hexed; see [Game modes](./game-modes#shared-combat-rules)). Size is capped at 1.9x for a robot and 2.2x for a giant, and a giant gets at most 3x health and 1.5x damage. Sentry Busters and bosses are never charged, and Missions, Blitz and Elite Ops never roll a charge. The token tiers (Freelance, Mercenary, Commando, Elite) are a separate thing: they are what the robots drop.
 
-## Arrival and random placement
-
-The `teleporter_mvm_bot` particle starts only after an existing MvM bot's
-`player_spawn` event. The same bot is moved to a random cached navigation
-hiding-spot origin (with no teleport fallback when the map cache is unavailable),
-then the particle is removed after 1.15 seconds. Ground-snapped locations are
-deduplicated in SQLite and sampled again over time; a short post-teleport check
-uses `FL_ONGROUND` and retries another validated location up to three times.
-Renown never invents a free-world coordinate or a fake enemy to represent a charged robot.
-
 ## Token drops
 
-Renown uses the seven supplied `robotarm_*_gem.mdl` workshop models as
-representative token pickups: iron, bronze, silver, gold, platinum, donator
-rainbow, and donator. The pickup remains a Game Type `6` `item_teamflag` with
-an `item_bonuspack` fallback. The server precaches the gems, chooses one from
-the token quality band, applies a bounded random `modelscale`, and associates
-the entity with one SQLite drop record and a picker-only touch path. The player
-who picks it up is told exactly which class/weapon token and quality was
-secured; damage, proximity, and team membership do not grant it retroactively.
+A token drops as a gem pickup. Only the merc who picks it up gets it, and they are told exactly which class or weapon token and which quality it is. Damage, being close by and being on the team do not grant it.
 
 | Token | Identity | Quality |
 | --- | --- | --- |
@@ -50,25 +33,13 @@ The corresponding quality must match the MvM upgrade extension being slotted.
 ## Stars and ducks
 
 Missions and individual waves have five-star records. Time thresholds are
-Mission/map and wave specific; the fastest valid outcome gets five stars.
+mission and wave specific; the fastest clear gets five stars.
 Stars become ducks for the earned-only Duck Season Pass, whose high rewards can
-include Elite token choices. The paid shop never grants a token or upgrades a
+include Elite token choices. Nothing is sold that grants a token or upgrades a
 combat stat.
 
 ## Spells and skeletons
 
-Magic spells are enabled on every map with `tf_spells_enabled` and
-`tf_halloween_unlimited_spells`. Players can find native `tf_spell_pickup`
-books, earn a persistent spell token, and equip one type through the Renown
-spell slot. The Halloween loop also places random `tf_zombie` skeletons with
-the stock skeleton/zombie presentation around valid map spawns.
-
-The Civilian model from the existing Titan server asset set is used for the
-human-side Engineer escort objective. Seasonal model assets are precached at
-map start, including the stock skeleton model used by the Halloween loop, and
-the active seasonal announcement is delivered through both `game_text_tf` and
-`KeyHintText`.
-
-Trails Chroma supplies cosmetic trails, auras, and sheens. Ghost Mode and
-AllClassReviveMarker keep the downed state and every-class MvM marker revive
-readable. Team Radar and Chat Annotations keep a crowded top-down run legible.
+Magic spells are on every map. Players can find spell books, earn a lasting
+spell token, and equip one type through the Renown spell slot. The Halloween
+loop also puts skeletons around the map.
