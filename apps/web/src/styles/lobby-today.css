@@ -60,6 +60,9 @@
 	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 6px 10px;
 	align-items: center;
+	/* It clips its picture, and a clipping item of the scrolling list would
+	 * otherwise shrink to nothing when the list overflows. */
+	min-height: max-content;
 	padding: 12px 12px 11px 14px;
 	overflow: hidden;
 	background: #1b1715;
