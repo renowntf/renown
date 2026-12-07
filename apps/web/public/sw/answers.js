@@ -1,5 +1,5 @@
-// How the service worker answers a request (app/sw.js/route.ts loads this
-// file after stores.js):
+// How the service worker answers a request (/sw.js loads this file after
+// stores.js and routes.js, which picks one of these for each request):
 //
 // - storedFirst: built code (/_next/static) and files whose URL names the
 //   build (?v=<id>). The same URL never changes, so a stored copy is never
@@ -17,6 +17,14 @@ const FILE_TIMEOUT_MS = 3000;
 /** How long a page may take before its stored copy is served instead. */
 const PAGE_TIMEOUT_MS = 4000;
 
+/** Slashes at the end of a path. */
+const TRAILING_SLASHES = /\/+$/;
+
+/** The key a page is stored under: its path, "/" for the home page. */
+function pagePath(url) {
+	return url.pathname.replace(TRAILING_SLASHES, "") || "/";
+}
+
 /** Stands in for a picture that is not stored: an empty frame, not an error. */
 const EMPTY_PICTURE =
 	'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
@@ -25,9 +33,7 @@ const EMPTY_PICTURE =
 function inTime(answer, ms) {
 	return Promise.race([
 		answer,
-		new Promise((_, reject) =>
-			setTimeout(() => reject(new Error("slow")), ms)
-		),
+		new Promise((_, reject) => setTimeout(() => reject(new Error("slow")), ms)),
 	]);
 }
 
@@ -152,7 +158,7 @@ async function freshFirst(event, url) {
 /** The stored copy that best stands in for a page. */
 async function storedPage(url) {
 	const cache = await caches.open(PAGES);
-	const path = url.pathname.replace(/\/+$/, "") || "/";
+	const path = pagePath(url);
 	const anyCopy = { ignoreVary: true };
 	return (
 		(await cache.match(path, anyCopy)) ??
@@ -164,7 +170,7 @@ async function storedPage(url) {
 }
 
 async function page(event, url) {
-	const path = url.pathname.replace(/\/+$/, "") || "/";
+	const path = pagePath(url);
 	// Only whole pages of the portal are stored, never redirects or errors.
 	const network = fetchAndStore(event, event.request, PAGES, path);
 	try {

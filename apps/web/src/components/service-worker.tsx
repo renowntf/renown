@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { SERVICE_WORKER_OFF } from "@/lib/build-id";
+
 /**
  * Tells the worker which files this page has loaded, so it stores them. On a
  * first visit the art, the typefaces and late code load before the worker
@@ -35,8 +37,10 @@ function storeArt(): void {
 }
 
 /**
- * Installs the service worker that keeps the site usable without a network.
- * Only in a production build: in development it would serve stale code.
+ * Installs the service worker that keeps the site usable without a network
+ * (app/sw.js/route.ts, public/sw/). Only in a production build: in
+ * development it would serve stale code. A build made with the kill switch
+ * on (RENOWN_SW_OFF=1) removes the worker instead.
  */
 export function ServiceWorker() {
 	useEffect(() => {
@@ -46,8 +50,19 @@ export function ServiceWorker() {
 		) {
 			return;
 		}
+		if (SERVICE_WORKER_OFF) {
+			navigator.serviceWorker
+				.getRegistrations()
+				.then((registrations) =>
+					Promise.all(registrations.map((worker) => worker.unregister()))
+				)
+				.catch(() => undefined);
+			return;
+		}
+		// "none": the browser asks the site for /sw.js on every check, never
+		// its own cache, so a deploy's worker is found on the next load.
 		navigator.serviceWorker
-			.register("/sw.js", { scope: "/" })
+			.register("/sw.js", { scope: "/", updateViaCache: "none" })
 			.then(() => {
 				reportLoaded();
 				storeArt();

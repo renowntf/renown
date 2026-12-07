@@ -74,8 +74,45 @@
       "tailwindDirectives": true
     }
   },
-  "extends": ["ultracite/biome/core", "ultracite/biome/react", "ultracite/biome/next"],
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/next"
+  ],
   "overrides": [
+    {
+      "includes": ["apps/web/public/sw/**"],
+      "javascript": {
+        "globals": [
+          "BUILD",
+          "LEGACY_PREFIX",
+          "MEDIA",
+          "PAGES",
+          "STATIC",
+          "dropOldStores",
+          "filesOf",
+          "freshFirst",
+          "isBuilt",
+          "isMedia",
+          "isPrivate",
+          "page",
+          "routeOf",
+          "storeAll",
+          "storedFirst",
+          "trim"
+        ]
+      },
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          },
+          "performance": {
+            "noAwaitInLoops": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["apps/server/**"],
       "linter": {

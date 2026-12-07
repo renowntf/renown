@@ -1,6 +1,6 @@
 "use client";
 
-// Offline support for the portal. The service worker (public/sw.js) keeps the
+// Offline support for the portal. The service worker (public/sw/) keeps the
 // pages, code, art and sounds on the device. This file keeps the last data
 // the portal loaded, so a visit without a network shows the board as it was,
 // marked with the time it was saved.

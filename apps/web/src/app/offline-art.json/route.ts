@@ -2,7 +2,7 @@ import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
 // The small art of the site (icons, badges, medals, item pictures), listed
-// once at build time. The service worker (public/sw.js) stores these files,
+// once at build time. The service worker (public/sw/) stores these files,
 // so a screen that was never opened still has its pictures without a network.
 // Large art, such as map pictures and backgrounds, is left out: it is stored
 // when it is first seen.

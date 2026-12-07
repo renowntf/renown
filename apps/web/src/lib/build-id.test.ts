@@ -10,7 +10,9 @@ describe("versioned", () => {
 	});
 
 	test("keeps a query and a fragment the URL already has", () => {
-		expect(versioned("/assets/a.glb?lod=1", "b")).toBe("/assets/a.glb?lod=1&v=b");
+		expect(versioned("/assets/a.glb?lod=1", "b")).toBe(
+			"/assets/a.glb?lod=1&v=b"
+		);
 		expect(versioned("/assets/a.svg#star", "b")).toBe("/assets/a.svg?v=b#star");
 	});
 

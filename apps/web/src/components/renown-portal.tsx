@@ -14,6 +14,7 @@ import { authClient } from "@/lib/auth-client";
 
 import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
+import { useQuietReloadHold } from "./fresh-build";
 import { launchGame, useLaunch } from "./launch";
 import { LobbyView } from "./lobby/lobby-view";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
@@ -173,6 +174,9 @@ export default function RenownPortal({
 	// opened when the slot is ready.
 	const queue = useQueue(sessionUser !== null && online);
 	useAutoConnect(queue.ticket);
+	// No quiet reload for a new deploy while in the queue or a match is on
+	// its way (fresh-build.tsx).
+	useQuietReloadHold(Boolean(party.status?.queue) || queue.ticket !== null);
 	const lobbyQueue =
 		now === null ? null : { authenticated: sessionUser !== null, now, queue };
 	// Trade offers and live invites. Asked for from every screen, so an

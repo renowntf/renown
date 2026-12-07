@@ -43,7 +43,9 @@ import Providers from "@/components/providers";
 import { SeasonalEffects } from "@/components/seasonal-effects";
 import { NoImageDrag } from "@/components/no-image-drag";
 import { ServiceWorker } from "@/components/service-worker";
+import { FreshBuild } from "@/components/fresh-build";
 import { SiteJsonLd } from "@/components/json-ld";
+import { versioned } from "@/lib/build-id";
 import {
 	SITE_DESCRIPTION,
 	SITE_KEYWORDS,
@@ -78,9 +80,11 @@ export const metadata: Metadata = {
 	publisher: SITE_NAME,
 	description: SITE_DESCRIPTION,
 	formatDetection: { address: false, email: false, telephone: false },
+	// The build in the URL: a browser asks again after every deploy instead
+	// of keeping last deploy's icon (src/lib/build-id.ts).
 	icons: {
-		apple: "/icons/apple-icon-180.png",
-		icon: "/icons/favicon-196.png",
+		apple: versioned("/icons/apple-icon-180.png"),
+		icon: versioned("/icons/favicon-196.png"),
 	},
 	keywords: SITE_KEYWORDS,
 	metadataBase: new URL(SITE_URL),
@@ -141,6 +145,7 @@ export default function RootLayout({
 			<body className={`${geistSans.variable} antialiased`}>
 				<Providers>{children}</Providers>
 				<ServiceWorker />
+				<FreshBuild />
 				<NoImageDrag />
 				<SeasonalEffects />
 				<SiteJsonLd />
