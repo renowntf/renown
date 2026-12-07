@@ -242,3 +242,13 @@
 	text-transform: uppercase;
 	white-space: nowrap;
 }
+
+/* The dead-letter sheets (no such page, no such call-up): a long address
+   wraps inside the paper, and "call-up" never splits at its hyphen. */
+.rn-lost p b {
+	overflow-wrap: anywhere;
+}
+
+.rn-lost h1 span {
+	white-space: nowrap;
+}
