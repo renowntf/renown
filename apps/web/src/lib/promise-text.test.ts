@@ -25,6 +25,7 @@ const REMOVED: readonly { item: string; text: RegExp }[] = [
 	{ item: "R-08 notes", text: /Stars become ducks/ },
 	{ item: "R-08 notes", text: /Steam friends, up to six/ },
 	{ item: "R-08 notes", text: /titles, hats and effects/ },
+	{ item: "Store", text: /Paints, hats, titles/ },
 	{ item: "AOT host", text: /Bring the tour home/ },
 	{ item: "AOT host", text: /Can I host it myself/ },
 	{ item: "AOT host", text: /HOST_FILES|HOST_SETTINGS|aot-host/ },

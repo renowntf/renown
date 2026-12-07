@@ -3,8 +3,9 @@
 // Store: everything you can buy, in one place, one section per thing.
 //   Taunts       TF2's taunts, for metal (store-taunts.tsx), only while the
 //                Catalog lists a taunt
-//   Cosmetics    the Mann Co. Catalog: paints, hats, titles and the rest, for
-//                metal (the Locker's board in shop mode)
+//   Cosmetics    the Mann Co. Catalog: paints, hats, frames and the rest, for
+//                metal (the Locker's board in shop mode); titles are earned,
+//                never sold
 //   Weapon spells   bought with earned Spell Shards
 //   Mann Co.     the Renown Pass and the money shelf, only while the server
 //                lists something on sale
@@ -57,7 +58,7 @@ const SECTIONS: Readonly<
 > = {
 	cosmetics: {
 		blurb:
-			"Paints, hats, titles and the rest of the Mann Co. Catalog. What you buy goes to your Locker, where you wear it.",
+			"Paints, hats, frames and the rest of the Mann Co. Catalog. What you buy goes to your Locker, where you wear it.",
 		pay: "Metal",
 		title: "Cosmetics",
 	},
