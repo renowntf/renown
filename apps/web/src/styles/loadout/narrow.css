@@ -38,8 +38,11 @@
 		width: 100%;
 	}
 
+	/* min-width 0: the level badges under the icons must not widen the row
+	   past a 320 px screen. */
 	.ld-class {
 		width: auto;
+		min-width: 0;
 		height: auto;
 		aspect-ratio: 1;
 	}
