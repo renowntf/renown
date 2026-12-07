@@ -160,14 +160,14 @@
 		filter: brightness(1.15);
 	}
 
-	/* Play: the one red tab. The same tab shape as the others, always
-	   standing a little out of the bar in RED, with the crosshair the top
-	   bar's Play tab has. On the Play screen it rises like any tab you are
-	   on and a gold lip runs along its top. It stays inside the bar's own
-	   height, so it never covers the screen above it. */
+	/* Play: the one red tab. The same tab shape as the others, always RED,
+	   with the crosshair the top bar's Play tab has. Elsewhere it sits level
+	   with the bar, so only the tab you are on stands out of it. On the Play
+	   screen it rises like any tab you are on and a gold lip runs along its
+	   top. It never covers the screen above the bar. */
 	.rn-dock .rn-dock__play {
-		height: 62px;
-		margin: -4px 3px 0;
+		height: 58px;
+		margin: 0 3px;
 		color: #fff3e2;
 		text-shadow: 0 1px 0 rgba(60, 14, 16, 0.6);
 		background: linear-gradient(#cf4c46, var(--rn-red) 60%, #a23034);
