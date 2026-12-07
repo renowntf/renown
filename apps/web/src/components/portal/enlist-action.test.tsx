@@ -57,7 +57,7 @@ describe("lobby enlisted block", () => {
 		expect(html).not.toContain("Needs a Steam sign-in");
 	});
 
-	test("the panel's line keeps the panel's colour inside the lobby card", () => {
+	test("the panel's line keeps the panel's ink inside a screen's own rules", () => {
 		// The lobby card greys its own paragraphs (.pl-go p, one class and one
 		// element); the panel's line rule has two classes, so it wins there.
 		const html = renderToStaticMarkup(
@@ -69,7 +69,7 @@ describe("lobby enlisted block", () => {
 			"utf8"
 		);
 		const rule = css.match(LINE_RULE);
-		expect(rule?.[0]).toContain("color: inherit;");
+		expect(rule?.[0]).toContain("color: var(--rn-link-steam-ink);");
 	});
 
 	test("a Steam account sees no panel", () => {
