@@ -28,12 +28,12 @@ export interface GuardEvent {
 
 /** What the guard uses of the page's window. */
 export interface GuardWindow {
-	addEventListener(
+	addEventListener: (
 		type: "error" | "unhandledrejection",
 		listener: (event: GuardEvent) => void,
 		capture?: boolean
-	): void;
-	location: { origin: string; reload(): void };
+	) => void;
+	location: { origin: string; reload: () => void };
 	readonly sessionStorage: ReloadMarks;
 }
 
@@ -64,7 +64,7 @@ export function staleCodeGuard(
 	win.addEventListener(
 		"error",
 		(event) => {
-			const target = event.target;
+			const { target } = event;
 			const tag = typeof target?.tagName === "string" ? target.tagName : "";
 			let file: unknown = null;
 			if (tag.toUpperCase() === "SCRIPT") {

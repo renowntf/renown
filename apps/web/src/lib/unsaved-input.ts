@@ -15,7 +15,7 @@ export interface Field {
 }
 
 /** A field's value as text: "true"/"false" for a box or a round button. */
-function valueOf(field: Field, initial = false): string {
+function textOf(field: Field, initial = false): string {
 	if (field.type === "checkbox" || field.type === "radio") {
 		return String(initial ? field.defaultChecked : field.checked);
 	}
@@ -24,13 +24,13 @@ function valueOf(field: Field, initial = false): string {
 
 export interface UnsavedInput {
 	/** The player went into a field: its value now is the saved one. */
-	focus(field: Field): void;
+	focus: (field: Field) => void;
 	/** The field changed. One never focused counts from its default value. */
-	input(field: Field): void;
+	input: (field: Field) => void;
 	/** A form was sent: what its fields hold now is saved. */
-	sent(fields: Iterable<Field>): void;
+	sent: (fields: Iterable<Field>) => void;
 	/** Whether any field still on the page holds typing that was not sent. */
-	unsaved(): boolean;
+	unsaved: () => boolean;
 }
 
 export function trackUnsavedInput(): UnsavedInput {
@@ -39,18 +39,18 @@ export function trackUnsavedInput(): UnsavedInput {
 	return {
 		focus(field) {
 			if (!saved.has(field)) {
-				saved.set(field, valueOf(field));
+				saved.set(field, textOf(field));
 			}
 		},
 		input(field) {
 			if (!saved.has(field)) {
-				saved.set(field, valueOf(field, true));
+				saved.set(field, textOf(field, true));
 			}
 		},
 		sent(fields) {
 			for (const field of fields) {
 				if (saved.has(field)) {
-					saved.set(field, valueOf(field));
+					saved.set(field, textOf(field));
 				}
 			}
 		},
@@ -59,7 +59,7 @@ export function trackUnsavedInput(): UnsavedInput {
 			for (const [field, value] of saved) {
 				if (!field.isConnected) {
 					saved.delete(field);
-				} else if (valueOf(field) !== value) {
+				} else if (textOf(field) !== value) {
 					found = true;
 				}
 			}

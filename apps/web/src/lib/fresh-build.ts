@@ -46,6 +46,7 @@ export function claimReload(marks: ReloadMarks, reason: ReloadReason): boolean {
  */
 export function isStaleCodeError(error: unknown): boolean {
 	const staleCode =
+		// biome-ignore lint/performance/useTopLevelRegex: the guard's inline script runs this function's text alone
 		/ChunkLoadError|Loading (?:CSS )?chunk [\w./-]+ failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i;
 	if (typeof error === "string") {
 		return staleCode.test(error);

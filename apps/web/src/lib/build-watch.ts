@@ -34,33 +34,33 @@ export interface WatchPage {
 	/** This page's build (lib/build-id.ts BUILD_ID). */
 	build: string;
 	/** The answer of /version.json, read as JSON. */
-	deployed(): Promise<unknown>;
+	deployed: () => Promise<unknown>;
 	/** Whether the page holds off a reload (the queue, a match on its way). */
-	held(): boolean;
+	held: () => boolean;
 	/** Whether the tab is not shown. */
-	hidden(): boolean;
+	hidden: () => boolean;
 	/** Whether a field that takes typing has the keyboard. */
-	editing(): boolean;
+	editing: () => boolean;
 	/** The reload marks of this tab (sessionStorage). */
 	marks: ReloadMarks;
-	now(): number;
-	reload(): void;
+	now: () => number;
+	reload: () => void;
 	/** Whether a form field holds typing that was not sent. */
-	unsaved(): boolean;
+	unsaved: () => boolean;
 }
 
 export interface BuildWatch {
 	/** Asks which build is deployed (focus, tab shown, timer). */
-	check(): Promise<void>;
+	check: () => Promise<void>;
 	/** The player typed, clicked or scrolled: the tab is not idle. */
-	input(): void;
+	input: () => void;
 	/** The player moved to another screen of the site. */
-	navigated(): void;
+	navigated: () => void;
 	/** The tab was hidden: a waiting reload may happen now. */
-	hidden(): void;
+	hidden: () => void;
 	/** Another service worker took over the page (controllerchange). */
-	workerChanged(): void;
-	stop(): void;
+	workerChanged: () => void;
+	stop: () => void;
 }
 
 /**

@@ -7,20 +7,9 @@ import {
 	isEditable,
 	isStaleCodeError,
 	type ReloadMarks,
-	reloadKey,
 	shouldReloadNow,
 } from "./fresh-build";
-
-function memoryMarks(): ReloadMarks & { size: () => number } {
-	const items = new Map<string, string>();
-	return {
-		getItem: (key) => items.get(key) ?? null,
-		setItem: (key, value) => {
-			items.set(key, value);
-		},
-		size: () => items.size,
-	};
-}
+import { memoryMarks } from "./test-marks";
 
 describe("claimReload", () => {
 	test("allows one reload per reason and build, then none", () => {
@@ -29,7 +18,7 @@ describe("claimReload", () => {
 		expect(claimReload(marks, deploy)).toBe(true);
 		expect(claimReload(marks, deploy)).toBe(false);
 		expect(claimReload(marks, deploy)).toBe(false);
-		expect(marks.size()).toBe(1);
+		expect(marks.keys()).toEqual(["renown-reload:deploy:b2"]);
 	});
 
 	test("a newer build, or another reason, gets its own reload", () => {
@@ -37,7 +26,7 @@ describe("claimReload", () => {
 		expect(claimReload(marks, { build: "b2", kind: "deploy" })).toBe(true);
 		expect(claimReload(marks, { build: "b3", kind: "deploy" })).toBe(true);
 		expect(claimReload(marks, { build: "b3", kind: "stale-code" })).toBe(true);
-		expect(claimReload(marks, { build: "b3", kind: "old-worker" })).toBe(true);
+		expect(claimReload(marks, { build: "b3", kind: "new-worker" })).toBe(true);
 		expect(claimReload(marks, { build: "b3", kind: "stale-code" })).toBe(false);
 	});
 
@@ -54,12 +43,6 @@ describe("claimReload", () => {
 		};
 		expect(claimReload(throwing, { build: "b", kind: "deploy" })).toBe(false);
 		expect(claimReload(forgetful, { build: "b", kind: "deploy" })).toBe(false);
-	});
-
-	test("keys name the reason and the build", () => {
-		expect(reloadKey({ build: "abc", kind: "stale-code" })).toBe(
-			"renown-reload:stale-code:abc"
-		);
 	});
 });
 
@@ -136,24 +119,30 @@ describe("deployedBuild", () => {
 });
 
 describe("shouldReloadNow", () => {
-	const idle = { editing: false, held: false, hidden: false, navigated: false };
+	const busy = {
+		editing: false,
+		held: false,
+		hidden: false,
+		idle: false,
+		navigated: false,
+		unsaved: false,
+	};
 
-	test("waits while the page is shown and the player stays on the screen", () => {
-		expect(shouldReloadNow(idle)).toBe(false);
+	test("waits while the player uses the shown tab on the same screen", () => {
+		expect(shouldReloadNow(busy)).toBe(false);
 	});
 
-	test("reloads when the tab is hidden or the player changes screen", () => {
-		expect(shouldReloadNow({ ...idle, hidden: true })).toBe(true);
-		expect(shouldReloadNow({ ...idle, navigated: true })).toBe(true);
+	test("reloads when the tab is idle or hidden, or the player changes screen", () => {
+		expect(shouldReloadNow({ ...busy, idle: true })).toBe(true);
+		expect(shouldReloadNow({ ...busy, hidden: true })).toBe(true);
+		expect(shouldReloadNow({ ...busy, navigated: true })).toBe(true);
 	});
 
-	test("never while typing or in the queue", () => {
-		expect(shouldReloadNow({ ...idle, editing: true, hidden: true })).toBe(
-			false
-		);
-		expect(shouldReloadNow({ ...idle, held: true, navigated: true })).toBe(
-			false
-		);
+	test("never while typing, with typing not sent, or in the queue", () => {
+		const ready = { ...busy, hidden: true, idle: true, navigated: true };
+		expect(shouldReloadNow({ ...ready, editing: true })).toBe(false);
+		expect(shouldReloadNow({ ...ready, unsaved: true })).toBe(false);
+		expect(shouldReloadNow({ ...ready, held: true })).toBe(false);
 	});
 });
 

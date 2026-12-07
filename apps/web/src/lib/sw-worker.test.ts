@@ -1,0 +1,230 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+
+import { loadWorker } from "./sw-load";
+
+// The whole service worker (public/sw/), loaded as /sw.js loads it for build
+// "b", with a browser's stores and network stood in for.
+
+const ORIGIN = "https://renown.tf";
+const FILES = ["stores.js", "routes.js", "answers.js", "worker.js"] as const;
+
+type Listener = (event: unknown) => void;
+
+/** A stored answer: enough of a Response for the worker. */
+interface Answer {
+	body: string;
+	clone: () => Answer;
+	ok: boolean;
+	redirected: boolean;
+	status: number;
+	text: () => Promise<string>;
+	type: string;
+}
+
+function answer(body: string, status = 200): Answer {
+	const made: Answer = {
+		body,
+		clone: () => answer(body, status),
+		ok: status >= 200 && status < 300,
+		redirected: false,
+		status,
+		text: () => Promise.resolve(body),
+		type: "basic",
+	};
+	return made;
+}
+
+/** The URL a cache key or a request stands for. */
+function urlOf(key: unknown): URL {
+	const raw = typeof key === "string" ? key : (key as { url: string }).url;
+	return new URL(raw, ORIGIN);
+}
+
+/** CacheStorage in memory. */
+function memoryCaches() {
+	const stores = new Map<string, Map<string, Answer>>();
+	const find = (
+		entries: Map<string, Answer>,
+		key: unknown,
+		ignoreSearch = false
+	) => {
+		const wanted = urlOf(key);
+		if (!ignoreSearch) {
+			return entries.get(wanted.href);
+		}
+		for (const [url, stored] of entries) {
+			if (new URL(url).pathname === wanted.pathname) {
+				return stored;
+			}
+		}
+	};
+	const open = (name: string) => {
+		const entries = stores.get(name) ?? new Map<string, Answer>();
+		stores.set(name, entries);
+		return Promise.resolve({
+			delete: (key: unknown) =>
+				Promise.resolve(entries.delete(urlOf(key).href)),
+			keys: () => Promise.resolve([...entries.keys()].map((url) => ({ url }))),
+			match: (key: unknown, options?: { ignoreSearch?: boolean }) =>
+				Promise.resolve(find(entries, key, options?.ignoreSearch)),
+			put: (key: unknown, value: Answer) => {
+				entries.set(urlOf(key).href, value);
+				return Promise.resolve();
+			},
+		});
+	};
+	return {
+		delete: (name: string) => Promise.resolve(stores.delete(name)),
+		keys: () => Promise.resolve([...stores.keys()]),
+		open,
+		stores,
+	};
+}
+
+let caches: ReturnType<typeof memoryCaches>;
+let listeners: Map<string, Listener>;
+let fetched: { cache: string; url: string }[];
+let online: boolean;
+let claimed: boolean;
+
+/** The network: every same-site file answers "<path> new". */
+function fakeFetch(input: unknown, init?: { cache?: string }) {
+	const request = input as { cache?: string; url?: string };
+	const url = urlOf(input);
+	fetched.push({
+		cache: init?.cache ?? request.cache ?? "default",
+		url: url.pathname + url.search,
+	});
+	return online
+		? Promise.resolve(answer(`${url.pathname} new`))
+		: Promise.reject(new TypeError("Failed to fetch"));
+}
+
+function startWorker(build: string) {
+	listeners = new Map();
+	const self = {
+		RENOWN_BUILD: build,
+		addEventListener: (type: string, listener: Listener) => {
+			listeners.set(type, listener);
+		},
+		clients: {
+			claim: () => {
+				claimed = true;
+				return Promise.resolve();
+			},
+		},
+		location: { origin: ORIGIN },
+		skipWaiting: () => undefined,
+	};
+	return loadWorker<{ MEDIA: string; PAGES: string; STATIC: string }>(
+		FILES,
+		{ caches, fetch: fakeFetch, self },
+		["MEDIA", "PAGES", "STATIC"]
+	);
+}
+
+/** Fires a worker event and waits for what it asked to wait for. */
+async function fire(type: string, fields: Record<string, unknown> = {}) {
+	const pending: Promise<unknown>[] = [];
+	let answered: Promise<Answer> | undefined;
+	listeners.get(type)?.({
+		...fields,
+		respondWith: (value: Promise<Answer>) => {
+			answered = value;
+		},
+		waitUntil: (work: Promise<unknown>) => {
+			pending.push(work);
+		},
+	});
+	await Promise.all(pending);
+	return answered ? await answered : undefined;
+}
+
+function fetchEvent(pathAndQuery: string) {
+	return {
+		request: new Request(new URL(pathAndQuery, ORIGIN), {
+			headers: {},
+		}),
+	};
+}
+
+beforeEach(() => {
+	caches = memoryCaches();
+	fetched = [];
+	online = true;
+	claimed = false;
+});
+
+describe("the worker's stores", () => {
+	test("are named after the build", () => {
+		const names = startWorker("b");
+		expect(names).toEqual({
+			MEDIA: "renown-b-media",
+			PAGES: "renown-b-pages",
+			STATIC: "renown-b-static",
+		});
+		expect(startWorker("c").MEDIA).toBe("renown-c-media");
+	});
+
+	test("install stores the core files in this build's store, asked past the browser cache", async () => {
+		startWorker("b");
+		await fire("install");
+		expect(await caches.keys()).toEqual(["renown-b-media"]);
+		expect(caches.stores.get("renown-b-media")?.size).toBe(4);
+		expect(fetched.every((file) => file.cache === "no-cache")).toBe(true);
+	});
+
+	test("activate deletes every store that is not this build's, then takes over", async () => {
+		for (const name of [
+			"renown-v1-pages",
+			"renown-v1-static",
+			"renown-v1-media",
+			"renown-a-media",
+			"renown-a-pages",
+			"renown-b-media",
+			"workbox-precache",
+		]) {
+			caches.stores.set(name, new Map());
+		}
+		startWorker("b");
+		await fire("activate");
+		expect(await caches.keys()).toEqual(["renown-b-media"]);
+		expect(claimed).toBe(true);
+	});
+});
+
+describe("answers", () => {
+	test("art that keeps its name is asked again, past the browser cache", async () => {
+		startWorker("b");
+		const event = fetchEvent("/assets/renown/models/soldier.glb");
+		const response = await fire("fetch", event);
+		expect(response?.body).toBe("/assets/renown/models/soldier.glb new");
+		expect(fetched).toEqual([
+			{ cache: "no-cache", url: "/assets/renown/models/soldier.glb" },
+		]);
+		const stored = caches.stores.get("renown-b-media");
+		expect(stored?.has(`${ORIGIN}/assets/renown/models/soldier.glb`)).toBe(
+			true
+		);
+	});
+
+	test("without a network the stored copy stands in", async () => {
+		startWorker("b");
+		await fire("fetch", fetchEvent("/icons/favicon-196.png"));
+		online = false;
+		const response = await fire("fetch", fetchEvent("/icons/favicon-196.png"));
+		expect(response?.body).toBe("/icons/favicon-196.png new");
+	});
+
+	test("an older build's copy is never served: its store is gone", async () => {
+		startWorker("a");
+		await fire("fetch", fetchEvent("/icons/favicon-196.png"));
+		expect(caches.stores.has("renown-a-media")).toBe(true);
+		startWorker("b");
+		await fire("activate");
+		expect(caches.stores.has("renown-a-media")).toBe(false);
+		const response = await fire("fetch", fetchEvent("/icons/favicon-196.png"));
+		expect(response?.body).toBe("/icons/favicon-196.png new");
+		expect(fetched.at(-1)?.cache).toBe("no-cache");
+	});
+});

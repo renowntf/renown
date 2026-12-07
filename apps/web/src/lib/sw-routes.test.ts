@@ -1,11 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 
-// The service worker's plain-script files (public/sw/), run here as the
-// worker runs them: as scripts with the worker's globals.
+import { loadWorker } from "./sw-load";
 
-const SW = path.join(import.meta.dir, "../../public/sw");
+// Which answer the service worker gives each request (public/sw/routes.js).
 
 type Route = "fresh" | "page" | "skip" | "stored";
 type RouteOf = (
@@ -13,18 +10,9 @@ type RouteOf = (
 	request: { mode: string; origin: string; range: boolean; rsc: boolean }
 ) => Route;
 
-function load<T>(
-	file: string,
-	globals: Record<string, unknown>,
-	name: string
-): T {
-	const source = readFileSync(path.join(SW, file), "utf8");
-	const names = Object.keys(globals);
-	const run = new Function(...names, `${source}\nreturn ${name};`);
-	return run(...names.map((key) => globals[key])) as T;
-}
-
-const routeOf = load<RouteOf>("routes.js", {}, "routeOf");
+const { routeOf } = loadWorker<{ routeOf: RouteOf }>(["routes.js"], {}, [
+	"routeOf",
+]);
 const ORIGIN = "https://renown.tf";
 
 function route(
@@ -94,38 +82,5 @@ describe("routeOf", () => {
 	test("anything else is left alone", () => {
 		expect(route("/robots.txt")).toBe("skip");
 		expect(route("/offline-art.json")).toBe("skip");
-	});
-});
-
-describe("dropOldStores", () => {
-	test("deletes the stores of older builds and the first worker's, keeps its own", async () => {
-		const names = new Set([
-			"renown-v1-pages",
-			"renown-v1-media",
-			"renown-old1-static",
-			"renown-mx1-pages",
-			"renown-mx1-media",
-			"someone-else",
-		]);
-		const caches = {
-			delete: async (name: string) => names.delete(name),
-			keys: async () => [...names],
-		};
-		const drop = load<() => Promise<string[]>>(
-			"stores.js",
-			{ caches, self: { RENOWN_BUILD: "mx1" } },
-			"dropOldStores"
-		);
-		const dropped = await drop();
-		expect(dropped.sort()).toEqual([
-			"renown-old1-static",
-			"renown-v1-media",
-			"renown-v1-pages",
-		]);
-		expect([...names].sort()).toEqual([
-			"renown-mx1-media",
-			"renown-mx1-pages",
-			"someone-else",
-		]);
 	});
 });
