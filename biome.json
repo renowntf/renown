@@ -80,6 +80,7 @@
       "includes": ["apps/web/public/sw/**"],
       "javascript": {
         "globals": [
+          "BUILD",
           "MEDIA",
           "PAGES",
           "STATIC",

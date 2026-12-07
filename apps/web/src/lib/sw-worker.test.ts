@@ -227,4 +227,17 @@ describe("answers", () => {
 		expect(response?.body).toBe("/icons/favicon-196.png new");
 		expect(fetched.at(-1)?.cache).toBe("no-cache");
 	});
+
+	test("only pages of its own build ask it to store files", async () => {
+		startWorker("a");
+		await fire("message", { data: { build: "b", type: "art" } });
+		await fire("message", {
+			data: { build: "b", files: ["/icons/favicon-196.png"], type: "store" },
+		});
+		expect(fetched).toEqual([]);
+		await fire("message", {
+			data: { build: "a", files: ["/icons/favicon-196.png"], type: "store" },
+		});
+		expect(fetched.map((file) => file.url)).toEqual(["/icons/favicon-196.png"]);
+	});
 });

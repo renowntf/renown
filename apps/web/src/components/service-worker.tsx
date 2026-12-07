@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 
-import { SERVICE_WORKER_OFF } from "@/lib/build-id";
+import { BUILD_ID, SERVICE_WORKER_OFF } from "@/lib/build-id";
+
+// Each message names the page's build: the worker of another build ignores
+// it (public/sw/worker.js), so a deploy's worker is not kept waiting while
+// the older one stores files for a page it is about to hand over.
 
 /**
  * Tells the worker which files this page has loaded, so it stores them. On a
@@ -17,7 +21,11 @@ function reportLoaded(): void {
 				.map((entry) => entry.name)
 				.filter((name) => name.startsWith(`${window.location.origin}/`));
 			if (files.length > 0) {
-				registration.active?.postMessage({ files, type: "store" });
+				registration.active?.postMessage({
+					build: BUILD_ID,
+					files,
+					type: "store",
+				});
 			}
 		})
 		.catch(() => undefined);
@@ -31,7 +39,7 @@ function reportLoaded(): void {
 function storeArt(): void {
 	navigator.serviceWorker.ready
 		.then((registration) => {
-			registration.active?.postMessage({ type: "art" });
+			registration.active?.postMessage({ build: BUILD_ID, type: "art" });
 		})
 		.catch(() => undefined);
 }

@@ -13,7 +13,7 @@
 // The kill switch (off.js, infra/dokploy/README.md "Caching") replaces this
 // worker with one that removes itself.
 
-/* global MEDIA, PAGES, STATIC, dropOldStores, filesOf, freshFirst, isBuilt, isMedia, isPrivate, page, routeOf, storeAll, storedFirst, trim */
+/* global BUILD, MEDIA, PAGES, STATIC, dropOldStores, filesOf, freshFirst, isBuilt, isMedia, isPrivate, page, routeOf, storeAll, storedFirst, trim */
 
 /** The screens of the portal, stored after the first visit so each opens offline. */
 const SHELL = [
@@ -227,10 +227,16 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("message", (event) => {
 	const { data } = event;
-	if (data?.type === "store" && Array.isArray(data.files)) {
+	// Only pages of this build. A page of a newer deploy that this worker
+	// still controls is handed to the new worker soon; storing files for it
+	// here would only keep the new worker waiting to take over.
+	if (data?.build !== BUILD) {
+		return;
+	}
+	if (data.type === "store" && Array.isArray(data.files)) {
 		event.waitUntil(storeSeen(data.files));
 	}
-	if (data?.type === "art") {
+	if (data.type === "art") {
 		event.waitUntil(Promise.all([storeShell(), storeArt()]));
 	}
 });
