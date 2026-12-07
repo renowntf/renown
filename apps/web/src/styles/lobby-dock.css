@@ -65,9 +65,23 @@
 	}
 
 	/* In the queue its clock takes the playlist name's place (order-dock.tsx).
-	 * The Renown faces have no tabular figures, so each digit stands in a cell
-	 * as wide as their widest digit and the clock does not jitter as it ticks. */
+	 * Beside the Join button the line is short: the words give way, never
+	 * the clock. The Renown faces have no tabular figures, so each digit
+	 * stands in a cell as wide as their widest digit and the clock does not
+	 * jitter as it ticks. */
+	.lb-dock__queue {
+		display: flex;
+		min-width: 0;
+	}
+
+	.lb-dock__words {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
 	.lb-dock__clock {
+		flex: none;
 		margin-left: 0.3em;
 	}
 

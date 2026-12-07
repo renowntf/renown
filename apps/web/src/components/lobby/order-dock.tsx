@@ -87,8 +87,9 @@ export function OrderDock({
 }
 
 /** The line over the mission: the playlist name, or the queue. The queue's
- *  words and clock are drawn for the eye; a screen reader gets the stage
- *  alone (no live region here: queue-action.tsx announces the stages). */
+ *  words and clock are drawn for the eye, and on a narrow bar the words
+ *  give way before the clock does; a screen reader gets the stage alone (no
+ *  live region here: queue-action.tsx announces the stages). */
 function TicketTop({ top }: { top: DockTicketTop }) {
 	if (top === null) {
 		return null;
@@ -99,8 +100,8 @@ function TicketTop({ top }: { top: DockTicketTop }) {
 	const { clock, spoken, words } = top.line;
 	return (
 		<span className="lb-dock__list is-queue" data-testid="dock-queue">
-			<span aria-hidden="true">
-				{words}
+			<span aria-hidden="true" className="lb-dock__queue">
+				<span className="lb-dock__words">{words}</span>
 				{clock ? (
 					<span className="lb-dock__clock">
 						{clockCells(clock).map((cell) => (
