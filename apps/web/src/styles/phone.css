@@ -80,7 +80,7 @@
 
 	/* ---------- Bottom: the tab bar ---------- */
 
-	/* Five slots, all one width: two on each side of a raised Play coin.
+	/* Five slots, all one width: two on each side of the red Play tab.
 	   The bar is the desktop tab row upside down: dark bar, and the tab you
 	   are on rises out of it in tan. */
 	.rn-dock {
@@ -160,58 +160,43 @@
 		filter: brightness(1.15);
 	}
 
-	/* Play: a big RED coin with a gold rim, raised out of the middle of
-	   the bar. It never turns tan; on the Play screen the rim glows. */
+	/* Play: the one red tab. The same tab shape as the others, always RED,
+	   with the crosshair the top bar's Play tab has. Elsewhere it sits level
+	   with the bar, so only the tab you are on stands out of it. On the Play
+	   screen it rises like any tab you are on and a gold lip runs along its
+	   top. It never covers the screen above the bar. */
 	.rn-dock .rn-dock__play {
-		align-content: end;
-		color: var(--rn-cream);
-	}
-
-	.rn-dock .rn-dock__play .rn-dock__icon {
-		width: 56px;
-		height: 56px;
-		margin-top: -30px;
-		background: radial-gradient(
-			circle at 34% 28%,
-			#e46a5c,
-			var(--rn-red) 58%,
-			#7c2124
-		);
-		border: var(--rn-edge-gold);
-		border-radius: 50%;
+		height: 58px;
+		margin: 0 3px;
+		color: #fff3e2;
+		text-shadow: 0 1px 0 rgba(60, 14, 16, 0.6);
+		background: linear-gradient(#cf4c46, var(--rn-red) 60%, #a23034);
 		box-shadow:
-			0 0 0 4px #1b1715,
-			0 4px 0 4px #0c0a09,
-			inset 0 -4px 0 rgba(0, 0, 0, 0.25);
-		transition: transform 120ms;
+			inset 0 2px 0 rgba(255, 255, 255, 0.3),
+			0 -3px 0 rgba(0, 0, 0, 0.45);
 	}
 
 	.rn-dock .rn-dock__play svg,
 	.rn-dock .rn-dock__play[aria-current="page"] svg {
-		width: 26px;
-		height: 26px;
-		filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.35));
+		width: 25px;
+		height: 25px;
+		filter: drop-shadow(0 2px 0 rgba(60, 14, 16, 0.55));
 		fill: #fff3e2;
 	}
 
 	.rn-dock .rn-dock__play[aria-current="page"] {
-		height: 58px;
-		margin-top: 0;
-		color: var(--rn-gold);
-		background: none;
-		box-shadow: none;
-	}
-
-	.rn-dock .rn-dock__play[aria-current="page"] .rn-dock__icon {
+		height: 66px;
+		margin-top: -8px;
+		color: #fff3e2;
+		background: linear-gradient(#cf4c46, var(--rn-red) 60%, #a23034);
 		box-shadow:
-			0 0 0 4px #1b1715,
-			0 4px 0 4px #0c0a09,
-			0 0 18px 6px rgba(242, 193, 78, 0.45),
-			inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+			inset 0 3px 0 var(--rn-gold),
+			inset 0 5px 0 rgba(255, 255, 255, 0.22),
+			0 -3px 0 rgba(0, 0, 0, 0.45);
 	}
 
-	.rn-dock .rn-dock__play:active .rn-dock__icon {
-		transform: translateY(2px);
+	.rn-dock .rn-dock__play:active {
+		filter: brightness(1.08);
 	}
 
 	/* A slot that opens a menu has a small notch over its label. */
