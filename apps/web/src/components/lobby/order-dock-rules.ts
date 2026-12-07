@@ -10,28 +10,25 @@ export const DOCK_MEDIA = "(max-width: 760px)";
 export const SWIPE_CLOSE_PX = 64;
 /** And be mostly downward: this many times its sideways travel. */
 export const SWIPE_STEEPNESS = 1.5;
-/** A slower drag is a scroll or a read, not a swipe. */
-export const SWIPE_MAX_MS = 900;
 
 export interface Swipe {
 	/** Sideways travel, in pixels. */
 	dx: number;
 	/** Downward travel, in pixels (up is negative). */
 	dy: number;
-	/** How long the finger was down. */
-	ms: number;
 	/** The sheet's scroll offset when the finger landed: a swipe only closes
 	 *  a sheet that was scrolled to its top, so scrolling back up never does. */
 	startScrollTop: number;
 }
 
-/** Whether a finished touch closes the open sheet. */
+/** Whether a finished touch closes the open sheet: a pull down past
+ *  SWIPE_CLOSE_PX from the sheet's top, at any speed, as a bottom sheet
+ *  closes; a short or sideways drag leaves it open. */
 export function swipeCloses(swipe: Swipe): boolean {
 	return (
 		swipe.startScrollTop <= 0 &&
 		swipe.dy >= SWIPE_CLOSE_PX &&
-		swipe.dy >= Math.abs(swipe.dx) * SWIPE_STEEPNESS &&
-		swipe.ms <= SWIPE_MAX_MS
+		swipe.dy >= Math.abs(swipe.dx) * SWIPE_STEEPNESS
 	);
 }
 

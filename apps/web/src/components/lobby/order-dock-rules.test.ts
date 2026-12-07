@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	SWIPE_CLOSE_PX,
-	SWIPE_MAX_MS,
 	swipeCloses,
 	trappedFocus,
 } from "./order-dock-rules";
@@ -10,7 +9,6 @@ import {
 const swipe = (over: Partial<Parameters<typeof swipeCloses>[0]> = {}) => ({
 	dx: 0,
 	dy: SWIPE_CLOSE_PX,
-	ms: 200,
 	startScrollTop: 0,
 	...over,
 });
@@ -37,8 +35,8 @@ describe("swipeCloses", () => {
 		expect(swipeCloses(swipe({ dy: 200, startScrollTop: 40 }))).toBe(false);
 	});
 
-	test("a slow drag is a read, not a swipe", () => {
-		expect(swipeCloses(swipe({ ms: SWIPE_MAX_MS + 1 }))).toBe(false);
+	test("a slow pull closes it too, as a bottom sheet does", () => {
+		expect(swipeCloses(swipe({ dy: 120 }))).toBe(true);
 	});
 });
 

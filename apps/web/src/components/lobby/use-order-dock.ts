@@ -48,7 +48,6 @@ function sheetIn(aside: HTMLElement | null): HTMLElement | null {
 }
 
 interface TouchStart {
-	at: number;
 	scrollTop: number;
 	x: number;
 	y: number;
@@ -135,7 +134,6 @@ export function useOrderDock(): OrderDock {
 		touch.current =
 			open && finger && event.touches.length === 1
 				? {
-						at: event.timeStamp,
 						scrollTop: sheetIn(asideRef.current)?.scrollTop ?? 0,
 						x: finger.clientX,
 						y: finger.clientY,
@@ -153,7 +151,6 @@ export function useOrderDock(): OrderDock {
 		const swipe = {
 			dx: finger.clientX - start.x,
 			dy: finger.clientY - start.y,
-			ms: event.timeStamp - start.at,
 			startScrollTop: start.scrollTop,
 		};
 		if (swipeCloses(swipe)) {
