@@ -34,17 +34,18 @@ describe("the pass answer and Steam", () => {
 	});
 });
 
-// On a phone the pass head keeps its height: it hides its overflow, so a
-// min-height of 0 let the sheet's grid row shrink to the close bar and the
-// show card covered the title, the "100 levels" and "1 of 100" chips.
-describe("the pass head on a phone", () => {
-	test("is never shrunk below its words", () => {
+// On a phone the pass head keeps its height: it hides its overflow (so its
+// smallest size is 0), and with auto rows inside the sheet's 100svh cap its
+// row was squeezed to the close bar; the show card then covered the title,
+// the level and the "100 levels" chip. The sheet's rows are as tall as their
+// content and the sheet scrolls.
+describe("the pass sheet on a phone", () => {
+	test("sizes every row to its content", () => {
 		const css = readFileSync(
 			join(import.meta.dir, "../styles/season-pass/phone.css"),
 			"utf8"
 		);
-		const head = css.match(/^\t\.bp-head \{([^}]*)\}/m)?.[1] ?? "";
-		expect(head).toContain("min-height: min-content;");
-		expect(head).not.toMatch(/min-height: 0;/);
+		const sheet = css.match(/^\t\.bp \{([^}]*)\}/m)?.[1] ?? "";
+		expect(sheet).toContain("grid-auto-rows: max-content;");
 	});
 });
