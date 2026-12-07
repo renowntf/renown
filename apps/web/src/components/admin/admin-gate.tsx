@@ -57,7 +57,8 @@ export function useAdminGate(
 	const [state, setState] = useState<AdminGateState>(PENDING);
 	useEffect(() => {
 		const controller = new AbortController();
-		void readAdminGate(fetchConfig, controller.signal).then((next) => {
+		// readAdminGate never rejects: every failure is a refused state.
+		readAdminGate(fetchConfig, controller.signal).then((next) => {
 			if (!controller.signal.aborted) {
 				setState(next);
 			}

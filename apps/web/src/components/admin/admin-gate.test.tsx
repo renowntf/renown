@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, mock, test } from "bun:test";
 import { DEFAULT_ADMIN_CONFIG } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -8,14 +8,30 @@ import type * as GateModule from "./admin-gate";
 let gate: typeof GateModule;
 let AdminControlRoom: typeof RoomModule.AdminControlRoom;
 
+// The panels that read their own admin API show nothing until that answer
+// comes, so each stands in as a marker that proves it mounted.
+const FETCHING_PANELS = [
+	["./admin-enlistments", "AdminEnlistments"],
+	["./admin-server-cap", "AdminServerCap"],
+	["./admin-chat", "AdminChat"],
+	["../notifications/admin-announcements", "AdminAnnouncements"],
+	["../portal/admin-match-ratings", "AdminMatchRatings"],
+] as const;
+
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	for (const [path, name] of FETCHING_PANELS) {
+		mock.module(path, () => ({ [name]: () => <i>{`panel:${name}`}</i> }));
+	}
 	gate = await import("./admin-gate");
 	({ AdminControlRoom } = await import("./admin-control-room"));
 });
 
-type Call = { init: RequestInit; url: string };
+interface Call {
+	init: RequestInit;
+	url: string;
+}
 
 /** A fetch that answers every call the same way and keeps what it was asked. */
 function answering(answer: () => Promise<Response>) {
@@ -67,14 +83,19 @@ describe("The admin page gate", () => {
 	});
 
 	test("shows the not-found view on a 403, and on any status but 200", async () => {
-		for (const status of [401, 403, 404, 500, 204]) {
-			const { fetchConfig } = answering(
-				async () =>
-					new Response(status === 204 ? null : "{}", {
-						status,
-					})
-			);
-			const state = await gate.readAdminGate(fetchConfig);
+		const states = await Promise.all(
+			[401, 403, 404, 500, 204].map((status) =>
+				gate.readAdminGate(
+					answering(
+						async () =>
+							new Response(status === 204 ? null : "{}", {
+								status,
+							})
+					).fetchConfig
+				)
+			)
+		);
+		for (const state of states) {
 			expect(state).toEqual({ status: "refused" });
 			const result = render(state);
 			expect(result.markup).toBeUndefined();
@@ -83,22 +104,26 @@ describe("The admin page gate", () => {
 	});
 
 	test("shows the not-found view on a network error or an unreadable body", async () => {
-		const offline = answering(async () => {
-			throw new TypeError("Failed to fetch");
-		});
+		const offline = answering(() =>
+			Promise.reject(new TypeError("Failed to fetch"))
+		);
 		const garbled = answering(
 			async () => new Response("<html>", { status: 200 })
 		);
-		for (const { fetchConfig } of [offline, garbled]) {
-			const state = await gate.readAdminGate(fetchConfig);
+		const states = await Promise.all(
+			[offline, garbled].map(({ fetchConfig }) =>
+				gate.readAdminGate(fetchConfig)
+			)
+		);
+		for (const state of states) {
 			expect(state).toEqual({ status: "refused" });
 			expect(isNotFound(render(state))).toBe(true);
 		}
 	});
 
 	test("a 200 opens the Season control room with the API's config", async () => {
-		const { fetchConfig } = answering(
-			async () => new Response(JSON.stringify(DEFAULT_ADMIN_CONFIG))
+		const { fetchConfig } = answering(async () =>
+			Response.json(DEFAULT_ADMIN_CONFIG)
 		);
 		const state = await gate.readAdminGate(fetchConfig);
 		expect(state).toEqual({ config: DEFAULT_ADMIN_CONFIG, status: "open" });
@@ -106,5 +131,24 @@ describe("The admin page gate", () => {
 		expect(markup).toContain("Season control room");
 		expect(markup).toContain("mvm_rottenburg");
 		expect(markup).not.toContain("Admin role required");
+		// Every panel mounts with the room, after the 200.
+		for (const [, name] of FETCHING_PANELS) {
+			expect(markup).toContain(`panel:${name}`);
+		}
+		for (const heading of [
+			'<p class="rn-eyebrow">Season</p>',
+			"Gift crates, cake and TF2&#x27;s party",
+			"Community maps",
+		]) {
+			expect(markup).toContain(heading);
+		}
+	});
+
+	test("no panel mounts while pending or refused", () => {
+		const shut = [render({ status: "pending" }), render({ status: "refused" })];
+		for (const result of shut) {
+			expect(result.markup ?? "").not.toContain("panel:");
+			expect(result.markup ?? "").not.toContain("Season control room");
+		}
 	});
 });

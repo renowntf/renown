@@ -22,10 +22,18 @@ import {
 
 useRenownRoutes();
 
-type Contract = { id: string; progress: number };
-type Rotation = { contract: Contract };
-type Week = { mission: Contract; rift: Contract };
-type ContractSnapshot = {
+interface Contract {
+	id: string;
+	progress: number;
+}
+interface Rotation {
+	contract: Contract;
+}
+interface Week {
+	mission: Contract;
+	rift: Contract;
+}
+interface ContractSnapshot {
 	dailyExpeditions: Rotation[];
 	dailyMission: Rotation;
 	mapContracts: Contract[];
@@ -35,7 +43,7 @@ type ContractSnapshot = {
 	today: Rotation;
 	week: Week;
 	weeklyMissions: Week[];
-};
+}
 
 /** Every contract of every list a portal snapshot serves. */
 function everyContract(snapshot: ContractSnapshot): Contract[] {
