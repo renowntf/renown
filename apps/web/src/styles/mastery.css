@@ -468,6 +468,15 @@
 
 	.cm-panel__tally > div {
 		min-width: 0;
+		padding: 9px 12px 8px;
+	}
+
+	.cm-panel__tally b {
+		font-size: 25px;
+	}
+
+	.cm-panel__tally dd span {
+		font-size: 14px;
 	}
 
 	.cm-track {
@@ -481,7 +490,7 @@
 		grid-template-columns: var(--cm-node) minmax(0, 1fr);
 		column-gap: 16px;
 		justify-items: stretch;
-		padding: 0 0 12px;
+		padding: 0 0 10px;
 	}
 
 	.cm-step:last-child {
@@ -523,6 +532,11 @@
 		align-self: start;
 		margin-top: 12px;
 		font-size: 19px;
+	}
+
+	.cm-step__card {
+		gap: 5px;
+		padding: 12px 13px 11px;
 	}
 
 	.cm-step__card::before {
