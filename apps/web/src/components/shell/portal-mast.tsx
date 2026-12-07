@@ -63,6 +63,21 @@ function useChipPaint(enabled: boolean): string | undefined {
 		: undefined;
 }
 
+/** The season plate on the logo. Of "Season 1 · Smissmas" a narrow phone
+ *  keeps the name alone (shell/responsive.css hides the lead). */
+function SeasonPlate({ label }: { label: string }) {
+	const cut = label.indexOf(" · ");
+	if (cut <= 0) {
+		return <span className="rn-logo__kicker">{label}</span>;
+	}
+	return (
+		<span className="rn-logo__kicker">
+			<span className="rn-logo__kicker-lead">{label.slice(0, cut + 3)}</span>
+			{label.slice(cut + 3)}
+		</span>
+	);
+}
+
 export function PortalMast({
 	authPending,
 	dataAt,
@@ -93,12 +108,12 @@ export function PortalMast({
 				type="button"
 			>
 				<RosetteMark className="rn-logo__mark" outlined />
-				<span className="rn-logo__kicker">
-					{seasonDisplayLabel(
+				<SeasonPlate
+					label={seasonDisplayLabel(
 						snapshot.season,
 						seasonalThemeById(snapshot.seasonalTheme?.id)
 					)}
-				</span>
+				/>
 				<span className="rn-logo__word">
 					Renown<b>.tf</b>
 				</span>
