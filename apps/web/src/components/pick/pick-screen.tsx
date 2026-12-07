@@ -40,6 +40,21 @@ type Load =
 	| { feature: SteamFeature; kind: "steam" }
 	| { kind: "open"; pick: RunPick };
 
+/**
+ * The heading with no pick on screen. Without Steam the site cannot read the
+ * picks, so it never says there is nothing to pick: the panel says why.
+ */
+function emptyTitle(load: Load): string {
+	switch (load.kind) {
+		case "loading":
+			return "Opening the crate";
+		case "steam":
+			return "Perk picks";
+		default:
+			return "Nothing to pick";
+	}
+}
+
 function useSecondsLeft(expiresAt: string | null): number | null {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
@@ -192,9 +207,7 @@ export function PickScreen() {
 			<main className="rn-app pk pk--empty" data-testid="pick-motd">
 				<section className="pk-empty">
 					<p className="pk-kicker">Gauntlet perk</p>
-					<h1>
-						{load.kind === "loading" ? "Opening the crate" : "Nothing to pick"}
-					</h1>
+					<h1>{emptyTitle(load)}</h1>
 					{load.kind === "none" ? <p>{load.message}</p> : null}
 					{load.kind === "steam" ? (
 						<LinkSteamPanel feature={load.feature} />

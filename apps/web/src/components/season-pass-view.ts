@@ -22,6 +22,7 @@ import {
 } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
+import type { SteamFeature } from "@/lib/steam-required";
 
 export interface SeasonPassState {
 	/** Reward ids already claimed this season. */
@@ -92,6 +93,16 @@ export function parseSeasonPassState(value: unknown): SeasonPassState | null {
 		xp,
 		xpToNext,
 	};
+}
+
+/**
+ * The Steam feature the pass answer says the account lacks ("season-pass"
+ * when it has no Steam), else null: the sheet then offers no claim at all.
+ */
+export function passSteamFeature(
+	state: Pick<SeasonPassState, "steam"> | null
+): SteamFeature | null {
+	return state && !state.steam ? "season-pass" : null;
 }
 
 /** XP a level takes, from that level to the next; 0 at the last level. */

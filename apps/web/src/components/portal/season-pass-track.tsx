@@ -18,10 +18,11 @@ import {
 import { PassRewardArt } from "./pass-reward-art";
 import type { Selection } from "./season-pass-hooks";
 import { itemName, qualityColor } from "./season-pass-item";
-import { PLUS_NOTE, STATE_WORDS } from "./season-pass-words";
+import { PLUS_NOTE, stateWord } from "./season-pass-words";
 
 function TrackCell({
 	background,
+	claimsOpen,
 	level,
 	onSelect,
 	rewards,
@@ -31,6 +32,7 @@ function TrackCell({
 	track,
 }: {
 	background: string;
+	claimsOpen: boolean;
 	level: number;
 	onSelect: (selection: Selection) => void;
 	rewards: readonly BattlePassReward[];
@@ -50,16 +52,17 @@ function TrackCell({
 		);
 	}
 	const state = cellState(rewards.map(stateOf));
+	const word = stateWord(state, claimsOpen);
 	const more = rewards.length - 1;
 	return (
 		<button
 			aria-label={`Level ${level}, ${track === "free" ? "free" : "Renown Plus"}: ${rewards
 				.map((reward) => itemName(reward, seasonOver))
-				.join(", ")}. ${STATE_WORDS[state]}.`}
+				.join(", ")}. ${word}.`}
 			aria-pressed={selected}
 			className="bp-cell"
 			data-headline={main.headline ? "" : undefined}
-			data-sound={state === "earned" ? "item-hover" : undefined}
+			data-sound={state === "earned" && claimsOpen ? "item-hover" : undefined}
 			data-state={state}
 			data-track={track}
 			onClick={() => onSelect({ level, track })}
@@ -75,12 +78,13 @@ function TrackCell({
 			<span className="bp-cell__more">
 				{more > 0 ? `+ ${more} more` : BATTLE_PASS_KIND_NAMES[main.kind]}
 			</span>
-			<span className="bp-cell__state">{STATE_WORDS[state]}</span>
+			<span className="bp-cell__state">{word}</span>
 		</button>
 	);
 }
 
 export function RewardTrack({
+	claimsOpen,
 	level,
 	nudge,
 	onSelect,
@@ -91,6 +95,8 @@ export function RewardTrack({
 	stateOf,
 	track,
 }: {
+	/** False while the account cannot claim (no Steam). */
+	claimsOpen: boolean;
 	level: number | null;
 	nudge: (direction: -1 | 1) => void;
 	onSelect: (selection: Selection) => void;
@@ -153,6 +159,7 @@ export function RewardTrack({
 									{tracks.map((column) => (
 										<TrackCell
 											background={pass.art.background}
+											claimsOpen={claimsOpen}
 											key={column}
 											level={lv}
 											onSelect={onSelect}

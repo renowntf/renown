@@ -17,6 +17,8 @@ const REMOVED: readonly { item: string; text: RegExp }[] = [
 	{ item: "R-09", text: /servers are not up yet/i },
 	{ item: "R-09", text: /before day one/i },
 	{ item: "R-09", text: /Play the day the servers open/ },
+	{ item: "R-09 Enlist", text: /The first servers go up where/ },
+	{ item: "R-07 Enlist", text: /This account has no Steam yet/ },
 	{ item: "R-23", text: /Season 0 · The Foundry/ },
 	{ item: "R-23", text: /Season 0: The Foundry/ },
 	{ item: "R-23", text: /Enlist for (Renown )?Season 0/ },

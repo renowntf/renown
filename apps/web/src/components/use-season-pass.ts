@@ -14,7 +14,11 @@ import { useCallback, useEffect, useState } from "react";
 
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 
-import { parseSeasonPassState, type SeasonPassState } from "./season-pass-view";
+import {
+	parseSeasonPassState,
+	passSteamFeature,
+	type SeasonPassState,
+} from "./season-pass-view";
 
 const PATH = "/api/renown/season-pass";
 
@@ -44,7 +48,7 @@ export function useSeasonPass(authenticated: boolean): {
 	localClaims: ReadonlySet<string>;
 	source: SeasonPassSource;
 	state: SeasonPassState | null;
-	/** Set once a claim says the account needs Steam. */
+	/** Set when the pass answer or a claim says the account needs Steam. */
 	steam: SteamFeature | null;
 } {
 	const [state, setState] = useState<SeasonPassState | null>(null);
@@ -58,6 +62,7 @@ export function useSeasonPass(authenticated: boolean): {
 	const [busy, setBusy] = useState(false);
 
 	useEffect(() => {
+		setSteam(null);
 		if (!authenticated) {
 			setState(null);
 			setSource("signed-out");
@@ -76,9 +81,7 @@ export function useSeasonPass(authenticated: boolean): {
 				setState(parsed);
 				// An account without Steam is told so up front: no claim is
 				// offered, so none is sent to come back STEAM_REQUIRED.
-				if (parsed && !parsed.steam) {
-					setSteam("season-pass");
-				}
+				setSteam(passSteamFeature(parsed));
 				setSource(parsed ? "api" : "preview");
 			})
 			.catch(() => {

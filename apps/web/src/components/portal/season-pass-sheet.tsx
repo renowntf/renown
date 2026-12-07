@@ -169,6 +169,7 @@ export function SeasonPassSheet({
 			/>
 
 			<RewardTrack
+				claimsOpen={steam === null}
 				level={level}
 				nudge={nudge}
 				onSelect={select}
