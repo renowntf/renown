@@ -17,6 +17,9 @@ import {
 import { shell } from "../layout";
 import type { EmailContext, ItemQuality, RenderedEmail } from "../types";
 
+/** The Items page's Gifts tab, where a birthday crate is opened. */
+export const BIRTHDAY_OPEN_PATH = "/items#gifts";
+
 export interface BirthdayGift {
 	label: string;
 	quality: ItemQuality;
@@ -29,7 +32,7 @@ export interface BirthdayData {
 	nth: number;
 	/** What is in the crate: birthdayGifts(nth) from @renown/game-data. */
 	gifts: readonly BirthdayGift[];
-	/** Where the crate is opened, a site path. Defaults to /dashboard. */
+	/** Where the crate is opened, a site path. Defaults to the Gifts tab. */
 	openPath?: string;
 	/** Days the crate waits before it closes, if any. */
 	crateDays?: number | null;
@@ -78,7 +81,7 @@ export function birthday(data: BirthdayData, ctx: EmailContext): RenderedEmail {
 			]),
 			{ form: "Mann Co. gift dispatch", stamp: "Fragile" }
 		),
-		button("Open my crate", link(ctx, data.openPath ?? "/dashboard"), "dark", {
+		button("Open my crate", link(ctx, data.openPath ?? BIRTHDAY_OPEN_PATH), "dark", {
 			top: 8,
 			variant: "red",
 		}),

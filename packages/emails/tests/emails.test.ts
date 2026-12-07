@@ -206,4 +206,12 @@ describe("links", () => {
 		);
 		expect(mail.html).toContain("https://renown.tf/join/PETE-1204");
 	});
+
+	test("the birthday crate button opens the Gifts tab, not the removed /dashboard", () => {
+		// The example sets no openPath, so the default is what renders.
+		expect(EMAIL_EXAMPLES.birthday.openPath).toBeUndefined();
+		const mail = renderEmail("birthday", EMAIL_EXAMPLES.birthday, EXAMPLE_CONTEXT);
+		expect(mail.html).toContain("https://renown.tf/items#gifts");
+		expect(mail.html).not.toContain("/dashboard");
+	});
 });
