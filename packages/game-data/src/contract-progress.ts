@@ -1,10 +1,20 @@
 // Contract progress on the portal is the merc's own count, never a number a
 // contract definition or a stored Admin config carries. Every contract list
-// of a portal snapshot goes through withContractProgress before it is served:
-// a visitor and a new account get 0 on every contract, a signed-in merc the
-// counts their game server last reported.
+// of a portal answer goes through one of three rules before it is served or
+// shown:
+// - withContractProgress: a signed-in merc's answer, the counts their game
+//   server last reported, else 0 (a new account gets 0 on every contract).
+// - withoutContractProgress: an answer nobody signed in to (a visitor, the
+//   shared bootstrap), with no progress field on any contract.
+// - withReportedProgress: the site reading an answer, the counts it carries
+//   kept and 0 where it has none, so a screen never shows a number the API
+//   did not send.
 
-import type { ContractDefinition } from "./contract-types";
+import type {
+	ContractDefinition,
+	MasteryContractDefinition,
+	SeasonContractDefinition,
+} from "./contract-types";
 import type { PortalSnapshot } from "./portal";
 import type { DailyRotation, WeeklyRotation } from "./rotations";
 
@@ -28,36 +38,99 @@ export type ContractLists = Pick<
 	| "weeklyMissions"
 >;
 
-function counted<Contract extends ContractDefinition>(
-	contract: Contract,
-	progress: ContractProgress
-): Contract {
-	return { ...contract, progress: progress.get(contract.id) ?? 0 };
+type Unprogressed<Contract> = Omit<Contract, "progress">;
+
+type PublicDaily = Omit<DailyRotation, "contract"> & {
+	contract: Unprogressed<ContractDefinition>;
+};
+
+type PublicWeekly = Omit<WeeklyRotation, "mission" | "rift"> & {
+	mission: Unprogressed<ContractDefinition>;
+	rift: Unprogressed<ContractDefinition>;
+};
+
+/** The contract lists of an answer nobody signed in to: no progress at all. */
+export interface PublicContractLists {
+	dailyExpeditions: readonly PublicDaily[];
+	dailyMission: PublicDaily;
+	mapContracts: readonly Unprogressed<ContractDefinition>[];
+	masteryContracts: readonly Unprogressed<MasteryContractDefinition>[];
+	missionContracts: readonly Unprogressed<ContractDefinition>[];
+	seasonContracts: readonly Unprogressed<SeasonContractDefinition>[];
+	today: PublicDaily;
+	week: PublicWeekly;
+	weeklyMissions: readonly PublicWeekly[];
 }
 
-function countedAll<Contract extends ContractDefinition>(
-	contracts: readonly Contract[],
-	progress: ContractProgress
-): Contract[] {
-	return contracts.map((contract) => counted(contract, progress));
+/** A snapshot whose contracts carry no progress field. */
+export type WithoutContractProgress<Snapshot extends ContractLists> = Omit<
+	Snapshot,
+	keyof ContractLists
+> &
+	PublicContractLists;
+
+/** The portal answer for a visitor and the shared bootstrap. */
+export type PublicPortalSnapshot = WithoutContractProgress<PortalSnapshot>;
+
+/** What every contract of either shape has in common. */
+interface AnyContract {
+	id: string;
+	progress?: number;
 }
 
-function countedDaily(
-	rotation: DailyRotation,
-	progress: ContractProgress
-): DailyRotation {
-	return { ...rotation, contract: counted(rotation.contract, progress) };
+/** The contract lists of a snapshot with or without progress. */
+interface AnyContractLists {
+	dailyExpeditions: readonly { contract: AnyContract }[];
+	dailyMission: { contract: AnyContract };
+	mapContracts: readonly AnyContract[];
+	masteryContracts: readonly AnyContract[];
+	missionContracts: readonly AnyContract[];
+	seasonContracts: readonly AnyContract[];
+	today: { contract: AnyContract };
+	week: { mission: AnyContract; rift: AnyContract };
+	weeklyMissions: readonly { mission: AnyContract; rift: AnyContract }[];
 }
 
-function countedWeekly(
-	rotation: WeeklyRotation,
-	progress: ContractProgress
-): WeeklyRotation {
-	return {
+/**
+ * Every contract of every list of a snapshot changed by one rule, everything
+ * else kept. The three exported rules name the shape they return.
+ */
+function eachContract<Result>(
+	snapshot: AnyContractLists,
+	edit: (contract: AnyContract) => AnyContract
+): Result {
+	const daily = <Rotation extends { contract: AnyContract }>(
+		rotation: Rotation
+	) => ({ ...rotation, contract: edit(rotation.contract) });
+	const weekly = <Rotation extends { mission: AnyContract; rift: AnyContract }>(
+		rotation: Rotation
+	) => ({
 		...rotation,
-		mission: counted(rotation.mission, progress),
-		rift: counted(rotation.rift, progress),
+		mission: edit(rotation.mission),
+		rift: edit(rotation.rift),
+	});
+	const result = {
+		...snapshot,
+		dailyExpeditions: snapshot.dailyExpeditions.map(daily),
+		dailyMission: daily(snapshot.dailyMission),
+		mapContracts: snapshot.mapContracts.map(edit),
+		masteryContracts: snapshot.masteryContracts.map(edit),
+		missionContracts: snapshot.missionContracts.map(edit),
+		seasonContracts: snapshot.seasonContracts.map(edit),
+		today: daily(snapshot.today),
+		week: weekly(snapshot.week),
+		weeklyMissions: snapshot.weeklyMissions.map(weekly),
 	};
+	// Each edit keeps a contract's other fields, so the lists keep their
+	// element types and only the progress field follows the rule.
+	return result as Result;
+}
+
+/** A whole count of 0 or more, or undefined for anything else. */
+function wholeCount(value: unknown): number | undefined {
+	return typeof value === "number" && Number.isFinite(value) && value >= 0
+		? Math.floor(value)
+		: undefined;
 }
 
 /**
@@ -68,22 +141,33 @@ export function withContractProgress<Snapshot extends ContractLists>(
 	snapshot: Snapshot,
 	progress: ContractProgress = NO_CONTRACT_PROGRESS
 ): Snapshot {
-	return {
-		...snapshot,
-		dailyExpeditions: snapshot.dailyExpeditions.map((rotation) =>
-			countedDaily(rotation, progress)
-		),
-		dailyMission: countedDaily(snapshot.dailyMission, progress),
-		mapContracts: countedAll(snapshot.mapContracts, progress),
-		masteryContracts: countedAll(snapshot.masteryContracts, progress),
-		missionContracts: countedAll(snapshot.missionContracts, progress),
-		seasonContracts: countedAll(snapshot.seasonContracts, progress),
-		today: countedDaily(snapshot.today, progress),
-		week: countedWeekly(snapshot.week, progress),
-		weeklyMissions: snapshot.weeklyMissions.map((rotation) =>
-			countedWeekly(rotation, progress)
-		),
-	};
+	return eachContract<Snapshot>(snapshot, (contract) => ({
+		...contract,
+		progress: progress.get(contract.id) ?? 0,
+	}));
+}
+
+/** The snapshot with no progress field on any contract. */
+export function withoutContractProgress<Snapshot extends ContractLists>(
+	snapshot: Snapshot
+): WithoutContractProgress<Snapshot> {
+	return eachContract<WithoutContractProgress<Snapshot>>(
+		snapshot,
+		({ progress: _left, ...contract }) => contract
+	);
+}
+
+/**
+ * A portal answer as the site reads it: each contract's own count kept, 0 on
+ * a contract that carries none (a visitor's answer carries none at all).
+ */
+export function withReportedProgress(
+	snapshot: PublicPortalSnapshot
+): PortalSnapshot {
+	return eachContract<PortalSnapshot>(snapshot, (contract) => ({
+		...contract,
+		progress: wholeCount(contract.progress) ?? 0,
+	}));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -102,14 +186,9 @@ export function contractProgressFromReport(report: unknown): ContractProgress {
 		return progress;
 	}
 	for (const entry of report) {
-		if (
-			isRecord(entry) &&
-			typeof entry.id === "string" &&
-			typeof entry.progress === "number" &&
-			Number.isFinite(entry.progress) &&
-			entry.progress >= 0
-		) {
-			progress.set(entry.id, Math.floor(entry.progress));
+		const count = isRecord(entry) ? wholeCount(entry.progress) : undefined;
+		if (isRecord(entry) && typeof entry.id === "string" && count !== undefined) {
+			progress.set(entry.id, count);
 		}
 	}
 	return progress;

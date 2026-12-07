@@ -41,7 +41,7 @@ export interface BookItem {
 	/** Collector points it is worth once collected. */
 	points: number;
 	progress?: { goal: number; value: number };
-	/** The progress in words, such as "105 of 250 robots". */
+	/** The progress in words, such as "<count> of 250 robots". */
 	progressText?: string;
 	/** A robot: drawn as its wave bar icon, and opens its file. */
 	robot?: RobotFile;

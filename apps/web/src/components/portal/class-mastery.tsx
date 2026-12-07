@@ -221,7 +221,7 @@ export function ClassMasteryBoard({
 	return (
 		<section aria-label="Class mastery" className="cm-board">
 			<Rule
-				note={`${masters} of 9 mastered · all nine: "${GRAND_MASTERY_TITLE}"`}
+				note={`${authenticated ? `${masters} of 9 mastered · ` : ""}all nine: "${GRAND_MASTERY_TITLE}"`}
 			>
 				Class mastery
 			</Rule>
@@ -247,14 +247,18 @@ export function ClassMasteryBoard({
 									</b>
 									{step && !master ? (
 										<span className="cm-card__meter">
-											<Meter
-												max={step.goal}
-												value={Math.min(mastery.progress, step.goal)}
-											/>
+											{/* A visitor has no progress to show, only the rank. */}
+											{authenticated ? (
+												<Meter
+													max={step.goal}
+													value={Math.min(mastery.progress, step.goal)}
+												/>
+											) : null}
 											<small>
-												Rank {MASTERY_RANKS[mastery.rank]?.numeral}:{" "}
-												{formatNumber(Math.min(mastery.progress, step.goal))} /{" "}
-												{formatNumber(step.goal)}
+												Rank {MASTERY_RANKS[mastery.rank]?.numeral}
+												{authenticated
+													? `: ${formatNumber(Math.min(mastery.progress, step.goal))} / ${formatNumber(step.goal)}`
+													: null}
 											</small>
 										</span>
 									) : (

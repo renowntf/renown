@@ -16,6 +16,8 @@ import {
 	WORKSHOP_MAPS,
 	WORKSHOP_MISSIONS,
 	withHolidayContracts,
+	withoutContractProgress,
+	withReportedProgress,
 } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { DAY } from "./dev-mock/time";
@@ -49,7 +51,8 @@ function bootstrap(): PortalBootstrap {
 	const resolved = getPortalSnapshot(new Date(), workshopConfig);
 	// The API adds the holiday's contracts to the season board while its theme
 	// is on (apps/server/src/smissmas-store.ts); the mock keys it to the theme.
-	const snapshot = {
+	// As on the API, the shared copy has no progress field on any contract.
+	const snapshot = withoutContractProgress({
 		...resolved,
 		seasonContracts: [
 			...withHolidayContracts(
@@ -58,7 +61,7 @@ function bootstrap(): PortalBootstrap {
 				resolved.season.id
 			),
 		],
-	};
+	});
 	if (empty) {
 		return { generatedAt: new Date().toISOString(), snapshot };
 	}
@@ -174,7 +177,11 @@ export function exampleServers() {
 }
 
 function portalAnswer(signedIn: boolean) {
-	const data = bootstrap().snapshot;
+	const shared = bootstrap().snapshot;
+	// The example merc's contracts follow the API's zero rule: 0 on every
+	// contract (withReportedProgress of an answer with no counts), then the
+	// example clears below. A visitor's answer has no progress field.
+	const data = withReportedProgress(shared);
 	return signedIn
 		? {
 				...data,
@@ -183,7 +190,7 @@ function portalAnswer(signedIn: boolean) {
 				missionContracts: withMockStamps(data.missionContracts, data.playlists),
 				classMastery: EXAMPLE_CLASS_MASTERY,
 			}
-		: data;
+		: shared;
 }
 
 function leaderboardAnswer(scope: string) {

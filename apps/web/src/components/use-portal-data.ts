@@ -5,7 +5,12 @@
 // device shown first and whenever there is no network.
 
 import { env } from "@renown/env/web";
-import { getPortalSnapshot, type PortalSnapshot } from "@renown/game-data";
+import {
+	getPortalSnapshot,
+	type PortalSnapshot,
+	type PublicPortalSnapshot,
+	withReportedProgress,
+} from "@renown/game-data";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -134,8 +139,16 @@ export function usePortalData({
 					);
 					return;
 				}
-				const next = (await response.json()) as PortalSnapshot;
-				if (next.featuredModes && next.today && next.week && next.progression) {
+				const answer = (await response.json()) as PublicPortalSnapshot;
+				if (
+					answer.featuredModes &&
+					answer.today &&
+					answer.week &&
+					answer.progression
+				) {
+					// A visitor's answer has no progress on its contracts and a
+					// signed-in one the merc's own: nothing here adds a count.
+					const next = withReportedProgress(answer);
 					fresh.current = true;
 					setDataAt(Date.now());
 					// This answer carries no servers of its own, so it must not wipe

@@ -4,6 +4,7 @@ import {
 	getPortalSnapshot,
 	NO_CONTRACT_PROGRESS,
 	withContractProgress,
+	withoutContractProgress,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -87,7 +88,7 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 				};
 				let snapshot = baseSnapshot;
 				// Contract progress is the caller's own: what their game server
-				// last reported, else 0 on every contract (signed out, new account).
+				// last reported, else 0 on every contract (a new account).
 				let contractProgress = NO_CONTRACT_PROGRESS;
 				const session = yield* auth.session(c.req.raw.headers);
 				if (session) {
@@ -129,11 +130,14 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 				}
 				const rows = yield* readRecentRuns(12);
 				const recentRuns = rows.length > 0 ? rows : snapshot.recentRuns;
-				// A signed-in answer holds that player's progression, so a shared
-				// cache must never store it.
+				// A visitor has no progress, so their contracts carry no progress
+				// field. A signed-in answer holds that player's progression, so a
+				// shared cache must never store it.
 				return c.json(
 					{
-						...withContractProgress(snapshot, contractProgress),
+						...(session
+							? withContractProgress(snapshot, contractProgress)
+							: withoutContractProgress(snapshot)),
 						recentRuns,
 					},
 					200,

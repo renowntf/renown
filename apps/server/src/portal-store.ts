@@ -10,7 +10,7 @@ import {
 	DEFAULT_STATS,
 	effectiveTunables,
 	getPortalSnapshot,
-	withContractProgress,
+	withoutContractProgress,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
@@ -65,8 +65,8 @@ export const buildPortalBootstrap = Effect.gen(function* () {
 		);
 	const base = {
 		// The season board carries the Smissmas contracts while it snows. One
-		// copy serves every visitor, so no contract holds any progress.
-		...withContractProgress(
+		// copy serves every visitor, so no contract has a progress field.
+		...withoutContractProgress(
 			withSeasonHolidayContracts(getPortalSnapshot(now, config), config, now)
 		),
 		webSpellPurchases: env.RENOWN_WEB_SPELL_PURCHASES === "on",

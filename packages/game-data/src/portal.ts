@@ -12,7 +12,10 @@ import {
 	normalizeMasteryContract,
 	normalizeSeasonContract,
 } from "./contract-normalize";
-import { withContractProgress } from "./contract-progress";
+import {
+	type PublicPortalSnapshot,
+	withContractProgress,
+} from "./contract-progress";
 import type {
 	ContractDefinition,
 	MasteryContractDefinition,
@@ -110,11 +113,11 @@ export interface PortalSnapshot {
 /**
  * The public portal payload: rotation, live servers, leaderboards and recent
  * matches. It never carries a signed-in player's data, so a shared cache may
- * hold it.
+ * hold it, and its contracts carry no progress field.
  */
 export interface PortalBootstrap {
 	generatedAt: string;
-	snapshot: PortalSnapshot;
+	snapshot: PublicPortalSnapshot;
 }
 
 /** A signed-in player's own data. It must never be cached or shared. */
