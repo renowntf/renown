@@ -12,7 +12,7 @@
 		/* Every row as tall as its content; the sheet scrolls. With auto rows
 		   inside the 100svh cap, the head (it hides its overflow, so its
 		   smallest size is 0) was squeezed to its top bar and the show card
-		   covered the title, the level and the "100 levels" chip. */
+		   covered the title, the level and the levels chip. */
 		grid-auto-rows: max-content;
 		gap: 14px;
 		width: 100%;
