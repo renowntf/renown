@@ -28,7 +28,8 @@ export interface CatalogEntry {
 	st?: Record<string, { m?: string; b?: Record<string, number> }>;
 	/** A weapon worn rather than held: boots, shields, backpacks. */
 	w?: 1;
-	/** A second model that comes with it (a sheath, a quiver). */
+	/** A second model that comes with it (a sheath, a quiver, a banner's
+	 * backpack): items_game's extra_wearable. */
 	x?: string;
 }
 
@@ -68,21 +69,28 @@ export function entryFor(
 	return { ...entry, b: { ...entry.b, ...style.b }, m: style.m ?? entry.m };
 }
 
+/** The body groups an entry sets (choices above 0). */
+function setGroups(entry: CatalogEntry): Record<string, number> {
+	return Object.fromEntries(
+		Object.entries(entry.b ?? {}).filter(([, value]) => value > 0)
+	);
+}
+
 /** The stage items of one entry. `held` marks its own model as the weapon
- * in the merc's hands; a second model (a sheath, a quiver) is worn. */
-function toItems(
+ * in the merc's hands; a second model (a sheath, a quiver) is worn, once:
+ * a wearable whose extra_wearable is its own model (the Razorback) is one
+ * model on the body. */
+export function toItems(
 	entry: CatalogEntry,
 	paint?: number,
 	held = false
 ): StageItem[] {
-	const bodygroups = Object.fromEntries(
-		Object.entries(entry.b ?? {}).filter(([, value]) => value > 0)
-	);
+	const bodygroups = setGroups(entry);
 	const out: StageItem[] = [];
 	if (entry.m) {
 		out.push({ bodygroups, model: entry.m, paint, ...(held && { held }) });
 	}
-	if (entry.x) {
+	if (entry.x && entry.x !== entry.m) {
 		out.push({ bodygroups, model: entry.x, paint });
 	}
 	if (out.length === 0) {
@@ -98,15 +106,31 @@ function toItems(
  * in his hands. */
 const PACKED_GROUPS: readonly string[] = ["rightarm"];
 
-/** The body groups of a weapon left in the pack, as one item with no
- * model, or none. */
-function packedItems(entry: CatalogEntry): StageItem[] {
+/** What a weapon left in the pack still puts on: its PACKED_GROUPS, as one
+ * item with no model, and its second model (extra_wearable), which TF2 puts
+ * on with the weapon whatever he holds: a banner's backpack, the Quick-Fix's
+ * pack with the body groups the weapon sets. The stage leaves that model
+ * off when it rides the gun's bones (StageItem.packed: a Botkiller's head
+ * goes away with the gun). */
+export function packedItems(entry: CatalogEntry, paint?: number): StageItem[] {
+	const out: StageItem[] = [];
+	if (entry.x && entry.x !== entry.m) {
+		out.push({
+			bodygroups: setGroups(entry),
+			model: entry.x,
+			packed: true,
+			paint,
+		});
+	}
 	const bodygroups = Object.fromEntries(
-		Object.entries(entry.b ?? {}).filter(
-			([group, value]) => value > 0 && PACKED_GROUPS.includes(group)
+		Object.entries(setGroups(entry)).filter(([group]) =>
+			PACKED_GROUPS.includes(group)
 		)
 	);
-	return Object.keys(bodygroups).length > 0 ? [{ bodygroups, model: "" }] : [];
+	if (Object.keys(bodygroups).length > 0) {
+		out.push({ bodygroups, model: "" });
+	}
+	return out;
 }
 
 /** Whether an item puts anything on or changes the body. */
@@ -127,7 +151,8 @@ export interface Outfit {
  * What a class wears for a set of picks. The merc holds one weapon, as in
  * TF2's loadout preview: the primary, or the first weapon that is held
  * rather than worn, in the stand pose of its anim slot. Worn weapons (boots, shields) and every cosmetic go on
- * too, and a weapon left in the pack sets only its PACKED_GROUPS. Empty
+ * too, and a weapon left in the pack puts on only its PACKED_GROUPS and its
+ * second model (packedItems). Empty
  * weapon slots fall back to stock. `hold` puts that slot's
  * weapon in the merc's hands instead, if it is a held one.
  */
@@ -159,7 +184,7 @@ export function outfitFor(
 		if (entry.w) {
 			items.push(...toItems(entry, pick?.paint));
 		} else if (held) {
-			items.push(...packedItems(entry));
+			items.push(...packedItems(entry, pick?.paint));
 		} else {
 			held = slot;
 			pose = entry.a ?? slot;

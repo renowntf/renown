@@ -22,7 +22,7 @@ import {
 } from "../apps/web/src/lib/tf-stage-renown/catalog";
 import {
 	type GripAssets,
-	gripOf,
+	gripOfMerc,
 	holdWeapon,
 } from "../apps/web/src/lib/tf-stage-renown/grip";
 import {
@@ -61,7 +61,7 @@ async function table(
 			for (const pose of poses) {
 				// biome-ignore lint/performance/noAwaitInLoops: one merc at a time keeps the memory flat and the rows in order
 				const merc = await holdWeapon(build, assets, cls, weapon, pose);
-				const grip = gripOf(merc, HELD_MARK);
+				const grip = gripOfMerc(merc, HELD_MARK);
 				const mark = pose === outfit.pose ? "  <- TF2's pose (anim slot)" : "";
 				console.log(
 					`${cls.padEnd(8)} ${slot.padEnd(12)} ${pose.padEnd(15)} ${grip.right.toFixed(1).padStart(5)} ${grip.left.toFixed(1).padStart(6)}${mark}`

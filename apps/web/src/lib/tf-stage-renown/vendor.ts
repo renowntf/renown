@@ -19,17 +19,27 @@ export const MANIFEST_NAME = "VENDORED.json";
 export const SOURCE_REPO = "https://github.com/titantf/hype";
 export const SOURCE_PATH = "packages/tf-stage/src";
 
-/** The modules Renown uses; the copy is them and every file they import. */
+/** The modules Renown uses; the copy is them and every file they import.
+ * The worn check (worn-matrix, worn-named, worn-cases and what they import:
+ * worn-check, worn-fit, worn-pairs) and the measuring helpers (mesh-gap,
+ * glb-bytes) live once, in hype, and Renown's tests feed them its own
+ * catalogs and models. */
 export const ENTRY_MODULES = [
 	"assets.ts",
 	"bodygroups.ts",
 	"catalog.ts",
 	"classes.ts",
 	"dress.ts",
+	"glb-bytes.ts",
 	"kit.ts",
 	"merc-build.ts",
+	"mesh-gap.ts",
 	"stance.ts",
 	"tree.ts",
+	"worn-cases.ts",
+	"worn-matrix.ts",
+	"worn-named-list.ts",
+	"worn-named.ts",
 ] as const;
 
 export interface VendorManifest {
