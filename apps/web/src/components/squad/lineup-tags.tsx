@@ -5,12 +5,13 @@
 // menu, an invite's tag, the green check of a merc who is in the server,
 // and the point each hangs from. Markup only; where they go is lineup-heads.tsx.
 
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 
 import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
 import { Glyph } from "../portal/shared";
 import type { Column } from "./lineup-columns";
 import { arrivalOf } from "./lineup-marks";
+import { useNameFit } from "./lineup-name-fit";
 import type { plateLook } from "./lineup-parts";
 import { useMenu } from "./lineup-plates";
 import { rankScale } from "./lineup-rows";
@@ -36,6 +37,8 @@ export function MercTag({
 	showYou: boolean;
 }) {
 	const { menu, trigger } = useMenu(merc.key, merc.actions);
+	const nameRow = useRef<HTMLSpanElement>(null);
+	useNameFit(nameRow, look.displayName);
 	const said = [
 		merc.displayName,
 		look.title,
@@ -62,7 +65,7 @@ export function MercTag({
 				.filter(Boolean)
 				.join(" ")}
 		>
-			<span className="sq-tag__name">
+			<span className="sq-tag__name" ref={nameRow}>
 				<span className="sq-plate__avatar">
 					<CosmeticAvatar look={look} size={avatar} />
 					{merc.leader ? (
