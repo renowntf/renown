@@ -41,6 +41,9 @@ function useFitLettering(key: string) {
 			return;
 		}
 		let width = -1;
+		// Less-motion gives every element a very short transition, and a size
+		// that is still on its way reads as the old size: measure with none.
+		heading.style.setProperty("transition", "none", "important");
 		const fit = () => {
 			heading.style.setProperty("--mp-fit", "1");
 			const over = heading.scrollWidth / Math.max(heading.clientWidth, 1);

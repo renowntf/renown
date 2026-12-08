@@ -33,8 +33,7 @@ import {
 	hasClassFilter,
 	KIND_ONE,
 	priceOf,
-	SAMPLE_BASE,
-	sampleLoadout,
+	VISITOR_BASE,
 } from "./locker-view-items";
 
 export interface LockerYou {
@@ -80,12 +79,8 @@ export function useLocker({
 	const gridRef = useRef<HTMLDivElement>(null);
 
 	const owned = useMemo(() => new Set(me?.owned ?? []), [me]);
-	const equipped: CosmeticLoadout = useMemo(() => {
-		if (me) {
-			return me.equipped;
-		}
-		return authenticated || !catalog ? {} : sampleLoadout(catalog);
-	}, [authenticated, catalog, me]);
+	// Signed out, nothing is worn: the card shows only what is being tried on.
+	const equipped: CosmeticLoadout = useMemo(() => me?.equipped ?? {}, [me]);
 
 	const has = (item: CosmeticItem) =>
 		item.source.kind === "free" || owned.has(item.id);
@@ -144,7 +139,7 @@ export function useLocker({
 				displayName: you?.name || "Mercenary",
 				...(you?.steamId ? { steamId: you.steamId } : {}),
 			}
-		: SAMPLE_BASE;
+		: VISITOR_BASE;
 	const previewLoadout: CosmeticLoadout =
 		previewItem && isCosmeticSlot(previewItem.kind)
 			? { ...equipped, [previewItem.kind]: previewItem.id }

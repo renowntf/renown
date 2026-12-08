@@ -80,7 +80,7 @@ export function LockerPreview({
 						</b>
 					</>
 				) : authenticated ? null : (
-					"Sample merc"
+					"Nothing worn yet"
 				)}
 			</p>
 			<ul aria-label="Equipped" className="lk-slots">

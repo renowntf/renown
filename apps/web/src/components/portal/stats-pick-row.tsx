@@ -91,6 +91,16 @@ export function usePickRow(open: string) {
 		row.addEventListener("scroll", mark, { passive: true });
 		row.addEventListener("wheel", onWheel, { passive: false });
 		window.addEventListener("resize", mark);
+		// The level boards join the row once their list is read, and the row
+		// itself changes width with the panel: mark again each time.
+		const grown =
+			typeof MutationObserver === "function"
+				? new MutationObserver(mark)
+				: null;
+		grown?.observe(row, { childList: true, subtree: true });
+		const sized =
+			typeof ResizeObserver === "function" ? new ResizeObserver(mark) : null;
+		sized?.observe(row);
 		// The fonts can land after the row was measured.
 		let live = true;
 		if (document.fonts) {
@@ -105,6 +115,8 @@ export function usePickRow(open: string) {
 			row.removeEventListener("scroll", mark);
 			row.removeEventListener("wheel", onWheel);
 			window.removeEventListener("resize", mark);
+			grown?.disconnect();
+			sized?.disconnect();
 		};
 	}, []);
 

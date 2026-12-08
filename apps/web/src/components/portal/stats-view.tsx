@@ -343,11 +343,11 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 						<dl className="rn-panel sv-now" data-testid="public-info-panel">
 							<div>
 								<dt>Mercs in the field</dt>
-								<dd>{mercs > 0 ? formatNumber(mercs) : "None"}</dd>
+								<dd>{formatNumber(mercs)}</dd>
 							</div>
 							<div>
 								<dt>Servers up</dt>
-								<dd>{liveServers > 0 ? liveServers : "None"}</dd>
+								<dd>{liveServers}</dd>
 							</div>
 							<div>
 								<dt>Missions this week</dt>
