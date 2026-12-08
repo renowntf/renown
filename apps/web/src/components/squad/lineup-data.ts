@@ -22,15 +22,16 @@ export const ARRIVED_LABEL = "In the server";
  * A party member's status, from real facts only. The site has no ready-up
  * step, so nobody is "ready": a member out of the queue has no status
  * (unless away), a member in it reads the queue's stage, and the green
- * check (tone `ready`) is only for a member the game server said arrived on
- * the party's match, in a party of two or more.
+ * check (tone `ready`) is only for a member whose game client joined the
+ * server of the party's match (`arrivedAt`, kept by the API for the whole
+ * mission), in a party of two or more.
  */
 function memberStatus(
 	member: PartyMember,
 	queue: PartyStatus["queue"],
 	together: boolean
 ): LineupMerc["status"] {
-	if (together && queue?.stage === "ready" && member.arrived === true) {
+	if (together && member.arrivedAt !== null) {
 		return { label: ARRIVED_LABEL, tone: "ready" };
 	}
 	if (member.away && !member.you) {

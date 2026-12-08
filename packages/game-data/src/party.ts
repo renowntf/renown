@@ -49,13 +49,13 @@ export const ANY_MISSION: QueueSelection = { entryIds: [], pick: "chosen" };
 
 export interface PartyMember {
 	/**
-	 * True once the game server said this member arrived on the party's
-	 * current match: the server the queue sent the party to, while the queue
-	 * still holds the member's slot there. Only a party of two or more has
-	 * it, and only its own members see it. False otherwise; missing from an
-	 * older API (read as false).
+	 * When this member's game client joined the server the queue sent the
+	 * party to (ISO 8601, UTC), for as long as that mission lasts. Null while
+	 * they have not arrived, and again once the party leaves the queue or is
+	 * matched again, the member leaves the party or the server, or the
+	 * mission ends. Only members of the same party see it.
 	 */
-	arrived?: boolean;
+	arrivedAt: string | null;
 	/** True when the member's browser has not asked for a while. */
 	away: boolean;
 	/** Entries of the current schedule this member has cleared in its round. */

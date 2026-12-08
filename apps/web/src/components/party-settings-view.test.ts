@@ -14,6 +14,7 @@ function member(
 	fields: Partial<PartyMember> = {}
 ): PartyMember {
 	return {
+		arrivedAt: null,
 		away: false,
 		cleared: [],
 		displayName: `Example ${steamId}`,

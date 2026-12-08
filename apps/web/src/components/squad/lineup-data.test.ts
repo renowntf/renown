@@ -9,9 +9,10 @@ import type {
 import { ARRIVED_LABEL, partyLineup } from "./lineup-data";
 
 // The green check of the squad lineup (tone `ready`) is drawn from one real
-// fact only: the game server said the member arrived on the party's match,
-// in a party of two or more. The site has no ready-up step. Example data
-// only: made-up mercs and times.
+// fact only: when the member's game client joined the server of the party's
+// match (`arrivedAt`, kept by the API for the whole mission), in a party of
+// two or more. The site has no ready-up step. Example data only: made-up
+// mercs and times.
 
 const AT = "2026-12-08T08:00:00.000Z";
 const SAYS_READY = /ready/i;
@@ -24,6 +25,7 @@ const STAGES: readonly PartyQueueStage[] = [
 
 function member(index: number, fields: Partial<PartyMember> = {}): PartyMember {
 	return {
+		arrivedAt: null,
 		away: false,
 		cleared: [],
 		displayName: `Example Merc ${index}`,
@@ -90,7 +92,7 @@ function tones(status: PartyStatus) {
 
 describe("a solo player never gets the green check", () => {
 	const solos = {
-		"a party of one": [member(1, { arrived: true })],
+		"a party of one": [member(1, { arrivedAt: AT })],
 		"no party": null,
 	} as const;
 	for (const [name, members] of Object.entries(solos)) {
@@ -126,7 +128,7 @@ describe("a party of two", () => {
 
 	test("the member who arrived on the match has the check, alone", () => {
 		const status = statusOf(
-			[member(1), member(2, { arrived: true })],
+			[member(1), member(2, { arrivedAt: AT })],
 			queueAt("ready")
 		);
 		expect(partyLineup(status).mercs.map((merc) => merc.status)).toEqual([
@@ -136,11 +138,15 @@ describe("a party of two", () => {
 		expect(ARRIVED_LABEL).not.toMatch(SAYS_READY);
 	});
 
-	test("an arrival counts only while the match is ready", () => {
-		for (const queue of [null, queueAt("searching"), queueAt("preparing")]) {
-			const status = statusOf([member(1, { arrived: true }), member(2)], queue);
-			expect(tones(status)).not.toContain("ready");
-		}
+	test("the check stays for the mission, after the queue let the slot go", () => {
+		const status = statusOf(
+			[member(1), member(2, { arrivedAt: AT, away: true })],
+			null
+		);
+		expect(partyLineup(status).mercs.map((merc) => merc.status)).toEqual([
+			null,
+			{ label: ARRIVED_LABEL, tone: "ready" },
+		]);
 	});
 
 	test("nobody arrived, nobody has the check", () => {

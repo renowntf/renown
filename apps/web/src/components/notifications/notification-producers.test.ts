@@ -89,6 +89,7 @@ describe("the site's own notices", () => {
 	});
 
 	const me = {
+		arrivedAt: null,
 		away: false,
 		cleared: [],
 		displayName: "Me",

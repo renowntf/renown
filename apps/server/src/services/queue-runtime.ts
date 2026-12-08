@@ -11,6 +11,7 @@ import {
 	TICKET_IDLE_MS,
 } from "../matchmaking";
 import { notifyQueueReady } from "../notification-producers";
+import { clearArrivals } from "../party-arrivals";
 import { SERVER_ORDERS } from "../server-orders";
 import { ONLINE_WINDOW_MS, readRenownConfig } from "../store";
 import { type LiveServer, UncertainWake } from "./alchemy-fleet";
@@ -81,6 +82,16 @@ export function makeQueueRuntime(
 				)
 			)
 			.pipe(Effect.ignore);
+
+	/**
+	 * Forgets the arrivals of a party that left the queue or its match, or
+	 * was matched again (party-arrivals.ts). `partyId` null: players alone,
+	 * each in their party of one.
+	 */
+	const forgetArrivals = (
+		partyId: string | null,
+		steamIds: readonly string[]
+	) => database.run((db) => clearArrivals(db, partyId, steamIds));
 
 	const readSnapshot = (now: number) =>
 		Effect.all(
@@ -177,6 +188,7 @@ export function makeQueueRuntime(
 		database,
 		ensureIndexes,
 		fleetFor,
+		forgetArrivals,
 		orders,
 		playlistStates,
 		readSnapshot,

@@ -13,8 +13,9 @@
 // An invited friend who has Renown joins by themselves after 3 seconds, and a
 // queue moves from searching to ready in about 20 seconds, so every stage of
 // the party bar can be looked at. EXAMPLE DATA: once it is ready, the other
-// mercs of a party of two or more arrive in the server one at a time, 4
-// seconds apart, leaving out the away ones; the signed-in merc never does.
+// mercs of the party arrive in the server one at a time, 4 seconds apart,
+// leaving out the away ones, and the answer gives each one's `arrivedAt` as
+// the API does; the signed-in merc never arrives.
 //
 // The parts: dev-mock-party-data.ts (the example mercs), -state.ts (what the
 // mock remembers), -status.ts (the answer) and -lead.ts (who leads).
@@ -24,7 +25,12 @@ import {
 	resolveSelection,
 } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
-import { friendFacts, friendJoin, notePings, requests } from "./dev-mock-matchmaking";
+import {
+	friendFacts,
+	friendJoin,
+	notePings,
+	requests,
+} from "./dev-mock-matchmaking";
 import { FRIENDS, ME } from "./dev-mock-party-data";
 import { applyWant, notePromotion } from "./dev-mock-party-lead";
 import {
@@ -69,15 +75,27 @@ function invitingParty() {
 		leaderId: "76561198000000021",
 		members: [
 			memberOf(
-				{ displayName: "Example Pyro", image: null, steamId: "76561198000000021" },
+				{
+					displayName: "Example Pyro",
+					image: null,
+					steamId: "76561198000000021",
+				},
 				now - 60_000
 			),
 			memberOf(
-				{ displayName: "Example Spy", image: null, steamId: "76561198000000022" },
+				{
+					displayName: "Example Spy",
+					image: null,
+					steamId: "76561198000000022",
+				},
 				now - 50_000
 			),
 			memberOf(
-				{ displayName: "Example Soldier", image: null, steamId: "76561198000000023" },
+				{
+					displayName: "Example Soldier",
+					image: null,
+					steamId: "76561198000000023",
+				},
 				now - 40_000
 			),
 			memberOf(ME, now),

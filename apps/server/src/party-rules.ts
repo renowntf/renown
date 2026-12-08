@@ -15,6 +15,8 @@ import {
 	missionKey,
 } from "@renown/game-data";
 
+import type { StoredPartyArrivals } from "./party-arrivals";
+
 // The rules of a party as pure functions: who is in it, who leads it, which
 // invites still stand, and what its members see. Nothing here reads the
 // database or the clock.
@@ -25,6 +27,8 @@ export const MEMBER_AWAY_MS = 45_000;
 export const MEMBER_GONE_MS = 300_000;
 /** An invite nobody answered stands for this long. */
 export const INVITE_TTL_MS = 600_000;
+/** The MongoDB collection of the party documents. */
+export const PARTIES = "renown_parties";
 /** A party nobody looked at is removed after this long. */
 export const PARTY_TTL_MS = 12 * 3_600_000;
 /** A member's last-seen time is written at most this often. */
@@ -145,6 +149,12 @@ export type StoredPartyRequest = {
 
 export type StoredParty = {
 	_id: string;
+	/**
+	 * When each member's game client joined the server of the party's
+	 * current match (party-arrivals.ts). Missing or null: nobody arrived. A
+	 * party save never writes it; only party-arrivals.ts does.
+	 */
+	arrivals?: StoredPartyArrivals | null;
 	/** The code of the invite link. Whoever has it can join. */
 	code: string;
 	createdAt: Date;
@@ -245,12 +255,11 @@ export function publicParty(
 	/** Each member's matchmaking settings; a member without is on defaults. */
 	settingsOf: ReadonlyMap<string, MatchmakingSettings> = new Map(),
 	/**
-	 * The members the game server said arrived on the party's current match
-	 * (Queue `arrivals`). Read only for a party of two or more.
+	 * When each member's game client joined the server of the party's
+	 * current match, ISO 8601 (party-arrivals.ts arrivalTimes).
 	 */
-	arrivedIds: ReadonlySet<string> = new Set()
+	arrivedAt: ReadonlyMap<string, string> = new Map()
 ): Party {
-	const together = party.members.length > 1;
 	return {
 		code: party.code,
 		handover: publicHandover(party, now),
@@ -259,7 +268,7 @@ export function publicParty(
 			settingsOf.get(party.leaderId)?.inviteMode ??
 			DEFAULT_MATCHMAKING_SETTINGS.inviteMode,
 		members: party.members.map((member) => ({
-			arrived: together && arrivedIds.has(member.steamId),
+			arrivedAt: arrivedAt.get(member.steamId) ?? null,
 			away:
 				member.steamId !== viewerId &&
 				now - member.seenAt.getTime() >= MEMBER_AWAY_MS,

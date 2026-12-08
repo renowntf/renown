@@ -9,6 +9,7 @@ import {
 	type StoredQueueTicket,
 	ticketPlaylists,
 } from "../matchmaking";
+import { recordArrival } from "../party-arrivals";
 import { conductGate, noteDecline, waitsOnReadyMatch } from "./queue-conduct";
 import {
 	type QueuePlayer,
@@ -87,6 +88,10 @@ export const joinQueue = (
 				{ upsert: true }
 			)
 		);
+		// A new place in line: the match the player had is over.
+		if (!keepsPlace) {
+			yield* runtime.forgetArrivals(null, [player.steamId]);
+		}
 		return (yield* lookAtQueue(runtime, player.steamId)).status;
 	});
 
@@ -149,6 +154,11 @@ export const enqueuePlayers = (
 			);
 			runtime.answers.forget(player.steamId);
 		}
+		// The party queues again: the match it had is over.
+		yield* runtime.forgetArrivals(
+			request.partyId,
+			players.map((player) => player.steamId)
+		);
 		return (yield* lookAtQueue(runtime, leader.steamId)).detail;
 	});
 
@@ -166,6 +176,7 @@ export const dequeuePlayers = (
 	Effect.gen(function* () {
 		const { orders } = runtime;
 		const now = yield* Clock.currentTimeMillis;
+		let left = false;
 		for (const steamId of steamIds) {
 			if (steamId === by) {
 				yield* noteDecline(
@@ -176,10 +187,17 @@ export const dequeuePlayers = (
 					now
 				);
 			}
-			yield* runtime.tickets((collection) =>
+			const deleted = yield* runtime.tickets((collection) =>
 				collection.deleteOne({ _id: steamId })
 			);
+			left ||= deleted.deletedCount > 0;
 			runtime.answers.forget(steamId);
+		}
+		// The party left the queue or its match. With no ticket it was in
+		// neither (a mission under way after the holds were let go), and the
+		// arrivals stay until the server says the mission ended.
+		if (left) {
+			yield* runtime.forgetArrivals(partyId, steamIds);
 		}
 		// A mission a server still loads for these players is called off, so
 		// the server is free for the next party.
@@ -201,17 +219,17 @@ export const dequeuePlayers = (
 /** Takes the player out of the queue. Answers the queue as a stranger sees it. */
 export const leaveQueue = (runtime: QueueRuntime, steamId: string) =>
 	Effect.gen(function* () {
-		// Leaving once the match is ready declines it (queue-conduct.ts).
-		yield* noteDecline(
-			runtime,
-			yield* runtime.tickets((collection) =>
-				collection.findOne({ _id: steamId })
-			),
-			yield* Clock.currentTimeMillis
+		const ticket = yield* runtime.tickets((collection) =>
+			collection.findOne({ _id: steamId })
 		);
+		// Leaving once the match is ready declines it (queue-conduct.ts).
+		yield* noteDecline(runtime, ticket, yield* Clock.currentTimeMillis);
 		yield* runtime.tickets((collection) =>
 			collection.deleteOne({ _id: steamId })
 		);
+		if (ticket) {
+			yield* runtime.forgetArrivals(ticket.partyId ?? null, [steamId]);
+		}
 		return (yield* lookAtQueue(runtime, undefined)).status;
 	});
 
@@ -271,60 +289,11 @@ export const noteTicket = (
 	});
 
 /**
- * True when the game server said this ticket's player arrived on the party's
- * current match: the ticket is the party's, its slot on `serverId` is ready
- * (not still loading a mission) and still held. Once the hold is let go
- * (JOIN_SETTLE_MS after the arrival) the ticket is done and dropped, so an
- * arrival never outlives its match or counts for another server.
- */
-export function arrivedOnMatch(
-	ticket: Pick<StoredQueueTicket, "match" | "partyId">,
-	partyId: string,
-	serverId: string,
-	now: number
-): boolean {
-	return (
-		ticket.partyId === partyId &&
-		hasHeldSlot(ticket, now) &&
-		ticket.match.serverId === serverId &&
-		!ticket.match.preparingSince &&
-		Boolean(ticket.match.arrivedAt)
-	);
-}
-
-/**
- * The members of a party of two or more who arrived on the party's match on
- * `serverId` (arrivedOnMatch). It changes nothing.
- */
-export const partyArrivals = (
-	runtime: QueueRuntime,
-	partyId: string,
-	serverId: string,
-	steamIds: readonly string[]
-) =>
-	Effect.gen(function* () {
-		const now = yield* Clock.currentTimeMillis;
-		const held = yield* runtime.tickets((collection) =>
-			collection
-				.find({
-					_id: { $in: [...steamIds] },
-					"match.serverId": serverId,
-					partyId,
-				})
-				.limit(steamIds.length)
-				.toArray()
-		);
-		return new Set(
-			held
-				.filter((ticket) => arrivedOnMatch(ticket, partyId, serverId, now))
-				.map((ticket) => ticket._id)
-		) as ReadonlySet<string>;
-	});
-
-/**
  * A game server says the player arrived. The arrival is noted, so the end of
  * the hold is no missed match, and the held slot is let go a moment later,
- * when the server counts the player itself.
+ * when the server counts the player itself. On a ready slot, the time is
+ * also kept on the player's party for the whole mission (party-arrivals.ts),
+ * as the ticket goes once the hold is let go.
  */
 export const noteArrival = (
 	runtime: QueueRuntime,
@@ -351,7 +320,7 @@ export const noteArrival = (
 				: new Date(settledAt);
 		// Only while the ticket still holds this slot: the player may have left
 		// or moved the ticket in the meantime.
-		yield* tickets((collection) =>
+		const noted = yield* tickets((collection) =>
 			collection.updateOne(
 				{ _id: steamId, "match.serverId": serverId },
 				{
@@ -362,4 +331,16 @@ export const noteArrival = (
 			)
 		);
 		runtime.answers.forget(steamId);
+		// Not while the server still loads the mission: the slot is not ready
+		// and the party is not on its match yet.
+		if (noted.matchedCount > 0 && !ticket.match.preparingSince) {
+			yield* runtime.database.run((db) =>
+				recordArrival(db, {
+					at: new Date(now),
+					partyId: ticket.partyId ?? null,
+					serverId,
+					steamId,
+				})
+			);
+		}
 	});

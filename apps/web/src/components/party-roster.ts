@@ -22,6 +22,8 @@ export function partyMembers(status: PartyStatus): readonly PartyMember[] {
 	}
 	return [
 		{
+			// A player with no party has no party answer to read it from.
+			arrivedAt: null,
 			away: false,
 			cleared: status.me.cleared,
 			displayName: status.me.displayName,

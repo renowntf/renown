@@ -154,6 +154,8 @@ The heartbeat answer names the queue's roster for the server: `queued`, every me
 
 **Who is still waited for** is `CountRenownInboundWaiting`: a merc on the roster who is not in play, for at most `renown_inbound_hold` seconds (2 minutes by default, 0 turns it off) from when the server first heard of them. A no-show holds the others that long, then the mercs who are in are readied. While anyone is waited for, a ready-up by hand that would start the wave is held back too, and the server readies that merc once everyone is in or the wait ends. TF2's own 150-second countdown, which starts once some mercs are ready, still runs as usual.
 
+**Who of a party is in the server** is `arrivedAt` on each member of the party answer (`GET` and `POST /api/renown/party`): when that member's game client joined the server the queue sent the party to, ISO 8601 UTC, or null. It is stored on the party document for its current match (`arrivals`, `apps/server/src/party-arrivals.ts`), so it lasts the mission, not only the ticket's 45-second hold. The game server's arrival call sets it, for a ticket of that party whose slot on that server is ready and held; a repeated arrival keeps the first time. It goes back to null when the party leaves the queue or is matched again, when the member leaves the party, when the server's live match report shows another run or a won run, and for a member that report no longer lists. Only members of the same party see it. The Play screen's green check reads it, in a party of two or more, never solo.
+
 ## Servers on demand
 
 `RENOWN_FLEET` picks where servers come from when players are left over.

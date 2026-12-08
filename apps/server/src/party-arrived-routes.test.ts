@@ -1,8 +1,16 @@
-import { describe, expect, setSystemTime, test } from "bun:test";
-import type { PartyStatus } from "@renown/game-data";
+import { describe, expect, test } from "bun:test";
 
 import { JOIN_SETTLE_MS } from "./matchmaking";
-
+import {
+	arrivals,
+	arrive,
+	at,
+	clockAt,
+	NOW,
+	PARTIES,
+	pairMatched,
+	TICKETS,
+} from "./party-arrived-harness";
 import {
 	database,
 	heartbeat,
@@ -10,117 +18,140 @@ import {
 	mercs,
 	partyUp,
 	post,
-	request,
 	second,
 	signIn,
 	status,
-	syncToken,
 	usePartyRoutes,
 } from "./party-routes-harness";
 
-// The party answer says which members the game server saw arrive on the
-// party's match (PartyMember `arrived`): the only fact the lineup's green
-// check is drawn from. Example data only.
+// The party answer says when each member's game client joined the server
+// the queue sent the party to (PartyMember `arrivedAt`, ISO 8601 UTC): the
+// only fact the lineup's green check is drawn from. It lasts the whole
+// mission, past the ticket's hold. The resets are in
+// party-arrived-reset-routes.test.ts. Example data only.
 
 usePartyRoutes();
 
-const NOW = Date.parse("2026-12-08T08:00:00.000Z");
-const TICKETS = "renown_queue_tickets";
-
-/** The game server asks for a merc's settings, which notes the arrival. */
-async function arrive(steamId: string, serverId = "teufort-01"): Promise<void> {
-	const query = new URLSearchParams({ serverId, steamId });
-	const response = await request(`/api/renown/player-config?${query}`, {
-		headers: { authorization: `Bearer ${syncToken}` },
-	});
-	expect(response.status).toBeLessThan(500);
-}
-
-/** Each member's `arrived`, by Steam ID, as the signed-in player sees it. */
-function arrivals(answer: PartyStatus): Record<string, boolean | undefined> {
-	return Object.fromEntries(
-		(answer.party?.members ?? []).map((member) => [
-			member.steamId,
-			member.arrived,
-		])
-	);
-}
-
-/** The leader and `second` queue together and get slots on teufort-01. */
-async function pairMatched(): Promise<void> {
-	setSystemTime(new Date(NOW));
-	database.seed("renown_server_heartbeats", [heartbeat({ players: 2 })]);
-	await partyUp(second);
-	const queued = await post("/queue");
-	expect(queued.data.queue?.stage).toBe("ready");
-	expect(queued.data.queue?.match?.serverId).toBe("teufort-01");
-}
-
-describe("who of the party is in the server", () => {
-	test("a member the game server saw arrive is the only one arrived", async () => {
+describe("when a member's game client joined the party's server", () => {
+	test("null before the arrival, then the time, for that member only", async () => {
 		await pairMatched();
-		expect(arrivals(await status())).toEqual({
-			[leader.steamId]: false,
-			[second.steamId]: false,
-		});
+		const nobody = {
+			[leader.steamId]: null,
+			[second.steamId]: null,
+		};
+		expect(arrivals(await status())).toEqual(nobody);
 
+		clockAt(3000);
 		await arrive(leader.steamId);
 		const seen = {
-			[leader.steamId]: true,
-			[second.steamId]: false,
+			[leader.steamId]: at(3000),
+			[second.steamId]: null,
 		};
 		expect(arrivals(await status())).toEqual(seen);
+		expect(at(3000)).toBe("2026-12-08T08:00:03.000Z");
 		signIn(second);
 		expect(arrivals(await status())).toEqual(seen);
 	});
 
-	test("an arrival on another server does not count", async () => {
+	test("it outlives the ticket, whose hold is let go JOIN_SETTLE_MS later", async () => {
 		await pairMatched();
 		await arrive(leader.steamId);
-		// The leader's ticket now holds a slot elsewhere, arrival and all.
-		await database
-			.collection(TICKETS)
-			.updateOne(
-				{ _id: leader.steamId },
-				{ $set: { "match.serverId": "teufort-02" } }
-			);
-		signIn(second);
-		const answer = await status();
-		expect(answer.queue?.match?.serverId).toBe("teufort-01");
-		expect(arrivals(answer)).toEqual({
-			[leader.steamId]: false,
-			[second.steamId]: false,
-		});
-	});
-
-	test("an arrival whose hold ran out does not count", async () => {
-		await pairMatched();
-		await arrive(leader.steamId);
-		setSystemTime(new Date(NOW + JOIN_SETTLE_MS + 1000));
+		clockAt(JOIN_SETTLE_MS + 1000);
+		const seen = {
+			[leader.steamId]: at(),
+			[second.steamId]: null,
+		};
+		expect(arrivals(await status())).toEqual(seen);
 		signIn(second);
 		const answer = await status();
 		// The second merc still holds their slot; the leader's ticket is done.
 		expect(answer.queue?.stage).toBe("ready");
-		expect(arrivals(answer)).toEqual({
-			[leader.steamId]: false,
-			[second.steamId]: false,
-		});
+		expect(arrivals(answer)).toEqual(seen);
+		expect(
+			database.documents(TICKETS).map((ticket) => ticket._id)
+		).not.toContain(leader.steamId);
 	});
 
-	test("an arrival on a ticket of another party does not count", async () => {
+	test("a repeated arrival keeps the first time", async () => {
 		await pairMatched();
 		await arrive(leader.steamId);
+		clockAt(5000);
+		await arrive(leader.steamId);
+		expect(arrivals(await status())[leader.steamId]).toBe(at());
+		// The game server asks again every 2 minutes, after the hold.
+		clockAt(JOIN_SETTLE_MS + 120_000);
+		await arrive(leader.steamId);
+		expect(arrivals(await status())[leader.steamId]).toBe(at());
+	});
+
+	test("a party of one sees its own arrival", async () => {
+		clockAt(0);
+		database.seed("renown_server_heartbeats", [heartbeat({ players: 2 })]);
+		await partyUp();
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		await arrive(leader.steamId);
+		expect(arrivals(await status())).toEqual({ [leader.steamId]: at() });
+	});
+});
+
+describe("an arrival that does not count", () => {
+	test("on another server than the match's", async () => {
+		await pairMatched();
+		await arrive(leader.steamId, "expeditions-01");
+		expect(arrivals(await status())[leader.steamId]).toBeNull();
+	});
+
+	test("on a slot whose server still loads the mission", async () => {
+		await pairMatched();
+		await database
+			.collection(TICKETS)
+			.updateOne(
+				{ _id: leader.steamId },
+				{ $set: { "match.preparingSince": new Date(NOW) } }
+			);
+		await arrive(leader.steamId);
+		expect(arrivals(await status())[leader.steamId]).toBeNull();
+	});
+
+	test("on a hold that ran out", async () => {
+		await pairMatched();
+		await database
+			.collection(TICKETS)
+			.updateOne(
+				{ _id: leader.steamId },
+				{ $set: { "match.expiresAt": new Date(NOW - 1000) } }
+			);
+		await arrive(leader.steamId);
+		signIn(second);
+		expect(arrivals(await status())[leader.steamId]).toBeNull();
+	});
+
+	test("on a ticket of another party", async () => {
+		await pairMatched();
 		await database
 			.collection(TICKETS)
 			.updateOne({ _id: leader.steamId }, { $set: { partyId: "elsewhere" } });
+		await arrive(leader.steamId);
 		signIn(second);
 		expect(arrivals(await status())).toEqual({
-			[leader.steamId]: false,
-			[second.steamId]: false,
+			[leader.steamId]: null,
+			[second.steamId]: null,
 		});
 	});
 
-	test("a member of another party never gets this party's fact", async () => {
+	test("a record of another server than the reader's match is not shown", async () => {
+		await pairMatched();
+		await arrive(leader.steamId);
+		await database
+			.collection(PARTIES)
+			.updateOne({}, { $set: { "arrivals.serverId": "expeditions-01" } });
+		signIn(second);
+		expect(arrivals(await status())[leader.steamId]).toBeNull();
+	});
+});
+
+describe("only the party sees it", () => {
+	test("a member of another party never gets or gives this party's fact", async () => {
 		const [, , , fourth, fifth] = mercs as [
 			unknown,
 			unknown,
@@ -143,27 +174,49 @@ describe("who of the party is in the server", () => {
 		signIn(fourth);
 		const other = await status();
 		expect(arrivals(other)).toEqual({
-			[fourth.steamId]: false,
-			[fifth.steamId]: false,
+			[fourth.steamId]: null,
+			[fifth.steamId]: null,
 		});
 		expect(JSON.stringify(other.party)).not.toContain(leader.steamId);
 
+		clockAt(2000);
 		await arrive(fourth.steamId);
 		signIn(second);
 		expect(arrivals(await status())).toEqual({
-			[leader.steamId]: true,
-			[second.steamId]: false,
+			[leader.steamId]: at(),
+			[second.steamId]: null,
+		});
+		signIn(fifth);
+		expect(arrivals(await status())).toEqual({
+			[fourth.steamId]: at(2000),
+			[fifth.steamId]: null,
 		});
 	});
 
-	test("a party of one is never arrived", async () => {
-		setSystemTime(new Date(NOW));
-		database.seed("renown_server_heartbeats", [heartbeat({ players: 2 })]);
-		await partyUp();
-		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+	test("a failed read names nobody and the party screen still answers", async () => {
+		await pairMatched();
 		await arrive(leader.steamId);
-		const answer = await status();
-		expect(answer.queue?.stage).toBe("ready");
-		expect(arrivals(answer)).toEqual({ [leader.steamId]: false });
+		const { collection } = database;
+		database.collection = (name) => {
+			const real = collection(name);
+			return name === PARTIES
+				? {
+						...real,
+						findOne: (filter, options) =>
+							JSON.stringify(options ?? {}).includes("arrivals")
+								? Promise.reject(new Error("Example outage"))
+								: real.findOne(filter, options),
+					}
+				: real;
+		};
+		try {
+			expect(arrivals(await status())).toEqual({
+				[leader.steamId]: null,
+				[second.steamId]: null,
+			});
+		} finally {
+			database.collection = collection;
+		}
+		expect(arrivals(await status())[leader.steamId]).toBe(at());
 	});
 });

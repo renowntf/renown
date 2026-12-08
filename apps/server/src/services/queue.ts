@@ -24,7 +24,6 @@ import {
 	leaveQueue,
 	noteArrival,
 	noteTicket,
-	partyArrivals,
 	type ServerRoster,
 	serverRoster,
 } from "./queue-tickets";
@@ -62,23 +61,14 @@ export class Queue extends Context.Service<
 	{
 		/**
 		 * A game server says the player arrived. The held slot is let go a
-		 * moment later, when the server counts the player itself.
+		 * moment later, when the server counts the player itself. On a ready
+		 * slot the time is kept on the party for the whole mission
+		 * (party-arrivals.ts).
 		 */
 		arrived(
 			steamId: string,
 			serverId: string
 		): Effect.Effect<void, DatabaseError>;
-		/**
-		 * Which of these members of a party of two or more the game server
-		 * said arrived on the party's match on `serverId`, while the queue
-		 * still holds their slot (queue-tickets.ts arrivedOnMatch). It changes
-		 * nothing.
-		 */
-		arrivals(
-			partyId: string,
-			serverId: string,
-			steamIds: readonly string[]
-		): Effect.Effect<ReadonlySet<string>, DatabaseError>;
 		/**
 		 * Takes players out of the queue and frees their held slots. `by` is
 		 * the player who chose to stop: a ready match they leave counts as
@@ -207,8 +197,6 @@ export class Queue extends Context.Service<
 				// Not one at a time with the rest: a game server must not wait
 				// for a matchmaking pass, and this only shortens one hold.
 				arrived: (steamId, serverId) => noteArrival(runtime, steamId, serverId),
-				arrivals: (partyId, serverId, steamIds) =>
-					partyArrivals(runtime, partyId, serverId, steamIds),
 				dequeue: (steamIds, partyId, by) =>
 					serial(dequeuePlayers(runtime, steamIds, partyId, by ?? null)),
 				detail: (steamId) =>

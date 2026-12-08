@@ -21,6 +21,8 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { softly } from "../lib/or-default";
+import { settleArrivals } from "../party-arrivals";
 import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
 import { Database } from "../services/database";
@@ -183,6 +185,28 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							)
 						),
 					];
+					// The party answer's arrivals (party-arrivals.ts): a won or
+					// another run ends the mission, and a merc missing from the
+					// report left the server. It never fails the report.
+					const settle = database
+						.run((db) =>
+							settleArrivals(
+								db,
+								{
+									phase: report.phase,
+									runId: report.runId,
+									serverId: report.serverId,
+									steamIds,
+								},
+								now
+							)
+						)
+						.pipe(
+							softly(
+								"Renown could not settle the arrivals on a server",
+								() => undefined
+							)
+						);
 					// The last merc left: the match is over for the website.
 					if (!report.players.some((player) => !player.bot)) {
 						yield* database.run((db) =>
@@ -190,6 +214,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 								.collection<StoredLiveMatch>(COLLECTION)
 								.deleteOne({ _id: report.serverId })
 						);
+						yield* settle;
 						return;
 					}
 					const existing = yield* database.run((db) =>
@@ -244,6 +269,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							upsert: true,
 						});
 					});
+					yield* settle;
 				}).pipe(orUnavailable("Could not store live match"));
 
 				return c.json({ accepted: true }, 202);

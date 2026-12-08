@@ -16,6 +16,7 @@ const NOW = new Date("2026-11-27T10:30:00.000Z");
 
 function member(index: number): PartyMember {
 	return {
+		arrivedAt: null,
 		away: false,
 		cleared: [],
 		displayName: `Example Merc ${index}`,

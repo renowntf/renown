@@ -2,15 +2,18 @@
 // reads, built from the state in dev-mock-party-state.ts. EXAMPLE DATA ONLY.
 //
 // A queue moves from searching to ready in about 20 seconds, so every stage
-// of the party bar can be looked at. Then the other mercs of a party of two
-// or more arrive on the match one at a time.
+// of the party bar can be looked at. Then the other mercs of the party
+// arrive on the match one at a time (`arrivedAt`).
 
 import type {
 	ConductRecord,
 	PartyPlaylistId,
 	PartyStatus,
 } from "../packages/game-data/src/index";
-import { getPortalSnapshot, queueConduct } from "../packages/game-data/src/index";
+import {
+	getPortalSnapshot,
+	queueConduct,
+} from "../packages/game-data/src/index";
 import {
 	inviteMode,
 	memberPingFacts,
@@ -18,7 +21,11 @@ import {
 	requests,
 } from "./dev-mock-matchmaking";
 import { CLASSES, ME } from "./dev-mock-party-data";
-import { AWAY_LEADER, HANDOVER_SCENARIO, handoverOf } from "./dev-mock-party-lead";
+import {
+	AWAY_LEADER,
+	HANDOVER_SCENARIO,
+	handoverOf,
+} from "./dev-mock-party-lead";
 import {
 	clearedOf,
 	entries,
@@ -76,31 +83,35 @@ function isAway(steamId: string) {
 }
 
 /**
- * The members who arrived on the party's match, as the API answers: only in
- * a party of two or more, once the queue is ready. The other mercs, in party
- * order and leaving out the away ones, arrive ARRIVAL_GAP seconds apart from
- * the moment the stage became ready. The signed-in merc never arrives (the
- * mock opens no TF2). EXAMPLE DATA.
+ * When each member's game client joined the party's server, as the API
+ * answers `arrivedAt` (ISO 8601 UTC), by Steam ID: nobody before the queue
+ * is ready, and nobody once the party left the queue. The other mercs, in
+ * party order and leaving out the away ones, arrive ARRIVAL_GAP seconds
+ * apart from the moment the stage became ready, and keep that time. The
+ * signed-in merc never arrives (the mock opens no TF2). EXAMPLE DATA.
  */
-function arrivedIds(
+function arrivalTimes(
 	steamIds: readonly string[],
 	queue: PartyStatus["queue"]
-): Set<string> {
-	if (steamIds.length < 2 || !(state.queue && queue?.match?.connectAddress)) {
-		return new Set();
+): Map<string, string> {
+	const times = new Map<string, string>();
+	if (!(state.queue && queue?.match?.connectAddress)) {
+		return times;
 	}
-	const ready = (Date.now() - state.queue.joinedAt) / 1000 - STAGE_STARTS.ready;
+	const ready = state.queue.joinedAt + STAGE_STARTS.ready * 1000;
 	const arriving = steamIds.filter(
 		(steamId) => steamId !== ME.steamId && !isAway(steamId)
 	);
-	return new Set(
-		arriving.filter((_, index) => ready >= (index + 1) * ARRIVAL_GAP)
-	);
+	for (const [index, steamId] of arriving.entries()) {
+		const at = ready + (index + 1) * ARRIVAL_GAP * 1000;
+		if (at <= Date.now()) {
+			times.set(steamId, new Date(at).toISOString());
+		}
+	}
+	return times;
 }
 
-function queueStatus(
-	pingBlock: string | null = null
-): PartyStatus["queue"] {
+function queueStatus(pingBlock: string | null = null): PartyStatus["queue"] {
 	const { queue } = state;
 	if (!queue) {
 		return null;
@@ -180,7 +191,7 @@ export function partyStatus(): PartyStatus {
 		you: member.steamId === ME.steamId,
 	}));
 	const queue = queueStatus(pingBlockOf(members));
-	const arrived = arrivedIds(
+	const arrivedAt = arrivalTimes(
 		members.map((member) => member.steamId),
 		queue
 	);
@@ -226,7 +237,7 @@ export function partyStatus(): PartyStatus {
 			inviteMode: inviteMode(),
 			members: members.map((member) => ({
 				...member,
-				arrived: arrived.has(member.steamId),
+				arrivedAt: arrivedAt.get(member.steamId) ?? null,
 			})),
 			pending: party.invites.map((invite) => ({
 				...invite,

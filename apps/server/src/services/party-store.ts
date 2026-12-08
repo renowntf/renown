@@ -2,9 +2,11 @@ import { ANY_MISSION } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import { dropArrivals } from "../party-arrivals";
 import { idleLeadSuccessor, withLeader } from "../party-lead";
 import {
 	newPartyCode,
+	PARTIES,
 	PARTY_TTL_MS,
 	partyChanged,
 	pruneParty,
@@ -15,8 +17,6 @@ import {
 import type { Database } from "./database";
 import { type PartyPlayer, rateGate, refused } from "./party-model";
 import type { Queue } from "./queue";
-
-const PARTIES = "renown_parties";
 
 function partyCollection(db: Db) {
 	return db.collection<StoredParty>(PARTIES);
@@ -78,8 +78,10 @@ export function makePartyStore(
 		indexed = true;
 	});
 
+	// The arrivals are left out: only party-arrivals.ts writes them, so a
+	// save of a party read a moment ago never puts an older record back.
 	const save = (party: StoredParty, now: number) => {
-		const { _id, ...fields } = party;
+		const { _id, arrivals: _arrivals, ...fields } = party;
 		return parties((collection) =>
 			collection.updateOne(
 				{ _id },
@@ -101,6 +103,10 @@ export function makePartyStore(
 	/** A notification (notification-producers.ts): it never fails a change. */
 	const tell = (run: (db: Db) => Promise<unknown>) =>
 		database.run(run).pipe(Effect.ignore);
+
+	/** The arrivals of members who left the party go with them. */
+	const dropArrivalsOf = (partyId: string, steamIds: readonly string[]) =>
+		database.run((db) => dropArrivals(db, partyId, steamIds));
 
 	/** Stops the queue of everyone who was in the party a moment ago. */
 	const stopQueueOf = (party: StoredParty) =>
@@ -177,6 +183,10 @@ export function makePartyStore(
 			const party = yield* passIdleLead(pruned, now);
 			if (partyChanged(stored, party)) {
 				yield* stopQueueOf(stored);
+				yield* dropArrivalsOf(
+					party._id,
+					stored.memberIds.filter((id) => !party.memberIds.includes(id))
+				);
 				yield* save(party, now);
 			} else if (stale) {
 				yield* save(party, now);
@@ -221,6 +231,10 @@ export function makePartyStore(
 			yield* stopQueueOf(party);
 			const rest = pruneParty(party, now, undefined, steamId);
 			if (rest) {
+				yield* dropArrivalsOf(
+					party._id,
+					party.memberIds.filter((id) => !rest.memberIds.includes(id))
+				);
 				yield* save(rest, now);
 			} else {
 				yield* remove(party);

@@ -9,6 +9,7 @@ import {
 import { Clock, Effect, type Semaphore } from "effect";
 
 import { readSettingsOf } from "../matchmaking-settings-store";
+import { arrivalTimes, readArrivals } from "../party-arrivals";
 import {
 	type ClearRow,
 	type EntryClears,
@@ -137,18 +138,24 @@ export function makePartyReads(
 	) => Effect.map(clearsFor(steamIds, entries, now), clearedOnly);
 
 	/**
-	 * Who of the party is on the server its queue sent it to: only for the
-	 * party this player queued with, only for its current match. A read that
-	 * fails names nobody: it must not take the party screen down.
+	 * When each member of this party joined the server of its current match
+	 * (party-arrivals.ts), never for a match on another server than the one
+	 * the player's own ticket holds. A read that fails names nobody: it must
+	 * not take the party screen down.
 	 */
-	const arrivedOf = (party: StoredParty, detail: QueueDetail) => {
-		const serverId = detail.queue?.match?.serverId;
-		return serverId && detail.partyId === party._id
-			? queue
-					.arrivals(party._id, serverId, party.memberIds)
-					.pipe(Effect.orElseSucceed((): ReadonlySet<string> => new Set()))
-			: Effect.succeed<ReadonlySet<string>>(new Set());
-	};
+	const arrivedAtOf = (party: StoredParty, detail: QueueDetail) =>
+		database
+			.run((db) => readArrivals(db, party._id))
+			.pipe(
+				Effect.map((arrivals) =>
+					arrivalTimes(
+						arrivals,
+						party.members,
+						detail.queue?.match?.serverId ?? null
+					)
+				),
+				Effect.orElseSucceed((): ReadonlyMap<string, string> => new Map())
+			);
 
 	/** The party, the invites and the queue of a player. */
 	const status = (player: PartyPlayer, ask: StatusAsk = {}) =>
@@ -179,7 +186,7 @@ export function makePartyReads(
 						now,
 						classes,
 						settings,
-						yield* arrivedOf(party, detail)
+						yield* arrivedAtOf(party, detail)
 					)
 				: null;
 			// Who to ask when no region suits every member's own limit.

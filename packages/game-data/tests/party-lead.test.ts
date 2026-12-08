@@ -19,6 +19,7 @@ function member(
 	leader = false
 ): PartyMember {
 	return {
+		arrivedAt: null,
 		away: false,
 		cleared: [],
 		displayName: `Example ${steamId}`,

@@ -72,6 +72,8 @@ describe("Parties", () => {
 		expect(made.data.party?.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
 		expect(made.data.party?.members).toEqual([
 			{
+				// Their game client joined no server of a match yet.
+				arrivedAt: null,
 				away: false,
 				cleared: [],
 				displayName: "Example Merc 1",

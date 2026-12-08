@@ -122,7 +122,10 @@ export const settleOrders = (
 		return changed;
 	});
 
-/** Holds the slots of a plan, and orders the missions they need. */
+/**
+ * Holds the slots of a plan, and orders the missions they need. A party
+ * matched now has a new match: the arrivals of the one before go.
+ */
 export const writeSeats = (
 	runtime: QueueRuntime,
 	now: number,
@@ -133,7 +136,12 @@ export const writeSeats = (
 		const { orders, tickets } = runtime;
 		const holdUntil = new Date(now + MATCH_HOLD_MS);
 		const ordered = new Set<string>();
+		// The players matched now, by party (null: players alone).
+		const matched = new Map<string | null, string[]>();
 		for (const [steamId, seat] of plan.seats) {
+			const partyId =
+				plan.waiting.find((ticket) => ticket._id === steamId)?.partyId ?? null;
+			matched.set(partyId, [...(matched.get(partyId) ?? []), steamId]);
 			yield* tickets((collection) =>
 				collection.updateOne(
 					{ _id: steamId },
@@ -167,11 +175,6 @@ export const writeSeats = (
 			}
 			ordered.add(seat.serverId);
 			const wanted = seat.order;
-			// A player alone gets a key too, so that leaving the queue can call
-			// the order off.
-			const partyId =
-				plan.waiting.find((ticket) => ticket._id === steamId)?.partyId ??
-				soloKey(steamId);
 			yield* orders((collection) =>
 				collection.updateOne(
 					{ _id: seat.serverId },
@@ -181,7 +184,9 @@ export const writeSeats = (
 							entryId,
 							expiresAt: new Date(now + ORDER_TTL_MS),
 							fulfilledAt: null,
-							partyId,
+							// A player alone gets a key too, so that leaving the
+							// queue can call the order off.
+							partyId: partyId ?? soloKey(steamId),
 							playlistId,
 							wanted,
 						},
@@ -190,5 +195,8 @@ export const writeSeats = (
 				)
 			);
 			yield* Effect.logInfo(`Ordered ${entryId} from server ${seat.serverId}`);
+		}
+		for (const [partyId, steamIds] of matched) {
+			yield* runtime.forgetArrivals(partyId, steamIds);
 		}
 	});

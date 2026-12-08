@@ -31,7 +31,7 @@ import {
 	parseQueueConduct,
 } from "@renown/game-data";
 
-import { isRecord, parsedList } from "@/lib/api-read";
+import { isoTime, isRecord, parsedList } from "@/lib/api-read";
 
 import {
 	parseFriendParty,
@@ -100,7 +100,7 @@ function parseMember(value: unknown): PartyMember | null {
 		return null;
 	}
 	return {
-		arrived: value.arrived === true,
+		arrivedAt: isoTime(value.arrivedAt),
 		away: value.away === true,
 		cleared: strings(value.cleared),
 		displayName: text(value.displayName) || "Mercenary",

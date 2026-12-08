@@ -12,6 +12,24 @@ export function filledText(value: unknown): string | null {
 	return typeof value === "string" && value.trim() ? value : null;
 }
 
+/** ISO 8601 date and time in UTC, as `Date.prototype.toISOString` writes it. */
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+
+/**
+ * A real ISO 8601 UTC time as sent, or null. A date that does not exist
+ * (30 February) is no time, even where `Date.parse` rolls it over.
+ */
+export function isoTime(value: unknown): string | null {
+	if (typeof value !== "string" || !ISO_UTC.test(value)) {
+		return null;
+	}
+	const time = Date.parse(value);
+	return Number.isFinite(time) &&
+		new Date(time).toISOString().slice(0, 19) === value.slice(0, 19)
+		? value
+		: null;
+}
+
 /** Every item `parse` accepts; anything not an array is an empty list. */
 export function parsedList<T>(
 	value: unknown,
