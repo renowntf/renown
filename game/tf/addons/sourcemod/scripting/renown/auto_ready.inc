@@ -24,9 +24,12 @@
 //
 // In a queue run the server readies each merc once per break: once the game
 // shows them ready, by the server or by F4, it leaves them alone until the
-// next wave or round restart. A merc who un-readies with F4 to shop stays
-// un-ready until they press F4 again. The server sends its ready only while
-// nobody is waited for, so inbound.inc's ready hold lets it through.
+// next wave or round restart. A merc whose un-ready TF2 takes stays un-ready
+// until they press F4 again. Once everyone on RED is ready TF2 runs its
+// 10-second start timer and takes no un-ready in it (the self-test shows
+// this), so F4 cannot hold a wave the server's ready started, and the chat
+// line does not say it can. The server sends its ready only while nobody is
+// waited for, so inbound.inc's ready hold lets it through.
 
 ConVar g_CvarQueueAutoReady;
 // The game showed this merc ready in this break.
@@ -225,7 +228,7 @@ void TryRenownQueueReady(int client)
     if (IsRenownMercReady(client))
     {
         g_AutoReadyTaken[client] = true;
-        RenownChat(client, "Everyone the queue sent is in, so you are ready. F4 holds the wave.");
+        RenownChat(client, "Everyone the queue sent is in, so you are ready.");
         RenownTrace("queue_ready", "client=%d", client);
     }
 }
