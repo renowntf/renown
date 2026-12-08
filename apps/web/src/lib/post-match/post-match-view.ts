@@ -96,7 +96,12 @@ export function pollDelay(
 	if (view === "countdown" || view === "rematch") {
 		return LIVE_POLL_MS;
 	}
-	const active = Boolean(state?.run) || state?.queued === true;
+	// With auto-queue on, the next run's 10 s countdown must show while it
+	// runs, so the site asks as often as in a run's window.
+	const active =
+		Boolean(state?.run) ||
+		state?.queued === true ||
+		state?.autoQueue === true;
 	if (hidden) {
 		return active ? WINDOW_POLL_MS * 2 : HIDDEN_POLL_MS;
 	}

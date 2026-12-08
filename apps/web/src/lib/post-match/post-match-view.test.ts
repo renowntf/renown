@@ -121,6 +121,12 @@ describe("the post-match view", () => {
 		expect(pollDelay(null, false)).toBe(IDLE_POLL_MS);
 	});
 
+	test("asks as often as after a run while auto-queue is on", () => {
+		const on = { ...EMPTY_POST_MATCH, autoQueue: true };
+		expect(pollDelay(on, false)).toBe(WINDOW_POLL_MS);
+		expect(pollDelay(on, true)).toBe(WINDOW_POLL_MS * 2);
+	});
+
 	test("the card shows while it matters and stays closed for its run", () => {
 		expect(cardShows("countdown", AFTER_RUN, "run-1")).toBe(true);
 		expect(cardShows("again", AFTER_RUN, null)).toBe(true);
