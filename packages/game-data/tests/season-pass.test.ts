@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	BATTLE_PASS_LEVELS,
 	BATTLE_PASS_MILESTONE_EVERY,
 	BATTLE_PASS_THEME_IDS,
 	type BattlePassDefinition,
@@ -15,14 +14,17 @@ import {
 	battlePassXpForLevel,
 	casualXpRequiredForLevel,
 	DEFAULT_ADMIN_CONFIG,
-	DEFAULT_BATTLE_PASS_SETTINGS,
 	DEFAULT_SEASON,
 	isBattlePassOver,
+	MAX_PASS_LEVELS,
 	PREMIUM_REWARD_KINDS,
 	passForSeason,
 	passHeadline,
+	passLevelsOf,
 	passRewardsAt,
 	passRewardsUpTo,
+	premiumColumnOf,
+	resolveSeason,
 	SANTA_HAT,
 	SEASON_PASS_REWARDS,
 	SHOP_ITEMS,
@@ -129,13 +131,13 @@ describe("season battle pass content", () => {
 	for (const pass of PASSES) {
 		describe(pass.theme, () => {
 			test("has the season's levels and a free reward on every one", () => {
-				expect(pass.levels).toBe(BATTLE_PASS_LEVELS);
-				for (let level = 1; level <= BATTLE_PASS_LEVELS; level++) {
+				expect(pass.levels).toBe(DEFAULT_SEASON.passLevels);
+				for (let level = 1; level <= pass.levels; level++) {
 					expect(passRewardsAt(pass, level, "free").length).toBeGreaterThan(0);
 				}
 				expect(
 					pass.rewards.every(
-						(reward) => reward.level >= 1 && reward.level <= BATTLE_PASS_LEVELS
+						(reward) => reward.level >= 1 && reward.level <= pass.levels
 					)
 				).toBe(true);
 			});
@@ -181,14 +183,14 @@ describe("season battle pass content", () => {
 				}
 				for (
 					let level = BATTLE_PASS_MILESTONE_EVERY;
-					level <= BATTLE_PASS_LEVELS;
+					level <= pass.levels;
 					level += BATTLE_PASS_MILESTONE_EVERY
 				) {
 					const free = passRewardsAt(pass, level, "free");
 					// A cosmetic up to 40 and on the last level, and a Refined Metal
 					// on every milestone.
 					expect(free.some((reward) => reward.cosmeticId !== null)).toBe(
-						level <= 40 || level === BATTLE_PASS_LEVELS
+						level <= 40 || level === pass.levels
 					);
 					expect(
 						free.some(
@@ -200,8 +202,7 @@ describe("season battle pass content", () => {
 				expect(headline.length).toBeGreaterThanOrEqual(3);
 				expect(
 					headline.every(
-						(reward) =>
-							reward.level === BATTLE_PASS_LEVELS && reward.track === "free"
+						(reward) => reward.level === pass.levels && reward.track === "free"
 					)
 				).toBe(true);
 				expect(headline.some((reward) => reward.kind === "profileEffect")).toBe(
@@ -300,8 +301,23 @@ describe("season battle pass content", () => {
 		);
 	});
 
-	test("the premium column is a preview until Renown Plus is approved", () => {
-		expect(DEFAULT_BATTLE_PASS_SETTINGS.premiumColumn).toBe("preview");
+	test("the premium column is hidden until the season config turns it on", () => {
+		// Renown Plus is not on sale, so a season that does not say hides it.
+		expect(DEFAULT_SEASON.premiumColumn).toBeUndefined();
+		expect(premiumColumnOf(DEFAULT_SEASON)).toBe("hidden");
+		expect(premiumColumnOf({ premiumColumn: "preview" })).toBe("preview");
+		expect(premiumColumnOf({ premiumColumn: "on" })).toBe("on");
+		expect(premiumColumnOf({ premiumColumn: "sold" })).toBe("hidden");
+	});
+
+	test("the switch carries over to the automated season in force", () => {
+		const saved = {
+			...DEFAULT_SEASON,
+			premiumColumn: "preview" as const,
+		};
+		const later = resolveSeason(saved, new Date("2027-03-10T12:00:00Z"));
+		expect(later.id).not.toBe(saved.id);
+		expect(premiumColumnOf(later)).toBe("preview");
 	});
 });
 
@@ -311,30 +327,41 @@ describe("season battle pass pace and dates", () => {
 			expect(battlePassXpForLevel(level)).toBe(casualXpRequiredForLevel(level));
 		}
 		expect(battlePassXpForLevel(50)).toBe(48_750);
-		expect(battlePassXpForLevel(BATTLE_PASS_LEVELS)).toBe(111_250);
+		expect(battlePassXpForLevel(MAX_PASS_LEVELS)).toBe(111_250);
 	});
 
-	test("progress at level 17 and at the cap", () => {
+	test("progress at level 17 and at the cap of the season's pass", () => {
+		const levels = passLevelsOf(DEFAULT_SEASON);
 		const xp = battlePassXpForLevel(17) + 430;
-		expect(battlePassProgress(xp)).toEqual({
+		expect(battlePassProgress(xp, levels)).toEqual({
 			level: 17,
 			xpForLevel: 750,
 			xpIntoLevel: 430,
 			xpToNext: 320,
 		});
-		expect(battlePassProgress(0).level).toBe(1);
-		expect(battlePassProgress(1_000_000)).toEqual({
-			level: BATTLE_PASS_LEVELS,
+		expect(battlePassProgress(0, levels).level).toBe(1);
+		expect(battlePassProgress(1_000_000, levels)).toEqual({
+			level: levels,
 			xpForLevel: 0,
 			xpIntoLevel: 0,
 			xpToNext: 0,
 		});
 	});
 
+	test("a pass of 60 levels stops at 60", () => {
+		expect(battlePassProgress(1_000_000, 60)).toEqual({
+			level: 60,
+			xpForLevel: 0,
+			xpIntoLevel: 0,
+			xpToNext: 0,
+		});
+		expect(battlePassProgress(battlePassXpForLevel(59), 60).level).toBe(59);
+	});
+
 	test("level 50 is reachable in a month of casual play", () => {
 		// About 17 missions a month at roughly 2,000 XP each at 1x, with the
 		// weekly 2x bank on about half of them (see season-pass.ts).
-		const monthXp = 17 * 2_000 + 8 * 2_000;
+		const monthXp = 17 * 2000 + 8 * 2000;
 		expect(monthXp).toBeGreaterThanOrEqual(battlePassXpForLevel(50));
 	});
 
@@ -357,9 +384,24 @@ describe("season battle pass pace and dates", () => {
 });
 
 describe("R-23: the pass is as long as the season config says", () => {
-	test("Season 1 has 100 levels, the same as Today's season level", () => {
-		expect(BATTLE_PASS_LEVELS).toBe(DEFAULT_SEASON.passLevels);
-		expect(passForSeason(DEFAULT_SEASON).levels).toBe(100);
+	test("the pass length is the season config's, at most the cap", () => {
+		expect(passForSeason(DEFAULT_SEASON).levels).toBe(
+			DEFAULT_SEASON.passLevels
+		);
+		expect(passLevelsOf({ passLevels: 60 })).toBe(60);
+		expect(passLevelsOf({ passLevels: MAX_PASS_LEVELS + 50 })).toBe(
+			MAX_PASS_LEVELS
+		);
+		expect(passLevelsOf({})).toBe(DEFAULT_SEASON.passLevels);
+	});
+
+	test("a later season of the automated chain keeps the pass length", () => {
+		const later = battlePassSeasonAt(
+			{ ...DEFAULT_SEASON, endDate: null, passLevels: 60 },
+			new Date("2027-03-10T12:00:00Z")
+		);
+		expect(later.id).not.toBe(DEFAULT_SEASON.id);
+		expect(passForSeason(later).levels).toBe(60);
 	});
 
 	test("a season with fewer levels has a shorter pass, headline on its last", () => {

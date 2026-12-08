@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
-	BATTLE_PASS_LEVELS,
 	battlePassProgress,
 	battlePassXpForLevel,
 	isBattlePassThemeId,
 	isPremiumColumnMode,
+	MAX_PASS_LEVELS,
 } from "@renown/game-data";
 
 import {
@@ -58,9 +58,9 @@ function parseSeasonPassState(value: unknown) {
 				),
 			]
 		: [];
-	const safeLevel = Math.min(BATTLE_PASS_LEVELS, Math.max(1, level));
+	const safeLevel = Math.min(MAX_PASS_LEVELS, Math.max(1, level));
 	const step =
-		safeLevel >= BATTLE_PASS_LEVELS
+		safeLevel >= MAX_PASS_LEVELS
 			? 0
 			: battlePassXpForLevel(safeLevel + 1) - battlePassXpForLevel(safeLevel);
 	return {
@@ -74,7 +74,7 @@ function parseSeasonPassState(value: unknown) {
 		theme: isBattlePassThemeId(record.theme) ? record.theme : null,
 		xp: whole(record.xp) ?? battlePassXpForLevel(safeLevel),
 		xpToNext:
-			safeLevel >= BATTLE_PASS_LEVELS
+			safeLevel >= MAX_PASS_LEVELS
 				? 0
 				: Math.min(whole(record.xpToNext) ?? 0, step),
 	};
@@ -130,11 +130,12 @@ describe("Level and season", () => {
 			xp: 12_430,
 			xpToNext: 320,
 		});
-		expect(battlePassProgress(12_430).level).toBe(17);
-		// Past level 50 the pass stops at 50.
+		const { levels } = sitePass(clock);
+		expect(battlePassProgress(12_430, levels).level).toBe(17);
+		// Past its last level the pass stops there.
 		await sync(200_000, 3);
 		expect(await pass()).toMatchObject({
-			level: BATTLE_PASS_LEVELS,
+			level: levels,
 			xpToNext: 0,
 		});
 	});

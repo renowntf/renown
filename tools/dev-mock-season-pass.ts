@@ -3,7 +3,11 @@
 // previews. Nothing of it may reach the app.
 //
 //   MOCK_PASS=open     (default) level 17 of the current season, levels 1 to
-//                      14 claimed, so 15 to 17 wait to be claimed; no Plus
+//                      14 claimed, so 15 to 17 wait to be claimed; the
+//                      premium column as the season config has it (hidden
+//                      unless Admin turns it on)
+//   MOCK_PASS=preview  the same with the premium column greyed, as the
+//                      season config's premiumColumn "preview" shows it
 //   MOCK_PASS=plus     the same with Renown Plus and the premium column on
 //   MOCK_PASS=closed   answer 404, as an API from before the pass does
 //   MOCK_PASS_DATE=2026-12-05   show the pass of the season on that day, for
@@ -16,7 +20,9 @@ import {
 	battlePassSeasonAt,
 	battlePassXpForLevel,
 	getPortalSnapshot,
+	type PremiumColumnMode,
 	passForSeason,
+	premiumColumnOf,
 } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
 
@@ -26,10 +32,25 @@ const mode = process.env.MOCK_PASS ?? "open";
 const EXAMPLE_LEVEL = 17;
 const EXAMPLE_XP_INTO_LEVEL = 430;
 
-function currentPass() {
+function mockNow(): Date {
 	const day = process.env.MOCK_PASS_DATE;
-	const now = day ? new Date(`${day}T12:00:00Z`) : new Date();
+	return day ? new Date(`${day}T12:00:00Z`) : new Date();
+}
+
+function currentPass() {
+	const now = mockNow();
 	return passForSeason(battlePassSeasonAt(getPortalSnapshot(now).season, now));
+}
+
+/** The premium column the mock answers: MOCK_PASS's, else the season's. */
+function mockPremiumColumn(): PremiumColumnMode {
+	if (mode === "plus") {
+		return "on";
+	}
+	if (mode === "preview") {
+		return "preview";
+	}
+	return premiumColumnOf(getPortalSnapshot(mockNow()).season);
 }
 
 let claimedSeason: string | null = null;
@@ -56,7 +77,7 @@ function state() {
 		claimed: [...claimed],
 		level: EXAMPLE_LEVEL,
 		premium: mode === "plus",
-		premiumColumn: mode === "plus" ? "on" : "preview",
+		premiumColumn: mockPremiumColumn(),
 		seasonId: pass.seasonId,
 		theme: pass.theme,
 		xp,

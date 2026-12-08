@@ -50,7 +50,7 @@ Renown keeps separate scopes:
 
 - **Expedition wave records:** highest wave reached on a map, with the run time and players.
 - **Mission records:** fastest completed eight-wave route, plus the map, players, and clear time.
-- **Season:** current 100-level pass level for Season 0.
+- **Season:** current season pass level (the pass is as long as the season config's `passLevels`).
 - **Career:** permanent career level.
 
 Run records are written to the server's SQLite `leaderboard_runs` table and mirrored to MongoDB through the signed sync pipeline. The website shows an empty state until real server records populate a board.

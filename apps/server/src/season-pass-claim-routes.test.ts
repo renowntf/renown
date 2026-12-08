@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
 	battlePassXpForLevel,
+	DEFAULT_ADMIN_CONFIG,
 	DUTY_MAX_REROLLS,
 	SANTA_HAT,
 } from "@renown/game-data";
 import { Effect } from "effect";
-
 import {
 	claim,
 	clock,
@@ -22,6 +22,7 @@ import {
 	useSeasonPassRoutes,
 	wallet,
 } from "./season-pass-routes-harness";
+import { MONTHLY_FROM_AUGUST } from "./test-helpers/seasons";
 
 // Claiming season pass rewards, Vintage quality after the season, the pass
 // news a sync carries into the game, and the index that keeps a claim single.
@@ -104,6 +105,51 @@ describe("Claiming", () => {
 		expect(premium).toBeDefined();
 		expect((await claim(premium?.id)).status).toBe(403);
 		expect((await pass()).premiumColumn).toBe("hidden");
+	});
+});
+
+const ANY_PLUS = /plus/i;
+
+describe("The premium column switch (Renown Plus)", () => {
+	/** Admin saves the season with its premiumColumn switch. */
+	async function saveSeason(premiumColumn?: "on" | "preview") {
+		database.clear("renown_game_config");
+		await database.collection("renown_game_config").insertOne({
+			...DEFAULT_ADMIN_CONFIG,
+			_id: "current",
+			season: { ...MONTHLY_FROM_AUGUST, premiumColumn },
+		});
+	}
+
+	test("off by default: the answer says hidden and says no more of Plus", async () => {
+		await sync(48_750, 3);
+		setSession({ user: merc });
+		const answer = await pass();
+		expect(answer.premiumColumn).toBe("hidden");
+		expect(answer.premium).toBe(false);
+		expect(JSON.stringify(answer)).not.toMatch(ANY_PLUS);
+		const premium = sitePass(clock).rewards.filter(
+			(reward) => reward.track === "premium"
+		);
+		expect(premium.length).toBeGreaterThan(0);
+		const answers = await Promise.all(
+			premium.slice(0, 3).map((reward) => claim(reward.id))
+		);
+		expect(answers.map((refusal) => refusal.status)).toEqual([403, 403, 403]);
+		expect(database.documents("renown_season_pass_claims")).toHaveLength(0);
+	});
+
+	test("on: the answer carries the season's setting, claims stay refused", async () => {
+		await saveSeason("preview");
+		await sync(48_750, 3);
+		setSession({ user: merc });
+		expect((await pass()).premiumColumn).toBe("preview");
+		const premium = sitePass(clock).rewards.find(
+			(reward) => reward.track === "premium"
+		);
+		const refused = await claim(premium?.id);
+		expect(refused.status).toBe(403);
+		expect(database.documents("renown_season_pass_claims")).toHaveLength(0);
 	});
 });
 

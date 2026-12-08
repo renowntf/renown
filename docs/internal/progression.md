@@ -62,13 +62,13 @@ A new coin is announced in game chat with its XP, and `!achievements` explains t
 
 ## Season pass
 
-Every season has a battle pass: fifty levels, a free reward on every level, a milestone every ten levels and a headline reward at level 50. The content and the rules are in `packages/game-data/src/season-pass.ts`, the same file as the site's (keep the two copies byte-identical, with `smissmas.ts` which it reads).
+Every season has a battle pass: as many levels as the season config's `passLevels` (Admin sets it), a free reward on every level, a milestone every ten levels and a headline reward on the last level. The content and the rules are in `packages/game-data/src/season-pass.ts`, the same file as the site's (keep the two copies byte-identical, with `smissmas.ts` which it reads).
 
-- **Level.** The pass level is the merc's season XP on the TF2 Casual curve, capped at 50 (level 50 is 48,750 XP): the highest season XP any game server reports for the season in force. There is no pass currency. Season XP from another season does not count.
+- **Level.** The pass level is the merc's season XP on the TF2 Casual curve, capped at the pass's last level (level 50 is 48,750 XP): the highest season XP any game server reports for the season in force. There is no pass currency. Season XP from another season does not count.
 - **Season and theme.** The season is the one in force (`resolveSeason`; in automated mode a new one every calendar month), and its pass is `passForSeason` of it. The theme follows the season's name, then its month: Scream Fortress in October, Smissmas in December, Summer from June to August, the Foundry otherwise. So the pass changes by itself when the month turns, and every season has its own reward ids (`season-4-free-10-smissmas-hat-santa-2026`): claims never carry over.
-- **Each pass, free column.** Scrap Metal on levels x1, x4, x7 and x8, Reclaimed Metal on 5, 25 and 45, a Refined Metal on every tenth level (84 Scrap in all, 9 Refined and 1 Reclaimed), a Contract Reroll on 15 and 35, five Collector's stamps, five titles, five emotes, two killstreak sheens, a noisemaker, a nameplate, a pose, and on 10 to 40 a banner, a TF2 hat, a frame and a TF2 paint. Level 50 holds the headline items:
+- **Each pass, free column.** Scrap Metal on levels x1, x4, x7 and x8, Reclaimed Metal on 5, 25 and 45, a Refined Metal on every tenth level (84 Scrap in all, 9 Refined and 1 Reclaimed), a Contract Reroll on 15 and 35, five Collector's stamps, five titles, five emotes, two killstreak sheens, a noisemaker, a nameplate, a pose, and on 10 to 40 a banner, a TF2 hat, a frame and a TF2 paint. The levels after 50 pay metal and Contract Rerolls, and the last level holds the headline items:
 
-| Pass | Hat | Headline (level 50) |
+| Pass | Hat | Headline (last level) |
 | --- | --- | --- |
 | The Foundry | Mann Co. Cap (20) | Assembly Line profile effect, Gear Train frame, "Foreman of the Foundry" title |
 | Scream Fortress | Ghastly Gibus (20) | Scream Fortress Fog profile effect, Jack-o'-Lantern frame, Ectoplasm name paint |
@@ -78,7 +78,7 @@ Every season has a battle pass: fifty levels, a free reward on every level, a mi
 - **Claiming.** Each reward up to the merc's level can be claimed once, on the site. `renown_season_pass_claims` keeps one document per merc and reward, keyed `steamId:rewardId`, with a unique index on `steamId` and `rewardId`; a second claim answers the same state and pays nothing.
 - **Payouts**, each keyed `season-pass:<rewardId>` so a retry never pays twice: metal goes to the metal ledger (`creditMetal`); a Contract Reroll goes to the daily duty pocket (at most 3 held); every item goes to `renown_reward_grants` (`source: "season-pass"`, with its season), and items with a Locker slot (hats, titles, paints, banners, frames, nameplates, noisemakers, poses, profile effects) are added to the merc's wallet. The pass has no XP rewards.
 - **Vintage.** Season items are stamped with their season (the Smissmas pass is Genuine, Scream Fortress Haunted). Once the season is over they show as Vintage. Metal and rerolls do not age.
-- **Free column only.** The premium column is hidden (`premiumColumn: "hidden"`), a premium reward is refused (403), and nothing is for sale.
+- **Free column only.** The premium column (Renown Plus) is the season config's `premiumColumn` switch, hidden unless Admin sets it; a premium reward is refused (403) either way, and nothing is for sale.
 - **API.** `GET /api/renown/season-pass` answers `{ seasonId, theme, level, xp, xpToNext, claimed, premium, premiumColumn, items }` for the signed-in merc (`items` - every pass item claimed, any season, with its quality now). `POST /api/renown/season-pass/claim` with `{ rewardId }` (Renown's own site only) answers the same state: 400 no such reward this season, 403 premium, 409 level too low or no Steam linked. Signed out: 401. An account without Steam sees level 1.
 - **In game.** When a sync raises the merc's pass level, the sync answer's `seasonPass` carries `{ level, waiting }` (rewards not claimed yet), once per level (`renown_season_pass_levels`). The plugin (`renown/season_pass.inc`) says in chat that a reward is waiting on renown.tf.
 

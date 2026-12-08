@@ -4,7 +4,7 @@ import { SEASON_TOKENS } from "./season-now";
 
 /*
  * Fills the season tokens of a page's text from the season config
- * (lib/season-now.ts): `%season%`, `%season-dates%` and `%pass-levels%`. It
+ * (lib/season-now.ts): `%season%` and `%season-dates%`. It
  * runs before Fumadocs builds the search index and the Markdown copies, so
  * search, "Copy Markdown" and llms.txt read the same words as the page.
  * Tokens belong in plain text only, not in headings (their anchors are made

@@ -19,6 +19,8 @@ const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---/;
 const HEADING = /^#{1,6}\s/;
 const CODE_FENCE = /^```/;
 const INLINE_CODE = /`[^`]*`/g;
+/** A pass length in numbers: "the pass ... 100 levels". */
+const PASS_LENGTH = /\bpass\b[^.]*\b\d+ levels\b/i;
 
 describe("the season in the manual", () => {
 	test("is the season config's own season", () => {
@@ -27,17 +29,14 @@ describe("the season in the manual", () => {
 			endDate: DEFAULT_SEASON.endDate,
 			label: DEFAULT_SEASON.label,
 			number: DEFAULT_SEASON.number,
-			passLevels: DEFAULT_SEASON.passLevels,
 			startDate: DEFAULT_SEASON.startDate,
 		});
 	});
 
 	test("fills the page tokens", () => {
 		expect(longDate("2026-12-01")).toBe("1 December 2026");
-		expect(
-			fillSeasonTokens("%season%, %season-dates%, %pass-levels% levels")
-		).toBe(
-			"Season 1 · Smissmas, 1 December 2026 to 15 January 2027, 100 levels"
+		expect(fillSeasonTokens("%season%, %season-dates%")).toBe(
+			"Season 1 · Smissmas, 1 December 2026 to 15 January 2027"
 		);
 		expect(fillSeasonTokens("50%-off %unknown%")).toBe("50%-off %unknown%");
 	});
@@ -46,9 +45,11 @@ describe("the season in the manual", () => {
 		const out = String(
 			remark()
 				.use(remarkSeason)
-				.processSync("The pass of %season% has %pass-levels% levels.")
+				.processSync("The pass of %season% has a free reward on every level.")
 		);
-		expect(out.trim()).toBe("The pass of Season 1 · Smissmas has 100 levels.");
+		expect(out.trim()).toBe(
+			"The pass of Season 1 · Smissmas has a free reward on every level."
+		);
 	});
 });
 
@@ -89,10 +90,19 @@ describe("season tokens in the pages", () => {
 		expect(misplaced).toEqual([]);
 	});
 
-	test("are used where the season and the pass length are named", () => {
+	test("are used where the season is named", () => {
 		expect(readDoc("seasons.mdx")).toContain("%season%, from %season-dates%");
 		expect(readDoc("season-pass.mdx")).toContain(
-			"The pass of %season% has %pass-levels% levels"
+			"The pass of %season% has a free reward on every level"
 		);
+	});
+
+	// Admin sets the pass length on the live season and the manual is built
+	// ahead of time, so no token or page gives it a number (S-13).
+	test("give the pass no length", () => {
+		expect(Object.keys(SEASON_TOKENS)).toEqual(["%season-dates%", "%season%"]);
+		for (const file of ["progression.mdx", "season-pass.mdx", "seasons.mdx"]) {
+			expect(readDoc(file)).not.toMatch(PASS_LENGTH);
+		}
 	});
 });

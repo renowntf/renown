@@ -1,7 +1,6 @@
 // Season pass dates: which season's pass is on, the theme it wears, when it
 // ends, and the Vintage quality its items take once it is over.
 
-import type { SeasonalThemeSetting } from "./seasonal-themes";
 import { DAY_MS, isoDay } from "./lib/calendar";
 import { addMonthsUtc, parseIsoDay } from "./lib/utc-days";
 import {
@@ -12,6 +11,7 @@ import {
 	type BattlePassSeason,
 	type BattlePassThemeId,
 } from "./season-pass";
+import type { SeasonalThemeSetting } from "./seasonal-themes";
 
 /**
  * The pass a season wears, in the order `resolveSeasonalTheme` uses: the
@@ -115,6 +115,10 @@ export function battlePassSeasonAt(
 	return {
 		id: `season-${number}`,
 		number,
+		// A later season of the chain keeps the saved season's pass length.
+		...(season.passLevels === undefined
+			? {}
+			: { passLevels: season.passLevels }),
 		startDate: isoDay(addMonthsUtc(anchor, index)),
 		theme: season.theme,
 	};
