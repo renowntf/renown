@@ -10,6 +10,15 @@ import type { TfBirthday as TfBirthdayType } from "./birthday-view-years";
 /** "Team Fortress turns 31", which players read as TF2's age. */
 const BARE_AGE = /Team Fortress turns \d/;
 /** "Happy 31st birthday", the same misreading during the party. */
+/** A zero or negative age in a line. */
+const NO_AGE = /(^|\s)(-\d+|0) (year|on)/;
+/** Dates a dead clock battery or a wrong PC clock can give. */
+const BROKEN_CLOCKS = [
+	"1970-01-01T00:00:00Z",
+	"2001-01-01T00:00:00Z",
+	"2007-08-24T00:00:00Z",
+	"2008-08-24T00:00:00Z",
+];
 const NUMBERED_BIRTHDAY = /Happy \d+(st|nd|rd|th) birthday/;
 
 let TfBirthday: typeof TfBirthdayType;
@@ -56,6 +65,25 @@ describe("Team Fortress's birthday banner", () => {
 		expect(text).toContain("2028 on every server");
 		expect(text).toContain(
 			"32 years since the first Team Fortress, 24 August 1996. Team Fortress 2 turns 21 on 10 October."
+		);
+	});
+});
+
+describe("a wrong clock", () => {
+	test("the banner and the wire render with no zero or negative age", () => {
+		for (const iso of BROKEN_CLOCKS) {
+			const text = bannerText(iso);
+			expect(text).toContain("24 August 1996");
+			expect(text).not.toMatch(NO_AGE);
+			const on = wire.tfBirthdayOn(Date.parse(iso), false);
+			expect(on.line).not.toBeNull();
+			expect(on.line ?? "").not.toMatch(NO_AGE);
+		}
+		expect(bannerText("2007-08-24T00:00:00Z")).toContain(
+			"Happy birthday, Team Fortress! 11 years since the first Team Fortress, 24 August 1996. A three-day"
+		);
+		expect(bannerText("1970-01-01T00:00:00Z")).toContain(
+			"The first Team Fortress came out on 24 August 1996."
 		);
 	});
 });

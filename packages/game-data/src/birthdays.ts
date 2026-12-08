@@ -380,19 +380,22 @@ export function tfBirthdayParty(now: Date = new Date()): {
 	/** The year of this party, or the next one. */
 	year: number;
 } {
-	const year = now.getUTCFullYear();
+	// A broken clock (an invalid Date) counts as 1970, never a throw: this
+	// renders on every page from the player's own clock.
+	const time = Number.isFinite(now.getTime()) ? now.getTime() : 0;
+	const year = new Date(time).getUTCFullYear();
 	const span = (y: number) => {
 		const day = birthdayIn(TF_BIRTHDAY, y).getTime();
 		return { end: day + 2 * DAY_MS, start: day - DAY_MS };
 	};
 	let partyYear = year;
-	if (now.getTime() >= span(year).end) {
+	if (time >= span(year).end) {
 		partyYear = year + 1;
 	}
 	const { end, start } = span(partyYear);
 	const last = new Date(end - DAY_MS);
 	return {
-		active: now.getTime() >= start && now.getTime() < end,
+		active: time >= start && time < end,
 		ages: tfBirthdayAges(partyYear),
 		endsAt: new Date(end).toISOString(),
 		lastDay: `${last.getUTCDate()} ${MONTH_NAMES[last.getUTCMonth()]}`,

@@ -30,20 +30,21 @@ export const TF2_RELEASE: TfRelease = {
 	year: 2007,
 };
 
-/** Both games' ages at one year's party on 24 August. */
+/** Both games' ages at one year's party on 24 August. A game that is not
+ *  at least one year old on its date that year has no age (null). */
 export interface TfBirthdayAges {
 	firstTf: {
 		/** Years since the first Team Fortress, on the party's day. */
-		age: number;
+		age: number | null;
 		/** "24 August 1996". */
 		date: string;
 	};
 	/** "31 years since the first Team Fortress, 24 August 1996. Team
-	 *  Fortress 2 turns 20 on 10 October." */
+	 *  Fortress 2 turns 20 on 10 October." Only what is true that year. */
 	line: string;
 	tf2: {
 		/** The age Team Fortress 2 reaches in the party's calendar year. */
-		age: number;
+		age: number | null;
 		/** "10 October". */
 		birthday: string;
 		/** "10 October 2007". */
@@ -62,22 +63,38 @@ const fullDate = (release: TfRelease) => `${dayMonth(release)} ${release.year}`;
 /** Month and day as one comparable number: 24 August is 824. */
 const dayOfYear = (release: TfRelease) => release.month * 100 + release.day;
 
+/** Whole years since a release in `year`, or null below one (or for a year
+ *  that is not a number, as from a broken clock). */
+function ageIn(release: TfRelease, year: number): number | null {
+	const age = Math.trunc(year) - release.year;
+	return Number.isFinite(age) && age >= 1 ? age : null;
+}
+
 /** Both ages at the party in `partyYear`, and the line that states them.
- *  Team Fortress 2 must be at least one year old that year. */
+ *  Never throws: it renders on every page from the player's own clock. */
 export function tfBirthdayAges(partyYear: number): TfBirthdayAges {
-	if (!Number.isInteger(partyYear) || partyYear <= TF2_RELEASE.year) {
-		throw new RangeError(`No Team Fortress party year ${partyYear}`);
-	}
-	const firstAge = partyYear - FIRST_TF_RELEASE.year;
-	const tf2Age = partyYear - TF2_RELEASE.year;
 	const reached = dayOfYear(FIRST_TF_RELEASE) >= dayOfYear(TF2_RELEASE);
-	const firstTf = { age: firstAge, date: fullDate(FIRST_TF_RELEASE) };
+	const firstTf = {
+		age: ageIn(FIRST_TF_RELEASE, partyYear),
+		date: fullDate(FIRST_TF_RELEASE),
+	};
 	const tf2 = {
-		age: tf2Age,
+		age: ageIn(TF2_RELEASE, partyYear),
 		birthday: dayMonth(TF2_RELEASE),
 		date: fullDate(TF2_RELEASE),
 		reached,
 	};
-	const line = `${firstAge} years since ${FIRST_TF_RELEASE.name}, ${firstTf.date}. ${TF2_RELEASE.name} ${reached ? "turned" : "turns"} ${tf2Age} on ${tf2.birthday}.`;
-	return { firstTf, line, tf2, year: partyYear };
+	const parts: string[] = [];
+	if (firstTf.age === null) {
+		parts.push(`The first Team Fortress came out on ${firstTf.date}.`);
+	} else {
+		const years = firstTf.age === 1 ? "1 year" : `${firstTf.age} years`;
+		parts.push(`${years} since ${FIRST_TF_RELEASE.name}, ${firstTf.date}.`);
+	}
+	if (tf2.age !== null) {
+		parts.push(
+			`${TF2_RELEASE.name} ${reached ? "turned" : "turns"} ${tf2.age} on ${tf2.birthday}.`
+		);
+	}
+	return { firstTf, line: parts.join(" "), tf2, year: partyYear };
 }
