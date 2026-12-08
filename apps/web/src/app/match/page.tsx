@@ -96,7 +96,11 @@ export default function MatchPage() {
 	return (
 		<SoloFrame kicker="Run report" testId="match-motd">
 			{payload?.debrief ? (
-				<RunDebriefView debrief={payload.debrief} run={payload.run} />
+				<RunDebriefView
+					debrief={payload.debrief}
+					run={payload.run}
+					runId={shownRunId}
+				/>
 			) : payload ? (
 				<>
 					{/* The squad in their class models, over the plain report. */}

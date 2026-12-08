@@ -1,0 +1,430 @@
+/* After a run, part two (post-match.css has the plate): the lobby's
+ * members with their ready marks, the plate folding as the page scrolls,
+ * the page around it, and the phone's bar under the squad. */
+
+/* ---------- The lobby: who is in, who is ready ---------- */
+
+.pmq-members {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pmq-member {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto auto;
+	grid-template-columns: 36px minmax(0, 1fr) 26px;
+	column-gap: 10px;
+	align-items: center;
+	padding: 5px 8px 5px 5px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
+	transition: background 200ms;
+}
+
+.pmq-member[data-ready="true"] {
+	background: rgba(127, 166, 69, 0.26);
+}
+
+.pmq-member[data-you="true"] {
+	box-shadow: inset 4px 0 0 var(--rn-gold);
+}
+
+.pmq-member[data-left="true"] {
+	background: rgba(42, 39, 37, 0.04);
+	opacity: 0.55;
+}
+
+.pmq-member__face {
+	display: grid;
+	grid-row: 1 / -1;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	overflow: hidden;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: var(--rn-ink);
+	border-radius: 7px;
+}
+
+.pmq-member__face img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.pmq-member[data-left="true"] .pmq-member__face {
+	filter: grayscale(1);
+}
+
+.pmq-member__name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1.05;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.pmq-member__name small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.pmq-member__line {
+	grid-column: 2;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	white-space: nowrap;
+}
+
+.pmq-member[data-ready="true"] .pmq-member__line {
+	color: var(--rn-green-dark);
+}
+
+/* The green check of the lobby (lineup-tags.tsx's sq-ready). */
+.pmq-member__mark {
+	display: grid;
+	grid-row: 1 / -1;
+	grid-column: 3;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	background: linear-gradient(#93b257, var(--rn-green-dark));
+	border-radius: 50%;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+	animation: pmq-mark 360ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.pmq-member__mark svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: #fff9e6;
+	stroke-width: 3.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+@keyframes pmq-mark {
+	from {
+		transform: scale(0.2);
+	}
+}
+
+/* A big lobby (five or more, up to ten with Big Squad) packs into two
+ * columns of name plates, each line folded into its colour and check, so
+ * the plate stays beside the squad and never climbs over the report. */
+.pmq-members:has(> :nth-child(5)) {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 5px;
+}
+
+.pmq-members:has(> :nth-child(5)) .pmq-member {
+	grid-template-columns: 26px minmax(0, 1fr) 18px;
+	column-gap: 6px;
+	padding: 4px 5px 4px 4px;
+}
+
+.pmq-members:has(> :nth-child(5)) .pmq-member__face {
+	width: 26px;
+	height: 26px;
+	font-size: 16px;
+	border-radius: 6px;
+}
+
+.pmq-members:has(> :nth-child(5)) .pmq-member__name {
+	grid-row: 1 / -1;
+	font-size: 13px;
+}
+
+.pmq-members:has(> :nth-child(5)) .pmq-member__name small,
+.pmq-members:has(> :nth-child(5)) .pmq-member__line {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+.pmq-members:has(> :nth-child(5)) .pmq-member__mark {
+	width: 18px;
+	height: 18px;
+}
+
+.pmq-members:has(> :nth-child(5)) .pmq-member__mark svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* ---------- The page around the plate ---------- */
+
+/* Notices stand above the plate, never on it. */
+:root:has(.pmq[data-variant="end"]) .nt-stack {
+	bottom: max(calc(var(--pmq-h, 0px) + 36px), calc(var(--nt-lift, 0px) + 10px));
+}
+
+/* The squad steps left to stand beside the plate, as beside the order
+ * sheet in the lobby. */
+@media (min-width: 1181px) {
+	:root:has(.pmq[data-variant="end"]) .db-scene .sq {
+		justify-self: start;
+		width: min(calc(100% - 404px), 1400px);
+	}
+}
+
+/* ---------- Phone: the bar under the squad ---------- */
+
+@media (max-width: 760px) {
+	.pmq[data-variant="end"] {
+		right: 10px;
+		bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+		left: 10px;
+		width: auto;
+		max-width: none;
+	}
+
+	/* One column: the band, the line with its clock, the faces, and the
+	 * button row across the full width, as the order dock. */
+	.pmq-ticket {
+		grid-template-areas:
+			"band"
+			"main"
+			"body"
+			"actions";
+		padding: 0;
+	}
+
+	.pmq-band {
+		grid-area: band;
+		min-height: 34px;
+		padding: 6px 12px 8px 14px;
+	}
+
+	.pmq-band .pmq-kicker {
+		font-size: 15px;
+	}
+
+	.pmq-toggle__label {
+		font-size: 13px;
+	}
+
+	.pmq-main {
+		grid-area: main;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 10px;
+		align-items: center;
+		padding: 10px 14px 4px;
+	}
+
+	.pmq-text {
+		gap: 3px;
+	}
+
+	.pmq-title {
+		font-size: clamp(19px, 6vw, 24px);
+		line-height: 1;
+	}
+
+	.pmq-note {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+		font-size: 14px;
+	}
+
+	/* The stub lies flat beside the words: just the clock. */
+	.pmq-stub {
+		margin: 0;
+		transform: none;
+	}
+
+	.pmq-timer {
+		min-width: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		box-shadow: none;
+	}
+
+	.pmq-timer .pmq-fuse {
+		display: none;
+	}
+
+	/* "Queuing in 7" reads across on one line. */
+	.pmq-timer {
+		grid-auto-flow: column;
+		gap: 8px;
+		align-items: center;
+	}
+
+	.pmq-timer > small {
+		font-size: 13px;
+	}
+
+	.pmq-timer .pmq-clock,
+	.pmq[data-state="rematch"] .pmq-timer .pmq-clock {
+		font-size: 30px;
+	}
+
+	.pmq-count {
+		font-size: 15px;
+	}
+
+	.pmq-actions {
+		grid-area: actions;
+		gap: 8px;
+		padding: 8px 12px 12px;
+	}
+
+	.pmq-actions > .rn-btn:not(.rn-btn--sm),
+	.pmq-status {
+		flex: 1;
+		height: 52px;
+		padding: 4px 14px 0;
+		font-size: clamp(22px, 7vw, 28px);
+		white-space: nowrap;
+	}
+
+	.pmq-status {
+		gap: 10px;
+		font-size: 21px;
+	}
+
+	.pmq-actions > .rn-btn--sm {
+		flex: none;
+		height: 52px;
+		padding: 4px 16px 0;
+		font-size: 17px;
+	}
+
+	.pmq-stamp.rn-stamp {
+		font-size: 18px;
+	}
+
+	/* The lobby on a phone: a second row of faces, each with its check. */
+	.pmq-body {
+		grid-area: body;
+		padding: 6px 14px 2px;
+	}
+
+	.pmq-members {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.pmq-member {
+		display: block;
+		padding: 0;
+		background: none;
+	}
+
+	.pmq-member[data-you="true"] {
+		box-shadow: none;
+	}
+
+	.pmq-member__face {
+		width: 34px;
+		height: 34px;
+		box-shadow: 0 0 0 2px rgba(42, 39, 37, 0.15);
+	}
+
+	.pmq-member[data-ready="true"] .pmq-member__face {
+		box-shadow: 0 0 0 3px var(--rn-green);
+	}
+
+	.pmq-member[data-you="true"] .pmq-member__face {
+		box-shadow: 0 0 0 3px var(--rn-gold);
+	}
+
+	.pmq-member[data-you="true"][data-ready="true"] .pmq-member__face {
+		box-shadow:
+			0 0 0 3px var(--rn-green),
+			0 0 0 5px var(--rn-gold);
+	}
+
+	.pmq-member__name,
+	.pmq-member__line {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+
+	.pmq-member__mark {
+		position: absolute;
+		right: -5px;
+		bottom: -5px;
+		width: 18px;
+		height: 18px;
+	}
+
+	.pmq-member__mark svg {
+		width: 12px;
+		height: 12px;
+	}
+
+	/* The squad and the report clear the bar. */
+	:root:has(.pmq[data-variant="end"]) .db-scene {
+		padding-bottom: calc(var(--pmq-h, 0px) + 14px);
+	}
+
+	:root:has(.pmq[data-variant="end"]) .db-sheet {
+		margin-bottom: calc(var(--pmq-h, 0px) + 24px);
+	}
+}
+
+@media (max-width: 360px) {
+	.pmq-band .pmq-kicker {
+		font-size: 13px;
+	}
+
+	.pmq-main {
+		padding-left: 12px;
+	}
+
+	.pmq-actions > .rn-btn:not(.rn-btn--sm),
+	.pmq-status {
+		padding-inline: 10px;
+	}
+}
+
+/* ---------- Folded: once the first screen scrolls away ----------
+ * Desktop only: the phone's bar is already as small as it gets. */
+
+@media (min-width: 761px) {
+	.pmq[data-variant="end"][data-folded="true"] .pmq-body,
+	.pmq[data-variant="end"][data-folded="true"] .pmq-note {
+		display: none;
+	}
+
+	.pmq[data-variant="end"][data-folded="true"] .pmq-title {
+		font-size: 26px;
+	}
+
+	.pmq[data-variant="end"][data-folded="true"] .pmq-main {
+		padding-top: 12px;
+	}
+
+	.pmq[data-variant="end"][data-folded="true"] .pmq-actions {
+		padding-top: 10px;
+	}
+}
