@@ -180,7 +180,7 @@
 
 /* With web buying off, the one line that says where the game sells spells. */
 .st-spell-where {
-	font-family: var(--rn-label);
+	font-weight: 600;
 	color: var(--rn-gold);
 	overflow-wrap: anywhere;
 }
