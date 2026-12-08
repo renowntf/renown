@@ -8,9 +8,16 @@
 }
 
 @media (max-width: 760px) {
+	/* Three rows on a phone: the update strip (lobby/today-season.tsx),
+	 * the squad, and the dock. The buttons in the top left corner step down
+	 * by the strip's height (lobby.css, lobby-looks.css, lobby-taunts.css). */
 	.lb {
 		--lb-dock-h: 66px;
-		grid-template-rows: minmax(0, 1fr) calc(var(--lb-dock-h) + 14px);
+		--lb-update-h: 56px;
+		--lb-update-off: calc(var(--lb-update-h) + 8px);
+		grid-template-rows:
+			auto minmax(0, 1fr)
+			calc(var(--lb-dock-h) + 14px);
 	}
 
 	/* ---------- Closed: the ticket and the button ---------- */
@@ -153,9 +160,7 @@
 		margin: 0;
 		font-size: clamp(17px, 5.7vw, 26px);
 		white-space: nowrap;
-		box-shadow:
-			var(--rn-bevel),
-			var(--rn-drop);
+		box-shadow: var(--rn-bevel), var(--rn-drop);
 	}
 
 	.lb[data-sheet="false"] .pl-sheet.is-compact .pl-go > .rn-btn--xl small {

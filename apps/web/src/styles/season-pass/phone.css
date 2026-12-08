@@ -166,6 +166,12 @@
 		font-size: 12px;
 	}
 
+	/* The column is headed Renown Plus already; in a cell this narrow the
+	 * same words would wrap over the reward's name. */
+	.bp-cell[data-state="plus"] .bp-cell__state {
+		display: none;
+	}
+
 	.bp-cell--empty {
 		min-height: 64px;
 	}

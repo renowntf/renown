@@ -23,7 +23,7 @@ export function SeasonEventView({
 	const running = snapshot.seasonContracts.some(isSmissmasContract);
 	return (
 		<div className="rn-view">
-			{running ? <SeasonUpdateCard season={snapshot.season} /> : null}
+			{running ? <SeasonUpdateCard /> : null}
 			{authenticated ? null : <AuthStrip what="track the event's contracts" />}
 			{running ? (
 				<SmissmasBoard authenticated={authenticated} snapshot={snapshot} />

@@ -425,11 +425,11 @@
 
 @media (max-width: 760px) {
 	.lb__taunt {
-		top: 92px;
+		top: calc(92px + var(--lb-update-off));
 	}
 
 	.lb-taunts {
-		top: 136px;
+		top: calc(136px + var(--lb-update-off));
 	}
 
 	.lb-taunts ol {

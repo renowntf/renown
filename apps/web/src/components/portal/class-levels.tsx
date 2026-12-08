@@ -15,6 +15,7 @@ import {
 	ringTone,
 	weaponLevelOf,
 } from "../levels-view";
+import { LevelBadge as SiteLevelBadge } from "../level-badge";
 import { useLevels } from "../use-levels";
 import { formatNumber } from "./shared";
 
@@ -24,25 +25,26 @@ function fill(share: number): CSSProperties {
 	return { "--ml-fill": `${Math.round(share * 100)}%` } as CSSProperties;
 }
 
-/** A level in a round badge; the ring's metal shows 10, 20 or 30 reached. */
+/** A class or weapon level in the site's one level badge; the rim's metal
+ * shows ring 10, 20 or 30 reached. */
 export function LevelBadge({
+	className,
 	level,
 	ring = 0,
 	size = "md",
 }: {
+	className?: string;
 	level: number;
 	ring?: number;
-	size?: "lg" | "md" | "sm";
+	size?: "lg" | "md" | "sm" | "xs";
 }) {
 	return (
-		<span
-			aria-hidden="true"
-			className="ml-badge"
-			data-ring={ringTone(ring) ?? "none"}
-			data-size={size}
-		>
-			{level}
-		</span>
+		<SiteLevelBadge
+			className={className}
+			level={level}
+			size={size}
+			tone={ringTone(ring) ?? "none"}
+		/>
 	);
 }
 
@@ -91,13 +93,12 @@ export function ClassLevelMark({
 			>
 				<i />
 			</span>
-			<span
-				aria-hidden="true"
+			<LevelBadge
 				className="ml-tile__level"
-				data-ring={ringTone(classRing(entry.level)) ?? "none"}
-			>
-				{entry.level}
-			</span>
+				level={entry.level}
+				ring={classRing(entry.level)}
+				size="xs"
+			/>
 		</>
 	);
 }
@@ -129,7 +130,6 @@ export function WeaponLevelTag({
 	return (
 		<span aria-label={title} className="ml-wtag" role="img" title={title}>
 			<LevelBadge level={entry.level} ring={entry.ring} size="sm" />
-			<small>Lv {entry.level}</small>
 		</span>
 	);
 }

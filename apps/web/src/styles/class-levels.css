@@ -1,77 +1,14 @@
 /*
  * Class and weapon levels (portal/class-levels.tsx, prestige-strip.tsx): the
- * level badge is a round TF2 medal, a dark face with the level struck in and
- * a bronze, silver or gold ring once a weapon reaches level 10, 20 or 30 (a
- * class at 10, 25 or 50). The Classes and weapons table is in
- * classes-and-weapons.css.
+ * level bar, the Loadout tile's corner and the prestige strip. The level
+ * badge is the site's one badge (level-badge.css): its rim turns bronze,
+ * silver or gold once a weapon reaches level 10, 20 or 30 (a class at 10,
+ * 25 or 50). The Classes and weapons table is in classes-and-weapons.css.
  */
 
 /* ---------- The badge and the bar ---------- */
 
-.ml-badge {
-	--ring: #5a5047;
-	--ring-light: #7a6e62;
-	display: inline-grid;
-	flex: none;
-	place-items: center;
-	width: 30px;
-	height: 30px;
-	padding-top: 2px;
-	font-family: var(--rn-display);
-	font-size: 14px;
-	line-height: 1;
-	color: var(--rn-cream);
-	text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.6);
-	background:
-		radial-gradient(circle at 50% 38%, #4a4037, #1c1814 75%) padding-box,
-		linear-gradient(160deg, var(--ring-light), var(--ring) 55%, #14100d)
-		border-box;
-	border: 3px solid transparent;
-	border-radius: 50%;
-	box-shadow:
-		0 0 0 1px #14100d,
-		var(--rn-drop-2-45);
-}
-
-.ml-badge[data-size="sm"] {
-	width: 24px;
-	height: 24px;
-	font-size: 12px;
-	border-width: 2.5px;
-}
-
-.ml-badge[data-size="lg"] {
-	width: 42px;
-	height: 42px;
-	font-size: 20px;
-	border-width: 4px;
-}
-
-.ml-badge[data-ring="bronze"],
-.ml-tile__level[data-ring="bronze"] {
-	--ring: #a0592b;
-	--ring-light: #e6a46a;
-}
-
-.ml-badge[data-ring="silver"],
-.ml-tile__level[data-ring="silver"] {
-	--ring: #8d949b;
-	--ring-light: #f1f3f4;
-}
-
-.ml-badge[data-ring="gold"],
-.ml-tile__level[data-ring="gold"] {
-	--ring: #c9952c;
-	--ring-light: #fff1a8;
-}
-
-.ml-badge[data-ring="gold"] {
-	color: #fff1a8;
-	box-shadow:
-		0 0 0 1px #4a3409,
-		0 0 8px rgba(231, 181, 59, 0.45),
-		var(--rn-drop-2-45);
-}
+/* The badge itself is the site's one level badge (level-badge.css). */
 
 .ml-bar {
 	display: block;
@@ -114,31 +51,13 @@
 	background: linear-gradient(#f6d264, var(--rn-gold) 55%, var(--rn-gold-dark));
 }
 
+/* The class level sits on the tile's lower left corner, in the badge. */
 .ml-tile__level {
-	--ring: #5a5047;
-	--ring-light: #7a6e62;
 	position: absolute;
-	bottom: -5px;
-	left: -4px;
+	bottom: -6px;
+	left: -5px;
 	z-index: 1;
-	min-width: 20px;
-	padding: 3px 4px 1px;
-	font-family: var(--rn-display);
-	font-size: 12px;
-	line-height: 1;
-	color: var(--rn-cream);
-	text-align: center;
 	pointer-events: none;
-	background: #1c1814;
-	border: 1.5px solid var(--ring-light);
-	border-radius: var(--rn-r-label);
-	box-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.4);
-}
-
-.ml-tile__level[data-ring="gold"] {
-	color: var(--rn-ink);
-	background: linear-gradient(160deg, #fff1a8, #e7b53b 55%, #c9952c);
-	border-color: #fff1a8;
 }
 
 /* ---------- Weapon panel: the level next to the Strange name ---------- */
@@ -155,14 +74,6 @@
 	flex: none;
 	gap: 5px;
 	align-items: center;
-}
-
-.ml-wtag small {
-	font-family: var(--rn-label);
-	font-size: 13px;
-	line-height: 1;
-	color: var(--rn-muted);
-	text-transform: uppercase;
 }
 
 /* ---------- Prestige and season stars ---------- */

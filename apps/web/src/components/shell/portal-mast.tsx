@@ -15,6 +15,7 @@ import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { paintColorOf } from "../cosmetics/types";
+import { LevelBadge } from "../level-badge";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
 import type { PassDialogKind } from "../portal/pass-dialog";
@@ -151,12 +152,18 @@ export function PortalMast({
 						</span>
 					</div>
 					<button
-						className="rn-btn rn-btn--gold rn-btn--sm rn-mast__pass"
+						aria-label={`Season pass, level ${progress.seasonPassLevel}`}
+						className="rn-btn rn-btn--sm rn-mast__pass"
 						onClick={() => onOpenPass("season")}
 						title={`Season pass level ${progress.seasonPassLevel} of ${progress.seasonPassMaxLevel}. Earn XP this season to level it; every level unlocks a reward.`}
 						type="button"
 					>
-						<span>Season pass · </span>Lv {progress.seasonPassLevel}
+						<LevelBadge
+							level={progress.seasonPassLevel}
+							size="sm"
+							tone="pass"
+						/>
+						Pass
 					</button>
 				</>
 			) : null}
