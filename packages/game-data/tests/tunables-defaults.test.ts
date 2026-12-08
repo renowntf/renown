@@ -87,7 +87,6 @@ describe("Tunables: defaults are today's constants (no change on deploy)", () =>
 		expect(DEFAULT_TUNABLES.recruitment.streakXp).toEqual(
 			CHECK_IN_STREAKS.map((entry) => entry.xp)
 		);
-		expect(DEFAULT_TUNABLES.seasons.passLevels).toBe(DEFAULT_SEASON.passLevels);
 		expect(DEFAULT_TUNABLES.communityGoals).toEqual({
 			damagePerClear: ROTATION_DAMAGE_PER_CLEAR,
 			repairShare: ROTATION_REPAIR_SHARE,
@@ -126,10 +125,12 @@ describe("Tunables: defaults are today's constants (no change on deploy)", () =>
 			expect(collectorLevelWith(points)).toEqual(collectorLevel(points));
 		}
 		expect(collectorPointsWith()).toEqual(COLLECTOR_POINTS as never);
-		for (let xp = 0; xp < 80_000; xp += 333) {
-			expect(battlePassProgressWith(xp)).toEqual(
-				battlePassProgress(xp, DEFAULT_TUNABLES.seasons.passLevels)
-			);
+		for (const levels of [DEFAULT_SEASON.passLevels, 60]) {
+			for (let xp = 0; xp < 120_000; xp += 333) {
+				expect(battlePassProgressWith(xp, levels)).toEqual(
+					battlePassProgress(xp, levels)
+				);
+			}
 		}
 		const { dailyDuty: _duty, ...earnings } = metalEarningsWith();
 		const { dailyDuty: _constant, ...constants } = METAL_EARNINGS;

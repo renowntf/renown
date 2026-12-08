@@ -26,7 +26,6 @@ import {
 	PARTY_MAX_MEMBERS,
 	STOCK_TEAM_SIZE,
 } from "./party";
-import { DEFAULT_SEASON } from "./season-config";
 import { MAX_PASS_LEVELS } from "./season-pass";
 import { SANTA_HAT, SMISSMAS_CONTRACTS, SMISSMAS_YEAR } from "./smissmas";
 import type { TunableSection } from "./tunables-fields";
@@ -73,7 +72,7 @@ export const SEASON_THEME_IDS: readonly string[] = [
 	"winter",
 ];
 
-/** The season pass curve (battlePassXpForLevel in season-pass.ts): 750 XP a
+/** The season pass curve (battlePassXpForLevel in season-pass-levels.ts): 750 XP a
  * level up to level 26, 1,250 after. */
 const PASS_EARLY_XP = 750;
 const PASS_LATE_XP = 1250;
@@ -325,16 +324,8 @@ export const SEASONS_SECTION: TunableSection = {
 			"A new season starts a new season leaderboard",
 			true
 		),
-		int(
-			"passLevels",
-			"Season pass levels",
-			DEFAULT_SEASON.passLevels,
-			10,
-			MAX_PASS_LEVELS,
-			{
-				help: "Each pass has a reward for each of its levels, so this can only be lowered.",
-			}
-		),
+		// The pass length is the season config's passLevels (the Season
+		// card), not a tunable: these set only the XP curve.
 		xp("passEarlyXp", "XP per pass level, early levels", PASS_EARLY_XP),
 		xp("passLateXp", "XP per pass level, later levels", PASS_LATE_XP),
 		int(
@@ -342,7 +333,10 @@ export const SEASONS_SECTION: TunableSection = {
 			"First level that costs the later XP",
 			PASS_LATE_FROM,
 			2,
-			101
+			MAX_PASS_LEVELS + 1,
+			{
+				help: "Past the season's last pass level, every level costs the early XP.",
+			}
 		),
 	],
 	group: "seasons",

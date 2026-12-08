@@ -39,8 +39,8 @@ import { seasonInForce } from "./tunables-store";
 //   one every calendar month), and its pass is `passForSeason` of it, so the
 //   theme (Foundry, Scream Fortress, Smissmas, Summer) changes by itself.
 // - The pass level comes from the merc's season XP: the highest any game
-//   server reports for this season, on Admin's pass table, capped at the
-//   pass length.
+//   server reports for this season, on Admin's pass curve (the tunables),
+//   up to the season's pass length.
 // - `renown_season_pass_claims` keeps one document per merc and reward,
 //   keyed steamId:rewardId (also a unique index), so a reward is claimed
 //   once. Claiming again answers the same state and pays nothing.
@@ -150,16 +150,16 @@ export function currentSeasonPass(
 	return { pass: passForSeason(season), season };
 }
 
-/** The pass level and XP around it, on Admin's pass table, at most the pass length. */
+/**
+ * The pass level and XP around it, on Admin's pass curve, up to the pass's
+ * own length (the season config's passLevels).
+ */
 function passProgress(
 	config: Pick<RenownAdminConfig, "tunables">,
 	pass: Pick<BattlePassDefinition, "levels">,
 	xp: number
 ) {
-	const progress = battlePassProgressWith(xp, effectiveTunables(config));
-	return progress.level < pass.levels
-		? progress
-		: { level: pass.levels, xpForLevel: 0, xpIntoLevel: 0, xpToNext: 0 };
+	return battlePassProgressWith(xp, pass.levels, effectiveTunables(config));
 }
 
 /**
