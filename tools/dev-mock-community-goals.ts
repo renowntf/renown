@@ -14,6 +14,9 @@
 //   MOCK_COMMUNITY=defeated   the season boss went down yesterday
 //   MOCK_COMMUNITY=upcoming   both start tomorrow
 //   MOCK_COMMUNITY=closed     answer 404, as an API from before community goals
+//
+//   MOCK_WEEKLY=<0-4>         which Smissmas week's boss is the weekly one
+//                             (default 2; 0 is The Fruitcake, the tank)
 
 import type {
 	CommunityGoalDefinition,
@@ -39,6 +42,7 @@ import { lcg32 } from "./dev-mock/random";
 import { EXAMPLE_NAMES } from "./dev-mock-examples";
 
 const mode = process.env.MOCK_COMMUNITY ?? "live";
+const weeklyIndex = Number(process.env.MOCK_WEEKLY ?? 2) || 0;
 
 /** The example merc's share of the community's counts. */
 const MY_SHARE = 0.016;
@@ -229,8 +233,8 @@ function build(now: number): Scenario {
 	);
 	const seasonKey = missed?.key ?? null;
 	const seasonTarget = mode === "defeated" ? 0 : 0.62;
-	// This week's weekly boss: the one for week 3, 14 hours in.
-	const weeklyBase = SMISSMAS_WEEKLY_GOALS[2] ?? SMISSMAS_SEASON_GOAL;
+	// This week's weekly boss: the one for week 3 (or MOCK_WEEKLY), 14 hours in.
+	const weeklyBase = SMISSMAS_WEEKLY_GOALS[weeklyIndex] ?? SMISSMAS_SEASON_GOAL;
 	const weekly = shifted(weeklyBase, hour - 14 * COMMUNITY_HOUR_MS);
 	let seasonBusy = tune(season, hour, seasonTarget, seasonKey, votesOf(season));
 	if (mode === "defeated") {

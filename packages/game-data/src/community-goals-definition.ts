@@ -10,7 +10,8 @@ import type {
 
 export interface CommunityBoss {
 	/** Item art under /assets/renown/cosmetics/ for the nameplate, such as
-	 * "festive/bmoc.webp". The site hides any that fail to load. */
+	 * "festive/bmoc.webp". The site hides any that fail to load, and the
+	 * hat's icon unless the boss wears the hat (the web's boss-hat.ts). */
 	badges?: readonly string[];
 	/** Shown under the name. */
 	epithet: string;
