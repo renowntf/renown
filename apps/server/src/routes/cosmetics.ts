@@ -1,4 +1,4 @@
-import { COSMETIC_CATALOG } from "@renown/game-data";
+import { COSMETIC_CATALOG, shownCosmeticCatalog } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
@@ -25,6 +25,8 @@ import {
 import { readWallet } from "../metal-store";
 import { Database } from "../services/database";
 import { requireSteamId } from "../steam-required";
+import { readRenownConfig } from "../store";
+import { seasonInForce } from "../tunables-store";
 import { requireOwnSite } from "./queue";
 
 // The Locker (cosmetics-store.ts, game-data cosmetics.ts). The answers are
@@ -66,10 +68,18 @@ const equipSchema = z.object({
 export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 	app.get(
 		"/api/renown/cosmetics",
-		route((c) =>
-			Effect.succeed(c.json({ items: COSMETIC_CATALOG }, 200, CATALOG)).pipe(
-				Effect.withSpan("GET /api/renown/cosmetics")
-			)
+		route(
+			Effect.fn("GET /api/renown/cosmetics")(function* (c) {
+				// The season's premiumColumn switch: no premium column item while
+				// Renown Plus is not on sale (game-data pass-rewards.ts).
+				const config = yield* readRenownConfig;
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const items = shownCosmeticCatalog(
+					COSMETIC_CATALOG,
+					seasonInForce(config, now)
+				);
+				return c.json({ items }, 200, CATALOG);
+			})
 		)
 	);
 

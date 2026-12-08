@@ -3,9 +3,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 // The pass is as long as the live season config says (S-13): no page, doc,
-// email or poster may give it the old fixed length. This reads the sources
-// of the pass, the site, the docs and the emails and fails on any line that
-// does.
+// email, bot reply, plugin line or poster may give it a fixed length, the
+// old 50 or today's 100. This reads the sources of the pass, the site, the
+// docs, the emails, the bot and the plugin and fails on any line that does.
 
 const ROOT = join(import.meta.dir, "../../../..");
 
@@ -19,11 +19,15 @@ const SOURCES = [
 	"packages/emails/src",
 	"packages/game-data/src",
 	"apps/server/src",
+	"apps/discord/src",
+	"game/tf/addons/sourcemod/scripting/renown",
+	"game/tf/addons/sourcemod/translations",
 	"tools/dev-mock-season-pass.ts",
 ];
 
-const TEXT_FILE = /\.(css|md|mdx|ts|tsx|txt)$/;
-const OLD_LENGTH = /\b50 levels\b|\bof 50\b|\bfifty levels\b/i;
+const TEXT_FILE = /\.(css|inc|md|mdx|sp|ts|tsx|txt)$/;
+const OLD_LENGTH =
+	/\b(50|100) (pass )?levels\b|\bof (50|100) levels\b|\bpass level \d+ of (50|100)\b|\b(fifty|hundred) levels\b|\bof 50\b/i;
 const THIS_FILE = relative(ROOT, import.meta.path).replaceAll("\\", "/");
 
 function filesUnder(path: string): string[] {
@@ -48,7 +52,7 @@ describe("the old pass length", () => {
 		).toBeGreaterThan(500);
 	});
 
-	test('no source says "50 levels", "of 50" or "fifty levels"', () => {
+	test('no source says "50 levels", "100 levels", "of 50" or "fifty levels"', () => {
 		const found: string[] = [];
 		for (const source of SOURCES) {
 			for (const file of filesUnder(join(ROOT, source))) {

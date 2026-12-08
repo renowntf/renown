@@ -152,6 +152,22 @@ describe("The premium column switch (Renown Plus)", () => {
 		).toEqual([]);
 	});
 
+	test("the Locker catalog lists the premium column's items only with it shown", async () => {
+		async function catalogIds() {
+			const response = await request("/api/renown/cosmetics");
+			expect(response.status).toBe(200);
+			const { items } = (await response.json()) as { items: { id: string }[] };
+			return items.map((item) => item.id);
+		}
+		database.clear("renown_game_config");
+		const hidden = await catalogIds();
+		expect(hidden).toContain("banner-foundry-route");
+		expect(hidden).not.toContain("banner-invasion-route");
+		await saveSeason("preview");
+		expect(await catalogIds()).toContain("banner-invasion-route");
+		database.clear("renown_game_config");
+	});
+
 	test("on: the answer carries the season's setting, claims stay refused", async () => {
 		await saveSeason("preview");
 		await sync(48_750, 3);

@@ -11,7 +11,7 @@ export type CasualGrade =
 
 // The official Casual Mode table uses a different amount of XP per level in
 // each 25-level grade band. Renown reuses those thresholds for career rank
-// and the first 100 levels of the season track; it does not use a linear XP
+// and the season level up to its cap of 100; it does not use a linear XP
 // placeholder.
 const CASUAL_LEVEL_XP_STEP_BY_LEVEL = [
 	{ firstLevel: 2, lastLevel: 26, step: 750 },

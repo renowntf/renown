@@ -12,6 +12,8 @@ import {
 	battlePassSeasonEnd,
 	battlePassThemeOf,
 	battlePassXpForLevel,
+	COSMETIC_CATALOG,
+	type CosmeticItem,
 	casualXpRequiredForLevel,
 	DEFAULT_ADMIN_CONFIG,
 	DEFAULT_SEASON,
@@ -30,8 +32,11 @@ import {
 	SEASON_PASS_REWARDS,
 	SHOP_ITEMS,
 	SMISSMAS_REWARDS,
+	shownCosmeticCatalog,
 	TF2_ASSET_REWARD_KINDS,
 } from "../src/index";
+
+const PREMIUM_TRACK = /premium track/i;
 
 const SEASON_START: Record<BattlePassThemeId, string> = {
 	foundry: "2027-02-01",
@@ -320,6 +325,24 @@ describe("season battle pass content", () => {
 			season: { ...DEFAULT_SEASON, premiumColumn: "preview" },
 		}).seasonPassRewards;
 		expect(shown).toEqual([...SEASON_PASS_REWARDS]);
+	});
+
+	test("the Locker catalog carries no premium column item while it is hidden", () => {
+		const premiumTrack = (item: CosmeticItem) =>
+			item.source.kind === "earned" &&
+			item.source.rule.type === "pass" &&
+			item.source.rule.pass.endsWith("-premium");
+		expect(COSMETIC_CATALOG.some(premiumTrack)).toBe(true);
+		const hidden = shownCosmeticCatalog(COSMETIC_CATALOG, DEFAULT_SEASON);
+		expect(hidden.some(premiumTrack)).toBe(false);
+		expect(JSON.stringify(hidden)).not.toMatch(PREMIUM_TRACK);
+		expect(hidden).toHaveLength(
+			COSMETIC_CATALOG.filter((item) => !premiumTrack(item)).length
+		);
+		const shown = shownCosmeticCatalog(COSMETIC_CATALOG, {
+			premiumColumn: "preview",
+		});
+		expect(shown).toEqual(COSMETIC_CATALOG);
 	});
 
 	test("the switch carries over to the automated season in force", () => {

@@ -1,6 +1,7 @@
 // The Duck Pass ladder and the season's free and premium reward track.
 // Every reward is cosmetic.
 
+import type { CosmeticItem } from "./cosmetics/types";
 import {
 	DEFAULT_SEASON,
 	DEFAULT_SEASON_PARTS,
@@ -55,6 +56,31 @@ export function shownSeasonPassRewards(
 		return [...rewards];
 	}
 	return rewards.map(({ free, level }) => ({ free, level }));
+}
+
+/** An item earned only from a season pass's premium column. */
+function premiumPassItem(item: CosmeticItem): boolean {
+	const { source } = item;
+	return (
+		source.kind === "earned" &&
+		source.rule.type === "pass" &&
+		source.rule.pass.endsWith("-premium")
+	);
+}
+
+/**
+ * The Locker catalog as the API serves it to every visitor. While the
+ * season's premiumColumn is hidden (Renown Plus is not on sale), no item of
+ * the premium column leaves the API, so no shelf, count or source line names
+ * it.
+ */
+export function shownCosmeticCatalog(
+	catalog: readonly CosmeticItem[],
+	season: Pick<SeasonConfig, "premiumColumn">
+): readonly CosmeticItem[] {
+	return premiumColumnOf(season) === "hidden"
+		? catalog.filter((item) => !premiumPassItem(item))
+		: catalog;
 }
 
 export const DUCK_PASS_REWARDS: readonly DuckPassReward[] = [
