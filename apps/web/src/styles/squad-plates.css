@@ -153,8 +153,8 @@
 	-webkit-line-clamp: 2;
 	font-size: calc(15px * var(--sq-fit, 1));
 	line-height: 1.05;
-	overflow-wrap: normal;
 	word-break: normal;
+	overflow-wrap: normal;
 	white-space: normal;
 }
 
