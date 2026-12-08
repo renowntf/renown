@@ -8,17 +8,16 @@ import type { TfClassLoadout, TfPosition, TfWornItem } from "@renown/game-data";
 import { TF_QUALITIES, tfPaintCss } from "@renown/game-data";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
-
+import {
+	type CatalogEntry,
+	type ClassCatalog,
+	TF_ASSET_URL,
+	tfIconUrl,
+	wornEntry,
+} from "@/lib/tf-stage-renown/catalog";
 import { PAINT_NAMES } from "./loadout-paint-names";
 import { STOCK_QUALITY } from "./loadout-rules";
 import { TfIcon } from "./loadout-tf-icon";
-import {
-	TF_ASSET_URL,
-	type TfCatalogEntry,
-	type TfClassCatalog,
-	tfIconUrl,
-} from "./merc-dress";
-import { wornEntry } from "./merc-outfit";
 import { tfItemTitle } from "./use-tf-loadout";
 
 let effectNames: Promise<Record<string, string>> | null = null;
@@ -56,8 +55,8 @@ function paintSwatch(item: TfWornItem): string | undefined {
 
 /** The item's name, its defindex before the catalog knows it, or a wait. */
 function itemName(
-	catalog: TfClassCatalog | null,
-	entry: TfCatalogEntry | undefined,
+	catalog: ClassCatalog | null,
+	entry: CatalogEntry | undefined,
 	item: TfWornItem
 ): string {
 	if (entry) {
@@ -73,7 +72,7 @@ function WornRow({
 	effects,
 	item,
 }: {
-	catalog: TfClassCatalog | null;
+	catalog: ClassCatalog | null;
 	effects: Record<string, string>;
 	item: TfWornItem;
 }) {
@@ -134,7 +133,7 @@ export function TfCosmeticsPanel({
 	note,
 	worn,
 }: {
-	catalog: TfClassCatalog | null;
+	catalog: ClassCatalog | null;
 	classLabel: string;
 	note: TfCosmeticsNote;
 	worn: TfClassLoadout | null;

@@ -8,6 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
+import type { HoldControl } from "./loadout-hold";
 import type { BoxItem, WeaponBox } from "./loadout-rules";
 import { TfIcon } from "./loadout-tf-icon";
 import { type UpgradeBuy, upgradeInfo, upgradeTitle } from "./loadout-upgrades";
@@ -22,11 +23,11 @@ export {
 	type WeaponBox,
 	weaponBoxesFor,
 } from "./loadout-rules";
-export { TfIcon } from "./loadout-tf-icon";
 export {
 	type TfCosmeticsNote,
 	TfCosmeticsPanel,
 } from "./loadout-tf-cosmetics";
+export { TfIcon } from "./loadout-tf-icon";
 
 // ---------- The last run ----------
 
@@ -85,11 +86,15 @@ export function LastRunStrip({
 
 export function WeaponCard({
 	box,
+	hold,
 	item,
 	run,
 	tokens,
 }: {
 	box: WeaponBox;
+	/** Puts this weapon in the 3D merc's hands; none on a public profile or
+	 * for a weapon he wears rather than holds. */
+	hold?: HoldControl;
 	item: BoxItem;
 	/** The last run's buys for it; undefined hides the strip. */
 	run?: readonly UpgradeBuy[];
@@ -103,6 +108,18 @@ export function WeaponCard({
 			style={{ "--quality": item.color } as CSSProperties}
 		>
 			<span className="ld-item__slot">{box.label}</span>
+			{hold ? (
+				<button
+					aria-label={`Hold the ${item.name}`}
+					aria-pressed={hold.inHand}
+					className="ld-item__hold"
+					data-slot={box.tf}
+					onClick={hold.onHold}
+					type="button"
+				>
+					{hold.inHand ? "In hand" : "Hold"}
+				</button>
+			) : null}
 			<span className="ld-item__art">
 				<TfIcon fallback={item.fallbackIcon} size={128} src={item.icon} />
 			</span>
