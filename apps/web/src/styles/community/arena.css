@@ -79,15 +79,6 @@
 	min-height: 0;
 }
 
-.cg-stage:has(> .cg-reticle) > .cg-reticle {
-	position: relative;
-	top: auto;
-	left: auto;
-	order: -1;
-	align-self: flex-start;
-	margin: 14px 14px 0;
-}
-
 .cg-model__canvas {
 	position: absolute;
 	inset: 0;
@@ -162,6 +153,16 @@
 	font-family: var(--rn-display);
 	font-weight: 400;
 	color: var(--rn-gold);
+}
+
+/* In the stage's own column (see above): the label's own row, first. */
+.cg-stage:has(> .cg-reticle) > .cg-reticle {
+	position: relative;
+	top: auto;
+	left: auto;
+	align-self: flex-start;
+	order: -1;
+	margin: 14px 14px 0;
 }
 
 /* Damage numbers coming off the boss. */

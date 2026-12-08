@@ -61,8 +61,8 @@
 .s0-cast__stamp {
 	display: block;
 	width: fit-content;
-	margin: 14px 0 0 auto;
 	padding: 4px 10px 1px;
+	margin: 14px 0 0 auto;
 	font-family: var(--rn-display);
 	font-size: 18px;
 	color: rgba(255, 154, 138, 0.55);
