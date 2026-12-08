@@ -2,7 +2,8 @@
 // reads, built from the state in dev-mock-party-state.ts. EXAMPLE DATA ONLY.
 //
 // A queue moves from searching to ready in about 20 seconds, so every stage
-// of the party bar can be looked at.
+// of the party bar can be looked at. Then the other mercs of a party of two
+// or more arrive on the match one at a time.
 
 import type {
 	ConductRecord,
@@ -60,6 +61,43 @@ function conductStatus(): PartyStatus["conduct"] {
 	return offences ? queueConduct(offences, Date.now()) : null;
 }
 
+/** EXAMPLE DATA: the seconds after joining the queue at which each stage
+ * starts (searching starts at 0). */
+const STAGE_STARTS = { preparing: 12, ready: 18, starting: 6 } as const;
+/** EXAMPLE DATA: the seconds between two mercs arriving on a ready match. */
+const ARRIVAL_GAP = 4;
+
+/** The example mercs the mock marks away. */
+function isAway(steamId: string) {
+	return (
+		steamId === "76561198000000013" ||
+		(HANDOVER_SCENARIO && steamId === AWAY_LEADER)
+	);
+}
+
+/**
+ * The members who arrived on the party's match, as the API answers: only in
+ * a party of two or more, once the queue is ready. The other mercs, in party
+ * order and leaving out the away ones, arrive ARRIVAL_GAP seconds apart from
+ * the moment the stage became ready. The signed-in merc never arrives (the
+ * mock opens no TF2). EXAMPLE DATA.
+ */
+function arrivedIds(
+	steamIds: readonly string[],
+	queue: PartyStatus["queue"]
+): Set<string> {
+	if (steamIds.length < 2 || !(state.queue && queue?.match?.connectAddress)) {
+		return new Set();
+	}
+	const ready = (Date.now() - state.queue.joinedAt) / 1000 - STAGE_STARTS.ready;
+	const arriving = steamIds.filter(
+		(steamId) => steamId !== ME.steamId && !isAway(steamId)
+	);
+	return new Set(
+		arriving.filter((_, index) => ready >= (index + 1) * ARRIVAL_GAP)
+	);
+}
+
 function queueStatus(
 	pingBlock: string | null = null
 ): PartyStatus["queue"] {
@@ -76,7 +114,7 @@ function queueStatus(
 		entryIds: queue.entryIds,
 		joinedAt: new Date(queue.joinedAt).toISOString(),
 	};
-	if (seconds < 6) {
+	if (seconds < STAGE_STARTS.starting) {
 		return {
 			...base,
 			etaSeconds: null,
@@ -93,19 +131,22 @@ function queueStatus(
 		location: "sin",
 		serverId: "example-sg-01",
 	};
-	if (seconds < 12) {
+	if (seconds < STAGE_STARTS.preparing) {
 		return {
 			...base,
-			etaSeconds: Math.ceil(12 - seconds) + 6,
+			etaSeconds:
+				Math.ceil(STAGE_STARTS.preparing - seconds) +
+				STAGE_STARTS.ready -
+				STAGE_STARTS.preparing,
 			match: null,
 			position: 1,
 			stage: "starting",
 		};
 	}
-	if (seconds < 18) {
+	if (seconds < STAGE_STARTS.ready) {
 		return {
 			...base,
-			etaSeconds: Math.ceil(18 - seconds),
+			etaSeconds: Math.ceil(STAGE_STARTS.ready - seconds),
 			match: { ...match, connectAddress: null },
 			position: 0,
 			stage: "preparing",
@@ -127,9 +168,7 @@ export function partyStatus(): PartyStatus {
 	const now = new Date().toISOString();
 	const snapshot = getPortalSnapshot(new Date());
 	const members = (party?.members ?? []).map((member) => ({
-		away:
-			member.steamId === "76561198000000013" ||
-			(HANDOVER_SCENARIO && member.steamId === AWAY_LEADER),
+		away: isAway(member.steamId),
 		cleared: clearedOf(member.steamId),
 		displayName: member.displayName,
 		image: member.image,
@@ -140,6 +179,11 @@ export function partyStatus(): PartyStatus {
 		wants: member.wants ?? [],
 		you: member.steamId === ME.steamId,
 	}));
+	const queue = queueStatus(pingBlockOf(members));
+	const arrived = arrivedIds(
+		members.map((member) => member.steamId),
+		queue
+	);
 	return {
 		conduct: conductStatus(),
 		generatedAt: now,
@@ -180,7 +224,10 @@ export function partyStatus(): PartyStatus {
 			handover: handoverOf(party),
 			id: party.id,
 			inviteMode: inviteMode(),
-			members,
+			members: members.map((member) => ({
+				...member,
+				arrived: arrived.has(member.steamId),
+			})),
 			pending: party.invites.map((invite) => ({
 				...invite,
 				sentAt: new Date(invite.sentAt).toISOString(),
@@ -188,7 +235,7 @@ export function partyStatus(): PartyStatus {
 			requests: party.leaderId === ME.steamId ? requests : [],
 			selection: party.selection,
 		},
-		queue: queueStatus(pingBlockOf(members)),
+		queue,
 		rejoin: rejoinStatus(),
 	};
 }

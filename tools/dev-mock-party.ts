@@ -12,7 +12,9 @@
 //
 // An invited friend who has Renown joins by themselves after 3 seconds, and a
 // queue moves from searching to ready in about 20 seconds, so every stage of
-// the party bar can be looked at.
+// the party bar can be looked at. EXAMPLE DATA: once it is ready, the other
+// mercs of a party of two or more arrive in the server one at a time, 4
+// seconds apart, leaving out the away ones; the signed-in merc never does.
 //
 // The parts: dev-mock-party-data.ts (the example mercs), -state.ts (what the
 // mock remembers), -status.ts (the answer) and -lead.ts (who leads).
