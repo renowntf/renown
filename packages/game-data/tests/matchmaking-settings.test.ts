@@ -58,7 +58,14 @@ describe("matchmaking settings", () => {
 				inviteMode: "request",
 				pingLimit: 176,
 			})
-		).toEqual({ ignoreInvites: true, inviteMode: "request", pingLimit: 176 });
+		).toEqual({
+			autoQueue: false,
+			ignoreInvites: true,
+			inviteMode: "request",
+			pingLimit: 176,
+		});
+		expect(readMatchmakingSettings({ autoQueue: true }).autoQueue).toBe(true);
+		expect(readMatchmakingSettings({ autoQueue: "yes" }).autoQueue).toBe(false);
 		expect(
 			readMatchmakingSettings({
 				ignoreInvites: "yes",
