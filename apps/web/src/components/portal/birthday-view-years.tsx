@@ -5,13 +5,13 @@ import {
 	BIRTHDAY_FIFTH_TITLE,
 	BIRTHDAY_KEEPSAKES,
 	BIRTHDAY_QUALITY_COLOURS,
+	MONTH_NAMES,
 	TF_BIRTHDAY,
 	TF_BIRTHDAY_GIFTS,
 	tfBirthdayParty,
 } from "@renown/game-data";
 
 import { GiftArt, GiftSlot } from "./birthday-view-art";
-import { nth } from "./birthday-view-dates";
 import { Rule } from "./shared";
 
 // ---------- A keepsake every year ----------
@@ -72,7 +72,6 @@ export function Keepsakes({
 
 export function TfBirthday({ now }: { now: Date }) {
 	const party = tfBirthdayParty(now);
-	const year = new Date(party.startsAt).getUTCFullYear();
 	return (
 		<section
 			aria-labelledby="bd-tf-title"
@@ -83,17 +82,20 @@ export function TfBirthday({ now }: { now: Date }) {
 			<div className="bd-tf__body">
 				<p className="bd-tf__date">
 					<b>{TF_BIRTHDAY.day}</b>
-					<span>August</span>
+					<span>{MONTH_NAMES[TF_BIRTHDAY.month - 1]}</span>
 				</p>
 				<div>
 					<p className="rn-eyebrow">
-						{party.active ? "Today on every server" : `${year} on every server`}
+						{party.active
+							? "Today on every server"
+							: `${party.year} on every server`}
 					</p>
 					<h3 id="bd-tf-title">
 						{party.active
-							? `Happy ${nth(party.age)} birthday, Team Fortress!`
-							: `Team Fortress turns ${party.age}`}
+							? "Happy birthday, Team Fortress!"
+							: "Team Fortress's birthday"}
 					</h3>
+					<p className="bd-tf__ages">{party.ages.line}</p>
 					<p>
 						A three-day party on every Renown server. Play one mission during it
 						for:

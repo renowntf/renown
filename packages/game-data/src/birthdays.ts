@@ -3,16 +3,22 @@
 // A merc may give Renown the month and day of their birthday. Never the year:
 // Renown has no business knowing anyone's age. On their birthday week a gift
 // crate waits for them, their friends can each send a slice of cake, and
-// their card wears a party hat. On 24 August, the day Team Fortress came out
-// in 1996, every server throws TF2's own birthday party (tf_birthday).
+// their card wears a party hat. On 24 August, the day the first Team Fortress
+// came out in 1996, every server throws TF2's own birthday party
+// (tf_birthday). The ages it states are in tf-birthday-ages.ts.
 //
 // Every gift is earned by being here, never sold, and nothing in it touches
 // combat: XP, metal, cosmetics and a title.
 //
-// This file imports only lib/ helpers, so the server and the site use the
-// same copy.
+// This file imports only lib/ helpers and the release dates, so the server
+// and the site use the same copy.
 
 import { DAY_MS, MONTH_NAMES } from "./lib/calendar";
+import {
+	FIRST_TF_RELEASE,
+	type TfBirthdayAges,
+	tfBirthdayAges,
+} from "./tf-birthday-ages";
 
 export { MONTH_NAMES };
 
@@ -355,34 +361,46 @@ export function giftState(
 
 // ---------- Team Fortress's birthday ----------
 
-/** Team Fortress came out on 24 August 1996. */
-export const TF_BIRTHDAY: Birthday = { day: 24, month: 8 };
-export const TF_BIRTHDAY_YEAR = 1996;
+/** The party's day: 24 August, when the first Team Fortress came out. */
+export const TF_BIRTHDAY: Birthday = {
+	day: FIRST_TF_RELEASE.day,
+	month: FIRST_TF_RELEASE.month,
+};
 
 /** The party runs from 23 to 25 August, UTC, so it is the 24th everywhere
  *  for some of it. Game servers set tf_birthday 1 for the whole party. */
 export function tfBirthdayParty(now: Date = new Date()): {
 	active: boolean;
-	/** How old Team Fortress is at this party, or the next one. */
-	age: number;
+	/** Both games' ages at this party, or the next one. */
+	ages: TfBirthdayAges;
 	endsAt: string;
+	/** The party's last day, "25 August". */
+	lastDay: string;
 	startsAt: string;
+	/** The year of this party, or the next one. */
+	year: number;
 } {
-	const year = now.getUTCFullYear();
+	// A broken clock (an invalid Date) counts as 1970, never a throw: this
+	// renders on every page from the player's own clock.
+	const time = Number.isFinite(now.getTime()) ? now.getTime() : 0;
+	const year = new Date(time).getUTCFullYear();
 	const span = (y: number) => {
 		const day = birthdayIn(TF_BIRTHDAY, y).getTime();
 		return { end: day + 2 * DAY_MS, start: day - DAY_MS };
 	};
 	let partyYear = year;
-	if (now.getTime() >= span(year).end) {
+	if (time >= span(year).end) {
 		partyYear = year + 1;
 	}
 	const { end, start } = span(partyYear);
+	const last = new Date(end - DAY_MS);
 	return {
-		active: now.getTime() >= start && now.getTime() < end,
-		age: partyYear - TF_BIRTHDAY_YEAR,
+		active: time >= start && time < end,
+		ages: tfBirthdayAges(partyYear),
 		endsAt: new Date(end).toISOString(),
+		lastDay: `${last.getUTCDate()} ${MONTH_NAMES[last.getUTCMonth()]}`,
 		startsAt: new Date(start).toISOString(),
+		year: partyYear,
 	};
 }
 

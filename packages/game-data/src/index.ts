@@ -131,6 +131,7 @@ export * from "./steam-required";
 export * from "./surge-plan";
 export * from "./surges";
 export * from "./tentpoles";
+export * from "./tf-birthday-ages";
 export * from "./tf-loadout";
 export * from "./timer";
 export * from "./tokens";

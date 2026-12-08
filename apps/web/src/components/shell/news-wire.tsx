@@ -18,12 +18,18 @@ import { formatLocalStart } from "../playlist-data";
 import { recruitsLine } from "../portal/enlist-action";
 import { formatDuration } from "../portal/shared";
 
+/** Whether the party is on, and its wire line. */
+export interface TfBirthdayWire {
+	line: string | null;
+	on: boolean;
+}
+
 /** Team Fortress's birthday, 23 to 25 August: bunting under the scene and a
  * line on the wire. Outside production, ?party=tf-birthday previews it. */
 export function tfBirthdayOn(
 	now: number | null,
 	hydrated: boolean
-): { age: number | null; on: boolean } {
+): TfBirthdayWire {
 	const party = now === null ? null : tfBirthdayParty(new Date(now));
 	const on =
 		Boolean(party?.active) ||
@@ -31,7 +37,14 @@ export function tfBirthdayOn(
 			process.env.NODE_ENV !== "production" &&
 			new URLSearchParams(window.location.search).get("party") ===
 				"tf-birthday");
-	return { age: party?.age ?? null, on };
+	return { line: party ? tfBirthdayWireLine(party) : null, on };
+}
+
+/** The wire's line for the party: which game is how old, and until when. */
+export function tfBirthdayWireLine(
+	party: Pick<ReturnType<typeof tfBirthdayParty>, "ages" | "lastDay">
+): string {
+	return `Team Fortress's birthday. ${party.ages.line} Party hats on every server until ${party.lastDay}`;
 }
 
 /** One line of news, built only from what the API reports. */
@@ -75,7 +88,7 @@ function wireItems(
 }
 
 interface WireLinesInput {
-	birthday: { age: number | null; on: boolean };
+	birthday: TfBirthdayWire;
 	/** When the data on screen came from the API, for the offline note. */
 	dataAt: number | null;
 	gate: EnlistmentState;
@@ -95,11 +108,7 @@ export function portalWireLines({
 }: WireLinesInput): readonly string[] {
 	const recruits = recruitsLine(gate.recruits);
 	const board = [
-		...(birthday.on && birthday.age !== null
-			? [
-					`Team Fortress turns ${birthday.age}. Party hats on every server until 25 August`,
-				]
-			: []),
+		...(birthday.on && birthday.line !== null ? [birthday.line] : []),
 		...(gate.status === "ready" && !gate.open
 			? [
 					gate.me
