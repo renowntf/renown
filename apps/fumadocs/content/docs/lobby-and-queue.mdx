@@ -68,12 +68,12 @@ A mission counts as cleared once a game server reported it completed on that pla
 
 ## Squad lineup
 
-The squad lineup stands the mercs side by side on a RED stage in their own TF2 class model, the way the loadout screen and the Mann vs. Machine victory screen do. Under each merc: a name plate in their paint colour with their title and hat, the class, and what the screen needs. On the home lobby the name is a tag over the merc's head instead: it follows the head as the merc breathes or taunts, tags that would cover each other move apart, and the green ready check rides the tag's corner. On a phone (a lobby under 460 px tall) the plates stay at the feet.
+The squad lineup stands the mercs side by side on a RED stage in their own TF2 class model, the way the loadout screen and the Mann vs. Machine victory screen do. Under each merc: a name plate in their paint colour with their title and hat, the class, and what the screen needs. On the home lobby the name is a tag over the merc's head instead: it follows the head as the merc breathes or taunts, tags that would cover each other move apart, and the green check of a party member who is in the server rides the tag's corner. On a phone (a lobby under 460 px tall) the plates stay at the feet.
 
 | Where | What it shows |
 | --- | --- |
-| Party (Play screen, the party section) | Every member, the leader a step in front, **Ready** or **Away**. An empty place is a steel plate on the floor with nobody on it; where you can invite, a plus floats over the plate, and the plus and the plate are the Invite button (not while queued). An invite still out is the same plate with an **Invited** tag and its menu (Withdraw invite). |
-| Queue (the same section while queued) | The lobby: who waits with you, **In queue**, **Loading** or **Slot held**, and the queue stage over the stage. |
+| Party (Play screen, the party section) | Every member, the leader a step in front, and **Away** for a member who is not on the site. There is no ready-up step, so nobody is marked ready. An empty place is a steel plate on the floor with nobody on it; where you can invite, a plus floats over the plate, and the plus and the plate are the Invite button (not while queued). An invite still out is the same plate with an **Invited** tag and its menu (Withdraw invite). |
+| Queue (the same section while queued) | The lobby: who waits with you, **In queue**, **Loading** or **Slot held**, and the queue stage over the stage. In a party of two or more, a member the game server saw arrive on the party's match gets a green check (**In the server**) while the queue holds their slot. A player on their own never gets the check. |
 | End screen (top, before the loot) | The squad in scoreboard order with damage, robots, credits and XP, their ribbon, and a gold **MVP** ribbon; on a clear the MVP plays the proud pose. |
 
 The row is drawn only while it is on screen. With reduced motion the mercs stand still. Without WebGL, with Save-Data, or on a small or low-power device, the class emblems stand in the same places. Robot models are never used for players.
