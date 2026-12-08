@@ -43,36 +43,37 @@ export const SMISSMAS_SEASON_GOAL: CommunityGoalDefinition = {
 	},
 	cadence: "season",
 	classWeakPoint: { classes: COMMUNITY_CLASSES, multiplier: 1.5 },
-	// A part of the sleigh or the suit left showing each day.
+	// A part of the Giant Heavy robot left showing each day: only parts its
+	// model really has, since the feed says "The <part> broke!".
 	components: componentPool(SMISSMAS_SEASON_HP, 0.006, [
 		{
 			goal: paced(60, 1, "day"),
 			id: "sleigh-runners",
-			name: "Sleigh Runners",
+			name: "Minigun",
 			stat: "tanksDestroyed",
 		},
 		{
 			goal: paced(400_000, 1, "day"),
 			id: "present-sack",
-			name: "Sack of Stolen Presents",
+			name: "Ammo Pack",
 			stat: "creditsCollected",
 		},
 		{
 			goal: paced(250, 1, "day"),
 			id: "jingle-bells",
-			name: "Jingle Bells",
+			name: "Bullet Belts",
 			stat: "bombResets",
 		},
 		{
 			goal: paced(600, 1, "day"),
 			id: "naughty-list",
-			name: "The Naughty List",
+			name: "Exhaust Pipe",
 			stat: "giantsKilled",
 		},
 		{
 			goal: paced(500, 1, "day"),
 			id: "false-beard",
-			name: "False Beard",
+			name: "Jaw Plate",
 			stat: "revives",
 		},
 	]),
@@ -254,7 +255,7 @@ export const SMISSMAS_SEASON_GOAL: CommunityGoalDefinition = {
 		"component-broken": [
 			{
 				by: ADMIN,
-				line: "A piece of the sleigh came off. Return it to sender.",
+				line: "A piece of it came off. Return it to sender.",
 			},
 		],
 		counterattack: [

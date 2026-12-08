@@ -286,7 +286,7 @@ export const SMISSMAS_WEEKLY_GOALS: readonly CommunityGoalDefinition[] = [
 		"Stocking trophy",
 		{
 			"component-broken": [
-				{ by: ADMIN, line: "A piece of the wrapping is off. Keep unwrapping." },
+				{ by: ADMIN, line: "A piece of it came off. Keep taking it apart." },
 			],
 			uber: [
 				{
