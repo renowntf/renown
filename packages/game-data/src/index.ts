@@ -63,6 +63,7 @@ export * from "./gauntlet-playlist";
 export * from "./halloween-bosses";
 export * from "./invasion-contracts";
 export * from "./invasion-playlist";
+export * from "./launch-update";
 export * from "./leaderboards";
 export * from "./level-boards";
 export * from "./level-rewards";

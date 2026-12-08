@@ -1,6 +1,7 @@
 // Titles earned by one deed: the recruitment drive, feats, community goals,
 // daily duty and the Smissmas lists.
 
+import { LAUNCH_UPDATE } from "../launch-update";
 import { contract, earned, grant, kebab, SMISSMAS_SEASON_ID } from "./builders";
 import type { CosmeticEarnRule, CosmeticItem, CosmeticQuality } from "./types";
 
@@ -59,7 +60,7 @@ const FEAT_TITLES: [
 	],
 	[
 		"Founding Merc",
-		"Played in Season 0",
+		`Played or enlisted before ${LAUNCH_UPDATE.shortName} update`,
 		"genuine",
 		{
 			rules: [
