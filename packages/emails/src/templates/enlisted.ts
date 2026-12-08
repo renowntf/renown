@@ -32,7 +32,8 @@ export interface XpWay {
 /**
  * Ways to bank XP before the servers open. Mirrors RECRUIT_ORDERS,
  * CHECK_IN_XP, CHECK_IN_STREAKS and REFERRAL_XP in @renown/game-data
- * (recruitment.ts). Pass `xpWays` to override.
+ * (recruitment.ts), and the update page's name and path, LAUNCH_UPDATE
+ * (launch-update.ts). Pass `xpWays` to override.
  */
 export const DEFAULT_XP_WAYS: readonly XpWay[] = [
 	{ pays: "+50 XP a day", path: "/enlist", title: "Report for duty each day" },
@@ -40,7 +41,11 @@ export const DEFAULT_XP_WAYS: readonly XpWay[] = [
 	{ pays: "+500 XP each", title: "Call up a friend with your link" },
 	{ pays: "+250 XP more", title: "When that friend links Steam" },
 	{ pays: "+250 XP", path: "/login", title: "Link your Steam account" },
-	{ pays: "+100 XP", path: "/season-0", title: "Read the Season 0 briefing" },
+	{
+		pays: "+100 XP",
+		path: "/season-0",
+		title: "Read The Foundry update page",
+	},
 ];
 
 export interface EnlistedData {
@@ -48,7 +53,8 @@ export interface EnlistedData {
 	recruitNumber: number;
 	/** Their call-up code, for /join/<code>. */
 	callUpCode: string;
-	/** "Season 0". */
+	/** The season in force, the label of the season config the API serves
+	 * (game-data DEFAULT_SEASON until Admin sets another). Never typed here. */
 	seasonName: string;
 	/** When the servers open, as display text, if known: "Saturday 12 December". */
 	opensOn?: string | null;
