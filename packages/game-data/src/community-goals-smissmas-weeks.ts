@@ -303,7 +303,7 @@ export const SMISSMAS_WEEKLY_GOALS: readonly CommunityGoalDefinition[] = [
 				{
 					goal: paced(120, 0.4, "day"),
 					id: "big-red-bow",
-					name: "Big Red Bow",
+					name: "Bomb Casing",
 					stat: "sentryBustersDestroyed",
 				},
 				{
@@ -315,7 +315,7 @@ export const SMISSMAS_WEEKLY_GOALS: readonly CommunityGoalDefinition[] = [
 				{
 					goal: paced(600, 0.4, "day"),
 					id: "tinsel",
-					name: "Tinsel Wrapping",
+					name: "Chimney Stack",
 					stat: "giantsKilled",
 				},
 			]),
