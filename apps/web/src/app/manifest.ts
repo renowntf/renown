@@ -47,7 +47,7 @@ export default function manifest(): MetadataRoute.Manifest {
 			{ name: "Play", short_name: "Play", url: "/play" },
 			{ name: "Records", short_name: "Records", url: "/records" },
 			{ name: "Contracts", short_name: "Contracts", url: "/contracts" },
-			{ name: "Enlist for Season 0", short_name: "Enlist", url: "/enlist" },
+			{ name: "Enlist for Renown", short_name: "Enlist", url: "/enlist" },
 		],
 		short_name: "Renown",
 		start_url: "/",

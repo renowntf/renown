@@ -35,6 +35,7 @@ import { MapBackdrop } from "./map-backdrop";
 import { OrderDock } from "./order-dock";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
+import { TodaySeason } from "./today-season";
 import { useLobbyLook } from "./use-lobby-look";
 import { useOrderDock } from "./use-order-dock";
 
@@ -173,6 +174,10 @@ export function LobbyView({
 				)}
 			</div>
 			<div aria-hidden="true" className="lb__dust" />
+
+			{/* On a phone the update stands on the lobby, above the squad; the
+			 * Today list then leaves it out (styles/lobby-today.css). */}
+			<TodaySeason strip />
 
 			<LobbySquad party={partyOn ? party : null} you={you} />
 

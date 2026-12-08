@@ -409,7 +409,31 @@
 	}
 
 	.lb__today {
-		top: 8px;
+		top: calc(8px + var(--lb-update-off));
+	}
+
+	/* The update strip: the first row, over the backdrop, under the lights. */
+	.lb__update {
+		z-index: 4;
+		grid-row: 1;
+		margin: 8px 12px 0;
+	}
+
+	.lb-squad {
+		grid-area: 2 / 1;
+	}
+
+	.lb__side--deploy {
+		grid-row: 3;
+	}
+}
+
+/* The narrowest phones have no purse on the lobby (phone.css): the squad's
+ * line moves up into its place, level with Today, clear of the merc's
+ * ready check. */
+@media (max-width: 360px) {
+	.lb-squad__head {
+		top: 4px;
 	}
 }
 

@@ -8,7 +8,7 @@ export const metadata: Metadata = pageMeta({
 	description:
 		"Renown's servers are not open yet. Sign in with Steam to hold your place, bank XP before day one and call up your squad.",
 	path: "/enlist",
-	title: "Enlist for Season 0",
+	title: "Enlist for Renown",
 });
 
 export default function EnlistLayout({

@@ -91,7 +91,7 @@ export function SmissmasBoard({
 						className="rn-btn rn-btn--gold rn-btn--sm xm-board__update"
 						href={SEASON_UPDATE.href}
 					>
-						Season 0 update
+						{SEASON_UPDATE.cta}
 					</Link>
 					{authenticated ? (
 						<p className="xm-board__count">

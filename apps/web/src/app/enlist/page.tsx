@@ -256,7 +256,7 @@ export default function EnlistPage() {
 						</span>
 						<strong>The robots are marching</strong>
 						<span className="enl-poster__small">
-							Sign up for Season 0 · The Foundry
+							Sign up for The Foundry, the Renown Major Update
 						</span>
 					</figcaption>
 					<span aria-hidden="true" className="enl-tape enl-tape--left" />
@@ -314,7 +314,7 @@ export default function EnlistPage() {
 					<JoinSteps />
 					<p className="enl-next__links">
 						<Link className="rn-textlink" href="/season-0">
-							Read the Season 0 update
+							Read about the Renown Major Update
 						</Link>
 						<Link className="rn-textlink" href="/">
 							Back to the field map

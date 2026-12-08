@@ -2,7 +2,7 @@ import { CHECK_IN_XP, EARLY_REWARDS, REFERRAL_XP } from "@renown/game-data";
 
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard } from "@/lib/og";
 
-export const alt = "Enlist for Renown Season 0";
+export const alt = "Enlist for Renown";
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 

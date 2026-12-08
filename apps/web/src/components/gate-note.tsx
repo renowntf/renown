@@ -18,7 +18,7 @@ export function GateNote({ className }: { className?: string }) {
 			: "";
 	return (
 		<p className={className} role="status">
-			Sign-ups are open. The servers open later in Season 0.{count}
+			Sign-ups are open.{count}
 		</p>
 	);
 }

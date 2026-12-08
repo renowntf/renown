@@ -276,7 +276,7 @@ export function CollectorBook({
 						) : (
 							<p className="cb-blurb">
 								{waiting?.line ??
-									"This chapter is printed when its items reach the game. Coming later in Season 0."}
+									"This chapter is printed when its items reach the game."}
 							</p>
 						)}
 
@@ -355,7 +355,7 @@ export function CollectorBook({
 									))}
 								</div>
 								<span className="rn-stamp cb-blank__stamp">
-									{waiting?.stamp ?? "Coming later in Season 0"}
+									{waiting?.stamp ?? "Not printed yet"}
 								</span>
 							</div>
 						)}

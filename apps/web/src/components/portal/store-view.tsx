@@ -23,8 +23,10 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 
+import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
+import { tauntOffers } from "../lobby/taunt-offers";
 import { failPurchaseFx, TickingBalance } from "../purchase/purchase-receipt";
 import { playSound } from "../sound";
 import { LockerView } from "./locker-view";
@@ -95,6 +97,19 @@ export function StoreView({
 		return counts;
 	}, [catalogAnswer]);
 
+	// Taunts count like every other shelf: the taunts Mann Co. sells for
+	// metal. With none for sale the shelf stands down (the Store's rule).
+	const tauntSources = useTauntSources();
+	const tauntsForSale = useMemo(
+		() =>
+			catalogAnswer.status === "ready"
+				? tauntOffers([], tauntSources).filter(
+						(offer) => offer.state === "sale" && offer.taunt.itemId
+					).length
+				: null,
+		[catalogAnswer.status, tauntSources]
+	);
+
 	const tabs = useMemo(() => {
 		const list: ShelfTab<StoreShelf>[] = [];
 		for (const shelf of SHELVES) {
@@ -113,6 +128,11 @@ export function StoreView({
 				if (snapshot.webSpellPurchases && snapshot.spellShop.length > 0) {
 					list.push({ ...shelf, count: snapshot.spellShop.length });
 				}
+			} else if (shelf.id === "taunts") {
+				if (tauntsForSale === 0) {
+					continue;
+				}
+				list.push({ ...shelf, count: tauntsForSale ?? undefined });
 			} else {
 				list.push(shelf);
 			}
@@ -127,6 +147,7 @@ export function StoreView({
 		pass,
 		snapshot.spellShop.length,
 		snapshot.webSpellPurchases,
+		tauntsForSale,
 	]);
 
 	// The open shelf lives in the address's hash, so a link from the

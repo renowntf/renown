@@ -67,16 +67,16 @@ function body(): string {
 		"## Get started",
 		"",
 		link(
-			"Enlist for Season 0",
+			"Enlist for Renown",
 			"/enlist",
 			// No "servers are not open yet": this file is static and would keep
 			// saying it after opening day.
 			"Sign in with Steam to hold your place, bank XP before day one and call up your squad."
 		),
 		link(
-			"Season 0: The Foundry",
+			"The Renown Major Update: The Foundry",
 			"/season-0",
-			`The season page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
+			`The update page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
 		),
 		"",
 		"## Records",

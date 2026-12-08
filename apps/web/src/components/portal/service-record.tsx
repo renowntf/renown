@@ -39,7 +39,7 @@ export function ServiceRecord({
 		return (
 			<div className="rn-panel pl-guest">
 				<p className="rn-h2">
-					{closed ? "Enlist for Season 0" : "Start your record"}
+					{closed ? "Enlist for Renown" : "Start your record"}
 				</p>
 				<ol>
 					{steps.map((step, index) => (

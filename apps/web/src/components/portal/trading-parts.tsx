@@ -35,7 +35,7 @@ export function PostClosed() {
 		<section className="tp" data-testid="trading-post">
 			<TopLine />
 			<div className="rn-empty tp-closed">
-				<span className="rn-stamp">Opens later in Season 0</span>
+				<span className="rn-stamp">Closed</span>
 				<strong>The counter is still being built</strong>
 			</div>
 		</section>

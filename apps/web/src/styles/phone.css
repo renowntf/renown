@@ -35,6 +35,16 @@
 		display: none;
 	}
 
+	/* On the lobby the update strip (lobby-today.css) takes the first row,
+	 * so the purse stands under it, beside the Today button. */
+	.rn-app[data-screen="lobby"] .rn-purse {
+		top: 126px;
+	}
+
+	html[data-season="winter"] .rn-app[data-screen="lobby"] .rn-purse {
+		top: 152px;
+	}
+
 	.rn-app[data-screen="shop"] .rn-page__scroll {
 		padding-top: 44px;
 	}

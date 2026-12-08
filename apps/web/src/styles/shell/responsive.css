@@ -18,12 +18,6 @@
 	}
 }
 
-@media (min-width: 1980px) {
-	.rn-mast__pass span {
-		display: inline;
-	}
-}
-
 @media (min-width: 2080px) {
 	.rn-purse small {
 		display: inline;

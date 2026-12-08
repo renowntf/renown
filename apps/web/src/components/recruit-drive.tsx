@@ -288,7 +288,7 @@ export function RecruitDriveBoard({
 		const share = navigator.share
 			? () =>
 					navigator.share({
-						text: "Mann Co. needs mercenaries. Enlist for Renown Season 0 with my call-up:",
+						text: "Mann Co. needs mercenaries. Enlist for Renown with my call-up:",
 						title: "Renown call-up",
 						url: link,
 					})
