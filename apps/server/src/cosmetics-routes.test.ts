@@ -35,6 +35,8 @@ import {
 
 useCosmeticsRoutes();
 
+const ANY_PLUS = /plus/i;
+
 // Santa Hat 2026: a season reward (pass level 10 of the Smissmas pass, or
 // the "Stocking stuffers" contract), never sold, and worn in game.
 
@@ -289,5 +291,19 @@ describe("Who may change a look", () => {
 		expect(
 			answer.data.items.find((item) => item.id === SANTA_HAT.id)?.source.kind
 		).toBe("earned");
+	});
+
+	test("the catalog has no premium column item and no word of Plus while the column is hidden", async () => {
+		const answer = await json<{
+			items: { source: { kind: string; rule?: { pass?: string } } }[];
+		}>("/api/renown/cosmetics");
+		expect(answer.status).toBe(200);
+		expect(answer.data.items.length).toBeGreaterThan(0);
+		expect(
+			answer.data.items.some((item) =>
+				item.source.rule?.pass?.endsWith("-premium")
+			)
+		).toBe(false);
+		expect(JSON.stringify(answer.data)).not.toMatch(ANY_PLUS);
 	});
 });
