@@ -5,6 +5,7 @@
 //
 //   bun tools/tf-items.ts <tf folder> [--starter tools/tf-loadout/starter-items.txt]
 //                         [--common <cosmetic model budget>]
+//                         [--report <converter manifest.json>]...
 //
 // <tf folder> is a TF2 install's tf/ (scripts/items/items_game.txt and
 // resource/tf_english.txt). Writes:
@@ -16,8 +17,15 @@
 //   tools/tf-loadout/out/models-weapons.txt, ...          turns into GLB and WebP
 //   tools/tf-loadout/out/models-common.txt, ...
 //
+// --report names a converter report (the manifest.json tools/tf-loadout
+// and titan.tf's tools/tf-assets write beside the served models); the
+// models it lists as failed are left out of the catalogs (served.ts), so
+// no class is offered a model that is not served. Renown serves titan.tf's
+// set, so pass its manifest.json.
+//
 // Names and paths come from Valve's files; nothing here is made up. The
-// steps live in tools/tf-items/: catalog.ts, lists.ts, common.ts, starter.ts.
+// steps live in tools/tf-items/: catalog.ts, lists.ts, common.ts,
+// starter.ts, served.ts.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,6 +35,7 @@ import { readTfSchema } from "./tf-schema/schema";
 import { buildCatalogs, type Catalog } from "./tf-items/catalog";
 import { writeCommonLists } from "./tf-items/common";
 import { writeList, writeWeaponLists } from "./tf-items/lists";
+import { dropModels, failedModels } from "./tf-items/served";
 import { writeStarterLists } from "./tf-items/starter";
 
 const [tfDir, ...flags] = process.argv.slice(2);
@@ -37,6 +46,9 @@ if (!tfDir) {
 const starterFlag = flags.indexOf("--starter");
 const starterPath = starterFlag >= 0 ? flags[starterFlag + 1] : undefined;
 const commonFlag = flags.indexOf("--common");
+const reports = flags.flatMap((flag, index) =>
+	flag === "--report" && flags[index + 1] ? [flags[index + 1] as string] : []
+);
 
 const repo = join(import.meta.dir, "..");
 const webOut = join(repo, "apps/web/public/assets/renown/tf");
@@ -44,6 +56,15 @@ const listOut = join(repo, "tools/tf-loadout/out");
 
 const schema = readTfSchema(tfDir);
 const catalogs = buildCatalogs(schema);
+const failed = new Set(reports.flatMap((report) => [...failedModels(report)]));
+for (const [classId, entries] of catalogs.byClass) {
+	const { changed, removed } = dropModels(entries, failed);
+	if (changed.length > 0 || removed.length > 0) {
+		console.log(
+			`${classId}: failed models left out of ${changed.join(", ") || "none"}; removed ${removed.join(", ") || "none"}`
+		);
+	}
+}
 const perClass = [...catalogs.byClass.values()];
 
 mkdirSync(webOut, { recursive: true });

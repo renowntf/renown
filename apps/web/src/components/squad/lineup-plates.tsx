@@ -21,6 +21,7 @@ import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
 import type { CardLook, CosmeticItem } from "../cosmetics/types";
 import { CLASS_ICON_URLS, Glyph } from "../portal/shared";
 import type { Column } from "./lineup-columns";
+import { useNameFit } from "./lineup-name-fit";
 import { plateLook } from "./lineup-parts";
 import type { LineupAction, LineupMerc, LineupOpenSlot } from "./lineup-types";
 
@@ -160,6 +161,8 @@ export function MercPlate({
 	const icon = classId ? CLASS_ICON_URLS[classId] : undefined;
 	const stats = merc.stats?.slice(0, compact ? 2 : 3) ?? [];
 	const { menu, trigger } = useMenu(merc.key, merc.actions);
+	const nameRow = useRef<HTMLSpanElement>(null);
+	useNameFit(nameRow, look.displayName);
 	const label = [
 		merc.displayName,
 		look.title,
@@ -184,7 +187,7 @@ export function MercPlate({
 			style={nudgeStyle(nudge)}
 		>
 			{merc.mvp ? <span className="sq-plate__mvp">MVP</span> : null}
-			<span className="sq-plate__name">
+			<span className="sq-plate__name" ref={nameRow}>
 				<span className="sq-plate__avatar">
 					<CosmeticAvatar look={look} size={compact ? 26 : 32} />
 					{merc.leader ? (

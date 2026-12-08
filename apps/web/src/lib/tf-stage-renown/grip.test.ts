@@ -20,7 +20,7 @@ import { describe, expect, test } from "bun:test";
 import { HELD_MARK } from "../tf-stage/dress";
 import { buildMerc } from "../tf-stage/merc-build";
 import { mercOutfit } from "./catalog";
-import { gripOf, holdWeapon } from "./grip";
+import { gripOfMerc, holdWeapon } from "./grip";
 import {
 	catalogOf,
 	GLB_TIMEOUT,
@@ -56,7 +56,7 @@ describe("hands meet the stock weapons (titan.tf's stage, real GLBs)", () => {
 						weapon as NonNullable<typeof weapon>,
 						pose
 					);
-					const grip = gripOf(merc, HELD_MARK);
+					const grip = gripOfMerc(merc, HELD_MARK);
 					expect(grip.right).toBeLessThanOrEqual(N_RIGHT);
 					if (TWO_HANDED[cls]?.includes(pose)) {
 						expect(grip.left).toBeLessThanOrEqual(N_LEFT);
@@ -86,7 +86,7 @@ describe("hands meet the stock weapons (titan.tf's stage, real GLBs)", () => {
 					{ held: true, model },
 					"primary"
 				);
-				expect(gripOf(merc, HELD_MARK).left).toBeGreaterThan(N_LEFT);
+				expect(gripOfMerc(merc, HELD_MARK).left).toBeGreaterThan(N_LEFT);
 			},
 			GLB_TIMEOUT
 		);

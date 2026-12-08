@@ -23,7 +23,8 @@ export interface Entry {
 	 * it is not its slot (`s`). The Demoman's Grenade Launcher stands in
 	 * "secondary", Bonk! in "item1". */
 	a?: string;
-	/** A second model that comes with it (a sheath, a quiver). */
+	/** A second model that comes with it (a sheath, a quiver, a banner's
+	 * backpack): items_game's extra_wearable. */
 	x?: string;
 	/** Styles that change the model or hide more: { "1": { m, b } }. */
 	st?: Record<string, { m?: string; b?: Record<string, number> }>;
@@ -66,11 +67,14 @@ export function animSlot(item: Node): string | undefined {
 	return text(item, "anim_slot")?.trim().toLowerCase() || undefined;
 }
 
-/** Marks a weapon worn when it is a wearable or TF2 never holds it, or gives
- * a held one the anim slot it stands in when that is not its slot. */
+/** Marks a weapon worn when it is a wearable, acts as one (items_game's
+ * act_as_wearable: the B.A.S.E. Jumper, whose only model is its pack) or TF2
+ * never holds it, or gives a held one the anim slot it stands in when that
+ * is not its slot. */
 function heldRole(entry: Entry, item: Node, wornWeapon: boolean) {
 	const anim = animSlot(item);
-	if (wornWeapon || anim === FORCE_NOT_USED) {
+	const actsWorn = text(item, "act_as_wearable") === "1";
+	if (wornWeapon || actsWorn || anim === FORCE_NOT_USED) {
 		entry.w = 1;
 	} else if (anim && anim !== entry.s) {
 		entry.a = anim;

@@ -191,6 +191,12 @@
 		animation: lb-dock-dim 160ms ease-out backwards;
 	}
 
+	/* The purse (phone.css) stands over the scene, not over the open sheet,
+	 * where it would sit on the countdown stub. */
+	.rn-app:has(.lb[data-sheet="true"]) .rn-purse {
+		display: none;
+	}
+
 	/* The ticket is the sheet's top edge now: pull it, or tap it, to close. */
 	.lb[data-sheet="true"] .lb-dock {
 		position: relative;
@@ -293,6 +299,13 @@
 	 * name shrinks with the screen: 28 px from 368 px up, 20.6 px at 320. */
 	.lb[data-sheet="true"] .pl-sheet.is-compact .pl-sheet__head h2 {
 		font-size: clamp(20px, calc(15.2vw - 28px), 28px);
+	}
+
+	/* In the queue the sheet is the queue, as on a wide screen: the facts
+	 * step aside, so the slip and Join fit without a scroll. */
+	.lb[data-sheet="true"] .pl-sheet.is-compact:has(.pt-stage)
+		:is(.pl-sheet__eyebrow, .pl-sheet__facts, .pl-mods) {
+		display: none;
 	}
 
 	@keyframes lb-dock-dim {
