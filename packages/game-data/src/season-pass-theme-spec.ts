@@ -9,38 +9,38 @@ import type {
 } from "./season-pass";
 
 export interface ItemSpec {
+	classes?: readonly string[];
+	colors?: readonly string[];
+	/** Reuse an id from another set, such as a Smissmas contract reward. */
+	cosmeticId?: string;
+	detail?: string;
+	image?: string;
 	key: string;
 	kind: BattlePassRewardKind;
 	label: string;
-	detail?: string;
-	quality?: BattlePassQuality;
-	origin?: BattlePassArtOrigin;
 	look?: string;
-	colors?: readonly string[];
-	image?: string;
-	classes?: readonly string[];
-	/** Reuse an id from another set, such as a Smissmas contract reward. */
-	cosmeticId?: string;
+	origin?: BattlePassArtOrigin;
+	quality?: BattlePassQuality;
 }
 
 export interface ThemeSpec {
-	name: string;
-	tagline: string;
 	art: BattlePassArt;
-	/** The quality of the theme's cosmetics. */
-	quality: BattlePassQuality;
-	/** Five each, one per ten levels. */
-	stamps: readonly string[];
-	titles: readonly string[];
 	emotes: readonly string[];
 	/** Level 9, 19, 29, 39, 49. */
 	extras: readonly ItemSpec[];
+	/** The last level, free column. */
+	headline: readonly ItemSpec[];
 	/** Level 10, 20, 30, 40. */
 	milestones: readonly ItemSpec[];
-	/** Level 50, free column. */
-	headline: readonly ItemSpec[];
+	name: string;
 	/** Level 5, 10, ... 50: art drawn for Renown only. */
 	premium: readonly ItemSpec[];
+	/** The quality of the theme's cosmetics. */
+	quality: BattlePassQuality;
+	/** Five each, one per ten levels of levels 1 to 50. */
+	stamps: readonly string[];
+	tagline: string;
+	titles: readonly string[];
 }
 
 /** The origin of an item made from Valve's TF2 assets. */

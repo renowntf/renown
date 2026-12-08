@@ -1,4 +1,4 @@
-// The words and numbers of the Season 0 update page: the medals and spells
+// The words and numbers of the season update page: the medals and spells
 // it shows, Renown against stock MvM (the cards and the full table), the
 // parts in the nav, the headline numbers and the playlist photos.
 

@@ -16,7 +16,7 @@ import {
 } from "@renown/game-data";
 import { useEffect } from "react";
 import { toast } from "sonner";
-
+import { LinkSteamPanel } from "../link-steam-panel";
 import { CARD_DAYS, PunchCard } from "../punch-card";
 import { playSound } from "../sound";
 import { useDailyDuty } from "../use-daily-duty";
@@ -130,7 +130,7 @@ export function DailyDutyBoard({
 	authenticated: boolean;
 	name: string;
 }) {
-	const { busy, duty, punch } = useDailyDuty(authenticated);
+	const { busy, duty, punch, steam } = useDailyDuty(authenticated);
 	const loaded = duty !== null;
 	// A link to /contracts#daily-duty lands on the card once it is drawn.
 	useEffect(() => {
@@ -140,6 +140,14 @@ export function DailyDutyBoard({
 				?.scrollIntoView({ behavior: "smooth", block: "start" });
 		}
 	}, [loaded]);
+	if (steam) {
+		return (
+			<section aria-label="Daily duty" className="dd" id="daily-duty">
+				<Rule note="Resets at midnight UTC">Daily duty</Rule>
+				<LinkSteamPanel feature={steam} />
+			</section>
+		);
+	}
 	if (!duty) {
 		return null;
 	}

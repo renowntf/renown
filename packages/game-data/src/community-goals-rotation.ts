@@ -324,7 +324,7 @@ export function rotationSeasonGoal(
 		endsAt: toIso(end),
 		id: start === seasonStart ? seed : `${seed}-from-${hourKey(start)}`,
 		maxHp: hp,
-		name: season.label ?? `Season ${season.number}`,
+		name: season.label,
 		objectives: {
 			perWeek: 2,
 			pinned: plug,

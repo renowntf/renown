@@ -1,6 +1,9 @@
 // EXAMPLE DATA ONLY. Made-up mercs, codes and numbers for previews and
 // tests. Never send these to a real person.
 
+// The season's name is the season config's, as the API would pass it. The
+// path is relative because this package does not depend on game-data.
+import { DEFAULT_SEASON } from "../../game-data/src/season-config";
 import type { AchievementData } from "./templates/achievement";
 import type { BirthdayData } from "./templates/birthday";
 import type { ConfirmEmailData } from "./templates/confirm-email";
@@ -35,7 +38,7 @@ const enlisted: EnlistedData = {
 	callUpCode: "PETE-1204",
 	opensOn: "12 Dec",
 	recruitNumber: 1204,
-	seasonName: "Season 0",
+	seasonName: DEFAULT_SEASON.label,
 };
 
 const serversOpen: ServersOpenData = {
@@ -46,7 +49,7 @@ const serversOpen: ServersOpenData = {
 		"Day One Ready badge",
 	],
 	regions: ["Europe (Frankfurt)", "North America East (Virginia)"],
-	seasonName: "Season 0",
+	seasonName: DEFAULT_SEASON.label,
 	startingLevel: 4,
 };
 

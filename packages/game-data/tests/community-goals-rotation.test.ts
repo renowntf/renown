@@ -66,9 +66,10 @@ describe("Rotation: a season and a weekly boss, always", () => {
 		expect(weekly.id).toBe("rotation-week-2027-03-09");
 		expect(season.startsAt).toBe("2027-03-01T00:00:00.000Z");
 		expect(season.endsAt).toBe("2027-04-01T00:00:00.000Z");
-		// Season 0 is August 2026, so March 2027 is Season 7.
+		// Numbered from 0 in August 2026, so March 2027 is number 7: the id
+		// keeps it, the name is the month and never a season number.
 		expect(season.id).toBe("rotation-season-7");
-		expect(season.name).toBe("Season 7 · March 2027");
+		expect(season.name).toBe("March 2027");
 	});
 
 	test("a season from the schedule replaces the calendar month", () => {

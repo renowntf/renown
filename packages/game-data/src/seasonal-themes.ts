@@ -1,7 +1,7 @@
 // The holiday dress of the site and the season: Foundry, Scream Fortress,
 // Summer and Smissmas, picked by Admin or by TF2's calendar.
 
-import type { SeasonConfig } from "./season-config";
+import { type SeasonConfig, seasonLabelParts } from "./season-config";
 import { SMISSMAS_SEASON_NAME, SMISSMAS_TAGLINE } from "./smissmas";
 
 export type SeasonalThemeId = "foundry" | "halloween" | "summer" | "winter";
@@ -24,8 +24,8 @@ export interface SeasonalThemeDefinition {
 	holiday: "Halloween" | "Summer" | "Winter" | null;
 	id: SeasonalThemeId;
 	label: string;
-	/** The event's name, shown after the season's number while the theme is
-	 *  on ("Season 0 · Smissmas") unless the season's label already names it.
+	/** The event's name, shown after the season while the theme is on
+	 *  (seasonDisplayLabel) unless the season's label already names it.
 	 *  Absent on themes that keep the season's own name. */
 	seasonName?: string;
 	/** One line under the holiday name, in the voice of the event. */
@@ -49,7 +49,7 @@ const SEASONAL_THEMES: Readonly<
 > = {
 	foundry: {
 		announcement:
-			"Season 0 is live: stock MvM maps lead the rotation and every credit is XP.",
+			"The season is live: stock MvM maps lead the rotation and every credit is XP.",
 		backgroundImageUrl:
 			"https://wiki.teamfortress.com/w/images/f/f1/Background_mvm_widescreen.png",
 		characterImageUrl: RENOWN_SEASONAL_CHARACTER_URLS.foundry,
@@ -126,9 +126,10 @@ export function resolveSeasonalTheme(
 	return getSeasonalTheme(date);
 }
 
-/** The season's label with the event's name while its theme is on: "Season
- *  0 · Smissmas". A label that already names it ("Season 4 · Smissmas 2026")
- *  is kept as it is, and so is the number. */
+/** The season's label with the event's name while its theme is on: the
+ *  config's season part, then the event ("Season 2 · Smissmas" for a
+ *  "Season 2 · January 2027" label). A label that already names it is kept
+ *  as it is. */
 export function seasonDisplayLabel(
 	season: Pick<SeasonConfig, "label" | "number">,
 	theme: Pick<SeasonalThemeDefinition, "seasonName"> | null | undefined
@@ -137,7 +138,7 @@ export function seasonDisplayLabel(
 	if (!name || season.label.toLowerCase().includes(name.toLowerCase())) {
 		return season.label;
 	}
-	return `Season ${season.number} · ${name}`;
+	return `${seasonLabelParts(season).season} · ${name}`;
 }
 
 export function getSeasonalTheme(date: Date): SeasonalThemeDefinition {

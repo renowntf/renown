@@ -12,6 +12,7 @@ import type {
 	UnusualEffectId,
 } from "../apps/web/src/components/cosmetics/types";
 import {
+	catalogWords,
 	earned,
 	free,
 	ICONS,
@@ -160,26 +161,30 @@ const MAP_BANNERS: [string, string][] = [
 	["Ghost Town", "mvm_ghost_town"],
 ];
 
+/** The launch pass banners, in game-data's words. */
+const FOUNDRY_ROUTE = catalogWords("banner-foundry-route");
+const INVASION_ROUTE = catalogWords("banner-invasion-route");
+
 export const banners: CosmeticItem[] = [
 	{
-		blurb: "The Season 0 pass banner, free track.",
+		blurb: FOUNDRY_ROUTE.blurb,
 		id: "banner-foundry-route",
 		image: "/assets/maps/cp_foundry.png",
 		kind: "banner",
 		name: "Foundry Route",
 		quality: "unique",
 		season: "season-0",
-		source: earned("Season 0 pass, free track"),
+		source: earned(FOUNDRY_ROUTE.how),
 	},
 	{
-		blurb: "The Season 0 pass banner, premium track.",
+		blurb: INVASION_ROUTE.blurb,
 		id: "banner-invasion-route",
 		image: "/assets/update/hero.webp",
 		kind: "banner",
 		name: "Invasion Route",
 		quality: "unique",
 		season: "season-0",
-		source: earned("Season 0 pass, premium track"),
+		source: earned(INVASION_ROUTE.how),
 	},
 	...MAP_BANNERS.map(
 		([name, mapId]): CosmeticItem => ({

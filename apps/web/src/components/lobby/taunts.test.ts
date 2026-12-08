@@ -220,7 +220,7 @@ describe("the shop's shelf", () => {
 		);
 	});
 
-	test("an earned taunt says how, and one the Catalog lacks is to come", () => {
+	test("an earned taunt says how, and one the Catalog lacks is not on the shelf", () => {
 		const earned = tauntOffers(
 			[],
 			new Map<string, TauntSource>([
@@ -230,10 +230,10 @@ describe("the shop's shelf", () => {
 		expect(earned).toEqual(
 			expect.objectContaining({ how: "Clear 10 missions", state: "earned" })
 		);
-		const soon = tauntOffers([]).find(
+		const missing = tauntOffers([]).find(
 			(offer) => offer.taunt.id === "schadenfreude"
 		);
-		expect(soon?.state).toBe("soon");
+		expect(missing).toBeUndefined();
 	});
 });
 

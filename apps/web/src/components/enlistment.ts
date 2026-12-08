@@ -85,6 +85,10 @@ export type EnlistmentState = {
 	status: "error" | "loading" | "ready";
 };
 
+/** The play gate alone: whether the API has answered and whether it said
+ *  this visitor may play (`open`, the one status source, R-09). */
+export type PlayGate = Pick<EnlistmentState, "open" | "status">;
+
 type Answer = { me: Enlistment | null; open: boolean; recruits: number };
 
 function isRegion(value: unknown): value is EnlistRegion {

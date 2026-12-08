@@ -128,12 +128,13 @@ export function parseCatalog(answer: unknown): CosmeticItem[] | null {
 }
 
 /**
- * The Catalog's taunts: how each is had, by item id. A taunt has no slot of
- * its own on the card, so it is not a CosmeticItem; the lobby's taunt list
- * (components/lobby/taunts.ts) knows the rest about it.
+ * How the Catalog says each entry is had, by item id, for the entries `keep`
+ * takes (by id and lower case kind). Entries with no slot on the card (taunts,
+ * lobby backgrounds) are no CosmeticItem, so they are read here.
  */
-export function parseTauntSources(
-	answer: unknown
+export function parseSourcesWhere(
+	answer: unknown,
+	keep: (id: string, kind: string | undefined) => boolean
 ): Map<string, CosmeticSource> {
 	const sources = new Map<string, CosmeticSource>();
 	const list = unwrap(answer, "items", "catalog", "cosmetics");
@@ -142,13 +143,31 @@ export function parseTauntSources(
 	}
 	for (const entry of list) {
 		const raw = record(entry);
-		const kind = text(kindField(raw));
+		const kind = text(kindField(raw))?.toLowerCase();
 		const id = entryIdOf(raw);
-		if (raw && id && kind?.toLowerCase() === "taunt") {
+		if (raw && id && keep(id, kind)) {
 			sources.set(id, parseSource(raw));
 		}
 	}
 	return sources;
+}
+
+/**
+ * The Catalog's taunts: how each is had, by item id. The lobby's taunt list
+ * (components/lobby/taunts.ts) knows the rest about them.
+ */
+export function parseTauntSources(
+	answer: unknown
+): Map<string, CosmeticSource> {
+	return parseSourcesWhere(answer, (_id, kind) => kind === "taunt");
+}
+
+/** Every Catalog entry's source, by item id (the lobby's backgrounds read
+ * theirs by key here). */
+export function parseCatalogSources(
+	answer: unknown
+): Map<string, CosmeticSource> {
+	return parseSourcesWhere(answer, () => true);
 }
 
 // Loadouts -----------------------------------------------------------------

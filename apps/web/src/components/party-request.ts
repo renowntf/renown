@@ -5,12 +5,19 @@ import { env } from "@renown/env/web";
 import type { PartyStatus } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
+import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
 import { parsePartyStatus } from "./party-parse";
 
 export type PartyAnswer =
 	| { kind: "status"; status: PartyStatus }
-	| { error: string; httpStatus: number; kind: "refused" };
+	| {
+			error: string;
+			/** Set when the account has no Steam (lib/steam-required.ts). */
+			feature?: SteamFeature;
+			httpStatus: number;
+			kind: "refused";
+	  };
 
 const FALLBACK_ERROR = "The party desk did not answer. Try again.";
 
@@ -40,7 +47,9 @@ export async function askPartyDesk(
 		}
 		return { error: FALLBACK_ERROR, httpStatus: 502, kind: "refused" };
 	}
+	const feature = steamRequiredOf(response.status, answer);
 	return {
+		...(feature ? { feature } : {}),
 		error:
 			isRecord(answer) &&
 			typeof answer.error === "string" &&

@@ -32,7 +32,8 @@ char g_RenownSeasonalLabels[Seasonal_Count][] =
 
 char g_RenownSeasonalAnnouncements[Seasonal_Count][] =
 {
-    "SEASON 0 IS LIVE\nStock MvM maps lead the rotation\nEvery picked-up credit is XP",
+    // FormatRenownSeasonalAnnouncement puts the season's name above it.
+    "Stock MvM maps lead the rotation\nEvery picked-up credit is XP",
     "SCREAM FORTRESS IS LIVE\nSpell drops and skeletons are active\nSeasonal contracts are in rotation",
     "SUMMER OPERATION IS LIVE\nBonus events can flare up at any time\nCheck the portal for today's map",
     "SMISSMAS SUPPLY IS IN\nWinter cosmetics and contracts are active\nThe next Mission is ready",
@@ -156,8 +157,30 @@ void ShowRenownAnnouncement(const char[] text)
 
 void ShowRenownSeasonalAnnouncement()
 {
-    RenownSeasonalEvent seasonal = GetRenownSeasonalEvent();
-    char announcement[256];
-    FormatEx(announcement, sizeof(announcement), "%s\n%s", g_RenownSeasonalLabels[seasonal], g_RenownSeasonalAnnouncements[seasonal]);
+    char seasonLabel[64], announcement[256];
+    GetRenownSeasonLabel(seasonLabel, sizeof(seasonLabel));
+    FormatRenownSeasonalAnnouncement(GetRenownSeasonalEvent(), seasonLabel, announcement, sizeof(announcement));
     ShowRenownAnnouncement(announcement);
+}
+
+// The announcement of a seasonal event. Outside the holidays it says that the
+// season in force is live, by the name the API gives it (database.inc), and
+// leaves that line out while the API has not named it.
+void FormatRenownSeasonalAnnouncement(RenownSeasonalEvent seasonal, const char[] seasonLabel, char[] text, int maxlen)
+{
+    if (seasonal != Seasonal_Foundry || seasonLabel[0] == '\0')
+    {
+        FormatEx(text, maxlen, "%s\n%s", g_RenownSeasonalLabels[seasonal], g_RenownSeasonalAnnouncements[seasonal]);
+        return;
+    }
+    char headline[96];
+    FormatEx(headline, sizeof(headline), "%s IS LIVE", seasonLabel);
+    for (int index = 0; headline[index] != '\0'; index++)
+    {
+        if (headline[index] >= 'a' && headline[index] <= 'z')
+        {
+            headline[index] = CharToUpper(headline[index]);
+        }
+    }
+    FormatEx(text, maxlen, "%s\n%s\n%s", g_RenownSeasonalLabels[seasonal], headline, g_RenownSeasonalAnnouncements[seasonal]);
 }

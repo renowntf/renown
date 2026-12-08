@@ -15,7 +15,7 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import type { EnlistmentState } from "../enlistment";
 import { type ActivityStatus, mapHeroImage } from "../playlist-data";
@@ -35,8 +35,10 @@ import { MapBackdrop } from "./map-backdrop";
 import { OrderDock } from "./order-dock";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
+import { TodaySeason } from "./today-season";
 import { useLobbyLook } from "./use-lobby-look";
 import { useOrderDock } from "./use-order-dock";
+import { useTauntShop } from "./use-taunt-shop";
 
 import "../../styles/lobby.css";
 import "../../styles/lobby-sheet.css";
@@ -88,15 +90,7 @@ export function LobbyView({
 	// On a narrow screen "Today" opens over the lobby instead of beside it.
 	const [ordersOpen, setOrdersOpen] = useState(false);
 	const [looksOpen, setLooksOpen] = useState(false);
-	// The taunt shop: a panel over the left side, your merc beside it.
-	// The Store's "Try it on" opens the lobby at /?taunts, with the panel up.
-	const [tauntsOpen, setTauntsOpen] = useState(false);
-	useEffect(() => {
-		if (new URLSearchParams(window.location.search).has("taunts")) {
-			window.history.replaceState(window.history.state, "", "/");
-			setTauntsOpen(true);
-		}
-	}, []);
+	const taunts = useTauntShop();
 	// The mission picker: the mission board in a dialog over the lobby.
 	const [pickerOpen, setPickerOpen] = useState(false);
 	// On a phone the order sheet is a bar under the squad that opens over the
@@ -174,6 +168,10 @@ export function LobbyView({
 			</div>
 			<div aria-hidden="true" className="lb__dust" />
 
+			{/* On a phone the update stands on the lobby, above the squad; the
+			 * Today list then leaves it out (styles/lobby-today.css). */}
+			<TodaySeason strip />
+
 			<LobbySquad party={partyOn ? party : null} you={you} />
 
 			<button
@@ -196,7 +194,7 @@ export function LobbyView({
 				authenticated={authenticated}
 				classId={myClass}
 				mercKey={myKey}
-				onOpenShop={() => setTauntsOpen(true)}
+				onOpenShop={taunts.openShop}
 			/>
 			<aside aria-label="Today" className="lb__side lb__side--orders">
 				<LobbyOrders
@@ -256,12 +254,12 @@ export function LobbyView({
 					selected={selected}
 				/>
 			) : null}
-			{tauntsOpen ? (
+			{taunts.shown ? (
 				<TauntShop
 					authenticated={authenticated}
 					classId={myClass}
 					mercKey={myKey}
-					onClose={() => setTauntsOpen(false)}
+					onClose={taunts.close}
 				/>
 			) : null}
 			{looksOpen ? (

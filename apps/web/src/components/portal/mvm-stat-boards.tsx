@@ -22,6 +22,7 @@ import {
 } from "../mvm-stats-view";
 import { recordsHref } from "../timer-view";
 import { useStatBoard } from "../use-mvm-stats";
+import { BOARD_FAILED } from "./board-failed";
 import { ScopePicks } from "./mvm-stats";
 import { Podium, type PodiumPlace } from "./podium";
 import { EmptyState, Rule } from "./shared";
@@ -98,9 +99,7 @@ export function MvmStatBoards({ mySteamId }: { mySteamId: string | null }) {
 				<small>Top 50 · {heading.unit}</small>
 			</p>
 			{board.status === "missing" ? (
-				<EmptyState title="This board is not open yet">
-					The stat boards fill in once the servers report the new stats.
-				</EmptyState>
+				<EmptyState title={BOARD_FAILED.title}>{BOARD_FAILED.line}</EmptyState>
 			) : (
 				<Podium
 					entries={places}

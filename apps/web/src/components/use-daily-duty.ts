@@ -5,12 +5,14 @@
 //   POST /api/renown/daily-duty    punches in for today
 // Both answer with the whole card. Clearing a wave in game also punches the
 // day; the API decides, the site only asks. A malformed answer never reaches
-// the screen.
+// the screen. An account without Steam gets `steam` (lib/steam-required.ts).
 
 import { env } from "@renown/env/web";
 import type { DailyDuty } from "@renown/game-data";
 import { DUTY_MAX_REROLLS, DUTY_MAX_SLIPS } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
+
+import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 
 function whole(value: unknown): number {
 	return typeof value === "number" && Number.isFinite(value) && value >= 0
@@ -51,13 +53,16 @@ export function useDailyDuty(authenticated: boolean): {
 	busy: boolean;
 	duty: DailyDuty | null;
 	punch: () => Promise<boolean>;
+	steam: SteamFeature | null;
 } {
 	const [duty, setDuty] = useState<DailyDuty | null>(null);
+	const [steam, setSteam] = useState<SteamFeature | null>(null);
 	const [busy, setBusy] = useState(false);
 
 	useEffect(() => {
 		if (!authenticated) {
 			setDuty(null);
+			setSteam(null);
 			return;
 		}
 		const controller = new AbortController();
@@ -66,8 +71,10 @@ export function useDailyDuty(authenticated: boolean): {
 			credentials: "include",
 			signal: controller.signal,
 		})
-			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) => setDuty(parseDailyDuty(answer)))
+			.then(async (response) => {
+				setSteam(await steamRequiredIn(response));
+				setDuty(parseDailyDuty(response.ok ? await response.json() : null));
+			})
 			.catch(() => {
 				// No daily duty on this API: the card stays hidden.
 			});
@@ -93,5 +100,5 @@ export function useDailyDuty(authenticated: boolean): {
 		}
 	}, []);
 
-	return { busy, duty, punch };
+	return { busy, duty, punch, steam };
 }

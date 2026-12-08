@@ -27,6 +27,20 @@ export function chapterItems(chapter: BookChapter): readonly BookItem[] {
 	return chapter.sets.flatMap((set) => set.items);
 }
 
+/**
+ * The chapters the Book shows: those with items. A chapter with none (a
+ * Catalog shelf that is empty or not answered yet) is not printed at all,
+ * with no "coming later" divider (R-06, audit of 7 Dec 2026).
+ */
+export function printedChapters(
+	chapters: readonly (BookChapter | null)[]
+): BookChapter[] {
+	return chapters.filter(
+		(chapter): chapter is BookChapter =>
+			chapter !== null && chapterItems(chapter).length > 0
+	);
+}
+
 /** The id of a mission's clear contract, for stock and Workshop missions alike. */
 export function clearContractId(missionId: string): string {
 	return `mission-${missionId.replaceAll(/[^a-z0-9]+/g, "-")}-complete`;

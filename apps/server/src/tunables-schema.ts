@@ -6,6 +6,7 @@ import {
 	type TunableOverrides,
 	tunableFieldProblem,
 	tunablesProblem,
+	withoutRetiredTunables,
 } from "@renown/game-data";
 import { z } from "zod";
 
@@ -33,27 +34,35 @@ function fieldSchema(
 		.optional();
 }
 
-/** Admin's tunables: known sections and keys only, each in its range. */
+/**
+ * Admin's tunables: known sections and keys only, each in its range. A key
+ * a later build retired is dropped first, so a form that sends back a stored
+ * config still carrying it saves.
+ */
 export const tunablesSchema = z
-	.object(
-		Object.fromEntries(
-			TUNABLE_SECTIONS.map((section) => [
-				section.id,
-				z
-					.object(
-						Object.fromEntries(
-							section.fields.map((field) => [
-								field.key,
-								fieldSchema(field, `${section.id}.${field.key}`),
-							])
-						)
-					)
-					.strict()
-					.optional(),
-			])
-		)
+	.preprocess(
+		withoutRetiredTunables,
+		z
+			.object(
+				Object.fromEntries(
+					TUNABLE_SECTIONS.map((section) => [
+						section.id,
+						z
+							.object(
+								Object.fromEntries(
+									section.fields.map((field) => [
+										field.key,
+										fieldSchema(field, `${section.id}.${field.key}`),
+									])
+								)
+							)
+							.strict()
+							.optional(),
+					])
+				)
+			)
+			.strict()
 	)
-	.strict()
 	.superRefine((value, context) => {
 		const problem = tunablesProblem(value);
 		if (problem) {

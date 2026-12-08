@@ -42,7 +42,6 @@ import {
 import { type OfferAnswer, OfferBoxes } from "./trading-offers";
 import {
 	LinkStub,
-	PostClosed,
 	PostLoading,
 	PostSignedOut,
 	TopLine,
@@ -85,9 +84,6 @@ export function TradingPost({
 
 	if (!authenticated) {
 		return <PostSignedOut />;
-	}
-	if (status === "closed") {
-		return <PostClosed />;
 	}
 	if (!(ready && board)) {
 		return <PostLoading failed={status === "error"} onRetry={refresh} />;

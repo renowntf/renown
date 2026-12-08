@@ -1,0 +1,26 @@
+/* ---------- Link Steam (one panel for every Steam-only feature) ---------- */
+
+.rn-link-steam {
+	--rn-link-steam-ink: #f2f6f8;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 20px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 14px 18px;
+	color: var(--rn-link-steam-ink);
+	background:
+		var(--rn-stripes), linear-gradient(var(--rn-blu), var(--rn-blu-dark));
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+/* Its own line keeps the panel's ink wherever the panel stands: neither a
+ * screen's rule for its paragraphs (the lobby's .pl-go p) nor a class the
+ * screen adds to the panel (the chat's .ch-compose--note) greys it. */
+.rn-link-steam .rn-link-steam__line {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--rn-link-steam-ink);
+}

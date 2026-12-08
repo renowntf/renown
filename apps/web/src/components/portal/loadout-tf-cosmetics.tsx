@@ -8,6 +8,8 @@ import type { TfClassLoadout, TfPosition, TfWornItem } from "@renown/game-data";
 import { TF_QUALITIES, tfPaintCss } from "@renown/game-data";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
+
+import type { SteamFeature } from "@/lib/steam-required";
 import {
 	type CatalogEntry,
 	type ClassCatalog,
@@ -15,6 +17,9 @@ import {
 	tfIconUrl,
 	wornEntry,
 } from "@/lib/tf-stage-renown/catalog";
+
+import { LinkSteamPanel } from "../link-steam-panel";
+
 import { PAINT_NAMES } from "./loadout-paint-names";
 import { STOCK_QUALITY } from "./loadout-rules";
 import { TfIcon } from "./loadout-tf-icon";
@@ -121,6 +126,7 @@ function WornRow({
 /** Why the panel has no hats to list, in the panel's own words. */
 export type TfCosmeticsNote =
 	| { kind: "items" }
+	| { feature: SteamFeature; kind: "steam" }
 	| { kind: "message"; text: string; tone?: "warn" };
 
 /**
@@ -144,7 +150,9 @@ export function TfCosmeticsPanel({
 		return item ? [item] : [];
 	});
 	let body: ReactNode;
-	if (note.kind === "message") {
+	if (note.kind === "steam") {
+		body = <LinkSteamPanel feature={note.feature} />;
+	} else if (note.kind === "message") {
 		body = (
 			<p className="ld-panel__note" data-tone={note.tone}>
 				{note.text}

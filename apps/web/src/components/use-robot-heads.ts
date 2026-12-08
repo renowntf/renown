@@ -8,10 +8,13 @@ import { env } from "@renown/env/web";
 import { type HeadBackpack, parseHeadBackpack } from "@renown/game-data";
 import { useEffect, useState } from "react";
 
+import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
+
 export type HeadBackpackAnswer =
 	| { status: "loading" }
 	| { status: "signed-out" }
 	| { status: "down" }
+	| { feature: SteamFeature; status: "steam" }
 	| { backpack: HeadBackpack; status: "ready" };
 
 export function useRobotHeads(authenticated: boolean): HeadBackpackAnswer {
@@ -30,9 +33,15 @@ export function useRobotHeads(authenticated: boolean): HeadBackpackAnswer {
 			credentials: "include",
 			signal: controller.signal,
 		})
-			.then((response) => (response.ok ? response.json() : null))
-			.then((value: unknown) => {
-				const backpack = parseHeadBackpack(value);
+			.then(async (response) => {
+				const feature = await steamRequiredIn(response);
+				if (feature) {
+					setAnswer({ feature, status: "steam" });
+					return;
+				}
+				const backpack = parseHeadBackpack(
+					response.ok ? await response.json() : null
+				);
 				setAnswer(
 					backpack ? { backpack, status: "ready" } : { status: "down" }
 				);

@@ -4,6 +4,7 @@ import {
 	DEFAULT_OPERATION_CONFIG,
 	DEFAULT_SEASON,
 	effectiveTunables,
+	MAX_PASS_LEVELS,
 } from "@renown/game-data";
 import { z } from "zod";
 
@@ -38,7 +39,10 @@ export const seasonConfigSchema = z
 		// "automated" starts a new season every calendar month from startDate.
 		mode: z.enum(["manual", "automated"]).default("manual"),
 		number: z.number().int().nonnegative().max(999),
-		passLevels: z.number().int().min(1).max(100),
+		passLevels: z.number().int().min(1).max(MAX_PASS_LEVELS),
+		// The season pass's premium column (Renown Plus); absent is hidden.
+		// See SeasonConfig.premiumColumn in game-data.
+		premiumColumn: z.enum(["hidden", "preview", "on"]).optional(),
 		startDate: z.iso.date(),
 		// The season's holiday dress; see SeasonConfig.theme in game-data.
 		theme: z

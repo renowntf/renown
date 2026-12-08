@@ -1,7 +1,7 @@
 # Manual runs only. GitHub Actions is turned off for this repository because
 # runner minutes on a private repository are paid. Web and API deploys do not
 # use Actions: a GitHub push webhook calls Dokploy, which builds on the
-# production host. See apps/fumadocs/content/docs/deployment.mdx.
+# production host. See docs/internal/deployment.mdx.
 name: Renown weekly Mission rotation
 
 on:

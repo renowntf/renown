@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	ACHIEVEMENT_TIERS,
-	BATTLE_PASS_LEVELS,
 	BIG_SQUAD_TEAM_SIZE,
 	battlePassProgress,
 	battlePassProgressWith,
@@ -14,6 +13,7 @@ import {
 	collectorLevel,
 	collectorLevelWith,
 	collectorPointsWith,
+	DEFAULT_SEASON,
 	DEFAULT_TUNABLES,
 	DUTY_STREAK_REWARDS,
 	dutyPunchXp,
@@ -87,7 +87,6 @@ describe("Tunables: defaults are today's constants (no change on deploy)", () =>
 		expect(DEFAULT_TUNABLES.recruitment.streakXp).toEqual(
 			CHECK_IN_STREAKS.map((entry) => entry.xp)
 		);
-		expect(DEFAULT_TUNABLES.seasons.passLevels).toBe(BATTLE_PASS_LEVELS);
 		expect(DEFAULT_TUNABLES.communityGoals).toEqual({
 			damagePerClear: ROTATION_DAMAGE_PER_CLEAR,
 			repairShare: ROTATION_REPAIR_SHARE,
@@ -126,8 +125,12 @@ describe("Tunables: defaults are today's constants (no change on deploy)", () =>
 			expect(collectorLevelWith(points)).toEqual(collectorLevel(points));
 		}
 		expect(collectorPointsWith()).toEqual(COLLECTOR_POINTS as never);
-		for (let xp = 0; xp < 80_000; xp += 333) {
-			expect(battlePassProgressWith(xp)).toEqual(battlePassProgress(xp));
+		for (const levels of [DEFAULT_SEASON.passLevels, 60]) {
+			for (let xp = 0; xp < 120_000; xp += 333) {
+				expect(battlePassProgressWith(xp, levels)).toEqual(
+					battlePassProgress(xp, levels)
+				);
+			}
 		}
 		const { dailyDuty: _duty, ...earnings } = metalEarningsWith();
 		const { dailyDuty: _constant, ...constants } = METAL_EARNINGS;
@@ -164,13 +167,13 @@ describe("Tunables: defaults are today's constants (no change on deploy)", () =>
 		for (const [index, weapon] of WEAPONS.slice(0, 40).entries()) {
 			counts[weapon.id] = {
 				charges: index * 9,
+				clears: index,
 				giants: index * 7,
 				healing: index * 9000,
 				kills: index * 120,
 				tankDamage: index * 3000,
 				worn: index * 200,
 				wornGiants: index * 3,
-				clears: index,
 			};
 		}
 		const snapshot = weaponMasterySnapshot(counts);

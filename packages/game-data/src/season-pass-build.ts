@@ -1,10 +1,11 @@
-// Building a season's pass: one plan lays a theme's items on the fifty
+// Building a season's pass: one plan lays a theme's items on the season's
 // levels, free column and premium column, with the season's own reward ids.
+// A theme has items for levels 1 to 50; a level the theme has no item for
+// pays metal, and the last level holds the headline reward.
 
-import { MONTH_NAMES, isoDay } from "./lib/calendar";
+import { isoDay, MONTH_NAMES } from "./lib/calendar";
 import { parseIsoDay } from "./lib/utc-days";
 import {
-	BATTLE_PASS_LEVELS,
 	BATTLE_PASS_MILESTONE_EVERY,
 	type BattlePassDefinition,
 	type BattlePassQuality,
@@ -13,6 +14,7 @@ import {
 	type BattlePassSeason,
 	type BattlePassThemeId,
 	type BattlePassTrack,
+	passLevelsOf,
 } from "./season-pass";
 import { battlePassSeasonEnd, battlePassThemeOf } from "./season-pass-dates";
 import type { ItemSpec, ThemeSpec } from "./season-pass-theme-spec";
@@ -61,10 +63,10 @@ function slug(text: string): string {
 }
 
 interface Slot {
+	amount?: number;
 	item: ItemSpec;
 	/** True for things that do not age and are not catalog items. */
 	plain?: boolean;
-	amount?: number;
 }
 
 function metal(scrap: number): Slot {
@@ -91,30 +93,27 @@ function reroll(): Slot {
 	};
 }
 
-function pick<T>(list: readonly T[], index: number, what: string): T {
-	const value = list[index];
-	if (value === undefined) {
-		throw new Error(`Season pass theme is missing ${what} ${index + 1}`);
-	}
-	return value;
-}
-
 /**
  * What the free column holds at a level. One plan for every theme:
  * - x1, x7: a Scrap; x4, x8: 2 Scrap
  * - x2: a Collector's stamp; x3: a title; x6: an emote; x9: an extra
- * - 5, 25, 45: Reclaimed Metal; 15, 35: a Contract Reroll
- * - 10, 20, 30, 40: the theme's milestone item and a Refined Metal
- * - 50: the headline items and a Refined Metal
+ * - x5: Reclaimed Metal on even tens, a Contract Reroll on odd tens
+ * - x0: the theme's milestone item and a Refined Metal
+ * - the last level: the headline items and a Refined Metal
+ * A stamp, title, emote, extra or milestone the theme does not have (levels
+ * after 50) is a Scrap, or the Refined Metal alone.
  */
-function freeSlots(spec: ThemeSpec, level: number): Slot[] {
+function freeSlots(spec: ThemeSpec, level: number, last: number): Slot[] {
 	const decade = Math.floor((level - 1) / 10);
 	const position = level % 10;
 	switch (position) {
-		case 0:
-			return level === BATTLE_PASS_LEVELS
-				? [...spec.headline.map((item) => ({ item })), metal(9)]
-				: [{ item: pick(spec.milestones, decade, "milestone") }, metal(9)];
+		case 0: {
+			if (level === last) {
+				return [...spec.headline.map((item) => ({ item })), metal(9)];
+			}
+			const milestone = spec.milestones[decade];
+			return milestone ? [{ item: milestone }, metal(9)] : [metal(9)];
+		}
 		case 1:
 		case 7:
 			return [metal(1)];
@@ -122,7 +121,10 @@ function freeSlots(spec: ThemeSpec, level: number): Slot[] {
 		case 8:
 			return [metal(2)];
 		case 2: {
-			const name = pick(spec.stamps, decade, "stamp");
+			const name = spec.stamps[decade];
+			if (name === undefined) {
+				return [metal(1)];
+			}
 			return [
 				{
 					item: {
@@ -135,7 +137,10 @@ function freeSlots(spec: ThemeSpec, level: number): Slot[] {
 			];
 		}
 		case 3: {
-			const title = pick(spec.titles, decade, "title");
+			const title = spec.titles[decade];
+			if (title === undefined) {
+				return [metal(1)];
+			}
 			return [
 				{ item: { key: `title-${slug(title)}`, kind: "title", label: title } },
 			];
@@ -143,22 +148,25 @@ function freeSlots(spec: ThemeSpec, level: number): Slot[] {
 		case 5:
 			return [decade % 2 === 0 ? metal(3) : reroll()];
 		case 6: {
-			const emote = pick(spec.emotes, decade, "emote");
+			const emote = spec.emotes[decade];
+			if (emote === undefined) {
+				return [metal(1)];
+			}
 			return [
 				{ item: { key: `emote-${slug(emote)}`, kind: "emote", label: emote } },
 			];
 		}
-		default:
-			return [{ item: pick(spec.extras, decade, "extra") }];
+		default: {
+			const extra = spec.extras[decade];
+			return extra ? [{ item: extra }] : [metal(1)];
+		}
 	}
 }
 
-/** Every fifth level holds one premium item. */
+/** Every fifth level the theme has an item for holds one premium item. */
 function premiumSlots(spec: ThemeSpec, level: number): Slot[] {
-	if (level % 5 !== 0) {
-		return [];
-	}
-	return [{ item: pick(spec.premium, level / 5 - 1, "premium item") }];
+	const item = level % 5 === 0 ? spec.premium[level / 5 - 1] : undefined;
+	return item ? [{ item }] : [];
 }
 
 /**
@@ -179,12 +187,12 @@ function buildReward(
 	seasonId: string,
 	level: number,
 	track: BattlePassTrack,
-	slot: Slot
+	slot: Slot,
+	last: number
 ): BattlePassReward {
 	const { item } = slot;
 	const milestone = level % BATTLE_PASS_MILESTONE_EVERY === 0;
-	const headline =
-		level === BATTLE_PASS_LEVELS && track === "free" && !slot.plain;
+	const headline = level === last && track === "free" && !slot.plain;
 	let quality: BattlePassQuality = slot.plain ? "unique" : spec.quality;
 	if (item.quality) {
 		quality = item.quality;
@@ -234,13 +242,18 @@ export function passForSeason(
 		options.theme ??
 		battlePassThemeOf(season.theme, season.startDate, season.label);
 	const spec = THEMES[theme];
+	const levels = passLevelsOf(season);
 	const rewards: BattlePassReward[] = [];
-	for (let level = 1; level <= BATTLE_PASS_LEVELS; level++) {
-		for (const slot of freeSlots(spec, level)) {
-			rewards.push(buildReward(theme, spec, season.id, level, "free", slot));
+	for (let level = 1; level <= levels; level++) {
+		for (const slot of freeSlots(spec, level, levels)) {
+			rewards.push(
+				buildReward(theme, spec, season.id, level, "free", slot, levels)
+			);
 		}
 		for (const slot of premiumSlots(spec, level)) {
-			rewards.push(buildReward(theme, spec, season.id, level, "premium", slot));
+			rewards.push(
+				buildReward(theme, spec, season.id, level, "premium", slot, levels)
+			);
 		}
 	}
 	const start = parseIsoDay(season.startDate);
@@ -255,7 +268,7 @@ export function passForSeason(
 		art: spec.art,
 		endDate: battlePassSeasonEnd(season),
 		label,
-		levels: BATTLE_PASS_LEVELS,
+		levels,
 		name: spec.name,
 		rewards,
 		seasonId: season.id,
@@ -271,11 +284,11 @@ export function passForSeason(
  * the premium ones too when they have the premium column (Renown Plus).
  */
 export function passRewardsUpTo(
-	pass: Pick<BattlePassDefinition, "rewards">,
+	pass: Pick<BattlePassDefinition, "levels" | "rewards">,
 	level: number,
 	options: { premium?: boolean } = {}
 ): BattlePassReward[] {
-	const reached = Math.min(BATTLE_PASS_LEVELS, Math.max(0, Math.floor(level)));
+	const reached = Math.min(pass.levels, Math.max(0, Math.floor(level)));
 	return pass.rewards.filter(
 		(reward) =>
 			reward.level <= reached &&

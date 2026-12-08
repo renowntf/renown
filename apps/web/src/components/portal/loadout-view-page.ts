@@ -1,66 +1,67 @@
 "use client";
 
-// Which page of the Loadout is open: /loadout is the class page, /locker the
-// Locker, and /locker?kind=hat opens the Locker on that kind of item. The
-// browser's back button moves between them.
+// Which shelf of the Loadout is open, read from the address
+// (loadout-address.ts, which also turns an old /locker address into the
+// Loadout's). The browser's back button moves between them.
 
 import { useEffect, useState } from "react";
+import { type LoadoutPage, loadoutAddress } from "./loadout-address";
+import { PORTAL_GO_EVENT } from "./store-nav";
 
-import type { CosmeticKind } from "../cosmetics/types";
-import { COSMETIC_KINDS } from "../cosmetics/types";
+export type { LoadoutPage } from "./loadout-address";
 
-export type LoadoutPage = "class" | "locker";
-
-/** /locker opens the Locker page of the Loadout; /loadout the class page. */
-function pageOfPath(): LoadoutPage {
-	return typeof window !== "undefined" &&
-		window.location.pathname.replace(/\/+$/, "") === "/locker"
-		? "locker"
-		: "class";
-}
-
-/** /locker?kind=hat opens the Locker on that kind of item. */
-function kindOfLink(): CosmeticKind {
+/** The page the address names, putting the Loadout's own address in the bar
+ * in place of an old one. */
+function pageOfLocation(): LoadoutPage {
 	if (typeof window === "undefined") {
-		return "paint";
+		return "class";
 	}
-	const kind = new URLSearchParams(window.location.search).get("kind");
-	return (COSMETIC_KINDS as readonly string[]).includes(kind ?? "")
-		? (kind as CosmeticKind)
-		: "paint";
+	const { hash, pathname, search } = window.location;
+	const address = loadoutAddress(pathname, search, hash);
+	if (!address) {
+		return "class";
+	}
+	if (address.rewrite) {
+		window.history.replaceState(window.history.state, "", address.rewrite);
+	}
+	return address.page;
 }
 
-/** Opens a Loadout page, optionally on one kind of Locker item. */
-export type OpenLoadoutPage = (next: LoadoutPage, kind?: CosmeticKind) => void;
+/** Opens a Loadout page. */
+export type OpenLoadoutPage = (next: LoadoutPage) => void;
 
-/** The open Loadout page, the Locker's starting kind, and how to switch. */
+/** The open Loadout page, and how to switch. */
 export function useLoadoutPage(): {
-	lockerKind: CosmeticKind;
 	openPage: OpenLoadoutPage;
 	page: LoadoutPage;
 } {
-	const [page, setPage] = useState<LoadoutPage>(pageOfPath);
-	const [lockerKind, setLockerKind] = useState<CosmeticKind>(kindOfLink);
+	const [page, setPage] = useState<LoadoutPage>(pageOfLocation);
 	useEffect(() => {
 		const sync = () => {
-			const path = window.location.pathname.replace(/\/+$/, "");
-			if (path === "/locker" || path === "/loadout") {
-				setPage(pageOfPath());
+			const { hash, pathname, search } = window.location;
+			if (loadoutAddress(pathname, search, hash)) {
+				setPage(pageOfLocation());
 			}
 		};
+		// A link from another screen moves the address first; read it once it has.
+		const soon = () => window.setTimeout(sync, 0);
 		window.addEventListener("popstate", sync);
-		return () => window.removeEventListener("popstate", sync);
+		window.addEventListener("hashchange", sync);
+		window.addEventListener(PORTAL_GO_EVENT, soon);
+		return () => {
+			window.removeEventListener("popstate", sync);
+			window.removeEventListener("hashchange", sync);
+			window.removeEventListener(PORTAL_GO_EVENT, soon);
+		};
 	}, []);
-	function openPage(next: LoadoutPage, kind?: CosmeticKind) {
-		if (kind) {
-			setLockerKind(kind);
-		}
+	function openPage(next: LoadoutPage) {
 		setPage(next);
-		const url = next === "locker" ? "/locker" : "/loadout";
-		if (window.location.pathname !== url) {
+		const url = next === "class" ? "/loadout" : `/loadout#${next}`;
+		const { hash, pathname } = window.location;
+		if (`${pathname}${hash}` !== url) {
 			window.history.pushState(null, "", url);
 		}
-		document.title = `renown.tf - ${next === "locker" ? "Locker" : "Loadout"}`;
+		document.title = "renown.tf - Loadout";
 	}
-	return { lockerKind, openPage, page };
+	return { openPage, page };
 }

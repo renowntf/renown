@@ -7,11 +7,16 @@
 // notification cards now (see components/notifications), so the site has one
 // notification look.
 
+import { LinkSteamPanel } from "../link-steam-panel";
 import { isPartyLeader } from "../party-view";
 import { steamSignInUrl } from "../steam-sign-in-button";
 import type { PartyState } from "../use-party";
 
 import "../../styles/party.css";
+
+function goToSteamSignIn(): void {
+	window.location.assign(steamSignInUrl());
+}
 
 function LinkPrompt({ party }: { party: PartyState }) {
 	const code = party.linkCode;
@@ -27,7 +32,7 @@ function LinkPrompt({ party }: { party: PartyState }) {
 				<div className="pt-notice__actions">
 					<button
 						className="rn-btn rn-btn--sm rn-btn--blu"
-						onClick={() => window.location.assign(steamSignInUrl())}
+						onClick={goToSteamSignIn}
 						type="button"
 					>
 						Sign in with Steam
@@ -39,12 +44,7 @@ function LinkPrompt({ party }: { party: PartyState }) {
 	if (party.availability === "no-steam") {
 		return (
 			<li className="pt-notice">
-				<div className="pt-notice__text">
-					<b>Parties need Steam</b>
-					<small>
-						This account has no Steam yet. Sign in with Steam to join.
-					</small>
-				</div>
+				<LinkSteamPanel feature="party" />
 				<div className="pt-notice__actions">
 					<button
 						className="rn-btn rn-btn--sm"

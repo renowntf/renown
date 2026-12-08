@@ -41,7 +41,7 @@ export interface BookItem {
 	/** Collector points it is worth once collected. */
 	points: number;
 	progress?: { goal: number; value: number };
-	/** The progress in words, such as "105 of 250 robots". */
+	/** The progress in words, such as "<count> of 250 robots". */
 	progressText?: string;
 	/** A robot: drawn as its wave bar icon, and opens its file. */
 	robot?: RobotFile;
@@ -106,8 +106,6 @@ export interface BookChapter {
 	/** Lines under the blurb on the title page. */
 	notes?: readonly string[];
 	sets: readonly BookSet[];
-	/** A chapter whose items have not come in: absent once they have. */
-	status?: "empty" | "error" | "loading";
 }
 
 /** How a cosmetic is drawn in its mount. */
@@ -121,13 +119,6 @@ export interface CosmeticFace {
 	kind: CosmeticChapterKind;
 	/** paint: a slow shine, as Australium. */
 	shine?: boolean;
-}
-
-/** A chapter that waits for items that are not in the game yet. */
-export interface ComingChapter {
-	blurb: string;
-	id: string;
-	label: string;
 }
 
 /** A Hats, Paints or Unusuals chapter, before the catalog fills it. */

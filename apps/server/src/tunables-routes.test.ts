@@ -215,6 +215,57 @@ describe("Tunables API", () => {
 		).toBe(DEFAULT_SEASON.id);
 	});
 
+	test("a stored document with the retired seasons.passLevels reads and saves", async () => {
+		await database.collection("renown_game_config").insertOne({
+			_id: "current",
+			tunables: { seasons: { passEarlyXp: 800, passLevels: 50 } },
+		});
+		authSession = { user: ADMIN };
+		const read = await request("/api/renown/admin/tunables");
+		expect(read.status).toBe(200);
+		const body = (await read.json()) as {
+			current: { seasons: Record<string, unknown> };
+			overrides: { seasons?: Record<string, unknown> };
+			set: string[];
+		};
+		expect(body.overrides.seasons).toEqual({ passEarlyXp: 800 });
+		expect(body.set).toEqual(["seasons.passEarlyXp"]);
+		expect(body.current.seasons).not.toHaveProperty("passLevels");
+		// An Admin tab opened before the deploy sends the old key back.
+		const saved = await postJson("/api/renown/admin/tunables", {
+			tunables: { seasons: { passEarlyXp: 900, passLevels: 50 } },
+		});
+		expect(saved.status).toBe(202);
+		const stored = database
+			.documents("renown_game_config")
+			.find((doc) => doc._id === "current") as {
+			tunables: { seasons: Record<string, unknown> };
+		};
+		expect(stored.tunables.seasons).toEqual({ passEarlyXp: 900 });
+		// The whole-config save takes it back the same way.
+		const config = (await (
+			await request("/api/renown/admin/config")
+		).json()) as Record<string, unknown> & {
+			tunables: { seasons: Record<string, unknown> };
+		};
+		expect(config.tunables.seasons).toEqual({ passEarlyXp: 900 });
+		const whole = await postJson("/api/renown/admin/config", {
+			...config,
+			tunables: { seasons: { passEarlyXp: 950, passLevels: 50 } },
+		});
+		expect(await whole.json()).toMatchObject({ saved: true });
+		expect(whole.status).toBe(202);
+		expect(
+			(
+				database
+					.documents("renown_game_config")
+					.find((doc) => doc._id === "current") as {
+					tunables: { seasons: Record<string, unknown> };
+				}
+			).tunables.seasons
+		).toEqual({ passEarlyXp: 950 });
+	});
+
 	test("a payout uses an override: the daily duty punch pays Admin's XP", async () => {
 		authSession = { user: ADMIN };
 		expect(

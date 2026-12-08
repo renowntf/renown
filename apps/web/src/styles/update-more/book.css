@@ -1,0 +1,102 @@
+/* ---------- Part 8: the Collector's Book ---------- */
+
+.s0-collect {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	max-width: 760px;
+}
+
+.s0-binder {
+	display: grid;
+	gap: 16px;
+	margin: 0;
+}
+
+.s0-binder figcaption {
+	font-family: var(--s0-text);
+	font-size: 16px;
+	line-height: 1.55;
+	color: #e9dfc6;
+}
+
+.s0-binder figcaption b {
+	color: var(--rn-gold);
+}
+
+/* A RED binder board with brass rings, and a cream page of mounts. */
+.s0-binder__page {
+	position: relative;
+	padding: 18px 18px 22px 46px;
+	color: var(--rn-ink);
+	background:
+		radial-gradient(
+			circle 7px at 22px 18%,
+			#c9a24a 60%,
+			#6b4d17 62%,
+			transparent 66%
+		),
+		radial-gradient(
+			circle 7px at 22px 50%,
+			#c9a24a 60%,
+			#6b4d17 62%,
+			transparent 66%
+		),
+		radial-gradient(
+			circle 7px at 22px 82%,
+			#c9a24a 60%,
+			#6b4d17 62%,
+			transparent 66%
+		),
+		linear-gradient(90deg, rgba(0, 0, 0, 0.12), transparent 40px),
+		var(--rn-paper);
+	border: 10px solid var(--rn-red-dark);
+	border-radius: 10px;
+	box-shadow: 0 6px 0 #0c0a09;
+}
+
+.s0-binder__chapter {
+	margin: 0 0 12px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.s0-binder ul {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.s0-binder li {
+	position: relative;
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+	padding: 10px 4px 8px;
+	text-align: center;
+	background: #fbf4e0;
+	border: 2px solid rgba(42, 39, 37, 0.18);
+	border-radius: var(--rn-r-control);
+}
+
+.s0-binder li img {
+	width: 58px;
+	height: 58px;
+	object-fit: contain;
+}
+
+.s0-binder li[data-owned="false"] img {
+	filter: brightness(0) opacity(0.18);
+}
+
+.s0-binder li small {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1.05;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}

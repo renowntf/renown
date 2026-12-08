@@ -10,6 +10,7 @@ import type { TokenInventory } from "./items-view";
 import { agoText, type WeaponBox } from "./loadout-parts";
 import { bestTier, type TierCount, tokenCounts } from "./loadout-view-data";
 import { formatNumber } from "./shared";
+import { usePressWord } from "./use-press-word";
 import type { TfLoadoutState } from "./use-tf-loadout";
 
 export function TierPips({ counts }: { counts: readonly TierCount[] }) {
@@ -125,5 +126,11 @@ export function TfLoadoutNote({
 	if (state.kind === "loading") {
 		return <p className="ld-stage__note">Reading your TF2 loadout...</p>;
 	}
-	return <p className="ld-stage__hint">Drag to turn · click to spin</p>;
+	return <StageHint />;
+}
+
+/** How to move the merc, in the words of the pointer in use. */
+function StageHint() {
+	const press = usePressWord();
+	return <p className="ld-stage__hint">Drag to turn · {press} to spin</p>;
 }

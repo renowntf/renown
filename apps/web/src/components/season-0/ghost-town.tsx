@@ -1,11 +1,15 @@
-// Ghost Town on the Season 0 page.
+// Ghost Town on the season update page.
 
-import { MVM_MISSIONS, robotsOfMission } from "@renown/game-data";
+import {
+	DEFAULT_SEASON_PARTS,
+	MVM_MISSIONS,
+	robotsOfMission,
+} from "@renown/game-data";
 import Image from "next/image";
 
 const GHOST_TOWN = "mvm_ghost_town";
 
-/** Ghost Town, the haunted Halloween map, in Season 0. Every number is read
+/** Ghost Town, the haunted Halloween map, this season. Every number is read
  * from its own mission file: one wave, every robot, every Tank. */
 export function GhostTown() {
 	const mission = MVM_MISSIONS.find((entry) => entry.id === GHOST_TOWN);
@@ -37,7 +41,9 @@ export function GhostTown() {
 				</span>
 			</div>
 			<div className="s0-ghost__copy">
-				<p className="s0-ghost__kicker">Also in Season 0 · Nightmare</p>
+				<p className="s0-ghost__kicker">
+					Also in {DEFAULT_SEASON_PARTS.season} · Nightmare
+				</p>
 				<h2 id="ghost-title">Ghost Town</h2>
 				<p className="s0-ghost__lead">
 					{mission.name}: one wave that never lets up. The robots keep coming,

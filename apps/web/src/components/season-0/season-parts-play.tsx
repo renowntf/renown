@@ -82,15 +82,12 @@ export function SquadPart() {
 		>
 			<div className="s0-copy s0-copy--wide">
 				<p>
-					Party up with Steam friends, up to six. Pick the missions, or only the
-					ones nobody has cleared, and queue as one.
+					Party up with Steam friends. Pick the missions, or only the ones
+					nobody has cleared, and queue as one.
 				</p>
 			</div>
 			<SquadBoard />
-			<p className="s0-demo-note">
-				Try it: a demo with example mercs.{" "}
-				<span className="s0-note">Comes with the first servers</span>
-			</p>
+			<p className="s0-demo-note">Try it: a demo with example mercs.</p>
 		</Part>
 	);
 }

@@ -83,12 +83,6 @@
 	box-shadow: inset 0 5px 0 var(--rn-red);
 }
 
-/* A chapter that is not printed yet: a blank divider. */
-.cb-tabs button.is-coming:not(.is-on) {
-	color: #6d6557;
-	background: linear-gradient(#a59b85, #8c8371);
-}
-
 /* The open binder: the inside cover on the left, the page on the right. */
 .cb-spread {
 	position: relative;

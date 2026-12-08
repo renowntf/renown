@@ -2,10 +2,14 @@
 
 // The service record on the mission board: season level and badge, the
 // tally, prestige and the season pass. A guest sees the steps to start one
-// instead (or to enlist, before the servers open).
+// instead (or to enlist while the servers are closed).
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { getSeasonLevelBadge } from "@renown/game-data";
+import {
+	getSeasonLevelBadge,
+	SERVERS_CLOSED,
+	seasonLabelParts,
+} from "@renown/game-data";
 import Image from "next/image";
 
 import SteamSignInButton from "../steam-sign-in-button";
@@ -26,11 +30,7 @@ export function ServiceRecord({
 }) {
 	if (!authenticated) {
 		const steps = closed
-			? [
-					"Sign in with Steam",
-					"Say where you play",
-					"Play the day the servers open",
-				]
+			? ["Sign in with Steam", "Say where you play", SERVERS_CLOSED]
 			: [
 					"Sign in with Steam",
 					"Pick a playlist, press Play",
@@ -39,7 +39,9 @@ export function ServiceRecord({
 		return (
 			<div className="rn-panel pl-guest">
 				<p className="rn-h2">
-					{closed ? "Enlist for Season 0" : "Start your record"}
+					{closed
+						? `Enlist for ${seasonLabelParts(snapshot.season).season}`
+						: "Start your record"}
 				</p>
 				<ol>
 					{steps.map((step, index) => (

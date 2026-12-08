@@ -1,18 +1,11 @@
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
-
-import { sackByHeadId } from "../head-sack";
 import { bankRunHeads, readHeadBackpack } from "../head-backpack-store";
-import {
-	type AppEnv,
-	orUnavailable,
-	refuse,
-	requireSession,
-	route,
-} from "../http";
+import { sackByHeadId } from "../head-sack";
+import { type AppEnv, orUnavailable, requireSession, route } from "../http";
 import type { RenownSyncPayload } from "../renown-sync-schema";
 import { Database } from "../services/database";
-import { findSteamIdForUser } from "../store";
+import { requireSteamId } from "../steam-required";
 import { PRIVATE } from "./portal-headers";
 
 // Robot heads (head-backpack-store.ts, game-data robot-heads.ts):
@@ -21,7 +14,6 @@ import { PRIVATE } from "./portal-headers";
 //
 // and the banking of a run's sack when a game server's sync carries one.
 
-const NO_STEAM = "Sign in with Steam to see your backpack";
 const UNAVAILABLE = "The backpack is not available right now";
 
 export function registerHeadRoutes(app: Hono<AppEnv>): void {
@@ -31,10 +23,11 @@ export function registerHeadRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/heads")(function* (c) {
 				const database = yield* Database;
 				const session = yield* requireSession(c, PRIVATE);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(404, NO_STEAM, PRIVATE);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"backpack",
+					PRIVATE
+				);
 				const backpack = yield* database
 					.run((db) => readHeadBackpack(db, steamId))
 					.pipe(orUnavailable(UNAVAILABLE));

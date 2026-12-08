@@ -31,3 +31,10 @@
 .rn-app img {
 	max-width: none;
 }
+
+/* TF2's class emblems are a tipped coin in the middle of a 4:3 picture: in
+ * a square box they keep their shape (the empty sides are cut, never the
+ * coin) instead of flattening into the same orange blob. */
+.rn-app :is(img[src*="tf2/class-"], img[src*="tf2%2Fclass-"]) {
+	object-fit: cover;
+}

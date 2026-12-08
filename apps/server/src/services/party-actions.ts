@@ -10,6 +10,7 @@ import { notifyPartyRemoved } from "../notification-producers";
 import { fitSelection } from "../party-fit";
 import { withLeader, withWant } from "../party-lead";
 import { MEMBER_AWAY_MS, memberPings, withMemberPings } from "../party-rules";
+import { serversClosed } from "../play-gate";
 import { recordPickedClass } from "../player-class";
 import {
 	type PartyPlayer,
@@ -135,7 +136,7 @@ export function makePartyActions(kit: PartyKit) {
 		change(player, (now) =>
 			Effect.gen(function* () {
 				if (!player.mayQueue) {
-					return yield* refused(403, "Renown is not open yet");
+					return yield* serversClosed();
 				}
 				let party = yield* kit.loadOrCreate(player, now);
 				yield* leaderOnly(party, player);

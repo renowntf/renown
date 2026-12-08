@@ -16,7 +16,10 @@ import type {
 } from "@renown/game-data";
 import { TF_QUALITIES } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
+
+import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 import { type ClassCatalog, tfCatalog } from "@/lib/tf-stage-renown/catalog";
+
 import { type LastRun, parseLastRun } from "./loadout-upgrades";
 
 /** Where the loadout was read: the Steam backpack, or the game server
@@ -28,6 +31,8 @@ export type TfLoadoutState =
 	| { kind: "loading" }
 	/** The API has no loadout route yet, or failed: show stock. */
 	| { kind: "missing" }
+	/** The account has no Steam, so it has no TF2 loadout to read. */
+	| { feature: SteamFeature; kind: "steam" }
 	/** A private backpack still has its last run: the plugin records that. */
 	| { kind: "private"; fetchedAt: string; lastRun: LastRun | null }
 	| {
@@ -184,8 +189,13 @@ export function useTfLoadout(
 			credentials: "include",
 			signal: controller.signal,
 		})
-			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) => {
+			.then(async (response) => {
+				const feature = await steamRequiredIn(response);
+				if (feature) {
+					setState({ feature, kind: "steam" });
+					return;
+				}
+				const answer: unknown = response.ok ? await response.json() : null;
 				const loadout = parseTfLoadout(answer);
 				const lastRun = parseLastRun(answer);
 				if (!loadout) {

@@ -1,7 +1,12 @@
 // The Duck Pass ladder and the season's free and premium reward track.
 // Every reward is cosmetic.
 
-import { DEFAULT_SEASON } from "./season-config";
+import {
+	DEFAULT_SEASON,
+	DEFAULT_SEASON_PARTS,
+	type SeasonConfig,
+} from "./season-config";
+import { premiumColumnOf } from "./season-pass";
 
 export interface DuckPassReward {
 	ducksRequired: number;
@@ -29,6 +34,27 @@ export interface SeasonPassReward {
 	free: PassRewardItem;
 	level: number;
 	premium: PassRewardItem;
+}
+
+/**
+ * A level of the track as the API serves it to every visitor: its premium
+ * item only while the season shows the premium column.
+ */
+export type ShownSeasonPassReward = Omit<SeasonPassReward, "premium"> &
+	Partial<Pick<SeasonPassReward, "premium">>;
+
+/**
+ * The track for the public snapshot. While the season's premiumColumn is
+ * hidden (Renown Plus is not on sale), no premium item leaves the API.
+ */
+export function shownSeasonPassRewards(
+	rewards: readonly SeasonPassReward[],
+	season: Pick<SeasonConfig, "premiumColumn">
+): ShownSeasonPassReward[] {
+	if (premiumColumnOf(season) !== "hidden") {
+		return [...rewards];
+	}
+	return rewards.map(({ free, level }) => ({ free, level }));
 }
 
 export const DUCK_PASS_REWARDS: readonly DuckPassReward[] = [
@@ -85,7 +111,7 @@ function passTrackItem(
 		id: `season-0-${track}-${level}`,
 		kind: milestone ? "badge" : catalog.kind,
 		label: milestone
-			? `Season 0 ${MILESTONE_BADGES[track]} · ${level}`
+			? `${DEFAULT_SEASON_PARTS.season} ${MILESTONE_BADGES[track]} · ${level}`
 			: `${catalog[track]} · ${String(level).padStart(2, "0")}`,
 	};
 }

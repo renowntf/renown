@@ -3,9 +3,9 @@ title: Collector's Book
 description: The album on the Items page that shows every item there is to earn in Renown, which ones a merc has, and how to get the rest.
 ---
 
-The backpack shows what you hold. The Collector's Book shows everything that exists: one mount for every item, filled in once you have earned it. It is the same idea as the Stamp Book for community maps, for items.
+The backpack shows what you hold. The Collector's Book shows everything there is to earn: one mount for every item, filled in once you have earned it.
 
-It lives on the Items page, next to the backpack, at `/items#book`.
+It lives on the Items page, next to the backpack, at renown.tf/items#book. Your [Collector level](./progression#collector-level) sits at the top of the book.
 
 ## The book
 
@@ -17,60 +17,29 @@ A Mann Co. ring binder lying open: RED boards, brass rings, a cream page with in
 - **The chapter seal** stays an empty outline until every mount in the chapter is filled. Then it is stamped "Chapter complete".
 - Signed out, the book is still there to browse, with every mount empty.
 
-## Chapters today
+## Chapters
 
-These are built and read real data. 87 items in all.
+The book shows a chapter only when it has items.
 
-| Chapter | Sets | Items | Counts as collected when |
-| --- | --- | ---: | --- |
-| Medals | Season medals, Season grades | 22 | The season contract is finished; the season level is reached (1, 26, 51, 76) |
-| Spells | Spell tokens, Weapon imprints | 17 | The spell token is on your profile; the imprint is bought with Spell Shards |
-| Tokens | Class tokens, Weapon tokens | 48 | You hold at least one right now |
+| Chapter | Sets | Counts as collected when |
+| --- | --- | --- |
+| Medals | Season medals, Smissmas stamps (in a Smissmas season), Season grades, Years of service | The season contract is finished; the Smissmas contract is finished; the season level is reached (1, 26, 51, 76); the full year with Renown is served |
+| Spells | Spell tokens, Weapon imprints | The spell token is on your profile; the imprint is bought with Spell Shards |
+| Tokens | Class tokens, Weapon tokens | You hold at least one right now |
+| Map stamps | Mann Co. maps, Attack on Teufort, Community maps | You clear any mission on the map (see [Map stamps](#map-stamps)) |
+| Enemies | Halloween bosses, Bosses, Giants, The ranks, Support and Tank | You clear a mission the robot walks in on, or the game logs it; a Halloween boss when it turns up on your wave |
+| Hats, Paints, Unusuals | Hats by class, paint cans by price, unusual effects | It is in your backpack |
 
 The Tokens page lays the tokens out as a table: a column for each class and weapon slot, a row for each tier, with a key to the four tiers.
 
-## Chapters not printed yet
+The Hats, Paints and Unusuals chapters are read from the Mann Co. Catalog and your backpack, and they add no Collector points.
 
-Their tabs are in the binder already, as blank dividers marked "Coming later in Season 0". Each opens when its items reach the game.
+## Map stamps
 
-| Chapter | What goes in it |
-| --- | --- |
-| Hats | Every hat in the Mann Co. Catalog, by class |
-| Paints | Every paint can |
-| Unusuals | Every unusual effect, each with the feat that earns it |
-| Map stamps | The Stamp Book: one stamp for every community map (see Map stamps and creators) |
+Every map has a stamp in the Map stamps chapter.
 
-Titles, avatar frames, profile effects, nameplates, poses and models get chapters the same way when they ship.
-
-## Seals and Collector's quality
-
-Not built. It waits for metal and the cosmetics system.
-
-TF2's Collector's quality marks an item made by someone who gathered a great many of it. In Renown it comes from the book: **filling a chapter earns a Collector's item**, with its name in Collector's red `#AA0000`.
-
-| Seal | Reward |
-| --- | --- |
-| Medals | **Decorated** title, 2 Refined, and a Collector's copy of the Season finisher medal |
-| Spells | **Spellbinder** title, 2 Refined |
-| Tokens | **Quartermaster** title, 2 Refined |
-| Every chapter of a season | **Collector** title and the Collector's Book as a profile banner |
-
-All earned, none bought, and none of it touches combat, as with every item in Renown.
-
-When a season ends, its pages stay in the book. Items that can no longer be earned turn Vintage, and an empty mount from a past season is marked "Out of print".
-
-## What the server needs
-
-The site reads the book from what the portal already sends. Three gaps are server work:
-
-1. **A found list.** Tokens are spent, so the Tokens page can only show what you hold today. The API should record the first time a player gets each item (item id and date) and keep it. Then a mount stays filled, and the info box can say "First found 3 Dec".
-2. **Past seasons.** Medals are read from this season's contracts. To keep old pages, the found list must hold season items after the season rolls over.
-3. **Seal rewards.** Paying a title, metal and a Collector's item when a chapter fills needs the metal balance and owned items from Cosmetics and items.
-
-In game, the plugin can print one chat line when a mount fills: "New in your Collector's Book: Tank buster (No. 03)".
-
-## Where the code is
-
-- `apps/web/src/components/portal/collector-book.tsx`: the chapters and the book.
-- `apps/web/src/components/portal/slot-tip.ts`: the item info box, shared with the backpack.
-- `apps/web/src/styles/book.css` and its sections in `styles/book/`: the binder, the mounts and the Items switch.
+- **Collecting it.** A map's stamp is yours the first time you clear any mission on it.
+- **The holes.** Each mission on the map is a hole along the stamp's foot, and every mission you clear there punches its hole. A stamp draws at most eight holes; its info box always says how many of the map's missions you have cleared.
+- **The gold frame.** Clear every mission on the map and the stamp gets a gold frame.
+- **Three sets.** Mann Co. maps are the stock MvM maps. Attack on Teufort stamps are TF2's own maps played as Mann vs. Machine: clearing one of the map's routes counts as a mission. Community maps from the Steam Workshop have their stamps in Community quality, with a green frame and the maker's mark.
+- **Points.** A stamp is worth 15 Collector points, and 10 more once every mission on the map is cleared.

@@ -1,10 +1,14 @@
 // Where an answer from the cosmetics desk stands, as every hook hands it to
-// the screen.
+// the screen. "steam": the account has no Steam, so it has no Locker (the
+// API's Steam-required answer, lib/steam-required.ts).
+
+import type { SteamFeature } from "@/lib/steam-required";
 
 export type Answer<T> =
 	| { status: "loading" }
 	| { status: "ready"; data: T }
 	| { status: "missing" }
+	| { feature: SteamFeature; status: "steam" }
 	| { status: "error" };
 
 export const LOADING = { status: "loading" } as const;

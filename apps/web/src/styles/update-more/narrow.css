@@ -100,12 +100,6 @@
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 
-	.s0-waybill__stamp {
-		right: 10px;
-		bottom: 30px;
-		font-size: 18px;
-	}
-
 	.s0-binder li:nth-child(n + 7) {
 		display: none;
 	}

@@ -23,7 +23,7 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
 				sidebar={{
 					footer: (
 						<a className="rn-side-update" href={UPDATE_PAGE.href}>
-							<small>{UPDATE_PAGE.label} · Major update</small>
+							<small>{UPDATE_PAGE.label}</small>
 							<b>{UPDATE_PAGE.name}</b>
 						</a>
 					),

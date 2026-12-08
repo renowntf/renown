@@ -163,6 +163,6 @@
 
 @media (max-width: 760px) {
 	.lb__looks {
-		top: 50px;
+		top: calc(50px + var(--lb-update-off));
 	}
 }

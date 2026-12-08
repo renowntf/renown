@@ -1,7 +1,9 @@
 "use client";
 
 // One level board from `GET /api/renown/leaderboards?scope=class&class=pyro`
-// (or classes, weapon, quartermaster). Public, like the other boards.
+// (or classes, weapon, quartermaster). Public, like the other boards. Every
+// board the site offers is one the route answers (level-boards-routes.test),
+// so "failed" is only a request that did not come back.
 // `extra` adds query params the route may take later (a country filter).
 
 import { env } from "@renown/env/web";
@@ -13,7 +15,7 @@ import { type LevelBoardRoute, levelBoardQuery } from "./level-boards-view";
 
 export type LevelBoardState =
 	| { status: "loading" }
-	| { status: "missing" }
+	| { status: "failed" }
 	| { entries: LevelBoardEntry[]; status: "ready" };
 
 export function useLevelBoard(
@@ -28,7 +30,7 @@ export function useLevelBoard(
 	const [state, setState] = useState<LevelBoardState>({ status: "loading" });
 	useEffect(() => {
 		if (!query) {
-			setState({ status: "missing" });
+			setState({ status: "failed" });
 			return;
 		}
 		setState({ status: "loading" });
@@ -41,13 +43,13 @@ export function useLevelBoard(
 			.then((value: unknown) =>
 				setState(
 					value === null
-						? { status: "missing" }
+						? { status: "failed" }
 						: { entries: parseLevelBoard(value), status: "ready" }
 				)
 			)
 			.catch(() => {
 				if (!controller.signal.aborted) {
-					setState({ status: "missing" });
+					setState({ status: "failed" });
 				}
 			});
 		return () => controller.abort();

@@ -37,11 +37,14 @@ export const SEASON_EVENT_LINK: SiteLink = {
 /**
  * The major update page on the main site, in the shape of Valve's own TF2
  * update minisites (apps/web app/season-0). The manual links to it from the
- * home page, the sidebar and the footer.
+ * home page, the sidebar and the footer. It goes by the update's own name,
+ * never by a season, as the main site names it (apps/web
+ * components/season-0/season-update.ts; tests/update-page.test.ts holds the
+ * two together): "The Renown Major Update" over "The Foundry".
  */
 export const UPDATE_PAGE = {
 	href: `${MAIN_SITE_URL}/season-0`,
-	label: "Season 0",
+	label: "The Renown Major Update",
 	name: "The Foundry",
 } as const;
 

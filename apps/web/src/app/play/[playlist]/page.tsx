@@ -29,11 +29,11 @@ export async function generateMetadata({
 	}
 	const entry = playlistById(playlist);
 	return pageMeta({
-		siteCard: false,
 		// Search results cut a description near 160 characters, so the
 		// playlist's own words come first and the tagline stays on the page.
 		description: `${entry.description} ${entry.durationLabel}, ${entry.minPlayers} to ${entry.maxPlayers} mercs. Co-op MvM for TF2 on Renown.`,
 		path: `/play/${playlist}`,
+		siteCard: false,
 		title: `${entry.label}, co-op MvM`,
 	});
 }
@@ -59,7 +59,7 @@ export default async function PlaylistPage({
 				]}
 			/>
 			{/* Only words the playlist sheet shows: its tagline. How it differs
-			    from stock MvM lives on the Season 0 update page. */}
+			    from stock MvM lives on the season update page. */}
 			<WebPageJsonLd
 				description={sentence(entry.tagline)}
 				name={`${entry.label}, co-op MvM`}

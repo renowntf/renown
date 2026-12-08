@@ -355,7 +355,7 @@ export function objectiveLine(contract: ContractDefinition): string {
 	return `${goal[0]} ${contract.goal.toLocaleString("en-US")} ${goal[1]}`;
 }
 
-/** Progress on a contract with the thing it counts: "105 of 250 robots". */
+/** Progress on a contract with the thing it counts: "<count> of 250 robots". */
 export function progressLine(contract: ContractDefinition): string {
 	const count = `${Math.min(contract.progress, contract.goal).toLocaleString("en-US")} of ${contract.goal.toLocaleString("en-US")}`;
 	const goal = STAT_GOALS[contract.statKey];

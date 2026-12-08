@@ -4,6 +4,8 @@ import { DEFAULT_ADMIN_CONFIG } from "./admin-config";
 import {
 	contractProgressFromReport,
 	withContractProgress,
+	withoutContractProgress,
+	withReportedProgress,
 } from "./contract-progress";
 import type { ContractDefinition } from "./contract-types";
 import { CONTRACTS } from "./contracts";
@@ -82,6 +84,38 @@ describe("Contract progress", () => {
 				.filter((contract) => contract.progress !== 0)
 				.map(({ id, progress }) => ({ id, progress }))
 		).toEqual([{ id: seasonId, progress: 7 }]);
+	});
+
+	test("a visitor's snapshot has no progress field on any contract", () => {
+		const base = withContractProgress(
+			getPortalSnapshot(DATE),
+			new Map([["season-kill-feed", 105]])
+		);
+		const open = withoutContractProgress(base);
+		const contracts = everyContract(open as unknown as PortalSnapshot);
+		expect(contracts.length).toBe(everyContract(base).length);
+		expect(contracts.filter((contract) => "progress" in contract)).toEqual([]);
+		expect(contracts.map((contract) => contract.id)).toEqual(
+			everyContract(base).map((contract) => contract.id)
+		);
+	});
+
+	test("the site reads a missing count as 0 and keeps a reported one", () => {
+		const seasonId = getPortalSnapshot(DATE).seasonContracts[0]?.id ?? "";
+		const signedOut = withReportedProgress(
+			withoutContractProgress(getPortalSnapshot(DATE))
+		);
+		expect(
+			everyContract(signedOut).filter((contract) => contract.progress !== 0)
+		).toEqual([]);
+		const signedIn = withReportedProgress(
+			withContractProgress(getPortalSnapshot(DATE), new Map([[seasonId, 9]]))
+		);
+		expect(
+			everyContract(signedIn)
+				.filter((contract) => contract.progress !== 0)
+				.map(({ id, progress }) => ({ id, progress }))
+		).toEqual([{ id: seasonId, progress: 9 }]);
 	});
 
 	test("a report keeps only whole, non-negative counts by contract id", () => {

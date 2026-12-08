@@ -2,6 +2,8 @@ import "@renown/env/web";
 import { imageBuildConfig } from "@renown/config/next-image-build.mjs";
 import type { NextConfig } from "next";
 
+import { LOCKER_REDIRECTS } from "./src/lib/old-addresses";
+
 const DOCS_URL = (
 	process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.renown.tf"
 ).replace(/\/$/, "");
@@ -69,6 +71,8 @@ const nextConfig: NextConfig = {
 				permanent: false,
 				source: "/docs/:path*",
 			},
+			// /locker, the old name of the Loadout's cosmetics shelves.
+			...LOCKER_REDIRECTS,
 		];
 	},
 	transpilePackages: ["shiki", "@renown/game-data"],

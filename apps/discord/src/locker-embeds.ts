@@ -2,13 +2,14 @@ import {
 	COSMETIC_SLOTS,
 	type CosmeticItem,
 	type CosmeticKind,
+	type CosmeticSlot,
 	cosmeticItem,
 } from "@renown/game-data";
 
 import { SLOT_LABELS } from "./commands";
 import type { LockerView } from "./data";
 import { EMBED_LIMITS, type Embed, type EmbedField } from "./discord-api";
-import { COLORS, clip, clipField, plain, qualityColor, siteLink } from "./style";
+import { COLORS, clip, clipField, loadoutLink, plain, qualityColor, siteLink } from "./style";
 
 // The Locker in Discord: what a merc wears and the items they earned, with
 // the item art the site shows (public/assets/renown). Bought items and metal
@@ -90,7 +91,7 @@ export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
 		footer: { text: `${earned.length} earned | Renown Locker` },
 		...(art ? { thumbnail: { url: siteLink(siteUrl, art) } } : {}),
 		title: clip(`${plain(view.displayName)}: Locker`, EMBED_LIMITS.title),
-		url: siteLink(siteUrl, "/locker"),
+		url: loadoutLink(siteUrl),
 	};
 }
 
@@ -111,16 +112,16 @@ export function equippedEmbed(item: CosmeticItem, siteUrl: string): Embed {
 		description: `Now wearing **${plain(itemName(item))}** (${SLOT_LABELS[item.kind as keyof typeof SLOT_LABELS] ?? item.kind}).`,
 		...(item.image ? { thumbnail: { url: siteLink(siteUrl, item.image) } } : {}),
 		title: "Locker updated",
-		url: siteLink(siteUrl, "/locker"),
+		url: loadoutLink(siteUrl, item.kind, item.id),
 	};
 }
 
-/** The answer after /unequip. */
-export function unequippedEmbed(slotLabel: string, siteUrl: string): Embed {
+/** The answer after /unequip: the emptied slot's Loadout shelf. */
+export function unequippedEmbed(slot: CosmeticSlot, siteUrl: string): Embed {
 	return {
 		color: COLORS.tan,
-		description: `${slotLabel} is empty now.`,
+		description: `${SLOT_LABELS[slot]} is empty now.`,
 		title: "Locker updated",
-		url: siteLink(siteUrl, "/locker"),
+		url: loadoutLink(siteUrl, slot),
 	};
 }

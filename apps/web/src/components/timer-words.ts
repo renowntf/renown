@@ -6,7 +6,7 @@ import { TIMER_ALL_TIME, TIMER_TIERS } from "@renown/game-data";
 
 const SEASON_PERIOD = /^season-(\d+)$/;
 
-/** "season-0" reads "Season 0"; "all" reads "All time". */
+/** "season-1" reads "Season 1"; "all" reads "All time". */
 export function periodLabel(period: string): string {
 	if (period === TIMER_ALL_TIME) {
 		return "All time";

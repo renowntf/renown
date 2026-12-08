@@ -2,7 +2,6 @@
 // dates, and your level with the XP to the next one.
 
 import type { BattlePassDefinition } from "@renown/game-data";
-import { BATTLE_PASS_LEVELS } from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
@@ -51,14 +50,14 @@ export function PassHead({
 					<li>
 						{formatDay(pass.startDate)} to {formatDay(pass.endDate)}
 					</li>
-					<li>{BATTLE_PASS_LEVELS} levels</li>
+					<li>{pass.levels} levels</li>
 				</ul>
 			</div>
 			<div className="bp-head__level">
 				<span>{authenticated ? "Your level" : "Not signed in"}</span>
 				<b>
 					{level === null ? "?" : level}
-					<small> of {BATTLE_PASS_LEVELS}</small>
+					<small> of {pass.levels}</small>
 				</b>
 				{level === null ? null : (
 					<>

@@ -10,7 +10,6 @@
 // you do not have is only in the Store.
 
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
-
 import {
 	type CardLook,
 	COSMETIC_KINDS,
@@ -18,6 +17,7 @@ import {
 	type CosmeticKind,
 	type CosmeticLoadout,
 	isCosmeticSlot,
+	QUALITY_WORDS,
 	wornId,
 } from "../cosmetics/types";
 import {
@@ -25,7 +25,6 @@ import {
 	useCosmeticCatalog,
 	useMyCosmetics,
 } from "../cosmetics/use-cosmetics";
-import { QUALITY_WORDS } from "../cosmetics/types";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { isSoundId, playSound } from "../sound";
 import {
@@ -34,8 +33,7 @@ import {
 	hasClassFilter,
 	KIND_ONE,
 	priceOf,
-	SAMPLE_BASE,
-	sampleLoadout,
+	VISITOR_BASE,
 } from "./locker-view-items";
 
 export interface LockerYou {
@@ -47,7 +45,7 @@ export interface LockerYou {
 export type LockerMode = "locker" | "shop";
 
 /** True for an item Mann Co. sells for metal. */
-function forSale(item: CosmeticItem): boolean {
+export function forSale(item: CosmeticItem): boolean {
 	return item.source.kind === "metal";
 }
 
@@ -81,12 +79,8 @@ export function useLocker({
 	const gridRef = useRef<HTMLDivElement>(null);
 
 	const owned = useMemo(() => new Set(me?.owned ?? []), [me]);
-	const equipped: CosmeticLoadout = useMemo(() => {
-		if (me) {
-			return me.equipped;
-		}
-		return authenticated || !catalog ? {} : sampleLoadout(catalog);
-	}, [authenticated, catalog, me]);
+	// Signed out, nothing is worn: the card shows only what is being tried on.
+	const equipped: CosmeticLoadout = useMemo(() => me?.equipped ?? {}, [me]);
 
 	const has = (item: CosmeticItem) =>
 		item.source.kind === "free" || owned.has(item.id);
@@ -145,7 +139,7 @@ export function useLocker({
 				displayName: you?.name || "Mercenary",
 				...(you?.steamId ? { steamId: you.steamId } : {}),
 			}
-		: SAMPLE_BASE;
+		: VISITOR_BASE;
 	const previewLoadout: CosmeticLoadout =
 		previewItem && isCosmeticSlot(previewItem.kind)
 			? { ...equipped, [previewItem.kind]: previewItem.id }

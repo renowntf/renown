@@ -18,12 +18,6 @@
 	}
 }
 
-@media (min-width: 1980px) {
-	.rn-mast__pass span {
-		display: inline;
-	}
-}
-
 @media (min-width: 2080px) {
 	.rn-purse small {
 		display: inline;
@@ -118,5 +112,26 @@
 		background: var(--rn-fill-tan-flat);
 		border-radius: var(--rn-r-control);
 		box-shadow: var(--rn-bevel-drop);
+	}
+}
+
+/* A narrow phone: the bar must end before the Chat and Menu buttons
+ * (chat/dock.css keeps 142px for them), so the season plate gives way. It
+ * drops "Season 1" and keeps the season's name; signed out, where the
+ * sign-in button is wider than the bell and the account button, and on the
+ * narrowest phones, the mark stands alone. */
+@media (max-width: 444px) {
+	.rn-mast .rn-logo__kicker-lead {
+		display: none;
+	}
+
+	.rn-mast:has([data-auth-state="signed-out"]) .rn-logo__kicker {
+		display: none;
+	}
+}
+
+@media (max-width: 389px) {
+	.rn-mast .rn-logo__kicker {
+		display: none;
 	}
 }

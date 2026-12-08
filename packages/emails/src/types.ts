@@ -1,5 +1,7 @@
-// Shared shapes for every Renown email. This package imports nothing, so the
-// sender (server, queue worker, preview tool) can call it anywhere.
+// Shared shapes for every Renown email. The templates import nothing, so the
+// sender (server, queue worker, preview tool) can call them anywhere. Only the
+// examples read one file of game-data: the season config, for the season's
+// name.
 
 /** Everything a template needs that is not about the email's own subject. */
 export interface EmailContext {

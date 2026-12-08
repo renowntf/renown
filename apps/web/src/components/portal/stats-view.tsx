@@ -1,8 +1,9 @@
 "use client";
 
-// Stats: the public records. Find a merc, read the leaderboards, see the
-// latest runs; or the time trials, at /stats#records. The time trials are
-// the Records hub (records-view.tsx); on a phone this tab is the way in.
+// Stats: find a merc, read the leaderboards, see the latest runs, your
+// achievements and your classes and weapons. Time trials and the map wall
+// live on Records alone; the old /stats#records and /stats#maps addresses
+// open them there.
 
 import type { LeaderboardSnapshot, PortalSnapshot } from "@renown/game-data";
 import { DEFAULT_PROFILE, findMapById } from "@renown/game-data";
@@ -16,7 +17,6 @@ import {
 } from "./level-boards";
 import { MapLink } from "./map-link";
 import { Podium, type PodiumPlace } from "./podium";
-import { usePickRow } from "./stats-pick-row";
 import {
 	EmptyState,
 	formatDuration,
@@ -24,20 +24,24 @@ import {
 	Rule,
 	Stars,
 } from "./shared";
+import { usePickRow } from "./stats-pick-row";
+import { goTo } from "./store-nav";
 
-export const RECORDS_HASH = "#records";
 export const ACHIEVEMENTS_HASH = "#achievements";
 export const CLASSES_HASH = "#classes";
-export const MAPS_HASH = "#maps";
 
-type StatsPage = "achievements" | "boards" | "classes" | "maps" | "records";
+/** Old Stats addresses for what now lives on Records alone. */
+const MOVED_TO_RECORDS: Readonly<Record<string, string>> = {
+	"#maps": "/records/map",
+	"#records": "/records",
+};
+
+type StatsPage = "achievements" | "boards" | "classes";
 
 const PAGE_HASH: Record<StatsPage, string> = {
 	achievements: ACHIEVEMENTS_HASH,
 	boards: "",
 	classes: CLASSES_HASH,
-	maps: MAPS_HASH,
-	records: RECORDS_HASH,
 };
 
 type Scope = keyof LeaderboardSnapshot;
@@ -52,33 +56,30 @@ const SCOPES: readonly { id: Scope; label: string }[] = [
 export function StatsView({
 	achievements,
 	classes,
-	maps,
-	records,
 	snapshot,
 }: {
 	/** Your achievements, shown under "Achievements". */
 	achievements: ReactNode;
 	/** Your class and weapon levels, under "Classes and weapons". */
 	classes?: ReactNode;
-	/** The wall of every map, under "Maps": the way in to each map's profile. */
-	maps: ReactNode;
-	/** The Records hub, shown under "Time trials". */
-	records: ReactNode;
 	snapshot: PortalSnapshot;
 }) {
 	const [page, setPage] = useState<StatsPage>("boards");
-	// A link to /stats#records opens the time trials.
+	// A link to /stats#achievements opens that page; an old link to the time
+	// trials or the maps opens them on Records.
 	useEffect(() => {
 		const fromHash = () => {
 			const { hash } = window.location;
-			if (hash === RECORDS_HASH) {
-				setPage("records");
-			} else if (hash === ACHIEVEMENTS_HASH) {
+			const moved = MOVED_TO_RECORDS[hash];
+			if (moved) {
+				window.history.replaceState(null, "", moved);
+				goTo(moved);
+				return;
+			}
+			if (hash === ACHIEVEMENTS_HASH) {
 				setPage("achievements");
 			} else if (hash === CLASSES_HASH) {
 				setPage("classes");
-			} else if (hash === MAPS_HASH) {
-				setPage("maps");
 			} else {
 				setPage("boards");
 			}
@@ -111,26 +112,6 @@ export function StatsView({
 				Leaderboards
 			</button>
 			<button
-				aria-selected={page === "records"}
-				className={page === "records" ? "is-on" : ""}
-				data-sound="tab"
-				onClick={() => openPage("records")}
-				role="tab"
-				type="button"
-			>
-				Time trials
-			</button>
-			<button
-				aria-selected={page === "maps"}
-				className={page === "maps" ? "is-on" : ""}
-				data-sound="tab"
-				onClick={() => openPage("maps")}
-				role="tab"
-				type="button"
-			>
-				Maps
-			</button>
-			<button
 				aria-selected={page === "achievements"}
 				className={page === "achievements" ? "is-on" : ""}
 				data-sound="tab"
@@ -158,8 +139,6 @@ export function StatsView({
 	return (
 		<div className="rn-view">
 			{tabs}
-			{page === "records" ? records : null}
-			{page === "maps" ? maps : null}
 			{page === "achievements" ? achievements : null}
 			{page === "classes" ? classes : null}
 			{page === "boards" ? <Boards snapshot={snapshot} /> : null}
@@ -195,9 +174,9 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 	).slice(0, search ? 20 : 17);
 	// The board has no Steam ids, so the signed-in merc is found by name.
 	const myName =
-		snapshot.profile.displayName !== DEFAULT_PROFILE.displayName
-			? snapshot.profile.displayName.trim().toLowerCase()
-			: "";
+		snapshot.profile.displayName === DEFAULT_PROFILE.displayName
+			? ""
+			: snapshot.profile.displayName.trim().toLowerCase();
 	const places: PodiumPlace[] = podium.map((row) => {
 		const map = row.mapId
 			? (findMapById(row.mapId)?.label ?? playerFacing(row.mapId))
@@ -364,11 +343,11 @@ function Boards({ snapshot }: { snapshot: PortalSnapshot }) {
 						<dl className="rn-panel sv-now" data-testid="public-info-panel">
 							<div>
 								<dt>Mercs in the field</dt>
-								<dd>{mercs > 0 ? formatNumber(mercs) : "None"}</dd>
+								<dd>{formatNumber(mercs)}</dd>
 							</div>
 							<div>
 								<dt>Servers up</dt>
-								<dd>{liveServers > 0 ? liveServers : "None"}</dd>
+								<dd>{liveServers}</dd>
 							</div>
 							<div>
 								<dt>Missions this week</dt>

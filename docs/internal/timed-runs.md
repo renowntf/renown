@@ -1,0 +1,180 @@
+# Timed runs: internal notes
+
+Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the site.
+
+## Introduction
+
+The rules live in `packages/game-data/src/timer.ts` (exported from `@renown/game-data`). The game server plugin, the API and the site all follow them, so a time means the same thing everywhere.
+
+## Tracks
+
+| Track | Id | Route |
+| --- | --- | --- |
+| Full mission | `mission` | The whole mission from wave 1 (the Missions playlist) |
+| Blitz | `blitz` | The Blitz route, from its late start wave to the end |
+| Elite Ops | `elite` | The whole mission under Elite Ops modifiers |
+
+## Squad classes
+
+| Class | Id | Mercs |
+| --- | --- | --- |
+| Any squad | `any` | Every run |
+| Solo | `solo` | 1 |
+| Duo | `duo` | 2 |
+| 3-4 mercs | `small` | 3 or 4 |
+| 5+ mercs | `full` | 5 to 10 |
+
+## Limits a run must keep
+
+The API refuses a run that breaks any of these, the way a timer server refuses a zone skip:
+
+- The finish time must be within 5 minutes of the API's clock.
+
+A mission outside the catalog (a custom population file) can still be timed. The API then cannot check its number of waves, but every other limit applies.
+
+## Rank titles
+
+| Title | Id | Who |
+| --- | --- | --- |
+| Collector's | `collectors` | The single top merc |
+| Unusual | `unusual` | Top 1% |
+| Strange | `strange` | Top 5% |
+| Genuine | `genuine` | Top 15% |
+| Vintage | `vintage` | Top 35% |
+| Unique | `unique` | Top 70% |
+| Normal | `normal` | Everyone else |
+
+## In game
+
+The game server plugin times runs in `renown/timer.inc`. It follows the rules above and never sends a run the API would refuse.
+
+### The timer
+
+- The timer starts when the route's first wave starts (wave 1, or the Blitz start wave) on a server running Missions, Blitz or Elite Ops. The track comes from the playlist. A server without a playlist, or one that could not reach the schedule, times the full mission. Expeditions are never timed.
+- Times come from a high-resolution clock that is sampled only at splits, so they stay exact to the millisecond however long the server has been up.
+- A lost wave, a mission reset, a restart, a change of mission or mode, a jump to another wave, or a change of `sv_cheats` or `host_timescale` stops the timer. Everyone is told why, and that attempt is never sent. A run cannot start while `sv_cheats` is on or `host_timescale` is not 1.
+
+### What mercs see
+
+- **Run start.** Each merc is told the record and their own best, from the compare endpoint.
+- **Finish.** Everyone sees the run time against the record. When the API answers, a new all-time record, season record or squad size record is announced to everyone with a sound. Each merc gets their own line with their personal best, first clear or time against their best, and their rank on the board. A new personal best also gets a short line to everyone. A merc who joined late is told the time is not on their record.
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `!hud` or `!timer` | Shows or hides the timer HUD. The choice is kept in a client cookie |
+
+The board commands read the board of the mission and track the server is running now, Any squad and all time. `!rank` reads the player endpoint, which holds the merc's own ranking rows wherever they place.
+
+### Server settings
+
+| ConVar | Default | Meaning |
+| --- | --- | --- |
+| `renown_timer` | 1 | Time runs and send them to the records. Turning it off stops a live timer |
+| `renown_timer_hud_default` | 1 | Whether the HUD shows for mercs who have not chosen with `!hud` |
+
+The plugin sends runs and reads the boards with the same base URL and sync token as the server sync. Without REST in Pawn, or without a sync token, the timer and the HUD still run and the run time is printed, but nothing is saved and the record commands say that records need the web API.
+
+## API
+
+All times are milliseconds and all dates are ISO strings. A run id is the game server id and its own run id joined by a colon, for example `teufort-01:run-42`. A period is `all` for all time or a season id such as `season-0`. The current season is the one in the admin configuration.
+
+The answers match the types in `timer.ts` exactly: `TimerSubmitAnswer`, `TimerCompare`, `TimerIndex`, `TimerBoard`, `TimerFeedEntry`, `TimerRanking`, `TimerPlayer` and `TimerRunDetail`.
+
+### Submit a run (game server)
+
+`POST /api/renown/timer/runs`
+
+Needs the sync token as `Authorization: Bearer <token>` and a server id on the allow-list, the same as the sync endpoint. The body is JSON, at most 32 KB, and must match `TimedRunSubmission` with no extra fields:
+
+| Field | Meaning |
+| --- | --- |
+| `serverId` | The game server id (lowercase letters, digits, `_` and `-`) |
+| `runId` | The run id on that server |
+| `missionId` | The population file name, with every character outside a-z, 0-9, `_` and `-` turned into `-` |
+| `mapId` | The map |
+| `track` | `mission`, `blitz` or `elite` |
+| `startWave` | 1, or the Blitz start wave |
+| `durationMs` | The run time |
+| `splitsMs` | The time at each wave cleared, one per wave; the last one is `durationMs` |
+| `finishedAt` | When the last wave was cleared |
+| `squad` | The mercs in the server at the end, each with `steamId` (17 digits), `displayName`, `className` (or null) and `fromStart` |
+
+Answers:
+
+- `201` with a `TimerSubmitAnswer` for a new run.
+- `202` with the same answer for a run id that was already stored. Nothing changes, so a game server may safely send a run again.
+- `400` for a run that breaks the limits above, with the reason as `error`.
+- `403` for an unknown server, `409` for a finish time outside the clock window, `415` for a body that is not JSON, `503` without the sync token.
+
+The answer, a `TimerSubmitAnswer`, has `accepted`, `runId` (the public run id) and `outcomes`, which hold one entry for every merc who played from the start, on every board the run counts on (Any squad and the size class), for all time and for the current season. Each outcome has:
+
+| Field | Meaning |
+| --- | --- |
+| `steamId`, `category`, `period` | Which merc and which board |
+| `firstClear` | The merc's first time on this board |
+| `improvedPersonalBest` | The run beat the merc's personal best |
+| `personalBestGainMs` | By how much, or null |
+| `record` | The run beat the board's record, or the board was empty |
+| `recordGainMs` | By how much, or null when the board was empty |
+| `place` | The merc's place on the board after the run, from their personal best |
+| `finishers` | Mercs with a time on the board |
+
+A new record also goes on the records feed: kind `record` for an all-time record (including the first clear of an empty board), and `season-record` for a season record that is not also the all-time record.
+
+### Live splits for a game server
+
+`GET /api/renown/timer/compare?missionId=&track=&steamIds=a,b,c`
+
+Public. Takes up to 10 Steam IDs. Answers a `TimerCompare` for the Any squad board: the all-time `record` and the `seasonRecord` (each with the squad's names as `displayName`, `splitsMs` and `timeMs`, or null), and for each merc their `personalBestMs`, `personalBestSplitsMs`, `place` and `seasonBestMs`. The game server calls this when a run starts, to show the merc how far ahead or behind they are at each wave.
+
+### Records index
+
+`GET /api/renown/timer`
+
+Answers a `TimerIndex` with the current `seasonId` and `missions`, which lists every board with runs on any track, plus every mission switched on in the catalog with an empty Full mission board, so the page can show it waiting for a first clear. Each entry has `missionId`, `title` (the mission name from the catalog, or its id), `mapId`, `track`, `waves`, `finishers`, the all-time `record` and the `seasonRecord` as board rows, and `you` (the signed-in merc's place and time, or null).
+
+### Board
+
+`GET /api/renown/timer/board?missionId=&track=&category=any&period=all&offset=0&limit=50`
+
+A `TimerBoard`. `limit` is at most 100. `rows` are runs, each once, in board order, with `place`, `timeMs`, `gapMs` (behind the top time), `points`, `splitsMs`, `finishedAt`, `runId` and the whole `squad` (late joiners marked with `fromStart` false). `total` is the number of runs for paging, `finishers` the number of mercs with a time, and `you` the signed-in merc's own best run wherever it places.
+
+### Recent records
+
+`GET /api/renown/timer/recent?limit=20`
+
+`{ entries }`, the newest records first, at most 50. Each `TimerFeedEntry` has `kind`, `missionId`, `title`, `track`, `category`, `runId`, `timeMs`, `gainMs` (how much faster than the time it replaced, or null), `finishedAt` and the `squad`.
+
+### Ranking
+
+`GET /api/renown/timer/ranking?period=all&offset=0&limit=50`
+
+A `TimerRanking` for all time or one season: `ranked` (mercs with points), `rows` and `you`. Each row has `place`, `steamId`, `displayName`, `points`, `records` (personal bests that hold the top place), `runs` (boards with a time) and `tierId`.
+
+### Player
+
+`GET /api/renown/timer/players/:steamId`
+
+Answers a `TimerPlayer` with `displayName`, the all-time `ranking` row, the `seasonRanking` row, and every all-time personal best (Any squad and size classes), each with `place`, `finishers`, `points`, `seasonBestMs`, `splitsMs` and `bestSegmentsMs`. Answers `404` for a merc with no timed runs.
+
+### Run
+
+`GET /api/renown/timer/runs/:runId?category=any`
+
+Answers a `TimerRunDetail` with the run, its `splitsMs`, `squad`, `startWave`, `seasonId`, the board's all-time `record` row to compare splits against, and the run's `place` on that board. `place` is null when the run is no longer anyone's personal best there. `category` picks the board, Any squad by default. Answers `404` for an unknown run.
+
+### Caching
+
+The public reads answer with a short shared cache (15 seconds, then stale while it refreshes). When a signed-in merc asks, the answer holds their own `you` row, so it is private and never stored. The comparison for game servers caches for 5 seconds. Submitting a run is never cached.
+
+## Storage
+
+| Collection | Holds |
+| --- | --- |
+| `renown_timed_runs` | One document per run, keyed by the public run id, with its splits, squad, season and the outcomes it answered |
+| `renown_timer_pbs` | One document per merc, board and period: the run id, time, splits and finish of the merc's best, and their best segments |
+| `renown_timer_feed` | The records feed |
+
+A personal best is only ever written with a guard that the stored time is slower, so two runs written at once can never let the slower one win. The API creates the indexes for the boards in the background when it starts.

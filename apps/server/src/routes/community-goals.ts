@@ -18,6 +18,7 @@ import {
 } from "../http";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
+import { requireSteamId } from "../steam-required";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
 
@@ -90,10 +91,7 @@ export function registerCommunityGoalRoutes(app: Hono<AppEnv>): void {
 					400,
 					"Invalid vote"
 				);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(409, "Sign in with Steam to vote", PRIVATE);
-				}
+				const steamId = yield* requireSteamId(session.user.id, "vote", PRIVATE);
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const answer = yield* database
