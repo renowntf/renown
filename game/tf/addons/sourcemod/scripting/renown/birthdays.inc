@@ -70,7 +70,7 @@ void RenownUtcMonthDay(int unixTime, int &month, int &day)
     month = mp < 10 ? mp + 3 : mp - 9;
 }
 
-// Team Fortress came out on 24 August 1996. The party runs from the 23rd to
+// The first Team Fortress came out on 24 August 1996. The party runs from the 23rd to
 // the 25th, UTC, so it is the 24th everywhere for some of it.
 bool IsRenownTfBirthdayParty()
 {

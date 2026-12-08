@@ -169,9 +169,16 @@ describe("Team Fortress birthday", () => {
 		expect(tfBirthdayParty(at("2027-08-26T00:00:00Z")).active).toBe(false);
 	});
 
-	test("knows how old Team Fortress turns next", () => {
-		expect(tfBirthdayParty(at("2026-11-29T00:00:00Z")).age).toBe(31);
-		expect(tfBirthdayParty(at("2026-08-24T00:00:00Z")).age).toBe(30);
+	test("states both ages for this party, or the next one", () => {
+		const next = tfBirthdayParty(at("2026-11-29T00:00:00Z"));
+		expect(next.year).toBe(2027);
+		expect(next.ages.firstTf.age).toBe(31);
+		expect(next.ages.tf2.age).toBe(20);
+		const now = tfBirthdayParty(at("2026-08-24T00:00:00Z"));
+		expect(now.year).toBe(2026);
+		expect(now.ages.firstTf.age).toBe(30);
+		expect(now.ages.tf2.age).toBe(19);
+		expect(now.lastDay).toBe("25 August");
 		expect(tfBirthdayParty(at("2027-01-01T00:00:00Z")).startsAt).toBe(
 			"2027-08-23T00:00:00.000Z"
 		);
