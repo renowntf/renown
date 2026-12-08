@@ -123,6 +123,7 @@ export function friendJoin(steamId: string): "asked" | "join" | string {
 function valid(value: Record<string, unknown>): value is Record<string, unknown> &
 	MatchmakingSettings {
 	return (
+		(value.autoQueue === undefined || typeof value.autoQueue === "boolean") &&
 		typeof value.ignoreInvites === "boolean" &&
 		isPartyInviteMode(value.inviteMode) &&
 		(value.pingLimit === null || isPingLimit(value.pingLimit))
@@ -150,6 +151,8 @@ export async function handleMockMatchmaking(
 		}
 		savedAt = Date.now();
 		settings = {
+			autoQueue:
+				typeof body.autoQueue === "boolean" ? body.autoQueue : settings.autoQueue,
 			ignoreInvites: body.ignoreInvites,
 			inviteMode: body.inviteMode,
 			pingLimit: body.pingLimit,

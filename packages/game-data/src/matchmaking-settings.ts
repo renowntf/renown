@@ -44,6 +44,12 @@ export const PARTY_INVITE_MODE_LABELS: Readonly<
 
 /** What GET /api/renown/matchmaking-settings answers and PUT takes. */
 export interface MatchmakingSettings {
+	/**
+	 * True queues the player again for the same playlist when a run ends,
+	 * after a countdown they can cancel (post-match.ts). In a party only the
+	 * leader's counts. Off by default.
+	 */
+	autoQueue: boolean;
 	/** True drops every party invite to this player without a word. */
 	ignoreInvites: boolean;
 	/** The mode of the party this player leads. */
@@ -56,6 +62,7 @@ export interface MatchmakingSettings {
 }
 
 export const DEFAULT_MATCHMAKING_SETTINGS: MatchmakingSettings = {
+	autoQueue: false,
 	ignoreInvites: false,
 	inviteMode: "freely",
 	pingLimit: null,
@@ -84,6 +91,7 @@ export function readMatchmakingSettings(value: unknown): MatchmakingSettings {
 			? (value as Record<string, unknown>)
 			: {};
 	return {
+		autoQueue: record.autoQueue === true,
 		ignoreInvites: record.ignoreInvites === true,
 		inviteMode: isPartyInviteMode(record.inviteMode)
 			? record.inviteMode

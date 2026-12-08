@@ -1,5 +1,5 @@
 // The Smissmas 2026 season boss: Saint Nickel, 1 December to 5 January, a
-// Santa robot with a sack of stolen presents who turns out
+// Santa robot who has stolen the presents and turns out
 // to be Krampusbot. Five wild mechanics across its phases, in holiday dress
 // (see community-goals.ts). Every reward is earned by playing, none is sold,
 // none is a Valve item, and none changes how a merc fights.
@@ -36,43 +36,44 @@ export const SMISSMAS_SEASON_GOAL: CommunityGoalDefinition = {
 		badges: ["festive/bmoc.webp", "festive/festive-minigun.webp"],
 		epithet: "Keeper of the Naughty List",
 		flavour:
-			"Gray Mann bolted a Santa together out of scrap and spite. It hauls a sack of stolen presents, and it has checked the list twice. Everybody is on it.",
+			"Gray Mann bolted a Santa together out of scrap and spite. It has stolen every present in the Badlands, and it has checked the list twice. Everybody is on it.",
 		name: "Saint Nickel",
 		robotId: "giant-heavy",
 		title: "SAINT NICKEL",
 	},
 	cadence: "season",
 	classWeakPoint: { classes: COMMUNITY_CLASSES, multiplier: 1.5 },
-	// A part of the sleigh or the suit left showing each day.
+	// A part of the Giant Heavy robot left showing each day: only parts its
+	// model really has, since the feed says "The <part> broke!".
 	components: componentPool(SMISSMAS_SEASON_HP, 0.006, [
 		{
 			goal: paced(60, 1, "day"),
 			id: "sleigh-runners",
-			name: "Sleigh Runners",
+			name: "Minigun",
 			stat: "tanksDestroyed",
 		},
 		{
 			goal: paced(400_000, 1, "day"),
 			id: "present-sack",
-			name: "Sack of Stolen Presents",
+			name: "Ammo Pack",
 			stat: "creditsCollected",
 		},
 		{
 			goal: paced(250, 1, "day"),
 			id: "jingle-bells",
-			name: "Jingle Bells",
+			name: "Bullet Belts",
 			stat: "bombResets",
 		},
 		{
 			goal: paced(600, 1, "day"),
 			id: "naughty-list",
-			name: "The Naughty List",
+			name: "Exhaust Pipe",
 			stat: "giantsKilled",
 		},
 		{
 			goal: paced(500, 1, "day"),
 			id: "false-beard",
-			name: "False Beard",
+			name: "Jaw Plate",
 			stat: "revives",
 		},
 	]),
@@ -148,7 +149,7 @@ export const SMISSMAS_SEASON_GOAL: CommunityGoalDefinition = {
 				name: "Last Stand",
 				stat: "missionsCompleted",
 			},
-			line: "The beard comes off. It was Krampusbot all along. Heavy armour and triple repairs, but every mission cleared hits twice as hard, and in the last 48 hours each clear lands a Last Stand hit.",
+			line: "The Santa act is over. It was Krampusbot all along. Heavy armour and triple repairs, but every mission cleared hits twice as hard, and in the last 48 hours each clear lands a Last Stand hit.",
 			name: "Krampus Protocol",
 			penaltyMultiplier: 1.5,
 			regenMultiplier: 3,
@@ -254,7 +255,7 @@ export const SMISSMAS_SEASON_GOAL: CommunityGoalDefinition = {
 		"component-broken": [
 			{
 				by: ADMIN,
-				line: "A piece of the sleigh came off. Return it to sender.",
+				line: "A piece of it came off. Return it to sender.",
 			},
 		],
 		counterattack: [

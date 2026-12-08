@@ -28,10 +28,12 @@ import { requireOwnSite } from "./queue";
 // Each player's matchmaking settings (game-data matchmaking-settings.ts).
 // The site's reader and writer is apps/web use-matchmaking-settings.ts.
 //
-//   GET /api/renown/matchmaking-settings  { pingLimit, inviteMode, ignoreInvites }
-//   PUT /api/renown/matchmaking-settings  the same, every field. Signed in
-//       with Steam, from Renown, once a second at most. A new ping limit
-//       counts for a ticket already waiting in the queue too.
+//   GET /api/renown/matchmaking-settings  { pingLimit, inviteMode,
+//       ignoreInvites, autoQueue }
+//   PUT /api/renown/matchmaking-settings  the same, every field; a site
+//       older than `autoQueue` leaves it out and the stored one stays.
+//       Signed in with Steam, from Renown, once a second at most. A new
+//       ping limit counts for a ticket already waiting in the queue too.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const UNAVAILABLE = "Matchmaking settings are not available right now";
@@ -40,6 +42,8 @@ const MEMORY = 10_000;
 
 const settingsSchema = z
 	.object({
+		// Optional: a site older than auto-queue sends the other three.
+		autoQueue: z.boolean().optional(),
 		ignoreInvites: z.boolean(),
 		inviteMode: z.enum(PARTY_INVITE_MODES),
 		pingLimit: z
@@ -112,7 +116,18 @@ export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {
 				}
 				savedAt.set(steamId, now);
 				const saved = yield* database
-					.run((db) => saveSettings(db, steamId, body, new Date(now)))
+					.run(async (db) =>
+						saveSettings(
+							db,
+							steamId,
+							{
+								...body,
+								autoQueue:
+									body.autoQueue ?? (await readSettings(db, steamId)).autoQueue,
+							},
+							new Date(now)
+						)
+					)
 					.pipe(orUnavailable(UNAVAILABLE));
 				yield* queue
 					.notePingLimit(steamId, saved.pingLimit)
