@@ -45,6 +45,80 @@
 	color: var(--rn-ink-soft);
 }
 
+/* Search, then the sort beside it; the filter chips under both. */
+.pt-find {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	align-items: end;
+}
+
+.pt-find .pt-search {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
+.pt-sort {
+	display: grid;
+	flex: none;
+	gap: 6px;
+}
+
+.pt-sort > span,
+.pt-friend-group h3 {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-friends .rn-picks button {
+	padding: 9px 12px 7px;
+	font-size: 15px;
+}
+
+.pt-find .rn-picks button {
+	padding-block: 11px 9px;
+}
+
+/* The number on a chip: how many friends it would show. */
+.pt-friends .rn-picks button > i,
+.pt-friends .pt-friend-group h3 > i {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-style: normal;
+	opacity: 0.62;
+}
+
+.pt-friend-groups {
+	display: grid;
+	gap: 14px;
+}
+
+.pt-friend-group {
+	display: grid;
+	gap: 8px;
+}
+
+.pt-friend-group h3 {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	margin: 0;
+}
+
+.pt-none {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+}
+
+.pt-none p {
+	margin: 0;
+}
+
 .pt-friend-list {
 	display: grid;
 	gap: 6px;

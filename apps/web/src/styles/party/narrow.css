@@ -19,4 +19,21 @@
 	.pt-stage > b {
 		font-size: 28px;
 	}
+
+	/* The chips scroll sideways in one row instead of stacking up. */
+	.pt-chips {
+		flex-wrap: nowrap;
+		padding: 0 14px 6px;
+		margin: 0 -14px -6px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.pt-chips button {
+		flex: none;
+	}
+
+	.pt-sort {
+		flex: 1 1 100%;
+	}
 }
