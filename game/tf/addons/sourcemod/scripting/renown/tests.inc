@@ -247,6 +247,7 @@ void RunRenownTests()
     RunRenownTestSuite("private server", RenownTest_PrivateServer);
     // Defined in levels.inc.
     RunRenownTestSuite("levels and season overtime", RenownTest_Levels);
+    RunRenownTestSuite("season name", RenownTest_SeasonName);
     // Defined in tests_end_screen.inc.
     RunRenownTestSuite("end screen", RenownTest_EndScreen);
     // Defined in exp_tests.inc: free-for-all Expeditions.

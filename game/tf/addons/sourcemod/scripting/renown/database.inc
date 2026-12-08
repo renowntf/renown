@@ -29,7 +29,7 @@ void CreateRenownCookies()
     g_CookieSeasonXp = RegClientCookie("renown_season_xp", "MvM credit XP earned this season", CookieAccess_Protected);
     g_CookieTeamSupportXp = RegClientCookie("renown_team_support_xp", "Support XP from a teammate's MvM credit pickup", CookieAccess_Protected);
     g_CookieTeamSupportSeasonXp = RegClientCookie("renown_team_support_season_xp", "Support XP earned this season", CookieAccess_Protected);
-    g_CookieSeasonNumber = RegClientCookie("renown_season_number", "The season the season XP cookies count in (empty is Season 0)", CookieAccess_Protected);
+    g_CookieSeasonNumber = RegClientCookie("renown_season_number", "The number of the season the season XP cookies count in", CookieAccess_Protected);
     g_CookieWeeklyBoostPeriod = RegClientCookie("renown_weekly_boost_period", "UTC weekly XP boost period", CookieAccess_Protected);
     g_CookieWeeklyBoostConsumed = RegClientCookie("renown_weekly_boost_consumed", "Weekly 2x XP bank consumed", CookieAccess_Protected);
     g_CookieWeeklyDailyStreak = RegClientCookie("renown_weekly_daily_streak", "Daily contracts completed this week", CookieAccess_Protected);
@@ -178,6 +178,10 @@ void LoadPlayerState(int client)
     EnsureRenownPlayerSeason(client);
 }
 
+// The season's name as the API's server config gives it ("label", the one
+// the site shows), or empty while the API has not named it.
+char g_RenownSeasonLabel[64];
+
 // Starts a merc's season XP over when the season they earned it in has
 // ended. Season contracts start over on their own through their period.
 void EnsureRenownPlayerSeason(int client)
@@ -203,8 +207,35 @@ void EnsureRenownPlayerSeason(int client)
     }
     if (hadSeasonXp)
     {
-        RenownChat(client, "{value}Season %d{reset} has started. Your season level and season contracts start fresh.", g_RenownSeasonNumber);
+        char line[192];
+        FormatRenownSeasonStarted(g_RenownSeasonLabel, line, sizeof(line));
+        RenownChat(client, line);
     }
+}
+
+void ApplyRenownSeasonLabel(const char[] label)
+{
+    strcopy(g_RenownSeasonLabel, sizeof(g_RenownSeasonLabel), label);
+}
+
+void GetRenownSeasonLabel(char[] label, int maxlen)
+{
+    strcopy(label, maxlen, g_RenownSeasonLabel);
+}
+
+// The chat line, as a chat format, for a merc whose season XP started over.
+// Without a name from the API it names no season.
+void FormatRenownSeasonStarted(const char[] label, char[] line, int maxlen)
+{
+    if (label[0] == '\0')
+    {
+        strcopy(line, maxlen, "A new season has started. Your season level and season contracts start fresh.");
+        return;
+    }
+    char name[96];
+    strcopy(name, sizeof(name), label);
+    ReplaceString(name, sizeof(name), "%", "%%");
+    FormatEx(line, maxlen, "{value}%s{reset} has started. Your season level and season contracts start fresh.", name);
 }
 
 // The API named the season in force. A new number starts every merc on this
