@@ -68,7 +68,7 @@ full schedule.
 
 ## Missions
 
-Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the party holds through the population file's configured wave count, and a boss cache closes the run.
+Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the party holds through the population file's configured wave count, and a boss cache closes the run. Nobody readies up in a Mission the queue started: the server readies the squad once every merc the queue sent is in, before every wave (lobby-and-queue.md, "Backfill before a run").
 
 The Mission mode reuses the map's existing MvM population and wave resources. Renown does not manufacture enemy bots. When an existing Blue MvM bot spawns, the plugin can roll a variant, apply health, size, movement, and attack-speed tuning, and teleport that same bot to a random cached navigation hiding spot. This preserves the official wave composition while adding rare pressure. The active popfile and the objective resource's current/max wave properties are detected at runtime using the existing Titan helper pattern, so Mission-specific contracts stay attached to the actual route.
 
@@ -205,7 +205,7 @@ RED. Both are GPL-3.0 and ship with their licence files under
 | Rule | How it plays |
 | --- | --- |
 | Teams | Every player is sent to BLU as a robot of the class they picked (a giant of that class when Be With Robots rolls one). RED is Defender Bots only, filled to 6 between waves. The popfile's own robots still spawn on BLU beside the players |
-| Starting a wave | MvM only reads RED's ready state, so RED's bots stay unready until every robot is ready: F4 or `!ready` |
+| Starting a wave | MvM only reads RED's ready state, so RED's bots stay unready until every robot is ready. In a mission the queue started the server sets every robot's ready flag once every merc the queue sent is in on BLU (`renown/auto_ready.inc`, see lobby-and-queue.md); on a server the queue did not fill, robots ready with F4 or `!ready` |
 | The bomb | Robots pick it up and carry it, with MvM's upgrade stages over time and the carrier slow-down. At the hatch the carrier is frozen and the deploy plays for everyone, the carrier too (in third person): a stand-in of the robot plays `primary_deploybomb` while the player is hidden, with the deploy sound and "BOMB DEPLOYED" on screen for everyone |
 | A deployed bomb | Wins the wave. TF2's own BLU round win is dropped, the wave is cleared the way a Mission clears one (XP, stars, wave credit), the robots are paid and the next wave is set up. The last wave's bomb wins the mission |
 | Credits | MvM's own currency, kept in a Renown ledger: 400 to start, 25 per RED bot destroyed (50 for a giant), 25 per sentry, 15 per other building, 100 per won wave plus 25 per wave after the first. Shared by the whole robot team like MvM credits; the one who earned them gets the XP of a picked-up credit. BLU has no MvM money panel, so the amount shows on the HUD next to health |
