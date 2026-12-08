@@ -83,3 +83,10 @@
 .bd-tf .bd-slot small {
 	color: var(--rn-ink-soft);
 }
+
+/* Both ages, each with its game named. */
+.bd-tf p.bd-tf__ages {
+	margin-bottom: 4px;
+	font-weight: 600;
+	color: var(--rn-ink);
+}
