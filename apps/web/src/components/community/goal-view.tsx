@@ -117,9 +117,7 @@ export function GoalView({
 							{state.modifier.line}
 						</p>
 					) : null}
-					<p className="cg-hud__flavour">
-						{bossLore(definition.boss, hat)}
-					</p>
+					<p className="cg-hud__flavour">{bossLore(definition.boss, hat)}</p>
 				</div>
 			</section>
 
