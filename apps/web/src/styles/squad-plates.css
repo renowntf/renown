@@ -142,17 +142,32 @@
 	line-height: 1.1;
 }
 
-/* A long name takes two lines rather than losing its end. It breaks between
- * words, and inside a word only when that word alone is too wide. */
+/* A long name takes two lines rather than losing its end, and breaks only
+ * between words, never inside one (owner, 8 Dec 2026). One word wider than
+ * the plate steps the type down, then that word ends in "...", the whole
+ * name in its title (lineup-name-fit.ts sets data-fit). */
 .sq-plate__name .cos-name__text {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
 	-webkit-line-clamp: 2;
-	font-size: 15px;
+	font-size: calc(15px * var(--sq-fit, 1));
 	line-height: 1.05;
-	overflow-wrap: break-word;
+	overflow-wrap: normal;
+	word-break: normal;
 	white-space: normal;
+}
+
+.sq-plate__name .cos-name__text[data-fit] {
+	--sq-fit: 0.88;
+}
+
+.sq-plate__name .cos-name__text[data-fit="smaller"] {
+	--sq-fit: 0.78;
+}
+
+.sq-plate__name .cos-name__text[data-fit="cut"] {
+	text-overflow: ellipsis;
 }
 
 .sq-plate__name .cos-name__title {
@@ -357,7 +372,7 @@
 }
 
 .sq[data-size="wide"] .sq-plate__name .cos-name__text {
-	font-size: 13px;
+	font-size: calc(13px * var(--sq-fit, 1));
 }
 
 .sq[data-size="wide"] .sq-plate__line {
