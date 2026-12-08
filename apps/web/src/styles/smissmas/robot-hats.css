@@ -1,67 +1,11 @@
-/* ---------- The robots wear the B.M.O.C. ---------- */
+/* ---------- No hats on the robot icons ---------- */
 
-/* TF2's own B.M.O.C. icon when it is in the cosmetics manifest
-   (--xm-bmoc, set by SeasonalEffects), otherwise the drawn one.
-
-   One rule places the hat everywhere. It sits in :where() so it adds no
-   weight, and each place sets only its size and offset through
-   --xm-hat-w, --xm-hat-top and --xm-hat-left on its own element. (Before,
-   the per-place rules lost to this one on weight, so every place got the
-   58% hat: on the robot file it covered the name and the Class tile.) */
-html[data-season="winter"]
-	:where(
-		.cb-robot:not(.cb-boss, [data-kind="tank"]),
-		.ct-wavebar__tile:not([data-kind="tank"]),
-		.ct-bounty__art:not([data-kind="tank"]),
-		.s0-ghost__bar li:not([data-kind="tank"]),
-		.mp-rank:not([data-kind="tank"]) .mp-robots li,
-		.rb-file:not([data-kind="tank"]) .rb-file__head
-	)::before {
-	position: absolute;
-	top: var(--xm-hat-top, -7px);
-	left: var(--xm-hat-left, -6px);
-	z-index: 2;
-	width: var(--xm-hat-w, 58%);
-	aspect-ratio: 40 / 34;
-	pointer-events: none;
-	content: "";
-	background: var(--xm-bmoc, var(--xm-hat-drawn)) 50% 50% / contain no-repeat;
-	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
-	rotate: -16deg;
-}
-
-html[data-season="winter"]
-	:where(.ct-bounty__art, .s0-ghost__bar li, .mp-robots li, .rb-file__head) {
-	position: relative;
-}
-
-/* The Book's plate clips, so the hat sits inside its corner. */
-.cb-robot {
-	--xm-hat-top: 1%;
-	--xm-hat-left: 1%;
-	--xm-hat-w: 50%;
-}
-
-.mp-rank .mp-robots li {
-	--xm-hat-top: -6px;
-	--xm-hat-left: -5px;
-	--xm-hat-w: 24px;
-}
-
-/* On the robot file the hat sits on the corner of the robot's icon, so it
-   never reaches the name or the Class tile below it. The icon is 56px
-   (46px on a phone). */
-.rb-file__head {
-	--xm-hat-top: -16px;
-	--xm-hat-left: -14px;
-	--xm-hat-w: 44px;
-}
-
-/* A robot not logged yet is a shadow; no hat gives it away. */
-html[data-season="winter"] .cb-mount.is-missing .cb-robot::before,
-.cb-mount.is-missing .xm-weapon {
-	display: none;
-}
+/* The robots used to wear a drawn B.M.O.C. on every icon and tile: the
+   Book, the wave bar, the bounties, the map's robot list, the robot file
+   and the Season page's ghost town. Pinned to small square icons it could
+   not sit on a head at any size, so it floated over names, numbers and
+   cards. It is gone everywhere. The hat stays where it is an item: the
+   hat card and the Loadout. */
 
 /* ---------- Festive weapons on the robot tiles ---------- */
 
@@ -98,4 +42,9 @@ html[data-season="winter"] .cb-mount.is-missing .cb-robot::before,
 	margin-left: -20px;
 	background: none;
 	box-shadow: none;
+}
+
+/* A robot not logged yet is a shadow; no festive weapon gives it away. */
+.cb-mount.is-missing .xm-weapon {
+	display: none;
 }
