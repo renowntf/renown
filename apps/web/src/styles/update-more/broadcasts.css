@@ -56,10 +56,12 @@
 	color: #ffd1c8;
 }
 
+/* The stamp sits in the card's own flow, under the last line and to the
+   right, so the tilt never reaches the text at any width. */
 .s0-cast__stamp {
-	position: absolute;
-	right: 18px;
-	bottom: 14px;
+	display: block;
+	width: fit-content;
+	margin: 14px 0 0 auto;
 	padding: 4px 10px 1px;
 	font-family: var(--rn-display);
 	font-size: 18px;
