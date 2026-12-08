@@ -9,11 +9,7 @@ import {
 	type StoredQueueTicket,
 	ticketPlaylists,
 } from "../matchmaking";
-import {
-	conductGate,
-	noteDecline,
-	waitsOnReadyMatch,
-} from "./queue-conduct";
+import { conductGate, noteDecline, waitsOnReadyMatch } from "./queue-conduct";
 import {
 	type QueuePlayer,
 	type QueueRequest,
@@ -272,6 +268,57 @@ export const noteTicket = (
 			collection.updateOne({ _id: steamId }, { $set: fields })
 		);
 		runtime.answers.forget(steamId);
+	});
+
+/**
+ * True when the game server said this ticket's player arrived on the party's
+ * current match: the ticket is the party's, its slot on `serverId` is ready
+ * (not still loading a mission) and still held. Once the hold is let go
+ * (JOIN_SETTLE_MS after the arrival) the ticket is done and dropped, so an
+ * arrival never outlives its match or counts for another server.
+ */
+export function arrivedOnMatch(
+	ticket: Pick<StoredQueueTicket, "match" | "partyId">,
+	partyId: string,
+	serverId: string,
+	now: number
+): boolean {
+	return (
+		ticket.partyId === partyId &&
+		hasHeldSlot(ticket, now) &&
+		ticket.match.serverId === serverId &&
+		!ticket.match.preparingSince &&
+		Boolean(ticket.match.arrivedAt)
+	);
+}
+
+/**
+ * The members of a party of two or more who arrived on the party's match on
+ * `serverId` (arrivedOnMatch). It changes nothing.
+ */
+export const partyArrivals = (
+	runtime: QueueRuntime,
+	partyId: string,
+	serverId: string,
+	steamIds: readonly string[]
+) =>
+	Effect.gen(function* () {
+		const now = yield* Clock.currentTimeMillis;
+		const held = yield* runtime.tickets((collection) =>
+			collection
+				.find({
+					_id: { $in: [...steamIds] },
+					"match.serverId": serverId,
+					partyId,
+				})
+				.limit(steamIds.length)
+				.toArray()
+		);
+		return new Set(
+			held
+				.filter((ticket) => arrivedOnMatch(ticket, partyId, serverId, now))
+				.map((ticket) => ticket._id)
+		) as ReadonlySet<string>;
 	});
 
 /**

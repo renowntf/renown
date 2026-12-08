@@ -15,6 +15,7 @@ import {
 	entryClears,
 	publicInvite,
 	publicParty,
+	type StoredParty,
 } from "../party-rules";
 import { readPlayerClasses } from "../player-class";
 import { readRenownConfig } from "../store";
@@ -27,6 +28,7 @@ import {
 	type StatusAsk,
 } from "./party-model";
 import type { PartyStore } from "./party-store";
+import type { QueueDetail } from "./queue";
 
 /** The cleared entries as a map of player to entry ids of this round. */
 function clearedOnly(clears: ReadonlyMap<string, EntryClears>) {
@@ -134,6 +136,20 @@ export function makePartyReads(
 		now: number
 	) => Effect.map(clearsFor(steamIds, entries, now), clearedOnly);
 
+	/**
+	 * Who of the party is on the server its queue sent it to: only for the
+	 * party this player queued with, only for its current match. A read that
+	 * fails names nobody: it must not take the party screen down.
+	 */
+	const arrivedOf = (party: StoredParty, detail: QueueDetail) => {
+		const serverId = detail.queue?.match?.serverId;
+		return serverId && detail.partyId === party._id
+			? queue
+					.arrivals(party._id, serverId, party.memberIds)
+					.pipe(Effect.orElseSucceed((): ReadonlySet<string> => new Set()))
+			: Effect.succeed<ReadonlySet<string>>(new Set());
+	};
+
 	/** The party, the invites and the queue of a player. */
 	const status = (player: PartyPlayer, ask: StatusAsk = {}) =>
 		Effect.gen(function* () {
@@ -156,7 +172,15 @@ export function makePartyReads(
 			const detail = yield* queue.detail(player.steamId);
 			const settings = yield* settingsFor(shownIds);
 			const shown = party
-				? publicParty(party, player.steamId, cleared, now, classes, settings)
+				? publicParty(
+						party,
+						player.steamId,
+						cleared,
+						now,
+						classes,
+						settings,
+						yield* arrivedOf(party, detail)
+					)
 				: null;
 			// Who to ask when no region suits every member's own limit.
 			const block =

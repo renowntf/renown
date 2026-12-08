@@ -243,8 +243,14 @@ export function publicParty(
 	/** The class each member shows as in the squad lineup, when known. */
 	classOf: ReadonlyMap<string, string> = new Map(),
 	/** Each member's matchmaking settings; a member without is on defaults. */
-	settingsOf: ReadonlyMap<string, MatchmakingSettings> = new Map()
+	settingsOf: ReadonlyMap<string, MatchmakingSettings> = new Map(),
+	/**
+	 * The members the game server said arrived on the party's current match
+	 * (Queue `arrivals`). Read only for a party of two or more.
+	 */
+	arrivedIds: ReadonlySet<string> = new Set()
 ): Party {
+	const together = party.members.length > 1;
 	return {
 		code: party.code,
 		handover: publicHandover(party, now),
@@ -253,6 +259,7 @@ export function publicParty(
 			settingsOf.get(party.leaderId)?.inviteMode ??
 			DEFAULT_MATCHMAKING_SETTINGS.inviteMode,
 		members: party.members.map((member) => ({
+			arrived: together && arrivedIds.has(member.steamId),
 			away:
 				member.steamId !== viewerId &&
 				now - member.seenAt.getTime() >= MEMBER_AWAY_MS,

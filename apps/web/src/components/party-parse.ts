@@ -100,6 +100,7 @@ function parseMember(value: unknown): PartyMember | null {
 		return null;
 	}
 	return {
+		arrived: value.arrived === true,
 		away: value.away === true,
 		cleared: strings(value.cleared),
 		displayName: text(value.displayName) || "Mercenary",
