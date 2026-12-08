@@ -1,6 +1,7 @@
 import type {
 	FriendsAnswer,
 	PartyStatus,
+	PlaylistId,
 	QueueSelection,
 	RegionPingMap,
 	TfClassId,
@@ -14,6 +15,7 @@ import { makeFriendsList } from "./party-friends";
 import { makePartyJoins } from "./party-joins";
 import type { Failure, PartyJoin, PartyPlayer, StatusAsk } from "./party-model";
 import { makePartyReads } from "./party-reads";
+import { makePartyRequeue } from "./party-requeue";
 import { makePartyStore } from "./party-store";
 import { Queue } from "./queue";
 
@@ -43,6 +45,14 @@ export class Parties extends Context.Service<
 	Parties,
 	{
 		/** The leader lets a friend who asked to join in (`accept`), or not. */
+		/**
+		 * After a run: puts `leader` and `members` in one party, the leader
+		 * leading (party-requeue.ts).
+		 */
+		assemble(
+			leader: PartyPlayer,
+			members: readonly PartyPlayer[]
+		): Effect.Effect<PartyStatus, Failure>;
 		answerRequest(
 			player: PartyPlayer,
 			steamId: string,
@@ -90,6 +100,16 @@ export class Parties extends Context.Service<
 			player: PartyPlayer,
 			pings: RegionPingMap
 		): Effect.Effect<PartyStatus, Failure>;
+		/**
+		 * After a run: queues the player's party (or the player) again for one
+		 * playlist, as Find a game does. `present` counts as here: mercs a
+		 * game server still has (party-requeue.ts).
+		 */
+		requeue(
+			player: PartyPlayer,
+			playlistId: PlaylistId,
+			present?: ReadonlySet<string>
+		): Effect.Effect<PartyStatus, Failure>;
 		/** Starts the queue; `pings` are the leader's latest, when sent. */
 		startQueue(
 			player: PartyPlayer,
@@ -118,6 +138,7 @@ export class Parties extends Context.Service<
 			return Parties.of({
 				...makePartyActions(kit),
 				...makePartyJoins(kit),
+				...makePartyRequeue(kit),
 				friends: makeFriendsList(kit),
 				status: reads.status,
 			});

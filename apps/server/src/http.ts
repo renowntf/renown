@@ -11,6 +11,7 @@ import { Database } from "./services/database";
 import { Fleet } from "./services/fleet";
 import { GameServers } from "./services/game-servers";
 import { Parties } from "./services/party";
+import { PostMatch } from "./services/post-match";
 import { Queue } from "./services/queue";
 
 // The edge between Hono and Effect. Hono owns routing, middleware and the
@@ -26,6 +27,7 @@ export type AppServices =
 	| Fleet
 	| GameServers
 	| Parties
+	| PostMatch
 	| Queue;
 
 const AppLayer = Layer.mergeAll(
@@ -33,8 +35,15 @@ const AppLayer = Layer.mergeAll(
 	GameServers.layer,
 	Layer.mergeAll(
 		BootstrapCache.layer,
-		Parties.layer.pipe(
-			Layer.provideMerge(Queue.layer.pipe(Layer.provideMerge(Fleet.layer)))
+		// After a run: it queues through the party queue (post-match.ts).
+		PostMatch.layer.pipe(
+			Layer.provideMerge(
+				Parties.layer.pipe(
+					Layer.provideMerge(
+						Queue.layer.pipe(Layer.provideMerge(Fleet.layer))
+					)
+				)
+			)
 		)
 	).pipe(Layer.provideMerge(Database.layer))
 );
