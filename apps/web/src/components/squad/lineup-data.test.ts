@@ -1,0 +1,152 @@
+import { describe, expect, test } from "bun:test";
+import type {
+	PartyMember,
+	PartyQueue,
+	PartyQueueStage,
+	PartyStatus,
+} from "@renown/game-data";
+
+import { ARRIVED_LABEL, partyLineup } from "./lineup-data";
+
+// The green check of the squad lineup (tone `ready`) is drawn from one real
+// fact only: the game server said the member arrived on the party's match,
+// in a party of two or more. The site has no ready-up step. Example data
+// only: made-up mercs and times.
+
+const AT = "2026-12-08T08:00:00.000Z";
+const SAYS_READY = /ready/i;
+const STAGES: readonly PartyQueueStage[] = [
+	"searching",
+	"starting",
+	"preparing",
+	"ready",
+];
+
+function member(index: number, fields: Partial<PartyMember> = {}): PartyMember {
+	return {
+		away: false,
+		cleared: [],
+		displayName: `Example Merc ${index}`,
+		image: null,
+		leader: index === 1,
+		steamId: `76561198${String(index).padStart(9, "0")}`,
+		you: index === 1,
+		...fields,
+	};
+}
+
+function queueAt(stage: PartyQueueStage): PartyQueue {
+	const matched = stage === "preparing" || stage === "ready";
+	return {
+		entryIds: [],
+		etaSeconds: null,
+		joinedAt: AT,
+		match: matched
+			? {
+					connectAddress: stage === "ready" ? "203.0.113.5:27015" : null,
+					entryId: null,
+					expiresAt: AT,
+					label: "Example Missions",
+					serverId: "teufort-01",
+				}
+			: null,
+		position: matched ? 0 : 1,
+		stage,
+	};
+}
+
+/** A party answer: `members` null is a player with no party. */
+function statusOf(
+	members: readonly PartyMember[] | null,
+	queue: PartyQueue | null
+): PartyStatus {
+	return {
+		generatedAt: AT,
+		invites: [],
+		lobby: { generatedAt: AT, playlists: [] },
+		me: {
+			cleared: [],
+			displayName: "Example Merc 1",
+			image: null,
+			steamId: member(1).steamId,
+		},
+		open: true,
+		party: members
+			? {
+					code: "ABCDEFGH",
+					id: "example-party",
+					members,
+					pending: [],
+					selection: { entryIds: [], pick: "chosen" },
+				}
+			: null,
+		queue,
+	};
+}
+
+function tones(status: PartyStatus) {
+	return partyLineup(status).mercs.map((merc) => merc.status?.tone ?? null);
+}
+
+describe("a solo player never gets the green check", () => {
+	const solos = {
+		"a party of one": [member(1, { arrived: true })],
+		"no party": null,
+	} as const;
+	for (const [name, members] of Object.entries(solos)) {
+		test(`${name}: no status out of the queue`, () => {
+			expect(partyLineup(statusOf(members, null)).mercs[0]?.status).toBeNull();
+		});
+		test(`${name}: the queue's stage as words, never ready`, () => {
+			const seen = STAGES.map((stage) => {
+				const [merc] = partyLineup(statusOf(members, queueAt(stage))).mercs;
+				expect(merc?.status?.tone).not.toBe("ready");
+				return merc?.status;
+			});
+			expect(seen).toEqual([
+				{ label: "In queue", tone: "queued" },
+				{ label: "In queue", tone: "queued" },
+				{ label: "Loading", tone: "loading" },
+				{ label: "Slot held", tone: "held" },
+			]);
+		});
+	}
+});
+
+describe("a party of two", () => {
+	test("out of the queue, the members who are here have no status", () => {
+		const status = statusOf([member(1), member(2)], null);
+		expect(tones(status)).toEqual([null, null]);
+		const away = statusOf([member(1), member(2, { away: true })], null);
+		expect(partyLineup(away).mercs.map((merc) => merc.status)).toEqual([
+			null,
+			{ label: "Away", tone: "away" },
+		]);
+	});
+
+	test("the member who arrived on the match has the check, alone", () => {
+		const status = statusOf(
+			[member(1), member(2, { arrived: true })],
+			queueAt("ready")
+		);
+		expect(partyLineup(status).mercs.map((merc) => merc.status)).toEqual([
+			{ label: "Slot held", tone: "held" },
+			{ label: ARRIVED_LABEL, tone: "ready" },
+		]);
+		expect(ARRIVED_LABEL).not.toMatch(SAYS_READY);
+	});
+
+	test("an arrival counts only while the match is ready", () => {
+		for (const queue of [null, queueAt("searching"), queueAt("preparing")]) {
+			const status = statusOf([member(1, { arrived: true }), member(2)], queue);
+			expect(tones(status)).not.toContain("ready");
+		}
+	});
+
+	test("nobody arrived, nobody has the check", () => {
+		for (const stage of STAGES) {
+			const status = statusOf([member(1), member(2)], queueAt(stage));
+			expect(tones(status)).not.toContain("ready");
+		}
+	});
+});
