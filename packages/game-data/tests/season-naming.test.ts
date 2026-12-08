@@ -13,9 +13,10 @@ import {
 // The naming rule of 8 Dec 2026 (R-23): no season number is written into
 // what a player sees outside the update page (/season-0, in apps/web). The
 // launch update is LAUNCH_UPDATE's name, and the season's name is read from
-// the season config. This scans the game data, the emails and the plugin
-// for "Season <number>" in code and strings (comments and each tree's test
-// files aside).
+// the season config. This scans the game data, the emails, the plugin and
+// the mock API the site runs on in development (tools/dev-mock*) for
+// "Season <number>" in code and strings (comments and each tree's test files
+// aside).
 // The web's own list of removed texts is apps/web/src/lib/promise-text.test.ts.
 
 const REPO = join(import.meta.dir, "..", "..", "..");
@@ -50,10 +51,14 @@ const TREES: readonly {
 		syntax: SOURCEPAWN,
 		test: PLUGIN_TEST,
 	},
+	{ dir: "tools/dev-mock", source: /\.ts$/, syntax: TYPESCRIPT, test: TS_TEST },
 ];
 
 /** The plugin's main file, next to its tree. */
 const PLUGIN_MAIN = `${PLUGIN}/renown.sp`;
+
+/** The mock API's files at the top of tools/, next to the tools/dev-mock tree. */
+const DEV_MOCK = /^dev-mock.*\.ts$/;
 
 /**
  * The only season numbers allowed, by file and line: the season config that
@@ -100,7 +105,10 @@ function scanned(): { file: string; syntax: ScanSyntax }[] {
 			syntax,
 		}))
 	);
-	return [...files, { file: PLUGIN_MAIN, syntax: SOURCEPAWN }];
+	const devMocks = readdirSync(join(REPO, "tools"))
+		.filter((name) => DEV_MOCK.test(name))
+		.map((name) => ({ file: `tools/${name}`, syntax: TYPESCRIPT }));
+	return [...files, { file: PLUGIN_MAIN, syntax: SOURCEPAWN }, ...devMocks];
 }
 
 describe("the scan reads only what a player can be shown", () => {
@@ -170,13 +178,16 @@ describe("the scan reads only what a player can be shown", () => {
 	});
 });
 
-describe("no season number in game data, emails or the plugin", () => {
+describe("no season number in game data, emails, the plugin or the dev mocks", () => {
 	const files = scanned();
 
 	test("every tree has files to scan", () => {
 		for (const { dir } of TREES) {
 			expect(files.some(({ file }) => file.startsWith(dir))).toBe(true);
 		}
+		expect(files.map(({ file }) => file)).toContain(
+			"tools/dev-mock-notifications.ts"
+		);
 	});
 
 	test("only the allowed lines name a season by its number", () => {

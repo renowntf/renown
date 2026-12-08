@@ -25,6 +25,8 @@ import {
 	announcementIsLive,
 	announcementNotification,
 	announcementShowsOn,
+	DEFAULT_SEASON,
+	DEFAULT_SEASON_PARTS,
 	defaultNotificationActions,
 	NOTIFICATION_LIST_MAX,
 	notificationKindInfo,
@@ -293,7 +295,7 @@ let announcements: Announcement[] =
 				},
 				{
 					audience: "everyone",
-					body: "Season 1 starts soon. Finish your contracts.",
+					body: `${DEFAULT_SEASON.label} ends soon. Finish your contracts.`,
 					createdAt: new Date(Date.now() - HOUR).toISOString(),
 					createdBy: "Example Admin",
 					endsAt: null,
@@ -301,7 +303,7 @@ let announcements: Announcement[] =
 					link: "/contracts",
 					severity: "info",
 					startsAt: new Date(Date.now() + 2 * 24 * HOUR).toISOString(),
-					title: "Season 1 is coming",
+					title: `${DEFAULT_SEASON_PARTS.name ?? DEFAULT_SEASON_PARTS.season} ends soon`,
 				},
 				{
 					audience: "game",
