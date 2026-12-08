@@ -50,7 +50,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 10px 14px;
-	align-items: end;
+	align-items: start;
 }
 
 .pt-find .pt-search {
@@ -79,7 +79,8 @@
 }
 
 .pt-find .rn-picks button {
-	padding-block: 11px 9px;
+	min-height: 42px;
+	padding-block: 2px 0;
 }
 
 /* The number on a chip: how many friends it would show. */

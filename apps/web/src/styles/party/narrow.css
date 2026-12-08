@@ -33,7 +33,11 @@
 		flex: none;
 	}
 
+	/* The sort sits on one line under the search: its words, then the picks. */
 	.pt-sort {
+		display: flex;
 		flex: 1 1 100%;
+		gap: 12px;
+		align-items: center;
 	}
 }
