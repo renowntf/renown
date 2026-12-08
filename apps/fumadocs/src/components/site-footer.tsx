@@ -33,7 +33,7 @@ const MORE_LINKS: readonly SiteLink[] = [
 /** renown.tf's tabs, then its major update page. */
 const RENOWN_LINKS: readonly SiteLink[] = [
 	...MAIN_SITE_LINKS,
-	{ href: UPDATE_PAGE.href, label: `${UPDATE_PAGE.label} update` },
+	{ href: UPDATE_PAGE.href, label: UPDATE_PAGE.name },
 ];
 
 function Column({
