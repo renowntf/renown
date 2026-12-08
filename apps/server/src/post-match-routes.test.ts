@@ -199,7 +199,9 @@ describe("Auto-queue after a run", () => {
 		advance(10_000);
 		const state = await look(ada);
 		expect(state.requeue?.state).toBe("failed");
-		expect(state.requeue?.message).toContain("closed");
+		expect(state.requeue?.message).toBe("Servers are closed right now");
+		expect(state.serversOpen).toBe(false);
+		expect(state.queueAgain.reason).toBe("Servers are closed right now");
 		expect(ticketOf(ada)).toBeNull();
 		const again = await act(ada, "queue-again");
 		expect(again.status).toBe(403);

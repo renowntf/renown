@@ -175,6 +175,11 @@ describe("Who reads which countdown", () => {
 			"Example Merc 2 leads the party and queues it"
 		);
 		expect(queueAgainOf(null, null, ids[0]!, false, null).available).toBe(false);
+		expect(queueAgainOf(own, null, ids[0]!, false, null, false)).toEqual({
+			available: false,
+			playlistId: "missions",
+			reason: "Servers are closed right now",
+		});
 	});
 
 	test("the state a merc reads ties it together", () => {
@@ -187,6 +192,8 @@ describe("Who reads which countdown", () => {
 			now: T0 + 2000,
 			own,
 			party: null,
+			serversOpen: true,
+			staying: new Set(),
 			viewer: ids[0]!,
 		});
 		expect(state.autoQueue).toBe(true);
@@ -224,6 +231,8 @@ describe("Continue with this lobby", () => {
 				now: T0,
 				own: null,
 				party: null,
+				serversOpen: true,
+				staying: new Set(),
 				viewer: ids[0]!,
 			}).rematch
 		).toBeNull();

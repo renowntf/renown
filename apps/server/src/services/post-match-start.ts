@@ -219,6 +219,9 @@ export const stateOf = (kit: PostMatchKit, steamId: string, now: number) =>
 			ticketsOf(database, [steamId], now)
 		);
 		const group = yield* groupById(kit, fresh?.groupId ?? null);
+		const player = yield* db(kit, (database) =>
+			actingPlayer(database, steamId, now)
+		);
 		return postMatchState({
 			autoQueue: settings.autoQueue,
 			group,
@@ -234,6 +237,7 @@ export const stateOf = (kit: PostMatchKit, steamId: string, now: number) =>
 						size: party.size,
 					}
 				: null,
+			serversOpen: player?.mayQueue ?? false,
 			staying:
 				group?.state === "open"
 					? yield* stayingWith(kit, group.serverId, group.memberIds, now)

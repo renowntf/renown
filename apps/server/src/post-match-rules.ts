@@ -4,6 +4,7 @@ import type {
 	PostMatchRequeue,
 	PostMatchState,
 } from "@renown/game-data";
+import { SERVERS_CLOSED } from "@renown/game-data";
 
 import { publicGroup } from "./post-match-lobby";
 import {
@@ -170,7 +171,8 @@ export function queueAgainOf(
 	party: PartyView | null,
 	viewer: string,
 	hasTicket: boolean,
-	requeue: PostMatchRequeue | null
+	requeue: PostMatchRequeue | null,
+	serversOpen = true
 ): PostMatchQueueAgain {
 	const playlistId = own?.playlistId ?? null;
 	if (!playlistId) {
@@ -178,6 +180,9 @@ export function queueAgainOf(
 	}
 	if (hasTicket) {
 		return { available: false, playlistId, reason: "You are in the queue" };
+	}
+	if (!serversOpen) {
+		return { available: false, playlistId, reason: SERVERS_CLOSED };
 	}
 	if (requeue?.state === "pending") {
 		return {
@@ -205,6 +210,8 @@ export interface StateParts {
 	now: number;
 	own: StoredPostMatch | null;
 	party: PartyView | null;
+	/** The play gate lets this merc queue (ActingPlayer.mayQueue). */
+	serversOpen: boolean;
 	/** Mercs of the open group still on the run's server (stayingOn). */
 	staying: ReadonlySet<string>;
 	viewer: string;
@@ -227,7 +234,14 @@ export function postMatchState(parts: StateParts): PostMatchState {
 	return {
 		autoQueue: parts.autoQueue,
 		generatedAt: new Date(now).toISOString(),
-		queueAgain: queueAgainOf(own, parts.party, viewer, hasTicket, requeue),
+		queueAgain: queueAgainOf(
+			own,
+			parts.party,
+			viewer,
+			hasTicket,
+			requeue,
+			parts.serversOpen
+		),
 		queued: hasTicket,
 		rematch,
 		requeue,
@@ -238,5 +252,6 @@ export function postMatchState(parts: StateParts): PostMatchState {
 					runId: own.runId,
 				}
 			: null,
+		serversOpen: parts.serversOpen,
 	};
 }

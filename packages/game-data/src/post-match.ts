@@ -121,6 +121,11 @@ export interface PostMatchState {
 	queueAgain: PostMatchQueueAgain;
 	rematch: PostMatchRematch | null;
 	requeue: PostMatchRequeue | null;
+	/**
+	 * False while the servers are closed to this player (play gate): nothing
+	 * queues, and Queue again says "Servers are closed right now".
+	 */
+	serversOpen: boolean;
 	/** The player's last run, while its post-match window lasts. */
 	run: {
 		endedAt: string;
@@ -138,6 +143,7 @@ export const EMPTY_POST_MATCH: PostMatchState = {
 	rematch: null,
 	requeue: null,
 	run: null,
+	serversOpen: true,
 };
 
 /** "Ready 2/4" */
