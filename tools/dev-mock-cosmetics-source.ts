@@ -2,6 +2,8 @@
 // Money rule: metal only (in Scrap: 3 Scrap = 1 Reclaimed, 9 = 1 Refined),
 // never dollars, and nothing here changes combat.
 
+import { COSMETIC_CATALOG } from "../packages/game-data/src/index";
+
 /** Where the backpack icons live (hats/, paints/, noisemakers/). */
 export const ICONS = "/assets/renown/cosmetics";
 export const RECLAIMED = 3;
@@ -22,3 +24,17 @@ export const metal = (scrap: number) => ({ kind: "metal" as const, scrap });
 export const earned = (how: string) => ({ how, kind: "earned" as const });
 /** Every merc has it. */
 export const free = { kind: "free" as const };
+
+/**
+ * The blurb and the way to earn an item the shared catalog has (game-data),
+ * by its id, so the mock names it as the site does.
+ */
+export function catalogWords(id: string): { blurb: string; how: string } {
+	const item = COSMETIC_CATALOG.find((entry) => entry.id === id);
+	if (item?.source.kind !== "earned") {
+		throw new Error(
+			`The cosmetics mock reads ${id}, an earned item game-data no longer has`
+		);
+	}
+	return { blurb: item.blurb, how: item.source.how };
+}
