@@ -102,25 +102,42 @@
 	text-shadow: 0 2px 0 #000;
 }
 
+/* The phase names under the bar. Every label sits in the same grid cell,
+   pushed along to its mark, so the row is as tall as the tallest label. Each
+   one may take only its share of the width (--cg-room, from boss-bar.tsx), so
+   on a phone the names wrap under their marks instead of running together. */
 .cg-bar__phases {
-	position: relative;
-	height: 34px;
+	display: grid;
+	min-height: 34px;
 	padding: 0;
 	margin: 0;
+	container-type: inline-size;
 	list-style: none;
 }
 
 .cg-bar__phases li {
-	position: absolute;
-	top: 0;
 	display: grid;
+	grid-area: 1 / 1;
+	align-self: start;
 	justify-items: center;
+	justify-self: start;
+	width: max-content;
+	max-width: calc(var(--cg-room, 100%) - 6px);
+	margin-left: var(--cg-at, 0%);
 	font-family: var(--rn-label);
 	font-size: 13px;
 	line-height: 1.1;
 	color: var(--rn-muted);
-	white-space: nowrap;
+	text-align: center;
+	text-wrap: balance;
 	transform: translateX(-50%);
+}
+
+/* The narrowest bars (a 320px phone) take the names a size down. */
+@container (max-width: 260px) {
+	.cg-bar__phases li {
+		font-size: 12px;
+	}
 }
 
 .cg-bar__phases li b {
