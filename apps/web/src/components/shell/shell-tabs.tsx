@@ -205,8 +205,7 @@ export function Dock({
 							type="button"
 						>
 							<span className="rn-dock__icon">
-								{/* Play's icon is the bolt, on a RED coin. */}
-								<Glyph name={isPlay ? "bolt" : shown.glyph} />
+								<Glyph name={shown.glyph} />
 								{slot.tabs.includes("contracts") ? (
 									<ContractsTally authenticated={authenticated} dock />
 								) : null}
