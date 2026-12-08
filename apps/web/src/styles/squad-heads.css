@@ -358,6 +358,37 @@
 		0 3px 0 1px rgba(0, 0, 0, 0.35);
 }
 
+/* The check never covers the name (owner, 8 Dec 2026): the name row keeps
+ * the corner under it clear, so a long name ends ("...") before the check
+ * at every width. Each clearance is the check's reach into the tag plus a
+ * few pixels of air. */
+.sq-tag.is-ready .sq-tag__name {
+	padding-right: 32px;
+}
+
+.sq-head.is-forward .sq-tag.is-ready .sq-tag__name {
+	padding-right: 36px;
+}
+
+.sq-head[data-size="small"]:not(.is-forward) .sq-tag.is-ready .sq-tag__name,
+.sq__heads[data-narrow="true"]
+	.sq-head:not(.is-forward)
+	.sq-tag.is-ready
+	.sq-tag__name {
+	padding-right: 27px;
+}
+
+/* The menu's arrow lives in that corner: the check takes its place, as in
+ * the narrow columns, and the whole tag is still the button. */
+.sq-tag.is-ready .sq-plate__more {
+	display: none;
+}
+
+/* The check is a mark, not a button: a click on it opens the tag's menu. */
+.sq-ready.sq-tag__ready {
+	pointer-events: none;
+}
+
 /* A ready merc's tag stands on green, like the spot under their feet. */
 .sq-tag.is-ready {
 	--sq-tail: #8db33f;
