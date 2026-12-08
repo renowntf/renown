@@ -34,14 +34,15 @@ export function SmissmasPart() {
 				<h2 id="smissmas-title">Smissmas at the Foundry</h2>
 				<p>
 					Gray Mann has the Foundry working through Smissmas, and every robot on
-					the line got a hat. This year you get one too. Ten Smissmas contracts
-					join the season. What they pay is earned in a match and never sold,
-					and none of it changes a fight.
+					the line rolls out with a Festive weapon. This year there is a hat,
+					and it is for you. Ten Smissmas contracts join the season. What they
+					pay is earned in a match and never sold, and none of it changes a
+					fight.
 				</p>
 			</header>
 			<Broadcast
 				lines={[
-					"ALL UNITS WILL WEAR THE ISSUED HAT. THE HAT IS NOT OPTIONAL.",
+					"ALL UNITS WILL CARRY THE ISSUED STRING LIGHTS. THE LIGHTS ARE NOT OPTIONAL.",
 					"MORALE IS UP THREE PERCENT. COMBAT EFFECTIVENESS IS UNCHANGED.",
 					"THE MERCENARIES HAVE BEEN PLACED ON THE NAUGHTY LIST. AGAIN.",
 				]}
