@@ -1,0 +1,109 @@
+/* ---------- The banner's art: TF2's own Smissmas items ---------- */
+
+/* Backpack icons from the game's files (smissmas-haul.tsx), laid on the tan
+   plate: the Festive Rocket Launcher across it, and at its foot Gift Wrap,
+   the Candy Cane, the Ornament Armament and A Rather Festive Tree. Each
+   place is a share of the box, so the pile keeps its shape at any size. */
+.xm-board__haul {
+	position: relative;
+	grid-row: 1 / span 2;
+	grid-column: 2;
+	width: 100%;
+	aspect-ratio: 2;
+}
+
+.xm-board__haul img {
+	position: absolute;
+	height: auto;
+	pointer-events: none;
+	user-select: none;
+	filter: drop-shadow(0 4px 0 rgba(42, 39, 37, 0.2));
+}
+
+.xm-board__haul [data-item="launcher"] {
+	top: -36.2%;
+	left: 7.4%;
+	width: 80.2%;
+	rotate: 8deg;
+}
+
+.xm-board__haul [data-item="tree"] {
+	top: 32.2%;
+	left: 69.2%;
+	width: 36.4%;
+	rotate: -5deg;
+}
+
+.xm-board__haul [data-item="wrap"] {
+	top: 49.1%;
+	left: 1.5%;
+	width: 29%;
+}
+
+.xm-board__haul [data-item="ornaments"] {
+	top: 53.1%;
+	left: 51.5%;
+	width: 27.6%;
+}
+
+.xm-board__haul [data-item="cane"] {
+	top: 50.2%;
+	left: 24.5%;
+	width: 32%;
+	rotate: -6deg;
+}
+
+/* Narrow: the tan plate lies across the top with the items on it, cut on
+   the slant above the words. */
+@media (max-width: 760px) {
+	.xm-board__head {
+		--xm-band: 194px;
+		grid-template-columns: minmax(0, 1fr);
+		padding-top: 0;
+	}
+
+	.xm-board__haul {
+		grid-row: auto;
+		grid-column: 1;
+		justify-self: center;
+		order: -1;
+		width: 292px;
+		margin: 34px 0 30px;
+	}
+
+	.xm-board__head::before,
+	.xm-board__head::after {
+		inset: 0 0 auto;
+		width: auto;
+	}
+
+	.xm-board__head::after {
+		height: calc(var(--xm-band) + 16px);
+		box-shadow: none;
+		clip-path: polygon(0 0, 100% 0, 100% var(--xm-band), 0 100%);
+	}
+
+	.xm-board__head::before {
+		height: calc(var(--xm-band) + 28px);
+		clip-path: polygon(
+			0 calc(100% - 4px),
+			100% calc(100% - 20px),
+			100% calc(100% - 16px),
+			0 100%
+		);
+	}
+
+	.xm-board__foot {
+		padding-right: 0;
+	}
+}
+
+@media (max-width: 360px) {
+	.xm-board__head {
+		--xm-band: 168px;
+	}
+
+	.xm-board__haul {
+		width: 240px;
+	}
+}

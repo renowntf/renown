@@ -7,17 +7,9 @@
 // The medals, stamps and reward pictures built on them are in
 // smissmas-medals.tsx.
 
-import type { SmissmasEmblem } from "@renown/game-data";
+import { SANTA_HAT, type SmissmasEmblem } from "@renown/game-data";
 
-import {
-	CREAM,
-	GOLD,
-	GOLD_DARK,
-	INK,
-	RED,
-	RED_DARK,
-	GREEN,
-} from "./smissmas-palette";
+import { CREAM, GOLD, GOLD_DARK, INK, RED, RED_DARK } from "./smissmas-palette";
 
 /** One emblem in a 24 by 24 box. */
 export function SmissmasEmblemArt({ emblem }: { emblem: SmissmasEmblem }) {
@@ -184,44 +176,19 @@ export function SantaHatArt() {
 	);
 }
 
-/** A tree with presents piled at its foot, for the Smissmas banner. */
-export function SmissmasGifts({ className }: { className?: string }) {
-	return (
-		<svg aria-hidden="true" className={className} viewBox="0 0 120 96">
-			<g transform="translate(22 -2) scale(3.3)">
-				<SmissmasEmblemArt emblem="tree" />
-			</g>
-			<g transform="translate(-6 46) scale(2.2)">
-				<SmissmasEmblemArt emblem="present" />
-			</g>
-			<g transform="translate(70 54) scale(1.9) rotate(6 12 12)">
-				<g transform="translate(24 0) scale(-1 1)">
-					<SmissmasEmblemArt emblem="present" />
-				</g>
-			</g>
-			<g transform="translate(36 66) scale(1.35)">
-				<g stroke={INK} strokeLinejoin="round" strokeWidth=".9">
-					<rect fill={GREEN} height="9" width="13" x="5" y="11" />
-					<rect fill="#5f8a2c" height="3.4" width="15" x="4" y="8.4" />
-					<rect
-						fill={CREAM}
-						height="12.6"
-						stroke="none"
-						width="2"
-						x="10.5"
-						y="8.4"
-					/>
-				</g>
-			</g>
-		</svg>
-	);
-}
-
-/** The B.M.O.C. on its own, for headings. */
+/** The B.M.O.C. on its own, for headings: TF2's own backpack icon. */
 export function SantaHat({ className }: { className?: string }) {
 	return (
-		<svg aria-hidden="true" className={className} viewBox="0 0 24 24">
-			<SantaHatArt />
-		</svg>
+		// biome-ignore lint/performance/noImgElement: TF2's backpack icon, drawn at its own size
+		<img
+			alt=""
+			aria-hidden="true"
+			className={className}
+			decoding="async"
+			draggable={false}
+			height={256}
+			src={SANTA_HAT.image}
+			width={256}
+		/>
 	);
 }

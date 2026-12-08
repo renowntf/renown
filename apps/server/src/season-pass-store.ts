@@ -55,6 +55,17 @@ import { seasonInForce } from "./tunables-store";
 export const SEASON_PASS_CLAIMS = "renown_season_pass_claims";
 export const SEASON_PASS_LEVELS = "renown_season_pass_levels";
 
+/**
+ * The unique index of the claims: one claim per merc and reward. MongoDB
+ * reads the keys of an index in the order written, so they are not sorted:
+ * steamId is first because readClaims finds a merc's claims by steamId
+ * alone, which only an index that starts with steamId serves, and because
+ * production has the index in this order (another order would be made as a
+ * second unique index beside it).
+ */
+// biome-ignore assist/source/useSortedKeys: index key order matters, steamId first for readClaims and to match the index production has
+export const SEASON_PASS_CLAIM_INDEX = { steamId: 1, rewardId: 1 } as const;
+
 /** The premium column: hidden until the owner approves anything else. */
 export const SEASON_PASS_PREMIUM_COLUMN: PremiumColumnMode = "hidden";
 
@@ -424,7 +435,7 @@ export const ensureSeasonPassIndexes = Effect.gen(function* () {
 			// another way.
 			await db
 				.collection(SEASON_PASS_CLAIMS)
-				.createIndex({ rewardId: 1, steamId: 1 }, { unique: true });
+				.createIndex(SEASON_PASS_CLAIM_INDEX, { unique: true });
 			return db.collection(SEASON_PASS_LEVELS).createIndex({ steamId: 1 });
 		})
 		.pipe(
