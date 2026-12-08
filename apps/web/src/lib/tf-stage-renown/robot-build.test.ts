@@ -285,12 +285,25 @@ describe("every robot built by the stage wears its loadout at its size", () => {
 	);
 });
 
-describe("the build check catches each kind of fault", () => {
+/** The robot the fault cases are built on: the Giant Demoknight (a held
+ * weapon, a shield and hats) where all its files are here, else the first
+ * robot here that holds a weapon and wears something more. */
+function faultCase(): MvmRobotPreview | null {
 	const knight = robotById("giant-demoknight")?.loadout;
-	const preview = knight ? robotPreview(knight) : null;
-	const here =
-		preview !== null &&
-		ALL.some((entry) => entry.preview.model === preview.model);
+	const key = knight ? JSON.stringify(robotPreview(knight)) : "";
+	const entry =
+		ALL.find((each) => JSON.stringify(each.preview) === key) ??
+		ALL.find(
+			(each) =>
+				each.preview.wear.length > 1 &&
+				each.preview.wear.some((worn) => worn.held)
+		);
+	return entry?.preview ?? null;
+}
+
+describe("the build check catches each kind of fault", () => {
+	const preview = faultCase();
+	const here = preview !== null;
 
 	test.skipIf(!here)(
 		"an item left in TF2's inches is drawn a third too big",
@@ -347,15 +360,15 @@ describe("the build check catches each kind of fault", () => {
 		async () => {
 			const loadout = preview as MvmRobotPreview;
 			const made = await build(loadout, markModels);
+			const first = loadout.wear[0]?.model ?? "";
 			const worn = new Set(made.worn);
-			worn.delete(loadout.wear[0]?.model ?? "");
+			worn.delete(first);
 			const faults = (await faultsOf(loadout, { merc: made.merc, worn })).join(
 				"\n"
 			);
 			made.merc.release();
-			expect(faults).toContain(
-				"left off weapons/c_models/c_claymore/c_claymore"
-			);
+			expect(first).not.toBe("");
+			expect(faults).toContain(`left off ${first}`);
 		},
 		GLB_TIMEOUT
 	);
