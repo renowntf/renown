@@ -1,4 +1,4 @@
-// The season board and the weapon mastery contracts of Season 0.
+// The season board and the weapon mastery contracts.
 
 import type {
 	ContractReward,

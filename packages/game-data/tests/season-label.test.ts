@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	DEFAULT_SEASON,
 	DEFAULT_SEASON_PARTS,
+	LAUNCH_UPDATE,
 	RECRUIT_ORDERS,
 	SEASON_PASS_REWARDS,
 	seasonLabelParts,
@@ -10,6 +11,8 @@ import {
 
 // R-23: the season's name comes from one place, the season config the API
 // serves (DEFAULT_SEASON until Admin sets another).
+
+const SEASON_NUMBER = /season \d/i;
 
 describe("season label", () => {
 	test("the season in force is Season 1, Smissmas, 100 levels", () => {
@@ -44,15 +47,32 @@ describe("season label", () => {
 	});
 
 	test("the recruitment orders and pass badges name the season in force", () => {
-		const words = [
-			...RECRUIT_ORDERS.flatMap((order) => [order.task, order.how]),
-			...SEASON_PASS_REWARDS.flatMap((reward) => [
-				reward.free.label,
-				reward.premium.label,
-			]),
+		const passWords = SEASON_PASS_REWARDS.flatMap((reward) => [
+			reward.free.label,
+			reward.premium.label,
+		]);
+		const orderWords = (keep: (id: string) => boolean) =>
+			RECRUIT_ORDERS.filter((order) => keep(order.id)).flatMap((order) => [
+				order.task,
+				order.how,
+			]);
+		const words = [...orderWords(() => true), ...passWords].join("\n");
+		// The briefing order names the launch update (the test below).
+		const seasonWords = [
+			...orderWords((id) => id !== "season-update"),
+			...passWords,
 		].join("\n");
 		expect(words).not.toContain("Season 0");
-		expect(words).not.toContain("The Foundry");
+		expect(seasonWords).not.toContain("The Foundry");
 		expect(words).toContain(`Sign up for ${DEFAULT_SEASON_PARTS.season}`);
+	});
+
+	// The naming rule of 8 Dec 2026: the update page is the launch update's,
+	// The Foundry, not a season's.
+	test("the briefing order names the launch update and goes to its page", () => {
+		const order = RECRUIT_ORDERS.find((entry) => entry.id === "season-update");
+		expect(order?.href).toBe(LAUNCH_UPDATE.href);
+		expect(order?.task).toContain(LAUNCH_UPDATE.shortName);
+		expect(`${order?.task}\n${order?.how}`).not.toMatch(SEASON_NUMBER);
 	});
 });

@@ -1,5 +1,10 @@
 // The store's offers. Nothing sold changes combat.
 
+import { DEFAULT_SEASON_PARTS } from "./season-config";
+
+/** The season the season pass is for, from the season config. */
+const SEASON = DEFAULT_SEASON_PARTS.season;
+
 interface ShopItemBase {
 	badge: string;
 	description: string;
@@ -37,12 +42,11 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		slug: "renown-pass",
 	},
 	{
-		badge: "SEASON 0",
-		description:
-			"Cosmetic track for Season 0: titles, badges, banners, trails, auras, and sheens. No tokens or combat upgrades.",
+		badge: SEASON.toUpperCase(),
+		description: `Cosmetic track for ${SEASON}: titles, badges, banners, trails, auras, and sheens. No tokens or combat upgrades.`,
 		id: "season-pass-0",
 		kind: "season-pass",
-		name: "Season 0 pass",
+		name: `${SEASON} pass`,
 		price: "$9.99 / season",
 		slug: "season-pass-0",
 	},
@@ -88,7 +92,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	},
 	{
 		badge: "COSMETIC",
-		description: "A cosmetic Foundry season profile banner.",
+		description: "A cosmetic profile banner in the Foundry theme.",
 		id: "banner-copperline",
 		kind: "cosmetic",
 		name: "Copperline banner",

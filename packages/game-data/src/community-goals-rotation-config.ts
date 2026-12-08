@@ -39,8 +39,9 @@ export const ROTATION_SEASON_FEATURED = 2;
 export interface CommunitySeasonWindow {
 	/** When it ends, the start of the next one. */
 	endsAt: string;
-	/** "Season 5 · January 2027". */
-	label?: string;
+	/** The goal's name: the season config's label, or the month ("January
+	 * 2027") for a calendar month window. Never built from `number`. */
+	label: string;
 	number: number;
 	startsAt: string;
 }
@@ -50,8 +51,8 @@ export interface CommunityRotationOptions {
 	bosses?: CommunityRotationBosses;
 	/** Mission ids that may be featured. Default: every stock mission. */
 	missionIds?: Iterable<string>;
-	/** The season in force at a moment. Default: calendar months, Season 0
-	 * in August 2026. */
+	/** The season in force at a moment. Default: calendar months, numbered
+	 * from 0 in August 2026 (communitySeasonWindowAt). */
 	season?: (at: number) => CommunitySeasonWindow | null;
 }
 

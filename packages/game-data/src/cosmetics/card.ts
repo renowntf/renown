@@ -1,6 +1,7 @@
 // The profile card: frames, avatar backgrounds, profile effects, nameplates
 // and banners.
 
+import { LAUNCH_UPDATE } from "../launch-update";
 import {
 	coin,
 	earned,
@@ -17,6 +18,9 @@ import {
 	TANK_MEDAL,
 } from "./builders";
 import type { CosmeticItem, CosmeticQuality, CosmeticSource } from "./types";
+
+/** The launch update's pass, by the update's short name. */
+const LAUNCH_PASS = `${LAUNCH_UPDATE.shortName} pass`;
 
 export const frames: CosmeticItem[] = effectItems("frame", "frame", [
 	[
@@ -311,27 +315,27 @@ const MAP_BANNERS: [string, string][] = [
 
 export const banners: CosmeticItem[] = [
 	{
-		blurb: "The Season 0 pass banner, free track.",
+		blurb: `${LAUNCH_PASS} banner, free track.`,
 		id: "banner-foundry-route",
 		image: "/assets/maps/cp_foundry.png",
 		kind: "banner",
 		name: "Foundry Route",
 		quality: "unique",
 		season: "season-0",
-		source: earned("Season 0 pass, free track", {
+		source: earned(`${LAUNCH_PASS}, free track`, {
 			pass: "season-0-free",
 			type: "pass",
 		}),
 	},
 	{
-		blurb: "The Season 0 pass banner, premium track.",
+		blurb: `${LAUNCH_PASS} banner, premium track.`,
 		id: "banner-invasion-route",
 		image: "/assets/update/hero.webp",
 		kind: "banner",
 		name: "Invasion Route",
 		quality: "unique",
 		season: "season-0",
-		source: earned("Season 0 pass, premium track", {
+		source: earned(`${LAUNCH_PASS}, premium track`, {
 			pass: "season-0-premium",
 			type: "pass",
 		}),

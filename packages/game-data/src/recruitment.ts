@@ -4,6 +4,7 @@
 // season config's, DEFAULT_SEASON). Every reward is earned, never sold, and
 // none of them touch combat: XP, titles, badges and a profile banner.
 
+import { LAUNCH_UPDATE } from "./launch-update";
 import { DEFAULT_SEASON_PARTS } from "./season-config";
 
 const SEASON = DEFAULT_SEASON_PARTS.season;
@@ -58,10 +59,10 @@ export const RECRUIT_ORDERS: readonly RecruitOrder[] = [
 		xp: 100,
 	},
 	{
-		how: "Open the season update page.",
-		href: "/season-0",
+		how: "Open the update page.",
+		href: LAUNCH_UPDATE.href,
 		id: "season-update",
-		task: `Read the ${SEASON} update: the playlists, the robots, the rules.`,
+		task: `Read ${LAUNCH_UPDATE.shortName} update page: the playlists, the robots, the rules.`,
 		title: "Read the briefing",
 		xp: 100,
 	},
