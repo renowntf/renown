@@ -1,9 +1,12 @@
-// The three.js pieces every merc stage shares: the kit (three.js and the glTF
-// loader, imported once per page), the WebGL probe, the renderer setup, the
-// idle clip and freeing a model's GPU memory. Used by merc-stage (one merc on
-// a card), podium-stage (the top three) and the squad lineup.
+// The three.js pieces every merc stage shares: the kit (three.js, the glTF
+// loader and SkeletonUtils, imported once per page by titan.tf's stage), the
+// WebGL probe, the renderer setup, the idle clip and freeing a model's GPU
+// memory. Used by merc-stage (one merc on a card), podium-stage (the top
+// three) and the squad lineup.
 
 import type * as Three from "three";
+
+import { loadStageKit, type StageKit } from "@/lib/tf-stage/kit";
 
 const MODEL_URL = "/assets/renown/models";
 
@@ -12,33 +15,16 @@ export function mercModelUrl(classId: string): string {
 	return `${MODEL_URL}/${classId}.glb`;
 }
 
-/** three.js and the glTF loader, as loadMercKit answers them. */
-export interface MercKit {
-	GLTFLoader: typeof import("three/examples/jsm/loaders/GLTFLoader.js").GLTFLoader;
-	MeshoptDecoder: typeof import("three/examples/jsm/libs/meshopt_decoder.module.js").MeshoptDecoder;
-	THREE: typeof Three;
-}
-
-let kit: Promise<MercKit> | null = null;
+/** three.js, the glTF loader and SkeletonUtils' clone, as titan.tf's stage
+ * loads them. */
+export type MercKit = StageKit;
 
 /**
- * three.js and the glTF loader, imported once for every stage on the page
- * (this card, the squad lineup). Nothing on the GPU, so it can be shared.
+ * The kit, imported once for every stage on the page (this card, the squad
+ * lineup, the podium). Nothing on the GPU, so it can be shared.
  */
-export function loadMercKit() {
-	kit ??= Promise.all([
-		import("three"),
-		import("three/examples/jsm/loaders/GLTFLoader.js"),
-		import("three/examples/jsm/libs/meshopt_decoder.module.js"),
-	]).then(([THREE, loader, meshopt]) => ({
-		GLTFLoader: loader.GLTFLoader,
-		MeshoptDecoder: meshopt.MeshoptDecoder,
-		THREE,
-	}));
-	kit.catch(() => {
-		kit = null;
-	});
-	return kit;
+export function loadMercKit(): Promise<MercKit> {
+	return loadStageKit();
 }
 
 export function hasWebGL(): boolean {

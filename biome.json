@@ -13,6 +13,7 @@
       "packages/**",
       "apps/fumadocs/content/**",
       "!apps/web/public/assets",
+      "!apps/web/src/lib/tf-stage",
       "!**/.next",
       "!**/.source",
       "!**/dist",

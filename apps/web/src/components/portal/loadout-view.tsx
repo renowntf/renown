@@ -21,6 +21,7 @@ import { type CosmeticKind, wornId } from "../cosmetics/types";
 import { useCosmeticCatalog, useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { ClassMasteryPanel, masteryOf } from "./class-mastery";
 import type { TokenInventory } from "./items-view";
+import { useHeldWeapon } from "./loadout-hold";
 import {
 	boxBuys,
 	boxItem,
@@ -88,6 +89,16 @@ export function LoadoutView({
 	const [selectedClass, setSelectedClass] = useState<LoadoutClass>("soldier");
 	const { refresh: refreshTf, state: tfLoadout } = useTfLoadout(authenticated);
 	const tfCatalogNow = useTfCatalog(selectedClass);
+	// What the merc really has equipped in TF2, from the Steam backpack.
+	const tfWorn =
+		tfLoadout.kind === "ready"
+			? (tfLoadout.loadout.classes[selectedClass] ?? [])
+			: null;
+	const held = useHeldWeapon(
+		selectedClass,
+		tfCatalogNow,
+		tfWorn ?? STOCK_LOADOUT
+	);
 	const merc =
 		LOADOUT_CLASSES.find((entry) => entry.id === selectedClass) ??
 		LOADOUT_CLASSES[0];
@@ -101,11 +112,6 @@ export function LoadoutView({
 		(spell) => spell.id === snapshot.profile.equippedSpell
 	);
 	const ownedSpells = new Set(snapshot.profile.spellTokens);
-	// What the merc really has equipped in TF2, from the Steam backpack.
-	const tfWorn =
-		tfLoadout.kind === "ready"
-			? (tfLoadout.loadout.classes[merc.id] ?? [])
-			: null;
 	// The last run's Upgrade Station buys: the plugin records them, so a
 	// private backpack still has them.
 	const lastRuns =
@@ -189,6 +195,7 @@ export function LoadoutView({
 								return (
 									<WeaponCard
 										box={box}
+										hold={held.holdControl(box.tf)}
 										item={item}
 										key={box.tf}
 										run={run ? boxBuys(merc.id, run, box) : undefined}
@@ -212,6 +219,7 @@ export function LoadoutView({
 							<MercStage
 								classId={merc.id}
 								fallbackSrc={classIcon}
+								hold={held.hold}
 								label={merc.label}
 								loadout={tfWorn ?? STOCK_LOADOUT}
 							/>

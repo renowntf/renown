@@ -1,0 +1,28 @@
+{
+	"commit": "5e84622b9b3d1b9f1bb2dfaeb116b854d98573e9",
+	"files": {
+		"assets.ts": "8d0755146fb96faa5156fffb38bfc65d459bd3cfec4a5c8978a715883c1466ab",
+		"bodygroups.ts": "5313061967f96043b646471bfeeee7b4e30a77055f2dd63312c7ce324aa1eb79",
+		"cache.ts": "8a28f4332e037b8bf701d3d5db535e40eb7cbf70bc65363278cebd46ca14913e",
+		"camera.ts": "1190c5c08105bf8732c9bb73048e5d6f9ff3a7f8e77c5238986ef2b43dfe54f4",
+		"catalog.ts": "0509c8a625f3f6789e96f1f0af2ac249ad38b1cf4bdbbebfdddef92766a06b4c",
+		"classes.ts": "7ea9dfbdfcbe8fd02f560059b1c1f0cef700ac7e3bfa1ea19751cb64acebf36c",
+		"dress.ts": "d1ed66d171cba34fc940c4e4d4b210d7de06831a8e6a5f12e857c2c345ef05fd",
+		"gaze.ts": "5139fdb72cf42ec5e1eeaf72a28164aa181b150b56ffc1a4299cc2b1ad4a5b8d",
+		"head-turn.ts": "b837309c0f2a5943e416496f7e9f21dccbcf33f315dcef2db19a71028effdee6",
+		"kit.ts": "5f71eb6cc4c2a788a838b0d84180bc0b86952c810bb6412e4c05388af2397042",
+		"lighting.ts": "d519febc09aaeb13d4e44c80a2d3514fd043637b26a5ad4abf47ed0b1175ba84",
+		"look-level.ts": "a66c8e33ec55956a830063bfd1d59ced0ad615bf5b8105b4052ac00410a801a7",
+		"look-styles.ts": "f506fd6b381efe3ffe9be50888c72bfc7db4d7b4bc64eb00ffa8b0a12b831726",
+		"look.ts": "93f853c7bd1d2b55ee5ddd14e476fcbff0d14431dd55385db5085e03ae51c62c",
+		"materials.ts": "782bd70ba32199641b5239f2ee1fb5c2439a48f8d3a5defedba14d6fb972448e",
+		"merc-build.ts": "76544598be75b1e079a2cf6a644cec9a5933ce2ce8fc41872cd37a616266802a",
+		"scene-schema.ts": "bbcdcb3768c02e69d857796976f1e418458fc8f78307a988246908a7e72de925",
+		"stance.ts": "471a99b6513383c4663a1592a26da8bae20cc54ad31f8ec4b9cc06b10382f9e7",
+		"team-skins.ts": "5a249c58d44d051634df5cebe5b2fa349b1d8908c6d0d8d09fd22bf87d2eeade",
+		"team.ts": "90f8b6e98bb5868dfb1ad85502884cef9a55095ed854bc336f7c91e62d7813c3",
+		"tree.ts": "af6a35b1fbcc086e7e877cd40817c7a80ec5b66e063d5ad801539938489ac6cf"
+	},
+	"path": "packages/tf-stage/src",
+	"source": "https://github.com/titantf/hype"
+}

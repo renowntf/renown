@@ -10,14 +10,17 @@ import type {
 	WeaponSlot,
 } from "@renown/game-data";
 import { TF_QUALITIES } from "@renown/game-data";
-
+import {
+	type ClassCatalog,
+	tfIconUrl,
+	wornEntry,
+} from "@/lib/tf-stage-renown/catalog";
 import {
 	type ClassLastRun,
 	UPGRADE_ICON_URL,
 	type UpgradeBuy,
 	type UpgradeSlot,
 } from "./loadout-upgrades";
-import { type TfClassCatalog, tfIconUrl, wornEntry } from "./merc-dress";
 import { tfItemTitle } from "./use-tf-loadout";
 
 // ---------- Weapon boxes ----------
@@ -25,18 +28,18 @@ import { tfItemTitle } from "./use-tf-loadout";
 /** One weapon box of a class: the TF2 loadout position it shows, and the
  * Renown weapon tokens that raise its Upgrade Station limits. */
 export interface WeaponBox {
-	/** The TF2 loadout position, as Steam and the catalog name it. */
-	tf: UpgradeSlot;
 	/** The slot's name on the box, as TF2's loadout screen names it. */
 	label: string;
-	/** Renown's token slot for it: the weapon's in-game slot. Null: none. */
-	token: WeaponSlot | null;
-	/** TF2's stock item, by name, before the catalog is in. */
-	stockName: string;
 	/** The stock item when the catalog has no stock entry for the slot. */
 	stockDefindex?: number;
 	/** A backpack icon to use when the catalog's own is not converted. */
 	stockIcon?: string;
+	/** TF2's stock item, by name, before the catalog is in. */
+	stockName: string;
+	/** The TF2 loadout position, as Steam and the catalog name it. */
+	tf: UpgradeSlot;
+	/** Renown's token slot for it: the weapon's in-game slot. Null: none. */
+	token: WeaponSlot | null;
 }
 
 const STOCK_NAMES: Readonly<
@@ -109,9 +112,9 @@ export const STOCK_QUALITY = TF_QUALITIES[0]?.color ?? "#b2b2b2";
 /** What one weapon box shows. */
 export interface BoxItem {
 	color: string;
-	icon: string | undefined;
 	/** Shown if the icon fails to load. */
 	fallbackIcon: string | undefined;
+	icon: string | undefined;
 	name: string;
 	/** True for the player's own item; false for TF2's stock. */
 	real: boolean;
@@ -120,7 +123,7 @@ export interface BoxItem {
 /** The worn item for a box: by the catalog's slot for it when the catalog is
  * in (so a revolver is found wherever Steam put it), else by position. */
 function wornFor(
-	catalog: TfClassCatalog | null,
+	catalog: ClassCatalog | null,
 	worn: TfClassLoadout | null,
 	position: TfPosition
 ): TfWornItem | undefined {
@@ -144,7 +147,7 @@ function wornFor(
  */
 export function boxItem(
 	box: WeaponBox,
-	catalog: TfClassCatalog | null,
+	catalog: ClassCatalog | null,
 	worn: TfClassLoadout | null
 ): BoxItem {
 	const item = wornFor(catalog, worn, box.tf);

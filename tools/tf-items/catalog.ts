@@ -19,6 +19,10 @@ export interface Entry {
 	b?: Record<string, number>;
 	/** A weapon worn rather than held: boots, shields, the Razorback. */
 	w?: 1;
+	/** The stand pose TF2 holds the weapon in (items_game's anim_slot), when
+	 * it is not its slot (`s`). The Demoman's Grenade Launcher stands in
+	 * "secondary", Bonk! in "item1". */
+	a?: string;
 	/** A second model that comes with it (a sheath, a quiver). */
 	x?: string;
 	/** Styles that change the model or hide more: { "1": { m, b } }. */
@@ -40,6 +44,38 @@ export interface Catalogs {
 }
 
 const COSMETIC_SLOTS = new Set(["head", "misc"]);
+
+/** The anim_slot of a weapon TF2 never puts in the hands (shields, boots,
+ * cloak watches): the game gives it no stand pose, so it is worn. */
+const FORCE_NOT_USED = "force_not_used";
+
+/**
+ * The slot whose stand pose TF2 holds a weapon in: items_game's anim_slot in
+ * lower case (stand_<SLOT> on the class model), or undefined when the item
+ * has none (or an empty one) and the game takes its own slot.
+ *
+ * The game takes the weapon script's WeaponType when there is no anim_slot;
+ * for every weapon in the schema of 8 Dec 2026 that has none, the WeaponType
+ * of its scripts/tf_weapon_*.ctx is its item slot, so the slot stands in for
+ * it. Designer's anim_slots.py (the model sweep of 8 Dec 2026) first listed
+ * the 129 items whose anim_slot differs from their slot; this reads the same
+ * key through the same prefabs, with the schema reader this tool has.
+ * Same rule as titan.tf's tools/tf-assets/item_catalog.py.
+ */
+export function animSlot(item: Node): string | undefined {
+	return text(item, "anim_slot")?.trim().toLowerCase() || undefined;
+}
+
+/** Marks a weapon worn when it is a wearable or TF2 never holds it, or gives
+ * a held one the anim slot it stands in when that is not its slot. */
+function heldRole(entry: Entry, item: Node, wornWeapon: boolean) {
+	const anim = animSlot(item);
+	if (wornWeapon || anim === FORCE_NOT_USED) {
+		entry.w = 1;
+	} else if (anim && anim !== entry.s) {
+		entry.a = anim;
+	}
+}
 
 function modelKey(path: string | undefined): string | undefined {
 	if (!path) {
@@ -191,8 +227,8 @@ export function buildCatalogs(schema: TfSchema): Catalogs {
 			if (hides) {
 				entry.b = hides;
 			}
-			if (!cosmetic && wornWeapon) {
-				entry.w = 1;
+			if (!cosmetic) {
+				heldRole(entry, item, wornWeapon);
 			}
 			if (extra) {
 				entry.x = extra;

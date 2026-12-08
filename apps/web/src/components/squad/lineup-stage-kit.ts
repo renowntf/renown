@@ -1,31 +1,22 @@
 // The parts of the squad lineup's stage (lineup-stage.ts) that do not need
 // the stage itself: the room's light, the blob shadow, and building one merc
 // in their class model, dressed in their loadout and standing in TF2's
-// stand pose for the weapon in their hands.
+// stand pose for the weapon in their hands (titan.tf's stage, lib/tf-stage,
+// dresses and poses him).
 
 import type { TfClassId, TfClassLoadout } from "@renown/game-data";
 import type * as Three from "three";
-import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type {
+	GLTF,
+	GLTFLoader,
+} from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { showBodygroups } from "../portal/merc-bodygroups";
-import {
-	applyStance,
-	dressFor,
-	noteRestPose,
-	putOn,
-	stanceFor,
-	tfCatalog,
-	tfStances,
-} from "../portal/merc-dress";
+import { ITEM_MARK } from "@/lib/tf-stage/dress";
+import type { StageKit } from "@/lib/tf-stage/kit";
+import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
+import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
+
 import { materialsOf } from "../portal/merc-stage-kit";
-
-/** Breathing for a merc in a stand pose: [bone, how far it rocks]. TF2's
- * stand poses are still frames, so the chest rises and the head settles. */
-const BREATH_BONES: [string, number][] = [
-	["bip_spine_2", 0.012],
-	["bip_spine_3", 0.018],
-	["bip_head", -0.02],
-];
 
 export interface StageFigure {
 	classId: TfClassId;
@@ -36,7 +27,7 @@ export interface StageFigure {
 	loadout: TfClassLoadout;
 	/** Sideways from its place in the rank, in the rank's columns. */
 	nudge: number;
-	/** For a merc that could not be dressed: the clip it plays instead. */
+	/** For a merc with nothing to hold (no catalog): the clip he plays. */
 	pose: "idle" | "proud";
 	/** The rank it stands in, 0 being the front one. */
 	row: number;
@@ -51,36 +42,24 @@ export interface StageFigure {
 
 /** One merc model, built, dressed and posed, ready to be placed. */
 export interface Built {
-	breath: { amount: number; base: Three.Quaternion; bone: Three.Object3D }[];
 	/** The merc's class: a taunt's file is per class. */
 	classId: string;
 	/** The class model's own clips ("idle", "proud"), for a taunt to play. */
 	clips: readonly Three.AnimationClip[];
-	/** The taunt playing on it now; its stand pose and breathing wait. */
-	taunt: {
-		action: Three.AnimationAction;
-		/** The clock's time it was last moved on, and when it ends. */
-		at: number;
-		ends: number;
-		/** What it put away (the weapon), to show again when it ends. */
-		hidden: Three.Object3D[];
-		mixer: Three.AnimationMixer;
-	} | null;
-	/** The model itself, under the holder. */
-	root: Three.Object3D;
+	/** How far a hat stands over the bare head, in model units. */
+	crown: number;
 	/** The head bone, which a name tag over the head follows; null when the
 	 * model has none. */
 	head: Three.Object3D | null;
 	/** From the head bone up to the top of the bare head, in model units. */
 	headLift: number;
-	/** How far a hat stands over the bare head, in model units. */
-	crown: number;
 	/** The body's height in model units, hats and weapons left out. */
 	height: number;
 	holder: Three.Group;
 	key: string;
-	mixer: Three.AnimationMixer | null;
-	phase: number;
+	/** The merc as titan.tf's stage built him: he breathes in his stand
+	 * pose, or plays a clip; a taunt puts both on hold. */
+	merc: BuiltMerc;
 	/** Where it stands now: set by the stage each time it is placed. */
 	place: {
 		row: number;
@@ -91,6 +70,18 @@ export interface Built {
 		z: number;
 	};
 	release: () => void;
+	/** The model itself, under the holder. */
+	root: Three.Object3D;
+	/** The taunt playing on it now; its stand pose and breathing wait. */
+	taunt: {
+		action: Three.AnimationAction;
+		/** The clock's time it was last moved on, and when it ends. */
+		at: number;
+		ends: number;
+		/** What it put away (the weapon), to show again when it ends. */
+		hidden: Three.Object3D[];
+		mixer: Three.AnimationMixer;
+	} | null;
 }
 
 export function figureKey(figure: StageFigure): string {
@@ -197,7 +188,7 @@ function bodyBox(THREE: typeof Three, root: Three.Object3D): Three.Box3 {
 	// count, so the merc stands at his own height whatever he wears.
 	root.traverse((child) => {
 		const mesh = child as Three.SkinnedMesh;
-		if (!mesh.isMesh || mesh.userData.rnItem) {
+		if (!mesh.isMesh || mesh.userData[ITEM_MARK]) {
 			return;
 		}
 		if (mesh.isSkinnedMesh) {
@@ -229,7 +220,7 @@ function hatTop(root: Three.Object3D): number {
 	let top = Number.NEGATIVE_INFINITY;
 	root.traverse((child) => {
 		const mesh = child as Three.SkinnedMesh;
-		if (!(mesh.isSkinnedMesh && mesh.userData.rnItem && mesh.visible)) {
+		if (!(mesh.isSkinnedMesh && mesh.userData[ITEM_MARK] && mesh.visible)) {
 			return;
 		}
 		if (!mesh.skeleton.bones.some((bone) => bone.name === HEAD_BONE)) {
@@ -246,96 +237,46 @@ function hatTop(root: Three.Object3D): number {
 	return top;
 }
 
-type Gltf = Awaited<ReturnType<GLTFLoader["loadAsync"]>>;
-
 export interface BuildKit {
-	THREE: typeof Three;
-	clone: (root: Three.Object3D) => Three.Object3D;
 	isDisposed: () => boolean;
+	kit: StageKit;
 	loader: GLTFLoader;
-	model: (classId: string) => Promise<Gltf | null>;
+	model: (classId: string) => Promise<GLTF | null>;
 	reducedMotion: boolean;
 }
 
 /** Builds one merc: the class model, dressed, posed, feet on the floor. */
 export async function buildMerc(
-	kit: BuildKit,
+	{ isDisposed, kit, loader, model, reducedMotion }: BuildKit,
 	figure: StageFigure
 ): Promise<Built | null> {
-	const { THREE, loader, reducedMotion } = kit;
-	const gltf = await kit.model(figure.classId);
-	if (!gltf || kit.isDisposed()) {
+	const { THREE } = kit;
+	const gltf = await model(figure.classId);
+	if (!gltf || isDisposed()) {
 		return null;
 	}
-	// Clones share the loaded model's geometry and materials: those are freed
-	// once, at dispose. What putOn adds is the clone's own.
-	const root = kit.clone(gltf.scene);
+	// The stage clones the class model: the clone shares its geometry and
+	// materials, freed once at dispose. What he wears is his own.
+	const merc = await buildRenownMerc({
+		gltf,
+		kit,
+		load: (url) => loader.loadAsync(url),
+		reducedMotion,
+		spec: {
+			classId: figure.classId,
+			clip: figure.pose,
+			loadout: figure.loadout,
+		},
+	});
+	const { root } = merc;
 	root.traverse((child) => {
 		const mesh = child as Three.Mesh;
 		if (mesh.isMesh) {
 			mesh.frustumCulled = false;
 		}
 	});
-	showBodygroups(root);
 	const holder = new THREE.Group();
 	holder.add(root);
-
-	const breath: Built["breath"] = [];
-	let posed = false;
-	try {
-		noteRestPose(THREE, root);
-		const [catalog, stances] = await Promise.all([
-			tfCatalog(figure.classId),
-			tfStances(figure.classId),
-		]);
-		const outfit = dressFor(catalog, figure.loadout);
-		await putOn(THREE, (url) => loader.loadAsync(url), root, outfit);
-		const stance = stanceFor(stances, outfit.held);
-		if (stance) {
-			const moved = applyStance(root, stance);
-			for (const [name, amount] of BREATH_BONES) {
-				const part = moved.find((entry) => entry.bone.name === name);
-				if (part) {
-					breath.push({ amount, base: part.base, bone: part.bone });
-				}
-			}
-			posed = true;
-		}
-	} catch {
-		// No catalog or no poses: the merc plays its own clip instead.
-	}
-	// TF2 shades cloth, skin and guns alike, with no real metal: an item
-	// marked fully metallic would only mirror the room and read black. The
-	// loaded model's materials are shared, so this is safe to repeat.
-	root.traverse((child) => {
-		const mesh = child as Three.Mesh;
-		if (!mesh.isMesh) {
-			return;
-		}
-		for (const material of materialsOf(mesh)) {
-			const standard = material as Three.MeshStandardMaterial;
-			if (standard.isMeshStandardMaterial) {
-				standard.metalness = Math.min(standard.metalness, 0.15);
-				standard.roughness = Math.max(standard.roughness, 0.55);
-			}
-		}
-	});
-
-	let mixer: Three.AnimationMixer | null = null;
-	if (!posed) {
-		const clip =
-			gltf.animations.find((entry) => entry.name === figure.pose) ??
-			gltf.animations.find((entry) => entry.name === "idle") ??
-			gltf.animations[0];
-		if (clip) {
-			mixer = new THREE.AnimationMixer(root);
-			const action = mixer.clipAction(clip);
-			action.play();
-			// Out of step with each other, like a real squad waiting.
-			action.time = reducedMotion ? 0 : Math.random() * clip.duration;
-			mixer.update(0);
-		}
-	}
 
 	// Feet on the floor, centred on the holder.
 	const box = bodyBox(THREE, root);
@@ -355,7 +296,6 @@ export async function buildMerc(
 	root.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
 
 	return {
-		breath,
 		classId: figure.classId,
 		clips: gltf.animations,
 		crown,
@@ -364,25 +304,15 @@ export async function buildMerc(
 		height: size.y,
 		holder,
 		key: figureKey(figure),
-		mixer,
-		root,
-		taunt: null,
-		phase: Math.random() * Math.PI * 2,
+		merc,
 		place: { row: 0, scale: 1, shadow: null, x: 0, z: 0 },
 		release(this: Built) {
 			this.taunt?.mixer.stopAllAction();
 			this.taunt = null;
-			mixer?.stopAllAction();
 			holder.removeFromParent();
-			root.traverse((child) => {
-				const mesh = child as Three.Mesh;
-				if (mesh.isMesh && mesh.userData.rnItem) {
-					mesh.geometry.dispose();
-					for (const material of materialsOf(mesh)) {
-						disposeMaterial(THREE, material);
-					}
-				}
-			});
+			merc.release();
 		},
+		root,
+		taunt: null,
 	};
 }
