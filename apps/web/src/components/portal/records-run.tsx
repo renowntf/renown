@@ -12,7 +12,13 @@ import {
 	TIMER_CATEGORY_LABELS,
 	waveSegments,
 } from "@renown/game-data";
-
+import { ProfileCard } from "../cosmetics/profile-card";
+import {
+	lookOf,
+	useCosmeticCatalog,
+	usePlayerLooks,
+} from "../cosmetics/use-cosmetics";
+import { ShareBar } from "../share-bar";
 import {
 	boardHref,
 	formatRunDate,
@@ -21,12 +27,6 @@ import {
 	periodLabel,
 	recordsHref,
 } from "../timer-view";
-import { ProfileCard } from "../cosmetics/profile-card";
-import {
-	lookOf,
-	useCosmeticCatalog,
-	usePlayerLooks,
-} from "../cosmetics/use-cosmetics";
 import { useTimerAnswer } from "../use-timer";
 import { MapLink } from "./map-link";
 import {
@@ -40,7 +40,6 @@ import {
 	TrackChip,
 } from "./records-parts";
 import { Breakable, EmptyState, Rule } from "./shared";
-import { ShareBar } from "../share-bar";
 
 /** The splits of a run next to the record's, wave by wave. */
 function SplitsLedger({
@@ -221,7 +220,9 @@ export function RecordsRun({
 					</p>
 					<p className="rc-report__meta">
 						<span>{formatRunDate(run.finishedAt)}</span>
-						{run.seasonId ? <span>{periodLabel(run.seasonId)}</span> : null}
+						{run.seasonId ? (
+							<span>{periodLabel(run.seasonId, shared.season)}</span>
+						) : null}
 						<span>{TIMER_CATEGORY_LABELS[run.category]} board</span>
 					</p>
 				</div>

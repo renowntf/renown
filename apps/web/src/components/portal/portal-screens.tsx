@@ -76,7 +76,7 @@ function TabScreen({
 			mySteamId={steamId}
 			now={now}
 			onNavigate={onOpenRecords}
-			seasonFallback={snapshot.season.id}
+			season={snapshot.season}
 		/>
 	);
 	switch (tab) {

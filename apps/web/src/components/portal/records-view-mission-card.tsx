@@ -8,17 +8,18 @@ import { findMapById, formatTimeDelta } from "@renown/game-data";
 import Image from "next/image";
 
 import { mapHeroImage } from "../playlist-data";
-import { boardHref, ordinal, periodLabel, recordsHref } from "../timer-view";
+import { boardHref, ordinal, recordsHref } from "../timer-view";
 import { RecordsLink, RunTime, TrackChip } from "./records-parts";
 import { holderLine, type MissionGroup } from "./records-view-helpers";
 import { Breakable, formatNumber } from "./shared";
 
 export function MissionCard({
 	group,
-	seasonId,
+	seasonName,
 }: {
 	group: MissionGroup;
-	seasonId: string;
+	/** The current season in words (periodLabel). */
+	seasonName: string;
 }) {
 	const first = group.tracks[0];
 	const href = boardHref(group.missionId, first.track);
@@ -45,10 +46,10 @@ export function MissionCard({
 			</RecordsLink>
 			<div className="rc-card__body">
 				<h3 className="rc-sr">{group.title}</h3>
-				<div className="rc-card__head" aria-hidden="true">
+				<div aria-hidden="true" className="rc-card__head">
 					<span>Track</span>
 					<span>World record</span>
-					<span>{periodLabel(seasonId)}</span>
+					<span>{seasonName}</span>
 					<span>Your best</span>
 				</div>
 				<ul className="rc-card__tracks">
@@ -56,7 +57,7 @@ export function MissionCard({
 						<TrackLine
 							key={mission.track}
 							mission={mission}
-							seasonId={seasonId}
+							seasonName={seasonName}
 						/>
 					))}
 				</ul>
@@ -82,10 +83,10 @@ export function MissionCard({
 /** One track of a mission: its record, season record and your best. */
 function TrackLine({
 	mission,
-	seasonId,
+	seasonName,
 }: {
 	mission: TimerMissionSummary;
-	seasonId: string;
+	seasonName: string;
 }) {
 	const href = boardHref(mission.missionId, mission.track);
 	const record = mission.record;
@@ -110,7 +111,7 @@ function TrackLine({
 							<small>{holderLine(record)}</small>
 						</span>
 						<span className="rc-line__cell">
-							<b className="rc-line__label">{periodLabel(seasonId)}</b>
+							<b className="rc-line__label">{seasonName}</b>
 							{mission.seasonRecord ? (
 								<>
 									<RunTime ms={mission.seasonRecord.timeMs} />

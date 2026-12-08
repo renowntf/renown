@@ -5,7 +5,11 @@
 // page, and every merc added up on Stats > All mercs. Each stat shows every
 // digit, its unit and, for big numbers, a short form (140.3B).
 
-import type { PlayerStatSheet, StatScope } from "@renown/game-data";
+import type {
+	PlayerStatSheet,
+	SeasonConfig,
+	StatScope,
+} from "@renown/game-data";
 import {
 	formatStatFull,
 	formatStatShort,
@@ -30,11 +34,14 @@ export function ScopePicks({
 	label,
 	onScope,
 	scope,
+	season,
 	seasonNumber,
 }: {
 	label: string;
 	onScope: (scope: StatScope) => void;
 	scope: StatScope;
+	/** The running season, from the season config, to name the season scope. */
+	season: Pick<SeasonConfig, "id" | "label">;
 	seasonNumber: number;
 }) {
 	return (
@@ -48,7 +55,7 @@ export function ScopePicks({
 					role="tab"
 					type="button"
 				>
-					{scopeLabel(entry, seasonNumber)}
+					{scopeLabel(entry, seasonNumber, season)}
 				</button>
 			))}
 		</div>
@@ -97,9 +104,11 @@ export function StatGroups({
 /** One merc's sheet with its Career and Season toggle. */
 function StatSheet({
 	heading,
+	season,
 	sheet,
 }: {
 	heading: string;
+	season: Pick<SeasonConfig, "id" | "label">;
 	sheet: PlayerStatSheet;
 }) {
 	const [scope, setScope] = useState<StatScope>("career");
@@ -107,12 +116,15 @@ function StatSheet({
 	const counted = countedStats(sections);
 	return (
 		<section aria-label={heading} className="mv" data-testid="mvm-stat-sheet">
-			<Rule note={scopeLabel(scope, sheet.seasonNumber)}>{heading}</Rule>
+			<Rule note={scopeLabel(scope, sheet.seasonNumber, season)}>
+				{heading}
+			</Rule>
 			<div className="mv-bar">
 				<ScopePicks
 					label="Career or season"
 					onScope={setScope}
 					scope={scope}
+					season={season}
 					seasonNumber={sheet.seasonNumber}
 				/>
 				{sheet.updatedAt ? (
@@ -141,9 +153,11 @@ function StatSheet({
 /** Stats > My stats: the signed-in merc. */
 export function MyMvmStats({
 	authenticated,
+	season,
 	steamId,
 }: {
 	authenticated: boolean;
+	season: Pick<SeasonConfig, "id" | "label">;
 	steamId: string | null;
 }) {
 	const load = usePlayerStatSheet(authenticated ? steamId : null);
@@ -162,15 +176,17 @@ export function MyMvmStats({
 			</EmptyState>
 		);
 	}
-	return <StatSheet heading="My stats" sheet={load.data} />;
+	return <StatSheet heading="My stats" season={season} sheet={load.data} />;
 }
 
 /** A merc's public page: their sheet, hidden while there is none. */
 export function PlayerMvmStatsShelf({
 	displayName,
+	season,
 	steamId,
 }: {
 	displayName: string;
+	season: Pick<SeasonConfig, "id" | "label">;
 	steamId: string;
 }) {
 	const load = usePlayerStatSheet(steamId);
@@ -181,12 +197,20 @@ export function PlayerMvmStatsShelf({
 		countedStats(statSections(load.data.career)) > 0 ||
 		countedStats(statSections(load.data.season)) > 0;
 	return anything ? (
-		<StatSheet heading={`${displayName}'s MvM stats`} sheet={load.data} />
+		<StatSheet
+			heading={`${displayName}'s MvM stats`}
+			season={season}
+			sheet={load.data}
+		/>
 	) : null;
 }
 
 /** Stats > All mercs: every merc's totals added up. */
-export function CommunityMvmStats() {
+export function CommunityMvmStats({
+	season,
+}: {
+	season: Pick<SeasonConfig, "id" | "label">;
+}) {
 	const load = useCommunityStats();
 	const [scope, setScope] = useState<StatScope>("career");
 	if (load.status === "loading") {
@@ -207,12 +231,15 @@ export function CommunityMvmStats() {
 			className="mv mv--community"
 			data-testid="mvm-community-stats"
 		>
-			<Rule note={scopeLabel(scope, answer.seasonNumber)}>All mercs</Rule>
+			<Rule note={scopeLabel(scope, answer.seasonNumber, season)}>
+				All mercs
+			</Rule>
 			<div className="mv-bar">
 				<ScopePicks
 					label="Career or season"
 					onScope={setScope}
 					scope={scope}
+					season={season}
 					seasonNumber={answer.seasonNumber}
 				/>
 				<p className="mv-mercs">
