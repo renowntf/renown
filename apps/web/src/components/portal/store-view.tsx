@@ -20,6 +20,7 @@ import type {
 	SpellShopItem,
 	WeaponSlot,
 } from "@renown/game-data";
+import { premiumColumnOf } from "@renown/game-data";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -56,6 +57,17 @@ function OfferArt({ item }: { item: ShopItem }) {
 	) : (
 		<Coin glyph="star" />
 	);
+}
+
+/**
+ * What the Renown Pass offer lists. The season pass's premium column is a
+ * perk only while the season shows it (Renown Plus is not on sale).
+ */
+export function passPerks(season: PortalSnapshot["season"]): string[] {
+	const perks = ["6 extra contract slots", "A new title every month"];
+	return premiumColumnOf(season) === "hidden"
+		? perks
+		: [...perks, "Premium cosmetic track"];
 }
 
 export function StoreView({
@@ -261,9 +273,9 @@ export function StoreView({
 												<p className="st-pass__label">{pass.name}</p>
 												<h2>More contracts, more style</h2>
 												<ul className="st-pass__perks pl-sheet__facts">
-													<li>6 extra contract slots</li>
-													<li>A new title every month</li>
-													<li>Premium cosmetic track</li>
+													{passPerks(snapshot.season).map((perk) => (
+														<li key={perk}>{perk}</li>
+													))}
 												</ul>
 												<button
 													className="rn-btn rn-btn--go"

@@ -1,9 +1,9 @@
 // The portal payload: the public snapshot every visitor gets, and the
 // signed-in merc's own part.
 
-import { DEFAULT_ACTIVITY, type ActivityServer } from "./activity";
+import { type ActivityServer, DEFAULT_ACTIVITY } from "./activity";
 import type { OperationConfig, RenownAdminConfig } from "./admin-config";
-import { resolveAdminConfig, configSeasonAt } from "./admin-config-resolve";
+import { configSeasonAt, resolveAdminConfig } from "./admin-config-resolve";
 import type { AotRouteDefinition } from "./aot-routes";
 import { BOT_TIERS, type BotTierDefinition } from "./bot-tiers";
 import type { ClassMasterySnapshot } from "./class-mastery";
@@ -28,7 +28,11 @@ import {
 import { DEFAULT_LEADERBOARDS, type LeaderboardSnapshot } from "./leaderboards";
 import { MODES, type ModeDefinition } from "./modes";
 import { MVM_MISSIONS, type MvmMissionDefinition } from "./mvm-missions";
-import type { DuckPassReward, SeasonPassReward } from "./pass-rewards";
+import {
+	type DuckPassReward,
+	type ShownSeasonPassReward,
+	shownSeasonPassRewards,
+} from "./pass-rewards";
 import { DEFAULT_STATS, type PlayerStats } from "./player-stats";
 import { getPlaylistStates } from "./playlist-state";
 import type { PlaylistState } from "./playlist-types";
@@ -69,10 +73,10 @@ import { WORKSHOP_MISSIONS } from "./workshop";
 
 export interface PortalSnapshot {
 	activity: readonly ActivityServer[];
-	/** The signed-in merc's class mastery ranks. Absent until the API sends it. */
-	classMastery?: ClassMasterySnapshot;
 	aotRoutes: readonly AotRouteDefinition[];
 	botTiers: readonly BotTierDefinition[];
+	/** The signed-in merc's class mastery ranks. Absent until the API sends it. */
+	classMastery?: ClassMasterySnapshot;
 	dailyExpeditions: readonly DailyRotation[];
 	dailyMission: DailyRotation;
 	defaultStats: PlayerStats;
@@ -92,20 +96,21 @@ export interface PortalSnapshot {
 	season: SeasonConfig;
 	seasonalTheme: SeasonalThemeDefinition;
 	seasonContracts: readonly SeasonContractDefinition[];
-	seasonPassRewards: readonly SeasonPassReward[];
+	/** The track; premium items only while the season shows that column. */
+	seasonPassRewards: readonly ShownSeasonPassReward[];
 	shopItems: readonly ShopItem[];
 	spellShop: readonly SpellShopItem[];
+	spells: readonly SpellDefinition[];
+	today: DailyRotation;
+	tokenCatalog: readonly TokenDefinition[];
+	tokenRecipes: readonly TokenRecipe[];
+	tokenTiers: readonly TokenTierDefinition[];
 	/**
 	 * Whether the website can sell spell imprints. False where the game
 	 * server is the only place that keeps the Spell Shard balance: there the
 	 * Store lists the spells and their cost, and they are bought in the game.
 	 */
 	webSpellPurchases: boolean;
-	spells: readonly SpellDefinition[];
-	today: DailyRotation;
-	tokenCatalog: readonly TokenDefinition[];
-	tokenRecipes: readonly TokenRecipe[];
-	tokenTiers: readonly TokenTierDefinition[];
 	week: WeeklyRotation;
 	weeklyMissions: readonly WeeklyRotation[];
 }
@@ -179,15 +184,18 @@ export function getPortalSnapshot(
 		season,
 		seasonalTheme,
 		seasonContracts: resolved.seasonContracts.map(normalizeSeasonContract),
-		seasonPassRewards: resolved.seasonPassRewards,
+		seasonPassRewards: shownSeasonPassRewards(
+			resolved.seasonPassRewards,
+			season
+		),
 		shopItems: SHOP_ITEMS.filter((item) => SHOP_ITEMS_ON_SALE.has(item.slug)),
 		spellShop: SPELL_SHOP_ITEMS,
 		spells: SPELLS,
-		webSpellPurchases: false,
 		today: dailyExpeditions[0] ?? getDailyRotation(date),
 		tokenCatalog: TOKEN_CATALOG,
 		tokenRecipes: TOKEN_RECIPES,
 		tokenTiers: TOKEN_TIERS,
+		webSpellPurchases: false,
 		week: weeklyMissions[0] ?? getWeeklyRotation(date),
 		weeklyMissions,
 	});

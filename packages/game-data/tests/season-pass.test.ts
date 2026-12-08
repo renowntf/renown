@@ -15,6 +15,7 @@ import {
 	casualXpRequiredForLevel,
 	DEFAULT_ADMIN_CONFIG,
 	DEFAULT_SEASON,
+	getPortalSnapshot,
 	isBattlePassOver,
 	MAX_PASS_LEVELS,
 	PREMIUM_REWARD_KINDS,
@@ -308,6 +309,17 @@ describe("season battle pass content", () => {
 		expect(premiumColumnOf({ premiumColumn: "preview" })).toBe("preview");
 		expect(premiumColumnOf({ premiumColumn: "on" })).toBe("on");
 		expect(premiumColumnOf({ premiumColumn: "sold" })).toBe("hidden");
+	});
+
+	test("the public snapshot sends no premium item while the column is hidden", () => {
+		const day = new Date("2026-12-07T04:00:00Z");
+		const hidden = getPortalSnapshot(day).seasonPassRewards;
+		expect(hidden.length).toBe(SEASON_PASS_REWARDS.length);
+		expect(hidden.some((reward) => "premium" in reward)).toBe(false);
+		const shown = getPortalSnapshot(day, {
+			season: { ...DEFAULT_SEASON, premiumColumn: "preview" },
+		}).seasonPassRewards;
+		expect(shown).toEqual([...SEASON_PASS_REWARDS]);
 	});
 
 	test("the switch carries over to the automated season in force", () => {
