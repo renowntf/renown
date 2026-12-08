@@ -51,7 +51,7 @@ describe("queueStageLines and queueTicketLine share one clock", () => {
 		const ticket = queueTicketLine(ready, JOINED);
 		expect(sheet).toEqual({
 			detail: "Slots held for 0:45",
-			title: "Ready: Mannworks",
+			title: "Match found: Mannworks",
 		});
 		expect(ticket.words).toBe("Slots held");
 		expect(`${ticket.words} for ${ticket.clock}`).toBe(sheet.detail);

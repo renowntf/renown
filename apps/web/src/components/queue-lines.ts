@@ -56,7 +56,7 @@ export function queueStageLines(
 			const held = heldClock(queue, now);
 			return {
 				detail: held === null ? "" : `${SLOTS_HELD} for ${held}`,
-				title: missionTitle ? `Ready: ${missionTitle}` : "Ready",
+				title: missionTitle ? `Match found: ${missionTitle}` : "Match found",
 			};
 		}
 	}
@@ -67,8 +67,8 @@ function searchClock(queue: PartyQueue, now: number): string {
 	return formatWait(secondsBetween(queue.joinedAt, now));
 }
 
-/** What is left of the slots held for a ready party, "0:45"; null when the
- *  API sent no end time. */
+/** What is left of the slots held once a match is found, "0:45"; null
+ *  when the API sent no end time. */
 function heldClock(queue: PartyQueue, now: number): string | null {
 	const expires = queue.match ? Date.parse(queue.match.expiresAt) : Number.NaN;
 	return Number.isNaN(expires) ? null : formatWait((expires - now) / 1000);
@@ -114,8 +114,12 @@ export function queueTicketLine(
 		default: {
 			const held = heldClock(queue, now);
 			return held === null
-				? { clock: null, spoken: "Ready", words: "Ready" }
-				: { clock: held, spoken: "Ready, slots held", words: SLOTS_HELD };
+				? { clock: null, spoken: "Match found", words: "Match found" }
+				: {
+						clock: held,
+						spoken: "Match found, slots held",
+						words: SLOTS_HELD,
+					};
 		}
 	}
 }
@@ -141,8 +145,8 @@ export function queueAnnouncement(
 				: "Preparing the mission. Your slots are held.";
 		default:
 			return missionTitle
-				? `Ready. ${missionTitle} is waiting. Press Join.`
-				: "Ready. Press Join.";
+				? `Match found. ${missionTitle} is waiting. Press Join.`
+				: "Match found. Press Join.";
 	}
 }
 
