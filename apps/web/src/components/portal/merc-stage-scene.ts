@@ -43,6 +43,9 @@ export interface StageOptions {
 	modelUrl: string;
 	onFail: () => void;
 	onReady: () => void;
+	/** Told once the model is dressed whether every item in `wear` went on,
+	 * so a page never says the model wears something it does not. */
+	onWear?: (worn: boolean) => void;
 	reducedMotion: boolean;
 	/** The neutral studio light and plating shine of a robot. */
 	robotLight: boolean;
@@ -74,6 +77,7 @@ export async function createStage(
 		modelUrl,
 		onFail,
 		onReady,
+		onWear,
 		reducedMotion,
 		robotLight,
 		silhouette,
@@ -163,13 +167,14 @@ export async function createStage(
 		if (dressing || !wear?.length) {
 			return;
 		}
-		await putOn(
+		const dressed = await putOn(
 			THREE,
 			(url) => loader.loadAsync(url),
 			model,
 			{ groups: {}, parts: wear.map((path) => ({ key: path, model: path })) },
 			silhouette
 		);
+		onWear?.(dressed.on === wear.length);
 	}
 
 	loader.load(

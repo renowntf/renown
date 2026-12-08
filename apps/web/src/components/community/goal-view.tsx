@@ -1,6 +1,8 @@
 // One community goal on the page: the arena (the boss on its stage under
 // its health bar, with the time, health, repairs and phase), then the cards.
 
+import { useCallback, useState } from "react";
+
 import { BossBar } from "./boss-bar";
 import { bossLore, goalBossHat } from "./boss-hat";
 import { Phases } from "./boss-phases";
@@ -28,7 +30,17 @@ export function GoalView({
 	const { definition, state } = entry;
 	const hp = liveHp(entry, now);
 	const phase = definition.phases[state.phase];
-	const hat = goalBossHat(definition, festive);
+	// The season's hat: asked for by the rule, shown by the name and in the
+	// lore only while the model wears it. A goal whose model could not put
+	// it on (the hat failed to load, or the painted art stands in) is `bare`.
+	const wanted = goalBossHat(definition, festive);
+	const goalId = definition.id;
+	const [bare, setBare] = useState<string | null>(null);
+	const onHat = useCallback(
+		(worn: boolean) => setBare(worn ? null : goalId),
+		[goalId]
+	);
+	const hat = bare === goalId ? null : wanted;
 	const start = Date.parse(definition.startsAt);
 	const end = Date.parse(definition.endsAt);
 	const thisWeek = state.objectives.filter(
@@ -55,7 +67,7 @@ export function GoalView({
 				aria-label={`${definition.boss.name}, the boss`}
 				className="cg-arena"
 			>
-				<Stage entry={entry} festive={festive} />
+				<Stage entry={entry} festive={festive} hat={wanted} onHat={onHat} />
 				<div className="cg-hud">
 					<p className="rn-eyebrow cg-hud__eyebrow">
 						{definition.name} ·{" "}
@@ -66,6 +78,7 @@ export function GoalView({
 					<BossBar
 						definition={definition}
 						festive={festive}
+						hat={hat}
 						hp={hp}
 						state={state}
 					/>

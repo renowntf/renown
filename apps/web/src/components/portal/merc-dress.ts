@@ -432,6 +432,9 @@ function bonemerge(
 }
 
 export interface DressedMerc {
+	/** How many of the dress's models went on; one that failed to load is
+	 * left off and not counted. */
+	on: number;
 	/** Takes everything put on back off, and frees it. */
 	undress: () => void;
 }
@@ -450,6 +453,7 @@ export async function putOn(
 ): Promise<DressedMerc> {
 	const switched = showBodygroups(merc, dress.groups);
 	const added: Object3D[] = [];
+	let on = 0;
 	const pose = mercBindPose(THREE, merc);
 	await Promise.all(
 		dress.parts.map(async (part) => {
@@ -457,12 +461,14 @@ export async function putOn(
 				const gltf = await load(tfModelUrl(part.model));
 				paintMaterials(THREE, gltf.scene, paintless ? undefined : part.paint);
 				added.push(...bonemerge(THREE, merc, pose, gltf.scene));
+				on += 1;
 			} catch {
 				// Left off: the merc still stands.
 			}
 		})
 	);
 	return {
+		on,
 		undress() {
 			for (const child of switched) {
 				child.visible = !child.visible;
