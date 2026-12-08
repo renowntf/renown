@@ -58,17 +58,6 @@
 	background: var(--xm-lights-a) repeat-x 0 0 / 132px 34px;
 }
 
-.cg-stage__hat {
-	position: absolute;
-	top: 14%;
-	left: 50%;
-	z-index: 2;
-	width: 64px;
-	height: 64px;
-	pointer-events: none;
-	transform: translateX(-10%) rotate(14deg);
-}
-
 .cg-model {
 	position: absolute;
 	inset: 0;

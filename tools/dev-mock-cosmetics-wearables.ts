@@ -123,7 +123,7 @@ const smissmasContractTitle = (rewardId: string) =>
 
 /** The season's hat (game-data SANTA_HAT): TF2's B.M.O.C., dated. */
 const santaHat: CosmeticItem = {
-	blurb: `The same Santa hat the robots got, dated ${SANTA_HAT.year}. Next Smissmas brings a different year.`,
+	blurb: `TF2's own Santa hat, dated ${SANTA_HAT.year}. Next Smissmas brings a different year.`,
 	classes: [...SANTA_HAT.classes],
 	id: SANTA_HAT.id,
 	image: SANTA_HAT.image,

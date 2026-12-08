@@ -9,7 +9,6 @@ import { robotById } from "@renown/game-data";
 import { sentenceCase } from "@/lib/sentence-case";
 import { MercStage } from "../portal/merc-stage";
 import { robotIcon, robotModel } from "../portal/robot-dossier";
-import { SantaHat } from "../portal/smissmas-art";
 
 import { fmt, isHeal, times } from "./community-words";
 import type { CommunityGoalEntry } from "./use-community-goals";
@@ -93,7 +92,6 @@ export function Stage({
 					/>
 				</span>
 			)}
-			{festive ? <SantaHat className="cg-stage__hat" /> : null}
 			<span aria-hidden="true" className="cg-stage__floor" />
 			{state.weakClass && weak && state.status === "active" ? (
 				<span className="cg-reticle">
