@@ -134,6 +134,9 @@
 // queue; queued mercs on their way hold the last ready-up.
 #include "renown/shorthanded.inc"
 #include "renown/inbound.inc"
+// A mission the queue started, and the server's ready so nobody presses F4.
+#include "renown/queue_run.inc"
+#include "renown/auto_ready.inc"
 // Robot heads: drops, pick-ups and each merc's sack.
 #include "renown/heads.inc"
 // Unit tests, in a test build only (spcomp ... RENOWN_TESTS=1). See
@@ -202,6 +205,8 @@ public void OnPluginStart()
     InitRenownSeatHold();
     CreateRenownInboundConVars();
     InitRenownInbound();
+    CreateRenownAutoReadyConVars();
+    InitRenownAutoReady();
     InitRenownWaveCredit();
     InitRenownInvasion();
     InitRenownPrivateServer();
@@ -295,7 +300,7 @@ public void OnConfigsExecuted()
     ApplyRenownConfiguration();
     // After the cfg files, which may set tf_birthday themselves.
     ApplyRenownTfBirthday();
-    QueueExpeditionAutoReadyAll();
+    QueueRenownAutoReadyAll();
     // After renown_mode is applied: the playlist answer overrides it.
     RenownPlaylistConfigsExecuted();
     RenownAdvertsConfigsExecuted();
@@ -320,6 +325,8 @@ public void OnClientPutInServer(int client)
     OnRenownTimerClientPutInServer(client);
     RenownWaveCreditClientPutInServer(client);
     RenownInvasionClientPutInServer(client);
+    // A merc who joins makes the server ask the API for its roster at once.
+    RenownQueueClientPutInServer(client);
     SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     // Gauntlet perks without tf2attributes, and Second Wind (gauntlet_effects.inc).
     HookRenownGauntletClient(client);
@@ -352,6 +359,7 @@ public void OnClientDisconnect(int client)
 {
     g_RenownX10Applied[client] = false;
     ResetRenownInboundClient(client);
+    ResetRenownAutoReadyClient(client);
     ResetRenownTopdownCamera(client);
     // Before the contract snapshot below, so the robot counts leave with it.
     OnRenownRobotClientDisconnect(client);

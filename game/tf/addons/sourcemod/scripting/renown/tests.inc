@@ -115,6 +115,8 @@ void InitRenownTests()
     RegServerCmd("sm_renown_test_tier", Command_RenownTestTier, "Test build: charge every live robot that has no charge (sm_renown_test_tier <1-3>)");
     RegServerCmd("sm_renown_test_tierlist", Command_RenownTestTierList, "Test build: list every live robot's tier, scale and health");
     CreateTimer(1.0, Timer_RenownTestMercs, 0, TIMER_REPEAT);
+    // The queue the self-test plays (queue_ready_tests.inc).
+    InitRenownQueueReadyTests();
     if (FindCommandLineParam("-renown_test"))
     {
         // Late enough for the map and every config to be up. No map-change
@@ -244,6 +246,9 @@ void RunRenownTests()
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
+    // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
+    // readies a stand-in.
+    RunRenownQueueReadyTests();
 
     delete g_RenownTestFixtures;
     if (g_RenownTestFailed > 0)
@@ -328,3 +333,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/wave_pars_tests.inc"
 
 #include "renown/seat_hold_tests.inc"
+
+#include "renown/queue_ready_tests.inc"
