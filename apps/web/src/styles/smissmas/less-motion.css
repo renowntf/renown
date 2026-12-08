@@ -6,6 +6,7 @@
 		animation: none;
 	}
 
+	.xm-board::before,
 	html[data-season="winter"] .rn-stage::before,
 	html[data-season="winter"] .s0-hero::before {
 		animation: none;

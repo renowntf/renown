@@ -1,10 +1,11 @@
 /* ---------- The Smissmas board on the event tab ---------- */
 
 .xm-board {
+	--xm-pad: clamp(16px, 3vw, 30px);
 	position: relative;
 	display: grid;
 	gap: 20px;
-	padding: 40px clamp(16px, 3vw, 30px) 26px;
+	padding: 40px var(--xm-pad) 26px;
 	overflow: hidden;
 	color: var(--rn-ink);
 	background: var(--rn-grain), linear-gradient(#f3e9cf, #e0d5b8);
@@ -12,8 +13,8 @@
 	box-shadow: var(--rn-drop);
 }
 
-/* Lights along its top edge, strung over the banner, twinkling like the
-   lobby's. */
+/* Fairy lights strung along the banner's top edge, over both plates,
+   twinkling like the lobby's. */
 .xm-board::before {
 	position: absolute;
 	inset: 0 0 auto;
@@ -21,126 +22,164 @@
 	height: 34px;
 	pointer-events: none;
 	content: "";
-	background: var(--xm-lights-a) 0 -4px / 132px 34px repeat-x;
-	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
+	background: var(--xm-lights-a) 0 -3px / 132px 34px repeat-x;
+	filter: drop-shadow(0 2px 0 rgba(30, 12, 10, 0.3));
 	animation: xm-twinkle 1.4s steps(1) infinite;
 }
 
-/* The banner: Smissmas wrapping paper, RED with gold snowflakes and stars,
-   snow falling over it and settling in a drift at its foot, where it meets
-   the board's paper. */
+/* The banner: a worn RED plate with the words, and a tan one cut on the
+   slant beside it where TF2's own Smissmas items lie (board-haul.css). RED
+   and tan are the game's own pair; nothing here is drawn clip art. */
 .xm-board__head {
+	--xm-haul: clamp(300px, 30vw, 400px);
+	--xm-slant: 48px;
 	position: relative;
 	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto auto;
-	gap: 18px;
+	grid-template-columns: minmax(0, 1fr) var(--xm-haul);
+	gap: 14px 40px;
 	align-items: center;
-	padding: 50px clamp(16px, 3vw, 30px) 40px;
-	margin: -40px calc(-1 * clamp(16px, 3vw, 30px)) 0;
+	padding: 46px var(--xm-pad) 30px;
+	margin: -40px calc(-1 * var(--xm-pad)) 0;
 	overflow: hidden;
-	color: #fff3e2;
+	color: var(--rn-paper);
 	background:
-		var(--xm-drift) 0 100% / 160px 18px repeat-x,
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%23f3d58a' stroke-width='1.6' stroke-linecap='round' opacity='.3'%3E%3Cpath d='M24 14v20M15.3 19l17.4 10M15.3 29l17.4-10M72 62v20M63.3 67l17.4 10M63.3 77l17.4-10'/%3E%3C/g%3E%3Cg fill='%23f3d58a' opacity='.3'%3E%3Cpath d='M72 14l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L72 25.4l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.6zM24 62l2.2 4.8 5.2.6-3.9 3.5 1.1 5.1L24 73.4l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.6z'/%3E%3Ccircle cx='48' cy='48' r='1.6'/%3E%3Ccircle cx='0' cy='48' r='1.6'/%3E%3Ccircle cx='96' cy='48' r='1.6'/%3E%3Ccircle cx='48' cy='0' r='1.6'/%3E%3Ccircle cx='48' cy='96' r='1.6'/%3E%3C/g%3E%3C/svg%3E")
-		0 0 / 96px 96px,
-		radial-gradient(
-			120% 150% at 28% 0%,
-			#cf4744 0%,
-			var(--xm-red) 45%,
-			var(--xm-red-dark) 100%
-		);
+		var(--rn-grain),
+		var(--xm-wear) 0 0 / 640px 320px,
+		radial-gradient(130% 150% at 18% 0%, #a9443b 0%, #8e3230 46%, #6a2425 100%);
+	box-shadow: inset 0 -4px 0 rgba(42, 39, 37, 0.28);
 }
 
-.xm-board__head > :not(.xm-board__snow) {
+/* The tan plate, and the cream pinstripe that runs along its cut. */
+.xm-board__head::before,
+.xm-board__head::after {
+	position: absolute;
+	inset: 0 0 0 auto;
+	pointer-events: none;
+	content: "";
+}
+
+.xm-board__head::after {
+	width: calc(var(--xm-haul) + var(--xm-pad) + var(--xm-slant) + 8px);
+	background:
+		var(--rn-grain),
+		radial-gradient(
+			70% 90% at 56% 40%,
+			rgba(255, 250, 232, 0.6),
+			rgba(255, 250, 232, 0) 72%
+		),
+		linear-gradient(#e9dfc1, #cbbd9b);
+	box-shadow: inset 0 -4px 0 rgba(42, 39, 37, 0.2);
+	clip-path: polygon(var(--xm-slant) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.xm-board__head::before {
+	width: calc(var(--xm-haul) + var(--xm-pad) + var(--xm-slant) + 22px);
+	background: var(--rn-cream);
+	clip-path: polygon(
+		var(--xm-slant) 0,
+		calc(var(--xm-slant) + 4px) 0,
+		4px 100%,
+		0 100%
+	);
+}
+
+.xm-board__head > * {
 	position: relative;
 	z-index: 1;
 }
 
-.xm-board__snow {
-	position: absolute;
-	inset: 0 0 14px;
-	pointer-events: none;
-	background-image:
-		radial-gradient(circle at 20% 30%, #fff 0 1.7px, transparent 2.3px),
-		radial-gradient(circle at 70% 60%, #fff 0 1.2px, transparent 1.8px),
-		radial-gradient(
-			circle at 45% 85%,
-			rgba(255, 255, 255, 0.85) 0 2.4px,
-			transparent 3px
-		);
-	background-size:
-		90px 90px,
-		60px 60px,
-		140px 140px;
-	opacity: 0.75;
-	animation: xm-board-snow 16s linear infinite;
+.xm-board__titles {
+	min-width: 0;
 }
 
-@keyframes xm-board-snow {
-	to {
-		background-position:
-			24px 180px,
-			-12px 120px,
-			36px 280px;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.xm-board::before,
-	.xm-board__snow {
-		animation: none;
-	}
-}
-
-.xm-board__hat {
-	width: 84px;
-	height: 84px;
-	filter: drop-shadow(0 4px 0 rgba(30, 12, 10, 0.45));
-	rotate: -12deg;
-}
-
+/* The season's name on a tan label plate. */
 .xm-board__kicker {
 	display: inline-block;
 	padding: 4px 10px 1px;
 	margin: 0;
-	font-family: var(--rn-display);
-	font-size: 15px;
+	font-family: var(--rn-label);
+	font-size: 16px;
 	line-height: 1.1;
-	color: var(--xm-gold);
+	color: var(--rn-ink);
 	text-transform: uppercase;
-	background: var(--xm-green-dark);
+	background: var(--rn-fill-tan-soft);
 	border-radius: var(--rn-r-label);
 	box-shadow:
-		inset 0 0 0 2px var(--xm-gold),
+		var(--rn-bevel),
 		0 2px 0 rgba(30, 12, 10, 0.45);
 }
 
 .xm-board__head h2 {
-	margin: 8px 0 6px;
+	margin: 10px 0 8px;
 	font-family: var(--rn-display);
 	font-size: clamp(32px, 4.2vw, 54px);
 	font-weight: 400;
 	line-height: 0.95;
-	color: #fff3e2;
-	-webkit-text-stroke: 8px #2a1a12;
+	color: var(--rn-paper);
 	text-transform: uppercase;
 	text-shadow:
-		0 3px 0 #2a1a12,
-		0 6px 0 rgba(30, 12, 10, 0.4);
-	paint-order: stroke fill;
+		0 3px 0 #4a1719,
+		0 6px 0 rgba(30, 12, 10, 0.22);
 }
 
-.xm-board__head p:not(.xm-board__kicker, .xm-board__count) {
-	max-width: 62ch;
+.xm-board__titles p:not(.xm-board__kicker) {
+	max-width: 58ch;
 	margin: 0;
 	font-size: 14px;
-	color: rgba(255, 243, 226, 0.9);
+	color: rgba(243, 233, 207, 0.9);
 	text-shadow: 0 1px 0 rgba(30, 12, 10, 0.5);
 }
 
-.xm-board__gifts {
-	width: 132px;
-	height: 106px;
-	margin: -6px 0 -18px;
-	filter: drop-shadow(0 4px 0 rgba(30, 12, 10, 0.4));
+/* Under the words: the gold plate to the Season 0 page, and the count. */
+.xm-board__foot {
+	display: flex;
+	flex-wrap: wrap;
+	grid-column: 1;
+	gap: 10px 14px;
+	align-items: center;
+	padding-right: 26px;
+}
+
+/* The count, as the game's HUD keeps one: a dark plate, the number in gold
+   and a pip for each contract, lit as it is done. */
+.xm-board__count {
+	display: grid;
+	gap: 5px;
+	padding: 6px 12px 7px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: var(--rn-stripes), var(--rn-panel-deep);
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 3px 0 rgba(30, 12, 10, 0.45);
+}
+
+.xm-board__count b {
+	margin-right: 2px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	color: var(--xm-gold);
+}
+
+.xm-board__pips {
+	display: flex;
+	gap: 3px;
+}
+
+.xm-board__pips i {
+	flex: 1 1 0;
+	min-width: 8px;
+	max-width: 16px;
+	height: 6px;
+	background: rgba(235, 226, 202, 0.2);
+	border-radius: 2px;
+}
+
+.xm-board__pips i[data-done="true"] {
+	background: var(--xm-gold);
 }
