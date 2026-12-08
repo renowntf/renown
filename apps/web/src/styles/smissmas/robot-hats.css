@@ -1,21 +1,27 @@
 /* ---------- The robots wear the B.M.O.C. ---------- */
 
 /* TF2's own B.M.O.C. icon when it is in the cosmetics manifest
-   (--xm-bmoc, set by SeasonalEffects), otherwise the drawn one. */
+   (--xm-bmoc, set by SeasonalEffects), otherwise the drawn one.
+
+   One rule places the hat everywhere. It sits in :where() so it adds no
+   weight, and each place sets only its size and offset through
+   --xm-hat-w, --xm-hat-top and --xm-hat-left on its own element. (Before,
+   the per-place rules lost to this one on weight, so every place got the
+   58% hat: on the robot file it covered the name and the Class tile.) */
 html[data-season="winter"]
-:is(
-	.cb-robot:not(.cb-boss, [data-kind="tank"]),
-	.ct-wavebar__tile:not([data-kind="tank"]),
-	.ct-bounty__art:not([data-kind="tank"]),
-	.s0-ghost__bar li:not([data-kind="tank"]),
-	.mp-rank:not([data-kind="tank"]) .mp-robots li,
-	.rb-file:not([data-kind="tank"]) .rb-file__head
-)::before {
+	:where(
+		.cb-robot:not(.cb-boss, [data-kind="tank"]),
+		.ct-wavebar__tile:not([data-kind="tank"]),
+		.ct-bounty__art:not([data-kind="tank"]),
+		.s0-ghost__bar li:not([data-kind="tank"]),
+		.mp-rank:not([data-kind="tank"]) .mp-robots li,
+		.rb-file:not([data-kind="tank"]) .rb-file__head
+	)::before {
 	position: absolute;
-	top: -7px;
-	left: -6px;
+	top: var(--xm-hat-top, -7px);
+	left: var(--xm-hat-left, -6px);
 	z-index: 2;
-	width: 58%;
+	width: var(--xm-hat-w, 58%);
 	aspect-ratio: 40 / 34;
 	pointer-events: none;
 	content: "";
@@ -25,31 +31,30 @@ html[data-season="winter"]
 }
 
 html[data-season="winter"]
-	:is(.ct-bounty__art, .s0-ghost__bar li, .mp-robots li) {
+	:where(.ct-bounty__art, .s0-ghost__bar li, .mp-robots li, .rb-file__head) {
 	position: relative;
 }
 
 /* The Book's plate clips, so the hat sits inside its corner. */
-html[data-season="winter"] .cb-robot:not(.cb-boss)::before {
-	top: 1%;
-	left: 1%;
-	width: 50%;
+.cb-robot {
+	--xm-hat-top: 1%;
+	--xm-hat-left: 1%;
+	--xm-hat-w: 50%;
 }
 
-html[data-season="winter"] .mp-rank .mp-robots li::before {
-	top: -6px;
-	left: -5px;
-	width: 24px;
+.mp-rank .mp-robots li {
+	--xm-hat-top: -6px;
+	--xm-hat-left: -5px;
+	--xm-hat-w: 24px;
 }
 
-html[data-season="winter"] .rb-file .rb-file__head {
-	position: relative;
-}
-
-html[data-season="winter"] .rb-file .rb-file__head::before {
-	top: -9px;
-	left: -7px;
-	width: 32px;
+/* On the robot file the hat sits on the corner of the robot's icon, so it
+   never reaches the name or the Class tile below it. The icon is 56px
+   (46px on a phone). */
+.rb-file__head {
+	--xm-hat-top: -16px;
+	--xm-hat-left: -14px;
+	--xm-hat-w: 44px;
 }
 
 /* A robot not logged yet is a shadow; no hat gives it away. */
