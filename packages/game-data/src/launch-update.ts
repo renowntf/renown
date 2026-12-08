@@ -8,6 +8,11 @@ export const LAUNCH_UPDATE = {
 	href: "/season-0",
 	/** The full name, for a heading or a line with room for it. */
 	name: "The Renown Major Update: The Foundry",
+	/**
+	 * The season key its items, contracts and records carry, from before the
+	 * update was named (read it with seasonKeyLabel, season-config.ts).
+	 */
+	seasonKey: "season-0",
 	/** The short name, where a line is short. */
 	shortName: "The Foundry",
 } as const;

@@ -1,5 +1,6 @@
 // The season Renown runs: its dates, pass length and theme setting.
 
+import { LAUNCH_UPDATE } from "./launch-update";
 import type { PremiumColumnMode } from "./season-pass";
 import type { SeasonalThemeSetting } from "./seasonal-themes";
 
@@ -74,3 +75,20 @@ export function seasonLabelParts(
 
 /** The parts of DEFAULT_SEASON's label, for pages built without a snapshot. */
 export const DEFAULT_SEASON_PARTS = seasonLabelParts(DEFAULT_SEASON);
+
+/**
+ * The words for a season key ("season-0", a season's id) that an item, a
+ * contract or a record carries: the launch update's short name for its key,
+ * the running season's label (from the season config the API serves) for its
+ * id, and null for any other key, so no page builds a season number itself.
+ */
+export function seasonKeyLabel(
+	key: string,
+	season: Pick<SeasonConfig, "id" | "label">
+): string | null {
+	if (key === LAUNCH_UPDATE.seasonKey) {
+		return LAUNCH_UPDATE.shortName;
+	}
+	const label = season.label.trim();
+	return key === season.id && label !== "" ? label : null;
+}

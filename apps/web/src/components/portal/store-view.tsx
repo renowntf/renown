@@ -251,6 +251,7 @@ export function StoreView({
 									key={openKind}
 									kind={openKind}
 									mode="shop"
+									season={snapshot.season}
 									you={you}
 								/>
 							) : null}

@@ -4,6 +4,7 @@
 // and play buttons. In the Locker you wear what you have; in the Store you
 // buy, and an item you have points back to the Locker.
 
+import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
 import type { CSSProperties } from "react";
 import {
 	itemActionsShown,
@@ -44,6 +45,7 @@ export function Detail({
 	onBuy,
 	onEquip,
 	onPlay,
+	season,
 }: {
 	authenticated: boolean;
 	busy: boolean;
@@ -57,6 +59,8 @@ export function Detail({
 	onBuy: (item: CosmeticItem, button: HTMLButtonElement) => void;
 	onEquip: (item: CosmeticItem, on: boolean, button: HTMLButtonElement) => void;
 	onPlay: (item: CosmeticItem) => void;
+	/** The running season, from the season config, to name its items. */
+	season: Pick<SeasonConfig, "id" | "label">;
 }) {
 	const price = priceOf(item);
 	const colour = QUALITY_COLORS[item.quality];
@@ -68,6 +72,7 @@ export function Detail({
 	} else if (price !== null && price > metal) {
 		reason = `You need ${formatMetal(price - metal)} more`;
 	}
+	const seasonWords = item.season ? seasonKeyLabel(item.season, season) : null;
 	const playable =
 		item.kind === "noisemaker" && item.sound && isSoundId(item.sound);
 
@@ -86,9 +91,7 @@ export function Detail({
 					<span style={{ color: colour }}>{QUALITY_WORDS[item.quality]}</span>{" "}
 					{KIND_ONE[item.kind]}
 					{hasClassFilter(item.kind) ? ` · ${wornBy(item)}` : ""}
-					{item.season
-						? ` · ${item.season.replace(/^season-(\d+)$/, "Season $1")}`
-						: ""}
+					{seasonWords ? ` · ${seasonWords}` : ""}
 				</p>
 				<p className="lk-detail__blurb">{item.blurb}</p>
 				<p className="lk-detail__source">
