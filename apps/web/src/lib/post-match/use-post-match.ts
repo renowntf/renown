@@ -139,7 +139,9 @@ async function call(
 }
 
 /** Takes an answer in; answers the refusal's words, or null. */
-function apply(answer: { body: unknown; status: number } | null): string | null {
+function apply(
+	answer: { body: unknown; status: number } | null
+): string | null {
 	if (!answer) {
 		return UNREACHABLE;
 	}

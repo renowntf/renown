@@ -6,6 +6,8 @@ import { readSettings, saveSettings } from "../matchmaking-settings-store";
 import { groupDue, leaveGroup, readyUp } from "../post-match-lobby";
 import { postMatchTuning, type StoredPostMatch } from "../post-match-model";
 import {
+	NO_RUN,
+	queueAgainRefusal,
 	settleCountdown,
 	startCountdown,
 	stopCountdown,
@@ -225,9 +227,15 @@ export class PostMatch extends Context.Service<
 				queueAgain: (player) =>
 					act(player.steamId, (now) =>
 						Effect.gen(function* () {
-							const own = yield* recordOf(kit, player.steamId);
-							if (!own || now - own.endedAt.getTime() >= postMatchTuning.windowMs) {
-								return yield* refuse(409, "No run to queue again for");
+							const { group, own } = yield* groupOf(kit, player.steamId);
+							const refusal = queueAgainRefusal(
+								own,
+								group,
+								player.steamId,
+								now
+							);
+							if (refusal || !own) {
+								return yield* refuse(409, refusal ?? NO_RUN);
 							}
 							if (
 								(yield* db((database) =>
@@ -332,9 +340,7 @@ export class PostMatch extends Context.Service<
 					})
 				),
 				view: (steamId) =>
-					act(steamId, (now) =>
-						Effect.sync(() => noteSite(kit, steamId, now))
-					),
+					act(steamId, (now) => Effect.sync(() => noteSite(kit, steamId, now))),
 			});
 		})
 	);

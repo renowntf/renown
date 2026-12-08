@@ -79,7 +79,11 @@ export interface ActingPlayer {
 	userId: string;
 }
 
-type StoredAccount = { accountId?: string; providerId?: string; userId?: unknown };
+type StoredAccount = {
+	accountId?: string;
+	providerId?: string;
+	userId?: unknown;
+};
 type StoredUser = {
 	_id: unknown;
 	banExpires?: unknown;

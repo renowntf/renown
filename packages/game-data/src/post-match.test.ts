@@ -76,7 +76,9 @@ describe("post-match answers", () => {
 	test("anything that is not an answer is null", () => {
 		expect(parsePostMatchState(null)).toBeNull();
 		expect(parsePostMatchState([])).toBeNull();
-		expect(parsePostMatchState({ error: "Authentication required" })).toBeNull();
+		expect(
+			parsePostMatchState({ error: "Authentication required" })
+		).toBeNull();
 	});
 
 	test("a part of the wrong shape drops that part only", () => {

@@ -92,7 +92,10 @@ describe("Auto-queue after a run", () => {
 		await setAutoQueue(ada, true);
 		await runEnds(ada, "run-1");
 		const counting = await look(ada);
-		expect(counting.run).toMatchObject({ playlistId: "missions", runId: "run-1" });
+		expect(counting.run).toMatchObject({
+			playlistId: "missions",
+			runId: "run-1",
+		});
 		expect(counting.requeue).toMatchObject({
 			canCancel: true,
 			party: null,

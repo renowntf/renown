@@ -118,8 +118,11 @@ export function registerPostMatchRoutes(app: Hono<AppEnv>): void {
 			)
 		);
 
-	action("auto-queue", toggleSchema, { queues: false }, (postMatch, player, body) =>
-		postMatch.setAutoQueue(player.steamId, body.on)
+	action(
+		"auto-queue",
+		toggleSchema,
+		{ queues: false },
+		(postMatch, player, body) => postMatch.setAutoQueue(player.steamId, body.on)
 	);
 	action("cancel", emptySchema, { queues: false }, (postMatch, player) =>
 		postMatch.cancel(player.steamId)

@@ -224,7 +224,11 @@ export const runCountdown = (
 				yield* queueFor(kit, player, requeue.playlistId, now)
 			);
 		}
-		yield* saveRecord(kit, { ...record, requeue: next, updatedAt: new Date(now) });
+		yield* saveRecord(kit, {
+			...record,
+			requeue: next,
+			updatedAt: new Date(now),
+		});
 	});
 
 /**
@@ -257,7 +261,9 @@ export const fallBack = (
 			const settings = yield* db(kit, (database) =>
 				readSettings(database, steamId)
 			);
-			if (!fallsBack(record.requeue, settings.autoQueue, tickets.has(steamId))) {
+			if (
+				!fallsBack(record.requeue, settings.autoQueue, tickets.has(steamId))
+			) {
 				continue;
 			}
 			yield* saveRecord(kit, {
@@ -289,7 +295,10 @@ const noteLobbyQueue = (
 			return;
 		}
 		const requeue = settleCountdown(
-			{ ...startCountdown(now, playlistId, null, "lobby"), dueAt: new Date(now) },
+			{
+				...startCountdown(now, playlistId, null, "lobby"),
+				dueAt: new Date(now),
+			},
 			now,
 			failure
 		);
@@ -307,7 +316,9 @@ export const formGroup = (kit: PostMatchKit, group: StoredGroup, now: number) =>
 			ticketsOf(database, group.memberIds, now)
 		);
 		const { maxMembers, states } = yield* playlistStates(kit, now);
-		const state = states.find((entry) => entry.playlist.id === group.playlistId);
+		const state = states.find(
+			(entry) => entry.playlist.id === group.playlistId
+		);
 		const seats = state
 			? Math.min(
 					maxMembers,

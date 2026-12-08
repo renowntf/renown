@@ -144,9 +144,7 @@ export function publicRequeue(
 	return toPublic(
 		requeue,
 		youLead,
-		party
-			? { leaderName: party.leaderName, size: party.size, youLead }
-			: null
+		party ? { leaderName: party.leaderName, size: party.size, youLead } : null
 	);
 }
 
@@ -201,6 +199,41 @@ export function queueAgainOf(
 	return { available: true, playlistId, reason: null };
 }
 
+/** The line while the merc is ready in an open lobby: it queues them. */
+export const READY_IN_LOBBY = "You readied up with the lobby";
+
+/** The refusal of Queue again when the merc has no run to queue again for. */
+export const NO_RUN = "No run to queue again for";
+
+/**
+ * Why Queue again is refused before the queue is asked: no run in the last
+ * 15 minutes, or the merc is ready in the open lobby. Null when it may go on.
+ */
+export function queueAgainRefusal(
+	own: StoredPostMatch | null,
+	group: StoredGroup | null,
+	steamId: string,
+	now: number
+): string | null {
+	if (!own || now - own.endedAt.getTime() >= postMatchTuning.windowMs) {
+		return NO_RUN;
+	}
+	return readyInOpenGroup(group, steamId) ? READY_IN_LOBBY : null;
+}
+
+/** Whether the merc is ready in this group while it is open. */
+export function readyInOpenGroup(
+	group: StoredGroup | null,
+	steamId: string
+): boolean {
+	return (
+		group?.state === "open" &&
+		group.members.some(
+			(member) => member.steamId === steamId && member.readyAt && !member.leftAt
+		)
+	);
+}
+
 /** Everything a merc reads after a run. */
 export interface StateParts {
 	autoQueue: boolean;
@@ -220,28 +253,29 @@ export interface StateParts {
 /** The answer of every post-match endpoint. */
 export function postMatchState(parts: StateParts): PostMatchState {
 	const { group, hasTicket, now, own, viewer } = parts;
-	const requeue = publicRequeue(
-		viewer,
-		own,
-		parts.party,
-		parts.leaderRecord
-	);
+	const requeue = publicRequeue(viewer, own, parts.party, parts.leaderRecord);
 	// A group shows once two mercs are in it; one alone has no lobby.
 	const rematch =
 		group && group.members.length > 1
 			? publicGroup(group, viewer, parts.staying)
 			: null;
+	const again = queueAgainOf(
+		own,
+		parts.party,
+		viewer,
+		hasTicket,
+		requeue,
+		parts.serversOpen
+	);
+	// Ready in the lobby: the lobby queues the merc when it closes.
+	const queueAgain =
+		again.available && readyInOpenGroup(group, viewer)
+			? { ...again, available: false, reason: READY_IN_LOBBY }
+			: again;
 	return {
 		autoQueue: parts.autoQueue,
 		generatedAt: new Date(now).toISOString(),
-		queueAgain: queueAgainOf(
-			own,
-			parts.party,
-			viewer,
-			hasTicket,
-			requeue,
-			parts.serversOpen
-		),
+		queueAgain,
 		queued: hasTicket,
 		rematch,
 		requeue,

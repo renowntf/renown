@@ -1,4 +1,7 @@
-import type { PostMatchRematch, PostMatchRematchMember } from "@renown/game-data";
+import type {
+	PostMatchRematch,
+	PostMatchRematchMember,
+} from "@renown/game-data";
 
 import type {
 	StoredGroup,
@@ -37,9 +40,7 @@ export function activeMembers(group: StoredGroup): StoredGroupMember[] {
 export function readyMembers(group: StoredGroup): StoredGroupMember[] {
 	return activeMembers(group)
 		.filter((member) => member.readyAt)
-		.sort(
-			(a, b) => (a.readyAt?.getTime() ?? 0) - (b.readyAt?.getTime() ?? 0)
-		);
+		.sort((a, b) => (a.readyAt?.getTime() ?? 0) - (b.readyAt?.getTime() ?? 0));
 }
 
 /**

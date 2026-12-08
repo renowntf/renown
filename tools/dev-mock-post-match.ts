@@ -115,7 +115,9 @@ function start(now: number): Script {
 	if (scenario === "split") {
 		group = [
 			you(),
-			...EXAMPLE_LOBBY.map((_, index) => member(index, now + 800 * (index + 1))),
+			...EXAMPLE_LOBBY.map((_, index) =>
+				member(index, now + 800 * (index + 1))
+			),
 		];
 	}
 	return {
@@ -160,10 +162,16 @@ function form(now: number): void {
 		script.queued = true;
 	} else {
 		script.outcome =
-			readies.length > 0 ? "The lobby went on without you" : "Nobody readied up";
+			readies.length > 0
+				? "The lobby went on without you"
+				: "Nobody readied up";
 		// Not ready: auto-queue takes over, if on.
 		if (mockAutoQueue() && !script.queued) {
-			script.requeue = { dueAt: now + COUNTDOWN_MS, message: null, state: "pending" };
+			script.requeue = {
+				dueAt: now + COUNTDOWN_MS,
+				message: null,
+				state: "pending",
+			};
 		}
 	}
 	if (script.queued && script.requeue?.state === "pending") {
@@ -214,7 +222,9 @@ function rematchOf(now: number): PostMatchRematch | null {
 	}));
 	const open = script.formedAt === null;
 	return {
-		endsAt: new Date(script.endedAt + REMATCH_READY_SECONDS * 1000).toISOString(),
+		endsAt: new Date(
+			script.endedAt + REMATCH_READY_SECONDS * 1000
+		).toISOString(),
 		id: `mock-server:mock-run-${script.endedAt}`,
 		members,
 		outcome: open ? null : script.outcome,
@@ -235,7 +245,9 @@ function requeueOf(): PostMatchRequeue | null {
 		canCancel: !party && requeue.state === "pending",
 		dueAt: new Date(requeue.dueAt).toISOString(),
 		message: requeue.message,
-		party: party ? { leaderName: "Example Heavy", size: 3, youLead: false } : null,
+		party: party
+			? { leaderName: "Example Heavy", size: 3, youLead: false }
+			: null,
 		playlistId: "missions",
 		state: requeue.state,
 	};
@@ -277,7 +289,9 @@ function refuseLobby(mine: Member | undefined, now: number): MockAnswer {
 	if (!mine) {
 		return refuse("You are not in a lobby after a run", 404);
 	}
-	return conflict(left(mine, now) ? "You left this lobby" : "The lobby has closed");
+	return conflict(
+		left(mine, now) ? "You left this lobby" : "The lobby has closed"
+	);
 }
 
 /** One POST action, or its refusal. */
@@ -300,8 +314,17 @@ function act(name: string, body: Record<string, unknown>, now: number) {
 				};
 			}
 			const holds = mine && open && ready(mine, now);
-			if (on && !script.queued && !holds && script.requeue?.state !== "pending") {
-				script.requeue = { dueAt: now + COUNTDOWN_MS, message: null, state: "pending" };
+			if (
+				on &&
+				!script.queued &&
+				!holds &&
+				script.requeue?.state !== "pending"
+			) {
+				script.requeue = {
+					dueAt: now + COUNTDOWN_MS,
+					message: null,
+					state: "pending",
+				};
 			}
 			return null;
 		}
@@ -319,7 +342,10 @@ function act(name: string, body: Record<string, unknown>, now: number) {
 			return null;
 		case "queue-again":
 			if (!playOpen()) {
-				return { body: { code: SERVERS_CLOSED_CODE, error: SERVERS_CLOSED }, status: 403 };
+				return {
+					body: { code: SERVERS_CLOSED_CODE, error: SERVERS_CLOSED },
+					status: 403,
+				};
 			}
 			if (script.queued) {
 				return conflict("You are in the queue already");
@@ -332,7 +358,10 @@ function act(name: string, body: Record<string, unknown>, now: number) {
 			return null;
 		case "ready":
 			if (!playOpen()) {
-				return { body: { code: SERVERS_CLOSED_CODE, error: SERVERS_CLOSED }, status: 403 };
+				return {
+					body: { code: SERVERS_CLOSED_CODE, error: SERVERS_CLOSED },
+					status: 403,
+				};
 			}
 			if (!mine || !open || left(mine, now)) {
 				return refuseLobby(mine, now);
@@ -353,8 +382,16 @@ function act(name: string, body: Record<string, unknown>, now: number) {
 			}
 			mine.leftAt = now;
 			mine.readyAt = null;
-			if (mockAutoQueue() && !script.queued && script.requeue?.state !== "pending") {
-				script.requeue = { dueAt: now + COUNTDOWN_MS, message: null, state: "pending" };
+			if (
+				mockAutoQueue() &&
+				!script.queued &&
+				script.requeue?.state !== "pending"
+			) {
+				script.requeue = {
+					dueAt: now + COUNTDOWN_MS,
+					message: null,
+					state: "pending",
+				};
 			}
 			tick(now);
 			return null;

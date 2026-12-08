@@ -47,6 +47,15 @@ async function runEndsFor(runId: string, ...players: (typeof mercs)[number][]) {
 	}
 }
 
+/** When the merc's ticket was last looked at; the ticket must stand. */
+function seenOf(merc: (typeof mercs)[number]): Date {
+	const seen = ticketOf(merc)?.seenAt;
+	if (!(seen instanceof Date)) {
+		throw new Error(`${merc.name} holds no ticket`);
+	}
+	return seen;
+}
+
 /** The party each merc is in now, by its id. */
 async function partyIdOf(merc: (typeof mercs)[number]): Promise<string | null> {
 	signIn(merc);
@@ -96,12 +105,8 @@ describe("Continue with this lobby", () => {
 			expect(ticketOf(merc)).toMatchObject({ partyId, playlistId: "missions" });
 		}
 		// Nobody readied first as an old leader: the first to ready leads.
-		expect((await look(ada)).rematch?.outcome).toBe(
-			"Lobby queued, 3 mercs"
-		);
-		expect((await look(cy)).rematch?.outcome).toBe(
-			"Lobby queued, 3 mercs"
-		);
+		expect((await look(ada)).rematch?.outcome).toBe("Lobby queued, 3 mercs");
+		expect((await look(cy)).rematch?.outcome).toBe("Lobby queued, 3 mercs");
 	});
 
 	test("the old party leader leads the new party when ready", async () => {
@@ -150,9 +155,7 @@ describe("Continue with this lobby", () => {
 		await act(ada, "ready");
 		advance(60_000);
 		const state = await look(ada);
-		expect(state.rematch?.outcome).toBe(
-			"You are queued on your own"
-		);
+		expect(state.rematch?.outcome).toBe("You are queued on your own");
 		expect(ticketOf(ada)).toMatchObject({ partyId: null });
 		expect(ticketOf(bo)).toBeNull();
 	});
@@ -245,6 +248,21 @@ describe("A party after a run", () => {
 		expect((await act(bo, "queue-again")).status).toBe(409);
 		expect((await act(ada, "queue-again")).data.queued).toBe(true);
 		expect(ticketOf(bo)).not.toBeNull();
+	});
+
+	test("ready in the open lobby: no Queue again until the lobby ends", async () => {
+		await runEndsFor("run-1", ada, bo, cy);
+		const ready = await act(ada, "ready");
+		expect(ready.data.queueAgain).toMatchObject({
+			available: false,
+			reason: "You readied up with the lobby",
+		});
+		const refused = await act(ada, "queue-again");
+		expect(refused.status).toBe(409);
+		expect(refused.data.error).toBe("You readied up with the lobby");
+		expect(ticketOf(ada)).toBeNull();
+		// Leaving the lobby gives it back.
+		expect((await act(ada, "leave")).data.queueAgain.available).toBe(true);
 	});
 
 	test("a member still in TF2 counts as here; one gone from both is away", async () => {
@@ -340,19 +358,17 @@ describe("Tickets kept alive after a run", () => {
 		await runEnds(ada, "run-1");
 		advance(10_000);
 		expect((await look(ada)).queued).toBe(true);
-		const queuedAt = (ticketOf(ada)?.seenAt as Date).getTime();
+		const queuedAt = seenOf(ada).getTime();
 		// The site sleeps in a background tab; a game server still syncs Ada.
 		advance(40_000);
 		onGameServer(ada);
 		await act(bo, "cancel");
-		const kept = (ticketOf(ada)?.seenAt as Date).getTime();
+		const kept = seenOf(ada).getTime();
 		expect(kept).toBeGreaterThan(queuedAt);
 		expect(Date.now() - kept).toBeLessThan(30_000);
 		// Three minutes later no server has synced her and no site asked.
 		advance(180_000);
 		await act(bo, "cancel");
-		expect(Date.now() - (ticketOf(ada)?.seenAt as Date).getTime()).toBeGreaterThan(
-			30_000
-		);
+		expect(Date.now() - seenOf(ada).getTime()).toBeGreaterThan(30_000);
 	});
 });

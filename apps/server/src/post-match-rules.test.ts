@@ -174,7 +174,9 @@ describe("Who reads which countdown", () => {
 		expect(queueAgainOf(own, party, ids[0]!, false, null).reason).toBe(
 			"Example Merc 2 leads the party and queues it"
 		);
-		expect(queueAgainOf(null, null, ids[0]!, false, null).available).toBe(false);
+		expect(queueAgainOf(null, null, ids[0]!, false, null).available).toBe(
+			false
+		);
 		expect(queueAgainOf(own, null, ids[0]!, false, null, false)).toEqual({
 			available: false,
 			playlistId: "missions",
@@ -205,6 +207,35 @@ describe("Who reads which countdown", () => {
 			playlistId: "missions",
 			runId: "run-1",
 		});
+	});
+
+	test("no Queue again while ready in the open lobby: the lobby queues", () => {
+		const own = { ...record(ids[1]!, "run-1", null), requeue: null };
+		const parts = {
+			autoQueue: false,
+			hasTicket: false,
+			leaderRecord: null,
+			now: T0 + 2000,
+			own,
+			party: null,
+			serversOpen: true,
+			staying: new Set<string>(),
+			viewer: ids[1]!,
+		};
+		const open = ok(readyUp(groupOfThree(), ids[1]!, T0 + 1000));
+		expect(postMatchState({ ...parts, group: open }).queueAgain).toEqual({
+			available: false,
+			playlistId: "missions",
+			reason: "You readied up with the lobby",
+		});
+		// Not ready, or the lobby closed: Queue again is back.
+		expect(
+			postMatchState({ ...parts, group: groupOfThree() }).queueAgain.available
+		).toBe(true);
+		expect(
+			postMatchState({ ...parts, group: { ...open, state: "closed" } })
+				.queueAgain.available
+		).toBe(true);
 	});
 });
 
@@ -267,9 +298,9 @@ describe("Continue with this lobby", () => {
 		group = ok(leaveGroup(group, ids[2]!, T0 + 1300));
 		expect(groupDue(group, T0 + 1300)).toBe(true);
 		// Readying after it closed is refused.
-		expect(
-			readyUp(group, ids[0]!, T0 + postMatchTuning.readyMs).ok
-		).toBe(false);
+		expect(readyUp(group, ids[0]!, T0 + postMatchTuning.readyMs).ok).toBe(
+			false
+		);
 	});
 
 	test("all ready: one party, led by the old party leader", () => {
@@ -303,9 +334,7 @@ describe("Continue with this lobby", () => {
 		expect(plan.fallback).toEqual([ids[1], ids[2]]);
 		const closed = closeGroup(group, plan.outcome, T0 + 60_000);
 		expect(closed.state).toBe("formed");
-		expect(outcomeLine(closed, ids[0]!)).toBe(
-			"You are queued on your own"
-		);
+		expect(outcomeLine(closed, ids[0]!)).toBe("You are queued on your own");
 		expect(outcomeLine(closed, ids[1]!)).toBe("You left the lobby");
 		expect(outcomeLine(closed, ids[2]!)).toBe("The lobby went on without you");
 		plan = planGroup(groupOfThree(), new Set(), 6);
@@ -326,12 +355,8 @@ describe("Continue with this lobby", () => {
 		expect(outcomeLine(closed, ids[2]!)).toBe(
 			"The lobby was full, you are queued on your own"
 		);
-		expect(outcomeLine(closed, ids[1]!)).toBe(
-			"Lobby queued, 2 mercs"
-		);
-		expect(outcomeLine(closed, ids[0]!)).toBe(
-			"Lobby queued, 2 mercs"
-		);
+		expect(outcomeLine(closed, ids[1]!)).toBe("Lobby queued, 2 mercs");
+		expect(outcomeLine(closed, ids[0]!)).toBe("Lobby queued, 2 mercs");
 	});
 
 	test("a ready merc whose match is found keeps it and stays out", () => {
@@ -342,9 +367,7 @@ describe("Continue with this lobby", () => {
 		expect(plan.outcome.inMatch).toEqual([ids[1]]);
 		expect(plan.outcome.solo).toEqual([ids[0]]);
 		const closed = closeGroup(group, plan.outcome, T0 + 2000);
-		expect(outcomeLine(closed, ids[1]!)).toBe(
-			"You already have a match"
-		);
+		expect(outcomeLine(closed, ids[1]!)).toBe("You already have a match");
 	});
 
 	test("a refusal of the queue shows in the outcome", () => {

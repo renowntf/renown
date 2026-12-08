@@ -86,7 +86,11 @@ describe("the post-match view", () => {
 				{
 					...AFTER_RUN,
 					queued: true,
-					rematch: { ...LOBBY, outcome: "Lobby queued, 2 mercs", state: "formed" },
+					rematch: {
+						...LOBBY,
+						outcome: "Lobby queued, 2 mercs",
+						state: "formed",
+					},
 				},
 				false
 			)
