@@ -1,4 +1,8 @@
-import { MVM_MISSIONS, PLAYLISTS } from "@renown/game-data";
+import {
+	DEFAULT_SEASON_PARTS,
+	MVM_MISSIONS,
+	PLAYLISTS,
+} from "@renown/game-data";
 import type { Metadata } from "next";
 import Image from "next/image";
 
@@ -37,7 +41,7 @@ import "../../styles/update-more.css";
 import "../../styles/update-tour.css";
 import { PLAYLIST_COUNT_WORD, pageMeta } from "@/lib/site";
 
-// The season's major update page (the season config's name,
+// The Renown Major Update: The Foundry, its own page (the words are in
 // season-update.ts), in the shape of Valve's own TF2 update
 // minisites: a painted header, a memo that says what this is, numbered parts
 // with art, a case of new items, and the full list of changes at the end.
@@ -48,7 +52,7 @@ import { PLAYLIST_COUNT_WORD, pageMeta } from "@/lib/site";
 // and numbers are in season-facts.ts.
 
 export const metadata: Metadata = pageMeta({
-	description: `Renown ${SEASON_UPDATE_TITLE}. Co-op Mann vs. Machine for Team Fortress 2, with ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`,
+	description: `${SEASON_UPDATE_TITLE}. Co-op Mann vs. Machine for Team Fortress 2, with ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`,
 	path: "/season-0",
 	siteCard: false,
 	title: SEASON_UPDATE_TITLE,
@@ -60,7 +64,7 @@ export default function SeasonZeroPage() {
 			<BreadcrumbJsonLd
 				trail={[
 					{ name: "Home", path: "/" },
-					{ name: SEASON_UPDATE.season, path: "/season-0" },
+					{ name: SEASON_UPDATE.name, path: "/season-0" },
 				]}
 			/>
 			<SeasonHero />
@@ -91,7 +95,7 @@ export default function SeasonZeroPage() {
 				    and not in a row of its own with the page's wide gap. */}
 				<div>
 					<ul
-						aria-label={`${SEASON_UPDATE.season} by the numbers`}
+						aria-label={`${SEASON_UPDATE.name} by the numbers`}
 						className="s0-numbers"
 					>
 						{NUMBERS.map(([value, label, note]) => (
@@ -106,8 +110,8 @@ export default function SeasonZeroPage() {
 					<ShareBar
 						className="sh-spot--season"
 						path="/season-0"
-						text={`Renown ${SEASON_UPDATE_TITLE}. Co-op Mann vs. Machine for TF2 with ${PLAYLISTS.length} playlists, ${MVM_MISSIONS.length} missions and ${MEDALS.length} medals to earn. Free, in the TF2 you already have. #TF2`}
-						title={`Renown ${SEASON_UPDATE_TITLE}`}
+						text={`${SEASON_UPDATE_TITLE}. Co-op Mann vs. Machine for TF2 with ${PLAYLISTS.length} playlists, ${MVM_MISSIONS.length} missions and ${MEDALS.length} medals to earn. Free, in the TF2 you already have. #TF2`}
+						title={SEASON_UPDATE_TITLE}
 					/>
 				</div>
 
@@ -169,7 +173,7 @@ export default function SeasonZeroPage() {
 					<JoinSteps />
 					<PlayOrEnlistLink
 						className="s0-btn s0-btn--go s0-btn--big"
-						enlistLabel={`Enlist for ${SEASON_UPDATE.season}`}
+						enlistLabel={`Enlist for ${DEFAULT_SEASON_PARTS.season}`}
 						playLabel="Play Renown"
 					/>
 				</section>

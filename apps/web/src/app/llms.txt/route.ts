@@ -5,7 +5,7 @@ import {
 	PLAYLISTS,
 } from "@renown/game-data";
 
-import { SEASON_UPDATE_NAME } from "@/components/season-0/season-update";
+import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import {
 	docsUrl,
 	PLAYLIST_COUNT_WORD,
@@ -79,7 +79,7 @@ function body(): string {
 			"Sign in with Steam to hold your place, bank XP and call up your squad."
 		),
 		link(
-			SEASON_UPDATE_NAME,
+			SEASON_UPDATE_TITLE,
 			"/season-0",
 			`The update page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
 		),

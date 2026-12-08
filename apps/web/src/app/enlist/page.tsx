@@ -23,6 +23,7 @@ import { LinkSteamPanel } from "@/components/link-steam-panel";
 import { useOnline } from "@/components/offline";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { RecruitDriveBoard } from "@/components/recruit-drive";
+import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { useRecruitDrive } from "@/components/use-recruit-drive";
 import { authClient } from "@/lib/auth-client";
@@ -256,7 +257,7 @@ export default function EnlistPage() {
 						</span>
 						<strong>The robots are marching</strong>
 						<span className="enl-poster__small">
-							Sign up for The Foundry, the Renown Major Update
+							Sign up for {SEASON_UPDATE_TITLE}
 						</span>
 					</figcaption>
 					<span aria-hidden="true" className="enl-tape enl-tape--left" />
