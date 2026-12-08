@@ -88,14 +88,14 @@ describe("dockTicketTop", () => {
 		});
 	});
 
-	test("a ready party sees how long its slots are held", () => {
+	test("a party whose match was found sees how long its slots are held", () => {
 		expect(
 			dockTicketTop(queue({ match: HELD, stage: "ready" }), "Missions", JOINED)
 		).toEqual({
 			kind: "queue",
 			line: {
 				clock: "0:45",
-				spoken: "Ready, slots held",
+				spoken: "Match found, slots held",
 				words: "Slots held",
 			},
 		});
@@ -103,7 +103,7 @@ describe("dockTicketTop", () => {
 			dockTicketTop(queue({ stage: "ready" }), "Missions", JOINED)
 		).toEqual({
 			kind: "queue",
-			line: { clock: null, spoken: "Ready", words: "Ready" },
+			line: { clock: null, spoken: "Match found", words: "Match found" },
 		});
 	});
 
