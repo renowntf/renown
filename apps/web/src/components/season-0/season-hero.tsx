@@ -34,7 +34,7 @@ export function SeasonHero() {
 						src="/assets/renown/logo/rosette-round-hero.png"
 						width={240}
 					/>
-					{/* Smissmas: the emblem wears the B.M.O.C. too. */}
+					{/* Smissmas: the emblem wears the B.M.O.C. */}
 					<SantaHat className="s0-hero__hat xm-only" />
 				</span>
 				<p className="s0-hero__kicker xm-hide">{SEASON_UPDATE.kicker}</p>

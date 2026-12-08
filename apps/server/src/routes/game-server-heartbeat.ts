@@ -19,7 +19,7 @@ import { serverHeartbeatSchema } from "../schemas";
 import { readServerAccess, type ServerAccess } from "../server-access-store";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
-import { Queue } from "../services/queue";
+import { Queue, type ServerRoster } from "../services/queue";
 import { heartbeatRunFields } from "../short-handed-store";
 import { ONLINE_WINDOW_MS } from "../store";
 import { CLOCK_SKEW_MS } from "./game-server-shared";
@@ -150,15 +150,17 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 				const announcements = yield* heartbeatAnnouncements(
 					new Date(yield* Clock.currentTimeMillis)
 				);
-				// The queued mercs on their way here, so the server can hold its
-				// ready-up for them a little (renown/inbound.inc). A failed read
-				// sends none: the server then waits for nobody.
-				const inbound = yield* (yield* Queue)
-					.inbound(heartbeat.serverId)
+				// The queue's roster here: every merc it holds a slot for
+				// (`queued`) and those still on their way (`inbound`). The server
+				// waits for them, then starts the wave by itself
+				// (renown/inbound.inc, renown/auto_ready.inc). A failed read
+				// sends empty lists: the server then waits for nobody.
+				const { inbound, queued } = yield* (yield* Queue)
+					.roster(heartbeat.serverId)
 					.pipe(
 						softly(
 							"Renown could not read the mercs on their way to a server",
-							(): string[] => []
+							(): ServerRoster => ({ inbound: [], queued: [] })
 						)
 					);
 				// A private server turns away everyone not on `allow`; a public
@@ -169,6 +171,7 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 						...(access ? { allow: access.allow, private: access.private } : {}),
 						...announcements,
 						inbound,
+						queued,
 					},
 					202
 				);

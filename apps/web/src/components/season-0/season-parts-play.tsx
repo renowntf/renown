@@ -1,14 +1,19 @@
 // Parts 1 to 5 of the Season 0 page: how a match goes. The playlists, the
 // squad, contracts and medals, the map, and extraction.
 
-import { PLAYLISTS } from "@renown/game-data";
+import {
+	PARTY_MAX_MEMBERS,
+	PARTY_MAX_WANTS,
+	PLAYLISTS,
+	teamSize,
+} from "@renown/game-data";
 import Image from "next/image";
+import Link from "next/link";
 
 import { capitalized, PLAYLIST_COUNT_WORD } from "@/lib/site";
 import { Glyph } from "../portal/shared";
 import { MEDALS, playlistPhoto } from "./season-facts";
 import { Part } from "./season-part";
-import { SquadBoard } from "./squad-board";
 
 /** Part 1: every playlist, one stop each. */
 export function PlaylistsPart() {
@@ -69,7 +74,12 @@ export function PlaylistsPart() {
 	);
 }
 
-/** Part 2: squads, with the demo board. */
+// The biggest party every playlist takes on a day without Big Squad.
+const FITS_EVERY_PLAYLIST = Math.min(
+	...PLAYLISTS.map((playlist) => teamSize({ ...playlist, modifiers: [] }))
+);
+
+/** Part 2: parties and the group queue, as the party rules have them. */
 export function SquadPart() {
 	return (
 		<Part
@@ -80,14 +90,54 @@ export function SquadPart() {
 			title="Bring your squad"
 			world="teal"
 		>
-			<div className="s0-copy s0-copy--wide">
-				<p>
-					Party up with Steam friends. Pick the missions, or only the ones
-					nobody has cleared, and queue as one.
-				</p>
+			<div className="s0-split">
+				<div className="s0-copy">
+					<p>
+						A party is you and your friends in one queue. It holds up to{" "}
+						{PARTY_MAX_MEMBERS} mercs, and a party of {FITS_EVERY_PLAYLIST} fits
+						every playlist.
+					</p>
+					<p>
+						The queue seats the whole party on one server. A party short of a
+						full team still queues, and other mercs from the queue take the open
+						seats.
+					</p>
+					<p>
+						Your party stands in the middle of the Play screen. Invite from
+						there.
+					</p>
+					<Link className="s0-btn" href="/">
+						Open the Play screen
+					</Link>
+				</div>
+				<ol className="s0-steps">
+					<li>
+						<b>Party up</b>
+						<span>
+							Invite Steam friends who play Renown, or share the party&apos;s
+							link.
+						</span>
+					</li>
+					<li>
+						<b>Pick the fights</b>
+						<span>
+							The leader ticks the missions on the mission board. Everyone else
+							can suggest up to {PARTY_MAX_WANTS}.
+						</span>
+					</li>
+					<li>
+						<b>Only uncompleted</b>
+						<span>
+							Keeps the missions someone in the party has not cleared, the most
+							needed first.
+						</span>
+					</li>
+					<li>
+						<b>Queue as one</b>
+						<span>The leader starts the queue for the whole party.</span>
+					</li>
+				</ol>
 			</div>
-			<SquadBoard />
-			<p className="s0-demo-note">Try it: a demo with example mercs.</p>
 		</Part>
 	);
 }

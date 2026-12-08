@@ -82,6 +82,9 @@ void FinishModesMap(int wavesRun, int wavesPassed, int maxWaves, bool capped)
             Result(gravity < 800.0 ? "PASS" : "FAIL", "low-gravity", "sv_gravity is %.0f", gravity);
         }
     }
+    FinishHeadsEntry();
+    // The queue leaves no trace for the next map.
+    FinishQueueEntry();
     // Back to no modifiers and no objective for the next map.
     ServerCommand("sm_renown_test_modifiers none");
     g_EntryObjective[0] = '\0';

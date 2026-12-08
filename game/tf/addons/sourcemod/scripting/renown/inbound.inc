@@ -4,10 +4,13 @@
 #define _RENOWN_INBOUND_INCLUDED
 
 // Backfill before a wave: the queue sent mercs to this server and they are
-// still loading in. The heartbeat answer names them ("inbound"). Until they
-// are on RED, or renown_inbound_hold seconds after the server first heard of
-// each, the last merc to ready up cannot start the wave: the squad that
-// formed here starts full instead of a merc arriving to a wave in play.
+// still loading in. The heartbeat answer names the queue's roster here
+// ("queued", every merc it holds a slot for, and "inbound", those not
+// arrived). Until each is in play on the mercs' team (RED, BLU in Invasion),
+// or renown_inbound_hold seconds after the server first heard of them, the
+// last merc to ready up cannot start the wave: the squad that formed here
+// starts full instead of a merc arriving to a wave in play. In a queue run
+// the server readies everyone once nobody is waited for (auto_ready.inc).
 //
 // Only the ready that would complete the team is held back. TF2 starts its
 // 150-second countdown while some mercs are ready, as always, and starts the
@@ -37,6 +40,7 @@ void CreateRenownInboundConVars()
 void InitRenownInbound()
 {
     AddCommandListener(Listener_RenownInboundReady, "tournament_player_readystate");
+    // Not tied to the map: the queue run and its roster outlive it.
     CreateTimer(RENOWN_INBOUND_TICK, Timer_RenownInboundTick, _, TIMER_REPEAT);
 }
 
@@ -52,7 +56,8 @@ int FindRenownInbound(const char[] steamId)
     return -1;
 }
 
-// Inbound mercs not on RED yet whose wait has not run out.
+// Mercs on the roster not in play yet whose wait has not run out. The one
+// place that says who is still waited for.
 int CountRenownInboundWaiting()
 {
     int hold = g_CvarInboundHold == null ? 0 : GetConVarInt(g_CvarInboundHold);
@@ -68,8 +73,8 @@ int CountRenownInboundWaiting()
         {
             continue;
         }
-        int client = FindRenownCrewClient(g_InboundSteamIds[index]);
-        if (client != 0 && IsClientInGame(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+        int client = FindRenownRosterClient(g_InboundSteamIds[index]);
+        if (client != 0 && IsRenownMercInPlay(client))
         {
             continue;
         }
@@ -145,6 +150,9 @@ public Action Timer_RenownInboundTick(Handle timer)
         ReleaseRenownInboundReadies();
     }
     g_InboundWasHolding = holding;
+    // The queue run and its ready (queue_run.inc, auto_ready.inc).
+    TickRenownQueueRun();
+    TickRenownAutoReady();
     return Plugin_Continue;
 }
 
@@ -170,36 +178,14 @@ void ResetRenownInboundClient(int client)
     g_InboundHeldReady[client] = false;
 }
 
-#if defined _ripext_included_
-// Reads "inbound" from a heartbeat answer. A merc the server already knew of
+// Takes in a roster, each Steam ID once. A merc the server already knew of
 // keeps the time it first heard of them; one no longer named is dropped.
-void ApplyRenownInboundAnswer(JSONObject data)
+void ApplyRenownRoster(const char[][] ids, int count)
 {
-    if (data == null)
-    {
-        return;
-    }
-    char ids[RENOWN_INBOUND_MAX][32];
-    int count = 0;
-    if (data.HasKey("inbound"))
-    {
-        JSONArray inbound = view_as<JSONArray>(data.Get("inbound"));
-        if (inbound != null)
-        {
-            for (int index = 0; index < inbound.Length && count < RENOWN_INBOUND_MAX; index++)
-            {
-                inbound.GetString(index, ids[count], sizeof(ids[]));
-                if (ids[count][0] != '\0')
-                {
-                    count++;
-                }
-            }
-            delete inbound;
-        }
-    }
     char kept[RENOWN_INBOUND_MAX][32];
     int keptSeenAt[RENOWN_INBOUND_MAX];
     int now = GetTime();
+    count = count > RENOWN_INBOUND_MAX ? RENOWN_INBOUND_MAX : count;
     for (int index = 0; index < count; index++)
     {
         int known = FindRenownInbound(ids[index]);
@@ -212,5 +198,61 @@ void ApplyRenownInboundAnswer(JSONObject data)
         g_InboundSeenAt[index] = keptSeenAt[index];
     }
     g_InboundCount = count;
+    NoteRenownQueueRoster();
+}
+
+// Adds a Steam ID to a roster being read, unless it is empty or there.
+void AddRenownRosterId(char ids[RENOWN_INBOUND_MAX][32], int &count, const char[] steamId)
+{
+    if (steamId[0] == '\0' || count >= RENOWN_INBOUND_MAX)
+    {
+        return;
+    }
+    for (int index = 0; index < count; index++)
+    {
+        if (StrEqual(ids[index], steamId))
+        {
+            return;
+        }
+    }
+    strcopy(ids[count], sizeof(ids[]), steamId);
+    count++;
+}
+
+#if defined _ripext_included_
+void ReadRenownRosterList(JSONObject data, const char[] key, char ids[RENOWN_INBOUND_MAX][32], int &count)
+{
+    if (!data.HasKey(key))
+    {
+        return;
+    }
+    JSONArray list = view_as<JSONArray>(data.Get(key));
+    if (list == null)
+    {
+        return;
+    }
+    char steamId[32];
+    for (int index = 0; index < list.Length; index++)
+    {
+        list.GetString(index, steamId, sizeof(steamId));
+        AddRenownRosterId(ids, count, steamId);
+    }
+    delete list;
+}
+
+// Reads the roster from the answer to heartbeat number sequence: "queued"
+// (an API from before it sends only "inbound") and "inbound".
+void ApplyRenownInboundAnswer(JSONObject data, int sequence)
+{
+    if (data == null)
+    {
+        return;
+    }
+    char ids[RENOWN_INBOUND_MAX][32];
+    int count = 0;
+    ReadRenownRosterList(data, "queued", ids, count);
+    ReadRenownRosterList(data, "inbound", ids, count);
+    ApplyRenownRoster(ids, count);
+    NoteRenownQueueAnswer(sequence);
 }
 #endif

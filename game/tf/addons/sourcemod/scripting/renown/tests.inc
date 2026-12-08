@@ -115,6 +115,8 @@ void InitRenownTests()
     RegServerCmd("sm_renown_test_tier", Command_RenownTestTier, "Test build: charge every live robot that has no charge (sm_renown_test_tier <1-3>)");
     RegServerCmd("sm_renown_test_tierlist", Command_RenownTestTierList, "Test build: list every live robot's tier, scale and health");
     CreateTimer(1.0, Timer_RenownTestMercs, 0, TIMER_REPEAT);
+    // The queue the self-test plays (queue_ready_tests.inc).
+    InitRenownQueueReadyTests();
     if (FindCommandLineParam("-renown_test"))
     {
         // Late enough for the map and every config to be up. No map-change
@@ -138,6 +140,7 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
         // later, so the server quits once it has had time to finish.
         LoadRenownTestFixtures();
         PrintToServer("%s START live %s", RENOWN_TEST_TAG, live);
+        PrintRenownTestServerGuard();
         ServerCommand("%s", live);
         if (FindCommandLineParam("-renown_test_quit"))
         {
@@ -157,6 +160,14 @@ public Action Timer_RenownTestQuit(Handle timer, any value)
 {
     ServerCommand("quit");
     return Plugin_Stop;
+}
+
+// A test server stays on the LAN with no voice and no uploads
+// (tools/plugin-test-server.ts sets them); the runner shows this line.
+void PrintRenownTestServerGuard()
+{
+    PrintToServer("%s server guard: sv_lan %d, sv_voiceenable %d, sv_allowupload %d", RENOWN_TEST_TAG,
+        FindConVar("sv_lan").IntValue, FindConVar("sv_voiceenable").IntValue, FindConVar("sv_allowupload").IntValue);
 }
 
 // Reads the fixtures tools/plugin-test.ts wrote, for the parity suites.
@@ -179,6 +190,7 @@ void RunRenownTests()
     g_RenownTestFailed = 0;
     g_RenownTestFailedNames[0] = '\0';
     PrintToServer("%s START", RENOWN_TEST_TAG);
+    PrintRenownTestServerGuard();
     LoadRenownTestFixtures();
 
     CheckRenownTestHarness();
@@ -245,6 +257,9 @@ void RunRenownTests()
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
+    // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
+    // readies a stand-in.
+    RunRenownQueueReadyTests();
 
     delete g_RenownTestFixtures;
     if (g_RenownTestFailed > 0)
@@ -329,3 +344,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/wave_pars_tests.inc"
 
 #include "renown/seat_hold_tests.inc"
+
+#include "renown/queue_ready_tests.inc"

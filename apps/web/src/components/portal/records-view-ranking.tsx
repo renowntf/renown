@@ -13,6 +13,7 @@ import { ShareBar } from "../share-bar";
 import {
 	ordinal,
 	parseTimerRanking,
+	periodInLine,
 	periodLabel,
 	type RecordsRoute,
 	recordsHref,
@@ -83,22 +84,23 @@ export function RankingRow({
 function RankingPodium({
 	lookFor,
 	mySteamId,
-	period,
+	periodWords,
 	rows,
 }: {
 	lookFor?: (row: TimerRankingRow) => CardLook;
 	mySteamId: string | null;
-	period: string;
+	/** The period inside a line (periodInLine). */
+	periodWords: string;
 	rows: readonly TimerRankingRow[];
 }) {
 	const places: PodiumPlace[] = rows.map((row) => ({
 		classId: row.classId ?? undefined,
-		steamId: row.steamId,
 		detail: `${row.records > 0 ? `${formatNumber(row.records)} record${row.records === 1 ? "" : "s"} · ` : ""}${formatNumber(row.runs)} board${row.runs === 1 ? "" : "s"}`,
 		href: recordsHref({ kind: "player", steamId: row.steamId }),
 		key: row.steamId,
 		name: lookFor ? <CosmeticName look={lookFor(row)} /> : row.displayName,
 		plainName: row.displayName,
+		steamId: row.steamId,
 		unit: "pts",
 		value: formatNumber(row.points),
 		you: row.steamId === mySteamId,
@@ -114,7 +116,7 @@ function RankingPodium({
 					<ShareBar
 						className="pd-share"
 						path="/records"
-						text={`Top 3 in the Renown time trials, ${periodLabel(period).toLowerCase()}: ${line}. Think you can catch them?`}
+						text={`Top 3 in the Renown time trials, ${periodWords}: ${line}. Think you can catch them?`}
 						title="Renown records: top 3"
 					/>
 				) : null
@@ -130,25 +132,22 @@ function RankingRows({
 	mySteamId,
 	onPage,
 	page,
-	period,
+	periodWords,
 	ranking,
 }: {
 	loading: boolean;
 	mySteamId: string | null;
 	onPage: (page: number) => void;
 	page: number;
-	period: string;
+	/** The period inside a line (periodInLine). */
+	periodWords: string;
 	ranking: TimerRanking;
 }) {
 	const lookFor = useRowLooks(
 		ranking.you ? [...ranking.rows, ranking.you] : ranking.rows
 	);
 	if (ranking.rows.length === 0) {
-		return (
-			<EmptyState
-				title={`Nobody is ranked for ${periodLabel(period).toLowerCase()} yet`}
-			/>
-		);
+		return <EmptyState title={`Nobody is ranked for ${periodWords} yet`} />;
 	}
 	const { you } = ranking;
 	const youShown =
@@ -165,7 +164,7 @@ function RankingRows({
 				<RankingPodium
 					lookFor={lookFor}
 					mySteamId={mySteamId}
-					period={period}
+					periodWords={periodWords}
 					rows={podium}
 				/>
 			) : null}
@@ -235,7 +234,7 @@ export function RankingView({
 						<RecordsTab
 							href={recordsHref({ ...route, period })}
 							key={period}
-							label={periodLabel(period)}
+							label={periodLabel(period, shared.season)}
 							on={route.period === period}
 						/>
 					))}
@@ -255,7 +254,7 @@ export function RankingView({
 					mySteamId={mySteamId}
 					onPage={setPage}
 					page={page}
-					period={route.period}
+					periodWords={periodInLine(route.period, shared.season)}
 					ranking={data}
 				/>
 			) : null}

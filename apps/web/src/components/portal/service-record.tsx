@@ -102,7 +102,7 @@ export function ServiceRecord({
 					<dd>{formatNumber(progress.careerLevel)}</dd>
 				</div>
 			</dl>
-			<MyPrestige authenticated={authenticated} />
+			<MyPrestige authenticated={authenticated} season={snapshot.season} />
 			<div className="pl-pass">
 				<div>
 					<b>

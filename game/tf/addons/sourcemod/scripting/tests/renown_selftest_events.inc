@@ -44,7 +44,12 @@ void WaveBegan(int waveIndex, int maxWaves, bool announced)
         return;
     }
     Info("wave %d/%d began (game wave index %d of %d)", g_WaveIndex + 1, g_MaxWaves, g_EventWave, maxWaves);
-    if (forced)
+    if (IsQueueEntry())
+    {
+        // Nobody readied by hand: the queue's own result.
+        QueueWaveBegan(waited, forced);
+    }
+    else if (forced)
     {
         Result("FAIL", readyCheck, "the merc readied up and the wave did not start in 40 s; the test forced the start");
     }
@@ -102,6 +107,8 @@ public void Event_WaveComplete(Event event, const char[] name, bool dontBroadcas
     Result(level, g_WaveCheck, "%d robots (%d kinds, %d giants, %d tanks, %d busters), %d killed, %d cash drops, %d of %d watched left their spawn, bomb or intel taken %d times, %.0f s%s",
         g_Spawned, g_WaveNames.Size, g_Giants, g_Tanks, g_Busters, g_Killed, g_Currency, g_Moved, checked, g_BombPickups, seconds, problems);
     QueueModesWaveCheck(g_WaveCheck, g_Killed, g_Currency);
+    // The next break's queue, set before it can ready anyone.
+    OnQueueWaveComplete(g_WaveIndex);
     NextWave();
 }
 

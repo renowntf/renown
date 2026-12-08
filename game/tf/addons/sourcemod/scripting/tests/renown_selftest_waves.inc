@@ -29,6 +29,8 @@ void OnModesStaticDone()
         ServerCommand("sm_renown_test_modifiers none");
     }
     FindMercPost();
+    OnQueueStaticDone();
+    OnHeadsStaticDone();
 }
 
 void OnModesWaveStart()

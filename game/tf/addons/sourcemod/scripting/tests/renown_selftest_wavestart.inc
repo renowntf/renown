@@ -128,6 +128,7 @@ void StartWave()
     {
         Info("wave %d/%d: readying up", g_WaveIndex + 1, g_MaxWaves);
     }
+    OnQueuePreWave();
     SetState(State_PreWave);
 }
 
@@ -204,7 +205,15 @@ void TickPreWave()
         {
             TF2_RespawnPlayer(merc);
         }
-        FakeClientCommand(merc, "tournament_player_readystate 1");
+        // In a queue run the server readies the merc (renown_selftest_queue.inc).
+        if (!IsQueueEntry())
+        {
+            FakeClientCommand(merc, "tournament_player_readystate 1");
+        }
+    }
+    if (IsQueueEntry())
+    {
+        TickQueuePreWave(seconds);
     }
     // TF2 takes a ready only between waves: after a jump or a reset the round
     // restarts first (about 7 s), and the readies sent then are ignored. The
@@ -222,7 +231,7 @@ void TickPreWave()
     // presses F4 twice does, and say so: Renown should not leave a merc there.
     // A countdown that still runs is not stuck, and neither is a ready the
     // game has not taken yet.
-    if (marked && !countdown && seconds - g_ReadyTakenAt >= 15.0 && !g_Toggled && !g_Forced)
+    if (marked && !countdown && seconds - g_ReadyTakenAt >= 15.0 && !g_Toggled && !g_Forced && !IsQueueEntry())
     {
         g_Toggled = true;
         PreWaveState("has no countdown 15 s after the game took the merc's ready");

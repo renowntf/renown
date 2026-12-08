@@ -1,18 +1,42 @@
 // Timed missions in words, as the Records screens print them: periods, tiers,
 // dates, places and squads.
 
-import type { TimerSquadMember, TimerTier } from "@renown/game-data";
-import { TIMER_ALL_TIME, TIMER_TIERS } from "@renown/game-data";
+import type {
+	SeasonConfig,
+	TimerSquadMember,
+	TimerTier,
+} from "@renown/game-data";
+import { seasonKeyLabel, TIMER_ALL_TIME, TIMER_TIERS } from "@renown/game-data";
 
-const SEASON_PERIOD = /^season-(\d+)$/;
+const ALL_TIME = "All time";
+const EARLIER_SEASON = "Earlier season";
 
-/** "season-1" reads "Season 1"; "all" reads "All time". */
-export function periodLabel(period: string): string {
+/**
+ * A records period in words: "all" reads "All time", a season key reads as
+ * seasonKeyLabel names it from the season config (The Foundry, the running
+ * season's label), and any other season "Earlier season", never a number
+ * built from its key.
+ */
+export function periodLabel(
+	period: string,
+	season: Pick<SeasonConfig, "id" | "label">
+): string {
 	if (period === TIMER_ALL_TIME) {
-		return "All time";
+		return ALL_TIME;
 	}
-	const match = period.match(SEASON_PERIOD);
-	return match ? `Season ${match[1]}` : period;
+	return seasonKeyLabel(period, season) ?? EARLIER_SEASON;
+}
+
+/** periodLabel inside a line: "all time", "an earlier season", a name as it is. */
+export function periodInLine(
+	period: string,
+	season: Pick<SeasonConfig, "id" | "label">
+): string {
+	const label = periodLabel(period, season);
+	if (label === ALL_TIME) {
+		return "all time";
+	}
+	return label === EARLIER_SEASON ? "an earlier season" : label;
 }
 
 export function tierById(tierId: string): TimerTier {

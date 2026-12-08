@@ -343,13 +343,14 @@ function admin() {
 /** A heartbeat answer: the server's access, and no Admin announcement
  * running (announcement-store.ts). */
 function accessAnswer(allow: string[], isPrivate: boolean) {
-	// No queued mercs on their way here (inbound.inc).
+	// No queued mercs here or on their way (inbound.inc).
 	return {
 		accepted: true,
 		allow,
 		announcements: [],
 		inbound: [],
 		private: isPrivate,
+		queued: [],
 	};
 }
 

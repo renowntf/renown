@@ -10,11 +10,14 @@ import { exists } from "./plugin-test-server";
  * The self-test's default entries: a whole Mission, six Expedition waves
  * (extraction, escort, a Halloween boss), a Gauntlet (six waves of perk
  * picks, then wipes until the Spare Parts run out), a Mission wave with
- * modifiers, and every AOT map with all its waves. A real MvM map's static
- * checks run first as a baseline (aot_selftest_control).
+ * modifiers, a Mission the queue started (solo, a party with a late third, a
+ * no-show) with every robot dropping its head, and every AOT map with all its
+ * waves. A real MvM map's static checks run first as a baseline
+ * (aot_selftest_control).
  */
 export const DEFAULT_SELFTEST = [
 	"mvm_decoy@rift",
+	"mvm_decoy@rift+queue+heads#3",
 	"mvm_decoy@expedition#6",
 	"mvm_decoy@expedition+gauntlet#6",
 	"mvm_decoy@rift+low_gravity+glass_cannon+double_xp#1",

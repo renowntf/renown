@@ -5,6 +5,7 @@
 // chart.
 
 import type {
+	SeasonConfig,
 	TimerIndex,
 	TimerSquadMember,
 	TimerTrack,
@@ -374,6 +375,8 @@ export interface RecordsShared {
 	/** The signed-in merc's Steam id, when the site knows it. */
 	mySteamId: string | null;
 	now: number;
+	/** The running season (the snapshot's season config), to name a period. */
+	season: Pick<SeasonConfig, "id" | "label">;
 	/** The current season id: the API's, or the site's own before it answers. */
 	seasonId: string;
 }

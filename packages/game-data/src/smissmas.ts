@@ -1,7 +1,7 @@
 // Smissmas: the winter dress of a season. While a season wears the "winter"
 // theme (SeasonConfig.theme, see index.ts: the December "Smissmas" season of
 // the monthly schedule, and 1 December to 7 January on TF2's calendar), the
-// site snows, the robots wear the B.M.O.C. and carry Festive weapons, and
+// site snows, the robots carry Festive weapons, and
 // these contracts join the season board.
 //
 // The money rule holds here as everywhere: a Smissmas reward is earned by
@@ -30,9 +30,9 @@ import type { SeasonalThemeId } from "./seasonal-themes";
 export const SMISSMAS_SEASON_NAME = "Smissmas";
 
 export const SMISSMAS_TAGLINE =
-	"Gray Mann has the Foundry working through Smissmas, and every robot on the line got a hat.";
+	"Gray Mann has the Foundry working through Smissmas, and every robot on the line rolls out with a Festive weapon.";
 
-/** TF2's Santa hat, the one the robots wear on the site while it snows. */
+/** TF2's name for its Santa hat: the B.M.O.C., the season's hat in game. */
 export const SMISSMAS_ROBOT_HAT = "B.M.O.C.";
 
 /**
@@ -43,7 +43,7 @@ export const SMISSMAS_ROBOT_HAT = "B.M.O.C.";
 export const SMISSMAS_YEAR = 2026;
 
 /**
- * The season's hat: the same Santa hat the robots got, as an item a merc
+ * The season's hat: TF2's own Santa hat, the B.M.O.C., as an item a merc
  * owns and wears. One catalog item (kind "hat", every class, Genuine like
  * every event reward), paid once by the "Stocking stuffers" contract or by
  * season level 10 of the Smissmas pass, whichever comes first.
@@ -205,11 +205,12 @@ const SPECS: readonly SmissmasContractSpec[] = [
 	{
 		badge: "Stocking stuffer",
 		emblem: "hat",
-		flavor: "The giants wear the biggest hats. They also fall the hardest.",
+		flavor:
+			"The giants carry the biggest presents. They also fall the hardest.",
 		goal: 25,
 		id: "smissmas-stocking-stuffers",
 		pays: {
-			detail: `The same Santa hat the robots got, dated ${SMISSMAS_YEAR}. Yours to wear on your avatar.`,
+			detail: `TF2's own Santa hat, dated ${SMISSMAS_YEAR}. Yours to wear on your avatar.`,
 			id: SANTA_HAT.id,
 			image: SANTA_HAT.image,
 			kind: "hat",

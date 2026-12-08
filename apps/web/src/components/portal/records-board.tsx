@@ -18,6 +18,7 @@ import {
 import {
 	BOARD_PAGE_SIZE,
 	parseTimerBoard,
+	periodInLine,
 	periodLabel,
 	recordsHref,
 } from "../timer-view";
@@ -32,8 +33,8 @@ import {
 import { BoardRows } from "./records-board-rows";
 import { TopRun, useBoardLooks } from "./records-board-runs";
 import {
-	type RecordsShared,
 	RecordsLoading,
+	type RecordsShared,
 	RecordsTab,
 	RecordsUnavailable,
 } from "./records-parts";
@@ -113,7 +114,7 @@ export function RecordsBoard({
 				<TopRun
 					empty="No time this season yet"
 					kind="season"
-					label={`${periodLabel(seasonId)} record${categoryWord}`}
+					label={`${periodLabel(seasonId, shared.season)} record${categoryWord}`}
 					looks={looks}
 					row={season.data?.rows[0] ?? null}
 					you={you}
@@ -122,7 +123,7 @@ export function RecordsBoard({
 					<TopRun
 						empty="No time on this board yet"
 						kind="you"
-						label={`Your best, ${periodLabel(route.period).toLowerCase()}`}
+						label={`Your best, ${periodInLine(route.period, shared.season)}`}
 						looks={looks}
 						row={yourRun}
 						you={you}
@@ -156,7 +157,7 @@ export function RecordsBoard({
 							<RecordsTab
 								href={recordsHref({ ...route, page: 1, period })}
 								key={period}
-								label={periodLabel(period)}
+								label={periodLabel(period, shared.season)}
 								on={route.period === period}
 							/>
 						))}
@@ -181,6 +182,7 @@ export function RecordsBoard({
 						loading={board.status === "loading"}
 						looks={looks}
 						route={route}
+						season={shared.season}
 						you={you}
 					/>
 				) : null}

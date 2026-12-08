@@ -6,7 +6,7 @@
 // comes from the API; an API from before timed records answers 404, and the
 // screen then says so instead of showing made-up times.
 
-import type { TimerRankingRow } from "@renown/game-data";
+import type { SeasonConfig, TimerRankingRow } from "@renown/game-data";
 import type { ReactNode } from "react";
 
 import {
@@ -46,7 +46,7 @@ export function RecordsView({
 	mySteamId,
 	now,
 	onNavigate,
-	seasonFallback,
+	season,
 }: {
 	authenticated: boolean;
 	/** The records address on screen: path and query. */
@@ -54,7 +54,8 @@ export function RecordsView({
 	mySteamId: string | null;
 	now: number;
 	onNavigate: (href: string) => void;
-	seasonFallback: string;
+	/** The running season, from the season config: names a period, and is the season until the API says. */
+	season: Pick<SeasonConfig, "id" | "label">;
 }) {
 	const url = new URL(location, "https://renown.tf");
 	const route = parseRecordsLocation(url.pathname, url.search);
@@ -64,7 +65,8 @@ export function RecordsView({
 		index,
 		mySteamId,
 		now,
-		seasonId: index.data?.seasonId || seasonFallback,
+		season,
+		seasonId: index.data?.seasonId || season.id,
 	};
 	let screen: ReactNode;
 	switch (route.kind) {

@@ -20,16 +20,18 @@ import { makeQueueRuntime } from "./queue-runtime";
 import {
 	dequeuePlayers,
 	enqueuePlayers,
-	inboundMercs,
 	joinQueue,
 	leaveQueue,
 	noteArrival,
 	noteTicket,
+	type ServerRoster,
+	serverRoster,
 } from "./queue-tickets";
 import { lookAtQueue, viewQueue } from "./queue-view";
 
 export type { QueueDetail, QueuePlayer, QueueRequest } from "./queue-model";
 export { queueTuning } from "./queue-model";
+export type { ServerRoster } from "./queue-tickets";
 
 /**
  * The matchmaking queue. A player holds one ticket. Every time a player's
@@ -103,11 +105,13 @@ export class Queue extends Context.Service<
 			steamId: string
 		): Effect.Effect<QueueStatus, ApiError | DatabaseError>;
 		/**
-		 * The mercs a game server waits for: their match on it is ready and
-		 * they have not arrived. The server holds its ready-up for them a
-		 * little (plugin renown/inbound.inc). It changes nothing.
+		 * The queue's roster for a game server: every merc whose match on it
+		 * is ready and whose slot is held (`queued`), and those of them who
+		 * have not arrived (`inbound`). The server waits for them and then
+		 * starts the wave by itself (plugin renown/inbound.inc and
+		 * renown/auto_ready.inc). It changes nothing.
 		 */
-		inbound(serverId: string): Effect.Effect<string[], DatabaseError>;
+		roster(serverId: string): Effect.Effect<ServerRoster, DatabaseError>;
 		/** Every playlist as the lobby shows it. It changes nothing. */
 		readonly lobby: Effect.Effect<LobbyState, DatabaseError>;
 		/**
@@ -200,7 +204,7 @@ export class Queue extends Context.Service<
 						counted(by),
 						serial(enqueuePlayers(runtime, players, request))
 					),
-				inbound: (serverId) => inboundMercs(runtime, serverId),
+
 				join: (player, playlistId, joinInProgress) =>
 					Effect.andThen(
 						counted(player.steamId),
@@ -240,6 +244,7 @@ export class Queue extends Context.Service<
 							noteTicket(runtime, steamId, { pings, pingsAt: new Date(now) })
 						)
 					),
+				roster: (serverId) => serverRoster(runtime, serverId),
 				status: (steamId) =>
 					Effect.map(throttledLook(steamId), (answer) => answer.status),
 			});

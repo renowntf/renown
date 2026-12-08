@@ -4,7 +4,12 @@
 // past the first is a prestige, shown in that tier's badge shell; season XP
 // past level 100 makes stars. Hidden while the API has no levels answer.
 
-import type { LevelsAnswer } from "@renown/game-data";
+import {
+	automatedSeasonId,
+	type LevelsAnswer,
+	type SeasonConfig,
+	seasonKeyLabel,
+} from "@renown/game-data";
 import Image from "next/image";
 
 import { prestigeShell, starRow } from "../levels-view";
@@ -13,8 +18,19 @@ import { formatNumber, Glyph, localBadgeAsset, Meter } from "./shared";
 
 import "../../styles/class-levels.css";
 
-export function PrestigeStrip({ answer }: { answer: LevelsAnswer }) {
+export function PrestigeStrip({
+	answer,
+	running,
+}: {
+	answer: LevelsAnswer;
+	/** The running season, from the season config, to name the stars' season. */
+	running: Pick<SeasonConfig, "id" | "label">;
+}) {
 	const { prestige, season } = answer;
+	const seasonName =
+		season.seasonNumber === null
+			? null
+			: seasonKeyLabel(automatedSeasonId(season.seasonNumber), running);
 	const shell = prestigeShell(prestige.tier);
 	const { drawn, more } = starRow(season.stars);
 	return (
@@ -46,9 +62,7 @@ export function PrestigeStrip({ answer }: { answer: LevelsAnswer }) {
 			</div>
 			<div className="ml-prestige__season">
 				<small>
-					{season.seasonNumber === null
-						? "Season stars"
-						: `Season ${season.seasonNumber} stars`}
+					{seasonName === null ? "Season stars" : `Stars in ${seasonName}`}
 					{season.title ? <em>{season.title}</em> : null}
 				</small>
 				<span
@@ -85,13 +99,25 @@ export function PrestigeStrip({ answer }: { answer: LevelsAnswer }) {
 }
 
 /** The signed-in merc's prestige and stars. */
-export function MyPrestige({ authenticated }: { authenticated: boolean }) {
+export function MyPrestige({
+	authenticated,
+	season,
+}: {
+	authenticated: boolean;
+	season: Pick<SeasonConfig, "id" | "label">;
+}) {
 	const answer = useLevels(authenticated);
-	return answer ? <PrestigeStrip answer={answer} /> : null;
+	return answer ? <PrestigeStrip answer={answer} running={season} /> : null;
 }
 
 /** Another merc's prestige and stars, on their public page. */
-export function PlayerPrestige({ steamId }: { steamId: string }) {
+export function PlayerPrestige({
+	season,
+	steamId,
+}: {
+	season: Pick<SeasonConfig, "id" | "label">;
+	steamId: string;
+}) {
 	const answer = usePlayerLevels(steamId);
-	return answer ? <PrestigeStrip answer={answer} /> : null;
+	return answer ? <PrestigeStrip answer={answer} running={season} /> : null;
 }
