@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { SeasonPassSheet as SeasonPassSheetType } from "./season-pass-sheet";
 import { PLUS_NOTE } from "./season-pass-words";
+import type { passPerks as passPerksType } from "./store-view";
 
 // The /pass sheet as a visitor sees it, rendered from the season config the
 // API serves: the pass is as long as the season's `passLevels` (S-13), and
@@ -17,11 +18,13 @@ import { PLUS_NOTE } from "./season-pass-words";
 // words are back as they were.
 
 let SeasonPassSheet: typeof SeasonPassSheetType;
+let passPerks: typeof passPerksType;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	({ SeasonPassSheet } = await import("./season-pass-sheet"));
+	({ passPerks } = await import("./store-view"));
 }, 30_000);
 
 const DATE = new Date("2026-12-07T04:00:00Z");
@@ -92,5 +95,13 @@ describe("Renown Plus follows the season's premiumColumn switch", () => {
 		expect(html).toContain("<span>Renown Plus</span>");
 		expect(html).toContain(`<b>${PLUS_NOTE}.</b>`);
 		expect(html).toMatch(PLUS_CELL_LABEL);
+	});
+
+	test("the Renown Pass offer lists the premium track only with it on", () => {
+		const track = "Premium cosmetic track";
+		expect(passPerks(DEFAULT_SEASON)).not.toContain(track);
+		expect(passPerks({ ...DEFAULT_SEASON, premiumColumn: today })).toContain(
+			track
+		);
 	});
 });

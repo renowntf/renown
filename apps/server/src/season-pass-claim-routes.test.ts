@@ -14,6 +14,7 @@ import {
 	JANUARY,
 	merc,
 	pass,
+	request,
 	rewardAt,
 	setClock,
 	setSession,
@@ -137,6 +138,18 @@ describe("The premium column switch (Renown Plus)", () => {
 		);
 		expect(answers.map((refusal) => refusal.status)).toEqual([403, 403, 403]);
 		expect(database.documents("renown_season_pass_claims")).toHaveLength(0);
+	});
+
+	test("off: the public snapshot carries no premium item of the track", async () => {
+		const response = await request("/api/renown/bootstrap");
+		expect(response.status).toBe(200);
+		const { snapshot } = (await response.json()) as {
+			snapshot: { seasonPassRewards: Record<string, unknown>[] };
+		};
+		expect(snapshot.seasonPassRewards.length).toBeGreaterThan(0);
+		expect(
+			snapshot.seasonPassRewards.filter((reward) => "premium" in reward)
+		).toEqual([]);
 	});
 
 	test("on: the answer carries the season's setting, claims stay refused", async () => {

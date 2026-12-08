@@ -35,6 +35,8 @@ One switch decides: the season config's `premiumColumn` (`SeasonConfig.premiumCo
 | `preview` | The column greyed, with "Comes with Renown Plus, not on sale yet" (the look before 8 Dec 2026) |
 | `on` | The live column; a merc with Plus claims it |
 
+The same switch keeps Plus out of every answer: while it is `hidden`, the public snapshot's reward track (`seasonPassRewards`, `shownSeasonPassRewards` in game-data) carries no premium item, and the store's Renown Pass offer does not list the premium track.
+
 ## API
 
 All for the signed-in merc. The API holds the level, the claims and the payouts; the site only asks. Routes: `apps/server/src/routes/season-pass.ts`, store: `apps/server/src/season-pass-store.ts`. The API answers the season's `premiumColumn`, answers `premium: false` (nobody can have Plus) and refuses every premium claim, whatever the switch says.
