@@ -35,11 +35,14 @@ import {
 	objectiveRoute,
 } from "./objective-rules";
 
+// Every map shows a scene from inside the map. Foundry's and Viaduct's .png
+// are overhead plans (the Foundry Route banner uses one), so these two use a
+// scene of their own.
 export const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
 	cp_badlands: "/assets/maps/cp_badlands.png",
-	cp_foundry: "/assets/maps/cp_foundry.png",
+	cp_foundry: "/assets/maps/cp_foundry-scene.jpg",
 	ctf_2fort: "/assets/maps/ctf_2fort.png",
-	koth_viaduct: "/assets/maps/koth_viaduct.png",
+	koth_viaduct: "/assets/maps/koth_viaduct-scene.jpg",
 	mvm_bigrock: "/assets/maps/mvm_bigrock.png",
 	mvm_coaltown: "/assets/maps/mvm_coaltown.png",
 	mvm_decoy: "/assets/maps/mvm_decoy.png",
