@@ -5,7 +5,10 @@
 //   cosmetic shelves   the Mann Co. Catalog for metal (the Loadout's board in
 //                      "shop" mode)
 //   Taunts             TF2's taunts, for metal (store-taunts.tsx)
-//   Spells             weapon spells, for Spell Shards earned in play
+//   Spells             weapon spells, for Spell Shards earned in play: sold
+//                      here while the web sells them, else shown with the
+//                      game's menu while the servers are open (spellShelf,
+//                      store-spells.tsx)
 //   Mann Co.           the Renown Pass and the money shelf, only while the
 //                      server lists something on sale
 // A shelf shows only while it has something for sale. Every item says its
@@ -27,26 +30,24 @@ import { useTauntSources } from "../cosmetics/catalog-store";
 import { meStateOf, purseWords } from "../cosmetics/me-words";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
+import type { PlayGate } from "../enlistment";
 import { failPurchaseFx, TickingBalance } from "../purchase/purchase-receipt";
 import { playSound } from "../sound";
 import { LockerView } from "./locker-view";
 import { MetalBars } from "./locker-view-metal";
 import type { LockerYou } from "./locker-view-state";
-import {
-	AuthStrip,
-	Coin,
-	formatNumber,
-	Rule,
-	shopArt,
-	spellArt,
-} from "./shared";
+import { AuthStrip, Coin, Rule, shopArt } from "./shared";
 import { ShelfLayout, ShelfTabs } from "./shelf-tabs";
 import { isKindShelf, shelfOfHash } from "./shelves";
 import { PORTAL_GO_EVENT, type StoreShelf } from "./store-nav";
-import { cosmeticStock, storeTabs, tauntStock } from "./store-shelves";
+import {
+	cosmeticStock,
+	spellShelf,
+	storeTabs,
+	tauntStock,
+} from "./store-shelves";
+import { SpellShelf } from "./store-spells";
 import { StoreTaunts } from "./store-taunts";
-
-const WEAPON_SLOTS: readonly WeaponSlot[] = ["primary", "secondary", "melee"];
 
 function OfferArt({ item }: { item: ShopItem }) {
 	const art = shopArt(item);
@@ -59,6 +60,7 @@ function OfferArt({ item }: { item: ShopItem }) {
 
 export function StoreView({
 	authenticated,
+	gate,
 	onBuySpell,
 	ownedSpellItems,
 	snapshot,
@@ -66,6 +68,9 @@ export function StoreView({
 	you,
 }: {
 	authenticated: boolean;
+	/** The play gate (R-09): with web buying off, Spells stand only while
+	 *  it says open, as the game sells them then. */
+	gate: PlayGate;
 	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
 	ownedSpellItems: ReadonlySet<string>;
 	snapshot: PortalSnapshot;
@@ -86,6 +91,20 @@ export function StoreView({
 	// something for sale (store-shelves.ts).
 	const catalogAnswer = useCosmeticCatalog();
 	const tauntSources = useTauntSources();
+	const spells = useMemo(
+		() =>
+			spellShelf({
+				entries: snapshot.spellShop.length,
+				gate: { open: gate.open, status: gate.status },
+				webBuying: snapshot.webSpellPurchases,
+			}),
+		[
+			gate.open,
+			gate.status,
+			snapshot.spellShop.length,
+			snapshot.webSpellPurchases,
+		]
+	);
 	const tabs = useMemo(
 		() =>
 			storeTabs({
@@ -94,18 +113,10 @@ export function StoreView({
 						? cosmeticStock(catalogAnswer.data)
 						: null,
 				money: pass !== undefined || offers.length > 0,
-				// With web buying off, the game server keeps the spell ledger.
-				spells: snapshot.webSpellPurchases ? snapshot.spellShop.length : 0,
+				spells,
 				taunts: tauntStock(tauntSources),
 			}),
-		[
-			catalogAnswer,
-			offers.length,
-			pass,
-			snapshot.spellShop.length,
-			snapshot.webSpellPurchases,
-			tauntSources,
-		]
+		[catalogAnswer, offers.length, pass, spells, tauntSources]
 	);
 
 	// The open shelf lives in the address's hash, so a link from the
@@ -232,8 +243,9 @@ export function StoreView({
 								/>
 							) : null}
 
-							{open === "spells" ? (
+							{open === "spells" && spells ? (
 								<SpellShelf
+									mode={spells.mode}
 									onBuySpell={onBuySpell}
 									ownedSpellItems={ownedSpellItems}
 									snapshot={snapshot}
@@ -312,100 +324,5 @@ export function StoreView({
 				)}
 			</div>
 		</div>
-	);
-}
-
-/** The spells, each with its price in Spell Shards. A spell is cast on one
- * weapon when it is bought, so Buy asks which (a melee-only spell goes on
- * the melee weapon). */
-function SpellShelf({
-	onBuySpell,
-	ownedSpellItems,
-	snapshot,
-	spellShards,
-}: {
-	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
-	ownedSpellItems: ReadonlySet<string>;
-	snapshot: PortalSnapshot;
-	spellShards: number;
-}) {
-	const [choosing, setChoosing] = useState<string | null>(null);
-	return (
-		<>
-			<p className="st-blurb">
-				Halloween spells for your weapons, paid with Spell Shards that drop in
-				play. A spell stays on the weapon you buy it for.
-			</p>
-			<div className="st-grid">
-				{snapshot.spellShop.map((item) => {
-					const owned = ownedSpellItems.has(item.id);
-					const short = spellShards < item.costSpellShards;
-					return (
-						<article className="rn-paper rn-offer" key={item.id}>
-							<span className="rn-offer__art">
-								<Image
-									alt=""
-									height={120}
-									src={spellArt(item.spellId)}
-									unoptimized
-									width={120}
-								/>
-							</span>
-							<span className="rn-offer__name">
-								{item.label}
-								<small>
-									{item.targetSlot === "any"
-										? "Any weapon"
-										: `${item.targetSlot} only`}
-								</small>
-							</span>
-
-							<span className="rn-offer__stub">
-								<span>
-									<b>{formatNumber(item.costSpellShards)}</b> shards
-								</span>
-								{owned ? (
-									<span>Owned</span>
-								) : choosing === item.id && item.targetSlot !== "melee" ? (
-									<span className="st-spell-slots">
-										{WEAPON_SLOTS.map((slot) => (
-											<button
-												className="rn-btn rn-btn--go rn-btn--sm"
-												key={slot}
-												onClick={() => {
-													setChoosing(null);
-													onBuySpell(item, slot);
-												}}
-												type="button"
-											>
-												{slot}
-											</button>
-										))}
-									</span>
-								) : (
-									<button
-										className="rn-btn rn-btn--go rn-btn--sm"
-										disabled={short}
-										onClick={() =>
-											item.targetSlot === "melee"
-												? onBuySpell(item, "melee")
-												: setChoosing(item.id)
-										}
-										title={
-											short
-												? `You need ${formatNumber(item.costSpellShards - spellShards)} more shards`
-												: undefined
-										}
-										type="button"
-									>
-										Buy
-									</button>
-								)}
-							</span>
-						</article>
-					);
-				})}
-			</div>
-		</>
 	);
 }

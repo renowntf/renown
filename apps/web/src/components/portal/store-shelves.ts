@@ -5,11 +5,14 @@
 //                      Catalog answers, every kind that is ever sold stands
 //   Taunts             while the Catalog sells a taunt for metal (R-03: no
 //                      empty taunt shelf pointing at nothing)
-//   Spells             while the web sells spells (off in production)
+//   Spells             spellShelf below: with Buy while the web sells
+//                      spells; with prices and the game's menu while the
+//                      web does not and the play gate says open; else none
 //   Mann Co.           while the server lists something for money
 // No markup here, so the rule is tested on its own (store-shelves.test.ts).
 
 import type { CosmeticItem } from "../cosmetics/types";
+import type { PlayGate } from "../enlistment";
 import type { TauntSource } from "../lobby/taunt-offers";
 import { tauntOffers } from "../lobby/taunt-offers";
 import { forSale } from "./locker-view-state";
@@ -23,10 +26,57 @@ export interface StoreStock {
 	cosmetics: ReadonlyMap<string, number> | null;
 	/** Whether the server lists the pass or anything else for money. */
 	money: boolean;
-	/** Spells the web sells; 0 while web spell buying is off. */
-	spells: number;
+	/** The Spells shelf, or null while it is hidden (spellShelf). */
+	spells: SpellShelf | null;
 	/** Taunts the Catalog sells for metal. */
 	taunts: number;
+}
+
+/**
+ * How the Spells shelf stands. "buy": the page sells the spells (Buy, then
+ * the weapon). "in-game": the page shows the spells and their prices and says
+ * where the game sells them (SPELL_SHOP_IN_GAME_LINE), with no button.
+ */
+export type SpellShelfMode = "buy" | "in-game";
+
+/** A Spells shelf that stands: how it sells and how many spells it shows. */
+export interface SpellShelf {
+	count: number;
+	mode: SpellShelfMode;
+}
+
+/**
+ * The CEO's rule for the Spells shelf (8 Dec 2026). It never shows a price
+ * list with no way to buy:
+ *   web buying on, spells listed        "buy"
+ *   web buying off, spells listed and
+ *   the play gate answered open         "in-game" (the servers sell them)
+ *   anything else, including the gate
+ *   still asking or failing             hidden (null)
+ * The gate is the one status source (R-09), so nothing flashes while it is
+ * asked: the shelf comes only with its answer.
+ */
+export function spellShelf({
+	entries,
+	gate,
+	webBuying,
+}: {
+	/** How many spells the server's spell shop lists. */
+	entries: number;
+	gate: PlayGate;
+	/** The server sells spells on the web (RENOWN_WEB_SPELL_PURCHASES=on). */
+	webBuying: boolean;
+}): SpellShelf | null {
+	if (entries <= 0) {
+		return null;
+	}
+	if (webBuying) {
+		return { count: entries, mode: "buy" };
+	}
+	if (gate.status === "ready" && gate.open) {
+		return { count: entries, mode: "in-game" };
+	}
+	return null;
 }
 
 /** How many of each cosmetic kind the Catalog sells for metal. */
@@ -65,8 +115,8 @@ export function storeTabs(stock: StoreStock): ShelfTab<StoreShelf>[] {
 			if (stock.taunts > 0) {
 				tabs.push({ ...shelf, count: stock.taunts });
 			}
-		} else if (stock.spells > 0) {
-			tabs.push({ ...shelf, count: stock.spells });
+		} else if (stock.spells) {
+			tabs.push({ ...shelf, count: stock.spells.count });
 		}
 	}
 	if (stock.money) {

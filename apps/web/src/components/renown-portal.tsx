@@ -427,6 +427,7 @@ export default function RenownPortal({
 							steamId={steamId}
 							store={{
 								authenticated: isAuthenticated,
+								gate,
 								onBuySpell: spellShop.buySpell,
 								ownedSpellItems: data.ownedSpellItems,
 								snapshot,

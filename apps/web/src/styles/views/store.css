@@ -178,6 +178,13 @@
 	display: none;
 }
 
+/* With web buying off, the one line that says where the game sells spells. */
+.st-spell-where {
+	font-family: var(--rn-label);
+	color: var(--rn-gold);
+	overflow-wrap: anywhere;
+}
+
 /* A spell's Buy turns into its three weapons. */
 .st-spell-slots {
 	display: flex;

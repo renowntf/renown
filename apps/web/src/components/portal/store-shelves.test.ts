@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import type { CosmeticItem } from "../cosmetics/types";
+import type { PlayGate } from "../enlistment";
 import type { TauntSource } from "../lobby/taunt-offers";
 import {
 	cosmeticStock,
+	type SpellShelf,
 	type StoreStock,
+	spellShelf,
 	storeTabs,
 	tauntStock,
 } from "./store-shelves";
@@ -18,9 +21,11 @@ const item = (
 const NOTHING: StoreStock = {
 	cosmetics: new Map(),
 	money: false,
-	spells: 0,
+	spells: null,
 	taunts: 0,
 };
+
+const SOLD: SpellShelf = { count: 9, mode: "buy" };
 
 const ids = (stock: StoreStock) => storeTabs(stock).map((tab) => tab.id);
 
@@ -63,8 +68,13 @@ describe("the Store shows a shelf only while it has stock", () => {
 		expect(ids({ ...NOTHING, taunts: 1 })).toEqual(["taunts"]);
 	});
 
-	test("Spells only while the web sells them, Mann Co. only with money stock", () => {
-		expect(ids({ ...NOTHING, spells: 3 })).toEqual(["spells"]);
+	test("Spells while spellShelf stands, Mann Co. only with money stock", () => {
+		const tabs = storeTabs({ ...NOTHING, spells: SOLD });
+		expect(tabs.map((tab) => tab.id)).toEqual(["spells"]);
+		expect(tabs[0]?.count).toBe(9);
+		expect(ids({ ...NOTHING, spells: { count: 9, mode: "in-game" } })).toEqual([
+			"spells",
+		]);
 		expect(ids({ ...NOTHING, money: true })).toEqual(["mann-co"]);
 		expect(ids(NOTHING)).toEqual([]);
 	});
@@ -75,7 +85,79 @@ describe("the Store shows a shelf only while it has stock", () => {
 			item("hat-a", "hat", { kind: "metal", scrap: 9 }),
 		]);
 		expect(
-			ids({ cosmetics: stock, money: true, spells: 2, taunts: 1 })
+			ids({ cosmetics: stock, money: true, spells: SOLD, taunts: 1 })
 		).toEqual(["hat", "taunts", "spells", "frame", "mann-co"]);
+	});
+});
+
+describe("the Spells shelf: Buy on the web, the game's menu, or nothing", () => {
+	const OPEN: PlayGate = { open: true, status: "ready" };
+	const SHUT: PlayGate = { open: false, status: "ready" };
+	const ASKING: PlayGate = { open: false, status: "loading" };
+	const FAILED: PlayGate = { open: false, status: "error" };
+
+	test("(a) web buying on: the shelf sells, whatever the gate says", () => {
+		for (const gate of [OPEN, SHUT, ASKING, FAILED]) {
+			expect(spellShelf({ entries: 9, gate, webBuying: true })).toEqual({
+				count: 9,
+				mode: "buy",
+			});
+		}
+	});
+
+	test("(a) web buying on with no spells listed: no shelf", () => {
+		expect(spellShelf({ entries: 0, gate: OPEN, webBuying: true })).toBeNull();
+	});
+
+	test("(b) web buying off, servers open: prices and the game's menu", () => {
+		expect(spellShelf({ entries: 9, gate: OPEN, webBuying: false })).toEqual({
+			count: 9,
+			mode: "in-game",
+		});
+	});
+
+	test("(b) web buying off, servers open, no spells listed: no shelf", () => {
+		expect(spellShelf({ entries: 0, gate: OPEN, webBuying: false })).toBeNull();
+	});
+
+	test("(c) web buying off, servers closed: no shelf", () => {
+		expect(spellShelf({ entries: 9, gate: SHUT, webBuying: false })).toBeNull();
+	});
+
+	test("(c) web buying off while the gate is still asked: no shelf yet", () => {
+		expect(
+			spellShelf({ entries: 9, gate: ASKING, webBuying: false })
+		).toBeNull();
+		// Not even a stale `open` from a hook that has not answered.
+		expect(
+			spellShelf({
+				entries: 9,
+				gate: { open: true, status: "loading" },
+				webBuying: false,
+			})
+		).toBeNull();
+	});
+
+	test("(c) web buying off and the gate failed: no shelf", () => {
+		expect(
+			spellShelf({ entries: 9, gate: FAILED, webBuying: false })
+		).toBeNull();
+		expect(
+			spellShelf({
+				entries: 9,
+				gate: { open: true, status: "error" },
+				webBuying: false,
+			})
+		).toBeNull();
+	});
+
+	test("the Store's tabs follow the shelf", () => {
+		const tabsFor = (gate: PlayGate, webBuying: boolean) =>
+			ids({ ...NOTHING, spells: spellShelf({ entries: 9, gate, webBuying }) });
+		expect(tabsFor(SHUT, true)).toEqual(["spells"]);
+		expect(tabsFor(OPEN, false)).toEqual(["spells"]);
+		expect(tabsFor(SHUT, false)).toEqual([]);
+		expect(tabsFor(ASKING, false)).toEqual([]);
+		expect(tabsFor(FAILED, false)).toEqual([]);
 	});
 });
