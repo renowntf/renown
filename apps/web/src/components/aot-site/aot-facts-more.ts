@@ -10,6 +10,8 @@ import {
 	wavePlans,
 } from "@renown/game-data";
 
+import { sentenceCase } from "@/lib/sentence-case";
+
 /** The tour stop ids against TF2's map names. */
 export const STOP_MAPS: Record<string, string> = {
 	"2fort": "ctf_2fort",
@@ -23,15 +25,10 @@ export interface StopMission {
 	difficulty: string;
 	robots: number;
 	route: AotRouteDefinition;
-	/** Robots per wave that must die, not counting Tanks and bosses. */
+	/** Every wave of the mission: the robots that must die in it, Tanks and
+	 * bosses included (Bone Shaker's last wave is one boss). */
 	waves: { robots: number; health: number }[];
 }
-
-const DIFFICULTY: Record<string, string> = {
-	adv: "Advanced",
-	exp: "Expert",
-	int: "Intermediate",
-};
 
 /** The AOT mission a stop runs, with its waves read from the mission file. */
 export function stopMission(stopId: string): StopMission | null {
@@ -40,12 +37,12 @@ export function stopMission(stopId: string): StopMission | null {
 		return null;
 	}
 	const plans = wavePlans(route.popfile) ?? [];
-	const waves = plans
-		.filter((plan) => plan.robots > 0)
-		.map((plan) => ({ health: plan.health, robots: plan.robots }));
-	const tier = route.popfile.split("_")[2] ?? "";
+	const waves = plans.map((plan) => ({
+		health: plan.health + plan.fixedHealth,
+		robots: plan.robots + plan.fixedRobots,
+	}));
 	return {
-		difficulty: DIFFICULTY[tier] ?? "Mission",
+		difficulty: sentenceCase(route.difficulty),
 		robots: waves.reduce((sum, wave) => sum + wave.robots, 0),
 		route,
 		waves,
@@ -57,7 +54,7 @@ export function expeditionStops(): { live: string[]; soon: string[] } {
 	const name = (mapId: string) =>
 		Object.entries(STOP_MAPS).find(([, map]) => map === mapId)?.[0] ?? mapId;
 	const label = (id: string) =>
-		id === "2fort" ? "2Fort" : id[0].toUpperCase() + id.slice(1);
+		id === "2fort" ? "2Fort" : id.charAt(0).toUpperCase() + id.slice(1);
 	return {
 		live: EXPEDITION_AOT_MAPS.filter((m) => m.suite === "pass").map((m) =>
 			label(name(m.mapId))

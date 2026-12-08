@@ -3,13 +3,18 @@
 // The merc on the loadout card, in 3D: the class's own TF2 model playing its
 // idle. Given a TF2 loadout, the merc wears it instead (hats, miscs and the
 // held weapon, dressed by titan.tf's stage, lib/tf-stage) and stands in TF2's
-// own stand pose for that weapon, breathing. Drag to turn it, click to spin
-// it once.
+// own stand pose for that weapon, breathing. A robot comes with its own
+// model and its popfile loadout, and is built the same way in BLU
+// (lib/tf-stage-renown/robot). Drag to turn it, click to spin it once.
 // three.js loads only here, after the card is on screen. Until the model is
 // ready, or when the device has no WebGL, the painted class art shows.
 // The scene itself is merc-stage-scene.ts.
 
-import type { TfClassId, TfClassLoadout } from "@renown/game-data";
+import type {
+	MvmRobotPreview,
+	TfClassId,
+	TfClassLoadout,
+} from "@renown/game-data";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -31,7 +36,7 @@ export function MercStage({
 	silhouette = false,
 	loadout,
 	hold,
-	wear,
+	robot,
 	onWear,
 }: {
 	classId: string;
@@ -49,23 +54,21 @@ export function MercStage({
 	 * melee...); the stage picks the primary, or the first weapon held
 	 * rather than worn, when not set. */
 	hold?: string;
-	/** TF2 item models a robot wears over its own, such as the season's
-	 * B.M.O.C. (robot-wear.ts). */
-	wear?: readonly string[];
-	/** Told whether the model ended up wearing every item in `wear`: false
-	 * when one failed to load, or when the model itself never showed and the
-	 * painted art stands in. */
-	onWear?: (worn: boolean) => void;
+	/** A robot's popfile loadout (robotPreview), built on modelUrl's robot:
+	 * the weapon in its hands, what it wears, BLU, in its stand pose. */
+	robot?: MvmRobotPreview | null;
+	/** Told which item models went on once the robot is dressed; none when
+	 * the 3D stage fails and the painted art stands in. */
+	onWear?: (worn: ReadonlySet<string>) => void;
 }) {
 	const url = modelUrl ?? mercModelUrl(classId);
-	// The stage restarts when the worn items change, not on every new array
-	// with the same items in it.
-	const wearKey = wear?.join("|") ?? "";
-	const worn = useMemo(
-		() => (wearKey ? wearKey.split("|") : undefined),
-		[wearKey]
+	const robotKey = robot ? JSON.stringify(robot) : "";
+	const robotLook = useMemo(
+		() => (robotKey ? (JSON.parse(robotKey) as MvmRobotPreview) : undefined),
+		[robotKey]
 	);
-	// The newest listener, without restarting the stage when it changes.
+	// The latest listener, read when the robot is dressed, so a new function
+	// each render does not rebuild the stage.
 	const onWearRef = useRef(onWear);
 	useEffect(() => {
 		onWearRef.current = onWear;
@@ -94,12 +97,10 @@ export function MercStage({
 		if (!canvas) {
 			return;
 		}
-		// The painted art stands in: nothing is worn.
+		// The painted art stands in: nothing went on.
 		const fail = () => {
 			setState("failed");
-			if (worn) {
-				onWearRef.current?.(false);
-			}
+			onWearRef.current?.(new Set());
 		};
 		if (!hasWebGL()) {
 			fail();
@@ -113,12 +114,12 @@ export function MercStage({
 			modelUrl: url,
 			onFail: () => !cancelled && fail(),
 			onReady: () => !cancelled && setState("ready"),
-			onWear: (all) => !cancelled && onWearRef.current?.(all),
+			onWear: (worn) => !cancelled && onWearRef.current?.(worn),
 			reducedMotion: prefersReducedMotion(),
+			robot: robotLook,
 			// Only robots and the Tank come in with their own model.
 			robotLight: Boolean(modelUrl),
 			silhouette,
-			wear: worn,
 		})
 			.then((stage) => {
 				if (cancelled) {
@@ -133,7 +134,7 @@ export function MercStage({
 			stageRef.current?.dispose();
 			stageRef.current = null;
 		};
-	}, [url, silhouette, dressing, worn]);
+	}, [url, silhouette, dressing, robotLook]);
 
 	return (
 		<span className={`${className} is-${state}`}>
@@ -150,7 +151,7 @@ export function MercStage({
 				aria-label={`${label} model. Drag to turn, ${press} to spin.`}
 				className={`${className}__canvas`}
 				data-sound="none"
-				key={`canvas-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${wearKey}`}
+				key={`canvas-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${robotKey}`}
 				onClick={() => stageRef.current?.spin()}
 				ref={canvasRef}
 				role="img"

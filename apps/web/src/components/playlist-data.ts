@@ -7,6 +7,7 @@
 import type {
 	ActivityServer,
 	ContractDefinition,
+	MetalPayingContract,
 	ModifierDefinition,
 	ModifierId,
 	PlaylistDefinition,
@@ -16,8 +17,10 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import {
-	findMapById,
+	contractMetalScrap,
+	cosmeticItem,
 	findWorkshopMap,
+	formatMetalScrap,
 	getPlaylistState,
 	getPlaylistStates,
 	isModifierId,
@@ -365,33 +368,28 @@ export function progressLine(contract: ContractDefinition): string {
 	return contract.cadence === "season" && goal ? `${count} ${goal[1]}` : count;
 }
 
-export function cosmeticLabel(value: string): string {
-	const match = value.match(/^mvm_([a-z0-9_]+?)-(.*)$/i);
-	if (!match) {
-		return value.replaceAll("-", " ");
+/**
+ * What a contract pays, as its pay line says it: "+300 XP · 1 Refined ·
+ * Santa Hat · Tank buster". Its XP, the metal the API credits for it
+ * (contractMetalScrap), a catalog item and the medal of a season contract.
+ */
+export function rewardLine(
+	contract: MetalPayingContract & {
+		reward: { badge: string; bonusXp: number; cosmetic: string };
 	}
-	const map = findMapById(`mvm_${match[1]}`);
-	const name = (match[2] ?? "")
-		.replaceAll("-", " ")
-		.replace(/\b\w/g, (letter) => letter.toUpperCase());
-	return `${name}${map ? ` · ${map.label}` : ""}`;
-}
-
-export function rewardLine(reward: {
-	badge: string;
-	bonusXp: number;
-	cosmetic: string;
-	title: string;
-}): string {
+): string {
+	const { reward } = contract;
+	const metal = contractMetalScrap(contract);
+	const item = cosmeticItem(reward.cosmetic);
 	return (
 		[
 			reward.bonusXp > 0 ? `+${reward.bonusXp.toLocaleString("en-US")} XP` : "",
-			reward.cosmetic ? cosmeticLabel(reward.cosmetic) : "",
+			metal > 0 ? formatMetalScrap(metal) : "",
+			item ? item.name : "",
 			reward.badge,
-			reward.title,
 		]
 			.filter(Boolean)
-			.join(" · ") || "Profile cosmetic"
+			.join(" · ") || "No pay of its own"
 	);
 }
 

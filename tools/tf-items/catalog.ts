@@ -89,7 +89,7 @@ function modelKey(path: string | undefined): string | undefined {
 }
 
 /** The model a class wears for this item, or for one of its styles. */
-function modelFor(
+export function modelFor(
 	node: Node,
 	modelName: string,
 	classId: string

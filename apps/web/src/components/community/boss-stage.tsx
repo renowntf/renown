@@ -6,23 +6,25 @@ import type {
 	CommunityGoalEvent,
 } from "@renown/game-data";
 import { robotById } from "@renown/game-data";
+import { useCallback } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 import { MercStage } from "../portal/merc-stage";
-import { robotIcon, robotModel } from "../portal/robot-dossier";
+import { robotIcon } from "../portal/robot-dossier";
+import { robotStage } from "../portal/robot-stage";
 
-import type { BossHat } from "./boss-hat";
+import { type BossHat, hatWorn, previewWithHat } from "./boss-hat";
 import { fmt, isHeal, times } from "./community-words";
 import type { CommunityGoalEntry } from "./use-community-goals";
 
 const FALLBACK_ICON = "/assets/renown/robots/heavy_giant.png";
 
-/** The boss's icon and model; a robot that is not in the list shows a giant
- * Heavy's icon. */
+/** The boss's icon and its robot as the stage draws it (robot-stage.ts); a
+ * robot that is not in the list shows a giant Heavy's icon. */
 export function bossArt(definition: CommunityGoalDefinition) {
 	const robot = robotById(definition.boss.robotId);
 	return robot
-		? { icon: robotIcon(robot), model: robotModel(robot), robot }
-		: { icon: FALLBACK_ICON, model: null, robot: null };
+		? { icon: robotIcon(robot), robot, stage: robotStage(robot) }
+		: { icon: FALLBACK_ICON, robot: null, stage: null };
 }
 
 const POP_KINDS = new Set([
@@ -72,6 +74,15 @@ export function Stage({
 }) {
 	const { definition, state } = entry;
 	const art = bossArt(definition);
+	const loadout = art.robot?.loadout;
+	const onWear = useCallback(
+		(worn: ReadonlySet<string>) => onHat(hat ? hatWorn(hat, worn) : false),
+		[hat, onHat]
+	);
+	const preview =
+		art.stage?.preview && loadout
+			? previewWithHat(art.stage.preview, loadout, hat)
+			: null;
 	const weak = definition.classWeakPoint;
 	return (
 		<div className={`cg-stage is-${state.status}`}>
@@ -79,15 +90,15 @@ export function Stage({
 				<span aria-hidden="true" className="cg-stage__garland" />
 			) : null}
 			<span aria-hidden="true" className="cg-stage__spot" />
-			{art.model ? (
+			{art.stage ? (
 				<MercStage
 					classId={definition.boss.robotId}
 					className="cg-model"
 					fallbackSrc={art.icon}
 					label={definition.boss.name}
-					modelUrl={art.model}
-					onWear={onHat}
-					wear={hat?.models}
+					modelUrl={art.stage.modelUrl}
+					onWear={onWear}
+					robot={preview}
 				/>
 			) : (
 				<span className="cg-model is-failed">

@@ -14,6 +14,7 @@ import type { RobotLogMap } from "../use-robot-log";
 import { missionClears } from "./collector-book-helpers";
 import type { BookChapter, BookItem, BookSet } from "./collector-book-types";
 import { ROBOT_KIND_LABELS, robotIcon } from "./robot-dossier";
+import { ROBOT_SETS, robotFileNumber } from "./robot-file-numbers";
 import { formatNumber } from "./shared";
 
 const ROBOT_TONES: Record<MvmRobotKind, string> = {
@@ -23,21 +24,6 @@ const ROBOT_TONES: Record<MvmRobotKind, string> = {
 	support: "var(--q-normal)",
 	tank: "var(--q-normal)",
 };
-
-const ROBOT_SETS: readonly {
-	id: string;
-	kinds: readonly MvmRobotKind[];
-	title: string;
-}[] = [
-	{ id: "robots-bosses", kinds: ["boss"], title: "Bosses" },
-	{ id: "robots-giants", kinds: ["giant"], title: "Giants" },
-	{ id: "robots-ranks", kinds: ["robot"], title: "The ranks" },
-	{
-		id: "robots-support",
-		kinds: ["support", "tank"],
-		title: "Support and Tank",
-	},
-];
 
 const BOSS_TONE = "var(--q-haunted)";
 
@@ -56,13 +42,11 @@ export function robotsChapter(
 	);
 	const missionName = (id: string) =>
 		MVM_MISSIONS.find((mission) => mission.id === id)?.name ?? id;
-	// The Halloween bosses open the chapter, so the robots count on after them.
-	let number = HALLOWEEN_BOSSES.length;
 	const sets: BookSet[] = ROBOT_SETS.map((set) => ({
 		id: set.id,
 		items: MVM_ROBOTS.filter((robot) => set.kinds.includes(robot.kind)).map(
 			(robot): BookItem => {
-				number += 1;
+				const number = robotFileNumber(robot.id) ?? 0;
 				const seenIn = robot.missions.filter((m) =>
 					cleared.has(m.missionId)
 				).length;
@@ -77,6 +61,7 @@ export function robotsChapter(
 						? `${robot.className} with ${formatNumber(robot.health)} health`
 						: "The bomb tank";
 				return {
+					count: line?.destroyed,
 					detail: `${health}. Walks in on ${robot.missions.length} ${robot.missions.length === 1 ? "mission" : "missions"}.`,
 					how: first
 						? `Clear ${missionName(first.missionId)}${others > 0 ? ` or ${others} other ${others === 1 ? "mission" : "missions"}` : ""}.`
@@ -87,12 +72,11 @@ export function robotsChapter(
 					label: robot.name,
 					number,
 					owned: seen,
+					points: COLLECTOR_POINTS.robot[robot.kind],
 					progress: { goal: 1, value: seen ? 1 : 0 },
-					count: line?.destroyed,
 					progressText: line
 						? `Destroyed ${formatNumber(line.destroyed)} · seen ${formatNumber(line.seen)}`
 						: `Logged in ${seenIn} of ${robot.missions.length} missions`,
-					points: COLLECTOR_POINTS.robot[robot.kind],
 					robot: { log: line, number, robot, seen, seenIn },
 					sound: "item-weapon",
 					tone: ROBOT_TONES[robot.kind],

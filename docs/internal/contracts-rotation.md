@@ -47,7 +47,7 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
       {
         "id": "daily-2026-11-29-tanks",
         "title": "Tank buster",
-        "description": "Help destroy 2 tanks on Bigrock.",
+        "description": "Help destroy 2 tanks on BigRock.",
         "statKey": "tanksDestroyed",
         "goal": 2,
         "progress": 1,

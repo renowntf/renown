@@ -24,37 +24,143 @@ import { SMISSMAS_SEASON_ID } from "./dev-mock-cosmetics-wearables";
 
 // Frames --------------------------------------------------------------------
 
-const FRAMES: [FrameId, string, string, CosmeticQuality, ReturnType<typeof metal> | ReturnType<typeof earned> | typeof free][] = [
-	["casual-shell", "Casual Badge Shell", "Your season grade's badge. Changes as you level.", "unique", free],
-	["hazard", "Hazard Stripe", "Yellow and black, as on the robot factory floor.", "unique", metal(2 * REFINED)],
-	["stamp", "Mann Co. Stamp", "A perforated postage-stamp edge.", "unique", metal(2 * REFINED)],
-	["blueprint", "Blueprint", "BLU engineering paper.", "unique", metal(2 * REFINED)],
-	["red-dossier", "RED Dossier", "A red folder tab.", "unique", metal(2 * REFINED)],
-	["australium", "Australium", "Solid gold. Never sold.", "strange", earned("Season finisher medal")],
-	["merasmus", "Merasmus' Ring", "A green arcane circle.", "haunted", earned("Scream Fortress")],
+const FRAMES: [
+	FrameId,
+	string,
+	string,
+	CosmeticQuality,
+	ReturnType<typeof metal> | ReturnType<typeof earned> | typeof free,
+][] = [
+	[
+		"casual-shell",
+		"Casual Badge Shell",
+		"Your season grade's badge. Changes as you level.",
+		"unique",
+		free,
+	],
+	[
+		"hazard",
+		"Hazard Stripe",
+		"Yellow and black, as on the robot factory floor.",
+		"unique",
+		metal(2 * REFINED),
+	],
+	[
+		"stamp",
+		"Mann Co. Stamp",
+		"A perforated postage-stamp edge.",
+		"unique",
+		metal(2 * REFINED),
+	],
+	[
+		"blueprint",
+		"Blueprint",
+		"BLU engineering paper.",
+		"unique",
+		metal(2 * REFINED),
+	],
+	[
+		"red-dossier",
+		"RED Dossier",
+		"A red folder tab.",
+		"unique",
+		metal(2 * REFINED),
+	],
+	[
+		"australium",
+		"Australium",
+		"Solid gold. Never sold.",
+		"strange",
+		earned("Season finisher medal"),
+	],
+	[
+		"merasmus",
+		"Merasmus' Ring",
+		"A green arcane circle.",
+		"haunted",
+		earned("Scream Fortress"),
+	],
 ];
 
-export const frames: CosmeticItem[] = FRAMES.map(([effect, name, blurb, quality, source]) => ({
-	blurb,
-	effect,
-	id: `frame-${effect}`,
-	kind: "frame",
-	name,
-	quality,
-	source,
-}));
+export const frames: CosmeticItem[] = FRAMES.map(
+	([effect, name, blurb, quality, source]) => ({
+		blurb,
+		effect,
+		id: `frame-${effect}`,
+		kind: "frame",
+		name,
+		quality,
+		source,
+	})
+);
 
 // Avatar backgrounds ---------------------------------------------------------
 
-const BACKDROPS: [BackdropId, string, string, CosmeticQuality, ReturnType<typeof metal> | ReturnType<typeof earned> | typeof free, string?][] = [
-	["gravel", "Gravel Pit", "Plain grey gravel. Every merc starts with it.", "unique", free],
-	["red-rays", "RED Rays", "A red burst behind your picture. It turns slowly on your card.", "unique", metal(REFINED)],
-	["blu-rays", "BLU Rays", "The same burst in Builders League blue.", "unique", metal(REFINED)],
-	["blueprint", "Blueprint", "A sheet of BLU engineering paper.", "unique", metal(2 * REFINED)],
-	["crate", "Supply Crate", "The side of a Mann Co. supply crate.", "unique", metal(2 * REFINED)],
-	["wrapping-paper", "Wrapping Paper", "Smissmas paper, torn off a present.", "genuine", earned("Smissmas event"), SMISSMAS_SEASON_ID],
-	["ectoplasm", "Ectoplasm", "It glows. It drifts. Do not touch it.", "haunted", earned("Scream Fortress")],
-	["australium", "Australium", "A solid gold plate. Never sold.", "strange", earned("Tour of Duty coin, Australium tier")],
+const BACKDROPS: [
+	BackdropId,
+	string,
+	string,
+	CosmeticQuality,
+	ReturnType<typeof metal> | ReturnType<typeof earned> | typeof free,
+	string?,
+][] = [
+	[
+		"gravel",
+		"Gravel Pit",
+		"Plain grey gravel. Every merc starts with it.",
+		"unique",
+		free,
+	],
+	[
+		"red-rays",
+		"RED Rays",
+		"A red burst behind your picture. It turns slowly on your card.",
+		"unique",
+		metal(REFINED),
+	],
+	[
+		"blu-rays",
+		"BLU Rays",
+		"The same burst in Builders League blue.",
+		"unique",
+		metal(REFINED),
+	],
+	[
+		"blueprint",
+		"Blueprint",
+		"A sheet of BLU engineering paper.",
+		"unique",
+		metal(2 * REFINED),
+	],
+	[
+		"crate",
+		"Supply Crate",
+		"The side of a Mann Co. supply crate.",
+		"unique",
+		metal(2 * REFINED),
+	],
+	[
+		"wrapping-paper",
+		"Wrapping Paper",
+		"Smissmas paper, torn off a present.",
+		"genuine",
+		earned("Smissmas event"),
+		SMISSMAS_SEASON_ID,
+	],
+	[
+		"ectoplasm",
+		"Ectoplasm",
+		"It glows. It drifts. Do not touch it.",
+		"haunted",
+		earned("Scream Fortress"),
+	],
+	[
+		"australium",
+		"Australium",
+		"A solid gold plate. Never sold.",
+		"strange",
+		earned("Tour of Duty coin, Australium tier"),
+	],
 ];
 
 export const backdrops: CosmeticItem[] = BACKDROPS.map(
@@ -76,7 +182,11 @@ export const backdrops: CosmeticItem[] = BACKDROPS.map(
  * the nearest drawn one until they get their own. */
 const UNUSUALS: [string, UnusualEffectId, string][] = [
 	["Burning Flames", "burning-flames", "Clear an Elite Ops mission at 5 stars"],
-	["Scorching Flames", "scorching-flames", "Finish every Elite Ops contract in a season"],
+	[
+		"Scorching Flames",
+		"scorching-flames",
+		"Finish every Elite Ops contract in a season",
+	],
 	["Circling TF Logo", "circling-tf-logo", "Reach season level 100"],
 	["Sunbeams", "sunbeams", "Bank 10 extraction hauls at 100%"],
 	["Green Energy", "green-energy", "Destroy 100 Sentry Busters (career)"],
@@ -84,7 +194,11 @@ const UNUSUALS: [string, UnusualEffectId, string][] = [
 	["Nuts n' Bolts", "circling-tf-logo", "Destroy 500 robot buildings"],
 	["Orbiting Planets", "circling-tf-logo", "Clear every stock map once"],
 	["Haunted Ghosts", "green-energy", "Scream Fortress top contract"],
-	["Stormy Storm", "purple-energy", "Win a wave with your whole squad down but you"],
+	[
+		"Stormy Storm",
+		"purple-energy",
+		"Win a wave with your whole squad down but you",
+	],
 	["Smoking", "burning-flames", "Top the damage board in a full 10-merc run"],
 	["Massed Flies", "circling-tf-logo", "Get revived 100 times"],
 ];
@@ -101,15 +215,69 @@ export const unusuals: CosmeticItem[] = UNUSUALS.map(([name, effect, how]) => ({
 
 // Profile effects -----------------------------------------------------------
 
-const PROFILE_EFFECTS: [ProfileEffectId, string, string, CosmeticQuality, ReturnType<typeof metal> | ReturnType<typeof earned>][] = [
-	["robot-invasion", "Robot Invasion", "Robot silhouettes march across the card.", "unique", metal(3 * REFINED)],
-	["money-rain", "Money Rain", "MvM credit bundles fall and bounce.", "unique", metal(3 * REFINED)],
-	["mann-co-stamp", "Mann Co. Stamp", "A big APPROVED stamp slams down.", "unique", metal(2 * REFINED)],
-	["upgrade-station", "Upgrade Station", "Blue upgrade sparks rise from the bottom.", "unique", metal(3 * REFINED)],
-	["tank-wreck", "Tank Wreck", "A tank rolls through and explodes.", "unique", earned("Tank Buster medal")],
-	["smissmas-snow", "Smissmas Snow", "Snow and drifting presents.", "genuine", earned("Winter event")],
-	["scream-fortress-fog", "Scream Fortress Fog", "Low fog with ghosts.", "haunted", earned("Halloween event")],
-	["australium-rain", "Australium Rain", "Gold bars fall.", "strange", earned("Season finisher medal")],
+const PROFILE_EFFECTS: [
+	ProfileEffectId,
+	string,
+	string,
+	CosmeticQuality,
+	ReturnType<typeof metal> | ReturnType<typeof earned>,
+][] = [
+	[
+		"robot-invasion",
+		"Robot Invasion",
+		"Robot silhouettes march across the card.",
+		"unique",
+		metal(3 * REFINED),
+	],
+	[
+		"money-rain",
+		"Money Rain",
+		"MvM credit bundles fall and bounce.",
+		"unique",
+		metal(3 * REFINED),
+	],
+	[
+		"mann-co-stamp",
+		"Mann Co. Stamp",
+		"A big APPROVED stamp slams down.",
+		"unique",
+		metal(2 * REFINED),
+	],
+	[
+		"upgrade-station",
+		"Upgrade Station",
+		"Blue upgrade sparks rise from the bottom.",
+		"unique",
+		metal(3 * REFINED),
+	],
+	[
+		"tank-wreck",
+		"Tank Wreck",
+		"A tank rolls through and explodes.",
+		"unique",
+		earned("Tank Buster medal"),
+	],
+	[
+		"smissmas-snow",
+		"Smissmas Snow",
+		"Snow and drifting presents.",
+		"genuine",
+		earned("Winter event"),
+	],
+	[
+		"scream-fortress-fog",
+		"Scream Fortress Fog",
+		"Low fog with ghosts.",
+		"haunted",
+		earned("Halloween event"),
+	],
+	[
+		"australium-rain",
+		"Australium Rain",
+		"Gold bars fall.",
+		"strange",
+		earned("Season finisher medal"),
+	],
 ];
 
 export const profileEffects: CosmeticItem[] = PROFILE_EFFECTS.map(
@@ -126,15 +294,63 @@ export const profileEffects: CosmeticItem[] = PROFILE_EFFECTS.map(
 
 // Nameplates ----------------------------------------------------------------
 
-const NAMEPLATES: [string, NameplateId | null, string, ReturnType<typeof metal> | ReturnType<typeof earned>, CosmeticQuality][] = [
-	["Hazard Stripe", "hazard", "Hazard tape at both ends.", metal(REFINED), "unique"],
-	["Mann Co. Paper", "mann-paper", "Company letterhead.", metal(REFINED), "unique"],
-	["Blueprint", "blueprint", "BLU engineering paper.", metal(2 * REFINED), "unique"],
-	["RED Dossier", "red-dossier", "A red folder with a tab.", metal(2 * REFINED), "unique"],
-	["Gravel Pit", "gravel", "Crushed stone from Gravel Pit.", metal(REFINED), "unique"],
-	["Saxxy Gold", "saxxy", "Gold, as the statuette.", earned("Top 10 of a season leaderboard"), "strange"],
+const NAMEPLATES: [
+	string,
+	NameplateId | null,
+	string,
+	ReturnType<typeof metal> | ReturnType<typeof earned>,
+	CosmeticQuality,
+][] = [
+	[
+		"Hazard Stripe",
+		"hazard",
+		"Hazard tape at both ends.",
+		metal(REFINED),
+		"unique",
+	],
+	[
+		"Mann Co. Paper",
+		"mann-paper",
+		"Company letterhead.",
+		metal(REFINED),
+		"unique",
+	],
+	[
+		"Blueprint",
+		"blueprint",
+		"BLU engineering paper.",
+		metal(2 * REFINED),
+		"unique",
+	],
+	[
+		"RED Dossier",
+		"red-dossier",
+		"A red folder with a tab.",
+		metal(2 * REFINED),
+		"unique",
+	],
+	[
+		"Gravel Pit",
+		"gravel",
+		"Crushed stone from Gravel Pit.",
+		metal(REFINED),
+		"unique",
+	],
+	[
+		"Saxxy Gold",
+		"saxxy",
+		"Gold, as the statuette.",
+		earned("Top 10 of a season leaderboard"),
+		"strange",
+	],
 	// Not drawn yet: the strip shows your chosen Strange counter.
-	["Strange Counter", null, "Shows your chosen Strange counter.", metal(3 * REFINED), "strange"],
+	[
+		"Strange Counter",
+		null,
+		"Shows your chosen Strange counter.",
+		metal(3 * REFINED),
+		"strange",
+	],
 ];
 
 export const nameplates: CosmeticItem[] = NAMEPLATES.map(
@@ -155,7 +371,7 @@ const MAP_BANNERS: [string, string][] = [
 	["Coal Town", "mvm_coaltown"],
 	["Decoy", "mvm_decoy"],
 	["Mannworks", "mvm_mannworks"],
-	["Bigrock", "mvm_bigrock"],
+	["BigRock", "mvm_bigrock"],
 	["Mannhattan", "mvm_mannhattan"],
 	["Rottenburg", "mvm_rottenburg"],
 	["Ghost Town", "mvm_ghost_town"],
@@ -227,7 +443,11 @@ export const noisemakers: CosmeticItem[] = NOISEMAKERS.map((name) => ({
 
 const POSES: [string, string, ReturnType<typeof metal> | typeof free][] = [
 	["Loadout Idle", "Your class's own loadout-screen stance.", free],
-	["Victory", "Your class's weapon taunt, one per class and slot.", metal(2 * REFINED)],
+	[
+		"Victory",
+		"Your class's weapon taunt, one per class and slot.",
+		metal(2 * REFINED),
+	],
 	["Schadenfreude", "The all-class laugh.", metal(2 * REFINED)],
 	["High Five", "The all-class high five.", metal(2 * REFINED)],
 	["Rock, Paper, Scissors", "The winning throw.", metal(3 * REFINED)],

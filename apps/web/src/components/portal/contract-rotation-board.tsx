@@ -15,7 +15,11 @@ import { playSound } from "../sound";
 import { useContractRotation } from "../use-contract-rotation";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
 import { Countdown } from "./contract-rotation-parts";
-import { rerollBlock, rerollNote } from "./contract-rotation-rules";
+import {
+	REROLL_SOURCES,
+	rerollBlock,
+	rerollNote,
+} from "./contract-rotation-rules";
 import { EmptyState, Rule } from "./shared";
 import { useContractsDone } from "./use-contracts-done";
 import { useNow } from "./use-now";
@@ -132,10 +136,7 @@ export function ContractRotationBoard({
 									{done} of {daily.contracts.length}
 								</b>
 							</p>
-							<p
-								className="rot-plate"
-								title="One free reroll a day. Contract Rerolls from the Mann Co. Catalog or daily duty give more."
-							>
+							<p className="rot-plate" title={REROLL_SOURCES}>
 								<small>Rerolls</small>
 								<b>{rerollNote(daily)}</b>
 							</p>

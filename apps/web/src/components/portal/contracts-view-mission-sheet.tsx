@@ -3,7 +3,7 @@
 // The sheet for the picked mission: photo, objective, progress, rating,
 // robots, class clears and pay.
 
-import type { PortalSnapshot } from "@renown/game-data";
+import { contractMetalScrap, type PortalSnapshot } from "@renown/game-data";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -102,10 +102,15 @@ export function MissionSheet({
 			/>
 			<div className="ct-sheet__pay">
 				<div className="ct-sheet__prize">
-					{contract ? <RewardIcon reward={contract.reward} /> : null}
+					{contract ? (
+						<RewardIcon
+							metal={contractMetalScrap(contract)}
+							reward={contract.reward}
+						/>
+					) : null}
 					<div>
 						<span>Pay</span>
-						<b>{contract ? rewardLine(contract.reward) : "Mission reward"}</b>
+						<b>{contract ? rewardLine(contract) : "Mission reward"}</b>
 					</div>
 				</div>
 				{authenticated && !row.done ? (

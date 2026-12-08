@@ -2,6 +2,7 @@
 // the stock missions and maps an order can name.
 
 import type { ContractRotationTemplate } from "./contract-rotation";
+import { findMapById } from "./maps";
 import { MVM_MISSIONS, type MvmMissionDefinition } from "./mvm-missions";
 
 export const CONTRACT_ROTATION_DAILY_POOL: readonly ContractRotationTemplate[] =
@@ -225,17 +226,9 @@ export const CONTRACT_ROTATION_MAP_IDS: readonly string[] = [
 	...new Set(CONTRACT_ROTATION_MISSIONS.map((mission) => mission.mapId)),
 ];
 
-/** Map names as the site's map list shows them (MAPS in index.ts). */
-const MAP_LABELS: Readonly<Record<string, string>> = {
-	mvm_bigrock: "Bigrock",
-	mvm_coaltown: "Coaltown",
-	mvm_decoy: "Decoy",
-	mvm_mannhattan: "Mannhattan",
-	mvm_mannworks: "Mannworks",
-	mvm_rottenburg: "Rottenburg",
-};
-
-/** A map's name as the site shows it, or its id when it has none. */
+/** A map's name as the site shows it (MAPS in maps.ts), or its id when it
+ *  has none. */
 export function rotationMapLabel(mapId: string): string {
-	return MAP_LABELS[mapId] ?? mapId;
+	const map = findMapById(mapId);
+	return map ? map.label : mapId;
 }

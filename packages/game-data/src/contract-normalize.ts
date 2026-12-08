@@ -18,10 +18,7 @@ export function normalizeAdminContract(
 	const mapId = entry.mapId ?? entry.map ?? "any";
 	const reward = entry.reward ?? entry.rewards ?? emptyContractReward();
 	return {
-		actorField:
-			entry.actorField === "all" || entry.actorField === "player"
-				? entry.actorField
-				: undefined,
+		actorField: entry.actorField,
 		actorType: entry.actorType,
 		amountField: entry.amountField,
 		cadence: entry.cadence ?? "season",

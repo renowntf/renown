@@ -6,6 +6,7 @@ import type { OperationConfig, RenownAdminConfig } from "./admin-config";
 import { configSeasonAt, resolveAdminConfig } from "./admin-config-resolve";
 import type { AotRouteDefinition } from "./aot-routes";
 import { BOT_TIERS, type BotTierDefinition } from "./bot-tiers";
+import type { BountyProgress } from "./bounty-progress";
 import type { ClassMasterySnapshot } from "./class-mastery";
 import {
 	normalizeAdminContract,
@@ -75,6 +76,11 @@ export interface PortalSnapshot {
 	activity: readonly ActivityServer[];
 	aotRoutes: readonly AotRouteDefinition[];
 	botTiers: readonly BotTierDefinition[];
+	/**
+	 * The signed-in merc's counts on robot bounties and bonus objectives,
+	 * which sit on no contract list. Never in an answer nobody signed in to.
+	 */
+	bountyProgress?: BountyProgress;
 	/** The signed-in merc's class mastery ranks. Absent until the API sends it. */
 	classMastery?: ClassMasterySnapshot;
 	dailyExpeditions: readonly DailyRotation[];

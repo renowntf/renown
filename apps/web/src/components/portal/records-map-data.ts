@@ -25,14 +25,6 @@ export interface ProfileMission {
 	waves: number;
 }
 
-/** An Attack on Teufort popfile names its difficulty: ctf_2fort_adv_overclock. */
-const AOT_DIFFICULTY: Readonly<Record<string, string>> = {
-	adv: "advanced",
-	exp: "expert",
-	int: "intermediate",
-	nor: "normal",
-};
-
 export function missionsOf(mapId: string): ProfileMission[] {
 	const missions: ProfileMission[] = [...MVM_MISSIONS, ...WORKSHOP_MISSIONS]
 		.filter((mission) => mission.mapId === mapId)
@@ -47,9 +39,8 @@ export function missionsOf(mapId: string): ProfileMission[] {
 	// missions.
 	for (const route of AOT_ROUTES) {
 		if (route.mapId === mapId) {
-			const tier = route.popfile.slice(mapId.length + 1).split("_")[0] ?? "";
 			missions.push({
-				difficulty: AOT_DIFFICULTY[tier] ?? "advanced",
+				difficulty: route.difficulty,
 				id: route.id,
 				name: route.label,
 				popfile: route.popfile,

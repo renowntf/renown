@@ -21,19 +21,20 @@ export const SITES: Readonly<Record<string, Point>> = {
 	mvm_bigrock: [171, 425],
 	mvm_coaltown: [329, 216],
 	mvm_decoy: [434, 544],
-	mvm_doublecross: [580, 604],
 	mvm_ghost_town: [128, 322],
-	mvm_goldshade: [298, 513],
-	mvm_hideout: [392, 301],
 	mvm_mannhattan: [906, 300],
 	mvm_mannworks: [679, 524],
 	mvm_rottenburg: [92, 542],
-	mvm_steeltrap: [793, 322],
 	pl_upward: [721, 237],
 };
 
-/** Room for maps added later that have no drawn site yet. */
+/** Room for maps added later that have no drawn site yet. The first four
+ * sit on the drawn lines. */
 export const SPARE_SITES: readonly Point[] = [
+	[793, 322],
+	[392, 301],
+	[298, 513],
+	[580, 604],
 	[255, 615],
 	[480, 165],
 	[612, 377],
@@ -62,14 +63,14 @@ const PIPELINE: readonly (readonly (string | Point)[])[] = [
 		[1020, 110],
 	],
 	["pl_upward", "ctf_2fort"],
-	["pl_upward", "mvm_steeltrap", "mvm_mannhattan", [1020, 375]],
+	["pl_upward", [793, 322], "mvm_mannhattan", [1020, 375]],
 ];
 
 /** The rail lines that tie the other sites to the pipeline. */
 const RAILS: readonly (readonly (string | Point)[])[] = [
-	["mvm_ghost_town", "mvm_coaltown", "mvm_hideout", "cp_badlands"],
+	["mvm_ghost_town", "mvm_coaltown", [392, 301], "cp_badlands"],
 	[WELL, "mvm_bigrock", "mvm_rottenburg", [-20, 600]],
-	["mvm_bigrock", "mvm_goldshade", "mvm_decoy", "mvm_doublecross"],
+	["mvm_bigrock", [298, 513], "mvm_decoy", [580, 604]],
 	["cp_badlands", "cp_foundry", "mvm_mannworks"],
 	["cp_badlands", "mvm_decoy"],
 	["koth_viaduct", [679, 167], "pl_upward"],

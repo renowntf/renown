@@ -14,7 +14,8 @@ export interface ContractReward {
 }
 
 export interface ContractDefinition {
-	actorField?: "all" | "player";
+	/** The event field naming the merc it credits, or "all". */
+	actorField?: string;
 	actorType?: "auto" | "index" | "userid" | "team";
 	amountField?: string;
 	cadence: ContractCadence;

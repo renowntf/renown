@@ -88,7 +88,10 @@ export const operationConfigSchema = z
 		minPlayers: z.number().int().min(1).max(10),
 		rotationPool: z.enum(["aot", "mixed", "stock"]),
 		weeklyMissionCount: z.number().int().min(1).max(5),
-		weeklyResetDayUtc: z.number().int().min(0).max(6),
+		// Read by nothing: weeks always start Tuesday 00:00 UTC
+		// (game-data lib/rotation-calendar.ts). Kept so a saved config that
+		// still has it passes this strict schema.
+		weeklyResetDayUtc: z.number().int().min(0).max(6).optional(),
 	})
 	.strict();
 export const featuredEventSchema = z

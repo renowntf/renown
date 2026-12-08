@@ -4,6 +4,8 @@
 
 import type * as Three from "three";
 
+import { ITEM_MARK } from "@/lib/tf-stage/dress";
+
 import { materialsOf } from "./merc-stage-kit";
 
 /** A faint room reflection, so painted metal keeps a sheen. */
@@ -92,7 +94,7 @@ export function shadeModel(
 			}
 			// A robot's plating takes a little metal; an item it wears (the
 			// B.M.O.C.) is cloth, shaded like a merc's.
-			if (robotLight && !mesh.userData.rnItem) {
+			if (robotLight && !mesh.userData[ITEM_MARK]) {
 				// Plating, not cloth: a little metal and a tighter shine.
 				standard.metalness = 0.25;
 				standard.roughness = 0.55;

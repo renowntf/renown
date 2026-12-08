@@ -1,8 +1,12 @@
 // AOT routes: normal TF2 maps that the AOT plugin turns into Mann vs.
 // Machine, each with its population file from the AOT repository.
 
+import type { MvmMissionDifficulty } from "./mvm-missions";
+
 export interface AotRouteDefinition {
 	description: string;
+	/** From the popfile's name: ctf_2fort_adv_overclock is advanced. */
+	difficulty: MvmMissionDifficulty;
 	id: string;
 	label: string;
 	mapId: string;
@@ -12,17 +16,44 @@ export interface AotRouteDefinition {
 	waves: number;
 }
 
+/** Where the AOT repository keeps the population files the server loads. */
 const AOT_POPFILE_REPOSITORY =
-	"https://github.com/AttackOnTeufort/AOT/blob/master/aot/assets/_popfiles/output";
+	"https://github.com/AttackOnTeufort/AOT/blob/master/scripts/population";
 
-/** A route with the link to its population file in the AOT repository. */
+/** The tier an AOT popfile names after its map. */
+const AOT_TIERS: Readonly<Record<string, MvmMissionDifficulty>> = {
+	adv: "advanced",
+	exp: "expert",
+	int: "intermediate",
+	nor: "normal",
+};
+
+function aotDifficulty(mapId: string, popfile: string): MvmMissionDifficulty {
+	const tier = popfile.slice(mapId.length + 1).split("_")[0] ?? "";
+	const difficulty = AOT_TIERS[tier];
+	if (!(popfile.startsWith(`${mapId}_`) && difficulty)) {
+		throw new Error(`AOT popfile ${popfile} names no tier after ${mapId}`);
+	}
+	return difficulty;
+}
+
+/**
+ * A route with its difficulty and the link to its population file in the
+ * AOT repository.
+ * `file` is the file's own name when it is a shared one without the map in
+ * front (AOT_GetPopfileLoadName in the AOT plugin loads it that way).
+ */
 function aotRoute({
+	file,
 	waves,
 	...route
-}: Omit<AotRouteDefinition, "sourceUrl">): AotRouteDefinition {
+}: Omit<AotRouteDefinition, "difficulty" | "sourceUrl"> & {
+	file?: string;
+}): AotRouteDefinition {
 	return {
 		...route,
-		sourceUrl: `${AOT_POPFILE_REPOSITORY}/${route.popfile}.pop`,
+		difficulty: aotDifficulty(route.mapId, route.popfile),
+		sourceUrl: `${AOT_POPFILE_REPOSITORY}/${file ?? route.popfile}.pop`,
 		waves,
 	};
 }
@@ -61,6 +92,7 @@ export const AOT_ROUTES: readonly AotRouteDefinition[] = [
 	aotRoute({
 		description:
 			"Payload-route invasion built for moving fights and split defenses.",
+		file: "int_big_apple_barricade",
 		id: "upward-big-apple-barricade",
 		label: "Big Apple Barricade",
 		mapId: "pl_upward",

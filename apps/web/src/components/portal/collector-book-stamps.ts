@@ -18,6 +18,11 @@ import {
 } from "./collector-book-helpers";
 import type { BookChapter, BookItem } from "./collector-book-types";
 
+/** "1 mission", "6 missions". */
+function missionCount(count: number): string {
+	return `${count} ${count === 1 ? "mission" : "missions"}`;
+}
+
 /** TF2's Community quality, the green of items made by the community. */
 const COMMUNITY_GREEN = "#70b04a";
 
@@ -38,7 +43,7 @@ export function stampsChapter(
 		return {
 			detail: full
 				? `Every mission on ${mapLabel} cleared: the stamp has its gold edge.`
-				: `${missions.length} missions on this map. Each one you clear punches a hole along the edge.`,
+				: `${missionCount(missions.length)} on this map. Each one you clear punches a hole along the edge.`,
 			how: `Clear any mission on ${mapLabel}.`,
 			id: `stamp-${mapId}`,
 			kind: full ? "Map stamp · complete" : "Map stamp",
@@ -47,7 +52,7 @@ export function stampsChapter(
 			owned: cleared > 0,
 			points: stampPoints(full),
 			progress: { goal: missions.length, value: cleared },
-			progressText: `${cleared} of ${missions.length} missions cleared`,
+			progressText: `${cleared} of ${missionCount(missions.length)} cleared`,
 			sound: "item-paper",
 			stamp: {
 				cleared,
@@ -88,7 +93,7 @@ export function stampsChapter(
 			points: stampPoints(full),
 			progress: { goal: Math.max(1, missions.length), value: cleared },
 			progressText: inRotation
-				? `${cleared} of ${missions.length} missions cleared`
+				? `${cleared} of ${missionCount(missions.length)} cleared`
 				: "Not in the rotation yet",
 			sound: "item-paper",
 			stamp: {
@@ -132,7 +137,7 @@ export function stampsChapter(
 			owned: cleared > 0,
 			points: stampPoints(full),
 			progress: { goal: routes.length, value: cleared },
-			progressText: `${cleared} of ${routes.length} ${routes.length === 1 ? "mission" : "missions"} cleared`,
+			progressText: `${cleared} of ${missionCount(routes.length)} cleared`,
 			sound: "item-paper",
 			stamp: {
 				cleared,

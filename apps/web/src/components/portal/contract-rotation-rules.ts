@@ -38,6 +38,11 @@ export function photoMapId(contract: RotationContract): string | null {
 	);
 }
 
+/** Where rerolls come from, as the board's Rerolls plate says it. A Contract
+ *  Reroll is not sold: the API refuses to sell a consumable. */
+export const REROLL_SOURCES =
+	"One free reroll a day. Contract Rerolls from daily duty and the season pass give more.";
+
 /** Why the Reroll button is off, short for the card and long for hover. */
 export interface RerollBlock {
 	long: string;
@@ -56,7 +61,7 @@ export function rerollBlock(
 	}
 	if (rotation.daily.rerollsLeft <= 0) {
 		return {
-			long: "Your free reroll comes back at 00:00 UTC. A Contract Reroll from the Mann Co. Catalog (1 Reclaimed) gives one more.",
+			long: "Your free reroll comes back at 00:00 UTC. A Contract Reroll from daily duty or the season pass gives one more.",
 			short: "No rerolls left today",
 		};
 	}

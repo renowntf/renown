@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import {
 	type AdminContractDefinition,
 	DEFAULT_ADMIN_CONFIG,
+	ROBOT_BOUNTY_CONTRACTS,
 } from "@renown/game-data";
 
 import {
@@ -35,6 +36,7 @@ interface Week {
 	rift: Contract;
 }
 interface ContractSnapshot {
+	bountyProgress?: Record<string, number>;
 	dailyExpeditions: Rotation[];
 	dailyMission: Rotation;
 	mapContracts: Contract[];
@@ -188,5 +190,46 @@ describe("Contract progress on the portal", () => {
 
 		// The shared bootstrap holds no player's numbers.
 		expect(withProgressField(await bootstrap())).toEqual([]);
+	});
+
+	test("a merc sees their robot bounty counts, a visitor none", async () => {
+		const bounty = ROBOT_BOUNTY_CONTRACTS.find((row) => !row.parent);
+		const bonus = ROBOT_BOUNTY_CONTRACTS.find(
+			(row) => row.parent === bounty?.id
+		);
+		if (!(bounty?.id && bonus?.id)) {
+			throw new Error("No robot bounty to test with");
+		}
+		database.seed("account", [
+			{
+				accountId: defaultPayload.steamId,
+				providerId: "steam",
+				userId: "merc-hunter",
+			},
+		]);
+		const sync = await postJson(
+			"/api/renown/server-sync",
+			makePayload({
+				contracts: [
+					{ completed: false, id: bounty.id, progress: 40 },
+					{ completed: false, id: bonus.id, progress: 1 },
+				],
+			}),
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(sync.status).toBe(202);
+
+		const visitor = await portal();
+		expect("bountyProgress" in visitor.snapshot).toBe(false);
+		expect("bountyProgress" in (await bootstrap())).toBe(false);
+
+		setSession({ user: { id: "merc-hunter", name: "Bounty merc" } });
+		const answer = await portal();
+		expect(answer.snapshot.bountyProgress).toEqual({
+			[bonus.id]: 1,
+			[bounty.id]: 40,
+		});
+		// Bounties stay off the contract lists.
+		expect(counted(answer.snapshot)).toEqual([]);
 	});
 });

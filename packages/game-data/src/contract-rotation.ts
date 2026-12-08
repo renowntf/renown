@@ -27,6 +27,11 @@
 // copy.
 
 import { DAY_MS, isoDay } from "./lib/calendar";
+import {
+	contractWeekNumber,
+	WEEK_START_UTC_DAY,
+	weekStartMs,
+} from "./lib/rotation-calendar";
 
 export type ContractRotationKind = "daily" | "weekly";
 
@@ -136,8 +141,8 @@ export interface ContractRerollAnswer {
 }
 
 export const CONTRACT_ROTATION_DAY_MS = DAY_MS;
-/** Tuesday, in Date#getUTCDay. */
-export const CONTRACT_ROTATION_WEEKLY_RESET_DAY = 2;
+/** Tuesday, in Date#getUTCDay (lib/rotation-calendar.ts). */
+export const CONTRACT_ROTATION_WEEKLY_RESET_DAY = WEEK_START_UTC_DAY;
 export const CONTRACT_ROTATION_DAILY_COUNT = 3;
 export const CONTRACT_ROTATION_WEEKLY_MIN = 5;
 export const CONTRACT_ROTATION_WEEKLY_MAX = 7;
@@ -164,10 +169,7 @@ export function rotationDayStart(now: number): number {
 
 /** The last Tuesday 00:00 UTC at or before `now`. */
 export function rotationWeekStart(now: number): number {
-	const today = rotationDayStart(now);
-	const back =
-		(new Date(today).getUTCDay() - CONTRACT_ROTATION_WEEKLY_RESET_DAY + 7) % 7;
-	return today - back * CONTRACT_ROTATION_DAY_MS;
+	return weekStartMs(new Date(now));
 }
 
 /** The day's key, as in contract ids: "2026-11-30". */
@@ -198,4 +200,14 @@ export function rotationPeriodKey(
 	now: number
 ): string {
 	return kind === "daily" ? rotationDayKey(now) : rotationWeekKey(now);
+}
+
+/**
+ * "week-2971": the period of a weekly admin contract at `now`, as the plugin
+ * resets its progress (GetContractPeriod in contracts_progress.inc) and the
+ * API keys its payouts and metal. It turns over on Tuesday 00:00 UTC; see
+ * contractWeekNumber in lib/rotation-calendar.ts for the numbering.
+ */
+export function contractWeekPeriod(now: number): string {
+	return `week-${contractWeekNumber(new Date(now))}`;
 }

@@ -1,0 +1,6 @@
+bots/gameplay_cosmetic/light_demo_on
+bots/gameplay_cosmetic/light_heavy_on
+bots/gameplay_cosmetic/light_pyro_on
+bots/gameplay_cosmetic/light_scout_on
+bots/gameplay_cosmetic/light_sniper_on
+bots/gameplay_cosmetic/light_soldier_on

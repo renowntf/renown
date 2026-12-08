@@ -13,6 +13,8 @@
 //   Contract: { id, title, description, statKey, goal, progress, mapId?,
 //               missionId?, reward: { xp, metalScrap }, completedAt? }
 
+import { rotationResets } from "@renown/game-data";
+
 /** What an order pays. Metal is counted in Scrap: 3 Scrap is 1 Reclaimed,
  * 9 Scrap is 1 Refined, as in TF2 crafting. */
 export interface RotationReward {
@@ -41,12 +43,12 @@ export interface DailyRotation {
 	contracts: readonly RotationContract[];
 	/** The day's free reroll is still unspent. Null when the API does not say. */
 	freeReroll: boolean | null;
-	/** ISO time of the next 00:00 UTC. */
-	resetsAt: string;
 	/** Contract Reroll items held. Null when the API does not say. */
 	rerollItems: number | null;
 	/** Free reroll plus Contract Reroll items. 0 when signed out. */
 	rerollsLeft: number;
+	/** ISO time of the next 00:00 UTC. */
+	resetsAt: string;
 }
 
 export interface WeeklyBonus {
@@ -75,9 +77,6 @@ export interface RerollAnswer {
 /** More than this and the strip is not a strip any more. */
 const MAX_DAILY = 5;
 const MAX_WEEKLY = 10;
-const DAY_MS = 86_400_000;
-/** Tuesday in Date#getUTCDay. */
-const WEEKLY_RESET_DAY = 2;
 
 type Bag = Record<string, unknown>;
 
@@ -95,7 +94,6 @@ function pick(source: Bag, ...keys: string[]): unknown {
 			return source[key];
 		}
 	}
-	return undefined;
 }
 
 function whole(value: unknown): number {
@@ -116,17 +114,14 @@ function isoTime(value: unknown): string | null {
 	return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
-/** The next 00:00 UTC after `now`. */
+/** The next 00:00 UTC after `now`, by game-data's rotation rules. */
 export function nextDailyReset(now: number): string {
-	const day = Math.floor(now / DAY_MS) * DAY_MS;
-	return new Date(day + DAY_MS).toISOString();
+	return rotationResets(now).daily;
 }
 
-/** The next Tuesday 00:00 UTC after `now`. */
+/** The next Tuesday 00:00 UTC after `now`, by game-data's rotation rules. */
 export function nextWeeklyReset(now: number): string {
-	const today = new Date(Math.floor(now / DAY_MS) * DAY_MS);
-	const ahead = (WEEKLY_RESET_DAY - today.getUTCDay() + 7) % 7 || 7;
-	return new Date(today.getTime() + ahead * DAY_MS).toISOString();
+	return rotationResets(now).weekly;
 }
 
 /** The API's reset time, or the rule's own when it sent none (or one in the

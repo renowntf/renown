@@ -8,7 +8,11 @@
 // from the TF2 Wiki or the map's own Workshop page, with the map's authors
 // credited. Files: public/assets/maps/backgrounds/<slug>-<n>.webp.
 
-import { findWorkshopMap, workshopCredit } from "@renown/game-data";
+import {
+	findMapById,
+	findWorkshopMap,
+	workshopCredit,
+} from "@renown/game-data";
 
 import type { BackgroundArt } from "./lobby-art";
 
@@ -18,7 +22,6 @@ interface MapPool {
 	/** Where the views come from, unless a view says otherwise. */
 	from: From;
 	map: string;
-	name: string;
 	/** File and key slug: "decoy" gives lobby-decoy, lobby-decoy-2, ... */
 	slug: string;
 	/** The views in unlock order: a title, or a title and its own source. */
@@ -29,7 +32,6 @@ const POOLS: readonly MapPool[] = [
 	{
 		from: "wiki",
 		map: "mvm_mannworks",
-		name: "Mannworks",
 		slug: "mannworks",
 		views: [
 			"The Works",
@@ -43,7 +45,6 @@ const POOLS: readonly MapPool[] = [
 	{
 		from: "wiki",
 		map: "mvm_decoy",
-		name: "Decoy",
 		slug: "decoy",
 		views: [
 			"Cactus Valley",
@@ -58,7 +59,6 @@ const POOLS: readonly MapPool[] = [
 	{
 		from: "wiki",
 		map: "mvm_coaltown",
-		name: "Coal Town",
 		slug: "coaltown",
 		views: [
 			"The Hatch",
@@ -72,49 +72,42 @@ const POOLS: readonly MapPool[] = [
 	{
 		from: "wiki",
 		map: "mvm_bigrock",
-		name: "Big Rock",
 		slug: "bigrock",
 		views: ["Mann Co. Headquarters", "Left Lane", "Center Bridge"],
 	},
 	{
 		from: "wiki",
 		map: "mvm_mannhattan",
-		name: "Mannhattan",
 		slug: "mannhattan",
 		views: ["Sea Side Exports", "Shipping Yard", "Robot Spawn"],
 	},
 	{
 		from: "wiki",
 		map: "mvm_rottenburg",
-		name: "Rottenburg",
 		slug: "rottenburg",
 		views: ["The Hatch", "Town Square", "Stone Tower"],
 	},
 	{
 		from: "wiki",
 		map: "mvm_ghost_town",
-		name: "Ghost Town",
 		slug: "ghost-town",
 		views: ["Upgrade Station"],
 	},
 	{
 		from: "wiki",
 		map: "mvm_coastrock_rc3",
-		name: "Coastrock",
 		slug: "coastrock",
 		views: ["The Plaza", "The Courtyard", "Side Street", "The Bar"],
 	},
 	{
 		from: "wiki",
 		map: "mvm_waterfront_rc4",
-		name: "Waterfront",
 		slug: "waterfront",
 		views: ["The Waterfront", "The Hatch", "Robot Spawn"],
 	},
 	{
 		from: "workshop",
 		map: "mvm_meltdown_rc7",
-		name: "Meltdown",
 		slug: "meltdown",
 		views: [
 			"The Plant",
@@ -129,7 +122,6 @@ const POOLS: readonly MapPool[] = [
 	{
 		from: "workshop",
 		map: "mvm_area_52_rc4",
-		name: "Area 52",
 		slug: "area-52",
 		views: [
 			["Rooftops", "wiki"],
@@ -145,7 +137,6 @@ const POOLS: readonly MapPool[] = [
 	{
 		from: "workshop",
 		map: "mvm_underworld_rc3",
-		name: "Underworld",
 		slug: "underworld",
 		views: [
 			"Mann Mining",
@@ -161,7 +152,6 @@ const POOLS: readonly MapPool[] = [
 	{
 		from: "workshop",
 		map: "mvm_spacepost_rc1b",
-		name: "Spacepost",
 		slug: "spacepost",
 		views: ["Moon Base", "Pipelines", "Asteroid Field", "Sector 03"],
 	},
@@ -172,6 +162,15 @@ export function mapStepLabel(step: number, name: string): string {
 	return step === 1
 		? `Clear a mission on ${name}`
 		: `Clear ${step} missions on ${name}`;
+}
+
+/** The map's name, from its one label in game-data (maps.ts, workshop.ts). */
+function mapName(mapId: string): string {
+	const map = findMapById(mapId);
+	if (!map) {
+		throw new Error(`Map background pool for an unknown map: ${mapId}`);
+	}
+	return map.label;
 }
 
 /** Where a view's picture comes from, as the picker says it. */
@@ -186,22 +185,24 @@ function credit(pool: MapPool, from: From): string {
 
 /** Every map background, map by map, each pool in unlock order. */
 export const MAP_BACKGROUND_ART: readonly BackgroundArt[] = POOLS.flatMap(
-	(pool) =>
-		pool.views.map((view, index): BackgroundArt => {
+	(pool) => {
+		const name = mapName(pool.map);
+		return pool.views.map((view, index): BackgroundArt => {
 			const [title, from] = typeof view === "string" ? [view, pool.from] : view;
 			const step = index + 1;
 			return {
 				focus: "50% 40%",
 				image: `/assets/maps/backgrounds/${pool.slug}-${step}.webp`,
 				key: step === 1 ? `lobby-${pool.slug}` : `lobby-${pool.slug}-${step}`,
-				line: `${step} of ${pool.views.length} on ${pool.name}. ${credit(pool, from)}`,
+				line: `${step} of ${pool.views.length} on ${name}. ${credit(pool, from)}`,
 				map: pool.map,
-				name: `${pool.name}: ${title}`,
+				name: `${name}: ${title}`,
 				origin: "tf2",
 				slot: "lobby",
 				source: "map",
-				sourceLabel: mapStepLabel(step, pool.name),
+				sourceLabel: mapStepLabel(step, name),
 				step,
 			};
-		})
+		});
+	}
 );
