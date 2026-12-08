@@ -113,8 +113,9 @@
 	min-width: 0;
 }
 
-.ml-class__level > span,
-.ml-weapon__level > span {
+/* The words beside the badge; the badge (level-badge.css) keeps its size. */
+.ml-class__level > span:not(.rn-lvbadge),
+.ml-weapon__level > span:not(.rn-lvbadge) {
 	display: grid;
 	flex: 1;
 	gap: 4px;
@@ -307,11 +308,13 @@
 	}
 
 	.ml-class__face {
+		/* The play time stands beside the level, so a long class name
+		 * never runs under it. */
 		grid-template-areas:
-			"who time chev"
-			"level level level"
+			"who who chev"
+			"level time time"
 			"stats stats stats";
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 22px;
+		grid-template-columns: minmax(0, 1fr) auto 22px;
 		gap: 10px 12px;
 	}
 

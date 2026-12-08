@@ -209,17 +209,18 @@
 }
 
 /* The account side follows the menu, at the right end of the bar. */
+/* The season pass: its level in the site's level badge (RED face, gold
+ * rim), then the word. */
 .rn-mast__pass {
 	flex: none;
 	flex-direction: row;
-	gap: 0;
+	gap: 7px;
+	padding-left: 7px;
 	white-space: nowrap;
 }
 
-/* "Season pass · " keeps its last space in front of the level. */
-.rn-mast__pass span {
-	display: none;
-	white-space: pre;
+.rn-mast__pass .rn-lvbadge {
+	margin: -4px 0 -3px;
 }
 
 .rn-chip > span:not(.rn-chip__face),

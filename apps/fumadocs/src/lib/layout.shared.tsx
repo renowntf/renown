@@ -1,6 +1,5 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 
-import { seasonNowParts } from "./season-now";
 import { gitConfig } from "./shared";
 
 /** The main site. NEXT_PUBLIC_MAIN_SITE_URL points the docs at a staging host. */
@@ -35,19 +34,18 @@ export const SEASON_EVENT_LINK: SiteLink = {
 	label: "Smissmas",
 };
 
-const SEASON_PARTS = seasonNowParts();
-
 /**
  * The major update page on the main site, in the shape of Valve's own TF2
  * update minisites (apps/web app/season-0). The manual links to it from the
- * home page, the sidebar and the footer. It is named after the season in
- * force, as the main site names it (lib/season-now.ts): "Season 1" over
- * "Smissmas".
+ * home page, the sidebar and the footer. It goes by the update's own name,
+ * never by a season, as the main site names it (apps/web
+ * components/season-0/season-update.ts; tests/update-page.test.ts holds the
+ * two together): "The Renown Major Update" over "The Foundry".
  */
 export const UPDATE_PAGE = {
 	href: `${MAIN_SITE_URL}/season-0`,
-	label: SEASON_PARTS.season,
-	name: SEASON_PARTS.name,
+	label: "The Renown Major Update",
+	name: "The Foundry",
 } as const;
 
 /**

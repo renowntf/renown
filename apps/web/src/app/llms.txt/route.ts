@@ -81,7 +81,7 @@ function body(): string {
 		link(
 			SEASON_UPDATE_TITLE,
 			"/season-0",
-			`The season page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
+			`The update page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
 		),
 		"",
 		"## Records",

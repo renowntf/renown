@@ -2,17 +2,9 @@
 import { describe, expect, test } from "bun:test";
 import { remark } from "remark";
 
-import {
-	DEFAULT_SEASON,
-	seasonLabelParts,
-} from "../../../packages/game-data/src/season-config";
+import { DEFAULT_SEASON } from "../../../packages/game-data/src/season-config";
 import { fillSeasonTokens, remarkSeason } from "../src/lib/remark-season";
-import {
-	longDate,
-	SEASON_NOW,
-	SEASON_TOKENS,
-	seasonNowParts,
-} from "../src/lib/season-now";
+import { longDate, SEASON_NOW, SEASON_TOKENS } from "../src/lib/season-now";
 import { docFiles, readDoc } from "./docs-pages";
 
 /*
@@ -39,15 +31,6 @@ describe("the season in the manual", () => {
 			number: DEFAULT_SEASON.number,
 			startDate: DEFAULT_SEASON.startDate,
 		});
-	});
-
-	test("splits its label as the main site does", () => {
-		const site = seasonLabelParts(DEFAULT_SEASON);
-		expect(seasonNowParts()).toEqual({
-			name: site.name ?? site.season,
-			season: site.season,
-		});
-		expect(seasonNowParts()).toEqual({ name: "Smissmas", season: "Season 1" });
 	});
 
 	test("fills the page tokens", () => {

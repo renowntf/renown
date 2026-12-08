@@ -48,15 +48,18 @@
 	overscroll-behavior: contain;
 }
 
-/* The Season 0 update, first in the list (components/lobby/today-season.tsx):
- * the event tab's poster (smissmas/update-card.css) in brief, its title in
- * the same stroked display letters over Coal Town by night. */
+/* The Renown Major Update, first in the list (lobby/today-season.tsx): the
+ * event tab's poster (smissmas/update-card.css) in brief. Coal Town by night
+ * shows through; only the corner under the words is dusk. The red sticker
+ * and the stroked title are the poster's own. */
 .lb-season {
 	position: relative;
 	display: grid;
-	gap: 6px;
+	gap: 8px;
 	justify-items: start;
-	padding: 12px 12px 12px 14px;
+	min-height: 184px;
+	align-content: end;
+	padding: 14px 14px 14px 16px;
 	/* Clip, not hidden: a scroll container in the scrolling list would be
 	 * squeezed under its content when the list overflows. */
 	overflow: clip;
@@ -66,47 +69,60 @@
 	isolation: isolate;
 }
 
-/* The picture, darkened on the left where the words stand. */
+/* Dusk only where the words stand: the lower left. */
 .lb-season::before {
 	position: absolute;
 	inset: 0;
 	z-index: -1;
 	content: "";
-	background: linear-gradient(
-		90deg,
-		rgba(27, 23, 21, 0.94) 35%,
-		rgba(27, 23, 21, 0.55)
-	);
+	background:
+		linear-gradient(
+			90deg,
+			rgba(27, 23, 21, 0.72) 0%,
+			rgba(27, 23, 21, 0.38) 48%,
+			rgba(27, 23, 21, 0) 82%
+		),
+		linear-gradient(rgba(27, 23, 21, 0) 34%, rgba(27, 23, 21, 0.78));
 }
 
 .lb-season__art {
 	z-index: -2;
 	object-fit: cover;
+	object-position: 50% 42%;
+}
+
+.lb-season__words {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+}
+
+/* The poster's sticker, smaller. */
+.lb-season__kicker {
+	padding: 4px 9px 2px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 13px;
+	line-height: 1.1;
+	color: #fff3e2;
+	text-transform: uppercase;
+	background: var(--rn-red);
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 2px 0 rgba(12, 10, 9, 0.6);
+	rotate: -2deg;
 }
 
 .lb-season h3 {
-	display: grid;
 	margin: 0;
 	font-family: var(--rn-display);
+	font-size: 29px;
 	font-weight: 400;
 	line-height: 0.9;
-	text-transform: uppercase;
-}
-
-.lb-season h3 span {
-	font-size: 30px;
 	color: var(--rn-cream);
-	-webkit-text-stroke: 5px #26170e;
+	text-transform: uppercase;
+	white-space: nowrap;
+	-webkit-text-stroke: 6px #26170e;
 	text-shadow: 0 3px 0 #26170e;
-	paint-order: stroke fill;
-}
-
-.lb-season h3 b {
-	font-size: 19px;
-	font-weight: 400;
-	color: var(--rn-orange);
-	-webkit-text-stroke: 4px #26170e;
-	text-shadow: 0 2px 0 #26170e;
 	paint-order: stroke fill;
 }
 
@@ -119,6 +135,78 @@
 	font-size: 13px;
 	line-height: 1.35;
 	color: #efe5cf;
+	text-shadow: 0 1px 0 rgba(12, 10, 9, 0.8);
+}
+
+/* On the lobby itself, only on a phone (lobby.css places it): one row, the
+ * sticker and title on the left, the button on the right. */
+.lb-season--strip {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	.lb-season--strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 10px;
+		align-items: center;
+		min-height: 0;
+		height: var(--lb-update-h);
+		padding: 6px 10px 6px 12px;
+	}
+
+	.lb-season--strip::before {
+		background: linear-gradient(
+			90deg,
+			rgba(27, 23, 21, 0.76) 0%,
+			rgba(27, 23, 21, 0.3) 62%,
+			rgba(27, 23, 21, 0.55) 100%
+		);
+	}
+
+	.lb-season--strip .lb-season__words {
+		gap: 3px;
+		min-width: 0;
+	}
+
+	.lb-season--strip .lb-season__kicker {
+		padding: 3px 6px 1px;
+		font-size: 10px;
+		white-space: nowrap;
+	}
+
+	.lb-season--strip h3 {
+		font-size: 21px;
+		white-space: nowrap;
+		-webkit-text-stroke: 5px #26170e;
+		text-shadow: 0 2px 0 #26170e;
+	}
+
+	.lb-season--strip .lb-season__go {
+		padding: 8px 11px 6px;
+		margin: 0;
+		font-size: 14px;
+	}
+
+	/* The strip is on the lobby, so the Today list does not show it twice. */
+	.lb-orders__list > .lb-season:not(.lb-season--strip) {
+		display: none;
+	}
+}
+
+@media (max-width: 360px) {
+	.lb-season--strip .lb-season__kicker {
+		font-size: 9px;
+	}
+
+	.lb-season--strip h3 {
+		font-size: 18px;
+	}
+
+	.lb-season--strip .lb-season__go {
+		padding: 7px 9px 5px;
+		font-size: 12px;
+	}
 }
 
 /* The notices are made for a wide page: here each is a narrow card. */

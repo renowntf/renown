@@ -23,6 +23,13 @@
 	}
 }
 
+/* On a phone the update strip steps down below the lights the same way. */
+@media (max-width: 760px) {
+	html[data-season="winter"] .lb__update {
+		margin-top: 30px;
+	}
+}
+
 @media (min-width: 761px) and (max-width: 1180px) {
 	html[data-season="winter"] .lb-squad__head {
 		margin-top: 26px;

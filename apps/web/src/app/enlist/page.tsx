@@ -5,11 +5,7 @@
 // card, where they say where they want a server and, if they like, where to
 // send the notice that the servers are open.
 
-import {
-	DEFAULT_SEASON,
-	DEFAULT_SEASON_PARTS,
-	serverStatusLine,
-} from "@renown/game-data";
+import { serverStatusLine } from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -27,6 +23,7 @@ import { LinkSteamPanel } from "@/components/link-steam-panel";
 import { useOnline } from "@/components/offline";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { RecruitDriveBoard } from "@/components/recruit-drive";
+import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { useRecruitDrive } from "@/components/use-recruit-drive";
 import { authClient } from "@/lib/auth-client";
@@ -260,7 +257,7 @@ export default function EnlistPage() {
 						</span>
 						<strong>The robots are marching</strong>
 						<span className="enl-poster__small">
-							Sign up for {DEFAULT_SEASON.label}
+							Sign up for {SEASON_UPDATE_TITLE}
 						</span>
 					</figcaption>
 					<span aria-hidden="true" className="enl-tape enl-tape--left" />
@@ -318,7 +315,7 @@ export default function EnlistPage() {
 					<JoinSteps />
 					<p className="enl-next__links">
 						<Link className="rn-textlink" href="/season-0">
-							Read the {DEFAULT_SEASON_PARTS.season} update
+							Read about the Renown Major Update
 						</Link>
 						<Link className="rn-textlink" href="/">
 							Back to the field map
