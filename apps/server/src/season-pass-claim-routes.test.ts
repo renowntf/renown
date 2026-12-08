@@ -4,6 +4,7 @@ import {
 	DUTY_MAX_REROLLS,
 	SANTA_HAT,
 } from "@renown/game-data";
+import { Effect } from "effect";
 
 import {
 	claim,
@@ -22,10 +23,15 @@ import {
 	wallet,
 } from "./season-pass-routes-harness";
 
-// Claiming season pass rewards, Vintage quality after the season, and the
-// pass news a sync carries into the game.
+// Claiming season pass rewards, Vintage quality after the season, the pass
+// news a sync carries into the game, and the index that keeps a claim single.
 
 useSeasonPassRoutes();
+
+// Loaded after the harness has mocked the database and the env.
+const { ensureSeasonPassIndexes, SEASON_PASS_CLAIM_INDEX, SEASON_PASS_CLAIMS } =
+	await import("./season-pass-store");
+const { Database } = await import("./services/database");
 
 describe("Claiming", () => {
 	test("each reward is claimed and paid once", async () => {
@@ -153,5 +159,41 @@ describe("In game", () => {
 				(reward) => reward.track === "free" && reward.level <= 18
 			).length - 1
 		);
+	});
+});
+
+describe("Indexes", () => {
+	// MongoDB reads the keys of an index in the order written, and an equal
+	// check on two objects does not see their order: the keys are compared as
+	// lists. steamId first is what readClaims needs and what production has.
+	test("the claims index is steamId, then rewardId, and unique", async () => {
+		expect(Object.keys(SEASON_PASS_CLAIM_INDEX)).toEqual([
+			"steamId",
+			"rewardId",
+		]);
+		const made: { collection: string; keys: string[]; options: unknown }[] = [];
+		const db = {
+			collection: (name: string) => ({
+				createIndex: (keys: object, options?: unknown) => {
+					made.push({ collection: name, keys: Object.keys(keys), options });
+					return Promise.resolve("");
+				},
+			}),
+		};
+		await Effect.runPromise(
+			ensureSeasonPassIndexes.pipe(
+				Effect.provideService(
+					Database,
+					Database.of({
+						run: (query) => Effect.promise(() => query(db as never)),
+					})
+				)
+			)
+		);
+		expect(made).toContainEqual({
+			collection: SEASON_PASS_CLAIMS,
+			keys: ["steamId", "rewardId"],
+			options: { unique: true },
+		});
 	});
 });
