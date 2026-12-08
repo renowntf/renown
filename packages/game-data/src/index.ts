@@ -92,6 +92,7 @@ export * from "./playlist-types";
 export * from "./playlist-window-bounds";
 export * from "./playlists";
 export * from "./portal";
+export * from "./post-match";
 export * from "./profile";
 export * from "./progression";
 export * from "./queue";

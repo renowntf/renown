@@ -33,6 +33,7 @@ const [leader, second, third] = mercs as [
 ];
 const PATH = "/api/renown/matchmaking-settings";
 const DEFAULTS: MatchmakingSettings = {
+	autoQueue: false,
 	ignoreInvites: false,
 	inviteMode: "freely",
 	pingLimit: null,
@@ -69,6 +70,7 @@ describe("Matchmaking settings", () => {
 		const saved = await put({ inviteMode: "request", pingLimit: 176 });
 		expect(saved.status).toBe(200);
 		expect(await saved.json()).toEqual({
+			autoQueue: false,
 			ignoreInvites: false,
 			inviteMode: "request",
 			pingLimit: 176,

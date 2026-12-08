@@ -10,6 +10,7 @@ import { sentenceCase } from "@/lib/sentence-case";
 import { MercStage } from "../portal/merc-stage";
 import { robotIcon, robotModel } from "../portal/robot-dossier";
 
+import type { BossHat } from "./boss-hat";
 import { fmt, isHeal, times } from "./community-words";
 import type { CommunityGoalEntry } from "./use-community-goals";
 
@@ -59,9 +60,15 @@ function DamageNumbers({ events }: { events: readonly CommunityGoalEvent[] }) {
 export function Stage({
 	entry,
 	festive,
+	hat,
+	onHat,
 }: {
 	entry: CommunityGoalEntry;
 	festive: boolean;
+	/** The season's hat for this boss, if it wears one (boss-hat.ts). */
+	hat: BossHat | null;
+	/** Told whether the hat went on the model, once it has loaded. */
+	onHat: (worn: boolean) => void;
 }) {
 	const { definition, state } = entry;
 	const art = bossArt(definition);
@@ -79,6 +86,8 @@ export function Stage({
 					fallbackSrc={art.icon}
 					label={definition.boss.name}
 					modelUrl={art.model}
+					onWear={onHat}
+					wear={hat?.models}
 				/>
 			) : (
 				<span className="cg-model is-failed">

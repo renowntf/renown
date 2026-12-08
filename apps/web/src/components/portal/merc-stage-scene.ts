@@ -22,6 +22,7 @@ import {
 import { lightStage, shadeModel } from "./merc-stage-look";
 import { createRobotScan, type RobotScan } from "./merc-stage-scan";
 import { createTurnControl } from "./merc-stage-turn";
+import { wearOnRobot } from "./robot-wear";
 
 export type Stage = {
 	dispose: () => void;
@@ -45,10 +46,17 @@ export interface StageOptions {
 	modelUrl: string;
 	onFail: () => void;
 	onReady: () => void;
+	/** Told once the model is in whether every item in `wear` went on, so a
+	 * page never says the model wears something it does not. */
+	onWear?: (worn: boolean) => void;
 	reducedMotion: boolean;
 	/** The neutral studio light and plating shine of a robot. */
 	robotLight: boolean;
 	silhouette: boolean;
+	/** TF2 item models (such as the season's B.M.O.C.) for a model that
+	 * comes with no loadout, a robot: bone-merged onto its own skeleton the
+	 * way TF2 does, so they ride its idle (robot-wear.ts). */
+	wear?: readonly string[];
 }
 
 /** Bounds of the model's pose right now. Skinned meshes cache theirs, so
@@ -72,9 +80,11 @@ export async function createStage(
 		modelUrl,
 		onFail,
 		onReady,
+		onWear,
 		reducedMotion,
 		robotLight,
 		silhouette,
+		wear,
 	}: StageOptions
 ): Promise<Stage> {
 	const kit = await loadMercKit();
@@ -192,6 +202,20 @@ export async function createStage(
 		const model = dressed ?? gltf.scene;
 		if (!dressed) {
 			showWornBodygroups(model);
+			// Worn items go on before the idle starts and before shading, so
+			// they bind to the reference pose and are shaded as cloth.
+			if (wear?.length) {
+				const on = await wearOnRobot(
+					THREE,
+					(url) => loader.loadAsync(url),
+					model,
+					wear
+				);
+				if (disposed) {
+					return;
+				}
+				onWear?.(on === wear.length);
+			}
 		}
 		shadeModel(THREE, model, silhouette, robotLight);
 		turntable.add(model);
