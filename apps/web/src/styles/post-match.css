@@ -1,0 +1,220 @@
+/* After a run (components/portal/post-match-queue.tsx): the end screen's
+   block (.pmq--end) and the card in the notification stack (.pmq--card).
+   The state is on the root (data-state, data-auto); nothing here decides
+   what shows, it only lays out what the component renders. */
+
+.pmq {
+	--pmq-plate: linear-gradient(180deg, #5a4e42 0%, #43392f 48%, #362e27 100%);
+	--pmq-rim: rgba(197, 187, 165, 0.28);
+	position: relative;
+	display: grid;
+	gap: 10px;
+	padding: 14px 16px;
+	color: var(--rn-cream);
+	background: var(--rn-grain), var(--pmq-plate);
+	border-radius: 9px;
+	box-shadow:
+		inset 0 0 0 1px var(--pmq-rim),
+		inset 0 2px 0 rgba(255, 240, 210, 0.12),
+		0 5px 0 rgba(0, 0, 0, 0.38);
+}
+
+.pmq--end {
+	max-width: 720px;
+	margin: 16px auto 0;
+}
+
+.pmq--card {
+	width: 100%;
+	padding-right: 36px;
+	pointer-events: auto;
+	box-shadow:
+		inset 0 0 0 1px var(--pmq-rim),
+		inset 0 2px 0 rgba(255, 240, 210, 0.12),
+		0 5px 0 rgba(0, 0, 0, 0.38),
+		0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.pmq-title {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.pmq-timer {
+	margin: 0;
+	font-size: 15px;
+}
+
+.pmq-timer b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-variant-numeric: tabular-nums;
+}
+
+.pmq-note {
+	margin: 0;
+	font-size: 14px;
+	opacity: 0.85;
+}
+
+.pmq-note[data-tone="error"] {
+	color: #f2a48a;
+	opacity: 1;
+}
+
+.pmq-toggle {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.pmq-toggle input {
+	width: 16px;
+	height: 16px;
+	accent-color: #93b257;
+}
+
+.pmq-cancel,
+.pmq-again,
+.pmq-ready,
+.pmq-leave {
+	justify-self: start;
+	padding: 7px 13px 5px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: linear-gradient(#8c8172, #756b5e 55%, #5e554a);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.28);
+}
+
+.pmq-again,
+.pmq-ready {
+	background: linear-gradient(#93b257, #6f8f3c 55%, #4c6b22);
+}
+
+.pmq button:hover:not(:disabled),
+.pmq button:focus-visible {
+	outline: none;
+	filter: brightness(1.12);
+}
+
+.pmq button:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.pmq-lobby {
+	display: grid;
+	gap: 8px;
+}
+
+.pmq-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	align-items: baseline;
+	margin: 0;
+	font-weight: 700;
+}
+
+.pmq-count {
+	font-variant-numeric: tabular-nums;
+}
+
+.pmq-members {
+	display: grid;
+	gap: 4px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.pmq-member {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 8px;
+	align-items: center;
+	padding: 4px 8px;
+	font-size: 14px;
+	background: rgba(0, 0, 0, 0.18);
+	border-radius: 5px;
+}
+
+.pmq-member img {
+	border-radius: 3px;
+}
+
+.pmq-name {
+	grid-column: 2;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pmq-mark {
+	grid-column: 3;
+	font-size: 13px;
+	opacity: 0.8;
+}
+
+.pmq-member[data-ready="true"] .pmq-mark {
+	color: #b5d67a;
+	opacity: 1;
+}
+
+.pmq-member[data-left="true"] {
+	opacity: 0.5;
+}
+
+.pmq-member[data-you="true"] .pmq-name {
+	font-weight: 700;
+}
+
+.pmq-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pmq-close {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	color: var(--rn-cream);
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+.pmq-close svg {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+}
+
+@media (max-width: 480px) {
+	.pmq {
+		padding: 12px;
+	}
+
+	.pmq--card {
+		padding-right: 32px;
+	}
+}

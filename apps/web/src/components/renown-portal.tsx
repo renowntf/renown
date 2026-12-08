@@ -20,6 +20,7 @@ import { launchGame, useLaunch } from "./launch";
 import { LobbyView } from "./lobby/lobby-view";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
 import { NotificationCenter } from "./notifications/notification-center";
+import { PostMatchQueue } from "./portal/post-match-queue";
 import { type SavedPlayer, useOnline } from "./offline";
 import {
 	mapHeroImage,
@@ -309,11 +310,13 @@ export default function RenownPortal({
 			}
 		: null;
 	const ready = hydrated && now !== null;
+	const signedInOnline = hydrated && online && sessionUserId !== null;
 	const notices = (
 		<>
 			{hydrated ? <PartyNotices party={party} /> : null}
 			<NotificationCenter
-				enabled={hydrated && online && sessionUserId !== null}
+				enabled={signedInOnline}
+				lead={<PostMatchQueue enabled={signedInOnline} variant="card" />}
 				party={party}
 				playlists={playlists}
 				trades={trades}

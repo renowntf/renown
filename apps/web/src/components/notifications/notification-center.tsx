@@ -12,7 +12,7 @@ import type {
 } from "@renown/game-data";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { playSound } from "../sound";
 import {
@@ -80,11 +80,14 @@ export function runNotificationAction(
 
 export function NotificationCenter({
 	enabled,
+	lead,
 	party,
 	playlists,
 	trades,
 }: {
 	enabled: boolean;
+	/** A card kept first in the stack (NotificationCards). */
+	lead?: ReactNode;
 	party: PartyState;
 	playlists: readonly PlaylistState[];
 	trades: TradeBoardState;
@@ -199,6 +202,7 @@ export function NotificationCenter({
 
 	return enabled ? (
 		<NotificationCards
+			lead={lead}
 			onAction={(item, action) =>
 				runNotificationAction(item, action, (path) =>
 					router.push(path as Route)
