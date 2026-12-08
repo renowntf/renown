@@ -142,6 +142,14 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
     {
         g_ModifierBits = ReadTraceInt(detail, "bits");
     }
+    else if (StrEqual(kind, "queue_ready"))
+    {
+        OnQueueReadyTrace();
+    }
+    else if (StrEqual(kind, "head_drop"))
+    {
+        OnHeadsDropTrace(detail);
+    }
     else if (StrEqual(kind, "robot_stuck"))
     {
         int stuck = ReadTraceInt(detail, "client");

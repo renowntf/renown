@@ -9,6 +9,10 @@
 //   mvm_decoy@expedition+gauntlet#6    a Gauntlet: six waves with perk picks,
 //                                      then wipes until the run is lost
 //                                      (renown_selftest_gauntlet.inc)
+//   mvm_decoy@rift+queue+heads#3       a Mission the queue started
+//                                      (renown_selftest_queue.inc), with
+//                                      every robot dropping its head
+//                                      (renown_selftest_heads.inc)
 //   ctf_2fort                          an AOT map (mode aot)
 //
 // The Renown test build (renown.sp compiled with RENOWN_TESTS=1) prints a
@@ -28,6 +32,9 @@
 char g_EntryMode[16];
 char g_EntryMods[128];
 int g_EntryWaves;
+// The entry plays a queue run, or drops every robot's head.
+bool g_EntryQueue;
+bool g_EntryHeads;
 char g_Label[160];
 
 StringMap g_TraceMap;
@@ -101,9 +108,35 @@ void ParseSuiteEntry(const char[] entry, char[] map, int maxlen)
     {
         Format(g_Label, sizeof(g_Label), "%s+%s", g_Label, g_EntryMods);
     }
-    // An objective among the parts is set as renown_objective, not as a
-    // modifier.
+    // Parts the suite plays itself (renown_selftest_queue.inc,
+    // renown_selftest_heads.inc), and an objective, which is set as
+    // renown_objective: none of them is a modifier.
+    g_EntryQueue = TakeEntryPart("queue");
+    g_EntryHeads = TakeEntryPart("heads");
     ParseEntryObjective();
+}
+
+// Takes a part out of the entry's modifier list; true when it was there.
+bool TakeEntryPart(const char[] part)
+{
+    char parts[8][32];
+    int count = ExplodeString(g_EntryMods, ",", parts, sizeof(parts), sizeof(parts[]));
+    bool found = false;
+    char rest[128];
+    rest[0] = '\0';
+    for (int index = 0; index < count; index++)
+    {
+        if (StrEqual(parts[index], part))
+        {
+            found = true;
+        }
+        else if (parts[index][0] != '\0')
+        {
+            Format(rest, sizeof(rest), "%s%s%s", rest, rest[0] != '\0' ? "," : "", parts[index]);
+        }
+    }
+    strcopy(g_EntryMods, sizeof(g_EntryMods), rest);
+    return found;
 }
 
 bool g_ModeHooked;
@@ -180,6 +213,10 @@ bool HasRenownTrace()
 }
 
 #include "renown_selftest_gauntlet.inc"
+
+#include "renown_selftest_queue.inc"
+
+#include "renown_selftest_heads.inc"
 
 #include "renown_selftest_traces.inc"
 
