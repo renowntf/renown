@@ -1,13 +1,13 @@
 {
-	"commit": "49e04f2740088caa1c2e2da6899f68d11bbd6c47",
+	"commit": "5e84622b9b3d1b9f1bb2dfaeb116b854d98573e9",
 	"files": {
 		"assets.ts": "8d0755146fb96faa5156fffb38bfc65d459bd3cfec4a5c8978a715883c1466ab",
 		"bodygroups.ts": "5313061967f96043b646471bfeeee7b4e30a77055f2dd63312c7ce324aa1eb79",
 		"cache.ts": "8a28f4332e037b8bf701d3d5db535e40eb7cbf70bc65363278cebd46ca14913e",
 		"camera.ts": "1190c5c08105bf8732c9bb73048e5d6f9ff3a7f8e77c5238986ef2b43dfe54f4",
-		"catalog.ts": "6d5a3dfc8bd240e98152753bbe5938837f7311a0bba2af398c0b713d4ed2338c",
+		"catalog.ts": "0509c8a625f3f6789e96f1f0af2ac249ad38b1cf4bdbbebfdddef92766a06b4c",
 		"classes.ts": "7ea9dfbdfcbe8fd02f560059b1c1f0cef700ac7e3bfa1ea19751cb64acebf36c",
-		"dress.ts": "8b217c1f22134a7cd0b49f1eafb8dfe7cd7658723d6d9c3674f3370683416119",
+		"dress.ts": "d1ed66d171cba34fc940c4e4d4b210d7de06831a8e6a5f12e857c2c345ef05fd",
 		"gaze.ts": "5139fdb72cf42ec5e1eeaf72a28164aa181b150b56ffc1a4299cc2b1ad4a5b8d",
 		"head-turn.ts": "b837309c0f2a5943e416496f7e9f21dccbcf33f315dcef2db19a71028effdee6",
 		"kit.ts": "5f71eb6cc4c2a788a838b0d84180bc0b86952c810bb6412e4c05388af2397042",

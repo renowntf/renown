@@ -11,11 +11,13 @@ const demoman: ClassCatalog = {
 	items: {
 		"1": { m: "weapons/c_models/c_bottle/c_bottle", n: "Bottle", s: "melee" },
 		"19": {
+			a: "secondary",
 			m: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 			n: "Grenade Launcher",
 			s: "primary",
 		},
 		"20": {
+			a: "primary",
 			m: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
 			n: "Stickybomb Launcher",
 			s: "secondary",
@@ -61,9 +63,16 @@ describe("mercOutfit", () => {
 		expect(heldModel([], "melee")).toContain("c_bottle");
 	});
 
+	test("stands in the held weapon's anim slot pose, as TF2 does", () => {
+		expect(mercOutfit(demoman, []).pose).toBe("secondary");
+		expect(mercOutfit(demoman, [], { hold: "secondary" }).pose).toBe("primary");
+		expect(mercOutfit(demoman, [], { hold: "melee" }).pose).toBe("melee");
+	});
+
 	test("a worn primary (boots) is worn, and the secondary is held", () => {
 		const outfit = mercOutfit(demoman, [worn(405, "primary")]);
 		expect(outfit.held).toBe("secondary");
+		expect(outfit.pose).toBe("primary");
 		expect(outfit.items.map((item) => item.model)).toContain(
 			"player/items/demo/ali_babas_wee_booties"
 		);

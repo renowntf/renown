@@ -1,6 +1,6 @@
 // One Renown merc built by titan.tf's stage (lib/tf-stage merc-build): the
 // class model cloned, dressed in the player's TF2 loadout and stood in TF2's
-// stand pose for the weapon in his hands, breathing. The loadout card, the
+// stand pose for the weapon in his hands (its anim slot), breathing. The loadout card, the
 // podium and the squad lineup all build their mercs here.
 
 import type { TfClassLoadout } from "@renown/game-data";
@@ -58,8 +58,10 @@ export async function buildRenownMerc({
 				hold: spec.hold,
 				paintless: spec.paintless,
 			})
-		: { held: undefined, items: [] };
-	const pose: MercPose = outfit.held ?? spec.clip ?? "idle";
+		: { items: [], pose: undefined };
+	// The stand pose of the weapon in his hands: its anim slot from the
+	// catalog (the Demoman's Grenade Launcher stands in "secondary").
+	const pose: MercPose = outfit.pose ?? spec.clip ?? "idle";
 	return buildMerc({
 		base: TF_ASSET_URL,
 		gltf,

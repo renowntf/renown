@@ -27,6 +27,7 @@ import type { Stances } from "../tf-stage/stance";
 export const NODE_KIT = { cloneSkinned: clone, THREE } as unknown as StageKit;
 
 const GLB_MAGIC = 0x46_54_6c_67;
+const GLB_FILE = /\.glb$/;
 const JSON_CHUNK = 0x4e_4f_53_4a;
 const TEXTURE_SLOTS = [
 	"normalTexture",
@@ -119,29 +120,52 @@ export function palm(merc: THREE.Object3D, side: "L" | "R"): THREE.Vector3 {
 	return sum.divideScalar(Math.max(count, 1));
 }
 
-/** The nearest vertex of the held weapon, as drawn now, to a point: in cm
- * (the models are in metres). Infinity when no weapon is drawn. */
-export function weaponGap(
+/** The skinned meshes of the merc, as drawn now, that `keep` picks. */
+export function drawnMeshes(
 	merc: THREE.Object3D,
-	to: THREE.Vector3,
-	heldMark: string
-): number {
-	let best = Number.POSITIVE_INFINITY;
-	const at = new THREE.Vector3();
+	keep: (mesh: THREE.SkinnedMesh) => boolean
+): THREE.SkinnedMesh[] {
+	const out: THREE.SkinnedMesh[] = [];
 	merc.updateMatrixWorld(true);
 	merc.traverse((child) => {
 		const mesh = child as THREE.SkinnedMesh;
-		if (!(mesh.isSkinnedMesh && mesh.visible && mesh.userData[heldMark])) {
-			return;
+		if (mesh.isSkinnedMesh && mesh.visible && keep(mesh)) {
+			mesh.skeleton.update();
+			out.push(mesh);
 		}
-		mesh.skeleton.update();
+	});
+	return out;
+}
+
+/** The nearest vertex of these meshes, as drawn now, to a point: in cm (the
+ * models are in metres). Infinity when there is none. */
+export function nearestGap(
+	meshes: readonly THREE.SkinnedMesh[],
+	to: THREE.Vector3
+): number {
+	let best = Number.POSITIVE_INFINITY;
+	const at = new THREE.Vector3();
+	for (const mesh of meshes) {
 		const { count } = mesh.geometry.getAttribute("position");
 		for (let index = 0; index < count; index += 1) {
 			mesh.getVertexPosition(index, at).applyMatrix4(mesh.matrixWorld);
 			best = Math.min(best, at.distanceTo(to));
 		}
-	});
+	}
 	return best * 100;
+}
+
+/** The nearest vertex of the held weapon, as drawn now, to a point, in cm.
+ * Infinity when no weapon is drawn. */
+export function weaponGap(
+	merc: THREE.Object3D,
+	to: THREE.Vector3,
+	heldMark: string
+): number {
+	return nearestGap(
+		drawnMeshes(merc, (mesh) => Boolean(mesh.userData[heldMark])),
+		to
+	);
 }
 
 export interface Grip {
@@ -151,14 +175,19 @@ export interface Grip {
 	right: number;
 }
 
-/** The merc of a class holding one weapon model in a slot's stand pose,
- * built by a merc-build module (the vendored one, or hype's own). */
-export async function holdWeapon(
+/** Changes an item model as it loads (by its model path), before it goes
+ * on: how a check shows that it catches a fault. */
+export type EditModel = (model: string, gltf: GLTF) => void;
+
+/** The merc of a class wearing these items in a stand pose, built by a
+ * merc-build module (the vendored one, or hype's own). */
+export async function dressMerc(
 	build: typeof buildMerc,
 	assets: GripAssets,
 	cls: string,
-	item: StageItem,
-	pose: string
+	items: readonly StageItem[],
+	pose: string,
+	edit?: EditModel
 ): Promise<BuiltMerc> {
 	const stances = JSON.parse(
 		readFileSync(join(assets.stances, `${cls}.json`), "utf8")
@@ -167,14 +196,30 @@ export async function holdWeapon(
 	return build({
 		base: "/grip",
 		gltf: await loadGlbFile(join(assets.classes, `${cls}.glb`)),
-		items: [item],
+		items,
 		kit: NODE_KIT,
-		load: (url) => loadGlbFile(join(assets.models, url.slice(prefix.length))),
+		load: async (url) => {
+			const file = url.slice(prefix.length);
+			const gltf = await loadGlbFile(join(assets.models, file));
+			edit?.(file.replace(GLB_FILE, ""), gltf);
+			return gltf;
+		},
 		pose,
 		reducedMotion: true,
 		skin: null,
 		stances,
 	});
+}
+
+/** The merc of a class holding one weapon model in a slot's stand pose. */
+export function holdWeapon(
+	build: typeof buildMerc,
+	assets: GripAssets,
+	cls: string,
+	item: StageItem,
+	pose: string
+): Promise<BuiltMerc> {
+	return dressMerc(build, assets, cls, [item], pose);
 }
 
 /** How far each palm is from the weapon he holds. */

@@ -62,15 +62,12 @@ function restPose(merc: Three.Object3D): RestPose {
 	return merc.userData[REST_KEY] as RestPose;
 }
 
-/** The class's bones an item follows: the body, and the held weapon's root.
- * Other bones of the same name (the stock weapon's own parts, such as
- * weapon_bone_1) belong to another model. */
-function followsMerc(name: string): boolean {
-	return (
-		name.startsWith("bip_") ||
-		name === "weapon_bone" ||
-		name === "weapon_bone_L"
-	);
+/** Whether an item's bone follows the class's bone of that name: every bone
+ * the class model itself has, as TF2's bonemerge matches them (the body,
+ * weapon_bone and the weapon parts the class animates, weapon_targe for a
+ * shield, medal_bone, the prp_ and hlp_ bones of coats and packs). */
+function followsMerc(pose: RestPose, name: string): boolean {
+	return pose.bones.has(name);
 }
 
 function fallbackBone(
@@ -132,8 +129,7 @@ function bonemerge(
 	// A loose bone (a weapon's stat clock) rides the gun if the item is one.
 	const fallback = fallbackBone(pose, item);
 	const carrierName = (bone: Three.Bone): string | undefined =>
-		findUp(bone, (at) => followsMerc(at.name) && pose.bones.has(at.name))
-			?.name ?? fallback;
+		findUp(bone, (at) => followsMerc(pose, at.name))?.name ?? fallback;
 	const placed: Three.SkinnedMesh[] = [];
 	for (const mesh of skinnedMeshes(item)) {
 		const { boneInverses, bones } = mesh.skeleton;

@@ -10,6 +10,10 @@ import type { StageItem } from "./dress";
 
 /** One catalog entry, as Renown's tools/tf-items.ts writes it. */
 export interface CatalogEntry {
+	/** The stand pose TF2 holds the weapon in (items_game's anim_slot), when
+	 * it is not its slot (`s`). The Demoman's Grenade Launcher stands in
+	 * "secondary", Bonk! in "item1". */
+	a?: string;
 	/** Body groups this item sets on the class model: { hat: 1 }. */
 	b?: Record<string, number>;
 	/** Backpack icon, under materials/ and without .vtf. */
@@ -111,15 +115,18 @@ function changesMerc(item: StageItem): boolean {
 }
 
 export interface Outfit {
-	/** The slot of the weapon in the merc's hands, for its stand pose. */
+	/** The slot of the weapon in the merc's hands. */
 	held?: string;
 	items: StageItem[];
+	/** The stand pose of the weapon in his hands: its anim slot, else its
+	 * slot. */
+	pose?: string;
 }
 
 /**
  * What a class wears for a set of picks. The merc holds one weapon, as in
  * TF2's loadout preview: the primary, or the first weapon that is held
- * rather than worn. Worn weapons (boots, shields) and every cosmetic go on
+ * rather than worn, in the stand pose of its anim slot. Worn weapons (boots, shields) and every cosmetic go on
  * too, and a weapon left in the pack sets only its PACKED_GROUPS. Empty
  * weapon slots fall back to stock. `hold` puts that slot's
  * weapon in the merc's hands instead, if it is a held one.
@@ -131,6 +138,7 @@ export function outfitFor(
 ): Outfit {
 	const items: StageItem[] = [];
 	let held: string | undefined;
+	let pose: string | undefined;
 	const order = hold
 		? [hold, ...HELD_ORDER.filter((slot) => slot !== hold)]
 		: HELD_ORDER;
@@ -154,6 +162,7 @@ export function outfitFor(
 			items.push(...packedItems(entry));
 		} else {
 			held = slot;
+			pose = entry.a ?? slot;
 			items.push(...toItems(entry, pick?.paint, true));
 		}
 	}
@@ -163,5 +172,5 @@ export function outfitFor(
 			items.push(...toItems(entry, pick.paint));
 		}
 	}
-	return { held, items: items.filter(changesMerc) };
+	return { held, items: items.filter(changesMerc), pose };
 }
