@@ -16,8 +16,6 @@ import { ContractsView } from "./contracts-view";
 import { ItemsView, type TokenInventory } from "./items-view";
 import { LoadoutView } from "./loadout-view";
 import { PlayView } from "./play-view";
-import { TAB_ROUTES } from "./portal-routes";
-import { MapsScreen } from "./records-maps";
 import { RecordsNav } from "./records-parts";
 import { RecordsView } from "./records-view";
 import { SeasonEventView } from "./season-event-view";
@@ -78,7 +76,7 @@ function TabScreen({
 			mySteamId={steamId}
 			now={now}
 			onNavigate={onOpenRecords}
-			seasonFallback={snapshot.season.id}
+			season={snapshot.season}
 		/>
 	);
 	switch (tab) {
@@ -124,8 +122,6 @@ function TabScreen({
 						/>
 					}
 					classes={<MyClassesAndWeapons authenticated={authenticated} />}
-					maps={<MapsScreen />}
-					records={records(TAB_ROUTES.records)}
 					snapshot={snapshot}
 				/>
 			);

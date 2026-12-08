@@ -263,7 +263,7 @@ describe("What the game server is told", () => {
 });
 
 describe("Who may change a look", () => {
-	test("signed out 401, another site 403, no Steam account 409 or 404", async () => {
+	test("signed out 401, another site 403, no Steam account 409", async () => {
 		expect((await equip("hat", SANTA_HAT.id)).status).toBe(401);
 		expect((await request("/api/renown/cosmetics/me")).status).toBe(401);
 		signIn(merc);
@@ -278,7 +278,7 @@ describe("Who may change a look", () => {
 		expect(foreign.status).toBe(403);
 		signIn(EMAIL_ONLY);
 		expect((await equip("hat", null)).status).toBe(409);
-		expect((await request("/api/renown/cosmetics/me")).status).toBe(404);
+		expect((await request("/api/renown/cosmetics/me")).status).toBe(409);
 	});
 
 	test("the catalog is public and lists the Santa hat as earned", async () => {

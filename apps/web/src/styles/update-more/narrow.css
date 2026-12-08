@@ -5,7 +5,6 @@
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 
-	.s0-squad,
 	.s0-collect {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -29,40 +28,7 @@
 	}
 
 	.s0-cast {
-		padding: 16px 16px 44px;
-	}
-
-	.s0-squad {
-		padding: 12px;
-	}
-
-	.s0-squad__picker ul {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.s0-seat {
-		grid-template-columns: 36px minmax(0, 1fr);
-		min-height: 62px;
-		padding: 8px;
-	}
-
-	.s0-seat > img {
-		width: 36px;
-		height: 36px;
-	}
-
-	.s0-seat b {
-		padding-right: 12px;
-		font-size: 15px;
-		white-space: normal;
-	}
-
-	.s0-seat small {
-		font-size: 11px;
-	}
-
-	.s0-seat:has(.s0-seat__empty) {
-		display: none;
+		padding: 16px 16px 18px;
 	}
 
 	.s0-craft__btn {
@@ -100,12 +66,6 @@
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 
-	.s0-waybill__stamp {
-		right: 10px;
-		bottom: 30px;
-		font-size: 18px;
-	}
-
 	.s0-binder li:nth-child(n + 7) {
 		display: none;
 	}
@@ -113,8 +73,6 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.s0-cast__light,
-	.s0-seat,
-	.s0-seat__light,
 	.s0-craft__step,
 	.s0-nav a {
 		transition: none !important;

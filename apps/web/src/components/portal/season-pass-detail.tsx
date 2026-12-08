@@ -3,6 +3,9 @@
 
 import type { BattlePassDefinition, BattlePassReward } from "@renown/game-data";
 
+import type { SteamFeature } from "@/lib/steam-required";
+
+import { LinkSteamPanel } from "../link-steam-panel";
 import { BATTLE_PASS_KIND_NAMES, type RewardState } from "../season-pass-view";
 import { PassRewardArt } from "./pass-reward-art";
 import { RewardName } from "./season-pass-item";
@@ -17,6 +20,7 @@ export function PassDetail({
 	rewards,
 	seasonOver,
 	state,
+	steam,
 }: {
 	authenticated: boolean;
 	busy: boolean;
@@ -27,6 +31,11 @@ export function PassDetail({
 	rewards: readonly BattlePassReward[];
 	seasonOver: boolean;
 	state: RewardState;
+	/**
+	 * Set when the account has no Steam: the link-Steam panel stands in place
+	 * of the claim control, the sheet's one ask.
+	 */
+	steam: SteamFeature | null;
 }) {
 	return (
 		<section aria-live="polite" className="bp-detail">
@@ -61,24 +70,54 @@ export function PassDetail({
 						))}
 					</ul>
 					<div className="bp-detail__act">
-						{state === "earned" ? (
-							<button
-								className="rn-btn rn-btn--go"
-								data-sound="none"
-								disabled={busy}
-								onClick={onClaim}
-								type="button"
-							>
-								Claim
-							</button>
+						{steam ? (
+							<LinkSteamPanel feature={steam} />
 						) : (
-							<span className="bp-detail__state" data-state={state}>
-								{detailStateLine(state, level, authenticated)}
-							</span>
+							<ClaimControl
+								authenticated={authenticated}
+								busy={busy}
+								level={level}
+								onClaim={onClaim}
+								state={state}
+							/>
 						)}
 					</div>
 				</>
 			)}
 		</section>
+	);
+}
+
+/** For a Steam account: Claim once earned, else what it takes to earn it. */
+function ClaimControl({
+	authenticated,
+	busy,
+	level,
+	onClaim,
+	state,
+}: {
+	authenticated: boolean;
+	busy: boolean;
+	level: number;
+	onClaim: () => void;
+	state: RewardState;
+}) {
+	if (state === "earned") {
+		return (
+			<button
+				className="rn-btn rn-btn--go"
+				data-sound="none"
+				disabled={busy}
+				onClick={onClaim}
+				type="button"
+			>
+				Claim
+			</button>
+		);
+	}
+	return (
+		<span className="bp-detail__state" data-state={state}>
+			{detailStateLine(state, level, authenticated)}
+		</span>
 	);
 }

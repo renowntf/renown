@@ -35,6 +35,16 @@ export function siteLink(siteUrl: string, path: string): string {
 	return `${siteBase(siteUrl)}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/**
+ * The site's Loadout, where a merc's cosmetics are worn (it was the Locker,
+ * /locker): the class page, or one kind's shelf (/loadout#hat) with an item
+ * picked (/loadout?item=<id>#hat), as the site's own links are.
+ */
+export function loadoutLink(siteUrl: string, shelf?: string, itemId?: string): string {
+	const item = itemId ? `?item=${encodeURIComponent(itemId)}` : "";
+	return siteLink(siteUrl, `/loadout${item}${shelf ? `#${shelf}` : ""}`);
+}
+
 export function playerPage(siteUrl: string, steamId: string): string {
 	return siteLink(siteUrl, `/records/player/${encodeURIComponent(steamId)}`);
 }

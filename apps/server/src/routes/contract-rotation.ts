@@ -18,6 +18,7 @@ import {
 } from "../http";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
+import { requireSteamId } from "../steam-required";
 import { findSteamIdForUser } from "../store";
 import { requireOwnSite } from "./queue";
 
@@ -79,10 +80,11 @@ export function registerContractRotationRoutes(app: Hono<AppEnv>): void {
 					400,
 					"Say which order to reroll."
 				);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(409, "Sign in with Steam to reroll", PRIVATE);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"reroll",
+					PRIVATE
+				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const answer = yield* database
 					.run((db) =>

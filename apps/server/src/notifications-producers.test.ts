@@ -174,6 +174,11 @@ describe("Sync notifications", () => {
 			],
 			["level_up", "You reached season pass level 4. 2 rewards wait for you."],
 		]);
+		// Badges open the Items backpack, items the Loadout (no /locker link).
+		expect(items.find((item) => item.kind === "badge")?.link).toBe("/items");
+		expect(items.find((item) => item.kind === "item_received")?.link).toBe(
+			"/loadout"
+		);
 	});
 
 	test("a notification store that is down never costs the merc the sync", async () => {

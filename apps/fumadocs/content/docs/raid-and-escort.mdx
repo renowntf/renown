@@ -20,42 +20,22 @@ standing Engineers; the extraction Teleporter and the Halloween bosses stay.
 
 | Rule | Value |
 | --- | --- |
-| When | The points are planned 3 seconds after wave 1 starts, and the clock starts with them. After a failed raid, a new one starts the same way with the next wave |
-| The points | 5 (A to E), planned on the map's nav mesh with the Courier's route planner: A about 900 to 1,600 units of walking from the RED spawn, each next point as far again from the one before, on toward the robots' spawn and at least 700 units from every earlier point. A map with room for fewer gets fewer, at least 3. With room for less the raid is off for the map, the log says why and the run is a plain Expedition |
-| The live point | Only the next point is live. It shows TF2's control point base (`models/props_gameplay/cap_point_base.mdl`), an orange `tf_glow` outline, an orange ring on the capture radius every second, and TF2's training annotation to everyone through walls: "Point B · capture" with the distance |
+| When | The points are laid out 3 seconds after wave 1 starts, and the clock starts with them. After a failed raid, a new one starts the same way with the next wave |
+| The points | 5 (A to E), laid out on the map's nav mesh: A about 900 to 1,600 units of walking from the RED spawn, each next point as far again from the one before, on toward the robots' spawn and at least 700 units from every earlier point. A map with room for fewer gets fewer, at least 3. With room for less the raid is off for the map and the run is a plain Expedition |
+| The live point | Only the next point is live. It shows TF2's control point base, an orange outline, an orange ring on the capture radius every second, and TF2's training annotation to everyone through walls: "Point B · capture" with the distance |
 | Capturing | Radius 160 units. 8 seconds with one living merc on it; more mercs are faster by TF2's own capture rule (n mercs capture 1 + 1/2 + ... + 1/n times as fast, counted up to 4). A living robot inside the radius holds the progress. With nobody on it, the progress drains at half speed |
-| A captured point | TF2's capture sound and announcer line to everyone, chat "Point B captured. 3 to go.", 100 XP to every merc on RED (the playlist XP multiplier applies) and the team objective `raid-point`. The next point goes live at once |
+| A captured point | TF2's capture sound and announcer line to everyone, chat "Point B captured. 3 to go.", 100 XP to every merc on RED (the playlist XP multiplier applies), and it counts for contracts. The next point goes live at once |
 | The clock | 10:00, from the first point on, never paused. A line under the run timer shows it: "Raid · Point B · 2 of 5 · 7:42". The announcer warns everyone at 1:00 and at 0:10 |
-| Every point taken | 500 XP to every merc on RED, the team objective `raid-clear`, and the run is won: RED wins the round the MvM way and the run is reported as completed |
+| Every point taken | 500 XP to every merc on RED, it counts for contracts, and the run is won: RED wins the round the MvM way and the run is reported as completed |
 | The clock runs out | The raid fails: no clear XP, chat "Time is up. The raid stopped at point C of 5. A new raid starts with the next wave." The run goes on, since an Expedition is never lost |
 | A lost wave or the end of the run | The point and its markers leave quietly |
 
-The run is reported to the API like every other run: the sync's `playlistId`
-is `raid` and `run.completed` says whether it was won. A raid that runs out of
-time is not a lost run; the run goes on until every point is taken or the
-mercs leave. The raid needs the
-SourcePawn navmesh plugin and the map's nav mesh; the stock MvM maps of the
-pool ship one.
+A raid that runs out of time is not a lost run; the run goes on until every
+point is taken or the mercs leave. The raid needs the map's nav mesh; the stock
+MvM maps of the pool have one.
 
-Server settings:
-
-| ConVar | Default | What it does |
-| --- | --- | --- |
-| `renown_objective` | `auto` | The run's objective: `auto` takes the playlist's answer; `none`, `raid`, `escort`, `invasion` or `gauntlet` force one (for an operator or a test) |
-| `renown_raid_seconds` | `600` | Seconds on the clock |
-| `renown_raid_points` | `5` | Points to plan (3 to 8; fewer when the map has no room) |
-| `renown_raid_capture_seconds` | `8` | Seconds one merc needs to capture a point |
-| `renown_raid_radius` | `160` | Capture radius in units |
-| `renown_raid_point_xp` | `100` | XP for every merc on RED per captured point |
-| `renown_raid_clear_xp` | `500` | XP for every merc on RED when every point is taken |
-
-Admins can start a raid at once with `sm_renown_raid` (it needs a running
-Expedition with the Raid objective) and call it off with `sm_renown_raid stop`.
-
-Every captured point fires the team objective event `renown_team_objective`
-with the objective `raid-point`, a cleared raid `raid-clear`. The seed
-contracts `raid-point-by-point` ("Point by point", capture 15 raid points) and
-`raid-cleared` ("Raid cleared", clear 3 raids) count them.
+Captured points and cleared raids count for contracts: "Point by point"
+(capture 15 raid points) and "Raid cleared" (clear 3 raids).
 
 ## Escort
 
@@ -63,18 +43,18 @@ The Escort playlist plays by the Expedition rules too, and turns the
 Expedition's Courier into the objective: protect **the Civilian** through
 three drop points before the clock runs out. Like a VIP escort, except the
 Civilian can't die. The Expeditions playlist keeps its own Courier escort
-exactly as described above.
+exactly as described on [Game modes](/docs/game-modes#escort).
 
 | Rule | Value |
 | --- | --- |
 | When | 3 seconds after wave 1 starts. The clock starts with it. After a failed escort, a new one starts the same way with the next wave |
 | The Civilian | The Courier bot under the name "The Civilian": Civilian model, gold tint, outline, 600 health plus 200 for every merc on RED, up to 2,000. It never fires |
-| The legs | 3. Leg 1 runs from free ground beside the RED spawn to a drop point 2,000 to 4,000 units of walking away (the Courier's route planner); legs 2 and 3 start where the last one ended and head further toward the robots' spawn, each ending at least 1,200 units from every earlier end. A map with room for fewer gets fewer (at least 1) and the log says why; with room for none the escort is off and the run is a plain Expedition |
+| The legs | 3. Leg 1 runs from free ground beside the RED spawn to a drop point 2,000 to 4,000 units of walking away; legs 2 and 3 start where the last one ended and head further toward the robots' spawn, each ending at least 1,200 units from every earlier end. A map with room for fewer gets fewer (at least 1); with room for none the escort is off and the run is a plain Expedition |
 | Moving | As the Courier: about 150 units per second while a living merc is within 500 units. It never waits between waves |
 | Knocked down, never dead | Damage that would kill it leaves it at 1 HP and knocks it down: stunned, not moving, and taking no damage. TF2's training annotation "The Civilian is down" shows to everyone through walls |
 | Getting it up | Mercs within 120 units revive it with the grave revive's rule: 4 seconds for one merc, n mercs n times faster. The progress waits while nobody is near. It gets up at half health and walks on |
-| A leg delivered | 250 XP to every merc on RED (the playlist XP multiplier applies), the team objective `escort-leg`, chat "Drop point reached. 2 to go.", and the next leg starts at once |
-| Every leg delivered | 500 XP more, the team objective `escort-clear`, and the run is won: RED wins the round the MvM way and the run is reported as completed |
+| A leg delivered | 250 XP to every merc on RED (the playlist XP multiplier applies), it counts for contracts, chat "Drop point reached. 2 to go.", and the next leg starts at once |
+| Every leg delivered | 500 XP more, it counts for contracts, and the run is won: RED wins the round the MvM way and the run is reported as completed |
 | The clock runs out | 10:00 from the start, never paused. The escort fails: no clear XP, the Civilian leaves, and a new escort starts with the next wave. The run goes on, since an Expedition is never lost |
 | A lost wave or the end of the run | The Civilian leaves quietly |
 
@@ -85,23 +65,5 @@ point carries the annotation "Drop point 2 of 3" with the distance. The
 announcer warns everyone at 1:00 and at 0:10. A map's own kill trigger, which
 no damage rule can stop, brings the Civilian back down where it fell.
 
-Server settings:
-
-| ConVar | Default | What it does |
-| --- | --- | --- |
-| `renown_vip_seconds` | `600` | Seconds on the clock |
-| `renown_vip_legs` | `3` | Drop points to walk to (1 to 6; fewer when the map has no room) |
-| `renown_vip_leg_xp` | `250` | XP for every merc on RED at each drop point |
-| `renown_vip_clear_xp` | `500` | XP for every merc on RED when the last drop point is reached |
-| `renown_vip_revive_seconds` | `4` | Seconds one merc needs to get the Civilian up |
-
-`renown_objective escort` forces the objective on any Expedition. Admins can
-send the Civilian off at once with `sm_renown_escort` (with the Escort
-objective it starts the Civilian instead of a Courier) and call it off with
-`sm_renown_escort stop`.
-
-Every delivered leg fires the team objective event `renown_team_objective`
-with the objective `escort-leg`, a cleared escort `escort-clear`. The seed
-contracts `escort-safe-passage` ("Safe passage", deliver 9 escort legs) and
-`escort-civilian-protection` ("Civilian protection", clear 3 escorts) count
-them.
+Delivered legs and cleared escorts count for contracts: "Safe passage"
+(deliver 9 escort legs) and "Civilian protection" (clear 3 escorts).

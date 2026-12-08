@@ -112,6 +112,20 @@ export function lobbyTauntSlots(
 }
 
 /**
+ * The slots the bar lists, each with its place (its number key is place + 1).
+ * With a shop to fill them, empty slots show as places to add a taunt; with
+ * none (the Catalog lists no taunt, or the end screen) only filled slots
+ * show, so the bar never points at a shop that is not there (R-03).
+ */
+export function shownTauntSlots(
+	slots: readonly (LobbyTaunt | null)[],
+	canShop: boolean
+): readonly { slot: number; taunt: LobbyTaunt | null }[] {
+	const listed = slots.map((taunt, slot) => ({ slot, taunt }));
+	return canShop ? listed : listed.filter((entry) => entry.taunt !== null);
+}
+
+/**
  * The bar with a taunt put in a slot. The taunt that stood there moves to
  * the slot the new one came from, or comes off the bar if it came from none.
  */

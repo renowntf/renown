@@ -28,6 +28,9 @@ import { followStream } from "./event-stream";
 
 const STORE_KEY = "renown:chat";
 
+/** The widths where the panel covers the page: the same line as chat/panel.css. */
+const PHONE = "(max-width: 760px)";
+
 export interface ChatState {
 	/** Why the chat could not be read, when it could not. */
 	error: string | null;
@@ -212,7 +215,11 @@ export function useChat(userId: string | null, enabled: boolean): ChatState {
 	useEffect(() => {
 		const asked =
 			new URLSearchParams(window.location.search).get("chat") === "open";
-		if (asked || wasOpen()) {
+		// On a phone the panel covers the page, so it opens only when asked.
+		const covers =
+			typeof window.matchMedia === "function" &&
+			window.matchMedia(PHONE).matches;
+		if (asked || (wasOpen() && !covers)) {
 			change({ open: true });
 		}
 	}, []);

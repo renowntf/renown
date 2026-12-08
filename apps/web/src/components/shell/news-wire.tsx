@@ -8,6 +8,7 @@ import {
 	findMapById,
 	type PlaylistState,
 	type PortalSnapshot,
+	SERVERS_CLOSED,
 	tfBirthdayParty,
 } from "@renown/game-data";
 
@@ -102,8 +103,8 @@ export function portalWireLines({
 		...(gate.status === "ready" && !gate.open
 			? [
 					gate.me
-						? `The servers are not open yet. You are recruit ${recruitNumber(gate.me.number)}`
-						: "The servers are not open yet. Sign in to enlist",
+						? `${SERVERS_CLOSED}. You are recruit ${recruitNumber(gate.me.number)}`
+						: `${SERVERS_CLOSED}. Sign in to enlist`,
 					...(recruits ? [recruits] : []),
 				]
 			: []),

@@ -161,8 +161,10 @@ void SyncRenownServerHeartbeat()
     payload.SetInt("sequence", g_HeartbeatSequence);
 
     HTTPRequest request = NewRenownServerRequest(url, token);
-    request.Post(payload, OnRenownHeartbeatResponse, 0);
+    // The answer knows which heartbeat it answers (queue_run.inc).
+    request.Post(payload, OnRenownHeartbeatResponse, g_HeartbeatSequence);
     delete payload;
+    NoteRenownHeartbeatSent();
 #endif
 }
 
@@ -180,7 +182,9 @@ public void OnRenownHeartbeatResponse(HTTPResponse response, any value)
     ApplyRenownExpeditionMode();
     // The admin's live announcements (notifications.inc).
     ApplyRenownNotificationAnnouncements(view_as<JSONObject>(response.Data));
-    // Queued mercs on their way: the last ready-up waits for them (inbound.inc).
-    ApplyRenownInboundAnswer(view_as<JSONObject>(response.Data));
+    // The queue's roster here: the last ready-up waits for the mercs on
+    // their way (inbound.inc), and a queue run starts the wave by itself
+    // once they are in (auto_ready.inc).
+    ApplyRenownInboundAnswer(view_as<JSONObject>(response.Data), value);
 }
 #endif

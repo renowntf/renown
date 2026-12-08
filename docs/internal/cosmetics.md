@@ -1,0 +1,270 @@
+# Cosmetics and items: internal notes
+
+Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the site.
+
+## Rules
+
+- **Earned, never bought with money.** Items made from Valve's TF2 art and sounds are only earned through play: contracts, waves, extraction hauls, stars and season levels. They are never sold for real money.
+- **No combat power.** No item adds damage, health, upgrades or tokens. The few "useful" items save time or help the squad, never win the fight.
+- **Seen everywhere.** A cosmetic shows on the profile card, leaderboards, the squad roster on the live board, the lobby queue and, where noted, inside the TF2 server.
+- **Season items age.** When a season ends, its items stay with their owners and turn **Vintage** quality, so a Season 0 item can never be earned again.
+
+## Currency: metal
+
+Metal buys from the **Mann Co. Catalog** in the Store. Everything you can buy is in the Store, in its own section: **Taunts** and **Cosmetics** (metal), **Weapon spells** (Spell Shards), and **Mann Co.** (the pass and the money shelf, only while something is on sale). The section is the address's hash (`/mann-co#taunts`, `/mann-co#cosmetics-hat`). The **Locker** (a page of the Loadout) holds what you have: your items and the ones earned in play, to wear. It sells nothing: each kind ends with a tile for the items of that kind still in the Store, and the Store's item detail has Open in Locker for what you own. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for metal, and paid by play too (see Weapon looks).
+
+## Item qualities
+
+Every item carries a TF2 quality. The quality colours the item's name everywhere it appears.
+
+| Quality | Colour | How an item gets it |
+| --- | --- | --- |
+| Unique | `#FFD700` | Bought from the catalog |
+| Vintage | `#476291` | A season item after its season ends |
+| Genuine | `#4D7455` | Event rewards (holidays, launch week) |
+| Strange | `#CF6A32` | Counts a stat and ranks up while you play |
+| Haunted | `#38F3AB` | Scream Fortress rewards |
+| Collector's | `#AA0000` | A finished chapter of the Collector's Book. Finishing every season contract fills the Medals chapter |
+| Unusual | `#8650AC` | Carries an animated effect |
+
+## Titles
+
+**Medal titles** come with each season medal: Tank Buster, Giant Slayer, Field Medic, Nest Breaker and the rest.
+
+**Feat titles** are one-offs: Extraction Specialist (10 extractions), Duckling and Duck Lord (Duck Pass), Mission Control (pass), Five-Star General (every mission at 5 stars), Founding Merc (played in Season 0).
+
+## Avatar hats
+
+**Your avatar wears the hat you actually wear.** Like Titan's cosmetics, what you equip on the site is what you wear in the server. Your avatar is your chosen model in your chosen pose (see Models, poses and animated avatars) wearing that hat, with its paint and its unusual effect animating behind it. Everywhere a player shows (leaderboards, squad lists, the lobby queue, chat), you see their real hat and effect instead of a plain Steam picture. With nothing equipped, the avatar falls back to the Steam picture in your Casual badge frame.
+
+Hats are the real TF2 models, taken from the game files with the same pipeline as the 3D loadout, so the hat on your avatar matches the in-game hat exactly.
+
+In the server, the plugin equips the same hat on your merc, with the same paint and the same unusual particle. Titan's server already does this (its loadout plugin equips wearables, and its cosmetics list holds TF2's own unusual particle names), so Renown can reuse that work.
+
+| Class | Hats (2 Refined each) |
+| --- | --- |
+| Scout | Bonk Helm, Batter's Helmet, Baseball Bill's Sports Shine |
+| Soldier | Killer's Kabuto, Tyrant's Helm, Stainless Pot |
+| Pyro | Pyro's Beanie, Brigade Helm, Respectless Rubber Glove |
+| Demoman | Glengarry Bonnet, Scotsman's Stove Pipe, Tippler's Tricorne |
+| Heavy | Officer's Ushanka, Football Helmet, Tough Guy's Toque |
+| Engineer | Mining Light, Texas Ten Gallon, Engineer's Cap |
+| Medic | Prussian Pickelhaube, Vintage Tyrolean, Otolaryngologist's Mirror |
+| Sniper | Trophy Belt, Professional's Panama, Master's Yellow Belt |
+| Spy | Fancy Fedora, Backbiter's Billycock, Familiar Fez |
+| All classes (3 Refined) | Team Captain, Towering Pillar of Hats, Mann Co. Cap, Hat With No Name |
+
+Rules: only Valve's own hats, never promotional or crossover items. Paint cans also paint a paintable hat. The list grows each season.
+
+## Avatar frames
+
+A ring around the avatar.
+
+- **Casual badge shell:** your season grade's badge, free, changes as you level.
+- **Hazard stripe:** yellow and black, 2 Refined.
+- **Mann Co. stamp:** a perforated postage-stamp edge, 2 Refined.
+- **Blueprint:** BLU engineering paper, 2 Refined.
+- **RED dossier:** a red folder tab, 2 Refined.
+- **Australium:** gold, earned with the Season finisher medal.
+- **Merasmus' ring:** a green arcane circle, Haunted, earned in Scream Fortress.
+
+## Avatar backgrounds
+
+A plate behind your framed avatar, like a custom background for your picture. It peeks out around the frame, so it shows with a Steam picture too, and its pattern fills the picture behind a class portrait. It is one slot (`backdrop`) and shows everywhere the avatar does: lists, the party bar, squad lineups and profile cards. Renown draws every one in CSS in TF2's colours, so no Valve art is used.
+
+| Background | What it is | Source |
+| --- | --- | --- |
+| Gravel Pit | Plain grey gravel | Free |
+| RED Rays | A red burst that turns slowly on your card | 1 Refined |
+| BLU Rays | The same burst in BLU | 1 Refined |
+| Blueprint | A sheet of BLU engineering paper | 2 Refined |
+| Supply Crate | The side of a Mann Co. supply crate | 2 Refined |
+| Wrapping Paper | Smissmas paper, Genuine | Smissmas event |
+| Ectoplasm | A glowing green blob that drifts, Haunted | Scream Fortress |
+| Australium | A gold diamond with a moving shine, Strange | Tour of Duty coin, Australium tier |
+
+In an API answer the look is the item's `effect` - `gravel`, `red-rays`, `blu-rays`, `blueprint`, `crate`, `wrapping-paper`, `ectoplasm` or `australium`. A new background is one CSS block in `styles/cosmetics/backdrops.css` and one id in `BACKDROP_IDS`.
+
+## Unusual effects
+
+An unusual effect belongs to a hat, as in TF2: it plays behind the hat on your avatar and above your merc's head in the server, using TF2's own particle systems. On the site it is drawn in the browser to match the in-game particle. They are never sold: each one comes from a hard feat, so seeing one means something.
+
+MvM has its own robot-themed effects in TF2, and they fit Renown best: the robot holo glows (green, orange), the binary orbits, radioactive and time warp. Titan's particle list already names them (`unusual_robot_holo_glow_green`, `unusual_robot_orbit_binary`, `unusual_robot_radioactive`, `unusual_robot_time_warp` and their variants). They become the top tier, earned from Elite Ops.
+
+| Effect | Earned by |
+| --- | --- |
+| Burning Flames | Clear an Elite Ops mission at 5 stars |
+| Scorching Flames | Finish every Elite Ops contract in a season |
+| Circling TF Logo | Reach season level 100 |
+| Sunbeams | Bank 10 extraction hauls at 100% |
+| Green Energy | Destroy 100 Sentry Busters (career) |
+| Purple Energy | Reach career level 150 |
+| Nuts n' Bolts | Destroy 500 robot buildings |
+| Orbiting Planets | Clear every stock map once |
+| Haunted Ghosts | Scream Fortress top contract |
+| Stormy Storm | Win a wave with your whole squad down but you |
+| Smoking | Top the damage board in a full 10-merc run |
+| Massed Flies | Get revived 100 times |
+
+## Profile effects
+
+A full-card animation that plays when someone opens your profile, like Discord's profile effects.
+
+| Effect | What it does | Source |
+| --- | --- | --- |
+| Robot Invasion | Robot silhouettes march across the card | 3 Refined |
+| Money Rain | MvM credit bundles fall and bounce | 3 Refined |
+| Mann Co. Stamp | A big APPROVED stamp slams down | 2 Refined |
+| Upgrade Station | Blue upgrade sparks rise from the bottom | 3 Refined |
+| Tank Wreck | A tank rolls through and explodes | Tank Buster medal |
+| Smissmas Snow | Snow and drifting presents | Winter event |
+| Scream Fortress Fog | Low fog with ghosts | Halloween event |
+| Australium Rain | Gold bars fall | Season finisher medal |
+
+## Nameplates
+
+A strip behind your name in squad lists, leaderboards and the lobby queue.
+
+Hazard stripe, Mann Co. paper, Blueprint, RED dossier, Gravel pit, Saxxy gold (earned: top 10 of a season leaderboard), Strange counter (shows your chosen counter, see below). 1 to 3 Refined each.
+
+## Banners
+
+The header image of your profile card. The existing pass banners (Foundry Route, Invasion Route) plus a painted postcard for every stock map: 2 Refined each, or free for the map you have cleared most.
+
+## Medal shelf
+
+Pin 3 of your season medals to your profile card. Free, always.
+
+## Strange counters
+
+TF2's Strange Parts, on your profile. Each counter you buy adds one live stat to your card and nameplate.
+
+Tanks Destroyed, Giants Destroyed, Sentry Busters Destroyed, Robots Headshot, Backstabs, Healing Done, Revives, Credits Collected, Extractions, Waves Cleared. 1 Refined each, up to 3 on display.
+
+## Sound items
+
+- **Noisemakers:** a sound that plays for your squad when you join the lobby queue and when you connect to the server. Black Cat, Gremlin, Werewolf, Witch, Banshee, Crazy Laugh, Stabby, Bell, Gong, Koto, Fireworks. 1 Refined each.
+- **Voice line stickers:** quick reactions in the lobby and squad chat, using the class voice lines already on the site: "Thanks!", "Nice shot!", "Medic!", "Incoming!", "Battle cry". Free set of 3, more for 1 Reclaimed each.
+
+## Models, poses and animated avatars
+
+Your avatar is built from three items you own: a **model**, a **pose**, and your **hat** with its effect. All three come straight from TF2's game files through the same pipeline as the 3D loadout, so they are the real models and the real animations, not drawings.
+
+Where it shows: in small spots (leaderboards, squad lists, chat) the avatar is a still render, so lists stay fast. On your profile card and in your lobby slot it is the live 3D model, and an animated pose plays there.
+
+### Models
+
+| Model | What it is | How you get it |
+| --- | --- | --- |
+| Your mercenary | Any of the nine classes | Free |
+| Robot merc | The MvM robot version of each class | 3 Refined each |
+| Giant robot | The giant version, twice the size on the card | 6 Refined each |
+| Mann Co. worker bot | The little robot from the robot factory | 2 Refined |
+| Sentry Buster | Walks, beeps, and blows up when you click it | Earned: Buster control medal |
+| Tank | The MvM tank, tracks turning | Earned: Tank buster medal |
+
+A hat goes on any model that has a head. The Sentry Buster and the Tank wear their effect without a hat.
+
+### Poses
+
+A pose is one moment of a real TF2 animation, frozen at its best frame.
+
+| Pose | From | Price |
+| --- | --- | --- |
+| Loadout idle | Each class's own loadout-screen stance | Free |
+| Victory | Each class's weapon taunt (one per class and weapon slot) | 2 Refined each |
+| Schadenfreude | The all-class laugh | 2 Refined |
+| High Five | The all-class high five | 2 Refined |
+| Rock, Paper, Scissors | The winning throw | 3 Refined |
+| Flippin' Awesome | Mid-flip | 3 Refined |
+| Square Dance | Mid-step | 3 Refined |
+
+Robot models use the same poses, so a Robot Soldier can laugh too.
+
+### Animated avatars
+
+Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (a 2 Refined pose becomes animated for 2 more). The loadout idle is animated for free from season level 50. In lists the avatar stays still, and the animation plays on the profile card, in the lobby, and when you hover a player.
+
+### Taunts
+
+A taunt is a real TF2 taunt animation your merc plays in the lobby. Press G (or the Taunt button) for the taunt bar, then 1 to 8, like TF2's own taunt menu.
+
+- **Free:** each class's own weapon taunt.
+- **Bought or earned:** every other taunt is a Catalog item of kind `taunt`. Prices: 3 Refined for a one-class taunt, 4 for an all-class one, 5 for a partner taunt. A taunt that was first sold as a pose (Schadenfreude) also belongs to whoever owns that pose.
+- **Buying:** in the Store's Taunts section, each with TF2's own backpack icon (`public/assets/renown/taunt-icons`, made by `tools/taunt-icons.py` from `tools/taunt-icons.json`; the Director's Vision has no icon in TF2's files and shows the Renown rosette). A class filter narrows the shelf to what one class can play.
+- **The taunt panel:** the bar's "Get more taunts" button opens it beside your merc. Picking a taunt plays it on your merc at once, owned or not, so you can try before you buy. A taunt you do not own shows its price and a Buy in the Store button. The Store's Try it on opens the lobby with the panel up (`/?taunts`).
+- **The bar:** 8 slots. A taunt you get takes the first empty slot. In the taunt panel you move it to any slot or take it off.
+
+For the API: the site sells the taunts it has an animation for (the list in `apps/web/src/components/lobby/taunts.ts`). It matches a Catalog item to a taunt by id (`taunt-schadenfreude`, `taunt-conga`) and reads only the id and the source from the catalog. Buying is the same `POST /cosmetics/buy`. The slot arrangement is kept on the device today; it needs a taunt loadout (8 item ids) on `GET /cosmetics/me` and a way to save it.
+
+Not built: your party seeing your taunt, partner taunts, taunts you own on Steam, and taunts in the game server.
+
+### Rules
+
+- Bought with metal earned from play, never with money, like everything here.
+- Only Valve's own models and animations from TF2's files, never models from promotional or crossover items.
+- Each item is checked for size before it ships: a pose is one still image, an animated pose a small 3D file that only loads on the profile card.
+
+## Weapon looks
+
+Two looks go on a merc's weapons in the server. Both are TF2's own effects, so they follow the money rule: bought with metal or paid by play, never sold for real money. Neither changes what a weapon does. The data is in game-data `cosmetics/weapons.ts`.
+
+The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows.
+
+## In the server
+
+These follow you into TF2, through the game plugin.
+
+- **Name colour and title** in in-game chat.
+- **Killstreak sheen** on every weapon, and **Australium weapons** in gold (plugin `renown/weapon_looks.inc`, see below).
+- **Trails and auras** from the pass (already in the game through Trails Chroma).
+- **Noisemaker** on connect.
+
+How the weapon looks work:
+
+- The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons` - `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour, on join and every sync tick.
+- On every resupply the plugin sets TF2's own attributes with tf2attributes: `killstreak tier` and `killstreak idleeffect` for the sheen, `is australium item` and `item style override` for gold. A weapon is never swapped for another item, so MvM upgrades are kept.
+- Only the nineteen gold-style items can turn gold; anything else in the answer is dropped. A killstreak kit or Australium on the merc's own TF2 item is left as it is.
+- A Renown look is never reported as the merc's own TF2 item (the loadout report, `tf_loadout.inc`, skips it).
+- Robots and other bots wear nothing. `renown_weapon_looks 0` turns it off. Without tf2attributes nothing is set.
+
+## Useful items
+
+None of these touch combat.
+
+| Item | What it does | Price |
+| --- | --- | --- |
+| Name Tag | Set the display name shown on Renown | 2 Refined |
+| Description Tag | A one-line bio on your profile card | 1 Refined |
+| Contract Reroll | Swap one open daily contract for another | 1 Reclaimed |
+| Squad Banner | Plants a banner in the lobby: the whole squad earns +10% metal for one run | 1 Refined |
+| Gift Wrap | Send one owned catalog item to a squadmate | 2 Reclaimed |
+| Paint Remover | Return a hat or name to its normal colour | free |
+
+## Where it is shown
+
+| Place | Shows |
+| --- | --- |
+| Profile card | Avatar, hat, frame, avatar background, unusual effect, profile effect, banner, name colour, title, medal shelf, counters, bio |
+| Leaderboards and Stats | Nameplate, name colour, title, small avatar with hat, frame and avatar background |
+| Live board squad | Nameplate, name colour, title |
+| Lobby queue | Avatar with hat, avatar background and effect, noisemaker on join |
+| In-game chat | Name colour, title |
+| In the server | Killstreak sheen on every weapon, owned Australium weapons in gold |
+
+## How looks are loaded
+
+Renown keeps every look itself. Nothing here is read from a player's Steam inventory, so there is no Steam call to repeat: Steam is asked only for a name and picture at sign-in and for the friends list.
+
+- **Your own cosmetics:** read once when a page opens and then changed in place by every buy and equip. Your row in a list or the party bar changes with the Locker at once.
+- **Other mercs:** one request for all the mercs on a page (up to 100 ids). Each look is kept in the browser for 7 days (the newest 300). A kept look draws at once and is asked for again only when it is older than 5 minutes. When the API is down the kept look stays on screen.
+- **In the server (not built):** the plugin should load a merc's look once when they join and keep it for the map, and take a changed look with the next sync, not ask on a timer.
+
+## Not built yet
+
+This page is the design. Today the site has the pass items (titles, badges, banners, emotes, trails, auras, sheens) and medals. To ship the rest:
+
+1. **Server:** metal balance and earnings, owned items, equipped slots, and catalog purchases, all stored by the API.
+2. **Site:** profile card, catalog on the Store page, cosmetics on leaderboards, live board and lobby.
+3. **Plugin:** chat name colour and title, noisemaker on connect.
+4. **Art:** hats and poses rendered from the game files; unusual and profile effects drawn for the web.

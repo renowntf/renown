@@ -1,62 +1,11 @@
-/* ---------- The robots wear the B.M.O.C. ---------- */
+/* ---------- No hats on the robot icons ---------- */
 
-/* TF2's own B.M.O.C. icon when it is in the cosmetics manifest
-   (--xm-bmoc, set by SeasonalEffects), otherwise the drawn one. */
-html[data-season="winter"]
-:is(
-	.cb-robot:not(.cb-boss, [data-kind="tank"]),
-	.ct-wavebar__tile:not([data-kind="tank"]),
-	.ct-bounty__art:not([data-kind="tank"]),
-	.s0-ghost__bar li:not([data-kind="tank"]),
-	.mp-rank:not([data-kind="tank"]) .mp-robots li,
-	.rb-file:not([data-kind="tank"]) .rb-file__head
-)::before {
-	position: absolute;
-	top: -7px;
-	left: -6px;
-	z-index: 2;
-	width: 58%;
-	aspect-ratio: 40 / 34;
-	pointer-events: none;
-	content: "";
-	background: var(--xm-bmoc, var(--xm-hat-drawn)) 50% 50% / contain no-repeat;
-	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
-	rotate: -16deg;
-}
-
-html[data-season="winter"]
-	:is(.ct-bounty__art, .s0-ghost__bar li, .mp-robots li) {
-	position: relative;
-}
-
-/* The Book's plate clips, so the hat sits inside its corner. */
-html[data-season="winter"] .cb-robot:not(.cb-boss)::before {
-	top: 1%;
-	left: 1%;
-	width: 50%;
-}
-
-html[data-season="winter"] .mp-rank .mp-robots li::before {
-	top: -6px;
-	left: -5px;
-	width: 24px;
-}
-
-html[data-season="winter"] .rb-file .rb-file__head {
-	position: relative;
-}
-
-html[data-season="winter"] .rb-file .rb-file__head::before {
-	top: -9px;
-	left: -7px;
-	width: 32px;
-}
-
-/* A robot not logged yet is a shadow; no hat gives it away. */
-html[data-season="winter"] .cb-mount.is-missing .cb-robot::before,
-.cb-mount.is-missing .xm-weapon {
-	display: none;
-}
+/* The robots used to wear a drawn B.M.O.C. on every icon and tile: the
+   Book, the wave bar, the bounties, the map's robot list, the robot file
+   and the Season page's ghost town. Pinned to small square icons it could
+   not sit on a head at any size, so it floated over names, numbers and
+   cards. It is gone everywhere. The hat stays where it is an item: the
+   hat card and the Loadout. */
 
 /* ---------- Festive weapons on the robot tiles ---------- */
 
@@ -93,4 +42,9 @@ html[data-season="winter"] .cb-mount.is-missing .cb-robot::before,
 	margin-left: -20px;
 	background: none;
 	box-shadow: none;
+}
+
+/* A robot not logged yet is a shadow; no festive weapon gives it away. */
+.cb-mount.is-missing .xm-weapon {
+	display: none;
 }

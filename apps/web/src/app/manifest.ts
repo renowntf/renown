@@ -1,3 +1,4 @@
+import { DEFAULT_SEASON_PARTS } from "@renown/game-data";
 import type { MetadataRoute } from "next";
 
 import { versioned } from "@/lib/build-id";
@@ -41,15 +42,19 @@ export default function manifest(): MetadataRoute.Manifest {
 		],
 		id: "/",
 		name: "renown.tf",
+		short_name: "Renown",
 		// Held down on the app icon: straight to a screen. There are no
 		// screenshots in public/ yet, so the manifest lists none.
 		shortcuts: [
 			{ name: "Play", short_name: "Play", url: "/play" },
 			{ name: "Records", short_name: "Records", url: "/records" },
 			{ name: "Contracts", short_name: "Contracts", url: "/contracts" },
-			{ name: "Enlist for Season 0", short_name: "Enlist", url: "/enlist" },
+			{
+				name: `Enlist for ${DEFAULT_SEASON_PARTS.season}`,
+				short_name: "Enlist",
+				url: "/enlist",
+			},
 		],
-		short_name: "Renown",
 		start_url: "/",
 		theme_color: "#1b1715",
 	};

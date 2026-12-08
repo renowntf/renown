@@ -7,7 +7,11 @@
 //
 // Two sources meet here, and every box says which it is: TF2 (the items the
 // merc really wears, from the Steam backpack, and the last run's Upgrade
-// Station buys) and Renown (tokens, spells and the Locker).
+// Station buys) and Renown (tokens, spells and cosmetics).
+//
+// Everything you own and wear is here, on one row of shelves in the same
+// order as the Store's (shelves.ts): Class first, then each cosmetic kind,
+// the taunt bar and the spell book. The Store sells; this is where you wear.
 
 import type { PortalSnapshot } from "@renown/game-data";
 import { SPELLS } from "@renown/game-data";
@@ -24,6 +28,7 @@ import {
 	WeaponCard,
 	weaponBoxesFor,
 } from "./loadout-parts";
+import { LoadoutTaunts } from "./loadout-taunts";
 import {
 	bestTier,
 	cosmeticsNote,
@@ -33,7 +38,7 @@ import {
 	tokenCounts,
 } from "./loadout-view-data";
 import { TfLoadoutNote, TokenLine } from "./loadout-view-marks";
-import { useLoadoutPage } from "./loadout-view-page";
+import { type LoadoutPage, useLoadoutPage } from "./loadout-view-page";
 import {
 	LoadoutHeader,
 	LockerPanel,
@@ -43,10 +48,18 @@ import {
 import { LockerView, type LockerYou } from "./locker-view";
 import { MercStage } from "./merc-stage";
 import { AuthStrip, CLASS_ICON_URLS } from "./shared";
+import { ShelfLayout, type ShelfTab, ShelfTabs } from "./shelf-tabs";
+import { isKindShelf, SHELVES } from "./shelves";
 import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
 import { WeaponMasteryPanel } from "./weapon-mastery";
 
 import "../../styles/loadout.css";
+
+/** Class, then every shelf, in the Store's order. */
+const LOADOUT_TABS: readonly ShelfTab<LoadoutPage>[] = [
+	{ group: "lead", id: "class", label: "Class" },
+	...SHELVES,
+];
 
 export function LoadoutView({
 	authenticated,
@@ -60,7 +73,7 @@ export function LoadoutView({
 	/** The signed-in merc, for the Locker's card preview. */
 	you?: LockerYou;
 }) {
-	const { lockerKind, openPage, page } = useLoadoutPage();
+	const { openPage, page } = useLoadoutPage();
 	const catalogAnswer = useCosmeticCatalog();
 	const { answer: myCosmetics } = useMyCosmetics(authenticated);
 	const wornItem = (kind: CosmeticKind) => {
@@ -101,137 +114,145 @@ export function LoadoutView({
 			: null;
 	const run = lastRuns?.[merc.id];
 	const boxes = weaponBoxesFor(merc.id);
+	const tfNote = cosmeticsNote(tfLoadout);
 
-	// TF2's loadout has the class screen and the item picker; here the Locker
-	// is the picker for every cosmetic slot.
-	const pageSwitch = (
-		<nav aria-label="Loadout pages" className="lk-switch">
-			<button
-				aria-pressed={page === "class"}
-				onClick={() => openPage("class")}
-				type="button"
-			>
-				Class loadout
-			</button>
-			<button
-				aria-pressed={page === "locker"}
-				onClick={() => openPage("locker")}
-				type="button"
-			>
-				Locker
-			</button>
-		</nav>
+	// TF2's loadout has the class screen and the item picker; here each
+	// shelf is the picker for its kind.
+	const shelfRow = (
+		<ShelfTabs
+			label="Loadout"
+			onPick={openPage}
+			tabs={LOADOUT_TABS}
+			value={page}
+		/>
 	);
 
-	if (page === "locker") {
+	if (page !== "class") {
 		return (
 			<div className="rn-view ld-screen">
-				{pageSwitch}
-				<LockerView
-					authenticated={authenticated}
-					initialKind={lockerKind}
-					key={lockerKind}
-					onBack={() => openPage("class")}
-					you={you}
-				/>
+				<ShelfLayout shelves={shelfRow}>
+					<section
+						aria-label={LOADOUT_TABS.find((tab) => tab.id === page)?.label}
+						className="ld-shelf"
+						role="tabpanel"
+					>
+						{isKindShelf(page) ? (
+							<LockerView
+								authenticated={authenticated}
+								key={page}
+								kind={page}
+								season={snapshot.season}
+								you={you}
+							/>
+						) : null}
+						{page === "taunts" ? (
+							<LoadoutTaunts authenticated={authenticated} />
+						) : null}
+						{page === "spells" ? (
+							<SpellBook equipped={equipped} ownedSpells={ownedSpells} />
+						) : null}
+					</section>
+				</ShelfLayout>
 			</div>
 		);
 	}
 
 	return (
 		<div className="rn-view ld-screen">
-			{pageSwitch}
-			{authenticated ? null : <AuthStrip what="see your loadout" />}
+			<ShelfLayout shelves={shelfRow}>
+				{authenticated ? null : <AuthStrip what="see your loadout" />}
 
-			<section
-				aria-label="Class loadout"
-				className="ld"
-				data-testid="loadout-shell"
-			>
-				{/* ---------- Top: class name and the nine class tiles ---------- */}
-				<LoadoutHeader
-					authenticated={authenticated}
-					classIcon={classIcon}
-					merc={merc}
-					onSelect={setSelectedClass}
-					selectedClass={selectedClass}
-					snapshot={snapshot}
-				/>
+				<section
+					aria-label="Class loadout"
+					className="ld"
+					data-testid="loadout-shell"
+				>
+					{/* ---------- Top: class name and the nine class tiles ---------- */}
+					<LoadoutHeader
+						authenticated={authenticated}
+						classIcon={classIcon}
+						merc={merc}
+						onSelect={setSelectedClass}
+						selectedClass={selectedClass}
+						snapshot={snapshot}
+					/>
 
-				<div className="ld-body">
-					{/* ---------- Left: the weapon boxes ---------- */}
-					<ul
-						aria-label="Weapons"
-						className="ld-col ld-col--left"
-						data-count={boxes.length}
-					>
-						{boxes.map((box) => {
-							const item = boxItem(box, tfCatalogNow, tfWorn);
-							return (
-								<WeaponCard
-									box={box}
-									item={item}
-									key={box.tf}
-									run={run ? boxBuys(merc.id, run, box) : undefined}
-									tokens={
-										<TokenLine
-											box={box}
-											classLabel={merc.label}
-											inventory={inventory}
-											itemName={item.name}
-										/>
-									}
-								/>
-							);
-						})}
-					</ul>
+					<div className="ld-body">
+						{/* ---------- Left: the weapon boxes ---------- */}
+						<ul
+							aria-label="Weapons"
+							className="ld-col ld-col--left"
+							data-count={boxes.length}
+						>
+							{boxes.map((box) => {
+								const item = boxItem(box, tfCatalogNow, tfWorn);
+								return (
+									<WeaponCard
+										box={box}
+										item={item}
+										key={box.tf}
+										run={run ? boxBuys(merc.id, run, box) : undefined}
+										tokens={
+											<TokenLine
+												box={box}
+												classLabel={merc.label}
+												inventory={inventory}
+												itemName={item.name}
+											/>
+										}
+									/>
+								);
+							})}
+						</ul>
 
-					{/* ---------- Middle: the merc ---------- */}
-					<div className="ld-stage">
-						<span aria-hidden="true" className="ld-stage__glow" />
-						<span aria-hidden="true" className="ld-stage__floor" />
-						<MercStage
-							classId={merc.id}
-							fallbackSrc={classIcon}
-							label={merc.label}
-							loadout={tfWorn ?? STOCK_LOADOUT}
-						/>
-						<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
-					</div>
+						{/* ---------- Middle: the merc ---------- */}
+						<div className="ld-stage">
+							<span aria-hidden="true" className="ld-stage__glow" />
+							<span aria-hidden="true" className="ld-stage__floor" />
+							<MercStage
+								classId={merc.id}
+								fallbackSrc={classIcon}
+								label={merc.label}
+								loadout={tfWorn ?? STOCK_LOADOUT}
+							/>
+							<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
+						</div>
 
-					{/* ---------- Right: spell, class upgrades, cosmetics ---------- */}
-					<div className="ld-col ld-col--right">
-						<SpellAndClassStack
-							classBest={classBest}
-							classCounts={classCounts}
-							equipped={equipped}
-							lastRuns={lastRuns}
-							merc={merc}
-							run={run}
-						/>
+						{/* ---------- Right: spell, class upgrades, cosmetics ---------- */}
+						<div className="ld-col ld-col--right">
+							<SpellAndClassStack
+								classBest={classBest}
+								classCounts={classCounts}
+								equipped={equipped}
+								lastRuns={lastRuns}
+								merc={merc}
+								run={run}
+							/>
 
-						{/* What the merc wears in TF2, then the Renown Locker: two
+							{/* What the merc wears in TF2, then the Renown Locker: two
 						    panels, each tagged with where it comes from. */}
-						<TfCosmeticsPanel
-							catalog={tfCatalogNow}
-							classLabel={merc.label}
-							note={cosmeticsNote(tfLoadout)}
-							worn={tfWorn}
-						/>
-						<LockerPanel onOpen={openPage} wornItem={wornItem} />
+							<TfCosmeticsPanel
+								catalog={tfCatalogNow}
+								classLabel={merc.label}
+								note={tfNote}
+								worn={tfWorn}
+							/>
+							{/* Without Steam the panel above is this screen's one ask: the
+							    Renown slots, which the site cannot read, are left out. */}
+							{tfNote.kind === "steam" ? null : (
+								<LockerPanel onOpen={openPage} wornItem={wornItem} />
+							)}
+						</div>
 					</div>
-				</div>
 
-				{/* ---------- The class's mastery track ---------- */}
-				<ClassMasteryPanel
-					classId={merc.id}
-					mastery={masteryOf(snapshot, authenticated, merc.id)}
-				/>
-				<WeaponMasteryPanel authenticated={authenticated} classId={merc.id} />
-
-				{/* ---------- Underneath: the spell book, like the backpack ---------- */}
-				<SpellBook equipped={equipped} ownedSpells={ownedSpells} />
-			</section>
+					{/* ---------- The class's mastery track ---------- */}
+					<ClassMasteryPanel
+						classId={merc.id}
+						mastery={masteryOf(snapshot, authenticated, merc.id)}
+					/>
+					<WeaponMasteryPanel authenticated={authenticated} classId={merc.id} />
+				</section>
+			</ShelfLayout>
 		</div>
 	);
 }

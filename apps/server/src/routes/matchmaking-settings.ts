@@ -22,7 +22,7 @@ import {
 import { readSettings, saveSettings } from "../matchmaking-settings-store";
 import { Database } from "../services/database";
 import { Queue } from "../services/queue";
-import { findSteamIdForUser } from "../store";
+import { requireSteamId as steamIdOrRefuse } from "../steam-required";
 import { requireOwnSite } from "./queue";
 
 // Each player's matchmaking settings (game-data matchmaking-settings.ts).
@@ -62,11 +62,9 @@ export function clearMatchmakingSettingsLimiter(): void {
 /** The signed-in player's Steam ID: settings follow the Steam account. */
 const requireSteamId = Effect.fnUntraced(function* (c: AppContext) {
 	const session = yield* requireSession(c, PRIVATE);
-	const steamId = yield* findSteamIdForUser(session.user.id);
-	if (!(steamId && /^[0-9]{17}$/.test(steamId))) {
-		return yield* refuse(409, "Sign in with Steam for matchmaking", PRIVATE);
-	}
-	return steamId;
+	return yield* steamIdOrRefuse(session.user.id, "matchmaking", PRIVATE, {
+		steam64: true,
+	});
 });
 
 export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {

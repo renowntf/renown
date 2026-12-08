@@ -35,6 +35,14 @@ const BOARD_IDLE_MS = 30_000;
 const BOARD_CLOSED_MS = 5 * 60_000;
 const LIVE_POLL_MS = 1000;
 
+/**
+ * Whether trading is open: the API answered the trade board. Until the
+ * trades route exists (it answers 404) every way to trading stays hidden.
+ */
+export function tradingOpen(state: Pick<TradeBoardState, "status">): boolean {
+	return state.status === "ready";
+}
+
 export type TradeBoardStatus =
 	/** The API has no trading yet. */
 	"closed" | "error" | "loading" | "ready";

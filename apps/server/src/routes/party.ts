@@ -17,7 +17,6 @@ import {
 	decode,
 	jsonBody,
 	orUnavailable,
-	refuse,
 	requireJson,
 	requireSession,
 	route,
@@ -26,7 +25,7 @@ import { PARTY_CODE_PATTERN } from "../party-rules";
 import { mayPlay } from "../play-gate";
 import { Parties, type PartyPlayer } from "../services/party";
 import { steamAvatar } from "../steam-friends";
-import { findSteamIdForUser } from "../store";
+import { requireSteamId } from "../steam-required";
 import { requireOwnSite } from "./queue";
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
@@ -96,10 +95,9 @@ const queueStartSchema = z.object({ pings: pingsSchema.optional() }).strict();
 const requirePlayer = Effect.fnUntraced(function* (c: AppContext) {
 	yield* requireOwnSite(c, "Parties take requests from Renown only");
 	const session = yield* requireSession(c, PRIVATE);
-	const steamId = yield* findSteamIdForUser(session.user.id);
-	if (!(steamId && /^[0-9]{17}$/.test(steamId))) {
-		return yield* refuse(409, "Sign in with Steam to party up", PRIVATE);
-	}
+	const steamId = yield* requireSteamId(session.user.id, "party", PRIVATE, {
+		steam64: true,
+	});
 	return {
 		displayName:
 			(session.user.name ?? "").trim().slice(0, 64) ||

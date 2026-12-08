@@ -3,13 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { RosetteMark } from "@/components/rosette-mark";
+import { SHELVES } from "@/lib/home-shelves";
 import { UPDATE_PAGE } from "@/lib/layout.shared";
 import { appName } from "@/lib/shared";
 import { source } from "@/lib/source";
 
 const HOME_TITLE = "Field manual | Renown";
 const HOME_DESCRIPTION =
-	"The Renown field manual: how co-op Mann vs. Machine on renown.tf works, from playlists and contracts to the servers behind them.";
+	"The Renown field manual: how co-op Mann vs. Machine on renown.tf works, from playlists and contracts to levels, the season pass and items.";
 /** The overview page's card (/og/docs/image.png) stands for the whole manual. */
 const HOME_IMAGE = {
 	alt: "Renown field manual",
@@ -46,68 +47,9 @@ export const metadata: Metadata = {
  * renown.tf. Under the scene, the manual's sections are striped timber
  * panels of tan plates, the way renown.tf lays out its boards. Page titles
  * and descriptions come from the docs themselves, so this page cannot drift
- * from them; a slug that no longer exists is skipped.
+ * from them (lib/home-shelves.ts lists the pages; tests/docs-links.test.ts
+ * fails on a slug with no page).
  */
-
-interface Shelf {
-	blurb: string;
-	eyebrow: string;
-	slugs: readonly string[];
-	title: string;
-}
-
-const SHELVES: readonly Shelf[] = [
-	{
-		blurb: "Playlists and maps, the party and the queue, and what a run pays.",
-		eyebrow: "Playing",
-		slugs: [
-			"game-modes",
-			"rotations",
-			"lobby-and-queue",
-			"mission-debrief",
-			"daily-duty",
-		],
-		title: "In the field",
-	},
-	{
-		blurb: "Contracts, season and career levels, the season pass and drops.",
-		eyebrow: "Progress",
-		slugs: [
-			"contracts",
-			"contracts-rotation",
-			"progression",
-			"season-pass",
-			"drops-and-upgrades",
-		],
-		title: "Contracts and levels",
-	},
-	{
-		blurb: "Cosmetics, the Collector's Book, trading and public profiles.",
-		eyebrow: "Items",
-		slugs: [
-			"cosmetics",
-			"collector-book",
-			"trading",
-			"profiles-and-activity",
-			"birthdays",
-			"workshop-stamps",
-		],
-		title: "Items and people",
-	},
-	{
-		blurb: "How the servers keep score, sign mercs in and ship new builds.",
-		eyebrow: "Running Renown",
-		slugs: [
-			"telemetry-and-sync",
-			"match-records",
-			"portal-and-auth",
-			"deployment",
-			"nav-and-population",
-		],
-		title: "Behind the servers",
-	},
-];
-
 export default function HomePage() {
 	return (
 		<>
@@ -127,8 +69,8 @@ export default function HomePage() {
 						<h1>Field manual</h1>
 						<p className="rn-stage__lede">
 							How Renown works, written down: the playlists and the queue,
-							contracts and levels, drops, cosmetics and trading, and the
-							servers that keep score.
+							contracts and levels, the season and its pass, drops, cosmetics
+							and your records.
 						</p>
 						<div className="rn-stage__actions">
 							<Link className="rn-btn rn-btn--red" href="/docs">

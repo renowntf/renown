@@ -4,8 +4,13 @@
 // and play buttons. In the Locker you wear what you have; in the Store you
 // buy, and an item you have points back to the Locker.
 
+import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
 import type { CSSProperties } from "react";
-
+import {
+	itemActionsShown,
+	lockerRefusal,
+	type MeState,
+} from "../cosmetics/me-words";
 import {
 	type CosmeticItem,
 	formatMetal,
@@ -25,7 +30,7 @@ import {
 } from "./locker-view-items";
 import { MetalBars } from "./locker-view-metal";
 import type { LockerMode } from "./locker-view-state";
-import { openLocker, openStore } from "./store-nav";
+import { openLoadout, openStore } from "./store-nav";
 
 export function Detail({
 	authenticated,
@@ -40,12 +45,13 @@ export function Detail({
 	onBuy,
 	onEquip,
 	onPlay,
+	season,
 }: {
 	authenticated: boolean;
 	busy: boolean;
 	equipped: boolean;
 	item: CosmeticItem;
-	meReady: "ready" | "loading" | "down";
+	meReady: MeState;
 	metal: number;
 	mine: boolean;
 	mode?: LockerMode;
@@ -53,20 +59,20 @@ export function Detail({
 	onBuy: (item: CosmeticItem, button: HTMLButtonElement) => void;
 	onEquip: (item: CosmeticItem, on: boolean, button: HTMLButtonElement) => void;
 	onPlay: (item: CosmeticItem) => void;
+	/** The running season, from the season config, to name its items. */
+	season: Pick<SeasonConfig, "id" | "label">;
 }) {
 	const price = priceOf(item);
 	const colour = QUALITY_COLORS[item.quality];
 	let reason: string | null = null;
 	if (!authenticated) {
 		reason = "Sign in with Steam to buy";
-	} else if (meReady !== "ready") {
-		reason =
-			meReady === "loading"
-				? "Your metal is still loading"
-				: "Your locker is unavailable right now";
+	} else if (meReady !== "ready" && meReady !== "steam") {
+		reason = lockerRefusal(meReady);
 	} else if (price !== null && price > metal) {
 		reason = `You need ${formatMetal(price - metal)} more`;
 	}
+	const seasonWords = item.season ? seasonKeyLabel(item.season, season) : null;
 	const playable =
 		item.kind === "noisemaker" && item.sound && isSoundId(item.sound);
 
@@ -85,9 +91,7 @@ export function Detail({
 					<span style={{ color: colour }}>{QUALITY_WORDS[item.quality]}</span>{" "}
 					{KIND_ONE[item.kind]}
 					{hasClassFilter(item.kind) ? ` · ${wornBy(item)}` : ""}
-					{item.season
-						? ` · ${item.season.replace(/^season-(\d+)$/, "Season $1")}`
-						: ""}
+					{seasonWords ? ` · ${seasonWords}` : ""}
 				</p>
 				<p className="lk-detail__blurb">{item.blurb}</p>
 				<p className="lk-detail__source">
@@ -121,23 +125,23 @@ export function Detail({
 								{isCosmeticSlot(item.kind)
 									? equipped
 										? "Yours, and you are wearing it."
-										: "Yours. Wear it from your Locker."
+										: "Yours. Wear it in your Loadout."
 									: "Yours. Gold in the server whenever you carry it."}
 							</small>
 							{isCosmeticSlot(item.kind) ? (
 								<button
 									className="rn-btn rn-btn--sm"
-									onClick={() => openLocker(item.id)}
+									onClick={() => openLoadout(item.kind, item.id)}
 									type="button"
 								>
-									Open in Locker
+									Wear it in your Loadout
 								</button>
 							) : null}
 						</>
 					) : !mine && mode === "locker" && price !== null ? (
 						<button
 							className="rn-btn rn-btn--sm rn-btn--go"
-							onClick={() => openStore("cosmetics", item.kind)}
+							onClick={() => openStore(item.kind)}
 							type="button"
 						>
 							Buy in the Store
@@ -168,28 +172,15 @@ export function Detail({
 								Equip
 							</button>
 						)
-					) : price === null ? (
-						item.source.kind === "earned" ? null : (
-							<small className="lk-detail__why">Sign in to equip it</small>
-						)
 					) : (
-						<>
-							<button
-								aria-describedby={reason ? "lk-buy-reason" : undefined}
-								className="rn-btn rn-btn--sm rn-btn--go"
-								data-sound="cart"
-								disabled={busy || reason !== null}
-								onClick={(event) => onBuy(item, event.currentTarget)}
-								type="button"
-							>
-								Buy for {formatMetal(price)}
-							</button>
-							{reason ? (
-								<small className="lk-detail__why" id="lk-buy-reason">
-									{reason}
-								</small>
-							) : null}
-						</>
+						<BuyControl
+							busy={busy}
+							item={item}
+							meReady={meReady}
+							onBuy={onBuy}
+							price={price}
+							reason={reason}
+						/>
 					)}
 				</div>
 				{note ? (
@@ -199,5 +190,54 @@ export function Detail({
 				) : null}
 			</div>
 		</article>
+	);
+}
+
+/**
+ * An item that is not yours: nothing while the screen's one ask stands in
+ * (itemActionsShown, the link-Steam rule), else the buy button and why it
+ * is off, or the sign-in line for an item with no price.
+ */
+function BuyControl({
+	busy,
+	item,
+	meReady,
+	onBuy,
+	price,
+	reason,
+}: {
+	busy: boolean;
+	item: CosmeticItem;
+	meReady: MeState;
+	onBuy: (item: CosmeticItem, button: HTMLButtonElement) => void;
+	price: number | null;
+	reason: string | null;
+}) {
+	if (!itemActionsShown(meReady)) {
+		return null;
+	}
+	if (price === null) {
+		return item.source.kind === "earned" ? null : (
+			<small className="lk-detail__why">Sign in to equip it</small>
+		);
+	}
+	return (
+		<>
+			<button
+				aria-describedby={reason ? "lk-buy-reason" : undefined}
+				className="rn-btn rn-btn--sm rn-btn--go"
+				data-sound="cart"
+				disabled={busy || reason !== null}
+				onClick={(event) => onBuy(item, event.currentTarget)}
+				type="button"
+			>
+				Buy for {formatMetal(price)}
+			</button>
+			{reason ? (
+				<small className="lk-detail__why" id="lk-buy-reason">
+					{reason}
+				</small>
+			) : null}
+		</>
 	);
 }

@@ -30,7 +30,7 @@ const OBJECTIVE_SERVERS = [
 ] as const;
 
 export function objectiveExampleServers(
-	snapshot: PortalSnapshot
+	snapshot: Pick<PortalSnapshot, "playlists">
 ): ActivityServer[] {
 	return OBJECTIVE_SERVERS.flatMap((server) => {
 		const state = snapshot.playlists.find(

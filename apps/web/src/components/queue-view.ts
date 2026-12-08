@@ -10,7 +10,11 @@ import type {
 	QueueStatus,
 	QueueTicket,
 } from "@renown/game-data";
-import { canQueue } from "@renown/game-data";
+import {
+	canQueue,
+	type SteamFeature,
+	steamRequiredLine,
+} from "@renown/game-data";
 
 /**
  * - `ready`, `searching`, `starting`: the ticket is on this playlist.
@@ -57,6 +61,8 @@ export interface QueueViewInput {
 	otherPlaylistLabel: string | null;
 	playlistId: PlaylistId;
 	playlistLabel: string;
+	/** Set when the API said this account needs Steam to queue. */
+	steam?: SteamFeature | null;
 	ticket: QueueTicket | null;
 }
 
@@ -199,21 +205,26 @@ export function queueView(input: QueueViewInput): QueueView {
 	if (!(entry && canQueue(entry))) {
 		return NOTHING;
 	}
-	if (!input.authenticated) {
-		return {
-			...NOTHING,
-			buttonLabel: "Play",
-			detail: findDetail(entry),
-			headline: "Sign in with Steam to queue",
-			signIn: true,
-			state: "find",
-		};
+	return findView(entry, input);
+}
+
+/**
+ * No ticket, and the queue can find a slot: Play, or the sign-in first for a
+ * guest and for an account without Steam.
+ */
+function findView(entry: LobbyPlaylist, input: QueueViewInput): QueueView {
+	let headline = "Find a match";
+	if (input.steam) {
+		headline = steamRequiredLine(input.steam);
+	} else if (!input.authenticated) {
+		headline = "Sign in with Steam to queue";
 	}
 	return {
 		...NOTHING,
 		buttonLabel: "Play",
 		detail: findDetail(entry),
-		headline: "Find a match",
+		headline,
+		signIn: Boolean(input.steam) || !input.authenticated,
 		state: "find",
 	};
 }

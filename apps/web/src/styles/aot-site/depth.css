@@ -234,68 +234,6 @@
 	opacity: 0.85;
 }
 
-/* ---------- The server owner's kit ---------- */
-
-.aot-host__card {
-	width: min(100%, 980px);
-}
-
-.aot-host__kit {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 1.4rem;
-	width: 100%;
-	margin: 0.6rem 0 0.4rem;
-	text-align: left;
-}
-
-.aot-host__kit h3 {
-	margin-bottom: 0.5rem;
-	font-family: var(--aot-display);
-	font-size: 1.3rem;
-	font-weight: 400;
-}
-
-.aot-host__files {
-	display: grid;
-	gap: 0.4rem;
-	margin: 0;
-}
-
-.aot-host__files > div {
-	padding: 0.55rem 0.8rem;
-	background: rgba(0, 0, 0, 0.22);
-	border-radius: 9px;
-}
-
-.aot-host__files dt {
-	font-family: var(--aot-label);
-	font-size: 0.95rem;
-	color: var(--aot-cyan);
-	overflow-wrap: anywhere;
-}
-
-.aot-host__files dt span {
-	padding: 0 0.4rem;
-	margin-left: 0.3rem;
-	font-size: 0.8rem;
-	color: #1b1310;
-	background: var(--aot-gold);
-	border-radius: 5px;
-}
-
-.aot-host__files dd {
-	margin: 0.1rem 0 0;
-	font-size: 0.85rem;
-	color: #cfc6b0;
-}
-
-.aot-host__add {
-	margin-top: 0.8rem;
-	font-size: 0.85rem;
-	color: #cfc6b0;
-}
-
 .aot-ticket__route {
 	max-width: 20rem;
 	font-size: 0.82rem;
@@ -336,8 +274,7 @@
 }
 
 @media (max-width: 860px) {
-	.aot-must__list,
-	.aot-host__kit {
+	.aot-must__list {
 		grid-template-columns: 1fr;
 	}
 }

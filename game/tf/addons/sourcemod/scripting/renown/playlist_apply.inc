@@ -46,10 +46,8 @@ void ApplyRenownPlaylistMapStart(RenownPlaylistSnapshot snapshot)
         // Give a freshly loaded popfile a moment to build its waves.
         CreateTimer(popfileChanged ? 4.0 : 2.0, Timer_RenownPlaylistJump, g_PlaylistSerial, TIMER_FLAG_NO_MAPCHANGE);
     }
-    if (g_Mode == Mode_Expedition)
-    {
-        QueueExpeditionAutoReadyAll();
-    }
+    // The mode or mission may have changed which auto ready rule applies.
+    QueueRenownAutoReadyAll();
 
     PrepareRenownPlaylistNextMap(snapshot);
     g_PlaylistPendingMap[0] = '\0';

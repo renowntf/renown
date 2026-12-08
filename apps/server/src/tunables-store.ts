@@ -11,6 +11,7 @@ import {
 	type TunableOverrides,
 	type TunableValues,
 	tunableChanges,
+	withoutRetiredTunables,
 } from "@renown/game-data";
 import { Effect } from "effect";
 
@@ -40,8 +41,9 @@ export interface TunableHistoryEntry {
 
 /**
  * The tunables and boss layer of a stored config. Tunables are kept as an
- * object (effectiveTunables leaves any bad value at its default); a boss
- * layer whose shape no longer passes is left out.
+ * object without the keys a later build retired (effectiveTunables leaves any
+ * bad value at its default), so Admin never gets a retired key back to save;
+ * a boss layer whose shape no longer passes is left out.
  */
 export function storedTunables(
 	tunables: unknown,
@@ -50,7 +52,7 @@ export function storedTunables(
 	const out: { bossOverrides?: BossOverrides; tunables?: TunableOverrides } =
 		{};
 	if (isRecord(tunables)) {
-		out.tunables = tunables as TunableOverrides;
+		out.tunables = withoutRetiredTunables(tunables) as TunableOverrides;
 	}
 	if (bossOverrides !== undefined) {
 		const parsed = bossOverridesSchema.safeParse(bossOverrides);

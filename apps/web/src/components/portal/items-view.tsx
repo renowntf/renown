@@ -7,24 +7,27 @@
 // are backpack items like any other (items-backpack.ts).
 
 import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
-import { SPELLS } from "@renown/game-data";
+import { SPELLS, seasonLabelParts } from "@renown/game-data";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useEnlistment } from "../enlistment";
+import { SteamGate } from "../link-steam-panel";
 import type { SoundId } from "../sound";
-import type { TradeBoardState } from "../use-trades";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
+import { type TradeBoardState, tradingOpen } from "../use-trades";
+import { GIFTS_HASH, GiftsPage } from "./birthday-view";
+import { buildCollectorBook, CollectorBook } from "./collector-book";
 import {
 	type BackpackItem,
 	emptyWords,
 	headItems,
 	type ItemFilter,
 } from "./items-backpack";
-import { buildCollectorBook, CollectorBook } from "./collector-book";
-import { GIFTS_HASH, GiftsPage } from "./birthday-view";
+import { type ItemsPage, itemsPages, shownItemsPage } from "./items-pages";
 import { MetalBars } from "./locker-view-metal";
 import { AuthStrip, spellArt, tokenArt } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
@@ -32,8 +35,6 @@ import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
 
 export type TokenInventory = Record<string, number>;
-
-export type ItemsPage = "backpack" | "book" | "gifts" | "trade";
 
 /** The address of the book inside Items: /items#book. */
 const BOOK_HASH = "#book";
@@ -96,8 +97,11 @@ export function ItemsView({
 	const [query, setQuery] = useState("");
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { hide: hideTip, show: showTip, tip } = useSlotTip();
-	const [page, setPage] = useState<ItemsPage>("backpack");
-	// A link to /items#book opens the book, /items#trade the trading post.
+	const [asked, setPage] = useState<ItemsPage>("backpack");
+	const pages = itemsPages({ trading: tradingOpen(trades) });
+	const page = shownItemsPage(asked, pages);
+	// A link to /items#book opens the book, /items#trade the trading post
+	// (while trading is open, items-pages.ts).
 	useEffect(() => {
 		function fromHash() {
 			if (window.location.hash === BOOK_HASH) {
@@ -143,6 +147,9 @@ export function ItemsView({
 		).length ?? 0);
 	const robotLog = useRobotLog(authenticated);
 	const heads = useRobotHeads(authenticated);
+	// The backpack lives on the Steam account: without it the panel stands in
+	// place of the whole backpack and its count.
+	const steam = heads.status === "steam" ? heads.feature : null;
 	// The day you enlisted starts your Years of service.
 	const enlistment = useEnlistment(null, authenticated);
 	const book = buildCollectorBook(
@@ -243,7 +250,7 @@ export function ItemsView({
 					type="button"
 				>
 					Backpack
-					<i>{items.length}</i>
+					{steam ? null : <i>{items.length}</i>}
 				</button>
 				<button
 					aria-selected={page === "book"}
@@ -258,17 +265,19 @@ export function ItemsView({
 						{book.collected}/{book.total}
 					</i>
 				</button>
-				<button
-					aria-selected={page === "trade"}
-					className={page === "trade" ? "is-on" : ""}
-					data-testid="items-trade"
-					onClick={() => openPage("trade")}
-					role="tab"
-					type="button"
-				>
-					Trading
-					{openOffers > 0 ? <i className="is-new">{openOffers}</i> : null}
-				</button>
+				{pages.includes("trade") ? (
+					<button
+						aria-selected={page === "trade"}
+						className={page === "trade" ? "is-on" : ""}
+						data-testid="items-trade"
+						onClick={() => openPage("trade")}
+						role="tab"
+						type="button"
+					>
+						Trading
+						{openOffers > 0 ? <i className="is-new">{openOffers}</i> : null}
+					</button>
+				) : null}
 				<button
 					aria-selected={page === "gifts"}
 					className={page === "gifts" ? "is-on" : ""}
@@ -294,7 +303,7 @@ export function ItemsView({
 					authenticated={authenticated}
 					book={book}
 					owner={snapshot.profile.displayName}
-					seasonName={snapshot.season.label.split(" · ")[0] ?? "Season"}
+					seasonName={seasonLabelParts(snapshot.season).season}
 				/>
 			) : null}
 
@@ -314,136 +323,147 @@ export function ItemsView({
 				data-testid="inventory-shell"
 				hidden={page !== "backpack"}
 			>
-				<div className="bp-bar">
-					<div
-						aria-label="Item filters"
-						className="rn-picks"
-						ref={picksRef}
-						role="tablist"
-					>
-						{FILTERS.map((entry) => (
-							<button
-								aria-selected={entry.id === filter}
-								className={entry.id === filter ? "is-on" : ""}
-								key={entry.id}
-								onClick={() => setFilter(entry.id)}
-								role="tab"
-								type="button"
-							>
-								{entry.label}
-							</button>
-						))}
-					</div>
-					<input
-						aria-label="Search your items"
-						autoComplete="off"
-						className="rn-input"
-						id="inventory-search"
-						name="inventory-search"
-						onChange={(event) => setQuery(event.target.value)}
-						placeholder="Search items"
-						type="search"
-						value={query}
-					/>
-				</div>
-
-				{heads.status === "down" && (filter === "all" || filter === "heads") ? (
-					<p className="bp-note" role="status">
-						Your robot heads could not be read just now. They are safe; try
-						again in a minute.
-					</p>
-				) : null}
-
-				<div className="bp-body">
-					<div className="rn-panel bp-grid">
-						{visible.map((item) => (
-							<button
-								aria-describedby={tip?.id === item.id ? "bp-tip" : undefined}
-								aria-label={item.label}
-								aria-pressed={item.id === selected?.id}
-								className={`bp-cell bp-cell--${item.kind} ${item.id === selected?.id ? "is-on" : ""}`}
-								data-full={item.full ? "true" : undefined}
-								data-size={item.size}
-								data-sound={pickSound(item.id)}
-								key={item.id}
-								onBlur={hideTip}
-								onClick={() => setSelectedId(item.id)}
-								onFocus={(event) => {
-									// Only for the keyboard: a click focuses too.
-									if (event.currentTarget.matches(":focus-visible")) {
-										showTip(item.id, event.currentTarget);
-									}
-								}}
-								onPointerEnter={(event) => {
-									// A finger has no hover: a tap picks the item instead.
-									if (event.pointerType !== "touch") {
-										showTip(item.id, event.currentTarget);
-									}
-								}}
-								onPointerLeave={hideTip}
-								type="button"
-							>
-								<Image
-									alt=""
-									height={96}
-									src={item.image}
-									unoptimized
-									width={96}
-								/>
-								{item.count && item.count > 1 ? (
-									<i aria-hidden="true" className="bp-cell__count">
-										{item.count}
-									</i>
-								) : null}
-							</button>
-						))}
-						{Array.from({ length: emptyCells }).map((_, index) => (
-							<span
-								aria-hidden="true"
-								className="bp-cell is-empty"
-								key={`empty-${index}`}
-							/>
-						))}
+				<SteamGate feature={steam}>
+					<div className="bp-bar">
+						<div
+							aria-label="Item filters"
+							className="rn-picks"
+							ref={picksRef}
+							role="tablist"
+						>
+							{FILTERS.map((entry) => (
+								<button
+									aria-selected={entry.id === filter}
+									className={entry.id === filter ? "is-on" : ""}
+									key={entry.id}
+									onClick={() => setFilter(entry.id)}
+									role="tab"
+									type="button"
+								>
+									{entry.label}
+								</button>
+							))}
+						</div>
+						<input
+							aria-label="Search your items"
+							autoComplete="off"
+							className="rn-input"
+							id="inventory-search"
+							name="inventory-search"
+							onChange={(event) => setQuery(event.target.value)}
+							placeholder="Search items"
+							type="search"
+							value={query}
+						/>
 					</div>
 
-					<aside aria-label="Item details" className="rn-paper bp-inspect">
-						{selected ? (
-							<>
-								<span className="bp-inspect__art">
+					{heads.status === "down" &&
+					(filter === "all" || filter === "heads") ? (
+						<p className="bp-note" role="status">
+							Your robot heads could not be read just now. They are safe; try
+							again in a minute.
+						</p>
+					) : null}
+
+					<div className="bp-body">
+						<div className="rn-panel bp-grid">
+							{visible.map((item) => (
+								<button
+									aria-describedby={tip?.id === item.id ? "bp-tip" : undefined}
+									aria-label={item.label}
+									aria-pressed={item.id === selected?.id}
+									className={`bp-cell bp-cell--${item.kind} ${item.id === selected?.id ? "is-on" : ""}`}
+									data-full={item.full ? "true" : undefined}
+									data-size={item.size}
+									data-sound={pickSound(item.id)}
+									key={item.id}
+									onBlur={hideTip}
+									onClick={() => setSelectedId(item.id)}
+									onFocus={(event) => {
+										// Only for the keyboard: a click focuses too.
+										if (event.currentTarget.matches(":focus-visible")) {
+											showTip(item.id, event.currentTarget);
+										}
+									}}
+									onPointerEnter={(event) => {
+										// A finger has no hover: a tap picks the item instead.
+										if (event.pointerType !== "touch") {
+											showTip(item.id, event.currentTarget);
+										}
+									}}
+									onPointerLeave={hideTip}
+									type="button"
+								>
 									<Image
 										alt=""
-										height={170}
-										src={selected.image}
+										height={96}
+										src={item.image}
 										unoptimized
-										width={170}
+										width={96}
 									/>
-								</span>
-								<p
-									className={`bp-inspect__quality bp-inspect__quality--${selected.kind}`}
-									data-size={selected.size}
-								>
-									{selected.quality}
-								</p>
-								<h2>{selected.label}</h2>
-								{selected.detail ? <p>{selected.detail}</p> : null}
-								{selected.kind === "heads" && meltedScrap > 0 ? (
-									<p className="bp-inspect__melt">
-										Melted from spare heads so far
-										<MetalBars scrap={meltedScrap} />
+									{item.count && item.count > 1 ? (
+										<i aria-hidden="true" className="bp-cell__count">
+											{item.count}
+										</i>
+									) : null}
+								</button>
+							))}
+							{Array.from({ length: emptyCells }).map((_, index) => (
+								<span
+									aria-hidden="true"
+									className="bp-cell is-empty"
+									key={`empty-${index}`}
+								/>
+							))}
+						</div>
+
+						<aside aria-label="Item details" className="rn-paper bp-inspect">
+							{selected ? (
+								<>
+									<span className="bp-inspect__art">
+										<Image
+											alt=""
+											height={170}
+											src={selected.image}
+											unoptimized
+											width={170}
+										/>
+									</span>
+									<p
+										className={`bp-inspect__quality bp-inspect__quality--${selected.kind}`}
+										data-size={selected.size}
+									>
+										{selected.quality}
 									</p>
-								) : null}
-								<span className="rn-stamp">
-									{selected.full ? "Full stack" : "Owned"}
-								</span>
-							</>
-						) : (
-							<>
-								<h2>{empty.title}</h2>
-								{empty.hint ? <p>{empty.hint}</p> : null}
-							</>
-						)}
-					</aside>
-				</div>
+									<h2>{selected.label}</h2>
+									{selected.detail ? <p>{selected.detail}</p> : null}
+									{selected.kind === "heads" && meltedScrap > 0 ? (
+										<p className="bp-inspect__melt">
+											Melted from spare heads so far
+											<MetalBars scrap={meltedScrap} />
+										</p>
+									) : null}
+									<span className="rn-stamp">
+										{selected.full ? "Full stack" : "Owned"}
+									</span>
+								</>
+							) : (
+								<>
+									<h2>{empty.title}</h2>
+									{empty.hint ? <p>{empty.hint}</p> : null}
+									{items.length === 0 ? (
+										<Link
+											className="rn-btn rn-btn--sm bp-inspect__go"
+											href="/contracts"
+										>
+											See the contracts
+										</Link>
+									) : null}
+								</>
+							)}
+						</aside>
+					</div>
+				</SteamGate>
 			</section>
 			{tip && tipped
 				? createPortal(

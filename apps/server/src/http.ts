@@ -59,7 +59,7 @@ export function route(
 					ApiError: (error) =>
 						Effect.succeed(
 							c.json(
-								{ error: error.message },
+								errorBody(error),
 								error.status as ContentfulStatusCode,
 								error.headers
 							)
@@ -68,6 +68,19 @@ export function route(
 				})
 			)
 		);
+}
+
+/** The JSON body of a refusal: its message, and its code and feature if any. */
+export function errorBody(error: ApiError): {
+	code?: string;
+	error: string;
+	feature?: string;
+} {
+	return {
+		error: error.message,
+		...(error.code === undefined ? {} : { code: error.code }),
+		...(error.feature === undefined ? {} : { feature: error.feature }),
+	};
 }
 
 /** Fails the handler with a JSON error answer. */

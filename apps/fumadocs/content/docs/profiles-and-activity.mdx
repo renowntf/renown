@@ -1,91 +1,27 @@
 ---
 title: Profiles and activity
-description: Public profiles, unlockable stat displays, badges, online presence, and leaderboards.
+description: What a merc's public profile shows, from the profile card and records to the showcase, mastery and TF2 loadout.
 ---
 
-Every Renown player has a profile backed by their Steam-linked Better Auth account. The profile is a compact field record: a live playing indicator, current server/map/Mission status, selectable badges, and a small number of meaningful stats. Public pages use Mission everywhere, including a player's history and records.
+Every merc with a timed run has a public profile on Records. Open it from their name on a board or a run. A merc with no timed run yet shows "No timed runs yet".
 
-## Profile slots
+## The profile
 
-- Up to **9 stat display slots** can be reordered in the Locker.
-- Up to **5 badge slots** can be reordered independently.
-- A display can be locked behind a contract, career threshold, or stat milestone. Locked displays show their requirement and cannot be saved into the active layout.
-- The server owns unlocks. The browser only requests a reorder of already-unlocked IDs.
+From top to bottom, a profile shows:
 
-The profile can show damage, healing, robots, giants, boss damage, revives, best Expedition wave, time played, credits secured, and Missions cleared. Time and wave values are stored as career stats, not inferred from page visits.
+- **The profile card:** the merc's look from the Loadout, with their banner, avatar, hat, frame, unusual effect, name colour and title. Their profile effect plays when the card opens (see [Cosmetics and items](/docs/cosmetics)).
+- **Name and standing:** their ranking tier, their Years of Service medal once they have been with Renown a full year (with the year they joined), and a balloon on their birthday week when they share their birthday (see [Birthdays and gifts](/docs/birthdays)).
+- **Records line:** how many personal bests they hold, how many world records and how many top tens, and their deepest Gauntlet run.
+- **Two standings:** all time and this season. Each shows the place, the tier, points, records and boards, or "Not ranked yet".
+- **Prestige and stars:** their career prestige in its Casual tier badge shell, and the season stars earned with season XP past season level 100 (see [Levels](/docs/levels)).
+- **Showcase:** up to six things the merc chose to show off.
+- **Weapon mastery:** their best weapons, each with its Strange rank. A mastered weapon sits in an Australium frame.
+- **Classes and weapons:** one row per class with its level, time played and the stats that matter for it. Each row opens to that class's weapons.
+- **TF2 loadout:** what they wear in TF2, read from their Steam backpack, on the 3D merc, with the last run's Upgrade Station buys.
+- **Personal bests:** each of their timed runs: place, points, best time, season best and sum of best. Each time opens its run.
 
-## Stars and match records
+Each part hides while Renown has nothing to show for it.
 
-Every completed Mission stores a clear rating from one to five stars, plus a star
-rating for each wave. The post-match result surface displays those ratings beside
-the clear time, wave reached, credit XP, and ducks earned. The live match MOTD
-also shows the player's recorded operation totals, while Intel keeps the
-authoritative career stat totals. Empty records stay empty; the portal does not
-invent a ranking for new players.
+## The showcase
 
-## Live activity
-
-The portal reads a short-lived activity window from server heartbeats. For each active server it can show:
-
-| Field | Meaning |
-| --- | --- |
-| Online indicator | The player's last signed SourceMod snapshot is recent. |
-| Server and map | The current Renown server and TF2 map. |
-| Mission/status | The active Mission, Expedition wave, or AOT breach state. |
-| Slots | Current mercs versus the configured 10-player MvM cap. |
-| Join game | A Steam connect handoff when the operator has configured a public game address. |
-| Live event | The active 2x event scope and remaining time, when the player's server is inside it. |
-
-The activity endpoint intentionally expires stale rows. A player who disconnects does not remain “playing” forever because an old snapshot exists.
-
-## Run records and leaderboards
-
-The profile history keeps one record for each completed or abandoned run. It
-includes the players who joined, server, map, public mode, Mission ID when
-applicable, waves reached, start and end time, duration, outcome, and the live
-2x event ID when one was active. Wave records let a player see who reached a
-specific wave and how long the group had been in the run. A completed Mission
-record includes the full eight-wave result and clear time.
-
-Renown keeps separate scopes:
-
-- **Expedition wave records:** highest wave reached on a map, with the run time and players.
-- **Mission records:** fastest completed eight-wave route, plus the map, players, and clear time.
-- **Season:** current 100-level pass level for Season 0.
-- **Career:** permanent career level.
-
-Run records are written to the server's SQLite `leaderboard_runs` table and mirrored to MongoDB through the signed sync pipeline. The website shows an empty state until real server records populate a board.
-
-## TF2 loadout
-
-The Loadout screen dresses the 3D merc in what the player has equipped in TF2 itself.
-
-| Route | Who | Answer |
-| --- | --- | --- |
-| `GET /api/renown/loadout/me` | Signed in with a linked Steam ID (401 for guests, 409 without Steam) | The merc's own loadout, `private, no-store` |
-| `GET /api/renown/loadout/player/:steamId` | Anyone, for a Renown merc (404 otherwise) | What the backpack shows publicly, `public, max-age=60` |
-
-The answer is the `TfLoadout` of game-data `tf-loadout.ts` (`classes`, `fetchedAt`, `private`), plus `source` (`"steam"` or `"game"`) and `lastRun` (the last run's upgrades per class).
-
-- **Steam first.** The API reads `IEconItems_440/GetPlayerItems` with `STEAM_API_KEY` and keeps only equipped items: defindex, quality, paint, unusual effect, killstreak and sheen, Australium, style and custom name. Festive items are their own defindex. Strange parts are not passed on. A read is kept in memory for 10 minutes and never stored.
-- **Refresh.** `?refresh=1` reads Steam again, at most once a minute per merc; inside that minute it answers the kept read. A burst of requests shares one Steam call.
-- **Private backpack.** Steam's status 15 answers `private: true` with no classes, so the merc wears stock. On `/me` only, what a game server last saw the merc wear stands in, with `source: "game"`. Without a Steam key the API answers the same way, and the public route always shows a private backpack because it cannot tell.
-- **Steam down.** A failed read keeps the last good one and asks again after 30 seconds. With nothing to show, the answer is 503, never a private backpack.
-
-### What is stored
-
-MongoDB holds one document per merc in `renown_tf_loadouts`, keyed by the SteamID64 (`_id`). It keeps what game servers saw the merc wear, per class with the time of the report (`game`), the last good Steam read with its time and whether the backpack was private (`steam`), when Steam was asked for this merc (`steamReads`), and the last run's upgrades per class (`lastRun`).
-
-A worn item is its definition index, its loadout position (`primary`, `secondary`, `melee`, `pda`, `pda2`, `building`, `head`, `misc` or `misc2`), its quality and, when set, its paint (RED and BLU), unusual effect, killstreak tier, sheen, Australium flag, style and custom name. A custom name loses its control characters and is cut to 40 characters, the same way for Steam and game reports. No item IDs and no trade data are stored, so nothing here can identify or move an item.
-
-### Game server reports
-
-The plugin reads the merc's items (weapon slots 0 to 4 and the wearables they own) at spawn and at every resupply, on the `post_inventory_application` event, and sends them with a sync as the optional `tfLoadout` field: `classId`, and `items` of `defindex`, `quality` and `slot` (`slot` -1 is a wearable). The API keeps the latest report per class; an older report never turns a class back. Bots and other fake clients are skipped.
-
-- **Position.** With `tf_econ_data` running, each item also carries its loadout position for the class (`position`), and an item the class does not wear is left out. TF2 lets a cosmetic sit in any of the three cosmetic positions, so a cosmetic whose position is taken moves to a free one. Without `tf_econ_data` the API places each item by its weapon slot, as older plugins expect, and never guesses a position.
-- **Details.** With `tf2attributes` running, an item also carries `paint` and `paintBlu` (attributes 142 and 261), `effect` (134), `killstreak` (2025), `sheen` (2014), `australium` (2027), `style` (a style override, 542) and `customName`. TF2 keeps the style a player picked outside the attribute list, so only an override is seen.
-- **When.** A class goes out only when its set changed since it was last sent, and at most once a minute per merc and class. A change inside the minute goes with the first sync after the minute. A sync that fails sends the set again.
-- **Optional plugins.** Both are optional: the plugin marks their natives optional and loads without them, sending what it can read. On the 64-bit server (`srcds_win64`) tested on 1 Dec 2026, tf2attributes 1.7.5 refuses to start and tf_econ_data 0.19.1 fails on its gamedata, so such a server reports defindex, quality and slot only. On the 32-bit server tf_econ_data runs and positions are sent; tf2attributes 1.7.5 still fails on its gamedata there.
-- **Limits.** A report holds at most 12 items and goes with the sync, whose body is capped at 1 MB; the API refuses anything else in an item (a strict schema), so no item IDs can arrive. Each report rewrites only its own class in the merc's one document.
-
-All these fields are optional, so an older plugin still syncs. The optional `upgrades` sync field (`classId`, `player`, `weapons` by loadout position, each a list of TF2 attribute name and level) is kept as that class's `lastRun`; the plugin does not send it yet.
+The showcase is six glass cases on a shelf, each holding one thing you earned, with a plaque under it. You fill it on Stats, under Achievements, from everything you have earned: achievement coins, medals, badges, robots, map stamps, mastery shields, spells and your Collector seal. Something you no longer hold leaves the shelf.

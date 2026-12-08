@@ -11,7 +11,7 @@ import {
 } from "@renown/game-data";
 import { useState } from "react";
 
-import { type RecordsRoute, recordsHref } from "../timer-view";
+import { periodLabel, type RecordsRoute, recordsHref } from "../timer-view";
 import { RecordsLink, type RecordsShared, RecordsTab } from "./records-parts";
 import { groupMissions } from "./records-view-helpers";
 import { useRowLooks } from "./records-view-looks";
@@ -85,7 +85,7 @@ export function MissionsIndex({
 							<MissionCard
 								group={group}
 								key={group.missionId}
-								seasonId={shared.seasonId}
+								seasonName={periodLabel(shared.seasonId, shared.season)}
 							/>
 						))}
 					</div>

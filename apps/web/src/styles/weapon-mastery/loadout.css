@@ -2,6 +2,7 @@
 
 .wm-panel {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 16px;
 	padding: 18px 20px 20px;
 	margin-top: 18px;
@@ -78,7 +79,9 @@
 /* The slots side by side, as columns of TF2's item picker. */
 .wm-slots {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	/* min(): one column on a phone narrower than 300 px, not a column wider
+	   than the screen. */
+	grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
 	gap: 18px;
 	align-items: start;
 }

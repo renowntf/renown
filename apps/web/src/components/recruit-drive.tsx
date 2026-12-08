@@ -4,13 +4,14 @@
 // as the rest of Renown: a Mann Co. time card you punch each day, a call-up
 // card for your squad, and every task as a real contract ticket with its pay
 // stub, the way the Contracts tab shows them. Everything banks XP for the
-// Season 0 level, and the early rewards wait in the supply crate.
+// season level, and the early rewards wait in the supply crate.
 
 import type { EarlyReward, RecruitDrive } from "@renown/game-data";
 import {
 	CHECK_IN_STREAKS,
 	CHECK_IN_XP,
 	callUpPath,
+	DEFAULT_SEASON_PARTS,
 	EARLY_REWARDS,
 	earlyRewardEarned,
 	GENUINE_GREEN,
@@ -288,7 +289,7 @@ export function RecruitDriveBoard({
 		const share = navigator.share
 			? () =>
 					navigator.share({
-						text: "Mann Co. needs mercenaries. Enlist for Renown Season 0 with my call-up:",
+						text: `Mann Co. needs mercenaries. Enlist for Renown ${DEFAULT_SEASON_PARTS.season} with my call-up:`,
 						title: "Renown call-up",
 						url: link,
 					})
@@ -313,7 +314,7 @@ export function RecruitDriveBoard({
 			<header className="dr-head">
 				<div>
 					<p className="rn-eyebrow">Mann Co. recruitment drive</p>
-					<h2 id="dr-title">Earn your stripes before day one</h2>
+					<h2 id="dr-title">Earn your stripes</h2>
 				</div>
 				<div className="dr-bank">
 					<span>XP banked</span>

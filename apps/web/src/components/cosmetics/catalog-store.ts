@@ -1,7 +1,8 @@
 "use client";
 
 // The cosmetics Catalog, asked for once per page and shared by every card,
-// row and locker on screen, with the Catalog's taunts beside it.
+// row and locker on screen, with the Catalog's taunts and every entry's
+// source beside it.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -15,13 +16,20 @@ import {
 	MISSING,
 } from "./cosmetics-answer";
 import { askCosmetics } from "./cosmetics-request";
-import { parseCatalog, parseTauntSources } from "./parse-cosmetics";
+import {
+	parseCatalog,
+	parseCatalogSources,
+	parseTauntSources,
+} from "./parse-cosmetics";
 import type { CosmeticItem, CosmeticSource } from "./types";
 
 const catalogStore = new Store<Answer<readonly CosmeticItem[]>>(LOADING);
-/** The Catalog's taunts, by item id: they are no CosmeticItem (no card slot). */
-const NO_TAUNTS: ReadonlyMap<string, CosmeticSource> = new Map();
-const tauntSourcesStore = new Store(NO_TAUNTS);
+/** No sources: before the Catalog answers. Taunts and backgrounds are no
+ * CosmeticItem (no card slot), so their sources are kept apart. */
+const NO_SOURCES: ReadonlyMap<string, CosmeticSource> = new Map();
+const tauntSourcesStore = new Store(NO_SOURCES);
+/** Every Catalog entry's source, by item id (lobby backgrounds read theirs). */
+const catalogSourcesStore = new Store(NO_SOURCES);
 let catalogAsked = false;
 
 /** Asks for the Catalog, unless it is asked for or here already. */
@@ -44,6 +52,7 @@ export function loadCatalog(): void {
 				return;
 			}
 			tauntSourcesStore.set(parseTauntSources(reply?.answer));
+			catalogSourcesStore.set(parseCatalogSources(reply?.answer));
 			catalogStore.set({ data: items, status: "ready" });
 		})
 		.catch(() => {
@@ -64,14 +73,28 @@ export function sourceOf(itemId: string): CosmeticSource | undefined {
 	return catalogItem(itemId)?.source ?? tauntSourcesStore.get().get(itemId);
 }
 
-const noTaunts = () => NO_TAUNTS;
+const noSources = () => NO_SOURCES;
 
 /** The Catalog's taunts, by item id; empty until the Catalog has answered. */
 export function useTauntSources(): ReadonlyMap<string, CosmeticSource> {
 	const sources = useSyncExternalStore(
 		tauntSourcesStore.subscribe,
 		tauntSourcesStore.get,
-		noTaunts
+		noSources
+	);
+	useEffect(() => {
+		loadCatalog();
+	}, []);
+	return sources;
+}
+
+/** Every Catalog entry's source, by item id; empty until the Catalog has
+ * answered. */
+export function useCatalogSources(): ReadonlyMap<string, CosmeticSource> {
+	const sources = useSyncExternalStore(
+		catalogSourcesStore.subscribe,
+		catalogSourcesStore.get,
+		noSources
 	);
 	useEffect(() => {
 		loadCatalog();

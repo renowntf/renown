@@ -10,6 +10,7 @@ import { sentenceCase } from "@/lib/sentence-case";
 import { MercStage } from "../portal/merc-stage";
 import { robotIcon, robotModel } from "../portal/robot-dossier";
 
+import { bossHat } from "./boss-hat";
 import { fmt, isHeal, times } from "./community-words";
 import type { CommunityGoalEntry } from "./use-community-goals";
 
@@ -22,31 +23,6 @@ export function bossArt(definition: CommunityGoalDefinition) {
 	return robot
 		? { icon: robotIcon(robot), model: robotModel(robot), robot }
 		: { icon: FALLBACK_ICON, model: null, robot: null };
-}
-
-/** The B.M.O.C., TF2's Santa hat, in the cut made for the robot's class: in
- * the festive season the boss wears it as TF2 would, bone-merged onto its
- * head. A class TF2 makes no cut for wears none. */
-const SANTA_HAT_CLASSES = new Set([
-	"demo",
-	"engineer",
-	"heavy",
-	"medic",
-	"pyro",
-	"scout",
-	"sniper",
-	"soldier",
-	"spy",
-]);
-
-function santaHat(robot: ReturnType<typeof robotById>): string[] | undefined {
-	if (!robot || robot.kind === "tank" || robot.id === "sentry-buster") {
-		return;
-	}
-	const cls = (robot.className ?? "").toLowerCase().replace("demoman", "demo");
-	return SANTA_HAT_CLASSES.has(cls)
-		? [`player/items/all_class/xms_santa_hat_${cls}`]
-		: undefined;
 }
 
 const POP_KINDS = new Set([
@@ -104,7 +80,7 @@ export function Stage({
 					fallbackSrc={art.icon}
 					label={definition.boss.name}
 					modelUrl={art.model}
-					wear={festive ? santaHat(art.robot) : undefined}
+					wear={bossHat(art.robot, festive)?.models}
 				/>
 			) : (
 				<span className="cg-model is-failed">

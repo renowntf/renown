@@ -12,7 +12,7 @@ import {
 } from "../http";
 import { Database } from "../services/database";
 import { steamCopyForView, steamReadsOn } from "../steam-loadout-cache";
-import { findSteamIdForUser } from "../store";
+import { requireSteamId } from "../steam-required";
 import {
 	isKnownMerc,
 	type LoadoutAnswer,
@@ -71,14 +71,11 @@ export function registerLoadoutRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("GET /api/renown/loadout/me")(function* (c) {
 				const session = yield* requireSession(c, PRIVATE);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(
-						409,
-						"Sign in with Steam to show your TF2 loadout",
-						PRIVATE
-					);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"loadout",
+					PRIVATE
+				);
 				// The sign-in this view belongs to: its first view may read an
 				// old copy again.
 				const signIn = (session as { session?: { id?: unknown } }).session?.id;

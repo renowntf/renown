@@ -8,8 +8,12 @@
 	align-items: start;
 }
 
+/* One column no wider than its share: a card with wide content (the tier
+   coins, the damage table) wraps inside it and never pushes the page
+   sideways on a narrow phone. */
 .cg-col {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 20px;
 	min-width: 0;
 }

@@ -2,6 +2,7 @@
 // holiday's contracts and dates, metal earnings and prices, the season pass
 // curve and the automated season schedule.
 
+import { MAX_PASS_LEVELS } from "./season-pass";
 import { SMISSMAS_CONTRACTS } from "./smissmas";
 import type { TunableOverrides, TunableValues } from "./tunables-fields";
 import { DEFAULT_TUNABLES } from "./tunables-sections";
@@ -63,39 +64,50 @@ export function cosmeticPriceWith(
 	return values.cosmetics.prices[item.id] ?? item.source.scrap;
 }
 
-/** Season XP needed to reach a pass level, on the curve in force. */
+/** The top level of a pass of `levels` levels, 1 to MAX_PASS_LEVELS. */
+function passTop(levels: number): number {
+	return Math.min(MAX_PASS_LEVELS, Math.max(1, Math.floor(levels)));
+}
+
+/**
+ * Season XP needed to reach a pass level, on the curve in force, on a pass of
+ * `levels` levels (`passLevelsOf` the season: the season config is the one
+ * pass length, the tunables only set the curve).
+ */
 export function battlePassXpForLevelWith(
 	level: number,
+	levels: number,
 	values: TunableValues = DEFAULT_TUNABLES
 ): number {
 	const tuning = values.seasons;
-	const safe = Math.min(tuning.passLevels, Math.max(1, Math.floor(level)));
+	const safe = Math.min(passTop(levels), Math.max(1, Math.floor(level)));
 	const early = Math.min(safe, tuning.passLateFrom) - 1;
 	const late = Math.max(0, safe - tuning.passLateFrom);
 	return early * tuning.passEarlyXp + late * tuning.passLateXp;
 }
 
-/** battlePassProgress, on the pass table in force. */
+/** battlePassProgress, on the curve in force, on a pass of `levels` levels. */
 export function battlePassProgressWith(
 	seasonXp: number,
+	levels: number,
 	values: TunableValues = DEFAULT_TUNABLES
 ) {
-	const top = values.seasons.passLevels;
+	const top = passTop(levels);
 	const xpTotal = Number.isFinite(seasonXp)
 		? Math.max(0, Math.floor(seasonXp))
 		: 0;
 	let level = 1;
 	while (
 		level < top &&
-		battlePassXpForLevelWith(level + 1, values) <= xpTotal
+		battlePassXpForLevelWith(level + 1, top, values) <= xpTotal
 	) {
 		level++;
 	}
 	if (level === top) {
 		return { level, xpForLevel: 0, xpIntoLevel: 0, xpToNext: 0 };
 	}
-	const floor = battlePassXpForLevelWith(level, values);
-	const next = battlePassXpForLevelWith(level + 1, values);
+	const floor = battlePassXpForLevelWith(level, top, values);
+	const next = battlePassXpForLevelWith(level + 1, top, values);
 	return {
 		level,
 		xpForLevel: next - floor,

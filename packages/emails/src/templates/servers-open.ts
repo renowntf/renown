@@ -17,7 +17,8 @@ import { shell } from "../layout";
 import type { EmailContext, RenderedEmail } from "../types";
 
 export interface ServersOpenData {
-	/** "Season 0". */
+	/** The season in force, the label of the season config the API serves
+	 * (game-data DEFAULT_SEASON until Admin sets another). Never typed here. */
 	seasonName: string;
 	/** Where to play, a site path. Defaults to /play. */
 	playPath?: string;

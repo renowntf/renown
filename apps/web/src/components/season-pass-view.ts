@@ -10,7 +10,6 @@
 // reaches the screen: anything that is not a pass state reads as null.
 
 import {
-	BATTLE_PASS_LEVELS,
 	type BattlePassDefinition,
 	type BattlePassReward,
 	type BattlePassThemeId,
@@ -18,25 +17,32 @@ import {
 	battlePassXpForLevel,
 	isBattlePassThemeId,
 	isPremiumColumnMode,
+	MAX_PASS_LEVELS,
 	type PremiumColumnMode,
 } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
+import type { SteamFeature } from "@/lib/steam-required";
 
 export interface SeasonPassState {
 	/** Reward ids already claimed this season. */
 	claimed: readonly string[];
-	/** 1 to 50. */
+	/** 1 up to the most levels a pass can have; the sheet caps it at its pass's. */
 	level: number;
 	/** The merc has the premium column (Renown Plus). */
 	premium: boolean;
 	/** Optional: the API's own premium column setting. */
 	premiumColumn: PremiumColumnMode | null;
 	seasonId: string;
+	/**
+	 * False when the API says the account has no Steam: its claims would
+	 * answer STEAM_REQUIRED, so the sheet offers none.
+	 */
+	steam: boolean;
 	theme: BattlePassThemeId | null;
 	/** The merc's season XP total. */
 	xp: number;
-	/** XP still needed for the next level; 0 at level 50. */
+	/** XP still needed for the next level; 0 at the last level. */
 	xpToNext: number;
 }
 
@@ -68,12 +74,12 @@ export function parseSeasonPassState(value: unknown): SeasonPassState | null {
 				),
 			].slice(0, 500)
 		: [];
-	const safeLevel = Math.min(BATTLE_PASS_LEVELS, Math.max(1, level));
+	const safeLevel = Math.min(MAX_PASS_LEVELS, Math.max(1, level));
 	const xp = whole(value.xp) ?? battlePassXpForLevel(safeLevel);
-	const xpToNext =
-		safeLevel >= BATTLE_PASS_LEVELS
-			? 0
-			: Math.min(whole(value.xpToNext) ?? 0, levelStep(safeLevel));
+	const xpToNext = Math.min(
+		whole(value.xpToNext) ?? 0,
+		levelStep(safeLevel, MAX_PASS_LEVELS)
+	);
 	return {
 		claimed,
 		level: safeLevel,
@@ -82,15 +88,29 @@ export function parseSeasonPassState(value: unknown): SeasonPassState | null {
 			? value.premiumColumn
 			: null,
 		seasonId,
+		steam: value.steam !== false,
 		theme: isBattlePassThemeId(value.theme) ? value.theme : null,
 		xp,
 		xpToNext,
 	};
 }
 
-/** XP a level takes, from that level to the next; 0 at the last level. */
-export function levelStep(level: number): number {
-	if (level >= BATTLE_PASS_LEVELS) {
+/**
+ * The Steam feature the pass answer says the account lacks ("season-pass"
+ * when it has no Steam), else null: the sheet then offers no claim at all.
+ */
+export function passSteamFeature(
+	state: Pick<SeasonPassState, "steam"> | null
+): SteamFeature | null {
+	return state && !state.steam ? "season-pass" : null;
+}
+
+/**
+ * XP a level takes, from that level to the next; 0 at the last level of a
+ * pass of `levels` levels.
+ */
+export function levelStep(level: number, levels: number): number {
+	if (level >= levels) {
 		return 0;
 	}
 	return battlePassXpForLevel(level + 1) - battlePassXpForLevel(level);

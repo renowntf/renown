@@ -78,5 +78,11 @@ export function emptyWords(
 			title: "No heads yet",
 		};
 	}
-	return { title: owned > 0 ? "No item matches" : "Backpack is empty" };
+	if (owned > 0) {
+		return { title: "No item matches" };
+	}
+	return {
+		hint: "Contracts pay in badges, spells and tokens, and robots drop their heads. Finish one contract and your first item lands here.",
+		title: "Backpack is empty",
+	};
 }

@@ -15,6 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { LinkSteamPanel } from "../link-steam-panel";
 import { useBirthday } from "../use-birthday";
 import { PartyHatMini } from "./birthday-view-art";
 import { CakePanel } from "./birthday-view-cake";
@@ -22,7 +23,6 @@ import { GiftCrate } from "./birthday-view-crate";
 import { BirthdayFile } from "./birthday-view-file";
 import { FriendsPanel } from "./birthday-view-friends";
 import { Keepsakes, TfBirthday } from "./birthday-view-years";
-import { EmptyState } from "./shared";
 
 export const GIFTS_HASH = "#gifts";
 
@@ -42,7 +42,7 @@ export function GiftsPage({
 		const timer = window.setInterval(() => setNow(new Date()), 60_000);
 		return () => window.clearInterval(timer);
 	}, []);
-	const { status } = birthday;
+	const { phase, status } = birthday;
 
 	return (
 		<div className="bd">
@@ -53,7 +53,7 @@ export function GiftsPage({
 				</div>
 			</header>
 
-			{authenticated && status ? (
+			{phase === "ready" && status ? (
 				<>
 					<div className="bd-top">
 						{status.birthday ? (
@@ -102,11 +102,23 @@ export function GiftsPage({
 				</>
 			) : null}
 
-			{authenticated && !status ? (
-				<EmptyState title="Birthdays are not open yet" />
+			{phase === "steam" && birthday.steam ? (
+				<LinkSteamPanel feature={birthday.steam} />
+			) : null}
+			{phase === "failed" ? (
+				<div className="rn-empty" role="status">
+					<strong>Your birthday file did not load</strong>
+					<button
+						className="rn-btn rn-btn--sm"
+						onClick={birthday.retry}
+						type="button"
+					>
+						Try again
+					</button>
+				</div>
 			) : null}
 
-			{authenticated ? null : <Keepsakes celebrated={0} state="none" />}
+			{phase === "guest" ? <Keepsakes celebrated={0} state="none" /> : null}
 
 			<TfBirthday now={now} />
 		</div>

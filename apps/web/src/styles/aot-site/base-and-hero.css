@@ -188,11 +188,6 @@
 	box-shadow: 0 5px 0 var(--aot-green-dark);
 }
 
-.aot-btn--paper {
-	color: var(--aot-paper-ink);
-	background: var(--aot-paper);
-}
-
 /* ---------- Top strip ---------- */
 
 .aot-top {

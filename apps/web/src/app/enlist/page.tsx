@@ -5,6 +5,7 @@
 // card, where they say where they want a server and, if they like, where to
 // send the notice that the servers are open.
 
+import { serverStatusLine } from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -18,11 +19,13 @@ import {
 	rememberCallUp,
 	useEnlistment,
 } from "@/components/enlistment";
-import { RecruitDriveBoard } from "@/components/recruit-drive";
-import { useRecruitDrive } from "@/components/use-recruit-drive";
+import { LinkSteamPanel } from "@/components/link-steam-panel";
 import { useOnline } from "@/components/offline";
 import { SoloFrame } from "@/components/portal/solo-frame";
+import { RecruitDriveBoard } from "@/components/recruit-drive";
+import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import SteamSignInButton from "@/components/steam-sign-in-button";
+import { useRecruitDrive } from "@/components/use-recruit-drive";
 import { authClient } from "@/lib/auth-client";
 
 import "../../styles/recruit.css";
@@ -71,6 +74,7 @@ export default function EnlistPage() {
 	const userId = session?.user?.id ?? null;
 	const gate = useEnlistment(userId, !isPending && online);
 	const me = gate.me;
+	const closedLine = serverStatusLine(gate.open);
 	const drive = useRecruitDrive(me !== null && !gate.open);
 	// Keep a friend's call-up code from the link until the visitor enlists.
 	// Then take ?by= off the address, so the page reads /enlist.
@@ -129,8 +133,9 @@ export default function EnlistPage() {
 		body = (
 			<>
 				<p className="enl-card__lead">
-					The servers are not open yet. Sign in now to hold your place on the
-					list and get a recruit number. It takes ten seconds and costs nothing.
+					{closedLine ? `${closedLine}. ` : ""}Sign in now to hold your place on
+					the list and get a recruit number. It takes ten seconds and costs
+					nothing.
 				</p>
 				<SteamSignInButton className="enl-steam" label="Enlist with Steam" />
 				<p className="enl-card__or">
@@ -145,6 +150,7 @@ export default function EnlistPage() {
 		body = (
 			<>
 				<span className="rn-stamp enl-card__stamp">Enlisted</span>
+				{closedLine ? <p className="enl-card__lead">{closedLine}.</p> : null}
 				<dl className="enl-card__facts">
 					<div>
 						<dt>Signed up</dt>
@@ -158,7 +164,6 @@ export default function EnlistPage() {
 				<form className="enl-form" onSubmit={submit}>
 					<fieldset className="enl-regions">
 						<legend>Where do you play?</legend>
-						<p>The first servers go up where the most mercs are.</p>
 						<div className="enl-regions__tags">
 							{ENLIST_REGIONS.map((entry) => (
 								<label
@@ -214,11 +219,7 @@ export default function EnlistPage() {
 						{gate.saving ? "Saving" : "Save my orders"}
 					</button>
 				</form>
-				{me.steam ? null : (
-					<p className="enl-hint enl-hint--warn">
-						This account has no Steam yet. Playing will take a Steam sign-in.
-					</p>
-				)}
+				{me.steam ? null : <LinkSteamPanel feature="queue" />}
 			</>
 		);
 	} else if (gate.open) {
@@ -256,7 +257,7 @@ export default function EnlistPage() {
 						</span>
 						<strong>The robots are marching</strong>
 						<span className="enl-poster__small">
-							Sign up for Season 0 · The Foundry
+							Sign up for {SEASON_UPDATE_TITLE}
 						</span>
 					</figcaption>
 					<span aria-hidden="true" className="enl-tape enl-tape--left" />
@@ -302,9 +303,9 @@ export default function EnlistPage() {
 					<aside className="dr-teaser">
 						<b>Recruitment drive</b>
 						<span>
-							Enlisted mercs bank XP before day one: report for duty each day,
-							bring friends in with your call-up link, and earn the Early Bird
-							badge and the Squad Leader title.
+							Enlisted mercs bank XP: report for duty each day, bring friends in
+							with your call-up link, and earn the Early Bird badge and the
+							Squad Leader title.
 						</span>
 					</aside>
 				)}
@@ -314,7 +315,7 @@ export default function EnlistPage() {
 					<JoinSteps />
 					<p className="enl-next__links">
 						<Link className="rn-textlink" href="/season-0">
-							Read the Season 0 update
+							Read about the Renown Major Update
 						</Link>
 						<Link className="rn-textlink" href="/">
 							Back to the field map

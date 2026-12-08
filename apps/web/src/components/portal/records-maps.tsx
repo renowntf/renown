@@ -14,8 +14,7 @@ import type { CSSProperties } from "react";
 import { mapFont } from "../map-fonts";
 import { mapTheme } from "../map-themes";
 import { DIFFICULTY_LABELS, mapHeroImage } from "../playlist-data";
-import { parseTimerIndex, recordsHref } from "../timer-view";
-import { useTimerAnswer } from "../use-timer";
+import { recordsHref } from "../timer-view";
 import { type WallMap, wallShelves } from "./records-map-data";
 import { RecordsLink } from "./records-parts";
 import { formatNumber, Rule } from "./shared";
@@ -112,11 +111,4 @@ export function MapsWall({
 			))}
 		</div>
 	);
-}
-
-/** The wall on its own, outside the Records hub: it asks for the records
- * index itself and stands without it. */
-export function MapsScreen() {
-	const index = useTimerAnswer("", parseTimerIndex);
-	return <MapsWall summaries={index.data?.missions ?? []} />;
 }

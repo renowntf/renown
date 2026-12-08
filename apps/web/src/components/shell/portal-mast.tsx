@@ -15,6 +15,7 @@ import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { paintColorOf } from "../cosmetics/types";
+import { LevelBadge } from "../level-badge";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
 import type { PassDialogKind } from "../portal/pass-dialog";
@@ -59,6 +60,21 @@ function useChipPaint(enabled: boolean): string | undefined {
 		: undefined;
 }
 
+/** The season plate on the logo. Of "Season 1 · Smissmas" a narrow phone
+ *  keeps the name alone (shell/responsive.css hides the lead). */
+function SeasonPlate({ label }: { label: string }) {
+	const cut = label.indexOf(" · ");
+	if (cut <= 0) {
+		return <span className="rn-logo__kicker">{label}</span>;
+	}
+	return (
+		<span className="rn-logo__kicker">
+			<span className="rn-logo__kicker-lead">{label.slice(0, cut + 3)}</span>
+			{label.slice(cut + 3)}
+		</span>
+	);
+}
+
 export function PortalMast({
 	authPending,
 	dataAt,
@@ -87,12 +103,12 @@ export function PortalMast({
 				type="button"
 			>
 				<RosetteMark className="rn-logo__mark" outlined />
-				<span className="rn-logo__kicker">
-					{seasonDisplayLabel(
+				<SeasonPlate
+					label={seasonDisplayLabel(
 						snapshot.season,
 						seasonalThemeById(snapshot.seasonalTheme?.id)
 					)}
-				</span>
+				/>
 				<span className="rn-logo__word">
 					Renown<b>.tf</b>
 				</span>
@@ -136,12 +152,18 @@ export function PortalMast({
 						</span>
 					</div>
 					<button
-						className="rn-btn rn-btn--gold rn-btn--sm rn-mast__pass"
+						aria-label={`Season pass, level ${progress.seasonPassLevel}`}
+						className="rn-btn rn-btn--sm rn-mast__pass"
 						onClick={() => onOpenPass("season")}
 						title={`Season pass level ${progress.seasonPassLevel} of ${progress.seasonPassMaxLevel}. Earn XP this season to level it; every level unlocks a reward.`}
 						type="button"
 					>
-						<span>Season pass · </span>Lv {progress.seasonPassLevel}
+						<LevelBadge
+							level={progress.seasonPassLevel}
+							size="sm"
+							tone="pass"
+						/>
+						Pass
 					</button>
 				</>
 			) : null}

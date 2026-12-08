@@ -14,6 +14,7 @@ import type {
 	CosmeticQuality,
 } from "../apps/web/src/components/cosmetics/types";
 import {
+	catalogWords,
 	earned,
 	free,
 	ICONS,
@@ -102,7 +103,7 @@ const FEAT_TITLES: [string, string, CosmeticQuality, string?][] = [
 	["Duck Lord", "Duck Pass, last level", "unique"],
 	["Mission Control", "Season pass", "unique"],
 	["Five-Star General", "Every mission at 5 stars", "strange"],
-	["Founding Merc", "Played in Season 0", "genuine", "season-0"],
+	["Founding Merc", catalogWords("title-founding-merc").how, "genuine", "season-0"],
 ];
 
 // Smissmas -----------------------------------------------------------------
@@ -122,7 +123,7 @@ const smissmasContractTitle = (rewardId: string) =>
 
 /** The season's hat (game-data SANTA_HAT): TF2's B.M.O.C., dated. */
 const santaHat: CosmeticItem = {
-	blurb: `The same Santa hat the robots got, dated ${SANTA_HAT.year}. Next Smissmas brings a different year.`,
+	blurb: `TF2's own Santa hat, dated ${SANTA_HAT.year}. Next Smissmas brings a different year.`,
 	classes: [...SANTA_HAT.classes],
 	id: SANTA_HAT.id,
 	image: SANTA_HAT.image,

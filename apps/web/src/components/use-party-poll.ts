@@ -2,19 +2,17 @@
 
 // The party answer, asked for again and again: every 4 seconds while
 // something is going on (other members, invites, a queue), every 15 seconds
-// otherwise, never while the tab is hidden, and only every 5 minutes from an
-// API without parties.
+// otherwise, never while the tab is hidden. When to ask again after a known
+// state or a failure is party-poll-rules.ts.
 
 import type { PartyStatus } from "@renown/game-data";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
 
+import { nextPartyPoll, partyOutcome } from "./party-poll-rules";
 import { askPartyDesk } from "./party-request";
 import { PARTY_POLL_BUSY_MS, partyPollDelay } from "./party-roster";
 import type { PartyAvailability } from "./party-state";
 import { useInputIdle } from "./use-input-idle";
-
-/** An API from before parties answers 404. Ask again only much later. */
-const PARTY_MISSING_MS = 5 * 60_000;
 
 /** Polls the party desk while `enabled`, into `setStatus` and `setAvailability`. */
 export function usePartyPoll(
@@ -31,44 +29,43 @@ export function usePartyPoll(
 		}
 		const controller = new AbortController();
 		let timer: number | undefined;
+		let stopped = false;
+		let failures = 0;
 		async function load() {
 			window.clearTimeout(timer);
-			if (document.visibilityState === "hidden") {
+			if (stopped || document.visibilityState === "hidden") {
 				return;
 			}
-			let wait = fast ? PARTY_POLL_BUSY_MS : partyPollDelay(null);
+			let answer: Awaited<ReturnType<typeof askPartyDesk>> | null = null;
 			try {
 				// An idle site says so: an idle leader hands the lead on.
 				const query = isIdle() ? "?idle=1" : "";
-				const answer = await askPartyDesk(query, undefined, controller.signal);
-				if (answer.kind === "status") {
-					setStatus(answer.status);
-					setAvailability("ready");
-					wait = partyPollDelay(answer.status);
-				} else if (answer.httpStatus === 401) {
-					setStatus(null);
-					setAvailability("guest");
-				} else if (answer.httpStatus === 409) {
-					setStatus(null);
-					setAvailability("no-steam");
-					wait = PARTY_MISSING_MS;
-				} else if (answer.httpStatus === 404) {
-					setStatus(null);
-					setAvailability("unavailable");
-					wait = PARTY_MISSING_MS;
-				} else {
-					// A failed poll keeps the last party on screen.
-					setAvailability((current) =>
-						current === "ready" ? current : "unavailable"
-					);
-				}
+				answer = await askPartyDesk(query, undefined, controller.signal);
 			} catch (error) {
 				if (error instanceof Error && error.name === "AbortError") {
 					return;
 				}
+			}
+			const outcome = partyOutcome(answer);
+			failures = outcome.kind === "failed" ? failures + 1 : 0;
+			if (outcome.kind === "status") {
+				setStatus(outcome.status);
+				setAvailability("ready");
+			} else if (outcome.kind === "failed") {
+				// A failed poll keeps the last party on screen.
 				setAvailability((current) =>
 					current === "ready" ? current : "unavailable"
 				);
+			} else {
+				setStatus(null);
+				setAvailability(
+					outcome.kind === "missing" ? "unavailable" : outcome.kind
+				);
+			}
+			const wait = nextPartyPoll(outcome, failures, fast);
+			if (wait === null) {
+				stopped = true;
+				return;
 			}
 			timer = window.setTimeout(load, wait);
 		}

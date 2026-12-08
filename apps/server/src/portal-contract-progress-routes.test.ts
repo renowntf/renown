@@ -17,14 +17,15 @@ import {
 } from "./renown-routes-harness";
 
 // Contract progress on GET /api/renown/portal and GET /api/renown/bootstrap is
-// the caller's own and nothing else: a visitor and a new account see 0 on
-// every contract, even when the stored Admin config carries progress numbers.
+// the caller's own and nothing else: a new account sees 0 on every contract,
+// a visitor and the shared bootstrap get no progress field at all, even when
+// the stored Admin config carries progress numbers.
 
 useRenownRoutes();
 
 interface Contract {
 	id: string;
-	progress: number;
+	progress?: number;
 }
 interface Rotation {
 	contract: Contract;
@@ -66,6 +67,18 @@ function everyContract(snapshot: ContractSnapshot): Contract[] {
 
 function counted(snapshot: ContractSnapshot): Contract[] {
 	return everyContract(snapshot).filter((contract) => contract.progress !== 0);
+}
+
+/** Contracts that carry a progress field at all, whatever its value. */
+function withProgressField(snapshot: ContractSnapshot): Contract[] {
+	return everyContract(snapshot).filter((contract) => "progress" in contract);
+}
+
+/** Contracts whose progress is anything but a count of 0. */
+function notZero(snapshot: ContractSnapshot): Contract[] {
+	return everyContract(snapshot).filter(
+		(contract) => typeof contract.progress !== "number" || contract.progress > 0
+	);
 }
 
 /** A stored config whose every contract carries a progress number. */
@@ -113,21 +126,21 @@ describe("Contract progress on the portal", () => {
 		]);
 	});
 
-	test("signed out, every contract on the portal and the bootstrap is at 0", async () => {
+	test("signed out, no contract on the portal or the bootstrap has a progress field", async () => {
 		const answer = await portal();
 		expect(everyContract(answer.snapshot).length).toBeGreaterThan(0);
 		expect(
 			answer.snapshot.seasonContracts.map((contract) => contract.id)
 		).toContain("season-kill-feed");
-		expect(counted(answer.snapshot)).toEqual([]);
+		expect(withProgressField(answer.snapshot)).toEqual([]);
 		expect(answer.cacheControl).toContain("public");
 
 		const shared = await bootstrap();
 		expect(everyContract(shared).length).toBeGreaterThan(0);
-		expect(counted(shared)).toEqual([]);
+		expect(withProgressField(shared)).toEqual([]);
 	});
 
-	test("a fresh account sees 0 on every contract", async () => {
+	test("a fresh account has progress 0 on every contract, never above", async () => {
 		database.seed("account", [
 			{
 				accountId: defaultPayload.steamId,
@@ -139,16 +152,16 @@ describe("Contract progress on the portal", () => {
 
 		const answer = await portal();
 		expect(everyContract(answer.snapshot).length).toBeGreaterThan(0);
-		expect(counted(answer.snapshot)).toEqual([]);
+		expect(notZero(answer.snapshot)).toEqual([]);
 		expect(answer.cacheControl).toBe("private, no-store");
 		expect(answer.vary).toContain("Cookie");
 
-		expect(counted(await bootstrap())).toEqual([]);
+		expect(withProgressField(await bootstrap())).toEqual([]);
 	});
 
-	test("an account with no Steam link sees 0 on every contract", async () => {
+	test("an account with no Steam link has progress 0 on every contract", async () => {
 		setSession({ user: { id: "merc-unlinked", name: "Unlinked merc" } });
-		expect(counted((await portal()).snapshot)).toEqual([]);
+		expect(notZero((await portal()).snapshot)).toEqual([]);
 	});
 
 	test("a merc sees only the counts their game server reported", async () => {
@@ -174,6 +187,6 @@ describe("Contract progress on the portal", () => {
 		expect(answer.vary).toContain("Cookie");
 
 		// The shared bootstrap holds no player's numbers.
-		expect(counted(await bootstrap())).toEqual([]);
+		expect(withProgressField(await bootstrap())).toEqual([]);
 	});
 });

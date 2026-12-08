@@ -246,7 +246,6 @@ export interface TunableValues {
 		monthThemes: readonly string[];
 		passLateFrom: number;
 		passLateXp: number;
-		passLevels: number;
 		passEarlyXp: number;
 		resetContracts: boolean;
 		resetLeaderboard: boolean;

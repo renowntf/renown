@@ -219,14 +219,24 @@ export const leaveQueue = (runtime: QueueRuntime, steamId: string) =>
 		return (yield* lookAtQueue(runtime, undefined)).status;
 	});
 
-/** Steam IDs a server is told it waits for, at most a full Big Squad. */
+/** Steam IDs a server is told of in each list, at most a full Big Squad. */
 const INBOUND_MAX = 10;
 
+/** The queue's roster for one game server, for its heartbeat answer. */
+export interface ServerRoster {
+	/** The mercs it waits for: not arrived yet. */
+	inbound: string[];
+	/** Every merc the queue holds a slot for on it, arrived or not. */
+	queued: string[];
+}
+
 /**
- * The mercs a game server waits for: their match on it is ready (not still
- * loading a mission) and the server has not seen them arrive.
+ * The queue's roster for a game server: the mercs whose match on it is ready
+ * (not still loading a mission) and whose slot is still held. `queued` is
+ * all of them, `inbound` those the server has not seen arrive. The plugin
+ * starts the wave by itself once everyone on it is in (renown/auto_ready.inc).
  */
-export const inboundMercs = (runtime: QueueRuntime, serverId: string) =>
+export const serverRoster = (runtime: QueueRuntime, serverId: string) =>
 	Effect.gen(function* () {
 		const now = yield* Clock.currentTimeMillis;
 		const held = yield* runtime.tickets((collection) =>
@@ -238,10 +248,17 @@ export const inboundMercs = (runtime: QueueRuntime, serverId: string) =>
 				.limit(INBOUND_MAX * 2)
 				.toArray()
 		);
-		return held
-			.filter((ticket) => waitsOnReadyMatch(ticket, now))
-			.map((ticket) => ticket._id)
-			.slice(0, INBOUND_MAX);
+		const ready = held.filter(
+			(ticket) => hasHeldSlot(ticket, now) && !ticket.match.preparingSince
+		);
+		const roster: ServerRoster = {
+			inbound: ready
+				.filter((ticket) => waitsOnReadyMatch(ticket, now))
+				.map((ticket) => ticket._id)
+				.slice(0, INBOUND_MAX),
+			queued: ready.map((ticket) => ticket._id).slice(0, INBOUND_MAX),
+		};
+		return roster;
 	});
 
 /** New ping facts for a player's ticket, if they have one. */

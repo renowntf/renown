@@ -44,8 +44,12 @@ describe("Global chat: who may write", () => {
 	test("an account with no Steam ID reads and cannot write", async () => {
 		signIn(noSteam);
 		const { data, response } = await say("hello");
-		expect(response.status).toBe(403);
-		expect(data.reason).toBe("no-steam");
+		expect(response.status).toBe(409);
+		expect(data).toMatchObject({
+			code: "STEAM_REQUIRED",
+			feature: "chat",
+			reason: "no-steam",
+		});
 		const page = await history();
 		expect(page.me).toMatchObject({ canPost: false, steamId: null });
 		expect(database.documents("renown_chat_lines")).toHaveLength(0);

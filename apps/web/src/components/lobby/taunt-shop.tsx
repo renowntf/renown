@@ -2,9 +2,9 @@
 
 // The taunt panel: on the lobby's left side, so your merc stays in view
 // beside it. Picking a taunt plays it on your merc at once, whether you own
-// it or not. One you own is put in any of the bar's eight slots, or taken
-// off. Taunts are bought in the Store (portal/store-taunts.tsx); a taunt
-// for sale here says its price and sends you there.
+// it or not: this is where taunts are tried on. Where they go on your bar is
+// set on the Loadout's Taunts shelf, and taunts for sale are bought in the
+// Store (portal/store-taunts.tsx); the panel links to both.
 //
 // A taunt of one class says so in its tag ("Heavy only"). Every class can buy
 // it and give it a slot; it only plays, here and on the bar, while your merc
@@ -17,24 +17,13 @@ import { useEffect, useState } from "react";
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { formatMetal } from "../cosmetics/types";
-import { openStore } from "../portal/store-nav";
+import { openLoadout, openStore } from "../portal/store-nav";
 import { playSound } from "../sound";
 import { playLobbyTaunt } from "./taunt-bar";
-import {
-	tauntBarIds,
-	victoryTaunt,
-	withoutTaunt,
-	withTauntAt,
-	withVictory,
-} from "./taunt-bar-slots";
-import {
-	tauntClassLine,
-	tauntClassNames,
-	tauntReachLabel,
-} from "./taunt-classes";
+import { tauntBarIds } from "./taunt-bar-slots";
+import { tauntClassLine, tauntReachLabel } from "./taunt-classes";
 import { type TauntOffer, tauntOffers } from "./taunt-offers";
-import { lobbyTaunt } from "./taunts";
-import { saveTauntBar, useTauntBar } from "./use-taunt-bar";
+import { useTauntBar } from "./use-taunt-bar";
 
 /** The short word at the end of a taunt's row. */
 function rowNote(offer: TauntOffer, slot: number): string {
@@ -43,18 +32,9 @@ function rowNote(offer: TauntOffer, slot: number): string {
 			return slot >= 0 ? `Slot ${slot + 1}` : "Owned";
 		case "sale":
 			return formatMetal(offer.scrap);
-		case "earned":
-			return "Earned";
 		default:
-			return "Soon";
+			return "Earned";
 	}
-}
-
-/** What the shop says once a taunt is the victory pose. */
-function victoryNote(offer: TauntOffer): string {
-	const who = tauntClassNames(offer.taunt);
-	const when = who ? `when you win a run as ${who}` : "when you win a run";
-	return `${offer.taunt.name} is your victory pose: it plays ${when}.`;
 }
 
 export function TauntShop({
@@ -75,13 +55,13 @@ export function TauntShop({
 	const save = useTauntBar();
 	const me = mine.status === "ready" ? mine.data : null;
 	const owned = me?.owned ?? [];
+	// Taunts not in the Catalog are not shown at all (tauntOffers).
 	const offers = tauntOffers(owned, sources, classId);
 	// The saved places, whatever your class: a taunt of another class holds
 	// its slot here, and can be moved, though your bar shows that slot empty.
 	const ids = tauntBarIds(owned, save);
 
 	const [pickedId, setPickedId] = useState<string | null>(null);
-	const [note, setNote] = useState<string | null>(null);
 	const picked =
 		offers.find((offer) => offer.taunt.id === pickedId) ?? offers[0] ?? null;
 
@@ -105,36 +85,13 @@ export function TauntShop({
 
 	function pick(offer: TauntOffer) {
 		setPickedId(offer.taunt.id);
-		setNote(null);
 		// Your merc's class has no such animation: the detail says whose it is.
 		if (offer.playable) {
 			playLobbyTaunt(mercKey, offer.taunt);
 		}
 	}
 
-	function place(tauntId: string, slot: number) {
-		const name = lobbyTaunt(tauntId)?.name ?? "Taunt";
-		if (ids[slot] === tauntId) {
-			saveTauntBar(withoutTaunt(ids, save, tauntId));
-			setNote(`${name} is off your bar.`);
-			return;
-		}
-		const moved = lobbyTaunt(ids[slot]);
-		const from = ids.indexOf(tauntId);
-		saveTauntBar(withTauntAt(ids, save, tauntId, slot));
-		if (moved && from >= 0) {
-			setNote(`${name} and ${moved.name} swapped slots.`);
-		} else if (moved) {
-			setNote(`${name} took slot ${slot + 1}. ${moved.name} is off your bar.`);
-		} else {
-			setNote(`${name} is in slot ${slot + 1}.`);
-		}
-	}
-
 	const pickedSlot = picked ? ids.indexOf(picked.taunt.id) : -1;
-	// The taunt you chose to play when a run is won, whatever your class now:
-	// a pose of one class stays chosen while you play another.
-	const isVictory = picked?.taunt.id === victoryTaunt(owned, save).id;
 
 	return (
 		<aside aria-label="Taunts" className="lb-shop" data-testid="taunt-shop">
@@ -179,40 +136,15 @@ export function TauntShop({
 						<div className="lb-shop__slots">
 							<span>
 								{pickedSlot >= 0
-									? `On your bar, slot ${pickedSlot + 1}. Pick another slot to move it, or its own to take it off.`
-									: "Not on your bar. Pick a slot for it."}
+									? `On your bar, slot ${pickedSlot + 1}.`
+									: "Yours, not on your bar yet."}
 							</span>
-							<ol>
-								{ids.map((id, slot) => {
-									const there = lobbyTaunt(id);
-									return (
-										// biome-ignore lint/suspicious/noArrayIndexKey: slots are places, not items
-										<li key={slot}>
-											<button
-												aria-label={`Slot ${slot + 1}: ${there ? there.name : "empty"}`}
-												aria-pressed={slot === pickedSlot}
-												className={there ? "is-taken" : undefined}
-												onClick={() => place(picked.taunt.id, slot)}
-												title={there ? there.name : "Empty"}
-												type="button"
-											>
-												{slot + 1}
-											</button>
-										</li>
-									);
-								})}
-							</ol>
 							<button
-								aria-pressed={isVictory}
-								className="rn-btn rn-btn--sm lb-shop__victory"
-								disabled={isVictory}
-								onClick={() => {
-									saveTauntBar(withVictory(save, picked.taunt.id));
-									setNote(victoryNote(picked));
-								}}
+								className="rn-btn rn-btn--sm"
+								onClick={() => openLoadout("taunts")}
 								type="button"
 							>
-								{isVictory ? "Your victory pose" : "Use as victory pose"}
+								Set your bar in the Loadout
 							</button>
 						</div>
 					) : null}
@@ -241,14 +173,6 @@ export function TauntShop({
 						</p>
 					) : null}
 
-					{picked.state === "soon" ? (
-						<p className="lb-shop__hint">
-							{picked.playable
-								? "Coming to the Mann Co. Catalog. You can try it on for now."
-								: "Coming to the Mann Co. Catalog."}
-						</p>
-					) : null}
-
 					{/* Whose taunt it is, when your merc's class cannot play it. */}
 					{picked.playable ? (
 						<button
@@ -261,9 +185,6 @@ export function TauntShop({
 					) : (
 						<p className="lb-shop__class">{tauntClassLine(picked.taunt)}</p>
 					)}
-					<p aria-live="polite" className="lb-shop__said">
-						{note}
-					</p>
 				</section>
 			) : null}
 		</aside>

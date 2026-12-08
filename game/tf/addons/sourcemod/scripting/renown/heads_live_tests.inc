@@ -131,6 +131,7 @@ public Action Timer_RenownHeadsLiveDrop(Handle timer)
         return Plugin_Stop;
     }
     PlaceRenownHeadsLive(head, spot);
+    NoteRenownHeadsLive("the head shows its BLU skin (m_nSkin 1)", GetEntProp(head, Prop_Send, "m_nSkin") == 1);
     int glow = EntRefToEntIndex(g_HeadGlow[g_RenownHeadsLiveSlot]);
     NoteRenownHeadsLive("the head has its outline", glow != INVALID_ENT_REFERENCE);
 

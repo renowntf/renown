@@ -8,6 +8,12 @@
 // map, the views of each map (map-backgrounds.ts), and the backgrounds of
 // TF2's own main menu, one per update, from the TF2 Wiki.
 //
+// Catalog art (audit of 7 Dec 2026, the R-03 rule): a background that is not
+// standard issue or a map view shows in the picker only while the Mann Co.
+// Catalog (GET /api/renown/cosmetics) lists its key, and says what the Catalog
+// says about it. While the Catalog lists none, the picker has none: no line
+// promises art the Catalog does not have.
+//
 // Money rule: art made from Valve's TF2 files is "tf2" and is only ever
 // earned or bought with metal. Art made for Renown would be "original"; only
 // that may ever carry a real price, and there is none today. No markup here,
@@ -17,6 +23,7 @@
 // (map-backgrounds.ts), and every different mission a merc clears on a map
 // unlocks its next view, until the pool runs out.
 
+import { type CosmeticSource, formatMetal } from "../cosmetics/types";
 import { MAP_BACKGROUND_ART } from "./map-backgrounds";
 
 export type ArtSlot = "lobby" | "loading";
@@ -37,12 +44,13 @@ export interface BackgroundArt {
 	origin: ArtOrigin;
 	slot: ArtSlot;
 	/**
-	 * How a merc gets it, as the catalog will say it. "free" is in every
-	 * locker; "map" comes with `step` different cleared missions on its map.
-	 * The others cannot be kept until the catalog sells or pays them.
+	 * How a merc gets it. "free" is in every locker; "map" comes with `step`
+	 * different cleared missions on its map; "catalog" is listed only while
+	 * the Catalog lists its key, and is tried on, not kept.
 	 */
-	source: "free" | "map" | "metal" | "season" | "earned";
-	/** The words under the name: "Season 1 pass", "Mann Co. Catalog". */
+	source: "free" | "map" | "catalog";
+	/** The words under the name for free and map art ("Standard issue",
+	 * "Clear a mission on Mannworks"); catalog art takes the Catalog's. */
 	sourceLabel: string;
 	/** Its place in its map's pool, from 1 ("map" art only): it unlocks with
 	 * that many different cleared missions on the map. */
@@ -52,8 +60,13 @@ export interface BackgroundArt {
 /** Different cleared missions per map (clearedMissionsByMap). */
 export type MapClears = ReadonlyMap<string, number>;
 
+/** How the Catalog says each entry is had, by item id. */
+export type ArtSources = ReadonlyMap<string, CosmeticSource>;
+
 /** The backgrounds of TF2's own main menu, one per update. */
 const MENU = "/assets/tf2/menu";
+const CATALOG = "Mann Co. Catalog";
+const STANDARD = "Standard issue";
 
 /** A TF2 menu background, as an entry of either slot. */
 function menuArt(
@@ -61,9 +74,9 @@ function menuArt(
 	file: string,
 	name: string,
 	line: string,
-	source: BackgroundArt["source"],
-	sourceLabel: string,
-	focus = "50% 45%"
+	focus = "50% 45%",
+	source: BackgroundArt["source"] = "catalog",
+	sourceLabel = CATALOG
 ): BackgroundArt {
 	return {
 		focus,
@@ -78,8 +91,6 @@ function menuArt(
 	};
 }
 
-const CATALOG = "Mann Co. Catalog";
-
 export const BACKGROUND_ART: readonly BackgroundArt[] = [
 	// ---------- Lobby ----------
 	{
@@ -91,48 +102,35 @@ export const BACKGROUND_ART: readonly BackgroundArt[] = [
 		origin: "tf2",
 		slot: "lobby",
 		source: "free",
-		sourceLabel: "Standard issue",
+		sourceLabel: STANDARD,
 	},
 	menuArt(
 		"lobby",
 		"mvm",
 		"Mann vs. Machine",
 		"TF2's main menu from the Mann vs. Machine update: a carrier on the ridge.",
+		"50% 40%",
 		"free",
-		"Standard issue",
-		"50% 40%"
+		STANDARD
 	),
-	menuArt(
-		"lobby",
-		"2fort",
-		"2Fort",
-		"The main menu TF2 shipped with in 2007.",
-		"metal",
-		CATALOG
-	),
+	menuArt("lobby", "2fort", "2Fort", "The main menu TF2 shipped with in 2007."),
 	menuArt(
 		"lobby",
 		"gravel-pit",
 		"Gravel Pit",
-		"Points A, B and C, as TF2's main menu showed them.",
-		"metal",
-		CATALOG
+		"Points A, B and C, as TF2's main menu showed them."
 	),
 	menuArt(
 		"lobby",
 		"upward",
 		"Upward",
-		"The mining town on the cliff, from TF2's main menu.",
-		"metal",
-		CATALOG
+		"The mining town on the cliff, from TF2's main menu."
 	),
 	menuArt(
 		"lobby",
 		"full-moon",
 		"Full Moon",
 		"TF2's main menu on a full moon night.",
-		"metal",
-		CATALOG,
 		"50% 22%"
 	),
 	menuArt(
@@ -140,8 +138,6 @@ export const BACKGROUND_ART: readonly BackgroundArt[] = [
 		"invasion",
 		"Invasion",
 		"A saucer over 2Fort, from TF2's Invasion update.",
-		"metal",
-		CATALOG,
 		"50% 55%"
 	),
 	menuArt(
@@ -149,8 +145,6 @@ export const BACKGROUND_ART: readonly BackgroundArt[] = [
 		"tough-break",
 		"Tough Break",
 		"The Badlands on a bad day, from TF2's Tough Break update.",
-		"earned",
-		"Earned: Tour of Duty",
 		"50% 50%"
 	),
 	menuArt(
@@ -158,8 +152,6 @@ export const BACKGROUND_ART: readonly BackgroundArt[] = [
 		"smissmas-tree",
 		"Smissmas Tree",
 		"The tree from TF2's Smissmas main menu, presents and all.",
-		"season",
-		"Season 1 pass, free track",
 		"50% 55%"
 	),
 	...MAP_BACKGROUND_ART,
@@ -174,32 +166,28 @@ export const BACKGROUND_ART: readonly BackgroundArt[] = [
 		origin: "tf2",
 		slot: "loading",
 		source: "free",
-		sourceLabel: "Standard issue",
+		sourceLabel: STANDARD,
 	},
 	menuArt(
 		"loading",
 		"mvm",
 		"Mann vs. Machine",
 		"TF2's main menu from the Mann vs. Machine update: a carrier on the ridge.",
+		"50% 40%",
 		"free",
-		"Standard issue",
-		"50% 40%"
+		STANDARD
 	),
 	menuArt(
 		"loading",
 		"end-of-the-line",
 		"End of the Line",
-		"Snow on the hill, from TF2's End of the Line update.",
-		"metal",
-		CATALOG
+		"Snow on the hill, from TF2's End of the Line update."
 	),
 	menuArt(
 		"loading",
 		"tough-break",
 		"Tough Break",
 		"The Badlands on a bad day, from TF2's Tough Break update.",
-		"earned",
-		"Earned: Tour of Duty",
 		"50% 50%"
 	),
 	menuArt(
@@ -207,8 +195,6 @@ export const BACKGROUND_ART: readonly BackgroundArt[] = [
 		"smissmas-snowfall",
 		"Smissmas Snowfall",
 		"Snow over the skyline, from TF2's Smissmas main menu.",
-		"season",
-		"Season 1 pass, free track",
 		"50% 50%"
 	),
 ];
@@ -253,21 +239,49 @@ function missionsShort(
 /**
  * True for art a merc may keep equipped today: the standard issue, and a
  * map's background once the merc has cleared as many different missions on
- * that map as its place in the pool. The rest waits for the catalog to sell
- * or pay it.
+ * that map as its place in the pool. Catalog art is tried on, not kept: the
+ * Catalog's equip path carries no background slot.
  */
 export function canKeepArt(art: BackgroundArt, clears: MapClears): boolean {
 	return art.source === "free" || missionsShort(art, clears) === 0;
 }
 
 /**
- * True for art the picker lists: every art but map backgrounds, and of
- * those the unlocked ones and each map's next one. The rest of a pool stays
- * a surprise until the clear before it.
+ * True for art the picker lists: the standard issue; of the map backgrounds
+ * the unlocked ones and each map's next one (the rest of a pool stays a
+ * surprise until the clear before it); catalog art only while the Catalog
+ * lists its key.
  */
-export function isArtListed(art: BackgroundArt, clears: MapClears): boolean {
+export function isArtListed(
+	art: BackgroundArt,
+	clears: MapClears,
+	sources: ArtSources
+): boolean {
+	if (art.source === "catalog") {
+		return sources.has(art.key);
+	}
 	const short = missionsShort(art, clears);
 	return short === undefined || short <= 1;
+}
+
+/** How a merc gets an art, in the picker's words: free and map art say their
+ * own, catalog art what the Catalog says (its price in metal, or how it is
+ * earned). */
+export function artSourceLabel(
+	art: BackgroundArt,
+	sources: ArtSources
+): string {
+	if (art.source !== "catalog") {
+		return art.sourceLabel;
+	}
+	const source = sources.get(art.key);
+	if (source?.kind === "metal") {
+		return `${formatMetal(source.scrap)}, ${CATALOG}`;
+	}
+	if (source?.kind === "earned") {
+		return source.how;
+	}
+	return CATALOG;
 }
 
 /** Where a picture comes from, in the picker's words. */

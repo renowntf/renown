@@ -1,5 +1,5 @@
 // The Smissmas 2026 season boss: Saint Nickel, 1 December to 5 January, a
-// Santa robot in the B.M.O.C. with a sack of stolen presents who turns out
+// Santa robot with a sack of stolen presents who turns out
 // to be Krampusbot. Five wild mechanics across its phases, in holiday dress
 // (see community-goals.ts). Every reward is earned by playing, none is sold,
 // none is a Valve item, and none changes how a merc fights.
@@ -36,7 +36,7 @@ export const SMISSMAS_SEASON_GOAL: CommunityGoalDefinition = {
 		badges: ["festive/bmoc.webp", "festive/festive-minigun.webp"],
 		epithet: "Keeper of the Naughty List",
 		flavour:
-			"Gray Mann bolted a Santa together out of scrap and spite. It wears a B.M.O.C., it hauls a sack of stolen presents, and it has checked the list twice. Everybody is on it.",
+			"Gray Mann bolted a Santa together out of scrap and spite. It hauls a sack of stolen presents, and it has checked the list twice. Everybody is on it.",
 		name: "Saint Nickel",
 		robotId: "giant-heavy",
 		title: "SAINT NICKEL",

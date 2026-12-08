@@ -130,6 +130,18 @@ export async function compileTestBuild(
 	return output;
 }
 
+/**
+ * The test builds' "server guard:" lines (sv_lan, sv_voiceenable and
+ * sv_allowupload as the server had them), each once, for the run's output.
+ */
+export function serverGuardLines(log: string): string[] {
+	return [
+		...new Set(
+			log.split(/\r?\n/).filter((line) => line.includes("server guard: "))
+		),
+	];
+}
+
 export function serverBinary(server: string): string | null {
 	const names =
 		process.platform === "win32"
@@ -197,6 +209,12 @@ export function runServer(
 		"32",
 		"+sv_lan",
 		"1",
+		// No voice and no uploads on a test server, whatever its server.cfg
+		// says (Security's hold on TF2's voice exploit, 7 Dec 2026).
+		"+sv_voiceenable",
+		"0",
+		"+sv_allowupload",
+		"0",
 		// An empty TF2 server sleeps, and SourceMod's timers sleep with it.
 		"+tf_allow_server_hibernation",
 		"0",

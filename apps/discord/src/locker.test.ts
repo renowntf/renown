@@ -56,7 +56,7 @@ describe("/locker", () => {
 		const [embed] = embedsOf(response);
 		expect(messageOf(response).flags).toBeUndefined();
 		expect(embed?.title).toBe("Example Ada: Locker");
-		expect(embed?.url).toBe(`${SITE}/locker`);
+		expect(embed?.url).toBe(`${SITE}/loadout`);
 		expect(embed?.footer?.text).toBe("2 earned | Renown Locker");
 		expect(embed?.thumbnail?.url).toStartWith(`${SITE}/`);
 		expect(embed?.fields?.map((field) => field.name)).toEqual([
@@ -96,6 +96,8 @@ describe("/equip and /unequip", () => {
 			expect(embedsOf(response)[0]?.description).toBe(
 				"Now wearing **Genuine Santa Hat 2026** (Hat)."
 			);
+			// The Loadout's Hats shelf with the item picked (was /locker).
+			expect(embedsOf(response)[0]?.url).toBe(`${SITE}/loadout?item=${encodeURIComponent(SANTA)}#hat`);
 		}
 		expect(state.equipped.get(ada.steamId)).toEqual({ hat: SANTA });
 		expect(state.equipCalls).toHaveLength(3);
@@ -127,6 +129,7 @@ describe("/equip and /unequip", () => {
 		const response = await run(command("unequip", { slot: "hat" }));
 		expect(messageOf(response).flags).toBe(EPHEMERAL);
 		expect(embedsOf(response)[0]?.description).toBe("Hat is empty now.");
+		expect(embedsOf(response)[0]?.url).toBe(`${SITE}/loadout#hat`);
 		expect(state.equipped.get(ada.steamId)).toEqual({});
 		expect(isRefusal(await run(command("unequip", { slot: "shoes" })), "No such slot.")).toBe(
 			true

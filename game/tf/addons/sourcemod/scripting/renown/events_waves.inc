@@ -211,7 +211,7 @@ void EventMvmWaveComplete()
     {
         // After the wave-clear announcement: a called-in Teleporter is the news.
         OnRenownExtractionWaveCleared(completedWave);
-        QueueExpeditionAutoReadyAll();
+        QueueRenownAutoReadyAll();
         StartNextThreatWave();
     }
 }

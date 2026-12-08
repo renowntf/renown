@@ -16,7 +16,14 @@ import {
 	sumOfBest,
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
-
+import { ProfileCard } from "../cosmetics/profile-card";
+import {
+	lookOf,
+	useCosmeticCatalog,
+	usePlayerLook,
+} from "../cosmetics/use-cosmetics";
+import { ShareBar } from "../share-bar";
+import { ShowcaseShelf } from "../showcase";
 import {
 	boardHref,
 	formatRunDate,
@@ -25,19 +32,11 @@ import {
 	periodLabel,
 	recordsHref,
 } from "../timer-view";
-import { ProfileCard } from "../cosmetics/profile-card";
-import {
-	lookOf,
-	useCosmeticCatalog,
-	usePlayerLook,
-} from "../cosmetics/use-cosmetics";
-import { ShowcaseShelf } from "../showcase";
 import { usePlayerShowcase } from "../use-showcase";
 import { useTimerAnswer } from "../use-timer";
+import { PlayerClassesAndWeapons } from "./classes-and-weapons";
 import { PublicLoadout } from "./loadout-public";
 import { ServiceMedal } from "./medal";
-import { WeaponMasteryShelf } from "./weapon-mastery";
-import { PlayerClassesAndWeapons } from "./classes-and-weapons";
 import { PlayerPrestige } from "./prestige-strip";
 import { GauntletBestLine } from "./records-gauntlet";
 import {
@@ -52,7 +51,7 @@ import {
 	TrackChip,
 } from "./records-parts";
 import { EmptyState, formatNumber, Rule } from "./shared";
-import { ShareBar } from "../share-bar";
+import { WeaponMasteryShelf } from "./weapon-mastery";
 
 type ServedPlayer = TimerPlayer & {
 	/** The date, only when the merc chose to show it. */
@@ -179,10 +178,11 @@ function Standing({
 
 function BestRow({
 	best,
-	seasonId,
+	seasonName,
 }: {
 	best: TimerPersonalBest;
-	seasonId: string;
+	/** The current season in words (periodLabel). */
+	seasonName: string;
 }) {
 	const sum =
 		best.bestSegmentsMs.length > 0 ? sumOfBest(best.bestSegmentsMs) : null;
@@ -215,7 +215,7 @@ function BestRow({
 				<small className="rc-pb__date">{formatRunDate(best.finishedAt)}</small>
 			</span>
 			<span className="rc-pb__cell">
-				<small>{periodLabel(seasonId)}</small>
+				<small>{seasonName}</small>
 				{best.seasonBestMs ? (
 					<RunTime ms={best.seasonBestMs} />
 				) : (
@@ -245,6 +245,7 @@ export function RecordsPlayer({
 	steamId: string;
 }) {
 	const { index, seasonId } = shared;
+	const seasonName = periodLabel(seasonId, shared.season);
 	const answer = useTimerAnswer(
 		index.status === "ready" ? `/players/${encodeURIComponent(steamId)}` : null,
 		parseServedPlayer
@@ -331,7 +332,7 @@ export function RecordsPlayer({
 				</div>
 				<div className="rc-dossier__ranks">
 					<Standing label="All time" row={player.ranking} />
-					<Standing label={periodLabel(seasonId)} row={player.seasonRanking} />
+					<Standing label={seasonName} row={player.seasonRanking} />
 				</div>
 			</header>
 			<ShareBar
@@ -339,7 +340,7 @@ export function RecordsPlayer({
 				text={`${player.displayName}'s Mann vs. Machine records on Renown: ${bests.length} personal best${bests.length === 1 ? "" : "s"}, ${records} world record${records === 1 ? "" : "s"}`}
 				title={`${player.displayName}'s records`}
 			/>
-			<PlayerPrestige steamId={player.steamId} />
+			<PlayerPrestige season={shared.season} steamId={player.steamId} />
 
 			{showcase && showcase.length > 0 ? (
 				<section aria-label="Showcase" className="rc-showcase">
@@ -367,7 +368,7 @@ export function RecordsPlayer({
 							<BestRow
 								best={best}
 								key={`${best.missionId}:${best.track}:${best.category}`}
-								seasonId={seasonId}
+								seasonName={seasonName}
 							/>
 						))}
 					</ol>

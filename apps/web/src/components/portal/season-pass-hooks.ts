@@ -2,7 +2,6 @@
 // once per level gained, and the track kept centred on your level.
 
 import type { BattlePassTrack } from "@renown/game-data";
-import { BATTLE_PASS_LEVELS } from "@renown/game-data";
 import { useEffect, useRef, useState } from "react";
 
 import { playSound } from "../sound";
@@ -18,21 +17,22 @@ const SEEN_KEY = "renown.pass-seen.";
 /** The picked cell. Until the merc picks one, the next level up is the one
  * described. */
 export function usePassSelection(
-	level: number | null
+	level: number | null,
+	levels: number
 ): [Selection, (selection: Selection) => void] {
 	const [selected, setSelected] = useState<Selection>({
-		level: Math.min(BATTLE_PASS_LEVELS, (level ?? 0) + 1),
+		level: Math.min(levels, (level ?? 0) + 1),
 		track: "free",
 	});
 	const picked = useRef(false);
 	useEffect(() => {
 		if (!picked.current && level !== null) {
 			setSelected({
-				level: Math.min(BATTLE_PASS_LEVELS, level + 1),
+				level: Math.min(levels, level + 1),
 				track: "free",
 			});
 		}
-	}, [level]);
+	}, [level, levels]);
 	function select(selection: Selection) {
 		picked.current = true;
 		setSelected(selection);

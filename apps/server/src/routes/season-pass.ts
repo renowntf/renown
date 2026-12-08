@@ -16,6 +16,7 @@ import {
 	readSeasonPassState,
 } from "../season-pass-store";
 import { Database } from "../services/database";
+import { requireSteamId } from "../steam-required";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
 
@@ -27,7 +28,8 @@ import { requireOwnSite } from "./queue";
 //   POST /api/renown/season-pass/claim   { rewardId }: claims one reward
 //
 // Claim answers: 200 claimed (or claimed before), 400 no such reward this
-// season, 403 a premium reward (the column is hidden), 409 level too low or
+// season, 403 a premium reward (closed while nobody can have Renown Plus,
+// whatever the season's premiumColumn shows), 409 level too low or
 // no Steam account. Signed out: 401.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
@@ -67,14 +69,11 @@ export function registerSeasonPassRoutes(app: Hono<AppEnv>): void {
 					400,
 					"No such reward this season"
 				);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(
-						409,
-						"Sign in with Steam to claim pass rewards",
-						PRIVATE
-					);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"season-pass",
+					PRIVATE
+				);
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const refusal = yield* database

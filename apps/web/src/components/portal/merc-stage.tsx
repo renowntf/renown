@@ -16,6 +16,7 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 import { hasWebGL, mercModelUrl } from "./merc-stage-kit";
 import { createStage, type Stage } from "./merc-stage-scene";
+import { usePressWord } from "./use-press-word";
 
 // Other stages (the squad lineup, the podium) take these from here.
 export { hasWebGL, loadMercKit, mercModelUrl } from "./merc-stage-kit";
@@ -49,6 +50,7 @@ export function MercStage({
 	const wearKey = wear?.join("|") ?? "";
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<Stage | null>(null);
+	const press = usePressWord();
 	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 	// The stage restarts when what the merc wears changes, not on every new
 	// array with the same items in it.
@@ -114,7 +116,7 @@ export function MercStage({
 				width={220}
 			/>
 			<canvas
-				aria-label={`${label} model. Drag to turn, click to spin.`}
+				aria-label={`${label} model. Drag to turn, ${press} to spin.`}
 				className={`${className}__canvas`}
 				data-sound="none"
 				key={`canvas-${url}-${silhouette}-${outfitKey}-${wearKey}`}

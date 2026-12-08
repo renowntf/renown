@@ -165,7 +165,6 @@ export function progressPercent(value: number, max: number): number {
 
 export type GlyphName =
 	| PlaylistId
-	| "bolt"
 	| "check"
 	| "lock"
 	| "star"
@@ -180,8 +179,6 @@ export type GlyphName =
 
 const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 	blitz: <path d="M14.5 1.5 4.5 13.8h5.7L8.5 22.5l11-13.3h-6.1z" />,
-	// The phone bar's Play button: a chunkier bolt than the Blitz coin's.
-	bolt: <path d="M15.4 1 3.4 14.2h7.1L8.2 23 20.6 9.1h-7.3L16.6 1z" />,
 	check: <path d="M9.2 16.6 4.8 12.2l-2 2 6.4 6.4L21.2 8.6l-2-2z" />,
 	elite: (
 		<path

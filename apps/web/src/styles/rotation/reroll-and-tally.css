@@ -51,14 +51,16 @@
 	background: var(--rn-ink);
 }
 
-/* On the phone dock the tally sits on the icon's other corner. */
+/* On the phone dock the tally hangs off the icon's left side, touching only
+ * its corner, so the ticket stays readable. The open-contracts count keeps
+ * the right corner, as on Items. */
 .rot-tally--dock {
 	position: absolute;
-	top: -4px;
-	left: -14px;
-	min-width: 24px;
-	height: 17px;
+	top: -3px;
+	right: calc(100% - 4px);
+	min-width: 22px;
+	height: 16px;
 	padding: 2px 3px 0;
-	font-size: 11px;
+	font-size: 10px;
 	box-shadow: 0 0 0 2px #1b1715;
 }

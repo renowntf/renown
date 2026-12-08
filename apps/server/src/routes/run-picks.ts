@@ -27,7 +27,7 @@ import {
 	takePick,
 } from "../run-picks-store";
 import { Database } from "../services/database";
-import { findSteamIdForUser } from "../store";
+import { requireSteamId } from "../steam-required";
 
 // Gauntlet perk picks in the MOTD window (game-data gauntlet-picks.ts and
 // run-picks.ts, store in run-picks-store.ts).
@@ -44,13 +44,7 @@ const UNAVAILABLE = "Perk picks are not available right now";
 /** The signed-in merc's Steam id, or a 401 answer. */
 const requireMerc = Effect.fnUntraced(function* (c: AppContext) {
 	const session = yield* requireSession(c, PRIVATE);
-	const steamId = yield* findSteamIdForUser(session.user.id).pipe(
-		orUnavailable(UNAVAILABLE)
-	);
-	if (!steamId) {
-		return yield* refuse(401, "Sign in with Steam to pick", PRIVATE);
-	}
-	return steamId;
+	return yield* requireSteamId(session.user.id, "picks", PRIVATE);
 });
 
 /** The round id in the path, or a 404. */

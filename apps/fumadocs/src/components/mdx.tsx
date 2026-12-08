@@ -17,7 +17,7 @@ function ZoomImage(props: ComponentProps<"img">) {
 
 /**
  * Components available in every docs page without an import. See
- * content/docs/writing-docs.mdx for how contributors use them.
+ * docs/internal/writing-docs.mdx (repo root) for how contributors use them.
  */
 export function getMDXComponents(components?: MDXComponents) {
 	return {

@@ -21,16 +21,12 @@ export const SCENES: Readonly<
 		title: "Items",
 	},
 	loadout: {
-		line: "Nine mercs, three slots",
+		line: "Everything you own, and what you wear",
 		title: "Loadout",
 	},
 	portal: {
 		line: "The invasion has started",
 		title: "Play",
-	},
-	shop: {
-		line: "Mann Co. cosmetics, never power",
-		title: "Store",
 	},
 	records: {
 		line: "World records and personal bests",
@@ -39,6 +35,10 @@ export const SCENES: Readonly<
 	season: {
 		line: "The holiday event: its contracts and what they pay",
 		title: "Smissmas",
+	},
+	shop: {
+		line: "Cosmetics, taunts and spells, never power",
+		title: "Store",
 	},
 	stats: { line: "Public records", title: "Stats" },
 };
@@ -77,7 +77,7 @@ export function locationState(pathname: string): LocationState | null {
 	if (path === "/records" || path.startsWith("/records/")) {
 		return { tab: "records" };
 	}
-	// The Locker is a page of the Loadout tab.
+	// /locker was the old name of the Loadout's cosmetics shelves.
 	if (path === "/locker") {
 		return { tab: "loadout" };
 	}

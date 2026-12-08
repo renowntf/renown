@@ -21,8 +21,7 @@ export function SeasonUpdateCard() {
 			<div className="xm-update__words">
 				<p className="xm-update__kicker">{SEASON_UPDATE.kicker}</p>
 				<h2 id="xm-update-title">
-					<span>{SEASON_UPDATE.season}</span>
-					<b>{SEASON_UPDATE.name}</b>
+					<span>{SEASON_UPDATE.name}</span>
 				</h2>
 				<p className="xm-update__line">
 					{SEASON_UPDATE.lead} {SEASON_UPDATE.more}

@@ -29,19 +29,6 @@ export function PostSignedOut() {
 	);
 }
 
-/** The trading post is not open in this season yet. */
-export function PostClosed() {
-	return (
-		<section className="tp" data-testid="trading-post">
-			<TopLine />
-			<div className="rn-empty tp-closed">
-				<span className="rn-stamp">Opens later in Season 0</span>
-				<strong>The counter is still being built</strong>
-			</div>
-		</section>
-	);
-}
-
 /** The board is on its way, or did not come. */
 export function PostLoading({
 	failed,

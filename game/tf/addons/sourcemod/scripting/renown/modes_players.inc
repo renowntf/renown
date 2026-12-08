@@ -3,7 +3,8 @@
 #endif
 #define _RENOWN_MODES_PLAYERS_INCLUDED
 
-// Modes: ammo, MvM player limits, auto ready and stuck robots.
+// Modes: ammo, MvM player limits, defender bots' ready and stuck robots.
+// The mercs' own auto ready is auto_ready.inc.
 // Included from modes.inc.
 
 void RefillPlayerAmmo(int client)
@@ -92,61 +93,6 @@ void ApplyMvMPlayerLimits()
     {
         LogError("Renown requested %d MvM players but MaxClients=%d; launch the server with +maxplayers 32 or higher", players, MaxClients);
     }
-}
-
-void QueueExpeditionAutoReady(int client)
-{
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime() || !IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
-    {
-        return;
-    }
-    CreateTimer(1.0, Timer_AutoReadyExpeditionPlayer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-}
-
-void QueueExpeditionAutoReadyAll()
-{
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime())
-    {
-        return;
-    }
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        QueueExpeditionAutoReady(client);
-    }
-}
-
-public Action Timer_AutoReadyExpeditionPlayer(Handle timer, any userid)
-{
-    int client = GetClientOfUserId(userid);
-    if (!GetConVarBool(g_CvarExpeditionAutoReady) || g_Mode != Mode_Expedition || !IsRenownMvmRuntime() || !IsRenownPlayer(client))
-    {
-        return Plugin_Stop;
-    }
-
-    int required = 1;
-    if (g_CvarMvmMinPlayers != null)
-    {
-        required = GetConVarInt(g_CvarMvmMinPlayers);
-        if (required < 1)
-        {
-            required = 1;
-        }
-    }
-    int readyPlayers = 0;
-    for (int player = 1; player <= MaxClients; player++)
-    {
-        if (IsRenownPlayer(player) && GetClientTeam(player) == view_as<int>(TFTeam_Red))
-        {
-            readyPlayers++;
-        }
-    }
-    if (readyPlayers < required)
-    {
-        return Plugin_Stop;
-    }
-
-    FakeClientCommand(client, "tournament_player_readystate 1");
-    return Plugin_Stop;
 }
 
 // Renown's own RED bots (the standing Engineers, the Courier) are players to

@@ -14,7 +14,9 @@
 //
 // MvM counts the invaders as always ready (PlayerReadyStatus_ArePlayersOnTeamReady):
 // only RED's ready state starts a wave. The robots ready up with F4 or
-// !ready; RED's bots are kept unready until every robot is.
+// !ready; RED's bots are kept unready until every robot is. In a mission the
+// queue started the server readies the robots once every merc it sent is in
+// (auto_ready.inc).
 
 #define RENOWN_INVASION_DEFENDERS 6
 #define RENOWN_INVASION_FILL_COOLDOWN 15.0
@@ -211,9 +213,20 @@ void ShowRenownInvasionReadyHint()
     }
     int robots, readyRobots;
     CountRenownInvasionReady(robots, readyRobots);
+    bool queueRun = GetRenownAutoReadyRule() == RenownAutoReady_Queue;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownInvasionBluPlayer(client) && !IsFakeClient(client) && !g_RenownInvasionReady[client])
+        if (!IsRenownInvasionBluPlayer(client) || IsFakeClient(client) || g_RenownInvasionReady[client])
+        {
+            continue;
+        }
+        // A robot the server has not readied in this break waits for the
+        // squad; one who un-readied readies with F4 again.
+        if (queueRun && !IsRenownAutoReadyTaken(client))
+        {
+            PrintHintText(client, "The wave starts once everyone the queue sent is in (%d of %d robots ready)", readyRobots, robots);
+        }
+        else
         {
             PrintHintText(client, "Press F4 or type !ready to start the wave (%d of %d robots ready)", readyRobots, robots);
         }

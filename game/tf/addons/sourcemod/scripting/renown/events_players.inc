@@ -23,8 +23,9 @@ void EventPlayerSpawn(Event event)
         if (g_Mode == Mode_Expedition)
         {
             ApplyExpeditionAmmoRegen(client);
-            QueueExpeditionAutoReady(client);
         }
+        // Expedition and queue runs ready the merc (auto_ready.inc).
+        QueueRenownAutoReady(client);
         if (g_Mode == Mode_Expedition && g_RespawnAtGrave[client])
         {
             CreateTimer(0.05, Timer_TeleportSpawnToGrave, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);

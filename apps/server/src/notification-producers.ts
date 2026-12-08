@@ -17,6 +17,11 @@ import { Database } from "./services/database";
 // event never notifies twice, and none of them ever throws into the feature
 // that called it.
 
+/** Where an item notice opens: the Loadout, which holds everything a merc
+ * owns and wears (it was the Locker, /locker, which the site still sends on
+ * to the Loadout). */
+const LOADOUT_LINK = "/loadout";
+
 /** The UTC day of a moment: a payout key for contracts paid once a period. */
 function dayOf(now: Date): string {
 	return now.toISOString().slice(0, 10);
@@ -222,7 +227,8 @@ export async function notifySyncNews(
 				data: { badgeId: badge.id },
 				dedupeKey: `badge:${badge.id}`,
 				kind: "badge",
-				link: "/locker",
+				// Service badges are kept in the Items backpack (Badges).
+				link: "/items",
 			},
 			now
 		);
@@ -235,7 +241,7 @@ export async function notifySyncNews(
 				body: `New item acquired: ${gift}. Happy birthday, Team Fortress!`,
 				dedupeKey: `tf_birthday_gift:${now.getUTCFullYear()}:${gift}`,
 				kind: "item_received",
-				link: "/locker",
+				link: LOADOUT_LINK,
 			},
 			now
 		);
@@ -249,7 +255,7 @@ export async function notifySyncNews(
 				body: `New item acquired: ${rewards.join(", ")}. Your recruitment drive paid out.`,
 				dedupeKey: "recruit_drive_payout",
 				kind: "item_received",
-				link: "/locker",
+				link: LOADOUT_LINK,
 			},
 			now
 		);

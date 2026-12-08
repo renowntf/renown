@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
 	battlePassXpForLevel,
+	DEFAULT_ADMIN_CONFIG,
 	DUTY_MAX_REROLLS,
 	SANTA_HAT,
 } from "@renown/game-data";
-
+import { Effect } from "effect";
 import {
 	claim,
 	clock,
@@ -13,6 +14,7 @@ import {
 	JANUARY,
 	merc,
 	pass,
+	request,
 	rewardAt,
 	setClock,
 	setSession,
@@ -21,11 +23,17 @@ import {
 	useSeasonPassRoutes,
 	wallet,
 } from "./season-pass-routes-harness";
+import { MONTHLY_FROM_AUGUST } from "./test-helpers/seasons";
 
-// Claiming season pass rewards, Vintage quality after the season, and the
-// pass news a sync carries into the game.
+// Claiming season pass rewards, Vintage quality after the season, the pass
+// news a sync carries into the game, and the index that keeps a claim single.
 
 useSeasonPassRoutes();
+
+// Loaded after the harness has mocked the database and the env.
+const { ensureSeasonPassIndexes, SEASON_PASS_CLAIM_INDEX, SEASON_PASS_CLAIMS } =
+	await import("./season-pass-store");
+const { Database } = await import("./services/database");
 
 describe("Claiming", () => {
 	test("each reward is claimed and paid once", async () => {
@@ -101,6 +109,63 @@ describe("Claiming", () => {
 	});
 });
 
+const ANY_PLUS = /plus/i;
+
+describe("The premium column switch (Renown Plus)", () => {
+	/** Admin saves the season with its premiumColumn switch. */
+	async function saveSeason(premiumColumn?: "on" | "preview") {
+		database.clear("renown_game_config");
+		await database.collection("renown_game_config").insertOne({
+			...DEFAULT_ADMIN_CONFIG,
+			_id: "current",
+			season: { ...MONTHLY_FROM_AUGUST, premiumColumn },
+		});
+	}
+
+	test("off by default: the answer says hidden and says no more of Plus", async () => {
+		await sync(48_750, 3);
+		setSession({ user: merc });
+		const answer = await pass();
+		expect(answer.premiumColumn).toBe("hidden");
+		expect(answer.premium).toBe(false);
+		expect(JSON.stringify(answer)).not.toMatch(ANY_PLUS);
+		const premium = sitePass(clock).rewards.filter(
+			(reward) => reward.track === "premium"
+		);
+		expect(premium.length).toBeGreaterThan(0);
+		const answers = await Promise.all(
+			premium.slice(0, 3).map((reward) => claim(reward.id))
+		);
+		expect(answers.map((refusal) => refusal.status)).toEqual([403, 403, 403]);
+		expect(database.documents("renown_season_pass_claims")).toHaveLength(0);
+	});
+
+	test("off: the public snapshot carries no premium item of the track", async () => {
+		const response = await request("/api/renown/bootstrap");
+		expect(response.status).toBe(200);
+		const { snapshot } = (await response.json()) as {
+			snapshot: { seasonPassRewards: Record<string, unknown>[] };
+		};
+		expect(snapshot.seasonPassRewards.length).toBeGreaterThan(0);
+		expect(
+			snapshot.seasonPassRewards.filter((reward) => "premium" in reward)
+		).toEqual([]);
+	});
+
+	test("on: the answer carries the season's setting, claims stay refused", async () => {
+		await saveSeason("preview");
+		await sync(48_750, 3);
+		setSession({ user: merc });
+		expect((await pass()).premiumColumn).toBe("preview");
+		const premium = sitePass(clock).rewards.find(
+			(reward) => reward.track === "premium"
+		);
+		const refused = await claim(premium?.id);
+		expect(refused.status).toBe(403);
+		expect(database.documents("renown_season_pass_claims")).toHaveLength(0);
+	});
+});
+
 describe("Vintage", () => {
 	test("Smissmas items are Genuine in December and Vintage after it", async () => {
 		setClock(DECEMBER);
@@ -153,5 +218,41 @@ describe("In game", () => {
 				(reward) => reward.track === "free" && reward.level <= 18
 			).length - 1
 		);
+	});
+});
+
+describe("Indexes", () => {
+	// MongoDB reads the keys of an index in the order written, and an equal
+	// check on two objects does not see their order: the keys are compared as
+	// lists. steamId first is what readClaims needs and what production has.
+	test("the claims index is steamId, then rewardId, and unique", async () => {
+		expect(Object.keys(SEASON_PASS_CLAIM_INDEX)).toEqual([
+			"steamId",
+			"rewardId",
+		]);
+		const made: { collection: string; keys: string[]; options: unknown }[] = [];
+		const db = {
+			collection: (name: string) => ({
+				createIndex: (keys: object, options?: unknown) => {
+					made.push({ collection: name, keys: Object.keys(keys), options });
+					return Promise.resolve("");
+				},
+			}),
+		};
+		await Effect.runPromise(
+			ensureSeasonPassIndexes.pipe(
+				Effect.provideService(
+					Database,
+					Database.of({
+						run: (query) => Effect.promise(() => query(db as never)),
+					})
+				)
+			)
+		);
+		expect(made).toContainEqual({
+			collection: SEASON_PASS_CLAIMS,
+			keys: ["steamId", "rewardId"],
+			options: { unique: true },
+		});
 	});
 });

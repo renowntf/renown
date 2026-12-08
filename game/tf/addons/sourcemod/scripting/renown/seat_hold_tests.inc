@@ -69,7 +69,14 @@ public void RenownTest_SeatHold()
     int left = GetRenownSeatHoldLeft();
     AssertTrue("the last seat opens within the grace", left > 0 && left <= GetRenownReconnectGrace());
 
-    // Open seats: only those opened this run, and only if really empty.
+    // Open seats: only those opened this run, and only if really empty. A
+    // squad of RENOWN_SEAT_MAX at most: a suite before this one may leave the
+    // cap above it, as an Expedition's own merc cap does (exp_public.inc).
+    int savedCapacity = g_CvarMvmMaxConnectedPlayers == null ? 0 : GetConVarInt(g_CvarMvmMaxConnectedPlayers);
+    if (g_CvarMvmMaxConnectedPlayers != null)
+    {
+        SetConVarInt(g_CvarMvmMaxConnectedPlayers, RENOWN_SEAT_MAX);
+    }
     g_SeatCount = 0;
     g_SeatsOpened = 2;
     int capacity = g_CvarMvmMaxConnectedPlayers == null ? 6 : GetConVarInt(g_CvarMvmMaxConnectedPlayers);
@@ -94,6 +101,10 @@ public void RenownTest_SeatHold()
     g_RunActive = false;
     AssertEq("no open seats between runs", GetRenownOpenRedSlots(), 0);
     g_RunActive = true;
+    if (g_CvarMvmMaxConnectedPlayers != null)
+    {
+        SetConVarInt(g_CvarMvmMaxConnectedPlayers, savedCapacity);
+    }
 
     // The run ends: held seats go without an offence, into the crew hold.
     AddRenownSeatTestHold(RENOWN_SEAT_TEST_A, now - 5);
@@ -146,10 +157,29 @@ public void RenownTest_InboundHold()
     AssertTrue("a stand-in merc joined", merc > 0);
     if (GameRules_GetRoundState() == RoundState_BetweenRounds && hold > 0)
     {
+        // Every other merc on RED is ready, so this one's ready would start
+        // the wave. Stand-ins earlier suites kicked are still in game until
+        // the next frame, so they are marked ready here, and put back after.
+        bool wasReady[MAXPLAYERS + 1];
+        for (int other = 1; other <= MaxClients; other++)
+        {
+            if (other != merc && IsRenownPlayer(other) && GetClientTeam(other) == view_as<int>(TFTeam_Red))
+            {
+                wasReady[other] = GameRules_GetProp("m_bPlayerReady", 1, other) != 0;
+                GameRules_SetProp("m_bPlayerReady", 1, 1, other);
+            }
+        }
         AssertEq("the ready that would start the wave waits", Listener_RenownInboundReady(merc, "tournament_player_readystate", 0), Plugin_Handled);
         AssertTrue("the merc is readied later", g_InboundHeldReady[merc]);
         g_InboundCount = 0;
         AssertEq("with nobody on the way it goes through", Listener_RenownInboundReady(merc, "tournament_player_readystate", 0), Plugin_Continue);
+        for (int other = 1; other <= MaxClients; other++)
+        {
+            if (other != merc && IsRenownPlayer(other) && GetClientTeam(other) == view_as<int>(TFTeam_Red))
+            {
+                GameRules_SetProp("m_bPlayerReady", wasReady[other] ? 1 : 0, 1, other);
+            }
+        }
     }
     else
     {

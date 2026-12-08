@@ -14,6 +14,14 @@ export const STATE_WORDS: Readonly<Record<RewardState, string>> = {
 	plus: "Renown Plus",
 };
 
+/**
+ * A cell's word. While the account cannot claim (no Steam), a reached reward
+ * says "Reached", never "Claim": the sheet's one ask is the link-Steam panel.
+ */
+export function stateWord(state: RewardState, claimsOpen: boolean): string {
+	return state === "earned" && !claimsOpen ? "Reached" : STATE_WORDS[state];
+}
+
 /** "12 Dec" from "2026-12-12"; the text as it came when it is no date. */
 export function formatDay(iso: string): string {
 	const date = new Date(`${iso}T00:00:00Z`);

@@ -10,6 +10,7 @@ import {
 	type PremiumColumnMode,
 	passForSeason,
 	passRewardsUpTo,
+	premiumColumnOf,
 	type RenownAdminConfig,
 	type SeasonConfig,
 } from "@renown/game-data";
@@ -29,7 +30,8 @@ import {
 import { Database } from "./services/database";
 import { seasonInForce } from "./tunables-store";
 
-// The season pass: fifty levels a season, a free reward on every level. The
+// The season pass: one level for each of the season's `passLevels` (its
+// config, the one source of the pass length), a free reward on every level. The
 // content and the rules are in game-data season-pass.ts, the same file the
 // site has; this module keeps the claims and pays them.
 //
@@ -37,7 +39,8 @@ import { seasonInForce } from "./tunables-store";
 //   one every calendar month), and its pass is `passForSeason` of it, so the
 //   theme (Foundry, Scream Fortress, Smissmas, Summer) changes by itself.
 // - The pass level comes from the merc's season XP: the highest any game
-//   server reports for this season, on the Casual curve, capped at 50.
+//   server reports for this season, on Admin's pass curve (the tunables),
+//   up to the season's pass length.
 // - `renown_season_pass_claims` keeps one document per merc and reward,
 //   keyed steamId:rewardId (also a unique index), so a reward is claimed
 //   once. Claiming again answers the same state and pays nothing.
@@ -46,15 +49,26 @@ import { seasonInForce } from "./tunables-store";
 //   every item to `renown_reward_grants` (keyed the same), with the items
 //   that have a Locker slot added to the merc's wallet.
 // - Season items carry their season and turn Vintage once it is over.
-// - Free column only: the premium column is hidden and nothing is sold.
+// - Free column only, and nothing is sold. The premium column (Renown Plus)
+//   is the season config's switch (`premiumColumnOf`): hidden unless Admin
+//   turns it on, and its rewards are refused either way while no merc can
+//   have Plus.
 // - `renown_season_pass_levels` keeps the level a game server last told the
 //   merc about, so a level up is said in chat once.
 
 export const SEASON_PASS_CLAIMS = "renown_season_pass_claims";
 export const SEASON_PASS_LEVELS = "renown_season_pass_levels";
 
-/** The premium column: hidden until the owner approves anything else. */
-export const SEASON_PASS_PREMIUM_COLUMN: PremiumColumnMode = "hidden";
+/**
+ * The unique index of the claims: one claim per merc and reward. MongoDB
+ * reads the keys of an index in the order written, so they are not sorted:
+ * steamId is first because readClaims finds a merc's claims by steamId
+ * alone, which only an index that starts with steamId serves, and because
+ * production has the index in this order (another order would be made as a
+ * second unique index beside it).
+ */
+// biome-ignore assist/source/useSortedKeys: index key order matters, steamId first for readClaims and to match the index production has
+export const SEASON_PASS_CLAIM_INDEX = { steamId: 1, rewardId: 1 } as const;
 
 /** Most progress rows read for one merc: one per game server. */
 const PROGRESS_LIMIT = 64;
@@ -107,6 +121,12 @@ export interface SeasonPassAnswer {
 	premium: boolean;
 	premiumColumn: PremiumColumnMode;
 	seasonId: string;
+	/**
+	 * False for an account without Steam: its claims answer 409 STEAM_REQUIRED
+	 * (feature season-pass), so the site shows the link-Steam panel in place
+	 * of the claim control and never offers a claim.
+	 */
+	steam: boolean;
 	theme: BattlePassThemeId;
 	xp: number;
 	xpToNext: number;
@@ -130,9 +150,16 @@ export function currentSeasonPass(
 	return { pass: passForSeason(season), season };
 }
 
-/** The pass level and XP around it, on Admin's pass table. */
-function passProgress(config: Pick<RenownAdminConfig, "tunables">, xp: number) {
-	return battlePassProgressWith(xp, effectiveTunables(config));
+/**
+ * The pass level and XP around it, on Admin's pass curve, up to the pass's
+ * own length (the season config's passLevels).
+ */
+function passProgress(
+	config: Pick<RenownAdminConfig, "tunables">,
+	pass: Pick<BattlePassDefinition, "levels">,
+	xp: number
+) {
+	return battlePassProgressWith(xp, pass.levels, effectiveTunables(config));
 }
 
 /**
@@ -204,7 +231,7 @@ export async function readSeasonPassState(
 ): Promise<SeasonPassAnswer> {
 	const { pass, season } = currentSeasonPass(config, now);
 	const xp = steamId ? await readSeasonXp(db, steamId, season.number) : 0;
-	const progress = passProgress(config, xp);
+	const progress = passProgress(config, pass, xp);
 	const claims = steamId ? await readClaims(db, steamId) : [];
 	const items: SeasonPassItem[] = [];
 	for (const claim of claims) {
@@ -226,8 +253,9 @@ export async function readSeasonPassState(
 		items,
 		level: progress.level,
 		premium: false,
-		premiumColumn: SEASON_PASS_PREMIUM_COLUMN,
+		premiumColumn: premiumColumnOf(season),
 		seasonId: pass.seasonId,
+		steam: steamId !== null,
 		theme: pass.theme,
 		xp,
 		xpToNext: progress.xpToNext,
@@ -315,6 +343,7 @@ export async function claimSeasonPassReward(
 	if (!claim) {
 		const level = passProgress(
 			config,
+			pass,
 			await readSeasonXp(db, steamId, season.number)
 		).level;
 		if (reward.level > level) {
@@ -361,6 +390,7 @@ export async function seasonPassSyncNews(
 	const { pass, season } = currentSeasonPass(config, now);
 	const level = passProgress(
 		config,
+		pass,
 		await readSeasonXp(db, steamId, season.number)
 	).level;
 	const levels = db.collection<{
@@ -406,7 +436,7 @@ export const ensureSeasonPassIndexes = Effect.gen(function* () {
 			// another way.
 			await db
 				.collection(SEASON_PASS_CLAIMS)
-				.createIndex({ steamId: 1, rewardId: 1 }, { unique: true });
+				.createIndex(SEASON_PASS_CLAIM_INDEX, { unique: true });
 			return db.collection(SEASON_PASS_LEVELS).createIndex({ steamId: 1 });
 		})
 		.pipe(

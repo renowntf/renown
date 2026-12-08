@@ -291,6 +291,11 @@ button.bp-cell:hover {
 	border-radius: var(--rn-r-control);
 }
 
+.bp-inspect__go {
+	justify-self: start;
+	margin: 14px 12px 0;
+}
+
 .bp-inspect h2 {
 	margin-top: 4px;
 	font-family: var(--rn-display);

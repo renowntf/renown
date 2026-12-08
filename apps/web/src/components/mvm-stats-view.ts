@@ -6,39 +6,42 @@
 import type {
 	CatalogStatKey,
 	RunScoreboard,
+	SeasonConfig,
 	StatDefinition,
 	StatGroupId,
 	StatScope,
 } from "@renown/game-data";
 import {
+	automatedSeasonId,
 	COMMUNITY_STAT_KEYS,
 	formatStatFull,
 	formatStatShort,
 	isCatalogStatKey,
 	STAT_CATALOG,
 	STAT_GROUPS,
+	seasonKeyLabel,
 	statDefinition,
 	statShownValue,
 } from "@renown/game-data";
 
 /** One stat as shown. */
 export interface StatCell {
-	id: CatalogStatKey;
-	label: string;
-	unit: string;
 	/** Every digit: "140,278,020,214". */
 	full: string;
+	id: CatalogStatKey;
+	label: string;
 	/** "140.3B" when the number is big enough to need it; null otherwise. */
 	short: string | null;
-	zero: boolean;
 	/** What counts it, for a tooltip. */
 	source: string;
+	unit: string;
+	zero: boolean;
 }
 
 export interface StatSection {
+	cells: StatCell[];
 	id: StatGroupId;
 	label: string;
-	cells: StatCell[];
 }
 
 /** Below this the full number reads fine on its own. */
@@ -120,11 +123,21 @@ export const STAT_SCOPE_LABELS: Readonly<Record<StatScope, string>> = {
 	season: "Season",
 };
 
-/** "Season 3" when the number is known, "Season" before the first. */
-export function scopeLabel(scope: StatScope, seasonNumber: number): string {
-	return scope === "season" && seasonNumber > 0
-		? `Season ${seasonNumber}`
-		: STAT_SCOPE_LABELS[scope];
+/**
+ * The scope in words. The season scope reads the season's name from the
+ * season config (seasonKeyLabel) when its number is known and named there,
+ * and "Season" otherwise, never a number built here.
+ */
+export function scopeLabel(
+	scope: StatScope,
+	seasonNumber: number,
+	season: Pick<SeasonConfig, "id" | "label">
+): string {
+	const named =
+		scope === "season" && seasonNumber > 0
+			? seasonKeyLabel(automatedSeasonId(seasonNumber), season)
+			: null;
+	return named ?? STAT_SCOPE_LABELS[scope];
 }
 
 /** The stat a board opens on. */

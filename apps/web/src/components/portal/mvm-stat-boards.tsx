@@ -9,7 +9,11 @@
 // (country-boards.ts has the codes and names only). Add it here once the
 // country boards ship their filter.
 
-import type { CatalogStatKey, StatScope } from "@renown/game-data";
+import type {
+	CatalogStatKey,
+	SeasonConfig,
+	StatScope,
+} from "@renown/game-data";
 import { useState } from "react";
 
 import {
@@ -22,6 +26,7 @@ import {
 } from "../mvm-stats-view";
 import { recordsHref } from "../timer-view";
 import { useStatBoard } from "../use-mvm-stats";
+import { BOARD_FAILED } from "./board-failed";
 import { ScopePicks } from "./mvm-stats";
 import { Podium, type PodiumPlace } from "./podium";
 import { EmptyState, Rule } from "./shared";
@@ -35,7 +40,14 @@ function playerHref(steamId: string): string {
 	return recordsHref({ kind: "player", steamId });
 }
 
-export function MvmStatBoards({ mySteamId }: { mySteamId: string | null }) {
+export function MvmStatBoards({
+	mySteamId,
+	season,
+}: {
+	mySteamId: string | null;
+	/** The running season, from the season config, to name the season scope. */
+	season: Pick<SeasonConfig, "id" | "label">;
+}) {
 	const [stat, setStat] = useState<CatalogStatKey>(DEFAULT_BOARD_STAT);
 	const [scope, setScope] = useState<StatScope>("career");
 	const board = useStatBoard(stat, scope);
@@ -66,7 +78,7 @@ export function MvmStatBoards({ mySteamId }: { mySteamId: string | null }) {
 			className="mv mv--boards"
 			data-testid="mvm-stat-boards"
 		>
-			<Rule note={scopeLabel(scope, seasonNumber)}>Stat boards</Rule>
+			<Rule note={scopeLabel(scope, seasonNumber, season)}>Stat boards</Rule>
 			<div className="mv-bar">
 				<label className="lb-weapon mv-pick">
 					<span className="lb-weapon__label">Stat</span>
@@ -90,6 +102,7 @@ export function MvmStatBoards({ mySteamId }: { mySteamId: string | null }) {
 					label="Career or season"
 					onScope={setScope}
 					scope={scope}
+					season={season}
 					seasonNumber={seasonNumber}
 				/>
 			</div>
@@ -98,9 +111,7 @@ export function MvmStatBoards({ mySteamId }: { mySteamId: string | null }) {
 				<small>Top 50 · {heading.unit}</small>
 			</p>
 			{board.status === "missing" ? (
-				<EmptyState title="This board is not open yet">
-					The stat boards fill in once the servers report the new stats.
-				</EmptyState>
+				<EmptyState title={BOARD_FAILED.title}>{BOARD_FAILED.line}</EmptyState>
 			) : (
 				<Podium
 					entries={places}

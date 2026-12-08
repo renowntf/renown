@@ -14,7 +14,6 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { REDUCED_MOTION_QUERY } from "@/lib/reduced-motion";
-import { useFestiveArt } from "./festive-art";
 import { publishSeasonTheme, setSnowOff, useSeasonTheme } from "./season-theme";
 
 import "../styles/smissmas.css";
@@ -43,20 +42,6 @@ export function SeasonalEffects() {
 			delete root.dataset.season;
 		};
 	}, [theme]);
-
-	// TF2's own B.M.O.C. icon, once it is in the cosmetics manifest. Until
-	// then the robots wear the hat drawn in smissmas.css.
-	const { hat } = useFestiveArt(theme === "winter");
-	useEffect(() => {
-		const root = document.documentElement;
-		if (!hat) {
-			return;
-		}
-		root.style.setProperty("--xm-bmoc", `url("${hat}")`);
-		return () => {
-			root.style.removeProperty("--xm-bmoc");
-		};
-	}, [hat]);
 
 	// No snow over the upgrade pick: it is a quick choice in the in-game
 	// window, and flakes drifting over the item text only get in the way.

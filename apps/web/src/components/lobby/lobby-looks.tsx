@@ -5,19 +5,23 @@
 // changes with it); the standard-issue ones and the map views the merc's
 // clears unlocked can be kept, the rest say how they are got and go back
 // when the sheet closes. Of each map's pool it lists the unlocked views and
-// the next one; the rest stay hidden until the clear before them.
+// the next one; the rest stay hidden until the clear before them. Other art
+// is listed only while the Mann Co. Catalog lists it (lobby-art.ts).
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
+import { useCatalogSources } from "../cosmetics/catalog-store";
 import { launchGame } from "../launch";
 import { PartySheet, SheetHead } from "../portal/party-parts";
 import { playSound } from "../sound";
 import {
 	type ArtSlot,
+	type ArtSources,
 	artCredit,
 	artImage,
 	artOfSlot,
+	artSourceLabel,
 	type BackgroundArt,
 	canKeepArt,
 	findArt,
@@ -36,30 +40,20 @@ const SLOTS: readonly { id: ArtSlot; label: string }[] = [
 	{ id: "loading", label: "Loading screen" },
 ];
 
-/** What the button says for art that cannot be kept yet. */
-function lockedLabel(art: BackgroundArt): string {
-	if (art.source === "season") {
-		return "A season pass reward";
-	}
-	if (art.source === "earned" || art.source === "map") {
-		return art.sourceLabel;
-	}
-	return "Coming to the Mann Co. Catalog";
-}
-
 /** The small line under a tile's name. */
 function tileNote(
 	art: BackgroundArt,
+	sources: ArtSources,
 	equipped: boolean,
 	kept: boolean
 ): string {
 	if (equipped) {
 		return "Equipped";
 	}
-	if (art.source === "map") {
-		return kept ? "Unlocked" : art.sourceLabel;
+	if (art.source === "map" && kept) {
+		return "Unlocked";
 	}
-	return art.sourceLabel;
+	return artSourceLabel(art, sources);
 }
 
 export function LobbyLooks({
@@ -72,6 +66,7 @@ export function LobbyLooks({
 }) {
 	const look = useLobbyLook();
 	const mapClears = useMapClears();
+	const sources = useCatalogSources();
 	const [slot, setSlot] = useState<ArtSlot>("lobby");
 	// Whatever was tried on goes back when the sheet closes.
 	useEffect(
@@ -120,7 +115,9 @@ export function LobbyLooks({
 						<b>{shown.name}</b>
 						<span>{shown.line}</span>
 						<span className="lk-show__tags">
-							<span className="rn-tag rn-tag--paper">{shown.sourceLabel}</span>
+							<span className="rn-tag rn-tag--paper">
+								{artSourceLabel(shown, sources)}
+							</span>
 							<span className="rn-tag">{artCredit(shown)}</span>
 						</span>
 					</figcaption>
@@ -139,7 +136,7 @@ export function LobbyLooks({
 							</button>
 						) : (
 							<button className="rn-btn" disabled type="button">
-								{lockedLabel(shown)}
+								{artSourceLabel(shown, sources)}
 							</button>
 						)}
 						{slot === "loading" ? (
@@ -165,7 +162,7 @@ export function LobbyLooks({
 
 				<ul className="lk-tiles">
 					{artOfSlot(slot)
-						.filter((art) => isArtListed(art, mapClears))
+						.filter((art) => isArtListed(art, mapClears, sources))
 						.map((art) => (
 							<li key={art.key}>
 								<button
@@ -187,6 +184,7 @@ export function LobbyLooks({
 									<small>
 										{tileNote(
 											art,
+											sources,
 											art.key === equipped,
 											canKeepArt(art, mapClears)
 										)}

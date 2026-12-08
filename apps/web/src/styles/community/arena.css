@@ -64,10 +64,19 @@
 	display: block;
 }
 
-/* The weak-point label sits over the top of the stage: the boss stands
-   below it, so its head (and the season's hat) is never hidden. */
-.cg-stage:has(> .cg-reticle) .cg-model {
-	top: 56px;
+/* With a weak point of the day the label takes its own row at the top of
+   the stage and the boss stands in the space under it, so the label never
+   covers the head, however many lines it wraps to. */
+.cg-stage:has(> .cg-reticle) {
+	display: flex;
+	flex-direction: column;
+}
+
+.cg-stage:has(> .cg-reticle) > .cg-model {
+	position: relative;
+	inset: auto;
+	flex: 1 1 auto;
+	min-height: 0;
 }
 
 .cg-model__canvas {
@@ -144,6 +153,16 @@
 	font-family: var(--rn-display);
 	font-weight: 400;
 	color: var(--rn-gold);
+}
+
+/* In the stage's own column (see above): the label's own row, first. */
+.cg-stage:has(> .cg-reticle) > .cg-reticle {
+	position: relative;
+	top: auto;
+	left: auto;
+	align-self: flex-start;
+	order: -1;
+	margin: 14px 14px 0;
 }
 
 /* Damage numbers coming off the boss. */

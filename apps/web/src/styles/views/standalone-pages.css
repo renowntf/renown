@@ -205,11 +205,12 @@
 	justify-content: space-between;
 }
 
+/* The stamp shares the eyebrow's line, so it clears a heading of any length. */
 .rn-form .rn-stamp {
 	position: absolute;
-	top: 26px;
-	right: 22px;
-	font-size: 26px;
+	top: 14px;
+	right: 20px;
+	font-size: 22px;
 }
 
 .rn-form__fact {
@@ -239,5 +240,15 @@
 	font-weight: 400;
 	line-height: 1;
 	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* The dead-letter sheets (no such page, no such call-up): a long address
+   wraps inside the paper, and "call-up" never splits at its hyphen. */
+.rn-lost p b {
+	overflow-wrap: anywhere;
+}
+
+.rn-lost h1 span {
 	white-space: nowrap;
 }

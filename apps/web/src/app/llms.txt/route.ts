@@ -1,5 +1,11 @@
-import { MAPS, MODIFIERS, PLAYLISTS } from "@renown/game-data";
+import {
+	DEFAULT_SEASON_PARTS,
+	MAPS,
+	MODIFIERS,
+	PLAYLISTS,
+} from "@renown/game-data";
 
+import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import {
 	docsUrl,
 	PLAYLIST_COUNT_WORD,
@@ -67,16 +73,15 @@ function body(): string {
 		"## Get started",
 		"",
 		link(
-			"Enlist for Season 0",
+			`Enlist for ${DEFAULT_SEASON_PARTS.season}`,
 			"/enlist",
-			// No "servers are not open yet": this file is static and would keep
-			// saying it after opening day.
-			"Sign in with Steam to hold your place, bank XP before day one and call up your squad."
+			// No server status here: this file is static and would go stale.
+			"Sign in with Steam to hold your place, bank XP and call up your squad."
 		),
 		link(
-			"Season 0: The Foundry",
+			SEASON_UPDATE_TITLE,
 			"/season-0",
-			`The season page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
+			`The update page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
 		),
 		"",
 		"## Records",
@@ -109,7 +114,7 @@ function body(): string {
 		"",
 		"## Field manual",
 		"",
-		`- [Field manual](${docsUrl("/docs")}): how Renown works, from playlists and the queue, contracts and levels, drops, cosmetics, trading and the servers behind it.`,
+		`- [Field manual](${docsUrl("/docs")}): how Renown works, from playlists and the queue, contracts and levels, seasons and the season pass, drops, cosmetics and Stats.`,
 		`- [Field manual for AI](${docsUrl("/llms.txt")}): the manual's own llms.txt, with every page as Markdown.`,
 		"",
 		"## Optional",

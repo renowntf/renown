@@ -5,7 +5,6 @@ import {
 	isCosmeticSlot,
 } from "@renown/game-data";
 
-import { SLOT_LABELS } from "./commands";
 import {
 	AUTOCOMPLETE_MAX,
 	callerOf,
@@ -144,7 +143,7 @@ export async function unequipCommand(
 	if (!result.ok) {
 		return refusal(result.error);
 	}
-	return reply([unequippedEmbed(SLOT_LABELS[slot], ctx.siteUrl)], {
+	return reply([unequippedEmbed(slot, ctx.siteUrl)], {
 		ephemeral: true,
 	});
 }

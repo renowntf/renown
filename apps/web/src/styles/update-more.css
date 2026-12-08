@@ -1,18 +1,16 @@
 /*
  * Season 0 update page, second half: the pinned contents, the numbers,
- * intercepted robot broadcasts, and the hands-on demos (squad board, crates,
- * token ladder, Collector's Book and a trade offer).
+ * intercepted robot broadcasts, and the hands-on demos (crates, token
+ * ladder, Collector's Book and a trade offer).
  */
 
 /* The sections, in cascade order (one partial each in update-more/). */
 @import "./update-more/contents.css";
 @import "./update-more/numbers.css";
 @import "./update-more/broadcasts.css";
-@import "./update-more/squad-seats.css";
-@import "./update-more/squad-picker.css";
 @import "./update-more/token-ladder.css";
 @import "./update-more/crates.css";
-@import "./update-more/book-and-trade.css";
+@import "./update-more/book.css";
 @import "./update-more/narrow.css";
 @import "./update-more/versus.css";
 @import "./update-more/ghost-town.css";

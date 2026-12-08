@@ -1,0 +1,135 @@
+---
+title: Plugin tests
+description: Unit tests for the Renown SourceMod plugin, run inside a real TF2 server with SourceMod's own testing.inc, and checked against the same rules as the API.
+---
+
+The plugin has unit tests in `game/tf/addons/sourcemod/scripting/renown/tests.inc`. They use SourceMod's own [testing.inc](https://sourcemod.dev/testing) (`AssertEq`, `AssertStrEq`, `AssertTrue`, `SetTestContext` and the rest), which SourceMod ships with its compiler. SourceMod has no test runner of its own, so the checks run inside a real TF2 dedicated server, the way SourceMod tests its own plugins.
+
+## Run them
+
+```sh
+bun run test:plugin
+```
+
+or `bun tools/plugin-test.ts --server <tf2 server folder>`. The default server is `$RENOWN_TEST_SERVER`, else `E:\tf2ds`. Options: `--map` (default `mvm_decoy`), `--port` (default 27165), `--timeout` in seconds (default 240). A run takes about 20 seconds.
+
+| Exit code | Means |
+| --- | --- |
+| 0 | Every check passed |
+| 1 | A check failed; its line is printed, such as `robot names FAIL: Giant Heavy should be 'giant-heavy', got 'giant-hevy'` |
+| 2 | The run did not finish: the plugin did not load, the server crashed or timed out. The last console lines are printed |
+| 3 | Setup: no server or no spcomp in the folder, a TF2 server already running, or the test build did not compile |
+
+Never point it at a live server: it puts the test build in place of `plugins/renown.smx` while it runs, and puts the server's own file back after, also on failure. It refuses to start while any TF2 server runs on the machine.
+
+## What the runner does
+
+1. Writes `addons/sourcemod/data/renown_test_fixtures.cfg` on the test server from game-data's rules.
+2. Compiles `renown.sp` with `RENOWN_TESTS=1` using the server's own spcomp. When the server has no REST in Pawn extension, the build leaves its include out so the plugin still loads (the HTTP code drops out, as in earlier local tests).
+3. Starts the server with `-renown_test -renown_test_quit` and `+tf_allow_server_hibernation 0`; an empty TF2 server sleeps otherwise and SourceMod's timers sleep with it. On Windows it starts srcds through `start /wait /min`, because srcds stops at once without a console of its own.
+4. Reads `tf/console.log` (`-condebug`) and prints the result.
+
+The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is compiled in.
+
+## In the plugin
+
+- `sm_renown_test` (server console or RCON) runs every suite on a server that runs a test build.
+- `-renown_test` on the srcds command line runs them 5 seconds after start; `-renown_test_quit` quits after.
+- Each suite runs as its own call. A failed check throws, which ends that suite only, so one failure does not hide the others.
+- The first suite fails on purpose and must be caught, so a green run proves failures are seen. Its FAIL line is expected and the runner skips it.
+- The last line is `[RENOWN TEST] DONE suites=<n> failed=<n>`.
+
+## Suites
+
+| Suite | Checks |
+| --- | --- |
+| robot names | TF2's "(1)" name prefix, robot ids, cutting ids without a trailing dash, cleaning bad UTF-8 and control bytes, icon names |
+| robot ids match game-data | Every named robot of TF2's population files and edge cases (empty, "TFBot", accents, Japanese, names past 31 bytes) give the id of `robotIdFromName` |
+| bounty robot ids match game-data | The same names give the id of `robotGameId`, which bounty contracts filter on |
+| utc dates, and match game-data | `RenownUtcMonthDay` against JavaScript's UTC calendar: leap days, month ends, 24 August, up to the last 32-bit second |
+| birthday boost | Double XP while the boost runs, nothing after, nothing for bad clients or credits |
+| tf birthday party | `renown_tf_birthday` 1 sets `tf_birthday 1`, 0 puts the old value back |
+| casual levels, and match game-data | XP per level, level at XP, tiers, ranks and grade names; all 150 levels against `casualXpRequiredForLevel` |
+| contract matching | Filters (`any`, `*`, `contains:`, lists with `|`), merc class filters, point scaling, safe ids, run ids |
+| playlist names and formats | Popfile, map and Workshop id checks, multipliers, durations; mode and start wave only in builds with REST in Pawn |
+| modifiers, and match game-data | Modifier lists both ways; every modifier in game-data's `MODIFIERS` is known to the plugin with the same label |
+
+## Self-test: every mode without players
+
+```sh
+bun run test:plugin --selftest
+bun run test:plugin --selftest "mvm_decoy@expedition#6,ctf_2fort"
+```
+
+The self-test (`tests/renown_aot_selftest.sp` with `tests/renown_selftest_modes.inc`) plays each map and mode on the local server with one stand-in merc, a RED bot that cannot be hurt, and checks from printed lines that Renown did its part. A full default run takes about an hour; exit codes are the same as above.
+
+**Entries** are `map`, `map@mode`, `map@mode+modifier+modifier` and any of those with `#waves`, as below.
+
+| Entry | Runs |
+| --- | --- |
+| `mvm_decoy@rift` | A whole Mission, every wave |
+| `mvm_decoy@expedition#6` | Six Expedition waves: extraction opens after the third, a Halloween boss after the fourth, the Courier every third |
+| `mvm_decoy@rift+low_gravity+glass_cannon+double_xp#1` | A Mission wave with playlist modifiers, set with `sm_renown_test_modifiers` since there is no API |
+| `mvm_decoy@rift+queue+heads#3` | A Mission the queue started, three waves: solo, a party of three with a late third, a no-show (`tests/renown_selftest_queue.inc`). Every robot the merc destroys drops its head, and each dropped head must show its BLU skin (`tests/renown_selftest_heads.inc`) |
+| `ctf_2fort` | An AOT map (mode `aot`), every wave. `ctf_2fort#2` runs its first two |
+
+The default list is all of these plus `cp_badlands`, `cp_foundry`, `koth_viaduct` and `pl_upward`. The static checks of `mvm_decoy` run first as a baseline.
+
+**How it sees Renown.** The test build prints `[RENOWN TRACE] <kind> <detail>` at each moment that matters (`RenownTrace` in `common.inc`; nothing in a normal build) and hands it to the self-test: `run_start`, `wave_start`, `wave_clear`, `wave_fail`, `run_end`, `credits`, `xp`, `robot`, `extraction_open`, `extraction_close`, `haul_bank`, `escort_start`, `escort_done`, `escort_fail`, `escort_off`, `boss_pending`, `boss_spawn`, `boss_down`, `boss_escape`, `revive`, `modifiers`, `queue_run`, `queue_ready`, `head_drop`. The test build also counts the stand-in, named `Renown Test Merc`, as a merc with loaded progress, and is compiled with `RENOWN_ROBOT_TEST` and `RENOWN_ESCORT_TEST` so bots count for robots, contracts, bosses and the escort.
+
+**The merc's part.** It readies up as a player does. Credit packs on the floor are moved onto the merc so it picks them up; it stands on an open extraction Teleporter until its haul is banked, follows the Courier, and hits a Halloween boss until it is down. In an Expedition it stands at the bomb hatch, in the open: a merc who never leaves the spawn room is out of the robots' reach. A robot that takes the bomb is shot at once. All robots are killed after `aot_selftest_watch` seconds (20), once the check that they leave their spawn has run.
+
+**Checks, per wave:** the wave starts from the merc's ready-up (a wave the test had to force, or that needed a second ready-up, fails); the AOT checks (robots spawn, look like robots, leave their spawn, the wave ends, no robot carries a flag that is not its bomb); and that Renown saw the wave start and clear, counted the robots the merc destroyed, and turned every credit pickup the game reported into XP. After the first Expedition wave there is no ready-up: the next wave rolls in by itself and the test waits for its robots.
+
+**A queue run** (`queue` among an entry's parts) plays the queue's part with the test build's `sm_renown_test_queue_bind`, `sm_renown_test_queue_answer` and `sm_renown_test_queue_reset` (`renown/queue_ready_tests.inc`): stand-in mercs take made-up Steam IDs and a heartbeat answer names them, since there is no API. No stand-in ever readies up; Renown's `queue_ready` trace counts the server's readies. Wave 1 is solo: the wave must start by itself. Wave 2 is a party of three whose third joins 8 s into the break: nobody may be readied while the third is on the way, nor after the join until an answer came after it, then all three are. One of them then un-readies as F4 does. TF2 runs its 10-second start timer once everyone on RED is ready and takes no un-ready in it, so the test notes that F4 cannot hold a wave the server's ready started; if TF2 ever takes the un-ready, the merc must stay un-ready. Wave 3 is a no-show with `renown_inbound_hold` at 20 s: the merc who is in is readied once the hold ran out, not before.
+
+**Lines that explain a failure.** A wave that does not start prints what the game says: round state, whether it is between waves, the start timer, and who on RED is not ready. Before the first kill of a wave one line says how many robots left their spawn, how far the farthest got, how near the nearest is to the merc, and where the Expedition's pressure marker is. A map's static checks list every flag with its team, type and state.
+
+**Per map:** Renown started a run in the asked mode; no wave was lost; a whole Mission or AOT run ends as won; for Expeditions, the Teleporter opened and the haul was banked, a Halloween boss came and went down, and the Courier set off and arrived (a warning when the server cannot plan a route); modifiers are on (and `sv_gravity` is lower with Low Gravity).
+
+A map that takes the server down does not end the suite: the entry is marked failed (`server: the server stopped while this entry ran`) and the server starts again for the entries after it.
+
+The runner also fails the run on any SourceMod exception from the plugins during it, and prints what they wrote to SourceMod's error log (`error log:` lines), such as an event that could not be hooked or a file the server lacks.
+
+**What it found (29 and 30 November 2026)**, all fixed in the plugin:
+
+| Printed line | Cause |
+| --- | --- |
+| `the game gave the merc 43 pickups worth 408 credits: 0 reached Renown` | `mvm_pickup_currency` names the player by entity index. The lookup tried the number as a userid first, so on a server that had just started the credits and their XP went to whichever bot held that userid. |
+| `start timer in 121.9 s ... RED ready 1 of 3` | The standing Engineers never readied up, so every Expedition wave waited 150 seconds instead of 10. |
+| `0 left their spawn, farthest 0 units` | With the bomb off, robots had no objective and stood at their spawn. The pressure marker now leads them to the mercs. |
+| `Renown saw 0 wave starts and 1 clears` | Endless MvM sends no wave start after the first wave, so extraction, bosses and the Courier never came. |
+| `Viewcontrol renown_shoulder_camera was enabled twice in a row!`, 66 times a second for every merc | The shoulder camera was enabled again on every frame. |
+| `game rules are not in Mann vs. Machine mode`, `the game has no waves` on every AOT map | The MvM logic entity was made after the map had started, which is too late for TF2. AOT never ran as MvM by the plugin alone; it is added while the map loads now. |
+| `spawn-point spawnbot_giant: none on the map` | Spawn points the plugin made after map start are deleted by TF2 on every round restart. They are part of the map's entity list now. |
+| `22 robots spawned, 0 killed, 22 alive ... farthest 318 units` on cp_foundry | A map without a flag gave the robots nothing to walk to. The pressure marker leads them to the mercs there too. |
+| `Renown could not hook event mvm_kill_robot` | TF2 has no such event, so the "Keep the feed moving" season contract could not progress. It counts `renown_robot_destroyed` now. Sniper headshots read the wrong field, and the Tank and Sentry Buster stats came from events that name no player. |
+
+## In GitHub CI
+
+`.github/workflows/tf2-tests.yml` runs both kinds on GitHub Actions through `bun tools/ci-tf2-tests.ts`, which runs the same on a dev machine, so a red CI run repeats locally with one command.
+
+| Trigger | Runs | Job limit |
+| --- | --- | --- |
+| Push or pull request that touches the plugins, their configs, missions, game-data or the test tools | Unit tests (`--suite unit`) | 90 min |
+| Every night at 00:00 SGT | Unit tests and the whole self-test (`--suite all`) | 240 min |
+| By hand (Run workflow) | The chosen suite, and self-test entries such as `ctf_2fort,pl_upward` (empty: every default entry) | 240 min |
+
+- It runs on the self-hosted runner labelled `aot-build`, on the owner's machine, never on GitHub-hosted runners: their minutes are billed on a private repo, and a TF2 server does not fit on them. A run waits while the machine is off.
+- It uses `E:\tf2ds-ci` (`$RENOWN_CI_SERVER`), a TF2 server folder that belongs to CI alone, on port 27290. Tests swap that server's plugins, so no other test or builder may use it.
+- Before each server start it waits until the machine has 6 GB memory free (`--min-free-gb`; a 32-slot test server uses about 2 GB), and until no other run holds the server (`CI-LOCK.txt`), up to 60 minutes each (`--wait-minutes`). A lock left by a cancelled run is taken over, and the TF2 server it left running from that folder is stopped.
+- Running TF2 servers are found with `tasklist` and each one's path is read straight from Windows (`tools/srcds-processes.ts`). PowerShell and WMI are not used: on the busy owner's machine one PowerShell process list took 5 minutes and failed runs before a server started.
+- The runner (`D:\actions-runner\renown-aot`) starts at logon from the Startup folder. GitHub Actions must be on for the repo (Settings, Actions, General); with only self-hosted jobs running on push, it costs nothing. The workflows that use GitHub-hosted runners (`ci.yml`, `deploy.yml`, the rotations) only run by hand.
+- It deletes that server's logs older than a week, prints each suite's result to the job summary, and keeps the output and console log of a failed run as the `tf2-report` artifact for 7 days.
+- Pull requests from forks do not run, since their code would run on the owner's machine.
+- All runs share one TF2 server, so they run one after another (`concurrency: tf2-server`).
+
+```sh
+bun tools/ci-tf2-tests.ts --suite selftest --entries ctf_2fort,pl_upward
+```
+
+## Adding tests
+
+Write a `public void RenownTest_<Name>()` in `tests.inc` and add a `RunRenownTestSuite("<name>", RenownTest_<Name>)` line to `RunRenownTests`. Restore any convar or player state before the checks, not after, since a failed check ends the suite. For a rule that also lives in TypeScript, add a section to the fixtures in `tools/plugin-test.ts` and read it with `RequireRenownTestFixture`.
+
+Not covered: anything that needs players, robots or a running wave (see the AOT self-test, `tests/renown_aot_selftest.sp`), and code behind REST in Pawn on a server without it.

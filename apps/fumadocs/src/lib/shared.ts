@@ -1,6 +1,6 @@
 export const appName = "Renown";
 export const appDescription =
-	"The player and server guide for Renown, a persistent co-op game layer for Team Fortress 2.";
+	"The player guide for Renown, a persistent co-op game layer for Team Fortress 2.";
 export const docsRoute = "/docs";
 export const docsImageRoute = "/og/docs";
 export const docsContentRoute = "/llms.mdx/docs";

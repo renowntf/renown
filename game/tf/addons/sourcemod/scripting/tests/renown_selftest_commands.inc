@@ -91,6 +91,10 @@ public Action Command_Start(int args)
     ServerCommand("sv_cheats 1");
     LogToFileEx(g_LogPath, "%s suite started with %d maps", TAG, g_Maps.Length);
     PrintToServer("%s suite started with %d maps", TAG, g_Maps.Length);
+    // A test server stays on the LAN with no voice and no uploads
+    // (tools/plugin-test-server.ts sets them); the runner shows this line.
+    PrintToServer("%s server guard: sv_lan %d, sv_voiceenable %d, sv_allowupload %d", TAG,
+        FindConVar("sv_lan").IntValue, FindConVar("sv_voiceenable").IntValue, FindConVar("sv_allowupload").IntValue);
     g_Running = true;
     g_MapIndex = 0;
     ChangeToSuiteMap();

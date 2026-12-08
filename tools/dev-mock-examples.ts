@@ -10,6 +10,7 @@ import {
 	DEFAULT_PROFILE,
 	DEFAULT_PROGRESSION,
 	DEFAULT_STATS,
+	LAUNCH_UPDATE,
 } from "../packages/game-data/src/index";
 import { DAY } from "./dev-mock/time";
 
@@ -96,7 +97,7 @@ export function personal(): PortalPersonal {
 		},
 		profile: {
 			...DEFAULT_PROFILE,
-			badges: ["Season 0 recruit"],
+			badges: [`${LAUNCH_UPDATE.shortName} recruit`],
 			displayName: EXAMPLE_MERC.displayName,
 			online: false,
 			ownedSpellItems: ["spell-fireball"],

@@ -235,6 +235,12 @@ describe("queueView without a ticket", () => {
 			"No server is up. Press Play and one starts for you. That takes a few minutes."
 		);
 	});
+	test("an account without Steam is shown the link-Steam line, not a failure", () => {
+		const view = queueView(input({ steam: "queue" }));
+		expect(view.state).toBe("find");
+		expect(view.signIn).toBe(true);
+		expect(view.headline).toBe("Link your Steam account to use the queue");
+	});
 });
 
 describe("words", () => {

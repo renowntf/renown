@@ -6,12 +6,31 @@ import type {
 	CommunityGoalDefinition,
 	CommunityGoalState,
 } from "@renown/game-data";
+import type { CSSProperties } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
+import { bossBadges, goalBossHat } from "./boss-hat";
 import { ShareFill } from "./community-card";
 
 import { fmt } from "./community-words";
 
 const COSMETICS = "/assets/renown/cosmetics";
+
+/**
+ * How much of the bar's width, in %, a phase label at mark `index` may take:
+ * the distance to the nearest other mark, or twice the distance to the end of
+ * the bar. A narrow bar then wraps each label inside its own share instead of
+ * running one name into the next.
+ */
+export function phaseLabelRoom(marks: readonly number[], index: number) {
+	const at = marks[index] ?? 0;
+	let room = 2 * Math.min(at, 1 - at);
+	for (const [other, mark] of marks.entries()) {
+		if (other !== index) {
+			room = Math.min(room, Math.abs(mark - at));
+		}
+	}
+	return room * 100;
+}
 
 /** TF2's boss bar: the name over a chunky frame, the fill, a pale chunk for
  * the last hit, a notch at every phase mark, HP numbers on the bar. */
@@ -42,7 +61,10 @@ export function BossBar({
 		>
 			{mini ? null : (
 				<div className="cg-bar__name">
-					{(definition.boss.badges ?? []).map((badge) => (
+					{bossBadges(
+						definition.boss.badges,
+						goalBossHat(definition, festive)
+					).map((badge) => (
 						// biome-ignore lint/performance/noImgElement: small local item art
 						// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError swaps a missing picture; it is not a user interaction
 						<img
@@ -90,11 +112,19 @@ export function BossBar({
 			</div>
 			{mini ? null : (
 				<ol aria-label="Phases" className="cg-bar__phases">
-					{definition.phases.slice(1).map((phase, index) => (
+					{definition.phases.slice(1).map((phase, index, marks) => (
 						<li
 							className={state.phase > index ? "is-passed" : ""}
 							key={phase.name}
-							style={{ left: `${phase.at * 100}%` }}
+							style={
+								{
+									"--cg-at": `${phase.at * 100}%`,
+									"--cg-room": `${phaseLabelRoom(
+										marks.map((mark) => mark.at),
+										index
+									)}%`,
+								} as CSSProperties
+							}
 						>
 							<b>{Math.round(phase.at * 100)}%</b>
 							<span>{phase.name}</span>

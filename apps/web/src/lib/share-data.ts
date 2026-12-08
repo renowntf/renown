@@ -24,7 +24,13 @@ import {
 	parseTimerRun,
 } from "@/components/timer-parse";
 
-import { readApi } from "./server-api";
+import {
+	type CallUpAnswer,
+	type CallUpSender,
+	NO_SUCH_CALL_UP,
+	readCallUpAnswer,
+} from "./call-up";
+import { readApi, readApiAnswer } from "./server-api";
 
 export function loadRun(runId: string): Promise<TimerRunDetail | null> {
 	return readApi(
@@ -33,29 +39,22 @@ export function loadRun(runId: string): Promise<TimerRunDetail | null> {
 	);
 }
 
+/** What the API says about a call-up link: who sent it, that nobody has
+ *  it, or null when the API cannot say. */
+export function loadCallUp(code: string): Promise<CallUpAnswer> {
+	return readApiAnswer(
+		`/api/renown/call-up/${encodeURIComponent(code)}`,
+		readCallUpAnswer
+	);
+}
+
 /** Who sent a call-up link: the name they enlisted under and their recruit
  *  number. Null when nobody has that link, or the API cannot say. */
-export function loadCallUpSender(
+export async function loadCallUpSender(
 	code: string
-): Promise<{ name: string; number: number } | null> {
-	return readApi(`/api/renown/call-up/${encodeURIComponent(code)}`, (value) => {
-		if (!(value && typeof value === "object")) {
-			return null;
-		}
-		const answer = value as { name?: unknown; number?: unknown };
-		const name =
-			typeof answer.name === "string"
-				? answer.name
-						.replace(/[\u0000-\u001f\u007f]/g, "")
-						.trim()
-						.slice(0, 64)
-				: "";
-		const number =
-			typeof answer.number === "number" && Number.isInteger(answer.number)
-				? answer.number
-				: 0;
-		return name ? { name, number } : null;
-	});
+): Promise<CallUpSender | null> {
+	const answer = await loadCallUp(code);
+	return answer === NO_SUCH_CALL_UP ? null : answer;
 }
 
 export function loadPlayer(steamId: string): Promise<TimerPlayer | null> {

@@ -161,8 +161,8 @@ const LOCKER_SLOTS = [
 	{ kind: "paint", label: "Paint" },
 ] as const;
 
-/** Right column, bottom: the hat and paint worn from the Renown Locker, each
- * opening the Locker on its kind. */
+/** Right column, bottom: the Renown hat and paint worn, each opening its
+ * shelf of the Loadout. */
 export function LockerPanel({
 	onOpen,
 	wornItem,
@@ -172,13 +172,13 @@ export function LockerPanel({
 }) {
 	return (
 		<section
-			aria-label="Renown Locker"
+			aria-label="Renown cosmetics"
 			className="ld-panel"
 			data-source="renown"
 		>
 			<header className="ld-panel__head">
 				<span className="ld-panel__tag">Renown</span>
-				<h3>Locker</h3>
+				<h3>Cosmetics</h3>
 			</header>
 			<ul className="ld-rows">
 				{LOCKER_SLOTS.map((slot) => {
@@ -218,10 +218,10 @@ export function LockerPanel({
 								<small>{slot.label}</small>
 							</span>
 							<button
-								aria-label={`${slot.label}: open the Locker`}
+								aria-label={`${slot.label}: open the ${slot.label} shelf`}
 								className="ld-row__open"
 								data-sound="panel-open"
-								onClick={() => onOpen("locker", slot.kind)}
+								onClick={() => onOpen(slot.kind)}
 								type="button"
 							/>
 						</li>

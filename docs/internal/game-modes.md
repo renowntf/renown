@@ -1,0 +1,338 @@
+# Game modes: internal notes
+
+Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the site.
+
+## Introduction (original opening paragraph)
+
+Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules underneath a top-down/isometric co-op experience. The plugin enables a Fortnite-style shoulder third-person follow camera by default through `renown_topdown_camera 1`, using a server-created `point_viewcontrol`, `SetClientViewEntity`, and the direct `m_nForceTauntCam` third-person flag; set it to `0` to return to the normal TF2 view. The camera sits to the player's right so the character reads on the screen's left, and collision tracing shortens the camera boom when a wall is behind the player. The plugin stays server-authoritative and does not replace the MvM population director.
+
+## Mode overview
+
+On current TF2 community servers, the Expedition/Mission profile sets the stock
+MvM limits `tf_mvm_defenders_team_size 10` and
+`tf_mvm_max_connected_players 10`. Renown reapplies both when configs execute,
+along with `tf_mvm_min_players_to_start 1`; the old pre-2023 10vM plugin is not
+needed. The process still needs a server launch capacity of at least 32 client
+slots for the MvM bots and ten real mercs.
+
+## Playlists
+
+From the board paragraph:
+
+The rules are in `apps/web/src/components/board-view.ts`. The
+schedule lives in `@renown/game-data` (`getPlaylistStates`), so the website,
+the API and the plugin always agree on what is live.
+
+Raid and Escort run in `expedition` mode and carry an `objective` (`raid` or
+`escort`; `none` on every other playlist). Both keep off the Expedition maps
+of the week's first day when the pool has room, run Big Squad every week, and
+roll the Bot Multiplier in odd weeks. Their entries read
+`5 points · <map>` and `3 legs · <map>`.
+
+Modifiers: Glass Cannon (+50% damage dealt and taken), Charge Surge (id
+`elite_surge` - every robot's charge roll goes one class higher, so stock robots
+come Overcharged and there are more Megacharged and Chaos robots, with more
+loot; Expeditions only, so Blitz and Elite Ops never roll it), Low Gravity (40% gravity), Bloodlust (no regen,
+robot kills heal 40), Hardcore (no grave revives), Double XP, x10 (ten
+times the cash from every credit and ten times the clip and reserve ammo; Renown
+XP stays the same; Blitz only, it needs tf2attributes for the clip and ammo),
+and No Respawns (id `no_respawn`, "Revives only": downed mercs never respawn,
+not even at the end of a wave; only a grave revive brings them back. When
+every merc is down a Mission's run is lost, and an Expedition's wave starts
+again with everyone back; Raid on odd days, Escort on even days).
+
+Note: the code (`objective-playlists.ts`) rolls No Respawns for Raid in odd weeks and Escort in even weeks; the public page now says weeks.
+
+### No Respawns
+
+With `no_respawn` a merc who goes down never comes back on their own, not
+when a wave ends either. The grave and its revive marker work as always, and a
+grave revive is the only way back. The plugin holds RED's respawn wave time
+the way Hardcore does, but for the whole run instead of until the wave ends.
+
+### How a server follows its playlist
+
+Set `renown_playlist missions|expeditions|blitz|elite|raid|escort` in the
+server config.
+At every map start the plugin calls the public
+`GET /api/renown/playlists/<id>/server?map=<map>&popfile=<popfile>` and gets
+the mode, popfile, start wave, modifiers, XP multiplier and `objective`
+(`none`, `raid` or `escort`; an older API without it means `none`) for the
+current map, plus the next map. After a mission ends (or a Raid or Escort run ends) it
+changes to that next map. When the rotation window moves on and the current map
+is no longer in it, an empty server switches at once and a busy one finishes
+the run first. Heartbeats carry `playlistId`, so the Play screen only offers a
+server that runs the playlist the player picked. Admins can hide playlists with
+`enabledPlaylistIds` in the game config. `GET /api/renown/playlists` returns the
+full schedule.
+
+## Missions
+
+Missions is the only public name for the finite MvM-derived route. The website, MOTD, HUD, contracts, and server announcements use Missions. A weekly map and Mission contract define the route, the party holds through the population file's configured wave count, and a boss cache closes the run. Nobody readies up in a Mission the queue started: the server readies the squad once every merc the queue sent is in, before every wave (lobby-and-queue.md, "Backfill before a run").
+
+The Mission mode reuses the map's existing MvM population and wave resources. Renown does not manufacture enemy bots. When an existing Blue MvM bot spawns, the plugin can roll a variant, apply health, size, movement, and attack-speed tuning, and teleport that same bot to a random cached navigation hiding spot. This preserves the official wave composition while adding rare pressure. The active popfile and the objective resource's current/max wave properties are detected at runtime using the existing Titan helper pattern, so Mission-specific contracts stay attached to the actual route.
+
+The location is selected after `player_spawn` from Titan's cached navigation hiding spots, populated once per map through `EC_Nav_CachePositions`. Accepted ground-snapped positions are deduplicated and saved in the server's `renown_spawn_locations` SQLite table; a small background sampler adds more known-good locations over time. Every reuse rechecks the `func_respawnroom` volume, ground hit, scaled player hull, and `FL_ONGROUND` state. Renown never chooses a staging-room spawn or an arbitrary coordinate. If both nav providers are unavailable, Renown leaves the bot at the MvM director's original location instead of guessing.
+
+## Expeditions
+
+### Join any time
+
+- The server is public: it is in the TF2 server browser as `Renown | Expedition | <map>`, with the tags `renown,expedition` and no password (a private server keeps its own rules). Turn it off with `renown_expedition_public 0`.
+- Up to `renown_expedition_max_mercs` mercs (30). Robots at once are `min(renown_expedition_robot_cap, renown_expedition_robot_base + mercs)` (24 and 8), plus one for every `renown_expedition_threat_robot_every` threat levels (4). Mercs, robots and 2 spare slots must fit the player slots: launch with `-unrestricted_maxplayers +maxplayers 64`. Renown sets TF2's `tf_mvm_max_invaders` to it, which TF2 checks before every robot group spawns. An admin can change the mercs, robot cap, robot base and threat numbers in the tunables (party section).
+
+### Threat, not a shared wave count
+
+| Rule | Value |
+| --- | --- |
+| Ceiling | `renown_expedition_threat_base` + `renown_expedition_threat_per_merc` x mercs present (6 + 2 x mercs) |
+
+Threat drives the robots, never a reset or a jump of the TF2 round (that would respawn everyone): robot health + `renown_expedition_threat_health_step` (5%) per level times Big Squad's +12% per merc over 6, the charge grade odds (rolled by threat instead of the wave), robots at once, and from threat `renown_expedition_giant_threat` (5) a share of stock robots comes as a giant (`renown_expedition_giant_step` 10 per thousand per level, at most `renown_expedition_giant_cap` 150). TF2's own endless escalation (bot upgrade cash and Tank health per wave) is set to follow threat too.
+
+### Your session
+
+Each session is its own run on the boards (`<map>-s<start time>`), and its sync carries `peakThreat`.
+
+### Robots spawn anywhere
+
+On MvM maps and on normal (AOT) maps alike, a robot is moved a moment after it spawns to a place from the map's own nav mesh (read by `include/navfile.inc`, shared with aot.smx): a walkable area wide enough for it, never in a spawn room or a `trigger_hurt`, at least `renown_expedition_spawn_distance` (1500) units from every merc, out of every merc's sight, away from the last places robots came. Groups of 2 to 5 come together around one place. Giants need room for their size. When no place passes, the robot stays at the map's own spawn. Tanks keep the map's track.
+
+### Map pool
+
+Every stock MvM map, and the normal maps that pass the AOT suite (game-data `expeditions.ts`, `EXPEDITION_AOT_MAPS` - Badlands today). A new map joins by a line there.
+
+- Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living merc and keeps a server-side reserve refill as a fallback.
+- The robots hunt the mercs. With the bomb off, a TF2 robot has nothing to walk to and waits at its spawn, where it cannot be hurt. So a hidden pressure marker is put on a random merc when a wave starts and moved to another every `renown_expedition_pressure_interval` seconds (25): a neutral `item_teamflag` of the bomb's own type (Game Type `1`), which the robots walk to as they would to a dropped bomb. Nobody can pick it up, and the plugin keeps it in the "dropped" state, because TF2 hands a flag that is "home" straight to a robot that just spawned.
+- After the first wave there is no break and no ready-up: TF2's endless MvM starts the next wave by itself a few seconds after a clear and sends no `mvm_begin_wave` for it. The plugin counts the next wave as started when its first robot or Tank is there, so the wave announcement, extraction, bosses, the Courier and the wave timer work on every wave.
+- Renown's own RED bots (the Engineers, the Courier) ready up right after the mercs. TF2 counts them as players, and one who is not ready turns the 10 second countdown into 150 seconds.
+- Team objectives loop forever. By default this is the Courier escort described below. With `renown_escort 0`, or on a map without a nav mesh, the party instead protects two extra-health Engineer defenders that stand still, earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
+- Random 2x credit events can appear in any mode, including Expeditions. The server records the event scope and time window, and the MOTD, portal, and chat announce it so players can join while it is live.
+
+The `teleporter_mvm_bot` particle is shown only during a bot's arrival window. The particle is removed after the bot is placed; it is not a permanent aura.
+
+### Extraction
+
+The Teleporter is the Engineer's own model with the level 3 charged particle, a
+`tf_glow` outline and TF2's training annotation ("Extraction" with the
+distance, visible through walls).
+
+Server
+settings: `renown_extraction` (on by default), `renown_extraction_every`,
+`renown_extraction_window` and `renown_extraction_seconds`. Extraction only
+runs in Expedition mode; Missions, Blitz and Elite Ops are unchanged.
+
+Extractions are counted in three stats (`extractions`, `haulBanked`,
+`bestHaul`), and a contract can ask for them with the event
+`renown_extraction` - without an amount field one extraction counts 1, with
+`amountField: "haul"` it counts the XP taken out.
+
+### Escort
+
+The robots go after the Courier on their own, since it is a RED player. For
+the same reason Medics and Dispensers can heal it; with TF2Attributes
+installed its real max health is raised, so healing reaches the full amount.
+
+The Courier needs the SourcePawn navmesh plugin and a nav mesh for the map. On
+a map without one the escort stays off, the server log says so, and the
+standing Engineers from the old objective take its place.
+
+Server settings:
+
+| ConVar | Default | What it does |
+| --- | --- | --- |
+| `renown_escort` | `1` | Turns the escort on. `0` brings back the standing Engineers |
+| `renown_escort_every` | `3` | Waves between two escorts |
+| `renown_escort_xp` | `250` | XP for every merc on RED when the Courier arrives |
+| `renown_escort_fail_ends_run` | `0` | With `1`, losing the Courier ends the run as a loss. In MvM the robots win the round, the same way as a deployed bomb |
+| `renown_escort_steer` | `cmd` | How the bot is driven. `cmd` writes its user command in `OnPlayerRunCmd`, `velocity` sets its velocity every frame, `teleport` moves it along the ground every frame and is the last resort |
+
+Admins can start an escort at once with `sm_renown_escort` and call it off
+with `sm_renown_escort stop`.
+
+A delivered Courier fires the team objective event `renown_team_objective`
+with the objective `escort-courier`. The seed contract
+`expedition-escort-courier` ("Courier escort", a loop of 3 deliveries) uses
+it. The older `protect-engineer` objective still counts one per second while
+the Courier is alive. `protect-engineer-melee` no longer advances during an
+escort, because the Courier does not fight.
+
+### Halloween bosses
+
+| Rule | Value |
+| --- | --- |
+| When | Expeditions: the wave after every 4th cleared wave. Missions, Blitz and Elite Ops: only with `renown_bosses_missions 1`, or in a window with the **Haunted** modifier, which brings one every 2nd wave in any mode. Never after the last wave of a Mission |
+
+Note: the Haunted modifier exists in the plugin (`bosses.inc`) but not in the game-data `MODIFIERS` list, so no playlist window rolls it; the public page leaves it out.
+
+The
+plugin reports both in the robot report under the class `halloween`; the API
+refuses any boss id or name that is not in
+`packages/game-data/src/halloween-bosses.ts`. Defeats count in the stat
+`halloweenBosses`, and contracts can ask for them with the event
+`renown_boss_defeated` and the filter `halloween_boss` (`horsemann`,
+`monoculus`, `merasmus`, `skeleton_king`), plus `wave` and the merc's class.
+
+Server settings:
+
+| ConVar | Default | What it does |
+| --- | --- | --- |
+| `renown_bosses` | `1` | Turns the bosses on |
+| `renown_bosses_every` | `4` | Cleared waves between two bosses |
+| `renown_bosses_missions` | `0` | Bosses in Missions, Blitz and Elite Ops too |
+| `renown_bosses_seconds` | `120` | Seconds to take a boss down |
+| `renown_bosses_xp` | `250` | XP for each merc credited |
+| `renown_bosses_delay` | `20` | Seconds into the wave before the boss arrives |
+
+Admins can bring one at once with `sm_renown_boss` (random) or
+`sm_renown_boss horsemann|monoculus|merasmus|skeleton_king`.
+
+## Invasion
+
+The playlist is weekly like Missions
+(three Intermediate or Advanced stock missions, new every Tuesday), a stock
+team of 1 to 6, 1.25x XP, mode `rift` (the popfile's own waves) and
+`objective` `invasion`.
+
+Two upstream plugins do the heavy lifting, unmodified, configured by Renown
+(`renown/invasion_config.inc`): [Be With Robots: Expanded &
+Enhanced](https://github.com/Awesomes-Awesome-Servers/TF2-Be_With_Robots_Expanded_Enhanced)
+makes the players robots (model, footsteps, voice, giants, the bomb with its
+upgrade stages and the deploy), and [Defender
+Bots](https://github.com/Awesomes-Awesome-Servers/TF2-Defender_Bots) plays
+RED. Both are GPL-3.0 and ship with their licence files under
+`scripting/third_party`. Renown's own glue is `renown/invasion*.inc`.
+
+| Rule | How it plays |
+| --- | --- |
+| Teams | Every player is sent to BLU as a robot of the class they picked (a giant of that class when Be With Robots rolls one). RED is Defender Bots only, filled to 6 between waves. The popfile's own robots still spawn on BLU beside the players |
+| Starting a wave | MvM only reads RED's ready state, so RED's bots stay unready until every robot is ready. In a mission the queue started the server sets every robot's ready flag once every merc the queue sent is in on BLU (`renown/auto_ready.inc`, see lobby-and-queue.md); on a server the queue did not fill, robots ready with F4 or `!ready` |
+| The bomb | Robots pick it up and carry it, with MvM's upgrade stages over time and the carrier slow-down. At the hatch the carrier is frozen and the deploy plays for everyone, the carrier too (in third person): a stand-in of the robot plays `primary_deploybomb` while the player is hidden, with the deploy sound and "BOMB DEPLOYED" on screen for everyone |
+| A deployed bomb | Wins the wave. TF2's own BLU round win is dropped, the wave is cleared the way a Mission clears one (XP, stars, wave credit), the robots are paid and the next wave is set up. The last wave's bomb wins the mission |
+| Credits | MvM's own currency, kept in a Renown ledger: 400 to start, 25 per RED bot destroyed (50 for a giant), 25 per sentry, 15 per other building, 100 per won wave plus 25 per wave after the first. Shared by the whole robot team like MvM credits; the one who earned them gets the XP of a picked-up credit. BLU has no MvM money panel, so the amount shows on the HUD next to health |
+| Holograms | The robot hologram signs (`props_mvm/robot_hologram.mdl`) are turned round, yaw + 180 about their own centre, so they point the other way. Other playlists never see this |
+| Map messages | A map message meant for RED (a `game_text_tf` with `display_to_team` 2, such as "the upper gate has been enabled") is shown to BLU too |
+
+Progression works as in every other playlist: XP, contracts, stats. Two
+stats are Invasion's own, `bombsDeployed` and `defendersDestroyed`, with the
+contract events `renown_bomb_deployed` and `renown_defender_destroyed`
+(filter `giant` 1 or 0). The seed contracts `invasion-special-delivery`
+("Special delivery", deploy 10 bombs) and `invasion-hostile-takeover`
+("Hostile takeover", destroy 200 defenders) count them. A won wave also
+counts for contracts on `mvm_wave_complete`.
+
+## Gauntlet
+
+Gauntlet is the roguelike playlist: a squad's run on the Expedition engine
+that can be lost, with a perk to pick after every wave and 3 Spare Parts for
+the squad. Its stats are `gauntletRuns`, `gauntletBestDepth` and
+`perksPicked`, its contract events `renown_gauntlet_wave` and
+`renown_perk_picked`, and its seed contracts `gauntlet-into-the-gauntlet`
+("Into the gauntlet", clear 25 waves) and `gauntlet-deep-run` ("Deep run",
+clear 15 waves in one run). The rules, the perks and the offer roll are on
+[Gauntlet](/docs/gauntlet).
+
+`renown_objective invasion` forces Invasion on a Mission for an operator or a
+test. It needs both upstream plugins; without them the map plays as a plain
+Mission and the error log says so. The server setup is in
+[Deployment](/docs/deployment#invasion-servers).
+
+## AOT routes inside the pool
+
+Attack on Teufort (AOT) is a route family, not a third public mode. AOT brings
+the invasion to normal TF2 maps such as Badlands, Viaduct, Upward, and 2Fort;
+players enter them through the Missions or Expedition queue. The native route
+stays recognizable while Renown loads an AOT population file and applies the
+map-specific contracts.
+
+AOT itself is its own project and plugin, `aot.smx`
+([AttackOnTeufort/AOT](https://github.com/AttackOnTeufort/AOT)): the game mode
+only, with no Renown inside, that any server can host. Renown builds the AOT
+commit pinned in `tools/aot.lock.json`, sits on top of it and talks to it only
+through `scripting/include/aot.inc` (it names the
+playlist's next mission while a map loads, switches missions, and keeps its
+own Mission/Expedition rules, credits to XP and contracts). Without `aot.smx`
+Renown runs Missions and Expeditions on MvM maps as before. AOT makes every map
+edit itself, with no Stripper plugin, and only on a map that loads as AOT;
+every other map loads as Valve made it.
+
+What turns a normal map into Mann vs. Machine happens while the map loads
+(`AppendAotLogic` in `aot/map_load.inc`, from `OnMapInit`), for every map that
+has a mission in `configs/aot/popfiles.cfg`, as below.
+
+- **The MvM switch.** TF2 decides the mode at map load, from a
+  `tf_logic_mann_vs_machine` among the map's own entities. The plugin adds one
+  to the map's entity list. One made after the map has started comes too late:
+  the map stays CTF or control points and has no waves.
+- **Robot spawns.** The spawn points a mission names (`Where spawnbot`,
+  `Where spawnbot_giant`) are added to the entity list too. TF2 looks them up
+  when it reads the mission, and it deletes every spawn point a plugin made
+  later whenever a round restarts, which is every lost wave. A map with its
+  own `spawnbot` keeps it. Any other map gets `spawnbot` at its hand-placed
+  points in `configs/aot/map_entities.cfg` and where BLU spawns at the
+  start of a round, so a normal map needs no hand-placed spawns to run as AOT.
+  Every other name is added at the `spawnbot` points. The same config can
+  remove a map's entities by name (`"remove" "door_lightblock"`).
+- **Something for the robots to walk to.** On a CTF map that is RED's intel,
+  as the bomb is on an MvM map. A control point, King of the Hill or Payload
+  map has no flag, and a robot with nothing to walk to waits in its spawn room,
+  where it cannot be hurt. There AOT's own marker leads the robots to a RED
+  player while a wave runs (`aot_marker_interval`). In an Expedition Renown's
+  pressure marker does that job instead, and AOT keeps its marker off.
+- **Upgrade stations.** Every RED resupply cabinet gets an upgrade station.
+- **While the mission runs.** Stage maps that switch the robot spawns off get
+  them back; a giant that cannot get through a spawn room door is shrunk until
+  it fits and grows back outside; a robot still in its spawn room after a
+  minute is removed so the wave can end; Tanks get a route (the payload track,
+  or the navigation mesh to the objective).
+
+### Run AOT on your own server
+
+AOT runs without Renown, the API or a database. Take a release zip from the
+AOT repo, or build one there with `bun tools/ci.ts` (it writes `dist/`, laid
+out like the server's `tf/` folder), and copy it onto the server:
+
+| File | What it is |
+| --- | --- |
+| `addons/sourcemod/plugins/aot.smx` | The plugin. Needs SourceMod 1.12+ and its own SDKTools, SDKHooks and TF2 Tools; no gamedata, no other extension. |
+| `addons/sourcemod/configs/aot/popfiles.cfg` | The maps that run as AOT and their mission: `"<map>" "<mission>"`. |
+| `addons/sourcemod/configs/aot/map_entities.cfg` | Hand-placed robot spawns (`"spawnbot" "x y z"`) and entities to remove (`"remove" "<name>"`), per map. |
+| `cfg/sourcemod/aot.cfg` | The cvars below. |
+| `scripts/population/*.pop` | The missions and the shared templates. |
+| `addons/sourcemod/scripting/include/aot.inc` | The API, for plugins built on top of AOT. |
+
+| Cvar | Default | What it does |
+| --- | --- | --- |
+| `aot_enabled` | `1` | Run the listed maps as MvM (read while a map loads). |
+| `aot_popfile` | `auto` | One mission for every AOT map; `auto` reads `popfiles.cfg`. |
+| `aot_marker_interval` | `25` | Seconds before the robots' marker moves to another RED player on maps with no flag. |
+
+To add a map, add `"<map>" "<map>_<template>"` to `popfiles.cfg`. The mission
+loads `scripts/population/<map>_<template>.pop` when it exists, else the shared
+`scripts/population/<template>.pop`. The robots come from BLU's first spawn
+room; add `spawnbot` points in `map_entities.cfg` when that room does not
+suit the map. The README in the release lists the API (natives
+`AOT_IsActive`, `AOT_IsAotMap`, `AOT_GetMission`, `AOT_LoadMission`, forwards
+`AOT_OnPlanMission`, `AOT_OnMissionLoaded`, `AOT_OnRobotMarker`, `AOT_OnTrace`).
+
+## Reviving a merc
+
+Every downed merc uses one shared MvM grave marker. Any living merc can
+stand on it to revive the player. Each additional valid helper speeds the same
+progress, like multiple players pushing a payload. Renown triggers the native
+TF2 MvM/Medic healing effect at the grave and closes the run-side flow on
+`revive_player_complete`; it does not draw a custom revive beam or healing
+particle.
+
+Ghost Mode can provide the downed player's ghost view while the native grave
+revive remains the gameplay action. The two integrations have separate jobs.
+
+## Shared combat rules
+
+- Charged robots roll in Expeditions only. Missions, Blitz and Elite Ops are timed and ranked, so every robot there is the one the mission's popfile made, and a clear time never depends on a lucky or unlucky roll.
+- Overcharged: size 1.3x, health 2x, damage to mercs 1.3x, fires 10% faster. Electric blue `#5E98D9` outline and a small TF2 electric Unusual effect (`unusual_zap_yellow`). 25 XP to the killer, a token 40% of the time.
+- Megacharged: size 1.65x, health 4.5x, damage 1.75x, fires 30% faster, moves 15% faster. Gold `#FFD700` outline and gold electricity (`unusual_electric_parent_gold`). One chat line when it arrives (at most one every 10 seconds). 150 XP and always a token.
+- Chaos: Megacharged stats plus two different Chaos traits, a purple `#8650AC` outline and a Halloween spellbook effect (`unusual_spellbook_circle_purple`). The server is told its traits in chat, with a Halloween spell sound. 400 XP, always a token plus a second Elite token, and 10 Spell Shards to the killer.
+- Chaos traits (end of the line): All are stock TF2 conditions or the plugin's damage hook.
+- Caps: a charged robot is at most 1.9x size and a charged giant 2.2x (a robot the mission already made bigger keeps its size); a giant gets at most 3x health and 1.5x damage. Without tf2attributes the extra health is still real maximum health, set through SDKHooks; faster fire and the Megacharged speed need tf2attributes.
+- When TF2Attributes is installed, Renown applies the Solemn Vow `enables seeing enemy health` attribute to merc weapons.
+- MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates receive separate 10% support XP. A live 2x event is a separate server-recorded multiplier and does not change who owns the pickup.

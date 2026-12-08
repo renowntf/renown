@@ -24,7 +24,7 @@ import {
 } from "../http";
 import { readWallet } from "../metal-store";
 import { Database } from "../services/database";
-import { findSteamIdForUser } from "../store";
+import { requireSteamId } from "../steam-required";
 import { requireOwnSite } from "./queue";
 
 // The Locker (cosmetics-store.ts, game-data cosmetics.ts). The answers are
@@ -53,7 +53,6 @@ const CATALOG = {
 };
 const UNAVAILABLE = "The Locker is not available right now";
 const SITE_ONLY = "The Locker takes changes from Renown only";
-const NO_STEAM = "Sign in with Steam to use the Locker";
 const STEAM_ID = /^\d{17}$/;
 /** Ids one players request answers; the site asks for up to 100. */
 const PLAYERS_MAX = 100;
@@ -80,10 +79,11 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/cosmetics/me")(function* (c) {
 				const database = yield* Database;
 				const session = yield* requireSession(c, PRIVATE);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(404, NO_STEAM, PRIVATE);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"locker",
+					PRIVATE
+				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const me = yield* database
 					.run((db) => readCosmeticsMe(db, steamId, now))
@@ -106,10 +106,11 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 					404,
 					"No such item"
 				);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(409, NO_STEAM, PRIVATE);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"locker",
+					PRIVATE
+				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const refusal = yield* database
 					.run((db) => buyCosmetic(db, steamId, itemId, now))
@@ -138,10 +139,11 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 					400,
 					"No such slot"
 				);
-				const steamId = yield* findSteamIdForUser(session.user.id);
-				if (!steamId) {
-					return yield* refuse(409, NO_STEAM, PRIVATE);
-				}
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"locker",
+					PRIVATE
+				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const refusal = yield* database
 					.run((db) => equipCosmetic(db, steamId, kind, itemId ?? null, now))

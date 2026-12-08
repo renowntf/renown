@@ -58,7 +58,7 @@ export function AdminControlRoom({
 		pretty(initialConfig.featuredEvent)
 	);
 	const [message, setMessage] = useState(
-		"Season 0 configuration loaded. Nothing changed yet."
+		"Configuration loaded. Nothing changed yet."
 	);
 
 	function setPoolValue(
@@ -122,8 +122,8 @@ export function AdminControlRoom({
 					<p className="rn-eyebrow">Renown admin</p>
 					<h1>Season control room</h1>
 					<p className="rn-lede">
-						Season 0 is seeded once. After that, every map, mission, contract,
-						pass reward and live bonus below is edited here.
+						Every map, mission, contract, pass reward and live bonus of the
+						season below is edited here.
 					</p>
 				</div>
 				<a className="rn-btn rn-btn--sm" href="/">
