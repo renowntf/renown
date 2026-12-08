@@ -48,6 +48,14 @@ export interface QueueSelection {
 export const ANY_MISSION: QueueSelection = { entryIds: [], pick: "chosen" };
 
 export interface PartyMember {
+	/**
+	 * True once the game server said this member arrived on the party's
+	 * current match: the server the queue sent the party to, while the queue
+	 * still holds the member's slot there. Only a party of two or more has
+	 * it, and only its own members see it. False otherwise; missing from an
+	 * older API (read as false).
+	 */
+	arrived?: boolean;
 	/** True when the member's browser has not asked for a while. */
 	away: boolean;
 	/** Entries of the current schedule this member has cleared in its round. */
@@ -55,13 +63,6 @@ export interface PartyMember {
 	displayName: string;
 	image: string | null;
 	leader: boolean;
-	/**
-	 * The TF2 class the merc will play (`scout` ... `spy`), for the squad
-	 * lineup's model: the class they picked on the site or the one they played
-	 * last on a Renown server, whichever is newer. Null when neither is known,
-	 * and missing from an API older than the field.
-	 */
-	playerClass?: string | null;
 	/**
 	 * The member's own ping limit in ms (matchmaking-settings.ts), null when
 	 * they use the default. Shown to the party only; missing from an older API.
@@ -73,6 +74,13 @@ export interface PartyMember {
 	 * that did not answer. Shown to the party only; missing when unknown.
 	 */
 	pings?: Readonly<Record<string, number | null>> | null;
+	/**
+	 * The TF2 class the merc will play (`scout` ... `spy`), for the squad
+	 * lineup's model: the class they picked on the site or the one they played
+	 * last on a Renown server, whichever is newer. Null when neither is known,
+	 * and missing from an API older than the field.
+	 */
+	playerClass?: string | null;
 	steamId: string;
 	/**
 	 * Entries this member suggests to the leader (party-lead.ts), at most

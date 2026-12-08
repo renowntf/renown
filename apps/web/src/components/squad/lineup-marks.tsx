@@ -1,8 +1,10 @@
-// The ready marks of the squad lineup: a big green check at the top right
-// of every merc who is ready (owner, 1 Dec 2026: the small READY tag on the
-// plate was not obvious). They are a layer of their own over the models,
-// laid out row by row exactly as the figures are (squad.css), so a mark
-// stands by its merc's head at every size and in every rank.
+// The arrival marks of the squad lineup: a big green check at the top right
+// of every merc the game server said is in the party's match (owner, 1 Dec
+// 2026: a small tag on the plate was not obvious; 8 Dec 2026: the site has
+// no ready-up step, so the check never stands for "ready"). They are a layer
+// of their own over the models, laid out row by row exactly as the figures
+// are (squad.css), so a mark stands by its merc's head at every size and in
+// every rank.
 
 import type { CSSProperties } from "react";
 
@@ -13,11 +15,18 @@ import { columnDepth } from "./lineup-stage-sizes";
 import "../../styles/squad-ready.css";
 import "../../styles/squad-invite.css";
 
-/** True for a merc who is set to go: ready in the party, or holding a slot
- * in a match that was found. */
-export function isReady(column: Column): boolean {
-	const tone = column.kind === "merc" ? column.merc.status?.tone : null;
-	return tone === "ready" || tone === "held";
+/** True for a merc the game server said arrived on the party's match: the
+ * only status drawn as the green check (lineup-data.ts gives tone `ready`
+ * to nobody else). "Slot held", "Loading" and "In queue" stay words. */
+export function isArrived(column: Column): boolean {
+	return arrivalOf(column) !== null;
+}
+
+/** What the green check says for a merc who arrived ("In the server"), read
+ * from their status; null for everyone else. */
+export function arrivalOf(column: Column): string | null {
+	const status = column.kind === "merc" ? column.merc.status : null;
+	return status?.tone === "ready" ? status.label : null;
 }
 
 interface RankRow {
@@ -36,7 +45,7 @@ export function ReadyMarks({
 	/** The ranks as the lineup draws them. */
 	rows: readonly RankRow[];
 }) {
-	if (!rows.some((row) => row.slice.some((entry) => isReady(entry.column)))) {
+	if (!rows.some((row) => row.slice.some((entry) => isArrived(entry.column)))) {
 		return null;
 	}
 	return (
@@ -58,6 +67,7 @@ export function ReadyMarks({
 						{slice.map(({ column, index }) => {
 							const forward =
 								column.kind === "merc" && column.merc.key === forwardKey;
+							const arrival = arrivalOf(column);
 							return (
 								<li
 									className={`sq-fig ${forward ? "is-forward" : ""}`}
@@ -69,10 +79,10 @@ export function ReadyMarks({
 										} as CSSProperties
 									}
 								>
-									{isReady(column) ? (
+									{arrival ? (
 										<span className="sq-ready">
 											<svg viewBox="0 0 24 24">
-												<title>Ready</title>
+												<title>{arrival}</title>
 												<path d="M5 12.6l4.6 4.6L19.2 7.4" />
 											</svg>
 										</span>

@@ -5,8 +5,8 @@
 // the feet were to go over the heads and follow them). A tag carries what
 // the plate at the feet did, less the class, which the model shows: avatar
 // and name in their paint, their title, away or queued,
-// and in a party the merc's menu (promote, kick, leave). The green "ready"
-// check rides the tag's corner.
+// and in a party the merc's menu (promote, kick, leave). The green check
+// of a party member who is in the server rides the tag's corner.
 //
 // The stage tells where each head is on every frame it draws
 // (lineup-stage.ts onHeads). Until a model stands, and with no WebGL, a tag
@@ -24,6 +24,7 @@ import { type RefObject, useCallback, useEffect, useRef } from "react";
 
 import type { usePlayerLooks } from "../cosmetics/player-looks";
 import type { CosmeticItem } from "../cosmetics/types";
+import { type Column, columnKey } from "./lineup-columns";
 import {
 	type HeadPlace,
 	type HeadRoom,
@@ -32,8 +33,7 @@ import {
 	TAG_GAP,
 	type TagBox,
 } from "./lineup-head-layout";
-import { isReady } from "./lineup-marks";
-import { type Column, columnKey } from "./lineup-columns";
+import { isArrived } from "./lineup-marks";
 import { plateLook } from "./lineup-parts";
 import type { LineupPlace } from "./lineup-rows";
 import {
@@ -142,7 +142,7 @@ function invitePluses(layer: HTMLElement | null): InvitePlus[] {
 }
 
 /** A tag's box for stacking, hung over a head at `x`, `y`: the tag and the
- * "ready" check that stands out of its corner. Null for a tag put away. */
+ * green check that stands out of its corner. Null for a tag put away. */
 function boxOf(
 	node: HTMLElement,
 	key: number,
@@ -376,7 +376,7 @@ export function HeadTags({
 								}
 								look={plateLook(column.merc, equipped, catalog)}
 								merc={column.merc}
-								ready={isReady(column)}
+								ready={isArrived(column)}
 								showYou={mercCount > 1}
 							/>
 						) : (

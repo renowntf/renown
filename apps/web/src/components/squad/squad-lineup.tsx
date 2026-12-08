@@ -5,7 +5,8 @@
 // way TF2's loadout and its Mann vs. Machine victory screen stand the team up.
 // Each merc stands on a painted spot on the floor with a plate in front of
 // their feet (lineup-plates.tsx) that carries everything about them: avatar,
-// name, title, class, ready or away, the numbers and the MVP
+// name, title, class, their status (away, in the queue, in the server), the
+// numbers and the MVP
 // ribbon. A merc with no class yet stands as the model of the class the squad
 // lacks most (lineup-columns.ts), in full colour, with no class named. An
 // open slot is a steel plate on the floor, with a plus over it where you can

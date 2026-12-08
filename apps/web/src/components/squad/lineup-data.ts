@@ -4,6 +4,7 @@
 import type {
 	DebriefMerc,
 	MatchSquadMerc,
+	PartyMember,
 	PartyStatus,
 	RunDebrief,
 } from "@renown/game-data";
@@ -13,6 +14,39 @@ import { partySlots } from "../party-roster";
 import { formatNumber } from "../portal/shared";
 import type { LineupMerc, LineupOpenSlot } from "./lineup-types";
 import { LINEUP_SQUAD_MAX } from "./lineup-types";
+
+/** What the green check by a merc says: where they are, never "Ready". */
+export const ARRIVED_LABEL = "In the server";
+
+/**
+ * A party member's status, from real facts only. The site has no ready-up
+ * step, so nobody is "ready": a member out of the queue has no status
+ * (unless away), a member in it reads the queue's stage, and the green
+ * check (tone `ready`) is only for a member the game server said arrived on
+ * the party's match, in a party of two or more.
+ */
+function memberStatus(
+	member: PartyMember,
+	queue: PartyStatus["queue"],
+	together: boolean
+): LineupMerc["status"] {
+	if (together && queue?.stage === "ready" && member.arrived === true) {
+		return { label: ARRIVED_LABEL, tone: "ready" };
+	}
+	if (member.away && !member.you) {
+		return { label: "Away", tone: "away" };
+	}
+	if (queue?.stage === "ready") {
+		return { label: "Slot held", tone: "held" };
+	}
+	if (queue?.stage === "preparing") {
+		return { label: "Loading", tone: "loading" };
+	}
+	if (queue) {
+		return { label: "In queue", tone: "queued" };
+	}
+	return null;
+}
 
 /**
  * The party's mercs in their places, then invites and open slots. While the
@@ -24,22 +58,14 @@ export function partyLineup(status: PartyStatus): {
 	open: readonly LineupOpenSlot[];
 	variant: "party" | "lobby";
 } {
-	const queue = status.queue;
+	const { queue } = status;
+	const together = (status.party?.members.length ?? 0) > 1;
 	const mercs: LineupMerc[] = [];
 	const open: LineupOpenSlot[] = [];
 	for (const slot of partySlots(status).slots) {
 		if (slot.kind === "member") {
-			const member = slot.member;
-			let state: LineupMerc["status"] = { label: "Ready", tone: "ready" };
-			if (member.away && !member.you) {
-				state = { label: "Away", tone: "away" };
-			} else if (queue?.stage === "ready") {
-				state = { label: "Slot held", tone: "held" };
-			} else if (queue?.stage === "preparing") {
-				state = { label: "Loading", tone: "loading" };
-			} else if (queue) {
-				state = { label: "In queue", tone: "queued" };
-			}
+			const { member } = slot;
+			const state = memberStatus(member, queue, together);
 			mercs.push({
 				avatarUrl: member.image,
 				classId: member.playerClass ?? null,

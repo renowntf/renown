@@ -2,7 +2,7 @@
 
 // The tan plates on the floor of the squad lineup, one in front of each
 // merc's feet: their avatar and name in their paint, their title, their
-// class, ready or away in a party, the
+// class, their status in a party (away, in the queue, in the server), the
 // numbers and the MVP ribbon on the end screen. Everything about a merc is
 // on their plate, in the room: there is no second list of the squad.
 // In a party a plate is also the merc's menu (promote, kick, leave). An
@@ -219,11 +219,10 @@ export function MercPlate({
 						{[className, merc.you ? "You" : null].filter(Boolean).join(" · ")}
 					</span>
 				</small>
-				{/* Ready and "slot held" are the big check by the merc's head
-				    (lineup-marks.tsx): the plate does not say it again. */}
-				{merc.status &&
-				merc.status.tone !== "ready" &&
-				merc.status.tone !== "held" ? (
+				{/* An arrival is the big check by the merc's head
+				    (lineup-marks.tsx): the plate does not say it again. Every
+				    other status ("Slot held" too) is a word. */}
+				{merc.status && merc.status.tone !== "ready" ? (
 					<span className={`sq-status is-${merc.status.tone}`}>
 						{merc.status.label}
 					</span>

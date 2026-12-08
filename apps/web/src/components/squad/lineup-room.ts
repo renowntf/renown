@@ -35,7 +35,7 @@ const COLUMN_MAX_PX = { hero: 230, heroTall: 420, single: 200 } as const;
 const LOBBY_FLOOR_PX = 220;
 /** With the names over the heads, that room is the floor of the painted
  * spots (80), the party's strip (66) and what a tag stands off a head: its
- * tail, a hat and the "ready" check on its corner (34). Your own tag's
+ * tail, a hat and the green "in the server" check on its corner (34). Your own tag's
  * height comes on top; before it is measured, this. */
 const OVERHEAD_ROOM_PX = 180;
 const YOUR_TAG_USUAL_PX = 88;

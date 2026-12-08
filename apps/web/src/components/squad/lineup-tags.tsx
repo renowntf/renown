@@ -2,15 +2,15 @@
 
 // What hangs over a merc's head in the home lobby (lineup-heads.tsx places
 // it): the name tag with avatar, name, title, status and the merc's
-// menu, an invite's tag, the green "ready" check, and the point each hangs
-// from. Markup only; where they go is lineup-heads.tsx.
+// menu, an invite's tag, the green check of a merc who is in the server,
+// and the point each hangs from. Markup only; where they go is lineup-heads.tsx.
 
 import type { CSSProperties, ReactNode } from "react";
 
 import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
 import { Glyph } from "../portal/shared";
-import { isReady } from "./lineup-marks";
 import type { Column } from "./lineup-columns";
+import { arrivalOf } from "./lineup-marks";
 import type { plateLook } from "./lineup-parts";
 import { useMenu } from "./lineup-plates";
 import { rankScale } from "./lineup-rows";
@@ -29,7 +29,8 @@ export function MercTag({
 	className: string | null;
 	look: ReturnType<typeof plateLook>;
 	merc: LineupMerc;
-	/** Ready: the green check pinned to the tag's corner. */
+	/** Arrived on the party's match ("In the server"): the green check
+	 * pinned to the tag's corner. */
 	ready: boolean;
 	/** Mark your own tag: only where others stand with you. */
 	showYou: boolean;
@@ -45,12 +46,10 @@ export function MercTag({
 	]
 		.filter(Boolean)
 		.join(", ");
-	// Ready and "slot held" are the green check on the tag's corner: its
-	// line does not say it again.
+	// An arrival is the green check on the tag's corner: its line does not
+	// say it again. Every other status ("Slot held" too) is a word.
 	const status =
-		merc.status && merc.status.tone !== "ready" && merc.status.tone !== "held"
-			? merc.status
-			: null;
+		merc.status && merc.status.tone !== "ready" ? merc.status : null;
 	return (
 		<div
 			className={[
@@ -92,7 +91,9 @@ export function MercTag({
 					</small>
 				) : null}
 			</span>
-			{ready ? <ReadyCheck className="sq-tag__ready" /> : null}
+			{ready && merc.status ? (
+				<ReadyCheck className="sq-tag__ready" label={merc.status.label} />
+			) : null}
 			{trigger ? (
 				trigger(`${said}. Open menu`)
 			) : (
@@ -103,13 +104,19 @@ export function MercTag({
 	);
 }
 
-/** The green "ready" check: on a tag's corner, or by the head where the
- * tags are put away. */
-function ReadyCheck({ className }: { className: string }) {
+/** The green check of a merc who is in the server: on a tag's corner, or by
+ * the head where the tags are put away. `label` is the fact it stands for. */
+function ReadyCheck({
+	className,
+	label,
+}: {
+	className: string;
+	label: string;
+}) {
 	return (
 		<span className={`sq-ready ${className}`}>
 			<svg viewBox="0 0 24 24">
-				<title>Ready</title>
+				<title>{label}</title>
 				<path d="M5 12.6l4.6 4.6L19.2 7.4" />
 			</svg>
 		</span>
@@ -149,6 +156,7 @@ export function HeadSpot({
 	rank: number;
 	small: boolean;
 }) {
+	const arrival = arrivalOf(column);
 	return (
 		<li
 			className={[
@@ -167,7 +175,9 @@ export function HeadSpot({
 			{children}
 			{/* By the head: shown only where the tags are put away (the ranks
 			    behind on a phone, lobby.css). */}
-			{isReady(column) ? <ReadyCheck className="sq-head__ready" /> : null}
+			{arrival ? (
+				<ReadyCheck className="sq-head__ready" label={arrival} />
+			) : null}
 		</li>
 	);
 }
