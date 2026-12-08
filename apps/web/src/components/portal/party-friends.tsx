@@ -1,15 +1,27 @@
 "use client";
 
 // The friends list: Steam friends with a Renown account can be invited here.
-// The others get the invite link through Steam chat. Friends in TF2 come
-// first, then online, away and offline, like Steam's own list.
+// The others get the invite link through Steam chat. Friends on Renown come
+// first, then the rest; inside each group the chosen sort (in TF2, online,
+// away, offline like Steam's own list, or by name). Filter chips with counts
+// narrow it down, and a chip shows only when it has someone to show.
 
-import type { PartyStatus, SteamFriend } from "@renown/game-data";
+import type {
+	FriendsAnswer,
+	PartyStatus,
+	SteamFriend,
+} from "@renown/game-data";
 import { useState } from "react";
 
 import {
+	FRIEND_FILTERS,
+	FRIEND_SORTS,
 	FRIEND_STATUS_LABELS,
+	type FriendFilter,
+	type FriendSort,
 	friendAction,
+	friendFilterCounts,
+	friendGroups,
 	partyInviteUrl,
 	sortFriends,
 } from "../party-view";
@@ -68,6 +80,65 @@ function FriendButton({
 	);
 }
 
+function FriendRow({
+	friend,
+	party,
+	status,
+}: {
+	friend: SteamFriend;
+	party: PartyState;
+	status: PartyStatus;
+}) {
+	return (
+		<li className={`pt-friend is-${friend.status.replace("_", "-")}`}>
+			<Face image={friend.image} name={friend.displayName} size={40} />
+			<span className="pt-friend__name">
+				<b>{friend.displayName}</b>
+				<small>{FRIEND_STATUS_LABELS[friend.status]}</small>
+			</span>
+			<span className="pt-friend__actions">
+				<FriendJoinButton friend={friend} party={party} status={status} />
+				<FriendButton friend={friend} party={party} status={status} />
+			</span>
+		</li>
+	);
+}
+
+/** One group of the list, under its name and count. */
+function FriendGroup({
+	friends,
+	label,
+	party,
+	status,
+}: {
+	friends: readonly SteamFriend[];
+	label: string;
+	party: PartyState;
+	status: PartyStatus;
+}) {
+	if (friends.length === 0) {
+		return null;
+	}
+	return (
+		<section aria-label={label} className="pt-friend-group">
+			<h3>
+				{label}
+				<i>{friends.length}</i>
+			</h3>
+			<ul className="pt-friend-list">
+				{friends.map((friend) => (
+					<FriendRow
+						friend={friend}
+						key={friend.steamId}
+						party={party}
+						status={status}
+					/>
+				))}
+			</ul>
+		</section>
+	);
+}
+
 function Problem({
 	party,
 	problem,
@@ -111,6 +182,130 @@ function Problem({
 	);
 }
 
+/** Search, sort, filter chips and the two groups of the list. */
+function FriendsFinder({
+	answer,
+	party,
+	status,
+}: {
+	answer: FriendsAnswer;
+	party: PartyState;
+	status: PartyStatus;
+}) {
+	const all = answer.friends;
+	const [query, setQuery] = useState("");
+	const [sort, setSort] = useState<FriendSort>("online");
+	const [chosen, setChosen] = useState<FriendFilter>("all");
+	const counts = friendFilterCounts(all);
+	// A chip that lost its last friend on a reload goes back to everyone.
+	const filter = counts[chosen] > 0 ? chosen : "all";
+	const chips = FRIEND_FILTERS.filter((chip) => counts[chip.id] > 0);
+	const friends = sortFriends(all, query, { filter, sort });
+	const groups = friendGroups(friends);
+	let emptyNote = "No Steam friends to show.";
+	if (query.trim()) {
+		emptyNote =
+			filter === "all"
+				? "No friend by that name."
+				: "No friend by that name with this filter.";
+	}
+
+	return (
+		<>
+			<div className="pt-find">
+				<label className="pt-search">
+					<span>Search friends</span>
+					<input
+						autoComplete="off"
+						className="rn-input"
+						onChange={(event) => setQuery(event.target.value)}
+						placeholder="Name"
+						type="search"
+						value={query}
+					/>
+				</label>
+				<div className="pt-sort">
+					<span id="pt-sort-label">Sort by</span>
+					{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
+					<div
+						aria-labelledby="pt-sort-label"
+						className="rn-picks"
+						role="group"
+					>
+						{FRIEND_SORTS.map((entry) => (
+							<button
+								aria-pressed={sort === entry.id}
+								className={sort === entry.id ? "is-on" : ""}
+								key={entry.id}
+								onClick={() => setSort(entry.id)}
+								type="button"
+							>
+								{entry.label}
+							</button>
+						))}
+					</div>
+				</div>
+			</div>
+			{chips.length > 1 ? (
+				// biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips
+				<div
+					aria-label="Show friends"
+					className="rn-picks pt-chips"
+					role="group"
+				>
+					{chips.map((chip) => (
+						<button
+							aria-pressed={filter === chip.id}
+							className={filter === chip.id ? "is-on" : ""}
+							key={chip.id}
+							onClick={() => setChosen(chip.id)}
+							type="button"
+						>
+							{chip.label}
+							<i>{counts[chip.id]}</i>
+						</button>
+					))}
+				</div>
+			) : null}
+			{friends.length > 0 ? (
+				<div className="pt-friend-groups">
+					<FriendGroup
+						friends={groups.onRenown}
+						label="On Renown"
+						party={party}
+						status={status}
+					/>
+					<FriendGroup
+						friends={groups.rest}
+						label="Not on Renown yet"
+						party={party}
+						status={status}
+					/>
+				</div>
+			) : (
+				<div className="pt-none pt-quiet">
+					<p>{emptyNote}</p>
+					{query.trim() && filter !== "all" ? (
+						<button
+							className="rn-btn rn-btn--sm"
+							onClick={() => setChosen("all")}
+							type="button"
+						>
+							Search all friends
+						</button>
+					) : null}
+				</div>
+			)}
+			{answer.more > 0 ? (
+				<p className="pt-quiet">
+					Steam listed {answer.more} more friend
+					{answer.more === 1 ? "" : "s"}. Send them the invite link.
+				</p>
+			) : null}
+		</>
+	);
+}
+
 export function PartyFriends({
 	party,
 	status,
@@ -118,9 +313,7 @@ export function PartyFriends({
 	party: PartyState;
 	status: PartyStatus;
 }) {
-	const [query, setQuery] = useState("");
 	const { answer, status: loadStatus } = party.friends;
-	const friends = answer ? sortFriends(answer.friends, query) : [];
 	const link = status.party?.code
 		? partyInviteUrl(status.party.code, window.location.origin)
 		: null;
@@ -165,66 +358,7 @@ export function PartyFriends({
 			{problem ? <Problem party={party} problem={problem} /> : null}
 
 			{answer && !answer.problem ? (
-				<>
-					<label className="pt-search">
-						<span>Search friends</span>
-						<input
-							autoComplete="off"
-							className="rn-input"
-							onChange={(event) => setQuery(event.target.value)}
-							placeholder="Name"
-							type="search"
-							value={query}
-						/>
-					</label>
-					{friends.length > 0 ? (
-						<ul aria-label="Steam friends" className="pt-friend-list">
-							{friends.map((friend) => (
-								<li
-									className={`pt-friend is-${friend.status.replace("_", "-")}`}
-									key={friend.steamId}
-								>
-									<Face
-										image={friend.image}
-										name={friend.displayName}
-										size={40}
-									/>
-									<span className="pt-friend__name">
-										<b>{friend.displayName}</b>
-										<small>
-											{FRIEND_STATUS_LABELS[friend.status]}
-											{friend.onRenown ? "" : " · Not on Renown yet"}
-										</small>
-									</span>
-									<span className="pt-friend__actions">
-										<FriendJoinButton
-											friend={friend}
-											party={party}
-											status={status}
-										/>
-										<FriendButton
-											friend={friend}
-											party={party}
-											status={status}
-										/>
-									</span>
-								</li>
-							))}
-						</ul>
-					) : (
-						<p className="pt-quiet">
-							{query.trim()
-								? "No friend by that name."
-								: "No Steam friends to show."}
-						</p>
-					)}
-					{answer.more > 0 ? (
-						<p className="pt-quiet">
-							Steam listed {answer.more} more friend
-							{answer.more === 1 ? "" : "s"}. Send them the invite link.
-						</p>
-					) : null}
-				</>
+				<FriendsFinder answer={answer} party={party} status={status} />
 			) : null}
 
 			{!answer && loadStatus !== "error" ? (
