@@ -49,7 +49,7 @@ function lastFreeReward(season: SeasonConfig) {
 }
 
 describe("The pass length is the season's", () => {
-	test("a season of 100 reaches level 100 and pays its reward though stored tunables say 50", async () => {
+	test("a season of 100 reaches level 100 and pays its reward when the stored tunable still says 50", async () => {
 		const season = { ...MONTHLY_FROM_AUGUST, passLevels: 100 };
 		await saveConfig(season);
 		const { levels, reward } = lastFreeReward(season);
