@@ -280,7 +280,7 @@
 	filter: drop-shadow(0 6px 6px rgba(42, 39, 37, 0.35)) saturate(0.85);
 }
 
-.st-taunt:is([data-state="earned"], [data-state="soon"]) .rn-offer__art img {
+.st-taunt[data-state="earned"] .rn-offer__art img {
 	filter: grayscale(0.7) opacity(0.8);
 }
 

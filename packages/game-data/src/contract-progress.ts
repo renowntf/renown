@@ -187,7 +187,11 @@ export function contractProgressFromReport(report: unknown): ContractProgress {
 	}
 	for (const entry of report) {
 		const count = isRecord(entry) ? wholeCount(entry.progress) : undefined;
-		if (isRecord(entry) && typeof entry.id === "string" && count !== undefined) {
+		if (
+			isRecord(entry) &&
+			typeof entry.id === "string" &&
+			count !== undefined
+		) {
 			progress.set(entry.id, count);
 		}
 	}
