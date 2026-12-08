@@ -25,7 +25,9 @@ import {
 	getPlaylistStates,
 	isModifierId,
 	isPlaylistId,
+	MASTERY_CONTRACTS,
 	MODIFIERS,
+	SEASON_CONTRACTS,
 	teamSize,
 } from "@renown/game-data";
 import type { Route } from "next";
@@ -328,34 +330,47 @@ export function playerFacing(value: string): string {
 		.replace(/\bweapon lane\b/gi, "weapon slot");
 }
 
-// What a stat contract asks for, as a verb and the thing it counts.
+// What a stat contract asks for, as a verb and the thing it counts, in the
+// words of what the game server counts: a Tank counts for every merc who hit
+// it, boss damage is damage to Tanks and Halloween bosses (season-contracts.ts).
 const STAT_GOALS: Readonly<Record<string, readonly [string, string]>> = {
-	assists: ["Get", "assists"],
-	backstabs: ["Land", "backstabs"],
-	bombResets: ["Force", "bomb resets"],
-	bossDamage: ["Deal", "boss damage"],
+	assists: ["Get", "kill assists"],
+	backstabs: ["Backstab", "robots"],
+	bombResets: ["Send the bomb back", "times"],
+	bossDamage: ["Deal", "damage to Tanks and Halloween bosses"],
 	buildingsBuilt: ["Build", "buildings"],
 	buildingsDestroyed: ["Destroy", "robot buildings"],
 	captures: ["Make", "captures"],
-	creditsCollected: ["Collect", "credits"],
+	creditsCollected: ["Pick up", "credits"],
 	damage: ["Deal", "damage"],
 	damageTaken: ["Take", "damage"],
 	giantsKilled: ["Destroy", "giant robots"],
-	headshots: ["Land", "headshots"],
+	headshots: ["Land", "headshot kills"],
 	healing: ["Heal", "health"],
-	missionsCompleted: ["Finish", "missions"],
-	revives: ["Revive", "teammates"],
+	missionsCompleted: ["Complete", "missions"],
+	revives: ["Revive", "fallen mercs"],
 	robotsKilled: ["Destroy", "robots"],
 	sentryBustersDestroyed: ["Destroy", "Sentry Busters"],
-	tanksDestroyed: ["Destroy", "tanks"],
+	tanksDestroyed: ["Help destroy", "Tanks"],
 	wavesCleared: ["Clear", "waves"],
 };
+
+// Season and weapon mastery contracts carry their task as their description
+// ("Land 40 headshot kills with the Sniper Rifle"); a Smissmas contract
+// carries a story line, so its task is said from what it counts.
+const TASK_DESCRIPTIONS: ReadonlySet<string> = new Set(
+	[...SEASON_CONTRACTS, ...MASTERY_CONTRACTS].map((contract) => contract.id)
+);
 
 /** A season contract in plain words, such as "Destroy 250 robots". Other
  * contracts keep the description they were written with. */
 export function objectiveLine(contract: ContractDefinition): string {
 	const goal = STAT_GOALS[contract.statKey];
-	if (contract.cadence !== "season" || !goal) {
+	if (
+		contract.cadence !== "season" ||
+		!goal ||
+		TASK_DESCRIPTIONS.has(contract.id)
+	) {
 		return playerFacing(contract.description);
 	}
 	return `${goal[0]} ${contract.goal.toLocaleString("en-US")} ${goal[1]}`;

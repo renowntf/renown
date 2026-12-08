@@ -127,7 +127,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		page("/pass", 0.6, "weekly"),
 		page("/mann-co", 0.5, "weekly"),
 		page(MAPS_HREF, 0.7, "weekly"),
-		...MAPS.filter((map) => map.source !== "workshop").map((map) =>
+		...MAPS.map((map) =>
 			page(`/records/map/${encodeURIComponent(map.id)}`, 0.6, "weekly")
 		),
 		...boards,

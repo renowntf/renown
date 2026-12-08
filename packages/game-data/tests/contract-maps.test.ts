@@ -3,8 +3,8 @@
 
 import { describe, expect, test } from "bun:test";
 import {
-	ALWAYS_TRACKED_CONTRACTS,
 	type AdminContractDefinition,
+	ALWAYS_TRACKED_CONTRACTS,
 	CONTRACTS,
 	findMapById,
 	MAPS,
