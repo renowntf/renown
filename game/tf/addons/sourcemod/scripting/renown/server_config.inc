@@ -3,8 +3,8 @@
 #endif
 #define _RENOWN_SERVER_CONFIG_INCLUDED
 
-// The server config the API holds: contracts, the season number, birthday
-// party mode and the season's theme. Asked for at map start and on every
+// The server config the API holds: contracts, the season's number and name,
+// birthday party mode and the season's theme. Asked for at map start and on every
 // periodic sync.
 
 void RequestServerContractConfig()
@@ -45,6 +45,12 @@ public void OnRenownContractConfigResponse(HTTPResponse response, any value)
     if (root.HasKey("season"))
     {
         JSONObject season = view_as<JSONObject>(root.Get("season"));
+        // The name first: a new number tells the mercs its name (database.inc).
+        char label[64];
+        if (season.HasKey("label") && season.GetString("label", label, sizeof(label)))
+        {
+            ApplyRenownSeasonLabel(label);
+        }
         if (season.HasKey("number"))
         {
             ApplyRenownSeasonNumber(season.GetInt("number"));
