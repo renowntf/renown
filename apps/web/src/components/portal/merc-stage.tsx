@@ -31,6 +31,8 @@ export function MercStage({
 	silhouette = false,
 	loadout,
 	hold,
+	wear,
+	onWear,
 }: {
 	classId: string;
 	/** The block class of the stage, for a stage styled elsewhere. */
@@ -47,8 +49,27 @@ export function MercStage({
 	 * melee...); the stage picks the primary, or the first weapon held
 	 * rather than worn, when not set. */
 	hold?: string;
+	/** TF2 item models a robot wears over its own, such as the season's
+	 * B.M.O.C. (robot-wear.ts). */
+	wear?: readonly string[];
+	/** Told whether the model ended up wearing every item in `wear`: false
+	 * when one failed to load, or when the model itself never showed and the
+	 * painted art stands in. */
+	onWear?: (worn: boolean) => void;
 }) {
 	const url = modelUrl ?? mercModelUrl(classId);
+	// The stage restarts when the worn items change, not on every new array
+	// with the same items in it.
+	const wearKey = wear?.join("|") ?? "";
+	const worn = useMemo(
+		() => (wearKey ? wearKey.split("|") : undefined),
+		[wearKey]
+	);
+	// The newest listener, without restarting the stage when it changes.
+	const onWearRef = useRef(onWear);
+	useEffect(() => {
+		onWearRef.current = onWear;
+	}, [onWear]);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<Stage | null>(null);
 	const press = usePressWord();
@@ -73,8 +94,15 @@ export function MercStage({
 		if (!canvas) {
 			return;
 		}
-		if (!hasWebGL()) {
+		// The painted art stands in: nothing is worn.
+		const fail = () => {
 			setState("failed");
+			if (worn) {
+				onWearRef.current?.(false);
+			}
+		};
+		if (!hasWebGL()) {
+			fail();
 			return;
 		}
 		setState("loading");
@@ -83,12 +111,14 @@ export function MercStage({
 			dressing,
 			fitWidth: Boolean(modelUrl),
 			modelUrl: url,
-			onFail: () => !cancelled && setState("failed"),
+			onFail: () => !cancelled && fail(),
 			onReady: () => !cancelled && setState("ready"),
+			onWear: (all) => !cancelled && onWearRef.current?.(all),
 			reducedMotion: prefersReducedMotion(),
 			// Only robots and the Tank come in with their own model.
 			robotLight: Boolean(modelUrl),
 			silhouette,
+			wear: worn,
 		})
 			.then((stage) => {
 				if (cancelled) {
@@ -97,13 +127,13 @@ export function MercStage({
 					stageRef.current = stage;
 				}
 			})
-			.catch(() => !cancelled && setState("failed"));
+			.catch(() => !cancelled && fail());
 		return () => {
 			cancelled = true;
 			stageRef.current?.dispose();
 			stageRef.current = null;
 		};
-	}, [url, silhouette, dressing]);
+	}, [url, silhouette, dressing, worn]);
 
 	return (
 		<span className={`${className} is-${state}`}>
@@ -120,7 +150,7 @@ export function MercStage({
 				aria-label={`${label} model. Drag to turn, ${press} to spin.`}
 				className={`${className}__canvas`}
 				data-sound="none"
-				key={`canvas-${url}-${silhouette}-${outfitKey}-${hold ?? ""}`}
+				key={`canvas-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${wearKey}`}
 				onClick={() => stageRef.current?.spin()}
 				ref={canvasRef}
 				role="img"

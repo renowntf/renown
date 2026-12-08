@@ -13,13 +13,9 @@ import { robotById, SMISSMAS_ROBOT_HAT } from "@renown/game-data";
 /** The hat's icon among a boss's nameplate art (CommunityBoss.badges). */
 export const BOSS_HAT_BADGE = "festive/bmoc.webp";
 
-/** Whether the stage can put a TF2 item on a robot's head. Not until the
- * stage wears items: the change that teaches it to turns this on, and the
- * hat, its icon and its line then all come back together. */
-const STAGE_WEARS_ITEMS: boolean = false;
-
-/** The classes TF2 cuts the hat for. A Tank and a Sentry Buster have no
- * head to put one on. */
+/** The classes TF2 cuts the hat for: the stage bone-merges that cut onto
+ * the robot's head, as TF2 would. A Tank and a Sentry Buster have no head
+ * to put one on. */
 const HAT_CLASSES = new Set([
 	"demo",
 	"engineer",
@@ -33,8 +29,6 @@ const HAT_CLASSES = new Set([
 ]);
 
 export interface BossHat {
-	/** The line the lore gains while the boss wears it. */
-	line: string;
 	/** TF2's item models for the stage, in the cut for the robot's class. */
 	models: readonly string[];
 }
@@ -45,7 +39,7 @@ export function bossHat(
 	robot: MvmRobotDefinition | null | undefined,
 	festive: boolean
 ): BossHat | null {
-	if (!(STAGE_WEARS_ITEMS && festive && robot)) {
+	if (!(festive && robot)) {
 		return null;
 	}
 	if (robot.kind === "tank" || robot.id === "sentry-buster") {
@@ -53,10 +47,7 @@ export function bossHat(
 	}
 	const cut = (robot.className ?? "").toLowerCase().replace("demoman", "demo");
 	return HAT_CLASSES.has(cut)
-		? {
-				line: `It wears a ${SMISSMAS_ROBOT_HAT} for the occasion.`,
-				models: [`player/items/all_class/xms_santa_hat_${cut}`],
-			}
+		? { models: [`player/items/all_class/xms_santa_hat_${cut}`] }
 		: null;
 }
 
@@ -77,7 +68,13 @@ export function bossBadges(
 	return (badges ?? []).filter((badge) => badge !== BOSS_HAT_BADGE || hat);
 }
 
-/** A boss's lore: its own lines, and the hat's while it wears one. */
-export function bossLore(flavour: string, hat: BossHat | null): string {
-	return hat ? `${flavour} ${hat.line}` : flavour;
+/** A boss's lore: its own lines, and one about the hat while it wears it.
+ * The line names the boss, since its own lines may end on something else. */
+export function bossLore(
+	boss: Pick<CommunityGoalDefinition["boss"], "flavour" | "name">,
+	hat: BossHat | null
+): string {
+	return hat
+		? `${boss.flavour} ${boss.name} wears a ${SMISSMAS_ROBOT_HAT} for the occasion.`
+		: boss.flavour;
 }
