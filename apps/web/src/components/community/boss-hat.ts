@@ -29,8 +29,6 @@ const HAT_CLASSES = new Set([
 ]);
 
 export interface BossHat {
-	/** The line the lore gains while the boss wears it. */
-	line: string;
 	/** TF2's item models for the stage, in the cut for the robot's class. */
 	models: readonly string[];
 }
@@ -49,10 +47,7 @@ export function bossHat(
 	}
 	const cut = (robot.className ?? "").toLowerCase().replace("demoman", "demo");
 	return HAT_CLASSES.has(cut)
-		? {
-				line: `It wears a ${SMISSMAS_ROBOT_HAT} for the occasion.`,
-				models: [`player/items/all_class/xms_santa_hat_${cut}`],
-			}
+		? { models: [`player/items/all_class/xms_santa_hat_${cut}`] }
 		: null;
 }
 
@@ -73,7 +68,13 @@ export function bossBadges(
 	return (badges ?? []).filter((badge) => badge !== BOSS_HAT_BADGE || hat);
 }
 
-/** A boss's lore: its own lines, and the hat's while it wears one. */
-export function bossLore(flavour: string, hat: BossHat | null): string {
-	return hat ? `${flavour} ${hat.line}` : flavour;
+/** A boss's lore: its own lines, and one about the hat while it wears it.
+ * The line names the boss, since its own lines may end on something else. */
+export function bossLore(
+	boss: Pick<CommunityGoalDefinition["boss"], "flavour" | "name">,
+	hat: BossHat | null
+): string {
+	return hat
+		? `${boss.flavour} ${boss.name} wears a ${SMISSMAS_ROBOT_HAT} for the occasion.`
+		: boss.flavour;
 }

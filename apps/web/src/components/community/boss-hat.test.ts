@@ -15,7 +15,8 @@ import {
 } from "./boss-hat";
 
 const HAT_WORD = /\bhats?\b/i;
-const WORN: BossHat = { line: "It wears a hat.", models: ["hat"] };
+const WORN: BossHat = { models: ["hat"] };
+const NICK = { flavour: "It hauls a sack.", name: "Saint Nickel" };
 
 describe("the season's hat on a boss", () => {
 	test("a class robot wears the cut TF2 makes for its class", () => {
@@ -25,9 +26,6 @@ describe("the season's hat on a boss", () => {
 		expect(bossHat(robotById("giant-demoknight"), true)?.models).toEqual([
 			"player/items/all_class/xms_santa_hat_demo",
 		]);
-		expect(bossHat(robotById("giant-heavy"), true)?.line).toContain(
-			SMISSMAS_ROBOT_HAT
-		);
 	});
 
 	test("a Tank and a Sentry Buster never wear it", () => {
@@ -49,9 +47,9 @@ describe("the season's hat on a boss", () => {
 	});
 
 	test("the lore gains the hat's line only while the boss wears the hat", () => {
-		expect(bossLore("It hauls a sack.", null)).toBe("It hauls a sack.");
-		expect(bossLore("It hauls a sack.", WORN)).toBe(
-			"It hauls a sack. It wears a hat."
+		expect(bossLore(NICK, null)).toBe("It hauls a sack.");
+		expect(bossLore(NICK, WORN)).toBe(
+			`It hauls a sack. Saint Nickel wears a ${SMISSMAS_ROBOT_HAT} for the occasion.`
 		);
 	});
 
@@ -69,9 +67,9 @@ describe("the season's hat on a boss", () => {
 			expect(shown.includes(BOSS_HAT_BADGE)).toBe(
 				Boolean(hat) && (goal.boss.badges ?? []).includes(BOSS_HAT_BADGE)
 			);
-			expect(
-				bossLore(goal.boss.flavour, hat).includes(SMISSMAS_ROBOT_HAT)
-			).toBe(Boolean(hat));
+			expect(bossLore(goal.boss, hat).includes(SMISSMAS_ROBOT_HAT)).toBe(
+				Boolean(hat)
+			);
 		}
 	});
 });

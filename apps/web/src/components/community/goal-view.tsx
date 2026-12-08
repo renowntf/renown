@@ -118,7 +118,7 @@ export function GoalView({
 						</p>
 					) : null}
 					<p className="cg-hud__flavour">
-						{bossLore(definition.boss.flavour, hat)}
+						{bossLore(definition.boss, hat)}
 					</p>
 				</div>
 			</section>
