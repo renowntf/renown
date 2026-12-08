@@ -38,7 +38,7 @@ describe("the pass answer and Steam", () => {
 // On a phone the pass head keeps its height: it hides its overflow (so its
 // smallest size is 0), and with auto rows inside the sheet's 100svh cap its
 // row was squeezed to the close bar; the show card then covered the title,
-// the level and the "100 levels" chip. The sheet's rows are as tall as their
+// the level and the levels chip. The sheet's rows are as tall as their
 // content and the sheet scrolls.
 describe("the pass sheet on a phone", () => {
 	test("sizes every row to its content", () => {
