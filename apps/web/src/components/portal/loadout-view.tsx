@@ -141,6 +141,7 @@ export function LoadoutView({
 								authenticated={authenticated}
 								key={page}
 								kind={page}
+								season={snapshot.season}
 								you={you}
 							/>
 						) : null}

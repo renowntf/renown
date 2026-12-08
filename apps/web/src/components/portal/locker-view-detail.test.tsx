@@ -1,0 +1,83 @@
+import { beforeAll, describe, expect, test } from "bun:test";
+import {
+	COSMETIC_CATALOG,
+	DEFAULT_SEASON,
+	LAUNCH_UPDATE,
+} from "@renown/game-data";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { parseItem } from "../cosmetics/parse-cosmetics";
+import type { CosmeticItem } from "../cosmetics/types";
+import type { Detail as DetailType } from "./locker-view-detail";
+
+// The Items detail names an item's season key from the season config: the
+// launch update's items read The Foundry, the running season's items its
+// label, and any other key nothing, never a season number built from the key
+// (naming rule of 8 Dec 2026). Example data only.
+
+let Detail: typeof DetailType;
+
+beforeAll(async () => {
+	// The web env needs an API address to load.
+	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	({ Detail } = await import("./locker-view-detail"));
+}, 30_000);
+
+const SEASON_NUMBER = /season \d/i;
+
+/** A launch-era item of the shared catalog, as the site reads it. */
+function launchItem(): CosmeticItem {
+	const entry = COSMETIC_CATALOG.find(
+		(item) => item.season === LAUNCH_UPDATE.seasonKey
+	);
+	const item = parseItem(entry);
+	if (!item) {
+		throw new Error("No launch-era item in the catalog");
+	}
+	return item;
+}
+
+function noAction(): void {
+	// The detail is only drawn here.
+}
+
+/** The detail's kind line, where the season's words go. */
+function kindLine(item: CosmeticItem): string {
+	const html = renderToStaticMarkup(
+		<Detail
+			authenticated={false}
+			busy={false}
+			equipped={false}
+			item={item}
+			meReady="ready"
+			metal={0}
+			mine={false}
+			note={null}
+			onBuy={noAction}
+			onEquip={noAction}
+			onPlay={noAction}
+			season={DEFAULT_SEASON}
+		/>
+	).replaceAll("<!-- -->", "");
+	return html.match(/<p class="lk-detail__kind">(.*?)<\/p>/)?.[1] ?? "";
+}
+
+describe("the Items detail names the season key from the season config", () => {
+	test("a launch-era item reads The Foundry, not a season number", () => {
+		const line = kindLine(launchItem());
+		expect(line).toContain(` · ${LAUNCH_UPDATE.shortName}`);
+		expect(line).not.toMatch(SEASON_NUMBER);
+	});
+
+	test("an item of the running season reads its label", () => {
+		const line = kindLine({ ...launchItem(), season: DEFAULT_SEASON.id });
+		expect(line).toContain(` · ${DEFAULT_SEASON.label}`);
+	});
+
+	test("any other key shows nothing", () => {
+		const line = kindLine({ ...launchItem(), season: "season-7" });
+		expect(line).not.toMatch(SEASON_NUMBER);
+		expect(line).not.toContain("season-7");
+		expect(line).not.toContain(LAUNCH_UPDATE.shortName);
+	});
+});

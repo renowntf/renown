@@ -6,6 +6,7 @@ import {
 	LAUNCH_UPDATE,
 	RECRUIT_ORDERS,
 	SEASON_PASS_REWARDS,
+	seasonKeyLabel,
 	seasonLabelParts,
 } from "../src";
 
@@ -74,5 +75,21 @@ describe("season label", () => {
 		expect(order?.href).toBe(LAUNCH_UPDATE.href);
 		expect(order?.task).toContain(LAUNCH_UPDATE.shortName);
 		expect(`${order?.task}\n${order?.how}`).not.toMatch(SEASON_NUMBER);
+	});
+
+	test("a season key reads as the launch update, the running season or nothing", () => {
+		expect(LAUNCH_UPDATE.seasonKey).toBe("season-0");
+		expect(seasonKeyLabel("season-0", DEFAULT_SEASON)).toBe(
+			LAUNCH_UPDATE.shortName
+		);
+		expect(seasonKeyLabel(DEFAULT_SEASON.id, DEFAULT_SEASON)).toBe(
+			DEFAULT_SEASON.label
+		);
+		const running = { id: "season-4", label: "Season 4 · Smissmas 2027" };
+		expect(seasonKeyLabel("season-4", running)).toBe(running.label);
+		// A key that is neither: no number built from it.
+		expect(seasonKeyLabel("season-3", running)).toBeNull();
+		expect(seasonKeyLabel(DEFAULT_SEASON.id, running)).toBeNull();
+		expect(seasonKeyLabel("season-4", { ...running, label: " " })).toBeNull();
 	});
 });

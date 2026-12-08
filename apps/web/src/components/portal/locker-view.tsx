@@ -10,6 +10,7 @@
 // the Loadout ("locker" mode), what you have and wear, and the Store
 // ("shop" mode), what Mann Co. sells for metal.
 
+import type { SeasonConfig } from "@renown/game-data";
 import { meStateOf } from "../cosmetics/me-words";
 import { type CosmeticKind, isWorn } from "../cosmetics/types";
 import { SteamGate } from "../link-steam-panel";
@@ -30,6 +31,7 @@ export function LockerView({
 	authenticated,
 	kind: shelfKind,
 	mode = "locker",
+	season,
 	you,
 }: {
 	authenticated: boolean;
@@ -37,6 +39,8 @@ export function LockerView({
 	kind: CosmeticKind;
 	/** "shop" is the Store's board: what is for sale. */
 	mode?: LockerMode;
+	/** The running season (the snapshot's season config), to name its items. */
+	season: Pick<SeasonConfig, "id" | "label">;
 	you?: LockerYou;
 }) {
 	const locker = useLocker({
@@ -106,6 +110,7 @@ export function LockerView({
 								onBuy={doBuy}
 								onEquip={doEquip}
 								onPlay={playNoise}
+								season={season}
 							/>
 						) : null}
 					</div>
