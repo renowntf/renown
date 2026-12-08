@@ -63,7 +63,14 @@ export interface PostMatchRematchMember {
 	/** Led the party they played the run in. */
 	leader: boolean;
 	left: boolean;
+	/** Ready by hand, or still on the run's server with the crew (`stayed`). */
 	ready: boolean;
+	/**
+	 * Still on the run's server: the crew hold keeps them together there, so
+	 * they go on with the crew and count as ready.
+	 */
+	stayed: boolean;
+	/** The Steam ID: the key of the merc in the end screen's squad lineup. */
 	steamId: string;
 	you: boolean;
 }

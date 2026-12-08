@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	database,
+	heartbeat,
 	mercs,
 	partyUp,
 	post,
@@ -96,10 +97,10 @@ describe("Continue with this lobby", () => {
 		}
 		// Nobody readied first as an old leader: the first to ready leads.
 		expect((await look(ada)).rematch?.outcome).toBe(
-			"Queued together: a party of 3, led by Example Merc 3."
+			"Lobby queued, 3 mercs"
 		);
 		expect((await look(cy)).rematch?.outcome).toBe(
-			"Queued together: a party of 3, you lead."
+			"Lobby queued, 3 mercs"
 		);
 	});
 
@@ -137,7 +138,7 @@ describe("Continue with this lobby", () => {
 		expect(ended.queued).toBe(true);
 		expect(await partyIdOf(ada)).toBe(await partyIdOf(bo));
 		const left = await look(cy);
-		expect(left.rematch?.outcome).toBe("The lobby went on without you.");
+		expect(left.rematch?.outcome).toBe("The lobby went on without you");
 		expect(left.queued).toBe(false);
 		// Dee kept the ticket of their own countdown.
 		expect(ticketOf(dee)?.partyId ?? null).toBeNull();
@@ -150,7 +151,7 @@ describe("Continue with this lobby", () => {
 		advance(60_000);
 		const state = await look(ada);
 		expect(state.rematch?.outcome).toBe(
-			"Nobody else readied up: you are queued on your own."
+			"You are queued on your own"
 		);
 		expect(ticketOf(ada)).toMatchObject({ partyId: null });
 		expect(ticketOf(bo)).toBeNull();
@@ -186,7 +187,7 @@ describe("Continue with this lobby", () => {
 		await act(bo, "ready");
 		const left = await act(cy, "leave");
 		expect(left.data.rematch?.state).toBe("formed");
-		expect(left.data.rematch?.outcome).toBe("You left this lobby.");
+		expect(left.data.rematch?.outcome).toBe("You left the lobby");
 		expect(await partyIdOf(ada)).toBe(await partyIdOf(bo));
 	});
 });
@@ -263,6 +264,56 @@ describe("A party after a run", () => {
 		const again = await act(ada, "queue-again");
 		expect(again.status).toBe(200);
 		expect(ticketOf(bo)).not.toBeNull();
+	});
+});
+
+describe("Staying together comes first", () => {
+	test("a merc still on the run's server keeps no countdown until they leave it", async () => {
+		await setAutoQueue(ada, true);
+		onGameServer(ada);
+		await runEnds(ada, "run-1");
+		advance(10_000);
+		const held = await look(ada);
+		expect(held.requeue).toMatchObject({
+			message: "Stayed on the server with the crew",
+			state: "cancelled",
+		});
+		expect(ticketOf(ada)).toBeNull();
+		// Ada leaves: the server holds her crew slot and says so.
+		database.seed("renown_server_heartbeats", [
+			heartbeat({
+				crewHeld: [ada.steamId],
+				crewHeldUntil: new Date(Date.now() + 300_000),
+			}),
+		]);
+		advance(6000);
+		expect((await look(ada)).requeue?.state).toBe("pending");
+		advance(10_000);
+		expect((await look(ada)).queued).toBe(true);
+		expect(ticketOf(ada)).not.toBeNull();
+	});
+
+	test("in the lobby, a merc on the run's server counts as ready and the leavers decide", async () => {
+		onGameServer(ada);
+		await runEndsFor("run-1", ada, bo, cy);
+		const open = await look(bo);
+		const plate = open.rematch?.members.find(
+			(member) => member.steamId === ada.steamId
+		);
+		expect(plate).toMatchObject({ left: false, ready: true, stayed: true });
+		expect(open.rematch?.ready).toBe(1);
+		await act(bo, "ready");
+		const last = await act(cy, "ready");
+		expect(last.data.rematch?.state).toBe("formed");
+		const partyId = await partyIdOf(bo);
+		expect(partyId).not.toBeNull();
+		expect(await partyIdOf(cy)).toBe(partyId);
+		expect(await partyIdOf(ada)).toBeNull();
+		expect(ticketOf(ada)).toBeNull();
+		expect((await look(ada)).rematch?.outcome).toBe(
+			"Stayed on the server with the crew"
+		);
+		expect((await look(bo)).rematch?.outcome).toBe("Lobby queued, 2 mercs");
 	});
 });
 

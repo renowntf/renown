@@ -295,14 +295,14 @@ describe("Continue with this lobby", () => {
 		const closed = closeGroup(group, plan.outcome, T0 + 60_000);
 		expect(closed.state).toBe("formed");
 		expect(outcomeLine(closed, ids[0]!)).toBe(
-			"Nobody else readied up: you are queued on your own."
+			"You are queued on your own"
 		);
-		expect(outcomeLine(closed, ids[1]!)).toBe("You left this lobby.");
-		expect(outcomeLine(closed, ids[2]!)).toBe("The lobby went on without you.");
+		expect(outcomeLine(closed, ids[1]!)).toBe("You left the lobby");
+		expect(outcomeLine(closed, ids[2]!)).toBe("The lobby went on without you");
 		plan = planGroup(groupOfThree(), new Set(), 6);
 		const nobody = closeGroup(groupOfThree(), plan.outcome, T0 + 60_000);
 		expect(nobody.state).toBe("closed");
-		expect(outcomeLine(nobody, ids[0]!)).toBe("Nobody readied up.");
+		expect(outcomeLine(nobody, ids[0]!)).toBe("Nobody readied up");
 	});
 
 	test("past the team size, the largest party forms and the rest go alone", () => {
@@ -315,13 +315,13 @@ describe("Continue with this lobby", () => {
 		expect(plan.outcome.solo).toEqual([ids[2]]);
 		const closed = closeGroup(group, plan.outcome, T0 + 2000);
 		expect(outcomeLine(closed, ids[2]!)).toBe(
-			"The party was full: you are queued on your own."
+			"The lobby was full, you are queued on your own"
 		);
 		expect(outcomeLine(closed, ids[1]!)).toBe(
-			"Queued together: a party of 2, you lead."
+			"Lobby queued, 2 mercs"
 		);
 		expect(outcomeLine(closed, ids[0]!)).toBe(
-			"Queued together: a party of 2, led by Example Merc 2."
+			"Lobby queued, 2 mercs"
 		);
 	});
 
@@ -334,7 +334,7 @@ describe("Continue with this lobby", () => {
 		expect(plan.outcome.solo).toEqual([ids[0]]);
 		const closed = closeGroup(group, plan.outcome, T0 + 2000);
 		expect(outcomeLine(closed, ids[1]!)).toBe(
-			"You already have a match: you keep it."
+			"You already have a match"
 		);
 	});
 
@@ -346,7 +346,7 @@ describe("Continue with this lobby", () => {
 		outcome.failures[ids[1]!] = "Example Merc 1 is in a queue cooldown";
 		const closed = closeGroup(group, outcome, T0 + 2000);
 		expect(outcomeLine(closed, ids[0]!)).toBe(
-			"Your party of 2 is formed (led by Example Merc 2), but the queue refused: Example Merc 1 is in a queue cooldown"
+			"Example Merc 1 is in a queue cooldown"
 		);
 	});
 });

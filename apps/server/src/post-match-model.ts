@@ -28,6 +28,11 @@ export const postMatchTuning = {
 	 * as a ticket's life in the database (queue-model.ts TICKET_TTL_MS).
 	 */
 	keepAliveMs: 600_000,
+	/**
+	 * How long after a countdown held for a merc who stayed with the crew it
+	 * starts again if they leave the server: the plugin's crew hold.
+	 */
+	crewHoldMs: 300_000,
 	/** The API looks at such a ticket for its player at most this often. */
 	keepAliveEveryMs: 5000,
 	/** The ready timer of a lobby group. */
@@ -56,6 +61,12 @@ export interface StoredRequeue {
 	cause: RequeueCause;
 	/** When the countdown ends and the API queues. */
 	dueAt: Date;
+	/**
+	 * True when the merc was still on the run's server when it ran out: they
+	 * go on with the crew. If they leave the server while its crew hold
+	 * lasts, the countdown starts again.
+	 */
+	heldByCrew?: boolean;
 	/**
 	 * True when a ready-up in the lobby group stopped it: leaving the group,
 	 * or a group that does not take the player, starts it again.
@@ -110,6 +121,11 @@ export interface StoredGroupOutcome {
 	partyLeader: string | null;
 	/** Ready mercs queued on their own: one alone, or past the party's size. */
 	solo: string[];
+	/**
+	 * Mercs still on the run's server when it closed: they go on with the
+	 * crew there. Missing on a group closed before this was kept.
+	 */
+	stayed?: string[];
 }
 
 /** "Continue with this lobby" for one run: everyone who played it. */

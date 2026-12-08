@@ -29,6 +29,7 @@ import {
 	partyOf,
 	postMatchGroups,
 	postMatchPlayers,
+	stayingOn,
 	ticketsOf,
 	withMatch,
 } from "../post-match-store";
@@ -84,6 +85,17 @@ export const saveGroup = (kit: PostMatchKit, group: StoredGroup) =>
 			{ $set: group },
 			{ upsert: true }
 		)
+	);
+
+/** The mercs of these still on this server with the crew (stayingOn). */
+export const stayingWith = (
+	kit: PostMatchKit,
+	serverId: string,
+	steamIds: readonly string[],
+	now: number
+) =>
+	db(kit, (database) =>
+		stayingOn(database, serverId, steamIds, now, postMatchTuning.gamePresenceMs)
 	);
 
 /** The playlists of today, for drop-in and the team size. */
@@ -179,6 +191,9 @@ export const runCountdown = (
 		}
 		const owner = record._id;
 		const party = yield* db(kit, (database) => partyOf(database, owner, now));
+		const stays = (yield* stayingWith(kit, record.serverId, [owner], now)).has(
+			owner
+		);
 		let next: StoredRequeue;
 		if (party && party.leaderId !== owner) {
 			next = stopCountdown(
@@ -186,6 +201,13 @@ export const runCountdown = (
 				now,
 				`${party.leaderName} leads your party now and queues it`
 			);
+		} else if (stays) {
+			// Crew hold first: the server keeps the crew together for the next
+			// run. Leaving it starts the countdown again (restartLeavers).
+			next = {
+				...stopCountdown(requeue, now, "Stayed on the server with the crew"),
+				heldByCrew: true,
+			};
 		} else if (
 			(yield* db(kit, (database) => ticketsOf(database, [owner], now))).has(
 				owner
@@ -296,7 +318,12 @@ export const formGroup = (kit: PostMatchKit, group: StoredGroup, now: number) =>
 					})
 				)
 			: maxMembers;
-		const plan = planGroup(group, withMatch(tickets, now), seats);
+		const plan = planGroup(
+			group,
+			withMatch(tickets, now),
+			seats,
+			yield* stayingWith(kit, group.serverId, group.memberIds, now)
+		);
 		const { outcome } = plan;
 		const playerOf = (steamId: string) =>
 			db(kit, (database) => actingPlayer(database, steamId, now));
@@ -347,6 +374,58 @@ export const formGroup = (kit: PostMatchKit, group: StoredGroup, now: number) =>
 		}
 		yield* saveGroup(kit, closeGroup(group, outcome, now));
 		yield* fallBack(kit, plan.fallback, now);
+	});
+
+/**
+ * Mercs whose countdown was held because they stayed on the run's server:
+ * once they left it (gone from its reports, or its crew hold names them),
+ * while the crew hold lasts, their countdown starts again, if the setting
+ * is still on and they hold no ticket.
+ */
+export const restartLeavers = (kit: PostMatchKit, now: number) =>
+	Effect.gen(function* () {
+		const held = yield* db(kit, (database) =>
+			postMatchPlayers(database)
+				.find({
+					"requeue.heldByCrew": true,
+					"requeue.settledAt": {
+						$gte: new Date(now - postMatchTuning.crewHoldMs),
+					},
+					"requeue.state": "cancelled",
+				})
+				.limit(200)
+				.toArray()
+		);
+		for (const record of held) {
+			const owner = record._id;
+			if ((yield* stayingWith(kit, record.serverId, [owner], now)).has(owner)) {
+				continue;
+			}
+			const settings = yield* db(kit, (database) =>
+				readSettings(database, owner)
+			);
+			const tickets = yield* db(kit, (database) =>
+				ticketsOf(database, [owner], now)
+			);
+			const party = yield* db(kit, (database) => partyOf(database, owner, now));
+			if (
+				!settings.autoQueue ||
+				tickets.has(owner) ||
+				(party && party.leaderId !== owner)
+			) {
+				continue;
+			}
+			yield* saveRecord(kit, {
+				...record,
+				requeue: startCountdown(
+					now,
+					record.playlistId,
+					party?.partyId ?? null,
+					"fallback"
+				),
+				updatedAt: new Date(now),
+			});
+		}
 	});
 
 /**

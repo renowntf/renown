@@ -205,6 +205,8 @@ export interface StateParts {
 	now: number;
 	own: StoredPostMatch | null;
 	party: PartyView | null;
+	/** Mercs of the open group still on the run's server (stayingOn). */
+	staying: ReadonlySet<string>;
 	viewer: string;
 }
 
@@ -219,7 +221,9 @@ export function postMatchState(parts: StateParts): PostMatchState {
 	);
 	// A group shows once two mercs are in it; one alone has no lobby.
 	const rematch =
-		group && group.members.length > 1 ? publicGroup(group, viewer) : null;
+		group && group.members.length > 1
+			? publicGroup(group, viewer, parts.staying)
+			: null;
 	return {
 		autoQueue: parts.autoQueue,
 		generatedAt: new Date(now).toISOString(),

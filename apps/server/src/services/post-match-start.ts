@@ -22,6 +22,7 @@ import {
 	playlistStates,
 	saveGroup,
 	saveRecord,
+	stayingWith,
 } from "./post-match-run";
 
 // How post-match starts for a merc (their run ended, or they turned the
@@ -217,9 +218,10 @@ export const stateOf = (kit: PostMatchKit, steamId: string, now: number) =>
 		const tickets = yield* db(kit, (database) =>
 			ticketsOf(database, [steamId], now)
 		);
+		const group = yield* groupById(kit, fresh?.groupId ?? null);
 		return postMatchState({
 			autoQueue: settings.autoQueue,
-			group: yield* groupById(kit, fresh?.groupId ?? null),
+			group,
 			hasTicket: tickets.has(steamId),
 			leaderRecord,
 			now,
@@ -232,6 +234,10 @@ export const stateOf = (kit: PostMatchKit, steamId: string, now: number) =>
 						size: party.size,
 					}
 				: null,
+			staying:
+				group?.state === "open"
+					? yield* stayingWith(kit, group.serverId, group.memberIds, now)
+					: new Set(),
 			viewer: steamId,
 		});
 	});

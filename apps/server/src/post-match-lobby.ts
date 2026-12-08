@@ -147,9 +147,15 @@ export function leaveGroup(
 
 /**
  * True when the group closes now: its timer ran out, or every merc still in
- * it is ready (one at least). A group nobody is left in closes too.
+ * it is ready or stayed on the run's server with the crew (`staying`), and
+ * one at least readied by hand. A group nobody is left in closes too. A
+ * group of mercs who all stayed waits for its timer: one may still leave.
  */
-export function groupDue(group: StoredGroup, now: number): boolean {
+export function groupDue(
+	group: StoredGroup,
+	now: number,
+	staying: ReadonlySet<string> = new Set()
+): boolean {
 	if (group.state !== "open") {
 		return false;
 	}
@@ -157,7 +163,12 @@ export function groupDue(group: StoredGroup, now: number): boolean {
 		return true;
 	}
 	const active = activeMembers(group);
-	return active.length === 0 || active.every((member) => member.readyAt);
+	const away = (member: StoredGroupMember) => !staying.has(member.steamId);
+	return (
+		active.length === 0 ||
+		(active.every((member) => member.readyAt || !away(member)) &&
+			active.some((member) => member.readyAt && away(member)))
+	);
 }
 
 /** What the group makes of its ready mercs, and who falls back. */
@@ -168,24 +179,34 @@ export interface GroupPlan {
 }
 
 /**
- * The plan for a group that closes. The ready mercs (minus those whose
- * ticket already holds a match) form one party, led by the first ready merc
- * who led a party in the run, else the first to ready. The party takes at
- * most `seats` (the playlist's team today: 6, or 10 on a Big Squad day,
- * and the party cap); the ready mercs past that, and a merc who is the only
- * one ready, are queued on their own.
+ * The plan for a group that closes. Mercs still on the run's server stay
+ * with the crew (`staying`): the server keeps them together already. The
+ * other ready mercs (minus those whose ticket already holds a match) form
+ * one party, led by the first ready merc who led a party in the run, else
+ * the first to ready. The party takes at most `seats` (the playlist's team
+ * today: 6, or 10 on a Big Squad day, and the party cap); the ready mercs
+ * past that, and a merc who is the only one ready, are queued on their own.
  */
 export function planGroup(
 	group: StoredGroup,
 	inMatch: ReadonlySet<string>,
-	seats: number
+	seats: number,
+	staying: ReadonlySet<string> = new Set()
 ): GroupPlan {
-	const ready = readyMembers(group);
+	const stayed = activeMembers(group)
+		.filter((member) => staying.has(member.steamId))
+		.map((member) => member.steamId);
+	const ready = readyMembers(group).filter(
+		(member) => !staying.has(member.steamId)
+	);
 	const held = ready.filter((member) => inMatch.has(member.steamId));
 	const free = ready.filter((member) => !inMatch.has(member.steamId));
-	const readyIds = new Set(ready.map((member) => member.steamId));
+	const settled = new Set([
+		...stayed,
+		...ready.map((member) => member.steamId),
+	]);
 	const fallback = group.members
-		.filter((member) => !readyIds.has(member.steamId))
+		.filter((member) => !settled.has(member.steamId))
 		.map((member) => member.steamId);
 	const outcome: StoredGroupOutcome = {
 		failures: {},
@@ -193,6 +214,7 @@ export function planGroup(
 		party: [],
 		partyLeader: null,
 		solo: [],
+		stayed,
 	};
 	if (free.length === 1) {
 		outcome.solo = [free[0]!.steamId];
@@ -231,13 +253,6 @@ export function closeGroup(
 	};
 }
 
-function nameOf(group: StoredGroup, steamId: string | null): string {
-	return (
-		group.members.find((member) => member.steamId === steamId)?.displayName ??
-		"a merc"
-	);
-}
-
 /** One line on what came of the group, for one merc. */
 export function outcomeLine(group: StoredGroup, viewer: string): string | null {
 	const { outcome } = group;
@@ -245,52 +260,62 @@ export function outcomeLine(group: StoredGroup, viewer: string): string | null {
 		return null;
 	}
 	const me = group.members.find((member) => member.steamId === viewer);
+	if (outcome.stayed?.includes(viewer)) {
+		return "Stayed on the server with the crew";
+	}
+	// A refusal is the queue's own line ("Servers are closed right now").
 	if (outcome.party.includes(viewer)) {
 		const failure = outcome.partyLeader
 			? outcome.failures[outcome.partyLeader]
 			: undefined;
-		const lead =
-			outcome.partyLeader === viewer
-				? "you lead"
-				: `led by ${nameOf(group, outcome.partyLeader)}`;
-		return failure
-			? `Your party of ${outcome.party.length} is formed (${lead}), but the queue refused: ${failure}`
-			: `Queued together: a party of ${outcome.party.length}, ${lead}.`;
+		return failure ?? `Lobby queued, ${outcome.party.length} mercs`;
 	}
 	if (outcome.solo.includes(viewer)) {
 		const failure = outcome.failures[viewer];
 		if (failure) {
-			return `The queue refused: ${failure}`;
+			return failure;
 		}
 		return outcome.party.length > 0
-			? "The party was full: you are queued on your own."
-			: "Nobody else readied up: you are queued on your own.";
+			? "The lobby was full, you are queued on your own"
+			: "You are queued on your own";
 	}
 	if (outcome.inMatch.includes(viewer)) {
-		return "You already have a match: you keep it.";
+		return "You already have a match";
 	}
 	if (me?.leftAt) {
-		return "You left this lobby.";
+		return "You left the lobby";
 	}
 	return outcome.party.length > 0 || outcome.solo.length > 0
-		? "The lobby went on without you."
-		: "Nobody readied up.";
+		? "The lobby went on without you"
+		: "Nobody readied up";
 }
 
-/** The group as one of its mercs sees it. */
+/**
+ * The group as one of its mercs sees it. A merc still on the run's server
+ * (`staying`; once closed, as it was then) shows as ready: they continue
+ * there with the crew.
+ */
 export function publicGroup(
 	group: StoredGroup,
-	viewer: string
+	viewer: string,
+	staying: ReadonlySet<string> = new Set()
 ): PostMatchRematch {
-	const members: PostMatchRematchMember[] = group.members.map((member) => ({
-		displayName: member.displayName,
-		image: member.image,
-		leader: member.leader,
-		left: Boolean(member.leftAt),
-		ready: Boolean(member.readyAt) && !member.leftAt,
-		steamId: member.steamId,
-		you: member.steamId === viewer,
-	}));
+	const stayed = new Set(
+		group.state === "open" ? staying : (group.outcome?.stayed ?? [])
+	);
+	const members: PostMatchRematchMember[] = group.members.map((member) => {
+		const here = stayed.has(member.steamId) && !member.leftAt;
+		return {
+			displayName: member.displayName,
+			image: member.image,
+			leader: member.leader,
+			left: Boolean(member.leftAt),
+			ready: (Boolean(member.readyAt) || here) && !member.leftAt,
+			stayed: here,
+			steamId: member.steamId,
+			you: member.steamId === viewer,
+		};
+	});
 	const active = members.filter((member) => !member.left);
 	return {
 		endsAt: group.endsAt.toISOString(),

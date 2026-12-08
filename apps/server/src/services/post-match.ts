@@ -28,9 +28,11 @@ import {
 	noteSite,
 	type PostMatchKit,
 	queueFor,
+	restartLeavers,
 	runCountdown,
 	saveGroup,
 	saveRecord,
+	stayingWith,
 } from "./post-match-run";
 import {
 	applySetting,
@@ -143,6 +145,7 @@ export class PostMatch extends Context.Service<
 					if (sinceKept < 0 || sinceKept >= postMatchTuning.keepAliveEveryMs) {
 						keptAlive = now;
 						yield* keepAlive(kit, now);
+						yield* restartLeavers(kit, now);
 					}
 				});
 
@@ -208,7 +211,13 @@ export class PostMatch extends Context.Service<
 							yield* saveGroup(kit, change.group);
 							// Leaving starts the auto-queue again, if it is on.
 							yield* fallBack(kit, [steamId], now);
-							if (groupDue(change.group, now)) {
+							const staying = yield* stayingWith(
+								kit,
+								change.group.serverId,
+								change.group.memberIds,
+								now
+							);
+							if (groupDue(change.group, now, staying)) {
 								yield* formGroup(kit, change.group, now);
 							}
 						})
@@ -275,7 +284,13 @@ export class PostMatch extends Context.Service<
 									updatedAt: new Date(now),
 								});
 							}
-							if (groupDue(change.group, now)) {
+							const staying = yield* stayingWith(
+								kit,
+								change.group.serverId,
+								change.group.memberIds,
+								now
+							);
+							if (groupDue(change.group, now, staying)) {
 								yield* formGroup(kit, change.group, now);
 							}
 						})

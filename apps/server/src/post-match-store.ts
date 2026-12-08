@@ -6,7 +6,12 @@ import {
 import type { Db } from "mongodb";
 
 import type { StoredServerHeartbeat } from "./domain";
-import { hasHeldSlot, heartbeatPlaylistId } from "./matchmaking";
+import {
+	hasHeldSlot,
+	heartbeatPlaylistId,
+	heldCrew,
+	SEAT_FRESH_MS,
+} from "./matchmaking";
 import type { StoredQueueTicket } from "./matchmaking-model";
 import {
 	POST_MATCH_GROUPS,
@@ -194,6 +199,44 @@ export async function onGameServers(
 		.limit(steamIds.length * 4)
 		.toArray();
 	return new Set(rows.map((row) => row.steamId));
+}
+
+/**
+ * The mercs of these still on the run's server: it reports (as a seat needs)
+ * and synced them lately, and does not hold their slot as gone or loading in
+ * (its crew hold, matchmaking-crew.ts). They go on there with the crew.
+ */
+export async function stayingOn(
+	db: Db,
+	serverId: string,
+	steamIds: readonly string[],
+	now: number,
+	presenceMs: number
+): Promise<Set<string>> {
+	if (steamIds.length === 0) {
+		return new Set();
+	}
+	const heartbeat = await db
+		.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+		.findOne({ serverId });
+	if (!heartbeat || now - heartbeat.syncedAt.getTime() > SEAT_FRESH_MS) {
+		return new Set();
+	}
+	const away = new Set(heldCrew(heartbeat, now));
+	const rows = await db
+		.collection<{ serverId: string; steamId: string; syncedAt?: Date }>(
+			"renown_server_progress"
+		)
+		.find({
+			serverId,
+			steamId: { $in: [...steamIds] },
+			syncedAt: { $gte: new Date(now - presenceMs) },
+		})
+		.limit(steamIds.length)
+		.toArray();
+	return new Set(
+		rows.map((row) => row.steamId).filter((steamId) => !away.has(steamId))
+	);
 }
 
 /**
