@@ -58,6 +58,43 @@
 	border-radius: var(--rn-r-label);
 }
 
+/* Hold: puts this weapon in the 3D merc's hands, a tag on the box's rim
+   across from the slot's name. The weapon held now reads "In hand", lit. */
+.ld-item__hold {
+	position: absolute;
+	top: -11px;
+	right: 10px;
+	padding: 3px 9px 1px;
+	font-family: var(--rn-display);
+	font-size: 12px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--rn-panel);
+	border: 1px solid color-mix(in srgb, var(--rn-tan) 55%, transparent);
+	border-radius: var(--rn-r-label);
+	transition:
+		color 120ms ease,
+		background-color 120ms ease;
+}
+
+.ld-item__hold:hover {
+	color: var(--rn-ink);
+	background: var(--rn-tan);
+}
+
+.ld-item__hold:focus-visible {
+	outline: 2px solid var(--rn-cream);
+	outline-offset: 2px;
+}
+
+.ld-item__hold[aria-pressed="true"] {
+	color: var(--rn-ink);
+	cursor: default;
+	background: var(--rn-cream);
+	border-color: var(--rn-cream);
+}
+
 /* The backpack tile: lit from the middle, tinted by the quality. */
 .ld-item__art {
 	display: grid;

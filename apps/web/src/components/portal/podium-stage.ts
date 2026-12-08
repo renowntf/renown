@@ -1,6 +1,7 @@
 // The podium's mercs, in 3D: the top three of a leaderboard, each in their
-// class's TF2 model, wearing their own TF2 loadout (merc-dress.ts) and
-// standing in TF2's stand pose for the weapon they hold, breathing.
+// class's TF2 model, wearing their own TF2 loadout and standing in TF2's
+// stand pose for the weapon they hold, breathing (titan.tf's stage,
+// lib/tf-stage, dresses and poses them).
 //
 // One WebGL canvas draws all three, never one per merc (browsers cap
 // contexts). The canvas lies over the whole podium and works in CSS pixels:
@@ -9,8 +10,9 @@
 // It draws only while it is on screen; with reduced motion it holds still.
 // Each merc is stood up by podium-stage-figure.ts.
 
+import { CLASS_HEIGHTS } from "@/lib/tf-stage/classes";
+
 import { createMercRenderer, freeMeshes, type MercKit } from "./merc-stage-kit";
-import { BREATH_SPEED, createBreather } from "./merc-stage-pose";
 import {
 	type Built,
 	createFigureMaker,
@@ -20,7 +22,8 @@ import {
 
 export type { PodiumFigure } from "./podium-stage-figure";
 
-/** three.js and the glTF loader, as merc-stage's loadMercKit answers them. */
+/** three.js, the glTF loader and SkeletonUtils, as merc-stage's loadMercKit
+ * answers them. */
 export type PodiumKit = MercKit;
 
 export interface PodiumStage {
@@ -31,19 +34,6 @@ export interface PodiumStage {
 	 * keeps its model; the others are swapped once their new one is ready. */
 	setFigures: (figures: readonly PodiumFigure[]) => void;
 }
-
-/** How tall each class stands next to the others, a Medic being 1. */
-const CLASS_HEIGHTS: Readonly<Record<string, number>> = {
-	demoman: 0.97,
-	engineer: 0.9,
-	heavy: 1.07,
-	medic: 1,
-	pyro: 0.97,
-	scout: 0.94,
-	sniper: 1.02,
-	soldier: 0.98,
-	spy: 1,
-};
 
 /** A Medic's height as a share of the figure box; the rest is hat room. */
 const FILL = 0.8;
@@ -61,7 +51,7 @@ interface Slot {
 	token: number;
 }
 
-export async function createPodiumStage({
+export function createPodiumStage({
 	canvas,
 	kit,
 	modelUrl,
@@ -78,9 +68,8 @@ export async function createPodiumStage({
 	reducedMotion: boolean;
 	/** The figure box of a place: the merc stands on its bottom edge. */
 	zone: (place: number) => Element | null;
-}): Promise<PodiumStage> {
+}): PodiumStage {
 	const { GLTFLoader, MeshoptDecoder, THREE } = kit;
-	const { clone } = await import("three/examples/jsm/utils/SkeletonUtils.js");
 
 	const renderer = createMercRenderer(THREE, canvas, 1.3);
 
@@ -116,8 +105,7 @@ export async function createPodiumStage({
 		return pending;
 	}
 	const maker = createFigureMaker({
-		THREE,
-		clone,
+		kit,
 		load: (url) => loader.loadAsync(url),
 		model,
 		reducedMotion,
@@ -129,8 +117,6 @@ export async function createPodiumStage({
 		token: 0,
 	}));
 	let disposed = false;
-	const breathe = createBreather(THREE);
-	const breathPhase = Math.random() * Math.PI * 2;
 
 	// ---------- Placing ----------
 	function frame() {
@@ -176,11 +162,8 @@ export async function createPodiumStage({
 	const clock = new THREE.Clock();
 	let gathered = 0;
 
-	const animating = () =>
-		!reducedMotion &&
-		slots.some(
-			(slot) => slot.built && (slot.built.mixer || slot.built.breath.length > 0)
-		);
+	// Every merc breathes or plays a clip; with reduced motion all hold still.
+	const animating = () => !reducedMotion && slots.some((slot) => slot.built);
 
 	function draw() {
 		renderer.render(scene, camera);
@@ -200,17 +183,11 @@ export async function createPodiumStage({
 		if (gathered < 1 / 30) {
 			return;
 		}
-		slots.forEach(({ built }, place) => {
-			if (!built) {
-				return;
-			}
-			built.mixer?.update(gathered);
-			// Out of step with each other, like three mercs waiting.
-			const wave = Math.sin(
-				clock.elapsedTime * BREATH_SPEED + breathPhase + place * 2.1
-			);
-			breathe(built.breath, wave);
-		});
+		// Each breathes from its own point in the breath (the stage starts
+		// each somewhere else), out of step like three mercs waiting.
+		for (const { built } of slots) {
+			built?.merc.animate(gathered, clock.elapsedTime);
+		}
 		gathered = 0;
 		draw();
 	}

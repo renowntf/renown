@@ -16,9 +16,8 @@ import type {
 } from "@renown/game-data";
 import { TF_QUALITIES } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
-
+import { type ClassCatalog, tfCatalog } from "@/lib/tf-stage-renown/catalog";
 import { type LastRun, parseLastRun } from "./loadout-upgrades";
-import { type TfClassCatalog, tfCatalog } from "./merc-dress";
 
 /** Where the loadout was read: the Steam backpack, or the game server
  * (the plugin's fallback for a private backpack). */
@@ -246,10 +245,10 @@ export function tfItemTitle(name: string, item: TfWornItem): string {
 }
 
 /** The class's TF2 item catalog, once it is in; null until then. */
-export function useTfCatalog(classId: TfClassId): TfClassCatalog | null {
+export function useTfCatalog(classId: TfClassId): ClassCatalog | null {
 	const [catalog, setCatalog] = useState<{
 		classId: TfClassId;
-		value: TfClassCatalog;
+		value: ClassCatalog;
 	} | null>(null);
 	useEffect(() => {
 		let live = true;

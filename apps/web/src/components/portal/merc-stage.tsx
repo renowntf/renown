@@ -2,8 +2,9 @@
 
 // The merc on the loadout card, in 3D: the class's own TF2 model playing its
 // idle. Given a TF2 loadout, the merc wears it instead (hats, miscs and the
-// held weapon, see merc-dress.ts) and stands in TF2's own stand pose for that
-// weapon, breathing. Drag to turn it, click to spin it once.
+// held weapon, dressed by titan.tf's stage, lib/tf-stage) and stands in TF2's
+// own stand pose for that weapon, breathing. Drag to turn it, click to spin
+// it once.
 // three.js loads only here, after the card is on screen. Until the model is
 // ready, or when the device has no WebGL, the painted class art shows.
 // The scene itself is merc-stage-scene.ts.
@@ -28,6 +29,7 @@ export function MercStage({
 	modelUrl,
 	silhouette = false,
 	loadout,
+	hold,
 }: {
 	classId: string;
 	/** The block class of the stage, for a stage styled elsewhere. */
@@ -40,6 +42,10 @@ export function MercStage({
 	silhouette?: boolean;
 	/** The TF2 loadout the merc wears; stock and its idle without one. */
 	loadout?: TfClassLoadout | null;
+	/** The loadout slot whose weapon the merc holds (primary, secondary,
+	 * melee...); the stage picks the primary, or the first weapon held
+	 * rather than worn, when not set. */
+	hold?: string;
 }) {
 	const url = modelUrl ?? mercModelUrl(classId);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -53,10 +59,11 @@ export function MercStage({
 			outfitKey
 				? {
 						classId: classId as TfClassId,
+						hold,
 						loadout: JSON.parse(outfitKey) as TfClassLoadout,
 					}
 				: undefined,
-		[classId, outfitKey]
+		[classId, hold, outfitKey]
 	);
 
 	useEffect(() => {
@@ -111,7 +118,7 @@ export function MercStage({
 				aria-label={`${label} model. Drag to turn, click to spin.`}
 				className={`${className}__canvas`}
 				data-sound="none"
-				key={`canvas-${url}-${silhouette}-${outfitKey}`}
+				key={`canvas-${url}-${silhouette}-${outfitKey}-${hold ?? ""}`}
 				onClick={() => stageRef.current?.spin()}
 				ref={canvasRef}
 				role="img"

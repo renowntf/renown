@@ -1,6 +1,7 @@
 // The squad lineup's WebGL stage: one canvas, one camera, every merc of the
-// lineup in their class model wearing their real TF2 loadout (merc-dress.ts)
-// and standing in TF2's stand pose for the weapon in their hands, breathing.
+// lineup in their class model wearing their real TF2 loadout and standing in
+// TF2's stand pose for the weapon in their hands, breathing (titan.tf's
+// stage, lib/tf-stage, dresses and poses them; lineup-stage-kit.ts).
 // A long squad stands in rows, the way a team photo does: the front row on
 // the floor, each row behind it on a riser one row higher.
 //
@@ -16,7 +17,7 @@
 // No React and no markup here, so a test page can drive it on its own.
 
 import { loadMercKit, mercModelUrl } from "../portal/merc-stage";
-import { BREATH_SPEED } from "../portal/merc-stage-pose";
+import { facingYaw, RANK_LIFT, rankScale } from "./lineup-rows";
 import {
 	type Built,
 	buildMerc,
@@ -26,14 +27,6 @@ import {
 	type StageFigure,
 	shadowTexture,
 } from "./lineup-stage-kit";
-import {
-	endTaunt,
-	type StageTaunt,
-	startTaunt,
-	stepTaunt,
-	tauntClips,
-} from "./lineup-stage-taunts";
-import { facingYaw, RANK_LIFT, rankScale } from "./lineup-rows";
 import {
 	CLASS_HEIGHTS,
 	CLASS_YAW,
@@ -49,6 +42,13 @@ import {
 	type StageLayout,
 	TILT_SIN,
 } from "./lineup-stage-sizes";
+import {
+	endTaunt,
+	type StageTaunt,
+	startTaunt,
+	stepTaunt,
+	tauntClips,
+} from "./lineup-stage-taunts";
 
 export type { StageFigure } from "./lineup-stage-kit";
 // The stage's measures and shapes live in lineup-stage-sizes.ts; the lobby's
@@ -64,8 +64,8 @@ export async function createLineupStage(
 	canvas: HTMLCanvasElement,
 	reducedMotion: boolean
 ): Promise<LineupStage> {
-	const { GLTFLoader, MeshoptDecoder, THREE } = await loadMercKit();
-	const { clone } = await import("three/examples/jsm/utils/SkeletonUtils.js");
+	const mercKit = await loadMercKit();
+	const { GLTFLoader, MeshoptDecoder, THREE } = mercKit;
 
 	const renderer = new THREE.WebGLRenderer({
 		alpha: true,
@@ -164,12 +164,10 @@ export async function createLineupStage(
 	let queued = 0;
 	const clock = new THREE.Clock();
 	let gathered = 0;
-	const breathAxis = new THREE.Vector3(1, 0, 0);
-	const breathTurn = new THREE.Quaternion();
+	// Every merc breathes or plays a clip; with reduced motion only a taunt
+	// moves.
 	const animating = () =>
-		live.some((built) => built.taunt) ||
-		(!reducedMotion &&
-			live.some((built) => built.mixer || built.breath.length > 0));
+		live.some((built) => built.taunt) || (!reducedMotion && live.length > 0);
 	/** Which place each merc on stage stands in. */
 	let columns = new Map<number, Built>();
 
@@ -252,14 +250,7 @@ export async function createLineupStage(
 			if (stepTaunt(built, reducedMotion)) {
 				continue;
 			}
-			built.mixer?.update(gathered);
-			if (built.breath.length > 0) {
-				const wave = Math.sin(now * BREATH_SPEED + built.phase);
-				for (const part of built.breath) {
-					breathTurn.setFromAxisAngle(breathAxis, part.amount * wave);
-					part.bone.quaternion.copy(part.base).multiply(breathTurn);
-				}
-			}
+			built.merc.animate(gathered, now);
 		}
 		gathered = 0;
 		draw();
@@ -291,12 +282,11 @@ export async function createLineupStage(
 	document.addEventListener("visibilitychange", onVisibility);
 
 	const kit = {
-		clone,
 		isDisposed: () => disposed,
+		kit: mercKit,
 		loader,
 		model,
 		reducedMotion,
-		THREE,
 	};
 
 	function place(built: Built, figure: StageFigure) {

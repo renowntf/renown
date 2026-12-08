@@ -41,19 +41,28 @@ export interface VendorManifest {
 	source: string;
 }
 
-/** A file's hash, line ends as LF so a Windows checkout hashes the same. */
-export function textHash(text: string): string {
-	return createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex");
-}
-
+const CRLF = /\r\n/g;
+const JS_EXTENSION = /\.js$/;
 const RELATIVE_IMPORT =
 	/(?:import|export)\s[^"']*?from\s+["'](\.\/[^"']+)["']|import\(\s*["'](\.\/[^"']+)["']\s*\)/g;
+
+/** A file's text with LF line ends, as hype keeps it. */
+export function lfText(text: string): string {
+	return text.replace(CRLF, "\n");
+}
+
+/** A file's hash, line ends as LF so a Windows checkout hashes the same. */
+export function textHash(text: string): string {
+	return createHash("sha256").update(lfText(text)).digest("hex");
+}
 
 /** The files a module imports from its own folder, as file names. */
 export function relativeImports(text: string): string[] {
 	const found: string[] = [];
 	for (const match of text.matchAll(RELATIVE_IMPORT)) {
-		const spec = (match[1] ?? match[2] ?? "").slice(2).replace(/\.js$/, "");
+		const spec = (match[1] ?? match[2] ?? "")
+			.slice(2)
+			.replace(JS_EXTENSION, "");
 		found.push(spec.endsWith(".ts") ? spec : `${spec}.ts`);
 	}
 	return found;

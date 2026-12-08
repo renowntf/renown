@@ -1,10 +1,17 @@
 // The loadout card's three.js scene: one model on a turntable, lit like TF2's
-// loadout (merc-stage-look), dressed and posed when given a loadout
-// (merc-stage-pose), scanning when it is a robot (merc-stage-scan), turned by
-// drag and click (merc-stage-turn). It draws only while it is on screen.
+// loadout (merc-stage-look), dressed and posed by titan.tf's stage when given
+// a loadout (lib/tf-stage-renown/merc), scanning when it is a robot
+// (merc-stage-scan), turned by drag and click (merc-stage-turn). It draws only
+// while it is on screen.
 
 import type { TfClassId, TfClassLoadout } from "@renown/game-data";
 import type * as Three from "three";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import { showWornBodygroups } from "@/lib/tf-stage/bodygroups";
+import { CLASS_YAW, STAGE_YAW } from "@/lib/tf-stage/classes";
+import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
+import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
 
 import {
 	createMercRenderer,
@@ -12,31 +19,27 @@ import {
 	idleClip,
 	loadMercKit,
 } from "./merc-stage-kit";
-import { showBodygroups } from "./merc-bodygroups";
 import { lightStage, shadeModel } from "./merc-stage-look";
-import {
-	BREATH_SPEED,
-	type BreathPart,
-	createBreather,
-	dressInStance,
-} from "./merc-stage-pose";
 import { createRobotScan, type RobotScan } from "./merc-stage-scan";
 import { createTurnControl } from "./merc-stage-turn";
-
-/** Where the camera rests: a three-quarter view, like the game's loadout. */
-const REST_YAW = -0.42;
-/** A dressed merc whose stand pose points the gun at the camera turns
- * further, so the weapon reads side-on as in TF2's loadout. */
-const DRESSED_YAW: Partial<Record<string, number>> = { heavy: -0.95 };
 
 export type Stage = {
 	dispose: () => void;
 	spin: () => void;
 };
 
+/** A loadout to dress the merc in. */
+export interface StageDressing {
+	classId: TfClassId;
+	/** The loadout slot whose weapon he holds; the stage's pick if not set. */
+	hold?: string;
+	loadout: TfClassLoadout;
+}
+
 export interface StageOptions {
-	/** A loadout to put on the merc, in its stand pose. */
-	dressing?: { classId: TfClassId; loadout: TfClassLoadout };
+	/** A loadout to put on the merc, in the stand pose of the weapon he
+	 * holds. */
+	dressing?: StageDressing;
 	/** Fit the model by its turning width too, for a wide robot or the Tank. */
 	fitWidth: boolean;
 	modelUrl: string;
@@ -74,7 +77,8 @@ export async function createStage(
 		silhouette,
 	}: StageOptions
 ): Promise<Stage> {
-	const { GLTFLoader, MeshoptDecoder, THREE } = await loadMercKit();
+	const kit = await loadMercKit();
+	const { GLTFLoader, MeshoptDecoder, THREE } = kit;
 
 	const renderer = createMercRenderer(THREE, canvas, 1.15);
 	const scene = new THREE.Scene();
@@ -90,9 +94,9 @@ export async function createStage(
 	let height = 0;
 	let idleModel: Three.Object3D | null = null;
 	let scan: RobotScan | null = null;
-	/** A dressed merc's breathing: bones rocked about their own side axis. */
-	let breath: BreathPart[] = [];
-	const breathe = createBreather(THREE);
+	/** The dressed merc, built by titan.tf's stage: he breathes in his stand
+	 * pose, or plays his idle when he has no pose to stand in. */
+	let built: BuiltMerc | null = null;
 	const scanPhase = Math.random() * Math.PI * 2;
 	let disposed = false;
 	/** The model's bounds, once it is in: height, and the widest it gets
@@ -127,74 +131,94 @@ export async function createStage(
 
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
-	/**
-	 * Puts the loadout on and the stand pose for its held weapon. False when
-	 * the catalog or the poses cannot be had: the merc then plays its idle.
-	 */
-	async function dress(model: Three.Object3D) {
+
+	/** The merc dressed in the loadout by titan.tf's stage, on a holder of
+	 * its own; null for a model shown as it is (a robot, the Tank). */
+	async function dress(gltf: GLTF): Promise<Three.Object3D | null> {
 		if (!dressing) {
-			return false;
+			return null;
 		}
-		try {
-			const worn = await dressInStance(
-				THREE,
-				(url) => loader.loadAsync(url),
-				model,
-				dressing.classId,
-				dressing.loadout,
-				{ paintless: silhouette }
-			);
-			breath = worn?.breath ?? [];
-			return worn?.posed ?? false;
-		} catch {
-			return false;
+		const merc = await buildRenownMerc({
+			gltf,
+			kit,
+			load: (url) => loader.loadAsync(url),
+			reducedMotion,
+			spec: {
+				classId: dressing.classId,
+				hold: dressing.hold,
+				loadout: dressing.loadout,
+				paintless: silhouette,
+			},
+		});
+		if (disposed) {
+			merc.release();
+			return null;
 		}
+		built = merc;
+		// The framing below moves the holder, never the stage's own placing
+		// of his feet.
+		return new THREE.Group().add(merc.root);
+	}
+
+	/** Plays the model's idle clip: a robot's combat stand, or a merc with
+	 * no loadout. Answers the bounds of its first frame. */
+	function playIdle(model: Three.Object3D, gltf: GLTF): Three.Box3 {
+		const clip = idleClip(gltf.animations);
+		if (!clip) {
+			return posedBox(THREE, model);
+		}
+		mixer = new THREE.AnimationMixer(model);
+		const action = mixer.clipAction(clip).play();
+		mixer.setTime(0);
+		const box = posedBox(THREE, model);
+		if (robotLight) {
+			// A robot plays TF2's own combat stand for its weapon, so both
+			// hands stay on the grip. That loop only breathes, so the stage
+			// adds a slow scan on top.
+			scan = createRobotScan(THREE, model, scanPhase);
+		}
+		// Start each model somewhere in its loop, so a page of robots does
+		// not breathe in step.
+		action.time = reducedMotion ? 0 : Math.random() * clip.duration;
+		mixer.update(0);
+		return box;
+	}
+
+	async function show(gltf: GLTF) {
+		const dressed = await dress(gltf);
+		if (disposed) {
+			return;
+		}
+		const model = dressed ?? gltf.scene;
+		if (!dressed) {
+			showWornBodygroups(model);
+		}
+		shadeModel(THREE, model, silhouette, robotLight);
+		turntable.add(model);
+		idleModel = model;
+		const box = dressed ? posedBox(THREE, model) : playIdle(model, gltf);
+		// Frame from the posed bounds, feet on the burst.
+		const center = box.getCenter(new THREE.Vector3());
+		const size = box.getSize(new THREE.Vector3());
+		model.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
+		restY = model.position.y;
+		height = size.y;
+		framed = { height, width: Math.hypot(size.x, size.z) };
+		resize();
+		onReady();
 	}
 
 	loader.load(
 		modelUrl,
-		async (gltf) => {
+		(gltf) => {
 			if (disposed) {
 				return;
 			}
-			const model = gltf.scene;
-			showBodygroups(model);
-			const dressed = await dress(model);
-			if (disposed) {
-				return;
-			}
-			shadeModel(THREE, model, silhouette, robotLight);
-			turntable.add(model);
-			idleModel = model;
-			const clip = dressed ? undefined : idleClip(gltf.animations);
-			let box: Three.Box3;
-			if (clip) {
-				mixer = new THREE.AnimationMixer(model);
-				const action = mixer.clipAction(clip).play();
-				mixer.setTime(0);
-				box = posedBox(THREE, model);
-				if (robotLight) {
-					// A robot plays TF2's own combat stand for its weapon, so
-					// both hands stay on the grip. That loop only breathes, so
-					// the stage adds a slow scan on top.
-					scan = createRobotScan(THREE, model, scanPhase);
+			show(gltf).catch(() => {
+				if (!disposed) {
+					onFail();
 				}
-				// Start each model somewhere in its loop, so a page of robots
-				// does not breathe in step.
-				action.time = reducedMotion ? 0 : Math.random() * clip.duration;
-				mixer.update(0);
-			} else {
-				box = posedBox(THREE, model);
-			}
-			// Frame from the posed bounds, feet on the burst.
-			const center = box.getCenter(new THREE.Vector3());
-			const size = box.getSize(new THREE.Vector3());
-			model.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
-			restY = model.position.y;
-			height = size.y;
-			framed = { height, width: Math.hypot(size.x, size.z) };
-			resize();
-			onReady();
+			});
 		},
 		undefined,
 		() => {
@@ -207,7 +231,7 @@ export async function createStage(
 	// ---------- Turning ----------
 	const turn = createTurnControl(
 		canvas,
-		(dressing && DRESSED_YAW[dressing.classId]) ?? REST_YAW,
+		dressing ? (CLASS_YAW[dressing.classId] ?? STAGE_YAW) : STAGE_YAW,
 		reducedMotion
 	);
 
@@ -238,9 +262,7 @@ export async function createStage(
 			return;
 		}
 		turntable.rotation.y = turn.step(delta);
-		if (breath.length > 0 && !reducedMotion) {
-			breathe(breath, Math.sin(clock.elapsedTime * BREATH_SPEED + scanPhase));
-		}
+		built?.animate(delta, clock.elapsedTime);
 		if (mixer && !reducedMotion) {
 			mixer.update(delta);
 			scan?.update(clock.elapsedTime);
@@ -263,6 +285,9 @@ export async function createStage(
 			resizeObserver.disconnect();
 			intersection.disconnect();
 			turn.dispose();
+			// What the merc wears is his own; the rest is the loaded model's.
+			built?.release();
+			built = null;
 			freeMeshes(THREE, scene);
 			scene.environment?.dispose();
 			renderer.dispose();

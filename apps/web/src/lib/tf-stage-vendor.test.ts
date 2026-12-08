@@ -17,12 +17,13 @@ import {
 } from "./tf-stage-renown/vendor";
 
 const manifest = readManifest();
+const COMMIT = /^[0-9a-f]{40}$/;
 
 describe("vendored tf-stage", () => {
 	test("names the hype commit it was copied from", () => {
 		expect(manifest.source).toBe(SOURCE_REPO);
 		expect(manifest.path).toBe(SOURCE_PATH);
-		expect(manifest.commit).toMatch(/^[0-9a-f]{40}$/);
+		expect(manifest.commit).toMatch(COMMIT);
 	});
 
 	test("every file matches its sha256 in the manifest", () => {
