@@ -38,10 +38,10 @@ const BANNED: readonly { rule: string; words: RegExp }[] = [
 	{ rule: "trading", words: /\btrad(e|es|ing)\b/i },
 ];
 
-// The season in force is Season 1 with a pass of 100 levels (R-23). Season 0
-// is named only as the preseason it was.
-const OLD_SEASON = /\bSeason 0\b/;
-const PRESEASON = /\bpreseason\b/i;
+// R-23 as the CEO decided it on 8 Dec 2026: the season in force is the only
+// season number, with its pass length from the season config. "Season 0" is
+// said on renown.tf/season-0 alone, never in the manual.
+const OLD_SEASON = /\bSeason 0\b/i;
 const OLD_PASS_LENGTH = /\bfifty levels\b|\b50 levels\b/i;
 
 describe("every published page", () => {
@@ -54,9 +54,9 @@ describe("every published page", () => {
 		});
 	}
 
-	test("names Season 0 only as the preseason, never as the season in force", () => {
+	test("never names Season 0", () => {
 		const found = pageLines()
-			.filter(({ line }) => OLD_SEASON.test(line) && !PRESEASON.test(line))
+			.filter(({ line }) => OLD_SEASON.test(line))
 			.map(({ file, line }) => `${file}: ${line}`);
 		expect(found).toEqual([]);
 	});
