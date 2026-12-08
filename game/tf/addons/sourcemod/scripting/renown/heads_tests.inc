@@ -98,6 +98,10 @@ public void RenownTest_HeadRules()
     GetRenownHeadLook(view_as<int>(TFClass_DemoMan), RENOWN_HEAD_SIZE_BUSTER, model, sizeof(model), scale);
     AssertStrEq("a Sentry Buster is a small Buster", model, RENOWN_HEAD_MODEL_BUSTER);
     AssertTrue("at a third of its size", scale == RENOWN_HEAD_BUSTER_SCALE);
+    AssertEq("a robot head shows its BLU skin", GetRenownHeadSkin(RENOWN_HEAD_SIZE_ROBOT), 1);
+    AssertEq("a giant head too", GetRenownHeadSkin(RENOWN_HEAD_SIZE_GIANT), 1);
+    AssertEq("a boss head too", GetRenownHeadSkin(RENOWN_HEAD_SIZE_BOSS), 1);
+    AssertEq("the Buster has only its BLU skin, 0", GetRenownHeadSkin(RENOWN_HEAD_SIZE_BUSTER), 0);
 }
 
 // A slot with nobody in it, for a stand-in sack.

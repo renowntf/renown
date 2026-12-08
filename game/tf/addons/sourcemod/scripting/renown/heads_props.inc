@@ -13,6 +13,11 @@
 #define RENOWN_HEAD_BUSTER_SCALE 0.3
 // A giant whose class has no giant head gib wears the robot's head this big.
 #define RENOWN_HEAD_GIANT_SCALE 1.75
+// Robots are always BLU. In every head gib and the worker robot's head, skin
+// 0 is RED and skin 1 is BLU (TF2's own gibs pick it by team); the Sentry
+// Buster model has one skin, which is BLU.
+#define RENOWN_HEAD_SKIN_BLU 1
+#define RENOWN_HEAD_SKIN_BUSTER 0
 
 // Indexed by TFClassType: TF2's robot head gibs, and the giant ones where
 // TF2 has them ("" for none).
@@ -70,6 +75,12 @@ void GetRenownHeadLook(int classIndex, int size, char[] model, int maxlen, float
     }
 }
 
+// The skin that draws a head of this size in BLU.
+int GetRenownHeadSkin(int size)
+{
+    return size == RENOWN_HEAD_SIZE_BUSTER ? RENOWN_HEAD_SKIN_BUSTER : RENOWN_HEAD_SKIN_BLU;
+}
+
 int FindFreeRenownHeadSlot()
 {
     int oldest = 0;
@@ -95,7 +106,7 @@ int SpawnRenownHead(const float origin[3], int robot, int classIndex, int size, 
     char model[PLATFORM_MAX_PATH];
     float scale;
     GetRenownHeadLook(classIndex, size, model, sizeof(model), scale);
-    int entity = CreateRenownHeadProp(model, scale);
+    int entity = CreateRenownHeadProp(model, scale, GetRenownHeadSkin(size));
     if (entity == -1)
     {
         LogError("Renown could not make a robot head prop with %s", model);
@@ -139,16 +150,20 @@ int SpawnRenownHead(const float origin[3], int robot, int classIndex, int size, 
 }
 
 // A physics prop that tumbles and lands, which no player bumps into. A
-// model without a physics shape is a plain prop that falls instead.
-int CreateRenownHeadProp(const char[] model, float scale)
+// model without a physics shape is a plain prop that falls instead. skin is
+// the model's skin (GetRenownHeadSkin).
+int CreateRenownHeadProp(const char[] model, float scale, int skin)
 {
     char scaleText[16];
     FloatToString(scale, scaleText, sizeof(scaleText));
+    char skinText[8];
+    IntToString(skin, skinText, sizeof(skinText));
     int entity = CreateEntityByName("prop_physics_override");
     if (entity != -1)
     {
         DispatchKeyValue(entity, "targetname", "renown_robot_head");
         DispatchKeyValue(entity, "model", model);
+        DispatchKeyValue(entity, "skin", skinText);
         DispatchKeyValue(entity, "modelscale", scaleText);
         // Debris: the world stops it, players and robots walk through.
         DispatchKeyValue(entity, "CollisionGroup", "1");
@@ -170,6 +185,7 @@ int CreateRenownHeadProp(const char[] model, float scale)
     }
     DispatchKeyValue(entity, "targetname", "renown_robot_head");
     DispatchKeyValue(entity, "model", model);
+    DispatchKeyValue(entity, "skin", skinText);
     DispatchKeyValue(entity, "modelscale", scaleText);
     DispatchKeyValue(entity, "solid", "0");
     if (!DispatchSpawn(entity) || !IsValidEntity(entity))
