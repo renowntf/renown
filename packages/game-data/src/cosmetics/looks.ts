@@ -96,7 +96,7 @@ const SANTA_HAT_ID = `smissmas-hat-santa-${SMISSMAS_YEAR}`;
 const SANTA_HAT_PASS_LEVEL = 10;
 
 const santaHat: CosmeticItem = {
-	blurb: `The same Santa hat the robots got, dated ${SMISSMAS_YEAR}. Next Smissmas brings a different year.`,
+	blurb: `TF2's own Santa hat, dated ${SMISSMAS_YEAR}. Next Smissmas brings a different year.`,
 	classes: [],
 	id: SANTA_HAT_ID,
 	image: `${ICONS}/festive/bmoc.webp`,
