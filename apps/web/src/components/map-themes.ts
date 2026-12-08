@@ -228,7 +228,7 @@ export const MAP_THEMES: Readonly<Record<string, MapTheme>> = {
 		scene:
 			"A steel works, still running. Molten metal under the catwalks, and the robots coming through the yard.",
 		tagline: "Mind the vats",
-		caption: "Foundry · smelting floor",
+		caption: "Foundry · the middle yard",
 		texture:
 			"repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 36px)",
 	},

@@ -95,10 +95,17 @@ const MAP_PHOTOS = new Set([
 	"pl_upward",
 ]);
 
+/** Foundry's and Viaduct's .png are overhead plans, so their cards show a
+ *  scene from inside the map, like every other map's card. */
+const MAP_SCENES: Readonly<Record<string, string>> = {
+	cp_foundry: "/assets/maps/cp_foundry-scene.jpg",
+	koth_viaduct: "/assets/maps/koth_viaduct-scene.jpg",
+};
+
 /** A map's photo for a share card, or undefined for the stock wall. */
 export function mapPhoto(mapId: string | null | undefined): string | undefined {
 	return mapId && MAP_PHOTOS.has(mapId)
-		? `/assets/maps/${mapId}.png`
+		? (MAP_SCENES[mapId] ?? `/assets/maps/${mapId}.png`)
 		: undefined;
 }
 

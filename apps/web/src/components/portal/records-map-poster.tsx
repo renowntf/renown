@@ -190,10 +190,13 @@ export function MapPoster({
 								<span>robot types</span>
 							</li>
 						) : null}
-						<li>
-							<b>{records}</b>
-							<span>records set</span>
-						</li>
+						{/* A map nobody has cleared yet shows no zero here. */}
+						{records > 0 ? (
+							<li>
+								<b>{records}</b>
+								<span>{records === 1 ? "record set" : "records set"}</span>
+							</li>
+						) : null}
 						{rating ? (
 							<li className="mp-facts__rating">
 								<b>{rating.stars.toFixed(1)}</b>
