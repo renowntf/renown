@@ -20,13 +20,13 @@ import { useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { objectiveLine } from "../playlist-data";
 import { SEASON_UPDATE } from "../season-0/season-update";
 import { formatNumber, Meter } from "./shared";
-import { SantaHat, SmissmasGifts } from "./smissmas-art";
+import { SantaHatFeature, type SantaHatState } from "./smissmas-hat";
+import { SmissmasHaul } from "./smissmas-haul";
 import {
 	SmissmasMedal,
 	SmissmasRewardArt,
 	SmissmasStamp,
 } from "./smissmas-medals";
-import { SantaHatFeature, type SantaHatState } from "./smissmas-hat";
 
 const KIND_LABELS: Readonly<Record<SmissmasReward["kind"], string>> = {
 	banner: "Profile banner",
@@ -77,8 +77,6 @@ export function SmissmasBoard({
 	return (
 		<section aria-labelledby="xm-board-title" className="xm-board">
 			<header className="xm-board__head">
-				<span aria-hidden="true" className="xm-board__snow" />
-				<SantaHat className="xm-board__hat" />
 				<div className="xm-board__titles">
 					<p className="xm-board__kicker">
 						{seasonDisplayLabel(snapshot.season, theme)}
@@ -86,19 +84,28 @@ export function SmissmasBoard({
 					<h2 id="xm-board-title">Smissmas at the Foundry</h2>
 					{theme?.tagline ? <p>{theme.tagline}</p> : null}
 				</div>
-				<SmissmasGifts className="xm-board__gifts" />
-				{/* The major update page, one press from the top of the event. */}
-				<Link
-					className="rn-btn rn-btn--gold rn-btn--sm xm-board__update"
-					href={SEASON_UPDATE.href}
-				>
-					Season 0 update
-				</Link>
-				{authenticated ? (
-					<p className="xm-board__count">
-						<b>{done.size}</b> of {contracts.length} done
-					</p>
-				) : null}
+				<SmissmasHaul />
+				<div className="xm-board__foot">
+					{/* The major update page, one press from the top of the event. */}
+					<Link
+						className="rn-btn rn-btn--gold rn-btn--sm xm-board__update"
+						href={SEASON_UPDATE.href}
+					>
+						Season 0 update
+					</Link>
+					{authenticated ? (
+						<p className="xm-board__count">
+							<span>
+								<b>{done.size}</b> of {contracts.length} done
+							</span>
+							<span aria-hidden="true" className="xm-board__pips">
+								{contracts.map((contract) => (
+									<i data-done={done.has(contract.id)} key={contract.id} />
+								))}
+							</span>
+						</p>
+					) : null}
+				</div>
 			</header>
 
 			{hatContract ? (

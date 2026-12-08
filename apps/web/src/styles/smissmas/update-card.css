@@ -116,25 +116,8 @@
 	rotate: 5deg;
 }
 
-/* In the board's banner: the gold plate to the same page, in view without
- * scrolling. It stands under the words, on a row of its own. */
-.xm-board__update {
-	grid-row: 2;
-	grid-column: 2;
-	justify-self: start;
-	margin-top: -4px;
-}
-
-/* On a phone it starts at the banner's left edge, clear of the tree and
- * gifts in the corner. */
-@media (max-width: 640px) {
-	.xm-board__update {
-		grid-row: auto;
-		grid-column: 1 / -1;
-		margin-top: 0;
-	}
-}
-
+/* In the board's banner the gold plate to the same page stands in the foot
+ * row (board-banner.css). On the narrowest phones it is a little smaller. */
 @media (max-width: 380px) {
 	.rn-btn.xm-board__update {
 		padding: 7px 10px 5px;
