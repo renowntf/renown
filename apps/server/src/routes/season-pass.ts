@@ -28,7 +28,8 @@ import { requireOwnSite } from "./queue";
 //   POST /api/renown/season-pass/claim   { rewardId }: claims one reward
 //
 // Claim answers: 200 claimed (or claimed before), 400 no such reward this
-// season, 403 a premium reward (the column is hidden), 409 level too low or
+// season, 403 a premium reward (closed while nobody can have Renown Plus,
+// whatever the season's premiumColumn shows), 409 level too low or
 // no Steam account. Signed out: 401.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };

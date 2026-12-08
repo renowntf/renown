@@ -13,7 +13,7 @@ export default defineConfig({
 		// slow or failed fetch must not fail the whole docs build.
 		remarkImageOptions: { external: { timeout: 15_000 }, onError: "ignore" },
 		remarkPlugins: [
-			// %season%, %season-dates% and %pass-levels% from the season config.
+			// %season% and %season-dates% from the season config.
 			remarkSeason,
 			// ```mermaid code blocks become the <Mermaid> client component.
 			remarkMdxMermaid,

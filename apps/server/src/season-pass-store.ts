@@ -10,6 +10,7 @@ import {
 	type PremiumColumnMode,
 	passForSeason,
 	passRewardsUpTo,
+	premiumColumnOf,
 	type RenownAdminConfig,
 	type SeasonConfig,
 } from "@renown/game-data";
@@ -48,7 +49,10 @@ import { seasonInForce } from "./tunables-store";
 //   every item to `renown_reward_grants` (keyed the same), with the items
 //   that have a Locker slot added to the merc's wallet.
 // - Season items carry their season and turn Vintage once it is over.
-// - Free column only: the premium column is hidden and nothing is sold.
+// - Free column only, and nothing is sold. The premium column (Renown Plus)
+//   is the season config's switch (`premiumColumnOf`): hidden unless Admin
+//   turns it on, and its rewards are refused either way while no merc can
+//   have Plus.
 // - `renown_season_pass_levels` keeps the level a game server last told the
 //   merc about, so a level up is said in chat once.
 
@@ -65,9 +69,6 @@ export const SEASON_PASS_LEVELS = "renown_season_pass_levels";
  */
 // biome-ignore assist/source/useSortedKeys: index key order matters, steamId first for readClaims and to match the index production has
 export const SEASON_PASS_CLAIM_INDEX = { steamId: 1, rewardId: 1 } as const;
-
-/** The premium column: hidden until the owner approves anything else. */
-export const SEASON_PASS_PREMIUM_COLUMN: PremiumColumnMode = "hidden";
 
 /** Most progress rows read for one merc: one per game server. */
 const PROGRESS_LIMIT = 64;
@@ -252,7 +253,7 @@ export async function readSeasonPassState(
 		items,
 		level: progress.level,
 		premium: false,
-		premiumColumn: SEASON_PASS_PREMIUM_COLUMN,
+		premiumColumn: premiumColumnOf(season),
 		seasonId: pass.seasonId,
 		steam: steamId !== null,
 		theme: pass.theme,

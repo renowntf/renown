@@ -5,13 +5,14 @@
  * are its values, and tests/season-now.test.ts fails the moment the two
  * differ. Every page names the season from here: the update card and links
  * (lib/layout.shared.tsx) and the page text, through the tokens that
- * lib/remark-season.ts fills in at build time.
+ * lib/remark-season.ts fills in at build time. The pass length is not here:
+ * Admin can change it on the live season any day and the manual is built
+ * ahead of time, so the pages say it without a number.
  */
 export const SEASON_NOW = {
 	endDate: "2027-01-15",
 	label: "Season 1 · Smissmas",
 	number: 1,
-	passLevels: 100,
 	startDate: "2026-12-01",
 } as const;
 
@@ -47,7 +48,6 @@ export function seasonNowParts(): { name: string; season: string } {
 
 /** What each page token becomes. */
 export const SEASON_TOKENS: Readonly<Record<string, string>> = {
-	"%pass-levels%": String(SEASON_NOW.passLevels),
 	"%season-dates%": `${longDate(SEASON_NOW.startDate)} to ${longDate(SEASON_NOW.endDate)}`,
 	"%season%": SEASON_NOW.label,
 };

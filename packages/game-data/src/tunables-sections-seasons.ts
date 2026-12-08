@@ -26,7 +26,8 @@ import {
 	PARTY_MAX_MEMBERS,
 	STOCK_TEAM_SIZE,
 } from "./party";
-import { BATTLE_PASS_LEVELS } from "./season-pass";
+import { DEFAULT_SEASON } from "./season-config";
+import { MAX_PASS_LEVELS } from "./season-pass";
 import { SANTA_HAT, SMISSMAS_CONTRACTS, SMISSMAS_YEAR } from "./smissmas";
 import type { TunableSection } from "./tunables-fields";
 
@@ -327,9 +328,9 @@ export const SEASONS_SECTION: TunableSection = {
 		int(
 			"passLevels",
 			"Season pass levels",
-			BATTLE_PASS_LEVELS,
+			DEFAULT_SEASON.passLevels,
 			10,
-			BATTLE_PASS_LEVELS,
+			MAX_PASS_LEVELS,
 			{
 				help: "Each pass has a reward for each of its levels, so this can only be lowered.",
 			}

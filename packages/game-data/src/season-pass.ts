@@ -1,5 +1,5 @@
 // The season battle pass: one level per season level (the season config's
-// `passLevels`, 100 for Season 1), one season a calendar month
+// `passLevels`, which Admin sets), one season a calendar month
 // (Engineering's schedule, see season-schedule.ts in the effect worktree:
 // season ids "season-N", labels such as "Season 4 · Smissmas 2026").
 //
@@ -14,8 +14,9 @@
 // - free: everything earnable, including items made from Valve's TF2 assets
 //   (hats, paints, sheens, noisemakers, poses). Earned only, never sold.
 // - premium: only art drawn for Renown (banners, nameplates, frames, profile
-//   effects, emotes). It would come with Renown Plus, which the owner has not
-//   approved, so the column is shown greyed by default (`premiumColumn`).
+//   effects, emotes). It would come with Renown Plus, which is not on sale, so
+//   the column is hidden unless the season config turns it on
+//   (`premiumColumn`).
 //
 // Nothing here changes combat and nothing is an XP or metal boost.
 //
@@ -29,9 +30,10 @@
 // - Casual play, taken as two evenings a week with two missions each, is about
 //   17 missions in a month: 40,000 XP at 1x alone, comfortably past 48,750
 //   with the 2x bank or a few contracts. Level 50 is reachable in a month;
-//   level 100 (111,250 XP) is the season's top for the most active mercs.
-// - The pass has as many levels as the season (DEFAULT_SEASON.passLevels,
-//   the one source the API serves), so Today and the pass agree.
+//   the levels after it are for the most active mercs.
+// - The pass has as many levels as the season in force says (its
+//   `passLevels`, the one source the API serves; `passLevelsOf`), so Today
+//   and the pass agree. Nothing else names a pass length.
 //
 // The pass is split by concept: this file holds the types, kinds and
 // settings; season-pass-build.ts lays a theme on the levels (themes in
@@ -44,8 +46,11 @@
 import { DEFAULT_SEASON, type SeasonConfig } from "./season-config";
 import type { SeasonalThemeSetting } from "./seasonal-themes";
 
-/** The levels of a season's pass when the season does not say: its config's. */
-export const BATTLE_PASS_LEVELS = DEFAULT_SEASON.passLevels;
+/**
+ * The most levels a pass can have: every theme's plan fills this many, and
+ * Admin's `passLevels` stops here. A cap, not the length of any pass.
+ */
+export const MAX_PASS_LEVELS = 100;
 
 /** A milestone every ten levels; the last level holds the headline reward. */
 export const BATTLE_PASS_MILESTONE_EVERY = 10;
@@ -130,26 +135,30 @@ export const PREMIUM_REWARD_KINDS: readonly BattlePassRewardKind[] = [
 ];
 
 /**
- * How the site shows the premium column.
- * - hidden: not at all.
+ * How the site shows the premium column, the season config's `premiumColumn`.
+ * - hidden: not at all, and no word of Renown Plus (the default: it is not
+ *   on sale).
  * - preview: greyed, "Comes with Renown Plus, not on sale yet".
  * - on: live; a merc with Renown Plus claims it.
  */
 export type PremiumColumnMode = "hidden" | "on" | "preview";
 
-export interface BattlePassSettings {
-	premiumColumn: PremiumColumnMode;
-}
-
-/** Preview until the owner approves Renown Plus. */
-export const DEFAULT_BATTLE_PASS_SETTINGS: BattlePassSettings = {
-	premiumColumn: "preview",
-};
-
 export function isPremiumColumnMode(
 	value: unknown
 ): value is PremiumColumnMode {
 	return value === "hidden" || value === "on" || value === "preview";
+}
+
+/**
+ * The premium column of a season: its config's switch, hidden when the
+ * config does not say. The API and the site both read it here.
+ */
+export function premiumColumnOf(season: {
+	premiumColumn?: unknown;
+}): PremiumColumnMode {
+	return isPremiumColumnMode(season.premiumColumn)
+		? season.premiumColumn
+		: "hidden";
 }
 
 export interface BattlePassReward {
@@ -215,15 +224,18 @@ export type BattlePassSeason = Pick<
 > & {
 	endDate?: string | null;
 	label?: string;
-	/** The season's levels (its config); BATTLE_PASS_LEVELS when absent. */
+	/** The season's levels (its config); DEFAULT_SEASON's when absent. */
 	passLevels?: number;
 	theme?: SeasonalThemeSetting;
 };
 
-/** How many levels the pass of `season` has: the season config's. */
+/**
+ * How many levels the pass of `season` has: the season config's, at most
+ * MAX_PASS_LEVELS. A season that does not say has DEFAULT_SEASON's.
+ */
 export function passLevelsOf(season: { passLevels?: number }): number {
 	const levels = season.passLevels;
 	return typeof levels === "number" && Number.isInteger(levels) && levels >= 10
-		? Math.min(levels, BATTLE_PASS_LEVELS)
-		: BATTLE_PASS_LEVELS;
+		? Math.min(levels, MAX_PASS_LEVELS)
+		: Math.min(DEFAULT_SEASON.passLevels, MAX_PASS_LEVELS);
 }

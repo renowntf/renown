@@ -1,5 +1,6 @@
 // The season Renown runs: its dates, pass length and theme setting.
 
+import type { PremiumColumnMode } from "./season-pass";
 import type { SeasonalThemeSetting } from "./seasonal-themes";
 
 export interface SeasonConfig {
@@ -10,6 +11,14 @@ export interface SeasonConfig {
 	mode?: "automated" | "manual";
 	number: number;
 	passLevels: number;
+	/**
+	 * The season pass's premium column (Renown Plus), the one switch for it:
+	 * absent or "hidden" while Plus is not on sale, so no page and no API
+	 * answer shows the column or the word Plus. "preview" brings back the
+	 * greyed column with its not on sale note; "on" opens it. Read it with
+	 * `premiumColumnOf` (season-pass.ts).
+	 */
+	premiumColumn?: PremiumColumnMode;
 	startDate: string;
 	/**
 	 * The holiday dress the site and the season wear: "winter" is Smissmas
