@@ -4,3 +4,7 @@
 # -text no checkout or commit converts their line ends, whatever core.autocrlf
 # says on the machine.
 game/tf/scripts/population/*.pop -text
+
+# The vendored titan.tf stage is kept byte for byte as hype has it (LF), so
+# its sha256 manifest (VENDORED.json) holds on every checkout.
+apps/web/src/lib/tf-stage/** text eol=lf

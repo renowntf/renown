@@ -21,7 +21,8 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@renown/ui/*": ["../../packages/ui/src/*"]
+      "@renown/ui/*": ["../../packages/ui/src/*"],
+      "@hype/tf-equipped": ["./src/lib/tf-stage-renown/tf-equipped.ts"]
     }
   },
   "include": [
