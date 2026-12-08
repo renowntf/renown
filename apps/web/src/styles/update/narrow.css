@@ -35,14 +35,14 @@
 	   with that medal's own edge, not its middle, so it never hangs off the
 	   screen (a hidden box would still widen the page). */
 	.s0-medals li:nth-child(3n + 1) .s0-medals__tip {
-		left: 0;
 		--s0-tip-x: 0%;
+		left: 0;
 	}
 
 	.s0-medals li:nth-child(3n) .s0-medals__tip {
+		--s0-tip-x: 0%;
 		right: 0;
 		left: auto;
-		--s0-tip-x: 0%;
 	}
 
 	.s0-memo__stamp {
