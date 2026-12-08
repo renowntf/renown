@@ -113,7 +113,7 @@ export const SMISSMAS_WEEKLY_GOALS: readonly CommunityGoalDefinition[] = [
 			{
 				armor: 0.85,
 				at: 0.6,
-				line: "A second layer of paper. Repairs run half again as fast.",
+				line: "Gray Mann paid for double wrapping. Repairs run half again as fast.",
 				name: "Double Wrapped",
 				regenMultiplier: 1.5,
 			},
@@ -164,7 +164,7 @@ export const SMISSMAS_WEEKLY_GOALS: readonly CommunityGoalDefinition[] = [
 			badges: ["festive/festive-stickybomb-launcher.webp"],
 			epithet: "Jingle All the Way",
 			flavour:
-				"A Giant Demoknight with a sleigh bell on every sword. You will hear him coming. That does not help.",
+				"A Giant Demoknight who has not stopped carolling since November. You will hear him coming. That does not help.",
 			name: "Sir Sleighs-a-Lot",
 			robotId: "giant-demoknight",
 			title: "SIR SLEIGHS-A-LOT",
@@ -261,7 +261,7 @@ export const SMISSMAS_WEEKLY_GOALS: readonly CommunityGoalDefinition[] = [
 			badges: ["festive/festive-wrench.webp"],
 			epithet: "Fresh Off the Toy Line",
 			flavour:
-				"Gray Mann's toy factory made a million of these and put a bow on every one. It is ticking, it is hung over the fireplace, and it is walking toward your Engineer.",
+				"Gray Mann's toy factory made a million of these and addressed every one to you. It is ticking, it is hung over the fireplace, and it is walking toward your Engineer.",
 			name: "The Stocking Stuffer",
 			robotId: "sentry-buster",
 			title: "THE STOCKING STUFFER",
