@@ -34,10 +34,12 @@
 	color: var(--rn-green-dark);
 }
 
-/* While the queue works, a scan bar runs along the foot of the slip. */
+/* While the queue works, a scan bar runs along the foot of the slip. Clip,
+ * not hidden: a hidden slip may shrink to one line in the phone sheet's
+ * fixed-height grid and cut the mission and the clock off. */
 .pt-stage {
 	position: relative;
-	overflow: hidden;
+	overflow: clip;
 }
 
 .pt-stage:not(.is-ready)::after {
