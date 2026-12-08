@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { Object3D } from "three";
 
-import { showBodygroups } from "./merc-bodygroups";
-import { dressFor, type TfClassCatalog } from "./merc-dress";
+import { showBodygroups, wearBodygroups } from "./merc-bodygroups";
+import type { TfClassCatalog } from "./merc-dress";
+import { dressFor } from "./merc-outfit";
 
 /** A model as pipeline.py writes it: each part names its group and choice. */
 function model(...parts: [group: string, choice: number][]) {
@@ -57,6 +58,59 @@ describe("body groups: one choice of each part", () => {
 	});
 });
 
+describe("body groups of the items worn", () => {
+	test("an item worn switches its groups; taken off, stock comes back", () => {
+		const soldier = model(["soldier", 0], ["hat", 0]);
+		showBodygroups(soldier.root);
+		const off = wearBodygroups(soldier.root, { hat: 1 });
+		expect(shown(soldier.made)).toEqual(["soldier/0"]);
+		off();
+		expect(shown(soldier.made)).toEqual(["soldier/0", "hat/0"]);
+	});
+
+	test("two items hide one group: taking one off keeps it hidden", () => {
+		const pyro = model(["pyro", 0], ["head", 0], ["hat", 0]);
+		showBodygroups(pyro.root);
+		const mask = wearBodygroups(pyro.root, { hat: 1, head: 1 });
+		const hat = wearBodygroups(pyro.root, { hat: 1 });
+		mask();
+		expect(shown(pyro.made)).toEqual(["pyro/0", "head/0"]);
+		hat();
+		expect(shown(pyro.made)).toEqual(["pyro/0", "head/0", "hat/0"]);
+	});
+
+	test("the highest choice wins while both are worn", () => {
+		const heavy = model(["hands", 0], ["hands", 1], ["hands", 2]);
+		showBodygroups(heavy.root);
+		const gloves = wearBodygroups(heavy.root, { hands: 2 });
+		const mitts = wearBodygroups(heavy.root, { hands: 1 });
+		expect(shown(heavy.made)).toEqual(["hands/2"]);
+		gloves();
+		expect(shown(heavy.made)).toEqual(["hands/1"]);
+		mitts();
+		expect(shown(heavy.made)).toEqual(["hands/0"]);
+	});
+
+	test("taking one item off twice leaves the other's groups alone", () => {
+		const soldier = model(["hat", 0], ["grenades", 0]);
+		showBodygroups(soldier.root);
+		const helm = wearBodygroups(soldier.root, { hat: 1 });
+		wearBodygroups(soldier.root, { grenades: 1 });
+		helm();
+		helm();
+		expect(shown(soldier.made)).toEqual(["hat/0"]);
+	});
+
+	test("an item that asks for no choice switches nothing", () => {
+		const scout = model(["hat", 0], ["hat", 1]);
+		showBodygroups(scout.root);
+		const off = wearBodygroups(scout.root, { hat: 0 });
+		expect(shown(scout.made)).toEqual(["hat/0"]);
+		off();
+		expect(shown(scout.made)).toEqual(["hat/0"]);
+	});
+});
+
 describe("which choices a loadout asks for", () => {
 	const catalog: TfClassCatalog = {
 		class: "example",
@@ -75,20 +129,24 @@ describe("which choices a loadout asks for", () => {
 			{ defindex: 2, position: "melee", quality: 6 },
 		]);
 		expect(dress.held).toBe("primary");
-		expect(dress.groups).toEqual({});
+		expect(dress.bodyOnly).toEqual({});
+		expect(dress.parts.map((part) => part.model)).toEqual(["gun"]);
 	});
 
 	test("the Gunslinger is the hand whatever is held", () => {
 		const dress = dressFor(catalog, [
 			{ defindex: 3, position: "melee", quality: 6 },
 		]);
-		expect(dress.groups).toEqual({ rightarm: 1 });
+		expect(dress.bodyOnly).toEqual({ rightarm: 1 });
 	});
 
-	test("a cosmetic switches its groups", () => {
+	test("a cosmetic's groups go with its model, to switch once it is on", () => {
 		const dress = dressFor(catalog, [
 			{ defindex: 4, position: "head", quality: 6 },
 		]);
-		expect(dress.groups).toEqual({ hat: 1 });
+		expect(dress.bodyOnly).toEqual({});
+		expect(dress.parts.find((part) => part.model === "hat")?.groups).toEqual({
+			hat: 1,
+		});
 	});
 });

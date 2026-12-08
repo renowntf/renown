@@ -17,7 +17,8 @@ import {
 	type UpgradeBuy,
 	type UpgradeSlot,
 } from "./loadout-upgrades";
-import { type TfClassCatalog, tfIconUrl, wornEntry } from "./merc-dress";
+import { type TfClassCatalog, tfIconUrl } from "./merc-dress";
+import { wornEntry } from "./merc-outfit";
 import { tfItemTitle } from "./use-tf-loadout";
 
 // ---------- Weapon boxes ----------

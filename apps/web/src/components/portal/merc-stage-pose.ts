@@ -9,13 +9,13 @@ import { showBodygroups } from "./merc-bodygroups";
 import {
 	applyStance,
 	type DressedMerc,
-	dressFor,
 	noteRestPose,
 	putOn,
 	stanceFor,
 	tfCatalog,
 	tfStances,
 } from "./merc-dress";
+import { dressFor } from "./merc-outfit";
 
 /** Breathing: [bone, how far it rocks, in radians]. TF2's stand poses are
  * still frames, so the chest rises and the head settles. */

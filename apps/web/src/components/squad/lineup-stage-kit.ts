@@ -10,13 +10,13 @@ import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { showBodygroups } from "../portal/merc-bodygroups";
 import {
 	applyStance,
-	dressFor,
 	noteRestPose,
 	putOn,
 	stanceFor,
 	tfCatalog,
 	tfStances,
 } from "../portal/merc-dress";
+import { dressFor } from "../portal/merc-outfit";
 import { materialsOf } from "../portal/merc-stage-kit";
 
 /** Breathing for a merc in a stand pose: [bone, how far it rocks]. TF2's

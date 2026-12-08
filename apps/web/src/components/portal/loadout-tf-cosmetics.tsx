@@ -17,8 +17,8 @@ import {
 	type TfCatalogEntry,
 	type TfClassCatalog,
 	tfIconUrl,
-	wornEntry,
 } from "./merc-dress";
+import { wornEntry } from "./merc-outfit";
 import { tfItemTitle } from "./use-tf-loadout";
 
 let effectNames: Promise<Record<string, string>> | null = null;

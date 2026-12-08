@@ -6,11 +6,13 @@
 // the item's name, slot, model, backpack icon and which of the merc's body
 // groups it switches (a hat hides the hat hair, the Gunslinger swaps the
 // Engineer's right arm, boxing gloves hide the Heavy's hands).
-// tools/tf-loadout/pipeline.py turns the models into the GLBs.
+// tools/tf-loadout/pipeline.py turns the models into the GLBs, and
+// merc-outfit.ts picks what a loadout puts on.
 
-import type { TfClassId, TfClassLoadout, TfWornItem } from "@renown/game-data";
+import type { TfClassId } from "@renown/game-data";
 
-import { showBodygroups } from "./merc-bodygroups";
+import { wearBodygroups } from "./merc-bodygroups";
+import type { MercDress } from "./merc-outfit";
 
 type Three = typeof import("three");
 type Object3D = import("three").Object3D;
@@ -62,16 +64,6 @@ export function tfIconUrl(icon: string | undefined): string | undefined {
 
 export function tfModelUrl(model: string): string {
 	return `${TF_ASSET_URL}/models/${model}.glb`;
-}
-
-/** What the stage loads for one loadout: models, and body group choices. */
-export interface MercDress {
-	/** The slot of the weapon in the merc's hands, for its stand pose. */
-	held?: string;
-	/** Body groups the items switch, by name, to the choice to show (TF2's
-	 * bodygroup value). A group not named shows its choice 0. */
-	groups: Record<string, number>;
-	parts: { model: string; paint?: number; key: string }[];
 }
 
 /** One stand pose: each bone's local [qx, qy, qz, qw, px, py, pz]. */
@@ -144,93 +136,6 @@ export function applyStance(merc: Object3D, stance: MercStance) {
 	});
 	merc.updateMatrixWorld(true);
 	return moved;
-}
-
-const WEAPON_ORDER = ["primary", "secondary", "melee"] as const;
-
-/** The worn item's catalog entry, with its style laid over. */
-export function wornEntry(
-	catalog: TfClassCatalog,
-	item: TfWornItem
-): TfCatalogEntry | undefined {
-	const entry = catalog.items[String(item.defindex)];
-	if (!entry) {
-		return;
-	}
-	const style = item.style === undefined ? undefined : entry.st?.[item.style];
-	if (!style) {
-		return entry;
-	}
-	return {
-		...entry,
-		b: { ...entry.b, ...style.b },
-		m: style.m ?? entry.m,
-	};
-}
-
-/**
- * The models to put on the merc for a class loadout. The merc holds one
- * weapon, as in TF2's loadout preview: the primary, or the first weapon that
- * is held rather than worn. Worn weapons (boots, shields, backpacks) and
- * every cosmetic go on too. Empty weapon slots fall back to stock.
- */
-export function dressFor(
-	catalog: TfClassCatalog,
-	loadout: TfClassLoadout
-): MercDress {
-	const groups: Record<string, number> = {};
-	const parts: MercDress["parts"] = [];
-	const choose = (entry: TfCatalogEntry, only?: string) => {
-		for (const [group, value] of Object.entries(entry.b ?? {})) {
-			if (value > 0 && (!only || group === only)) {
-				groups[group] = Math.max(groups[group] ?? 0, value);
-			}
-		}
-	};
-	const add = (entry: TfCatalogEntry, key: string, paint?: number) => {
-		choose(entry);
-		if (entry.m) {
-			parts.push({ key, model: entry.m, paint });
-		}
-		if (entry.x) {
-			parts.push({ key: `${key}:x`, model: entry.x, paint });
-		}
-	};
-
-	let held: string | undefined;
-	for (const slot of WEAPON_ORDER) {
-		const worn = loadout.find((item) => {
-			const entry = catalog.items[String(item.defindex)];
-			return entry ? entry.s === slot : item.position === slot;
-		});
-		const defindex = worn?.defindex ?? catalog.stock[slot];
-		if (defindex === undefined) {
-			continue;
-		}
-		const entry = worn
-			? wornEntry(catalog, worn)
-			: catalog.items[String(defindex)];
-		if (!entry) {
-			continue;
-		}
-		if (entry.w) {
-			add(entry, `${slot}:${defindex}`, worn?.paint);
-		} else if (held) {
-			// A weapon left in the pack switches nothing, bar the Gunslinger:
-			// it is the Engineer's hand whatever he holds.
-			choose(entry, "rightarm");
-		} else {
-			held = slot;
-			add(entry, `${slot}:${defindex}`, worn?.paint);
-		}
-	}
-	for (const item of loadout) {
-		const entry = wornEntry(catalog, item);
-		if (entry?.s === "cosmetic") {
-			add(entry, `${item.position}:${item.defindex}`, item.paint);
-		}
-	}
-	return { groups, held, parts };
 }
 
 // ---------- Putting it on ----------
@@ -428,9 +333,11 @@ export interface DressedMerc {
 }
 
 /**
- * Loads the dress's models and puts them on the merc, with the body group
- * choices its items ask for. Answers once every model is on (a model that
- * fails to load is left off).
+ * Loads the dress's models and puts them on the merc. Each item's body
+ * group choices are switched as its model goes on, never for a model that
+ * fails to load (it is left off, and the hair or head it would have hidden
+ * stays). Answers once every load has settled; undress takes off the models
+ * and their choices, and each group then shows what is still worn.
  */
 export async function putOn(
 	THREE: Three,
@@ -439,7 +346,7 @@ export async function putOn(
 	dress: MercDress,
 	paintless = false
 ): Promise<DressedMerc> {
-	const switched = showBodygroups(merc, dress.groups);
+	const takeOff = [wearBodygroups(merc, dress.bodyOnly)];
 	const added: Object3D[] = [];
 	const pose = mercBindPose(THREE, merc);
 	await Promise.all(
@@ -447,7 +354,11 @@ export async function putOn(
 			try {
 				const gltf = await load(tfModelUrl(part.model));
 				paintMaterials(THREE, gltf.scene, paintless ? undefined : part.paint);
-				added.push(...bonemerge(THREE, merc, pose, gltf.scene));
+				const placed = bonemerge(THREE, merc, pose, gltf.scene);
+				added.push(...placed);
+				if (placed.length > 0) {
+					takeOff.push(wearBodygroups(merc, part.groups));
+				}
 			} catch {
 				// Left off: the merc still stands.
 			}
@@ -455,10 +366,10 @@ export async function putOn(
 	);
 	return {
 		undress() {
-			for (const child of switched) {
-				child.visible = !child.visible;
+			for (const off of takeOff.splice(0)) {
+				off();
 			}
-			for (const mesh of added) {
+			for (const mesh of added.splice(0)) {
 				mesh.removeFromParent();
 				const skinned = mesh as import("three").SkinnedMesh;
 				if (!skinned.isSkinnedMesh) {
