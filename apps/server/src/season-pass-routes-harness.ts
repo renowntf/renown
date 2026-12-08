@@ -177,7 +177,7 @@ export function wallet() {
 }
 
 /** Each season pass test file calls this once: mocks, a fresh state per test. */
-export function useSeasonPassRoutes(): void {
+export function mountSeasonPassRoutes(): void {
 	beforeAll(mockModules);
 	beforeEach(async () => {
 		database.clear();

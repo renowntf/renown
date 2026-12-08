@@ -9,19 +9,53 @@
 import {
 	premiumColumnOf,
 	resolveSeason,
+	type SeasonConfig,
 	upcomingSeasons,
 } from "@renown/game-data";
-import type { ComponentProps } from "react";
+import { type ChangeEvent, type ComponentProps, useCallback } from "react";
 
 import type { AdminCommunityMaps } from "./admin-community-maps";
 
 /** The props every admin config section takes. */
 type SectionProps = ComponentProps<typeof AdminCommunityMaps>;
 
+/** What one field of the schedule changes in the season, keyed by its id. */
+function seasonChange(
+	field: string,
+	value: string,
+	season: SeasonConfig
+): Partial<SeasonConfig> {
+	switch (field) {
+		case "season-mode":
+			return { mode: value === "automated" ? "automated" : "manual" };
+		case "start-date":
+			return { startDate: value || season.startDate };
+		case "end-date":
+			return { endDate: value || null };
+		case "premium-column":
+			return { premiumColumn: premiumColumnOf({ premiumColumn: value }) };
+		default:
+			return {};
+	}
+}
+
 export function AdminSeason({ config, setConfig }: SectionProps) {
 	const automated = config.season.mode === "automated";
 	const currentSeason = resolveSeason(config.season);
 	const nextSeasons = upcomingSeasons(config.season);
+	const onFieldChange = useCallback(
+		(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+			const { id, value } = event.target;
+			setConfig((current) => ({
+				...current,
+				season: {
+					...current.season,
+					...seasonChange(id, value, current.season),
+				},
+			}));
+		},
+		[setConfig]
+	);
 
 	return (
 		<section className="rn-panel admin-section">
@@ -34,16 +68,7 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 					Schedule
 					<select
 						id="season-mode"
-						onChange={(event) =>
-							setConfig((current) => ({
-								...current,
-								season: {
-									...current.season,
-									mode:
-										event.target.value === "automated" ? "automated" : "manual",
-								},
-							}))
-						}
+						onChange={onFieldChange}
 						value={config.season.mode ?? "manual"}
 					>
 						<option value="manual">Manual</option>
@@ -54,15 +79,7 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 					{automated ? "First season starts" : "Start date"}
 					<input
 						id="start-date"
-						onChange={(event) =>
-							setConfig((current) => ({
-								...current,
-								season: {
-									...current.season,
-									startDate: event.target.value || current.season.startDate,
-								},
-							}))
-						}
+						onChange={onFieldChange}
 						type="date"
 						value={config.season.startDate}
 					/>
@@ -72,15 +89,7 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 					<input
 						disabled={automated}
 						id="end-date"
-						onChange={(event) =>
-							setConfig((current) => ({
-								...current,
-								season: {
-									...current.season,
-									endDate: event.target.value || null,
-								},
-							}))
-						}
+						onChange={onFieldChange}
 						type="date"
 						value={
 							(automated ? currentSeason.endDate : config.season.endDate) ?? ""
@@ -91,17 +100,7 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 					Pass premium column
 					<select
 						id="premium-column"
-						onChange={(event) =>
-							setConfig((current) => ({
-								...current,
-								season: {
-									...current.season,
-									premiumColumn: premiumColumnOf({
-										premiumColumn: event.target.value,
-									}),
-								},
-							}))
-						}
+						onChange={onFieldChange}
 						value={premiumColumnOf(config.season)}
 					>
 						<option value="hidden">Hidden (Renown Plus not on sale)</option>

@@ -24,11 +24,12 @@ beforeAll(async () => {
 }, 30_000);
 
 const SEASON_NUMBER = /season \d/i;
+const KIND_LINE = /<p class="lk-detail__kind">(.*?)<\/p>/;
 
 /** A launch-era item of the shared catalog, as the site reads it. */
 function launchItem(): CosmeticItem {
 	const entry = COSMETIC_CATALOG.find(
-		(item) => item.season === LAUNCH_UPDATE.seasonKey
+		(candidate) => candidate.season === LAUNCH_UPDATE.seasonKey
 	);
 	const item = parseItem(entry);
 	if (!item) {
@@ -59,7 +60,7 @@ function kindLine(item: CosmeticItem): string {
 			season={DEFAULT_SEASON}
 		/>
 	).replaceAll("<!-- -->", "");
-	return html.match(/<p class="lk-detail__kind">(.*?)<\/p>/)?.[1] ?? "";
+	return html.match(KIND_LINE)?.[1] ?? "";
 }
 
 describe("the Items detail names the season key from the season config", () => {

@@ -12,10 +12,10 @@ import {
 	clock,
 	database,
 	merc,
+	mountSeasonPassRoutes,
 	pass,
 	setSession,
 	sync,
-	useSeasonPassRoutes,
 } from "./season-pass-routes-harness";
 import { MONTHLY_FROM_AUGUST } from "./test-helpers/seasons";
 
@@ -23,7 +23,7 @@ import { MONTHLY_FROM_AUGUST } from "./test-helpers/seasons";
 // stored tunables still carry the retired seasons.passLevels (live had 50
 // beside a season of 100, so no merc passed level 50). Example data only.
 
-useSeasonPassRoutes();
+mountSeasonPassRoutes();
 
 /** Admin's saved season and the tunables document as live stored it. */
 async function saveConfig(season: SeasonConfig): Promise<void> {

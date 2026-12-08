@@ -13,6 +13,7 @@ import {
 	database,
 	JANUARY,
 	merc,
+	mountSeasonPassRoutes,
 	pass,
 	request,
 	rewardAt,
@@ -20,7 +21,6 @@ import {
 	setSession,
 	sitePass,
 	sync,
-	useSeasonPassRoutes,
 	wallet,
 } from "./season-pass-routes-harness";
 import { MONTHLY_FROM_AUGUST } from "./test-helpers/seasons";
@@ -28,7 +28,7 @@ import { MONTHLY_FROM_AUGUST } from "./test-helpers/seasons";
 // Claiming season pass rewards, Vintage quality after the season, the pass
 // news a sync carries into the game, and the index that keeps a claim single.
 
-useSeasonPassRoutes();
+mountSeasonPassRoutes();
 
 // Loaded after the harness has mocked the database and the env.
 const { ensureSeasonPassIndexes, SEASON_PASS_CLAIM_INDEX, SEASON_PASS_CLAIMS } =

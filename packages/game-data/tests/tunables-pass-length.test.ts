@@ -30,7 +30,7 @@ const STORED = {
 describe("Tunables: the pass length is the season's", () => {
 	test("a stored passLevels of 50 does not stop a pass of 100 at 50", () => {
 		const values = effectiveTunables({ tunables: STORED });
-		const levels = passForSeason({ ...DEFAULT_SEASON, passLevels: 100 }).levels;
+		const { levels } = passForSeason({ ...DEFAULT_SEASON, passLevels: 100 });
 		expect(levels).toBe(100);
 		const top = battlePassXpForLevelWith(levels, levels, values);
 		expect(battlePassProgressWith(top, levels, values)).toEqual({

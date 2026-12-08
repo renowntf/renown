@@ -14,19 +14,19 @@ import {
 	EMAIL_ONLY,
 	LAST_NOVEMBER_MINUTE,
 	merc,
+	mountSeasonPassRoutes,
 	pass,
 	request,
 	setClock,
 	setSession,
 	sitePass,
 	sync,
-	useSeasonPassRoutes,
 } from "./season-pass-routes-harness";
 
 // Who can see the season pass, and its level and season. Claiming and the
 // in-game news are in season-pass-claim-routes.test.ts.
 
-useSeasonPassRoutes();
+mountSeasonPassRoutes();
 
 /**
  * The site's parser, as apps/web/src/components/season-pass-view.ts
