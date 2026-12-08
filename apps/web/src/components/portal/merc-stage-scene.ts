@@ -13,6 +13,7 @@ import {
 	loadMercKit,
 } from "./merc-stage-kit";
 import { showBodygroups } from "./merc-bodygroups";
+import { putOn } from "./merc-dress";
 import { lightStage, shadeModel } from "./merc-stage-look";
 import {
 	BREATH_SPEED,
@@ -46,6 +47,10 @@ export interface StageOptions {
 	/** The neutral studio light and plating shine of a robot. */
 	robotLight: boolean;
 	silhouette: boolean;
+	/** TF2 item models (such as the season's B.M.O.C.) for a model that
+	 * comes with no loadout, a robot: bone-merged onto its own skeleton the
+	 * way TF2 does, so they ride its idle. An item that fails is left off. */
+	wear?: readonly string[];
 }
 
 /** Bounds of the model's pose right now. Skinned meshes cache theirs, so
@@ -72,6 +77,7 @@ export async function createStage(
 		reducedMotion,
 		robotLight,
 		silhouette,
+		wear,
 	}: StageOptions
 ): Promise<Stage> {
 	const { GLTFLoader, MeshoptDecoder, THREE } = await loadMercKit();
@@ -151,6 +157,21 @@ export async function createStage(
 		}
 	}
 
+	/** Puts the worn items on a model with no loadout, before its idle
+	 * starts, so they bind to its reference pose. */
+	async function wearItems(model: Three.Object3D) {
+		if (dressing || !wear?.length) {
+			return;
+		}
+		await putOn(
+			THREE,
+			(url) => loader.loadAsync(url),
+			model,
+			{ groups: {}, parts: wear.map((path) => ({ key: path, model: path })) },
+			silhouette
+		);
+	}
+
 	loader.load(
 		modelUrl,
 		async (gltf) => {
@@ -160,6 +181,7 @@ export async function createStage(
 			const model = gltf.scene;
 			showBodygroups(model);
 			const dressed = await dress(model);
+			await wearItems(model);
 			if (disposed) {
 				return;
 			}

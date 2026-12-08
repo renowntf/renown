@@ -90,7 +90,9 @@ export function shadeModel(
 			if (!standard.isMeshStandardMaterial) {
 				continue;
 			}
-			if (robotLight) {
+			// A robot's plating takes a little metal; an item it wears (the
+			// B.M.O.C.) is cloth, shaded like a merc's.
+			if (robotLight && !mesh.userData.rnItem) {
 				// Plating, not cloth: a little metal and a tighter shine.
 				standard.metalness = 0.25;
 				standard.roughness = 0.55;

@@ -29,6 +29,7 @@ export function MercStage({
 	modelUrl,
 	silhouette = false,
 	loadout,
+	wear,
 }: {
 	classId: string;
 	/** The block class of the stage, for a stage styled elsewhere. */
@@ -41,8 +42,12 @@ export function MercStage({
 	silhouette?: boolean;
 	/** The TF2 loadout the merc wears; stock and its idle without one. */
 	loadout?: TfClassLoadout | null;
+	/** TF2 item models a robot wears over its own, such as the season's
+	 * B.M.O.C. (merc-stage-scene.ts). */
+	wear?: readonly string[];
 }) {
 	const url = modelUrl ?? mercModelUrl(classId);
+	const wearKey = wear?.join("|") ?? "";
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<Stage | null>(null);
 	const press = usePressWord();
@@ -82,6 +87,7 @@ export function MercStage({
 			// Only robots and the Tank come in with their own model.
 			robotLight: Boolean(modelUrl),
 			silhouette,
+			wear: wearKey ? wearKey.split("|") : undefined,
 		})
 			.then((stage) => {
 				if (cancelled) {
@@ -96,7 +102,7 @@ export function MercStage({
 			stageRef.current?.dispose();
 			stageRef.current = null;
 		};
-	}, [url, silhouette, dressing]);
+	}, [url, silhouette, dressing, wearKey]);
 
 	return (
 		<span className={`${className} is-${state}`}>
@@ -113,7 +119,7 @@ export function MercStage({
 				aria-label={`${label} model. Drag to turn, ${press} to spin.`}
 				className={`${className}__canvas`}
 				data-sound="none"
-				key={`canvas-${url}-${silhouette}-${outfitKey}`}
+				key={`canvas-${url}-${silhouette}-${outfitKey}-${wearKey}`}
 				onClick={() => stageRef.current?.spin()}
 				ref={canvasRef}
 				role="img"

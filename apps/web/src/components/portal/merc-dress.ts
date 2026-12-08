@@ -389,11 +389,22 @@ function bonemerge(
 		const bones = names.map(
 			(name) => pose.bones.get(name as string) as import("three").Bone
 		);
+		// Item and model can be built in different units: the class models
+		// and items in TF2's inches under a 0.0254 root, a robot built in
+		// metres. Each bone's own space is scaled to the model's bone, so a
+		// hat keeps its size on any skeleton (1 for a class model).
+		const unitFix = (name: string, frame: import("three").Object3D) => {
+			const model = pose.inverses.get(name);
+			const ratio = model
+				? frame.matrixWorld.getMaxScaleOnAxis() * model.getMaxScaleOnAxis()
+				: 1;
+			return new THREE.Matrix4().makeScale(ratio, ratio, ratio);
+		};
 		const inverses = mesh.skeleton.bones.map((bone, index) => {
 			const name = names[index] as string;
 			const own = mesh.skeleton.boneInverses[index] as import("three").Matrix4;
 			if (bone.name === name) {
-				return own.clone();
+				return unitFix(name, bone).multiply(own);
 			}
 			let at: import("three").Object3D | null | undefined = bone.parent;
 			while (at && at.name !== name) {
@@ -403,13 +414,11 @@ function bonemerge(
 			// item's own bone of that name, if it has one, by the rest pose.
 			at ??= item.getObjectByName(name);
 			if (!at) {
-				return own.clone();
+				return unitFix(name, bone).multiply(own);
 			}
-			return at.matrixWorld
-				.clone()
-				.invert()
-				.multiply(bone.matrixWorld)
-				.multiply(own);
+			return unitFix(name, at).multiply(
+				at.matrixWorld.clone().invert().multiply(bone.matrixWorld).multiply(own)
+			);
 		});
 		mesh.bind(new THREE.Skeleton(bones, inverses), new THREE.Matrix4());
 		mesh.frustumCulled = false;
