@@ -8,6 +8,7 @@ import type {
 } from "@renown/game-data";
 import type { CSSProperties } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
+import { bossBadges, goalBossHat } from "./boss-hat";
 import { ShareFill } from "./community-card";
 
 import { fmt } from "./community-words";
@@ -60,7 +61,10 @@ export function BossBar({
 		>
 			{mini ? null : (
 				<div className="cg-bar__name">
-					{(definition.boss.badges ?? []).map((badge) => (
+					{bossBadges(
+						definition.boss.badges,
+						goalBossHat(definition, festive)
+					).map((badge) => (
 						// biome-ignore lint/performance/noImgElement: small local item art
 						// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError swaps a missing picture; it is not a user interaction
 						<img

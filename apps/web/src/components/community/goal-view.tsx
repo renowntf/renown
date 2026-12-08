@@ -2,6 +2,7 @@
 // its health bar, with the time, health, repairs and phase), then the cards.
 
 import { BossBar } from "./boss-bar";
+import { bossLore, goalBossHat } from "./boss-hat";
 import { Phases } from "./boss-phases";
 import { Stage } from "./boss-stage";
 import { Ballot } from "./community-ballot";
@@ -27,6 +28,7 @@ export function GoalView({
 	const { definition, state } = entry;
 	const hp = liveHp(entry, now);
 	const phase = definition.phases[state.phase];
+	const hat = goalBossHat(definition, festive);
 	const start = Date.parse(definition.startsAt);
 	const end = Date.parse(definition.endsAt);
 	const thisWeek = state.objectives.filter(
@@ -102,7 +104,9 @@ export function GoalView({
 							{state.modifier.line}
 						</p>
 					) : null}
-					<p className="cg-hud__flavour">{definition.boss.flavour}</p>
+					<p className="cg-hud__flavour">
+						{bossLore(definition.boss.flavour, hat)}
+					</p>
 				</div>
 			</section>
 
