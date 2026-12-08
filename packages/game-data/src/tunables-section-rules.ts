@@ -45,10 +45,6 @@ export function sectionProblem(
 			}
 			return undefined;
 		}
-		case "seasons":
-			return values.seasons.passLateFrom > values.seasons.passLevels + 1
-				? "Tunable seasons.passLateFrom cannot be past the last pass level"
-				: undefined;
 		case "robotTiers": {
 			const tiers = values.robotTiers;
 			if (tiers.gradeSplit.reduce((sum, share) => sum + share, 0) !== 100) {

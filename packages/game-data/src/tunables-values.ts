@@ -16,9 +16,44 @@ import {
 } from "./tunables-sections";
 
 /**
+ * Tunables an older build had and this one dropped, by section. A config
+ * saved before still carries them.
+ * - seasons.passLevels: the pass is as long as the season config's
+ *   passLevels (`passLevelsOf`), set on the Season card.
+ */
+const RETIRED_TUNABLES: Readonly<Record<string, readonly string[]>> = {
+	seasons: ["passLevels"],
+};
+
+/**
+ * Overrides without the retired keys: a stored config is read and saved
+ * again without them, so an old key neither counts nor refuses Admin's next
+ * save. Anything else is left as it is, for the checks to judge.
+ */
+export function withoutRetiredTunables<T>(input: T): T {
+	if (!isRecord(input)) {
+		return input;
+	}
+	let out: Record<string, unknown> = input;
+	for (const [sectionId, keys] of Object.entries(RETIRED_TUNABLES)) {
+		const section = out[sectionId];
+		if (isRecord(section) && keys.some((key) => key in section)) {
+			out = {
+				...out,
+				[sectionId]: Object.fromEntries(
+					Object.entries(section).filter(([key]) => !keys.includes(key))
+				),
+			};
+		}
+	}
+	return out as T;
+}
+
+/**
  * The first problem with an admin's overrides, in plain words, or undefined
- * when they are fine. Unknown sections and keys are refused; every value is
- * checked against its field; then the rules across fields.
+ * when they are fine. Retired keys are left out; other unknown sections and
+ * keys are refused; every value is checked against its field; then the rules
+ * across fields.
  */
 export function tunablesProblem(input: unknown): string | undefined {
 	if (input === undefined) {
@@ -27,7 +62,8 @@ export function tunablesProblem(input: unknown): string | undefined {
 	if (!isRecord(input)) {
 		return "Tunables must be an object of sections";
 	}
-	for (const [sectionId, values] of Object.entries(input)) {
+	const current = withoutRetiredTunables(input);
+	for (const [sectionId, values] of Object.entries(current)) {
 		const section = tunableSection(sectionId);
 		if (!section) {
 			return `Unknown tunable section ${sectionId}`;
@@ -46,8 +82,8 @@ export function tunablesProblem(input: unknown): string | undefined {
 			}
 		}
 	}
-	const values = mergeTunables(input as TunableOverrides);
-	for (const sectionId of Object.keys(input)) {
+	const values = mergeTunables(current as TunableOverrides);
+	for (const sectionId of Object.keys(current)) {
 		const problem = sectionProblem(sectionId as TunableSectionId, values);
 		if (problem) {
 			return problem;
