@@ -53,6 +53,7 @@ import {
 	scriptingRoot,
 	serverBinary,
 	serverExitCode,
+	serverGuardLines,
 	SetupError,
 } from "./plugin-test-server";
 import {
@@ -339,6 +340,9 @@ async function main(): Promise<number> {
 					`the server stopped on ${stopped}; starting it again for ${remaining.join(", ")}`
 				);
 			}
+			for (const line of serverGuardLines(combined)) {
+				console.log(line);
+			}
 			return reportSelfTest(
 				combined,
 				ending,
@@ -350,6 +354,9 @@ async function main(): Promise<number> {
 		const log = (await exists(consoleLog))
 			? await readFile(consoleLog, "utf8")
 			: "";
+		for (const line of serverGuardLines(log)) {
+			console.log(line);
+		}
 		if (options.live) {
 			return reportLive(log, ending);
 		}

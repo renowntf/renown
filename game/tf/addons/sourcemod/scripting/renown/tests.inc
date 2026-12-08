@@ -140,6 +140,7 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
         // later, so the server quits once it has had time to finish.
         LoadRenownTestFixtures();
         PrintToServer("%s START live %s", RENOWN_TEST_TAG, live);
+        PrintRenownTestServerGuard();
         ServerCommand("%s", live);
         if (FindCommandLineParam("-renown_test_quit"))
         {
@@ -159,6 +160,14 @@ public Action Timer_RenownTestQuit(Handle timer, any value)
 {
     ServerCommand("quit");
     return Plugin_Stop;
+}
+
+// A test server stays on the LAN with no voice and no uploads
+// (tools/plugin-test-server.ts sets them); the runner shows this line.
+void PrintRenownTestServerGuard()
+{
+    PrintToServer("%s server guard: sv_lan %d, sv_voiceenable %d, sv_allowupload %d", RENOWN_TEST_TAG,
+        FindConVar("sv_lan").IntValue, FindConVar("sv_voiceenable").IntValue, FindConVar("sv_allowupload").IntValue);
 }
 
 // Reads the fixtures tools/plugin-test.ts wrote, for the parity suites.
@@ -181,6 +190,7 @@ void RunRenownTests()
     g_RenownTestFailed = 0;
     g_RenownTestFailedNames[0] = '\0';
     PrintToServer("%s START", RENOWN_TEST_TAG);
+    PrintRenownTestServerGuard();
     LoadRenownTestFixtures();
 
     CheckRenownTestHarness();
