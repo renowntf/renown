@@ -18,6 +18,8 @@ import type {
 import Image from "next/image";
 import { type ComponentProps, useCallback, useRef, useState } from "react";
 
+import { CommunityGoalCard } from "../community/community-goal-card";
+import { useCommunityGoals } from "../community/use-community-goals";
 import type { EnlistmentState } from "../enlistment";
 import { type ActivityStatus, mapHeroImage } from "../playlist-data";
 import { MissionPicker } from "../portal/mission-picker";
@@ -97,6 +99,9 @@ export function LobbyView({
 	// On a narrow screen "Today" opens over the lobby instead of beside it.
 	const [ordersOpen, setOrdersOpen] = useState(false);
 	const taunts = useTauntShop();
+	// The live community goal, asked once for the Today list and the strip.
+	const { goals, load } = useCommunityGoals();
+	const goalFeed = { goals, load };
 	// The mission picker: the mission board in a dialog over the lobby.
 	const [pickerOpen, setPickerOpen] = useState(initialPicker);
 	// The live board of the match you are in, from "You are deployed".
@@ -184,8 +189,12 @@ export function LobbyView({
 			<div aria-hidden="true" className="lb__dust" />
 
 			{/* On a phone the update stands on the lobby, above the squad; the
-			 * Today list then leaves it out (styles/lobby-today.css). */}
-			<TodaySeason strip />
+			 * Today list then leaves it out (styles/lobby-today.css). Under it,
+			 * while one runs, the community goal. */}
+			<div className="lb__strips">
+				<TodaySeason strip />
+				<CommunityGoalCard feed={goalFeed} place="strip" />
+			</div>
 
 			<LobbySquad party={partyOn ? party : null} you={you} />
 
@@ -207,6 +216,7 @@ export function LobbyView({
 				<LobbyOrders
 					authenticated={authenticated}
 					closed={closed}
+					goals={goalFeed}
 					live={live}
 					onClose={closeOrders}
 					onOpenLive={openLive}

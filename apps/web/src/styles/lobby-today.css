@@ -209,6 +209,28 @@
 	}
 }
 
+/* On a phone the lobby's first row holds the update strip and, while a
+ * community goal runs, the goal's strip under it (community/community-goal-
+ * card.tsx). The buttons in the top left corner step down by both. */
+.lb__strips {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	.lb__strips {
+		z-index: 4;
+		display: grid;
+		grid-row: 1;
+		grid-template-columns: minmax(0, 1fr);
+		min-width: 0;
+	}
+
+	.lb:has(.gc--strip) {
+		--gc-strip-h: 44px;
+		--lb-update-off: calc(var(--lb-update-h) + 8px + var(--gc-strip-h) + 6px);
+	}
+}
+
 /* The notices are made for a wide page: here each is a narrow card. */
 .lb-orders__list :is(.dd-notice, .bd-notice, .xp-banner) {
 	flex-wrap: wrap;

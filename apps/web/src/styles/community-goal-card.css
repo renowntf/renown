@@ -1,0 +1,235 @@
+/* The live community goal, small (components/community/community-goal-card
+ * .tsx): a paper card with an ink head, as the contract cards are, first in
+ * the lobby's Today list and on the Contracts tab; on a phone also one dark
+ * row on the lobby under the update strip. The boss bar is the community
+ * page's own (community/bar.css), in its mini size. */
+
+/* ---------- The card: Today and Contracts ---------- */
+
+.gc--today,
+.gc--board {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.gc__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 9px 14px 6px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+}
+
+.gc__head .gc__time {
+	color: var(--rn-gold);
+	white-space: nowrap;
+}
+
+.gc__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+	padding: 12px 14px;
+}
+
+.gc__who {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+
+.gc__name {
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.gc__who small {
+	font-size: 13px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}
+
+/* The mini bar, a little heavier on paper than on the community page. */
+.gc .cg-bar--mini .cg-bar__track {
+	height: 16px;
+}
+
+.gc__facts {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+}
+
+.gc__facts > div {
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr);
+	gap: 8px;
+	align-items: baseline;
+}
+
+.gc__facts dt {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.gc__facts dd {
+	min-width: 0;
+	margin: 0;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+
+.gc__facts dd small {
+	display: inline-block;
+	font-size: 12.5px;
+	font-weight: 400;
+	color: var(--rn-ink-soft);
+}
+
+.gc__go {
+	justify-self: start;
+}
+
+/* On the Contracts tab: its own section, headed like the others. */
+.gc-board {
+	display: grid;
+	gap: 16px;
+}
+
+.gc-board > .rn-rule {
+	margin-bottom: 0;
+}
+
+/* The wide Contracts page: the boss on the left, the facts in the middle,
+ * the way in on the right. */
+@media (min-width: 900px) {
+	.gc--board .gc__body {
+		grid-template-columns: minmax(200px, 0.7fr) minmax(0, 2fr) auto;
+		grid-template-areas:
+			"who bar go"
+			"who facts go";
+		gap: 10px 24px;
+		align-items: center;
+		padding: 14px 18px;
+	}
+
+	.gc--board .gc__who {
+		grid-area: who;
+	}
+
+	.gc--board .cg-bar {
+		grid-area: bar;
+	}
+
+	.gc--board .gc__facts {
+		grid-area: facts;
+		grid-template-columns: repeat(2, minmax(0, auto));
+		gap: 6px 24px;
+		justify-content: start;
+	}
+
+	.gc--board .gc__go {
+		grid-area: go;
+		align-self: center;
+	}
+
+	.gc--board .gc__name {
+		font-size: 30px;
+	}
+}
+
+/* ---------- The strip: on the lobby, only on a phone ---------- */
+
+/* Its place and height on the lobby: lobby-today.css (.lb__strips). */
+.gc--strip {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	.gc--strip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: auto auto;
+		gap: 4px 10px;
+		align-items: center;
+		height: var(--gc-strip-h);
+		padding: 5px 12px;
+		margin: 6px 12px 0;
+		overflow: clip;
+		color: var(--rn-cream);
+		text-decoration: none;
+		background: rgba(27, 23, 21, 0.88);
+		border-radius: var(--rn-r-surface);
+		box-shadow: var(--rn-drop);
+	}
+
+	.gc--strip:focus-visible {
+		outline: 2px solid var(--rn-gold);
+		outline-offset: 2px;
+	}
+
+	.gc--strip .gc__words {
+		display: flex;
+		gap: 8px;
+		align-items: baseline;
+		min-width: 0;
+		white-space: nowrap;
+	}
+
+	.gc--strip .gc__kicker {
+		flex: none;
+		font-family: var(--rn-label);
+		font-size: 12px;
+		color: var(--rn-gold);
+		text-transform: uppercase;
+	}
+
+	.gc--strip .gc__name {
+		min-width: 0;
+		overflow: hidden;
+		font-size: 17px;
+		text-overflow: ellipsis;
+	}
+
+	.gc--strip .cg-bar {
+		grid-row: 2;
+		grid-column: 1;
+	}
+
+	.gc--strip .cg-bar--mini .cg-bar__track {
+		height: 8px;
+		border-width: 1px;
+	}
+
+	.gc--strip .gc__time {
+		grid-row: 1 / -1;
+		grid-column: 2;
+		font-family: var(--rn-label);
+		font-size: 14px;
+		color: var(--rn-gold);
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+}

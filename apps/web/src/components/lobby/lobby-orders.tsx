@@ -1,7 +1,8 @@
 "use client";
 
-// The left side of the home lobby: what is waiting for you today. The
-// Renown Major Update first (today-season.tsx), then the match you are in, your
+// The left side of the home lobby: what is waiting for you today. The live
+// community goal first while one runs (community/community-goal-card.tsx),
+// then the Renown Major Update (today-season.tsx), the match you are in, your
 // daily punch-in, the bonus event, your service record (lobby-record.tsx),
 // your contracts, your season pass and the news. It scrolls inside itself,
 // never the page.
@@ -9,6 +10,8 @@
 import type { LiveMatch, PortalSnapshot } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
 
+import { CommunityGoalCard } from "../community/community-goal-card";
+import type { GoalFeed } from "../community/goal-card-pick";
 import { AnnouncementBanner } from "../notifications/announcement-banner";
 import { formatMultiplier } from "../playlist-data";
 import { BirthdayNotice } from "../portal/birthday-view";
@@ -22,6 +25,7 @@ import { TodaySeason } from "./today-season";
 export function LobbyOrders({
 	authenticated,
 	closed,
+	goals,
 	live,
 	onClose,
 	onOpenLive,
@@ -34,6 +38,8 @@ export function LobbyOrders({
 	authenticated: boolean;
 	/** True before the servers open: a guest enlists, nobody plays. */
 	closed: boolean;
+	/** The community goals as the lobby asked for them (use-community-goals.ts). */
+	goals: GoalFeed;
 	/** The match the signed-in player is in right now, if any. */
 	live: LiveMatch | null;
 	/** Closes the panel where it opens over the lobby (a narrow screen). */
@@ -66,6 +72,7 @@ export function LobbyOrders({
 				</button>
 			</header>
 			<div className="lb-orders__list">
+				<CommunityGoalCard feed={goals} place="today" />
 				<TodaySeason />
 				{live ? (
 					<button className="lb-live" onClick={onOpenLive} type="button">
