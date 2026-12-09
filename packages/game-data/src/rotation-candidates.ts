@@ -43,14 +43,25 @@ export function rotationCandidateMapId(candidate: RotationCandidate): string {
 	return candidateFacts(candidate).mapId;
 }
 
+/** The most Expedition picks a day Admin can set. */
+export const MAX_DAILY_EXPEDITIONS = 2;
+/** The most Mission picks a week Admin can set. */
+export const MAX_WEEKLY_MISSIONS = 5;
+
 /** Expedition picks a day: 1 or 2, as Admin set. */
 export function dailyExpeditionCount(operation: OperationConfig): number {
-	return Math.min(2, Math.max(1, Math.trunc(operation.dailyExpeditionCount)));
+	return Math.min(
+		MAX_DAILY_EXPEDITIONS,
+		Math.max(1, Math.trunc(operation.dailyExpeditionCount))
+	);
 }
 
 /** Mission picks a week: 1 to 5, as Admin set. */
 export function weeklyMissionCount(operation: OperationConfig): number {
-	return Math.min(5, Math.max(1, Math.trunc(operation.weeklyMissionCount)));
+	return Math.min(
+		MAX_WEEKLY_MISSIONS,
+		Math.max(1, Math.trunc(operation.weeklyMissionCount))
+	);
 }
 
 /**

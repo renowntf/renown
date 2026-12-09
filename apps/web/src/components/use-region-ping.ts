@@ -14,6 +14,7 @@
 import {
 	probeUrlFor,
 	type RegionPingMap,
+	reportedPing,
 	SERVER_REGIONS,
 	type ServerRegion,
 } from "@renown/game-data";
@@ -89,10 +90,9 @@ async function measure(url: string) {
 	setReading(url, {
 		failed: best === null,
 		measuring: false,
-		ms:
-			best === null
-				? (readings[url]?.ms ?? null)
-				: Math.max(1, Math.round(best)),
+		// Whole ms within what the API takes: a slow answer (up to TIMEOUT_MS)
+		// reads as the top of the range, not as a ping the queue refuses.
+		ms: best === null ? (readings[url]?.ms ?? null) : reportedPing(best),
 	});
 }
 
@@ -241,7 +241,7 @@ export function regionPingsNow(): RegionPingMap {
 	return Object.fromEntries(
 		SERVER_REGIONS.map((region) => [
 			region.id,
-			readingFor(readings, regionProbe(region)).ms,
+			reportedPing(readingFor(readings, regionProbe(region)).ms),
 		])
 	);
 }

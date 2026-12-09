@@ -67,26 +67,29 @@ beforeEach(resetPartyTest);
 afterAll(restorePartyTest);
 
 describe("Pings", () => {
-	test("a report names known regions with whole ms, once per 10 seconds", async () => {
+	test("a report names known regions in ms, once per 10 seconds", async () => {
 		signIn(leader);
 		await post("/create");
-		for (const pings of [
-			{ mars: 20 },
-			{ "eu-central": 0 },
-			{ "eu-central": 2001 },
-			{ "eu-central": 12.5 },
-			{ "eu-central": "20" },
-		]) {
+		for (const pings of [{ mars: 20 }, { "eu-central": "20" }]) {
 			expect((await post("/ping", { pings })).response.status).toBe(400);
 		}
 		expect((await post("/ping", {})).response.status).toBe(400);
+		// A number out of range is no answer and a fraction is rounded, so one
+		// odd reading does not refuse the whole report (regions.ts receivedPing).
 		const sent = await post("/ping", {
-			pings: { "eu-central": 32, "us-east": null },
+			pings: {
+				"ap-southeast": 2001,
+				"eu-central": 32,
+				"us-east": null,
+				"us-west": 12.5,
+			},
 		});
 		expect(sent.response.status).toBe(200);
 		expect(sent.data.party?.members[0]?.pings).toEqual({
+			"ap-southeast": null,
 			"eu-central": 32,
 			"us-east": null,
+			"us-west": 13,
 		});
 		expect(
 			(await post("/ping", { pings: { "eu-central": 30 } })).response.status
