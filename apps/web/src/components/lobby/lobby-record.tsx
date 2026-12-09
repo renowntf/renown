@@ -1,0 +1,132 @@
+"use client";
+
+// Your service record in the lobby's Today list (lobby-orders.tsx): season
+// level with its badge and rank name, the XP bar to the next level, career
+// level and prestige, stars this season, missions cleared and best wave,
+// with the way to Top Mercs. The same parts as the board's record
+// (portal/service-record.tsx), cut to the list's width (styles/
+// lobby-record.css). A guest sees the steps to start one, a merc with no
+// games the way to a first mission, and nothing shows numbers before the
+// record has loaded.
+
+import type { LevelsAnswer, PortalSnapshot } from "@renown/game-data";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { TAB_ROUTES } from "../portal/portal-routes";
+import { PrestigeStrip } from "../portal/prestige-strip";
+import { RecordGuest, RecordRank, RecordTally } from "../portal/service-record";
+import { hasServiceRecord } from "../portal/service-record-xp";
+import { useLevels } from "../use-levels";
+
+import "../../styles/lobby-record.css";
+
+const TITLE_ID = "lb-record-title";
+
+/** The panel while the record is on its way: its shape, no numbers. */
+function RecordWait() {
+	return (
+		<div aria-busy="true" className="lb-record__wait" role="status">
+			<span className="sr-only">Loading your service record</span>
+			<span aria-hidden="true" className="lb-record__ghost">
+				<i className="lb-record__ghost-badge" />
+				<span>
+					<i />
+					<i />
+					<i />
+				</span>
+			</span>
+			<span aria-hidden="true" className="lb-record__ghost-row">
+				<i />
+				<i />
+				<i />
+			</span>
+		</div>
+	);
+}
+
+/** A signed-in merc who has not played yet: the way to a first mission. */
+function RecordFirst({ onPlay }: { onPlay: () => void }) {
+	return (
+		<div className="lb-record__first">
+			<p>
+				<b>No missions yet</b>
+				<span>
+					Clear your first mission to start your season level, XP and stars.
+				</span>
+			</p>
+			<button
+				className="rn-btn rn-btn--gold rn-btn--sm"
+				onClick={onPlay}
+				type="button"
+			>
+				Pick a mission
+			</button>
+		</div>
+	);
+}
+
+export interface LobbyRecordProps {
+	authenticated: boolean;
+	/** True before the servers open: a guest enlists, nobody plays. */
+	closed: boolean;
+	/** Opens the mission picker. */
+	onPlay: () => void;
+	/** False until the record on screen is this visitor's own. */
+	ready: boolean;
+	snapshot: PortalSnapshot;
+}
+
+/** The panel for one record; prestige and stars show once `levels` is in. */
+export function LobbyRecordPanel({
+	authenticated,
+	closed,
+	levels,
+	onPlay,
+	ready,
+	snapshot,
+}: LobbyRecordProps & {
+	/** Prestige and season stars (GET /api/renown/levels); null until in. */
+	levels: LevelsAnswer | null;
+}) {
+	const progress = snapshot.progression;
+	let body: ReactNode;
+	if (!ready) {
+		body = <RecordWait />;
+	} else if (!authenticated) {
+		body = <RecordGuest closed={closed} snapshot={snapshot} />;
+	} else if (hasServiceRecord(progress)) {
+		body = (
+			<div className="lb-record__card">
+				<RecordRank progress={progress} />
+				<RecordTally progress={progress} />
+				{levels ? (
+					<PrestigeStrip answer={levels} running={snapshot.season} />
+				) : null}
+			</div>
+		);
+	} else {
+		body = <RecordFirst onPlay={onPlay} />;
+	}
+	return (
+		<section
+			aria-labelledby={TITLE_ID}
+			className="lb-block lb-record"
+			data-testid="lobby-record"
+		>
+			<h3 id={TITLE_ID}>
+				Service record
+				<Link className="rn-textlink" href={TAB_ROUTES.stats}>
+					Top mercs
+				</Link>
+			</h3>
+			{body}
+		</section>
+	);
+}
+
+/** The signed-in merc's record, with prestige and stars as MyPrestige reads them. */
+export function LobbyRecord(props: LobbyRecordProps) {
+	const levels = useLevels(props.authenticated);
+	return <LobbyRecordPanel {...props} levels={levels} />;
+}

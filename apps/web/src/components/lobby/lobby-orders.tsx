@@ -2,8 +2,9 @@
 
 // The left side of the home lobby: what is waiting for you today. The
 // Renown Major Update first (today-season.tsx), then the match you are in, your
-// daily punch-in, the bonus event, your contracts, your season pass and the
-// news. It scrolls inside itself, never the page.
+// daily punch-in, the bonus event, your service record (lobby-record.tsx),
+// your contracts, your season pass and the news. It scrolls inside itself,
+// never the page.
 
 import type { LiveMatch, PortalSnapshot } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
@@ -15,18 +16,23 @@ import { BoardContracts } from "../portal/board-contracts";
 import { DailyDutyNotice } from "../portal/daily-duty";
 import { formatNumber, Meter, passRewardName } from "../portal/shared";
 import { XpromoBanner } from "../xpromo";
+import { LobbyRecord } from "./lobby-record";
 import { TodaySeason } from "./today-season";
 
 export function LobbyOrders({
 	authenticated,
+	closed,
 	live,
 	onClose,
 	onOpenLive,
 	onOpenPass,
 	onOpenTab,
+	recordReady,
 	snapshot,
 }: {
 	authenticated: boolean;
+	/** True before the servers open: a guest enlists, nobody plays. */
+	closed: boolean;
 	/** The match the signed-in player is in right now, if any. */
 	live: LiveMatch | null;
 	/** Closes the panel where it opens over the lobby (a narrow screen). */
@@ -35,6 +41,8 @@ export function LobbyOrders({
 	onOpenLive: () => void;
 	onOpenPass: () => void;
 	onOpenTab: (tab: "contracts" | "inventory") => void;
+	/** False until the record on screen is this visitor's own. */
+	recordReady: boolean;
 	snapshot: PortalSnapshot;
 }) {
 	const progress = snapshot.progression;
@@ -90,6 +98,13 @@ export function LobbyOrders({
 						</p>
 					</section>
 				) : null}
+				<LobbyRecord
+					authenticated={authenticated}
+					closed={closed}
+					onPlay={onOpenBoard}
+					ready={recordReady}
+					snapshot={snapshot}
+				/>
 				<section className="lb-block">
 					<h3>
 						Contracts

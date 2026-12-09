@@ -174,6 +174,31 @@ export const PING_REPORT_EVERY_MS = 30_000;
 /** The API takes one ping report per player this often at most. */
 export const PING_REPORT_GAP_MS = 10_000;
 
+/**
+ * A measured ping as the site sends it: whole ms, raised to
+ * PING_REPORT_MIN_MS and lowered to PING_REPORT_MAX_MS (a region slower
+ * than that is far over any ping limit, PING_LIMIT_MAX 350, either way).
+ * Null for no measurement or a number that is not finite.
+ */
+export function reportedPing(ms: number | null | undefined): number | null {
+	if (typeof ms !== "number" || !Number.isFinite(ms)) {
+		return null;
+	}
+	return Math.min(
+		PING_REPORT_MAX_MS,
+		Math.max(PING_REPORT_MIN_MS, Math.round(ms))
+	);
+}
+
+/**
+ * A ping the API was sent, as it keeps it: rounded to whole ms, and null
+ * (unknown, as for a region that did not answer) when it is out of range,
+ * so one odd reading never refuses the whole request.
+ */
+export function receivedPing(value: number | null): number | null {
+	return value === null ? null : cleanPing(Math.round(value));
+}
+
 /** A reported ping, or null when it is not a whole ms in range. */
 export function cleanPing(value: unknown): number | null {
 	return typeof value === "number" &&

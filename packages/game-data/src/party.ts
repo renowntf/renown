@@ -20,8 +20,8 @@ export const BIG_SQUAD_MODIFIER = "big_squad";
 export const PARTY_MAX_MEMBERS = BIG_SQUAD_TEAM_SIZE;
 /** Invites a party can have out at one time. */
 export const PARTY_MAX_INVITES = 12;
-/** Missions one queue request can name. */
-export const QUEUE_MAX_ENTRIES = 32;
+// The most missions one queue request can name is QUEUE_MAX_ENTRIES of
+// party-queue-rules.ts, built from the playlists.
 
 /** The playlists a mission can be queued on: every playlist. */
 export type PartyPlaylistId = PlaylistId;

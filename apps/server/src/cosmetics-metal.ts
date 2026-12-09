@@ -10,7 +10,7 @@ import {
 	SEASON_CONTRACTS,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
-import { contractPeriod } from "./contract-payout-store";
+import { contractMetalCredits } from "./contract-payout-period";
 import { isRecord, whole } from "./lib/stored-values";
 import {
 	COSMETIC_WALLETS,
@@ -118,18 +118,9 @@ export async function creditSyncMetal(
 			});
 		}
 	}
-	for (const contract of sync.contracts) {
-		const rate = contract.completed ? rates.get(contract.id) : undefined;
-		if (!rate) {
-			continue;
-		}
-		const period = contractPeriod(rate.cadence, now, seasonNumber);
-		credits.push({
-			key: `contract:${contract.id}:${period}`,
-			reason: `Contract: ${rate.title}`,
-			scrap: rate.scrap,
-		});
-	}
+	credits.push(
+		...contractMetalCredits(sync.contracts, rates, seasonNumber, now)
+	);
 	const tens = Math.floor(whole(sync.xp.seasonPassLevel) / 10);
 	for (let ten = 1; ten <= tens; ten++) {
 		credits.push({

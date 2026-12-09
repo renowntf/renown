@@ -10,14 +10,21 @@
 // and does not play a sequence the server picks, so a deploy played on the
 // player (as Be With Robots does) is not seen by the carrier. Instead the
 // player is hidden (with their weapons and cosmetics) and a prop_dynamic of
-// their robot model, skin and size plays the sequence where they stand. The
-// camera goes to third person so the carrier watches it too.
+// their robot model, skin and size plays the sequence where they stand.
+//
+// The bomb carrier stays in first person: their own stand-in is not sent to
+// them (nor to a spectator watching through their eyes), so they do not look
+// out from inside it, while everyone else sees the deploy. An eating robot is
+// in TF2's own taunt view, so the eater sees their stand-in.
 
 #define RENOWN_EF_NODRAW 32
 #define RENOWN_INVASION_PUPPET_NAME "renown_invasion_puppet"
+// TF2's OBS_MODE_IN_EYE: a spectator looking through a player's eyes.
+#define RENOWN_OBS_MODE_IN_EYE 4
 
 int g_RenownPuppet[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
-int g_RenownPuppetTauntCam[MAXPLAYERS + 1];
+// The stand-in is not sent to the player it stands in for.
+bool g_RenownPuppetHiddenFromOwner[MAXPLAYERS + 1];
 
 bool HasRenownInvasionPuppet(int client)
 {
@@ -25,7 +32,8 @@ bool HasRenownInvasionPuppet(int client)
 }
 
 // Shows the stand-in playing sequence. False if it could not be made.
-bool ShowRenownInvasionPuppet(int client, const char[] sequence)
+// ownerSees false: the player stays in first person and is not sent it.
+bool ShowRenownInvasionPuppet(int client, const char[] sequence, bool ownerSees = true)
 {
     HideRenownInvasionPuppet(client);
     int puppet = CreateEntityByName("prop_dynamic_override");
@@ -59,12 +67,42 @@ bool ShowRenownInvasionPuppet(int client, const char[] sequence)
     SetVariantString(sequence);
     AcceptEntityInput(puppet, "SetAnimation");
     g_RenownPuppet[client] = EntIndexToEntRef(puppet);
+    g_RenownPuppetHiddenFromOwner[client] = !ownerSees;
+    SDKHook(puppet, SDKHook_SetTransmit, OnRenownInvasionPuppetTransmit);
     SetRenownInvasionPlayerDrawn(client, false);
-    g_RenownPuppetTauntCam[client] = GetEntProp(client, Prop_Send, "m_nForceTauntCam");
-    SetVariantInt(1);
-    AcceptEntityInput(client, "SetForcedTauntCam");
-    RenownTrace("invasion_puppet", "client=%d sequence=%s model=%s puppet=%d", client, sequence, model, puppet);
+    RenownTrace("invasion_puppet", "client=%d sequence=%s model=%s puppet=%d owner_sees=%d", client, sequence, model, puppet, ownerSees);
     return true;
+}
+
+public Action OnRenownInvasionPuppetTransmit(int entity, int client)
+{
+    int flags = GetEdictFlags(entity);
+    if ((flags & FL_EDICT_ALWAYS) != 0)
+    {
+        SetEdictFlags(entity, flags & ~FL_EDICT_ALWAYS);
+    }
+    return IsRenownInvasionPuppetViewer(entity, client) ? Plugin_Continue : Plugin_Handled;
+}
+
+// False for the player a hidden-from-owner stand-in plays for, and for a
+// spectator looking through that player's eyes.
+bool IsRenownInvasionPuppetViewer(int puppet, int viewer)
+{
+    if (viewer < 1 || viewer > MaxClients || !IsClientInGame(viewer))
+    {
+        return true;
+    }
+    int eyes = viewer;
+    if (!IsPlayerAlive(viewer) && HasEntProp(viewer, Prop_Send, "m_iObserverMode")
+        && GetEntProp(viewer, Prop_Send, "m_iObserverMode") == RENOWN_OBS_MODE_IN_EYE)
+    {
+        int target = GetEntPropEnt(viewer, Prop_Send, "m_hObserverTarget");
+        if (target >= 1 && target <= MaxClients)
+        {
+            eyes = target;
+        }
+    }
+    return !g_RenownPuppetHiddenFromOwner[eyes] || EntRefToEntIndex(g_RenownPuppet[eyes]) != puppet;
 }
 
 // The model the player is drawn with: the robot model Be With Robots set
@@ -87,11 +125,10 @@ void HideRenownInvasionPuppet(int client)
         return;
     }
     RemoveRenownEntityReference(g_RenownPuppet[client]);
+    g_RenownPuppetHiddenFromOwner[client] = false;
     if (IsClientInGame(client))
     {
         SetRenownInvasionPlayerDrawn(client, true);
-        SetVariantInt(g_RenownPuppetTauntCam[client]);
-        AcceptEntityInput(client, "SetForcedTauntCam");
     }
 }
 
@@ -137,4 +174,5 @@ void HideRenownInvasionPuppetsAll()
 void ForgetRenownInvasionPuppet(int client)
 {
     g_RenownPuppet[client] = INVALID_ENT_REFERENCE;
+    g_RenownPuppetHiddenFromOwner[client] = false;
 }

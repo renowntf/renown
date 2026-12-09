@@ -210,9 +210,40 @@
 }
 
 /* A long name with no spaces (Ctrl+Alt+Destruction) breaks, it is not cut. */
-.ct-list__rows .rn-row__name,
 .ct-sheet h2 {
 	overflow-wrap: anywhere;
+}
+
+/* In the mission list no word breaks and no text is cut. The name breaks only
+   where Breakable lets it (after a plus, a dash or a slash), the map and wave
+   line wraps between whole words (the shared row's small line is one line
+   with an ellipsis, which cut "Coal Town · 6 waves" at 390 px), and the wave
+   count stays together. The name column is never narrower than its longest
+   part ("anywhere" let it shrink to one letter, so Ctrl+Alt+Destruction broke
+   as "CTRL+ALT+DESTRUC" / "TION"), so when a word and the difficulty cannot
+   share the row (Underworld beside Intermediate at 320 px), the difficulty
+   drops to a line of its own. */
+.ct-list__rows .rn-row {
+	flex-wrap: wrap;
+	row-gap: 6px;
+}
+
+.ct-list__rows .rn-row__name {
+	min-width: min-content;
+	overflow-wrap: normal;
+}
+
+.ct-list__rows .rn-row__name .ct-list__meta {
+	text-overflow: clip;
+	white-space: normal;
+}
+
+.ct-list__waves {
+	white-space: nowrap;
+}
+
+.ct-list__rows .rn-row__value {
+	margin-left: auto;
 }
 
 .ct-list__rows .rn-row__value small {

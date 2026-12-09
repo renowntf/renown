@@ -101,13 +101,19 @@ export default function RenownPortal({
 		refetchSession,
 		user: sessionUser,
 	});
-	const { dataAt, online, saved, snapshot } = data;
+	const { dataAt, online, recordFor, saved, snapshot } = data;
 	// Without a network the session cannot be checked, so the player who was
 	// signed in last keeps their record on screen.
 	const signedInPlayer: SavedPlayer | null =
 		sessionUser ?? (online ? null : (saved?.player ?? null));
 	const isAuthenticated = signedInPlayer !== null;
 	const sessionUserId = sessionUser?.id ?? null;
+	// The record on screen is this visitor's own: not the built-in defaults,
+	// and not a visitor's answer that came back before the session did.
+	const recordReady =
+		!authPending &&
+		recordFor !== undefined &&
+		recordFor === (signedInPlayer?.id ?? null);
 	const hydrated = useHydrated();
 	const now = useClock();
 	const nav = usePortalNav({
@@ -375,6 +381,7 @@ export default function RenownPortal({
 							onSelectPlaylist={nav.setPlaylistId}
 							party={party}
 							playlists={playlists}
+							recordReady={recordReady}
 							selectedId={nav.playlistId}
 							snapshot={snapshot}
 							you={you}

@@ -38,6 +38,7 @@ import type {
 	PlaylistEntry,
 	PlaylistWindow,
 } from "./playlist-types";
+import { BLITZ_SLOT_MAPS, ELITE_WEEKLY_MISSIONS } from "./playlist-sizes";
 import { playlistWindowBounds } from "./playlist-window-bounds";
 import {
 	createDailyRotationFromCandidate,
@@ -139,14 +140,15 @@ function blitzPicks({
 	const slot = Math.floor(
 		startsAt.getTime() / (Math.max(1, playlist.slotHours) * HOUR_MS)
 	);
-	const entries = pickDistinctCandidates(usable, slot * 7, 2).map((candidate) =>
-		playlistEntry(
-			"blitz",
-			candidate,
-			"rift",
-			null,
-			Math.max(1, candidateFacts(candidate).waves - 2)
-		)
+	const entries = pickDistinctCandidates(usable, slot * 7, BLITZ_SLOT_MAPS).map(
+		(candidate) =>
+			playlistEntry(
+				"blitz",
+				candidate,
+				"rift",
+				null,
+				Math.max(1, candidateFacts(candidate).waves - 2)
+			)
 	);
 	return {
 		entries,
@@ -213,9 +215,11 @@ function elitePicks({ candidates, startsAt }: WindowContext): WindowPicks {
 	);
 	const usable = hard.length > 0 ? hard : candidates;
 	const week = weeklyIndex(startsAt);
-	const entries = pickDistinctCandidates(usable, week * 3, 3).map((candidate) =>
-		playlistEntry("elite", candidate, "rift", null, 1)
-	);
+	const entries = pickDistinctCandidates(
+		usable,
+		week * 3,
+		ELITE_WEEKLY_MISSIONS
+	).map((candidate) => playlistEntry("elite", candidate, "rift", null, 1));
 	const rolled = pickModifiers(ELITE_MODIFIER_POOL, week, 2);
 	return {
 		entries,

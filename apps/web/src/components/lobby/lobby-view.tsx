@@ -63,6 +63,7 @@ export function LobbyView({
 	onSelectPlaylist,
 	party,
 	playlists,
+	recordReady,
 	selectedId,
 	snapshot,
 	you,
@@ -86,6 +87,8 @@ export function LobbyView({
 	onSelectPlaylist: (id: PlaylistId) => void;
 	party: PartyState;
 	playlists: readonly PlaylistState[];
+	/** False until the record on screen is this visitor's own. */
+	recordReady: boolean;
 	selectedId: PlaylistId;
 	snapshot: PortalSnapshot;
 	/** The signed-in merc; null for a guest. */
@@ -101,9 +104,11 @@ export function LobbyView({
 	// On a phone the order sheet is a bar under the squad that opens over the
 	// lineup (order-dock.tsx); wider screens show the sheet as it is.
 	const dock = useOrderDock();
-	// The picker takes the place of an open sheet, and the focus with it.
+	// The picker takes the place of an open sheet, and the focus with it. On
+	// a narrow screen it also closes "Today", which would stand over it.
 	const openPicker = () => {
 		dock.close(false);
+		setOrdersOpen(false);
 		setPickerOpen(true);
 	};
 	const look = useLobbyLook();
@@ -196,11 +201,13 @@ export function LobbyView({
 			<aside aria-label="Today" className="lb__side lb__side--orders">
 				<LobbyOrders
 					authenticated={authenticated}
+					closed={closed}
 					live={live}
 					onClose={() => setOrdersOpen(false)}
 					onOpenLive={() => setLiveOpen(true)}
 					onOpenPass={onOpenPass}
 					onOpenTab={onOpenTab}
+					recordReady={recordReady}
 					snapshot={snapshot}
 				/>
 			</aside>

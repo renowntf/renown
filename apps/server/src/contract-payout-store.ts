@@ -1,13 +1,15 @@
 import {
 	type AdminContractDefinition,
-	contractWeekPeriod,
 	normalizeAdminContract,
 	parseMasteryContractId,
-	seasonContractPeriod,
 } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import {
+	dueContractPayouts,
+	type ReportedContract,
+} from "./contract-payout-period";
 import { announceOnce, insertOnce } from "./lib/mongo-once";
 import { Database } from "./services/database";
 
@@ -21,7 +23,10 @@ import { Database } from "./services/database";
 // keyed steamId:contractId:period. The period is the season ("season-3")
 // for season contracts, the UTC day for daily ones and the week, from Tuesday
 // 00:00 UTC (contractWeekPeriod in game-data), for weekly ones: the same
-// periods the plugin resets contracts on. `announcedAt` is set in the same
+// periods the plugin resets contracts on. A sync names the period of each
+// contract it reports, and the payout is keyed by that one
+// (contract-payout-period.ts), so a game server whose period is not the
+// API's cannot be paid twice for one completion. `announcedAt` is set in the same
 // write that hands the payout to a game server, which then pays it.
 //
 // Not paid here: bonus objectives (they pay CP into their contract, no reward
@@ -53,7 +58,7 @@ export interface StoredContractPayout {
 	xp: number;
 }
 
-interface PayableContract {
+export interface PayableContract {
 	cadence: string;
 	title: string;
 	xp: number;
@@ -86,25 +91,6 @@ export function payableContracts(
 }
 
 /**
- * The contract period a completion belongs to, as the plugin counts it. A
- * season contract pays again in each new season.
- */
-export function contractPeriod(
-	cadence: string,
-	now: Date,
-	seasonNumber = 0
-): string {
-	const seconds = Math.floor(now.getTime() / 1000);
-	if (cadence === "daily") {
-		return `day-${Math.floor(seconds / 86_400)}`;
-	}
-	if (cadence === "weekly") {
-		return contractWeekPeriod(now.getTime());
-	}
-	return seasonContractPeriod(seasonNumber);
-}
-
-/**
  * Keeps a payout for every paying contract a sync reports complete, and hands
  * out the ones no game server has paid yet. The game server that gets a
  * payout here pays its XP; no later call gets it.
@@ -112,28 +98,14 @@ export function contractPeriod(
 export async function strikeContractPayouts(
 	db: Db,
 	merc: { serverId: string; steamId: string },
-	reported: readonly { completed: boolean; id: string }[],
+	reported: readonly ReportedContract[],
 	payable: ReadonlyMap<string, PayableContract>,
 	now: Date,
 	seasonNumber = 0
 ): Promise<ContractPayout[]> {
 	const { serverId, steamId } = merc;
 	const collection = db.collection<StoredContractPayout>(CONTRACT_PAYOUTS);
-	const due = reported.flatMap((entry) => {
-		const contract = entry.completed ? payable.get(entry.id) : undefined;
-		if (!contract) {
-			return [];
-		}
-		const period = contractPeriod(contract.cadence, now, seasonNumber);
-		return [
-			{
-				contract,
-				id: entry.id,
-				key: `${steamId}:${entry.id}:${period}`,
-				period,
-			},
-		];
-	});
+	const due = dueContractPayouts(steamId, reported, payable, now, seasonNumber);
 	await Promise.all(
 		due.map((entry) =>
 			insertOnce(collection, entry.key, {

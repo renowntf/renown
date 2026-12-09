@@ -1,8 +1,8 @@
 import {
 	DEFAULT_PROFILE,
-	PING_REPORT_MAX_MS,
-	PING_REPORT_MIN_MS,
+	QUEUE_ENTRY_ID_PATTERN,
 	QUEUE_MAX_ENTRIES,
+	receivedPing,
 	SERVER_REGION_IDS,
 	type ServerRegionId,
 	TF_CLASS_IDS,
@@ -14,13 +14,13 @@ import { z } from "zod";
 import {
 	type AppContext,
 	type AppEnv,
-	decode,
 	jsonBody,
 	orUnavailable,
 	requireJson,
 	requireSession,
 	route,
 } from "../http";
+import { decodePartyRequest } from "../party-request-check";
 import { PARTY_CODE_PATTERN } from "../party-rules";
 import { mayPlay } from "../play-gate";
 import { Parties, type PartyPlayer } from "../services/party";
@@ -52,10 +52,11 @@ const joinSchema = z.union([
 		})
 		.strict(),
 ]);
-/** A playlist entry id, for example `missions:mvm_decoy_advanced.pop`. */
-const entryIdSchema = z
-	.string()
-	.regex(/^(?:missions|expeditions|blitz|elite):[A-Za-z0-9_.+-]{1,96}$/);
+/**
+ * A playlist entry id of any playlist, for example
+ * `missions:mvm_decoy_advanced.pop` (game-data party-queue-rules.ts).
+ */
+const entryIdSchema = z.string().regex(QUEUE_ENTRY_ID_PATTERN);
 const selectionSchema = z
 	.object({
 		entryIds: z.array(entryIdSchema).max(QUEUE_MAX_ENTRIES),
@@ -66,12 +67,13 @@ const selectionSchema = z
 	})
 	.strict();
 /**
- * A browser's ping to each matchmaking region: known regions only, whole ms,
- * null for a region that did not answer.
+ * A browser's ping to each matchmaking region: known regions only, null for
+ * a region that did not answer. A number is rounded to whole ms; one out of
+ * range counts as unknown (null) instead of refusing the queue start.
  */
 const pingsSchema = z.partialRecord(
 	z.enum(SERVER_REGION_IDS as unknown as [ServerRegionId, ...ServerRegionId[]]),
-	z.number().int().min(PING_REPORT_MIN_MS).max(PING_REPORT_MAX_MS).nullable()
+	z.number().nullable().transform(receivedPing)
 );
 /** The leader's answer to a friend who asked to join. */
 const requestSchema = z
@@ -173,11 +175,10 @@ export function registerPartyRoutes(app: Hono<AppEnv>): void {
 					const parties = yield* Parties;
 					const player = yield* requirePlayer(c);
 					yield* requireJson(c, "Party request must be JSON");
-					const body = yield* decode(
+					const body = yield* decodePartyRequest(
+						path,
 						schema,
-						yield* jsonBody(c),
-						400,
-						"Invalid party request"
+						yield* jsonBody(c)
 					);
 					return c.json(
 						yield* run(parties, player, body).pipe(orUnavailable(UNAVAILABLE)),
