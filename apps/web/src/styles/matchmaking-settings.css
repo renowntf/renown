@@ -291,3 +291,14 @@
 		font-size: 14px;
 	}
 }
+
+/* On the narrowest phones the long title shrinks, so Close stays on the sheet. */
+@media (max-width: 360px) {
+	.mm .pt-sheet__head > div {
+		min-width: 0;
+	}
+
+	.mm .pt-sheet__head h2 {
+		font-size: 21px;
+	}
+}

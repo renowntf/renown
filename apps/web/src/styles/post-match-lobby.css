@@ -240,12 +240,10 @@
 		line-height: 1;
 	}
 
+	/* The note is the one line that says what happened: it wraps, never cut. */
 	.pmq-note {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-		-webkit-line-clamp: 2;
 		font-size: 14px;
+		text-wrap: pretty;
 	}
 
 	/* The stub lies flat beside the words: just the clock. */
