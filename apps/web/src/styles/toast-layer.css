@@ -1,0 +1,15 @@
+/* The toast layer (components/toast-layer.tsx) is a popover only to sit in
+   the browser's top layer, above an open modal dialog. It has no box of its
+   own: the toasts inside keep their own fixed place on the screen. */
+.toast-layer[popover] {
+	position: fixed;
+	inset: 0 auto auto 0;
+	width: 0;
+	height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	overflow: visible;
+	background: transparent;
+	color: inherit;
+}
