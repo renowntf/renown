@@ -384,7 +384,8 @@
 		translate: none;
 	}
 
-	.lb-squad__head .pt-bigtag {
+	.lb-squad__head .pt-bigtag,
+	.lb-squad__join-more {
 		display: none;
 	}
 

@@ -165,6 +165,10 @@
 		padding: 9px 12px 7px;
 		font-size: 18px;
 		text-align: left;
+		/* A long name (Lobby backgrounds) takes two lines, not the column's
+		 * edge. */
+		white-space: normal;
+		text-wrap: balance;
 		background: linear-gradient(#3a322b, #2a241f);
 		border-radius: 6px;
 	}

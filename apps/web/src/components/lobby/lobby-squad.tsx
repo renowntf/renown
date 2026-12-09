@@ -81,12 +81,15 @@ export function LobbySquad({
 				 * (portal/party-codes.tsx). */}
 				{inParty || status.queue ? null : (
 					<button
+						aria-label="Join with code"
 						className="rn-btn rn-btn--sm lb-squad__join"
 						data-testid="party-join-open"
 						onClick={() => party.openPanel("join")}
 						type="button"
 					>
-						Join with code
+						{/* A phone's party line shares its row with Taunt: there it
+						 * says Join (lobby.css). */}
+						Join<span className="lb-squad__join-more"> with code</span>
 					</button>
 				)}
 			</div>
