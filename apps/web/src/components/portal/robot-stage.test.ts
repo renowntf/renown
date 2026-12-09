@@ -6,6 +6,7 @@ import {
 	MVM_ROBOTS,
 	type MvmRobotPreview,
 	robotById,
+	robotDrawsItems,
 	robotWearModels,
 } from "@renown/game-data";
 
@@ -90,9 +91,38 @@ describe("every robot's preview is its template", () => {
 		const bare = MVM_ROBOTS.filter(
 			(robot) =>
 				robot.loadout?.items.some((item) => item.model) &&
+				robotDrawsItems(robot.loadout.model) &&
 				!robotStage(robot).preview?.wear.length
 		).map((robot) => robot.name);
 		expect(bare).toEqual([]);
+	});
+
+	test("the Sentry Buster is its bomb alone: its Caber is never drawn", () => {
+		const buster = robotById("sentry-buster");
+		if (!buster?.loadout) {
+			throw new Error("the roster has no Sentry Buster");
+		}
+		// The popfile still gives it the Caber for its blast.
+		expect(
+			buster.loadout.items.some((item) => item.model?.includes("c_caber"))
+		).toBe(true);
+		const stage = robotStage(buster);
+		expect(stage.modelUrl).toEndWith("/sentry_buster.glb");
+		expect(stage.preview?.wear).toEqual([]);
+		expect(stage.preview?.pose).toBe(buster.loadout.pose);
+		expect(robotStageFaults(buster.loadout, stage, ASSETS)).toEqual([]);
+		// A Caber put back on the stage is a fault.
+		const caber = "workshop/weapons/c_models/c_caber/c_caber";
+		const withCaber = {
+			...stage,
+			preview: stage.preview && {
+				...stage.preview,
+				wear: [{ held: true as const, model: caber }],
+			},
+		};
+		expect(
+			robotStageFaults(buster.loadout, withCaber, ASSETS).join("\n")
+		).toContain(`wears ${caber}, not in its template`);
 	});
 
 	test("every BLU texture the skin index names is served", () => {

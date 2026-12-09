@@ -9,7 +9,10 @@ import {
 	kindOn,
 	MVM_ROBOTS,
 	ROBOT_DESTROYED_EVENT,
+	robotDrawsItems,
 	robotGameId,
+	robotHeldItem,
+	robotWear,
 	robotsOfMission,
 	waveList,
 } from "../src/index";
@@ -134,6 +137,29 @@ describe("robot bounties", () => {
 		expect(kindOn(crits, giantOn)).toBe("giant");
 		const bossOn = crits.missions.find((m) => m.health >= BOSS_HEALTH);
 		expect(bossOn && kindOn(crits, bossOn)).toBe("boss");
+	});
+
+	test("the Sentry Buster's model draws no items; class robots draw theirs", () => {
+		const buster = MVM_ROBOTS.find((robot) => robot.id === "sentry-buster");
+		const knight = MVM_ROBOTS.find((robot) => robot.id === "giant-demoknight");
+		if (!(buster?.loadout && knight?.loadout)) {
+			throw new Error("the roster has no Sentry Buster or Giant Demoknight");
+		}
+		expect(robotDrawsItems(buster.loadout.model)).toBe(false);
+		expect(robotHeldItem(buster.loadout)).toBeNull();
+		expect(robotWear(buster.loadout)).toEqual([]);
+		expect(robotDrawsItems(knight.loadout.model)).toBe(true);
+		expect(robotHeldItem(knight.loadout)?.model).toContain("c_claymore");
+		expect(robotWear(knight.loadout).length).toBeGreaterThan(1);
+		// Only the Buster's bomb model is drawn bare.
+		const bare = new Set(
+			MVM_ROBOTS.flatMap((robot) =>
+				robot.loadout && !robotDrawsItems(robot.loadout.model)
+					? [robot.loadout.model]
+					: []
+			)
+		);
+		expect([...bare]).toEqual(["sentry_buster"]);
 	});
 
 	test("wave lists read as words", () => {

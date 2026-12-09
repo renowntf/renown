@@ -7,6 +7,7 @@
 // every loadout a mission gives one instead.
 
 import type { MvmRobotItem, MvmRobotLoadout } from "@renown/game-data";
+import { robotDrawsItems } from "@renown/game-data";
 
 import {
 	type RobotStageInput,
@@ -30,9 +31,10 @@ export interface RobotAssets {
 /** The model name of the Tank, which carries nothing. */
 const TANK = "tank";
 
-/** The template's weapon in hand: the held slot's item, never a worn one. */
+/** The template's weapon in hand: the held slot's item, never a worn one,
+ * and none on a model TF2 draws bare (the Sentry Buster). */
 function heldItem(loadout: MvmRobotLoadout): MvmRobotItem | undefined {
-	return loadout.held
+	return loadout.held && robotDrawsItems(loadout.model)
 		? loadout.items.find((item) => item.slot === loadout.held && !item.worn)
 		: undefined;
 }
@@ -40,6 +42,9 @@ function heldItem(loadout: MvmRobotLoadout): MvmRobotItem | undefined {
 /** The models TF2 draws on the robot, by its template, with their paint. */
 function templateModels(loadout: MvmRobotLoadout): Map<string, number | null> {
 	const out = new Map<string, number | null>();
+	if (!robotDrawsItems(loadout.model)) {
+		return out;
+	}
 	const put = (model: string | undefined, item: MvmRobotItem) => {
 		if (model && !out.has(model)) {
 			out.set(model, item.paint ?? null);
@@ -64,7 +69,9 @@ function stanceFaults(
 	assets: RobotAssets
 ): string[] {
 	const held = heldItem(loadout);
-	const slot = held ? (held.anim ?? held.slot) : null;
+	// A bare model still stands in its template's pose, from its own file.
+	const bareSlot = robotDrawsItems(loadout.model) ? null : loadout.pose;
+	const slot = held ? (held.anim ?? held.slot) : bareSlot;
 	if (!slot) {
 		return input.stanceUrl ? [`stands in ${input.pose}, holds nothing`] : [];
 	}
