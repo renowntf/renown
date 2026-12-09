@@ -8,7 +8,7 @@
 import type { ActivityServer, GameModeId, PlaylistId } from "@renown/game-data";
 import { SERVERS_CLOSED } from "@renown/game-data";
 import { useRouter } from "next/navigation";
-import { type ComponentProps, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
@@ -37,7 +37,7 @@ import {
 	type PassDialogKind,
 } from "./portal/pass-dialog";
 import { closePassOnEscape } from "./portal/pass-escape";
-import type { PlayView } from "./portal/play-view";
+import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
@@ -65,18 +65,19 @@ import { useTradeBoard } from "./use-trades";
 
 type RenownPortalProps = {
 	initialMode?: GameModeId;
-	/** True for a page of the mission board; without it Play is the lobby. */
-	initialOpen?: boolean;
 	/** A pass sheet open on arrival (the /pass page). */
 	initialPass?: PassDialogKind;
+	/** The mission picker open over the lobby on arrival (a Play address). */
+	initialPicker?: boolean;
+	/** The playlist a Play address chooses in the lobby. */
 	initialPlaylist?: PlaylistId;
 	initialTab?: PortalTab;
 };
 
 export default function RenownPortal({
 	initialMode = "rift",
-	initialOpen = false,
 	initialPass,
+	initialPicker = false,
 	initialPlaylist,
 	initialTab = "portal",
 }: RenownPortalProps = {}) {
@@ -111,12 +112,11 @@ export default function RenownPortal({
 	const now = useClock();
 	const nav = usePortalNav({
 		initialMode,
-		initialOpen,
 		initialPlaylist,
 		initialTab,
 	});
 	const { lobby, openHome, openTab, tab } = nav;
-	// The mission picked on the board; the lobby's order sheet shows it too.
+	// The mission picked in the mission picker, for the lobby's order sheet.
 	const [entryChoice, setEntryChoice] = useState<string | null>(null);
 	// A map's lobby background unlocks with one cleared mission there.
 	useMapUnlocks({
@@ -320,27 +320,6 @@ export default function RenownPortal({
 			/>
 		</>
 	);
-	// What the lobby and the mission board both read.
-	const play: ComponentProps<typeof PlayView> = {
-		activityStatus: data.activityStatus,
-		authenticated: isAuthenticated,
-		connecting,
-		entryChoice,
-		gate,
-		live,
-		now: now ?? 0,
-		onChooseEntry: setEntryChoice,
-		onJoin: join,
-		onOpenPass: () => setPassDialog("season"),
-		onOpenRecords: nav.openRecords,
-		onOpenTab: openTab,
-		onSelectPlaylist: (id) => nav.openPlaylist(id, true),
-		party,
-		playlists,
-		selectedId: nav.playlistId,
-		snapshot,
-	};
-
 	const frame = (
 		<main
 			className="rn-app rn-frame"
@@ -381,9 +360,23 @@ export default function RenownPortal({
 					<div className="rn-stage__notices">{notices}</div>
 					{ready ? (
 						<LobbyView
-							{...play}
+							activityStatus={data.activityStatus}
+							authenticated={isAuthenticated}
+							connecting={connecting}
+							entryChoice={entryChoice}
+							gate={gate}
+							initialPicker={initialPicker}
+							live={live}
+							now={now ?? 0}
+							onChooseEntry={setEntryChoice}
+							onJoin={join}
+							onOpenPass={() => setPassDialog("season")}
+							onOpenTab={openTab}
 							onSelectPlaylist={nav.setPlaylistId}
 							party={party}
+							playlists={playlists}
+							selectedId={nav.playlistId}
+							snapshot={snapshot}
 							you={you}
 						/>
 					) : (
@@ -409,6 +402,11 @@ export default function RenownPortal({
 						<PortalScreen
 							authenticated={isAuthenticated}
 							inventory={inventory}
+							missionPhoto={chosenMissionPhoto(
+								playlists,
+								nav.playlistId,
+								entryChoice
+							)}
 							now={now}
 							onOpenRecords={nav.openRecords}
 							onTradePage={(page) => setTradePostOpen(page === "trade")}
@@ -418,7 +416,6 @@ export default function RenownPortal({
 									profile: { ...current.profile, tokens },
 								}))
 							}
-							play={play}
 							recordsLocation={
 								nav.recordsPath ??
 								`${window.location.pathname}${window.location.search}`
@@ -475,6 +472,6 @@ export default function RenownPortal({
 			) : null}
 		</main>
 	);
-	// The Play block on the lobby and the board reads the queue from here.
+	// The Play block on the lobby reads the queue from here.
 	return <LobbyQueueContext value={lobbyQueue}>{frame}</LobbyQueueContext>;
 }

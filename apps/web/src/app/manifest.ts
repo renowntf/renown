@@ -1,4 +1,4 @@
-import { DEFAULT_SEASON_PARTS } from "@renown/game-data";
+import { DEFAULT_SEASON_PARTS, PLAY_PATH } from "@renown/game-data";
 import type { MetadataRoute } from "next";
 
 import { versioned } from "@/lib/build-id";
@@ -46,7 +46,7 @@ export default function manifest(): MetadataRoute.Manifest {
 		// Held down on the app icon: straight to a screen. There are no
 		// screenshots in public/ yet, so the manifest lists none.
 		shortcuts: [
-			{ name: "Play", short_name: "Play", url: "/play" },
+			{ name: "Play", short_name: "Play", url: PLAY_PATH },
 			{ name: "Records", short_name: "Records", url: "/records" },
 			{ name: "Contracts", short_name: "Contracts", url: "/contracts" },
 			{

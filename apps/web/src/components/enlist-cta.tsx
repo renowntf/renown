@@ -2,10 +2,10 @@
 
 // The call to action on pages that are otherwise plain HTML, such as the
 // Season 0 page. Before the servers open it asks people to enlist; after, to
-// play. It reads the same gate as the Play screen, so one setting on the API
+// play, on the lobby (PLAY_PATH). It reads the same gate as the Play screen, so one setting on the API
 // changes every page.
 
-import { SERVERS_CLOSED } from "@renown/game-data";
+import { PLAY_PATH, SERVERS_CLOSED } from "@renown/game-data";
 import Link from "next/link";
 
 import { useEnlistment } from "./enlistment";
@@ -25,7 +25,7 @@ export function PlayOrEnlistLink({
 		<Link
 			className={className}
 			data-play-open={gate.open}
-			href={gate.open ? "/play" : "/enlist"}
+			href={gate.open ? PLAY_PATH : "/enlist"}
 		>
 			{gate.open ? playLabel : enlistLabel}
 		</Link>

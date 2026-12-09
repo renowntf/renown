@@ -10,6 +10,7 @@
 //   server_live        a game server came online (heartbeat)
 
 import { MVM_MISSIONS } from "./mvm-missions";
+import { PLAY_PATH } from "./play-addresses";
 import { formatRunTime } from "./timer-records";
 
 export const CHAT_SYSTEM_EVENTS = [
@@ -100,7 +101,7 @@ export function chatSystemLink(facts: ChatSystemFacts): string | null {
 			return `/records/${facts.missionId}`;
 		case "party_queue":
 		case "server_live":
-			return "/play";
+			return PLAY_PATH;
 		case "australium":
 			return null;
 	}

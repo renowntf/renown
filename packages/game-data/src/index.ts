@@ -87,6 +87,7 @@ export * from "./party";
 export * from "./party-lead";
 export * from "./pass-rewards";
 export * from "./ping-sources";
+export * from "./play-addresses";
 export * from "./player-stats";
 export * from "./playlist-ids";
 export * from "./playlist-state";

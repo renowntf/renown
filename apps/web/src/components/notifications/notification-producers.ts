@@ -15,6 +15,7 @@ import {
 	BIG_SQUAD_MODIFIER,
 	HANDOVER_NOTICE_MS,
 	handoverText,
+	PLAY_PATH,
 	teamSize,
 } from "@renown/game-data";
 
@@ -24,7 +25,8 @@ import { LOCAL_ID_PREFIX, POP_FRESH_MS } from "./notification-view";
 
 /** Where the trading post is: Items, on its trade page. */
 export const TRADE_LINK = "/items#trade";
-const PARTY_LINK = "/play";
+/** Where a party notice leads: Play, the lobby with your party on the deck. */
+export const PARTY_LINK = PLAY_PATH;
 
 function local(
 	kind: NotificationKind,

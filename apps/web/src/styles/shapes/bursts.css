@@ -43,7 +43,7 @@
 }
 
 /* Room above each shelf for what rises out of the cards. */
-:is(.pl-shelf, .st-grid, .st-slots) {
+:is(.st-grid, .st-slots) {
 	row-gap: 42px;
 	padding-top: 18px;
 }

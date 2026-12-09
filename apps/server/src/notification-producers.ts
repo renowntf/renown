@@ -1,4 +1,8 @@
-import { type AchievementStrike, CLASS_CLEAR_KIND } from "@renown/game-data";
+import {
+	type AchievementStrike,
+	CLASS_CLEAR_KIND,
+	PLAY_PATH,
+} from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
@@ -53,7 +57,7 @@ export function notifyPartyInvite(
 			dedupeKey: `party_invite:${inviteId}`,
 			expiresAt: invite.expiresAt,
 			kind: "party_invite",
-			link: "/play",
+			link: PLAY_PATH,
 			title: `Party invite from ${invite.from}`,
 		},
 		now
@@ -94,7 +98,7 @@ export async function notifyPartyJoined(
 				data: { partyId: party.partyId, steamId: joined.steamId },
 				dedupeKey: `party_joined:${party.partyId}:${joined.steamId}:${now.getTime()}`,
 				kind: "party_joined",
-				link: "/play",
+				link: PLAY_PATH,
 			},
 			now
 		);
@@ -114,7 +118,7 @@ export function notifyPartyRemoved(
 			data: { partyId: removed.partyId },
 			dedupeKey: `party_removed:${removed.partyId}:${now.getTime()}`,
 			kind: "party_removed",
-			link: "/play",
+			link: PLAY_PATH,
 		},
 		now
 	);
@@ -150,7 +154,7 @@ export function notifyQueueReady(
 			dedupeKey: `queue_ready:${seat.serverId}:${seat.expiresAt.getTime()}`,
 			expiresAt: seat.expiresAt,
 			kind: "queue_ready",
-			link: "/play",
+			link: PLAY_PATH,
 		},
 		now
 	);
@@ -199,7 +203,7 @@ export async function notifySyncNews(
 					data: { contractId: contract.id },
 					dedupeKey: `class_clear:${contract.id}`,
 					kind: "contract_complete",
-					link: "/play",
+					link: PLAY_PATH,
 				},
 				now
 			);

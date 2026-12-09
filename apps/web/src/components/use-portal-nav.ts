@@ -5,11 +5,15 @@
 // navigation would only remount it and refetch everything. Back and Forward
 // restore the screen the URL stands for (portal-routes.ts).
 
-import type { GameModeId, PlaylistId } from "@renown/game-data";
+import {
+	DEFAULT_PLAYLIST_ID,
+	type GameModeId,
+	type PlaylistId,
+	playlistPath,
+} from "@renown/game-data";
 import type { Route } from "next";
 import { useEffect, useState } from "react";
 
-import { DEFAULT_PLAYLIST_ID, playlistRoute } from "./playlist-data";
 import { locationState, SCENES, TAB_ROUTES } from "./portal/portal-routes";
 import { PORTAL_GO_EVENT } from "./portal/store-nav";
 import { scrollScreenTop } from "./shell/scroll";
@@ -17,33 +21,27 @@ import type { PortalTab } from "./shell/shell-tabs";
 
 interface PortalNavOptions {
 	initialMode: GameModeId;
-	/** True for a page of the mission board; without it Play is the lobby. */
-	initialOpen: boolean;
+	/** The playlist a Play address (/play/<playlist>) chooses in the lobby. */
 	initialPlaylist?: PlaylistId;
 	initialTab: PortalTab;
 }
 
-function go(url: Route, title: string, replace = false) {
+function go(url: Route, title: string) {
 	if (window.location.pathname !== url) {
-		if (replace) {
-			window.history.replaceState(null, "", url);
-		} else {
-			window.history.pushState(null, "", url);
-		}
+		window.history.pushState(null, "", url);
 	}
 	document.title = `renown.tf - ${title}`;
 }
 
 export function usePortalNav({
 	initialMode,
-	initialOpen,
 	initialPlaylist,
 	initialTab,
 }: PortalNavOptions) {
 	const [tab, setTab] = useState<PortalTab>(initialTab);
-	// Play has two screens: the lobby (the home page) and, a step in, the
-	// mission board.
-	const [lobby, setLobby] = useState(initialTab === "portal" && !initialOpen);
+	// Play is the lobby (the home page); its mission picker is a dialog over
+	// it (lobby-view.tsx), never a screen of its own.
+	const lobby = tab === "portal";
 	const [playlistId, setPlaylistId] = useState<PlaylistId>(
 		initialPlaylist ??
 			(initialMode === "expedition" ? "expeditions" : DEFAULT_PLAYLIST_ID)
@@ -52,13 +50,6 @@ export function usePortalNav({
 	// once the page runs in the browser.
 	const [recordsPath, setRecordsPath] = useState<string | null>(null);
 
-	/** Opens the mission board on a playlist. */
-	function openPlaylist(id: PlaylistId, replace = false) {
-		setPlaylistId(id);
-		setTab("portal");
-		setLobby(false);
-		go(playlistRoute(id), "Play", replace);
-	}
 	/** Opens a records screen: a board, a run, a merc or the hub. */
 	function openRecords(href: string) {
 		const { pathname, search } = window.location;
@@ -71,17 +62,25 @@ export function usePortalNav({
 		// screen keeps its place.
 		if (tab !== "records" || href.split("?")[0] !== pathname) {
 			setTab("records");
-			setLobby(false);
 			scrollScreenTop();
+		}
+	}
+	/** Chooses a playlist in the lobby. On a Play address the address follows
+	 * in place, so a refresh comes back to the same playlist. */
+	function choosePlaylist(id: PlaylistId) {
+		setPlaylistId(id);
+		const path = playlistPath(id);
+		const here = locationState(window.location.pathname);
+		if (here?.playlist && window.location.pathname !== path) {
+			window.history.replaceState(null, "", path);
 		}
 	}
 	function openHome() {
 		setTab("portal");
-		setLobby(true);
 		go("/", "Play");
 	}
 	function openTab(nextTab: PortalTab) {
-		// Play is the lobby; the mission board opens from its order sheet.
+		// Play is the lobby; the mission picker opens over it.
 		if (nextTab === "portal") {
 			openHome();
 			return;
@@ -91,7 +90,6 @@ export function usePortalNav({
 			return;
 		}
 		setTab(nextTab);
-		setLobby(false);
 		go(TAB_ROUTES[nextTab], SCENES[nextTab].title);
 		scrollScreenTop();
 	}
@@ -103,7 +101,6 @@ export function usePortalNav({
 				return;
 			}
 			setTab(state.tab);
-			setLobby(state.lobby === true);
 			if (state.playlist) {
 				setPlaylistId(state.playlist);
 			}
@@ -143,12 +140,11 @@ export function usePortalNav({
 	return {
 		lobby,
 		openHome,
-		openPlaylist,
 		openRecords,
 		openTab,
 		playlistId,
 		recordsPath,
-		setPlaylistId,
+		setPlaylistId: choosePlaylist,
 		tab,
 	};
 }

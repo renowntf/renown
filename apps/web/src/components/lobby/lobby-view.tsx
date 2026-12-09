@@ -29,6 +29,7 @@ import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
 import { artImage, findArt } from "./lobby-art";
 import { soloMerc } from "./lobby-data";
+import { LiveSheet } from "./live-sheet";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
 import { MapBackdrop } from "./map-backdrop";
@@ -52,6 +53,7 @@ export function LobbyView({
 	connecting,
 	entryChoice,
 	gate,
+	initialPicker = false,
 	live,
 	now,
 	onChooseEntry,
@@ -68,9 +70,12 @@ export function LobbyView({
 	activityStatus: ActivityStatus;
 	authenticated: boolean;
 	connecting: string | null;
-	/** The mission picked on the board; null shows the playlist's first. */
+	/** The mission picked in the picker; null shows the playlist's first. */
 	entryChoice: string | null;
 	gate: EnlistmentState;
+	/** True when a Play address that picks a mission brought the player here:
+	 * the mission picker opens over the lobby on arrival. */
+	initialPicker?: boolean;
 	live: LiveMatch | null;
 	now: number;
 	/** Picks a mission for the order sheet, from the mission picker. */
@@ -90,7 +95,9 @@ export function LobbyView({
 	const [ordersOpen, setOrdersOpen] = useState(false);
 	const taunts = useTauntShop();
 	// The mission picker: the mission board in a dialog over the lobby.
-	const [pickerOpen, setPickerOpen] = useState(false);
+	const [pickerOpen, setPickerOpen] = useState(initialPicker);
+	// The live board of the match you are in, from "You are deployed".
+	const [liveOpen, setLiveOpen] = useState(false);
 	// On a phone the order sheet is a bar under the squad that opens over the
 	// lineup (order-dock.tsx); wider screens show the sheet as it is.
 	const dock = useOrderDock();
@@ -191,7 +198,7 @@ export function LobbyView({
 					authenticated={authenticated}
 					live={live}
 					onClose={() => setOrdersOpen(false)}
-					onOpenBoard={openPicker}
+					onOpenLive={() => setLiveOpen(true)}
 					onOpenPass={onOpenPass}
 					onOpenTab={onOpenTab}
 					snapshot={snapshot}
@@ -210,7 +217,6 @@ export function LobbyView({
 					authenticated={authenticated}
 					cleared={cleared}
 					closed={closed}
-					compact
 					connecting={connecting}
 					entry={entry}
 					gate={gate}
@@ -242,6 +248,16 @@ export function LobbyView({
 					playlists={playlists}
 					queueOpen={!closed && queueOpen}
 					selected={selected}
+				/>
+			) : null}
+			{live && liveOpen ? (
+				<LiveSheet
+					match={live}
+					now={now}
+					onClose={() => setLiveOpen(false)}
+					onOpenContracts={() => onOpenTab("contracts")}
+					playlists={playlists}
+					snapshot={snapshot}
 				/>
 			) : null}
 			{taunts.shown ? (

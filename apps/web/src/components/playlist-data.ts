@@ -30,15 +30,9 @@ import {
 	SEASON_CONTRACTS,
 	teamSize,
 } from "@renown/game-data";
-import type { Route } from "next";
 import { useMemo, useSyncExternalStore } from "react";
 
-import {
-	entryObjective,
-	GAUNTLET_STARS_RULE,
-	objectiveFact,
-	objectiveRoute,
-} from "./objective-rules";
+import { entryObjective, objectiveFact } from "./objective-rules";
 
 // Every map shows a scene from inside the map. Foundry's and Viaduct's .png
 // are overhead plans (the Foundry Route banner uses one), so these two use a
@@ -69,8 +63,6 @@ export function mapHeroImage(mapId: string | undefined): string {
 
 export type ActivityStatus = "loading" | "ready" | "error" | "offline";
 
-export const DEFAULT_PLAYLIST_ID: PlaylistId = "missions";
-
 export const COUNTDOWN_PREFIX: Readonly<Record<PlaylistId, string>> = {
 	blitz: "New map in",
 	elite: "New rules in",
@@ -89,10 +81,6 @@ export const DIFFICULTY_LABELS: Readonly<Record<string, string>> = {
 	nightmare: "Nightmare",
 	normal: "Normal",
 };
-
-export function playlistRoute(id: PlaylistId): Route {
-	return (id === DEFAULT_PLAYLIST_ID ? "/play" : `/play/${id}`) as Route;
-}
 
 /* ------------------------------------------------------------------------ */
 /* Hydration-safe clock                                                      */
@@ -300,28 +288,6 @@ export function partySize(
 		: `Up to ${most} mercs`;
 }
 
-export function findContract(
-	snapshot: PortalSnapshot,
-	contractId: string | null
-): ContractDefinition | null {
-	if (!contractId) {
-		return null;
-	}
-	const pools: readonly ContractDefinition[][] = [
-		[...snapshot.missionContracts],
-		snapshot.weeklyMissions.map((rotation) => rotation.mission),
-		snapshot.dailyExpeditions.map((rotation) => rotation.contract),
-		[snapshot.dailyMission.contract],
-	];
-	for (const pool of pools) {
-		const match = pool.find((contract) => contract.id === contractId);
-		if (match) {
-			return match;
-		}
-	}
-	return null;
-}
-
 /** Hide file names and internal words from text a player reads. */
 export function playerFacing(value: string): string {
 	return value
@@ -406,38 +372,6 @@ export function rewardLine(
 			.filter(Boolean)
 			.join(" · ") || "No pay of its own"
 	);
-}
-
-export function routeRule(
-	playlistId: PlaylistId,
-	entry: PlaylistEntry
-): { label: string; text: string } {
-	const objective = objectiveRoute(playlistId, entry);
-	if (objective) {
-		return { label: objective.label, text: objective.text };
-	}
-	if (entryObjective(entry) === "gauntlet") {
-		return { label: GAUNTLET_STARS_RULE.label, text: GAUNTLET_STARS_RULE.text };
-	}
-	if (entry.mode === "expedition") {
-		return { label: "Stars", text: "One star for every 10 waves survived" };
-	}
-	if (playlistId === "missions" && entry.waves) {
-		return {
-			label: "Stars",
-			text: `1 star for a clear, 5 for the fastest ${entry.waves}-wave time`,
-		};
-	}
-	if (entry.waves && entry.startWave > 1) {
-		return {
-			label: "Route",
-			text: `Waves ${entry.startWave} to ${entry.waves}, boss wave included`,
-		};
-	}
-	return {
-		label: "Route",
-		text: entry.waves ? `All ${entry.waves} waves` : "Endless waves",
-	};
 }
 
 /** Short facts about one entry: "7 waves", "Advanced". */

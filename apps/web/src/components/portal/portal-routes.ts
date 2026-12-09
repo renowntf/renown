@@ -1,10 +1,15 @@
 // The portal's screens and their addresses: each tab's name and line, its URL,
 // and the screen a URL stands for, so Back and Forward restore it. No markup.
 
-import { isPlaylistId, type PlaylistId } from "@renown/game-data";
+import {
+	DEFAULT_PLAYLIST_ID,
+	isPlaylistId,
+	PLAY_PATH,
+	type PlaylistId,
+	playlistById,
+} from "@renown/game-data";
 import type { Route } from "next";
 
-import { DEFAULT_PLAYLIST_ID } from "../playlist-data";
 import type { PortalTab } from "../shell/shell-tabs";
 
 /** Each tab's name, for the window title and screen readers (the lit tab
@@ -47,7 +52,7 @@ export const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
 	contracts: "/contracts",
 	inventory: "/items",
 	loadout: "/loadout",
-	portal: "/play",
+	portal: PLAY_PATH,
 	records: "/records",
 	season: "/event",
 	shop: "/mann-co",
@@ -55,19 +60,19 @@ export const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
 };
 
 export type LocationState = {
-	/** True for the home lobby; the other Play screen is the mission board. */
-	lobby?: boolean;
+	/** The playlist a Play address chooses in the lobby. */
 	playlist?: PlaylistId;
 	tab: PortalTab;
 };
 
-/** The screen a URL stands for, so Back and Forward restore it. */
+/** The screen a URL stands for, so Back and Forward restore it. Every Play
+ * address (/, /play, /play/<playlist>, /expeditions) is the lobby. */
 export function locationState(pathname: string): LocationState | null {
 	const path = pathname.replace(/\/+$/, "") || "/";
 	if (path === "/") {
-		return { lobby: true, tab: "portal" };
+		return { tab: "portal" };
 	}
-	if (path === "/play") {
+	if (path === PLAY_PATH) {
 		return { playlist: DEFAULT_PLAYLIST_ID, tab: "portal" };
 	}
 	if (path === "/expeditions") {
@@ -89,4 +94,11 @@ export function locationState(pathname: string): LocationState | null {
 		(key) => key !== "portal" && TAB_ROUTES[key] === path
 	);
 	return tab ? { tab } : null;
+}
+
+/** Whether arriving on a playlist's Play address opens the mission picker
+ * over the lobby: yes for every playlist of missions to pick from, no for a
+ * drop-in one (Expeditions), whose order sheet lists its live servers. */
+export function opensMissionPicker(playlist: PlaylistId): boolean {
+	return playlistById(playlist).dropIn !== true;
 }

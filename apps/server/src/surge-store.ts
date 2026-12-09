@@ -1,6 +1,7 @@
 import {
 	extraSurgeId,
 	normalizeSurgeConfig,
+	PLAY_PATH,
 	type Surge,
 	SURGE_EFFECTS,
 	SURGE_FLASH_RULES,
@@ -437,7 +438,7 @@ export async function noticeSurgeStarting(
 					dedupeKey: `surge_starting:${surge.id}`,
 					expiresAt: surge.endsAt,
 					kind: "surge_starting",
-					link: "/play",
+					link: PLAY_PATH,
 					title: `${label} incoming!`,
 				},
 				now

@@ -21,7 +21,7 @@ export function LobbyOrders({
 	authenticated,
 	live,
 	onClose,
-	onOpenBoard,
+	onOpenLive,
 	onOpenPass,
 	onOpenTab,
 	snapshot,
@@ -31,7 +31,8 @@ export function LobbyOrders({
 	live: LiveMatch | null;
 	/** Closes the panel where it opens over the lobby (a narrow screen). */
 	onClose: () => void;
-	onOpenBoard: () => void;
+	/** Opens the live board of the match you are in (live-sheet.tsx). */
+	onOpenLive: () => void;
 	onOpenPass: () => void;
 	onOpenTab: (tab: "contracts" | "inventory") => void;
 	snapshot: PortalSnapshot;
@@ -56,7 +57,7 @@ export function LobbyOrders({
 			<div className="lb-orders__list">
 				<TodaySeason />
 				{live ? (
-					<button className="lb-live" onClick={onOpenBoard} type="button">
+					<button className="lb-live" onClick={onOpenLive} type="button">
 						<span aria-hidden="true" className="lv-dot" />
 						<span>
 							<b>You are deployed</b>

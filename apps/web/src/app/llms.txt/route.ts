@@ -2,7 +2,9 @@ import {
 	DEFAULT_SEASON_PARTS,
 	MAPS,
 	MODIFIERS,
+	PLAY_PATH,
 	PLAYLISTS,
+	playlistPage,
 } from "@renown/game-data";
 
 import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
@@ -43,7 +45,7 @@ function playlistLine(playlist: (typeof PLAYLISTS)[number]): string {
 			? [`Pays ${playlist.xpMultiplier}x Renown XP.`]
 			: []),
 	];
-	return link(playlist.label, `/play/${playlist.id}`, notes.join(" "));
+	return link(playlist.label, playlistPage(playlist.id), notes.join(" "));
 }
 
 function body(): string {
@@ -64,7 +66,7 @@ function body(): string {
 		"",
 		link(
 			"Play",
-			"/play",
+			PLAY_PATH,
 			"Pick a playlist and queue up for co-op Mann vs. Machine."
 		),
 		...PLAYLISTS.map(playlistLine),

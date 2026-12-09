@@ -1,13 +1,19 @@
-import { PLAYLISTS } from "@renown/game-data";
+import {
+	DEFAULT_PLAYLIST_ID,
+	PLAY_PATH,
+	PLAYLISTS,
+	playlistPage,
+} from "@renown/game-data";
 import type { Metadata } from "next";
 
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
+import { opensMissionPicker } from "@/components/portal/portal-routes";
 import RenownPortal from "@/components/renown-portal";
 import { pageMeta, playlistNames } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta({
 	description: `Pick a playlist and queue up for co-op Mann vs. Machine: ${playlistNames("or")}, each on its own schedule.`,
-	path: "/play",
+	path: PLAY_PATH,
 	title: "Play Mann vs. Machine",
 });
 
@@ -17,18 +23,23 @@ export default function PlayPage() {
 			<BreadcrumbJsonLd
 				trail={[
 					{ name: "Home", path: "/" },
-					{ name: "Play", path: "/play" },
+					{ name: "Play", path: PLAY_PATH },
 				]}
 			/>
-			{/* The playlists on the mission board, in the same order. */}
+			{/* The playlists in the lobby, in the same order. */}
 			<ItemListJsonLd
 				items={PLAYLISTS.map((playlist) => ({
 					name: playlist.label,
-					path: `/play/${playlist.id}`,
+					path: playlistPage(playlist.id),
 				}))}
 				name="Playlists"
 			/>
-			<RenownPortal initialOpen initialPlaylist="missions" />
+			{/* Play is the lobby: the default playlist chosen, its mission picker
+			    open over it. */}
+			<RenownPortal
+				initialPicker={opensMissionPicker(DEFAULT_PLAYLIST_ID)}
+				initialPlaylist={DEFAULT_PLAYLIST_ID}
+			/>
 		</>
 	);
 }

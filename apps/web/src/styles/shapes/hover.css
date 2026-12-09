@@ -26,7 +26,6 @@ button.bp-cell:hover {
 .rn-picks button img,
 .rn-purse img,
 .rn-app img.sp-choice__art,
-.rn-app img.pl-fact__prize,
 .rn-seal.st-pass__seal {
 	--pop: cubic-bezier(0.3, 1.7, 0.45, 1);
 	transition:
@@ -41,7 +40,6 @@ button.bp-cell:hover {
 :is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art, .lo-slot__art) img,
 .bp-cell img,
 .rn-app img.sp-choice__art,
-.rn-app img.pl-fact__prize,
 .rn-medal {
 	pointer-events: none;
 }
@@ -71,7 +69,7 @@ button.bp-cell:hover {
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
 	/* The hovered card goes on top, so its item can hang over the next one. */
-	:is(.rn-offer, .bp-cell, .lo-slot, .sp-choice, .rn-slip, .pl-fact):hover {
+	:is(.rn-offer, .bp-cell, .lo-slot, .sp-choice, .rn-slip):hover {
 		z-index: 3;
 	}
 
@@ -130,11 +128,6 @@ button.bp-cell:hover {
 	}
 
 	/* The reward on the mission strip. */
-	.pl-fact:hover img.pl-fact__prize {
-		rotate: -8deg;
-		scale: 1.4;
-		translate: 0 -10px;
-	}
 
 	/* Contract rewards: the medal comes off the ticket. */
 	.rn-slip:hover .rn-medal,

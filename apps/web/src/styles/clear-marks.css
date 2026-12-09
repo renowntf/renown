@@ -4,8 +4,7 @@
  * hollow and dashed is a clear from an earlier round, open again. */
 .cm-before,
 .fm-pin__done--before,
-.jb-band__tally i.is-before,
-.pl-next li.is-before .pl-next__done {
+.jb-band__tally i.is-before {
 	--cm-ink: #6a5132;
 	--cm-paper: #f1e5c6;
 }
@@ -172,18 +171,6 @@
 }
 
 /* Up next is a new round, so every tick there is an earlier clear. */
-.pl-next li.is-before b .pl-next__done {
-	color: var(--cm-ink);
-	outline: 1.5px dashed var(--cm-ink);
-	outline-offset: -1.5px;
-	background: none;
-	box-shadow: none;
-}
-
-.pl-next li.is-before b .pl-next__done svg {
-	width: 10px;
-	height: 10px;
-}
 
 @media (max-width: 760px) {
 	.jb-card .cm-before {

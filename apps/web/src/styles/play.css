@@ -5,14 +5,12 @@
 
 /* The sections, in cascade order (one partial each in play/). */
 @import "./play/bonus-strip.css";
-@import "./play/table.css";
 @import "./play/map-paper.css";
 @import "./play/map-ink.css";
 @import "./play/map-title.css";
 @import "./play/map-pins.css";
 @import "./play/postcards.css";
 @import "./play/cleared.css";
-@import "./play/site-facts.css";
 @import "./play/order-sheet.css";
 @import "./play/queue.css";
 @import "./play/board.css";

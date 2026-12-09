@@ -2,7 +2,9 @@ import {
 	AOT_ROUTES,
 	MAPS,
 	MVM_MISSIONS,
+	PLAY_PATH,
 	PLAYLIST_IDS,
+	playlistPage,
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
 import type { MetadataRoute } from "next";
@@ -119,8 +121,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		page("/attack-on-teufort", 0.8, "weekly"),
 		page("/community", 0.7, "daily"),
 		page("/brand", 0.4, "monthly"),
-		page("/play", 0.8, "daily"),
-		...PLAYLIST_IDS.map((playlist) => page(`/play/${playlist}`, 0.8, "daily")),
+		page(PLAY_PATH, 0.8, "daily"),
+		...PLAYLIST_IDS.map((playlist) =>
+			page(playlistPage(playlist), 0.8, "daily")
+		),
 		page("/records", 0.8, "hourly"),
 		page("/contracts", 0.6, "daily"),
 		page("/event", 0.5, "daily"),

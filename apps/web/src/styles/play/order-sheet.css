@@ -1,10 +1,5 @@
 /* ---------- The order sheet ---------- */
 
-.pl-order {
-	position: sticky;
-	top: 18px;
-}
-
 .pl-sheet {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);

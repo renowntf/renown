@@ -1,25 +1,5 @@
 /* ---------- Narrow screens ---------- */
 
-@media (max-width: 1240px) {
-	.pl-table {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.pl-order {
-		position: static;
-		width: 100%;
-		max-width: 620px;
-	}
-
-	.pl-board {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.pl-board > div:first-child {
-		grid-column: 1 / -1;
-	}
-}
-
 @media (max-width: 760px) {
 	.pl-event {
 		flex-direction: column;
@@ -30,10 +10,6 @@
 	.pl-event b {
 		display: block;
 		margin: 0 0 3px;
-	}
-
-	.pl-field {
-		gap: 28px;
 	}
 
 	/* The map goes edge to edge, and pins lose their names: the postcards
@@ -138,11 +114,6 @@
 		height: 44%;
 	}
 
-	.pl-facts {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 16px;
-	}
-
 	.pl-sheet {
 		padding: 18px 16px 18px;
 	}
@@ -212,11 +183,6 @@
 		height: 13px;
 	}
 
-	.pl-board {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 32px;
-	}
-
 	.pl-rank img {
 		width: 84px;
 		height: 84px;
@@ -255,10 +221,6 @@
 
 	.rn-slip .rn-stamp {
 		right: 88px;
-	}
-
-	.pl-shelf {
-		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.rn-offer__art {

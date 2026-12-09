@@ -1,11 +1,5 @@
 /* ---------- Store shelf and offers (also used by the Store screen) ---------- */
 
-.pl-shelf {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 22px;
-}
-
 .rn-offer {
 	display: grid;
 	grid-template-rows: auto auto 1fr auto;

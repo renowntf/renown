@@ -1,4 +1,8 @@
-import type { PlaylistState, StatKey } from "@renown/game-data";
+import {
+	PLAY_PATH,
+	type PlaylistState,
+	type StatKey,
+} from "@renown/game-data";
 
 import { BOARDS, type BoardId } from "./commands";
 import type {
@@ -330,7 +334,7 @@ export function liveEmbed(servers: readonly LiveServer[], siteUrl: string): Embe
 		return {
 			...noticeEmbed("No mercs on a Renown server right now. Start one from the Play page."),
 			title: "Live servers",
-			url: siteLink(siteUrl, "/play"),
+			url: siteLink(siteUrl, PLAY_PATH),
 		};
 	}
 	return {
@@ -352,7 +356,7 @@ export function liveEmbed(servers: readonly LiveServer[], siteUrl: string): Embe
 		}),
 		footer: footer(),
 		title: `Live servers (${busy.length})`,
-		url: siteLink(siteUrl, "/play"),
+		url: siteLink(siteUrl, PLAY_PATH),
 	};
 }
 

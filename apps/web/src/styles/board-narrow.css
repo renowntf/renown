@@ -6,13 +6,6 @@
 
 /* ---------- Narrow screens ---------- */
 
-@media (max-width: 1240px) {
-	/* The sheet is under the board: leave air when the page moves to it. */
-	.pl-order {
-		scroll-margin-top: 76px;
-	}
-}
-
 @media (max-width: 760px) {
 	.jb-bar {
 		gap: 10px;

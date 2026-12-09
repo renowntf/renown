@@ -1,9 +1,16 @@
 import type { PlaylistId } from "@renown/game-data";
-import { isPlaylistId, PLAYLIST_IDS, playlistById } from "@renown/game-data";
+import {
+	isPlaylistId,
+	PLAY_PATH,
+	PLAYLIST_IDS,
+	playlistById,
+	playlistPage,
+} from "@renown/game-data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BreadcrumbJsonLd, WebPageJsonLd } from "@/components/json-ld";
+import { opensMissionPicker } from "@/components/portal/portal-routes";
 import RenownPortal from "@/components/renown-portal";
 import { pageMeta } from "@/lib/site";
 
@@ -32,7 +39,7 @@ export async function generateMetadata({
 		// Search results cut a description near 160 characters, so the
 		// playlist's own words come first and the tagline stays on the page.
 		description: `${entry.description} ${entry.durationLabel}, ${entry.minPlayers} to ${entry.maxPlayers} mercs. Co-op MvM for TF2 on Renown.`,
-		path: `/play/${playlist}`,
+		path: playlistPage(playlist),
 		siteCard: false,
 		title: `${entry.label}, co-op MvM`,
 	});
@@ -48,13 +55,13 @@ export default async function PlaylistPage({
 		notFound();
 	}
 	const entry = playlistById(playlist);
-	const path = `/play/${playlist}`;
+	const path = playlistPage(playlist);
 	return (
 		<>
 			<BreadcrumbJsonLd
 				trail={[
 					{ name: "Home", path: "/" },
-					{ name: "Play", path: "/play" },
+					{ name: "Play", path: PLAY_PATH },
 					{ name: entry.label, path },
 				]}
 			/>
@@ -65,7 +72,12 @@ export default async function PlaylistPage({
 				name={`${entry.label}, co-op MvM`}
 				path={path}
 			/>
-			<RenownPortal initialOpen initialPlaylist={playlist} />
+			{/* The lobby with this playlist chosen; a playlist of missions opens
+			    the mission picker over it, a drop-in one shows its servers. */}
+			<RenownPortal
+				initialPicker={opensMissionPicker(playlist)}
+				initialPlaylist={playlist}
+			/>
 		</>
 	);
 }

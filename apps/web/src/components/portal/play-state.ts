@@ -1,6 +1,6 @@
-// What the mission board and the home lobby both need to know before they
-// draw: whether play is open, whether the party queue stands in for the
-// direct Play, the mission on the order sheet and what the player cleared.
+// What the lobby needs to know before it draws: whether play is open, whether
+// the party queue stands in for the direct Play, the mission on the order
+// sheet and what the player cleared.
 
 import type {
 	PartyQueue,
@@ -15,7 +15,7 @@ import {
 	type MissionClears,
 	missionClears,
 } from "../mission-progress";
-import type { ActivityStatus } from "../playlist-data";
+import { type ActivityStatus, mapHeroImage } from "../playlist-data";
 import type { PartyState } from "../use-party";
 
 export interface PlayState {
@@ -57,6 +57,20 @@ export function chosenEntry(
 		selected.current.entries[0] ??
 		null
 	);
+}
+
+/** The photograph of the mission on the order sheet, as the lobby shows it
+ * and the Loadout stands the merc in front of. */
+export function chosenMissionPhoto(
+	playlists: readonly PlaylistState[],
+	selectedId: string,
+	entryChoice: string | null
+): string {
+	const selected =
+		playlists.find((state) => state.playlist.id === selectedId) ??
+		playlists[0];
+	const entry = selected ? chosenEntry(selected, entryChoice) : null;
+	return mapHeroImage(entry?.mapId);
 }
 
 /**

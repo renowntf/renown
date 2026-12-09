@@ -1,12 +1,5 @@
 /* ---------- The board: record, contracts, top mercs ---------- */
 
-.pl-board {
-	display: grid;
-	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-	gap: 40px;
-	align-items: start;
-}
-
 .pl-more {
 	margin-top: 16px;
 }

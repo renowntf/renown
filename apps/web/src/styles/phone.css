@@ -357,28 +357,8 @@
 
 	/* ---------- Play: the Play button comes before the small print ---------- */
 
-	.pl-field {
-		display: contents;
-	}
-
-	.pl-table {
-		gap: 28px;
-	}
-
-	.pl-table .fm {
-		order: 1;
-	}
-
 	.jb {
 		order: 2;
-	}
-
-	.pl-order {
-		order: 3;
-	}
-
-	.pl-facts {
-		order: 4;
 	}
 
 	/* ---------- Things a thumb has to hit ---------- */
