@@ -90,6 +90,20 @@ export function togglePicks(
 	return available.filter((id) => next.has(id));
 }
 
+/**
+ * How many pickable `ids` a tick asked for that `next` (the picks after
+ * togglePicks) does not hold: the ones QUEUE_MAX_ENTRIES left out. The
+ * picker says so in words instead of dropping them without a word.
+ */
+export function picksLeftOut(
+	next: readonly string[],
+	available: readonly string[],
+	ids: readonly string[]
+): number {
+	return ids.filter((id) => available.includes(id) && !next.includes(id))
+		.length;
+}
+
 /** How a playlist's "all" box reads: every entry, some, or none picked. */
 export function groupPickState(
 	picked: readonly string[],

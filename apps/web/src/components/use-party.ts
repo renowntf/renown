@@ -237,7 +237,11 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 	const busy = useCallback((key: string) => busyKeys.has(key), [busyKeys]);
 
 	const queue = useCallback(async () => {
-		await flushSelection();
+		// A refused pick was already said in a toast; queueing on the older
+		// pick the API still has would start a queue nobody picked.
+		if (!(await flushSelection())) {
+			return false;
+		}
 		// The leader's latest pings come with the start (use-party-pings.ts).
 		const started = await run("queue", "/queue", { pings: regionPingsNow() });
 		if (started) {

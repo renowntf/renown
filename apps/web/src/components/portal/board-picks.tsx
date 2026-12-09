@@ -10,14 +10,17 @@ import type { PlaylistState } from "@renown/game-data";
 import {
 	missionSuggestions,
 	QUEUE_MAX_ENTRIES,
+	queueCapText,
 	resolveSelection,
 } from "@renown/game-data";
+import { toast } from "sonner";
 
 import {
 	isPartyLeader,
 	partyMembers,
 	pickableIds,
 	pickGroups,
+	picksLeftOut,
 	queueSummary,
 	togglePicks,
 } from "../party-view";
@@ -45,11 +48,15 @@ export function boardPicks(
 	const leader = isPartyLeader(status);
 	const me = members.find((member) => member.you);
 	const suggestions = missionSuggestions(members);
-	const toggle = (entryIds: readonly string[], on: boolean) =>
-		party.setSelection({
-			...party.selection,
-			entryIds: togglePicks(party.selection.entryIds, available, entryIds, on),
-		});
+	const toggle = (entryIds: readonly string[], on: boolean) => {
+		const next = togglePicks(party.selection.entryIds, available, entryIds, on);
+		const left = on ? picksLeftOut(next, available, entryIds) : 0;
+		if (left > 0) {
+			// The cap keeps a queue the API takes; it is never silent.
+			toast(queueCapText(left));
+		}
+		party.setSelection({ ...party.selection, entryIds: next });
+	};
 	return {
 		atLimit: ids.length >= QUEUE_MAX_ENTRIES,
 		available,
