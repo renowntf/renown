@@ -59,13 +59,13 @@ export interface MvmRobotDefinition {
 	id: string;
 	/** Boss or giant by its usual spawn. */
 	kind: MvmRobotKind;
-	/** The highest health any of its spawns has, when that is more than
-	 * `health`. */
-	maxHealth?: number;
 	/** The loadout most of its spawns carry (by count); null for the Tank. */
 	loadout: MvmRobotLoadout | null;
 	/** Other loadouts some missions give it under the same name. */
 	loadoutVariants?: readonly MvmRobotLoadoutVariant[];
+	/** The highest health any of its spawns has, when that is more than
+	 * `health`. */
+	maxHealth?: number;
 	missions: readonly MvmRobotSighting[];
 	/** The name TF2 gives it in the kill feed. */
 	name: string;
@@ -215,6 +215,9 @@ export interface MvmRobotBounty {
 	actorField: "all";
 	actorType: "auto";
 	amountField: "";
+	/** The robot comes as a boss on this mission (kindOn), which sets the
+	 * headliner's XP. */
+	boss: boolean;
 	cadence: "season";
 	description: string;
 	event: typeof ROBOT_DESTROYED_EVENT;
@@ -387,6 +390,7 @@ function bounty(
 		actorField: "all",
 		actorType: "auto",
 		amountField: "",
+		boss,
 		cadence: "season",
 		description: `${verb} ${target} in ${mission.name}: ${points} CP ${named ? "each time" : "each"}. ${
 			named ? "It walks" : "They walk"
@@ -459,6 +463,7 @@ export function bountiesOfMission(
 export function bountyContractRows(entry: MvmRobotBounty) {
 	const {
 		objectives,
+		boss: _boss,
 		kills: _kills,
 		robotId: _robot,
 		tier: _tier,

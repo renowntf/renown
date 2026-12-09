@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	BOSS_HEALTH,
 	COMMUNITY_HOUR_MS,
 	COMMUNITY_WEEK_MS,
 	COSMETIC_CATALOG,
@@ -15,6 +16,7 @@ import {
 	communitySeasonWindowAt,
 	communityWeekWindowAt,
 	computeCommunityGoal,
+	kindOn,
 	planCommunityGoal,
 	rotationSeasonGoal,
 	rotationWeeklyFeatured,
@@ -223,7 +225,17 @@ describe("Rotation: missions, bosses and rewards", () => {
 			const window = communitySeasonWindowAt(Date.UTC(2026, 7 + number, 10));
 			expect(window.number).toBe(number);
 			const goal = rotationSeasonGoal(window);
-			expect(kinds.get(goal.boss.robotId)).toBe("boss");
+			// A season boss has a boss spawn on at least one mission: as its
+			// usual spawn there (kindOn), or one Chief-like spawn with a boss's
+			// health among giants of its name. It can be a giant elsewhere.
+			const robot = MVM_ROBOTS.find((entry) => entry.id === goal.boss.robotId);
+			expect(
+				robot?.missions.some(
+					(sighting) =>
+						kindOn(robot, sighting) === "boss" ||
+						(sighting.maxHealth ?? 0) >= BOSS_HEALTH
+				)
+			).toBe(true);
 			expect(goal.boss.robotId).not.toBe(last);
 			last = goal.boss.robotId;
 		}
