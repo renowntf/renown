@@ -1,11 +1,14 @@
 // The robot roster out of TF2's own population files: every robot a stock
 // mission sends, by the name the game gives it, with its class, its wave
 // icon, its health, the waves it walks in and its loadout. One name can come
-// with different classes, icons, health or loadouts in different missions:
-// each is voted by how many of it come (the most common wins; health takes
-// the most), the loadouts that lose stay in the row as variants with the
-// missions that send them, and each mission's row keeps that mission's own
-// health and icon.
+// with different classes, icons, health or loadouts, even in one mission
+// (TF2 matches no case in names: the Chief "Giant Heal-On-Kill Heavy" and the
+// gate bot "Giant Heal-on-Kill Heavy" are one name): each is voted by how
+// many of it come, the most common wins. Health is the usual spawn's, with
+// the highest kept as maxHealth when some spawn has more, and the kind (boss
+// or giant) follows the usual spawn. The loadouts that lose stay in the row
+// as variants with the missions that send them, and each mission's row
+// keeps that mission's own usual and highest health and its icon.
 // tools/robot-roster.ts writes the result; the roster's staleness check
 // (packages/game-data/tests/mvm-robot-roster.test.ts) builds it again.
 
@@ -33,12 +36,16 @@ export type ResolveLoadout = (bot: Bot) => MvmRobotLoadout;
  * never stops (unlimited Support), or a support timer (a Mission block). */
 type Arrival = "limited" | "endless" | "timer";
 
+/** Health by how many come with it, and in how many spawns (which decides
+ * for the ones that come endlessly and count none). */
+type HealthVotes = Map<number, { count: number; spawns: number }>;
+
 interface Sighting {
 	/** How many come from spawns that stop: endless ones count none. */
 	count: number;
 	/** Some come endlessly: unlimited Support or a support timer. */
 	endless: boolean;
-	health: number;
+	healths: HealthVotes;
 	icons: Map<string, number>;
 	/** Every one comes on a support timer. */
 	timerOnly: boolean;
@@ -56,7 +63,7 @@ interface LoadoutVote {
 interface RobotEntry {
 	bot: Bot | "tank";
 	classes: Map<string, number>;
-	health: number;
+	healths: HealthVotes;
 	icons: Map<string, number>;
 	loadouts: Map<string, LoadoutVote>;
 	missions: Map<string, Sighting>;
@@ -75,6 +82,34 @@ export function slug(text: string) {
 
 function addVote(map: Map<string, number>, key: string, count: number) {
 	map.set(key, (map.get(key) ?? 0) + count);
+}
+
+function addHealth(votes: HealthVotes, health: number, count: number) {
+	const vote = votes.get(health) ?? { count: 0, spawns: 0 };
+	vote.count += count;
+	vote.spawns += 1;
+	votes.set(health, vote);
+}
+
+/** The usual health (most come with it; then most spawns; then the higher)
+ * and the highest. */
+function healthOf(votes: HealthVotes): { most: number; usual: number } {
+	const ranked = [...votes.entries()].sort(
+		([ha, a], [hb, b]) => b.count - a.count || b.spawns - a.spawns || hb - ha
+	);
+	return {
+		most: Math.max(0, ...votes.keys()),
+		usual: ranked[0]?.[0] ?? 0,
+	};
+}
+
+/** The health fields of a row or a mission's row. */
+function healthFields(votes: HealthVotes): {
+	health: number;
+	maxHealth?: number;
+} {
+	const { most, usual } = healthOf(votes);
+	return most > usual ? { health: usual, maxHealth: most } : { health: usual };
 }
 
 function top(map: Map<string, number>, fallback: string) {
@@ -118,7 +153,7 @@ function tally(
 ) {
 	addVote(entry.classes, bot.className, count);
 	addVote(entry.icons, bot.icon, count);
-	entry.health = Math.max(entry.health, bot.health ?? 0);
+	addHealth(entry.healths, bot.health ?? 0, count);
 	// The giant flag of the first sighting wins; a mixed name stays giant.
 	if (entry.bot !== "tank" && isGiant(bot) && !isGiant(entry.bot)) {
 		entry.bot = bot;
@@ -205,13 +240,14 @@ function rowOf(id: string, entry: RobotEntry): MvmRobotDefinition {
 	const tank = entry.bot === "tank";
 	const bot = entry.bot === "tank" ? null : entry.bot;
 	const giant = bot ? isGiant(bot) : false;
+	const health = tank ? { health: 0 } : healthFields(entry.healths);
 	const allSupport = [...entry.missions.values()].every((s) => s.timerOnly);
 	let kind: Kind = "robot";
 	if (tank) {
 		kind = "tank";
 	} else if (SUPPORT_NAMES.has(id) || allSupport) {
 		kind = "support";
-	} else if (giant && entry.health >= BOSS_HEALTH) {
+	} else if (giant && health.health >= BOSS_HEALTH) {
 		kind = "boss";
 	} else if (giant) {
 		kind = "giant";
@@ -222,7 +258,7 @@ function rowOf(id: string, entry: RobotEntry): MvmRobotDefinition {
 		: { loadout: null };
 	return {
 		className,
-		health: tank ? 0 : entry.health,
+		...health,
 		icon: tank ? "tank" : top(entry.icons, "soldier"),
 		id,
 		kind,
@@ -232,7 +268,7 @@ function rowOf(id: string, entry: RobotEntry): MvmRobotDefinition {
 			.map(
 				([missionId, s]): MvmRobotSighting => ({
 					count: Math.round(s.count),
-					health: tank ? 0 : s.health,
+					...(tank ? { health: 0 } : healthFields(s.healths)),
 					icon: tank ? "tank" : top(s.icons, "soldier"),
 					missionId,
 					...(s.endless ? { support: true as const } : {}),
@@ -265,7 +301,7 @@ export function buildRoster(
 			entry = {
 				bot,
 				classes: new Map(),
-				health: 0,
+				healths: new Map(),
 				icons: new Map(),
 				loadouts: new Map(),
 				missions: new Map(),
@@ -278,7 +314,7 @@ export function buildRoster(
 		const sighting = entry.missions.get(missionId) ?? {
 			count: 0,
 			endless: false,
-			health: 0,
+			healths: new Map(),
 			icons: new Map(),
 			timerOnly: true,
 			waves: new Set<number>(),
@@ -287,7 +323,7 @@ export function buildRoster(
 		sighting.endless ||= arrival !== "limited";
 		sighting.timerOnly &&= arrival === "timer";
 		if (bot !== "tank") {
-			sighting.health = Math.max(sighting.health, bot.health ?? 0);
+			addHealth(sighting.healths, bot.health ?? 0, count);
 			addVote(sighting.icons, bot.icon, count);
 		}
 		sighting.waves.add(wave);

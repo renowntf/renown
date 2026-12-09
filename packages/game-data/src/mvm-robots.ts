@@ -32,10 +32,14 @@ export interface MvmRobotSighting {
 	 * that stop. Endless ones (a support timer, unlimited Support) count
 	 * none: 0 when it only comes endlessly. */
 	count: number;
-	/** The most health it has on this mission. 0 for the Tank. */
+	/** The health most of it has on this mission (by count). 0 for the
+	 * Tank. */
 	health: number;
 	/** The wave bar icon it has on this mission. */
 	icon: string;
+	/** The highest health one of its spawns has on this mission, when that
+	 * is more than `health` (a Chief among giants of the same name). */
+	maxHealth?: number;
 	missionId: string;
 	/** Some of it comes endlessly, on a support timer or from unlimited
 	 * Support, besides the `count` that stops. */
@@ -47,13 +51,17 @@ export interface MvmRobotSighting {
 export interface MvmRobotDefinition {
 	/** null for the Tank. */
 	className: string | null;
-	/** The most health it has anywhere (each mission's is on its sighting).
-	 * 0 for the Tank, which varies. */
+	/** The health most of its spawns have, over every mission (each
+	 * mission's is on its sighting). 0 for the Tank, which varies. */
 	health: number;
 	/** The wave bar icon, TF2's leaderboard_class_<icon>. */
 	icon: string;
 	id: string;
+	/** Boss or giant by its usual spawn. */
 	kind: MvmRobotKind;
+	/** The highest health any of its spawns has, when that is more than
+	 * `health`. */
+	maxHealth?: number;
 	/** The loadout most of its spawns carry (by count); null for the Tank. */
 	loadout: MvmRobotLoadout | null;
 	/** Other loadouts some missions give it under the same name. */
@@ -128,15 +136,17 @@ export function robotById(id: string): MvmRobotDefinition | undefined {
 	return ROBOTS_BY_ID.get(id);
 }
 
-/** What the robot is on one mission: a name that is a boss elsewhere is a
- * giant where it comes with less than a boss's health. */
+/** What the robot is on one mission, by its usual spawn there: a boss or a
+ * giant name is a boss where it comes with a boss's health and a giant
+ * where it comes with less. */
 export function kindOn(
 	robot: MvmRobotDefinition,
 	sighting: MvmRobotSighting
 ): MvmRobotKind {
-	return robot.kind === "boss" && sighting.health < BOSS_HEALTH
-		? "giant"
-		: robot.kind;
+	if (robot.kind !== "boss" && robot.kind !== "giant") {
+		return robot.kind;
+	}
+	return sighting.health >= BOSS_HEALTH ? "boss" : "giant";
 }
 
 /** The robots one mission sends, toughest first. */

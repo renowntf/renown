@@ -6,8 +6,8 @@ import type { MvmRobotLoadout } from "../src/mvm-robots";
 // How the roster counts a robot on each mission, on two small popfiles in
 // TF2's format: spawns that stop count their TotalCount, spawns that never
 // stop (unlimited Support, a support timer) count none and mark the mission
-// row as endless support, and each mission row keeps the health and icon
-// that mission gives the name.
+// row as endless support, and each mission row keeps the usual health (and
+// the highest, when more) and icon that mission gives the name.
 
 const POPFILES: Record<string, string> = {
 	"one.pop": `WaveSchedule
@@ -126,14 +126,17 @@ describe("the roster's mission rows", () => {
 
 	test("each mission keeps the health and icon it gives the name", () => {
 		const runner = roster.find((row) => row.id === "runner");
-		expect(runner?.health).toBe(900);
+		// 10 come with 125, 4 with 300, 6 with 900: the usual is 125.
+		expect(runner).toMatchObject({ health: 125, maxHealth: 900 });
 		expect(sighting("runner", "one")).toMatchObject({
-			health: 300,
+			health: 125,
 			icon: "scout",
+			maxHealth: 300,
 		});
 		expect(sighting("runner", "two")).toMatchObject({
 			health: 900,
 			icon: "scout_fan",
 		});
+		expect(sighting("runner", "two").maxHealth).toBeUndefined();
 	});
 });

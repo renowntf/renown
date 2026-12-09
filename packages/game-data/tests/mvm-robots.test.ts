@@ -120,7 +120,7 @@ describe("robot bounties", () => {
 		}
 	});
 
-	test("a boss's name on a mission that sends it as a giant is a giant there", () => {
+	test("a name is a boss where its usual spawn has a boss's health, a giant where not", () => {
 		const crits = MVM_ROBOTS.find((robot) => robot.id === "major-crits");
 		const sightingOn = (missionId: string) =>
 			crits?.missions.find((m) => m.missionId === missionId);
@@ -128,7 +128,8 @@ describe("robot bounties", () => {
 		if (!(crits && giantOn)) {
 			throw new Error("no Major Crits on Empire Escalation");
 		}
-		expect(crits.kind).toBe("boss");
+		// Two of its three spawns are 4,000 giants: its usual kind is giant.
+		expect(crits.kind).toBe("giant");
 		expect(giantOn.health).toBeLessThan(BOSS_HEALTH);
 		expect(kindOn(crits, giantOn)).toBe("giant");
 		const bossOn = crits.missions.find((m) => m.health >= BOSS_HEALTH);

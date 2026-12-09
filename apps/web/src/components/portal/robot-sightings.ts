@@ -13,10 +13,15 @@ import { kindOn, robotsOfMission, waveList } from "@renown/game-data";
 
 import { formatNumber } from "./shared";
 
-/** The Health tile: its health, "Up to" it when missions give it less. */
+/** The Health tile: its usual health, "up to" the most when some of its
+ * spawns have more (a Chief among giants of its name), else "Up to" it when
+ * missions give it less. */
 export function robotHealthText(robot: MvmRobotDefinition): string {
 	if (robot.health <= 0) {
 		return "Varies";
+	}
+	if (robot.maxHealth) {
+		return `${formatNumber(robot.health)}, up to ${formatNumber(robot.maxHealth)}`;
 	}
 	const varies = robot.missions.some(
 		(sighting) => sighting.health !== robot.health
@@ -26,7 +31,8 @@ export function robotHealthText(robot: MvmRobotDefinition): string {
 
 /** "About 12, waves 2 and 6", "About 30 and endless support, wave 4",
  * "Endless support, wave 3", with ", 4,000 health" when this mission gives
- * it less than its most. */
+ * it other than its usual, and ", up to 60,000" when one of its spawns here
+ * has more. */
 export function sightingText(
 	robot: MvmRobotDefinition,
 	sighting: MvmRobotSighting
@@ -36,9 +42,13 @@ export function sightingText(
 		const many = sighting.count > 1 ? `About ${sighting.count}` : "One";
 		how = sighting.support ? `${many} and endless support` : many;
 	}
+	const most = sighting.maxHealth
+		? `, up to ${formatNumber(sighting.maxHealth)}`
+		: "";
 	const health =
-		sighting.health > 0 && sighting.health !== robot.health
-			? `, ${formatNumber(sighting.health)} health`
+		sighting.health > 0 &&
+		(sighting.health !== robot.health || sighting.maxHealth)
+			? `, ${formatNumber(sighting.health)} health${most}`
 			: "";
 	return `${how}, ${waveList(sighting.waves)}${health}`;
 }

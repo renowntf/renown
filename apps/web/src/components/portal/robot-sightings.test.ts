@@ -73,6 +73,20 @@ describe("the robot file's words for health and missions", () => {
 		expect(robotHealthText(chief)).toBe("Up to 58,000");
 		expect(sightingText(chief, row)).toContain("35,000 health");
 	});
+
+	test("the Giant Heal-On-Kill Heavy reads as a 5,500 giant, up to its 60,000 Chief", () => {
+		const heavy = robotById("giant-heal-on-kill-heavy");
+		const row = heavy?.missions.find(
+			(m) => m.missionId === "mvm_mannhattan_advanced1"
+		);
+		if (!(heavy && row)) {
+			throw new Error("no Giant Heal-On-Kill Heavy on Empire Escalation");
+		}
+		expect(robotHealthText(heavy)).toBe("5,500, up to 60,000");
+		expect(sightingText(heavy, row)).toBe(
+			"About 5, wave 6, 5,500 health, up to 60,000"
+		);
+	});
 });
 
 describe("the Contracts wave bar", () => {
