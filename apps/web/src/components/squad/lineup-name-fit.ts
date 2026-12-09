@@ -2,28 +2,29 @@
 
 // How a merc's name fits its tag (lineup-tags.tsx) or plate
 // (lineup-plates.tsx). A name wraps only between words, never inside one
-// (owner, 8 Dec 2026: "EXAMPL / E DEMO" on a phone). A single word wider
-// than the tag steps the name's type down, twice at most; if it is still too wide,
-// the word that does not fit ends in "...", and the whole name stays in its
-// title and in the tag's label. squad-heads.css and squad-plates.css draw
-// each fit (data-fit on .cos-name__text).
+// (owner, 8 Dec 2026: "EXAMPL / E DEMO" on a phone), on two lines at most.
+// A single word wider than the tag, or a name that needs a third line,
+// steps the name's type down, twice at most; if it still does not fit,
+// the last line shown ends in "...", and the whole name stays in its title
+// and in the tag's label. squad-heads.css and squad-plates.css draw each
+// fit (data-fit on .cos-name__text).
 
 import { type RefObject, useLayoutEffect } from "react";
 
 /** The fits a name tries, in order, after its full size. */
 const FITS = ["step", "smaller", "cut"] as const;
 
-/** True when a word of the name sticks out of its box, by any part of a
- * pixel: the type ends a line that overflows at all in "...". The lines'
- * own boxes, as scrollWidth rounds half a pixel away. A line past the
- * second, which the clamp hides, does not count. */
+/** True when the name does not fit whole: a word sticks out of its box by
+ * any part of a pixel (the lines' own boxes, as scrollWidth rounds half a
+ * pixel away), or a line falls below the box, where the two-line clamp
+ * hides it. */
 function overflows(text: HTMLElement): boolean {
 	const box = text.getBoundingClientRect();
 	const lines = document.createRange();
 	lines.selectNodeContents(text);
 	for (const line of lines.getClientRects()) {
 		if (line.top >= box.bottom - 1) {
-			continue;
+			return true;
 		}
 		if (line.right > box.right + 0.01 || line.left < box.left - 0.01) {
 			return true;
