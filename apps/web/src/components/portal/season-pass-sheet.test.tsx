@@ -8,14 +8,14 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { SeasonPassSheet as SeasonPassSheetType } from "./season-pass-sheet";
-import { PLUS_NOTE } from "./season-pass-words";
 import type { passPerks as passPerksType } from "./store-view";
 
 // The /pass sheet as a visitor sees it, rendered from the season config the
 // API serves: the pass is as long as the season's `passLevels` (S-13), and
 // Renown Plus shows nowhere until the season's premiumColumn switch turns
-// it on (S-14, placeholder rule). With the switch on, the column and its
-// words are back as they were.
+// it on (S-14, placeholder rule). There is no greyed "not on sale" column:
+// the old preview setting shows nothing (CEO, 9 Dec 2026). With the switch
+// on, the column is live.
 
 let SeasonPassSheet: typeof SeasonPassSheetType;
 let passPerks: typeof passPerksType;
@@ -29,6 +29,7 @@ beforeAll(async () => {
 
 const DATE = new Date("2026-12-07T04:00:00Z");
 const ANY_PLUS = /plus/i;
+const NOT_ON_SALE = /not on sale|coming soon/i;
 const PLUS_CELL_LABEL = /aria-label="Level 5, Renown Plus: /;
 const TRACK_LEVEL = /<li class="bp-lv"/g;
 
@@ -87,14 +88,26 @@ describe("Renown Plus follows the season's premiumColumn switch", () => {
 		expect(html).not.toMatch(ANY_PLUS);
 	});
 
-	const today: PremiumColumnMode = "preview";
-	test("on: the greyed column, its row label and its note are back", () => {
+	test("a saved preview (the old greyed column) shows no column and no note", () => {
+		const html = sheetHtml({
+			premiumColumn: "preview" as unknown as PremiumColumnMode,
+		});
+		expect(html).toContain('data-premium="hidden"');
+		expect(html).not.toContain('data-track="premium"');
+		expect(html).not.toContain("bp-plusnote");
+		expect(html).not.toMatch(NOT_ON_SALE);
+		expect(html).not.toMatch(ANY_PLUS);
+	});
+
+	const today: PremiumColumnMode = "on";
+	test("on: the column and its row label, with no not on sale note", () => {
 		const html = sheetHtml({ premiumColumn: today });
 		expect(html).toContain(`data-premium="${today}"`);
 		expect(html).toContain('data-track="premium"');
 		expect(html).toContain("<span>Renown Plus</span>");
-		expect(html).toContain(`<b>${PLUS_NOTE}.</b>`);
 		expect(html).toMatch(PLUS_CELL_LABEL);
+		expect(html).not.toContain("bp-plusnote");
+		expect(html).not.toMatch(NOT_ON_SALE);
 	});
 
 	test("the Renown Pass offer lists the premium track only with it on", () => {

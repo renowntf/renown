@@ -15,9 +15,9 @@ export interface SeasonConfig {
 	/**
 	 * The season pass's premium column (Renown Plus), the one switch for it:
 	 * absent or "hidden" while Plus is not on sale, so no page and no API
-	 * answer shows the column or the word Plus. "preview" brings back the
-	 * greyed column with its not on sale note; "on" opens it. Read it with
-	 * `premiumColumnOf` (season-pass.ts).
+	 * answer shows the column or the word Plus; "on" opens it the day Plus is
+	 * sold. A saved "preview" (the old greyed column) reads as hidden. Read it
+	 * with `premiumColumnOf` (season-pass.ts).
 	 */
 	premiumColumn?: PremiumColumnMode;
 	startDate: string;

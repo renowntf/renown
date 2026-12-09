@@ -5,8 +5,6 @@ import type { BattlePassReward } from "@renown/game-data";
 
 import type { RewardState } from "../season-pass-view";
 
-export const PLUS_NOTE = "Comes with Renown Plus, not on sale yet";
-
 export const STATE_WORDS: Readonly<Record<RewardState, string>> = {
 	claimed: "Claimed",
 	earned: "Claim",
@@ -58,7 +56,7 @@ export function detailStateLine(
 		case "claimed":
 			return "Claimed. It is in your items.";
 		case "plus":
-			return PLUS_NOTE;
+			return "Comes with Renown Plus.";
 		default:
 			return authenticated
 				? `Reach level ${level} to earn it.`

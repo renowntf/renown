@@ -41,8 +41,12 @@ export const seasonConfigSchema = z
 		number: z.number().int().nonnegative().max(999),
 		passLevels: z.number().int().min(1).max(MAX_PASS_LEVELS),
 		// The season pass's premium column (Renown Plus); absent is hidden.
-		// See SeasonConfig.premiumColumn in game-data.
-		premiumColumn: z.enum(["hidden", "preview", "on"]).optional(),
+		// See SeasonConfig.premiumColumn in game-data. "preview" (the old
+		// greyed column) still loads from a saved config and reads as hidden.
+		premiumColumn: z
+			.enum(["hidden", "preview", "on"])
+			.transform((mode) => (mode === "preview" ? "hidden" : mode))
+			.optional(),
 		startDate: z.iso.date(),
 		// The season's holiday dress; see SeasonConfig.theme in game-data.
 		theme: z

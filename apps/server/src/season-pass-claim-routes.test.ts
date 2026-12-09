@@ -122,6 +122,16 @@ describe("The premium column switch (Renown Plus)", () => {
 		});
 	}
 
+	test("a saved preview (the old greyed column) reads as hidden", async () => {
+		await saveSeason("preview");
+		await sync(48_750, 3);
+		setSession({ user: merc });
+		const answer = await pass();
+		expect(answer.premiumColumn).toBe("hidden");
+		expect(JSON.stringify(answer)).not.toMatch(ANY_PLUS);
+		database.clear("renown_game_config");
+	});
+
 	test("off by default: the answer says hidden and says no more of Plus", async () => {
 		await sync(48_750, 3);
 		setSession({ user: merc });
@@ -163,16 +173,16 @@ describe("The premium column switch (Renown Plus)", () => {
 		const hidden = await catalogIds();
 		expect(hidden).toContain("banner-foundry-route");
 		expect(hidden).not.toContain("banner-invasion-route");
-		await saveSeason("preview");
+		await saveSeason("on");
 		expect(await catalogIds()).toContain("banner-invasion-route");
 		database.clear("renown_game_config");
 	});
 
 	test("on: the answer carries the season's setting, claims stay refused", async () => {
-		await saveSeason("preview");
+		await saveSeason("on");
 		await sync(48_750, 3);
 		setSession({ user: merc });
-		expect((await pass()).premiumColumn).toBe("preview");
+		expect((await pass()).premiumColumn).toBe("on");
 		const premium = sitePass(clock).rewards.find(
 			(reward) => reward.track === "premium"
 		);

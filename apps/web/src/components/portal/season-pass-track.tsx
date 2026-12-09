@@ -18,7 +18,7 @@ import {
 import { PassRewardArt } from "./pass-reward-art";
 import type { Selection } from "./season-pass-hooks";
 import { itemName, qualityColor } from "./season-pass-item";
-import { PLUS_NOTE, stateWord } from "./season-pass-words";
+import { stateWord } from "./season-pass-words";
 
 function TrackCell({
 	background,
@@ -178,11 +178,6 @@ export function RewardTrack({
 					)}
 				</ol>
 			</div>
-			{premiumColumn === "preview" ? (
-				<p className="bp-plusnote">
-					<b>{PLUS_NOTE}.</b>
-				</p>
-			) : null}
 		</section>
 	);
 }
