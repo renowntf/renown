@@ -1,0 +1,227 @@
+/* The service record in the lobby's Today list (components/lobby/
+ * lobby-record.tsx). Its parts are the board's record (play/board.css,
+ * class-levels.css) cut to the list's width: a smaller badge and numbers, the
+ * tally in three narrow columns, prestige and stars one under the other. */
+
+.lb-record__card {
+	display: grid;
+	gap: 10px;
+	padding: 12px;
+	background: var(--rn-stripes), var(--rn-panel);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.lb-record .pl-rank {
+	gap: 10px;
+}
+
+.lb-record .pl-rank img {
+	width: 64px;
+	height: 64px;
+}
+
+.lb-record .pl-rank__grade {
+	font-size: 14px;
+}
+
+.lb-record .pl-rank__name {
+	margin: 2px 0 7px !important;
+	font-size: 24px;
+	overflow-wrap: anywhere;
+}
+
+.lb-record .rn-xp {
+	height: 14px;
+}
+
+.lb-record .pl-rank__xp {
+	flex-wrap: wrap;
+	gap: 2px 8px;
+	margin-top: 5px !important;
+	font-size: 12px;
+}
+
+.lb-record .pl-tally > div {
+	min-width: 0;
+	padding: 8px 0 7px 8px;
+}
+
+.lb-record .pl-tally > div:first-child {
+	padding-left: 0;
+}
+
+.lb-record .pl-tally dt {
+	font-size: 12px;
+}
+
+.lb-record .pl-tally dd {
+	margin-top: 4px;
+	font-size: 22px;
+}
+
+/* Prestige and stars stack: the list is too narrow for them side by side. */
+.lb-record .ml-prestige {
+	flex-direction: column;
+	gap: 10px;
+	align-items: stretch;
+	padding: 10px;
+	margin: 0;
+}
+
+.lb-record .ml-prestige__career,
+.lb-record .ml-prestige__season {
+	flex: none;
+}
+
+.lb-record .ml-prestige__shell,
+.lb-record .ml-prestige__shell img {
+	width: 48px;
+	height: 48px;
+}
+
+.lb-record .ml-prestige__plain {
+	width: 44px;
+	height: 44px;
+	font-size: 18px;
+}
+
+.lb-record .ml-prestige__text b {
+	font-size: 20px;
+}
+
+.lb-record .ml-prestige small {
+	font-size: 12px;
+}
+
+/* A guest: the board's steps, smaller. */
+.lb-record .pl-guest {
+	gap: 12px;
+	padding: 14px 12px;
+}
+
+.lb-record .pl-guest .rn-h2 {
+	font-size: 22px;
+}
+
+.lb-record .pl-guest li {
+	gap: 10px;
+	font-size: 13px;
+}
+
+.lb-record .pl-guest li b {
+	width: 28px;
+	height: 28px;
+	font-size: 18px;
+}
+
+/* A merc with no games yet: one line and the way to a first mission. */
+.lb-record__first {
+	display: grid;
+	gap: 10px;
+	justify-items: start;
+	padding: 12px;
+	background: var(--rn-stripes), var(--rn-panel);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.lb-record .lb-record__first p {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+}
+
+.lb-record .lb-record__first b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
+.lb-record .lb-record__first span {
+	font-size: 13px;
+	line-height: 1.35;
+	color: var(--rn-muted);
+}
+
+/* Loading: the card's shape in the meter's empty well, no numbers. */
+.lb-record__wait {
+	display: grid;
+	gap: 12px;
+	padding: 12px;
+	background: var(--rn-stripes), var(--rn-panel);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.lb-record__ghost {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.lb-record__wait .lb-record__ghost > span {
+	display: grid;
+	flex: 1;
+	gap: 7px;
+}
+
+.lb-record__ghost-row {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.lb-record__wait i {
+	display: block;
+	height: 14px;
+	background: var(--rn-panel-deep);
+	border-radius: var(--rn-r-label);
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5);
+	animation: lb-record-wait 1.4s ease-in-out infinite alternate;
+}
+
+.lb-record__wait .lb-record__ghost-badge {
+	flex: none;
+	width: 64px;
+	height: 64px;
+	border-radius: 50%;
+}
+
+.lb-record__wait .lb-record__ghost > span i:first-child {
+	width: 45%;
+}
+
+.lb-record__wait .lb-record__ghost > span i:nth-child(2) {
+	width: 75%;
+	height: 22px;
+}
+
+.lb-record__wait .lb-record__ghost-row i {
+	height: 34px;
+}
+
+@keyframes lb-record-wait {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0.45;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lb-record__wait i {
+		animation: none;
+	}
+}

@@ -315,11 +315,14 @@ export function Meter({
 	max,
 	thin = false,
 	value,
+	valueText,
 }: {
 	gold?: boolean;
 	max: number;
 	thin?: boolean;
 	value: number;
+	/** What a screen reader hears for the value, in place of the bare percent. */
+	valueText?: string;
 }) {
 	const percent = progressPercent(value, max);
 	let className = "rn-meter";
@@ -332,6 +335,7 @@ export function Meter({
 			aria-valuemax={100}
 			aria-valuemin={0}
 			aria-valuenow={percent}
+			aria-valuetext={valueText}
 			className={className}
 			role="progressbar"
 			style={fill(percent)}
