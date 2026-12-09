@@ -16,7 +16,7 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { type ComponentProps, useCallback, useRef, useState } from "react";
 
 import type { EnlistmentState } from "../enlistment";
 import { type ActivityStatus, mapHeroImage } from "../playlist-data";
@@ -27,9 +27,9 @@ import { chosenEntry, clearedMissions, playState } from "../portal/play-state";
 import { EmptyState } from "../portal/shared";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
+import { LiveSheet } from "./live-sheet";
 import { artImage, findArt } from "./lobby-art";
 import { soloMerc } from "./lobby-data";
-import { LiveSheet } from "./live-sheet";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
 import { MapBackdrop } from "./map-backdrop";
@@ -106,11 +106,16 @@ export function LobbyView({
 	const dock = useOrderDock();
 	// The picker takes the place of an open sheet, and the focus with it. On
 	// a narrow screen it also closes "Today", which would stand over it.
-	const openPicker = () => {
-		dock.close(false);
+	const closeDock = dock.close;
+	const openPicker = useCallback(() => {
+		closeDock(false);
 		setOrdersOpen(false);
 		setPickerOpen(true);
-	};
+	}, [closeDock]);
+	const closeOrders = useCallback(() => setOrdersOpen(false), []);
+	const openLive = useCallback(() => setLiveOpen(true), []);
+	const closeLive = useCallback(() => setLiveOpen(false), []);
+	const openContracts = useCallback(() => onOpenTab("contracts"), [onOpenTab]);
 	const look = useLobbyLook();
 	const lobbyRef = useRef<HTMLDivElement>(null);
 	const selected =
@@ -203,8 +208,8 @@ export function LobbyView({
 					authenticated={authenticated}
 					closed={closed}
 					live={live}
-					onClose={() => setOrdersOpen(false)}
-					onOpenLive={() => setLiveOpen(true)}
+					onClose={closeOrders}
+					onOpenLive={openLive}
 					onOpenPass={onOpenPass}
 					onOpenTab={onOpenTab}
 					onPickMissions={openPicker}
@@ -258,16 +263,15 @@ export function LobbyView({
 					selected={selected}
 				/>
 			) : null}
-			{live && liveOpen ? (
-				<LiveSheet
-					match={live}
-					now={now}
-					onClose={() => setLiveOpen(false)}
-					onOpenContracts={() => onOpenTab("contracts")}
-					playlists={playlists}
-					snapshot={snapshot}
-				/>
-			) : null}
+			<LiveSheetSlot
+				match={live}
+				now={now}
+				onClose={closeLive}
+				onOpenContracts={openContracts}
+				open={liveOpen}
+				playlists={playlists}
+				snapshot={snapshot}
+			/>
 			{taunts.shown ? (
 				<TauntShop
 					authenticated={authenticated}
@@ -278,4 +282,16 @@ export function LobbyView({
 			) : null}
 		</div>
 	);
+}
+
+/** The live board of the match you are in, while it is open and there is one. */
+function LiveSheetSlot({
+	match,
+	open,
+	...sheet
+}: Omit<ComponentProps<typeof LiveSheet>, "match"> & {
+	match: LiveMatch | null;
+	open: boolean;
+}) {
+	return match && open ? <LiveSheet match={match} {...sheet} /> : null;
 }
