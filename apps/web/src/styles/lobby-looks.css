@@ -151,8 +151,8 @@
 }
 
 .lk-tile:hover {
-	translate: 0 -2px;
 	background: rgba(12, 10, 9, 0.5);
+	translate: 0 -2px;
 }
 
 .lk-tile:hover .lk-tile__art img {

@@ -62,11 +62,11 @@
 		grid-row: 1;
 		grid-column: 1;
 		overflow: hidden;
+		text-overflow: ellipsis;
 		font-family: var(--rn-label);
 		font-size: 14px;
 		line-height: 1;
 		color: var(--rn-red-dark);
-		text-overflow: ellipsis;
 		text-transform: uppercase;
 		white-space: nowrap;
 	}
@@ -101,11 +101,11 @@
 	.lb-dock__mission {
 		grid-column: 1;
 		overflow: hidden;
+		text-overflow: ellipsis;
 		font-family: var(--rn-display);
 		font-size: clamp(14px, 4.3vw, 19px);
 		font-weight: 400;
 		line-height: 1.1;
-		text-overflow: ellipsis;
 		text-transform: uppercase;
 		white-space: nowrap;
 	}
@@ -128,8 +128,8 @@
 		width: 1px;
 		height: 1px;
 		overflow: hidden;
-		clip-path: inset(50%);
 		white-space: nowrap;
+		clip-path: inset(50%);
 	}
 
 	/* The sheet itself steps aside and leaves its one big button on the bar. */

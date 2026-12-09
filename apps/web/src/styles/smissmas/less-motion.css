@@ -17,8 +17,7 @@
    buttons stacked in its top left corner (Today, Taunt) would
    sit under them, so they step down below the lights. */
 @media (max-width: 1180px) {
-	html[data-season="winter"]
-		:is(.lb__today, .lb__taunt, .lb-taunts) {
+	html[data-season="winter"] :is(.lb__today, .lb__taunt, .lb-taunts) {
 		margin-top: 26px;
 	}
 }

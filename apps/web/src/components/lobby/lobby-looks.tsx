@@ -66,8 +66,8 @@ export function LobbyLooks({
 					<p>
 						<strong>Your lobby background</strong>
 						<span>
-							Sign in with Steam: every mission you clear on a map unlocks
-							its next view.
+							Sign in with Steam: every mission you clear on a map unlocks its
+							next view.
 						</span>
 					</p>
 					<SteamSignInButton label="Sign in with Steam" />
