@@ -11,6 +11,7 @@ import {
 	waveCount,
 } from "./contracts-view-model";
 import { MapLink } from "./map-link";
+import { Breakable } from "./shared";
 
 export function MissionList({
 	grouped,
@@ -71,7 +72,7 @@ export function MissionList({
 							type="button"
 						>
 							<span className="rn-row__name">
-								{entry.name}
+								<Breakable text={entry.name} />
 								<small className="ct-list__meta">
 									{row.mapLabel} ·{" "}
 									<span className="ct-list__waves">
