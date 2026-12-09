@@ -211,3 +211,23 @@ export function rotationPeriodKey(
 export function contractWeekPeriod(now: number): string {
 	return `week-${contractWeekNumber(new Date(now))}`;
 }
+
+/**
+ * The numbers a weekly contract's period can have at `now`. `current` is the
+ * one of contractWeekPeriod. `legacy` is the one of a plugin built before
+ * weeks turned on Tuesday: whole weeks since 1 January 1970, Thursday to
+ * Wednesday. It equals `current` from Thursday to Monday and is one lower on
+ * Tuesday and Wednesday. The API keys the payouts of a sync that names no
+ * period by `legacy`, so a game server that still runs such a plugin is not
+ * paid a second time for last week's contracts in the two days its week
+ * turns later than the API's.
+ */
+export function contractWeekNumbers(now: number): {
+	current: number;
+	legacy: number;
+} {
+	return {
+		current: contractWeekNumber(new Date(now)),
+		legacy: Math.floor(now / (7 * DAY_MS)),
+	};
+}
