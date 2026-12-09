@@ -72,8 +72,11 @@ export function MissionList({
 						>
 							<span className="rn-row__name">
 								{entry.name}
-								<small>
-									{row.mapLabel} · {waveCount(entry.waves)}
+								<small className="ct-list__meta">
+									{row.mapLabel} ·{" "}
+									<span className="ct-list__waves">
+										{waveCount(entry.waves)}
+									</span>
 								</small>
 							</span>
 							<span className="rn-row__value">

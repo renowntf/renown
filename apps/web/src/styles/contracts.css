@@ -215,6 +215,35 @@
 	overflow-wrap: anywhere;
 }
 
+/* The map and wave line wraps between whole words on a narrow screen, it is
+   not cut: the shared row's small line is one line with an ellipsis, which cut
+   "Coal Town · 6 waves" at 390 px. The wave count stays together, and a map
+   word never breaks: the name column is never narrower than the longest one,
+   so when a word and the difficulty cannot share the row (Underworld beside
+   Intermediate at 320 px), the difficulty drops to a line of its own. */
+.ct-list__rows .rn-row {
+	flex-wrap: wrap;
+	row-gap: 6px;
+}
+
+.ct-list__rows .rn-row__name {
+	min-width: min-content;
+}
+
+.ct-list__rows .rn-row__name .ct-list__meta {
+	text-overflow: clip;
+	overflow-wrap: normal;
+	white-space: normal;
+}
+
+.ct-list__waves {
+	white-space: nowrap;
+}
+
+.ct-list__rows .rn-row__value {
+	margin-left: auto;
+}
+
 .ct-list__rows .rn-row__value small {
 	display: flex;
 	gap: 8px;
