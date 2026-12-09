@@ -170,8 +170,6 @@
 	}
 }
 
-/* Up next is a new round, so every tick there is an earlier clear. */
-
 @media (max-width: 760px) {
 	.jb-card .cm-before {
 		right: 3px;
