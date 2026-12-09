@@ -35,6 +35,8 @@
 @import "./styles/base/sign-in.css";
 @import "./styles/base/link-steam.css";
 @import "./styles/base/notices.css";
+@import "@renown/ui/springs.css";
+@import "./styles/base/fold-outs.css";
 @import "./styles/base/motion-and-narrow.css";
 
 @source "../node_modules/streamdown/dist/*.js";

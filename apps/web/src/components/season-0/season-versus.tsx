@@ -34,7 +34,7 @@ export function SeasonVersus() {
 					))}
 				</ul>
 			</div>
-			<details className="s0-versus__more">
+			<details className="s0-versus__more motion-details">
 				<summary>Every change, line by line</summary>
 				<table className="s0-versus__sheet">
 					<thead>

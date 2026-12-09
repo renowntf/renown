@@ -18,9 +18,8 @@
 }
 
 .aot-fine__item {
-	border-radius: 12px;
 	background: var(--aot-bg-2);
-	interpolate-size: allow-keywords;
+	border-radius: 12px;
 }
 
 .aot-fine__item summary {
@@ -62,8 +61,13 @@
 	color: var(--aot-ink-soft);
 }
 
-/* Opening and closing glide only for people who allow motion. Closed
- * answers stay content-visibility: hidden, so find-in-page still finds them. */
+/* Small hovers move only for people who allow motion. Answers open and
+ * close on the shared springs (motion-details, base/fold-outs.css), and the
+ * marker turns on the chevron spring; both are instant under reduced motion. */
+.aot-fine__item summary::before {
+	transition: rotate var(--spring-chevron-dur) var(--spring-chevron);
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	.aot-wavebar li {
 		transition: translate 0.15s ease;
@@ -77,23 +81,6 @@
 		transition:
 			rotate 0.2s ease,
 			translate 0.2s ease;
-	}
-
-	.aot-fine__item summary::before {
-		transition: rotate 0.2s ease;
-	}
-
-	.aot-fine__item::details-content {
-		block-size: 0;
-		contain: layout;
-		overflow: clip;
-		transition:
-			block-size 0.25s ease,
-			content-visibility 0.25s allow-discrete;
-	}
-
-	.aot-fine__item[open]::details-content {
-		block-size: auto;
 	}
 }
 

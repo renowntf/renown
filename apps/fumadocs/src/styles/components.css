@@ -115,6 +115,40 @@ h3.not-prose[class*="scroll-m-24"] button:hover {
 	background: rgba(235, 226, 202, 0.06);
 }
 
+/*
+ * Accordions open and close on the springs of beui's bouncy accordion
+ * (packages/ui/src/styles/springs.css). Only the motion changes: the look
+ * above stays. The header is an h3 with data-accordion-value and its panel
+ * is the next sibling. Reduced motion makes every spring instant.
+ */
+[data-accordion-value] + [role="region"] {
+	transition:
+		height var(--spring-open-dur) var(--spring-open),
+		opacity var(--spring-fade-dur) var(--spring-fade);
+}
+
+[data-accordion-value] + [role="region"][data-starting-style],
+[data-accordion-value] + [role="region"][data-ending-style] {
+	opacity: 0;
+}
+
+[data-accordion-value] + [role="region"][data-ending-style] {
+	transition:
+		height var(--spring-close-dur) var(--spring-close),
+		opacity var(--spring-fade-dur) var(--spring-fade);
+}
+
+/* Closing, the rows below are pulled up past the rest point and settle. The
+   header carries the pull: Base UI warns when a panel has an animation too. */
+[data-accordion-value]:has(+ [role="region"][data-ending-style]) {
+	animation: spring-close-pull var(--spring-close-dur) linear;
+}
+
+[data-accordion-value] > button:first-child > svg:first-child {
+	transition-timing-function: var(--spring-chevron);
+	transition-duration: var(--spring-chevron-dur);
+}
+
 .not-prose[class*="rounded-md"][class*="bg-fd-card"],
 div[class*="rounded-2xl"][class*="bg-fd-card"] {
 	background: var(--rn-stripes), var(--rn-panel-deep);

@@ -76,7 +76,7 @@ export function StarTimes({
 	}
 	const total = waves.reduce((sum, { par }) => sum + par, 0);
 	return (
-		<details className="st-times" data-testid="star-times">
+		<details className="st-times motion-details" data-testid="star-times">
 			<summary>
 				<span className="st-times__title">Star times</span>
 				<span className="st-times__hint">
