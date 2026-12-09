@@ -36,11 +36,20 @@ const BOARD_CLOSED_MS = 5 * 60_000;
 const LIVE_POLL_MS = 1000;
 
 /**
- * Whether trading is open: the API answered the trade board. Until the
- * trades route exists (it answers 404) every way to trading stays hidden.
+ * Trading is switched off until the API has a reviewed trades service. While
+ * it is false the site never asks /api/renown/trades (the live API has no
+ * such route, so every ask was a 404) and every way to trading stays hidden.
+ * Turn it on in the same change that adds the server route; the route guard
+ * in app/api-routes.test.ts fails if the two disagree.
+ */
+export const TRADING_LIVE: boolean = false;
+
+/**
+ * Whether trading is open: trading is switched on and the API answered the
+ * trade board.
  */
 export function tradingOpen(state: Pick<TradeBoardState, "status">): boolean {
-	return state.status === "ready";
+	return TRADING_LIVE && state.status === "ready";
 }
 
 export type TradeBoardStatus =
@@ -106,10 +115,11 @@ export function useTradeBoard(
 	const [status, setStatus] = useState<TradeBoardStatus>("loading");
 	const [tick, setTick] = useState(0);
 	const refresh = useCallback(() => setTick((value) => value + 1), []);
+	const asking = TRADING_LIVE && enabled;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: tick asks again
 	useEffect(() => {
-		if (!enabled) {
+		if (!asking) {
 			return;
 		}
 		const controller = new AbortController();
@@ -152,8 +162,11 @@ export function useTradeBoard(
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", load);
 		};
-	}, [enabled, open, tick]);
+	}, [asking, open, tick]);
 
+	if (!TRADING_LIVE) {
+		return { board: null, refresh, status: "closed" };
+	}
 	return enabled
 		? { board, refresh, status }
 		: { board: null, refresh, status: "loading" };

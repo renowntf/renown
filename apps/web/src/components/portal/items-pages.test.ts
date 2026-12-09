@@ -1,14 +1,20 @@
 import { describe, expect, test } from "bun:test";
 
-import { tradingOpen } from "../use-trades";
+import { TRADING_LIVE, tradingOpen } from "../use-trades";
 import { itemsPages, shownItemsPage } from "./items-pages";
 
 // R-04: trading has no API route yet, so the Trading tab, its page and the
-// /items#trade link stay hidden until the API answers the trade board.
+// /items#trade link stay hidden, and the site does not ask for the trade
+// board at all, until trading is switched on with its server route.
 
 describe("Items pages", () => {
+	test("trading stays switched off while the API has no trades route", () => {
+		expect(TRADING_LIVE).toBe(false);
+		expect(tradingOpen({ status: "ready" })).toBe(false);
+	});
+
 	test("trading is open only when the trade board answered", () => {
-		expect(tradingOpen({ status: "ready" })).toBe(true);
+		expect(tradingOpen({ status: "ready" })).toBe(TRADING_LIVE);
 		expect(tradingOpen({ status: "closed" })).toBe(false);
 		expect(tradingOpen({ status: "loading" })).toBe(false);
 		expect(tradingOpen({ status: "error" })).toBe(false);
