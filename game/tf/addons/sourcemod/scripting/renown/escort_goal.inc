@@ -6,9 +6,10 @@
 // How many picks a leg's far end gets, the band scaled again after each.
 #define RENOWN_ROUTE_GOAL_PASSES 3
 
-// Escort: choosing the far end of a route leg over the nav mesh. The
-// Courier's drop point, the Civilian's legs and the raid's control points
-// all come from here. Included from escort_route.inc, nav mesh builds only.
+// Escort: choosing the far end of a route leg, over the nav mesh or the
+// ground graph (BuildRenownEscortPath picks). The Courier's drop point, the
+// Civilian's legs and the raid's control points all come from here, with the
+// same rules either way. Included from escort_route.inc.
 
 // How long a leg's walk should be and where its far end may lie.
 enum struct RenownRouteBand

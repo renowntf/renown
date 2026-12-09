@@ -9,8 +9,9 @@
 //     planned on the nav mesh with the Courier's route planner: A about 900
 //     to 1,600 units of walking from the RED spawn, each next one as far
 //     again from the one before, on toward the robots' spawn. A map with room
-//     for fewer gets fewer, at least 3; with room for less the raid is off
-//     for the map and the run is a plain Expedition.
+//     for fewer gets fewer, at least 3. A map without a nav mesh plans them
+//     over the ground graph (ground_graph.inc). With room for less the raid
+//     waits for a route or is off for the map (HoldRenownObjective).
 //   - Only the next point is live: TF2's control point base, an outline, a
 //     ring on the capture radius every second and TF2's training annotation
 //     ("Point B · capture", with the distance) to everyone, through walls.
@@ -118,17 +119,12 @@ void GetRenownRaidPointName(int index, char[] buffer, int maxlen)
 }
 
 // Plans the points and makes the first one live. False when it could not
-// start; a map without a nav mesh or without room for 3 points switches the
-// raid off.
+// start: without room for 3 points the raid waits for a route or is
+// switched off (HoldRenownObjective).
 bool StartRenownRaid()
 {
     if (g_RaidActive || GetRenownRunObjective() != RenownObjective_Raid)
     {
-        return false;
-    }
-    if (!IsRenownEscortNavReady())
-    {
-        SwitchOffRenownObjective(RenownObjective_Raid, "the raid needs the SourcePawn navmesh plugin and a nav mesh");
         return false;
     }
     int wanted = GetConVarInt(g_CvarRaidPoints);
@@ -137,9 +133,10 @@ bool StartRenownRaid()
     {
         char reason[160];
         FormatEx(reason, sizeof(reason), "only %d control points fit %.0f to %.0f units of walking apart, and a raid needs %d", g_RaidPointCount, RENOWN_RAID_WALK_LOOSE_MIN, RENOWN_RAID_WALK_LOOSE_MAX, RENOWN_RAID_MIN_POINTS);
-        SwitchOffRenownObjective(RenownObjective_Raid, reason);
+        HoldRenownObjective(RenownObjective_Raid, reason);
         return false;
     }
+    ClearRenownObjectiveHold();
     LogRenownRaidPlan(wanted, GetEngineTime() - started);
     g_RaidSerial++;
     g_RaidActive = true;

@@ -7,8 +7,9 @@
 //
 //   - Every renown_escort_every waves a Mann Co. Courier joins RED: a fake
 //     client with the Civilian model, gold tint and an outline. It appears
-//     near the RED spawn and walks a nav mesh route of about 2,000 to 4,000
-//     units toward the robots' side.
+//     near the RED spawn and walks a route of about 2,000 to 4,000 units
+//     toward the robots' side, over the nav mesh or, on a map without one,
+//     over the ground graph (ground_graph.inc).
 //   - Like a payload it only walks while a living merc is within
 //     RENOWN_ESCORT_FOLLOW_RADIUS, and it holds still between waves.
 //   - The drop point pays renown_escort_xp to every merc on RED and counts for
@@ -25,8 +26,9 @@
 //   velocity  its velocity is set toward the next waypoint every frame
 //   teleport  it is moved along the ground every frame (last resort, it
 //             slides without the walking animation)
-// Without a nav mesh the escort stays off and Expeditions keep the standing
-// "Protect the Engineers" objective from team_objectives.inc.
+// Without a nav mesh the standing "Protect the Engineers" objective from
+// team_objectives.inc holds the map until the ground graph fits a route and
+// a Courier sets off, and again between Couriers.
 //
 // The Escort playlist runs the same Courier as "the Civilian" from wave 1:
 // three legs on a clock, and it cannot die (escort_vip.inc,
@@ -166,6 +168,7 @@ void RenownEscortMapStart()
     g_EscortCountedAt = 0.0;
     g_EscortRunId[0] = '\0';
     g_EscortNavWarned = false;
+    StartRenownGroundCrumbs();
 }
 
 // The map plays by the escort rules of the Expeditions playlist: a Courier
@@ -192,8 +195,9 @@ bool IsRenownEscortNavReady()
 #endif
 }
 
-// The escort replaces the standing Engineers. Without a nav mesh there is no
-// route, so the old objective stays.
+// The escort replaces the standing Engineers. Without a nav mesh it does so
+// only while a Courier is out on a ground graph route; the old objective
+// holds the rest of the time.
 bool IsRenownEscortEnabled()
 {
     if (!IsRenownEscortWanted())
@@ -207,9 +211,9 @@ bool IsRenownEscortEnabled()
     if (!g_EscortNavWarned)
     {
         g_EscortNavWarned = true;
-        LogMessage("Renown escort needs the SourcePawn navmesh plugin and a nav mesh for %s. Expeditions keep the standing Protect the Engineers objective here.", g_CurrentMap);
+        LogMessage("Renown escort on %s has no nav mesh: the Courier plans over the ground graph, and the standing Protect the Engineers objective holds until a Courier sets off.", g_CurrentMap);
     }
-    return false;
+    return g_EscortActive && !g_EscortVip;
 }
 
 int GetRenownEscortCourier()

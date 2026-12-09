@@ -3,11 +3,11 @@
 #endif
 #define _RENOWN_ESCORT_PATH_INCLUDED
 
-// Escort: the path over the nav mesh between two ends (A* with the Courier's
-// costs) and the scratch route a try builds before one is kept.
+// Escort: the path between two ends and the scratch route a try builds
+// before one is kept. On a nav mesh the path is A* with the Courier's costs;
+// without one it is the ground graph's shortest walk (ground_graph.inc).
 // Included from escort_route.inc.
 
-#if defined _navmesh_included
 // A route being tried. The one that is kept is copied into g_EscortWaypoints.
 float g_EscortScratch[RENOWN_ESCORT_MAX_WAYPOINTS][3];
 int g_EscortScratchCount;
@@ -63,10 +63,24 @@ bool AddRenownEscortScratchPoint(const float point[3], bool last = false)
     return true;
 }
 
+// The path from start to goal into the scratch route: over the nav mesh when
+// there is one, else over the ground graph.
+bool BuildRenownEscortPath(const float start[3], const float goal[3], float &length)
+{
+#if defined _navmesh_included
+    if (IsRenownEscortNavReady())
+    {
+        return BuildRenownEscortNavPath(start, goal, length);
+    }
+#endif
+    return BuildRenownGroundPath(start, goal, length);
+}
+
+#if defined _navmesh_included
 // A* over the nav mesh, then one waypoint where the path crosses into each
 // next area. The line between two crossings stays inside one area, so it
 // never cuts through a wall.
-bool BuildRenownEscortPath(const float start[3], const float goal[3], float &length)
+bool BuildRenownEscortNavPath(const float start[3], const float goal[3], float &length)
 {
     length = 0.0;
     CNavArea startArea = NavMesh_GetNearestArea(start, false, 300.0);

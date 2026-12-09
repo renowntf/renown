@@ -12,9 +12,10 @@ void StartTeamObjectives()
     StopRenownEscort();
     StopRenownRaid();
     // With renown_escort the Courier (escort.inc) replaces the standing
-    // Engineers and announces itself when it sets off. A Raid or Escort
+    // Engineers and announces itself when it sets off; on a map without a
+    // nav mesh the Engineers stand until a Courier sets off. A Raid or Escort
     // playlist brings its own objective (run_objective.inc).
-    if (!IsRenownEscortWanted() && GetRenownRunObjective() == RenownObjective_None)
+    if (GetRenownRunObjective() == RenownObjective_None && (!IsRenownEscortWanted() || !IsRenownEscortNavReady()))
     {
         ShowRenownAnnouncement("TEAM OBJECTIVE\nProtect the Engineers\nKeep the Civilian escort alive");
     }
@@ -68,9 +69,10 @@ public Action Timer_TeamObjectiveTick(Handle timer)
     {
         return Plugin_Continue;
     }
-    if (GetRenownRunObjective() != RenownObjective_None)
+    if (GetRenownRunObjective() != RenownObjective_None && !IsRenownObjectiveStandingIn())
     {
-        // A Raid or Escort playlist has its own objective instead.
+        // A Raid or Escort playlist has its own objective instead. While it
+        // waits for a route on a map without a nav mesh, the Engineers stand.
         KickObjectiveEngineers();
         return Plugin_Continue;
     }

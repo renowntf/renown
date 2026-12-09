@@ -4,8 +4,7 @@
 #define _RENOWN_ESCORT_VIP_LEGS_INCLUDED
 
 // The Escort playlist: the Civilian's legs, chained with the Courier's route
-// planner (escort_goal.inc). Included from escort_route.inc, nav mesh builds
-// only.
+// planner (escort_goal.inc). Included from escort_route.inc.
 
 // Fills g_VipLegEnds with up to `wanted` legs and keeps the path of the first
 // as the route. False when not even one leg fits.

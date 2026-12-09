@@ -24,7 +24,7 @@ public Action Timer_RenownEscortWaveBegin(Handle timer)
 
 void OnRenownEscortWaveStarted()
 {
-    if (!g_RunActive || !IsRenownEscortEnabled())
+    if (!g_RunActive || !IsRenownEscortWanted())
     {
         if (g_RunActive && g_Mode == Mode_Expedition)
         {
@@ -32,6 +32,8 @@ void OnRenownEscortWaveStarted()
         }
         return;
     }
+    // Logs once per map when the Courier plans without a nav mesh.
+    IsRenownEscortEnabled();
     SyncRenownEscortRun();
     // TF2 can announce one wave twice. It counts once.
     float now = GetGameTime();
@@ -161,11 +163,6 @@ public Action CommandRenownEscort(int client, int args)
     if (!g_RunActive || !IsRenownEscortWanted())
     {
         RenownReply(client, "{error}The escort needs a running Expedition with renown_escort 1.");
-        return Plugin_Handled;
-    }
-    if (!IsRenownEscortNavReady())
-    {
-        RenownReply(client, "{error}The escort needs the navmesh plugin and a nav mesh for this map.");
         return Plugin_Handled;
     }
     if (!StartRenownEscort())

@@ -18,9 +18,17 @@ bool StartRenownEscort()
     }
     if (!PlanRenownEscortRoute())
     {
-        LogError("Renown escort found no route on %s; it tries again next wave", g_CurrentMap);
+        if (IsRenownEscortNavReady())
+        {
+            LogError("Renown escort found no route on %s; it tries again next wave", g_CurrentMap);
+        }
+        else
+        {
+            LogMessage("Renown escort found no ground route on %s yet (%d nodes); the standing Engineers hold and it tries again next wave", g_CurrentMap, GetRenownGroundNodeCount());
+        }
         return false;
     }
+    LogRenownRouteSource("Courier escort");
     g_EscortVip = false;
     return LaunchRenownEscortCourier();
 }
