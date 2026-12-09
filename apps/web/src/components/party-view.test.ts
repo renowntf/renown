@@ -146,15 +146,15 @@ describe("joining with a typed code or a pasted link", () => {
 	});
 
 	test("takes the code out of an invite link", () => {
-		expect(
-			partyCodeFromInput("https://renown.tf/play?party=P2RWD9TA")
-		).toBe("P2RWD9TA");
+		expect(partyCodeFromInput("https://renown.tf/play?party=P2RWD9TA")).toBe(
+			"P2RWD9TA"
+		);
 		expect(partyCodeFromInput("renown.tf/play?party=p2rwd9ta")).toBe(
 			"P2RWD9TA"
 		);
-		expect(partyCodeFromInput("http://localhost:3001/play?party=P2RWD9TA&x=1")).toBe(
-			"P2RWD9TA"
-		);
+		expect(
+			partyCodeFromInput("http://localhost:3001/play?party=P2RWD9TA&x=1")
+		).toBe("P2RWD9TA");
 	});
 
 	test("answers null for anything that is not a code", () => {
