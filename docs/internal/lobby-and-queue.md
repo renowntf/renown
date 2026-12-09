@@ -36,6 +36,7 @@ A party is up to 6 mercs who queue and play together, like a TF2 party. It sits 
 
 - **Inviting.** ... The link (`/play?party=CODE`) lets anyone in while there is room.
 - **Steam friends.** Steam lists friends only when the player's friends list is public. Otherwise the sheet says so, and the invite link still works. The API asks Steam for the signed-in player only, keeps the answer in memory for a few minutes, and never stores it. It needs `STEAM_API_KEY`; without one the sheet shows the link only.
+- **Party code.** The party sheet shows the party's code with Copy code, and a Join with code box (`portal/party-codes.tsx`) that takes the code or a pasted invite link (`partyCodeFromInput`) and posts `{ code }` to `/api/renown/party/join`. The API's refusals (404 "No party has this code", 429 "Too many tries. Wait a moment.", 409 full) show under the box. The lobby's party line opens the sheet in join mode for a merc on their own.
 - **An away leader passes it on.** The site tells the API when nobody touched it for a minute. A leader who did nothing on the site for 5 minutes, while the party is not in the queue, hands the lead to the longest-standing member who is here (not away, active within 5 minutes). If nobody is, the lead stays. The old leader stays in the party.
 - **Telling the party.** Every change of leader (away, left, promoted) comes with the party answer for 2 minutes as `handover`. The site shows it as a Party leader card: "You lead the party now" for the new leader, "New party leader" for the rest.
 - **Before play opens.** A party can form while `RENOWN_PLAY` is closed. Only the queue waits for play to open.
@@ -65,6 +66,8 @@ All optional; the site reads them defensively and works without them today.
 Example data: `tools/dev-mock-party.ts` gives each example merc a class (`MOCK_CLASS=` with nothing after it leaves the signed-in merc without one), and `tools/dev-mock-debrief.ts` (`/match?runId=example`) has damage and robots for a full squad; `example-loss` shows an answer without them.
 
 ## Lobby background: the live map
+
+Picked on the Loadout's Lobby backgrounds shelf (`/loadout#lobby`, `lobby/lobby-looks.tsx`); the main menu has no Background button.
 
 Each mission gets one of the best three spots of its map, kept in local storage.
 

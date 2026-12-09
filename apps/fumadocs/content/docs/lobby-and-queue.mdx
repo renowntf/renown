@@ -34,6 +34,7 @@ A party is up to 10 mercs who queue and play together, like a TF2 party. A party
 
 - **Inviting.** Invite friends lists the player's Steam friends, who is online or in TF2, and who has a Renown account. A friend with an account gets an invite on every screen. For a friend without one, Send link copies the invite link and opens a Steam chat with them. The link lets anyone in while there is room.
 - **Steam friends.** Steam lists friends only when the player's friends list is public. Otherwise the sheet says so, and the invite link still works.
+- **Party code.** Every party has an 8 character code, shown with a Copy code button at the top of the party sheet. A merc on their own opens Join with code from the lobby's party line, types the code or pastes the whole invite link, and lands in that party. A wrong code says "No party has this code" under the box, and too many tries in a minute say "Too many tries. Wait a moment."
 - **Leader.** Any member can invite. Only the leader picks missions, starts the queue, removes a member or hands the lead over. When the leader leaves or is gone, the longest-standing member leads. There is no voting: the other members suggest missions instead (below).
 - **An away leader passes it on.** A leader who did nothing on the site for 5 minutes, while the party is not in the queue, hands the lead to the longest-standing member who is here (not away, active within 5 minutes). If nobody is, the lead stays. The old leader stays in the party.
 - **Telling the party.** Every change of leader (away, left, promoted) shows for 2 minutes as a Party leader card: "You lead the party now" for the new leader, "New party leader" for the rest.
@@ -79,6 +80,8 @@ The squad lineup stands the mercs side by side on a RED stage in their own TF2 c
 The row is drawn only while it is on screen. With reduced motion the mercs stand still. Without WebGL, with Save-Data, or on a small or low-power device, the class emblems stand in the same places. Robot models are never used for players.
 
 ## Lobby background: the live map
+
+The background is picked on the Loadout's **Lobby backgrounds** shelf (`/loadout#lobby`), one for the lobby and one for the loading screen. Locked views show how to unlock them; the equipped one is marked.
 
 The lobby's default background, **Mission Site**, is the real map of the mission on the order sheet, drawn live in 3D behind the squad. It changes when the mission changes. The squad stands on the map's own floor: there is no deck. The camera stands still. On load the scene picks a patch of open, flat floor near the map's spectator shots (room behind for the camera, nothing in front of or right behind the squad, no pit at their feet) and puts the camera where that floor meets the squad's feet at their own scale and tilt. Each mission gets one of the best three spots of its map, kept in your browser. The view is metered once on load (auto exposure, as in game), so a dark cave is brightened and a sunny yard calmed.
 
