@@ -2,31 +2,48 @@
 // it shows, Renown against stock MvM (the cards and the full table), the
 // parts in the nav, the headline numbers and the playlist photos.
 
-import { MVM_MISSIONS, PLAYLISTS } from "@renown/game-data";
+import { MVM_MISSIONS, PLAYLISTS, SEASON_CONTRACTS } from "@renown/game-data";
 
 import { capitalized, PLAYLIST_COUNT_WORD } from "@/lib/site";
 import type { NavPart } from "./part-nav";
 
-export const MEDALS = [
-	["killfeed-regular", "Killfeed Regular", "Destroy 250 robots"],
-	["giant-slayer", "Giant Slayer", "Destroy 18 giants"],
-	["tank-buster", "Tank Buster", "Destroy 6 tanks"],
-	["nest-breaker", "Nest Breaker", "Destroy 20 robot buildings"],
-	["buster-control", "Buster Control", "Destroy 12 Sentry Busters"],
-	["hatch-guardian", "Hatch Guardian", "Force 15 bomb resets"],
-	["field-medic", "Field Medic", "Heal 100,000 health"],
-	["heavy-hitter", "Heavy Hitter", "Deal 500,000 damage"],
-	["boss-breaker", "Boss Breaker", "Deal 80,000 boss damage"],
-	["clean-sightlines", "Clean Sightlines", "Land 75 headshots"],
-	["backstab-bulletin", "Backstab Bulletin", "Land 30 backstabs"],
-	["hold-the-line", "Hold the Line", "Revive 24 teammates"],
-	["credit-runner", "Credit Runner", "Collect 5,000 credits"],
-	["team-player", "Team Player", "Get 200 assists"],
-	["rough-day", "Rough Day", "Take 100,000 damage"],
-	["engineer-shift", "Engineer Shift", "Build 60 buildings"],
-	["wave-sweep", "Wave Sweep", "Clear 40 waves"],
-	["season-finisher", "Season Finisher", "Finish 10 missions"],
+const MEDAL_NAMES = [
+	["killfeed-regular", "Killfeed Regular"],
+	["giant-slayer", "Giant Slayer"],
+	["tank-buster", "Tank Buster"],
+	["nest-breaker", "Nest Breaker"],
+	["buster-control", "Buster Control"],
+	["hatch-guardian", "Hatch Guardian"],
+	["field-medic", "Field Medic"],
+	["heavy-hitter", "Heavy Hitter"],
+	["boss-breaker", "Boss Breaker"],
+	["clean-sightlines", "Clean Sightlines"],
+	["backstab-bulletin", "Backstab Bulletin"],
+	["hold-the-line", "Hold the Line"],
+	["credit-runner", "Credit Runner"],
+	["team-player", "Team Player"],
+	["rough-day", "Rough Day"],
+	["engineer-shift", "Engineer Shift"],
+	["wave-sweep", "Wave Sweep"],
+	["season-finisher", "Season Finisher"],
 ] as const;
+
+/** The task of the season contract that pays a medal ("Help destroy 6
+ * Tanks"), as the contract itself says it: the medal file is its badge. */
+function medalTask(medalId: string): string {
+	const contract = SEASON_CONTRACTS.find(
+		(entry) => entry.badge.toLowerCase().replaceAll(" ", "-") === medalId
+	);
+	if (!contract) {
+		throw new Error(`No season contract pays the ${medalId} medal`);
+	}
+	return contract.description;
+}
+
+/** Each season medal: its file, its name and the task that earns it. */
+export const MEDALS = MEDAL_NAMES.map(
+	([id, name]) => [id, name, medalTask(id)] as const
+);
 
 export const SPELLS = [
 	["fireball", "Fireball"],
