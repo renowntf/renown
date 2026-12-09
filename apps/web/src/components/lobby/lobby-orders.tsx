@@ -27,6 +27,7 @@ export function LobbyOrders({
 	onOpenLive,
 	onOpenPass,
 	onOpenTab,
+	onPickMissions,
 	recordReady,
 	snapshot,
 }: {
@@ -41,6 +42,8 @@ export function LobbyOrders({
 	onOpenLive: () => void;
 	onOpenPass: () => void;
 	onOpenTab: (tab: "contracts" | "inventory") => void;
+	/** Opens the mission picker over the lobby (the service record's first-mission button). */
+	onPickMissions: () => void;
 	/** False until the record on screen is this visitor's own. */
 	recordReady: boolean;
 	snapshot: PortalSnapshot;
@@ -101,7 +104,7 @@ export function LobbyOrders({
 				<LobbyRecord
 					authenticated={authenticated}
 					closed={closed}
-					onPlay={onOpenBoard}
+					onPlay={onPickMissions}
 					ready={recordReady}
 					snapshot={snapshot}
 				/>

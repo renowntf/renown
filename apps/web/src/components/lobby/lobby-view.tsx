@@ -207,6 +207,7 @@ export function LobbyView({
 					onOpenLive={() => setLiveOpen(true)}
 					onOpenPass={onOpenPass}
 					onOpenTab={onOpenTab}
+					onPickMissions={openPicker}
 					recordReady={recordReady}
 					snapshot={snapshot}
 				/>
