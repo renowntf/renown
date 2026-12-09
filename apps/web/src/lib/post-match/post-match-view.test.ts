@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { EMPTY_POST_MATCH, type PostMatchState } from "@renown/game-data";
+import {
+	EMPTY_POST_MATCH,
+	type PostMatchRematch,
+	type PostMatchState,
+} from "@renown/game-data";
 
 import {
 	cardShows,
@@ -36,7 +40,7 @@ const PENDING = {
 	state: "pending",
 } as const;
 
-const LOBBY = {
+const LOBBY: PostMatchRematch = {
 	endsAt: "2026-12-08T12:01:00.000Z",
 	id: "example-01:run-1",
 	members: [
@@ -66,7 +70,7 @@ const LOBBY = {
 	ready: 1,
 	state: "open",
 	total: 1,
-} as const;
+};
 
 describe("the post-match view", () => {
 	test("each answer names one state, in order", () => {
