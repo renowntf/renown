@@ -35,13 +35,13 @@ import { seasonInForce } from "./tunables-store";
 // The portal's two payloads: the public one every visitor shares and the
 // signed-in player's own part.
 
-export type StoredProfile = {
+export interface StoredProfile {
 	_id: string;
 	badges?: string[];
 	ownedSpellItems?: string[];
 	spellShards?: number;
 	statDisplays?: ProfileSnapshot["statDisplays"];
-};
+}
 
 /**
  * The public portal payload: rotation, live servers, leaderboards and recent

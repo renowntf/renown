@@ -90,10 +90,11 @@ function tally(html: string, label: string): string | undefined {
 }
 
 const PAID_LINE = "Paid into your season level on your next Renown game";
+const METER_TEXT = /aria-valuetext="([^"]*)"/;
 
 /** The words the season XP bar reads out: what it counts. */
 function meterText(html: string): string | undefined {
-	return html.match(/aria-valuetext="([^"]*)"/)?.[1];
+	return html.match(METER_TEXT)?.[1];
 }
 
 describe("the lobby's service record", () => {

@@ -45,6 +45,11 @@ async function progression(path: string): Promise<Record<string, unknown>> {
 	return body.progression;
 }
 
+/** The merc's progression as the portal and /me each answer it. */
+function everyProgression(): Promise<Record<string, unknown>[]> {
+	return Promise.all(PATHS.map((path) => progression(path)));
+}
+
 describe("XP waiting for a game server", () => {
 	beforeEach(() => {
 		resetRouteInvariants();
@@ -64,8 +69,10 @@ describe("XP waiting for a game server", () => {
 			}),
 			grant("daily-duty:other", 900, { steamId: OTHER_STEAM_ID }),
 		]);
-		for (const path of PATHS) {
-			expect(await progression(path)).toMatchObject({
+		const answers = await everyProgression();
+		expect(answers).toHaveLength(PATHS.length);
+		for (const answer of answers) {
+			expect(answer).toMatchObject({
 				pendingXp: 700,
 				seasonLevel: 1,
 				seasonXp: 0,
@@ -80,15 +87,13 @@ describe("XP waiting for a game server", () => {
 			}),
 			grant("daily-duty:other", 900, { steamId: OTHER_STEAM_ID }),
 		]);
-		for (const path of PATHS) {
-			expect((await progression(path)).pendingXp).toBe(0);
-		}
+		const answers = await everyProgression();
+		expect(answers.map((answer) => answer.pendingXp)).toEqual([0, 0]);
 	});
 
 	test("is 0 for a merc with no grants at all", async () => {
-		for (const path of PATHS) {
-			expect((await progression(path)).pendingXp).toBe(0);
-		}
+		const answers = await everyProgression();
+		expect(answers.map((answer) => answer.pendingXp)).toEqual([0, 0]);
 	});
 
 	test("a visitor's portal and the public bootstrap carry none", async () => {

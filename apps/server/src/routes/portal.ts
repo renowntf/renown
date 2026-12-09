@@ -36,6 +36,35 @@ import { registerPlaylistRoutes } from "./portal-playlists";
 import { registerRunRoutes } from "./portal-runs";
 
 /**
+ * The signed-in merc's own reads for the portal, side by side: what a game
+ * server last reported, the website XP no game server has paid yet, and
+ * their class mastery ranks. A failed mastery read leaves the ranks out, and
+ * the site shows every class unranked.
+ */
+const readPortalOwn = Effect.fn("readPortalOwn")(function* (
+	steamId: string | undefined
+) {
+	const database = yield* Database;
+	const [latest, pendingXp, mastery] = yield* Effect.all(
+		[
+			steamId ? findLatestServerProgress(steamId) : Effect.succeed(undefined),
+			readPendingXp(steamId),
+			steamId
+				? database
+						.run((db) => readClassMastery(db, steamId))
+						.pipe(Effect.orElseSucceed(() => undefined))
+				: Effect.succeed(undefined),
+		],
+		{ concurrency: "unbounded" }
+	);
+	return {
+		latest,
+		mastery: mastery ? { classMastery: mastery.classMastery } : {},
+		pendingXp,
+	};
+});
+
+/**
  * Public and signed-in reads behind the web portal and the game plugin. The
  * playlists (portal-playlists.ts), leaderboards (portal-leaderboards.ts) and
  * runs (portal-runs.ts) live in their own modules.
@@ -94,18 +123,11 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 				const session = yield* auth.session(c.req.raw.headers);
 				if (session) {
 					const steamId = yield* findSteamIdForUser(session.user.id);
-					const [latest, pendingXp] = yield* Effect.all(
-						[
-							steamId
-								? findLatestServerProgress(steamId)
-								: Effect.succeed(undefined),
-							readPendingXp(steamId),
-						],
-						{ concurrency: "unbounded" }
-					);
+					const { latest, mastery, pendingXp } = yield* readPortalOwn(steamId);
 					contractProgress = contractProgressFromReport(latest?.contracts);
 					snapshot = {
 						...baseSnapshot,
+						...mastery,
 						defaultStats: latest
 							? playerStatsFromProgress(latest)
 							: baseSnapshot.defaultStats,
@@ -127,17 +149,6 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 							pendingXp,
 						},
 					};
-					if (steamId) {
-						// Class mastery ranks. A failed read leaves them out, and the
-						// site shows every class unranked.
-						const database = yield* Database;
-						const mastery = yield* database
-							.run((db) => readClassMastery(db, steamId))
-							.pipe(Effect.orElseSucceed(() => undefined));
-						if (mastery) {
-							snapshot = { ...snapshot, classMastery: mastery.classMastery };
-						}
-					}
 				}
 				const rows = yield* readRecentRuns(12);
 				const recentRuns = rows.length > 0 ? rows : snapshot.recentRuns;
