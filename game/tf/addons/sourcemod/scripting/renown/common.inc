@@ -284,7 +284,6 @@ ConVar g_CvarReviveRadius;
 ConVar g_CvarMvmPlayerSlots;
 ConVar g_CvarMvmMaxConnected;
 ConVar g_CvarMvmPopfile;
-ConVar g_CvarTopdownCamera;
 ConVar g_CvarVppAdsEnabled;
 ConVar g_CvarVppAdsInterval;
 ConVar g_CvarVppAdsUrl;
@@ -365,7 +364,6 @@ Handle g_ObjectiveBotTimer;
 Handle g_RandomEventTimer;
 Handle g_SpellTimer;
 Handle g_SkeletonTimer;
-int g_TopdownCamera[MAXPLAYERS + 1];
 
 // Set by playlist.inc from the API at map start and cleared at map end.
 // Without a playlist every modifier is off and the multiplier is 1.

@@ -42,19 +42,6 @@ export function ChangeArt({ art }: { art: ChangeArtId }) {
 					</span>
 				</div>
 			);
-		case "camera":
-			return (
-				<div className="s0-art s0-art--camera">
-					<Image
-						alt=""
-						fill
-						sizes="300px"
-						src="/assets/tf2/art/coal-town-night.webp"
-					/>
-					<i aria-hidden="true" />
-					<em>3rd person</em>
-				</div>
-			);
 		case "grave":
 			return (
 				<div className="s0-art s0-art--grave">

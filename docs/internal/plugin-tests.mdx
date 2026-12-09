@@ -99,7 +99,6 @@ The runner also fails the run on any SourceMod exception from the plugins during
 | `start timer in 121.9 s ... RED ready 1 of 3` | The standing Engineers never readied up, so every Expedition wave waited 150 seconds instead of 10. |
 | `0 left their spawn, farthest 0 units` | With the bomb off, robots had no objective and stood at their spawn. The pressure marker now leads them to the mercs. |
 | `Renown saw 0 wave starts and 1 clears` | Endless MvM sends no wave start after the first wave, so extraction, bosses and the Courier never came. |
-| `Viewcontrol renown_shoulder_camera was enabled twice in a row!`, 66 times a second for every merc | The shoulder camera was enabled again on every frame. |
 | `game rules are not in Mann vs. Machine mode`, `the game has no waves` on every AOT map | The MvM logic entity was made after the map had started, which is too late for TF2. AOT never ran as MvM by the plugin alone; it is added while the map loads now. |
 | `spawn-point spawnbot_giant: none on the map` | Spawn points the plugin made after map start are deleted by TF2 on every round restart. They are part of the map's entity list now. |
 | `22 robots spawned, 0 killed, 22 alive ... farthest 318 units` on cp_foundry | A map without a flag gave the robots nothing to walk to. The pressure marker leads them to the mercs there too. |

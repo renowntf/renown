@@ -24,7 +24,6 @@ void CreateRenownModeConVars()
     g_CvarReviveRadius = CreateConVar("renown_revive_radius", "96.0", "Radius around a grave/revive marker where mercs contribute");
     g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "10", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
     g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "10", "Maximum real players allowed in a Renown MvM match", FCVAR_NOTIFY);
-    g_CvarTopdownCamera = CreateConVar("renown_topdown_camera", "1", "Enable the server-side Fortnite-style shoulder third-person camera; set to 0 for the normal TF2 view", FCVAR_NOTIFY);
     CreateRenownPlaylistConVars();
     CreateRenownExtractionConVars();
     CreateRenownBossConVars();

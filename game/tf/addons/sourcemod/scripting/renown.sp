@@ -93,7 +93,6 @@
 #include "renown/ui.inc"
 #include "renown/menu.inc"
 #include "renown/timer.inc"
-#include "renown/topdown.inc"
 #include "renown/end_screen.inc"
 #include "renown/ratings.inc"
 #include "renown/crew.inc"
@@ -177,10 +176,6 @@ public void OnPluginStart()
     g_SpellDrops = new ArrayList(3);
     g_Skeletons = new ArrayList();
     g_RenownSpawnLocations = new ArrayList(4);
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        g_TopdownCamera[client] = INVALID_ENT_REFERENCE;
-    }
     CreateRenownNavGenConVars();
     CreateRenownModeConVars();
     CreateRenownAdsConVars();
@@ -238,10 +233,6 @@ public void OnPluginStart()
 
 public void OnPluginEnd()
 {
-    for (int client = 1; client <= MaxClients; client++)
-    {
-    ResetRenownTopdownCamera(client);
-    }
     StopRenownNavGeneration();
     RenownPlaylistPluginEnd();
     RenownInvasionPluginEnd();
@@ -360,7 +351,6 @@ public void OnClientDisconnect(int client)
     g_RenownX10Applied[client] = false;
     ResetRenownInboundClient(client);
     ResetRenownAutoReadyClient(client);
-    ResetRenownTopdownCamera(client);
     // Before the contract snapshot below, so the robot counts leave with it.
     OnRenownRobotClientDisconnect(client);
     RenownInvasionClientDisconnect(client);
@@ -396,7 +386,6 @@ public void OnClientDisconnect(int client)
 
 public void OnGameFrame()
 {
-    TickRenownTopdownCamera();
     TickRenownInvasionFrame();
 }
 

@@ -57,4 +57,4 @@ the active seasonal announcement is delivered through both `game_text_tf` and
 
 Trails Chroma supplies cosmetic trails, auras, and sheens. Ghost Mode and
 AllClassReviveMarker keep the downed state and every-class MvM marker revive
-readable. Team Radar and Chat Annotations keep a crowded top-down run legible.
+readable. Team Radar and Chat Annotations keep a crowded run legible.
