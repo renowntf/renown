@@ -6,16 +6,21 @@
 // it stands. It blends out of the stand pose, plays, and blends back; when
 // it ends the mixer lets go and the merc is as it stood before.
 //
-// TF2 leaves the weapon hanging in the air in some taunts (the Engineer's
-// jig) and hides it in others (Schadenfreude). A file says so itself, in its
-// animation's extras ({"handsFree": true}, written by the export that made
-// it), and the weapon is put away while that taunt plays.
+// The weapon in his hands is bonemerged onto the class's weapon_bone, a
+// child of his right hand, so it moves with the taunt's animation. Whether
+// a taunt keeps it there or puts it away is TF2's choice, class by class
+// (taunt-weapons.ts): the Heavy cuddles Sasha, the Soldier's launcher is put
+// away, and so is the weapon in every taunt item. It is shown again when
+// the taunt ends.
 //
 // No React and no markup here.
 
 import type * as Three from "three";
 
+import { HELD_MARK } from "@/lib/tf-stage/dress";
+
 import type { Built } from "./lineup-stage-kit";
+import { tauntKeepsWeapon } from "./taunt-weapons";
 
 /** How long a taunt takes to come out of the stand pose and go back. */
 const TAUNT_FADE = 0.3;
@@ -25,9 +30,6 @@ export interface StageTaunt {
 	clip?: string;
 	/** Its animation file, "{class}" standing for the merc's class. */
 	file?: string;
-	/** Puts the weapon away while it plays, as TF2 does for a taunt that
-	 * uses both hands. A file can say the same for one class. */
-	handsFree?: boolean;
 	/** A dance that goes round (the Conga): it is played over and over for
 	 * this many seconds, whatever `seconds` says. */
 	loops?: number;
@@ -35,51 +37,55 @@ export interface StageTaunt {
 	seconds: number;
 }
 
-/** A taunt's clip for one class, and what its file says about it. */
+/** A taunt's clip for one class, and whether the weapon stays out in it. */
 export interface TauntClip {
 	clip: Three.AnimationClip;
-	handsFree: boolean;
+	keepsWeapon: boolean;
 }
 
 interface ClipLoader {
-	loadAsync: (url: string) => Promise<{
-		animations: Three.AnimationClip[];
-		parser: { json: { animations?: { extras?: { handsFree?: boolean } }[] } };
-	}>;
+	loadAsync: (url: string) => Promise<{ animations: Three.AnimationClip[] }>;
 }
 
 /** Finds a taunt's clip for a merc; files are loaded once and kept. */
 export function tauntClips(loader: ClipLoader) {
-	const files = new Map<string, Promise<TauntClip | null>>();
-	return (built: Built, taunt: StageTaunt): Promise<TauntClip | null> => {
+	const files = new Map<string, Promise<Three.AnimationClip | null>>();
+	return async (built: Built, taunt: StageTaunt): Promise<TauntClip | null> => {
+		const keepsWeapon = tauntKeepsWeapon(taunt.file, built.classId);
 		if (!taunt.file) {
 			const clip = built.clips.find((entry) => entry.name === taunt.clip);
-			return Promise.resolve(clip ? { clip, handsFree: false } : null);
+			return clip ? { clip, keepsWeapon } : null;
 		}
 		const url = taunt.file.replace("{class}", built.classId);
 		let pending = files.get(url);
 		if (!pending) {
 			pending = loader
 				.loadAsync(url)
-				.then((gltf) => {
-					const clip = gltf.animations[0];
-					const extras = gltf.parser.json.animations?.[0]?.extras;
-					return clip ? { clip, handsFree: extras?.handsFree === true } : null;
-				})
+				.then((gltf) => gltf.animations[0] ?? null)
 				.catch(() => null);
 			files.set(url, pending);
 		}
-		return pending;
+		const clip = await pending;
+		return clip ? { clip, keepsWeapon } : null;
 	};
 }
 
-/** The bones of the weapon in the merc's hands. */
-const WEAPON_BONE = /^weapon_/;
 /** The bones of loose props TF2 shows only for a moment (the Soldier's
  * rocket as he reloads): never part of a taunt. */
 const PROP_BONE = /^(rocket_|handle_|prop_bone)/;
 
-/** The meshes that ride only bones of one kind: the weapon, or the props. */
+/** The weapon in his hands as he stands (dress.ts marks it), where shown. */
+function heldMeshes(root: Three.Object3D): Three.Object3D[] {
+	const held: Three.Object3D[] = [];
+	root.traverse((child) => {
+		if (child.visible && child.userData[HELD_MARK]) {
+			held.push(child);
+		}
+	});
+	return held;
+}
+
+/** The meshes that ride only bones of one kind: the props. */
 function meshesOn(root: Three.Object3D, kind: RegExp): Three.Object3D[] {
 	const held: Three.Object3D[] = [];
 	root.traverse((child) => {
@@ -93,9 +99,9 @@ function meshesOn(root: Three.Object3D, kind: RegExp): Three.Object3D[] {
 			return;
 		}
 		// Three corners of the mesh are enough to tell a gun from a coat.
-		for (const at of [0, index.count >> 1, index.count - 1]) {
+		for (const at of [0, Math.floor(index.count / 2), index.count - 1]) {
 			let strongest = 0;
-			for (let slot = 1; slot < 4; slot++) {
+			for (let slot = 1; slot < 4; slot += 1) {
 				if (
 					weight.getComponent(at, slot) > weight.getComponent(at, strongest)
 				) {
@@ -134,7 +140,7 @@ const clockNow = () => performance.now() / 1000;
 export function startTaunt(
 	THREE: typeof Three,
 	built: Built,
-	{ clip, handsFree }: TauntClip,
+	{ clip, keepsWeapon }: TauntClip,
 	taunt: StageTaunt,
 	reducedMotion: boolean
 ) {
@@ -155,14 +161,21 @@ export function startTaunt(
 		action.fadeIn(TAUNT_FADE).play();
 	}
 	mixer.update(0);
-	const hidden = [
+	// Put away: the props, and the weapon unless the taunt keeps it in hand.
+	const hidden = new Set([
 		...meshesOn(built.root, PROP_BONE),
-		...(taunt.handsFree || handsFree ? meshesOn(built.root, WEAPON_BONE) : []),
-	];
+		...(keepsWeapon ? [] : heldMeshes(built.root)),
+	]);
 	for (const mesh of hidden) {
 		mesh.visible = false;
 	}
-	built.taunt = { action, at: now, ends: now + length, hidden, mixer };
+	built.taunt = {
+		action,
+		at: now,
+		ends: now + length,
+		hidden: [...hidden],
+		mixer,
+	};
 }
 
 /**
