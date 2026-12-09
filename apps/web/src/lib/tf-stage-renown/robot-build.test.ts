@@ -34,10 +34,11 @@ import {
 } from "three";
 
 import { HELD_MARK, ITEM_MARK } from "../tf-stage/dress";
+import { drawnMeshes, gripOf } from "../tf-stage/mesh-gap";
 import type { Stances } from "../tf-stage/stance";
 import type { TeamSkins } from "../tf-stage/team-skins";
 import { eachBone, eachMesh, skinnedMeshes } from "../tf-stage/tree";
-import { drawnMeshes, loadGlbFile, NODE_KIT, palm, weaponGap } from "./grip";
+import { loadGlbFile, NODE_KIT } from "./grip";
 import { GLB_TIMEOUT, RENOWN_PUBLIC } from "./real-assets";
 import {
 	type BuiltRobot,
@@ -226,10 +227,8 @@ async function faultsOf(
 	}
 	const held = preview.wear.find((item) => item.held);
 	if (held && items.some((mesh) => mesh.userData[HELD_MARK])) {
-		const gap = Math.min(
-			weaponGap(merc.root, palm(merc.root, "L"), HELD_MARK),
-			weaponGap(merc.root, palm(merc.root, "R"), HELD_MARK)
-		);
+		const grip = gripOf(NODE_KIT.THREE, merc.root, HELD_MARK);
+		const gap = Math.min(grip.left, grip.right);
 		if (gap > GRIP) {
 			faults.push(`${held.model} is ${gap.toFixed(1)} cm from its hands`);
 		}
