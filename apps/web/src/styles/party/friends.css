@@ -1,3 +1,156 @@
+/* ---------- Your party code, and joining with one ---------- */
+
+/* Two panels side by side on a wide sheet, one under the other on a phone.
+ * Each is a darker shade of the paper, so no line is needed between them. */
+.pt-codes {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 12px;
+}
+
+.pt-code,
+.pt-join {
+	display: grid;
+	align-content: start;
+	gap: 10px;
+	padding: 12px 14px 14px;
+	background: rgba(42, 39, 37, 0.07);
+	border-radius: var(--rn-r-control);
+}
+
+.pt-code h3,
+.pt-join h3 {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.pt-code__row,
+.pt-join__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+/* The code itself, big enough to read out over voice chat. */
+.pt-code__value {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 9px 12px 5px;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	line-height: 1;
+	color: var(--rn-ink);
+	letter-spacing: 0.12em;
+	background: var(--rn-paper-low);
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.18);
+	user-select: all;
+}
+
+.pt-code__copy,
+.pt-join__row .rn-btn {
+	flex: none;
+	flex-direction: row;
+	gap: 6px;
+}
+
+/* Still green while it waits: it is working, not switched off. */
+.pt-join__row .rn-btn[aria-busy] {
+	color: #fff9e6;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+	background: var(--rn-fill-green);
+	box-shadow: var(--rn-bevel), var(--rn-drop-3-50);
+	cursor: progress;
+}
+
+.pt-code__copy svg {
+	width: 16px;
+	height: 16px;
+}
+
+.pt-code__copy[data-copied] {
+	color: var(--rn-cream);
+	background: var(--rn-green-dark);
+}
+
+.pt-code__none {
+	flex: 1 1 180px;
+	margin: 0;
+	font-size: 13.5px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.pt-code .pt-link {
+	margin-top: 2px;
+}
+
+.pt-join__row .rn-input {
+	flex: 1 1 180px;
+	min-width: 0;
+	font-size: 15px;
+	background: var(--rn-paper-low);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.18);
+}
+
+.pt-join__row .rn-input::placeholder {
+	color: var(--rn-ink-soft);
+}
+
+.pt-join__row .rn-input[aria-invalid] {
+	background: #f0d3c8;
+}
+
+.pt-join__hint,
+.pt-join__error {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.pt-join__hint {
+	color: var(--rn-ink-soft);
+}
+
+.pt-join__error {
+	padding: 7px 10px;
+	font-weight: 700;
+	color: var(--rn-red-dark);
+	background: rgba(184, 56, 59, 0.14);
+	border-radius: var(--rn-r-label);
+}
+
+/* A small wheel on the Join button while the server answers. */
+.pt-join__spin {
+	display: inline-block;
+	flex: none;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 3px rgba(235, 226, 202, 0.35);
+	background: conic-gradient(var(--rn-cream) 0 25%, transparent 0);
+	mask: radial-gradient(circle, transparent 3.5px, #000 4px);
+	animation: pt-spin 0.8s linear infinite;
+}
+
+@keyframes pt-spin {
+	to {
+		transform: rotate(1turn);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pt-join__spin {
+		animation-duration: 2.4s;
+	}
+}
+
 /* ---------- The friends list ---------- */
 
 .pt-link,

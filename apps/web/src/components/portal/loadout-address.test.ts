@@ -93,6 +93,10 @@ describe("old /locker addresses land on the right Loadout shelf", () => {
 			bar: "/loadout?item=x#hat",
 			page: "hat",
 		});
+		expect(landed("/loadout#lobby")).toEqual({
+			bar: "/loadout#lobby",
+			page: "lobby",
+		});
 		expect(landed("/mann-co#hat")).toBeNull();
 	});
 });

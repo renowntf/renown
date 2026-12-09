@@ -5,8 +5,8 @@
 // Until the catalog's equip path carries these two slots, the choice is kept
 // on the device. The standard issue can always be kept, and a map's
 // background once the merc has cleared enough different missions on that map
-// (canKeepArt); the rest is tried on in the picker and put back when it
-// closes. When the
+// (canKeepArt); the rest is shown locked on the Loadout's Lobby backgrounds
+// shelf (lobby-looks.tsx). When the
 // API answers with an equipped look for these slots, read it here and nothing
 // else changes.
 
@@ -25,7 +25,7 @@ const STORE_KEY = "renown:lobby-look";
 const SLOTS = ["lobby", "loading"] as const;
 const NO_CLEARS: MapClears = new Map();
 const listeners = new Set<() => void>();
-/** What the picker is trying on, over what is equipped. */
+/** What is tried on over what is equipped, for a preview. */
 let tryOn: Partial<Record<ArtSlot, string>> = {};
 let saved: Partial<Record<ArtSlot, string>> | null = null;
 /**

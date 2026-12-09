@@ -122,6 +122,35 @@ export function partyCodeFromSearch(search: string): string | null {
 	return CODE_PATTERN.test(code) ? code : null;
 }
 
+/** A party code as the API makes them: 8 letters and digits, no I, O, 0 or 1
+ * (party-rules.ts of the API). */
+const TYPED_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{8}$/;
+const CODE_SPACING = /[\s-]/g;
+const LINK_MARK = /party=|^https?:\/\/|\//i;
+
+/**
+ * The party code in what a player typed or pasted: a code ("p2rw d9ta" is
+ * P2RWD9TA, as the API reads it) or a whole invite link. Null when it holds
+ * none.
+ */
+export function partyCodeFromInput(text: string): string | null {
+	const typed = text.trim();
+	if (!typed) {
+		return null;
+	}
+	if (LINK_MARK.test(typed)) {
+		try {
+			const url = new URL(typed, "https://renown.tf");
+			const code = url.searchParams.get("party");
+			return code ? partyCodeFromInput(code) : null;
+		} catch {
+			return null;
+		}
+	}
+	const code = typed.replace(CODE_SPACING, "").toUpperCase();
+	return TYPED_CODE_PATTERN.test(code) ? code : null;
+}
+
 /** `location.search` without the party code, for `history.replaceState`. */
 export function searchWithoutParty(search: string): string {
 	const params = new URLSearchParams(search);

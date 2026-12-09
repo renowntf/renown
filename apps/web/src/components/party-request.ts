@@ -51,10 +51,12 @@ export async function askPartyDesk(
 	return {
 		...(feature ? { feature } : {}),
 		error:
+			// The API's own refusals are JSON with a message, a 404 too ("No
+			// party has this code"); a route the API does not have answers
+			// plain text, and gets the fallback.
 			isRecord(answer) &&
 			typeof answer.error === "string" &&
-			answer.error.trim() &&
-			response.status !== 404
+			answer.error.trim()
 				? answer.error
 				: FALLBACK_ERROR,
 		httpStatus: response.status,

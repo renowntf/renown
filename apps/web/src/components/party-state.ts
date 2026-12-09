@@ -18,7 +18,8 @@ export type PartyAvailability =
 	/** The API has no parties (an older API) or could not be reached. */
 	| "unavailable";
 
-export type PartyPanel = "friends" | null;
+/** The party sheet, opened to invite friends or to join with a code. */
+export type PartyPanel = "friends" | "join" | null;
 
 export type PartyTarget = { code: string } | { partyId: string };
 
@@ -39,12 +40,21 @@ export interface PartyState {
 	busy: (key: string) => boolean;
 	/** Cancels the queue for the whole party. */
 	cancelQueue: () => Promise<boolean>;
+	/** Copies the party code, making a party of one first when needed.
+	 * Answers whether it is on the clipboard. */
+	copyCode: () => Promise<boolean>;
 	/** Copies the invite link, making a party of one first when needed. */
 	copyInviteLink: () => Promise<string | null>;
 	decline: (partyId: string) => Promise<boolean>;
 	friends: PartyFriends;
 	invite: (steamId: string, displayName: string) => Promise<boolean>;
 	join: (target: PartyTarget) => Promise<boolean>;
+	/**
+	 * Joins the party of a typed code or a pasted invite link, and closes the
+	 * sheet. Answers null when joined, else the words of the refusal
+	 * (including the API's own, such as "No party has this code").
+	 */
+	joinByCode: (typed: string) => Promise<string | null>;
 	/**
 	 * Joins a Steam friend's party from the friends list. Their leader's
 	 * invite mode may make it a request instead (matchmaking settings).

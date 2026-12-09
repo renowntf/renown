@@ -9,7 +9,7 @@ import {
 
 import { pickableIds, pickGroups } from "./mission-pick";
 import { parsePartyStatus } from "./party-parse";
-import { partySeats, partySlots } from "./party-roster";
+import { partyCodeFromInput, partySeats, partySlots } from "./party-roster";
 
 // Example data only: made-up mercs and a fixed day of the schedule.
 const NOW = new Date("2026-11-27T10:30:00.000Z");
@@ -134,5 +134,36 @@ describe("reading rotation rounds", () => {
 
 	test("an older API that sends no earlier rounds reads as none", () => {
 		expect(answer({ cleared: ["missions:a"] })?.me.clearedBefore).toEqual([]);
+	});
+});
+
+describe("joining with a typed code or a pasted link", () => {
+	// Example codes only, in the API's alphabet.
+	test("reads a code the way the API does", () => {
+		expect(partyCodeFromInput("P2RWD9TA")).toBe("P2RWD9TA");
+		expect(partyCodeFromInput("  p2rw-d9ta ")).toBe("P2RWD9TA");
+		expect(partyCodeFromInput("p2rw d9ta")).toBe("P2RWD9TA");
+	});
+
+	test("takes the code out of an invite link", () => {
+		expect(
+			partyCodeFromInput("https://renown.tf/play?party=P2RWD9TA")
+		).toBe("P2RWD9TA");
+		expect(partyCodeFromInput("renown.tf/play?party=p2rwd9ta")).toBe(
+			"P2RWD9TA"
+		);
+		expect(partyCodeFromInput("http://localhost:3001/play?party=P2RWD9TA&x=1")).toBe(
+			"P2RWD9TA"
+		);
+	});
+
+	test("answers null for anything that is not a code", () => {
+		expect(partyCodeFromInput("")).toBeNull();
+		expect(partyCodeFromInput("   ")).toBeNull();
+		expect(partyCodeFromInput("ABC")).toBeNull();
+		// I, O, 0 and 1 are never in a code.
+		expect(partyCodeFromInput("P2RWD9TO")).toBeNull();
+		expect(partyCodeFromInput("https://renown.tf/play")).toBeNull();
+		expect(partyCodeFromInput("https://renown.tf/play?party=nope")).toBeNull();
 	});
 });
