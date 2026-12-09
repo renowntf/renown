@@ -32,6 +32,9 @@ function rule(selector: string): string {
 	return CSS.match(new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`))?.[1] ?? "";
 }
 
+// The list only needs a pick handler; these tests never click a row.
+const pickNothing = () => undefined;
+
 function rowFor(id: string): MissionRow {
 	const entry = MVM_MISSIONS.find((mission) => mission.id === id);
 	if (!entry) {
@@ -54,7 +57,7 @@ describe("Contracts mission list, map and wave line", () => {
 		const html = renderToStaticMarkup(
 			<MissionList
 				grouped={false}
-				onPick={() => undefined}
+				onPick={pickNothing}
 				rows={[rowFor("mvm_coaltown_intermediate")]}
 				selectedId=""
 			/>
