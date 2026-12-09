@@ -24,6 +24,7 @@ import {
 	type StoredSpellLoadout,
 } from "./domain";
 import { readLeaderboardEntries, seasonBoardNumber } from "./leaderboard-store";
+import { readPendingXp } from "./pending-xp";
 import { playIsOpen, withoutConnectAddress } from "./play-gate";
 import { findLatestServerProgress, readRecentRuns } from "./progress-reads";
 import { Database } from "./services/database";
@@ -34,13 +35,13 @@ import { seasonInForce } from "./tunables-store";
 // The portal's two payloads: the public one every visitor shares and the
 // signed-in player's own part.
 
-export type StoredProfile = {
+export interface StoredProfile {
 	_id: string;
 	badges?: string[];
 	ownedSpellItems?: string[];
 	spellShards?: number;
 	statDisplays?: ProfileSnapshot["statDisplays"];
-};
+}
 
 /**
  * The public portal payload: rotation, live servers, leaderboards and recent
@@ -92,7 +93,7 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 ) {
 	const database = yield* Database;
 	const steamId = yield* findSteamIdForUser(userId);
-	const [latest, stored, loadout] = yield* Effect.all(
+	const [latest, stored, loadout, pendingXp] = yield* Effect.all(
 		[
 			steamId
 				? findLatestServerProgress(steamId).pipe(
@@ -115,6 +116,7 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 						)
 						.pipe(Effect.orElseSucceed(() => null))
 				: Effect.succeed(null),
+			readPendingXp(steamId),
 		],
 		{ concurrency: "unbounded" }
 	);
@@ -145,9 +147,16 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 					: profile.spellShards),
 			statDisplays: stored?.statDisplays ?? profile.statDisplays,
 		},
-		progression: latest
-			? playerProgressionFromProgress(latest, season.passLevels, countedSeason)
-			: DEFAULT_PROGRESSION,
+		progression: {
+			...(latest
+				? playerProgressionFromProgress(
+						latest,
+						season.passLevels,
+						countedSeason
+					)
+				: DEFAULT_PROGRESSION),
+			pendingXp,
+		},
 	};
 	return personal;
 });

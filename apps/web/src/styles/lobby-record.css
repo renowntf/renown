@@ -44,6 +44,19 @@
 	font-size: 12px;
 }
 
+.lb-record .pl-rank__waiting {
+	margin-top: 6px !important;
+	font-size: 12px;
+}
+
+.lb-record .pl-rank__waiting b {
+	font-size: 12px;
+}
+
+.lb-record__play {
+	justify-self: start;
+}
+
 .lb-record .pl-tally > div {
 	min-width: 0;
 	padding: 8px 0 7px 8px;
