@@ -3,8 +3,9 @@
 //
 // A taunt here is TF2's own animation for the merc's class, taken from the
 // game's files into /assets/renown/taunts/<class>/<name>.glb (animation
-// only: the lobby model plays it on its own skeleton; the file also says
-// whether the weapon is put away while it plays). A taunt is listed here
+// only: the lobby model plays it on its own skeleton; whether the weapon
+// stays in hand while it plays is squad/taunt-weapons.ts, and a new taunt
+// needs its line there). A taunt is listed here
 // once it has that file for every class it is for: all nine, or the classes
 // it names in `classes` (most of TF2's taunts belong to one class). A merc
 // of another class owns and places such a taunt as any other; it only does
