@@ -7,6 +7,7 @@
 import type { PortalSnapshot } from "@renown/game-data";
 import type { ComponentProps } from "react";
 
+import { mapHeroImage } from "../playlist-data";
 import type { PortalTab } from "../shell/shell-tabs";
 import { MyShowcase } from "../showcase";
 import type { useTradeBoard } from "../use-trades";
@@ -15,6 +16,7 @@ import { MyClassesAndWeapons } from "./classes-and-weapons";
 import { ContractsView } from "./contracts-view";
 import { ItemsView, type TokenInventory } from "./items-view";
 import { LoadoutView } from "./loadout-view";
+import { chosenEntry } from "./play-state";
 import { PlayView } from "./play-view";
 import { RecordsNav } from "./records-parts";
 import { RecordsView } from "./records-view";
@@ -23,6 +25,15 @@ import { StatsView } from "./stats-view";
 import { StoreView } from "./store-view";
 
 type ItemsProps = ComponentProps<typeof ItemsView>;
+
+/** The photograph of the mission on the order sheet, as the lobby shows it. */
+function missionPhotoOf(play: ComponentProps<typeof PlayView>): string {
+	const selected =
+		play.playlists.find((state) => state.playlist.id === play.selectedId) ??
+		play.playlists[0];
+	const entry = selected ? chosenEntry(selected, play.entryChoice) : null;
+	return mapHeroImage(entry?.mapId);
+}
 
 interface PortalScreenProps {
 	authenticated: boolean;
@@ -87,6 +98,7 @@ function TabScreen({
 				<LoadoutView
 					authenticated={authenticated}
 					inventory={inventory}
+					missionPhoto={missionPhotoOf(play)}
 					snapshot={snapshot}
 					you={{ ...you, steamId }}
 				/>

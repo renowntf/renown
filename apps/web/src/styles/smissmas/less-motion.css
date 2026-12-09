@@ -14,11 +14,11 @@
 }
 
 /* The lights hang over the lobby's top edge. On a narrower lobby the
-   buttons stacked in its top left corner (Today, Background, Taunt) would
+   buttons stacked in its top left corner (Today, Taunt) would
    sit under them, so they step down below the lights. */
 @media (max-width: 1180px) {
 	html[data-season="winter"]
-		:is(.lb__today, .lb__looks, .lb__taunt, .lb-taunts) {
+		:is(.lb__today, .lb__taunt, .lb-taunts) {
 		margin-top: 26px;
 	}
 }

@@ -4,7 +4,8 @@
 // The others get the invite link through Steam chat. Friends on Renown come
 // first, then the rest; inside each group the chosen sort (in TF2, online,
 // away, offline like Steam's own list, or by name). Filter chips with counts
-// narrow it down, and a chip shows only when it has someone to show.
+// narrow it down, and a chip shows only when it has someone to show. Above
+// the list: your party code and the box to join with one (party-codes.tsx).
 
 import type {
 	FriendsAnswer,
@@ -22,10 +23,10 @@ import {
 	friendAction,
 	friendFilterCounts,
 	friendGroups,
-	partyInviteUrl,
 	sortFriends,
 } from "../party-view";
 import type { PartyState } from "../use-party";
+import { PartyCodes } from "./party-codes";
 import { FriendJoinButton } from "./party-friend-join";
 import { Face, PartySheet, SheetHead } from "./party-parts";
 
@@ -314,9 +315,7 @@ export function PartyFriends({
 	status: PartyStatus;
 }) {
 	const { answer, status: loadStatus } = party.friends;
-	const link = status.party?.code
-		? partyInviteUrl(status.party.code, window.location.origin)
-		: null;
+	const joining = party.panel === "join";
 	let problem: "error" | "off" | "private" | "unavailable" | null =
 		answer?.problem ?? null;
 	if (!answer && loadStatus === "error") {
@@ -326,34 +325,18 @@ export function PartyFriends({
 	return (
 		<PartySheet
 			className="pt-friends"
-			label="Invite friends"
+			label={joining ? "Join a party" : "Invite friends"}
 			onClose={() => party.openPanel(null)}
 		>
-			<SheetHead label="Steam friends" onClose={() => party.openPanel(null)}>
-				Invite friends
+			<SheetHead label="Party" onClose={() => party.openPanel(null)}>
+				{joining ? "Join a party" : "Invite friends"}
 			</SheetHead>
 
-			<div className="pt-link">
-				<label htmlFor="pt-link-input">Invite link</label>
-				<div>
-					<input
-						className="rn-input"
-						id="pt-link-input"
-						onFocus={(event) => event.currentTarget.select()}
-						placeholder="Made when you copy it"
-						readOnly
-						value={link ?? ""}
-					/>
-					<button
-						className="rn-btn rn-btn--sm"
-						disabled={party.busy("create")}
-						onClick={() => void party.copyInviteLink()}
-						type="button"
-					>
-						Copy invite link
-					</button>
-				</div>
-			</div>
+			<PartyCodes
+				focusJoin={party.panel === "join"}
+				party={party}
+				status={status}
+			/>
 
 			{problem ? <Problem party={party} problem={problem} /> : null}
 

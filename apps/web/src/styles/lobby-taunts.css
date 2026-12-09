@@ -4,11 +4,12 @@
 
 /* ---------- Taunts ---------- */
 
-/* The way to the taunt bar, beside Background. */
+/* The way to the taunt bar: in the corner of the view, under the party
+ * line (a Big Squad's line is as wide as the view). */
 .lb__taunt {
 	position: absolute;
 	top: 68px;
-	left: calc(var(--lb-left) + var(--lb-pad) * 2 + 156px);
+	left: calc(var(--lb-left) + var(--lb-pad) * 2);
 	z-index: 4;
 	opacity: 0.82;
 }
@@ -405,15 +406,15 @@
 
 @media (max-width: 1180px) {
 	.lb__taunt {
-		top: 100px;
+		top: 56px;
 		left: 12px;
 	}
 
 	.lb-taunts {
-		top: 150px;
+		top: 106px;
 	}
 
-	/* Over the lobby's left edge, above the Today and Background buttons. */
+	/* Over the lobby's left edge, above the Today and Taunt buttons. */
 	.lb-shop {
 		top: 8px;
 		bottom: 8px;
@@ -425,11 +426,11 @@
 
 @media (max-width: 760px) {
 	.lb__taunt {
-		top: calc(92px + var(--lb-update-off));
+		top: calc(50px + var(--lb-update-off));
 	}
 
 	.lb-taunts {
-		top: calc(136px + var(--lb-update-off));
+		top: calc(94px + var(--lb-update-off));
 	}
 
 	.lb-taunts ol {

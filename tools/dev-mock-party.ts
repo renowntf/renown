@@ -10,6 +10,9 @@
 //   MOCK_PARTY=ping       a party whose ping limits block a match
 //                         (dev-mock-matchmaking.ts)
 //
+// Join with code: P2RWD9TA joins the example party; any other code is "No
+// party has this code", and past 12 tries a minute "Too many tries".
+//
 // An invited friend who has Renown joins by themselves after 3 seconds, and a
 // queue moves from searching to ready in about 20 seconds, so every stage of
 // the party bar can be looked at. EXAMPLE DATA: once it is ready, the other
@@ -103,6 +106,24 @@ function invitingParty() {
 	};
 }
 
+/** As the API: 12 code tries a minute, and only a party's real code joins. */
+const CODE_TRIES_PER_MINUTE = 12;
+const codeTries: number[] = [];
+
+/** The refusal of a join by code, as the API words it, or null to join. */
+function codeRefusal(code: string): MockAnswer | null {
+	const now = Date.now();
+	while (codeTries.length > 0 && (codeTries[0] ?? now) <= now - 60_000) {
+		codeTries.shift();
+	}
+	if (codeTries.length >= CODE_TRIES_PER_MINUTE) {
+		return refuse("Too many tries. Wait a moment.", 429);
+	}
+	codeTries.push(now);
+	const known = [invitingParty().code, state.party?.code];
+	return known.includes(code) ? null : refuse("No party has this code", 404);
+}
+
 /** Runs one party action: a refusal, or null when it is done. */
 function act(action: string, body: Record<string, unknown>): MockAnswer | null {
 	const leads = !state.party || state.party.leaderId === ME.steamId;
@@ -141,6 +162,15 @@ function act(action: string, body: Record<string, unknown>): MockAnswer | null {
 			return null;
 		}
 		case "/join":
+			if (typeof body.code === "string") {
+				const refusal = codeRefusal(body.code);
+				if (refusal) {
+					return refusal;
+				}
+				if (state.party?.code === body.code) {
+					return null;
+				}
+			}
 			if (typeof body.friend === "string") {
 				const answer = friendJoin(body.friend);
 				if (answer === "asked") {

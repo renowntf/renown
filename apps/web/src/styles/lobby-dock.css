@@ -10,7 +10,7 @@
 @media (max-width: 760px) {
 	/* Three rows on a phone: the update strip (lobby/today-season.tsx),
 	 * the squad, and the dock. The buttons in the top left corner step down
-	 * by the strip's height (lobby.css, lobby-looks.css, lobby-taunts.css). */
+	 * by the strip's height (lobby.css, lobby-taunts.css). */
 	.lb {
 		--lb-dock-h: 66px;
 		--lb-update-h: 56px;

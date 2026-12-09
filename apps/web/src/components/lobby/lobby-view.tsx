@@ -2,10 +2,11 @@
 
 // The home screen: the lobby, the way a game's main menu stands you in the
 // middle of it. Your merc and your party on the deck, in front of the lobby
-// background you have equipped (lobby-art.ts). Left: what waits for you today. Right: the order
-// sheet with the one green button (Play, or Find a game and then the queue
-// with its clock). It fills the screen and never scrolls; the two sides
-// scroll inside themselves when they have to.
+// background you have equipped (lobby-art.ts), picked on the Loadout's Lobby
+// backgrounds shelf (lobby-looks.tsx). Left: what waits for you today.
+// Right: the order sheet with the one green button (Play, or Find a game and
+// then the queue with its clock). It fills the screen and never scrolls; the
+// two sides scroll inside themselves when they have to.
 
 import type {
 	ActivityServer,
@@ -28,7 +29,6 @@ import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
 import { artImage, findArt } from "./lobby-art";
 import { soloMerc } from "./lobby-data";
-import { LobbyLooks } from "./lobby-looks";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
 import { MapBackdrop } from "./map-backdrop";
@@ -44,7 +44,6 @@ import "../../styles/lobby.css";
 import "../../styles/lobby-sheet.css";
 import "../../styles/lobby-dock.css";
 import "../../styles/lobby-today.css";
-import "../../styles/lobby-looks.css";
 import "../../styles/lobby-taunts.css";
 
 export function LobbyView({
@@ -89,7 +88,6 @@ export function LobbyView({
 }) {
 	// On a narrow screen "Today" opens over the lobby instead of beside it.
 	const [ordersOpen, setOrdersOpen] = useState(false);
-	const [looksOpen, setLooksOpen] = useState(false);
 	const taunts = useTauntShop();
 	// The mission picker: the mission board in a dialog over the lobby.
 	const [pickerOpen, setPickerOpen] = useState(false);
@@ -182,14 +180,6 @@ export function LobbyView({
 			>
 				Today
 			</button>
-			<button
-				className="rn-btn rn-btn--sm lb__looks"
-				onClick={() => setLooksOpen(true)}
-				title={`Lobby background: ${art.name}`}
-				type="button"
-			>
-				Background
-			</button>
 			<TauntBar
 				authenticated={authenticated}
 				classId={myClass}
@@ -260,12 +250,6 @@ export function LobbyView({
 					classId={myClass}
 					mercKey={myKey}
 					onClose={taunts.close}
-				/>
-			) : null}
-			{looksOpen ? (
-				<LobbyLooks
-					missionPhoto={missionPhoto}
-					onClose={() => setLooksOpen(false)}
 				/>
 			) : null}
 		</div>

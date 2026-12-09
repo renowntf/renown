@@ -10,8 +10,9 @@
 // Station buys) and Renown (tokens, spells and cosmetics).
 //
 // Everything you own and wear is here, on one row of shelves in the same
-// order as the Store's (shelves.ts): Class first, then each cosmetic kind,
-// the taunt bar and the spell book. The Store sells; this is where you wear.
+// order as the Store's (shelves.ts): Class and the lobby backgrounds first
+// (lobby/lobby-looks.tsx), then each cosmetic kind, the taunt bar and the
+// spell book. The Store sells; this is where you wear.
 
 import type { PortalSnapshot } from "@renown/game-data";
 import { SPELLS } from "@renown/game-data";
@@ -19,6 +20,7 @@ import { useState } from "react";
 
 import { type CosmeticKind, wornId } from "../cosmetics/types";
 import { useCosmeticCatalog, useMyCosmetics } from "../cosmetics/use-cosmetics";
+import { LobbyLooks } from "../lobby/lobby-looks";
 import { ClassMasteryPanel, masteryOf } from "./class-mastery";
 import type { TokenInventory } from "./items-view";
 import { useHeldWeapon } from "./loadout-hold";
@@ -56,20 +58,25 @@ import { WeaponMasteryPanel } from "./weapon-mastery";
 
 import "../../styles/loadout.css";
 
-/** Class, then every shelf, in the Store's order. */
+/** Class and the lobby backgrounds, then every shelf, in the Store's order. */
 const LOADOUT_TABS: readonly ShelfTab<LoadoutPage>[] = [
 	{ group: "lead", id: "class", label: "Class" },
+	{ group: "lead", id: "lobby", label: "Lobby backgrounds" },
 	...SHELVES,
 ];
 
 export function LoadoutView({
 	authenticated,
 	inventory,
+	missionPhoto,
 	snapshot,
 	you,
 }: {
 	authenticated: boolean;
 	inventory: TokenInventory;
+	/** The photograph of the mission on the order sheet, for the lobby
+	 * backgrounds that follow it. */
+	missionPhoto: string;
 	snapshot: PortalSnapshot;
 	/** The signed-in merc, for the Locker's card preview. */
 	you?: LockerYou;
@@ -142,7 +149,13 @@ export function LoadoutView({
 						className="ld-shelf"
 						role="tabpanel"
 					>
-						{isKindShelf(page) ? (
+						{page === "lobby" ? (
+							<LobbyLooks
+								authenticated={authenticated}
+								missionPhoto={missionPhoto}
+							/>
+						) : null}
+						{page !== "lobby" && isKindShelf(page) ? (
 							<LockerView
 								authenticated={authenticated}
 								key={page}

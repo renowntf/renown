@@ -1,32 +1,33 @@
-/* The home lobby's Background button and the sheet that picks a
- * background and a loading screen (components/lobby/lobby-looks.tsx). The
- * lobby itself is lobby.css. */
+/* The Loadout's Lobby backgrounds shelf (components/lobby/lobby-looks.tsx):
+ * the lobby background and the loading screen, the one picked large beside
+ * a grid of every tile. It stands on the timber shelf (loadout-taunts.css),
+ * so it is cream on dark fills. The lobby itself is lobby.css. */
 
-/* ---------- Backgrounds ---------- */
-
-/* The way to the backgrounds sheet: in the corner of the view it changes,
- * under the party line (a Big Squad's line is as wide as the view). */
-.lb__looks {
-	position: absolute;
-	top: 68px;
-	left: calc(var(--lb-left) + var(--lb-pad) * 2);
-	z-index: 4;
-	opacity: 0.82;
+.lbg {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
 }
 
-.lb__looks:hover,
-.lb__looks:focus-visible {
-	opacity: 1;
+.lbg__top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 18px;
+	align-items: center;
+	justify-content: space-between;
 }
 
-/* A site photograph is flatter than a painting: it gets a little more
- * colour, so the squad does not stand in front of fog. */
-.lb__backdrop[data-origin="tf2"] img {
-	filter: saturate(1.2) contrast(1.06);
+.lbg__now {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
 }
 
-.pt-sheet.lk {
-	width: min(1060px, calc(100vw - 24px));
+.lbg__now b {
+	font-weight: 400;
+	color: var(--rn-cream);
 }
 
 .lk__body {
@@ -34,17 +35,19 @@
 	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 	gap: 20px;
 	align-items: start;
-	padding-bottom: 20px;
 }
 
-/* The one on show. It stays in view while the tiles beside it scroll: a
+/* The one picked. It stays in view while the tiles beside it scroll: a
    merc with many map views unlocked has a long list. */
 .lk-show {
 	position: sticky;
-	top: 0;
+	top: 12px;
 	display: grid;
 	gap: 12px;
+	padding: 12px;
 	margin: 0;
+	background: rgba(12, 10, 9, 0.35);
+	border-radius: var(--rn-r-surface);
 }
 
 .lk-show__art,
@@ -53,13 +56,19 @@
 	display: block;
 	aspect-ratio: 16 / 9;
 	overflow: hidden;
-	background: var(--rn-ink);
-	box-shadow: 0 0 0 2px var(--rn-ink);
+	background: var(--rn-wall-deep);
+	border-radius: var(--rn-r-control);
 }
 
 .lk-show__art img,
 .lk-tile__art img {
 	object-fit: cover;
+	transition: filter 160ms ease-out;
+}
+
+/* Locked art shows what it is, dimmed. */
+:is(.lk-show__art[data-locked], .lk-tile[data-locked] .lk-tile__art) img {
+	filter: saturate(0.35) brightness(0.55);
 }
 
 .lk-show figcaption {
@@ -77,7 +86,7 @@
 
 .lk-show figcaption > span {
 	font-size: 14px;
-	color: var(--rn-ink-soft);
+	color: var(--rn-muted);
 }
 
 .lk-show__tags,
@@ -92,6 +101,28 @@
 	margin-top: 4px;
 }
 
+/* How a locked one is got, where the Equip button would be. */
+.lbg__how {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	padding: 9px 14px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	text-transform: uppercase;
+	background: rgba(255, 255, 255, 0.08);
+	border-radius: var(--rn-r-control);
+}
+
+.lbg__how svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: var(--rn-gold);
+}
+
 /* All of them. */
 .lk-tiles {
 	display: grid;
@@ -104,27 +135,35 @@
 
 .lk-tile {
 	display: grid;
-	gap: 5px;
+	gap: 6px;
 	width: 100%;
-	padding: 6px 6px 8px;
+	padding: 6px 6px 9px;
 	font: inherit;
-	color: var(--rn-ink);
+	color: var(--rn-cream);
 	text-align: left;
 	cursor: pointer;
-	background: rgba(42, 39, 37, 0.08);
+	background: rgba(12, 10, 9, 0.35);
 	border: 0;
 	border-radius: var(--rn-r-control);
-	transition: translate 120ms ease-out;
+	transition:
+		translate 120ms ease-out,
+		background-color 120ms ease-out;
 }
 
 .lk-tile:hover {
 	translate: 0 -2px;
+	background: rgba(12, 10, 9, 0.5);
 }
 
+.lk-tile:hover .lk-tile__art img {
+	filter: none;
+}
+
+/* The tile on show: the cream plate, as a picked tab. */
 .lk-tile[aria-pressed="true"] {
-	color: var(--rn-cream);
-	background: var(--rn-ink);
-	box-shadow: var(--rn-drop-3-40);
+	color: var(--rn-ink);
+	background: var(--rn-cream);
+	box-shadow: var(--rn-drop);
 }
 
 .lk-tile b {
@@ -138,12 +177,62 @@
 .lk-tile small {
 	font-family: var(--rn-label);
 	font-size: 14px;
-	line-height: 1;
+	line-height: 1.05;
 	text-transform: uppercase;
-	opacity: 0.75;
+	opacity: 0.78;
 }
 
-@media (max-width: 760px) {
+/* Equipped and Locked: a small plate in the picture's corner. */
+.lk-tile__mark {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	padding: 3px 8px 3px 6px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.lk-tile__mark svg {
+	width: 13px;
+	height: 13px;
+}
+
+.lk-tile__mark.is-on {
+	background: var(--rn-green-dark);
+}
+
+.lk-tile__mark.is-locked {
+	background: rgba(23, 19, 17, 0.85);
+}
+
+.lk-tile__mark.is-locked svg {
+	color: var(--rn-gold);
+}
+
+/* The equipped tile keeps a green edge of fill under its picture. */
+.lk-tile[data-equipped] {
+	background: rgba(76, 107, 34, 0.45);
+}
+
+.lk-tile[data-equipped][aria-pressed="true"] {
+	background: var(--rn-cream);
+}
+
+@media (min-width: 1500px) {
+	.lk-tiles {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 900px) {
 	.lk__body {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -152,17 +241,8 @@
 	.lk-show {
 		position: static;
 	}
-}
 
-@media (max-width: 1180px) {
-	.lb__looks {
-		top: 56px;
-		left: 12px;
-	}
-}
-
-@media (max-width: 760px) {
-	.lb__looks {
-		top: calc(50px + var(--lb-update-off));
+	.lk-show figcaption b {
+		font-size: 24px;
 	}
 }

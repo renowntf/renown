@@ -20,6 +20,7 @@ import {
 } from "./party-link-store";
 import { askPartyDesk, partyRefusal } from "./party-request";
 import {
+	partyCodeFromInput,
 	partyCodeFromSearch,
 	partyInviteUrl,
 	partySelection,
@@ -163,6 +164,19 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		return link;
 	}, [ensureCode]);
 
+	const copyCode = useCallback(async () => {
+		const code = await ensureCode();
+		if (!code) {
+			return false;
+		}
+		if (await copyText(code)) {
+			playSound("item-paper");
+			return true;
+		}
+		toast(`Your party code: ${code}`, { duration: 20_000 });
+		return false;
+	}, [ensureCode]);
+
 	const sendLink = useCallback(
 		async (steamId: string) => {
 			if (await copyInviteLink()) {
@@ -215,6 +229,37 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		[run]
 	);
 
+	/** Joins the party of a typed code or a pasted invite link. The refusal
+	 * comes back as words for the box, not a toast. */
+	const joinByCode = useCallback(
+		async (typed: string): Promise<string | null> => {
+			const code = partyCodeFromInput(typed);
+			if (!code) {
+				return "A party code is 8 letters and numbers, or paste the whole invite link.";
+			}
+			setBusy("join-code", true);
+			try {
+				const answer = await askPartyDesk("/join", { code });
+				if (answer.kind !== "status") {
+					playSound("error");
+					return answer.error;
+				}
+				setStatus(answer.status);
+				setAvailability("ready");
+				setPanel(null);
+				playSound("join");
+				toast.success("You joined the party");
+				return null;
+			} catch (error) {
+				playSound("error");
+				return partyRefusal(error);
+			} finally {
+				setBusy("join-code", false);
+			}
+		},
+		[setBusy]
+	);
+
 	const answerLink = useCallback(
 		async (accept: boolean) => {
 			const code = linkCode;
@@ -230,7 +275,7 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 
 	/* ---------- Friends ---------- */
 
-	const friends = usePartyFriends(panel === "friends" && enabled);
+	const friends = usePartyFriends(panel !== null && enabled);
 
 	/* ---------- The rest of the actions ---------- */
 
@@ -255,6 +300,7 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		availability: signedIn,
 		busy,
 		cancelQueue: () => run("queue-leave", "/queue/leave", {}),
+		copyCode,
 		copyInviteLink,
 		decline: (partyId) => run(`decline:${partyId}`, "/decline", { partyId }),
 		friends,
@@ -267,6 +313,7 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 			return sent;
 		},
 		join,
+		joinByCode,
 		joinFriend: async (steamId, displayName, ask) => {
 			const sent = await run(`join-friend:${steamId}`, "/join", {
 				friend: steamId,

@@ -4,7 +4,7 @@
  * with Play on the right. It fills the frame (shell.css) and never scrolls;
  * each side scrolls inside itself when it has to. On a narrow screen the
  * sheet is a bar under the squad and "Today" opens over the lobby. Its parts
- * have their own files: lobby-sheet.css, lobby-today.css, lobby-looks.css and
+ * have their own files: lobby-sheet.css, lobby-today.css and
  * lobby-taunts.css. The squad
  * itself is squad.css; tokens and shared parts live in index.css.
  * ========================================================================== */
@@ -110,6 +110,12 @@
 
 .lb__backdrop img {
 	object-fit: cover;
+}
+
+/* A site photograph is flatter than a painting: it gets a little more
+ * colour, so the squad does not stand in front of fog. */
+.lb__backdrop[data-origin="tf2"] img {
+	filter: saturate(1.2) contrast(1.06);
 }
 
 /* The mission's real map, live in 3D (lobby/map-scene.ts), over its photo.
@@ -368,7 +374,7 @@
 
 @media (max-width: 760px) {
 	/* Two rows over the squad's heads: Today and the purse (phone.css), then
-	 * Background and the party line. The Invite plates do the inviting. */
+	 * Taunt and the party line. The Invite plates do the inviting. */
 	.lb-squad__head {
 		top: 50px;
 		right: 12px;

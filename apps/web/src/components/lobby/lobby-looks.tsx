@@ -1,108 +1,102 @@
 "use client";
 
-// The backgrounds sheet: every lobby background and loading screen, with the
-// one on show large. A click tries one on (the lobby behind the sheet
-// changes with it); the standard-issue ones and the map views the merc's
-// clears unlocked can be kept, the rest say how they are got and go back
-// when the sheet closes. Of each map's pool it lists the unlocked views and
-// the next one; the rest stay hidden until the clear before them. Other art
-// is listed only while the Mann Co. Catalog lists it (lobby-art.ts).
+// The Loadout's Lobby backgrounds shelf: every lobby background and loading
+// screen, the one picked large beside the grid. A click on a tile picks it;
+// the standard-issue ones and the map views the merc's clears unlocked can
+// be equipped, the rest are shown locked with how they are got. Equipping
+// changes the home lobby's backdrop and is kept on the device
+// (use-lobby-look.ts). Of each map's pool it lists the unlocked views and the
+// next one; the rest stay hidden until the clear before them. Other art is
+// listed only while the Mann Co. Catalog lists it (lobby-art.ts).
 
+import { Check, Lock } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useCatalogSources } from "../cosmetics/catalog-store";
 import { launchGame } from "../launch";
-import { PartySheet, SheetHead } from "../portal/party-parts";
 import { playSound } from "../sound";
+import SteamSignInButton from "../steam-sign-in-button";
 import {
 	type ArtSlot,
-	type ArtSources,
 	artCredit,
 	artImage,
 	artOfSlot,
 	artSourceLabel,
-	type BackgroundArt,
 	canKeepArt,
 	findArt,
 	isArtListed,
 } from "./lobby-art";
-import {
-	equipArt,
-	tryOnArt,
-	useEquippedArt,
-	useLobbyLook,
-	useMapClears,
-} from "./use-lobby-look";
+import { equipArt, useEquippedArt, useMapClears } from "./use-lobby-look";
+
+import "../../styles/lobby-looks.css";
 
 const SLOTS: readonly { id: ArtSlot; label: string }[] = [
 	{ id: "lobby", label: "Lobby" },
 	{ id: "loading", label: "Loading screen" },
 ];
 
-/** The small line under a tile's name. */
-function tileNote(
-	art: BackgroundArt,
-	sources: ArtSources,
-	equipped: boolean,
-	kept: boolean
-): string {
-	if (equipped) {
-		return "Equipped";
-	}
-	if (art.source === "map" && kept) {
-		return "Unlocked";
-	}
-	return artSourceLabel(art, sources);
-}
-
 export function LobbyLooks({
+	authenticated,
 	missionPhoto,
-	onClose,
 }: {
+	authenticated: boolean;
 	/** The photograph of the mission on the order sheet. */
 	missionPhoto: string;
-	onClose: () => void;
 }) {
-	const look = useLobbyLook();
 	const mapClears = useMapClears();
 	const sources = useCatalogSources();
 	const [slot, setSlot] = useState<ArtSlot>("lobby");
-	// Whatever was tried on goes back when the sheet closes.
-	useEffect(
-		() => () => {
-			tryOnArt("lobby", null);
-			tryOnArt("loading", null);
-		},
-		[]
-	);
-	const shown = findArt(slot, look[slot]);
-	const equipped = useEquippedArt(slot);
+	const equippedLobby = useEquippedArt("lobby");
+	const equippedLoading = useEquippedArt("loading");
+	const equipped = slot === "lobby" ? equippedLobby : equippedLoading;
+	// The tile picked in each slot; until one is, the equipped one shows.
+	const [picked, setPicked] = useState<Partial<Record<ArtSlot, string>>>({});
+	const shown = findArt(slot, picked[slot] ?? equipped);
 	const isEquipped = shown.key === equipped;
+	const shownKept = canKeepArt(shown, mapClears);
+	const tiles = artOfSlot(slot).filter((art) =>
+		isArtListed(art, mapClears, sources)
+	);
 
 	return (
-		<PartySheet className="lk" label="Backgrounds" onClose={onClose}>
-			<SheetHead label="Your locker" onClose={onClose}>
-				Backgrounds
-			</SheetHead>
-			<div aria-label="Which background" className="rn-picks" role="tablist">
-				{SLOTS.map((entry) => (
-					<button
-						aria-selected={entry.id === slot}
-						className={entry.id === slot ? "is-on" : undefined}
-						key={entry.id}
-						onClick={() => setSlot(entry.id)}
-						role="tab"
-						type="button"
-					>
-						{entry.label}
-					</button>
-				))}
+		<div className="lbg" data-testid="lobby-backgrounds">
+			{authenticated ? null : (
+				<div className="lk-cta">
+					<p>
+						<strong>Your lobby background</strong>
+						<span>
+							Sign in with Steam: every mission you clear on a map unlocks
+							its next view.
+						</span>
+					</p>
+					<SteamSignInButton label="Sign in with Steam" />
+				</div>
+			)}
+
+			<div className="lbg__top">
+				<div aria-label="Which background" className="rn-picks" role="tablist">
+					{SLOTS.map((entry) => (
+						<button
+							aria-selected={entry.id === slot}
+							className={entry.id === slot ? "is-on" : undefined}
+							key={entry.id}
+							onClick={() => setSlot(entry.id)}
+							role="tab"
+							type="button"
+						>
+							{entry.label}
+						</button>
+					))}
+				</div>
+				<p className="lbg__now">
+					Equipped: <b>{findArt(slot, equipped).name}</b>
+				</p>
 			</div>
 
 			<div className="lk__body">
 				<figure className="lk-show">
-					<div className="lk-show__art">
+					<div className="lk-show__art" data-locked={!shownKept || undefined}>
 						<Image
 							alt=""
 							fill
@@ -122,9 +116,10 @@ export function LobbyLooks({
 						</span>
 					</figcaption>
 					<div className="lk-show__actions">
-						{canKeepArt(shown, mapClears) ? (
+						{shownKept ? (
 							<button
 								className={`rn-btn ${isEquipped ? "" : "rn-btn--go"}`}
+								data-testid="lobby-background-equip"
 								disabled={isEquipped}
 								onClick={() => {
 									equipArt(shown);
@@ -135,23 +130,23 @@ export function LobbyLooks({
 								{isEquipped ? "Equipped" : "Equip"}
 							</button>
 						) : (
-							<button className="rn-btn" disabled type="button">
+							<p className="lbg__how">
+								<Lock aria-hidden="true" />
 								{artSourceLabel(shown, sources)}
-							</button>
+							</p>
 						)}
 						{slot === "loading" ? (
 							<button
 								className="rn-btn rn-btn--sm"
-								onClick={() => {
-									onClose();
+								onClick={() =>
 									launchGame({
 										artKey: shown.key,
 										connectAddress: "",
 										entryTitle: "Your mission here",
 										label: "Example server",
 										preview: true,
-									});
-								}}
+									})
+								}
 								type="button"
 							>
 								Play it
@@ -160,40 +155,56 @@ export function LobbyLooks({
 					</div>
 				</figure>
 
-				<ul className="lk-tiles">
-					{artOfSlot(slot)
-						.filter((art) => isArtListed(art, mapClears, sources))
-						.map((art) => (
+				<ul aria-label="Backgrounds" className="lk-tiles">
+					{tiles.map((art) => {
+						const kept = canKeepArt(art, mapClears);
+						const on = art.key === equipped;
+						return (
 							<li key={art.key}>
 								<button
 									aria-pressed={art.key === shown.key}
 									className="lk-tile"
-									onClick={() => tryOnArt(slot, art.key)}
+									data-equipped={on || undefined}
+									data-locked={!kept || undefined}
+									data-testid={`lobby-background-${art.key}`}
+									onClick={() =>
+										setPicked((current) => ({ ...current, [slot]: art.key }))
+									}
 									type="button"
 								>
 									<span className="lk-tile__art">
 										<Image
 											alt=""
 											fill
-											sizes="200px"
+											sizes="(max-width: 760px) 50vw, 240px"
 											src={artImage(art, missionPhoto)}
 											style={{ objectPosition: art.focus }}
 										/>
+										{on ? (
+											<span className="lk-tile__mark is-on">
+												<Check aria-hidden="true" />
+												Equipped
+											</span>
+										) : null}
+										{kept ? null : (
+											<span className="lk-tile__mark is-locked">
+												<Lock aria-hidden="true" />
+												Locked
+											</span>
+										)}
 									</span>
 									<b>{art.name}</b>
 									<small>
-										{tileNote(
-											art,
-											sources,
-											art.key === equipped,
-											canKeepArt(art, mapClears)
-										)}
+										{kept && art.source === "map"
+											? "Unlocked"
+											: artSourceLabel(art, sources)}
 									</small>
 								</button>
 							</li>
-						))}
+						);
+					})}
 				</ul>
 			</div>
-		</PartySheet>
+		</div>
 	);
 }
