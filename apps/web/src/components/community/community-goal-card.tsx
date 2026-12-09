@@ -104,7 +104,10 @@ function GoalPanel({
 							<dd>
 								{facts.reward.name}
 								{facts.reward.more > 0 ? (
-									<small> and {facts.reward.more} more</small>
+									<>
+										{" "}
+										<small>and {facts.reward.more} more</small>
+									</>
 								) : null}
 							</dd>
 						</div>

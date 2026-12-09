@@ -102,6 +102,7 @@
 }
 
 .gc__facts dd small {
+	display: inline-block;
 	font-size: 12.5px;
 	font-weight: 400;
 	color: var(--rn-ink-soft);
@@ -125,7 +126,7 @@
  * the way in on the right. */
 @media (min-width: 900px) {
 	.gc--board .gc__body {
-		grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr) auto;
+		grid-template-columns: minmax(200px, 0.7fr) minmax(0, 2fr) auto;
 		grid-template-areas:
 			"who bar go"
 			"who facts go";
