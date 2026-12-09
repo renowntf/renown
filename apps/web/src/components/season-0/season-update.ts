@@ -1,8 +1,9 @@
 // The Renown Major Update: The Foundry, in words, and the way to its page:
 // one source for every place that points at it. The update goes by its name,
-// never by a season: "Season 0" is said in the header of /season-0 alone,
-// and everywhere else the only season number is the running season's, read
-// from the season config. The page's own header (season-hero.tsx),
+// never by a season: the only season number on the site is the running
+// season's, read from the season config ("Season 1 · Smissmas"), the update
+// page included (R-23, 8 Dec 2026; "Season 0" went from its header on
+// 9 Dec 2026). The page's own header (season-hero.tsx),
 // the poster at the top of the event tab (portal/season-update-card.tsx),
 // the banner at the top of the lobby's Today list (lobby/today-season.tsx)
 // and the event board's button (portal/smissmas-board.tsx).
@@ -22,9 +23,6 @@ export const SEASON_UPDATE = {
 	more: "See everything the update brings, part by part.",
 	/** The update's name, the title under the sticker. */
 	name: "The Foundry",
-	/** The line over the name in the update page's own header, and nowhere
-	 * else (season-hero.tsx). */
-	season: "Season 0",
 	/** The button to the event's part of the page. */
 	smissmasCta: "The Smissmas part",
 	smissmasHref: "/season-0#smissmas",
