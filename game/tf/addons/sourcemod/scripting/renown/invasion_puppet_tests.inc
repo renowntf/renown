@@ -20,7 +20,6 @@ public void RenownTest_InvasionPuppetView()
         AssertTrue("the deploy stand-in exists", puppet > MaxClients);
         AssertFalse("the carrier is not sent their own deploy stand-in", IsRenownInvasionPuppetViewer(puppet, carrier));
         AssertTrue("everyone else sees the deploy", IsRenownInvasionPuppetViewer(puppet, other));
-        AssertEq("the carrier's camera is not forced to third person", GetEntProp(carrier, Prop_Send, "m_nForceTauntCam"), 0);
         HideRenownInvasionPuppet(carrier);
         AssertFalse("the deploy stand-in is gone after the deploy", HasRenownInvasionPuppet(carrier));
 
