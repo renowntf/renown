@@ -122,6 +122,16 @@ export function updateSettings(patch: Partial<MatchmakingSettings>) {
 	scheduleSave();
 }
 
+/**
+ * The auto-queue setting changed elsewhere (the post-match toggle saved it
+ * already): shows it here too, without saving again.
+ */
+export function noteAutoQueue(on: boolean) {
+	if (store.settings && store.settings.autoQueue !== on) {
+		set({ settings: { ...store.settings, autoQueue: on } });
+	}
+}
+
 export function openMatchmakingSettings() {
 	set({ open: true });
 }

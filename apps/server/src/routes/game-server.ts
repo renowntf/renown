@@ -22,6 +22,7 @@ import {
 } from "../http";
 import { motdTicketRequestSchema, playerConfigQuerySchema } from "../schemas";
 import { Database } from "../services/database";
+import { PostMatch } from "../services/post-match";
 import { Queue } from "../services/queue";
 import { activeSeasonTheme, gameServerContracts } from "../smissmas-store";
 import { noteMercJoined } from "../steam-loadout-cache";
@@ -201,6 +202,23 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 						});
 					})
 					.pipe(orUnavailable("Could not create MOTD ticket"));
+
+				// The end screen of a run opens when the run ended, for every
+				// merc there: post-match starts (auto-queue, the lobby group).
+				// A failure here must not cost the merc their end screen.
+				if (request.purpose === "match" && request.runId) {
+					yield* (yield* PostMatch)
+						.runEnded({
+							runId: request.runId,
+							serverId: request.serverId,
+							steamId: request.steamId,
+						})
+						.pipe(
+							Effect.catchTag("DatabaseError", (error) =>
+								Effect.logWarning("Post-match did not start", error.cause)
+							)
+						);
+				}
 
 				return c.json({ ticket }, 201, NO_STORE);
 			})

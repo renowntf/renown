@@ -79,6 +79,7 @@ const { registerGameServerRoutes } = await import("./routes/game-server");
 const { registerMatchmakingSettingsRoutes, clearMatchmakingSettingsLimiter } =
 	await import("./routes/matchmaking-settings");
 const { registerPartyRoutes } = await import("./routes/party");
+const { registerPostMatchRoutes } = await import("./routes/post-match");
 const { registerQueueRoutes } = await import("./routes/queue");
 const { queueTuning } = await import("./services/queue");
 const { partyTuning } = await import("./services/party");
@@ -93,6 +94,7 @@ registerQueueRoutes(app);
 registerPartyRoutes(app);
 registerMatchmakingSettingsRoutes(app);
 registerGameServerRoutes(app);
+registerPostMatchRoutes(app);
 
 export const mercs = Array.from({ length: 4 }, (_, index) => ({
 	id: `merc-${index + 1}`,

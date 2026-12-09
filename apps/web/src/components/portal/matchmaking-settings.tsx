@@ -1,8 +1,9 @@
 "use client";
 
 // The Matchmaking settings dialog, laid out like TF2's own panel: the party
-// invite mode, ignoring invites, the team rule co-op always keeps, and the
-// custom ping limit with every region's live ping (ping-limit-regions.tsx).
+// invite mode, ignoring invites, the team rule co-op always keeps,
+// auto-queue after a run (post-match-queue.tsx), and the custom ping limit
+// with every region's live ping (ping-limit-regions.tsx).
 // Every change shows at once and is saved after a short pause
 // (use-matchmaking-settings.ts). It opens from the lobby's ping line and
 // from the Esc menu.
@@ -89,6 +90,13 @@ function SettingsForm({ settings }: { settings: MatchmakingSettings }) {
 				hint="Always on: Mann vs. Machine puts the whole party on one team"
 			>
 				Keep party members on the same team
+			</Check>
+			<Check
+				checked={settings.autoQueue}
+				hint="After a run, queue for the same playlist again after a 10 second countdown you can cancel. In a party only the leader's setting counts."
+				onChange={(autoQueue) => updateSettings({ autoQueue })}
+			>
+				Auto-queue after a run
 			</Check>
 			<Check
 				checked={custom}

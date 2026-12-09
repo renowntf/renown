@@ -1,0 +1,439 @@
+/* ==========================================================================
+ * After a run: the next match (components/portal/post-match-queue.tsx).
+ * On the end screen a ticket plate stands at the bottom right over the map,
+ * beside the squad, as the lobby's order sheet does: a coloured band with the
+ * auto-queue switch, the big line, a tear-off stub with the clock, and one
+ * green button. On a phone it is the bar under the squad, as the order dock.
+ * Everywhere else it is a card in the notification stack, the match-found
+ * card's plate. The band's colour says where things stand: gold counting
+ * down, blu in the queue, green for the lobby, red for Queue again, ink when
+ * nothing can run.
+ * ========================================================================== */
+
+.pmq {
+	--pmq-band: var(--rn-ink);
+	--pmq-band-ink: var(--rn-cream);
+	--pmq-accent: var(--rn-tan-dark);
+}
+
+.pmq[data-tone="gold"] {
+	--pmq-band: var(--rn-fill-gold);
+	--pmq-band-ink: var(--rn-ink);
+	--pmq-accent: var(--rn-gold);
+}
+
+.pmq[data-tone="blu"] {
+	--pmq-band: var(--rn-fill-blu);
+	--pmq-band-ink: #f2f6f8;
+	--pmq-accent: var(--rn-blu);
+}
+
+.pmq[data-tone="green"] {
+	--pmq-band: var(--rn-fill-green);
+	--pmq-band-ink: #fff9e6;
+	--pmq-accent: var(--rn-green);
+}
+
+.pmq[data-tone="red"] {
+	--pmq-band: var(--rn-fill-red);
+	--pmq-band-ink: #fff3e2;
+	--pmq-accent: var(--rn-red);
+}
+
+.pmq[data-tone="ink"] {
+	--pmq-band: linear-gradient(#3d3732, var(--rn-ink));
+	--pmq-band-ink: var(--rn-cream);
+	--pmq-accent: var(--rn-tan-dark);
+}
+
+/* ---------- Clock: digits in cells, so it never jitters ---------- */
+
+.pmq-clock {
+	display: inline-flex;
+	font-family: var(--rn-display);
+	line-height: 0.9;
+}
+
+.pmq-clock__digit {
+	display: inline-block;
+	width: 0.53em;
+	text-align: center;
+}
+
+/* The colon breathes a little, so "0:42" never reads as one shape. */
+.pmq-clock > span:not(.pmq-clock__digit) {
+	padding: 0 0.05em;
+}
+
+/* The fuse burns down the countdown or the ready timer. */
+.pmq-fuse {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 5px;
+	overflow: hidden;
+	background: rgba(42, 39, 37, 0.22);
+	border-radius: 3px;
+}
+
+.pmq-fuse::before {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: linear-gradient(90deg, var(--rn-orange), var(--rn-gold));
+	border-radius: inherit;
+	transform-origin: left;
+	animation: pmq-fuse var(--pmq-fuse, 10s) linear forwards;
+}
+
+@keyframes pmq-fuse {
+	to {
+		transform: scaleX(0);
+	}
+}
+
+/* ---------- The auto-queue switch ---------- */
+
+.pmq-toggle {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	gap: 8px;
+	align-items: center;
+	cursor: pointer;
+}
+
+.pmq-toggle input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	cursor: inherit;
+	opacity: 0;
+}
+
+.pmq-toggle__track {
+	position: relative;
+	display: block;
+	width: 40px;
+	height: 22px;
+	background: rgba(20, 12, 8, 0.5);
+	border-radius: var(--rn-r-bar);
+	box-shadow: var(--rn-inset-shade);
+	transition: background 160ms;
+}
+
+.pmq-toggle__knob {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	background: var(--rn-tan);
+	border-radius: 50%;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+	transition:
+		translate 180ms cubic-bezier(0.3, 1.5, 0.5, 1),
+		background 160ms;
+}
+
+.pmq-toggle input:checked + .pmq-toggle__track {
+	background: #fff9e6;
+}
+
+.pmq-toggle input:checked + .pmq-toggle__track .pmq-toggle__knob {
+	background: var(--rn-green-dark);
+	translate: 18px 0;
+}
+
+.pmq-toggle input:focus-visible + .pmq-toggle__track {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+.pmq-toggle input:disabled + .pmq-toggle__track {
+	opacity: 0.6;
+}
+
+.pmq-toggle__label {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* ---------- End screen: the ticket plate ---------- */
+
+.pmq[data-variant="end"] {
+	position: fixed;
+	right: max(20px, calc(var(--rn-gutter) - 8px));
+	bottom: 22px;
+	z-index: 60;
+	width: 384px;
+	max-width: calc(100vw - 24px);
+}
+
+.pmq-ticket {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	padding: 0 0 4px;
+	animation: pmq-in 420ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+
+@keyframes pmq-in {
+	from {
+		opacity: 0;
+		transform: translateY(24px) rotate(1.2deg);
+	}
+}
+
+/* The band: the ticket's coloured head, cut from the paper by a row of
+ * punched holes, the switch on its right. */
+.pmq-band {
+	position: relative;
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 44px;
+	padding: 9px 16px 11px 18px;
+	color: var(--pmq-band-ink);
+	background: var(--rn-grain), var(--pmq-band);
+	border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22);
+}
+
+.pmq-band::after {
+	position: absolute;
+	right: 10px;
+	bottom: -4px;
+	left: 10px;
+	height: 8px;
+	content: "";
+	background:
+		radial-gradient(circle at 4px 4px, #ebdfc1 2.6px, transparent 3px) 0 0 /
+		14px 8px repeat-x;
+}
+
+.pmq-kicker {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.pmq-band .pmq-kicker {
+	text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.18);
+}
+
+.pmq[data-tone="gold"] .pmq-band .pmq-kicker {
+	text-shadow: none;
+}
+
+.pmq-main {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 14px;
+	align-items: start;
+	padding: 16px 18px 4px;
+}
+
+.pmq-text {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+}
+
+.pmq-title {
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 0.92;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.pmq-note,
+.pmq-line {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.15;
+	color: var(--rn-ink-soft);
+}
+
+.pmq-note[data-error="true"] {
+	color: var(--rn-red-dark);
+}
+
+/* The stub: the clock on a tear-off, pinned over the band's corner. */
+.pmq-stub {
+	position: relative;
+	z-index: 2;
+	margin: -8px -26px 0 0;
+	transform: rotate(4deg);
+}
+
+.pmq-timer {
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+	min-width: 104px;
+	padding: 9px 14px 10px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: #fbf4df;
+	border: 2px dashed rgba(42, 39, 37, 0.45);
+	box-shadow: var(--rn-drop);
+}
+
+.pmq-timer .pmq-clock {
+	font-size: 52px;
+	color: var(--rn-red-dark);
+}
+
+.pmq[data-state="rematch"] .pmq-timer .pmq-clock {
+	font-size: 40px;
+}
+
+.pmq-count {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	color: var(--rn-green-dark);
+}
+
+/* In the countdown's last three seconds the clock warms up. */
+.pmq[data-last="true"] .pmq-timer .pmq-clock {
+	animation: pmq-tick 1s steps(1) infinite;
+}
+
+@keyframes pmq-tick {
+	50% {
+		color: var(--rn-red);
+	}
+}
+
+.pmq-body {
+	padding: 10px 18px 0;
+}
+
+.pmq-actions {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 14px 18px 16px;
+}
+
+.pmq-actions > .rn-btn:not(.rn-btn--sm) {
+	flex: 1;
+	height: 58px;
+	padding-top: 6px;
+	font-size: 32px;
+}
+
+.pmq-actions > .rn-btn--sm {
+	align-self: stretch;
+	padding-inline: 18px;
+	font-size: 19px;
+}
+
+/* While the queue works the button's place is a status board, never a dead
+ * button: the lobby's dark plate with the words lit up. */
+.pmq-status {
+	display: inline-flex;
+	flex: 1;
+	gap: 12px;
+	align-items: center;
+	justify-content: center;
+	height: 58px;
+	padding: 6px 16px 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	line-height: 1;
+	color: #f3e9cf;
+	text-transform: uppercase;
+	background: linear-gradient(#4a433d, #35302c);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop);
+}
+
+.pmq-status.is-ready {
+	color: #fff9e6;
+	background: linear-gradient(#5d7a30, var(--rn-green-dark));
+}
+
+.pmq-lamp {
+	flex: none;
+	width: 12px;
+	height: 12px;
+	margin-top: -5px;
+	background: var(--rn-gold);
+	border: 2px solid rgba(0, 0, 0, 0.55);
+	border-radius: 50%;
+	animation: pmq-lamp 1.4s ease-out infinite;
+}
+
+@keyframes pmq-lamp {
+	0% {
+		box-shadow: 0 0 0 0 rgba(231, 181, 59, 0.6);
+	}
+
+	70%,
+	100% {
+		box-shadow: 0 0 0 10px rgba(231, 181, 59, 0);
+	}
+}
+
+.pmq-stamp.rn-stamp {
+	margin: 2px 0 0 6px;
+	font-size: 26px;
+	transform: rotate(-6deg);
+}
+
+.pmq-stub .pmq-stamp.rn-stamp {
+	display: inline-block;
+	margin: 30px 12px 0 0;
+	background: rgba(251, 244, 223, 0.6);
+}
+
+.pmq[data-tone="green"] .pmq-stamp.rn-stamp {
+	color: var(--rn-green-dark);
+	border-color: var(--rn-green-dark);
+}
+
+.pmq[data-tone="ink"] .pmq-stamp.rn-stamp {
+	color: var(--rn-ink-soft);
+	border-color: var(--rn-ink-soft);
+}
+
+/* A panel last on the ticket (the Steam link) keeps the paper's margin. */
+.pmq-ticket > .pmq-body:last-child {
+	padding-bottom: 16px;
+}
+
+/* Calmer motion for those who ask for it (the lobby's marks too). */
+@media (prefers-reduced-motion: reduce) {
+	.pmq-ticket,
+	.pmq-lamp,
+	.pmq-member__mark,
+	.pmq[data-last="true"] .pmq-timer .pmq-clock {
+		animation: none;
+	}
+
+	.pmq-fuse::before {
+		animation-timing-function: steps(10);
+	}
+}

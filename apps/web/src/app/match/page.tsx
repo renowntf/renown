@@ -14,6 +14,7 @@ import {
 } from "@renown/game-data";
 import { useEffect, useState } from "react";
 import { MatchResultPanel } from "@/components/portal/match-result";
+import { PostMatchQueue } from "@/components/portal/post-match-queue";
 import { RunDebriefView } from "@/components/portal/run-debrief";
 import { DebriefHeads } from "@/components/portal/run-debrief-heads";
 import { SoloFrame } from "@/components/portal/solo-frame";
@@ -36,6 +37,8 @@ type MatchPayload = {
 export default function MatchPage() {
 	const [payload, setPayload] = useState<MatchPayload | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	/** The run on screen, from the link (the API's own run number). */
+	const [shownRunId, setShownRunId] = useState<string | null>(null);
 
 	useEffect(() => {
 		const runId = new URLSearchParams(window.location.search).get("runId");
@@ -44,6 +47,7 @@ export default function MatchPage() {
 			return;
 		}
 		const safeRunId = runId;
+		setShownRunId(runId);
 		const controller = new AbortController();
 		async function load() {
 			try {
@@ -92,7 +96,11 @@ export default function MatchPage() {
 	return (
 		<SoloFrame kicker="Run report" testId="match-motd">
 			{payload?.debrief ? (
-				<RunDebriefView debrief={payload.debrief} run={payload.run} />
+				<RunDebriefView
+					debrief={payload.debrief}
+					run={payload.run}
+					runId={shownRunId}
+				/>
 			) : payload ? (
 				<>
 					{/* The squad in their class models, over the plain report. */}
@@ -134,6 +142,10 @@ export default function MatchPage() {
 					</p>
 				</section>
 			)}
+			{/* After the run: auto-queue, Queue again, Continue with this lobby. */}
+			{payload ? (
+				<PostMatchQueue enabled runId={shownRunId} variant="end" />
+			) : null}
 			{/* Alchemy, quietly, once the report is on screen. */}
 			{payload ? <XpromoCard surface="renown-run-report" /> : null}
 		</SoloFrame>

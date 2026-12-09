@@ -5,7 +5,7 @@
 // card on every screen (components/portal/post-match-queue.tsx). The rules
 // are in the docs, lobby-and-queue.mdx "After a run".
 
-import type { PlaylistId } from "./playlist-ids";
+import { isPlaylistId, type PlaylistId } from "./playlist-ids";
 
 /** How long the auto-queue countdown runs before the API queues, in seconds. */
 export const AUTO_QUEUE_COUNTDOWN_SECONDS = 10;
@@ -63,7 +63,14 @@ export interface PostMatchRematchMember {
 	/** Led the party they played the run in. */
 	leader: boolean;
 	left: boolean;
+	/** Ready by hand, or still on the run's server with the crew (`stayed`). */
 	ready: boolean;
+	/**
+	 * Still on the run's server: the crew hold keeps them together there, so
+	 * they go on with the crew and count as ready.
+	 */
+	stayed: boolean;
+	/** The Steam ID: the key of the merc in the end screen's squad lineup. */
 	steamId: string;
 	you: boolean;
 }
@@ -114,6 +121,11 @@ export interface PostMatchState {
 	queueAgain: PostMatchQueueAgain;
 	rematch: PostMatchRematch | null;
 	requeue: PostMatchRequeue | null;
+	/**
+	 * False while the servers are closed to this player (play gate): nothing
+	 * queues, and Queue again says "Servers are closed right now".
+	 */
+	serversOpen: boolean;
 	/** The player's last run, while its post-match window lasts. */
 	run: {
 		endedAt: string;
@@ -131,6 +143,7 @@ export const EMPTY_POST_MATCH: PostMatchState = {
 	rematch: null,
 	requeue: null,
 	run: null,
+	serversOpen: true,
 };
 
 /** "Ready 2/4" */
@@ -138,4 +151,125 @@ export function rematchReadyLabel(
 	rematch: Pick<PostMatchRematch, "ready" | "total">
 ): string {
 	return `Ready ${rematch.ready}/${rematch.total}`;
+}
+
+// Reading an answer: the site takes nothing on trust. A field of the wrong
+// shape drops the part it belongs to, never the whole answer.
+
+type Fields = Record<string, unknown>;
+
+const isFields = (value: unknown): value is Fields =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
+const text = (value: unknown): string | null =>
+	typeof value === "string" ? value : null;
+const count = (value: unknown): number =>
+	typeof value === "number" && Number.isFinite(value)
+		? Math.max(0, Math.trunc(value))
+		: 0;
+const isTime = (value: unknown): value is string =>
+	typeof value === "string" && Number.isFinite(Date.parse(value));
+
+function parseRequeue(value: unknown): PostMatchRequeue | null {
+	if (
+		!isFields(value) ||
+		!isTime(value.dueAt) ||
+		!isPlaylistId(value.playlistId) ||
+		!POST_MATCH_REQUEUE_STATES.includes(value.state as PostMatchRequeueState)
+	) {
+		return null;
+	}
+	const party = isFields(value.party)
+		? {
+				leaderName: text(value.party.leaderName) ?? "Your party leader",
+				size: count(value.party.size),
+				youLead: value.party.youLead === true,
+			}
+		: null;
+	return {
+		canCancel: value.canCancel === true,
+		dueAt: value.dueAt,
+		message: text(value.message),
+		party,
+		playlistId: value.playlistId,
+		state: value.state as PostMatchRequeueState,
+	};
+}
+
+function parseMember(value: unknown): PostMatchRematchMember | null {
+	if (!isFields(value) || typeof value.steamId !== "string") {
+		return null;
+	}
+	return {
+		displayName: text(value.displayName) ?? "A merc",
+		image: text(value.image),
+		leader: value.leader === true,
+		left: value.left === true,
+		ready: value.ready === true,
+		stayed: value.stayed === true,
+		steamId: value.steamId,
+		you: value.you === true,
+	};
+}
+
+function parseRematch(value: unknown): PostMatchRematch | null {
+	if (
+		!isFields(value) ||
+		!isTime(value.endsAt) ||
+		typeof value.id !== "string" ||
+		!isPlaylistId(value.playlistId) ||
+		!POST_MATCH_REMATCH_STATES.includes(value.state as PostMatchRematchState) ||
+		!Array.isArray(value.members)
+	) {
+		return null;
+	}
+	return {
+		endsAt: value.endsAt,
+		id: value.id,
+		members: value.members
+			.map(parseMember)
+			.filter((member): member is PostMatchRematchMember => member !== null),
+		outcome: text(value.outcome),
+		playlistId: value.playlistId,
+		ready: count(value.ready),
+		state: value.state as PostMatchRematchState,
+		total: count(value.total),
+	};
+}
+
+function parseRun(value: unknown): PostMatchState["run"] {
+	return isFields(value) &&
+		isTime(value.endedAt) &&
+		isPlaylistId(value.playlistId) &&
+		typeof value.runId === "string"
+		? {
+				endedAt: value.endedAt,
+				playlistId: value.playlistId,
+				runId: value.runId,
+			}
+		: null;
+}
+
+/** An answer of the post-match endpoints, or null when it is not one. */
+export function parsePostMatchState(value: unknown): PostMatchState | null {
+	if (!isFields(value) || typeof value.autoQueue !== "boolean") {
+		return null;
+	}
+	const again = isFields(value.queueAgain) ? value.queueAgain : {};
+	return {
+		autoQueue: value.autoQueue,
+		generatedAt: isTime(value.generatedAt)
+			? value.generatedAt
+			: new Date(0).toISOString(),
+		queueAgain: {
+			available: again.available === true,
+			playlistId: isPlaylistId(again.playlistId) ? again.playlistId : null,
+			reason: text(again.reason),
+		},
+		queued: value.queued === true,
+		rematch: parseRematch(value.rematch),
+		requeue: parseRequeue(value.requeue),
+		run: parseRun(value.run),
+		// An older API says nothing: the servers count as open.
+		serversOpen: value.serversOpen !== false,
+	};
 }

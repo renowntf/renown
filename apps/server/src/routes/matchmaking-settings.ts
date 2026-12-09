@@ -21,6 +21,7 @@ import {
 } from "../http";
 import { readSettings, saveSettings } from "../matchmaking-settings-store";
 import { Database } from "../services/database";
+import { PostMatch } from "../services/post-match";
 import { Queue } from "../services/queue";
 import { requireSteamId as steamIdOrRefuse } from "../steam-required";
 import { requireOwnSite } from "./queue";
@@ -115,16 +116,15 @@ export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {
 					savedAt.clear();
 				}
 				savedAt.set(steamId, now);
+				const before = yield* database
+					.run((db) => readSettings(db, steamId))
+					.pipe(orUnavailable(UNAVAILABLE));
 				const saved = yield* database
-					.run(async (db) =>
+					.run((db) =>
 						saveSettings(
 							db,
 							steamId,
-							{
-								...body,
-								autoQueue:
-									body.autoQueue ?? (await readSettings(db, steamId)).autoQueue,
-							},
+							{ ...body, autoQueue: body.autoQueue ?? before.autoQueue },
 							new Date(now)
 						)
 					)
@@ -132,6 +132,12 @@ export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {
 				yield* queue
 					.notePingLimit(steamId, saved.pingLimit)
 					.pipe(orUnavailable(UNAVAILABLE));
+				// Auto-queue turned on or off: a countdown after a run follows.
+				if (saved.autoQueue !== before.autoQueue) {
+					yield* (yield* PostMatch)
+						.settingChanged(steamId, saved.autoQueue)
+						.pipe(orUnavailable(UNAVAILABLE));
+				}
 				return c.json(saved, 200, PRIVATE);
 			})
 		)

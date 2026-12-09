@@ -77,6 +77,16 @@ export function inviteMode() {
 	return settings.inviteMode;
 }
 
+/** The example merc's auto-queue setting (dev-mock-post-match.ts). */
+export function mockAutoQueue(): boolean {
+	return settings.autoQueue;
+}
+
+/** Turns it on or off, as the post-match toggle does. */
+export function setMockAutoQueue(on: boolean): void {
+	settings = { ...settings, autoQueue: on };
+}
+
 /** The ping facts of one member of the party answer. */
 export function memberPingFacts(steamId: string, you: boolean) {
 	if (you) {

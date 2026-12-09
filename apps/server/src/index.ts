@@ -100,6 +100,7 @@ import { registerNotificationRoutes } from "./routes/notifications";
 import { ensureAnnouncementIndexes } from "./announcement-store";
 import { ensureNotificationIndexes } from "./notification-store";
 import { registerPartyRoutes } from "./routes/party";
+import { registerPostMatchRoutes } from "./routes/post-match";
 import { registerPlayerRoutes } from "./routes/player";
 import { registerPortalRoutes } from "./routes/portal";
 import { registerPublicReadRoutes } from "./routes/public-reads";
@@ -118,6 +119,7 @@ import { registerWeaponRoutes } from "./routes/weapons";
 import { ensureXpromoIndexes, registerXpromoRoutes } from "./routes/xpromo";
 import { aiRequestSchema } from "./schemas";
 import { BootstrapCache } from "./services/bootstrap-cache";
+import { PostMatch } from "./services/post-match";
 import { ensureReadIndexes } from "./store";
 import { ensureTimerIndexes } from "./timer-indexes";
 import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
@@ -196,6 +198,7 @@ const BODY_LIMITS = [
 	["/api/renown/queue", 4096, "Queue request is too large"],
 	["/api/renown/queue/leave", 4096, "Queue request is too large"],
 	["/api/renown/party/*", 4096, "Party request is too large"],
+	["/api/renown/post-match/*", 1024, "Post-match request is too large"],
 	["/api/renown/xpromo/click", 1024, "Click is too large"],
 	["/api/renown/community-goals/*", 1024, "Vote is too large"],
 	["/api/renown/season-pass/claim", 1024, "Claim is too large"],
@@ -219,6 +222,7 @@ registerPortalRoutes(app);
 registerPlayerRoutes(app);
 registerQueueRoutes(app);
 registerPartyRoutes(app);
+registerPostMatchRoutes(app);
 registerEnlistmentRoutes(app);
 registerAdminRoutes(app);
 registerFleetCapRoutes(app);
@@ -367,6 +371,18 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(ensureRunPickIndexes);
 	runtime.runFork(ensureChatIndexes);
 	runtime.runFork(ensureChatModerationIndexes);
+	// After a run: countdowns and lobby groups that are due, every second
+	// (services/post-match.ts). A failed round is logged; the next one runs.
+	runtime.runFork(
+		Effect.forever(
+			PostMatch.use((postMatch) => postMatch.sweep).pipe(
+				Effect.catchCause((cause) =>
+					Effect.logWarning("The post-match sweep failed", cause)
+				),
+				Effect.andThen(Effect.sleep("1 second"))
+			)
+		)
+	);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),

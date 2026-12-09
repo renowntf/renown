@@ -21,6 +21,7 @@ import { debriefLineup } from "../squad/lineup-data";
 import { SquadLineup } from "../squad/squad-lineup";
 import { MapLink } from "./map-link";
 import { runSharePath, runShareText } from "./match-result";
+import { usePostMatchLineup } from "./post-match-parts";
 import { DebriefHeads } from "./run-debrief-heads";
 import { DIFFICULTY_NAMES, missionName } from "./run-debrief-looks";
 import { MannUpLoot } from "./run-debrief-mannup";
@@ -38,9 +39,13 @@ function verdictOf(expedition: boolean, won: boolean): string {
 export function RunDebriefView({
 	debrief,
 	run,
+	runId = null,
 }: {
 	debrief: RunDebrief;
 	run: RunSession;
+	/** The API's run number from the link: the lobby's ready marks show on
+	 * the name plates while this is the player's latest run. */
+	runId?: string | null;
 }) {
 	const { done, isShown, latest, order, showAll } = useDebriefReveal(debrief);
 
@@ -55,7 +60,9 @@ export function RunDebriefView({
 	const rolls = debriefBonusRolls(debrief);
 	const reader = order.find((merc) => merc.you) ?? null;
 	// The squad on stage in their class models, before the loot.
-	const lineup = useMemo(() => debriefLineup(debrief), [debrief]);
+	const squad = useMemo(() => debriefLineup(debrief), [debrief]);
+	// The lobby's ready marks show on the name plates (post-match-parts.tsx).
+	const lineup = usePostMatchLineup(squad, runId);
 	// You can taunt here as in the lobby, and on a win your merc plays its
 	// victory pose by itself.
 	const me = lineup.find((merc) => merc.you);

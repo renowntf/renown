@@ -11,7 +11,13 @@ import type {
 	RenownNotification,
 } from "@renown/game-data";
 import { notificationKindInfo } from "@renown/game-data";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { ServerPing } from "../portal/region-ping";
 import { playSound } from "../sound";
@@ -266,8 +272,14 @@ function useSonnerLift(): number {
 }
 
 export function NotificationCards({
+	lead,
 	onAction,
 }: {
+	/**
+	 * A card of its own kept first in the stack (the post-match card,
+	 * post-match-queue.tsx): an `<li>`, or nothing while it has nothing to say.
+	 */
+	lead?: ReactNode;
 	onAction: NotificationActionHandler;
 }) {
 	const { cards } = useNotifications();
@@ -275,7 +287,7 @@ export function NotificationCards({
 	const phone = usePhone();
 	const shown = cards.slice(0, phone ? 1 : CARDS_SHOWN);
 	const waiting = cards.length - shown.length;
-	if (shown.length === 0) {
+	if (shown.length === 0 && !lead) {
 		return null;
 	}
 	return (
@@ -288,6 +300,7 @@ export function NotificationCards({
 				<p className="nt-stack__more">{waiting} more waiting</p>
 			) : null}
 			<ol aria-live="polite">
+				{lead}
 				{shown.map((item) => (
 					<Card item={item} key={item.id} onAction={onAction} />
 				))}

@@ -29,6 +29,8 @@
 //   MOCK_WEAPONS=open|empty|closed                see tools/dev-mock-weapons.ts
 //   MOCK_LEVELS=open|empty|closed                 see tools/dev-mock-levels.ts
 //   MOCK_NOTIFICATIONS=open|empty|closed          see tools/dev-mock-notifications.ts
+//   MOCK_POST_MATCH=solo|party|rematch|split|closed|unlinked
+//                                                 see tools/dev-mock-post-match.ts
 //   MOCK_PICK=chosen|none                         see tools/dev-mock-pick.ts
 //   MOCK_HEADS=empty|closed                       see tools/dev-mock-heads.ts
 //   MOCK_GAUNTLET=empty|closed                    see tools/dev-mock-gauntlet.ts
@@ -60,6 +62,7 @@ import { handleMockNotifications } from "./dev-mock-notifications";
 import { handleMockParty } from "./dev-mock-party";
 import { handleMockPick } from "./dev-mock-pick";
 import { exampleServers, handleMockPortal } from "./dev-mock-portal";
+import { handleMockPostMatch } from "./dev-mock-post-match";
 import { handleMockQueue } from "./dev-mock-queue";
 import { handleMockRatings } from "./dev-mock-ratings";
 import { handleMockRobots } from "./dev-mock-robots";
@@ -99,6 +102,7 @@ const HANDLERS: readonly Handler[] = [
 	handleMockLoadout,
 	handleMockParty,
 	handleMockMatchmaking,
+	handleMockPostMatch,
 	handleMockStreakRewards,
 	handleMockDailyDuty,
 	handleMockSeasonPass,
