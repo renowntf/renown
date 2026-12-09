@@ -33,6 +33,12 @@ describe("removed routes", () => {
 		expect(linking).toEqual([]);
 	});
 
+	// /ai was the starter template's chat page (noindex, never linked); its
+	// page went on 2 Dec (f68abd0b) and left a layout with no page behind.
+	test("/ai leaves no page or layout behind", () => {
+		expect(existsSync(join(import.meta.dir, "ai"))).toBe(false);
+	});
+
 	test("robots.txt no longer names /dashboard", () => {
 		const rules = [robots().rules].flat();
 		const disallowed = rules.flatMap((rule) => [rule.disallow ?? []].flat());

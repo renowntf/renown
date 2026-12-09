@@ -3,6 +3,7 @@ import { imageBuildConfig } from "@renown/config/next-image-build.mjs";
 import type { NextConfig } from "next";
 
 import { LOCKER_REDIRECTS } from "./src/lib/old-addresses";
+import { STORE_REDIRECTS } from "./src/lib/store-addresses";
 
 const DOCS_URL = (
 	process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.renown.tf"
@@ -73,6 +74,8 @@ const nextConfig: NextConfig = {
 			},
 			// /locker, the old name of the Loadout's cosmetics shelves.
 			...LOCKER_REDIRECTS,
+			// /store, the Store's name, to the Store (Mann Co., /mann-co).
+			...STORE_REDIRECTS,
 		];
 	},
 	transpilePackages: ["shiki", "@renown/game-data"],
