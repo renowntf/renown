@@ -76,6 +76,12 @@ void ResetRenownGround()
     g_GroundStraight = false;
 }
 
+// For files included before this one, which cannot see its globals.
+int GetRenownGroundNodeCount()
+{
+    return g_GroundNodeCount;
+}
+
 // A link from `from` to `to` climbs no steeper than a walkable slope plus a
 // step, and drops no further than RENOWN_GROUND_FALL.
 bool IsRenownGroundRiseWalkable(const float from[3], const float to[3])
@@ -323,7 +329,7 @@ void SearchRenownGround(int from)
         g_GroundDone[index] = false;
     }
     g_GroundDistance[from] = 0.0;
-    while (true)
+    for (;;)
     {
         int current = -1;
         for (int index = 0; index < g_GroundNodeCount; index++)

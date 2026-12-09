@@ -24,7 +24,7 @@ bool StartRenownEscort()
         }
         else
         {
-            LogMessage("Renown escort found no ground route on %s yet (%d nodes); the standing Engineers hold and it tries again next wave", g_CurrentMap, g_GroundNodeCount);
+            LogMessage("Renown escort found no ground route on %s yet (%d nodes); the standing Engineers hold and it tries again next wave", g_CurrentMap, GetRenownGroundNodeCount());
         }
         return false;
     }

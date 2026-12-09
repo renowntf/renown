@@ -255,6 +255,10 @@ void RunRenownTests()
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+    // Defined in ground_tests.inc: routes and the objective fallback without
+    // a nav mesh.
+    RunRenownTestSuite("ground route rules", RenownTest_GroundRules);
+    RunRenownTestSuite("ground route graph", RenownTest_GroundGraph);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
     // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
@@ -340,6 +344,8 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_end_screen.inc"
 
 #include "renown/exp_tests.inc"
+
+#include "renown/ground_tests.inc"
 
 #include "renown/wave_pars_tests.inc"
 
