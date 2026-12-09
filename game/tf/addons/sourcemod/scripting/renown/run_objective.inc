@@ -14,13 +14,28 @@
 //
 // The playlist's answer names the objective ("objective"); renown_objective
 // forces one, for an operator or a test. It starts a moment after wave 1
-// starts. A map that cannot hold it (no nav mesh, no room for the points or
-// the route) switches it off for the map: the log says why and the run is a
-// plain Expedition, with the Courier escort of the Expeditions playlist.
+// starts. Its route comes from the nav mesh or, on a map without one, from
+// the ground graph (ground_graph.inc), which grows as mercs and robots walk.
+// When no plan fits:
+//   - with a nav mesh, it is off for the map at once;
+//   - without one, the standing Protect the Engineers objective stands in and
+//     the plan runs again at the next wave start, up to
+//     RENOWN_OBJECTIVE_GROUND_WAVES tries, then it is off for the map.
+// Off, the run is a plain Expedition with the Courier escort of the
+// Expeditions playlist (or the standing Engineers where that finds no route
+// either). Only the server log says why; players see no error.
+
+// Wave starts a map without a nav mesh tries to plan the objective before it
+// is off for the map.
+#define RENOWN_OBJECTIVE_GROUND_WAVES 3
 
 ConVar g_CvarObjective;
 // The objective this map could not hold.
 RenownObjective g_RenownObjectiveOff = RenownObjective_None;
+// Plans that found no route on this map, and whether Protect the Engineers
+// stands in while the objective waits for one.
+int g_RenownObjectiveWaits;
+bool g_RenownObjectiveStandIn;
 char g_RenownObjectiveBadValue[16];
 
 void CreateRenownObjectiveConVars()
@@ -35,6 +50,7 @@ void CreateRenownObjectiveConVars()
 void RenownObjectiveMapStart()
 {
     g_RenownObjectiveOff = RenownObjective_None;
+    ClearRenownObjectiveHold();
     PrecacheRenownObjectiveClock();
     StopRenownObjectiveClock();
     RenownRaidMapStart();
@@ -98,12 +114,52 @@ RenownObjective GetRenownRunObjective()
 }
 
 // The map cannot hold this objective. The run goes on as a plain Expedition.
+// For the admins' log only: players just see the Expedition go on.
 void SwitchOffRenownObjective(RenownObjective objective, const char[] reason)
 {
     g_RenownObjectiveOff = objective;
     RenownTrace("objective_off", "%s: %s", g_RenownObjectiveIds[objective], reason);
     LogMessage("Renown %s is off on %s: %s. The run is a plain Expedition.", g_RenownObjectiveIds[objective], g_CurrentMap, reason);
-    RenownChatAll("{error}This map has no room for the %s.{reset} The run goes on as a plain Expedition.", objective == RenownObjective_Raid ? "raid" : "escort");
+}
+
+// No plan fit this time. Without a nav mesh the ground graph may fit one
+// after another wave of walking, so Protect the Engineers stands in and the
+// objective tries again at the next wave start; with a nav mesh, or after
+// RENOWN_OBJECTIVE_GROUND_WAVES tries, it is off for the map.
+void HoldRenownObjective(RenownObjective objective, const char[] reason)
+{
+    g_RenownObjectiveWaits++;
+    if (!ShouldRenownObjectiveWait(g_RenownObjectiveWaits, IsRenownEscortNavReady()))
+    {
+        g_RenownObjectiveStandIn = false;
+        SwitchOffRenownObjective(objective, reason);
+        return;
+    }
+    RenownTrace("objective_wait", "%s: %s (try %d of %d)", g_RenownObjectiveIds[objective], reason, g_RenownObjectiveWaits, RENOWN_OBJECTIVE_GROUND_WAVES);
+    LogMessage("Renown %s on %s has no nav mesh and no ground route yet (try %d of %d): %s. Protect the Engineers stands in and the plan runs again next wave.", g_RenownObjectiveIds[objective], g_CurrentMap, g_RenownObjectiveWaits, RENOWN_OBJECTIVE_GROUND_WAVES, reason);
+    if (!g_RenownObjectiveStandIn)
+    {
+        g_RenownObjectiveStandIn = true;
+        ShowRenownAnnouncement("TEAM OBJECTIVE\nProtect the Engineers\nKeep the Civilian escort alive");
+    }
+}
+
+// Waits for another try: only without a nav mesh, and only so many times.
+bool ShouldRenownObjectiveWait(int tries, bool navReady)
+{
+    return !navReady && tries < RENOWN_OBJECTIVE_GROUND_WAVES;
+}
+
+void ClearRenownObjectiveHold()
+{
+    g_RenownObjectiveWaits = 0;
+    g_RenownObjectiveStandIn = false;
+}
+
+// Protect the Engineers holds the run while the objective waits for a route.
+bool IsRenownObjectiveStandingIn()
+{
+    return g_RenownObjectiveStandIn && GetRenownRunObjective() != RenownObjective_None;
 }
 
 public void Event_RenownObjectiveWaveBegin(Event event, const char[] name, bool dontBroadcast)

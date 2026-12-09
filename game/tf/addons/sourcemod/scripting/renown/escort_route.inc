@@ -3,7 +3,8 @@
 #endif
 #define _RENOWN_ESCORT_ROUTE_INCLUDED
 
-// Escort: planning the route over the nav mesh.
+// Escort: planning the route, over the nav mesh or, on a map without one,
+// over the ground graph of map anchors and breadcrumbs (ground_graph.inc).
 // Included from escort.inc.
 
 // ---- Route --------------------------------------------------------------------
@@ -14,24 +15,16 @@
 // units of path away, as far toward the robots' spawn as the length allows.
 bool PlanRenownEscortRoute()
 {
-#if defined _navmesh_included
-    if (!IsRenownEscortNavReady())
-    {
-        return false;
-    }
     ArrayList spots = CollectRenownEscortSpots();
     float start[3];
     bool planned = FindRenownEscortStart(spots, start) && FindRenownEscortDestination(spots, start);
     delete spots;
     return planned;
-#else
-    return false;
-#endif
 }
 
-#if defined _navmesh_included
-
 #include "renown/escort_path.inc"
+
+#include "renown/ground_graph.inc"
 
 #include "renown/escort_goal.inc"
 
@@ -40,9 +33,15 @@ bool PlanRenownEscortRoute()
 // Known-good ground spots: the persisted spawn cache, topped up with fresh
 // nav samples on a map that has few yet. rawNav samples the nav mesh itself
 // instead of the cache, for a plan that needs spots all over the map (raid).
+// Without a nav mesh the spots are the ground graph's nodes.
 ArrayList CollectRenownEscortSpots(int extraSamples = RENOWN_ESCORT_EXTRA_SAMPLES, int maxSpots = 64, bool rawNav = false)
 {
     ArrayList spots = new ArrayList(3);
+    if (!IsRenownEscortNavReady())
+    {
+        CollectRenownGroundSpots(spots);
+        return spots;
+    }
     float spot[3];
     if (g_RenownSpawnLocations != null)
     {
@@ -165,7 +164,7 @@ bool FindRenownEscortStart(ArrayList spots, float start[3])
         }
         spots.GetArray(best, spot, 3);
         spots.Erase(best);
-        if (FindRenownSafeSpawnCandidate(spot, start, -1, 1.0) && NavMesh_GetNearestArea(start, false, 300.0) != INVALID_NAV_AREA)
+        if (FindRenownSafeSpawnCandidate(spot, start, -1, 1.0) && IsRenownRouteGroundAt(start))
         {
             return true;
         }
@@ -189,4 +188,14 @@ bool FindRenownEscortDestination(ArrayList spots, const float start[3])
     return true;
 }
 
+// A route can start here: on the nav mesh, or on a linked ground graph node.
+bool IsRenownRouteGroundAt(const float spot[3])
+{
+#if defined _navmesh_included
+    if (IsRenownEscortNavReady())
+    {
+        return NavMesh_GetNearestArea(spot, false, 300.0) != INVALID_NAV_AREA;
+    }
 #endif
+    return IsRenownGroundSpotLinked(spot);
+}

@@ -7,12 +7,14 @@
 // (escort_goal.inc), the same chain the Escort playlist's Civilian walks,
 // with the raid's shorter walks. Included from raid.inc.
 
-// Fills g_RaidPoints with up to `wanted` points. False without a nav mesh
-// build or when no start was found; g_RaidPointCount says how many fit.
+// Fills g_RaidPoints with up to `wanted` points. False when no start was
+// found; g_RaidPointCount says how many fit. Without a nav mesh the points
+// come from the ground graph, and a walk the graph cannot link yet counts as
+// the straight line times RENOWN_GROUND_STRAIGHT_WINDING: a capture point
+// only needs ground the mercs reach, not a route a bot can walk.
 bool PlanRenownRaidRoute(int wanted)
 {
     g_RaidPointCount = 0;
-#if defined _navmesh_included
     RenownRouteBand band;
     band.minLength = RENOWN_RAID_WALK_MIN;
     band.maxLength = RENOWN_RAID_WALK_MAX;
@@ -23,12 +25,14 @@ bool PlanRenownRaidRoute(int wanted)
     band.straightMax = RENOWN_RAID_STRAIGHT_MAX;
     band.straightIdeal = RENOWN_RAID_STRAIGHT_IDEAL;
     band.spacing = RENOWN_RAID_SPACING;
+    g_GroundStraight = !IsRenownEscortNavReady();
     g_RaidPointCount = PlanRenownRouteChain(wanted < RENOWN_RAID_MAX_POINTS ? wanted : RENOWN_RAID_MAX_POINTS, band, g_RaidStart, g_RaidPoints, g_RaidWalk, "raid point");
+    if (g_RaidPointCount >= RENOWN_RAID_MIN_POINTS)
+    {
+        LogRenownRouteSource("raid");
+    }
+    g_GroundStraight = false;
     return g_RaidPointCount > 0;
-#else
-    #pragma unused wanted
-    return false;
-#endif
 }
 
 // How many mercs' worth of capture n mercs on the point give: TF2's rule

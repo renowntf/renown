@@ -60,26 +60,22 @@ bool IsRenownVipWanted()
 }
 
 // Plans the legs and sends the Civilian off on the first. False when it
-// could not start; a map without a nav mesh or without room for one leg
-// switches the objective off.
+// could not start: without room for one leg the objective waits for a route
+// or is switched off (HoldRenownObjective).
 bool StartRenownVip()
 {
     if (g_EscortActive || !IsRenownVipWanted())
     {
         return false;
     }
-    if (!IsRenownEscortNavReady())
-    {
-        SwitchOffRenownObjective(RenownObjective_Escort, "the Civilian needs the SourcePawn navmesh plugin and a nav mesh");
-        return false;
-    }
     int wanted = GetConVarInt(g_CvarVipLegs);
     float started = GetEngineTime();
-    if (!PlanRenownVipRoute(wanted))
+    if (!PlanRenownVipLegs(wanted))
     {
-        SwitchOffRenownObjective(RenownObjective_Escort, "no drop point fits a route from the RED spawn");
+        HoldRenownObjective(RenownObjective_Escort, "no drop point fits a route from the RED spawn");
         return false;
     }
+    LogRenownRouteSource("escort");
     LogMessage("Renown escort planned %d of %d legs on %s in %.2f s", g_VipLegCount, wanted, g_CurrentMap, GetEngineTime() - started);
     for (int leg = 0; leg < g_VipLegCount; leg++)
     {
@@ -97,19 +93,10 @@ bool StartRenownVip()
         g_EscortVip = false;
         return false;
     }
+    ClearRenownObjectiveHold();
     StartRenownObjectiveClock(GetConVarInt(g_CvarVipSeconds));
     RenownTrace("vip_start", "legs=%d", g_VipLegCount);
     return true;
-}
-
-bool PlanRenownVipRoute(int wanted)
-{
-#if defined _navmesh_included
-    return PlanRenownVipLegs(wanted);
-#else
-    #pragma unused wanted
-    return false;
-#endif
 }
 
 void AnnounceRenownVipStart()
@@ -195,13 +182,8 @@ void DeliverRenownVipLeg(int courier)
 
 bool SetRenownVipLegRoute(const float from[3])
 {
-#if defined _navmesh_included
     // From where the Civilian stands, else from where the last leg ended.
     return KeepRenownEscortRouteTo(from, g_VipLegEnds[g_VipLeg]) || KeepRenownEscortRouteTo(g_VipLegEnds[g_VipLeg - 1], g_VipLegEnds[g_VipLeg]);
-#else
-    #pragma unused from
-    return false;
-#endif
 }
 
 // Every drop point reached: the run is won.
