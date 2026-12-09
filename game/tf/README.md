@@ -32,13 +32,8 @@ work on AOT, change it in the AOT repo; `AOT_DIR=<your AOT checkout>` makes
 the Renown tools use that checkout, and moving the pin lands the change here.
 AOT's releases, CI and population generator live in the AOT repo.
 
-The default Renown camera is a server-side shoulder third-person follow view
-(`renown_topdown_camera 1`) built with `point_viewcontrol`, `SetClientViewEntity`,
-and the `m_nForceTauntCam` third-person flag; the positive right-side shoulder
-offset keeps the character to the left of the reticle. It is not the TF2 taunt
-camera. Set the cvar to `0` when a server wants the normal TF2 camera. Civilian escort bots use
-`models/player/civilian/civilian.mdl`, with its Titan-server material/model
-downloads precached at map start.
+Civilian escort bots use `models/player/civilian/civilian.mdl`, with its
+Titan-server material/model downloads precached at map start.
 
 ## Sounds, models and particles
 

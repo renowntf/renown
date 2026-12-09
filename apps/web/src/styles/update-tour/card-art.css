@@ -44,41 +44,6 @@
 	border-radius: 50%;
 }
 
-.s0-art--camera img {
-	object-fit: cover;
-	object-position: 15% 62%;
-}
-
-.s0-art--camera i {
-	position: absolute;
-	inset: 14px;
-	border: 3px solid rgba(255, 243, 226, 0.85);
-	-webkit-mask:
-		linear-gradient(#000 0 0) top left / 22px 22px no-repeat,
-		linear-gradient(#000 0 0) top right / 22px 22px no-repeat,
-		linear-gradient(#000 0 0) bottom left / 22px 22px no-repeat,
-		linear-gradient(#000 0 0) bottom right / 22px 22px no-repeat;
-	mask:
-		linear-gradient(#000 0 0) top left / 22px 22px no-repeat,
-		linear-gradient(#000 0 0) top right / 22px 22px no-repeat,
-		linear-gradient(#000 0 0) bottom left / 22px 22px no-repeat,
-		linear-gradient(#000 0 0) bottom right / 22px 22px no-repeat;
-}
-
-.s0-art--camera em {
-	position: absolute;
-	right: 20px;
-	bottom: 18px;
-	padding: 3px 7px 1px;
-	font-family: var(--rn-display);
-	font-size: 13px;
-	font-style: normal;
-	color: var(--rn-ink);
-	text-transform: uppercase;
-	background: var(--rn-gold);
-	border-radius: var(--rn-r-label);
-}
-
 .s0-art--grave {
 	grid-template-areas: "a";
 }

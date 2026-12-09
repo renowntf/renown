@@ -4,7 +4,7 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 
 ## Introduction (original opening paragraph)
 
-Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules underneath a top-down/isometric co-op experience. The plugin enables a Fortnite-style shoulder third-person follow camera by default through `renown_topdown_camera 1`, using a server-created `point_viewcontrol`, `SetClientViewEntity`, and the direct `m_nForceTauntCam` third-person flag; set it to `0` to return to the normal TF2 view. The camera sits to the player's right so the character reads on the screen's left, and collision tracing shortens the camera boom when a wall is behind the player. The plugin stays server-authoritative and does not replace the MvM population director.
+Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules underneath a co-op experience. Players see the game in TF2's normal first-person view. The plugin stays server-authoritative and does not replace the MvM population director.
 
 ## Mode overview
 
@@ -206,7 +206,7 @@ RED. Both are GPL-3.0 and ship with their licence files under
 | --- | --- |
 | Teams | Every player is sent to BLU as a robot of the class they picked (a giant of that class when Be With Robots rolls one). RED is Defender Bots only, filled to 6 between waves. The popfile's own robots still spawn on BLU beside the players |
 | Starting a wave | MvM only reads RED's ready state, so RED's bots stay unready until every robot is ready. In a mission the queue started the server sets every robot's ready flag once every merc the queue sent is in on BLU (`renown/auto_ready.inc`, see lobby-and-queue.md); on a server the queue did not fill, robots ready with F4 or `!ready` |
-| The bomb | Robots pick it up and carry it, with MvM's upgrade stages over time and the carrier slow-down. At the hatch the carrier is frozen and the deploy plays for everyone, the carrier too (in third person): a stand-in of the robot plays `primary_deploybomb` while the player is hidden, with the deploy sound and "BOMB DEPLOYED" on screen for everyone |
+| The bomb | Robots pick it up and carry it, with MvM's upgrade stages over time and the carrier slow-down. At the hatch the carrier is frozen and the deploy plays for everyone else while the carrier stays in first person: a stand-in of the robot plays `primary_deploybomb` while the player is hidden, and the stand-in is not sent to the carrier (nor to a spectator watching through their eyes), with the deploy sound and "BOMB DEPLOYED" on screen for everyone |
 | A deployed bomb | Wins the wave. TF2's own BLU round win is dropped, the wave is cleared the way a Mission clears one (XP, stars, wave credit), the robots are paid and the next wave is set up. The last wave's bomb wins the mission |
 | Credits | MvM's own currency, kept in a Renown ledger: 400 to start, 25 per RED bot destroyed (50 for a giant), 25 per sentry, 15 per other building, 100 per won wave plus 25 per wave after the first. Shared by the whole robot team like MvM credits; the one who earned them gets the XP of a picked-up credit. BLU has no MvM money panel, so the amount shows on the HUD next to health |
 | Holograms | The robot hologram signs (`props_mvm/robot_hologram.mdl`) are turned round, yaw + 180 about their own centre, so they point the other way. Other playlists never see this |

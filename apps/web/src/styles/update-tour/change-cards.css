@@ -1,9 +1,12 @@
 /* ---------- What Renown changes: cards with art ---------- */
 
+/* Rows of equal cards; a short last row sits in the middle. */
 .s0-changes {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	--s0-change-columns: 4;
+	display: flex;
+	flex-wrap: wrap;
 	gap: 18px;
+	justify-content: center;
 	padding: 0;
 	margin: 0;
 	list-style: none;
@@ -12,8 +15,14 @@
 .s0-changes li {
 	position: relative;
 	display: grid;
+	flex: 0 0
+		calc(
+			(100% - (var(--s0-change-columns) - 1) * 18px) /
+			var(--s0-change-columns)
+		);
 	grid-template-rows: auto auto 1fr auto;
 	gap: 6px;
+	min-width: 0;
 	padding: 12px 14px 14px;
 	color: var(--rn-ink);
 	background: var(--rn-fill-paper);

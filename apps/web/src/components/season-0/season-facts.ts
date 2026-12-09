@@ -63,11 +63,6 @@ export const SPELLS = [
 export const VERSUS: readonly (readonly [string, string, string])[] = [
 	["The team", "6 mercs", "Up to 10 mercs on one team"],
 	[
-		"How it looks",
-		"First person",
-		"An over-the-shoulder third-person view, so you see your merc and the swarm around you",
-	],
-	[
 		"Going down",
 		"Wait out the respawn timer",
 		"Teammates stand on your grave to bring you back. Two helpers do it faster",
@@ -122,12 +117,6 @@ export const CHANGES: readonly {
 		title: "Ten mercs, not six",
 	},
 	{
-		art: "camera",
-		line: "An over-the-shoulder view shows your merc and the swarm around you.",
-		stock: "First person",
-		title: "See your merc",
-	},
-	{
 		art: "grave",
 		line: "Stand on a fallen teammate's grave to bring them back. Two helpers are faster.",
 		stock: "Wait out the respawn",
@@ -166,7 +155,6 @@ export const CHANGES: readonly {
 ];
 
 export type ChangeArtId =
-	| "camera"
 	| "credits"
 	| "free"
 	| "grave"
