@@ -19,7 +19,7 @@ import { useState } from "react";
 
 import { useClock } from "../playlist-data";
 import { useSeasonTheme } from "../season-theme";
-import { bossArt } from "./boss-stage";
+import { bossArt } from "./boss-art";
 import { liveHp } from "./community-words";
 import { GoalView } from "./goal-view";
 import {

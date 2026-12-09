@@ -1,31 +1,15 @@
 // The stage of the community goal: one giant robot that the whole community
 // fights from the website.
 
-import type {
-	CommunityGoalDefinition,
-	CommunityGoalEvent,
-} from "@renown/game-data";
-import { robotById } from "@renown/game-data";
+import type { CommunityGoalEvent } from "@renown/game-data";
 import { useCallback } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 import { MercStage } from "../portal/merc-stage";
-import { robotIcon } from "../portal/robot-dossier";
-import { robotStage } from "../portal/robot-stage";
 
-import { type BossHat, hatWorn, previewWithHat } from "./boss-hat";
+import { bossArt, bossPreview } from "./boss-art";
+import { type BossHat, hatWorn } from "./boss-hat";
 import { fmt, isHeal, times } from "./community-words";
 import type { CommunityGoalEntry } from "./use-community-goals";
-
-const FALLBACK_ICON = "/assets/renown/robots/heavy_giant.png";
-
-/** The boss's icon and its robot as the stage draws it (robot-stage.ts); a
- * robot that is not in the list shows a giant Heavy's icon. */
-export function bossArt(definition: CommunityGoalDefinition) {
-	const robot = robotById(definition.boss.robotId);
-	return robot
-		? { icon: robotIcon(robot), robot, stage: robotStage(robot) }
-		: { icon: FALLBACK_ICON, robot: null, stage: null };
-}
 
 const POP_KINDS = new Set([
 	"damage",
@@ -74,15 +58,11 @@ export function Stage({
 }) {
 	const { definition, state } = entry;
 	const art = bossArt(definition);
-	const loadout = art.robot?.loadout;
 	const onWear = useCallback(
 		(worn: ReadonlySet<string>) => onHat(hat ? hatWorn(hat, worn) : false),
 		[hat, onHat]
 	);
-	const preview =
-		art.stage?.preview && loadout
-			? previewWithHat(art.stage.preview, loadout, hat)
-			: null;
+	const preview = bossPreview(art, hat);
 	const weak = definition.classWeakPoint;
 	return (
 		<div className={`cg-stage is-${state.status}`}>
