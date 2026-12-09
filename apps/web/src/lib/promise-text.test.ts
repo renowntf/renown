@@ -9,8 +9,9 @@ import { SEASON_UPDATE_TITLE } from "../components/season-0/season-update";
 // Each text below was removed; this test fails if one comes back anywhere in
 // the web source (tests aside). R-23 as the CEO decided it on 8 Dec 2026:
 // the running season is the only season number on the site, and the launch
-// update is "The Renown Major Update: The Foundry". "Season 0" is shown only
-// on the update page itself (/season-0), never as the update's title.
+// update is "The Renown Major Update: The Foundry". Since 9 Dec 2026 (CEO's
+// ship check) "Season 0" is shown nowhere, the update page included: its
+// header says the update's name, and a season is always the one in force.
 
 const ROOT = join(import.meta.dir, "..");
 const SOURCE = /\.(ts|tsx)$/;
@@ -85,14 +86,13 @@ describe("removed promise texts stay removed", () => {
 	}
 });
 
-/** The update page and its own parts: the only places that show "Season 0". */
-const SEASON_ZERO_HOMES = ["app/season-0/", "components/season-0/"];
 const SEASON_ZERO = /\bSeason\s+0\b/i;
 
 /**
  * What a file can put on screen: string literals, the fixed parts of
  * template literals and JSX text, each with its line. Comments are left out.
- * Each use of SEASON_UPDATE.season counts as its words, "Season 0".
+ * A use of SEASON_UPDATE.season (the old "Season 0" line) counts as those
+ * words, should it come back.
  */
 function shownTexts(
 	path: string,
@@ -133,13 +133,10 @@ function shownTexts(
 	return shown;
 }
 
-describe("R-23: one season number outside the update page", () => {
-	test('"Season 0" is shown only on /season-0 and its own parts', () => {
-		const outside = FILES.filter(
-			(file) => !SEASON_ZERO_HOMES.some((home) => file.path.startsWith(home))
-		);
+describe("R-23: one season number, the season in force", () => {
+	test('"Season 0" is shown nowhere, /season-0 included', () => {
 		expect(
-			outside.flatMap((file) =>
+			FILES.flatMap((file) =>
 				shownTexts(file.path, file.text)
 					.filter(({ words }) => SEASON_ZERO.test(words))
 					.map(({ line, words }) => `${file.path}:${line}: ${words.trim()}`)

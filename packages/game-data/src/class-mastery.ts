@@ -73,7 +73,8 @@ const WEAPONS = {
 	minigun: "minigun|natascha|brass_beast|tomislav|long_heatmaker|iron_curtain",
 	rockets:
 		"tf_projectile_rocket|rocketlauncher_directhit|blackbox|liberty_launcher|airstrike|quake_rl|dumpster_device|cow_mangler",
-	stickybombs: "tf_projectile_pipe_remote|sticky_resistance|quickiebomb_launcher",
+	stickybombs:
+		"tf_projectile_pipe_remote|sticky_resistance|quickiebomb_launcher",
 } as const;
 
 function as(cls: MasteryClassId, filters: Record<string, string> = {}) {
@@ -149,8 +150,10 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 			},
 			giants("soldier", "Soldier", 15),
 			{
-				event: "mvm_tank_destroyed_by_players",
-				filters: as("soldier"),
+				// TF2's mvm_tank_destroyed_by_players names no player; the
+				// plugin's robot event credits each merc who hit the Tank.
+				event: ROBOT,
+				filters: as("soldier", { robot: "tank" }),
 				goal: 5,
 				task: "Help destroy 5 Tanks as Soldier",
 			},
@@ -193,8 +196,10 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 			},
 			giants("demoman", "Demoman", 15),
 			{
-				event: "mvm_tank_destroyed_by_players",
-				filters: as("demoman"),
+				// TF2's mvm_tank_destroyed_by_players names no player; the
+				// plugin's robot event credits each merc who hit the Tank.
+				event: ROBOT,
+				filters: as("demoman", { robot: "tank" }),
 				goal: 5,
 				task: "Help destroy 5 Tanks as Demoman",
 			},
@@ -242,10 +247,12 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 			},
 			giants("engineer", "Engineer", 15),
 			{
-				event: "mvm_sentrybuster_detonate",
-				filters: as("engineer"),
+				// mvm_sentrybuster_detonate names the merc a Buster went for,
+				// not one who lived through it, so the task is to stop it.
+				event: ROBOT,
+				filters: as("engineer", { robot: "sentry-buster" }),
 				goal: 5,
-				task: "Survive 5 Sentry Busters as Engineer",
+				task: "Help destroy 5 Sentry Busters as Engineer",
 			},
 			clears("engineer", "Engineer", 10),
 		],
@@ -327,10 +334,10 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 
 /** Where one player stands on one class: ranks done, progress on the next. */
 export interface ClassMasteryProgress {
-	/** Ranks done, 0 to 5. */
-	rank: number;
 	/** Progress on the next rank's contract. */
 	progress: number;
+	/** Ranks done, 0 to 5. */
+	rank: number;
 }
 
 export type ClassMasterySnapshot = Readonly<

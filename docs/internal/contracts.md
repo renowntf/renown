@@ -38,7 +38,7 @@ not a contract editor.
 ## Stock MvM mission catalog
 
 Season 0 includes all **29 stock MvM population-file routes** across Decoy,
-Coal Town, Mannworks, Bigrock, Mannhattan, Rottenburg, and Ghost Town. The
+Coal Town, Mannworks, BigRock, Mannhattan, Rottenburg, and Ghost Town. The
 catalog records each real `tf_mvm_popfile` name, official mission name,
 difficulty, and wave count. It generates three server-side contracts per route:
 complete the Mission, clear its final population wave, and complete the route's

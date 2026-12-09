@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
-
+import { cosmeticItem } from "@renown/game-data";
 import type { DailyRotation, RotationContract } from "../contract-rotation";
 import {
 	photoMapId,
 	placeOf,
+	REROLL_SOURCES,
 	rerollBlock,
 	rerollNote,
 } from "./contract-rotation-rules";
@@ -31,8 +32,8 @@ function daily(over: Partial<DailyRotation>): DailyRotation {
 		contracts: [],
 		freeReroll: null,
 		rerollItems: null,
-		resetsAt: "2026-12-03T00:00:00.000Z",
 		rerollsLeft: 1,
+		resetsAt: "2026-12-03T00:00:00.000Z",
 		...over,
 	};
 }
@@ -70,5 +71,18 @@ describe("contract rotation rules", () => {
 		expect(rerollNote(daily({ freeReroll: false, rerollItems: 3 }))).toBe(
 			"Free reroll used · 3 Contract Rerolls"
 		);
+	});
+
+	test("no reroll text sends a merc to buy one: the API never sells it", () => {
+		// cosmetics-store.ts refuses every consumable ("Not in the catalog yet").
+		expect(cosmeticItem("useful-contract-reroll")?.consumable).toBe(true);
+		const out = rerollBlock(true, {
+			daily: daily({ rerollsLeft: 0 }),
+		} as Parameters<typeof rerollBlock>[1]);
+		expect(out).not.toBeNull();
+		for (const text of [REROLL_SOURCES, String(out?.long)]) {
+			expect(text).not.toContain("Catalog");
+			expect(text).toContain("daily duty");
+		}
 	});
 });

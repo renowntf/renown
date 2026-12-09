@@ -1,5 +1,6 @@
-// The header of the Season 0 page: the painted picture, the logo, the
-// title, the way in, and every playlist as a headliner.
+// The header of the update page (/season-0): the painted picture, the logo,
+// the title, the way in, and every playlist as a headliner. The title is the
+// update's name alone, never a season (R-23).
 
 import { PLAYLISTS } from "@renown/game-data";
 import Image from "next/image";
@@ -42,8 +43,7 @@ export function SeasonHero() {
 					{SEASON_UPDATE.kicker} · Smissmas at the Foundry
 				</p>
 				<h1>
-					<span>{SEASON_UPDATE.season}</span>
-					<b>{SEASON_UPDATE.name}</b>
+					<span>{SEASON_UPDATE.name}</span>
 				</h1>
 				<div className="s0-hero__actions">
 					<PlayOrEnlistLink className="s0-btn s0-btn--go" />

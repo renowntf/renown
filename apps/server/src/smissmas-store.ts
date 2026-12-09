@@ -12,7 +12,8 @@ import {
 	SMISSMAS_REWARDS,
 	SMISSMAS_YEAR,
 	smissmasOn,
-	type StatKey,
+	statContractServerRow,
+	statKeyEvent,
 	withGameServerContracts,
 	withHolidayContracts,
 } from "@renown/game-data";
@@ -117,129 +118,17 @@ export function withSeasonHolidayContracts<
 	};
 }
 
-/** Who an event credits and what it counts: the plugin's contract fields. */
-interface SmissmasEvent {
-	actorField: string;
-	actorType: "auto" | "index" | "userid";
-	amountField: string;
-	event: string;
-	filters: Readonly<Record<string, string>>;
-}
-
-const ROBOT = "renown_robot_destroyed";
-
 /**
- * The game event each Smissmas stat is counted from, as class mastery counts
- * the same stats (class-mastery.ts and MASTERY_EVENT_ACTORS). Robot events
- * are raised by the plugin itself, which credits the killer and assisters.
+ * One Smissmas contract as a row of the game server's contract list, counted
+ * by the event of its stat key (game-data contract-stat-events.ts), or null
+ * when no game event counts that stat.
  */
-const SMISSMAS_EVENTS: Partial<Record<StatKey, SmissmasEvent>> = {
-	bombResets: {
-		actorField: "player",
-		actorType: "index",
-		amountField: "",
-		event: "mvm_bomb_reset_by_player",
-		filters: {},
-	},
-	creditsCollected: {
-		actorField: "player",
-		actorType: "index",
-		amountField: "currency",
-		event: "mvm_pickup_currency",
-		filters: {},
-	},
-	giantsKilled: {
-		actorField: "all",
-		actorType: "auto",
-		amountField: "",
-		event: ROBOT,
-		filters: { giant: "1" },
-	},
-	healing: {
-		actorField: "healer",
-		actorType: "userid",
-		amountField: "amount",
-		event: "player_healed",
-		filters: {},
-	},
-	missionsCompleted: {
-		actorField: "all",
-		actorType: "auto",
-		amountField: "",
-		event: "mvm_mission_complete",
-		filters: {},
-	},
-	revives: {
-		actorField: "entindex",
-		actorType: "index",
-		amountField: "",
-		event: "revive_player_complete",
-		filters: {},
-	},
-	robotsKilled: {
-		actorField: "all",
-		actorType: "auto",
-		amountField: "",
-		event: ROBOT,
-		filters: {},
-	},
-	sentryBustersDestroyed: {
-		actorField: "all",
-		actorType: "auto",
-		amountField: "",
-		event: ROBOT,
-		filters: { robot: "sentry-buster" },
-	},
-	tanksDestroyed: {
-		actorField: "all",
-		actorType: "auto",
-		amountField: "",
-		event: "mvm_tank_destroyed_by_players",
-		filters: {},
-	},
-	wavesCleared: {
-		actorField: "all",
-		actorType: "auto",
-		amountField: "",
-		event: "mvm_wave_complete",
-		filters: {},
-	},
-};
-
-/** One Smissmas contract as a row of the game server's contract list. */
 function smissmasServerRow(
 	contract: SeasonContractDefinition,
 	goal: number
 ): AdminContractDefinition | null {
-	const counted = SMISSMAS_EVENTS[contract.statKey];
-	if (!counted) {
-		return null;
-	}
-	return {
-		actorField: counted.actorField,
-		actorType: counted.actorType,
-		// Empty, not missing: a missing amount field becomes the stat key on
-		// the way to the game server.
-		amountField: counted.amountField,
-		badge: contract.badge,
-		cadence: "season",
-		description: contract.description,
-		displayName: contract.title,
-		event: counted.event,
-		filters: counted.filters,
-		goal,
-		id: contract.id,
-		map: "any",
-		mapId: "any",
-		mission: "any",
-		mode: "any",
-		progress: 0,
-		reward: contract.reward,
-		season: contract.season,
-		statKey: contract.statKey,
-		target: goal,
-		title: contract.title,
-	};
+	const counted = statKeyEvent(contract.statKey);
+	return counted ? statContractServerRow(contract, counted, { goal }) : null;
 }
 
 /**

@@ -266,7 +266,8 @@ void EnsureWeeklyBoostPeriod(int client)
     {
         return;
     }
-    int period = GetTime() / 604800;
+    // The same Tuesday-to-Monday week as weekly contracts (contracts_progress.inc).
+    int period = GetRenownWeekNumber(GetTime());
     if (g_WeeklyBoostPeriod[client] != period)
     {
         g_WeeklyBoostPeriod[client] = period;

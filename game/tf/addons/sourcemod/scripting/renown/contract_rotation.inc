@@ -31,8 +31,6 @@
 // The most a contract shows it pays; game-data's weekly star is 5000 XP.
 #define RENOWN_ROTATION_XP_CAP 5000
 #define RENOWN_ROTATION_SCRAP_CAP 900
-// Tuesday, as (day number + 4) % 7 counts it: 1 January 1970 was a Thursday.
-#define RENOWN_ROTATION_WEEKLY_RESET_DAY 2
 
 bool g_RenownRotationKnown[MAXPLAYERS + 1];
 int g_RenownRotationCount[MAXPLAYERS + 1][2];
@@ -186,7 +184,8 @@ public Action Timer_RenownRotationReset(Handle timer)
         return Plugin_Continue;
     }
     g_RenownRotationDay = day;
-    if ((day + 4) % 7 == RENOWN_ROTATION_WEEKLY_RESET_DAY)
+    // A week starts on its Tuesday (RENOWN_WEEK_START_DAY, contracts_progress.inc).
+    if ((day - RENOWN_WEEK_START_DAY) % 7 == 0)
     {
         RenownChatAll("New daily orders and weekly operations are posted. Type {value}!renown{reset} and open Contracts to see them.");
     }

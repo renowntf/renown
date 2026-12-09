@@ -1,8 +1,10 @@
 // When a playlist window starts and ends: a short slot, a day from the daily
-// reset hour, or a week from the weekly reset day.
+// reset hour, or a week from Tuesday at the daily reset hour. The week is the
+// one rotation week every part counts (lib/rotation-calendar.ts).
 
 import { DEFAULT_OPERATION_CONFIG, type OperationConfig } from "./admin-config";
 import { DAY_MS, HOUR_MS } from "./lib/calendar";
+import { weekStartMs } from "./lib/rotation-calendar";
 import type { PlaylistDefinition } from "./playlist-types";
 
 /** Start and end of the playlist window that contains `date`. */
@@ -17,21 +19,12 @@ export function playlistWindowBounds(
 		const start = Math.floor(now / slotMs) * slotMs;
 		return { endsAt: new Date(start + slotMs), startsAt: new Date(start) };
 	}
-	const resetHour = Math.min(23, Math.max(0, operation.dailyResetHourUtc));
-	let start = Date.UTC(
-		date.getUTCFullYear(),
-		date.getUTCMonth(),
-		date.getUTCDate(),
-		resetHour
-	);
-	if (start > now) {
-		start -= DAY_MS;
-	}
+	const resetMs =
+		Math.min(23, Math.max(0, operation.dailyResetHourUtc)) * HOUR_MS;
 	if (playlist.cadence === "daily") {
+		const start = Math.floor((now - resetMs) / DAY_MS) * DAY_MS + resetMs;
 		return { endsAt: new Date(start + DAY_MS), startsAt: new Date(start) };
 	}
-	const resetDay = ((Math.trunc(operation.weeklyResetDayUtc) % 7) + 7) % 7;
-	const daysSinceReset = (new Date(start).getUTCDay() - resetDay + 7) % 7;
-	start -= daysSinceReset * DAY_MS;
+	const start = weekStartMs(new Date(now - resetMs)) + resetMs;
 	return { endsAt: new Date(start + 7 * DAY_MS), startsAt: new Date(start) };
 }

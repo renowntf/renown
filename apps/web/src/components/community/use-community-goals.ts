@@ -8,7 +8,8 @@
 // The API runs computeCommunityGoal; the site only shows the answer, and
 // ticks the repairs between answers (communityHpAt). A malformed goal never
 // reaches the screen. With no API answer the page shows the defaults at full
-// health and says the live numbers are not in.
+// health and says the live numbers are not in; an ask that hangs counts as no
+// answer once its time is up (ask-community-goals.ts).
 
 import { env } from "@renown/env/web";
 import type {
@@ -23,6 +24,8 @@ import {
 import { useCallback, useEffect, useState } from "react";
 
 import { isRecord } from "@/lib/api-read";
+
+import { loadAfter, pollCommunityGoals } from "./ask-community-goals";
 
 export interface CommunityTopMerc {
 	damage: number;
@@ -57,7 +60,7 @@ function parseDefinition(value: unknown): CommunityGoalDefinition | null {
 	if (!isRecord(value)) {
 		return null;
 	}
-	const boss = value.boss;
+	const { boss } = value;
 	const ok =
 		typeof value.id === "string" &&
 		typeof value.name === "string" &&
@@ -188,43 +191,24 @@ export function useCommunityGoals(): {
 	const [goals, setGoals] = useState<CommunityGoalEntry[]>([]);
 	const [load, setLoad] = useState<CommunityLoad>("loading");
 
-	useEffect(() => {
-		let controller = new AbortController();
-		const fetchGoals = () => {
-			controller.abort();
-			controller = new AbortController();
-			fetch(new URL(PATH, env.NEXT_PUBLIC_SERVER_URL), {
-				cache: "no-store",
-				credentials: "include",
-				signal: controller.signal,
-			})
-				.then((response) => (response.ok ? response.json() : null))
-				.then((answer: unknown) => {
-					const parsed = parseCommunityGoals(answer);
+	// Asks now and every minute while the tab shows; stops when the page goes.
+	useEffect(
+		() =>
+			pollCommunityGoals({
+				everyMs: REFRESH_MS,
+				fetcher: (url, init) => fetch(url, init),
+				onAnswer: (parsed) => {
 					if (parsed) {
 						setGoals(parsed);
-						setLoad("live");
-					} else {
-						setLoad((before) => (before === "live" ? before : "offline"));
 					}
-				})
-				.catch((error: unknown) => {
-					if ((error as { name?: string })?.name !== "AbortError") {
-						setLoad((before) => (before === "live" ? before : "offline"));
-					}
-				});
-		};
-		fetchGoals();
-		const timer = window.setInterval(() => {
-			if (!document.hidden) {
-				fetchGoals();
-			}
-		}, REFRESH_MS);
-		return () => {
-			window.clearInterval(timer);
-			controller.abort();
-		};
-	}, []);
+					setLoad((before) => loadAfter(before, parsed !== null));
+				},
+				parse: parseCommunityGoals,
+				skip: () => document.hidden,
+				url: new URL(PATH, env.NEXT_PUBLIC_SERVER_URL),
+			}),
+		[]
+	);
 
 	const vote = useCallback(async (goalId: string, optionId: string) => {
 		try {

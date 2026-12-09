@@ -9,7 +9,13 @@
 // - withReportedProgress: the site reading an answer, the counts it carries
 //   kept and 0 where it has none, so a screen never shows a number the API
 //   did not send.
+// The robot bounty counts (bounty-progress.ts) follow the same three rules.
 
+import {
+	type BountyProgress,
+	bountyProgressOf,
+	reportedBountyProgress,
+} from "./bounty-progress";
 import type {
 	ContractDefinition,
 	MasteryContractDefinition,
@@ -27,6 +33,7 @@ export const NO_CONTRACT_PROGRESS: ContractProgress = new Map();
 /** The parts of a portal snapshot that hold contracts. */
 export type ContractLists = Pick<
 	PortalSnapshot,
+	| "bountyProgress"
 	| "dailyExpeditions"
 	| "dailyMission"
 	| "mapContracts"
@@ -135,26 +142,33 @@ function wholeCount(value: unknown): number | undefined {
 
 /**
  * The snapshot with every contract's progress replaced: the merc's count for
- * that contract id, else 0. Without counts every contract shows 0.
+ * that contract id, else 0. Without counts every contract shows 0. The
+ * bounty counts are the merc's counts on bounty ids.
  */
 export function withContractProgress<Snapshot extends ContractLists>(
 	snapshot: Snapshot,
 	progress: ContractProgress = NO_CONTRACT_PROGRESS
 ): Snapshot {
-	return eachContract<Snapshot>(snapshot, (contract) => ({
-		...contract,
-		progress: progress.get(contract.id) ?? 0,
-	}));
+	const bountyProgress: BountyProgress = bountyProgressOf(progress);
+	return {
+		...eachContract<Snapshot>(snapshot, (contract) => ({
+			...contract,
+			progress: progress.get(contract.id) ?? 0,
+		})),
+		bountyProgress,
+	};
 }
 
-/** The snapshot with no progress field on any contract. */
+/** The snapshot with no progress field on any contract and no bounty counts. */
 export function withoutContractProgress<Snapshot extends ContractLists>(
 	snapshot: Snapshot
 ): WithoutContractProgress<Snapshot> {
-	return eachContract<WithoutContractProgress<Snapshot>>(
+	const { bountyProgress: _counts, ...lists } = eachContract<Snapshot>(
 		snapshot,
 		({ progress: _left, ...contract }) => contract
 	);
+	// Each edit dropped the progress field, which is the public shape.
+	return lists as unknown as WithoutContractProgress<Snapshot>;
 }
 
 /**
@@ -164,10 +178,15 @@ export function withoutContractProgress<Snapshot extends ContractLists>(
 export function withReportedProgress(
 	snapshot: PublicPortalSnapshot
 ): PortalSnapshot {
-	return eachContract<PortalSnapshot>(snapshot, (contract) => ({
-		...contract,
-		progress: wholeCount(contract.progress) ?? 0,
-	}));
+	return {
+		...eachContract<PortalSnapshot>(snapshot, (contract) => ({
+			...contract,
+			progress: wholeCount(contract.progress) ?? 0,
+		})),
+		bountyProgress: reportedBountyProgress(
+			"bountyProgress" in snapshot ? snapshot.bountyProgress : undefined
+		),
+	};
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

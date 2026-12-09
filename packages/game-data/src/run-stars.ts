@@ -10,7 +10,6 @@ type StarThresholds = readonly [number, number, number, number, number];
 const STAR_TIME_THRESHOLDS: Readonly<Record<string, StarThresholds>> = {
 	cp_badlands: [1800, 1500, 1260, 1080, 900],
 	koth_viaduct: [1500, 1260, 1080, 900, 780],
-	mvm_goldshade: [2100, 1800, 1500, 1200, 1020],
 	mvm_mannworks: [1800, 1500, 1260, 1080, 900],
 	pl_upward: [1800, 1500, 1260, 1080, 900],
 };

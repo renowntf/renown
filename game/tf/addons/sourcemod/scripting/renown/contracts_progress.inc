@@ -6,6 +6,12 @@
 // Contracts: progress, points, rewards and periods. Merc class filters are
 // in contracts_index.inc. Included from contracts.inc.
 
+// Weeks start on Tuesday 00:00 UTC: this many days after 1 January 1970, a
+// Thursday. The same number as TUESDAY_DAY_INDEX in
+// packages/game-data/src/lib/rotation-calendar.ts, which the API, the site
+// and the rotations count weeks from (a game-data test checks the two match).
+#define RENOWN_WEEK_START_DAY 5
+
 // One matching event, counted "amount" times. A contract of its own gets its
 // points for each. A bonus objective counts up to its own target, and pays
 // its points into its contract for each count.
@@ -234,7 +240,7 @@ int GetContractPeriod(int contract)
     }
     if (StrEqual(g_ContractCadence[contract], "weekly", false))
     {
-        return now / 604800;
+        return GetRenownWeekNumber(now);
     }
     if (StrEqual(g_ContractCadence[contract], "season", false))
     {
@@ -242,6 +248,16 @@ int GetContractPeriod(int contract)
         return g_RenownSeasonNumber;
     }
     return 0;
+}
+
+// The number of the Tuesday-to-Monday week a Unix time falls in, as weekly
+// contracts and the weekly XP bank count it: contractWeekNumber in
+// rotation-calendar.ts, so the API pays a weekly contract by the week this
+// plugin resets it on. It is one higher than the rotation week number, so a
+// week keeps the number its Thursday had when weeks ran Thursday to Wednesday.
+int GetRenownWeekNumber(int now)
+{
+    return (now / 86400 - RENOWN_WEEK_START_DAY) / 7 + 1;
 }
 
 // A season contract whose period cannot be checked yet: the API has not named

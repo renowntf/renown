@@ -86,22 +86,33 @@ export const str = (v: KvValue | undefined) =>
 export const block = (v: KvValue | undefined) =>
 	Array.isArray(v) ? v : undefined;
 
+/** A popfile's text by its file name, from wherever the files are (a pack). */
+export type PopReader = (file: string) => string;
+
+/** Reads popfiles from the first of the folders that has each one. */
+export function folderReader(dirs: string | readonly string[]): PopReader {
+	const folders = typeof dirs === "string" ? [dirs] : dirs;
+	return (file) => {
+		const folder =
+			folders.find((dir) => existsSync(join(dir, file))) ?? folders[0] ?? ".";
+		return readFileSync(join(folder, file), "utf8");
+	};
+}
+
 /**
- * Reads a popfile from the first folder that has it, its #base files first,
- * and adds every template it names to `into` (by lower-case name). Returns
- * the file's root and its WaveSchedule.
+ * Reads a popfile from the first folder that has it (or through a reader),
+ * its #base files first, and adds every template it names to `into` (by
+ * lower-case name). Returns the file's root and its WaveSchedule.
  */
 export function loadTemplates(
-	dirs: string | readonly string[],
+	dirs: string | readonly string[] | PopReader,
 	file: string,
 	into: Map<string, Kv>
 ): { root: Kv; schedule: Kv } {
-	const folders = typeof dirs === "string" ? [dirs] : dirs;
-	const folder =
-		folders.find((dir) => existsSync(join(dir, file))) ?? folders[0] ?? ".";
-	const { bases, root } = parseKv(readFileSync(join(folder, file), "utf8"));
+	const read = typeof dirs === "function" ? dirs : folderReader(dirs);
+	const { bases, root } = parseKv(read(file));
 	for (const base of bases) {
-		loadTemplates(folders, base, into);
+		loadTemplates(read, base, into);
 	}
 	// TF2 reads the file's first block whatever its name ("WaveSchedule",
 	// "population"...).

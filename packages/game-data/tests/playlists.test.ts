@@ -59,7 +59,6 @@ describe("playlist windows", () => {
 			minPlayers: 1,
 			rotationPool: "mixed",
 			weeklyMissionCount: 5,
-			weeklyResetDayUtc: 2,
 		});
 		expect(late.startsAt.toISOString()).toBe("2026-11-26T16:00:00.000Z");
 	});

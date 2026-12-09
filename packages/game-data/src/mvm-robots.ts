@@ -3,17 +3,47 @@
 // tools/robot-roster.ts writes the roster; this file adds the bounties.
 
 import { MVM_MISSIONS, type MvmMissionDefinition } from "./mvm-missions";
+import type {
+	MvmRobotItem,
+	MvmRobotLoadout,
+	MvmRobotLoadoutVariant,
+	MvmRobotPreview,
+	MvmRobotWorn,
+} from "./mvm-robot-loadout";
 import { MVM_ROBOTS_GENERATED } from "./mvm-robots.generated";
 
-/** boss: a named giant with 20,000 health or more. support: only comes in
+export type {
+	MvmRobotItem,
+	MvmRobotLoadout,
+	MvmRobotLoadoutVariant,
+	MvmRobotPreview,
+	MvmRobotWorn,
+} from "./mvm-robot-loadout";
+
+/** boss: a named giant with BOSS_HEALTH or more. support: only comes in
  * on a mission timer (Sentry Buster, snipers, spies, engineers). */
 export type MvmRobotKind = "boss" | "giant" | "robot" | "support" | "tank";
 
+/** The health from which a giant is a boss. */
+export const BOSS_HEALTH = 20_000;
+
 export interface MvmRobotSighting {
-	/** About how many come in one run, from the popfile's counts. 0 for
-	 * support robots, which come on a timer. */
+	/** About how many come in one run, from the popfile's counts of spawns
+	 * that stop. Endless ones (a support timer, unlimited Support) count
+	 * none: 0 when it only comes endlessly. */
 	count: number;
+	/** The health most of it has on this mission (by count). 0 for the
+	 * Tank. */
+	health: number;
+	/** The wave bar icon it has on this mission. */
+	icon: string;
+	/** The highest health one of its spawns has on this mission, when that
+	 * is more than `health` (a Chief among giants of the same name). */
+	maxHealth?: number;
 	missionId: string;
+	/** Some of it comes endlessly, on a support timer or from unlimited
+	 * Support, besides the `count` that stops. */
+	support?: true;
 	/** The waves it walks in, from 1. */
 	waves: readonly number[];
 }
@@ -21,15 +51,81 @@ export interface MvmRobotSighting {
 export interface MvmRobotDefinition {
 	/** null for the Tank. */
 	className: string | null;
-	/** The most health it has anywhere. 0 for the Tank, which varies. */
+	/** The health most of its spawns have, over every mission (each
+	 * mission's is on its sighting). 0 for the Tank, which varies. */
 	health: number;
 	/** The wave bar icon, TF2's leaderboard_class_<icon>. */
 	icon: string;
 	id: string;
+	/** Boss or giant by its usual spawn. */
 	kind: MvmRobotKind;
+	/** The loadout most of its spawns carry (by count); null for the Tank. */
+	loadout: MvmRobotLoadout | null;
+	/** Other loadouts some missions give it under the same name. */
+	loadoutVariants?: readonly MvmRobotLoadoutVariant[];
+	/** The highest health any of its spawns has, when that is more than
+	 * `health`. */
+	maxHealth?: number;
 	missions: readonly MvmRobotSighting[];
 	/** The name TF2 gives it in the kill feed. */
 	name: string;
+}
+
+// ---------- The 3D preview of a robot ----------
+
+/** The item a robot with this loadout holds: the held slot's weapon, never
+ * a worn one. */
+export function robotHeldItem(loadout: MvmRobotLoadout): MvmRobotItem | null {
+	return loadout.held
+		? (loadout.items.find((item) => item.slot === loadout.held && !item.worn) ??
+				null)
+		: null;
+}
+
+/**
+ * The models TF2 draws on a robot with this loadout: the weapon in its hands
+ * (when it has a model), every worn weapon and cosmetic, and the extra model
+ * of every item it carries (a banner's backpack stays on while it holds its
+ * rocket launcher). Weapons it is not holding stay away, as in game.
+ */
+export function robotWear(loadout: MvmRobotLoadout): MvmRobotWorn[] {
+	const held = robotHeldItem(loadout);
+	const out = new Map<string, MvmRobotWorn>();
+	const put = (model: string | undefined, paint?: number, isHeld = false) => {
+		if (model && !out.has(model)) {
+			out.set(model, {
+				...(isHeld ? { held: true as const } : {}),
+				model,
+				...(paint === undefined ? {} : { paint }),
+			});
+		}
+	};
+	put(held?.model, held?.paint, true);
+	for (const item of loadout.items) {
+		if (item.slot === "cosmetic" || item.worn) {
+			put(item.model, item.paint);
+		}
+		put(item.extra, item.paint);
+	}
+	return [...out.values()];
+}
+
+/** The model paths of robotWear, for the asset lists and the checks. */
+export function robotWearModels(loadout: MvmRobotLoadout): string[] {
+	return robotWear(loadout).map((worn) => worn.model);
+}
+
+/** The preview of a robot's loadout. */
+export function robotPreview(loadout: MvmRobotLoadout): MvmRobotPreview {
+	return {
+		...(loadout.headScale === undefined
+			? {}
+			: { headScale: loadout.headScale }),
+		model: loadout.model,
+		pose: loadout.pose,
+		skin: loadout.skin,
+		wear: robotWear(loadout),
+	};
 }
 
 export const MVM_ROBOTS: readonly MvmRobotDefinition[] = MVM_ROBOTS_GENERATED;
@@ -38,6 +134,19 @@ const ROBOTS_BY_ID = new Map(MVM_ROBOTS.map((robot) => [robot.id, robot]));
 
 export function robotById(id: string): MvmRobotDefinition | undefined {
 	return ROBOTS_BY_ID.get(id);
+}
+
+/** What the robot is on one mission, by its usual spawn there: a boss or a
+ * giant name is a boss where it comes with a boss's health and a giant
+ * where it comes with less. */
+export function kindOn(
+	robot: MvmRobotDefinition,
+	sighting: MvmRobotSighting
+): MvmRobotKind {
+	if (robot.kind !== "boss" && robot.kind !== "giant") {
+		return robot.kind;
+	}
+	return sighting.health >= BOSS_HEALTH ? "boss" : "giant";
 }
 
 /** The robots one mission sends, toughest first. */
@@ -49,8 +158,9 @@ export function robotsOfMission(
 		return sighting ? [{ robot, sighting }] : [];
 	}).sort(
 		(a, b) =>
-			KIND_RANK[a.robot.kind] - KIND_RANK[b.robot.kind] ||
-			b.robot.health - a.robot.health
+			KIND_RANK[kindOn(a.robot, a.sighting)] -
+				KIND_RANK[kindOn(b.robot, b.sighting)] ||
+			b.sighting.health - a.sighting.health
 	);
 }
 
@@ -105,6 +215,9 @@ export interface MvmRobotBounty {
 	actorField: "all";
 	actorType: "auto";
 	amountField: "";
+	/** The robot comes as a boss on this mission (kindOn), which sets the
+	 * headliner's XP. */
+	boss: boolean;
 	cadence: "season";
 	description: string;
 	event: typeof ROBOT_DESTROYED_EVENT;
@@ -194,22 +307,13 @@ export function waveList(waves: readonly number[]): string {
 	return `waves ${waves.slice(0, -1).join(", ")} and ${waves.at(-1)}`;
 }
 
-/** "a Giant Heavy" or "Captain Punch": one of many, or a name. */
-function one(robot: MvmRobotDefinition): string {
-	return robot.kind === "boss" && !robot.name.startsWith("Giant")
-		? robot.name
-		: `a ${robot.name}`;
-}
-
-function kills(
-	robot: MvmRobotDefinition,
-	sighting: MvmRobotSighting,
-	tier: string
-) {
+/** How many of the robot the primary objective asks for, before the CP
+ * each is rounded. */
+function kills(boss: boolean, sighting: MvmRobotSighting, tier: string) {
 	if (tier === "regular") {
 		return Math.max(10, Math.min(30, Math.round(sighting.count / 10) * 5));
 	}
-	return robot.kind === "boss" ? 3 : 5;
+	return boss ? 3 : 5;
 }
 
 function bounty(
@@ -219,15 +323,22 @@ function bounty(
 	tier: "headliner" | "regular"
 ): MvmRobotBounty {
 	const id = `mission-${mission.id.replaceAll("_", "-")}-robot-${robot.id}`;
-	const need = kills(robot, sighting, tier);
-	const points = Math.ceil(BOUNTY_POINTS / need);
-	const verb = robot.kind === "boss" ? "Take down" : "Destroy";
+	// What it is on this mission: a name that is a boss elsewhere can come
+	// here as a giant.
+	const boss = kindOn(robot, sighting) === "boss";
+	const points = Math.ceil(BOUNTY_POINTS / kills(boss, sighting, tier));
+	// The kills the CP goal really takes once each pays whole CP: asked for
+	// 30 at 4 CP each, the bounty is done at 25.
+	const need = Math.ceil(BOUNTY_POINTS / points);
+	const verb = boss ? "Take down" : "Destroy";
 	const filters = { robot: robotGameId(robot.name) };
 	const many = plural(robot.name, 2);
 	// A boss with a name of its own is one robot: "Take down Captain Punch
 	// 3 times", not "3 Captain Punches".
-	const named = robot.kind === "boss" && !robot.name.startsWith("Giant");
+	const named = boss && !robot.name.startsWith("Giant");
 	const target = named ? robot.name : many;
+	// "a Giant Heavy" or "Captain Punch": one of many, or a name.
+	const one = named ? robot.name : `a ${robot.name}`;
 	const title = named
 		? `${verb} ${robot.name} ${need} times`
 		: `${verb} ${need} ${plural(robot.name, need)}`;
@@ -235,11 +346,11 @@ function bounty(
 	// Bonus 1: the class that counters it. Bonus 2: catch it on the first
 	// wave it walks in on, when it comes on more than one; else help a Medic.
 	const counter = COUNTER_CLASS[robot.className ?? ""] ?? "Soldier";
-	const times = robot.kind === "boss" ? 1 : 3;
+	const times = boss ? 1 : 3;
 	const bonusPoints = Math.min(50, points * (tier === "regular" ? 3 : 2));
 	const objectives: MvmBountyObjective[] = [
 		{
-			description: `Destroy ${times === 1 ? one(robot) : many} while playing ${counter}.`,
+			description: `Destroy ${times === 1 ? one : many} while playing ${counter}.`,
 			event: ROBOT_DESTROYED_EVENT,
 			filters: { ...filters, attacker_class: counter.toLowerCase() },
 			id: `${id}-bonus-class`,
@@ -251,7 +362,7 @@ function bounty(
 	const [firstWave] = sighting.waves;
 	if (sighting.waves.length > 1 && firstWave !== undefined) {
 		objectives.push({
-			description: `Destroy ${times === 1 ? one(robot) : many} on wave ${firstWave}, the first it walks in on.`,
+			description: `Destroy ${times === 1 ? one : many} on wave ${firstWave}, the first it walks in on.`,
 			event: ROBOT_DESTROYED_EVENT,
 			filters: { ...filters, wave: String(firstWave) },
 			id: `${id}-bonus-wave`,
@@ -261,7 +372,7 @@ function bounty(
 		});
 	} else if (counter !== "Medic") {
 		objectives.push({
-			description: `Help destroy ${times === 1 ? one(robot) : many} while playing Medic.`,
+			description: `Help destroy ${times === 1 ? one : many} while playing Medic.`,
 			event: ROBOT_DESTROYED_EVENT,
 			filters: { ...filters, attacker_class: "medic" },
 			id: `${id}-bonus-medic`,
@@ -273,15 +384,16 @@ function bounty(
 
 	let pay = 200;
 	if (tier === "headliner") {
-		pay = robot.kind === "boss" ? 500 : 300;
+		pay = boss ? 500 : 300;
 	}
 	return {
 		actorField: "all",
 		actorType: "auto",
 		amountField: "",
+		boss,
 		cadence: "season",
 		description: `${verb} ${target} in ${mission.name}: ${points} CP ${named ? "each time" : "each"}. ${
-			robot.kind === "boss" ? "It walks" : "They walk"
+			named ? "It walks" : "They walk"
 		} in on ${waveList(sighting.waves)}.`,
 		event: ROBOT_DESTROYED_EVENT,
 		filters,
@@ -311,23 +423,23 @@ function bounty(
  * boss) and its regular (the named robot it sends most). */
 export const MVM_ROBOT_BOUNTIES: readonly MvmRobotBounty[] =
 	MVM_MISSIONS.flatMap((mission) => {
-		const robots = robotsOfMission(mission.id).filter(
-			({ robot }) => robot.kind !== "support" && robot.kind !== "tank"
-		);
+		const robots = robotsOfMission(mission.id)
+			.map((entry) => ({ ...entry, kind: kindOn(entry.robot, entry.sighting) }))
+			.filter(({ kind }) => kind !== "support" && kind !== "tank");
 		// A boss if the mission has one, else its rarest giant, so the same
 		// Giant Heavy does not headline every mission.
 		const [headliner] = robots
-			.filter(({ robot }) => robot.kind === "boss" || robot.kind === "giant")
+			.filter(({ kind }) => kind === "boss" || kind === "giant")
 			.sort(
 				(a, b) =>
-					Number(b.robot.kind === "boss") - Number(a.robot.kind === "boss") ||
+					Number(b.kind === "boss") - Number(a.kind === "boss") ||
 					a.robot.missions.length - b.robot.missions.length ||
-					b.robot.health - a.robot.health
+					b.sighting.health - a.sighting.health
 			);
 		const [regular] = robots
 			.filter(
-				({ robot }) =>
-					robot.kind === "robot" && !PLAIN_NAMES.has(robot.name.toLowerCase())
+				({ kind, robot }) =>
+					kind === "robot" && !PLAIN_NAMES.has(robot.name.toLowerCase())
 			)
 			.sort((a, b) => b.sighting.count - a.sighting.count);
 		return [
@@ -351,6 +463,7 @@ export function bountiesOfMission(
 export function bountyContractRows(entry: MvmRobotBounty) {
 	const {
 		objectives,
+		boss: _boss,
 		kills: _kills,
 		robotId: _robot,
 		tier: _tier,

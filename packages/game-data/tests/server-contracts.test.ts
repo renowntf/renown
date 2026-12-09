@@ -6,10 +6,12 @@ import {
 	CONTRACTS,
 	GAUNTLET_CONTRACTS,
 	INVASION_CONTRACTS,
+	MASTERY_SERVER_CONTRACTS,
 	MAX_SERVER_CONTRACTS,
 	MVM_ROBOT_BOUNTIES,
 	OBJECTIVE_CONTRACTS,
 	ROBOT_BOUNTY_CONTRACTS,
+	SEASON_SERVER_CONTRACTS,
 	WORKSHOP_MISSIONS,
 	withGameServerContracts,
 } from "../src/index";
@@ -31,6 +33,8 @@ describe("game server contract list", () => {
 		expect(list).toHaveLength(
 			CONTRACTS.length +
 				CLASS_MASTERY_CONTRACTS.length +
+				SEASON_SERVER_CONTRACTS.length +
+				MASTERY_SERVER_CONTRACTS.length +
 				ROBOT_BOUNTY_CONTRACTS.length +
 				OBJECTIVE_CONTRACTS.length +
 				INVASION_CONTRACTS.length +

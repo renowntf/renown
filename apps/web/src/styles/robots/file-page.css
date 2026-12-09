@@ -1,6 +1,9 @@
 /* The right page: the file itself. */
 .rb-file__text {
 	display: grid;
+	/* One column the width of the page: a long name never widens it past
+	   the card's edge. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 16px;
 	align-content: start;
 	min-height: 0;
@@ -9,8 +12,11 @@
 	overscroll-behavior: contain;
 }
 
+/* The "Not logged yet" stamp drops under a long name instead of running
+   past the card's edge. */
 .rb-file__head {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 14px;
 	align-items: center;
 	padding-right: 74px;

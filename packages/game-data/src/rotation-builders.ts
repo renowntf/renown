@@ -10,10 +10,8 @@ import { CONTRACTS } from "./contracts";
 import { isoDay } from "./lib/calendar";
 import { weekKey } from "./lib/rotation-calendar";
 import { findMapById, type MapDefinition } from "./maps";
-import {
-	MVM_MISSION_CONTRACTS,
-	type MvmMissionDefinition,
-} from "./mvm-missions";
+import { MVM_MISSION_CONTRACTS } from "./mvm-mission-contracts";
+import type { MvmMissionDefinition } from "./mvm-missions";
 import type { RotationCandidate } from "./rotation-candidates";
 import type { DailyRotation, WeeklyRotation } from "./rotations";
 

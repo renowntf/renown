@@ -1,9 +1,20 @@
-// The built-in contracts: AOT routes and the map dailies and weeklies. The
-// season board and weapon mastery are in season-contracts.ts.
+// The built-in contracts: AOT routes, the map dailies and weeklies and the
+// Expedition team objectives. Each counts an event the plugin can credit
+// (contract-stat-events.ts). The season board and weapon mastery are in
+// season-contracts.ts.
 
 import { AOT_ROUTES, type AotRouteDefinition } from "./aot-routes";
+import {
+	contractEventFields,
+	requiredStatKeyEvent,
+} from "./contract-stat-events";
 import { type ContractDefinition, emptyContractReward } from "./contract-types";
-import { MVM_MAP_CONTRACTS, MVM_MISSION_CONTRACTS } from "./mvm-missions";
+import {
+	MVM_MAP_CONTRACTS,
+	MVM_MISSION_CONTRACTS,
+} from "./mvm-mission-contracts";
+import { MVM_MISSIONS } from "./mvm-missions";
+import { stockMvmMapLabel } from "./stock-map-labels";
 
 function createAotRouteContract(
 	route: AotRouteDefinition,
@@ -43,156 +54,146 @@ export const AOT_ROUTE_CONTRACTS: readonly ContractDefinition[] =
 		createAotRouteContract(route, "weekly", "rift", `${route.label} · Weekly`),
 	]);
 
-export const CONTRACTS: readonly ContractDefinition[] = [
-	{
+/** A daily Expedition contract on one stock map, counted by its stat. */
+function dailyMapContract(
+	id: string,
+	mapId: string,
+	text: Pick<ContractDefinition, "goal" | "statKey" | "title"> & {
+		/** The task, with the map's name passed in. */
+		description: (map: string) => string;
+	}
+): ContractDefinition {
+	return {
+		...requiredStatKeyEvent(text.statKey),
 		cadence: "daily",
-		description: "Collect 2,400 MvM credits on Rottenburg for XP.",
-		goal: 2400,
-		id: "daily-rottenburg-credits",
-		mapId: "mvm_rottenburg",
+		description: text.description(stockMvmMapLabel(mapId)),
+		goal: text.goal,
+		id,
+		mapId,
 		mode: "expedition",
 		progress: 0,
 		reward: emptyContractReward(),
-		statKey: "creditsCollected",
-		title: "Sweep the streets",
-	},
-	{
-		cadence: "daily",
-		description: "Collect 1,800 MvM credits on Coaltown for XP.",
-		goal: 1800,
-		id: "daily-coaltown-credits",
-		mapId: "mvm_coaltown",
-		mode: "expedition",
-		progress: 0,
-		reward: emptyContractReward(),
-		statKey: "creditsCollected",
-		title: "Coal Town courier",
-	},
-	{
-		cadence: "daily",
-		description: "Defeat 3 giant threats on Bigrock.",
-		goal: 3,
-		id: "daily-bigrock-giants",
-		mapId: "mvm_bigrock",
-		mode: "expedition",
-		progress: 0,
-		reward: emptyContractReward(),
-		statKey: "giantsKilled",
-		title: "Bigrock giants",
-	},
-	{
-		cadence: "daily",
-		description: "Earn 25 assists on Decoy.",
-		goal: 25,
-		id: "daily-decoy-assists",
-		mapId: "mvm_decoy",
-		mode: "expedition",
-		progress: 0,
-		reward: emptyContractReward(),
-		statKey: "assists",
-		title: "Decoy teamwork",
-	},
-	{
-		cadence: "daily",
-		description: "Pick up 2,400 MvM credits on Mannhattan.",
-		goal: 2400,
-		id: "daily-mannhattan-credits",
-		mapId: "mvm_mannhattan",
-		mode: "expedition",
-		progress: 0,
-		reward: emptyContractReward(),
-		statKey: "creditsCollected",
-		title: "Metro money",
-	},
-	{
-		cadence: "daily",
-		description: "Deal 75,000 damage on Ghost Town.",
-		goal: 75_000,
-		id: "daily-ghost-town-damage",
-		mapId: "mvm_ghost_town",
-		mode: "expedition",
-		progress: 0,
-		reward: emptyContractReward(),
-		statKey: "damage",
-		title: "Ghost Town pressure",
-	},
-	{
-		cadence: "daily",
-		description: "Revive 3 mercs at the shared grave marker.",
-		goal: 3,
-		id: "daily-steeltrap-revive",
-		mapId: "mvm_steeltrap",
-		mode: "expedition",
-		progress: 0,
-		reward: emptyContractReward(),
-		statKey: "revives",
-		title: "Steel Trap lifeline",
-	},
-	{
-		cadence: "daily",
-		description: "Pick up 2,400 MvM credits on Mannworks.",
-		goal: 2400,
-		id: "daily-mannworks-credits",
-		mapId: "mvm_mannworks",
-		mode: "expedition",
-		progress: 0,
-		reward: emptyContractReward(),
-		statKey: "creditsCollected",
-		title: "Mannworks payroll",
-	},
-	{
-		cadence: "daily",
-		description: "Capture Badlands during the breach.",
-		goal: 6,
-		id: "daily-badlands-captures",
-		mapId: "cp_badlands",
-		mode: "rift",
-		progress: 0,
-		reward: emptyContractReward(),
-		statKey: "captures",
-		title: "Keep the point",
-	},
-	{
+		statKey: text.statKey,
+		title: text.title,
+	};
+}
+
+/**
+ * The weekly Mission contract of one stock mission: clear its waves this
+ * week. The goal is the mission's own wave count.
+ */
+function weeklyMissionContract(
+	id: string,
+	popfile: string
+): ContractDefinition {
+	const mission = MVM_MISSIONS.find((entry) => entry.popfile === popfile);
+	if (!mission) {
+		throw new Error(`Weekly contract for an unknown mission: ${popfile}`);
+	}
+	return {
+		...requiredStatKeyEvent("wavesCleared"),
 		cadence: "weekly",
-		description: "Survive all 8 waves and finish the boss route.",
-		goal: 8,
-		id: "weekly-mannworks-mission",
-		mapId: "mvm_mannworks",
+		description: `Clear ${mission.waves} waves of ${mission.name} on ${stockMvmMapLabel(mission.mapId)} this week.`,
+		goal: mission.waves,
+		id,
+		mapId: mission.mapId,
+		mission: mission.popfile,
 		mode: "rift",
 		progress: 0,
-		reward: {
-			badge: "Mission runner",
-			bonusXp: 0,
-			cosmetic: "foundry-banner",
-			title: "",
-		},
+		reward: emptyContractReward(),
 		statKey: "wavesCleared",
-		title: "Machine Massacre",
-	},
-	{
-		cadence: "weekly",
-		description: "Beat the stock Bigrock route before the boss convoy.",
-		goal: 8,
-		id: "weekly-bigrock-mission",
-		mapId: "mvm_bigrock",
-		mode: "rift",
-		progress: 0,
-		reward: { badge: "", bonusXp: 0, cosmetic: "bigrock-banner", title: "" },
-		statKey: "wavesCleared",
-		title: "Bone Shaker",
-	},
-	{
+		title: mission.name,
+	};
+}
+
+/**
+ * An Expedition team objective. It starts over each time the team completes
+ * it (cadence "loop", contracts_events.inc AdvanceTeamObjectiveContracts).
+ */
+function teamObjectiveContract(
+	id: string,
+	objective: string,
+	text: Pick<ContractDefinition, "description" | "goal" | "title">
+): ContractDefinition {
+	return {
+		...contractEventFields("renown_team_objective", {
+			filters: { objective },
+		}),
 		cadence: "loop",
-		description: "Keep the extra-health melee escorts alive.",
-		goal: 120,
-		id: "expedition-protect-engineers",
+		description: text.description,
+		goal: text.goal,
+		id,
 		mapId: "any",
 		mode: "expedition",
 		progress: 0,
-		reward: { badge: "", bonusXp: 0, cosmetic: "escort-flare", title: "" },
+		reward: emptyContractReward(),
 		statKey: "wavesCleared",
+		title: text.title,
+	};
+}
+
+export const CONTRACTS: readonly ContractDefinition[] = [
+	dailyMapContract("daily-rottenburg-credits", "mvm_rottenburg", {
+		description: (map) => `Collect 2,400 MvM credits on ${map}.`,
+		goal: 2400,
+		statKey: "creditsCollected",
+		title: "Sweep the streets",
+	}),
+	dailyMapContract("daily-coaltown-credits", "mvm_coaltown", {
+		description: (map) => `Collect 1,800 MvM credits on ${map}.`,
+		goal: 1800,
+		statKey: "creditsCollected",
+		title: "Coal Town courier",
+	}),
+	dailyMapContract("daily-bigrock-giants", "mvm_bigrock", {
+		description: (map) => `Help destroy 3 giant robots on ${map}.`,
+		goal: 3,
+		statKey: "giantsKilled",
+		title: "BigRock giants",
+	}),
+	dailyMapContract("daily-decoy-assists", "mvm_decoy", {
+		description: (map) => `Earn 25 assists on ${map}.`,
+		goal: 25,
+		statKey: "assists",
+		title: "Decoy teamwork",
+	}),
+	dailyMapContract("daily-mannhattan-credits", "mvm_mannhattan", {
+		description: (map) => `Pick up 2,400 MvM credits on ${map}.`,
+		goal: 2400,
+		statKey: "creditsCollected",
+		title: "Metro money",
+	}),
+	dailyMapContract("daily-ghost-town-damage", "mvm_ghost_town", {
+		description: (map) => `Deal 75,000 damage on ${map}.`,
+		goal: 75_000,
+		statKey: "damage",
+		title: "Ghost Town pressure",
+	}),
+	dailyMapContract("daily-mannworks-credits", "mvm_mannworks", {
+		description: (map) => `Pick up 2,400 MvM credits on ${map}.`,
+		goal: 2400,
+		statKey: "creditsCollected",
+		title: "Mannworks payroll",
+	}),
+	weeklyMissionContract("weekly-mannworks-mission", "mvm_mannworks_advanced"),
+	weeklyMissionContract("weekly-bigrock-mission", "mvm_bigrock_advanced2"),
+	teamObjectiveContract("expedition-protect-engineers", "protect-engineer", {
+		description:
+			"Keep an objective Engineer or the Courier alive for 120 seconds of an Expedition.",
+		goal: 120,
 		title: "Protect the Engineers",
-	},
+	}),
+	teamObjectiveContract("expedition-engineer-melee", "protect-engineer-melee", {
+		description:
+			"Let the objective Engineers destroy 8 robots with their wrenches and sentries.",
+		goal: 8,
+		title: "Engineer escort",
+	}),
+	teamObjectiveContract("expedition-escort-courier", "escort-courier", {
+		description: "Get the Courier to its drop point 3 times.",
+		goal: 3,
+		title: "Courier escort",
+	}),
 	...AOT_ROUTE_CONTRACTS,
 	...MVM_MISSION_CONTRACTS,
 	...MVM_MAP_CONTRACTS,

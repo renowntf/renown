@@ -116,12 +116,13 @@ export function workshopMissionContractId(popfile: string): string {
 function missionContract(
 	mission: WorkshopMissionDefinition
 ): MvmGeneratedContract {
+	const map = findWorkshopMap(mission.mapId);
 	return {
 		actorField: "all",
 		actorType: "index",
 		amountField: "",
 		cadence: "season",
-		description: `Complete ${mission.name} on ${mission.mapId} using its ${mission.waves}-wave population file.`,
+		description: `Complete ${mission.name} on ${map ? map.label : mission.mapId}, all ${mission.waves} waves.`,
 		event: "mvm_mission_complete",
 		filters: {},
 		goal: 1,
@@ -130,12 +131,7 @@ function missionContract(
 		mission: mission.popfile,
 		mode: "rift",
 		progress: 0,
-		reward: {
-			badge: "",
-			bonusXp: 0,
-			cosmetic: `${mission.mapId}-mission-banner`,
-			title: `${mission.name} clear`,
-		},
+		reward: { badge: "", bonusXp: 0, cosmetic: "", title: "" },
 		statKey: "missionsCompleted",
 		title: `${mission.name} clear`,
 	};

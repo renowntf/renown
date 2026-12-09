@@ -6,19 +6,15 @@
 // and its file says where to find it.
 
 import type { MvmRobotDefinition, MvmRobotKind } from "@renown/game-data";
-import {
-	findMapById,
-	MVM_MISSIONS,
-	MVM_ROBOT_BOUNTIES,
-	waveList,
-} from "@renown/game-data";
+import { MVM_ROBOT_BOUNTIES } from "@renown/game-data";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { RobotLogLine } from "../use-robot-log";
 import { MercStage } from "./merc-stage";
+import { robotMissionName } from "./robot-mission-name";
+import { robotHealthText, sightingText } from "./robot-sightings";
+import { ROBOT_ASSETS, robotStage } from "./robot-stage";
 import { formatNumber } from "./shared";
-
-const ROBOT_ASSETS = "/assets/renown/robots";
 
 export const ROBOT_KIND_LABELS: Record<MvmRobotKind, string> = {
 	boss: "Boss",
@@ -33,24 +29,6 @@ export function robotIcon(robot: Pick<MvmRobotDefinition, "icon">): string {
 	return `${ROBOT_ASSETS}/${robot.icon}.png`;
 }
 
-/** The class models that have a giant build of their own in TF2. */
-const GIANT_BUILDS = new Set(["scout", "soldier", "pyro", "demo", "heavy"]);
-
-/** The robot's own TF2 model: giants of five classes have a bigger build. */
-export function robotModel(robot: MvmRobotDefinition): string {
-	if (robot.kind === "tank") {
-		return `${ROBOT_ASSETS}/models/tank.glb`;
-	}
-	if (robot.id === "sentry-buster") {
-		return `${ROBOT_ASSETS}/models/sentry_buster.glb`;
-	}
-	const cls = (robot.className ?? "soldier")
-		.toLowerCase()
-		.replace("demoman", "demo");
-	const giant = robot.kind === "boss" || robot.kind === "giant";
-	return `${ROBOT_ASSETS}/models/${giant && GIANT_BUILDS.has(cls) ? `${cls}_boss` : cls}.glb`;
-}
-
 export interface RobotFile {
 	/** What the game's robot log says, when the API has one. */
 	log?: RobotLogLine;
@@ -59,14 +37,6 @@ export interface RobotFile {
 	seen: boolean;
 	/** Missions cleared that send it. */
 	seenIn: number;
-}
-
-function missionName(id: string): { map: string; name: string } {
-	const mission = MVM_MISSIONS.find((entry) => entry.id === id);
-	return {
-		map: mission ? (findMapById(mission.mapId)?.label ?? mission.mapId) : id,
-		name: mission?.name ?? id,
-	};
 }
 
 export function RobotDossier({
@@ -84,6 +54,7 @@ export function RobotDossier({
 		(entry) => entry.robotId === robot.id
 	);
 	const totalCount = robot.missions.reduce((sum, m) => sum + m.count, 0);
+	const stage = robotStage(robot);
 
 	useEffect(() => {
 		closeRef.current?.focus();
@@ -126,7 +97,8 @@ export function RobotDossier({
 						className="rb-stage"
 						fallbackSrc={robotIcon(robot)}
 						label={robot.name}
-						modelUrl={robotModel(robot)}
+						modelUrl={stage.modelUrl}
+						robot={stage.preview}
 						silhouette={!seen}
 					/>
 					<span aria-hidden="true" className="rb-file__plinth" />
@@ -166,7 +138,7 @@ export function RobotDossier({
 						</li>
 						<li>
 							<span>Health</span>
-							<b>{robot.health > 0 ? formatNumber(robot.health) : "Varies"}</b>
+							<b>{robotHealthText(robot)}</b>
 						</li>
 						<li>
 							<span>Missions</span>
@@ -190,7 +162,8 @@ export function RobotDossier({
 							</span>
 							{file.log.firstMission ? (
 								<span>
-									First met on <b>{missionName(file.log.firstMission).name}</b>
+									First met on{" "}
+									<b>{robotMissionName(file.log.firstMission).name}</b>
 									{file.log.firstSeenAt
 										? `, ${new Date(file.log.firstSeenAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
 										: ""}
@@ -201,7 +174,7 @@ export function RobotDossier({
 
 					{seen ? null : (
 						<p className="rb-file__how">
-							Clear {missionName(robot.missions[0]?.missionId ?? "").name}
+							Clear {robotMissionName(robot.missions[0]?.missionId ?? "").name}
 							{robot.missions.length > 1
 								? ` or any of ${robot.missions.length - 1} other missions`
 								: ""}{" "}
@@ -217,7 +190,8 @@ export function RobotDossier({
 									<li key={entry.id}>
 										<b>{entry.title}</b>
 										<span>
-											{missionName(entry.mission).name} · {entry.points} CP each
+											{robotMissionName(entry.mission).name} · {entry.points} CP
+											each
 											{entry.objectives.length > 0
 												? ` · bonus: ${entry.objectives.map((objective) => objective.title.toLowerCase()).join(", ")}`
 												: ""}
@@ -233,7 +207,7 @@ export function RobotDossier({
 						<h4>Walks in on</h4>
 						<ul className="rb-sightings">
 							{robot.missions.map((sighting) => {
-								const where = missionName(sighting.missionId);
+								const where = robotMissionName(sighting.missionId);
 								return (
 									<li key={sighting.missionId}>
 										<span>
@@ -241,9 +215,7 @@ export function RobotDossier({
 											<small>{where.map}</small>
 										</span>
 										<span className="rb-sightings__waves">
-											{sighting.count > 0
-												? `${sighting.count > 1 ? `About ${sighting.count}` : "One"}, ${waveList(sighting.waves)}`
-												: `Support, ${waveList(sighting.waves)}`}
+											{sightingText(robot, sighting)}
 										</span>
 									</li>
 								);

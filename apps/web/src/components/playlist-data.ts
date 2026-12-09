@@ -7,6 +7,7 @@
 import type {
 	ActivityServer,
 	ContractDefinition,
+	MetalPayingContract,
 	ModifierDefinition,
 	ModifierId,
 	PlaylistDefinition,
@@ -16,13 +17,17 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import {
-	findMapById,
+	contractMetalScrap,
+	cosmeticItem,
 	findWorkshopMap,
+	formatMetalScrap,
 	getPlaylistState,
 	getPlaylistStates,
 	isModifierId,
 	isPlaylistId,
+	MASTERY_CONTRACTS,
 	MODIFIERS,
+	SEASON_CONTRACTS,
 	teamSize,
 } from "@renown/game-data";
 import type { Route } from "next";
@@ -325,34 +330,47 @@ export function playerFacing(value: string): string {
 		.replace(/\bweapon lane\b/gi, "weapon slot");
 }
 
-// What a stat contract asks for, as a verb and the thing it counts.
+// What a stat contract asks for, as a verb and the thing it counts, in the
+// words of what the game server counts: a Tank counts for every merc who hit
+// it, boss damage is damage to Tanks and Halloween bosses (season-contracts.ts).
 const STAT_GOALS: Readonly<Record<string, readonly [string, string]>> = {
-	assists: ["Get", "assists"],
-	backstabs: ["Land", "backstabs"],
-	bombResets: ["Force", "bomb resets"],
-	bossDamage: ["Deal", "boss damage"],
+	assists: ["Get", "kill assists"],
+	backstabs: ["Backstab", "robots"],
+	bombResets: ["Send the bomb back", "times"],
+	bossDamage: ["Deal", "damage to Tanks and Halloween bosses"],
 	buildingsBuilt: ["Build", "buildings"],
 	buildingsDestroyed: ["Destroy", "robot buildings"],
 	captures: ["Make", "captures"],
-	creditsCollected: ["Collect", "credits"],
+	creditsCollected: ["Pick up", "credits"],
 	damage: ["Deal", "damage"],
 	damageTaken: ["Take", "damage"],
 	giantsKilled: ["Destroy", "giant robots"],
-	headshots: ["Land", "headshots"],
+	headshots: ["Land", "headshot kills"],
 	healing: ["Heal", "health"],
-	missionsCompleted: ["Finish", "missions"],
-	revives: ["Revive", "teammates"],
+	missionsCompleted: ["Complete", "missions"],
+	revives: ["Revive", "fallen mercs"],
 	robotsKilled: ["Destroy", "robots"],
 	sentryBustersDestroyed: ["Destroy", "Sentry Busters"],
-	tanksDestroyed: ["Destroy", "tanks"],
+	tanksDestroyed: ["Help destroy", "Tanks"],
 	wavesCleared: ["Clear", "waves"],
 };
+
+// Season and weapon mastery contracts carry their task as their description
+// ("Land 40 headshot kills with the Sniper Rifle"); a Smissmas contract
+// carries a story line, so its task is said from what it counts.
+const TASK_DESCRIPTIONS: ReadonlySet<string> = new Set(
+	[...SEASON_CONTRACTS, ...MASTERY_CONTRACTS].map((contract) => contract.id)
+);
 
 /** A season contract in plain words, such as "Destroy 250 robots". Other
  * contracts keep the description they were written with. */
 export function objectiveLine(contract: ContractDefinition): string {
 	const goal = STAT_GOALS[contract.statKey];
-	if (contract.cadence !== "season" || !goal) {
+	if (
+		contract.cadence !== "season" ||
+		!goal ||
+		TASK_DESCRIPTIONS.has(contract.id)
+	) {
 		return playerFacing(contract.description);
 	}
 	return `${goal[0]} ${contract.goal.toLocaleString("en-US")} ${goal[1]}`;
@@ -365,33 +383,28 @@ export function progressLine(contract: ContractDefinition): string {
 	return contract.cadence === "season" && goal ? `${count} ${goal[1]}` : count;
 }
 
-export function cosmeticLabel(value: string): string {
-	const match = value.match(/^mvm_([a-z0-9_]+?)-(.*)$/i);
-	if (!match) {
-		return value.replaceAll("-", " ");
+/**
+ * What a contract pays, as its pay line says it: "+300 XP · 1 Refined ·
+ * Santa Hat · Tank buster". Its XP, the metal the API credits for it
+ * (contractMetalScrap), a catalog item and the medal of a season contract.
+ */
+export function rewardLine(
+	contract: MetalPayingContract & {
+		reward: { badge: string; bonusXp: number; cosmetic: string };
 	}
-	const map = findMapById(`mvm_${match[1]}`);
-	const name = (match[2] ?? "")
-		.replaceAll("-", " ")
-		.replace(/\b\w/g, (letter) => letter.toUpperCase());
-	return `${name}${map ? ` · ${map.label}` : ""}`;
-}
-
-export function rewardLine(reward: {
-	badge: string;
-	bonusXp: number;
-	cosmetic: string;
-	title: string;
-}): string {
+): string {
+	const { reward } = contract;
+	const metal = contractMetalScrap(contract);
+	const item = cosmeticItem(reward.cosmetic);
 	return (
 		[
 			reward.bonusXp > 0 ? `+${reward.bonusXp.toLocaleString("en-US")} XP` : "",
-			reward.cosmetic ? cosmeticLabel(reward.cosmetic) : "",
+			metal > 0 ? formatMetalScrap(metal) : "",
+			item ? item.name : "",
 			reward.badge,
-			reward.title,
 		]
 			.filter(Boolean)
-			.join(" · ") || "Profile cosmetic"
+			.join(" · ") || "No pay of its own"
 	);
 }
 

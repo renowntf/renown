@@ -1,7 +1,7 @@
 // Ghost Town on the season update page.
 
 import {
-	DEFAULT_SEASON_PARTS,
+	DEFAULT_SEASON,
 	MVM_MISSIONS,
 	robotsOfMission,
 } from "@renown/game-data";
@@ -41,14 +41,12 @@ export function GhostTown() {
 				</span>
 			</div>
 			<div className="s0-ghost__copy">
-				<p className="s0-ghost__kicker">
-					Also in {DEFAULT_SEASON_PARTS.season} · Nightmare
-				</p>
+				<p className="s0-ghost__kicker">Also in {DEFAULT_SEASON.label}</p>
 				<h2 id="ghost-title">Ghost Town</h2>
 				<p className="s0-ghost__lead">
-					{mission.name}: one wave that never lets up. The robots keep coming,
-					the dead walk the streets, and the bomb goes back to the start when
-					its timer runs out. It is in the rotation all season.
+					{mission.name}, on Nightmare: one wave that never lets up. The robots
+					keep coming, the dead walk the streets, and the bomb goes back to the
+					start when its timer runs out. It is in the rotation all season.
 				</p>
 				<ul aria-label="Ghost Town by the numbers" className="s0-ghost__facts">
 					<li>

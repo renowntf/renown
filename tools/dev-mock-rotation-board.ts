@@ -3,7 +3,11 @@
 // the week (from Tuesday 00:00 UTC), so a board stays the same all day or
 // all week. EXAMPLE DATA ONLY.
 
-import { findMapById, MVM_MISSIONS } from "../packages/game-data/src/index";
+import {
+	findMapById,
+	MVM_MISSIONS,
+	rotationWeekStart,
+} from "../packages/game-data/src/index";
 import { choose, mulberry32, shuffled } from "./dev-mock/random";
 import { DAY } from "./dev-mock/time";
 import {
@@ -29,11 +33,9 @@ export function dayStart(now: number): number {
 	return Math.floor(now / DAY) * DAY;
 }
 
-/** The last Tuesday 00:00 UTC at or before now. */
+/** The last Tuesday 00:00 UTC at or before now, by the game-data rule. */
 export function weekStart(now: number): number {
-	const today = dayStart(now);
-	const back = (new Date(today).getUTCDay() - 2 + 7) % 7;
-	return today - back * DAY;
+	return rotationWeekStart(now);
 }
 
 export function dateKey(time: number): string {
@@ -69,7 +71,10 @@ function build(
 	} else if (template.scope === "map") {
 		const mapId = choose(random, MAP_IDS);
 		contract.mapId = mapId;
-		contract.description = template.describe(goal, findMapById(mapId)?.label ?? mapId);
+		contract.description = template.describe(
+			goal,
+			findMapById(mapId)?.label ?? mapId
+		);
 	} else {
 		contract.description = template.describe(goal, "");
 	}
@@ -80,7 +85,9 @@ export function dailyOrders(day: string): MockContract[] {
 	const random = mulberry32(`renown-daily-${day}`);
 	return shuffled(random, DAILY_POOL)
 		.slice(0, DAILY_COUNT)
-		.map((template) => build(template, random, `daily-${day}-${template.key}`, DAILY_SCRAP));
+		.map((template) =>
+			build(template, random, `daily-${day}-${template.key}`, DAILY_SCRAP)
+		);
 }
 
 export function weeklyOperations(week: string): MockContract[] {
@@ -88,7 +95,9 @@ export function weeklyOperations(week: string): MockContract[] {
 	const count = 5 + Math.floor(random() * 3);
 	return shuffled(random, WEEKLY_POOL)
 		.slice(0, count)
-		.map((template) => build(template, random, `weekly-${week}-${template.key}`, WEEKLY_SCRAP));
+		.map((template) =>
+			build(template, random, `weekly-${week}-${template.key}`, WEEKLY_SCRAP)
+		);
 }
 
 /** A new order for a reroll: one whose kind is not on the board today. */
@@ -101,5 +110,10 @@ export function replacement(
 	const used = new Set(taken.map((contract) => contract.statKey));
 	const open = DAILY_POOL.filter((template) => !used.has(template.statKey));
 	const template = choose(random, open.length > 0 ? open : DAILY_POOL);
-	return build(template, random, `daily-${day}-r${count}-${template.key}`, DAILY_SCRAP);
+	return build(
+		template,
+		random,
+		`daily-${day}-r${count}-${template.key}`,
+		DAILY_SCRAP
+	);
 }

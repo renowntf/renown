@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { AOT_ROUTES, MVM_MISSIONS, WORKSHOP_MISSIONS } from "@renown/game-data";
+
+import { timerMissionId } from "../records-routes";
 import { boardPath, fallbackTitle } from "./records-board-route";
 
 // Example data only.
@@ -23,7 +26,17 @@ describe("records board route", () => {
 		);
 	});
 
-	test("a mission id with no title reads plainly", () => {
-		expect(fallbackTitle("mvm_decoy_advanced-2")).toBe("decoy advanced 2");
+	test("a known mission with no runs is headed by its own name", () => {
+		expect(fallbackTitle("koth_viaduct_exp_cataclysm")).toBe("Cataclysm");
+		for (const mission of [...MVM_MISSIONS, ...WORKSHOP_MISSIONS]) {
+			expect(fallbackTitle(timerMissionId(mission.popfile))).toBe(mission.name);
+		}
+		for (const route of AOT_ROUTES) {
+			expect(fallbackTitle(timerMissionId(route.popfile))).toBe(route.label);
+		}
+	});
+
+	test("a mission id the data lacks reads plainly", () => {
+		expect(fallbackTitle("mvm_decoy_advanced-9")).toBe("decoy advanced 9");
 	});
 });

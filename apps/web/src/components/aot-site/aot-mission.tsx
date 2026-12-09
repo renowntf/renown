@@ -42,7 +42,9 @@ export function AotMission({ stopId }: { stopId: string }) {
 						<span className="aot-mission__wave">
 							<span className="aot-sr">Wave </span>
 							{index + 1}
-							<span className="aot-sr">: {wave.robots} robots</span>
+							<span className="aot-sr">
+								: {wave.robots} {wave.robots === 1 ? "robot" : "robots"}
+							</span>
 						</span>
 					</li>
 				))}

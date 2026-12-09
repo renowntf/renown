@@ -28,7 +28,7 @@ export function playlistEntry(
 	const { mapId, popfile } = facts;
 	const mapLabel = findMapById(mapId)?.label ?? mapId;
 	const waves = mode === "expedition" ? null : facts.waves;
-	let subtitle = `${waves} waves · ${mapLabel}`;
+	let subtitle = `${waves} ${waves === 1 ? "wave" : "waves"} · ${mapLabel}`;
 	if (mode === "expedition") {
 		subtitle = `Endless · ${mapLabel}`;
 	} else if (startWave > 1 && waves) {

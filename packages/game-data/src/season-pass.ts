@@ -138,15 +138,16 @@ export const PREMIUM_REWARD_KINDS: readonly BattlePassRewardKind[] = [
  * How the site shows the premium column, the season config's `premiumColumn`.
  * - hidden: not at all, and no word of Renown Plus (the default: it is not
  *   on sale).
- * - preview: greyed, "Comes with Renown Plus, not on sale yet".
  * - on: live; a merc with Renown Plus claims it.
+ * There is no in-between: a greyed column with a "not on sale" note is a
+ * placeholder, so the old "preview" setting reads as hidden (CEO, 9 Dec 2026).
  */
-export type PremiumColumnMode = "hidden" | "on" | "preview";
+export type PremiumColumnMode = "hidden" | "on";
 
 export function isPremiumColumnMode(
 	value: unknown
 ): value is PremiumColumnMode {
-	return value === "hidden" || value === "on" || value === "preview";
+	return value === "hidden" || value === "on";
 }
 
 /**

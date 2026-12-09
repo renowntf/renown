@@ -3,6 +3,7 @@
 import { AOT_ROUTES } from "./aot-routes";
 import type { GameModeId } from "./modes";
 import { MVM_MISSIONS } from "./mvm-missions";
+import { STOCK_MVM_MAP_LABELS } from "./stock-map-labels";
 import { findWorkshopMap, WORKSHOP_MISSIONS, workshopCredit } from "./workshop";
 
 export interface MapDefinition {
@@ -17,7 +18,7 @@ export interface MapDefinition {
 export const MAPS = [
 	{
 		id: "mvm_rottenburg",
-		label: "Rottenburg",
+		label: STOCK_MVM_MAP_LABELS.mvm_rottenburg,
 		modes: ["rift", "expedition"],
 		origin: "Badlands",
 		source: "official",
@@ -25,7 +26,7 @@ export const MAPS = [
 	},
 	{
 		id: "mvm_mannworks",
-		label: "Mannworks",
+		label: STOCK_MVM_MAP_LABELS.mvm_mannworks,
 		modes: ["rift", "expedition"],
 		origin: "Mann Co. Industrial",
 		source: "official",
@@ -33,7 +34,7 @@ export const MAPS = [
 	},
 	{
 		id: "mvm_coaltown",
-		label: "Coaltown",
+		label: STOCK_MVM_MAP_LABELS.mvm_coaltown,
 		modes: ["rift", "expedition"],
 		origin: "Coal Town",
 		source: "official",
@@ -41,7 +42,7 @@ export const MAPS = [
 	},
 	{
 		id: "mvm_bigrock",
-		label: "Bigrock",
+		label: STOCK_MVM_MAP_LABELS.mvm_bigrock,
 		modes: ["rift", "expedition"],
 		origin: "Badlands Quarry",
 		source: "official",
@@ -49,7 +50,7 @@ export const MAPS = [
 	},
 	{
 		id: "mvm_mannhattan",
-		label: "Mannhattan",
+		label: STOCK_MVM_MAP_LABELS.mvm_mannhattan,
 		modes: ["rift", "expedition"],
 		origin: "Teufort Metro",
 		source: "official",
@@ -57,7 +58,7 @@ export const MAPS = [
 	},
 	{
 		id: "mvm_decoy",
-		label: "Decoy",
+		label: STOCK_MVM_MAP_LABELS.mvm_decoy,
 		modes: ["rift", "expedition"],
 		origin: "Teufort Outskirts",
 		source: "official",
@@ -65,43 +66,11 @@ export const MAPS = [
 	},
 	{
 		id: "mvm_ghost_town",
-		label: "Ghost Town",
+		label: STOCK_MVM_MAP_LABELS.mvm_ghost_town,
 		modes: ["rift", "expedition"],
 		origin: "Ghost Town",
 		source: "official",
 		threat: "Endless route pressure",
-	},
-	{
-		id: "mvm_steeltrap",
-		label: "Steel Trap",
-		modes: ["rift", "expedition"],
-		origin: "Community workshop staging",
-		source: "workshop",
-		threat: "Tight corners and tanks",
-	},
-	{
-		id: "mvm_goldshade",
-		label: "Goldshade",
-		modes: ["rift", "expedition"],
-		origin: "Community workshop",
-		source: "workshop",
-		threat: "Workshop remix, vertical cover",
-	},
-	{
-		id: "mvm_hideout",
-		label: "Hideout",
-		modes: ["rift", "expedition"],
-		origin: "Community workshop",
-		source: "workshop",
-		threat: "Layered corridors",
-	},
-	{
-		id: "mvm_doublecross",
-		label: "Doublecross",
-		modes: ["rift", "expedition"],
-		origin: "Community workshop",
-		source: "workshop",
-		threat: "Crossfire and bridge control",
 	},
 	{
 		id: "cp_badlands",

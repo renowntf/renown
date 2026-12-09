@@ -4,7 +4,7 @@
 // each numbered on from the first. resolveSeason and upcomingSeasons in
 // game-data say which season runs now and which come next.
 // The season also holds the pass's premium column switch (Renown Plus):
-// hidden while Plus is not on sale, or greyed with its not on sale note.
+// hidden while Plus is not on sale, on the day it is sold.
 
 import {
 	premiumColumnOf,
@@ -104,7 +104,6 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 						value={premiumColumnOf(config.season)}
 					>
 						<option value="hidden">Hidden (Renown Plus not on sale)</option>
-						<option value="preview">Greyed, with a not on sale note</option>
 						{/* "on" is for the day Plus is sold; nothing grants it yet. */}
 						{premiumColumnOf(config.season) === "on" ? (
 							<option value="on">On</option>

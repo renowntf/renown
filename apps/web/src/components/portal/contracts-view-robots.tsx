@@ -3,11 +3,7 @@
 // The robots on a mission and the bounties that name them.
 
 import type { PortalSnapshot } from "@renown/game-data";
-import {
-	bountiesOfMission,
-	MVM_ROBOTS,
-	robotsOfMission,
-} from "@renown/game-data";
+import { bountiesOfMission, bountyCount, MVM_ROBOTS } from "@renown/game-data";
 import { useState } from "react";
 
 import { playerFacing } from "../playlist-data";
@@ -19,8 +15,10 @@ import {
 	RobotDossier,
 	type RobotFile,
 	robotIcon,
-	robotModel,
 } from "./robot-dossier";
+import { robotFileNumber } from "./robot-file-numbers";
+import { waveBar } from "./robot-sightings";
+import { robotStage } from "./robot-stage";
 import { formatNumber, Meter } from "./shared";
 
 /** The mission's robots as TF2's wave bar draws them, and the bounties that
@@ -36,17 +34,15 @@ export function MissionRobots({
 }) {
 	const [file, setFile] = useState<RobotFile | null>(null);
 	const log = useRobotLog(authenticated);
-	const robots = robotsOfMission(missionId);
+	const tiles = waveBar(missionId);
 	const bounties = bountiesOfMission(missionId);
-	if (robots.length === 0) {
+	if (tiles.length === 0) {
 		return null;
 	}
-	// A bounty's progress, once the API lists it among the contracts.
+	// A bounty's or bonus objective's count as the merc's game server last
+	// reported it (the API sends bounty counts beside the contract lists).
 	const progressOf = (contractId: string) =>
-		authenticated
-			? (snapshot.missionContracts.find((entry) => entry.id === contractId)
-					?.progress ?? 0)
-			: 0;
+		authenticated ? bountyCount(snapshot.bountyProgress, contractId) : 0;
 	const cleared = new Set(
 		snapshot.missionContracts
 			.filter(
@@ -58,9 +54,10 @@ export function MissionRobots({
 			.map((contract) => contract.mission)
 	);
 	const open = (robotId: string) => {
-		const index = MVM_ROBOTS.findIndex((entry) => entry.id === robotId);
-		const robot = MVM_ROBOTS[index];
-		if (!robot) {
+		const robot = MVM_ROBOTS.find((entry) => entry.id === robotId);
+		// The number the Book gives the same file.
+		const number = robotFileNumber(robotId);
+		if (!robot || number === null) {
 			return;
 		}
 		const seenIn = robot.missions.filter((m) =>
@@ -69,7 +66,7 @@ export function MissionRobots({
 		const line = log?.get(robot.id);
 		setFile({
 			log: line,
-			number: index + 1,
+			number,
 			robot,
 			seen: Boolean(line) || seenIn > 0,
 			seenIn,
@@ -78,24 +75,24 @@ export function MissionRobots({
 	return (
 		<div className="ct-robots">
 			<p className="ct-robots__label">
-				Robots on this mission <small>{robots.length}</small>
+				Robots on this mission <small>{tiles.length}</small>
 			</p>
 			<ul className="ct-wavebar">
-				{robots.map(({ robot, sighting }) => (
-					<li key={robot.id}>
+				{tiles.map((tile) => (
+					<li key={tile.robot.id}>
 						<button
-							aria-label={`${robot.name}, ${ROBOT_KIND_LABELS[robot.kind]}`}
+							aria-label={`${tile.robot.name}, ${ROBOT_KIND_LABELS[tile.kind]}`}
 							className="ct-wavebar__tile"
-							data-kind={robot.kind}
+							data-kind={tile.kind}
 							data-sound="expand"
-							onClick={() => open(robot.id)}
-							title={`${robot.name} · ${sighting.waves.length === 1 ? "wave" : "waves"} ${sighting.waves.join(", ")}`}
+							onClick={() => open(tile.robot.id)}
+							title={tile.title}
 							type="button"
 						>
 							{/* biome-ignore lint/performance/noImgElement: small local icon */}
-							<img alt="" height={44} src={robotIcon(robot)} width={44} />
-							<FestiveWeapon robotClass={robot.className} />
-							{sighting.count > 1 ? <i>{sighting.count}</i> : null}
+							<img alt="" height={44} src={robotIcon(tile)} width={44} />
+							<FestiveWeapon robotClass={tile.robot.className} />
+							{tile.count === null ? null : <i>{tile.count}</i>}
 						</button>
 					</li>
 				))}
@@ -107,6 +104,7 @@ export function MissionRobots({
 				}
 				const done = progressOf(entry.id);
 				const poster = entry.tier === "headliner";
+				const stage = robotStage(robot);
 				return (
 					<article
 						className={poster ? "ct-wanted" : "ct-bounty"}
@@ -120,7 +118,8 @@ export function MissionRobots({
 									className="rb-stage"
 									fallbackSrc={robotIcon(robot)}
 									label={robot.name}
-									modelUrl={robotModel(robot)}
+									modelUrl={stage.modelUrl}
+									robot={stage.preview}
 								/>
 								<span aria-hidden="true" className="ct-wanted__floor" />
 							</div>

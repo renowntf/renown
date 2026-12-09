@@ -3,8 +3,10 @@ import { describe, expect, test } from "bun:test";
 import {
 	MVM_MISSIONS,
 	MVM_ROBOT_BOUNTIES,
+	BOSS_HEALTH,
 	BOUNTY_POINTS,
 	bountyContractRows,
+	kindOn,
 	MVM_ROBOTS,
 	ROBOT_DESTROYED_EVENT,
 	robotGameId,
@@ -84,6 +86,54 @@ describe("robot bounties", () => {
 				)
 			).toBeTrue();
 		}
+	});
+
+	test("a bounty asks for the kills its CP goal takes, no more", () => {
+		const off = MVM_ROBOT_BOUNTIES.filter(
+			(entry) =>
+				entry.points * entry.kills < BOUNTY_POINTS ||
+				entry.points * (entry.kills - 1) >= BOUNTY_POINTS ||
+				!entry.title.includes(` ${entry.kills} `)
+		).map((entry) => `${entry.id}: ${entry.title}, ${entry.points} CP`);
+		expect(off).toEqual([]);
+	});
+
+	test("only a robot with a name of its own walks in alone", () => {
+		for (const entry of MVM_ROBOT_BOUNTIES) {
+			const alone = entry.title.endsWith(" times");
+			expect(entry.description.includes("It walks in")).toBe(alone);
+			expect(entry.description.includes("They walk in")).toBe(!alone);
+		}
+	});
+
+	test("a bounty takes down a boss only where the mission gives it a boss's health", () => {
+		for (const entry of MVM_ROBOT_BOUNTIES) {
+			const robot = MVM_ROBOTS.find((r) => r.id === entry.robotId);
+			const sighting = robot?.missions.find(
+				(m) => m.missionId === entry.mission
+			);
+			if (!(robot && sighting)) {
+				throw new Error(`${entry.id}: no robot or sighting`);
+			}
+			const boss = sighting.health >= BOSS_HEALTH && robot.kind === "boss";
+			expect(entry.title.startsWith("Take down")).toBe(boss);
+		}
+	});
+
+	test("a name is a boss where its usual spawn has a boss's health, a giant where not", () => {
+		const crits = MVM_ROBOTS.find((robot) => robot.id === "major-crits");
+		const sightingOn = (missionId: string) =>
+			crits?.missions.find((m) => m.missionId === missionId);
+		const giantOn = sightingOn("mvm_mannhattan_advanced1");
+		if (!(crits && giantOn)) {
+			throw new Error("no Major Crits on Empire Escalation");
+		}
+		// Two of its three spawns are 4,000 giants: its usual kind is giant.
+		expect(crits.kind).toBe("giant");
+		expect(giantOn.health).toBeLessThan(BOSS_HEALTH);
+		expect(kindOn(crits, giantOn)).toBe("giant");
+		const bossOn = crits.missions.find((m) => m.health >= BOSS_HEALTH);
+		expect(bossOn && kindOn(crits, bossOn)).toBe("boss");
 	});
 
 	test("wave lists read as words", () => {

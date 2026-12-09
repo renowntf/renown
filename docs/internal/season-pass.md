@@ -32,8 +32,9 @@ One switch decides: the season config's `premiumColumn` (`SeasonConfig.premiumCo
 | Value | The site shows |
 | --- | --- |
 | `hidden` (default, also when absent) | No premium column and no word of Plus |
-| `preview` | The column greyed, with "Comes with Renown Plus, not on sale yet" (the look before 8 Dec 2026) |
 | `on` | The live column; a merc with Plus claims it |
+
+There is no greyed or "not on sale" column: that note was a placeholder and went on 9 Dec 2026. A saved `preview` (the old greyed setting) reads as `hidden`.
 
 The same switch keeps Plus out of every answer: while it is `hidden`, the public snapshot's reward track (`seasonPassRewards`, `shownSeasonPassRewards` in game-data) carries no premium item, the Locker catalog (`GET /api/renown/cosmetics`, `shownCosmeticCatalog` in game-data) drops every item earned only from a premium column, and the store's Renown Pass offer does not list the premium track.
 

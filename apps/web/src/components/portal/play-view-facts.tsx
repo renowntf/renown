@@ -8,6 +8,7 @@ import type {
 	PlaylistState,
 	PortalSnapshot,
 } from "@renown/game-data";
+import { contractMetalScrap } from "@renown/game-data";
 import Image from "next/image";
 
 import { entryObjective, GAUNTLET_PAY_LINE } from "../objective-rules";
@@ -42,7 +43,7 @@ export function PlayEntryFacts({
 	const contract = entry ? findContract(snapshot, entry.contractId) : null;
 	const rule = entry ? routeRule(playlist.id, entry) : null;
 	// The first part is the prize itself; the rest comes with it.
-	const prize = contract ? rewardLine(contract.reward).split(" · ") : [];
+	const prize = contract ? rewardLine(contract).split(" · ") : [];
 	if (!(entry && rule)) {
 		return null;
 	}
@@ -83,7 +84,7 @@ export function PlayEntryFacts({
 								alt=""
 								className="pl-fact__prize"
 								height={160}
-								src={rewardArt(contract.reward)}
+								src={rewardArt(contract.reward, contractMetalScrap(contract))}
 								width={160}
 							/>
 							<div>

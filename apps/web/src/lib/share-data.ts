@@ -102,7 +102,7 @@ export function missionByTimerId(missionId: string): MissionFacts | null {
 	);
 	return route
 		? {
-				difficulty: "advanced",
+				difficulty: route.difficulty,
 				mapId: route.mapId,
 				name: route.label,
 				waves: route.waves,

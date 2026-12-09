@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	DEFAULT_COMMUNITY_GOALS,
 	robotById,
+	robotPreview,
 	SMISSMAS_ROBOT_HAT,
 } from "@renown/game-data";
 
@@ -12,6 +13,8 @@ import {
 	bossHat,
 	bossLore,
 	goalBossHat,
+	hatWorn,
+	previewWithHat,
 } from "./boss-hat";
 
 const HAT_WORD = /\bhats?\b/i;
@@ -71,5 +74,35 @@ describe("the season's hat on a boss", () => {
 				Boolean(hat)
 			);
 		}
+	});
+});
+
+describe("the boss's robot with the hat on", () => {
+	const robot = robotById("giant-deflector-heavy");
+	if (!robot?.loadout) {
+		throw new Error("the roster has no Giant Deflector Heavy");
+	}
+	const { loadout } = robot;
+	const preview = robotPreview(loadout);
+	const ownHat = loadout.items.find((item) => item.head)?.model;
+	const hat = bossHat(robot, true) as BossHat;
+
+	test("wears its template's loadout, the season's hat in place of its own", () => {
+		const worn = previewWithHat(preview, loadout, hat).wear.map(
+			(item) => item.model
+		);
+		expect(ownHat).toBeDefined();
+		expect(worn).not.toContain(ownHat);
+		expect(worn).toContain("player/items/all_class/xms_santa_hat_heavy");
+		expect(worn[0]).toBe(preview.wear[0]?.model);
+	});
+
+	test("without the hat it is its template's loadout", () => {
+		expect(previewWithHat(preview, loadout, null)).toBe(preview);
+	});
+
+	test("the hat counts as worn only once every model of it went on", () => {
+		expect(hatWorn(hat, new Set(hat.models))).toBe(true);
+		expect(hatWorn(hat, new Set())).toBe(false);
 	});
 });

@@ -1,5 +1,6 @@
 import {
 	type AdminContractDefinition,
+	contractWeekPeriod,
 	normalizeAdminContract,
 	parseMasteryContractId,
 	seasonContractPeriod,
@@ -18,9 +19,10 @@ import { Database } from "./services/database";
 //
 // `renown_contract_payouts` holds one document per merc, contract and period,
 // keyed steamId:contractId:period. The period is the season ("season-3")
-// for season contracts, the UTC day for daily ones and the week for weekly
-// ones, the same periods the plugin resets contracts on. `announcedAt` is set in the
-// same write that hands the payout to a game server, which then pays it.
+// for season contracts, the UTC day for daily ones and the week, from Tuesday
+// 00:00 UTC (contractWeekPeriod in game-data), for weekly ones: the same
+// periods the plugin resets contracts on. `announcedAt` is set in the same
+// write that hands the payout to a game server, which then pays it.
 //
 // Not paid here: bonus objectives (they pay CP into their contract, no reward
 // of their own), loop contracts (team objectives with their own reward), and
@@ -97,7 +99,7 @@ export function contractPeriod(
 		return `day-${Math.floor(seconds / 86_400)}`;
 	}
 	if (cadence === "weekly") {
-		return `week-${Math.floor(seconds / 604_800)}`;
+		return contractWeekPeriod(now.getTime());
 	}
 	return seasonContractPeriod(seasonNumber);
 }

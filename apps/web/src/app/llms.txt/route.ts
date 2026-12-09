@@ -47,7 +47,6 @@ function playlistLine(playlist: (typeof PLAYLISTS)[number]): string {
 }
 
 function body(): string {
-	const maps = MAPS.filter((map) => map.source !== "workshop");
 	return [
 		`# ${SITE_NAME}`,
 		"",
@@ -96,7 +95,7 @@ function body(): string {
 			"/records/map",
 			"Every Mann vs. Machine map on Renown, each with its own profile: its missions, its robots and its fastest clears."
 		),
-		...maps.map((map) =>
+		...MAPS.map((map) =>
 			link(
 				map.label,
 				`/records/map/${encodeURIComponent(map.id)}`,

@@ -1,11 +1,12 @@
 import {
 	type AdminContractDefinition,
 	CONTRACTS,
+	contractMetalScrap,
 	MASTERY_CONTRACTS,
 	METAL_EARNINGS,
 	METAL_WAVES_PER_RUN,
+	type MetalPayingContract,
 	normalizeAdminContract,
-	parseMasteryContractId,
 	SEASON_CONTRACTS,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -33,29 +34,15 @@ export function contractMetalRates(
 	configured: readonly AdminContractDefinition[]
 ): Map<string, ContractRate & { cadence: string }> {
 	const rates = new Map<string, ContractRate & { cadence: string }>();
-	const add = (entry: {
-		cadence: string;
-		id: string;
-		mission?: string;
-		parent?: string;
-		title: string;
-	}) => {
-		if (
-			entry.parent ||
-			entry.cadence === "loop" ||
-			parseMasteryContractId(entry.id)
-		) {
-			return;
+	const add = (entry: MetalPayingContract & { title: string }) => {
+		const scrap = contractMetalScrap(entry);
+		if (scrap > 0) {
+			rates.set(entry.id, {
+				cadence: entry.cadence,
+				scrap,
+				title: entry.title,
+			});
 		}
-		const scrap =
-			entry.cadence === "season"
-				? METAL_EARNINGS.seasonContract
-				: entry.cadence === "weekly"
-					? METAL_EARNINGS.weeklyContract
-					: entry.mission
-						? METAL_EARNINGS.missionContract
-						: METAL_EARNINGS.dailyContract;
-		rates.set(entry.id, { cadence: entry.cadence, scrap, title: entry.title });
 	};
 	for (const entry of [
 		...CONTRACTS,

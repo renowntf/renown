@@ -1,17 +1,25 @@
 // The loadout card's three.js scene: one model on a turntable, lit like TF2's
 // loadout (merc-stage-look), dressed and posed by titan.tf's stage when given
-// a loadout (lib/tf-stage-renown/merc), scanning when it is a robot
-// (merc-stage-scan), turned by drag and click (merc-stage-turn). It draws only
-// while it is on screen.
+// a loadout (lib/tf-stage-renown/merc) or a robot's popfile loadout
+// (lib/tf-stage-renown/robot), scanning when it is a robot (merc-stage-scan),
+// turned by drag and click (merc-stage-turn). It draws only while it is on
+// screen.
 
-import type { TfClassId, TfClassLoadout } from "@renown/game-data";
+import type {
+	MvmRobotPreview,
+	TfClassId,
+	TfClassLoadout,
+} from "@renown/game-data";
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { showWornBodygroups } from "@/lib/tf-stage/bodygroups";
 import { CLASS_YAW, STAGE_YAW } from "@/lib/tf-stage/classes";
 import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
+import { createTeamSkins } from "@/lib/tf-stage/team-skins";
+import { TF_ASSET_URL } from "@/lib/tf-stage-renown/catalog";
 import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
+import { buildRenownRobot } from "@/lib/tf-stage-renown/robot";
 
 import {
 	createMercRenderer,
@@ -22,7 +30,6 @@ import {
 import { lightStage, shadeModel } from "./merc-stage-look";
 import { createRobotScan, type RobotScan } from "./merc-stage-scan";
 import { createTurnControl } from "./merc-stage-turn";
-import { wearOnRobot } from "./robot-wear";
 
 export type Stage = {
 	dispose: () => void;
@@ -46,17 +53,15 @@ export interface StageOptions {
 	modelUrl: string;
 	onFail: () => void;
 	onReady: () => void;
-	/** Told once the model is in whether every item in `wear` went on, so a
-	 * page never says the model wears something it does not. */
-	onWear?: (worn: boolean) => void;
+	/** Told which item models went on, once the model is dressed. */
+	onWear?: (worn: ReadonlySet<string>) => void;
 	reducedMotion: boolean;
+	/** A robot's popfile loadout to build it in (robotPreview), on the robot
+	 * model of modelUrl. */
+	robot?: MvmRobotPreview;
 	/** The neutral studio light and plating shine of a robot. */
 	robotLight: boolean;
 	silhouette: boolean;
-	/** TF2 item models (such as the season's B.M.O.C.) for a model that
-	 * comes with no loadout, a robot: bone-merged onto its own skeleton the
-	 * way TF2 does, so they ride its idle (robot-wear.ts). */
-	wear?: readonly string[];
 }
 
 /** Bounds of the model's pose right now. Skinned meshes cache theirs, so
@@ -82,9 +87,9 @@ export async function createStage(
 		onReady,
 		onWear,
 		reducedMotion,
+		robot,
 		robotLight,
 		silhouette,
-		wear,
 	}: StageOptions
 ): Promise<Stage> {
 	const kit = await loadMercKit();
@@ -142,16 +147,32 @@ export async function createStage(
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
 
-	/** The merc dressed in the loadout by titan.tf's stage, on a holder of
-	 * its own; null for a model shown as it is (a robot, the Tank). */
-	async function dress(gltf: GLTF): Promise<Three.Object3D | null> {
+	/** The page's team skins, for a robot's BLU. */
+	const skins = createTeamSkins(kit, TF_ASSET_URL);
+
+	/** The model built by titan.tf's stage: a merc in his loadout, or a
+	 * robot in its popfile loadout. Null for a model shown as it is. */
+	async function build(gltf: GLTF): Promise<BuiltMerc | null> {
+		const load = (url: string) => loader.loadAsync(url);
+		if (robot) {
+			const made = await buildRenownRobot({
+				gltf,
+				kit,
+				load,
+				preview: robot,
+				reducedMotion,
+				skins,
+			});
+			onWear?.(made.worn);
+			return made.merc;
+		}
 		if (!dressing) {
 			return null;
 		}
-		const merc = await buildRenownMerc({
+		return buildRenownMerc({
 			gltf,
 			kit,
-			load: (url) => loader.loadAsync(url),
+			load,
 			reducedMotion,
 			spec: {
 				classId: dressing.classId,
@@ -160,11 +181,25 @@ export async function createStage(
 				paintless: silhouette,
 			},
 		});
+	}
+
+	/** The built model on a holder of its own; null for a model shown as it
+	 * is (the Tank). */
+	async function dress(gltf: GLTF): Promise<Three.Object3D | null> {
+		const merc = await build(gltf);
+		if (!merc) {
+			return null;
+		}
 		if (disposed) {
 			merc.release();
 			return null;
 		}
 		built = merc;
+		if (robot && robotLight) {
+			// A robot breathes in its stand pose; the stage adds its slow
+			// scan on top, as on its clip.
+			scan = createRobotScan(THREE, merc.root, scanPhase);
+		}
 		// The framing below moves the holder, never the stage's own placing
 		// of his feet.
 		return new THREE.Group().add(merc.root);
@@ -202,20 +237,6 @@ export async function createStage(
 		const model = dressed ?? gltf.scene;
 		if (!dressed) {
 			showWornBodygroups(model);
-			// Worn items go on before the idle starts and before shading, so
-			// they bind to the reference pose and are shaded as cloth.
-			if (wear?.length) {
-				const on = await wearOnRobot(
-					THREE,
-					(url) => loader.loadAsync(url),
-					model,
-					wear
-				);
-				if (disposed) {
-					return;
-				}
-				onWear?.(on === wear.length);
-			}
 		}
 		shadeModel(THREE, model, silhouette, robotLight);
 		turntable.add(model);
@@ -287,8 +308,8 @@ export async function createStage(
 		}
 		turntable.rotation.y = turn.step(delta);
 		built?.animate(delta, clock.elapsedTime);
-		if (mixer && !reducedMotion) {
-			mixer.update(delta);
+		if ((mixer || built) && !reducedMotion) {
+			mixer?.update(delta);
 			scan?.update(clock.elapsedTime);
 		} else if (idleModel && robotLight && !reducedMotion) {
 			// No clip (the Tank): its engine idles, a fast shudder on a slow
@@ -312,6 +333,7 @@ export async function createStage(
 			// What the merc wears is his own; the rest is the loaded model's.
 			built?.release();
 			built = null;
+			skins.dispose();
 			freeMeshes(THREE, scene);
 			scene.environment?.dispose();
 			renderer.dispose();

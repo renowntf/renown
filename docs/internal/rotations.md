@@ -8,7 +8,7 @@ The portal always answers one practical question first: where are we going today
 
 ## Rotation cadence
 
-Original table and paragraphs (the public page now follows the playlist schedule in `playlists.ts` and the admin config defaults: `dailyExpeditionCount` 2, `weeklyMissionCount` 5, `weeklyResetDayUtc` 2, `rotationPool` `mixed`):
+Original table and paragraphs (the public page now follows the playlist schedule in `playlists.ts` and the admin config defaults: `dailyExpeditionCount` 2, `weeklyMissionCount` 5, `rotationPool` `mixed`; weeks start Tuesday 00:00 UTC, `packages/game-data/src/lib/rotation-calendar.ts`):
 
 | Cadence | What changes | Player-facing result |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Daily selection uses the UTC calendar, not the server's local clock. A reconnect
 
 The seeded finite routes use real MvM mission names rather than generated labels:
 the current stock examples include **Machine Massacre** on Mannworks and **Bone
-Shaker** on Bigrock. Normal-map AOT routes keep their breach objectives and
+Shaker** on BigRock. Normal-map AOT routes keep their breach objectives and
 names, but are offered by the same Missions and Expeditions pool as MvM routes.
 
 The mission catalog covers 29 stock `tf_mvm_popfile` routes. Each route carries
@@ -49,7 +49,7 @@ The API strikes the payout when a game server reports the won run (collection `r
 
 The Season 0 MvM rotation starts with stock TF2 content and supports Missions and Expeditions:
 
-- Workshop staging candidates: `mvm_steeltrap`, `mvm_goldshade`, `mvm_hideout`, and `mvm_doublecross`. They are catalogued but not in the initial stock-only weekly rotation.
+- Workshop maps: the Workshop catalog in `packages/game-data/src/workshop.ts` (written by `tools/workshop-import.ts`). Only a map there can be switched on.
 
 Workshop maps must be installed on the dedicated server, along with every asset they require. The [TF2 MvM Workshop](https://steamcommunity.com/workshop/browse/?appid=440&browsesort=toprated&section=readytouseitems&requiredtags%5B%5D=Mann+vs.+Machine) is a source of candidates, not a guarantee that a map is balanced or ready for a live rotation.
 

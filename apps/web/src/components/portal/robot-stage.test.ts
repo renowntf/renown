@@ -1,0 +1,246 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import {
+	MVM_ROBOTS,
+	type MvmRobotPreview,
+	robotById,
+	robotWearModels,
+} from "@renown/game-data";
+
+import { robotStage } from "./robot-stage";
+import { type RobotAssets, robotStageFaults } from "./robot-stage-check";
+
+const REPO = join(import.meta.dir, "..", "..", "..", "..", "..");
+const PUBLIC = join(REPO, "apps", "web", "public", "assets", "renown");
+/** The converter's lists: the catalog's models (tools/tf-items.ts) and the
+ * robots' (tools/robot-roster.ts). titan.tf's conversion of them is what
+ * /assets/renown/tf/models serves. */
+const LISTS = join(REPO, "tools", "tf-loadout", "out");
+/** The converted models on a machine that has them (titan.tf's folder). */
+const TF_ASSETS = process.env.TF_ASSETS ?? "E:\\party-tf\\assets";
+const LINE_BREAK = /\r?\n/;
+
+function lines(file: string): string[] {
+	return readFileSync(join(LISTS, file), "utf8")
+		.split(LINE_BREAK)
+		.filter(Boolean);
+}
+
+function stanceSlots(model: string): ReadonlySet<string> | undefined {
+	const path = join(PUBLIC, "stances", "robots", `${model}.json`);
+	return existsSync(path)
+		? new Set(Object.keys(JSON.parse(readFileSync(path, "utf8"))))
+		: undefined;
+}
+
+/** What titan.tf's box serves (hype's conversion). */
+const BOX_MODELS = new Set(lines("models-all.txt"));
+/** Robot models outside it, served once Infra uploads them to the box
+ * (tools/robot-roster.ts writes the list). */
+const UPLOAD = lines("models-robots-upload.txt");
+
+const ASSETS: RobotAssets = {
+	itemModels: new Set([...BOX_MODELS, ...UPLOAD]),
+	robotModels: new Set(
+		readdirSync(join(PUBLIC, "robots", "models"))
+			.filter((name) => name.endsWith(".glb"))
+			.map((name) => name.slice(0, -".glb".length))
+	),
+	stanceSlots,
+};
+
+describe("every robot's preview is its template", () => {
+	test("the stage is given each robot's template loadout, served, BLU, posed", () => {
+		const faults = MVM_ROBOTS.flatMap((robot) =>
+			robotStageFaults(robot.loadout, robotStage(robot), ASSETS).map(
+				(fault) => `${robot.name}: ${fault}`
+			)
+		);
+		expect(faults).toEqual([]);
+	});
+
+	test("every model of a loadout some missions give instead is served", () => {
+		const missing = MVM_ROBOTS.flatMap((robot) =>
+			(robot.loadoutVariants ?? []).flatMap((variant) =>
+				robotWearModels(variant.loadout)
+					.filter((model) => !ASSETS.itemModels.has(model))
+					.map((model) => `${robot.name}: ${model}`)
+			)
+		);
+		expect(missing).toEqual([]);
+	});
+
+	test(`served after Infra's upload: ${UPLOAD.join(", ")}`, () => {
+		const worn = new Set(
+			MVM_ROBOTS.flatMap((robot) =>
+				[
+					robot.loadout,
+					...(robot.loadoutVariants ?? []).map((v) => v.loadout),
+				].flatMap((loadout) => (loadout ? robotWearModels(loadout) : []))
+			)
+		);
+		expect([...worn].filter((model) => !BOX_MODELS.has(model)).sort()).toEqual(
+			[...UPLOAD].sort()
+		);
+	});
+
+	test("a robot with weapons or cosmetics is never the bare class", () => {
+		const bare = MVM_ROBOTS.filter(
+			(robot) =>
+				robot.loadout?.items.some((item) => item.model) &&
+				!robotStage(robot).preview?.wear.length
+		).map((robot) => robot.name);
+		expect(bare).toEqual([]);
+	});
+
+	test("every BLU texture the skin index names is served", () => {
+		const index = JSON.parse(
+			readFileSync(join(PUBLIC, "tf", "skins", "blu.json"), "utf8")
+		) as { materials: Record<string, { map?: string }> };
+		const missing = Object.values(index.materials)
+			.flatMap((look) => (look.map ? [look.map] : []))
+			.filter((map) => !existsSync(join(PUBLIC, "tf", "skins", `${map}.webp`)));
+		expect(missing).toEqual([]);
+	});
+
+	test.skipIf(!existsSync(join(TF_ASSETS, "models")))(
+		"every model a robot wears is converted (where the converted models are)",
+		() => {
+			const missing = MVM_ROBOTS.flatMap((robot) =>
+				[
+					robot.loadout,
+					...(robot.loadoutVariants ?? []).map((v) => v.loadout),
+				].flatMap((loadout) => (loadout ? robotWearModels(loadout) : []))
+			).filter(
+				(model) => !existsSync(join(TF_ASSETS, "models", `${model}.glb`))
+			);
+			expect([...new Set(missing)]).toEqual([]);
+		}
+	);
+});
+
+describe("the check catches each kind of fault", () => {
+	const knight = robotById("giant-demoknight");
+	if (!knight?.loadout) {
+		throw new Error("the roster has no Giant Demoknight");
+	}
+	const { loadout } = knight;
+	const good = robotStage(knight);
+	const preview = good.preview as MvmRobotPreview;
+	const withPreview = (change: Partial<MvmRobotPreview>) => ({
+		...good,
+		preview: { ...preview, ...change },
+	});
+	const faultsOf = (stage = good, assets = ASSETS) =>
+		robotStageFaults(loadout, stage, assets).join("\n");
+	const launcher = "weapons/c_models/c_grenadelauncher/c_grenadelauncher";
+	const claymore = "weapons/c_models/c_claymore/c_claymore";
+
+	test("the Giant Demoknight's own preview passes, its sword in its hands", () => {
+		expect(faultsOf()).toBe("");
+		expect(preview.wear[0]).toEqual({ held: true, model: claymore });
+	});
+
+	test("the bare class", () => {
+		expect(faultsOf({ ...good, preview: null })).toContain(
+			"drawn as the bare class"
+		);
+		expect(faultsOf(withPreview({ wear: [] }))).toContain(
+			"drawn as the bare class"
+		);
+	});
+
+	test("another weapon in its hands", () => {
+		const faults = faultsOf(
+			withPreview({
+				wear: [{ held: true, model: launcher }, ...preview.wear.slice(1)],
+			})
+		);
+		expect(faults).toContain(`holds ${launcher}, its weapon is ${claymore}`);
+		expect(faults).toContain("not in its template");
+	});
+
+	test("its weapon drawn but not in its hands", () => {
+		expect(
+			faultsOf(
+				withPreview({
+					wear: preview.wear.map((worn) => ({ model: worn.model })),
+				})
+			)
+		).toContain(`holds nothing, its weapon is ${claymore}`);
+	});
+
+	test("an item of its template left off", () => {
+		expect(
+			faultsOf(
+				withPreview({
+					wear: preview.wear.filter((worn) => !worn.model.includes("crown")),
+				})
+			)
+		).toContain("does not wear player/items/demo/crown");
+	});
+
+	test("a paint its template does not give", () => {
+		expect(
+			faultsOf(
+				withPreview({
+					wear: preview.wear.map((worn) => ({ ...worn, paint: 0xff_00_00 })),
+				})
+			)
+		).toContain("painted 16711680, not null");
+	});
+
+	test("the RED look", () => {
+		expect(
+			faultsOf(withPreview({ skin: "red" as MvmRobotPreview["skin"] }))
+		).toContain("skin red");
+	});
+
+	test("another stand pose, or none", () => {
+		expect(faultsOf(withPreview({ pose: "primary" }))).toContain(
+			"pose primary, its weapon's is item1"
+		);
+		expect(faultsOf(withPreview({ pose: null }))).toContain(
+			"pose file none is not its model's"
+		);
+	});
+
+	test("another robot model", () => {
+		expect(
+			faultsOf({ ...good, modelUrl: "/assets/renown/robots/models/demo.glb" })
+		).toContain("its template's is demo_boss");
+	});
+
+	test("a head scale its template does not set", () => {
+		expect(faultsOf(withPreview({ headScale: 2 }))).toContain(
+			"head scale 2, its template's is 1"
+		);
+	});
+
+	test("a model the site does not serve", () => {
+		const itemModels = new Set(ASSETS.itemModels);
+		itemModels.delete("player/items/demo/crown");
+		expect(faultsOf(good, { ...ASSETS, itemModels })).toContain(
+			"player/items/demo/crown is not served"
+		);
+	});
+
+	test("a pose the robot model's file lacks", () => {
+		expect(
+			faultsOf(good, { ...ASSETS, stanceSlots: () => new Set(["primary"]) })
+		).toContain("demo_boss has no item1 pose");
+	});
+
+	test("a robot drawn with another mission's loadout", () => {
+		const champ = robotById("heavyweight-champ");
+		const variant = champ?.loadoutVariants?.[0];
+		if (!(champ?.loadout && variant)) {
+			throw new Error("the Heavyweight Champ has no mission loadout");
+		}
+		expect(
+			robotStageFaults(variant.loadout, robotStage(champ), ASSETS).length
+		).toBeGreaterThan(0);
+	});
+});

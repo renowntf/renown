@@ -10,23 +10,25 @@ export const METAL_REFINED = 9;
  * event (see cosmetics-api.mdx), so a replayed sync never pays twice.
  */
 export const METAL_EARNINGS = {
-	/** Each cleared wave (at most METAL_WAVES_PER_RUN per run). */
-	wave: 1,
 	/** Each daily contract. */
 	dailyContract: 1,
-	/** Each weekly contract, and each contract tied to a mission. */
-	weeklyContract: METAL_RECLAIMED,
-	missionContract: METAL_RECLAIMED,
-	/** Each banked extraction haul (Expeditions). */
-	extraction: METAL_RECLAIMED,
-	/** Each season contract. */
-	seasonContract: METAL_REFINED,
-	/** Each mission cleared at 5 stars. */
-	fiveStarClear: METAL_REFINED,
-	/** Every 10 season levels. */
-	tenSeasonLevels: METAL_REFINED,
 	/** The daily duty punch (DUTY_PUNCH_SCRAP); its star days pay more. */
 	dailyDuty: 1,
+	/** Each banked extraction haul (Expeditions). */
+	extraction: METAL_RECLAIMED,
+	/** Each mission cleared at 5 stars. */
+	fiveStarClear: METAL_REFINED,
+	missionContract: METAL_RECLAIMED,
+	/** Each season contract: the mission and map contracts, the season board
+	 *  and weapon mastery. */
+	seasonContract: METAL_REFINED,
+	/** Every 10 season levels. */
+	tenSeasonLevels: METAL_REFINED,
+	/** Each cleared wave (at most METAL_WAVES_PER_RUN per run). */
+	wave: 1,
+	/** Each weekly contract, and each daily contract tied to one mission or
+	 *  AOT route (contract-metal.ts). */
+	weeklyContract: METAL_RECLAIMED,
 } as const;
 
 /** Waves one run pays metal for, so an endless run cannot farm it. */

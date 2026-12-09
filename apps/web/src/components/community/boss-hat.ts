@@ -7,6 +7,8 @@
 import type {
 	CommunityGoalDefinition,
 	MvmRobotDefinition,
+	MvmRobotLoadout,
+	MvmRobotPreview,
 } from "@renown/game-data";
 import { robotById, SMISSMAS_ROBOT_HAT } from "@renown/game-data";
 
@@ -77,4 +79,34 @@ export function bossLore(
 	return hat
 		? `${boss.flavour} ${boss.name} wears a ${SMISSMAS_ROBOT_HAT} for the occasion.`
 		: boss.flavour;
+}
+
+/** The boss's robot as the stage draws it with the hat on: its template's
+ * loadout, the hat in place of the hat its template gives it (TF2 lets one
+ * hat replace another in the head slot), bonemerged like the rest. */
+export function previewWithHat(
+	preview: MvmRobotPreview,
+	loadout: MvmRobotLoadout,
+	hat: BossHat | null
+): MvmRobotPreview {
+	if (!hat) {
+		return preview;
+	}
+	const ownHats = new Set(
+		loadout.items.flatMap((item) =>
+			item.head && item.model ? [item.model] : []
+		)
+	);
+	return {
+		...preview,
+		wear: [
+			...preview.wear.filter((worn) => !ownHats.has(worn.model)),
+			...hat.models.map((model) => ({ model })),
+		],
+	};
+}
+
+/** Whether every model of the hat went on. */
+export function hatWorn(hat: BossHat, worn: ReadonlySet<string>): boolean {
+	return hat.models.every((model) => worn.has(model));
 }

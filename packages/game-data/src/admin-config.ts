@@ -29,24 +29,25 @@ export interface OperationConfig {
 	minPlayers: number;
 	rotationPool: "aot" | "mixed" | "stock";
 	weeklyMissionCount: number;
-	weeklyResetDayUtc: number;
 }
 
 export interface RenownAdminConfig {
 	/** Birthdays (birthdays.ts); absent means on, TF2's party by the date. */
 	birthdays?: BirthdayConfig;
+	/** Admin's boss fights by boss id (tunables-bosses.ts). */
+	bossOverrides?: BossOverrides;
 	/** Community goals (community-goals.ts) in place of the defaults;
 	 * absent means DEFAULT_COMMUNITY_GOALS. The rotation fills any time
 	 * none of them covers. */
 	communityGoals?: readonly CommunityGoalDefinition[];
 	contracts: readonly AdminContractDefinition[];
-	duckPassRewards: readonly DuckPassReward[];
-	enabledAotRouteIds: readonly string[];
 	/** Season lineup maps (season-community-maps.ts) Admin switched off;
 	 * absent means none. */
 	disabledMapIds?: readonly string[];
 	/** Season lineup missions Admin switched off; absent means none. */
 	disabledMissionIds?: readonly string[];
+	duckPassRewards: readonly DuckPassReward[];
+	enabledAotRouteIds: readonly string[];
 	enabledMapIds: readonly string[];
 	enabledMissionIds: readonly string[];
 	/** Playlists shown and served; empty or absent means all of them. */
@@ -61,8 +62,6 @@ export interface RenownAdminConfig {
 	/** Admin's tunables by section and key (tunables.ts); absent means the
 	 * built-in values. */
 	tunables?: TunableOverrides;
-	/** Admin's boss fights by boss id (tunables-bosses.ts). */
-	bossOverrides?: BossOverrides;
 }
 
 export const DEFAULT_OPERATION_CONFIG: OperationConfig = {
@@ -72,7 +71,6 @@ export const DEFAULT_OPERATION_CONFIG: OperationConfig = {
 	minPlayers: 1,
 	rotationPool: "mixed",
 	weeklyMissionCount: 5,
-	weeklyResetDayUtc: 2,
 };
 
 export const DEFAULT_ADMIN_CONFIG: RenownAdminConfig = {

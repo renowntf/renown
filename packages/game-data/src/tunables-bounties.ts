@@ -1,16 +1,12 @@
 // Robot bounty rules with the admin tunables in force: the XP of each
 // bounty tier, and a game server's contract list with them.
 
-import { MVM_ROBOT_BOUNTIES, MVM_ROBOTS } from "./mvm-robots";
+import { MVM_ROBOT_BOUNTIES } from "./mvm-robots";
 import type { TunableValues } from "./tunables-fields";
 import { DEFAULT_TUNABLES } from "./tunables-sections";
 
 const BOUNTY_BY_ID = new Map(
 	MVM_ROBOT_BOUNTIES.map((bounty) => [bounty.id, bounty])
-);
-
-const BOSS_ROBOT_IDS = new Set(
-	MVM_ROBOTS.filter((robot) => robot.kind === "boss").map((robot) => robot.id)
 );
 
 /** A robot bounty's XP by its tier, or undefined for any other contract. */
@@ -26,9 +22,9 @@ export function bountyXpWith(
 	if (bounty.tier === "regular") {
 		return tuning.regularXp;
 	}
-	return BOSS_ROBOT_IDS.has(bounty.robotId)
-		? tuning.headlinerBossXp
-		: tuning.headlinerXp;
+	// A boss on this mission: a name that is a boss elsewhere can come here
+	// as a giant, and the other way round.
+	return bounty.boss ? tuning.headlinerBossXp : tuning.headlinerXp;
 }
 
 /** True for a robot bounty row or one of its bonus objectives. */

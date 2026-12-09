@@ -25,14 +25,6 @@ export interface ProfileMission {
 	waves: number;
 }
 
-/** An Attack on Teufort popfile names its difficulty: ctf_2fort_adv_overclock. */
-const AOT_DIFFICULTY: Readonly<Record<string, string>> = {
-	adv: "advanced",
-	exp: "expert",
-	int: "intermediate",
-	nor: "normal",
-};
-
 export function missionsOf(mapId: string): ProfileMission[] {
 	const missions: ProfileMission[] = [...MVM_MISSIONS, ...WORKSHOP_MISSIONS]
 		.filter((mission) => mission.mapId === mapId)
@@ -47,9 +39,8 @@ export function missionsOf(mapId: string): ProfileMission[] {
 	// missions.
 	for (const route of AOT_ROUTES) {
 		if (route.mapId === mapId) {
-			const tier = route.popfile.slice(mapId.length + 1).split("_")[0] ?? "";
 			missions.push({
-				difficulty: AOT_DIFFICULTY[tier] ?? "advanced",
+				difficulty: route.difficulty,
 				id: route.id,
 				name: route.label,
 				popfile: route.popfile,
@@ -167,17 +158,14 @@ function present(map: WallMap | null): map is WallMap {
 /** Every map with a mission, on three shelves: Valve's own Mann vs. Machine
  * maps, the Steam Workshop's, and the stock maps Attack on Teufort invades. */
 export function wallShelves(): WallShelf[] {
-	const own = (source: string) =>
+	const own = (source: (typeof MAPS)[number]["source"]) =>
 		MAPS.filter((map) => map.source === source)
 			.map((map) => wallMap(map.id, map.label))
 			.filter(present);
-	const listed = new Set<string>(MAPS.map((map) => map.id));
-	const community = [
-		...own("workshop"),
-		...WORKSHOP_MAPS.filter((map) => !listed.has(map.id))
-			.map((map) => wallMap(map.id, map.label))
-			.filter(present),
-	].sort((a, b) => a.label.localeCompare(b.label));
+	// MAPS holds Valve's maps and the AOT ones; the Workshop's are their own list.
+	const community = WORKSHOP_MAPS.map((map) => wallMap(map.id, map.label))
+		.filter(present)
+		.sort((a, b) => a.label.localeCompare(b.label));
 	const shelves: WallShelf[] = [
 		{
 			id: "official",

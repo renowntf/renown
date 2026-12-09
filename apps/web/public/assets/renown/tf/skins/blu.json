@@ -1,0 +1,94 @@
+{
+	"materials": {
+		"fob_illum": {
+			"tint": "#0077fe"
+		},
+		"models/player/items/all_class/all_reckoning_eagonn": {
+			"tint": "#736550"
+		},
+		"models/player/items/all_class/trn_wiz_hat_red": {
+			"map": "models/player/items/all_class/trn_wiz_hat_blue"
+		},
+		"models/player/items/demo/crown": {
+			"tint": "#3d517f"
+		},
+		"models/player/items/demo/demo_sultan_hat": {
+			"map": "models/player/items/demo/demo_sultan_hat_blue"
+		},
+		"models/player/items/medic/fwk_medic_stahlhelm": {
+			"tint": "#385d7d"
+		},
+		"models/player/items/scout/batter_helmet_red": {
+			"tint": "#33578e"
+		},
+		"models/player/items/scout/bonk_helmet": {
+			"map": "models/player/items/scout/bonk_helmet_blue",
+			"tint": "#3b64a3"
+		},
+		"models/player/items/sniper/larrikin_robin_red": {
+			"map": "models/player/items/sniper/larrikin_robin_blu"
+		},
+		"models/player/items/soldier/hwn_soldier_hat": {
+			"map": "models/player/items/soldier/hwn_soldier_hat_blue"
+		},
+		"models/player/items/soldier/hwn_soldier_misc2": {
+			"map": "models/player/items/soldier/hwn_soldier_misc2_blue"
+		},
+		"models/player/items/soldier/soldier_spartan": {
+			"map": "models/player/items/soldier/soldier_spartan_blue",
+			"tint": "#456286"
+		},
+		"models/player/items/soldier/soldier_viking": {
+			"map": "models/player/items/soldier/soldier_viking_blue",
+			"tint": "#2875ab"
+		},
+		"models/weapons/c_items/c_boxing_gloves": {
+			"map": "models/weapons/c_items/c_boxing_gloves_blue"
+		},
+		"models/weapons/c_items/c_energydrink": {
+			"map": "models/weapons/c_items/c_energydrink_blu"
+		},
+		"models/weapons/c_items/c_flaregun": {
+			"map": "models/weapons/c_items/c_flaregun_blue"
+		},
+		"models/weapons/c_items/c_proto_backpack_red": {
+			"map": "models/weapons/c_items/c_proto_backpack_blue"
+		},
+		"models/weapons/c_items/c_proto_medigun": {
+			"map": "models/weapons/c_items/c_proto_medigun_blue"
+		},
+		"models/weapons/c_items/c_syringegun": {
+			"map": "models/weapons/c_items/c_syringegun_blue"
+		},
+		"models/weapons/c_models/c_flamethrower/c_flamethrower": {
+			"map": "models/weapons/c_models/c_flamethrower/c_flamethrower_blue"
+		},
+		"models/workshop_partner/weapons/c_models/c_canton/c_canton": {
+			"map": "models/workshop_partner/weapons/c_models/c_canton/c_canton_blue"
+		},
+		"models/workshop/player/items/scout/bonk_mask/bonk_mask": {
+			"tint": "#5092b9"
+		},
+		"models/workshop/weapons/c_models/c_detonator/c_detonator": {
+			"map": "models/workshop/weapons/c_models/c_detonator/c_detonator_blue"
+		},
+		"models/workshop/weapons/c_models/c_scorch_shot/c_scorch_shot": {
+			"map": "models/workshop/weapons/c_models/c_scorch_shot/c_scorch_shot_blue"
+		},
+		"models/workshop/weapons/c_models/c_xms_gloves/c_xms_gloves": {
+			"map": "models/workshop/weapons/c_models/c_xms_gloves/c_xms_gloves_blue"
+		},
+		"robo_ushanka": {
+			"map": "models/player/items/mvm_loot/heavy/robo_ushanka_blue"
+		},
+		"sombrero_red": {
+			"map": "models/player/items/pyro/sombrero_blu",
+			"tint": "#213f5c"
+		},
+		"sparring": {
+			"map": "models/player/items/heavy/sparring_blue_dx8",
+			"tint": "#253d6f"
+		}
+	},
+	"version": 1
+}

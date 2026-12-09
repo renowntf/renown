@@ -311,7 +311,8 @@ describe("season battle pass content", () => {
 		// Renown Plus is not on sale, so a season that does not say hides it.
 		expect(DEFAULT_SEASON.premiumColumn).toBeUndefined();
 		expect(premiumColumnOf(DEFAULT_SEASON)).toBe("hidden");
-		expect(premiumColumnOf({ premiumColumn: "preview" })).toBe("preview");
+		// The old greyed "preview" was a placeholder: it reads as hidden.
+		expect(premiumColumnOf({ premiumColumn: "preview" })).toBe("hidden");
 		expect(premiumColumnOf({ premiumColumn: "on" })).toBe("on");
 		expect(premiumColumnOf({ premiumColumn: "sold" })).toBe("hidden");
 	});
@@ -322,7 +323,7 @@ describe("season battle pass content", () => {
 		expect(hidden.length).toBe(SEASON_PASS_REWARDS.length);
 		expect(hidden.some((reward) => "premium" in reward)).toBe(false);
 		const shown = getPortalSnapshot(day, {
-			season: { ...DEFAULT_SEASON, premiumColumn: "preview" },
+			season: { ...DEFAULT_SEASON, premiumColumn: "on" },
 		}).seasonPassRewards;
 		expect(shown).toEqual([...SEASON_PASS_REWARDS]);
 	});
@@ -340,7 +341,7 @@ describe("season battle pass content", () => {
 			COSMETIC_CATALOG.filter((item) => !premiumTrack(item)).length
 		);
 		const shown = shownCosmeticCatalog(COSMETIC_CATALOG, {
-			premiumColumn: "preview",
+			premiumColumn: "on",
 		});
 		expect(shown).toEqual(COSMETIC_CATALOG);
 	});
@@ -348,11 +349,11 @@ describe("season battle pass content", () => {
 	test("the switch carries over to the automated season in force", () => {
 		const saved = {
 			...DEFAULT_SEASON,
-			premiumColumn: "preview" as const,
+			premiumColumn: "on" as const,
 		};
 		const later = resolveSeason(saved, new Date("2027-03-10T12:00:00Z"));
 		expect(later.id).not.toBe(saved.id);
-		expect(premiumColumnOf(later)).toBe("preview");
+		expect(premiumColumnOf(later)).toBe("on");
 	});
 });
 

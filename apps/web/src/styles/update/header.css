@@ -62,22 +62,14 @@
 	text-transform: uppercase;
 }
 
+/* The update's name, "The Foundry": one line on a desktop, whole words on two lines on a phone. */
 .s0-hero h1 span {
-	font-size: clamp(64px, 11vw, 150px);
+	font-size: clamp(50px, 9vw, 128px);
 	color: var(--rn-cream);
 	-webkit-text-stroke: clamp(9px, 1.2vw, 16px) #26170e;
 	text-shadow:
 		0 6px 0 #26170e,
 		0 12px 0 rgba(12, 10, 9, 0.45);
-	paint-order: stroke fill;
-}
-
-.s0-hero h1 b {
-	font-size: clamp(34px, 5.4vw, 72px);
-	font-weight: 400;
-	color: var(--rn-orange);
-	-webkit-text-stroke: clamp(6px, 0.7vw, 10px) #26170e;
-	text-shadow: 0 5px 0 #26170e;
 	paint-order: stroke fill;
 }
 
