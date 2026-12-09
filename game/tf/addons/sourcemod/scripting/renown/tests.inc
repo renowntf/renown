@@ -255,6 +255,8 @@ void RunRenownTests()
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+    // Defined in invasion_puppet_tests.inc: the bomb carrier stays in first person.
+    RunRenownTestSuite("invasion stand-in view", RenownTest_InvasionPuppetView);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
     // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
@@ -344,5 +346,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/wave_pars_tests.inc"
 
 #include "renown/seat_hold_tests.inc"
+
+#include "renown/invasion_puppet_tests.inc"
 
 #include "renown/queue_ready_tests.inc"

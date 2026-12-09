@@ -8,7 +8,8 @@
 // plays the deploy sound and captures after tf_deploying_bomb_delay_time and
 // tf_deploying_bomb_time, as TF2's own CTFBotMvMDeployBomb). Renown adds:
 //
-//   the animation for everyone, the carrier too (invasion_puppet.inc)
+//   the animation for everyone else, while the carrier stays in first
+//     person (invasion_puppet.inc)
 //   Rapid Deploy: the capture after half the animation time, through the
 //     CCaptureZone::Capture call Be With Robots' gamedata already names
 //   "BOMB DEPLOYED" on screen for everyone
@@ -128,7 +129,7 @@ public Action Timer_RenownInvasionDeploy(Handle timer)
         if (!g_RenownDeployAnimating[client] && elapsed >= delay)
         {
             g_RenownDeployAnimating[client] = true;
-            ShowRenownInvasionPuppet(client, "primary_deploybomb");
+            ShowRenownInvasionPuppet(client, "primary_deploybomb", false);
         }
         if (g_RenownDeployAnimating[client] && HasRenownAugment(client, Augment_RapidDeploy) && elapsed >= delay + animation * 0.5)
         {

@@ -45,10 +45,11 @@ public Action Command_RenownTestInvasion(int args)
         char model[PLATFORM_MAX_PATH];
         GetRenownPlayerModel(client, model, sizeof(model));
         bool alive = IsPlayerAlive(client);
-        PrintToServer("[INVASION] client=%d name=%N team=%d class=%d alive=%d robotplayer=%d giant=%d model=%s currency=%d ledger=%d augments=%d ready=%d zone=%d deploying=%d puppet=%d carrier=%d flags=%d stats_bombs=%d stats_defenders=%d health=%d",
+        PrintToServer("[INVASION] client=%d name=%N team=%d class=%d alive=%d robotplayer=%d giant=%d model=%s currency=%d ledger=%d augments=%d ready=%d zone=%d deploying=%d puppet=%d puppet_seen_by_self=%d carrier=%d flags=%d stats_bombs=%d stats_defenders=%d health=%d",
             client, client, GetClientTeam(client), view_as<int>(TF2_GetPlayerClass(client)), alive, IsRenownInvasionRobotPlayer(client), IsRenownGiantRobot(client), model,
             GetEntProp(client, Prop_Send, "m_nCurrency"), g_RenownInvasionCredits[client], g_RenownAugmentBits[client], g_RenownInvasionReady[client],
-            IsRenownInUpgradeZone(client), IsRenownInvasionDeploying(client), HasRenownInvasionPuppet(client), alive && IsRenownInvasionBombCarrier(client),
+            IsRenownInUpgradeZone(client), IsRenownInvasionDeploying(client), HasRenownInvasionPuppet(client),
+            HasRenownInvasionPuppet(client) && IsRenownInvasionPuppetViewer(EntRefToEntIndex(g_RenownPuppet[client]), client), alive && IsRenownInvasionBombCarrier(client),
             GetEntityFlags(client), g_Stats[client][Stat_BombsDeployed], g_Stats[client][Stat_DefendersDestroyed], alive ? GetClientHealth(client) : 0);
     }
     return Plugin_Handled;
