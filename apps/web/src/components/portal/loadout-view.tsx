@@ -149,6 +149,12 @@ export function LoadoutView({
 						className="ld-shelf"
 						role="tabpanel"
 					>
+						{page === "lobby" ? (
+							<LobbyLooks
+								authenticated={authenticated}
+								missionPhoto={missionPhoto}
+							/>
+						) : null}
 						{page !== "lobby" && isKindShelf(page) ? (
 							<LockerView
 								authenticated={authenticated}
