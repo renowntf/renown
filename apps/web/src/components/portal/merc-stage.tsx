@@ -7,7 +7,8 @@
 // model and its popfile loadout, and is built the same way in BLU
 // (lib/tf-stage-renown/robot). Drag to turn it, click to spin it once.
 // three.js loads only here, after the card is on screen. Until the model is
-// ready, or when the device has no WebGL, the painted class art shows.
+// ready, or when the device has no WebGL, the painted class art shows; so it
+// does when the browser takes the WebGL context back (merc-stage-run.ts).
 // The scene itself is merc-stage-scene.ts.
 
 import type {
@@ -21,6 +22,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 import { hasWebGL, mercModelUrl } from "./merc-stage-kit";
+import {
+	releaseContext,
+	runMercStage,
+	STAGE_REBUILDS,
+	type StageState,
+} from "./merc-stage-run";
 import { createStage, type Stage } from "./merc-stage-scene";
 import { usePressWord } from "./use-press-word";
 
@@ -76,7 +83,7 @@ export function MercStage({
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<Stage | null>(null);
 	const press = usePressWord();
-	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+	const [state, setState] = useState<StageState>("loading");
 	// The stage restarts when what the merc wears changes, not on every new
 	// array with the same items in it.
 	const outfitKey = loadout && !modelUrl ? JSON.stringify(loadout) : "";
@@ -92,49 +99,40 @@ export function MercStage({
 		[classId, hold, outfitKey]
 	);
 
+	// A stage whose context the browser took back and gave again is built
+	// once more on a new canvas (merc-stage-run.ts): the count of those
+	// builds is in the canvas's key, and what is left of them goes to the run.
+	const [build, setBuild] = useState(0);
+
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) {
 			return;
 		}
-		// The painted art stands in: nothing went on.
-		const fail = () => {
-			setState("failed");
-			onWearRef.current?.(new Set());
-		};
-		if (!hasWebGL()) {
-			fail();
-			return;
-		}
-		setState("loading");
-		let cancelled = false;
-		createStage(canvas, {
-			dressing,
-			fitWidth: Boolean(modelUrl),
-			modelUrl: url,
-			onFail: () => !cancelled && fail(),
-			onReady: () => !cancelled && setState("ready"),
-			onWear: (worn) => !cancelled && onWearRef.current?.(worn),
-			reducedMotion: prefersReducedMotion(),
-			robot: robotLook,
-			// Only robots and the Tank come in with their own model.
-			robotLight: Boolean(modelUrl),
-			silhouette,
-		})
-			.then((stage) => {
-				if (cancelled) {
-					stage.dispose();
-				} else {
-					stageRef.current = stage;
-				}
-			})
-			.catch(() => !cancelled && fail());
-		return () => {
-			cancelled = true;
-			stageRef.current?.dispose();
-			stageRef.current = null;
-		};
-	}, [url, silhouette, dressing, robotLook]);
+		return runMercStage({
+			canvas,
+			create: createStage,
+			hasWebGL,
+			onRebuild: () => setBuild((count) => count + 1),
+			onStage: (stage) => {
+				stageRef.current = stage;
+			},
+			onState: setState,
+			onWear: (worn) => onWearRef.current?.(worn),
+			options: {
+				dressing,
+				fitWidth: Boolean(modelUrl),
+				modelUrl: url,
+				reducedMotion: prefersReducedMotion(),
+				robot: robotLook,
+				// Only robots and the Tank come in with their own model.
+				robotLight: Boolean(modelUrl),
+				silhouette,
+			},
+			rebuilds: { left: STAGE_REBUILDS - build },
+			release: releaseContext,
+		});
+	}, [url, silhouette, dressing, robotLook, build]);
 
 	return (
 		<span className={`${className} is-${state}`}>
@@ -151,7 +149,7 @@ export function MercStage({
 				aria-label={`${label} model. Drag to turn, ${press} to spin.`}
 				className={`${className}__canvas`}
 				data-sound="none"
-				key={`canvas-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${robotKey}`}
+				key={`canvas-${classId}-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${robotKey}-${build}`}
 				onClick={() => stageRef.current?.spin()}
 				ref={canvasRef}
 				role="img"
