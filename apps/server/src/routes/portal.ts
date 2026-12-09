@@ -16,6 +16,7 @@ import {
 } from "../domain";
 import { type AppEnv, requireSession, route } from "../http";
 import { readClassMastery } from "../mastery-store";
+import { readPendingXp } from "../pending-xp";
 import { mayPlay, playIsOpen, withoutConnectAddress } from "../play-gate";
 import { Auth } from "../services/auth";
 import { BootstrapCache } from "../services/bootstrap-cache";
@@ -93,9 +94,15 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 				const session = yield* auth.session(c.req.raw.headers);
 				if (session) {
 					const steamId = yield* findSteamIdForUser(session.user.id);
-					const latest = steamId
-						? yield* findLatestServerProgress(steamId)
-						: undefined;
+					const [latest, pendingXp] = yield* Effect.all(
+						[
+							steamId
+								? findLatestServerProgress(steamId)
+								: Effect.succeed(undefined),
+							readPendingXp(steamId),
+						],
+						{ concurrency: "unbounded" }
+					);
 					contractProgress = contractProgressFromReport(latest?.contracts);
 					snapshot = {
 						...baseSnapshot,
@@ -108,13 +115,17 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 							baseSnapshot.profile,
 							now
 						),
-						progression: latest
-							? playerProgressionFromProgress(
-									latest,
-									baseSnapshot.season.passLevels,
-									baseSnapshot.season.number
-								)
-							: baseSnapshot.progression,
+						progression: {
+							...(latest
+								? playerProgressionFromProgress(
+										latest,
+										baseSnapshot.season.passLevels,
+										baseSnapshot.season.number
+									)
+								: baseSnapshot.progression),
+							// Website XP no game server has paid yet, shown apart.
+							pendingXp,
+						},
 					};
 					if (steamId) {
 						// Class mastery ranks. A failed read leaves them out, and the

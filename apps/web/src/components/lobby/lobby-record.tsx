@@ -5,9 +5,11 @@
 // level and prestige, stars this season, missions cleared and best wave,
 // with the way to Top Mercs. The same parts as the board's record
 // (portal/service-record.tsx), cut to the list's width (styles/
-// lobby-record.css). A guest sees the steps to start one, a merc with no
-// games the way to a first mission, and nothing shows numbers before the
-// record has loaded.
+// lobby-record.css). XP the website granted and no game server has paid
+// yet shows beside the XP bar as waiting. A guest sees the steps to start
+// one, a merc with no games the way to a first mission (with their season
+// level when XP waits for it), and nothing shows numbers before the record
+// has loaded.
 
 import type { LevelsAnswer, PortalSnapshot } from "@renown/game-data";
 import Link from "next/link";
@@ -103,6 +105,21 @@ export function LobbyRecordPanel({
 				{levels ? (
 					<PrestigeStrip answer={levels} running={snapshot.season} />
 				) : null}
+			</div>
+		);
+	} else if (progress.pendingXp > 0) {
+		// No game yet, but website XP waits for the first one: the level it
+		// goes into, and the way to that game.
+		body = (
+			<div className="lb-record__card">
+				<RecordRank progress={progress} />
+				<button
+					className="rn-btn rn-btn--gold rn-btn--sm lb-record__play"
+					onClick={onPlay}
+					type="button"
+				>
+					Pick a mission
+				</button>
 			</div>
 		);
 	} else {

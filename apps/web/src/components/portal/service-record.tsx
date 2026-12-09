@@ -56,7 +56,26 @@ export function RecordGuest({
 	);
 }
 
-/** The season level: its badge, rank name and the XP bar to the next. */
+/**
+ * XP the website granted that no game server has paid yet, beside the XP
+ * bar and never in it. Nothing shows while none is waiting.
+ */
+function RecordWaiting({ xp }: { xp: number }) {
+	if (!(xp > 0)) {
+		return null;
+	}
+	return (
+		<p className="pl-rank__waiting">
+			<b>{`+${formatNumber(xp)} XP waiting`}</b>
+			<span>Paid into your season level on your next Renown game</span>
+		</p>
+	);
+}
+
+/**
+ * The season level: its badge, rank name, the XP bar to the next and any
+ * XP waiting to be paid into it.
+ */
 export function RecordRank({ progress }: { progress: ProgressionSnapshot }) {
 	const badge = getSeasonLevelBadge(progress.seasonLevel);
 	const line = seasonXpLine(progress);
@@ -86,6 +105,7 @@ export function RecordRank({ progress }: { progress: ProgressionSnapshot }) {
 							: `${formatNumber(line.toNext)} XP to level ${line.nextLevel}`}
 					</span>
 				</p>
+				<RecordWaiting xp={progress.pendingXp} />
 			</div>
 		</div>
 	);

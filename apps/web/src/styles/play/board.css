@@ -63,6 +63,24 @@
 	text-transform: uppercase;
 }
 
+/* Website XP no game server has paid yet: beside the bar, never in it. */
+.pl-rank__waiting {
+	display: grid;
+	gap: 3px;
+	margin-top: 8px !important;
+	font-size: 13px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+}
+
+.pl-rank__waiting b {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
 .pl-tally {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));

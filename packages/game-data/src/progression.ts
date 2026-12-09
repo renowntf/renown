@@ -15,6 +15,12 @@ export interface ProgressionSnapshot {
 	duckPassMaxLevel: number;
 	ducks: number;
 	missionsCompleted: number;
+	/**
+	 * XP the website granted (daily duty, community goals, birthday cake)
+	 * that no game server has paid yet. It is not in the levels or XP above:
+	 * the merc's next game pays it into them.
+	 */
+	pendingXp: number;
 	seasonGrade: CasualGrade;
 	seasonLevel: number;
 	seasonPassLevel: number;
@@ -48,6 +54,7 @@ export const DEFAULT_PROGRESSION: ProgressionSnapshot = {
 	duckPassMaxLevel: 6,
 	ducks: 0,
 	missionsCompleted: 0,
+	pendingXp: 0,
 	seasonGrade: "Civilian",
 	seasonLevel: 1,
 	seasonPassLevel: 1,

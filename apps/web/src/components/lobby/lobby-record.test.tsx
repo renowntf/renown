@@ -15,6 +15,8 @@ import type { LobbyRecordPanel as LobbyRecordPanelType } from "./lobby-record";
 // be able to see my season level and all those xp etc"). A merc with games
 // sees each number, a new account the way to a first mission and no grid of
 // zeros, a guest the sign-in steps, and nothing shows before it has loaded.
+// XP the website granted that no game server has paid yet shows as waiting,
+// outside the level and the bar.
 
 let LobbyRecordPanel: typeof LobbyRecordPanelType;
 
@@ -87,6 +89,13 @@ function tally(html: string, label: string): string | undefined {
 	return html.match(new RegExp(`<dt>${label}</dt><dd>([^<]*)</dd>`))?.[1];
 }
 
+const PAID_LINE = "Paid into your season level on your next Renown game";
+
+/** The words the season XP bar reads out: what it counts. */
+function meterText(html: string): string | undefined {
+	return html.match(/aria-valuetext="([^"]*)"/)?.[1];
+}
+
 describe("the lobby's service record", () => {
 	test("a merc with games sees each number of their record", () => {
 		const html = render({ authenticated: true, levels: LEVELS });
@@ -139,6 +148,58 @@ describe("the lobby's service record", () => {
 		const html = render({ authenticated: false, closed: true });
 		expect(html).toContain("ENLIST WITH STEAM");
 		expect(html).toContain(SERVERS_CLOSED);
+	});
+
+	test("XP the website granted and no game paid yet waits beside the bar, not in it", () => {
+		const waiting = render({
+			authenticated: true,
+			levels: LEVELS,
+			snapshot: {
+				...PLAYED,
+				progression: { ...PLAYED.progression, pendingXp: 700 },
+			},
+		});
+		expect(waiting).toContain("+700 XP waiting");
+		expect(waiting).toContain(PAID_LINE);
+		// The level and the bar are what the game server paid, as before.
+		const paid = render({ authenticated: true, levels: LEVELS });
+		expect(waiting).toContain(`Season level ${SEASON.level}`);
+		expect(meterText(waiting)).toBe(meterText(paid));
+		expect(meterText(waiting)).toContain("340 of ");
+		expect(waiting).toContain(
+			`<span>${SEASON_XP.toLocaleString("en-US")} XP</span>`
+		);
+	});
+
+	test("no waiting line while no XP waits", () => {
+		const html = render({ authenticated: true, levels: LEVELS });
+		expect(PLAYED.progression.pendingXp).toBe(0);
+		expect(html).not.toContain("XP waiting");
+		expect(html).not.toContain(PAID_LINE);
+	});
+
+	test("a merc with no games but XP waiting sees level 1 and the XP it waits for", () => {
+		const html = render({
+			authenticated: true,
+			levels: LEVELS,
+			snapshot: snapshotWith({ pendingXp: 700 }),
+		});
+		expect(html).toContain("Season level 1");
+		expect(html).toContain("<span>0 XP</span>");
+		expect(html).toContain("+700 XP waiting");
+		expect(html).toContain(PAID_LINE);
+		expect(html).toContain("Pick a mission");
+		expect(html).not.toContain("No missions yet");
+		expect(html).not.toContain("pl-tally");
+	});
+
+	test("a guest sees no waiting XP", () => {
+		const html = render({
+			authenticated: false,
+			snapshot: snapshotWith({ pendingXp: 700 }),
+		});
+		expect(html).toContain("SIGN IN WITH STEAM");
+		expect(html).not.toContain("XP waiting");
 	});
 
 	test("before the record loads it shows its shape and no numbers", () => {
