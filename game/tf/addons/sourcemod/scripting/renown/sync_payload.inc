@@ -84,6 +84,11 @@ void AddRenownContractsSync(int client, JSONObject payload)
         item.SetString("id", g_ContractIds[contract]);
         item.SetInt("progress", g_ContractProgress[client][contract]);
         item.SetBool("completed", g_ContractCompleted[client][contract]);
+        // The period this progress belongs to. The API pays a completion by
+        // it (reportedContractPeriod in contract-payout-period.ts), so a
+        // server and an API that turn a day or week at different moments
+        // cannot pay one completion twice.
+        item.SetInt("period", g_ContractPeriod[client][contract]);
         contracts.Push(item);
         delete item;
     }

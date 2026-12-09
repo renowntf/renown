@@ -70,6 +70,17 @@ export const renownSyncPayloadSchema = z
 						completed: z.boolean(),
 						// Long enough for a robot bounty's bonus objective id.
 						id: z.string().regex(/^[a-z0-9_-]{1,96}$/),
+						// The plugin's own number of the period this progress
+						// belongs to (GetContractPeriod): the UTC day, the week
+						// or the season. The API pays by it
+						// (contract-payout-period.ts). Optional: an older plugin
+						// sends none.
+						period: z
+							.number()
+							.int()
+							.nonnegative()
+							.max(1_000_000_000)
+							.optional(),
 						progress: z.number().int().nonnegative().max(1_000_000_000),
 					})
 					.strict()
