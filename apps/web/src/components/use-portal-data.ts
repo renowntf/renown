@@ -53,6 +53,14 @@ export function usePortalData({
 	const fresh = useRef(false);
 	/** When the data on screen came from the API. */
 	const [dataAt, setDataAt] = useState<number | null>(null);
+	/**
+	 * Whose record the snapshot holds: the account the API answered for, or
+	 * the player saved on this device (null for a visitor). Undefined while
+	 * it holds no answer at all, only the built-in defaults.
+	 */
+	const [recordFor, setRecordFor] = useState<string | null | undefined>(
+		undefined
+	);
 	const [snapshot, setSnapshot] = useState<PortalSnapshot>(() =>
 		getPortalSnapshot(new Date())
 	);
@@ -87,6 +95,7 @@ export function usePortalData({
 			setSpellShards(found.snapshot.profile.spellShards);
 			setOwnedSpellItems(new Set(found.snapshot.profile.ownedSpellItems));
 			setDataAt(found.savedAt);
+			setRecordFor(found.player?.id ?? null);
 		}
 	}, [authPending, sessionUserId, online]);
 
@@ -151,6 +160,7 @@ export function usePortalData({
 					const next = withReportedProgress(answer);
 					fresh.current = true;
 					setDataAt(Date.now());
+					setRecordFor(sessionUserId);
 					// This answer carries no servers of its own, so it must not wipe
 					// the list the activity request has already brought.
 					setSnapshot((current) =>
@@ -215,6 +225,7 @@ export function usePortalData({
 		setSaved(null);
 		setSnapshot(getPortalSnapshot(new Date()));
 		setDataAt(null);
+		setRecordFor(undefined);
 	}
 
 	return {
@@ -223,6 +234,7 @@ export function usePortalData({
 		forgetOnDevice,
 		online,
 		ownedSpellItems,
+		recordFor,
 		saved,
 		setOwnedSpellItems,
 		setSnapshot,
