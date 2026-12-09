@@ -112,7 +112,11 @@ export function AotFinePrint() {
 			</h2>
 			<div className="aot-fine__list">
 				{FINE_PRINT.map((item, index) => (
-					<details className="aot-fine__item" key={item.q} open={index === 0}>
+					<details
+						className="aot-fine__item motion-details"
+						key={item.q}
+						open={index === 0}
+					>
 						<summary>{item.q}</summary>
 						<p>{item.a}</p>
 					</details>

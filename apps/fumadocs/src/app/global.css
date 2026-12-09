@@ -3,6 +3,8 @@
 @import "fumadocs-ui/css/preset.css";
 /* API reference pages (lib/openapi.ts). */
 @import "fumadocs-openapi/css/preset.css";
+/* Accordion springs, shared with renown.tf (packages/ui). */
+@import "../../../../packages/ui/src/styles/springs.css";
 
 /* ==========================================================================
  * The Renown field manual wears renown.tf (apps/web/src/index.css): the same

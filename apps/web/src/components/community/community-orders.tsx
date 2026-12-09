@@ -131,7 +131,7 @@ export function Orders({
 				<ul className="cg-orders__list">{thisWeek.map(card)}</ul>
 			)}
 			{earlier.length > 0 ? (
-				<details className="cg-earlier">
+				<details className="cg-earlier motion-details">
 					<summary>Earlier orders ({earlier.length})</summary>
 					<ul className="cg-orders__list">{earlier.map(card)}</ul>
 				</details>

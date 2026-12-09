@@ -12,7 +12,7 @@ const COMMUNITY_MAPS = communityMapsOfSeason();
 /** The patch notes, folded. */
 export function SeasonNotes() {
 	return (
-		<details className="s0-notes">
+		<details className="s0-notes motion-details">
 			<summary>The full list of changes</summary>
 			<div className="s0-notes__body">
 				<h3>Gameplay</h3>
