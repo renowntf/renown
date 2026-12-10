@@ -300,6 +300,8 @@ public void RenownTest_ChaosTraits()
     AssertTrue("blast: 150 at the centre", ChargeNear(GetRenownChaosBlastDamage(0.0), 150.0));
     AssertTrue("blast: 75 at the edge", ChargeNear(GetRenownChaosBlastDamage(RENOWN_CHAOS_VOLATILE_RADIUS), 75.0));
     AssertTrue("blast: nothing past the edge", ChargeNear(GetRenownChaosBlastDamage(RENOWN_CHAOS_VOLATILE_RADIUS + 1.0), 0.0));
+    AssertTrue("blast: the world covers a merc", RenownChaosBlastCover(0, MASK_SOLID_BRUSHONLY));
+    AssertFalse("blast: a player's body never covers", RenownChaosBlastCover(1, MASK_SOLID_BRUSHONLY));
 
     int bot = CreateRenownTestRobot("Renown Test Chaos Robot", false, 1.0);
     int merc = CreateRenownTestChargeMerc();
@@ -373,22 +375,14 @@ public void RenownTest_ChaosTraits()
         float origin[3];
         GetClientAbsOrigin(merc, origin);
         origin[2] += 40.0;
-        TR_TraceRay(origin, origin, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
-        int inside = TR_DidHit() ? TR_GetEntityIndex() : -1;
-        char insideClass[48];
-        if (inside > 0)
-        {
-            GetEntityClassname(inside, insideClass, sizeof(insideClass));
-        }
-        char reachCheck[96];
-        FormatEx(reachCheck, sizeof(reachCheck), "blast reach (alive %d team %d inside %d %s)", IsPlayerAlive(merc), GetClientTeam(merc), inside, insideClass);
         g_RenownChaosTestBlastDamage = 0.0;
         g_RenownChaosTestBlastType = 0;
         SDKHook(merc, SDKHook_OnTakeDamage, OnRenownChaosTestMercDamage);
         int hit = RenownChaosBlast(origin);
         SDKUnhook(merc, SDKHook_OnTakeDamage, OnRenownChaosTestMercDamage);
         int left = GetClientHealth(merc);
-        NoteChargeCheck(reachCheck, hit >= 1);
+        // The blast point is inside the merc's own body: a body never covers.
+        NoteChargeCheck("the blast reaches the merc at its centre", hit >= 1);
         NoteChargeCheck("the blast hands TF2 150 blast damage", ChargeNear(g_RenownChaosTestBlastDamage, RENOWN_CHAOS_VOLATILE_DAMAGE) && (g_RenownChaosTestBlastType & DMG_BLAST) != 0);
         char blastCheck[96];
         FormatEx(blastCheck, sizeof(blastCheck), "the merc loses about 150 health (left %d of 300, alive %d)", left, IsPlayerAlive(merc));

@@ -332,16 +332,10 @@ int RenownChaosBlast(const float origin[3])
     return hit;
 }
 
-// What covers a merc from the blast: the world and solid brushes, but not a
-// spawn door's team wall. It stops robots walking in, while shots and blasts
-// pass through it as TF2's own rockets do, and a merc may stand inside it.
+// What covers a merc from the blast: the world and solid brushes. Players do
+// not, as in TF2's own radius damage: the trace ends at the merc's centre,
+// inside its own body, which would otherwise cover it from every blast.
 public bool RenownChaosBlastCover(int entity, int contentsMask)
 {
-    if (entity <= 0)
-    {
-        return true;
-    }
-    char classname[64];
-    GetEntityClassname(entity, classname, sizeof(classname));
-    return !StrEqual(classname, "func_respawnroomvisualizer");
+    return entity < 1 || entity > MaxClients;
 }
