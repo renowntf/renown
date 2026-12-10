@@ -1,0 +1,514 @@
+/* ---------- The ConTracker desk (portal/contract-rotation-board.tsx) ----------
+ * Left, TF2's contracts drawer: cloth, two straps across the pinned cards,
+ * each card a contract sticky note coloured by its state. Right, the gold
+ * ConTracker PDA (contracker-pda.tsx) in the game's own frame. Art from TF2:
+ * public/assets/tf2/contracker/. */
+
+.ct-desk {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	gap: 22px;
+	align-items: start;
+}
+
+/* ---------- The drawer ---------- */
+
+.ct-drawer {
+	display: grid;
+	gap: 26px;
+	min-width: 0;
+	padding: 20px;
+	background:
+		repeating-linear-gradient(
+			45deg,
+			rgba(255, 255, 255, 0.025) 0 2px,
+			transparent 2px 5px
+		),
+		repeating-linear-gradient(
+			-45deg,
+			rgba(0, 0, 0, 0.06) 0 2px,
+			transparent 2px 5px
+		),
+		radial-gradient(
+			ellipse at 50% 30%,
+			#5a3f58,
+			#4c344a 55%,
+			#3a2738
+		);
+	border: 8px solid #2e2923;
+	border-radius: 6px;
+	box-shadow:
+		0 0 0 2px #534d4f,
+		inset 0 0 26px rgba(0, 0, 0, 0.55),
+		var(--rn-drop);
+}
+
+.ct-drawer .rot > .rn-rule {
+	color: var(--rn-cream);
+}
+
+.ct-drawer .rot-daily,
+.ct-drawer .rot-weekly {
+	position: relative;
+	gap: 14px;
+	padding: 0 4px;
+}
+
+.ct-drawer .rot-daily {
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.ct-drawer .rot-weekly {
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+/* The strap: a webbing band across the top of the cards, buckled in the
+ * middle. It runs over the notes' gummed strip, clear of their words. */
+.ct-drawer .rot-daily::before,
+.ct-drawer .rot-weekly::before {
+	position: absolute;
+	top: 12px;
+	right: -20px;
+	left: -20px;
+	z-index: 2;
+	height: 20px;
+	pointer-events: none;
+	content: "";
+	background:
+		repeating-linear-gradient(
+			90deg,
+			rgba(255, 255, 255, 0.05) 0 1px,
+			transparent 1px 4px
+		),
+		linear-gradient(#6b657b, #4f4a5e 55%, #393442);
+	box-shadow:
+		0 3px 5px rgba(0, 0, 0, 0.45),
+		inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.ct-drawer .rot-daily::after,
+.ct-drawer .rot-weekly::after {
+	position: absolute;
+	top: 7px;
+	left: calc(50% - 22px);
+	z-index: 3;
+	width: 44px;
+	height: 30px;
+	pointer-events: none;
+	content: "";
+	background: linear-gradient(#3a363d, #262329);
+	border: 3px solid #4a4550;
+	border-radius: 4px;
+	box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- The cards: contract sticky notes ---------- */
+
+.ct-drawer .rot-card {
+	padding-top: 30px;
+	background: url("/assets/tf2/contracker/sticky-active.png") center / 100%
+		100% no-repeat;
+	border-radius: 0;
+	box-shadow: none;
+	filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.4));
+}
+
+.ct-drawer .rot-card[data-note="idle"] {
+	background-image: url("/assets/tf2/contracker/sticky-inactive.png");
+}
+
+.ct-drawer .rot-card[data-note="done"] {
+	background-image: url("/assets/tf2/contracker/sticky-turn-in.png");
+}
+
+.ct-drawer .rot-card__head,
+.ct-drawer .rot-card.is-done .rot-card__head {
+	padding: 12px 16px 2px;
+	color: var(--rn-ink);
+	background: none;
+}
+
+.ct-drawer .rot-card__where,
+.ct-drawer .rot-card.is-done .rot-card__where {
+	color: var(--rn-ink-soft);
+}
+
+.ct-drawer .rot-card__body {
+	padding: 6px 16px 10px;
+}
+
+.ct-drawer .rot-card__foot {
+	padding: 10px 16px 22px;
+	border-top-color: rgba(42, 39, 37, 0.3);
+}
+
+.ct-drawer .rot-card__photo {
+	margin: 10px 12px 0;
+	border-radius: 2px;
+}
+
+.ct-drawer .rot-card--weekly .rot-card__photo {
+	height: 96px;
+}
+
+.ct-drawer .rot-stamp {
+	top: 64px;
+}
+
+.ct-drawer .rot-card--weekly .rot-stamp {
+	top: 128px;
+}
+
+/* Chosen on the ConTracker: lifted off the pile. */
+.ct-drawer .rot-card.is-picked {
+	z-index: 1;
+	filter: drop-shadow(0 0 0 #b59a31) drop-shadow(0 0 3px #b59a31)
+		drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5));
+	transform: translateY(-4px) rotate(-0.6deg);
+	transition: transform 160ms ease;
+}
+
+/* ---------- The drawer's footer ---------- */
+
+.ct-tally {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 22px;
+	align-items: center;
+	padding: 14px 20px;
+	margin: 0 -20px -20px;
+	color: var(--rn-cream);
+	background: #090705;
+	border-top: 2px solid #2e2923;
+}
+
+.ct-tally__stamp {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	color: #090705;
+	background: linear-gradient(#d9c36a, #b59a31 55%, #7d6a1f);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35);
+}
+
+.ct-tally__stamp svg {
+	width: 22px;
+	height: 22px;
+	fill: currentColor;
+}
+
+.ct-tally__row {
+	display: grid;
+	flex: 1 1 200px;
+	gap: 6px;
+	margin: 0;
+}
+
+.ct-tally__row small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+/* ---------- The points bar (PDA and footer) ---------- */
+
+.ct-points {
+	position: relative;
+	display: block;
+	height: 18px;
+	overflow: hidden;
+	background: #262423;
+	border: 1px solid #534d4f;
+}
+
+.ct-points i {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background: linear-gradient(#b0663a, #965124 60%, #7a411c);
+}
+
+.ct-points b {
+	position: relative;
+	display: block;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 18px;
+	color: var(--rn-cream);
+	text-align: center;
+	text-shadow: 0 1px 0 #000;
+}
+
+/* ---------- The ConTracker PDA ---------- */
+
+.ct-pda {
+	position: sticky;
+	top: 90px;
+	display: flex;
+	min-width: 0;
+	max-height: calc(100vh - 110px);
+	background: #262423;
+	background-clip: padding-box;
+	border-style: solid;
+	border-width: 17px 26px 58px 25px;
+	border-image: url("/assets/tf2/contracker/pda-gold.png") 34 52 115 51
+		stretch;
+	filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+}
+
+.ct-screen {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+	padding: 10px 12px 14px;
+	margin: 4px;
+	overflow-y: auto;
+	color: var(--rn-cream);
+	background: #090705;
+	box-shadow:
+		inset 0 0 0 1px #000,
+		inset 0 0 22px rgba(0, 0, 0, 0.9);
+	scrollbar-color: #534d4f #090705;
+}
+
+.ct-band {
+	padding: 5px 10px 3px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: #b59a31;
+	text-transform: uppercase;
+	background: #262423;
+	border-left: 3px solid #b59a31;
+}
+
+.ct-band--top {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	color: var(--rn-cream);
+	border-left-color: #965124;
+}
+
+.ct-list {
+	display: grid;
+	gap: 4px;
+}
+
+.ct-list ul {
+	display: grid;
+	gap: 2px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ct-group {
+	margin: 6px 0 2px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ct-row {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 8px;
+	align-items: center;
+	width: 100%;
+	padding: 6px 8px;
+	font: inherit;
+	color: var(--rn-cream);
+	text-align: left;
+	cursor: pointer;
+	background: transparent;
+	border: 1px solid transparent;
+}
+
+.ct-row:hover {
+	background: #262423;
+}
+
+.ct-row:focus-visible {
+	outline: 2px solid #b59a31;
+	outline-offset: -2px;
+}
+
+.ct-row.is-on {
+	color: #090705;
+	background: linear-gradient(#d9c36a, #b59a31);
+}
+
+.ct-row__name {
+	overflow: hidden;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.1;
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.ct-row.is-done:not(.is-on) .ct-row__name {
+	color: var(--rn-muted);
+}
+
+.ct-row__count {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	opacity: 0.85;
+}
+
+.ct-star {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	color: #534d4f;
+}
+
+.ct-star svg {
+	width: 16px;
+	height: 16px;
+	fill: currentColor;
+}
+
+.ct-star.is-on {
+	color: #e6c84a;
+}
+
+.ct-row.is-on .ct-star {
+	color: rgba(9, 7, 5, 0.45);
+}
+
+.ct-row.is-on .ct-star.is-on {
+	color: #090705;
+}
+
+/* ---------- The chosen contract's sheet ---------- */
+
+.ct-sheet {
+	display: grid;
+	gap: 8px;
+	padding-top: 10px;
+	border-top: 1px solid #262423;
+}
+
+.ct-sheet__name {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.ct-sheet__where {
+	margin: -2px 0 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ct-sheet__locked {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ct-obj {
+	display: grid;
+	grid-template-columns: auto auto minmax(0, 1fr);
+	gap: 8px;
+	align-items: start;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.ct-obj small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.3;
+	color: #b59a31;
+	text-transform: uppercase;
+}
+
+.ct-obj--bonus small {
+	color: var(--rn-orange);
+}
+
+.ct-sheet__pay .rot-pay__xp {
+	background: #262423;
+}
+
+.ct-sheet__pay .rot-metal__piece {
+	color: var(--rn-cream);
+}
+
+/* ---------- Phone: the PDA first, then the drawer ---------- */
+
+@media (max-width: 760px) {
+	.ct-desk {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+	}
+
+	.ct-pda {
+		position: static;
+		order: -1;
+		max-height: none;
+		border-width: 14px 21px 46px 20px;
+	}
+
+	.ct-screen {
+		max-height: 520px;
+	}
+
+	.ct-drawer {
+		padding: 14px 12px;
+		border-width: 6px;
+	}
+
+	.ct-drawer .rot-weekly::before,
+	.ct-drawer .rot-weekly::after {
+		display: none;
+	}
+
+	.ct-drawer .rot-card--weekly {
+		padding-top: 12px;
+	}
+
+	.ct-drawer .rot-card--weekly .rot-stamp {
+		top: 110px;
+	}
+
+	.ct-drawer .rot-card.is-picked {
+		transform: none;
+	}
+
+	.ct-tally {
+		margin: 0 -12px -14px;
+		padding: 12px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ct-drawer .rot-card.is-picked {
+		transition: none;
+	}
+}

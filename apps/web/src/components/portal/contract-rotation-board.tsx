@@ -5,7 +5,9 @@
 // 00:00 UTC, each with one free reroll a day; five to seven operations a
 // week, fresh on Tuesday 00:00 UTC, and a weekly star for finishing them all.
 // The API decides what is posted and what it pays (use-contract-rotation.ts);
-// this screen only shows it. The cards: contract-rotation-cards.tsx.
+// this screen only shows it. The cards: contract-rotation-cards.tsx, pinned
+// in a contracts drawer; beside it the ConTracker PDA (contracker-pda.tsx)
+// lists them all and shows the chosen one.
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,6 +18,7 @@ import { playSound } from "../sound";
 import { useContractRotation } from "../use-contract-rotation";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
 import { Countdown } from "./contract-rotation-parts";
+import { ConTrackerPda, ConTrackerTally } from "./contracker-pda";
 import {
 	REROLL_SOURCES,
 	rerollBlock,
@@ -86,6 +89,7 @@ export function ContractRotationBoard({
 	const [rerolled, setRerolled] = useState<ReadonlySet<string>>(
 		() => new Set()
 	);
+	const [pickedId, setPickedId] = useState<string | null>(null);
 	// A link to /contracts#daily-orders lands here once the orders are drawn.
 	const ready = status === "ready";
 	useEffect(() => {
@@ -127,92 +131,117 @@ export function ContractRotationBoard({
 	const weeklyDone = weekly.contracts.filter(
 		(contract) => contract.done
 	).length;
+	const all = [...daily.contracts, ...weekly.contracts];
+	// The ConTracker opens on the chosen contract, else the first one not done.
+	const shown =
+		all.find((contract) => contract.id === pickedId) ??
+		all.find((contract) => !contract.done) ??
+		all[0] ??
+		null;
+	const pick = (id: string) => {
+		setPickedId(id);
+		// Side by side, bring the card into view; on a phone the PDA shows it.
+		if (window.matchMedia("(min-width: 761px)").matches) {
+			document
+				.getElementById(`contract-${id}`)
+				?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		}
+	};
 
 	return (
-		<>
-			<section aria-label="Daily orders" className="rot" id="daily-orders">
-				<Rule note={`${daily.contracts.length} a day`}>Daily orders</Rule>
-				<div className="rot-bar">
-					<Countdown at={daily.resetsAt} lead="New orders in" now={now} />
-					{authenticated ? (
-						<>
-							<p
-								className={`rot-plate ${done === daily.contracts.length && done > 0 ? "is-done" : ""}`}
-							>
-								<small>Done today</small>
-								<b>
-									{done} of {daily.contracts.length}
-								</b>
-							</p>
+		<div className="ct-desk">
+			<div className="ct-drawer">
+				<section aria-label="Daily orders" className="rot" id="daily-orders">
+					<Rule note={`${daily.contracts.length} a day`}>Daily orders</Rule>
+					<div className="rot-bar">
+						<Countdown at={daily.resetsAt} lead="New orders in" now={now} />
+						{authenticated ? (
 							<p className="rot-plate" title={REROLL_SOURCES}>
 								<small>Rerolls</small>
 								<b>{rerollNote(daily)}</b>
 							</p>
-						</>
-					) : (
-						<p className="rot-plate rot-plate--note">
-							<b>Sign in to track progress and reroll</b>
-						</p>
-					)}
-				</div>
-				{daily.contracts.length === 0 ? (
-					<EmptyState title="No orders today" />
-				) : (
-					<ul className="rot-daily">
-						{daily.contracts.map((contract, index) => (
-							<DailyCard
-								authenticated={authenticated}
-								block={block}
-								busy={rerolling !== null}
-								contract={contract}
-								fresh={fresh.has(contract.id)}
-								index={index}
-								key={contract.id}
-								onReroll={swap}
-								rerolled={rerolled.has(contract.id)}
-							/>
-						))}
-					</ul>
-				)}
-			</section>
-
-			{weekly.contracts.length > 0 ? (
-				<section
-					aria-label="Weekly operations"
-					className="rot"
-					id="weekly-operations"
-				>
-					<Rule
-						note={
-							authenticated
-								? `${weeklyDone} of ${weekly.contracts.length} done`
-								: `${weekly.contracts.length} this week`
-						}
-					>
-						Weekly operations
-					</Rule>
-					<div className="rot-bar">
-						<Countdown
-							at={weekly.resetsAt}
-							lead="New operations in"
-							now={now}
-							weekly
-						/>
+						) : (
+							<p className="rot-plate rot-plate--note">
+								<b>Sign in to track progress and reroll</b>
+							</p>
+						)}
 					</div>
-					<ul className="rot-weekly">
-						{weekly.contracts.map((contract) => (
-							<WeeklyCard
-								authenticated={authenticated}
-								contract={contract}
-								fresh={fresh.has(contract.id)}
-								key={contract.id}
-							/>
-						))}
-					</ul>
-					<WeeklyStar authenticated={authenticated} rotation={rotation} />
+					{daily.contracts.length === 0 ? (
+						<EmptyState title="No orders today" />
+					) : (
+						<ul className="rot-daily">
+							{daily.contracts.map((contract, index) => (
+								<DailyCard
+									authenticated={authenticated}
+									block={block}
+									busy={rerolling !== null}
+									contract={contract}
+									fresh={fresh.has(contract.id)}
+									index={index}
+									key={contract.id}
+									onReroll={swap}
+									picked={contract.id === pickedId}
+									rerolled={rerolled.has(contract.id)}
+								/>
+							))}
+						</ul>
+					)}
 				</section>
-			) : null}
-		</>
+
+				{weekly.contracts.length > 0 ? (
+					<section
+						aria-label="Weekly operations"
+						className="rot"
+						id="weekly-operations"
+					>
+						<Rule
+							note={
+								authenticated
+									? `${weeklyDone} of ${weekly.contracts.length} done`
+									: `${weekly.contracts.length} this week`
+							}
+						>
+							Weekly operations
+						</Rule>
+						<div className="rot-bar">
+							<Countdown
+								at={weekly.resetsAt}
+								lead="New operations in"
+								now={now}
+								weekly
+							/>
+						</div>
+						<ul className="rot-weekly">
+							{weekly.contracts.map((contract) => (
+								<WeeklyCard
+									authenticated={authenticated}
+									contract={contract}
+									fresh={fresh.has(contract.id)}
+									key={contract.id}
+									picked={contract.id === pickedId}
+								/>
+							))}
+						</ul>
+						<WeeklyStar authenticated={authenticated} rotation={rotation} />
+					</section>
+				) : null}
+
+				{authenticated ? (
+					<ConTrackerTally
+						dailyDone={done}
+						dailyTotal={daily.contracts.length}
+						weeklyDone={weeklyDone}
+						weeklyTotal={weekly.contracts.length}
+					/>
+				) : null}
+			</div>
+			<ConTrackerPda
+				authenticated={authenticated}
+				onPick={pick}
+				picked={shown}
+				rotation={rotation}
+			/>
+		</div>
 	);
 }
 
