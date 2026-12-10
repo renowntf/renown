@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { renderToStaticMarkup } from "react-dom/server";
-
 import { EXPEDITION_AOT_MAPS } from "@renown/game-data";
+import { renderToStaticMarkup } from "react-dom/server";
 import { AotTickets } from "./aot-extras";
 import { FINE_PRINT, QUEUES } from "./aot-facts";
 import { expeditionLiveStops, expeditionRouteLine } from "./aot-facts-more";

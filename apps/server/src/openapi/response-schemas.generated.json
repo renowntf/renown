@@ -176,6 +176,10 @@
 	"MatchmakingSettings": {
 		"type": "object",
 		"properties": {
+			"autoQueue": {
+				"type": "boolean",
+				"description": "True queues the player again for the same playlist when a run ends, after a countdown they can cancel (post-match.ts). In a party only the leader's counts. Off by default."
+			},
 			"ignoreInvites": {
 				"type": "boolean",
 				"description": "True drops every party invite to this player without a word."
@@ -193,6 +197,7 @@
 			}
 		},
 		"required": [
+			"autoQueue",
 			"ignoreInvites",
 			"inviteMode",
 			"pingLimit"
@@ -641,6 +646,13 @@
 	"PartyMember": {
 		"type": "object",
 		"properties": {
+			"arrivedAt": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "When this member's game client joined the server the queue sent the party to (ISO 8601, UTC), for as long as that mission lasts. Null while they have not arrived, and again once the party leaves the queue or is matched again, the member leaves the party or the server, or the mission ends. Only members of the same party see it."
+			},
 			"away": {
 				"type": "boolean",
 				"description": "True when the member's browser has not asked for a while."
@@ -663,13 +675,6 @@
 			},
 			"leader": {
 				"type": "boolean"
-			},
-			"playerClass": {
-				"type": [
-					"string",
-					"null"
-				],
-				"description": "The TF2 class the merc will play (`scout` ... `spy`), for the squad lineup's model: the class they picked on the site or the one they played last on a Renown server, whichever is newer. Null when neither is known, and missing from an API older than the field."
 			},
 			"pingLimit": {
 				"type": [
@@ -695,6 +700,13 @@
 				],
 				"description": "The member's live ping per matchmaking region in ms (a ServerRegionId of regions.ts), as their browser measured it lately. Null for a region that did not answer. Shown to the party only; missing when unknown."
 			},
+			"playerClass": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "The TF2 class the merc will play (`scout` ... `spy`), for the squad lineup's model: the class they picked on the site or the one they played last on a Renown server, whichever is newer. Null when neither is known, and missing from an API older than the field."
+			},
 			"steamId": {
 				"type": "string"
 			},
@@ -710,6 +722,7 @@
 			}
 		},
 		"required": [
+			"arrivedAt",
 			"away",
 			"cleared",
 			"displayName",
@@ -951,6 +964,17 @@
 	"PartyStatus": {
 		"type": "object",
 		"properties": {
+			"conduct": {
+				"anyOf": [
+					{
+						"$ref": "#/components/schemas/QueueConduct"
+					},
+					{
+						"type": "null"
+					}
+				],
+				"description": "The player's standing with the queue (conduct.ts): a warning or a cooldown. Missing from an older API."
+			},
 			"generatedAt": {
 				"type": "string"
 			},
@@ -1108,6 +1132,41 @@
 			"gauntlet"
 		]
 	},
+	"QueueConduct": {
+		"type": "object",
+		"properties": {
+			"cooldownUntil": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "Until when the queue is closed to the merc, ISO time; null when open."
+			},
+			"line": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "What the merc is told: the cooldown, or the warning. Null when clean."
+			},
+			"nextCooldownMinutes": {
+				"type": "number",
+				"description": "Minutes the next offence would close the queue for."
+			},
+			"offences": {
+				"type": "number",
+				"description": "Offences of the last 24 hours."
+			}
+		},
+		"required": [
+			"cooldownUntil",
+			"line",
+			"nextCooldownMinutes",
+			"offences"
+		],
+		"additionalProperties": false,
+		"description": "A merc's standing with the queue, as the portal shows it."
+	},
 	"QueueMatch": {
 		"type": "object",
 		"properties": {
@@ -1178,6 +1237,17 @@
 	"QueueStatus": {
 		"type": "object",
 		"properties": {
+			"conduct": {
+				"anyOf": [
+					{
+						"$ref": "#/components/schemas/QueueConduct"
+					},
+					{
+						"type": "null"
+					}
+				],
+				"description": "The player's standing with the queue (conduct.ts): a warning or a cooldown. Null for a visitor; missing from an older API."
+			},
 			"lobby": {
 				"$ref": "#/components/schemas/LobbyState"
 			},
@@ -1345,6 +1415,20 @@
 				"type": "boolean",
 				"description": "True when the party already invited this friend."
 			},
+			"lastPlayedAt": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "When the latest run this friend played with the player was reported (ISO), null with none. Missing from an older API."
+			},
+			"level": {
+				"type": [
+					"number",
+					"null"
+				],
+				"description": "Career level from the friend's latest game server report, null when no game server has reported them. Missing from an older API."
+			},
 			"onRenown": {
 				"type": "boolean",
 				"description": "True when the friend has a Renown account and can be invited here."
@@ -1359,6 +1443,10 @@
 					}
 				],
 				"description": "The party the friend is in, if any: its size and how its leader lets friends in (POST /api/renown/party/join with `friend`). Missing from an older API."
+			},
+			"playedTogether": {
+				"type": "number",
+				"description": "Runs this friend played with the player, among the player's latest runs on Renown game servers. Missing from an older API."
 			},
 			"status": {
 				"$ref": "#/components/schemas/SteamFriendStatus"

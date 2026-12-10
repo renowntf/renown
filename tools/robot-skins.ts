@@ -150,8 +150,7 @@ function indexPaths(model: string, names: string[]): Map<string, string> {
 	for (const key of keys.filter((name) => !out.has(name))) {
 		const cut = own.find(
 			(path) =>
-				!taken.has(path) &&
-				under(key).some((begin) => path.startsWith(begin))
+				!taken.has(path) && under(key).some((begin) => path.startsWith(begin))
 		);
 		if (cut && index.materials[cut]) {
 			out.set(key, cut);

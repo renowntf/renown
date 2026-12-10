@@ -53,7 +53,9 @@ const SKIP: RegExp[] = [
 function git(args: string[]): Buffer {
 	const result = spawnSync("git", args, { maxBuffer: 1024 * 1024 * 512 });
 	if (result.status !== 0) {
-		throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);
+		throw new Error(
+			`git ${args.join(" ")} failed: ${result.stderr.toString()}`
+		);
 	}
 	return result.stdout;
 }
@@ -88,12 +90,16 @@ function countLines(content: Buffer): number | null {
 }
 
 function stagedFiles(): string[] {
-	return splitNul(git(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]));
+	return splitNul(
+		git(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"])
+	);
 }
 
 function allFiles(): string[] {
 	const tracked = splitNul(git(["ls-files", "-z"]));
-	const untracked = splitNul(git(["ls-files", "--others", "--exclude-standard", "-z"]));
+	const untracked = splitNul(
+		git(["ls-files", "--others", "--exclude-standard", "-z"])
+	);
 	return [...new Set([...tracked, ...untracked])];
 }
 
@@ -115,7 +121,9 @@ const all = process.argv.includes("--all");
 const pathsAt = process.argv.indexOf("--paths");
 const given = pathsAt === -1 ? null : process.argv.slice(pathsAt + 1);
 const working = all || given !== null;
-const files = (given ?? (all ? allFiles() : stagedFiles())).filter((path) => !isSkipped(path));
+const files = (given ?? (all ? allFiles() : stagedFiles())).filter(
+	(path) => !isSkipped(path)
+);
 const over: { path: string; lines: number }[] = [];
 for (const path of files) {
 	const content = working ? readWorking(path) : readStaged(path);
@@ -124,7 +132,7 @@ for (const path of files) {
 	}
 	const lines = countLines(content);
 	if (lines !== null && lines >= MAX_LINES) {
-		over.push({ path, lines });
+		over.push({ lines, path });
 	}
 }
 over.sort((a, b) => b.lines - a.lines);
