@@ -373,13 +373,16 @@ public void RenownTest_ChaosTraits()
         float origin[3];
         GetClientAbsOrigin(merc, origin);
         origin[2] += 40.0;
+        TR_TraceRay(origin, origin, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
+        char reachCheck[96];
+        FormatEx(reachCheck, sizeof(reachCheck), "blast reach (alive %d team %d at %.0f %.0f %.0f hit %d solid %d ent %d)", IsPlayerAlive(merc), GetClientTeam(merc), origin[0], origin[1], origin[2], TR_DidHit(), TR_StartSolid(), TR_GetEntityIndex());
         g_RenownChaosTestBlastDamage = 0.0;
         g_RenownChaosTestBlastType = 0;
         SDKHook(merc, SDKHook_OnTakeDamage, OnRenownChaosTestMercDamage);
         int hit = RenownChaosBlast(origin);
         SDKUnhook(merc, SDKHook_OnTakeDamage, OnRenownChaosTestMercDamage);
         int left = GetClientHealth(merc);
-        NoteChargeCheck("the blast reaches the merc at its centre", hit >= 1);
+        NoteChargeCheck(reachCheck, hit >= 1);
         NoteChargeCheck("the blast hands TF2 150 blast damage", ChargeNear(g_RenownChaosTestBlastDamage, RENOWN_CHAOS_VOLATILE_DAMAGE) && (g_RenownChaosTestBlastType & DMG_BLAST) != 0);
         char blastCheck[96];
         FormatEx(blastCheck, sizeof(blastCheck), "the merc loses about 150 health (left %d of 300, alive %d)", left, IsPlayerAlive(merc));
