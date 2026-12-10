@@ -8,11 +8,11 @@
 //
 // --suite unit runs Renown's unit tests (tools/plugin-test.ts), selftest the
 // AOT self-test (plugin-test.ts --selftest, every default entry or
-// --entries), all both. --server defaults to $RENOWN_CI_SERVER or
-// E:\tf2ds-ci: a TF2 server folder that belongs to CI alone, since the run
-// swaps its plugins. Steps:
+// --entries), all both. --server defaults to $RENOWN_CI_SERVER, set by the
+// CI runner on its Azure build VM: a TF2 server folder that belongs to CI
+// alone, since the run swaps its plugins. Steps:
 //   1. takes the server's lock (CI-LOCK.txt), waiting for another run;
-//   2. waits until the machine has --min-free-gb memory free (6);
+//   2. waits until the machine has --min-free-gb memory free (3);
 //   3. deletes the server's logs older than a week;
 //   4. runs each suite, printing its output and saving it with the server's
 //      console log in --report;
@@ -99,12 +99,11 @@ const OPTION_SETTERS: Record<
 function readArgs(argv: readonly string[]): Options {
 	const options: Options = {
 		entries: "",
-		// A 32-slot test server uses about 2 GB; the rest is headroom for the
-		// other work on the owner's machine.
-		minFreeGb: 6,
+		// A 32-slot test server uses about 2 GB, plus 1 GB of headroom.
+		minFreeGb: 3,
 		port: 27_290,
 		report: join(repoRoot, "tf2-report"),
-		server: process.env.RENOWN_CI_SERVER ?? "E:\\tf2ds-ci",
+		server: process.env.RENOWN_CI_SERVER ?? "",
 		suites: [...SUITES],
 		waitMinutes: 60,
 	};
@@ -119,6 +118,9 @@ function readArgs(argv: readonly string[]): Options {
 			throw new Error(`${name} needs a value`);
 		}
 		set(options, value);
+	}
+	if (!options.server) {
+		throw new Error("--server or RENOWN_CI_SERVER is required");
 	}
 	return { ...options, server: resolve(options.server) };
 }

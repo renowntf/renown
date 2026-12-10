@@ -5,11 +5,13 @@ name: TF2 server tests
 # steps live in tools/ci-tf2-tests.ts, so a red run repeats locally with
 # `bun tools/ci-tf2-tests.ts`.
 #
-# Runs on the self-hosted runner labelled aot-build (the owner's own machine),
-# against E:\tf2ds-ci, a TF2 server folder that belongs to CI alone:
-# GitHub-hosted minutes on a private repo are billed, and a TF2 server does
-# not fit on them anyway. The run waits until the machine has 6 GB memory
-# free and until no other run uses the server.
+# Runs on the self-hosted runner labelled aot-build and azure, on an Azure
+# build VM, never on the owner's PC: GitHub-hosted minutes on a private repo
+# are billed, and a TF2 server does not fit on them anyway. The runner sets
+# RENOWN_CI_SERVER to a TF2 server folder that belongs to CI alone (bots only,
+# sv_lan 1, bound to 127.0.0.1). The run waits until the VM has 3 GB memory
+# free and until no other run uses the server. WIP snapshot branches (wip/**)
+# do not run.
 #
 # - push and pull request: the unit tests (about 5 min);
 # - every night at 00:00 SGT and by hand: the unit tests and the self-test
@@ -17,7 +19,7 @@ name: TF2 server tests
 
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!wip/**"]
     paths: &tested
       - "game/tf/addons/sourcemod/scripting/**"
       - "game/tf/addons/sourcemod/configs/**"
@@ -57,9 +59,9 @@ concurrency:
 
 jobs:
   tests:
-    # A pull request from a fork would run its code on the owner's machine.
+    # A pull request from a fork would run its code on our build VM.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, aot-build]
+    runs-on: [self-hosted, aot-build, azure]
     timeout-minutes: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 90 || 240 }}
     steps:
       - uses: actions/checkout@v4
