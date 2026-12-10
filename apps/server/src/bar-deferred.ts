@@ -55,10 +55,7 @@ export async function readDeferredBarCredits(
 }
 
 /** Forgets one deferred credit once creditBars has counted its key. */
-export async function dropDeferredBarCredit(
-	db: Db,
-	id: string
-): Promise<void> {
+export async function dropDeferredBarCredit(db: Db, id: string): Promise<void> {
 	await db
 		.collection<StoredDeferredCredit>(BAR_DEFERRED)
 		.deleteOne({ _id: id });
