@@ -19,6 +19,8 @@ const SCREEN_WAIT = ["32%", "100%", "100%", "100%", "64%"] as const;
 interface PortalPageProps {
 	/** The screen itself, once the page is ready. */
 	children: ReactNode;
+	/** The page's own name for the h1, in place of the tab's. */
+	heading?: string;
 	hydrated: boolean;
 	/** True while the signed-in player is in a match. */
 	live: boolean;
@@ -35,6 +37,7 @@ interface PortalPageProps {
 
 export function PortalPage({
 	children,
+	heading,
 	hydrated,
 	live,
 	notices,
@@ -61,7 +64,7 @@ export function PortalPage({
 				{board && live ? <p>You are deployed</p> : null}
 				{status}
 				<h1 className="rn-scene__name">
-					{board ? "Missions" : SCENES[tab].title}
+					{heading ?? (board ? "Missions" : SCENES[tab].title)}
 				</h1>
 			</div>
 			<div className="rn-page__scroll" {...screenScrollProps}>

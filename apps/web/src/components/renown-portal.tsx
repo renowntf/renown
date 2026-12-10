@@ -67,6 +67,10 @@ import { useQueue } from "./use-queue";
 import { useTradeBoard } from "./use-trades";
 
 type RenownPortalProps = {
+	/** The page's own name for its h1 (its title), while the screen it
+	 * opened on is shown. Without one the lobby is "Renown lobby" and a
+	 * screen takes its tab's name. */
+	heading?: string;
 	initialMode?: GameModeId;
 	/** A pass sheet open on arrival (the /pass page). */
 	initialPass?: PassDialogKind;
@@ -75,14 +79,20 @@ type RenownPortalProps = {
 	/** The playlist a Play address chooses in the lobby. */
 	initialPlaylist?: PlaylistId;
 	initialTab?: PortalTab;
+	/** The lobby's photograph worked out on the server (map-photos.ts
+	 * lobbyPhoto), so the page's first paint already shows the picture the
+	 * lobby keeps once it loads. */
+	lobbyPhoto?: string;
 };
 
 export default function RenownPortal({
+	heading,
 	initialMode = "rift",
 	initialPass,
 	initialPicker = false,
 	initialPlaylist,
 	initialTab = "portal",
+	lobbyPhoto,
 }: RenownPortalProps = {}) {
 	const router = useRouter();
 	const {
@@ -319,6 +329,8 @@ export default function RenownPortal({
 			}
 		: null;
 	const ready = hydrated && now !== null;
+	// The page's own heading holds while the screen it opened on is shown.
+	const pageHeading = tab === initialTab ? heading : undefined;
 	const signedInOnline = hydrated && online && sessionUserId !== null;
 	const notices = (
 		<>
@@ -368,7 +380,7 @@ export default function RenownPortal({
 
 			{lobby ? (
 				<div className="rn-stage" data-turn={turn}>
-					<h1 className="sr-only">Renown lobby</h1>
+					<h1 className="sr-only">{pageHeading ?? "Renown lobby"}</h1>
 					<div className="rn-stage__notices">{notices}</div>
 					{ready ? (
 						<LobbyView
@@ -395,13 +407,14 @@ export default function RenownPortal({
 					) : (
 						<LoadingScreen
 							card={{ kicker: "Renown", title: "Reporting for duty" }}
-							missionPhoto={mapHeroImage(undefined)}
+							missionPhoto={lobbyPhoto ?? mapHeroImage(undefined)}
 							status="Loading the lobby"
 						/>
 					)}
 				</div>
 			) : (
 				<PortalPage
+					heading={pageHeading}
 					hydrated={hydrated}
 					key={tab}
 					live={live !== null}

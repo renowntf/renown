@@ -189,6 +189,7 @@ export function LobbyView({
 			>
 				<Image
 					alt=""
+					fetchPriority="high"
 					fill
 					priority
 					sizes={COVER_PHOTO_SIZES}

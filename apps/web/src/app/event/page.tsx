@@ -4,12 +4,14 @@ import { BreadcrumbJsonLd } from "@/components/json-ld";
 import RenownPortal from "@/components/renown-portal";
 import { pageMeta } from "@/lib/site";
 
+const TITLE = "Smissmas event";
+
 export const metadata: Metadata = pageMeta({
 	description:
-		"Renown's holiday event for Team Fortress 2's Mann vs. Machine: Smissmas contracts, the Santa hat and every reward the event pays. Earned in play, never sold.",
+		"Renown's holiday event for TF2's Mann vs. Machine: Smissmas contracts, the Santa hat and every reward the event pays. Earned in play, never sold.",
 	path: "/event",
 	siteCard: false,
-	title: "Smissmas event",
+	title: TITLE,
 });
 
 export default function EventPage() {
@@ -21,7 +23,7 @@ export default function EventPage() {
 					{ name: "Smissmas", path: "/event" },
 				]}
 			/>
-			<RenownPortal initialTab="season" />
+			<RenownPortal heading={TITLE} initialTab="season" />
 		</>
 	);
 }

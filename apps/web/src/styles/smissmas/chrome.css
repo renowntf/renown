@@ -48,7 +48,7 @@ html[data-season="winter"] .rn-logo__kicker {
 }
 
 html[data-season="winter"] .rn-logo__kicker::before,
-html[data-season="winter"] .rn-tabs button::before {
+html[data-season="winter"] .rn-tabs a::before {
 	position: absolute;
 	top: -5px;
 	right: -3px;
@@ -60,7 +60,7 @@ html[data-season="winter"] .rn-tabs button::before {
 	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
 }
 
-html[data-season="winter"] .rn-tabs button::before {
+html[data-season="winter"] .rn-tabs a::before {
 	top: 0;
 	right: 6px;
 	left: 6px;

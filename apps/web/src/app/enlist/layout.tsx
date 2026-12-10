@@ -5,8 +5,7 @@ import { BreadcrumbJsonLd } from "@/components/json-ld";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta({
-	description:
-		"Sign in with Steam to hold your place, bank XP and call up your squad.",
+	description: `Enlist for Renown ${DEFAULT_SEASON_PARTS.season}, co-op MvM for TF2: sign in with Steam to hold your place, bank XP and call up your squad.`,
 	path: "/enlist",
 	siteCard: false,
 	title: `Enlist for ${DEFAULT_SEASON_PARTS.season}`,

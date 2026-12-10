@@ -17,29 +17,29 @@
 	fill: currentColor;
 }
 
-.rn-tabs button[aria-current="page"] .rn-tabs__icon svg {
+.rn-tabs a[aria-current="page"] .rn-tabs__icon svg {
 	filter: none;
 	fill: var(--rn-red);
 }
 
-.rn-tabs button:not([aria-current="page"]) .rn-tabs__label {
+.rn-tabs a:not([aria-current="page"]) .rn-tabs__label {
 	/* Its gap from the icon goes with it. */
 	margin-left: var(--rn-tab-word-pull, 0);
 	font-size: var(--rn-tab-word, inherit);
 }
 
-.rn-tabs button .rot-tally {
+.rn-tabs a .rot-tally {
 	display: var(--rn-tab-tally, inline-grid);
 }
 
 /* The counts move to the icon's corner, as on the phone's bar. */
-.rn-tabs button:not([aria-current="page"]) :is(.rn-count, .lv-dot) {
+.rn-tabs a:not([aria-current="page"]) :is(.rn-count, .lv-dot) {
 	position: var(--rn-tab-count, static);
 	top: 2px;
 	right: 1px;
 }
 
-.rn-tabs button:not([aria-current="page"]) .rn-count {
+.rn-tabs a:not([aria-current="page"]) .rn-count {
 	min-width: var(--rn-tab-count-size, 22px);
 	height: var(--rn-tab-count-size, 22px);
 	padding-inline: var(--rn-tab-count-pad, 5px);
@@ -47,7 +47,7 @@
 	box-shadow: var(--rn-tab-count-ring, none);
 }
 
-.rn-tabs button[aria-current="page"] .rn-count {
+.rn-tabs a[aria-current="page"] .rn-count {
 	display: var(--rn-tab-count-here, inline-grid);
 }
 
@@ -100,7 +100,7 @@
  * above then sets the words a size smaller and drops the Q and E caps (the
  * keys still work), so the longer row still fits beside the account. */
 @media (min-width: 1124px) {
-	.rn-tabs__row:has(> button:nth-of-type(8)) {
+	.rn-tabs__row:has(> a:nth-of-type(8)) {
 		--rn-tab-pad: 7px;
 		--rn-tab-size: 15px;
 		--rn-tab-gap: 4px;
@@ -110,7 +110,7 @@
 
 @media (min-width: 1440px) {
 	@container rn-tabs (min-width: 798px) {
-		.rn-tabs__row:has(> button:nth-of-type(8)) {
+		.rn-tabs__row:has(> a:nth-of-type(8)) {
 			--rn-tab-pad: 7px;
 			--rn-tab-size: 16px;
 		}
@@ -119,7 +119,7 @@
 
 @media (min-width: 1497px) {
 	@container rn-tabs (min-width: 856px) {
-		.rn-tabs__row:has(> button:nth-of-type(8)) {
+		.rn-tabs__row:has(> a:nth-of-type(8)) {
 			--rn-tab-pad: 8px;
 			--rn-tab-size: 17px;
 			--rn-tab-gap: 5px;
@@ -129,7 +129,7 @@
 
 @media (min-width: 1640px) {
 	@container rn-tabs (min-width: 965px) {
-		.rn-tabs__row:has(> button:nth-of-type(8)) {
+		.rn-tabs__row:has(> a:nth-of-type(8)) {
 			--rn-tab-pad: 11px;
 			--rn-tab-size: 19px;
 			--rn-tab-gap: 6px;
@@ -139,7 +139,7 @@
 
 @media (min-width: 2280px) {
 	@container rn-tabs (min-width: 1170px) {
-		.rn-tabs__row:has(> button:nth-of-type(8)) {
+		.rn-tabs__row:has(> a:nth-of-type(8)) {
 			--rn-tab-pad: 15px;
 			--rn-tab-size: 21px;
 			--rn-tab-key: inline-grid;
@@ -203,7 +203,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.rn-tabs button {
+	.rn-tabs a {
 		transition: none;
 	}
 }

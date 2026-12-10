@@ -46,7 +46,7 @@
 	background: var(--rn-green-dark);
 }
 
-.rn-tabs button[aria-current="page"] .rot-tally:not(.is-done) {
+.rn-tabs a[aria-current="page"] .rot-tally:not(.is-done) {
 	color: var(--rn-cream);
 	background: var(--rn-ink);
 }

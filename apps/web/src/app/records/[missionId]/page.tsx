@@ -5,7 +5,7 @@ import RenownPortal from "@/components/renown-portal";
 import { boardPlaceOpen } from "@/lib/records-gate";
 import { sentenceCase } from "@/lib/sentence-case";
 import { mapLabel, missionByTimerId } from "@/lib/share-data";
-import { pageMeta } from "@/lib/site";
+import { fitDescription, pageMeta } from "@/lib/site";
 
 // The board itself is read in the browser, from the address and the API.
 
@@ -27,7 +27,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	}
 	const map = mapLabel(mission.mapId);
 	return pageMeta({
-		description: `Fastest clears of ${mission.name}, the ${mission.difficulty} ${mission.waves}-wave Mann vs. Machine mission on ${map}. World record, season record and every timed run on Renown.`,
+		description: fitDescription(
+			`Fastest clears of ${mission.name}, the ${mission.difficulty} ${mission.waves}-wave Mann vs. Machine mission on ${map}. World record, season record and every timed run on Renown.`
+		),
 		path,
 		siteCard: false,
 		title: `${mission.name} (${sentenceCase(mission.difficulty)}) records`,

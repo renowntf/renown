@@ -4,12 +4,14 @@ import { BreadcrumbJsonLd } from "@/components/json-ld";
 import RenownPortal from "@/components/renown-portal";
 import { pageMeta } from "@/lib/site";
 
+const TITLE = "Records";
+
 export const metadata: Metadata = pageMeta({
 	siteCard: false,
 	description:
 		"World records, season records and personal bests for every timed Mann vs. Machine mission on Renown.",
 	path: "/records",
-	title: "Records",
+	title: TITLE,
 });
 
 export default function RecordsPage() {
@@ -23,7 +25,7 @@ export default function RecordsPage() {
 					{ name: "Records", path: "/records" },
 				]}
 			/>
-			<RenownPortal initialTab="records" />
+			<RenownPortal heading={TITLE} initialTab="records" />
 		</>
 	);
 }

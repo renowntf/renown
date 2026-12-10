@@ -3,12 +3,14 @@
 // The live map behind the lobby (map-scene.ts) for the "Mission Site"
 // background: the map of the mission on the order sheet, in 3D. The map's
 // photograph stays underneath until the first frame is drawn, and stays for
-// good when WebGL is missing, the visitor saves data, or the map has no 3D
-// version yet (MAP_SCENES).
+// good on a phone, a low-power device, when WebGL is missing, the visitor
+// saves data or asks for less motion, or the map has no 3D version yet
+// (MAP_SCENES). The scene waits for the page to load, the photograph to be
+// drawn and the browser to be idle, so it never holds up the first view.
 
 import { useEffect, useRef, useState } from "react";
 
-import { hasWebGL } from "../portal/merc-stage-kit";
+import { hasWebGL, lowPowerDevice } from "../portal/merc-stage-kit";
 import { MERC_HEIGHT, STAGE_MARGIN } from "../squad/lineup-stage";
 import { type MapScene, startMapScene } from "./map-scene";
 
@@ -46,9 +48,63 @@ export const MAP_SCENES: ReadonlySet<string> = new Set([
 	"mvm_yucatan_rc4",
 ]);
 
-function savesData(): boolean {
-	const { connection } = navigator as { connection?: { saveData?: boolean } };
-	return Boolean(connection?.saveData);
+/** True where the photograph stays for good: a phone (the width phone.css
+ * lays the lobby out for), a device low on memory or cores, a visitor who
+ * saves data (lowPowerDevice) or asks for less motion. */
+function keepsPhoto(): boolean {
+	return (
+		lowPowerDevice() ||
+		window.matchMedia("(max-width: 760px), (prefers-reduced-motion: reduce)")
+			.matches
+	);
+}
+
+/** Calls `go` once the page has loaded, the photograph under the canvas has
+ * been drawn and the browser has a quiet moment. The returned function stops
+ * the wait. */
+function whenSettled(canvas: HTMLCanvasElement, go: () => void): () => void {
+	let stopped = false;
+	let idle: number | undefined;
+	let timer: number | undefined;
+	const steps: (() => void)[] = [];
+	const listen = (target: EventTarget, type: string, next: () => void) => {
+		target.addEventListener(type, next, { once: true });
+		steps.push(() => target.removeEventListener(type, next));
+	};
+	const onIdle = () => {
+		if (stopped) {
+			return;
+		}
+		if (typeof window.requestIdleCallback === "function") {
+			idle = window.requestIdleCallback(go, { timeout: 4000 });
+		} else {
+			timer = window.setTimeout(go, 1200);
+		}
+	};
+	const afterPhoto = () => {
+		const photo = canvas.parentElement?.querySelector("img");
+		if (!photo || photo.complete) {
+			onIdle();
+			return;
+		}
+		listen(photo, "load", onIdle);
+		listen(photo, "error", onIdle);
+	};
+	if (document.readyState === "complete") {
+		afterPhoto();
+	} else {
+		listen(window, "load", afterPhoto);
+	}
+	return () => {
+		stopped = true;
+		for (const step of steps) {
+			step();
+		}
+		if (idle !== undefined) {
+			window.cancelIdleCallback(idle);
+		}
+		window.clearTimeout(timer);
+	};
 }
 
 /** A small stable number from a mission id, so each mission opens on its
@@ -123,39 +179,50 @@ export function MapBackdrop({
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (!(live && canvas && mapId) || savesData() || !hasWebGL()) {
+		if (!(live && canvas && mapId) || keepsPhoto()) {
 			setState("off");
 			return;
 		}
-		setState("loading");
 		let scene: MapScene | null = null;
 		let cancelled = false;
-		startMapScene(canvas, {
-			cancelled: () => cancelled,
-			firstShot: shotOf(missionId ?? mapId),
-			lightUrl: `/assets/maps/3d/${mapId}-light.webp`,
-			onFade: (visible) => {
-				canvas.dataset.visible = String(visible);
-				setState("on");
-			},
-			propLightUrl: `/assets/maps/3d/${mapId}-props.bin`,
-			stage: () => stageOf(canvas),
-			url: `/assets/maps/3d/${mapId}.glb`,
-		})
-			.then((started) => {
-				if (cancelled) {
-					started.dispose();
-				} else {
-					scene = started;
-				}
+		const start = () => {
+			if (cancelled) {
+				return;
+			}
+			if (!hasWebGL()) {
+				setState("off");
+				return;
+			}
+			setState("loading");
+			startMapScene(canvas, {
+				cancelled: () => cancelled,
+				firstShot: shotOf(missionId ?? mapId),
+				lightUrl: `/assets/maps/3d/${mapId}-light.webp`,
+				onFade: (visible) => {
+					canvas.dataset.visible = String(visible);
+					setState("on");
+				},
+				propLightUrl: `/assets/maps/3d/${mapId}-props.bin`,
+				stage: () => stageOf(canvas),
+				url: `/assets/maps/3d/${mapId}.glb`,
 			})
-			.catch(() => {
-				if (!cancelled) {
-					setState("failed");
-				}
-			});
+				.then((started) => {
+					if (cancelled) {
+						started.dispose();
+					} else {
+						scene = started;
+					}
+				})
+				.catch(() => {
+					if (!cancelled) {
+						setState("failed");
+					}
+				});
+		};
+		const stopWaiting = whenSettled(canvas, start);
 		return () => {
 			cancelled = true;
+			stopWaiting();
 			scene?.dispose();
 		};
 	}, [live, mapId, missionId]);
