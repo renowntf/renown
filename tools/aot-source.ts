@@ -11,7 +11,7 @@
 // under Renown before the change lands in AOT and the pin moves.
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
@@ -55,6 +55,22 @@ function hasCommit(commit: string): boolean {
 	);
 }
 
+/** True when .vendor-cache/aot is the top of its own git repository. */
+function isOwnRepository(): boolean {
+	const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
+		cwd: cachePath,
+		encoding: "utf8",
+	});
+	if (result.status !== 0) {
+		return false;
+	}
+	const same = (path: string): string => {
+		const real = realpathSync(resolve(path));
+		return process.platform === "win32" ? real.toLowerCase() : real;
+	};
+	return same(result.stdout.trim()) === same(cachePath);
+}
+
 let cached: Promise<string> | undefined;
 
 /** The AOT checkout: AOT_DIR when set, else the pinned commit in .vendor-cache/aot. */
@@ -73,6 +89,12 @@ async function resolveRoot(): Promise<string> {
 		return path;
 	}
 	const { repo, commit } = await aotLock();
+	// A clone that was killed part way leaves a .git that is not a repository.
+	// Git then searches the parent folders, so every git call below would act
+	// on whatever repository holds this one. Start that cache again.
+	if (existsSync(join(cachePath, ".git")) && !isOwnRepository()) {
+		rmSync(cachePath, { force: true, recursive: true });
+	}
 	if (!existsSync(join(cachePath, ".git"))) {
 		git(["clone", "--quiet", "--no-checkout", repo, cachePath], repoRoot);
 	}
