@@ -140,7 +140,7 @@ describe("radar board", () => {
 				radar={radarOf("mvm_bigrock")}
 			/>
 		);
-		expect(html).toContain("/assets/maps/radar/mvm_coaltown.png");
+		expect(html).toContain("radar%2Fmvm_coaltown.png");
 		expect(html).toContain("Waiting for positions from the server");
 		expect(html).not.toContain("lv-dot");
 	});
