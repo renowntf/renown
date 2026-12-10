@@ -6,24 +6,29 @@
 // week, fresh on Tuesday 00:00 UTC, and a weekly star for finishing them all.
 // The API decides what is posted and what it pays (use-contract-rotation.ts);
 // this screen only shows it. The cards: contract-rotation-cards.tsx, pinned
-// in a contracts drawer; beside it the ConTracker PDA (contracker-pda.tsx)
-// lists them all and shows the chosen one.
+// in a contracts drawer under the ConTracker (contracker-pda.tsx), whose map
+// holds them all, with the live community boss on top, and shows the one
+// picked.
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import type { GoalHandle } from "../community/community-goal-board";
+import { headlineGoal } from "../community/goal-card-pick";
 import { dailyDone, type RotationContract } from "../contract-rotation";
+import { useClock } from "../playlist-data";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { playSound } from "../sound";
 import { useContractRotation } from "../use-contract-rotation";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
 import { Countdown } from "./contract-rotation-parts";
-import { ConTrackerPda, ConTrackerTally } from "./contracker-pda";
 import {
 	REROLL_SOURCES,
 	rerollBlock,
 	rerollNote,
 } from "./contract-rotation-rules";
+import { ConTracker } from "./contracker-pda";
+import { ConTrackerTally } from "./contracker-sheet";
 import { EmptyState, Rule } from "./shared";
 import { useContractsDone } from "./use-contracts-done";
 import { useNow } from "./use-now";
@@ -79,8 +84,11 @@ function Status({
 
 export function ContractRotationBoard({
 	authenticated,
+	goal = null,
 }: {
 	authenticated: boolean;
+	/** The community goal feed: its running boss joins the ConTracker. */
+	goal?: GoalHandle | null;
 }) {
 	const { refresh, reroll, rerolling, rotation, status } =
 		useContractRotation(authenticated);
@@ -90,6 +98,8 @@ export function ContractRotationBoard({
 		() => new Set()
 	);
 	const [pickedId, setPickedId] = useState<string | null>(null);
+	const clock = useClock();
+	const boss = goal && clock !== null ? headlineGoal(goal.feed, clock) : null;
 	// A link to /contracts#daily-orders lands here once the orders are drawn.
 	const ready = status === "ready";
 	useEffect(() => {
@@ -112,16 +122,30 @@ export function ContractRotationBoard({
 		}
 	}
 
+	const device = (shown: typeof rotation) => (
+		<ConTracker
+			authenticated={authenticated}
+			boss={boss}
+			now={clock}
+			onOpenBoss={goal?.open ?? noop}
+			onPick={setPickedId}
+			pickedId={pickedId}
+			rotation={shown}
+		/>
+	);
+
 	if (!(rotation && status === "ready")) {
 		return (
-			<section aria-label="Daily orders" className="rot" id="daily-orders">
-				<Rule note="3 a day">Daily orders</Rule>
-				<Status
-					onRetry={refresh}
-					status={status === "ready" ? "error" : status}
-					what="today's orders"
-				/>
-			</section>
+			<Desk device={device(null)}>
+				<section aria-label="Daily orders" className="rot" id="daily-orders">
+					<Rule note="3 a day">Daily orders</Rule>
+					<Status
+						onRetry={refresh}
+						status={status === "ready" ? "error" : status}
+						what="today's orders"
+					/>
+				</section>
+			</Desk>
 		);
 	}
 
@@ -131,25 +155,9 @@ export function ContractRotationBoard({
 	const weeklyDone = weekly.contracts.filter(
 		(contract) => contract.done
 	).length;
-	const all = [...daily.contracts, ...weekly.contracts];
-	// The ConTracker opens on the chosen contract, else the first one not done.
-	const shown =
-		all.find((contract) => contract.id === pickedId) ??
-		all.find((contract) => !contract.done) ??
-		all[0] ??
-		null;
-	const pick = (id: string) => {
-		setPickedId(id);
-		// Side by side, bring the card into view; on a phone the PDA shows it.
-		if (window.matchMedia("(min-width: 761px)").matches) {
-			document
-				.getElementById(`contract-${id}`)
-				?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-		}
-	};
 
 	return (
-		<div className="ct-desk">
+		<Desk device={device(rotation)}>
 			<div className="ct-drawer">
 				<section aria-label="Daily orders" className="rot" id="daily-orders">
 					<Rule note={`${daily.contracts.length} a day`}>Daily orders</Rule>
@@ -235,12 +243,20 @@ export function ContractRotationBoard({
 					/>
 				) : null}
 			</div>
-			<ConTrackerPda
-				authenticated={authenticated}
-				onPick={pick}
-				picked={shown}
-				rotation={rotation}
-			/>
+		</Desk>
+	);
+}
+
+function noop() {
+	// No community goal feed: the boss never shows, so nothing opens.
+}
+
+/** The ConTracker on top, the contract cards in their drawer under it. */
+function Desk({ children, device }: { children: ReactNode; device: ReactNode }) {
+	return (
+		<div className="ct-desk">
+			{device}
+			{children}
 		</div>
 	);
 }

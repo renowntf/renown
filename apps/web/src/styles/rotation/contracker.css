@@ -1,13 +1,13 @@
 /* ---------- The ConTracker desk (portal/contract-rotation-board.tsx) ----------
- * Left, TF2's contracts drawer: cloth, two straps across the pinned cards,
- * each card a contract sticky note coloured by its state. Right, the gold
- * ConTracker PDA (contracker-pda.tsx) in the game's own frame. Art from TF2:
- * public/assets/tf2/contracker/. */
+ * On top, the ConTracker (contracker-pda.tsx, contracker-pda.css) in the
+ * game's own art. Under it, TF2's contracts drawer: cloth, two straps across
+ * the pinned cards, each card a contract sticky note coloured by its state.
+ * Art from TF2: public/assets/tf2/contracker/. */
 
 .ct-desk {
 	display: grid;
-	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-	gap: 22px;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 26px;
 	align-items: start;
 }
 
@@ -210,7 +210,7 @@
 	text-transform: uppercase;
 }
 
-/* ---------- The points bar (PDA and footer) ---------- */
+/* ---------- The points bar (the sheet and the footer) ---------- */
 
 .ct-points {
 	position: relative;
@@ -239,11 +239,10 @@
 	text-shadow: 0 1px 0 #000;
 }
 
-/* ---------- Phone: the PDA first, then the drawer ---------- */
+/* ---------- Phone ---------- */
 
 @media (max-width: 760px) {
 	.ct-desk {
-		grid-template-columns: minmax(0, 1fr);
 		gap: 18px;
 	}
 

@@ -1,164 +1,348 @@
-/* ---------- The ConTracker PDA (portal/contracker-pda.tsx) ----------
- * TF2's gold PDA in the game's own frame, cut as a border image. Its
- * screen lists the contracts and shows the chosen one. The drawer beside
- * it: contracker.css. */
+/* ---------- The ConTracker (portal/contracker-pda.tsx) ----------
+ * TF2's ConTracker in the game's own art (public/assets/tf2/contracker/):
+ * the device's frame laid over its screen, the screen a world map with the
+ * contracts on it as nodes. Every place on the device is a share of the
+ * frame art (956 x 606), so it scales as one piece. On a wide device the
+ * picked node's sheet sits on the screen's right; on a narrow one it prints
+ * out under the device. The drawer under it: contracker.css. */
 
-.ct-pda {
-	position: sticky;
-	top: 90px;
-	display: flex;
-	min-width: 0;
-	max-height: calc(100vh - 110px);
-	background: #262423;
-	background-clip: padding-box;
-	border-style: solid;
-	border-width: 17px 26px 58px 25px;
-	border-image: url("/assets/tf2/contracker/pda-gold.png") 34 52 115 51 stretch;
-	filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
-}
-
-.ct-screen {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	gap: 10px;
-	min-width: 0;
-	padding: 10px 12px 14px;
-	margin: 4px;
-	overflow-y: auto;
-	color: var(--rn-cream);
-	background: #090705;
-	box-shadow:
-		inset 0 0 0 1px #000,
-		inset 0 0 22px rgba(0, 0, 0, 0.9);
-	scrollbar-color: #534d4f #090705;
-}
-
-.ct-band {
-	padding: 5px 10px 3px;
-	margin: 0;
-	font-family: var(--rn-label);
-	font-size: 14px;
-	line-height: 1;
-	color: #b59a31;
-	text-transform: uppercase;
-	background: #262423;
-	border-left: 3px solid #b59a31;
-}
-
-.ct-band--top {
-	font-family: var(--rn-display);
-	font-size: 20px;
-	color: var(--rn-cream);
-	border-left-color: #965124;
-}
-
-.ct-list {
-	display: grid;
-	gap: 4px;
-}
-
-.ct-list ul {
-	display: grid;
-	gap: 2px;
-	padding: 0;
-	margin: 0;
-	list-style: none;
-}
-
-.ct-group {
-	margin: 6px 0 2px;
-	font-family: var(--rn-label);
-	font-size: 13px;
-	line-height: 1;
-	color: var(--rn-muted);
-	text-transform: uppercase;
-}
-
-.ct-row {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto;
-	gap: 8px;
-	align-items: center;
+.ct-dev {
+	position: relative;
+	container-type: inline-size;
 	width: 100%;
-	padding: 6px 8px;
-	font: inherit;
+	max-width: 980px;
+	margin-inline: auto;
+}
+
+.ct-dev__body {
+	position: relative;
+	aspect-ratio: 956 / 606;
+	filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55));
+}
+
+.ct-dev__frame {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+/* The glass: x 116 to 900, y 40 to 488 of the frame. */
+.ct-dev__screen {
+	position: absolute;
+	top: 6.6%;
+	left: 12.13%;
+	width: 82%;
+	height: 73.9%;
+	overflow: hidden;
+	background: #2b2521 url("/assets/tf2/contracker/map.webp") center / cover
+		no-repeat;
+}
+
+/* ---------- The map and its nodes ---------- */
+
+.ct-map {
+	position: absolute;
+	inset: 4% 3%;
+	animation: ct-power-on 520ms ease-out both;
+}
+
+@keyframes ct-power-on {
+	0% {
+		opacity: 0;
+		filter: brightness(2.6);
+		transform: scaleY(0.03);
+	}
+
+	55% {
+		opacity: 1;
+		transform: scaleY(1);
+	}
+
+	100% {
+		filter: none;
+		transform: none;
+	}
+}
+
+.ct-map__chains {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.ct-map__chains polyline {
+	fill: none;
+	stroke: #d08022;
+	stroke-dasharray: 6 5;
+	stroke-linecap: round;
+	vector-effect: non-scaling-stroke;
+	stroke-width: 3px;
+	opacity: 0.85;
+}
+
+.ct-node {
+	--ct-node: clamp(28px, 6.4cqi, 54px);
+
+	position: absolute;
+	z-index: 1;
+	display: grid;
+	justify-items: center;
+	gap: 4px;
+	width: var(--ct-node);
+	padding: 0;
 	color: var(--rn-cream);
-	text-align: left;
 	cursor: pointer;
-	background: transparent;
-	border: 1px solid transparent;
+	background: none;
+	border: 0;
+	transform: translate(-50%, calc(var(--ct-node) / -2));
 }
 
-.ct-row:hover {
-	background: #262423;
+.ct-node__tile {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: var(--ct-node);
+	aspect-ratio: 1;
+	background:
+		url("/assets/tf2/contracker/node-active.webp") center / 100% 100%
+			no-repeat,
+		radial-gradient(circle at 50% 60%, #3b332d, #1d1916 72%) content-box;
+	border-radius: 18%;
+	box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55);
+	transition:
+		transform 140ms ease,
+		box-shadow 140ms ease;
 }
 
-.ct-row:focus-visible {
-	outline: 2px solid #b59a31;
-	outline-offset: -2px;
+.ct-node.is-done .ct-node__tile {
+	background-image:
+		url("/assets/tf2/contracker/node-done.webp"),
+		radial-gradient(circle at 50% 60%, #303a24, #171c12 72%);
 }
 
-.ct-row.is-on {
-	color: #090705;
-	background: linear-gradient(#d9c36a, #b59a31);
+/* The icon sits under the node's coloured cap. */
+.ct-node__icon {
+	width: 72%;
+	height: 52%;
+	margin-top: 18%;
+	object-fit: contain;
+	filter: drop-shadow(0 1px 1px #000);
 }
 
-.ct-row__name {
+.ct-node.is-done .ct-node__icon {
+	opacity: 0.4;
+}
+
+.ct-node__check {
+	position: absolute;
+	top: 30%;
+	left: 50%;
+	width: 46%;
+	height: auto;
+	transform: translateX(-50%);
+	filter: drop-shadow(0 1px 2px #000);
+}
+
+.ct-node:hover .ct-node__tile,
+.ct-node:focus-visible .ct-node__tile {
+	transform: scale(1.08);
+}
+
+.ct-node:focus-visible {
+	outline: none;
+}
+
+.ct-node:focus-visible .ct-node__tile {
+	box-shadow:
+		0 0 0 2px #fff,
+		0 3px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* Picked: lit, the way the game lights the contract you hover. */
+.ct-node.is-on .ct-node__tile {
+	box-shadow:
+		0 0 0 2px #f2b35c,
+		0 0 16px 4px rgba(242, 160, 60, 0.7);
+	transform: scale(1.12);
+}
+
+.ct-node.is-done.is-on .ct-node__tile {
+	box-shadow:
+		0 0 0 2px #a6d36a,
+		0 0 16px 4px rgba(140, 200, 80, 0.6);
+}
+
+/* The community boss: bigger, its own wave icon, a red ring while it lives. */
+.ct-node--boss {
+	--ct-node: clamp(36px, 8.6cqi, 74px);
+}
+
+.ct-node--boss .ct-node__icon {
+	width: 66%;
+	height: 60%;
+	margin-top: 16%;
+}
+
+.ct-node--boss .ct-node__tile::after {
+	position: absolute;
+	inset: -6px;
+	content: "";
+	border-radius: 24%;
+	box-shadow: 0 0 0 2px rgba(214, 62, 44, 0.9);
+	animation: ct-boss 1.6s ease-in-out infinite;
+}
+
+@keyframes ct-boss {
+	50% {
+		box-shadow:
+			0 0 0 3px rgba(214, 62, 44, 0.4),
+			0 0 18px 6px rgba(214, 62, 44, 0.45);
+	}
+}
+
+.ct-node__name {
+	display: none;
+	width: max-content;
+	max-width: 13cqi;
 	overflow: hidden;
 	font-family: var(--rn-label);
-	font-size: 16px;
+	font-size: 13px;
 	line-height: 1.1;
+	text-align: center;
 	text-overflow: ellipsis;
+	text-shadow:
+		0 1px 0 #000,
+		0 0 4px #000;
 	text-transform: uppercase;
 	white-space: nowrap;
 }
 
-.ct-row.is-done:not(.is-on) .ct-row__name {
-	color: var(--rn-muted);
+.ct-node--boss .ct-node__name {
+	max-width: 20cqi;
+	font-size: 15px;
+	color: #ffb09e;
 }
 
-.ct-row__count {
+/* ---------- The bezel: keys, meter and lamp ---------- */
+
+.ct-key {
+	position: absolute;
+	top: 83%;
+	z-index: 4;
+	width: 11.2%;
+	height: 9.9%;
+	padding: 0;
 	font-family: var(--rn-label);
-	font-size: 14px;
+	font-size: clamp(9px, 1.7cqi, 17px);
 	line-height: 1;
-	opacity: 0.85;
+	color: #c9c4ab;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: url("/assets/tf2/contracker/button-off.webp") center / 100% 100%
+		no-repeat;
+	border: 0;
+	border-radius: 4px;
+	text-shadow: 0 1px 0 #000;
 }
 
-.ct-star {
-	display: inline-grid;
-	flex: none;
-	place-items: center;
-	width: 18px;
-	height: 18px;
-	color: #534d4f;
+.ct-key--1 {
+	left: 12.03%;
 }
 
-.ct-star svg {
-	width: 16px;
-	height: 16px;
-	fill: currentColor;
+.ct-key--2 {
+	left: 24.9%;
 }
 
-.ct-star.is-on {
-	color: #e6c84a;
+.ct-key:hover {
+	background-image: url("/assets/tf2/contracker/button-over.webp");
 }
 
-.ct-row.is-on .ct-star {
-	color: rgba(9, 7, 5, 0.45);
+.ct-key.is-lit {
+	color: #2a2725;
+	text-shadow: none;
+	background-image: url("/assets/tf2/contracker/button-on.webp");
 }
 
-.ct-row.is-on .ct-star.is-on {
-	color: #090705;
+.ct-key:focus-visible {
+	outline: 2px solid #f2b35c;
+	outline-offset: 1px;
 }
 
-/* ---------- The chosen contract's sheet ---------- */
+/* The meter's scale: x 386 to 650, y 518 to 570 of the frame. */
+.ct-dev__meter {
+	position: absolute;
+	top: 85.5%;
+	left: 40.38%;
+	z-index: 4;
+	width: 27.6%;
+	height: 8.6%;
+}
+
+.ct-dev__meter i {
+	position: absolute;
+	top: 8%;
+	bottom: 8%;
+	width: 2px;
+	background: #ff4a32;
+	box-shadow: 0 0 6px 1px rgba(255, 74, 50, 0.75);
+	transform: translateX(-50%);
+	transition: left 700ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.ct-dev__lamp {
+	position: absolute;
+	top: 93.6%;
+	left: 95.7%;
+	z-index: 4;
+	width: 2.6%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+}
+
+.ct-dev__lamp.is-lit {
+	background: radial-gradient(
+		circle,
+		rgba(255, 214, 120, 0.95),
+		rgba(255, 150, 40, 0.5) 45%,
+		transparent 72%
+	);
+	animation: ct-lamp 2.4s ease-in-out infinite;
+}
+
+@keyframes ct-lamp {
+	50% {
+		opacity: 0.55;
+	}
+}
+
+/* ---------- The sheet ---------- */
 
 .ct-sheet {
 	display: grid;
+	align-content: start;
 	gap: 8px;
-	padding-top: 10px;
-	border-top: 1px solid #262423;
+	min-width: 0;
+	padding: 14px 16px 16px;
+	margin-top: 14px;
+	color: var(--rn-cream);
+	background: rgba(24, 20, 17, 0.94);
+	border-radius: 6px;
+	box-shadow: var(--rn-drop);
+}
+
+.ct-sheet__kind {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: #d08022;
+	text-transform: uppercase;
 }
 
 .ct-sheet__name {
@@ -171,41 +355,79 @@
 	overflow-wrap: anywhere;
 }
 
-.ct-sheet__where {
-	margin: -2px 0 0;
-	font-family: var(--rn-label);
-	font-size: 14px;
-	color: var(--rn-muted);
-	text-transform: uppercase;
-}
-
+.ct-sheet__where,
 .ct-sheet__locked {
 	margin: 0;
 	font-family: var(--rn-label);
 	font-size: 14px;
+	line-height: 1.1;
 	color: var(--rn-muted);
 	text-transform: uppercase;
 }
 
+.ct-band {
+	padding: 4px 8px 3px;
+	margin: 2px 0 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: #b59a31;
+	text-transform: uppercase;
+	background: rgba(83, 77, 79, 0.35);
+}
+
+.ct-objs {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
 .ct-obj {
 	display: grid;
-	grid-template-columns: auto auto minmax(0, 1fr);
+	grid-template-columns: 22px minmax(0, 1fr);
 	gap: 8px;
 	align-items: start;
-	font-size: 13px;
+	font-size: 13.5px;
 	line-height: 1.4;
+}
+
+.ct-star {
+	width: 22px;
+	height: 22px;
+	object-fit: contain;
 }
 
 .ct-obj small {
 	font-family: var(--rn-label);
 	font-size: 14px;
-	line-height: 1.3;
 	color: #b59a31;
 	text-transform: uppercase;
 }
 
 .ct-obj--bonus small {
 	color: var(--rn-orange);
+}
+
+.ct-obj b {
+	font-family: var(--rn-label);
+	font-weight: 400;
+	color: var(--rn-orange);
+}
+
+.ct-sheet__pay {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: center;
+}
+
+.ct-sheet__pay > small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
 }
 
 .ct-sheet__pay .rot-pay__xp {
@@ -216,15 +438,80 @@
 	color: var(--rn-cream);
 }
 
-@media (max-width: 760px) {
-	.ct-pda {
-		position: static;
-		order: -1;
-		max-height: none;
-		border-width: 14px 21px 46px 20px;
+/* The boss: its paper card from the community goal, in one column. */
+.ct-sheet--boss {
+	padding: 12px;
+}
+
+.ct-sheet .gc--board .gc__body {
+	grid-template-areas: none;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+	padding: 12px 14px;
+}
+
+.ct-sheet .gc--board .gc__body > * {
+	grid-area: auto;
+}
+
+.ct-sheet .gc--board .gc__facts {
+	display: grid;
+}
+
+.ct-sheet .gc--board .gc__name {
+	font-size: 24px;
+}
+
+/* ---------- A wide device: names on the map, the sheet on the screen ---------- */
+
+@container (min-width: 760px) {
+	.ct-map {
+		right: 42%;
 	}
 
-	.ct-screen {
-		max-height: 520px;
+	.ct-node__name {
+		display: block;
+	}
+
+	/* The screen's right side: x 572 to 876, y 56 to 472 of the frame. */
+	.ct-dev > .ct-sheet {
+		position: absolute;
+		top: 9.3%;
+		left: 59.8%;
+		z-index: 2;
+		width: 31.8%;
+		max-height: 68.6%;
+		margin: 0;
+		overflow-y: auto;
+		background: rgba(18, 15, 13, 0.86);
+		backdrop-filter: blur(3px);
+		scrollbar-color: #534d4f transparent;
+		scrollbar-width: thin;
+		animation: ct-power-on 520ms ease-out both;
+	}
+
+	.ct-dev > .ct-sheet--boss {
+		background: none;
+		backdrop-filter: none;
+		padding: 0;
+		box-shadow: none;
+	}
+
+	.ct-dev > .ct-sheet--boss > .ct-sheet__kind {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ct-map,
+	.ct-dev > .ct-sheet,
+	.ct-node--boss .ct-node__tile::after,
+	.ct-dev__lamp.is-lit {
+		animation: none;
+	}
+
+	.ct-node__tile,
+	.ct-dev__meter i {
+		transition: none;
 	}
 }

@@ -1,8 +1,9 @@
 "use client";
 
-// Contracts: the live community goal first while one runs, its card opening
-// the whole fight in a dialog (community/community-goal-board.tsx), then the daily orders and weekly
-// operations; filter and sort the Mission contracts, pick one from the list,
+// Contracts: the ConTracker first, its map holding the daily orders, the
+// weekly operations and the live community boss, whose card opens the whole
+// fight in a dialog (community/community-goal-board.tsx); then the contract
+// cards in their drawer; filter and sort the Mission contracts, pick one from the list,
 // read its objective and pay on the sheet, and follow the season contracts
 // under it. The holiday event's contracts have their own tab
 // (season-event-view.tsx).
@@ -27,10 +28,12 @@ export function ContractsView({
 }) {
 	return (
 		<div className="rn-view">
-			<CommunityGoalBoard />
 			{authenticated ? null : <AuthStrip what="track your contracts" />}
-
-			<ContractRotationBoard authenticated={authenticated} />
+			<CommunityGoalBoard>
+				{(goal) => (
+					<ContractRotationBoard authenticated={authenticated} goal={goal} />
+				)}
+			</CommunityGoalBoard>
 			<DailyDutyBoard
 				authenticated={authenticated}
 				name={snapshot.profile.displayName}
