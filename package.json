@@ -18,7 +18,6 @@
       "sonner": "^2.0.7",
       "@tanstack/react-form": "^1.33.2",
       "@polar-sh/better-auth": "^1.8.4",
-      "@ai-sdk/react": "^4.0.44",
       "@tailwindcss/postcss": "^4.3.3",
       "@types/node": "^26.2.0",
       "@types/react-dom": "^19.2.3",

@@ -23,7 +23,6 @@
     "ai": "catalog:",
     "better-auth": "catalog:",
     "discord": "workspace:*",
-    "dotenv": "catalog:",
     "effect": "4.1.5",
     "evlog": "catalog:",
     "hono": "^4.12.32",

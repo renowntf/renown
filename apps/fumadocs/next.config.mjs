@@ -34,6 +34,8 @@ const frameworkAliases = Object.fromEntries(
 const config = {
 	// Lower-memory settings for the Docker image build (infra/dokploy).
 	...imageBuildConfig(),
+	// No AGENTS.md written by `next dev`: this repo keeps no agent files.
+	agentRules: false,
 	// Self-contained server bundle for the docs Docker image
 	// (infra/dokploy/Dockerfile.docs). The workspace root is two levels up.
 	output: "standalone",
