@@ -1,5 +1,9 @@
 import { env } from "@renown/env/server";
-import type { Interaction } from "discord/discord-api";
+import {
+	type Interaction,
+	InteractionType,
+	ResponseType,
+} from "discord/discord-api";
 import { handleInteraction } from "discord/handlers";
 import { refusal, UNAVAILABLE } from "discord/reply";
 import { Clock, Effect } from "effect";
@@ -71,18 +75,27 @@ export function registerDiscordInteractionRoutes(app: Hono<AppEnv>): void {
 					parsed = null;
 				}
 				const checked = interactionSchema.safeParse(parsed);
-				if (!checked.success || checked.data.application_id !== env.DISCORD_APPLICATION_ID) {
+				if (
+					!checked.success ||
+					checked.data.application_id !== env.DISCORD_APPLICATION_ID
+				) {
 					return yield* refuse(400, "Invalid interaction");
 				}
+				if (checked.data.type === InteractionType.Ping) {
+					// Discord's endpoint check: answered without the database.
+					return c.json({ type: ResponseType.Pong }, 200, NO_STORE);
+				}
 				const database = yield* Database;
-				const config = yield* readRenownConfig.pipe(Effect.orElseSucceed(() => null));
+				const config = yield* readRenownConfig.pipe(
+					Effect.orElseSucceed(() => null)
+				);
 				if (!config) {
 					// Discord shows this to the caller; a 5xx would read as a broken app.
 					return c.json(refusal(UNAVAILABLE), 200, NO_STORE);
 				}
 				const data = discordData({
 					api: async (path) => {
-						const response = await app.request(new Request(new URL(path, SELF)));
+						const response = await app.request(new URL(path, SELF).href);
 						return {
 							body: await response.json().catch(() => null),
 							status: response.status,

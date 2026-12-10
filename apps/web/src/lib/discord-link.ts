@@ -62,9 +62,11 @@ function currentLinkOf(value: unknown): CurrentLink | null {
  * The answer of GET (the link now) and of a confirm (the new link): the link,
  * null for none, or undefined for an answer this page does not know.
  */
-export function parseCurrentLink(body: unknown): CurrentLink | null | undefined {
+export function parseCurrentLink(
+	body: unknown
+): CurrentLink | null | undefined {
 	if (!(isRecord(body) && "link" in body)) {
-		return undefined;
+		return;
 	}
 	return body.link === null ? null : (currentLinkOf(body.link) ?? undefined);
 }
@@ -81,10 +83,14 @@ export type LinkRefusal =
 	| { kind: "failed"; text: string };
 
 /** One call's answer: what it read, or the refusal to show. */
-export type LinkResult<T> = { data: T; ok: true } | { ok: false; refusal: LinkRefusal };
+export type LinkResult<T> =
+	| { data: T; ok: true }
+	| { ok: false; refusal: LinkRefusal };
 
-export const OFFLINE ="Could not reach Renown. Check your connection and try again.";
-export const GONE = "This link was already used or has ended. Run /link in Discord again.";
+export const OFFLINE =
+	"Could not reach Renown. Check your connection and try again.";
+export const GONE =
+	"This link was already used or has ended. Run /link in Discord again.";
 
 /** The refusal an answer that was not 200 stands for. */
 export function linkRefusal(status: number, body: unknown): LinkRefusal {

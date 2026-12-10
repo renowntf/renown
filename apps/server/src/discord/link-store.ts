@@ -22,10 +22,10 @@ const CODE_KEEP_SECONDS = 3600;
 
 export interface StoredLinkCode {
 	_id: string;
-	discordUserId: string;
+	createdAt: Date;
 	/** The Discord name at /link, shown on the confirm page. */
 	discordName: string;
-	createdAt: Date;
+	discordUserId: string;
 	expiresAt: Date;
 	usedAt: Date | null;
 	/** The Steam account the code linked. */
@@ -35,9 +35,9 @@ export interface StoredLinkCode {
 export interface StoredDiscordLink {
 	/** The Discord user id. */
 	_id: string;
-	steamId: string;
 	discordName: string;
 	linkedAt: Date;
+	steamId: string;
 }
 
 /** A link code as the confirm page may see it. */

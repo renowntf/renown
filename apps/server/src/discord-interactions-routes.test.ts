@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 
-import { DISCORD_LINKS, LINK_CODES } from "./discord/link-store";
 import {
 	ADA,
 	ADA_DISCORD,
@@ -9,8 +8,10 @@ import {
 	BEA,
 	CID_DISCORD,
 	command,
+	DISCORD_LINKS,
 	database,
 	interact,
+	LINK_CODES,
 	request,
 	sid,
 	startLink,
@@ -28,8 +29,10 @@ import { TEST_ORIGIN } from "./test-helpers/route-app";
 useDiscordRoutes();
 
 const PING = { application_id: APP_ID, id: "500000000000000009", type: 1 };
+/** A link code as the /link page carries it: nonce, then signature. */
+const LINK_CODE = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/;
 
-type Answer = {
+interface Answer {
 	data?: {
 		components?: { components?: { label?: string; url?: string }[] }[];
 		embeds?: {
@@ -40,7 +43,7 @@ type Answer = {
 		flags?: number;
 	};
 	type: number;
-};
+}
 
 async function answerOf(response: Response): Promise<Answer> {
 	expect(response.status).toBe(200);
@@ -105,7 +108,9 @@ describe("POST /api/discord/interactions: the door", () => {
 	});
 
 	test("refuses (401) another key's signature, an old one, or none", async () => {
-		expect((await interact(PING, { key: discordKeyPair().privateKey })).status).toBe(401);
+		expect(
+			(await interact(PING, { key: discordKeyPair().privateKey })).status
+		).toBe(401);
 		expect((await interact(PING, { secondsAgo: 600 })).status).toBe(401);
 		const unsigned = await request("/api/discord/interactions", {
 			body: JSON.stringify(PING),
@@ -130,7 +135,9 @@ describe("POST /api/discord/interactions: the door", () => {
 	});
 
 	test("refuses (400) a signed body that is not this app's interaction", async () => {
-		expect((await interact({ ...PING, application_id: "999" })).status).toBe(400);
+		expect((await interact({ ...PING, application_id: "999" })).status).toBe(
+			400
+		);
 		expect((await interact({ type: 1 })).status).toBe(400);
 		expect((await interact("not an interaction")).status).toBe(400);
 	});
@@ -144,11 +151,13 @@ describe("/link and /unlink", () => {
 		const button = answer.data?.components?.[0]?.components?.[0];
 		expect(button?.label).toBe("Link my Steam account");
 		const url = new URL(button?.url ?? "");
-		expect(`${url.origin}${url.pathname}`).toBe(`${TEST_ORIGIN}/account/discord`);
+		expect(`${url.origin}${url.pathname}`).toBe(
+			`${TEST_ORIGIN}/account/discord`
+		);
 		// The code rides in the hash, so it never reaches a server log.
 		expect(url.search).toBe("");
 		const code = url.hash.slice(1);
-		expect(code).toMatch(/^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/);
+		expect(code).toMatch(LINK_CODE);
 		const stored = database.documents(LINK_CODES);
 		expect(stored).toHaveLength(1);
 		expect(stored[0]).toMatchObject({
@@ -189,20 +198,31 @@ describe("/link and /unlink", () => {
 		expect(textOf(again)).toContain("Run /unlink first");
 		expect(database.documents(LINK_CODES)).toHaveLength(0);
 
-		const unlinked = await answerOf(await interact(command("unlink", ADA_DISCORD)));
+		const unlinked = await answerOf(
+			await interact(command("unlink", ADA_DISCORD))
+		);
 		expect(unlinked.data?.flags).toBe(64);
 		expect(textOf(unlinked)).toContain("no longer linked");
 		expect(database.documents(DISCORD_LINKS)).toHaveLength(0);
 
-		const twice = await answerOf(await interact(command("unlink", ADA_DISCORD)));
+		const twice = await answerOf(
+			await interact(command("unlink", ADA_DISCORD))
+		);
 		expect(textOf(twice)).toContain("is not linked");
 	});
 
 	test("/unlink of one Discord user leaves another's link", async () => {
 		database.seed(DISCORD_LINKS, [
-			{ _id: CID_DISCORD.id, discordName: "Cid", linkedAt: new Date(), steamId: BEA.steamId },
+			{
+				_id: CID_DISCORD.id,
+				discordName: "Cid",
+				linkedAt: new Date(),
+				steamId: BEA.steamId,
+			},
 		]);
-		const answer = await answerOf(await interact(command("unlink", ADA_DISCORD)));
+		const answer = await answerOf(
+			await interact(command("unlink", ADA_DISCORD))
+		);
 		expect(textOf(answer)).toContain("is not linked");
 		expect(database.documents(DISCORD_LINKS)).toHaveLength(1);
 	});
@@ -231,7 +251,9 @@ describe("Commands on the real data", () => {
 	});
 
 	test("/rank of a Steam account Renown never saw is not found", async () => {
-		const answer = await answerOf(await interact(command("rank", CID_DISCORD, player(sid(77)))));
+		const answer = await answerOf(
+			await interact(command("rank", CID_DISCORD, player(sid(77))))
+		);
 		expect(textOf(answer)).toContain("No Renown merc found");
 	});
 
@@ -259,7 +281,9 @@ describe("Commands on the real data", () => {
 	});
 
 	test("a country with no mercs on a board is not offered", async () => {
-		database.seed("renown_leaderboard_entries", [levelRow(2, 40, "Example Bea")]);
+		database.seed("renown_leaderboard_entries", [
+			levelRow(2, 40, "Example Bea"),
+		]);
 		shows({ [BEA.steamId]: "DE" });
 		const answer = await answerOf(
 			await interact(
@@ -276,7 +300,9 @@ describe("Commands on the real data", () => {
 	test("a board kind with no rows at all is not offered (the data gate)", async () => {
 		const answer = await answerOf(
 			await interact(
-				command("leaderboard", CID_DISCORD, [{ name: "board", type: 3, value: "career" }])
+				command("leaderboard", CID_DISCORD, [
+					{ name: "board", type: 3, value: "career" },
+				])
 			)
 		);
 		expect(textOf(answer)).toContain("Nobody is on this board");

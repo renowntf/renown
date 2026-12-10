@@ -34,12 +34,12 @@ export function discordPublicKey(hex: string): KeyObject | null {
 }
 
 export interface SignedRequest {
+	/** The body exactly as received, before any parsing. */
+	body: string;
 	/** X-Signature-Ed25519 */
 	signature: string | undefined;
 	/** X-Signature-Timestamp */
 	timestamp: string | undefined;
-	/** The body exactly as received, before any parsing. */
-	body: string;
 }
 
 /** True only for a request Discord signed with this key, recently. */
@@ -50,9 +50,12 @@ export function verifyDiscordRequest(
 ): boolean {
 	const { body, signature, timestamp } = request;
 	if (
-		!(signature && timestamp) ||
-		!SIGNATURE_HEX.test(signature) ||
-		!UNIX_SECONDS.test(timestamp)
+		!(
+			signature &&
+			timestamp &&
+			SIGNATURE_HEX.test(signature) &&
+			UNIX_SECONDS.test(timestamp)
+		)
 	) {
 		return false;
 	}

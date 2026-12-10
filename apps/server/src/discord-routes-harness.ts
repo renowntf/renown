@@ -44,6 +44,13 @@ mockModules();
 
 const { default: app } = await import("./index");
 export const { postJson, request } = createRequests(app);
+// Loaded after the mocks too: these modules read the database at load.
+export const { DISCORD_LINKS, LINK_CODES } = await import(
+	"./discord/link-store"
+);
+export const { CODE_GONE, INVALID_CODE, NO_STEAM } = await import(
+	"./routes/discord-link"
+);
 
 /** Made-up Steam ids: 7656119800000 and four digits. */
 export function sid(n: number): string {
@@ -51,13 +58,27 @@ export function sid(n: number): string {
 }
 
 /** The site's mercs: each signed in with Steam, except `email`. */
-export const ADA = { id: "discord-merc-ada", name: "Example Ada", steamId: sid(1) };
-export const BEA = { id: "discord-merc-bea", name: "Example Bea", steamId: sid(2) };
+export const ADA = {
+	id: "discord-merc-ada",
+	name: "Example Ada",
+	steamId: sid(1),
+};
+export const BEA = {
+	id: "discord-merc-bea",
+	name: "Example Bea",
+	steamId: sid(2),
+};
 export const EMAIL_ONLY = { id: "discord-merc-email", name: "Example Email" };
 
 /** Discord users, as Discord names them in an interaction. */
-export const ADA_DISCORD = { global_name: "Ada on Discord", id: "200000000000000001" };
-export const CID_DISCORD = { global_name: "Cid on Discord", id: "200000000000000003" };
+export const ADA_DISCORD = {
+	global_name: "Ada on Discord",
+	id: "200000000000000001",
+};
+export const CID_DISCORD = {
+	global_name: "Cid on Discord",
+	id: "200000000000000003",
+};
 
 export function signIn(user: { id: string; name: string } | null): void {
 	setSession(user ? { user: { id: user.id, name: user.name } } : null);
@@ -86,7 +107,9 @@ export async function interact(
 	sign: { key?: typeof appKey.privateKey; secondsAgo?: number } = {}
 ): Promise<Response> {
 	const body = JSON.stringify(payload);
-	const timestamp = String(Math.floor(Date.now() / 1000) - (sign.secondsAgo ?? 0));
+	const timestamp = String(
+		Math.floor(Date.now() / 1000) - (sign.secondsAgo ?? 0)
+	);
 	return await request("/api/discord/interactions", {
 		body,
 		headers: {
