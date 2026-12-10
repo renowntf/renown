@@ -12,6 +12,10 @@ spellbook and Duck Journal art used by the portal. The `TF2 Build` font is used
 for menu headings, `TF2 Secondary` for body copy, and `TF2 Professor` for the
 seasonal handwritten accent.
 
+tf2/australium-bar.webp is the Australium bar, Renown's one currency, cut
+down to 192 px wide from the same Australium Bar Model render as
+australium-bar.png (components/tf-backpack-art.tsx: TfBar, BarAmount).
+
 The tf2/metal/ and tf2/paint/ files are TF2's own backpack icons, taken from
 the game's tf2_textures archive and saved as WebP (components/tf-backpack-art.tsx).
 metal/scrap, reclaimed and refined are Scrap, Reclaimed and Refined Metal
