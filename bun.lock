@@ -156,6 +156,7 @@
         "@renown/game-data": "workspace:*",
         "ai": "catalog:",
         "better-auth": "catalog:",
+        "discord": "workspace:*",
         "dotenv": "catalog:",
         "effect": "4.1.5",
         "evlog": "catalog:",

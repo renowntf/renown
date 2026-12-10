@@ -2,6 +2,9 @@
   "name": "discord",
   "private": true,
   "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
   "scripts": {
     "check-types": "tsc --noEmit",
     "register-commands": "bun src/register-commands.ts",

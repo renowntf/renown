@@ -39,6 +39,7 @@ import { ensureContractPayoutIndexes } from "./contract-payout-store";
 import { ensureContractRotationIndexes } from "./contract-rotation-store";
 import { ensureCountryIndexes } from "./country-store";
 import { ensureDailyDutyIndexes } from "./daily-duty-store";
+import { ensureDiscordIndexes } from "./discord/link-store";
 import { closeAllStreams } from "./events/streams";
 import {
 	type AppEnv,
@@ -67,6 +68,12 @@ import { registerContractRotationRoutes } from "./routes/contract-rotation";
 import { registerCosmeticsRoutes } from "./routes/cosmetics";
 import { registerCountryBoardRoutes } from "./routes/country-boards";
 import { registerDailyDutyRoutes } from "./routes/daily-duty";
+import {
+	DISCORD_INTERACTION_MAX_BYTES,
+	DISCORD_INTERACTIONS_PATH,
+	registerDiscordInteractionRoutes,
+} from "./routes/discord-interactions";
+import { DISCORD_LINK_PATH, registerDiscordLinkRoutes } from "./routes/discord-link";
 import { registerEnlistmentRoutes } from "./routes/enlistment";
 import { registerEventRoutes } from "./routes/events";
 import { registerFleetCapRoutes } from "./routes/fleet-cap";
@@ -214,6 +221,13 @@ const BODY_LIMITS = [
 	["/api/renown/chat/*", 4096, "Chat request is too large"],
 	["/api/renown/server-chat", 4096, "Chat line is too large"],
 	["/api/renown/admin/surges/*", 8192, "Surge settings are too large"],
+	[
+		DISCORD_INTERACTIONS_PATH,
+		DISCORD_INTERACTION_MAX_BYTES,
+		"Interaction is too large",
+	],
+	[DISCORD_LINK_PATH, 1024, "Link request is too large"],
+	[`${DISCORD_LINK_PATH}/*`, 1024, "Link request is too large"],
 	["/ai", 200_000, "AI request is too large"],
 ] as const;
 for (const [path, maxSize, error] of BODY_LIMITS) {
@@ -275,6 +289,8 @@ registerChatRoutes(app);
 registerChatModerationRoutes(app);
 registerChatGameRoutes(app);
 registerPublicReadRoutes(app);
+registerDiscordInteractionRoutes(app);
+registerDiscordLinkRoutes(app);
 
 const nativeAppUrl = "renown://";
 const allowedNativeProtocols = new Set([
@@ -379,6 +395,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(ensureRunPickIndexes);
 	runtime.runFork(ensureChatIndexes);
 	runtime.runFork(ensureChatModerationIndexes);
+	runtime.runFork(ensureDiscordIndexes);
 	// After a run: countdowns and lobby groups that are due, every second
 	// (services/post-match.ts). A failed round is logged; the next one runs.
 	runtime.runFork(

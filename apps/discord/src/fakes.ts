@@ -5,6 +5,7 @@ import type {
 	BoardQuery,
 	BoardRow,
 	DiscordData,
+	LinkCaller,
 	LiveServer,
 	Merc,
 } from "./data";
@@ -26,6 +27,9 @@ import { handleInteraction } from "./handlers";
 
 export const SITE = "https://renown.example";
 
+/** How long the fake's link pages last, as the real one's do. */
+export const LINK_MINUTES = 10;
+
 export const ada: Merc = { displayName: "Example Ada", steamId: "76561198000007001" };
 export const ben: Merc = { displayName: "Example *Ben* <@1>", steamId: "76561198000007002" };
 
@@ -40,8 +44,8 @@ export interface FakeState {
 	boards: Map<string, BoardRow[]>;
 	/** Boards the fake API does not have. */
 	closedBoards: Set<string>;
-	/** Whether board entries carry a country (the country builder's API). */
-	countries: boolean;
+	/** Links started with /link, by the caller. */
+	linkStarts: LinkCaller[];
 	live: LiveServer[] | null;
 	playlists: readonly PlaylistState[] | null;
 	owned: Map<string, string[]>;
@@ -55,10 +59,10 @@ export function fakeState(): FakeState {
 	return {
 		boards: new Map(),
 		closedBoards: new Set(),
-		countries: true,
 		down: false,
 		equipCalls: [],
 		equipped: new Map(),
+		linkStarts: [],
 		links: new Map([[ADA_DISCORD, ada.steamId]]),
 		live: [],
 		mercs: new Map([
@@ -81,10 +85,7 @@ export function fakeData(state: FakeState): DiscordData {
 		async board(query: BoardQuery) {
 			guard();
 			if (state.closedBoards.has(query.board)) {
-				return { kind: "closed", reason: "That board is not open yet." };
-			}
-			if (query.country && !state.countries) {
-				return { kind: "closed", reason: "Country boards open soon." };
+				return { kind: "closed", reason: "Example: no such board." };
 			}
 			const rows = (state.boards.get(query.board) ?? []).filter(
 				(row) => !query.country || row.country === query.country
@@ -181,11 +182,23 @@ export function fakeData(state: FakeState): DiscordData {
 		async resolveVanity(name) {
 			return state.vanity.get(name.toLowerCase()) ?? null;
 		},
+		async startLink(caller) {
+			guard();
+			state.linkStarts.push(caller);
+			return {
+				expiresAt: Date.now() + LINK_MINUTES * 60_000,
+				url: `${SITE}/account/discord#example-code-${state.linkStarts.length}`,
+			};
+		},
 		async stats(merc) {
 			guard();
 			return merc.steamId === ben.steamId
 				? { ...merc, stats: null }
 				: { ...merc, stats: { bestWave: 31, robotsKilled: 800, timePlayedSeconds: 36_000 } };
+		},
+		async unlink(discordUserId) {
+			guard();
+			return state.links.delete(discordUserId);
 		},
 	};
 }

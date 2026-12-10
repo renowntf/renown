@@ -1,34 +1,51 @@
-import type { PlaylistState } from "@renown/game-data";
+import {
+	type BoardKindId,
+	type PlaylistState,
+	RECORDS_GATE_PATH,
+} from "@renown/game-data";
 
+import type { BoardId } from "./commands";
 import type { BoardAnswer, BoardQuery, BoardRow, LiveServer } from "./data";
 import { boardTitle } from "./embeds";
+import { type ApiReader, count, isRecord, text } from "./source-read";
 
 // The public reads of the bot's real data: boards, live servers and the
 // playlists, asked of the API's own public routes (no session), so the bot
 // shows exactly what renown.tf shows anyone, filters and privacy included.
-// A board or filter the API does not have yet answers "closed".
+// Every board sits behind the site's data gate (board-kinds.ts): a kind with
+// no rows is not read at all, so its boards answer with no rows and the
+// handler does not offer them.
 
-/** One request to the API's own routes, answered with its status and JSON. */
-export type ApiReader = (path: string) => Promise<{ status: number; body: unknown }>;
+export type { ApiReader } from "./source-read";
 
-export const COUNTRY_SOON =
-	"Country boards open soon. Leave out the country for the worldwide board.";
-export const BOARD_SOON = "That board is not open yet.";
+export const NO_SUCH_BOARD =
+	"Renown has no such board. Check the class, weapon, mission or map.";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function text(value: unknown): string | undefined {
-	return typeof value === "string" && value.trim() ? value : undefined;
-}
-
-function count(value: unknown): number {
-	return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
-}
+/** The data kind (game-data board-kinds.ts) each board is made of. */
+export const BOARD_KIND: Readonly<Record<BoardId, BoardKindId>> = {
+	career: "leaderboards",
+	class: "levels",
+	classes: "levels",
+	clear: "timer",
+	map: "leaderboards",
+	mission: "leaderboards",
+	quartermaster: "weapons",
+	season: "leaderboards",
+	wave: "leaderboards",
+	weapon: "weapons",
+};
 
 function countryOf(value: unknown): string | null {
 	return typeof value === "string" && /^[A-Z]{2}$/.test(value) ? value : null;
+}
+
+/** The gate's answer for one kind; null when it could not be read. */
+async function kindOpen(api: ApiReader, kind: BoardKindId): Promise<boolean | null> {
+	const answer = await api(RECORDS_GATE_PATH);
+	if (answer.status !== 200 || !isRecord(answer.body) || !isRecord(answer.body.kinds)) {
+		return null;
+	}
+	return answer.body.kinds[kind] === true;
 }
 
 /** The address of a board on the API, with its filters. */
@@ -97,11 +114,19 @@ function timerRow(row: Record<string, unknown>): BoardRow | null {
 	};
 }
 
-/** Any board, as the API answers it today. */
+/** Any board, behind the data gate, worldwide or of one country. */
 export async function readBoard(api: ApiReader, query: BoardQuery): Promise<BoardAnswer> {
+	const title = boardTitle(query);
+	const open = await kindOpen(api, BOARD_KIND[query.board]);
+	if (open === null) {
+		return { kind: "unavailable" };
+	}
+	if (!open) {
+		return { kind: "ok", rows: [], title };
+	}
 	const answer = await api(boardPath(query));
 	if (answer.status === 400 || answer.status === 404) {
-		return { kind: "closed", reason: BOARD_SOON };
+		return { kind: "closed", reason: NO_SUCH_BOARD };
 	}
 	if (answer.status !== 200 || !isRecord(answer.body)) {
 		return { kind: "unavailable" };
@@ -111,10 +136,15 @@ export async function readBoard(api: ApiReader, query: BoardQuery): Promise<Boar
 		return { kind: "unavailable" };
 	}
 	const entries = raw.filter(isRecord);
-	// An API without the country filter answers the worldwide board, with no
-	// country on its entries: never pass that off as one country's board.
-	if (query.country && entries.length > 0 && !entries.every((entry) => "country" in entry)) {
-		return { kind: "closed", reason: COUNTRY_SOON };
+	// Every board entry carries its merc's country (null when hidden). One
+	// without the field is an answer this bot does not know: never pass the
+	// worldwide board off as one country's.
+	if (
+		query.country &&
+		query.board !== "clear" &&
+		!entries.every((entry) => "country" in entry)
+	) {
+		return { kind: "unavailable" };
 	}
 	const rows = entries
 		.map((entry) => (query.board === "clear" ? timerRow(entry) : leaderboardRow(entry)))
@@ -124,7 +154,7 @@ export async function readBoard(api: ApiReader, query: BoardQuery): Promise<Boar
 			(row) => !query.country || query.board === "clear" || row.country === query.country
 		)
 		.slice(0, 10);
-	return { kind: "ok", rows, title: boardTitle(query) };
+	return { kind: "ok", rows, title };
 }
 
 /** The live board: public server list, with the wave from live matches. */
