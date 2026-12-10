@@ -20,6 +20,8 @@ import { useClock } from "../playlist-data";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { playSound } from "../sound";
 import { useContractRotation } from "../use-contract-rotation";
+import { ConTracker } from "./contracker-pda";
+import { ConTrackerTally } from "./contracker-sheet";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
 import { Countdown } from "./contract-rotation-parts";
 import {
@@ -27,8 +29,6 @@ import {
 	rerollBlock,
 	rerollNote,
 } from "./contract-rotation-rules";
-import { ConTracker } from "./contracker-pda";
-import { ConTrackerTally } from "./contracker-sheet";
 import { EmptyState, Rule } from "./shared";
 import { useContractsDone } from "./use-contracts-done";
 import { useNow } from "./use-now";
@@ -252,7 +252,13 @@ function noop() {
 }
 
 /** The ConTracker on top, the contract cards in their drawer under it. */
-function Desk({ children, device }: { children: ReactNode; device: ReactNode }) {
+function Desk({
+	children,
+	device,
+}: {
+	children: ReactNode;
+	device: ReactNode;
+}) {
 	return (
 		<div className="ct-desk">
 			{device}

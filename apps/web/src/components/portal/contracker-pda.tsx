@@ -62,7 +62,12 @@ function Node({
 		<button
 			aria-label={done ? `${label}, complete` : label}
 			aria-pressed={picked}
-			className={classes("ct-node", `ct-node--${variant}`, done && "is-done", picked && "is-on")}
+			className={classes(
+				"ct-node",
+				`ct-node--${variant}`,
+				done && "is-done",
+				picked && "is-on"
+			)}
 			data-sound="item-paper"
 			onClick={onPick}
 			style={at(spot)}
@@ -70,7 +75,13 @@ function Node({
 		>
 			<span className="ct-node__tile">
 				{/* biome-ignore lint/performance/noImgElement: the game's icon art */}
-				<img alt="" className="ct-node__icon" height={64} src={icon} width={64} />
+				<img
+					alt=""
+					className="ct-node__icon"
+					height={64}
+					src={icon}
+					width={64}
+				/>
 				{done ? (
 					// biome-ignore lint/performance/noImgElement: the game's check
 					<img

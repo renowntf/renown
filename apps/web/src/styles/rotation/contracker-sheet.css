@@ -5,8 +5,8 @@
 
 .ct-page {
 	display: grid;
-	align-content: start;
 	gap: 8px;
+	align-content: start;
 	min-width: 0;
 	padding: 14px 16px 16px;
 	margin-top: 14px;

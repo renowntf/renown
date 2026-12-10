@@ -60,7 +60,9 @@ describe("the ConTracker map", () => {
 	test("without a boss the chains move up and nothing is left on top", () => {
 		const layout = mapLayout(3, 5, false);
 		expect(layout.boss).toBeNull();
-		expect(layout.daily[0]?.y).toBeLessThan(mapLayout(3, 5, true).daily[0]?.y ?? 0);
+		expect(layout.daily[0]?.y).toBeLessThan(
+			mapLayout(3, 5, true).daily[0]?.y ?? 0
+		);
 	});
 
 	test("one node sits in the middle, none leaves nothing", () => {
@@ -69,7 +71,12 @@ describe("the ConTracker map", () => {
 	});
 
 	test("a chain's points are the nodes in order", () => {
-		expect(chainPoints([{ x: 1, y: 2 }, { x: 3, y: 4 }])).toBe("1,2 3,4");
+		expect(
+			chainPoints([
+				{ x: 1, y: 2 },
+				{ x: 3, y: 4 },
+			])
+		).toBe("1,2 3,4");
 	});
 });
 

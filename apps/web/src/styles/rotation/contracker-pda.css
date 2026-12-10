@@ -8,10 +8,10 @@
 
 .ct-dev {
 	position: relative;
-	container-type: inline-size;
 	width: 100%;
 	max-width: 980px;
 	margin-inline: auto;
+	container-type: inline-size;
 }
 
 .ct-dev__body {
@@ -37,8 +37,8 @@
 	width: 82%;
 	height: 73.9%;
 	overflow: hidden;
-	background: #2b2521 url("/assets/tf2/contracker/map.webp") center / cover
-		no-repeat;
+	background:
+		#2b2521 url("/assets/tf2/contracker/map.webp") center / cover no-repeat;
 }
 
 /* ---------- The map and its nodes ---------- */
@@ -91,8 +91,8 @@
 	position: absolute;
 	z-index: 1;
 	display: grid;
-	justify-items: center;
 	gap: 4px;
+	justify-items: center;
 	width: var(--ct-node);
 	padding: 0;
 	color: var(--rn-cream);
@@ -109,8 +109,7 @@
 	width: var(--ct-node);
 	aspect-ratio: 1;
 	background:
-		url("/assets/tf2/contracker/node-active.webp") center / 100% 100%
-			no-repeat,
+		url("/assets/tf2/contracker/node-active.webp") center / 100% 100% no-repeat,
 		radial-gradient(circle at 50% 60%, #3b332d, #1d1916 72%) content-box;
 	border-radius: 18%;
 	box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55);
@@ -144,8 +143,8 @@
 	left: 50%;
 	width: 46%;
 	height: auto;
-	transform: translateX(-50%);
 	filter: drop-shadow(0 1px 2px #000);
+	transform: translateX(-50%);
 }
 
 .ct-node:hover .ct-node__tile,
@@ -210,16 +209,16 @@
 	width: max-content;
 	max-width: 13cqi;
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-family: var(--rn-label);
 	font-size: 13px;
 	line-height: 1.1;
 	text-align: center;
-	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
 	text-shadow:
 		0 1px 0 #000,
 		0 0 4px #000;
-	text-transform: uppercase;
-	white-space: nowrap;
 }
 
 .ct-node--boss .ct-node__name {
@@ -242,12 +241,12 @@
 	line-height: 1;
 	color: #c9c4ab;
 	text-transform: uppercase;
+	text-shadow: 0 1px 0 #000;
 	cursor: pointer;
-	background: url("/assets/tf2/contracker/button-off.webp") center / 100% 100%
-		no-repeat;
+	background:
+		url("/assets/tf2/contracker/button-off.webp") center / 100% 100% no-repeat;
 	border: 0;
 	border-radius: 4px;
-	text-shadow: 0 1px 0 #000;
 }
 
 .ct-key--1 {
@@ -342,18 +341,18 @@
 		max-height: 68.6%;
 		margin: 0;
 		overflow-y: auto;
-		background: rgba(18, 15, 13, 0.86);
-		backdrop-filter: blur(3px);
 		scrollbar-color: #534d4f transparent;
 		scrollbar-width: thin;
+		background: rgba(18, 15, 13, 0.86);
+		backdrop-filter: blur(3px);
 		animation: ct-power-on 520ms ease-out both;
 	}
 
 	.ct-dev > .ct-page--boss {
-		background: none;
-		backdrop-filter: none;
 		padding: 0;
+		background: none;
 		box-shadow: none;
+		backdrop-filter: none;
 	}
 
 	.ct-dev > .ct-page--boss > .ct-page__kind {
