@@ -60,8 +60,19 @@
 	justify-self: center;
 }
 
-.pl-sheet.is-compact .pl-go > .rn-btn--sm:last-child {
+.pl-sheet.is-compact:has(.pl-sheet__board) .pl-go > .rn-btn--sm:last-child {
 	grid-column: 1;
+}
+
+/* Alone under the big button (a party's queue has no "All missions" beside
+ * it), the small one stands in the middle, as wide as its words. */
+.pl-sheet.is-compact:not(:has(.pl-sheet__board))
+	.pl-go
+	> .rn-btn--sm:last-child {
+	grid-column: 1 / -1;
+	justify-self: center;
+	padding-right: 18px;
+	padding-left: 18px;
 }
 
 .pl-sheet.is-compact:has(.pl-go > .rn-btn--sm:last-child) .pl-sheet__board {

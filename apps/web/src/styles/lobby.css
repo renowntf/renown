@@ -11,7 +11,9 @@
 
 .lb {
 	--lb-pad: var(--rn-frame-gutter);
-	--lb-left: clamp(264px, 21vw, 330px);
+	/* Both sides are the same width, so the squad stands in the middle of
+	 * the view and "Today" has the order sheet's room. */
+	--lb-left: clamp(316px, 25vw, 388px);
 	--lb-right: clamp(316px, 25vw, 388px);
 	/* The boards the squad stands on, measured from the bottom. */
 	position: relative;
@@ -208,6 +210,15 @@
 	padding-right: 8px;
 }
 
+/* Each button is as wide as its words and keeps them on one line. When the
+ * line is wider than the view (a Big Squad with invites out), the count
+ * gives way, never a button. */
+.lb-squad__head .rn-btn,
+.lb-squad__title .pt-bigtag {
+	flex: none;
+	white-space: nowrap;
+}
+
 .lb-squad__title {
 	display: flex;
 	gap: 10px;
@@ -216,12 +227,16 @@
 	font-family: var(--rn-display);
 	font-size: 24px;
 	line-height: 1;
+	min-width: 0;
 	color: var(--rn-cream);
 	text-transform: uppercase;
 	white-space: nowrap;
 }
 
 .lb-squad__title small {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	font-family: var(--rn-label);
 	font-size: 16px;
 	color: var(--rn-muted);
