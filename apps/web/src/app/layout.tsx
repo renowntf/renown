@@ -39,6 +39,7 @@ import "../styles/locker.css";
 import "../styles/cosmetics.css";
 import "../styles/squad.css";
 import "../styles/season-pass.css";
+import "../styles/tf2-backpack.css";
 import Providers from "@/components/providers";
 import { SeasonalEffects } from "@/components/seasonal-effects";
 import { NoImageDrag } from "@/components/no-image-drag";

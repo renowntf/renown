@@ -1,0 +1,382 @@
+/* ---------- Items: the backpack, drawn as TF2's own ---------- */
+/* components/portal/items-view.tsx. The colours are the game's
+ * (resource/clientscheme.res and the backpack screen): a dark page, slots in
+ * #3c352d with the item's quality round them, tan buttons that turn red-brown
+ * when on, numbered page buttons under the grid.
+ *
+ * The season pass sheet and the board's picks slip use the name .bp too, so
+ * every rule here starts at .bp.bp--pack and this file loads last. */
+
+.bp.bp--pack {
+	--pack-page: #2b2724;
+	--pack-slot: #3c352d;
+	--pack-slot-hover: #4a4238;
+	--pack-button: #766b5e;
+	--pack-button-hover: #857a6b;
+	--pack-on: #94463a;
+	--pack-text: #ebe2ca;
+	--pack-dim: #b3a993;
+	/* Quality colours, as clientscheme.res has them. */
+	--pack-unique: #ffd700;
+	--pack-unusual: #8650ac;
+	--pack-strange: #cf6a32;
+
+	display: grid;
+	gap: 18px;
+	width: auto;
+	max-height: none;
+	padding: 22px 26px 28px;
+	margin: 0;
+	overflow: visible;
+	color: var(--pack-text);
+	background: var(--pack-page);
+	border-radius: 8px;
+	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+	animation: none;
+}
+
+/* ---- The bar: >> BACKPACK, search and sort, then the filters ---- */
+
+.bp.bp--pack .bp-bar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 14px 24px;
+	align-items: center;
+}
+
+.bp.bp--pack .bp-title {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 36px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--pack-text);
+	text-transform: uppercase;
+}
+
+.bp.bp--pack .bp-title::before {
+	content: "»";
+	font-size: 32px;
+	line-height: 0.8;
+	color: #dd644f;
+}
+
+.bp.bp--pack .bp-tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	justify-content: end;
+}
+
+.bp.bp--pack .bp-tools .rn-input {
+	width: 240px;
+	padding: 9px 12px 8px;
+	color: #2e2b2a;
+	background: #fbeccb;
+	border: 0;
+	border-radius: 4px;
+	box-shadow: none;
+}
+
+.bp.bp--pack .bp-sort {
+	padding: 9px 36px 7px 12px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--pack-text);
+	text-transform: uppercase;
+	cursor: pointer;
+	appearance: none;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M0 0h14L7 9z' fill='%23ebe2ca'/%3E%3C/svg%3E")
+		right 12px center / 14px 9px no-repeat,
+		var(--pack-button);
+	border: 0;
+	border-radius: 4px;
+}
+
+.bp.bp--pack .bp-sort:hover {
+	background-color: var(--pack-button-hover);
+}
+
+.bp.bp--pack .bp-sort option {
+	color: var(--pack-text);
+	text-transform: none;
+	background: #2e2b2a;
+}
+
+.bp.bp--pack .bp-filters {
+	grid-column: 1 / -1;
+}
+
+.bp.bp--pack .rn-picks button {
+	padding: 8px 14px 6px;
+	color: var(--pack-text);
+	text-shadow: none;
+	background: var(--pack-button);
+	border-radius: 4px;
+	box-shadow: none;
+}
+
+.bp.bp--pack .rn-picks button:hover {
+	filter: none;
+	background: var(--pack-button-hover);
+}
+
+.bp.bp--pack .rn-picks button.is-on {
+	color: #fff6e4;
+	background: var(--pack-on);
+}
+
+.bp.bp--pack .bp-note {
+	color: var(--pack-text);
+	background: rgba(231, 181, 59, 0.16);
+}
+
+/* ---- The grid: ten slots across, as TF2 draws a page ---- */
+
+.bp.bp--pack .bp-body {
+	grid-template-columns: minmax(0, 1fr) 300px;
+	gap: 26px;
+}
+
+.bp.bp--pack .bp-pages {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
+}
+
+.bp.bp--pack .bp-grid {
+	grid-template-columns: repeat(10, minmax(0, 1fr));
+	gap: 7px;
+	padding: 0;
+	background: none;
+	border: 0;
+	box-shadow: none;
+}
+
+.bp.bp--pack .bp-cell {
+	display: grid;
+	grid-template-rows: none;
+	place-items: center;
+	aspect-ratio: 1;
+	padding: 4px;
+	background: var(--pack-slot);
+	border: 2px solid transparent;
+	border-radius: 6px;
+	box-shadow: none;
+	translate: none;
+	transform: none;
+}
+
+.bp.bp--pack button.bp-cell {
+	background: var(--pack-slot);
+	border-color: var(--quality, transparent);
+}
+
+.bp.bp--pack button.bp-cell:hover,
+.bp.bp--pack button.bp-cell:focus-visible {
+	background: var(--pack-slot-hover);
+	translate: none;
+}
+
+.bp.bp--pack button.bp-cell:focus-visible {
+	outline: 2px solid var(--pack-text);
+	outline-offset: 2px;
+}
+
+.bp.bp--pack .bp-cell.is-on,
+.bp.bp--pack .bp-cell[aria-pressed="true"] {
+	background: var(--pack-slot-hover);
+	box-shadow: inset 0 0 0 2px rgba(235, 226, 202, 0.55);
+	translate: none;
+}
+
+.bp.bp--pack .bp-cell.is-empty {
+	background: var(--pack-slot);
+	opacity: 0.8;
+}
+
+.bp.bp--pack .bp-cell--badges {
+	--quality: var(--pack-unique);
+}
+
+.bp.bp--pack .bp-cell--spells {
+	--quality: var(--pack-unusual);
+}
+
+.bp.bp--pack .bp-cell--tokens {
+	--quality: var(--pack-strange);
+}
+
+.rn-app .bp.bp--pack .bp-cell img {
+	width: 84%;
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+}
+
+.rn-app .bp.bp--pack .bp-cell--heads img {
+	scale: 1.2;
+}
+
+.bp.bp--pack .bp-cell__count {
+	right: 3px;
+	bottom: 3px;
+	min-width: 22px;
+	padding: 1px 5px;
+	font-size: 13px;
+	background: rgba(20, 17, 15, 0.85);
+	box-shadow: none;
+}
+
+/* ---- Page buttons, as under TF2's grid ---- */
+
+.bp.bp--pack .bp-pager {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+
+.bp.bp--pack .bp-pager button {
+	min-width: 52px;
+	padding: 6px 10px 4px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: var(--pack-text);
+	cursor: pointer;
+	background: var(--pack-button);
+	border: 0;
+	border-radius: 4px;
+}
+
+.bp.bp--pack .bp-pager button:hover {
+	background: var(--pack-button-hover);
+}
+
+.bp.bp--pack .bp-pager button.is-on {
+	background: var(--pack-on);
+}
+
+/* ---- The item card: TF2's info box, kept open on the side ---- */
+
+.bp.bp--pack .bp-inspect {
+	top: 18px;
+	margin-top: 0;
+	padding: 14px 14px 20px;
+	color: var(--pack-text);
+	background: #231f1d;
+	border-radius: 8px;
+	box-shadow: none;
+	transform: none;
+}
+
+.bp.bp--pack .bp-inspect::before,
+.bp.bp--pack .bp-inspect::after {
+	display: none;
+}
+
+.bp.bp--pack .bp-inspect__art {
+	--burst: 0;
+	background: radial-gradient(
+		circle at 50% 45%,
+		#54483e 0,
+		var(--pack-slot) 70%
+	);
+	border-radius: 6px;
+	box-shadow: none;
+}
+
+.bp.bp--pack .bp-inspect__art::before,
+.bp.bp--pack .bp-inspect__art::after {
+	display: none;
+}
+
+.bp.bp--pack .bp-inspect > p {
+	color: var(--pack-dim);
+}
+
+.bp.bp--pack .bp-inspect > p.bp-inspect__quality {
+	margin-top: 4px;
+	color: var(--pack-dim);
+}
+
+.bp.bp--pack .bp-inspect h2 {
+	color: var(--pack-text);
+}
+
+.bp.bp--pack .bp-inspect__quality--badges ~ h2 {
+	color: var(--pack-unique);
+}
+
+.bp.bp--pack .bp-inspect__quality--spells ~ h2 {
+	color: #a66bd0;
+}
+
+.bp.bp--pack .bp-inspect__quality--tokens ~ h2 {
+	color: var(--pack-strange);
+}
+
+.bp.bp--pack .bp-inspect .rn-stamp {
+	color: var(--pack-text);
+	background: var(--pack-button);
+	box-shadow: none;
+}
+
+.bp.bp--pack .bp-inspect__melt .lk-metal {
+	background: var(--pack-slot);
+}
+
+/* ---- Narrower screens ---- */
+
+@media (max-width: 1100px) {
+	.bp.bp--pack .bp-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.bp.bp--pack .bp-grid {
+		grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+	}
+}
+
+@media (max-width: 640px) {
+	.bp.bp--pack {
+		gap: 14px;
+		padding: 16px 12px 18px;
+	}
+
+	.bp.bp--pack .bp-bar {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.bp.bp--pack .bp-title {
+		font-size: 28px;
+	}
+
+	.bp.bp--pack .bp-tools {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.bp.bp--pack .bp-tools .rn-input {
+		width: 100%;
+	}
+
+	.bp.bp--pack .bp-grid {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 5px;
+		padding: 0;
+	}
+
+	/* Five rows of empty slots is a page: a phone needs no more. */
+	.bp.bp--pack .bp-cell.is-empty:nth-child(n + 26) {
+		display: none;
+	}
+
+	.bp.bp--pack .bp-pager button {
+		min-width: 44px;
+	}
+}
