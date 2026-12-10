@@ -21,6 +21,7 @@ import {
 	findArt,
 	isArtListed,
 	type MapClears,
+	menuBackdrop,
 } from "./lobby-art";
 
 const PUBLIC = join(import.meta.dir, "../../../public");
@@ -88,9 +89,19 @@ describe("background art", () => {
 		);
 	});
 
-	test("the standard issue of each slot follows the mission", () => {
+	test("the lobby follows the mission; the loading screen shows TF2's menu", () => {
 		expect(findArt("lobby", null).image).toBeNull();
-		expect(findArt("loading", null).image).toBeNull();
+		const loading = findArt("loading", null);
+		expect(loading.menu).toBe(true);
+		expect(artImage(loading, "/photo.png")).toBe(menuBackdrop());
+	});
+
+	test("the menu is the Smissmas tree over Smissmas, Tough Break otherwise", () => {
+		const at = (iso: string) => menuBackdrop(new Date(iso));
+		expect(at("2026-12-11T00:00:00Z")).toBe("/assets/tf2/menu/smissmas-tree.webp");
+		expect(at("2027-01-07T23:00:00Z")).toBe("/assets/tf2/menu/smissmas-tree.webp");
+		expect(at("2027-01-08T00:00:00Z")).toBe("/assets/tf2/menu/tough-break.webp");
+		expect(at("2027-06-01T00:00:00Z")).toBe("/assets/tf2/menu/tough-break.webp");
 	});
 
 	test("each slot has its standard issue, free, and one that follows the mission", () => {
@@ -98,7 +109,9 @@ describe("background art", () => {
 			const standard = findArt(slot, DEFAULT_ART[slot]);
 			expect(standard.key).toBe(DEFAULT_ART[slot]);
 			expect(canKeepArt(standard, NONE)).toBe(true);
-			const follows = artOfSlot(slot).filter((art) => art.image === null);
+			const follows = artOfSlot(slot).filter(
+				(art) => art.image === null && !art.menu
+			);
 			expect(follows).toHaveLength(1);
 			const [follow] = follows;
 			expect(follow ? artImage(follow, "/photo.png") : null).toBe("/photo.png");

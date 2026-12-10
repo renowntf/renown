@@ -38,11 +38,11 @@ import { takeLiveArrival } from "../shell/live-arrival";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
 import { LiveSheet } from "./live-sheet";
-import { artImage, findArt } from "./lobby-art";
+import { artImage, findArt, menuBackdrop } from "./lobby-art";
 import { soloMerc } from "./lobby-data";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
-import { MapBackdrop } from "./map-backdrop";
+import { MAP_SCENES, MapBackdrop } from "./map-backdrop";
 import { OrderDock } from "./order-dock";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
@@ -170,7 +170,15 @@ export function LobbyView({
 	const myClass = squad.find((merc) => merc.key === myKey)?.classId ?? null;
 	const missionPhoto = mapHeroImage(entry?.mapId);
 	const art = findArt("lobby", look.lobby);
-	const backdrop = artImage(art, missionPhoto);
+	// "Mission Site" draws the real map in 3D: until its first frame, TF2's
+	// main menu waits under it, not the map's photograph (a small picture
+	// blown up to the screen reads as a blur). A map with no 3D version
+	// keeps its photograph.
+	const waitsFor3d = !entry?.mapId || MAP_SCENES.has(entry.mapId);
+	const backdrop =
+		art.image === null && !art.menu && waitsFor3d
+			? menuBackdrop()
+			: artImage(art, missionPhoto);
 
 	return (
 		<div
