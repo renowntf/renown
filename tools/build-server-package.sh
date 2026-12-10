@@ -76,6 +76,14 @@ if [ ! -f "$ripext_package/extensions/x64/rip.ext.so" ]; then
 	git clone --quiet --depth 1 --branch 1.12-dev --recurse-submodules --shallow-submodules \
 		https://github.com/alliedmodders/sourcemod.git "$work/sourcemod-source"
 	git -C "$ripext" apply "$root/tools/patches/ripext-frame-hook-lock.patch"
+	# gcc 14 (Debian trixie) flags a false stringop-overflow in the bundled
+	# jansson (src/load.c), and REST in Pawn builds with -Werror. gcc 13 on the
+	# GitHub runner does not warn. Keep the warning, drop the error.
+	sed -i "s/^\([[:space:]]*\)'-Werror',$/&\n\1'-Wno-error=stringop-overflow',/" "$ripext/AMBuildScript"
+	grep -q "'-Wno-error=stringop-overflow'," "$ripext/AMBuildScript" || {
+		echo "build-server-package: could not add -Wno-error=stringop-overflow to REST in Pawn's AMBuildScript" >&2
+		exit 1
+	}
 	mkdir -p "$ripext/build"
 	(
 		cd "$ripext/build"

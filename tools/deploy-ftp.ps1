@@ -54,6 +54,7 @@ if (-not $RotationOnly) {
   "game/tf/addons/sourcemod/configs/renown_mvm_contracts.seed.cfg",
   "game/tf/addons/sourcemod/configs/tf2_team_radar.cfg",
   "game/tf/addons/sourcemod/configs/trails-list.cfg",
+  "game/tf/addons/sourcemod/configs/dropweapon.cfg",
   "game/tf/addons/sourcemod/gamedata/renown.revivemarker.txt",
   "game/tf/addons/sourcemod/gamedata/tf2.allclassrevivemarker.txt",
   "game/tf/addons/sourcemod/gamedata/tfdropweapon.games.txt",
