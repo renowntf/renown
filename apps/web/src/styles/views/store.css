@@ -100,63 +100,7 @@
 	gap: 24px;
 }
 
-/* ---------- The wallet and the shelf row (shelves.css) ---------- */
-
-/* The wallet stands at the right, over the row; the row sits on the panel's
- * top edge, so the open tab joins it. */
-.st-head {
-	display: grid;
-	gap: 6px;
-	min-width: 0;
-}
-
-.st-purse {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 22px;
-	align-items: end;
-	margin: 0 0 10px;
-}
-
-.st-head .st-purse {
-	justify-self: end;
-}
-
-.st-purse > div {
-	display: grid;
-	gap: 4px;
-}
-
-.st-purse dt {
-	font-family: var(--rn-label);
-	font-size: 12px;
-	line-height: 1;
-	color: var(--rn-muted);
-	text-transform: uppercase;
-}
-
-.st-purse dd {
-	margin: 0;
-	font-family: var(--rn-display);
-	font-size: 20px;
-	color: var(--rn-cream);
-}
-
-.st-purse__none {
-	font-family: var(--rn-label);
-	font-size: 14px;
-	color: var(--rn-muted);
-}
-
-.st-panel {
-	display: grid;
-	gap: 18px;
-	padding: 22px 26px 30px;
-	color: var(--rn-cream);
-	background: var(--rn-stripes), var(--rn-fill-timber);
-	border-radius: 0 8px 8px;
-	box-shadow: var(--rn-inset-shine), var(--rn-drop-6-50);
-}
+/* ---------- Spells ---------- */
 
 .st-blurb {
 	max-width: 70ch;
@@ -191,13 +135,6 @@
 	flex-wrap: wrap;
 	gap: 4px;
 	text-transform: capitalize;
-}
-
-/* The cosmetics section is the Locker's board without its own frame. */
-.st-panel .lk[data-mode="shop"] {
-	padding: 0;
-	background: none;
-	box-shadow: none;
 }
 
 /* ---------- Taunts ---------- */
@@ -316,26 +253,4 @@
 	font-size: 12px;
 	color: var(--rn-green);
 	text-transform: uppercase;
-}
-
-/* The tab row sits on the panel's top edge, so the open tab joins it. */
-.st-folder {
-	display: grid;
-}
-
-@media (max-width: 560px) {
-	.st-head .st-purse {
-		justify-self: start;
-	}
-
-	.st-panel {
-		padding: 16px 14px 22px;
-	}
-}
-
-/* On a phone the Store shows what is for sale before the preview card. */
-@media (max-width: 900px) {
-	.st-panel .lk[data-mode="shop"] .lk-main {
-		order: -1;
-	}
 }

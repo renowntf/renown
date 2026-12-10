@@ -1,0 +1,246 @@
+"use client";
+
+// The Mann Co. Store's look at one good before it goes in the cart: a card
+// cosmetic is shown on your own profile card, anything else by its picture,
+// with its quality, who it is for, what it costs and Add to cart.
+
+import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
+import type { CSSProperties } from "react";
+
+import { itemActionsShown, type MeState } from "../cosmetics/me-words";
+import { ProfileCard } from "../cosmetics/profile-card";
+import {
+	type CosmeticItem,
+	type CosmeticsMe,
+	isCosmeticSlot,
+	QUALITY_WORDS,
+} from "../cosmetics/types";
+import { lookOf } from "../cosmetics/use-cosmetics";
+import { tauntReachLabel } from "../lobby/taunt-classes";
+import { isSoundId, playSound } from "../sound";
+import {
+	alsoEarnedLine,
+	hasClassFilter,
+	KIND_ONE,
+	VISITOR_BASE,
+	wornBy,
+} from "./locker-view-items";
+import type { LockerYou } from "./locker-view-state";
+import { StoreDialog } from "./store-dialog";
+import type { StoreGood } from "./store-goods";
+import { goTo, openLoadout } from "./store-nav";
+import { StorePrice } from "./store-price";
+import { GoodArt, goodInk } from "./store-tile";
+
+/** One line under the name: "Unique Hat · Soldier · Smissmas". */
+function kindLine(
+	good: StoreGood,
+	season: Pick<SeasonConfig, "id" | "label">
+): string {
+	if (good.taunt) {
+		return `Taunt · ${tauntReachLabel(good.taunt)}`;
+	}
+	const item = good.item;
+	if (!item) {
+		return "";
+	}
+	const seasonWords = item.season ? seasonKeyLabel(item.season, season) : null;
+	return [
+		`${QUALITY_WORDS[item.quality]} ${KIND_ONE[item.kind]}`,
+		hasClassFilter(item.kind) ? wornBy(item) : null,
+		seasonWords,
+	]
+		.filter(Boolean)
+		.join(" · ");
+}
+
+function Stage({
+	authenticated,
+	catalog,
+	good,
+	me,
+	you,
+}: {
+	authenticated: boolean;
+	catalog: readonly CosmeticItem[];
+	good: StoreGood;
+	me: CosmeticsMe | null;
+	you?: LockerYou;
+}) {
+	const item = good.item;
+	if (!(item && isCosmeticSlot(item.kind))) {
+		return (
+			<div className="mc-stage-art" data-type={good.type}>
+				<GoodArt good={good} />
+			</div>
+		);
+	}
+	const base = authenticated
+		? {
+				avatarUrl: you?.image ?? null,
+				displayName: you?.name || "Mercenary",
+				...(you?.steamId ? { steamId: you.steamId } : {}),
+			}
+		: VISITOR_BASE;
+	const look = lookOf(
+		base,
+		{ ...(me?.equipped ?? {}), [item.kind]: item.id },
+		catalog
+	);
+	return (
+		<div className="mc-stage-card">
+			<ProfileCard
+				look={look}
+				playEffect={item.kind === "profileEffect"}
+				size="hero"
+			/>
+			<p>{authenticated ? "On your card" : "On a new recruit's card"}</p>
+		</div>
+	);
+}
+
+export function StorePreview({
+	authenticated,
+	catalog,
+	good,
+	inCart,
+	me,
+	meState,
+	onAdd,
+	onCheckout,
+	onClose,
+	onRemove,
+	owned,
+	season,
+	you,
+}: {
+	authenticated: boolean;
+	catalog: readonly CosmeticItem[];
+	good: StoreGood;
+	inCart: boolean;
+	me: CosmeticsMe | null;
+	meState: MeState;
+	onAdd: (good: StoreGood) => void;
+	onCheckout: () => void;
+	onClose: () => void;
+	onRemove: (good: StoreGood) => void;
+	owned: boolean;
+	season: Pick<SeasonConfig, "id" | "label">;
+	you?: LockerYou;
+}) {
+	const item = good.item;
+	const sound = item?.kind === "noisemaker" ? item.sound : undefined;
+	const earned = item ? alsoEarnedLine(item) : null;
+	const slot = item && isCosmeticSlot(item.kind) ? item.kind : null;
+	return (
+		<StoreDialog label={`${good.name} preview`} onClose={onClose} wide>
+			<div
+				className="mc-preview"
+				style={{ "--quality": goodInk(good) } as CSSProperties}
+			>
+				<Stage
+					authenticated={authenticated}
+					catalog={catalog}
+					good={good}
+					me={me}
+					you={you}
+				/>
+				<div className="mc-preview__text">
+					<h2>{good.name}</h2>
+					<p className="mc-preview__kind">{kindLine(good, season)}</p>
+					<p className="mc-preview__blurb">{good.blurb}</p>
+					{earned ? <p className="mc-preview__earn">{earned}</p> : null}
+
+					{owned ? (
+						<p className="mc-preview__owned">
+							{good.taunt
+								? "Yours. It is on your taunt bar, or waiting for a slot in your Loadout."
+								: slot
+									? "Yours. Wear it in your Loadout."
+									: "Yours. Gold in the server whenever you carry it."}
+						</p>
+					) : (
+						<p className="mc-preview__price">
+							<span>Price</span>
+							<StorePrice bars={good.bars} size="lg" />
+						</p>
+					)}
+
+					<div className="mc-preview__acts">
+						{owned ? (
+							slot || good.taunt ? (
+								<button
+									className="mc-btn mc-btn--go"
+									onClick={() =>
+										slot && item
+											? openLoadout(slot, item.id)
+											: openLoadout("taunts")
+									}
+									type="button"
+								>
+									Open your Loadout
+								</button>
+							) : null
+						) : itemActionsShown(meState) ? (
+							inCart ? (
+								<>
+									<button
+										className="mc-btn mc-btn--go"
+										onClick={onCheckout}
+										type="button"
+									>
+										Checkout
+									</button>
+									<button
+										className="mc-btn"
+										data-sound="item-drop"
+										onClick={() => onRemove(good)}
+										type="button"
+									>
+										Remove from cart
+									</button>
+								</>
+							) : (
+								<button
+									className="mc-btn mc-btn--go"
+									data-sound="cart"
+									onClick={() => onAdd(good)}
+									type="button"
+								>
+									Add to cart
+								</button>
+							)
+						) : null}
+						{sound && isSoundId(sound) ? (
+							<button
+								className="mc-btn"
+								data-sound="none"
+								onClick={() => playSound(sound)}
+								type="button"
+							>
+								Play it
+							</button>
+						) : null}
+						{good.taunt && !owned ? (
+							<button
+								className="mc-btn"
+								onClick={() => goTo("/?taunts")}
+								type="button"
+							>
+								Try it on
+							</button>
+						) : null}
+						<button
+							className="mc-btn mc-btn--quiet"
+							data-sound="panel-close"
+							onClick={onClose}
+							type="button"
+						>
+							Back to the shelf
+						</button>
+					</div>
+				</div>
+			</div>
+		</StoreDialog>
+	);
+}

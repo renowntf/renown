@@ -1,0 +1,381 @@
+/* ---------- Mann Co. Store: the shell ----------
+ * TF2's own store: a hatched strip of tabs, one dark stage, and the cart bar
+ * under it. Colours are sampled from the game's store panels. Parts are told
+ * apart by their fill, never by a line. */
+
+.st {
+	--mc-wall: #2b2726;
+	--mc-strip: #1f1b1a;
+	--mc-black: #110e0c;
+	--mc-tile: #2f2b2a;
+	--mc-tile-up: #3b3634;
+	--mc-btn: #766b5e;
+	--mc-btn-up: #8b7f70;
+	--mc-quiet: #46403a;
+	--mc-foot: #37322d;
+	--mc-cream: #ece3cb;
+	--mc-dim: #9c8f80;
+	--mc-red: #bd4a36;
+	--mc-pager: #d2664d;
+	--mc-new: #ffd800;
+}
+
+.mc {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	overflow: clip;
+	color: var(--mc-cream);
+	background: var(--mc-wall);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop-6-50);
+}
+
+/* ---------- Tabs and wallet ---------- */
+
+.mc-top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 24px;
+	align-items: end;
+	justify-content: space-between;
+	padding: 18px 22px 0;
+	background: var(--rn-stripes), var(--mc-strip);
+}
+
+.mc-tabs {
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.mc-tab {
+	flex: none;
+	padding: 11px 18px 9px;
+	font-family: var(--rn-display);
+	font-size: 23px;
+	line-height: 1;
+	color: var(--mc-dim);
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+	background: #2a2523;
+	border: 0;
+	border-radius: 11px 11px 0 0;
+	transition:
+		color 90ms,
+		background-color 90ms;
+}
+
+.mc-tab:hover {
+	color: var(--mc-cream);
+	background: #332d2b;
+}
+
+/* The open tab is the stage's own colour, so the two join. */
+.mc-tab[aria-selected="true"] {
+	color: var(--mc-cream);
+	background: var(--mc-wall);
+}
+
+.mc-wallet {
+	display: flex;
+	gap: 8px 22px;
+	align-items: end;
+	margin: 0 0 9px auto;
+}
+
+.mc-wallet > div {
+	display: grid;
+	gap: 5px;
+	justify-items: end;
+}
+
+.mc-wallet dt {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--mc-dim);
+	text-transform: uppercase;
+}
+
+.mc-wallet dd {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: var(--mc-cream);
+}
+
+.mc-wallet__none {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--mc-dim);
+}
+
+/* ---------- The stage ---------- */
+
+.mc-stage {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	min-height: 520px;
+	padding: 26px 28px 30px;
+}
+
+/* The shelves stand in the warehouse: Mann Co.'s crates, as in the game. */
+.mc-stage:not([data-section="home"]) {
+	background:
+		linear-gradient(rgba(22, 19, 18, 0.5), rgba(22, 19, 18, 0.72)),
+		url("/assets/tf2/store/crates.webp") center / cover no-repeat,
+		var(--mc-wall);
+}
+
+.mc-shelf,
+.mc-offers {
+	display: grid;
+	gap: 18px;
+	width: min(1120px, 100%);
+	padding: 22px 24px 26px;
+	margin: 0 auto;
+	background: var(--mc-black);
+	border-radius: var(--rn-r-surface);
+}
+
+/* ---------- The cart bar ---------- */
+
+/* As in the game, the cart and Checkout stay in reach: the bar holds to the
+ * bottom of the screen while the store is taller than it. */
+.mc-foot {
+	position: sticky;
+	bottom: 0;
+	z-index: 4;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 12px;
+	align-items: center;
+	padding: 12px 28px 13px;
+	background: var(--mc-foot);
+	box-shadow: 0 -8px 16px rgba(0, 0, 0, 0.38);
+}
+
+.mc-cartbtn {
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	padding: 7px 16px 6px 14px;
+	margin-left: auto;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	line-height: 1;
+	color: var(--mc-cream);
+	cursor: pointer;
+	background: var(--mc-btn);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	transition:
+		background-color 90ms,
+		transform 90ms;
+}
+
+.mc-cartbtn:hover {
+	background: var(--mc-btn-up);
+}
+
+.mc-cartbtn:active {
+	transform: translateY(2px);
+}
+
+.rn-app .mc-cartbtn img {
+	width: 34px;
+	height: 32px;
+}
+
+.mc-cartbtn b {
+	font-weight: 400;
+}
+
+/* ---------- Buttons ---------- */
+
+.mc-btn {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	padding: 12px 22px 10px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--mc-cream);
+	text-align: center;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--mc-btn);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	transition:
+		background-color 90ms,
+		filter 90ms,
+		transform 90ms;
+}
+
+.mc-btn:hover {
+	background: var(--mc-btn-up);
+}
+
+.mc-btn:active {
+	transform: translateY(2px);
+}
+
+.mc-btn--quiet {
+	background: var(--mc-quiet);
+}
+
+.mc-btn--quiet:hover {
+	background: #575048;
+}
+
+/* Go: the one green button of the moment (Add to cart, Checkout, Pay). */
+.mc-btn--go {
+	color: #fff9e6;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
+	background: var(--rn-fill-green);
+}
+
+.mc-btn--go:hover {
+	background: var(--rn-fill-green);
+	filter: brightness(1.08);
+}
+
+.mc-btn--lg {
+	padding: 15px 44px 13px;
+	font-size: 24px;
+}
+
+.mc-btn:disabled {
+	color: rgba(236, 227, 203, 0.55);
+	text-shadow: none;
+	cursor: not-allowed;
+	background: var(--mc-quiet);
+	filter: none;
+	transform: none;
+}
+
+/* ---------- Prices ---------- */
+
+/* An amount of Australium bars (components/tf-backpack-art.tsx): the gold
+ * bar and its number, in TF2's own lettering. */
+.mc-price {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	color: var(--mc-cream);
+}
+
+.mc-price[data-size="lg"] {
+	font-size: 24px;
+}
+
+/* ---------- A good's picture ---------- */
+
+.mc-art {
+	display: inline-grid;
+	place-items: center;
+	zoom: var(--mc-zoom, 1.3);
+}
+
+.mc-art--taunt {
+	zoom: 1;
+}
+
+.rn-app .mc-art--taunt img {
+	width: calc(92px * var(--mc-zoom, 1.3));
+	height: auto;
+	filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.4));
+}
+
+.rn-app .mc-art--taunt img.st-taunt__class {
+	width: calc(56px * var(--mc-zoom, 1.3));
+	opacity: 0.85;
+}
+
+/* ---------- Narrow ---------- */
+
+@media (max-width: 900px) {
+	.mc-top {
+		padding: 14px 14px 0;
+	}
+
+	.mc-wallet {
+		order: -1;
+		margin: 0 0 2px auto;
+	}
+
+	.mc-tabs {
+		width: 100%;
+	}
+
+	.mc-stage {
+		min-height: 0;
+		padding: 18px 14px 22px;
+	}
+
+	.mc-foot {
+		padding: 10px 14px 11px;
+	}
+}
+
+@media (max-width: 560px) {
+	.mc-top {
+		padding: 12px 8px 0;
+	}
+
+	.mc-wallet {
+		margin-right: 6px;
+	}
+
+	.mc-tabs {
+		gap: 4px;
+	}
+
+	.mc-tab {
+		padding: 10px 10px 8px;
+		font-size: 17px;
+	}
+
+	.mc-foot {
+		gap: 8px;
+		padding: 8px 10px 9px;
+	}
+
+	.mc-foot .mc-btn {
+		padding: 10px 12px 8px;
+		font-size: 17px;
+	}
+
+	.mc-cartbtn {
+		gap: 6px;
+		padding: 5px 10px 4px;
+		font-size: 19px;
+	}
+
+	.rn-app .mc-cartbtn img {
+		width: 28px;
+		height: 27px;
+	}
+
+	.mc-shelf,
+	.mc-offers {
+		padding: 16px 14px 20px;
+	}
+
+	.mc-btn {
+		padding: 11px 16px 9px;
+		font-size: 18px;
+	}
+
+	.mc-btn--lg {
+		padding: 14px 26px 12px;
+		font-size: 21px;
+	}
+}

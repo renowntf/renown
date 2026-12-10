@@ -1,0 +1,380 @@
+/* ---------- Mann Co. Store: the front page ----------
+ * TF2's store home: the Mann Co. stamp, Saxton Hale with the featured item
+ * under its starburst price, and his letter on paper with the grey band of
+ * offers below it. TF2 keeps these pictures as square textures, so each is
+ * drawn here at the shape the game stretches it to. */
+
+.mc-home {
+	display: grid;
+	grid-template-columns: minmax(0, 470px) minmax(0, 620px);
+	gap: 10px 34px;
+	align-items: start;
+	justify-content: center;
+}
+
+.mc-home__front {
+	display: grid;
+	justify-items: start;
+	padding-bottom: 56px;
+}
+
+.rn-app .mc-home__logo {
+	width: 362px;
+	max-width: 86%;
+	height: auto;
+	aspect-ratio: 362 / 130;
+	margin-left: 26px;
+}
+
+.mc-home__saxton {
+	position: relative;
+	width: 100%;
+	margin-top: -22px;
+}
+
+.rn-app .mc-home__saxton > img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 455 / 338;
+}
+
+/* ---------- The featured item ---------- */
+
+.mc-feature {
+	--mc-zoom: 1.4;
+	position: absolute;
+	right: 0;
+	bottom: -9%;
+	display: grid;
+	gap: 5px;
+	justify-items: center;
+	width: 50%;
+	padding: 12px 12px 14px;
+	color: var(--mc-cream);
+	cursor: pointer;
+	background: radial-gradient(circle at 50% 40%, #3b3533, #1c1817 72%);
+	border: 0;
+	border-radius: 14px;
+	box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+	transition: transform 110ms;
+}
+
+.mc-feature:hover {
+	transform: translateY(-3px);
+}
+
+/* The whole name, on two lines when it needs them. */
+.mc-feature__name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	max-width: 100%;
+	margin-bottom: 4px;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--quality);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.mc-feature__flag {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--mc-cream);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+/* The price burst hangs off the card's corner, clear of the name. */
+.mc-feature__burst {
+	position: absolute;
+	right: -34px;
+	bottom: -30px;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 104px;
+	height: 104px;
+	padding: 16px;
+	background: var(--mc-red);
+	clip-path: polygon(
+		50% 0%,
+		57.2% 9.1%,
+		67.1% 3%,
+		70.8% 14.1%,
+		82.1% 11.7%,
+		81.8% 23.3%,
+		93.3% 25%,
+		89% 35.8%,
+		99.2% 41.3%,
+		91.5% 50%,
+		99.2% 58.7%,
+		89% 64.2%,
+		93.3% 75%,
+		81.8% 76.7%,
+		82.1% 88.3%,
+		70.8% 85.9%,
+		67.1% 97%,
+		57.2% 90.9%,
+		50% 100%,
+		42.8% 90.9%,
+		32.9% 97%,
+		29.2% 85.9%,
+		17.9% 88.3%,
+		18.2% 76.7%,
+		6.7% 75%,
+		11% 64.2%,
+		0.8% 58.7%,
+		8.5% 50%,
+		0.8% 41.3%,
+		11% 35.8%,
+		6.7% 25%,
+		18.2% 23.3%,
+		17.9% 11.7%,
+		29.3% 14.1%,
+		32.9% 3%,
+		42.8% 9.1%
+	);
+	rotate: -8deg;
+}
+
+.mc-feature__burst .mc-price {
+	font-size: 22px;
+	color: #fff3e2;
+}
+
+/* ---------- Saxton's letter ---------- */
+
+.mc-letter {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	color: var(--rn-ink);
+}
+
+.mc-letter__page {
+	display: grid;
+	gap: 12px;
+	padding: 22px 28px 20px;
+	background: radial-gradient(circle at 62% 38%, #f4f0e6, #dcd6c9 78%);
+	border-radius: 10px 10px 0 0;
+}
+
+.mc-letter__page:last-child,
+.mc-letter__page:has(+ .mc-letter__go) {
+	border-radius: 10px;
+	box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
+}
+
+.mc-letter h2 {
+	margin: 0 0 2px;
+	font-family: var(--rn-display);
+	font-size: 34px;
+	font-weight: 400;
+	line-height: 1;
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.mc-letter__page p {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.32;
+}
+
+.mc-letter__sign {
+	display: grid;
+	gap: 2px;
+	justify-items: start;
+	margin-top: 4px;
+}
+
+/* The signature's texture is a slanted square: the game draws it wide. */
+.rn-app .mc-letter__sign img {
+	width: 172px;
+	height: 50px;
+}
+
+.mc-letter__sign small {
+	font-size: 16px;
+}
+
+.mc-letter__band {
+	display: grid;
+	gap: 10px;
+	padding: 12px 18px 18px;
+	background: #837e78;
+	border-radius: 0 0 10px 10px;
+	box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
+}
+
+.mc-letter__band h3 {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	color: #f6efd9;
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.mc-picks {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.mc-pick {
+	--mc-zoom: 1.15;
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	width: 100%;
+	height: 100%;
+	padding: 12px 8px 10px;
+	color: var(--rn-ink);
+	cursor: pointer;
+	background: #bab4ad;
+	border: 0;
+	border-radius: 8px;
+	transition:
+		background-color 90ms,
+		transform 90ms;
+}
+
+.mc-pick:hover {
+	background: #cbc5be;
+	transform: translateY(-2px);
+}
+
+.mc-pick__name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1.1;
+	text-align: center;
+	text-transform: uppercase;
+}
+
+/* Bars on the light band: ink numerals in place of cream. */
+.mc-pick .mc-price {
+	color: var(--rn-ink);
+}
+
+.mc-letter__go {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 20px;
+	align-items: center;
+	justify-content: flex-end;
+	margin-top: 30px;
+}
+
+.mc-letter__go p {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--mc-dim);
+	text-transform: uppercase;
+}
+
+/* ---------- Narrow ---------- */
+
+@media (max-width: 1080px) {
+	.mc-home {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 26px;
+		justify-items: center;
+	}
+
+	.mc-home__front {
+		width: min(440px, 100%);
+	}
+
+	.mc-letter {
+		width: min(620px, 100%);
+	}
+}
+
+@media (max-width: 560px) {
+	.mc-home__front {
+		padding-right: 22px;
+		padding-bottom: 48px;
+	}
+
+	.rn-app .mc-home__logo {
+		margin-left: 12px;
+	}
+
+	.mc-feature {
+		--mc-zoom: 1.05;
+		width: 56%;
+		padding: 9px 8px 10px;
+	}
+
+	.mc-feature__name {
+		font-size: 13px;
+	}
+
+	.mc-feature__flag {
+		font-size: 14px;
+	}
+
+	.mc-feature__burst {
+		right: -22px;
+		bottom: -26px;
+		width: 88px;
+		height: 88px;
+		padding: 12px;
+	}
+
+	.mc-feature__burst .mc-price {
+		font-size: 17px;
+	}
+
+	.mc-letter__page {
+		padding: 18px 16px 16px;
+	}
+
+	.mc-letter h2 {
+		font-size: 27px;
+	}
+
+	.mc-letter__page p {
+		font-size: 16px;
+	}
+
+	.mc-letter__band {
+		padding: 10px 10px 12px;
+	}
+
+	.mc-letter__band h3 {
+		font-size: 18px;
+	}
+
+	.mc-pick {
+		--mc-zoom: 0.9;
+		padding: 9px 4px 8px;
+	}
+
+	.mc-pick__name {
+		font-size: 12px;
+	}
+
+	.mc-letter__go {
+		justify-content: center;
+		margin-top: 22px;
+	}
+}

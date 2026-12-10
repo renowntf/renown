@@ -120,7 +120,7 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 							const face = (
 								<>
 									<span className="rn-offer__art st-taunt__art">
-										<TauntArt offer={offer} />
+										<TauntArt taunt={offer.taunt} />
 									</span>
 									<span className="rn-offer__name">
 										{offer.taunt.name}
