@@ -7,7 +7,19 @@
 import { birthdayConfig } from "@renown/game-data";
 import type { ComponentProps } from "react";
 
+import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import type { AdminCommunityMaps } from "./admin-community-maps";
+
+const ON_OFF: DropdownOption<"off" | "on">[] = [
+	{ label: "On", value: "on" },
+	{ label: "Off", value: "off" },
+];
+
+const TF_PARTY: DropdownOption<"auto" | "off" | "on">[] = [
+	{ label: "23 to 25 August (UTC)", value: "auto" },
+	{ label: "On now", value: "on" },
+	{ label: "Off", value: "off" },
+];
 
 /** The props every admin config section takes. */
 type SectionProps = ComponentProps<typeof AdminCommunityMaps>;
@@ -23,43 +35,36 @@ export function AdminBirthdays({ config, setConfig }: SectionProps) {
 				</div>
 			</div>
 			<div className="admin-number-grid">
-				<label>
-					Birthdays
-					<select
-						onChange={(event) =>
-							setConfig((current) => ({
-								...current,
-								birthdays: {
-									...birthdayConfig(current),
-									enabled: event.target.value === "on",
-								},
-							}))
-						}
-						value={birthdays.enabled ? "on" : "off"}
-					>
-						<option value="on">On</option>
-						<option value="off">Off</option>
-					</select>
-				</label>
-				<label>
-					Team Fortress's party
-					<select
-						onChange={(event) =>
-							setConfig((current) => ({
-								...current,
-								birthdays: {
-									...birthdayConfig(current),
-									tfParty: event.target.value as "auto" | "off" | "on",
-								},
-							}))
-						}
-						value={birthdays.tfParty}
-					>
-						<option value="auto">23 to 25 August (UTC)</option>
-						<option value="on">On now</option>
-						<option value="off">Off</option>
-					</select>
-				</label>
+				<TfDropdown
+					label="Birthdays"
+					onChange={(next) =>
+						setConfig((current) => ({
+							...current,
+							birthdays: {
+								...birthdayConfig(current),
+								enabled: next === "on",
+							},
+						}))
+					}
+					options={ON_OFF}
+					size="sm"
+					value={birthdays.enabled ? "on" : "off"}
+				/>
+				<TfDropdown
+					label="Team Fortress's party"
+					onChange={(next) =>
+						setConfig((current) => ({
+							...current,
+							birthdays: {
+								...birthdayConfig(current),
+								tfParty: next,
+							},
+						}))
+					}
+					options={TF_PARTY}
+					size="sm"
+					value={birthdays.tfParty}
+				/>
 			</div>
 			<p className="rn-lede">
 				Off stops the gift crate, cake and Birthday Boost. XP friends already

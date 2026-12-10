@@ -250,6 +250,11 @@
 /* ---------- A line's actions and their small forms ---------- */
 
 .ch-actions,
+.ch-form .tf-drop__label {
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
 .ch-form__row {
 	display: flex;
 	flex-wrap: wrap;
@@ -276,7 +281,7 @@
 	text-transform: uppercase;
 }
 
-.ch-form :is(input, select) {
+.ch-form input {
 	width: 100%;
 	min-height: 34px;
 	padding: 6px 9px 5px;

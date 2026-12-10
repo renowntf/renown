@@ -31,12 +31,18 @@ import {
 } from "./items-backpack-sheet";
 import { type ItemsPage, itemsPages, shownItemsPage } from "./items-pages";
 import { AuthStrip, spellArt, tokenArt } from "./shared";
+import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
 
 export type TokenInventory = Record<string, number>;
 
 /** The address of the book inside Items: /items#book. */
+const SORT_OPTIONS: DropdownOption<BackpackSort>[] = SORTS.map((option) => ({
+	label: option.label,
+	value: option.id,
+}));
+
 const BOOK_HASH = "#book";
 /** The backpack with only the robot heads: /items#heads. */
 const HEADS_HASH = "#heads";
@@ -328,21 +334,18 @@ export function ItemsView({
 								type="search"
 								value={query}
 							/>
-							<select
-								aria-label="Sort the backpack"
+							<TfDropdown
 								className="bp-sort"
-								onChange={(event) => {
-									setSort(event.target.value as BackpackSort);
+								hideLabel
+								label="Sort the backpack"
+								onChange={(next) => {
+									setSort(next);
 									setSheet(0);
 								}}
+								options={SORT_OPTIONS}
+								size="sm"
 								value={sort}
-							>
-								{SORTS.map((option) => (
-									<option key={option.id} value={option.id}>
-										{option.label}
-									</option>
-								))}
-							</select>
+							/>
 						</div>
 						<div
 							aria-label="Item filters"

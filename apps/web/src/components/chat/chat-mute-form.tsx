@@ -12,6 +12,7 @@ import {
 } from "@renown/game-data";
 import { type FormEvent, useState } from "react";
 
+import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { muteChatMerc } from "./chat-api";
 
 /** What a small form of the chat says back, when it says anything. */
@@ -23,8 +24,16 @@ export function ChatFormNote({ message }: { message: string }) {
 	) : null;
 }
 
-/** The select's value for a ban: no length. */
+/** The dropdown's value for a ban: no length. */
 const BAN = "ban";
+
+const MUTE_LENGTHS: DropdownOption<string>[] = [
+	...CHAT_MUTE_PRESETS.map((preset) => ({
+		label: preset.label,
+		value: String(preset.minutes),
+	})),
+	{ label: "Ban from chat", value: BAN },
+];
 
 export function ChatMuteForm({
 	name,
@@ -64,20 +73,13 @@ export function ChatMuteForm({
 
 	return (
 		<form className="ch-form" data-testid="chat-mute-form" onSubmit={submit}>
-			<label>
-				<span>How long</span>
-				<select
-					onChange={(event) => setLength(event.target.value)}
-					value={length}
-				>
-					{CHAT_MUTE_PRESETS.map((preset) => (
-						<option key={preset.minutes} value={preset.minutes}>
-							{preset.label}
-						</option>
-					))}
-					<option value={BAN}>Ban from chat</option>
-				</select>
-			</label>
+			<TfDropdown
+				label="How long"
+				onChange={setLength}
+				options={MUTE_LENGTHS}
+				size="sm"
+				value={length}
+			/>
 			<label>
 				<span>Reason (the merc sees it)</span>
 				<input

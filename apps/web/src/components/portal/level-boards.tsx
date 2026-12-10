@@ -23,7 +23,7 @@ import {
 	weaponsOfClass,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { levelPicksRead } from "../board-entities-store";
 import { Board, useBoardsShown } from "../board-gate";
 import {
@@ -43,6 +43,7 @@ import { useLevelBoard } from "../use-level-board";
 import { Podium, type PodiumPlace } from "./podium";
 import { RecordsLink } from "./records-parts";
 import { CLASS_ICON_URLS } from "./shared";
+import { TfDropdown } from "./tf-dropdown";
 
 import "../../styles/level-boards.css";
 
@@ -236,12 +237,13 @@ function WeaponPicker({
 	weaponId: string | null;
 	weapons: readonly { id: string; name: string }[];
 }) {
+	const labelId = useId();
 	const weapon = weaponId ? weaponById(weaponId) : undefined;
 	if (!pickerShown(weapons)) {
 		return null;
 	}
 	return (
-		<label className="lb-weapon">
+		<div className="lb-weapon">
 			<span aria-hidden="true" className="lb-weapon__icon">
 				{weapon ? (
 					<Image
@@ -253,19 +255,21 @@ function WeaponPicker({
 					/>
 				) : null}
 			</span>
-			<span className="lb-weapon__label">Weapon</span>
-			<select
-				className="rn-input"
-				onChange={(event) => onPick(event.target.value)}
-				value={weaponId ?? ""}
-			>
-				{weapons.map((entry) => (
-					<option key={entry.id} value={entry.id}>
-						{entry.name}
-					</option>
-				))}
-			</select>
-		</label>
+			<span className="lb-weapon__label" id={labelId}>
+				Weapon
+			</span>
+			<TfDropdown
+				label="Weapon"
+				labelId={labelId}
+				onChange={onPick}
+				options={weapons.map((entry) => ({
+					label: entry.name,
+					value: entry.id,
+				}))}
+				size="sm"
+				value={weaponId}
+			/>
+		</div>
 	);
 }
 

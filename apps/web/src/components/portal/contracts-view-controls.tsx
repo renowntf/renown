@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 
 import { DIFFICULTY_ORDER } from "./contracts-view-model";
+import { TfDropdown } from "./tf-dropdown";
 
 /** Difficulty as lit diamonds: one for Normal, five for Nightmare. */
 export function Pips({ level }: { level: number }) {
@@ -58,21 +59,18 @@ export function SortSelect<Key extends string>({
 	value: Key;
 }) {
 	return (
-		<label className="ct-sort">
-			<span>Sort by</span>
-			<select
-				aria-label={label}
-				onChange={(event) => onChange(event.target.value as Key)}
-				value={value}
-			>
-				{options
+		<div className="ct-sort">
+			<span aria-hidden="true">Sort by</span>
+			<TfDropdown
+				hideLabel
+				label={label}
+				onChange={onChange}
+				options={options
 					.filter((option) => authenticated || !option.personal)
-					.map((option) => (
-						<option key={option.id} value={option.id}>
-							{option.label}
-						</option>
-					))}
-			</select>
-		</label>
+					.map((option) => ({ label: option.label, value: option.id }))}
+				size="sm"
+				value={value}
+			/>
+		</div>
 	);
 }

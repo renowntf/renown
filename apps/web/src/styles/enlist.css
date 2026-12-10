@@ -54,20 +54,11 @@
 }
 
 .pl-enlist__field {
-	display: grid;
 	gap: 5px;
-	font-family: var(--rn-label);
-	font-size: 17px;
-	line-height: 1;
-	color: var(--rn-ink-soft);
-	text-transform: uppercase;
 }
 
-.pl-enlist select.rn-input,
-.rn-enlist select.rn-input {
-	appearance: auto;
-	background: #fffaf0;
-	border-color: rgba(42, 39, 37, 0.55);
+.pl-enlist__field .tf-drop__label {
+	font-size: 17px;
 }
 
 /* Two facts in a row share the tear line between them. */

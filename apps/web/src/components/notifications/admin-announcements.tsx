@@ -26,6 +26,7 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { AnnouncementStrip, SEVERITY_LABELS } from "./announcement-banner";
+import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { NotificationCardFace } from "./notification-cards";
 
 import "../../styles/notifications-admin.css";
@@ -35,6 +36,18 @@ const AUDIENCE_LABELS: Readonly<Record<AnnouncementAudience, string>> = {
 	game: "Game servers only",
 	site: "Site only",
 };
+
+const AUDIENCE_OPTIONS: DropdownOption<AnnouncementAudience>[] =
+	ANNOUNCEMENT_AUDIENCES.map((audience) => ({
+		label: AUDIENCE_LABELS[audience],
+		value: audience,
+	}));
+
+const SEVERITY_OPTIONS: DropdownOption<AnnouncementSeverity>[] =
+	ANNOUNCEMENT_SEVERITIES.map((severity) => ({
+		label: SEVERITY_LABELS[severity],
+		value: severity,
+	}));
 
 const BLANK: AnnouncementDraft = {
 	audience: "everyone",
@@ -332,36 +345,20 @@ export function AdminAnnouncements() {
 					/>
 				</label>
 				<div className="na-admin__row">
-					<label>
-						Severity
-						<select
-							onChange={(event) =>
-								set("severity", event.target.value as AnnouncementSeverity)
-							}
-							value={draft.severity}
-						>
-							{ANNOUNCEMENT_SEVERITIES.map((severity) => (
-								<option key={severity} value={severity}>
-									{SEVERITY_LABELS[severity]}
-								</option>
-							))}
-						</select>
-					</label>
-					<label>
-						Audience
-						<select
-							onChange={(event) =>
-								set("audience", event.target.value as AnnouncementAudience)
-							}
-							value={draft.audience}
-						>
-							{ANNOUNCEMENT_AUDIENCES.map((audience) => (
-								<option key={audience} value={audience}>
-									{AUDIENCE_LABELS[audience]}
-								</option>
-							))}
-						</select>
-					</label>
+					<TfDropdown
+						label="Severity"
+						onChange={(next) => set("severity", next)}
+						options={SEVERITY_OPTIONS}
+						size="sm"
+						value={draft.severity}
+					/>
+					<TfDropdown
+						label="Audience"
+						onChange={(next) => set("audience", next)}
+						options={AUDIENCE_OPTIONS}
+						size="sm"
+						value={draft.audience}
+					/>
 					<label>
 						Starts (empty: now)
 						<input
