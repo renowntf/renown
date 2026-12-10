@@ -1,7 +1,8 @@
 // A robot built the way the site builds it, outside the browser, for the
-// checks that measure it (robot-build.test.ts, robot-hat.test.ts): the real
-// robot GLB, its pose file and its item GLBs, read from public/, else the
-// converted models of titan.tf's folder (TF_ASSETS). Node only.
+// checks that measure it (robot-build.test.ts, robot-hat.test.ts,
+// robot-head-items.test.ts): the real robot GLB, its pose file and its item
+// GLBs, read from public/, else the converted models of titan.tf's folder
+// (TF_ASSETS). Node only.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -90,12 +91,11 @@ export function onHead(
 	return Boolean(bone && head && findUp(bone, (at) => at === head));
 }
 
-/** Whether a vertex rides the head: the bone of its largest weight. */
-export function headBorne(
+/** The bone that carries a vertex: the bone of its largest skin weight. */
+export function carrierBone(
 	mesh: SkinnedMesh,
-	vertex: number,
-	head: Object3D | null
-): boolean {
+	vertex: number
+): Object3D | undefined {
 	const index = mesh.geometry.getAttribute("skinIndex");
 	const weight = mesh.geometry.getAttribute("skinWeight");
 	let most = 0;
@@ -104,5 +104,14 @@ export function headBorne(
 			most = k;
 		}
 	}
-	return onHead(mesh.skeleton.bones[index.getComponent(vertex, most)], head);
+	return mesh.skeleton.bones[index.getComponent(vertex, most)];
+}
+
+/** Whether a vertex rides the head: the bone of its largest weight. */
+export function headBorne(
+	mesh: SkinnedMesh,
+	vertex: number,
+	head: Object3D | null
+): boolean {
+	return onHead(carrierBone(mesh, vertex), head);
 }

@@ -1,8 +1,10 @@
 // Smissmas: the winter dress of a season. While a season wears the "winter"
 // theme (SeasonConfig.theme, see index.ts: the December "Smissmas" season of
 // the monthly schedule, and 1 December to 7 January on TF2's calendar), the
-// site snows, the robots carry Festive weapons, and
-// these contracts join the season board.
+// site snows, a robot whose weapon TF2 makes a Festive version of carries
+// that version on its tile (robotFestiveWeapon in mvm-robot-preview.ts, by
+// the weapon its popfile puts in its hands), and these contracts join the
+// season board.
 //
 // The money rule holds here as everywhere: a Smissmas reward is earned by
 // playing and only by playing. Nothing on this page is sold and nothing
@@ -30,7 +32,7 @@ import type { SeasonalThemeId } from "./seasonal-themes";
 export const SMISSMAS_SEASON_NAME = "Smissmas";
 
 export const SMISSMAS_TAGLINE =
-	"Gray Mann has the Foundry working through Smissmas, and every robot on the line rolls out with a Festive weapon.";
+	"Gray Mann has the Foundry working through Smissmas, and the robots roll out with Festive lights on their guns.";
 
 /** TF2's name for its Santa hat: the B.M.O.C., the season's hat in game. */
 export const SMISSMAS_ROBOT_HAT = "B.M.O.C.";
@@ -63,30 +65,6 @@ export const SANTA_HAT = {
 	tf2Name: SMISSMAS_ROBOT_HAT,
 	year: SMISSMAS_YEAR,
 } as const;
-
-/**
- * The Festive weapon a robot of each class carries on the site while it
- * snows: TF2's string-light version of the class's stock weapon. Decoration
- * only; the robots fight with what their mission gives them.
- */
-export const SMISSMAS_FESTIVE_WEAPONS: Readonly<Record<string, string>> = {
-	demoman: "Festive Grenade Launcher",
-	engineer: "Festive Wrench",
-	heavy: "Festive Minigun",
-	medic: "Festive Medi Gun",
-	pyro: "Festive Flame Thrower",
-	scout: "Festive Scattergun",
-	sniper: "Festive Sniper Rifle",
-	soldier: "Festive Rocket Launcher",
-	spy: "Festive Knife",
-};
-
-/** The Festive weapon for a robot's class, or null (the Tank, unknown). */
-export function festiveWeaponOf(className: string | null): string | null {
-	return className
-		? (SMISSMAS_FESTIVE_WEAPONS[className.toLowerCase()] ?? null)
-		: null;
-}
 
 /** The theme that brings the Smissmas contracts and rewards. */
 export const SMISSMAS_THEME: SeasonalThemeId = "winter";

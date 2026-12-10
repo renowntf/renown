@@ -4,9 +4,12 @@ import { join } from "node:path";
 
 import {
 	MVM_ROBOTS,
+	type MvmRobotDefinition,
 	type MvmRobotPreview,
 	robotById,
 	robotDrawsItems,
+	robotHeldItem,
+	robotLoadoutOn,
 	robotWearModels,
 } from "@renown/game-data";
 
@@ -272,5 +275,108 @@ describe("the check catches each kind of fault", () => {
 		expect(
 			robotStageFaults(variant.loadout, robotStage(champ), ASSETS).length
 		).toBeGreaterThan(0);
+	});
+});
+
+/** The loadout a mission's popfile gives a robot, read off the roster on
+ * its own terms: the variant that lists the mission, else the main one. */
+function popfileLoadout(robot: MvmRobotDefinition, missionId: string) {
+	const variant = (robot.loadoutVariants ?? []).find((each) =>
+		each.missionIds.includes(missionId)
+	);
+	return variant ? variant.loadout : robot.loadout;
+}
+
+/** The robot of an id, or the test fails. */
+function robotOf(id: string): MvmRobotDefinition {
+	const robot = robotById(id);
+	if (!robot?.loadout) {
+		throw new Error(`the roster has no ${id} with a loadout`);
+	}
+	return robot;
+}
+
+/** The models the stage puts on a robot on a mission, the held one first. */
+function wornOn(id: string, missionId?: string): string[] {
+	return (robotStage(robotOf(id), missionId).preview?.wear ?? []).map((worn) =>
+		worn.held ? `held ${worn.model}` : worn.model
+	);
+}
+
+describe("on every mission the stage wears that mission's loadout", () => {
+	test("every robot on every mission that sends it, and every variant's missions", () => {
+		const faults = MVM_ROBOTS.flatMap((robot) => {
+			const missions = new Set([
+				...robot.missions.map((sighting) => sighting.missionId),
+				...(robot.loadoutVariants ?? []).flatMap((each) => each.missionIds),
+			]);
+			return [...missions].flatMap((missionId) =>
+				robotStageFaults(
+					popfileLoadout(robot, missionId),
+					robotStage(robot, missionId),
+					ASSETS
+				).map((fault) => `${robot.name} on ${missionId}: ${fault}`)
+			);
+		});
+		expect(faults).toEqual([]);
+	});
+
+	test("the Giant Demoknight: Eyelander in hand, Targe and Booties worn, its crown or Ghost Town's skull", () => {
+		const claymore = "weapons/c_models/c_claymore/c_claymore";
+		const targe = "weapons/c_models/c_targe/c_targe";
+		const booties = "workshop/player/items/demo/demo_booties/demo_booties";
+		expect(wornOn("giant-demoknight").sort()).toEqual(
+			[`held ${claymore}`, booties, targe, "player/items/demo/crown"].sort()
+		);
+		expect(wornOn("giant-demoknight", "mvm_coaltown_advanced2")).toEqual(
+			wornOn("giant-demoknight")
+		);
+		expect(wornOn("giant-demoknight", "mvm_ghost_town").sort()).toEqual(
+			[
+				`held ${claymore}`,
+				booties,
+				targe,
+				"player/items/all_class/skull_demo",
+			].sort()
+		);
+		expect(robotStage(robotOf("giant-demoknight")).preview?.pose).toBe("item1");
+	});
+
+	test("the Heavies: each one's gloves or gun in hand and its own hat", () => {
+		const kgb = "weapons/c_models/c_boxing_gloves/c_boxing_gloves";
+		const fists = "workshop/weapons/c_models/c_fists_of_steel/c_fists_of_steel";
+		const minigun = "weapons/c_models/c_minigun/c_minigun";
+		const wizard = "player/items/all_class/trn_wiz_hat_heavy";
+		expect(wornOn("heavyweight-champ")).toEqual([
+			`held ${kgb}`,
+			"player/items/heavy/pugilist_protector",
+		]);
+		// Big Rock sends it with the Gloves of Running Urgently and no hat.
+		expect(wornOn("heavyweight-champ", "mvm_bigrock")).toEqual([`held ${kgb}`]);
+		const gru = robotLoadoutOn(robotOf("heavyweight-champ"), "mvm_bigrock");
+		expect(gru ? robotHeldItem(gru)?.id : null).toBe(1184);
+		expect(wornOn("steel-gauntlet")).toEqual([`held ${fists}`]);
+		expect(wornOn("captain-punch")).toEqual([
+			`held ${fists}`,
+			"player/items/heavy/trn_heavy_knight",
+		]);
+		expect(wornOn("heavy-mittens")).toEqual([
+			"held workshop/weapons/c_models/c_xms_gloves/c_xms_gloves",
+		]);
+		expect(wornOn("giant-deflector-heavy")).toEqual([
+			`held ${minigun}`,
+			"player/items/mvm_loot/heavy/robo_ushanka",
+		]);
+		expect(wornOn("giant-deflector-heavy", "mvm_ghost_town")).toEqual([
+			`held ${minigun}`,
+			wizard,
+		]);
+		expect(wornOn("heavy", "mvm_ghost_town")).toEqual([
+			`held ${minigun}`,
+			wizard,
+		]);
+		expect(wornOn("heavy-shotgun")).toEqual([
+			"held weapons/c_models/c_shotgun/c_shotgun",
+		]);
 	});
 });

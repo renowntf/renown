@@ -33,8 +33,8 @@ export function SmissmasPart() {
 				<p className="s0-part__number">Smissmas · while it snows</p>
 				<h2 id="smissmas-title">Smissmas at the Foundry</h2>
 				<p>
-					Gray Mann has the Foundry working through Smissmas, and every robot on
-					the line rolls out with a Festive weapon. This year there is a hat,
+					Gray Mann has the Foundry working through Smissmas, and the robots
+					roll out with Festive lights on their guns. This year there is a hat,
 					and it is for you. Ten Smissmas contracts join the season. What they
 					pay is earned in a match and never sold, and none of it changes a
 					fight.

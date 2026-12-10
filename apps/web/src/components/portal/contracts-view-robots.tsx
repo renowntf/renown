@@ -3,7 +3,12 @@
 // The robots on a mission and the bounties that name them.
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { bountiesOfMission, bountyCount, MVM_ROBOTS } from "@renown/game-data";
+import {
+	bountiesOfMission,
+	bountyCount,
+	MVM_ROBOTS,
+	robotLoadoutOn,
+} from "@renown/game-data";
 import { useState } from "react";
 
 import { playerFacing } from "../playlist-data";
@@ -68,6 +73,7 @@ export function MissionRobots({
 		const line = log?.get(robot.id);
 		setFile({
 			log: line,
+			missionId,
 			number,
 			robot,
 			seen: Boolean(line) || seenIn > 0,
@@ -87,7 +93,7 @@ export function MissionRobots({
 			>
 				{/* biome-ignore lint/performance/noImgElement: small local icon */}
 				<img alt="" height={44} src={robotIcon(tile)} width={44} />
-				<FestiveWeapon robotClass={tile.robot.className} />
+				<FestiveWeapon loadout={robotLoadoutOn(tile.robot, missionId)} />
 				{tile.count === null ? null : <i>{tile.count}</i>}
 			</button>
 		</li>
@@ -117,7 +123,7 @@ export function MissionRobots({
 				}
 				const done = progressOf(entry.id);
 				const poster = entry.tier === "headliner";
-				const stage = robotStage(robot);
+				const stage = robotStage(robot, missionId);
 				return (
 					<article
 						className={poster ? "ct-wanted" : "ct-bounty"}

@@ -3,10 +3,12 @@ import { describe, expect, test } from "bun:test";
 import {
 	DEFAULT_ADMIN_CONFIG,
 	DEFAULT_SEASON,
-	festiveWeaponOf,
 	getPortalSnapshot,
 	isSmissmasContract,
 	resolveSeasonalTheme,
+	robotById,
+	robotFestiveWeapon,
+	robotLoadoutOn,
 	SANTA_HAT,
 	SEASON_CONTRACTS,
 	seasonalThemeById,
@@ -128,21 +130,47 @@ describe("Smissmas theme setting", () => {
 		);
 	});
 
-	test("every robot class has its Festive weapon; the Tank has none", () => {
-		for (const name of [
-			"Scout",
-			"Soldier",
-			"Pyro",
-			"Demoman",
-			"Heavy",
-			"Engineer",
-			"Medic",
-			"Sniper",
-			"Spy",
-		]) {
-			expect(festiveWeaponOf(name)).toStartWith("Festive ");
-		}
-		expect(festiveWeaponOf(null)).toBeNull();
+	test("a robot's Festive weapon is the Festive version of the one in its hands", () => {
+		// TF2's Festive models, as the cosmetics manifest lists them.
+		const festive = [
+			{
+				model: "models/weapons/c_models/c_minigun/c_minigun.mdl",
+				name: "Festive Minigun",
+			},
+			{
+				model:
+					"models/weapons/c_models/c_grenadelauncher/c_grenadelauncher_xmas.mdl",
+				name: "Festive Grenade Launcher",
+			},
+			{
+				model: "models/weapons/c_models/c_shotgun/c_shotgun.mdl",
+				name: "Festive Shotgun",
+			},
+		];
+		const carried = (id: string, missionId?: string) => {
+			const robot = robotById(id);
+			expect(robot).toBeDefined();
+			return (
+				robotFestiveWeapon(
+					robot ? robotLoadoutOn(robot, missionId) : null,
+					festive
+				)?.name ?? null
+			);
+		};
+		expect(carried("heavy")).toBe("Festive Minigun");
+		expect(carried("giant-deflector-heavy")).toBe("Festive Minigun");
+		expect(carried("heavy-shotgun")).toBe("Festive Shotgun");
+		expect(carried("demoman")).toBe("Festive Grenade Launcher");
+		// A sword, a pair of gloves or fists: TF2 has no Festive version here,
+		// so none is drawn, never the class's stock gun.
+		expect(carried("giant-demoknight")).toBeNull();
+		expect(carried("demoknight")).toBeNull();
+		expect(carried("heavyweight-champ")).toBeNull();
+		expect(carried("heavyweight-champ", "mvm_bigrock")).toBeNull();
+		expect(carried("steel-gauntlet")).toBeNull();
+		expect(carried("captain-punch")).toBeNull();
+		expect(carried("sentry-buster")).toBeNull();
+		expect(carried("tank")).toBeNull();
 	});
 });
 

@@ -151,7 +151,7 @@ export function ItemArt({ item }: { item: BookItem }) {
 			<span className="cb-robot" data-kind={item.robot.robot.kind}>
 				{/* biome-ignore lint/performance/noImgElement: small local icon */}
 				<img alt="" decoding="async" height={64} src={item.image} width={64} />
-				<FestiveWeapon robotClass={item.robot.robot.className} />
+				<FestiveWeapon loadout={item.robot.robot.loadout} />
 			</span>
 		);
 	}
