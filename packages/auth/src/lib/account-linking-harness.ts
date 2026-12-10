@@ -27,8 +27,10 @@ export const STEAM_ID = "76561198000000001";
 export const OTHER_STEAM_ID = "76561198000000002";
 
 type Row = Record<string, unknown>;
-export const database: Record<"account" | "session" | "user" | "verification", Row[]> =
-	{ account: [], session: [], user: [], verification: [] };
+export const database: Record<
+	"account" | "session" | "user" | "verification",
+	Row[]
+> = { account: [], session: [], user: [], verification: [] };
 const auth = betterAuth({
 	baseURL: "http://renown.test",
 	database: memoryAdapter(database),
@@ -45,7 +47,11 @@ const auth = betterAuth({
 	secret: "renown-test-secret-012345678901234567890123",
 });
 const originalFetch = globalThis.fetch;
-export const joins: { fromUserId: string; intoUserId: string; steamId: string }[] = [];
+export const joins: {
+	fromUserId: string;
+	intoUserId: string;
+	steamId: string;
+}[] = [];
 export const steamLinks: { steamId: string; userId: string }[] = [];
 
 function installSteamStub() {
@@ -84,7 +90,7 @@ function resetAll() {
 }
 
 /** Stubs Steam before each test and empties every table after it. */
-export function useAccountLinkingHarness() {
+export function installAccountLinkingHarness() {
 	beforeEach(installSteamStub);
 	afterEach(resetAll);
 }
@@ -127,7 +133,9 @@ export async function signInWithEmail(email: string, password = PASSWORD) {
 	return { cookie: sessionCookieOf(response), status: response.status };
 }
 
-export async function userIdOf(cookie: string | undefined): Promise<string | null> {
+export async function userIdOf(
+	cookie: string | undefined
+): Promise<string | null> {
 	const response = await auth.handler(
 		new Request(`${API}/get-session`, { headers: { cookie: cookie ?? "" } })
 	);

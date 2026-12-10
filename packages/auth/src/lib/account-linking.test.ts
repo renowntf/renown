@@ -13,10 +13,10 @@ import {
 	steamLinks,
 	steamTrip,
 	userIdOf,
-	useAccountLinkingHarness,
+	installAccountLinkingHarness,
 } from "./account-linking-harness";
 
-useAccountLinkingHarness();
+installAccountLinkingHarness();
 
 test("an email account connects Steam and then signs in either way", async () => {
 	const emailCookie = await signUp("merc@example.com");

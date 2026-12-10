@@ -14,10 +14,10 @@ import {
 	signUp,
 	steamTrip,
 	userIdOf,
-	useAccountLinkingHarness,
+	installAccountLinkingHarness,
 } from "./account-linking-harness";
 
-useAccountLinkingHarness();
+installAccountLinkingHarness();
 
 test("two accounts that each have Steam are never joined", async () => {
 	// One merc has email and Steam, the other Steam only.
