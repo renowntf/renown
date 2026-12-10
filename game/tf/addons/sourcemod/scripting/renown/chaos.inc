@@ -326,7 +326,9 @@ int RenownChaosBlast(const float origin[3])
         {
             continue;
         }
-        SDKHooks_TakeDamage(client, 0, 0, damage, DMG_BLAST, -1, NULL_VECTOR, origin);
+        // Through the damage hooks like any other hit (bypassHooks false):
+        // Glass Cannon, Gauntlet perks and the damage-taken stat see it.
+        SDKHooks_TakeDamage(client, 0, 0, damage, DMG_BLAST, -1, NULL_VECTOR, origin, false);
         hit++;
     }
     return hit;
