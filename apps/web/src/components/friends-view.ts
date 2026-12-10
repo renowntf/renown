@@ -29,10 +29,11 @@ export const FRIEND_STATUS_LABELS: Readonly<Record<SteamFriendStatus, string>> =
 	};
 
 /** How the list is ordered inside each group. */
-export type FriendSort = "name" | "online" | "recent";
+export type FriendSort = "level" | "name" | "online" | "recent";
 
 export const FRIEND_SORTS: readonly { id: FriendSort; label: string }[] = [
 	{ id: "online", label: "Online" },
+	{ id: "level", label: "Level" },
 	{ id: "recent", label: "Recently played" },
 	{ id: "name", label: "Name" },
 ];
@@ -41,12 +42,21 @@ function playedWith(friend: SteamFriend): boolean {
 	return (friend.playedTogether ?? 0) > 0;
 }
 
-/** The sorts worth offering: Recently played only once a run was shared. */
+function hasLevel(friend: SteamFriend): boolean {
+	return (friend.level ?? 0) > 0;
+}
+
+/** The sorts worth offering: Level only once a friend has a career level,
+ * Recently played only once a run was shared. */
 export function friendSorts(
 	friends: readonly SteamFriend[]
 ): readonly { id: FriendSort; label: string }[] {
 	const anyRuns = friends.some(playedWith);
-	return FRIEND_SORTS.filter((entry) => entry.id !== "recent" || anyRuns);
+	const anyLevel = friends.some(hasLevel);
+	return FRIEND_SORTS.filter(
+		(entry) =>
+			(entry.id !== "recent" || anyRuns) && (entry.id !== "level" || anyLevel)
+	);
 }
 
 /** One filter chip of the friends panel. `all` shows everyone. */
@@ -99,6 +109,11 @@ function byRecent(a: SteamFriend, b: SteamFriend): number {
 	return at(b) - at(a);
 }
 
+/** Highest career level first; friends with none after. */
+function byLevel(a: SteamFriend, b: SteamFriend): number {
+	return (b.level ?? 0) - (a.level ?? 0);
+}
+
 function byName(a: SteamFriend, b: SteamFriend): number {
 	return a.displayName.localeCompare(b.displayName, undefined, {
 		sensitivity: "base",
@@ -108,8 +123,9 @@ function byName(a: SteamFriend, b: SteamFriend): number {
 /**
  * Friends matching the search and the filter. Friends on Renown come first,
  * then the rest. Inside each group: in TF2, online, away, offline, then by
- * name (`online`, the default); the latest run together first, then as
- * `online` (`recent`); or by name alone (`name`).
+ * name (`online`, the default); the highest career level first, then by
+ * name (`level`); the latest run together first, then as `online`
+ * (`recent`); or by name alone (`name`).
  */
 export function sortFriends(
 	friends: readonly SteamFriend[],
@@ -131,7 +147,8 @@ export function sortFriends(
 			(a, b) =>
 				Number(b.onRenown) - Number(a.onRenown) ||
 				(sort === "recent" ? byRecent(a, b) : 0) ||
-				(sort === "name"
+				(sort === "level" ? byLevel(a, b) : 0) ||
+				(sort === "name" || sort === "level"
 					? 0
 					: FRIEND_ORDER[a.status] - FRIEND_ORDER[b.status]) ||
 				byName(a, b)

@@ -23,6 +23,11 @@ import {
 	coinsStruck,
 	withServed,
 } from "./achievements-count";
+import {
+	type AchievementFilter,
+	filterShows,
+	openFilters,
+} from "./achievements-filters";
 import { LevelsStrip } from "./achievements-levels";
 import { useServedAchievements } from "./achievements-served";
 import type { TokenInventory } from "./items-view";
@@ -31,8 +36,6 @@ import { AuthStrip, Meter, Rule } from "./shared";
 // The showcase reads the coin and the states from here.
 export { AchievementCoin } from "./achievements-coin";
 export { achievementStates } from "./achievements-count";
-
-type Filter = "all" | "progress" | "struck";
 
 export function AchievementsView({
 	authenticated,
@@ -50,7 +53,7 @@ export function AchievementsView({
 	 *  is open, a share bar sends it, /records/player/<id>; else no bar. */
 	steamId?: string | null;
 }) {
-	const [filter, setFilter] = useState<Filter>("all");
+	const [filter, setFilter] = useState<AchievementFilter>("all");
 	const log = useRobotLog(authenticated);
 	const served = useServedAchievements(authenticated);
 	const states = withServed(
@@ -67,15 +70,10 @@ export function AchievementsView({
 		...entry,
 		count: states.filter((state) => state.tier >= index).length,
 	}));
-	const shown = (state: AchievementState) => {
-		if (filter === "struck") {
-			return state.tier >= 0;
-		}
-		if (filter === "progress") {
-			return state.next !== null;
-		}
-		return true;
-	};
+	const filters = openFilters(states);
+	// A filter that has lost its coins falls back to Everything.
+	const open = filters.some(([id]) => id === filter) ? filter : "all";
+	const shown = (state: AchievementState) => filterShows(open, state);
 
 	return (
 		<section aria-label="Achievements" className="ac">
@@ -120,26 +118,22 @@ export function AchievementsView({
 				/>
 			) : null}
 
-			<div aria-label="Show" className="rn-picks ac-filter" role="tablist">
-				{(
-					[
-						["all", "Everything"],
-						["struck", "Struck"],
-						["progress", "Still to go"],
-					] as const
-				).map(([id, label]) => (
-					<button
-						aria-selected={filter === id}
-						className={filter === id ? "is-on" : ""}
-						key={id}
-						onClick={() => setFilter(id)}
-						role="tab"
-						type="button"
-					>
-						{label}
-					</button>
-				))}
-			</div>
+			{filters.length > 0 ? (
+				<div aria-label="Show" className="rn-picks ac-filter" role="tablist">
+					{filters.map(([id, label]) => (
+						<button
+							aria-selected={open === id}
+							className={open === id ? "is-on" : ""}
+							key={id}
+							onClick={() => setFilter(id)}
+							role="tab"
+							type="button"
+						>
+							{label}
+						</button>
+					))}
+				</div>
+			) : null}
 
 			{ACHIEVEMENT_CATEGORIES.map((category) => {
 				const list = states.filter(

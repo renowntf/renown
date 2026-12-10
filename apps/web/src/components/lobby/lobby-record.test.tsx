@@ -72,6 +72,7 @@ function render(props: {
 	levels?: typeof LEVELS | null;
 	ready?: boolean;
 	snapshot?: PortalSnapshot;
+	statsOpen?: boolean;
 }): string {
 	return renderToStaticMarkup(
 		<LobbyRecordPanel
@@ -81,6 +82,7 @@ function render(props: {
 			onPlay={noPlay}
 			ready={props.ready ?? true}
 			snapshot={props.snapshot ?? PLAYED}
+			statsOpen={props.statsOpen ?? true}
 		/>
 	).replaceAll("<!-- -->", "");
 }
@@ -98,6 +100,17 @@ function meterText(html: string): string | undefined {
 }
 
 describe("the lobby's service record", () => {
+	test("no Top mercs link while the Stats page has no board", () => {
+		const html = render({
+			authenticated: true,
+			levels: LEVELS,
+			statsOpen: false,
+		});
+		expect(html).toContain('<h3 id="lb-record-title">Service record');
+		expect(html).not.toContain('href="/stats"');
+		expect(html).not.toContain("Top mercs");
+	});
+
 	test("a merc with games sees each number of their record", () => {
 		const html = render({ authenticated: true, levels: LEVELS });
 		expect(html).toContain('<h3 id="lb-record-title">Service record');

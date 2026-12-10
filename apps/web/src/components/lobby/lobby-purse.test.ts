@@ -37,6 +37,23 @@ describe("the purse on a phone lobby", () => {
 		);
 	});
 
+	test("steps down under the community goal's strip", () => {
+		const phone = readFileSync(
+			join(import.meta.dir, "../../styles/phone.css"),
+			"utf8"
+		).replace(COMMENT, "");
+		// The strip's height and gap in lobby-today.css, which Today steps by.
+		const today = readFileSync(
+			join(import.meta.dir, "../../styles/lobby-today.css"),
+			"utf8"
+		);
+		expect(today).toContain("--gc-strip-h: 44px;");
+		expect(today).toContain("var(--gc-strip-h) + 6px");
+		expect(phone).toContain(
+			'.rn-app[data-screen="lobby"]:has(.gc--strip) .rn-purse {\n\t\ttranslate: 0 calc(44px + 6px);'
+		);
+	});
+
 	test('hides while "Today" is open over the lobby', () => {
 		expect(hidingSelectors()).toContain(
 			'.rn-app:has(.lb[data-orders="true"]) .rn-purse'
