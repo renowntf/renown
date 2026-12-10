@@ -197,7 +197,7 @@
 
 .bp.bp--pack .bp-cell.is-empty {
 	background: var(--pack-slot);
-	opacity: 0.55;
+	opacity: 0.8;
 }
 
 .bp.bp--pack .bp-cell--badges {
@@ -358,7 +358,7 @@
 
 	.bp.bp--pack .bp-tools {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.bp.bp--pack .bp-tools .rn-input {
