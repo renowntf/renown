@@ -2,8 +2,9 @@
 
 // The one panel a screen shows when the API says its feature needs Steam
 // (lib/steam-required.ts): "Link your Steam account to use <feature>" and
-// the Steam button. Steam sign-in does not link to an email account yet, so
-// the button is the Steam sign-in itself.
+// the Steam button. Only a signed-in account without Steam gets that answer,
+// so the button connects Steam to that account: the records stay with one
+// account, which then signs in with Steam or with its email.
 //
 // One rule for every screen (SteamGate): where the panel shows, it stands in
 // place of everything on that screen that needs Steam, so nothing else asks
@@ -30,7 +31,7 @@ export function LinkSteamPanel({
 			data-testid="link-steam"
 		>
 			<p className="rn-link-steam__line">{steamRequiredLine(feature)}</p>
-			<SteamSignInButton label="Sign in with Steam" />
+			<SteamSignInButton label="Connect Steam" link />
 		</div>
 	);
 }

@@ -34,6 +34,7 @@
 @import "./styles/base/tabs-and-meters.css";
 @import "./styles/base/sign-in.css";
 @import "./styles/base/link-steam.css";
+@import "./styles/base/account.css";
 @import "./styles/base/notices.css";
 @import "@renown/ui/springs.css";
 @import "./styles/base/fold-outs.css";

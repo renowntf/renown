@@ -1,0 +1,198 @@
+import type { AccountDataHandler } from "@renown/auth/lib/account-join";
+import type { Db } from "mongodb";
+
+import {
+	ANNOUNCEMENT_MARKS,
+	type StoredAnnouncementMark,
+} from "./announcement-store";
+import type { StoredEnlistment } from "./enlistment";
+import type { StoredProfile } from "./portal-store";
+import {
+	ENLISTMENTS,
+	RECRUIT_DRIVES,
+	type StoredRecruitDrive,
+} from "./recruit-drive-model";
+
+// What follows an account when its owner connects Steam, or when an
+// email-only account and a Steam account of one person are joined. The sign-in
+// rows are Better Auth's and move in `@renown/auth`; the records here are the
+// few the API keeps per site account and not per Steam ID. Every step can run
+// again after a join that stopped half way.
+
+const PROFILES = "renown_profiles";
+
+type Join = { fromUserId: string; intoUserId: string; steamId: string };
+
+/** The referrer to keep; never one of the two accounts that become one. */
+function keptReferrer(
+	join: Join,
+	...referrers: (string | null | undefined)[]
+): string | null {
+	const kept = referrers.find(
+		(referrer) =>
+			typeof referrer === "string" &&
+			referrer !== join.fromUserId &&
+			referrer !== join.intoUserId
+	);
+	return kept ?? null;
+}
+
+/**
+ * One place on the list for the two accounts: the earlier one. The staying
+ * account's own answers win; what it never set comes from the other.
+ */
+async function joinEnlistments(db: Db, join: Join, now: Date): Promise<void> {
+	const enlistments = db.collection<StoredEnlistment>(ENLISTMENTS);
+	const from = await enlistments.findOne({ _id: join.fromUserId });
+	if (from) {
+		const into = await enlistments.findOne({ _id: join.intoUserId });
+		const first = into && into.number < from.number ? into : from;
+		// A call-up code and name are unique on the list, so the staying
+		// account takes the other's only after that one is removed.
+		await enlistments.replaceOne(
+			{ _id: join.intoUserId },
+			{
+				callUpCode: into?.callUpCode ?? null,
+				callUpHandle: into?.callUpHandle ?? null,
+				email: into?.email ?? from.email,
+				enlistedAt: first.enlistedAt,
+				name: into?.name ?? from.name,
+				number: first.number,
+				referredBy: keptReferrer(join, into?.referredBy, from.referredBy),
+				region: into?.region ?? from.region,
+				steamId: join.steamId,
+				updatedAt: now,
+			},
+			{ upsert: true }
+		);
+		await enlistments.deleteOne({ _id: join.fromUserId });
+		const callUp = {
+			...(!into?.callUpCode && from.callUpCode
+				? { callUpCode: from.callUpCode }
+				: {}),
+			...(!into?.callUpHandle && from.callUpHandle
+				? { callUpHandle: from.callUpHandle }
+				: {}),
+		};
+		if (Object.keys(callUp).length > 0) {
+			await enlistments.updateOne({ _id: join.intoUserId }, { $set: callUp });
+		}
+	}
+	// Recruits the removed account brought in now count for the one that stays.
+	const recruits = await enlistments
+		.find({ referredBy: join.fromUserId })
+		.toArray();
+	for (const recruit of recruits) {
+		await enlistments.updateOne(
+			{ _id: recruit._id },
+			{
+				$set: {
+					referredBy: recruit._id === join.intoUserId ? null : join.intoUserId,
+				},
+			}
+		);
+	}
+}
+
+/** One drive for the two accounts: the better of each count, every claim. */
+async function joinRecruitDrives(db: Db, join: Join, now: Date): Promise<void> {
+	const drives = db.collection<StoredRecruitDrive>(RECRUIT_DRIVES);
+	const from = await drives.findOne({ _id: join.fromUserId });
+	if (!from) {
+		return;
+	}
+	const into = await drives.findOne({ _id: join.intoUserId });
+	const latest =
+		into && into.lastCheckInDay >= from.lastCheckInDay ? into : from;
+	await drives.replaceOne(
+		{ _id: join.intoUserId },
+		{
+			bestStreak: Math.max(from.bestStreak, into?.bestStreak ?? 0),
+			checkInTotal: Math.max(from.checkInTotal, into?.checkInTotal ?? 0),
+			claimed: [...new Set([...(into?.claimed ?? []), ...from.claimed])],
+			lastCheckInDay: latest.lastCheckInDay,
+			streak: latest.streak,
+			updatedAt: now,
+		},
+		{ upsert: true }
+	);
+	await drives.deleteOne({ _id: join.fromUserId });
+}
+
+/** The staying account keeps its own profile; without one it takes the other's. */
+async function joinProfiles(db: Db, join: Join): Promise<void> {
+	const profiles = db.collection<StoredProfile>(PROFILES);
+	const from = await profiles.findOne({ _id: join.fromUserId });
+	if (!from) {
+		return;
+	}
+	if (!(await profiles.findOne({ _id: join.intoUserId }))) {
+		// An upsert takes its _id from the filter.
+		const { _id: _fromId, ...profile } = from;
+		await profiles.replaceOne({ _id: join.intoUserId }, profile, {
+			upsert: true,
+		});
+	}
+	await profiles.deleteOne({ _id: join.fromUserId });
+}
+
+/**
+ * An account without Steam keeps what it read or dismissed under `user:<id>`;
+ * with Steam it is kept under the Steam ID. The marks move, so an announcement
+ * that was dismissed stays dismissed.
+ */
+async function moveAnnouncementMarks(
+	db: Db,
+	userId: string,
+	steamId: string
+): Promise<void> {
+	const marks = db.collection<StoredAnnouncementMark>(ANNOUNCEMENT_MARKS);
+	const old = await marks.find({ owner: `user:${userId}` }).toArray();
+	for (const mark of old) {
+		const _id = `${steamId}:${mark.announcementId}`;
+		if (!(await marks.findOne({ _id }))) {
+			const { _id: _oldId, ...kept } = mark;
+			await marks.replaceOne(
+				{ _id },
+				{ ...kept, owner: steamId },
+				{ upsert: true }
+			);
+		}
+		await marks.deleteOne({ _id: mark._id });
+	}
+}
+
+/** Moves the records of a removed email-only account to the Steam account. */
+export async function joinAccountData(
+	db: Db,
+	join: Join,
+	now = new Date()
+): Promise<void> {
+	await joinEnlistments(db, join, now);
+	await joinRecruitDrives(db, join, now);
+	await joinProfiles(db, join);
+	await moveAnnouncementMarks(db, join.fromUserId, join.steamId);
+}
+
+/** An account connected Steam: its place on the list is a Steam one now. */
+export async function noteSteamLinked(
+	db: Db,
+	input: { steamId: string; userId: string },
+	now = new Date()
+): Promise<void> {
+	await db
+		.collection<StoredEnlistment>(ENLISTMENTS)
+		.updateOne(
+			{ _id: input.userId },
+			{ $set: { steamId: input.steamId, updatedAt: now } }
+		);
+	await moveAnnouncementMarks(db, input.userId, input.steamId);
+}
+
+/** What the sign-in package calls when accounts connect or join. */
+export function accountDataHandler(db: Db): AccountDataHandler {
+	return {
+		join: (join) => joinAccountData(db, join),
+		steamLinked: (input) => noteSteamLinked(db, input),
+	};
+}

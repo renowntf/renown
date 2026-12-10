@@ -3,6 +3,8 @@ import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
 import { serve } from "@hono/node-server";
 import { auth } from "@renown/auth";
+import { setAccountDataHandler } from "@renown/auth/lib/account-join";
+import { client } from "@renown/db";
 import { env } from "@renown/env/server";
 import {
 	convertToModelMessages,
@@ -24,6 +26,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
+import { accountDataHandler } from "./account-data";
 import { ensureAchievementIndexes } from "./achievement-store";
 import { ensureAnnouncementIndexes } from "./announcement-store";
 import { ensureBirthdayIndexes } from "./birthday-store";
@@ -217,6 +220,9 @@ for (const [path, maxSize, error] of BODY_LIMITS) {
 	app.use(path, bodyLimit({ maxSize, onError: (c) => c.json({ error }, 413) }));
 }
 
+// Connecting Steam or joining two accounts of one person happens in the
+// sign-in routes; this moves the records the API keeps per account.
+setAccountDataHandler(accountDataHandler(client));
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 registerPortalRoutes(app);

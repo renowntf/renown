@@ -1,7 +1,16 @@
 import { client } from "@renown/db";
 import { env } from "@renown/env/server";
-import { APIError, createAuthEndpoint } from "better-auth/api";
-import { setSessionCookie } from "better-auth/cookies";
+import type { GenericEndpointContext } from "better-auth";
+import {
+	APIError,
+	createAuthEndpoint,
+	createAuthMiddleware,
+	getSessionFromCtx,
+} from "better-auth/api";
+import { z } from "zod";
+
+import { ADD_EMAIL_PATH, addEmail } from "./add-email";
+import { linkSteam } from "./steam-link";
 import {
 	invalidSteamResponse,
 	motdDestination,
@@ -11,13 +20,16 @@ import {
 	steamQuerySchema,
 	verifySteamResponse,
 } from "./steam-openid-verify";
+import { isSteamUser } from "./steam-profile";
 import {
-	fetchSteamProfile,
-	getSteamProfileUpdates,
-	hasUserId,
-	isSteamUser,
-	type SteamUser,
-} from "./steam-profile";
+	findOrCreateSteamUser,
+	isSteamStandInEmail,
+	startSession,
+} from "./steam-user";
+
+/** The state of a sign-in that connects Steam to a signed-in account. */
+const LINK_STATE = "link:";
+const startSteamQuerySchema = z.object({ link: z.literal("1").optional() });
 
 async function hashMotdTicket(ticket: string): Promise<string> {
 	const digest = await crypto.subtle.digest(
@@ -29,18 +41,48 @@ async function hashMotdTicket(ticket: string): Promise<string> {
 	).join("");
 }
 
+function webURL(path: string): string {
+	return new URL(path, env.RENOWN_WEB_URL).toString();
+}
+
+function setStateCookie(
+	ctx: GenericEndpointContext,
+	state: string,
+	maxAge: number
+) {
+	ctx.setCookie(STEAM_STATE_COOKIE, state, {
+		httpOnly: true,
+		maxAge,
+		path: "/api/auth",
+		sameSite: "lax",
+		secure: new URL(ctx.context.baseURL).protocol === "https:",
+	});
+}
+
 export function steamOpenId() {
 	return {
 		endpoints: {
+			addEmail,
 			startSteam: createAuthEndpoint(
 				"/steam",
-				{ method: "GET" },
+				{ method: "GET", query: startSteamQuerySchema },
 				async (ctx) => {
+					// `?link=1` connects Steam to the account that is signed in.
+					// The state remembers which account asked, so the answer
+					// from Steam can only ever land on that one.
+					let value = "pending";
+					if (ctx.query.link) {
+						const session = await getSessionFromCtx(ctx);
+						if (!session) {
+							throw ctx.redirect(webURL("/login"));
+						}
+						value = `${LINK_STATE}${session.user.id}`;
+					}
 					const state = crypto.randomUUID();
 					await ctx.context.internalAdapter.createVerificationValue({
 						expiresAt: new Date(Date.now() + 600_000),
 						identifier: `renown:steam:${state}`,
-						value: "pending",
+						value,
 					});
 					const callbackURL = new URL(
 						"/api/auth/steam/callback",
@@ -66,13 +108,7 @@ export function steamOpenId() {
 						"openid.realm",
 						new URL(ctx.context.baseURL).origin
 					);
-					ctx.setCookie(STEAM_STATE_COOKIE, state, {
-						httpOnly: true,
-						maxAge: 600,
-						path: "/api/auth",
-						sameSite: "lax",
-						secure: new URL(ctx.context.baseURL).protocol === "https:",
-					});
+					setStateCookie(ctx, state, 600);
 					throw ctx.redirect(authURL.toString());
 				}
 			),
@@ -124,87 +160,26 @@ export function steamOpenId() {
 					}
 
 					const steamId = await verifySteamResponse(ctx.query);
-					const existingAccount = await ctx.context.adapter.findOne({
-						model: "account",
-						where: [
-							{ field: "providerId", operator: "eq", value: "steam" },
-							{ field: "accountId", operator: "eq", value: steamId },
-						],
-					});
-					let user: SteamUser | null = null;
-					if (existingAccount && hasUserId(existingAccount)) {
-						const candidate = await ctx.context.adapter.findOne({
-							model: "user",
-							where: [
-								{ field: "id", operator: "eq", value: existingAccount.userId },
-							],
-						});
-						if (candidate) {
-							if (!isSteamUser(candidate)) {
-								invalidSteamResponse("Steam account data is invalid");
-							}
-							user = candidate;
+					setStateCookie(ctx, "", 0);
+
+					if (stateVerification.value.startsWith(LINK_STATE)) {
+						// Only the account that asked may be changed, and only
+						// while it is still the one signed in.
+						const session = await getSessionFromCtx(ctx);
+						if (
+							!session ||
+							session.user.id !==
+								stateVerification.value.slice(LINK_STATE.length) ||
+							!isSteamUser(session.user)
+						) {
+							throw ctx.redirect(webURL("/account?steam=signin"));
 						}
+						const outcome = await linkSteam(ctx, session.user, steamId);
+						throw ctx.redirect(webURL(`/account?steam=${outcome}`));
 					}
 
-					const steamProfile = await fetchSteamProfile(steamId);
-					if (user && steamProfile) {
-						const updates = getSteamProfileUpdates(user, steamProfile);
-						if (Object.keys(updates).length > 0) {
-							const updatedUser = await ctx.context.internalAdapter.updateUser(
-								user.id,
-								updates
-							);
-							if (!isSteamUser(updatedUser)) {
-								invalidSteamResponse("Steam account data is invalid");
-							}
-							user = updatedUser;
-						}
-					}
-
-					if (!user) {
-						const createdUser = await ctx.context.internalAdapter.createUser({
-							email: `steam-${steamId}@renown.tf`,
-							emailVerified: true,
-							name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
-							...(steamProfile?.image ? { image: steamProfile.image } : {}),
-						});
-						if (!isSteamUser(createdUser)) {
-							throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {
-								message: "Could not create a Steam user",
-								status: 500,
-							});
-						}
-						user = createdUser;
-						await ctx.context.internalAdapter.createAccount({
-							accountId: steamId,
-							createdAt: new Date(),
-							providerId: "steam",
-							updatedAt: new Date(),
-							userId: user.id,
-						});
-					}
-
-					const session = await ctx.context.internalAdapter.createSession(
-						user.id
-					);
-					if (!session) {
-						throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {
-							message: "Could not create a session",
-							status: 500,
-						});
-					}
-					await setSessionCookie(ctx, { session, user });
-					ctx.setCookie(STEAM_STATE_COOKIE, "", {
-						httpOnly: true,
-						maxAge: 0,
-						path: "/api/auth",
-						sameSite: "lax",
-						secure: new URL(ctx.context.baseURL).protocol === "https:",
-					});
-					throw ctx.redirect(
-						new URL("/?steam=connected", env.RENOWN_WEB_URL).toString()
-					);
+					await startSession(ctx, await findOrCreateSteamUser(ctx, steamId));
+					throw ctx.redirect(webURL("/?steam=connected"));
 				}
 			),
 			steamMotd: createAuthEndpoint(
@@ -224,87 +199,41 @@ export function steamOpenId() {
 						invalidSteamResponse("MOTD sign-in ticket expired");
 					}
 
-					const steamId = ticketRecord.steamId;
-					const existingAccount = await ctx.context.adapter.findOne({
-						model: "account",
-						where: [
-							{ field: "providerId", operator: "eq", value: "steam" },
-							{ field: "accountId", operator: "eq", value: steamId },
-						],
-					});
-					let user: SteamUser | null = null;
-					if (existingAccount && hasUserId(existingAccount)) {
-						const candidate = await ctx.context.adapter.findOne({
-							model: "user",
-							where: [
-								{ field: "id", operator: "eq", value: existingAccount.userId },
-							],
-						});
-						if (candidate) {
-							if (!isSteamUser(candidate)) {
-								invalidSteamResponse("Steam account data is invalid");
-							}
-							user = candidate;
-						}
-					}
-
-					const steamProfile = await fetchSteamProfile(steamId);
-					if (user && steamProfile) {
-						const updates = getSteamProfileUpdates(user, steamProfile);
-						if (Object.keys(updates).length > 0) {
-							const updatedUser = await ctx.context.internalAdapter.updateUser(
-								user.id,
-								updates
-							);
-							if (!isSteamUser(updatedUser)) {
-								invalidSteamResponse("Steam account data is invalid");
-							}
-							user = updatedUser;
-						}
-					}
-
-					if (!user) {
-						const createdUser = await ctx.context.internalAdapter.createUser({
-							email: `steam-${steamId}@renown.tf`,
-							emailVerified: true,
-							name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
-							...(steamProfile?.image ? { image: steamProfile.image } : {}),
-						});
-						if (!isSteamUser(createdUser)) {
-							throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {
-								message: "Could not create a Steam user",
-								status: 500,
-							});
-						}
-						user = createdUser;
-						await ctx.context.internalAdapter.createAccount({
-							accountId: steamId,
-							createdAt: new Date(),
-							providerId: "steam",
-							updatedAt: new Date(),
-							userId: user.id,
-						});
-					}
-					const session = await ctx.context.internalAdapter.createSession(
-						user.id
+					await startSession(
+						ctx,
+						await findOrCreateSteamUser(ctx, ticketRecord.steamId)
 					);
-					if (!session) {
-						throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {
-							message: "Could not create a session",
-							status: 500,
-						});
-					}
-					await setSessionCookie(ctx, { session, user });
-					throw ctx.redirect(
-						new URL(
-							motdDestination(ticketRecord),
-							env.RENOWN_WEB_URL
-						).toString()
-					);
+					throw ctx.redirect(webURL(motdDestination(ticketRecord)));
 				}
 			),
 		},
+		hooks: {
+			before: [
+				{
+					// A Steam-only account's stand-in address is not a mailbox,
+					// so nobody can sign up with one.
+					handler: createAuthMiddleware(async (ctx) => {
+						const email: unknown = ctx.body?.email;
+						if (typeof email === "string" && isSteamStandInEmail(email)) {
+							throw APIError.fromStatus("BAD_REQUEST", {
+								message: "That address cannot be used",
+							});
+						}
+					}),
+					matcher: (ctx: { path?: string }) => ctx.path === "/sign-up/email",
+				},
+			],
+		},
 		id: "renown-steam-openid",
+		// Adding an email checks another account's password, so guesses are
+		// held to a handful a minute.
+		rateLimit: [
+			{
+				max: 5,
+				pathMatcher: (path: string) => path === ADD_EMAIL_PATH,
+				window: 60,
+			},
+		],
 		version: "0.1.0",
 	};
 }

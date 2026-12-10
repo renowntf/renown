@@ -1,0 +1,182 @@
+"use client";
+
+// One account, every way in: an email with a password and one Steam account
+// both lead to the same records. This page lists both, connects Steam to an
+// email account, adds an email to a Steam account (joining an email account
+// of the same person when its password is given), and words the answer the
+// API sends back after connecting Steam (`?steam=<outcome>`).
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import AddEmailForm from "@/components/add-email-form";
+import Loader from "@/components/loader";
+import { SoloFrame } from "@/components/portal/solo-frame";
+import SteamSignInButton from "@/components/steam-sign-in-button";
+import {
+	isStandInEmail,
+	type SignInMethods,
+	type SteamOutcomeNote,
+	signInMethods,
+	steamOutcomeNote,
+} from "@/lib/account-sign-in";
+import { authClient } from "@/lib/auth-client";
+
+export default function AccountPage() {
+	const router = useRouter();
+	const { data: session, isPending, refetch } = authClient.useSession();
+	const [methods, setMethods] = useState<SignInMethods | null>(null);
+	const [note, setNote] = useState<SteamOutcomeNote | null>(null);
+
+	const userId = session?.user.id ?? null;
+	const loadMethods = useCallback(async () => {
+		const { data } = await authClient.listAccounts();
+		setMethods(signInMethods(data ?? []));
+	}, []);
+
+	useEffect(() => {
+		if (userId) {
+			loadMethods();
+		}
+	}, [loadMethods, userId]);
+
+	// The answer of the Steam round trip is read once, then left out of the
+	// address so a reload does not show it again.
+	useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		const found = steamOutcomeNote(params.get("steam"));
+		if (found) {
+			setNote(found);
+			params.delete("steam");
+			const rest = params.toString();
+			window.history.replaceState(
+				null,
+				"",
+				rest ? `/account?${rest}` : "/account"
+			);
+		}
+	}, []);
+
+	function signOut() {
+		authClient.signOut({
+			fetchOptions: {
+				onSuccess: () => {
+					toast.success("Signed out");
+					router.push("/");
+				},
+			},
+		});
+	}
+
+	if (isPending || (session?.user && !methods)) {
+		return (
+			<SoloFrame>
+				<Loader />
+			</SoloFrame>
+		);
+	}
+
+	if (!session?.user) {
+		return (
+			<SoloFrame>
+				<section
+					aria-labelledby="renown-account-title"
+					className="rn-paper rn-form rn-login"
+				>
+					<p className="rn-eyebrow">Service record</p>
+					<h1 id="renown-account-title">Account</h1>
+					{note ? (
+						<p className="rn-account__note" data-good={note.good}>
+							{note.text}
+						</p>
+					) : null}
+					<p>Sign in to see how your account signs in.</p>
+					<Link className="rn-btn rn-btn--go" href="/login">
+						Sign in
+					</Link>
+					<Link className="rn-textlink" href="/">
+						Back to Play
+					</Link>
+				</section>
+			</SoloFrame>
+		);
+	}
+
+	const email = isStandInEmail(session.user.email) ? null : session.user.email;
+	const ways = methods ?? { email: false, steamId: null };
+
+	return (
+		<SoloFrame>
+			<section
+				aria-labelledby="renown-account-title"
+				className="rn-paper rn-form rn-login"
+				data-testid="account-page"
+			>
+				<p className="rn-eyebrow">Service record</p>
+				<h1 id="renown-account-title">Account</h1>
+				{note ? (
+					<p
+						className="rn-account__note"
+						data-good={note.good}
+						data-testid="account-note"
+						role="status"
+					>
+						{note.text}
+					</p>
+				) : null}
+
+				<h2>Sign-in</h2>
+				<ul className="rn-account__methods">
+					<li className="rn-account__method" data-testid="account-email">
+						<span>Email</span>
+						<strong data-missing={!(ways.email && email)}>
+							{ways.email && email ? email : "Not added"}
+						</strong>
+					</li>
+					<li className="rn-account__method" data-testid="account-steam">
+						<span>Steam</span>
+						<strong data-missing={!ways.steamId}>
+							{ways.steamId ? "Connected" : "Not connected"}
+						</strong>
+					</li>
+				</ul>
+
+				{ways.steamId ? null : (
+					<>
+						<p>
+							Connect Steam to play and keep your rank. If that Steam account
+							already has Renown records, they join this account.
+						</p>
+						<SteamSignInButton label="Connect Steam" link />
+					</>
+				)}
+
+				{ways.email ? null : (
+					<>
+						<h2>Add an email</h2>
+						<p>
+							Sign in with an email as well as Steam. If the email already has a
+							Renown account, enter its password and the two become one.
+						</p>
+						<AddEmailForm
+							onAdded={(line) => {
+								setNote({ good: true, text: line });
+								refetch();
+								loadMethods();
+							}}
+						/>
+					</>
+				)}
+
+				<button className="rn-btn" onClick={signOut} type="button">
+					Sign out
+				</button>
+				<Link className="rn-textlink" href="/">
+					Back to Play
+				</Link>
+			</section>
+		</SoloFrame>
+	);
+}
