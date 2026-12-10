@@ -22,7 +22,6 @@
       "!**/.wxt",
       "!**/node_modules",
       "!**/.env*",
-      "!**/*.generated.json",
       "!biome.json"
     ]
   },

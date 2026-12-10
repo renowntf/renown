@@ -4,7 +4,7 @@ import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { z } from "zod";
 
-import { ApiError, DatabaseError, type ErrorAnswer } from "./errors";
+import { ApiError, DatabaseError } from "./errors";
 import { Auth } from "./services/auth";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { Database } from "./services/database";
@@ -66,7 +66,7 @@ export function route(
 					ApiError: (error) =>
 						Effect.succeed(
 							c.json(
-								errorBody(error) satisfies ErrorAnswer,
+								errorBody(error),
 								error.status as ContentfulStatusCode,
 								error.headers
 							)

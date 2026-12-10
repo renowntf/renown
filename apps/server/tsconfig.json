@@ -9,6 +9,5 @@
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
     "strictNullChecks": true
-  },
-  "include": ["**/*", "src/openapi/*.generated.json"]
+  }
 }
