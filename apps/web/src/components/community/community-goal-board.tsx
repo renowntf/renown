@@ -68,11 +68,7 @@ export function CommunityGoalBoard() {
 
 	return (
 		<>
-			<CommunityGoalCard
-				feed={{ goals, load }}
-				onOpen={show}
-				place="board"
-			/>
+			<CommunityGoalCard feed={{ goals, load }} onOpen={show} place="board" />
 			{open ? (
 				<CommunityGoalDialog
 					goals={goals}

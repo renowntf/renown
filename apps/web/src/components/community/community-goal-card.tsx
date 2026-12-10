@@ -84,13 +84,7 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 
 /** Health, the mercs in the fight, your own damage (signed in only) and the
  * reward, each only with a number behind it. */
-function GoalFacts({
-	facts,
-	maxHp,
-}: {
-	facts: GoalCardFacts;
-	maxHp: number;
-}) {
+function GoalFacts({ facts, maxHp }: { facts: GoalCardFacts; maxHp: number }) {
 	return (
 		<dl className="gc__facts">
 			<div>
