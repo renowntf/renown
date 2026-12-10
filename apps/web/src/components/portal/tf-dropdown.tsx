@@ -265,9 +265,9 @@ export function TfDropdown<V extends string>({
 								>
 									{section.group}
 								</span>
+								{/* biome-ignore lint/a11y/useSemanticElements: a group of options inside the listbox pattern, which a fieldset cannot be */}
 								<ul
 									aria-labelledby={`${id}-group-${section.first}`}
-									// biome-ignore lint/a11y/useSemanticElements: a group of options inside the listbox pattern, which a fieldset cannot be
 									role="group"
 								>
 									{section.items.map(({ index, option }) => row(index, option))}
