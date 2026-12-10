@@ -32,7 +32,7 @@ export function MapRobots({ ranks }: { ranks: readonly RobotRank[] }) {
 								<li key={robot.id}>
 									{/* biome-ignore lint/performance/noImgElement: small local icon */}
 									<img alt="" height={48} src={robotIcon(robot)} width={48} />
-									<FestiveWeapon robotClass={robot.className} />
+									<FestiveWeapon loadout={robot.loadout} />
 									<span>
 										<b>{robot.name}</b>
 										{robot.health > 0 ? (

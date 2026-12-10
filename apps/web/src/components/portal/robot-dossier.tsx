@@ -32,6 +32,9 @@ export function robotIcon(robot: Pick<MvmRobotDefinition, "icon">): string {
 export interface RobotFile {
 	/** What the game's robot log says, when the API has one. */
 	log?: RobotLogLine;
+	/** The mission it was opened from: its stage wears the loadout that
+	 * mission's popfile gives it. */
+	missionId?: string;
 	number: number;
 	robot: MvmRobotDefinition;
 	seen: boolean;
@@ -54,7 +57,7 @@ export function RobotDossier({
 		(entry) => entry.robotId === robot.id
 	);
 	const totalCount = robot.missions.reduce((sum, m) => sum + m.count, 0);
-	const stage = robotStage(robot);
+	const stage = robotStage(robot, file.missionId);
 
 	useEffect(() => {
 		closeRef.current?.focus();

@@ -69,8 +69,12 @@ export interface MvmRobotDefinition {
 }
 
 export {
+	festiveBaseModel,
+	type MvmRobotLoadouts,
 	robotDrawsItems,
+	robotFestiveWeapon,
 	robotHeldItem,
+	robotLoadoutOn,
 	robotPreview,
 	robotWear,
 	robotWearModels,

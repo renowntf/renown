@@ -4,6 +4,7 @@
 import type {
 	MvmRobotItem,
 	MvmRobotLoadout,
+	MvmRobotLoadoutVariant,
 	MvmRobotPreview,
 	MvmRobotWorn,
 } from "./mvm-robot-loadout";
@@ -78,4 +79,58 @@ export function robotPreview(loadout: MvmRobotLoadout): MvmRobotPreview {
 		skin: loadout.skin,
 		wear: robotWear(loadout),
 	};
+}
+
+/** A robot as the roster gives its loadouts: the main one and the ones
+ * some missions give it instead. */
+export interface MvmRobotLoadouts {
+	loadout: MvmRobotLoadout | null;
+	loadoutVariants?: readonly MvmRobotLoadoutVariant[];
+}
+
+/**
+ * The loadout a robot carries on one mission, by that mission's popfile:
+ * the variant the mission sends, else the main loadout (the most common
+ * template of its name). Without a mission, the main loadout. A mission
+ * that sends a variant may send the main one too (the roster keeps no list
+ * of the main loadout's missions), so the variant is the one known to come
+ * there.
+ */
+export function robotLoadoutOn(
+	robot: MvmRobotLoadouts,
+	missionId?: string | null
+): MvmRobotLoadout | null {
+	const variant = missionId
+		? robot.loadoutVariants?.find((each) =>
+				each.missionIds.includes(missionId)
+			)
+		: undefined;
+	return variant?.loadout ?? robot.loadout;
+}
+
+/** The weapon model a Festive weapon decorates, named as the robot loadouts
+ * name models ("weapons/c_models/c_minigun/c_minigun"): TF2's Festive
+ * weapons are their stock weapon's model with lights attached, or a copy of
+ * it named _xmas (the Festive Grenade Launcher). */
+export function festiveBaseModel(model: string): string {
+	return model
+		.replace(/^models\//, "")
+		.replace(/\.mdl$/, "")
+		.replace(/_xmas$/, "");
+}
+
+/**
+ * The Festive weapon a robot with this loadout carries while it snows: the
+ * one of `festive` (each by its TF2 model) that decorates the weapon in its
+ * hands, or null when there is none (a Demoknight's Eyelander, a
+ * Heavyweight Champ's gloves, a Sentry Buster's nothing).
+ */
+export function robotFestiveWeapon<T extends { model: string }>(
+	loadout: MvmRobotLoadout | null,
+	festive: readonly T[]
+): T | null {
+	const held = loadout ? robotHeldItem(loadout)?.model : undefined;
+	return held
+		? (festive.find((each) => festiveBaseModel(each.model) === held) ?? null)
+		: null;
 }
