@@ -374,8 +374,14 @@ public void RenownTest_ChaosTraits()
         GetClientAbsOrigin(merc, origin);
         origin[2] += 40.0;
         TR_TraceRay(origin, origin, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
+        int inside = TR_DidHit() ? TR_GetEntityIndex() : -1;
+        char insideClass[48];
+        if (inside > 0)
+        {
+            GetEntityClassname(inside, insideClass, sizeof(insideClass));
+        }
         char reachCheck[96];
-        FormatEx(reachCheck, sizeof(reachCheck), "blast reach (alive %d team %d at %.0f %.0f %.0f hit %d solid %d ent %d)", IsPlayerAlive(merc), GetClientTeam(merc), origin[0], origin[1], origin[2], TR_DidHit(), TR_StartSolid(), TR_GetEntityIndex());
+        FormatEx(reachCheck, sizeof(reachCheck), "blast reach (alive %d team %d inside %d %s)", IsPlayerAlive(merc), GetClientTeam(merc), inside, insideClass);
         g_RenownChaosTestBlastDamage = 0.0;
         g_RenownChaosTestBlastType = 0;
         SDKHook(merc, SDKHook_OnTakeDamage, OnRenownChaosTestMercDamage);
