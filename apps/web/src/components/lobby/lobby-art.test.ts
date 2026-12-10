@@ -98,10 +98,12 @@ describe("background art", () => {
 
 	test("the menu is the Smissmas tree over Smissmas, Tough Break otherwise", () => {
 		const at = (iso: string) => menuBackdrop(new Date(iso));
-		expect(at("2026-12-11T00:00:00Z")).toBe("/assets/tf2/menu/smissmas-tree.webp");
-		expect(at("2027-01-07T23:00:00Z")).toBe("/assets/tf2/menu/smissmas-tree.webp");
-		expect(at("2027-01-08T00:00:00Z")).toBe("/assets/tf2/menu/tough-break.webp");
-		expect(at("2027-06-01T00:00:00Z")).toBe("/assets/tf2/menu/tough-break.webp");
+		const tree = "/assets/tf2/menu/smissmas-tree.webp";
+		const tough = "/assets/tf2/menu/tough-break.webp";
+		expect(at("2026-12-11T00:00:00Z")).toBe(tree);
+		expect(at("2027-01-07T23:00:00Z")).toBe(tree);
+		expect(at("2027-01-08T00:00:00Z")).toBe(tough);
+		expect(at("2027-06-01T00:00:00Z")).toBe(tough);
 	});
 
 	test("each slot has its standard issue, free, and one that follows the mission", () => {

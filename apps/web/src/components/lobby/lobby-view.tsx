@@ -38,7 +38,12 @@ import { takeLiveArrival } from "../shell/live-arrival";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
 import { LiveSheet } from "./live-sheet";
-import { artImage, findArt, menuBackdrop } from "./lobby-art";
+import {
+	artImage,
+	type BackgroundArt,
+	findArt,
+	menuBackdrop,
+} from "./lobby-art";
 import { soloMerc } from "./lobby-data";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
@@ -56,6 +61,21 @@ import "../../styles/lobby-sheet.css";
 import "../../styles/lobby-dock.css";
 import "../../styles/lobby-today.css";
 import "../../styles/lobby-taunts.css";
+
+/** The picture behind the lobby. "Mission Site" draws the real map in 3D:
+ * until its first frame, TF2's main menu waits under it, not the map's
+ * photograph (a small picture blown up to the screen reads as a blur). A
+ * map with no 3D version keeps its photograph. */
+function lobbyBackdrop(
+	art: BackgroundArt,
+	mapId: string | undefined,
+	missionPhoto: string
+): string {
+	const waitsFor3d = !mapId || MAP_SCENES.has(mapId);
+	return art.image === null && !art.menu && waitsFor3d
+		? menuBackdrop()
+		: artImage(art, missionPhoto);
+}
 
 export function LobbyView({
 	activityStatus,
@@ -170,15 +190,7 @@ export function LobbyView({
 	const myClass = squad.find((merc) => merc.key === myKey)?.classId ?? null;
 	const missionPhoto = mapHeroImage(entry?.mapId);
 	const art = findArt("lobby", look.lobby);
-	// "Mission Site" draws the real map in 3D: until its first frame, TF2's
-	// main menu waits under it, not the map's photograph (a small picture
-	// blown up to the screen reads as a blur). A map with no 3D version
-	// keeps its photograph.
-	const waitsFor3d = !entry?.mapId || MAP_SCENES.has(entry.mapId);
-	const backdrop =
-		art.image === null && !art.menu && waitsFor3d
-			? menuBackdrop()
-			: artImage(art, missionPhoto);
+	const backdrop = lobbyBackdrop(art, entry?.mapId, missionPhoto);
 
 	return (
 		<div
