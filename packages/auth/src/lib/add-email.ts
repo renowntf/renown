@@ -2,7 +2,11 @@
 // When the address already has an email-only account, that account's password
 // joins the two; without it nothing changes.
 
-import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
+import {
+	APIError,
+	createAuthEndpoint,
+	sessionMiddleware,
+} from "better-auth/api";
 import { z } from "zod";
 
 import { isBanned, joinAccounts, readSignInMethods } from "./account-join";

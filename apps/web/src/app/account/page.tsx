@@ -51,7 +51,11 @@ export default function AccountPage() {
 			setNote(found);
 			params.delete("steam");
 			const rest = params.toString();
-			window.history.replaceState(null, "", rest ? `/account?${rest}` : "/account");
+			window.history.replaceState(
+				null,
+				"",
+				rest ? `/account?${rest}` : "/account"
+			);
 		}
 	}, []);
 

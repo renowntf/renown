@@ -21,10 +21,8 @@ const STEAM_ID = "76561198000000001";
 const OTHER_STEAM_ID = "76561198000000002";
 
 type Row = Record<string, unknown>;
-const database: Record<
-	"account" | "session" | "user" | "verification",
-	Row[]
-> = { account: [], session: [], user: [], verification: [] };
+const database: Record<"account" | "session" | "user" | "verification", Row[]> =
+	{ account: [], session: [], user: [], verification: [] };
 const auth = betterAuth({
 	baseURL: "http://renown.test",
 	database: memoryAdapter(database),
@@ -41,8 +39,7 @@ const auth = betterAuth({
 	secret: "renown-test-secret-012345678901234567890123",
 });
 const originalFetch = globalThis.fetch;
-const joins: { fromUserId: string; intoUserId: string; steamId: string }[] =
-	[];
+const joins: { fromUserId: string; intoUserId: string; steamId: string }[] = [];
 const steamLinks: { steamId: string; userId: string }[] = [];
 
 beforeEach(() => {
@@ -84,7 +81,9 @@ function sessionCookieOf(response: Response): string | undefined {
 	return response.headers
 		.getSetCookie()
 		.map((cookie) => cookie.split(";", 1)[0] ?? "")
-		.find((cookie) => /^(?:__Secure-)?better-auth\.session_token=.+/.test(cookie));
+		.find((cookie) =>
+			/^(?:__Secure-)?better-auth\.session_token=.+/.test(cookie)
+		);
 }
 
 function post(path: string, body: unknown, cookie?: string) {
@@ -477,8 +476,13 @@ test("adding an email needs a session, a real address and a long enough password
 		).status
 	).toBe(400);
 	expect(
-		(await post("/renown/add-email", { ...body, password: "short" }, steamCookie))
-			.status
+		(
+			await post(
+				"/renown/add-email",
+				{ ...body, password: "short" },
+				steamCookie
+			)
+		).status
 	).toBe(400);
 	expect(
 		(await post("/renown/add-email", { ...body, email: "nope" }, steamCookie))

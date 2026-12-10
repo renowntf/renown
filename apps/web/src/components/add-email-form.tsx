@@ -33,7 +33,9 @@ export default function AddEmailForm({
 				{ body: value, method: "POST" }
 			);
 			if (error || !data) {
-				setProblem(error?.message || "The email could not be added. Try again.");
+				setProblem(
+					error?.message || "The email could not be added. Try again."
+				);
 				return;
 			}
 			onAdded(addEmailDoneLine(data.joined));

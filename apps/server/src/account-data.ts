@@ -87,8 +87,7 @@ async function joinEnlistments(db: Db, join: Join, now: Date): Promise<void> {
 			{ _id: recruit._id },
 			{
 				$set: {
-					referredBy:
-						recruit._id === join.intoUserId ? null : join.intoUserId,
+					referredBy: recruit._id === join.intoUserId ? null : join.intoUserId,
 				},
 			}
 		);

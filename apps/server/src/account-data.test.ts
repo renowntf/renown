@@ -179,7 +179,11 @@ test("read and dismissed announcements follow the merc to the Steam ID", async (
 		readAt: NOW,
 	};
 	database.seed("renown_announcement_marks", [
-		{ ...mark, _id: `user:${join.fromUserId}:a1`, owner: `user:${join.fromUserId}` },
+		{
+			...mark,
+			_id: `user:${join.fromUserId}:a1`,
+			owner: `user:${join.fromUserId}`,
+		},
 		{
 			...mark,
 			_id: `user:${join.fromUserId}:a2`,
