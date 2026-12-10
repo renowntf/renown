@@ -390,6 +390,8 @@ export function notifyCommunityGoal(
 			data: { goalId: goal.id },
 			dedupeKey: `community_goal:${goal.id}`,
 			kind: "community_goal",
+			// The fight's results, in its dialog on the Contracts tab.
+			link: "/contracts#community-goal",
 			title: goal.name,
 		},
 		now

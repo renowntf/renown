@@ -231,6 +231,7 @@ describe("Other producers", () => {
 		expect((await itemsOf(ada))[0]).toMatchObject({
 			body: "Example Smissmas is over: the robots are beaten. You finished as Gold Contributor. +750 XP",
 			kind: "community_goal",
+			link: "/contracts#community-goal",
 			title: "Example Smissmas",
 		});
 	});
