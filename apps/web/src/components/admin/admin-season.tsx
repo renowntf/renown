@@ -103,7 +103,7 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 						onChange={onFieldChange}
 						value={premiumColumnOf(config.season)}
 					>
-						<option value="hidden">Hidden (Renown Plus not on sale)</option>
+						<option value="hidden">Hidden</option>
 						{/* "on" is for the day Plus is sold; nothing grants it yet. */}
 						{premiumColumnOf(config.season) === "on" ? (
 							<option value="on">On</option>
