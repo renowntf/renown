@@ -90,6 +90,31 @@ function successResponse(
 			},
 		};
 	}
+	if ("csv" in answer) {
+		return {
+			200: {
+				content: { "text/csv": { schema: { type: "string" } } },
+				description: answer.description,
+			},
+		};
+	}
+	if ("stream" in answer) {
+		return {
+			200: {
+				content: {
+					"text/event-stream": {
+						schema: {
+							$ref: `#/components/schemas/${componentName(answer.stream)}`,
+						},
+					},
+				},
+				description: answer.description,
+			},
+		};
+	}
+	if ("empty" in answer) {
+		return { [answer.empty]: { description: answer.description } };
+	}
 	return {
 		[answer.redirect]: {
 			description: answer.description,
@@ -184,9 +209,12 @@ function checkResponseNames(
 	operations: readonly OperationSpec[],
 	schemas: Readonly<Record<string, JsonSchema>>
 ): void {
-	const names = operations.flatMap((operation) =>
-		"json" in operation.response ? [operation.response.json] : []
-	);
+	const names = operations.flatMap(({ response }) => {
+		if ("json" in response) {
+			return [response.json];
+		}
+		return "stream" in response ? [response.stream] : [];
+	});
 	for (const name of [...names, ERROR_SCHEMA]) {
 		if (!(componentName(name) in schemas)) {
 			throw new Error(`No generated schema for the answer type ${name}`);

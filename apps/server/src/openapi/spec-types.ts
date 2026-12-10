@@ -22,7 +22,20 @@ export type Access = "optional-session" | "public" | "session";
 /** An error status an operation can answer, with when it happens. */
 export type ErrorAnswers = Readonly<Partial<Record<ErrorStatus, string>>>;
 
-export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 410 | 415 | 429 | 503;
+export type ErrorStatus =
+	| 400
+	| 401
+	| 402
+	| 403
+	| 404
+	| 409
+	| 410
+	| 415
+	| 422
+	| 423
+	| 429
+	| 502
+	| 503;
 
 /** The success answer of an operation. */
 export type SuccessAnswer =
@@ -42,6 +55,24 @@ export type SuccessAnswer =
 			readonly description: string;
 			/** A redirect: the `Location` header names where to go. */
 			readonly redirect: 302;
+	  }
+	| {
+			readonly description: string;
+			/** No body: 204. */
+			readonly empty: 204;
+	  }
+	| {
+			readonly description: string;
+			/** A `text/csv` download. */
+			readonly csv: true;
+	  }
+	| {
+			readonly description: string;
+			/**
+			 * A `text/event-stream` (Server-Sent Events): each message's data is
+			 * JSON of this type of ./types.
+			 */
+			readonly stream: ResponseSchemaName;
 	  };
 
 /** One route of the published API. */
@@ -86,4 +117,5 @@ export type ExclusionReason =
 	| "admin"
 	| "auth-handler"
 	| "game-server"
-	| "internal";
+	| "internal"
+	| "webhook";

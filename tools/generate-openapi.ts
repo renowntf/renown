@@ -2,10 +2,12 @@
 //   apps/server/src/openapi/response-schemas.generated.json
 //     the answer types (apps/server/src/openapi/types) as JSON Schema
 //   apps/server/openapi.generated.json
-//     the whole document, which the docs site renders at /docs/api
+//     the whole document
+//   apps/fumadocs/openapi/renown-public.generated.json
+//     the same document, which the docs site renders at /docs/api
 //
-//   bun tools/generate-openapi.ts            writes both files
-//   bun tools/generate-openapi.ts --check    fails when either is stale
+//   bun tools/generate-openapi.ts            writes all three files
+//   bun tools/generate-openapi.ts --check    fails when one is stale
 //
 // Run it after changing a route, its request schema or an answer type
 // (`bun run openapi` in apps/server does the same). The API serves the same
@@ -14,6 +16,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 
 import {
+	DOCS_SPEC_FILE,
 	formatJson,
 	generateOpenApi,
 	RESPONSE_SCHEMAS_FILE,
@@ -24,6 +27,7 @@ const { document, schemas } = generateOpenApi();
 const files = [
 	{ content: formatJson(schemas), path: RESPONSE_SCHEMAS_FILE },
 	{ content: formatJson(document), path: SPEC_FILE },
+	{ content: formatJson(document), path: DOCS_SPEC_FILE },
 ];
 
 function readOrEmpty(path: string): string {

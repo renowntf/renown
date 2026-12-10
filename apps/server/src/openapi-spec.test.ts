@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 import {
+	DOCS_SPEC_FILE,
 	type GeneratedOpenApi,
 	generateOpenApi,
 	RESPONSE_SCHEMAS_FILE,
@@ -55,6 +56,10 @@ describe("committed OpenAPI files", () => {
 		},
 		GENERATE_TIMEOUT_MS
 	);
+
+	test("the docs site's copy is the same document", () => {
+		expect(readJson(DOCS_SPEC_FILE)).toEqual(readJson(SPEC_FILE));
+	});
 });
 
 describe("the OpenAPI document", () => {

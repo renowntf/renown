@@ -9,6 +9,8 @@ import type { ExcludedRoute } from "./spec-types";
 //   auth-handler: Better Auth's own routes (Steam sign-in, sessions, and the
 //     Polar webhook it mounts), documented by Better Auth.
 //   internal: plumbing for the site's own apps, not an API for players.
+//   webhook: called by another service with its own signature (Discord's
+//     interactions), not by a player.
 
 export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "get", path: "/api/auth/*", reason: "auth-handler" },
@@ -56,6 +58,20 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "get", path: "/api/renown/admin/tunables", reason: "admin" },
 	{ method: "post", path: "/api/renown/admin/tunables", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/xpromo", reason: "admin" },
+	// Chat moderation: requireAdmin through chat-staff.ts.
+	{ method: "get", path: "/api/renown/chat/mod", reason: "admin" },
+	{ method: "delete", path: "/api/renown/chat/lines/:id", reason: "admin" },
+	{ method: "post", path: "/api/renown/chat/mod/mutes", reason: "admin" },
+	{
+		method: "delete",
+		path: "/api/renown/chat/mod/mutes/:steamId",
+		reason: "admin",
+	},
+	{
+		method: "post",
+		path: "/api/renown/chat/mod/reports/:id/close",
+		reason: "admin",
+	},
 
 	{ method: "post", path: "/api/renown/match-rating", reason: "game-server" },
 	{ method: "post", path: "/api/renown/motd-ticket", reason: "game-server" },
@@ -80,11 +96,21 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/server-picks/:pickRoundId/choices",
 		reason: "game-server",
 	},
+	{ method: "post", path: "/api/renown/server-chat", reason: "game-server" },
+	{
+		method: "get",
+		path: "/api/renown/server-chat/poll",
+		reason: "game-server",
+	},
 	{ method: "post", path: "/api/renown/server-robots", reason: "game-server" },
 	{ method: "post", path: "/api/renown/server-sync", reason: "game-server" },
 	{ method: "post", path: "/api/renown/server-weapons", reason: "game-server" },
 	{ method: "get", path: "/api/renown/surges/server", reason: "game-server" },
 	{ method: "post", path: "/api/renown/timer/runs", reason: "game-server" },
+
+	// Discord's interactions endpoint for the Renown bot's slash commands,
+	// signed with the application's Ed25519 key.
+	{ method: "post", path: "/api/discord/interactions", reason: "webhook" },
 
 	// The AI chat of the site's assistant, and the page the native app's
 	// checkout returns to.

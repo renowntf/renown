@@ -34,8 +34,13 @@ export const TAGS = [
 	},
 	{
 		description:
-			"Matches in progress on the live servers, as the live board shows them.",
+			"Matches in progress on the live servers, the live counts, and the event stream that pushes changes to an open page.",
 		name: "Live",
+	},
+	{
+		description:
+			"The global chat every merc on the site and on the servers shares: read it, post a line and report one.",
+		name: "Chat",
 	},
 	{
 		description:
@@ -98,6 +103,11 @@ export const TAGS = [
 	{
 		description: "Game balance values the site shows to players.",
 		name: "Tunables",
+	},
+	{
+		description:
+			"Linking a merc's Discord account with a one-time code from the Renown bot, and unlinking it.",
+		name: "Discord",
 	},
 ] as const;
 

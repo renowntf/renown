@@ -1,7 +1,9 @@
 import type { OperationSpec } from "../spec-types";
 import { arsenalOperations } from "./arsenal";
+import { chatOperations } from "./chat";
 import { contractOperations } from "./contracts";
 import { cosmeticsOperations } from "./cosmetics";
+import { discordOperations } from "./discord";
 import { enlistmentOperations } from "./enlistment";
 import { eventOperations } from "./events";
 import { gauntletOperations } from "./gauntlet";
@@ -32,6 +34,7 @@ export const OPERATIONS: readonly OperationSpec[] = [
 	...partyOperations,
 	...enlistmentOperations,
 	...liveOperations,
+	...chatOperations,
 	...recordsOperations,
 	...timedRunOperations,
 	...progressOperations,
@@ -46,4 +49,5 @@ export const OPERATIONS: readonly OperationSpec[] = [
 	...notificationOperations,
 	...promotionOperations,
 	...tunableOperations,
+	...discordOperations,
 ];
