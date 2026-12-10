@@ -49,7 +49,29 @@ const FILTERS: readonly { id: ItemFilter; label: string }[] = [
 	{ id: "heads", label: "Heads" },
 ];
 
-const BACKPACK_CELLS = 18;
+/** One page of the backpack, as TF2 draws it: ten slots across, five down. */
+const BACKPACK_CELLS = 50;
+
+type BackpackSort = "type" | "name" | "count";
+
+const SORTS: readonly { id: BackpackSort; label: string }[] = [
+	{ id: "type", label: "Sort by type" },
+	{ id: "name", label: "Sort by name" },
+	{ id: "count", label: "Sort by stack size" },
+];
+
+function sortItems(
+	items: readonly BackpackItem[],
+	sort: BackpackSort
+): BackpackItem[] {
+	if (sort === "name") {
+		return items.toSorted((a, b) => a.label.localeCompare(b.label));
+	}
+	if (sort === "count") {
+		return items.toSorted((a, b) => (b.count ?? 1) - (a.count ?? 1));
+	}
+	return [...items];
+}
 
 /** The pickup sound of an item, as TF2's backpack plays it: a weapon spell
  * clinks like a bottle, a weapon slot token like a weapon. Others follow the
@@ -95,6 +117,8 @@ export function ItemsView({
 }) {
 	const [filter, setFilter] = useState<ItemFilter>("all");
 	const [query, setQuery] = useState("");
+	const [sort, setSort] = useState<BackpackSort>("type");
+	const [sheet, setSheet] = useState(0);
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { hide: hideTip, show: showTip, tip } = useSlotTip();
 	const [asked, setPage] = useState<ItemsPage>("backpack");
@@ -219,12 +243,21 @@ export function ItemsView({
 		...headItems(heads.status === "ready" ? heads.backpack : null),
 	];
 	const search = query.trim().toLowerCase();
-	const visible = items.filter(
-		(item) =>
-			(filter === "all" || item.kind === filter) &&
-			(!search ||
-				item.label.toLowerCase().includes(search) ||
-				item.detail.toLowerCase().includes(search))
+	const found = sortItems(
+		items.filter(
+			(item) =>
+				(filter === "all" || item.kind === filter) &&
+				(!search ||
+					item.label.toLowerCase().includes(search) ||
+					item.detail.toLowerCase().includes(search))
+		),
+		sort
+	);
+	const sheets = Math.max(1, Math.ceil(found.length / BACKPACK_CELLS));
+	const onSheet = Math.min(sheet, sheets - 1);
+	const visible = found.slice(
+		onSheet * BACKPACK_CELLS,
+		(onSheet + 1) * BACKPACK_CELLS
 	);
 	const selected = visible.find((item) => item.id === selectedId) ?? visible[0];
 	const emptyCells = Math.max(0, BACKPACK_CELLS - visible.length);
@@ -319,15 +352,47 @@ export function ItemsView({
 
 			<section
 				aria-label="Backpack"
-				className="bp"
+				className="bp bp--pack"
 				data-testid="inventory-shell"
 				hidden={page !== "backpack"}
 			>
 				<SteamGate feature={steam}>
 					<div className="bp-bar">
+						<h2 className="bp-title">Backpack</h2>
+						<div className="bp-tools">
+							<input
+								aria-label="Search your items"
+								autoComplete="off"
+								className="rn-input"
+								id="inventory-search"
+								name="inventory-search"
+								onChange={(event) => {
+									setQuery(event.target.value);
+									setSheet(0);
+								}}
+								placeholder="Search items"
+								type="search"
+								value={query}
+							/>
+							<select
+								aria-label="Sort the backpack"
+								className="bp-sort"
+								onChange={(event) => {
+									setSort(event.target.value as BackpackSort);
+									setSheet(0);
+								}}
+								value={sort}
+							>
+								{SORTS.map((option) => (
+									<option key={option.id} value={option.id}>
+										{option.label}
+									</option>
+								))}
+							</select>
+						</div>
 						<div
 							aria-label="Item filters"
-							className="rn-picks"
+							className="rn-picks bp-filters"
 							ref={picksRef}
 							role="tablist"
 						>
@@ -336,7 +401,10 @@ export function ItemsView({
 									aria-selected={entry.id === filter}
 									className={entry.id === filter ? "is-on" : ""}
 									key={entry.id}
-									onClick={() => setFilter(entry.id)}
+									onClick={() => {
+										setFilter(entry.id);
+										setSheet(0);
+									}}
 									role="tab"
 									type="button"
 								>
@@ -344,17 +412,6 @@ export function ItemsView({
 								</button>
 							))}
 						</div>
-						<input
-							aria-label="Search your items"
-							autoComplete="off"
-							className="rn-input"
-							id="inventory-search"
-							name="inventory-search"
-							onChange={(event) => setQuery(event.target.value)}
-							placeholder="Search items"
-							type="search"
-							value={query}
-						/>
 					</div>
 
 					{heads.status === "down" &&
@@ -366,58 +423,78 @@ export function ItemsView({
 					) : null}
 
 					<div className="bp-body">
-						<div className="rn-panel bp-grid">
-							{visible.map((item) => (
-								<button
-									aria-describedby={tip?.id === item.id ? "bp-tip" : undefined}
-									aria-label={item.label}
-									aria-pressed={item.id === selected?.id}
-									className={`bp-cell bp-cell--${item.kind} ${item.id === selected?.id ? "is-on" : ""}`}
-									data-full={item.full ? "true" : undefined}
-									data-size={item.size}
-									data-sound={pickSound(item.id)}
-									key={item.id}
-									onBlur={hideTip}
-									onClick={() => setSelectedId(item.id)}
-									onFocus={(event) => {
-										// Only for the keyboard: a click focuses too.
-										if (event.currentTarget.matches(":focus-visible")) {
-											showTip(item.id, event.currentTarget);
-										}
-									}}
-									onPointerEnter={(event) => {
-										// A finger has no hover: a tap picks the item instead.
-										if (event.pointerType !== "touch") {
-											showTip(item.id, event.currentTarget);
-										}
-									}}
-									onPointerLeave={hideTip}
-									type="button"
-								>
-									<Image
-										alt=""
-										height={96}
-										src={item.image}
-										unoptimized
-										width={96}
+						<div className="bp-pages">
+							<div className="bp-grid">
+								{visible.map((item) => (
+									<button
+										aria-describedby={tip?.id === item.id ? "bp-tip" : undefined}
+										aria-label={item.label}
+										aria-pressed={item.id === selected?.id}
+										className={`bp-cell bp-cell--${item.kind} ${item.id === selected?.id ? "is-on" : ""}`}
+										data-full={item.full ? "true" : undefined}
+										data-size={item.size}
+										data-sound={pickSound(item.id)}
+										key={item.id}
+										onBlur={hideTip}
+										onClick={() => setSelectedId(item.id)}
+										onFocus={(event) => {
+											// Only for the keyboard: a click focuses too.
+											if (event.currentTarget.matches(":focus-visible")) {
+												showTip(item.id, event.currentTarget);
+											}
+										}}
+										onPointerEnter={(event) => {
+											// A finger has no hover: a tap picks the item instead.
+											if (event.pointerType !== "touch") {
+												showTip(item.id, event.currentTarget);
+											}
+										}}
+										onPointerLeave={hideTip}
+										type="button"
+									>
+										<Image
+											alt=""
+											height={96}
+											src={item.image}
+											unoptimized
+											width={96}
+										/>
+										{item.count && item.count > 1 ? (
+											<i aria-hidden="true" className="bp-cell__count">
+												{item.count}
+											</i>
+										) : null}
+									</button>
+								))}
+								{Array.from({ length: emptyCells }).map((_, index) => (
+									<span
+										aria-hidden="true"
+										className="bp-cell is-empty"
+										key={`empty-${index}`}
 									/>
-									{item.count && item.count > 1 ? (
-										<i aria-hidden="true" className="bp-cell__count">
-											{item.count}
-										</i>
-									) : null}
-								</button>
-							))}
-							{Array.from({ length: emptyCells }).map((_, index) => (
-								<span
-									aria-hidden="true"
-									className="bp-cell is-empty"
-									key={`empty-${index}`}
-								/>
-							))}
+								))}
+							</div>
+							{sheets > 1 ? (
+								<nav aria-label="Backpack pages" className="bp-pager">
+									{Array.from({ length: sheets }, (_, index) => (
+										<button
+											aria-current={index === onSheet ? "page" : undefined}
+											className={index === onSheet ? "is-on" : ""}
+											key={`sheet-${index + 1}`}
+											onClick={() => {
+												setSheet(index);
+												hideTip();
+											}}
+											type="button"
+										>
+											{index + 1}
+										</button>
+									))}
+								</nav>
+							) : null}
 						</div>
 
-						<aside aria-label="Item details" className="rn-paper bp-inspect">
+						<aside aria-label="Item details" className="bp-inspect">
 							{selected ? (
 								<>
 									<span className="bp-inspect__art">
