@@ -2,6 +2,7 @@ import "@renown/env/web";
 import { imageBuildConfig } from "@renown/config/next-image-build.mjs";
 import type { NextConfig } from "next";
 
+import { FRAME_HEADERS_RULE } from "./src/lib/frame-headers";
 import { COMMUNITY_REDIRECTS, LOCKER_REDIRECTS } from "./src/lib/old-addresses";
 import { STORE_REDIRECTS } from "./src/lib/store-addresses";
 
@@ -36,6 +37,10 @@ const nextConfig: NextConfig = {
 		RENOWN_SW_OFF: process.env.RENOWN_SW_OFF === "1" ? "1" : "",
 	},
 	generateBuildId: () => BUILD_ID,
+	// No other site may frame a page (src/lib/frame-headers.ts).
+	async headers() {
+		return [FRAME_HEADERS_RULE];
+	},
 	images: {
 		remotePatterns: [
 			{
