@@ -25,11 +25,12 @@ import {
 	useState,
 } from "react";
 
+import { useWayIn } from "../board-gate";
 import { CosmeticAvatar } from "../cosmetics/profile-card";
 import { type CardLook, paintColorOf } from "../cosmetics/types";
 import { recordsHref, tierById, tierInk } from "../timer-view";
 import type { TimerLoad } from "../use-timer";
-import { EmptyState, Glyph, type GlyphName } from "./shared";
+import { Glyph, type GlyphName } from "./shared";
 
 /** Moves to another records address without leaving the portal. With no
  * portal around it there is nothing to move, and a link is an ordinary link. */
@@ -56,19 +57,27 @@ function useRecordsClick(href: string) {
 	};
 }
 
-/** A link to a records screen. */
+/** A link to a records screen. While the screen it leads to is closed (no
+ * rows on its boards, its map, mission or merc), its words stay as plain
+ * text and nothing leads there (board-gate.tsx). A link drawn as a button
+ * (`action`) is left out whole instead, so no dead button stays. */
 export function RecordsLink({
+	action = false,
 	children,
 	className,
 	href,
 	label,
 }: {
+	action?: boolean;
 	children: ReactNode;
 	className?: string;
 	href: string;
 	label?: string;
 }) {
 	const open = useRecordsClick(href);
+	if (!useWayIn(href)) {
+		return action ? null : <span className={className}>{children}</span>;
+	}
 	return (
 		<a aria-label={label} className={className} href={href} onClick={open}>
 			{children}
@@ -359,16 +368,6 @@ export function DeltaChart({
 	);
 }
 
-/** Shown while a records answer is on its way. */
-export function RecordsLoading() {
-	return (
-		<div aria-live="polite" className="rn-empty" role="status">
-			<strong>Opening the record books</strong>
-			<small>One moment.</small>
-		</div>
-	);
-}
-
 export interface RecordsShared {
 	authenticated: boolean;
 	index: TimerLoad<TimerIndex> & { previous: TimerIndex | null };
@@ -381,35 +380,8 @@ export interface RecordsShared {
 	seasonId: string;
 }
 
-/** What a records screen says when the API has no records to give. */
-export function RecordsUnavailable({
-	status,
-}: {
-	status: "error" | "missing" | "offline";
-}) {
-	if (status === "offline") {
-		return (
-			<EmptyState title="Records need a connection">
-				You are offline. The record books open again when you are back.
-			</EmptyState>
-		);
-	}
-	if (status === "error") {
-		return (
-			<EmptyState title="The record books did not open">
-				The records desk did not answer. Try again in a minute.
-			</EmptyState>
-		);
-	}
-	return (
-		<EmptyState title="Records open with the first servers">
-			Every timed mission clear will land here: world records, season records
-			and personal bests, to the millisecond.
-		</EmptyState>
-	);
-}
-
-/** A tab or a switch that is a link, so each choice has its own address. */
+/** A tab or a switch that is a link, so each choice has its own address.
+ * A choice that leads to a closed screen is left out. */
 export function RecordsTab({
 	href,
 	label,
@@ -420,6 +392,9 @@ export function RecordsTab({
 	on: boolean;
 }) {
 	const open = useRecordsClick(href);
+	if (!useWayIn(href)) {
+		return null;
+	}
 	return (
 		<a
 			aria-selected={on}

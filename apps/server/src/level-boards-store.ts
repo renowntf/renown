@@ -73,7 +73,7 @@ function weaponIdsFor(
 }
 
 /** Each merc's best class XP and seconds across their game servers. */
-async function readClassMercs(db: Db): Promise<LevelBoardMerc[]> {
+export async function readClassMercs(db: Db): Promise<LevelBoardMerc[]> {
 	const docs = await db
 		.collection(LEVELS_COLLECTION)
 		.find({}, { projection: { servers: 1, steamId: 1 } })
@@ -96,16 +96,19 @@ async function readClassMercs(db: Db): Promise<LevelBoardMerc[]> {
 	});
 }
 
-/** Each merc's counts of the given weapons only. */
-async function readWeaponMercs(
+/** Each merc's counts of the given weapons only, or of every weapon. */
+export async function readWeaponMercs(
 	db: Db,
-	weaponIds: readonly string[]
+	weaponIds: readonly string[] | "all"
 ): Promise<LevelBoardMerc[]> {
 	if (weaponIds.length === 0) {
 		return [];
 	}
 	const projection: Record<string, 1> = { steamId: 1 };
-	for (const id of weaponIds) {
+	if (weaponIds === "all") {
+		projection.counts = 1;
+	}
+	for (const id of weaponIds === "all" ? [] : weaponIds) {
 		projection[`counts.${id}`] = 1;
 	}
 	const docs = await db

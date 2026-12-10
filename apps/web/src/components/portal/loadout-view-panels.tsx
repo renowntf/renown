@@ -13,7 +13,7 @@ import { QUALITY_INK } from "../cosmetics/types";
 import { ClassLevelMark } from "./class-levels";
 import { masteryOf } from "./class-mastery";
 import { LastRunStrip, runWhen } from "./loadout-parts";
-import type { ClassLastRun, LastRun } from "./loadout-upgrades";
+import type { ClassLastRun } from "./loadout-upgrades";
 import {
 	LOADOUT_CLASSES,
 	type LoadoutClass,
@@ -87,14 +87,12 @@ export function SpellAndClassStack({
 	classBest,
 	classCounts,
 	equipped,
-	lastRuns,
 	merc,
 	run,
 }: {
 	classBest: TierCount | null;
 	classCounts: readonly TierCount[];
 	equipped: Spell | undefined;
-	lastRuns: LastRun | null;
 	merc: LoadoutClassEntry;
 	run: ClassLastRun | undefined;
 }) {
@@ -146,11 +144,8 @@ export function SpellAndClassStack({
 						<TierPips counts={classCounts} />
 					</span>
 				</span>
-				{run ? (
-					<LastRunStrip buys={run.player} when={runWhen(run)} />
-				) : lastRuns ? (
-					<p className="ld-run ld-run--empty">No run as {merc.label} yet.</p>
-				) : null}
+				{/* The class's last run; nothing before its first one. */}
+				{run ? <LastRunStrip buys={run.player} when={runWhen(run)} /> : null}
 			</li>
 		</ul>
 	);

@@ -245,7 +245,6 @@ export function LoadoutView({
 								classBest={classBest}
 								classCounts={classCounts}
 								equipped={equipped}
-								lastRuns={lastRuns}
 								merc={merc}
 								run={run}
 							/>

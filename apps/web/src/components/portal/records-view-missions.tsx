@@ -1,15 +1,22 @@
 "use client";
 
-// The Missions view of the records hub: every mission board, with the latest
-// records and the top mercs beside it.
+// The Missions view of the records hub: every mission board with a time,
+// with the latest records and the top mercs beside it. Each is a board
+// (board-gate.tsx): a mission with no time is left off, the track picker
+// lists only tracks with times (and gives way with one), and the side
+// boards are left out while they have no rows.
 
 import type { TimerIndex, TimerRanking, TimerTrack } from "@renown/game-data";
 import {
 	findMapById,
+	pickerShown,
 	TIMER_TRACK_LABELS,
 	TIMER_TRACKS,
+	timedSummaries,
 } from "@renown/game-data";
 import { useState } from "react";
+
+import { Board, useBoardsShown } from "../board-gate";
 
 import { periodLabel, type RecordsRoute, recordsHref } from "../timer-view";
 import { RecordsLink, type RecordsShared, RecordsTab } from "./records-parts";
@@ -17,8 +24,74 @@ import { groupMissions } from "./records-view-helpers";
 import { useRowLooks } from "./records-view-looks";
 import { MissionCard } from "./records-view-mission-card";
 import { RankingRow } from "./records-view-ranking";
-import { RecentView } from "./records-view-recent";
+import { RecentRows, useRecentFeed } from "./records-view-recent";
 import { EmptyState, Rule } from "./shared";
+
+/** The latest records and the top mercs, each while it has rows. */
+function MissionsSide({
+	mySteamId,
+	route,
+	shared,
+	top,
+}: {
+	mySteamId: string | null;
+	route: Extract<RecordsRoute, { kind: "hub" }>;
+	shared: RecordsShared;
+	top: TimerRanking | null;
+}) {
+	const shown = useBoardsShown();
+	const topLook = useRowLooks(top?.rows ?? []);
+	const feed = useRecentFeed(5);
+	if (!(shown("timerFeed", feed) || shown("timer", top?.rows))) {
+		return null;
+	}
+	return (
+		<aside aria-label="Latest" className="rc-side">
+			<Board kind="timerFeed" rows={feed}>
+				<section aria-label="Latest records">
+					<Rule>Latest records</Rule>
+					<RecentRows
+						compact
+						entries={feed}
+						mySteamId={mySteamId}
+						now={shared.now}
+					/>
+					<RecordsLink
+						action
+						className="rn-btn rn-btn--sm pl-more"
+						href={recordsHref({ ...route, view: "recent" })}
+					>
+						All recent records
+					</RecordsLink>
+				</section>
+			</Board>
+			<Board kind="timer" rows={top?.rows}>
+				<section aria-label="Top mercs">
+					<Rule note="All time">Top mercs</Rule>
+					<ol className="rn-rows">
+						{top?.rows.map((row) => (
+							<li key={row.steamId}>
+								<RankingRow
+									compact
+									look={topLook(row)}
+									mySteamId={mySteamId}
+									row={row}
+								/>
+							</li>
+						))}
+					</ol>
+					<RecordsLink
+						action
+						className="rn-btn rn-btn--sm pl-more"
+						href={recordsHref({ ...route, view: "ranking" })}
+					>
+						Full ranking
+					</RecordsLink>
+				</section>
+			</Board>
+		</aside>
+	);
+}
 
 export function MissionsIndex({
 	index,
@@ -34,10 +107,16 @@ export function MissionsIndex({
 	top: TimerRanking | null;
 }) {
 	const [query, setQuery] = useState("");
-	const topLook = useRowLooks(top?.rows ?? []);
 	const search = query.trim().toLowerCase();
-	const missions = [...index.missions]
-		.filter((mission) => !route.track || mission.track === route.track)
+	const timed = timedSummaries(index);
+	// Only the tracks with a time; a track asked for with none shows them all.
+	const tracks = TIMER_TRACKS.filter((entry) =>
+		timed.some((mission) => mission.track === entry)
+	);
+	const track =
+		route.track && tracks.includes(route.track) ? route.track : null;
+	const missions = timed
+		.filter((mission) => !track || mission.track === track)
 		.filter(
 			(mission) =>
 				!search ||
@@ -48,100 +127,61 @@ export function MissionsIndex({
 		);
 	const filters: readonly { id: TimerTrack | null; label: string }[] = [
 		{ id: null, label: "All tracks" },
-		...TIMER_TRACKS.map((track) => ({
-			id: track,
-			label: TIMER_TRACK_LABELS[track],
-		})),
+		...tracks.map((id) => ({ id, label: TIMER_TRACK_LABELS[id] })),
 	];
 	return (
 		<div className="rc-cols">
-			<section aria-label="Mission boards">
-				<Rule note={`${index.missions.length} boards`}>Missions</Rule>
-				<div className="sv-bar">
-					<div aria-label="Tracks" className="rn-picks" role="tablist">
-						{filters.map((filter) => (
-							<RecordsTab
-								href={recordsHref({ ...route, track: filter.id })}
-								key={filter.id ?? "all"}
-								label={filter.label}
-								on={route.track === filter.id}
-							/>
-						))}
-					</div>
-					<input
-						aria-label="Find a mission or map"
-						autoComplete="off"
-						className="rn-input"
-						name="records-search"
-						onChange={(event) => setQuery(event.target.value)}
-						placeholder="Find a mission or map"
-						type="search"
-						value={query}
-					/>
-				</div>
-				{missions.length > 0 ? (
-					<div className="rc-cards">
-						{groupMissions(missions).map((group) => (
-							<MissionCard
-								group={group}
-								key={group.missionId}
-								seasonName={periodLabel(shared.seasonId, shared.season)}
-							/>
-						))}
-					</div>
-				) : (
-					<EmptyState
-						title={
-							index.missions.length === 0
-								? "No timed missions yet"
-								: "No mission by that name"
-						}
-					/>
-				)}
-			</section>
-
-			<aside aria-label="Latest" className="rc-side">
-				<section aria-label="Latest records">
-					<Rule>Latest records</Rule>
-					<RecentView
-						compact
-						limit={5}
-						mySteamId={mySteamId}
-						now={shared.now}
-					/>
-					<RecordsLink
-						className="rn-btn rn-btn--sm pl-more"
-						href={recordsHref({ ...route, view: "recent" })}
-					>
-						All recent records
-					</RecordsLink>
-				</section>
-				<section aria-label="Top mercs">
-					<Rule note="All time">Top mercs</Rule>
-					{top && top.rows.length > 0 ? (
-						<ol className="rn-rows">
-							{top.rows.map((row) => (
-								<li key={row.steamId}>
-									<RankingRow
-										compact
-										look={topLook(row)}
-										mySteamId={mySteamId}
-										row={row}
+			<Board kind="timer" rows={timed}>
+				<section aria-label="Mission boards">
+					<Rule note={`${timed.length} board${timed.length === 1 ? "" : "s"}`}>
+						Missions
+					</Rule>
+					<div className="sv-bar">
+						{/* Two tracks with times or more: one alone is "All tracks". */}
+						{pickerShown(tracks) ? (
+							<div aria-label="Tracks" className="rn-picks" role="tablist">
+								{filters.map((filter) => (
+									<RecordsTab
+										href={recordsHref({ ...route, track: filter.id })}
+										key={filter.id ?? "all"}
+										label={filter.label}
+										on={track === filter.id}
 									/>
-								</li>
+								))}
+							</div>
+						) : null}
+						<input
+							aria-label="Find a mission or map"
+							autoComplete="off"
+							className="rn-input"
+							name="records-search"
+							onChange={(event) => setQuery(event.target.value)}
+							placeholder="Find a mission or map"
+							type="search"
+							value={query}
+						/>
+					</div>
+					{missions.length > 0 ? (
+						<div className="rc-cards">
+							{groupMissions(missions).map((group) => (
+								<MissionCard
+									group={group}
+									key={group.missionId}
+									seasonName={periodLabel(shared.seasonId, shared.season)}
+								/>
 							))}
-						</ol>
+						</div>
 					) : (
-						<EmptyState title="Nobody is ranked yet" />
+						<EmptyState title="No mission by that name" />
 					)}
-					<RecordsLink
-						className="rn-btn rn-btn--sm pl-more"
-						href={recordsHref({ ...route, view: "ranking" })}
-					>
-						Full ranking
-					</RecordsLink>
 				</section>
-			</aside>
+			</Board>
+			<MissionsSide
+				mySteamId={mySteamId}
+				route={route}
+				shared={shared}
+				top={top}
+			/>
 		</div>
 	);
 }

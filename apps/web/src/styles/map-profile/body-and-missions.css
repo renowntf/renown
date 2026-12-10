@@ -75,6 +75,16 @@
 		var(--rn-drop-6-45);
 }
 
+/* A time column that no mission fills is left out (records-map-ledger.ts):
+   the world record alone, or no times at all. */
+.mp-sheet[data-times="record"] {
+	--mp-cols: 62px minmax(0, 1.5fr) minmax(120px, 0.6fr) minmax(0, 0.9fr);
+}
+
+.mp-sheet[data-times="none"] {
+	--mp-cols: 62px minmax(0, 1.5fr) minmax(0, 0.9fr);
+}
+
 .mp-sheet__head {
 	display: grid;
 	grid-template-columns: var(--mp-cols);

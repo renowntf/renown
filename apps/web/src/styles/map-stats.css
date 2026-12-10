@@ -98,10 +98,6 @@
 	border-radius: var(--rn-r-label);
 }
 
-.ms-mine[data-set="false"] {
-	opacity: 0.8;
-}
-
 /* Missions: the ledger sheet, one line a mission. */
 .ms-sheet {
 	--ms-cols: minmax(0, 1.6fr) minmax(60px, 0.4fr) minmax(110px, 0.8fr)
@@ -222,5 +218,10 @@
 		color: #6b5a38;
 		text-transform: uppercase;
 		content: attr(data-label);
+	}
+
+	/* A blank cell takes no room, and its label goes with it. */
+	.ms-row__cell:empty {
+		display: none;
 	}
 }

@@ -3,11 +3,23 @@
 // Records: timed missions, kept the way surf and jump servers keep them.
 // World records and season records for every mission, track and squad size,
 // personal bests, a points ranking and a feed of new records. Every number
-// comes from the API; an API from before timed records answers 404, and the
-// screen then says so instead of showing made-up times.
+// comes from the API. Each view and board is a board (board-gate.tsx): with
+// no rows, still loading or not answered, it is left out whole, and a view
+// asked for that has none opens the first view that has some.
 
-import type { SeasonConfig, TimerRankingRow } from "@renown/game-data";
+import {
+	openViews,
+	pickerShown,
+	RECORDS_VIEWS,
+	type SeasonConfig,
+	shownView,
+	type TimerRankingRow,
+} from "@renown/game-data";
 import type { ReactNode } from "react";
+import { mapsRead } from "../board-entities-store";
+import { Board, useBoardsShown } from "../board-gate";
+import { useBoardKinds } from "../records-gate-store";
+import { useShared } from "../shared-answer";
 
 import {
 	ordinal,
@@ -25,16 +37,14 @@ import { RecordsMap } from "./records-map";
 import { MapsWall } from "./records-maps";
 import {
 	RecordsLink,
-	RecordsLoading,
 	RecordsNav,
 	type RecordsShared,
 	RecordsTab,
-	RecordsUnavailable,
 	TierTag,
 } from "./records-parts";
 import { RecordsPlayer } from "./records-player";
 import { RecordsRun } from "./records-run";
-import { RecordsTotals } from "./records-totals";
+import { RecordsTotals, totalRuns } from "./records-totals";
 import { MissionsIndex } from "./records-view-missions";
 import { RankingView } from "./records-view-ranking";
 import { RecentView } from "./records-view-recent";
@@ -98,13 +108,13 @@ export function RecordsView({
 /* The hub                                                                   */
 /* ------------------------------------------------------------------------ */
 
-const VIEWS: readonly { id: RecordsHubView; label: string }[] = [
-	{ id: "missions", label: "Missions" },
-	{ id: "maps", label: "Maps" },
-	{ id: "ranking", label: "Ranking" },
-	{ id: "recent", label: "Recent records" },
-	{ id: "gauntlet", label: "Gauntlet" },
-];
+const LABELS: Record<RecordsHubView, string> = {
+	gauntlet: "Gauntlet",
+	maps: "Maps",
+	missions: "Missions",
+	ranking: "Ranking",
+	recent: "Recent records",
+};
 
 function RecordsHub({
 	route,
@@ -114,6 +124,7 @@ function RecordsHub({
 	shared: RecordsShared;
 }) {
 	const { index } = shared;
+	const kinds = useBoardKinds().value;
 	// The top of the all-time ranking, with the signed-in merc's own row.
 	const top = useTimerAnswer(
 		index.status === "ready" ? "/ranking?period=all&offset=0&limit=5" : null,
@@ -121,121 +132,99 @@ function RecordsHub({
 	);
 	const you = top.data?.you ?? null;
 	const mySteamId = shared.mySteamId ?? you?.steamId ?? null;
-
-	const views = (
-		<div aria-label="Records" className="rn-picks rc-views" role="tablist">
-			{VIEWS.map((view) => (
-				<RecordsTab
-					href={recordsHref({ ...route, view: view.id })}
-					key={view.id}
-					label={view.label}
-					on={route.view === view.id}
-				/>
-			))}
-		</div>
-	);
-
-	// The wall of maps is game data, so it stands while the records load and
-	// when the API has none.
-	if (route.view === "maps" && index.status !== "ready") {
-		return (
-			<>
-				{views}
-				<MapsWall summaries={[]} />
-			</>
-		);
+	const open = openViews(RECORDS_VIEWS, kinds);
+	const view = shownView(RECORDS_VIEWS, kinds, route.view);
+	// Every view but the wall reads the records index first; until it has
+	// answered there is nothing to show.
+	if (view === null || (view !== "maps" && index.status !== "ready")) {
+		return null;
 	}
-	if (index.status === "loading") {
-		return <RecordsLoading />;
-	}
-	if (index.status !== "ready") {
-		return <RecordsUnavailable status={index.status} />;
-	}
+	const shownRoute = { ...route, view };
 
 	return (
 		<>
-			<section aria-label="About records" className="rn-brief rc-brief">
-				<RecordsTotals />
-				<YourCallout
-					authenticated={shared.authenticated}
-					mySteamId={mySteamId}
-					you={you}
-				/>
-			</section>
+			<HubBrief you={you} />
 
-			{views}
-
-			{route.view === "maps" ? (
-				<MapsWall summaries={index.data.missions} />
+			{/* With one view left there is nothing to pick. */}
+			{pickerShown(open) ? (
+				<div aria-label="Records" className="rn-picks rc-views" role="tablist">
+					{open.map((id) => (
+						<RecordsTab
+							href={recordsHref({ ...route, view: id })}
+							key={id}
+							label={LABELS[id]}
+							on={view === id}
+						/>
+					))}
+				</div>
 			) : null}
-			{route.view === "missions" ? (
+
+			{view === "maps" ? (
+				<MapsWall summaries={index.data?.missions ?? []} />
+			) : null}
+			{view === "missions" && index.data ? (
 				<MissionsIndex
 					index={index.data}
 					mySteamId={mySteamId}
-					route={route}
+					route={shownRoute}
 					shared={shared}
 					top={top.data}
 				/>
 			) : null}
-			{route.view === "ranking" ? (
-				<RankingView mySteamId={mySteamId} route={route} shared={shared} />
+			{view === "ranking" ? (
+				<RankingView mySteamId={mySteamId} route={shownRoute} shared={shared} />
 			) : null}
-			{route.view === "recent" ? (
+			{view === "recent" ? (
 				<RecentView limit={30} mySteamId={mySteamId} now={shared.now} />
 			) : null}
-			{route.view === "gauntlet" ? (
+			{view === "gauntlet" ? (
 				<RecordsGauntlet mySteamId={mySteamId} now={shared.now} />
 			) : null}
 		</>
 	);
 }
 
-function YourCallout({
-	authenticated,
-	mySteamId,
-	you,
-}: {
-	authenticated: boolean;
-	mySteamId: string | null;
-	you: TimerRankingRow | null;
-}) {
-	if (you) {
-		return (
-			<RecordsLink
-				className="rn-callout rc-callout"
-				href={recordsHref({ kind: "player", steamId: you.steamId })}
-			>
-				<span>Your records</span>
-				<strong>
-					{ordinal(you.place)} · {formatNumber(you.points)} pts
-				</strong>
-				<span className="rc-callout__counts">
-					<span>
-						<b>{formatNumber(you.records)}</b> WR{you.records === 1 ? "" : "s"}
-					</span>
-					<span>
-						<b>{formatNumber(you.runs)}</b> PB{you.runs === 1 ? "" : "s"}
-					</span>
-				</span>
-				<TierTag tierId={you.tierId} />
-			</RecordsLink>
-		);
-	}
-	if (authenticated && mySteamId) {
-		return (
-			<RecordsLink
-				className="rn-callout rc-callout"
-				href={recordsHref({ kind: "player", steamId: mySteamId })}
-			>
-				<span>Your records</span>
-				<strong>No time yet</strong>
-			</RecordsLink>
-		);
+/** All of Renown and your records over the hub, each while it has rows;
+ *  with neither, no strip. */
+function HubBrief({ you }: { you: TimerRankingRow | null }) {
+	const shown = useBoardsShown();
+	const maps = useShared(mapsRead).value;
+	const mine = you ? [you] : [];
+	if (!(shown("runs", totalRuns(maps)) || shown("timer", mine))) {
+		return null;
 	}
 	return (
-		<div className="rn-callout rc-callout">
+		<section aria-label="About records" className="rn-brief rc-brief">
+			<Board kind="runs" rows={totalRuns(maps)}>
+				<RecordsTotals board={maps} />
+			</Board>
+			<Board kind="timer" rows={mine}>
+				{you ? <YourCallout you={you} /> : null}
+			</Board>
+		</section>
+	);
+}
+
+/** The signed-in merc's place in the ranking, the way in to their records. */
+function YourCallout({ you }: { you: TimerRankingRow }) {
+	return (
+		<RecordsLink
+			className="rn-callout rc-callout"
+			href={recordsHref({ kind: "player", steamId: you.steamId })}
+		>
 			<span>Your records</span>
-			<strong>{authenticated ? "No time yet" : "Sign in to track"}</strong>
-		</div>
+			<strong>
+				{ordinal(you.place)} · {formatNumber(you.points)} pts
+			</strong>
+			<span className="rc-callout__counts">
+				<span>
+					<b>{formatNumber(you.records)}</b> WR{you.records === 1 ? "" : "s"}
+				</span>
+				<span>
+					<b>{formatNumber(you.runs)}</b> PB{you.runs === 1 ? "" : "s"}
+				</span>
+			</span>
+			<TierTag tierId={you.tierId} />
+		</RecordsLink>
 	);
 }

@@ -1,23 +1,17 @@
 "use client";
 
 // The Recent records view of the records hub, and the short feed beside the
-// mission boards: new records, season records and first clears.
+// mission boards: new records, season records and first clears. A board
+// (board-gate.tsx): with no entry, still loading or not answered, nothing.
 
 import type { TimerFeedEntry } from "@renown/game-data";
 import { formatTimeDelta, TIMER_CATEGORY_LABELS } from "@renown/game-data";
-
+import { Board } from "../board-gate";
 import { parseTimerFeed, recordsHref, timeAgo } from "../timer-view";
 import { useTimerAnswer } from "../use-timer";
-import {
-	RecordsLink,
-	RecordsLoading,
-	RecordsUnavailable,
-	RunTime,
-	SquadNames,
-	TrackChip,
-} from "./records-parts";
+import { RecordsLink, RunTime, SquadNames, TrackChip } from "./records-parts";
 import { holderLine } from "./records-view-helpers";
-import { Breakable, EmptyState, Rule } from "./shared";
+import { Breakable, Rule } from "./shared";
 
 const KIND_LABELS: Readonly<Record<TimerFeedEntry["kind"], string>> = {
 	"first-clear": "First clear",
@@ -91,30 +85,27 @@ function FeedRow({
 	);
 }
 
-export function RecentView({
+/** The newest entries of the feed; empty until the API answers with some. */
+export function useRecentFeed(limit: number): readonly TimerFeedEntry[] {
+	return useTimerAnswer(`/recent?limit=${limit}`, parseTimerFeed).data ?? [];
+}
+
+/** The feed's rows: a board (board-gate.tsx), nothing while it has none. */
+export function RecentRows({
 	compact = false,
-	limit,
+	entries,
 	mySteamId,
 	now,
 }: {
 	compact?: boolean;
-	limit: number;
+	entries: readonly TimerFeedEntry[];
 	mySteamId: string | null;
 	now: number;
 }) {
-	const feed = useTimerAnswer(`/recent?limit=${limit}`, parseTimerFeed);
-	if (
-		feed.status === "missing" ||
-		feed.status === "error" ||
-		feed.status === "offline"
-	) {
-		return <RecordsUnavailable status={feed.status} />;
-	}
-	let body = <RecordsLoading />;
-	if (feed.data && feed.data.length > 0) {
-		body = (
+	return (
+		<Board kind="timerFeed" rows={entries}>
 			<ol className="rn-rows">
-				{feed.data.map((entry) => (
+				{entries.map((entry) => (
 					<li key={`${entry.runId}:${entry.kind}:${entry.category}`}>
 						<FeedRow
 							compact={compact}
@@ -125,17 +116,27 @@ export function RecentView({
 					</li>
 				))}
 			</ol>
-		);
-	} else if (feed.data) {
-		body = <EmptyState title="No records yet" />;
-	}
-	if (compact) {
-		return body;
-	}
+		</Board>
+	);
+}
+
+/** The Recent records view: the last records, left out while there are none. */
+export function RecentView({
+	limit,
+	mySteamId,
+	now,
+}: {
+	limit: number;
+	mySteamId: string | null;
+	now: number;
+}) {
+	const entries = useRecentFeed(limit);
 	return (
-		<section aria-label="Recent records">
-			<Rule>Recent records</Rule>
-			{body}
-		</section>
+		<Board kind="timerFeed" rows={entries}>
+			<section aria-label="Recent records">
+				<Rule>Recent records</Rule>
+				<RecentRows entries={entries} mySteamId={mySteamId} now={now} />
+			</section>
+		</Board>
 	);
 }

@@ -1,5 +1,6 @@
 import {
 	AOT_ROUTES,
+	boardPathOpen,
 	MAPS,
 	MVM_MISSIONS,
 	PLAY_PATH,
@@ -8,7 +9,6 @@ import {
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
 import type { MetadataRoute } from "next";
-
 import {
 	MAPS_HREF,
 	recordsHref,
@@ -19,6 +19,8 @@ import {
 	parseTimerIndex,
 	parseTimerRanking,
 } from "@/components/timer-parse";
+
+import { boardKinds, boardsKnown } from "@/lib/records-gate";
 import { readApi } from "@/lib/server-api";
 import { siteUrl } from "@/lib/site";
 
@@ -27,11 +29,13 @@ import { siteUrl } from "@/lib/site";
 // top mercs and the record runs as the API lists them. Workshop maps are off
 // by default, so they are left out until they are switched on. Personal
 // screens (Stats, Items, Locker, Loadout) say noindex and stay out; so does
-// /expeditions, whose canonical page is /play/expeditions.
+// /expeditions, whose canonical page is /play/expeditions. A Records page is
+// listed only while it is open (lib/records-gate.ts): a map with no run and
+// a mission with no time answer 404, and so does Records with no board.
 
-/** Rebuilt at most once an hour on its own; the live part follows readApi's
- *  five-minute cache, so new records and mercs can show up sooner. */
-export const revalidate = 3600;
+/** Rebuilt at most every five minutes, so a board joins the list soon after
+ *  its first row; the live part follows readApi's five-minute cache. */
+export const revalidate = 300;
 
 /** At most this many merc and run addresses together. */
 const MAX_LIVE = 200;
@@ -77,7 +81,7 @@ async function livePaths(): Promise<{
 		keep(entry.runId, entry.finishedAt);
 	}
 	return {
-		mercs: mercs.map((steamId) => recordsHref({ kind: "player", steamId })),
+		mercs,
 		runs: [...runs]
 			.slice(0, MAX_LIVE - mercs.length)
 			.map(([runId, finishedAt]) => ({
@@ -88,6 +92,10 @@ async function livePaths(): Promise<{
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+	const live = (await boardKinds()).timer
+		? await livePaths()
+		: { mercs: [], runs: [] };
+	const known = await boardsKnown(live.mercs);
 	// No lastModified on pages whose change date is not known: a date that is
 	// always "now" teaches search engines to ignore it.
 	const page = (
@@ -112,9 +120,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 			"daily"
 		)
 	);
-	const live = await livePaths();
 
-	return [
+	const entries = [
 		page("/", 1, "daily"),
 		page("/enlist", 0.9, "weekly"),
 		page("/season-0", 0.9, "weekly"),
@@ -135,9 +142,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 			page(`/records/map/${encodeURIComponent(map.id)}`, 0.6, "weekly")
 		),
 		...boards,
-		...live.mercs.map((path) => page(path, 0.4, "daily")),
+		...live.mercs.map((steamId) =>
+			page(recordsHref({ kind: "player", steamId }), 0.4, "daily")
+		),
 		...live.runs.map((run) =>
 			page(run.path, 0.3, "monthly", run.finishedAt ?? undefined)
 		),
 	];
+	return entries.filter((entry) =>
+		boardPathOpen(new URL(entry.url).pathname, known)
+	);
 }

@@ -25,19 +25,18 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
 import { ensureAchievementIndexes } from "./achievement-store";
+import { ensureAnnouncementIndexes } from "./announcement-store";
+import { ensureBirthdayIndexes } from "./birthday-store";
 import { ensureChatModerationIndexes } from "./chat/chat-moderation-store";
 import { ensureChatIndexes } from "./chat/chat-store";
-import { closeAllStreams } from "./events/streams";
 import { ensureClassClearIndexes } from "./class-clear-store";
 import { ensureCollectorIndexes } from "./collector-store";
 import { ensureCommunityGoalIndexes } from "./community-goals-store";
 import { ensureContractPayoutIndexes } from "./contract-payout-store";
 import { ensureContractRotationIndexes } from "./contract-rotation-store";
-import { ensureRotationClearIndexes } from "./rotation-clear-store";
 import { ensureCountryIndexes } from "./country-store";
-import { ensureRecruitIndexes } from "./recruit-drive";
-import { ensureShowcaseIndexes } from "./showcase-store";
-import { ensureMasteryIndexes } from "./mastery-store";
+import { ensureDailyDutyIndexes } from "./daily-duty-store";
+import { closeAllStreams } from "./events/streams";
 import {
 	type AppEnv,
 	decode,
@@ -46,81 +45,83 @@ import {
 	route,
 	runtime,
 } from "./http";
+import { ensureMasteryIndexes } from "./mastery-store";
+import { ensureNotificationIndexes } from "./notification-store";
+import { ensureRecruitIndexes } from "./recruit-drive";
 import { ensureRobotLogIndexes } from "./robot-log-store";
-import { ensureRunPickIndexes } from "./run-picks-store";
+import { ensureRotationClearIndexes } from "./rotation-clear-store";
 import { registerAchievementRoutes } from "./routes/achievements";
+import { registerAdminRoutes } from "./routes/admin";
+import { registerBirthdayRoutes } from "./routes/birthday";
+import { registerChatRoutes } from "./routes/chat";
+import { registerChatGameRoutes } from "./routes/chat-game";
+import { registerChatModerationRoutes } from "./routes/chat-moderation";
 import { registerClassClearRoutes } from "./routes/class-clears";
 import { registerClassMasteryRoutes } from "./routes/class-mastery";
 import { registerCollectorRoutes } from "./routes/collector";
 import { registerCommunityGoalRoutes } from "./routes/community-goals";
 import { registerContractRotationRoutes } from "./routes/contract-rotation";
-import { registerCountryBoardRoutes } from "./routes/country-boards";
 import { registerCosmeticsRoutes } from "./routes/cosmetics";
-import { registerHeadRoutes } from "./routes/heads";
-import { registerBirthdayRoutes } from "./routes/birthday";
+import { registerCountryBoardRoutes } from "./routes/country-boards";
 import { registerDailyDutyRoutes } from "./routes/daily-duty";
-import { registerServiceRoutes } from "./routes/service";
-import { registerSeasonPassRoutes } from "./routes/season-pass";
-import { registerShortHandedRoutes } from "./routes/short-handed";
-import { registerShowcaseRoutes } from "./routes/showcase";
-import { registerSurgeRoutes } from "./routes/surges";
-import { ensureSurgeIndexes } from "./surge-store";
-import { ensureSeasonPassIndexes } from "./season-pass-store";
-import { ensureServiceBadgeIndexes } from "./service-store";
-import { ensureBirthdayIndexes } from "./birthday-store";
-import { ensureDailyDutyIndexes } from "./daily-duty-store";
-import {
-	ensureMatchRatingIndexes,
-	registerMatchRatingRoutes,
-} from "./routes/match-ratings";
-import { registerPublicMatchRatingRoutes } from "./routes/match-ratings-public";
-import { ensureMvmStatsIndexes } from "./routes/mvm-stats";
-import {
-	ensureSiteRatingIndexes,
-	registerSiteRatingRoutes,
-} from "./routes/site-ratings";
-import { registerAdminRoutes } from "./routes/admin";
-import { registerChatRoutes } from "./routes/chat";
-import { registerChatGameRoutes } from "./routes/chat-game";
-import { registerChatModerationRoutes } from "./routes/chat-moderation";
-import { registerEventRoutes } from "./routes/events";
-import { registerLiveCountRoutes } from "./routes/live-counts";
-import { registerFleetCapRoutes } from "./routes/fleet-cap";
 import { registerEnlistmentRoutes } from "./routes/enlistment";
+import { registerEventRoutes } from "./routes/events";
+import { registerFleetCapRoutes } from "./routes/fleet-cap";
 import { registerGameServerRoutes } from "./routes/game-server";
 import {
 	registerGameServerLoadoutRoutes,
 	SERVER_LOADOUT_PATH,
 } from "./routes/game-server-loadout";
+import { registerGauntletRoutes } from "./routes/gauntlet";
+import { registerHeadRoutes } from "./routes/heads";
 import { registerLevelRoutes } from "./routes/levels";
 import { registerLiveRoutes } from "./routes/live";
+import { registerLiveCountRoutes } from "./routes/live-counts";
 import { registerLoadoutRoutes } from "./routes/loadout";
+import {
+	ensureMatchRatingIndexes,
+	registerMatchRatingRoutes,
+} from "./routes/match-ratings";
+import { registerPublicMatchRatingRoutes } from "./routes/match-ratings-public";
 import { registerMatchmakingSettingsRoutes } from "./routes/matchmaking-settings";
+import { ensureMvmStatsIndexes } from "./routes/mvm-stats";
 import { registerNotificationRoutes } from "./routes/notifications";
-import { ensureAnnouncementIndexes } from "./announcement-store";
-import { ensureNotificationIndexes } from "./notification-store";
 import { registerPartyRoutes } from "./routes/party";
-import { registerPostMatchRoutes } from "./routes/post-match";
 import { registerPlayerRoutes } from "./routes/player";
 import { registerPortalRoutes } from "./routes/portal";
+import { registerPostMatchRoutes } from "./routes/post-match";
 import { registerPublicReadRoutes } from "./routes/public-reads";
 import { registerQueueRoutes } from "./routes/queue";
+import { registerRecordsGateRoutes } from "./routes/records-gate";
 import { registerRobotRoutes } from "./routes/robots";
 import { registerRunPickRoutes } from "./routes/run-picks";
-import { registerGauntletRoutes } from "./routes/gauntlet";
-import { registerServerAccessRoutes } from "./routes/server-access";
 import {
 	ensureRunStatsIndexes,
 	registerRunStatsRoutes,
 } from "./routes/run-stats";
+import { registerSeasonPassRoutes } from "./routes/season-pass";
+import { registerServerAccessRoutes } from "./routes/server-access";
+import { registerServiceRoutes } from "./routes/service";
+import { registerShortHandedRoutes } from "./routes/short-handed";
+import { registerShowcaseRoutes } from "./routes/showcase";
+import {
+	ensureSiteRatingIndexes,
+	registerSiteRatingRoutes,
+} from "./routes/site-ratings";
+import { registerSurgeRoutes } from "./routes/surges";
 import { registerTimerRoutes } from "./routes/timer";
 import { registerTunableRoutes } from "./routes/tunables";
 import { registerWeaponRoutes } from "./routes/weapons";
 import { ensureXpromoIndexes, registerXpromoRoutes } from "./routes/xpromo";
+import { ensureRunPickIndexes } from "./run-picks-store";
 import { aiRequestSchema } from "./schemas";
+import { ensureSeasonPassIndexes } from "./season-pass-store";
+import { ensureServiceBadgeIndexes } from "./service-store";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { PostMatch } from "./services/post-match";
+import { ensureShowcaseIndexes } from "./showcase-store";
 import { ensureReadIndexes } from "./store";
+import { ensureSurgeIndexes } from "./surge-store";
 import { ensureTimerIndexes } from "./timer-indexes";
 import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
 
@@ -219,6 +220,7 @@ for (const [path, maxSize, error] of BODY_LIMITS) {
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 registerPortalRoutes(app);
+registerRecordsGateRoutes(app);
 registerPlayerRoutes(app);
 registerQueueRoutes(app);
 registerPartyRoutes(app);

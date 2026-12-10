@@ -1,17 +1,24 @@
 "use client";
 
 // All of Renown in one strip on the records hub: every run on Renown's
-// servers, all maps together (GET /api/renown/stats/maps). Hidden until the
-// API answers with at least one run.
+// servers, all maps together (GET /api/renown/stats/maps, the one shared
+// read of board-entities-store.ts). A board (board-gate.tsx): left out
+// until the API answers with at least one run.
 
 import "../../styles/map-stats.css";
-import { useRenownTotals } from "../use-run-stats";
+import type { MapTotalsBoard } from "@renown/game-data";
+
 import { formatHours, formatNumber } from "./shared";
 
-export function RecordsTotals() {
-	const board = useRenownTotals();
+/** The runs the strip counts: its rows. */
+export function totalRuns(board: MapTotalsBoard | null): number {
+	return board?.total.runs ?? 0;
+}
+
+/** The strip; its Board around it is the hub's (records-view.tsx). */
+export function RecordsTotals({ board }: { board: MapTotalsBoard | null }) {
 	const total = board?.total;
-	if (!total || total.runs === 0) {
+	if (!total) {
 		return null;
 	}
 	const items: { label: string; value: string }[] = [

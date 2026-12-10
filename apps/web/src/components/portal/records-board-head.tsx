@@ -6,6 +6,7 @@
 
 import {
 	findMapById,
+	pickerShown,
 	TIMER_ALL_TIME,
 	TIMER_TRACK_LABELS,
 	type TimerMissionSummary,
@@ -26,7 +27,7 @@ export function BoardHead({
 	title,
 }: {
 	route: BoardRoute;
-	/** Every track of the mission. */
+	/** Every track of the mission with a time. */
 	summaries: readonly TimerMissionSummary[];
 	/** This board's track, when the index has it. */
 	summary: TimerMissionSummary | null;
@@ -83,7 +84,8 @@ export function BoardHead({
 					</h2>
 					<TrackChip track={route.track} />
 				</div>
-				{summaries.length > 1 ? (
+				{/* The tracks with a time; one alone needs no choosing. */}
+				{pickerShown(summaries) ? (
 					<div
 						aria-label="Tracks"
 						className="rn-picks rc-head__tracks"

@@ -36,7 +36,7 @@ const confirmEmail: ConfirmEmailData = {
 const enlisted: EnlistedData = {
 	bankedXp: 600,
 	callUpCode: "PETE-1204",
-	opensOn: "12 Dec",
+	opensOn: null,
 	recruitNumber: 1204,
 	seasonName: DEFAULT_SEASON.label,
 };
@@ -156,6 +156,7 @@ const achievement: AchievementData = {
 		},
 	],
 	coinsOnRecord: { have: 34, total: 120 },
+	recordsPageOpen: false,
 	steamId: EXAMPLE_STEAM_ID,
 };
 
@@ -165,7 +166,7 @@ const monthlyReport: MonthlyReportData = {
 		hoursPlayed: 31,
 		missionsCleared: 23,
 		missionsPlayed: 27,
-		robotsDestroyed: 14820,
+		robotsDestroyed: 14_820,
 		tanksDestroyed: 29,
 		wavesCleared: 164,
 	},
@@ -244,9 +245,10 @@ const monthlyReport: MonthlyReportData = {
 			unit: "credits",
 		},
 	],
+	recordsPageOpen: false,
 	steamId: EXAMPLE_STEAM_ID,
 	xp: {
-		earned: 12480,
+		earned: 12_480,
 		levelEnd: 22,
 		levelStart: 14,
 		progress: 0.68,
@@ -274,6 +276,7 @@ const monthlyReportQuiet: MonthlyReportData = {
 			unit: "giants",
 		},
 	],
+	recordsPageOpen: false,
 	steamId: EXAMPLE_STEAM_ID,
 	whatsNew: [
 		"Rottenburg is back in the playlist, with a Tank that does not stop for anyone.",
@@ -311,10 +314,11 @@ const seasonRecap: SeasonRecapData = {
 		coinsEarned: 9,
 		finalLevel: 22,
 		missionsCleared: 23,
-		robotsDestroyed: 14820,
+		robotsDestroyed: 14_820,
 		titles: ["Squad Leader", "Heavy Veteran"],
-		xpEarned: 12480,
+		xpEarned: 12_480,
 	},
+	recordsPageOpen: false,
 	steamId: EXAMPLE_STEAM_ID,
 };
 

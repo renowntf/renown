@@ -14,6 +14,9 @@
 // podium comes near the screen (use-podium-stage.ts). Without WebGL, or on a
 // low-power device, the class emblem stands in for the merc.
 //
+// A podium is a board (board-gate.tsx): with no places it is left out whole,
+// and a place nobody holds is left out too, never shown as open.
+//
 // The places and their rules: podium-places.ts. One place: podium-spot.tsx.
 // Styles: src/styles/podium.css.
 
@@ -25,7 +28,7 @@ import {
 	type PodiumPlace,
 	podiumClassOf,
 } from "./podium-places";
-import { PlainLink, Spot, type SpotState } from "./podium-spot";
+import { PlainLink, Spot } from "./podium-spot";
 import { usePodiumStage } from "./use-podium-stage";
 
 export {
@@ -45,9 +48,6 @@ export function Podium({
 	footer,
 	label = "Top 3",
 	link = PlainLink,
-	loading = false,
-	loadingText = "Opening the record books",
-	openLabel = "Nobody here yet",
 }: {
 	/** The first three places, best first. Extra entries are ignored. */
 	entries: readonly PodiumPlace[];
@@ -56,14 +56,8 @@ export function Podium({
 	label?: string;
 	/** The link a plate uses, so records links stay inside the portal. */
 	link?: PodiumLink;
-	loading?: boolean;
-	loadingText?: string;
-	/** Under "Up for grabs" on a place nobody holds yet. */
-	openLabel?: string;
 }) {
-	const places = INDEXES.map((index) =>
-		loading ? null : (entries[index] ?? null)
-	);
+	const places = INDEXES.map((index) => entries[index] ?? null);
 	// The stage, mercs on their plinths, once any place has a class.
 	const staged = places.some((place) => podiumClassOf(place) !== null);
 
@@ -85,15 +79,17 @@ export function Podium({
 		zones
 	);
 
+	if (entries.length === 0) {
+		return null;
+	}
 	return (
 		<section
-			aria-busy={loading || undefined}
 			aria-label={label}
 			className="pd"
-			data-count={loading ? undefined : Math.min(3, entries.length)}
+			data-count={Math.min(3, entries.length)}
 			data-mode={staged ? mode : undefined}
 			data-stage={staged || undefined}
-			data-state={loading ? "loading" : "ready"}
+			data-state="ready"
 		>
 			<div className="pd__set" ref={setRef}>
 				{live ? (
@@ -102,36 +98,23 @@ export function Podium({
 				) : null}
 				<ol className="pd__stand">
 					{INDEXES.map((index) => {
-						const place = places[index] ?? null;
-						let state: SpotState = "open";
-						if (loading) {
-							state = "loading";
-						} else if (place) {
-							state = "taken";
-						}
-						return (
+						const place = places[index];
+						return place ? (
 							<Spot
 								classId={podiumClassOf(place)}
 								drawn={drawn.has(index)}
 								index={index}
-								key={place?.key ?? `open-${index}`}
+								key={place.key}
 								link={link}
-								openLabel={openLabel}
 								place={place}
 								staged={staged}
-								state={state}
 								zoneRef={staged ? zoneRefs[index] : noZone}
 							/>
-						);
+						) : null;
 					})}
 				</ol>
 			</div>
-			{loading ? (
-				<p aria-live="polite" className="pd__status" role="status">
-					{loadingText}
-				</p>
-			) : null}
-			{!loading && footer ? <div className="pd__foot">{footer}</div> : null}
+			{footer ? <div className="pd__foot">{footer}</div> : null}
 		</section>
 	);
 }

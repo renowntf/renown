@@ -1,0 +1,103 @@
+"use client";
+
+// The side of Stats > Leaderboards: Right now (mercs in the field, servers
+// up) and the latest runs. Each is a board (board-gate.tsx), left out whole
+// while it has no rows; with neither, the side itself is left out.
+
+import { isLiveServer, type PortalSnapshot } from "@renown/game-data";
+
+import { Board, useBoardsShown } from "../board-gate";
+import { playerFacing } from "../playlist-data";
+import { MapLink } from "./map-link";
+import { formatDuration, formatNumber, Rule, Stars } from "./shared";
+
+/** The servers up now: the rows of Right now. */
+export function liveServers(
+	snapshot: Pick<PortalSnapshot, "activity">
+): PortalSnapshot["activity"] {
+	return snapshot.activity.filter(isLiveServer);
+}
+
+function RightNow({ snapshot }: { snapshot: PortalSnapshot }) {
+	const servers = liveServers(snapshot);
+	const mercs = snapshot.activity.reduce(
+		(count, server) => count + Math.max(0, server.players),
+		0
+	);
+	return (
+		<section aria-label="Right now" className="sv-live">
+			<Rule>Right now</Rule>
+			<dl className="rn-panel sv-now" data-testid="public-info-panel">
+				<div>
+					<dt>Mercs in the field</dt>
+					<dd>{formatNumber(mercs)}</dd>
+				</div>
+				<div>
+					<dt>Servers up</dt>
+					<dd>{servers.length}</dd>
+				</div>
+				<div>
+					<dt>Missions this week</dt>
+					<dd>{snapshot.weeklyMissions.length}</dd>
+				</div>
+			</dl>
+		</section>
+	);
+}
+
+function LatestRuns({ snapshot }: { snapshot: PortalSnapshot }) {
+	return (
+		<section
+			aria-label="Latest runs"
+			className="sv-latest"
+			data-testid="recent-matches-panel"
+		>
+			<Rule>Latest runs</Rule>
+			<ul className="rn-rows">
+				{snapshot.recentRuns.slice(0, 8).map((run) => (
+					<li className="rn-row sv-run" key={run.id}>
+						<span className={`rn-tag ${run.completed ? "rn-tag--red" : ""}`}>
+							{run.completed ? "Clear" : "Run"}
+						</span>
+						<span className="rn-row__name">
+							{run.displayName}
+							<small>
+								{playerFacing(run.mission)} ·{" "}
+								<MapLink fallback={playerFacing(run.mapId)} mapId={run.mapId} />
+							</small>
+						</span>
+						<span className="rn-row__value">
+							<Stars stars={run.stars} />
+							<small>
+								Wave {run.wave} · {formatDuration(run.durationSeconds)}
+							</small>
+						</span>
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+/** Right now and the latest runs, each while it has rows. */
+export function StatsSide({ snapshot }: { snapshot: PortalSnapshot }) {
+	const shown = useBoardsShown();
+	if (
+		!(
+			shown("servers", liveServers(snapshot)) ||
+			shown("runs", snapshot.recentRuns)
+		)
+	) {
+		return null;
+	}
+	return (
+		<div className="sv-side">
+			<Board kind="servers" rows={liveServers(snapshot)}>
+				<RightNow snapshot={snapshot} />
+			</Board>
+			<Board kind="runs" rows={snapshot.recentRuns}>
+				<LatestRuns snapshot={snapshot} />
+			</Board>
+		</div>
+	);
+}

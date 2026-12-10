@@ -16,51 +16,52 @@ import {
 	plate,
 	raw,
 	recipient,
-	seg,
 	sheet,
 	stats,
 } from "../kit";
 import { shell } from "../layout";
+import { type RecordsPageData, recordsPageUrl } from "../records-page";
 import type { EmailContext, RenderedEmail } from "../types";
 
 export interface SeasonRecapStats {
-	finalLevel: number;
-	xpEarned: number;
-	missionsCleared: number;
-	robotsDestroyed: number;
-	coinsEarned: number;
 	/** Best finish on any board this season. */
 	bestPlace?: { place: number; boardName: string } | null;
+	coinsEarned: number;
+	finalLevel: number;
+	missionsCleared: number;
+	robotsDestroyed: number;
 	/** Titles earned this season, by name. */
 	titles?: readonly string[];
+	xpEarned: number;
 }
 
 export interface NextSeasonInfo {
-	/** "Season 12". */
-	name: string;
-	/** "1 December". */
-	startsOn: string;
-	/** "31 December". */
-	endsOn: string;
-	/** One or two sentences: the big change. */
-	headline: string;
 	/** What is new, one line each. */
 	changes: readonly string[];
+	/** "31 December". */
+	endsOn: string;
 	/** A map to show: "mvm_rottenburg". */
 	featuredMapId?: string | null;
 	featuredMapName?: string | null;
+	/** One or two sentences: the big change. */
+	headline: string;
+	/** "Season 12". */
+	name: string;
 	/** Site path for the season page. Defaults to /contracts. */
 	path?: string | null;
+	/** "1 December". */
+	startsOn: string;
 }
 
-export interface SeasonRecapData {
+export interface SeasonRecapData
+	extends Pick<RecordsPageData, "recordsPageOpen"> {
 	/** The season that just ended: "Season 11". */
 	endedSeason: string;
-	/** For the records link. */
-	steamId?: string | null;
+	next: NextSeasonInfo;
 	/** Their season, or null to send the announcement alone. */
 	recap?: SeasonRecapStats | null;
-	next: NextSeasonInfo;
+	/** For the records link. */
+	steamId?: string | null;
 }
 
 /** The end of one season and the start of the next. */
@@ -72,6 +73,7 @@ export function seasonRecap(
 	const r = data.recap;
 	const n = data.next;
 	const seasonUrl = link(ctx, n.path ?? "/contracts");
+	const records = recordsPageUrl(ctx, data);
 
 	const recapSheet = r
 		? sheet(
@@ -117,13 +119,11 @@ export function seasonRecap(
 						"paper",
 						{ muted: true, size: 13 }
 					),
-					data.steamId
-						? button(
-								"See my season record",
-								link(ctx, `/records/player/${seg(data.steamId)}`),
-								"paper",
-								{ variant: "red", bottom: 8 }
-							)
+					records
+						? button("See my season record", records, "paper", {
+								bottom: 8,
+								variant: "red",
+							})
 						: null,
 				]),
 				{
@@ -170,7 +170,7 @@ export function seasonRecap(
 					"dark"
 				)
 			: null,
-		button(`See ${n.name}`, seasonUrl, "dark", { variant: "red", top: 4 }),
+		button(`See ${n.name}`, seasonUrl, "dark", { top: 4, variant: "red" }),
 	]);
 
 	return shell(

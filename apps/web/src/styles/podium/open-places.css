@@ -1,64 +1,7 @@
-/* ---------- Open places and loading ---------- */
-
-.pd__spot[data-state="open"] .pd__card {
-	color: var(--rn-cream);
-	background: rgba(0, 0, 0, 0.18);
-	border: 2px dashed rgba(235, 226, 202, 0.32);
-	box-shadow: none;
-}
-
-.pd__spot[data-state="open"] .pd__detail {
-	color: var(--rn-muted);
-	white-space: normal;
-}
-
-.pd__spot[data-state="open"] .pd__plinth,
-.pd__spot[data-state="loading"] .pd__plinth {
-	filter: saturate(0.45) brightness(0.8);
-}
-
-.pd__face--open {
-	padding: 4px 0 0;
-	font-family: var(--rn-display);
-	font-size: 30px;
-	line-height: 1;
-	color: var(--rn-muted);
-	background: none;
-	border: 2px dashed rgba(235, 226, 202, 0.32);
-	box-shadow: none;
-}
-
-.pd__spot[data-state="loading"] .pd__face--open {
-	background: rgba(42, 39, 37, 0.14);
-	border: 0;
-}
-
-.pd__bar {
-	display: block;
-	width: 72%;
-	height: 15px;
-	margin: 2px auto;
-	background: rgba(42, 39, 37, 0.16);
-	border-radius: 3px;
-}
-
-.pd__bar--short {
-	width: 46%;
-	height: 11px;
-}
-
-.pd__status {
-	margin: 14px 0 0;
-	font-family: var(--rn-label);
-	font-size: 17px;
-	color: var(--rn-muted);
-	text-align: center;
-}
+/* ---------- Under the podium ----------
+ * A place nobody holds is left out (podium.tsx), so there is no open place
+ * and no loading place to style; only the line under the podium is left. */
 
 .pd__foot {
 	margin-top: 18px;
-}
-
-.pd__foot .sh-bar {
-	justify-content: center;
 }

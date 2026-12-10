@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { ContractsTally } from "../portal/contract-rotation-board";
 import { Glyph } from "../portal/shared";
 import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
+import { useBoardTabs } from "./use-board-tabs";
 import { useSeasonTab } from "./use-season-tab";
 
 export { type PortalTab, TABS } from "./tabs";
@@ -22,13 +23,20 @@ interface DockSlot {
 	tabs: readonly PortalTab[];
 }
 
-function dockSlots(season: boolean): readonly DockSlot[] {
+/** The phone bar's five slots. The last holds the open board tabs (Stats,
+ * Records, or one of them); while neither is open the Store takes it on its
+ * own, so the bar keeps five. */
+export function dockSlots(
+	season: boolean,
+	boards: readonly PortalTab[]
+): readonly DockSlot[] {
+	const anyBoard = boards.length > 0;
 	return [
 		{ tabs: ["loadout"] },
-		{ tabs: ["inventory", "shop"] },
+		{ tabs: anyBoard ? ["inventory", "shop"] : ["inventory"] },
 		{ tabs: ["portal"] },
 		{ tabs: season ? ["contracts", "season"] : ["contracts"] },
-		{ tabs: ["stats", "records"] },
+		{ tabs: anyBoard ? boards : ["shop"] },
 	];
 }
 
@@ -63,7 +71,7 @@ export function MainTabs({
 	tradesWaiting,
 }: TabsProps) {
 	const nav = useRef<HTMLElement>(null);
-	const tabs = menuTabs(useSeasonTab());
+	const tabs = menuTabs(useSeasonTab(), useBoardTabs());
 	// If the row is ever wider than the bar, the tab you are on stays in view.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
 	useEffect(() => {
@@ -103,7 +111,7 @@ export function MainTabs({
 						</span>
 						<span className="rn-tabs__label">{entry.label}</span>
 						{entry.id === "portal" && live ? (
-							<span className="lv-dot" role="img" aria-label="In a match" />
+							<span aria-label="In a match" className="lv-dot" role="img" />
 						) : null}
 						{entry.id === "contracts" ? (
 							<ContractsTally authenticated={authenticated} />
@@ -136,8 +144,9 @@ export function Dock({
 	// The open menu: the index of its slot, or null.
 	const [dockMenu, setDockMenu] = useState<number | null>(null);
 	const season = useSeasonTab();
-	const tabs = menuTabs(season);
-	const slots = dockSlots(season.on);
+	const boards = useBoardTabs();
+	const tabs = menuTabs(season, boards);
+	const slots = dockSlots(season.on, boards);
 	// A new screen, however it was reached, closes the menu.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
 	useEffect(() => {

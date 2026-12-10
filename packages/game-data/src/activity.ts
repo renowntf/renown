@@ -12,23 +12,32 @@ export interface ActivityServer {
 	 */
 	inProgress?: { wave: number; waves: number } | null;
 	label: string;
+	/** The Alchemy location id the server runs in, for the player's ping. */
+	location?: string | null;
 	mapId: string;
 	maxPlayers: number;
 	members: readonly { displayName: string; status: string }[];
 	mission: string;
 	mode: GameModeId;
-	/** The playlist the server runs; absent on servers older than playlists. */
-	playlistId?: PlaylistId;
-	players: number;
-	/** The Alchemy location id the server runs in, for the player's ping. */
-	location?: string | null;
 	/** An HTTPS URL on the game host that answers 204, for an exact ping. */
 	pingUrl?: string | null;
+	players: number;
+	/** The playlist the server runs; absent on servers older than playlists. */
+	playlistId?: PlaylistId;
 	/** Expeditions: robots at once right now. Missing elsewhere. */
 	robotsAtOnce?: number | null;
 	status: "live" | "starting" | "quiet";
 	/** Expeditions: the server's threat (expeditions.ts). Missing elsewhere. */
 	threat?: number | null;
+}
+
+/** The status of a server in a run: the only one Right now counts. */
+export const LIVE_STATUS = "live" satisfies ActivityServer["status"];
+
+/** True for a server in a run now: a row of Right now. A server starting up
+ *  or quiet with nobody on it is not one. */
+export function isLiveServer(server: Pick<ActivityServer, "status">): boolean {
+	return server.status === LIVE_STATUS;
 }
 
 export const DEFAULT_ACTIVITY: readonly ActivityServer[] = [];

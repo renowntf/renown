@@ -1,0 +1,214 @@
+import { describe, expect, test } from "bun:test";
+
+import { type BoardKinds, NO_BOARD_KINDS } from "./board-kinds";
+import { type BoardsKnown, boardPathOpen, boardShown } from "./board-open";
+import { emptyRunTotals } from "./run-stats";
+
+// A way in (link, tab, list line) to a board page shows only while that page
+// is open: its kinds have rows and the map, mission or merc it names does.
+
+const MERC = "76561198000000001";
+
+const NOTHING: BoardsKnown = {
+	index: null,
+	kinds: NO_BOARD_KINDS,
+	levels: null,
+	maps: null,
+	mercs: new Set(),
+};
+
+function known(kinds: Partial<BoardKinds>, more: Partial<BoardsKnown> = {}) {
+	return { ...NOTHING, kinds: { ...NO_BOARD_KINDS, ...kinds }, ...more };
+}
+
+const ONE_MAP: BoardsKnown["maps"] = {
+	generatedAt: "2026-12-08T00:00:00.000Z",
+	maps: [{ ...emptyRunTotals(), map: "mvm_mannworks", runs: 1 }],
+	total: { ...emptyRunTotals(), runs: 1 },
+};
+
+const ONE_TIME: BoardsKnown["index"] = {
+	missions: [
+		{
+			finishers: 1,
+			mapId: "mvm_mannworks",
+			missionId: "mvm_mannworks_adv",
+			record: {
+				finishedAt: "2026-12-08T00:00:00.000Z",
+				gapMs: 0,
+				place: 1,
+				points: 100,
+				runId: "srv:r1",
+				splitsMs: [1000],
+				squad: [],
+				timeMs: 1000,
+			},
+			seasonRecord: null,
+			title: "Mannworks",
+			track: "mission",
+			waves: 6,
+			you: null,
+		},
+	],
+	seasonId: "s1",
+};
+
+describe("ways in to the board pages", () => {
+	test("zero rows: no way in to any board page", () => {
+		for (const href of [
+			"/stats",
+			"/stats#records",
+			"/records",
+			"/records?view=ranking",
+			"/records/map",
+			"/records/map/mvm_mannworks",
+			"/records/mvm_mannworks_adv",
+			`/records/player/${MERC}`,
+			"/records/run/srv%3Ar1",
+			"/records/no/such/page",
+		]) {
+			expect([href, boardPathOpen(href, NOTHING)]).toEqual([href, false]);
+		}
+	});
+
+	test("other addresses are always ways in", () => {
+		for (const href of ["/", "/play", "/contracts", "/docs/stats"]) {
+			expect(boardPathOpen(href, NOTHING)).toBe(true);
+		}
+	});
+
+	test("one run opens the maps and that map only", () => {
+		const runs = known({ runs: true }, { maps: ONE_MAP });
+		expect(boardPathOpen("/records/map", runs)).toBe(true);
+		expect(boardPathOpen("/records/map/mvm_mannworks", runs)).toBe(true);
+		expect(boardPathOpen("/records/map/mvm_decoy", runs)).toBe(false);
+		// The kind closed: the map is not reached even with its run known.
+		expect(
+			boardPathOpen("/records/map/mvm_mannworks", known({}, { maps: ONE_MAP }))
+		).toBe(false);
+	});
+
+	test("one time opens that mission, its run and its merc", () => {
+		const timer = known(
+			{ timer: true },
+			{ index: ONE_TIME, mercs: new Set([MERC]) }
+		);
+		expect(boardPathOpen("/records/mvm_mannworks_adv", timer)).toBe(true);
+		// A link to one track: only while that track has a time.
+		expect(boardPathOpen("/records/mvm_mannworks_adv?track=blitz", timer)).toBe(
+			false
+		);
+		expect(boardPathOpen("/records/mvm_decoy_adv", timer)).toBe(false);
+		expect(boardPathOpen(`/records/player/${MERC}`, timer)).toBe(true);
+		expect(boardPathOpen("/records/player/76561198000000002", timer)).toBe(
+			false
+		);
+		expect(boardPathOpen("/records/run/srv%3Ar1", timer)).toBe(true);
+		expect(boardPathOpen("/records", timer)).toBe(true);
+		expect(boardPathOpen("/records/map", timer)).toBe(false);
+	});
+
+	test("MvM stats alone open no page", () => {
+		const stats = known({ mvmStats: true }, { mercs: new Set([MERC]) });
+		expect(boardPathOpen("/records", stats)).toBe(false);
+		expect(boardPathOpen("/stats", stats)).toBe(false);
+		expect(boardPathOpen(`/records/player/${MERC}`, stats)).toBe(false);
+	});
+
+	test("a hub view opens with its own kind only", () => {
+		const feed = known({ timerFeed: true });
+		expect(boardPathOpen("/records", feed)).toBe(true);
+		expect(boardPathOpen("/records?view=recent", feed)).toBe(true);
+		expect(boardPathOpen("/records?view=ranking", feed)).toBe(false);
+		expect(boardPathOpen("/records?view=gauntlet", feed)).toBe(false);
+		expect(boardPathOpen("/records?view=nonsense", feed)).toBe(false);
+		const gauntlet = known({ gauntlet: true });
+		expect(boardPathOpen("/records?view=gauntlet", gauntlet)).toBe(true);
+		expect(boardPathOpen("/records?view=recent", gauntlet)).toBe(false);
+	});
+
+	test("the season ranking opens with a season time only", () => {
+		const timer = known({ timer: true }, { index: ONE_TIME });
+		expect(boardPathOpen("/records?view=ranking", timer)).toBe(true);
+		expect(boardPathOpen("/records?view=ranking&period=all", timer)).toBe(true);
+		expect(boardPathOpen("/records?view=ranking&period=s1", timer)).toBe(false);
+		const mission = ONE_TIME?.missions[0];
+		const season = known(
+			{ timer: true },
+			{
+				index: {
+					missions: mission
+						? [{ ...mission, seasonRecord: mission.record }]
+						: [],
+					seasonId: "s1",
+				},
+			}
+		);
+		expect(boardPathOpen("/records?view=ranking&period=s1", season)).toBe(true);
+	});
+
+	test("a Stats sub-tab opens with its kinds", () => {
+		const runs = known({ runs: true });
+		expect(boardPathOpen("/stats#achievements", runs)).toBe(true);
+		expect(boardPathOpen("/stats#classes", runs)).toBe(false);
+		const levels = known({ levels: true });
+		expect(boardPathOpen("/stats#classes", levels)).toBe(true);
+		// The time trials and the wall live on Records alone: their kinds
+		// open no Stats page.
+		for (const kind of ["timer", "timerFeed", "gauntlet"] as const) {
+			expect(boardPathOpen("/stats", known({ [kind]: true }))).toBe(false);
+		}
+	});
+
+	test("a level board opens with rows on it", () => {
+		const levels = {
+			class: ["pyro"],
+			classes: true,
+			quartermaster: ["soldier"],
+			weapon: ["tf_weapon_flamethrower"],
+		};
+		const both = known({ levels: true, weapons: true }, { levels });
+		expect(boardPathOpen("/stats?board=class&class=pyro", both)).toBe(true);
+		expect(boardPathOpen("/stats?board=class&class=scout", both)).toBe(false);
+		expect(boardPathOpen("/stats?board=classes", both)).toBe(true);
+		expect(
+			boardPathOpen(
+				"/stats?board=weapon&class=pyro&weapon=tf_weapon_flamethrower",
+				both
+			)
+		).toBe(true);
+		expect(
+			boardPathOpen("/stats?board=weapon&class=pyro&weapon=other", both)
+		).toBe(false);
+		expect(
+			boardPathOpen("/stats?board=quartermaster&class=soldier", both)
+		).toBe(true);
+		expect(boardPathOpen("/stats?board=nonsense", both)).toBe(false);
+		// The weapon kind closed: weapon boards close with it.
+		const classOnly = known({ levels: true }, { levels });
+		expect(boardPathOpen("/stats?board=class&class=pyro", classOnly)).toBe(
+			true
+		);
+		expect(
+			boardPathOpen("/stats?board=quartermaster&class=soldier", classOnly)
+		).toBe(false);
+		// Unknown picks: no level board.
+		expect(boardPathOpen("/stats?board=classes", known({ levels: true }))).toBe(
+			false
+		);
+	});
+});
+
+describe("a board shows", () => {
+	test("only with its kind open and rows of its own", () => {
+		const open = { ...NO_BOARD_KINDS, runs: true };
+		expect(boardShown(open, "runs", [1])).toBe(true);
+		expect(boardShown(open, "runs", 2)).toBe(true);
+		expect(boardShown(open, "runs", [])).toBe(false);
+		expect(boardShown(open, "runs", 0)).toBe(false);
+		expect(boardShown(open, "runs", null)).toBe(false);
+		expect(boardShown(open, "runs", undefined)).toBe(false);
+		expect(boardShown(NO_BOARD_KINDS, "runs", [1])).toBe(false);
+		expect(boardShown(open, "timer", [1])).toBe(false);
+	});
+});

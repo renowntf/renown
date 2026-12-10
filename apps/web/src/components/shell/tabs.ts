@@ -56,11 +56,22 @@ export function seasonTab(themeId: unknown): SeasonTab {
 	return { label: theme.seasonName ?? theme.label, on: true };
 }
 
-/** The tabs the menu shows: all of them, or all but the event's when none
- * runs. */
-export function menuTabs(season: SeasonTab = NO_SEASON_TAB): TabEntry[] {
-	return TABS.filter((entry) => entry.id !== "season" || season.on).map(
+/** The tabs that are board pages (game-data board-kinds.ts): each shows
+ *  only while its page is open. */
+export const RECORDS_TABS: readonly PortalTab[] = ["stats", "records"];
+
+/** The tabs the menu shows: all of them, but the event's only while one runs
+ * and Stats and Records only while their page is open (`boards` lists the
+ * open ones, use-board-tabs.ts). */
+export function menuTabs(
+	season: SeasonTab = NO_SEASON_TAB,
+	boards: readonly PortalTab[] = []
+): TabEntry[] {
+	return TABS.filter(
 		(entry) =>
-			entry.id === "season" ? { ...entry, label: season.label } : entry
+			(entry.id !== "season" || season.on) &&
+			(boards.includes(entry.id) || !RECORDS_TABS.includes(entry.id))
+	).map((entry) =>
+		entry.id === "season" ? { ...entry, label: season.label } : entry
 	);
 }

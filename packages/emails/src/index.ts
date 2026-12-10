@@ -19,6 +19,7 @@ import type { EmailContext, RenderedEmail } from "./types";
 export type EmailKind = "transactional" | "recurring";
 
 export interface EmailTemplateEntry<Data> {
+	description: string;
 	id: string;
 	kind: EmailKind;
 	/** The preference this mail belongs to, for opt-out checks. */
@@ -31,7 +32,6 @@ export interface EmailTemplateEntry<Data> {
 		| "achievements"
 		| "monthly"
 		| "season";
-	description: string;
 	render: (data: Data, ctx: EmailContext) => RenderedEmail;
 }
 
@@ -40,6 +40,20 @@ function entry<Data>(e: EmailTemplateEntry<Data>): EmailTemplateEntry<Data> {
 }
 
 export const EMAIL_TEMPLATES = {
+	achievement: entry({
+		description: "New coin, medal or title, or a digest of several.",
+		id: "achievement",
+		kind: "transactional",
+		preference: "achievements",
+		render: achievement,
+	}),
+	birthday: entry({
+		description: "Birthday gift crate is ready.",
+		id: "birthday",
+		kind: "transactional",
+		preference: "birthday",
+		render: birthday,
+	}),
 	"confirm-email": entry({
 		description:
 			"Confirm the address a merc typed in (Steam gives none). Button, code fallback, expiry.",
@@ -56,20 +70,13 @@ export const EMAIL_TEMPLATES = {
 		preference: "account",
 		render: enlisted,
 	}),
-	"servers-open": entry({
-		description: "Play is open, for mercs who asked to be told. Sent once.",
-		id: "servers-open",
-		kind: "transactional",
-		preference: "account",
-		render: serversOpen,
-	}),
-	receipt: entry({
+	"monthly-report": entry({
 		description:
-			"Mann Co. receipt. Metal for TF2 items, dollars only for passes and subscriptions.",
-		id: "receipt",
-		kind: "transactional",
-		preference: "orders",
-		render: receipt,
+			"The merc's month in Mann vs. Machine, with a quiet-month variant.",
+		id: "monthly-report",
+		kind: "recurring",
+		preference: "monthly",
+		render: monthlyReport,
 	}),
 	"party-invite": entry({
 		description:
@@ -79,12 +86,13 @@ export const EMAIL_TEMPLATES = {
 		preference: "squad",
 		render: partyInvite,
 	}),
-	birthday: entry({
-		description: "Birthday gift crate is ready.",
-		id: "birthday",
+	receipt: entry({
+		description:
+			"Mann Co. receipt. Metal for TF2 items, dollars only for passes and subscriptions.",
+		id: "receipt",
 		kind: "transactional",
-		preference: "birthday",
-		render: birthday,
+		preference: "orders",
+		render: receipt,
 	}),
 	"referral-credit": entry({
 		description: "A friend answered your call-up: XP banked, next milestone.",
@@ -93,21 +101,6 @@ export const EMAIL_TEMPLATES = {
 		preference: "recruitment",
 		render: referralCredit,
 	}),
-	achievement: entry({
-		description: "New coin, medal or title, or a digest of several.",
-		id: "achievement",
-		kind: "transactional",
-		preference: "achievements",
-		render: achievement,
-	}),
-	"monthly-report": entry({
-		description:
-			"The merc's month in Mann vs. Machine, with a quiet-month variant.",
-		id: "monthly-report",
-		kind: "recurring",
-		preference: "monthly",
-		render: monthlyReport,
-	}),
 	"season-recap": entry({
 		description:
 			"End of season recap and the new season announcement (recap: null for announcement only).",
@@ -115,6 +108,13 @@ export const EMAIL_TEMPLATES = {
 		kind: "recurring",
 		preference: "season",
 		render: seasonRecap,
+	}),
+	"servers-open": entry({
+		description: "Play is open, for mercs who asked to be told. Sent once.",
+		id: "servers-open",
+		kind: "transactional",
+		preference: "account",
+		render: serversOpen,
 	}),
 };
 
@@ -147,6 +147,7 @@ export {
 	EXAMPLE_CONTEXT,
 } from "./examples";
 export { dollars, esc, metal } from "./kit";
+export * from "./records-page";
 export * from "./templates/achievement";
 export * from "./templates/birthday";
 export * from "./templates/confirm-email";

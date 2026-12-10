@@ -165,25 +165,20 @@ export function PublicLoadout({
 				</div>
 
 				<div className="ld-col ld-col--right">
-					<section
-						aria-label="Class upgrades"
-						className="ld-panel"
-						data-source="tf2"
-					>
-						<header className="ld-panel__head">
-							<span className="ld-panel__tag">TF2</span>
-							<h3>Class upgrades</h3>
-						</header>
-						{run ? (
+					{/* The class's last run: the panel only once there is one. */}
+					{run ? (
+						<section
+							aria-label="Class upgrades"
+							className="ld-panel"
+							data-source="tf2"
+						>
+							<header className="ld-panel__head">
+								<span className="ld-panel__tag">TF2</span>
+								<h3>Class upgrades</h3>
+							</header>
 							<LastRunStrip buys={run.player} when={runWhen(run)} />
-						) : (
-							<p className="ld-panel__note">
-								{state.kind === "loading"
-									? "Reading the last run..."
-									: `No run as ${merc.label} on record yet.`}
-							</p>
-						)}
-					</section>
+						</section>
+					) : null}
 					<TfCosmeticsPanel
 						catalog={catalog}
 						classLabel={merc.label}

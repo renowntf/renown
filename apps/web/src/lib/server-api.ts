@@ -7,7 +7,7 @@ const TIMEOUT_MS = 2500;
 /** Crawlers come in bursts; five minutes of cache keeps the API calm. */
 const REVALIDATE_SECONDS = 300;
 
-function apiBase(): string | null {
+export function apiBase(): string | null {
 	return (
 		process.env.RENOWN_INTERNAL_API_URL ??
 		process.env.NEXT_PUBLIC_SERVER_URL ??

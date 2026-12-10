@@ -7,6 +7,12 @@
 	align-items: start;
 }
 
+/* A board with no rows is left out whole: the other side takes the width. */
+.sv-cols:not(:has(> .sv-side)),
+.sv-cols:not(:has(> .sv-board)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
 .sv-bar {
 	margin-bottom: 18px;
 }

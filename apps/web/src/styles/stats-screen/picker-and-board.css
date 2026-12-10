@@ -84,7 +84,7 @@
 	}
 
 	/* A level board's pickers, podium and rows join the same column. */
-	.sv-fixed .lb {
+	.sv-fixed .lb-board {
 		display: contents;
 	}
 

@@ -1,6 +1,7 @@
-/* Links into a profile, from the records hub and a board. */
-.rc-card__maplink,
-.rc-head__map {
+/* Links into a profile, from the records hub and a board. Underlined only
+   while they lead somewhere: a closed map's name is plain text. */
+a.rc-card__maplink,
+a.rc-head__map {
 	color: inherit;
 	text-decoration: underline;
 	text-decoration-thickness: 1.5px;
@@ -25,6 +26,14 @@
 
 	.mp-sheet {
 		--mp-cols: 54px minmax(0, 1fr) 110px 110px;
+	}
+
+	.mp-sheet[data-times="record"] {
+		--mp-cols: 54px minmax(0, 1fr) 110px;
+	}
+
+	.mp-sheet[data-times="none"] {
+		--mp-cols: 54px minmax(0, 1fr);
 	}
 
 	.mp-sheet__head span:last-child {
@@ -129,8 +138,14 @@
 		padding: 30px 14px 36px;
 	}
 
-	.mp-sheet {
+	.mp-sheet,
+	.mp-sheet[data-times] {
 		--mp-cols: 42px minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	/* A line's blank time cell takes no room under its name. */
+	.mp-row__time:empty {
+		display: none;
 	}
 
 	.mp-sheet__head {

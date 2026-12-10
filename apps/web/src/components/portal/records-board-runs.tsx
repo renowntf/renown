@@ -6,7 +6,7 @@
 // for the whole board.
 
 import type { TimerBoardRow } from "@renown/game-data";
-
+import { Board } from "../board-gate";
 import type { CardLook } from "../cosmetics/types";
 import { formatRunDate, ordinal, recordsHref } from "../timer-view";
 import { Podium } from "./podium";
@@ -85,19 +85,18 @@ export function BoardPodium({
 			you: ranIn(row, you),
 		};
 	});
-	return <Podium entries={places} openLabel="Clear it faster to take it" />;
+	return <Podium entries={places} />;
 }
 
-/** One of the top times over the board, on its paper card. */
+/** One of the top times over the board, on its paper card; a board of
+ *  one row (board-gate.tsx), left out while nobody holds it. */
 export function TopRun({
-	empty,
 	kind,
 	label,
 	looks,
 	row,
 	you,
 }: {
-	empty: string;
 	kind: "record" | "season" | "you";
 	label: string;
 	looks?: BoardLooks;
@@ -105,28 +104,28 @@ export function TopRun({
 	you: string | null;
 }) {
 	return (
-		<div className="rn-paper rc-top" data-kind={kind}>
-			<p className="rc-top__label">{label}</p>
-			{row ? (
-				<>
-					<RecordsLink
-						className="rc-top__time"
-						href={recordsHref({ kind: "run", runId: row.runId })}
-					>
-						<RunTime ms={row.timeMs} />
-					</RecordsLink>
-					<p className="rc-top__who">
-						<SquadNames linked looks={looks} squad={row.squad} you={you} />
-					</p>
-					<p className="rc-top__when">
-						{kind === "you" ? `${ordinal(row.place)} place · ` : null}
-						{formatRunDate(row.finishedAt)}
-					</p>
-				</>
-			) : (
-				<p className="rc-top__none">{empty}</p>
-			)}
-		</div>
+		<Board kind="timer" rows={row ? [row] : []}>
+			<div className="rn-paper rc-top" data-kind={kind}>
+				<p className="rc-top__label">{label}</p>
+				{row ? (
+					<>
+						<RecordsLink
+							className="rc-top__time"
+							href={recordsHref({ kind: "run", runId: row.runId })}
+						>
+							<RunTime ms={row.timeMs} />
+						</RecordsLink>
+						<p className="rc-top__who">
+							<SquadNames linked looks={looks} squad={row.squad} you={you} />
+						</p>
+						<p className="rc-top__when">
+							{kind === "you" ? `${ordinal(row.place)} place · ` : null}
+							{formatRunDate(row.finishedAt)}
+						</p>
+					</>
+				) : null}
+			</div>
+		</Board>
 	);
 }
 

@@ -8,7 +8,7 @@ import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
-
+import { useWayIn } from "../board-gate";
 import { mapHeroImage, playerFacing, rewardLine } from "../playlist-data";
 import { ratingKey, useCrowdRatings } from "../use-mission-ratings";
 import { RewardIcon } from "./contract-pay";
@@ -36,6 +36,10 @@ export function MissionSheet({
 		(entry) => entry.mission === mission.id
 	);
 	const ratings = useCrowdRatings("missions");
+	// The map's profile is a Records page: a link only while the map has a
+	// run (board-gate.tsx).
+	const profile = `/records/map/${encodeURIComponent(mission.mapId)}` as Route;
+	const profileOpen = useWayIn(profile);
 	return (
 		<article className="rn-paper ct-sheet" key={mission.id}>
 			<div className="ct-sheet__photo">
@@ -45,13 +49,17 @@ export function MissionSheet({
 					sizes="(max-width: 1100px) 100vw, 55vw"
 					src={mapHeroImage(mission.mapId)}
 				/>
-				<Link
-					className="ct-sheet__site"
-					href={`/records/map/${encodeURIComponent(mission.mapId)}` as Route}
-					title={`${row.mapLabel} profile`}
-				>
-					{row.mapLabel}
-				</Link>
+				{profileOpen ? (
+					<Link
+						className="ct-sheet__site"
+						href={profile}
+						title={`${row.mapLabel} profile`}
+					>
+						{row.mapLabel}
+					</Link>
+				) : (
+					<span className="ct-sheet__site">{row.mapLabel}</span>
+				)}
 			</div>
 			<p className="ct-sheet__label">
 				{difficultyLabel(mission.difficulty)} · {waveCount(mission.waves)}

@@ -1,5 +1,7 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { BoardLinks } from "@/components/board-links";
 import { RenownLogo } from "@/components/renown-logo";
 import {
 	MAIN_SITE_LINKS,
@@ -30,17 +32,20 @@ const MORE_LINKS: readonly SiteLink[] = [
 	{ href: "/llms.txt", label: "llms.txt" },
 ];
 
-/** renown.tf's tabs, then its major update page. */
-const RENOWN_LINKS: readonly SiteLink[] = [
-	...MAIN_SITE_LINKS,
-	{ href: UPDATE_PAGE.href, label: UPDATE_PAGE.name },
-];
+/** renown.tf's major update page, after its tabs. */
+const UPDATE_LINK: SiteLink = {
+	href: UPDATE_PAGE.href,
+	label: UPDATE_PAGE.name,
+};
 
 function Column({
+	children,
 	external,
 	links,
 	title,
 }: {
+	/** More list items after the links. */
+	children?: ReactNode;
 	external?: boolean;
 	links: readonly SiteLink[];
 	title: string;
@@ -58,6 +63,7 @@ function Column({
 						)}
 					</li>
 				))}
+				{children}
 			</ul>
 		</div>
 	);
@@ -79,7 +85,12 @@ export function SiteFooter() {
 						</a>
 					</div>
 					<nav aria-label="Footer" className="rn-foot__cols">
-						<Column external links={RENOWN_LINKS} title="Renown.tf" />
+						<Column external links={MAIN_SITE_LINKS} title="Renown.tf">
+							<BoardLinks listItems />
+							<li>
+								<a href={UPDATE_LINK.href}>{UPDATE_LINK.label}</a>
+							</li>
+						</Column>
 						<Column links={MANUAL_LINKS} title="Field manual" />
 						<Column links={MORE_LINKS} title="Your merc" />
 					</nav>

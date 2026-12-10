@@ -51,6 +51,7 @@ const { default: app, invalidatePortalBootstrap: invalidate } = await import(
 );
 export const invalidatePortalBootstrap = invalidate;
 export const { queueTuning } = await import("./services/queue");
+export const { forgetLevelPicks } = await import("./board-picks-store");
 export const { postJson, request } = createRequests(app);
 
 /**
@@ -196,4 +197,5 @@ export function resetRouteInvariants(): void {
 	testEnv.RENOWN_FLEET = "off";
 	testEnv.RENOWN_WEB_SPELL_PURCHASES = "off";
 	invalidatePortalBootstrap();
+	forgetLevelPicks();
 }

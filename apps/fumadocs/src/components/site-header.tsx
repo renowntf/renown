@@ -4,6 +4,7 @@ import {
 } from "fumadocs-ui/layouts/shared/slots/search-trigger";
 import Link from "next/link";
 
+import { BoardLinks } from "@/components/board-links";
 import { RenownLogo } from "@/components/renown-logo";
 import {
 	MAIN_SITE_LINKS,
@@ -44,6 +45,7 @@ export function SiteHeader() {
 								{link.label}
 							</a>
 						))}
+						<BoardLinks />
 						<Link aria-current="page" href="/docs">
 							Docs
 						</Link>

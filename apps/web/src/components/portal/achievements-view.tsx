@@ -13,6 +13,7 @@ import {
 } from "@renown/game-data";
 import { type ReactNode, useState } from "react";
 
+import { useWayIn } from "../board-gate";
 import { ShareBar } from "../share-bar";
 import { useRobotLog } from "../use-robot-log";
 import { AchievementCard } from "./achievements-card";
@@ -45,8 +46,8 @@ export function AchievementsView({
 	/** The profile showcase editor, shown under the levels. */
 	showcase?: ReactNode;
 	snapshot: PortalSnapshot;
-	/** The signed-in merc's Steam id. With it, a share bar sends their public
-	 *  profile, /records/player/<id>; without it there is no bar. */
+	/** The signed-in merc's Steam id. With it, and while their records page
+	 *  is open, a share bar sends it, /records/player/<id>; else no bar. */
 	steamId?: string | null;
 }) {
 	const [filter, setFilter] = useState<Filter>("all");
@@ -57,6 +58,11 @@ export function AchievementsView({
 		served
 	);
 	const coins = coinsStruck(states);
+	// The share sends the merc's records page, while they have one.
+	const profile = steamId
+		? `/records/player/${encodeURIComponent(steamId)}`
+		: null;
+	const profileOpen = useWayIn(profile);
 	const byTier = ACHIEVEMENT_TIERS.map((entry, index) => ({
 		...entry,
 		count: states.filter((state) => state.tier >= index).length,
@@ -105,10 +111,10 @@ export function AchievementsView({
 				</div>
 			</header>
 
-			{authenticated && steamId ? (
+			{authenticated && steamId && profileOpen ? (
 				<ShareBar
 					className="sh-spot--profile"
-					path={`/records/player/${encodeURIComponent(steamId)}`}
+					path={profile ?? undefined}
 					text={`My Mann vs. Machine service record on Renown: ${coins} of ${ACHIEVEMENT_COIN_COUNT} achievement coins struck. Come see my best times.`}
 					title={`${snapshot.profile.displayName} on Renown`}
 				/>

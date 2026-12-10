@@ -23,11 +23,12 @@ export default async function Image({
 		kicker: mission
 			? `${mapLabel(mission.mapId)} · ${sentenceCase(mission.difficulty)}`
 			: "Mission records",
+		// With no time read, the card names the mission only: no empty board.
 		lines: top
 			? [
 					`World record: ${top.squad.map((member) => member.displayName).join(", ")}`,
 				]
-			: ["No time on the board yet. Set the first one."],
+			: [],
 		stats: [
 			...(top
 				? [{ label: "World record", value: formatRunTime(top.timeMs) }]

@@ -12,6 +12,8 @@ import {
 	TIMER_CATEGORY_LABELS,
 	waveSegments,
 } from "@renown/game-data";
+import { notFound } from "next/navigation";
+import { useBoardShown } from "../board-gate";
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
 	lookOf,
@@ -33,13 +35,11 @@ import {
 	Delta,
 	DeltaChart,
 	RecordsLink,
-	RecordsLoading,
 	type RecordsShared,
-	RecordsUnavailable,
 	RunTime,
 	TrackChip,
 } from "./records-parts";
-import { Breakable, EmptyState, Rule } from "./shared";
+import { Breakable, Rule } from "./shared";
 
 /** The splits of a run next to the record's, wave by wave. */
 function SplitsLedger({
@@ -165,22 +165,19 @@ export function RecordsRun({
 	const catalogAnswer = useCosmeticCatalog();
 	const catalog = catalogAnswer.status === "ready" ? catalogAnswer.data : [];
 
-	if (index.status === "loading" || answer.status === "loading") {
-		return <RecordsLoading />;
-	}
-	if (index.status !== "ready") {
-		return <RecordsUnavailable status={index.status} />;
-	}
+	// A board of one run (board-gate.tsx). A run that is not on the boards
+	// ends on the not-found page, as its address does from the server
+	// (lib/records-gate.ts); until the answer is in, or when it failed,
+	// nothing shows.
+	const shown = useBoardShown(
+		"timer",
+		answer.status === "ready" ? [answer.data] : []
+	);
 	if (answer.status === "missing") {
-		return (
-			<EmptyState title="This run is not on the boards">
-				It may be from a server that was not timed.{" "}
-				<RecordsLink href={hub}>Back to the records</RecordsLink>
-			</EmptyState>
-		);
+		notFound();
 	}
-	if (answer.status !== "ready") {
-		return <RecordsUnavailable status={answer.status} />;
+	if (index.status !== "ready" || answer.status !== "ready" || !shown) {
+		return null;
 	}
 
 	const run = answer.data;
@@ -245,7 +242,7 @@ export function RecordsRun({
 							{ordinal(run.place)} place, all time
 						</span>
 					) : null}
-					<RecordsLink className="rn-btn rn-btn--sm" href={board}>
+					<RecordsLink action className="rn-btn rn-btn--sm" href={board}>
 						Open the board
 					</RecordsLink>
 				</div>

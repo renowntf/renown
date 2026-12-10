@@ -9,6 +9,7 @@
 import type { CompetitiveLine, MissionTotals } from "@renown/game-data";
 
 import "../../styles/map-stats.css";
+import { useBoardShown } from "../board-gate";
 import { timerMissionId } from "../timer-view";
 import { useMapRunStats } from "../use-run-stats";
 import { formatDuration, formatHours, formatNumber } from "./shared";
@@ -22,8 +23,9 @@ function percent(ratio: number): string {
 	return `${Math.round(ratio * 100)}%`;
 }
 
-function clearTime(value: number | null): string {
-	return value === null ? "None yet" : formatDuration(value);
+/** A clear time, or nothing: a cell with no time is blank. */
+function clearTime(value: number | null): string | null {
+	return value === null ? null : formatDuration(value);
 }
 
 /** "mvm_decoy_advanced-pop" reads "Decoy Advanced" when the site does not
@@ -91,11 +93,14 @@ export function RecordsMapStats({
 	steamId: string | null;
 }) {
 	const stats = useMapRunStats(mapId, steamId);
-	if (stats.status === "loading" || !(stats.totals || stats.competitive)) {
-		return null;
-	}
 	const totals = stats.totals?.map ?? null;
 	const overall = stats.competitive?.overall ?? null;
+	const runs = totals?.runs ?? overall?.attempts ?? 0;
+	// A board (board-gate.tsx): no run on the map, no field report.
+	const shown = useBoardShown("runs", runs);
+	if (stats.status === "loading" || !shown) {
+		return null;
+	}
 	const rows = missionRows(
 		missions,
 		stats.competitive?.missions ?? [],
@@ -103,8 +108,7 @@ export function RecordsMapStats({
 	);
 	const mine = steamId
 		? (stats.mine?.maps.find((line) => line.key === mapId) ?? null)
-		: undefined;
-	const runs = totals?.runs ?? overall?.attempts ?? 0;
+		: null;
 
 	return (
 		<section aria-labelledby="mp-stats" className="mp-section ms">
@@ -113,156 +117,138 @@ export function RecordsMapStats({
 				<small>Every run on Renown's servers</small>
 			</h3>
 
-			{runs === 0 ? (
-				<p className="ms-empty">
-					No runs logged here yet. The robots are waiting, and so is the first
-					squad's name in the books.
-				</p>
-			) : (
-				<>
-					<ul aria-label="Totals on this map" className="ms-strip">
+			<ul aria-label="Totals on this map" className="ms-strip">
+				<li>
+					<b>{formatNumber(runs)}</b>
+					<span>Runs fought</span>
+				</li>
+				{overall ? (
+					<li data-tone="win">
+						<b>{percent(overall.winRatio)}</b>
+						<span>Win ratio</span>
+					</li>
+				) : null}
+				{totals ? (
+					<>
 						<li>
-							<b>{formatNumber(runs)}</b>
-							<span>Runs fought</span>
+							<b>{formatNumber(totals.clears)}</b>
+							<span>{totals.clears === 1 ? "Clear" : "Clears"}</span>
 						</li>
-						{overall ? (
-							<li data-tone="win">
-								<b>{percent(overall.winRatio)}</b>
-								<span>Win ratio</span>
+						<li>
+							<b>{formatNumber(totals.wavesCleared)}</b>
+							<span>Waves cleared</span>
+						</li>
+						<li>
+							<b>{formatNumber(totals.robotsDestroyed)}</b>
+							<span>Robots scrapped</span>
+						</li>
+						{totals.tanksDestroyed === null ? null : (
+							<li>
+								<b>{formatNumber(totals.tanksDestroyed)}</b>
+								<span>Tanks busted</span>
+							</li>
+						)}
+						<li>
+							<b>{formatNumber(totals.uniqueMercs)}</b>
+							<span>
+								{totals.uniqueMercs === 1 ? "Merc" : "Mercs"} deployed
+							</span>
+						</li>
+						{totals.mercSeconds > 0 ? (
+							<li>
+								<b>{formatHours(totals.mercSeconds)}</b>
+								<span>Played, all mercs</span>
 							</li>
 						) : null}
-						{totals ? (
+					</>
+				) : null}
+				{overall?.averageClearSeconds ? (
+					<li>
+						<b>{formatDuration(overall.averageClearSeconds)}</b>
+						<span>Average clear</span>
+					</li>
+				) : null}
+			</ul>
+
+			{/* The merc's own line, from their first run here (no empty line). */}
+			{mine && mine.attempts > 0 ? (
+				<p className="ms-mine">
+					<span className="ms-mine__tag">Your tour here</span>
+					<span>
+						<b>{formatNumber(mine.attempts)}</b>{" "}
+						{mine.attempts === 1 ? "run" : "runs"},{" "}
+						<b>{formatNumber(mine.clears)}</b>{" "}
+						{mine.clears === 1 ? "clear" : "clears"},{" "}
+						<b>{percent(mine.winRatio)}</b> win ratio
+						{mine.bestClearSeconds ? (
 							<>
-								<li>
-									<b>{formatNumber(totals.clears)}</b>
-									<span>{totals.clears === 1 ? "Clear" : "Clears"}</span>
-								</li>
-								<li>
-									<b>{formatNumber(totals.wavesCleared)}</b>
-									<span>Waves cleared</span>
-								</li>
-								<li>
-									<b>{formatNumber(totals.robotsDestroyed)}</b>
-									<span>Robots scrapped</span>
-								</li>
-								{totals.tanksDestroyed === null ? null : (
-									<li>
-										<b>{formatNumber(totals.tanksDestroyed)}</b>
-										<span>Tanks busted</span>
-									</li>
-								)}
-								<li>
-									<b>{formatNumber(totals.uniqueMercs)}</b>
-									<span>
-										{totals.uniqueMercs === 1 ? "Merc" : "Mercs"} deployed
-									</span>
-								</li>
-								{totals.mercSeconds > 0 ? (
-									<li>
-										<b>{formatHours(totals.mercSeconds)}</b>
-										<span>Played, all mercs</span>
-									</li>
-								) : null}
+								, best clear <b>{formatDuration(mine.bestClearSeconds)}</b>
 							</>
 						) : null}
-						{overall?.averageClearSeconds ? (
-							<li>
-								<b>{formatDuration(overall.averageClearSeconds)}</b>
-								<span>Average clear</span>
-							</li>
-						) : null}
-					</ul>
+					</span>
+				</p>
+			) : null}
 
-					{mine !== undefined ? (
-						<p
-							className="ms-mine"
-							data-set={Boolean(mine && mine.attempts > 0)}
-						>
-							<span className="ms-mine__tag">Your tour here</span>
-							{mine && mine.attempts > 0 ? (
-								<span>
-									<b>{formatNumber(mine.attempts)}</b>{" "}
-									{mine.attempts === 1 ? "run" : "runs"},{" "}
-									<b>{formatNumber(mine.clears)}</b>{" "}
-									{mine.clears === 1 ? "clear" : "clears"},{" "}
-									<b>{percent(mine.winRatio)}</b> win ratio
-									{mine.bestClearSeconds ? (
-										<>
-											, best clear{" "}
-											<b>{formatDuration(mine.bestClearSeconds)}</b>
-										</>
-									) : null}
-								</span>
-							) : (
-								<span>
-									Not deployed here yet. Grab your gear, the gate will not hold
-									itself.
-								</span>
-							)}
-						</p>
-					) : null}
-
-					{rows.length > 0 ? (
-						<div className="mp-sheet ms-sheet">
-							<p aria-hidden="true" className="ms-sheet__head">
-								<span>Mission</span>
-								<span>Runs</span>
-								<span>Win ratio</span>
-								<span>Average clear</span>
-								<span>Best clear</span>
-								<span>Robots scrapped</span>
-							</p>
-							<ol className="ms-ledger">
-								{rows.map((row) => {
-									const attempts = row.line?.attempts ?? row.totals?.runs ?? 0;
-									const ratio = row.line?.winRatio ?? 0;
-									return (
-										<li className="ms-row" key={row.key}>
-											<span className="ms-row__name">
-												<b>{row.name}</b>
-												{row.totals ? (
-													<small>
-														{formatNumber(row.totals.wavesCleared)} waves
-														cleared · {formatNumber(row.totals.uniqueMercs)}{" "}
-														{row.totals.uniqueMercs === 1 ? "merc" : "mercs"}
-													</small>
-												) : null}
-											</span>
-											<span className="ms-row__cell" data-label="Runs">
-												{formatNumber(attempts)}
-											</span>
-											<span className="ms-row__cell" data-label="Win ratio">
+			{rows.length > 0 ? (
+				<div className="mp-sheet ms-sheet">
+					<p aria-hidden="true" className="ms-sheet__head">
+						<span>Mission</span>
+						<span>Runs</span>
+						<span>Win ratio</span>
+						<span>Average clear</span>
+						<span>Best clear</span>
+						<span>Robots scrapped</span>
+					</p>
+					<ol className="ms-ledger">
+						{rows.map((row) => {
+							const attempts = row.line?.attempts ?? row.totals?.runs ?? 0;
+							const ratio = row.line?.winRatio ?? 0;
+							return (
+								<li className="ms-row" key={row.key}>
+									<span className="ms-row__name">
+										<b>{row.name}</b>
+										{row.totals ? (
+											<small>
+												{formatNumber(row.totals.wavesCleared)} waves cleared ·{" "}
+												{formatNumber(row.totals.uniqueMercs)}{" "}
+												{row.totals.uniqueMercs === 1 ? "merc" : "mercs"}
+											</small>
+										) : null}
+									</span>
+									<span className="ms-row__cell" data-label="Runs">
+										{formatNumber(attempts)}
+									</span>
+									<span className="ms-row__cell" data-label="Win ratio">
+										{row.line ? (
+											<>
 												<span className="ms-ratio">
 													<i style={{ width: percent(ratio) }} />
 												</span>
-												{row.line ? percent(ratio) : "None yet"}
-											</span>
-											<span className="ms-row__cell" data-label="Average clear">
-												{clearTime(row.line?.averageClearSeconds ?? null)}
-											</span>
-											<span
-												className="ms-row__cell"
-												data-best="true"
-												data-label="Best clear"
-											>
-												{clearTime(row.line?.bestClearSeconds ?? null)}
-											</span>
-											<span
-												className="ms-row__cell"
-												data-label="Robots scrapped"
-											>
-												{row.totals
-													? formatNumber(row.totals.robotsDestroyed)
-													: "None yet"}
-											</span>
-										</li>
-									);
-								})}
-							</ol>
-						</div>
-					) : null}
-				</>
-			)}
+												{percent(ratio)}
+											</>
+										) : null}
+									</span>
+									<span className="ms-row__cell" data-label="Average clear">
+										{clearTime(row.line?.averageClearSeconds ?? null)}
+									</span>
+									<span
+										className="ms-row__cell"
+										data-best="true"
+										data-label="Best clear"
+									>
+										{clearTime(row.line?.bestClearSeconds ?? null)}
+									</span>
+									<span className="ms-row__cell" data-label="Robots scrapped">
+										{row.totals
+											? formatNumber(row.totals.robotsDestroyed)
+											: null}
+									</span>
+								</li>
+							);
+						})}
+					</ol>
+				</div>
+			) : null}
 		</section>
 	);
 }

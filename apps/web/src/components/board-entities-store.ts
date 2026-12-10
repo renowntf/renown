@@ -1,0 +1,155 @@
+"use client";
+
+// What the site knows of each map, mission, merc and picker option, so a way
+// in shows only while its board has rows (game-data board-rows.ts and
+// board-answers.ts). Each is one shared read for every option on the page:
+//   GET /api/renown/stats/maps                the maps with runs
+//   GET /api/renown/timer                     the missions with a time
+//   GET /api/renown/records/level-picks       the level boards with rows
+//   GET /api/renown/records/board-picks       one mission track's boards
+//   GET /api/renown/records/mercs?ids=        the mercs with a page, in batches
+
+import { env } from "@renown/env/web";
+import {
+	BOARD_GATE_KEEP_MS,
+	BOARD_PICKS_PATH,
+	type BoardPicksAnswer,
+	LEVEL_PICKS_PATH,
+	MERC_PAGES_MAX,
+	MERC_PAGES_PATH,
+	NO_LEVEL_PICKS,
+	parseBoardPicks,
+	parseLevelPicks,
+	parseMercPages,
+	type TimerTrack,
+} from "@renown/game-data";
+import { useCallback, useSyncExternalStore } from "react";
+
+import { parseMapTotalsBoard } from "./run-stats-parse";
+import { type SharedRead, sharedRead } from "./shared-answer";
+import { parseTimerIndex } from "./timer-parse";
+
+/** Every map's run totals: the maps with runs. */
+export const mapsRead = sharedRead(
+	"/api/renown/stats/maps",
+	parseMapTotalsBoard,
+	null
+);
+
+/** Every timed board with its record: the missions with a time. */
+export const indexRead = sharedRead("/api/renown/timer", parseTimerIndex, null);
+
+/** The level boards with rows. */
+export const levelPicksRead = sharedRead(
+	LEVEL_PICKS_PATH,
+	parseLevelPicks,
+	NO_LEVEL_PICKS
+);
+
+const NO_BOARD_PICKS: BoardPicksAnswer = { boards: [] };
+const boardPicksReads = new Map<string, SharedRead<BoardPicksAnswer>>();
+
+/** The squad sizes and periods of one mission track that hold a time. */
+export function boardPicksRead(
+	missionId: string,
+	track: TimerTrack
+): SharedRead<BoardPicksAnswer> {
+	const query = new URLSearchParams({ missionId, track });
+	const path = `${BOARD_PICKS_PATH}?${query}`;
+	let read = boardPicksReads.get(path);
+	if (!read) {
+		read = sharedRead(path, parseBoardPicks, NO_BOARD_PICKS);
+		boardPicksReads.set(path, read);
+	}
+	return read;
+}
+
+// The mercs with a page: asked in batches, each merc once per 30 seconds,
+// so a board of fifty names asks once.
+
+const mercs = new Map<string, { at: number; open: boolean }>();
+const waiting = new Set<string>();
+const listeners = new Set<() => void>();
+let version = 0;
+let batch: ReturnType<typeof setTimeout> | null = null;
+
+function publish() {
+	version += 1;
+	for (const listener of listeners) {
+		listener();
+	}
+}
+
+function askWaiting() {
+	batch = null;
+	const ids = [...waiting];
+	waiting.clear();
+	for (let at = 0; at < ids.length; at += MERC_PAGES_MAX) {
+		const chunk = ids.slice(at, at + MERC_PAGES_MAX);
+		const url = new URL(MERC_PAGES_PATH, env.NEXT_PUBLIC_SERVER_URL);
+		url.searchParams.set("ids", chunk.join(","));
+		fetch(url, { credentials: "omit" })
+			.then((response) => (response.ok ? response.json() : Promise.reject()))
+			.then((body: unknown) => {
+				const open = new Set(parseMercPages(body).mercs);
+				const now = Date.now();
+				for (const id of chunk) {
+					mercs.set(id, { at: now, open: open.has(id) });
+				}
+				publish();
+			})
+			.catch(() => {
+				// No answer: these mercs stay unknown, and so unlinked.
+			});
+	}
+}
+
+function want(ids: readonly string[]) {
+	const now = Date.now();
+	for (const id of ids) {
+		const known = mercs.get(id);
+		if (!known || now - known.at >= BOARD_GATE_KEEP_MS) {
+			waiting.add(id);
+		}
+	}
+	if (waiting.size > 0 && batch === null) {
+		batch = setTimeout(askWaiting, 0);
+	}
+}
+
+/** Which of these mercs have a records page; unknown ones count as not. */
+export function useMercPages(ids: readonly string[]): ReadonlySet<string> {
+	const key = ids.join(",");
+	const watch = useCallback(
+		(listener: () => void) => {
+			listeners.add(listener);
+			want(key ? key.split(",") : []);
+			return () => {
+				listeners.delete(listener);
+			};
+		},
+		[key]
+	);
+	useSyncExternalStore(
+		watch,
+		() => version,
+		() => 0
+	);
+	return new Set(ids.filter((id) => mercs.get(id)?.open === true));
+}
+
+/** True once this merc is known to have no records page. */
+export function useMercPageMissing(id: string | null): boolean {
+	useMercPages(id ? [id] : []);
+	return id !== null && mercs.get(id)?.open === false;
+}
+
+/** Forgets every answer (tests). */
+export function forgetBoardEntities(): void {
+	for (const read of [mapsRead, indexRead, levelPicksRead]) {
+		read.forget();
+	}
+	boardPicksReads.clear();
+	mercs.clear();
+	waiting.clear();
+}

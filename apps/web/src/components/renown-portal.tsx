@@ -20,7 +20,6 @@ import { launchGame, useLaunch } from "./launch";
 import { LobbyView } from "./lobby/lobby-view";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
 import { NotificationCenter } from "./notifications/notification-center";
-import { PostMatchQueue } from "./portal/post-match-queue";
 import { type SavedPlayer, useOnline } from "./offline";
 import {
 	mapHeroImage,
@@ -40,6 +39,7 @@ import {
 import { closePassOnEscape } from "./portal/pass-escape";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
+import { PostMatchQueue } from "./portal/post-match-queue";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
 import { publishSeasonTheme } from "./season-theme";
@@ -51,6 +51,7 @@ import { PortalPage } from "./shell/portal-page";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
 import { SystemMenu } from "./shell/system-menu";
 import { menuTabs } from "./shell/tabs";
+import { useBoardTabs } from "./shell/use-board-tabs";
 import { useMenuKeys } from "./shell/use-menu-keys";
 import { useScreenTurn } from "./shell/use-screen-turn";
 import { useSeasonTab } from "./shell/use-season-tab";
@@ -149,8 +150,9 @@ export default function RenownPortal({
 	const turn = useScreenTurn(
 		lobby ? -1 : TABS.findIndex((entry) => entry.id === tab)
 	);
-	// The tabs the menu shows: the holiday event's only while it runs.
-	const shownTabs = menuTabs(useSeasonTab());
+	// The tabs the menu shows: the holiday event's only while it runs, and
+	// Stats and Records only while a board on them has rows.
+	const shownTabs = menuTabs(useSeasonTab(), useBoardTabs());
 	// The season dresses the site whether or not the menu with the snow
 	// switch is open.
 	const seasonThemeId = snapshot.seasonalTheme?.id;

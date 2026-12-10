@@ -2,8 +2,9 @@
 
 // The Gauntlet board on Records (/records?view=gauntlet): the deepest
 // Gauntlet runs of this Gauntlet week and of all time, by waves cleared.
-// Every number comes from the API (use-gauntlet-board.ts); with no runs yet
-// the board says so instead of showing made-up depths.
+// Every number comes from the API (use-gauntlet-board.ts). Each is a board
+// (board-gate.tsx): the week's is left out while the week has no run, and
+// with no run at all, or before the API answers, so is the whole view.
 
 import {
 	GAUNTLET_BOARD_LIMIT,
@@ -14,12 +15,13 @@ import {
 	gauntletStars,
 } from "@renown/game-data";
 
+import { Board, useBoardsShown } from "../board-gate";
 import { timeAgo } from "../timer-view";
 import { useGauntletBoard } from "../use-gauntlet-board";
 import { usePlayerStatSheet } from "../use-mvm-stats";
 import { MapLink } from "./map-link";
-import { PlaceCoin, RecordsLoading, RecordsUnavailable } from "./records-parts";
-import { Coin, EmptyState, Glyph, Rule } from "./shared";
+import { PlaceCoin } from "./records-parts";
+import { Coin, Glyph, Rule } from "./shared";
 
 const STARS = Array.from(
 	{ length: GAUNTLET_MAX_STARS },
@@ -82,23 +84,23 @@ function RunRow({
 	);
 }
 
-function Board({
-	empty,
+function RunsBoard({
 	mySteamId,
 	now,
 	runs,
 	title,
 }: {
-	empty: string;
 	mySteamId: string | null;
 	now: number;
 	runs: readonly GauntletBoardRun[];
 	title: string;
 }) {
 	return (
-		<section aria-label={title} className="gb-board">
-			<Rule note={`Top ${GAUNTLET_BOARD_LIMIT} by waves cleared`}>{title}</Rule>
-			{runs.length > 0 ? (
+		<Board kind="gauntlet" rows={runs}>
+			<section aria-label={title} className="gb-board">
+				<Rule note={`Top ${GAUNTLET_BOARD_LIMIT} by waves cleared`}>
+					{title}
+				</Rule>
 				<ol className="rn-rows">
 					{runs.map((run, index) => (
 						<li key={run.key}>
@@ -111,13 +113,8 @@ function Board({
 						</li>
 					))}
 				</ol>
-			) : (
-				<EmptyState title={empty}>
-					A run lands here when it ends: a wipe with no Spare Parts left, or the
-					map ending.
-				</EmptyState>
-			)}
-		</section>
+			</section>
+		</Board>
 	);
 }
 
@@ -147,11 +144,15 @@ export function RecordsGauntlet({
 	now: number;
 }) {
 	const board = useGauntletBoard();
-	if (board.status === "loading") {
-		return <RecordsLoading />;
-	}
-	if (board.status !== "ready") {
-		return <RecordsUnavailable status={board.status} />;
+	const shown = useBoardsShown();
+	const data = board.status === "ready" ? board.data : null;
+	if (
+		!(
+			data &&
+			(shown("gauntlet", data.today) || shown("gauntlet", data.allTime))
+		)
+	) {
+		return null;
 	}
 	return (
 		<div className="gb" data-testid="gauntlet-board">
@@ -166,18 +167,16 @@ export function RecordsGauntlet({
 				</div>
 			</header>
 			<div className="gb-boards">
-				<Board
-					empty="No Gauntlet runs this week yet"
+				<RunsBoard
 					mySteamId={mySteamId}
 					now={now}
-					runs={board.data.today}
+					runs={data.today}
 					title="Deepest this week"
 				/>
-				<Board
-					empty="No Gauntlet runs yet"
+				<RunsBoard
 					mySteamId={mySteamId}
 					now={now}
-					runs={board.data.allTime}
+					runs={data.allTime}
 					title="Deepest of all time"
 				/>
 			</div>

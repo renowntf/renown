@@ -17,39 +17,39 @@ import {
 	media,
 	num,
 	ordinal,
-	para,
 	type Part,
+	para,
 	parts,
 	plate,
 	plural,
 	raw,
 	recipient,
 	runTime,
-	seg,
-	sheet,
 	type Stat,
+	sheet,
 	stats,
 } from "../kit";
 import { shell } from "../layout";
+import { type RecordsPageData, recordsPageUrl } from "../records-page";
 import type { EmailContext, RenderedEmail, TfClass } from "../types";
 import type { EarnedAward } from "./achievement";
 
 export interface MonthlyActivity {
-	missionsPlayed: number;
-	missionsCleared: number;
-	wavesCleared: number;
-	robotsDestroyed: number;
 	giantsDestroyed: number;
-	tanksDestroyed: number;
 	hoursPlayed?: number | null;
+	missionsCleared: number;
+	missionsPlayed: number;
+	robotsDestroyed: number;
+	tanksDestroyed: number;
+	wavesCleared: number;
 }
 
 export interface MonthlyXp {
 	/** XP earned this month. */
 	earned: number;
+	levelEnd: number;
 	/** Season level at the start and end of the month. */
 	levelStart: number;
-	levelEnd: number;
 	/** Progress from levelEnd to the next level, 0 to 1. */
 	progress?: number | null;
 	/** "Season 11". */
@@ -57,20 +57,20 @@ export interface MonthlyXp {
 }
 
 export interface MonthlyBestRun {
-	missionName: string;
-	mapName: string;
+	/** "Mannworks, Advanced". */
+	boardName?: string | null;
+	/** "Advanced". */
+	difficulty?: string | null;
 	/** "mvm_mannworks": picks /assets/maps/<mapId>.png. */
 	mapId?: string | null;
 	/** Override the map picture, a site path. */
 	mapImagePath?: string | null;
-	/** "Advanced". */
-	difficulty?: string | null;
-	/** Run time in seconds. */
-	seconds: number;
+	mapName: string;
+	missionName: string;
 	/** Place on that mission's board, if ranked. */
 	place?: number | null;
-	/** "Mannworks, Advanced". */
-	boardName?: string | null;
+	/** Run time in seconds. */
+	seconds: number;
 }
 
 export interface MonthlyMasteryGain {
@@ -90,52 +90,50 @@ export interface MonthlyPlacement {
 }
 
 export interface MonthlyGoal {
+	current: number;
 	/** "Giant Slayer, Silver". */
 	label: string;
-	current: number;
-	target: number;
 	/** "+500 XP and a Silver coin". */
 	reward?: string | null;
+	target: number;
 	/** "giants", "contracts": the unit for current and target. */
 	unit?: string | null;
 }
 
 export interface MonthlyNewSeason {
-	/** "Season 12". */
-	name: string;
-	/** "1 December". */
-	startsOn: string;
 	/** "31 December". */
 	endsOn?: string | null;
 	/** One or two sentences on what is new. */
 	headline?: string | null;
+	/** "Season 12". */
+	name: string;
 	/** Site path for the season page. */
 	path?: string | null;
+	/** "1 December". */
+	startsOn: string;
 }
 
-export interface MonthlyReportData {
-	/** "November 2026". */
-	monthLabel: string;
-	/** For the records link: /records/player/<steamId>. */
-	steamId: string;
+export interface MonthlyReportData extends RecordsPageData {
 	activity: MonthlyActivity;
-	xp: MonthlyXp;
-	bestRun?: MonthlyBestRun | null;
 	/** Coins, medals and titles earned this month. */
 	awards?: readonly EarnedAward[];
+	bestRun?: MonthlyBestRun | null;
+	/** Top 3 finishes on any board, if any. */
+	leaderboards?: readonly MonthlyPlacement[];
 	masteryGains?: readonly MonthlyMasteryGain[];
+	/** "November 2026". */
+	monthLabel: string;
 	mostPlayedClass?: {
 		classId: TfClass;
 		share: number;
 		hours?: number | null;
 	} | null;
-	/** Top 3 finishes on any board, if any. */
-	leaderboards?: readonly MonthlyPlacement[];
+	newSeason?: MonthlyNewSeason | null;
 	/** The closest achievement tiers and contracts. */
 	nextGoals?: readonly MonthlyGoal[];
-	newSeason?: MonthlyNewSeason | null;
 	/** For a quiet month: what changed while they were away. */
 	whatsNew?: readonly string[];
+	xp: MonthlyXp;
 }
 
 /** True when the month has nothing on file. */
@@ -144,6 +142,8 @@ export function isQuietMonth(
 ): boolean {
 	return data.activity.missionsPlayed <= 0;
 }
+
+const URL_SCHEME = /^https?:\/\//;
 
 const PLACE_COLOURS = [
 	COIN_COLOURS.australium,
@@ -263,6 +263,23 @@ function xpInset(xp: MonthlyXp): Part {
 	return inset(raw(html, text, "inset", { bottom: 14 }));
 }
 
+/** The share block for the merc's records page, shown only while it is open. */
+function recordsBlock(records: string): Part {
+	return parts([
+		plate("Your records", "paper"),
+		para(
+			"Every run, coin and placement this month is on your records page. Send it to the squad, or to the Soldier who says he carried you.",
+			"paper",
+			{ size: 13 }
+		),
+		button("Share my records", records, "paper", { bottom: 8, variant: "red" }),
+		para({ href: records, t: records.replace(URL_SCHEME, "") }, "paper", {
+			muted: true,
+			size: 12,
+		}),
+	]);
+}
+
 function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 	const a = data.activity;
 	const tiles: Stat[] = [
@@ -276,8 +293,9 @@ function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 		{ label: "Giants downed", value: num(a.giantsDestroyed) },
 		{ label: "Tanks destroyed", value: num(a.tanksDestroyed) },
 	];
-	if (a.hoursPlayed != null)
+	if (a.hoursPlayed !== undefined && a.hoursPlayed !== null) {
 		tiles.push({ label: "Hours on duty", value: num(a.hoursPlayed) });
+	}
 
 	const run = data.bestRun;
 	let runPart: Part | null = null;
@@ -353,7 +371,7 @@ function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 		(p) => p.place >= 1 && p.place <= 3
 	);
 	const next = data.nextGoals ?? [];
-	const records = link(ctx, `/records/player/${seg(data.steamId)}`);
+	const records = recordsPageUrl(ctx, data);
 
 	return parts([
 		plate("Combat record", "paper", { top: 0 }),
@@ -373,17 +391,7 @@ function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 		boards.length > 0 ? placements(boards) : null,
 		next.length > 0 ? plate("Next goals", "paper") : null,
 		next.length > 0 ? goals(next) : null,
-		plate("Your records", "paper"),
-		para(
-			"Every run, coin and placement this month is on your records page. Send it to the squad, or to the Soldier who says he carried you.",
-			"paper",
-			{ size: 13 }
-		),
-		button("Share my records", records, "paper", { variant: "red", bottom: 8 }),
-		para({ href: records, t: records.replace(/^https?:\/\//, "") }, "paper", {
-			muted: true,
-			size: 12,
-		}),
+		records ? recordsBlock(records) : null,
 	]);
 }
 
@@ -427,8 +435,8 @@ function quietReport(data: MonthlyReportData, ctx: EmailContext): Part {
 			{ top: 4 }
 		),
 		button("Back to the front", link(ctx, "/play"), "paper", {
-			variant: "red",
 			bottom: 10,
+			variant: "red",
 		}),
 	]);
 }

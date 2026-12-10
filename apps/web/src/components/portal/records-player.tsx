@@ -16,6 +16,8 @@ import {
 	sumOfBest,
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
+import { notFound } from "next/navigation";
+import { Board } from "../board-gate";
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
 	lookOf,
@@ -43,14 +45,12 @@ import {
 	Delta,
 	PlaceCoin,
 	RecordsLink,
-	RecordsLoading,
 	type RecordsShared,
-	RecordsUnavailable,
 	RunTime,
 	TierTag,
 	TrackChip,
 } from "./records-parts";
-import { EmptyState, formatNumber, Rule } from "./shared";
+import { formatNumber, Rule } from "./shared";
 import { WeaponMasteryShelf } from "./weapon-mastery";
 
 type ServedPlayer = TimerPlayer & {
@@ -137,6 +137,8 @@ function ServiceMark({ since }: { since: string | null }) {
 	);
 }
 
+/** One of the merc's places in the ranking: a board of one row
+ *  (board-gate.tsx), left out while they are not ranked there. */
 function Standing({
 	label,
 	row,
@@ -145,34 +147,34 @@ function Standing({
 	row: TimerRankingRow | null;
 }) {
 	return (
-		<div className="rn-panel rc-standing">
-			<p className="rc-standing__label">{label}</p>
-			{row ? (
-				<>
-					<p className="rc-standing__place">
-						{ordinal(row.place)}
-						<small>place</small>
-					</p>
-					<TierTag tierId={row.tierId} />
-					<dl>
-						<div>
-							<dt>Points</dt>
-							<dd>{formatNumber(row.points)}</dd>
-						</div>
-						<div>
-							<dt>Records</dt>
-							<dd>{row.records}</dd>
-						</div>
-						<div>
-							<dt>Boards</dt>
-							<dd>{row.runs}</dd>
-						</div>
-					</dl>
-				</>
-			) : (
-				<p className="rc-standing__none">Not ranked yet</p>
-			)}
-		</div>
+		<Board kind="timer" rows={row ? [row] : []}>
+			<div className="rn-panel rc-standing">
+				<p className="rc-standing__label">{label}</p>
+				{row ? (
+					<>
+						<p className="rc-standing__place">
+							{ordinal(row.place)}
+							<small>place</small>
+						</p>
+						<TierTag tierId={row.tierId} />
+						<dl>
+							<div>
+								<dt>Points</dt>
+								<dd>{formatNumber(row.points)}</dd>
+							</div>
+							<div>
+								<dt>Records</dt>
+								<dd>{row.records}</dd>
+							</div>
+							<div>
+								<dt>Boards</dt>
+								<dd>{row.runs}</dd>
+							</div>
+						</dl>
+					</>
+				) : null}
+			</div>
+		</Board>
 	);
 }
 
@@ -214,24 +216,23 @@ function BestRow({
 				</RecordsLink>
 				<small className="rc-pb__date">{formatRunDate(best.finishedAt)}</small>
 			</span>
+			{/* A cell with no time is blank, its label too. */}
 			<span className="rc-pb__cell">
-				<small>{seasonName}</small>
 				{best.seasonBestMs ? (
-					<RunTime ms={best.seasonBestMs} />
-				) : (
-					<span className="rc-pb__none">No time</span>
-				)}
+					<>
+						<small>{seasonName}</small>
+						<RunTime ms={best.seasonBestMs} />
+					</>
+				) : null}
 			</span>
 			<span className="rc-pb__cell">
-				<small>Sum of best</small>
 				{sum ? (
 					<>
+						<small>Sum of best</small>
 						<RunTime ms={sum} />
 						{sum < best.timeMs ? <Delta ms={sum - best.timeMs} /> : null}
 					</>
-				) : (
-					<span className="rc-pb__none">None</span>
-				)}
+				) : null}
 			</span>
 		</li>
 	);
@@ -256,35 +257,18 @@ export function RecordsPlayer({
 		track: null,
 		view: "missions",
 	});
-	const mine = steamId === shared.mySteamId;
 	const showcase = usePlayerShowcase(steamId);
 	const lookAnswer = usePlayerLook(steamId);
 	const catalog = useCosmeticCatalog();
 
-	if (index.status === "loading" || answer.status === "loading") {
-		return <RecordsLoading />;
-	}
-	if (index.status !== "ready") {
-		return <RecordsUnavailable status={index.status} />;
-	}
+	// A merc with no timed run has no page: it ends on the not-found page,
+	// as its address does from the server (lib/records-gate.ts). Until the
+	// answer is in, or when it failed, nothing shows.
 	if (answer.status === "missing") {
-		return (
-			<>
-				<nav aria-label="Records" className="rc-crumbs">
-					<RecordsLink href={hub}>Records</RecordsLink>
-					<span aria-hidden="true">/</span>
-					<span>{mine ? "Your records" : "Merc"}</span>
-				</nav>
-				<EmptyState
-					title={mine ? "You have no timed runs yet" : "No timed runs yet"}
-				>
-					<RecordsLink href={hub}>See the boards</RecordsLink>
-				</EmptyState>
-			</>
-		);
+		notFound();
 	}
-	if (answer.status !== "ready") {
-		return <RecordsUnavailable status={answer.status} />;
+	if (index.status !== "ready" || answer.status !== "ready") {
+		return null;
 	}
 
 	const player = answer.data;
@@ -330,10 +314,12 @@ export function RecordsPlayer({
 					</p>
 					<GauntletBestLine steamId={player.steamId} />
 				</div>
-				<div className="rc-dossier__ranks">
-					<Standing label="All time" row={player.ranking} />
-					<Standing label={seasonName} row={player.seasonRanking} />
-				</div>
+				{player.ranking || player.seasonRanking ? (
+					<div className="rc-dossier__ranks">
+						<Standing label="All time" row={player.ranking} />
+						<Standing label={seasonName} row={player.seasonRanking} />
+					</div>
+				) : null}
 			</header>
 			<ShareBar
 				className="rc-share"
@@ -360,9 +346,9 @@ export function RecordsPlayer({
 				steamId={player.steamId}
 			/>
 
-			<section aria-label="Personal bests">
-				<Rule>Personal bests</Rule>
-				{bests.length > 0 ? (
+			<Board kind="timer" rows={bests}>
+				<section aria-label="Personal bests">
+					<Rule>Personal bests</Rule>
 					<ol className="rn-rows rc-pbs">
 						{bests.map((best) => (
 							<BestRow
@@ -372,10 +358,8 @@ export function RecordsPlayer({
 							/>
 						))}
 					</ol>
-				) : (
-					<EmptyState title="No personal bests yet" />
-				)}
-			</section>
+				</section>
+			</Board>
 		</>
 	);
 }

@@ -117,17 +117,6 @@
 	font-size: clamp(26px, 8cqi, 40px);
 }
 
-/* Nobody here yet: an empty merc shape. */
-.pd__shape {
-	width: auto;
-	height: 62%;
-	margin-bottom: 8px;
-	fill: rgba(0, 0, 0, 0.22);
-	stroke: rgba(235, 226, 202, 0.3);
-	stroke-width: 2;
-	stroke-dasharray: 5 4;
-}
-
 .pd[data-stage] .pd__plinth {
 	padding-top: 12px;
 }
@@ -194,8 +183,4 @@
 
 .pd[data-stage] .pd__spot[data-place="1"] .pd__value {
 	font-size: 30px;
-}
-
-.pd[data-stage] .pd__spot[data-state="open"] .pd__card {
-	margin-top: 14px;
 }

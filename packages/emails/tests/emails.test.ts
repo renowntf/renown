@@ -17,6 +17,9 @@ import {
 const EM_DASH = /—|&mdash;|&#8212;|&#x2014;/i;
 const EN_DASH = /–|&ndash;|&#8211;/i;
 const EVIL = `<script>alert("x")</script>`;
+const LINK_KEY = /url|path|href/i;
+const LINK_VALUE = /^(https?:)?\//;
+const WORD_KEY = /quality|tier|kind|reason|classId|mapId/i;
 
 type AnyRender = (data: unknown, ctx: EmailContext) => RenderedEmail;
 
@@ -26,7 +29,9 @@ function renderAny(
 	ctx: EmailContext = EXAMPLE_CONTEXT
 ): RenderedEmail {
 	const entry = (EMAIL_TEMPLATES as Record<string, { render: AnyRender }>)[id];
-	if (!entry) throw new Error(`no template ${id}`);
+	if (!entry) {
+		throw new Error(`no template ${id}`);
+	}
 	return entry.render(data, ctx);
 }
 
@@ -42,11 +47,17 @@ const cases: [string, string, unknown][] = [
 /** Replace every string in the data with a script tag, keeping URLs valid. */
 function poison(value: unknown, key = ""): unknown {
 	if (typeof value === "string") {
-		if (/url|path|href/i.test(key) || /^(https?:)?\//.test(value)) return value;
-		if (/quality|tier|kind|reason|classId|mapId/i.test(key)) return value;
+		if (LINK_KEY.test(key) || LINK_VALUE.test(value)) {
+			return value;
+		}
+		if (WORD_KEY.test(key)) {
+			return value;
+		}
 		return `${value}${EVIL}`;
 	}
-	if (Array.isArray(value)) return value.map((v) => poison(v, key));
+	if (Array.isArray(value)) {
+		return value.map((v) => poison(v, key));
+	}
 	if (value && typeof value === "object") {
 		return Object.fromEntries(
 			Object.entries(value).map(([k, v]) => [k, poison(v, k)])
@@ -57,8 +68,9 @@ function poison(value: unknown, key = ""): unknown {
 
 describe("registry", () => {
 	test("every template has an example", () => {
-		for (const id of EMAIL_TEMPLATE_IDS)
+		for (const id of EMAIL_TEMPLATE_IDS) {
 			expect(EMAIL_EXAMPLES).toHaveProperty(id);
+		}
 		expect(EMAIL_TEMPLATE_IDS.length).toBe(10);
 	});
 });
@@ -132,7 +144,10 @@ describe("monthly report", () => {
 	});
 
 	test("active month shows the numbers, best run, share link and new season", () => {
-		const mail = monthlyReport(active, EXAMPLE_CONTEXT);
+		const mail = monthlyReport(
+			{ ...active, recordsPageOpen: true },
+			EXAMPLE_CONTEXT
+		);
 		expect(mail.html).toContain("14,820");
 		expect(mail.html).toContain("18:42");
 		expect(mail.html).toContain("3rd on the");
@@ -152,6 +167,7 @@ describe("monthly report", () => {
 			{
 				activity: active.activity,
 				monthLabel: "November 2026",
+				recordsPageOpen: false,
 				steamId: "1",
 				xp: active.xp,
 			},

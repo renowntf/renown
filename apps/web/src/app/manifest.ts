@@ -2,9 +2,15 @@ import { DEFAULT_SEASON_PARTS, PLAY_PATH } from "@renown/game-data";
 import type { MetadataRoute } from "next";
 
 import { versioned } from "@/lib/build-id";
+import { boardPageOpen } from "@/lib/records-gate";
+
+/** Rebuilt every minute: the Records shortcut is there only while a board
+ *  on Records has rows (lib/records-gate.ts). */
+export const revalidate = 60;
 
 /** Lets the site be installed as an app, which then opens without a network. */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+	const open = await boardPageOpen("records");
 	return {
 		background_color: "#1b1715",
 		categories: ["games", "entertainment"],
@@ -47,7 +53,9 @@ export default function manifest(): MetadataRoute.Manifest {
 		// screenshots in public/ yet, so the manifest lists none.
 		shortcuts: [
 			{ name: "Play", short_name: "Play", url: PLAY_PATH },
-			{ name: "Records", short_name: "Records", url: "/records" },
+			...(open
+				? [{ name: "Records", short_name: "Records", url: "/records" }]
+				: []),
 			{ name: "Contracts", short_name: "Contracts", url: "/contracts" },
 			{
 				name: `Enlist for ${DEFAULT_SEASON_PARTS.season}`,

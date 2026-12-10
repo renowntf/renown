@@ -1,10 +1,12 @@
 /*
  * Level boards on Stats > Leaderboards (portal/level-boards.tsx): the class
  * chips and the weapon picker over the usual podium and rows, and the small
- * board links on the Classes and weapons rows.
+ * board links on the Classes and weapons rows. The root is .lb-board, not
+ * .lb: .lb is the lobby (lobby.css), whose full-height clipped frame would
+ * cut a level board down to its first lines on a phone.
  */
 
-.lb {
+.lb-board {
 	display: grid;
 	gap: 12px;
 }

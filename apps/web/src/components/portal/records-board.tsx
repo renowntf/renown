@@ -8,13 +8,16 @@
 // (a run, a top time, the podium), records-board-rows.tsx (the list).
 
 import {
+	pickerShown,
 	TIMER_ALL_TIME,
-	TIMER_CATEGORIES,
 	TIMER_CATEGORY_LABELS,
 	type TimerBoard,
-	type TimerCategory,
+	type TimerBoardRow,
+	timedSummaries,
 } from "@renown/game-data";
-
+import { boardPicksRead } from "../board-entities-store";
+import { Board, useBoardsShown } from "../board-gate";
+import { useShared } from "../shared-answer";
 import {
 	BOARD_PAGE_SIZE,
 	parseTimerBoard,
@@ -23,43 +26,63 @@ import {
 	recordsHref,
 } from "../timer-view";
 import { useTimerAnswer } from "../use-timer";
-import { Podium } from "./podium";
 import { BoardHead } from "./records-board-head";
 import {
+	type BoardChoices,
 	type BoardRoute,
+	boardChoices,
 	boardPath,
+	boardTrack,
 	fallbackTitle,
 } from "./records-board-route";
 import { BoardRows } from "./records-board-rows";
-import { TopRun, useBoardLooks } from "./records-board-runs";
-import {
-	RecordsLoading,
-	type RecordsShared,
-	RecordsTab,
-	RecordsUnavailable,
-} from "./records-parts";
-import { EmptyState, formatNumber, Rule } from "./shared";
+import { type BoardLooks, TopRun, useBoardLooks } from "./records-board-runs";
+import { type RecordsShared, RecordsTab } from "./records-parts";
+import { formatNumber, Rule } from "./shared";
 
+/** A board page: nothing until the mission's times and picks are known
+ *  (closed until proven), then the board on choices that hold a time. */
 export function RecordsBoard({
-	route,
+	route: asked,
 	shared,
 }: {
 	route: BoardRoute;
 	shared: RecordsShared;
 }) {
+	const timed = timedSummaries(shared.index.data);
+	const track = boardTrack(asked, timed);
+	const picks = useShared(
+		track ? boardPicksRead(asked.missionId, track) : null
+	);
+	const choices =
+		track && picks.answered && picks.value
+			? boardChoices({ ...asked, track }, timed, picks.value, shared.seasonId)
+			: null;
+	return choices ? <BoardScreen choices={choices} shared={shared} /> : null;
+}
+
+function BoardScreen({
+	choices,
+	shared,
+}: {
+	choices: BoardChoices;
+	shared: RecordsShared;
+}) {
+	const { route } = choices;
 	const { index, seasonId } = shared;
 	const offset = (route.page - 1) * BOARD_PAGE_SIZE;
-	const ready = index.status === "ready";
 	const board = useTimerAnswer(
-		ready ? boardPath(route, route.period, offset, BOARD_PAGE_SIZE) : null,
+		boardPath(route, route.period, offset, BOARD_PAGE_SIZE),
 		parseTimerBoard
 	);
 	const record = useTimerAnswer(
-		ready ? boardPath(route, TIMER_ALL_TIME, 0, 1) : null,
+		boardPath(route, TIMER_ALL_TIME, 0, 1),
 		parseTimerBoard
 	);
 	const season = useTimerAnswer(
-		ready && seasonId ? boardPath(route, seasonId, 0, 1) : null,
+		choices.periods.includes(seasonId)
+			? boardPath(route, seasonId, 0, 1)
+			: null,
 		parseTimerBoard
 	);
 	const looks = useBoardLooks([
@@ -69,29 +92,19 @@ export function RecordsBoard({
 		season.data?.rows[0],
 	]);
 
-	if (index.status === "loading") {
-		return <RecordsLoading />;
-	}
-	if (index.status !== "ready") {
-		return <RecordsUnavailable status={index.status} />;
-	}
-
-	const summaries = index.data.missions.filter(
+	const summaries = timedSummaries(index.data).filter(
 		(mission) => mission.missionId === route.missionId
 	);
 	const summary =
 		summaries.find((mission) => mission.track === route.track) ?? null;
 	const title = summary?.title ?? fallbackTitle(route.missionId);
 	// While another page or filter loads, the last one stays, dimmed.
-	const shown: TimerBoard | null = board.data ?? board.previous;
-	const firstLoad = board.status === "loading" && !shown;
+	const shown: TimerBoard | null =
+		board.status === "ready" || board.status === "loading"
+			? (board.data ?? board.previous)
+			: null;
 	const you = shared.mySteamId;
 	const yourRun = shown?.you ?? null;
-	const periods = [TIMER_ALL_TIME, seasonId];
-	const categoryWord =
-		route.category === "any"
-			? ""
-			: ` (${TIMER_CATEGORY_LABELS[route.category]})`;
 
 	return (
 		<>
@@ -102,91 +115,138 @@ export function RecordsBoard({
 				title={title}
 			/>
 
-			<section aria-label="Top times" className="rc-tops">
-				<TopRun
-					empty="No time yet, be the first"
-					kind="record"
-					label={`World record${categoryWord}`}
-					looks={looks}
-					row={record.data?.rows[0] ?? null}
-					you={you}
-				/>
-				<TopRun
-					empty="No time this season yet"
-					kind="season"
-					label={`${periodLabel(seasonId, shared.season)} record${categoryWord}`}
-					looks={looks}
-					row={season.data?.rows[0] ?? null}
-					you={you}
-				/>
-				{shared.authenticated ? (
-					<TopRun
-						empty="No time on this board yet"
-						kind="you"
-						label={`Your best, ${periodInLine(route.period, shared.season)}`}
-						looks={looks}
-						row={yourRun}
-						you={you}
-					/>
-				) : null}
-			</section>
+			<TopTimes
+				looks={looks}
+				route={route}
+				rows={{
+					record: record.data?.rows[0] ?? null,
+					season: season.data?.rows[0] ?? null,
+					you: yourRun,
+				}}
+				season={shared.season}
+				seasonId={seasonId}
+				you={you}
+			/>
 
-			<section aria-label="Leaderboard">
-				<Rule
-					note={
-						shown
-							? `${formatNumber(shown.finishers)} merc${shown.finishers === 1 ? "" : "s"} · ${formatNumber(shown.total)} run${shown.total === 1 ? "" : "s"}`
-							: undefined
-					}
-				>
-					Leaderboard
-				</Rule>
-				<div className="rc-controls">
-					<div aria-label="Squad size" className="rn-picks" role="tablist">
-						{TIMER_CATEGORIES.map((category: TimerCategory) => (
-							<RecordsTab
-								href={recordsHref({ ...route, category, page: 1 })}
-								key={category}
-								label={TIMER_CATEGORY_LABELS[category]}
-								on={route.category === category}
-							/>
-						))}
-					</div>
-					<div aria-label="Period" className="rn-picks" role="tablist">
-						{periods.map((period) => (
-							<RecordsTab
-								href={recordsHref({ ...route, page: 1, period })}
-								key={period}
-								label={periodLabel(period, shared.season)}
-								on={route.period === period}
-							/>
-						))}
-					</div>
-				</div>
-
-				{/* Before the first answer: an empty podium on page one. */}
-				{firstLoad && route.page === 1 ? <Podium entries={[]} loading /> : null}
-				{firstLoad && route.page !== 1 ? <RecordsLoading /> : null}
-				{board.status === "error" || board.status === "offline" ? (
-					<RecordsUnavailable status={board.status} />
-				) : null}
-				{board.status === "missing" ? (
-					<EmptyState title="No time yet, be the first">
-						Clear this mission on a Renown server and your squad's time opens
-						the board.
-					</EmptyState>
-				) : null}
-				{shown && board.status !== "missing" && board.status !== "error" ? (
-					<BoardRows
-						board={shown}
-						loading={board.status === "loading"}
-						looks={looks}
-						route={route}
-						season={shared.season}
-						you={you}
-					/>
-				) : null}
-			</section>
+			<Board kind="timer" rows={shown?.rows}>
+				<section aria-label="Leaderboard">
+					<Rule
+						note={
+							shown
+								? `${formatNumber(shown.finishers)} merc${shown.finishers === 1 ? "" : "s"} · ${formatNumber(shown.total)} run${shown.total === 1 ? "" : "s"}`
+								: undefined
+						}
+					>
+						Leaderboard
+					</Rule>
+					<BoardPickers choices={choices} season={shared.season} />
+					{shown ? (
+						<BoardRows
+							board={shown}
+							loading={board.status === "loading"}
+							looks={looks}
+							route={route}
+							you={you}
+						/>
+					) : null}
+				</section>
+			</Board>
 		</>
+	);
+}
+
+/** The world record, the season record and your best over the board: a
+ *  card for each time held, and with none, no section. */
+export function TopTimes({
+	looks,
+	route,
+	rows,
+	season,
+	seasonId,
+	you,
+}: {
+	looks: BoardLooks;
+	route: BoardRoute;
+	rows: Record<"record" | "season" | "you", TimerBoardRow | null>;
+	/** The running season, to name the periods. */
+	season: RecordsShared["season"];
+	seasonId: string;
+	you: string | null;
+}) {
+	const shown = useBoardsShown();
+	const held = (["record", "season", "you"] as const).filter((kind) => {
+		const row = rows[kind];
+		return shown("timer", row ? [row] : []);
+	});
+	if (held.length === 0) {
+		return null;
+	}
+	const categoryWord =
+		route.category === "any"
+			? ""
+			: ` (${TIMER_CATEGORY_LABELS[route.category]})`;
+	const labels = {
+		record: `World record${categoryWord}`,
+		season: `${periodLabel(seasonId, season)} record${categoryWord}`,
+		you: `Your best, ${periodInLine(route.period, season)}`,
+	};
+	return (
+		<section aria-label="Top times" className="rc-tops">
+			{held.map((kind) => (
+				<TopRun
+					key={kind}
+					kind={kind}
+					label={labels[kind]}
+					looks={looks}
+					row={rows[kind]}
+					you={you}
+				/>
+			))}
+		</section>
+	);
+}
+
+/** The squad sizes and periods that hold a time; a picker with one option
+ *  gives way, and the board's own words say which it is. */
+function BoardPickers({
+	choices,
+	season,
+}: {
+	choices: BoardChoices;
+	season: RecordsShared["season"];
+}) {
+	const { route } = choices;
+	const categories = pickerShown(choices.categories);
+	const periods = pickerShown(choices.periods);
+	if (!(categories || periods)) {
+		return null;
+	}
+	return (
+		<div className="rc-controls">
+			{categories ? (
+				<div aria-label="Squad size" className="rn-picks" role="tablist">
+					{choices.categories.map((category) => (
+						<RecordsTab
+							href={recordsHref({ ...route, category, page: 1 })}
+							key={category}
+							label={TIMER_CATEGORY_LABELS[category]}
+							on={route.category === category}
+						/>
+					))}
+				</div>
+			) : null}
+			{periods ? (
+				<div aria-label="Period" className="rn-picks" role="tablist">
+					{choices.periods.map((period) => (
+						<RecordsTab
+							href={recordsHref({ ...route, page: 1, period })}
+							key={period}
+							label={periodLabel(period, season)}
+							on={route.period === period}
+						/>
+					))}
+				</div>
+			) : null}
+		</div>
 	);
 }

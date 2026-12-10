@@ -1,8 +1,10 @@
 import {
+	birthdayConfig,
 	DEFAULT_SEASON,
 	findMissionWaves,
 	isTimerCategory,
 	isTimerTrack,
+	RUN_ID_PATTERN,
 	TIMER_ALL_TIME,
 	TIMER_MAX_RUN_MS,
 	TIMER_MAX_SQUAD,
@@ -11,12 +13,16 @@ import {
 	type TimerCategory,
 	type TimerTrack,
 	timedRunProblem,
-	birthdayConfig,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
-
+import { readPublicBirthday } from "../birthday-store";
+import {
+	countryMercs,
+	timerBoardWithCountries,
+	timerRankingWithCountries,
+} from "../country-boards-store";
 import {
 	type AppContext,
 	type AppEnv,
@@ -28,12 +34,6 @@ import {
 	requireJson,
 	route,
 } from "../http";
-import { readPublicBirthday } from "../birthday-store";
-import {
-	countryMercs,
-	timerBoardWithCountries,
-	timerRankingWithCountries,
-} from "../country-boards-store";
 import { orDefault } from "../lib/or-default";
 import { readServiceStanding } from "../service-store";
 import { Auth } from "../services/auth";
@@ -74,7 +74,7 @@ const categorySchema = z.custom<TimerCategory>(isTimerCategory);
 /** "all" or a season id. */
 const periodSchema = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
 /** The public id of a run: the game server's id and its own run id. */
-const runIdSchema = z.string().regex(/^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,64}$/);
+const runIdSchema = z.string().regex(RUN_ID_PATTERN);
 
 const submissionSchema = z
 	.object({
@@ -186,7 +186,7 @@ function queryOf(c: AppContext, keys: readonly string[]) {
 }
 
 /** The season boards count for: the configured season, or the default. */
-const currentSeasonId = Effect.gen(function* () {
+export const currentSeasonId = Effect.gen(function* () {
 	const config = yield* readRenownConfig;
 	const id = config.season ? seasonInForce(config).id : undefined;
 	return typeof id === "string" && periodSchema.safeParse(id).success

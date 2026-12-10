@@ -12,7 +12,6 @@ import type { RunDebrief, RunSession } from "@renown/game-data";
 import { debriefBonusRolls, findMapById } from "@renown/game-data";
 import Image from "next/image";
 import { useMemo } from "react";
-
 import { DebriefTaunts, useVictoryTaunt } from "../lobby/debrief-taunts";
 import { MapBackdrop } from "../lobby/map-backdrop";
 import { mapHeroImage } from "../playlist-data";
@@ -20,7 +19,7 @@ import { ShareBar } from "../share-bar";
 import { debriefLineup } from "../squad/lineup-data";
 import { SquadLineup } from "../squad/squad-lineup";
 import { MapLink } from "./map-link";
-import { runSharePath, runShareText } from "./match-result";
+import { runShareText, useRunSharePath } from "./match-result";
 import { usePostMatchLineup } from "./post-match-parts";
 import { DebriefHeads } from "./run-debrief-heads";
 import { DIFFICULTY_NAMES, missionName } from "./run-debrief-looks";
@@ -69,9 +68,10 @@ export function RunDebriefView({
 	const myKey = me?.key ?? null;
 	const myClass = me?.classId ?? null;
 	const victory = useVictoryTaunt(myKey, won, myClass);
-	// The debrief sits at a signed-in address: share the mission's board.
+	// The debrief sits at a signed-in address: share the mission's board,
+	// while that board has rows (board-gate.tsx).
 	const title = missionName(run, mapLabel);
-	const sharePath = runSharePath(run);
+	const sharePath = useRunSharePath(run);
 
 	return (
 		<section

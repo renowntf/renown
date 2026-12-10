@@ -1,12 +1,23 @@
 import { describe, expect, test } from "bun:test";
 
-import { menuTabs, seasonTab } from "./tabs";
+import { menuTabs, NO_SEASON_TAB, RECORDS_TABS, seasonTab } from "./tabs";
 import { menuKey } from "./use-menu-keys";
 
-const lobby = { lobby: true, tab: "portal" } as const;
-const stats = { lobby: false, tab: "stats" } as const;
+// The menu once the boards hold a real game record (the Stats and Records
+// gate is open); the closed menu has its own test below.
+const OPEN = menuTabs(NO_SEASON_TAB, RECORDS_TABS);
+const lobby = { lobby: true, tab: "portal", tabs: OPEN } as const;
+const stats = { lobby: false, tab: "stats", tabs: OPEN } as const;
 
 describe("menuKey", () => {
+	test("while the boards are closed, 1 to 5 cover the menu and none opens them", () => {
+		const closed = { lobby: true, tab: "portal" } as const;
+		expect(menuKey("5", closed)).toEqual({ kind: "tab", tab: "contracts" });
+		expect(menuKey("6", closed)).toBeNull();
+		expect(menuKey("7", closed)).toBeNull();
+		expect(menuKey("q", closed)).toEqual({ kind: "tab", tab: "contracts" });
+	});
+
 	test("1 to 7 open the screens in the menu's order", () => {
 		expect(menuKey("1", stats)).toEqual({ kind: "tab", tab: "portal" });
 		expect(menuKey("2", lobby)).toEqual({ kind: "tab", tab: "loadout" });
@@ -36,7 +47,7 @@ describe("menuKey", () => {
 		expect(menuKey("Enter", lobby)).toBeNull();
 	});
 	test("while the holiday event runs, its tab comes first", () => {
-		const tabs = menuTabs(seasonTab("winter"));
+		const tabs = menuTabs(seasonTab("winter"), RECORDS_TABS);
 		const event = { lobby: false, tab: "season", tabs } as const;
 		expect(tabs.map((entry) => entry.id)).toEqual([
 			"season",
@@ -74,7 +85,7 @@ describe("menuKey", () => {
 
 	test("outside a holiday event its tab hides and Play is first again", () => {
 		for (const theme of ["foundry", "halloween", undefined]) {
-			const tabs = menuTabs(seasonTab(theme));
+			const tabs = menuTabs(seasonTab(theme), RECORDS_TABS);
 			expect(tabs.map((entry) => entry.id)).toEqual([
 				"portal",
 				"loadout",

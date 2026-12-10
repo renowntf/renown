@@ -1,5 +1,16 @@
 // A board's route and what it asks the records API, with no React.
 
+import {
+	type BoardPicksAnswer,
+	boardPickHasRows,
+	pickShown,
+	TIMER_ALL_TIME,
+	TIMER_CATEGORIES,
+	TIMER_TRACKS,
+	type TimerCategory,
+	type TimerMissionSummary,
+	type TimerTrack,
+} from "@renown/game-data";
 import { missionByTimerId } from "@/lib/share-data";
 
 import type { RecordsRoute } from "../timer-view";
@@ -38,4 +49,77 @@ export function fallbackTitle(missionId: string): string {
 		return mission.name;
 	}
 	return missionId.replace(MAP_PREFIX, "").replaceAll(SEPARATORS, " ");
+}
+
+/** The choices of a board page that hold a time, and the route they make. */
+export interface BoardChoices {
+	categories: TimerCategory[];
+	periods: string[];
+	/** The route asked for, moved onto choices that hold a time. */
+	route: BoardRoute;
+	tracks: TimerTrack[];
+}
+
+/** The mission's tracks with a time, in their order. */
+export function timedTracks(
+	missionId: string,
+	timed: readonly TimerMissionSummary[]
+): TimerTrack[] {
+	return TIMER_TRACKS.filter((track) =>
+		timed.some(
+			(summary) => summary.missionId === missionId && summary.track === track
+		)
+	);
+}
+
+/** The track the page shows: the one asked for while it has a time, else
+ *  the first that has. Its picks are read for it (board-entities-store.ts). */
+export function boardTrack(
+	asked: BoardRoute,
+	timed: readonly TimerMissionSummary[]
+): TimerTrack | null {
+	return pickShown(timedTracks(asked.missionId, timed), asked.track);
+}
+
+/**
+ * What a board page offers (board-gate.tsx): only the tracks, squad sizes
+ * and periods that hold a time, read from the records index and the board
+ * picks of the shown track (one read for every option). A choice asked for with none lands on
+ * the first that has one. Null while the mission has no time at all.
+ */
+export function boardChoices(
+	asked: BoardRoute,
+	timed: readonly TimerMissionSummary[],
+	picks: BoardPicksAnswer,
+	seasonId: string
+): BoardChoices | null {
+	const tracks = timedTracks(asked.missionId, timed);
+	const track = boardTrack(asked, timed);
+	if (track === null) {
+		return null;
+	}
+	const periods = [TIMER_ALL_TIME, seasonId].filter((entry) =>
+		boardPickHasRows(picks, null, entry)
+	);
+	const period = pickShown(periods, asked.period);
+	if (period === null) {
+		return null;
+	}
+	const categories = TIMER_CATEGORIES.filter((entry) =>
+		boardPickHasRows(picks, entry, period)
+	);
+	const category = pickShown(categories, asked.category);
+	if (category === null) {
+		return null;
+	}
+	const moved =
+		track !== asked.track ||
+		period !== asked.period ||
+		category !== asked.category;
+	return {
+		categories,
+		periods,
+		route: moved ? { ...asked, category, page: 1, period, track } : asked,
+		tracks,
+	};
 }

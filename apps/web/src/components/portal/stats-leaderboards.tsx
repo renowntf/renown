@@ -1,0 +1,379 @@
+"use client";
+
+// Stats > Leaderboards: the four leaderboards (season, career level, fastest
+// mission, deepest expedition) and the level boards, one picked at a time,
+// its top three on the podium and the list carrying on from fourth; Right
+// now and the latest runs beside them (stats-side.tsx).
+//
+// Every board is a board (board-gate.tsx): the picker lists only the boards
+// with rows, a board asked for with none opens the first that has some, and
+// with one board left the picker gives way to its name. With no board at all
+// the section is left out.
+
+import {
+	DEFAULT_PROFILE,
+	findMapById,
+	type LeaderboardEntry,
+	type LeaderboardSnapshot,
+	type PortalSnapshot,
+	pickerShown,
+	pickShown,
+} from "@renown/game-data";
+import { type ChangeEvent, useCallback, useState } from "react";
+
+import { useBoardsShown } from "../board-gate";
+import {
+	LEVEL_BOARD_CHOICES,
+	type LevelBoardRoute,
+} from "../level-boards-view";
+import { playerFacing } from "../playlist-data";
+import {
+	LevelBoardPanel,
+	LevelBoardPicks,
+	type LevelChoices,
+	useLevelBoardRoute,
+	useLevelChoices,
+} from "./level-boards";
+import { Podium, type PodiumPlace } from "./podium";
+import { EmptyState, formatDuration, formatNumber, Rule } from "./shared";
+import { usePickRow } from "./stats-pick-row";
+import { StatsSide } from "./stats-side";
+
+type Scope = keyof LeaderboardSnapshot;
+
+interface ScopeEntry {
+	id: Scope;
+	label: string;
+}
+
+const SCOPES: readonly ScopeEntry[] = [
+	{ id: "season", label: "Season" },
+	{ id: "career", label: "Career level" },
+	{ id: "mission", label: "Fastest Mission" },
+	{ id: "wave", label: "Deepest Expedition" },
+];
+
+const LABELS = Object.fromEntries(
+	SCOPES.map((entry) => [entry.id, entry.label])
+) as Record<Scope, string>;
+
+/** The leaderboards with rows, in the picker's order. */
+export function useLeaderboardScopes(
+	snapshot: Pick<PortalSnapshot, "leaderboards">
+): Scope[] {
+	const shown = useBoardsShown();
+	return SCOPES.filter((entry) =>
+		shown("leaderboards", snapshot.leaderboards[entry.id])
+	).map((entry) => entry.id);
+}
+
+function scoreOf(scope: Scope, value: number): string {
+	return scope === "mission" ? formatDuration(value) : formatNumber(value);
+}
+
+function unitOf(scope: Scope, unit: string): string {
+	return scope === "mission" ? "clear" : unit;
+}
+
+/** The signed-in merc's name, lower case; the board has no Steam ids. */
+function myNameOf(snapshot: PortalSnapshot): string {
+	return snapshot.profile.displayName === DEFAULT_PROFILE.displayName
+		? ""
+		: snapshot.profile.displayName.trim().toLowerCase();
+}
+
+function isMe(row: LeaderboardEntry, myName: string): boolean {
+	return myName !== "" && row.displayName.trim().toLowerCase() === myName;
+}
+
+/** The level board on show: the one asked for while it has rows, else the
+ *  first that has, when no leaderboard has any. */
+function shownLevel(
+	asked: LevelBoardRoute | null,
+	levels: LevelChoices,
+	scopes: readonly Scope[]
+): LevelBoardRoute | null {
+	if (asked && levels.open.includes(asked.scope)) {
+		return asked;
+	}
+	return scopes.length === 0 ? levels.first : null;
+}
+
+/** The board the picker row keeps in view: none while searching. */
+function openBoardOf(search: string, levelOpen: boolean, scope: Scope): string {
+	if (search) {
+		return "";
+	}
+	return levelOpen ? "level" : scope;
+}
+
+/** The heading's note: a search spans every board, and with one board left
+ *  its name stands in the heading in place of a picker. */
+function noteOf(
+	search: string,
+	picker: boolean,
+	level: LevelBoardRoute | null,
+	chosen: ScopeEntry
+): string | undefined {
+	if (search) {
+		return "Every board";
+	}
+	if (picker) {
+		return;
+	}
+	if (level) {
+		return LEVEL_BOARD_CHOICES.find((choice) => choice.id === level.scope)
+			?.label;
+	}
+	return chosen.label;
+}
+
+export function StatsBoards({ snapshot }: { snapshot: PortalSnapshot }) {
+	return (
+		<div className="sv-cols sv-fixed">
+			<Leaderboards snapshot={snapshot} />
+			<StatsSide snapshot={snapshot} />
+		</div>
+	);
+}
+
+/** One row of a board, or of a search over every board. */
+interface FoundRow {
+	from: ScopeEntry;
+	row: LeaderboardEntry;
+}
+
+/** A search: every board with rows; else the chosen board from fourth on. */
+function rowsOf(
+	snapshot: PortalSnapshot,
+	scopes: readonly Scope[],
+	chosen: ScopeEntry,
+	search: string,
+	board: readonly LeaderboardEntry[]
+): FoundRow[] {
+	if (!search) {
+		return board.slice(3, 20).map((row) => ({ from: chosen, row }));
+	}
+	return SCOPES.filter((entry) => scopes.includes(entry.id))
+		.flatMap((entry) =>
+			snapshot.leaderboards[entry.id].map((row) => ({ from: entry, row }))
+		)
+		.filter(({ row }) => row.displayName.toLowerCase().includes(search))
+		.slice(0, 20);
+}
+
+function placesOf(
+	scope: Scope,
+	podium: readonly LeaderboardEntry[],
+	myName: string
+): PodiumPlace[] {
+	return podium.map((row) => {
+		const map = row.mapId
+			? (findMapById(row.mapId)?.label ?? playerFacing(row.mapId))
+			: "";
+		return {
+			classId: row.classId ?? undefined,
+			detail: map || undefined,
+			key: `${scope}-${row.rank}-${row.displayName}`,
+			name: row.displayName,
+			plainName: row.displayName,
+			steamId: row.steamId ?? undefined,
+			unit: unitOf(scope, row.unit),
+			value: scoreOf(scope, row.value),
+			you: isMe(row, myName),
+		};
+	});
+}
+
+function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
+	const [picked, setScope] = useState<Scope>("season");
+	const [query, setQuery] = useState("");
+	const scopes = useLeaderboardScopes(snapshot);
+	// The search reads the leaderboards' rows: with none there is no search.
+	const searchable = scopes.length > 0;
+	const search = searchable ? query.trim().toLowerCase() : "";
+	const levels = useLevelChoices();
+	// A level board (class, weapon...) when one is open: level-boards.tsx.
+	const [asked, setLevel] = useLevelBoardRoute();
+	const level = shownLevel(asked, levels, scopes);
+	const levelOpen = level !== null && !search;
+	const scope = pickShown(scopes, picked) ?? "season";
+	// The picker row scrolls sideways when the boards do not fit beside the
+	// search, keeping the open one in view.
+	const pickRow = usePickRow(openBoardOf(search, levelOpen, scope));
+	const pickScope = useCallback(
+		(next: Scope) => {
+			setScope(next);
+			setLevel(null);
+			setQuery("");
+		},
+		[setLevel]
+	);
+	const pickLevel = useCallback(
+		(next: LevelBoardRoute | null) => {
+			setLevel(next);
+			setQuery("");
+		},
+		[setLevel]
+	);
+	const typeQuery = useCallback(
+		(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
+		[]
+	);
+	const options = [...scopes, ...levels.open];
+	if (options.length === 0) {
+		return null;
+	}
+
+	const chosen: ScopeEntry = { id: scope, label: LABELS[scope] };
+	const board = levelOpen ? [] : snapshot.leaderboards[scope];
+	const rows = rowsOf(snapshot, scopes, chosen, search, board);
+	const myName = myNameOf(snapshot);
+	const places = placesOf(scope, search ? [] : board.slice(0, 3), myName);
+	// Your own place on the open board, pinned under the ranks when you are on it.
+	const mine =
+		search || levelOpen ? undefined : board.find((row) => isMe(row, myName));
+	const picker = pickerShown(options);
+	const note = noteOf(search, picker, levelOpen ? level : null, chosen);
+
+	return (
+		<section
+			aria-label="Leaderboards"
+			className="sv-board"
+			data-testid="global-stats-finder"
+		>
+			<Rule note={note}>Leaderboards</Rule>
+			<div className="sv-bar">
+				{picker ? (
+					<div
+						aria-label="Boards"
+						className="rn-picks"
+						ref={pickRow}
+						role="tablist"
+					>
+						<ScopePicks
+							current={search || levelOpen ? null : scope}
+							onPick={pickScope}
+							scopes={scopes}
+						/>
+						<LevelBoardPicks
+							choices={levels}
+							onPick={pickLevel}
+							route={search ? null : level}
+						/>
+					</div>
+				) : null}
+				{searchable ? (
+					<input
+						aria-label="Find a merc by name"
+						autoComplete="off"
+						className="rn-input"
+						id="global-player-search"
+						name="global-player-search"
+						onChange={typeQuery}
+						placeholder="Find a merc"
+						type="search"
+						value={query}
+					/>
+				) : null}
+			</div>
+			<div className="sv-board__body">
+				<Podium entries={places} key={scope} />
+				<BoardRows rows={rows} search={search} />
+				{level && levelOpen ? (
+					<LevelBoardPanel
+						choices={levels}
+						myName={myName}
+						onRoute={setLevel}
+						route={level}
+					/>
+				) : null}
+				{mine ? <MineRow row={mine} scope={scope} /> : null}
+				{/* A visitor's own search that finds nobody: the boards have rows. */}
+				{search && rows.length === 0 ? (
+					<EmptyState title="No merc by that name" />
+				) : null}
+			</div>
+		</section>
+	);
+}
+
+/** The leaderboards with rows, as picks. */
+function ScopePicks({
+	current,
+	onPick,
+	scopes,
+}: {
+	current: Scope | null;
+	onPick: (scope: Scope) => void;
+	scopes: readonly Scope[];
+}) {
+	return SCOPES.filter((entry) => scopes.includes(entry.id)).map((entry) => (
+		<button
+			aria-selected={entry.id === current}
+			className={entry.id === current ? "is-on" : ""}
+			key={entry.id}
+			onClick={() => onPick(entry.id)}
+			role="tab"
+			type="button"
+		>
+			{entry.label}
+		</button>
+	));
+}
+
+function BoardRows({
+	rows,
+	search,
+}: {
+	rows: readonly FoundRow[];
+	search: string;
+}) {
+	if (rows.length === 0) {
+		return null;
+	}
+	return (
+		<ol
+			aria-live="polite"
+			className="rn-rows"
+			start={search ? undefined : rows[0]?.row.rank}
+		>
+			{rows.map(({ from, row }) => (
+				<li
+					className="rn-row"
+					key={`${from.id}-${row.rank}-${row.displayName}`}
+				>
+					<span className="rn-row__pos" data-rank={row.rank}>
+						{row.rank}
+					</span>
+					<span className="rn-row__name">
+						{row.displayName}
+						{search ? <small>{from.label}</small> : null}
+					</span>
+					<span className="rn-row__value">
+						{scoreOf(from.id, row.value)}
+						<small>{unitOf(from.id, row.unit)}</small>
+					</span>
+				</li>
+			))}
+		</ol>
+	);
+}
+
+function MineRow({ row, scope }: { row: LeaderboardEntry; scope: Scope }) {
+	return (
+		<div className="sv-mine">
+			<span className="sv-mine__tag">You</span>
+			<div className="rn-row">
+				<span className="rn-row__pos" data-rank={row.rank}>
+					{row.rank}
+				</span>
+				<span className="rn-row__name">{row.displayName}</span>
+				<span className="rn-row__value">
+					{scoreOf(scope, row.value)}
+					<small>{unitOf(scope, row.unit)}</small>
+				</span>
+			</div>
+		</div>
+	);
+}

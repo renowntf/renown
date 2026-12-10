@@ -302,6 +302,11 @@
 		display: block;
 	}
 
+	/* A blank cell takes no room on its line. */
+	.rc-line__cell:empty {
+		display: none;
+	}
+
 	.rc-line__cell.is-wr .rc-line__label {
 		color: var(--rn-gold-dark);
 	}

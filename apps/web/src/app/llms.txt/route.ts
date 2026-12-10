@@ -1,4 +1,6 @@
 import {
+	type BoardsKnown,
+	boardPathOpen,
 	DEFAULT_SEASON_PARTS,
 	MAPS,
 	MODIFIERS,
@@ -8,6 +10,7 @@ import {
 } from "@renown/game-data";
 
 import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
+import { boardsKnown } from "@/lib/records-gate";
 import {
 	docsUrl,
 	PLAYLIST_COUNT_WORD,
@@ -20,7 +23,9 @@ import {
 // (the llmstxt.org format). Built once from the game data, so the playlists
 // and maps here are the same ones the Play screen and the boards use.
 
-export const dynamic = "force-static";
+// Rebuilt every minute: the Records part lists only the board pages that are
+// open (lib/records-gate.ts), and each comes back by itself with its first row.
+export const revalidate = 60;
 
 /** A line ends with a full stop unless it already ends a sentence. */
 function sentence(line: string): string {
@@ -48,7 +53,43 @@ function playlistLine(playlist: (typeof PLAYLISTS)[number]): string {
 	return link(playlist.label, playlistPage(playlist.id), notes.join(" "));
 }
 
-function body(): string {
+/** The Records part: each board page that is open, nothing while none is. */
+function recordsPart(known: BoardsKnown): string[] {
+	const listed = (line: { path: string; text: string }) =>
+		boardPathOpen(line.path, known) ? [line.text] : [];
+	const lines = [
+		{
+			path: "/records",
+			text: link(
+				"Records",
+				"/records",
+				"World records, season records and personal bests for every timed Mann vs. Machine mission."
+			),
+		},
+		{
+			path: "/records/map",
+			text: link(
+				"Maps",
+				"/records/map",
+				"Every Mann vs. Machine map on Renown, each with its own profile: its missions, its robots and its fastest clears."
+			),
+		},
+		...MAPS.map((map) => {
+			const path = `/records/map/${encodeURIComponent(map.id)}`;
+			return {
+				path,
+				text: link(
+					map.label,
+					path,
+					`The map's profile on Renown. ${sentence(map.threat)}`
+				),
+			};
+		}),
+	].flatMap(listed);
+	return lines.length > 0 ? ["## Records", "", ...lines, ""] : [];
+}
+
+function body(known: BoardsKnown): string {
 	return [
 		`# ${SITE_NAME}`,
 		"",
@@ -85,26 +126,7 @@ function body(): string {
 			`The update page: ${PLAYLIST_COUNT_WORD} playlists, contracts, medals and a season to climb.`
 		),
 		"",
-		"## Records",
-		"",
-		link(
-			"Records",
-			"/records",
-			"World records, season records and personal bests for every timed Mann vs. Machine mission."
-		),
-		link(
-			"Maps",
-			"/records/map",
-			"Every Mann vs. Machine map on Renown, each with its own profile: its missions, its robots and its fastest clears."
-		),
-		...MAPS.map((map) =>
-			link(
-				map.label,
-				`/records/map/${encodeURIComponent(map.id)}`,
-				`The map's profile on Renown. ${sentence(map.threat)}`
-			)
-		),
-		"",
+		...recordsPart(known),
 		"## Progression",
 		"",
 		link(
@@ -125,10 +147,10 @@ function body(): string {
 	].join("\n");
 }
 
-export function GET() {
-	return new Response(body(), {
+export async function GET() {
+	return new Response(body(await boardsKnown()), {
 		headers: {
-			"Cache-Control": "public, max-age=3600, s-maxage=86400",
+			"Cache-Control": `public, max-age=${revalidate}, s-maxage=${revalidate}`,
 			"Content-Type": "text/markdown; charset=utf-8",
 		},
 	});

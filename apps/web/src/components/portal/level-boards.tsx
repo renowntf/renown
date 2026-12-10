@@ -5,12 +5,27 @@
 // A class picker and a weapon picker choose the board; the address says
 // which one is open (`/stats?board=class&class=pyro`), so the Classes and
 // weapons rows can link straight to a board.
+//
+// Each is a board (board-gate.tsx): the pickers list only the boards with
+// rows, from one read of the level picks (board-entities-store.ts), and a
+// picker with one option left gives way to the board's own title.
 
-import type { LevelBoardScope, MasteryClassId } from "@renown/game-data";
-import { LEVEL_CLASSES, weaponById, weaponsOfClass } from "@renown/game-data";
+import {
+	LEVEL_CLASSES,
+	LEVEL_SCOPE_KINDS,
+	type LevelBoardScope,
+	type LevelPicksAnswer,
+	levelBoardHasRows,
+	type MasteryClassId,
+	pickerShown,
+	pickShown,
+	weaponById,
+	weaponsOfClass,
+} from "@renown/game-data";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-
+import { levelPicksRead } from "../board-entities-store";
+import { Board, useBoardsShown } from "../board-gate";
 import {
 	LEVEL_BOARD_CHOICES,
 	type LevelBoardRoute,
@@ -22,11 +37,12 @@ import {
 	parseLevelBoardRoute,
 	searchWithBoard,
 } from "../level-boards-view";
+import { useShared } from "../shared-answer";
 import { recordsHref } from "../timer-view";
 import { useLevelBoard } from "../use-level-board";
-import { BOARD_FAILED } from "./board-failed";
 import { Podium, type PodiumPlace } from "./podium";
-import { CLASS_ICON_URLS, EmptyState } from "./shared";
+import { RecordsLink } from "./records-parts";
+import { CLASS_ICON_URLS } from "./shared";
 
 import "../../styles/level-boards.css";
 
@@ -54,24 +70,109 @@ export function useLevelBoardRoute(): [
 	return [route, open];
 }
 
-/** The four board choices, for the Leaderboards picker. */
+/** The level boards with rows: the picks the API answered, the scopes
+ *  that have a board with rows, and the first such board. */
+export interface LevelChoices {
+	first: LevelBoardRoute | null;
+	open: LevelBoardScope[];
+	picks: LevelPicksAnswer;
+}
+
+/** The classes whose board of this scope has rows. */
+function classesWithRows(
+	picks: LevelPicksAnswer,
+	scope: LevelBoardScope
+): MasteryClassId[] {
+	return LEVEL_CLASSES.map((entry) => entry.id).filter((classId) =>
+		scope === "weapon"
+			? weaponsOfClass(classId).some((weapon) =>
+					picks.weapon.includes(weapon.id)
+				)
+			: levelBoardHasRows(picks, scope, classId)
+	);
+}
+
+/** The weapons of a class whose board has rows. */
+function weaponsWithRows(picks: LevelPicksAnswer, classId: MasteryClassId) {
+	return weaponsOfClass(classId).filter((weapon) =>
+		picks.weapon.includes(weapon.id)
+	);
+}
+
+/**
+ * A route made to land on a board with rows: the class and weapon asked for
+ * while their board has rows, else the first that has. Null when the scope
+ * has none.
+ */
+export function routeWithRows(
+	picks: LevelPicksAnswer,
+	route: LevelBoardRoute
+): LevelBoardRoute | null {
+	if (route.scope === "classes") {
+		return picks.classes ? route : null;
+	}
+	const classId = pickShown(classesWithRows(picks, route.scope), route.classId);
+	if (classId === null) {
+		return null;
+	}
+	if (route.scope !== "weapon") {
+		return levelBoardRoute(route.scope, classId);
+	}
+	const weapons = weaponsWithRows(picks, classId).map((weapon) => weapon.id);
+	const weaponId =
+		classId === route.classId && route.weaponId
+			? pickShown(weapons, route.weaponId)
+			: (weapons[0] ?? null);
+	return levelBoardRoute("weapon", classId, weaponId);
+}
+
+/** The level boards with rows, read once for every option. */
+export function useLevelChoices(): LevelChoices {
+	const picks = useShared(levelPicksRead).value;
+	const shown = useBoardsShown();
+	const open = LEVEL_BOARD_CHOICES.map((choice) => choice.id).filter((scope) =>
+		shown(
+			LEVEL_SCOPE_KINDS[scope],
+			classesWithRows(picks, scope).length +
+				(scope === "classes" && picks.classes ? 1 : 0)
+		)
+	);
+	const [first] = open;
+	return {
+		first: first ? routeWithRows(picks, levelBoardRoute(first)) : null,
+		open,
+		picks,
+	};
+}
+
+/** The level board choices with rows, for the Leaderboards picker. */
 export function LevelBoardPicks({
+	choices,
 	onPick,
 	route,
 }: {
+	choices: LevelChoices;
 	onPick: (route: LevelBoardRoute) => void;
 	route: LevelBoardRoute | null;
 }) {
 	return (
 		<>
-			{LEVEL_BOARD_CHOICES.map((choice) => (
+			{LEVEL_BOARD_CHOICES.filter((choice) =>
+				choices.open.includes(choice.id)
+			).map((choice) => (
 				<button
 					aria-selected={route?.scope === choice.id}
 					className={route?.scope === choice.id ? "is-on" : ""}
 					key={choice.id}
-					onClick={() =>
-						onPick(levelBoardRoute(choice.id, route?.classId, route?.weaponId))
-					}
+					onClick={() => {
+						const next = routeWithRows(
+							choices.picks,
+							levelBoardRoute(choice.id, route?.classId, route?.weaponId)
+						);
+						if (next) {
+							onPick(next);
+						}
+					}}
 					role="tab"
 					type="button"
 				>
@@ -84,11 +185,16 @@ export function LevelBoardPicks({
 
 function ClassPicker({
 	classId,
+	classes,
 	onPick,
 }: {
 	classId: MasteryClassId;
+	classes: readonly MasteryClassId[];
 	onPick: (classId: MasteryClassId) => void;
 }) {
+	if (!pickerShown(classes)) {
+		return null;
+	}
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips
 		<div
@@ -96,39 +202,44 @@ function ClassPicker({
 			className="rn-picks wm-picks lb-classes"
 			role="group"
 		>
-			{LEVEL_CLASSES.map((entry) => (
-				<button
-					aria-label={entry.label}
-					aria-pressed={classId === entry.id}
-					className={classId === entry.id ? "is-on" : ""}
-					key={entry.id}
-					onClick={() => onPick(entry.id)}
-					title={entry.label}
-					type="button"
-				>
-					<Image
-						alt=""
-						height={32}
-						src={CLASS_ICON_URLS[entry.id] ?? ""}
-						unoptimized
-						width={32}
-					/>
-				</button>
-			))}
+			{LEVEL_CLASSES.filter((entry) => classes.includes(entry.id)).map(
+				(entry) => (
+					<button
+						aria-label={entry.label}
+						aria-pressed={classId === entry.id}
+						className={classId === entry.id ? "is-on" : ""}
+						key={entry.id}
+						onClick={() => onPick(entry.id)}
+						title={entry.label}
+						type="button"
+					>
+						<Image
+							alt=""
+							height={32}
+							src={CLASS_ICON_URLS[entry.id] ?? ""}
+							unoptimized
+							width={32}
+						/>
+					</button>
+				)
+			)}
 		</div>
 	);
 }
 
 function WeaponPicker({
-	classId,
 	onPick,
 	weaponId,
+	weapons,
 }: {
-	classId: MasteryClassId;
 	onPick: (weaponId: string) => void;
 	weaponId: string | null;
+	weapons: readonly { id: string; name: string }[];
 }) {
 	const weapon = weaponId ? weaponById(weaponId) : undefined;
+	if (!pickerShown(weapons)) {
+		return null;
+	}
 	return (
 		<label className="lb-weapon">
 			<span aria-hidden="true" className="lb-weapon__icon">
@@ -148,7 +259,7 @@ function WeaponPicker({
 				onChange={(event) => onPick(event.target.value)}
 				value={weaponId ?? ""}
 			>
-				{weaponsOfClass(classId).map((entry) => (
+				{weapons.map((entry) => (
 					<option key={entry.id} value={entry.id}>
 						{entry.name}
 					</option>
@@ -164,15 +275,18 @@ function playerHref(steamId: string): string {
 
 /** The open level board: its pickers, podium and rows. */
 export function LevelBoardPanel({
+	choices,
 	myName,
 	onRoute,
-	route,
+	route: asked,
 }: {
+	choices: LevelChoices;
 	/** The signed-in merc's name, lower case, to mark their row. */
 	myName: string;
 	onRoute: (route: LevelBoardRoute) => void;
 	route: LevelBoardRoute;
 }) {
+	const route = routeWithRows(choices.picks, asked) ?? asked;
 	const board = useLevelBoard(route);
 	const entries = board.status === "ready" ? board.entries : [];
 	const podiumClass: string | undefined =
@@ -194,70 +308,72 @@ export function LevelBoardPanel({
 	});
 	const rows = entries.slice(3, 20);
 	const scope: LevelBoardScope = route.scope;
+	const pick = (next: LevelBoardRoute) =>
+		onRoute(routeWithRows(choices.picks, next) ?? next);
 	return (
-		<div className="lb" data-scope={scope}>
+		<div className="lb-board" data-scope={scope}>
 			<div className="lb-pick">
 				{scope === "classes" ? null : (
 					<ClassPicker
+						classes={classesWithRows(choices.picks, scope)}
 						classId={route.classId}
 						onPick={(classId) =>
-							onRoute(levelBoardRoute(scope, classId, route.weaponId))
+							pick(levelBoardRoute(scope, classId, route.weaponId))
 						}
 					/>
 				)}
 				{scope === "weapon" ? (
 					<WeaponPicker
-						classId={route.classId}
 						onPick={(weaponId) =>
-							onRoute(levelBoardRoute(scope, route.classId, weaponId))
+							pick(levelBoardRoute(scope, route.classId, weaponId))
 						}
 						weaponId={route.weaponId}
+						weapons={weaponsWithRows(choices.picks, route.classId)}
 					/>
 				) : null}
 			</div>
-			<p className="lb-title">
-				<b>{levelBoardTitle(route)}</b>
-				<small>{levelBoardNote(route)}</small>
-			</p>
-			{board.status === "failed" ? (
-				<EmptyState title={BOARD_FAILED.title}>{BOARD_FAILED.line}</EmptyState>
-			) : (
+			{/* The board itself: nothing while it loads, fails or has no rows. */}
+			<Board kind={LEVEL_SCOPE_KINDS[scope]} rows={entries}>
+				<p className="lb-title">
+					<b>{levelBoardTitle(route)}</b>
+					<small>{levelBoardNote(route)}</small>
+				</p>
 				<Podium
 					entries={places}
 					key={`${scope}-${route.classId}-${route.weaponId}`}
-					loading={board.status === "loading"}
-					openLabel="Level up to take it"
 				/>
-			)}
-			{rows.length > 0 ? (
-				<ol className="rn-rows lb-rows" start={rows[0]?.rank}>
-					{rows.map((entry) => {
-						const shown = levelBoardValue(entry);
-						const detail = levelBoardDetail(entry, route);
-						const you =
-							myName !== "" &&
-							entry.displayName.trim().toLowerCase() === myName;
-						return (
-							<li
-								className={`rn-row ${you ? "is-on" : ""}`}
-								key={entry.steamId}
-							>
-								<span className="rn-row__pos" data-rank={entry.rank}>
-									{entry.rank}
-								</span>
-								<span className="rn-row__name">
-									<a href={playerHref(entry.steamId)}>{entry.displayName}</a>
-									{detail ? <small>{detail}</small> : null}
-								</span>
-								<span className="rn-row__value">
-									{shown.value}
-									<small>{shown.unit}</small>
-								</span>
-							</li>
-						);
-					})}
-				</ol>
-			) : null}
+				{rows.length > 0 ? (
+					<ol className="rn-rows lb-rows" start={rows[0]?.rank}>
+						{rows.map((entry) => {
+							const shown = levelBoardValue(entry);
+							const detail = levelBoardDetail(entry, route);
+							const you =
+								myName !== "" &&
+								entry.displayName.trim().toLowerCase() === myName;
+							return (
+								<li
+									className={`rn-row ${you ? "is-on" : ""}`}
+									key={entry.steamId}
+								>
+									<span className="rn-row__pos" data-rank={entry.rank}>
+										{entry.rank}
+									</span>
+									<span className="rn-row__name">
+										<RecordsLink href={playerHref(entry.steamId)}>
+											{entry.displayName}
+										</RecordsLink>
+										{detail ? <small>{detail}</small> : null}
+									</span>
+									<span className="rn-row__value">
+										{shown.value}
+										<small>{shown.unit}</small>
+									</span>
+								</li>
+							);
+						})}
+					</ol>
+				) : null}
+			</Board>
 		</div>
 	);
 }

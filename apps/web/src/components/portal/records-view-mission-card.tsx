@@ -1,7 +1,9 @@
 "use client";
 
 // One mission card on the records hub: the map photo, then a line of times
-// for every timed track of the mission.
+// for every track of the mission that has one (records-view-missions.tsx
+// hands it only those). A cell with no time stays blank, its label too, and
+// a column that no track fills has no heading.
 
 import type { TimerMissionSummary } from "@renown/game-data";
 import { findMapById, formatTimeDelta } from "@renown/game-data";
@@ -28,6 +30,8 @@ export function MissionCard({
 		(most, track) => Math.max(most, track.finishers),
 		0
 	);
+	const season = group.tracks.some((track) => track.seasonRecord);
+	const yours = group.tracks.some((track) => track.you);
 	return (
 		<article className="rn-paper rc-card" data-tracks={group.tracks.length}>
 			<RecordsLink className="rc-card__photo" href={href}>
@@ -49,8 +53,8 @@ export function MissionCard({
 				<div aria-hidden="true" className="rc-card__head">
 					<span>Track</span>
 					<span>World record</span>
-					<span>{seasonName}</span>
-					<span>Your best</span>
+					<span>{season ? seasonName : null}</span>
+					<span>{yours ? "Your best" : null}</span>
 				</div>
 				<ul className="rc-card__tracks">
 					{group.tracks.map((mission) => (
@@ -63,11 +67,11 @@ export function MissionCard({
 				</ul>
 				<p className="rc-card__foot">
 					<span>
-						{finishers > 0
-							? `${formatNumber(finishers)} merc${finishers === 1 ? "" : "s"} on the boards`
-							: "Nobody has finished yet"}
+						{formatNumber(finishers)} merc{finishers === 1 ? "" : "s"} on the
+						boards
 					</span>
 					<RecordsLink
+						action
 						className="rc-card__maplink"
 						href={recordsHref({ kind: "map", mapId: group.mapId })}
 					>
@@ -86,6 +90,7 @@ function TrackLine({
 	seasonName,
 }: {
 	mission: TimerMissionSummary;
+	/** The current season in words (periodLabel). */
 	seasonName: string;
 }) {
 	const href = boardHref(mission.missionId, mission.track);
@@ -111,9 +116,9 @@ function TrackLine({
 							<small>{holderLine(record)}</small>
 						</span>
 						<span className="rc-line__cell">
-							<b className="rc-line__label">{seasonName}</b>
 							{mission.seasonRecord ? (
 								<>
+									<b className="rc-line__label">{seasonName}</b>
 									<RunTime ms={mission.seasonRecord.timeMs} />
 									<small>
 										{mission.seasonRecord.runId === record.runId
@@ -121,14 +126,12 @@ function TrackLine({
 											: holderLine(mission.seasonRecord)}
 									</small>
 								</>
-							) : (
-								<small>Open this season</small>
-							)}
+							) : null}
 						</span>
 						<span className="rc-line__cell is-pb">
-							<b className="rc-line__label">Your best</b>
 							{mission.you ? (
 								<>
+									<b className="rc-line__label">Your best</b>
 									<RunTime ms={mission.you.timeMs} />
 									<small>
 										{mission.you.place === 1 ? (
@@ -144,14 +147,10 @@ function TrackLine({
 										)}
 									</small>
 								</>
-							) : (
-								<small>No time yet</small>
-							)}
+							) : null}
 						</span>
 					</>
-				) : (
-					<span className="rc-line__empty">No time yet</span>
-				)}
+				) : null}
 				<span aria-hidden="true" className="rc-line__go">
 					›
 				</span>

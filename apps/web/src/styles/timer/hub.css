@@ -57,6 +57,12 @@ a.rc-callout:hover {
 	align-items: start;
 }
 
+/* A board with no rows is left out whole: the other one takes the width. */
+.rc-cols:not(:has(> .rc-side)),
+.rc-cols:not(:has(> section)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
 .rc-side {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);

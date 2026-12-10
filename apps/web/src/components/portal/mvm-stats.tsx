@@ -3,7 +3,8 @@
 // MvM stats, grouped Combat to Survival (game-data mvm-stats.ts): the
 // signed-in merc's sheet on Stats > My stats, a merc's shelf on their public
 // page, and every merc added up on Stats > All mercs. Each stat shows every
-// digit, its unit and, for big numbers, a short form (140.3B).
+// digit, its unit and, for big numbers, a short form (140.3B). Each sheet is
+// a board (kind mvmStats): with nothing counted it is left out whole.
 
 import type {
 	PlayerStatSheet,
@@ -13,40 +14,48 @@ import type {
 import {
 	formatStatFull,
 	formatStatShort,
+	pickerShown,
 	STAT_SCOPES,
 } from "@renown/game-data";
 import { useState } from "react";
 
 import {
 	communitySections,
-	countedStats,
 	type StatSection,
 	scopeLabel,
+	scopesWithRows,
 	statSections,
 } from "../mvm-stats-view";
+import { useBoardOpen } from "../records-gate-store";
 import { useCommunityStats, usePlayerStatSheet } from "../use-mvm-stats";
-import { AuthStrip, EmptyState, Rule } from "./shared";
+import { AuthStrip, Rule } from "./shared";
 
 import "../../styles/mvm-stats.css";
 
-/** Career or Season. */
+/** Career or Season: only the scopes with rows, and no picker for one. */
 export function ScopePicks({
 	label,
 	onScope,
 	scope,
+	scopes = STAT_SCOPES,
 	season,
 	seasonNumber,
 }: {
 	label: string;
 	onScope: (scope: StatScope) => void;
 	scope: StatScope;
+	/** The scopes with rows. */
+	scopes?: readonly StatScope[];
 	/** The running season, from the season config, to name the season scope. */
 	season: Pick<SeasonConfig, "id" | "label">;
 	seasonNumber: number;
 }) {
+	if (!pickerShown(scopes)) {
+		return null;
+	}
 	return (
 		<div aria-label={label} className="rn-picks mv-scope" role="tablist">
-			{STAT_SCOPES.map((entry) => (
+			{scopes.map((entry) => (
 				<button
 					aria-selected={scope === entry}
 					className={scope === entry ? "is-on" : ""}
@@ -101,7 +110,8 @@ export function StatGroups({
 	);
 }
 
-/** One merc's sheet with its Career and Season toggle. */
+/** One merc's sheet with its Career and Season toggle, over the scopes that
+ *  count anything; nothing at all while none does. */
 function StatSheet({
 	heading,
 	season,
@@ -111,9 +121,12 @@ function StatSheet({
 	season: Pick<SeasonConfig, "id" | "label">;
 	sheet: PlayerStatSheet;
 }) {
-	const [scope, setScope] = useState<StatScope>("career");
-	const sections = statSections(sheet[scope]);
-	const counted = countedStats(sections);
+	const scopes = scopesWithRows(sheet);
+	const [picked, setScope] = useState<StatScope>("career");
+	const scope = scopes.includes(picked) ? picked : scopes[0];
+	if (!scope) {
+		return null;
+	}
 	return (
 		<section aria-label={heading} className="mv" data-testid="mvm-stat-sheet">
 			<Rule note={scopeLabel(scope, sheet.seasonNumber, season)}>
@@ -124,6 +137,7 @@ function StatSheet({
 					label="Career or season"
 					onScope={setScope}
 					scope={scope}
+					scopes={scopes}
 					season={season}
 					seasonNumber={sheet.seasonNumber}
 				/>
@@ -133,24 +147,13 @@ function StatSheet({
 					</small>
 				) : null}
 			</div>
-			{counted > 0 ? (
-				<StatGroups sections={sections} />
-			) : (
-				<EmptyState
-					title={
-						scope === "season"
-							? "Nothing counted this season yet"
-							: "Nothing counted yet"
-					}
-				>
-					Every robot, credit and heal in a run counts here.
-				</EmptyState>
-			)}
+			<StatGroups sections={statSections(sheet[scope])} />
 		</section>
 	);
 }
 
-/** Stats > My stats: the signed-in merc. */
+/** Stats > My stats: the signed-in merc. Signed out, the sign-in strip; with
+ *  no stats on record (or still reading), nothing. */
 export function MyMvmStats({
 	authenticated,
 	season,
@@ -161,25 +164,17 @@ export function MyMvmStats({
 	steamId: string | null;
 }) {
 	const load = usePlayerStatSheet(authenticated ? steamId : null);
+	const open = useBoardOpen("mvmStats");
 	if (!authenticated) {
 		return <AuthStrip what="see your MvM stats" />;
 	}
-	// The Steam ID comes with the party status, a moment after sign-in.
-	if (load.status === "loading" || !steamId) {
-		return <EmptyState title="Opening your stat sheet" />;
-	}
-	if (load.status !== "ready") {
-		return (
-			<EmptyState title="No stats on record yet">
-				Play a mission: damage, robots, credits and heals count from the first
-				wave.
-			</EmptyState>
-		);
+	if (!(open && load.status === "ready")) {
+		return null;
 	}
 	return <StatSheet heading="My stats" season={season} sheet={load.data} />;
 }
 
-/** A merc's public page: their sheet, hidden while there is none. */
+/** A merc's public page: their sheet, left out while there is none. */
 export function PlayerMvmStatsShelf({
 	displayName,
 	season,
@@ -190,41 +185,35 @@ export function PlayerMvmStatsShelf({
 	steamId: string;
 }) {
 	const load = usePlayerStatSheet(steamId);
-	if (load.status !== "ready") {
+	const open = useBoardOpen("mvmStats");
+	if (!(open && load.status === "ready")) {
 		return null;
 	}
-	const anything =
-		countedStats(statSections(load.data.career)) > 0 ||
-		countedStats(statSections(load.data.season)) > 0;
-	return anything ? (
+	return (
 		<StatSheet
 			heading={`${displayName}'s MvM stats`}
 			season={season}
 			sheet={load.data}
 		/>
-	) : null;
+	);
 }
 
-/** Stats > All mercs: every merc's totals added up. */
+/** Stats > All mercs: every merc's totals added up, over the scopes that
+ *  count anything; nothing while loading, failed or empty. */
 export function CommunityMvmStats({
 	season,
 }: {
 	season: Pick<SeasonConfig, "id" | "label">;
 }) {
 	const load = useCommunityStats();
-	const [scope, setScope] = useState<StatScope>("career");
-	if (load.status === "loading") {
-		return <EmptyState title="Adding up every merc" />;
+	const open = useBoardOpen("mvmStats");
+	const [picked, setScope] = useState<StatScope>("career");
+	const answer = load.status === "ready" ? load.data : null;
+	const scopes = answer ? scopesWithRows(answer, communitySections) : [];
+	const scope = scopes.includes(picked) ? picked : scopes[0];
+	if (!(open && answer && scope)) {
+		return null;
 	}
-	if (load.status !== "ready") {
-		return (
-			<EmptyState title="No totals yet">
-				The totals fill in once the servers report the first runs.
-			</EmptyState>
-		);
-	}
-	const answer = load.data;
-	const sections = communitySections(answer[scope]);
 	return (
 		<section
 			aria-label="All mercs"
@@ -239,6 +228,7 @@ export function CommunityMvmStats({
 					label="Career or season"
 					onScope={setScope}
 					scope={scope}
+					scopes={scopes}
 					season={season}
 					seasonNumber={answer.seasonNumber}
 				/>
@@ -252,11 +242,7 @@ export function CommunityMvmStats({
 					</small>
 				</p>
 			</div>
-			{countedStats(sections) > 0 ? (
-				<StatGroups sections={sections} />
-			) : (
-				<EmptyState title="Nothing counted this season yet" />
-			)}
+			<StatGroups sections={communitySections(answer[scope])} />
 		</section>
 	);
 }

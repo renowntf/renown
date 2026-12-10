@@ -6,8 +6,10 @@
 // owns the data and hands each screen its part.
 
 import type { PortalSnapshot } from "@renown/game-data";
+import { notFound } from "next/navigation";
 import type { ComponentProps } from "react";
 
+import { useAddressClosed } from "../board-gate";
 import type { PortalTab } from "../shell/shell-tabs";
 import { MyShowcase } from "../showcase";
 import type { useTradeBoard } from "../use-trades";
@@ -16,9 +18,11 @@ import { MyClassesAndWeapons } from "./classes-and-weapons";
 import { ContractsView } from "./contracts-view";
 import { ItemsView, type TokenInventory } from "./items-view";
 import { LoadoutView } from "./loadout-view";
+import { TAB_ROUTES } from "./portal-routes";
 import { RecordsNav } from "./records-parts";
 import { RecordsView } from "./records-view";
 import { SeasonEventView } from "./season-event-view";
+import { StatsBoards } from "./stats-leaderboards";
 import { StatsView } from "./stats-view";
 import { StoreView } from "./store-view";
 
@@ -43,9 +47,22 @@ interface PortalScreenProps {
 	you: { image: string | null; name: string };
 }
 
+/** The board page a tab stands at, or the home address for any other. */
+function addressOf({ recordsLocation, tab }: PortalScreenProps): string {
+	if (tab === "stats") {
+		return TAB_ROUTES.stats;
+	}
+	return tab === "records" ? recordsLocation : "/";
+}
+
 /** The screen under the open tab. A map's name on any of them opens its
- * profile in place, on the Records tab. */
+ * profile in place, on the Records tab. A board page found closed after a
+ * move inside the portal ends on the not-found page, as its address would
+ * from the server (board-gate.tsx). */
 export function PortalScreen(props: PortalScreenProps) {
+	if (useAddressClosed(addressOf(props))) {
+		notFound();
+	}
 	return (
 		<RecordsNav.Provider value={props.onOpenRecords}>
 			<TabScreen {...props} />
@@ -120,6 +137,8 @@ function TabScreen({
 							steamId={steamId}
 						/>
 					}
+					authenticated={authenticated}
+					boards={<StatsBoards snapshot={snapshot} />}
 					classes={<MyClassesAndWeapons authenticated={authenticated} />}
 					snapshot={snapshot}
 				/>

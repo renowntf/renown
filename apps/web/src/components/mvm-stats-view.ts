@@ -19,6 +19,7 @@ import {
 	isCatalogStatKey,
 	STAT_CATALOG,
 	STAT_GROUPS,
+	STAT_SCOPES,
 	seasonKeyLabel,
 	statDefinition,
 	statShownValue,
@@ -118,6 +119,19 @@ export function countedStats(sections: readonly StatSection[]): number {
 	);
 }
 
+/** The scopes (Career, Season) with at least one counted stat: the rows of
+ *  an MvM stat sheet (board kind mvmStats). */
+export function scopesWithRows(
+	totals: Readonly<Record<StatScope, Readonly<Record<string, unknown>>>>,
+	sections: (
+		values: Readonly<Record<string, unknown>>
+	) => StatSection[] = statSections
+): StatScope[] {
+	return STAT_SCOPES.filter(
+		(scope) => countedStats(sections(totals[scope])) > 0
+	);
+}
+
 export const STAT_SCOPE_LABELS: Readonly<Record<StatScope, string>> = {
 	career: "Career",
 	season: "Season",
@@ -164,8 +178,20 @@ export function statBoardPath(
 	return `/api/renown/stats/board?${params.toString()}`;
 }
 
-/** The stat picker: every stat by group, for a select with optgroups. */
-export function statPickerGroups(): {
+/** The stats whose board has rows in a scope: a counter some merc has
+ *  added to (the community totals, one read). A best has no community
+ *  total, so it is left out of the picker. */
+export function statsWithRows(
+	totals: Readonly<Record<string, number>>
+): CatalogStatKey[] {
+	return COMMUNITY_STAT_KEYS.filter((key) => (totals[key] ?? 0) > 0);
+}
+
+/** The stat picker: the given stats by group, for a select with optgroups;
+ *  a group with none of them is left out. */
+export function statPickerGroups(
+	shown: readonly CatalogStatKey[] = STAT_CATALOG.map((entry) => entry.id)
+): {
 	id: StatGroupId;
 	label: string;
 	stats: { id: CatalogStatKey; label: string }[];
@@ -173,10 +199,10 @@ export function statPickerGroups(): {
 	return STAT_GROUPS.map((group) => ({
 		id: group.id,
 		label: group.label,
-		stats: STAT_CATALOG.filter((entry) => entry.group === group.id).map(
-			(entry) => ({ id: entry.id, label: entry.label })
-		),
-	}));
+		stats: STAT_CATALOG.filter(
+			(entry) => entry.group === group.id && shown.includes(entry.id)
+		).map((entry) => ({ id: entry.id, label: entry.label })),
+	})).filter((group) => group.stats.length > 0);
 }
 
 /** A stat's label and unit, with a plain fallback for an unknown id. */

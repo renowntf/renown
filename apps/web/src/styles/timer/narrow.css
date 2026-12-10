@@ -194,6 +194,11 @@
 		text-align: left;
 	}
 
+	/* A blank cell takes no room on its line. */
+	.rc-pb__cell:empty {
+		display: none;
+	}
+
 	.rc-pb .rn-row__name small {
 		flex-wrap: wrap;
 		white-space: normal;

@@ -10,11 +10,6 @@
 		max-width: 580px;
 	}
 
-	.sv-fixed .pd__status {
-		margin-top: 6px;
-		font-size: 15px;
-	}
-
 	.sv-fixed .sv-board .pd .pd__spot[data-place="1"] {
 		--pd-h: 60px;
 	}
@@ -145,8 +140,7 @@
 			height: 48px;
 		}
 
-		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__face--plate,
-		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__face--open {
+		.sv-fixed .pd:not([data-stage]) .pd__spot[data-place] .pd__face--plate {
 			padding: 3px 0 0;
 			font-size: 18px;
 		}

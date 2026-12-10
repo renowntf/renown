@@ -366,4 +366,19 @@
 	.ml-class__who b {
 		font-size: 19px;
 	}
+
+	/* The level board link takes its own line under the face, so the class
+	   name and the play time keep the full width of the card. */
+	.ml-class__top {
+		flex-wrap: wrap;
+		padding: 0 10px 8px 0;
+	}
+
+	.ml-class__face {
+		flex-basis: 100%;
+	}
+
+	.ml-class__top > .lb-link {
+		margin-left: auto;
+	}
 }

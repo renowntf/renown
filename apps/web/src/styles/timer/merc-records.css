@@ -149,10 +149,3 @@
 	font-family: var(--rn-label);
 	font-size: 15px;
 }
-
-.rc-pb__none {
-	font-family: var(--rn-label);
-	font-size: 16px;
-	color: var(--rn-ink-soft);
-	text-transform: uppercase;
-}

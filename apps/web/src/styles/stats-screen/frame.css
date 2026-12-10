@@ -49,6 +49,11 @@
 		min-height: 0;
 	}
 
+	.sv-cols.sv-fixed:not(:has(> .sv-side)),
+	.sv-cols.sv-fixed:not(:has(> .sv-board)) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	/* The panel is a size container: the podium and the layout under the bar
 	 * go by the height the panel really has, notices or not. Should the frame
 	 * ever stop giving it a height, it falls back to the one named here. If

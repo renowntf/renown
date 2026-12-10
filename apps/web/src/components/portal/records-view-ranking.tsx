@@ -1,11 +1,20 @@
 "use client";
 
 // The Ranking view of the records hub: the points ranking for all time or the
-// season, its top three on the podium, paged 50 at a time.
+// season, its top three on the podium, paged 50 at a time. A board
+// (board-gate.tsx): nothing while it has no rows, loads or fails; the season
+// is a choice only once it has a time.
 
 import type { TimerRanking, TimerRankingRow } from "@renown/game-data";
-import { TIMER_ALL_TIME } from "@renown/game-data";
+import {
+	pickerShown,
+	pickShown,
+	seasonHasTimes,
+	TIMER_ALL_TIME,
+} from "@renown/game-data";
 import { useState } from "react";
+
+import { Board } from "../board-gate";
 
 import { CosmeticName, ProfileCard } from "../cosmetics/profile-card";
 import type { CardLook } from "../cosmetics/types";
@@ -26,11 +35,10 @@ import {
 	RecordsLink,
 	type RecordsShared,
 	RecordsTab,
-	RecordsUnavailable,
 	TierTag,
 } from "./records-parts";
 import { useRowLooks } from "./records-view-looks";
-import { EmptyState, formatNumber, Rule } from "./shared";
+import { formatNumber, Rule } from "./shared";
 
 const RANKING_PAGE = 50;
 
@@ -122,7 +130,6 @@ function RankingPodium({
 				) : null
 			}
 			link={RecordsLink}
-			openLabel="Post a timed clear to take it"
 		/>
 	);
 }
@@ -146,9 +153,6 @@ function RankingRows({
 	const lookFor = useRowLooks(
 		ranking.you ? [...ranking.rows, ranking.you] : ranking.rows
 	);
-	if (ranking.rows.length === 0) {
-		return <EmptyState title={`Nobody is ranked for ${periodWords} yet`} />;
-	}
 	const { you } = ranking;
 	const youShown =
 		you !== null && ranking.rows.some((row) => row.steamId === you.steamId);
@@ -209,55 +213,63 @@ export function RankingView({
 	route: Extract<RecordsRoute, { kind: "hub" }>;
 	shared: RecordsShared;
 }) {
+	// The season is a choice once it has a time; asked for before, the
+	// ranking of all time shows.
+	const periods = seasonHasTimes(shared.index.data)
+		? [TIMER_ALL_TIME, shared.seasonId]
+		: [TIMER_ALL_TIME];
+	const period = pickShown(periods, route.period) ?? TIMER_ALL_TIME;
 	const [page, setPage] = useState(1);
-	const [pageFor, setPageFor] = useState(route.period);
-	if (pageFor !== route.period) {
-		setPageFor(route.period);
+	const [pageFor, setPageFor] = useState(period);
+	if (pageFor !== period) {
+		setPageFor(period);
 		setPage(1);
 	}
 	const ranking = useTimerAnswer(
-		`/ranking?period=${encodeURIComponent(route.period)}&offset=${(page - 1) * RANKING_PAGE}&limit=${RANKING_PAGE}`,
+		`/ranking?period=${encodeURIComponent(period)}&offset=${(page - 1) * RANKING_PAGE}&limit=${RANKING_PAGE}`,
 		parseTimerRanking
 	);
-	const data = ranking.data ?? ranking.previous;
-	const periods = [TIMER_ALL_TIME, shared.seasonId];
+	const data =
+		ranking.status === "ready" || ranking.status === "loading"
+			? (ranking.data ?? ranking.previous)
+			: null;
 	return (
-		<section aria-label="Ranking">
-			<Rule
-				note={data ? `${formatNumber(data.ranked)} mercs ranked` : undefined}
-			>
-				Ranking
-			</Rule>
-			<div className="sv-bar">
-				<div aria-label="Period" className="rn-picks" role="tablist">
-					{periods.map((period) => (
-						<RecordsTab
-							href={recordsHref({ ...route, period })}
-							key={period}
-							label={periodLabel(period, shared.season)}
-							on={route.period === period}
-						/>
-					))}
-				</div>
-			</div>
-			{ranking.status === "loading" && !data ? (
-				<Podium entries={[]} loading />
-			) : null}
-			{ranking.status === "missing" ||
-			ranking.status === "error" ||
-			ranking.status === "offline" ? (
-				<RecordsUnavailable status={ranking.status} />
-			) : null}
-			{data && ranking.status !== "missing" ? (
-				<RankingRows
-					loading={ranking.status === "loading"}
-					mySteamId={mySteamId}
-					onPage={setPage}
-					page={page}
-					periodWords={periodInLine(route.period, shared.season)}
-					ranking={data}
-				/>
-			) : null}
-		</section>
+		<Board kind="timer" rows={data?.rows}>
+			<section aria-label="Ranking">
+				<Rule
+					note={
+						data
+							? `${formatNumber(data.ranked)} merc${data.ranked === 1 ? "" : "s"} ranked${pickerShown(periods) ? "" : `, ${periodInLine(period, shared.season)}`}`
+							: undefined
+					}
+				>
+					Ranking
+				</Rule>
+				{pickerShown(periods) ? (
+					<div className="sv-bar">
+						<div aria-label="Period" className="rn-picks" role="tablist">
+							{periods.map((entry) => (
+								<RecordsTab
+									href={recordsHref({ ...route, period: entry })}
+									key={entry}
+									label={periodLabel(entry, shared.season)}
+									on={period === entry}
+								/>
+							))}
+						</div>
+					</div>
+				) : null}
+				{data ? (
+					<RankingRows
+						loading={ranking.status === "loading"}
+						mySteamId={mySteamId}
+						onPage={setPage}
+						page={page}
+						periodWords={periodInLine(period, shared.season)}
+						ranking={data}
+					/>
+				) : null}
+			</section>
+		</Board>
 	);
 }

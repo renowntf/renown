@@ -19,6 +19,7 @@ import {
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBoardShown } from "../board-gate";
 
 import { useLevels } from "../use-levels";
 import {
@@ -438,7 +439,9 @@ export function WeaponMasteryBoard({
 export function WeaponMasteryShelf({ steamId }: { steamId: string }) {
 	const answer = usePlayerWeaponMastery(steamId);
 	const top = topWeapons(answer);
-	if (!answer || top.length === 0) {
+	// A board (board-gate.tsx): no weapon on record, no shelf.
+	const shown = useBoardShown("weapons", top);
+	if (!(answer && shown)) {
 		return null;
 	}
 	const titles = wideTitles(answer.titles);

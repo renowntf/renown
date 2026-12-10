@@ -16,7 +16,7 @@
 			gap: 0 14px;
 		}
 
-		.sv-fixed .sv-board__body:has(> .lb) {
+		.sv-fixed .sv-board__body:has(> .lb-board) {
 			--sv-used: 312px;
 		}
 

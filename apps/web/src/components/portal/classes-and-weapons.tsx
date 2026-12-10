@@ -3,19 +3,25 @@
 // Classes and weapons: one row per class with its level, time played and
 // the stats that matter for it, sortable, and each row opens to that
 // class's weapons with their levels, rings and counts. Every class and
-// weapon links to its level board. On Stats for the signed-in merc and on a
-// merc's public page. Hidden while the API has no levels answer.
+// weapon links to its level board while that board has rows. On Stats for
+// the signed-in merc and on a merc's public page. A board (board-gate.tsx):
+// left out while the API has no levels answer or the merc has played no
+// class (a levels answer lists all nine; only the played ones are rows).
 
 import type {
 	ClassLevelEntry,
 	LevelsAnswer,
 	WeaponLevelEntry,
 } from "@renown/game-data";
-import { levelClassLabel, weaponById } from "@renown/game-data";
+import {
+	classesWithPlay,
+	levelClassLabel,
+	weaponById,
+} from "@renown/game-data";
 import Image from "next/image";
 import { type MouseEvent, type ReactNode, useState } from "react";
 
-import { scrollScreenTop } from "../shell/scroll";
+import { Board, useWayIn } from "../board-gate";
 import { levelBoardHref, levelBoardRoute } from "../level-boards-view";
 import {
 	CLASS_SORTS,
@@ -31,15 +37,10 @@ import {
 	totalSeconds,
 	weaponCountCells,
 } from "../levels-view";
+import { scrollScreenTop } from "../shell/scroll";
 import { useLevelsLoad, usePlayerLevels } from "../use-levels";
 import { LevelBadge, LevelBar } from "./class-levels";
-import {
-	AuthStrip,
-	CLASS_ICON_URLS,
-	EmptyState,
-	formatNumber,
-	Rule,
-} from "./shared";
+import { AuthStrip, CLASS_ICON_URLS, formatNumber, Rule } from "./shared";
 
 import "../../styles/class-levels.css";
 import "../../styles/classes-and-weapons.css";
@@ -47,7 +48,7 @@ import "../../styles/level-boards.css";
 
 /**
  * A link to a level board. On Stats it opens the board in place; elsewhere
- * it is a plain link to the Stats page.
+ * it is a plain link to the Stats page. Nothing while the board has no rows.
  */
 function BoardLink({
 	children,
@@ -60,6 +61,7 @@ function BoardLink({
 	href: string;
 	label: string;
 }) {
+	const shown = useWayIn(href);
 	function open(event: MouseEvent<HTMLAnchorElement>) {
 		if (
 			window.location.pathname !== "/stats" ||
@@ -73,6 +75,9 @@ function BoardLink({
 		window.history.pushState(null, "", href);
 		window.dispatchEvent(new PopStateEvent("popstate"));
 		scrollScreenTop(true);
+	}
+	if (!shown) {
+		return null;
 	}
 	return (
 		<a
@@ -202,9 +207,14 @@ function ClassRow({
 							<small>{levelLine(entry)}</small>
 						</span>
 					</span>
+					{/* Played by XP alone (an older sync): the cell is blank. */}
 					<span className="ml-class__time">
-						<small>Played</small>
-						<b>{formatPlayTime(entry.seconds)}</b>
+						{entry.seconds > 0 ? (
+							<>
+								<small>Played</small>
+								<b>{formatPlayTime(entry.seconds)}</b>
+							</>
+						) : null}
 					</span>
 					<Stats cells={mainStats(entry)} />
 					<span aria-hidden="true" className="ml-class__chev" />
@@ -238,12 +248,7 @@ function ClassRow({
 								/>
 							))}
 						</ul>
-					) : (
-						<p className="ml-class__none">
-							No weapon counted as {label} yet. Play a mission as {label} and
-							every robot counts.
-						</p>
-					)}
+					) : null}
 				</div>
 			) : null}
 		</li>
@@ -261,7 +266,8 @@ export function ClassesAndWeapons({
 }) {
 	const [sort, setSort] = useState<ClassSort>("level");
 	const [open, setOpen] = useState<string | null>(null);
-	const rows = sortClasses(answer.classes, sort);
+	// The classes the merc has played: one with no XP and no time is no row.
+	const rows = sortClasses(classesWithPlay(answer.classes), sort);
 	return (
 		<section
 			aria-label={
@@ -269,7 +275,13 @@ export function ClassesAndWeapons({
 			}
 			className="ml-section"
 		>
-			<Rule note={`${formatPlayTime(totalSeconds(answer))} played`}>
+			<Rule
+				note={
+					totalSeconds(answer) > 0
+						? `${formatPlayTime(totalSeconds(answer))} played`
+						: undefined
+				}
+			>
 				Classes and weapons
 			</Rule>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
@@ -320,18 +332,15 @@ export function MyClassesAndWeapons({
 }: {
 	authenticated: boolean;
 }) {
-	const { answer, done } = useLevelsLoad(authenticated);
+	const { answer } = useLevelsLoad(authenticated);
 	if (!authenticated) {
 		return <AuthStrip what="see your classes and weapons" />;
 	}
-	if (answer) {
-		return <ClassesAndWeapons answer={answer} owner="Your" />;
-	}
-	return done ? (
-		<EmptyState title="No class levels on record yet">
-			Play a mission: every XP you earn levels the class you play.
-		</EmptyState>
-	) : null;
+	return (
+		<Board kind="levels" rows={classesWithPlay(answer?.classes)}>
+			{answer ? <ClassesAndWeapons answer={answer} owner="Your" /> : null}
+		</Board>
+	);
 }
 
 /** On a merc's public page. */
@@ -343,7 +352,11 @@ export function PlayerClassesAndWeapons({
 	steamId: string;
 }) {
 	const answer = usePlayerLevels(steamId);
-	return answer ? (
-		<ClassesAndWeapons answer={answer} owner={`${displayName}'s`} />
-	) : null;
+	return (
+		<Board kind="levels" rows={classesWithPlay(answer?.classes)}>
+			{answer ? (
+				<ClassesAndWeapons answer={answer} owner={`${displayName}'s`} />
+			) : null}
+		</Board>
+	);
 }

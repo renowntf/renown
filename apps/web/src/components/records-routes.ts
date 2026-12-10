@@ -1,19 +1,20 @@
 // The addresses of every Records screen: reading one into a route, and
 // writing a route back into the shortest address. No markup, no requests.
 
-import type { TimerCategory, TimerTrack } from "@renown/game-data";
-import { isTimerTrack, TIMER_ALL_TIME } from "@renown/game-data";
+import type {
+	RecordsHubView,
+	TimerCategory,
+	TimerTrack,
+} from "@renown/game-data";
+import {
+	isRecordsHubView,
+	isTimerTrack,
+	TIMER_ALL_TIME,
+} from "@renown/game-data";
 
 import { timerCategoryOf, timerTrackOf } from "./timer-parse";
 
-export const RECORDS_VIEWS = [
-	"missions",
-	"maps",
-	"ranking",
-	"recent",
-	"gauntlet",
-] as const;
-export type RecordsHubView = (typeof RECORDS_VIEWS)[number];
+export type { RecordsHubView } from "@renown/game-data";
 
 export type RecordsRoute =
 	| {
@@ -88,7 +89,8 @@ export function parseRecordsLocation(
 			track: timerTrackOf(query.get("track")),
 		};
 	}
-	const view = RECORDS_VIEWS.find((entry) => entry === query.get("view"));
+	const asked = query.get("view");
+	const view = isRecordsHubView(asked) ? asked : null;
 	const filter = query.get("track");
 	return {
 		kind: "hub",

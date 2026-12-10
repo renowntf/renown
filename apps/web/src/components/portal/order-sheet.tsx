@@ -18,7 +18,6 @@ import {
 	workshopItemUrl,
 } from "@renown/game-data";
 import Image from "next/image";
-
 import type { EnlistmentState } from "../enlistment";
 import { clearedBefore } from "../mission-progress";
 import {
@@ -33,9 +32,9 @@ import {
 	windowModifiers,
 } from "../playlist-data";
 import type { PartyState } from "../use-party";
+import { ClearedBefore, ClearedStamp, ClearXp } from "./clear-marks";
 import { EnlistAction } from "./enlist-action";
 import { ExpeditionServers } from "./expedition-servers";
-import { ClearedBefore, ClearedStamp, ClearXp } from "./clear-marks";
 import { PlayAction } from "./play-action";
 import { QueueAction } from "./queue-action";
 import { Breakable, Coin, Glyph } from "./shared";
@@ -97,7 +96,7 @@ export function OrderSheet({
 
 	return (
 		<div
-			className="rn-paper pl-sheet is-compact"
+			className="rn-paper is-compact pl-sheet"
 			data-testid="order-sheet"
 			id="lb-order-sheet"
 			tabIndex={-1}
@@ -251,7 +250,6 @@ export function OrderSheet({
 					All missions
 				</button>
 			) : null}
-
 		</div>
 	);
 }

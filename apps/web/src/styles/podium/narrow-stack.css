@@ -57,8 +57,7 @@
 	}
 
 	.pd:not([data-stage]) .pd__face--plate,
-	.pd:not([data-stage]) .pd__spot[data-place="1"] .pd__face--plate,
-	.pd:not([data-stage]) .pd__face--open {
+	.pd:not([data-stage]) .pd__spot[data-place="1"] .pd__face--plate {
 		font-size: 22px;
 	}
 
@@ -86,10 +85,6 @@
 
 	.pd:not([data-stage]) .pd__value small {
 		font-size: 13px;
-	}
-
-	.pd:not([data-stage]) .pd__bar {
-		margin: 2px 0;
 	}
 
 	.pd:not([data-stage]) .pd__you {

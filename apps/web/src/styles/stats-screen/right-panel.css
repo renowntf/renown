@@ -57,6 +57,12 @@
 		box-shadow: var(--rn-panel-lift);
 	}
 
+	/* With no board beside it, the panel is as tall as its runs: filling the
+	 * frame would leave an empty plate under them. */
+	.sv-fixed:not(:has(> .sv-board)) .sv-latest {
+		flex: none;
+	}
+
 	.sv-fixed .sv-latest > .rn-rule {
 		flex: none;
 		margin: 0 0 8px;

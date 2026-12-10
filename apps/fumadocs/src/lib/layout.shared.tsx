@@ -12,16 +12,29 @@ export interface SiteLink {
 	label: string;
 }
 
-/** renown.tf's own tabs, in the main site's order (apps/web renown-portal TABS). */
+/** renown.tf's own tabs, in the main site's order (apps/web renown-portal
+ * TABS), up to the boards. */
 export const MAIN_SITE_LINKS: readonly SiteLink[] = [
 	{ href: `${MAIN_SITE_URL}/play`, label: "Play" },
 	{ href: `${MAIN_SITE_URL}/loadout`, label: "Loadout" },
 	{ href: `${MAIN_SITE_URL}/items`, label: "Items" },
 	{ href: `${MAIN_SITE_URL}/mann-co`, label: "Store" },
 	{ href: `${MAIN_SITE_URL}/contracts`, label: "Contracts" },
-	{ href: `${MAIN_SITE_URL}/stats`, label: "Stats" },
-	{ href: `${MAIN_SITE_URL}/records`, label: "Records" },
 ];
+
+/** renown.tf's last two tabs, the boards. Each shows only while one of its
+ * page's boards has rows (components/board-links.tsx), as on renown.tf
+ * itself, where a page with every board empty answers 404. `page` is the
+ * page's id in renown.tf's answer (game-data board-kinds.ts). */
+export const BOARD_LINKS: readonly (SiteLink & {
+	page: "records" | "stats";
+})[] = [
+	{ href: `${MAIN_SITE_URL}/stats`, label: "Stats", page: "stats" },
+	{ href: `${MAIN_SITE_URL}/records`, label: "Records", page: "records" },
+];
+
+/** Where renown.tf answers its per-board gate: { open, pages }. */
+export const BOARDS_GATE_URL = `${MAIN_SITE_URL}/records-open.json`;
 
 /**
  * The holiday event's tab on the main site ("Smissmas"), the first tab of

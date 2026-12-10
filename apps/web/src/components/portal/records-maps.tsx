@@ -1,19 +1,24 @@
 "use client";
 
-// The wall of maps: every map with a mission, as a small print of the place
-// with its name lettered the way its own profile letters it. Each print is
-// the way in to that map's profile. The maps and their missions come from
-// the game data, so the wall stands even while the records API is away; the
-// count of world records on a print comes from the records index when there
-// is one. Shown under Records > Maps and Stats > Maps.
+// The wall of maps: every map with a run on Renown, as a small print of the
+// place with its name lettered the way its own profile letters it. Each
+// print is the way in to that map's profile. The maps and their missions
+// come from the game data; which have runs from the one shared read of
+// GET /api/renown/stats/maps (board-entities-store.ts). A board
+// (board-gate.tsx): a map with no run is left off, a shelf with none is
+// left out, and with no run anywhere the wall is. The count of world
+// records on a print comes from the records index when there is one. Shown
+// under Records > Maps and Stats > Maps.
 
-import type { TimerMissionSummary } from "@renown/game-data";
+import { mapsWithRuns, type TimerMissionSummary } from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties } from "react";
-
+import { mapsRead } from "../board-entities-store";
+import { Board } from "../board-gate";
 import { mapFont } from "../map-fonts";
 import { mapTheme } from "../map-themes";
 import { DIFFICULTY_LABELS, mapHeroImage } from "../playlist-data";
+import { useShared } from "../shared-answer";
 import { recordsHref } from "../timer-view";
 import { type WallMap, wallShelves } from "./records-map-data";
 import { RecordsLink } from "./records-parts";
@@ -86,7 +91,13 @@ export function MapsWall({
 	/** The records index, for the count of records on each print. */
 	summaries: readonly TimerMissionSummary[];
 }) {
-	const shelves = wallShelves();
+	const ran = mapsWithRuns(useShared(mapsRead).value);
+	const shelves = wallShelves()
+		.map((shelf) => ({
+			...shelf,
+			maps: shelf.maps.filter((map) => ran.has(map.id)),
+		}))
+		.filter((shelf) => shelf.maps.length > 0);
 	const recordsOn = new Map<string, number>();
 	for (const entry of summaries) {
 		if (entry.record) {
@@ -94,21 +105,23 @@ export function MapsWall({
 		}
 	}
 	return (
-		<div className="mw" data-testid="maps-wall">
-			{shelves.map((shelf) => (
-				<section aria-label={shelf.label} className="mw-shelf" key={shelf.id}>
-					<Rule note={`${plural(shelf.maps.length, "map")} · ${shelf.note}`}>
-						{shelf.label}
-					</Rule>
-					<ul className="mw-prints">
-						{shelf.maps.map((map) => (
-							<li key={map.id}>
-								<MapPrint map={map} records={recordsOn.get(map.id) ?? 0} />
-							</li>
-						))}
-					</ul>
-				</section>
-			))}
-		</div>
+		<Board kind="runs" rows={shelves}>
+			<div className="mw" data-testid="maps-wall">
+				{shelves.map((shelf) => (
+					<section aria-label={shelf.label} className="mw-shelf" key={shelf.id}>
+						<Rule note={`${plural(shelf.maps.length, "map")} · ${shelf.note}`}>
+							{shelf.label}
+						</Rule>
+						<ul className="mw-prints">
+							{shelf.maps.map((map) => (
+								<li key={map.id}>
+									<MapPrint map={map} records={recordsOn.get(map.id) ?? 0} />
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
+			</div>
+		</Board>
 	);
 }

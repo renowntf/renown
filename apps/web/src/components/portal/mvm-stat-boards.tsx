@@ -4,17 +4,24 @@
 // mvm-stats.ts), career or season. Pick a stat by group; the top three
 // stand on the podium and the rest follow as Name, Rank, value rows.
 //
+// A board (board-gate.tsx, kind mvmStats): left out whole until the chosen
+// stat has rows. The picker lists only the stats and scopes with rows, from
+// the community totals (one read).
+//
 // Country filter: the API takes `country=XX` (useStatBoard's third
-// argument), but the site has no shared country filter control yet
-// (country-boards.ts has the codes and names only). Add it here once the
-// country boards ship their filter.
+// argument); the site has no country filter control (country-boards.ts has
+// the codes and names only), so these boards are worldwide.
 
-import type {
-	CatalogStatKey,
-	SeasonConfig,
-	StatScope,
+import {
+	type CatalogStatKey,
+	pickerShown,
+	type SeasonConfig,
+	STAT_SCOPES,
+	type StatScope,
 } from "@renown/game-data";
 import { useState } from "react";
+
+import { Board } from "../board-gate";
 
 import {
 	boardStatOf,
@@ -23,18 +30,17 @@ import {
 	shownNumbers,
 	statHeading,
 	statPickerGroups,
+	statsWithRows,
 } from "../mvm-stats-view";
 import { recordsHref } from "../timer-view";
-import { useStatBoard } from "../use-mvm-stats";
-import { BOARD_FAILED } from "./board-failed";
+import { useCommunityStats, useStatBoard } from "../use-mvm-stats";
 import { ScopePicks } from "./mvm-stats";
 import { Podium, type PodiumPlace } from "./podium";
-import { EmptyState, Rule } from "./shared";
+import { RecordsLink } from "./records-parts";
+import { Rule } from "./shared";
 
 import "../../styles/level-boards.css";
 import "../../styles/mvm-stats.css";
-
-const PICKER = statPickerGroups();
 
 function playerHref(steamId: string): string {
 	return recordsHref({ kind: "player", steamId });
@@ -48,108 +54,117 @@ export function MvmStatBoards({
 	/** The running season, from the season config, to name the season scope. */
 	season: Pick<SeasonConfig, "id" | "label">;
 }) {
-	const [stat, setStat] = useState<CatalogStatKey>(DEFAULT_BOARD_STAT);
-	const [scope, setScope] = useState<StatScope>("career");
-	const board = useStatBoard(stat, scope);
+	const [picked, setStat] = useState<CatalogStatKey>(DEFAULT_BOARD_STAT);
+	const [pickedScope, setScope] = useState<StatScope>("career");
+	const community = useCommunityStats();
+	const totals = community.status === "ready" ? community.data : null;
+	const scopes = STAT_SCOPES.filter(
+		(entry) => totals && statsWithRows(totals[entry]).length > 0
+	);
+	const scope = scopes.includes(pickedScope) ? pickedScope : scopes[0];
+	const shown = totals && scope ? statsWithRows(totals[scope]) : [];
+	const stat = shown.includes(picked) ? picked : (shown[0] ?? picked);
+	const board = useStatBoard(stat, scope ?? "career");
 	const heading = statHeading(stat);
 	const answer = board.status === "ready" ? board.data : null;
 	const rows = answer?.rows ?? [];
 	const seasonNumber = answer?.seasonNumber ?? 0;
 
 	const places: PodiumPlace[] = rows.slice(0, 3).map((row) => {
-		const shown = shownNumbers(stat, row.value);
+		const numbers = shownNumbers(stat, row.value);
 		return {
-			detail: shown.short ?? undefined,
+			detail: numbers.short ?? undefined,
 			href: playerHref(row.steamId),
 			key: `${stat}-${scope}-${row.steamId}`,
 			name: row.displayName,
 			plainName: row.displayName,
 			steamId: row.steamId,
 			unit: heading.unit,
-			value: shown.full,
+			value: numbers.full,
 			you: row.steamId === mySteamId,
 		};
 	});
 	const rest = rows.slice(3);
 
 	return (
-		<section
-			aria-label="Stat boards"
-			className="mv mv--boards"
-			data-testid="mvm-stat-boards"
-		>
-			<Rule note={scopeLabel(scope, seasonNumber, season)}>Stat boards</Rule>
-			<div className="mv-bar">
-				<label className="lb-weapon mv-pick">
-					<span className="lb-weapon__label">Stat</span>
-					<select
-						className="rn-input"
-						onChange={(event) => setStat(boardStatOf(event.target.value))}
-						value={stat}
-					>
-						{PICKER.map((group) => (
-							<optgroup key={group.id} label={group.label}>
-								{group.stats.map((entry) => (
-									<option key={entry.id} value={entry.id}>
-										{entry.label}
-									</option>
-								))}
-							</optgroup>
-						))}
-					</select>
-				</label>
-				<ScopePicks
-					label="Career or season"
-					onScope={setScope}
-					scope={scope}
-					season={season}
-					seasonNumber={seasonNumber}
-				/>
-			</div>
-			<p className="lb-title">
-				<b>{heading.label}</b>
-				<small>Top 50 · {heading.unit}</small>
-			</p>
-			{board.status === "missing" ? (
-				<EmptyState title={BOARD_FAILED.title}>{BOARD_FAILED.line}</EmptyState>
-			) : (
-				<Podium
-					entries={places}
-					key={`${stat}-${scope}`}
-					loading={board.status === "loading"}
-					openLabel="Play a run to take it"
-				/>
-			)}
-			{rest.length > 0 ? (
-				<ol className="rn-rows lb-rows" start={rest[0]?.rank}>
-					{rest.map((row) => {
-						const shown = shownNumbers(stat, row.value);
-						return (
-							<li
-								className={`rn-row ${row.steamId === mySteamId ? "is-on" : ""}`}
-								key={row.steamId}
+		<Board kind="mvmStats" rows={shown.length > 0 ? rows : []}>
+			<section
+				aria-label="Stat boards"
+				className="mv mv--boards"
+				data-testid="mvm-stat-boards"
+			>
+				<Rule note={scopeLabel(scope ?? "career", seasonNumber, season)}>
+					Stat boards
+				</Rule>
+				<div className="mv-bar">
+					{/* One stat with rows: its heading below says which. */}
+					{pickerShown(shown) ? (
+						<label className="lb-weapon mv-pick">
+							<span className="lb-weapon__label">Stat</span>
+							<select
+								className="rn-input"
+								onChange={(event) => setStat(boardStatOf(event.target.value))}
+								value={stat}
 							>
-								<span className="rn-row__pos" data-rank={row.rank}>
-									{row.rank}
-								</span>
-								<span className="rn-row__name">
-									<a href={playerHref(row.steamId)}>{row.displayName}</a>
-								</span>
-								<span
-									className="rn-row__value"
-									title={shown.short ?? undefined}
+								{statPickerGroups(shown).map((group) => (
+									<optgroup key={group.id} label={group.label}>
+										{group.stats.map((entry) => (
+											<option key={entry.id} value={entry.id}>
+												{entry.label}
+											</option>
+										))}
+									</optgroup>
+								))}
+							</select>
+						</label>
+					) : null}
+					<ScopePicks
+						label="Career or season"
+						onScope={setScope}
+						scope={scope ?? "career"}
+						scopes={scopes}
+						season={season}
+						seasonNumber={seasonNumber}
+					/>
+				</div>
+				<p className="lb-title">
+					<b>{heading.label}</b>
+					<small>Top 50 · {heading.unit}</small>
+				</p>
+				<Podium entries={places} key={`${stat}-${scope}`} />
+				{rest.length > 0 ? (
+					<ol className="rn-rows lb-rows" start={rest[0]?.rank}>
+						{rest.map((row) => {
+							const numbers = shownNumbers(stat, row.value);
+							return (
+								<li
+									className={`rn-row ${row.steamId === mySteamId ? "is-on" : ""}`}
+									key={row.steamId}
 								>
-									{shown.full}
-									<small>
-										{heading.unit}
-										{shown.short ? ` · ${shown.short}` : ""}
-									</small>
-								</span>
-							</li>
-						);
-					})}
-				</ol>
-			) : null}
-		</section>
+									<span className="rn-row__pos" data-rank={row.rank}>
+										{row.rank}
+									</span>
+									<span className="rn-row__name">
+										<RecordsLink href={playerHref(row.steamId)}>
+											{row.displayName}
+										</RecordsLink>
+									</span>
+									<span
+										className="rn-row__value"
+										title={numbers.short ?? undefined}
+									>
+										{numbers.full}
+										<small>
+											{heading.unit}
+											{numbers.short ? ` · ${numbers.short}` : ""}
+										</small>
+									</span>
+								</li>
+							);
+						})}
+					</ol>
+				) : null}
+			</section>
+		</Board>
 	);
 }

@@ -8,48 +8,52 @@ import {
 	FONT_HEAD,
 	hero,
 	inset,
-	link,
 	num,
 	para,
 	parts,
 	raw,
 	recipient,
-	seg,
 	sheet,
 } from "../kit";
 import { shell } from "../layout";
+import { type RecordsPageData, recordsPageUrl } from "../records-page";
 import type { CoinTier, EmailContext, RenderedEmail } from "../types";
 
 export interface EarnedAward {
-	kind: "coin" | "medal" | "title";
-	name: string;
 	/** One line: what it was for. */
 	description: string;
+	kind: "coin" | "medal" | "title";
+	name: string;
 	/** For coins: the metal it was struck in. */
 	tier?: CoinTier | null;
 	/** XP it paid. */
 	xp?: number | null;
 }
 
-export interface AchievementData {
+export interface AchievementData extends RecordsPageData {
 	/** One award, or several for a digest. */
 	awards: readonly EarnedAward[];
-	/** For the records link. */
-	steamId: string;
 	/** Coins on record now, out of how many: 34 of 120. */
 	coinsOnRecord?: { have: number; total: number } | null;
 }
 
 function kindLabel(a: EarnedAward): string {
-	if (a.kind === "coin")
+	if (a.kind === "coin") {
 		return a.tier ? `${COIN_LABELS[a.tier]} coin` : "Achievement coin";
-	if (a.kind === "medal") return "Medal";
+	}
+	if (a.kind === "medal") {
+		return "Medal";
+	}
 	return "Title";
 }
 
 function colour(a: EarnedAward): string {
-	if (a.kind === "coin" && a.tier) return COIN_COLOURS[a.tier];
-	if (a.kind === "title") return C.gold;
+	if (a.kind === "coin" && a.tier) {
+		return COIN_COLOURS[a.tier];
+	}
+	if (a.kind === "title") {
+		return C.gold;
+	}
 	return C.plateHi;
 }
 
@@ -63,6 +67,7 @@ export function achievement(
 	const first = awards[0];
 	const totalXp = awards.reduce((s, a) => s + (a.xp ?? 0), 0);
 	const single = awards.length === 1 && first;
+	const records = recordsPageUrl(ctx, data);
 
 	let subject: string;
 	let title: string;
@@ -131,12 +136,7 @@ export function achievement(
 			]),
 			{ form: "Service record entry", stamp: "Awarded" }
 		),
-		button(
-			"See my record",
-			link(ctx, `/records/player/${seg(data.steamId)}`),
-			"dark",
-			{ top: 8 }
-		),
+		records ? button("See my record", records, "dark", { top: 8 }) : null,
 	]);
 
 	return shell(

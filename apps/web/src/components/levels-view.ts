@@ -22,11 +22,12 @@ import {
 
 // ---------- Numbers ----------
 
-/** Time played: "Not played", "45 min", "3 h 20 min", then whole hours. */
+/** Time played: "45 min", "3 h 20 min", then whole hours; no words for no
+ *  time (the caller leaves the cell or the line out). */
 export function formatPlayTime(seconds: number): string {
 	const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
 	if (total <= 0) {
-		return "Not played";
+		return "";
 	}
 	if (total < 3600) {
 		return `${Math.max(1, Math.floor(total / 60))} min`;

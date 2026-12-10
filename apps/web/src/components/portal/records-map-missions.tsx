@@ -2,7 +2,9 @@
 
 // A map's missions on its profile, as a ledger: each with its difficulty
 // pips, waves, crowd rating, world record and your best, and the boards it
-// has. A row opens the mission's board.
+// has. A row opens the mission's board while it holds a time (RecordsLink,
+// board-gate.tsx); a mission with none is plain, its time cells blank. A
+// time column that no mission fills is left out whole (records-map-ledger.ts).
 
 import type { TimerMissionSummary } from "@renown/game-data";
 
@@ -12,6 +14,7 @@ import { boardHref, timerMissionId } from "../timer-view";
 import { ratingKey, useCrowdRatings } from "../use-mission-ratings";
 import { RatingStars } from "./rating-stars";
 import type { ProfileMission } from "./records-map-data";
+import { ledgerOf } from "./records-map-ledger";
 import { RecordsLink, RunTime, TrackChip } from "./records-parts";
 
 export function MapMissions({
@@ -26,25 +29,28 @@ export function MapMissions({
 }) {
 	// What mercs said after their runs here (Bad, Good, Very good).
 	const missionRatings = useCrowdRatings("missions");
+	const { lines, manyBoards, times } = ledgerOf(missions, boardsOf);
+	// A map the game data lists no mission for: no ledger over nothing.
+	if (lines.length === 0) {
+		return null;
+	}
 	return (
 		<section aria-labelledby="mp-missions" className="mp-section">
 			<h3 className="mp-title" id="mp-missions">
 				Missions
 				{threat ? <small>{threat}</small> : null}
 			</h3>
-			<div className="mp-sheet">
+			<div className="mp-sheet" data-times={times}>
 				<p aria-hidden="true" className="mp-sheet__head">
 					<span>No.</span>
 					<span>Mission</span>
-					<span>World record</span>
-					<span>Your best</span>
-					<span>Boards</span>
+					{times === "none" ? null : <span>World record</span>}
+					{times === "all" ? <span>Your best</span> : null}
+					{/* The last column keeps its place; it is named while it holds a chip. */}
+					<span>{manyBoards ? "Boards" : null}</span>
 				</p>
 				<ol className="mp-ledger">
-					{missions.map((mission, index) => {
-						const boards = boardsOf(mission.popfile);
-						const full = boards.find((entry) => entry.track === "mission");
-						const best: TimerMissionSummary | undefined = full ?? boards[0];
+					{lines.map(({ best, boards, mission }, index) => {
 						const record = best?.record ?? null;
 						const difficulty =
 							DIFFICULTY_LABELS[mission.difficulty] ?? mission.difficulty;
@@ -83,22 +89,26 @@ export function MapMissions({
 											size="sm"
 										/>
 									</span>
-									<span
-										className="mp-row__time"
-										data-col="record"
-										data-set={Boolean(record)}
-									>
-										<small>World record</small>
-										{record ? <RunTime ms={record.timeMs} /> : <em>Open</em>}
-									</span>
-									<span className="mp-row__time" data-set={Boolean(best?.you)}>
-										<small>Your best</small>
-										{best?.you ? (
-											<RunTime ms={best.you.timeMs} />
-										) : (
-											<em>No time</em>
-										)}
-									</span>
+									{times === "none" ? null : (
+										<span className="mp-row__time" data-col="record">
+											{record ? (
+												<>
+													<small>World record</small>
+													<RunTime ms={record.timeMs} />
+												</>
+											) : null}
+										</span>
+									)}
+									{times === "all" ? (
+										<span className="mp-row__time">
+											{best?.you ? (
+												<>
+													<small>Your best</small>
+													<RunTime ms={best.you.timeMs} />
+												</>
+											) : null}
+										</span>
+									) : null}
 									<span className="mp-row__tracks">
 										{boards.length > 1
 											? boards.map((entry) => (

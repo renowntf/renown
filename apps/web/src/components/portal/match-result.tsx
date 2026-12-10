@@ -13,7 +13,7 @@ import {
 	WORKSHOP_MISSIONS,
 } from "@renown/game-data";
 import Image from "next/image";
-
+import { useBoardShown, useWayIn } from "../board-gate";
 import { mapHeroImage, playerFacing } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { timerMissionId } from "../timer-view";
@@ -45,6 +45,15 @@ export function runSharePath(
 		return `/records/map/${encodeURIComponent(run.mapId)}`;
 	}
 	return null;
+}
+
+/** Where a run's share points, while that board or map has rows
+ *  (board-gate.tsx); null with none, so no share leads to an empty page. */
+export function useRunSharePath(
+	run: Pick<RunSession, "mapId" | "mission" | "mode"> | undefined
+): string | null {
+	const path = run ? runSharePath(run) : null;
+	return useWayIn(path) ? path : null;
 }
 
 /** The post for a finished run, from what its report shows. The map is left
@@ -109,25 +118,16 @@ export function MatchResultPanel({
 		runOverride ??
 		snapshot.recentRuns.find((entry) => entry.completed) ??
 		snapshot.recentRuns[0];
-	if (!run) {
-		return (
-			<section
-				aria-label="Run report"
-				className="rn-empty"
-				data-testid="match-result"
-			>
-				<strong>No runs on record yet</strong>
-				<small>
-					Finish a run to see its time, waves and stars on this report.
-				</small>
-			</section>
-		);
+	const sharePath = useRunSharePath(run);
+	// A board of one run (board-gate.tsx): no run, no report at all.
+	const shown = useBoardShown("runs", run ? [run] : []);
+	if (!(run && shown)) {
+		return null;
 	}
 	const stats = statsOverride ?? snapshot.defaultStats;
 	const mapName = findMapById(run.mapId)?.label ?? null;
 	const mapLabel = mapName ?? run.mapId;
 	const missionLabel = runMissionLabel(run, mapName);
-	const sharePath = runSharePath(run);
 	return (
 		<section
 			aria-label="Run report"

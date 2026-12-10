@@ -43,6 +43,11 @@
 	align-items: start;
 }
 
+/* The week's board is left out while the week has no run: all time alone. */
+.gb-boards:has(> .gb-board:only-child) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
 .gb-board {
 	display: grid;
 	gap: 10px;

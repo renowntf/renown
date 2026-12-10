@@ -207,7 +207,12 @@ export function levelBoardDetail(
 	route: LevelBoardRoute
 ): string {
 	if (route.scope === "class") {
-		return `${masteryRankName(entry.masteryRank)} · ${formatPlayTime(entry.seconds ?? 0)}`;
+		return [
+			masteryRankName(entry.masteryRank),
+			formatPlayTime(entry.seconds ?? 0),
+		]
+			.filter(Boolean)
+			.join(" · ");
 	}
 	if (route.scope === "weapon") {
 		return [entry.strange ?? "", mainCountLine(entry, route.classId)]

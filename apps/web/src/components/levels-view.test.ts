@@ -45,8 +45,8 @@ const answer = buildLevelsAnswer({
 
 describe("formatPlayTime", () => {
 	test("reads minutes, then hours and minutes, then whole hours", () => {
-		expect(formatPlayTime(0)).toBe("Not played");
-		expect(formatPlayTime(Number.NaN)).toBe("Not played");
+		expect(formatPlayTime(0)).toBe("");
+		expect(formatPlayTime(Number.NaN)).toBe("");
 		expect(formatPlayTime(20)).toBe("1 min");
 		expect(formatPlayTime(45 * 60)).toBe("45 min");
 		expect(formatPlayTime(3 * 3600 + 20 * 60)).toBe("3 h 20 min");
