@@ -45,7 +45,7 @@ lerna-debug.log*
 .turbo
 .nx
 
-# Better-T-Stack
+# Deploy tool state
 .alchemy
 .vercel
 
@@ -81,6 +81,25 @@ game/tf/addons/sourcemod/configs/bwree/
 /.claude/
 /.codex/
 /.cursor/
+/.windsurf/
+/.github/copilot*
+/.mcp.json
+/skills-lock.json
+/bts.jsonc
+# Agent notes, reports and evidence dumps belong in the task, not the repo
+/TRAIN*
+/WAVE*
+/PLAN*
+/HANDOFF*
+/NOTES*
+/STATUS*
+*-report.md
+evidence/
+screenshots/
+# Merge and editor leftovers
+*.bak
+*.orig
+*.rej
 renown-*.png
 # ...but the brand kit's PNG downloads (/brand) are site files
 !apps/web/public/brand/renown-*.png

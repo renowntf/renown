@@ -13,7 +13,6 @@
     "test": "bun test src"
   },
   "dependencies": {
-    "@better-auth/expo": "catalog:",
     "@polar-sh/better-auth": "catalog:",
     "@polar-sh/sdk": "^0.47.0",
     "@renown/db": "workspace:*",

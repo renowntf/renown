@@ -112,8 +112,6 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	// signed with the application's Ed25519 key.
 	{ method: "post", path: "/api/discord/interactions", reason: "webhook" },
 
-	// The AI chat of the site's assistant, and the page the native app's
-	// checkout returns to.
+	// The AI chat of the site's assistant.
 	{ method: "post", path: "/ai", reason: "internal" },
-	{ method: "get", path: "/polar/success", reason: "internal" },
 ];

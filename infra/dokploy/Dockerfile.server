@@ -19,7 +19,7 @@ WORKDIR /app
 COPY package.json bun.lock tsconfig.json ./
 COPY --from=manifests /app ./
 # Only the server and the workspace packages it uses, not the whole monorepo
-# (web, docs, native), and the download cache leaves in the same layer. The
+# (web, docs), and the download cache leaves in the same layer. The
 # image is built on the host that serves the site: see "Image builds" in
 # infra/dokploy/README.md.
 RUN bun install --frozen-lockfile --filter 'server...' \
