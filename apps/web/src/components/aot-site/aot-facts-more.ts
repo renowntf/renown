@@ -7,6 +7,7 @@ import {
 	AOT_ROUTES,
 	type AotRouteDefinition,
 	EXPEDITION_AOT_MAPS,
+	type ExpeditionAotMap,
 	wavePlans,
 } from "@renown/game-data";
 
@@ -49,18 +50,26 @@ export function stopMission(stopId: string): StopMission | null {
 	};
 }
 
-/**
- * Expedition maps that passed the AOT test suite, by tour stop name. Only
- * maps that are on the tour today: the page names no future stops.
- */
-export function expeditionStops(): string[] {
+/** Expedition maps that passed the AOT test suite, by tour stop name. */
+export function expeditionLiveStops(
+	maps: readonly ExpeditionAotMap[] = EXPEDITION_AOT_MAPS
+): string[] {
 	const name = (mapId: string) =>
 		Object.entries(STOP_MAPS).find(([, map]) => map === mapId)?.[0] ?? mapId;
 	const label = (id: string) =>
 		id === "2fort" ? "2Fort" : id.charAt(0).toUpperCase() + id.slice(1);
-	return EXPEDITION_AOT_MAPS.filter((m) => m.suite === "pass").map((m) =>
-		label(name(m.mapId))
-	);
+	return maps
+		.filter((m) => m.suite === "pass")
+		.map((m) => label(name(m.mapId)));
+}
+
+/**
+ * The Expedition ticket's route line. It names only stops that are live, and
+ * with none live there is no line at all: the page lists what is live and
+ * promises nothing about the rest.
+ */
+export function expeditionRouteLine(live: readonly string[]): string | null {
+	return live.length > 0 ? `On the tour now: ${live.join(", ")}.` : null;
 }
 
 export interface ChargedTier {
