@@ -16,7 +16,7 @@ import {
 } from "./renown-routes-harness";
 
 // Robot heads on the API: a sync's sack banked once per merc and run, the
-// melted scrap paid once, and GET /api/renown/heads. Example data only: the
+// melted bars paid once, and GET /api/renown/heads. Example data only: the
 // merc, runs and sacks are made up.
 
 useRenownRoutes();
@@ -70,17 +70,17 @@ describe("robot heads", () => {
 		expect(response.status).toBe(202);
 		const answer = (await response.json()) as { heads: unknown };
 		expect(answer.heads).toEqual({
+			bars: 0,
 			heads: expect.arrayContaining([
 				{ count: 2, headId: "giant-rapid-fire-soldier", kept: 2, melted: 0 },
 				{ count: 1, headId: "giant-soldier", kept: 1, melted: 0 },
 				{ count: 3, headId: "soldier", kept: 3, melted: 0 },
 			]),
 			runId: RUN,
-			scrap: 0,
 		});
 		const backpack = await readBackpack();
 		expect(backpack?.collected).toBe(6);
-		expect(backpack?.meltedScrap).toBe(0);
+		expect(backpack?.meltedBars).toBe(0);
 		expect(backpack?.stacks).toEqual(
 			expect.arrayContaining([
 				{ count: 2, headId: "giant-rapid-fire-soldier" },
@@ -121,13 +121,13 @@ describe("robot heads", () => {
 		).toBe(4);
 	});
 
-	test("heads past the cap melt into scrap metal, paid once", async () => {
+	test("heads past the cap melt down into bars, paid once", async () => {
 		database.seed("renown_head_backpacks", [
 			{
 				_id: steamId,
 				banked: [],
 				collected: 15,
-				meltedScrap: 0,
+				meltedBars: 0,
 				stacks: [{ count: 15, headId: "giant-rapid-fire-soldier" }],
 				steamId,
 				version: 1,
@@ -137,11 +137,11 @@ describe("robot heads", () => {
 			sack([{ count: 2, robot: "giant-rapid-fire-soldier", size: "giant" }])
 		);
 		expect(((await response.json()) as { heads: unknown }).heads).toEqual({
+			bars: 6,
 			heads: [
 				{ count: 2, headId: "giant-rapid-fire-soldier", kept: 0, melted: 2 },
 			],
 			runId: RUN,
-			scrap: 6,
 		});
 		await syncHeads(
 			sack([{ count: 2, robot: "giant-rapid-fire-soldier", size: "giant" }])
@@ -149,9 +149,9 @@ describe("robot heads", () => {
 		const wallet = database
 			.documents("renown_cosmetics")
 			.find((doc) => doc._id === steamId);
-		expect(wallet?.metalScrap).toBe(6);
+		expect(wallet?.bars).toBe(6);
 		const ledger = database
-			.documents("renown_metal_ledger")
+			.documents("renown_bar_ledger")
 			.filter((entry) => entry.steamId === steamId);
 		expect(ledger).toHaveLength(1);
 		expect(ledger[0]).toMatchObject({
@@ -161,7 +161,7 @@ describe("robot heads", () => {
 			reason: "Robot heads melted down past the backpack's cap",
 		});
 		const backpack = await readBackpack();
-		expect(backpack?.meltedScrap).toBe(6);
+		expect(backpack?.meltedBars).toBe(6);
 		expect(backpack?.collected).toBe(17);
 		expect(backpack?.stacks).toEqual([
 			{ count: 15, headId: "giant-rapid-fire-soldier" },
@@ -229,7 +229,7 @@ describe("robot heads", () => {
 		setSession({ user: { id: "no-steam", name: "Example Email Merc" } });
 		expect((await request("/api/renown/heads")).status).toBe(409);
 		const empty = await readBackpack();
-		expect(empty).toEqual({ collected: 0, meltedScrap: 0, stacks: [] });
+		expect(empty).toEqual({ collected: 0, meltedBars: 0, stacks: [] });
 		const response = await request("/api/renown/heads");
 		expect(response.headers.get("cache-control")).toContain("no-store");
 	});

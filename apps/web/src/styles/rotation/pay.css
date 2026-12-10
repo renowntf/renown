@@ -1,4 +1,4 @@
-/* ---------- Pay: XP in Australium, metal as ingots ---------- */
+/* ---------- Pay: XP in Australium, then the Australium bars ---------- */
 
 .rot-pay {
 	display: flex;
@@ -19,23 +19,10 @@
 	border-radius: var(--rn-r-control);
 }
 
-.rot-metal {
-	display: inline-flex;
-	flex-wrap: wrap;
-	gap: 6px 10px;
-}
-
-.rot-metal__piece {
-	display: inline-flex;
-	gap: 6px;
-	align-items: center;
+/* The bar and the whole number (tf-backpack-art.css). */
+.rot-bars {
 	font-family: var(--rn-label);
 	font-size: 16px;
 	line-height: 1;
 	white-space: nowrap;
-}
-
-/* TF2 metal: the game's own icons (tf-backpack-art.css). */
-.rot-ingot {
-	width: 30px;
 }

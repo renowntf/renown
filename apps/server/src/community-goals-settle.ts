@@ -92,10 +92,10 @@ async function giveItem(
 		`${steamId}:${item.itemId}`,
 		{
 			at: now,
+			bars: 0,
 			itemId: item.itemId,
 			kind: item.kind,
 			label: item.label,
-			refined: 0,
 			source: "community-goal",
 			steamId,
 		}

@@ -118,7 +118,7 @@ function Sheet({
 					</span>
 				</div>
 			) : null}
-			{contract.reward.xp > 0 || contract.reward.metalScrap > 0 ? (
+			{contract.reward.xp > 0 || contract.reward.bars > 0 ? (
 				<>
 					<p className="ct-band">Rewards</p>
 					<div className="ct-sheet__pay">

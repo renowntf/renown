@@ -3,6 +3,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { readWallet } from "../bar-store";
 import { inGameItems, inGameWeapons } from "../cosmetics-in-game";
 import {
 	buyCosmetic,
@@ -22,7 +23,6 @@ import {
 	requireSession,
 	route,
 } from "../http";
-import { readWallet } from "../metal-store";
 import { Database } from "../services/database";
 import { requireSteamId } from "../steam-required";
 import { readRenownConfig } from "../store";
@@ -34,8 +34,8 @@ import { requireOwnSite } from "./queue";
 // parse-cosmetics.ts in renown-redesign).
 //
 //   GET  /api/renown/cosmetics                  the catalog { items }
-//   GET  /api/renown/cosmetics/me               metal, owned, equipped, earned titles
-//   POST /api/renown/cosmetics/buy    { itemId }          metal only, never earned items
+//   GET  /api/renown/cosmetics/me               bars, owned, equipped, earned titles
+//   POST /api/renown/cosmetics/buy    { itemId }          bars only, never earned items
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
 //   GET  /api/renown/cosmetics/player/:steamId  { steamId, equipped, inGame, weapons }
 //   GET  /api/renown/cosmetics/players?ids=a,b  { players: { [steamId]: equipped } }

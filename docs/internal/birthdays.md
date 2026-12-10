@@ -12,7 +12,7 @@ The rules live in `packages/game-data/src/birthdays.ts`, which imports nothing, 
 - **Private by default.** With `show` off, nothing about the birthday is public, not even the balloon, which would give the date away. Steam friends who are mercs always see it, so they can send cake.
 - **Change once a year.** After setting it, the birthday can be changed again 365 days later, so nobody collects two crates in a year.
 - **The birthday week** opens the day before the birthday (UTC) and runs six days past it, so it has started on the merc's own day in every timezone.
-- **Earned, never sold, no combat.** Every gift is XP, metal, a cosmetic or a title.
+- **Earned, never sold, no combat.** Every gift is XP, Australium bars, a cosmetic or a title.
 
 ## The gift crate
 
@@ -21,7 +21,7 @@ One crate per birthday, opened on the site during the birthday week. A crate not
 | Gift | What it does |
 | --- | --- |
 | Birthday Boost | Double XP from contracts and play for 24 hours from opening |
-| 3 Refined Metal | For the Mann Co. Catalog |
+| 27 Australium bars | For the Mann Co. Catalog |
 
 And a keepsake for each of the first five birthdays with Renown:
 
@@ -45,7 +45,7 @@ During the birthday week each Steam friend who is a merc can send one slice. A c
 
 ## Team Fortress's birthday
 
-The first Team Fortress came out on 24 August 1996, Team Fortress 2 on 10 October 2007. TF2 keeps 24 August as Team Fortress's birthday, so from 23 to 25 August (UTC) every Renown server sets `tf_birthday 1`: party hats on every merc, balloons and confetti in place of gibs. The site strings bunting across the top of every screen. The Gifts tab and the wire state both ages with the game named, from `tfBirthdayAges` in `packages/game-data/src/tf-birthday-ages.ts`: the years since the first Team Fortress, and the age Team Fortress 2 turns on 10 October. Every merc who plays one mission during the party gets a Party Hat (or 1 more Refined if they have one) and 1 Refined Metal, once a year.
+The first Team Fortress came out on 24 August 1996, Team Fortress 2 on 10 October 2007. TF2 keeps 24 August as Team Fortress's birthday, so from 23 to 25 August (UTC) every Renown server sets `tf_birthday 1`: party hats on every merc, balloons and confetti in place of gibs. The site strings bunting across the top of every screen. The Gifts tab and the wire state both ages with the game named, from `tfBirthdayAges` in `packages/game-data/src/tf-birthday-ages.ts`: the years since the first Team Fortress, and the age Team Fortress 2 turns on 10 October. Every merc who plays one mission during the party gets a Party Hat (or 9 more bars if they have one) and 9 Australium bars, once a year.
 
 ## API
 
@@ -69,7 +69,7 @@ The public player answer (`/api/renown/timer/players/:steamId`) adds `birthday` 
 | `renown_birthdays` | One per merc, keyed by Steam id: the month and day, `show`, when it was set, crates opened, this year's boost |
 | `renown_birthday_cake` | One slice per friend and birthday, keyed `to:year:from` |
 | `renown_xp_grants` | XP the API owes a merc (each slice +100 to them and +50 to the sender, a whole cake +500). The first game server that syncs the merc claims each grant once and pays it |
-| `renown_reward_grants` | What the merc owns from a gift: a keepsake once (keyed `steamId:itemId`), or refined metal keyed by its source and year. The cosmetics locker and the metal balance read it |
+| `renown_reward_grants` | What the merc owns from a gift: a keepsake once (keyed `steamId:itemId`), or Australium bars (kind `"bars"`, the amount in `bars`) keyed by its source and year. The cosmetics locker and the bar balance read it |
 
 ### Game servers
 

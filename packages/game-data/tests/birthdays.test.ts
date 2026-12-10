@@ -137,7 +137,7 @@ describe("gift crate", () => {
 		expect(birthdayGifts(5).some((gift) => gift.kind === "title")).toBe(true);
 		expect(birthdayGifts(6).map((gift) => gift.kind)).toEqual([
 			"boost",
-			"metal",
+			"bars",
 		]);
 		expect(birthdayGifts(0)).toEqual(birthdayGifts(1));
 	});

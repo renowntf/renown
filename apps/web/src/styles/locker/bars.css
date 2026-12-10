@@ -1,0 +1,9 @@
+/* ---------- Australium bars ---------- */
+
+/* A price or a balance in the Locker: the bar and the whole number
+ * (tf-backpack-art.css), in the display face on the dark board. */
+.lk-bars {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	color: var(--rn-cream);
+}

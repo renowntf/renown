@@ -302,7 +302,7 @@
 	box-shadow: none;
 }
 
-.bp.bp--pack .bp-inspect__melt .lk-metal {
+.bp.bp--pack .bp-inspect__melt .lk-bars {
 	background: var(--pack-slot);
 }
 

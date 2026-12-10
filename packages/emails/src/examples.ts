@@ -54,25 +54,26 @@ const serversOpen: ServersOpenData = {
 };
 
 const receipt: ReceiptData = {
+	barsLeft: 131,
 	lines: [
 		{
+			bars: 30,
 			detail: "Cosmetic, Heavy",
 			kind: "item",
-			metalScrap: 30,
 			name: "Officer's Ushanka",
 			quality: "unique",
 		},
 		{
+			bars: 45,
 			detail: "Counts robots destroyed",
 			kind: "item",
-			metalScrap: 45,
 			name: "Minigun Kill Counter",
 			quality: "strange",
 		},
 		{
+			bars: 207,
 			detail: "Effect: Burning Flames",
 			kind: "item",
-			metalScrap: 207,
 			name: "Team Captain",
 			quality: "unusual",
 		},
@@ -83,7 +84,6 @@ const receipt: ReceiptData = {
 			usdCents: 499,
 		},
 	],
-	metalBalanceScrap: 131,
 	orderId: "MC-0042-7781",
 	paidWith: "Visa ending 4242, through Polar",
 	purchasedAt: "29 November 2026, 18:04 UTC",
@@ -115,7 +115,7 @@ const birthday: BirthdayData = {
 			what: "Double XP for 24 hours from the moment you open the crate.",
 		},
 		{
-			label: "3 Refined Metal",
+			label: "27 Australium bars",
 			quality: "unique",
 			what: "For the Mann Co. Catalog.",
 		},

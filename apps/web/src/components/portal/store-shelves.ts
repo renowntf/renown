@@ -1,9 +1,9 @@
 // Which shelves the Store shows. The Store is for buying only, so a shelf
 // stands only while it has something for sale (STRUCTURE.md of the Store and
 // Loadout, 7 Dec 2026):
-//   cosmetic shelves   while the Catalog sells that kind for metal; until the
+//   cosmetic shelves   while the Catalog sells that kind for bars; until the
 //                      Catalog answers, every kind that is ever sold stands
-//   Taunts             while the Catalog sells a taunt for metal (R-03: no
+//   Taunts             while the Catalog sells a taunt for bars (R-03: no
 //                      empty taunt shelf pointing at nothing)
 //   Spells             spellShelf below: with Buy while the web sells
 //                      spells; with prices and the game's menu while the
@@ -22,13 +22,13 @@ import type { StoreShelf } from "./store-nav";
 
 /** What Mann Co. has for sale right now, shelf by shelf. */
 export interface StoreStock {
-	/** Items sold for metal, by cosmetic kind; null until the Catalog answers. */
+	/** Items sold for bars, by cosmetic kind; null until the Catalog answers. */
 	cosmetics: ReadonlyMap<string, number> | null;
 	/** Whether the server lists the pass or anything else for money. */
 	money: boolean;
 	/** The Spells shelf, or null while it is hidden (spellShelf). */
 	spells: SpellShelf | null;
-	/** Taunts the Catalog sells for metal. */
+	/** Taunts the Catalog sells for bars. */
 	taunts: number;
 }
 
@@ -79,7 +79,7 @@ export function spellShelf({
 	return null;
 }
 
-/** How many of each cosmetic kind the Catalog sells for metal. */
+/** How many of each cosmetic kind the Catalog sells for bars. */
 export function cosmeticStock(
 	items: readonly CosmeticItem[]
 ): ReadonlyMap<string, number> {
@@ -92,7 +92,7 @@ export function cosmeticStock(
 	return counts;
 }
 
-/** How many taunts the Catalog sells for metal, whoever owns them. */
+/** How many taunts the Catalog sells for bars, whoever owns them. */
 export function tauntStock(sources: ReadonlyMap<string, TauntSource>): number {
 	return tauntOffers([], sources).filter((offer) => offer.state === "sale")
 		.length;

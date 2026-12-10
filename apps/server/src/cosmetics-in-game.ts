@@ -16,8 +16,8 @@ import {
 // chat only.
 //
 // Every hat here is one of Valve's own TF2 hats. These items are earned or
-// bought with metal earned in play, never sold for money, cosmetic only,
-// and shown only on Renown servers.
+// bought with Australium bars earned in play, never sold for money,
+// cosmetic only, and shown only on Renown servers.
 //
 // The merc's weapons wear two more looks (renown/weapon_looks.inc): the
 // killstreak sheen in the sheen slot, on every weapon, and solid gold on

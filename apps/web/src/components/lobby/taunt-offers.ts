@@ -15,7 +15,7 @@ import {
 
 /** How the Catalog says an item is had. */
 export type TauntSource =
-	| { kind: "metal"; scrap: number }
+	| { kind: "bars"; bars: number }
 	| { kind: "earned"; how: string }
 	| { kind: "free" };
 
@@ -24,8 +24,8 @@ export type TauntSource =
  * placed like any other. */
 export type TauntOffer = { playable: boolean; taunt: LobbyTaunt } & (
 	| { state: "owned" }
-	/** For sale: its price in Scrap. */
-	| { scrap: number; state: "sale" }
+	/** For sale: its price in Australium bars. */
+	| { bars: number; state: "sale" }
 	/** Earned in play, never sold. */
 	| { how: string; state: "earned" }
 );
@@ -56,8 +56,8 @@ export function tauntOffers(
 		if (ownsTaunt(taunt, has) || source?.kind === "free") {
 			return [{ playable, state: "owned", taunt }];
 		}
-		if (source?.kind === "metal") {
-			return [{ playable, scrap: source.scrap, state: "sale", taunt }];
+		if (source?.kind === "bars") {
+			return [{ bars: source.bars, playable, state: "sale", taunt }];
 		}
 		if (source?.kind === "earned") {
 			return [{ how: source.how, playable, state: "earned", taunt }];
@@ -71,7 +71,7 @@ export function tauntOffers(
 			(a, b) =>
 				rank[a.offer.state] - rank[b.offer.state] ||
 				(a.offer.state === "sale" && b.offer.state === "sale"
-					? a.offer.scrap - b.offer.scrap
+					? a.offer.bars - b.offer.bars
 					: 0) ||
 				a.index - b.index
 		)

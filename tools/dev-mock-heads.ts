@@ -97,7 +97,7 @@ export function handleMockHeads(
 		return refuse("Heads are resting", 503);
 	}
 	if (mode === "empty") {
-		return ok({ collected: 0, meltedScrap: 0, stacks: [] });
+		return ok({ collected: 0, meltedBars: 0, stacks: [] });
 	}
 	const stacks = Object.entries(BANKED.backpack).map(([headId, count]) => ({
 		count,
@@ -105,7 +105,7 @@ export function handleMockHeads(
 	}));
 	return ok({
 		collected: 612,
-		meltedScrap: 140 + BANKED.scrap,
+		meltedBars: 140 + BANKED.bars,
 		stacks,
 	});
 }

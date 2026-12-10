@@ -39,19 +39,19 @@ describe("Claiming", () => {
 	test("each reward is claimed and paid once", async () => {
 		await sync(12_430, 3);
 		setSession({ user: merc });
-		const metal = rewardAt(clock, 1, "metal");
-		const first = await claim(metal.id);
+		const bars = rewardAt(clock, 1, "bars");
+		const first = await claim(bars.id);
 		expect(first.status).toBe(200);
-		expect(first.data.claimed).toContain(metal.id);
-		expect(wallet()?.metalScrap).toBe(1);
-		const again = await claim(metal.id);
+		expect(first.data.claimed).toContain(bars.id);
+		expect(wallet()?.bars).toBe(1);
+		const again = await claim(bars.id);
 		expect(again.status).toBe(200);
-		expect(again.data.claimed.filter((id) => id === metal.id)).toHaveLength(1);
-		expect(wallet()?.metalScrap).toBe(1);
+		expect(again.data.claimed.filter((id) => id === bars.id)).toHaveLength(1);
+		expect(wallet()?.bars).toBe(1);
 		expect(
 			database
 				.documents("renown_season_pass_claims")
-				.filter((doc) => doc.rewardId === metal.id)
+				.filter((doc) => doc.rewardId === bars.id)
 		).toHaveLength(1);
 	});
 
@@ -89,7 +89,7 @@ describe("Claiming", () => {
 		const refused = await claim(later.id);
 		expect(refused.status).toBe(409);
 		expect(refused.data.error).toBe("Reach level 23 first");
-		expect((await claim(rewardAt(clock, 18, "metal").id)).status).toBe(409);
+		expect((await claim(rewardAt(clock, 18, "bars").id)).status).toBe(409);
 		expect((await pass()).claimed).toEqual([]);
 		expect(database.documents("renown_season_pass_claims")).toHaveLength(0);
 	});

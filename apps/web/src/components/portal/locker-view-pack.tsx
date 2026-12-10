@@ -14,9 +14,9 @@ import {
 	QUALITY_WORDS,
 } from "../cosmetics/types";
 import { isSoundId } from "../sound";
+import { BarAmount } from "../tf-backpack-art";
 import { ItemArt, Padlock } from "./locker-view-art";
 import { HAT_CLASSES, hasClassFilter, priceOf } from "./locker-view-items";
-import { MetalBars } from "./locker-view-metal";
 import type { LockerState } from "./locker-view-state";
 import { CLASS_ICON_URLS } from "./shared";
 import { openStore } from "./store-nav";
@@ -172,7 +172,7 @@ export function LockerPack({
 													</span>
 												) : price === null ? null : (
 													<span className="lk-cell__cost">
-														<MetalBars scrap={price} />
+														<BarAmount amount={price} className="lk-bars" />
 													</span>
 												)
 											) : authenticated && !mine ? (
@@ -183,12 +183,12 @@ export function LockerPack({
 															<small>Earned by: {item.source.how}</small>
 														) : null
 													) : (
-														<MetalBars scrap={price} />
+														<BarAmount amount={price} className="lk-bars" />
 													)}
 												</span>
 											) : !authenticated && price !== null ? (
 												<span className="lk-cell__cost">
-													<MetalBars scrap={price} />
+													<BarAmount amount={price} className="lk-bars" />
 												</span>
 											) : null}
 											{on && mode === "locker" ? (

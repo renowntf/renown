@@ -4,7 +4,7 @@
 // (contract-stat-events.ts). A bomb carrier counts through
 // mvm_kill_robot_delivering_bomb, which names the merc; TF2's
 // mvm_bomb_carrier_killed names only the carrier's upgrade level. A mission
-// or map contract pays its metal (contract-metal.ts), no item, title or XP.
+// or map contract pays its bars (contract-bars.ts), no item, title or XP.
 
 import {
 	type ContractEventFields,

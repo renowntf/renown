@@ -8,7 +8,7 @@
 // (tf_birthday). The ages it states are in tf-birthday-ages.ts.
 //
 // Every gift is earned by being here, never sold, and nothing in it touches
-// combat: XP, metal, cosmetics and a title.
+// combat: XP, Australium bars, cosmetics and a title.
 //
 // This file imports only lib/ helpers and the release dates, so the server
 // and the site use the same copy.
@@ -161,8 +161,8 @@ export const BIRTHDAY_QUALITY_COLOURS: Readonly<
 /** The kind of a gift, named as in the cosmetics catalog where it is one. */
 export type BirthdayGiftKind =
 	| "avatar_hat"
+	| "bars"
 	| "boost"
-	| "metal"
 	| "name_colour"
 	| "nameplate"
 	| "profile_effect"
@@ -184,8 +184,8 @@ export interface BirthdayGift {
 export const BIRTHDAY_BOOST_HOURS = 24;
 /** The boost doubles XP from contracts and play. It never touches combat. */
 export const BIRTHDAY_BOOST_MULTIPLIER = 2;
-/** Refined metal in every crate. */
-export const BIRTHDAY_REFINED = 3;
+/** Australium bars in every crate. */
+export const BIRTHDAY_BARS = 27;
 
 /** In every crate, every year. */
 export const BIRTHDAY_EVERY_YEAR: readonly BirthdayGift[] = [
@@ -197,9 +197,10 @@ export const BIRTHDAY_EVERY_YEAR: readonly BirthdayGift[] = [
 		what: `Double XP for ${BIRTHDAY_BOOST_HOURS} hours from the moment you open the crate.`,
 	},
 	{
+		// The id keeps its name from before bars: gifts are stored by id.
 		id: "birthday-metal",
-		kind: "metal",
-		label: `${BIRTHDAY_REFINED} Refined Metal`,
+		kind: "bars",
+		label: `${BIRTHDAY_BARS} Australium bars`,
 		quality: "unique",
 		what: "For the Mann Co. Catalog.",
 	},
@@ -411,12 +412,13 @@ export const TF_BIRTHDAY_GIFTS: readonly BirthdayGift[] = [
 		kind: "avatar_hat",
 		label: "Party Hat",
 		quality: "unique",
-		what: "If you do not have one yet. Otherwise, 1 more Refined Metal.",
+		what: "If you do not have one yet. Otherwise, 9 more Australium bars.",
 	},
 	{
+		// The id keeps its name from before bars: gifts are stored by id.
 		id: "tf-birthday-metal",
-		kind: "metal",
-		label: "1 Refined Metal",
+		kind: "bars",
+		label: "9 Australium bars",
 		quality: "unique",
 		what: "Play one mission during the party.",
 	},

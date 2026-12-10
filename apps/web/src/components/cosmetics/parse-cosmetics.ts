@@ -16,6 +16,7 @@
 
 import { effectOf, parseKind, parseSlot } from "./parse-effect-ids";
 import {
+	count,
 	entryIdOf,
 	itemIdOf,
 	kindField,
@@ -23,7 +24,7 @@ import {
 	text,
 	unwrap,
 } from "./parse-loose";
-import { parseMetal, parseQuality, parseSource } from "./parse-source";
+import { parseQuality, parseSource } from "./parse-source";
 import type {
 	CosmeticItem,
 	CosmeticLoadout,
@@ -271,11 +272,9 @@ export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 		return null;
 	}
 	const update: Partial<CosmeticsMe> = {};
-	const metal = parseMetal(
-		box.metalScrap ?? box.metal ?? box.scrap ?? box.balance ?? box.wallet
-	);
-	if (metal !== undefined) {
-		update.metalScrap = metal;
+	const bars = count(box.bars ?? box.balance ?? box.wallet);
+	if (bars !== undefined) {
+		update.bars = bars;
 	}
 	const owned = ownedOf(box.owned ?? box.inventory ?? box.items);
 	if (owned) {
@@ -294,12 +293,12 @@ export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 /** The signed-in merc's cosmetics; null when the answer is not one. */
 export function parseMe(answer: unknown): CosmeticsMe | null {
 	const update = parseMeUpdate(answer);
-	if (!update || (update.metalScrap === undefined && !update.owned)) {
+	if (!update || (update.bars === undefined && !update.owned)) {
 		return null;
 	}
 	return {
+		bars: update.bars ?? 0,
 		equipped: update.equipped ?? {},
-		metalScrap: update.metalScrap ?? 0,
 		owned: update.owned ?? [],
 	};
 }

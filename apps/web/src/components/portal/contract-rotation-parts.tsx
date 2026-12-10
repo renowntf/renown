@@ -1,7 +1,7 @@
 "use client";
 
 // The small pieces every contract card is built from: the reset countdown,
-// the pay in XP and TF2 metal, the card's title and progress, and the
+// the pay in XP and Australium bars, the card's title and progress, and the
 // Complete stamp. contract-rotation-cards.tsx lays them out.
 
 import {
@@ -9,8 +9,7 @@ import {
 	type RotationReward,
 	timeLeft,
 } from "../contract-rotation";
-import { formatMetal, metalParts } from "../cosmetics/types";
-import { TfMetal } from "../tf-backpack-art";
+import { BarAmount } from "../tf-backpack-art";
 import { formatNumber, Meter } from "./shared";
 
 const WEEKLY_TIME = new Intl.DateTimeFormat(undefined, {
@@ -51,26 +50,8 @@ export function Countdown({
 	);
 }
 
-/** One piece of TF2 metal, as the game's icon, with how many. */
-function Metal({ scrap }: { scrap: number }) {
-	const pieces = metalParts(scrap);
-	if (pieces.length === 0) {
-		return null;
-	}
-	return (
-		<span className="rot-metal" title={`${formatMetal(scrap)} Metal`}>
-			{pieces.map(({ count, kind, name }) => (
-				<span className="rot-metal__piece" key={kind}>
-					<TfMetal className="rot-ingot" kind={kind} />
-					{count} {name}
-				</span>
-			))}
-		</span>
-	);
-}
-
 export function Pay({ reward }: { reward: RotationReward }) {
-	if (reward.xp <= 0 && reward.metalScrap <= 0) {
+	if (reward.xp <= 0 && reward.bars <= 0) {
 		return null;
 	}
 	return (
@@ -78,7 +59,9 @@ export function Pay({ reward }: { reward: RotationReward }) {
 			{reward.xp > 0 ? (
 				<b className="rot-pay__xp">+{formatNumber(reward.xp)} XP</b>
 			) : null}
-			<Metal scrap={reward.metalScrap} />
+			{reward.bars > 0 ? (
+				<BarAmount amount={reward.bars} className="rot-bars" />
+			) : null}
 		</span>
 	);
 }

@@ -1,13 +1,11 @@
 // How the cosmetics mock (dev-mock-cosmetics.ts) prices and names its items.
-// Money rule: metal only (in Scrap: 3 Scrap = 1 Reclaimed, 9 = 1 Refined),
-// never dollars, and nothing here changes combat.
+// Money rule: Australium bars only (one whole number), never dollars, and
+// nothing here changes combat.
 
 import { COSMETIC_CATALOG } from "../packages/game-data/src/index";
 
 /** Where the backpack icons live (hats/, paints/, noisemakers/). */
 export const ICONS = "/assets/renown/cosmetics";
-export const RECLAIMED = 3;
-export const REFINED = 9;
 
 /** An item name as it appears in ids and icon file names. */
 export function kebab(name: string): string {
@@ -18,8 +16,8 @@ export function kebab(name: string): string {
 		.replace(/^-+|-+$/g, "");
 }
 
-/** Sold for this much metal, in Scrap. */
-export const metal = (scrap: number) => ({ kind: "metal" as const, scrap });
+/** Sold for this many Australium bars. */
+export const bars = (n: number) => ({ bars: n, kind: "bars" as const });
 /** Never sold: earned in play this way. */
 export const earned = (how: string) => ({ how, kind: "earned" as const });
 /** Every merc has it. */

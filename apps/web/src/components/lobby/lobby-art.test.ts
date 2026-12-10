@@ -219,12 +219,12 @@ describe("catalog backgrounds", () => {
 	});
 
 	test("a listed one shows with what the Catalog says about it", () => {
-		const forMetal: ArtSources = new Map([
-			[twoFort.key, { kind: "metal", scrap: 21 }],
+		const forBars: ArtSources = new Map([
+			[twoFort.key, { bars: 21, kind: "bars" }],
 		]);
-		expect(isArtListed(twoFort, NONE, forMetal)).toBe(true);
-		expect(artSourceLabel(twoFort, forMetal)).toBe(
-			"2 Refined 1 Reclaimed, Mann Co. Catalog"
+		expect(isArtListed(twoFort, NONE, forBars)).toBe(true);
+		expect(artSourceLabel(twoFort, forBars)).toBe(
+			"21 Australium bars, Mann Co. Catalog"
 		);
 		const earned: ArtSources = new Map([
 			[twoFort.key, { how: "Clear Mann Manor", kind: "earned" }],

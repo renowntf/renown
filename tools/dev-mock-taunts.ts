@@ -6,12 +6,11 @@
 // the site sells only the taunts on that list: those it has an animation
 // for. The site reads nothing but the id and the source from here.
 //
-// Prices follow Engineering's plan for the real catalog: 3 Refined for a
-// one-class taunt, 4 for an all-class one, 5 for a partner taunt.
+// Prices follow Engineering's plan for the real catalog: 27 Australium bars
+// for a one-class taunt, 36 for an all-class one, 45 for a partner taunt.
 //
-// Money rule: taunts are TF2's own animations, so metal only, never dollars.
-
-const REFINED = 9;
+// Money rule: taunts are TF2's own animations, so Australium bars only, never
+// dollars.
 
 export interface MockTaunt {
 	blurb: string;
@@ -20,7 +19,7 @@ export interface MockTaunt {
 	name: string;
 	quality: "unique";
 	source:
-		| { kind: "metal"; scrap: number }
+		| { bars: number; kind: "bars" }
 		| { how: string; kind: "earned" }
 		| { kind: "free" };
 }
@@ -31,17 +30,17 @@ const allClass = (id: string, name: string, blurb: string): MockTaunt => ({
 	kind: "taunt",
 	name,
 	quality: "unique",
-	source: { kind: "metal", scrap: 4 * REFINED },
+	source: { bars: 36, kind: "bars" },
 });
 
 const oneClass = (id: string, name: string, blurb: string): MockTaunt => ({
 	...allClass(id, name, blurb),
-	source: { kind: "metal", scrap: 3 * REFINED },
+	source: { bars: 27, kind: "bars" },
 });
 
 const partner = (id: string, name: string, blurb: string): MockTaunt => ({
 	...allClass(id, name, blurb),
-	source: { kind: "metal", scrap: 5 * REFINED },
+	source: { bars: 45, kind: "bars" },
 });
 
 /** EXAMPLE DATA: one Catalog item for each taunt the lobby can play. */

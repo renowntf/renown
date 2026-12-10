@@ -10,15 +10,15 @@
 // it and give it a slot; it only plays, here and on the bar, while your merc
 // is that class, and the shop says which class that is.
 //
-// Money rule: taunts are TF2's own animations, so they cost metal earned in
-// play (or are earned outright), never money.
+// Money rule: taunts are TF2's own animations, so they cost Australium bars
+// earned in play (or are earned outright), never money.
 
 import { useEffect, useState } from "react";
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
-import { formatMetal } from "../cosmetics/types";
 import { openLoadout, openStore } from "../portal/store-nav";
 import { playSound } from "../sound";
+import { BarAmount, barsShort } from "../tf-backpack-art";
 import { playLobbyTaunt } from "./taunt-bar";
 import { tauntBarIds } from "./taunt-bar-slots";
 import { tauntClassLine, tauntReachLabel } from "./taunt-classes";
@@ -31,7 +31,7 @@ function rowNote(offer: TauntOffer, slot: number): string {
 		case "owned":
 			return slot >= 0 ? `Slot ${slot + 1}` : "Owned";
 		case "sale":
-			return formatMetal(offer.scrap);
+			return barsShort(offer.bars);
 		default:
 			return "Earned";
 	}
@@ -157,7 +157,9 @@ export function TauntShop({
 								type="button"
 							>
 								Buy in the Store
-								<small>{formatMetal(picked.scrap)}</small>
+								<small>
+									<BarAmount amount={picked.bars} />
+								</small>
 							</button>
 							<p className="lb-shop__hint">
 								{picked.playable

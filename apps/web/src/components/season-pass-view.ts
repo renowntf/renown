@@ -166,8 +166,8 @@ export function cellRewards(
 		.filter((reward) => reward.level === level && reward.track === track)
 		.sort(
 			(a, b) =>
-				Number(a.kind === "metal" || a.kind === "contractReroll") -
-				Number(b.kind === "metal" || b.kind === "contractReroll")
+				Number(a.kind === "bars" || a.kind === "contractReroll") -
+				Number(b.kind === "bars" || b.kind === "contractReroll")
 		);
 }
 
@@ -176,12 +176,12 @@ export const BATTLE_PASS_KIND_NAMES: Readonly<
 	Record<BattlePassReward["kind"], string>
 > = {
 	banner: "Banner",
+	bars: "Australium bars",
 	casualBadge: "Casual badge",
 	contractReroll: "Contract Reroll",
 	emote: "Emote",
 	frame: "Avatar frame",
 	hat: "Hat",
-	metal: "Metal",
 	nameplate: "Nameplate",
 	noisemaker: "Noisemaker",
 	paint: "Name paint",

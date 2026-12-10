@@ -7,17 +7,17 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 import { ACHIEVEMENT_COINS } from "./achievement-store";
-import { REWARD_GRANTS } from "./birthday-store";
-import { COLLECTOR_MILESTONES_COLLECTION } from "./collector-store";
-import type { StoredServerProgress } from "./domain";
-import { isRecord, whole } from "./lib/stored-values";
-import { CLASS_MASTERY_RANKS } from "./mastery-store";
 import {
 	COSMETIC_WALLETS,
 	ensureWallet,
 	readWallet,
 	type StoredWallet,
-} from "./metal-store";
+} from "./bar-store";
+import { REWARD_GRANTS } from "./birthday-store";
+import { COLLECTOR_MILESTONES_COLLECTION } from "./collector-store";
+import type { StoredServerProgress } from "./domain";
+import { isRecord, whole } from "./lib/stored-values";
+import { CLASS_MASTERY_RANKS } from "./mastery-store";
 import { readEarlyRewardsOf } from "./recruit-drive";
 import { WEAPON_MASTERY_COLLECTION } from "./weapon-mastery-store";
 

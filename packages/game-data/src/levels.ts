@@ -9,7 +9,7 @@
 // - Weapon level: worked out from the weapon mastery counts the API already
 //   keeps. Levels 1 to 30, with a badge ring at 10, 20 and 30.
 //
-// Milestones pay titles, banners, spell shards and metal, never XP, so XP
+// Milestones pay titles, banners, spell shards and bars, never XP, so XP
 // never loops. Nothing here is sold and nothing changes combat. Every number
 // is an admin tunable (tunables.ts, section "levels"); the rules take the
 // values in force and fall back to LEVEL_DEFAULTS.
@@ -48,14 +48,14 @@ export interface LevelTuning {
 	weaponXpPer: readonly number[];
 	/** Weapon levels that give the weapon a badge ring. */
 	weaponRings: readonly number[];
-	/** Scrap the top weapon level pays (3 is one Reclaimed). */
-	weaponTopScrap: number;
+	/** Australium bars the top weapon level pays. */
+	weaponTopBars: number;
 	/** Spell shards each prestige pays. */
 	prestigeShards: number;
 	/** Season XP past level 100 that makes one star. */
 	starXp: number;
-	/** Scrap each star pays. */
-	starScrap: number;
+	/** Australium bars each star pays. */
+	starBars: number;
 	/** Spell shards each star pays. */
 	starShards: number;
 	/** Stars that pay the three season titles. */
@@ -85,7 +85,7 @@ export const LEVEL_DEFAULTS: LevelTuning = {
 	classStepLevels: [10, 25],
 	classStepXp: [1000, 2000, 3500],
 	prestigeShards: 50,
-	starScrap: 1,
+	starBars: 1,
 	starShards: 10,
 	starTitleAt: [5, 10, 25],
 	starXp: 10_000,
@@ -93,7 +93,7 @@ export const LEVEL_DEFAULTS: LevelTuning = {
 	weaponRings: [10, 20, 30],
 	weaponStepGrowth: 10,
 	weaponStepXp: 500,
-	weaponTopScrap: 3,
+	weaponTopBars: 3,
 	weaponXpPer: WEAPON_COUNTERS.map((counter) => WEAPON_XP_PER[counter]),
 };
 

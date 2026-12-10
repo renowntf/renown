@@ -20,7 +20,7 @@ interface TunableFieldBase {
 	help?: string;
 	key: string;
 	label: string;
-	/** "xp", "scrap", "seconds"...: shown next to the number. */
+	/** "xp", "bars", "seconds"...: shown next to the number. */
 	unit?: string;
 }
 
@@ -113,7 +113,7 @@ export const TUNABLE_GROUPS: readonly { id: TunableGroupId; label: string }[] =
 		{ id: "seasons", label: "Seasons" },
 		{ id: "bosses", label: "Boss fights" },
 		{ id: "holidays", label: "Holidays" },
-		{ id: "cosmetics", label: "Cosmetics and metal" },
+		{ id: "cosmetics", label: "Cosmetics and bars" },
 		{ id: "parties", label: "Parties and team size" },
 		{ id: "plugin", label: "Game servers" },
 	];
@@ -178,7 +178,7 @@ export interface TunableValues {
 		maxBanners: number;
 		maxRerolls: number;
 		maxSlips: number;
-		punchScrap: number;
+		punchBars: number;
 		punchXp: number;
 	};
 	party: {
@@ -265,9 +265,9 @@ export interface TunableValues {
 	streakRewards: {
 		bannerDay: number;
 		bannerXp: number;
+		barsDay: number;
+		bigBarsDay: number;
 		boostDay: number;
-		reclaimedDay: number;
-		refinedDay: number;
 		rerollDay: number;
 		slipDay: number;
 	};

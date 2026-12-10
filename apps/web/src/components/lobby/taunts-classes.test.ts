@@ -166,8 +166,8 @@ describe("a taunt of one class as the victory pose", () => {
 
 describe("a taunt of one class in the shop", () => {
 	const sources = new Map<string, TauntSource>([
-		["taunt-posedown", { kind: "metal", scrap: 60 }],
-		["taunt-schadenfreude", { kind: "metal", scrap: 36 }],
+		["taunt-posedown", { bars: 60, kind: "bars" }],
+		["taunt-schadenfreude", { bars: 36, kind: "bars" }],
 	]);
 	const posedown = (classId: string | null, owned: readonly string[] = []) =>
 		tauntOffers(owned, sources, classId, SHELF).find(
@@ -176,10 +176,10 @@ describe("a taunt of one class in the shop", () => {
 
 	test("every class can buy and own it; only its class can play it", () => {
 		expect(posedown("soldier")).toEqual(
-			expect.objectContaining({ playable: false, scrap: 60, state: "sale" })
+			expect.objectContaining({ bars: 60, playable: false, state: "sale" })
 		);
 		expect(posedown("heavy")).toEqual(
-			expect.objectContaining({ playable: true, scrap: 60, state: "sale" })
+			expect.objectContaining({ bars: 60, playable: true, state: "sale" })
 		);
 		expect(posedown(null)?.playable).toBe(true);
 		expect(posedown("soldier", OWNED)).toEqual(

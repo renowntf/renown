@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-	AUSTRALIUM_PRICE_SCRAP,
+	AUSTRALIUM_PRICE_BARS,
 	AUSTRALIUM_WEAPONS,
 	australiumItemId,
 	battlePassXpForLevel,
@@ -31,7 +31,7 @@ import {
 
 useCosmeticsRoutes();
 
-// Killstreak sheens and Australium weapons: on the shelf for metal, paid by
+// Killstreak sheens and Australium weapons: on the shelf for bars, paid by
 // play too, and told to the game server. Example data only.
 
 const SHEEN = "sheen-mean-green";
@@ -46,17 +46,17 @@ async function buy(itemId: string) {
 
 function priceOf(itemId: string): number {
 	const source = cosmeticItem(itemId)?.source;
-	return source?.kind === "metal" ? source.scrap : 0;
+	return source?.kind === "bars" ? source.bars : 0;
 }
 
 describe("Killstreak sheens", () => {
-	test("metal buys one, it is worn in the sheen slot and told to the game", async () => {
-		await seedWallet(merc.steamId, [], { metalScrap: priceOf(SHEEN) });
+	test("bars buy one, it is worn in the sheen slot and told to the game", async () => {
+		await seedWallet(merc.steamId, [], { bars: priceOf(SHEEN) });
 		signIn(merc);
 		const bought = await buy(SHEEN);
 		expect(bought.status).toBe(200);
 		expect(bought.data.owned).toContain(SHEEN);
-		expect(bought.data.metalScrap).toBe(0);
+		expect(bought.data.bars).toBe(0);
 		expect((await player()).weapons).toEqual({ australium: [] });
 
 		const worn = await equip("sheen", SHEEN);
@@ -72,15 +72,15 @@ describe("Killstreak sheens", () => {
 		expect((await player()).weapons).toEqual({ australium: [] });
 	});
 
-	test("not enough metal buys nothing; a sheen not owned is not worn", async () => {
+	test("not enough bars buy nothing; a sheen not owned is not worn", async () => {
 		await seedWallet(merc.steamId, [], {
+			bars: priceOf(SHEEN) - 1,
 			equipped: { sheen: SHEEN },
-			metalScrap: priceOf(SHEEN) - 1,
 		});
 		signIn(merc);
 		const refused = await buy(SHEEN);
 		expect(refused.status).toBe(409);
-		expect(refused.data.error).toBe("Not enough metal");
+		expect(refused.data.error).toBe("Not enough Australium bars");
 		expect((await equip("sheen", SHEEN)).status).toBe(403);
 		expect((await player()).weapons).toEqual({ australium: [] });
 	});
@@ -111,21 +111,19 @@ describe("Killstreak sheens", () => {
 });
 
 describe("Australium weapons", () => {
-	test("metal buys one and the game is told its gold item, with no slot to wear", async () => {
-		await seedWallet(merc.steamId, [], {
-			metalScrap: AUSTRALIUM_PRICE_SCRAP + 5,
-		});
+	test("bars buy one and the game is told its gold item, with no slot to wear", async () => {
+		await seedWallet(merc.steamId, [], { bars: AUSTRALIUM_PRICE_BARS + 5 });
 		signIn(merc);
 		const bought = await buy(GOLD);
 		expect(bought.status).toBe(200);
 		expect(bought.data.owned).toContain(GOLD);
-		expect(bought.data.metalScrap).toBe(5);
+		expect(bought.data.bars).toBe(5);
 		expect((await equip("australium", GOLD)).status).toBe(400);
 		expect((await player()).weapons).toEqual({ australium: [200] });
 		expect((await buy(GOLD)).status).toBe(409);
 	});
 
-	test("mastering the weapon pays it without metal", async () => {
+	test("mastering the weapon pays it without bars", async () => {
 		await database.collection("renown_weapon_mastery").insertOne({
 			_id: merc.steamId,
 			counts: {},
@@ -140,7 +138,7 @@ describe("Australium weapons", () => {
 		expect(me.data.owned).toContain(australiumItemId("ambassador"));
 		// Rank IV is not Mastered.
 		expect(me.data.owned).not.toContain(GOLD);
-		expect(me.data.metalScrap).toBe(0);
+		expect(me.data.bars).toBe(0);
 		expect((await player()).weapons).toEqual({ australium: [61] });
 	});
 
@@ -157,7 +155,7 @@ describe("Australium weapons", () => {
 		expect((await player()).weapons).toEqual({ australium: [194, 424] });
 	});
 
-	test("the catalog lists all nineteen with a metal price and a way to earn them", async () => {
+	test("the catalog lists all nineteen with a bar price and a way to earn them", async () => {
 		const answer = await json<{ items: CosmeticItem[] }>(
 			"/api/renown/cosmetics"
 		);
@@ -165,8 +163,8 @@ describe("Australium weapons", () => {
 		expect(gold).toHaveLength(AUSTRALIUM_WEAPONS.length);
 		for (const item of gold) {
 			expect(item.source).toEqual({
-				kind: "metal",
-				scrap: AUSTRALIUM_PRICE_SCRAP,
+				bars: AUSTRALIUM_PRICE_BARS,
+				kind: "bars",
 			});
 			expect(item.alsoEarned?.rule.type).toBe("weaponMastery");
 		}

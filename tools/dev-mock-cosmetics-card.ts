@@ -12,13 +12,12 @@ import type {
 	UnusualEffectId,
 } from "../apps/web/src/components/cosmetics/types";
 import {
+	bars,
 	catalogWords,
 	earned,
 	free,
 	ICONS,
 	kebab,
-	metal,
-	REFINED,
 } from "./dev-mock-cosmetics-source";
 import { SMISSMAS_SEASON_ID } from "./dev-mock-cosmetics-wearables";
 
@@ -29,7 +28,7 @@ const FRAMES: [
 	string,
 	string,
 	CosmeticQuality,
-	ReturnType<typeof metal> | ReturnType<typeof earned> | typeof free,
+	ReturnType<typeof bars> | ReturnType<typeof earned> | typeof free,
 ][] = [
 	[
 		"casual-shell",
@@ -43,29 +42,17 @@ const FRAMES: [
 		"Hazard Stripe",
 		"Yellow and black, as on the robot factory floor.",
 		"unique",
-		metal(2 * REFINED),
+		bars(18),
 	],
 	[
 		"stamp",
 		"Mann Co. Stamp",
 		"A perforated postage-stamp edge.",
 		"unique",
-		metal(2 * REFINED),
+		bars(18),
 	],
-	[
-		"blueprint",
-		"Blueprint",
-		"BLU engineering paper.",
-		"unique",
-		metal(2 * REFINED),
-	],
-	[
-		"red-dossier",
-		"RED Dossier",
-		"A red folder tab.",
-		"unique",
-		metal(2 * REFINED),
-	],
+	["blueprint", "Blueprint", "BLU engineering paper.", "unique", bars(18)],
+	["red-dossier", "RED Dossier", "A red folder tab.", "unique", bars(18)],
 	[
 		"australium",
 		"Australium",
@@ -101,7 +88,7 @@ const BACKDROPS: [
 	string,
 	string,
 	CosmeticQuality,
-	ReturnType<typeof metal> | ReturnType<typeof earned> | typeof free,
+	ReturnType<typeof bars> | ReturnType<typeof earned> | typeof free,
 	string?,
 ][] = [
 	[
@@ -116,28 +103,28 @@ const BACKDROPS: [
 		"RED Rays",
 		"A red burst behind your picture. It turns slowly on your card.",
 		"unique",
-		metal(REFINED),
+		bars(9),
 	],
 	[
 		"blu-rays",
 		"BLU Rays",
 		"The same burst in Builders League blue.",
 		"unique",
-		metal(REFINED),
+		bars(9),
 	],
 	[
 		"blueprint",
 		"Blueprint",
 		"A sheet of BLU engineering paper.",
 		"unique",
-		metal(2 * REFINED),
+		bars(18),
 	],
 	[
 		"crate",
 		"Supply Crate",
 		"The side of a Mann Co. supply crate.",
 		"unique",
-		metal(2 * REFINED),
+		bars(18),
 	],
 	[
 		"wrapping-paper",
@@ -220,35 +207,35 @@ const PROFILE_EFFECTS: [
 	string,
 	string,
 	CosmeticQuality,
-	ReturnType<typeof metal> | ReturnType<typeof earned>,
+	ReturnType<typeof bars> | ReturnType<typeof earned>,
 ][] = [
 	[
 		"robot-invasion",
 		"Robot Invasion",
 		"Robot silhouettes march across the card.",
 		"unique",
-		metal(3 * REFINED),
+		bars(27),
 	],
 	[
 		"money-rain",
 		"Money Rain",
 		"MvM credit bundles fall and bounce.",
 		"unique",
-		metal(3 * REFINED),
+		bars(27),
 	],
 	[
 		"mann-co-stamp",
 		"Mann Co. Stamp",
 		"A big APPROVED stamp slams down.",
 		"unique",
-		metal(2 * REFINED),
+		bars(18),
 	],
 	[
 		"upgrade-station",
 		"Upgrade Station",
 		"Blue upgrade sparks rise from the bottom.",
 		"unique",
-		metal(3 * REFINED),
+		bars(27),
 	],
 	[
 		"tank-wreck",
@@ -298,44 +285,20 @@ const NAMEPLATES: [
 	string,
 	NameplateId | null,
 	string,
-	ReturnType<typeof metal> | ReturnType<typeof earned>,
+	ReturnType<typeof bars> | ReturnType<typeof earned>,
 	CosmeticQuality,
 ][] = [
-	[
-		"Hazard Stripe",
-		"hazard",
-		"Hazard tape at both ends.",
-		metal(REFINED),
-		"unique",
-	],
-	[
-		"Mann Co. Paper",
-		"mann-paper",
-		"Company letterhead.",
-		metal(REFINED),
-		"unique",
-	],
-	[
-		"Blueprint",
-		"blueprint",
-		"BLU engineering paper.",
-		metal(2 * REFINED),
-		"unique",
-	],
+	["Hazard Stripe", "hazard", "Hazard tape at both ends.", bars(9), "unique"],
+	["Mann Co. Paper", "mann-paper", "Company letterhead.", bars(9), "unique"],
+	["Blueprint", "blueprint", "BLU engineering paper.", bars(18), "unique"],
 	[
 		"RED Dossier",
 		"red-dossier",
 		"A red folder with a tab.",
-		metal(2 * REFINED),
+		bars(18),
 		"unique",
 	],
-	[
-		"Gravel Pit",
-		"gravel",
-		"Crushed stone from Gravel Pit.",
-		metal(REFINED),
-		"unique",
-	],
+	["Gravel Pit", "gravel", "Crushed stone from Gravel Pit.", bars(9), "unique"],
 	[
 		"Saxxy Gold",
 		"saxxy",
@@ -348,7 +311,7 @@ const NAMEPLATES: [
 		"Strange Counter",
 		null,
 		"Shows your chosen Strange counter.",
-		metal(3 * REFINED),
+		bars(27),
 		"strange",
 	],
 ];
@@ -410,7 +373,7 @@ export const banners: CosmeticItem[] = [
 			kind: "banner",
 			name: `${name} Postcard`,
 			quality: "unique",
-			source: metal(2 * REFINED),
+			source: bars(18),
 		})
 	),
 ];
@@ -438,21 +401,17 @@ export const noisemakers: CosmeticItem[] = NOISEMAKERS.map((name) => ({
 	kind: "noisemaker",
 	name: `Noise Maker: ${name}`,
 	quality: "unique",
-	source: metal(REFINED),
+	source: bars(9),
 }));
 
-const POSES: [string, string, ReturnType<typeof metal> | typeof free][] = [
+const POSES: [string, string, ReturnType<typeof bars> | typeof free][] = [
 	["Loadout Idle", "Your class's own loadout-screen stance.", free],
-	[
-		"Victory",
-		"Your class's weapon taunt, one per class and slot.",
-		metal(2 * REFINED),
-	],
-	["Schadenfreude", "The all-class laugh.", metal(2 * REFINED)],
-	["High Five", "The all-class high five.", metal(2 * REFINED)],
-	["Rock, Paper, Scissors", "The winning throw.", metal(3 * REFINED)],
-	["Flippin' Awesome", "Mid-flip.", metal(3 * REFINED)],
-	["Square Dance", "Mid-step.", metal(3 * REFINED)],
+	["Victory", "Your class's weapon taunt, one per class and slot.", bars(18)],
+	["Schadenfreude", "The all-class laugh.", bars(18)],
+	["High Five", "The all-class high five.", bars(18)],
+	["Rock, Paper, Scissors", "The winning throw.", bars(27)],
+	["Flippin' Awesome", "Mid-flip.", bars(27)],
+	["Square Dance", "Mid-step.", bars(27)],
 ];
 
 export const poses: CosmeticItem[] = POSES.map(([name, blurb, source]) => ({

@@ -48,8 +48,8 @@ export function headItems(backpack: HeadBackpack | null): BackpackItem[] {
 			return {
 				count: stack.count,
 				detail: full
-					? `A full stack of ${rule.cap}. Any more you pick up melt into metal.`
-					: `${stack.count} of ${rule.cap} in the stack. Any more than ${rule.cap} melt into metal.`,
+					? `A full stack of ${rule.cap}. Any more you pick up melt down for bars.`
+					: `${stack.count} of ${rule.cap} in the stack. Any more than ${rule.cap} melt down for bars.`,
 				full,
 				id: `head-${stack.headId}`,
 				image: robotHeadArt(kind.icon),

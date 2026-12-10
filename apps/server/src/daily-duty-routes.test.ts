@@ -36,6 +36,17 @@ function rewards() {
 		.filter((grant) => grant.steamId === merc.steamId);
 }
 
+/** Bar grants by key: "duty-scrap" for the day's bars, "duty-star" for a
+ *  star day's. */
+function barGrants(key: "duty-scrap" | "duty-star") {
+	return rewards().filter(
+		(grant) =>
+			grant.kind === "bars" &&
+			grant.itemId === "australium-bars" &&
+			String(grant._id).includes(`:${key}:`)
+	);
+}
+
 describe("The card", () => {
 	test("guests get nothing, accounts without Steam are told to link it", async () => {
 		expect((await request("/api/renown/daily-duty")).status).toBe(401);
@@ -106,31 +117,27 @@ describe("Punching in", () => {
 		expect(await punch()).toMatchObject({ best: 4, streak: 1, total: 5 });
 	});
 
-	test("every day pays XP and one Scrap Metal, each once", async () => {
+	test("every day pays XP and one Australium bar, each once", async () => {
 		setAuthSession({ user: merc });
 		await punchDays(2);
 		expect(grants("daily-duty").map((grant) => grant.xp)).toEqual([
 			DUTY_PUNCH_XP,
 			DUTY_PUNCH_XP,
 		]);
-		const scrap = rewards().filter((grant) => grant.itemId === "scrap-metal");
-		expect(scrap).toHaveLength(2);
-		expect(
-			scrap.every((grant) => grant.scrap === 1 && grant.refined === 0)
-		).toBe(true);
+		const daily = barGrants("duty-scrap");
+		expect(daily).toHaveLength(2);
+		expect(daily.every((grant) => grant.bars === 1)).toBe(true);
 	});
 });
 
 describe("Star days", () => {
-	test("day 3 Reclaimed, day 5 a Reroll, day 10 a Late Slip, day 14 +1,000 XP", async () => {
+	test("day 3 3 bars, day 5 a Reroll, day 10 a Late Slip, day 14 +1,000 XP", async () => {
 		setAuthSession({ user: merc });
 		const day14 = await punchDays(14);
 		expect(day14).toMatchObject({ rerolls: 1, slips: 1, streak: 14 });
-		const reclaimed = rewards().filter(
-			(grant) => grant.itemId === "reclaimed-metal"
-		);
-		expect(reclaimed).toHaveLength(1);
-		expect(reclaimed[0]).toMatchObject({ refined: 0, scrap: 3 });
+		const stars = barGrants("duty-star");
+		expect(stars).toHaveLength(1);
+		expect(stars[0]).toMatchObject({ bars: 3, label: "3 Australium bars" });
 		const xpByDay = grants("daily-duty").map((grant) => grant.xp);
 		expect(xpByDay[13]).toBe(DUTY_PUNCH_XP + 1000);
 		expect(xpByDay.filter((value) => value !== DUTY_PUNCH_XP)).toHaveLength(1);
@@ -148,14 +155,12 @@ describe("Star days", () => {
 		expect(await punch()).toMatchObject({ slips: 0, streak: 11 });
 	});
 
-	test("day 21 pays 2 Refined, day 30 the title and nameplate once", async () => {
+	test("day 21 pays 18 bars, day 30 the title and nameplate once", async () => {
 		setAuthSession({ user: merc });
 		await punchDays(30);
-		const refined = rewards().filter(
-			(grant) => grant.itemId === "refined-metal"
-		);
-		expect(refined).toHaveLength(1);
-		expect(refined[0]?.refined).toBe(2);
+		const big = barGrants("duty-star").filter((grant) => grant.bars === 18);
+		expect(big).toHaveLength(1);
+		expect(big[0]?.label).toBe("18 Australium bars");
 		const items = rewards()
 			.filter((grant) => grant.kind === "title" || grant.kind === "nameplate")
 			.map((grant) => grant.itemId)
@@ -170,7 +175,7 @@ describe("Star days", () => {
 			)
 		).toHaveLength(2);
 		expect(
-			rewards().filter((grant) => grant.itemId === "refined-metal")
+			barGrants("duty-star").filter((grant) => grant.bars === 18)
 		).toHaveLength(2);
 	});
 

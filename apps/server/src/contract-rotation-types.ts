@@ -18,7 +18,7 @@ import type { ContractPayout } from "./contract-payout-store";
 //   nothing.
 // - Pay goes the contract payout way (contract-payout-store.ts): one payout
 //   per merc, contract and period in `renown_contract_payouts`, handed to
-//   the game server whose sync finished it, which pays the XP. Metal goes in
+//   the game server whose sync finished it, which pays the XP. Bars go in
 //   the ledger keyed order:<contract id>, so it is counted once.
 // - Contract Rerolls are the daily duty's (`rerolls` in renown_daily_duty).
 //   A reroll spends the day's free one first (daily orders only), then one
@@ -76,17 +76,17 @@ export interface StoredRotationMark {
 /** A rotation payout as a sync answer's `contractXp` carries it. The first
  *  three fields are what every plugin reads. */
 export interface RotationPayout extends ContractPayout {
+	bars: number;
 	kind: "daily" | "weekly" | "star";
-	metalScrap: number;
 }
 
 /** One contract as a game server shows it in the !renown menu. */
 export interface RotationSyncContract {
+	bars: number;
 	description: string;
 	done: boolean;
 	goal: number;
 	id: string;
-	metalScrap: number;
 	progress: number;
 	title: string;
 	xp: number;
@@ -98,7 +98,7 @@ export interface RotationSyncBoard {
 	weekly: {
 		contracts: RotationSyncContract[];
 		resetsAt: number;
-		star: { done: boolean; metalScrap: number; xp: number };
+		star: { bars: number; done: boolean; xp: number };
 	};
 }
 

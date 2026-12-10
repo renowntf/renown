@@ -1,8 +1,8 @@
-/* ---------- TF2 backpack art: bars, metal and paint cans ---------- */
+/* ---------- TF2 backpack art: bars and paint cans ---------- */
 /* components/tf-backpack-art.tsx. The pictures are the game's own. */
 
 /* The Australium bar: the game's gold bar. Size it with width; the height
- * follows. Alone it is 24px wide, like the metal it replaces. */
+ * follows. Alone it is 24px wide. */
 .tf-bar {
 	display: inline-block;
 	flex: none;
@@ -37,23 +37,6 @@
 
 .tf-bars[data-size="lg"] > .tf-bar {
 	width: 1.9em;
-}
-
-/* A metal: the game's icon. Size it with width; the height follows. */
-.tf-metal {
-	display: inline-block;
-	flex: none;
-	width: 24px;
-	aspect-ratio: 160 / 108;
-	background: url("/assets/tf2/metal/scrap.webp") center / contain no-repeat;
-}
-
-.tf-metal[data-metal="reclaimed"] {
-	background-image: url("/assets/tf2/metal/reclaimed.webp");
-}
-
-.tf-metal[data-metal="refined"] {
-	background-image: url("/assets/tf2/metal/refined.webp");
 }
 
 /*

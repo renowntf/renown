@@ -73,21 +73,21 @@ describe("robot head banking", () => {
 		expect(storedBackpack()?.stacks).toEqual([
 			{ count: 40, headId: "soldier" },
 		]);
-		expect(storedBackpack()?.meltedScrap).toBe(20);
+		expect(storedBackpack()?.meltedBars).toBe(20);
 	});
 
 	test("a bank cut off after the backpack was written is finished by the replay", async () => {
 		const bankId = `${steamId}:${RUN}`;
 		const pending = {
+			bars: 0,
 			heads: [{ count: 1, headId: "sentry-buster", kept: 1, melted: 0 }],
-			scrap: 0,
 		};
 		database.seed(HEAD_BACKPACKS, [
 			{
 				_id: steamId,
 				banked: [bankId],
 				collected: 1,
-				meltedScrap: 0,
+				meltedBars: 0,
 				stacks: [{ count: 1, headId: "sentry-buster" }],
 				steamId,
 				version: 1,
@@ -97,18 +97,18 @@ describe("robot head banking", () => {
 			{
 				_id: bankId,
 				applied: false,
+				bars: 0,
 				heads: [],
 				pending,
 				runId: RUN,
-				scrap: 0,
 				serverId: "teufort-01",
 				steamId,
 			},
 		]);
 		expect(await bank({ "sentry-buster": 1 })).toEqual({
+			bars: 0,
 			heads: pending.heads,
 			runId: RUN,
-			scrap: 0,
 		});
 		expect(storedBackpack()?.collected).toBe(1);
 		expect(database.documents(HEAD_BANKS)[0]?.applied).toBe(true);

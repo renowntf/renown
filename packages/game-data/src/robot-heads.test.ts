@@ -95,7 +95,7 @@ describe("robot head kinds", () => {
 });
 
 describe("banking a sack", () => {
-	test("fills to the cap and melts the rest into scrap", () => {
+	test("fills to the cap and melts the rest down for bars", () => {
 		const cap = HEAD_SIZE_RULES.giant.cap;
 		const result = bankHeads(
 			{ "giant-soldier": cap - 2 },
@@ -109,7 +109,7 @@ describe("banking a sack", () => {
 			kept: 2,
 			melted: 3,
 		});
-		expect(result.scrap).toBe(3 * HEAD_SIZE_RULES.giant.meltScrap);
+		expect(result.bars).toBe(3 * HEAD_SIZE_RULES.giant.meltBars);
 	});
 
 	test("each Book robot has its own cap", () => {
@@ -132,7 +132,7 @@ describe("banking a sack", () => {
 		expect(result.heads).toEqual([
 			{ count: 1, headId: "captain-punch", kept: 0, melted: 1 },
 		]);
-		expect(result.scrap).toBe(HEAD_SIZE_RULES.boss.meltScrap);
+		expect(result.bars).toBe(HEAD_SIZE_RULES.boss.meltBars);
 	});
 });
 
@@ -154,7 +154,7 @@ describe("reading answers", () => {
 	test("a backpack caps each stack and counts full kinds", () => {
 		const backpack = parseHeadBackpack({
 			collected: 120,
-			meltedScrap: 30,
+			meltedBars: 30,
 			stacks: [
 				{ count: 400, headId: "scout" },
 				{ count: 3, headId: "captain-punch" },

@@ -13,13 +13,13 @@ import type { ApiReader } from "discord/source-read";
 import { resolveSteamVanity } from "discord/steam-vanity";
 import type { Db } from "mongodb";
 
+import { readWallet } from "../bar-store";
 import {
 	equipCosmetic,
 	lookOf,
 	ownedOf,
 	readCosmeticsMe,
 } from "../cosmetics-store";
-import { readWallet } from "../metal-store";
 import { LIVE_KEEP_MS } from "../routes/live";
 import { newLinkCode } from "./link-code";
 import { linkedSteamIdOf, removeDiscordLink, saveLinkCode } from "./link-store";

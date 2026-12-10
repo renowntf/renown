@@ -229,7 +229,7 @@ const SPECS: readonly SmissmasContractSpec[] = [
 		badge: "Twelve waves",
 		emblem: "tree",
 		flavor:
-			"On the twelfth wave of Smissmas, the robots gave to me: scrap metal.",
+			"On the twelfth wave of Smissmas, the robots gave to me: Australium bars.",
 		goal: 12,
 		id: "smissmas-twelve-waves",
 		pays: {

@@ -1,5 +1,5 @@
-// Season, Smissmas and metal rules with the admin tunables in force: the
-// holiday's contracts and dates, metal earnings and prices, the season pass
+// Season, Smissmas and bar rules with the admin tunables in force: the
+// holiday's contracts and dates, bar earnings and prices, the season pass
 // curve and the automated season schedule.
 
 import { MAX_PASS_LEVELS } from "./season-pass";
@@ -37,12 +37,12 @@ export function smissmasOn(
 	return day >= tuning.startDate && day <= tuning.endDate;
 }
 
-/** Metal a merc earns in play, in Scrap (METAL_EARNINGS' shape), in force. */
-export function metalEarningsWith(values: TunableValues = DEFAULT_TUNABLES) {
+/** Australium bars a merc earns in play (BAR_EARNINGS' shape), in force. */
+export function barEarningsWith(values: TunableValues = DEFAULT_TUNABLES) {
 	const tuning = values.cosmetics;
 	return {
 		dailyContract: tuning.dailyContract,
-		dailyDuty: values.dailyDuty.punchScrap,
+		dailyDuty: values.dailyDuty.punchBars,
 		extraction: tuning.extraction,
 		fiveStarClear: tuning.fiveStarClear,
 		missionContract: tuning.missionContract,
@@ -53,15 +53,15 @@ export function metalEarningsWith(values: TunableValues = DEFAULT_TUNABLES) {
 	};
 }
 
-/** A catalog item's price in Scrap, in force. */
+/** A catalog item's price in Australium bars, in force. */
 export function cosmeticPriceWith(
-	item: { id: string; source: { kind: string; scrap?: number } },
+	item: { id: string; source: { bars?: number; kind: string } },
 	values: TunableValues = DEFAULT_TUNABLES
 ): number | undefined {
-	if (item.source.kind !== "metal") {
+	if (item.source.kind !== "bars") {
 		return undefined;
 	}
-	return values.cosmetics.prices[item.id] ?? item.source.scrap;
+	return values.cosmetics.prices[item.id] ?? item.source.bars;
 }
 
 /** The top level of a pass of `levels` levels, 1 to MAX_PASS_LEVELS. */

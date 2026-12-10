@@ -16,14 +16,14 @@ export function dutyStreakRewardsWith(
 	values: TunableValues = DEFAULT_TUNABLES
 ): DutyStreakReward[] {
 	const days = values.streakRewards;
-	let metal = 0;
+	let barStars = 0;
 	return DUTY_STREAK_REWARDS.map((reward) => {
 		switch (reward.kind) {
-			case "metal": {
-				metal += 1;
+			case "bars": {
+				barStars += 1;
 				return {
 					...reward,
-					day: metal === 1 ? days.reclaimedDay : days.refinedDay,
+					day: barStars === 1 ? days.barsDay : days.bigBarsDay,
 				};
 			}
 			case "reroll":

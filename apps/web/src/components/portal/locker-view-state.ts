@@ -6,7 +6,7 @@
 //
 // Two shelves share it. The Locker ("locker") is what you have: your items
 // and the ones earned in play, to wear. The Store's cosmetics section
-// ("shop") is what Mann Co. sells for metal, to buy. An item for sale that
+// ("shop") is what Mann Co. sells for bars, to buy. An item for sale that
 // you do not have is only in the Store.
 
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
@@ -44,9 +44,9 @@ export interface LockerYou {
 
 export type LockerMode = "locker" | "shop";
 
-/** True for an item Mann Co. sells for metal. */
+/** True for an item Mann Co. sells for Australium bars. */
 export function forSale(item: CosmeticItem): boolean {
-	return item.source.kind === "metal";
+	return item.source.kind === "bars";
 }
 
 export function useLocker({
@@ -92,7 +92,7 @@ export function useLocker({
 		const rank = (item: CosmeticItem) =>
 			item.source.kind === "free" || owned.has(item.id)
 				? 0
-				: item.source.kind === "metal"
+				: item.source.kind === "bars"
 					? 1
 					: 2;
 		// The shop sells, the Locker holds: an item for sale you do not have
@@ -239,13 +239,13 @@ export function useLocker({
 		}
 		setBusy(true);
 		setNote(null);
-		const before = me.metalScrap;
+		const before = me.bars;
 		const ok = await buy(item.id);
 		setBusy(false);
 		if (ok) {
 			playPurchaseFx({
 				balance: Math.max(0, before - price),
-				currency: "metal",
+				currency: "bars",
 				detail: `${QUALITY_WORDS[item.quality]} ${KIND_ONE[item.kind].toLowerCase()}`,
 				from: button,
 				image: item.image ?? null,
@@ -260,7 +260,7 @@ export function useLocker({
 			);
 		} else {
 			failPurchaseFx(button);
-			setNote("Mann Co. could not complete that order. No metal was spent.");
+			setNote("Mann Co. could not complete that order. No bars were spent.");
 		}
 	}
 
@@ -291,10 +291,11 @@ export function useLocker({
 		}
 	}
 
-	const metal = me?.metalScrap ?? 0;
+	const bars = me?.bars ?? 0;
 	const kindHave = counts.get(kind) ?? { have: 0, total: 0 };
 
 	return {
+		bars,
 		busy,
 		catalog,
 		catalogAnswer,
@@ -311,7 +312,6 @@ export function useLocker({
 		kindHave,
 		me,
 		meAnswer,
-		metal,
 		mode,
 		note,
 		onGridKey,

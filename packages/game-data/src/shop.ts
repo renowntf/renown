@@ -28,7 +28,7 @@ export const SHOP_ITEMS_ON_SALE: ReadonlySet<string> = new Set();
 /**
  * Every offer Renown plans to sell. See `SHOP_ITEMS_ON_SALE` for what is sold.
  * Killstreak sheens are TF2's own effect, so they are never here: they are in
- * the Mann Co. Catalog for metal and paid by play (cosmetics/weapons.ts).
+ * the Mann Co. Catalog for bars and paid by play (cosmetics/weapons.ts).
  */
 export const SHOP_ITEMS: readonly ShopItem[] = [
 	{

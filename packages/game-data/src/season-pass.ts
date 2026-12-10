@@ -6,7 +6,7 @@
 // Every season wears a theme and the theme picks the pass: the Foundry (the
 // default), Scream Fortress (October), Smissmas (December) and Summer (June to
 // August). The content is data: each theme lists its items for levels 1 to 50
-// and one plan lays them on the pass, metal on the levels after 50 and the
+// and one plan lays them on the pass, bars on the levels after 50 and the
 // headline reward on the last level, so every season of a theme has the same
 // pass with its own reward ids (claims never carry over between seasons).
 //
@@ -18,7 +18,7 @@
 //   the column is hidden unless the season config turns it on
 //   (`premiumColumn`).
 //
-// Nothing here changes combat and nothing is an XP or metal boost.
+// Nothing here changes combat and nothing is an XP or bar boost.
 //
 // Leveling pace:
 // - The pass level is the season level, which follows the TF2 Casual curve
@@ -93,8 +93,8 @@ export type BattlePassRewardKind =
 	| "sheen"
 	/** A TF2 Casual badge shell. */
 	| "casualBadge"
-	/** Metal, counted in Scrap (`amount`). */
-	| "metal"
+	/** Australium bars (`amount`). */
+	| "bars"
 	/** Contract Rerolls (`amount`). */
 	| "contractReroll";
 
@@ -163,13 +163,13 @@ export function premiumColumnOf(season: {
 }
 
 export interface BattlePassReward {
-	/** metal: Scrap (3 = Reclaimed, 9 = Refined). contractReroll: how many. */
+	/** bars: how many Australium bars. contractReroll: how many. */
 	amount?: number;
 	/** hat: the classes that wear it; empty means every class. */
 	classes?: readonly string[];
 	/** paint: the colours in the can, first one on top. */
 	colors?: readonly string[];
-	/** The cosmetics catalog id, or null for metal, rerolls and the like. */
+	/** The cosmetics catalog id, or null for bars, rerolls and the like. */
 	cosmeticId: string | null;
 	/** One line: what it is. */
 	detail: string;
@@ -190,7 +190,7 @@ export interface BattlePassReward {
 	quality: BattlePassQuality;
 	/**
 	 * The season the item is stamped with. Season items turn Vintage after
-	 * their season. Null for things that do not age (metal, rerolls).
+	 * their season. Null for things that do not age (bars, rerolls).
 	 */
 	season: string | null;
 	track: BattlePassTrack;

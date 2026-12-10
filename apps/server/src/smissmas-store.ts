@@ -19,13 +19,13 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
-import { insertOnce } from "./lib/mongo-once";
 import {
 	COSMETIC_WALLETS,
 	ensureWallet,
 	readWallet,
 	type StoredWallet,
-} from "./metal-store";
+} from "./bar-store";
+import { insertOnce } from "./lib/mongo-once";
 import { seasonInForce } from "./tunables-store";
 
 // Smissmas on the API: the holiday's season contracts (game-data smissmas.ts)
@@ -44,7 +44,7 @@ import { seasonInForce } from "./tunables-store";
 //   MAX_SERVER_CONTRACTS, the end of the configured list gives way, as it
 //   does for class mastery. A row Admin already lists under the same id is
 //   kept as Admin has it.
-// - Rewards are never XP, tokens or metal: a title, a cosmetic (Santa hat,
+// - Rewards are never XP, tokens or bars: a title, a cosmetic (Santa hat,
 //   paint, banner, frame), the contract's medal and a Collector's Book stamp.
 //   `renown_smissmas_rewards` holds one document per merc, contract and
 //   Smissmas year, keyed steamId:contractId:year and written with

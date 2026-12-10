@@ -3,12 +3,12 @@
 // The cosmetics board of one shelf, after TF2's own character loadout and
 // backpack. The live profile card stands on the left and changes as you
 // hover or pick an item; the backpack grid and the item's detail sit on the
-// right. Metal only, earned in play; nothing here changes combat (docs:
-// cosmetics.mdx).
+// right. Australium bars only, earned in play; nothing here changes combat
+// (docs: cosmetics.mdx).
 //
 // Two screens use it, each with its own shelf row above it (shelves.ts):
 // the Loadout ("locker" mode), what you have and wear, and the Store
-// ("shop" mode), what Mann Co. sells for metal.
+// ("shop" mode), what Mann Co. sells for bars.
 
 import type { SeasonConfig } from "@renown/game-data";
 import { meStateOf } from "../cosmetics/me-words";
@@ -24,7 +24,6 @@ import {
 	useLocker,
 } from "./locker-view-state";
 
-export { MetalBars } from "./locker-view-metal";
 export type { LockerYou } from "./locker-view-state";
 
 export function LockerView({
@@ -51,6 +50,7 @@ export function LockerView({
 	});
 	const shop = mode === "shop";
 	const {
+		bars,
 		busy,
 		doBuy,
 		doEquip,
@@ -58,7 +58,6 @@ export function LockerView({
 		has,
 		me,
 		meAnswer,
-		metal,
 		note,
 		playNoise,
 		selected,
@@ -99,11 +98,11 @@ export function LockerView({
 						{selected ? (
 							<Detail
 								authenticated={authenticated}
+								bars={bars}
 								busy={busy}
 								equipped={isWorn(equipped, selected)}
 								item={selected}
 								meReady={me === null ? meStateOf(meAnswer) : "ready"}
-								metal={metal}
 								mine={authenticated && has(selected)}
 								mode={mode}
 								note={note}

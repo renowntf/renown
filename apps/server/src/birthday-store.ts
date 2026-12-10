@@ -56,8 +56,8 @@ export { openBirthdayCrate, sendCakeSlice } from "./birthday-gifts";
 //   thanks, a whole cake. The first game server that syncs the merc claims
 //   each grant once and pays it (see routes/game-server.ts).
 // - `renown_reward_grants` is what the merc now owns from a gift: a keepsake
-//   (once, keyed steamId:itemId) or refined metal (keyed by its source and
-//   year). The cosmetics locker and the metal balance read it.
+//   (once, keyed steamId:itemId) or Australium bars (keyed by its source and
+//   year). The cosmetics locker and the bar balance read it.
 //
 // Every gift is earned, never sold, and none touches combat.
 

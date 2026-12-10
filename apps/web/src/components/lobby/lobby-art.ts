@@ -15,7 +15,7 @@
 // promises art the Catalog does not have.
 //
 // Money rule: art made from Valve's TF2 files is "tf2" and is only ever
-// earned or bought with metal. Art made for Renown would be "original"; only
+// earned or bought with Australium bars. Art made for Renown would be "original"; only
 // that may ever carry a real price, and there is none today. No markup here,
 // so the list can be tested on its own.
 //
@@ -23,7 +23,9 @@
 // (map-backgrounds.ts), and every different mission a merc clears on a map
 // unlocks its next view, until the pool runs out.
 
-import { type CosmeticSource, formatMetal } from "../cosmetics/types";
+import { formatBars } from "@renown/game-data";
+
+import type { CosmeticSource } from "../cosmetics/types";
 import { MAP_BACKGROUND_ART } from "./map-backgrounds";
 
 export type ArtSlot = "lobby" | "loading";
@@ -265,7 +267,7 @@ export function isArtListed(
 }
 
 /** How a merc gets an art, in the picker's words: free and map art say their
- * own, catalog art what the Catalog says (its price in metal, or how it is
+ * own, catalog art what the Catalog says (its price in bars, or how it is
  * earned). */
 export function artSourceLabel(
 	art: BackgroundArt,
@@ -275,8 +277,8 @@ export function artSourceLabel(
 		return art.sourceLabel;
 	}
 	const source = sources.get(art.key);
-	if (source?.kind === "metal") {
-		return `${formatMetal(source.scrap)}, ${CATALOG}`;
+	if (source?.kind === "bars") {
+		return `${formatBars(source.bars)}, ${CATALOG}`;
 	}
 	if (source?.kind === "earned") {
 		return source.how;

@@ -1,12 +1,11 @@
 // The Locker's words, filters and pure helpers: quality and slot names, the
 // hat class filter, prices and the card a signed-out visitor tries items on.
 
-import {
-	type CosmeticItem,
-	type CosmeticKind,
-	formatMetal,
-} from "../cosmetics/types";
+import { formatBars } from "@renown/game-data";
+
 import { sentenceCase } from "@/lib/sentence-case";
+
+import type { CosmeticItem, CosmeticKind } from "../cosmetics/types";
 
 /** One item, as a backpack slot calls it. */
 export const KIND_ONE: Readonly<Record<CosmeticKind, string>> = {
@@ -64,12 +63,12 @@ export const VISITOR_BASE = {
 } as const;
 
 export function priceOf(item: CosmeticItem): number | null {
-	return item.source.kind === "metal" ? item.source.scrap : null;
+	return item.source.kind === "bars" ? item.source.bars : null;
 }
 
 export function sourceLine(item: CosmeticItem): string {
-	if (item.source.kind === "metal") {
-		return `Mann Co. Catalog: ${formatMetal(item.source.scrap)}`;
+	if (item.source.kind === "bars") {
+		return `Mann Co. Catalog: ${formatBars(item.source.bars)}`;
 	}
 	if (item.source.kind === "earned") {
 		return `Earned by: ${item.source.how}`;
@@ -77,7 +76,7 @@ export function sourceLine(item: CosmeticItem): string {
 	return "Free for every merc";
 }
 
-/** For a sold item that play pays too: how to get it without metal. */
+/** For a sold item that play pays too: how to get it without bars. */
 export function alsoEarnedLine(item: CosmeticItem): string | null {
 	return item.alsoEarned ? `Or earn it: ${item.alsoEarned.how}` : null;
 }

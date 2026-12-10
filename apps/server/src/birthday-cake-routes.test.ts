@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { CAKE_GIVER_XP, CAKE_SLICE_XP, CAKE_WHOLE_XP } from "@renown/game-data";
 import {
 	BIRTHDAY,
+	grantedBars,
 	host,
 	mercs,
 	ON_THE_DAY,
-	refined,
 	request,
 	rewards,
 	send,
@@ -112,22 +112,22 @@ describe("Cake from friends", () => {
 });
 
 describe("Team Fortress's birthday", () => {
-	test("a mission at the party pays a Party Hat and metal once a year", async () => {
+	test("a mission at the party pays a Party Hat and bars once a year", async () => {
 		setClock(TF_PARTY);
 		expect((await sync(host.steamId)).partyGifts).toEqual([]);
 		expect((await sync(host.steamId, { played: true })).partyGifts).toEqual([
 			"Party Hat",
-			"1 Refined Metal",
+			"9 Australium bars",
 		]);
 		expect((await sync(host.steamId, { played: true })).partyGifts).toEqual([]);
-		expect(refined(host.steamId)).toBe(1);
+		expect(grantedBars(host.steamId)).toBe(9);
 
-		// Next year the hat is owned, so it is another Refined.
+		// Next year the hat is owned, so it is bars in its place.
 		setClock(TF_PARTY + 365 * 86_400_000);
 		expect((await sync(host.steamId, { played: true })).partyGifts).toEqual([
-			"2 Refined Metal",
+			"18 Australium bars",
 		]);
-		expect(refined(host.steamId)).toBe(3);
+		expect(grantedBars(host.steamId)).toBe(27);
 	});
 
 	test("the server config says whether the party is on", async () => {

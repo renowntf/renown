@@ -1,10 +1,11 @@
 // The cosmetics chapters of the Collector's Book (Hats, Paints, Unusuals),
 // printed in the browser from the Mann Co. Catalog and the merc's backpack.
 
+import { formatBars } from "@renown/game-data";
+
 import { bookOwnedNote, meStateOf } from "../cosmetics/me-words";
 import {
 	type CosmeticItem,
-	formatMetal,
 	QUALITY_COLORS,
 	QUALITY_WORDS,
 	UNUSUAL_EFFECT_IDS,
@@ -29,14 +30,14 @@ import { CLASS_ICON_URLS } from "./shared";
 const COSMETIC_CHAPTERS: readonly CosmeticChapterSpec[] = [
 	{
 		blurb:
-			"Real TF2 hats for your avatar and your merc, bought with the metal you earn. Every class has its own shelf, and a few hats fit everyone.",
+			"Real TF2 hats for your avatar and your merc, bought with the Australium bars you earn. Every class has its own shelf, and a few hats fit everyone.",
 		id: "hats",
 		kind: "hat",
 		label: "Hats",
 	},
 	{
 		blurb:
-			"TF2's own paint cans, for your name and for your hats. The plain cans cost Reclaimed, the bold ones Refined, and the rarest are never sold.",
+			"TF2's own paint cans, for your name and for your hats. The plain cans cost under 9 Australium bars, the bold ones 9 or more, and the rarest are never sold.",
 		id: "paints",
 		kind: "paint",
 		label: "Paints",
@@ -58,14 +59,17 @@ interface CosmeticShelf {
 	title: string;
 }
 
-function metalCost(item: CosmeticItem): number | undefined {
-	return item.source.kind === "metal" ? item.source.scrap : undefined;
+/** A plain paint can costs less; a bold one this many bars or more. */
+const BOLD_PAINT_BARS = 9;
+
+function barsCost(item: CosmeticItem): number | undefined {
+	return item.source.kind === "bars" ? item.source.bars : undefined;
 }
 
-/** Cheapest first, items not sold for metal last, catalog order otherwise. */
+/** Cheapest first, items not sold for bars last, catalog order otherwise. */
 function byPrice(items: readonly CosmeticItem[]): CosmeticItem[] {
 	const price = (item: CosmeticItem) =>
-		metalCost(item) ?? Number.MAX_SAFE_INTEGER;
+		barsCost(item) ?? Number.MAX_SAFE_INTEGER;
 	return items.toSorted((a, b) => price(a) - price(b));
 }
 
@@ -73,8 +77,8 @@ const TRAILING_STOP = /\.$/;
 
 function cosmeticHow(item: CosmeticItem): string {
 	const { source } = item;
-	if (source.kind === "metal") {
-		return `${formatMetal(source.scrap)} at the Mann Co. Catalog.`;
+	if (source.kind === "bars") {
+		return `${formatBars(source.bars)} at the Mann Co. Catalog.`;
 	}
 	if (source.kind === "earned") {
 		return `Earned by: ${source.how.replace(TRAILING_STOP, "")}.`;
@@ -112,26 +116,26 @@ function hatShelves(items: readonly CosmeticItem[]): CosmeticShelf[] {
 	return [...shelves, everyone];
 }
 
-/** Paint cans by what they cost: Reclaimed, Refined, and the rare ones
+/** Paint cans by what they cost: under 9 bars, 9 or more, and the rare ones
  *  (Team Spirit, Australium, anything earned) that the catalog prices apart. */
 function paintShelves(items: readonly CosmeticItem[]): CosmeticShelf[] {
 	const rare = (item: CosmeticItem) =>
-		item.source.kind !== "metal" ||
-		item.color === "team" ||
-		item.shine === true;
+		item.source.kind !== "bars" || item.color === "team" || item.shine === true;
 	const sorted = byPrice(items);
 	return [
 		{
-			id: "paints-reclaimed",
-			items: sorted.filter((item) => !rare(item) && (metalCost(item) ?? 0) < 9),
-			title: "Reclaimed cans",
+			id: "paints-plain",
+			items: sorted.filter(
+				(item) => !rare(item) && (barsCost(item) ?? 0) < BOLD_PAINT_BARS
+			),
+			title: "Plain cans",
 		},
 		{
-			id: "paints-refined",
+			id: "paints-bold",
 			items: sorted.filter(
-				(item) => !rare(item) && (metalCost(item) ?? 0) >= 9
+				(item) => !rare(item) && (barsCost(item) ?? 0) >= BOLD_PAINT_BARS
 			),
-			title: "Refined cans",
+			title: "Bold cans",
 		},
 		{
 			id: "paints-rare",
@@ -246,7 +250,7 @@ function cosmeticChapter(
 						kind: spec.kind,
 						shine: item.shine,
 					},
-					cost: metalCost(item),
+					cost: barsCost(item),
 					detail: serverOnly
 						? `${item.blurb} The effect plays above your merc in game; this page shows the item without it.`
 						: item.blurb,

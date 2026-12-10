@@ -1,15 +1,15 @@
 // Cosmetics in the mock API (see dev-mock-api.ts and the design in
 // apps/fumadocs/content/docs/cosmetics.mdx). EXAMPLE DATA ONLY: the catalog,
-// the example merc's metal and items, and every other merc's look are made up
+// the example merc's bars and items, and every other merc's look are made up
 // for previews. Nothing of it may reach the app; the real catalog and answers
 // come from Engineering's API.
 //
 //   GET  /api/renown/cosmetics                   the catalog, every item in the doc,
 //                                                and the taunts (dev-mock-taunts.ts)
 //   GET  /api/renown/cosmetics/me                the example merc (MOCK_SIGNED_IN=1):
-//                                                about 14 Refined, a mix of items,
+//                                                128 Australium bars, a mix of items,
 //                                                a full loadout on
-//   POST /api/renown/cosmetics/buy    { itemId } spends metal, kept in memory
+//   POST /api/renown/cosmetics/buy    { itemId } spends bars, kept in memory
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
 //   GET  /api/renown/cosmetics/player/:steamId   a merc's look (varied per merc)
 //   GET  /api/renown/cosmetics/players?ids=a,b   PROPOSAL, many looks at once:
@@ -21,8 +21,8 @@
 // (hats/, paints/, noisemakers/, manifest.json). A missing file is fine: the
 // card leaves the hat off rather than showing a broken image.
 //
-// Money rule: metal only (in Scrap: 3 Scrap = 1 Reclaimed, 9 = 1 Refined),
-// never dollars, and nothing here changes combat.
+// Money rule: Australium bars only (one whole number), never dollars, and
+// nothing here changes combat.
 //
 // The parts: dev-mock-cosmetics-source.ts (prices), -wearables.ts and
 // -card.ts (the items), -catalog.ts (all of them) and -looks.ts (who wears
@@ -58,11 +58,11 @@ function buy(itemId: unknown): MockAnswer {
 	if (item.source.kind === "earned") {
 		return refuse("Earned in play, never sold", 403);
 	}
-	const price = item.source.kind === "metal" ? item.source.scrap : 0;
-	if (price > me.metalScrap) {
-		return refuse("Not enough metal", 409);
+	const price = item.source.kind === "bars" ? item.source.bars : 0;
+	if (price > me.bars) {
+		return refuse("Not enough Australium bars", 409);
 	}
-	me.metalScrap -= price;
+	me.bars -= price;
 	me.owned.push(item.id);
 	return ok(meAnswer());
 }

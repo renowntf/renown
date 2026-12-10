@@ -83,7 +83,7 @@ export function rotationSeasonRewards(
 			id: "season-overkill",
 			itemId: "banner-scrap-heap",
 			kind: "banner",
-			name: "Scrap Heap banner",
+			name: "Bar Heap banner",
 			overkill,
 			when: "overkill",
 			who: "everyone",

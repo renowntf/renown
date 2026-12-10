@@ -93,7 +93,7 @@ void ShowRenownRotationPanel(int client, int slot)
         DrawRenownPanelLine(panel, "Progress: %d of %d", g_RenownRotationProgress[client][slot], g_RenownRotationGoal[client][slot]);
     }
     char pay[96];
-    FormatRenownRotationPay(g_RenownRotationXp[client][slot], g_RenownRotationScrap[client][slot], pay, sizeof(pay));
+    FormatRenownRotationPay(g_RenownRotationXp[client][slot], g_RenownRotationBars[client][slot], pay, sizeof(pay));
     DrawRenownPanelLine(panel, "Pays: %s", pay);
     char left[32];
     FormatRenownRotationTimeLeft(g_RenownRotationResetsAt[client][kind] - GetTime(), left, sizeof(left));
@@ -105,7 +105,7 @@ void ShowRenownRotationPanel(int client, int slot)
     {
         DrawRenownPanelLine(panel, "New operations on Tuesday 00:00 UTC, in %s", left);
         char star[96];
-        FormatRenownRotationPay(g_RenownRotationStarXp[client], g_RenownRotationStarScrap[client], star, sizeof(star));
+        FormatRenownRotationPay(g_RenownRotationStarXp[client], g_RenownRotationStarBars[client], star, sizeof(star));
         if (g_RenownRotationStarDone[client])
         {
             DrawRenownPanelLine(panel, "Weekly star: earned (%s)", star);

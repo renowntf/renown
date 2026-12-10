@@ -37,9 +37,9 @@ describe("killstreak sheens", () => {
 		).toEqual(["sheen-team-shine"]);
 	});
 
-	test("sold for metal and paid by the season pass, never for money", () => {
+	test("sold for bars and paid by the season pass, never for money", () => {
 		for (const item of sheens) {
-			expect(item.source.kind).toBe("metal");
+			expect(item.source.kind).toBe("bars");
 			expect(cosmeticEarnRule(item)).toEqual({
 				itemId: item.id,
 				type: "rewardGrant",
@@ -97,13 +97,13 @@ describe("Australium weapons", () => {
 		).toBe(19);
 	});
 
-	test("no equip slot, a metal price, and mastering the weapon pays it too", () => {
+	test("no equip slot, a bar price, and mastering the weapon pays it too", () => {
 		expect(isCosmeticSlot("australium")).toBe(false);
 		expect(AUSTRALIUM_MASTERY_RANK).toBe(WEAPON_RANKS.length);
 		for (const item of gold) {
 			const entry = australiumWeapon(item.id);
 			expect(item.id).toBe(australiumItemId(entry?.weapon ?? ""));
-			expect(item.source.kind).toBe("metal");
+			expect(item.source.kind).toBe("bars");
 			expect(item.classes).toEqual([entry?.classId ?? ""]);
 			expect(cosmeticEarnRule(item)).toEqual({
 				rank: AUSTRALIUM_MASTERY_RANK,

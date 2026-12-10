@@ -194,7 +194,7 @@ describe("the victory pose", () => {
 
 describe("the shop's shelf", () => {
 	const sources = new Map<string, TauntSource>([
-		["taunt-schadenfreude", { kind: "metal", scrap: 36 }],
+		["taunt-schadenfreude", { bars: 36, kind: "bars" }],
 	]);
 
 	test("what the merc has comes first", () => {
@@ -215,9 +215,7 @@ describe("the shop's shelf", () => {
 		const laugh = tauntOffers([], sources).find(
 			(offer) => offer.taunt.id === "schadenfreude"
 		);
-		expect(laugh).toEqual(
-			expect.objectContaining({ scrap: 36, state: "sale" })
-		);
+		expect(laugh).toEqual(expect.objectContaining({ bars: 36, state: "sale" }));
 	});
 
 	test("an earned taunt says how, and one the Catalog lacks is not on the shelf", () => {

@@ -18,7 +18,8 @@
 }
 
 /* The star's pay stub: the mark from the card, struck in the colour of
- * what it is. Metal grey, XP and boosts Australium, the rest team RED. */
+ * what it is. Australium bars, boosts and banners gold; slips, rerolls and
+ * titles team RED; XP on tan. */
 .dd-pay em {
 	display: inline-block;
 	padding: 6px 8px;
@@ -33,6 +34,7 @@
 	box-shadow: var(--rn-bevel);
 }
 
+.dd-pay[data-kind="bars"] em,
 .dd-pay[data-kind="boost"] em,
 .dd-pay[data-kind="banner"] em {
 	background: var(--rn-fill-gold);

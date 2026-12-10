@@ -318,7 +318,7 @@ describe("Levels", () => {
 		).toBe(400);
 	});
 
-	test("each milestone is paid once, with its metal and Locker item", async () => {
+	test("each milestone is paid once, with its bars and Locker item", async () => {
 		seedWeapons({ "flame-thrower": { kills: 8000 } });
 		const fields = {
 			classXp: { pyro: classXpForLevel(25) },
@@ -336,22 +336,22 @@ describe("Levels", () => {
 			"weapon-top:flame-thrower",
 		]);
 		expect(first[0]).toEqual({
+			bars: 0,
 			itemName: "Prestige I",
 			key: "prestige:1",
 			kind: "prestige",
 			name: "Prestige I",
-			scrap: 0,
 			shards: 50,
 			title: "Prestige I",
 		});
-		expect(first[1]).toMatchObject({ kind: "star", scrap: 1, shards: 10 });
+		expect(first[1]).toMatchObject({ bars: 1, kind: "star", shards: 10 });
 		expect(first[2]).toMatchObject({
 			itemName: "Pyro Service Banner",
 			shards: 25,
 			title: "",
 		});
 		expect(first[3]).toMatchObject({ shards: 50, title: "Veteran Pyro" });
-		expect(first[4]).toMatchObject({ kind: "weapon", scrap: 3, shards: 0 });
+		expect(first[4]).toMatchObject({ bars: 3, kind: "weapon", shards: 0 });
 
 		// The same sync again, from this or another server, pays nothing.
 		expect(await sync(fields)).toEqual([]);
@@ -361,10 +361,10 @@ describe("Levels", () => {
 		const byId = new Map(rows.map((row) => [row._id, row]));
 		expect(rows).toHaveLength(5);
 		expect(byId.get(`${ada.steamId}:title-prestige-1`)).toMatchObject({
+			bars: 0,
 			itemId: "title-prestige-1",
 			kind: "title",
 			label: "Prestige I",
-			refined: 0,
 			source: "levels",
 			steamId: ada.steamId,
 		});
@@ -377,19 +377,19 @@ describe("Levels", () => {
 			kind: "title",
 		});
 		expect(byId.get(`${ada.steamId}:levels:star:${season}:1`)).toMatchObject({
-			itemId: "scrap-metal",
-			kind: "metal",
-			refined: 0,
-			scrap: 1,
+			bars: 1,
+			itemId: "australium-bars",
+			kind: "bars",
+			label: "1 Australium bar",
 			source: "levels",
 		});
 		expect(
 			byId.get(`${ada.steamId}:levels:weapon-top:flame-thrower`)
 		).toMatchObject({
-			itemId: "reclaimed-metal",
-			kind: "metal",
-			label: "1 Reclaimed Metal",
-			scrap: 3,
+			bars: 3,
+			itemId: "australium-bars",
+			kind: "bars",
+			label: "3 Australium bars",
 		});
 		const [doc] = database.documents("renown_levels");
 		expect([...((doc?.paid ?? []) as string[])].sort()).toEqual(

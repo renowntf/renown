@@ -14,48 +14,48 @@ import type {
 	CosmeticQuality,
 } from "../apps/web/src/components/cosmetics/types";
 import {
+	bars,
 	catalogWords,
 	earned,
 	free,
 	ICONS,
 	kebab,
-	metal,
-	RECLAIMED,
-	REFINED,
 } from "./dev-mock-cosmetics-source";
 
 // Paints --------------------------------------------------------------------
 
 const PAINTS: [string, string, number | string, boolean?][] = [
-	["A Color Similar to Slate", "#2F4F4F", 2 * RECLAIMED],
-	["Drably Olive", "#808000", 2 * RECLAIMED],
-	["Ye Olde Rustic Colour", "#7C6C57", 2 * RECLAIMED],
-	["Mann Co. Orange", "#CF7336", REFINED],
-	["Color No. 216-190-216", "#D8BED8", REFINED],
-	["The Bitter Taste of Defeat and Lime", "#32CD32", REFINED],
-	["Pink as Hell", "#FF69B4", 2 * REFINED],
-	["Noble Hatter's Violet", "#51384A", 2 * REFINED],
-	["An Extraordinary Abundance of Tinge", "#E7E7E7", 2 * REFINED],
-	["Team Spirit", "team", 3 * REFINED],
+	["A Color Similar to Slate", "#2F4F4F", 6],
+	["Drably Olive", "#808000", 6],
+	["Ye Olde Rustic Colour", "#7C6C57", 6],
+	["Mann Co. Orange", "#CF7336", 9],
+	["Color No. 216-190-216", "#D8BED8", 9],
+	["The Bitter Taste of Defeat and Lime", "#32CD32", 9],
+	["Pink as Hell", "#FF69B4", 18],
+	["Noble Hatter's Violet", "#51384A", 18],
+	["An Extraordinary Abundance of Tinge", "#E7E7E7", 18],
+	["Team Spirit", "team", 27],
 	["Australium Gold", "#E7B53B", "Earned with the Season finisher medal", true],
 ];
 
-export const paints: CosmeticItem[] = PAINTS.map(([name, color, price, shine]) => ({
-	blurb:
-		color === "team"
-			? "Your name in RED or BLU, following your team."
-			: shine
-				? "Gold with a slow shine. Never sold."
-				: "Recolours your name on the site and in game chat.",
-	color,
-	id: `paint-${kebab(name)}`,
-	image: `${ICONS}/paints/${kebab(name)}.webp`,
-	kind: "paint",
-	name,
-	quality: shine ? "strange" : "unique",
-	source: typeof price === "number" ? metal(price) : earned(price),
-	...(shine ? { shine: true } : {}),
-}));
+export const paints: CosmeticItem[] = PAINTS.map(
+	([name, color, price, shine]) => ({
+		blurb:
+			color === "team"
+				? "Your name in RED or BLU, following your team."
+				: shine
+					? "Gold with a slow shine. Never sold."
+					: "Recolours your name on the site and in game chat.",
+		color,
+		id: `paint-${kebab(name)}`,
+		image: `${ICONS}/paints/${kebab(name)}.webp`,
+		kind: "paint",
+		name,
+		quality: shine ? "strange" : "unique",
+		source: typeof price === "number" ? bars(price) : earned(price),
+		...(shine ? { shine: true } : {}),
+	})
+);
 
 // Titles --------------------------------------------------------------------
 
@@ -84,26 +84,41 @@ export const STRANGE_RANKS: [number, string][] = [
 	[8500, "Hale's Own"],
 ];
 
-export const strangeTitles: CosmeticItem[] = STRANGE_RANKS.map(([kills, name]) => ({
-	blurb:
-		kills === 0
-			? "Every merc starts here."
-			: `${kills.toLocaleString("en-US")} Strange kills (${(kills * 10).toLocaleString("en-US")} robots destroyed).`,
-	id: `title-strange-${kebab(name)}`,
-	kind: "title",
-	name,
-	quality: "strange",
-	source: kills === 0 ? free : earned(`Destroy ${(kills * 10).toLocaleString("en-US")} robots`),
-}));
+export const strangeTitles: CosmeticItem[] = STRANGE_RANKS.map(
+	([kills, name]) => ({
+		blurb:
+			kills === 0
+				? "Every merc starts here."
+				: `${kills.toLocaleString("en-US")} Strange kills (${(kills * 10).toLocaleString("en-US")} robots destroyed).`,
+		id: `title-strange-${kebab(name)}`,
+		kind: "title",
+		name,
+		quality: "strange",
+		source:
+			kills === 0
+				? free
+				: earned(`Destroy ${(kills * 10).toLocaleString("en-US")} robots`),
+	})
+);
 
-const MEDAL_TITLES = ["Tank Buster", "Giant Slayer", "Field Medic", "Nest Breaker"];
+const MEDAL_TITLES = [
+	"Tank Buster",
+	"Giant Slayer",
+	"Field Medic",
+	"Nest Breaker",
+];
 const FEAT_TITLES: [string, string, CosmeticQuality, string?][] = [
 	["Extraction Specialist", "Bank 10 extractions", "unique"],
 	["Duckling", "Duck Pass", "unique"],
 	["Duck Lord", "Duck Pass, last level", "unique"],
 	["Mission Control", "Season pass", "unique"],
 	["Five-Star General", "Every mission at 5 stars", "strange"],
-	["Founding Merc", catalogWords("title-founding-merc").how, "genuine", "season-0"],
+	[
+		"Founding Merc",
+		catalogWords("title-founding-merc").how,
+		"genuine",
+		"season-0",
+	],
 ];
 
 // Smissmas -----------------------------------------------------------------
@@ -182,10 +197,16 @@ const CLASS_HATS: [string, string[]][] = [
 	["scout", ["Bonk Helm", "Batter's Helmet", "Baseball Bill's Sports Shine"]],
 	["soldier", ["Killer's Kabuto", "Tyrant's Helm", "Stainless Pot"]],
 	["pyro", ["Pyro's Beanie", "Brigade Helm", "Respectless Rubber Glove"]],
-	["demoman", ["Glengarry Bonnet", "Scotsman's Stove Pipe", "Tippler's Tricorne"]],
+	[
+		"demoman",
+		["Glengarry Bonnet", "Scotsman's Stove Pipe", "Tippler's Tricorne"],
+	],
 	["heavy", ["Officer's Ushanka", "Football Helmet", "Tough Guy's Toque"]],
 	["engineer", ["Mining Light", "Texas Ten Gallon", "Engineer's Cap"]],
-	["medic", ["Prussian Pickelhaube", "Vintage Tyrolean", "Otolaryngologist's Mirror"]],
+	[
+		"medic",
+		["Prussian Pickelhaube", "Vintage Tyrolean", "Otolaryngologist's Mirror"],
+	],
 	["sniper", ["Trophy Belt", "Professional's Panama", "Master's Yellow Belt"]],
 	["spy", ["Fancy Fedora", "Backbiter's Billycock", "Familiar Fez"]],
 ];
@@ -196,7 +217,7 @@ const ALL_CLASS_HATS = [
 	"Hat With No Name",
 ];
 
-const hat = (name: string, classes: string[], scrap: number): CosmeticItem => ({
+const hat = (name: string, classes: string[], price: number): CosmeticItem => ({
 	blurb: classes.length
 		? `A ${classes[0]} hat. Worn on your avatar and in the server.`
 		: "Any class. Worn on your avatar and in the server.",
@@ -206,13 +227,13 @@ const hat = (name: string, classes: string[], scrap: number): CosmeticItem => ({
 	kind: "hat",
 	name,
 	quality: "unique",
-	source: metal(scrap),
+	source: bars(price),
 });
 
 export const hats: CosmeticItem[] = [
 	santaHat,
 	...CLASS_HATS.flatMap(([playerClass, names]) =>
-		names.map((name) => hat(name, [playerClass], 2 * REFINED))
+		names.map((name) => hat(name, [playerClass], 18))
 	),
-	...ALL_CLASS_HATS.map((name) => hat(name, [], 3 * REFINED)),
+	...ALL_CLASS_HATS.map((name) => hat(name, [], 27)),
 ];

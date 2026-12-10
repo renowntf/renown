@@ -157,14 +157,14 @@ describe("season stars", () => {
 describe("milestones", () => {
 	test("each key pays what the spec says", () => {
 		expect(levelReward("prestige:3")).toMatchObject({
+			bars: 0,
 			itemId: "title-prestige-3",
-			scrap: 0,
 			shards: 50,
 			title: "Prestige III",
 		});
 		expect(levelReward("star:4:1")).toMatchObject({
+			bars: 1,
 			itemId: null,
-			scrap: 1,
 			shards: 10,
 		});
 		expect(levelReward("star:4:5")).toMatchObject({
@@ -187,7 +187,7 @@ describe("milestones", () => {
 			title: "Pyro Lifer",
 		});
 		expect(levelReward("weapon-top:direct-hit")).toMatchObject({
-			scrap: 3,
+			bars: 3,
 			shards: 0,
 		});
 		for (const bad of [

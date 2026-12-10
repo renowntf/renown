@@ -9,17 +9,28 @@ import {
 import { SLOT_LABELS } from "./commands";
 import type { LockerView } from "./data";
 import { EMBED_LIMITS, type Embed, type EmbedField } from "./discord-api";
-import { COLORS, clip, clipField, loadoutLink, plain, qualityColor, siteLink } from "./style";
+import {
+	COLORS,
+	clip,
+	clipField,
+	loadoutLink,
+	plain,
+	qualityColor,
+	siteLink,
+} from "./style";
 
 // The Locker in Discord: what a merc wears and the items they earned, with
-// the item art the site shows (public/assets/renown). Bought items and metal
-// stay off it, as on the site's public answers.
+// the item art the site shows (public/assets/renown). Bought items and bar
+// balances stay off it, as on the site's public answers.
 
 /** The groups the earned list shows, in order; the rest go under "Other". */
 const GROUPS: readonly { kinds: readonly CosmeticKind[]; label: string }[] = [
 	{ kinds: ["hat", "unusual"], label: "Hats" },
 	{ kinds: ["title"], label: "Titles" },
-	{ kinds: ["frame", "nameplate", "banner", "backdrop", "profileEffect"], label: "Badges and frames" },
+	{
+		kinds: ["frame", "nameplate", "banner", "backdrop", "profileEffect"],
+		label: "Badges and frames",
+	},
 	{ kinds: ["paint", "noisemaker", "pose"], label: "Paints, sounds and poses" },
 ];
 
@@ -35,8 +46,11 @@ const QUALITY_PREFIX: Readonly<Record<string, string>> = {
 
 /** An item's name as TF2 shows it: a hat's quality first, unless Unique. */
 export function itemName(item: CosmeticItem): string {
-	const prefix = item.kind === "hat" ? (QUALITY_PREFIX[item.quality] ?? "") : "";
-	return item.name.startsWith(prefix.trim()) ? item.name : `${prefix}${item.name}`;
+	const prefix =
+		item.kind === "hat" ? (QUALITY_PREFIX[item.quality] ?? "") : "";
+	return item.name.startsWith(prefix.trim())
+		? item.name
+		: `${prefix}${item.name}`;
 }
 
 function itemsOf(ids: readonly string[]): CosmeticItem[] {
@@ -47,10 +61,19 @@ function itemsOf(ids: readonly string[]): CosmeticItem[] {
 }
 
 /** The picture to show: the hat worn, else any worn or earned item art. */
-function artOf(view: LockerView, earned: readonly CosmeticItem[]): string | undefined {
-	const worn = itemsOf(Object.values(view.equipped).filter((id): id is string => Boolean(id)));
+function artOf(
+	view: LockerView,
+	earned: readonly CosmeticItem[]
+): string | undefined {
+	const worn = itemsOf(
+		Object.values(view.equipped).filter((id): id is string => Boolean(id))
+	);
 	const hat = worn.find((item) => item.kind === "hat" && item.image);
-	return (hat ?? worn.find((item) => item.image) ?? earned.find((item) => item.image))?.image;
+	return (
+		hat ??
+		worn.find((item) => item.image) ??
+		earned.find((item) => item.image)
+	)?.image;
 }
 
 export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
@@ -63,7 +86,9 @@ export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
 		{
 			inline: false,
 			name: "Wearing",
-			value: clipField(wornLines.length > 0 ? wornLines.join("\n") : "Stock: nothing equipped"),
+			value: clipField(
+				wornLines.length > 0 ? wornLines.join("\n") : "Stock: nothing equipped"
+			),
 		},
 	];
 	const shown = new Set<string>();
@@ -81,7 +106,11 @@ export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
 		fields.push(groupField("Other", other));
 	}
 	if (earned.length === 0) {
-		fields.push({ inline: false, name: "Earned", value: "Nothing earned yet. Play a mission!" });
+		fields.push({
+			inline: false,
+			name: "Earned",
+			value: "Nothing earned yet. Play a mission!",
+		});
 	}
 	const art = artOf(view, earned);
 	const hat = cosmeticItem(view.equipped.hat);
@@ -101,7 +130,9 @@ function groupField(label: string, items: readonly CosmeticItem[]): EmbedField {
 	return {
 		inline: false,
 		name: `${label} (${items.length})`,
-		value: clipField(`${names.join(", ")}${more > 0 ? `, and ${more} more` : ""}`),
+		value: clipField(
+			`${names.join(", ")}${more > 0 ? `, and ${more} more` : ""}`
+		),
 	};
 }
 
@@ -110,7 +141,9 @@ export function equippedEmbed(item: CosmeticItem, siteUrl: string): Embed {
 	return {
 		color: qualityColor(item.quality),
 		description: `Now wearing **${plain(itemName(item))}** (${SLOT_LABELS[item.kind as keyof typeof SLOT_LABELS] ?? item.kind}).`,
-		...(item.image ? { thumbnail: { url: siteLink(siteUrl, item.image) } } : {}),
+		...(item.image
+			? { thumbnail: { url: siteLink(siteUrl, item.image) } }
+			: {}),
 		title: "Locker updated",
 		url: loadoutLink(siteUrl, item.kind, item.id),
 	};

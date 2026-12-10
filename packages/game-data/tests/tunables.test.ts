@@ -85,11 +85,11 @@ describe("Tunables: checks", () => {
 	test("a stored value that fails its check stays at its default", () => {
 		const values = effectiveTunables({
 			tunables: {
-				dailyDuty: { punchXp: -1, punchScrap: 2 },
+				dailyDuty: { punchBars: 2, punchXp: -1 },
 			} as unknown as TunableOverrides,
 		});
 		expect(values.dailyDuty.punchXp).toBe(100);
-		expect(values.dailyDuty.punchScrap).toBe(2);
+		expect(values.dailyDuty.punchBars).toBe(2);
 	});
 });
 

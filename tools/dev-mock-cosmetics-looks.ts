@@ -1,5 +1,5 @@
 // Who wears what in the cosmetics mock (see dev-mock-cosmetics.ts): the
-// example merc's metal, backpack and loadout (changed by buy and equip, kept
+// example merc's bars, backpack and loadout (changed by buy and equip, kept
 // in memory), hand-made looks for the example mercs of the party and timer
 // mocks, and a made-up but steady look for any other merc. EXAMPLE DATA ONLY.
 
@@ -18,7 +18,6 @@ import {
 	unusuals,
 } from "./dev-mock-cosmetics-card";
 import { MOCK_CATALOG } from "./dev-mock-cosmetics-catalog";
-import { REFINED } from "./dev-mock-cosmetics-source";
 import {
 	hats,
 	paints,
@@ -31,8 +30,9 @@ const FREE_IDS = MOCK_CATALOG.filter((item) => item.source.kind === "free").map(
 	(item) => item.id
 );
 
-/** EXAMPLE DATA: about 14 Refined and a mix of items, everything worn. */
+/** EXAMPLE DATA: 128 Australium bars and a mix of items, everything worn. */
 export const me = {
+	bars: 128,
 	equipped: {
 		backdrop: "backdrop-red-rays",
 		banner: "banner-mannworks",
@@ -46,7 +46,6 @@ export const me = {
 		title: "title-strange-gore-spattered",
 		unusual: "unusual-burning-flames",
 	} as CosmeticLoadout,
-	metalScrap: 14 * REFINED + 2,
 	owned: [
 		...FREE_IDS,
 		"paint-mann-co-orange",
@@ -77,8 +76,8 @@ export const me = {
 
 export function meAnswer() {
 	return {
+		bars: me.bars,
 		equipped: me.equipped,
-		metalScrap: me.metalScrap,
 		owned: [...new Set(me.owned)],
 		steamId: EXAMPLE_MERC.steamId,
 	};
@@ -174,7 +173,7 @@ const TIMER_CLASSES = [
 /** A made-up but steady look for any other merc. */
 function generatedLook(steamId: string): CosmeticLoadout {
 	const rand = xorshift(steamId);
-	const pick = <T,>(list: readonly T[]): T | undefined => choose(rand, list);
+	const pick = <T>(list: readonly T[]): T | undefined => choose(rand, list);
 	if (rand() < 0.15) {
 		return {};
 	}

@@ -27,7 +27,7 @@ The plugin (`renown/levels.inc`) keeps one cookie per class for class XP and one
 The API keeps the values per merc and game server in `renown_levels` and reads the best per class across servers, so nothing is counted twice. From the synced career XP, overtime, class XP and the stored weapon counts it works out the milestones reached, and pays each once: the key goes into the merc's `paid` list in the same write that hands it out (`prestige:<n>`, `star:<season>:<n>`, `class:<class>:<level>`, `weapon-top:<weapon>`). Rewards are only struck on syncs from a plugin that reports class XP, so an older plugin never loses the shards.
 
 - Spell shards go back in the sync answer under `levels`, at most eight a sync. The game server pays them and says it in chat: a prestige to the whole server, stars, class milestones and weapon level 30 to the merc.
-- Metal and Locker items are reward grants (`renown_reward_grants`), like daily duty and community goals: metal is credited to the merc's balance, titles and banners appear in the Locker.
+- Bars and Locker items are reward grants (`renown_reward_grants`, kind `"bars"` with the amount in `bars`), like daily duty and community goals: bars are credited to the merc's balance, titles and banners appear in the Locker.
 
 Reads:
 

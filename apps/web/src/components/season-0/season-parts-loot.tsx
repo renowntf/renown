@@ -1,20 +1,24 @@
 // Parts 6 to 10 of the season update page: what a match leaves you with.
-// The loadout, the loot, the Collector's Book, metal, and the community maps.
+// The loadout, the loot, the Collector's Book, Australium bars, and the
+// community maps.
 // Only what is live: no "coming later" notes (R-08, audit of 7 Dec 2026).
 
+import { BAR_EARNINGS } from "@renown/game-data";
 import Image from "next/image";
-import { type MetalKind, TfMetal } from "../tf-backpack-art";
+
+import { BarAmount, TfBar } from "../tf-backpack-art";
 import { CrateDemo } from "./crate-demo";
 import { communityMapsOfSeason } from "./season-community";
 import { MEDALS, SPELLS } from "./season-facts";
 import { Part } from "./season-part";
 import { TokenCraft } from "./token-craft";
 
-/** TF2's three metals, smallest first, as the game's icons. */
-const METAL_TIERS: readonly (readonly [MetalKind, string])[] = [
-	["scrap", "Scrap"],
-	["reclaimed", "Reclaimed"],
-	["refined", "Refined"],
+/** What play pays in bars, smallest first (game-data BAR_EARNINGS). */
+const BAR_PAYS: readonly (readonly [string, number])[] = [
+	["A cleared wave", BAR_EARNINGS.wave],
+	["A daily contract", BAR_EARNINGS.dailyContract],
+	["A weekly contract", BAR_EARNINGS.weeklyContract],
+	["A 5-star clear", BAR_EARNINGS.fiveStarClear],
 ];
 
 /** Part 6: tokens, crafting and spells. */
@@ -118,12 +122,12 @@ export function CollectPart() {
 	);
 }
 
-/** Part 9: metal, earned and never bought. */
+/** Part 9: Australium bars, earned and never bought. */
 export function EarnedPart() {
 	return (
 		<Part
 			id="earned"
-			kicker="No store full of shortcuts. No real money. Just metal."
+			kicker="No store full of shortcuts. No real money. Just Australium bars."
 			mark="Earned"
 			number={9}
 			title="Earned, not bought"
@@ -132,19 +136,20 @@ export function EarnedPart() {
 			<div className="s0-split">
 				<div className="s0-copy">
 					<p>
-						Contracts, waves and hauls pay out in <b>metal</b>. Metal buys
-						paints, hats and profile card looks. None of it touches combat, and
-						none of it is sold for money.
+						Contracts, waves and hauls pay out in <b>Australium bars</b>. Bars
+						buy paints, hats and profile card looks. None of it touches combat,
+						and none of it is sold for money.
 					</p>
 				</div>
-				<div className="s0-metal">
-					{METAL_TIERS.map(([kind, name]) => (
-						<span className="s0-metal__bar" key={kind}>
-							<TfMetal className="s0-metal__pic" kind={kind} />
-							{name}
+				<div className="s0-bars">
+					<TfBar className="s0-bars__pic" />
+					{BAR_PAYS.map(([what, bars]) => (
+						<span className="s0-bars__pay" key={what}>
+							{what}
+							<BarAmount amount={bars} />
 						</span>
 					))}
-					<p>3 Scrap make a Reclaimed. 3 Reclaimed make a Refined.</p>
+					<p>One currency, always in whole bars.</p>
 				</div>
 			</div>
 		</Part>

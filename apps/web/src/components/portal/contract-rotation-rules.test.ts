@@ -20,7 +20,7 @@ function contract(over: Partial<RotationContract>): RotationContract {
 		mapId: null,
 		missionId: null,
 		progress: 0,
-		reward: { metalScrap: 0, xp: 0 },
+		reward: { bars: 0, xp: 0 },
 		statKey: "robots",
 		title: "Example order",
 		...over,
@@ -50,7 +50,7 @@ describe("contract rotation rules", () => {
 		const rotation = {
 			daily: daily({ rerollsLeft: 0 }),
 			weekly: {
-				bonus: { completed: false, reward: { metalScrap: 0, xp: 0 } },
+				bonus: { completed: false, reward: { bars: 0, xp: 0 } },
 				contracts: [],
 				resetsAt: "2026-12-08T00:00:00.000Z",
 			},

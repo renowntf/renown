@@ -1,27 +1,16 @@
-// TF2's own backpack art for metal and paint (public/assets/tf2/metal and
-// paint, from the game's tf2_textures archive), and the Australium bar:
+// TF2's own backpack art for the Australium bar and paint (public/assets/tf2):
 //
 // - The Australium bar is Renown's one currency: the game's gold bar
 //   (public/assets/tf2/australium-bar.webp, from the TF2 Wiki's Australium Bar
 //   Model). An amount is the bar and a whole number, never a fraction.
-// - Scrap, Reclaimed and Refined Metal are the game's "pile of junk" icons
-//   (backpack/crafting/pile_of_junk, 2 and 3).
-// - A paint can is the game's can with its paint layer tinted in the paint's
+// - A paint can (public/assets/tf2/paint, from the game's tf2_textures
+//   archive) is the game's can with its paint layer tinted in the paint's
 //   colour, the way TF2's backpack tints paintcan_paintcolor over paintcan.
 //   Team Spirit is the game's pair of RED and BLU cans, each drip tinted.
 //
 // Styles: styles/tf-backpack-art.css.
 
 import type { CSSProperties } from "react";
-
-export type MetalKind = "scrap" | "reclaimed" | "refined";
-
-/** Each metal's icon. */
-export const METAL_ART: Readonly<Record<MetalKind, string>> = {
-	reclaimed: "/assets/tf2/metal/reclaimed.webp",
-	refined: "/assets/tf2/metal/refined.webp",
-	scrap: "/assets/tf2/metal/scrap.webp",
-};
 
 /** The Australium bar's icon. */
 export const BAR_ART = "/assets/tf2/australium-bar.webp";
@@ -37,6 +26,12 @@ function wholeBars(amount: number): number {
 export function barsLabel(amount: number): string {
 	const whole = wholeBars(amount);
 	return `${barCount.format(whole)} Australium ${whole === 1 ? "bar" : "bars"}`;
+}
+
+/** The short form, where space is tight: "1 bar", "12 bars". */
+export function barsShort(amount: number): string {
+	const whole = wholeBars(amount);
+	return `${barCount.format(whole)} ${whole === 1 ? "bar" : "bars"}`;
 }
 
 /** The Australium bar, as an inline picture. Size it with width. */
@@ -81,23 +76,6 @@ export const TEAM_SPIRIT_BLU = "#5885a2";
 
 /** A can with no colour set: TF2's own brown sample paint. */
 const PLAIN = "#7c6c57";
-
-/** A metal's icon, as an inline picture. */
-export function TfMetal({
-	className,
-	kind,
-}: {
-	className?: string;
-	kind: MetalKind;
-}) {
-	return (
-		<i
-			aria-hidden="true"
-			className={`tf-metal${className ? ` ${className}` : ""}`}
-			data-metal={kind}
-		/>
-	);
-}
 
 /**
  * TF2's paint can in a paint's colour. `color` is a CSS colour, or "team"

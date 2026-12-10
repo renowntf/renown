@@ -1,8 +1,8 @@
 // What a merc's weapons wear in the server: killstreak sheens and Australium
-// weapons. Both are TF2's own looks, so they are bought with metal or paid by
+// weapons. Both are TF2's own looks, so they are bought with bars or paid by
 // play, never sold for money, and neither changes combat.
 
-import { grant, ICONS, kebab, metal, REFINED } from "./builders";
+import { bars, grant, ICONS, kebab } from "./builders";
 import type { CosmeticItem } from "./types";
 
 // Killstreak sheens -----------------------------------------------------------
@@ -13,20 +13,20 @@ export const SHEEN_KILLSTREAK_TIER = 2;
 /**
  * TF2's seven sheens: name, its number in TF2 (attribute "killstreak
  * idleeffect", items_game.txt), the colour TF2 tints the weapon ("team" is
- * Team Shine, RED or BLU), and the price in Scrap.
+ * Team Shine, RED or BLU), and the price in bars.
  */
 const SHEENS: [string, number, string, number][] = [
-	["Team Shine", 1, "team", 4 * REFINED],
-	["Deadly Daffodil", 2, "#F2AC0A", 4 * REFINED],
-	["Manndarin", 3, "#FF4B05", 4 * REFINED],
-	["Mean Green", 4, "#64FF0A", 4 * REFINED],
-	["Agonizing Emerald", 5, "#28FF46", 6 * REFINED],
-	["Villainous Violet", 6, "#6914FF", 6 * REFINED],
-	["Hot Rod", 7, "#FF1EFF", 6 * REFINED],
+	["Team Shine", 1, "team", 36],
+	["Deadly Daffodil", 2, "#F2AC0A", 36],
+	["Manndarin", 3, "#FF4B05", 36],
+	["Mean Green", 4, "#64FF0A", 36],
+	["Agonizing Emerald", 5, "#28FF46", 54],
+	["Villainous Violet", 6, "#6914FF", 54],
+	["Hot Rod", 7, "#FF1EFF", 54],
 ];
 
 export const sheens: CosmeticItem[] = SHEENS.map(
-	([name, sheen, color, scrap]): CosmeticItem => {
+	([name, sheen, color, price]): CosmeticItem => {
 		const id = `sheen-${kebab(name)}`;
 		return {
 			alsoEarned: { how: "A season pass reward", rule: grant(id) },
@@ -40,7 +40,7 @@ export const sheens: CosmeticItem[] = SHEENS.map(
 			name: `Killstreak Sheen: ${name}`,
 			quality: "unique",
 			sheen,
-			source: metal(scrap),
+			source: bars(price),
 		};
 	}
 );
@@ -49,8 +49,8 @@ export const sheens: CosmeticItem[] = SHEENS.map(
 
 /** The weapon mastery rank that pays a weapon's Australium copy: Mastered. */
 export const AUSTRALIUM_MASTERY_RANK = 5;
-/** What an Australium weapon costs in the catalog, in Scrap. */
-export const AUSTRALIUM_PRICE_SCRAP = 15 * REFINED;
+/** What an Australium weapon costs in the catalog, in bars. */
+export const AUSTRALIUM_PRICE_BARS = 135;
 
 export interface AustraliumWeapon {
 	/** The class that carries it. */
@@ -128,7 +128,7 @@ export const australiums: CosmeticItem[] = AUSTRALIUM_WEAPONS.map(
 		kind: "australium",
 		name: `Australium ${entry.name}`,
 		quality: "strange",
-		source: metal(AUSTRALIUM_PRICE_SCRAP),
+		source: bars(AUSTRALIUM_PRICE_BARS),
 		weapon: entry.weapon,
 	})
 );

@@ -22,9 +22,9 @@ describe("me-words", () => {
 
 	test("the purse never counts forever for an account without Steam", () => {
 		expect(purseWords(false, "loading")).toBe("Sign in to see it");
-		expect(purseWords(true, "loading")).toBe("Counting metal");
+		expect(purseWords(true, "loading")).toBe("Counting bars");
 		expect(purseWords(true, "steam")).toBe("Link Steam to see it");
-		expect(purseWords(true, "down")).toBe("Metal unavailable");
+		expect(purseWords(true, "down")).toBe("Bars unavailable");
 	});
 
 	test("the Collector's Book asks an account without Steam to link it", () => {
@@ -46,7 +46,7 @@ describe("me-words", () => {
 
 	test("why an item cannot be bought yet", () => {
 		expect(lockerRefusal("ready")).toBeNull();
-		expect(lockerRefusal("loading")).toBe("Your metal is still loading");
+		expect(lockerRefusal("loading")).toBe("Your bars are still loading");
 		expect(lockerRefusal("down")).toBe("Your locker is unavailable right now");
 	});
 });

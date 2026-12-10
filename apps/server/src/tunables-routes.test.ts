@@ -278,7 +278,7 @@ describe("Tunables API", () => {
 		expect(
 			(
 				await postJson("/api/renown/admin/tunables", {
-					tunables: { dailyDuty: { punchScrap: 3, punchXp: 250 } },
+					tunables: { dailyDuty: { punchBars: 3, punchXp: 250 } },
 				})
 			).status
 		).toBe(202);
@@ -295,12 +295,10 @@ describe("Tunables API", () => {
 					entry.steamId === merc.steamId && entry.source === "daily-duty"
 			);
 		expect(grant?.xp).toBe(250);
-		const scrap = database
+		const bars = database
 			.documents("renown_reward_grants")
-			.find(
-				(entry) => entry.steamId === merc.steamId && entry.kind === "metal"
-			);
-		expect(scrap?.scrap).toBe(3);
+			.find((entry) => entry.steamId === merc.steamId && entry.kind === "bars");
+		expect(bars?.bars).toBe(3);
 	});
 
 	test("game servers get the plugin values in their config answer", async () => {

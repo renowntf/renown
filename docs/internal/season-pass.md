@@ -10,13 +10,13 @@ Content and rules: `packages/game-data/src/season-pass.ts`. Tests: `packages/gam
 
 The season's theme picks the pass, in the same order the site picks its dress: the theme Admin pinned, else the event the season is named for, else the month it starts in.
 
-Smissmas Spirit is the same item the Gift-wrapped Smissmas contract pays (`smissmas-paint-spirit`), so it has two roads, not two copies. A merc who already owns it gets nothing new from it; the server decides whether to pay metal instead.
+Smissmas Spirit is the same item the Gift-wrapped Smissmas contract pays (`smissmas-paint-spirit`), so it has two roads, not two copies. A merc who already owns it gets nothing new from it; the server decides whether to pay bars instead.
 
 ## The levels
 
-Each theme lists its items for levels 1 to 50; the levels after 50 pay metal and Contract Rerolls, and the last level holds the headline reward. The premium column has one item every five levels up to 50: banners, nameplates, frames and emotes, ending in a profile effect.
+Each theme lists its items for levels 1 to 50; the levels after 50 pay Australium bars and Contract Rerolls, and the last level holds the headline reward. The premium column has one item every five levels up to 50: banners, nameplates, frames and emotes, ending in a profile effect.
 
-Every season gets its own reward ids (`season-4-free-10-banner-sleigh-tracks`), so claims never carry over. The catalog item is shared (`pass-smissmas-banner-sleigh-tracks`) and stamped with the season it was earned in. **Season items turn Vintage after their season**; metal and rerolls do not age.
+Every season gets its own reward ids (`season-4-free-10-banner-sleigh-tracks`), so claims never carry over. The catalog item is shared (`pass-smissmas-banner-sleigh-tracks`) and stamped with the season it was earned in. **Season items turn Vintage after their season**; bars and rerolls do not age.
 
 ### Pace
 
@@ -24,7 +24,7 @@ Level 50 is 48,750 season XP on the Casual curve. A merc in a full squad gets ab
 
 ## The money rule
 
-- **Premium column:** only art drawn for Renown: banners, nameplates, frames, profile effects and emotes. Never a TF2-asset kind, never metal, rerolls, XP or anything for combat. The tests check this for every theme.
+- **Premium column:** only art drawn for Renown: banners, nameplates, frames, profile effects and emotes. Never a TF2-asset kind, never bars, rerolls, XP or anything for combat. The tests check this for every theme.
 - Nothing sells the premium column. Renown Plus is not on sale, so by the placeholder rule nothing of it shows: no column, no label, no note, no count.
 
 One switch decides: the season config's `premiumColumn` (`SeasonConfig.premiumColumn` in game-data, read with `premiumColumnOf`; Admin sets it on the season, the API serves it with the season to every visitor and in the pass answer to the signed-in merc).
@@ -81,7 +81,7 @@ Body `{ "rewardId": "season-4-free-15-contract-reroll" }`. Answers the whole sta
 | 403 | A premium reward: the premium column is not open. |
 | 409 | The merc's level is below the reward's, or the account has no Steam sign-in. |
 
-On a claim the server pays the reward: the cosmetic (stamped with the season), the metal in Scrap, or the Contract Rerolls. It checks the reward against `passForSeason` of the season in force, never against anything the browser sends besides the id.
+On a claim the server pays the reward: the cosmetic (stamped with the season), the Australium bars, or the Contract Rerolls. It checks the reward against `passForSeason` of the season in force, never against anything the browser sends besides the id.
 
 ### Example server
 

@@ -1,8 +1,9 @@
 // Building a season's pass: one plan lays a theme's items on the season's
 // levels, free column and premium column, with the season's own reward ids.
 // A theme has items for levels 1 to 50; a level the theme has no item for
-// pays metal, and the last level holds the headline reward.
+// pays Australium bars, and the last level holds the headline reward.
 
+import { formatBars } from "./cosmetics/bars";
 import { isoDay, MONTH_NAMES } from "./lib/calendar";
 import { parseIsoDay } from "./lib/utc-days";
 import {
@@ -30,12 +31,12 @@ const THEMES: Readonly<Record<BattlePassThemeId, ThemeSpec>> = {
 
 const DEFAULT_DETAILS: Readonly<Record<BattlePassRewardKind, string>> = {
 	banner: "The header image of your profile card.",
+	bars: "Australium bars for the Mann Co. Catalog.",
 	casualBadge: "A TF2 Casual badge shell for your profile.",
 	contractReroll: "Swap one open daily contract for another.",
 	emote: "A sticker drawn for Renown, for the lobby and squad chat.",
 	frame: "A ring around your avatar.",
 	hat: "A real TF2 hat on your avatar and on your merc in the server. Earned, never sold.",
-	metal: "Metal for the Mann Co. Catalog.",
 	nameplate: "A strip behind your name on the boards and squad lists.",
 	noisemaker: "Plays for your squad when you join the queue or the server.",
 	paint: "A name colour for your profile, the boards and chat.",
@@ -45,13 +46,6 @@ const DEFAULT_DETAILS: Readonly<Record<BattlePassRewardKind, string>> = {
 	stamp: "A stamp for the Collector's Book.",
 	title: "A title under your name on your profile card and in chat.",
 	unusual: "An unusual effect behind your hat.",
-};
-
-const SCRAP_LABELS: Readonly<Record<number, string>> = {
-	1: "Scrap Metal",
-	2: "2 Scrap Metal",
-	3: "Reclaimed Metal",
-	9: "Refined Metal",
 };
 
 function slug(text: string): string {
@@ -69,13 +63,15 @@ interface Slot {
 	plain?: boolean;
 }
 
-function metal(scrap: number): Slot {
+/** Australium bars. The key stays "metal-<n>": reward ids are stored with
+ * every claim, so a claimed level stays claimed. */
+function bars(n: number): Slot {
 	return {
-		amount: scrap,
+		amount: n,
 		item: {
-			key: `metal-${scrap}`,
-			kind: "metal",
-			label: SCRAP_LABELS[scrap] ?? `${scrap} Scrap Metal`,
+			key: `metal-${n}`,
+			kind: "bars",
+			label: formatBars(n),
 		},
 		plain: true,
 	};
@@ -95,13 +91,13 @@ function reroll(): Slot {
 
 /**
  * What the free column holds at a level. One plan for every theme:
- * - x1, x7: a Scrap; x4, x8: 2 Scrap
+ * - x1, x7: 1 bar; x4, x8: 2 bars
  * - x2: a Collector's stamp; x3: a title; x6: an emote; x9: an extra
- * - x5: Reclaimed Metal on even tens, a Contract Reroll on odd tens
- * - x0: the theme's milestone item and a Refined Metal
- * - the last level: the headline items and a Refined Metal
+ * - x5: 3 bars on even tens, a Contract Reroll on odd tens
+ * - x0: the theme's milestone item and 9 bars
+ * - the last level: the headline items and 9 bars
  * A stamp, title, emote, extra or milestone the theme does not have (levels
- * after 50) is a Scrap, or the Refined Metal alone.
+ * after 50) is 1 bar, or the 9 bars alone.
  */
 function freeSlots(spec: ThemeSpec, level: number, last: number): Slot[] {
 	const decade = Math.floor((level - 1) / 10);
@@ -109,21 +105,21 @@ function freeSlots(spec: ThemeSpec, level: number, last: number): Slot[] {
 	switch (position) {
 		case 0: {
 			if (level === last) {
-				return [...spec.headline.map((item) => ({ item })), metal(9)];
+				return [...spec.headline.map((item) => ({ item })), bars(9)];
 			}
 			const milestone = spec.milestones[decade];
-			return milestone ? [{ item: milestone }, metal(9)] : [metal(9)];
+			return milestone ? [{ item: milestone }, bars(9)] : [bars(9)];
 		}
 		case 1:
 		case 7:
-			return [metal(1)];
+			return [bars(1)];
 		case 4:
 		case 8:
-			return [metal(2)];
+			return [bars(2)];
 		case 2: {
 			const name = spec.stamps[decade];
 			if (name === undefined) {
-				return [metal(1)];
+				return [bars(1)];
 			}
 			return [
 				{
@@ -139,18 +135,18 @@ function freeSlots(spec: ThemeSpec, level: number, last: number): Slot[] {
 		case 3: {
 			const title = spec.titles[decade];
 			if (title === undefined) {
-				return [metal(1)];
+				return [bars(1)];
 			}
 			return [
 				{ item: { key: `title-${slug(title)}`, kind: "title", label: title } },
 			];
 		}
 		case 5:
-			return [decade % 2 === 0 ? metal(3) : reroll()];
+			return [decade % 2 === 0 ? bars(3) : reroll()];
 		case 6: {
 			const emote = spec.emotes[decade];
 			if (emote === undefined) {
-				return [metal(1)];
+				return [bars(1)];
 			}
 			return [
 				{ item: { key: `emote-${slug(emote)}`, kind: "emote", label: emote } },
@@ -158,7 +154,7 @@ function freeSlots(spec: ThemeSpec, level: number, last: number): Slot[] {
 		}
 		default: {
 			const extra = spec.extras[decade];
-			return extra ? [{ item: extra }] : [metal(1)];
+			return extra ? [{ item: extra }] : [bars(1)];
 		}
 	}
 }
@@ -172,7 +168,7 @@ function premiumSlots(spec: ThemeSpec, level: number): Slot[] {
 /**
  * The catalog id a pass item pays. A killstreak sheen is the catalog's own
  * item (its key is that id, cosmetics/weapons.ts), so a claimed sheen is the
- * one a merc could also buy with metal; the rest are the pass's own items.
+ * one a merc could also buy with bars; the rest are the pass's own items.
  */
 function cosmeticIdOf(theme: BattlePassThemeId, item: ItemSpec): string {
 	if (item.cosmeticId) {
@@ -307,7 +303,7 @@ export function passRewardsAt(
 	);
 }
 
-/** The headline reward: the free items on the last level, metal left out. */
+/** The headline reward: the free items on the last level, bars left out. */
 export function passHeadline(
 	pass: Pick<BattlePassDefinition, "rewards">
 ): BattlePassReward[] {

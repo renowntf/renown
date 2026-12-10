@@ -5,15 +5,15 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { CREDIT_MAX_BARS, creditBars } from "./bar-store";
 import { insertOnce } from "./lib/mongo-once";
-import { CREDIT_MAX_SCRAP, creditMetal } from "./metal-store";
 
 // Robot heads on the API: each merc's backpack, and banking a run's sack
 // into it (rules in game-data robot-heads.ts, docs in robot-heads.mdx).
 //
 // - `renown_head_backpacks` keeps one backpack per merc, keyed by Steam id: the
 //   heads per kind (`stacks`), every head ever banked (`collected`), the
-//   scrap melted from heads past a cap (`meltedScrap`), a `version` that
+//   bars melted from heads past a cap (`meltedBars`), a `version` that
 //   every bank moves on, and `banked`, the newest bank keys.
 // - `renown_head_banks` keeps one receipt per merc and run, keyed
 //   `<steamId>:<runId>`: what the sack came to and whether it is applied.
@@ -29,7 +29,7 @@ import { CREDIT_MAX_SCRAP, creditMetal } from "./metal-store";
 //   4. the receipt is marked applied with the result.
 // A replay finds the receipt applied and answers it. A replay after a crash
 // between 3 and 4 finds the key in `banked` and applies the pending result.
-// Melted scrap goes to the metal wallet keyed heads:<runId>, which counts it
+// Melted bars go to the bar wallet keyed heads:<runId>, which counts them
 // once too, and the result is kept on the merc's row of the run.
 
 export const HEAD_BACKPACKS = "renown_head_backpacks";
@@ -46,7 +46,7 @@ interface StoredBackpack {
 	banked: string[];
 	collected: number;
 	createdAt: Date;
-	meltedScrap: number;
+	meltedBars: number;
 	stacks: { count: number; headId: string }[];
 	steamId: string;
 	updatedAt: Date;
@@ -54,28 +54,28 @@ interface StoredBackpack {
 }
 
 interface BankResult {
+	bars: number;
 	heads: HeadBanked[];
-	scrap: number;
 }
 
 interface StoredBank {
 	_id: string;
 	applied: boolean;
 	at: Date;
+	bars: number;
 	heads: HeadBanked[];
 	pending: BankResult | null;
 	runId: string;
-	scrap: number;
 	serverId: string;
 	steamId: string;
 }
 
 /** What a run's sack came to, as the sync answers it. */
 export interface BankedSack {
+	/** Australium bars from heads past a cap. */
+	bars: number;
 	heads: readonly HeadBanked[];
 	runId: string;
-	/** Scrap metal from heads past a cap. */
-	scrap: number;
 }
 
 function whole(value: unknown): number {
@@ -106,7 +106,7 @@ export async function readHeadBackpack(
 		.findOne({ _id: steamId });
 	return {
 		collected: whole(backpack?.collected),
-		meltedScrap: whole(backpack?.meltedScrap),
+		meltedBars: whole(backpack?.meltedBars),
 		stacks: Object.entries(backpackRecord(backpack ?? null))
 			.filter(([, count]) => count > 0)
 			.map(([headId, count]) => ({ count, headId })),
@@ -140,7 +140,7 @@ async function applyToBackpack(
 		banked: [],
 		collected: 0,
 		createdAt: now,
-		meltedScrap: 0,
+		meltedBars: 0,
 		stacks: [],
 		steamId,
 		updatedAt: now,
@@ -158,8 +158,8 @@ async function applyToBackpack(
 		const version = whole(backpack.version);
 		const result = bankHeads(backpackRecord(backpack), sack);
 		const pending: BankResult = {
+			bars: result.bars,
 			heads: [...result.heads],
-			scrap: result.scrap,
 		};
 		await banks.updateOne(
 			{ _id: bankId, applied: false },
@@ -170,7 +170,7 @@ async function applyToBackpack(
 			{ _id: steamId, banked: { $ne: bankId }, version },
 			{
 				$addToSet: { banked: bankId },
-				$inc: { collected, meltedScrap: result.scrap },
+				$inc: { collected, meltedBars: result.bars },
 				$set: {
 					stacks: Object.entries(result.backpack)
 						.filter(([, count]) => count > 0)
@@ -215,10 +215,10 @@ export async function bankRunHeads(
 	await insertOnce(banks, bankId, {
 		applied: false,
 		at: now,
+		bars: 0,
 		heads: [],
 		pending: null,
 		runId,
-		scrap: 0,
 		serverId,
 		steamId,
 	});
@@ -237,8 +237,8 @@ export async function bankRunHeads(
 			{
 				$set: {
 					applied: true,
+					bars: receipt.pending.bars,
 					heads: receipt.pending.heads,
-					scrap: receipt.pending.scrap,
 				},
 			}
 		);
@@ -248,24 +248,24 @@ export async function bankRunHeads(
 		return null;
 	}
 	const heads = Array.isArray(receipt.heads) ? receipt.heads : [];
-	const scrap = whole(receipt.scrap);
-	await settleBank(db, receipt, heads, scrap, now);
-	return { heads, runId, scrap };
+	const bars = whole(receipt.bars);
+	await settleBank(db, receipt, heads, bars, now);
+	return { bars, heads, runId };
 }
 
-/** The melted scrap to the wallet and the heads to the run's row, each once. */
+/** The melted bars to the wallet and the heads to the run's row, each once. */
 async function settleBank(
 	db: Db,
 	receipt: StoredBank,
 	heads: readonly HeadBanked[],
-	scrap: number,
+	bars: number,
 	now: Date
 ): Promise<void> {
-	if (scrap > 0) {
-		await creditMetal(
+	if (bars > 0) {
+		await creditBars(
 			db,
 			receipt.steamId,
-			Math.min(scrap, CREDIT_MAX_SCRAP),
+			Math.min(bars, CREDIT_MAX_BARS),
 			"Robot heads melted down past the backpack's cap",
 			`heads:${receipt.runId}`,
 			now

@@ -1,6 +1,7 @@
 import type { ContractRotationKind } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import type { BarCredit } from "./bar-store";
 import {
 	CONTRACT_PAYOUT_XP_CAP,
 	CONTRACT_PAYOUTS,
@@ -9,28 +10,27 @@ import {
 import type { RotationPayout } from "./contract-rotation-types";
 import { announceOnce, insertOnce } from "./lib/mongo-once";
 import { whole } from "./lib/stored-values";
-import type { MetalCredit } from "./metal-store";
 
 // Paying finished rotation contracts the contract payout way
 // (contract-payout-store.ts): one payout per merc, contract and period,
-// handed to one game server, and the metal as one ledger entry.
+// handed to one game server, and the bars as one ledger entry.
 
 /** The payouts this store keeps in renown_contract_payouts. */
 export const ROTATION_PAYOUT_SOURCE = "rotation";
 
 /** A rotation payout row as renown_contract_payouts keeps it. */
 type StoredRotationPayout = StoredContractPayout & {
+	bars?: number;
 	kind?: RotationPayout["kind"];
-	metalScrap?: number;
 	source?: string;
 	title?: string;
 };
 
 /** One finished contract (or the weekly star) to pay. */
 export interface RotationPayoutEntry {
+	bars: number;
 	contractId: string;
 	kind: RotationPayout["kind"];
-	metalScrap: number;
 	/** The payout period (rotationPayoutPeriod). */
 	period: string;
 	title: string;
@@ -47,7 +47,7 @@ export function rotationPayoutPeriod(
 
 /**
  * Pays one finished contract: strikes the payout a game server hands out,
- * kept once per key, and answers the metal for the ledger, keyed so it is
+ * kept once per key, and answers the bars for the ledger, keyed so they are
  * counted once too.
  */
 export async function payRotationContract(
@@ -55,7 +55,7 @@ export async function payRotationContract(
 	steamId: string,
 	entry: RotationPayoutEntry,
 	now: Date
-): Promise<MetalCredit> {
+): Promise<BarCredit> {
 	const xp = Math.min(CONTRACT_PAYOUT_XP_CAP, whole(entry.xp));
 	await insertOnce(
 		db.collection<StoredContractPayout & Record<string, unknown>>(
@@ -65,9 +65,9 @@ export async function payRotationContract(
 		{
 			announcedAt: null,
 			announcedBy: null,
+			bars: whole(entry.bars),
 			contractId: entry.contractId,
 			kind: entry.kind,
-			metalScrap: whole(entry.metalScrap),
 			paidPeriod: entry.period,
 			source: ROTATION_PAYOUT_SOURCE,
 			steamId,
@@ -77,9 +77,9 @@ export async function payRotationContract(
 		}
 	);
 	return {
+		bars: entry.bars,
 		key: `order:${entry.contractId}:${entry.period}`,
 		reason: `${entry.title} (contract)`,
-		scrap: entry.metalScrap,
 	};
 }
 
@@ -108,9 +108,9 @@ export async function claimRotationPayouts(
 	for (const payout of owed) {
 		if (await announceOnce(collection, payout._id, now, merc.serverId)) {
 			payouts.push({
+				bars: whole(payout.bars),
 				id: payout.contractId,
 				kind: payout.kind ?? "daily",
-				metalScrap: whole(payout.metalScrap),
 				title: payout.title ?? "Contract",
 				xp: whole(payout.xp),
 			});

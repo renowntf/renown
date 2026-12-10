@@ -4,13 +4,19 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { BAR_ART, BarAmount, barsLabel } from "./tf-backpack-art";
+import { BAR_ART, BarAmount, barsLabel, barsShort } from "./tf-backpack-art";
 
 describe("Australium bars", () => {
 	test("reads out whole bars, one bar singular", () => {
 		expect(barsLabel(1)).toBe("1 Australium bar");
 		expect(barsLabel(12)).toBe("12 Australium bars");
 		expect(barsLabel(1500)).toBe("1,500 Australium bars");
+	});
+
+	test("the short form, where space is tight", () => {
+		expect(barsShort(1)).toBe("1 bar");
+		expect(barsShort(1350)).toBe("1,350 bars");
+		expect(barsShort(-2)).toBe("0 bars");
 	});
 
 	test("never shows a fraction or a negative amount", () => {

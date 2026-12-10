@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	bars,
 	EMAIL_EXAMPLE_VARIANTS,
 	EMAIL_EXAMPLES,
 	EMAIL_TEMPLATE_IDS,
@@ -7,7 +8,6 @@ import {
 	type EmailContext,
 	EXAMPLE_CONTEXT,
 	isQuietMonth,
-	metal,
 	monthlyReport,
 	type RenderedEmail,
 	receipt,
@@ -179,10 +179,11 @@ describe("monthly report", () => {
 });
 
 describe("receipt", () => {
-	test("metal for items, dollars only for passes", () => {
+	test("bars for items, dollars only for passes", () => {
 		const mail = receipt(EMAIL_EXAMPLES.receipt, EXAMPLE_CONTEXT);
-		expect(mail.html).toContain("3.33 ref");
-		expect(mail.html).toContain("Total in metal");
+		expect(mail.html).toContain("30 Australium bars");
+		expect(mail.html).toContain("Total in bars");
+		expect(mail.html).toContain("282 Australium bars");
 		expect(mail.html).toContain("$4.99");
 		const itemsOnly = receipt(
 			{
@@ -195,12 +196,12 @@ describe("receipt", () => {
 		expect(itemsOnly.text).not.toContain("$");
 	});
 
-	test("metal formats the TF2 way", () => {
-		expect(metal(9)).toBe("1 ref");
-		expect(metal(3)).toBe("0.33 ref");
-		expect(metal(6)).toBe("0.66 ref");
-		expect(metal(8)).toBe("0.88 ref");
-		expect(metal(21)).toBe("2.33 ref");
+	test("bars read as one whole number", () => {
+		expect(bars(1)).toBe("1 Australium bar");
+		expect(bars(0)).toBe("0 Australium bars");
+		expect(bars(12)).toBe("12 Australium bars");
+		expect(bars(1350)).toBe("1,350 Australium bars");
+		expect(bars(-4)).toBe("0 Australium bars");
 	});
 });
 

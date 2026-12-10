@@ -13,17 +13,15 @@ import {
 	useState,
 } from "react";
 
-import { metalParts } from "../cosmetics/types";
 import {
 	formatNumber,
 	Glyph,
 	MVM_CASH_IMAGE_URL,
 	SPELL_SHARD_IMAGE_URL,
 } from "../portal/shared";
-import { TfMetal } from "../tf-backpack-art";
+import { BarAmount } from "../tf-backpack-art";
 import {
 	CALM_TIMES,
-	formatAmount,
 	type Phase,
 	type PurchaseCurrency,
 	type PurchaseFxOptions,
@@ -31,7 +29,7 @@ import {
 	TIMES,
 } from "./purchase-fx-options";
 import { jolt } from "./purchase-page";
-import { useCountDown } from "./ticking-balance";
+import { Amount, useCountDown } from "./ticking-balance";
 import { useIconFlight } from "./use-icon-flight";
 
 function Price({
@@ -44,18 +42,8 @@ function Price({
 	if (amount <= 0) {
 		return <>Free</>;
 	}
-	if (currency === "metal") {
-		return (
-			<>
-				{metalParts(amount).map((part) => (
-					<span className="pfx-metal" key={part.kind}>
-						<TfMetal className="pfx-ingot" kind={part.kind} />
-						{part.count}
-						<small>{part.name}</small>
-					</span>
-				))}
-			</>
-		);
+	if (currency === "bars") {
+		return <BarAmount amount={amount} />;
 	}
 	return (
 		<>
@@ -284,7 +272,7 @@ export function PurchaseReceipt({
 								<dt>Left</dt>
 								<dd>
 									<span className="pfx-left">
-										{formatAmount(left, fx.currency)}
+										<Amount amount={left} currency={fx.currency} />
 									</span>
 								</dd>
 							</>

@@ -1,21 +1,20 @@
 "use client";
 
-// The Store's taunts: every taunt of the Mann Co. Catalog, bought with metal
-// earned in play. Each card has TF2's own backpack icon for the taunt
+// The Store's taunts: every taunt of the Mann Co. Catalog, bought with
+// Australium bars earned in play. Each card has TF2's own backpack icon for the taunt
 // (public/assets/renown/taunt-icons, from tools/taunt-icons.json and
 // tools/weapon-icons.py). Only what is for sale is here: what you buy goes
 // on your taunt bar, arranged on the Loadout's Taunts shelf, and Try it on
 // plays a taunt on your merc in the lobby before you buy.
 //
-// Money rule: taunts are TF2's own animations, so they cost metal (or are
-// earned outright), never money.
+// Money rule: taunts are TF2's own animations, so they cost Australium bars
+// (or are earned outright), never money.
 
 import Image from "next/image";
 import { useState } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
-import { formatMetal } from "../cosmetics/types";
 import { tauntBarIds } from "../lobby/taunt-bar-slots";
 import {
 	tauntClassNames,
@@ -25,8 +24,8 @@ import {
 import { type TauntOffer, tauntOffers } from "../lobby/taunt-offers";
 import { useTauntBar } from "../lobby/use-taunt-bar";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
+import { BarAmount, barsLabel } from "../tf-backpack-art";
 import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
-import { MetalBars } from "./locker-view-metal";
 import { CLASS_ICON_URLS } from "./shared";
 import { goTo } from "./store-nav";
 
@@ -92,23 +91,23 @@ export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 		}
 		setBusyId(offer.taunt.id);
 		setNote(null);
-		const before = me.metalScrap;
+		const before = me.bars;
 		const barFull = !ids.includes(null);
 		const ok = await buy(itemId);
 		setBusyId(null);
 		if (!ok) {
 			failPurchaseFx(button);
-			setNote("Mann Co. could not complete that order. No metal was spent.");
+			setNote("Mann Co. could not complete that order. No bars were spent.");
 			return;
 		}
 		playPurchaseFx({
-			balance: Math.max(0, before - offer.scrap),
-			currency: "metal",
+			balance: Math.max(0, before - offer.bars),
+			currency: "bars",
 			detail: "Taunt",
 			from: button,
 			image: `/assets/renown/taunt-icons/${offer.taunt.id}.webp`,
 			item: offer.taunt.name,
-			price: offer.scrap,
+			price: offer.bars,
 			target: "loadout",
 		});
 		const who = tauntClassNames(offer.taunt);
@@ -162,7 +161,7 @@ export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 					if (offer.state !== "sale") {
 						return null;
 					}
-					const short = me ? offer.scrap - me.metalScrap : 0;
+					const short = me ? offer.bars - me.bars : 0;
 					return (
 						<article
 							className="rn-paper rn-offer st-taunt"
@@ -179,7 +178,7 @@ export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 							</span>
 							<span className="rn-offer__text">{offer.taunt.line}</span>
 							<span className="rn-offer__stub">
-								<MetalBars scrap={offer.scrap} />
+								<BarAmount amount={offer.bars} />
 								<span className="st-taunt__acts">
 									<button
 										className="rn-btn rn-btn--sm"
@@ -197,9 +196,9 @@ export function StoreTaunts({ authenticated }: { authenticated: boolean }) {
 											authenticated
 												? me
 													? short > 0
-														? `You need ${formatMetal(short)} more`
+														? `You need ${barsLabel(short)} more`
 														: undefined
-													: "Your metal is not counted yet"
+													: "Your bars are not counted yet"
 												: "Sign in with Steam to buy"
 										}
 										type="button"

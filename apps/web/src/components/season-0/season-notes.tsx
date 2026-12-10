@@ -64,7 +64,7 @@ export function SeasonNotes() {
 					<li>New Items backpack with TF2-style info boxes.</li>
 					<li>
 						New Store: the Mann Co. Catalog of paints, hats and profile card
-						looks, paid with the metal you earn.
+						looks, paid with the Australium bars you earn.
 					</li>
 					<li>
 						New Collector's Book on the Items page: a mount for every medal,

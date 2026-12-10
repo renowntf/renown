@@ -182,12 +182,12 @@ export const LEVELS_SECTION: TunableSection = {
 			100
 		),
 		int(
-			"weaponTopScrap",
-			"Scrap for the top weapon level",
-			LEVEL_DEFAULTS.weaponTopScrap,
+			"weaponTopBars",
+			"Australium bars for the top weapon level",
+			LEVEL_DEFAULTS.weaponTopBars,
 			0,
 			900,
-			{ unit: "scrap" }
+			{ unit: "bars" }
 		),
 		int(
 			"prestigeShards",
@@ -206,12 +206,12 @@ export const LEVELS_SECTION: TunableSection = {
 			{ unit: "xp" }
 		),
 		int(
-			"starScrap",
-			"Scrap per season star",
-			LEVEL_DEFAULTS.starScrap,
+			"starBars",
+			"Australium bars per season star",
+			LEVEL_DEFAULTS.starBars,
 			0,
 			100,
-			{ unit: "scrap" }
+			{ unit: "bars" }
 		),
 		int(
 			"starShards",

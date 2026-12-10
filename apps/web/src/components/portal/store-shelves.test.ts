@@ -30,12 +30,12 @@ const SOLD: SpellShelf = { count: 9, mode: "buy" };
 const ids = (stock: StoreStock) => storeTabs(stock).map((tab) => tab.id);
 
 describe("the Store shows a shelf only while it has stock", () => {
-	test("cosmetic shelves follow what the Catalog sells for metal", () => {
+	test("cosmetic shelves follow what the Catalog sells for bars", () => {
 		const stock = cosmeticStock([
-			item("hat-a", "hat", { kind: "metal", scrap: 9 }),
-			item("hat-b", "hat", { kind: "metal", scrap: 18 }),
+			item("hat-a", "hat", { bars: 9, kind: "bars" }),
+			item("hat-b", "hat", { bars: 18, kind: "bars" }),
 			item("paint-a", "paint", { how: "Play a run", kind: "earned" }),
-			item("frame-a", "frame", { kind: "metal", scrap: 27 }),
+			item("frame-a", "frame", { bars: 27, kind: "bars" }),
 		]);
 		expect(stock.get("hat")).toBe(2);
 		expect(stock.has("paint")).toBe(false);
@@ -59,7 +59,7 @@ describe("the Store shows a shelf only while it has stock", () => {
 			["taunt-schadenfreude", { how: "Win a run", kind: "earned" }],
 		]);
 		const sold = new Map<string, TauntSource>([
-			["taunt-schadenfreude", { kind: "metal", scrap: 18 }],
+			["taunt-schadenfreude", { bars: 18, kind: "bars" }],
 		]);
 		expect(tauntStock(none)).toBe(0);
 		expect(tauntStock(earnedOnly)).toBe(0);
@@ -81,8 +81,8 @@ describe("the Store shows a shelf only while it has stock", () => {
 
 	test("shelves keep the Loadout's order, Mann Co. last", () => {
 		const stock = cosmeticStock([
-			item("frame-a", "frame", { kind: "metal", scrap: 27 }),
-			item("hat-a", "hat", { kind: "metal", scrap: 9 }),
+			item("frame-a", "frame", { bars: 27, kind: "bars" }),
+			item("hat-a", "hat", { bars: 9, kind: "bars" }),
 		]);
 		expect(
 			ids({ cosmetics: stock, money: true, spells: SOLD, taunts: 1 })

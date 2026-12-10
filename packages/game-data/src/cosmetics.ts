@@ -3,17 +3,17 @@
 // (apps/fumadocs/content/docs/cosmetics.mdx); the API answers in
 // cosmetics-api.mdx.
 //
-// Money rule: metal only, counted in Scrap (3 Scrap = 1 Reclaimed, 9 Scrap =
-// 1 Refined), earned in play. No item has a dollar price and nothing here
-// changes combat. Rare items (unusual effects, Australium name paint, Strange
-// ranks) are never sold: they are earned, and every earned item carries a
-// rule the API reads to grant it. Killstreak sheens and Australium weapons
-// (cosmetics/weapons.ts) are on the shelf for metal and are paid by play too
-// (`alsoEarned`): a season pass reward, or mastering the weapon.
+// Money rule: Australium bars only, one whole number, earned in play. No
+// item has a dollar price and nothing here changes combat. Rare items
+// (unusual effects, Australium name paint, Strange ranks) are never sold:
+// they are earned, and every earned item carries a rule the API reads to
+// grant it. Killstreak sheens and Australium weapons (cosmetics/weapons.ts)
+// are on the shelf for bars and are paid by play too (`alsoEarned`): a
+// season pass reward, or mastering the weapon.
 //
 // This file and cosmetics/ import nothing else, so the server and the site
-// keep the same copy. The shapes are in cosmetics/types.ts, metal in
-// cosmetics/metal.ts, and the item tables in the other cosmetics/ files.
+// keep the same copy. The shapes are in cosmetics/types.ts, bars in
+// cosmetics/bars.ts, and the item tables in the other cosmetics/ files.
 // Names and ids that mirror other game-data lists (achievement titles,
 // Collector milestones, class mastery, season medals, drive and daily duty
 // rewards) are checked against those lists by the server tests.
@@ -45,7 +45,7 @@ import {
 } from "./cosmetics/types";
 import { australiums, sheens } from "./cosmetics/weapons";
 
-export * from "./cosmetics/metal";
+export * from "./cosmetics/bars";
 export * from "./cosmetics/strange-ranks";
 export * from "./cosmetics/types";
 export * from "./cosmetics/weapons";
@@ -86,7 +86,7 @@ export function cosmeticItem(id: unknown): CosmeticItem | undefined {
 /**
  * The rule play pays an item by: an earned item's own rule, or the
  * `alsoEarned` rule of an item that is on the shelf too. Undefined for an
- * item only metal buys, and for a free one.
+ * item only bars buy, and for a free one.
  */
 export function cosmeticEarnRule(
 	item: CosmeticItem

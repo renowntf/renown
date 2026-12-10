@@ -4,7 +4,7 @@
 // there only.
 //
 //   GET  /api/renown/cosmetics                   the catalog (catalog-store.ts)
-//   GET  /api/renown/cosmetics/me                metal, owned, equipped
+//   GET  /api/renown/cosmetics/me                bars, owned, equipped
 //   POST /api/renown/cosmetics/buy    { itemId }
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null } (my-cosmetics.ts)
 //   GET  /api/renown/cosmetics/player/:steamId   another merc's equipped look
