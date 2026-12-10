@@ -63,7 +63,7 @@ a new painting needs new positions.
 
 The sounds/ files are Team Fortress 2's own sounds, taken from the game's
 tf2_sound_misc archive and cut down for the web (short clicks as WAV, the rest
-as MP3, 53 files, about 1.2 MB). File name, then the game file it came from:
+as MP3, 56 files, about 1.3 MB). File name, then the game file it came from:
 
 - hover, click, release: ui/buttonrollover, buttonclick, buttonclickrelease
 - tab: ui/cyoa_switch. panel-open, panel-close: ui/panel_open, panel_close
@@ -76,6 +76,9 @@ as MP3, 53 files, about 1.2 MB). File name, then the game file it came from:
 - folder-open, folder-close: ui/quest_folder_open, quest_folder_close
 - map-open, node, expand, collapse: ui/cyoa_map_open, cyoa_node_activate,
   cyoa_objective_panel_expand, cyoa_objective_panel_collapse
+- ping-available, ping-progress, node-absent: ui/cyoa_ping_available,
+  cyoa_ping_in_progress, cyoa_node_absent (the ConTracker map's hover pings
+  and its click on empty map)
 - queue, join, medal, xp, level-up: ui/mm_queue, mm_join, mm_medal_click,
   mm_xp_chime, mm_level_one_achieved
 - pass-buy: ui/quest_operation_pass_buy

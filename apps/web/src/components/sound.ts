@@ -53,6 +53,7 @@ const SOUNDS = {
 	"level-up": ["mp3", 0.3],
 	locked: ["mp3", 0.7],
 	"map-open": ["mp3", 0.5],
+	"node-absent": ["mp3", 0.65],
 	medal: ["mp3", 0.45],
 	// The Mann Up loot screen's crate smashes (run-debrief-mannup.tsx), in
 	// TF2's own mix: common 0.7, rare 0.8, ultra rare 1 of the game's level.
@@ -64,6 +65,8 @@ const SOUNDS = {
 	"panel-close": ["wav", 0.9],
 	"panel-open": ["wav", 0.9],
 	"pass-buy": ["mp3", 0.5],
+	"ping-available": ["mp3", 0.6],
+	"ping-progress": ["mp3", 1],
 	purchase: ["mp3", 0.45],
 	"purchase-stamp": ["mp3", 0.7],
 	quack: ["mp3", 0.34],
