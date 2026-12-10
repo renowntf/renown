@@ -9,7 +9,6 @@ import type { Db } from "mongodb";
 
 import { BAR_DEFERRED } from "./bar-deferred";
 import type { BarsMigrationResult } from "./bars-migration";
-import { retryBarsMigration, settleBars } from "./bars-migration-start";
 import { BARS_NOT_READY, barsReady, holdBars, releaseBars } from "./bars-ready";
 import {
 	database,
@@ -23,7 +22,7 @@ import {
 	wallet,
 } from "./cosmetics-routes-harness";
 import { DatabaseError } from "./errors";
-import { Database } from "./services/database";
+import type { Database as DatabaseService } from "./services/database";
 
 // The bar wallets held until the Australium bars migration passes
 // (bars-ready.ts, bars-migration-start.ts): no buy and no credit reaches the
@@ -33,6 +32,13 @@ import { Database } from "./services/database";
 // the real one on Mongo. Example data only.
 
 useCosmeticsRoutes();
+
+// After the harness: these load the database module, which reads the env
+// the harness mocks.
+const { retryBarsMigration, settleBars } = await import(
+	"./bars-migration-start"
+);
+const { Database } = await import("./services/database");
 
 afterEach(releaseBars);
 
@@ -44,7 +50,7 @@ const onFakeDb = Database.of({
 		}),
 });
 
-function onDatabase<A, E>(effect: Effect.Effect<A, E, Database>) {
+function onDatabase<A, E>(effect: Effect.Effect<A, E, DatabaseService>) {
 	return Effect.runPromise(
 		effect.pipe(Effect.provideService(Database, onFakeDb))
 	);
