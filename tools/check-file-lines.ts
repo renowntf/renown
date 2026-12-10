@@ -32,6 +32,8 @@ const SKIP: RegExp[] = [
 	/\.(pop|nav|bsp|vpk|smx|vtf|vmt|mdl|vvd|phy|vtx)$/,
 	// Generated sources and seeds, remade by their tools/generate-* scripts.
 	/\.generated\.[cm]?[jt]sx?$/,
+	// The Renown API's OpenAPI document and answer schemas (tools/generate-openapi.ts).
+	/\.generated\.json$/,
 	// Generated plugin data, remade by its tool (wave_pars.generated.inc).
 	/\.generated\.inc$/,
 	/\.seed\.cfg$/,
