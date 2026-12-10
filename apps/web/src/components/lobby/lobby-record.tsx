@@ -153,7 +153,5 @@ export function LobbyRecordPanel({
 export function LobbyRecord(props: LobbyRecordProps) {
 	const levels = useLevels(props.authenticated);
 	const statsOpen = useWayIn(TAB_ROUTES.stats);
-	return (
-		<LobbyRecordPanel {...props} levels={levels} statsOpen={statsOpen} />
-	);
+	return <LobbyRecordPanel {...props} levels={levels} statsOpen={statsOpen} />;
 }

@@ -15,22 +15,31 @@ describe("achievement filters", () => {
 		expect(ids([fresh, fresh])).toEqual([]);
 	});
 
-	test("Struck shows once a coin is struck", () => {
-		expect(ids([fresh, started])).toEqual(["all", "struck", "progress"]);
+	test("a chip that shows every coin is Everything again and drops", () => {
+		expect(ids([fresh, started])).toEqual(["all", "struck"]);
 	});
 
-	test("Still to go leaves once every coin is Australium", () => {
-		expect(ids([done, done])).toEqual(["all", "struck"]);
+	test("every coin Australium: nothing to choose, no chips", () => {
+		expect(ids([done, done])).toEqual([]);
+	});
+
+	test("a mixed case shows every chip", () => {
+		expect(ids([fresh, started, done])).toEqual(["all", "struck", "progress"]);
 	});
 
 	test("no coins, no chips", () => {
 		expect(ids([])).toEqual([]);
 	});
 
-	test("every open chip shows at least one coin", () => {
-		const states = [fresh, started, done];
+	test("every open chip shows some coins but not all", () => {
+		const states = [fresh, started, done, fresh];
 		for (const [id] of openFilters(states)) {
-			expect(states.some((state) => filterShows(id, state))).toBe(true);
+			if (id === "all") {
+				continue;
+			}
+			const shown = states.filter((state) => filterShows(id, state));
+			expect(shown.length).toBeGreaterThan(0);
+			expect(shown.length).toBeLessThan(states.length);
 		}
 	});
 });
