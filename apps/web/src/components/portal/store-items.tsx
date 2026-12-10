@@ -44,7 +44,13 @@ function usePageSize(): number {
 		const phone = window.matchMedia("(max-width: 560px)");
 		const tablet = window.matchMedia("(max-width: 900px)");
 		function read() {
-			setSize(phone.matches ? 8 : tablet.matches ? 12 : 15);
+			if (phone.matches) {
+				setSize(8);
+			} else if (tablet.matches) {
+				setSize(12);
+			} else {
+				setSize(15);
+			}
 		}
 		read();
 		phone.addEventListener("change", read);
@@ -105,6 +111,10 @@ export function StoreItems({
 	// The class icons stand only on a tab that sells something for one class.
 	const classed = goods.some((good) => good.classes.length > 0);
 	const forSale = shown.filter((good) => !ownsGood(good, owned)).length;
+	const countWords =
+		forSale === shown.length
+			? `${shown.length} for sale`
+			: `${forSale} for sale, ${shown.length - forSale} owned`;
 
 	function pickClass(next: HatFilter) {
 		setClassId(next);
@@ -215,40 +225,33 @@ export function StoreItems({
 							: "The Mann Co. Catalog is not answering right now. Try again in a minute."}
 					</p>
 				)}
-				{state === "ready" ? (
-					shown.length === 0 ? (
-						<p className="mc-empty">
-							{classId === "all"
-								? `Mann Co. has no ${what} on this shelf right now.`
-								: `Mann Co. sells no ${what} for the ${sentenceCase(classId)} on this shelf.`}
-						</p>
-					) : (
-						<ul
-							aria-label={`${sentenceCase(what)} for sale`}
-							className="mc-grid"
-						>
-							{view.goods.map((good) => (
-								<li key={good.id}>
-									<StoreTile
-										good={good}
-										inCart={cartIds.includes(good.id)}
-										onOpen={onOpen}
-										owned={ownsGood(good, owned)}
-									/>
-								</li>
-							))}
-						</ul>
-					)
-				) : null}
+				{state === "ready" && shown.length === 0 && (
+					<p className="mc-empty">
+						{classId === "all"
+							? `Mann Co. has no ${what} on this shelf right now.`
+							: `Mann Co. sells no ${what} for the ${sentenceCase(classId)} on this shelf.`}
+					</p>
+				)}
+				{state === "ready" && shown.length > 0 && (
+					<ul
+						aria-label={`${sentenceCase(what)} for sale`}
+						className="mc-grid"
+					>
+						{view.goods.map((good) => (
+							<li key={good.id}>
+								<StoreTile
+									good={good}
+									inCart={cartIds.includes(good.id)}
+									onOpen={onOpen}
+									owned={ownsGood(good, owned)}
+								/>
+							</li>
+						))}
+					</ul>
+				)}
 
 				<div className="mc-panel__foot">
-					<p className="mc-count">
-						{state === "ready"
-							? forSale === shown.length
-								? `${shown.length} for sale`
-								: `${forSale} for sale, ${shown.length - forSale} owned`
-							: null}
-					</p>
+					<p className="mc-count">{state === "ready" ? countWords : null}</p>
 					{view.pages > 1 ? (
 						<nav aria-label="Pages" className="mc-pager">
 							<button

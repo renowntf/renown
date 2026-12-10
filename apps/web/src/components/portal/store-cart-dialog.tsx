@@ -147,7 +147,7 @@ export function StoreCartDialog({
 		for (const good of bought) {
 			onRemove(good);
 		}
-		const first = bought[0];
+		const [first] = bought;
 		if (!first) {
 			failPurchaseFx(button);
 			return;

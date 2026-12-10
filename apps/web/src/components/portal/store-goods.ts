@@ -176,11 +176,15 @@ export function storeWeekOf(now: number): number {
 
 /** A small repeatable number from a week and a good: the week's shuffle. */
 function weekRank(week: number, id: string): number {
-	let hash = (week + 1) * 2_654_435_761;
+	// A string hash whose multiplier moves with the week, so each week deals
+	// the goods in a different order. Kept below 2^47, exact in a double.
+	const prime = 2_147_483_647;
+	const step = 48_271 + (Math.abs(week) % 9973);
+	let hash = (Math.abs(week) % prime) + 1;
 	for (const letter of id) {
-		hash = Math.imul(hash ^ letter.charCodeAt(0), 16_777_619);
+		hash = ((hash + letter.charCodeAt(0)) * step) % prime;
 	}
-	return hash >>> 0;
+	return hash;
 }
 
 /** True for a good with a picture of its own, fit for the front window. */

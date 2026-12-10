@@ -44,7 +44,12 @@ export function StoreTile({
 	onOpen: (good: StoreGood) => void;
 	owned: boolean;
 }) {
-	const state = owned ? "owned" : inCart ? "cart" : "sale";
+	let state = "sale";
+	if (owned) {
+		state = "owned";
+	} else if (inCart) {
+		state = "cart";
+	}
 	return (
 		<button
 			aria-label={`${good.name}, ${owned ? "owned" : priceWords(good.bars)}${inCart ? ", in your cart" : ""}`}

@@ -127,13 +127,14 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 										<small>{tauntReachLabel(offer.taunt)}</small>
 									</span>
 									<span className="rn-offer__stub">
-										{offer.state === "owned" ? (
+										{offer.state === "owned" && (
 											<span>
 												{slot >= 0 ? `Slot ${slot + 1}` : "Not on your bar"}
 											</span>
-										) : offer.state === "earned" ? (
+										)}
+										{offer.state === "earned" && (
 											<span className="st-taunt__how">{offer.how}</span>
-										) : null}
+										)}
 									</span>
 								</>
 							);

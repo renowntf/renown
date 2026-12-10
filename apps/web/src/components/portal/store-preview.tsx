@@ -40,7 +40,7 @@ function kindLine(
 	if (good.taunt) {
 		return `Taunt · ${tauntReachLabel(good.taunt)}`;
 	}
-	const item = good.item;
+	const { item } = good;
 	if (!item) {
 		return "";
 	}
@@ -52,6 +52,17 @@ function kindLine(
 	]
 		.filter(Boolean)
 		.join(" · ");
+}
+
+/** What the preview says about a good the merc already has. */
+function ownedLine(good: StoreGood, wearable: boolean): string {
+	if (good.taunt) {
+		return "Yours. It is on your taunt bar, or waiting for a slot in your Loadout.";
+	}
+	if (wearable) {
+		return "Yours. Wear it in your Loadout.";
+	}
+	return "Yours. Gold in the server whenever you carry it.";
 }
 
 function Stage({
@@ -67,7 +78,7 @@ function Stage({
 	me: CosmeticsMe | null;
 	you?: LockerYou;
 }) {
-	const item = good.item;
+	const { item } = good;
 	if (!(item && isCosmeticSlot(item.kind))) {
 		return (
 			<div className="mc-stage-art" data-type={good.type}>
@@ -128,10 +139,11 @@ export function StorePreview({
 	season: Pick<SeasonConfig, "id" | "label">;
 	you?: LockerYou;
 }) {
-	const item = good.item;
+	const { item } = good;
 	const sound = item?.kind === "noisemaker" ? item.sound : undefined;
 	const earned = item ? alsoEarnedLine(item) : null;
 	const slot = item && isCosmeticSlot(item.kind) ? item.kind : null;
+	const canBuy = !owned && itemActionsShown(meState);
 	return (
 		<StoreDialog label={`${good.name} preview`} onClose={onClose} wide>
 			<div
@@ -153,11 +165,7 @@ export function StorePreview({
 
 					{owned ? (
 						<p className="mc-preview__owned">
-							{good.taunt
-								? "Yours. It is on your taunt bar, or waiting for a slot in your Loadout."
-								: slot
-									? "Yours. Wear it in your Loadout."
-									: "Yours. Gold in the server whenever you carry it."}
+							{ownedLine(good, slot !== null)}
 						</p>
 					) : (
 						<p className="mc-preview__price">
@@ -167,49 +175,47 @@ export function StorePreview({
 					)}
 
 					<div className="mc-preview__acts">
-						{owned ? (
-							slot || good.taunt ? (
+						{owned && (slot || good.taunt) ? (
+							<button
+								className="mc-btn mc-btn--go"
+								onClick={() =>
+									slot && item
+										? openLoadout(slot, item.id)
+										: openLoadout("taunts")
+								}
+								type="button"
+							>
+								Open your Loadout
+							</button>
+						) : null}
+						{canBuy && inCart ? (
+							<>
 								<button
 									className="mc-btn mc-btn--go"
-									onClick={() =>
-										slot && item
-											? openLoadout(slot, item.id)
-											: openLoadout("taunts")
-									}
+									onClick={onCheckout}
 									type="button"
 								>
-									Open your Loadout
+									Checkout
 								</button>
-							) : null
-						) : itemActionsShown(meState) ? (
-							inCart ? (
-								<>
-									<button
-										className="mc-btn mc-btn--go"
-										onClick={onCheckout}
-										type="button"
-									>
-										Checkout
-									</button>
-									<button
-										className="mc-btn"
-										data-sound="item-drop"
-										onClick={() => onRemove(good)}
-										type="button"
-									>
-										Remove from cart
-									</button>
-								</>
-							) : (
 								<button
-									className="mc-btn mc-btn--go"
-									data-sound="cart"
-									onClick={() => onAdd(good)}
+									className="mc-btn"
+									data-sound="item-drop"
+									onClick={() => onRemove(good)}
 									type="button"
 								>
-									Add to cart
+									Remove from cart
 								</button>
-							)
+							</>
+						) : null}
+						{canBuy && !inCart ? (
+							<button
+								className="mc-btn mc-btn--go"
+								data-sound="cart"
+								onClick={() => onAdd(good)}
+								type="button"
+							>
+								Add to cart
+							</button>
 						) : null}
 						{sound && isSoundId(sound) ? (
 							<button
