@@ -2,6 +2,8 @@
 
 // The contract cards: a daily order with its Reroll button, a weekly
 // operation with its map photo, and the weekly star for finishing them all.
+// In the ConTracker's drawer each card is one of TF2's contract sticky notes:
+// its colour says whether it is started, not started or complete.
 
 import Image from "next/image";
 import { useEffect, useId, useState } from "react";
@@ -16,6 +18,19 @@ import {
 } from "./contract-rotation-rules";
 import { FIELD_MAP_IMAGE_URL, formatNumber, Glyph, Meter } from "./shared";
 
+/** The sticky note a card is drawn on, as TF2's contract drawer colours
+ * them: green once complete, cream while under way, orange before the first
+ * point. Signed out there is no progress to read, so the card stays cream. */
+export function noteOf(
+	contract: RotationContract,
+	authenticated: boolean
+): "done" | "active" | "idle" {
+	if (contract.done) {
+		return "done";
+	}
+	return authenticated && contract.progress === 0 ? "idle" : "active";
+}
+
 export function DailyCard({
 	authenticated,
 	block,
@@ -24,6 +39,7 @@ export function DailyCard({
 	fresh,
 	index,
 	onReroll,
+	picked = false,
 	rerolled,
 }: {
 	authenticated: boolean;
@@ -33,6 +49,8 @@ export function DailyCard({
 	fresh: boolean;
 	index: number;
 	onReroll: (contract: RotationContract) => Promise<void>;
+	/** Chosen on the ConTracker's list. */
+	picked?: boolean;
 	rerolled: boolean;
 }) {
 	const whyId = useId();
@@ -59,11 +77,16 @@ export function DailyCard({
 		contract.done ? "is-done" : "",
 		fresh ? "is-fresh" : "",
 		rerolled ? "is-new" : "",
+		picked ? "is-picked" : "",
 	]
 		.filter(Boolean)
 		.join(" ");
 	return (
-		<li className={classes}>
+		<li
+			className={classes}
+			data-note={noteOf(contract, authenticated)}
+			id={`contract-${contract.id}`}
+		>
 			<p className="rot-card__head">
 				<span>Order {index + 1}</span>
 				{place ? <span className="rot-card__where">{place}</span> : null}
@@ -111,16 +134,21 @@ export function WeeklyCard({
 	authenticated,
 	contract,
 	fresh,
+	picked = false,
 }: {
 	authenticated: boolean;
 	contract: RotationContract;
 	fresh: boolean;
+	/** Chosen on the ConTracker's list. */
+	picked?: boolean;
 }) {
 	const place = placeOf(contract);
 	const mapId = photoMapId(contract);
 	return (
 		<li
-			className={`rot-card rot-card--weekly ${contract.done ? "is-done" : ""} ${fresh ? "is-fresh" : ""}`}
+			className={`rot-card rot-card--weekly ${contract.done ? "is-done" : ""} ${fresh ? "is-fresh" : ""} ${picked ? "is-picked" : ""}`}
+			data-note={noteOf(contract, authenticated)}
+			id={`contract-${contract.id}`}
 		>
 			<div className="rot-card__photo" data-plain={mapId ? undefined : true}>
 				{mapId ? (
