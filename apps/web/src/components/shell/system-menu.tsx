@@ -3,7 +3,7 @@
 // The system menu, the one a game opens on Escape: back to the game,
 // matchmaking settings, full screen, sound and music levels, snow, the
 // manual, Host a Renown
-// server, Sign out, the keys and the small print.
+// server, Account, Sign out, the keys and the small print.
 // What a website keeps in a footer lives here, so no screen ends in one.
 
 import { useEffect, useState } from "react";
@@ -124,6 +124,11 @@ export function SystemMenu({
 				{/* Draws nothing while Alchemy hosting is not open. */}
 				<HostServerButton className="rn-btn" />
 				<XpromoFooterLink />
+				{onSignOut ? (
+					<a className="rn-btn" data-testid="menu-account" href="/account">
+						Account
+					</a>
+				) : null}
 				{onSignOut ? (
 					<button
 						className="rn-btn rn-btn--red"
