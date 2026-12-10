@@ -1,7 +1,8 @@
 // The Attack on Teufort files a Renown server gets besides aot.smx, as paths
 // under the server's tf/ folder, with where each one is in the AOT checkout
 // (tools/aot-source.ts): the same files the AOT release ships. Used by
-// tools/plugin-test.ts (test runs) and tools/deploy-ftp.ps1 (deploys).
+// tools/plugin-test.ts (test runs) and tools/package-sourcemod.ps1 (server
+// packages).
 //
 //   bun tools/aot-files.ts       prints the list as JSON
 

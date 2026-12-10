@@ -68,8 +68,10 @@ server address. Set `RENOWN_PLAY=open` and redeploy on the day play opens.
 
 Set the matching `renown_api_url`, `renown_sync_url`, `renown_sync_token`, and
 the server-specific `renown_server_id` in each TF2 server's private
-`cfg/sourcemod/renown.cfg`. The CI FTP deploy uses the checked-in Missions and
-Expeditions profiles to keep those IDs and public connection addresses distinct.
+`cfg/sourcemod/renown.cfg`. On the game VM, `game-ship.sh` writes that file
+from the checked-in Missions and Expeditions profiles, which keep the two IDs
+distinct, and sets the sync token and public address itself (see
+`docs/internal/deployment.mdx`).
 
 ## Image builds
 
@@ -221,8 +223,6 @@ keeps upstream errors out of the error log for the same reason. A failed call
 still shows as a 5xx status in the access log. Keep the Cloudflare zone on
 Full (strict) with a minimum TLS version of 1.2.
 
-The manual FTP step of the deploy workflow uploads an allow-listed set of plugin,
-config, gamedata, translation, and material files and never deletes remote
-files. If Dokploy is installed behind an existing reverse proxy, keep the
+If Dokploy is installed behind an existing reverse proxy, keep the
 Dokploy UI and Traefik host ports private and proxy only the configured web/API
 domains.
