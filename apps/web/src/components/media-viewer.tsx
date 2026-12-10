@@ -13,13 +13,13 @@
  * tokens). The icons are the site's lucide set.
  */
 
+// biome-ignore lint/performance/noNamespaceImport: ramka documents its parts as the Lightbox namespace
 import * as Lightbox from "@ramka/react/lightbox";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import Image from "next/image";
 import {
 	type CSSProperties,
 	type ReactNode,
-	type SyntheticEvent,
 	useCallback,
 	useState,
 } from "react";
@@ -87,22 +87,18 @@ function useMediaSize(item: MediaItem) {
 	}, []);
 	const imgRef = useCallback(
 		(img: HTMLImageElement | null) => {
-			if (!stored && img?.complete) {
+			if (stored || !img) {
+				return;
+			}
+			if (img.complete) {
 				read(img);
+			} else {
+				img.addEventListener("load", () => read(img), { once: true });
 			}
 		},
 		[stored, read]
 	);
-	return {
-		imgRef,
-		onImgLoad: (event: SyntheticEvent<HTMLImageElement>) => {
-			if (!stored) {
-				read(event.currentTarget);
-			}
-		},
-		size: stored ?? natural,
-		stored,
-	};
+	return { imgRef, size: stored ?? natural, stored };
 }
 
 function MediaSlide({
@@ -114,7 +110,7 @@ function MediaSlide({
 	index: number;
 	total: number;
 }) {
-	const { size, stored, imgRef, onImgLoad } = useMediaSize(item);
+	const { size, stored, imgRef } = useMediaSize(item);
 	return (
 		<Lightbox.Slide className="mv-slide">
 			<Lightbox.Item
@@ -143,10 +139,10 @@ function MediaSlide({
 							/>
 						) : (
 							// biome-ignore lint/performance/noImgElement: without a stored size the viewer reads the file's own size from the plain img
+							// biome-ignore lint/correctness/useImageSize: the size is read from the loaded file and given to Lightbox.Media
 							<img
 								alt={item.alt}
 								draggable={false}
-								onLoad={onImgLoad}
 								ref={imgRef}
 								src={item.src}
 							/>
@@ -185,6 +181,7 @@ function Thumbnail({
 				/>
 			) : (
 				// biome-ignore lint/performance/noImgElement: a small thumbnail of a file with no stored size
+				// biome-ignore lint/correctness/useImageSize: sized by the .mv-thumb box; the file has no stored size
 				<img alt="" draggable={false} src={item.src} />
 			)}
 		</Lightbox.Thumbnail>
