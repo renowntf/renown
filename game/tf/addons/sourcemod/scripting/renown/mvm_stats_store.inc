@@ -45,13 +45,16 @@ RenownMvmStat g_MvmScoreStats[MvmScore_Count] =
 #define RENOWN_MVM_SCORE_INTERVAL 1.0
 
 // The run debrief's scoreboard also has these of the older stats
-// (game-data's RUN_STAT_KEYS).
-#define RENOWN_MVM_RUN_OLD_STATS 7
+// (game-data's RUN_STAT_KEYS). Damage and healing are TF2's own MvM
+// scoreboard columns (tf_hud_mann_vs_machine_scoreboard.cpp).
+#define RENOWN_MVM_RUN_OLD_STATS 9
 RenownStat g_MvmRunOldStats[RENOWN_MVM_RUN_OLD_STATS] =
 {
     Stat_Kills,
     Stat_Deaths,
     Stat_Assists,
+    Stat_Damage,
+    Stat_Healing,
     Stat_CreditsCollected,
     Stat_DamageTaken,
     Stat_GiantsKilled,
@@ -225,6 +228,14 @@ void AddRenownMvmRunScoreboard(int client, JSONObject run)
     SampleRenownMvmScoreboard(client);
     EnsureRenownMvmRunBase(client);
     JSONObject scoreboard = new JSONObject();
+    FillRenownMvmRunScoreboard(client, scoreboard);
+    run.Set("scoreboard", scoreboard);
+    delete scoreboard;
+}
+
+// What each run stat grew by since the merc's run base.
+void FillRenownMvmRunScoreboard(int client, JSONObject scoreboard)
+{
     for (int index = 0; index < RENOWN_MVM_RUN_OLD_STATS; index++)
     {
         RenownStat stat = g_MvmRunOldStats[index];
@@ -237,7 +248,5 @@ void AddRenownMvmRunScoreboard(int client, JSONObject run)
             scoreboard.SetInt(g_MvmStatJsonNames[stat], RenownMvmGrown(g_MvmRunBase[client][stat], g_MvmStats[client][stat]));
         }
     }
-    run.Set("scoreboard", scoreboard);
-    delete scoreboard;
 }
 #endif

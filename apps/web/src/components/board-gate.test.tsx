@@ -334,7 +334,7 @@ describe("menus", () => {
 		answer(store.gateRead, only("runs"));
 		expect(hookText(useBoardTabs)).toBe('["stats","records"]');
 		answer(store.gateRead, only("mvmStats"));
-		expect(hookText(useBoardTabs)).toBe("[]");
+		expect(hookText(useBoardTabs)).toBe('["stats"]');
 	});
 
 	test("the top menu shows the open board tabs only", () => {

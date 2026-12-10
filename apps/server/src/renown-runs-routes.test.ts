@@ -66,6 +66,38 @@ describe("Renown route invariants", () => {
 		expect(unauthenticated.status).toBe(401);
 	});
 
+	test("the match report carries the run's MvM scoreboard, none on older runs", async () => {
+		const steamId = defaultPayload.steamId;
+		database.seed("account", [
+			{ accountId: steamId, providerId: "steam", userId: "merc-1" },
+		]);
+		const row = {
+			completed: true,
+			map: "mvm_rottenburg",
+			missionId: "mvm-rottenburg-mission-1",
+			mode: "rift",
+			serverId: "teufort-01",
+			steamId,
+			syncedAt: new Date(),
+		};
+		database.seed("renown_run_sessions", [
+			{
+				...row,
+				runId: "with-board",
+				scoreboard: { points: 412, supportPoints: 950, tankDamage: 18_000 },
+			},
+			{ ...row, runId: "older" },
+		]);
+		setSession({ user: { id: "merc-1", name: "Real merc" } });
+		const scored = await request("/api/renown/match?runId=with-board");
+		expect(((await scored.json()) as { run: unknown }).run).toMatchObject({
+			scoreboard: { points: 412, supportPoints: 950, tankDamage: 18_000 },
+		});
+		const older = await request("/api/renown/match?runId=older");
+		const body = (await older.json()) as { run: Record<string, unknown> };
+		expect(body.run.scoreboard).toBeUndefined();
+	});
+
 	test("issues one-time portal and match MOTD tickets with the requested scope", async () => {
 		const headers = { authorization: `Bearer ${syncToken}` };
 		const portal = await postJson(

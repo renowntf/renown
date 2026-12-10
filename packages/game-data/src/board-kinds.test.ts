@@ -23,12 +23,11 @@ function only(kind: BoardKindId): BoardKinds {
 }
 
 describe("the kinds of board data", () => {
-	test("every kind has an id, a source and a page, but the MvM sheets", () => {
+	test("every kind has an id, a source and a page", () => {
 		expect(new Set(BOARD_KIND_IDS).size).toBe(BOARD_KINDS.length);
 		for (const kind of BOARD_KINDS) {
 			expect(kind.source.length).toBeGreaterThan(0);
-			// No page shows the MvM stat sheets, so their rows open none.
-			expect(kind.pages.length > 0).toBe(kind.id !== "mvmStats");
+			expect(kind.pages.length).toBeGreaterThan(0);
 		}
 		// Every page is filled by some kind.
 		for (const page of BOARD_PAGES) {
@@ -46,8 +45,8 @@ describe("the kinds of board data", () => {
 	test("one row of a kind opens exactly the pages of that kind", () => {
 		for (const kind of BOARD_KINDS) {
 			const kinds = only(kind.id);
-			// The old single word: open with a page, so not for the MvM sheets.
-			expect(anyPageOpen(kinds)).toBe(kind.pages.length > 0);
+			// The old single word: every kind fills a page, so each opens it.
+			expect(anyPageOpen(kinds)).toBe(true);
 			for (const page of BOARD_PAGES) {
 				expect(pageOpen(page, kinds)).toBe(
 					(kind.pages as readonly string[]).includes(page)
@@ -58,7 +57,14 @@ describe("the kinds of board data", () => {
 
 	test("the pages as the owner set them", () => {
 		expect([...kindsOfPage("stats")].sort() as string[]).toEqual(
-			["leaderboards", "levels", "runs", "servers", "weapons"].sort()
+			[
+				"leaderboards",
+				"levels",
+				"mvmStats",
+				"runs",
+				"servers",
+				"weapons",
+			].sort()
 		);
 		expect([...kindsOfPage("records")].sort() as string[]).toEqual(
 			["gauntlet", "runs", "timer", "timerFeed"].sort()

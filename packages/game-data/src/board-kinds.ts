@@ -95,13 +95,12 @@ export const BOARD_KINDS = [
 		source: "renown_timer_feed",
 	},
 	{
-		// The sheets are built (apps/web mvm-stats.tsx, mvm-stat-boards.tsx)
-		// and gate themselves on this kind, but no page shows them, so their
-		// rows open no page: a merc with stats and no timed run has nothing
-		// on /records/player to show.
-		boards: "MvM stat sheets: a merc's shelf, my stats, all mercs, stat boards",
+		// Shown on Stats > MvM stats (my stats, all mercs, stat boards). A
+		// merc with stats and no timed run still has nothing on
+		// /records/player, so the kind fills Stats alone.
+		boards: "MvM stats: my stats, all mercs, stat boards",
 		id: "mvmStats",
-		pages: [],
+		pages: ["stats"],
 		source: "renown_stat_totals",
 	},
 ] as const satisfies readonly BoardKind[];
@@ -132,8 +131,7 @@ export function pageOpen(page: BoardPageId, kinds: BoardKinds): boolean {
 	return kindsOfPage(page).some((kind) => kinds[kind]);
 }
 
-/** True when any page is open: the gate's old single word. A kind that
- *  fills no page (the MvM sheets) opens nothing, so it does not count. */
+/** True when any page is open: the gate's old single word. */
 export function anyPageOpen(kinds: BoardKinds): boolean {
 	return BOARD_PAGES.some((page) => pageOpen(page, kinds));
 }

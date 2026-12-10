@@ -81,6 +81,21 @@ describe("stat catalog", () => {
 		expect(RUN_STAT_KEYS).not.toContain("flawlessVictories" as never);
 		expect(RUN_STAT_KEYS).toContain("tankDamage");
 	});
+
+	test("a run's scoreboard holds every TF2 MvM scoreboard column", () => {
+		// Score, Damage, Tank, Healing, Support and Credits, as
+		// tf_hud_mann_vs_machine_scoreboard.cpp lays them out.
+		for (const key of [
+			"points",
+			"damage",
+			"tankDamage",
+			"healing",
+			"supportPoints",
+			"creditsCollected",
+		] as const) {
+			expect(RUN_STAT_KEYS).toContain(key);
+		}
+	});
 });
 
 describe("64-bit safe counts", () => {

@@ -108,11 +108,16 @@ describe("ways in to the board pages", () => {
 		expect(boardPathOpen("/records/map", timer)).toBe(false);
 	});
 
-	test("MvM stats alone open no page", () => {
+	test("MvM stats alone open Stats and its MvM tab only", () => {
 		const stats = known({ mvmStats: true }, { mercs: new Set([MERC]) });
+		expect(boardPathOpen("/stats", stats)).toBe(true);
+		expect(boardPathOpen("/stats#mvm", stats)).toBe(true);
+		expect(boardPathOpen("/stats#classes", stats)).toBe(false);
+		expect(boardPathOpen("/stats?board=class&class=pyro", stats)).toBe(false);
 		expect(boardPathOpen("/records", stats)).toBe(false);
-		expect(boardPathOpen("/stats", stats)).toBe(false);
 		expect(boardPathOpen(`/records/player/${MERC}`, stats)).toBe(false);
+		// Zero rows: the MvM tab is closed too.
+		expect(boardPathOpen("/stats#mvm", NOTHING)).toBe(false);
 	});
 
 	test("a hub view opens with its own kind only", () => {

@@ -10,6 +10,7 @@ import {
 	type RenownSyncPayload,
 } from "../renown-sync-schema";
 import { Database } from "../services/database";
+import { recordStatTotals } from "../stat-totals-store";
 import { readSteamCountries } from "../steam-friends";
 import { noteMercJoined } from "../steam-loadout-cache";
 import { recordGameLoadout, recordLastRun } from "../tf-loadout-store";
@@ -266,6 +267,27 @@ export function recordSyncProgress(
 				{ upsert: true }
 			)
 		);
+		// The merc's MvM stat totals and stat boards grow by what this report
+		// adds (stat-totals-store.ts). Losing it costs the sync nothing: the
+		// next report counts its growth from the last report counted.
+		yield* database
+			.run((db) =>
+				recordStatTotals(db, {
+					now: syncedAt,
+					previousStats,
+					seasonNumber,
+					sequence: sync.sequence,
+					serverId: sync.serverId,
+					steamId: sync.steamId,
+					stats: sync.stats,
+				})
+			)
+			.pipe(
+				Effect.tapError(() =>
+					Effect.logWarning("Renown could not add a merc's MvM stat totals")
+				),
+				Effect.orElseSucceed(() => undefined)
+			);
 
 		yield* database.run((db) =>
 			db
