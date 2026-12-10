@@ -155,7 +155,6 @@
 	width: 100%;
 	padding: 0;
 	overflow: hidden;
-	cursor: zoom-in;
 	background: none;
 	border: 0;
 	border-radius: 7px;
@@ -168,10 +167,6 @@
 	aspect-ratio: 16 / 9;
 	object-fit: cover;
 	object-position: var(--focus, 50% 50%);
-}
-
-.aot-stop__zoom:hover .aot-stop__photo {
-	scale: 1.04;
 }
 
 .aot-stop__expand {
@@ -276,102 +271,6 @@
 	margin: 0;
 	font-weight: 700;
 	color: var(--aot-ink);
-}
-
-/* The big photo: a modal dialog, centred by the browser in the top layer. */
-.aot-pop {
-	width: min(1200px, 94vw);
-	max-height: 94dvh;
-	padding: 10px;
-	/* The site reset zeroes margins; the browser centres a modal with auto. */
-	margin: auto;
-	color: #2a2421;
-	background: #f6ecd2;
-	border: 0;
-	border-radius: 14px;
-	box-shadow: 0 12px 0 rgba(0, 0, 0, 0.5);
-}
-
-.aot-pop[open] {
-	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 8px 1rem;
-	align-items: center;
-}
-
-.aot-pop:modal {
-	overscroll-behavior: contain;
-}
-
-.aot-pop::backdrop {
-	overflow: hidden;
-	overscroll-behavior: contain;
-	background: rgba(8, 11, 15, 0.82);
-}
-
-.aot-pop__title {
-	padding-left: 0.4rem;
-	font-family: var(--aot-display);
-	font-size: 1.5rem;
-	line-height: 1;
-}
-
-.aot-pop img {
-	display: block;
-	grid-column: 1 / -1;
-	width: 100%;
-	height: auto;
-	border-radius: 8px;
-}
-
-.aot-pop__close {
-	min-height: 2.75rem;
-	padding: 0.4rem 1rem;
-	font-family: var(--aot-display);
-	font-size: 1.1rem;
-	color: #f6ecd2;
-	cursor: pointer;
-	background: #2a2421;
-	border: 0;
-	border-radius: 9px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	.aot-stop__photo {
-		transition: scale 0.4s ease;
-	}
-
-	/* In and out of the top layer: fade and settle, then hand back. */
-	.aot-pop,
-	.aot-pop::backdrop {
-		opacity: 0;
-		transition:
-			opacity 0.25s ease-out,
-			scale 0.25s ease-out,
-			overlay 0.25s allow-discrete,
-			display 0.25s allow-discrete;
-	}
-
-	.aot-pop {
-		scale: 0.94;
-	}
-
-	.aot-pop[open],
-	.aot-pop[open]::backdrop {
-		opacity: 1;
-		scale: 1;
-	}
-
-	@starting-style {
-		.aot-pop[open],
-		.aot-pop[open]::backdrop {
-			opacity: 0;
-		}
-
-		.aot-pop[open] {
-			scale: 0.94;
-		}
-	}
 }
 
 /* ---------- Scroll moments ---------- */

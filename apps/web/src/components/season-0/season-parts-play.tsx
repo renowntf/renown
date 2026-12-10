@@ -10,6 +10,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
+import { MediaThumb, MediaViewer } from "@/components/media-viewer";
 import { capitalized, PLAYLIST_COUNT_WORD } from "@/lib/site";
 import { Glyph } from "../portal/shared";
 import { MEDALS, playlistPhoto } from "./season-facts";
@@ -183,6 +184,15 @@ export function ContractsPart() {
 	);
 }
 
+/** The painted map of the Badlands, which opens full screen. */
+const BADLANDS_MAP = {
+	alt: "The painted map of the Badlands with the Hale River, the Gravel Sea and Badwater Basin",
+	height: 1400,
+	id: "badlands-map",
+	src: "/assets/art/badlands.webp",
+	width: 2000,
+};
+
 /** Part 4: the painted map of the Badlands. */
 export function MapPart() {
 	return (
@@ -195,13 +205,12 @@ export function MapPart() {
 			world="sand"
 		>
 			<figure className="s0-figure s0-figure--map">
-				<Image
-					alt="The painted map of the Badlands with the Hale River, the Gravel Sea and Badwater Basin"
-					height={1400}
-					sizes="(max-width: 1040px) 94vw, 980px"
-					src="/assets/art/badlands.webp"
-					width={2000}
-				/>
+				<MediaViewer items={[BADLANDS_MAP]}>
+					<MediaThumb
+						item={BADLANDS_MAP}
+						sizes="(max-width: 1040px) 94vw, 980px"
+					/>
+				</MediaViewer>
 				<figcaption>
 					Play is now a field map. This rotation's sites are pinned photos; the
 					rest wait their turn.
