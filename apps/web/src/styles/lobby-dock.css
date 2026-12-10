@@ -192,8 +192,10 @@
 	}
 
 	/* The purse (phone.css) stands over the scene, not over the open sheet,
-	 * where it would sit on the countdown stub. */
-	.rn-app:has(.lb[data-sheet="true"]) .rn-purse {
+	 * where it would sit on the countdown stub, nor over the open "Today",
+	 * where it would sit on its first card and its button. */
+	.rn-app:has(.lb[data-sheet="true"]) .rn-purse,
+	.rn-app:has(.lb[data-orders="true"]) .rn-purse {
 		display: none;
 	}
 
