@@ -325,8 +325,12 @@ function parseFriend(value: unknown): SteamFriend | null {
 		image: text(value.image),
 		inParty: value.inParty === true,
 		invited: value.invited === true,
+		// Renown's own records (friend-history.ts); none from an older API.
+		lastPlayedAt: isoTime(value.lastPlayedAt),
+		level: count(value.level) || null,
 		onRenown: value.onRenown === true,
 		party: parseFriendParty(value.party),
+		playedTogether: count(value.playedTogether) ?? 0,
 		status:
 			FRIEND_STATUSES.find((candidate) => candidate === value.status) ??
 			"offline",

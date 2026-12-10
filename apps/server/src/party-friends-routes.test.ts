@@ -1,19 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { type FriendsAnswer } from "@renown/game-data";
+import { type FriendsAnswer, getCasualProgression } from "@renown/game-data";
 
 import {
 	AVATAR,
+	database,
 	forgetSteamFriends,
 	leader,
 	post,
 	request,
+	STRANGER_TO_RENOWN,
 	second,
 	setSteamFriends,
 	signIn,
 	status,
 	steamCalls,
 	steamKey,
-	STRANGER_TO_RENOWN,
 	testEnv,
 	third,
 	usePartyRoutes,
@@ -52,9 +53,13 @@ describe("Steam friends", () => {
 				image: AVATAR,
 				inParty: true,
 				invited: false,
+				// No game server reported them yet: no level, no runs together.
+				lastPlayedAt: null,
+				level: null,
 				onRenown: true,
 				// The party they are in, and how its leader lets friends in.
 				party: { members: 2, mode: "freely", requested: false },
+				playedTogether: 0,
 				status: "in_tf2",
 				steamId: second.steamId,
 				takesInvites: true,
@@ -65,8 +70,11 @@ describe("Steam friends", () => {
 				image: null,
 				inParty: false,
 				invited: true,
+				lastPlayedAt: null,
+				level: null,
 				onRenown: true,
 				party: null,
+				playedTogether: 0,
 				status: "online",
 				steamId: third.steamId,
 				takesInvites: true,
@@ -76,13 +84,82 @@ describe("Steam friends", () => {
 				image: null,
 				inParty: false,
 				invited: false,
+				lastPlayedAt: null,
+				level: null,
 				onRenown: false,
 				party: null,
+				playedTogether: 0,
 				status: "offline",
 				steamId: STRANGER_TO_RENOWN,
 				takesInvites: true,
 			},
 		]);
+	});
+
+	test("level and runs together come from Renown's own records", async () => {
+		const at = (day: number) => new Date(Date.UTC(2026, 11, day, 12));
+		const row = (
+			runId: string,
+			serverId: string,
+			steamId: string,
+			day = 1
+		) => ({
+			runId,
+			serverId,
+			steamId,
+			syncedAt: at(day),
+		});
+		database.seed("renown_run_sessions", [
+			row("run-1", "server-a", leader.steamId, 1),
+			row("run-1", "server-a", second.steamId, 1),
+			row("run-2", "server-a", leader.steamId, 5),
+			row("run-2", "server-a", second.steamId, 5),
+			row("run-2", "server-a", STRANGER_TO_RENOWN, 5),
+			// The same run number on another game server is another run.
+			row("run-2", "server-b", third.steamId, 6),
+			// A run the leader was not in.
+			row("run-3", "server-a", second.steamId, 7),
+		]);
+		database.seed("renown_server_progress", [
+			// Newest report wins over an older one with more XP.
+			{
+				serverId: "server-a",
+				steamId: second.steamId,
+				syncedAt: at(2),
+				xp: { career: 90_000 },
+			},
+			{
+				serverId: "server-b",
+				steamId: second.steamId,
+				syncedAt: at(6),
+				xp: { career: 4000 },
+			},
+			{
+				serverId: "server-a",
+				steamId: STRANGER_TO_RENOWN,
+				syncedAt: at(5),
+				xp: { career: 0 },
+			},
+		]);
+		signIn(leader);
+		const byId = new Map(
+			(await friends()).friends.map((friend) => [friend.steamId, friend])
+		);
+		expect(byId.get(second.steamId)).toMatchObject({
+			lastPlayedAt: at(5).toISOString(),
+			level: getCasualProgression(4000).level,
+			playedTogether: 2,
+		});
+		expect(byId.get(STRANGER_TO_RENOWN)).toMatchObject({
+			lastPlayedAt: at(5).toISOString(),
+			level: getCasualProgression(0).level,
+			playedTogether: 1,
+		});
+		expect(byId.get(third.steamId)).toMatchObject({
+			lastPlayedAt: null,
+			level: null,
+			playedTogether: 0,
+		});
 	});
 
 	test("asks Steam once and remembers the answer for a while", async () => {

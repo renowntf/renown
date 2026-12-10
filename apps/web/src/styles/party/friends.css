@@ -445,3 +445,22 @@
 	cursor: default;
 	opacity: 0.55;
 }
+
+/* The friend's career level, struck on the corner of their picture. */
+.pt-friend__face {
+	position: relative;
+	flex: none;
+}
+
+.pt-friend__level {
+	position: absolute;
+	right: -8px;
+	bottom: -6px;
+}
+
+/* Runs played together, under the Steam status. */
+.pt-friend .pt-friend__name small.pt-friend__runs {
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+	text-transform: none;
+}

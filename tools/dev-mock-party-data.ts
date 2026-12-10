@@ -30,9 +30,16 @@ export const CLASSES: Readonly<Record<string, string>> = {
 	"76561198000000022": "spy",
 };
 
+/** EXAMPLE DATA: when an example merc last ran with the signed-in one. */
+const hoursAgo = (hours: number) =>
+	new Date(Date.now() - hours * 3_600_000).toISOString();
+
 export const FRIENDS: (Omit<SteamFriend, "invited" | "inParty"> & {})[] = [
 	{
 		displayName: "Example Heavy",
+		lastPlayedAt: hoursAgo(26),
+		level: 14,
+		playedTogether: 5,
 		image: null,
 		onRenown: true,
 		status: "in_tf2",
@@ -40,6 +47,9 @@ export const FRIENDS: (Omit<SteamFriend, "invited" | "inParty"> & {})[] = [
 	},
 	{
 		displayName: "Example Medic",
+		lastPlayedAt: hoursAgo(3),
+		level: 9,
+		playedTogether: 2,
 		image: null,
 		onRenown: true,
 		status: "online",
@@ -47,6 +57,7 @@ export const FRIENDS: (Omit<SteamFriend, "invited" | "inParty"> & {})[] = [
 	},
 	{
 		displayName: "Example Engie",
+		level: 4,
 		image: null,
 		onRenown: true,
 		status: "away",
@@ -61,6 +72,9 @@ export const FRIENDS: (Omit<SteamFriend, "invited" | "inParty"> & {})[] = [
 	},
 	{
 		displayName: "Example Demo",
+		lastPlayedAt: hoursAgo(24 * 9),
+		level: 21,
+		playedTogether: 1,
 		image: null,
 		onRenown: true,
 		status: "offline",

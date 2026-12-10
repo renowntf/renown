@@ -3,9 +3,11 @@
 // The friends list: Steam friends with a Renown account can be invited here.
 // The others get the invite link through Steam chat. Friends on Renown come
 // first, then the rest; inside each group the chosen sort (in TF2, online,
-// away, offline like Steam's own list, or by name). Filter chips with counts
-// narrow it down, and a chip shows only when it has someone to show. Above
-// the list: your party code and the box to join with one (party-codes.tsx).
+// away, offline like Steam's own list, the latest run together, or by name).
+// Filter chips with counts narrow it down, and a chip shows only when it has
+// someone to show. Each friend shows their career level and the runs you
+// played together, from Renown's own records. Above the list: your party
+// code and the box to join with one (party-codes.tsx).
 
 import type {
 	FriendsAnswer,
@@ -14,17 +16,20 @@ import type {
 } from "@renown/game-data";
 import { useState } from "react";
 
+import { LevelBadge } from "../level-badge";
 import {
 	FRIEND_FILTERS,
-	FRIEND_SORTS,
 	FRIEND_STATUS_LABELS,
 	type FriendFilter,
 	type FriendSort,
 	friendAction,
 	friendFilterCounts,
 	friendGroups,
+	friendSorts,
+	playedTogetherText,
 	sortFriends,
 } from "../party-view";
+import { SkelBar, SkelFrame } from "../skeleton-bars";
 import type { PartyState } from "../use-party";
 import { PartyCodes } from "./party-codes";
 import { FriendJoinButton } from "./party-friend-join";
@@ -83,19 +88,35 @@ function FriendButton({
 
 function FriendRow({
 	friend,
+	now,
 	party,
 	status,
 }: {
 	friend: SteamFriend;
+	now: number;
 	party: PartyState;
 	status: PartyStatus;
 }) {
+	const together = playedTogetherText(friend, now);
 	return (
 		<li className={`pt-friend is-${friend.status.replace("_", "-")}`}>
-			<Face image={friend.image} name={friend.displayName} size={40} />
+			<span className="pt-friend__face">
+				<Face image={friend.image} name={friend.displayName} size={40} />
+				{friend.level ? (
+					<LevelBadge
+						className="pt-friend__level"
+						label={`Career level ${friend.level}`}
+						level={friend.level}
+						size="xs"
+					/>
+				) : null}
+			</span>
 			<span className="pt-friend__name">
 				<b>{friend.displayName}</b>
 				<small>{FRIEND_STATUS_LABELS[friend.status]}</small>
+				{together ? (
+					<small className="pt-friend__runs">{together}</small>
+				) : null}
 			</span>
 			<span className="pt-friend__actions">
 				<FriendJoinButton friend={friend} party={party} status={status} />
@@ -109,11 +130,13 @@ function FriendRow({
 function FriendGroup({
 	friends,
 	label,
+	now,
 	party,
 	status,
 }: {
 	friends: readonly SteamFriend[];
 	label: string;
+	now: number;
 	party: PartyState;
 	status: PartyStatus;
 }) {
@@ -131,6 +154,7 @@ function FriendGroup({
 					<FriendRow
 						friend={friend}
 						key={friend.steamId}
+						now={now}
 						party={party}
 						status={status}
 					/>
@@ -195,8 +219,13 @@ function FriendsFinder({
 }) {
 	const all = answer.friends;
 	const [query, setQuery] = useState("");
-	const [sort, setSort] = useState<FriendSort>("online");
+	const [sorted, setSort] = useState<FriendSort>("online");
 	const [chosen, setChosen] = useState<FriendFilter>("all");
+	// The moment the list was drawn, for "last 2 days ago".
+	const [now] = useState(() => Date.now());
+	const sorts = friendSorts(all);
+	// A sort that lost its data on a reload goes back to the default.
+	const sort = sorts.some((entry) => entry.id === sorted) ? sorted : "online";
 	const counts = friendFilterCounts(all);
 	// A chip that lost its last friend on a reload goes back to everyone.
 	const filter = counts[chosen] > 0 ? chosen : "all";
@@ -233,7 +262,7 @@ function FriendsFinder({
 						className="rn-picks"
 						role="group"
 					>
-						{FRIEND_SORTS.map((entry) => (
+						{sorts.map((entry) => (
 							<button
 								aria-pressed={sort === entry.id}
 								className={sort === entry.id ? "is-on" : ""}
@@ -273,12 +302,14 @@ function FriendsFinder({
 					<FriendGroup
 						friends={groups.onRenown}
 						label="On Renown"
+						now={now}
 						party={party}
 						status={status}
 					/>
 					<FriendGroup
 						friends={groups.rest}
 						label="Not on Renown yet"
+						now={now}
 						party={party}
 						status={status}
 					/>
@@ -345,9 +376,17 @@ export function PartyFriends({
 			) : null}
 
 			{!answer && loadStatus !== "error" ? (
-				<p aria-live="polite" className="pt-quiet" role="status">
-					Asking Steam for your friends
-				</p>
+				<SkelFrame
+					className="pt-friend-list"
+					label="Asking Steam for your friends"
+				>
+					{["58%", "44%", "51%"].map((width) => (
+						<span className="pt-friend" key={width}>
+							<SkelBar height={40} round width="40px" />
+							<SkelBar height={18} width={width} />
+						</span>
+					))}
+				</SkelFrame>
 			) : null}
 		</PartySheet>
 	);

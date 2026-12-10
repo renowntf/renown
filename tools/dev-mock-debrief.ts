@@ -6,6 +6,7 @@
 //   /match?runId=example-plain  an older server's answer, with no debrief
 //   /match?runId=example-heads  the API's answer today: no debrief, the
 //                               squad's robot heads (Head count)
+//   /match?runId=mock-run-...   as example: the run MOCK_POST_MATCH ended
 //   Every debrief carries each merc's robot heads (dev-mock-heads.ts).
 
 import type { RunSession } from "../packages/game-data/src/index";
@@ -374,7 +375,9 @@ export function handleMockMatch(
 		return refuse("Authentication required", 401);
 	}
 	const runId = searchParams.get("runId");
-	if (runId === "example") {
+	// The run the post-match mock (dev-mock-post-match.ts) just ended reads
+	// as the example clear, so its Next match dock shows on /match.
+	if (runId === "example" || runId?.startsWith("mock-run-")) {
 		return ok({
 			debrief: withMockHeads(WIN),
 			run: run({}),

@@ -6,6 +6,7 @@ import {
 import { Clock, Effect } from "effect";
 
 import type { DatabaseError } from "../errors";
+import { type FriendHistory, readFriendHistory } from "../friend-history";
 import { friendParty } from "../party-requests";
 import { readFriendIds, readSummaries } from "../steam-friends";
 import { LISTED_FRIENDS, type PartyPlayer } from "./party-model";
@@ -71,12 +72,18 @@ export function makeFriendsList(kit: PartyKit) {
 					partyOf.set(id, shownParty);
 				}
 			}
+			// Level and runs together from Renown's own records. A failed read
+			// leaves them out rather than showing a friend at no level.
+			const history = yield* kit.database
+				.run((db) => readFriendHistory(db, player.steamId, shown))
+				.pipe(Effect.orElseSucceed(() => new Map<string, FriendHistory>()));
 			const listed: SteamFriend[] = shown.flatMap((id) => {
 				const summary = summaries.get(id);
 				return summary
 					? [
 							{
 								...summary,
+								...history.get(id),
 								inParty: party?.memberIds.includes(id) ?? false,
 								invited: party?.inviteIds.includes(id) ?? false,
 								onRenown: onRenown.has(id),

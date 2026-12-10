@@ -1,6 +1,8 @@
 // The Steam friends panel: the order friends are listed in, its sorts and
-// filter chips, the words for their status, and what the panel offers for
-// each one.
+// filter chips, the words for their status and the runs played together, and
+// what the panel offers for each one. Level and runs together come from
+// Renown's own records (the API's friend-history.ts), never from guesses: a
+// sort or chip with nothing behind it is not offered.
 
 import type {
 	PartyStatus,
@@ -9,6 +11,7 @@ import type {
 } from "@renown/game-data";
 
 import { partyFull, partyMembers } from "./party-roster";
+import { timeAgo } from "./timer-words";
 
 const FRIEND_ORDER: Readonly<Record<SteamFriendStatus, number>> = {
 	away: 2,
@@ -26,12 +29,25 @@ export const FRIEND_STATUS_LABELS: Readonly<Record<SteamFriendStatus, string>> =
 	};
 
 /** How the list is ordered inside each group. */
-export type FriendSort = "name" | "online";
+export type FriendSort = "name" | "online" | "recent";
 
 export const FRIEND_SORTS: readonly { id: FriendSort; label: string }[] = [
 	{ id: "online", label: "Online" },
+	{ id: "recent", label: "Recently played" },
 	{ id: "name", label: "Name" },
 ];
+
+function playedWith(friend: SteamFriend): boolean {
+	return (friend.playedTogether ?? 0) > 0;
+}
+
+/** The sorts worth offering: Recently played only once a run was shared. */
+export function friendSorts(
+	friends: readonly SteamFriend[]
+): readonly { id: FriendSort; label: string }[] {
+	const anyRuns = friends.some(playedWith);
+	return FRIEND_SORTS.filter((entry) => entry.id !== "recent" || anyRuns);
+}
 
 /** One filter chip of the friends panel. `all` shows everyone. */
 export type FriendFilter =
@@ -40,7 +56,8 @@ export type FriendFilter =
 	| "in-tf2"
 	| "not-on-renown"
 	| "on-renown"
-	| "online";
+	| "online"
+	| "played-together";
 
 const FILTER_TESTS: Readonly<
 	Record<FriendFilter, (friend: SteamFriend) => boolean>
@@ -51,6 +68,7 @@ const FILTER_TESTS: Readonly<
 	"not-on-renown": (friend) => !friend.onRenown,
 	"on-renown": (friend) => friend.onRenown,
 	online: (friend) => friend.status !== "offline",
+	"played-together": playedWith,
 };
 
 export const FRIEND_FILTERS: readonly { id: FriendFilter; label: string }[] = [
@@ -60,6 +78,7 @@ export const FRIEND_FILTERS: readonly { id: FriendFilter; label: string }[] = [
 	{ id: "online", label: "Online now" },
 	{ id: "in-tf2", label: "In TF2" },
 	{ id: "in-party", label: "In a party" },
+	{ id: "played-together", label: "Played together" },
 ];
 
 /** How many friends each chip would show, before the search. */
@@ -73,6 +92,13 @@ export function friendFilterCounts(
 	return counts;
 }
 
+/** Newest run together first; friends with none after. */
+function byRecent(a: SteamFriend, b: SteamFriend): number {
+	const at = (friend: SteamFriend) =>
+		friend.lastPlayedAt ? Date.parse(friend.lastPlayedAt) : 0;
+	return at(b) - at(a);
+}
+
 function byName(a: SteamFriend, b: SteamFriend): number {
 	return a.displayName.localeCompare(b.displayName, undefined, {
 		sensitivity: "base",
@@ -82,7 +108,8 @@ function byName(a: SteamFriend, b: SteamFriend): number {
 /**
  * Friends matching the search and the filter. Friends on Renown come first,
  * then the rest. Inside each group: in TF2, online, away, offline, then by
- * name (`online`, the default), or by name alone (`name`).
+ * name (`online`, the default); the latest run together first, then as
+ * `online` (`recent`); or by name alone (`name`).
  */
 export function sortFriends(
 	friends: readonly SteamFriend[],
@@ -103,9 +130,10 @@ export function sortFriends(
 		.sort(
 			(a, b) =>
 				Number(b.onRenown) - Number(a.onRenown) ||
-				(sort === "online"
-					? FRIEND_ORDER[a.status] - FRIEND_ORDER[b.status]
-					: 0) ||
+				(sort === "recent" ? byRecent(a, b) : 0) ||
+				(sort === "name"
+					? 0
+					: FRIEND_ORDER[a.status] - FRIEND_ORDER[b.status]) ||
 				byName(a, b)
 		);
 }
@@ -119,6 +147,24 @@ export function friendGroups(sorted: readonly SteamFriend[]): {
 		onRenown: sorted.filter((friend) => friend.onRenown),
 		rest: sorted.filter((friend) => !friend.onRenown),
 	};
+}
+
+/** "3 runs together, last 2 days ago", or null with none. */
+export function playedTogetherText(
+	friend: SteamFriend,
+	now: number
+): string | null {
+	const runs = friend.playedTogether ?? 0;
+	if (runs === 0) {
+		return null;
+	}
+	const together = `${runs} run${runs === 1 ? "" : "s"} together`;
+	if (!friend.lastPlayedAt) {
+		return together;
+	}
+	// "Just now" and "Yesterday" read on inside the line; a date keeps its case.
+	const when = timeAgo(friend.lastPlayedAt, now);
+	return `${together}, last ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
 }
 
 export type FriendAction = "in-party" | "invited" | "invite" | "full" | "link";

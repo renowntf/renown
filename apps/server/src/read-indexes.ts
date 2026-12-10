@@ -12,10 +12,13 @@ const READ_INDEXES: readonly (readonly [
 ])[] = [
 	// Recent matches, live servers, a player's latest progress.
 	["renown_run_sessions", { syncedAt: -1 }],
+	// A player's own latest runs (the friends list's runs together).
+	["renown_run_sessions", { steamId: 1, syncedAt: -1 }],
 	["renown_server_heartbeats", { syncedAt: -1 }],
 	["renown_server_progress", { syncedAt: -1 }],
 	["renown_server_progress", { steamId: 1, syncedAt: -1 }],
 	// Ranked leaderboards.
+	// biome-ignore assist/source/useSortedKeys: index key order matters
 	["renown_leaderboard_entries", { scope: 1, value: -1, updatedAt: 1 }],
 	// A merc's stored loadout, one document per SteamID64.
 	[LOADOUT_COLLECTION, { steamId: 1 }, { unique: true }],

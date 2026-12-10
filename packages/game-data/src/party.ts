@@ -272,6 +272,12 @@ export interface SteamFriend {
 	inParty: boolean;
 	/** True when the party already invited this friend. */
 	invited: boolean;
+	/** When the latest run this friend played with the player was reported
+	 * (ISO), null with none. Missing from an older API. */
+	lastPlayedAt?: string | null;
+	/** Career level from the friend's latest game server report, null when
+	 * no game server has reported them. Missing from an older API. */
+	level?: number | null;
 	/** True when the friend has a Renown account and can be invited here. */
 	onRenown: boolean;
 	/**
@@ -280,6 +286,9 @@ export interface SteamFriend {
 	 * an older API.
 	 */
 	party?: FriendParty | null;
+	/** Runs this friend played with the player, among the player's latest
+	 * runs on Renown game servers. Missing from an older API. */
+	playedTogether?: number;
 	status: SteamFriendStatus;
 	steamId: string;
 	/** False when the friend ignores party invites. Missing means true. */

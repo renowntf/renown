@@ -127,6 +127,7 @@ describe("friend filter counts and groups", () => {
 			"not-on-renown": 3,
 			"on-renown": 5,
 			online: 6,
+			"played-together": 0,
 		});
 	});
 
@@ -138,6 +139,7 @@ describe("friend filter counts and groups", () => {
 			"not-on-renown": 0,
 			"on-renown": 0,
 			online: 0,
+			"played-together": 0,
 		});
 	});
 
