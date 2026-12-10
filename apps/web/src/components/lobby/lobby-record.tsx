@@ -19,6 +19,7 @@ import { TAB_ROUTES } from "../portal/portal-routes";
 import { PrestigeStrip } from "../portal/prestige-strip";
 import { RecordGuest, RecordRank, RecordTally } from "../portal/service-record";
 import { hasServiceRecord } from "../portal/service-record-xp";
+import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { useLevels } from "../use-levels";
 
 import "../../styles/lobby-record.css";
@@ -28,22 +29,21 @@ const TITLE_ID = "lb-record-title";
 /** The panel while the record is on its way: its shape, no numbers. */
 function RecordWait() {
 	return (
-		<div aria-busy="true" className="lb-record__wait" role="status">
-			<span className="sr-only">Loading your service record</span>
-			<span aria-hidden="true" className="lb-record__ghost">
-				<i className="lb-record__ghost-badge" />
-				<span>
-					<i />
-					<i />
-					<i />
-				</span>
-			</span>
-			<span aria-hidden="true" className="lb-record__ghost-row">
-				<i />
-				<i />
-				<i />
-			</span>
-		</div>
+		<SkelFrame className="lb-record__wait" label="Loading your service record">
+			<div className="lb-record__ghost">
+				<SkelBar height={64} round width="64px" />
+				<div>
+					<SkelBar width="45%" />
+					<SkelBar height={22} width="75%" />
+					<SkelBar />
+				</div>
+			</div>
+			<div className="lb-record__ghost-row">
+				<SkelBar height={34} />
+				<SkelBar height={34} />
+				<SkelBar height={34} />
+			</div>
+		</SkelFrame>
 	);
 }
 

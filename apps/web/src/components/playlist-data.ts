@@ -32,6 +32,7 @@ import {
 } from "@renown/game-data";
 import { useMemo, useSyncExternalStore } from "react";
 
+import { mapStill } from "./map-photos";
 import { entryObjective, objectiveFact } from "./objective-rules";
 
 // Every map shows a scene from inside the map. Foundry's and Viaduct's .png
@@ -52,12 +53,28 @@ export const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
 	pl_upward: "/assets/maps/pl_upward.png",
 };
 
+const FALLBACK_MAP_PHOTO = "/assets/maps/mvm_mannworks.png";
+
+/** The map's photo, sharp at full screen: a Workshop map shows its still
+ * (map-photos.ts), and its author's thumbnail only when it has none. */
 export function mapHeroImage(mapId: string | undefined): string {
 	return (
 		(mapId ? MAP_HERO_IMAGE_URLS[mapId] : undefined) ??
-		// A Steam Workshop map shows the picture its author published.
+		mapStill(mapId) ??
 		(mapId ? findWorkshopMap(mapId)?.image : undefined) ??
-		"/assets/maps/mvm_mannworks.png"
+		FALLBACK_MAP_PHOTO
+	);
+}
+
+/** A small picture of the map, for a plain <img> a few dozen pixels wide (a
+ * showcase row, a notification's icon): the Workshop item's 512 px picture
+ * before the full-size still, so a 60 px icon does not load a 2560 px file. */
+export function mapThumbnail(mapId: string | undefined): string {
+	return (
+		(mapId ? MAP_HERO_IMAGE_URLS[mapId] : undefined) ??
+		(mapId ? findWorkshopMap(mapId)?.image : undefined) ??
+		mapStill(mapId) ??
+		FALLBACK_MAP_PHOTO
 	);
 }
 

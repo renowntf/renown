@@ -21,6 +21,7 @@ import { type ComponentProps, useCallback, useRef, useState } from "react";
 import { CommunityGoalCard } from "../community/community-goal-card";
 import { useCommunityGoals } from "../community/use-community-goals";
 import type { EnlistmentState } from "../enlistment";
+import { COVER_PHOTO_SIZES } from "../map-photos";
 import { type ActivityStatus, mapHeroImage } from "../playlist-data";
 import { MissionPicker } from "../portal/mission-picker";
 import { OrderSheet } from "../portal/order-sheet";
@@ -177,7 +178,7 @@ export function LobbyView({
 					alt=""
 					fill
 					priority
-					sizes="100vw"
+					sizes={COVER_PHOTO_SIZES}
 					src={backdrop}
 					style={{ objectPosition: art.focus }}
 				/>

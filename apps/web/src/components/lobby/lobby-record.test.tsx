@@ -207,6 +207,8 @@ describe("the lobby's service record", () => {
 		const html = render({ authenticated: true, ready: false });
 		expect(html).toContain('aria-busy="true"');
 		expect(html).toContain("Loading your service record");
+		// The shared skeleton: a badge, three lines and three tallies.
+		expect(html.match(/data-slot="skeleton"/g)).toHaveLength(7);
 		expect(html).not.toContain("pl-tally");
 		expect(html).not.toContain("No missions yet");
 		expect(html).not.toContain(" XP");

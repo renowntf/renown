@@ -20,7 +20,7 @@ import {
 } from "@renown/game-data";
 
 import { findPickEntry, pickGroups } from "../mission-pick";
-import { mapHeroImage } from "../playlist-data";
+import { mapThumbnail } from "../playlist-data";
 import { LOCAL_ID_PREFIX, POP_FRESH_MS } from "./notification-view";
 
 /** Where the trading post is: Items, on its trade page. */
@@ -161,7 +161,7 @@ function readyNotice(
 			...(match.pingUrl ? { pingUrl: match.pingUrl } : {}),
 		},
 		expiresAt: match.expiresAt,
-		icon: mapHeroImage(entry?.mapId ?? undefined),
+		icon: mapThumbnail(entry?.mapId ?? undefined),
 		title: "Your match is ready!",
 	});
 }

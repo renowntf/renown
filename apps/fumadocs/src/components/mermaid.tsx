@@ -81,15 +81,13 @@ export function Mermaid({ chart }: { chart: string }) {
 		);
 	}
 
+	// While it draws: a skeleton block the diagram's size, no words.
 	return (
 		<div
-			aria-label="Loading diagram"
-			className="my-6 flex min-h-32 items-center justify-center rounded-xl border bg-fd-card text-fd-muted-foreground text-sm"
+			aria-busy="true"
+			aria-label="Drawing diagram"
+			className="my-6 min-h-32 animate-pulse rounded-xl border bg-fd-muted motion-reduce:animate-none"
 			role="status"
-		>
-			<span className="animate-pulse motion-reduce:animate-none">
-				Drawing diagram...
-			</span>
-		</div>
+		/>
 	);
 }

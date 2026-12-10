@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { dailyDone, type RotationContract } from "../contract-rotation";
+import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { playSound } from "../sound";
 import { useContractRotation } from "../use-contract-rotation";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
@@ -27,6 +28,26 @@ import { useNow } from "./use-now";
 /** The countdowns show minutes: a tick every 15 seconds is plenty. */
 const CLOCK_TICK = 15_000;
 
+/** The three daily orders on their way: each card's shape, no words. */
+export function OrdersWait({ what }: { what: string }) {
+	return (
+		<SkelFrame className="rot-daily rot-daily--wait" label={`Posting ${what}`}>
+			{[0, 1, 2].map((slot) => (
+				<div className="rot-card rot-card--wait" key={slot}>
+					<div className="rot-card__head">
+						<SkelBar width="34%" />
+					</div>
+					<div className="rot-card__body">
+						<SkelBar height={22} width="72%" />
+						<SkelBar />
+						<SkelBar width="58%" />
+					</div>
+				</div>
+			))}
+		</SkelFrame>
+	);
+}
+
 function Status({
 	onRetry,
 	status,
@@ -37,20 +58,7 @@ function Status({
 	what: string;
 }) {
 	if (status === "loading") {
-		return (
-			<ul aria-busy="true" className="rot-daily rot-daily--wait">
-				{[0, 1, 2].map((slot) => (
-					<li className="rot-card rot-card--wait" key={slot}>
-						<p className="rot-card__head">
-							<span>Order {slot + 1}</span>
-						</p>
-						<div className="rot-card__body">
-							<p className="rot-card__objective">Posting {what}</p>
-						</div>
-					</li>
-				))}
-			</ul>
-		);
+		return <OrdersWait what={what} />;
 	}
 	if (status === "missing") {
 		return <EmptyState title="Daily orders are not posted yet" />;

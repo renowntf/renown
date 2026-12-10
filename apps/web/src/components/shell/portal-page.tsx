@@ -7,10 +7,14 @@ import type { ReactNode } from "react";
 
 import { AnnouncementBanner } from "../notifications/announcement-banner";
 import { SCENES } from "../portal/portal-routes";
+import { SkelLines } from "../skeleton-bars";
 import { XpromoBanner } from "../xpromo";
 import { screenScrollProps } from "./scroll";
 import type { PortalTab } from "./shell-tabs";
 import type { ScreenTurn } from "./use-screen-turn";
+
+/** A screen before it is ready: a heading's bar over a few rows. */
+const SCREEN_WAIT = ["32%", "100%", "100%", "100%", "64%"] as const;
 
 interface PortalPageProps {
 	/** The screen itself, once the page is ready. */
@@ -60,9 +64,11 @@ export function PortalPage({
 				{hydrated ? <AnnouncementBanner /> : null}
 				<div className="rn-page__body">
 					{ready ? null : (
-						<div aria-live="polite" className="rn-empty" role="status">
-							<strong>Loading</strong>
-						</div>
+						<SkelLines
+							height={28}
+							label="Opening the screen"
+							widths={SCREEN_WAIT}
+						/>
 					)}
 					{/* Shows only while a tentpole runs; closed per campaign. */}
 					{hydrated && board ? <XpromoBanner /> : null}

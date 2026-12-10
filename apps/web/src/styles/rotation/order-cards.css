@@ -170,13 +170,18 @@
 	}
 }
 
+/* Loading: the card's shape in skeleton bars, faint ink on the paper. */
 .rot-card--wait {
+	--rn-skel-fill: rgba(43, 33, 24, 0.16);
+	--rn-skel-inset: inset 0 2px 0 rgba(43, 33, 24, 0.18);
+
 	min-height: 220px;
-	opacity: 0.55;
 }
 
-.rot-card--wait .rot-card__objective {
-	font-family: var(--rn-label);
-	font-size: 16px;
-	text-transform: uppercase;
+.rot-card--wait .rot-card__head {
+	padding-block: 12px 8px;
+}
+
+.rot-card--wait .rot-card__body {
+	gap: 12px;
 }

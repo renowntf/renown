@@ -23,7 +23,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
-import { mapHeroImage } from "./playlist-data";
+import { mapThumbnail } from "./playlist-data";
 import { AchievementCoin, achievementStates } from "./portal/achievements-view";
 import { masteryOf, MasteryEmblem } from "./portal/class-mastery";
 import {
@@ -113,7 +113,7 @@ export function showcaseFace(item: ShowcaseItem): ShowcaseFace | null {
 				art: (
 					<span className="sc-stamp">
 						{/* biome-ignore lint/performance/noImgElement: small local picture */}
-						<img alt="" height={60} src={mapHeroImage(item.mapId)} width={80} />
+						<img alt="" height={60} src={mapThumbnail(item.mapId)} width={80} />
 					</span>
 				),
 				group: "Map stamps",

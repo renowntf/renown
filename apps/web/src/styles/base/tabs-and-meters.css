@@ -147,3 +147,41 @@
 	font-size: 13px;
 	color: var(--rn-muted);
 }
+
+/* Loading: the skeleton (components/skeleton-bars.tsx), a dark well with a
+ * hard inset shadow that breathes. A surface sets --rn-skel-fill and
+ * --rn-skel-inset to suit itself (paper cards use a faint ink). */
+.rn-skel {
+	display: block;
+	height: 14px;
+	background: var(--rn-skel-fill, var(--rn-panel-deep));
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-skel-inset, inset 0 3px 0 rgba(0, 0, 0, 0.5));
+	animation: rn-skel 1.4s ease-in-out infinite alternate;
+}
+
+.rn-skel--round {
+	border-radius: 50%;
+}
+
+.rn-skel-lines {
+	display: grid;
+	gap: 12px;
+	padding: 8px 0;
+}
+
+@keyframes rn-skel {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0.45;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-skel {
+		animation: none;
+	}
+}

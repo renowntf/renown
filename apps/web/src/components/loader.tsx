@@ -1,9 +1,14 @@
-import { Loader2 } from "lucide-react";
+import { SkelLines } from "./skeleton-bars";
 
+/** The sign-in form while the session is checked: the form's shape (two
+ * fields and the button), no spinner. */
 export default function Loader() {
 	return (
-		<div className="flex h-full items-center justify-center pt-8">
-			<Loader2 className="animate-spin" />
-		</div>
+		<SkelLines
+			className="pt-8"
+			height={40}
+			label="Checking your sign-in"
+			widths={["100%", "100%", "45%"]}
+		/>
 	);
 }
