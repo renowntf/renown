@@ -70,7 +70,6 @@
 
 .rn-admin input[type="date"],
 .rn-admin input[type="number"],
-.rn-admin select,
 .rn-admin textarea {
 	width: 100%;
 	padding: 10px 12px 9px;
@@ -84,6 +83,16 @@
 	border: 2px solid transparent;
 	border-radius: var(--rn-r-control);
 	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}
+
+/* A dropdown's name reads like the other field names of the room. */
+.rn-admin .tf-drop {
+	gap: 6px;
+}
+
+.rn-admin .tf-drop__label {
+	font-size: 17px;
+	color: var(--rn-muted);
 }
 
 .rn-admin textarea {

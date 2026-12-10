@@ -19,7 +19,7 @@ import {
 	STAT_SCOPES,
 	type StatScope,
 } from "@renown/game-data";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Board } from "../board-gate";
 
@@ -38,6 +38,7 @@ import { ScopePicks } from "./mvm-stats";
 import { Podium, type PodiumPlace } from "./podium";
 import { RecordsLink } from "./records-parts";
 import { Rule } from "./shared";
+import { TfDropdown } from "./tf-dropdown";
 
 import "../../styles/level-boards.css";
 import "../../styles/mvm-stats.css";
@@ -56,6 +57,7 @@ export function MvmStatBoards({
 }) {
 	const [picked, setStat] = useState<CatalogStatKey>(DEFAULT_BOARD_STAT);
 	const [pickedScope, setScope] = useState<StatScope>("career");
+	const statLabelId = useId();
 	const community = useCommunityStats();
 	const totals = community.status === "ready" ? community.data : null;
 	const scopes = STAT_SCOPES.filter(
@@ -99,24 +101,25 @@ export function MvmStatBoards({
 				<div className="mv-bar">
 					{/* One stat with rows: its heading below says which. */}
 					{pickerShown(shown) ? (
-						<label className="lb-weapon mv-pick">
-							<span className="lb-weapon__label">Stat</span>
-							<select
-								className="rn-input"
-								onChange={(event) => setStat(boardStatOf(event.target.value))}
+						<div className="lb-weapon mv-pick">
+							<span className="lb-weapon__label" id={statLabelId}>
+								Stat
+							</span>
+							<TfDropdown<string>
+								label="Stat"
+								labelId={statLabelId}
+								onChange={(next) => setStat(boardStatOf(next))}
+								options={statPickerGroups(shown).flatMap((group) =>
+									group.stats.map((entry) => ({
+										group: group.label,
+										label: entry.label,
+										value: entry.id,
+									}))
+								)}
+								size="sm"
 								value={stat}
-							>
-								{statPickerGroups(shown).map((group) => (
-									<optgroup key={group.id} label={group.label}>
-										{group.stats.map((entry) => (
-											<option key={entry.id} value={entry.id}>
-												{entry.label}
-											</option>
-										))}
-									</optgroup>
-								))}
-							</select>
-						</label>
+							/>
+						</div>
 					) : null}
 					<ScopePicks
 						label="Career or season"

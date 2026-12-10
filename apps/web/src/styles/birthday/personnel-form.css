@@ -53,22 +53,11 @@
 	gap: 10px;
 }
 
-.bd-file__fields label {
-	display: grid;
-	gap: 4px;
-}
-
-.bd-file__fields span {
+.bd-file__fields .tf-drop__label {
 	font-family: var(--rn-label);
 	font-size: 11px;
 	color: var(--rn-ink-soft);
 	text-transform: uppercase;
-}
-
-/* Paper on paper: the field is a shade darker than the file. */
-.bd-file__fields .rn-input {
-	background: var(--rn-paper-low);
-	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.18);
 }
 
 .bd-file__check {

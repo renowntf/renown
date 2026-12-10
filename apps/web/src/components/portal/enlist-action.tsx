@@ -19,8 +19,15 @@ import { LinkSteamPanel } from "../link-steam-panel";
 import { playSound } from "../sound";
 import { steamSignInUrl } from "../steam-sign-in-button";
 import { formatNumber } from "./shared";
+import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 
 import "../../styles/enlist.css";
+
+const REGION_OPTIONS: DropdownOption<string>[] = ENLIST_REGIONS.map(
+	(region) => ({ label: region.label, value: region.id })
+);
+
+const NO_REGION: DropdownOption<string> = { label: "No region", value: "" };
 
 /** "128 mercs enlisted", or null while the count is unknown or zero. */
 export function recruitsLine(recruits: number | null): string | null {
@@ -123,6 +130,7 @@ function Enlisted({
 			toast.error("Could not save your region");
 		}
 	}
+	const region = choice ?? me.region ?? "";
 	return (
 		<div className="pl-go pl-enlist" data-testid="play-action">
 			<div className="pl-enlist__card" data-testid="enlisted">
@@ -135,22 +143,17 @@ function Enlisted({
 			    the links scroll in below it. */}
 			{me.steam ? null : <LinkSteamPanel feature="queue" />}
 			{count ? <p>{count}</p> : null}
-			<label className="pl-enlist__field">
-				Where do you play?
-				<select
-					className="rn-input"
-					disabled={gate.saving}
-					onChange={(event) => void chooseRegion(event.target.value)}
-					value={choice ?? me.region ?? ""}
-				>
-					<option value="">Pick a region</option>
-					{ENLIST_REGIONS.map((region) => (
-						<option key={region.id} value={region.id}>
-							{region.label}
-						</option>
-					))}
-				</select>
-			</label>
+			<TfDropdown
+				className="pl-enlist__field"
+				disabled={gate.saving}
+				emptyLabel="Pick a region"
+				label="Where do you play?"
+				onChange={(next) => void chooseRegion(next)}
+				// "No region" clears a saved choice; with nothing saved it is
+				// left out, since the box already says to pick one.
+				options={region ? [...REGION_OPTIONS, NO_REGION] : REGION_OPTIONS}
+				value={region || null}
+			/>
 			<Link className="rn-textlink" href="/enlist">
 				{me.email ? "Change your notice" : "Email me when it opens"}
 			</Link>

@@ -63,14 +63,10 @@
 	text-transform: uppercase;
 }
 
-.lb-weapon select {
+.lb-weapon .tf-drop {
 	flex: 1;
 	min-width: 0;
 	max-width: 320px;
-	font-family: var(--rn-display);
-	font-size: 16px;
-	text-transform: uppercase;
-	cursor: pointer;
 }
 
 .lb-title {
@@ -142,7 +138,7 @@
 }
 
 @media (max-width: 520px) {
-	.lb-weapon select {
+	.lb-weapon .tf-drop {
 		max-width: none;
 	}
 

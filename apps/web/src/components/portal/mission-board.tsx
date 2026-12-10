@@ -29,10 +29,16 @@ import {
 import { Band, CadenceGroup } from "./mission-board-bands";
 import { type BoardPicks, Card } from "./mission-board-card";
 import { EmptyState, Glyph, Rule } from "./shared";
+import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 
 export type { BoardPicks } from "./mission-board-card";
 
 import "../../styles/board.css";
+
+const SORT_OPTIONS: DropdownOption<BoardSort>[] = BOARD_SORTS.map((option) => ({
+	label: option.label,
+	value: option.id,
+}));
 // After board.css: it changes some of its rules on narrow screens.
 import "../../styles/board-narrow.css";
 
@@ -166,22 +172,17 @@ export function MissionBoard({
 							<i>{liveCount}</i>
 						</button>
 					</div>
-					<label className="ct-sort">
-						<span>Sort by</span>
-						<select
-							aria-label="Sort the missions"
-							onChange={(event) =>
-								change({ sort: event.target.value as BoardSort })
-							}
+					<div className="ct-sort">
+						<span aria-hidden="true">Sort by</span>
+						<TfDropdown
+							hideLabel
+							label="Sort the missions"
+							onChange={(sort) => change({ sort })}
+							options={SORT_OPTIONS}
+							size="sm"
 							value={active.sort}
-						>
-							{BOARD_SORTS.map((option) => (
-								<option key={option.id} value={option.id}>
-									{option.label}
-								</option>
-							))}
-						</select>
-					</label>
+						/>
+					</div>
 				</div>
 			</div>
 

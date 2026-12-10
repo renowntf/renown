@@ -1,12 +1,15 @@
 /* ==========================================================================
  * The TF2 dropdown (components/portal/tf-dropdown.tsx): a dark bar with a
  * white triangle, as TF2's own menus draw a choice box, and a list under it.
+ * Every picker on the site uses it; --sm is the compact one for sort boxes,
+ * admin forms and chat.
  * ========================================================================== */
 
 .tf-drop {
 	position: relative;
 	display: grid;
 	gap: 4px;
+	min-width: 0;
 }
 
 .tf-drop__label {
@@ -17,12 +20,22 @@
 	text-transform: uppercase;
 }
 
+.tf-drop__label.is-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 .tf-drop__box {
 	display: flex;
 	gap: 12px;
 	align-items: center;
 	justify-content: space-between;
 	width: 100%;
+	min-width: 0;
 	min-height: 40px;
 	padding: 6px 12px 4px;
 	font-family: var(--rn-display);
@@ -38,6 +51,17 @@
 	box-shadow: var(--rn-drop-2-35);
 }
 
+.tf-drop__value {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tf-drop__value.is-empty {
+	color: #b9ad97;
+}
+
 .tf-drop__box:hover,
 .tf-drop.is-open .tf-drop__box {
 	background: #3a322c;
@@ -46,6 +70,15 @@
 .tf-drop__box:focus-visible {
 	outline: var(--rn-edge-gold);
 	outline-offset: 2px;
+}
+
+.tf-drop__box:disabled {
+	cursor: default;
+	opacity: 0.5;
+}
+
+.tf-drop__box:disabled:hover {
+	background: var(--rn-panel-deep, #241f1c);
 }
 
 .tf-drop__arrow {
@@ -66,23 +99,46 @@
 	top: 100%;
 	right: 0;
 	left: 0;
-	z-index: 5;
+	z-index: 30;
+	min-width: max-content;
+	max-height: min(320px, 50vh);
 	padding: 4px 0;
 	margin: 2px 0 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 	list-style: none;
 	background: #2f2925;
 	border: 2px solid #f4ead4;
 	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-drop-6-45);
+	scrollbar-color: #8a7d68 transparent;
+	scrollbar-width: thin;
 }
 
-.tf-drop__list li {
+.tf-drop__list.is-end {
+	left: auto;
+}
+
+.tf-drop.is-up .tf-drop__list {
+	top: auto;
+	bottom: 100%;
+	margin: 0 0 2px;
+}
+
+.tf-drop__list ul {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.tf-drop__list li[role="option"] {
 	padding: 8px 12px 6px;
 	font-family: var(--rn-display);
 	font-size: 19px;
 	line-height: 1;
 	color: #e9dfc9;
 	text-transform: uppercase;
+	white-space: nowrap;
 	cursor: pointer;
 }
 
@@ -95,9 +151,59 @@
 	background: #e9dfc9;
 }
 
+.tf-drop__group-name {
+	display: block;
+	padding: 10px 12px 4px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: #b9ad97;
+	text-transform: uppercase;
+}
+
+/* The compact box: sort boxes, admin forms, chat. */
+.tf-drop--sm .tf-drop__box {
+	gap: 10px;
+	min-height: 32px;
+	padding: 5px 10px 3px;
+	font-size: 16px;
+}
+
+.tf-drop--sm .tf-drop__arrow {
+	border-top-width: 8px;
+	border-right-width: 6px;
+	border-left-width: 6px;
+}
+
+.tf-drop--sm .tf-drop__list li[role="option"] {
+	padding: 7px 10px 5px;
+	font-size: 16px;
+}
+
+.tf-drop--sm .tf-drop__label {
+	font-size: 14px;
+}
+
 @media (max-width: 520px) {
 	.tf-drop__box,
-	.tf-drop__list li {
+	.tf-drop__list li[role="option"] {
 		font-size: 17px;
+	}
+
+	/* A finger needs a taller row than a mouse. */
+	.tf-drop__list li[role="option"] {
+		padding-top: 11px;
+		padding-bottom: 9px;
+	}
+
+	/* A long name wraps on a phone rather than run off the screen. */
+	.tf-drop__list li[role="option"] {
+		line-height: 1.1;
+		white-space: normal;
+	}
+
+	.tf-drop__list {
+		min-width: 0;
+		max-width: calc(100vw - 24px);
 	}
 }

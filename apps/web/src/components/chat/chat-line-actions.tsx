@@ -14,11 +14,18 @@ import {
 } from "@renown/game-data";
 import { type FormEvent, useState } from "react";
 
+import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { deleteChatLine, reportChatLine } from "./chat-api";
 import { ChatFormNote, ChatMuteForm } from "./chat-mute-form";
 import { chatActions } from "./use-chat";
 
 type Mode = "menu" | "report" | "delete" | "mute" | "done";
+
+const REPORT_REASONS: DropdownOption<ChatReportReason>[] =
+	CHAT_REPORT_REASONS.map((entry) => ({
+		label: CHAT_REPORT_REASON_LABELS[entry],
+		value: entry,
+	}));
 
 function ReportForm({
 	line,
@@ -48,21 +55,13 @@ function ReportForm({
 
 	return (
 		<form className="ch-form" data-testid="chat-report-form" onSubmit={submit}>
-			<label>
-				<span>What is wrong with it</span>
-				<select
-					onChange={(event) =>
-						setReason(event.target.value as ChatReportReason)
-					}
-					value={reason}
-				>
-					{CHAT_REPORT_REASONS.map((entry) => (
-						<option key={entry} value={entry}>
-							{CHAT_REPORT_REASON_LABELS[entry]}
-						</option>
-					))}
-				</select>
-			</label>
+			<TfDropdown
+				label="What is wrong with it"
+				onChange={setReason}
+				options={REPORT_REASONS}
+				size="sm"
+				value={reason}
+			/>
 			<label>
 				<span>A few words for the admins (optional)</span>
 				<input

@@ -14,7 +14,18 @@ import {
 } from "@renown/game-data";
 import { type ChangeEvent, type ComponentProps, useCallback } from "react";
 
+import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import type { AdminCommunityMaps } from "./admin-community-maps";
+
+const SCHEDULES: DropdownOption<string>[] = [
+	{ label: "Manual", value: "manual" },
+	{ label: "Automated (1 month each)", value: "automated" },
+];
+
+const PREMIUM_COLUMNS: DropdownOption<string>[] = [
+	{ label: "Hidden", value: "hidden" },
+	{ label: "On", value: "on" },
+];
 
 /** The props every admin config section takes. */
 type SectionProps = ComponentProps<typeof AdminCommunityMaps>;
@@ -43,18 +54,22 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 	const automated = config.season.mode === "automated";
 	const currentSeason = resolveSeason(config.season);
 	const nextSeasons = upcomingSeasons(config.season);
-	const onFieldChange = useCallback(
-		(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-			const { id, value } = event.target;
+	const setField = useCallback(
+		(field: string, value: string) => {
 			setConfig((current) => ({
 				...current,
 				season: {
 					...current.season,
-					...seasonChange(id, value, current.season),
+					...seasonChange(field, value, current.season),
 				},
 			}));
 		},
 		[setConfig]
+	);
+	const onFieldChange = useCallback(
+		(event: ChangeEvent<HTMLInputElement>) =>
+			setField(event.target.id, event.target.value),
+		[setField]
 	);
 
 	return (
@@ -64,17 +79,13 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 					<p className="rn-eyebrow">Season</p>
 					<h2>{currentSeason.label}</h2>
 				</div>
-				<label htmlFor="season-mode">
-					Schedule
-					<select
-						id="season-mode"
-						onChange={onFieldChange}
-						value={config.season.mode ?? "manual"}
-					>
-						<option value="manual">Manual</option>
-						<option value="automated">Automated (1 month each)</option>
-					</select>
-				</label>
+				<TfDropdown
+					label="Schedule"
+					onChange={(next) => setField("season-mode", next)}
+					options={SCHEDULES}
+					size="sm"
+					value={config.season.mode ?? "manual"}
+				/>
 				<label htmlFor="start-date">
 					{automated ? "First season starts" : "Start date"}
 					<input
@@ -96,20 +107,18 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 						}
 					/>
 				</label>
-				<label htmlFor="premium-column">
-					Pass premium column
-					<select
-						id="premium-column"
-						onChange={onFieldChange}
-						value={premiumColumnOf(config.season)}
-					>
-						<option value="hidden">Hidden</option>
-						{/* "on" is for the day Plus is sold; nothing grants it yet. */}
-						{premiumColumnOf(config.season) === "on" ? (
-							<option value="on">On</option>
-						) : null}
-					</select>
-				</label>
+				<TfDropdown
+					label="Pass premium column"
+					onChange={(next) => setField("premium-column", next)}
+					options={
+						// "on" is for the day Plus is sold; nothing grants it yet.
+						premiumColumnOf(config.season) === "on"
+							? PREMIUM_COLUMNS
+							: PREMIUM_COLUMNS.slice(0, 1)
+					}
+					size="sm"
+					value={premiumColumnOf(config.season)}
+				/>
 			</div>
 			{automated ? (
 				<p className="rn-lede">

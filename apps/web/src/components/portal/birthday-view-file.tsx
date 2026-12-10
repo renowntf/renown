@@ -9,6 +9,21 @@ import { toast } from "sonner";
 
 import { playSound } from "../sound";
 import { shortDate } from "./birthday-view-dates";
+import { type DropdownOption, TfDropdown } from "./tf-dropdown";
+import { dayInMonth, daysInMonth } from "./tf-dropdown-sections";
+
+const MONTH_OPTIONS: DropdownOption<string>[] = MONTH_NAMES.map(
+	(label, index) => ({ label, value: String(index + 1) })
+);
+
+/** The days a month can hold. February keeps the 29th: a leap-day merc
+ * celebrates on the 28th in other years. */
+export function dayOptionsFor(month: number): DropdownOption<string>[] {
+	return Array.from({ length: daysInMonth(month) }, (_, index) => ({
+		label: String(index + 1),
+		value: String(index + 1),
+	}));
+}
 
 export function BirthdayFile({
 	busy,
@@ -27,13 +42,10 @@ export function BirthdayFile({
 		status.changeableAt && Date.parse(status.changeableAt) > Date.now()
 			? status.changeableAt
 			: null;
-	// February allows the 29th: a leap-day merc celebrates on the 28th
-	// in other years.
-	const daysIn =
-		[31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 31;
+	const dayOptions = dayOptionsFor(month);
 
 	async function save() {
-		const ok = await onSave({ day: Math.min(day, daysIn), month }, show);
+		const ok = await onSave({ day: dayInMonth(day, month), month }, show);
 		if (ok) {
 			playSound("item-paper");
 			toast.success("Birthday filed");
@@ -84,34 +96,22 @@ export function BirthdayFile({
 				<h3>When is your birthday?</h3>
 			</header>
 			<div className="bd-file__fields">
-				<label>
-					<span>Day</span>
-					<select
-						className="rn-input"
-						onChange={(event) => setDay(Number(event.target.value))}
-						value={Math.min(day, daysIn)}
-					>
-						{Array.from({ length: daysIn }, (_, index) => (
-							<option key={index + 1} value={index + 1}>
-								{index + 1}
-							</option>
-						))}
-					</select>
-				</label>
-				<label>
-					<span>Month</span>
-					<select
-						className="rn-input"
-						onChange={(event) => setMonth(Number(event.target.value))}
-						value={month}
-					>
-						{MONTH_NAMES.map((label, index) => (
-							<option key={label} value={index + 1}>
-								{label}
-							</option>
-						))}
-					</select>
-				</label>
+				<TfDropdown
+					label="Day"
+					onChange={(next) => setDay(Number(next))}
+					options={dayOptions}
+					value={String(dayInMonth(day, month))}
+				/>
+				<TfDropdown
+					label="Month"
+					onChange={(next) => {
+						const picked = Number(next);
+						setMonth(picked);
+						setDay((current) => dayInMonth(current, picked));
+					}}
+					options={MONTH_OPTIONS}
+					value={String(month)}
+				/>
 			</div>
 			<label className="bd-file__check">
 				<input

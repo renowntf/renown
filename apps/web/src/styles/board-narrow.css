@@ -41,7 +41,7 @@
 		flex: 1 1 100%;
 	}
 
-	.jb-bar .ct-sort select {
+	.jb-bar .ct-sort .tf-drop {
 		flex: 1;
 		min-width: 0;
 	}

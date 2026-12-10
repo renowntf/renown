@@ -23,8 +23,20 @@ import { AdminServerCap } from "@/components/admin/admin-server-cap";
 import { NavSection } from "@/components/nav/scroll-section-nav";
 import { AdminAnnouncements } from "@/components/notifications/admin-announcements";
 import { AdminMatchRatings } from "@/components/portal/admin-match-ratings";
+import {
+	type DropdownOption,
+	TfDropdown,
+} from "@/components/portal/tf-dropdown";
 
 const ids = ADMIN_SECTION_IDS;
+
+const ROTATION_POOLS: DropdownOption<
+	RenownAdminConfig["operation"]["rotationPool"]
+>[] = [
+	{ label: "Stock + AOT", value: "mixed" },
+	{ label: "Stock MvM first", value: "stock" },
+	{ label: "AOT routes only", value: "aot" },
+];
 
 function pretty(value: unknown): string {
 	return JSON.stringify(value, null, 2);
@@ -235,28 +247,18 @@ export function AdminControlRoom({
 									value={config.operation.maxPlayers}
 								/>
 							</label>
-							<label>
-								Rotation pool
-								<select
-									onChange={(event) =>
-										setConfig((current) => ({
-											...current,
-											operation: {
-												...current.operation,
-												rotationPool: event.target.value as
-													| "aot"
-													| "mixed"
-													| "stock",
-											},
-										}))
-									}
-									value={config.operation.rotationPool}
-								>
-									<option value="mixed">Stock + AOT</option>
-									<option value="stock">Stock MvM first</option>
-									<option value="aot">AOT routes only</option>
-								</select>
-							</label>
+							<TfDropdown
+								label="Rotation pool"
+								onChange={(next) =>
+									setConfig((current) => ({
+										...current,
+										operation: { ...current.operation, rotationPool: next },
+									}))
+								}
+								options={ROTATION_POOLS}
+								size="sm"
+								value={config.operation.rotationPool}
+							/>
 						</div>
 					</section>
 				</NavSection>
