@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 
 import { JoinSteps, PlayOrEnlistLink } from "@/components/enlist-cta";
 import { FINE_PRINT, LOCALS, QUEUES } from "./aot-facts";
-import { expeditionStops } from "./aot-facts-more";
+import { expeditionLiveStops, expeditionRouteLine } from "./aot-facts-more";
 
 // Everything after the tour: the robots arriving with TF2's wave bar of the
 // locals, where to catch the tour (two tickets), the fine print and how to
@@ -58,13 +58,15 @@ export function AotArrivals() {
 	);
 }
 
-export function AotTickets() {
-	const stops = expeditionStops();
-	// Only the stops on the tour today: no line at all when none is live.
-	const tourNow =
-		stops.length > 0 ? (
-			<p className="aot-ticket__route">On the tour now: {stops.join(", ")}.</p>
-		) : null;
+/** The two tickets. `liveStops` defaults to the Expedition maps that are live. */
+export function AotTickets({
+	liveStops = expeditionLiveStops(),
+}: {
+	liveStops?: readonly string[];
+} = {}) {
+	// Missions runs every stop; Expedition names only its live stops, or has
+	// no route line at all.
+	const routes = ["All five stops.", expeditionRouteLine(liveStops)];
 	return (
 		<section
 			aria-labelledby="tickets-title"
@@ -88,11 +90,9 @@ export function AotTickets() {
 						<span className="aot-ticket__admit">Admit one</span>
 						<h3>{queue.name}</h3>
 						<p>{queue.body}</p>
-						{index === 1 ? (
-							tourNow
-						) : (
-							<p className="aot-ticket__route">All five stops.</p>
-						)}
+						{routes[index] ? (
+							<p className="aot-ticket__route">{routes[index]}</p>
+						) : null}
 						<span className="aot-ticket__who">{queue.who}</span>
 						<span aria-hidden className="aot-ticket__stub">
 							No. {String(index + 1).padStart(4, "0")}

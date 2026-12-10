@@ -1,29 +1,24 @@
 import {
 	button,
 	codePlate,
+	duration,
 	hero,
 	para,
 	parts,
-	plural,
 	recipient,
 } from "../kit";
 import { shell } from "../layout";
 import type { EmailContext, RenderedEmail } from "../types";
 
 export interface ConfirmEmailData {
-	/** The address the merc typed in. Shown back to them. */
-	email: string;
-	/** The one-time link that confirms it. Absolute URL. */
-	confirmUrl: string;
 	/** The same token as a short code, for typing in by hand. */
 	code: string;
+	/** The one-time link that confirms it. Absolute URL. */
+	confirmUrl: string;
+	/** The address the merc typed in. Shown back to them. */
+	email: string;
 	/** How long the link and code work. */
 	expiresInMinutes: number;
-}
-
-function expiry(minutes: number): string {
-	if (minutes >= 60 && minutes % 60 === 0) return plural(minutes / 60, "hour");
-	return plural(minutes, "minute");
 }
 
 /** Steam gives Renown no email, so a merc confirms the one they typed in. */
@@ -32,7 +27,7 @@ export function confirmEmail(
 	ctx: EmailContext
 ): RenderedEmail {
 	const name = recipient(ctx);
-	const lasts = expiry(data.expiresInMinutes);
+	const lasts = duration(data.expiresInMinutes);
 	const body = parts([
 		hero({
 			kicker: "Confirm your address",
@@ -52,7 +47,7 @@ export function confirmEmail(
 		codePlate(data.code, "dark"),
 		para(
 			[
-				`The link and the code stop working in `,
+				"The link and the code stop working in ",
 				{ b: lasts },
 				". After that, ask for a fresh one from your profile.",
 			],

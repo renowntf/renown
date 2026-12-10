@@ -1,13 +1,13 @@
 // Email kit: safe strings and URLs, numbers and words.
 
-import type { EmailContext } from "../types";
+import type { AccountEmailContext } from "../types";
 
 // ---------- Safe strings and URLs ----------
 
 const ESCAPES: Record<string, string> = {
+	"'": "&#39;",
 	'"': "&quot;",
 	"&": "&amp;",
-	"'": "&#39;",
 	"<": "&lt;",
 	">": "&gt;",
 };
@@ -17,7 +17,7 @@ export function esc(value: unknown): string {
 	return String(value ?? "").replace(/[&<>"']/g, (ch) => ESCAPES[ch] ?? ch);
 }
 
-function siteRoot(ctx: EmailContext): string {
+function siteRoot(ctx: AccountEmailContext): string {
 	return ctx.siteUrl.replace(/\/+$/, "");
 }
 
@@ -27,18 +27,21 @@ function siteRoot(ctx: EmailContext): string {
  * bad value can never become a dangerous link.
  */
 export function link(
-	ctx: EmailContext,
+	ctx: AccountEmailContext,
 	pathOrUrl: string | null | undefined
 ): string {
 	const value = String(pathOrUrl ?? "").trim();
-	if (/^https?:\/\//i.test(value)) return value;
-	if (value.startsWith("/") && !value.startsWith("//"))
+	if (/^https?:\/\//i.test(value)) {
+		return value;
+	}
+	if (value.startsWith("/") && !value.startsWith("//")) {
 		return siteRoot(ctx) + value;
+	}
 	return siteRoot(ctx) + "/";
 }
 
 /** A site asset, by its path under public/. */
-export function asset(ctx: EmailContext, path: string): string {
+export function asset(ctx: AccountEmailContext, path: string): string {
 	return siteRoot(ctx) + (path.startsWith("/") ? path : `/${path}`);
 }
 
@@ -48,7 +51,7 @@ export function seg(value: string | number): string {
 }
 
 /** The host for display: "renown.tf". */
-export function host(ctx: EmailContext): string {
+export function host(ctx: AccountEmailContext): string {
 	return siteRoot(ctx).replace(/^https?:\/\//i, "");
 }
 
@@ -63,7 +66,9 @@ export function num(value: number): string {
 export function ordinal(value: number): string {
 	const n = Math.round(value);
 	const mod100 = n % 100;
-	if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+	if (mod100 >= 11 && mod100 <= 13) {
+		return `${n}th`;
+	}
 	switch (n % 10) {
 		case 1:
 			return `${n}st`;
@@ -104,7 +109,71 @@ export function dollars(cents: number): string {
 	return `$${num(Math.floor(whole / 100))}.${String(whole % 100).padStart(2, "0")}`;
 }
 
-export function recipient(ctx: EmailContext): string {
+export function recipient(ctx: AccountEmailContext): string {
 	const name = (ctx.recipientName ?? "").trim();
 	return name.length > 0 ? name : "merc";
+}
+
+/** A lifetime in words: "1 hour", "15 minutes", "2 days". */
+export function duration(minutes: number): string {
+	const whole = Math.max(1, Math.round(minutes));
+	if (whole % 1440 === 0) {
+		return plural(whole / 1440, "day");
+	}
+	if (whole % 60 === 0) {
+		return plural(whole / 60, "hour");
+	}
+	return plural(whole, "minute");
+}
+
+const MONTHS = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec",
+];
+
+/**
+ * A moment in UTC, the same for every reader: "6 Dec 2026, 15:04 UTC".
+ * Takes a Date or anything Date can parse; an unreadable value stays as is.
+ */
+export function whenUtc(value: Date | string | number): string {
+	const date = value instanceof Date ? value : new Date(value);
+	if (Number.isNaN(date.getTime())) {
+		return String(value);
+	}
+	const hh = String(date.getUTCHours()).padStart(2, "0");
+	const mm = String(date.getUTCMinutes()).padStart(2, "0");
+	return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${hh}:${mm} UTC`;
+}
+
+/**
+ * An address with the mailbox mostly hidden, "p***e@example.org", for mail
+ * that names an address the reader may not own.
+ */
+export function maskAddress(address: string): string {
+	const at = address.lastIndexOf("@");
+	if (at < 1) {
+		return "***";
+	}
+	const name = address.slice(0, at);
+	const domain = address.slice(at + 1);
+	const shown =
+		name.length <= 2
+			? `${name[0]}***`
+			: `${name[0]}***${name[name.length - 1]}`;
+	return `${shown}@${domain}`;
+}
+
+/** The account security page as an absolute URL. */
+export function securityLink(ctx: AccountEmailContext): string {
+	return link(ctx, ctx.securityUrl || "/account/security");
 }

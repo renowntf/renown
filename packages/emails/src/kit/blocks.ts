@@ -1,7 +1,7 @@
 // Email kit: the blocks and containers a template is built from.
 
 import { C, FONT_BODY, FONT_HEAD } from "./palette";
-import { type Inline, inline, type Part, row, type Tone, TONES } from "./parts";
+import { type Inline, inline, type Part, row, TONES, type Tone } from "./parts";
 import { esc } from "./text";
 
 // ---------- Blocks ----------
@@ -40,14 +40,19 @@ export function para(
 		bottom?: number;
 		top?: number;
 		align?: "left" | "center";
+		/** Let long words (a raw link) wrap anywhere on narrow screens. */
+		breakAnywhere?: boolean;
 	} = {}
 ): Part {
 	const s = TONES[tone];
 	const body = inline(content, tone);
+	const wrap = opts.breakAnywhere
+		? ";word-break:break-all;overflow-wrap:anywhere"
+		: "";
 	const size = opts.size ?? 14;
 	const html = row(
 		tone,
-		`<p style="margin:0;font-family:${FONT_BODY};font-size:${size}px;line-height:${Math.round(size * 1.6)}px;color:${opts.muted ? s.muted : s.text}">${body.html}</p>`,
+		`<p style="margin:0;font-family:${FONT_BODY};font-size:${size}px;line-height:${Math.round(size * 1.6)}px;color:${opts.muted ? s.muted : s.text}${wrap}">${body.html}</p>`,
 		opts.top ?? 0,
 		opts.bottom ?? 14,
 		opts.align ?? "left"
@@ -122,12 +127,36 @@ export function codePlate(code: string, tone: Tone): Part {
 	return { html: row(tone, inner, 2, 18), text: `Code: ${code}` };
 }
 
+/** Label and value rows in one tile: device, place, time. */
+export function facts(
+	rows: { label: string; value: string }[],
+	tone: Tone,
+	opts: { bottom?: number } = {}
+): Part {
+	const s = TONES[tone];
+	const cells = rows
+		.map(
+			(r, i) =>
+				`<tr><td valign="top" width="34%" style="width:34%;padding:${i === 0 ? 12 : 4}px 10px ${i === rows.length - 1 ? 12 : 4}px 14px;font-family:${FONT_BODY};font-size:10px;line-height:19px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${s.label}">${esc(r.label)}</td><td valign="top" style="padding:${i === 0 ? 12 : 4}px 14px ${i === rows.length - 1 ? 12 : 4}px 0;font-family:${FONT_BODY};font-size:14px;line-height:19px;color:${s.strong}">${esc(r.value)}</td></tr>`
+		)
+		.join("");
+	return {
+		html: row(
+			tone,
+			`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${s.tile}" style="background-color:${s.tile};border:1px solid ${s.tileEdge}">${cells}</table>`,
+			0,
+			opts.bottom ?? 18
+		),
+		text: rows.map((r) => `${r.label}: ${r.value}`).join("\n"),
+	};
+}
+
 export interface Stat {
-	label: string;
-	value: string;
-	note?: string;
 	/** A colour for the value, e.g. gold for XP on dark. */
 	color?: string;
+	label: string;
+	note?: string;
+	value: string;
 }
 
 /** Numbers in tiles, three to a row. */

@@ -25,13 +25,45 @@
 .ct-wavebar {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	gap: 8px 14px;
+	align-items: flex-end;
 	padding: 8px;
-	margin: 0;
-	list-style: none;
 	background: rgba(42, 39, 37, 0.86);
 	border-radius: 8px;
 	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.ct-wavebar ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* The support part: the robots that only come endlessly, in a box of their
+   own at the end of the bar, under the word TF2 gives it. */
+.ct-wavebar__part--support {
+	display: grid;
+	gap: 5px;
+	padding: 5px 7px 9px;
+	margin: -3px;
+	background: rgba(255, 255, 255, 0.07);
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.ct-wavebar__label {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	opacity: 0.8;
 }
 
 .ct-wavebar__tile {
@@ -246,8 +278,8 @@
 
 .ct-classes__tile {
 	display: grid;
-	justify-items: center;
 	gap: 4px;
+	justify-items: center;
 	padding: 7px 2px 6px;
 	background: rgba(42, 39, 37, 0.08);
 	border-radius: 6px;
@@ -283,11 +315,11 @@
 .ct-classes__name {
 	max-width: 100%;
 	overflow: hidden;
+	text-overflow: ellipsis;
 	font-family: var(--rn-label);
 	font-size: 12px;
 	line-height: 1;
 	color: var(--rn-ink-soft);
-	text-overflow: ellipsis;
 	text-transform: uppercase;
 	white-space: nowrap;
 }

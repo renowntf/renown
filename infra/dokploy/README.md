@@ -45,6 +45,23 @@ RENOWN_SYNC_TOKEN=<long random server token>
 STEAM_API_KEY=<optional Steam Web API key for profile enrichment>
 ```
 
+Account and security mail (verification, sign-in codes, password reset,
+new sign-in alerts) goes through A Major's useSend from
+`@renown/emails/send`:
+
+```text
+USESEND_API_KEY=<useSend sending key for renown.tf>
+USESEND_URL=https://send.amajor.ai
+EMAIL_FROM=Renown <no-reply@renown.tf>
+EMAIL_REPLY_TO=support@titan.tf
+```
+
+The key only sends from renown.tf, so `EMAIL_FROM` must stay on that domain
+(any other domain answers 403, which is not retried). Without a key nothing is
+sent: each mail logs one line with the template name and the recipient's
+domain only. Mail is never sent to the `steam-<id>@renown.tf` placeholder
+addresses that Steam sign-in gives new accounts.
+
 `RENOWN_PLAY` is optional and defaults to `closed`: the site takes sign-ups
 only, each account gets a place on the enlistment list, and nobody is given a
 server address. Set `RENOWN_PLAY=open` and redeploy on the day play opens.

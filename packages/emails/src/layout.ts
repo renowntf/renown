@@ -1,6 +1,8 @@
 // The frame every Renown email shares: the dark timber page, the header with
 // the Renown emblem, the menu panel the blocks sit on, and the footer with
-// the reason, the unsubscribe link and the fan project line.
+// the reason and the fan project line. Lifecycle mail (`shell`) adds the
+// unsubscribe and preference links; account and security mail
+// (`accountShell`) cannot be turned off, so it links the security page.
 
 import {
 	asset,
@@ -11,30 +13,89 @@ import {
 	host,
 	link,
 	type Part,
+	securityLink,
 } from "./kit";
-import type { EmailContext, RenderedEmail } from "./types";
+import type { AccountEmailContext, EmailContext, RenderedEmail } from "./types";
 
 export interface ShellOptions {
-	subject: string;
-	preheader: string;
-	/** Orange label in the header, right side: "Mann vs. Machine", "Receipt". */
-	tag: string;
 	/** The body rows, already rendered. */
 	body: Part;
+	preheader: string;
 	/** One sentence: why this person got this email. */
 	reason: string;
+	subject: string;
+	/** Orange label in the header, right side: "Mann vs. Machine", "Receipt". */
+	tag: string;
 }
 
 /** Characters that pad the preheader so clients do not pull body text in. */
 const PREHEADER_PAD = "&#8199;&#65279;&#847; ".repeat(40);
 
+/** The footer's links and lines: HTML for the page, text for the twin. */
+interface FooterLinks {
+	/** Footer link row, as HTML anchors joined by separators. */
+	html: string;
+	/** Optional extra line under the reason (HTML-safe already). */
+	note?: string;
+	/** The same links, one "Label: URL" per line. */
+	text: string[];
+}
+
+const LINK_STYLE = `color:${C.orange};text-decoration:underline`;
+const SEPARATOR = "&nbsp;&nbsp;|&nbsp;&nbsp;";
+const FAN_LINE =
+	"Renown is a fan project, not affiliated with Valve. Team Fortress 2 and Mann vs. Machine are trademarks of Valve Corporation.";
+const ACCOUNT_NOTE =
+	"This is an account security email, so it comes even if you turned other Renown emails off.";
+
+function anchor(href: string, label: string): string {
+	return `<a href="${esc(href)}" target="_blank" style="${LINK_STYLE}">${esc(label)}</a>`;
+}
+
+/** Lifecycle mail: an opt-out the reader controls. */
 export function shell(opts: ShellOptions, ctx: EmailContext): RenderedEmail {
+	const home = link(ctx, "/");
+	return frame(opts, ctx, {
+		html: [
+			anchor(ctx.unsubscribeUrl, "Unsubscribe"),
+			anchor(ctx.preferencesUrl, "Email preferences"),
+			anchor(home, host(ctx)),
+		].join(SEPARATOR),
+		text: [
+			`Unsubscribe: ${ctx.unsubscribeUrl}`,
+			`Email preferences: ${ctx.preferencesUrl}`,
+		],
+	});
+}
+
+/** Account and security mail: always sent, so no unsubscribe. */
+export function accountShell(
+	opts: ShellOptions,
+	ctx: AccountEmailContext,
+	footer: { security: boolean } = { security: true }
+): RenderedEmail {
+	const home = link(ctx, "/");
+	const security = securityLink(ctx);
+	const homeLink = anchor(home, host(ctx));
+	return frame(opts, ctx, {
+		html: footer.security
+			? [anchor(security, "Security settings"), homeLink].join(SEPARATOR)
+			: homeLink,
+		note: esc(ACCOUNT_NOTE),
+		text: footer.security
+			? [ACCOUNT_NOTE, `Security settings: ${security}`]
+			: [ACCOUNT_NOTE, `Renown: ${home}`],
+	});
+}
+
+function frame(
+	opts: ShellOptions,
+	ctx: AccountEmailContext,
+	links: FooterLinks
+): RenderedEmail {
 	const home = link(ctx, "/");
 	const logo = asset(ctx, "/icons/manifest-icon-512.png");
 	const fontUrl = asset(ctx, "/assets/tf2/tf2-build.ttf");
-	const unsubscribe = esc(ctx.unsubscribeUrl);
-	const preferences = esc(ctx.preferencesUrl);
-
 	const header = `<tr><td bgcolor="${C.timber}" style="background-color:${C.timber};padding:0 0 14px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td width="56" valign="middle" style="width:56px;padding:0 12px 0 0"><a href="${esc(home)}" target="_blank"><img src="${esc(logo)}" width="56" height="56" alt="Renown" style="display:block;width:56px;height:56px;border:0"></a></td>
 <td valign="middle"><a href="${esc(home)}" target="_blank" class="h" style="font-family:${FONT_HEAD};font-size:30px;line-height:32px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.plateHi};text-decoration:none">Renown</a><div style="font-family:${FONT_BODY};font-size:10px;line-height:14px;letter-spacing:1px;text-transform:uppercase;color:${C.muted}">Mann vs. Machine, kept on record</div></td>
@@ -44,10 +105,13 @@ export function shell(opts: ShellOptions, ctx: EmailContext): RenderedEmail {
 	const body = `<tr><td bgcolor="${C.panel}" style="background-color:${C.panel};border:1px solid ${C.panelEdge};border-top:4px solid ${C.red}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${opts.body.html}<tr><td style="height:12px;line-height:12px;font-size:1px">&nbsp;</td></tr></table></td></tr>`;
 
 	const address = ctx.mailingAddress ? `<br>${esc(ctx.mailingAddress)}` : "";
+	const note = links.note
+		? `<p style="margin:0 0 10px 0;color:${C.muted}">${links.note}</p>`
+		: "";
 	const footer = `<tr><td class="px" bgcolor="${C.timber}" style="background-color:${C.timber};padding:22px 32px 8px 32px;font-family:${FONT_BODY};font-size:11px;line-height:17px;color:${C.faint}">
 <p style="margin:0 0 10px 0;color:${C.muted}">${esc(opts.reason)}</p>
-<p style="margin:0 0 10px 0"><a href="${unsubscribe}" target="_blank" style="color:${C.orange};text-decoration:underline">Unsubscribe</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="${preferences}" target="_blank" style="color:${C.orange};text-decoration:underline">Email preferences</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="${esc(home)}" target="_blank" style="color:${C.orange};text-decoration:underline">${esc(host(ctx))}</a></p>
-<p style="margin:0">Renown is a fan project, not affiliated with Valve. Team Fortress 2 and Mann vs. Machine are trademarks of Valve Corporation.${address}</p>
+${note}<p style="margin:0 0 10px 0">${links.html}</p>
+<p style="margin:0">${FAN_LINE}${address}</p>
 </td></tr>`;
 
 	const html = `<!DOCTYPE html>
@@ -102,9 +166,8 @@ ${footer}
 		opts.body.text,
 		"--",
 		opts.reason,
-		`Unsubscribe: ${ctx.unsubscribeUrl}`,
-		`Email preferences: ${ctx.preferencesUrl}`,
-		"Renown is a fan project, not affiliated with Valve. Team Fortress 2 and Mann vs. Machine are trademarks of Valve Corporation.",
+		...links.text,
+		FAN_LINE,
 		ctx.mailingAddress ?? "",
 	]
 		.filter((line) => line.length > 0)

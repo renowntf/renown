@@ -14,6 +14,7 @@ export {
 	bullets,
 	button,
 	codePlate,
+	facts,
 	hero,
 	inset,
 	label,
@@ -22,9 +23,9 @@ export {
 	plate,
 	raw,
 	rule,
+	type Stat,
 	sheet,
 	spacer,
-	type Stat,
 	stats,
 } from "./kit/blocks";
 export {
@@ -48,14 +49,18 @@ export {
 export {
 	asset,
 	dollars,
+	duration,
 	esc,
 	host,
 	link,
+	maskAddress,
 	metal,
 	num,
 	ordinal,
 	plural,
 	recipient,
 	runTime,
+	securityLink,
 	seg,
+	whenUtc,
 } from "./kit/text";

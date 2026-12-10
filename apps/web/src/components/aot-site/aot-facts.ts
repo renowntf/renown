@@ -190,7 +190,7 @@ export const FINE_PRINT: { q: string; a: string }[] = [
 		q: "Is this a new mode I have to pick?",
 	},
 	{
-		a: "2Fort, Badlands, Foundry, Viaduct and Upward. More maps join as they pass the AOT test suite.",
+		a: "2Fort, Badlands, Foundry, Viaduct and Upward.",
 		q: "Which maps are on the tour?",
 	},
 	{

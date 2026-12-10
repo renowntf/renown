@@ -5,7 +5,7 @@ import { timerMissionId } from "@/components/records-routes";
 import { missionByTimerId } from "@/lib/share-data";
 
 import {
-	expeditionStops,
+	expeditionLiveStops,
 	STOP_MAPS,
 	type StopMission,
 	stopMission,
@@ -54,14 +54,14 @@ describe("AOT ticket stubs", () => {
 describe("AOT Expedition ticket", () => {
 	test("lists only the maps that passed the AOT test suite", () => {
 		const live = EXPEDITION_AOT_MAPS.filter((map) => map.suite === "pass");
-		expect(expeditionStops()).toHaveLength(live.length);
-		expect(expeditionStops()).toContain("Badlands");
+		expect(expeditionLiveStops()).toHaveLength(live.length);
+		expect(expeditionLiveStops()).toContain("Badlands");
 		for (const map of EXPEDITION_AOT_MAPS) {
 			if (map.suite !== "pass") {
 				const stopId = Object.entries(STOP_MAPS).find(
 					([, mapId]) => mapId === map.mapId
 				)?.[0];
-				expect(expeditionStops().map((s) => s.toLowerCase())).not.toContain(
+				expect(expeditionLiveStops().map((s) => s.toLowerCase())).not.toContain(
 					stopId ?? map.mapId
 				);
 			}

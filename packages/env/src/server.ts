@@ -34,6 +34,13 @@ export const env = createEnv({
 			.string()
 			.regex(/^[0-9a-fA-F]{64}$/)
 			.optional(),
+		// Mail through A Major's useSend (@renown/emails/send). Without a key or
+		// a sender nothing is sent: each mail logs one redacted line instead.
+		// The key is a sending key for one domain, so EMAIL_FROM must stay on
+		// renown.tf ("Renown <no-reply@renown.tf>"); any other domain gets 403.
+		EMAIL_FROM: z.string().min(3).optional(),
+		// Where replies go, "support@titan.tf". Optional.
+		EMAIL_REPLY_TO: z.email().optional(),
 		NODE_ENV: z
 			.enum(["development", "production", "test"])
 			.default("development"),
@@ -47,17 +54,17 @@ export const env = createEnv({
 		POLAR_SEASON_PASS_PRODUCT_ID: z.string().min(1).optional(),
 		POLAR_SERVER: z.enum(["production", "sandbox"]).default("sandbox"),
 		POLAR_SUCCESS_URL: z.url(),
+		// Free-for-all Expeditions: `on` keeps every server of the
+		// expeditions pool awake around the clock, so a join from the TF2
+		// server browser always finds it up (billed every hour). `off` (the
+		// default) lets them sleep when empty; the site's Join now wakes one.
+		RENOWN_EXPEDITION_ALWAYS_ON: z.enum(["on", "off"]).default("off"),
 		// Game servers started on demand for the queue. `off` starts nothing:
 		// players queue for the servers that are up. `simulated` pretends to
 		// start one, for development, and is ignored in production. `alchemy`
 		// wakes sleeping servers on Alchemy Game Cloud and needs
 		// ALCHEMY_API_KEY and RENOWN_FLEET_SERVERS.
 		RENOWN_FLEET: z.enum(["off", "simulated", "alchemy"]).default("off"),
-		// Free-for-all Expeditions: `on` keeps every server of the
-		// expeditions pool awake around the clock, so a join from the TF2
-		// server browser always finds it up (billed every hour). `off` (the
-		// default) lets them sleep when empty; the site's Join now wakes one.
-		RENOWN_EXPEDITION_ALWAYS_ON: z.enum(["on", "off"]).default("off"),
 		// How many servers the queue starts in a day for all players together.
 		// Every start is billed for at least an hour. 0 starts none.
 		RENOWN_FLEET_DAILY_WAKES: z.coerce
@@ -103,6 +110,12 @@ export const env = createEnv({
 			.string()
 			.regex(/^[A-Fa-f0-9]{32}$/)
 			.optional(),
+		// Cloudflare Turnstile secret for the sign-up and sign-in captcha.
+		// Unset: no captcha check.
+		TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+		USESEND_API_KEY: z.string().min(1).optional(),
+		// Defaults to https://send.amajor.ai.
+		USESEND_URL: z.url().optional(),
 	},
 	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });
