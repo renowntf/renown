@@ -1,23 +1,26 @@
 import { describe, expect, test } from "bun:test";
 
-import { DISCORD_LINKS, LINK_CODES } from "./discord/link-store";
 import {
 	ADA,
 	ADA_DISCORD,
 	BEA,
 	CID_DISCORD,
+	CODE_GONE,
 	command,
+	DISCORD_LINKS,
 	database,
 	EMAIL_ONLY,
 	fromSite,
+	INVALID_CODE,
 	interact,
+	LINK_CODES,
+	NO_STEAM,
 	request,
 	signIn,
 	startLink,
 	testEnv,
 	useDiscordRoutes,
 } from "./discord-routes-harness";
-import { CODE_GONE, INVALID_CODE, NO_STEAM } from "./routes/discord-link";
 import { TEST_ORIGIN } from "./test-helpers/route-app";
 
 // The site's half of /link: only a signed-in merc with Steam, on the site
@@ -41,7 +44,9 @@ function confirm(code: string): Promise<Response> {
 
 function linkedSteamIds(): Record<string, string> {
 	return Object.fromEntries(
-		database.documents(DISCORD_LINKS).map((link) => [String(link._id), String(link.steamId)])
+		database
+			.documents(DISCORD_LINKS)
+			.map((link) => [String(link._id), String(link.steamId)])
 	);
 }
 
@@ -67,16 +72,18 @@ describe("Confirming a /link page", () => {
 
 		const linked = await confirm(code);
 		expect(linked.status).toBe(200);
-		expect(((await linked.json()) as { link: { discordName: string } }).link.discordName).toBe(
-			"Ada on Discord"
-		);
+		expect(
+			((await linked.json()) as { link: { discordName: string } }).link
+				.discordName
+		).toBe("Ada on Discord");
 		expect(linkedSteamIds()).toEqual({ [ADA_DISCORD.id]: ADA.steamId });
 
 		const mine = await fromSite(LINK, "GET");
 		expect(mine.status).toBe(200);
-		expect(((await mine.json()) as { link: { discordName: string } | null }).link?.discordName).toBe(
-			"Ada on Discord"
-		);
+		expect(
+			((await mine.json()) as { link: { discordName: string } | null }).link
+				?.discordName
+		).toBe("Ada on Discord");
 	});
 
 	test("after linking, the Discord user's own /rank reads their merc", async () => {
@@ -92,7 +99,9 @@ describe("Confirming a /link page", () => {
 				value: 12,
 			},
 		]);
-		const before = (await (await interact(command("rank", ADA_DISCORD))).json()) as {
+		const before = (await (
+			await interact(command("rank", ADA_DISCORD))
+		).json()) as {
 			data: { embeds: { description?: string; title?: string }[] };
 		};
 		expect(before.data.embeds[0]?.description).toContain("Run /link");
@@ -100,7 +109,9 @@ describe("Confirming a /link page", () => {
 		const code = await startLink(ADA_DISCORD);
 		signIn(ADA);
 		expect((await confirm(code)).status).toBe(200);
-		const after = (await (await interact(command("rank", ADA_DISCORD))).json()) as {
+		const after = (await (
+			await interact(command("rank", ADA_DISCORD))
+		).json()) as {
 			data: { embeds: { title?: string }[] };
 		};
 		expect(after.data.embeds[0]?.title).toContain("Example Ada");
@@ -111,10 +122,26 @@ describe("Confirming a /link page", () => {
 		signIn(ADA);
 		expect((await confirm(code)).status).toBe(200);
 		expect(await errorOf(await confirm(code), 410)).toBe(CODE_GONE);
-		expect(await errorOf(await fromSite(PREVIEW, "POST", { code }), 410)).toBe(CODE_GONE);
+		expect(await errorOf(await fromSite(PREVIEW, "POST", { code }), 410)).toBe(
+			CODE_GONE
+		);
 		// Not by another merc either: the code is spent.
 		signIn(BEA);
 		expect(await errorOf(await confirm(code), 410)).toBe(CODE_GONE);
+		expect(linkedSteamIds()).toEqual({ [ADA_DISCORD.id]: ADA.steamId });
+	});
+
+	test("two confirms of one code at once: one links, the other is refused (410)", async () => {
+		const code = await startLink(ADA_DISCORD);
+		signIn(ADA);
+		const answers = await Promise.all([
+			confirm(code),
+			confirm(code),
+			confirm(code),
+		]);
+		expect(answers.map((answer) => answer.status).sort()).toEqual([
+			200, 410, 410,
+		]);
 		expect(linkedSteamIds()).toEqual({ [ADA_DISCORD.id]: ADA.steamId });
 	});
 
@@ -127,7 +154,9 @@ describe("Confirming a /link page", () => {
 				{ $set: { expiresAt: new Date(Date.now() - 1000) } }
 			);
 		signIn(ADA);
-		expect(await errorOf(await fromSite(PREVIEW, "POST", { code }), 410)).toBe(CODE_GONE);
+		expect(await errorOf(await fromSite(PREVIEW, "POST", { code }), 410)).toBe(
+			CODE_GONE
+		);
 		expect(await errorOf(await confirm(code), 410)).toBe(CODE_GONE);
 		expect(database.documents(DISCORD_LINKS)).toHaveLength(0);
 	});
@@ -145,19 +174,26 @@ describe("Confirming a /link page", () => {
 		const [nonce = "", signature = ""] = code.split(".");
 		const flipped = `${nonce}.${signature[0] === "A" ? "B" : "A"}${signature.slice(1)}`;
 		signIn(ADA);
-		for (const forged of [
+		const forgeries = [
 			flipped,
 			`${"A".repeat(22)}.${"A".repeat(22)}`,
 			nonce,
 			"",
 			`${code}x`,
-		]) {
-			expect(await errorOf(await confirm(forged), 400)).toBe(INVALID_CODE);
-		}
-		expect(await errorOf(await fromSite(LINK, "POST", { code: 12 }), 400)).toBe(INVALID_CODE);
-		expect(await errorOf(await fromSite(LINK, "POST", { code, steamId: BEA.steamId }), 400)).toBe(
+		];
+		const errors = await Promise.all(
+			forgeries.map(async (forged) => errorOf(await confirm(forged), 400))
+		);
+		expect(errors).toEqual(forgeries.map(() => INVALID_CODE));
+		expect(await errorOf(await fromSite(LINK, "POST", { code: 12 }), 400)).toBe(
 			INVALID_CODE
 		);
+		expect(
+			await errorOf(
+				await fromSite(LINK, "POST", { code, steamId: BEA.steamId }),
+				400
+			)
+		).toBe(INVALID_CODE);
 		expect(database.documents(DISCORD_LINKS)).toHaveLength(0);
 		// The real code still works after the refusals.
 		expect((await confirm(code)).status).toBe(200);
@@ -180,7 +216,10 @@ describe("Confirming a /link page", () => {
 		const foreign = (method: "DELETE" | "POST", path: string, body?: unknown) =>
 			request(path, {
 				...(body === undefined ? {} : { body: JSON.stringify(body) }),
-				headers: { "content-type": "application/json", origin: "https://example.com" },
+				headers: {
+					"content-type": "application/json",
+					origin: "https://example.com",
+				},
 				method,
 			});
 		expect((await foreign("POST", LINK, { code })).status).toBe(403);
@@ -199,7 +238,9 @@ describe("Confirming a /link page", () => {
 			method: "POST",
 		});
 		expect(plain.status).toBe(415);
-		expect((await fromSite(LINK, "POST", { code: "x".repeat(2000) })).status).toBe(413);
+		expect(
+			(await fromSite(LINK, "POST", { code: "x".repeat(2000) })).status
+		).toBe(413);
 		expect(database.documents(DISCORD_LINKS)).toHaveLength(0);
 	});
 
@@ -207,11 +248,16 @@ describe("Confirming a /link page", () => {
 		signIn(ADA);
 		expect((await confirm(await startLink(ADA_DISCORD))).status).toBe(200);
 		const code = await startLink(CID_DISCORD);
-		const preview = (await (await fromSite(PREVIEW, "POST", { code })).json()) as {
+		const preview = (await (
+			await fromSite(PREVIEW, "POST", { code })
+		).json()) as {
 			discordName: string;
 			replaces: string | null;
 		};
-		expect(preview).toMatchObject({ discordName: "Cid on Discord", replaces: "Ada on Discord" });
+		expect(preview).toMatchObject({
+			discordName: "Cid on Discord",
+			replaces: "Ada on Discord",
+		});
 		expect((await confirm(code)).status).toBe(200);
 		expect(linkedSteamIds()).toEqual({ [CID_DISCORD.id]: ADA.steamId });
 	});
@@ -240,8 +286,16 @@ describe("The site's own link", () => {
 		expect(removed.status).toBe(200);
 		expect(await removed.json()).toEqual({ removed: true });
 		expect(linkedSteamIds()).toEqual({ [ADA_DISCORD.id]: ADA.steamId });
-		expect(await (await fromSite(LINK, "DELETE")).json()).toEqual({ removed: false });
+		expect(await (await fromSite(LINK, "DELETE")).json()).toEqual({
+			removed: false,
+		});
 		expect(await (await fromSite(LINK, "GET")).json()).toEqual({ link: null });
+	});
+
+	test("a bare GET (no cookie, no origin, as the site page's gate asks) is 401 while on, 404 while off", async () => {
+		expect((await request(LINK)).status).toBe(401);
+		testEnv.DISCORD_APPLICATION_ID = undefined;
+		expect((await request(LINK)).status).toBe(404);
 	});
 
 	test("every link route is off (404) while the bot is", async () => {

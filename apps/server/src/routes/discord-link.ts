@@ -41,7 +41,8 @@ const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const SITE_ONLY = "Discord linking takes requests from Renown only";
 const UNAVAILABLE = "Discord linking is not available right now";
 export const NO_STEAM = "Sign in with Steam to link your Discord account";
-export const INVALID_CODE = "This link is not valid. Run /link in Discord again.";
+export const INVALID_CODE =
+	"This link is not valid. Run /link in Discord again.";
 export const CODE_GONE =
 	"This link was already used or has ended. Run /link in Discord again.";
 

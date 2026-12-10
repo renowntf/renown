@@ -17,7 +17,10 @@ import {
 	parseLinkPreview,
 } from "@/lib/discord-link";
 
-const FAILED: LinkResult<never> = { ok: false, refusal: { kind: "failed", text: OFFLINE } };
+const FAILED: LinkResult<never> = {
+	ok: false,
+	refusal: { kind: "failed", text: OFFLINE },
+};
 
 async function call<T>(
 	path: string,
@@ -51,16 +54,26 @@ export function readCurrentLink(): Promise<LinkResult<CurrentLink | null>> {
 
 /** Who a code would link, without using it. */
 export function previewLink(code: string): Promise<LinkResult<LinkPreview>> {
-	return call(DISCORD_LINK_PREVIEW_PATH, "POST", (body) => parseLinkPreview(body) ?? undefined, {
-		code,
-	});
+	return call(
+		DISCORD_LINK_PREVIEW_PATH,
+		"POST",
+		(body) => parseLinkPreview(body) ?? undefined,
+		{
+			code,
+		}
+	);
 }
 
 /** Uses the code: links its Discord user to the signed-in Steam account. */
 export function confirmLink(code: string): Promise<LinkResult<CurrentLink>> {
-	return call(DISCORD_LINK_PATH, "POST", (body) => parseCurrentLink(body) ?? undefined, {
-		code,
-	});
+	return call(
+		DISCORD_LINK_PATH,
+		"POST",
+		(body) => parseCurrentLink(body) ?? undefined,
+		{
+			code,
+		}
+	);
 }
 
 /** Removes the signed-in Steam account's link. */

@@ -1,33 +1,16 @@
 // What the Discord link page shows, from its state alone (the panel,
-// discord-link-panel.tsx, holds the state and makes the calls). The confirm
+// discord-link-panel.tsx, holds the state; discord-link-flow.ts makes each
+// step). The confirm
 // step names the Discord user in full and says what linking hands them, so a
 // link page sent by someone else is not confirmed by mistake.
 
 import Link from "next/link";
 
+import { SkelLines } from "@/components/skeleton-bars";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import type { CurrentLink, LinkPreview } from "@/lib/discord-link";
 
-export interface LinkNote {
-	good: boolean;
-	text: string;
-}
-
-export type DiscordLinkState =
-	| { kind: "loading" }
-	/** Signed out; `hadCode` when the page came from /link. */
-	| { hadCode: boolean; kind: "guest" }
-	| { kind: "no-steam" }
-	/** The link could not be read: nothing is shown as linked or not. */
-	| { kind: "failed"; text: string }
-	| {
-			busy: boolean;
-			current: CurrentLink | null;
-			kind: "ready";
-			note: LinkNote | null;
-			/** The /link page's Discord user, waiting for Link. */
-			offer: LinkPreview | null;
-	  };
+import type { DiscordLinkState } from "./discord-link-flow";
 
 export interface DiscordLinkActions {
 	onDecline: () => void;
@@ -35,14 +18,20 @@ export interface DiscordLinkActions {
 	onUnlink: () => void;
 }
 
-const WHEN: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+const WHEN: Intl.DateTimeFormatOptions = {
+	dateStyle: "medium",
+	timeStyle: "short",
+};
 
 function Offer({
 	busy,
 	offer,
 	onDecline,
 	onLink,
-}: { busy: boolean; offer: LinkPreview } & Pick<DiscordLinkActions, "onDecline" | "onLink">) {
+}: { busy: boolean; offer: LinkPreview } & Pick<
+	DiscordLinkActions,
+	"onDecline" | "onLink"
+>) {
 	return (
 		<div data-testid="discord-offer">
 			<h2>Link this Discord account?</h2>
@@ -53,16 +42,19 @@ function Offer({
 				</li>
 			</ul>
 			<p className="rn-account__note" data-good={false} role="alert">
-				Only press Link if <b>{offer.discordName}</b> is your own Discord account. That
-				account can then show your Renown records and change what you wear, from Discord.
+				Only press Link if <b>{offer.discordName}</b> is your own Discord
+				account. That account can then show your Renown records and change what
+				you wear, from Discord.
 			</p>
 			{offer.replaces ? (
 				<p data-testid="discord-offer-replaces">
-					Your Steam account is linked to <b>{offer.replaces}</b> now. Linking moves it to{" "}
-					<b>{offer.discordName}</b>.
+					Your Steam account is linked to <b>{offer.replaces}</b> now. Linking
+					moves it to <b>{offer.discordName}</b>.
 				</p>
 			) : null}
-			<p>This link page ends {offer.expiresAt.toLocaleString(undefined, WHEN)}.</p>
+			<p>
+				This link page ends {offer.expiresAt.toLocaleString(undefined, WHEN)}.
+			</p>
 			<div className="rn-form__row">
 				<button
 					className="rn-btn rn-btn--go"
@@ -73,7 +65,12 @@ function Offer({
 				>
 					Link
 				</button>
-				<button className="rn-btn" disabled={busy} onClick={onDecline} type="button">
+				<button
+					className="rn-btn"
+					disabled={busy}
+					onClick={onDecline}
+					type="button"
+				>
 					This is not me
 				</button>
 			</div>
@@ -98,7 +95,9 @@ function Current({
 			<ul className="rn-account__methods">
 				<li className="rn-account__method" data-testid="discord-current">
 					<span>Discord</span>
-					<strong data-missing={!current}>{current ? current.discordName : "Not linked"}</strong>
+					<strong data-missing={!current}>
+						{current ? current.discordName : "Not linked"}
+					</strong>
 				</li>
 			</ul>
 			{current ? (
@@ -114,24 +113,45 @@ function Current({
 						Unlink
 					</button>
 				</>
-			) : offered ? null : (
-				<p>Run /link in Renown's Discord app to get a link page for your Discord account.</p>
+			) : null}
+			{current || offered ? null : (
+				<p>
+					Run /link in Renown's Discord app to get a link page for your Discord
+					account.
+				</p>
 			)}
 		</>
 	);
 }
 
-function Body({ actions, state }: { actions: DiscordLinkActions; state: DiscordLinkState }) {
+function Body({
+	actions,
+	state,
+}: {
+	actions: DiscordLinkActions;
+	state: DiscordLinkState;
+}) {
 	switch (state.kind) {
 		case "loading":
-			return <p role="status">Reading your account.</p>;
+		case "off":
+			// "off" never draws: the panel answers the site's 404 first.
+			return (
+				<SkelLines
+					height={40}
+					label="Reading your Discord link"
+					widths={["100%", "100%", "45%"]}
+				/>
+			);
 		case "guest":
 			return (
 				<>
 					<p>Sign in with Steam to link your Discord account.</p>
 					<SteamSignInButton />
 					{state.hadCode ? (
-						<p>Then open the link from Discord again. It works for ten minutes after /link.</p>
+						<p>
+							Then open the link from Discord again. It works for ten minutes
+							after /link.
+						</p>
 					) : null}
 				</>
 			);
@@ -139,7 +159,8 @@ function Body({ actions, state }: { actions: DiscordLinkActions; state: DiscordL
 			return (
 				<>
 					<p>
-						A Discord account links to a Steam account. Connect Steam to this account first.
+						A Discord account links to a Steam account. Connect Steam to this
+						account first.
 					</p>
 					<SteamSignInButton label="Connect Steam" link />
 				</>
@@ -150,7 +171,8 @@ function Body({ actions, state }: { actions: DiscordLinkActions; state: DiscordL
 					{state.text}
 				</p>
 			);
-		case "ready":
+		default:
+			// Ready: the code's offer, if any, then the current link.
 			return (
 				<>
 					{state.note ? (

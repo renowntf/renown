@@ -64,7 +64,8 @@ export async function readStanding(
 		readCountries(db, [steamId]),
 	]);
 	const boardName =
-		typeof careerEntry?.displayName === "string" && careerEntry.displayName.trim()
+		typeof careerEntry?.displayName === "string" &&
+		careerEntry.displayName.trim()
 			? careerEntry.displayName
 			: null;
 	const displayName = boardName ?? accountName;
