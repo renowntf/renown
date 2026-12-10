@@ -7,12 +7,14 @@
 	}
 
 	/* Every bulb lit and still, as the Festivizer's lights would be
-	   without their twinkle. */
+	   without their twinkle. The boss stage and bar strings are scoped
+	   to their parents: community CSS loads after this file, so a bare
+	   class would lose to its animation rule. */
 	.xm-board::before,
 	html[data-season="winter"] .rn-stage::before,
 	html[data-season="winter"] .s0-hero::before,
-	.cg-stage__garland,
-	.cg-bar__lights {
+	.cg-stage > .cg-stage__garland,
+	.cg-bar .cg-bar__lights {
 		background-image: var(--xm-lights-lit);
 		animation: none;
 	}
