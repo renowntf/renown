@@ -72,12 +72,7 @@ function wornCosmetics(): Worn[] {
 			const robotHere = fileOf(`${SITE}robots/models/${preview.model}.glb`);
 			for (const worn of preview.wear) {
 				const key = `${preview.model} ${preview.headScale ?? 1} ${worn.model}`;
-				if (
-					robotHere &&
-					!worn.held &&
-					!seen.has(key) &&
-					itemFile(worn.model)
-				) {
+				if (robotHere && !worn.held && !seen.has(key) && itemFile(worn.model)) {
 					seen.add(key);
 					out.push({
 						cosmetic: worn.model,
@@ -92,10 +87,7 @@ function wornCosmetics(): Worn[] {
 }
 
 /** How many vertices of the meshes ride the head, and the model origin. */
-function riding(
-	meshes: readonly SkinnedMesh[],
-	head: Object3D | null
-): Riding {
+function riding(meshes: readonly SkinnedMesh[], head: Object3D | null): Riding {
 	const out: Riding = { head: 0, origin: 0 };
 	for (const mesh of meshes) {
 		const { count } = mesh.geometry.getAttribute("position");

@@ -101,9 +101,7 @@ export function robotLoadoutOn(
 	missionId?: string | null
 ): MvmRobotLoadout | null {
 	const variant = missionId
-		? robot.loadoutVariants?.find((each) =>
-				each.missionIds.includes(missionId)
-			)
+		? robot.loadoutVariants?.find((each) => each.missionIds.includes(missionId))
 		: undefined;
 	return variant?.loadout ?? robot.loadout;
 }

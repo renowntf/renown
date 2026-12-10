@@ -8,6 +8,7 @@ import {
 	type MvmRobotPreview,
 	robotById,
 	robotDrawsItems,
+	robotHeldItem,
 	robotLoadoutOn,
 	robotWearModels,
 } from "@renown/game-data";
@@ -297,8 +298,8 @@ function robotOf(id: string): MvmRobotDefinition {
 
 /** The models the stage puts on a robot on a mission, the held one first. */
 function wornOn(id: string, missionId?: string): string[] {
-	return (robotStage(robotOf(id), missionId).preview?.wear ?? []).map(
-		(worn) => (worn.held ? `held ${worn.model}` : worn.model)
+	return (robotStage(robotOf(id), missionId).preview?.wear ?? []).map((worn) =>
+		worn.held ? `held ${worn.model}` : worn.model
 	);
 }
 
@@ -338,9 +339,7 @@ describe("on every mission the stage wears that mission's loadout", () => {
 				"player/items/all_class/skull_demo",
 			].sort()
 		);
-		expect(robotStage(robotOf("giant-demoknight")).preview?.pose).toBe(
-			"item1"
-		);
+		expect(robotStage(robotOf("giant-demoknight")).preview?.pose).toBe("item1");
 	});
 
 	test("the Heavies: each one's gloves or gun in hand and its own hat", () => {
@@ -355,9 +354,7 @@ describe("on every mission the stage wears that mission's loadout", () => {
 		// Big Rock sends it with the Gloves of Running Urgently and no hat.
 		expect(wornOn("heavyweight-champ", "mvm_bigrock")).toEqual([`held ${kgb}`]);
 		const gru = robotLoadoutOn(robotOf("heavyweight-champ"), "mvm_bigrock");
-		expect(
-			gru?.items.find((item) => item.slot === gru.held)?.id
-		).toBe(1184);
+		expect(gru ? robotHeldItem(gru)?.id : null).toBe(1184);
 		expect(wornOn("steel-gauntlet")).toEqual([`held ${fists}`]);
 		expect(wornOn("captain-punch")).toEqual([
 			`held ${fists}`,

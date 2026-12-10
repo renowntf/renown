@@ -71,9 +71,7 @@ export function festiveArtOf(entries: unknown): FestiveArt {
 		}
 		const src = `${COSMETICS}/${entry.file}`;
 		const name = typeof entry.name === "string" ? entry.name : "";
-		const fileSlug = entry.file
-			.slice(FESTIVE_DIR.length)
-			.replace(/\.\w+$/, "");
+		const fileSlug = entry.file.slice(FESTIVE_DIR.length).replace(/\.\w+$/, "");
 		if (slug(name) === hatSlug || fileSlug === hatSlug) {
 			hat = src;
 		} else if (name && typeof entry.model === "string") {
