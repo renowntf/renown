@@ -40,6 +40,19 @@ Ended codes are dropped an hour after they end (TTL index), so a replay within t
 4. Register the commands from `apps/discord` with `bun src/register-commands.ts --apply`, with `DISCORD_APPLICATION_ID` and `DISCORD_BOT_TOKEN` (and `DISCORD_GUILD_ID` for one server) set for that one run only.
 5. Publish the player page (below) and take the shots of `/account/discord`.
 
+## Presence (the green dot)
+
+A bot that only answers interactions never shows as online in Discord; only a Gateway connection does. `apps/discord/src/presence.ts` is a small service that holds that one connection and nothing else: it identifies with no intents (it reads no messages or members), sets the bot's presence, heartbeats, and resumes or reconnects when Discord asks (op 7, op 9) or the connection goes quiet (no heartbeat ACK). Slash commands do not depend on it. It has no dependencies beyond Bun (`presence-gateway.ts` holds the Gateway client).
+
+- `DISCORD_BOT_TOKEN`: required. Only this service and the one-off `register-commands.ts` run read it; the API's env schema still has no slot for it.
+- `DISCORD_PRESENCE_TEXT`: optional activity line, default `renown.tf` (cut at 128 characters).
+- `DISCORD_PRESENCE_TYPE`: optional, `0` Playing (default), `2` Listening, `3` Watching, `5` Competing.
+- `PORT`: optional health port, default `3020`. `GET /health` answers `{"connected":true}` with 200 while the bot is online and `{"connected":false}` with 503 while it connects or reconnects.
+
+Run it locally from `apps/discord` with `bun run presence` (token in the environment, never in a file in the repo). Reconnects back off from 1 s, doubling to 60 s, with jitter, and the count resets on READY or RESUMED. Close code 4004 (bad or reset token) and 4010 to 4014 (shard, API version or intents) are fatal: one `presence: FATAL gateway close <code>` log line and exit code 1. With `restart: unless-stopped` Docker restarts it after that with its own growing delay (up to a minute), so after a FATAL line fix the token or stop the service. SIGTERM closes the connection (the bot goes offline at once) and exits 0. The token is only in the IDENTIFY and RESUME frames: never logged, never in an error, never in the health answer.
+
+On the host it is the `discord-presence` Compose service (`infra/dokploy/Dockerfile.discord-presence`, target `discord-presence`), behind the Compose profile of the same name, so deploys do not build or start it until `COMPOSE_PROFILES=discord-presence` and the token are set. See "Discord presence" in `infra/dokploy/README.md`. Tests: `presence-gateway.test.ts` and `presence.test.ts` in `apps/discord` (fake socket and fake clock).
+
 ## Player page when the bot ships
 
 Add `apps/fumadocs/content/docs/discord-bot.mdx`, listed in `meta.json` under "Items and people", from the commands in `apps/discord/src/commands.ts`. It covers what each command shows, the `player` option (Steam profile link, SteamID64, vanity name or a linked mention), the `country` option of `/leaderboard`, how /link and /unlink work (the one-time page, signed in with Steam), that refusals only show to the caller, and how to add the bot. Link it from the Stats page. The ready text is in the blitz go-live note (`discord-go-live.md`).

@@ -7,6 +7,7 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
+    "presence": "bun src/presence.ts",
     "register-commands": "bun src/register-commands.ts",
     "test": "bun test"
   },
