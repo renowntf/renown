@@ -321,147 +321,6 @@
 	}
 }
 
-/* ---------- The sheet ---------- */
-
-.ct-sheet {
-	display: grid;
-	align-content: start;
-	gap: 8px;
-	min-width: 0;
-	padding: 14px 16px 16px;
-	margin-top: 14px;
-	color: var(--rn-cream);
-	background: rgba(24, 20, 17, 0.94);
-	border-radius: 6px;
-	box-shadow: var(--rn-drop);
-}
-
-.ct-sheet__kind {
-	margin: 0;
-	font-family: var(--rn-label);
-	font-size: 13px;
-	line-height: 1;
-	color: #d08022;
-	text-transform: uppercase;
-}
-
-.ct-sheet__name {
-	margin: 0;
-	font-family: var(--rn-display);
-	font-size: 24px;
-	font-weight: 400;
-	line-height: 1;
-	text-transform: uppercase;
-	overflow-wrap: anywhere;
-}
-
-.ct-sheet__where,
-.ct-sheet__locked {
-	margin: 0;
-	font-family: var(--rn-label);
-	font-size: 14px;
-	line-height: 1.1;
-	color: var(--rn-muted);
-	text-transform: uppercase;
-}
-
-.ct-band {
-	padding: 4px 8px 3px;
-	margin: 2px 0 0;
-	font-family: var(--rn-label);
-	font-size: 13px;
-	line-height: 1;
-	color: #b59a31;
-	text-transform: uppercase;
-	background: rgba(83, 77, 79, 0.35);
-}
-
-.ct-objs {
-	display: grid;
-	gap: 6px;
-	padding: 0;
-	margin: 0;
-	list-style: none;
-}
-
-.ct-obj {
-	display: grid;
-	grid-template-columns: 22px minmax(0, 1fr);
-	gap: 8px;
-	align-items: start;
-	font-size: 13.5px;
-	line-height: 1.4;
-}
-
-.ct-star {
-	width: 22px;
-	height: 22px;
-	object-fit: contain;
-}
-
-.ct-obj small {
-	font-family: var(--rn-label);
-	font-size: 14px;
-	color: #b59a31;
-	text-transform: uppercase;
-}
-
-.ct-obj--bonus small {
-	color: var(--rn-orange);
-}
-
-.ct-obj b {
-	font-family: var(--rn-label);
-	font-weight: 400;
-	color: var(--rn-orange);
-}
-
-.ct-sheet__pay {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px 12px;
-	align-items: center;
-}
-
-.ct-sheet__pay > small {
-	font-family: var(--rn-label);
-	font-size: 13px;
-	color: var(--rn-muted);
-	text-transform: uppercase;
-}
-
-.ct-sheet__pay .rot-pay__xp {
-	background: #262423;
-}
-
-.ct-sheet__pay .rot-bars {
-	color: var(--rn-cream);
-}
-
-/* The boss: its paper card from the community goal, in one column. */
-.ct-sheet--boss {
-	padding: 12px;
-}
-
-.ct-sheet .gc--board .gc__body {
-	grid-template-areas: none;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 10px;
-	padding: 12px 14px;
-}
-
-.ct-sheet .gc--board .gc__body > * {
-	grid-area: auto;
-}
-
-.ct-sheet .gc--board .gc__facts {
-	display: grid;
-}
-
-.ct-sheet .gc--board .gc__name {
-	font-size: 24px;
-}
-
 /* ---------- A wide device: names on the map, the sheet on the screen ---------- */
 
 @container (min-width: 760px) {
@@ -474,7 +333,7 @@
 	}
 
 	/* The screen's right side: x 572 to 876, y 56 to 472 of the frame. */
-	.ct-dev > .ct-sheet {
+	.ct-dev > .ct-page {
 		position: absolute;
 		top: 9.3%;
 		left: 59.8%;
@@ -490,21 +349,21 @@
 		animation: ct-power-on 520ms ease-out both;
 	}
 
-	.ct-dev > .ct-sheet--boss {
+	.ct-dev > .ct-page--boss {
 		background: none;
 		backdrop-filter: none;
 		padding: 0;
 		box-shadow: none;
 	}
 
-	.ct-dev > .ct-sheet--boss > .ct-sheet__kind {
+	.ct-dev > .ct-page--boss > .ct-page__kind {
 		display: none;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.ct-map,
-	.ct-dev > .ct-sheet,
+	.ct-dev > .ct-page,
 	.ct-node--boss .ct-node__tile::after,
 	.ct-dev__lamp.is-lit {
 		animation: none;

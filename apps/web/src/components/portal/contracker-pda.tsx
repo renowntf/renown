@@ -31,6 +31,12 @@ import { progressPercent } from "./shared";
 
 const ART = "/assets/tf2/contracker";
 
+/** Joins the class names that apply. Kept out of template strings so the
+ * formatter can't eat the space in front of a state class. */
+function classes(...names: (string | false)[]): string {
+	return names.filter(Boolean).join(" ");
+}
+
 function at(spot: MapSpot | undefined): CSSProperties {
 	return spot ? { left: `${spot.x}%`, top: `${spot.y}%` } : {};
 }
@@ -56,7 +62,7 @@ function Node({
 		<button
 			aria-label={done ? `${label}, complete` : label}
 			aria-pressed={picked}
-			className={`ct-node ct-node--${variant}${done ? " is-done" : ""}${picked ? " is-on" : ""}`}
+			className={classes("ct-node", `ct-node--${variant}`, done && "is-done", picked && "is-on")}
 			data-sound="item-paper"
 			onClick={onPick}
 			style={at(spot)}
@@ -97,7 +103,7 @@ function Key({
 	return (
 		<button
 			aria-pressed={lit}
-			className={`ct-key ct-key--${slot}${lit ? " is-lit" : ""}`}
+			className={classes("ct-key", `ct-key--${slot}`, lit && "is-lit")}
 			data-sound="item-paper"
 			onClick={onPress}
 			type="button"
@@ -246,7 +252,7 @@ export function ConTracker({
 				)}
 				<span
 					aria-hidden="true"
-					className={`ct-dev__lamp${authenticated ? " is-lit" : ""}`}
+					className={classes("ct-dev__lamp", authenticated && "is-lit")}
 				/>
 			</div>
 			{shown === BOSS_PICK && boss && now !== null ? (

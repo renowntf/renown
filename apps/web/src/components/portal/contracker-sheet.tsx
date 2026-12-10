@@ -70,12 +70,12 @@ export function ContractSheet({
 	const operationsDone = operations.filter((entry) => entry.done).length;
 	const { bonus } = rotation.weekly;
 	return (
-		<section aria-label={contract.title} className="ct-sheet">
-			<p className="ct-sheet__kind">
+		<section aria-label={contract.title} className="ct-page">
+			<p className="ct-page__kind">
 				{weekly ? "Weekly operation" : `Daily order ${dailyIndex + 1}`}
 			</p>
-			<h3 className="ct-sheet__name">{contract.title}</h3>
-			{place ? <p className="ct-sheet__where">{place}</p> : null}
+			<h3 className="ct-page__name">{contract.title}</h3>
+			{place ? <p className="ct-page__where">{place}</p> : null}
 			<p className="ct-band">Objectives</p>
 			<ul className="ct-objs">
 				<li className="ct-obj">
@@ -103,16 +103,16 @@ export function ContractSheet({
 			{authenticated ? (
 				<PointsBar goal={contract.goal} value={contract.progress} />
 			) : (
-				<p className="ct-sheet__locked">Sign in to track this</p>
+				<p className="ct-page__locked">Sign in to track this</p>
 			)}
 			{hasPay(contract.reward) ? (
-				<div className="ct-sheet__pay">
+				<div className="ct-page__pay">
 					<small>Rewards</small>
 					<Pay reward={contract.reward} />
 				</div>
 			) : null}
 			{weekly && hasPay(bonus.reward) ? (
-				<div className="ct-sheet__pay">
+				<div className="ct-page__pay">
 					<small>Bonus</small>
 					<Pay reward={bonus.reward} />
 				</div>
@@ -134,9 +134,9 @@ export function BossSheet({
 	return (
 		<section
 			aria-label={`Community goal: ${entry.definition.boss.name}`}
-			className="ct-sheet ct-sheet--boss"
+			className="ct-page ct-page--boss"
 		>
-			<p className="ct-sheet__kind">Community goal</p>
+			<p className="ct-page__kind">Community goal</p>
 			<GoalPanel entry={entry} now={now} onOpen={onOpen} place="board" />
 		</section>
 	);
