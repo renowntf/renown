@@ -21,7 +21,7 @@
 	--mv-top: calc(72px + env(safe-area-inset-top, 0px));
 	--mv-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
 	/* Between the picture and the caption under it (desktop). */
-	--mv-caption-gap: 12px;
+	--mv-caption-gap: 16px;
 }
 
 .mv-portal {
