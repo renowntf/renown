@@ -24,9 +24,11 @@ html[data-season="winter"] .s0-hero::before {
 	height: 40px;
 	pointer-events: none;
 	content: "";
-	background: var(--xm-lights-a) 0 0 / 154px 40px repeat-x;
-	filter: var(--rn-lift-soft);
-	animation: xm-twinkle 1.4s steps(1) infinite;
+	background: var(--xm-lights-1) 0 0 / 154px 40px repeat-x;
+	filter: var(--rn-lift-soft) brightness(var(--xm-glow));
+	animation:
+		xm-twinkle 3s steps(1) infinite,
+		xm-glow 0.5s ease-in-out infinite alternate;
 }
 
 .xm-part {

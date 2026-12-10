@@ -14,7 +14,7 @@
 }
 
 /* Fairy lights strung along the banner's top edge, over both plates,
-   twinkling like the lobby's. */
+   twinkling like the lobby's (Festivizer lights, smissmas/chrome.css). */
 .xm-board::before {
 	position: absolute;
 	inset: 0 0 auto;
@@ -22,9 +22,11 @@
 	height: 34px;
 	pointer-events: none;
 	content: "";
-	background: var(--xm-lights-a) 0 -3px / 132px 34px repeat-x;
-	filter: drop-shadow(0 2px 0 rgba(30, 12, 10, 0.3));
-	animation: xm-twinkle 1.4s steps(1) infinite;
+	background: var(--xm-lights-1) 0 -3px / 132px 34px repeat-x;
+	filter: drop-shadow(0 2px 0 rgba(30, 12, 10, 0.3)) brightness(var(--xm-glow));
+	animation:
+		xm-twinkle 3s steps(1) infinite,
+		xm-glow 0.5s ease-in-out infinite alternate;
 }
 
 /* The banner: a worn RED plate with the words, and a tan one cut on the
