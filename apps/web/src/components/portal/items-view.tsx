@@ -49,7 +49,6 @@ const FILTERS: readonly { id: ItemFilter; label: string }[] = [
 	{ id: "heads", label: "Heads" },
 ];
 
-
 const PAGE_HASHES: Readonly<Record<ItemsPage, string>> = {
 	backpack: "",
 	book: BOOK_HASH,

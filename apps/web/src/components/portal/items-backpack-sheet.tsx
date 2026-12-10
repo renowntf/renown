@@ -98,9 +98,7 @@ function Inspect({
 					<MetalBars scrap={meltedScrap} />
 				</p>
 			) : null}
-			<span className="rn-stamp">
-				{selected.full ? "Full stack" : "Owned"}
-			</span>
+			<span className="rn-stamp">{selected.full ? "Full stack" : "Owned"}</span>
 		</aside>
 	);
 }
