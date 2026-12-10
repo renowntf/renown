@@ -278,8 +278,8 @@ export function recordSyncProgress(
 					seasonNumber,
 					sequence: sync.sequence,
 					serverId: sync.serverId,
-					steamId: sync.steamId,
 					stats: sync.stats,
+					steamId: sync.steamId,
 				})
 			)
 			.pipe(
