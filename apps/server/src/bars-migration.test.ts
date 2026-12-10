@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { type Db, type Document, MongoClient } from "mongodb";
+import { type Db, MongoClient } from "mongodb";
 
 import { migrateToBars } from "./bars-migration";
+import type { StoredDoc } from "./bars-migration-fields";
 
 // The bars migration against a real Mongo, set by TEST_MONGO_URL (skipped
 // without it). It seeds documents in the old shapes, checks a dry run writes
@@ -16,7 +17,7 @@ const C = "76561198000000003";
 const at = new Date("2026-12-10T12:00:00.000Z");
 
 function docs(db: Db, name: string) {
-	return db.collection<Document>(name);
+	return db.collection<StoredDoc>(name);
 }
 
 async function seed(db: Db): Promise<void> {

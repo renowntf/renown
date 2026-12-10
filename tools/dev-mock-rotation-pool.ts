@@ -34,7 +34,8 @@ export interface Template {
 
 export const DAILY_POOL: readonly Template[] = [
 	{
-		describe: (goal, place) => `Collect ${goal.toLocaleString("en-US")} credits on ${place}.`,
+		describe: (goal, place) =>
+			`Collect ${goal.toLocaleString("en-US")} credits on ${place}.`,
 		goals: [1200, 1800, 2400],
 		key: "credits",
 		scope: "map",
@@ -62,7 +63,9 @@ export const DAILY_POOL: readonly Template[] = [
 	},
 	{
 		describe: (goal, place) =>
-			goal === 1 ? `Help destroy a tank on ${place}.` : `Help destroy ${goal} tanks on ${place}.`,
+			goal === 1
+				? `Help destroy a tank on ${place}.`
+				: `Help destroy ${goal} tanks on ${place}.`,
 		goals: [1, 2],
 		key: "tanks",
 		scope: "map",
@@ -125,7 +128,8 @@ export const DAILY_POOL: readonly Template[] = [
 		xp: 500,
 	},
 	{
-		describe: (goal, place) => `Deal ${goal.toLocaleString("en-US")} damage on ${place}.`,
+		describe: (goal, place) =>
+			`Deal ${goal.toLocaleString("en-US")} damage on ${place}.`,
 		goals: [40_000, 60_000],
 		key: "damage",
 		scope: "map",
@@ -182,7 +186,8 @@ export const WEEKLY_POOL: readonly Template[] = [
 		xp: 3000,
 	},
 	{
-		describe: (goal, place) => `Collect ${goal.toLocaleString("en-US")} credits on ${place}.`,
+		describe: (goal, place) =>
+			`Collect ${goal.toLocaleString("en-US")} credits on ${place}.`,
 		goals: [12_000, 15_000],
 		key: "credits",
 		scope: "map",

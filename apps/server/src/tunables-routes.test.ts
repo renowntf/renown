@@ -290,9 +290,7 @@ describe("Tunables API", () => {
 		expect(grant?.xp).toBe(250);
 		const bars = database
 			.documents("renown_reward_grants")
-			.find(
-				(entry) => entry.steamId === merc.steamId && entry.kind === "bars"
-			);
+			.find((entry) => entry.steamId === merc.steamId && entry.kind === "bars");
 		expect(bars?.bars).toBe(3);
 	});
 

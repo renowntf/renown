@@ -329,8 +329,7 @@ export const banners: CosmeticItem[] = [
 		),
 	},
 	{
-		blurb:
-			"What was left of a season community boss, melted down for bars.",
+		blurb: "What was left of a season community boss, melted down for bars.",
 		id: "banner-scrap-heap",
 		kind: "banner",
 		name: "Bar Heap",

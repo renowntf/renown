@@ -1,6 +1,11 @@
 import type { Collection, Db, Document } from "mongodb";
 
-import { moveNumberField, type StepCount } from "./bars-migration-fields";
+import {
+	moveNumberField,
+	type StepCount,
+	type StoredDoc,
+	type StoredId,
+} from "./bars-migration-fields";
 import {
 	migrateContractPayouts,
 	migrateHeadBackpacks,
@@ -83,8 +88,8 @@ function insertedPastDuplicates(error: unknown): number | null {
 
 /** Inserts a batch, keeping the entries an id is already taken by. */
 async function insertNew(
-	next: Collection<Document>,
-	batch: Document[]
+	next: Collection<StoredDoc>,
+	batch: StoredDoc[]
 ): Promise<number> {
 	try {
 		const inserted = await next.insertMany(batch, { ordered: false });
@@ -100,8 +105,8 @@ async function insertNew(
 
 /** How many of these ids the new ledger has. */
 async function presentIn(
-	next: Collection<Document>,
-	ids: unknown[]
+	next: Collection<StoredDoc>,
+	ids: StoredId[]
 ): Promise<number> {
 	return ids.length === 0 ? 0 : next.countDocuments({ _id: { $in: ids } });
 }
@@ -120,13 +125,13 @@ async function moveLedger(
 	if (exists.length === 0) {
 		return { changed: 0, dropped: false, found: 0 };
 	}
-	const old = db.collection<Document>(OLD_LEDGER);
-	const next = db.collection<Document>(LEDGER);
+	const old = db.collection<StoredDoc>(OLD_LEDGER);
+	const next = db.collection<StoredDoc>(LEDGER);
 	let read = 0;
 	let found = 0;
 	let changed = 0;
 	let present = 0;
-	let batch: Document[] = [];
+	let batch: StoredDoc[] = [];
 	const flush = async () => {
 		const ids = batch.map((entry) => entry._id);
 		const had = await presentIn(next, ids);

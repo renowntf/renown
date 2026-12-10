@@ -64,9 +64,7 @@ export function HeadPlate({
 function meltBars(heads: readonly HeadBanked[]): number {
 	return heads.reduce((sum, head) => {
 		const kind = robotHeadKind(head.headId);
-		return (
-			sum + (kind ? head.melted * HEAD_SIZE_RULES[kind.size].meltBars : 0)
-		);
+		return sum + (kind ? head.melted * HEAD_SIZE_RULES[kind.size].meltBars : 0);
 	}, 0);
 }
 
@@ -154,7 +152,9 @@ export function DebriefHeads({
 									</>
 								) : null}
 							</p>
-							{bars > 0 ? <BarAmount amount={bars} className="lk-bars" /> : null}
+							{bars > 0 ? (
+								<BarAmount amount={bars} className="lk-bars" />
+							) : null}
 							<Link
 								className="rn-btn rn-btn--sm"
 								data-sound="panel-open"

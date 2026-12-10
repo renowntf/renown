@@ -178,13 +178,7 @@ export function PassRewardArt({
 	if (image) {
 		return (
 			<span className="bp-art" style={{ height: size, width: size }}>
-				<Image
-					alt=""
-					height={size}
-					src={image}
-					unoptimized
-					width={size}
-				/>
+				<Image alt="" height={size} src={image} unoptimized width={size} />
 			</span>
 		);
 	}

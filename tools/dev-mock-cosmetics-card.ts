@@ -51,20 +51,8 @@ const FRAMES: [
 		"unique",
 		bars(18),
 	],
-	[
-		"blueprint",
-		"Blueprint",
-		"BLU engineering paper.",
-		"unique",
-		bars(18),
-	],
-	[
-		"red-dossier",
-		"RED Dossier",
-		"A red folder tab.",
-		"unique",
-		bars(18),
-	],
+	["blueprint", "Blueprint", "BLU engineering paper.", "unique", bars(18)],
+	["red-dossier", "RED Dossier", "A red folder tab.", "unique", bars(18)],
 	[
 		"australium",
 		"Australium",
@@ -300,27 +288,9 @@ const NAMEPLATES: [
 	ReturnType<typeof bars> | ReturnType<typeof earned>,
 	CosmeticQuality,
 ][] = [
-	[
-		"Hazard Stripe",
-		"hazard",
-		"Hazard tape at both ends.",
-		bars(9),
-		"unique",
-	],
-	[
-		"Mann Co. Paper",
-		"mann-paper",
-		"Company letterhead.",
-		bars(9),
-		"unique",
-	],
-	[
-		"Blueprint",
-		"blueprint",
-		"BLU engineering paper.",
-		bars(18),
-		"unique",
-	],
+	["Hazard Stripe", "hazard", "Hazard tape at both ends.", bars(9), "unique"],
+	["Mann Co. Paper", "mann-paper", "Company letterhead.", bars(9), "unique"],
+	["Blueprint", "blueprint", "BLU engineering paper.", bars(18), "unique"],
 	[
 		"RED Dossier",
 		"red-dossier",
@@ -328,13 +298,7 @@ const NAMEPLATES: [
 		bars(18),
 		"unique",
 	],
-	[
-		"Gravel Pit",
-		"gravel",
-		"Crushed stone from Gravel Pit.",
-		bars(9),
-		"unique",
-	],
+	["Gravel Pit", "gravel", "Crushed stone from Gravel Pit.", bars(9), "unique"],
 	[
 		"Saxxy Gold",
 		"saxxy",
@@ -442,11 +406,7 @@ export const noisemakers: CosmeticItem[] = NOISEMAKERS.map((name) => ({
 
 const POSES: [string, string, ReturnType<typeof bars> | typeof free][] = [
 	["Loadout Idle", "Your class's own loadout-screen stance.", free],
-	[
-		"Victory",
-		"Your class's weapon taunt, one per class and slot.",
-		bars(18),
-	],
+	["Victory", "Your class's weapon taunt, one per class and slot.", bars(18)],
 	["Schadenfreude", "The all-class laugh.", bars(18)],
 	["High Five", "The all-class high five.", bars(18)],
 	["Rock, Paper, Scissors", "The winning throw.", bars(27)],

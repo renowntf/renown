@@ -120,9 +120,7 @@ function hatShelves(items: readonly CosmeticItem[]): CosmeticShelf[] {
  *  (Team Spirit, Australium, anything earned) that the catalog prices apart. */
 function paintShelves(items: readonly CosmeticItem[]): CosmeticShelf[] {
 	const rare = (item: CosmeticItem) =>
-		item.source.kind !== "bars" ||
-		item.color === "team" ||
-		item.shine === true;
+		item.source.kind !== "bars" || item.color === "team" || item.shine === true;
 	const sorted = byPrice(items);
 	return [
 		{

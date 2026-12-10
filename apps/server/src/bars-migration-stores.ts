@@ -8,6 +8,7 @@ import {
 	renameField,
 	sameAs,
 	type StepCount,
+	type StoredDoc,
 } from "./bars-migration-fields";
 import { isRecord, whole } from "./lib/stored-values";
 
@@ -55,7 +56,7 @@ export async function migrateRewardGrants(
 	db: Db,
 	dryRun: boolean
 ): Promise<StepCount> {
-	const grants = db.collection<Document>(REWARD_GRANTS);
+	const grants = db.collection<StoredDoc>(REWARD_GRANTS);
 	const ids = await idsOf(grants, {
 		$or: [
 			{ kind: OLD_KIND },
@@ -103,7 +104,7 @@ export async function migrateSeasonPassClaims(
 	db: Db,
 	dryRun: boolean
 ): Promise<StepCount> {
-	const claims = db.collection<Document>(SEASON_PASS_CLAIMS);
+	const claims = db.collection<StoredDoc>(SEASON_PASS_CLAIMS);
 	const ids = await idsOf(claims, { kind: OLD_KIND });
 	let changed = 0;
 	if (dryRun) {
@@ -177,7 +178,7 @@ export async function migrateTunables(
 	db: Db,
 	dryRun: boolean
 ): Promise<{ history: StepCount; tunables: StepCount }> {
-	const config = db.collection<Document>(CONFIG);
+	const config = db.collection<StoredDoc>(CONFIG);
 	const tunables: StepCount = { changed: 0, found: 0 };
 	const history: StepCount = { changed: 0, found: 0 };
 	const stored = await config.findOne(

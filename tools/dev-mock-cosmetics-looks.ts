@@ -173,7 +173,7 @@ const TIMER_CLASSES = [
 /** A made-up but steady look for any other merc. */
 function generatedLook(steamId: string): CosmeticLoadout {
 	const rand = xorshift(steamId);
-	const pick = <T,>(list: readonly T[]): T | undefined => choose(rand, list);
+	const pick = <T>(list: readonly T[]): T | undefined => choose(rand, list);
 	if (rand() < 0.15) {
 		return {};
 	}

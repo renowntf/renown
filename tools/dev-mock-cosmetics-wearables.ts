@@ -38,22 +38,24 @@ const PAINTS: [string, string, number | string, boolean?][] = [
 	["Australium Gold", "#E7B53B", "Earned with the Season finisher medal", true],
 ];
 
-export const paints: CosmeticItem[] = PAINTS.map(([name, color, price, shine]) => ({
-	blurb:
-		color === "team"
-			? "Your name in RED or BLU, following your team."
-			: shine
-				? "Gold with a slow shine. Never sold."
-				: "Recolours your name on the site and in game chat.",
-	color,
-	id: `paint-${kebab(name)}`,
-	image: `${ICONS}/paints/${kebab(name)}.webp`,
-	kind: "paint",
-	name,
-	quality: shine ? "strange" : "unique",
-	source: typeof price === "number" ? bars(price) : earned(price),
-	...(shine ? { shine: true } : {}),
-}));
+export const paints: CosmeticItem[] = PAINTS.map(
+	([name, color, price, shine]) => ({
+		blurb:
+			color === "team"
+				? "Your name in RED or BLU, following your team."
+				: shine
+					? "Gold with a slow shine. Never sold."
+					: "Recolours your name on the site and in game chat.",
+		color,
+		id: `paint-${kebab(name)}`,
+		image: `${ICONS}/paints/${kebab(name)}.webp`,
+		kind: "paint",
+		name,
+		quality: shine ? "strange" : "unique",
+		source: typeof price === "number" ? bars(price) : earned(price),
+		...(shine ? { shine: true } : {}),
+	})
+);
 
 // Titles --------------------------------------------------------------------
 
@@ -82,26 +84,41 @@ export const STRANGE_RANKS: [number, string][] = [
 	[8500, "Hale's Own"],
 ];
 
-export const strangeTitles: CosmeticItem[] = STRANGE_RANKS.map(([kills, name]) => ({
-	blurb:
-		kills === 0
-			? "Every merc starts here."
-			: `${kills.toLocaleString("en-US")} Strange kills (${(kills * 10).toLocaleString("en-US")} robots destroyed).`,
-	id: `title-strange-${kebab(name)}`,
-	kind: "title",
-	name,
-	quality: "strange",
-	source: kills === 0 ? free : earned(`Destroy ${(kills * 10).toLocaleString("en-US")} robots`),
-}));
+export const strangeTitles: CosmeticItem[] = STRANGE_RANKS.map(
+	([kills, name]) => ({
+		blurb:
+			kills === 0
+				? "Every merc starts here."
+				: `${kills.toLocaleString("en-US")} Strange kills (${(kills * 10).toLocaleString("en-US")} robots destroyed).`,
+		id: `title-strange-${kebab(name)}`,
+		kind: "title",
+		name,
+		quality: "strange",
+		source:
+			kills === 0
+				? free
+				: earned(`Destroy ${(kills * 10).toLocaleString("en-US")} robots`),
+	})
+);
 
-const MEDAL_TITLES = ["Tank Buster", "Giant Slayer", "Field Medic", "Nest Breaker"];
+const MEDAL_TITLES = [
+	"Tank Buster",
+	"Giant Slayer",
+	"Field Medic",
+	"Nest Breaker",
+];
 const FEAT_TITLES: [string, string, CosmeticQuality, string?][] = [
 	["Extraction Specialist", "Bank 10 extractions", "unique"],
 	["Duckling", "Duck Pass", "unique"],
 	["Duck Lord", "Duck Pass, last level", "unique"],
 	["Mission Control", "Season pass", "unique"],
 	["Five-Star General", "Every mission at 5 stars", "strange"],
-	["Founding Merc", catalogWords("title-founding-merc").how, "genuine", "season-0"],
+	[
+		"Founding Merc",
+		catalogWords("title-founding-merc").how,
+		"genuine",
+		"season-0",
+	],
 ];
 
 // Smissmas -----------------------------------------------------------------
@@ -180,10 +197,16 @@ const CLASS_HATS: [string, string[]][] = [
 	["scout", ["Bonk Helm", "Batter's Helmet", "Baseball Bill's Sports Shine"]],
 	["soldier", ["Killer's Kabuto", "Tyrant's Helm", "Stainless Pot"]],
 	["pyro", ["Pyro's Beanie", "Brigade Helm", "Respectless Rubber Glove"]],
-	["demoman", ["Glengarry Bonnet", "Scotsman's Stove Pipe", "Tippler's Tricorne"]],
+	[
+		"demoman",
+		["Glengarry Bonnet", "Scotsman's Stove Pipe", "Tippler's Tricorne"],
+	],
 	["heavy", ["Officer's Ushanka", "Football Helmet", "Tough Guy's Toque"]],
 	["engineer", ["Mining Light", "Texas Ten Gallon", "Engineer's Cap"]],
-	["medic", ["Prussian Pickelhaube", "Vintage Tyrolean", "Otolaryngologist's Mirror"]],
+	[
+		"medic",
+		["Prussian Pickelhaube", "Vintage Tyrolean", "Otolaryngologist's Mirror"],
+	],
 	["sniper", ["Trophy Belt", "Professional's Panama", "Master's Yellow Belt"]],
 	["spy", ["Fancy Fedora", "Backbiter's Billycock", "Familiar Fez"]],
 ];

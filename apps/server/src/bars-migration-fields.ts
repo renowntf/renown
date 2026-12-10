@@ -1,8 +1,16 @@
-import type { Collection, Db, Document } from "mongodb";
+import type { Collection, Db, Document, ObjectId } from "mongodb";
 
 // Field moves for the bars migration (bars-migration.ts). Each one is safe to
 // run again: a document already moved no longer matches, and a write made
 // between a read and its update makes the update miss, so nothing is lost.
+
+/** The id a store wrote: its own string key, or the one Mongo made. */
+export type StoredId = ObjectId | string;
+
+/** A stored document, read by its id and its field names only. */
+export interface StoredDoc extends Document {
+	_id: StoredId;
+}
 
 /** Documents a step found to change, and how many this run changed. */
 export interface StepCount {
@@ -15,9 +23,9 @@ const MOVE_TRIES = 10;
 
 /** The ids of the documents that match, read before any of them changes. */
 export async function idsOf(
-	docs: Collection<Document>,
+	docs: Collection<StoredDoc>,
 	filter: Document
-): Promise<unknown[]> {
+): Promise<StoredId[]> {
 	return docs
 		.find(filter, { projection: { _id: 1 } })
 		.map((doc) => doc._id)
@@ -41,16 +49,13 @@ function storedNumber(value: unknown): number {
  * the value is read again, so a credit is never lost or counted twice.
  */
 async function moveOne(
-	docs: Collection<Document>,
-	id: unknown,
+	docs: Collection<StoredDoc>,
+	id: StoredId,
 	from: string,
 	to: string
 ): Promise<boolean> {
 	for (let attempt = 0; attempt < MOVE_TRIES; attempt++) {
-		const doc = await docs.findOne(
-			{ _id: id },
-			{ projection: { [from]: 1 } }
-		);
+		const doc = await docs.findOne({ _id: id }, { projection: { [from]: 1 } });
 		if (!(doc && from in doc)) {
 			return false;
 		}
@@ -78,7 +83,7 @@ export async function moveNumberField(
 	to: string,
 	dryRun: boolean
 ): Promise<StepCount> {
-	const docs = db.collection<Document>(collection);
+	const docs = db.collection<StoredDoc>(collection);
 	const ids = await idsOf(docs, { [from]: { $exists: true } });
 	let changed = 0;
 	if (!dryRun) {
@@ -103,7 +108,7 @@ export async function renameField(
 	to: string,
 	dryRun: boolean
 ): Promise<StepCount> {
-	const docs = db.collection<Document>(collection);
+	const docs = db.collection<StoredDoc>(collection);
 	const filter = { [from]: { $exists: true }, [to]: { $exists: false } };
 	const found = await docs.countDocuments(filter);
 	if (dryRun || found === 0) {

@@ -184,19 +184,15 @@ async function grantOnce(
 	grant: Pick<StoredRewardGrant, "bars" | "itemId" | "kind" | "label">,
 	now: Date
 ): Promise<void> {
-	await insertOnce(
-		db.collection<StoredRewardGrant>(REWARD_GRANTS),
-		id,
-		{
-			at: now,
-			bars: grant.bars,
-			itemId: grant.itemId,
-			kind: grant.kind,
-			label: grant.label,
-			source: "levels",
-			steamId,
-		}
-	);
+	await insertOnce(db.collection<StoredRewardGrant>(REWARD_GRANTS), id, {
+		at: now,
+		bars: grant.bars,
+		itemId: grant.itemId,
+		kind: grant.kind,
+		label: grant.label,
+		source: "levels",
+		steamId,
+	});
 }
 
 /** The bars and the Locker item a milestone gives, each once. */
