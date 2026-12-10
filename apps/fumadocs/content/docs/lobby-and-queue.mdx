@@ -59,6 +59,35 @@ A mission counts as cleared once a game server reported it completed on that pla
 
 ### The party queue
 
+The row of lamps under the queue walks through four stages: Search, Server, Load and Join. This is how a party moves between them.
+
+```mermaid
+flowchart TD
+  find(["The leader presses Find a game"]) --> check{{"Everyone here and free to queue?"}}
+  check -- "No" --> refused["Refused, naming who or why"]
+  check -- "Yes" --> searching("Searching<br/>Place 2 in line")
+  searching -- "No server has room" --> starting("Starting a server<br/>Up in about 1:30")
+  searching -- "An empty server has room" --> preparing
+  starting -- "The server is up" --> preparing("Preparing<br/>The mission loads, slots held")
+  searching -- "A server with the mission has room" --> found
+  preparing -- "The mission is up" --> found("Match found<br/>Slots held for 5:00")
+  preparing -. "The load failed" .-> searching
+  found -- "Join" --> joined(["In the server"])
+  found -. "Nobody joined in time" .-> missed["The slots go to the next party"]
+  classDef search fill:#395a70,stroke:#395a70,color:#ebe2ca
+  classDef start fill:#a97a1f,stroke:#a97a1f,color:#1e1a17
+  classDef load fill:#e8853d,stroke:#e8853d,color:#1e1a17
+  classDef match fill:#4c6b22,stroke:#4c6b22,color:#ebe2ca
+  classDef stop fill:#7e2527,stroke:#7e2527,color:#ebe2ca
+  class searching search
+  class starting start
+  class preparing load
+  class found,joined match
+  class refused,missed stop
+```
+
+Everyone here and free to queue means: Steam linked, nobody away or in a cooldown, and the servers open. A load that fails or takes over 2:30 sends the party back with its place in line. A match holds its slots for 5 minutes. Any member can cancel at any stage, and a change to the party stops the queue. The playlist queue, which picks no missions, shows Preparing as Starting a server.
+
 - The leader presses Find a game. Everyone in the party must be there (not away), and the party gets slots on one server or none.
 - A server already running a wanted mission with enough open slots takes the party at once.
 - Otherwise an empty server of the playlist is told to load the first wanted mission. Its slots are held while it loads, and the party is let in once the server reports that mission. A mission the server fails to load sends the party back in line.
