@@ -15,6 +15,7 @@ import {
 	ResponseType,
 } from "./discord-api";
 import {
+	barsEmbed,
 	equippedEmbed,
 	itemName,
 	lockerEmbed,
@@ -29,10 +30,12 @@ import {
 	UNAVAILABLE,
 } from "./reply";
 
-// /locker, /equip and /unequip. Equipping goes through the same rules as the
-// site Locker (cosmetics-store.ts equipCosmetic via the data port): only an
-// owned or free item, only in its own slot. Both need the caller's linked
-// Steam account (/link); without one they answer LINK_FIRST.
+// /locker, /equip, /unequip and /bars. Equipping goes through the same rules
+// as the site Locker (cosmetics-store.ts equipCosmetic via the data port):
+// only an owned or free item, only in its own slot. /equip, /unequip and
+// /bars need the caller's linked Steam account (/link); without one they
+// answer LINK_FIRST. /bars shows only the caller's own balance, to them only,
+// as the site shows bars only to the signed-in merc.
 
 export async function lockerCommand(
 	interaction: Interaction,
@@ -161,6 +164,21 @@ export async function unequipCommand(
 	return reply([unequippedEmbed(slot, ctx.siteUrl)], {
 		ephemeral: true,
 	});
+}
+
+export async function barsCommand(
+	interaction: Interaction,
+	ctx: BotContext
+): Promise<InteractionResponse> {
+	const steamId = await linkedCaller(interaction, ctx);
+	if (!steamId) {
+		return refusal(LINK_FIRST);
+	}
+	const locker = await ctx.data.ownLocker(steamId);
+	if (!locker) {
+		return refusal(UNAVAILABLE);
+	}
+	return reply([barsEmbed(locker.bars, ctx.siteUrl)], { ephemeral: true });
 }
 
 /** /equip's item list as the caller types: their own wearable items. */

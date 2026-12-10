@@ -10,7 +10,7 @@ Updated 10 Dec 2026 (ship/renown-1210-final). The bot is built and tested agains
 
 ## How it works
 
-- `apps/discord` holds the slash commands, their handlers and embeds, with tests: `/rank`, `/leaderboard`, `/profile`, `/stats`, `/live`, `/playlist`, `/locker`, `/equip`, `/unequip`, `/link`, `/unlink`. The API imports the handlers and runs them in process.
+- `apps/discord` holds the slash commands, their handlers and embeds, with tests: `/rank`, `/leaderboard`, `/profile`, `/stats`, `/live`, `/playlist`, `/locker`, `/equip`, `/unequip`, `/bars`, `/link`, `/unlink`. `/bars` shows the caller's own Australium bars (linked account only, ephemeral), as the site shows a balance only to the signed-in merc. The API imports the handlers and runs them in process.
 - Interactions (`apps/server/src/routes/discord-interactions.ts`): Discord signs every request with the app's Ed25519 key over the timestamp header and the raw body. The route checks that signature (`apps/server/src/discord/signature.ts`) before it parses anything, refuses a timestamp more than 300 seconds from the API's clock, refuses an `application_id` that is not this app's, and takes at most 64 KiB. A failed check is a 401 or 400 and runs no handler.
 - Data (`apps/server/src/discord/data.ts`): public reads go through the API's own public routes in process, so the bot shows what renown.tf shows anyone, with the same data gate and privacy. A board kind with no rows is not read, and a board with no rows (worldwide or one country's) is refused, never shown empty.
 - Country boards: `/leaderboard` takes a two-letter `country` option and reads `/api/renown/leaderboards?country=`. Rows without a country field are never passed off as one country's board.

@@ -142,6 +142,44 @@ describe("/equip and /unequip", () => {
 	});
 });
 
+describe("/bars", () => {
+	test("the caller's own Australium bars, to them only, linked to the store", async () => {
+		state.bars.set(ada.steamId, 12);
+		const response = await run(command("bars"));
+		const [embed] = embedsOf(response);
+		expect(messageOf(response).flags).toBe(EPHEMERAL);
+		expect(embed?.title).toBe("Your Australium bars");
+		expect(embed?.description).toBe(
+			"**12 Australium bars** to spend in the Mann Co. Store."
+		);
+		expect(embed?.url).toBe(`${SITE}/mann-co`);
+		expect(textOf(response)).not.toMatch(/metal|refined|reclaimed|scrap/i);
+	});
+
+	test("one bar, and none yet", async () => {
+		state.bars.set(ada.steamId, 1);
+		expect(embedsOf(await run(command("bars")))[0]?.description).toBe(
+			"**1 Australium bar** to spend in the Mann Co. Store."
+		);
+		state.bars.set(ada.steamId, 0);
+		expect(embedsOf(await run(command("bars")))[0]?.description).toBe(
+			"**0 Australium bars** yet. Waves, missions and contracts earn them."
+		);
+	});
+
+	test("without a linked account it asks to link first", async () => {
+		state.bars.set(ada.steamId, 12);
+		const response = await run(command("bars", {}, STRANGER_DISCORD));
+		expect(isRefusal(response, LINK_FIRST)).toBe(true);
+		expect(textOf(response)).not.toContain("12");
+	});
+
+	test("a failing read answers 'try again'", async () => {
+		state.down = true;
+		expect(isRefusal(await run(command("bars")), UNAVAILABLE)).toBe(true);
+	});
+});
+
 describe("/equip autocomplete", () => {
 	test("the caller's own wearable items that hold the words typed", async () => {
 		state.owned.set(ada.steamId, [SANTA, UNREMARKABLE, "model-mercenary"]);
