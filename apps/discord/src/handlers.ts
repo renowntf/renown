@@ -13,6 +13,7 @@ import {
 import {
 	boardEmbed,
 	classStatsEmbed,
+	emptyBoardLine,
 	liveEmbed,
 	noticeEmbed,
 	playlistEmbeds,
@@ -20,6 +21,7 @@ import {
 	rankEmbed,
 	statsEmbed,
 } from "./embeds";
+import { linkCommand, unlinkCommand } from "./link-handlers";
 import {
 	equipAutocomplete,
 	equipCommand,
@@ -27,13 +29,7 @@ import {
 	unequipCommand,
 } from "./locker-handlers";
 import { resolvePlayer } from "./player";
-import {
-	type BotContext,
-	LINK_SOON,
-	refusal,
-	reply,
-	UNAVAILABLE,
-} from "./reply";
+import { type BotContext, refusal, reply, UNAVAILABLE } from "./reply";
 
 // One handler per slash command, and the dispatcher the interactions route
 // calls once a request is verified. Handlers read through the data port only,
@@ -141,6 +137,10 @@ const leaderboard: Handler = async (interaction, ctx) => {
 	if (answer.kind === "unavailable") {
 		return refusal(UNAVAILABLE);
 	}
+	// A board with no rows is never offered, worldwide or for one country.
+	if (answer.rows.length === 0) {
+		return refusal(emptyBoardLine(query));
+	}
 	return reply([boardEmbed(query, answer.title, answer.rows, ctx.siteUrl)]);
 };
 
@@ -190,14 +190,10 @@ const playlist: Handler = async (_interaction, ctx) => {
 		: refusal(UNAVAILABLE);
 };
 
-// The link flow is the security builder's (signature check, one-time code,
-// storage). Until it lands both commands only say it opens soon.
-const linkSoon: Handler = async () => refusal(LINK_SOON);
-
 export const HANDLERS: Readonly<Record<string, Handler>> = {
 	equip: equipCommand,
 	leaderboard,
-	link: linkSoon,
+	link: linkCommand,
 	live,
 	locker: lockerCommand,
 	playlist,
@@ -205,7 +201,7 @@ export const HANDLERS: Readonly<Record<string, Handler>> = {
 	rank,
 	stats,
 	unequip: unequipCommand,
-	unlink: linkSoon,
+	unlink: unlinkCommand,
 };
 
 /**

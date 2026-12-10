@@ -108,10 +108,17 @@ describe("boardPlaceOpen: each page, zero rows and one row", () => {
 		...BOARD_KIND_IDS,
 	])("one row of %s opens its pages of many", async (kind: BoardKindId) => {
 		const state: BoardApiState = { ...EMPTY_BOARDS, kinds: [kind] };
-		// The time trials and the Gauntlet live on Records alone.
-		expect(await openAt("/stats", state)).toBe(
-			["leaderboards", "levels", "runs", "servers", "weapons"].includes(kind)
-		);
+		// The time trials and the Gauntlet live on Records alone, the MvM
+		// stats on Stats alone.
+		const onStats = [
+			"leaderboards",
+			"levels",
+			"mvmStats",
+			"runs",
+			"servers",
+			"weapons",
+		];
+		expect(await openAt("/stats", state)).toBe(onStats.includes(kind));
 		expect(await openAt("/records", state)).toBe(
 			["gauntlet", "runs", "timer", "timerFeed"].includes(kind)
 		);

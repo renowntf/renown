@@ -12,6 +12,9 @@ void RunRenownMvmStatsTests()
 {
     RunRenownTestSuite("mvm stats scoreboard and events", RenownTest_MvmStats);
     RunRenownTestSuite("mvm stat keys match game-data", RenownTest_MvmStatKeyParity);
+#if defined _ripext_included_
+    RunRenownTestSuite("mvm stats in the sync payload", RenownTest_MvmStatsSyncPayload);
+#endif
 }
 
 public void RenownTest_MvmStats()
@@ -110,3 +113,101 @@ public void RenownTest_MvmStatKeyParity()
     while (g_RenownTestFixtures.GotoNextKey(false));
     AssertEq("as many run stats as game-data", count, RENOWN_MVM_RUN_OLD_STATS + view_as<int>(MvmStat_Count) - 1);
 }
+
+#if defined _ripext_included_
+// The sync's "stats" and "run.scoreboard" as the plugin builds them, for a
+// merc in an empty slot with set totals and run bases. The file is the
+// recorded payload the API replays (apps/server/src/mvm-stats-sync-routes.test.ts).
+#define RENOWN_TEST_SYNC_STATS_FILE "data/renown_test_sync_stats.json"
+
+int FindRenownEmptySlot()
+{
+    for (int client = MaxClients; client >= 1; client--)
+    {
+        if (!IsClientConnected(client))
+        {
+            return client;
+        }
+    }
+    return 0;
+}
+
+public void RenownTest_MvmStatsSyncPayload()
+{
+    int client = FindRenownEmptySlot();
+    AssertTrue("an empty slot for the sync payload", client > 0);
+    if (client <= 0)
+    {
+        return;
+    }
+    int savedStats[Stat_Count];
+    int savedMvm[MvmStat_Count];
+    int savedBase[MvmStat_Count];
+    int savedBaseOld[RENOWN_MVM_RUN_OLD_STATS];
+    for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++)
+    {
+        savedStats[stat] = g_Stats[client][stat];
+        g_Stats[client][stat] = 40 * (view_as<int>(stat) + 1);
+    }
+    for (RenownMvmStat stat = MvmStat_TankDamage; stat < MvmStat_Count; stat++)
+    {
+        savedMvm[stat] = g_MvmStats[client][stat];
+        savedBase[stat] = g_MvmRunBase[client][stat];
+        g_MvmStats[client][stat] = 500 * (view_as<int>(stat) + 1);
+        g_MvmRunBase[client][stat] = 200 * (view_as<int>(stat) + 1);
+    }
+    for (int index = 0; index < RENOWN_MVM_RUN_OLD_STATS; index++)
+    {
+        savedBaseOld[index] = g_MvmRunBaseOld[client][index];
+        g_MvmRunBaseOld[client][index] = 10 * (view_as<int>(g_MvmRunOldStats[index]) + 1);
+    }
+
+    JSONObject payload = new JSONObject();
+    AddRenownStatsSync(client, payload);
+    JSONObject scoreboard = new JSONObject();
+    FillRenownMvmRunScoreboard(client, scoreboard);
+    JSONObject run = new JSONObject();
+    run.Set("scoreboard", scoreboard);
+    payload.Set("run", run);
+
+    JSONObject stats = view_as<JSONObject>(payload.Get("stats"));
+    bool every = true;
+    for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++)
+    {
+        every = every && stats.HasKey(g_StatJsonNames[stat]);
+    }
+    for (RenownMvmStat stat = MvmStat_TankDamage; stat < MvmStat_Count; stat++)
+    {
+        every = every && stats.HasKey(g_MvmStatJsonNames[stat]);
+    }
+    AssertTrue("the sync stats carry every stat", every);
+    AssertEq("the sync stats carry the merc's tank damage", stats.GetInt("tankDamage"), 500);
+    delete stats;
+    AssertEq("the run scoreboard has the tank damage of the run", scoreboard.GetInt("tankDamage"), 300);
+    AssertEq("the run scoreboard has the damage of the run", scoreboard.GetInt("damage"), 30 * (view_as<int>(Stat_Damage) + 1));
+    AssertEq("the run scoreboard has the healing of the run", scoreboard.GetInt("healing"), 30 * (view_as<int>(Stat_Healing) + 1));
+    AssertFalse("a run scoreboard has no flawless victories", scoreboard.HasKey("flawlessVictories"));
+
+    char path[PLATFORM_MAX_PATH];
+    BuildPath(Path_SM, path, sizeof(path), RENOWN_TEST_SYNC_STATS_FILE);
+    AssertTrue("the sync payload is written", payload.ToFile(path));
+    PrintToServer("%s mvm stats sync payload written to %s", RENOWN_TEST_TAG, path);
+    delete run;
+    delete scoreboard;
+    delete payload;
+
+    for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++)
+    {
+        g_Stats[client][stat] = savedStats[stat];
+    }
+    for (RenownMvmStat stat = MvmStat_TankDamage; stat < MvmStat_Count; stat++)
+    {
+        g_MvmStats[client][stat] = savedMvm[stat];
+        g_MvmRunBase[client][stat] = savedBase[stat];
+    }
+    for (int index = 0; index < RENOWN_MVM_RUN_OLD_STATS; index++)
+    {
+        g_MvmRunBaseOld[client][index] = savedBaseOld[index];
+    }
+}
+#endif

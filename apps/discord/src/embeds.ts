@@ -133,6 +133,14 @@ function boardLine(row: BoardRow): string {
 	return `${placeMark(row.place)} ${nameWithFlag(row.displayName, row.country)} **${formatValue(row.value, row.unit)}**${note}`;
 }
 
+/** Why a board with no rows is not shown: the bot never offers one. */
+export function emptyBoardLine(query: BoardQuery): string {
+	return query.country
+		? `No mercs from ${query.country.toUpperCase()} on this board yet. Leave out the country for the worldwide board.`
+		: "Nobody is on this board yet.";
+}
+
+/** A board with at least one row (the handler refuses an empty one). */
 export function boardEmbed(
 	query: BoardQuery,
 	title: string,
@@ -146,12 +154,7 @@ export function boardEmbed(
 	const leader = top[0];
 	return {
 		color: COLORS.red,
-		description:
-			top.length > 0
-				? clip(top.map(boardLine).join("\n"), EMBED_LIMITS.description)
-				: query.country
-					? "No mercs from this country on this board yet."
-					: "Nobody is on this board yet. Be the first.",
+		description: clip(top.map(boardLine).join("\n"), EMBED_LIMITS.description),
 		footer: footer(),
 		...(leader?.classId
 			? { thumbnail: { url: classIcon(siteUrl, leader.classId) } }

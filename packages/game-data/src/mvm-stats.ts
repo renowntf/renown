@@ -180,11 +180,16 @@ export const COMMUNITY_STAT_KEYS: readonly CatalogStatKey[] =
 		(entry) => entry.id
 	);
 
-/** What one run reports for the merc: the in-game scoreboard set and more. */
+/** What one run reports for the merc: the in-game scoreboard set and more.
+ *  TF2's MvM scoreboard columns (tf_hud_mann_vs_machine_scoreboard.cpp) are
+ *  Score (points), Damage, Tank (tankDamage), Healing, Support
+ *  (supportPoints) and Credits (creditsCollected). */
 export const RUN_STAT_KEYS = [
 	"kills",
 	"deaths",
 	"assists",
+	"damage",
+	"healing",
 	"creditsCollected",
 	"damageTaken",
 	"giantsKilled",

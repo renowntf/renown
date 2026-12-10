@@ -38,11 +38,14 @@ export function useStatsTabs(
 	const classes = authenticated
 		? shown("levels", classesWithPlay(mine.answer?.classes))
 		: kinds.levels;
+	// The MvM scoreboard totals: open while any merc has one counted.
+	const mvm = kinds.mvmStats;
 	const tabs: Record<StatsSubTab, boolean> = {
 		// The merc's own coins stand beside the boards while one has rows.
-		achievements: boards || classes,
+		achievements: boards || classes || mvm,
 		boards,
 		classes,
+		mvm,
 	};
 	return {
 		leaderboards,

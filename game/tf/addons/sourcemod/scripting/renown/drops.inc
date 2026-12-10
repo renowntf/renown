@@ -84,8 +84,11 @@ void DropBotLoot(int bot, RenownTier tier)
     {
         return;
     }
-    float origin[3];
-    GetClientAbsOrigin(bot, origin);
+    // Where the robot fell when a merc can stand there, else the nearest nav
+    // place in reach, else where it fell (spawn_spots.inc).
+    float fell[3], origin[3];
+    GetClientAbsOrigin(bot, fell);
+    FindRenownItemSpot(fell, origin);
     if (tier >= Tier_Chaos)
     {
         float second[3];

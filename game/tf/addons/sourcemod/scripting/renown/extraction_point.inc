@@ -29,7 +29,7 @@ float GetRenownNearestMercDistance(const float origin[3])
 // A ground spot a merc can stand on. It comes from the same checked nav
 // spots the robots arrive on, never from a guessed coordinate. A map with no
 // nav spots falls back to where a merc is standing right now, outside the
-// spawn room.
+// spawn room (spawn_spots.inc).
 bool FindRenownExtractionOrigin(float origin[3])
 {
     bool found = false;
@@ -52,28 +52,7 @@ bool FindRenownExtractionOrigin(float origin[3])
             origin[2] = candidate[2];
         }
     }
-    if (found)
-    {
-        return true;
-    }
-    int first = GetRandomInt(1, MaxClients);
-    for (int offset = 0; offset < MaxClients; offset++)
-    {
-        int client = ((first + offset - 1) % MaxClients) + 1;
-        if (!IsRenownPlayer(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red) || (GetEntityFlags(client) & FL_ONGROUND) == 0)
-        {
-            continue;
-        }
-        float position[3];
-        GetClientAbsOrigin(client, position);
-        // The same ground, spawn-room and hull checks as a nav spot, with
-        // the merc who stands there left out of the hull check.
-        if (FindRenownSafeSpawnCandidate(position, origin, client, 1.0))
-        {
-            return true;
-        }
-    }
-    return false;
+    return found || FindRenownPlayerSpot(origin, TFTeam_Red);
 }
 
 // False when no safe ground was found.

@@ -11,6 +11,7 @@ import type {
 import { sectionProblem } from "./tunables-section-rules";
 import {
 	DEFAULT_TUNABLES,
+	OFFERED_TUNABLE_SECTIONS,
 	TUNABLE_SECTIONS,
 	tunableSection,
 } from "./tunables-sections";
@@ -202,7 +203,7 @@ export function tunableChanges(
 /** The sections the site shows numbers from, for GET /api/renown/tunables. */
 export function publicTunables(values: TunableValues): Partial<TunableValues> {
 	const out: Record<string, unknown> = {};
-	for (const section of TUNABLE_SECTIONS) {
+	for (const section of OFFERED_TUNABLE_SECTIONS) {
 		if (section.public) {
 			out[section.id] = values[section.id];
 		}

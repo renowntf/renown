@@ -32,7 +32,7 @@ import {
 // /locker, /equip and /unequip. Equipping goes through the same rules as the
 // site Locker (cosmetics-store.ts equipCosmetic via the data port): only an
 // owned or free item, only in its own slot. Both need the caller's linked
-// Steam account, so until linking opens they answer LINK_FIRST.
+// Steam account (/link); without one they answer LINK_FIRST.
 
 export async function lockerCommand(
 	interaction: Interaction,

@@ -135,7 +135,7 @@ export function formatValue(value: number, unit: string): string {
 /** Discord's own countdown: it counts down live in every client. */
 export function countdown(iso: string): string {
 	const at = Date.parse(iso);
-	return Number.isFinite(at) ? `<t:${Math.floor(at / 1000)}:R>` : "soon";
+	return Number.isFinite(at) ? `<t:${Math.floor(at / 1000)}:R>` : "Not scheduled";
 }
 
 /** "1st", "2nd", "3rd", "11th". */

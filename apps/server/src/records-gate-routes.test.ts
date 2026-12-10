@@ -110,8 +110,8 @@ describe("GET /api/renown/records/open", () => {
 		test(`one ${kind} row opens ${kind} and nothing else`, async () => {
 			database.seed(...rowOf(kind));
 			const { body } = await read("/api/renown/records/open");
-			// The MvM sheets fill no page, so their rows open no page.
-			expect(body.open).toBe(kind !== "mvmStats");
+			// Every kind fills a page, the MvM stats too (Stats > MvM stats).
+			expect(body.open).toBe(true);
 			for (const other of BOARD_KIND_IDS) {
 				// A Gauntlet run is a run, too: it fills both kinds.
 				const filled =
@@ -220,7 +220,7 @@ describe("GET /api/renown/records/mercs", () => {
 		expect((await read(both)).body).toEqual({ mercs: [MERC] });
 	});
 
-	test("MvM stats alone open no page: no page shows the stat sheets", async () => {
+	test("MvM stats alone open no merc page: they show on Stats only", async () => {
 		database.seed("renown_stat_totals", [
 			{ career: { kills: 1 }, steamId: OTHER },
 		]);

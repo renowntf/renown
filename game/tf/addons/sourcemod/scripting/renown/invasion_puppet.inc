@@ -105,6 +105,38 @@ bool IsRenownInvasionPuppetViewer(int puppet, int viewer)
     return !g_RenownPuppetHiddenFromOwner[eyes] || EntRefToEntIndex(g_RenownPuppet[eyes]) != puppet;
 }
 
+// Be With Robots turns on TF2's forced taunt view for a carrier when their
+// deploy starts and back off when it ends. The carrier stays in first
+// person: while their deploy runs or their hidden stand-in plays, the forced
+// view is turned off again every frame (TickRenownInvasionFrame). The eating
+// robot is in TF2's own taunt, which this leaves alone.
+bool ShouldRenownUndoForcedView(bool deploying, bool hiddenStandIn, int forcedView)
+{
+    return (deploying || hiddenStandIn) && forcedView != 0;
+}
+
+void KeepRenownCarrierFirstPerson(int client)
+{
+    bool deploying = IsRenownInvasionDeploying(client);
+    bool hiddenStandIn = g_RenownPuppetHiddenFromOwner[client] && HasRenownInvasionPuppet(client);
+    if (ShouldRenownUndoForcedView(deploying, hiddenStandIn, GetEntProp(client, Prop_Send, "m_nForceTauntCam")))
+    {
+        SetVariantInt(0);
+        AcceptEntityInput(client, "SetForcedTauntCam");
+    }
+}
+
+void KeepRenownCarriersFirstPerson()
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && IsPlayerAlive(client))
+        {
+            KeepRenownCarrierFirstPerson(client);
+        }
+    }
+}
+
 // The model the player is drawn with: the robot model Be With Robots set
 // (TF2's custom class model), else the class model.
 void GetRenownPlayerModel(int client, char[] model, int maxlen)

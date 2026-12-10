@@ -1,6 +1,6 @@
 // The plugin test's fixtures file (tools/plugin-test.ts, step 1): game-data's
 // own answers for robot ids, bounty ids, UTC dates, Casual XP levels,
-// modifiers, star times, the Gauntlet (plugin-test-fixtures-gauntlet.ts),
+// modifiers and the held ones, star times, the Gauntlet (plugin-test-fixtures-gauntlet.ts),
 // robot heads (plugin-test-fixtures-heads.ts) and weapon looks
 // (plugin-test-fixtures-weapon-looks.ts), written as KeyValues for the
 // plugin's tests to check themselves against (scripting/renown/tests.inc).
@@ -8,6 +8,7 @@
 import {
 	casualXpRequiredForLevel,
 	fallbackPlan,
+	HELD_MODIFIERS,
 	MODIFIERS,
 	MVM_ROBOTS,
 	RECONNECT_GRACE_SECONDS,
@@ -224,6 +225,11 @@ export function fixturesText(): string {
 	}
 	lines.push("\t}", '\t"modifiers"', "\t{");
 	for (const modifier of MODIFIERS) {
+		lines.push(`\t\t${kvString(modifier.id)}\t${kvString(modifier.label)}`);
+	}
+	// Held modifiers: offered nowhere, and the plugin must not claim to run them.
+	lines.push("\t}", '\t"held_modifiers"', "\t{");
+	for (const modifier of HELD_MODIFIERS) {
 		lines.push(`\t\t${kvString(modifier.id)}\t${kvString(modifier.label)}`);
 	}
 	lines.push("\t}", '\t"wave_pars"', "\t{");

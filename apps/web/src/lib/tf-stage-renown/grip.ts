@@ -51,13 +51,16 @@ export interface GripAssets {
 }
 
 /** The merc of a class wearing these items in a stand pose, built by a
- * merc-build module (the vendored one, or hype's own). */
+ * merc-build module (the vendored one, or hype's own). `classGltf` is the
+ * class model already loaded, for a check that builds him many times
+ * (merc-build dresses a clone of it). */
 export async function dressMerc(
 	build: typeof buildMerc,
 	assets: GripAssets,
 	cls: string,
 	items: readonly StageItem[],
-	pose: string
+	pose: string,
+	classGltf?: GLTF
 ): Promise<BuiltMerc> {
 	const stances = JSON.parse(
 		readFileSync(join(assets.stances, `${cls}.json`), "utf8")
@@ -65,7 +68,7 @@ export async function dressMerc(
 	const prefix = "/grip/models/";
 	return build({
 		base: "/grip",
-		gltf: await loadGlbFile(join(assets.classes, `${cls}.glb`)),
+		gltf: classGltf ?? (await loadGlbFile(join(assets.classes, `${cls}.glb`))),
 		items,
 		kit: NODE_KIT,
 		load: (url) => loadGlbFile(join(assets.models, url.slice(prefix.length))),

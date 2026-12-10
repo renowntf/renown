@@ -18,6 +18,7 @@ import { MyClassesAndWeapons } from "./classes-and-weapons";
 import { ContractsView } from "./contracts-view";
 import { ItemsView, type TokenInventory } from "./items-view";
 import { LoadoutView } from "./loadout-view";
+import { MvmStatsScreen } from "./mvm-stats-screen";
 import { TAB_ROUTES } from "./portal-routes";
 import { RecordsNav } from "./records-parts";
 import { RecordsView } from "./records-view";
@@ -140,6 +141,13 @@ function TabScreen({
 					authenticated={authenticated}
 					boards={<StatsBoards snapshot={snapshot} />}
 					classes={<MyClassesAndWeapons authenticated={authenticated} />}
+					mvm={
+						<MvmStatsScreen
+							authenticated={authenticated}
+							season={snapshot.season}
+							steamId={steamId}
+						/>
+					}
 					snapshot={snapshot}
 				/>
 			);

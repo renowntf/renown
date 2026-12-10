@@ -46,7 +46,7 @@ stock void TF2_ShowClassSelectPanel(int client) {
 }
 
 /**
- * Sets the taunt cam / third person mode for a given client.
+ * Sets the forced taunt cam mode for a given client.
  * 
  * @param client		Client to set forced taunt cam on.
  * @param mode			The preferred taunt cam mode.

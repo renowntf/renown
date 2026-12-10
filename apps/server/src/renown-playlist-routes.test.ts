@@ -94,6 +94,34 @@ describe("Renown route invariants", () => {
 		).toBe(400);
 	});
 
+	test("offers no Bot Multiplier while the game server lacks it", async () => {
+		type Window = {
+			entries: { botMultiplier?: string | null }[];
+			modifiers: string[];
+		};
+		const data = (await (await request("/api/renown/playlists")).json()) as {
+			modifiers: { id: string }[];
+			playlists: { current: Window; next: Window; playlist: { id: string } }[];
+		};
+		const isBots = (id: string) => id.startsWith("bots_");
+		expect(data.modifiers.some((modifier) => isBots(modifier.id))).toBe(false);
+		for (const state of data.playlists) {
+			for (const window of [state.current, state.next]) {
+				expect(window.modifiers.filter(isBots)).toEqual([]);
+				for (const entry of window.entries) {
+					expect(entry.botMultiplier ?? null).toBeNull();
+				}
+			}
+			const server = await request(
+				`/api/renown/playlists/${state.playlist.id}/server`
+			);
+			if (server.status === 200) {
+				const answer = (await server.json()) as { modifiers: string[] };
+				expect(answer.modifiers.filter(isBots)).toEqual([]);
+			}
+		}
+	});
+
 	test("hides playlists an admin turned off", async () => {
 		database.seed("renown_game_config", [
 			{ _id: "current", enabledPlaylistIds: ["missions"] },

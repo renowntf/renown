@@ -34,12 +34,14 @@ export function isRecordsHubView(value: unknown): value is RecordsHubView {
 }
 
 /** The Stats sub-tabs. The time trials and the wall of maps live on
- *  Records alone. Achievements shows with Stats itself. */
+ *  Records alone. Achievements shows with Stats itself. MvM stats holds the
+ *  TF2 MvM scoreboard totals: yours, all mercs' and the stat boards. */
 export const STATS_VIEWS = [
 	{
 		id: "boards",
 		kinds: ["leaderboards", "levels", "weapons", "servers", "runs"],
 	},
+	{ id: "mvm", kinds: ["mvmStats"] },
 	{ id: "achievements", kinds: kindsOfPage("stats") },
 	{ id: "classes", kinds: ["levels"] },
 ] as const satisfies readonly BoardView[];

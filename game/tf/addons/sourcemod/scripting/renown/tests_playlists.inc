@@ -93,6 +93,24 @@ public void RenownTest_Modifiers()
     AssertStrEq("no bits", list, "no modifiers");
     FormatRenownModifierList((1 << 0) | (1 << 5), list, sizeof(list));
     AssertStrEq("two bits", list, "Glass Cannon, Double XP");
+
+    // Big Squad: a playlist window without it is a stock team of 6.
+    AssertEq("big_squad parses", ParseRenownModifierCsv("x10,big_squad"), (1 << 6) | (1 << view_as<int>(Modifier_BigSquad)));
+    AssertEq("no playlist: the config decides", RenownPlaylistSquadCap(10, false, false), 10);
+    AssertEq("a window without Big Squad: 6", RenownPlaylistSquadCap(10, true, false), RENOWN_STOCK_SQUAD);
+    AssertEq("a window with Big Squad: 10", RenownPlaylistSquadCap(10, true, true), 10);
+    AssertEq("a smaller config stays", RenownPlaylistSquadCap(4, true, false), 4);
+    bool savedActive = g_PlaylistActive;
+    int savedBits = g_RenownModifierBits;
+    g_PlaylistActive = true;
+    g_RenownModifierBits = 0;
+    int stockTeam = LimitRenownPlaylistSquad(10);
+    g_RenownModifierBits = 1 << view_as<int>(Modifier_BigSquad);
+    int big = LimitRenownPlaylistSquad(10);
+    g_PlaylistActive = savedActive;
+    g_RenownModifierBits = savedBits;
+    AssertEq("live: no Big Squad caps RED at 6", stockTeam, RENOWN_STOCK_SQUAD);
+    AssertEq("live: Big Squad keeps 10", big, 10);
 }
 
 // Fixture: every modifier game-data knows, id to label. The plugin must know
@@ -112,10 +130,35 @@ public void RenownTest_ModifierParity()
         char text[96];
         FormatEx(text, sizeof(text), "the plugin knows modifier %s", id);
         AssertTrue(text, modifier != -1);
-        FormatEx(text, sizeof(text), "label of %s", id);
-        AssertStrEq(text, g_RenownModifierLabels[modifier], label);
+        if (modifier != -1)
+        {
+            FormatEx(text, sizeof(text), "label of %s", id);
+            AssertStrEq(text, g_RenownModifierLabels[modifier], label);
+        }
         count++;
     }
     while (g_RenownTestFixtures.GotoNextKey(false));
     AssertTrue("at least 5 modifiers checked", count >= 5);
+}
+
+// Fixture: the modifiers game-data holds back because the plugin does not run
+// them (the Bot Multiplier family until its popfile rewrite). The site and the
+// queue offer none of them, and the plugin must not claim to know one, so a
+// held id can never pass as supported.
+public void RenownTest_HeldModifiers()
+{
+    RequireRenownTestFixture("held_modifiers");
+    if (!g_RenownTestFixtures.GotoFirstSubKey(false))
+    {
+        return;
+    }
+    do
+    {
+        char id[32];
+        g_RenownTestFixtures.GetSectionName(id, sizeof(id));
+        char text[96];
+        FormatEx(text, sizeof(text), "the plugin does not run held modifier %s", id);
+        AssertTrue(text, FindRenownModifier(id) == -1);
+    }
+    while (g_RenownTestFixtures.GotoNextKey(false));
 }

@@ -8,6 +8,8 @@
 #define RENOWN_SPAWN_GROUND_DOWN 128.0
 #define RENOWN_SPAWN_CLEARANCE 2.0
 #define RENOWN_NAV_SPAWN_ATTEMPTS 24
+// A trace filter value: every player is left out, the world is not.
+#define RENOWN_SPAWN_IGNORE_PLAYERS -2
 
 /**
  * Chooses a map-authored team spawn and verifies that a scaled player hull
@@ -60,54 +62,6 @@ bool FindRenownSafeSpawnOrigin(float origin[3], int team, int ignoreEntity = -1,
     return false;
 }
 
-/**
- * Reuses Titan's EC_Nav_CachePositions/EC_Nav_GetNextHidingSpot flow. Those
- * cached hiding spots are spread through the playable nav mesh rather than
- * the team's staging-room spawn entities.
- */
-bool FindRandomRenownNavSpawnOrigin(float origin[3], int ignoreEntity = -1, float scale = 1.0)
-{
-    if (g_RenownSpawnLocations != null && g_RenownSpawnLocations.Length > 0)
-    {
-        int attempts = g_RenownSpawnLocations.Length;
-        if (attempts > RENOWN_NAV_SPAWN_ATTEMPTS)
-        {
-            attempts = RENOWN_NAV_SPAWN_ATTEMPTS;
-        }
-        int first = GetRandomInt(0, g_RenownSpawnLocations.Length - 1);
-        for (int offset = 0; offset < attempts; offset++)
-        {
-            float candidate[3];
-            GetRenownSpawnLocation((first + offset) % g_RenownSpawnLocations.Length, candidate);
-            if (FindRenownSafeSpawnCandidate(candidate, origin, ignoreEntity, scale))
-            {
-                return true;
-            }
-        }
-    }
-
-    if (!g_RenownNavCacheReady)
-    {
-        return false;
-    }
-    for (int attempt = 0; attempt < RENOWN_NAV_SPAWN_ATTEMPTS; attempt++)
-    {
-        float candidate[3];
-        if (!GetRandomRenownRawNavPosition(candidate))
-        {
-            break;
-        }
-        if (!FindRenownSafeSpawnCandidate(candidate, origin, ignoreEntity, scale))
-        {
-            continue;
-        }
-        AddRenownSpawnLocation(origin);
-        PersistRenownSpawnLocations();
-        return true;
-    }
-    return false;
-}
-
 // The team a spawn point belongs to: its initial team, else its team; 0 for
 // either team.
 int GetRenownSpawnPointTeam(int entity)
@@ -145,8 +99,11 @@ bool GetRenownSpawnEntityOrigin(int entity, float origin[3])
     return false;
 }
 
-bool FindRenownSafeSpawnCandidate(const float source[3], float destination[3], int ignoreEntity, float scale)
+// worldOnly leaves every player out of both traces; otherwise only
+// ignoreEntity is left out.
+bool FindRenownSafeSpawnCandidate(const float source[3], float destination[3], int ignoreEntity, float scale, bool worldOnly = false)
 {
+    int traceData = worldOnly ? RENOWN_SPAWN_IGNORE_PLAYERS : ignoreEntity;
     if (scale < 0.75)
     {
         scale = 0.75;
@@ -173,7 +130,7 @@ bool FindRenownSafeSpawnCandidate(const float source[3], float destination[3], i
     rayEnd[0] = source[0];
     rayEnd[1] = source[1];
     rayEnd[2] = source[2] - RENOWN_SPAWN_GROUND_DOWN;
-    Handle groundTrace = TR_TraceRayFilterEx(rayStart, rayEnd, MASK_PLAYERSOLID, RayType_EndPoint, RenownSpawnTraceFilter, ignoreEntity);
+    Handle groundTrace = TR_TraceRayFilterEx(rayStart, rayEnd, MASK_PLAYERSOLID, RayType_EndPoint, RenownSpawnTraceFilter, traceData);
     bool hasGround = TR_DidHit(groundTrace);
     if (hasGround)
     {
@@ -191,7 +148,7 @@ bool FindRenownSafeSpawnCandidate(const float source[3], float destination[3], i
         return false;
     }
 
-    Handle hullTrace = TR_TraceHullFilterEx(destination, destination, hullMins, hullMaxs, MASK_PLAYERSOLID, RenownSpawnTraceFilter, ignoreEntity);
+    Handle hullTrace = TR_TraceHullFilterEx(destination, destination, hullMins, hullMaxs, MASK_PLAYERSOLID, RenownSpawnTraceFilter, traceData);
     bool clear = !TR_DidHit(hullTrace);
     delete hullTrace;
     return clear;
@@ -219,9 +176,15 @@ bool IsRenownPositionInside(const char[] classname, const float origin[3], const
     return false;
 }
 
+// data is the entity to leave out, or RENOWN_SPAWN_IGNORE_PLAYERS.
 public bool RenownSpawnTraceFilter(int entity, int contentsMask, any data)
 {
+    if (data == RENOWN_SPAWN_IGNORE_PLAYERS)
+    {
+        return entity == 0 || entity > MaxClients;
+    }
     return entity != data;
 }
 
 #include "renown/spawn_cache.inc"
+#include "renown/spawn_spots.inc"

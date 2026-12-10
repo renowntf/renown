@@ -156,6 +156,9 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 								id: `${query.runId}-${steamId}`,
 								mission: textOr(row.missionId, "Operation"),
 								mode,
+								// The merc's TF2 MvM scoreboard of this run, for
+								// the report; absent on runs from before it.
+								scoreboard: parseRunScoreboard(row.scoreboard),
 								stats,
 							},
 							squad,

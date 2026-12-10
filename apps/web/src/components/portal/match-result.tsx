@@ -17,6 +17,7 @@ import { useBoardShown, useWayIn } from "../board-gate";
 import { mapHeroImage, playerFacing } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { timerMissionId } from "../timer-view";
+import { RunScoreboardPanel } from "./run-scoreboard";
 import { formatDuration, formatNumber, Stars } from "./shared";
 
 /**
@@ -197,6 +198,8 @@ export function MatchResultPanel({
 					<dd>{formatNumber(stats.robotsKilled)}</dd>
 				</div>
 			</dl>
+			{/* Your TF2 MvM scoreboard of this run; none on older runs. */}
+			<RunScoreboardPanel scoreboard={run.scoreboard} />
 			{sharePath ? (
 				<ShareBar
 					className="sh-spot--report"

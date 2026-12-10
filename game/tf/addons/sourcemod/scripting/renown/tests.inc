@@ -211,6 +211,7 @@ void RunRenownTests()
     RunRenownTestSuite("playlist formats", RenownTest_PlaylistFormats);
     RunRenownTestSuite("modifiers", RenownTest_Modifiers);
     RunRenownTestSuite("modifiers match game-data", RenownTest_ModifierParity);
+    RunRenownTestSuite("held modifiers stay off the plugin", RenownTest_HeldModifiers);
     // Defined in wave_pars_tests.inc: Mission star times.
     RunRenownTestSuite("star times", RenownTest_StarTimes);
     RunRenownTestSuite("star times match game-data", RenownTest_StarTimeParity);
@@ -257,8 +258,12 @@ void RunRenownTests()
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+    // Defined in spawn_spots_tests.inc: the shared spot rules.
+    RunRenownTestSuite("spawn spot order", RenownTest_SpawnSpotOrder);
+    RunRenownTestSuite("spawn spots", RenownTest_SpawnSpots);
     // Defined in invasion_puppet_tests.inc: the bomb carrier stays in first person.
     RunRenownTestSuite("invasion stand-in view", RenownTest_InvasionPuppetView);
+    RunRenownTestSuite("invasion forced view rule", RenownTest_InvasionForcedViewRule);
     // Defined in ground_tests.inc: routes and the objective fallback without
     // a nav mesh.
     RunRenownTestSuite("ground route rules", RenownTest_GroundRules);
@@ -348,6 +353,8 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_end_screen.inc"
 
 #include "renown/exp_tests.inc"
+
+#include "renown/spawn_spots_tests.inc"
 
 #include "renown/ground_tests.inc"
 

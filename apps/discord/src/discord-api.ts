@@ -94,9 +94,32 @@ export interface Embed {
 	timestamp?: string;
 }
 
+/** Component type of a row of buttons, and of one button in it. */
+export const ComponentType = {
+	ActionRow: 1,
+	Button: 2,
+} as const;
+
+/** Button style that opens a web address instead of posting back. */
+export const LINK_BUTTON = 5;
+
+/** A button that opens a page on the caller's own browser. */
+export interface LinkButton {
+	type: typeof ComponentType.Button;
+	style: typeof LINK_BUTTON;
+	label: string;
+	url: string;
+}
+
+export interface ActionRow {
+	type: typeof ComponentType.ActionRow;
+	components: LinkButton[];
+}
+
 export interface MessageData {
 	content?: string;
 	embeds?: Embed[];
+	components?: ActionRow[];
 	flags?: number;
 	/** Always empty: an answer never pings anyone. */
 	allowed_mentions: { parse: never[] };

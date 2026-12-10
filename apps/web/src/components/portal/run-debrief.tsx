@@ -5,7 +5,8 @@
 // then the squad's shared objectives are stamped one by one, the completion
 // bonus is paid, and every merc's crates burst in turn on the Mann Up loot
 // panel (run-debrief-mannup.tsx), with the reader last, then the robot
-// heads the squad picked up (run-debrief-heads.tsx).
+// heads the squad picked up (run-debrief-heads.tsx), and last your TF2 MvM
+// scoreboard of the run (run-scoreboard.tsx).
 // It plays once by itself; "Show all" skips to the end.
 
 import type { RunDebrief, RunSession } from "@renown/game-data";
@@ -26,6 +27,7 @@ import { DIFFICULTY_NAMES, missionName } from "./run-debrief-looks";
 import { MannUpLoot } from "./run-debrief-mannup";
 import { useDebriefReveal } from "./run-debrief-reveal";
 import { DebriefBonus, YourTake } from "./run-debrief-sections";
+import { RunScoreboardPanel } from "./run-scoreboard";
 import { formatDuration, Stars } from "./shared";
 
 function verdictOf(expedition: boolean, won: boolean): string {
@@ -159,7 +161,7 @@ export function RunDebriefView({
 			</div>
 
 			{/* Under the first screen, the report on paper: objectives, the
-			    bonus, every merc's crates and your take. */}
+			    bonus, every merc's crates, your take and your scoreboard. */}
 			<div className="rn-paper db-sheet">
 				<DebriefBonus
 					debrief={debrief}
@@ -190,6 +192,10 @@ export function RunDebriefView({
 						shown={isShown({ kind: "you" })}
 					/>
 				) : null}
+
+				{/* Your TF2 MvM scoreboard of this run, once the loot is all
+				    shown; runs from before it carry none and show nothing. */}
+				{done ? <RunScoreboardPanel scoreboard={run.scoreboard} /> : null}
 			</div>
 		</section>
 	);

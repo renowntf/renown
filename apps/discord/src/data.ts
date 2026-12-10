@@ -9,10 +9,11 @@ import type {
 import type { BoardId } from "./commands";
 
 // What the command handlers read and change, as one port. source-boards.ts
-// holds the reads over the API's public routes (boards, live servers,
-// playlists); the tests pass a fake (fakes.ts).
-// Every answer here is public on renown.tf already, except `linkedSteamId`
-// and the equip calls, which act for the caller's own linked account.
+// and source-mercs.ts hold the reads over the API's public routes; the
+// server builds the real port (apps/server/src/discord/data.ts) and the tests
+// pass a fake (fakes.ts).
+// Every answer here is public on renown.tf already, except `linkedSteamId`,
+// the link calls and the equip calls, which act for the caller's own account.
 
 export interface Merc {
 	steamId: string;
@@ -57,8 +58,10 @@ export interface BoardRow {
 }
 
 export type BoardAnswer =
+	/** No rows (a board the data gate keeps closed has none): the handler
+	 * refuses it, so an empty board is never offered. */
 	| { kind: "ok"; title: string; rows: BoardRow[] }
-	/** The API has no such board yet, or not with this filter. */
+	/** The API has no such board, or not with this filter. */
 	| { kind: "closed"; reason: string }
 	| { kind: "unavailable" };
 
@@ -123,6 +126,23 @@ export interface OwnLocker {
 
 export type EquipResult = { ok: true } | { ok: false; error: string };
 
+/** The Discord user who asked to link, as Discord vouched for them. */
+export interface LinkCaller {
+	id: string;
+	/** Their Discord name, shown on the confirm page. */
+	name: string;
+}
+
+/**
+ * A started link: the one-time page where the caller, signed in to the site
+ * with Steam, confirms. The page's code is single use and ends at `expiresAt`.
+ */
+export interface LinkStart {
+	url: string;
+	/** Unix milliseconds. */
+	expiresAt: number;
+}
+
 export interface DiscordData {
 	/** A merc Renown knows (signed in or played), with their name. */
 	findMerc(steamId: string): Promise<Merc | null>;
@@ -130,6 +150,10 @@ export interface DiscordData {
 	resolveVanity(name: string): Promise<string | null>;
 	/** The Steam account linked to a Discord user, or null. */
 	linkedSteamId(discordUserId: string): Promise<string | null>;
+	/** Starts a link for the caller; the site's signed-in page finishes it. */
+	startLink(caller: LinkCaller): Promise<LinkStart>;
+	/** Removes the caller's link; false when there was none. */
+	unlink(discordUserId: string): Promise<boolean>;
 	rank(merc: Merc): Promise<MercRank | null>;
 	board(query: BoardQuery): Promise<BoardAnswer>;
 	profile(merc: Merc): Promise<MercProfile | null>;

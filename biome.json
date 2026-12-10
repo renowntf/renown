@@ -22,6 +22,7 @@
       "!**/.wxt",
       "!**/node_modules",
       "!**/.env*",
+      "!**/*.generated.json",
       "!biome.json"
     ]
   },
@@ -75,7 +76,11 @@
       "tailwindDirectives": true
     }
   },
-  "extends": ["ultracite/biome/core", "ultracite/biome/react", "ultracite/biome/next"],
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/next"
+  ],
   "overrides": [
     {
       "includes": ["apps/web/public/sw/**"],

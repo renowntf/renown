@@ -161,6 +161,7 @@ describe("the Stats sub-tabs", () => {
 		achievements: <p>coins</p>,
 		boards: <p>boards</p>,
 		classes: <p>classes</p>,
+		mvm: <p>mvm</p>,
 	};
 
 	test("zero rows: no tab and no screen", () => {
@@ -178,7 +179,21 @@ describe("the Stats sub-tabs", () => {
 		expect(html).toContain(">Achievements<");
 		expect(html).not.toContain(">Leaderboards<");
 		expect(html).not.toContain(">Activity<");
+		expect(html).not.toContain(">MvM stats<");
 		expect(html).toContain("<p>coins</p>");
+	});
+
+	test("MvM stats alone: their tab and Achievements, their screen first", () => {
+		answer(store.gateRead, only("mvmStats"));
+		const html = render(
+			<Stats authenticated={false} snapshot={SNAPSHOT} {...screens} />
+		);
+		expect(html).toContain(">MvM stats<");
+		expect(html).toContain(">Achievements<");
+		expect(html).not.toContain(">Leaderboards<");
+		expect(html).not.toContain(">Classes and weapons<");
+		expect(html).toContain("<p>mvm</p>");
+		expect(html).not.toContain("<p>coins</p>");
 	});
 
 	test("time trials and map runs alone open no Stats tab: they live on Records", () => {

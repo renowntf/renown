@@ -1,6 +1,10 @@
-// The modifiers a playlist window can run.
+// The modifiers a playlist window can run, and the ones held back because the
+// game server does not run them.
 
-import { botMultiplierModifiers } from "./bot-multiplier";
+import {
+	BOT_MULTIPLIER_ON_SERVER,
+	botMultiplierModifiers,
+} from "./bot-multiplier";
 import { byId } from "./lib/by-id";
 import { NO_RESPAWN_MODIFIER } from "./objective-playlists";
 import type { ModifierDefinition, ModifierId } from "./playlist-types";
@@ -61,8 +65,16 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 		short: "7 to 10 mercs",
 	},
 	NO_RESPAWN_MODIFIER,
-	...botMultiplierModifiers(),
+	...(BOT_MULTIPLIER_ON_SERVER ? botMultiplierModifiers() : []),
 ];
+
+/**
+ * Modifiers the game server does not run: on no list the site, the API or
+ * the queue offers, and never rolled. The plugin test checks that the plugin
+ * knows none of them (tools/plugin-test-fixtures.ts, held_modifiers).
+ */
+export const HELD_MODIFIERS: readonly ModifierDefinition[] =
+	BOT_MULTIPLIER_ON_SERVER ? [] : botMultiplierModifiers();
 
 export function isModifierId(value: unknown): value is ModifierId {
 	return (

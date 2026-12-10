@@ -1,7 +1,7 @@
 "use client";
 
-// Stats: find a merc, read the leaderboards, see the latest runs, your
-// achievements and your classes and weapons. Time trials and the map wall
+// Stats: find a merc, read the leaderboards, see the latest runs, the MvM
+// scoreboard totals, your achievements and your classes and weapons. Time trials and the map wall
 // live on Records alone; the old /stats#records and /stats#maps addresses
 // open them there while that page is open, and stay on Stats while it is not.
 //
@@ -23,6 +23,7 @@ import { goTo } from "./store-nav";
 
 export const ACHIEVEMENTS_HASH = "#achievements";
 export const CLASSES_HASH = "#classes";
+export const MVM_HASH = "#mvm";
 
 /** Old Stats addresses for what now lives on Records alone. */
 const MOVED_TO_RECORDS: Readonly<Record<string, string>> = {
@@ -39,12 +40,14 @@ const PAGE_HASH: Record<StatsSubTab, string> = {
 	achievements: ACHIEVEMENTS_HASH,
 	boards: "",
 	classes: CLASSES_HASH,
+	mvm: MVM_HASH,
 };
 
 const LABELS: Record<StatsSubTab, string> = {
 	achievements: "Achievements",
 	boards: "Leaderboards",
 	classes: "Classes and weapons",
+	mvm: "MvM stats",
 };
 
 /** The boards tab's name while it holds no leaderboard, only Right now and
@@ -63,6 +66,7 @@ export function StatsView({
 	authenticated,
 	boards,
 	classes,
+	mvm,
 	snapshot,
 }: {
 	/** Your achievements, shown under "Achievements". */
@@ -72,6 +76,8 @@ export function StatsView({
 	boards: ReactNode;
 	/** Your class and weapon levels, under "Classes and weapons". */
 	classes: ReactNode;
+	/** The MvM scoreboard totals, under "MvM stats". */
+	mvm: ReactNode;
 	snapshot: PortalSnapshot;
 }) {
 	const [wanted, setWanted] = useState<StatsSubTab>("boards");
@@ -114,6 +120,7 @@ export function StatsView({
 		achievements,
 		boards,
 		classes,
+		mvm,
 	};
 
 	return (

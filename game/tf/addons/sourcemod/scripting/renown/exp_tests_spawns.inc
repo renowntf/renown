@@ -4,7 +4,8 @@
 #define _RENOWN_EXP_TESTS_SPAWNS_INCLUDED
 
 // Free-for-all Expeditions: the spawn picker on the map that is up. Needs the
-// map's nav mesh. Included from exp_tests.inc.
+// map's nav mesh. Included from exp_tests.inc. The shared spot rules
+// (items, player spots) are spawn_spots_tests.inc.
 
 public void RenownTest_ExpeditionSpawns()
 {
@@ -12,8 +13,8 @@ public void RenownTest_ExpeditionSpawns()
     float savedDistance = g_CvarExpSpawnDistance.FloatValue;
     g_Mode = Mode_Expedition;
     ResetRenownExpeditionSpawns();
-    LoadRenownExpeditionSpawns();
-    int places = g_ExpSpawnPlaces.Length;
+    LoadRenownNavPlaces();
+    int places = g_RenownNavPlaces.Length;
     int merc = CreateRenownExpTestMerc("P1");
     float home[3];
     if (merc > 0)
@@ -47,17 +48,17 @@ public void RenownTest_ExpeditionSpawns()
     int wide;
     for (int index = 0; index < places; index++)
     {
-        if (g_ExpSpawnPlaces.Get(index, 3) >= RENOWN_EXP_HULL_WIDTH * RENOWN_TIER_MAX_GIANT_SCALE)
+        if (g_RenownNavPlaces.Get(index, 3) >= RENOWN_SPOT_HULL_WIDTH * RENOWN_TIER_MAX_GIANT_SCALE)
         {
             wide++;
         }
     }
     // No places at all: the robot stays at the map's own spawn.
-    ArrayList kept = g_ExpSpawnPlaces;
-    g_ExpSpawnPlaces = new ArrayList(4);
+    ArrayList kept = g_RenownNavPlaces;
+    g_RenownNavPlaces = new ArrayList(4);
     bool fallback = !PickRenownExpeditionPlace(dest, -1, 1.0);
-    delete g_ExpSpawnPlaces;
-    g_ExpSpawnPlaces = kept;
+    delete g_RenownNavPlaces;
+    g_RenownNavPlaces = kept;
     PrintToServer("%s spawn picker on %s: %d places, %d wide enough for giants, picked %.0f units from the merc", RENOWN_TEST_TAG, g_CurrentMap, places, wide, pickedDistance);
 
     KickRenownExpTestMerc(merc);

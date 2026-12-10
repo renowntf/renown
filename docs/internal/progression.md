@@ -26,7 +26,7 @@ Drops use the seven supplied `robotarm_*_gem.mdl` workshop models as representat
 
 **Star times.** Each wave has a par, estimated from the mission's own popfile by `tools/wave-pars.ts` (rules in game-data `wave-pars.ts`, the plugin's copy in `renown/wave_pars.inc`):
 
-The squad is the mercs on RED averaged over the wave (1 to 10), so a smaller squad gets a longer par. A Bot Multiplier is read from the wave's enemy count at its start: more robots than the popfile names stretch the damage part. A popfile the tool never saw (a Workshop map) gets a par from that enemy count, fitted on every wave the tool read. A mission's stars compare its cleared waves' time, without the breaks between waves, with the sum of their pars.
+The squad is the mercs on RED averaged over the wave (1 to 10), so a smaller squad gets a longer par. The wave's enemy count is read at its start: more robots than the popfile names stretch the damage part. A popfile the tool never saw (a Workshop map) gets a par from that enemy count, fitted on every wave the tool read. A mission's stars compare its cleared waves' time, without the breaks between waves, with the sum of their pars.
 
 **Star XP.** Each wave star pays `renown_star_wave_xp` (25) to every merc credited with the wave, and each mission star pays `renown_star_run_xp` (100) to every merc credited with the whole mission, with the usual XP boosts. Chat says what the clear earned and how fast the next star is: "Wave cleared in 2:41: 4 stars. 5 stars is 2:10 or less. +100 XP."
 

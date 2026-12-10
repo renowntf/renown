@@ -2,6 +2,7 @@
 // tunableKeysSet list them, and the built-in values they hold. The sections
 // themselves are declared in tunables-sections-*.ts by group.
 
+import { BOT_MULTIPLIER_ON_SERVER } from "./bot-multiplier";
 import type { TunableSection, TunableValues } from "./tunables-fields";
 import {
 	DAILY_DUTY_SECTION,
@@ -50,6 +51,17 @@ export const TUNABLE_SECTIONS: readonly TunableSection[] = [
 	ROBOT_TIERS_SECTION,
 	PLUGIN_SECTION,
 ];
+
+/**
+ * The sections the admin form and the site are offered: all of them but the
+ * Bot Multiplier while the game server does not run it. TUNABLE_SECTIONS keeps
+ * it, so a stored config that sets it still reads and checks.
+ */
+export const OFFERED_TUNABLE_SECTIONS: readonly TunableSection[] =
+	TUNABLE_SECTIONS.filter(
+		(section) =>
+			BOT_MULTIPLIER_ON_SERVER || section.id !== BOT_MULTIPLIER_SECTION.id
+	);
 
 const SECTION_BY_ID = new Map<string, TunableSection>(
 	TUNABLE_SECTIONS.map((section) => [section.id, section])

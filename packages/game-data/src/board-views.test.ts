@@ -84,6 +84,14 @@ describe("the views of the pages", () => {
 		}
 	});
 
+	test("MvM stats open their own tab and Achievements, nothing on Records", () => {
+		const mvm = only("mvmStats");
+		expect(openViews(STATS_VIEWS, mvm)).toEqual(["mvm", "achievements"]);
+		expect(shownView(STATS_VIEWS, mvm, "boards")).toBe("mvm");
+		expect(openViews(RECORDS_VIEWS, mvm)).toEqual([]);
+		expect(openViews(STATS_VIEWS, only("leaderboards"))).not.toContain("mvm");
+	});
+
 	test("Achievements shows with Stats, Classes with class levels", () => {
 		for (const kind of BOARD_KIND_IDS) {
 			const kinds = only(kind);

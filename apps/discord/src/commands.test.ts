@@ -22,13 +22,8 @@ import {
 	STRANGER_DISCORD,
 	textOf,
 } from "./fakes";
-import {
-	INVALID,
-	NOT_FOUND,
-	NOT_LINKED_OTHER,
-	NOT_LINKED_SELF,
-} from "./player";
-import { LINK_SOON, UNAVAILABLE } from "./reply";
+import { INVALID, NOT_FOUND, NOT_LINKED_OTHER, NOT_LINKED_SELF } from "./player";
+import { UNAVAILABLE } from "./reply";
 
 // The bot's command handlers on fake data: answers, empty states, unknown
 // players and board filters. The Locker commands are in locker.test.ts.
@@ -69,11 +64,6 @@ describe("dispatch", () => {
 		expect(isRefusal(response, UNAVAILABLE)).toBe(true);
 	});
 
-	test("/link and /unlink say linking opens soon", async () => {
-		for (const name of ["link", "unlink"]) {
-			expect(isRefusal(await run(command(name)), LINK_SOON)).toBe(true);
-		}
-	});
 });
 
 describe("/rank", () => {
@@ -203,34 +193,23 @@ describe("/leaderboard", () => {
 		expect(embed?.thumbnail?.url).toBe(`${SITE}/assets/tf2/class-soldier.png`);
 	});
 
-	test("a country with nobody on the board, and an empty board", async () => {
+	test("a board with no rows is never offered, worldwide or for one country", async () => {
 		state.boards.set("career", rows);
-		const none = embedsOf(
-			await run(command("leaderboard", { board: "career", country: "FR" }))
-		)[0];
-		expect(none?.description).toBe(
-			"No mercs from this country on this board yet."
-		);
-		const empty = embedsOf(
-			await run(command("leaderboard", { board: "wave" }))
-		)[0];
-		expect(empty?.description).toBe(
-			"Nobody is on this board yet. Be the first."
-		);
+		const none = await run(command("leaderboard", { board: "career", country: "fr" }));
+		expect(
+			isRefusal(
+				none,
+				"No mercs from FR on this board yet. Leave out the country for the worldwide board."
+			)
+		).toBe(true);
+		const empty = await run(command("leaderboard", { board: "wave" }));
+		expect(isRefusal(empty, "Nobody is on this board yet.")).toBe(true);
 	});
 
-	test("an API without country boards says they open soon", async () => {
-		state.countries = false;
-		const response = await run(command("leaderboard", { country: "SG" }));
-		expect(isRefusal(response, "Country boards open soon.")).toBe(true);
-	});
-
-	test("a board the API does not have yet is closed", async () => {
+	test("a board the API does not have is refused with its reason", async () => {
 		state.closedBoards.add("map");
-		const response = await run(
-			command("leaderboard", { board: "map", map: "mvm_decoy" })
-		);
-		expect(isRefusal(response, "That board is not open yet.")).toBe(true);
+		const response = await run(command("leaderboard", { board: "map", map: "mvm_decoy" }));
+		expect(isRefusal(response, "Example: no such board.")).toBe(true);
 	});
 
 	test("missing or bad filters are refused before any read", async () => {

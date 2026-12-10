@@ -40,6 +40,18 @@ bool ChargeNear(float value, float expected)
     return FloatAbs(value - expected) < 0.001;
 }
 
+// What the Chaos blast handed TF2 for the merc stand-in, seen by a hook the
+// chaos traits suite adds around the blast.
+float g_RenownChaosTestBlastDamage;
+int g_RenownChaosTestBlastType;
+
+public Action OnRenownChaosTestMercDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+    g_RenownChaosTestBlastDamage = damage;
+    g_RenownChaosTestBlastType = damagetype;
+    return Plugin_Continue;
+}
+
 // A merc stand-in: a fake client on RED, as a Soldier. Not named like the
 // self-test merc, so it is never paid.
 int CreateRenownTestChargeMerc()
@@ -354,13 +366,24 @@ public void RenownTest_ChaosTraits()
         NoteChargeCheck("Volatile set", HasRenownChaosTrait(bot, Chaos_Volatile));
         ForgetRenownChaosTraits(bot);
         NoteChargeCheck("Volatile cleared", !HasRenownChaosTrait(bot, Chaos_Volatile));
+        // The blast is checked twice: what it hands TF2 (a hook on the merc
+        // sees the damage before TF2 applies it) and the health TF2 leaves.
+        StripRenownTestShields(merc, RENOWN_TEST_TAG);
         SetEntityHealth(merc, 300);
         float origin[3];
         GetClientAbsOrigin(merc, origin);
         origin[2] += 40.0;
+        g_RenownChaosTestBlastDamage = 0.0;
+        g_RenownChaosTestBlastType = 0;
+        SDKHook(merc, SDKHook_OnTakeDamage, OnRenownChaosTestMercDamage);
         int hit = RenownChaosBlast(origin);
+        SDKUnhook(merc, SDKHook_OnTakeDamage, OnRenownChaosTestMercDamage);
         int left = GetClientHealth(merc);
-        NoteChargeCheck("the blast hits the merc at its centre for about 150", hit >= 1 && left >= 140 && left <= 160);
+        NoteChargeCheck("the blast reaches the merc at its centre", hit >= 1);
+        NoteChargeCheck("the blast hands TF2 150 blast damage", ChargeNear(g_RenownChaosTestBlastDamage, RENOWN_CHAOS_VOLATILE_DAMAGE) && (g_RenownChaosTestBlastType & DMG_BLAST) != 0);
+        char blastCheck[96];
+        FormatEx(blastCheck, sizeof(blastCheck), "the merc loses about 150 health (left %d of 300, alive %d)", left, IsPlayerAlive(merc));
+        NoteChargeCheck(blastCheck, left >= 140 && left <= 160);
 
         // A Chaos robot of a bot that is a stock robot now keeps nothing.
         ApplyThreatVariant(bot, Tier_Chaos);
@@ -371,5 +394,5 @@ public void RenownTest_ChaosTraits()
     }
     KickRenownChargeTestClient(bot);
     KickRenownChargeTestClient(merc);
-    AssertChargeChecks(ready ? 23 : 1);
+    AssertChargeChecks(ready ? 25 : 1);
 }

@@ -24,7 +24,7 @@ export type ResolvedPlayer =
 	| { ok: false; message: string };
 
 export const NOT_LINKED_SELF =
-	"You have not linked a Steam account yet. Linking opens soon: until then, name a player (Steam link, SteamID64 or vanity name).";
+	"You have not linked a Steam account. Run /link, or name a player (Steam link, SteamID64 or vanity name).";
 export const NOT_LINKED_OTHER =
 	"That Discord user has not linked a Steam account to Renown.";
 export const NOT_FOUND =

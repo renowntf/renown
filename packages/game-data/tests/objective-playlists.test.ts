@@ -151,9 +151,10 @@ describe("Raid and Escort playlists", () => {
 			for (const modifiers of [raid, escort]) {
 				expect(modifiers).toContain("big_squad");
 				expect(modifiers.every(isModifierId)).toBe(true);
-				// The Bot Multiplier rolls in odd weeks.
+				// The Bot Multiplier is held back while the game server
+				// lacks it (BOT_MULTIPLIER_ON_SERVER), so no week rolls one.
 				const bots = modifiers.filter((id) => id.startsWith("bots_"));
-				expect(bots.length).toBeLessThanOrEqual(odd ? 1 : 0);
+				expect(bots).toEqual([]);
 			}
 		}
 		expect(modifierById("no_respawn")).toMatchObject({

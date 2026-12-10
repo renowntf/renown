@@ -15,7 +15,7 @@
 // running with plain rules and the next map asks again.
 
 #define RENOWN_PLAYLIST_COUNT 8
-#define RENOWN_MODIFIER_COUNT 9
+#define RENOWN_MODIFIER_COUNT 10
 #define RENOWN_MAX_MODIFIER_PARTS 12
 #define RENOWN_PLAYLIST_TITLE_LENGTH 96
 // Room for a Steam Workshop id, a number of up to 20 digits.
@@ -39,13 +39,15 @@
 #define RENOWN_BLOODLUST_HEAL 40
 #define RENOWN_HARDCORE_RESPAWN_LOCK 99999.0
 #define RENOWN_DEATHFLAG_DEADRINGER 32
+// A playlist window without Big Squad runs TF2's stock team of 6 mercs.
+#define RENOWN_STOCK_SQUAD 6
 
 char g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT][] = { "missions", "expeditions", "blitz", "elite", "raid", "escort", "invasion", "gauntlet" };
 char g_RenownPlaylistLabels[RENOWN_PLAYLIST_COUNT][] = { "Missions", "Expeditions", "Blitz", "Elite Ops", "Raid", "Escort", "Invasion", "Gauntlet" };
 
 // Same order as RenownModifier. Labels and descriptions match the website.
-char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn" };
-char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge Surge", "Low Gravity", "Bloodlust", "Hardcore", "Double XP", "x10", "Haunted", "No Respawns" };
+char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn", "big_squad" };
+char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge Surge", "Low Gravity", "Bloodlust", "Hardcore", "Double XP", "x10", "Haunted", "No Respawns", "Big Squad" };
 char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
 {
     "Mercs deal 50% more damage and take 50% more damage.",
@@ -57,6 +59,7 @@ char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
     "Ten times the cash from every credit, and ten times the clip and ammo.",
     "A Halloween boss crashes every other wave. Take it down for bonus XP.",
     "Downed mercs never respawn. Only a grave revive brings them back. If every merc is down, the run is lost.",
+    "The team holds up to 10 mercs instead of 6.",
 };
 
 enum
