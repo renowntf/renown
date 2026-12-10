@@ -17,7 +17,7 @@ import {
 	robotIcon,
 } from "./robot-dossier";
 import { robotFileNumber } from "./robot-file-numbers";
-import { waveBar } from "./robot-sightings";
+import { type WaveBarTile, waveBar } from "./robot-sightings";
 import { robotStage } from "./robot-stage";
 import { formatNumber, Meter } from "./shared";
 
@@ -35,6 +35,8 @@ export function MissionRobots({
 	const [file, setFile] = useState<RobotFile | null>(null);
 	const log = useRobotLog(authenticated);
 	const tiles = waveBar(missionId);
+	const main = tiles.filter((tile) => tile.kind !== "support");
+	const support = tiles.filter((tile) => tile.kind === "support");
 	const bounties = bountiesOfMission(missionId);
 	if (tiles.length === 0) {
 		return null;
@@ -72,31 +74,42 @@ export function MissionRobots({
 			seenIn,
 		});
 	};
+	const tileItem = (tile: WaveBarTile) => (
+		<li key={tile.robot.id}>
+			<button
+				aria-label={`${tile.robot.name}, ${ROBOT_KIND_LABELS[tile.kind]}`}
+				className="ct-wavebar__tile"
+				data-kind={tile.kind}
+				data-sound="expand"
+				onClick={() => open(tile.robot.id)}
+				title={tile.title}
+				type="button"
+			>
+				{/* biome-ignore lint/performance/noImgElement: small local icon */}
+				<img alt="" height={44} src={robotIcon(tile)} width={44} />
+				<FestiveWeapon robotClass={tile.robot.className} />
+				{tile.count === null ? null : <i>{tile.count}</i>}
+			</button>
+		</li>
+	);
 	return (
 		<div className="ct-robots">
 			<p className="ct-robots__label">
 				Robots on this mission <small>{tiles.length}</small>
 			</p>
-			<ul className="ct-wavebar">
-				{tiles.map((tile) => (
-					<li key={tile.robot.id}>
-						<button
-							aria-label={`${tile.robot.name}, ${ROBOT_KIND_LABELS[tile.kind]}`}
-							className="ct-wavebar__tile"
-							data-kind={tile.kind}
-							data-sound="expand"
-							onClick={() => open(tile.robot.id)}
-							title={tile.title}
-							type="button"
-						>
-							{/* biome-ignore lint/performance/noImgElement: small local icon */}
-							<img alt="" height={44} src={robotIcon(tile)} width={44} />
-							<FestiveWeapon robotClass={tile.robot.className} />
-							{tile.count === null ? null : <i>{tile.count}</i>}
-						</button>
-					</li>
-				))}
-			</ul>
+			{/* As in TF2, the robots that only come endlessly (a Mission block or
+			    unlimited Support) stand apart at the end, under "Support". */}
+			<div className="ct-wavebar">
+				{main.length > 0 ? (
+					<ul className="ct-wavebar__part">{main.map(tileItem)}</ul>
+				) : null}
+				{support.length > 0 ? (
+					<div className="ct-wavebar__part ct-wavebar__part--support">
+						<p className="ct-wavebar__label">Support</p>
+						<ul>{support.map(tileItem)}</ul>
+					</div>
+				) : null}
+			</div>
 			{bounties.map((entry) => {
 				const robot = MVM_ROBOTS.find((r) => r.id === entry.robotId);
 				if (!robot) {

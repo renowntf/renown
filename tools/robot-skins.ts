@@ -70,34 +70,96 @@ function glbMaterials(path: string): string[] {
 	return (gltf.materials ?? []).flatMap((m) => (m.name ? [m.name] : []));
 }
 
-/** An MDL's $cdmaterials folders (studiohdr_t cdtextures), lower case. */
-function cdMaterials(vpk: Vpk, model: string): string[] {
-	const data = vpk.read(`models/${model}.mdl`);
-	if (!data) {
-		throw new Error(`tf2_misc_dir.vpk has no models/${model}.mdl`);
-	}
-	const count = data.readInt32LE(212);
-	const table = data.readInt32LE(216);
-	const folders: string[] = [];
+/** The C strings an MDL lists at a table of `count` entries. */
+function mdlStrings(
+	data: Buffer,
+	count: number,
+	at: (i: number) => number
+): string[] {
+	const out: string[] = [];
 	for (let i = 0; i < count; i += 1) {
-		const at = data.readInt32LE(table + i * 4);
-		const end = data.indexOf(0, at);
+		const start = at(i);
 		// Written with backslashes, some with a leading one.
-		folders.push(
+		out.push(
 			data
-				.toString("latin1", at, end)
+				.toString("latin1", start, data.indexOf(0, start))
 				.replaceAll("\\", "/")
 				.replace(LEADING_SLASHES, "")
 				.toLowerCase()
 		);
 	}
-	return folders;
+	return out;
+}
+
+/** An MDL's $cdmaterials folders (studiohdr_t cdtextures) and its texture
+ * names (studiohdr_t textures, mstudiotexture_t of 64 bytes), lower case. */
+function mdlMaterials(
+	vpk: Vpk,
+	model: string
+): { folders: string[]; textures: string[] } {
+	const data = vpk.read(`models/${model}.mdl`);
+	if (!data) {
+		throw new Error(`tf2_misc_dir.vpk has no models/${model}.mdl`);
+	}
+	const folderTable = data.readInt32LE(216);
+	const textureTable = data.readInt32LE(208);
+	return {
+		folders: mdlStrings(data, data.readInt32LE(212), (i) =>
+			data.readInt32LE(folderTable + i * 4)
+		),
+		textures: mdlStrings(data, data.readInt32LE(204), (i) => {
+			const texture = textureTable + i * 64;
+			return texture + data.readInt32LE(texture);
+		}),
+	};
 }
 
 const index = JSON.parse(
 	readFileSync(join(assets, "skins", "blu.json"), "utf8")
 ) as { materials: Record<string, Look>; version: number };
 const pack = openVpk(join(tfDir, "tf2_misc_dir.vpk"));
+
+/**
+ * The index path of each material a model's GLB carries, by the GLB's own
+ * name. A name is a material path, or a file name under one of the model's
+ * $cdmaterials folders. The converter cuts a long name (Blender keeps 63
+ * characters and cuts a twin's name shorter still), so a name no path
+ * equals stands for the first of the model's own materials, in the MDL's
+ * order, that begins with it and no other name took.
+ */
+function indexPaths(model: string, names: string[]): Map<string, string> {
+	const { folders, textures } = mdlMaterials(pack, model);
+	const under = (name: string) =>
+		name.includes("/") ? [name] : folders.map((folder) => `${folder}${name}`);
+	const own = textures.map(
+		(texture) =>
+			under(texture).find((path) => index.materials[path]) ??
+			under(texture)[0] ??
+			texture
+	);
+	const out = new Map<string, string>();
+	const taken = new Set<string>();
+	const keys = names.map((name) => name.toLowerCase());
+	for (const key of keys) {
+		const exact = under(key).find((path) => index.materials[path]);
+		if (exact) {
+			out.set(key, exact);
+			taken.add(exact);
+		}
+	}
+	for (const key of keys.filter((name) => !out.has(name))) {
+		const cut = own.find(
+			(path) =>
+				!taken.has(path) &&
+				under(key).some((begin) => path.startsWith(begin))
+		);
+		if (cut && index.materials[cut]) {
+			out.set(key, cut);
+			taken.add(cut);
+		}
+	}
+	return out;
+}
 
 const drawn = new Set(
 	MVM_ROBOTS.flatMap((robot) =>
@@ -114,14 +176,8 @@ for (const model of [...drawn].sort()) {
 		console.log(`not converted: ${model}`);
 		continue;
 	}
-	for (const name of glbMaterials(glb)) {
-		const key = name.toLowerCase();
-		const path = key.includes("/")
-			? key
-			: cdMaterials(pack, model)
-					.map((folder) => `${folder}${key}`)
-					.find((candidate) => index.materials[candidate]);
-		const look = path ? index.materials[path] : undefined;
+	for (const [key, path] of indexPaths(model, glbMaterials(glb))) {
+		const look = index.materials[path];
 		if (!look) {
 			continue;
 		}
