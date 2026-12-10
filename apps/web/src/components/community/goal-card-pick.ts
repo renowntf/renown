@@ -61,10 +61,14 @@ export function headlineReward(
 }
 
 export interface GoalCardFacts {
+	/** How many mercs have hit the boss. */
+	contributors: number;
 	/** The boss's health now, 0 to 1. */
 	health: number;
 	/** The boss's health now, in HP (with the repairs since the answer). */
 	hp: number;
+	/** The signed-in merc's own damage and rank; null for a guest. */
+	mine: { damage: number; rank: number | null } | null;
 	reward: { more: number; name: string } | null;
 	/** "26d 3h left". */
 	timeLeft: string;
@@ -76,8 +80,10 @@ export function goalCardFacts(
 ): GoalCardFacts {
 	const hp = liveHp(entry, now);
 	return {
+		contributors: entry.contributors,
 		health: Math.max(0, Math.min(1, hp / entry.state.maxHp)),
 		hp,
+		mine: entry.me ? { damage: entry.me.damage, rank: entry.me.rank } : null,
 		reward: headlineReward(entry.definition),
 		timeLeft: `${formatCountdown(Date.parse(entry.definition.endsAt) - now)} left`,
 	};

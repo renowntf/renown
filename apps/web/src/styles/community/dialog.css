@@ -1,0 +1,141 @@
+/* The community fight in a dialog over Contracts
+ * (components/community/community-goal-dialog.tsx): the community board's
+ * dark, striped panel over a shade, the fight inside it scrolling, a close
+ * button that stays in reach. On a phone it rises from the bottom, as a
+ * robot's file does (robots/bounties.css). */
+
+.rn-app.cgd-back {
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	display: grid;
+	place-items: center;
+	min-height: 0;
+	padding: 24px;
+	overflow: hidden;
+	background: none;
+}
+
+.cgd-back__shade {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	cursor: pointer;
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 255, 255, 0.02) 0 3px,
+			transparent 3px 9px
+		),
+		rgba(14, 10, 8, 0.86);
+	border: 0;
+	animation: cgd-fade 160ms ease-out backwards;
+}
+
+.cgd {
+	--cg-col: 100%;
+	position: relative;
+	width: min(1180px, 100%);
+	max-height: calc(100dvh - 48px);
+	padding: 0 28px 32px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	color: var(--rn-cream);
+	outline: none;
+	background:
+		repeating-linear-gradient(
+			135deg,
+			rgba(255, 236, 200, 0.018) 0 2px,
+			#0000 2px 9px
+		),
+		radial-gradient(80% 36% at 50% 22%, rgba(184, 56, 59, 0.16), #0000 70%),
+		radial-gradient(90% 40% at 50% 78%, rgba(120, 70, 40, 0.14), #0000 70%),
+		#1b1715;
+	border-radius: 14px;
+	box-shadow:
+		0 0 0 3px var(--rn-ink),
+		0 18px 0 -6px rgba(0, 0, 0, 0.35),
+		0 24px 60px rgba(0, 0, 0, 0.55);
+	animation: cgd-in 280ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+
+/* Sticks to the panel's top corner while the fight scrolls under it. */
+.cgd__close {
+	position: sticky;
+	top: 12px;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	margin: 12px -14px -52px auto;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	line-height: 1;
+	color: var(--rn-cream);
+	cursor: pointer;
+	background: rgba(27, 23, 21, 0.92);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+	transition: background 0.12s;
+}
+
+.cgd__close:hover,
+.cgd__close:focus-visible {
+	background: var(--rn-fill-red);
+}
+
+.cgd__close:focus-visible {
+	outline: 2px solid var(--rn-gold);
+	outline-offset: 2px;
+}
+
+.cgd .cg {
+	padding-top: 12px;
+}
+
+@keyframes cgd-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes cgd-in {
+	from {
+		opacity: 0;
+		transform: translateY(26px);
+	}
+}
+
+@media (max-width: 760px) {
+	.rn-app.cgd-back {
+		place-items: end center;
+		padding: 0;
+	}
+
+	.cgd {
+		max-height: 94dvh;
+		padding: 0 12px 24px;
+		border-radius: 16px 16px 0 0;
+		box-shadow:
+			0 0 0 3px var(--rn-ink),
+			0 -10px 40px rgba(0, 0, 0, 0.45);
+	}
+
+	.cgd__close {
+		margin: 10px -2px -50px auto;
+	}
+
+	.cgd .cg {
+		gap: 20px;
+		padding-top: 8px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cgd-back__shade,
+	.cgd {
+		animation: none;
+	}
+}

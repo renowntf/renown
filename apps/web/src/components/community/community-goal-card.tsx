@@ -1,34 +1,58 @@
 "use client";
 
 // The live community goal, small: the boss the whole community fights, its
-// health on the boss bar (boss-bar.tsx, mini), the reward, the time left, and
-// the way to /community. One card for three places:
+// art, its health on the boss bar (boss-bar.tsx, mini), the time left, the
+// mercs in the fight, your own damage and the reward. One card for three
+// places:
+// - "board": at the head of the Contracts tab; the whole card opens the
+//   fight in a dialog over the tab (community-goal-board.tsx)
 // - "today": first in the home lobby's Today list (lobby/lobby-orders.tsx)
-// - "board": first on the Contracts tab (portal/contracts-view.tsx)
 // - "strip": on a phone, one row on the lobby under the update strip
 //   (lobby/lobby-view.tsx)
+// The lobby's two lead to Contracts with the dialog open (goal-address.ts),
+// in place, as the portal moves between its screens (portal/store-nav.ts).
 // It shows only a goal from the API's answer that is running now
 // (goal-card-pick.ts); otherwise it renders nothing. Styles:
 // styles/community-goal-card.css.
 
 import Link from "next/link";
+import type { MouseEvent } from "react";
 
 import { useClock } from "../playlist-data";
 import { Rule } from "../portal/shared";
+import { goTo } from "../portal/store-nav";
+import { bossArt } from "./boss-art";
 import { BossBar } from "./boss-bar";
 import { fmt } from "./community-words";
-import { type GoalFeed, goalCardFacts, headlineGoal } from "./goal-card-pick";
+import { GOAL_HREF } from "./goal-address";
 import {
-	type CommunityGoalEntry,
-	useCommunityGoals,
-} from "./use-community-goals";
+	type GoalCardFacts,
+	type GoalFeed,
+	goalCardFacts,
+	headlineGoal,
+} from "./goal-card-pick";
+import type { CommunityGoalEntry } from "./use-community-goals";
 
 import "../../styles/community/bar.css";
 import "../../styles/community-goal-card.css";
 
 export type GoalCardPlace = "board" | "strip" | "today";
 
-const HREF = "/community";
+/** A plain click opens the fight in place; a click that asks for a new tab
+ * or window keeps the browser's own way. */
+function openInPlace(event: MouseEvent<HTMLAnchorElement>) {
+	if (
+		event.button !== 0 ||
+		event.metaKey ||
+		event.ctrlKey ||
+		event.shiftKey ||
+		event.altKey
+	) {
+		return;
+	}
+	event.preventDefault();
+	goTo(GOAL_HREF);
+}
 
 function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 	const { definition, state } = entry;
@@ -37,8 +61,10 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 		<Link
 			aria-label={`Community goal: ${definition.boss.name}, ${Math.round(facts.health * 100)}% health, ${facts.timeLeft}`}
 			className="gc gc--strip"
+			data-sound="item-paper"
 			data-testid="community-goal-strip"
-			href={HREF}
+			href={GOAL_HREF}
+			onClick={openInPlace}
 		>
 			<span className="gc__words">
 				<span className="gc__kicker">Community goal</span>
@@ -56,17 +82,78 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 	);
 }
 
+/** Health, the mercs in the fight, your own damage (signed in only) and the
+ * reward, each only with a number behind it. */
+function GoalFacts({ facts, maxHp }: { facts: GoalCardFacts; maxHp: number }) {
+	return (
+		<dl className="gc__facts">
+			<div>
+				<dt>Health</dt>
+				<dd>
+					{(facts.health * 100).toFixed(1)}%{" "}
+					<small>
+						{fmt(facts.hp)} / {fmt(maxHp)}
+					</small>
+				</dd>
+			</div>
+			{facts.contributors > 0 ? (
+				<div>
+					<dt>Mercs</dt>
+					<dd>
+						{fmt(facts.contributors)} <small>in the fight</small>
+					</dd>
+				</div>
+			) : null}
+			{facts.mine ? (
+				<div>
+					<dt>You</dt>
+					<dd>
+						{facts.mine.damage > 0 ? (
+							<>
+								{fmt(facts.mine.damage)} <small>damage</small>
+								{facts.mine.rank ? (
+									<small> · #{fmt(facts.mine.rank)}</small>
+								) : null}
+							</>
+						) : (
+							<small>No damage yet</small>
+						)}
+					</dd>
+				</div>
+			) : null}
+			{facts.reward ? (
+				<div>
+					<dt>Reward</dt>
+					<dd>
+						{facts.reward.name}
+						{facts.reward.more > 0 ? (
+							<>
+								{" "}
+								<small>and {facts.reward.more} more</small>
+							</>
+						) : null}
+					</dd>
+				</div>
+			) : null}
+		</dl>
+	);
+}
+
 function GoalPanel({
 	entry,
 	now,
+	onOpen,
 	place,
 }: {
 	entry: CommunityGoalEntry;
 	now: number;
+	/** On Contracts: opens the fight's dialog. */
+	onOpen?: () => void;
 	place: "board" | "today";
 }) {
 	const { definition, state } = entry;
 	const facts = goalCardFacts(entry, now);
+	const { icon } = bossArt(definition);
 	return (
 		<article className={`gc gc--${place}`} data-testid="community-goal-card">
 			<p className="gc__head">
@@ -75,8 +162,12 @@ function GoalPanel({
 			</p>
 			<div className="gc__body">
 				<div className="gc__who">
-					<b className="gc__name">{definition.boss.name}</b>
-					<small>{definition.boss.epithet}</small>
+					{/* biome-ignore lint/performance/noImgElement: small local icon */}
+					<img alt="" className="gc__art" height={56} src={icon} width={56} />
+					<span className="gc__words">
+						<b className="gc__name">{definition.boss.name}</b>
+						<small>{definition.boss.epithet}</small>
+					</span>
 				</div>
 				<BossBar
 					definition={definition}
@@ -85,38 +176,29 @@ function GoalPanel({
 					mini
 					state={state}
 				/>
-				<dl className="gc__facts">
-					<div>
-						<dt>Health</dt>
-						<dd>
-							{(facts.health * 100).toFixed(1)}%{" "}
-							<small>
-								{fmt(facts.hp)} / {fmt(state.maxHp)}
-							</small>
-						</dd>
-					</div>
-					{facts.reward ? (
-						<div>
-							<dt>Reward</dt>
-							<dd>
-								{facts.reward.name}
-								{facts.reward.more > 0 ? (
-									<>
-										{" "}
-										<small>and {facts.reward.more} more</small>
-									</>
-								) : null}
-							</dd>
-						</div>
-					) : null}
-				</dl>
-				<Link
-					className="rn-btn rn-btn--gold rn-btn--sm gc__go"
-					data-testid="community-goal-link"
-					href={HREF}
-				>
-					Join the fight
-				</Link>
+				<GoalFacts facts={facts} maxHp={state.maxHp} />
+				{onOpen ? (
+					<button
+						aria-haspopup="dialog"
+						className="rn-btn rn-btn--gold rn-btn--sm gc__go"
+						data-sound="item-paper"
+						data-testid="community-goal-open"
+						onClick={onOpen}
+						type="button"
+					>
+						See the fight
+					</button>
+				) : (
+					<Link
+						className="rn-btn rn-btn--gold rn-btn--sm gc__go"
+						data-sound="item-paper"
+						data-testid="community-goal-link"
+						href={GOAL_HREF}
+						onClick={openInPlace}
+					>
+						Join the fight
+					</Link>
+				)}
 			</div>
 		</article>
 	);
@@ -126,10 +208,13 @@ function GoalPanel({
 export function GoalCard({
 	feed,
 	now,
+	onOpen,
 	place,
 }: {
 	feed: GoalFeed;
 	now: number | null;
+	/** The board's card opens the fight's dialog with this. */
+	onOpen?: () => void;
 	place: GoalCardPlace;
 }) {
 	const entry = now === null ? null : headlineGoal(feed, now);
@@ -145,26 +230,23 @@ export function GoalCard({
 	return (
 		<section aria-label="Community goal" className="gc-board">
 			<Rule note="Everybody against one robot">Community goal</Rule>
-			<GoalPanel entry={entry} now={now} place="board" />
+			<GoalPanel entry={entry} now={now} onOpen={onOpen} place="board" />
 		</section>
 	);
 }
 
 /** The card on the clock, for a feed the caller already asks for (the lobby
- * asks once for its Today list and its phone strip). */
+ * asks once for its Today list and its phone strip; Contracts once for the
+ * card and its dialog). */
 export function CommunityGoalCard({
 	feed,
+	onOpen,
 	place,
 }: {
 	feed: GoalFeed;
+	onOpen?: () => void;
 	place: GoalCardPlace;
 }) {
 	const now = useClock();
-	return <GoalCard feed={feed} now={now} place={place} />;
-}
-
-/** The card that asks the API itself, where nothing else does. */
-export function LiveCommunityGoalCard({ place }: { place: GoalCardPlace }) {
-	const { goals, load } = useCommunityGoals();
-	return <CommunityGoalCard feed={{ goals, load }} place={place} />;
+	return <GoalCard feed={feed} now={now} onOpen={onOpen} place={place} />;
 }

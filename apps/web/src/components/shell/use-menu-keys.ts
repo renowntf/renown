@@ -14,7 +14,8 @@ import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
 const BIG_BUTTON =
 	'.lb [data-testid="play-button"]:not(:disabled), .lb [data-testid="queue-button"]:not(:disabled), .lb [data-testid="rejoin-button"]:not(:disabled)';
 /** Anything open that owns Escape and the letter keys while it is up. */
-const SOMETHING_OPEN = 'dialog[open], [role="menu"], [aria-expanded="true"]';
+const SOMETHING_OPEN =
+	'dialog[open], [role="menu"], [aria-expanded="true"], [aria-modal="true"]';
 
 /** What a key does, worked out apart from the page so it can be tested. */
 export type MenuKey =

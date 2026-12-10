@@ -9,9 +9,9 @@ import {
 } from "./ask-community-goals";
 import type { CommunityLoad } from "./use-community-goals";
 
-// /community's asks of the goals, with the clock in the test's hands: an API
-// that never answers ends the ask after 10 s as nothing to show (the page
-// then shows the boss as it starts, "the live numbers are not in"), the next
+// The fight's asks of the goals, with the clock in the test's hands: an API
+// that never answers ends the ask after 10 s as nothing to show (the card
+// then hides and the dialog says the numbers did not come in), the next
 // poll brings the numbers back, a newer ask calls off an older one, and
 // nothing is told once the page has gone.
 

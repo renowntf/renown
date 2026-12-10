@@ -30,3 +30,14 @@ export const LOCKER_REDIRECTS: OldAddress[] = [
 		source: "/locker",
 	},
 ];
+
+// /community was the boss fight's own page. The fight now lives on the
+// Contracts tab, in a dialog the hash opens
+// (components/community/goal-address.ts), so old links land on it open.
+export const COMMUNITY_REDIRECTS: OldAddress[] = [
+	{
+		destination: "/contracts#community-goal",
+		permanent: false,
+		source: "/community",
+	},
+];

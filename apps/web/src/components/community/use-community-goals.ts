@@ -7,19 +7,14 @@
 //   POST /api/renown/community-goals/:id/vote     { optionId } for this week
 // The API runs computeCommunityGoal; the site only shows the answer, and
 // ticks the repairs between answers (communityHpAt). A malformed goal never
-// reaches the screen. With no API answer the page shows the defaults at full
-// health and says the live numbers are not in; an ask that hangs counts as no
-// answer once its time is up (ask-community-goals.ts).
+// reaches the screen. With no API answer no boss shows, only a line saying
+// the numbers did not come in; an ask that hangs counts as no answer once its
+// time is up (ask-community-goals.ts).
 
 import { env } from "@renown/env/web";
 import type {
 	CommunityGoalDefinition,
 	CommunityGoalState,
-} from "@renown/game-data";
-import {
-	communityGoalsFor,
-	computeCommunityGoal,
-	DEFAULT_COMMUNITY_GOALS,
 } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
 
@@ -155,30 +150,6 @@ export function parseCommunityGoals(
 		const goal = parseCommunityGoal(entry);
 		return goal && goal.definition.enabled !== false ? [goal] : [];
 	});
-}
-
-/** The defaults, at full health, for when the API has no answer. Outside
- * them the rotation's bosses, the same ones the API runs. */
-export function offlineCommunityGoals(now: number): CommunityGoalEntry[] {
-	const { season, weekly } = communityGoalsFor(DEFAULT_COMMUNITY_GOALS, now);
-	return [season, weekly].flatMap((definition) =>
-		definition
-			? [
-					{
-						contributors: 0,
-						definition,
-						me: null,
-						// No tallies: the boss as it would stand untouched.
-						state: computeCommunityGoal(
-							definition,
-							[],
-							Math.min(now, Date.parse(definition.startsAt) - 1)
-						),
-						top: [],
-					},
-				]
-			: []
-	);
 }
 
 export type CommunityLoad = "loading" | "live" | "offline";
