@@ -28,6 +28,7 @@ export interface PresenceEnv {
 	DISCORD_PRESENCE_TEXT?: string;
 	DISCORD_PRESENCE_TYPE?: string;
 	PORT?: string;
+	[name: string]: string | undefined;
 }
 
 export interface PresenceConfig {
