@@ -133,5 +133,7 @@ export function focusedOption(
 	interaction: Interaction
 ): { name: string; value: string } | null {
 	const option = interaction.data?.options?.find((entry) => entry.focused);
-	return option ? { name: option.name, value: String(option.value ?? "") } : null;
+	return option
+		? { name: option.name, value: String(option.value ?? "") }
+		: null;
 }

@@ -35,9 +35,7 @@ const tabIds = () => ADMIN_TABS.map((tab) => tab.id);
 describe("The admin phone bar", () => {
 	test("has one tab per control room section, none twice", () => {
 		expect(new Set(tabIds()).size).toBe(ADMIN_TABS.length);
-		expect(tabIds().sort()).toEqual(
-			Object.values(ADMIN_SECTION_IDS).sort()
-		);
+		expect(tabIds().sort()).toEqual(Object.values(ADMIN_SECTION_IDS).sort());
 	});
 
 	test("leads every tab to a section of the control room", () => {

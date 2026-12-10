@@ -328,7 +328,9 @@ export function AdminControlRoom({
 								<label className="admin-choice" key={route.id}>
 									<input
 										checked={config.enabledAotRouteIds.includes(route.id)}
-										onChange={() => setPoolValue("enabledAotRouteIds", route.id)}
+										onChange={() =>
+											setPoolValue("enabledAotRouteIds", route.id)
+										}
 										type="checkbox"
 									/>
 									<span>
@@ -372,7 +374,9 @@ export function AdminControlRoom({
 						<label>
 							<span>Mastery contracts JSON</span>
 							<textarea
-								onChange={(event) => setMasteryContractsText(event.target.value)}
+								onChange={(event) =>
+									setMasteryContractsText(event.target.value)
+								}
 								rows={8}
 								value={masteryContractsText}
 							/>

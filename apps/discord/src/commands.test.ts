@@ -22,7 +22,12 @@ import {
 	STRANGER_DISCORD,
 	textOf,
 } from "./fakes";
-import { INVALID, NOT_FOUND, NOT_LINKED_OTHER, NOT_LINKED_SELF } from "./player";
+import {
+	INVALID,
+	NOT_FOUND,
+	NOT_LINKED_OTHER,
+	NOT_LINKED_SELF,
+} from "./player";
 import { LINK_SOON, UNAVAILABLE } from "./reply";
 
 // The bot's command handlers on fake data: answers, empty states, unknown
@@ -99,7 +104,9 @@ describe("/rank", () => {
 	test("a mention of a linked user, and of one who is not", async () => {
 		const linked = await run(command("rank", { player: `<@${ADA_DISCORD}>` }));
 		expect(embedsOf(linked)[0]?.title).toContain("Example Ada");
-		const unlinked = await run(command("rank", { player: `<@!${STRANGER_DISCORD}>` }));
+		const unlinked = await run(
+			command("rank", { player: `<@!${STRANGER_DISCORD}>` })
+		);
 		expect(isRefusal(unlinked, NOT_LINKED_OTHER)).toBe(true);
 	});
 
@@ -132,16 +139,37 @@ describe("/rank", () => {
 	});
 
 	test("a merc's name can neither format the answer nor mention anyone", async () => {
-		const [embed] = embedsOf(await run(command("rank", { player: ben.steamId })));
+		const [embed] = embedsOf(
+			await run(command("rank", { player: ben.steamId }))
+		);
 		expect(embed?.title).toContain("Example \\*Ben\\* \\<\\@1\\>");
 	});
 });
 
 describe("/leaderboard", () => {
 	const rows = [
-		{ country: "SG", displayName: "Example Ada", place: 1, unit: "level", value: 90, classId: "soldier" },
-		{ country: "DE", displayName: "Example Cid", place: 2, unit: "level", value: 80 },
-		{ country: "SG", displayName: "Example Dee", place: 3, unit: "level", value: 70 },
+		{
+			country: "SG",
+			displayName: "Example Ada",
+			place: 1,
+			unit: "level",
+			value: 90,
+			classId: "soldier",
+		},
+		{
+			country: "DE",
+			displayName: "Example Cid",
+			place: 2,
+			unit: "level",
+			value: 80,
+		},
+		{
+			country: "SG",
+			displayName: "Example Dee",
+			place: 3,
+			unit: "level",
+			value: 70,
+		},
 	];
 
 	test("the season board by default, top 10 with medals", async () => {
@@ -180,9 +208,15 @@ describe("/leaderboard", () => {
 		const none = embedsOf(
 			await run(command("leaderboard", { board: "career", country: "FR" }))
 		)[0];
-		expect(none?.description).toBe("No mercs from this country on this board yet.");
-		const empty = embedsOf(await run(command("leaderboard", { board: "wave" })))[0];
-		expect(empty?.description).toBe("Nobody is on this board yet. Be the first.");
+		expect(none?.description).toBe(
+			"No mercs from this country on this board yet."
+		);
+		const empty = embedsOf(
+			await run(command("leaderboard", { board: "wave" }))
+		)[0];
+		expect(empty?.description).toBe(
+			"Nobody is on this board yet. Be the first."
+		);
 	});
 
 	test("an API without country boards says they open soon", async () => {
@@ -193,7 +227,9 @@ describe("/leaderboard", () => {
 
 	test("a board the API does not have yet is closed", async () => {
 		state.closedBoards.add("map");
-		const response = await run(command("leaderboard", { board: "map", map: "mvm_decoy" }));
+		const response = await run(
+			command("leaderboard", { board: "map", map: "mvm_decoy" })
+		);
 		expect(isRefusal(response, "That board is not open yet.")).toBe(true);
 	});
 
@@ -207,11 +243,16 @@ describe("/leaderboard", () => {
 			[{ board: "elo" }, "No such board."],
 			[{ country: "SGP" }, "A country is two letters, such as SG or DE."],
 			[{ board: "class", class: "civilian" }, "No such class."],
-			[{ board: "weapon", weapon: "Rocket Launcher!" }, "A weapon is its id, such as rocket-launcher."],
+			[
+				{ board: "weapon", weapon: "Rocket Launcher!" },
+				"A weapon is its id, such as rocket-launcher.",
+			],
 		];
 		state.down = true;
 		for (const [options, line] of cases) {
-			expect(isRefusal(await run(command("leaderboard", options)), line)).toBe(true);
+			expect(isRefusal(await run(command("leaderboard", options)), line)).toBe(
+				true
+			);
 		}
 	});
 });
@@ -232,31 +273,74 @@ describe("/profile and /stats", () => {
 		const played = textOf(await run(command("stats", { player: ada.steamId })));
 		expect(played).toContain('"name":"Best wave","value":"31"');
 		expect(played).toContain('"name":"Time played","value":"10h 0m"');
-		const fresh = embedsOf(await run(command("stats", { player: ben.steamId })))[0];
+		const fresh = embedsOf(
+			await run(command("stats", { player: ben.steamId }))
+		)[0];
 		expect(fresh?.description).toBe("No games on a Renown server yet.");
 		expect(fresh?.fields).toEqual([]);
 	});
 
 	test("one class's stats with its icon", async () => {
-		const response = await run(command("stats", { class: "soldier", player: ada.steamId }));
+		const response = await run(
+			command("stats", { class: "soldier", player: ada.steamId })
+		);
 		const [embed] = embedsOf(response);
 		expect(embed?.title).toBe("Example Ada: Soldier");
 		expect(embed?.thumbnail?.url).toBe(`${SITE}/assets/tf2/class-soldier.png`);
 		expect(textOf(response)).toContain("Rocket Launcher: Lv 9, Hale's Own");
-		expect(isRefusal(await run(command("stats", { class: "civilian" })), "No such class.")).toBe(true);
+		expect(
+			isRefusal(
+				await run(command("stats", { class: "civilian" })),
+				"No such class."
+			)
+		).toBe(true);
 	});
 });
 
 describe("/live and /playlist", () => {
 	test("busy servers first, with wave and join line; empty servers left out", async () => {
 		state.live = [
-			{ connectAddress: null, id: "a", label: "Example A", mapId: "mvm_decoy", maxPlayers: 6, mission: "Doe's Drill", mode: "rift", players: 2, status: "live", wave: 3 },
-			{ connectAddress: "203.0.113.5:27015", id: "b", label: "Example B", mapId: "mvm_rottenburg", maxPlayers: 10, mission: "Run in progress", mode: "expedition", players: 5, status: "live" },
-			{ connectAddress: null, id: "c", label: "Example C", mapId: "mvm_mannworks", maxPlayers: 6, mission: "", mode: "rift", players: 0, status: "quiet" },
+			{
+				connectAddress: null,
+				id: "a",
+				label: "Example A",
+				mapId: "mvm_decoy",
+				maxPlayers: 6,
+				mission: "Doe's Drill",
+				mode: "rift",
+				players: 2,
+				status: "live",
+				wave: 3,
+			},
+			{
+				connectAddress: "203.0.113.5:27015",
+				id: "b",
+				label: "Example B",
+				mapId: "mvm_rottenburg",
+				maxPlayers: 10,
+				mission: "Run in progress",
+				mode: "expedition",
+				players: 5,
+				status: "live",
+			},
+			{
+				connectAddress: null,
+				id: "c",
+				label: "Example C",
+				mapId: "mvm_mannworks",
+				maxPlayers: 6,
+				mission: "",
+				mode: "rift",
+				players: 0,
+				status: "quiet",
+			},
 		];
 		const [embed] = embedsOf(await run(command("live")));
 		expect(embed?.title).toBe("Live servers (2)");
-		expect(embed?.fields?.map((field) => field.name)).toEqual(["Example B", "Example A"]);
+		expect(embed?.fields?.map((field) => field.name)).toEqual([
+			"Example B",
+			"Example A",
+		]);
 		expect(embed?.fields?.[0]?.value).toContain("`connect 203.0.113.5:27015`");
 		expect(embed?.fields?.[1]?.value).toContain("2/6 mercs, wave 3");
 		expect(embed?.fields?.[1]?.value).toContain("Join from the Play page");
@@ -264,11 +348,16 @@ describe("/live and /playlist", () => {
 
 	test("nobody on: an empty state", async () => {
 		const [embed] = embedsOf(await run(command("live")));
-		expect(embed?.description).toContain("No mercs on a Renown server right now");
+		expect(embed?.description).toContain(
+			"No mercs on a Renown server right now"
+		);
 	});
 
 	test("every playlist with its live countdown", async () => {
-		state.playlists = getPlaylistStates(new Date("2026-11-30T12:00:00Z"), DEFAULT_ADMIN_CONFIG);
+		state.playlists = getPlaylistStates(
+			new Date("2026-11-30T12:00:00Z"),
+			DEFAULT_ADMIN_CONFIG
+		);
 		const embeds = embedsOf(await run(command("playlist")));
 		expect(embeds.map((embed) => embed.title?.split(":")[0])).toEqual([
 			"Missions",

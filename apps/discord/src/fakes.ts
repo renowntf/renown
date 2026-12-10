@@ -26,8 +26,14 @@ import { handleInteraction } from "./handlers";
 
 export const SITE = "https://renown.example";
 
-export const ada: Merc = { displayName: "Example Ada", steamId: "76561198000007001" };
-export const ben: Merc = { displayName: "Example *Ben* <@1>", steamId: "76561198000007002" };
+export const ada: Merc = {
+	displayName: "Example Ada",
+	steamId: "76561198000007001",
+};
+export const ben: Merc = {
+	displayName: "Example *Ben* <@1>",
+	steamId: "76561198000007002",
+};
 
 /** Discord users: Ada's is linked, the stranger's is not. */
 export const ADA_DISCORD = "300000000000000001";
@@ -134,7 +140,9 @@ export function fakeData(state: FakeState): DiscordData {
 			const owned = state.owned.get(merc.steamId) ?? [];
 			return {
 				...merc,
-				earned: owned.filter((id) => cosmeticItem(id)?.source.kind === "earned"),
+				earned: owned.filter(
+					(id) => cosmeticItem(id)?.source.kind === "earned"
+				),
 				equipped: state.equipped.get(merc.steamId) ?? {},
 			};
 		},
@@ -185,7 +193,14 @@ export function fakeData(state: FakeState): DiscordData {
 			guard();
 			return merc.steamId === ben.steamId
 				? { ...merc, stats: null }
-				: { ...merc, stats: { bestWave: 31, robotsKilled: 800, timePlayedSeconds: 36_000 } };
+				: {
+						...merc,
+						stats: {
+							bestWave: 31,
+							robotsKilled: 800,
+							timePlayedSeconds: 36_000,
+						},
+					};
 		},
 	};
 }
@@ -196,11 +211,13 @@ export function command(
 	options: Record<string, string> = {},
 	userId = ADA_DISCORD
 ): Interaction {
-	const list: InteractionOption[] = Object.entries(options).map(([key, value]) => ({
-		name: key,
-		type: OptionType.String,
-		value,
-	}));
+	const list: InteractionOption[] = Object.entries(options).map(
+		([key, value]) => ({
+			name: key,
+			type: OptionType.String,
+			value,
+		})
+	);
 	return {
 		data: { name, options: list },
 		guild_id: "400000000000000001",
@@ -222,7 +239,10 @@ export function autocomplete(
 		...asked,
 		data: {
 			name,
-			options: (asked.data?.options ?? []).map((entry) => ({ ...entry, focused: true })),
+			options: (asked.data?.options ?? []).map((entry) => ({
+				...entry,
+				focused: true,
+			})),
 		},
 		type: InteractionType.Autocomplete,
 	};
@@ -233,7 +253,10 @@ export function runOn(
 	state: FakeState,
 	interaction: Interaction
 ): Promise<InteractionResponse> {
-	return handleInteraction(interaction, { data: fakeData(state), siteUrl: SITE });
+	return handleInteraction(interaction, {
+		data: fakeData(state),
+		siteUrl: SITE,
+	});
 }
 
 export function messageOf(response: InteractionResponse) {
@@ -252,7 +275,10 @@ export function textOf(response: InteractionResponse): string {
 }
 
 /** An answer only the caller sees, with `line` as its text when given. */
-export function isRefusal(response: InteractionResponse, line?: string): boolean {
+export function isRefusal(
+	response: InteractionResponse,
+	line?: string
+): boolean {
 	const data = messageOf(response);
 	return (
 		data.flags === EPHEMERAL &&

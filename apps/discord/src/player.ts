@@ -62,7 +62,8 @@ function fromUrl(text: string): PlayerInput | null {
 		return { kind: "invalid" };
 	}
 	// A renown.tf player page: /records/player/<SteamID64>.
-	const id = parts[0] === "records" && parts[1] === "player" ? parts[2] : undefined;
+	const id =
+		parts[0] === "records" && parts[1] === "player" ? parts[2] : undefined;
 	if (id && STEAM_ID_64.test(id)) {
 		return { kind: "steamId", steamId: id };
 	}
@@ -89,7 +90,9 @@ export function parsePlayerInput(value: unknown): PlayerInput {
 	if (text.includes("/") || text.includes(".")) {
 		return fromUrl(text) ?? { kind: "invalid" };
 	}
-	return VANITY.test(text) ? { kind: "vanity", name: text } : { kind: "invalid" };
+	return VANITY.test(text)
+		? { kind: "vanity", name: text }
+		: { kind: "invalid" };
 }
 
 /** The merc a `[player]` option names, or the line to answer instead. */

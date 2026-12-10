@@ -1,8 +1,4 @@
-import {
-	PLAY_PATH,
-	type PlaylistState,
-	type StatKey,
-} from "@renown/game-data";
+import { PLAY_PATH, type PlaylistState, type StatKey } from "@renown/game-data";
 
 import { BOARDS, type BoardId } from "./commands";
 import type {
@@ -48,10 +44,17 @@ function footer(): Embed["footer"] {
 
 /** A one-line answer: a refusal, an empty state, a notice. */
 export function noticeEmbed(text: string, color: number = COLORS.tan): Embed {
-	return { color, description: clip(text, EMBED_LIMITS.description), footer: footer() };
+	return {
+		color,
+		description: clip(text, EMBED_LIMITS.description),
+		footer: footer(),
+	};
 }
 
-function nameWithFlag(name: string, country: string | null | undefined): string {
+function nameWithFlag(
+	name: string,
+	country: string | null | undefined
+): string {
 	const mark = flag(country);
 	return mark ? `${mark} ${plain(name)}` : plain(name);
 }
@@ -95,7 +98,10 @@ export function rankEmbed(rank: MercRank, siteUrl: string): Embed {
 		fields,
 		footer: footer(),
 		...(badge ? { thumbnail: { url: badge } } : {}),
-		title: clip(nameWithFlag(rank.displayName, rank.country), EMBED_LIMITS.title),
+		title: clip(
+			nameWithFlag(rank.displayName, rank.country),
+			EMBED_LIMITS.title
+		),
 		url: playerPage(siteUrl, rank.steamId),
 	};
 }
@@ -117,7 +123,9 @@ export function boardTitle(query: BoardQuery): string {
 				: query.mapId
 					? prettyId(query.mapId)
 					: "";
-	return target ? `${boardLabel(query.board)}: ${target}` : boardLabel(query.board);
+	return target
+		? `${boardLabel(query.board)}: ${target}`
+		: boardLabel(query.board);
 }
 
 function boardLine(row: BoardRow): string {
@@ -131,7 +139,9 @@ export function boardEmbed(
 	rows: readonly BoardRow[],
 	siteUrl: string
 ): Embed {
-	const where = query.country ? ` ${flag(query.country)} ${query.country.toUpperCase()}` : "";
+	const where = query.country
+		? ` ${flag(query.country)} ${query.country.toUpperCase()}`
+		: "";
 	const top = rows.slice(0, 10);
 	const leader = top[0];
 	return {
@@ -143,7 +153,9 @@ export function boardEmbed(
 					? "No mercs from this country on this board yet."
 					: "Nobody is on this board yet. Be the first.",
 		footer: footer(),
-		...(leader?.classId ? { thumbnail: { url: classIcon(siteUrl, leader.classId) } } : {}),
+		...(leader?.classId
+			? { thumbnail: { url: classIcon(siteUrl, leader.classId) } }
+			: {}),
 		...(query.classId && !leader?.classId
 			? { thumbnail: { url: classIcon(siteUrl, query.classId) } }
 			: {}),
@@ -232,7 +244,10 @@ export function profileEmbed(profile: MercProfile, siteUrl: string): Embed {
 		fields,
 		footer: footer(),
 		...(badge ? { thumbnail: { url: badge } } : {}),
-		title: clip(nameWithFlag(profile.displayName, profile.country), EMBED_LIMITS.title),
+		title: clip(
+			nameWithFlag(profile.displayName, profile.country),
+			EMBED_LIMITS.title
+		),
 		url: playerPage(siteUrl, profile.steamId),
 	};
 }
@@ -241,9 +256,7 @@ export function statsEmbed(merc: MercStats, siteUrl: string): Embed {
 	const stats = merc.stats ?? {};
 	return {
 		color: COLORS.red,
-		...(merc.stats
-			? {}
-			: { description: "No games on a Renown server yet." }),
+		...(merc.stats ? {} : { description: "No games on a Renown server yet." }),
 		fields: merc.stats
 			? [
 					...statFields(stats),
@@ -325,14 +338,19 @@ const MODE_LABELS: Readonly<Record<string, string>> = {
 	rift: "Mission",
 };
 
-export function liveEmbed(servers: readonly LiveServer[], siteUrl: string): Embed {
+export function liveEmbed(
+	servers: readonly LiveServer[],
+	siteUrl: string
+): Embed {
 	const busy = servers
 		.filter((server) => server.players > 0)
 		.sort((a, b) => b.players - a.players)
 		.slice(0, EMBED_LIMITS.fields);
 	if (busy.length === 0) {
 		return {
-			...noticeEmbed("No mercs on a Renown server right now. Start one from the Play page."),
+			...noticeEmbed(
+				"No mercs on a Renown server right now. Start one from the Play page."
+			),
 			title: "Live servers",
 			url: siteLink(siteUrl, PLAY_PATH),
 		};
@@ -391,7 +409,10 @@ export function playlistEmbeds(
 			{
 				inline: true,
 				name: "XP",
-				value: state.playlist.xpMultiplier === 1 ? "1x" : `${state.playlist.xpMultiplier}x`,
+				value:
+					state.playlist.xpMultiplier === 1
+						? "1x"
+						: `${state.playlist.xpMultiplier}x`,
 			},
 		];
 		if (state.current.modifiers.length > 0) {
@@ -404,7 +425,9 @@ export function playlistEmbeds(
 		return {
 			color: ACCENTS[state.playlist.accent] ?? COLORS.gold,
 			description: clip(
-				lines.length > 0 ? lines.join("\n") : "Nothing scheduled in this window.",
+				lines.length > 0
+					? lines.join("\n")
+					: "Nothing scheduled in this window.",
 				EMBED_LIMITS.description
 			),
 			fields,

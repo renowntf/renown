@@ -1,4 +1,7 @@
-import { COSMETIC_QUALITY_COLORS, type CosmeticQuality } from "@renown/game-data";
+import {
+	COSMETIC_QUALITY_COLORS,
+	type CosmeticQuality,
+} from "@renown/game-data";
 
 import { EMBED_LIMITS } from "./discord-api";
 
@@ -40,7 +43,11 @@ export function siteLink(siteUrl: string, path: string): string {
  * /locker): the class page, or one kind's shelf (/loadout#hat) with an item
  * picked (/loadout?item=<id>#hat), as the site's own links are.
  */
-export function loadoutLink(siteUrl: string, shelf?: string, itemId?: string): string {
+export function loadoutLink(
+	siteUrl: string,
+	shelf?: string,
+	itemId?: string
+): string {
 	const item = itemId ? `?item=${encodeURIComponent(itemId)}` : "";
 	return siteLink(siteUrl, `/loadout${item}${shelf ? `#${shelf}` : ""}`);
 }
@@ -138,13 +145,20 @@ export function ordinal(place: number): string {
 		return `${place}th`;
 	}
 	const last = place % 10;
-	const suffix = last === 1 ? "st" : last === 2 ? "nd" : last === 3 ? "rd" : "th";
+	const suffix =
+		last === 1 ? "st" : last === 2 ? "nd" : last === 3 ? "rd" : "th";
 	return `${place}${suffix}`;
 }
 
 /** Medals for the podium, a place number below it. */
 export function placeMark(place: number): string {
-	return place === 1 ? "🥇" : place === 2 ? "🥈" : place === 3 ? "🥉" : `\`#${place}\``;
+	return place === 1
+		? "🥇"
+		: place === 2
+			? "🥈"
+			: place === 3
+				? "🥉"
+				: `\`#${place}\``;
 }
 
 /** Text Discord would read as formatting or a mention, made plain. */
@@ -154,7 +168,9 @@ export function plain(text: string): string {
 
 /** Cuts text to a Discord limit, with an ellipsis. */
 export function clip(text: string, max: number): string {
-	return text.length <= max ? text : `${text.slice(0, Math.max(0, max - 3))}...`;
+	return text.length <= max
+		? text
+		: `${text.slice(0, Math.max(0, max - 3))}...`;
 }
 
 export function clipField(value: string): string {

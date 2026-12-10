@@ -9,7 +9,9 @@ import { boardTitle } from "./embeds";
 // A board or filter the API does not have yet answers "closed".
 
 /** One request to the API's own routes, answered with its status and JSON. */
-export type ApiReader = (path: string) => Promise<{ status: number; body: unknown }>;
+export type ApiReader = (
+	path: string
+) => Promise<{ status: number; body: unknown }>;
 
 export const COUNTRY_SOON =
 	"Country boards open soon. Leave out the country for the worldwide board.";
@@ -24,7 +26,9 @@ function text(value: unknown): string | undefined {
 }
 
 function count(value: unknown): number {
-	return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
+	return typeof value === "number" && Number.isFinite(value)
+		? Math.max(0, value)
+		: 0;
 }
 
 function countryOf(value: unknown): string | null {
@@ -53,7 +57,10 @@ export function boardPath(query: BoardQuery): string {
 	if (query.country) {
 		params.set("country", query.country);
 	}
-	const base = query.board === "clear" ? "/api/renown/timer/board" : "/api/renown/leaderboards";
+	const base =
+		query.board === "clear"
+			? "/api/renown/timer/board"
+			: "/api/renown/leaderboards";
 	return `${base}?${params.toString()}`;
 }
 
@@ -98,7 +105,10 @@ function timerRow(row: Record<string, unknown>): BoardRow | null {
 }
 
 /** Any board, as the API answers it today. */
-export async function readBoard(api: ApiReader, query: BoardQuery): Promise<BoardAnswer> {
+export async function readBoard(
+	api: ApiReader,
+	query: BoardQuery
+): Promise<BoardAnswer> {
 	const answer = await api(boardPath(query));
 	if (answer.status === 400 || answer.status === 404) {
 		return { kind: "closed", reason: BOARD_SOON };
@@ -106,22 +116,32 @@ export async function readBoard(api: ApiReader, query: BoardQuery): Promise<Boar
 	if (answer.status !== 200 || !isRecord(answer.body)) {
 		return { kind: "unavailable" };
 	}
-	const raw = (query.board === "clear" ? answer.body.rows : answer.body.entries) ?? [];
+	const raw =
+		(query.board === "clear" ? answer.body.rows : answer.body.entries) ?? [];
 	if (!Array.isArray(raw)) {
 		return { kind: "unavailable" };
 	}
 	const entries = raw.filter(isRecord);
 	// An API without the country filter answers the worldwide board, with no
 	// country on its entries: never pass that off as one country's board.
-	if (query.country && entries.length > 0 && !entries.every((entry) => "country" in entry)) {
+	if (
+		query.country &&
+		entries.length > 0 &&
+		!entries.every((entry) => "country" in entry)
+	) {
 		return { kind: "closed", reason: COUNTRY_SOON };
 	}
 	const rows = entries
-		.map((entry) => (query.board === "clear" ? timerRow(entry) : leaderboardRow(entry)))
+		.map((entry) =>
+			query.board === "clear" ? timerRow(entry) : leaderboardRow(entry)
+		)
 		.filter((row): row is BoardRow => row !== null)
 		// A squad's run has no one country: the API's filter is trusted there.
 		.filter(
-			(row) => !query.country || query.board === "clear" || row.country === query.country
+			(row) =>
+				!query.country ||
+				query.board === "clear" ||
+				row.country === query.country
 		)
 		.slice(0, 10);
 	return { kind: "ok", rows, title: boardTitle(query) };
@@ -133,37 +153,53 @@ export async function readLive(
 	waves: ReadonlyMap<string, number>
 ): Promise<LiveServer[] | null> {
 	const answer = await api("/api/renown/activity");
-	if (answer.status !== 200 || !isRecord(answer.body) || !Array.isArray(answer.body.servers)) {
+	if (
+		answer.status !== 200 ||
+		!isRecord(answer.body) ||
+		!Array.isArray(answer.body.servers)
+	) {
 		return null;
 	}
-	return answer.body.servers.filter(isRecord).flatMap((server): LiveServer[] => {
-		const id = text(server.id);
-		const mode = server.mode;
-		if (!(id && (mode === "rift" || mode === "expedition" || mode === "aot"))) {
-			return [];
-		}
-		const status = server.status;
-		return [
-			{
-				connectAddress: text(server.connectAddress) ?? null,
-				id,
-				label: text(server.label) ?? id,
-				mapId: text(server.mapId) ?? "unknown",
-				maxPlayers: count(server.maxPlayers),
-				mission: text(server.mission) ?? "",
-				mode,
-				players: count(server.players),
-				...(text(server.playlistId) ? { playlistId: text(server.playlistId) } : {}),
-				status: status === "starting" || status === "quiet" ? status : "live",
-				wave: waves.get(id) ?? null,
-			},
-		];
-	});
+	return answer.body.servers
+		.filter(isRecord)
+		.flatMap((server): LiveServer[] => {
+			const id = text(server.id);
+			const mode = server.mode;
+			if (
+				!(id && (mode === "rift" || mode === "expedition" || mode === "aot"))
+			) {
+				return [];
+			}
+			const status = server.status;
+			return [
+				{
+					connectAddress: text(server.connectAddress) ?? null,
+					id,
+					label: text(server.label) ?? id,
+					mapId: text(server.mapId) ?? "unknown",
+					maxPlayers: count(server.maxPlayers),
+					mission: text(server.mission) ?? "",
+					mode,
+					players: count(server.players),
+					...(text(server.playlistId)
+						? { playlistId: text(server.playlistId) }
+						: {}),
+					status: status === "starting" || status === "quiet" ? status : "live",
+					wave: waves.get(id) ?? null,
+				},
+			];
+		});
 }
 
-export async function readPlaylists(api: ApiReader): Promise<PlaylistState[] | null> {
+export async function readPlaylists(
+	api: ApiReader
+): Promise<PlaylistState[] | null> {
 	const answer = await api("/api/renown/playlists");
-	if (answer.status !== 200 || !isRecord(answer.body) || !Array.isArray(answer.body.playlists)) {
+	if (
+		answer.status !== 200 ||
+		!isRecord(answer.body) ||
+		!Array.isArray(answer.body.playlists)
+	) {
 		return null;
 	}
 	// The API built these from game-data's own PlaylistState.

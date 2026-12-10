@@ -178,7 +178,9 @@ const stats: Handler = async (interaction, ctx) => {
 
 const live: Handler = async (_interaction, ctx) => {
 	const servers = await ctx.data.live();
-	return servers ? reply([liveEmbed(servers, ctx.siteUrl)]) : refusal(UNAVAILABLE);
+	return servers
+		? reply([liveEmbed(servers, ctx.siteUrl)])
+		: refusal(UNAVAILABLE);
 };
 
 const playlist: Handler = async (_interaction, ctx) => {

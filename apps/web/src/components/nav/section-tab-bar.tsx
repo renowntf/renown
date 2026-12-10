@@ -39,7 +39,9 @@ export interface SectionTabBarProps {
 	tabs: readonly SectionTab[];
 }
 
-function TabFace({ tab }: Readonly<{ tab: Pick<SectionTab, "icon" | "label"> }>) {
+function TabFace({
+	tab,
+}: Readonly<{ tab: Pick<SectionTab, "icon" | "label"> }>) {
 	return (
 		<>
 			<span className="rn-secbar__icon">{tab.icon}</span>
@@ -141,9 +143,7 @@ export function SectionTabBar({
 						onClick={() => setSheetOpen(!sheetOpen)}
 						type="button"
 					>
-						<TabFace
-							tab={shownMore ?? { icon: MORE_ICON, label: moreLabel }}
-						/>
+						<TabFace tab={shownMore ?? { icon: MORE_ICON, label: moreLabel }} />
 					</button>
 				) : null}
 				{sheetOpen ? (

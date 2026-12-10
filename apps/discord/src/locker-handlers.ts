@@ -14,9 +14,20 @@ import {
 	optionsOf,
 	ResponseType,
 } from "./discord-api";
-import { equippedEmbed, itemName, lockerEmbed, unequippedEmbed } from "./locker-embeds";
+import {
+	equippedEmbed,
+	itemName,
+	lockerEmbed,
+	unequippedEmbed,
+} from "./locker-embeds";
 import { resolvePlayer } from "./player";
-import { type BotContext, LINK_FIRST, refusal, reply, UNAVAILABLE } from "./reply";
+import {
+	type BotContext,
+	LINK_FIRST,
+	refusal,
+	reply,
+	UNAVAILABLE,
+} from "./reply";
 
 // /locker, /equip and /unequip. Equipping goes through the same rules as the
 // site Locker (cosmetics-store.ts equipCosmetic via the data port): only an
@@ -82,7 +93,9 @@ export function matchItem(text: string, owned: readonly string[]): ItemMatch {
 	}
 	const near = owned.flatMap((id) => {
 		const item = cosmeticItem(id);
-		return item && isCosmeticSlot(item.kind) && normal(itemName(item)).includes(wanted)
+		return item &&
+			isCosmeticSlot(item.kind) &&
+			normal(itemName(item)).includes(wanted)
 			? [item]
 			: [];
 	});
@@ -111,7 +124,9 @@ export async function equipCommand(
 	}
 	if (match.kind === "many") {
 		const names = match.items.slice(0, 5).map((item) => itemName(item));
-		return refusal(`Which one? ${names.join(", ")}${match.items.length > 5 ? ", ..." : ""}`);
+		return refusal(
+			`Which one? ${names.join(", ")}${match.items.length > 5 ? ", ..." : ""}`
+		);
 	}
 	const { item } = match;
 	if (!isCosmeticSlot(item.kind)) {
@@ -170,7 +185,9 @@ export async function equipAutocomplete(
 	const choices = locker.owned
 		.flatMap((id) => {
 			const item = cosmeticItem(id);
-			return item && isCosmeticSlot(item.kind) && normal(itemName(item)).includes(typed)
+			return item &&
+				isCosmeticSlot(item.kind) &&
+				normal(itemName(item)).includes(typed)
 				? [{ name: itemName(item).slice(0, 100), value: item.id }]
 				: [];
 		})
