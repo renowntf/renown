@@ -169,6 +169,12 @@
 	margin: 14px 14px 0;
 }
 
+/* The Festivizer string hangs 34px into the stage: the label starts under
+   its bulbs, so no bulb or glow sits on it. */
+.cg-stage:has(> .cg-stage__garland) > .cg-reticle {
+	margin-top: 40px;
+}
+
 /* Damage numbers coming off the boss. */
 .cg-pops {
 	position: absolute;
