@@ -1,10 +1,12 @@
-// Where the squad stands on the lobby's live map (map-scene.ts): from the
-// map's spectator shots, a patch of open, flat ground with room behind for
-// the camera and a view past it, judged with rays against the world
+// Where the squad stands on the lobby's live map (map-scene.ts): the map's
+// fixed spots when lobby-spots.ts has them (map-scene-fixed.ts), else from
+// the map's spectator shots, a patch of open, flat ground with room behind
+// for the camera and a view past it, judged with rays against the world
 // (map-scene-rays.ts) once per map and kept in local storage.
 
 import type * as Three from "three";
 
+import { fixedSpots } from "./map-scene-fixed";
 import {
 	type Floor,
 	lightReader,
@@ -39,7 +41,7 @@ export interface Shot {
 	target: [number, number, number];
 }
 
-interface Spot {
+export interface Spot {
 	/** How much room over the spot, up to the first ceiling. */
 	ceiling: number;
 	/** The point on the floor the squad's front merc stands on. */
@@ -391,7 +393,8 @@ async function findSpots(
 		}));
 }
 
-/** The good spots of a map, worked out once per map and kept. */
+/** The good spots of a map: its fixed spots, or worked out once per map
+ * and kept. */
 export async function spotsOf(
 	THREE: typeof Three,
 	root: Three.Object3D,
@@ -400,6 +403,12 @@ export async function spotsOf(
 	url: string,
 	alive: () => boolean
 ): Promise<Spot[]> {
+	// A fixed spot needs no search: a map with one never reads the ray
+	// search's kept spots.
+	const fixed = fixedSpots(THREE, root, url, MAX_DISTANCE + 0.5);
+	if (fixed.length > 0) {
+		return fixed;
+	}
 	const key = `renown:map-spots:v5:${url}`;
 	try {
 		const kept = JSON.parse(localStorage.getItem(key) ?? "null") as

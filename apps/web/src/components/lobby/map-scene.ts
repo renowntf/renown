@@ -9,16 +9,19 @@
 // range the map sets (meter).
 //
 // The camera stands still. It is put on the map's own floor, where the
-// squad stands: the converter's spectator shots say where the open parts
-// of the map are and which way they look, and from those the scene picks
-// a patch of open, flat ground with a view past it (rays against the
-// world, once, on load). The camera then stands behind that patch at the
-// height, tilt and distance that make the map's floor meet the squad's
-// feet at their own line and scale (the squad stage's 9 degree tilt,
-// lineup-stage.ts), so the mercs stand on the map, not on a deck.
+// squad stands: the map's spot fixed by hand (lobby-spots.ts, checked
+// against the map's geometry for every squad size), or on a map without
+// one, the converter's spectator shots say where the open parts of the map
+// are and which way they look, and from those the scene picks a patch of
+// open, flat ground with a view past it (rays against the world, once, on
+// load). The camera then stands behind that spot at the height, tilt and
+// distance that make the map's floor meet the squad's feet at their own
+// line and scale (the squad stage's 9 degree tilt, lineup-stage.ts), so
+// the mercs stand on the map, not on a deck.
 //
 // The parts: map-scene-dress.ts draws each surface with its baked light,
-// map-scene-spots.ts finds the squad's spot (with map-scene-rays.ts), and
+// map-scene-spots.ts finds the squad's spot (a fixed one with
+// map-scene-fixed.ts, else a search with map-scene-rays.ts), and
 // map-scene-meter.ts sets the exposure.
 //
 // No React here: map-backdrop.tsx mounts it on a canvas.
