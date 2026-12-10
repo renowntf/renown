@@ -19,8 +19,8 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 
 import { useClock } from "../playlist-data";
-import { goTo } from "../portal/store-nav";
 import { Rule } from "../portal/shared";
+import { goTo } from "../portal/store-nav";
 import { bossArt } from "./boss-art";
 import { BossBar } from "./boss-bar";
 import { fmt } from "./community-words";
@@ -159,7 +159,7 @@ function GoalPanel({
 }) {
 	const { definition, state } = entry;
 	const facts = goalCardFacts(entry, now);
-	const icon = bossArt(definition).icon;
+	const { icon } = bossArt(definition);
 	return (
 		<article className={`gc gc--${place}`} data-testid="community-goal-card">
 			<p className="gc__head">

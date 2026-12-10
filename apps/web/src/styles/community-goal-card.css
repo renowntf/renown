@@ -164,10 +164,10 @@
  * the way in on the right. */
 @media (min-width: 900px) {
 	.gc--board .gc__body {
-		grid-template-columns: minmax(260px, 0.8fr) minmax(0, 2fr) auto;
 		grid-template-areas:
 			"who bar go"
 			"who facts go";
+		grid-template-columns: minmax(260px, 0.8fr) minmax(0, 2fr) auto;
 		gap: 10px 24px;
 		align-items: center;
 		padding: 14px 18px;

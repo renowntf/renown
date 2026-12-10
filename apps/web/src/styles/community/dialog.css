@@ -41,6 +41,7 @@
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	color: var(--rn-cream);
+	outline: none;
 	background:
 		repeating-linear-gradient(
 			135deg,
@@ -51,7 +52,6 @@
 		radial-gradient(90% 40% at 50% 78%, rgba(120, 70, 40, 0.14), #0000 70%),
 		#1b1715;
 	border-radius: 14px;
-	outline: none;
 	box-shadow:
 		0 0 0 3px var(--rn-ink),
 		0 18px 0 -6px rgba(0, 0, 0, 0.35),

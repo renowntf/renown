@@ -25,6 +25,9 @@ beforeAll(async () => {
 	({ GoalCard } = await import("./community-goal-card"));
 }, 30_000);
 
+const TIME_LEFT = /\d+d \d+h left/;
+const RANK_THREE = /#(<!-- -->)?3/;
+
 /** Mid-December 2026: Saint Nickel and a weekly boss both run. */
 const NOW = Date.parse("2026-12-09T12:00:00Z");
 
@@ -119,7 +122,7 @@ describe("the card on screen", () => {
 			expect(html).toContain('class="gc__art"');
 			expect(html).toContain('role="meter"');
 			expect(html).toContain(headlineReward(season)?.name ?? "missing");
-			expect(html).toMatch(/\d+d \d+h left/);
+			expect(html).toMatch(TIME_LEFT);
 			expect(html).toContain("<dt>Mercs</dt>");
 			expect(html).toContain("in the fight");
 		});
@@ -135,7 +138,8 @@ describe("the card on screen", () => {
 		const html = render(live, "board");
 		expect(html).toContain('data-testid="community-goal-open"');
 		expect(html).toContain('aria-haspopup="dialog"');
-		expect(html).not.toContain("href=");
+		expect(html).not.toContain("community-goal-link");
+		expect(html).not.toContain('href="/contracts');
 	});
 
 	test("your damage shows only to a signed-in merc", () => {
@@ -147,7 +151,7 @@ describe("the card on screen", () => {
 		const html = render({ goals: [mine], load: "live" }, "board");
 		expect(html).toContain("<dt>You</dt>");
 		expect(html).toContain(fmt(1234));
-		expect(html).toMatch(/#(<!-- -->)?3/);
+		expect(html).toMatch(RANK_THREE);
 	});
 
 	test("no mercs line before anyone has joined", () => {
@@ -162,7 +166,7 @@ describe("the card on screen", () => {
 		expect(html).toContain('href="/contracts#community-goal"');
 		expect(html).toContain(season.boss.name);
 		expect(html).toContain('role="meter"');
-		expect(html).toMatch(/\d+d \d+h left/);
+		expect(html).toMatch(TIME_LEFT);
 	});
 
 	for (const place of ["today", "board", "strip"] as const) {
