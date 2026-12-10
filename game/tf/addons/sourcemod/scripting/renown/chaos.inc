@@ -321,13 +321,23 @@ int RenownChaosBlast(const float origin[3])
         {
             continue;
         }
-        TR_TraceRay(origin, center, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
+        TR_TraceRayFilter(origin, center, MASK_SOLID_BRUSHONLY, RayType_EndPoint, RenownChaosBlastCover);
         if (TR_DidHit())
         {
             continue;
         }
-        SDKHooks_TakeDamage(client, 0, 0, damage, DMG_BLAST, -1, NULL_VECTOR, origin);
+        // Through the damage hooks like any other hit (bypassHooks false):
+        // Glass Cannon, Gauntlet perks and the damage-taken stat see it.
+        SDKHooks_TakeDamage(client, 0, 0, damage, DMG_BLAST, -1, NULL_VECTOR, origin, false);
         hit++;
     }
     return hit;
+}
+
+// What covers a merc from the blast: the world and solid brushes. Players do
+// not, as in TF2's own radius damage: the trace ends at the merc's centre,
+// inside its own body, which would otherwise cover it from every blast.
+public bool RenownChaosBlastCover(int entity, int contentsMask)
+{
+    return entity < 1 || entity > MaxClients;
 }

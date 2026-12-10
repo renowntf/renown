@@ -58,13 +58,14 @@ public void RenownTest_SpawnSpots()
     float reach = GetVectorDistance(home, good);
 
     // Item spots: here when a merc can stand there; else the nearest nav
-    // place in reach; else where it fell, the old way.
+    // place in reach; else beside the nearest merc out on the map; else
+    // where it fell. The merc is in the RED spawn room here: no merc spot.
     float spot[3];
     bool here = FindRenownItemSpot(good, spot) == Spot_Here && RenownSpotNear(spot, good);
     ArrayList kept = g_RenownNavPlaces;
     g_RenownNavPlaces = CreateRenownTestPlaces(good, 200.0);
     bool navPlace = FindRenownItemSpot(home, spot, reach + 1.0) == Spot_Nav && RenownSpotNear(spot, good);
-    bool outOfReach = FindRenownItemSpot(home, spot, reach - 1.0) == Spot_Player && GetVectorDistance(spot, home) < 0.01;
+    bool outOfReach = FindRenownItemSpot(home, spot, reach - 1.0) == Spot_Fell && GetVectorDistance(spot, home) < 0.01;
 
     // Nav place widths: a place narrower than a merc's hull is skipped.
     bool wideFits = FindRenownNavPlaceSpot(spot, -1, 1.0);
@@ -74,7 +75,7 @@ public void RenownTest_SpawnSpots()
     delete g_RenownNavPlaces;
     g_RenownNavPlaces = new ArrayList(4);
     bool emptyRefused = !FindRenownNavPlaceSpot(spot, -1, 1.0);
-    bool noPlaces = FindRenownItemSpot(home, spot) == Spot_Player && GetVectorDistance(spot, home) < 0.01;
+    bool noPlaces = FindRenownItemSpot(home, spot) == Spot_Fell && GetVectorDistance(spot, home) < 0.01;
     delete g_RenownNavPlaces;
     g_RenownNavPlaces = kept;
 
@@ -87,6 +88,12 @@ public void RenownTest_SpawnSpots()
         TeleportEntity(merc, good, NULL_VECTOR, NULL_VECTOR);
     }
     bool outside = merc > 0 && AddRenownPlayerSpot(spots, merc);
+    // The item fallback without nav places: beside the merc out on the map.
+    kept = g_RenownNavPlaces;
+    g_RenownNavPlaces = new ArrayList(4);
+    bool besideMerc = merc > 0 && FindRenownItemSpot(home, spot) == Spot_Player && RenownSpotNear(spot, good);
+    delete g_RenownNavPlaces;
+    g_RenownNavPlaces = kept;
     float player[3];
     if (spots.Length > 0)
     {
@@ -103,8 +110,9 @@ public void RenownTest_SpawnSpots()
     AssertTrue("a stand-in merc is alive on RED", merc > 0);
     AssertTrue("an item lands where it fell when a merc can stand there", here);
     AssertTrue("an item that fell in a spawn room moves to the nav place in reach", navPlace);
-    AssertTrue("with no nav place in reach it stays where it fell", outOfReach);
-    AssertTrue("with no nav places at all it stays where it fell", noPlaces);
+    AssertTrue("with no nav place in reach and no merc spot it stays where it fell", outOfReach);
+    AssertTrue("with no nav places and no merc spot it stays where it fell", noPlaces);
+    AssertTrue("with no nav places it lands beside the merc out on the map", besideMerc);
     AssertTrue("a place wide enough for a merc is used", wideFits);
     AssertTrue("a place narrower than a merc is refused", narrowRefused);
     AssertTrue("no nav places: the nav place picker finds nothing", emptyRefused);

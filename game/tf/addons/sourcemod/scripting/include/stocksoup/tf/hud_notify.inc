@@ -148,8 +148,13 @@ stock void TF_HudNotifyCustom(int client, const char[] icon, TFTeam team, const 
 	char buffer[256];
 	VFormat(buffer, sizeof(buffer), format, 5);
 	
-	TF_HudNotifyCustomParams(view_as<BfWrite>(StartMessageOne("HudNotifyCustom", client)),
-			buffer, icon, team);
+	// The same writes as TF_HudNotifyCustomParams, without calling the
+	// deprecated stock (spcomp warning 234 on every build).
+	BfWrite bitbuf = view_as<BfWrite>(StartMessageOne("HudNotifyCustom", client));
+	bitbuf.WriteString(buffer);
+	bitbuf.WriteString(icon);
+	bitbuf.WriteByte(view_as<int>(team));
+	EndMessage();
 }
 
 #pragma deprecated Use TF2_ShowHudNotification instead
