@@ -46,7 +46,14 @@ describe("the season's hat on a boss", () => {
 		const badges = [BOSS_HAT_BADGE, "festive/festive-minigun.webp"];
 		expect(bossBadges(badges, null)).toEqual(["festive/festive-minigun.webp"]);
 		expect(bossBadges(badges, WORN)).toEqual(badges);
-		expect(bossBadges(undefined, WORN)).toEqual([]);
+		expect(bossBadges(undefined, WORN)).toEqual([BOSS_HAT_BADGE]);
+		expect(bossBadges(undefined, null)).toEqual([]);
+	});
+
+	test("a weekly boss that wears the hat shows its icon without listing it", () => {
+		const own = ["festive/festive-rocket-launcher.webp"];
+		expect(bossBadges(own, WORN)).toEqual([BOSS_HAT_BADGE, ...own]);
+		expect(bossBadges(own, null)).toEqual(own);
 	});
 
 	test("the lore gains the hat's line only while the boss wears the hat", () => {
@@ -67,9 +74,7 @@ describe("the season's hat on a boss", () => {
 		for (const goal of DEFAULT_COMMUNITY_GOALS) {
 			const hat = goalBossHat(goal, true);
 			const shown = bossBadges(goal.boss.badges, hat);
-			expect(shown.includes(BOSS_HAT_BADGE)).toBe(
-				Boolean(hat) && (goal.boss.badges ?? []).includes(BOSS_HAT_BADGE)
-			);
+			expect(shown.includes(BOSS_HAT_BADGE)).toBe(Boolean(hat));
 			expect(bossLore(goal.boss, hat).includes(SMISSMAS_ROBOT_HAT)).toBe(
 				Boolean(hat)
 			);
