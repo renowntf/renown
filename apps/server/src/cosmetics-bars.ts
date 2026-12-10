@@ -1,45 +1,45 @@
 import {
 	type AdminContractDefinition,
+	BAR_EARNINGS,
+	BAR_WAVES_PER_RUN,
+	type BarPayingContract,
 	CONTRACTS,
-	contractMetalScrap,
+	contractBars,
 	MASTERY_CONTRACTS,
-	METAL_EARNINGS,
-	METAL_WAVES_PER_RUN,
-	type MetalPayingContract,
 	normalizeAdminContract,
 	SEASON_CONTRACTS,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
-import { contractMetalCredits } from "./contract-payout-period";
-import { isRecord, whole } from "./lib/stored-values";
 import {
+	type BarCredit,
 	COSMETIC_WALLETS,
-	creditMetalEntries,
-	creditRewardGrantMetal,
+	creditBarEntries,
+	creditRewardGrantBars,
 	ensureWallet,
-	type MetalCredit,
 	type StoredWallet,
-} from "./metal-store";
+} from "./bar-store";
+import { contractBarCredits } from "./contract-payout-period";
+import { isRecord, whole } from "./lib/stored-values";
 import type { RenownSyncPayload } from "./renown-sync-schema";
 
-// Metal from a sync ------------------------------------------------------------
+// Australium bars from a sync --------------------------------------------------
 
 interface ContractRate {
-	scrap: number;
+	bars: number;
 	title: string;
 }
 
-/** Metal per completed contract, by id, for the contracts a sync can report. */
-export function contractMetalRates(
+/** Bars per completed contract, by id, for the contracts a sync can report. */
+export function contractBarRates(
 	configured: readonly AdminContractDefinition[]
 ): Map<string, ContractRate & { cadence: string }> {
 	const rates = new Map<string, ContractRate & { cadence: string }>();
-	const add = (entry: MetalPayingContract & { title: string }) => {
-		const scrap = contractMetalScrap(entry);
-		if (scrap > 0) {
+	const add = (entry: BarPayingContract & { title: string }) => {
+		const bars = contractBars(entry);
+		if (bars > 0) {
 			rates.set(entry.id, {
+				bars,
 				cadence: entry.cadence,
-				scrap,
 				title: entry.title,
 			});
 		}
@@ -68,12 +68,12 @@ export function contractMetalRates(
 type ExtractionMarks = Record<string, number>;
 
 /**
- * Credits the metal one sync earns, each source event once:
+ * Credits the bars one sync earns, each source event once:
  * cleared waves, completed contracts, a 5-star mission clear, every 10
- * season levels, banked extraction hauls, and the metal reward grants (the
- * daily duty punch). Returns the Scrap this sync added.
+ * season levels, banked extraction hauls, and the bar reward grants (the
+ * daily duty punch). Returns the bars this sync added.
  */
-export async function creditSyncMetal(
+export async function creditSyncBars(
 	db: Db,
 	sync: Pick<
 		RenownSyncPayload,
@@ -87,11 +87,11 @@ export async function creditSyncMetal(
 	if (!/^\d{17}$/.test(steamId)) {
 		return 0;
 	}
-	const credits: MetalCredit[] = [];
+	const credits: BarCredit[] = [];
 	const run = sync.run;
 	if (run) {
 		const cleared = Math.min(
-			METAL_WAVES_PER_RUN,
+			BAR_WAVES_PER_RUN,
 			Math.max(
 				run.waveStars.length,
 				run.completed && sync.playlistId !== "blitz" ? run.wave : 0
@@ -102,38 +102,36 @@ export async function creditSyncMetal(
 		const waves =
 			run.wavesCompleted === undefined
 				? Array.from({ length: cleared }, (_, index) => index + 1)
-				: run.wavesCompleted.filter((wave) => wave <= METAL_WAVES_PER_RUN);
+				: run.wavesCompleted.filter((wave) => wave <= BAR_WAVES_PER_RUN);
 		for (const wave of waves) {
 			credits.push({
+				bars: BAR_EARNINGS.wave,
 				key: `wave:${serverId}:${run.runId}:${wave}`,
 				reason: `Wave ${wave} cleared on ${run.missionId}`,
-				scrap: METAL_EARNINGS.wave,
 			});
 		}
 		if ((run.completedRun ?? run.completed) && run.stars >= 5) {
 			credits.push({
+				bars: BAR_EARNINGS.fiveStarClear,
 				key: `five-star:${serverId}:${run.runId}`,
 				reason: `${run.missionId} cleared at 5 stars`,
-				scrap: METAL_EARNINGS.fiveStarClear,
 			});
 		}
 	}
-	credits.push(
-		...contractMetalCredits(sync.contracts, rates, seasonNumber, now)
-	);
+	credits.push(...contractBarCredits(sync.contracts, rates, seasonNumber, now));
 	const tens = Math.floor(whole(sync.xp.seasonPassLevel) / 10);
 	for (let ten = 1; ten <= tens; ten++) {
 		credits.push({
+			bars: BAR_EARNINGS.tenSeasonLevels,
 			key: `season-level:${seasonNumber}:${ten * 10}`,
 			reason: `Season ${seasonNumber}, level ${ten * 10}`,
-			scrap: METAL_EARNINGS.tenSeasonLevels,
 		});
 	}
 	credits.push(
 		...(await extractionCredits(db, steamId, serverId, sync.stats, now))
 	);
-	const fromSync = await creditMetalEntries(db, steamId, credits, now);
-	const fromGrants = await creditRewardGrantMetal(db, steamId, now);
+	const fromSync = await creditBarEntries(db, steamId, credits, now);
+	const fromGrants = await creditRewardGrantBars(db, steamId, now);
 	return fromSync + fromGrants;
 }
 
@@ -142,8 +140,8 @@ const EXTRACTIONS_PER_SYNC = 20;
 
 /**
  * Extraction hauls are counted per game server. The first count the API sees
- * from a server is its starting mark (hauls from before metal are not paid);
- * each haul past the mark pays once, keyed by server and count.
+ * from a server is its starting mark (hauls from before the wallet are not
+ * paid); each haul past the mark pays once, keyed by server and count.
  */
 async function extractionCredits(
 	db: Db,
@@ -151,7 +149,7 @@ async function extractionCredits(
 	serverId: string,
 	stats: Readonly<Record<string, number>>,
 	now: Date
-): Promise<MetalCredit[]> {
+): Promise<BarCredit[]> {
 	const count = whole(stats.extractions);
 	await ensureWallet(db, steamId, now);
 	const wallets = db.collection<
@@ -175,12 +173,12 @@ async function extractionCredits(
 		{ _id: steamId },
 		{ $set: { [`extractionMarks.${serverId}`]: top } }
 	);
-	const credits: MetalCredit[] = [];
+	const credits: BarCredit[] = [];
 	for (let haul = mark + 1; haul <= top; haul++) {
 		credits.push({
+			bars: BAR_EARNINGS.extraction,
 			key: `extraction:${serverId}:${haul}`,
 			reason: "Extraction haul banked",
-			scrap: METAL_EARNINGS.extraction,
 		});
 	}
 	return credits;

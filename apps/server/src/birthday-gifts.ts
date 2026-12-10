@@ -1,6 +1,6 @@
 import {
+	BIRTHDAY_BARS,
 	BIRTHDAY_BOOST_HOURS,
-	BIRTHDAY_REFINED,
 	type BirthdayGift,
 	birthdayGifts,
 	birthdayWeek,
@@ -10,6 +10,7 @@ import {
 	CAKE_SLICES,
 	CAKE_WHOLE_NAMEPLATE,
 	CAKE_WHOLE_XP,
+	formatBars,
 	giftState,
 	isBirthdayWeek,
 } from "@renown/game-data";
@@ -45,10 +46,10 @@ async function grantItem(
 		`${steamId}:${gift.id}`,
 		{
 			at: now,
+			bars: 0,
 			itemId: gift.id,
 			kind: gift.kind,
 			label: gift.label,
-			refined: 0,
 			source,
 			steamId,
 		}
@@ -56,12 +57,15 @@ async function grantItem(
 	return result;
 }
 
-/** Adds refined metal once per key. True when new. */
-async function grantMetal(
+/** Australium bars in each of Team Fortress's party gifts. */
+const TF_PARTY_BARS = 9;
+
+/** Adds Australium bars once per key. True when new. */
+async function grantBars(
 	db: Db,
 	steamId: string,
 	key: string,
-	refined: number,
+	bars: number,
 	source: string,
 	now: Date
 ): Promise<boolean> {
@@ -70,10 +74,10 @@ async function grantMetal(
 		`${steamId}:${key}`,
 		{
 			at: now,
-			itemId: "refined-metal",
-			kind: "metal",
-			label: `${refined} Refined Metal`,
-			refined,
+			bars,
+			itemId: "australium-bars",
+			kind: "bars",
+			label: formatBars(bars),
 			source,
 			steamId,
 		}
@@ -105,7 +109,7 @@ async function grantXp(
 
 /**
  * Opens this year's gift crate: the keepsake of this birthday with Renown,
- * the refined metal and the 24 hour boost. Once per birthday, only on the
+ * the Australium bars and the 24 hour boost. Once per birthday, only on the
  * birthday week.
  */
 export async function openBirthdayCrate(
@@ -146,12 +150,14 @@ export async function openBirthdayCrate(
 	}
 	const gifts = birthdayGifts(opened.celebrated);
 	for (const gift of gifts) {
-		if (gift.kind === "metal") {
-			await grantMetal(
+		if (gift.kind === "bars") {
+			// The key keeps its name from before bars, so a crate opened then
+			// is not paid twice.
+			await grantBars(
 				db,
 				steamId,
 				`birthday-metal:${week.year}`,
-				BIRTHDAY_REFINED,
+				BIRTHDAY_BARS,
 				"birthday",
 				now
 			);
@@ -279,8 +285,9 @@ export async function claimXpGrants(
 
 /**
  * Team Fortress's party gifts, once a year for a merc who played a mission
- * during it: 1 Refined Metal, and a Party Hat or another Refined if they
- * own one.
+ * during it: 9 Australium bars, and a Party Hat or 9 more bars if they
+ * own one. The grant keys keep their names from before bars, so a year
+ * already paid is not paid twice.
  */
 export async function strikePartyGifts(
 	db: Db,
@@ -288,11 +295,11 @@ export async function strikePartyGifts(
 	now: Date
 ): Promise<string[]> {
 	const year = now.getUTCFullYear();
-	const first = await grantMetal(
+	const first = await grantBars(
 		db,
 		steamId,
 		`tf-birthday-metal:${year}`,
-		1,
+		TF_PARTY_BARS,
 		"tf-birthday",
 		now
 	);
@@ -307,15 +314,15 @@ export async function strikePartyGifts(
 		now
 	);
 	if (hat) {
-		return ["Party Hat", "1 Refined Metal"];
+		return ["Party Hat", formatBars(TF_PARTY_BARS)];
 	}
-	await grantMetal(
+	await grantBars(
 		db,
 		steamId,
 		`tf-birthday-hat-metal:${year}`,
-		1,
+		TF_PARTY_BARS,
 		"tf-birthday",
 		now
 	);
-	return ["2 Refined Metal"];
+	return [formatBars(2 * TF_PARTY_BARS)];
 }

@@ -12,8 +12,8 @@ import { EMBED_LIMITS, type Embed, type EmbedField } from "./discord-api";
 import { COLORS, clip, clipField, loadoutLink, plain, qualityColor, siteLink } from "./style";
 
 // The Locker in Discord: what a merc wears and the items they earned, with
-// the item art the site shows (public/assets/renown). Bought items and metal
-// stay off it, as on the site's public answers.
+// the item art the site shows (public/assets/renown). Bought items and bar
+// balances stay off it, as on the site's public answers.
 
 /** The groups the earned list shows, in order; the rest go under "Other". */
 const GROUPS: readonly { kinds: readonly CosmeticKind[]; label: string }[] = [

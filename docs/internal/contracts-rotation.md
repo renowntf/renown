@@ -14,11 +14,11 @@ The site asks for the rotation once when the portal opens, again every minute wh
 
 ## Rerolls
 
-- Each **Contract Reroll** held gives one more (Mann Co. Catalog, 1 Reclaimed; and day 5 of every daily duty card, see Daily duty). The free reroll is spent first.
+- Each **Contract Reroll** held gives one more (Mann Co. Catalog, 3 bars; and day 5 of every daily duty card, see Daily duty). The free reroll is spent first.
 
 ## Pay
 
-**1 Scrap** per daily order and **1 Reclaimed** (3 Scrap) per weekly operation. Each contract's XP comes from its template in `contract-rotation-pools.ts` - 500 to 900 XP a daily order, 2,500 to 4,000 XP an operation. The weekly star pays 5,000 XP and 1 Refined (9 Scrap). The owner tunes these in `packages/game-data/src/contract-rotation.ts`; the site shows whatever the API sends.
+**1 Australium bar** per daily order and **3 bars** per weekly operation. Each contract's XP comes from its template in `contract-rotation-pools.ts` - 500 to 900 XP a daily order, 2,500 to 4,000 XP an operation. The weekly star pays 5,000 XP and 9 bars. The owner tunes these in `packages/game-data/src/contract-rotation.ts`; the site shows whatever the API sends.
 
 ## API
 
@@ -41,7 +41,7 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
         "statKey": "giantsKilled",
         "goal": 3,
         "progress": 3,
-        "reward": { "xp": 650, "metalScrap": 1 },
+        "reward": { "xp": 650, "bars": 1 },
         "completedAt": "2026-11-29T13:39:39.000Z"
       },
       {
@@ -52,7 +52,7 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
         "goal": 2,
         "progress": 1,
         "mapId": "mvm_bigrock",
-        "reward": { "xp": 700, "metalScrap": 1 }
+        "reward": { "xp": 700, "bars": 1 }
       }
     ]
   },
@@ -68,10 +68,10 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
         "progress": 0,
         "mapId": "mvm_mannhattan",
         "missionId": "mvm_mannhattan_advanced1",
-        "reward": { "xp": 4000, "metalScrap": 3 }
+        "reward": { "xp": 4000, "bars": 3 }
       }
     ],
-    "bonus": { "reward": { "xp": 5000, "metalScrap": 9 }, "completed": false }
+    "bonus": { "reward": { "xp": 5000, "bars": 9 }, "completed": false }
   }
 }
 ```
@@ -85,11 +85,11 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
 | `statKey` | A `StatKey` from game-data. The site does not use it for display. |
 | `goal`, `progress` | Whole numbers. The site caps progress at the goal and drops a contract with no `id`, `title` or a goal below 1. |
 | `mapId`, `missionId` | Optional. A map id (`mvm_bigrock`) and a population file id from the mission catalog (`mvm_mannhattan_advanced1`). The site shows the mission's name and map, or the map label. |
-| `reward.metalScrap` | Metal in Scrap: 3 Scrap is 1 Reclaimed, 9 is 1 Refined. Shown as the fewest pieces. |
+| `reward.bars` | Australium bars, a whole number. Shown as the bar icon and the number. |
 | `completedAt` | Optional ISO time. An order is done when this is set or `progress >= goal`. |
 | `bonus.completed` | The weekly star is earned. |
 
-The parser also reads a few other names for the same fields (`resetAt`, `rerolls`, `orders`, `target`, `bonusXp`, `scrap`, `map`, `mission`, `completed: true`), and shows at most 5 daily and 10 weekly contracts.
+The parser also reads a few other names for the same fields (`resetAt`, `rerolls`, `orders`, `target`, `bonusXp`, `map`, `mission`, `completed: true`), and shows at most 5 daily and 10 weekly contracts.
 
 ### `POST /api/renown/contracts/reroll`
 
@@ -115,7 +115,7 @@ Errors as `{ "error": "Short sentence for the player." }` (under 160 characters)
 
 | Part | File |
 | --- | --- |
-| Parser, types, reset rule, metal and countdown helpers | `apps/web/src/components/contract-rotation.ts` |
+| Parser, types, reset rule, bar and countdown helpers | `apps/web/src/components/contract-rotation.ts` |
 | Fetching, polling, reroll (one store shared by the board and the tab badge) | `apps/web/src/components/use-contract-rotation.ts` |
 | Board and tab tally | `apps/web/src/components/portal/contract-rotation-board.tsx` |
 | Styles | `apps/web/src/styles/rotation.css` (sections in `styles/rotation/`) |

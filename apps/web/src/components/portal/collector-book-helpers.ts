@@ -84,7 +84,7 @@ export function nextUp(chapter: BookChapter): readonly BookItem[] {
 		item.progress && item.progress.goal > 0
 			? item.progress.value / item.progress.goal
 			: 0;
-	// Cosmetics have no progress: the cheapest one bought with metal is next,
+	// Cosmetics have no progress: the cheapest one bought with bars is next,
 	// then the earned ones.
 	const price = (item: BookItem) =>
 		item.cosmetic ? (item.cost ?? Number.MAX_SAFE_INTEGER) : 0;

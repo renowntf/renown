@@ -17,14 +17,14 @@ describe("weapon looks in the catalog", () => {
 			name: "Killstreak Sheen: Mean Green",
 			quality: "unique",
 			sheen: 4,
-			source: { kind: "metal", scrap: 36 },
+			source: { bars: 36, kind: "bars" },
 		});
 		expect(item).toMatchObject({
 			alsoEarned: { how: "A season pass reward" },
 			color: "#64FF0A",
 			kind: "sheen",
 			sheen: 4,
-			source: { kind: "metal", scrap: 36 },
+			source: { bars: 36, kind: "bars" },
 		});
 	});
 
@@ -47,7 +47,7 @@ describe("weapon looks in the catalog", () => {
 			kind: "australium",
 			name: "Australium Tomislav",
 			quality: "strange",
-			source: { kind: "metal", scrap: 135 },
+			source: { bars: 135, kind: "bars" },
 			weapon: "tomislav",
 		});
 		expect(item).toMatchObject({

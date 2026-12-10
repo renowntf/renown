@@ -47,11 +47,11 @@ function kindLine(item: CosmeticItem): string {
 	const html = renderToStaticMarkup(
 		<Detail
 			authenticated={false}
+			bars={0}
 			busy={false}
 			equipped={false}
 			item={item}
 			meReady="ready"
-			metal={0}
 			mine={false}
 			note={null}
 			onBuy={noAction}

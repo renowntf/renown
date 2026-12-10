@@ -3,7 +3,7 @@
 
 import type { Answer } from "./cosmetics-answer";
 
-/** Where your metal and locker stand, for a screen that has no data yet. */
+/** Where your bars and locker stand, for a screen that has no data yet. */
 export type MeState = "ready" | "loading" | "steam" | "down";
 
 export function meStateOf(answer: Answer<unknown>): MeState {
@@ -13,18 +13,18 @@ export function meStateOf(answer: Answer<unknown>): MeState {
 	return answer.status === "steam" ? "steam" : "down";
 }
 
-/** The purse line in place of the metal bars. */
+/** The purse line in place of your bars. */
 export function purseWords(authenticated: boolean, state: MeState): string {
 	if (!authenticated) {
 		return "Sign in to see it";
 	}
 	switch (state) {
 		case "loading":
-			return "Counting metal";
+			return "Counting bars";
 		case "steam":
 			return "Link Steam to see it";
 		default:
-			return "Metal unavailable";
+			return "Bars unavailable";
 	}
 }
 
@@ -67,7 +67,7 @@ export function lockerRefusal(state: Exclude<MeState, "steam">): string | null {
 		case "ready":
 			return null;
 		case "loading":
-			return "Your metal is still loading";
+			return "Your bars are still loading";
 		default:
 			return "Your locker is unavailable right now";
 	}

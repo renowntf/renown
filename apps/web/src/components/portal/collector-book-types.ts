@@ -22,7 +22,7 @@ export interface BookItem {
 	boss?: Pick<HalloweenBoss, "gameId" | "targets">;
 	/** A cosmetic from the Mann Co. Catalog: how to draw it. */
 	cosmetic?: CosmeticFace;
-	/** Its price in Scrap, for cosmetics bought with metal. */
+	/** Its price in Australium bars, for cosmetics bought with bars. */
 	cost?: number;
 	/** How many the player holds, for items that stack. */
 	count?: number;

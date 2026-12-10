@@ -271,7 +271,7 @@ button.bp-cell:hover {
 	text-transform: uppercase;
 }
 
-/* Metal made from heads past their stack's cap, under a head's own lines. */
+/* Bars melted from heads past their stack's cap, under a head's own lines. */
 .bp-inspect > p.bp-inspect__melt {
 	display: flex;
 	flex-wrap: wrap;
@@ -284,8 +284,8 @@ button.bp-cell:hover {
 	text-transform: uppercase;
 }
 
-/* The metal plates are cream: they need a dark chip on the paper. */
-.bp-inspect__melt .lk-metal {
+/* The bar count is cream: it needs a dark chip on the paper. */
+.bp-inspect__melt .lk-bars {
 	padding: 5px 9px;
 	background: #2a2420;
 	border-radius: var(--rn-r-control);

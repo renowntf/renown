@@ -1,4 +1,5 @@
 import {
+	bars,
 	button,
 	C,
 	dollars,
@@ -8,7 +9,6 @@ import {
 	hero,
 	inset,
 	link,
-	metal,
 	num,
 	para,
 	parts,
@@ -23,15 +23,15 @@ import type { EmailContext, ItemQuality, RenderedEmail } from "../types";
 
 /**
  * Anything made of TF2 assets (hats, paints, tokens, spells, crates) is
- * priced in metal, never dollars.
+ * priced in Australium bars, never dollars.
  */
 export interface ReceiptItemLine {
 	kind: "item";
 	name: string;
 	quality: ItemQuality;
 	quantity?: number;
-	/** Price for the line in scrap: 9 scrap is 1 refined. */
-	metalScrap: number;
+	/** Price for the line in Australium bars. */
+	bars: number;
 	/** A short line under the name: "Cosmetic, all classes". */
 	detail?: string;
 }
@@ -58,17 +58,17 @@ export interface ReceiptData {
 	paidWith?: string | null;
 	/** For subscriptions: "Renews 29 December 2026. Cancel any time." */
 	renewal?: string | null;
-	/** Metal left after the order, in scrap. */
-	metalBalanceScrap?: number | null;
+	/** Australium bars left after the order. */
+	barsLeft?: number | null;
 	/** Where the items now live. Defaults to /loadout. */
 	lockerPath?: string;
 }
 
 function lineTotal(line: ReceiptLine): string {
-	return line.kind === "item" ? metal(line.metalScrap) : dollars(line.usdCents);
+	return line.kind === "item" ? bars(line.bars) : dollars(line.usdCents);
 }
 
-/** A Mann Co. receipt. Metal for items, dollars only for passes. */
+/** A Mann Co. receipt. Bars for items, dollars only for passes. */
 export function receipt(data: ReceiptData, ctx: EmailContext): RenderedEmail {
 	const name = recipient(ctx);
 	const items = data.lines.filter(
@@ -77,7 +77,7 @@ export function receipt(data: ReceiptData, ctx: EmailContext): RenderedEmail {
 	const passes = data.lines.filter(
 		(l): l is ReceiptPassLine => l.kind === "pass"
 	);
-	const metalTotal = items.reduce((sum, l) => sum + l.metalScrap, 0);
+	const barsTotal = items.reduce((sum, l) => sum + l.bars, 0);
 	const usdTotal = passes.reduce((sum, l) => sum + l.usdCents, 0);
 
 	const cell = `font-family:${FONT_BODY};font-size:14px;line-height:19px;border-bottom:1px solid ${C.panelEdge}`;
@@ -101,7 +101,7 @@ export function receipt(data: ReceiptData, ctx: EmailContext): RenderedEmail {
 	const totalRow = (labelText: string, value: string) =>
 		`<tr><td style="padding:10px 8px 4px 0;font-family:${FONT_BODY};font-size:11px;line-height:16px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.orange}">${esc(labelText)}</td><td align="right" class="h" style="padding:10px 0 4px 0;font-family:${FONT_HEAD};font-size:22px;line-height:24px;font-weight:bold;color:${C.plateHi};white-space:nowrap">${esc(value)}</td></tr>`;
 
-	const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 6px 0;font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.muted}">Item</td><td align="right" style="padding:0 0 6px 0;font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.muted}">Price</td></tr>${rowsHtml}${items.length > 0 ? totalRow("Total in metal", metal(metalTotal)) : ""}${passes.length > 0 ? totalRow("Total charged", dollars(usdTotal)) : ""}</table>`;
+	const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 6px 0;font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.muted}">Item</td><td align="right" style="padding:0 0 6px 0;font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.muted}">Price</td></tr>${rowsHtml}${items.length > 0 ? totalRow("Total in bars", bars(barsTotal)) : ""}${passes.length > 0 ? totalRow("Total charged", dollars(usdTotal)) : ""}</table>`;
 
 	const tableText = [
 		...data.lines.map((l) => {
@@ -110,7 +110,7 @@ export function receipt(data: ReceiptData, ctx: EmailContext): RenderedEmail {
 				l.kind === "item" ? ` [${QUALITY_LABELS[l.quality]}]` : " [Pass]";
 			return `${qty}${l.name}${q}: ${lineTotal(l)}`;
 		}),
-		items.length > 0 ? `Total in metal: ${metal(metalTotal)}` : "",
+		items.length > 0 ? `Total in bars: ${bars(barsTotal)}` : "",
 		passes.length > 0 ? `Total charged: ${dollars(usdTotal)}` : "",
 	]
 		.filter(Boolean)
@@ -120,10 +120,8 @@ export function receipt(data: ReceiptData, ctx: EmailContext): RenderedEmail {
 	if (passes.length > 0 && data.paidWith)
 		notes.push(`Paid with ${data.paidWith}.`);
 	if (data.renewal) notes.push(data.renewal);
-	if (items.length > 0 && data.metalBalanceScrap != null)
-		notes.push(
-			`Metal left in your backpack: ${metal(data.metalBalanceScrap)}.`
-		);
+	if (items.length > 0 && data.barsLeft != null)
+		notes.push(`Left in your wallet: ${bars(data.barsLeft)}.`);
 
 	const body = parts([
 		hero({
@@ -141,7 +139,7 @@ export function receipt(data: ReceiptData, ctx: EmailContext): RenderedEmail {
 				inset(raw(table, tableText, "inset", { bottom: 12 })),
 				notes.length > 0 ? para(notes.join(" "), "paper", { size: 13 }) : null,
 				para(
-					"Items made of TF2 parts are paid in metal and only ever in metal. Nothing here changes how a gun shoots.",
+					"Items made of TF2 parts are paid in Australium bars and only ever in bars. Nothing here changes how a gun shoots.",
 					"paper",
 					{ muted: true, size: 12 }
 				),
@@ -168,7 +166,7 @@ export function receipt(data: ReceiptData, ctx: EmailContext): RenderedEmail {
 			? first.name
 			: `${data.lines.length} items`;
 	const totals = [
-		items.length > 0 ? metal(metalTotal) : "",
+		items.length > 0 ? bars(barsTotal) : "",
 		passes.length > 0 ? dollars(usdTotal) : "",
 	]
 		.filter(Boolean)

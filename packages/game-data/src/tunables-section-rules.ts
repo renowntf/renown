@@ -14,12 +14,12 @@ export function sectionProblem(
 		case "streakRewards": {
 			const days = values.streakRewards;
 			const list = [
-				days.reclaimedDay,
+				days.barsDay,
 				days.rerollDay,
 				days.boostDay,
 				days.slipDay,
 				days.bannerDay,
-				days.refinedDay,
+				days.bigBarsDay,
 			];
 			if (new Set(list).size !== list.length) {
 				return "Tunable streakRewards: two star rewards on the same day";

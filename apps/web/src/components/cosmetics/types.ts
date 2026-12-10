@@ -5,7 +5,7 @@
 // land; parse-cosmetics.ts is the one place that maps their shape to this one.
 //
 // Money rule: anything made from Valve's TF2 art or sounds is earned with
-// metal from play, never sold for money. Nothing here changes combat.
+// Australium bars from play, never sold for money. Nothing here changes combat.
 
 /** The equip slots: one item in each, or nothing. */
 export const COSMETIC_SLOTS = [
@@ -111,16 +111,16 @@ export const BACKDROP_IDS = [
 ] as const;
 export type BackdropId = (typeof BACKDROP_IDS)[number];
 
-/** How an item is had: bought with metal, or earned by a feat. */
+/** How an item is had: bought with Australium bars, or earned by a feat. */
 export type CosmeticSource =
-	| { kind: "metal"; scrap: number }
+	| { kind: "bars"; bars: number }
 	| { kind: "earned"; how: string }
 	| { kind: "free" };
 
 export interface CosmeticItem {
 	/**
 	 * A sold item that play pays too (killstreak sheens, Australium weapons):
-	 * how a merc gets it without spending metal.
+	 * how a merc gets it without spending bars.
 	 */
 	alsoEarned?: { how: string };
 	/** One short line: what it is or what it does. */
@@ -175,9 +175,9 @@ export function isWorn(
 }
 
 export interface CosmeticsMe {
+	/** Australium bars: one whole number. */
+	bars: number;
 	equipped: CosmeticLoadout;
-	/** Metal in Scrap: 3 Scrap = 1 Reclaimed, 9 Scrap = 1 Refined. */
-	metalScrap: number;
 	owned: readonly string[];
 }
 
@@ -208,34 +208,6 @@ export interface CardLook {
 
 /** Sizes the card draws at: a list row, the party bar, a full card. */
 export type CardSize = "row" | "chip" | "card" | "hero";
-
-/** Metal as TF2 counts it: Refined, Reclaimed and Scrap, leaving out none. */
-export function metalParts(
-	scrap: number
-): { count: number; kind: "refined" | "reclaimed" | "scrap"; name: string }[] {
-	return [
-		{ count: Math.floor(scrap / 9), kind: "refined" as const, name: "Refined" },
-		{
-			count: Math.floor((scrap % 9) / 3),
-			kind: "reclaimed" as const,
-			name: "Reclaimed",
-		},
-		{ count: scrap % 3, kind: "scrap" as const, name: "Scrap" },
-	].filter((part) => part.count > 0);
-}
-
-/** Metal in TF2's trade shorthand: 13 Scrap is "1.44" (ref). */
-export function refValue(scrap: number): string {
-	const refined = Math.floor(scrap / 9);
-	const rest = scrap % 9;
-	return (refined + rest * 0.11).toFixed(2).replace(/\.00$/, "");
-}
-
-/** Metal for people: "2 Refined", "1 Refined 1 Reclaimed 2 Scrap". */
-export function formatMetal(scrap: number): string {
-	const parts = metalParts(scrap).map((part) => `${part.count} ${part.name}`);
-	return parts.length > 0 ? parts.join(" ") : "0 Scrap";
-}
 
 /** Each quality as TF2 writes it before an item's name ("Genuine"). */
 export const QUALITY_WORDS: Readonly<Record<CosmeticQuality, string>> = {

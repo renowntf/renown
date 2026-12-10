@@ -4,7 +4,7 @@
 // payout rules.
 
 export interface MockReward {
-	metalScrap: number;
+	bars: number;
 	xp: number;
 }
 
@@ -237,9 +237,9 @@ export const WEEKLY_POOL: readonly Template[] = [
 	},
 ];
 
-/** Example pay: 1 Scrap a daily order, 1 Reclaimed (3 Scrap) an operation,
- * and a Refined (9 Scrap) for the weekly star, as fumadocs cosmetics.mdx
- * proposes. Engineering sets the real numbers. */
-export const DAILY_SCRAP = 1;
-export const WEEKLY_SCRAP = 3;
-export const STAR_REWARD: MockReward = { metalScrap: 9, xp: 5000 };
+/** Example pay in Australium bars: 1 a daily order, 3 an operation and 9 for
+ * the weekly star, as fumadocs contracts-rotation.mdx says. Engineering sets
+ * the real numbers. */
+export const DAILY_BARS = 1;
+export const WEEKLY_BARS = 3;
+export const STAR_REWARD: MockReward = { bars: 9, xp: 5000 };

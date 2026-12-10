@@ -3,6 +3,7 @@
 // The picture of a season pass reward: the real cosmetic where the cosmetics
 // code can draw it (an avatar frame), otherwise a flat TF2-menu style icon of
 // what the thing is, coloured by the reward (a paint can in its paint).
+// Australium bars are the game's own bar (tf-backpack-art.tsx).
 
 import type { BattlePassReward } from "@renown/game-data";
 import Image from "next/image";
@@ -10,6 +11,7 @@ import type { CSSProperties } from "react";
 
 import { CosmeticAvatar } from "../cosmetics/profile-card";
 import { FRAME_IDS, type FrameId, QUALITY_COLORS } from "../cosmetics/types";
+import { BAR_ART } from "../tf-backpack-art";
 
 type Vars = CSSProperties & Record<`--${string}`, string>;
 
@@ -19,13 +21,7 @@ export function knownFrame(look: string | undefined): FrameId | undefined {
 		: undefined;
 }
 
-function Icon({
-	kind,
-	amount,
-}: {
-	kind: BattlePassReward["kind"];
-	amount?: number;
-}) {
+function Icon({ kind }: { kind: BattlePassReward["kind"] }) {
 	switch (kind) {
 		case "paint":
 			return (
@@ -116,14 +112,6 @@ function Icon({
 					<path d="M14 30h22M14 35h14" />
 				</>
 			);
-		case "metal":
-			return (
-				<>
-					<path className="bp-art__fill" d="M10 38l10-12h28l6 12-10 10H16z" />
-					<path d="M10 38l10-12h28l6 12-10 10H16zM10 38h44M20 26l-4 22M48 26l-4 22" />
-					{amount && amount >= 9 ? <path d="M14 26l8-10h24l4 10" /> : null}
-				</>
-			);
 		case "contractReroll":
 			return (
 				<>
@@ -186,13 +174,14 @@ export function PassRewardArt({
 			</span>
 		);
 	}
-	if (reward.image) {
+	const image = reward.image || (reward.kind === "bars" ? BAR_ART : "");
+	if (image) {
 		return (
 			<span className="bp-art" style={{ height: size, width: size }}>
 				<Image
 					alt=""
 					height={size}
-					src={reward.image}
+					src={image}
 					unoptimized
 					width={size}
 				/>
@@ -220,7 +209,7 @@ export function PassRewardArt({
 			style={vars}
 		>
 			<svg aria-hidden="true" viewBox="0 0 64 64">
-				<Icon amount={reward.amount} kind={reward.kind} />
+				<Icon kind={reward.kind} />
 			</svg>
 		</span>
 	);

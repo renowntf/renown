@@ -5,14 +5,13 @@ import { REWARD_GRANTS, type StoredRewardGrant } from "./birthday-store";
 import { insertOnce } from "./lib/mongo-once";
 import { Database } from "./services/database";
 
-// Metal: the Mann Co. Catalog's currency, counted in Scrap (3 Scrap = 1
-// Reclaimed, 9 Scrap = 1 Refined). Rules in game-data cosmetics.ts and the
-// docs (cosmetics-api.mdx).
+// Australium bars: the Mann Co. Catalog's currency, one whole number. Rules
+// in game-data cosmetics.ts and the docs (cosmetics-api.mdx).
 //
 // - `renown_cosmetics` keeps one wallet per merc, keyed by Steam id: the
-//   balance in Scrap, the items owned, the equipped slots, and the keys of
+//   balance in bars, the items owned, the equipped slots, and the keys of
 //   the latest credits (so a replay cannot add twice while it is applied).
-// - `renown_metal_ledger` is append-only: one entry per credit or debit,
+// - `renown_bar_ledger` is append-only: one entry per credit or debit,
 //   keyed steamId:idempotencyKey, with the reason and the signed amount.
 //   Every change to a balance has an entry, and a key is counted once.
 //
@@ -25,17 +24,13 @@ import { Database } from "./services/database";
 // between 1 and 3 goes on, and 2 refuses a second add. `credited` keeps the
 // newest CREDITED_KEEP keys; older ones are always marked applied already.
 //
-// Money rule: metal is earned in play only. No price is ever in dollars.
+// Money rule: bars are earned in play only. No price is ever in dollars.
 
 export const COSMETIC_WALLETS = "renown_cosmetics";
-export const METAL_LEDGER = "renown_metal_ledger";
+export const BAR_LEDGER = "renown_bar_ledger";
 
-/** Scrap in one Reclaimed and one Refined. */
-export const SCRAP_PER_RECLAIMED = 3;
-export const SCRAP_PER_REFINED = 9;
-
-/** Most Scrap one credit may add: 100 Refined, so a bug cannot pay a fortune. */
-export const CREDIT_MAX_SCRAP = 900;
+/** Most bars one credit may add, so a bug cannot pay a fortune. */
+export const CREDIT_MAX_BARS = 900;
 /** Credit keys the wallet keeps; it is trimmed back to half past this. */
 const CREDITED_KEEP = 256;
 /** Steam ids are 17 digits. */
@@ -48,6 +43,8 @@ const GRANT_LIMIT = 5000;
 export interface StoredWallet {
 	/** The Steam id. */
 	_id: string;
+	/** Balance in Australium bars, never below 0. */
+	bars: number;
 	/** Keys of the newest credits, oldest first. */
 	credited: string[];
 	/** Credits applied in all; trims only go through while it is unchanged. */
@@ -55,8 +52,6 @@ export interface StoredWallet {
 	createdAt: Date;
 	/** Equipped item id per slot; null or missing means empty. */
 	equipped: Record<string, string | null>;
-	/** Balance in Scrap, never below 0. */
-	metalScrap: number;
 	/** Item ids owned (bought or earned). Free items are not stored. */
 	owned: string[];
 	updatedAt: Date;
@@ -65,7 +60,7 @@ export interface StoredWallet {
 export interface StoredLedgerEntry {
 	/** steamId:key */
 	_id: string;
-	/** Signed Scrap: positive for a credit, negative for a debit. */
+	/** Signed bars: positive for a credit, negative for a debit. */
 	amount: number;
 	applied: boolean;
 	at: Date;
@@ -87,17 +82,17 @@ export async function ensureWallet(
 	now: Date
 ): Promise<void> {
 	await insertOnce(db.collection<StoredWallet>(COSMETIC_WALLETS), steamId, {
+		bars: 0,
 		createdAt: now,
 		credited: [],
 		creditCount: 0,
 		equipped: {},
-		metalScrap: 0,
 		owned: [],
 		updatedAt: now,
 	});
 }
 
-/** The merc's wallet, or null before their first metal or item. */
+/** The merc's wallet, or null before their first bars or item. */
 export async function readWallet(
 	db: Db,
 	steamId: string
@@ -123,10 +118,10 @@ async function trimCredited(db: Db, steamId: string): Promise<void> {
 }
 
 /**
- * Credits metal to a merc once per idempotency key. True when this call added
- * it; false for a replay, a key already counted, or input that is refused (a
- * Steam id that is not 17 digits, a non-whole or non-positive amount, more
- * than CREDIT_MAX_SCRAP, an empty or overlong key).
+ * Credits bars to a merc once per idempotency key. True when this call added
+ * them; false for a replay, a key already counted, or input that is refused
+ * (a Steam id that is not 17 digits, a non-whole or non-positive amount,
+ * more than CREDIT_MAX_BARS, an empty or overlong key).
  *
  * Keys are per merc. Name them after the source event so a replay of the
  * same event gives the same key: "wave:<serverId>:<runId>:<wave>",
@@ -135,28 +130,28 @@ async function trimCredited(db: Db, steamId: string): Promise<void> {
  * This signature is shared with other features (daily orders, weekly
  * operations); keep it stable.
  */
-export async function creditMetal(
+export async function creditBars(
 	db: Db,
 	steamId: string,
-	scrap: number,
+	bars: number,
 	reason: string,
 	idempotencyKey: string,
 	now?: Date
 ): Promise<boolean> {
 	if (
 		!STEAM_ID.test(steamId) ||
-		!Number.isInteger(scrap) ||
-		scrap <= 0 ||
-		scrap > CREDIT_MAX_SCRAP ||
+		!Number.isInteger(bars) ||
+		bars <= 0 ||
+		bars > CREDIT_MAX_BARS ||
 		!LEDGER_KEY.test(idempotencyKey)
 	) {
 		return false;
 	}
 	const at = validDate(now);
-	const ledger = db.collection<StoredLedgerEntry>(METAL_LEDGER);
+	const ledger = db.collection<StoredLedgerEntry>(BAR_LEDGER);
 	const entryId = `${steamId}:${idempotencyKey}`;
 	const inserted = await insertOnce(ledger, entryId, {
-		amount: scrap,
+		amount: bars,
 		applied: false,
 		at,
 		key: idempotencyKey,
@@ -173,12 +168,12 @@ export async function creditMetal(
 	// The amount from the ledger entry, so a replay with another amount
 	// cannot change what the key is worth.
 	const entry = await ledger.findOne({ _id: entryId });
-	const amount = entry && entry.amount > 0 ? entry.amount : scrap;
+	const amount = entry && entry.amount > 0 ? entry.amount : bars;
 	const added = await db.collection<StoredWallet>(COSMETIC_WALLETS).updateOne(
 		{ _id: steamId, credited: { $ne: idempotencyKey } },
 		{
 			$addToSet: { credited: idempotencyKey },
-			$inc: { creditCount: 1, metalScrap: amount },
+			$inc: { bars: amount, creditCount: 1 },
 			$set: { updatedAt: at },
 		}
 	);
@@ -190,29 +185,29 @@ export async function creditMetal(
 	return false;
 }
 
-/** One credit for creditMetalEntries. */
-export interface MetalCredit {
+/** One credit for creditBarEntries. */
+export interface BarCredit {
+	bars: number;
 	key: string;
 	reason: string;
-	scrap: number;
 }
 
 /**
  * Credits many entries for one merc, each once. Keys already counted are
  * skipped with one read, so a sync that reports the same contracts again
- * costs one query. Returns the Scrap this call added.
+ * costs one query. Returns the bars this call added.
  */
-export async function creditMetalEntries(
+export async function creditBarEntries(
 	db: Db,
 	steamId: string,
-	entries: readonly MetalCredit[],
+	entries: readonly BarCredit[],
 	now: Date
 ): Promise<number> {
 	if (entries.length === 0 || !STEAM_ID.test(steamId)) {
 		return 0;
 	}
 	const counted = await db
-		.collection<StoredLedgerEntry>(METAL_LEDGER)
+		.collection<StoredLedgerEntry>(BAR_LEDGER)
 		.find({
 			_id: { $in: entries.map((entry) => `${steamId}:${entry.key}`) },
 			applied: true,
@@ -226,9 +221,9 @@ export async function creditMetalEntries(
 		}
 		done.add(entry.key);
 		if (
-			await creditMetal(db, steamId, entry.scrap, entry.reason, entry.key, now)
+			await creditBars(db, steamId, entry.bars, entry.reason, entry.key, now)
 		) {
-			added += entry.scrap;
+			added += entry.bars;
 		}
 	}
 	return added;
@@ -238,25 +233,25 @@ export async function creditMetalEntries(
 export type SpendRefusal = "owned" | "poor";
 
 /**
- * Spends metal on one item in a single conditional write: the balance must
+ * Spends bars on one item in a single conditional write: the balance must
  * cover the price and the item must not be owned yet, so two buys at once
  * can neither spend twice nor overdraw. The debit goes in the ledger keyed
  * buy:<itemId>, an item being bought once.
  */
-export async function spendMetalOnItem(
+export async function spendBarsOnItem(
 	db: Db,
 	steamId: string,
-	item: { id: string; name: string; scrap: number },
+	item: { bars: number; id: string; name: string },
 	now: Date
 ): Promise<SpendRefusal | null> {
 	await ensureWallet(db, steamId, now);
 	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
-	const price = Math.max(0, Math.floor(item.scrap));
+	const price = Math.max(0, Math.floor(item.bars));
 	const spent = await wallets.updateOne(
-		{ _id: steamId, metalScrap: { $gte: price }, owned: { $ne: item.id } },
+		{ _id: steamId, bars: { $gte: price }, owned: { $ne: item.id } },
 		{
 			$addToSet: { owned: item.id },
-			$inc: { metalScrap: -price },
+			$inc: { bars: -price },
 			$set: { updatedAt: now },
 		}
 	);
@@ -267,7 +262,7 @@ export async function spendMetalOnItem(
 	if (price > 0) {
 		const key = `buy:${item.id}`;
 		await insertOnce(
-			db.collection<StoredLedgerEntry>(METAL_LEDGER),
+			db.collection<StoredLedgerEntry>(BAR_LEDGER),
 			`${steamId}:${key}`,
 			{
 				amount: -price,
@@ -282,59 +277,51 @@ export async function spendMetalOnItem(
 	return null;
 }
 
-/** Scrap in a reward grant: its Refined plus its loose Scrap. */
-function grantScrap(grant: StoredRewardGrant & { scrap?: unknown }): number {
-	const refined =
-		typeof grant.refined === "number" && Number.isFinite(grant.refined)
-			? Math.max(0, Math.floor(grant.refined))
-			: 0;
-	const scrap =
-		typeof grant.scrap === "number" && Number.isFinite(grant.scrap)
-			? Math.max(0, Math.floor(grant.scrap))
-			: 0;
-	return refined * SCRAP_PER_REFINED + scrap;
+/** The bars in a reward grant, a whole number not below 0. */
+function grantBars(grant: StoredRewardGrant): number {
+	return typeof grant.bars === "number" && Number.isFinite(grant.bars)
+		? Math.max(0, Math.floor(grant.bars))
+		: 0;
 }
 
 /**
- * Credits the metal reward grants (daily duty punches and stars, birthday
- * gifts) into the ledger, each once, keyed grant:<grant id>. Safe to run on
- * every read: a counted grant is skipped.
+ * Credits the bar reward grants (daily duty punches and stars, level
+ * milestones, birthday gifts) into the ledger, each once, keyed
+ * grant:<grant id>. Safe to run on every read: a counted grant is skipped.
  */
-export async function creditRewardGrantMetal(
+export async function creditRewardGrantBars(
 	db: Db,
 	steamId: string,
 	now: Date
 ): Promise<number> {
 	const grants = (await db
-		.collection<StoredRewardGrant & { scrap?: number }>(REWARD_GRANTS)
-		.find({ kind: "metal", steamId })
+		.collection<StoredRewardGrant>(REWARD_GRANTS)
+		.find({ kind: "bars", steamId })
 		.limit(GRANT_LIMIT)
-		.toArray()) as (StoredRewardGrant & { scrap?: number })[];
-	const due: MetalCredit[] = grants.flatMap((grant) => {
-		const scrap = grantScrap(grant);
-		return scrap > 0
+		.toArray()) as StoredRewardGrant[];
+	const due: BarCredit[] = grants.flatMap((grant) => {
+		const bars = grantBars(grant);
+		return bars > 0
 			? [
 					{
+						bars,
 						key: `grant:${grant._id}`,
-						reason: `${grant.label || "Metal"} (${grant.source || "reward"})`,
-						scrap,
+						reason: `${grant.label || "Australium bars"} (${grant.source || "reward"})`,
 					},
 				]
 			: [];
 	});
-	return creditMetalEntries(db, steamId, due, now);
+	return creditBarEntries(db, steamId, due, now);
 }
 
-/** Indexes for metal, created in the background at start. */
-export const ensureMetalIndexes = Effect.gen(function* () {
+/** Indexes for the bar ledger, created in the background at start. */
+export const ensureBarIndexes = Effect.gen(function* () {
 	const database = yield* Database;
 	yield* database
-		.run((db) =>
-			db.collection(METAL_LEDGER).createIndex({ steamId: 1, at: -1 })
-		)
+		.run((db) => db.collection(BAR_LEDGER).createIndex({ steamId: 1, at: -1 }))
 		.pipe(
 			Effect.tapError(() =>
-				Effect.logWarning("Renown could not create the metal ledger index")
+				Effect.logWarning("Renown could not create the bar ledger index")
 			),
 			Effect.orElseSucceed(() => "")
 		);

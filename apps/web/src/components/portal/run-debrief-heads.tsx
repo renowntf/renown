@@ -19,7 +19,7 @@ import type { CSSProperties } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
-import { MetalBars } from "./locker-view-metal";
+import { BarAmount } from "../tf-backpack-art";
 import { useCountUp } from "./run-debrief-reveal";
 import { CLASS_ICON_URLS } from "./shared";
 
@@ -61,11 +61,11 @@ export function HeadPlate({
 	);
 }
 
-function meltScrap(heads: readonly HeadBanked[]): number {
+function meltBars(heads: readonly HeadBanked[]): number {
 	return heads.reduce((sum, head) => {
 		const kind = robotHeadKind(head.headId);
 		return (
-			sum + (kind ? head.melted * HEAD_SIZE_RULES[kind.size].meltScrap : 0)
+			sum + (kind ? head.melted * HEAD_SIZE_RULES[kind.size].meltBars : 0)
 		);
 	}, 0);
 }
@@ -88,7 +88,7 @@ export function DebriefHeads({
 	const total = headsTotal(mine);
 	const kept = mine.reduce((sum, head) => sum + head.kept, 0);
 	const melted = total - kept;
-	const scrap = meltScrap(mine);
+	const bars = meltBars(mine);
 	const ticked = useCountUp(total, shown, 1100);
 	if (best === 0) {
 		return null;
@@ -154,7 +154,7 @@ export function DebriefHeads({
 									</>
 								) : null}
 							</p>
-							{scrap > 0 ? <MetalBars scrap={scrap} /> : null}
+							{bars > 0 ? <BarAmount amount={bars} className="lk-bars" /> : null}
 							<Link
 								className="rn-btn rn-btn--sm"
 								data-sound="panel-open"

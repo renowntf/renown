@@ -33,7 +33,7 @@ Each damage source names a counter and its damage per count. What counts:
 ## Rewards
 
 - **XP** is owed through `renown_xp_grants`, so the merc's next game server sync pays it, in grants of at most 1,000 XP.
-- **Titles, banners and nameplates** go to the Locker through `renown_reward_grants` - Clockwork Crusher (weekly boss down), Gray Mann's Nemesis (season boss down), the Scrap Heap banner (season overkill), the Most Wanted nameplate (season top 25), and the Smissmas ones (Naughty Listed, Home for Smissmas, Empty Sack, Lump of Coal and a title for each weekly boss).
+- **Titles, banners and nameplates** go to the Locker through `renown_reward_grants` - Clockwork Crusher (weekly boss down), Gray Mann's Nemesis (season boss down), the Bar Heap banner (season overkill), the Most Wanted nameplate (season top 25), and the Smissmas ones (Naughty Listed, Home for Smissmas, Empty Sack, Lump of Coal and a title for each weekly boss).
 - **Trophies** are kept on the merc's record (`renown_community_rewards`).
 
 ## API

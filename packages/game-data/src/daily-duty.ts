@@ -5,7 +5,8 @@
 //
 // The waitlist drive (recruitment.ts) uses the same card before opening day;
 // after opening day this is the card. Every reward is earned, never sold, and
-// none touches combat: XP, metal, a double-XP boost, a title, a nameplate.
+// none touches combat: XP, Australium bars, a double-XP boost, a title, a
+// nameplate.
 //
 // This file imports nothing, so the server and the site use the same copy.
 
@@ -14,8 +15,8 @@ export const DUTY_CARD_DAYS = 30;
 
 /** Every punch, every day. */
 export const DUTY_PUNCH_XP = 100;
-/** And one Scrap Metal for the Mann Co. Catalog. */
-export const DUTY_PUNCH_SCRAP = 1;
+/** And one Australium bar for the Mann Co. Catalog. */
+export const DUTY_PUNCH_BARS = 1;
 
 /** A day runs midnight to midnight UTC, the same for every merc, so a
  *  squad's cards turn over together. */
@@ -23,8 +24,8 @@ export const DUTY_DAY_MS = 86_400_000;
 
 export type DutyRewardKind =
 	| "banner"
+	| "bars"
 	| "boost"
-	| "metal"
 	| "reroll"
 	| "slip"
 	| "title"
@@ -53,11 +54,11 @@ export interface DutyStreakReward {
 export const DUTY_STREAK_REWARDS: readonly DutyStreakReward[] = [
 	{
 		day: 3,
-		kind: "metal",
-		mark: "Reclaimed",
+		kind: "bars",
+		mark: "3 bars",
 		name: "Three days in",
-		reward: "1 Reclaimed Metal",
-		what: "Three Scrap's worth, for the Mann Co. Catalog.",
+		reward: "3 Australium bars",
+		what: "Three bars to spend in the Mann Co. Catalog.",
 		xp: 0,
 	},
 	{
@@ -98,10 +99,10 @@ export const DUTY_STREAK_REWARDS: readonly DutyStreakReward[] = [
 	},
 	{
 		day: 21,
-		kind: "metal",
-		mark: "2 Refined",
+		kind: "bars",
+		mark: "18 bars",
 		name: "Three weeks straight",
-		reward: "2 Refined Metal",
+		reward: "18 Australium bars",
 		what: "Enough for a paint can or a hat from the Catalog.",
 		xp: 0,
 	},

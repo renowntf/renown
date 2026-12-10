@@ -62,11 +62,11 @@ export interface StoredXpGrant {
 export interface StoredRewardGrant {
 	_id: string;
 	at: Date;
+	/** Australium bars this grant adds to the balance, 0 for an item. */
+	bars: number;
 	itemId: string;
 	kind: string;
 	label: string;
-	/** Refined metal this grant adds to the balance, 0 for an item. */
-	refined: number;
 	source: string;
 	steamId: string;
 }

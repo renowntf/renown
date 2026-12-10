@@ -11,12 +11,12 @@ import {
 import { choose, mulberry32, shuffled } from "./dev-mock/random";
 import { DAY } from "./dev-mock/time";
 import {
+	DAILY_BARS,
 	DAILY_POOL,
-	DAILY_SCRAP,
 	type MockContract,
 	type Template,
+	WEEKLY_BARS,
 	WEEKLY_POOL,
-	WEEKLY_SCRAP,
 } from "./dev-mock-rotation-pool";
 
 const DAILY_COUNT = 3;
@@ -48,7 +48,7 @@ function build(
 	template: Template,
 	random: () => number,
 	id: string,
-	scrap: number
+	bars: number
 ): MockContract {
 	const goal = choose(random, template.goals);
 	const contract: MockContract = {
@@ -56,7 +56,7 @@ function build(
 		goal,
 		id,
 		progress: 0,
-		reward: { metalScrap: scrap, xp: template.xp },
+		reward: { bars, xp: template.xp },
 		statKey: template.statKey,
 		title: template.title,
 	};
@@ -86,7 +86,7 @@ export function dailyOrders(day: string): MockContract[] {
 	return shuffled(random, DAILY_POOL)
 		.slice(0, DAILY_COUNT)
 		.map((template) =>
-			build(template, random, `daily-${day}-${template.key}`, DAILY_SCRAP)
+			build(template, random, `daily-${day}-${template.key}`, DAILY_BARS)
 		);
 }
 
@@ -96,7 +96,7 @@ export function weeklyOperations(week: string): MockContract[] {
 	return shuffled(random, WEEKLY_POOL)
 		.slice(0, count)
 		.map((template) =>
-			build(template, random, `weekly-${week}-${template.key}`, WEEKLY_SCRAP)
+			build(template, random, `weekly-${week}-${template.key}`, WEEKLY_BARS)
 		);
 }
 
@@ -114,6 +114,6 @@ export function replacement(
 		template,
 		random,
 		`daily-${day}-r${count}-${template.key}`,
-		DAILY_SCRAP
+		DAILY_BARS
 	);
 }

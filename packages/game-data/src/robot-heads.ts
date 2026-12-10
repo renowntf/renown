@@ -4,7 +4,8 @@
 // head from a squadmate (HEAD_PICKUP_SECONDS). Heads ride in the merc's sack
 // for the run and are counted on the debrief; when the run ends with the merc
 // still in it, the sack goes into the backpack. Each kind of head
-// has a cap: heads past it are melted into metal, so no pick-up is wasted.
+// has a cap: heads past it are melted down for Australium bars, so no
+// pick-up is wasted.
 // Leaving a run early loses the sack.
 //
 // A head kind is one robot in the Collector's Book (its robot log id): a
@@ -31,15 +32,15 @@ export interface HeadSizeRule {
 	/** The chance, 0 to 1, that a destroyed robot of this size drops its head. */
 	dropChance: number;
 	label: string;
-	/** Scrap metal a head past the cap melts into (9 scrap = 1 refined). */
-	meltScrap: number;
+	/** Australium bars a head past the cap melts down for. */
+	meltBars: number;
 }
 
 export const HEAD_SIZE_RULES: Readonly<Record<HeadSize, HeadSizeRule>> = {
-	boss: { cap: 5, dropChance: 1, label: "Boss", meltScrap: 9 },
-	buster: { cap: 10, dropChance: 0.25, label: "Sentry Buster", meltScrap: 2 },
-	giant: { cap: 15, dropChance: 0.4, label: "Giant", meltScrap: 3 },
-	robot: { cap: 40, dropChance: 0.06, label: "Robot", meltScrap: 1 },
+	boss: { cap: 5, dropChance: 1, label: "Boss", meltBars: 9 },
+	buster: { cap: 10, dropChance: 0.25, label: "Sentry Buster", meltBars: 2 },
+	giant: { cap: 15, dropChance: 0.4, label: "Giant", meltBars: 3 },
+	robot: { cap: 40, dropChance: 0.06, label: "Robot", meltBars: 1 },
 };
 
 /**
@@ -252,7 +253,7 @@ export interface HeadBanked {
 	headId: string;
 	/** Put in the backpack. */
 	kept: number;
-	/** Past the cap, melted into metal. */
+	/** Past the cap, melted down for bars. */
 	melted: number;
 }
 
@@ -260,13 +261,13 @@ export interface HeadBankResult {
 	heads: readonly HeadBanked[];
 	/** The backpack after banking. */
 	backpack: Readonly<Record<string, number>>;
-	/** Scrap metal from the melted heads. */
-	scrap: number;
+	/** Australium bars from the melted heads. */
+	bars: number;
 }
 
 /**
  * Banks a run's sack into the backpack: each kind fills up to its cap, the rest
- * melts into scrap metal. Unknown ids are dropped.
+ * melts down for Australium bars. Unknown ids are dropped.
  */
 export function bankHeads(
 	backpack: Readonly<Record<string, number>>,
@@ -274,7 +275,7 @@ export function bankHeads(
 ): HeadBankResult {
 	const next: Record<string, number> = { ...backpack };
 	const heads: HeadBanked[] = [];
-	let scrap = 0;
+	let bars = 0;
 	for (const [headId, raw] of Object.entries(sack)) {
 		const kind = robotHeadKind(headId);
 		const count = Math.max(0, Math.trunc(raw));
@@ -286,10 +287,10 @@ export function bankHeads(
 		const kept = Math.min(count, rule.cap - have);
 		const melted = count - kept;
 		next[headId] = have + kept;
-		scrap += melted * rule.meltScrap;
+		bars += melted * rule.meltBars;
 		heads.push({ count, headId, kept, melted });
 	}
-	return { heads: sortBanked(heads), backpack: next, scrap };
+	return { heads: sortBanked(heads), backpack: next, bars };
 }
 
 /** Bosses first, then giants, so the best heads lead the tally. */
@@ -319,8 +320,8 @@ export interface HeadStack {
 export interface HeadBackpack {
 	/** Heads picked up over all runs, kept or melted. */
 	collected: number;
-	/** Scrap metal made from heads past the cap, over all runs. */
-	meltedScrap: number;
+	/** Australium bars made from heads past the cap, over all runs. */
+	meltedBars: number;
 	stacks: readonly HeadStack[];
 }
 
@@ -382,7 +383,7 @@ export function parseHeadBackpack(value: unknown): HeadBackpack | null {
 	);
 	return {
 		collected: count(value.collected, 10_000_000),
-		meltedScrap: count(value.meltedScrap, 100_000_000),
+		meltedBars: count(value.meltedBars, 100_000_000),
 		stacks,
 	};
 }

@@ -14,7 +14,7 @@ import {
 
 const NONE = new Map<string, TauntSource>();
 const ONE = new Map<string, TauntSource>([
-	["taunt-schadenfreude", { kind: "metal", scrap: 18 }],
+	["taunt-schadenfreude", { bars: 18, kind: "bars" }],
 ]);
 
 describe("taunts follow the Catalog", () => {

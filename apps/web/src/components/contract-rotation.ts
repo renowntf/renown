@@ -11,14 +11,13 @@
 //     { contract: Contract, rerollsLeft? }   (a bare Contract is read too)
 //
 //   Contract: { id, title, description, statKey, goal, progress, mapId?,
-//               missionId?, reward: { xp, metalScrap }, completedAt? }
+//               missionId?, reward: { xp, bars }, completedAt? }
 
 import { rotationResets } from "@renown/game-data";
 
-/** What an order pays. Metal is counted in Scrap: 3 Scrap is 1 Reclaimed,
- * 9 Scrap is 1 Refined, as in TF2 crafting. */
+/** What an order pays: XP and Australium bars, each a whole number. */
 export interface RotationReward {
-	metalScrap: number;
+	bars: number;
 	xp: number;
 }
 
@@ -134,7 +133,7 @@ function resetTime(value: unknown, fallback: string, now: number): string {
 export function parseReward(value: unknown): RotationReward {
 	const reward = bag(value) ?? {};
 	return {
-		metalScrap: whole(pick(reward, "metalScrap", "scrap", "metal")),
+		bars: whole(pick(reward, "bars")),
 		xp: whole(pick(reward, "xp", "bonusXp")),
 	};
 }

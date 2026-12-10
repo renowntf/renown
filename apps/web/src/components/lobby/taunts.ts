@@ -13,7 +13,7 @@
 //
 // Each class's weapon taunt is free. Every other taunt is an item of the
 // Mann Co. Catalog, kind "taunt", with the id given here ("taunt-conga"),
-// bought with metal or earned in play as the Catalog says. A taunt that was
+// bought with Australium bars or earned in play as the Catalog says. A taunt that was
 // first sold as a still pose also belongs to whoever owns that pose.
 //
 // The bar: a merc's taunts stand in its eight slots in the order below,

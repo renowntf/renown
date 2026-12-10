@@ -79,7 +79,7 @@ export function GiftsPage({
 									<p>
 										File your birthday and every year a gift-wrapped crate waits
 										for you on your birthday week: a keepsake, double XP for a
-										day and Refined Metal.
+										day and Australium bars.
 									</p>
 								</div>
 							</section>

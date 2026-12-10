@@ -119,9 +119,9 @@ export async function reroll(
 }
 
 interface SyncPayout {
+	bars?: number;
 	id: string;
 	kind?: string;
-	metalScrap?: number;
 	title: string;
 	xp: number;
 }
@@ -147,7 +147,7 @@ export interface SyncAnswer {
 				progress: number;
 			}[];
 			resetsAt: number;
-			star: { done: boolean; metalScrap: number; xp: number };
+			star: { bars: number; done: boolean; xp: number };
 		};
 	} | null;
 }

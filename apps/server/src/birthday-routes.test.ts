@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { BIRTHDAY_REFINED } from "@renown/game-data";
+import { BIRTHDAY_BARS } from "@renown/game-data";
 import type { Db } from "mongodb";
 import {
 	BIRTHDAY,
 	database,
+	grantedBars,
 	host,
 	ON_THE_DAY,
 	readPublicBirthday,
-	refined,
 	request,
 	rewards,
 	send,
@@ -140,8 +140,8 @@ describe("The gift crate", () => {
 			rewards(host.steamId)
 				.map((grant) => grant.itemId)
 				.sort()
-		).toEqual(["hat-party-hat", "refined-metal"]);
-		expect(refined(host.steamId)).toBe(BIRTHDAY_REFINED);
+		).toEqual(["australium-bars", "hat-party-hat"]);
+		expect(grantedBars(host.steamId)).toBe(BIRTHDAY_BARS);
 
 		// The game server learns of the boost and the birthday week.
 		const news = await sync(host.steamId);
@@ -165,6 +165,6 @@ describe("The gift crate", () => {
 		expect(rewards(host.steamId).map((grant) => grant.itemId)).toContain(
 			"sound-birthday-horn"
 		);
-		expect(refined(host.steamId)).toBe(2 * BIRTHDAY_REFINED);
+		expect(grantedBars(host.steamId)).toBe(2 * BIRTHDAY_BARS);
 	});
 });

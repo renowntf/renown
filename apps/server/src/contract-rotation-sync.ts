@@ -10,6 +10,7 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { type BarCredit, creditBarEntries } from "./bar-store";
 import { CONTRACT_PAYOUT_NEWS_MAX } from "./contract-payout-store";
 import {
 	contractsOf,
@@ -36,7 +37,6 @@ import {
 } from "./contract-rotation-types";
 import { insertOnce } from "./lib/mongo-once";
 import { whole } from "./lib/stored-values";
-import { creditMetalEntries, type MetalCredit } from "./metal-store";
 
 // Progress from game server syncs: what each sync's stats grew by since the
 // last counted one goes into the merc's open contracts, what that finishes is
@@ -126,7 +126,7 @@ async function countProgress(
 		stored = (await boards.findOne({ _id: stored._id })) ?? stored;
 	}
 	const period = rotationPayoutPeriod(kind, periodKey);
-	const metal: MetalCredit[] = [];
+	const bars: BarCredit[] = [];
 	for (const contract of contractsOf(stored)) {
 		if (
 			finishedAt(stored, contract) ||
@@ -141,14 +141,14 @@ async function countProgress(
 		if (finished.modifiedCount !== 1) {
 			continue;
 		}
-		metal.push(
+		bars.push(
 			await payRotationContract(
 				db,
 				steamId,
 				{
+					bars: contract.reward.bars,
 					contractId: contract.id,
 					kind,
-					metalScrap: contract.reward.metalScrap,
 					period,
 					title: contract.title,
 					xp: contract.reward.xp,
@@ -170,14 +170,14 @@ async function countProgress(
 				{ $set: { starAt: now, updatedAt: now } }
 			);
 			if (earned.modifiedCount === 1) {
-				metal.push(
+				bars.push(
 					await payRotationContract(
 						db,
 						steamId,
 						{
+							bars: CONTRACT_ROTATION_STAR_REWARD.bars,
 							contractId: CONTRACT_ROTATION_STAR_ID,
 							kind: "star",
-							metalScrap: CONTRACT_ROTATION_STAR_REWARD.metalScrap,
 							period,
 							title: "Weekly star",
 							xp: CONTRACT_ROTATION_STAR_REWARD.xp,
@@ -188,9 +188,9 @@ async function countProgress(
 			}
 		}
 	}
-	const due = metal.filter((entry) => entry.scrap > 0);
+	const due = bars.filter((entry) => entry.bars > 0);
 	if (due.length > 0) {
-		await creditMetalEntries(db, steamId, due, now);
+		await creditBarEntries(db, steamId, due, now);
 	}
 }
 
@@ -199,11 +199,11 @@ function syncContract(
 	stored: StoredRotationBoard
 ): RotationSyncContract {
 	return {
+		bars: contract.reward.bars,
 		description: contract.description,
 		done: finishedAt(stored, contract) !== null,
 		goal: contract.goal,
 		id: contract.id,
-		metalScrap: contract.reward.metalScrap,
 		progress: progressOf(stored, contract),
 		title: contract.title,
 		xp: contract.reward.xp,
@@ -246,8 +246,8 @@ async function syncBoard(
 			),
 			resetsAt: Math.floor(Date.parse(resets.weekly) / 1000),
 			star: {
+				bars: CONTRACT_ROTATION_STAR_REWARD.bars,
 				done: starDone(weeklyBoard),
-				metalScrap: CONTRACT_ROTATION_STAR_REWARD.metalScrap,
 				xp: CONTRACT_ROTATION_STAR_REWARD.xp,
 			},
 		},

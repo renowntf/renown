@@ -17,16 +17,16 @@ import {
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import {
+	COSMETIC_WALLETS,
+	creditBars,
+	ensureWallet,
+	type StoredWallet,
+} from "./bar-store";
 import { REWARD_GRANTS, type StoredRewardGrant } from "./birthday-store";
 import { addDutyReroll } from "./daily-duty-store";
 import { nonNegativeNumber, type StoredServerProgress } from "./domain";
 import { insertOnce } from "./lib/mongo-once";
-import {
-	COSMETIC_WALLETS,
-	creditMetal,
-	ensureWallet,
-	type StoredWallet,
-} from "./metal-store";
 import { Database } from "./services/database";
 import { seasonInForce } from "./tunables-store";
 
@@ -44,7 +44,7 @@ import { seasonInForce } from "./tunables-store";
 // - `renown_season_pass_claims` keeps one document per merc and reward,
 //   keyed steamId:rewardId (also a unique index), so a reward is claimed
 //   once. Claiming again answers the same state and pays nothing.
-// - Payouts go the existing ways: metal to the metal ledger (keyed
+// - Payouts go the existing ways: bars to the bar ledger (keyed
 //   season-pass:<rewardId>), a Contract Reroll to the daily duty pocket, and
 //   every item to `renown_reward_grants` (keyed the same), with the items
 //   that have a Locker slot added to the merc's wallet.
@@ -91,7 +91,7 @@ export interface StoredSeasonPassClaim {
 	/** The quality while its season runs. */
 	quality: BattlePassQuality;
 	rewardId: string;
-	/** The season the item is stamped with; null for metal and rerolls. */
+	/** The season the item is stamped with; null for bars and rerolls. */
 	season: string | null;
 	seasonId: string;
 	seasonNumber: number;
@@ -273,8 +273,8 @@ async function payClaim(
 ): Promise<void> {
 	const key = `season-pass:${reward.id}`;
 	const reason = `${pass.label}, pass level ${reward.level}: ${reward.label}`;
-	if (reward.kind === "metal") {
-		await creditMetal(db, steamId, reward.amount ?? 0, reason, key, now);
+	if (reward.kind === "bars") {
+		await creditBars(db, steamId, reward.amount ?? 0, reason, key, now);
 	} else {
 		await insertOnce(
 			db.collection<StoredRewardGrant & Record<string, unknown>>(REWARD_GRANTS),
@@ -282,11 +282,11 @@ async function payClaim(
 			{
 				amount: reward.amount ?? 0,
 				at: now,
+				bars: 0,
 				itemId: reward.cosmeticId ?? reward.kind,
 				kind: reward.kind,
 				label: reward.label,
 				quality: reward.quality,
-				refined: 0,
 				season: reward.season,
 				source: "season-pass",
 				steamId,

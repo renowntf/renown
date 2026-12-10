@@ -222,7 +222,7 @@ export function ItemsView({
 		items.length,
 		heads.status === "down"
 	);
-	const meltedScrap = heads.status === "ready" ? heads.backpack.meltedScrap : 0;
+	const meltedBars = heads.status === "ready" ? heads.backpack.meltedBars : 0;
 
 	return (
 		<div className="rn-view">
@@ -379,7 +379,7 @@ export function ItemsView({
 					<BackpackSheet
 						empty={empty}
 						found={found}
-						meltedScrap={meltedScrap}
+						meltedBars={meltedBars}
 						onSheet={setSheet}
 						owned={items.length}
 						sheet={sheet}

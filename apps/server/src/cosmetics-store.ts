@@ -8,26 +8,27 @@ import {
 	isCosmeticSlot,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
-import { whole } from "./lib/stored-values";
 import {
 	COSMETIC_WALLETS,
-	creditRewardGrantMetal,
+	creditRewardGrantBars,
 	ensureWallet,
 	readWallet,
 	type StoredWallet,
-	spendMetalOnItem,
-} from "./metal-store";
+	spendBarsOnItem,
+} from "./bar-store";
+import { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 import { type CosmeticRefusal, grantEarnedCosmetics } from "./cosmetics-earned";
-import { contractMetalRates, creditSyncMetal } from "./cosmetics-metal";
+import { whole } from "./lib/stored-values";
+export { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 export { grantEarnedCosmetics, RUN_SESSIONS } from "./cosmetics-earned";
 export type { CosmeticRefusal } from "./cosmetics-earned";
-export { contractMetalRates, creditSyncMetal } from "./cosmetics-metal";
 
-// Cosmetics: what a merc owns and wears, bought with metal or earned in play.
-// The catalog and the earn rules are in game-data cosmetics.ts; the wallet
-// and the ledger are in metal-store.ts; the routes in routes/cosmetics.ts.
+// Cosmetics: what a merc owns and wears, bought with Australium bars or
+// earned in play. The catalog and the earn rules are in game-data
+// cosmetics.ts; the wallet and the ledger are in bar-store.ts; the routes in
+// routes/cosmetics.ts.
 //
-// - Buying is one conditional write (metal-store spendMetalOnItem).
+// - Buying is one conditional write (bar-store spendBarsOnItem).
 // - Earned items are granted, never sold. Each earned item's rule is read
 //   from what the API already keeps: class mastery ranks, Collector
 //   milestones, achievement coins, completed contracts (season medals and
@@ -72,19 +73,19 @@ export function meAnswer(
 ): CosmeticsMeAnswer {
 	const owned = ownedOf(wallet);
 	return {
+		bars: whole(wallet?.bars),
 		earnedTitles: owned.filter((id) => {
 			const item = cosmeticItem(id);
 			return item?.kind === "title" && item.source.kind === "earned";
 		}),
 		equipped: lookOf(wallet),
-		metalScrap: whole(wallet?.metalScrap),
 		owned,
 		steamId,
 	};
 }
 
 /**
- * The signed-in merc's cosmetics. Counts the metal reward grants and grants
+ * The signed-in merc's cosmetics. Counts the bar reward grants and grants
  * the earned items first, so a new title shows without waiting for a sync.
  */
 export async function readCosmeticsMe(
@@ -92,7 +93,7 @@ export async function readCosmeticsMe(
 	steamId: string,
 	now: Date
 ): Promise<CosmeticsMeAnswer> {
-	await creditRewardGrantMetal(db, steamId, now);
+	await creditRewardGrantBars(db, steamId, now);
 	await grantEarnedCosmetics(db, steamId, now);
 	return meAnswer(steamId, await readWallet(db, steamId));
 }
@@ -117,7 +118,7 @@ export async function readLooks(
 
 // Buying and equipping -------------------------------------------------------
 
-/** Buys a catalog item with metal. Null when bought. */
+/** Buys a catalog item with Australium bars. Null when bought. */
 export async function buyCosmetic(
 	db: Db,
 	steamId: string,
@@ -145,17 +146,17 @@ export async function buyCosmetic(
 	if (item.requires && !ownedOf(wallet).includes(item.requires)) {
 		return { error: "Buy the item it upgrades first", status: 409 };
 	}
-	const refused = await spendMetalOnItem(
+	const refused = await spendBarsOnItem(
 		db,
 		steamId,
-		{ id: item.id, name: item.name, scrap: item.source.scrap },
+		{ bars: item.source.bars, id: item.id, name: item.name },
 		now
 	);
 	if (refused === "owned") {
 		return { error: "Already in your backpack", status: 409 };
 	}
 	if (refused === "poor") {
-		return { error: "Not enough metal", status: 409 };
+		return { error: "Not enough Australium bars", status: 409 };
 	}
 	return null;
 }
@@ -213,36 +214,36 @@ export async function equipCosmetic(
 
 /** What a sync answer tells the game server about the merc's cosmetics. */
 export interface CosmeticsSyncNews {
+	/** Australium bars this sync added to the merc's wallet. */
+	barsEarned: number;
 	/** The look to wear in game until the next sync. */
 	equipped: CosmeticLoadout;
 	/** Item ids earned with this sync. */
 	granted: string[];
-	/** Scrap this sync added to the merc's metal. */
-	metalEarned: number;
 }
 
-/** The cosmetics part of a sync: metal earned, items granted, the look. */
+/** The cosmetics part of a sync: bars earned, items granted, the look. */
 export async function cosmeticsSyncNews(
 	db: Db,
-	sync: Parameters<typeof creditSyncMetal>[1],
+	sync: Parameters<typeof creditSyncBars>[1],
 	configured: readonly AdminContractDefinition[],
 	seasonNumber: number,
 	now: Date
 ): Promise<CosmeticsSyncNews> {
 	if (!/^\d{17}$/.test(sync.steamId)) {
-		return { equipped: {}, granted: [], metalEarned: 0 };
+		return { barsEarned: 0, equipped: {}, granted: [] };
 	}
-	const metalEarned = await creditSyncMetal(
+	const barsEarned = await creditSyncBars(
 		db,
 		sync,
-		contractMetalRates(configured),
+		contractBarRates(configured),
 		seasonNumber,
 		now
 	);
 	const granted = await grantEarnedCosmetics(db, sync.steamId, now);
 	return {
+		barsEarned,
 		equipped: lookOf(await readWallet(db, sync.steamId)),
 		granted,
-		metalEarned,
 	};
 }

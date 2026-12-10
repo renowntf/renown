@@ -7,11 +7,12 @@
 import type { DailyDuty } from "@renown/game-data";
 import {
 	DUTY_MAX_SLIPS,
-	DUTY_PUNCH_SCRAP,
+	DUTY_PUNCH_BARS,
 	DUTY_PUNCH_XP,
 	DUTY_STREAK_REWARDS,
 	dutyMarks,
 	dutyPunchXp,
+	formatBars,
 	nextDutyReward,
 } from "@renown/game-data";
 import { useEffect } from "react";
@@ -157,9 +158,7 @@ export function DailyDutyBoard({
 		if (ok) {
 			playSound("item-paper");
 			const xp = dutyPunchXp((duty?.streak ?? 0) + 1);
-			toast.success(
-				`Punched in. +${xp} XP and ${DUTY_PUNCH_SCRAP} Scrap Metal`
-			);
+			toast.success(`Punched in. +${xp} XP and ${formatBars(DUTY_PUNCH_BARS)}`);
 		} else {
 			playSound("error");
 			toast.error("Could not punch in. Try again in a minute.");
@@ -192,7 +191,7 @@ export function DailyDutyBoard({
 			<p className="dd-how">
 				Punch in here, or clear one wave on any Renown server and the day
 				punches itself. Every day pays +{DUTY_PUNCH_XP} XP and{" "}
-				{DUTY_PUNCH_SCRAP} Scrap Metal. Miss a day and a Late Slip keeps your
+				{formatBars(DUTY_PUNCH_BARS)}. Miss a day and a Late Slip keeps your
 				streak; with none, it starts over.
 			</p>
 			<StreakTickets duty={duty} />

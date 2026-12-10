@@ -16,8 +16,8 @@
 //   contract pays is paid once per season in force (contract-payout-store.ts
 //   in the API), never by this key.
 // - Rewards: the season board pays its medal (the badge, earned on the
-//   showcase from Admin's season contracts) and season contract metal; a
-//   weapon mastery contract pays its bonus XP and metal. No cosmetic.
+//   showcase from Admin's season contracts) and season contract bars; a
+//   weapon mastery contract pays its bonus XP and bars. No cosmetic.
 
 import {
 	type ContractEventFields,

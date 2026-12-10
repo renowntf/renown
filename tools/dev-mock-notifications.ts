@@ -173,7 +173,7 @@ const EXAMPLES: readonly Example[] = [
 	[
 		"community_goal",
 		null,
-		"Operation Scrap Heap reached tier 2. Everyone who helped gets the reward.",
+		"Operation Bar Heap reached tier 2. Everyone who helped gets the reward.",
 		null,
 		{},
 	],

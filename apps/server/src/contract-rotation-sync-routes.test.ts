@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-	CONTRACT_ROTATION_DAILY_SCRAP,
+	CONTRACT_ROTATION_DAILY_BARS,
 	CONTRACT_ROTATION_STAR_ID,
 	CONTRACT_ROTATION_STAR_REWARD,
 	CONTRACT_ROTATION_STAT_KEYS,
@@ -13,7 +13,7 @@ import {
 	dayWhere,
 	expectSiteShape,
 	payouts,
-	walletScrap,
+	walletBars,
 } from "./contract-rotation-fixtures";
 import {
 	accepted,
@@ -68,7 +68,7 @@ describe("Progress from syncs", () => {
 		expectSiteShape(board, clock);
 	});
 
-	test("a finished order pays its XP and metal once, to the server that finished it", async () => {
+	test("a finished order pays its XP and bars once, to the server that finished it", async () => {
 		setClock(
 			dayWhere((orders) => orders.some((order) => order.scope === "any"))
 		);
@@ -82,9 +82,9 @@ describe("Progress from syncs", () => {
 		const done = await accepted({ stats: { [order.statKey]: order.goal } });
 		expect(done.contractXp).toEqual([
 			{
+				bars: CONTRACT_ROTATION_DAILY_BARS,
 				id: order.id,
 				kind: "daily",
-				metalScrap: CONTRACT_ROTATION_DAILY_SCRAP,
 				title: order.title,
 				xp: order.reward.xp,
 			},
@@ -95,7 +95,7 @@ describe("Progress from syncs", () => {
 			done: true,
 			progress: order.goal,
 		});
-		expect(walletScrap()).toBe(CONTRACT_ROTATION_DAILY_SCRAP);
+		expect(walletBars()).toBe(CONTRACT_ROTATION_DAILY_BARS);
 
 		// More growth here and on a second server pays nothing more.
 		const more = await accepted({ stats: { [order.statKey]: order.goal * 3 } });
@@ -112,7 +112,7 @@ describe("Progress from syncs", () => {
 		expect(
 			payouts().filter((payout) => payout.contractId === order.id)
 		).toHaveLength(1);
-		expect(walletScrap()).toBe(CONTRACT_ROTATION_DAILY_SCRAP);
+		expect(walletBars()).toBe(CONTRACT_ROTATION_DAILY_BARS);
 
 		setSession({ user: merc });
 		const board = await rotation();
@@ -251,9 +251,9 @@ describe("Progress from syncs", () => {
 		const paid = [...first.contractXp, ...second.contractXp];
 		expect(paid.filter((payout) => payout.kind === "star")).toEqual([
 			{
+				bars: CONTRACT_ROTATION_STAR_REWARD.bars,
 				id: CONTRACT_ROTATION_STAR_ID,
 				kind: "star",
-				metalScrap: CONTRACT_ROTATION_STAR_REWARD.metalScrap,
 				title: "Weekly star",
 				xp: CONTRACT_ROTATION_STAR_REWARD.xp,
 			},
@@ -269,11 +269,9 @@ describe("Progress from syncs", () => {
 				(payout) => payout.contractId === CONTRACT_ROTATION_STAR_ID
 			)
 		).toHaveLength(1);
-		expect(walletScrap()).toBe(
-			operations.reduce(
-				(sum, operation) => sum + operation.reward.metalScrap,
-				0
-			) + CONTRACT_ROTATION_STAR_REWARD.metalScrap
+		expect(walletBars()).toBe(
+			operations.reduce((sum, operation) => sum + operation.reward.bars, 0) +
+				CONTRACT_ROTATION_STAR_REWARD.bars
 		);
 		setSession({ user: merc });
 		const board = await rotation();

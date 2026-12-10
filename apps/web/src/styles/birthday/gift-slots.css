@@ -66,21 +66,21 @@
 	filter: var(--rn-lift-soft);
 }
 
-/* The paint and the metal gifts are TF2's own pictures (tf-backpack-art.css),
+/* The paint and the bar gifts are TF2's own pictures (tf-backpack-art.css),
  * here and on the unbox card. */
 .bd-can {
 	width: 78%;
 }
 
-.bd-metal {
+.bd-bar {
 	width: 96%;
 }
 
-.bd-slot__art :is(.bd-can, .bd-metal) {
+.bd-slot__art :is(.bd-can, .bd-bar) {
 	filter: var(--rn-lift-soft);
 }
 
-.ub-card__pic :is(.bd-can, .bd-metal) {
+.ub-card__pic :is(.bd-can, .bd-bar) {
 	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.5));
 }
 

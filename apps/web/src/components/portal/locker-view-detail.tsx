@@ -13,12 +13,12 @@ import {
 } from "../cosmetics/me-words";
 import {
 	type CosmeticItem,
-	formatMetal,
 	isCosmeticSlot,
 	QUALITY_COLORS,
 	QUALITY_WORDS,
 } from "../cosmetics/types";
 import { isSoundId } from "../sound";
+import { BarAmount, barsLabel } from "../tf-backpack-art";
 import { ItemArt } from "./locker-view-art";
 import {
 	alsoEarnedLine,
@@ -28,17 +28,16 @@ import {
 	sourceLine,
 	wornBy,
 } from "./locker-view-items";
-import { MetalBars } from "./locker-view-metal";
 import type { LockerMode } from "./locker-view-state";
 import { openLoadout, openStore } from "./store-nav";
 
 export function Detail({
 	authenticated,
+	bars,
 	busy,
 	equipped,
 	item,
 	meReady,
-	metal,
 	mine,
 	mode = "locker",
 	note,
@@ -48,11 +47,12 @@ export function Detail({
 	season,
 }: {
 	authenticated: boolean;
+	/** Your Australium bars. */
+	bars: number;
 	busy: boolean;
 	equipped: boolean;
 	item: CosmeticItem;
 	meReady: MeState;
-	metal: number;
 	mine: boolean;
 	mode?: LockerMode;
 	note: string | null;
@@ -69,8 +69,8 @@ export function Detail({
 		reason = "Sign in with Steam to buy";
 	} else if (meReady !== "ready" && meReady !== "steam") {
 		reason = lockerRefusal(meReady);
-	} else if (price !== null && price > metal) {
-		reason = `You need ${formatMetal(price - metal)} more`;
+	} else if (price !== null && price > bars) {
+		reason = `You need ${barsLabel(price - bars)} more`;
 	}
 	const seasonWords = item.season ? seasonKeyLabel(item.season, season) : null;
 	const playable =
@@ -95,9 +95,10 @@ export function Detail({
 				</p>
 				<p className="lk-detail__blurb">{item.blurb}</p>
 				<p className="lk-detail__source">
-					{item.source.kind === "metal" ? (
+					{item.source.kind === "bars" ? (
 						<>
-							Mann Co. Catalog <MetalBars scrap={item.source.scrap} />
+							Mann Co. Catalog{" "}
+							<BarAmount amount={item.source.bars} className="lk-bars" />
 						</>
 					) : (
 						sourceLine(item)
@@ -231,7 +232,7 @@ function BuyControl({
 				onClick={(event) => onBuy(item, event.currentTarget)}
 				type="button"
 			>
-				Buy for {formatMetal(price)}
+				Buy for <BarAmount amount={price} />
 			</button>
 			{reason ? (
 				<small className="lk-detail__why" id="lk-buy-reason">

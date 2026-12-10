@@ -102,9 +102,9 @@ export function siteWrite(method: "POST" | "PUT", body: unknown): RequestInit {
 }
 
 export interface MeAnswer {
+	bars: number;
 	earnedTitles: string[];
 	equipped: Record<string, string>;
-	metalScrap: number;
 	owned: string[];
 	steamId: string;
 }
@@ -172,11 +172,11 @@ export async function seedWallet(
 	await database.collection("renown_cosmetics").deleteOne({ _id: steamId });
 	await database.collection("renown_cosmetics").insertOne({
 		_id: steamId,
+		bars: 0,
 		createdAt: new Date(clock),
 		creditCount: 0,
 		credited: [],
 		equipped: {},
-		metalScrap: 0,
 		owned,
 		updatedAt: new Date(clock),
 		...extra,
@@ -188,8 +188,8 @@ export function wallet(steamId = merc.steamId) {
 		.documents("renown_cosmetics")
 		.find((doc) => doc._id === steamId) as
 		| {
+				bars?: number;
 				equipped?: Record<string, string | null>;
-				metalScrap?: number;
 				owned?: string[];
 		  }
 		| undefined;

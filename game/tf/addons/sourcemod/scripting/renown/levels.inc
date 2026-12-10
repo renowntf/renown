@@ -7,14 +7,14 @@
 // The plugin counts XP and play time per class and the season XP past level
 // 100, and sends them on sync. The API works out the levels, pays each
 // milestone once and names it in the sync answer's "levels" list; spell
-// shards are paid here, metal by the API.
+// shards are paid here, Australium bars by the API.
 
 #define RENOWN_LEVEL_CLASS_COUNT 9
 #define RENOWN_LEVEL_XP_CAP 2000000000
 #define RENOWN_LEVEL_SECONDS_CAP 315360000
 // A milestone never pays more shards than this (the most is 100).
 #define RENOWN_LEVEL_SHARDS_CAP 500
-#define RENOWN_LEVEL_SCRAP_CAP 900
+#define RENOWN_LEVEL_BAR_CAP 900
 // Chat lines per sync answer; the rest is paid and summed in one line.
 #define RENOWN_LEVEL_NEWS_MAX 6
 #define RENOWN_LEVEL_ITEMS_MAX 64

@@ -48,11 +48,11 @@ export function payouts() {
 		.filter((payout) => payout.steamId === merc.steamId);
 }
 
-export function walletScrap(): number {
+export function walletBars(): number {
 	const wallet = database
 		.documents("renown_cosmetics")
 		.find((entry) => entry._id === merc.steamId);
-	return typeof wallet?.metalScrap === "number" ? wallet.metalScrap : 0;
+	return typeof wallet?.bars === "number" ? wallet.bars : 0;
 }
 
 export function seedRerolls(count: number) {
@@ -114,7 +114,7 @@ export function expectSiteShape(answer: ContractRotationAnswer, now: number) {
 		expect(CONTRACT_ROTATION_STAT_KEYS).toContain(
 			contract.statKey as (typeof CONTRACT_ROTATION_STAT_KEYS)[number]
 		);
-		expect(Object.keys(contract.reward).sort()).toEqual(["metalScrap", "xp"]);
+		expect(Object.keys(contract.reward).sort()).toEqual(["bars", "xp"]);
 		if (contract.completedAt !== undefined) {
 			expect(Number.isNaN(Date.parse(contract.completedAt))).toBe(false);
 		}
@@ -126,7 +126,7 @@ export function expectSiteShape(answer: ContractRotationAnswer, now: number) {
 	expect(Number.isInteger(answer.daily.rerollsLeft)).toBe(true);
 	expect(typeof answer.weekly.bonus.completed).toBe("boolean");
 	expect(Object.keys(answer.weekly.bonus.reward).sort()).toEqual([
-		"metalScrap",
+		"bars",
 		"xp",
 	]);
 }

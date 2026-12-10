@@ -9,9 +9,15 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 - **Seen everywhere.** A cosmetic shows on the profile card, leaderboards, the squad roster on the live board, the lobby queue and, where noted, inside the TF2 server.
 - **Season items age.** When a season ends, its items stay with their owners and turn **Vintage** quality, so a Season 0 item can never be earned again.
 
-## Currency: metal
+## Currency: Australium bars
 
-Metal buys from the **Mann Co. Catalog** in the Store. Everything you can buy is in the Store, in its own section: **Taunts** and **Cosmetics** (metal), **Weapon spells** (Spell Shards), and **Mann Co.** (the pass and the money shelf, only while something is on sale). The section is the address's hash (`/mann-co#taunts`, `/mann-co#cosmetics-hat`). The **Locker** (a page of the Loadout) holds what you have: your items and the ones earned in play, to wear. It sells nothing: each kind ends with a tile for the items of that kind still in the Store, and the Store's item detail has Open in Locker for what you own. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for metal, and paid by play too (see Weapon looks).
+Renown has one currency: **Australium bars**, earned in play, spent in the Mann Co. Catalog. A balance is one whole number, shown as the bar icon then the number (`BarAmount` on the site; `formatBars(n)` for text, "12 Australium bars"). What play pays is `BAR_EARNINGS` in game-data `cosmetics/bars.ts`.
+
+- **Stored:** the wallet in `renown_cosmetics` keeps the balance in `bars`. Every credit and spend is a row of the bar ledger, `renown_bar_ledger`, keyed by its source, so a replayed sync never pays twice.
+- **API:** `GET /api/renown/cosmetics/me` answers the balance as `bars`. A catalog item sold for bars has the source `{ "kind": "bars", "bars": 18 }`. Reward grants, birthday gifts, daily duty and level rewards are stored as kind `"bars"` with the amount in `bars`.
+- **Migration (10 Dec 2026):** Renown used to count metal in Scrap, Reclaimed and Refined. Every balance, price and reward was carried over 1:1 from Scrap: N Scrap is now N bars (1 Reclaimed is 3 bars, 1 Refined is 9), so nothing rounded and nobody lost or gained. `migrateToBars` in `apps/server/src/bars-migration.ts` runs at server start before routes serve: it moves each wallet's `metalScrap` into `bars`, moves `renown_metal_ledger` into `renown_bar_ledger` (the old collection is dropped once every row is in the new one), rewrites stored kind `"metal"` and `scrap`/`metalScrap`/`meltedScrap` fields to `"bars"`/`bars`/`meltedBars`, and renames the tunable keys (`dailyDuty.punchScrap` to `punchBars`, `streakRewards.reclaimedDay` to `barsDay`, `streakRewards.refinedDay` to `bigBarsDay`, `levels.starScrap` to `starBars`, `levels.weaponTopScrap` to `weaponTopBars`). It is safe to run again. `tools/migrate-bars.ts --dry-run` prints the counts and totals without writing.
+
+Bars buy from the **Mann Co. Catalog** in the Store. Everything you can buy is in the Store, in its own section: **Taunts** and **Cosmetics** (bars), **Weapon spells** (Spell Shards), and **Mann Co.** (the pass and the money shelf, only while something is on sale). The section is the address's hash (`/mann-co#taunts`, `/mann-co#cosmetics-hat`). The **Locker** (a page of the Loadout) holds what you have: your items and the ones earned in play, to wear. It sells nothing: each kind ends with a tile for the items of that kind still in the Store, and the Store's item detail has Open in Locker for what you own. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for bars, and paid by play too (see Weapon looks).
 
 ## Item qualities
 
@@ -41,7 +47,7 @@ Hats are the real TF2 models, taken from the game files with the same pipeline a
 
 In the server, the plugin equips the same hat on your merc, with the same paint and the same unusual particle. Titan's server already does this (its loadout plugin equips wearables, and its cosmetics list holds TF2's own unusual particle names), so Renown can reuse that work.
 
-| Class | Hats (2 Refined each) |
+| Class | Hats (18 bars each) |
 | --- | --- |
 | Scout | Bonk Helm, Batter's Helmet, Baseball Bill's Sports Shine |
 | Soldier | Killer's Kabuto, Tyrant's Helm, Stainless Pot |
@@ -52,7 +58,7 @@ In the server, the plugin equips the same hat on your merc, with the same paint 
 | Medic | Prussian Pickelhaube, Vintage Tyrolean, Otolaryngologist's Mirror |
 | Sniper | Trophy Belt, Professional's Panama, Master's Yellow Belt |
 | Spy | Fancy Fedora, Backbiter's Billycock, Familiar Fez |
-| All classes (3 Refined) | Team Captain, Towering Pillar of Hats, Mann Co. Cap, Hat With No Name |
+| All classes (27 bars) | Team Captain, Towering Pillar of Hats, Mann Co. Cap, Hat With No Name |
 
 Rules: only Valve's own hats, never promotional or crossover items. Paint cans also paint a paintable hat. The list grows each season.
 
@@ -61,10 +67,10 @@ Rules: only Valve's own hats, never promotional or crossover items. Paint cans a
 A ring around the avatar.
 
 - **Casual badge shell:** your season grade's badge, free, changes as you level.
-- **Hazard stripe:** yellow and black, 2 Refined.
-- **Mann Co. stamp:** a perforated postage-stamp edge, 2 Refined.
-- **Blueprint:** BLU engineering paper, 2 Refined.
-- **RED dossier:** a red folder tab, 2 Refined.
+- **Hazard stripe:** yellow and black, 18 bars.
+- **Mann Co. stamp:** a perforated postage-stamp edge, 18 bars.
+- **Blueprint:** BLU engineering paper, 18 bars.
+- **RED dossier:** a red folder tab, 18 bars.
 - **Australium:** gold, earned with the Season finisher medal.
 - **Merasmus' ring:** a green arcane circle, Haunted, earned in Scream Fortress.
 
@@ -75,10 +81,10 @@ A plate behind your framed avatar, like a custom background for your picture. It
 | Background | What it is | Source |
 | --- | --- | --- |
 | Gravel Pit | Plain grey gravel | Free |
-| RED Rays | A red burst that turns slowly on your card | 1 Refined |
-| BLU Rays | The same burst in BLU | 1 Refined |
-| Blueprint | A sheet of BLU engineering paper | 2 Refined |
-| Supply Crate | The side of a Mann Co. supply crate | 2 Refined |
+| RED Rays | A red burst that turns slowly on your card | 9 bars |
+| BLU Rays | The same burst in BLU | 9 bars |
+| Blueprint | A sheet of BLU engineering paper | 18 bars |
+| Supply Crate | The side of a Mann Co. supply crate | 18 bars |
 | Wrapping Paper | Smissmas paper, Genuine | Smissmas event |
 | Ectoplasm | A glowing green blob that drifts, Haunted | Scream Fortress |
 | Australium | A gold diamond with a moving shine, Strange | Tour of Duty coin, Australium tier |
@@ -112,10 +118,10 @@ A full-card animation that plays when someone opens your profile, like Discord's
 
 | Effect | What it does | Source |
 | --- | --- | --- |
-| Robot Invasion | Robot silhouettes march across the card | 3 Refined |
-| Money Rain | MvM credit bundles fall and bounce | 3 Refined |
-| Mann Co. Stamp | A big APPROVED stamp slams down | 2 Refined |
-| Upgrade Station | Blue upgrade sparks rise from the bottom | 3 Refined |
+| Robot Invasion | Robot silhouettes march across the card | 27 bars |
+| Money Rain | MvM credit bundles fall and bounce | 27 bars |
+| Mann Co. Stamp | A big APPROVED stamp slams down | 18 bars |
+| Upgrade Station | Blue upgrade sparks rise from the bottom | 27 bars |
 | Tank Wreck | A tank rolls through and explodes | Tank Buster medal |
 | Smissmas Snow | Snow and drifting presents | Winter event |
 | Scream Fortress Fog | Low fog with ghosts | Halloween event |
@@ -125,11 +131,11 @@ A full-card animation that plays when someone opens your profile, like Discord's
 
 A strip behind your name in squad lists, leaderboards and the lobby queue.
 
-Hazard stripe, Mann Co. paper, Blueprint, RED dossier, Gravel pit, Saxxy gold (earned: top 10 of a season leaderboard), Strange counter (shows your chosen counter, see below). 1 to 3 Refined each.
+Hazard stripe, Mann Co. paper, Blueprint, RED dossier, Gravel pit, Saxxy gold (earned: top 10 of a season leaderboard), Strange counter (shows your chosen counter, see below). 9 to 27 bars each.
 
 ## Banners
 
-The header image of your profile card. The existing pass banners (Foundry Route, Invasion Route) plus a painted postcard for every stock map: 2 Refined each, or free for the map you have cleared most.
+The header image of your profile card. The existing pass banners (Foundry Route, Invasion Route) plus a painted postcard for every stock map: 18 bars each, or free for the map you have cleared most.
 
 ## Medal shelf
 
@@ -139,12 +145,12 @@ Pin 3 of your season medals to your profile card. Free, always.
 
 TF2's Strange Parts, on your profile. Each counter you buy adds one live stat to your card and nameplate.
 
-Tanks Destroyed, Giants Destroyed, Sentry Busters Destroyed, Robots Headshot, Backstabs, Healing Done, Revives, Credits Collected, Extractions, Waves Cleared. 1 Refined each, up to 3 on display.
+Tanks Destroyed, Giants Destroyed, Sentry Busters Destroyed, Robots Headshot, Backstabs, Healing Done, Revives, Credits Collected, Extractions, Waves Cleared. 9 bars each, up to 3 on display.
 
 ## Sound items
 
-- **Noisemakers:** a sound that plays for your squad when you join the lobby queue and when you connect to the server. Black Cat, Gremlin, Werewolf, Witch, Banshee, Crazy Laugh, Stabby, Bell, Gong, Koto, Fireworks. 1 Refined each.
-- **Voice line stickers:** quick reactions in the lobby and squad chat, using the class voice lines already on the site: "Thanks!", "Nice shot!", "Medic!", "Incoming!", "Battle cry". Free set of 3, more for 1 Reclaimed each.
+- **Noisemakers:** a sound that plays for your squad when you join the lobby queue and when you connect to the server. Black Cat, Gremlin, Werewolf, Witch, Banshee, Crazy Laugh, Stabby, Bell, Gong, Koto, Fireworks. 9 bars each.
+- **Voice line stickers:** quick reactions in the lobby and squad chat, using the class voice lines already on the site: "Thanks!", "Nice shot!", "Medic!", "Incoming!", "Battle cry". Free set of 3, more for 3 bars each.
 
 ## Models, poses and animated avatars
 
@@ -157,9 +163,9 @@ Where it shows: in small spots (leaderboards, squad lists, chat) the avatar is a
 | Model | What it is | How you get it |
 | --- | --- | --- |
 | Your mercenary | Any of the nine classes | Free |
-| Robot merc | The MvM robot version of each class | 3 Refined each |
-| Giant robot | The giant version, twice the size on the card | 6 Refined each |
-| Mann Co. worker bot | The little robot from the robot factory | 2 Refined |
+| Robot merc | The MvM robot version of each class | 27 bars each |
+| Giant robot | The giant version, twice the size on the card | 54 bars each |
+| Mann Co. worker bot | The little robot from the robot factory | 18 bars |
 | Sentry Buster | Walks, beeps, and blows up when you click it | Earned: Buster control medal |
 | Tank | The MvM tank, tracks turning | Earned: Tank buster medal |
 
@@ -172,25 +178,25 @@ A pose is one moment of a real TF2 animation, frozen at its best frame.
 | Pose | From | Price |
 | --- | --- | --- |
 | Loadout idle | Each class's own loadout-screen stance | Free |
-| Victory | Each class's weapon taunt (one per class and weapon slot) | 2 Refined each |
-| Schadenfreude | The all-class laugh | 2 Refined |
-| High Five | The all-class high five | 2 Refined |
-| Rock, Paper, Scissors | The winning throw | 3 Refined |
-| Flippin' Awesome | Mid-flip | 3 Refined |
-| Square Dance | Mid-step | 3 Refined |
+| Victory | Each class's weapon taunt (one per class and weapon slot) | 18 bars each |
+| Schadenfreude | The all-class laugh | 18 bars |
+| High Five | The all-class high five | 18 bars |
+| Rock, Paper, Scissors | The winning throw | 27 bars |
+| Flippin' Awesome | Mid-flip | 27 bars |
+| Square Dance | Mid-step | 27 bars |
 
 Robot models use the same poses, so a Robot Soldier can laugh too.
 
 ### Animated avatars
 
-Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (a 2 Refined pose becomes animated for 2 more). The loadout idle is animated for free from season level 50. In lists the avatar stays still, and the animation plays on the profile card, in the lobby, and when you hover a player.
+Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (an 18-bar pose becomes animated for 18 more). The loadout idle is animated for free from season level 50. In lists the avatar stays still, and the animation plays on the profile card, in the lobby, and when you hover a player.
 
 ### Taunts
 
 A taunt is a real TF2 taunt animation your merc plays in the lobby. Press G (or the Taunt button) for the taunt bar, then 1 to 8, like TF2's own taunt menu.
 
 - **Free:** each class's own weapon taunt.
-- **Bought or earned:** every other taunt is a Catalog item of kind `taunt`. Prices: 3 Refined for a one-class taunt, 4 for an all-class one, 5 for a partner taunt. A taunt that was first sold as a pose (Schadenfreude) also belongs to whoever owns that pose.
+- **Bought or earned:** every other taunt is a Catalog item of kind `taunt`. Prices: 27 bars for a one-class taunt, 36 for an all-class one, 45 for a partner taunt. A taunt that was first sold as a pose (Schadenfreude) also belongs to whoever owns that pose.
 - **Buying:** in the Store's Taunts section, each with TF2's own backpack icon (`public/assets/renown/taunt-icons`, made by `tools/taunt-icons.py` from `tools/taunt-icons.json`; the Director's Vision has no icon in TF2's files and shows the Renown rosette). A class filter narrows the shelf to what one class can play.
 - **The taunt panel:** the bar's "Get more taunts" button opens it beside your merc. Picking a taunt plays it on your merc at once, owned or not, so you can try before you buy. A taunt you do not own shows its price and a Buy in the Store button. The Store's Try it on opens the lobby with the panel up (`/?taunts`).
 - **The bar:** 8 slots. A taunt you get takes the first empty slot. In the taunt panel you move it to any slot or take it off.
@@ -201,13 +207,13 @@ Not built: your party seeing your taunt, partner taunts, taunts you own on Steam
 
 ### Rules
 
-- Bought with metal earned from play, never with money, like everything here.
+- Bought with bars earned from play, never with money, like everything here.
 - Only Valve's own models and animations from TF2's files, never models from promotional or crossover items.
 - Each item is checked for size before it ships: a pose is one still image, an animated pose a small 3D file that only loads on the profile card.
 
 ## Weapon looks
 
-Two looks go on a merc's weapons in the server. Both are TF2's own effects, so they follow the money rule: bought with metal or paid by play, never sold for real money. Neither changes what a weapon does. The data is in game-data `cosmetics/weapons.ts`.
+Two looks go on a merc's weapons in the server. Both are TF2's own effects, so they follow the money rule: bought with bars or paid by play, never sold for real money. Neither changes what a weapon does. The data is in game-data `cosmetics/weapons.ts`.
 
 The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows.
 
@@ -234,11 +240,11 @@ None of these touch combat.
 
 | Item | What it does | Price |
 | --- | --- | --- |
-| Name Tag | Set the display name shown on Renown | 2 Refined |
-| Description Tag | A one-line bio on your profile card | 1 Refined |
-| Contract Reroll | Swap one open daily contract for another | 1 Reclaimed |
-| Squad Banner | Plants a banner in the lobby: the whole squad earns +10% metal for one run | 1 Refined |
-| Gift Wrap | Send one owned catalog item to a squadmate | 2 Reclaimed |
+| Name Tag | Set the display name shown on Renown | 18 bars |
+| Description Tag | A one-line bio on your profile card | 9 bars |
+| Contract Reroll | Swap one open daily contract for another | 3 bars |
+| Squad Banner | Plants a banner in the lobby: the whole squad earns +10% bars for one run | 9 bars |
+| Gift Wrap | Send one owned catalog item to a squadmate | 6 bars |
 | Paint Remover | Return a hat or name to its normal colour | free |
 
 ## Where it is shown
@@ -264,7 +270,7 @@ Renown keeps every look itself. Nothing here is read from a player's Steam inven
 
 This page is the design. Today the site has the pass items (titles, badges, banners, emotes, trails, auras, sheens) and medals. To ship the rest:
 
-1. **Server:** metal balance and earnings, owned items, equipped slots, and catalog purchases, all stored by the API.
+1. **Server:** bar balance and earnings, owned items, equipped slots, and catalog purchases, all stored by the API.
 2. **Site:** profile card, catalog on the Store page, cosmetics on leaderboards, live board and lobby.
 3. **Plugin:** chat name colour and title, noisemaker on connect.
 4. **Art:** hats and poses rendered from the game files; unusual and profile effects drawn for the web.

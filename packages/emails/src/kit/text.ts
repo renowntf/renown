@@ -95,12 +95,9 @@ export function runTime(seconds: number): string {
 	return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
-/** Metal from scrap: 9 scrap is 1 refined. Shown the TF2 way, "2.33 ref". */
-export function metal(scrap: number): string {
-	const whole = Math.max(0, Math.round(scrap));
-	const ref = Math.floor((whole / 9) * 100 + 1e-9) / 100;
-	const text = ref.toFixed(2).replace(/\.00$/, "");
-	return `${text} ref`;
+/** Whole Australium bars: "1 Australium bar", "12 Australium bars". */
+export function bars(n: number): string {
+	return plural(Math.max(0, Math.floor(n)), "Australium bar");
 }
 
 /** Dollars from cents: "$4.99". Only ever for passes and subscriptions. */

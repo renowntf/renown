@@ -35,7 +35,7 @@ export * from "./tunables-seasons";
 export * from "./tunables-sections";
 export { DUTY_REROLLS_CEILING } from "./tunables-sections-duty";
 export {
-	METAL_PRICED_ITEM_IDS,
+	BAR_PRICED_ITEM_IDS,
 	SEASON_THEME_IDS,
 } from "./tunables-sections-seasons";
 export * from "./tunables-values";

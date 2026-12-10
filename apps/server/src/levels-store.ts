@@ -1,6 +1,7 @@
 import {
 	buildLevelsAnswer,
 	DEFAULT_TUNABLES,
+	formatBars,
 	isLevelClass,
 	type LevelReward,
 	type LevelsAnswer,
@@ -28,7 +29,7 @@ import { readWeaponCounts } from "./weapon-mastery-store";
 // - A milestone key is added to `paid` by a write that only goes through
 //   while the key is not there, so it is paid once, also when two servers
 //   sync at once. The game server pays the spell shards and announces; the
-//   API gives the metal (a reward grant the wallet credits) and the Locker
+//   API gives the bars (a reward grant the wallet credits) and the Locker
 //   item (a reward grant on its item id) itself.
 // - Only a plugin that reports class XP gets milestones, so an older plugin
 //   never hears of a reward whose shards it cannot pay.
@@ -73,7 +74,7 @@ export interface LevelSyncReport {
 /** A milestone as the sync answer tells the game server of it. */
 export type LevelNews = Pick<
 	LevelReward,
-	"itemName" | "key" | "kind" | "name" | "scrap" | "shards" | "title"
+	"bars" | "itemName" | "key" | "kind" | "name" | "shards" | "title"
 >;
 
 /** The best figures across a merc's game servers. */
@@ -180,48 +181,41 @@ async function grantOnce(
 	db: Db,
 	steamId: string,
 	id: string,
-	grant: Pick<StoredRewardGrant, "itemId" | "kind" | "label"> & {
-		scrap: number;
-	},
+	grant: Pick<StoredRewardGrant, "bars" | "itemId" | "kind" | "label">,
 	now: Date
 ): Promise<void> {
 	await insertOnce(
-		db.collection<StoredRewardGrant & { scrap?: number }>(REWARD_GRANTS),
+		db.collection<StoredRewardGrant>(REWARD_GRANTS),
 		id,
 		{
 			at: now,
+			bars: grant.bars,
 			itemId: grant.itemId,
 			kind: grant.kind,
 			label: grant.label,
-			refined: 0,
-			scrap: grant.scrap,
 			source: "levels",
 			steamId,
 		}
 	);
 }
 
-/** The metal and the Locker item a milestone gives, each once. */
+/** The bars and the Locker item a milestone gives, each once. */
 async function payReward(
 	db: Db,
 	steamId: string,
 	reward: LevelReward,
 	now: Date
 ): Promise<void> {
-	if (reward.scrap > 0) {
-		// Three Scrap is one Reclaimed Metal.
-		const reclaimed = reward.scrap % 3 === 0;
+	if (reward.bars > 0) {
 		await grantOnce(
 			db,
 			steamId,
 			`${steamId}:levels:${reward.key}`,
 			{
-				itemId: reclaimed ? "reclaimed-metal" : "scrap-metal",
-				kind: "metal",
-				label: reclaimed
-					? `${reward.scrap / 3} Reclaimed Metal`
-					: `${reward.scrap} Scrap Metal`,
-				scrap: reward.scrap,
+				bars: reward.bars,
+				itemId: "australium-bars",
+				kind: "bars",
+				label: formatBars(reward.bars),
 			},
 			now
 		);
@@ -232,10 +226,10 @@ async function payReward(
 			steamId,
 			`${steamId}:${reward.itemId}`,
 			{
+				bars: 0,
 				itemId: reward.itemId,
 				kind: reward.itemKind,
 				label: reward.itemName,
-				scrap: 0,
 			},
 			now
 		);
@@ -290,7 +284,7 @@ export async function syncLevels(
 			continue;
 		}
 		// The grants first: they are keyed, so a sync that loses the claim
-		// below writes nothing new, and a failed claim loses no metal.
+		// below writes nothing new, and a failed claim loses no bars.
 		await payReward(db, report.steamId, reward, now);
 		// Only the write that adds the key hands the milestone out.
 		const claimed = await collection.updateOne(
@@ -299,11 +293,11 @@ export async function syncLevels(
 		);
 		if (claimed.modifiedCount === 1) {
 			news.push({
+				bars: reward.bars,
 				itemName: reward.itemName,
 				key: reward.key,
 				kind: reward.kind,
 				name: reward.name,
-				scrap: reward.scrap,
 				shards: reward.shards,
 				title: reward.title,
 			});

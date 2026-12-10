@@ -43,7 +43,7 @@ static void ReadRenownRotationPart(int client, JSONObject part, int kind)
         g_RenownRotationGoal[client][slot] = goal;
         g_RenownRotationProgress[client][slot] = ClampRenownCount(GetRenownJsonInt(entry, "progress"), goal);
         g_RenownRotationXp[client][slot] = ClampRenownCount(GetRenownJsonInt(entry, "xp"), RENOWN_ROTATION_XP_CAP);
-        g_RenownRotationScrap[client][slot] = ClampRenownCount(GetRenownJsonInt(entry, "metalScrap"), RENOWN_ROTATION_SCRAP_CAP);
+        g_RenownRotationBars[client][slot] = ClampRenownCount(GetRenownJsonInt(entry, "bars"), RENOWN_ROTATION_BAR_CAP);
         g_RenownRotationDone[client][slot] = GetRenownJsonBool(entry, "done") || g_RenownRotationProgress[client][slot] >= goal;
         delete entry;
         count++;
@@ -81,7 +81,7 @@ void ApplyRenownRotationNews(int client, HTTPResponse response)
         {
             g_RenownRotationStarDone[client] = GetRenownJsonBool(star, "done");
             g_RenownRotationStarXp[client] = ClampRenownCount(GetRenownJsonInt(star, "xp"), RENOWN_ROTATION_XP_CAP);
-            g_RenownRotationStarScrap[client] = ClampRenownCount(GetRenownJsonInt(star, "metalScrap"), RENOWN_ROTATION_SCRAP_CAP);
+            g_RenownRotationStarBars[client] = ClampRenownCount(GetRenownJsonInt(star, "bars"), RENOWN_ROTATION_BAR_CAP);
             delete star;
         }
         delete weekly;
@@ -93,10 +93,10 @@ void ApplyRenownRotationNews(int client, HTTPResponse response)
 // The chat line for a rotation payout in "contractXp". False when the
 // payout is not a daily order, weekly operation, the weekly star, a
 // rotation clear or class clears.
-bool AnnounceRenownRotationPayout(int client, const char[] kind, const char[] title, int xp, int scrap)
+bool AnnounceRenownRotationPayout(int client, const char[] kind, const char[] title, int xp, int bars)
 {
     char pay[96];
-    FormatRenownRotationPay(xp, scrap, pay, sizeof(pay));
+    FormatRenownRotationPay(xp, bars, pay, sizeof(pay));
     if (StrEqual(kind, "daily"))
     {
         RenownChat(client, "Daily order complete: {value}%s{reset}. {value}%s{reset}.", title, pay);

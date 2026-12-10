@@ -8,7 +8,7 @@
 /* The sections, in cascade order (one partial each in locker/). */
 @import "./locker/switch.css";
 @import "./locker/board.css";
-@import "./locker/metal.css";
+@import "./locker/bars.css";
 @import "./locker/signed-out.css";
 @import "./locker/preview.css";
 @import "./locker/tabs.css";

@@ -10,7 +10,7 @@ import {
 	DUTY_MAX_BANNERS,
 	DUTY_MAX_REROLLS,
 	DUTY_MAX_SLIPS,
-	DUTY_PUNCH_SCRAP,
+	DUTY_PUNCH_BARS,
 	DUTY_PUNCH_XP,
 	DUTY_STREAK_REWARDS,
 	type DutyRewardKind,
@@ -51,8 +51,8 @@ const RECRUIT_ORDER_IDS: readonly string[] = RECRUIT_ORDERS.map(
 export const DAILY_DUTY_SECTION: TunableSection = {
 	fields: [
 		xp("punchXp", "XP per punch", DUTY_PUNCH_XP),
-		int("punchScrap", "Scrap Metal per punch", DUTY_PUNCH_SCRAP, 0, 100, {
-			unit: "scrap",
+		int("punchBars", "Australium bars per punch", DUTY_PUNCH_BARS, 0, 100, {
+			unit: "bars",
 		}),
 		int("cardDays", "Days on one card", DUTY_CARD_DAYS, 7, 90, {
 			help: "The last day of the card pays the Tour of duty star.",
@@ -109,9 +109,9 @@ export const DAILY_DUTY_SECTION: TunableSection = {
 export const STREAK_REWARDS_SECTION: TunableSection = {
 	fields: [
 		int(
-			"reclaimedDay",
-			"Day of the Reclaimed Metal star",
-			starDay("metal", 0),
+			"barsDay",
+			"Day of the 3 Australium bars star",
+			starDay("bars", 0),
 			1,
 			90
 		),
@@ -127,9 +127,9 @@ export const STREAK_REWARDS_SECTION: TunableSection = {
 		int("bannerDay", "Day of the Squad Banner star", starDay("banner"), 1, 90),
 		xp("bannerXp", "XP on top on the Squad Banner day", BANNER_STAR_XP),
 		int(
-			"refinedDay",
-			"Day of the Refined Metal star",
-			starDay("metal", 1),
+			"bigBarsDay",
+			"Day of the 18 Australium bars star",
+			starDay("bars", 1),
 			1,
 			90
 		),

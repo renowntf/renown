@@ -13,8 +13,8 @@
 //   weekly star. It is kept here for the Contracts menu.
 // - A finished order is paid like any contract: it comes in the sync
 //   answer's "contractXp" list with a "kind" ("daily", "weekly" or "star"),
-//   and PayRenownContractXp pays the XP and says so in chat. The metal goes
-//   to the merc's Mann Co. wallet on the API.
+//   and PayRenownContractXp pays the XP and says so in chat. The Australium
+//   bars go to the merc's Mann Co. wallet on the API.
 // - At 00:00 UTC everybody hears that new orders are up, and on Tuesday that
 //   new operations are too. Until the merc's next sync the menu says the new
 //   board is on its way.
@@ -30,7 +30,7 @@
 #define RENOWN_ROTATION_TEXT_LENGTH 128
 // The most a contract shows it pays; game-data's weekly star is 5000 XP.
 #define RENOWN_ROTATION_XP_CAP 5000
-#define RENOWN_ROTATION_SCRAP_CAP 900
+#define RENOWN_ROTATION_BAR_CAP 900
 
 bool g_RenownRotationKnown[MAXPLAYERS + 1];
 int g_RenownRotationCount[MAXPLAYERS + 1][2];
@@ -40,11 +40,11 @@ char g_RenownRotationText[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS][RENOWN_ROTATION
 int g_RenownRotationProgress[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
 int g_RenownRotationGoal[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
 int g_RenownRotationXp[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
-int g_RenownRotationScrap[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
+int g_RenownRotationBars[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
 bool g_RenownRotationDone[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
 bool g_RenownRotationStarDone[MAXPLAYERS + 1];
 int g_RenownRotationStarXp[MAXPLAYERS + 1];
-int g_RenownRotationStarScrap[MAXPLAYERS + 1];
+int g_RenownRotationStarBars[MAXPLAYERS + 1];
 // The UTC day number the reset check last saw, or -1 before the first look.
 int g_RenownRotationDay = -1;
 
@@ -112,43 +112,25 @@ void FormatRenownRotationTimeLeft(int seconds, char[] buffer, int maxlen)
     }
 }
 
-// Metal in Scrap as TF2 counts it: "1 Refined 2 Scrap". Empty for none.
-void FormatRenownRotationMetal(int scrap, char[] buffer, int maxlen)
+// Australium bars: "12 Australium bars", "1 Australium bar". Empty for none.
+void FormatRenownRotationBars(int bars, char[] buffer, int maxlen)
 {
     buffer[0] = '\0';
-    if (scrap <= 0)
+    if (bars <= 0)
     {
         return;
     }
-    int refined = scrap / 9;
-    int reclaimed = (scrap % 9) / 3;
-    int loose = scrap % 3;
-    char part[24];
-    if (refined > 0)
-    {
-        FormatEx(part, sizeof(part), "%d Refined", refined);
-        StrCat(buffer, maxlen, part);
-    }
-    if (reclaimed > 0)
-    {
-        FormatEx(part, sizeof(part), "%s%d Reclaimed", buffer[0] != '\0' ? " " : "", reclaimed);
-        StrCat(buffer, maxlen, part);
-    }
-    if (loose > 0)
-    {
-        FormatEx(part, sizeof(part), "%s%d Scrap", buffer[0] != '\0' ? " " : "", loose);
-        StrCat(buffer, maxlen, part);
-    }
+    FormatEx(buffer, maxlen, "%d Australium bar%s", bars, bars == 1 ? "" : "s");
 }
 
-// "+650 XP and 1 Scrap".
-void FormatRenownRotationPay(int xp, int scrap, char[] buffer, int maxlen)
+// "+650 XP and 3 Australium bars".
+void FormatRenownRotationPay(int xp, int bars, char[] buffer, int maxlen)
 {
-    char metal[64];
-    FormatRenownRotationMetal(scrap, metal, sizeof(metal));
-    if (metal[0] != '\0')
+    char amount[64];
+    FormatRenownRotationBars(bars, amount, sizeof(amount));
+    if (amount[0] != '\0')
     {
-        FormatEx(buffer, maxlen, "+%d XP and %s", xp, metal);
+        FormatEx(buffer, maxlen, "+%d XP and %s", xp, amount);
     }
     else
     {

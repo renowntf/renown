@@ -3,12 +3,12 @@
 // day or week gives the same board everywhere.
 
 import {
+	CONTRACT_ROTATION_DAILY_BARS,
 	CONTRACT_ROTATION_DAILY_COUNT,
-	CONTRACT_ROTATION_DAILY_SCRAP,
+	CONTRACT_ROTATION_WEEKLY_BARS,
 	CONTRACT_ROTATION_WEEKLY_MAX,
 	CONTRACT_ROTATION_WEEKLY_MIN,
 	CONTRACT_ROTATION_WEEKLY_RESET_DAY,
-	CONTRACT_ROTATION_WEEKLY_SCRAP,
 	type ContractRotationEntry,
 	type ContractRotationKind,
 	type ContractRotationTemplate,
@@ -120,10 +120,10 @@ export function rotationContract(id: string): ContractRotationEntry | null {
 		missionId,
 		periodKey: parts.periodKey,
 		reward: {
-			metalScrap:
+			bars:
 				parts.kind === "daily"
-					? CONTRACT_ROTATION_DAILY_SCRAP
-					: CONTRACT_ROTATION_WEEKLY_SCRAP,
+					? CONTRACT_ROTATION_DAILY_BARS
+					: CONTRACT_ROTATION_WEEKLY_BARS,
 			xp: template.xp,
 		},
 		scope: template.scope,

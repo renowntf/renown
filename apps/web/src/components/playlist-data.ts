@@ -6,8 +6,8 @@
 
 import type {
 	ActivityServer,
+	BarPayingContract,
 	ContractDefinition,
-	MetalPayingContract,
 	ModifierDefinition,
 	ModifierId,
 	PlaylistDefinition,
@@ -17,10 +17,10 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import {
-	contractMetalScrap,
+	contractBars,
 	cosmeticItem,
 	findWorkshopMap,
-	formatMetalScrap,
+	formatBars,
 	getPlaylistState,
 	getPlaylistStates,
 	isModifierId,
@@ -367,22 +367,22 @@ export function progressLine(contract: ContractDefinition): string {
 }
 
 /**
- * What a contract pays, as its pay line says it: "+300 XP · 1 Refined ·
- * Santa Hat · Tank buster". Its XP, the metal the API credits for it
- * (contractMetalScrap), a catalog item and the medal of a season contract.
+ * What a contract pays, as its pay line says it: "+300 XP · 9 Australium
+ * bars · Santa Hat · Tank buster". Its XP, the bars the API credits for it
+ * (contractBars), a catalog item and the medal of a season contract.
  */
 export function rewardLine(
-	contract: MetalPayingContract & {
+	contract: BarPayingContract & {
 		reward: { badge: string; bonusXp: number; cosmetic: string };
 	}
 ): string {
 	const { reward } = contract;
-	const metal = contractMetalScrap(contract);
+	const bars = contractBars(contract);
 	const item = cosmeticItem(reward.cosmetic);
 	return (
 		[
 			reward.bonusXp > 0 ? `+${reward.bonusXp.toLocaleString("en-US")} XP` : "",
-			metal > 0 ? formatMetalScrap(metal) : "",
+			bars > 0 ? formatBars(bars) : "",
 			item ? item.name : "",
 			reward.badge,
 		]

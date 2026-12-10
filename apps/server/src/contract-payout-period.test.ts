@@ -2,12 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { contractWeekPeriod } from "@renown/game-data";
 
 import {
-	contractMetalCredits,
+	contractBarCredits,
 	dueContractPayouts,
 	reportedContractPeriod,
 } from "./contract-payout-period";
 
-// The period a contract's payout and metal are keyed by. A game server names
+// The period a contract's payout and bars are keyed by. A game server names
 // the period of the progress it reports: the UTC day, or the week from
 // Tuesday 00:00 UTC, the one the plugin resets weekly progress on. A plugin
 // built before weeks turned on Tuesday names none and counts Thursday weeks.
@@ -116,14 +116,14 @@ describe("daily and season contract payout periods", () => {
 	});
 });
 
-describe("a sync's contract payouts and metal", () => {
+describe("a sync's contract payouts and bars", () => {
 	const payable = new Map([
 		["weekly-tanks", { cadence: "weekly", title: "Tank week", xp: 5000 }],
 		["daily-giants", { cadence: "daily", title: "Giants", xp: 300 }],
 	]);
 	const rates = new Map([
-		["weekly-tanks", { cadence: "weekly", scrap: 9, title: "Tank week" }],
-		["daily-giants", { cadence: "daily", scrap: 1, title: "Giants" }],
+		["weekly-tanks", { bars: 9, cadence: "weekly", title: "Tank week" }],
+		["daily-giants", { bars: 1, cadence: "daily", title: "Giants" }],
 	]);
 	const steamId = "76561198000000001";
 
@@ -137,10 +137,10 @@ describe("a sync's contract payouts and metal", () => {
 		expect(wednesday.map((entry) => entry.key)).toEqual(
 			monday.map((entry) => entry.key)
 		);
-		const metal = (at: Date) =>
-			contractMetalCredits(reported, rates, 0, at).map((entry) => entry.key);
-		expect(metal(WEDNESDAY)).toEqual(metal(MONDAY_LATE));
-		expect(metal(WEDNESDAY)).toEqual(["contract:weekly-tanks:week-2970"]);
+		const bars = (at: Date) =>
+			contractBarCredits(reported, rates, 0, at).map((entry) => entry.key);
+		expect(bars(WEDNESDAY)).toEqual(bars(MONDAY_LATE));
+		expect(bars(WEDNESDAY)).toEqual(["contract:weekly-tanks:week-2970"]);
 	});
 
 	test("a current plugin is due by the period it names", () => {
@@ -158,7 +158,7 @@ describe("a sync's contract payouts and metal", () => {
 			`${steamId}:daily-giants:day-20796`,
 		]);
 		expect(
-			contractMetalCredits(reported, rates, 0, WEDNESDAY).map(
+			contractBarCredits(reported, rates, 0, WEDNESDAY).map(
 				(entry) => entry.key
 			)
 		).toEqual([
@@ -172,6 +172,6 @@ describe("a sync's contract payouts and metal", () => {
 		expect(dueContractPayouts(steamId, reported, payable, WEDNESDAY)).toEqual(
 			[]
 		);
-		expect(contractMetalCredits(reported, rates, 0, WEDNESDAY)).toEqual([]);
+		expect(contractBarCredits(reported, rates, 0, WEDNESDAY)).toEqual([]);
 	});
 });

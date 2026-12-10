@@ -2,15 +2,13 @@
 // useful items, Strange counters and voice line stickers.
 
 import {
+	bars,
 	BUSTER_MEDAL,
 	earned,
 	free,
 	ICONS,
 	kebab,
 	MASTERY_CLASSES,
-	metal,
-	RECLAIMED,
-	REFINED,
 	TANK_MEDAL,
 } from "./builders";
 import type { CosmeticItem, CosmeticSource } from "./types";
@@ -38,36 +36,32 @@ export const noisemakers: CosmeticItem[] = NOISEMAKERS.map((name) => ({
 	kind: "noisemaker",
 	name: `Noise Maker: ${name}`,
 	quality: "unique",
-	source: metal(REFINED),
+	source: bars(9),
 }));
 
 const POSES: [string, string, number][] = [
 	["Loadout Idle", "Your class's own loadout-screen stance.", 0],
-	[
-		"Victory",
-		"Your class's weapon taunt, one per class and slot.",
-		2 * REFINED,
-	],
-	["Schadenfreude", "The all-class laugh.", 2 * REFINED],
-	["High Five", "The all-class high five.", 2 * REFINED],
-	["Rock, Paper, Scissors", "The winning throw.", 3 * REFINED],
-	["Flippin' Awesome", "Mid-flip.", 3 * REFINED],
-	["Square Dance", "Mid-step.", 3 * REFINED],
+	["Victory", "Your class's weapon taunt, one per class and slot.", 18],
+	["Schadenfreude", "The all-class laugh.", 18],
+	["High Five", "The all-class high five.", 18],
+	["Rock, Paper, Scissors", "The winning throw.", 27],
+	["Flippin' Awesome", "Mid-flip.", 27],
+	["Square Dance", "Mid-step.", 27],
 ];
 
-export const poses: CosmeticItem[] = POSES.map(([name, blurb, scrap]) => ({
+export const poses: CosmeticItem[] = POSES.map(([name, blurb, price]) => ({
 	blurb,
 	id: `pose-${kebab(name)}`,
 	kind: "pose",
 	name,
 	quality: "unique",
-	source: scrap === 0 ? free : metal(scrap),
+	source: price === 0 ? free : bars(price),
 }));
 
 /** Animated poses: an upgrade costs as much again as its pose. */
-export const animatedPoses: CosmeticItem[] = POSES.map(([name, , scrap]) => ({
+export const animatedPoses: CosmeticItem[] = POSES.map(([name, , price]) => ({
 	blurb:
-		scrap === 0
+		price === 0
 			? "Your loadout stance, playing as a loop. Free from season level 50."
 			: `${name}, playing as a loop on your card and in the lobby.`,
 	group: "animation",
@@ -77,9 +71,9 @@ export const animatedPoses: CosmeticItem[] = POSES.map(([name, , scrap]) => ({
 	quality: "unique",
 	requires: `pose-${kebab(name)}`,
 	source:
-		scrap === 0
+		price === 0
 			? earned("Reach season level 50", { level: 50, type: "seasonLevel" })
-			: metal(scrap),
+			: bars(price),
 }));
 
 // Models --------------------------------------------------------------------
@@ -104,7 +98,7 @@ export const models: CosmeticItem[] = [
 			kind: "model",
 			name: `Robot ${label}`,
 			quality: "unique",
-			source: metal(3 * REFINED),
+			source: bars(27),
 		})
 	),
 	...MASTERY_CLASSES.map(
@@ -116,7 +110,7 @@ export const models: CosmeticItem[] = [
 			kind: "model",
 			name: `Giant ${label}`,
 			quality: "unique",
-			source: metal(6 * REFINED),
+			source: bars(54),
 		})
 	),
 	{
@@ -127,7 +121,7 @@ export const models: CosmeticItem[] = [
 		kind: "model",
 		name: "Mann Co. Worker Bot",
 		quality: "unique",
-		source: metal(2 * REFINED),
+		source: bars(18),
 	},
 	{
 		blurb: "Walks, beeps, and blows up when you click it.",
@@ -154,36 +148,21 @@ export const models: CosmeticItem[] = [
 // Useful items, Strange counters, voice line stickers ----------------------
 
 const USEFUL: [string, string, CosmeticSource, boolean][] = [
-	[
-		"Name Tag",
-		"Set the display name shown on Renown.",
-		metal(2 * REFINED),
-		false,
-	],
-	[
-		"Description Tag",
-		"A one-line bio on your profile card.",
-		metal(REFINED),
-		false,
-	],
+	["Name Tag", "Set the display name shown on Renown.", bars(18), false],
+	["Description Tag", "A one-line bio on your profile card.", bars(9), false],
 	[
 		"Contract Reroll",
 		"Swap one open daily contract for another.",
-		metal(RECLAIMED),
+		bars(3),
 		true,
 	],
 	[
 		"Squad Banner",
-		"Plant it in the lobby: the whole squad earns +10% metal for one run.",
-		metal(REFINED),
+		"Plant it in the lobby: the whole squad earns +10% bars for one run.",
+		bars(9),
 		true,
 	],
-	[
-		"Gift Wrap",
-		"Send one owned catalog item to a squadmate.",
-		metal(2 * RECLAIMED),
-		true,
-	],
+	["Gift Wrap", "Send one owned catalog item to a squadmate.", bars(6), true],
 	["Paint Remover", "Return a hat or name to its normal colour.", free, false],
 ];
 
@@ -221,7 +200,7 @@ export const counters: CosmeticItem[] = COUNTERS.map(([name, stat]) => ({
 	kind: "useful",
 	name: `Strange Part: ${name}`,
 	quality: "strange",
-	source: metal(REFINED),
+	source: bars(9),
 	stat,
 }));
 
@@ -240,5 +219,5 @@ export const stickers: CosmeticItem[] = STICKERS.map(([name, isFree]) => ({
 	kind: "useful",
 	name: `Voice line: ${name}`,
 	quality: "unique",
-	source: isFree ? free : metal(RECLAIMED),
+	source: isFree ? free : bars(3),
 }));

@@ -8,7 +8,7 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 
 ## On the debrief
 
-After the squad loot, the debrief shows a **Head count**: your heads tip out of the sack and the count ticks up. Each head shows how many you picked up and, when its kind was already full, "Stack full, melted" or "2 melted". Under it, how many went to the backpack and the metal the rest melted into, with a link that opens the backpack on its heads. Beside it, every merc's count as a bar; the one with the most wears **Head hunter**. A run where nobody picked up a head shows no Head count. A run report without the full debrief (the API keeps no XP or loot) still ends with the Head count.
+After the squad loot, the debrief shows a **Head count**: your heads tip out of the sack and the count ticks up. Each head shows how many you picked up and, when its kind was already full, "Stack full, melted" or "2 melted". Under it, how many went to the backpack and the bars the rest melted down for, with a link that opens the backpack on its heads. Beside it, every merc's count as a bar; the one with the most wears **Head hunter**. A run where nobody picked up a head shows no Head count. A run report without the full debrief (the API keeps no XP or loot) still ends with the Head count.
 
 ## In the backpack
 
@@ -17,13 +17,13 @@ Heads have no screen of their own. In the backpack (`/items`) a head is a normal
 
 ## The data
 
-- **Rules:** `packages/game-data/src/robot-heads.ts`, with tests. `bankHeads(backpack, sack)` fills each kind up to its cap and melts the rest; the server and the site use the same numbers.
+- **Rules:** `packages/game-data/src/robot-heads.ts`, with tests. `bankHeads(backpack, sack)` fills each kind up to its cap and melts the rest down for bars (`meltBars` per size); the server and the site use the same numbers.
 - **Head ids:** a Book robot id (`giant-rapid-fire-soldier`), or `<robot>:<size>` (`crusher-of-teufort:giant`) for a Workshop robot not in the Book. `robotHeadId(robot, size)` turns the robot log id the plugin sends into the head id; the API uses it when it banks a sack.
 - **Drop chance:** `headDropChance(size, charge)` gives the chance for a size and a charge class. The second roll is `headChance` on each class in `robot-charge.ts`; the plugin mirrors it in `g_RenownTierHeadChance` (`common.inc`), and the plugin tests check every size and class against game-data.
 - **Plugin:** rolls the drop when a robot dies (`headDropChance`, with the robot's charge class), spawns the head prop for `HEAD_PICKUP_SECONDS` (60), counts the sack by robot log id and size, and sends the contract event `renown_head_collected` on each pick-up (filters `robot`, `robot_icon`, `giant`, `boss`, `head_size`, like `renown_robot_destroyed`).
 - **Each merc's copy:** one prop per dropped head. The plugin keeps who took it (`g_HeadTaken`) and a SetTransmit hook stops sending the prop and its outline to those mercs. Both are hidden, because an outline sent to a client brings its parent prop along. The head is removed once no merc on the mercs' team can still take it (`IsRenownHeadWanted`) or its time runs out. A merc who leaves is forgotten, so the next player in that client slot sees every head. The admin command `sm_renown_heads` lists each head's copies taken.
 - **Test:** `bun tools/plugin-test.ts --live heads` runs `sm_renown_test_heads` on a local TF2 server with two stand-in mercs: one copy each, hidden only from the taker, gone when both have it, kept for a dead merc, gone after 60 seconds.
-- **Sync:** when the run ends with the merc in it, the plugin closes the sack and sends it as `heads` with the merc's sync, `{ "runId": "mvm_decoy-1764670000", "sack": [{ "robot": "giant-rapid-fire-soldier", "size": "giant", "count": 2 }] }`, with every sync until the API answers `heads` with the same `runId`. The API banks a run's sack once per merc however often it comes (`head-backpack-store.ts`), pays the melted scrap into the metal wallet once, and keeps the result on the merc's row of the run.
+- **Sync:** when the run ends with the merc in it, the plugin closes the sack and sends it as `heads` with the merc's sync, `{ "runId": "mvm_decoy-1764670000", "sack": [{ "robot": "giant-rapid-fire-soldier", "size": "giant", "count": 2 }] }`, with every sync until the API answers `heads` with the same `runId`. The API banks a run's sack once per merc however often it comes (`head-backpack-store.ts`), pays the bars the spare heads melted down for into the wallet once, and keeps the result on the merc's row of the run.
 - **Storage:** the API keeps each merc's heads as backpack stacks (`renown_head_backpacks`, one document per merc) and one receipt per merc and run (`renown_head_banks`). There is no separate rack or shelf: the site shows the stacks as backpack items.
 - **Debrief:** each squad merc gets `heads`, a list of `{ "headId": "giant-soldier", "count": 2, "kept": 1 }`. `melted` is `count` minus `kept`. At most 64 entries. Older servers send none, and the section stays hidden.
 - **Run report:** `GET /api/renown/match` answers `headCount`, `{ "squad": [{ "playerId", "displayName", "classId", "avatarUrl", "you", "heads" }] }`, built from what each merc banked (`match-heads.ts`), or null when nobody banked a head. The site reads it with `parseHeadCount`.
@@ -32,7 +32,7 @@ Heads have no screen of their own. In the backpack (`/items`) a head is a normal
 ```json
 {
   "collected": 612,
-  "meltedScrap": 155,
+  "meltedBars": 155,
   "stacks": [{ "headId": "soldier", "count": 40 }]
 }
 ```

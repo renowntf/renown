@@ -2,6 +2,7 @@ import {
 	DEFAULT_TUNABLES,
 	dutyDay,
 	dutyPunchXpWith,
+	formatBars,
 	type TunableValues,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -27,35 +28,55 @@ import { insertOnce } from "./lib/mongo-once";
 import { whole } from "./lib/stored-values";
 
 // Punching the daily duty card (daily-duty-store.ts) and paying the punch:
-// the XP owed to the next sync, the day's Scrap and the star day's items.
+// the XP owed to the next sync, the day's Australium bars and the star
+// day's items.
 
 /** Gives a reward grant once per key. */
 async function grantOnce(
 	db: Db,
 	steamId: string,
 	key: string,
-	grant: Pick<StoredRewardGrant, "itemId" | "kind" | "label" | "refined"> & {
-		scrap?: number;
-	},
+	grant: Pick<StoredRewardGrant, "bars" | "itemId" | "kind" | "label">,
 	now: Date
 ): Promise<void> {
 	await insertOnce(
-		db.collection<StoredRewardGrant & { scrap?: number }>(REWARD_GRANTS),
+		db.collection<StoredRewardGrant>(REWARD_GRANTS),
 		`${steamId}:${key}`,
 		{
 			at: now,
+			bars: grant.bars,
 			itemId: grant.itemId,
 			kind: grant.kind,
 			label: grant.label,
-			refined: grant.refined,
-			scrap: grant.scrap ?? 0,
 			source: "daily-duty",
 			steamId,
 		}
 	);
 }
 
-/** Pays a punch: the XP owed to the next sync, the metal and the items. */
+/** Gives Australium bars once per key. */
+async function grantBarsOnce(
+	db: Db,
+	steamId: string,
+	key: string,
+	bars: number,
+	now: Date
+): Promise<void> {
+	await grantOnce(
+		db,
+		steamId,
+		key,
+		{
+			bars,
+			itemId: "australium-bars",
+			kind: "bars",
+			label: formatBars(bars),
+		},
+		now
+	);
+}
+
+/** Pays a punch: the XP owed to the next sync, the bars and the items. */
 async function payPunch(
 	db: Db,
 	steamId: string,
@@ -79,44 +100,22 @@ async function payPunch(
 			xp: punch.xp,
 		}
 	);
-	// One Scrap Metal a day. Scrap counts in ninths of a Refined.
-	const scrap = values.dailyDuty.punchScrap;
-	if (scrap > 0) {
-		await grantOnce(
-			db,
-			steamId,
-			`duty-scrap:${today}`,
-			{
-				itemId: "scrap-metal",
-				kind: "metal",
-				label: `${scrap} Scrap Metal`,
-				refined: 0,
-				scrap,
-			},
-			now
-		);
+	// The day's bars. The grant keys keep their names from before bars, so a
+	// day already paid is not paid twice.
+	const bars = values.dailyDuty.punchBars;
+	if (bars > 0) {
+		await grantBarsOnce(db, steamId, `duty-scrap:${today}`, bars, now);
 	}
 	const reward = punch.reward;
 	if (!reward) {
 		return;
 	}
-	if (reward.kind === "metal") {
-		// "1 Reclaimed Metal" is three Scrap; "2 Refined Metal" is two Refined.
-		const reclaimed = /Reclaimed/i.test(reward.reward);
-		const refined = reclaimed ? 0 : Number.parseInt(reward.reward, 10) || 0;
-		await grantOnce(
-			db,
-			steamId,
-			`duty-star:${today}`,
-			{
-				itemId: reclaimed ? "reclaimed-metal" : "refined-metal",
-				kind: "metal",
-				label: reward.reward,
-				refined,
-				scrap: reclaimed ? 3 : 0,
-			},
-			now
-		);
+	if (reward.kind === "bars") {
+		// The reward line names the amount: "3 Australium bars".
+		const starBars = Number.parseInt(reward.reward, 10) || 0;
+		if (starBars > 0) {
+			await grantBarsOnce(db, steamId, `duty-star:${today}`, starBars, now);
+		}
 	}
 	if (reward.kind === "title") {
 		// The title and the nameplate are kept for good; later cards pay the
@@ -126,10 +125,10 @@ async function payPunch(
 			steamId,
 			"title-never-late",
 			{
+				bars: 0,
 				itemId: "title-never-late",
 				kind: "title",
 				label: "Never Late",
-				refined: 0,
 			},
 			now
 		);
@@ -138,10 +137,10 @@ async function payPunch(
 			steamId,
 			"nameplate-time-card",
 			{
+				bars: 0,
 				itemId: "nameplate-time-card",
 				kind: "nameplate",
 				label: "Time Card nameplate",
-				refined: 0,
 			},
 			now
 		);
@@ -157,7 +156,7 @@ export async function punchDailyDuty(
 	steamId: string,
 	by: "game" | "site",
 	now: Date,
-	/** Admin's tunables: XP, scrap, star days and pocket caps. */
+	/** Admin's tunables: XP, bars, star days and pocket caps. */
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<DutyPunch | null> {
 	const duties = db.collection<StoredDailyDuty>(DAILY_DUTY);

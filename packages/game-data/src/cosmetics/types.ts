@@ -120,9 +120,10 @@ export const AUTO_GRANTED_RULES: ReadonlySet<CosmeticEarnRule["type"]> =
 /** The Australium tier of an achievement coin. */
 export const AUSTRALIUM_COIN_TIER = 3;
 
-/** How an item is had: bought with metal, earned by a feat, or free. */
+/** How an item is had: bought with Australium bars, earned by a feat, or
+ * free. */
 export type CosmeticSource =
-	| { kind: "metal"; scrap: number }
+	| { kind: "bars"; bars: number }
 	| { kind: "earned"; how: string; rule: CosmeticEarnRule }
 	| { kind: "free" };
 
@@ -135,7 +136,7 @@ export interface CosmeticAlsoEarned {
 export interface CosmeticItem {
 	/**
 	 * A sold item that play pays too: the merc who meets the rule gets it
-	 * without spending metal (killstreak sheens, Australium weapons).
+	 * without spending bars (killstreak sheens, Australium weapons).
 	 */
 	alsoEarned?: CosmeticAlsoEarned;
 	/** One short line: what it is or what it does. */
@@ -178,11 +179,11 @@ export type CosmeticLoadout = Partial<Record<CosmeticSlot, string>>;
 
 /** GET /api/renown/cosmetics/me, and the buy and equip answers. */
 export interface CosmeticsMe {
+	/** Australium bars in the wallet. */
+	bars: number;
 	/** Title ids earned in play (mastery, Collector, coins, medals, duty...). */
 	earnedTitles: readonly string[];
 	equipped: CosmeticLoadout;
-	/** Metal in Scrap: 3 Scrap = 1 Reclaimed, 9 Scrap = 1 Refined. */
-	metalScrap: number;
 	/** Item ids owned: bought, earned, and every free item. */
 	owned: readonly string[];
 }

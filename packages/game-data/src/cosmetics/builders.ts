@@ -1,7 +1,6 @@
 // What the catalog tables are built with: item ids, sources, earn rules and
 // the constants several tables share. Internal to cosmetics/.
 
-import { METAL_RECLAIMED, METAL_REFINED } from "./metal";
 import {
 	AUSTRALIUM_COIN_TIER,
 	type CosmeticEarnRule,
@@ -12,8 +11,6 @@ import {
 } from "./types";
 
 export const ICONS = "/assets/renown/cosmetics";
-export const RECLAIMED = METAL_RECLAIMED;
-export const REFINED = METAL_REFINED;
 
 /** An id part from a name: "Mann Co. Cap" is "mann-co-cap". */
 export function kebab(name: string): string {
@@ -24,9 +21,9 @@ export function kebab(name: string): string {
 		.replace(/^-+|-+$/g, "");
 }
 
-export const metal = (scrap: number): CosmeticSource => ({
-	kind: "metal",
-	scrap,
+export const bars = (n: number): CosmeticSource => ({
+	bars: n,
+	kind: "bars",
 });
 export const earned = (
 	how: string,

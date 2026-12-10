@@ -63,7 +63,7 @@ describe("daily duty", () => {
 	test("the first week holds something useful, not only XP", () => {
 		const week = DUTY_STREAK_REWARDS.filter((entry) => entry.day <= 7);
 		expect(week.map((entry) => entry.kind)).toEqual([
-			"metal",
+			"bars",
 			"reroll",
 			"boost",
 		]);

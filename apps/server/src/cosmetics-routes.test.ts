@@ -150,8 +150,8 @@ describe("Santa Hat 2026 is a season reward", () => {
 		expect(hatCount()).toBe(1);
 	});
 
-	test("it is never sold, whatever the metal", async () => {
-		await seedWallet(merc.steamId, [], { metalScrap: 9_000 });
+	test("it is never sold, whatever the bars", async () => {
+		await seedWallet(merc.steamId, [], { bars: 9_000 });
 		signIn(merc);
 		const bought = await json(
 			"/api/renown/cosmetics/buy",
@@ -159,7 +159,7 @@ describe("Santa Hat 2026 is a season reward", () => {
 		);
 		expect(bought.status).toBe(403);
 		expect(bought.data.error).toBe("Earned in play, never sold");
-		expect(wallet()?.metalScrap).toBe(9_000);
+		expect(wallet()?.bars).toBe(9_000);
 		expect(hatCount()).toBe(0);
 		const item = COSMETIC_CATALOG.find((entry) => entry.id === SANTA_HAT.id);
 		expect(item?.source.kind).toBe("earned");

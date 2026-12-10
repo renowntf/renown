@@ -16,8 +16,8 @@
 //   (StatKey in index.ts). Nothing here invents a stat.
 // - Finishing all of the week's operations earns the weekly star.
 //
-// Pay is XP (paid in game by the server that reports the finish) and metal
-// in Scrap: 3 Scrap is 1 Reclaimed, 9 Scrap is 1 Refined.
+// Pay is XP (paid in game by the server that reports the finish) and
+// Australium bars.
 //
 // The rules are split by concept: this file holds the types, the tuning and
 // the UTC days and weeks; contract-rotation-pools.ts the contract templates
@@ -71,7 +71,7 @@ export const CONTRACT_ROTATION_STAT_KEYS: readonly ContractRotationStatKey[] = [
 
 /** What a contract pays. */
 export interface ContractRotationReward {
-	metalScrap: number;
+	bars: number;
 	xp: number;
 }
 
@@ -151,13 +151,13 @@ export const CONTRACT_ROTATION_WEEKLY_MAX = 7;
 export const CONTRACT_ROTATION_FREE_REROLLS = 1;
 
 /** Pay. The owner tunes these; the API reads them from here. */
-export const CONTRACT_ROTATION_DAILY_SCRAP = 1;
-export const CONTRACT_ROTATION_WEEKLY_SCRAP = 3;
+export const CONTRACT_ROTATION_DAILY_BARS = 1;
+export const CONTRACT_ROTATION_WEEKLY_BARS = 3;
 export const CONTRACT_ROTATION_STAR_REWARD: ContractRotationReward = {
-	metalScrap: 9,
+	bars: 9,
 	xp: 5000,
 };
-/** The weekly star's id in payouts and metal ledger keys. */
+/** The weekly star's id in payouts and bar ledger keys. */
 export const CONTRACT_ROTATION_STAR_ID = "weekly-star";
 
 // ---------- Days and weeks, in UTC ----------
@@ -205,7 +205,7 @@ export function rotationPeriodKey(
 /**
  * "week-2971": the period of a weekly admin contract at `now`, as the plugin
  * resets its progress (GetContractPeriod in contracts_progress.inc) and the
- * API keys its payouts and metal. It turns over on Tuesday 00:00 UTC; see
+ * API keys its payouts and bars. It turns over on Tuesday 00:00 UTC; see
  * contractWeekNumber in lib/rotation-calendar.ts for the numbering.
  */
 export function contractWeekPeriod(now: number): string {

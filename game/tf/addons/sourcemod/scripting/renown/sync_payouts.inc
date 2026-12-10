@@ -36,11 +36,11 @@ void PayRenownContractXp(int client, HTTPResponse response)
         char title[96];
         GetRenownJsonString(payout, "title", title, sizeof(title));
         int xp = GetRenownJsonInt(payout, "xp");
-        // Daily orders and weekly operations say what they are and the metal
-        // they paid (contract_rotation.inc).
+        // Daily orders and weekly operations say what they are and the
+        // Australium bars they paid (contract_rotation.inc).
         char kind[16];
         GetRenownJsonString(payout, "kind", kind, sizeof(kind));
-        int scrap = GetRenownJsonInt(payout, "metalScrap");
+        int bars = GetRenownJsonInt(payout, "bars");
         delete payout;
         if (xp <= 0)
         {
@@ -52,7 +52,7 @@ void PayRenownContractXp(int client, HTTPResponse response)
         }
         CleanRenownChatText(title, sizeof(title));
         GrantRenownXp(client, xp);
-        if (!AnnounceRenownRotationPayout(client, kind, title, xp, scrap < 0 ? 0 : scrap))
+        if (!AnnounceRenownRotationPayout(client, kind, title, xp, bars < 0 ? 0 : bars))
         {
             RenownChat(client, "Contract paid: {value}%s{reset}. {value}+%d XP{reset}.", title, xp);
         }

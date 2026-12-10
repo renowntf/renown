@@ -179,19 +179,6 @@
 	object-fit: contain;
 }
 
-/* Metal: TF2's own icons for its three metals (tf-backpack-art.css). */
-.pfx-metal {
-	display: inline-flex;
-	gap: 4px;
-	align-items: center;
-	font-family: var(--rn-display);
-	font-size: 18px;
-}
-
-.pfx-ingot {
-	width: 30px;
-}
-
 .pfx-left {
 	font-variant-numeric: tabular-nums;
 }

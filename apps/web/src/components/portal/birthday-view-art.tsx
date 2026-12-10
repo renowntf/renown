@@ -1,11 +1,11 @@
 // Gift art for the birthday crate, drawn in TF2's flat painted look. The paint
-// and the metal are the game's own backpack art (tf-backpack-art.tsx).
+// and the Australium bars are the game's own art (tf-backpack-art.tsx).
 
 import type { BirthdayGift } from "@renown/game-data";
 import { BIRTHDAY_QUALITY_COLOURS } from "@renown/game-data";
 import type { CSSProperties } from "react";
 
-import { TfMetal, TfPaintCan } from "../tf-backpack-art";
+import { TfBar, TfPaintCan } from "../tf-backpack-art";
 
 function PartyHat() {
 	return (
@@ -114,8 +114,8 @@ export function GiftArt({ gift }: { gift: BirthdayGift }) {
 			return <TfPaintCan className="bd-can" color="#f29bb8" />;
 		case "unusual":
 			return <Confetti />;
-		case "metal":
-			return <TfMetal className="bd-metal" kind="refined" />;
+		case "bars":
+			return <TfBar className="bd-bar" />;
 		case "boost":
 			return <BoostStamp />;
 		case "title":

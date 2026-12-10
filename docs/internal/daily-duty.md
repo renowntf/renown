@@ -18,7 +18,7 @@ Rules: `packages/game-data/src/daily-duty.ts` (imports nothing, shared by API an
 
 | Day of card | Reward | Good for |
 | --- | --- | --- |
-| 14 | +1,000 XP and a Squad Banner | The whole squad earns +10% metal for one run |
+| 14 | +1,000 XP and a Squad Banner | The whole squad earns +10% bars for one run |
 
 The API tracks `rerolls` (Contract Rerolls held) and spends one when a merc swaps a daily order or a weekly operation (see [Daily orders and weekly operations](./contracts-rotation)). The Squad Banner is the useful item of the same name in the cosmetics catalog.
 
@@ -31,7 +31,7 @@ A Late Slip saves the streak on a missed day. The API spends one by itself on th
 | Route | Does |
 | --- | --- |
 | `GET /api/renown/daily-duty` | The merc's `DailyDuty` |
-| `POST /api/renown/daily-duty` | Punches today if open, pays `dutyPunchXp(streak)` XP, the Scrap, and any star reward; answers with the new `DailyDuty`. A second punch the same day changes nothing |
+| `POST /api/renown/daily-duty` | Punches today if open, pays `dutyPunchXp(streak)` XP, the bar (`DUTY_PUNCH_BARS`), and any star reward; answers with the new `DailyDuty`. A second punch the same day changes nothing |
 
 Server sync from the plugin punches the day when a wave is cleared, with the same payout and `todayBy: "game"`. Missed days are settled on the next read or punch, one `afterMissedDay` per missed day.
 

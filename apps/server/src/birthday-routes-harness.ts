@@ -221,10 +221,9 @@ export function rewards(steamId: string) {
 		.filter((grant) => grant.steamId === steamId);
 }
 
-export function refined(steamId: string): number {
+export function grantedBars(steamId: string): number {
 	return rewards(steamId).reduce(
-		(sum, grant) =>
-			sum + (typeof grant.refined === "number" ? grant.refined : 0),
+		(sum, grant) => sum + (typeof grant.bars === "number" ? grant.bars : 0),
 		0
 	);
 }

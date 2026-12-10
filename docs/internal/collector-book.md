@@ -27,15 +27,15 @@ Titles, avatar frames, profile effects, nameplates, poses and models get chapter
 
 ## Seals and Collector's quality
 
-Not built. It waits for metal and the cosmetics system.
+Not built. It waits for Australium bars and the cosmetics system.
 
 TF2's Collector's quality marks an item made by someone who gathered a great many of it. In Renown it comes from the book: **filling a chapter earns a Collector's item**, with its name in Collector's red `#AA0000`.
 
 | Seal | Reward |
 | --- | --- |
-| Medals | **Decorated** title, 2 Refined, and a Collector's copy of the Season finisher medal |
-| Spells | **Spellbinder** title, 2 Refined |
-| Tokens | **Quartermaster** title, 2 Refined |
+| Medals | **Decorated** title, 18 bars, and a Collector's copy of the Season finisher medal |
+| Spells | **Spellbinder** title, 18 bars |
+| Tokens | **Quartermaster** title, 18 bars |
 | Every chapter of a season | **Collector** title and the Collector's Book as a profile banner |
 
 All earned, none bought, and none of it touches combat, as with every item in Renown.
@@ -48,7 +48,7 @@ The site reads the book from what the portal already sends. Three gaps are serve
 
 1. **A found list.** Tokens are spent, so the Tokens page can only show what you hold today. The API should record the first time a player gets each item (item id and date) and keep it. Then a mount stays filled, and the info box can say "First found 3 Dec".
 2. **Past seasons.** Medals are read from this season's contracts. To keep old pages, the found list must hold season items after the season rolls over.
-3. **Seal rewards.** Paying a title, metal and a Collector's item when a chapter fills needs the metal balance and owned items from Cosmetics and items.
+3. **Seal rewards.** Paying a title, bars and a Collector's item when a chapter fills needs the bar balance and owned items from Cosmetics and items.
 
 In game, the plugin can print one chat line when a mount fills: "New in your Collector's Book: Tank buster (No. 03)".
 

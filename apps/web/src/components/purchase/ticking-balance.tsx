@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
-import { formatNumber } from "../portal/shared";
+import { BarAmount } from "../tf-backpack-art";
 import { formatAmount, type PurchaseCurrency } from "./purchase-fx-options";
 
 /** When the icon of the buy in progress lands. Balances shown elsewhere wait
@@ -59,6 +59,26 @@ export function useCountDown(
 }
 
 /**
+ * An amount in its currency: bars as the bar and the whole number, shards
+ * and credits in words (`unit` in place of the usual word).
+ */
+export function Amount({
+	amount,
+	currency,
+	unit,
+}: {
+	amount: number;
+	currency: PurchaseCurrency;
+	unit?: string;
+}) {
+	return currency === "bars" ? (
+		<BarAmount amount={amount} />
+	) : (
+		<>{formatAmount(amount, currency, unit)}</>
+	);
+}
+
+/**
  * A balance that counts down when it drops, in step with the purchase
  * animation: it waits for the bought icon to land, then ticks. Rises (and
  * everything, with less motion) show at once.
@@ -99,9 +119,7 @@ export function TickingBalance({
 	}, [value]);
 	return (
 		<span className="pfx-left">
-			{unit && currency !== "metal"
-				? `${formatNumber(Math.max(0, Math.round(shown)))} ${unit}`
-				: formatAmount(shown, currency)}
+			<Amount amount={shown} currency={currency} unit={unit} />
 		</span>
 	);
 }

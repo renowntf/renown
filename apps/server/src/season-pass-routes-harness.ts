@@ -172,7 +172,7 @@ export function wallet() {
 	return database
 		.documents("renown_cosmetics")
 		.find((doc) => doc._id === merc.steamId) as
-		| { metalScrap?: number; owned?: string[] }
+		| { bars?: number; owned?: string[] }
 		| undefined;
 }
 

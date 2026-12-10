@@ -11,8 +11,8 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { SoundId } from "../sound";
+import { BarAmount } from "../tf-backpack-art";
 import type { BackpackItem, emptyWords } from "./items-backpack";
-import { MetalBars } from "./locker-view-metal";
 import { tipStyle, useSlotTip } from "./slot-tip";
 
 /** One page of the backpack, as TF2 draws it: ten slots across, five down. */
@@ -51,12 +51,12 @@ function pickSound(id: string): SoundId | undefined {
 
 function Inspect({
 	empty,
-	meltedScrap,
+	meltedBars,
 	owned,
 	selected,
 }: {
 	empty: ReturnType<typeof emptyWords>;
-	meltedScrap: number;
+	meltedBars: number;
 	owned: number;
 	selected: BackpackItem | undefined;
 }) {
@@ -92,10 +92,10 @@ function Inspect({
 			</p>
 			<h2>{selected.label}</h2>
 			{selected.detail ? <p>{selected.detail}</p> : null}
-			{selected.kind === "heads" && meltedScrap > 0 ? (
+			{selected.kind === "heads" && meltedBars > 0 ? (
 				<p className="bp-inspect__melt">
 					Melted from spare heads so far
-					<MetalBars scrap={meltedScrap} />
+					<BarAmount amount={meltedBars} className="lk-bars" />
 				</p>
 			) : null}
 			<span className="rn-stamp">{selected.full ? "Full stack" : "Owned"}</span>
@@ -106,7 +106,7 @@ function Inspect({
 export function BackpackSheet({
 	empty,
 	found,
-	meltedScrap,
+	meltedBars,
 	onSheet,
 	owned,
 	shown,
@@ -115,7 +115,7 @@ export function BackpackSheet({
 	empty: ReturnType<typeof emptyWords>;
 	/** The items the search and filters leave, sorted. */
 	found: readonly BackpackItem[];
-	meltedScrap: number;
+	meltedBars: number;
 	onSheet: (sheet: number) => void;
 	/** Every item in the backpack, before the search and filters. */
 	owned: number;
@@ -211,7 +211,7 @@ export function BackpackSheet({
 
 			<Inspect
 				empty={empty}
-				meltedScrap={meltedScrap}
+				meltedBars={meltedBars}
 				owned={owned}
 				selected={selected}
 			/>

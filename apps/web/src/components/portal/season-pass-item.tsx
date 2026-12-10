@@ -15,7 +15,7 @@ export function itemName(
 	const rewardQuality = battlePassRewardQuality(reward, seasonOver);
 	const quality =
 		rewardQuality === "unique" ? "" : QUALITY_WORDS[rewardQuality];
-	if (!quality || reward.kind === "metal" || reward.kind === "contractReroll") {
+	if (!quality || reward.kind === "bars" || reward.kind === "contractReroll") {
 		return reward.label;
 	}
 	return `${quality} ${reward.label}`;

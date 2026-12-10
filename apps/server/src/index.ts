@@ -29,6 +29,8 @@ import { cors } from "hono/cors";
 import { accountDataHandler } from "./account-data";
 import { ensureAchievementIndexes } from "./achievement-store";
 import { ensureAnnouncementIndexes } from "./announcement-store";
+import { ensureBarIndexes } from "./bar-store";
+import { migrateBarsAtStart } from "./bars-migration-start";
 import { ensureBirthdayIndexes } from "./birthday-store";
 import { ensureChatModerationIndexes } from "./chat/chat-moderation-store";
 import { ensureChatIndexes } from "./chat/chat-store";
@@ -379,6 +381,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(ensureRunPickIndexes);
 	runtime.runFork(ensureChatIndexes);
 	runtime.runFork(ensureChatModerationIndexes);
+	runtime.runFork(ensureBarIndexes);
 	// After a run: countdowns and lobby groups that are due, every second
 	// (services/post-match.ts). A failed round is logged; the next one runs.
 	runtime.runFork(
@@ -391,6 +394,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 			)
 		)
 	);
+	// Old currency fields move to Australium bars before any route serves, so
+	// no balance is read in the old shape (bars-migration.ts).
+	await runtime.runPromise(migrateBarsAtStart);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),

@@ -86,8 +86,8 @@ export interface LevelReward {
 	itemName: string;
 	/** Paid by the game server. */
 	shards: number;
-	/** Paid by the API into the metal balance. */
-	scrap: number;
+	/** Australium bars, paid by the API into the wallet. */
+	bars: number;
 }
 
 function reward(
@@ -97,13 +97,13 @@ function reward(
 	extra: Partial<LevelReward>
 ): LevelReward {
 	return {
+		bars: 0,
 		itemId: null,
 		itemKind: null,
 		itemName: "",
 		key,
 		kind,
 		name,
-		scrap: 0,
 		shards: 0,
 		title: "",
 		...extra,
@@ -150,7 +150,7 @@ export function levelReward(
 						title: item.name,
 					}
 				: {}),
-			scrap: tuning.starScrap,
+			bars: tuning.starBars,
 			shards: tuning.starShards,
 		});
 	}
@@ -175,7 +175,7 @@ export function levelReward(
 		/^[a-z0-9-]{1,64}$/.test(parts[1] ?? "")
 	) {
 		return reward(key, "weapon", `${parts[1]} level ${tuning.weaponMaxLevel}`, {
-			scrap: tuning.weaponTopScrap,
+			bars: tuning.weaponTopBars,
 		});
 	}
 	return null;

@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	ACHIEVEMENT_TIERS,
+	BAR_EARNINGS,
 	BIG_SQUAD_TEAM_SIZE,
+	barEarningsWith,
 	battlePassProgress,
 	battlePassProgressWith,
 	bountyContractRows,
@@ -21,9 +23,7 @@ import {
 	dutyStreakRewardsWith,
 	effectiveTunables,
 	MASTERY_RANKS,
-	METAL_EARNINGS,
 	MVM_ROBOT_BOUNTIES,
-	metalEarningsWith,
 	PARTY_MAX_INVITES,
 	PARTY_MAX_MEMBERS,
 	PLAYLISTS,
@@ -132,8 +132,8 @@ describe("Tunables: defaults are today's constants (no change on deploy)", () =>
 				);
 			}
 		}
-		const { dailyDuty: _duty, ...earnings } = metalEarningsWith();
-		const { dailyDuty: _constant, ...constants } = METAL_EARNINGS;
+		const { dailyDuty: _duty, ...earnings } = barEarningsWith();
+		const { dailyDuty: _constant, ...constants } = BAR_EARNINGS;
 		expect(earnings).toEqual(constants);
 		expect(smissmasContractsWith()).toEqual([...SMISSMAS_CONTRACTS]);
 		for (const rank of [1, 2, 3, 4, 5]) {

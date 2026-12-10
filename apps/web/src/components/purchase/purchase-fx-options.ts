@@ -1,15 +1,14 @@
 // What a buy tells the receipt, the receipt's timeline, and amounts in words.
 //
 // Money rule: nothing made from Valve's TF2 art is sold for real money. Those
-// things are paid with earned metal (or credits, or Spell Shards), so a
-// receipt never shows dollars, and this module has no way to.
+// things are paid with earned Australium bars (or credits, or Spell Shards),
+// so a receipt never shows dollars, and this module has no way to.
 
-import { refValue } from "../cosmetics/types";
 import { formatNumber } from "../portal/shared";
 import { isSoundId, playSound, type SoundId } from "../sound";
 
 /** What it was paid with. All of it is earned in play, never bought. */
-export type PurchaseCurrency = "metal" | "credits" | "shards";
+export type PurchaseCurrency = "bars" | "credits" | "shards";
 
 export interface PurchaseFxOptions {
 	/** The balance after the buy, in the same unit as the price. */
@@ -25,7 +24,7 @@ export interface PurchaseFxOptions {
 	image?: string | null;
 	/** The item's name, as the store shows it. */
 	item: string;
-	/** What was paid. For metal, the count of Scrap (9 Scrap = 1 Refined). */
+	/** What was paid, a whole number in its currency. */
 	price: number;
 	quantity?: number;
 	/** Where the icon flies: the backpack (Items) or the loadout. */
@@ -68,14 +67,14 @@ export function sfx(id: string, fallback: SoundId, volume?: number) {
 	playSound(isSoundId(id) ? id : fallback, { volume });
 }
 
-/** An amount in words: "1.44 ref", "900 shards", "1,200 credits". */
+/**
+ * An amount in words: "900 shards", "1,200 credits", or `unit` in place of
+ * the currency's word. Bars are never words: they show as BarAmount.
+ */
 export function formatAmount(
 	amount: number,
-	currency: PurchaseCurrency
+	currency: Exclude<PurchaseCurrency, "bars">,
+	unit: string = currency
 ): string {
-	const value = Math.max(0, Math.round(amount));
-	if (currency === "metal") {
-		return `${refValue(value)} ref`;
-	}
-	return `${formatNumber(value)} ${currency === "shards" ? "shards" : "credits"}`;
+	return `${formatNumber(Math.max(0, Math.round(amount)))} ${unit}`;
 }

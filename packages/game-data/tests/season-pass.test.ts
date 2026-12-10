@@ -193,15 +193,13 @@ describe("season battle pass content", () => {
 					level += BATTLE_PASS_MILESTONE_EVERY
 				) {
 					const free = passRewardsAt(pass, level, "free");
-					// A cosmetic up to 40 and on the last level, and a Refined Metal
-					// on every milestone.
+					// A cosmetic up to 40 and on the last level, and 9 bars on
+					// every milestone.
 					expect(free.some((reward) => reward.cosmeticId !== null)).toBe(
 						level <= 40 || level === pass.levels
 					);
 					expect(
-						free.some(
-							(reward) => reward.kind === "metal" && reward.amount === 9
-						)
+						free.some((reward) => reward.kind === "bars" && reward.amount === 9)
 					).toBe(true);
 				}
 				const headline = passHeadline(pass);
@@ -226,10 +224,10 @@ describe("season battle pass content", () => {
 				}
 			});
 
-			test("season items age, metal and rerolls do not", () => {
+			test("season items age, bars and rerolls do not", () => {
 				for (const reward of pass.rewards) {
 					const plain =
-						reward.kind === "metal" || reward.kind === "contractReroll";
+						reward.kind === "bars" || reward.kind === "contractReroll";
 					expect(reward.season).toBe(plain ? null : pass.seasonId);
 					expect(battlePassRewardQuality(reward, true)).toBe(
 						plain ? reward.quality : "vintage"
@@ -449,7 +447,7 @@ describe("R-23: the pass is as long as the season config says", () => {
 		expect(Math.max(...short.rewards.map((reward) => reward.level))).toBe(30);
 	});
 
-	test("levels after 50 pay metal or a reroll, never a made-up item", () => {
+	test("levels after 50 pay bars or a reroll, never a made-up item", () => {
 		const pass = passForSeason(DEFAULT_SEASON);
 		const late = pass.rewards.filter(
 			(reward) => reward.level > 50 && reward.level < pass.levels
@@ -457,7 +455,7 @@ describe("R-23: the pass is as long as the season config says", () => {
 		expect(late.length).toBeGreaterThan(0);
 		expect(
 			late.every(
-				(reward) => reward.kind === "metal" || reward.kind === "contractReroll"
+				(reward) => reward.kind === "bars" || reward.kind === "contractReroll"
 			)
 		).toBe(true);
 	});

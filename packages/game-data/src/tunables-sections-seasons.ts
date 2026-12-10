@@ -1,4 +1,4 @@
-// The season, holiday, metal, party and boss sizing sections of the admin
+// The season, holiday, bars, party and boss sizing sections of the admin
 // tunables. Each default is the constant the rules already use. Listed in
 // order in tunables-sections.ts.
 
@@ -9,7 +9,7 @@ import {
 	ROTATION_WEEKLY_CLEARS,
 } from "./community-goals-rotation-config";
 import { COSMETIC_CATALOG } from "./cosmetics";
-import { METAL_EARNINGS, METAL_WAVES_PER_RUN } from "./cosmetics/metal";
+import { BAR_EARNINGS, BAR_WAVES_PER_RUN } from "./cosmetics/bars";
 import { EXPEDITION_LIMITS } from "./expeditions";
 import {
 	bool,
@@ -91,9 +91,9 @@ const PLAYLIST_SIZES = {
 const SMISSMAS_START = `${SMISSMAS_YEAR}-12-01`;
 const SMISSMAS_END = `${SMISSMAS_YEAR + 1}-01-07`;
 
-/** Metal items of the Mann Co. Catalog: the only items with a price. */
-export const METAL_PRICED_ITEM_IDS: readonly string[] = COSMETIC_CATALOG.filter(
-	(item) => item.source.kind === "metal"
+/** Items of the Mann Co. Catalog sold for bars: the only items with a price. */
+export const BAR_PRICED_ITEM_IDS: readonly string[] = COSMETIC_CATALOG.filter(
+	(item) => item.source.kind === "bars"
 ).map((item) => item.id);
 
 const SMISSMAS_CONTRACT_IDS: readonly string[] = SMISSMAS_CONTRACTS.map(
@@ -143,72 +143,66 @@ export const SMISSMAS_SECTION: TunableSection = {
 	public: true,
 };
 
-/** Scrap an earning pays, from 0 to 1,000. */
-function scrap(key: string, label: string, value: number) {
-	return int(key, label, value, 0, 1000, { unit: "scrap" });
+/** Australium bars an earning pays, from 0 to 1,000. */
+function barEarning(key: string, label: string, value: number) {
+	return int(key, label, value, 0, 1000, { unit: "bars" });
 }
 
 export const COSMETICS_SECTION: TunableSection = {
 	fields: [
-		int("wave", "Scrap per cleared wave", METAL_EARNINGS.wave, 0, 100, {
-			unit: "scrap",
+		int("wave", "Australium bars per cleared wave", BAR_EARNINGS.wave, 0, 100, {
+			unit: "bars",
 		}),
-		int(
-			"wavesPerRun",
-			"Waves a run pays metal for",
-			METAL_WAVES_PER_RUN,
-			0,
-			100
-		),
-		scrap(
+		int("wavesPerRun", "Waves a run pays bars for", BAR_WAVES_PER_RUN, 0, 100),
+		barEarning(
 			"dailyContract",
-			"Scrap per daily contract",
-			METAL_EARNINGS.dailyContract
+			"Australium bars per daily contract",
+			BAR_EARNINGS.dailyContract
 		),
-		scrap(
+		barEarning(
 			"weeklyContract",
-			"Scrap per weekly contract",
-			METAL_EARNINGS.weeklyContract
+			"Australium bars per weekly contract",
+			BAR_EARNINGS.weeklyContract
 		),
-		scrap(
+		barEarning(
 			"missionContract",
-			"Scrap per mission contract",
-			METAL_EARNINGS.missionContract
+			"Australium bars per mission contract",
+			BAR_EARNINGS.missionContract
 		),
-		scrap(
+		barEarning(
 			"seasonContract",
-			"Scrap per season contract",
-			METAL_EARNINGS.seasonContract
+			"Australium bars per season contract",
+			BAR_EARNINGS.seasonContract
 		),
-		scrap(
+		barEarning(
 			"extraction",
-			"Scrap per banked extraction haul",
-			METAL_EARNINGS.extraction
+			"Australium bars per banked extraction haul",
+			BAR_EARNINGS.extraction
 		),
-		scrap(
+		barEarning(
 			"fiveStarClear",
-			"Scrap per 5-star mission clear",
-			METAL_EARNINGS.fiveStarClear
+			"Australium bars per 5-star mission clear",
+			BAR_EARNINGS.fiveStarClear
 		),
-		scrap(
+		barEarning(
 			"tenSeasonLevels",
-			"Scrap every 10 season levels",
-			METAL_EARNINGS.tenSeasonLevels
+			"Australium bars every 10 season levels",
+			BAR_EARNINGS.tenSeasonLevels
 		),
 		idMap({
-			help: "Per catalog item id, its price in Scrap. Only items sold for metal have one; nothing is sold for money.",
+			help: "Per catalog item id, its price in Australium bars. Only items sold for bars have one; nothing is sold for money.",
 			item: "int",
 			key: "prices",
-			keys: METAL_PRICED_ITEM_IDS,
+			keys: BAR_PRICED_ITEM_IDS,
 			label: "Catalog prices",
 			max: 100_000,
 			min: 0,
-			unit: "scrap",
+			unit: "bars",
 		}),
 	],
 	group: "cosmetics",
 	id: "cosmetics",
-	label: "Metal and catalog prices",
+	label: "Australium bars and catalog prices",
 	plugin: false,
 	public: true,
 };

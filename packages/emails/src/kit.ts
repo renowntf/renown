@@ -48,13 +48,13 @@ export {
 } from "./kit/parts";
 export {
 	asset,
+	bars,
 	dollars,
 	duration,
 	esc,
 	host,
 	link,
 	maskAddress,
-	metal,
 	num,
 	ordinal,
 	plural,

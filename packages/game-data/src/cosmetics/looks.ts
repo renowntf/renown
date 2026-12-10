@@ -1,15 +1,13 @@
 // What a merc wears: name paints, hats and the unusual effects behind them.
 
 import {
+	bars,
 	contract,
 	earned,
 	FINISHER,
 	grant,
 	ICONS,
 	kebab,
-	metal,
-	RECLAIMED,
-	REFINED,
 	SCREAM_FORTRESS,
 	SMISSMAS_SEASON_ID,
 } from "./builders";
@@ -18,16 +16,16 @@ import type { CosmeticEarnRule, CosmeticItem } from "./types";
 // Paints --------------------------------------------------------------------
 
 const PAINTS: [string, string, number | null][] = [
-	["A Color Similar to Slate", "#2F4F4F", 2 * RECLAIMED],
-	["Drably Olive", "#808000", 2 * RECLAIMED],
-	["Ye Olde Rustic Colour", "#7C6C57", 2 * RECLAIMED],
-	["Mann Co. Orange", "#CF7336", REFINED],
-	["Color No. 216-190-216", "#D8BED8", REFINED],
-	["The Bitter Taste of Defeat and Lime", "#32CD32", REFINED],
-	["Pink as Hell", "#FF69B4", 2 * REFINED],
-	["Noble Hatter's Violet", "#51384A", 2 * REFINED],
-	["An Extraordinary Abundance of Tinge", "#E7E7E7", 2 * REFINED],
-	["Team Spirit", "team", 3 * REFINED],
+	["A Color Similar to Slate", "#2F4F4F", 6],
+	["Drably Olive", "#808000", 6],
+	["Ye Olde Rustic Colour", "#7C6C57", 6],
+	["Mann Co. Orange", "#CF7336", 9],
+	["Color No. 216-190-216", "#D8BED8", 9],
+	["The Bitter Taste of Defeat and Lime", "#32CD32", 9],
+	["Pink as Hell", "#FF69B4", 18],
+	["Noble Hatter's Violet", "#51384A", 18],
+	["An Extraordinary Abundance of Tinge", "#E7E7E7", 18],
+	["Team Spirit", "team", 27],
 	["Australium Gold", "#E7B53B", null],
 ];
 
@@ -47,7 +45,7 @@ export const paints: CosmeticItem[] = PAINTS.map(([name, color, price]) => ({
 	source:
 		price === null
 			? earned("Earned with the Season finisher medal", FINISHER)
-			: metal(price),
+			: bars(price),
 	...(price === null ? { shine: true } : {}),
 }));
 
@@ -77,7 +75,7 @@ const ALL_CLASS_HATS = [
 	"Hat With No Name",
 ];
 
-const hat = (name: string, classes: string[], scrap: number): CosmeticItem => ({
+const hat = (name: string, classes: string[], price: number): CosmeticItem => ({
 	blurb: classes.length
 		? `A ${classes[0]} hat. Worn on your avatar and in the server.`
 		: "Any class. Worn on your avatar and in the server.",
@@ -87,7 +85,7 @@ const hat = (name: string, classes: string[], scrap: number): CosmeticItem => ({
 	kind: "hat",
 	name,
 	quality: "unique",
-	source: metal(scrap),
+	source: bars(price),
 });
 
 /** The Santa hat of the Smissmas season (game-data smissmas.ts, site). */
@@ -118,9 +116,9 @@ const santaHat: CosmeticItem = {
 export const hats: CosmeticItem[] = [
 	santaHat,
 	...CLASS_HATS.flatMap(([playerClass, names]) =>
-		names.map((name) => hat(name, [playerClass], 2 * REFINED))
+		names.map((name) => hat(name, [playerClass], 18))
 	),
-	...ALL_CLASS_HATS.map((name) => hat(name, [], 3 * REFINED)),
+	...ALL_CLASS_HATS.map((name) => hat(name, [], 27)),
 ];
 
 // Unusual effects -----------------------------------------------------------

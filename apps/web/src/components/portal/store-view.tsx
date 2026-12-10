@@ -2,9 +2,9 @@
 
 // Store: buying only. One row of shelves (shelves.ts), the same row and order
 // as the Loadout, where what you buy is worn:
-//   cosmetic shelves   the Mann Co. Catalog for metal (the Loadout's board in
-//                      "shop" mode)
-//   Taunts             TF2's taunts, for metal (store-taunts.tsx)
+//   cosmetic shelves   the Mann Co. Catalog for Australium bars (the
+//                      Loadout's board in "shop" mode)
+//   Taunts             TF2's taunts, for Australium bars (store-taunts.tsx)
 //   Spells             weapon spells, for Spell Shards earned in play: sold
 //                      here while the web sells them, else shown with the
 //                      game's menu while the servers are open (spellShelf,
@@ -34,8 +34,8 @@ import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
 import type { PlayGate } from "../enlistment";
 import { failPurchaseFx, TickingBalance } from "../purchase/purchase-receipt";
 import { playSound } from "../sound";
+import { BarAmount } from "../tf-backpack-art";
 import { LockerView } from "./locker-view";
-import { MetalBars } from "./locker-view-metal";
 import type { LockerYou } from "./locker-view-state";
 import { AuthStrip, Coin, Rule, shopArt } from "./shared";
 import { ShelfLayout, ShelfTabs } from "./shelf-tabs";
@@ -198,10 +198,10 @@ export function StoreView({
 				<header className="st-head">
 					<dl className="st-purse">
 						<div>
-							<dt>Your metal</dt>
+							<dt>Your bars</dt>
 							<dd>
 								{me ? (
-									<MetalBars all scrap={me.metalScrap} />
+									<BarAmount amount={me.bars} size="lg" />
 								) : (
 									<span className="st-purse__none">
 										{purseWords(authenticated, meStateOf(mine))}

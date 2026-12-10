@@ -1,11 +1,11 @@
 import { contractWeekNumbers, seasonContractPeriod } from "@renown/game-data";
 
+import type { BarCredit } from "./bar-store";
 import type { PayableContract } from "./contract-payout-store";
-import type { MetalCredit } from "./metal-store";
 
-// The period a contract's XP payout and metal are keyed by, from what a game
+// The period a contract's XP payout and bars are keyed by, from what a game
 // server's sync reports. Rules only, no database: contract-payout-store.ts
-// strikes the XP payouts and cosmetics-metal.ts credits the metal, both by
+// strikes the XP payouts and cosmetics-bars.ts credits the bars, both by
 // the keys built here, so the two can never disagree on a period.
 
 /** A contract as a game server's sync reports it. */
@@ -98,17 +98,17 @@ export function dueContractPayouts(
 }
 
 /**
- * The metal a sync's completed contracts pay, once per contract and period:
+ * The bars a sync's completed contracts pay, once per contract and period:
  * the same period the contract's XP payout has. A completion in a period the
- * API does not accept pays no metal.
+ * API does not accept pays no bars.
  */
-export function contractMetalCredits(
+export function contractBarCredits(
 	contracts: readonly ReportedContract[],
-	rates: ReadonlyMap<string, { cadence: string; scrap: number; title: string }>,
+	rates: ReadonlyMap<string, { bars: number; cadence: string; title: string }>,
 	seasonNumber: number,
 	now: Date
-): MetalCredit[] {
-	const credits: MetalCredit[] = [];
+): BarCredit[] {
+	const credits: BarCredit[] = [];
 	for (const contract of contracts) {
 		const rate = contract.completed ? rates.get(contract.id) : undefined;
 		const period = rate
@@ -118,9 +118,9 @@ export function contractMetalCredits(
 			continue;
 		}
 		credits.push({
+			bars: rate.bars,
 			key: `contract:${contract.id}:${period}`,
 			reason: `Contract: ${rate.title}`,
-			scrap: rate.scrap,
 		});
 	}
 	return credits;

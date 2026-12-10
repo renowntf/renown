@@ -1,6 +1,6 @@
 "use client";
 
-// The signed-in merc's cosmetics: metal, owned items and loadout, kept once
+// The signed-in merc's cosmetics: bars, owned items and loadout, kept once
 // per page, with buy and equip. Both are optimistic: the screen changes at
 // once and goes back if the API refuses.
 
@@ -101,8 +101,8 @@ function priceOf(source: CosmeticSource | undefined): number | null {
 	if (!source) {
 		return null;
 	}
-	if (source.kind === "metal") {
-		return source.scrap;
+	if (source.kind === "bars") {
+		return source.bars;
 	}
 	return source.kind === "free" ? 0 : null;
 }
@@ -126,13 +126,13 @@ function buyItem(itemId: string): Promise<boolean> {
 		return Promise.resolve(false);
 	}
 	const price = priceOf(source);
-	if (price !== null && price > current.data.metalScrap) {
+	if (price !== null && price > current.data.bars) {
 		return Promise.resolve(false);
 	}
 	const spent = price ?? 0;
 	patchMe((me) => ({
 		...me,
-		metalScrap: me.metalScrap - spent,
+		bars: me.bars - spent,
 		owned: [...me.owned, itemId],
 	}));
 	const run = (async () => {
@@ -148,7 +148,7 @@ function buyItem(itemId: string): Promise<boolean> {
 		}
 		patchMe((me) => ({
 			...me,
-			metalScrap: me.metalScrap + spent,
+			bars: me.bars + spent,
 			owned: me.owned.filter((id) => id !== itemId),
 		}));
 		return false;
@@ -208,7 +208,7 @@ async function equipItem(
 }
 
 /**
- * The signed-in merc's metal, owned items and loadout, with buy and equip.
+ * The signed-in merc's bars, owned items and loadout, with buy and equip.
  * Both are optimistic: the screen changes at once and goes back if the API
  * refuses. With `enabled` false (signed out) the answer is "missing".
  */

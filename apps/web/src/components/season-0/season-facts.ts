@@ -180,7 +180,7 @@ export const NAV_PARTS: readonly NavPart[] = [
 	{ id: "loadout", label: "Loadout", number: 6 },
 	{ id: "debrief", label: "Loot", number: 7 },
 	{ id: "book", label: "Collecting", number: 8 },
-	{ id: "earned", label: "Metal", number: 9 },
+	{ id: "earned", label: "Bars", number: 9 },
 	{ id: "community", label: "Community", number: 10 },
 ];
 

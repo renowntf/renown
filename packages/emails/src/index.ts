@@ -89,7 +89,7 @@ export const EMAIL_TEMPLATES = {
 	}),
 	receipt: entry({
 		description:
-			"Mann Co. receipt. Metal for TF2 items, dollars only for passes and subscriptions.",
+			"Mann Co. receipt. Australium bars for TF2 items, dollars only for passes and subscriptions.",
 		id: "receipt",
 		kind: "transactional",
 		preference: "orders",
@@ -158,7 +158,7 @@ export {
 	EMAIL_EXAMPLES,
 	EXAMPLE_CONTEXT,
 } from "./examples";
-export { dollars, esc, maskAddress, metal, whenUtc } from "./kit";
+export { bars, dollars, esc, maskAddress, whenUtc } from "./kit";
 export * from "./records-page";
 export * from "./templates/account/account-deleted";
 export type {
