@@ -115,51 +115,51 @@ export function StoreItems({
 		<div className="mc-items">
 			<div className="mc-filters">
 				{classed ? (
-				<div className="mc-field mc-field--classes">
-					<span className="mc-field__label" id="mc-classes-label">
-						Classes:
-					</span>
-					{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of icons */}
-					<div
-						aria-labelledby="mc-classes-label"
-						className="mc-classes"
-						role="group"
-					>
-						<button
-							aria-label="All classes"
-							aria-pressed={classId === "all"}
-							className="mc-class mc-class--all"
-							onClick={() => pickClass("all")}
-							title="All classes"
-							type="button"
+					<div className="mc-field mc-field--classes">
+						<span className="mc-field__label" id="mc-classes-label">
+							Classes:
+						</span>
+						{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of icons */}
+						<div
+							aria-labelledby="mc-classes-label"
+							className="mc-classes"
+							role="group"
 						>
-							<svg aria-hidden="true" viewBox="0 0 32 32">
-								<circle cx="16" cy="16" r="10" />
-								<circle className="mc-class__dot" cx="16" cy="16" r="2.6" />
-							</svg>
-						</button>
-						{HAT_CLASSES.map((entry) => (
 							<button
-								aria-label={sentenceCase(entry)}
-								aria-pressed={classId === entry}
-								className="mc-class"
-								data-sound={`class-${entry}`}
-								key={entry}
-								onClick={() => pickClass(entry)}
-								title={sentenceCase(entry)}
+								aria-label="All classes"
+								aria-pressed={classId === "all"}
+								className="mc-class mc-class--all"
+								onClick={() => pickClass("all")}
+								title="All classes"
 								type="button"
 							>
-								<Image
-									alt=""
-									height={30}
-									src={CLASS_ICON_URLS[entry] ?? ""}
-									unoptimized
-									width={30}
-								/>
+								<svg aria-hidden="true" viewBox="0 0 32 32">
+									<circle cx="16" cy="16" r="10" />
+									<circle className="mc-class__dot" cx="16" cy="16" r="2.6" />
+								</svg>
 							</button>
-						))}
+							{HAT_CLASSES.map((entry) => (
+								<button
+									aria-label={sentenceCase(entry)}
+									aria-pressed={classId === entry}
+									className="mc-class"
+									data-sound={`class-${entry}`}
+									key={entry}
+									onClick={() => pickClass(entry)}
+									title={sentenceCase(entry)}
+									type="button"
+								>
+									<Image
+										alt=""
+										height={30}
+										src={CLASS_ICON_URLS[entry] ?? ""}
+										unoptimized
+										width={30}
+									/>
+								</button>
+							))}
+						</div>
 					</div>
-				</div>
 				) : null}
 
 				{types ? (

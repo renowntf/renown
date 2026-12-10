@@ -10,12 +10,7 @@
 //               profile effects
 
 import type { CosmeticKind } from "../cosmetics/types";
-import {
-	isKindShelf,
-	type ShelfGroup,
-	shelfOf,
-	shelfOfHash,
-} from "./shelves";
+import { isKindShelf, type ShelfGroup, shelfOf, shelfOfHash } from "./shelves";
 
 /** A tab that is a grid of Catalog items with an Item Type drop-down. */
 export type ItemsTab = "cosmetics" | "weapons" | "card";

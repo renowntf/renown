@@ -249,9 +249,7 @@ export function StoreView({
 		owned,
 		state: catalogState,
 	} as const;
-	const shop = firstShelf
-		? () => go({ tab: firstShelf, type: null })
-		: null;
+	const shop = firstShelf ? () => go({ tab: firstShelf, type: null }) : null;
 
 	function openCart() {
 		setPreviewId(null);
@@ -335,7 +333,8 @@ export function StoreView({
 						<StoreItems
 							{...shelfProps}
 							goods={goods.filter(
-								(good) => good.type !== "taunts" && itemsTabOf(good.type) === tab
+								(good) =>
+									good.type !== "taunts" && itemsTabOf(good.type) === tab
 							)}
 							key={tab}
 							onType={(next: GoodType | null) =>
