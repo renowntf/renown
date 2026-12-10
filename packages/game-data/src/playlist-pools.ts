@@ -1,7 +1,7 @@
 // The modifier pools each playlist rolls from, and the roll. Used by
 // playlist-window.ts, not part of the public API.
 
-import { BOT_MULTIPLIER_FAMILY } from "./bot-multiplier";
+import { BOT_MULTIPLIER_FAMILY, offeredPoolEntries } from "./bot-multiplier";
 import { cycleItem } from "./lib/rotation-calendar";
 import type { PlaylistId } from "./playlist-ids";
 import type { ModifierId } from "./playlist-types";
@@ -46,11 +46,14 @@ export const ELITE_MODIFIER_POOL: readonly ModifierPoolEntry[] = [
 	BOT_MULTIPLIER_FAMILY,
 ];
 
+/** `count` different entries of the pool for a window index. A family the
+ * game server does not run is left out of the pool first. */
 export function pickModifiers(
-	pool: readonly ModifierPoolEntry[],
+	entries: readonly ModifierPoolEntry[],
 	index: number,
 	count: number
 ): readonly ModifierPoolEntry[] {
+	const pool = offeredPoolEntries(entries);
 	const picked: ModifierPoolEntry[] = [];
 	const wanted = Math.min(count, pool.length);
 	for (let step = 0; picked.length < wanted && step < pool.length * 4; step++) {

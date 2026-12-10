@@ -11,6 +11,7 @@
 import {
 	BOT_MULTIPLIER_FAMILY,
 	type BotMultiplierPlaylist,
+	offeredPoolEntries,
 } from "./bot-multiplier";
 import type {
 	ModifierDefinition,
@@ -145,7 +146,8 @@ export function objectiveSubtitle(
 
 /**
  * The week's modifiers before Big Squad: No Respawns in odd weeks for Raid
- * and in even weeks for Escort, and the Bot Multiplier family in odd weeks.
+ * and in even weeks for Escort, and the Bot Multiplier family in odd weeks
+ * once the game server runs it (offeredPoolEntries).
  */
 export function objectiveModifiers(
 	id: ObjectivePlaylistId,
@@ -159,7 +161,7 @@ export function objectiveModifiers(
 	if (odd) {
 		picked.push(BOT_MULTIPLIER_FAMILY);
 	}
-	return picked;
+	return offeredPoolEntries(picked);
 }
 
 /**

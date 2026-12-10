@@ -5,13 +5,13 @@ import {
 	DEFAULT_TUNABLES,
 	effectiveTunables,
 	listBosses,
+	OFFERED_TUNABLE_SECTIONS,
 	PLUGIN_TUNABLE_FIELDS,
 	previewBossFight,
 	publicTunables,
 	type RenownAdminConfig,
 	smissmasOn,
 	TUNABLE_GROUPS,
-	TUNABLE_SECTIONS,
 	tunableKeysSet,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
@@ -140,7 +140,7 @@ function adminAnswer(
 		overrides: config.tunables ?? {},
 		pluginFields: PLUGIN_TUNABLE_FIELDS,
 		season: seasonInForce(config, now),
-		sections: TUNABLE_SECTIONS,
+		sections: OFFERED_TUNABLE_SECTIONS,
 		set: tunableKeysSet(config.tunables),
 		smissmasOn: smissmasOn(values, now),
 	};

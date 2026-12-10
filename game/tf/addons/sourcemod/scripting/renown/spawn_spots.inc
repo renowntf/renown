@@ -3,8 +3,11 @@
 #endif
 #define _RENOWN_SPAWN_SPOTS_INCLUDED
 
+// The nav file reader and its NAVFILE_ flags, from AOT's include folder.
+#include <navfile>
+
 // Spawn spots: the one place that picks where something appears on the map.
-//   - nav places: the map's own .nav file (include/navfile.inc), read once
+//   - nav places: the map's own .nav file (AOT's include/navfile.inc), read once
 //     per map: walkable areas wide enough for a merc, not marked no-spawn by
 //     the nav's author, outside every spawn room and trigger_hurt.
 //     Expedition robots (exp_spawns.inc) pick from them.

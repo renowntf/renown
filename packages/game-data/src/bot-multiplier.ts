@@ -8,15 +8,34 @@
 // family is picked, the level comes from the window's seed, weighted to the
 // low end, and steps down per mission until its biggest wave fits
 // (fitBotMultiplier). The API, the site and the plugin all read the level
-// from here, so the site shows the level the server runs.
-//
-// Keep this file the same in both worktrees.
+// from here, so the site shows the level the server runs. The family is held
+// back while BOT_MULTIPLIER_ON_SERVER is false.
 
 import { MVM_WAVE_COUNTS } from "./mvm-waves.generated";
 import { seededRandom } from "./lib/seeded";
 
 /** The one entry the playlist pools hold for the whole family. */
 export const BOT_MULTIPLIER_FAMILY = "bot_multiplier";
+
+/**
+ * Whether the game server runs the family. The plugin has no popfile rewrite,
+ * so a "3x Bots" window would play a stock mission. While this is false the
+ * pools and the Raid and Escort weeks skip the family (offeredPoolEntries), no
+ * window rolls a level (botMultiplierLevelsFor), MODIFIERS leaves the nine out
+ * (HELD_MODIFIERS lists them) and the admin and public tunables leave the
+ * botMultiplier section out (OFFERED_TUNABLE_SECTIONS). The plugin test checks
+ * that the plugin knows none of the held ids (tests_playlists.inc).
+ */
+export const BOT_MULTIPLIER_ON_SERVER: boolean = false;
+
+/** A pool or a week's list without the family while the server lacks it. */
+export function offeredPoolEntries<T extends string>(
+	entries: readonly T[]
+): T[] {
+	return entries.filter(
+		(entry) => BOT_MULTIPLIER_ON_SERVER || entry !== BOT_MULTIPLIER_FAMILY
+	);
+}
 
 /** The nine levels and how the text says each one. */
 const LEVEL_WORDS = {
@@ -176,13 +195,14 @@ export function botMultiplierModifiers(): {
 	});
 }
 
-/** The levels a playlist window may roll. 6x and up need Big Squad. */
+/** The levels a playlist window may roll. 6x and up need Big Squad. None
+ * while the game server does not run the family. */
 export function botMultiplierLevelsFor(
 	playlist: BotMultiplierPlaylist,
 	bigSquad: boolean,
 	settings: BotMultiplierSettings = DEFAULT_BOT_MULTIPLIER
 ): BotMultiplierLevel[] {
-	if (!settings.enabled) {
+	if (!BOT_MULTIPLIER_ON_SERVER || !settings.enabled) {
 		return [];
 	}
 	const listed = [

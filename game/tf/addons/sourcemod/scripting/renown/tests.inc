@@ -211,6 +211,7 @@ void RunRenownTests()
     RunRenownTestSuite("playlist formats", RenownTest_PlaylistFormats);
     RunRenownTestSuite("modifiers", RenownTest_Modifiers);
     RunRenownTestSuite("modifiers match game-data", RenownTest_ModifierParity);
+    RunRenownTestSuite("held modifiers stay off the plugin", RenownTest_HeldModifiers);
     // Defined in wave_pars_tests.inc: Mission star times.
     RunRenownTestSuite("star times", RenownTest_StarTimes);
     RunRenownTestSuite("star times match game-data", RenownTest_StarTimeParity);

@@ -18,8 +18,8 @@
 #define RENOWN_REVIVE_TEST_HELPER "Renown Test Merc Helper"
 #define RENOWN_REVIVE_TEST_ROUNDS 2
 
-// TF2 conditions that stop the test death from landing.
-TFCond g_RenownReviveTestShields[] = {
+// TF2 conditions that stop test damage from landing on a stand-in.
+TFCond g_RenownTestShields[] = {
     TFCond_Ubercharged, TFCond_UberchargedHidden, TFCond_UberchargedCanteen,
     TFCond_UberchargedOnTakeDamage, TFCond_Bonked, TFCond_PreventDeath
 };
@@ -84,19 +84,29 @@ public Action Command_RenownTestRevive(int args)
     return Plugin_Handled;
 }
 
-// A merc TF2 just respawned can carry a shield condition, so the test strips
-// those first and says which it found. If damage still does not kill, the
-// test says why and uses a forced suicide.
-void KillRenownReviveTestOwner(int owner)
+// A merc TF2 just respawned can carry a shield condition, so a test that
+// hurts a stand-in strips those first and says which it found (the revive
+// test here, the chaos blast in charge_tests.inc). Returns how many it removed.
+int StripRenownTestShields(int client, const char[] tag)
 {
-    for (int index = 0; index < sizeof(g_RenownReviveTestShields); index++)
+    int removed = 0;
+    for (int index = 0; index < sizeof(g_RenownTestShields); index++)
     {
-        if (TF2_IsPlayerInCondition(owner, g_RenownReviveTestShields[index]))
+        if (TF2_IsPlayerInCondition(client, g_RenownTestShields[index]))
         {
-            PrintToServer("%s note: owner %d had condition %d, removed before the test death", RENOWN_REVIVE_TEST_TAG, owner, g_RenownReviveTestShields[index]);
-            TF2_RemoveCondition(owner, g_RenownReviveTestShields[index]);
+            PrintToServer("%s note: client %d had condition %d, removed before the test damage", tag, client, g_RenownTestShields[index]);
+            TF2_RemoveCondition(client, g_RenownTestShields[index]);
+            removed++;
         }
     }
+    return removed;
+}
+
+// The owner's shields go first. If damage still does not kill, the test says
+// why and uses a forced suicide.
+void KillRenownReviveTestOwner(int owner)
+{
+    StripRenownTestShields(owner, RENOWN_REVIVE_TEST_TAG);
     SDKHooks_TakeDamage(owner, 0, 0, 5000.0, DMG_GENERIC);
     if (IsPlayerAlive(owner))
     {

@@ -130,10 +130,35 @@ public void RenownTest_ModifierParity()
         char text[96];
         FormatEx(text, sizeof(text), "the plugin knows modifier %s", id);
         AssertTrue(text, modifier != -1);
-        FormatEx(text, sizeof(text), "label of %s", id);
-        AssertStrEq(text, g_RenownModifierLabels[modifier], label);
+        if (modifier != -1)
+        {
+            FormatEx(text, sizeof(text), "label of %s", id);
+            AssertStrEq(text, g_RenownModifierLabels[modifier], label);
+        }
         count++;
     }
     while (g_RenownTestFixtures.GotoNextKey(false));
     AssertTrue("at least 5 modifiers checked", count >= 5);
+}
+
+// Fixture: the modifiers game-data holds back because the plugin does not run
+// them (the Bot Multiplier family until its popfile rewrite). The site and the
+// queue offer none of them, and the plugin must not claim to know one, so a
+// held id can never pass as supported.
+public void RenownTest_HeldModifiers()
+{
+    RequireRenownTestFixture("held_modifiers");
+    if (!g_RenownTestFixtures.GotoFirstSubKey(false))
+    {
+        return;
+    }
+    do
+    {
+        char id[32];
+        g_RenownTestFixtures.GetSectionName(id, sizeof(id));
+        char text[96];
+        FormatEx(text, sizeof(text), "the plugin does not run held modifier %s", id);
+        AssertTrue(text, FindRenownModifier(id) == -1);
+    }
+    while (g_RenownTestFixtures.GotoNextKey(false));
 }
