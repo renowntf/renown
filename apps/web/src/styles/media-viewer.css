@@ -20,6 +20,8 @@
 	--mv-inset: 24px;
 	--mv-top: calc(72px + env(safe-area-inset-top, 0px));
 	--mv-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+	/* Between the picture and the caption under it (desktop). */
+	--mv-caption-gap: 12px;
 }
 
 .mv-portal {
@@ -127,6 +129,21 @@
 
 .mv-content:has(.mv-thumbs) .mv-slide {
 	--mv-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+}
+
+/* The caption's own room on desktop: the bottom row's measured height
+ * (--mv-bottom-row, written by media-viewer.tsx) plus a small gap stays free
+ * under the picture, so a caption of two or three lines sits below the
+ * picture and the picture shrinks to make room (contain: never cropped, never
+ * stretched). Never less than the fixed room above, so pictures with a short
+ * caption keep their size. The phone keeps its own layout. */
+@media (min-width: 768px) {
+	.mv-slide {
+		padding-bottom: max(
+			var(--mv-bottom),
+			calc(var(--mv-bottom-row, 0px) + var(--mv-caption-gap))
+		);
+	}
 }
 
 .mv-media {

@@ -62,6 +62,24 @@ const SCROLL_TO_TRIGGER = [
 	{ behavior: "instant", block: "center", type: "onOpenComplete" },
 ] as const;
 
+/** Keeps the caption off the picture: writes the bottom row's laid-out height
+ * (caption, counter, thumbnails) to --mv-bottom-row on the viewer, and
+ * media-viewer.css keeps that much room plus a gap under every slide, so the
+ * picture shrinks to fit above a caption of any number of lines. Measured on
+ * each resize, never a fixed guess. */
+function measureBottomRow(row: HTMLDivElement | null) {
+	const viewer = row?.parentElement;
+	if (!(row && viewer)) {
+		return;
+	}
+	const observer = new ResizeObserver(([entry]) => {
+		const height = entry?.borderBoxSize[0]?.blockSize ?? row.offsetHeight;
+		viewer.style.setProperty("--mv-bottom-row", `${Math.ceil(height)}px`);
+	});
+	observer.observe(row);
+	return () => observer.disconnect();
+}
+
 interface Size {
 	height: number;
 	width: number;
@@ -261,7 +279,7 @@ export function MediaViewer({
 						</>
 					) : null}
 
-					<div className="mv-bottom mv-chrome">
+					<div className="mv-bottom mv-chrome" ref={measureBottomRow}>
 						<Lightbox.Caption className="mv-caption" />
 						{many ? (
 							<Lightbox.Counter className="mv-counter">
