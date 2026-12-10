@@ -1,12 +1,18 @@
 param(
   [string]$SourceModRoot = "tools/.sourcemod",
   [string]$OutFile = "",
-  [switch]$SkipBuild
+  [switch]$SkipBuild,
+  [switch]$RequirePatchedRipext
 )
 
 # Builds the server package that srcds unpacks over its game folder: a .tgz
 # whose top folder is tf/, with the same files as the CI artifact plus the
 # Attack on Teufort configs and missions. Untar it with -C <srcds root>.
+#
+# The runtime fetch brings the stock REST in Pawn release. The build with
+# tools/patches/ripext-frame-hook-lock.patch comes from
+# tools/build-server-package.sh (Linux), which passes -RequirePatchedRipext so
+# a package without it is not written. Without that switch this script warns.
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -58,6 +64,16 @@ try {
     $target = Join-Path $tf $file.to
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
     Copy-Item -LiteralPath $file.from -Destination $target -Force
+  }
+
+  try {
+    & (Join-Path $PSScriptRoot "verify-ripext-runtime.ps1") -GameRoot $tf
+  } catch {
+    if ($RequirePatchedRipext) {
+      Remove-Item -LiteralPath $stage -Recurse -Force
+      throw
+    }
+    Write-Warning "REST in Pawn in this package is not the patched build: $($_.Exception.Message)"
   }
 
   & tar -czf $OutFile -C $stage tf
