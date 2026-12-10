@@ -258,6 +258,9 @@ void RunRenownTests()
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+    // Defined in spawn_spots_tests.inc: the shared spot rules.
+    RunRenownTestSuite("spawn spot order", RenownTest_SpawnSpotOrder);
+    RunRenownTestSuite("spawn spots", RenownTest_SpawnSpots);
     // Defined in invasion_puppet_tests.inc: the bomb carrier stays in first person.
     RunRenownTestSuite("invasion stand-in view", RenownTest_InvasionPuppetView);
     RunRenownTestSuite("invasion forced view rule", RenownTest_InvasionForcedViewRule);
@@ -350,6 +353,8 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_end_screen.inc"
 
 #include "renown/exp_tests.inc"
+
+#include "renown/spawn_spots_tests.inc"
 
 #include "renown/ground_tests.inc"
 
