@@ -27,17 +27,17 @@ import {
 import "../styles/media-viewer.css";
 
 export interface MediaItem {
-	/** Unique within the gallery. */
-	id: string;
-	src: string;
 	/** Real alt text. Shown as the caption only when no caption is given. */
 	alt: string;
 	/** Real caption text only; never invent one. */
 	caption?: string;
+	height?: number;
+	/** Unique within the gallery. */
+	id: string;
+	src: string;
 	/** The file's own width and height. Without them the viewer reads the
 	 * loaded file's size. */
 	width?: number;
-	height?: number;
 }
 
 const LABELS = {
@@ -63,8 +63,8 @@ const SCROLL_TO_TRIGGER = [
 ] as const;
 
 interface Size {
-	width: number;
 	height: number;
+	width: number;
 }
 
 function validSize(width?: number, height?: number): Size | undefined {
@@ -218,7 +218,10 @@ export function MediaViewer({
 					data-many={many || undefined}
 				>
 					<div className="mv-top mv-chrome">
-						<Lightbox.ZoomOut aria-label={LABELS.zoomOut} className="mv-control">
+						<Lightbox.ZoomOut
+							aria-label={LABELS.zoomOut}
+							className="mv-control"
+						>
 							<ZoomOut aria-hidden="true" />
 						</Lightbox.ZoomOut>
 						<Lightbox.ZoomIn aria-label={LABELS.zoomIn} className="mv-control">

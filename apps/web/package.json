@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@polar-sh/better-auth": "catalog:",
+    "@ramka/react": "0.1.1",
     "@renown/env": "workspace:*",
     "@renown/game-data": "workspace:*",
     "@renown/ui": "workspace:*",

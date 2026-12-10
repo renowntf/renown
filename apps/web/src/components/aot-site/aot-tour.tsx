@@ -1,7 +1,11 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
-import { type MediaItem, MediaThumb, MediaViewer } from "@/components/media-viewer";
+import {
+	type MediaItem,
+	MediaThumb,
+	MediaViewer,
+} from "@/components/media-viewer";
 import { LOOKOUTS, type Lookout, STOPS, type TourStop } from "./aot-facts";
 import { AotMission } from "./aot-mission";
 
@@ -13,7 +17,9 @@ import { AotMission } from "./aot-mission";
 
 /** A stop's photo, as the tour shows it and the viewer opens it. Every tour
  * photo is 16:9. */
-function photoOf(stop: TourStop): MediaItem & { width: number; height: number } {
+function photoOf(
+	stop: TourStop
+): MediaItem & { width: number; height: number } {
 	return {
 		alt: `${stop.name}, a ${stop.mode} map in Team Fortress 2`,
 		height: 1080,
@@ -84,7 +90,6 @@ function Stop({ stop, index }: { stop: TourStop; index: number }) {
 				</dl>
 				<AotMission stopId={stop.id} />
 			</div>
-
 		</article>
 	);
 }
@@ -172,7 +177,14 @@ export function AotTour() {
 								fill="#e8853d"
 								r="5"
 							/>
-							<ellipse cx="16" cy="20" fill="#fff" opacity="0.18" rx="5" ry="3" />
+							<ellipse
+								cx="16"
+								cy="20"
+								fill="#fff"
+								opacity="0.18"
+								rx="5"
+								ry="3"
+							/>
 						</svg>
 					</div>
 					{STOPS.map((stop, index) => {

@@ -87,10 +87,10 @@
 	z-index: 1000;
 	display: flex;
 	flex-direction: column;
+	overscroll-behavior: contain;
 	color: rgb(255 255 255 / 0.8);
 	outline: none;
 	opacity: 0;
-	overscroll-behavior: contain;
 	transition: opacity var(--mv-fade) var(--mv-ease);
 }
 
@@ -136,9 +136,9 @@
 
 /* contain: a safety net so a wrong stored size letterboxes, never stretches. */
 .mv-media img {
-	object-fit: contain;
 	-webkit-user-select: none;
 	user-select: none;
+	object-fit: contain;
 }
 
 /* The chrome hides while pulling to close, and the bottom row while
@@ -277,8 +277,8 @@
 	padding-bottom: 4px;
 	margin-top: 10px;
 	overflow-x: auto;
-	scrollbar-width: none;
 	pointer-events: auto;
+	scrollbar-width: none;
 }
 
 .mv-thumb {
