@@ -11,6 +11,7 @@ import { BAR_DEFERRED } from "./bar-deferred";
 import type { BarsMigrationResult } from "./bars-migration";
 import { BARS_NOT_READY, barsReady, holdBars, releaseBars } from "./bars-ready";
 import {
+	clock,
 	database,
 	merc,
 	request,
@@ -39,6 +40,7 @@ const { retryBarsMigration, settleBars } = await import(
 	"./bars-migration-start"
 );
 const { Database } = await import("./services/database");
+const { creditSyncBars } = await import("./cosmetics-bars");
 
 afterEach(releaseBars);
 
@@ -77,6 +79,24 @@ function migrated(before: number, after: number): BarsMigrationResult {
 
 const passes = () => Promise.resolve(migrated(0, 0));
 
+/** A sync that reports season pass level 20: two season-level credits. */
+function creditSeasonLevels() {
+	const levelTwenty = {
+		contracts: [],
+		serverId: "teufort-01",
+		stats: {},
+		steamId: merc.steamId,
+		xp: { seasonPassLevel: 20 },
+	} as unknown as Parameters<typeof creditSyncBars>[1];
+	return creditSyncBars(
+		database as unknown as Db,
+		levelTwenty,
+		new Map(),
+		1,
+		new Date(clock)
+	);
+}
+
 function seasonLevelEntries(name: string) {
 	return database
 		.documents(name)
@@ -106,19 +126,26 @@ describe("while the bar wallets are held", () => {
 		expect(database.documents("renown_bar_ledger")).toHaveLength(0);
 	});
 
-	test("a sync credit writes nothing to the wallet or the ledger", async () => {
+	test("a sync is still taken and writes no wallet or ledger", async () => {
 		holdBars();
-		await sync([], battlePassXpForLevel(20));
 		await sync([], battlePassXpForLevel(20));
 		expect(wallet()).toBeUndefined();
 		expect(database.documents("renown_bar_ledger")).toHaveLength(0);
-		// Kept once per key however often it is sent, never marked applied.
+	});
+
+	test("a sync credit writes nothing and is never marked applied", async () => {
+		holdBars();
+		expect(await creditSeasonLevels()).toBe(0);
+		expect(await creditSeasonLevels()).toBe(0);
+		expect(wallet()).toBeUndefined();
+		expect(database.documents("renown_bar_ledger")).toHaveLength(0);
+		// Kept once per key however often it is sent.
 		expect(seasonLevelEntries(BAR_DEFERRED)).toHaveLength(2);
 	});
 
 	test("once released, each held sync credit is paid exactly once", async () => {
 		holdBars();
-		await sync([], battlePassXpForLevel(20));
+		await creditSeasonLevels();
 		expect(await onDatabase(settleBars(passes))).toBe(true);
 		expect(barsReady()).toBe(true);
 		expect(database.documents(BAR_DEFERRED)).toHaveLength(0);
@@ -127,8 +154,8 @@ describe("while the bar wallets are held", () => {
 		expect(seasonLevelEntries("renown_bar_ledger")).toHaveLength(2);
 		expect(wallet()?.bars).toBe(paid);
 		// The same keys sent again by later syncs add nothing.
-		await sync([], battlePassXpForLevel(20));
-		await sync([], battlePassXpForLevel(20));
+		expect(await creditSeasonLevels()).toBe(0);
+		expect(await creditSeasonLevels()).toBe(0);
 		expect(seasonLevelEntries("renown_bar_ledger")).toHaveLength(2);
 		expect(wallet()?.bars).toBe(paid);
 	});
