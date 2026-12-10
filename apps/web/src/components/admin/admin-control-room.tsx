@@ -17,10 +17,14 @@ import {
 	AdminWorkshopMissions,
 } from "@/components/admin/admin-community-maps";
 import { AdminEnlistments } from "@/components/admin/admin-enlistments";
+import { ADMIN_SECTION_IDS, AdminNav } from "@/components/admin/admin-nav";
 import { AdminSeason } from "@/components/admin/admin-season";
 import { AdminServerCap } from "@/components/admin/admin-server-cap";
+import { NavSection } from "@/components/nav/scroll-section-nav";
 import { AdminAnnouncements } from "@/components/notifications/admin-announcements";
 import { AdminMatchRatings } from "@/components/portal/admin-match-ratings";
+
+const ids = ADMIN_SECTION_IDS;
 
 function pretty(value: unknown): string {
 	return JSON.stringify(value, null, 2);
@@ -130,251 +134,275 @@ export function AdminControlRoom({
 					Back to Play
 				</a>
 			</header>
-			<AdminEnlistments />
-			<AdminServerCap />
-			<AdminAnnouncements />
-			<AdminChat />
-			<AdminMatchRatings />
+			<NavSection id={ids.enlist}>
+				<AdminEnlistments />
+			</NavSection>
+			<NavSection id={ids.servers}>
+				<AdminServerCap />
+			</NavSection>
+			<NavSection id={ids.notices}>
+				<AdminAnnouncements />
+			</NavSection>
+			<NavSection id={ids.chat}>
+				<AdminChat />
+			</NavSection>
+			<NavSection id={ids.ratings}>
+				<AdminMatchRatings />
+			</NavSection>
 			<form onSubmit={save}>
-				<AdminSeason config={config} setConfig={setConfig} />
+				<NavSection id={ids.season}>
+					<AdminSeason config={config} setConfig={setConfig} />
+				</NavSection>
 
-				<section className="rn-panel admin-section">
-					<div className="admin-section__heading">
-						<div>
-							<p className="rn-eyebrow">Playlist rules</p>
-							<h2>Rotation and party limits</h2>
+				<NavSection id={ids.rules}>
+					<section className="rn-panel admin-section">
+						<div className="admin-section__heading">
+							<div>
+								<p className="rn-eyebrow">Playlist rules</p>
+								<h2>Rotation and party limits</h2>
+							</div>
 						</div>
-					</div>
-					<div className="admin-number-grid">
-						<label>
-							Daily Expeditions
-							<input
-								max={2}
-								min={1}
-								onChange={(event) =>
-									setConfig((current) => ({
-										...current,
-										operation: {
-											...current.operation,
-											dailyExpeditionCount: Number(event.target.value),
-										},
-									}))
-								}
-								type="number"
-								value={config.operation.dailyExpeditionCount}
-							/>
-						</label>
-						<label>
-							Weekly Missions
-							<input
-								max={5}
-								min={1}
-								onChange={(event) =>
-									setConfig((current) => ({
-										...current,
-										operation: {
-											...current.operation,
-											weeklyMissionCount: Number(event.target.value),
-										},
-									}))
-								}
-								type="number"
-								value={config.operation.weeklyMissionCount}
-							/>
-						</label>
-						<label>
-							Minimum mercs
-							<input
-								max={10}
-								min={1}
-								onChange={(event) =>
-									setConfig((current) => ({
-										...current,
-										operation: {
-											...current.operation,
-											minPlayers: Number(event.target.value),
-										},
-									}))
-								}
-								type="number"
-								value={config.operation.minPlayers}
-							/>
-						</label>
-						<label>
-							Maximum mercs
-							<input
-								max={10}
-								min={1}
-								onChange={(event) =>
-									setConfig((current) => ({
-										...current,
-										operation: {
-											...current.operation,
-											maxPlayers: Number(event.target.value),
-										},
-									}))
-								}
-								type="number"
-								value={config.operation.maxPlayers}
-							/>
-						</label>
-						<label>
-							Rotation pool
-							<select
-								onChange={(event) =>
-									setConfig((current) => ({
-										...current,
-										operation: {
-											...current.operation,
-											rotationPool: event.target.value as
-												| "aot"
-												| "mixed"
-												| "stock",
-										},
-									}))
-								}
-								value={config.operation.rotationPool}
-							>
-								<option value="mixed">Stock + AOT</option>
-								<option value="stock">Stock MvM first</option>
-								<option value="aot">AOT routes only</option>
-							</select>
-						</label>
-					</div>
-				</section>
-
-				<AdminBirthdays config={config} setConfig={setConfig} />
-
-				<section className="rn-panel admin-section">
-					<div className="admin-section__heading">
-						<div>
-							<p className="rn-eyebrow">Map pool</p>
-							<h2>Maps in rotation</h2>
-						</div>
-						<span>{config.enabledMapIds.length} enabled</span>
-					</div>
-					<div className="admin-choice-grid">
-						{MAPS.map((map) => (
-							<label className="admin-choice" key={map.id}>
+						<div className="admin-number-grid">
+							<label>
+								Daily Expeditions
 								<input
-									checked={config.enabledMapIds.includes(map.id)}
-									onChange={() => setPoolValue("enabledMapIds", map.id)}
-									type="checkbox"
-								/>
-								<span>
-									<strong>{map.label}</strong>
-									<small>{map.id}</small>
-								</span>
-							</label>
-						))}
-					</div>
-				</section>
-
-				<AdminCommunityMaps config={config} setConfig={setConfig} />
-
-				<section className="rn-panel admin-section">
-					<div className="admin-section__heading">
-						<div>
-							<p className="rn-eyebrow">Mission pool</p>
-							<h2>Stock and AOT routes</h2>
-						</div>
-						<span>{config.enabledMissionIds.length} enabled</span>
-					</div>
-					<div className="admin-choice-grid">
-						{MVM_MISSIONS.map((mission) => (
-							<label className="admin-choice" key={mission.popfile}>
-								<input
-									checked={config.enabledMissionIds.includes(mission.popfile)}
-									onChange={() =>
-										setPoolValue("enabledMissionIds", mission.popfile)
+									max={2}
+									min={1}
+									onChange={(event) =>
+										setConfig((current) => ({
+											...current,
+											operation: {
+												...current.operation,
+												dailyExpeditionCount: Number(event.target.value),
+											},
+										}))
 									}
-									type="checkbox"
+									type="number"
+									value={config.operation.dailyExpeditionCount}
 								/>
-								<span>
-									<strong>{mission.name}</strong>
-									<small>
-										{mission.mapId} · {mission.waves} waves
-									</small>
-								</span>
 							</label>
-						))}
-						<AdminWorkshopMissions config={config} setConfig={setConfig} />
-						{AOT_ROUTES.map((route) => (
-							<label className="admin-choice" key={route.id}>
+							<label>
+								Weekly Missions
 								<input
-									checked={config.enabledAotRouteIds.includes(route.id)}
-									onChange={() => setPoolValue("enabledAotRouteIds", route.id)}
-									type="checkbox"
+									max={5}
+									min={1}
+									onChange={(event) =>
+										setConfig((current) => ({
+											...current,
+											operation: {
+												...current.operation,
+												weeklyMissionCount: Number(event.target.value),
+											},
+										}))
+									}
+									type="number"
+									value={config.operation.weeklyMissionCount}
 								/>
-								<span>
-									<strong>{route.label}</strong>
-									<small>
-										{route.mapId} · AOT route · {route.waves} waves
-									</small>
-								</span>
 							</label>
-						))}
-					</div>
-				</section>
+							<label>
+								Minimum mercs
+								<input
+									max={10}
+									min={1}
+									onChange={(event) =>
+										setConfig((current) => ({
+											...current,
+											operation: {
+												...current.operation,
+												minPlayers: Number(event.target.value),
+											},
+										}))
+									}
+									type="number"
+									value={config.operation.minPlayers}
+								/>
+							</label>
+							<label>
+								Maximum mercs
+								<input
+									max={10}
+									min={1}
+									onChange={(event) =>
+										setConfig((current) => ({
+											...current,
+											operation: {
+												...current.operation,
+												maxPlayers: Number(event.target.value),
+											},
+										}))
+									}
+									type="number"
+									value={config.operation.maxPlayers}
+								/>
+							</label>
+							<label>
+								Rotation pool
+								<select
+									onChange={(event) =>
+										setConfig((current) => ({
+											...current,
+											operation: {
+												...current.operation,
+												rotationPool: event.target.value as
+													| "aot"
+													| "mixed"
+													| "stock",
+											},
+										}))
+									}
+									value={config.operation.rotationPool}
+								>
+									<option value="mixed">Stock + AOT</option>
+									<option value="stock">Stock MvM first</option>
+									<option value="aot">AOT routes only</option>
+								</select>
+							</label>
+						</div>
+					</section>
+				</NavSection>
 
-				<div className="admin-editors">
-					<label>
-						<span>Mission contracts JSON</span>
-						<textarea
-							onChange={(event) => setContractsText(event.target.value)}
-							rows={12}
-							value={contractsText}
-						/>
-					</label>
-					<label>
-						<span>Map contract assignments JSON</span>
-						<textarea
-							onChange={(event) => setMapContractsText(event.target.value)}
-							rows={8}
-							value={mapContractsText}
-						/>
-					</label>
-					<label>
-						<span>Season contracts JSON</span>
-						<textarea
-							onChange={(event) => setSeasonContractsText(event.target.value)}
-							rows={8}
-							value={seasonContractsText}
-						/>
-					</label>
-					<label>
-						<span>Mastery contracts JSON</span>
-						<textarea
-							onChange={(event) => setMasteryContractsText(event.target.value)}
-							rows={8}
-							value={masteryContractsText}
-						/>
-					</label>
-					<label>
-						<span>Season pass rewards JSON</span>
-						<textarea
-							onChange={(event) => setSeasonPassText(event.target.value)}
-							rows={8}
-							value={seasonPassText}
-						/>
-					</label>
-					<label>
-						<span>Duck pass rewards JSON</span>
-						<textarea
-							onChange={(event) => setDuckPassText(event.target.value)}
-							rows={8}
-							value={duckPassText}
-						/>
-					</label>
-					<label>
-						<span>Live bonus event JSON (use null for none)</span>
-						<textarea
-							onChange={(event) => setEventText(event.target.value)}
-							rows={5}
-							value={eventText}
-						/>
-					</label>
-				</div>
+				<NavSection id={ids.birthdays}>
+					<AdminBirthdays config={config} setConfig={setConfig} />
+				</NavSection>
+
+				<NavSection id={ids.maps}>
+					<section className="rn-panel admin-section">
+						<div className="admin-section__heading">
+							<div>
+								<p className="rn-eyebrow">Map pool</p>
+								<h2>Maps in rotation</h2>
+							</div>
+							<span>{config.enabledMapIds.length} enabled</span>
+						</div>
+						<div className="admin-choice-grid">
+							{MAPS.map((map) => (
+								<label className="admin-choice" key={map.id}>
+									<input
+										checked={config.enabledMapIds.includes(map.id)}
+										onChange={() => setPoolValue("enabledMapIds", map.id)}
+										type="checkbox"
+									/>
+									<span>
+										<strong>{map.label}</strong>
+										<small>{map.id}</small>
+									</span>
+								</label>
+							))}
+						</div>
+					</section>
+				</NavSection>
+
+				<NavSection id={ids.workshop}>
+					<AdminCommunityMaps config={config} setConfig={setConfig} />
+				</NavSection>
+
+				<NavSection id={ids.missions}>
+					<section className="rn-panel admin-section">
+						<div className="admin-section__heading">
+							<div>
+								<p className="rn-eyebrow">Mission pool</p>
+								<h2>Stock and AOT routes</h2>
+							</div>
+							<span>{config.enabledMissionIds.length} enabled</span>
+						</div>
+						<div className="admin-choice-grid">
+							{MVM_MISSIONS.map((mission) => (
+								<label className="admin-choice" key={mission.popfile}>
+									<input
+										checked={config.enabledMissionIds.includes(mission.popfile)}
+										onChange={() =>
+											setPoolValue("enabledMissionIds", mission.popfile)
+										}
+										type="checkbox"
+									/>
+									<span>
+										<strong>{mission.name}</strong>
+										<small>
+											{mission.mapId} · {mission.waves} waves
+										</small>
+									</span>
+								</label>
+							))}
+							<AdminWorkshopMissions config={config} setConfig={setConfig} />
+							{AOT_ROUTES.map((route) => (
+								<label className="admin-choice" key={route.id}>
+									<input
+										checked={config.enabledAotRouteIds.includes(route.id)}
+										onChange={() => setPoolValue("enabledAotRouteIds", route.id)}
+										type="checkbox"
+									/>
+									<span>
+										<strong>{route.label}</strong>
+										<small>
+											{route.mapId} · AOT route · {route.waves} waves
+										</small>
+									</span>
+								</label>
+							))}
+						</div>
+					</section>
+				</NavSection>
+
+				<NavSection id={ids.contracts}>
+					<div className="admin-editors">
+						<label>
+							<span>Mission contracts JSON</span>
+							<textarea
+								onChange={(event) => setContractsText(event.target.value)}
+								rows={12}
+								value={contractsText}
+							/>
+						</label>
+						<label>
+							<span>Map contract assignments JSON</span>
+							<textarea
+								onChange={(event) => setMapContractsText(event.target.value)}
+								rows={8}
+								value={mapContractsText}
+							/>
+						</label>
+						<label>
+							<span>Season contracts JSON</span>
+							<textarea
+								onChange={(event) => setSeasonContractsText(event.target.value)}
+								rows={8}
+								value={seasonContractsText}
+							/>
+						</label>
+						<label>
+							<span>Mastery contracts JSON</span>
+							<textarea
+								onChange={(event) => setMasteryContractsText(event.target.value)}
+								rows={8}
+								value={masteryContractsText}
+							/>
+						</label>
+						<label>
+							<span>Season pass rewards JSON</span>
+							<textarea
+								onChange={(event) => setSeasonPassText(event.target.value)}
+								rows={8}
+								value={seasonPassText}
+							/>
+						</label>
+						<label>
+							<span>Duck pass rewards JSON</span>
+							<textarea
+								onChange={(event) => setDuckPassText(event.target.value)}
+								rows={8}
+								value={duckPassText}
+							/>
+						</label>
+						<label>
+							<span>Live bonus event JSON (use null for none)</span>
+							<textarea
+								onChange={(event) => setEventText(event.target.value)}
+								rows={5}
+								value={eventText}
+							/>
+						</label>
+					</div>
+				</NavSection>
 
 				<div className="rn-admin__save">
 					<p aria-live="polite" role="status">
@@ -385,6 +413,7 @@ export function AdminControlRoom({
 					</button>
 				</div>
 			</form>
+			<AdminNav />
 		</main>
 	);
 }

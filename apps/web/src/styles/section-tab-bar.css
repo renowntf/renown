@@ -1,0 +1,249 @@
+/*
+ * The phone section bar (components/nav/section-tab-bar.tsx).
+ *
+ * Below the md width a long page gets the site's phone tab bar (phone.css):
+ * the same dark striped bar under the thumb, the same tan tab rising out of
+ * it for the section on screen, the same TF2 label font. More opens a tan
+ * sheet over the bar with the other sections. From md up none of it shows.
+ */
+
+.rn-secbar,
+.rn-secbar__scrim,
+.rn-secbar__spacer {
+	display: none;
+}
+
+@media (width < 48rem) {
+	:root {
+		/* The bar's height with the home indicator's strip under it. Pages
+		   lift their own sticky parts by this much. */
+		--rn-secbar-space: calc(62px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.rn-secnav-target {
+		scroll-margin-top: 12px;
+	}
+
+	.rn-secbar {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 40;
+		display: grid;
+		grid-template-columns: repeat(var(--rn-secbar-columns, 5), minmax(0, 1fr));
+		padding: 0 2px env(safe-area-inset-bottom, 0px);
+		background: var(--rn-stripes), #1b1715;
+		box-shadow:
+			0 -2px 0 rgba(12, 10, 9, 0.6),
+			0 -10px 24px rgba(0, 0, 0, 0.45);
+	}
+
+	.rn-secbar__spacer {
+		display: block;
+		height: var(--rn-secbar-space);
+	}
+
+	.rn-secbar > button {
+		position: relative;
+		display: grid;
+		grid-template-rows: 28px auto;
+		gap: 3px;
+		align-content: center;
+		justify-items: center;
+		min-width: 0;
+		height: 58px;
+		padding: 5px 0 3px;
+		font-family: var(--rn-label);
+		font-size: 11.5px;
+		line-height: 1;
+		color: var(--rn-muted);
+		text-transform: uppercase;
+		white-space: nowrap;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: 8px 8px 0 0;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.rn-secbar__label {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.rn-secbar__icon {
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+	}
+
+	.rn-secbar svg {
+		width: 23px;
+		height: 23px;
+		fill: currentColor;
+	}
+
+	/* The section on screen: tan, a little taller, like the desktop tab. */
+	.rn-secbar > button[aria-current] {
+		height: 64px;
+		margin-top: -6px;
+		color: var(--rn-ink);
+		background: var(--rn-fill-tan-flat);
+		box-shadow:
+			inset 0 2px 0 rgba(255, 255, 255, 0.55),
+			0 -3px 0 rgba(0, 0, 0, 0.45);
+	}
+
+	.rn-secbar > button[aria-current] svg {
+		fill: var(--rn-red);
+	}
+
+	.rn-secbar > button:active {
+		filter: brightness(1.15);
+	}
+
+	.rn-secbar > button:focus-visible,
+	.rn-secbar__sheet button:focus-visible {
+		outline: 2px solid var(--rn-gold);
+		outline-offset: -3px;
+	}
+
+	/* More has a small notch over its label, turned while the sheet is open. */
+	.rn-secbar > button[aria-haspopup]::after {
+		position: absolute;
+		top: 5px;
+		left: 9px;
+		width: 0;
+		height: 0;
+		content: "";
+		border-right: 4px solid transparent;
+		border-bottom: 5px solid currentColor;
+		border-left: 4px solid transparent;
+		opacity: 0.7;
+		transition: rotate 120ms;
+	}
+
+	.rn-secbar > button[aria-expanded="true"]::after {
+		rotate: 180deg;
+	}
+
+	.rn-secbar > button[aria-expanded="true"]:not([aria-current]) {
+		color: var(--rn-cream);
+		background: rgba(255, 255, 255, 0.08);
+	}
+
+	/* The More sheet: a tan card over the bar, two sections a row. */
+	.rn-secbar__sheet {
+		position: absolute;
+		right: 8px;
+		bottom: calc(100% + 14px);
+		left: 8px;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 4px;
+		max-height: calc(100svh - 120px - env(safe-area-inset-bottom, 0px));
+		padding: 6px;
+		overflow-y: auto;
+		background: var(--rn-fill-tan-flat);
+		border-radius: 8px;
+		box-shadow:
+			inset 0 2px 0 rgba(255, 255, 255, 0.55),
+			0 4px 0 #0c0a09,
+			0 14px 30px rgba(0, 0, 0, 0.55);
+		animation: rn-secbar-sheet 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+
+	.rn-secbar__sheet button {
+		display: grid;
+		grid-template-columns: 36px minmax(0, 1fr);
+		gap: 10px;
+		align-items: center;
+		min-height: 52px;
+		padding: 6px 8px 6px 6px;
+		color: var(--rn-ink);
+		text-align: left;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: 6px;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.rn-secbar__sheet button:active,
+	.rn-secbar__sheet button[aria-current] {
+		background: rgba(42, 39, 37, 0.1);
+	}
+
+	.rn-secbar__sheet .rn-secbar__icon {
+		width: 36px;
+		height: 36px;
+		background: #2a2725;
+		border-radius: 6px;
+	}
+
+	.rn-secbar__sheet svg {
+		width: 22px;
+		height: 22px;
+		fill: var(--rn-cream);
+	}
+
+	.rn-secbar__sheet button[aria-current] .rn-secbar__icon {
+		background: var(--rn-red);
+	}
+
+	.rn-secbar__sheet b {
+		min-width: 0;
+		font-family: var(--rn-display);
+		font-size: 18px;
+		font-weight: 400;
+		line-height: 1;
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+	}
+
+	/* Behind the open sheet the page dims, and a tap anywhere closes it. */
+	.rn-secbar__scrim {
+		position: fixed;
+		inset: 0;
+		z-index: 39;
+		display: block;
+		padding: 0;
+		appearance: none;
+		cursor: default;
+		background: rgba(12, 10, 9, 0.5);
+		border: 0;
+		animation: rn-secbar-scrim 140ms ease-out;
+	}
+}
+
+@media (width < 360px) {
+	.rn-secbar {
+		padding-right: 0;
+		padding-left: 0;
+	}
+
+	.rn-secbar > button {
+		font-size: 10.5px;
+	}
+}
+
+@keyframes rn-secbar-sheet {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+@keyframes rn-secbar-scrim {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-secbar__sheet,
+	.rn-secbar__scrim {
+		animation: none;
+	}
+}
