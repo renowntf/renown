@@ -92,12 +92,12 @@ export const serverHeartbeatSchema = z
 		// Expeditions (expeditions.ts): the server's threat and robots at
 		// once. Optional: other modes and an older plugin send none.
 		robotsAtOnce: z.number().int().min(0).max(100).optional(),
-		threat: z.number().int().min(1).max(100_000).optional(),
 		runInProgress: z.boolean().optional(),
 		sequence: z.number().int().nonnegative(),
 		serverId: shortIdSchema,
 		status: z.enum(["live", "starting", "quiet"]),
 		syncedAt: z.iso.datetime(),
+		threat: z.number().int().min(1).max(100_000).optional(),
 		wave: z.number().int().min(0).max(10_000).optional(),
 		waves: z.number().int().min(0).max(10_000).optional(),
 	})
@@ -173,19 +173,45 @@ export const liveMatchReportSchema = z
 		phase: z.enum(["setup", "wave", "won", "lost"]),
 		players: z.array(liveMatchPlayerReportSchema).max(100),
 		playlistId: playlistIdSchema.optional(),
-		robotsLeft: z.number().int().min(0).max(100_000).optional(),
-		robotsTotal: z.number().int().min(0).max(100_000).optional(),
 		// Expeditions (expeditions.ts): the server's threat and robots at
 		// once. Optional: other modes and an older plugin send none.
 		robotsAtOnce: z.number().int().min(0).max(100).optional(),
-		threat: z.number().int().min(1).max(100_000).optional(),
+		robotsLeft: z.number().int().min(0).max(100_000).optional(),
+		robotsTotal: z.number().int().min(0).max(100_000).optional(),
 		runId: z.string().max(128),
 		serverId: shortIdSchema,
 		startedAt: z.iso.datetime(),
 		syncedAt: z.iso.datetime(),
+		threat: z.number().int().min(1).max(100_000).optional(),
 		wave: z.number().int().min(0).max(10_000),
-		waves: z.number().int().min(1).max(10_000).optional(),
 		waveStars: z.array(z.number().int().min(0).max(5)).max(256),
+		waves: z.number().int().min(1).max(10_000).optional(),
 	})
 	.strict();
 export type LiveMatchReport = z.infer<typeof liveMatchReportSchema>;
+
+/** A spot on a map, in Hammer units: Source maps stay within +-32768. */
+const radarCoord = z.number().int().min(-65_536).max(65_536);
+
+/** Where the mercs stand (game-data live-radar.ts), sent only on a change. */
+export const liveRadarReportSchema = z
+	.object({
+		map: mapIdSchema,
+		players: z
+			.array(
+				z
+					.object({
+						alive: z.boolean(),
+						classId: z.enum(TF_CLASS_IDS).optional(),
+						uid: z.number().int().min(1).max(2_147_483_647),
+						x: radarCoord,
+						y: radarCoord,
+						yaw: z.number().int().min(-360).max(360),
+					})
+					.strict()
+			)
+			.max(100),
+		serverId: shortIdSchema,
+	})
+	.strict();
+export type LiveRadarReport = z.infer<typeof liveRadarReportSchema>;

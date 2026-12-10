@@ -27,6 +27,7 @@ import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
 import { Database } from "../services/database";
 import { findSteamIdForUser, readRenownConfig } from "../store";
+import { forgetRadar, radarOf, radarWatched } from "./live-radar";
 
 // The live match board on the Play page. A game server reports its match
 // every few seconds while mercs are on it; a signed-in player reads back the
@@ -139,10 +140,10 @@ export function liveMatchFor(
 		playlistId: stored.playlistId ?? null,
 		robotsLeft: stored.robotsLeft ?? null,
 		robotsTotal: stored.robotsTotal ?? null,
-		threat: stored.threat ?? null,
 		serverId: stored._id,
 		serverLabel: stored.label,
 		startedAt: stored.startedAt,
+		threat: stored.threat ?? null,
 		updatedAt: stored.syncedAt.toISOString(),
 		wave: Math.max(1, stored.wave),
 		waveStars: stored.waveStars,
@@ -209,6 +210,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						);
 					// The last merc left: the match is over for the website.
 					if (!report.players.some((player) => !player.bot)) {
+						forgetRadar(report.serverId);
 						yield* database.run((db) =>
 							db
 								.collection<StoredLiveMatch>(COLLECTION)
@@ -272,7 +274,12 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 					yield* settle;
 				}).pipe(orUnavailable("Could not store live match"));
 
-				return c.json({ accepted: true }, 202);
+				// `radar`: somebody watches the match, so the server sends where
+				// its mercs stand (live-radar.ts).
+				return c.json(
+					{ accepted: true, radar: radarWatched(report.serverId) },
+					202
+				);
 			})
 		)
 	);
@@ -312,6 +319,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						...liveMatchFor(stored, steamId, avatar(session.user.image)),
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
+						radar: radarOf(stored._id, stored.map, now),
 					};
 				}).pipe(orUnavailable("Could not read the live match"));
 				// Before the servers open, the board hands out no link to bring

@@ -84,6 +84,11 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	},
 	{ method: "post", path: "/api/renown/server-leaver", reason: "game-server" },
 	{ method: "post", path: "/api/renown/server-live", reason: "game-server" },
+	{
+		method: "post",
+		path: "/api/renown/server-live/radar",
+		reason: "game-server",
+	},
 	{ method: "post", path: "/api/renown/server-loadout", reason: "game-server" },
 	{ method: "post", path: "/api/renown/server-picks", reason: "game-server" },
 	{

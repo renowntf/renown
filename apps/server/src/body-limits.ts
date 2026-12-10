@@ -40,6 +40,11 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/server-live",
 	},
 	{
+		error: "Live radar payload is too large",
+		maxSize: 16_384,
+		path: "/api/renown/server-live/radar",
+	},
+	{
 		error: "MOTD ticket request is too large",
 		maxSize: 4096,
 		path: "/api/renown/motd-ticket",

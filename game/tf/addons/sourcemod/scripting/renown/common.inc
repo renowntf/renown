@@ -299,6 +299,8 @@ Handle g_SyncTimer;
 Handle g_HeartbeatTimer;
 // The live match report for the website (live.inc), every 5 seconds.
 Handle g_LiveTimer;
+// The live radar (radar.inc): looks at the mercs every second while watched.
+Handle g_RadarTimer;
 Handle g_RulesTimer;
 Handle g_VppAdsTimer;
 Handle g_PressureTimer;

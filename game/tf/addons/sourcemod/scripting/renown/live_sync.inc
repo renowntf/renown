@@ -254,6 +254,8 @@ public void OnRenownLiveResponse(HTTPResponse response, any value)
 {
     if (IsRenownHttpSuccess(response))
     {
+        // Somebody follows this match on the website: the radar sends.
+        SetRenownRadarWatched(ReadRenownRadarFlag(response, "radar"));
         return;
     }
     int now = GetTime();
