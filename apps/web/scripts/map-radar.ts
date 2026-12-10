@@ -13,6 +13,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { type Material, type Mesh, type Texture, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -33,7 +34,7 @@ import {
 } from "./map-radar/bake";
 import { indexedPng, type Rgba } from "./map-radar/png";
 
-const WEB = join(import.meta.dir, "..");
+const WEB = fileURLToPath(new URL("..", import.meta.url));
 const MAPS_3D = join(WEB, "public/assets/maps/3d");
 const OUT = join(WEB, "public/assets/maps/radar");
 const TABLE = join(WEB, "src/components/portal/live-radar-maps.generated.ts");
