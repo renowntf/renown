@@ -87,6 +87,9 @@ function runSessionFields(
 		...(run.damage === undefined ? {} : { damage: run.damage }),
 		...(run.healing === undefined ? {} : { healing: run.healing }),
 		...(run.robots === undefined ? {} : { robots: run.robots }),
+		// The merc's full MvM scoreboard for the run (mvm-stats.ts
+		// RUN_STAT_KEYS), for the run debrief. An older plugin sends none.
+		...(run.scoreboard === undefined ? {} : { scoreboard: run.scoreboard }),
 		// Whether the run counts for this merc: what run stats, mission
 		// progress, Tour of Duty and the records read. `squadCompleted` is the
 		// squad's result. An older plugin's report has no completedRun, and the

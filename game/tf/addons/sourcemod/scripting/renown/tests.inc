@@ -219,6 +219,8 @@ void RunRenownTests()
     RunRenownGauntletTests();
     // Defined in heads_tests.inc: robot heads and their game-data parity.
     RunRenownHeadTests();
+    // Defined in mvm_stats_tests.inc: MvM stats and their game-data parity.
+    RunRenownMvmStatsTests();
     // Defined in adverts.inc.
     RunRenownTestSuite("chat adverts", RenownTest_Adverts);
     // Defined in global_chat_tests.inc.

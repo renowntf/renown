@@ -112,6 +112,8 @@ void EventPlayerDeath(Event event)
         {
             AddStat(assister, Stat_Assists, 1);
         }
+        // Crits, sentries, Medic robots and bomb carriers (mvm_stats.inc).
+        CountRenownMvmRobotKill(attacker, victim, event);
         PayRenownRareKill(victim, tier, attacker, assister);
         // Gauntlet perks that feed on kills (gauntlet_combat.inc).
         OnRenownGauntletRobotKilled(attacker, victim);
@@ -125,6 +127,11 @@ void EventPlayerDeath(Event event)
     {
         AddStat(victim, Stat_Deaths, 1);
         OnRenownHaulDeath(victim, deathFlags);
+        if ((deathFlags & RENOWN_DEATHFLAG_DEADRINGER) == 0)
+        {
+            // No flawless victory for this run (mvm_stats.inc).
+            OnRenownMvmMercDeath();
+        }
         if (RenownModifierActive(Modifier_Hardcore))
         {
             // No grave and no revive marker: the merc is out until the wave
@@ -190,6 +197,8 @@ void EventPlayerHealed(Event event)
     if (amount > 0)
     {
         AddStat(healer, Stat_Healing, amount);
+        // building_healed names no patient, so this is player_healed only.
+        CountRenownMvmHealingReceived(ResolveEventClient(event, "patient"), amount);
     }
 }
 

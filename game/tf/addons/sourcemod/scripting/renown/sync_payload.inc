@@ -59,6 +59,8 @@ void AddRenownStatsSync(int client, JSONObject payload)
     {
         stats.SetInt(g_StatJsonNames[stat], g_Stats[client][stat]);
     }
+    // TF2's MvM scoreboard and the stats past the older ones (mvm_stats.inc).
+    AddRenownMvmStatsSync(client, stats);
     payload.Set("stats", stats);
     delete stats;
 }
@@ -137,6 +139,8 @@ void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
     for (int wave = 0; wave < waveCount; wave++) waveStars.PushInt(g_WaveStars[wave]);
     run.Set("waveStars", waveStars);
     delete waveStars;
+    // The merc's MvM scoreboard for this run (mvm_stats_store.inc).
+    AddRenownMvmRunScoreboard(client, run);
     // The waves this merc cleared and whether the run counts as completed
     // for them (wave_credit.inc).
     AddRenownWaveCreditReport(client, run);

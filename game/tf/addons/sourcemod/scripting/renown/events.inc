@@ -102,6 +102,8 @@ void HandleRenownGameEvent(Event event, const char[] name)
             return;
         }
         RenownTrace("wave_fail", "wave=%d", g_Wave);
+        // Waves lost, for every merc on the team (mvm_stats.inc).
+        CountRenownMvmWaveLost();
         // Nobody clears a lost wave; its retry is credited from its own start.
         CloseRenownWaveCredit();
         g_RollingWaveClearedAt = 0.0;

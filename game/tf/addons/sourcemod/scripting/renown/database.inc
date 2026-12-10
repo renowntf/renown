@@ -69,6 +69,7 @@ void ResetClientState(int client)
         return;
     }
     for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++) g_Stats[client][stat] = 0;
+    ResetRenownMvmStats(client);
     for (int contract = 0; contract < RENOWN_MAX_CONTRACTS; contract++)
     {
         g_ContractProgress[client][contract] = 0;
@@ -119,6 +120,7 @@ void ConnectRenownDatabase()
     SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN gauntlet_runs INTEGER NOT NULL DEFAULT 0;");
     SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN gauntlet_best_depth INTEGER NOT NULL DEFAULT 0;");
     SQL_FastQuery(g_Database, "ALTER TABLE player_stats ADD COLUMN perks_picked INTEGER NOT NULL DEFAULT 0;");
+    CreateRenownMvmStatsTable();
     SQL_FastQuery(g_Database, "CREATE TABLE IF NOT EXISTS contract_definitions (id TEXT PRIMARY KEY, display_name TEXT NOT NULL, cadence TEXT NOT NULL, mode TEXT NOT NULL, map TEXT NOT NULL, mission TEXT NOT NULL, event TEXT NOT NULL, actor_field TEXT NOT NULL, actor_type TEXT NOT NULL, amount_field TEXT NOT NULL, target INTEGER NOT NULL, reward_cosmetic TEXT NOT NULL DEFAULT '', filter_1_field TEXT NOT NULL DEFAULT '', filter_1_value TEXT NOT NULL DEFAULT '', filter_2_field TEXT NOT NULL DEFAULT '', filter_2_value TEXT NOT NULL DEFAULT '', filter_3_field TEXT NOT NULL DEFAULT '', filter_3_value TEXT NOT NULL DEFAULT '', filter_4_field TEXT NOT NULL DEFAULT '', filter_4_value TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now')));");
     SQL_FastQuery(g_Database, "ALTER TABLE contract_definitions ADD COLUMN reward_cosmetic TEXT NOT NULL DEFAULT '';");
     SQL_FastQuery(g_Database, "ALTER TABLE contract_definitions ADD COLUMN parent TEXT NOT NULL DEFAULT '';");
@@ -152,6 +154,7 @@ void LoadPlayerState(int client)
         if (SQL_FetchRow(result)) for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++) g_Stats[client][stat] = SQL_FetchInt(result, view_as<int>(stat));
         delete result;
     }
+    LoadRenownMvmStats(client, escapedSteamId);
     FormatEx(query, sizeof(query), "SELECT contract_id, period_key, progress, completed FROM contract_progress WHERE steam_id = '%s';", escapedSteamId);
     result = SQL_Query(g_Database, query);
     if (result != null)
@@ -279,6 +282,7 @@ void SavePlayerState(int client)
     SQL_FastQuery(g_Database, "BEGIN;");
     FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO player_stats (steam_id, kills, deaths, assists, damage, healing, buildings_built, buildings_destroyed, robots_killed, giants_killed, tanks_destroyed, sentry_busters_destroyed, credits_collected, waves_cleared, revives, boss_damage, bomb_resets, headshots, backstabs, captures, damage_taken, time_played_seconds, best_wave, missions_completed, ducks_earned, extractions, haul_banked, best_haul, halloween_bosses, bombs_deployed, defenders_destroyed, gauntlet_runs, gauntlet_best_depth, perks_picked) VALUES ('%s', %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d);", escapedSteamId, g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Assists], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_BuildingsBuilt], g_Stats[client][Stat_BuildingsDestroyed], g_Stats[client][Stat_RobotsKilled], g_Stats[client][Stat_GiantsKilled], g_Stats[client][Stat_TanksDestroyed], g_Stats[client][Stat_SentryBustersDestroyed], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared], g_Stats[client][Stat_Revives], g_Stats[client][Stat_BossDamage], g_Stats[client][Stat_BombResets], g_Stats[client][Stat_Headshots], g_Stats[client][Stat_Backstabs], g_Stats[client][Stat_Captures], g_Stats[client][Stat_DamageTaken], g_Stats[client][Stat_TimePlayedSeconds], g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul], g_Stats[client][Stat_HalloweenBosses], g_Stats[client][Stat_BombsDeployed], g_Stats[client][Stat_DefendersDestroyed], g_Stats[client][Stat_GauntletRuns], g_Stats[client][Stat_GauntletBestDepth], g_Stats[client][Stat_PerksPicked]);
     SQL_FastQuery(g_Database, query);
+    SaveRenownMvmStats(client, escapedSteamId);
     for (int contract = 0; contract < g_ContractCount; contract++)
     {
         EnsureContractPeriod(client, contract);

@@ -174,6 +174,8 @@ void EventMvmWaveComplete()
         completedWaveStars = RenownUsesStarTimes() ? SettleRenownWaveStars(completedWave, waveDuration) : CalculateWaveStars(waveDuration, true);
         g_WaveStars[completedWave - 1] = completedWaveStars;
     }
+    // A wave with every star is a top wave for its mercs (mvm_stats.inc).
+    CountRenownMvmWaveCleared(completedWaveStars);
     RenownTrace("wave_clear", "wave=%d stars=%d", completedWave, completedWaveStars);
     // The Gauntlet is one wave deeper and picks perks; before threat, which
     // follows its depth (gauntlet.inc).

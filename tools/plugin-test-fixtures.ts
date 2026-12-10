@@ -20,6 +20,7 @@ import {
 import { MVM_WAVE_PLANS } from "../packages/game-data/src/mvm-wave-pars.generated";
 import { gauntletFixtureLines } from "./plugin-test-fixtures-gauntlet";
 import { headFixtureLines } from "./plugin-test-fixtures-heads";
+import { mvmStatFixtureLines } from "./plugin-test-fixtures-mvm-stats";
 import { weaponLookFixtureLines } from "./plugin-test-fixtures-weapon-looks";
 
 /** KeyValues text: quotes and backslashes cannot be written safely. */
@@ -245,6 +246,8 @@ export function fixturesText(): string {
 	lines.push(...headFixtureLines(kvString));
 	// Weapon looks: the gold items, sheens and the killstreak tier.
 	lines.push(...weaponLookFixtureLines(kvString));
+	// MvM stats: the keys the plugin sends and a run's scoreboard takes.
+	lines.push(...mvmStatFixtureLines(kvString));
 	// Seats: how long a merc who drops out keeps theirs (shorthanded.inc).
 	lines.push(
 		'\t"seats"',

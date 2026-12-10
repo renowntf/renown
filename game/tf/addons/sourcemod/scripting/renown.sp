@@ -98,6 +98,7 @@
 #include "renown/crew.inc"
 // Who cleared each wave and completed the run, and the private server gate.
 #include "renown/wave_credit.inc"
+#include "renown/mvm_stats.inc"
 // Invasion: reverse MvM, the players are the robots (invasion.inc).
 #include "renown/invasion_config.inc"
 #include "renown/invasion.inc"
@@ -149,6 +150,7 @@
 #include "renown/heads_tests.inc"
 #include "renown/heads_live_tests.inc"
 #include "renown/weapon_looks_tests.inc"
+#include "renown/mvm_stats_tests.inc"
 #endif
 
 public Plugin myinfo =
@@ -203,6 +205,7 @@ public void OnPluginStart()
     CreateRenownAutoReadyConVars();
     InitRenownAutoReady();
     InitRenownWaveCredit();
+    InitRenownMvmStats();
     InitRenownInvasion();
     InitRenownPrivateServer();
     CreateRenownAdvertsConVars();

@@ -126,6 +126,8 @@ void RecordRenownMercRun(int client, int duration, bool completed, int stars, in
     // (wave_credit.inc), not for whoever is here at the end.
     bool mercCompleted = completed && RenownMercCompletedRun(client);
     if (mercCompleted) AddStat(client, Stat_MissionsCompleted, 1);
+    // With no lost wave and no merc death, a flawless victory (mvm_stats.inc).
+    if (mercCompleted) CountRenownMvmMissionWon(client);
     if (mercCompleted && RenownUsesStarTimes()) PayRenownRunStarXp(client, stars);
     RecordLeaderboardRun(client, duration, mercCompleted, stars, ducks);
     SavePlayerState(client);
