@@ -33,6 +33,10 @@ export function TodaySeason({ strip = false }: { strip?: boolean }) {
 				className="rn-btn rn-btn--gold rn-btn--sm lb-season__go"
 				data-testid={strip ? "lobby-update-link" : "today-season-link"}
 				href={SEASON_UPDATE.href}
+				// No prefetch: the update page's prefetch made the lobby preload
+				// its robot icons, festive art and styles, none of which the
+				// lobby shows, ahead of the map art it does show.
+				prefetch={false}
 			>
 				{SEASON_UPDATE.cta}
 			</Link>
