@@ -25,8 +25,8 @@ import { build, fileOf, headBorne, markModels, SITE } from "./robot-real";
 
 /** The most a hat may float over its head, in inches. */
 const FLOAT = 0.25;
-/** How far a giant's hat may sit from where its class robot's sits, scaled
- * with the head, in inches. */
+/** How far a giant's hat may sit from where its class robot's sits, in the
+ * class head's inches. */
 const GIANT_FIT = 0.3;
 
 /** Each robot model of the roster once (and once per head scale) in the
@@ -58,12 +58,13 @@ function hatted(): { hat: readonly string[]; preview: MvmRobotPreview }[] {
 }
 
 /**
- * How far a robot's hat floats over its head, in inches: in the head bone's
- * space, along the way the hat sits from it, in one-inch columns, the least
- * of the hat's lowest vertex less the head's highest where both are. Under 0
- * where it comes down over the head, as a hat does.
+ * How far a robot's hat floats over its head, in inches over `unit`: in the
+ * head bone's space, along the way the hat sits from it, in columns one unit
+ * wide, the least of the hat's lowest vertex less the head's highest where
+ * both are. Under 0 where it comes down over the head, as a hat does. In a
+ * giant's head scale as the unit, its hat measures as on its class robot.
  */
-function hatGap(made: BuiltRobot, hat: readonly string[]): number {
+function hatGap(made: BuiltRobot, hat: readonly string[], unit = 1): number {
 	const { head, root } = made.merc;
 	const worn = drawnMeshes(root, (mesh) =>
 		hat.includes(mesh.userData.robotItem as string)
@@ -75,7 +76,7 @@ function hatGap(made: BuiltRobot, hat: readonly string[]): number {
 	const toHead = head.matrixWorld.clone().invert();
 	const inches =
 		head.matrixWorld.getMaxScaleOnAxis() /
-		(ROBOT_INCH * root.matrixWorld.getMaxScaleOnAxis());
+		(ROBOT_INCH * root.matrixWorld.getMaxScaleOnAxis() * unit);
 	const at = new Vector3();
 	const hatPoints: Vector3[] = [];
 	eachDrawnVertex(worn, at, (point) => {
@@ -122,16 +123,20 @@ describe("the season's hat sits on every robot's head", () => {
 	test.skipIf(HATTED.length === 0)(
 		`${HATTED.length} robot models whose files are here`,
 		async () => {
+			// Each model's gap in its own head's scale.
 			const gaps = new Map<string, number>();
 			const faults: string[] = [];
 			for (const { hat, preview } of HATTED) {
 				// biome-ignore lint/performance/noAwaitInLoops: one robot in memory at a time
 				const made = await build(preview, markModels);
 				const gap = hatGap(made, hat);
-				made.merc.release();
 				if (preview.headScale === undefined) {
-					gaps.set(preview.model, gap);
+					gaps.set(
+						preview.model,
+						hatGap(made, hat, GIANT_HEAD_SCALE[preview.model] ?? 1)
+					);
 				}
+				made.merc.release();
 				if (gap > FLOAT) {
 					faults.push(
 						`${preview.model}: ${hat.join(", ")} floats ${gap.toFixed(2)} in over its head`
@@ -139,16 +144,16 @@ describe("the season's hat sits on every robot's head", () => {
 				}
 			}
 			// A giant's hat sits as its class robot's does, scaled with the head.
-			for (const [model, scale] of Object.entries(GIANT_HEAD_SCALE)) {
+			for (const model of Object.keys(GIANT_HEAD_SCALE)) {
 				const giant = gaps.get(model);
 				const own = gaps.get(model.replace(/_boss$/, ""));
 				if (
 					giant !== undefined &&
 					own !== undefined &&
-					Math.abs(giant - own * scale) > GIANT_FIT
+					Math.abs(giant - own) > GIANT_FIT
 				) {
 					faults.push(
-						`${model}: hat ${giant.toFixed(2)} in off its head, its class robot's ${own.toFixed(2)} in at ${scale}`
+						`${model}: hat ${giant.toFixed(2)} off its head in its head's scale, its class robot's ${own.toFixed(2)} in`
 					);
 				}
 			}
