@@ -6,7 +6,8 @@
 // - the weapon in its hands is in its hands (a palm within GRIP cm of it);
 // - every item keeps its true size on the robot: its mesh, as bonemerged,
 //   measures what it measures in its own GLB at the robot's scale (SIZE),
-//   a hat times the template's "head scale".
+//   a hat times the template's "head scale", and on a giant times its head's
+//   (GIANT_HEAD_SCALE). Hats on the head: robot-hat.test.ts.
 // One case per fault: an item left in TF2's inches, a robot model's baked
 // weapon left on, an item left off.
 //
@@ -16,7 +17,7 @@
 // 1% of their size, and 33% over without the unit match.
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
 	MVM_ROBOTS,
@@ -35,78 +36,19 @@ import {
 
 import { HELD_MARK, ITEM_MARK } from "../tf-stage/dress";
 import { drawnMeshes, gripOf } from "../tf-stage/mesh-gap";
-import type { Stances } from "../tf-stage/stance";
-import type { TeamSkins } from "../tf-stage/team-skins";
 import { eachBone, eachMesh, skinnedMeshes } from "../tf-stage/tree";
 import { loadGlbFile, NODE_KIT } from "./grip";
 import { GLB_TIMEOUT, RENOWN_PUBLIC } from "./real-assets";
 import {
 	type BuiltRobot,
-	buildRenownRobot,
+	GIANT_HEAD_SCALE,
 	ROBOT_INCH,
 	TF2_INCH,
 } from "./robot";
+import { build, fileOf, markModels, onHead, SITE } from "./robot-real";
 
 const GRIP = 12;
 const SIZE = 0.03;
-const SITE = "/assets/renown/";
-const TF_ASSETS = process.env.TF_ASSETS ?? "E:\\party-tf\\assets";
-/** The item models' folder under the site's assets. */
-const TF_FOLDER = /^tf\//;
-
-/** A file the site serves, from public/, else titan.tf's converted set. */
-function fileOf(url: string): string | null {
-	const path = url.slice(SITE.length);
-	const local = join(RENOWN_PUBLIC, path);
-	if (existsSync(local)) {
-		return local;
-	}
-	const converted = join(TF_ASSETS, path.replace(TF_FOLDER, ""));
-	return existsSync(converted) ? converted : null;
-}
-
-/** Skins need the browser's texture loader: the check builds in the RED
- * look, which changes no shape. */
-const NO_SKINS: TeamSkins = {
-	dispose: () => undefined,
-	has: () => Promise.resolve(true),
-	skin: () => Promise.resolve(null),
-};
-
-type Edit = (url: string, scene: Object3D) => void;
-
-async function build(
-	preview: MvmRobotPreview,
-	edit?: Edit
-): Promise<BuiltRobot> {
-	const robotFile = fileOf(`${SITE}robots/models/${preview.model}.glb`);
-	if (!robotFile) {
-		throw new Error(`no robot model ${preview.model}`);
-	}
-	return buildRenownRobot({
-		gltf: await loadGlbFile(robotFile),
-		kit: NODE_KIT,
-		load: async (url) => {
-			const file = fileOf(url);
-			if (!file) {
-				throw new Error(`no ${url}`);
-			}
-			const gltf = await loadGlbFile(file);
-			edit?.(url, gltf.scene);
-			return gltf;
-		},
-		preview,
-		reducedMotion: true,
-		skins: NO_SKINS,
-		stances: (url) => {
-			const file = fileOf(url);
-			return file
-				? Promise.resolve(JSON.parse(readFileSync(file, "utf8")) as Stances)
-				: Promise.reject(new Error(`no ${url}`));
-		},
-	});
-}
-
 /** Every loadout of the roster, each once, whose files are all here. */
 function loadouts(): { label: string; preview: MvmRobotPreview }[] {
 	const seen = new Set<string>();
@@ -172,8 +114,14 @@ async function ownSize(model: string): Promise<number> {
 }
 
 /** The scale of the bones the meshes' vertices ride, by their skin
- * weights, against the robot's own: 1 but on a scaled bone. */
-function carrierScale(root: Object3D, meshes: readonly SkinnedMesh[]): number {
+ * weights, against the robot's own: 1 but on a scaled bone, and the head's
+ * fit (a giant's smaller head) on the head. */
+function carrierScale(
+	root: Object3D,
+	meshes: readonly SkinnedMesh[],
+	head: Object3D | null,
+	fit: number
+): number {
 	root.updateMatrixWorld(true);
 	const own = root.matrixWorld.getMaxScaleOnAxis();
 	let sum = 0;
@@ -187,7 +135,11 @@ function carrierScale(root: Object3D, meshes: readonly SkinnedMesh[]): number {
 				const bone = bones[index.getComponent(vertex, k)];
 				const share = weight.getComponent(vertex, k);
 				if (bone && share > 0) {
-					sum += (share * bone.matrixWorld.getMaxScaleOnAxis()) / own;
+					sum +=
+						(share *
+							bone.matrixWorld.getMaxScaleOnAxis() *
+							(onHead(bone, head) ? fit : 1)) /
+						own;
 				}
 			}
 			count += 1;
@@ -240,8 +192,15 @@ async function faultsOf(
 			return;
 		}
 		// The bones it rides may be scaled (TF2's "head scale" scales the
-		// head bone, and a hat with it).
-		const scale = (ROBOT_INCH / TF2_INCH) * carrierScale(merc.root, placed);
+		// head bone, and a hat with it), and a giant's head is smaller.
+		const scale =
+			(ROBOT_INCH / TF2_INCH) *
+			carrierScale(
+				merc.root,
+				placed,
+				merc.head,
+				GIANT_HEAD_SCALE[preview.model] ?? 1
+			);
 		const size =
 			placed.reduce((sum, mesh) => sum + edgeLength(mesh), 0) /
 			((sizes[at] ?? 0) * scale);
@@ -251,15 +210,6 @@ async function faultsOf(
 	});
 	return faults;
 }
-
-/** Marks each item mesh with its model as it loads, so the check can find
- * it on the robot. */
-const markModels: Edit = (url, scene) => {
-	const model = url.slice(`${SITE}tf/models/`.length, -".glb".length);
-	scene.traverse((node) => {
-		node.userData.robotItem = model;
-	});
-};
 
 const ALL = loadouts();
 

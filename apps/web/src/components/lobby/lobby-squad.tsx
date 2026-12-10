@@ -87,9 +87,12 @@ export function LobbySquad({
 						onClick={() => party.openPanel("join")}
 						type="button"
 					>
-						{/* A phone's party line shares its row with Taunt: there it
-						 * says Join (lobby.css). */}
-						Join<span className="lb-squad__join-more"> with code</span>
+						{/* One label, so the button's column never stacks the words
+						 * (base/buttons.css). A phone's party line shares its row
+						 * with Taunt: there it says Join (lobby.css). */}
+						<span>
+							Join<span className="lb-squad__join-more"> with code</span>
+						</span>
 					</button>
 				)}
 			</div>

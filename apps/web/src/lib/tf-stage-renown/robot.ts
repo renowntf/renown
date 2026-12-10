@@ -12,13 +12,17 @@
 //   bones in that unit, while an item GLB's bones are in TF2's inches under
 //   a 0.0254 root. Each item is matched to the robot's unit as it loads
 //   (matchItemUnit), so the stage bonemerges it at its true size.
+// - A giant's model (<class>_boss) is its class robot with the head shrunk
+//   about bip_head, its bones as they are. What it wears on its head is
+//   shrunk with it (fitHeadwear), the way TF2's head scale takes a hat with
+//   the head: otherwise a hat keeps the class head's size and floats.
 
 import type { MvmRobotPreview } from "@renown/game-data";
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { fetchJsonOnce, itemModelUrl } from "../tf-stage/assets";
-import type { StageItem } from "../tf-stage/dress";
+import { ITEM_MARK, type StageItem } from "../tf-stage/dress";
 import type { StageKit } from "../tf-stage/kit";
 import { type BuiltMerc, buildMerc } from "../tf-stage/merc-build";
 import type { Stances } from "../tf-stage/stance";
@@ -26,6 +30,7 @@ import type { TeamSkins } from "../tf-stage/team-skins";
 import {
 	disposeTree,
 	eachMesh,
+	findUp,
 	materialsOf,
 	skinnedMeshes,
 } from "../tf-stage/tree";
@@ -152,6 +157,65 @@ export function dropBakedWeapon(THREE: typeof Three, model: Three.Object3D) {
 	}
 }
 
+/**
+ * How much smaller each giant's head is than its class robot's, about
+ * bip_head: each boss GLB's head mesh against its class robot GLB's,
+ * measured by robot-build.test.ts, which holds these to the GLBs.
+ */
+export const GIANT_HEAD_SCALE: Readonly<Record<string, number>> = {
+	demo_boss: 0.75,
+	heavy_boss: 0.7,
+	pyro_boss: 0.77,
+	scout_boss: 0.73,
+	soldier_boss: 0.59,
+};
+
+/**
+ * Shrinks what a robot wears on its head by its head's scale, about the head
+ * bone, as TF2's head scale does: every item vertex carried by bip_head or a
+ * bone under it. An item's bind inverses are its own (bonemerge makes them),
+ * so each is scaled once.
+ */
+export function fitHeadwear(
+	THREE: typeof Three,
+	merc: BuiltMerc,
+	scale: number
+) {
+	const { head } = merc;
+	if (!head || Math.abs(scale - 1) < 1e-6) {
+		return;
+	}
+	merc.root.updateMatrixWorld(true);
+	const shrink = new THREE.Matrix4().makeScale(scale, scale, scale);
+	const fitted = new Set<Three.Matrix4>();
+	for (const mesh of skinnedMeshes(merc.root)) {
+		if (!mesh.userData[ITEM_MARK]) {
+			continue;
+		}
+		const { boneInverses, bones } = mesh.skeleton;
+		bones.forEach((bone, index) => {
+			const inverse = boneInverses[index];
+			if (
+				!inverse ||
+				fitted.has(inverse) ||
+				!findUp(bone, (at) => at === head)
+			) {
+				return;
+			}
+			fitted.add(inverse);
+			// Scale about the head in the head's space: from the bone's space
+			// into the head's, scaled, and back.
+			const toHead = head.matrixWorld
+				.clone()
+				.invert()
+				.multiply(bone.matrixWorld);
+			inverse.premultiply(
+				toHead.clone().invert().multiply(shrink).multiply(toHead)
+			);
+		});
+	}
+}
+
 export interface RenownRobotInput {
 	/** The robot model as loaded; the robot is a clone of it. */
 	gltf: GLTF;
@@ -227,5 +291,6 @@ export async function buildRenownRobot({
 		skin,
 		stances,
 	});
+	fitHeadwear(THREE, merc, GIANT_HEAD_SCALE[preview.model] ?? 1);
 	return { merc, worn };
 }

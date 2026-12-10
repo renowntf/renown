@@ -19,6 +19,17 @@ import {
 	RED_DARK,
 } from "./smissmas-palette";
 
+/** TF2's Festivizer bulbs (festive_lights_red), as in smissmas.css: the
+ *  glass in units of its width, and each colour from socket to tip. */
+const FESTIVE_GLASS =
+	"M-.5 1V3.05C-.5 3.38-.24 3.52-.12 3.68L0 3.85.12 3.68C.24 3.52.5 3.38.5 3.05V1Z";
+const FESTIVE_TONES = ["team", "amber", "green"] as const;
+const FESTIVE_LIT = {
+	amber: ["#ffd35a", "#ffbf54", "#ff9410", "#f48800"],
+	green: ["#c6ff4a", "#b5ff26", "#a5ff00", "#89d500"],
+	team: ["#f94700", "#ef1500", "#c80902", "#a70905"],
+} as const;
+
 /** A Smissmas contract's medal: a RED and green ribbon, a brass rim with
  *  snow on it, and the contract's emblem on the enamel. */
 export function SmissmasMedal({
@@ -295,31 +306,73 @@ export function SmissmasRewardArt({
 				</svg>
 			);
 		case "frame": {
-			const bulbs = [RED, GREEN, GOLD];
-			const spots: ReactNode[] = [];
-			for (let i = 0; i < 6; i++) {
-				const at = 12 + i * 8;
-				spots.push(
-					<circle cx={at} cy="10" fill={bulbs[i % 3]} key={`t${i}`} r="2.3" />,
-					<circle
-						cx={at}
-						cy="54"
-						fill={bulbs[(i + 1) % 3]}
-						key={`b${i}`}
-						r="2.3"
-					/>,
-					<circle
-						cx="10"
-						cy={at}
-						fill={bulbs[(i + 2) % 3]}
-						key={`l${i}`}
-						r="2.3"
-					/>,
-					<circle cx="54" cy={at} fill={bulbs[i % 3]} key={`r${i}`} r="2.3" />
-				);
-			}
+			// TF2's Festivizer lights (smissmas.css --xm-lights-*) strung round
+			// the frame: RED, amber and green in the game's order, clockwise
+			// from the top left, every bulb pointing out from the wire.
+			const sides = [
+				{ angle: 180, at: (s: number) => [s, 10] },
+				{ angle: -90, at: (s: number) => [54, s] },
+				{ angle: 0, at: (s: number) => [64 - s, 54] },
+				{ angle: 90, at: (s: number) => [10, 64 - s] },
+			];
+			const bulbs: ReactNode[] = [];
+			sides.forEach((side, sideIndex) => {
+				for (let i = 0; i < 5; i++) {
+					const [x, y] = side.at(16 + i * 8);
+					const tone = FESTIVE_TONES[(sideIndex * 5 + i) % 3];
+					bulbs.push(
+						<g
+							key={`${sideIndex}-${i}`}
+							transform={`translate(${x} ${y}) rotate(${side.angle}) scale(2.1)`}
+						>
+							<path d={FESTIVE_GLASS} fill={`url(#${id}-${tone})`} />
+							<rect
+								fill="#2e3429"
+								height="1.05"
+								rx=".14"
+								width="1.05"
+								x="-.525"
+								y="-.15"
+							/>
+							<rect
+								fill="#3e4537"
+								height=".26"
+								rx=".1"
+								width="1.23"
+								x="-.615"
+								y=".86"
+							/>
+							<rect
+								fill="#fff"
+								height="1.55"
+								opacity=".55"
+								rx=".07"
+								width=".14"
+								x="-.3"
+								y="1.4"
+							/>
+						</g>
+					);
+				}
+			});
 			return (
 				<svg aria-hidden="true" className="xm-reward__art" viewBox="0 0 64 64">
+					<defs>
+						{FESTIVE_TONES.map((tone) => (
+							<linearGradient
+								id={`${id}-${tone}`}
+								key={tone}
+								x1="0"
+								x2="0"
+								y1="0"
+								y2="1"
+							>
+								{FESTIVE_LIT[tone].map((color, i) => (
+									<stop key={color} offset={i / 3} stopColor={color} />
+								))}
+							</linearGradient>
+						))}
+					</defs>
 					<rect
 						fill="#3a332c"
 						height="44"
@@ -339,13 +392,13 @@ export function SmissmasRewardArt({
 						fill="none"
 						height="44"
 						rx="3"
-						stroke="#6b4423"
-						strokeDasharray="2 6"
+						stroke="#2f3629"
+						strokeWidth="1.3"
 						width="44"
 						x="10"
 						y="10"
 					/>
-					{spots}
+					{bulbs}
 				</svg>
 			);
 		}
