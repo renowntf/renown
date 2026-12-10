@@ -3,7 +3,6 @@
  * screen lists the contracts and shows the chosen one. The drawer beside
  * it: contracker.css. */
 
-
 .ct-pda {
 	position: sticky;
 	top: 90px;
@@ -14,8 +13,7 @@
 	background-clip: padding-box;
 	border-style: solid;
 	border-width: 17px 26px 58px 25px;
-	border-image: url("/assets/tf2/contracker/pda-gold.png") 34 52 115 51
-		stretch;
+	border-image: url("/assets/tf2/contracker/pda-gold.png") 34 52 115 51 stretch;
 	filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
 }
 
@@ -217,7 +215,6 @@
 .ct-sheet__pay .rot-metal__piece {
 	color: var(--rn-cream);
 }
-
 
 @media (max-width: 760px) {
 	.ct-pda {

@@ -29,12 +29,7 @@
 			rgba(0, 0, 0, 0.06) 0 2px,
 			transparent 2px 5px
 		),
-		radial-gradient(
-			ellipse at 50% 30%,
-			#5a3f58,
-			#4c344a 55%,
-			#3a2738
-		);
+		radial-gradient(ellipse at 50% 30%, #5a3f58, #4c344a 55%, #3a2738);
 	border: 8px solid #2e2923;
 	border-radius: 6px;
 	box-shadow:
@@ -106,8 +101,8 @@
 
 .ct-drawer .rot-card {
 	padding-top: 30px;
-	background: url("/assets/tf2/contracker/sticky-active.png") center / 100%
-		100% no-repeat;
+	background:
+		url("/assets/tf2/contracker/sticky-active.png") center / 100% 100% no-repeat;
 	border-radius: 0;
 	box-shadow: none;
 	filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.4));
