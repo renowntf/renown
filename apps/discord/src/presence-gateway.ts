@@ -10,17 +10,18 @@
 
 export const GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json";
 const GATEWAY_QUERY = "v=10&encoding=json";
+const TRAILING_SLASHES = /\/+$/;
 
 /** Gateway opcodes this client sends or reads. */
 export const Op = {
 	Dispatch: 0,
 	Heartbeat: 1,
-	Identify: 2,
-	Resume: 6,
-	Reconnect: 7,
-	InvalidSession: 9,
-	Hello: 10,
 	HeartbeatAck: 11,
+	Hello: 10,
+	Identify: 2,
+	InvalidSession: 9,
+	Reconnect: 7,
+	Resume: 6,
 } as const;
 
 /**
@@ -47,25 +48,25 @@ export const BACKOFF_MAX_MS = 60_000;
 
 /** The parts of a WebSocket the client uses (Bun's global WebSocket fits). */
 export interface SocketLike {
-	onopen: ((event: unknown) => void) | null;
-	onmessage: ((event: { data: unknown }) => void) | null;
+	close: (code?: number, reason?: string) => void;
 	onclose: ((event: { code: number; reason: string }) => void) | null;
 	onerror: ((event: unknown) => void) | null;
-	send(data: string): void;
-	close(code?: number, reason?: string): void;
+	onmessage: ((event: { data: unknown }) => void) | null;
+	onopen: ((event: unknown) => void) | null;
+	send: (data: string) => void;
 }
 
 export type TimerHandle = ReturnType<typeof setTimeout>;
 
 export interface GatewayDeps {
-	createSocket: (url: string) => SocketLike;
-	setTimeout: (fn: () => void, ms: number) => TimerHandle;
 	clearTimeout: (handle: TimerHandle) => void;
-	/** A number in [0, 1), like Math.random. */
-	random: () => number;
-	log: (line: string) => void;
+	createSocket: (url: string) => SocketLike;
 	/** Called once on a fatal close code. The entry point exits the process. */
 	fatal: (code: number, reason: string) => void;
+	log: (line: string) => void;
+	/** A number in [0, 1), like Math.random. */
+	random: () => number;
+	setTimeout: (fn: () => void, ms: number) => TimerHandle;
 }
 
 export interface Activity {
@@ -75,14 +76,14 @@ export interface Activity {
 }
 
 export interface GatewayOptions {
-	token: string;
 	activity: Activity;
 	gatewayUrl?: string;
+	token: string;
 }
 
 interface GatewayPayload {
-	op: number;
 	d?: unknown;
+	op: number;
 	s?: number | null;
 	t?: string | null;
 }
@@ -98,7 +99,7 @@ export function withGatewayQuery(url: string): string {
 	if (url.includes("?")) {
 		return url;
 	}
-	return `${url.replace(/\/+$/, "")}/?${GATEWAY_QUERY}`;
+	return `${url.replace(TRAILING_SLASHES, "")}/?${GATEWAY_QUERY}`;
 }
 
 function parsePayload(data: unknown): GatewayPayload | null {
@@ -133,17 +134,19 @@ export class GatewayClient {
 	private heartbeatTimer: TimerHandle | null = null;
 	private reconnectTimer: TimerHandle | null = null;
 	private heartbeatInterval = 0;
-	private acked = true;
+	private acked: boolean;
 	private seq: number | null = null;
 	private sessionId: string | null = null;
 	private resumeUrl: string | null = null;
 	private attempts = 0;
 	private ready = false;
-	private stopped = false;
+	private stopped: boolean;
 
 	constructor(options: GatewayOptions, deps: GatewayDeps) {
 		this.options = options;
 		this.deps = deps;
+		this.acked = true;
+		this.stopped = false;
 	}
 
 	/** True between READY (or RESUMED) and the next drop. */
@@ -240,7 +243,9 @@ export class GatewayClient {
 	private onHello(data: unknown): void {
 		const interval = field(data, "heartbeat_interval");
 		if (typeof interval !== "number" || interval <= 0) {
-			this.deps.log("presence: HELLO without a heartbeat interval; reconnecting");
+			this.deps.log(
+				"presence: HELLO without a heartbeat interval; reconnecting"
+			);
 			this.dropAndReconnect(this.nextBackoff());
 			return;
 		}
@@ -251,12 +256,12 @@ export class GatewayClient {
 		this.scheduleHeartbeat(Math.round(interval * this.deps.random()));
 		if (this.canResume()) {
 			this.send({
-				op: Op.Resume,
 				d: {
-					token: this.options.token,
-					session_id: this.sessionId,
 					seq: this.seq,
+					session_id: this.sessionId,
+					token: this.options.token,
 				},
+				op: Op.Resume,
 			});
 		} else {
 			this.send(identifyPayload(this.options));
@@ -302,7 +307,9 @@ export class GatewayClient {
 		const fatal = FATAL_CLOSE_CODES.get(code);
 		if (fatal) {
 			this.stopped = true;
-			this.deps.log(`presence: FATAL gateway close ${code}: ${fatal}. Not reconnecting.`);
+			this.deps.log(
+				`presence: FATAL gateway close ${code}: ${fatal}. Not reconnecting.`
+			);
 			this.deps.fatal(code, fatal);
 			return;
 		}
@@ -346,7 +353,9 @@ export class GatewayClient {
 		this.heartbeatTimer = null;
 		if (!this.acked) {
 			// No ACK since the last beat: the connection is a zombie.
-			this.deps.log("presence: no heartbeat ACK; dropping the connection to resume");
+			this.deps.log(
+				"presence: no heartbeat ACK; dropping the connection to resume"
+			);
 			this.dropAndReconnect(this.nextBackoff());
 			return;
 		}
@@ -356,7 +365,7 @@ export class GatewayClient {
 
 	private sendHeartbeat(): void {
 		this.acked = false;
-		this.send({ op: Op.Heartbeat, d: this.seq });
+		this.send({ d: this.seq, op: Op.Heartbeat });
 	}
 
 	private forgetSession(): void {
@@ -376,7 +385,7 @@ export class GatewayClient {
 	}
 
 	private detach(): SocketLike | null {
-		const socket = this.socket;
+		const { socket } = this;
 		this.socket = null;
 		return socket;
 	}
@@ -396,23 +405,23 @@ export class GatewayClient {
 /** The IDENTIFY frame: no intents (no events wanted), and the bot's presence. */
 export function identifyPayload(options: GatewayOptions): GatewayPayload {
 	return {
-		op: Op.Identify,
 		d: {
-			token: options.token,
 			intents: 0,
-			properties: {
-				os: "linux",
-				browser: "renown-presence",
-				device: "renown-presence",
-			},
 			presence: {
-				status: "online",
-				since: null,
-				afk: false,
 				activities: [
 					{ name: options.activity.name, type: options.activity.type },
 				],
+				afk: false,
+				since: null,
+				status: "online",
 			},
+			properties: {
+				browser: "renown-presence",
+				device: "renown-presence",
+				os: "linux",
+			},
+			token: options.token,
 		},
+		op: Op.Identify,
 	};
 }

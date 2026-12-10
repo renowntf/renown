@@ -1,3 +1,5 @@
+import { serve } from "bun";
+
 import {
 	type Activity,
 	GatewayClient,
@@ -22,6 +24,7 @@ export const DEFAULT_PRESENCE_TEXT = "renown.tf";
 export const DEFAULT_HEALTH_PORT = 3020;
 const ACTIVITY_TYPES = new Set([0, 2, 3, 5]);
 const MAX_ACTIVITY_NAME = 128;
+const BOT_PREFIX = /^Bot\s+/i;
 
 export interface PresenceEnv {
 	DISCORD_BOT_TOKEN?: string;
@@ -32,9 +35,9 @@ export interface PresenceEnv {
 }
 
 export interface PresenceConfig {
-	token: string;
 	activity: Activity;
 	port: number;
+	token: string;
 }
 
 /** The service's settings, or why it cannot start. A problem never holds the token. */
@@ -42,7 +45,7 @@ export function presenceConfig(
 	env: PresenceEnv
 ): { config: PresenceConfig } | { problem: string } {
 	// A token pasted with its "Bot " prefix still works.
-	const token = env.DISCORD_BOT_TOKEN?.trim().replace(/^Bot\s+/i, "") ?? "";
+	const token = env.DISCORD_BOT_TOKEN?.trim().replace(BOT_PREFIX, "") ?? "";
 	if (!token) {
 		return { problem: "DISCORD_BOT_TOKEN is missing." };
 	}
@@ -53,7 +56,8 @@ export function presenceConfig(
 	const type = typeText ? Number(typeText) : 0;
 	if (!ACTIVITY_TYPES.has(type)) {
 		return {
-			problem: "DISCORD_PRESENCE_TYPE must be 0, 2, 3 or 5 (Playing, Listening, Watching, Competing).",
+			problem:
+				"DISCORD_PRESENCE_TYPE must be 0, 2, 3 or 5 (Playing, Listening, Watching, Competing).",
 		};
 	}
 	const portText = env.PORT?.trim();
@@ -61,7 +65,7 @@ export function presenceConfig(
 	if (!Number.isInteger(port) || port < 1 || port > 65_535) {
 		return { problem: "PORT must be a port number." };
 	}
-	return { config: { token, activity: { name, type }, port } };
+	return { config: { activity: { name, type }, port, token } };
 }
 
 /** The health answer: 200 while online, 503 while connecting or reconnecting. */
@@ -92,27 +96,27 @@ function main(): void {
 	}
 	const { config } = result;
 
-	let server: ReturnType<typeof Bun.serve> | null = null;
+	let server: ReturnType<typeof serve> | null = null;
 	const deps: GatewayDeps = {
-		createSocket: (url) => new WebSocket(url) as unknown as SocketLike,
-		setTimeout: (fn, ms) => setTimeout(fn, ms),
 		clearTimeout: (handle) => clearTimeout(handle),
-		random: Math.random,
-		log,
+		createSocket: (url) => new WebSocket(url) as unknown as SocketLike,
 		fatal: () => {
 			server?.stop(true);
 			process.exit(1);
 		},
+		log,
+		random: Math.random,
+		setTimeout: (fn, ms) => setTimeout(fn, ms),
 	};
 	const client = new GatewayClient(
-		{ token: config.token, activity: config.activity },
+		{ activity: config.activity, token: config.token },
 		deps
 	);
 
-	server = Bun.serve({
-		port: config.port,
-		hostname: "0.0.0.0",
+	server = serve({
 		fetch: (request) => healthResponse(request, () => client.connected),
+		hostname: "0.0.0.0",
+		port: config.port,
 	});
 	log(
 		`presence: health on :${config.port}/health; activity type ${config.activity.type} "${config.activity.name}"`

@@ -22,9 +22,9 @@ describe("presenceConfig", () => {
 	test("defaults: Playing renown.tf, health on 3020", () => {
 		expect(presenceConfig({ DISCORD_BOT_TOKEN: ` ${TOKEN} ` })).toEqual({
 			config: {
-				token: TOKEN,
 				activity: { name: DEFAULT_PRESENCE_TEXT, type: 0 },
 				port: DEFAULT_HEALTH_PORT,
+				token: TOKEN,
 			},
 		});
 	});
@@ -39,9 +39,9 @@ describe("presenceConfig", () => {
 			})
 		).toEqual({
 			config: {
-				token: TOKEN,
 				activity: { name: "Mann vs. Machine", type: 3 },
 				port: 4000,
+				token: TOKEN,
 			},
 		});
 	});
@@ -50,7 +50,10 @@ describe("presenceConfig", () => {
 		for (const type of ["1", "4", "x", "-1"]) {
 			expect(
 				"problem" in
-					presenceConfig({ DISCORD_BOT_TOKEN: TOKEN, DISCORD_PRESENCE_TYPE: type })
+					presenceConfig({
+						DISCORD_BOT_TOKEN: TOKEN,
+						DISCORD_PRESENCE_TYPE: type,
+					})
 			).toBe(true);
 		}
 		for (const port of ["0", "70000", "3.5"]) {
@@ -80,6 +83,8 @@ describe("healthResponse", () => {
 	});
 
 	test("404 for any other path", () => {
-		expect(healthResponse(new Request("http://x/"), () => true).status).toBe(404);
+		expect(healthResponse(new Request("http://x/"), () => true).status).toBe(
+			404
+		);
 	});
 });

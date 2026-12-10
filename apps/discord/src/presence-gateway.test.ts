@@ -55,9 +55,9 @@ class FakeSocket implements SocketLike {
 }
 
 interface FakeTimer {
-	id: number;
 	at: number;
 	fn: () => void;
+	id: number;
 }
 
 class Harness {
@@ -72,26 +72,27 @@ class Harness {
 
 	constructor() {
 		const deps: GatewayDeps = {
+			clearTimeout: (handle) => {
+				const id = handle as unknown as number;
+				this.timers = this.timers.filter((timer) => timer.id !== id);
+			},
 			createSocket: (url) => {
 				const socket = new FakeSocket(url);
 				this.sockets.push(socket);
 				return socket;
 			},
+			fatal: (code, reason) => this.fatals.push({ code, reason }),
+			log: (line) => this.logs.push(line),
+			random: () => this.randomValue,
 			setTimeout: (fn, ms) => {
-				const id = this.nextId++;
-				this.timers.push({ id, at: this.now + ms, fn });
+				const id = this.nextId;
+				this.nextId += 1;
+				this.timers.push({ at: this.now + ms, fn, id });
 				return id as unknown as TimerHandle;
 			},
-			clearTimeout: (handle) => {
-				const id = handle as unknown as number;
-				this.timers = this.timers.filter((timer) => timer.id !== id);
-			},
-			random: () => this.randomValue,
-			log: (line) => this.logs.push(line),
-			fatal: (code, reason) => this.fatals.push({ code, reason }),
 		};
 		this.client = new GatewayClient(
-			{ token: TOKEN, activity: { name: "renown.tf", type: 0 } },
+			{ activity: { name: "renown.tf", type: 0 }, token: TOKEN },
 			deps
 		);
 	}
@@ -108,9 +109,9 @@ class Harness {
 	advance(ms: number): void {
 		const end = this.now + ms;
 		for (;;) {
-			const due = this.timers
+			const [due] = this.timers
 				.filter((timer) => timer.at <= end)
-				.sort((a, b) => a.at - b.at)[0];
+				.sort((a, b) => a.at - b.at);
 			if (!due) {
 				break;
 			}
@@ -123,12 +124,12 @@ class Harness {
 
 	/** HELLO then READY: a fresh, online session. */
 	goOnline(interval = 40_000): void {
-		this.socket.receive({ op: Op.Hello, d: { heartbeat_interval: interval } });
+		this.socket.receive({ d: { heartbeat_interval: interval }, op: Op.Hello });
 		this.socket.receive({
+			d: { resume_gateway_url: RESUME_URL, session_id: "session-1" },
 			op: Op.Dispatch,
-			t: "READY",
 			s: 1,
-			d: { session_id: "session-1", resume_gateway_url: RESUME_URL },
+			t: "READY",
 		});
 	}
 }
@@ -144,29 +145,29 @@ describe("connecting and identifying", () => {
 	test("opens the v10 JSON gateway and sends IDENTIFY after HELLO", () => {
 		expect(h.socket.url).toBe(GATEWAY_URL);
 		expect(h.socket.sent).toEqual([]);
-		h.socket.receive({ op: Op.Hello, d: { heartbeat_interval: 41_250 } });
-		const identify = h.socket.sent[0];
+		h.socket.receive({ d: { heartbeat_interval: 41_250 }, op: Op.Hello });
+		const [identify] = h.socket.sent;
 		expect(identify?.op).toBe(Op.Identify);
 		expect(identify?.d).toEqual({
-			token: TOKEN,
 			intents: 0,
+			presence: {
+				activities: [{ name: "renown.tf", type: 0 }],
+				afk: false,
+				since: null,
+				status: "online",
+			},
 			properties: {
-				os: "linux",
 				browser: "renown-presence",
 				device: "renown-presence",
+				os: "linux",
 			},
-			presence: {
-				status: "online",
-				since: null,
-				afk: false,
-				activities: [{ name: "renown.tf", type: 0 }],
-			},
+			token: TOKEN,
 		});
 	});
 
 	test("is connected only after READY", () => {
 		expect(h.client.connected).toBe(false);
-		h.socket.receive({ op: Op.Hello, d: { heartbeat_interval: 40_000 } });
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
 		expect(h.client.connected).toBe(false);
 		h.goOnline();
 		expect(h.client.connected).toBe(true);
@@ -176,8 +177,8 @@ describe("connecting and identifying", () => {
 		h.goOnline();
 		h.socket.receive({ op: Op.Reconnect });
 		h.advance(0);
-		h.socket.receive({ op: Op.Hello, d: { heartbeat_interval: 40_000 } });
-		h.socket.receive({ op: Op.InvalidSession, d: false });
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
+		h.socket.receive({ d: false, op: Op.InvalidSession });
 		h.advance(10_000);
 		h.socket.serverClose(4004, "Authentication failed.");
 		expect(h.logs.length).toBeGreaterThan(3);
@@ -199,15 +200,15 @@ describe("heartbeats", () => {
 		h.advance(9999);
 		expect(beats()).toHaveLength(0);
 		h.advance(1);
-		expect(beats()).toEqual([{ op: Op.Heartbeat, d: 1 }]);
+		expect(beats()).toEqual([{ d: 1, op: Op.Heartbeat }]);
 		h.socket.receive({ op: Op.HeartbeatAck });
-		h.socket.receive({ op: Op.Dispatch, t: "GUILD_CREATE", s: 7, d: {} });
+		h.socket.receive({ d: {}, op: Op.Dispatch, s: 7, t: "GUILD_CREATE" });
 		h.advance(39_999);
 		expect(beats()).toHaveLength(1);
 		h.advance(1);
 		expect(beats()).toEqual([
-			{ op: Op.Heartbeat, d: 1 },
-			{ op: Op.Heartbeat, d: 7 },
+			{ d: 1, op: Op.Heartbeat },
+			{ d: 7, op: Op.Heartbeat },
 		]);
 	});
 
@@ -250,19 +251,19 @@ describe("heartbeats", () => {
 describe("reconnect and resume", () => {
 	test("op 7 closes, reconnects to resume_gateway_url and sends RESUME", () => {
 		h.goOnline();
-		h.socket.receive({ op: Op.Dispatch, t: "PRESENCE_UPDATE", s: 5, d: {} });
+		h.socket.receive({ d: {}, op: Op.Dispatch, s: 5, t: "PRESENCE_UPDATE" });
 		const first = h.socket;
 		first.receive({ op: Op.Reconnect });
 		expect(first.closedWith?.code).toBe(RESUME_CLOSE_CODE);
 		h.advance(0);
 		expect(h.sockets).toHaveLength(2);
 		expect(h.socket.url).toBe(`${RESUME_URL}/?v=10&encoding=json`);
-		h.socket.receive({ op: Op.Hello, d: { heartbeat_interval: 40_000 } });
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
 		expect(h.socket.sent[0]).toEqual({
+			d: { seq: 5, session_id: "session-1", token: TOKEN },
 			op: Op.Resume,
-			d: { token: TOKEN, session_id: "session-1", seq: 5 },
 		});
-		h.socket.receive({ op: Op.Dispatch, t: "RESUMED", s: 6, d: {} });
+		h.socket.receive({ d: {}, op: Op.Dispatch, s: 6, t: "RESUMED" });
 		expect(h.client.connected).toBe(true);
 	});
 
@@ -280,21 +281,21 @@ describe("reconnect and resume", () => {
 	test("op 9 not resumable: waits 1 to 5 s, then a fresh IDENTIFY", () => {
 		h.goOnline();
 		h.randomValue = 0.5;
-		h.socket.receive({ op: Op.InvalidSession, d: false });
+		h.socket.receive({ d: false, op: Op.InvalidSession });
 		h.advance(2999);
 		expect(h.sockets).toHaveLength(1);
 		h.advance(1);
 		expect(h.sockets).toHaveLength(2);
 		expect(h.socket.url).toBe(GATEWAY_URL);
-		h.socket.receive({ op: Op.Hello, d: { heartbeat_interval: 40_000 } });
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
 		expect(h.socket.ops()).toEqual([Op.Identify]);
 	});
 
 	test("op 9 resumable: resumes the same session", () => {
 		h.goOnline();
-		h.socket.receive({ op: Op.InvalidSession, d: true });
+		h.socket.receive({ d: true, op: Op.InvalidSession });
 		h.advance(5000);
-		h.socket.receive({ op: Op.Hello, d: { heartbeat_interval: 40_000 } });
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
 		expect(h.socket.ops()).toEqual([Op.Resume]);
 	});
 
@@ -302,12 +303,12 @@ describe("reconnect and resume", () => {
 		h.goOnline();
 		h.socket.serverClose(1006);
 		h.advance(BACKOFF_MAX_MS * 2);
-		h.socket.receive({ op: Op.Hello, d: { heartbeat_interval: 40_000 } });
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
 		expect(h.socket.ops()).toEqual([Op.Resume]);
 		h.socket.serverClose(4009, "Session timed out");
 		h.advance(BACKOFF_MAX_MS * 2);
 		expect(h.socket.url).toBe(GATEWAY_URL);
-		h.socket.receive({ op: Op.Hello, d: { heartbeat_interval: 40_000 } });
+		h.socket.receive({ d: { heartbeat_interval: 40_000 }, op: Op.Hello });
 		expect(h.socket.ops()).toEqual([Op.Identify]);
 	});
 });
@@ -315,9 +316,9 @@ describe("reconnect and resume", () => {
 describe("backoff", () => {
 	test("doubles from 1 s, caps at 60 s, adds up to 25% jitter", () => {
 		const none = () => 0;
-		expect([0, 1, 2, 3, 4, 5, 6, 7, 20].map((a) => backoffDelay(a, none))).toEqual(
-			[1000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000, 60_000]
-		);
+		expect(
+			[0, 1, 2, 3, 4, 5, 6, 7, 20].map((a) => backoffDelay(a, none))
+		).toEqual([1000, 2000, 4000, 8000, 16_000, 32_000, 60_000, 60_000, 60_000]);
 		expect(backoffDelay(0, () => 0.999_999)).toBe(1250);
 		expect(backoffDelay(10, () => 0.999_999)).toBe(75_000);
 	});
@@ -367,7 +368,7 @@ describe("fatal close codes", () => {
 describe("stop", () => {
 	test("closes with 1000, clears timers and never reconnects", () => {
 		h.goOnline();
-		const socket = h.socket;
+		const { socket } = h;
 		h.client.stop();
 		expect(socket.closedWith?.code).toBe(1000);
 		expect(h.client.connected).toBe(false);
