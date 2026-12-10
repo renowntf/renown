@@ -10,5 +10,5 @@
     "jsxImportSource": "hono/jsx",
     "strictNullChecks": true
   },
-  "include": ["**/*", "src/openapi/*.generated.json"]
+  "include": ["**/*", "src/openapi/*.generated.json", "src/test-helpers/*.json"]
 }
