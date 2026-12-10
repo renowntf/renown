@@ -130,9 +130,9 @@ Ensure-Directory $defenderConfigTarget
 Copy-Item (Join-Path $defenderExtract "configs/defenderbots/*") $defenderConfigTarget -Recurse -Force
 
 # Actions and CBaseNPC are the extensions Defender Bots and BWREE need.
-# CBaseNPC has no 64-bit build, so Invasion runs on 32-bit srcds; the x64
-# Actions build ships anyway so a 64-bit server reports one missing extension,
-# not two.
+# The CBaseNPC SourceMod 1.12 build is 32-bit only, so Invasion runs on 32-bit
+# srcds; the x64 Actions build ships anyway so a 64-bit server reports one
+# missing extension, not two.
 $actionsArchive = Join-Path $cacheRoot "actions.ext-3.9.2.zip"
 Download-Asset "https://github.com/Vinillia/actions.ext/releases/download/v3.9.2/actions.ext.zip" $actionsArchive
 Assert-Sha256 $actionsArchive "e093ca79bf977b48fdb318b4fa4bc3ab1ce01c7ad7cf0c871354a52e5f8fdd15"
@@ -143,10 +143,15 @@ Copy-Item (Join-Path $actionsRoot "extensions/actions.ext.2.tf2.so") (Join-Path 
 Copy-Item (Join-Path $actionsRoot "extensions/x64/actions.ext.2.tf2.so") (Join-Path $extensionsRoot "x64/actions.ext.2.tf2.so") -Force
 Copy-Item (Join-Path $actionsRoot "gamedata/actions.games.txt") (Join-Path $gamedataRoot "actions.games.txt") -Force
 
-$cbasenpcArchive = Join-Path $cacheRoot "cbasenpc1.15.4.126_linux.tar.gz"
-Download-Asset "https://github.com/TF2-DMB/CBaseNPC/releases/download/1.15.4.126/cbasenpc1.15.4.126_linux.tar.gz" $cbasenpcArchive
-Assert-Sha256 $cbasenpcArchive "e2eb9b24108e7f44835421e3ceb584bfb83b9346c31de0e67ca16edd7a24a6cf"
-$cbasenpcExtract = Join-Path $cacheRoot "cbasenpc-1.15.4.126"
+# TF2-DMB/CBaseNPC is archived; its last release (1.15.4.126) reads TheNavMesh
+# from fixed offsets into CNavMesh::Load, which the current TF2 build moved, and
+# srcds crashes on every map start. The voided/CBaseNPC 2.0 line resolves both
+# through the server_srv.so symbols and keeps 1.x natives and raw addresses on
+# 32-bit, so the Defender Bots and BWREE release binaries load unchanged.
+$cbasenpcArchive = Join-Path $cacheRoot "cbasenpc2.0.0.157-sm1.12_linux.tar.gz"
+Download-Asset "https://github.com/voided/CBaseNPC/releases/download/2.0.0.157/cbasenpc2.0.0.157-sm1.12_linux.tar.gz" $cbasenpcArchive
+Assert-Sha256 $cbasenpcArchive "a506f13509804821e5b32cfbebae5f521cfd438bc36016a134ce09f71268f9b6"
+$cbasenpcExtract = Join-Path $cacheRoot "cbasenpc-2.0.0.157"
 $cbasenpcRoot = Join-Path $cbasenpcExtract "addons/sourcemod"
 Extract-Tarball $cbasenpcArchive $cbasenpcExtract (Join-Path $cbasenpcRoot "extensions/cbasenpc.ext.2.tf2.so")
 Copy-Item (Join-Path $cbasenpcRoot "extensions/cbasenpc.ext.2.tf2.so") (Join-Path $extensionsRoot "cbasenpc.ext.2.tf2.so") -Force
