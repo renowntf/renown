@@ -66,8 +66,7 @@
 
 /* Alone under the big button (a party's queue has no "All missions" beside
  * it), the small one stands in the middle, as wide as its words. */
-.pl-sheet.is-compact:not(:has(.pl-sheet__board))
-	.pl-go
+.pl-sheet.is-compact:not(:has(.pl-sheet__board)) .pl-go
 	> .rn-btn--sm:last-child {
 	grid-column: 1 / -1;
 	justify-self: center;
