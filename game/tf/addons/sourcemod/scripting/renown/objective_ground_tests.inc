@@ -13,6 +13,10 @@
 //     raid plans its points, and any Escort leg it plans is on the ground.
 // The graph and the plans are cleared again after. Included from tests.inc.
 
+// Plans the raid tries before it must have its points (the game tries
+// again each wave; a plan scores its picks with a roll).
+#define RENOWN_NO_NAV_RAID_TRIES 8
+
 public void RenownTest_NoNavObjectiveHold()
 {
     bool navReady = IsRenownEscortNavReady();
@@ -63,12 +67,21 @@ public void RenownTest_NoNavObjectiveAnchors()
     int groundSpots = spots.Length;
     delete spots;
 
-    bool raidPlanned = PlanRenownRaidRoute(RENOWN_RAID_MAX_POINTS) && g_RaidPointCount >= RENOWN_RAID_MIN_POINTS;
-    int raidPoints = g_RaidPointCount;
-    bool raidOnGround = raidPoints > 0;
-    for (int index = 0; index < raidPoints; index++)
+    // The plan is random (escort_goal.inc scores its picks with a roll) and the
+    // game plans again each wave, so a short plan is tried again here too.
+    bool raidPlanned = false;
+    bool raidOnGround = true;
+    int raidPoints = 0;
+    int raidTries = 0;
+    while (!raidPlanned && raidTries < RENOWN_NO_NAV_RAID_TRIES)
     {
-        raidOnGround = raidOnGround && IsRenownTestGroundSpot(g_RaidPoints[index]);
+        raidTries++;
+        raidPlanned = PlanRenownRaidRoute(RENOWN_RAID_MAX_POINTS) && g_RaidPointCount >= RENOWN_RAID_MIN_POINTS;
+        raidPoints = g_RaidPointCount;
+        for (int index = 0; index < raidPoints; index++)
+        {
+            raidOnGround = raidOnGround && IsRenownTestGroundSpot(g_RaidPoints[index]);
+        }
     }
 
     bool escortPlanned = PlanRenownVipLegs(RENOWN_VIP_MAX_LEGS);
@@ -79,7 +92,7 @@ public void RenownTest_NoNavObjectiveAnchors()
         legsOnGround = legsOnGround && IsRenownTestGroundSpot(g_VipLegEnds[leg])
             && g_VipLegWalk[leg] >= RENOWN_ESCORT_ROUTE_LOOSE_MIN && g_VipLegWalk[leg] <= RENOWN_ESCORT_ROUTE_LOOSE_MAX;
     }
-    PrintToServer("%s no nav mesh on %s: %d map anchors, %d route ends, raid %d points, escort %d legs", RENOWN_TEST_TAG, g_CurrentMap, anchors, groundSpots, raidPoints, legs);
+    PrintToServer("%s no nav mesh on %s: %d map anchors, %d route ends, raid %d points in %d tries, escort %d legs", RENOWN_TEST_TAG, g_CurrentMap, anchors, groundSpots, raidPoints, raidTries, legs);
     ClearRenownNoNavTestPlans();
 
     AssertTrue("the map's pickups and tracks give ground anchors", anchors > 0);

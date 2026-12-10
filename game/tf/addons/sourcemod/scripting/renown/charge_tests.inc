@@ -383,7 +383,9 @@ public void RenownTest_ChaosTraits()
         int left = GetClientHealth(merc);
         // The blast point is inside the merc's own body: a body never covers.
         NoteChargeCheck("the blast reaches the merc at its centre", hit >= 1);
-        NoteChargeCheck("the blast hands TF2 150 blast damage", ChargeNear(g_RenownChaosTestBlastDamage, RENOWN_CHAOS_VOLATILE_DAMAGE) && (g_RenownChaosTestBlastType & DMG_BLAST) != 0);
+        char handCheck[96];
+        FormatEx(handCheck, sizeof(handCheck), "the blast hands TF2 150 blast damage (got %.1f, type %d)", g_RenownChaosTestBlastDamage, g_RenownChaosTestBlastType);
+        NoteChargeCheck(handCheck, ChargeNear(g_RenownChaosTestBlastDamage, RENOWN_CHAOS_VOLATILE_DAMAGE) && (g_RenownChaosTestBlastType & DMG_BLAST) != 0);
         char blastCheck[96];
         FormatEx(blastCheck, sizeof(blastCheck), "the merc loses about 150 health (left %d of 300, alive %d)", left, IsPlayerAlive(merc));
         NoteChargeCheck(blastCheck, left >= 140 && left <= 160);
