@@ -1,0 +1,220 @@
+// The queue and live-match bar over every screen but the lobby, as words.
+// It reads the same party queue, lobby ticket and live match the lobby
+// shows (renown-portal.tsx), so no fetch lives here and every line a
+// player reads can be tested.
+
+import type { LiveMatch, PartyQueue, QueueTicket } from "@renown/game-data";
+
+import { formatWait } from "../queue-lines";
+import { etaWords } from "../queue-view";
+
+/** Which way the bar looks: waiting, a held slot, or a match on. */
+export type QueueBarTone = "wait" | "found" | "live";
+
+export interface QueueBarView {
+	/** Which queue the Cancel button leaves; null when there is none. */
+	cancel: "party" | "ticket" | null;
+	/** The ticking clock, apart from the words; null for none. */
+	clock: string | null;
+	/** What the clock counts, for a screen reader: "in the queue". */
+	clockLabel: string;
+	detail: string;
+	/** The way back, at the end of the bar. */
+	go: string;
+	/** What a screen reader hears when the bar changes. No clock, so it is
+	 * not read out again every second. */
+	spoken: string;
+	title: string;
+	tone: QueueBarTone;
+}
+
+export interface QueueBarInput {
+	live: LiveMatch | null;
+	/** The map's name for the live match, when the map list knows it. */
+	liveMapLabel: string | null;
+	/** The mission the party queue found, when it found one. */
+	missionTitle: string | null;
+	now: number;
+	party: PartyQueue | null;
+	/** When the party answer was made, so a server's start counts down. */
+	partyAt: string | null;
+	ticket: QueueTicket | null;
+	/** The playlist the lobby ticket is on. */
+	ticketPlaylist: string | null;
+}
+
+const BACK = "Back to Play";
+
+function secondsSince(iso: string, now: number): number {
+	const at = Date.parse(iso);
+	return Number.isNaN(at) ? 0 : Math.max(0, (now - at) / 1000);
+}
+
+function secondsUntil(iso: string, now: number): number | null {
+	const at = Date.parse(iso);
+	return Number.isNaN(at) ? null : Math.max(0, (at - now) / 1000);
+}
+
+/** The parts that are there, by commas, the first word capitalised. */
+function join(...parts: readonly (string | null | false)[]): string {
+	const line = parts.filter(Boolean).join(", ");
+	return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+function place(position: number): string | null {
+	return position > 0 ? `place ${position} in line` : null;
+}
+
+const LIVE_TITLES: Partial<Record<LiveMatch["phase"], string>> = {
+	lost: "Mission lost",
+	won: "Mission won",
+};
+
+/** "Up in about 1:20" while a server starts; "" when nobody knows. */
+function upIn(left: number | null): string {
+	if (left === null) {
+		return "";
+	}
+	return left > 1 ? `Up in about ${formatWait(left)}` : "Up any second now";
+}
+
+function liveView(live: LiveMatch, mapLabel: string | null): QueueBarView {
+	const where = `${live.missionTitle} on ${mapLabel ?? live.serverLabel}`;
+	const wave =
+		typeof live.threat === "number"
+			? `threat ${live.threat}`
+			: `wave ${live.wave}${live.waves ? ` of ${live.waves}` : ""}`;
+	const title = LIVE_TITLES[live.phase] ?? "In match";
+	return {
+		cancel: null,
+		clock: null,
+		clockLabel: "",
+		detail: join(where, live.phase === "setup" ? "setting up" : wave),
+		go: "Live board",
+		spoken: `${title}: ${where}`,
+		title,
+		tone: "live",
+	};
+}
+
+function partyView(
+	queue: PartyQueue,
+	at: string | null,
+	now: number,
+	mission: string | null
+): QueueBarView {
+	const base = { cancel: "party" as const, go: BACK };
+	switch (queue.stage) {
+		case "searching":
+			return {
+				...base,
+				clock: formatWait(secondsSince(queue.joinedAt, now)),
+				clockLabel: "in the queue",
+				detail: join(place(queue.position)),
+				spoken: "Searching for a match",
+				title: "Searching",
+				tone: "wait",
+			};
+		case "starting": {
+			const left =
+				queue.etaSeconds === null
+					? null
+					: queue.etaSeconds - (at ? secondsSince(at, now) : 0);
+			return {
+				...base,
+				clock: null,
+				clockLabel: "",
+				detail: upIn(left),
+				spoken: "A server is starting",
+				title: "Starting a server",
+				tone: "wait",
+			};
+		}
+		case "preparing":
+			return {
+				...base,
+				clock: null,
+				clockLabel: "",
+				detail: join(mission, "your slots are held"),
+				spoken: mission ? `Joining ${mission}` : "Joining the match",
+				title: "Joining",
+				tone: "found",
+			};
+		default: {
+			const held = queue.match
+				? secondsUntil(queue.match.expiresAt, now)
+				: null;
+			return {
+				...base,
+				clock: held === null ? null : formatWait(held),
+				clockLabel: "left to join",
+				detail: join(mission, "press Join on Play"),
+				go: "Join on Play",
+				spoken: mission
+					? `Match found: ${mission}. Press Join on Play.`
+					: "Match found. Press Join on Play.",
+				title: "Match found",
+				tone: "found",
+			};
+		}
+	}
+}
+
+function ticketView(
+	ticket: QueueTicket,
+	playlist: string | null,
+	now: number
+): QueueBarView {
+	const base = { cancel: "ticket" as const, go: BACK };
+	if (ticket.stage === "ready" && ticket.match) {
+		const held = secondsUntil(ticket.match.expiresAt, now);
+		return {
+			...base,
+			clock: held === null ? null : formatWait(held),
+			clockLabel: "left to join",
+			detail: join(`Slot held on ${ticket.match.label}`, "press Join on Play"),
+			go: "Join on Play",
+			spoken: `Slot held on ${ticket.match.label}. Press Join on Play.`,
+			title: "Match found",
+			tone: "found",
+		};
+	}
+	// A ready ticket without a slot is still searching, as on the lobby.
+	if (ticket.stage === "starting") {
+		return {
+			...base,
+			clock: null,
+			clockLabel: "",
+			detail: join(playlist, etaWords(ticket.etaSeconds)),
+			spoken: "A server is starting",
+			title: "Starting a server",
+			tone: "wait",
+		};
+	}
+	return {
+		...base,
+		clock: formatWait(secondsSince(ticket.joinedAt, now)),
+		clockLabel: "in the queue",
+		detail: join(playlist, place(Math.max(1, ticket.position))),
+		spoken: playlist ? `Searching for ${playlist}` : "Searching",
+		title: "Searching",
+		tone: "wait",
+	};
+}
+
+/**
+ * What the bar shows, or null when the player is in no queue and no match.
+ * A match on comes first, then the party queue, then the lobby ticket.
+ */
+export function queueBarView(input: QueueBarInput): QueueBarView | null {
+	if (input.live) {
+		return liveView(input.live, input.liveMapLabel);
+	}
+	if (input.party) {
+		return partyView(input.party, input.partyAt, input.now, input.missionTitle);
+	}
+	if (input.ticket) {
+		return ticketView(input.ticket, input.ticketPlaylist, input.now);
+	}
+	return null;
+}

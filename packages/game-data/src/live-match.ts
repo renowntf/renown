@@ -2,6 +2,7 @@
 // The game server reports it; the API answers GET /api/renown/live with
 // { match: LiveMatch | null }. Never cached: it holds one player's contracts.
 
+import type { LiveRadar } from "./live-radar";
 import type { PlaylistId } from "./playlist-ids";
 
 export const TF_CLASS_IDS = [
@@ -80,22 +81,26 @@ export interface LiveMatch {
 	location?: string | null;
 	mapId: string;
 	maxPlayers: number;
-	/** An HTTPS URL on the game host that answers 204, for an exact ping.
-	 * Null or missing: the site pings the location's metro instead. */
-	pingUrl?: string | null;
 	missionTitle: string;
 	mode: "rift" | "expedition" | "aot";
 	phase: LiveMatchPhase;
+	/** An HTTPS URL on the game host that answers 204, for an exact ping.
+	 * Null or missing: the site pings the location's metro instead. */
+	pingUrl?: string | null;
 	players: readonly LiveMatchPlayer[];
 	playlistId: PlaylistId | null;
+	/** Where the mercs stand (live-radar.ts): the last report, while it is
+	 * current. Null or missing when the server sent none, as when nobody
+	 * watched. */
+	radar?: LiveRadar | null;
 	/** Robots still to destroy in this wave; null when the server cannot tell. */
 	robotsLeft: number | null;
 	robotsTotal: number | null;
 	serverId: string;
-	/** Expeditions: the server's threat, shown instead of the wave. */
-	threat?: number | null;
 	serverLabel: string;
 	startedAt: string;
+	/** Expeditions: the server's threat, shown instead of the wave. */
+	threat?: number | null;
 	/** When the game server last reported. The page calls it lost after 30 s. */
 	updatedAt: string;
 	/** The wave being played, counted from 1. */

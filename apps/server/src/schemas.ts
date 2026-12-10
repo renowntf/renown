@@ -15,7 +15,9 @@ export {
 } from "./admin-config-schema";
 export {
 	type LiveMatchReport,
+	type LiveRadarReport,
 	liveMatchReportSchema,
+	liveRadarReportSchema,
 	motdTicketRequestSchema,
 	playerConfigQuerySchema,
 	playlistServerQuerySchema,
@@ -55,13 +57,18 @@ export const queueJoinSchema = z
 	.strict();
 export const leaderboardQuerySchema = z
 	.object({
-		map: mapIdSchema.optional(),
-		mode: gameModeSchema.optional(),
+		// Level boards (level-boards-store.ts): the class or the weapon.
+		class: z
+			.string()
+			.regex(/^[a-z]{1,16}$/)
+			.optional(),
 		// Any board: only the mercs of one country (country-boards-store.ts).
 		country: z
 			.string()
 			.regex(/^[A-Z]{2}$/)
 			.optional(),
+		map: mapIdSchema.optional(),
+		mode: gameModeSchema.optional(),
 		scope: z
 			.enum([
 				"wave",
@@ -72,11 +79,6 @@ export const leaderboardQuerySchema = z
 				...LEVEL_BOARD_SCOPES,
 			])
 			.default("season"),
-		// Level boards (level-boards-store.ts): the class or the weapon.
-		class: z
-			.string()
-			.regex(/^[a-z]{1,16}$/)
-			.optional(),
 		weapon: z
 			.string()
 			.regex(/^[a-z0-9-]{1,64}$/)

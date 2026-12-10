@@ -1,0 +1,289 @@
+/* ---------- Radar: the map from above, with a marker per merc ---------- */
+
+.lv-radar {
+	/* The tallest the map may stand; its width follows its own shape. */
+	--lv-radar-tall: 640px;
+	padding-top: 40px;
+}
+
+.lv-radar__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(380px, 430px);
+	gap: 40px;
+	align-items: start;
+}
+
+.lv-radar__frame {
+	position: relative;
+	justify-self: center;
+	width: min(100%, calc(var(--lv-radar-tall) * var(--lv-radar-ratio, 1)));
+	padding: 14px;
+	background: var(--rn-panel-deep);
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		inset 0 0 0 2px var(--rn-line),
+		var(--rn-drop);
+}
+
+.lv-radar__plot {
+	position: relative;
+	aspect-ratio: var(--lv-radar-ratio, 1);
+}
+
+.lv-radar__plot > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55));
+}
+
+.lv-radar__wait {
+	position: absolute;
+	right: 14px;
+	bottom: 14px;
+	left: 14px;
+	padding: 10px 14px 8px;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-align: center;
+	text-transform: uppercase;
+	background: rgba(23, 19, 17, 0.86);
+	border-radius: var(--rn-r-label);
+}
+
+/* ---------- Markers ---------- */
+
+.lv-dot {
+	position: absolute;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	color: var(--rn-red-dark);
+	translate: -50% -50%;
+}
+
+.lv-dot b {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	padding-top: 2px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	background: var(--rn-fill-red);
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Where the merc looks: a notch on the ring, turned by the game's yaw. */
+.lv-dot__aim {
+	position: absolute;
+	inset: -9px;
+	rotate: var(--lv-yaw, 0deg);
+}
+
+.lv-dot__aim::after {
+	position: absolute;
+	top: 50%;
+	right: 0;
+	content: "";
+	border-block: 7px solid transparent;
+	border-left: 10px solid currentColor;
+	translate: 0 -50%;
+}
+
+.lv-dot.is-you {
+	z-index: 3;
+	color: var(--rn-gold-dark);
+}
+
+.lv-dot.is-you b {
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 0 0 5px rgba(231, 181, 59, 0.45),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.lv-dot.is-down {
+	z-index: 1;
+	opacity: 0.6;
+}
+
+.lv-dot.is-down b {
+	color: var(--rn-tan);
+	background: #4a423b;
+}
+
+.lv.is-lost .lv-dot {
+	filter: grayscale(1);
+}
+
+/* A report comes about once a second: the marker glides to the next spot. */
+@media (prefers-reduced-motion: no-preference) {
+	.lv-dot {
+		transition:
+			left 0.9s linear,
+			top 0.9s linear;
+	}
+}
+
+/* ---------- Key ---------- */
+
+.lv-radar__key {
+	display: grid;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.lv-radar__key li {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-height: 46px;
+	padding: 6px 14px 6px 8px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-drop);
+}
+
+.lv-radar__key b {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	padding-top: 2px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	background: var(--rn-fill-red);
+	border-radius: 50%;
+}
+
+.lv-radar__key img {
+	flex: none;
+	width: 40px;
+	height: 30px;
+	object-fit: contain;
+}
+
+.lv-radar__key span {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1.1;
+	white-space: nowrap;
+}
+
+.lv-radar__key small {
+	margin-left: 8px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-gold-dark);
+	text-transform: uppercase;
+}
+
+.lv-radar__key em {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-style: normal;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.lv-radar__key .is-you {
+	box-shadow:
+		inset 0 0 0 3px var(--rn-gold),
+		var(--rn-drop);
+}
+
+.lv-radar__key .is-you b {
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+}
+
+.lv-radar__key .is-down {
+	opacity: 0.65;
+}
+
+.lv-radar__key .is-down b {
+	color: var(--rn-tan);
+	background: #4a423b;
+}
+
+/* ---------- Narrow ---------- */
+
+@media (max-width: 1240px) {
+	.lv-radar__body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+	}
+
+	.lv-radar__key {
+		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	}
+}
+
+@media (max-width: 760px) {
+	.lv-radar {
+		/* Room for the key under it on a phone held upright. */
+		--lv-radar-tall: min(560px, 68svh);
+		padding-top: 30px;
+	}
+
+	.lv-radar__frame {
+		padding: 8px;
+	}
+
+	.lv-dot {
+		width: 22px;
+		height: 22px;
+	}
+
+	.lv-dot b {
+		font-size: 14px;
+	}
+
+	.lv-dot__aim {
+		inset: -7px;
+	}
+
+	.lv-dot__aim::after {
+		border-block-width: 5px;
+		border-left-width: 8px;
+	}
+
+	.lv-radar__key {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 6px;
+	}
+
+	.lv-radar__key li {
+		min-height: 40px;
+	}
+
+	.lv-radar__key span {
+		font-size: 18px;
+	}
+}

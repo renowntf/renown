@@ -30,7 +30,8 @@ import { accountDataHandler } from "./account-data";
 import { ensureAchievementIndexes } from "./achievement-store";
 import { ensureAnnouncementIndexes } from "./announcement-store";
 import { ensureBarIndexes } from "./bar-store";
-import { migrateBarsAtStart } from "./bars-migration-start";
+import { migrateBarsAtStart, retryBarsMigration } from "./bars-migration-start";
+import { holdBars } from "./bars-ready";
 import { ensureBirthdayIndexes } from "./birthday-store";
 import { BODY_LIMITS } from "./body-limits";
 import { ensureChatModerationIndexes } from "./chat/chat-moderation-store";
@@ -84,6 +85,7 @@ import { registerHeadRoutes } from "./routes/heads";
 import { registerLevelRoutes } from "./routes/levels";
 import { registerLiveRoutes } from "./routes/live";
 import { registerLiveCountRoutes } from "./routes/live-counts";
+import { registerLiveRadarRoutes } from "./routes/live-radar";
 import { registerLoadoutRoutes } from "./routes/loadout";
 import {
 	ensureMatchRatingIndexes,
@@ -200,6 +202,7 @@ registerTunableRoutes(app);
 registerGameServerRoutes(app);
 registerGameServerLoadoutRoutes(app);
 registerLiveRoutes(app);
+registerLiveRadarRoutes(app);
 registerTimerRoutes(app);
 registerRunStatsRoutes(app);
 registerRobotRoutes(app);
@@ -283,6 +286,8 @@ function invalidatePortalBootstrap(): void {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+	// No bar wallet write until the bars migration passes (bars-ready.ts).
+	holdBars();
 	runtime.runFork(ensureReadIndexes);
 	runtime.runFork(ensureTimerIndexes);
 	runtime.runFork(ensureRunStatsIndexes);
@@ -328,8 +333,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 		)
 	);
 	// Old currency fields move to Australium bars before any route serves, so
-	// no balance is read in the old shape (bars-migration.ts).
-	await runtime.runPromise(migrateBarsAtStart);
+	// no balance is read in the old shape (bars-migration.ts). A run that does
+	// not pass keeps the wallets held and is tried again in the background
+	// (bars-migration-start.ts); the API serves meanwhile.
+	if (!(await runtime.runPromise(migrateBarsAtStart))) {
+		runtime.runFork(retryBarsMigration());
+	}
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),

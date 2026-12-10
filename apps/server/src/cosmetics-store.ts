@@ -16,6 +16,7 @@ import {
 	type StoredWallet,
 	spendBarsOnItem,
 } from "./bar-store";
+import { BARS_NOT_READY, barsReady } from "./bars-ready";
 import { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 import { type CosmeticRefusal, grantEarnedCosmetics } from "./cosmetics-earned";
 import { whole } from "./lib/stored-values";
@@ -87,12 +88,26 @@ export function meAnswer(
 /**
  * The signed-in merc's cosmetics. Counts the bar reward grants and grants
  * the earned items first, so a new title shows without waiting for a sync.
+ * While the wallets are held (bars-ready.ts) it only reads, and a wallet the
+ * migration has not moved yet shows the bars it will hold.
  */
 export async function readCosmeticsMe(
 	db: Db,
 	steamId: string,
 	now: Date
 ): Promise<CosmeticsMeAnswer> {
+	if (!barsReady()) {
+		// The old field the migration adds into `bars`.
+		const wallet: (StoredWallet & { metalScrap?: unknown }) | null =
+			await readWallet(db, steamId);
+		return meAnswer(
+			steamId,
+			wallet && {
+				...wallet,
+				bars: whole(wallet.bars) + whole(wallet.metalScrap),
+			}
+		);
+	}
 	await creditRewardGrantBars(db, steamId, now);
 	await grantEarnedCosmetics(db, steamId, now);
 	return meAnswer(steamId, await readWallet(db, steamId));
@@ -125,6 +140,9 @@ export async function buyCosmetic(
 	itemId: unknown,
 	now: Date
 ): Promise<CosmeticRefusal | null> {
+	if (!barsReady()) {
+		return { error: BARS_NOT_READY, status: 503 };
+	}
 	const item = cosmeticItem(itemId);
 	if (!item) {
 		return { error: "No such item", status: 404 };
@@ -171,6 +189,10 @@ export async function equipCosmetic(
 ): Promise<CosmeticRefusal | null> {
 	if (!isCosmeticSlot(kind)) {
 		return { error: "No such slot", status: 400 };
+	}
+	// The Discord bot equips through here too, not only the route.
+	if (!barsReady()) {
+		return { error: BARS_NOT_READY, status: 503 };
 	}
 	await ensureWallet(db, steamId, now);
 	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
@@ -240,7 +262,9 @@ export async function cosmeticsSyncNews(
 		seasonNumber,
 		now
 	);
-	const granted = await grantEarnedCosmetics(db, sync.steamId, now);
+	const granted = barsReady()
+		? await grantEarnedCosmetics(db, sync.steamId, now)
+		: [];
 	return {
 		barsEarned,
 		equipped: lookOf(await readWallet(db, sync.steamId)),

@@ -4,6 +4,7 @@ import {
 	type CosmeticKind,
 	type CosmeticSlot,
 	cosmeticItem,
+	formatBars,
 } from "@renown/game-data";
 
 import { SLOT_LABELS } from "./commands";
@@ -146,6 +147,19 @@ export function equippedEmbed(item: CosmeticItem, siteUrl: string): Embed {
 			: {}),
 		title: "Locker updated",
 		url: loadoutLink(siteUrl, item.kind, item.id),
+	};
+}
+
+/** The answer to /bars: the caller's own balance, linked to the store. */
+export function barsEmbed(bars: number, siteUrl: string): Embed {
+	return {
+		color: COLORS.gold,
+		description:
+			bars > 0
+				? `**${formatBars(bars)}** to spend in the Mann Co. Store.`
+				: `**${formatBars(0)}** yet. Waves, missions and contracts earn them.`,
+		title: "Your Australium bars",
+		url: siteLink(siteUrl, "/mann-co"),
 	};
 }
 

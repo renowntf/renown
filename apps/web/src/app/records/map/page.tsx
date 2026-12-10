@@ -10,7 +10,7 @@ import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta({
 	description:
-		"Every Mann vs. Machine map on Renown: Valve's own, the Steam Workshop's and the stock maps of Attack on Teufort. Each has a profile with its missions, its robots and its fastest clears.",
+		"Every MvM map on Renown: Valve's own, the Steam Workshop's and the stock maps of Attack on Teufort, each with its missions, robots and fastest clears.",
 	path: "/records/map",
 	siteCard: false,
 	title: "Maps",

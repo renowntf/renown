@@ -12,6 +12,9 @@ import { SEASON_UPDATE } from "../season-0/season-update";
 
 export function TodaySeason({ strip = false }: { strip?: boolean }) {
 	const titleId = strip ? "lb-update-title" : "lb-season-title";
+	// On the lobby the strip comes straight under the page's h1; in the Today
+	// list it sits under "Today", an h2.
+	const Title = strip ? "h2" : "h3";
 	return (
 		<section
 			aria-labelledby={titleId}
@@ -26,7 +29,7 @@ export function TodaySeason({ strip = false }: { strip?: boolean }) {
 			/>
 			<div className="lb-season__words">
 				<p className="lb-season__kicker">{SEASON_UPDATE.kicker}</p>
-				<h3 id={titleId}>{SEASON_UPDATE.name}</h3>
+				<Title id={titleId}>{SEASON_UPDATE.name}</Title>
 			</div>
 			{strip ? null : <p className="lb-season__line">{SEASON_UPDATE.lead}</p>}
 			<Link

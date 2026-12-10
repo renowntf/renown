@@ -4,6 +4,7 @@
  *   head     the map photo behind hazard tape, the mission name, and the wave
  *            and match clock on a paper stub
  *   waves    one tile per wave, and the robots left in this one (in BLU)
+ *   radar    the map from above with a numbered marker per merc, and its key
  *   squad    the in-game scoreboard as roster tags: class coin, name, numbers
  *   side     the player's contracts as tickets, and what the match has paid
  *
@@ -13,6 +14,7 @@
 /* The sections, in cascade order (one partial each in live/). */
 @import "./live/head.css";
 @import "./live/waves.css";
+@import "./live/radar.css";
 @import "./live/squad.css";
 @import "./live/side.css";
 @import "./live/foot.css";

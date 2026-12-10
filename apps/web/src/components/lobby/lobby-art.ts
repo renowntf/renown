@@ -35,13 +35,16 @@ export interface BackgroundArt {
 	/** Which part of the painting stays in view when the frame crops it. */
 	focus: string;
 	/** The picture. Null follows the mission on the order sheet: its map's
-	 * photograph. */
+	 * photograph, or with `menu` the season's TF2 main menu (menuBackdrop). */
 	image: string | null;
 	key: string;
 	/** What the art is, in one line, for the picker. */
 	line: string;
 	/** The map whose cleared missions unlock it ("map" art only). */
 	map?: string;
+	/** Follows the season instead of the mission: TF2's main menu of the
+	 * day (menuBackdrop). */
+	menu?: true;
 	name: string;
 	origin: ArtOrigin;
 	slot: ArtSlot;
@@ -69,6 +72,20 @@ export type ArtSources = ReadonlyMap<string, CosmeticSource>;
 const MENU = "/assets/tf2/menu";
 const CATALOG = "Mann Co. Catalog";
 const STANDARD = "Standard issue";
+
+/**
+ * TF2's main menu of the day, for the screens that wait on something: the
+ * Smissmas tree from 1 December to 7 January, as TF2 shows it, and Tough
+ * Break the rest of the year. Both are sharp paintings; the map photographs
+ * they replace are small pictures blown up to the screen, a blur while the
+ * 3D map loads (owner, 11 Dec 2026). UTC, so the server's page and the
+ * browser's pick the same file.
+ */
+export function menuBackdrop(date: Date = new Date()): string {
+	const month = date.getUTCMonth();
+	const smissmas = month === 11 || (month === 0 && date.getUTCDate() <= 7);
+	return `${MENU}/${smissmas ? "smissmas-tree" : "tough-break"}.webp`;
+}
 
 /** A TF2 menu background, as an entry of either slot. */
 function menuArt(
@@ -160,6 +177,18 @@ export const BACKGROUND_ART: readonly BackgroundArt[] = [
 
 	// ---------- Loading ----------
 	{
+		focus: "50% 50%",
+		image: null,
+		key: "loading-main-menu",
+		line: "TF2's main menu of the season: the Smissmas tree in December, Tough Break the rest of the year.",
+		menu: true,
+		name: "Main Menu",
+		origin: "tf2",
+		slot: "loading",
+		source: "free",
+		sourceLabel: STANDARD,
+	},
+	{
 		focus: "50% 40%",
 		image: null,
 		key: "loading-site-photo",
@@ -202,9 +231,10 @@ export const BACKGROUND_ART: readonly BackgroundArt[] = [
 ];
 
 /** What every locker has, and what a look with nothing chosen shows: the
- * site of the mission on the order sheet. */
+ * site of the mission on the order sheet behind the lobby, and TF2's main
+ * menu on the loading screen (a map photograph there was only a blur). */
 export const DEFAULT_ART: Readonly<Record<ArtSlot, string>> = {
-	loading: "loading-site-photo",
+	loading: "loading-main-menu",
 	lobby: "lobby-mission-site",
 };
 
@@ -297,5 +327,5 @@ export function artCredit(art: BackgroundArt): string {
 /** The picture an art shows: its own, or for the art that follows the
  * mission, that mission's map photograph. */
 export function artImage(art: BackgroundArt, missionPhoto: string): string {
-	return art.image ?? missionPhoto;
+	return art.image ?? (art.menu ? menuBackdrop() : missionPhoto);
 }

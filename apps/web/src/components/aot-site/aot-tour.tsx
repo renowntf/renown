@@ -1,19 +1,35 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
+import {
+	type MediaItem,
+	MediaThumb,
+	MediaViewer,
+} from "@/components/media-viewer";
 import { LOOKOUTS, type Lookout, STOPS, type TourStop } from "./aot-facts";
 import { AotMission } from "./aot-mission";
 
-/** Invoker command attributes, which React's types do not know yet. */
-function invoke(target: string, command: "show-modal" | "close") {
-	return { command, commandfor: target } as Record<string, string>;
-}
-
 // The tour: five numbered stops down a dashed route that draws itself as the
 // page scrolls, a "watch out for" panel between some of them, and a torn
-// note that introduces mercs on BLU. Each stop's photo opens big in a modal
-// dialog through invoker commands (commandfor/command), with no script where
-// the browser has them; aot-dialog-support.tsx fills in where it does not.
+// note that introduces mercs on BLU. Each stop's photo opens full screen in
+// the site's one viewer (media-viewer.tsx), where the five photos page
+// through in tour order.
+
+/** A stop's photo, as the tour shows it and the viewer opens it. Every tour
+ * photo is 16:9. */
+function photoOf(
+	stop: TourStop
+): MediaItem & { width: number; height: number } {
+	return {
+		alt: `${stop.name}, a ${stop.mode} map in Team Fortress 2`,
+		height: 1080,
+		id: stop.id,
+		src: stop.photo,
+		width: 1920,
+	};
+}
+
+const PHOTOS = STOPS.map(photoOf);
 
 const KICKERS = [
 	"Break a leg on",
@@ -25,7 +41,6 @@ const KICKERS = [
 
 function Stop({ stop, index }: { stop: TourStop; index: number }) {
 	const side = index % 2 === 0 ? "left" : "right";
-	const dialog = `aot-photo-${stop.id}`;
 	return (
 		<article
 			aria-labelledby={`stop-${stop.id}-title`}
@@ -34,22 +49,14 @@ function Stop({ stop, index }: { stop: TourStop; index: number }) {
 			id={`stop-${stop.id}`}
 		>
 			<div className="aot-stop__frame">
-				<button
-					aria-label={`See ${stop.name} bigger`}
+				<MediaThumb
 					className="aot-stop__zoom"
-					type="button"
-					{...invoke(dialog, "show-modal")}
+					imgClassName="aot-stop__photo"
+					imgStyle={{ "--focus": stop.focus } as CSSProperties}
+					item={PHOTOS[index]}
+					label={`See ${stop.name} bigger`}
+					sizes="(max-width: 860px) 92vw, 560px"
 				>
-					<Image
-						alt={`${stop.name}, a ${stop.mode} map in Team Fortress 2`}
-						className="aot-stop__photo"
-						height={540}
-						loading="lazy"
-						sizes="(max-width: 860px) 92vw, 560px"
-						src={stop.photo}
-						style={{ "--focus": stop.focus } as CSSProperties}
-						width={960}
-					/>
 					<svg
 						aria-hidden="true"
 						className="aot-stop__expand"
@@ -57,7 +64,7 @@ function Stop({ stop, index }: { stop: TourStop; index: number }) {
 					>
 						<path d="M4 10V4h6M20 14v6h-6M4 4l6 6M20 20l-6-6" />
 					</svg>
-				</button>
+				</MediaThumb>
 			</div>
 
 			<div className="aot-stop__text">
@@ -83,32 +90,6 @@ function Stop({ stop, index }: { stop: TourStop; index: number }) {
 				</dl>
 				<AotMission stopId={stop.id} />
 			</div>
-
-			<dialog
-				aria-labelledby={`${dialog}-title`}
-				className="aot-pop"
-				closedby="any"
-				id={dialog}
-			>
-				<p className="aot-pop__title" id={`${dialog}-title`}>
-					{stop.name}
-				</p>
-				<button
-					className="aot-pop__close"
-					type="button"
-					{...invoke(dialog, "close")}
-				>
-					Close
-				</button>
-				<Image
-					alt={`${stop.name}, a ${stop.mode} map in Team Fortress 2, full size`}
-					height={1080}
-					loading="lazy"
-					sizes="92vw"
-					src={stop.photo}
-					width={1920}
-				/>
-			</dialog>
 		</article>
 	);
 }
@@ -169,48 +150,57 @@ export function AotTour() {
 				</p>
 			</div>
 
-			<div className="aot-tour__route-wrap">
-				<div aria-hidden className="aot-tour__route" />
-				{/* The bomb rides the tip of the route as it draws. */}
-				<div aria-hidden className="aot-tour__bomb-track">
-					<svg
-						aria-hidden="true"
-						className="aot-tour__bomb"
-						viewBox="0 0 48 48"
-					>
-						<rect fill="#3b3b3b" height="9" rx="2" width="12" x="18" y="2" />
-						<circle cx="24" cy="28" fill="#2a2a2a" r="18" />
-						<circle
-							cx="24"
-							cy="28"
-							fill="none"
-							r="13"
-							stroke="#454545"
-							strokeWidth="3"
-						/>
-						<circle
-							className="aot-tour__bomb-light"
-							cx="24"
-							cy="28"
-							fill="#e8853d"
-							r="5"
-						/>
-						<ellipse cx="16" cy="20" fill="#fff" opacity="0.18" rx="5" ry="3" />
-					</svg>
+			<MediaViewer items={PHOTOS}>
+				<div className="aot-tour__route-wrap">
+					<div aria-hidden className="aot-tour__route" />
+					{/* The bomb rides the tip of the route as it draws. */}
+					<div aria-hidden className="aot-tour__bomb-track">
+						<svg
+							aria-hidden="true"
+							className="aot-tour__bomb"
+							viewBox="0 0 48 48"
+						>
+							<rect fill="#3b3b3b" height="9" rx="2" width="12" x="18" y="2" />
+							<circle cx="24" cy="28" fill="#2a2a2a" r="18" />
+							<circle
+								cx="24"
+								cy="28"
+								fill="none"
+								r="13"
+								stroke="#454545"
+								strokeWidth="3"
+							/>
+							<circle
+								className="aot-tour__bomb-light"
+								cx="24"
+								cy="28"
+								fill="#e8853d"
+								r="5"
+							/>
+							<ellipse
+								cx="16"
+								cy="20"
+								fill="#fff"
+								opacity="0.18"
+								rx="5"
+								ry="3"
+							/>
+						</svg>
+					</div>
+					{STOPS.map((stop, index) => {
+						const look = LOOKOUTS.findIndex((item) => item.after === stop.id);
+						return (
+							<div className="aot-tour__leg" key={stop.id}>
+								<Stop index={index} stop={stop} />
+								{look >= 0 ? (
+									<LookoutPanel index={look} lookout={LOOKOUTS[look]} />
+								) : null}
+								{stop.id === "foundry" ? <BluNote /> : null}
+							</div>
+						);
+					})}
 				</div>
-				{STOPS.map((stop, index) => {
-					const look = LOOKOUTS.findIndex((item) => item.after === stop.id);
-					return (
-						<div className="aot-tour__leg" key={stop.id}>
-							<Stop index={index} stop={stop} />
-							{look >= 0 ? (
-								<LookoutPanel index={look} lookout={LOOKOUTS[look]} />
-							) : null}
-							{stop.id === "foundry" ? <BluNote /> : null}
-						</div>
-					);
-				})}
-			</div>
+			</MediaViewer>
 		</section>
 	);
 }

@@ -1,6 +1,7 @@
 "use client";
 
-// The portal's top bar (shell.css): the logo back to Play, the tabs, the
+// The portal's top bar (shell.css): the logo back to Play, the tabs (links
+// to each screen's address, so a crawler can follow them), the
 // signed-in merc's purse, season pass and name chip, the offline note, the
 // bell, and the Steam sign-in for a guest.
 
@@ -27,7 +28,12 @@ import {
 } from "../portal/shared";
 import SteamSignInButton from "../steam-sign-in-button";
 import { RosetteMark } from "./rosette-mark";
-import { MainTabs, type PortalTab, type TabCounts } from "./shell-tabs";
+import {
+	MainTabs,
+	type PortalTab,
+	plainClick,
+	type TabCounts,
+} from "./shell-tabs";
 
 interface PortalMastProps {
 	authPending: boolean;
@@ -96,11 +102,16 @@ export function PortalMast({
 	const chipPaint = useChipPaint(isAuthenticated && online);
 	return (
 		<header className="rn-mast">
-			<button
+			<a
 				aria-label="Renown, back to Play"
 				className="rn-logo"
-				onClick={onOpenHome}
-				type="button"
+				href="/"
+				onClick={(event) => {
+					if (plainClick(event)) {
+						event.preventDefault();
+						onOpenHome();
+					}
+				}}
 			>
 				<RosetteMark className="rn-logo__mark" outlined />
 				<SeasonPlate
@@ -112,7 +123,7 @@ export function PortalMast({
 				<span className="rn-logo__word">
 					Renown<b>.tf</b>
 				</span>
-			</button>
+			</a>
 
 			<MainTabs onOpen={onOpenTab} tab={tab} {...tabCounts} />
 

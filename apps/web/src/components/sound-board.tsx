@@ -26,7 +26,7 @@ const CLICK_RULES: readonly (readonly [string, SoundId | null])[] = [
 	[".rn-btn--xl", null],
 	['a[href^="steam://"]', "join"],
 	['[data-testid="tab-contracts"], [data-testid="dock-contracts"]', "map-open"],
-	[".rn-tabs button, .rn-dock button, .rn-logo", "panel-open"],
+	[".rn-tabs a, .rn-dock button, .rn-logo", "panel-open"],
 	[".fm-pin, .pl-card", "node"],
 	[".bp-cell--badges", "item-medal"],
 	[".bp-cell--spells", "item-paper"],

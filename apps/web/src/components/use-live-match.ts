@@ -15,6 +15,7 @@ import type {
 import {
 	isPlaylistId,
 	isServerLocationId,
+	parseLiveRadar,
 	TF_CLASS_IDS,
 } from "@renown/game-data";
 import { useEffect, useState } from "react";
@@ -149,6 +150,8 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 		pingUrl: filledText(match.pingUrl),
 		players,
 		playlistId: isPlaylistId(match.playlistId) ? match.playlistId : null,
+		// Where the mercs stand; live-radar.ts keeps it current by push.
+		radar: parseLiveRadar(match.radar),
 		robotsLeft:
 			typeof match.robotsLeft === "number" ? count(match.robotsLeft) : null,
 		robotsTotal:

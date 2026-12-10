@@ -303,3 +303,4 @@ bool ReadRenownLiveRobots(int &left, int &total)
 }
 
 #include "renown/live_sync.inc"
+#include "renown/radar.inc"

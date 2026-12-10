@@ -2,6 +2,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { BARS_NOT_READY, BARS_RETRY_AFTER, barsReady } from "../bars-ready";
 import {
 	type AppEnv,
 	decode,
@@ -30,7 +31,8 @@ import { requireOwnSite } from "./queue";
 // Claim answers: 200 claimed (or claimed before), 400 no such reward this
 // season, 403 a premium reward (closed while nobody can have Renown Plus,
 // whatever the season's premiumColumn shows), 409 level too low or
-// no Steam account. Signed out: 401.
+// no Steam account, 503 while the bar wallets are held for the bars
+// migration (bars-ready.ts). Signed out: 401.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const UNAVAILABLE = "The season pass is not available right now";
@@ -74,6 +76,13 @@ export function registerSeasonPassRoutes(app: Hono<AppEnv>): void {
 					"season-pass",
 					PRIVATE
 				);
+				// The bars migration has not passed yet (bars-ready.ts).
+				if (!barsReady()) {
+					return yield* refuse(503, BARS_NOT_READY, {
+						...PRIVATE,
+						...BARS_RETRY_AFTER,
+					});
+				}
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const refusal = yield* database

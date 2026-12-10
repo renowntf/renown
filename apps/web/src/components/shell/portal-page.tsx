@@ -19,6 +19,8 @@ const SCREEN_WAIT = ["32%", "100%", "100%", "100%", "64%"] as const;
 interface PortalPageProps {
 	/** The screen itself, once the page is ready. */
 	children: ReactNode;
+	/** The page's own name for the h1, in place of the tab's. */
+	heading?: string;
 	hydrated: boolean;
 	/** True while the signed-in player is in a match. */
 	live: boolean;
@@ -26,6 +28,8 @@ interface PortalPageProps {
 	notices: ReactNode;
 	onBack: () => void;
 	ready: boolean;
+	/** The queue and live-match bar (queue-status-bar.tsx); null for none. */
+	status: ReactNode;
 	tab: PortalTab;
 	/** Which way the screen came in (use-screen-turn.ts). */
 	turn: ScreenTurn;
@@ -33,11 +37,13 @@ interface PortalPageProps {
 
 export function PortalPage({
 	children,
+	heading,
 	hydrated,
 	live,
 	notices,
 	onBack,
 	ready,
+	status,
 	tab,
 	turn,
 }: PortalPageProps) {
@@ -45,8 +51,8 @@ export function PortalPage({
 	return (
 		<div className="rn-page" data-turn={turn}>
 			{/* No painted head and no big title: the lit tab already names the
-			    screen. The line holds only the mission board's way back, and is
-			    empty on every other screen. */}
+			    screen. The line holds the mission board's way back and the queue
+			    bar, and is empty otherwise. */}
 			<div className="rn-scene">
 				{board ? (
 					<button className="rn-btn rn-btn--sm" onClick={onBack} type="button">
@@ -56,8 +62,9 @@ export function PortalPage({
 					</button>
 				) : null}
 				{board && live ? <p>You are deployed</p> : null}
+				{status}
 				<h1 className="rn-scene__name">
-					{board ? "Missions" : SCENES[tab].title}
+					{heading ?? (board ? "Missions" : SCENES[tab].title)}
 				</h1>
 			</div>
 			<div className="rn-page__scroll" {...screenScrollProps}>

@@ -112,7 +112,7 @@
 	rotate: -2deg;
 }
 
-.lb-season h3 {
+.lb-season :is(h2, h3) {
 	margin: 0;
 	font-family: var(--rn-display);
 	font-size: 29px;
@@ -175,7 +175,7 @@
 		white-space: nowrap;
 	}
 
-	.lb-season--strip h3 {
+	.lb-season--strip h2 {
 		font-size: 21px;
 		white-space: nowrap;
 		-webkit-text-stroke: 5px #26170e;
@@ -199,7 +199,7 @@
 		font-size: 9px;
 	}
 
-	.lb-season--strip h3 {
+	.lb-season--strip h2 {
 		font-size: 18px;
 	}
 

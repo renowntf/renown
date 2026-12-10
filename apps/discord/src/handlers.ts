@@ -23,6 +23,7 @@ import {
 } from "./embeds";
 import { linkCommand, unlinkCommand } from "./link-handlers";
 import {
+	barsCommand,
 	equipAutocomplete,
 	equipCommand,
 	lockerCommand,
@@ -191,6 +192,7 @@ const playlist: Handler = async (_interaction, ctx) => {
 };
 
 export const HANDLERS: Readonly<Record<string, Handler>> = {
+	bars: barsCommand,
 	equip: equipCommand,
 	leaderboard,
 	link: linkCommand,

@@ -27,6 +27,7 @@
 	margin: 5px 10px 0 0;
 	color: var(--rn-cream);
 	text-align: left;
+	text-decoration: none;
 	cursor: pointer;
 	background: none;
 	border: 0;
@@ -92,7 +93,7 @@
 	height: 100%;
 }
 
-.rn-tabs button {
+.rn-tabs a {
 	position: relative;
 	display: flex;
 	flex: none;
@@ -106,6 +107,7 @@
 	color: var(--rn-cream);
 	text-transform: uppercase;
 	white-space: nowrap;
+	text-decoration: none;
 	text-shadow: var(--rn-drop-2-45);
 	cursor: pointer;
 	background: linear-gradient(#54483d, #2b2521);
@@ -119,17 +121,17 @@
 		color 120ms;
 }
 
-.rn-tabs button:hover {
+.rn-tabs a:hover {
 	height: calc(var(--rn-tab-h) + 4px);
 	color: #fff6df;
 	background: linear-gradient(#6d5f50, #3a322c);
 }
 
-.rn-tabs button:active {
+.rn-tabs a:active {
 	height: calc(var(--rn-tab-h) - 1px);
 }
 
-.rn-tabs button[aria-current="page"] {
+.rn-tabs a[aria-current="page"] {
 	height: calc(var(--rn-tab-h) + 7px);
 	color: var(--rn-ink);
 	text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);

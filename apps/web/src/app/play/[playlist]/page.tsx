@@ -10,9 +10,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BreadcrumbJsonLd, WebPageJsonLd } from "@/components/json-ld";
+import { lobbyPhoto } from "@/components/map-photos";
 import { opensMissionPicker } from "@/components/portal/portal-routes";
 import RenownPortal from "@/components/renown-portal";
-import { pageMeta } from "@/lib/site";
+import { fitDescription, pageMeta } from "@/lib/site";
 
 /** A line ends with a full stop unless it already ends a sentence. */
 function sentence(line: string): string {
@@ -20,6 +21,9 @@ function sentence(line: string): string {
 }
 
 export const dynamicParams = false;
+
+// The lobby's photograph follows the week's missions (app/page.tsx).
+export const revalidate = 3600;
 
 export function generateStaticParams(): { playlist: PlaylistId }[] {
 	return PLAYLIST_IDS.map((playlist) => ({ playlist }));
@@ -36,9 +40,12 @@ export async function generateMetadata({
 	}
 	const entry = playlistById(playlist);
 	return pageMeta({
-		// Search results cut a description near 160 characters, so the
+		// Search results cut a description near 155 characters, so the
 		// playlist's own words come first and the tagline stays on the page.
-		description: `${entry.description} ${entry.durationLabel}, ${entry.minPlayers} to ${entry.maxPlayers} mercs. Co-op MvM for TF2 on Renown.`,
+		description: fitDescription(entry.description, [
+			`${entry.durationLabel}, ${entry.minPlayers} to ${entry.maxPlayers} mercs.`,
+			"Co-op MvM for TF2 on Renown.",
+		]),
 		path: playlistPage(playlist),
 		siteCard: false,
 		title: `${entry.label}, co-op MvM`,
@@ -75,8 +82,10 @@ export default async function PlaylistPage({
 			{/* The lobby with this playlist chosen; a playlist of missions opens
 			    the mission picker over it, a drop-in one shows its servers. */}
 			<RenownPortal
+				heading={`${entry.label}, co-op MvM`}
 				initialPicker={opensMissionPicker(playlist)}
 				initialPlaylist={playlist}
+				lobbyPhoto={lobbyPhoto(playlist, new Date())}
 			/>
 		</>
 	);

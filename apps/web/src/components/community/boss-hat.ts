@@ -61,13 +61,15 @@ export function goalBossHat(
 	return bossHat(robotById(definition.boss.robotId), festive);
 }
 
-/** A boss's nameplate art: the hat's icon only while the boss wears the
- * hat, the rest as they are. */
+/** A boss's nameplate art: the hat's icon first while the boss wears the
+ * hat, listed or not (the weekly bosses list only their weapon), then the
+ * rest as they are. */
 export function bossBadges(
 	badges: readonly string[] | undefined,
 	hat: BossHat | null
 ): readonly string[] {
-	return (badges ?? []).filter((badge) => badge !== BOSS_HAT_BADGE || hat);
+	const own = (badges ?? []).filter((badge) => badge !== BOSS_HAT_BADGE);
+	return hat ? [BOSS_HAT_BADGE, ...own] : own;
 }
 
 /** A boss's lore: its own lines, and one about the hat while it wears it.

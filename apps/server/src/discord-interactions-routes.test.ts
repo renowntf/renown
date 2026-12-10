@@ -31,6 +31,8 @@ useDiscordRoutes();
 const PING = { application_id: APP_ID, id: "500000000000000009", type: 1 };
 /** A link code as the /link page carries it: nonce, then signature. */
 const LINK_CODE = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/;
+/** The old currency's words, which a bar balance never shows. */
+const OLD_CURRENCY = /metal|refined|reclaimed|scrap/i;
 
 interface Answer {
 	data?: {
@@ -233,6 +235,39 @@ describe("Commands on the real data", () => {
 		const answer = await answerOf(await interact(command("rank", ADA_DISCORD)));
 		expect(textOf(answer)).toContain("Run /link");
 		expect(answer.data?.flags).toBe(64);
+	});
+
+	test("/bars reads the linked merc's own wallet, shown to them only", async () => {
+		database.seed(DISCORD_LINKS, [
+			{
+				_id: ADA_DISCORD.id,
+				discordName: "Ada on Discord",
+				linkedAt: new Date(),
+				steamId: ADA.steamId,
+			},
+		]);
+		database.seed("renown_cosmetics", [
+			{
+				_id: ADA.steamId,
+				bars: 27,
+				createdAt: new Date(),
+				creditCount: 0,
+				credited: [],
+				equipped: {},
+				owned: [],
+				updatedAt: new Date(),
+			},
+		]);
+		const answer = await answerOf(await interact(command("bars", ADA_DISCORD)));
+		expect(answer.data?.flags).toBe(64);
+		expect(textOf(answer)).toContain("**27 Australium bars**");
+		expect(textOf(answer)).not.toMatch(OLD_CURRENCY);
+
+		const stranger = await answerOf(
+			await interact(command("bars", CID_DISCORD))
+		);
+		expect(textOf(stranger)).toContain("run /link");
+		expect(textOf(stranger)).not.toContain("27");
 	});
 
 	test("/rank of a named merc reads their place on the real career board", async () => {

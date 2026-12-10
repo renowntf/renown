@@ -56,9 +56,11 @@ export function AotHero() {
 			<div className="aot-hero__inner">
 				<p className="aot-hero__pre">Mann Co. Tourism Board presents</p>
 				<h1 className="aot-title">
-					<span className="aot-title__small">Attack on</span>
+					<span className="aot-title__small">Attack on </span>
 					{/* Each letter is two layers: a cream outline with a hard
-					    shadow behind, and the scene clipped to the glyph in front. */}
+					    shadow behind, and the scene clipped to the glyph in front.
+					    The outline draws its letter from data-letter in CSS, so
+					    the heading's text holds each letter once. */}
 					<span className="aot-title__big">
 						{TITLE_LETTERS.map((item, index) => (
 							<span
@@ -73,9 +75,11 @@ export function AotHero() {
 									} as CSSProperties
 								}
 							>
-								<span aria-hidden className="aot-title__shade">
-									{item.letter}
-								</span>
+								<span
+									aria-hidden
+									className="aot-title__shade"
+									data-letter={item.letter}
+								/>
 								<span className="aot-title__fill">{item.letter}</span>
 							</span>
 						))}

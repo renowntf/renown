@@ -18,6 +18,7 @@ import {
 	ensureWallet,
 	type StoredWallet,
 } from "./bar-store";
+import { barsReady } from "./bars-ready";
 import { contractBarCredits } from "./contract-payout-period";
 import { isRecord, whole } from "./lib/stored-values";
 import type { RenownSyncPayload } from "./renown-sync-schema";
@@ -72,6 +73,10 @@ type ExtractionMarks = Record<string, number>;
  * cleared waves, completed contracts, a 5-star mission clear, every 10
  * season levels, banked extraction hauls, and the bar reward grants (the
  * daily duty punch). Returns the bars this sync added.
+ *
+ * While the wallets are held (bars-ready.ts) it adds nothing: the credits
+ * are deferred and paid once they are released, the extraction marks do not
+ * move (a later sync pays those hauls), and the grants wait.
  */
 export async function creditSyncBars(
 	db: Db,
@@ -127,9 +132,11 @@ export async function creditSyncBars(
 			reason: `Season ${seasonNumber}, level ${ten * 10}`,
 		});
 	}
-	credits.push(
-		...(await extractionCredits(db, steamId, serverId, sync.stats, now))
-	);
+	if (barsReady()) {
+		credits.push(
+			...(await extractionCredits(db, steamId, serverId, sync.stats, now))
+		);
+	}
 	const fromSync = await creditBarEntries(db, steamId, credits, now);
 	const fromGrants = await creditRewardGrantBars(db, steamId, now);
 	return fromSync + fromGrants;

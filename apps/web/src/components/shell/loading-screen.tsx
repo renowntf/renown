@@ -84,6 +84,8 @@ export function LoadingScreen({
 			<div className="ls__art">
 				<Image
 					alt=""
+					// The page's largest picture: fetched ahead of the scripts.
+					fetchPriority="high"
 					fill
 					priority
 					// The lobby's backdrop sizes (map-photos.ts): the preload is

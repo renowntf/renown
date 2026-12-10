@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AotBehind, AotMustDos } from "@/components/aot-site/aot-behind";
 import { AotCharged } from "@/components/aot-site/aot-charged";
-import { AotDialogSupport } from "@/components/aot-site/aot-dialog-support";
 import {
 	AotArrivals,
 	AotFinePrint,
@@ -77,7 +76,6 @@ export default function AttackOnTeufortPage() {
 				<AotJoin />
 			</main>
 			<AotFooter />
-			<AotDialogSupport />
 		</div>
 	);
 }

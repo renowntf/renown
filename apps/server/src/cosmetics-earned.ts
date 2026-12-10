@@ -27,8 +27,14 @@ const SERVER_PROGRESS = "renown_server_progress";
 /** Most rows read for one merc from each source. */
 const ROW_LIMIT = 200;
 
-/** What a refused buy or equip answers, as the site's mock does. */
-export type CosmeticRefusal = { error: string; status: 400 | 403 | 404 | 409 };
+/**
+ * What a refused buy or equip answers, as the site's mock does; 503 while
+ * the bar wallets are held for the bars migration (bars-ready.ts).
+ */
+export type CosmeticRefusal = {
+	error: string;
+	status: 400 | 403 | 404 | 409 | 503;
+};
 
 // Earned items ---------------------------------------------------------------
 

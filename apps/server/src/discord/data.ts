@@ -107,7 +107,7 @@ export function discordData(source: DiscordDataSource): DiscordData {
 			const me = await run((db) =>
 				readCosmeticsMe(db, steamId, new Date(source.now()))
 			);
-			return { equipped: me.equipped, owned: [...me.owned] };
+			return { bars: me.bars, equipped: me.equipped, owned: [...me.owned] };
 		},
 		playlists: () => readPlaylists(api),
 		profile: (merc) => readProfile(api, standingOf, merc),

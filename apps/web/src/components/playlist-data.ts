@@ -19,7 +19,6 @@ import type {
 import {
 	contractBars,
 	cosmeticItem,
-	findWorkshopMap,
 	formatBars,
 	getPlaylistState,
 	getPlaylistStates,
@@ -31,52 +30,16 @@ import {
 	teamSize,
 } from "@renown/game-data";
 import { useMemo, useSyncExternalStore } from "react";
-
-import { mapStill } from "./map-photos";
 import { entryObjective, objectiveFact } from "./objective-rules";
 
-// Every map shows a scene from inside the map. Foundry's and Viaduct's .png
-// are overhead plans (the Foundry Route banner uses one), so these two use a
-// scene of their own.
-export const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
-	cp_badlands: "/assets/maps/cp_badlands.png",
-	cp_foundry: "/assets/maps/cp_foundry-scene.jpg",
-	ctf_2fort: "/assets/maps/ctf_2fort.png",
-	koth_viaduct: "/assets/maps/koth_viaduct-scene.jpg",
-	mvm_bigrock: "/assets/maps/mvm_bigrock.png",
-	mvm_coaltown: "/assets/maps/mvm_coaltown.png",
-	mvm_decoy: "/assets/maps/mvm_decoy.png",
-	mvm_ghost_town: "/assets/maps/mvm_ghost_town.png",
-	mvm_mannhattan: "/assets/maps/mvm_mannhattan.png",
-	mvm_mannworks: "/assets/maps/mvm_mannworks.png",
-	mvm_rottenburg: "/assets/maps/mvm_rottenburg.png",
-	pl_upward: "/assets/maps/pl_upward.png",
-};
-
-const FALLBACK_MAP_PHOTO = "/assets/maps/mvm_mannworks.png";
-
-/** The map's photo, sharp at full screen: a Workshop map shows its still
- * (map-photos.ts), and its author's thumbnail only when it has none. */
-export function mapHeroImage(mapId: string | undefined): string {
-	return (
-		(mapId ? MAP_HERO_IMAGE_URLS[mapId] : undefined) ??
-		mapStill(mapId) ??
-		(mapId ? findWorkshopMap(mapId)?.image : undefined) ??
-		FALLBACK_MAP_PHOTO
-	);
-}
-
-/** A small picture of the map, for a plain <img> a few dozen pixels wide (a
- * showcase row, a notification's icon): the Workshop item's 512 px picture
- * before the full-size still, so a 60 px icon does not load a 2560 px file. */
-export function mapThumbnail(mapId: string | undefined): string {
-	return (
-		(mapId ? MAP_HERO_IMAGE_URLS[mapId] : undefined) ??
-		(mapId ? findWorkshopMap(mapId)?.image : undefined) ??
-		mapStill(mapId) ??
-		FALLBACK_MAP_PHOTO
-	);
-}
+// The photo helpers live in map-photos.ts so server pages can use them
+// without this client module; the screens that import them from here still do.
+// biome-ignore lint/performance/noBarrelFile: keeps the existing imports working.
+export {
+	MAP_HERO_IMAGE_URLS,
+	mapHeroImage,
+	mapThumbnail,
+} from "./map-photos";
 
 export type ActivityStatus = "loading" | "ready" | "error" | "offline";
 

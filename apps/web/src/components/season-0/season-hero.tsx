@@ -61,11 +61,15 @@ export function SeasonHero() {
 					<li data-accent={playlist.accent} key={playlist.id}>
 						<a href={`#pl-${playlist.id}`}>
 							<span className="s0-headliners__photo">
+								{/* The first row is the page's largest paint on a phone, so it
+								    comes first. A photo is never wider than its column
+								    (update-tour/hero.css, narrow.css). */}
 								<Image
 									alt=""
+									fetchPriority={index < 2 ? "high" : undefined}
 									fill
 									priority={index < 2}
-									sizes="(max-width: 760px) 45vw, 260px"
+									sizes="(max-width: 860px) min(45vw, 200px), 220px"
 									src={playlistPhoto(playlist.id)}
 								/>
 							</span>

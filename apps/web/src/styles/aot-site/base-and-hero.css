@@ -342,6 +342,11 @@
 	paint-order: stroke fill;
 }
 
+/* The outline's letter (aot-hero.tsx), kept out of the heading's text. */
+.aot-title__shade::before {
+	content: attr(data-letter);
+}
+
 .aot-title__fill {
 	color: transparent;
 	background:

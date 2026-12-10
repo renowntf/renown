@@ -16,7 +16,13 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import Image from "next/image";
-import { type ComponentProps, useCallback, useRef, useState } from "react";
+import {
+	type ComponentProps,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { CommunityGoalCard } from "../community/community-goal-card";
 import { useCommunityGoals } from "../community/use-community-goals";
@@ -28,14 +34,20 @@ import { OrderSheet } from "../portal/order-sheet";
 import { PartyPanels } from "../portal/party-panels";
 import { chosenEntry, clearedMissions, playState } from "../portal/play-state";
 import { EmptyState } from "../portal/shared";
+import { takeLiveArrival } from "../shell/live-arrival";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
 import { LiveSheet } from "./live-sheet";
-import { artImage, findArt } from "./lobby-art";
+import {
+	artImage,
+	type BackgroundArt,
+	findArt,
+	menuBackdrop,
+} from "./lobby-art";
 import { soloMerc } from "./lobby-data";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
-import { MapBackdrop } from "./map-backdrop";
+import { MAP_SCENES, MapBackdrop } from "./map-backdrop";
 import { OrderDock } from "./order-dock";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
@@ -49,6 +61,21 @@ import "../../styles/lobby-sheet.css";
 import "../../styles/lobby-dock.css";
 import "../../styles/lobby-today.css";
 import "../../styles/lobby-taunts.css";
+
+/** The picture behind the lobby. "Mission Site" draws the real map in 3D:
+ * until its first frame, TF2's main menu waits under it, not the map's
+ * photograph (a small picture blown up to the screen reads as a blur). A
+ * map with no 3D version keeps its photograph. */
+function lobbyBackdrop(
+	art: BackgroundArt,
+	mapId: string | undefined,
+	missionPhoto: string
+): string {
+	const waitsFor3d = !mapId || MAP_SCENES.has(mapId);
+	return art.image === null && !art.menu && waitsFor3d
+		? menuBackdrop()
+		: artImage(art, missionPhoto);
+}
 
 export function LobbyView({
 	activityStatus,
@@ -107,6 +134,12 @@ export function LobbyView({
 	const [pickerOpen, setPickerOpen] = useState(initialPicker);
 	// The live board of the match you are in, from "You are deployed".
 	const [liveOpen, setLiveOpen] = useState(false);
+	// The queue bar on another screen sent the player here for it.
+	useEffect(() => {
+		if (takeLiveArrival()) {
+			setLiveOpen(true);
+		}
+	}, []);
 	// On a phone the order sheet is a bar under the squad that opens over the
 	// lineup (order-dock.tsx); wider screens show the sheet as it is.
 	const dock = useOrderDock();
@@ -157,7 +190,7 @@ export function LobbyView({
 	const myClass = squad.find((merc) => merc.key === myKey)?.classId ?? null;
 	const missionPhoto = mapHeroImage(entry?.mapId);
 	const art = findArt("lobby", look.lobby);
-	const backdrop = artImage(art, missionPhoto);
+	const backdrop = lobbyBackdrop(art, entry?.mapId, missionPhoto);
 
 	return (
 		<div
@@ -176,6 +209,7 @@ export function LobbyView({
 			>
 				<Image
 					alt=""
+					fetchPriority="high"
 					fill
 					priority
 					sizes={COVER_PHOTO_SIZES}

@@ -13,7 +13,8 @@ import type { BoardId } from "./commands";
 // server builds the real port (apps/server/src/discord/data.ts) and the tests
 // pass a fake (fakes.ts).
 // Every answer here is public on renown.tf already, except `linkedSteamId`,
-// the link calls and the equip calls, which act for the caller's own account.
+// the link calls, `ownLocker` (with the bar balance) and the equip calls,
+// which act for the caller's own account.
 
 export interface Merc {
 	steamId: string;
@@ -118,8 +119,10 @@ export interface LockerView extends Merc {
 	equipped: CosmeticLoadout;
 }
 
-/** The caller's own Locker: everything they own, for /equip. */
+/** The caller's own Locker: everything they own, for /equip, and /bars. */
 export interface OwnLocker {
+	/** Australium bars in the wallet, as the site's Mann Co. Store shows them. */
+	bars: number;
 	owned: string[];
 	equipped: CosmeticLoadout;
 }

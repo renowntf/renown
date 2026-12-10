@@ -99,6 +99,30 @@ the host ran out of memory.
   one after another. The `web` and `docs` runtime images are plain Node and do
   not change with Bun.
 
+## Discord presence
+
+The optional `discord-presence` service keeps one Discord Gateway connection
+open so the Renown bot shows as online (`apps/discord/src/presence.ts`,
+`Dockerfile.discord-presence`). It is behind the Compose profile
+`discord-presence`, so deploys neither build nor start it until it is turned
+on. To turn it on, after the owner agrees to the bot token being on the host,
+set in the Environment tab and redeploy:
+
+```text
+COMPOSE_PROFILES=discord-presence
+DISCORD_BOT_TOKEN=<the Renown bot's token>
+DISCORD_PRESENCE_TEXT=renown.tf      # optional, the activity line
+DISCORD_PRESENCE_TYPE=0              # optional: 0 Playing, 2 Listening, 3 Watching, 5 Competing
+```
+
+The image is the `oven/bun:1.4.5` base the server already uses plus one
+bundled script, and the container is capped at 128 MB. It has no port or
+domain; `GET /health` on port 3020 inside the container (200 online, 503
+otherwise) feeds the Docker health check. A bad token (close code 4004) or a
+bad intents or shard setting (4010 to 4014) stops it with one `FATAL` log line
+and exit code 1; anything else reconnects with backoff. More in
+`docs/internal/discord-bot.md`.
+
 ## Caching
 
 No visitor needs a hard refresh after a deploy. The work is split:

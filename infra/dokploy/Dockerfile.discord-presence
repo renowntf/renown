@@ -1,0 +1,23 @@
+# The Discord bot's presence service (apps/discord/src/presence.ts): one
+# Gateway connection that shows the bot as online. It uses only Bun's own
+# WebSocket and HTTP server, so nothing is installed: Bun bundles the two
+# source files into one script, and the runtime image is the same
+# oven/bun:1.4.5 base the server image already uses, so on the host it adds
+# only that script (a few KB) on top of layers that are already there.
+FROM oven/bun:1.4.5 AS build
+WORKDIR /app
+COPY apps/discord/src/presence.ts apps/discord/src/presence-gateway.ts apps/discord/src/
+RUN bun build apps/discord/src/presence.ts --target=bun --outfile=/out/presence.js
+
+FROM oven/bun:1.4.5 AS discord-presence
+WORKDIR /app
+COPY --from=build /out/presence.js ./presence.js
+ENV NODE_ENV=production
+ENV PORT=3020
+USER bun
+EXPOSE 3020
+# Healthy while the bot is online (GET /health answers 200, 503 otherwise).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["bun", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3020)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+# Bun runs as PID 1 and handles SIGTERM itself (closes the gateway, exits 0).
+CMD ["bun", "presence.js"]

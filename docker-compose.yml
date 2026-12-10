@@ -125,6 +125,34 @@ services:
       OPENROUTER_MODEL: ${DOCS_OPENROUTER_MODEL:-}
     networks: [renown]
 
+  # The Discord bot's presence (apps/discord/src/presence.ts): one Gateway
+  # connection so the bot shows as online. Slash commands work without it.
+  # Off by default: Compose skips a service whose profile is not active, so
+  # `up` and `build` leave it alone (no image, no container) until
+  # COMPOSE_PROFILES=discord-presence is set in the Environment tab together
+  # with DISCORD_BOT_TOKEN. It is the only container that holds the bot
+  # token. No port and no domain: its /health is for the container check.
+  # See "Discord presence" in infra/dokploy/README.md.
+  discord-presence:
+    profiles: [discord-presence]
+    build:
+      context: .
+      dockerfile: infra/dokploy/Dockerfile.discord-presence
+      target: discord-presence
+    restart: unless-stopped
+    mem_limit: 128m
+    # Keep container logs small: three files of 10 MB at most.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_PRESENCE_TEXT: ${DISCORD_PRESENCE_TEXT:-}
+      DISCORD_PRESENCE_TYPE: ${DISCORD_PRESENCE_TYPE:-}
+    networks: [renown]
+
 volumes:
   renown-mongo:
 

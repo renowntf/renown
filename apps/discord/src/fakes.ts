@@ -55,6 +55,8 @@ export interface FakeState {
 	live: LiveServer[] | null;
 	playlists: readonly PlaylistState[] | null;
 	owned: Map<string, string[]>;
+	/** Australium bars per merc; a merc with none has 0. */
+	bars: Map<string, number>;
 	equipped: Map<string, Partial<Record<CosmeticSlot, string>>>;
 	equipCalls: { steamId: string; slot: string; itemId: string | null }[];
 	/** When set, every read throws, as a database outage would. */
@@ -63,6 +65,7 @@ export interface FakeState {
 
 export function fakeState(): FakeState {
 	return {
+		bars: new Map(),
 		boards: new Map(),
 		closedBoards: new Set(),
 		down: false,
@@ -150,6 +153,7 @@ export function fakeData(state: FakeState): DiscordData {
 		async ownLocker(steamId) {
 			guard();
 			return {
+				bars: state.bars.get(steamId) ?? 0,
 				equipped: state.equipped.get(steamId) ?? {},
 				owned: state.owned.get(steamId) ?? [],
 			};

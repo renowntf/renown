@@ -1,0 +1,127 @@
+"use client";
+
+// The queue and the live match over every screen but the lobby: a slim bar
+// under the screen's top line that says where the player stands and leads
+// back to Play, or to the live board while a match is on. It reads the
+// party, the lobby ticket and the live match the portal already holds
+// (renown-portal.tsx), so it asks the API for nothing of its own. Words:
+// queue-bar-view.ts. Look: styles/shell/queue-bar.css.
+
+import {
+	findMapById,
+	type LiveMatch,
+	type PlaylistState,
+} from "@renown/game-data";
+
+import { findPickEntry, pickGroups } from "../mission-pick";
+import { useClock } from "../playlist-data";
+import type { PartyState } from "../use-party";
+import type { QueueHandle } from "../use-queue";
+import { markLiveArrival } from "./live-arrival";
+import { queueBarView } from "./queue-bar-view";
+
+import "../../styles/shell/queue-bar.css";
+
+interface QueueStatusBarProps {
+	live: LiveMatch | null;
+	/** Back to Play, the lobby. */
+	onBack: () => void;
+	party: PartyState;
+	playlists: readonly PlaylistState[];
+	queue: QueueHandle;
+}
+
+export function QueueStatusBar({
+	live,
+	onBack,
+	party,
+	playlists,
+	queue,
+}: QueueStatusBarProps) {
+	// The portal's one clock, null until the page is hydrated.
+	const now = useClock();
+	if (now === null) {
+		return null;
+	}
+	const partyQueue = party.status?.queue ?? null;
+	const ticket = queue.ticket;
+	const missionId = partyQueue?.match?.entryId ?? null;
+	const view = queueBarView({
+		live,
+		liveMapLabel: live ? (findMapById(live.mapId)?.label ?? null) : null,
+		missionTitle: missionId
+			? (findPickEntry(pickGroups(playlists), missionId)?.title ?? null)
+			: null,
+		now,
+		party: partyQueue,
+		partyAt: party.status?.generatedAt ?? null,
+		ticket,
+		ticketPlaylist: ticket
+			? (playlists.find((state) => state.playlist.id === ticket.playlistId)
+					?.playlist.label ?? null)
+			: null,
+	});
+	if (!view) {
+		return null;
+	}
+	const leaving =
+		view.cancel === "party" ? party.busy("queue-leave") : queue.pending;
+	function open() {
+		if (view?.tone === "live") {
+			markLiveArrival();
+		}
+		onBack();
+	}
+	function cancel() {
+		if (view?.cancel === "party") {
+			void party.cancelQueue();
+		} else if (view?.cancel === "ticket") {
+			void queue.leave();
+		}
+	}
+	return (
+		<div
+			className="rn-qbar"
+			data-testid="queue-status-bar"
+			data-tone={view.tone}
+		>
+			<button
+				className="rn-qbar__go"
+				data-testid="queue-status-open"
+				onClick={open}
+				type="button"
+			>
+				<span aria-hidden="true" className="rn-qbar__lamp" />
+				<span className="rn-qbar__text">
+					<b>
+						{view.title}
+						{view.clock ? (
+							<span className="rn-qbar__clock">
+								{" "}
+								{view.clock}
+								<span className="sr-only"> {view.clockLabel}</span>
+							</span>
+						) : null}
+					</b>
+					{view.detail ? <small>{view.detail}</small> : null}
+				</span>
+				<span className="rn-qbar__way">{view.go}</span>
+			</button>
+			{view.cancel ? (
+				<button
+					className="rn-btn rn-btn--sm rn-btn--red rn-qbar__cancel"
+					data-testid="queue-status-cancel"
+					disabled={leaving}
+					onClick={cancel}
+					type="button"
+				>
+					{leaving ? "Leaving" : "Cancel"}
+				</button>
+			) : null}
+			{/* Read out when the stage changes; the clock stays out of it. */}
+			<span className="sr-only" role="status">
+				{view.spoken}
+			</span>
+		</div>
+	);
+}

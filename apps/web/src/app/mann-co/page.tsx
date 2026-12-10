@@ -4,12 +4,14 @@ import { BreadcrumbJsonLd } from "@/components/json-ld";
 import RenownPortal from "@/components/renown-portal";
 import { pageMeta } from "@/lib/site";
 
+const TITLE = "Mann Co. counter";
+
 export const metadata: Metadata = pageMeta({
 	description:
 		"The Mann Co. counter on Renown: Halloween weapon spells for your Mann vs. Machine loadout, paid with Spell Shards you earn in play.",
 	path: "/mann-co",
 	siteCard: false,
-	title: "Mann Co. counter",
+	title: TITLE,
 });
 
 export default function MannCoPage() {
@@ -21,7 +23,7 @@ export default function MannCoPage() {
 					{ name: "Mann Co.", path: "/mann-co" },
 				]}
 			/>
-			<RenownPortal initialTab="shop" />
+			<RenownPortal heading={TITLE} initialTab="shop" />
 		</>
 	);
 }

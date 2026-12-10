@@ -1,0 +1,282 @@
+// Bakes the radar pictures of the live match view (portal/live-radar.tsx):
+// each 3D map the lobby shows (public/assets/maps/3d, made by tools/map3d)
+// seen from straight above, with the floors mercs walk on shaded by height
+// (map-radar/bake.ts). Writes public/assets/maps/radar/<map>.png and the
+// table that places a game position on them,
+// src/components/portal/live-radar-maps.generated.ts.
+//
+//   cd apps/web && bun scripts/map-radar.ts            every map
+//   cd apps/web && bun scripts/map-radar.ts mvm_decoy  some maps
+//
+// Run it again after a map's 3D version changes.
+
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { delimiter, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { type Material, type Mesh, type Texture, Vector3 } from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+import {
+	bakeRadar,
+	CELL_BUILDING,
+	CELL_EDGE,
+	CELL_FLOOR,
+	CELL_LEDGE,
+	CELL_VOID,
+	type ClipBrush,
+	cellFor,
+	FLOOR_SHADES,
+	type Point,
+	type RadarWorld,
+	regionOf,
+} from "./map-radar/bake";
+import { indexedPng, type Rgba } from "./map-radar/png";
+
+const WEB = fileURLToPath(new URL("..", import.meta.url));
+const MAPS_3D = join(WEB, "public/assets/maps/3d");
+const OUT = join(WEB, "public/assets/maps/radar");
+const TABLE = join(WEB, "src/components/portal/live-radar-maps.generated.ts");
+const TOOLS = join(WEB, "../../tools");
+/** Where the maps' own files are, for their player clips: TF2's maps, then
+ * the Workshop downloads of TF2 (steamapps/workshop/content/440), and any
+ * more folders in TF_WORKSHOP (as from steamcmd +workshop_download_item).
+ * TF_DIR changes TF2's folder. */
+const TF =
+	process.env.TF_DIR ?? "E:/SteamLibrary/steamapps/common/Team Fortress 2/tf";
+const WORKSHOPS = [
+	join(TF, "../../../workshop/content/440"),
+	...(process.env.TF_WORKSHOP ?? "").split(delimiter).filter(Boolean),
+];
+/** Scene units per HU when the file does not say (tools/map3d/world.py). */
+const DEFAULT_SCALE = 1 / 50;
+/** The longer side of a picture, about, in cells. */
+const PIXELS = 1100;
+/** The finest cell, in HU: a merc is 48 across. */
+const LEAST = 6;
+
+/** The colours: nothing, a building, the edge of the walkable ground, a
+ * ledge, then the floors from low (dark) to high (light), in the warm
+ * paper browns of the site. */
+function palette(): Rgba[] {
+	const low = [86, 72, 56];
+	const high = [226, 208, 170];
+	const floors = Array.from({ length: FLOOR_SHADES }, (_, i) => {
+		const t = i / (FLOOR_SHADES - 1);
+		return [
+			...low.map((value, k) =>
+				Math.round(value + ((high[k] as number) - value) * t)
+			),
+			255,
+		] as unknown as Rgba;
+	});
+	const colours: Rgba[] = [];
+	colours[CELL_VOID] = [0, 0, 0, 0];
+	colours[CELL_BUILDING] = [52, 44, 36, 255];
+	colours[CELL_EDGE] = [24, 19, 14, 255];
+	colours[CELL_LEDGE] = [62, 50, 38, 255];
+	colours.splice(CELL_FLOOR, FLOOR_SHADES, ...floors);
+	return colours;
+}
+
+interface Loaded {
+	seeds: Point[];
+	world: RadarWorld;
+}
+
+function skipped(mesh: Mesh): boolean {
+	const extras = (mesh.material as Material).userData ?? {};
+	if (extras.sky || extras.sky3d || extras.additive) {
+		return true;
+	}
+	for (let node: Mesh["parent"] = mesh; node; node = node.parent) {
+		if (node.userData?.sky3d) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** A map's solid triangles in HU and the points its cameras show. The
+ * scene is (x, z, -y) of the map times its scale (tools/map3d/world.py:
+ * to_scene), so this turns it back. */
+async function load(map: string): Promise<Loaded> {
+	const bytes = readFileSync(join(MAPS_3D, `${map}.glb`));
+	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+	// No pictures are needed: every texture is skipped (null is "none").
+	loader.register(() => ({
+		loadTexture: () => Promise.resolve(null as unknown as Texture),
+		name: "renown_no_textures",
+	}));
+	const gltf = await loader.parseAsync(
+		bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+		""
+	);
+	const root = gltf.scene;
+	root.updateMatrixWorld(true);
+	const scale = Number(root.userData?.scale) || DEFAULT_SCALE;
+	const toHu = (p: readonly number[]): Point => [
+		(p[0] as number) / scale,
+		-(p[2] as number) / scale,
+		(p[1] as number) / scale,
+	];
+	const out: number[] = [];
+	const point = new Vector3();
+	root.traverse((child) => {
+		if (!(child as Partial<Mesh>).isMesh || skipped(child as Mesh)) {
+			return;
+		}
+		const mesh = child as Mesh;
+		const position = mesh.geometry.getAttribute("position");
+		const index = mesh.geometry.getIndex();
+		const count = index ? index.count : position.count;
+		for (let i = 0; i < count; i += 1) {
+			point
+				.fromBufferAttribute(position, index ? index.getX(i) : i)
+				.applyMatrix4(mesh.matrixWorld);
+			out.push(...toHu([point.x, point.y, point.z]));
+		}
+	});
+	const cameras = (root.userData?.cameras ?? []) as {
+		position?: number[];
+		target?: number[];
+	}[];
+	const seeds = cameras.flatMap((camera) =>
+		[camera.target, camera.position]
+			.filter((p): p is number[] => Array.isArray(p) && p.length === 3)
+			.map(toHu)
+	);
+	return {
+		seeds,
+		world: { count: out.length / 9, triangles: Float32Array.from(out) },
+	};
+}
+
+/** The map's .bsp, or null when it is not on this computer. */
+function bspOf(map: string): string | null {
+	const stock = join(TF, "maps", `${map}.bsp`);
+	if (existsSync(stock)) {
+		return stock;
+	}
+	for (const folder of WORKSHOPS.filter((path) => existsSync(path))) {
+		for (const item of readdirSync(folder)) {
+			const path = join(folder, item, `${map}.bsp`);
+			if (existsSync(path)) {
+				return path;
+			}
+		}
+	}
+	return null;
+}
+
+/** The map's player clip brushes (tools/map3d/clips.py), or none. */
+function clipsOf(map: string): ClipBrush[] | null {
+	const bsp = bspOf(map);
+	if (!bsp) {
+		return null;
+	}
+	const run = spawnSync("python", ["-m", "map3d.clips", bsp], {
+		cwd: TOOLS,
+		encoding: "utf8",
+		maxBuffer: 64 * 1024 * 1024,
+	});
+	if (run.status !== 0) {
+		throw new Error(`map3d.clips failed for ${map}: ${run.stderr}`);
+	}
+	return JSON.parse(run.stdout) as ClipBrush[];
+}
+
+interface Placed {
+	cell: number;
+	height: number;
+	width: number;
+	x0: number;
+	y0: number;
+}
+
+function table(placed: Map<string, Placed>): string {
+	const rows = [...placed.entries()]
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(
+			([map, p]) =>
+				`\t${map}: { cell: ${p.cell}, height: ${p.height}, width: ${p.width}, x0: ${p.x0}, y0: ${p.y0} },`
+		);
+	return `// Made by apps/web/scripts/map-radar.ts: do not edit by hand.
+//
+// Where each radar picture (public/assets/maps/radar/<map>.png) sits on its
+// map: one pixel is \`cell\` Hammer units, the left edge is x = \`x0\`, the
+// top edge is y = \`y0\` (y grows up the picture).
+
+export interface RadarMap {
+\tcell: number;
+\theight: number;
+\twidth: number;
+\tx0: number;
+\ty0: number;
+}
+
+export const RADAR_MAPS: Readonly<Record<string, RadarMap>> = {
+${rows.join("\n")}
+};
+`;
+}
+
+async function main(): Promise<void> {
+	const asked = process.argv.slice(2);
+	const maps =
+		asked.length > 0
+			? asked
+			: readdirSync(MAPS_3D)
+					.filter((name) => name.endsWith(".glb"))
+					.map((name) => name.slice(0, -4))
+					.sort();
+	const placed = new Map<string, Placed>();
+	if (existsSync(TABLE)) {
+		const text = readFileSync(TABLE, "utf8");
+		for (const match of text.matchAll(
+			/\t(\w+): \{ cell: (\d+), height: (\d+), width: (\d+), x0: (-?\d+), y0: (-?\d+) \}/g
+		)) {
+			const [, map = "", cell, height, width, x0, y0] = match;
+			placed.set(map, {
+				cell: Number(cell),
+				height: Number(height),
+				width: Number(width),
+				x0: Number(x0),
+				y0: Number(y0),
+			});
+		}
+	}
+	const colours = palette();
+	for (const map of maps) {
+		const started = Date.now();
+		// biome-ignore lint/performance/noAwaitInLoops: one map at a time keeps memory low.
+		const { seeds, world } = await load(map);
+		const found = clipsOf(map);
+		const clips = found ?? [];
+		// A first, rough bake finds the play space; the picture is then made
+		// again over just that part, at the finer size it allows.
+		const rough = bakeRadar(world, seeds, cellFor(world, PIXELS, LEAST), clips);
+		const region = regionOf(rough);
+		const cell = cellFor(world, PIXELS, LEAST, region);
+		const bake =
+			cell < rough.cell ? bakeRadar(world, seeds, cell, clips, region) : rough;
+		writeFileSync(
+			join(OUT, `${map}.png`),
+			indexedPng(bake.width, bake.height, bake.cells, colours)
+		);
+		placed.set(map, {
+			cell: bake.cell,
+			height: bake.height,
+			width: bake.width,
+			x0: bake.x0,
+			y0: bake.y0,
+		});
+		console.log(
+			`${map}: ${bake.width}x${bake.height} at ${cell} HU, ${bake.reached} cells reached, ${found ? `${clips.length} clips` : "no .bsp here, no clips"}, ${Date.now() - started} ms`
+		);
+	}
+	writeFileSync(TABLE, table(placed));
+}
+
+await main();

@@ -1,6 +1,12 @@
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import {
+	deferBarCredits,
+	dropDeferredBarCredit,
+	readDeferredBarCredits,
+} from "./bar-deferred";
+import { assertBarsReady, barsReady } from "./bars-ready";
 import { REWARD_GRANTS, type StoredRewardGrant } from "./birthday-store";
 import { insertOnce } from "./lib/mongo-once";
 import { Database } from "./services/database";
@@ -23,6 +29,10 @@ import { Database } from "./services/database";
 // A replay that finds the entry applied stops at 1. A replay after a crash
 // between 1 and 3 goes on, and 2 refuses a second add. `credited` keeps the
 // newest CREDITED_KEEP keys; older ones are always marked applied already.
+//
+// While the server holds the wallets for the bars migration (bars-ready.ts),
+// credits are deferred (bar-deferred.ts) and every other write here throws
+// BarsNotReadyError; nothing reaches the wallet or the ledger.
 //
 // Money rule: bars are earned in play only. No price is ever in dollars.
 
@@ -81,6 +91,7 @@ export async function ensureWallet(
 	steamId: string,
 	now: Date
 ): Promise<void> {
+	assertBarsReady();
 	await insertOnce(db.collection<StoredWallet>(COSMETIC_WALLETS), steamId, {
 		bars: 0,
 		createdAt: now,
@@ -127,6 +138,9 @@ async function trimCredited(db: Db, steamId: string): Promise<void> {
  * same event gives the same key: "wave:<serverId>:<runId>:<wave>",
  * "contract:<contractId>:<period>", "order:<orderId>:<period>".
  *
+ * While the wallets are held (bars-ready.ts) the credit is deferred and
+ * paid once they are released; this call answers false.
+ *
  * This signature is shared with other features (daily orders, weekly
  * operations); keep it stable.
  */
@@ -148,6 +162,15 @@ export async function creditBars(
 		return false;
 	}
 	const at = validDate(now);
+	if (!barsReady()) {
+		await deferBarCredits(
+			db,
+			steamId,
+			[{ bars, key: idempotencyKey, reason }],
+			at
+		);
+		return false;
+	}
 	const ledger = db.collection<StoredLedgerEntry>(BAR_LEDGER);
 	const entryId = `${steamId}:${idempotencyKey}`;
 	const inserted = await insertOnce(ledger, entryId, {
@@ -195,7 +218,8 @@ export interface BarCredit {
 /**
  * Credits many entries for one merc, each once. Keys already counted are
  * skipped with one read, so a sync that reports the same contracts again
- * costs one query. Returns the bars this call added.
+ * costs one query. Returns the bars this call added. While the wallets are
+ * held, every entry is deferred (see creditBars) and it returns 0.
  */
 export async function creditBarEntries(
 	db: Db,
@@ -204,6 +228,10 @@ export async function creditBarEntries(
 	now: Date
 ): Promise<number> {
 	if (entries.length === 0 || !STEAM_ID.test(steamId)) {
+		return 0;
+	}
+	if (!barsReady()) {
+		await deferBarCredits(db, steamId, entries, now);
 		return 0;
 	}
 	const counted = await db
@@ -244,6 +272,7 @@ export async function spendBarsOnItem(
 	item: { bars: number; id: string; name: string },
 	now: Date
 ): Promise<SpendRefusal | null> {
+	assertBarsReady();
 	await ensureWallet(db, steamId, now);
 	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
 	const price = Math.max(0, Math.floor(item.bars));
@@ -288,12 +317,16 @@ function grantBars(grant: StoredRewardGrant): number {
  * Credits the bar reward grants (daily duty punches and stars, level
  * milestones, birthday gifts) into the ledger, each once, keyed
  * grant:<grant id>. Safe to run on every read: a counted grant is skipped.
+ * While the wallets are held it credits nothing; the grants wait.
  */
 export async function creditRewardGrantBars(
 	db: Db,
 	steamId: string,
 	now: Date
 ): Promise<number> {
+	if (!barsReady()) {
+		return 0;
+	}
 	const grants = (await db
 		.collection<StoredRewardGrant>(REWARD_GRANTS)
 		.find({ kind: "bars", steamId })
@@ -312,6 +345,36 @@ export async function creditRewardGrantBars(
 			: [];
 	});
 	return creditBarEntries(db, steamId, due, now);
+}
+
+/**
+ * Pays the credits deferred while the wallets were held, oldest first, each
+ * through creditBars (so a key already counted adds nothing) and then
+ * forgotten. Returns how many it went through. Call once they are released.
+ */
+export async function payDeferredBarCredits(
+	db: Db,
+	now: Date
+): Promise<number> {
+	assertBarsReady();
+	let paid = 0;
+	let batch = await readDeferredBarCredits(db);
+	while (batch.length > 0) {
+		for (const entry of batch) {
+			await creditBars(
+				db,
+				entry.steamId,
+				entry.bars,
+				entry.reason,
+				entry.key,
+				now
+			);
+			await dropDeferredBarCredit(db, entry._id);
+			paid++;
+		}
+		batch = await readDeferredBarCredits(db);
+	}
+	return paid;
 }
 
 /** Indexes for the bar ledger, created in the background at start. */

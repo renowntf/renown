@@ -4,9 +4,15 @@
 // thumb. Both show the same counts: open contracts, trades waiting, and the
 // dot while you are in a match.
 
-import { useEffect, useRef, useState } from "react";
+import {
+	type MouseEvent as ReactMouseEvent,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { ContractsTally } from "../portal/contract-rotation-board";
+import { TAB_ROUTES } from "../portal/portal-routes";
 import { Glyph } from "../portal/shared";
 import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
 import { useBoardTabs } from "./use-board-tabs";
@@ -46,6 +52,19 @@ function tabEntry(tabs: readonly TabEntry[], id: PortalTab) {
 		throw new Error(`No tab ${id}`);
 	}
 	return entry;
+}
+
+/** Whether a click on a menu link is a plain one, which the portal opens in
+ * place. A click with a modifier key, or with the middle button, is left to
+ * the browser, so the link opens in a new tab or window. */
+export function plainClick(event: ReactMouseEvent<HTMLAnchorElement>): boolean {
+	return !(
+		event.button !== 0 ||
+		event.metaKey ||
+		event.ctrlKey ||
+		event.shiftKey ||
+		event.altKey
+	);
 }
 
 export interface TabCounts {
@@ -96,14 +115,21 @@ export function MainTabs({
 					Q
 				</kbd>
 				{tabs.map((entry) => (
-					<button
+					// A real link, so a crawler can follow it to the screen's own
+					// address; a plain click opens the screen in place.
+					<a
 						aria-current={entry.id === tab ? "page" : undefined}
 						// The event's tab has a look of its own (smissmas/event-tab.css).
 						data-event-tab={entry.id === "season" ? "" : undefined}
 						data-testid={`tab-${entry.id}`}
+						href={TAB_ROUTES[entry.id]}
 						key={entry.id}
-						onClick={() => onOpen(entry.id)}
-						type="button"
+						onClick={(event) => {
+							if (plainClick(event)) {
+								event.preventDefault();
+								onOpen(entry.id);
+							}
+						}}
 					>
 						{/* Shown in place of the word when the bar is short of room. */}
 						<span className="rn-tabs__icon">
@@ -122,7 +148,7 @@ export function MainTabs({
 						{entry.id === "inventory" && tradesWaiting > 0 ? (
 							<span className="rn-count">{tradesWaiting}</span>
 						) : null}
-					</button>
+					</a>
 				))}
 				{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a kbd key cap is never focusable; it only shows the shortcut */}
 				<kbd aria-hidden="true" className="rn-key">

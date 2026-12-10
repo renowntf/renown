@@ -170,6 +170,10 @@ export const COMMANDS: readonly CommandDefinition[] = [
 			type: OptionType.String,
 		},
 	]),
+	command(
+		"bars",
+		"Your Australium bars for the Mann Co. Store. Only you see the answer."
+	),
 	command("link", "Link your Discord account to your Steam account on Renown."),
 	command("unlink", "Remove the link between your Discord and Steam accounts."),
 ];

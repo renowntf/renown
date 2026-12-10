@@ -20,6 +20,7 @@ import {
 	windowModifiers,
 } from "../playlist-data";
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
+import { RadarBoard } from "./live-board-radar";
 import { bestStats, boardContracts, boardPlayers } from "./live-board-rules";
 import { LiveSide } from "./live-board-side";
 import { useMatchSounds } from "./live-board-sounds";
@@ -27,6 +28,7 @@ import { LiveSquad } from "./live-board-squad";
 import { WaveTrack } from "./live-board-waves";
 import { ServerPing } from "./region-ping";
 import { Breakable, formatDuration } from "./shared";
+import { useLiveRadar } from "./use-live-radar";
 
 export function LiveBoard({
 	match,
@@ -68,6 +70,7 @@ export function LiveBoard({
 	].filter(Boolean);
 
 	const players = boardPlayers(match);
+	const radar = useLiveRadar(match.serverId, match.radar);
 	const contracts = boardContracts(match, snapshot);
 	const address = match.connectAddress;
 	// Expeditions only: null in every other mode.
@@ -143,6 +146,8 @@ export function LiveBoard({
 			</header>
 
 			<WaveTrack match={match} />
+
+			<RadarBoard match={match} radar={radar} />
 
 			<div className="lv-body">
 				<LiveSquad

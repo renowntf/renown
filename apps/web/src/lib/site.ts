@@ -59,7 +59,39 @@ export function capitalized(word: string): string {
 	return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-export const SITE_DESCRIPTION = `Co-op MvM for Team Fortress 2 with seasons, contracts and leaderboards. ${capitalized(PLAYLIST_COUNT_WORD)} playlists on one schedule: ${playlistNames()}.`;
+/** Search results cut a description near 155 characters. */
+export const DESCRIPTION_MAX = 155;
+
+export const SITE_DESCRIPTION = `Co-op MvM for Team Fortress 2: ${playlistNames()}. Seasons, contracts and leaderboards.`;
+
+// A sentence ends at a stop and a space, but not at "vs." or "Co.".
+const SENTENCE_END = /(?<=[.!?])(?<!\b(?:vs|Co)\.)\s+/;
+
+/**
+ * A description that fits in a search result: the lead's sentences in order
+ * while they fit (its first always), then each of the extra sentences that
+ * still fits.
+ */
+export function fitDescription(
+	lead: string,
+	extras: readonly string[] = [],
+	max = DESCRIPTION_MAX
+): string {
+	const [first = "", ...rest] = lead.trim().split(SENTENCE_END);
+	let text = first;
+	for (const sentence of rest) {
+		if (text.length + 1 + sentence.length > max) {
+			break;
+		}
+		text = `${text} ${sentence}`;
+	}
+	for (const sentence of extras) {
+		if (text.length + 1 + sentence.length <= max) {
+			text = `${text} ${sentence}`;
+		}
+	}
+	return text;
+}
 
 export const SITE_KEYWORDS = [
 	"Team Fortress 2",
