@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import type { SteamFriend, SteamFriendStatus } from "@renown/game-data";
 
-import { friendFilterCounts, friendGroups, sortFriends } from "./friends-view";
+import {
+	friendFilterCounts,
+	friendGroups,
+	friendSorts,
+	sortFriends,
+} from "./friends-view";
 
 // Example data only: made-up Steam friends.
 function friend(
@@ -64,6 +69,33 @@ describe("sortFriends", () => {
 			"Scout",
 			"Sniper",
 		]);
+	});
+
+	test("sorts by career level inside each group, then by name", () => {
+		const levelled = [
+			friend("Zed", "offline", true, { level: 12 }),
+			friend("Medic", "online", true, { level: 3 }),
+			friend("Engie", "away", true, { level: 12 }),
+			friend("Pyro", "in_tf2", true),
+			friend("Scout", "online", false, { level: 40 }),
+			friend("Demo", "offline", false),
+		];
+		expect(names(sortFriends(levelled, "", { sort: "level" }))).toEqual([
+			"Engie",
+			"Zed",
+			"Medic",
+			"Pyro",
+			"Scout",
+			"Demo",
+		]);
+	});
+
+	test("offers the level sort only once a friend has a level", () => {
+		const ids = (list: readonly SteamFriend[]) =>
+			friendSorts(list).map((entry) => entry.id);
+		expect(ids(FRIENDS)).toEqual(["online", "name"]);
+		const spy = friend("Spy", "online", true, { level: 7 });
+		expect(ids([...FRIENDS, spy])).toEqual(["online", "level", "name"]);
 	});
 
 	test("keeps the search, whatever the case", () => {

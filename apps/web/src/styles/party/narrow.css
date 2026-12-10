@@ -20,24 +20,34 @@
 		font-size: 28px;
 	}
 
-	/* The chips scroll sideways in one row instead of stacking up. */
+	/* The chips wrap onto a second row, so every one of them stays on the
+	   sheet ("Not on Renown" was cut off past the right edge at 390 px when
+	   they scrolled sideways). */
 	.pt-chips {
-		flex-wrap: nowrap;
-		padding: 0 14px 6px;
-		margin: 0 -14px -6px;
-		overflow-x: auto;
-		scrollbar-width: none;
+		flex-wrap: wrap;
+		gap: 6px;
 	}
 
-	.pt-chips button {
+	.pt-friends .pt-chips button,
+	.pt-friends .pt-sort .rn-picks button {
 		flex: none;
+		min-height: 38px;
+		padding: 8px 10px 6px;
+		font-size: 14px;
 	}
 
-	/* The sort sits on one line under the search: its words, then the picks. */
+	/* The sort sits under the search: its words, then the picks, which wrap
+	   under the words when they do not fit beside them. */
 	.pt-sort {
 		display: flex;
 		flex: 1 1 100%;
-		gap: 12px;
+		flex-wrap: wrap;
+		gap: 8px 12px;
 		align-items: center;
+	}
+
+	.pt-sort .rn-picks {
+		flex-wrap: wrap;
+		min-width: 0;
 	}
 }

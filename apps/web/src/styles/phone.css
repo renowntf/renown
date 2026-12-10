@@ -45,6 +45,13 @@
 		top: 152px;
 	}
 
+	/* While a community goal runs, its strip stands under the update strip
+	 * and Today steps down by it (lobby-today.css: 44px and a 6px gap), so
+	 * the purse steps down with Today and leaves the goal's row clear. */
+	.rn-app[data-screen="lobby"]:has(.gc--strip) .rn-purse {
+		translate: 0 calc(44px + 6px);
+	}
+
 	.rn-app[data-screen="shop"] .rn-page__scroll {
 		padding-top: 44px;
 	}

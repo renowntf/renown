@@ -7,7 +7,6 @@ import {
 import type { Metadata } from "next";
 
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
-import { opensMissionPicker } from "@/components/portal/portal-routes";
 import RenownPortal from "@/components/renown-portal";
 import { pageMeta, playlistNames } from "@/lib/site";
 
@@ -34,12 +33,10 @@ export default function PlayPage() {
 				}))}
 				name="Playlists"
 			/>
-			{/* Play is the lobby: the default playlist chosen, its mission picker
-			    open over it. */}
-			<RenownPortal
-				initialPicker={opensMissionPicker(DEFAULT_PLAYLIST_ID)}
-				initialPlaylist={DEFAULT_PLAYLIST_ID}
-			/>
+			{/* Play is the lobby with the default playlist chosen. The mission
+			    picker stays closed until the merc opens it (Pick missions);
+			    a playlist's own Play address still opens it on arrival. */}
+			<RenownPortal initialPlaylist={DEFAULT_PLAYLIST_ID} />
 		</>
 	);
 }

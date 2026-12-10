@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 
 import { artImage, findArt } from "../lobby/lobby-art";
 import { useLobbyLook } from "../lobby/use-lobby-look";
+import { COVER_PHOTO_SIZES } from "../map-photos";
 import { Breakable } from "../portal/shared";
 
 import "../../styles/loading-screen.css";
@@ -85,7 +86,9 @@ export function LoadingScreen({
 					alt=""
 					fill
 					priority
-					sizes="100vw"
+					// The lobby's backdrop sizes (map-photos.ts): the preload is
+					// the same file the lobby then draws, sharp on a phone too.
+					sizes={COVER_PHOTO_SIZES}
 					src={artImage(art, missionPhoto)}
 					style={{ objectPosition: art.focus }}
 				/>

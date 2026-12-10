@@ -3,7 +3,8 @@
 // The friends list: Steam friends with a Renown account can be invited here.
 // The others get the invite link through Steam chat. Friends on Renown come
 // first, then the rest; inside each group the chosen sort (in TF2, online,
-// away, offline like Steam's own list, the latest run together, or by name).
+// away, offline like Steam's own list, the highest career level, the latest
+// run together, or by name).
 // Filter chips with counts narrow it down, and a chip shows only when it has
 // someone to show. Each friend shows their career level and the runs you
 // played together, from Renown's own records. Above the list: your party
