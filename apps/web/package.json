@@ -10,17 +10,14 @@
     "start": "next start"
   },
   "dependencies": {
-    "@ai-sdk/react": "catalog:",
     "@polar-sh/better-auth": "catalog:",
     "@renown/env": "workspace:*",
     "@renown/game-data": "workspace:*",
     "@renown/ui": "workspace:*",
     "@swc/helpers": "^0.5.23",
     "@tanstack/react-form": "catalog:",
-    "ai": "catalog:",
     "babel-plugin-react-compiler": "^1.0.0",
     "better-auth": "catalog:",
-    "dotenv": "catalog:",
     "evlog": "catalog:",
     "lucide-react": "catalog:",
     "next": "^16.4.6",
@@ -29,7 +26,6 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "sonner": "catalog:",
-    "streamdown": "^2.5.0",
     "three": "0.181",
     "zod": "catalog:"
   },

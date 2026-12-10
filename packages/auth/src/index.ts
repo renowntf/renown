@@ -1,4 +1,3 @@
-import { expo } from "@better-auth/expo";
 import { checkout, polar, portal } from "@polar-sh/better-auth";
 import { client } from "@renown/db";
 import { env } from "@renown/env/server";
@@ -86,17 +85,11 @@ export function createAuth() {
 					portal(),
 				],
 			}),
-			expo(),
 			admin(),
 			steamOpenId(),
 		],
 		secret: env.BETTER_AUTH_SECRET,
-		trustedOrigins: [
-			env.RENOWN_WEB_URL,
-			"renown://",
-			"exp://**",
-			"http://localhost:8081",
-		],
+		trustedOrigins: [env.RENOWN_WEB_URL],
 	});
 }
 

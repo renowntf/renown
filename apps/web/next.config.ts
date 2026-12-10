@@ -27,8 +27,8 @@ const BUILD_ID = process.env.RENOWN_BUILD_ID;
 const nextConfig: NextConfig = {
 	// Lower-memory settings for the Docker image build (infra/dokploy).
 	...imageBuildConfig(),
-	// TEMP (Designer preview build, revert): a separate build folder.
-	distDir: process.env.NEXT_DIST_DIR || ".next",
+	// No AGENTS.md written by `next dev`: this repo keeps no agent files.
+	agentRules: false,
 	// Inlined into the code at build time (src/lib/build-id.ts).
 	env: {
 		RENOWN_BUILD_ID: BUILD_ID,
