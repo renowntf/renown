@@ -378,10 +378,18 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 				if (options?.upsert !== true) {
 					return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };
 				}
-				documents.push(cloneDocument(replacement));
+				// Like MongoDB: an upsert without an _id takes it from the filter.
+				const inserted = cloneDocument(replacement);
+				if (inserted._id === undefined && !isRecord(filter._id)) {
+					inserted._id = filter._id;
+				}
+				documents.push(inserted);
 				return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
 			}
-			documents[index] = cloneDocument(replacement);
+			// Like MongoDB: a replacement keeps the _id of the document it replaces.
+			const replaced = cloneDocument(replacement);
+			replaced._id = documents[index]?._id;
+			documents[index] = replaced;
 			return { matchedCount: 1, modifiedCount: 1, upsertedCount: 0 };
 		},
 		updateOne: async (filter, update, options) => {

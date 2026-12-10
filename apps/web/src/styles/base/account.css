@@ -1,0 +1,60 @@
+/* ---------- Account: the ways one account signs in (app/account) ---------- */
+
+.rn-account__methods {
+	display: grid;
+	gap: 8px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rn-account__method {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 11px 16px 9px;
+	background: var(--rn-fill-tan-soft);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.rn-account__method span {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rn-account__method strong {
+	min-width: 0;
+	overflow: hidden;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--rn-ink);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rn-account__method strong[data-missing="true"] {
+	font-weight: 400;
+	color: var(--rn-ink-soft);
+}
+
+/* How connecting Steam or adding an email went */
+.rn-form .rn-account__note,
+.rn-account__note {
+	padding: 10px 14px 9px;
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.45;
+	color: #f2f6f8;
+	background: linear-gradient(var(--rn-blu), var(--rn-blu-dark));
+	border-radius: var(--rn-r-control);
+}
+
+.rn-form .rn-account__note[data-good="false"],
+.rn-account__note[data-good="false"] {
+	background: linear-gradient(var(--rn-red), var(--rn-red-dark));
+}

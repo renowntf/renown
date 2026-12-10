@@ -1,0 +1,254 @@
+import { beforeEach, expect, mock, test } from "bun:test";
+import type { Db } from "mongodb";
+
+import { createFakeMongoClient } from "./test-helpers/fake-mongo";
+
+const database = createFakeMongoClient();
+// The stores name their collections beside code that opens the real
+// database on load; the join itself only ever gets the database it is handed.
+mock.module("@renown/db", () => ({
+	client: { collection: (name: string) => database.collection(name) },
+}));
+const { joinAccountData, noteSteamLinked } = await import("./account-data");
+// The fake covers the calls the join makes.
+const db = database as unknown as Db;
+const NOW = new Date("2026-12-10T00:00:00.000Z");
+const EARLY = new Date("2026-11-01T00:00:00.000Z");
+const LATE = new Date("2026-12-01T00:00:00.000Z");
+const join = {
+	fromUserId: "email-account",
+	intoUserId: "steam-account",
+	steamId: "76561198000000001",
+};
+
+function enlistment(_id: string, fields: Record<string, unknown>) {
+	return {
+		_id,
+		callUpCode: null,
+		email: null,
+		enlistedAt: LATE,
+		name: "Recruit",
+		number: 9,
+		referredBy: null,
+		region: null,
+		steamId: null,
+		updatedAt: LATE,
+		...fields,
+	};
+}
+
+function stored(collection: string, _id: string) {
+	return database.documents(collection).find((doc) => doc._id === _id);
+}
+
+beforeEach(() => {
+	database.clear();
+});
+
+test("an email account's place on the list moves to the Steam account", async () => {
+	database.seed("renown_enlistments", [
+		enlistment(join.fromUserId, {
+			callUpCode: "ABC123",
+			callUpHandle: "recruit",
+			email: "merc@example.com",
+			enlistedAt: EARLY,
+			number: 3,
+			referredBy: "a-friend",
+			region: "eu",
+		}),
+		enlistment("a-recruit", { number: 4, referredBy: join.fromUserId }),
+	]);
+
+	await joinAccountData(db, join, NOW);
+
+	expect(stored("renown_enlistments", join.fromUserId)).toBeUndefined();
+	expect(stored("renown_enlistments", join.intoUserId)).toEqual({
+		_id: join.intoUserId,
+		callUpCode: "ABC123",
+		callUpHandle: "recruit",
+		email: "merc@example.com",
+		enlistedAt: EARLY,
+		name: "Recruit",
+		number: 3,
+		referredBy: "a-friend",
+		region: "eu",
+		steamId: join.steamId,
+		updatedAt: NOW,
+	});
+	expect(stored("renown_enlistments", "a-recruit")?.referredBy).toBe(
+		join.intoUserId
+	);
+});
+
+test("two places on the list become the earlier one", async () => {
+	database.seed("renown_enlistments", [
+		enlistment(join.fromUserId, {
+			callUpCode: "OLD111",
+			email: "merc@example.com",
+			enlistedAt: EARLY,
+			number: 3,
+			region: "eu",
+		}),
+		enlistment(join.intoUserId, {
+			callUpCode: "NEW222",
+			name: "Steam name",
+			number: 9,
+			referredBy: join.fromUserId,
+			region: "asia",
+			steamId: join.steamId,
+		}),
+	]);
+
+	await joinAccountData(db, join, NOW);
+
+	expect(database.documents("renown_enlistments")).toHaveLength(1);
+	expect(stored("renown_enlistments", join.intoUserId)).toMatchObject({
+		callUpCode: "NEW222",
+		email: "merc@example.com",
+		enlistedAt: EARLY,
+		name: "Steam name",
+		number: 3,
+		// Nobody recruits themselves.
+		referredBy: null,
+		region: "asia",
+		steamId: join.steamId,
+	});
+});
+
+test("the recruitment drive keeps the better counts and every claim", async () => {
+	database.seed("renown_recruit_drives", [
+		{
+			_id: join.fromUserId,
+			bestStreak: 7,
+			checkInTotal: 12,
+			claimed: ["call-up"],
+			lastCheckInDay: 20_790,
+			streak: 2,
+			updatedAt: LATE,
+		},
+		{
+			_id: join.intoUserId,
+			bestStreak: 4,
+			checkInTotal: 5,
+			claimed: ["season-update"],
+			lastCheckInDay: 20_797,
+			streak: 4,
+			updatedAt: LATE,
+		},
+	]);
+
+	await joinAccountData(db, join, NOW);
+
+	expect(database.documents("renown_recruit_drives")).toEqual([
+		{
+			_id: join.intoUserId,
+			bestStreak: 7,
+			checkInTotal: 12,
+			claimed: ["season-update", "call-up"],
+			lastCheckInDay: 20_797,
+			streak: 4,
+			updatedAt: NOW,
+		},
+	]);
+});
+
+test("the Steam account keeps its own profile and takes one it lacks", async () => {
+	database.seed("renown_profiles", [
+		{ _id: join.fromUserId, badges: ["early"] },
+	]);
+	await joinAccountData(db, join, NOW);
+	expect(database.documents("renown_profiles")).toEqual([
+		{ _id: join.intoUserId, badges: ["early"] },
+	]);
+
+	database.seed("renown_profiles", [
+		{ _id: join.intoUserId, badges: ["early"] },
+		{ _id: join.fromUserId, badges: ["other"] },
+	]);
+	await joinAccountData(db, join, NOW);
+	expect(database.documents("renown_profiles")).toEqual([
+		{ _id: join.intoUserId, badges: ["early"] },
+	]);
+});
+
+test("read and dismissed announcements follow the merc to the Steam ID", async () => {
+	const mark = {
+		announcementId: "a1",
+		dismissedAt: NOW,
+		keepUntil: LATE,
+		readAt: NOW,
+	};
+	database.seed("renown_announcement_marks", [
+		{ ...mark, _id: `user:${join.fromUserId}:a1`, owner: `user:${join.fromUserId}` },
+		{
+			...mark,
+			_id: `user:${join.fromUserId}:a2`,
+			announcementId: "a2",
+			owner: `user:${join.fromUserId}`,
+		},
+		{
+			...mark,
+			_id: `${join.steamId}:a2`,
+			announcementId: "a2",
+			dismissedAt: null,
+			owner: join.steamId,
+		},
+		{ ...mark, _id: "user:someone-else:a1", owner: "user:someone-else" },
+	]);
+
+	await joinAccountData(db, join, NOW);
+
+	expect(
+		database
+			.documents("renown_announcement_marks")
+			.map((doc) => [doc._id, doc.owner, doc.dismissedAt])
+			.sort()
+	).toEqual([
+		[`${join.steamId}:a1`, join.steamId, NOW],
+		[`${join.steamId}:a2`, join.steamId, null],
+		["user:someone-else:a1", "user:someone-else", NOW],
+	]);
+});
+
+test("a join that ran before changes nothing the second time", async () => {
+	database.seed("renown_enlistments", [
+		enlistment(join.fromUserId, { callUpCode: "ABC123", number: 3 }),
+	]);
+	await joinAccountData(db, join, NOW);
+	const once = structuredClone(database.documents("renown_enlistments"));
+
+	await joinAccountData(db, join, LATE);
+
+	expect(database.documents("renown_enlistments")).toEqual(once);
+});
+
+test("connecting Steam puts the Steam ID on the account's own records", async () => {
+	database.seed("renown_enlistments", [
+		enlistment(join.fromUserId, { number: 3 }),
+	]);
+	database.seed("renown_announcement_marks", [
+		{
+			_id: `user:${join.fromUserId}:a1`,
+			announcementId: "a1",
+			dismissedAt: null,
+			keepUntil: LATE,
+			owner: `user:${join.fromUserId}`,
+			readAt: NOW,
+		},
+	]);
+
+	await noteSteamLinked(
+		db,
+		{ steamId: join.steamId, userId: join.fromUserId },
+		NOW
+	);
+
+	expect(stored("renown_enlistments", join.fromUserId)).toMatchObject({
+		number: 3,
+		steamId: join.steamId,
+		updatedAt: NOW,
+	});
+	expect(database.documents("renown_announcement_marks")).toMatchObject([
+		{ _id: `${join.steamId}:a1`, owner: join.steamId },
+	]);
+});
