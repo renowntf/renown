@@ -26,7 +26,11 @@ import {
 // group of a run. Example data only: the mercs and times are made up.
 
 const T0 = Date.parse("2026-12-08T12:00:00Z");
-const ids = ["76561198000000001", "76561198000000002", "76561198000000003"];
+const ids: [string, string, string] = [
+	"76561198000000001",
+	"76561198000000002",
+	"76561198000000003",
+];
 
 function fresh(now = T0): Omit<StoredGroup, "memberIds" | "members"> {
 	return {

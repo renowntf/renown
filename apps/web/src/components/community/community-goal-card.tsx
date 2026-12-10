@@ -18,7 +18,10 @@ import { Rule } from "../portal/shared";
 import { BossBar } from "./boss-bar";
 import { fmt } from "./community-words";
 import { type GoalFeed, goalCardFacts, headlineGoal } from "./goal-card-pick";
-import { type CommunityGoalEntry, useCommunityGoals } from "./use-community-goals";
+import {
+	type CommunityGoalEntry,
+	useCommunityGoals,
+} from "./use-community-goals";
 
 import "../../styles/community/bar.css";
 import "../../styles/community-goal-card.css";
@@ -27,13 +30,7 @@ export type GoalCardPlace = "board" | "strip" | "today";
 
 const HREF = "/community";
 
-function GoalStrip({
-	entry,
-	now,
-}: {
-	entry: CommunityGoalEntry;
-	now: number;
-}) {
+function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 	const { definition, state } = entry;
 	const facts = goalCardFacts(entry, now);
 	return (

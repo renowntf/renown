@@ -41,15 +41,30 @@ const MERCS: Readonly<
 > = {
 	"76561198000000011": {
 		pingLimit: 350,
-		pings: { "ap-southeast": 380, "eu-central": 60, "us-east": 120, "us-west": 150 },
+		pings: {
+			"ap-southeast": 380,
+			"eu-central": 60,
+			"us-east": 120,
+			"us-west": 150,
+		},
 	},
 	"76561198000000012": {
 		pingLimit: null,
-		pings: { "ap-southeast": 120, "eu-central": 40, "us-east": 110, "us-west": 160 },
+		pings: {
+			"ap-southeast": 120,
+			"eu-central": 40,
+			"us-east": 110,
+			"us-west": 160,
+		},
 	},
 	"76561198000000013": {
 		pingLimit: 200,
-		pings: { "ap-southeast": 190, "eu-central": 150, "us-east": 30, "us-west": 70 },
+		pings: {
+			"ap-southeast": 190,
+			"eu-central": 150,
+			"us-east": 30,
+			"us-west": 70,
+		},
 	},
 };
 
@@ -130,8 +145,9 @@ export function friendJoin(steamId: string): "asked" | "join" | string {
 }
 
 /** The API's check of a PUT, from the game-data rules. */
-function valid(value: Record<string, unknown>): value is Record<string, unknown> &
-	MatchmakingSettings {
+function valid(
+	value: Record<string, unknown>
+): value is Record<string, unknown> & MatchmakingSettings {
 	return (
 		(value.autoQueue === undefined || typeof value.autoQueue === "boolean") &&
 		typeof value.ignoreInvites === "boolean" &&
@@ -162,7 +178,9 @@ export async function handleMockMatchmaking(
 		savedAt = Date.now();
 		settings = {
 			autoQueue:
-				typeof body.autoQueue === "boolean" ? body.autoQueue : settings.autoQueue,
+				typeof body.autoQueue === "boolean"
+					? body.autoQueue
+					: settings.autoQueue,
 			ignoreInvites: body.ignoreInvites,
 			inviteMode: body.inviteMode,
 			pingLimit: body.pingLimit,

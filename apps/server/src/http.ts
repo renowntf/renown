@@ -39,9 +39,7 @@ const AppLayer = Layer.mergeAll(
 		PostMatch.layer.pipe(
 			Layer.provideMerge(
 				Parties.layer.pipe(
-					Layer.provideMerge(
-						Queue.layer.pipe(Layer.provideMerge(Fleet.layer))
-					)
+					Layer.provideMerge(Queue.layer.pipe(Layer.provideMerge(Fleet.layer)))
 				)
 			)
 		)

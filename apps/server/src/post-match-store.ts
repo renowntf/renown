@@ -3,7 +3,7 @@ import {
 	isPlaylistId,
 	type PlaylistId,
 } from "@renown/game-data";
-import type { Db } from "mongodb";
+import type { Db, ObjectId } from "mongodb";
 
 import type { StoredServerHeartbeat } from "./domain";
 import {
@@ -85,7 +85,7 @@ type StoredAccount = {
 	userId?: unknown;
 };
 type StoredUser = {
-	_id: unknown;
+	_id: string | ObjectId;
 	banExpires?: unknown;
 	banned?: unknown;
 	image?: unknown;
