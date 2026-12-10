@@ -5,7 +5,7 @@
 
 // Spawn safety: the nav providers (EntControl or the SourcePawn navmesh) and
 // the cache of nav positions found safe, kept in SQLite per map and topped
-// up by a timer.
+// up by a timer. Picking a spot from them is spawn_spots.inc.
 // Included from spawn_safety.inc.
 
 void InitializeRenownSpawnCache()
@@ -13,6 +13,8 @@ void InitializeRenownSpawnCache()
     g_RenownNavCacheReady = false;
     g_RenownEntControlNavReady = false;
     g_RenownSourcePawnNavReady = false;
+    // The map's nav places are read again on first need (spawn_spots.inc).
+    ResetRenownNavPlaces();
     LoadRenownSpawnLocations();
 #if defined _entcontrol_included
     if (GetExtensionFileStatus("entcontrol.ext") == 1 && EC_Nav_Load() && EC_Nav_CachePositions())

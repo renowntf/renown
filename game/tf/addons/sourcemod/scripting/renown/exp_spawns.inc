@@ -5,9 +5,9 @@
 
 // Free-for-all Expeditions: robots spawn anywhere, on MvM maps and on normal
 // (AOT) maps alike. TF2 spawns each robot at the mission's spawn as usual;
-// a moment later it is moved to a place picked from the map's own nav mesh
-// (include/navfile.inc). Distance to mercs is GetRenownNearestMercDistance
-// (extraction_point.inc):
+// a moment later it is moved to one of the map's nav places (spawn_spots.inc,
+// read from the map's own nav mesh). Distance to mercs is
+// GetRenownNearestMercDistance (extraction_point.inc):
 //   - a walkable area: not crouch, jump or stop only, wide enough for the
 //     robot, and not marked no-spawn by the nav's author
 //   - never inside a spawn room (func_respawnroom) or a trigger_hurt
@@ -27,14 +27,10 @@
 #define RENOWN_EXP_GROUP_MAX 5
 #define RENOWN_EXP_GROUP_RING_MIN 64.0
 #define RENOWN_EXP_GROUP_RING_MAX 180.0
-#define RENOWN_EXP_HULL_WIDTH 48.0
 #define RENOWN_EXP_SIGHT_RANGE 6000.0
 
 ConVar g_CvarExpSpawnDistance;
 
-// Candidate places: [x, y, z, width], filled once per map.
-ArrayList g_ExpSpawnPlaces;
-bool g_ExpSpawnLoaded;
 // The last places robots came, for spreading: [x, y, z].
 ArrayList g_ExpSpawnRecent;
 float g_ExpGroupAnchor[3];
@@ -47,63 +43,13 @@ void CreateRenownExpeditionSpawnConVars()
     g_CvarExpSpawnDistance = CreateConVar("renown_expedition_spawn_distance", "1500", "Expedition robots spawn at least this far from every merc", FCVAR_NOTIFY, true, 0.0, true, 20000.0);
 }
 
-// Map start: the places are found again for the new map, on first need.
+// Map start: no recent places and no group. The nav places themselves are
+// reset at map start by spawn_cache.inc.
 void ResetRenownExpeditionSpawns()
 {
-    delete g_ExpSpawnPlaces;
     delete g_ExpSpawnRecent;
-    g_ExpSpawnLoaded = false;
     g_ExpGroupUntil = 0.0;
     g_ExpGroupLeft = 0;
-}
-
-bool IsRenownHurtPosition(const float origin[3], const float hullMins[3], const float hullMaxs[3])
-{
-    return IsRenownPositionInside("trigger_hurt", origin, hullMins, hullMaxs);
-}
-
-// Reads the nav mesh and keeps every area a robot could stand on.
-void LoadRenownExpeditionSpawns()
-{
-    g_ExpSpawnLoaded = true;
-    g_ExpSpawnPlaces = new ArrayList(4);
-    g_ExpSpawnRecent = new ArrayList(3);
-    ArrayList areas, links;
-    char reason[192];
-    if (!LoadNavFileAreas(g_CurrentMap, areas, links, reason, sizeof(reason)))
-    {
-        LogError("Renown Expedition spawns use the map's own spawns on %s: %s", g_CurrentMap, reason);
-        return;
-    }
-    float hullMins[3] = { -24.0, -24.0, 0.0 };
-    float hullMaxs[3] = { 24.0, 24.0, 82.0 };
-    int skipped;
-    for (int area = 0; area < areas.Length; area++)
-    {
-        float width = GetNavFileWidth(areas, area);
-        if ((areas.Get(area, NavArea_Flags) & (NAVFILE_MESH_CROUCH | NAVFILE_MESH_JUMP | NAVFILE_MESH_NO_JUMP | NAVFILE_MESH_STOP)) != 0
-            || (areas.Get(area, NavArea_TfFlags) & NAVFILE_TF_NO_SPAWNING) != 0 || width < RENOWN_EXP_HULL_WIDTH)
-        {
-            skipped++;
-            continue;
-        }
-        float center[3];
-        GetNavFileCenter(areas, area, center);
-        if (IsRenownSpawnRoomPosition(center, hullMins, hullMaxs) || IsRenownHurtPosition(center, hullMins, hullMaxs))
-        {
-            skipped++;
-            continue;
-        }
-        float place[4];
-        place[0] = center[0];
-        place[1] = center[1];
-        place[2] = center[2];
-        place[3] = width;
-        g_ExpSpawnPlaces.PushArray(place, 4);
-    }
-    LogMessage("Renown Expedition spawns: %d places on %s from %d nav areas (%d left out)", g_ExpSpawnPlaces.Length, g_CurrentMap, areas.Length, skipped);
-    delete areas;
-    delete links;
 }
 
 public bool RenownWorldOnlyFilter(int entity, int contentsMask, any data)
@@ -152,21 +98,13 @@ bool IsRenownExpeditionSpawnOk(const float point[3], float dest[3], int bot, flo
     {
         return false;
     }
-    if (!FindRenownSafeSpawnCandidate(point, dest, bot, scale))
-    {
-        return false;
-    }
-    float hullMins[3] = { -24.0, -24.0, 0.0 };
-    float hullMaxs[3] = { 24.0, 24.0, 82.0 };
-    ScaleVector(hullMins, scale);
-    ScaleVector(hullMaxs, scale);
-    return !IsRenownHurtPosition(dest, hullMins, hullMaxs) && !IsRenownSeenByMerc(dest, scale);
+    return FindRenownSpotAt(point, dest, bot, scale) && !IsRenownSeenByMerc(dest, scale);
 }
 
 float GetRenownSpawnSpread(const float point[3])
 {
     float closest = -1.0;
-    for (int index = 0; index < g_ExpSpawnRecent.Length; index++)
+    for (int index = 0; g_ExpSpawnRecent != null && index < g_ExpSpawnRecent.Length; index++)
     {
         float recent[3];
         g_ExpSpawnRecent.GetArray(index, recent, 3);
@@ -183,21 +121,22 @@ float GetRenownSpawnSpread(const float point[3])
 // far from the recent places, else the best spread of those that pass.
 bool PickRenownExpeditionPlace(float dest[3], int bot, float scale)
 {
-    if (g_ExpSpawnPlaces == null || g_ExpSpawnPlaces.Length == 0)
+    ArrayList places = GetRenownNavPlaces();
+    if (places == null || places.Length == 0)
     {
         return false;
     }
     bool found;
     float bestSpread = -1.0;
-    int count = g_ExpSpawnPlaces.Length;
+    int count = places.Length;
     for (int sample = 0; sample < RENOWN_EXP_SPAWN_SAMPLES; sample++)
     {
         float place[4], point[3], stand[3];
-        g_ExpSpawnPlaces.GetArray(GetRandomInt(0, count - 1), place, 4);
+        places.GetArray(GetRandomInt(0, count - 1), place, 4);
         point[0] = place[0];
         point[1] = place[1];
         point[2] = place[2];
-        if (place[3] < RENOWN_EXP_HULL_WIDTH * scale || !IsRenownExpeditionSpawnOk(point, stand, bot, scale))
+        if (place[3] < RENOWN_SPOT_HULL_WIDTH * scale || !IsRenownExpeditionSpawnOk(point, stand, bot, scale))
         {
             continue;
         }
@@ -237,6 +176,10 @@ bool PickRenownGroupPlace(float dest[3], int bot, float scale)
 
 void RememberRenownSpawnPlace(const float place[3])
 {
+    if (g_ExpSpawnRecent == null)
+    {
+        g_ExpSpawnRecent = new ArrayList(3);
+    }
     g_ExpSpawnRecent.PushArray(place, 3);
     while (g_ExpSpawnRecent.Length > RENOWN_EXP_SPAWN_RECENT)
     {
@@ -247,10 +190,6 @@ void RememberRenownSpawnPlace(const float place[3])
 // The robot's spawn, a moment after TF2 placed it: maybe a giant, then moved.
 void PlaceRenownExpeditionRobot(int bot)
 {
-    if (!g_ExpSpawnLoaded)
-    {
-        LoadRenownExpeditionSpawns();
-    }
     RollRenownThreatGiant(bot);
     bool giant = IsRenownGiantRobot(bot);
     float scale = giant ? RENOWN_TIER_MAX_GIANT_SCALE : RENOWN_TIER_MAX_SCALE;
@@ -261,7 +200,7 @@ void PlaceRenownExpeditionRobot(int bot)
     {
         if (!PickRenownExpeditionPlace(dest, bot, scale))
         {
-            RenownTrace("exp_spawn_fallback", "bot=%d giant=%d places=%d", bot, giant, g_ExpSpawnPlaces != null ? g_ExpSpawnPlaces.Length : 0);
+            RenownTrace("exp_spawn_fallback", "bot=%d giant=%d places=%d", bot, giant, GetRenownNavPlaces().Length);
             return;
         }
         g_ExpGroupAnchor = dest;

@@ -71,8 +71,10 @@ void ApplyMvMPlayerLimits()
     {
         players = 10;
     }
+    // A playlist window without Big Squad: a stock team of 6 (playlist_modifiers.inc).
+    players = LimitRenownPlaylistSquad(players);
 
-    int maxConnected = GetConVarInt(g_CvarMvmMaxConnected);
+    int maxConnected = LimitRenownPlaylistSquad(GetConVarInt(g_CvarMvmMaxConnected));
     if (maxConnected < players)
     {
         maxConnected = players;

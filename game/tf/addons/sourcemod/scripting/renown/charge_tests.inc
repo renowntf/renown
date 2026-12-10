@@ -358,9 +358,15 @@ public void RenownTest_ChaosTraits()
         float origin[3];
         GetClientAbsOrigin(merc, origin);
         origin[2] += 40.0;
+        PrintToServer("BLASTDIAG before alive=%d team=%d health=%d takedamage=%d marked=%d uber=%d megaheal=%d inrespawn=%d origin=%.0f %.0f %.0f", IsPlayerAlive(merc), GetClientTeam(merc), GetClientHealth(merc), GetEntProp(merc, Prop_Data, "m_takedamage"), TF2_IsPlayerInCondition(merc, TFCond_MarkedForDeath), TF2_IsPlayerInCondition(merc, TFCond_Ubercharged), TF2_IsPlayerInCondition(merc, TFCond_MegaHeal), TF2_IsPlayerInCondition(merc, TFCond_UberchargedHidden), origin[0], origin[1], origin[2]);
+        TR_TraceRay(origin, origin, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
+        PrintToServer("BLASTDIAG trace hit=%d startsolid=%d", TR_DidHit(), TR_StartSolid());
         int hit = RenownChaosBlast(origin);
         int left = GetClientHealth(merc);
-        NoteChargeCheck("the blast hits the merc at its centre for about 150", hit >= 1 && left >= 140 && left <= 160);
+        PrintToServer("BLASTDIAG after hit=%d health=%d alive=%d", hit, left, IsPlayerAlive(merc));
+        char blastCheck[96];
+        FormatEx(blastCheck, sizeof(blastCheck), "the blast hits the merc at its centre for about 150 (hit %d, health %d)", hit, left);
+        NoteChargeCheck(blastCheck, hit >= 1 && left >= 140 && left <= 160);
 
         // A Chaos robot of a bot that is a stock robot now keeps nothing.
         ApplyThreatVariant(bot, Tier_Chaos);

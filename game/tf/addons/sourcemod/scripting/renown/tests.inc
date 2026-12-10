@@ -259,6 +259,7 @@ void RunRenownTests()
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
     // Defined in invasion_puppet_tests.inc: the bomb carrier stays in first person.
     RunRenownTestSuite("invasion stand-in view", RenownTest_InvasionPuppetView);
+    RunRenownTestSuite("invasion forced view rule", RenownTest_InvasionForcedViewRule);
     // Defined in ground_tests.inc: routes and the objective fallback without
     // a nav mesh.
     RunRenownTestSuite("ground route rules", RenownTest_GroundRules);

@@ -264,5 +264,7 @@ void TickRenownInvasionFrame()
     if (g_RenownInvasion)
     {
         TickRenownHomingRockets();
+        // A deploying carrier stays in first person (invasion_puppet.inc).
+        KeepRenownCarriersFirstPerson();
     }
 }

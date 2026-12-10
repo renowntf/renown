@@ -176,8 +176,11 @@ void DropRenownGauntletAmmoPack(int victim)
     }
     // A pack that is taken stays gone; it does not come back like a map's.
     DispatchKeyValue(pack, "AutoMaterialize", "0");
-    float origin[3];
-    GetClientAbsOrigin(victim, origin);
+    // Where the robot fell when a merc can stand there, else the nearest nav
+    // place in reach, else where it fell (spawn_spots.inc).
+    float fell[3], origin[3];
+    GetClientAbsOrigin(victim, fell);
+    FindRenownItemSpot(fell, origin);
     origin[2] += 16.0;
     DispatchKeyValueVector(pack, "origin", origin);
     if (!DispatchSpawn(pack))

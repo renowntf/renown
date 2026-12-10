@@ -67,6 +67,7 @@ enum RenownModifier
     Modifier_X10,
     Modifier_Haunted,
     Modifier_NoRespawn,
+    Modifier_BigSquad,
     Modifier_Count,
 };
 

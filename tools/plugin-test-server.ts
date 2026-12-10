@@ -143,10 +143,17 @@ export function serverGuardLines(log: string): string[] {
 }
 
 export function serverBinary(server: string): string | null {
+	// Renown needs DHooks. A Linux SourceMod without its 64-bit DHooks
+	// (SourceMod 1.12) loads the plugins only in the 32-bit server.
+	const linux64 = existsSync(
+		join(server, "tf/addons/sourcemod/extensions/x64/dhooks.ext.so")
+	)
+		? ["srcds_run_64"]
+		: [];
 	const names =
 		process.platform === "win32"
 			? ["srcds_win64.exe", "srcds.exe"]
-			: ["srcds_run_64", "srcds_run"];
+			: [...linux64, "srcds_run"];
 	return (
 		names.map((name) => join(server, name)).find((path) => existsSync(path)) ??
 		null

@@ -131,20 +131,14 @@ bool FindRenownBossOrigin(float origin[3])
         return true;
     }
     // A map without checked nav spots: where a robot that is out in the field
-    // stands now, at a fair distance from the mercs.
-    for (int robot = 1; robot <= MaxClients; robot++)
+    // stands now (out of its spawn room, on the ground, with the stuck
+    // checks: spawn_spots.inc), at a fair distance from the mercs.
+    ArrayList spots = new ArrayList(3);
+    CollectRenownPlayerSpots(spots, TFTeam_Blue);
+    for (int index = 0; index < spots.Length; index++)
     {
-        if (!IsClientInGame(robot) || !IsFakeClient(robot) || !IsPlayerAlive(robot) || GetClientTeam(robot) != view_as<int>(TFTeam_Blue))
-        {
-            continue;
-        }
-        if (TF2_IsPlayerInCondition(robot, TFCond_UberchargedHidden) || (GetEntityFlags(robot) & FL_ONGROUND) == 0)
-        {
-            // Still in its spawn room, or in the air.
-            continue;
-        }
         float candidate[3];
-        GetClientAbsOrigin(robot, candidate);
+        spots.GetArray(index, candidate, 3);
         float distance = GetRenownNearestMercDistance(candidate);
         if (distance >= 0.0 && (distance < RENOWN_BOSS_MIN_DISTANCE || distance > RENOWN_BOSS_MAX_DISTANCE))
         {
@@ -158,5 +152,6 @@ bool FindRenownBossOrigin(float origin[3])
             origin = candidate;
         }
     }
+    delete spots;
     return found;
 }

@@ -93,6 +93,24 @@ public void RenownTest_Modifiers()
     AssertStrEq("no bits", list, "no modifiers");
     FormatRenownModifierList((1 << 0) | (1 << 5), list, sizeof(list));
     AssertStrEq("two bits", list, "Glass Cannon, Double XP");
+
+    // Big Squad: a playlist window without it is a stock team of 6.
+    AssertEq("big_squad parses", ParseRenownModifierCsv("x10,big_squad"), (1 << 6) | (1 << view_as<int>(Modifier_BigSquad)));
+    AssertEq("no playlist: the config decides", RenownPlaylistSquadCap(10, false, false), 10);
+    AssertEq("a window without Big Squad: 6", RenownPlaylistSquadCap(10, true, false), RENOWN_STOCK_SQUAD);
+    AssertEq("a window with Big Squad: 10", RenownPlaylistSquadCap(10, true, true), 10);
+    AssertEq("a smaller config stays", RenownPlaylistSquadCap(4, true, false), 4);
+    bool savedActive = g_PlaylistActive;
+    int savedBits = g_RenownModifierBits;
+    g_PlaylistActive = true;
+    g_RenownModifierBits = 0;
+    int stockTeam = LimitRenownPlaylistSquad(10);
+    g_RenownModifierBits = 1 << view_as<int>(Modifier_BigSquad);
+    int big = LimitRenownPlaylistSquad(10);
+    g_PlaylistActive = savedActive;
+    g_RenownModifierBits = savedBits;
+    AssertEq("live: no Big Squad caps RED at 6", stockTeam, RENOWN_STOCK_SQUAD);
+    AssertEq("live: Big Squad keeps 10", big, 10);
 }
 
 // Fixture: every modifier game-data knows, id to label. The plugin must know

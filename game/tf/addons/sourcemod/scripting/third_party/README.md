@@ -10,7 +10,7 @@ manifest.
 | --- | --- | --- | --- |
 | Ghost Mode | `ghostmode/ghostmode.sp` | Downed-player ghost presentation while the shared MvM grave handles revival. | [SM-TF2GhostMode](https://github.com/Jugheadbomb/SM-TF2GhostMode) |
 | Trails Chroma | `trails-chroma/` | Cosmetic trails, auras, sheens, and color effects for the Locker. | [Trails-Chroma](https://github.com/Nickelony/Trails-Chroma) |
-| Team Radar | `team-radar/team_radar.sp` | Teammate radar and elevation cues for the top-down/isometric view. | [TF2-Team-Radar](https://github.com/vexx-sm/TF2-Team-Radar) |
+| Team Radar | `team-radar/team_radar.sp` | Teammate radar and elevation cues in TF2's first-person view. | [TF2-Team-Radar](https://github.com/vexx-sm/TF2-Team-Radar) |
 | DropWeapon | `dropweapon/` | Optional TF2 weapon drop/pickup plumbing. It does not grant Renown tokens or XP. | [TF2-DropWeapon](https://github.com/DosMike/TF2-DropWeapon) |
 | Stamina | `stamina/stamina.sp` | Double-tap sprinting for Expeditions. | [xcalvinsz/stamina](https://github.com/xcalvinsz/stamina) |
 | Chat Annotations | `chat-annotations/TF2Chat-Annotations.sp` | Short floating callouts above nearby mercs. | [TF2-Chat-Annotations](https://github.com/HowToPlayMeow/TF2-Chat-Annotations) |
