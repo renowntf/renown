@@ -8,13 +8,14 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { GoalCard as GoalCardType } from "./community-goal-card";
+import { fmt } from "./community-words";
 import { type GoalFeed, headlineGoal, headlineReward } from "./goal-card-pick";
 import type { CommunityGoalEntry } from "./use-community-goals";
 
 // The goal card in the lobby's Today list, on the Contracts tab and on the
 // phone strip shows a goal only when the API answered and that goal runs
-// now. Loading, a failed ask (the community page then falls back to the
-// defaults; the card must not), or no running goal: no card at all.
+// now. Loading, a failed ask or no running goal: no card at all. On
+// Contracts the card opens the fight's dialog; elsewhere it links to it.
 
 let GoalCard: typeof GoalCardType;
 
@@ -45,7 +46,14 @@ const SEASON = entryOf(season);
 const WEEKLY = entryOf(weekly);
 
 function render(feed: GoalFeed, place: "board" | "strip" | "today") {
-	return renderToStaticMarkup(<GoalCard feed={feed} now={NOW} place={place} />);
+	return renderToStaticMarkup(
+		<GoalCard
+			feed={feed}
+			now={NOW}
+			onOpen={place === "board" ? () => undefined : undefined}
+			place={place}
+		/>
+	);
 }
 
 describe("which goal the card shows", () => {
@@ -105,20 +113,53 @@ describe("the card on screen", () => {
 	const live: GoalFeed = { goals: [WEEKLY, SEASON], load: "live" };
 
 	for (const place of ["today", "board"] as const) {
-		test(`${place}: the boss, its bar, the reward, the time and the link`, () => {
+		test(`${place}: the boss, its art, its bar, the mercs, the reward and the time`, () => {
 			const html = render(live, place);
 			expect(html).toContain(season.boss.name);
+			expect(html).toContain('class="gc__art"');
 			expect(html).toContain('role="meter"');
 			expect(html).toContain(headlineReward(season)?.name ?? "missing");
 			expect(html).toMatch(/\d+d \d+h left/);
-			expect(html).toContain('href="/community"');
+			expect(html).toContain("<dt>Mercs</dt>");
+			expect(html).toContain("in the fight");
 		});
 	}
+
+	test("today: links to the fight on Contracts", () => {
+		const html = render(live, "today");
+		expect(html).toContain('href="/contracts#community-goal"');
+		expect(html).not.toContain("community-goal-open");
+	});
+
+	test("board: a button opens the fight's dialog, no link away", () => {
+		const html = render(live, "board");
+		expect(html).toContain('data-testid="community-goal-open"');
+		expect(html).toContain('aria-haspopup="dialog"');
+		expect(html).not.toContain("href=");
+	});
+
+	test("your damage shows only to a signed-in merc", () => {
+		expect(render(live, "board")).not.toContain("<dt>You</dt>");
+		const mine: CommunityGoalEntry = {
+			...SEASON,
+			me: { bySource: {}, damage: 1234, rank: 3, vote: null },
+		};
+		const html = render({ goals: [mine], load: "live" }, "board");
+		expect(html).toContain("<dt>You</dt>");
+		expect(html).toContain(fmt(1234));
+		expect(html).toMatch(/#(<!-- -->)?3/);
+	});
+
+	test("no mercs line before anyone has joined", () => {
+		const empty: CommunityGoalEntry = { ...SEASON, contributors: 0 };
+		const html = render({ goals: [empty], load: "live" }, "board");
+		expect(html).not.toContain("<dt>Mercs</dt>");
+	});
 
 	test("strip: one link to the goal with its bar and time", () => {
 		const html = render(live, "strip");
 		expect(html.startsWith("<a")).toBe(true);
-		expect(html).toContain('href="/community"');
+		expect(html).toContain('href="/contracts#community-goal"');
 		expect(html).toContain(season.boss.name);
 		expect(html).toContain('role="meter"');
 		expect(html).toMatch(/\d+d \d+h left/);

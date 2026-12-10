@@ -2,7 +2,7 @@ import "@renown/env/web";
 import { imageBuildConfig } from "@renown/config/next-image-build.mjs";
 import type { NextConfig } from "next";
 
-import { LOCKER_REDIRECTS } from "./src/lib/old-addresses";
+import { COMMUNITY_REDIRECTS, LOCKER_REDIRECTS } from "./src/lib/old-addresses";
 import { STORE_REDIRECTS } from "./src/lib/store-addresses";
 
 const DOCS_URL = (
@@ -76,6 +76,8 @@ const nextConfig: NextConfig = {
 			...LOCKER_REDIRECTS,
 			// /store, the Store's name, to the Store (Mann Co., /mann-co).
 			...STORE_REDIRECTS,
+			// /community, the boss fight's old page, to its dialog on Contracts.
+			...COMMUNITY_REDIRECTS,
 		];
 	},
 	transpilePackages: ["shiki", "@renown/game-data"],

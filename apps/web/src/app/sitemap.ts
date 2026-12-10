@@ -126,7 +126,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		page("/enlist", 0.9, "weekly"),
 		page("/season-0", 0.9, "weekly"),
 		page("/attack-on-teufort", 0.8, "weekly"),
-		page("/community", 0.7, "daily"),
 		page("/brand", 0.4, "monthly"),
 		page(PLAY_PATH, 0.8, "daily"),
 		...PLAYLIST_IDS.map((playlist) =>

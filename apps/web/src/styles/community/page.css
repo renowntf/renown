@@ -1,47 +1,10 @@
-/* The page itself: the board, the way back, the title and the boss tabs. */
-
-.cg-page {
-	--cg-col: min(1180px, 100% - 40px);
-	min-height: 100vh;
-	padding-bottom: 72px;
-	color: var(--rn-cream);
-	background:
-		repeating-linear-gradient(
-			135deg,
-			rgba(255, 236, 200, 0.018) 0 2px,
-			#0000 2px 9px
-		),
-		radial-gradient(80% 36% at 50% 22%, rgba(184, 56, 59, 0.16), #0000 70%),
-		radial-gradient(90% 40% at 50% 78%, rgba(120, 70, 40, 0.14), #0000 70%),
-		#1b1715;
-}
-
-.cg-page__back {
-	display: inline-block;
-	padding: 9px 16px 6px;
-	margin: 18px var(--rn-gutter) 0;
-	font-family: var(--rn-display);
-	font-size: 16px;
-	color: var(--rn-cream);
-	text-transform: uppercase;
-	text-decoration: none;
-	background: rgba(255, 236, 200, 0.08);
-	border-radius: var(--rn-r-control);
-	transition: background 0.12s;
-}
-
-.cg-page__back:hover {
-	background: rgba(255, 236, 200, 0.16);
-}
-
-.cg-page__back::before {
-	content: "‹ ";
-}
+/* The fight's frame: its title and the boss tabs. The panel around it is
+ * the dialog's (dialog.css), which also sets --cg-col. */
 
 .cg {
 	display: grid;
 	gap: 28px;
-	width: var(--cg-col);
+	width: var(--cg-col, 100%);
 	margin: 0 auto;
 }
 
@@ -49,14 +12,14 @@
 	display: grid;
 	gap: 8px;
 	justify-items: center;
-	padding-top: 20px;
+	padding: 20px 44px 0;
 	text-align: center;
 }
 
-.cg-head h1 {
+.cg-head h2 {
 	margin: 0;
 	font-family: var(--rn-display);
-	font-size: clamp(36px, 6vw, 64px);
+	font-size: clamp(30px, 5vw, 56px);
 	font-weight: 400;
 	line-height: 0.95;
 	text-transform: uppercase;
