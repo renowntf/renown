@@ -48,6 +48,7 @@ import { LoadingScreen } from "./shell/loading-screen";
 import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
 import { PortalMast } from "./shell/portal-mast";
 import { PortalPage } from "./shell/portal-page";
+import { QueueStatusBar } from "./shell/queue-status-bar";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
 import { SystemMenu } from "./shell/system-menu";
 import { menuTabs } from "./shell/tabs";
@@ -407,6 +408,15 @@ export default function RenownPortal({
 					notices={notices}
 					onBack={openHome}
 					ready={ready}
+					status={
+						<QueueStatusBar
+							live={live}
+							onBack={openHome}
+							party={party}
+							playlists={playlists}
+							queue={queue}
+						/>
+					}
 					tab={tab}
 					turn={turn}
 				>

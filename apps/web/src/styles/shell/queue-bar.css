@@ -1,0 +1,147 @@
+/* The queue and live-match bar over every screen but the lobby
+   (components/shell/queue-status-bar.tsx). It sits in the screen's top line
+   (.rn-scene, screen.css), in the page's flow, so it never covers the mast,
+   the tabs or the phone's dock. */
+
+.rn-scene:has(> .rn-qbar) {
+	padding-block: 10px 8px;
+}
+
+.rn-qbar {
+	display: flex;
+	flex: 1 1 100%;
+	gap: 8px;
+	align-items: stretch;
+	min-width: 0;
+}
+
+.rn-qbar__go {
+	display: flex;
+	flex: 1 1 auto;
+	gap: 10px;
+	align-items: center;
+	min-width: 0;
+	padding: 8px 12px;
+	font: inherit;
+	color: #fff3e2;
+	text-align: left;
+	cursor: pointer;
+	background: var(--rn-panel-deep);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.rn-qbar[data-tone="found"] .rn-qbar__go {
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+}
+
+.rn-qbar[data-tone="live"] .rn-qbar__go {
+	background: var(--rn-fill-red);
+}
+
+.rn-qbar__go:hover {
+	filter: brightness(1.08);
+}
+
+.rn-qbar__go:focus-visible {
+	outline: 2px solid var(--rn-orange);
+	outline-offset: 2px;
+}
+
+/* The lamp: orange while the queue waits, lit while a slot is held, red
+   while a match is on. */
+.rn-qbar__lamp {
+	flex: none;
+	width: 10px;
+	height: 10px;
+	background: var(--rn-orange);
+	animation: rn-blink 1.2s steps(2, jump-none) infinite;
+}
+
+.rn-qbar[data-tone="found"] .rn-qbar__lamp {
+	background: var(--rn-ink);
+}
+
+.rn-qbar[data-tone="live"] .rn-qbar__lamp {
+	background: #fff3e2;
+}
+
+.rn-qbar__text {
+	display: grid;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.rn-qbar__text b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.rn-qbar__clock {
+	font-variant-numeric: tabular-nums;
+}
+
+.rn-qbar__text small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.rn-qbar__way {
+	flex: none;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.rn-qbar__way::after {
+	content: " \203A";
+}
+
+.rn-qbar__cancel {
+	flex: none;
+}
+
+@media (max-width: 760px) {
+	.rn-qbar__go {
+		padding: 7px 10px;
+	}
+
+	.rn-qbar__text b {
+		font-size: 16px;
+	}
+
+	/* The whole bar already leads back; the words would crowd the clock. */
+	.rn-qbar__way {
+		font-size: 0;
+	}
+
+	.rn-qbar__way::after {
+		font-size: 22px;
+	}
+
+	.rn-qbar__cancel.rn-btn--sm {
+		padding-inline: 10px;
+		font-size: 15px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-qbar__lamp {
+		animation: none;
+	}
+
+	.rn-qbar__go:hover {
+		filter: none;
+	}
+}

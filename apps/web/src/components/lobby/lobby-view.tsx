@@ -16,7 +16,13 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import Image from "next/image";
-import { type ComponentProps, useCallback, useRef, useState } from "react";
+import {
+	type ComponentProps,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { CommunityGoalCard } from "../community/community-goal-card";
 import { useCommunityGoals } from "../community/use-community-goals";
@@ -28,6 +34,7 @@ import { OrderSheet } from "../portal/order-sheet";
 import { PartyPanels } from "../portal/party-panels";
 import { chosenEntry, clearedMissions, playState } from "../portal/play-state";
 import { EmptyState } from "../portal/shared";
+import { takeLiveArrival } from "../shell/live-arrival";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
 import { LiveSheet } from "./live-sheet";
@@ -107,6 +114,12 @@ export function LobbyView({
 	const [pickerOpen, setPickerOpen] = useState(initialPicker);
 	// The live board of the match you are in, from "You are deployed".
 	const [liveOpen, setLiveOpen] = useState(false);
+	// The queue bar on another screen sent the player here for it.
+	useEffect(() => {
+		if (takeLiveArrival()) {
+			setLiveOpen(true);
+		}
+	}, []);
 	// On a phone the order sheet is a bar under the squad that opens over the
 	// lineup (order-dock.tsx); wider screens show the sheet as it is.
 	const dock = useOrderDock();
