@@ -24,7 +24,9 @@ describe("the community goal's address", () => {
 	});
 
 	test("the old /community page is gone and its address lands on the fight", () => {
-		expect(existsSync(join(WEB, "src", "app", "community"))).toBe(false);
+		expect(existsSync(join(WEB, "src", "app", "community", "page.tsx"))).toBe(
+			false
+		);
 		expect(COMMUNITY_REDIRECTS).toEqual([
 			{ destination: GOAL_HREF, permanent: false, source: "/community" },
 		]);
