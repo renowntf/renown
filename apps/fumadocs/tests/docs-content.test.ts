@@ -36,6 +36,13 @@ const BANNED: readonly { rule: string; words: RegExp }[] = [
 	},
 	// Trading is not live (R-04), so it has no page and no promise.
 	{ rule: "trading", words: /\btrad(e|es|ing)\b/i },
+	// The data gate (blitz row 14): an empty board, standing or profile is
+	// left out on renown.tf, so the guide quotes none of the old empty notes.
+	{
+		rule: "empty-board note the site no longer shows",
+		words:
+			/No timed runs yet|Not ranked yet|No class levels on record yet|both "None" while/i,
+	},
 ];
 
 // R-23 as the CEO decided it on 8 Dec 2026: the season in force is the only

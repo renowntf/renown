@@ -65,7 +65,7 @@ export function robotsChapter(
 					detail: `${health}. Walks in on ${robot.missions.length} ${robot.missions.length === 1 ? "mission" : "missions"}.`,
 					how: first
 						? `Clear ${missionName(first.missionId)}${others > 0 ? ` or ${others} other ${others === 1 ? "mission" : "missions"}` : ""}.`
-						: "Not in any mission yet.",
+						: "Not in any mission.",
 					id: `robot-${robot.id}`,
 					image: robotIcon(robot),
 					kind: ROBOT_KIND_LABELS[robot.kind],

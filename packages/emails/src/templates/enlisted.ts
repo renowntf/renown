@@ -30,7 +30,7 @@ export interface XpWay {
 }
 
 /**
- * Ways to bank XP before the servers open. Mirrors RECRUIT_ORDERS,
+ * Ways an enlisted merc banks XP. Mirrors RECRUIT_ORDERS,
  * CHECK_IN_XP, CHECK_IN_STREAKS and REFERRAL_XP in @renown/game-data
  * (recruitment.ts), and the update page's name and path, LAUNCH_UPDATE
  * (launch-update.ts). Pass `xpWays` to override.
@@ -56,7 +56,10 @@ export interface EnlistedData {
 	/** The season in force, the label of the season config the API serves
 	 * (game-data DEFAULT_SEASON until Admin sets another). Never typed here. */
 	seasonName: string;
-	/** When the servers open, as display text, if known: "Saturday 12 December". */
+	/**
+	 * The day the servers open, as display text ("Saturday 12 December"),
+	 * once Admin has set it. Without it the mail names no day at all.
+	 */
 	opensOn?: string | null;
 	/** XP banked so far (250 for signing the papers). */
 	bankedXp: number;
@@ -69,6 +72,7 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 	const callUp = link(ctx, `/join/${seg(data.callUpCode)}`);
 	const ways = data.xpWays ?? DEFAULT_XP_WAYS;
 	const recruitNo = `No. ${num(data.recruitNumber)}`;
+	const opensOn = data.opensOn?.trim() || null;
 
 	const wayRows = ways
 		.map((way) => {
@@ -84,7 +88,7 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 	const body = parts([
 		hero({
 			kicker: `${data.seasonName} enlistment`,
-			sub: `Welcome to the list, ${name}. Your papers are signed and your number is yours for good. When the servers open, you will be among the first through the door.`,
+			sub: `Welcome to the list, ${name}. Your papers are signed and your number is yours for good.`,
 			title: "You are on the list",
 		}),
 		sheet(
@@ -94,10 +98,7 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 						[
 							{ label: "Recruit", value: recruitNo },
 							{ color: C.gold, label: "XP banked", value: num(data.bankedXp) },
-							{
-								label: "Servers open",
-								value: data.opensOn ? data.opensOn : "Soon",
-							},
+							...(opensOn ? [{ label: "Servers open", value: opensOn }] : []),
 						],
 						"inset",
 						{ bottom: 6 }
@@ -105,11 +106,11 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 				),
 				para(
 					[
-						`Every point of XP you bank now is paid into your ${data.seasonName} level the day the servers open. None of it touches combat: it is XP, titles and badges, earned and never sold.`,
+						`Every point of XP you bank is paid into your ${data.seasonName} level. None of it touches combat: it is XP, titles and badges, earned and never sold.`,
 					],
 					"paper"
 				),
-				plate("Bank XP before day one", "paper"),
+				plate("Ways to bank XP", "paper"),
 				raw(
 					`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${wayRows}</table>`,
 					ways

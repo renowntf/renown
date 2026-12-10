@@ -248,7 +248,7 @@ function cosmeticChapter(
 					},
 					cost: metalCost(item),
 					detail: serverOnly
-						? `${item.blurb} Plays above your merc in the server; the site does not draw it yet.`
+						? `${item.blurb} The effect plays above your merc in game; this page shows the item without it.`
 						: item.blurb,
 					how: cosmeticHow(item),
 					id: `cosmetic-${item.id}`,

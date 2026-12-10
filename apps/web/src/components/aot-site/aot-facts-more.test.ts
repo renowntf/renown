@@ -1,10 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { AOT_ROUTES } from "@renown/game-data";
+import { AOT_ROUTES, EXPEDITION_AOT_MAPS } from "@renown/game-data";
 
 import { timerMissionId } from "@/components/records-routes";
 import { missionByTimerId } from "@/lib/share-data";
 
-import { STOP_MAPS, type StopMission, stopMission } from "./aot-facts-more";
+import {
+	expeditionStops,
+	STOP_MAPS,
+	type StopMission,
+	stopMission,
+} from "./aot-facts-more";
 
 function stop(stopId: string): StopMission {
 	const mission = stopMission(stopId);
@@ -41,6 +46,26 @@ describe("AOT ticket stubs", () => {
 		expect(stop("viaduct").difficulty).toBe("Expert");
 		expect(stop("upward").difficulty).toBe("Intermediate");
 		expect(stop("2fort").difficulty).toBe("Advanced");
+	});
+});
+
+// The Expedition ticket once listed maps still waiting on the AOT test suite
+// as the next stops: a promise of unshipped work. It names only live stops.
+describe("AOT Expedition ticket", () => {
+	test("lists only the maps that passed the AOT test suite", () => {
+		const live = EXPEDITION_AOT_MAPS.filter((map) => map.suite === "pass");
+		expect(expeditionStops()).toHaveLength(live.length);
+		expect(expeditionStops()).toContain("Badlands");
+		for (const map of EXPEDITION_AOT_MAPS) {
+			if (map.suite !== "pass") {
+				const stopId = Object.entries(STOP_MAPS).find(
+					([, mapId]) => mapId === map.mapId
+				)?.[0];
+				expect(expeditionStops().map((s) => s.toLowerCase())).not.toContain(
+					stopId ?? map.mapId
+				);
+			}
+		}
 	});
 });
 

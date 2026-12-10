@@ -75,6 +75,8 @@ game/tf/addons/sourcemod/gamedata/accelerator.games.txt
 /.codex/
 /.cursor/
 renown-*.png
+# ...but the brand kit's PNG downloads (/brand) are site files
+!apps/web/public/brand/renown-*.png
 tf2-main-tab*.png
 tools/.sourcemod-ci/
 __pycache__/

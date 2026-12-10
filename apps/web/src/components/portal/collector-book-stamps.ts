@@ -83,7 +83,7 @@ export function stampsChapter(
 			detail: `${maker ? `Made by ${maker} on the Steam Workshop. ` : "From the Steam Workshop. "}A community map's stamp is Community quality.`,
 			how: inRotation
 				? `Clear any mission on ${map.label}.`
-				: `${map.label} joins the rotation later in the season.`,
+				: `Clear any mission on ${map.label} while it is in the contract rotation.`,
 			id: `stamp-${map.id}`,
 			image: map.image ?? undefined,
 			kind: full ? "Community map stamp · complete" : "Community map stamp",
@@ -94,7 +94,7 @@ export function stampsChapter(
 			progress: { goal: Math.max(1, missions.length), value: cleared },
 			progressText: inRotation
 				? `${cleared} of ${missionCount(missions.length)} cleared`
-				: "Not in the rotation yet",
+				: "Not in this rotation",
 			sound: "item-paper",
 			stamp: {
 				cleared,

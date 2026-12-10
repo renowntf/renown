@@ -60,6 +60,11 @@ export function AotArrivals() {
 
 export function AotTickets() {
 	const stops = expeditionStops();
+	// Only the stops on the tour today: no line at all when none is live.
+	const tourNow =
+		stops.length > 0 ? (
+			<p className="aot-ticket__route">On the tour now: {stops.join(", ")}.</p>
+		) : null;
 	return (
 		<section
 			aria-labelledby="tickets-title"
@@ -84,12 +89,7 @@ export function AotTickets() {
 						<h3>{queue.name}</h3>
 						<p>{queue.body}</p>
 						{index === 1 ? (
-							<p className="aot-ticket__route">
-								On the tour now: {stops.live.join(", ") || "none yet"}.
-								{stops.soon.length > 0
-									? ` Next, as each passes the AOT test suite: ${stops.soon.join(", ")}.`
-									: null}
-							</p>
+							tourNow
 						) : (
 							<p className="aot-ticket__route">All five stops.</p>
 						)}
