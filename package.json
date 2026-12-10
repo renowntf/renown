@@ -23,8 +23,7 @@
       "@types/node": "^26.2.0",
       "@types/react-dom": "^19.2.3",
       "tailwindcss": "^4.3.3",
-      "tailwind-merge": "^3.6.0",
-      "@better-auth/expo": "1.6.30"
+      "tailwind-merge": "^3.6.0"
     }
   },
   "type": "module",
@@ -40,7 +39,6 @@
     "workshop": "bun tools/workshop-import.ts",
     "check-types": "turbo run check-types",
     "test": "turbo run test",
-    "dev:native": "turbo run dev -F native --",
     "dev:web": "turbo run dev -F web --",
     "dev:server": "turbo run dev -F server --",
     "check": "ultracite check apps/web/src/components/renown-portal.tsx apps/web/src/app/admin/page.tsx apps/web/src/app/match/page.tsx apps/web/src/index.css apps/server/src/index.ts apps/server/src/renown-sync-schema.ts packages/game-data/src/index.ts packages/game-data/src/mvm-missions.ts tools/generate-mvm-contract-seed.ts tools/aot-source.ts tools/aot-files.ts tools/seed-season-0.ts packages/auth/src/index.ts packages/auth/src/lib/steam-openid.ts --diagnostic-level=error --assist-enabled=false --skip=style --skip=performance --skip=complexity --skip=suspicious",
