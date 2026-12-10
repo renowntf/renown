@@ -6,6 +6,7 @@ import {
 import type { Db } from "mongodb";
 
 import { CREDIT_MAX_BARS, creditBars } from "./bar-store";
+import { barsReady } from "./bars-ready";
 import { insertOnce } from "./lib/mongo-once";
 
 // Robot heads on the API: each merc's backpack, and banking a run's sack
@@ -194,7 +195,9 @@ async function applyToBackpack(
 /**
  * Banks one merc's sack of one run, once however often it is sent. Answers
  * what it came to, or null when it could not be settled this time (the game
- * server keeps the sack and sends it again).
+ * server keeps the sack and sends it again). Null with nothing written while
+ * the wallets are held (bars-ready.ts): a receipt the migration has not moved
+ * yet would settle as 0 bars.
  */
 export async function bankRunHeads(
 	db: Db,
@@ -207,7 +210,7 @@ export async function bankRunHeads(
 	}
 ): Promise<BankedSack | null> {
 	const { now, runId, sack, serverId, steamId } = input;
-	if (!STEAM_ID.test(steamId)) {
+	if (!(STEAM_ID.test(steamId) && barsReady())) {
 		return null;
 	}
 	const banks = db.collection<StoredBank>(HEAD_BANKS);

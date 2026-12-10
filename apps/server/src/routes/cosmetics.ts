@@ -4,6 +4,7 @@ import type { Hono } from "hono";
 import { z } from "zod";
 
 import { readWallet } from "../bar-store";
+import { BARS_NOT_READY, BARS_RETRY_AFTER, barsReady } from "../bars-ready";
 import { inGameItems, inGameWeapons } from "../cosmetics-in-game";
 import {
 	buyCosmetic,
@@ -44,7 +45,8 @@ import { requireOwnSite } from "./queue";
 // game server puts on the merc (cosmetics-in-game.ts, plugin equip.inc) and
 // `weapons` what it puts on their weapons: the equipped killstreak sheen and
 // the Australium weapons owned (plugin weapon_looks.inc). The site ignores
-// both. Buy and equip answer the whole `me` answer.
+// both. Buy and equip answer the whole `me` answer, or 503 while the bar
+// wallets are held for the bars migration (bars-ready.ts).
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const PUBLIC = {
@@ -121,6 +123,13 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 					"locker",
 					PRIVATE
 				);
+				// The bars migration has not passed yet (bars-ready.ts).
+				if (!barsReady()) {
+					return yield* refuse(503, BARS_NOT_READY, {
+						...PRIVATE,
+						...BARS_RETRY_AFTER,
+					});
+				}
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const refusal = yield* database
 					.run((db) => buyCosmetic(db, steamId, itemId, now))
@@ -154,6 +163,13 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 					"locker",
 					PRIVATE
 				);
+				// The bars migration has not passed yet (bars-ready.ts).
+				if (!barsReady()) {
+					return yield* refuse(503, BARS_NOT_READY, {
+						...PRIVATE,
+						...BARS_RETRY_AFTER,
+					});
+				}
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const refusal = yield* database
 					.run((db) => equipCosmetic(db, steamId, kind, itemId ?? null, now))

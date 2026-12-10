@@ -25,6 +25,7 @@ import {
 	readWallet,
 	type StoredWallet,
 } from "./bar-store";
+import { barsReady } from "./bars-ready";
 import { insertOnce } from "./lib/mongo-once";
 import { seasonInForce } from "./tunables-store";
 
@@ -277,9 +278,10 @@ export async function strikeSmissmasRewards(
 		}
 		// Whenever an item is missing, not only when struck: a wallet write
 		// that failed after the ledger write is made good by the next sync.
-		// $addToSet never adds an item twice.
+		// $addToSet never adds an item twice. While the wallets are held
+		// (bars-ready.ts) the items wait for a sync after they are released.
 		for (const id of items) {
-			if (owned.has(id)) {
+			if (owned.has(id) || !barsReady()) {
 				continue;
 			}
 			await ensureWallet(db, steamId, now);
