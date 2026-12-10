@@ -1,8 +1,9 @@
 // @renown/emails: the HTML and plain-text templates for every Renown email.
 //
 // Pure functions, no dependencies, no sending. Each template takes its data
-// and an EmailContext and returns { subject, preheader, html, text }. The
-// sender (queue worker, useSend) owns delivery, opt-in and rate limits.
+// and an EmailContext and returns { subject, preheader, html, text }.
+// Delivery lives apart in @renown/emails/send (useSend, retry, idempotency);
+// the caller owns opt-in and per-recipient limits.
 
 import { achievement } from "./templates/achievement";
 import { birthday } from "./templates/birthday";
@@ -142,12 +143,38 @@ export function renderEmail<Id extends EmailTemplateId>(
 }
 
 export {
+	ACCOUNT_EMAIL_IDS,
+	ACCOUNT_EMAIL_TEMPLATES,
+	type AccountEmailData,
+	type AccountEmailId,
+	renderAccountEmail,
+} from "./account";
+export {
+	ACCOUNT_EMAIL_EXAMPLES,
+	ACCOUNT_EXAMPLE_CONTEXT,
+} from "./account-examples";
+export {
 	EMAIL_EXAMPLE_VARIANTS,
 	EMAIL_EXAMPLES,
 	EXAMPLE_CONTEXT,
 } from "./examples";
-export { dollars, esc, metal } from "./kit";
+export { dollars, esc, maskAddress, metal, whenUtc } from "./kit";
 export * from "./records-page";
+export * from "./templates/account/account-deleted";
+export type {
+	AccountEmail,
+	AccountEmailSpec,
+} from "./templates/account/define";
+export * from "./templates/account/email-change-notice";
+export * from "./templates/account/email-change-verify";
+export * from "./templates/account/magic-link";
+export * from "./templates/account/new-sign-in";
+export * from "./templates/account/password-changed";
+export * from "./templates/account/password-reset";
+export * from "./templates/account/sign-in-code";
+export * from "./templates/account/two-factor-code";
+export * from "./templates/account/verify-email";
+export * from "./templates/account/verify-email-code";
 export * from "./templates/achievement";
 export * from "./templates/birthday";
 export * from "./templates/confirm-email";

@@ -40,14 +40,19 @@ export function para(
 		bottom?: number;
 		top?: number;
 		align?: "left" | "center";
+		/** Let long words (a raw link) wrap anywhere on narrow screens. */
+		breakAnywhere?: boolean;
 	} = {}
 ): Part {
 	const s = TONES[tone];
 	const body = inline(content, tone);
+	const wrap = opts.breakAnywhere
+		? ";word-break:break-all;overflow-wrap:anywhere"
+		: "";
 	const size = opts.size ?? 14;
 	const html = row(
 		tone,
-		`<p style="margin:0;font-family:${FONT_BODY};font-size:${size}px;line-height:${Math.round(size * 1.6)}px;color:${opts.muted ? s.muted : s.text}">${body.html}</p>`,
+		`<p style="margin:0;font-family:${FONT_BODY};font-size:${size}px;line-height:${Math.round(size * 1.6)}px;color:${opts.muted ? s.muted : s.text}${wrap}">${body.html}</p>`,
 		opts.top ?? 0,
 		opts.bottom ?? 14,
 		opts.align ?? "left"
@@ -120,6 +125,30 @@ export function button(
 export function codePlate(code: string, tone: Tone): Part {
 	const inner = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="left"><tr><td bgcolor="${C.paper}" style="background-color:${C.paper};border:1px solid ${C.plateEdge};border-left:5px solid ${C.red};padding:12px 22px 10px 18px;font-family:${FONT_HEAD};font-size:34px;line-height:38px;font-weight:bold;letter-spacing:8px;color:${C.ink}" class="h">${esc(code)}</td></tr></table>`;
 	return { html: row(tone, inner, 2, 18), text: `Code: ${code}` };
+}
+
+/** Label and value rows in one tile: device, place, time. */
+export function facts(
+	rows: { label: string; value: string }[],
+	tone: Tone,
+	opts: { bottom?: number } = {}
+): Part {
+	const s = TONES[tone];
+	const cells = rows
+		.map(
+			(r, i) =>
+				`<tr><td valign="top" width="34%" style="width:34%;padding:${i === 0 ? 12 : 4}px 10px ${i === rows.length - 1 ? 12 : 4}px 14px;font-family:${FONT_BODY};font-size:10px;line-height:19px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${s.label}">${esc(r.label)}</td><td valign="top" style="padding:${i === 0 ? 12 : 4}px 14px ${i === rows.length - 1 ? 12 : 4}px 0;font-family:${FONT_BODY};font-size:14px;line-height:19px;color:${s.strong}">${esc(r.value)}</td></tr>`
+		)
+		.join("");
+	return {
+		html: row(
+			tone,
+			`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${s.tile}" style="background-color:${s.tile};border:1px solid ${s.tileEdge}">${cells}</table>`,
+			0,
+			opts.bottom ?? 18
+		),
+		text: rows.map((r) => `${r.label}: ${r.value}`).join("\n"),
+	};
 }
 
 export interface Stat {
