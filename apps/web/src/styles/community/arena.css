@@ -152,8 +152,26 @@
 	stroke: var(--rn-red);
 }
 
+.cg-reticle__words {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 6px;
+	align-items: center;
+}
+
+/* TF2's class emblem in place of the class name. The art is a 4:3 sheet with
+ * room around the coin; the negative margins trim that room so the label
+ * keeps its height and the words sit close to the coin. */
+.cg-reticle__class {
+	flex: none;
+	width: 48px;
+	height: 36px;
+	margin: -4px -8px;
+	object-fit: contain;
+}
+
 .cg-reticle b {
-	margin-left: 6px;
+	margin-left: 4px;
 	font-family: var(--rn-display);
 	font-weight: 400;
 	color: var(--rn-gold);
