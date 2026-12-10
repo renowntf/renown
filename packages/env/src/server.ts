@@ -54,17 +54,17 @@ export const env = createEnv({
 		POLAR_SEASON_PASS_PRODUCT_ID: z.string().min(1).optional(),
 		POLAR_SERVER: z.enum(["production", "sandbox"]).default("sandbox"),
 		POLAR_SUCCESS_URL: z.url(),
+		// Free-for-all Expeditions: `on` keeps every server of the
+		// expeditions pool awake around the clock, so a join from the TF2
+		// server browser always finds it up (billed every hour). `off` (the
+		// default) lets them sleep when empty; the site's Join now wakes one.
+		RENOWN_EXPEDITION_ALWAYS_ON: z.enum(["on", "off"]).default("off"),
 		// Game servers started on demand for the queue. `off` starts nothing:
 		// players queue for the servers that are up. `simulated` pretends to
 		// start one, for development, and is ignored in production. `alchemy`
 		// wakes sleeping servers on Alchemy Game Cloud and needs
 		// ALCHEMY_API_KEY and RENOWN_FLEET_SERVERS.
 		RENOWN_FLEET: z.enum(["off", "simulated", "alchemy"]).default("off"),
-		// Free-for-all Expeditions: `on` keeps every server of the
-		// expeditions pool awake around the clock, so a join from the TF2
-		// server browser always finds it up (billed every hour). `off` (the
-		// default) lets them sleep when empty; the site's Join now wakes one.
-		RENOWN_EXPEDITION_ALWAYS_ON: z.enum(["on", "off"]).default("off"),
 		// How many servers the queue starts in a day for all players together.
 		// Every start is billed for at least an hour. 0 starts none.
 		RENOWN_FLEET_DAILY_WAKES: z.coerce

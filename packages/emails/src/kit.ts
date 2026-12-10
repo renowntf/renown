@@ -23,9 +23,9 @@ export {
 	plate,
 	raw,
 	rule,
+	type Stat,
 	sheet,
 	spacer,
-	type Stat,
 	stats,
 } from "./kit/blocks";
 export {

@@ -119,13 +119,13 @@
 
 .rn-sec__steps {
 	display: grid;
-	list-style: decimal;
 	gap: 4px;
 	padding-left: 20px;
 	margin: 0;
 	font-size: 14px;
 	line-height: 1.5;
 	color: var(--rn-ink-soft);
+	list-style: decimal;
 }
 
 .rn-sec__setup {

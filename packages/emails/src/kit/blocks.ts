@@ -1,7 +1,7 @@
 // Email kit: the blocks and containers a template is built from.
 
 import { C, FONT_BODY, FONT_HEAD } from "./palette";
-import { type Inline, inline, type Part, row, type Tone, TONES } from "./parts";
+import { type Inline, inline, type Part, row, TONES, type Tone } from "./parts";
 import { esc } from "./text";
 
 // ---------- Blocks ----------
@@ -152,11 +152,11 @@ export function facts(
 }
 
 export interface Stat {
-	label: string;
-	value: string;
-	note?: string;
 	/** A colour for the value, e.g. gold for XP on dark. */
 	color?: string;
+	label: string;
+	note?: string;
+	value: string;
 }
 
 /** Numbers in tiles, three to a row. */

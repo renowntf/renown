@@ -18,14 +18,14 @@ import {
 import type { AccountEmailContext, EmailContext, RenderedEmail } from "./types";
 
 export interface ShellOptions {
-	subject: string;
-	preheader: string;
-	/** Orange label in the header, right side: "Mann vs. Machine", "Receipt". */
-	tag: string;
 	/** The body rows, already rendered. */
 	body: Part;
+	preheader: string;
 	/** One sentence: why this person got this email. */
 	reason: string;
+	subject: string;
+	/** Orange label in the header, right side: "Mann vs. Machine", "Receipt". */
+	tag: string;
 }
 
 /** Characters that pad the preheader so clients do not pull body text in. */
@@ -35,10 +35,10 @@ const PREHEADER_PAD = "&#8199;&#65279;&#847; ".repeat(40);
 interface FooterLinks {
 	/** Footer link row, as HTML anchors joined by separators. */
 	html: string;
-	/** The same links, one "Label: URL" per line. */
-	text: string[];
 	/** Optional extra line under the reason (HTML-safe already). */
 	note?: string;
+	/** The same links, one "Label: URL" per line. */
+	text: string[];
 }
 
 const LINK_STYLE = `color:${C.orange};text-decoration:underline`;

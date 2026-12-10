@@ -5,9 +5,9 @@ import type { AccountEmailContext } from "../types";
 // ---------- Safe strings and URLs ----------
 
 const ESCAPES: Record<string, string> = {
+	"'": "&#39;",
 	'"': "&quot;",
 	"&": "&amp;",
-	"'": "&#39;",
 	"<": "&lt;",
 	">": "&gt;",
 };
@@ -31,9 +31,12 @@ export function link(
 	pathOrUrl: string | null | undefined
 ): string {
 	const value = String(pathOrUrl ?? "").trim();
-	if (/^https?:\/\//i.test(value)) return value;
-	if (value.startsWith("/") && !value.startsWith("//"))
+	if (/^https?:\/\//i.test(value)) {
+		return value;
+	}
+	if (value.startsWith("/") && !value.startsWith("//")) {
 		return siteRoot(ctx) + value;
+	}
 	return siteRoot(ctx) + "/";
 }
 
@@ -63,7 +66,9 @@ export function num(value: number): string {
 export function ordinal(value: number): string {
 	const n = Math.round(value);
 	const mod100 = n % 100;
-	if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+	if (mod100 >= 11 && mod100 <= 13) {
+		return `${n}th`;
+	}
 	switch (n % 10) {
 		case 1:
 			return `${n}st`;
@@ -112,8 +117,12 @@ export function recipient(ctx: AccountEmailContext): string {
 /** A lifetime in words: "1 hour", "15 minutes", "2 days". */
 export function duration(minutes: number): string {
 	const whole = Math.max(1, Math.round(minutes));
-	if (whole % 1440 === 0) return plural(whole / 1440, "day");
-	if (whole % 60 === 0) return plural(whole / 60, "hour");
+	if (whole % 1440 === 0) {
+		return plural(whole / 1440, "day");
+	}
+	if (whole % 60 === 0) {
+		return plural(whole / 60, "hour");
+	}
 	return plural(whole, "minute");
 }
 
@@ -138,7 +147,9 @@ const MONTHS = [
  */
 export function whenUtc(value: Date | string | number): string {
 	const date = value instanceof Date ? value : new Date(value);
-	if (Number.isNaN(date.getTime())) return String(value);
+	if (Number.isNaN(date.getTime())) {
+		return String(value);
+	}
 	const hh = String(date.getUTCHours()).padStart(2, "0");
 	const mm = String(date.getUTCMinutes()).padStart(2, "0");
 	return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${hh}:${mm} UTC`;
@@ -150,7 +161,9 @@ export function whenUtc(value: Date | string | number): string {
  */
 export function maskAddress(address: string): string {
 	const at = address.lastIndexOf("@");
-	if (at < 1) return "***";
+	if (at < 1) {
+		return "***";
+	}
 	const name = address.slice(0, at);
 	const domain = address.slice(at + 1);
 	const shown =

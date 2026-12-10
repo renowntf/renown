@@ -9,33 +9,33 @@
  * they carry no unsubscribe link.
  */
 export interface AccountEmailContext {
-	/** The site root, no trailing slash needed: "https://renown.tf". */
-	siteUrl: string;
-	/** The merc's name as shown on the site. Falls back to "merc". */
-	recipientName?: string | null;
 	/** Optional postal line for the footer, if the sender needs one by law. */
 	mailingAddress?: string | null;
+	/** The merc's name as shown on the site. Falls back to "merc". */
+	recipientName?: string | null;
 	/**
 	 * The account security page, a site path or a full URL. Defaults to
 	 * "/account/security".
 	 */
 	securityUrl?: string | null;
+	/** The site root, no trailing slash needed: "https://renown.tf". */
+	siteUrl: string;
 }
 
 /** Everything a lifecycle template needs that is not about its own subject. */
 export interface EmailContext extends AccountEmailContext {
-	/** One-click unsubscribe for this recipient. Shown in every footer. */
-	unsubscribeUrl: string;
 	/** Where the recipient picks which emails they get. */
 	preferencesUrl: string;
+	/** One-click unsubscribe for this recipient. Shown in every footer. */
+	unsubscribeUrl: string;
 }
 
 /** What every template returns. Send `html` and `text` together. */
 export interface RenderedEmail {
-	subject: string;
+	html: string;
 	/** The hidden line inbox lists show after the subject. */
 	preheader: string;
-	html: string;
+	subject: string;
 	text: string;
 }
 

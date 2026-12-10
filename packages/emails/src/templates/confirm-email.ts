@@ -11,12 +11,12 @@ import { shell } from "../layout";
 import type { EmailContext, RenderedEmail } from "../types";
 
 export interface ConfirmEmailData {
-	/** The address the merc typed in. Shown back to them. */
-	email: string;
-	/** The one-time link that confirms it. Absolute URL. */
-	confirmUrl: string;
 	/** The same token as a short code, for typing in by hand. */
 	code: string;
+	/** The one-time link that confirms it. Absolute URL. */
+	confirmUrl: string;
+	/** The address the merc typed in. Shown back to them. */
+	email: string;
 	/** How long the link and code work. */
 	expiresInMinutes: number;
 }
@@ -47,7 +47,7 @@ export function confirmEmail(
 		codePlate(data.code, "dark"),
 		para(
 			[
-				`The link and the code stop working in `,
+				"The link and the code stop working in ",
 				{ b: lasts },
 				". After that, ask for a fresh one from your profile.",
 			],

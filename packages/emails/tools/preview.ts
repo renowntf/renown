@@ -42,7 +42,9 @@ interface Job {
 function lifecycleJob(name: string, id: string, data: unknown): Job {
 	const render = (EMAIL_TEMPLATES as Record<string, { render: AnyRender }>)[id]
 		?.render;
-	if (!render) throw new Error(`No template ${id}`);
+	if (!render) {
+		throw new Error(`No template ${id}`);
+	}
 	return { name, render: () => render(data, EXAMPLE_CONTEXT) };
 }
 
@@ -71,7 +73,9 @@ const jobs: Job[] = [
 mkdirSync(outDir, { recursive: true });
 const pngs: string[] = [];
 const edge = EDGE_PATHS.find((p) => existsSync(p));
-if (shots && !edge) console.warn("Edge not found: writing HTML only.");
+if (shots && !edge) {
+	console.warn("Edge not found: writing HTML only.");
+}
 
 for (const job of jobs) {
 	const mail = job.render();
@@ -109,8 +113,11 @@ for (const job of jobs) {
 				);
 			// Headless Edge now and then hangs; one retry is enough.
 			const ok = shoot().exitCode === 0 || shoot().exitCode === 0;
-			if (ok) pngs.push(png);
-			else console.warn(`  screenshot failed: ${png}`);
+			if (ok) {
+				pngs.push(png);
+			} else {
+				console.warn(`  screenshot failed: ${png}`);
+			}
 		}
 	}
 }
@@ -120,7 +127,8 @@ if (pngs.length > 0) {
 	const res = spawnSync(["pwsh", "-NoProfile", "-File", trim, ...pngs], {
 		stdout: "inherit",
 	});
-	if (res.exitCode !== 0)
+	if (res.exitCode !== 0) {
 		console.warn("Could not trim screenshots (pwsh missing?).");
+	}
 }
 console.log(`Wrote ${jobs.length} previews to ${outDir}`);

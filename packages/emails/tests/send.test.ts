@@ -33,8 +33,8 @@ const EMAIL: OutgoingEmail = {
 };
 
 interface Call {
-	url: string;
 	init: RequestInit;
+	url: string;
 }
 
 function recorder() {
@@ -65,7 +65,9 @@ function setup(
 				);
 			});
 		}
-		if (next instanceof Error) return Promise.reject(next);
+		if (next instanceof Error) {
+			return Promise.reject(next);
+		}
 		return Promise.resolve(next);
 	}) as unknown as typeof fetch;
 	const provider = createEmailProvider({
