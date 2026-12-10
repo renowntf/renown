@@ -9,8 +9,8 @@
  * second. Orange is the game's QuestMap_ActiveOrange, 212 127 25.
  *
  * data-power on .ct-dev: "wait" until first seen, "boot" while it powers on,
- * "on" after. Without it (reduced motion, an old browser) the screen just
- * shows. */
+ * "on" after; data-glass while the glass is still dark. Without them (reduced
+ * motion, an old browser) the screen just shows. */
 
 .ct-tv {
 	position: absolute;
@@ -54,8 +54,11 @@
 	left: 0 !important;
 }
 
-.ct-dev[data-power="wait"] > .ct-page {
-	visibility: hidden;
+/* On a wide device the sheet prints on the glass, so it waits for light. */
+@container (min-width: 760px) {
+	.ct-dev[data-glass] > .ct-page {
+		visibility: hidden;
+	}
 }
 
 .ct-dev[data-power="boot"] .ct-tv__black {
@@ -66,10 +69,6 @@
 	animation:
 		ct-tv-noise 833ms steps(1) infinite,
 		ct-tv-boot 1800ms both;
-}
-
-.ct-dev[data-power="boot"] > .ct-page {
-	animation-delay: 600ms;
 }
 
 .ct-dev[data-power="on"] .ct-tv__static {

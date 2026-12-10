@@ -242,10 +242,10 @@ export function ConTracker({
 						)}
 					</div>
 					<div aria-hidden="true" className="ct-tv" ref={tv}>
+						<i className="ct-tv__black" />
 						<i className="ct-tv__static" />
 						<i className="ct-tv__bar" />
 						<i className="ct-tv__bar ct-tv__bar--slow" />
-						<i className="ct-tv__black" />
 					</div>
 				</div>
 				{/* biome-ignore lint/performance/noImgElement: the game's PDA frame */}

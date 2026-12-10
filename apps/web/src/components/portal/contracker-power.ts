@@ -21,8 +21,10 @@
 
 import { playSound } from "../sound";
 
-/** When the switch clicks, and when the boot is over. */
+/** When the switch clicks, when the glass has light (the picked node's sheet
+ * prints on it from then), and when the boot is over. */
 const SWITCH_AT_MS = 400;
+const LIT_AT_MS = 700;
 const BOOT_MS = 1800;
 
 function stillDevice(): boolean {
@@ -41,6 +43,7 @@ export function powerOn(device: HTMLElement | null): (() => void) | undefined {
 	}
 	const timers: number[] = [];
 	device.dataset.power = "wait";
+	device.dataset.glass = "dark";
 	const seen = new IntersectionObserver(
 		(entries) => {
 			if (!entries.some((entry) => entry.isIntersecting)) {
@@ -50,6 +53,9 @@ export function powerOn(device: HTMLElement | null): (() => void) | undefined {
 			device.dataset.power = "boot";
 			timers.push(
 				window.setTimeout(() => playSound("tab"), SWITCH_AT_MS),
+				window.setTimeout(() => {
+					delete device.dataset.glass;
+				}, LIT_AT_MS),
 				window.setTimeout(() => {
 					device.dataset.power = "on";
 				}, BOOT_MS)
@@ -64,6 +70,7 @@ export function powerOn(device: HTMLElement | null): (() => void) | undefined {
 			window.clearTimeout(timer);
 		}
 		delete device.dataset.power;
+		delete device.dataset.glass;
 	};
 }
 
