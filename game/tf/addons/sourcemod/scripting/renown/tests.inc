@@ -261,6 +261,9 @@ void RunRenownTests()
     // Defined in spawn_spots_tests.inc: the shared spot rules.
     RunRenownTestSuite("spawn spot order", RenownTest_SpawnSpotOrder);
     RunRenownTestSuite("spawn spots", RenownTest_SpawnSpots);
+    // Defined in spawn_spots_checks_tests.inc: the stuck checks.
+    RunRenownTestSuite("spawn spot floors", RenownTest_SpawnSpotFloors);
+    RunRenownTestSuite("spawn spot checks", RenownTest_SpawnSpotChecks);
     // Defined in invasion_puppet_tests.inc: the bomb carrier stays in first person.
     RunRenownTestSuite("invasion stand-in view", RenownTest_InvasionPuppetView);
     RunRenownTestSuite("invasion forced view rule", RenownTest_InvasionForcedViewRule);
@@ -268,6 +271,10 @@ void RunRenownTests()
     // a nav mesh.
     RunRenownTestSuite("ground route rules", RenownTest_GroundRules);
     RunRenownTestSuite("ground route graph", RenownTest_GroundGraph);
+    // Defined in objective_ground_tests.inc: Escort and Raid without a nav
+    // mesh, on the map's own ground.
+    RunRenownTestSuite("no nav mesh objective hold", RenownTest_NoNavObjectiveHold);
+    RunRenownTestSuite("no nav mesh objective anchors", RenownTest_NoNavObjectiveAnchors);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
     // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
@@ -355,8 +362,10 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/exp_tests.inc"
 
 #include "renown/spawn_spots_tests.inc"
+#include "renown/spawn_spots_checks_tests.inc"
 
 #include "renown/ground_tests.inc"
+#include "renown/objective_ground_tests.inc"
 
 #include "renown/wave_pars_tests.inc"
 

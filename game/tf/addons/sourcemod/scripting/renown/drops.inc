@@ -85,16 +85,15 @@ void DropBotLoot(int bot, RenownTier tier)
         return;
     }
     // Where the robot fell when a merc can stand there, else the nearest nav
-    // place in reach, else where it fell (spawn_spots.inc).
+    // place in reach, else beside the nearest merc, else where it fell
+    // (spawn_spots.inc).
     float fell[3], origin[3];
     GetClientAbsOrigin(bot, fell);
     FindRenownItemSpot(fell, origin);
     if (tier >= Tier_Chaos)
     {
         float second[3];
-        second[0] = origin[0] + 24.0;
-        second[1] = origin[1];
-        second[2] = origin[2];
+        FindRenownSecondItemSpot(origin, second);
         CreateRenownBonusPack(second, Drop_ClassToken, TokenTier_Elite, GetRandomInt(0, 8));
     }
     RenownTokenTier tokenTier = TokenTier_Freelance;

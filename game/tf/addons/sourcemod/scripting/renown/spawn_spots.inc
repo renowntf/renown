@@ -16,17 +16,24 @@
 //     spots found safe before (spawn_cache.inc), then the nav provider's
 //     hiding spots, then the nav places.
 //   - item spots: a dropped token or ammo pack lands where the robot fell
-//     when a merc can stand there, else on the nearest nav place in reach.
+//     when a merc can stand there, else on the nearest nav place in reach,
+//     else beside the nearest living merc.
 //   - player spots: the old way, where a player stands right now. The
 //     fallback when the map has no nav spots, and for an item with no nav
 //     place in reach.
-// Every spot passes the stuck checks (FindRenownSpotAt): ground under it,
-// room for the hull, outside every spawn room and trigger_hurt.
+// Every spot passes the stuck checks (FindRenownSpotAt): inside the world,
+// walkable ground under it (no wall or steep slope), room for the hull,
+// outside every spawn room and trigger_hurt.
 // Included from spawn_safety.inc.
 
 #define RENOWN_SPOT_HULL_WIDTH 48.0
 #define RENOWN_ITEM_SPOT_REACH 600.0
 #define RENOWN_ITEM_SPOT_TRIES 4
+// The steepest ground a player walks on: the engine's floor normal (about 45
+// degrees).
+#define RENOWN_SPOT_WALKABLE_NORMAL 0.7
+// How far under a spot the walkable check looks for its floor.
+#define RENOWN_SPOT_FLOOR_DEPTH 16.0
 
 enum RenownSpotSource
 {
@@ -34,8 +41,10 @@ enum RenownSpotSource
     Spot_Here = 0,
     // A nav place or nav spot.
     Spot_Nav,
-    // Where a player stands or fell: the old way.
-    Spot_Player
+    // Beside a living merc: the fallback without a nav place.
+    Spot_Player,
+    // Nothing passed: where it fell, unchecked (the robot stood there).
+    Spot_Fell
 };
 
 // Nav places: [x, y, z, width], read on first need for each map.
@@ -118,12 +127,12 @@ bool IsRenownHurtPosition(const float origin[3], const float hullMins[3], const 
 }
 
 // The stuck checks for one point: the ground under it, room for a hull of
-// this scale, no spawn room and no trigger_hurt. `spot` is where it stands.
-// worldOnly leaves players out of the hull check: they walk away, the world
-// does not.
+// this scale, no spawn room and no trigger_hurt, inside the world on
+// walkable ground. `spot` is where it stands. worldOnly leaves players out of
+// the hull check: they walk away, the world does not.
 bool FindRenownSpotAt(const float source[3], float spot[3], int ignoreEntity, float scale, bool worldOnly = false)
 {
-    if (!FindRenownSafeSpawnCandidate(source, spot, ignoreEntity, scale, worldOnly))
+    if (IsRenownSpotOutsideWorld(source) || !FindRenownSafeSpawnCandidate(source, spot, ignoreEntity, scale, worldOnly))
     {
         return false;
     }
@@ -131,7 +140,46 @@ bool FindRenownSpotAt(const float source[3], float spot[3], int ignoreEntity, fl
     float hullMaxs[3] = { 24.0, 24.0, 82.0 };
     ScaleVector(hullMins, scale);
     ScaleVector(hullMaxs, scale);
-    return !IsRenownHurtPosition(spot, hullMins, hullMaxs);
+    return !IsRenownHurtPosition(spot, hullMins, hullMaxs) && IsRenownSpotWalkable(spot);
+}
+
+// Out of bounds: past the map's edge or in the void between its rooms.
+bool IsRenownSpotOutsideWorld(const float point[3])
+{
+    float copy[3];
+    copy[0] = point[0];
+    copy[1] = point[1];
+    copy[2] = point[2];
+    return TR_PointOutsideWorld(copy);
+}
+
+// The floor right under the spot is inside the world and no steeper than a
+// player can walk: a ledge of a wall or a roof slope is no spot.
+bool IsRenownSpotWalkable(const float spot[3])
+{
+    if (IsRenownSpotOutsideWorld(spot))
+    {
+        return false;
+    }
+    float below[3];
+    below[0] = spot[0];
+    below[1] = spot[1];
+    below[2] = spot[2] - RENOWN_SPAWN_CLEARANCE - RENOWN_SPOT_FLOOR_DEPTH;
+    Handle trace = TR_TraceRayFilterEx(spot, below, MASK_PLAYERSOLID, RayType_EndPoint, RenownSpawnTraceFilter, RENOWN_SPAWN_IGNORE_PLAYERS);
+    bool walkable = TR_DidHit(trace) && !TR_StartSolid(trace);
+    if (walkable)
+    {
+        float normal[3];
+        TR_GetPlaneNormal(trace, normal);
+        walkable = IsRenownFloorNormalWalkable(normal);
+    }
+    delete trace;
+    return walkable;
+}
+
+bool IsRenownFloorNormalWalkable(const float normal[3])
+{
+    return normal[2] >= RENOWN_SPOT_WALKABLE_NORMAL;
 }
 
 // ---- Nav spots ----------------------------------------------------------------
@@ -223,9 +271,28 @@ bool FindRenownNavPlaceSpot(float origin[3], int ignoreEntity, float scale)
 
 // Where a dropped item lands: where the robot fell when a merc can stand
 // there; else the nearest nav place within reach that passes the checks;
-// else where the robot fell, the old way. Players are left out of the hull
-// check: a robot that falls among its group still drops at its feet.
+// else (no nav mesh, or no nav place passed) where the nearest living merc
+// stands; else where the robot fell, the old way. Players are left out of
+// the hull check: a robot that falls among its group still drops at its feet.
 RenownSpotSource FindRenownItemSpot(const float origin[3], float spot[3], float reach = RENOWN_ITEM_SPOT_REACH)
+{
+    RenownSpotSource source = FindRenownItemNavSpot(origin, spot, reach);
+    if (source != Spot_Fell)
+    {
+        return source;
+    }
+    if (FindRenownNearestPlayerSpot(origin, spot, TFTeam_Red))
+    {
+        return Spot_Player;
+    }
+    spot[0] = origin[0];
+    spot[1] = origin[1];
+    spot[2] = origin[2];
+    return Spot_Fell;
+}
+
+// Here or the nearest nav place in reach; Spot_Fell when neither passed.
+RenownSpotSource FindRenownItemNavSpot(const float origin[3], float spot[3], float reach)
 {
     if (FindRenownSpotAt(origin, spot, -1, 1.0, true))
     {
@@ -254,10 +321,28 @@ RenownSpotSource FindRenownItemSpot(const float origin[3], float spot[3], float 
             return Spot_Nav;
         }
     }
-    spot[0] = origin[0];
-    spot[1] = origin[1];
-    spot[2] = origin[2];
-    return Spot_Player;
+    return Spot_Fell;
+}
+
+// A second item beside the first (a Chaos robot's extra token): 24 units to
+// one side where that passes the stuck checks, else on the first one's spot.
+void FindRenownSecondItemSpot(const float first[3], float spot[3])
+{
+    static const float sides[4][2] = { { 24.0, 0.0 }, { -24.0, 0.0 }, { 0.0, 24.0 }, { 0.0, -24.0 } };
+    for (int side = 0; side < sizeof(sides); side++)
+    {
+        float beside[3];
+        beside[0] = first[0] + sides[side][0];
+        beside[1] = first[1] + sides[side][1];
+        beside[2] = first[2];
+        if (FindRenownSpotAt(beside, spot, -1, 1.0, true))
+        {
+            return;
+        }
+    }
+    spot[0] = first[0];
+    spot[1] = first[1];
+    spot[2] = first[2];
 }
 
 // Keeps the `max` nearest places, nearest first. Returns the new count.
@@ -305,7 +390,9 @@ int CollectRenownPlayerSpots(ArrayList spots, TFTeam team)
 // Alive on the team, on the ground and out of the spawn room (a robot still
 // in its spawn has the hidden Uber). RED counts mercs only, never a
 // spectator's camera.
-bool IsRenownSpotPlayer(int client, TFTeam team)
+// needGround false takes a merc in the air too: the stuck checks look for
+// the ground under them anyway.
+bool IsRenownSpotPlayer(int client, TFTeam team, bool needGround = true)
 {
     if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(team))
     {
@@ -315,7 +402,36 @@ bool IsRenownSpotPlayer(int client, TFTeam team)
     {
         return false;
     }
-    return (GetEntityFlags(client) & FL_ONGROUND) != 0 && !TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden);
+    return (!needGround || (GetEntityFlags(client) & FL_ONGROUND) != 0) && !TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden);
+}
+
+// The item fallback: the spot of the living player of the team nearest
+// `origin` that passes the stuck checks, of the RENOWN_ITEM_SPOT_TRIES
+// nearest. Players are left out of the hull check, as for item spots.
+bool FindRenownNearestPlayerSpot(const float origin[3], float spot[3], TFTeam team)
+{
+    int nearest[RENOWN_ITEM_SPOT_TRIES];
+    float distances[RENOWN_ITEM_SPOT_TRIES];
+    int count;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownSpotPlayer(client, team, false))
+        {
+            float position[3];
+            GetClientAbsOrigin(client, position);
+            count = InsertRenownNearestPlace(nearest, distances, count, RENOWN_ITEM_SPOT_TRIES, client, GetVectorDistance(origin, position));
+        }
+    }
+    for (int rank = 0; rank < count; rank++)
+    {
+        float position[3];
+        GetClientAbsOrigin(nearest[rank], position);
+        if (FindRenownSpotAt(position, spot, nearest[rank], 1.0, true))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool AddRenownPlayerSpot(ArrayList spots, int client)
