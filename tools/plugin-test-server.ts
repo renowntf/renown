@@ -246,7 +246,12 @@ export function runServer(
 						windowsVerbatimArguments: true,
 					}
 				)
-			: spawn(binary, args, { cwd: server, stdio: "ignore" });
+			: // srcds_run starts the server again after a crash unless told
+				// not to: a crash must end the run, not loop until the timeout.
+				spawn(binary, [...args, "-norestart"], {
+					cwd: server,
+					stdio: "ignore",
+				});
 		const timer = setTimeout(() => {
 			if (windows && child.pid) {
 				// The whole tree: cmd and the srcds it started.

@@ -1,0 +1,297 @@
+#!/usr/bin/env bash
+# Compiles the Renown plugin and runs its tests in a TF2 dedicated server, on
+# Linux: a build container or a Linux build host, never a player's machine.
+# On Windows the same steps are tools/compile-sourcemod.ps1 (compile) and
+# tools/plugin-test.ts with a server install (tests).
+#
+#   bash tools/plugin-linux.sh compile
+#       SourceMod 1.12's spcomp builds every plugin tools/compile-sourcemod.ps1
+#       builds (the release build, into game/tf/addons/sourcemod/plugins), then
+#       the test builds tools/plugin-test.ts makes (RENOWN_TESTS=1, the
+#       self-test build and tests/renown_aot_selftest.sp). Any compile error
+#       fails the run; every warning is printed.
+#
+#   bash tools/plugin-linux.sh test [tools/plugin-test.ts options]
+#       Needs `bun install` first (the fixtures read packages/game-data).
+#       Installs a TF2 dedicated server with SteamCMD (app 232250, anonymous),
+#       MetaMod:Source and SourceMod into the cache, then runs
+#       `bun tools/plugin-test.ts --server <it>` with the options given
+#       (none: the unit tests on mvm_decoy; --live heads, --selftest, ...).
+#       The server is held to the test-server rules: bound to 127.0.0.1,
+#       sv_lan 1, bots only, sv_voiceenable 0 and sv_allowupload 0 in its
+#       server.cfg, the Renown API pointed at a closed local port, and the run
+#       stops if a Source-Server-Relay.cfg is anywhere in the server's tree.
+#
+# Cache: $RENOWN_PLUGIN_CACHE, default node_modules/.cache/renown-plugin (kept
+# between runs where node_modules is kept). The server install is about 12 GB.
+# Exit codes: those of tools/plugin-test.ts for test (0 passed, 1 a check
+# failed, 2 the run did not finish, 3 setup), 1 for a compile error, 3 for a
+# setup problem in this script.
+
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+CACHE=${RENOWN_PLUGIN_CACHE:-$ROOT/node_modules/.cache/renown-plugin}
+SCRIPTING=$ROOT/game/tf/addons/sourcemod/scripting
+PLUGINS=$ROOT/game/tf/addons/sourcemod/plugins
+
+# SourceMod 1.12 (the build CI compiles with) and MetaMod:Source 1.12, pinned
+# with the sha256 GitHub publishes for each release file.
+SM_FILE=sourcemod-1.12.0-git7251-linux.tar.gz
+SM_URL=https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7251/$SM_FILE
+SM_SHA256=a7d40c35bf32d396327d887c13a3d348a096d896c3f81c4d3528d92ad10cb820
+MM_FILE=mmsource-1.12.0-git1231-linux.tar.gz
+MM_URL=https://github.com/alliedmodders/metamod-source/releases/download/1.12.0.1231/$MM_FILE
+MM_SHA256=12605ab107b2dbf0c3820b48c37b0e5fc0dde92acbb8d7282e6a92d06aa36a74
+# The SourcePawn NavMesh parser compile-sourcemod.ps1 builds, same commit.
+NAVMESH_COMMIT=2179f82ea57410a8840cef6f85b1f66e78f54657
+STEAMCMD_URL=https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
+TF2_APP=232250
+SERVER=$CACHE/tf2ds
+
+say() { echo "plugin-linux: $*" >&2; }
+die() { echo "plugin-linux: $*" >&2; exit "${2:-3}"; }
+
+[ "$(uname -s)" = Linux ] || die "Linux only; on Windows use tools/compile-sourcemod.ps1 and tools/plugin-test.ts"
+mkdir -p "$CACHE/downloads"
+
+# download <url> <file> [sha256]: once into the cache, checked when a sum is given.
+download() {
+	local path=$CACHE/downloads/$2
+	if [ ! -s "$path" ]; then
+		say "downloading $1"
+		curl --fail --location --silent --show-error --retry 3 -o "$path.part" "$1"
+		mv "$path.part" "$path"
+	fi
+	if [ -n "${3:-}" ] && ! echo "$3  $path" | sha256sum --check --status; then
+		rm -f "$path"
+		die "sha256 mismatch for $2"
+	fi
+	echo "$path"
+}
+
+# The stock SourceMod tree: spcomp and its include folder.
+sourcemod_tree() {
+	local tree=$CACHE/sourcemod-7251
+	if [ ! -d "$tree/addons/sourcemod/scripting/include" ]; then
+		local archive
+		archive=$(download "$SM_URL" "$SM_FILE" "$SM_SHA256")
+		rm -rf "$tree" && mkdir -p "$tree"
+		tar -xzf "$archive" -C "$tree"
+	fi
+	echo "$tree"
+}
+
+spcomp_in() {
+	local scripting=$1/addons/sourcemod/scripting name
+	for name in spcomp64 spcomp; do
+		if [ -f "$scripting/$name" ]; then
+			chmod +x "$scripting/$name"
+			echo "$scripting/$name"
+			return
+		fi
+	done
+	die "no spcomp in $scripting"
+}
+
+# The pinned Attack on Teufort checkout (tools/aot.lock.json), kept in the
+# cache; exported as AOT_DIR so tools/aot-source.ts uses the same one.
+aot_checkout() {
+	local repo commit dir=$CACHE/aot
+	repo=$(sed -n 's/.*"repo": *"\([^"]*\)".*/\1/p' "$ROOT/tools/aot.lock.json")
+	commit=$(sed -n 's/.*"commit": *"\([0-9a-f]\{40\}\)".*/\1/p' "$ROOT/tools/aot.lock.json")
+	[ -n "$repo" ] && [ -n "$commit" ] || die "tools/aot.lock.json needs repo and commit"
+	if [ ! -d "$dir/.git" ] || ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
+		rm -rf "$dir"
+		git clone --quiet --no-checkout "$repo" "$dir" >&2
+	fi
+	if ! git -C "$dir" cat-file -e "$commit^{commit}" 2>/dev/null; then
+		git -C "$dir" fetch --quiet origin >&2
+	fi
+	git -C "$dir" checkout --quiet --force --detach "$commit" >&2
+	echo "$dir"
+}
+
+# The NavMesh parser source with compile-sourcemod.ps1's three SourcePawn 1.12 fixes.
+navmesh_source() {
+	local dir=$CACHE/navmesh-$NAVMESH_COMMIT/addons/sourcemod/scripting base
+	base=https://raw.githubusercontent.com/KitRifty/sourcepawn-navmesh/$NAVMESH_COMMIT/addons/sourcemod/scripting
+	if [ ! -s "$dir/include/navmesh.inc" ] || [ ! -s "$dir/navmesh.sp" ]; then
+		mkdir -p "$dir/include"
+		curl --fail --location --silent --show-error --retry 3 -o "$dir/navmesh.sp" "$base/navmesh.sp"
+		curl --fail --location --silent --show-error --retry 3 -o "$dir/include/navmesh.inc" "$base/include/navmesh.inc"
+		sed -i \
+			-e 's/NavPathCostFunctor iCostFunction/Function iCostFunction/' \
+			-e 's/view_as<NavPathCostFunctor>(GetNativeFunction(4))/GetNativeFunction(4)/' \
+			-e 's/return g_TerrorNavMeshNavMaxViewDistance;/return view_as<int>(g_TerrorNavMeshNavMaxViewDistance);/' \
+			"$dir/navmesh.sp"
+	fi
+	echo "$dir"
+}
+
+# run_spcomp <label> <cwd> <args...>: prints spcomp's whole output; a compile error fails the run.
+run_spcomp() {
+	local label=$1 cwd=$2 status=0 output
+	shift 2
+	say "compiling $label"
+	output=$(cd "$cwd" && "$SPCOMP" "$@" 2>&1) || status=$?
+	echo "$output" | grep -E "warning|error|fatal|Code size|Data size" || true
+	if [ "$status" -ne 0 ]; then
+		echo "$output" | tail -n 40
+		say "FAILED: $label (spcomp exit $status)"
+		COMPILE_FAILED=$((COMPILE_FAILED + 1))
+	fi
+}
+
+compile_all() {
+	local sm aot navmesh work
+	sm=$(sourcemod_tree)
+	SPCOMP=$(spcomp_in "$sm")
+	aot=$(aot_checkout)
+	export AOT_DIR=$aot
+	navmesh=$(navmesh_source)
+	COMPILE_FAILED=0
+	mkdir -p "$PLUGINS"
+	local stock=$sm/addons/sourcemod/scripting/include
+	local aot_scripting=$aot/addons/sourcemod/scripting
+	local release_includes=(-i "$stock" -i "$SCRIPTING/include" -i "$aot_scripting/include" -i "$SCRIPTING"
+		-i "$SCRIPTING/third_party/trails-chroma/include" -i "$SCRIPTING/third_party/dropweapon" -i "$navmesh/include")
+	local name source
+	# The release build, the list and order of tools/compile-sourcemod.ps1.
+	while read -r name source; do
+		run_spcomp "$name" "$ROOT" "${release_includes[@]}" -O2 -o "$PLUGINS/$name" "$source"
+	done <<-LIST
+		aot.smx $aot_scripting/aot.sp
+		renown.smx $SCRIPTING/renown.sp
+		navmesh.smx $navmesh/navmesh.sp
+		ghostmode.smx $SCRIPTING/third_party/ghostmode/ghostmode.sp
+		trails-chroma.smx $SCRIPTING/third_party/trails-chroma/trails-chroma.sp
+		team_radar.smx $SCRIPTING/third_party/team-radar/team_radar.sp
+		stamina.smx $SCRIPTING/third_party/stamina/stamina.sp
+		TF2Chat-Annotations.smx $SCRIPTING/third_party/chat-annotations/TF2Chat-Annotations.sp
+		AllClassReviveMarker.smx $SCRIPTING/third_party/allclassrevivemarker/AllClassReviveMarker.sp
+		tf2dropweapon.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon.sp
+		tf2dropweapon_config.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon_config.sp
+	LIST
+	# The test builds, the way tools/plugin-test-server.ts compiles them: the
+	# repo's and AOT's includes without navmesh.inc.
+	work=$(mktemp -d)
+	mkdir -p "$work/include"
+	cp -r "$SCRIPTING/include/." "$aot_scripting/include/." "$work/include/"
+	rm -f "$work/include/navmesh.inc"
+	local test_includes=(-i "$aot_scripting" -i "$stock" -i "$work/include" -i . -i third_party/trails-chroma/include
+		-i third_party/dropweapon -i tests)
+	run_spcomp "renown.sp RENOWN_TESTS=1" "$SCRIPTING" renown.sp "${test_includes[@]}" RENOWN_TESTS=1 -o "$work/renown-tests.smx"
+	run_spcomp "renown.sp self-test build" "$SCRIPTING" renown.sp "${test_includes[@]}" RENOWN_TESTS=1 RENOWN_ROBOT_TEST=1 \
+		RENOWN_ESCORT_TEST=1 -o "$work/renown-selftest.smx"
+	run_spcomp "tests/renown_aot_selftest.sp" "$SCRIPTING" tests/renown_aot_selftest.sp "${test_includes[@]}" \
+		-o "$work/renown_aot_selftest.smx"
+	rm -rf "$work"
+	if [ "$COMPILE_FAILED" -ne 0 ]; then
+		say "compile: $COMPILE_FAILED build(s) failed"
+		exit 1
+	fi
+	say "compile: every build compiled"
+}
+
+# The 32-bit runtime SteamCMD needs, from the image's package manager.
+steamcmd_packages() {
+	if [ -e /lib32/libc.so.6 ] && [ -e /usr/lib32/libstdc++.so.6 ]; then
+		return
+	fi
+	command -v apt-get >/dev/null || die "SteamCMD needs lib32gcc-s1 and lib32stdc++6 (no apt-get here)"
+	say "installing SteamCMD's 32-bit runtime"
+	apt-get update -qq >/dev/null
+	DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 ca-certificates >/dev/null
+}
+
+install_server() {
+	local free_gb
+	free_gb=$(df -Pk "$CACHE" | awk 'NR == 2 { print int($4 / 1048576) }')
+	if [ ! -d "$SERVER/tf/maps" ] && [ "$free_gb" -lt 20 ]; then
+		die "the TF2 server needs about 12 GB and the cache disk has $free_gb GB free"
+	fi
+	steamcmd_packages
+	local steamcmd=$CACHE/steamcmd archive
+	if [ ! -x "$steamcmd/steamcmd.sh" ]; then
+		mkdir -p "$steamcmd"
+		archive=$(download "$STEAMCMD_URL" steamcmd_linux.tar.gz)
+		tar -xzf "$archive" -C "$steamcmd"
+	fi
+	# SteamCMD often stops on its first start after a self-update: try again.
+	local attempt status log=$CACHE/steamcmd.log
+	for attempt in 1 2 3; do
+		say "SteamCMD: TF2 dedicated server (app $TF2_APP), try $attempt"
+		status=0
+		"$steamcmd/steamcmd.sh" +force_install_dir "$SERVER" +login anonymous +app_update "$TF2_APP" +quit \
+			>"$log" 2>&1 || status=$?
+		grep -E "Success|Error|ERROR|Update state|Missing" "$log" | tail -n 5 >&2 || true
+		if [ "$status" -eq 0 ] && [ -d "$SERVER/tf/maps" ]; then
+			break
+		fi
+		[ "$attempt" -lt 3 ] || die "SteamCMD did not install the TF2 server (exit $status)"
+	done
+	# srcds looks for the Steam client library in ~/.steam/sdk32 and sdk64.
+	mkdir -p "$HOME/.steam/sdk32" "$HOME/.steam/sdk64"
+	ln -sf "$steamcmd/linux32/steamclient.so" "$HOME/.steam/sdk32/steamclient.so"
+	ln -sf "$steamcmd/linux64/steamclient.so" "$HOME/.steam/sdk64/steamclient.so"
+	# MetaMod:Source and SourceMod, once per pinned version.
+	local stamp=$SERVER/tf/addons/.renown-plugin-linux
+	if [ "$(cat "$stamp" 2>/dev/null)" != "$MM_FILE $SM_FILE" ]; then
+		archive=$(download "$MM_URL" "$MM_FILE" "$MM_SHA256")
+		tar -xzf "$archive" -C "$SERVER/tf"
+		archive=$(download "$SM_URL" "$SM_FILE" "$SM_SHA256")
+		tar -xzf "$archive" -C "$SERVER/tf"
+		echo "$MM_FILE $SM_FILE" > "$stamp"
+	fi
+	say "server: $(du -sh "$SERVER" | cut -f1), $(ls "$SERVER" | grep -E '^srcds_run' | tr '\n' ' ')"
+}
+
+# The test-server rules, checked and written before every run.
+hold_server() {
+	local relay
+	relay=$(find "$SERVER" -iname 'Source-Server-Relay.cfg' -print -quit)
+	[ -z "$relay" ] || die "refusing to run: $relay is in the server's tree"
+	mkdir -p "$SERVER/tf/cfg"
+	cat > "$SERVER/tf/cfg/server.cfg" <<-CFG
+		// Written by tools/plugin-linux.sh for each test run: a bots-only test
+		// server on 127.0.0.1, no voice and no uploads.
+		hostname "Renown plugin test"
+		sv_lan 1
+		sv_voiceenable 0
+		sv_allowupload 0
+		sv_allowdownload 0
+		sv_password ""
+		rcon_password ""
+		tf_allow_server_hibernation 0
+		renown_api_url "http://127.0.0.1:9"
+		renown_sync_url "http://127.0.0.1:9/api/renown/server-sync"
+		renown_sync_token ""
+	CFG
+}
+
+case "${1:-}" in
+	compile)
+		compile_all
+		;;
+	test)
+		shift
+		command -v bun >/dev/null || die "the test run needs bun"
+		AOT_DIR=$(aot_checkout)
+		export AOT_DIR
+		install_server
+		hold_server
+		cd "$ROOT"
+		status=0
+		bun tools/plugin-test.ts --server "$SERVER" "$@" || status=$?
+		if [ "$status" -ne 0 ] && [ -f "$SERVER/tf/console.log" ]; then
+			say "last 60 console lines:"
+			tail -n 60 "$SERVER/tf/console.log"
+		fi
+		exit "$status"
+		;;
+	*)
+		sed -n '2,30p' "$0"
+		exit 64
+		;;
+esac
