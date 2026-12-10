@@ -19,7 +19,12 @@ import {
 	STRANGER_DISCORD,
 	textOf,
 } from "./fakes";
-import { ALREADY_LINKED, NO_CALLER, NOT_LINKED, UNLINKED } from "./link-handlers";
+import {
+	ALREADY_LINKED,
+	NO_CALLER,
+	NOT_LINKED,
+	UNLINKED,
+} from "./link-handlers";
 import { NOT_LINKED_SELF } from "./player";
 import { UNAVAILABLE } from "./reply";
 
@@ -39,7 +44,11 @@ function run(interaction: Interaction): Promise<InteractionResponse> {
 
 /** A command as Discord posts it in a DM: the caller is `user`, not `member`. */
 function dm(name: string, userId: string): Interaction {
-	const { member: _member, guild_id: _guild, ...rest } = command(name, {}, userId);
+	const {
+		member: _member,
+		guild_id: _guild,
+		...rest
+	} = command(name, {}, userId);
 	return { ...rest, user: { global_name: "Example Stranger", id: userId } };
 }
 
@@ -49,7 +58,9 @@ describe("/link", () => {
 		const message = messageOf(response);
 		expect(message.flags).toBe(64);
 		expect(message.allowed_mentions).toEqual({ parse: [] });
-		expect(state.linkStarts).toEqual([{ id: STRANGER_DISCORD, name: "example" }]);
+		expect(state.linkStarts).toEqual([
+			{ id: STRANGER_DISCORD, name: "example" },
+		]);
 		const button = message.components?.[0]?.components[0];
 		expect(message.components?.[0]?.type).toBe(ComponentType.ActionRow);
 		expect(button?.type).toBe(ComponentType.Button);
@@ -71,8 +82,12 @@ describe("/link", () => {
 	});
 
 	test("an option posted with the command cannot pick the Steam account", async () => {
-		await run(command("link", { steamid: "76561198000007002" }, STRANGER_DISCORD));
-		expect(state.linkStarts).toEqual([{ id: STRANGER_DISCORD, name: "example" }]);
+		await run(
+			command("link", { steamid: "76561198000007002" }, STRANGER_DISCORD)
+		);
+		expect(state.linkStarts).toEqual([
+			{ id: STRANGER_DISCORD, name: "example" },
+		]);
 		expect(state.links.has(STRANGER_DISCORD)).toBe(false);
 	});
 
@@ -89,9 +104,9 @@ describe("/link", () => {
 
 	test("a failing start answers 'try again'", async () => {
 		state.down = true;
-		expect(isRefusal(await run(command("link", {}, STRANGER_DISCORD)), UNAVAILABLE)).toBe(
-			true
-		);
+		expect(
+			isRefusal(await run(command("link", {}, STRANGER_DISCORD)), UNAVAILABLE)
+		).toBe(true);
 	});
 });
 
@@ -105,13 +120,15 @@ describe("/unlink", () => {
 	});
 
 	test("a caller with no link is told so", async () => {
-		expect(isRefusal(await run(command("unlink", {}, STRANGER_DISCORD)), NOT_LINKED)).toBe(
-			true
-		);
+		expect(
+			isRefusal(await run(command("unlink", {}, STRANGER_DISCORD)), NOT_LINKED)
+		).toBe(true);
 	});
 
 	test("only ever the caller's own link", async () => {
-		await run(command("unlink", { player: `<@${ADA_DISCORD}>` }, STRANGER_DISCORD));
+		await run(
+			command("unlink", { player: `<@${ADA_DISCORD}>` }, STRANGER_DISCORD)
+		);
 		expect(state.links.has(ADA_DISCORD)).toBe(true);
 	});
 });

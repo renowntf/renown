@@ -17,16 +17,9 @@ export const env = createEnv({
 		DATABASE_URL: z.string().min(1),
 		// The Discord bot (apps/server/src/discord). Off while the application
 		// id or public key is unset. The public key checks Discord's request
-		// signatures. The bot token is only for registering the slash commands
-		// (register-commands.ts): never logged, never in an answer.
+		// signatures. Both are public values. The API never holds the bot token:
+		// only apps/discord's register-commands.ts reads it, for one run.
 		DISCORD_APPLICATION_ID: z
-			.string()
-			.regex(/^[0-9]{15,21}$/)
-			.optional(),
-		DISCORD_BOT_TOKEN: z.string().min(50).optional(),
-		// Optional: register the commands in one server only (they update at
-		// once there; global commands can take up to an hour).
-		DISCORD_GUILD_ID: z
 			.string()
 			.regex(/^[0-9]{15,21}$/)
 			.optional(),

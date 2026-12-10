@@ -1,6 +1,6 @@
 # Discord bot: internal notes
 
-Updated 10 Dec 2026 (placeholder blitz, rows 12 and 13). The bot is built and tested against fakes, and switched off: the Renown Discord app does not exist yet.
+Updated 10 Dec 2026 (ship/renown-1210-final). The bot is built and tested against fakes and on the real routes, and is switched on by two public values on the API: `DISCORD_APPLICATION_ID` (the Renown app is `1580484039440080898`) and `DISCORD_PUBLIC_KEY`. The API needs no bot token and its env schema has no slot for one.
 
 ## Off until the app's values are set
 
@@ -29,7 +29,7 @@ Ended codes are dropped an hour after they end (TTL index), so a replay within t
 
 - The bot's handlers run on the fake data port with `bun test` in `apps/discord`.
 - The server's `test` list runs `discord-crypto`, `discord-standing`, `discord-interactions-routes` and `discord-link-routes` on the fake database.
-- `apps/server/src/discord-link-store-mongo.test.ts` runs the link store on a real MongoDB (25 confirms racing one code, ended and replaced codes, a Steam account moving). It is skipped unless `TEST_MONGO_URL` is set, and it is kept out of the `test` list because it mocks `@renown/db` for its process: run it alone, as `bun test src/discord-link-store-mongo.test.ts` in a build pool job with `--mongo`.
+- `apps/server/src/discord-link-store-mongo.test.ts` runs the link store on a real MongoDB (25 confirms racing one code, ended and replaced codes, a Steam account moving). It is skipped unless `TEST_MONGO_URL` is set. It mocks `@renown/db` for its process, so the server's `test` script runs it in a `bun test` of its own after the main list; a build pool job with `--mongo` sets the URL.
 - The site's tests are `src/lib/discord-link.test.ts`, `src/lib/discord-link-gate.test.ts` and `src/components/discord` in `apps/web`, covering the page's states, its API calls and its steps.
 
 ## Switching it on, in short

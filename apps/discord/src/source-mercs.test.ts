@@ -48,21 +48,43 @@ const levels = {
 			],
 		},
 	],
-	prestige: { careerXp: 120_000, prestige: 1, rank: 2, tier: 3, title: "Example prestige" },
-	season: { seasonNumber: 4, stars: 2, title: "Example star", xpIntoStar: 0, xpPerStar: 100 },
+	prestige: {
+		careerXp: 120_000,
+		prestige: 1,
+		rank: 2,
+		tier: 3,
+		title: "Example prestige",
+	},
+	season: {
+		seasonNumber: 4,
+		stars: 2,
+		title: "Example star",
+		xpIntoStar: 0,
+		xpPerStar: 100,
+	},
 	steamId: ADA,
 	titles: ["Example title"],
 };
 
 const routes: Record<string, { status: number; body: unknown }> = {
 	[`/api/renown/cosmetics/player/${ADA}`]: {
-		body: { equipped: { title: title?.id }, inGame: {}, steamId: ADA, weapons: {} },
+		body: {
+			equipped: { title: title?.id },
+			inGame: {},
+			steamId: ADA,
+			weapons: {},
+		},
 		status: 200,
 	},
 	[`/api/renown/levels/player/${ADA}`]: { body: levels, status: 200 },
 	[`/api/renown/showcase/player/${ADA}`]: {
 		body: {
-			slots: ["mastery:soldier:3", `coin:${coin?.id}:3`, "boss:halloween-horsemann", "nonsense"],
+			slots: [
+				"mastery:soldier:3",
+				`coin:${coin?.id}:3`,
+				"boss:halloween-horsemann",
+				"nonsense",
+			],
 			steamId: ADA,
 		},
 		status: 200,
@@ -83,7 +105,8 @@ const routes: Record<string, { status: number; body: unknown }> = {
 const api: ApiReader = async (path) =>
 	routes[path] ?? { body: { error: "Not found" }, status: 404 };
 const down: ApiReader = async () => ({ body: null, status: 503 });
-const standingOf: StandingReader = async (steamId) => (steamId === ADA ? standing : null);
+const standingOf: StandingReader = async (steamId) =>
+	steamId === ADA ? standing : null;
 
 describe("readMerc", () => {
 	test("a merc with a standing is known by their name; anyone else is not", async () => {
@@ -145,7 +168,10 @@ describe("readProfile", () => {
 
 describe("readStats", () => {
 	test("the career sheet, numbers only", async () => {
-		expect(await readStats(api, merc)).toEqual({ ...merc, stats: { kills: 40 } });
+		expect(await readStats(api, merc)).toEqual({
+			...merc,
+			stats: { kills: 40 },
+		});
 	});
 
 	test("a merc who never played has no stats yet, which is not an outage", async () => {
@@ -161,7 +187,12 @@ describe("readStats", () => {
 describe("readClassLine", () => {
 	test("the class's level, time, stats and best three weapons", async () => {
 		const line = await readClassLine(api, merc, "soldier");
-		expect(line).toMatchObject({ classId: "soldier", level: 7, maxed: false, seconds: 3600 });
+		expect(line).toMatchObject({
+			classId: "soldier",
+			level: 7,
+			maxed: false,
+			seconds: 3600,
+		});
 		expect(line?.stats).toEqual({ damage: 5000, kills: 40 });
 		expect(line?.weapons.map((weapon) => weapon.id)).toEqual([
 			"rocket_launcher",
@@ -172,7 +203,12 @@ describe("readClassLine", () => {
 
 	test("a class not played yet is level 1 with nothing on it", async () => {
 		const line = await readClassLine(api, merc, "medic");
-		expect(line).toMatchObject({ level: 1, seconds: 0, stats: {}, weapons: [] });
+		expect(line).toMatchObject({
+			level: 1,
+			seconds: 0,
+			stats: {},
+			weapons: [],
+		});
 	});
 });
 

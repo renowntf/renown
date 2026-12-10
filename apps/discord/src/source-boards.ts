@@ -40,9 +40,16 @@ function countryOf(value: unknown): string | null {
 }
 
 /** The gate's answer for one kind; null when it could not be read. */
-async function kindOpen(api: ApiReader, kind: BoardKindId): Promise<boolean | null> {
+async function kindOpen(
+	api: ApiReader,
+	kind: BoardKindId
+): Promise<boolean | null> {
 	const answer = await api(RECORDS_GATE_PATH);
-	if (answer.status !== 200 || !isRecord(answer.body) || !isRecord(answer.body.kinds)) {
+	if (
+		answer.status !== 200 ||
+		!isRecord(answer.body) ||
+		!isRecord(answer.body.kinds)
+	) {
 		return null;
 	}
 	return answer.body.kinds[kind] === true;
@@ -118,7 +125,10 @@ function timerRow(row: Record<string, unknown>): BoardRow | null {
 }
 
 /** Any board, behind the data gate, worldwide or of one country. */
-export async function readBoard(api: ApiReader, query: BoardQuery): Promise<BoardAnswer> {
+export async function readBoard(
+	api: ApiReader,
+	query: BoardQuery
+): Promise<BoardAnswer> {
 	const title = boardTitle(query);
 	const open = await kindOpen(api, BOARD_KIND[query.board]);
 	if (open === null) {

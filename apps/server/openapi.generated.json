@@ -1492,7 +1492,7 @@
 		}
 	},
 	"info": {
-		"description": "The Renown API behind renown.tf: the lobby and queue, parties, records, progress, seasons and the shop. This document lists every route a visitor or a signed-in player can call. Admin routes, game server routes and webhooks are left out.\n\n**Sessions.** Signed-in routes read the Better Auth session cookie that Steam sign-in on renown.tf sets. Browsers send it with `credentials: \"include\"` from renown.tf; the API's CORS allows that site only.\n\n**Errors.** Every refusal answers JSON of the form `{ \"error\": \"...\" }` with a 4xx status, or 503 when a store behind the route is down. A body over a route's size limit answers 413 with the same shape.\n\n**Caching.** Public reads send `Cache-Control: public` with a short max-age. Answers for one player send `private, no-store`.",
+		"description": "The Renown API behind renown.tf. This document describes its status routes, the lobby and the queue, and parties: what each route takes and what it answers. Admin routes, game server routes and webhooks are left out.\n\n**Sessions.** Signed-in routes read the Better Auth session cookie that Steam sign-in on renown.tf sets. Browsers send it with `credentials: \"include\"` from renown.tf; the API's CORS allows that site only.\n\n**Errors.** Every refusal answers JSON of the form `{ \"error\": \"...\" }` with a 4xx status, or 503 when a store behind the route is down. A body over a route's size limit answers 413 with the same shape.\n\n**Caching.** Public reads send `Cache-Control: public` with a short max-age. Answers for one player send `private, no-store`.",
 		"title": "Renown API",
 		"version": "1.0.0"
 	},
@@ -1830,7 +1830,7 @@
 		},
 		"/api/renown/openapi.json": {
 			"get": {
-				"description": "This document: the OpenAPI 3.1 description of every public and signed-in route, built from the API's own route definitions. Cached for five minutes.",
+				"description": "This document: the OpenAPI 3.1 description of the status, queue and party routes, built from the API's own route definitions. Cached for five minutes.",
 				"operationId": "getOpenapiJson",
 				"responses": {
 					"200": {
@@ -4093,84 +4093,12 @@
 			"name": "Status"
 		},
 		{
-			"description": "The main menu's boards: the public bootstrap, the signed-in portal, playlists, servers and activity.",
-			"name": "Portal"
-		},
-		{
-			"description": "A merc's own profile: badges, stat displays, the spell shop, the showcase shelf and the shown country.",
-			"name": "Profile"
-		},
-		{
 			"description": "The lobby every visitor sees and the queue a signed-in player waits in, with their matchmaking settings.",
 			"name": "Queue"
 		},
 		{
 			"description": "Parties of Steam friends: invites, requests, the leader's playlist pick and queueing together.",
 			"name": "Party"
-		},
-		{
-			"description": "Signing up before the servers open, the recruitment drive and its call-up codes.",
-			"name": "Enlistment"
-		},
-		{
-			"description": "Matches in progress on the live servers, as the live board shows them.",
-			"name": "Live"
-		},
-		{
-			"description": "Leaderboards, match records, run history and the MvM statistics boards.",
-			"name": "Records"
-		},
-		{
-			"description": "Timed runs: the speedrun boards, rankings and single runs.",
-			"name": "Timed runs"
-		},
-		{
-			"description": "Progress a merc earns by playing: achievements, class mastery, class clears, levels, the Collector book and service badges.",
-			"name": "Progress"
-		},
-		{
-			"description": "Weapon records and the robots a merc has fought.",
-			"name": "Arsenal"
-		},
-		{
-			"description": "Gauntlet perk picks between waves and the Gauntlet board.",
-			"name": "Gauntlet"
-		},
-		{
-			"description": "Contract rotation boards and rerolls.",
-			"name": "Contracts"
-		},
-		{
-			"description": "The season pass, its rewards and the community goals of the season.",
-			"name": "Seasons"
-		},
-		{
-			"description": "Seasonal events: birthdays, daily duty and surges of double rewards.",
-			"name": "Events"
-		},
-		{
-			"description": "The Mann Co. catalog of cosmetics bought with earned metal, and what a merc wears.",
-			"name": "Cosmetics"
-		},
-		{
-			"description": "Class loadouts as Steam and the game servers report them.",
-			"name": "Loadout"
-		},
-		{
-			"description": "Ratings of matches, missions and maps.",
-			"name": "Ratings"
-		},
-		{
-			"description": "A merc's notifications: read, dismiss and list them.",
-			"name": "Notifications"
-		},
-		{
-			"description": "Promotions the site and the game servers show, and the clicks on them.",
-			"name": "Promotions"
-		},
-		{
-			"description": "Game balance values the site shows to players.",
-			"name": "Tunables"
 		}
 	]
 }

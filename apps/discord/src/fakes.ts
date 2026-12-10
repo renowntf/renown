@@ -30,8 +30,14 @@ export const SITE = "https://renown.example";
 /** How long the fake's link pages last, as the real one's do. */
 export const LINK_MINUTES = 10;
 
-export const ada: Merc = { displayName: "Example Ada", steamId: "76561198000007001" };
-export const ben: Merc = { displayName: "Example *Ben* <@1>", steamId: "76561198000007002" };
+export const ada: Merc = {
+	displayName: "Example Ada",
+	steamId: "76561198000007001",
+};
+export const ben: Merc = {
+	displayName: "Example *Ben* <@1>",
+	steamId: "76561198000007002",
+};
 
 /** Discord users: Ada's is linked, the stranger's is not. */
 export const ADA_DISCORD = "300000000000000001";

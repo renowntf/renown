@@ -22,7 +22,12 @@ import {
 	STRANGER_DISCORD,
 	textOf,
 } from "./fakes";
-import { INVALID, NOT_FOUND, NOT_LINKED_OTHER, NOT_LINKED_SELF } from "./player";
+import {
+	INVALID,
+	NOT_FOUND,
+	NOT_LINKED_OTHER,
+	NOT_LINKED_SELF,
+} from "./player";
 import { UNAVAILABLE } from "./reply";
 
 // The bot's command handlers on fake data: answers, empty states, unknown
@@ -63,7 +68,6 @@ describe("dispatch", () => {
 		const response = await run(command("rank", { player: ada.steamId }));
 		expect(isRefusal(response, UNAVAILABLE)).toBe(true);
 	});
-
 });
 
 describe("/rank", () => {
@@ -195,7 +199,9 @@ describe("/leaderboard", () => {
 
 	test("a board with no rows is never offered, worldwide or for one country", async () => {
 		state.boards.set("career", rows);
-		const none = await run(command("leaderboard", { board: "career", country: "fr" }));
+		const none = await run(
+			command("leaderboard", { board: "career", country: "fr" })
+		);
 		expect(
 			isRefusal(
 				none,
@@ -208,7 +214,9 @@ describe("/leaderboard", () => {
 
 	test("a board the API does not have is refused with its reason", async () => {
 		state.closedBoards.add("map");
-		const response = await run(command("leaderboard", { board: "map", map: "mvm_decoy" }));
+		const response = await run(
+			command("leaderboard", { board: "map", map: "mvm_decoy" })
+		);
 		expect(isRefusal(response, "Example: no such board.")).toBe(true);
 	});
 

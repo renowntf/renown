@@ -46,7 +46,10 @@ export async function linkCommand(
 		id: caller.id,
 		name: callerName(interaction),
 	});
-	const minutes = Math.max(1, Math.round((started.expiresAt - Date.now()) / 60_000));
+	const minutes = Math.max(
+		1,
+		Math.round((started.expiresAt - Date.now()) / 60_000)
+	);
 	const embed = noticeEmbed(
 		[
 			`Open the page below in the browser where you are signed in to Renown with Steam, then press Link. It works once and ends <t:${Math.floor(started.expiresAt / 1000)}:R> (${minutes} min).`,

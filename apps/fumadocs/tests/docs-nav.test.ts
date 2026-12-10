@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { Item, Node } from "fumadocs-core/page-tree";
 import { loader } from "fumadocs-core/source";
 
-import { docFiles, pageSlugs, readDoc } from "./docs-pages";
+import { docFiles, pageSlugs, readAppFile, readDoc } from "./docs-pages";
 
 // Builds the sidebar the way the docs site does, from the real files in
 // content/docs, so a page missing from meta.json or a renamed file shows up.
@@ -12,6 +12,9 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 const TITLE_LINE = /^title:\s*(.+)$/m;
 // "---Title---" entries are sidebar separators and "..." pulls in every page not listed
 const SEPARATOR = /^---.*---$/;
+// "...api" pulls in the API reference: the pages lib/source.ts makes from the
+// OpenAPI document, not files in content/docs.
+const API_REFERENCE = "...api";
 
 function frontmatterTitle(text: string): string | undefined {
 	const block = text.match(FRONTMATTER);
@@ -23,7 +26,7 @@ const meta = JSON.parse(readDoc("meta.json")) as {
 	title: string;
 };
 const listedPages = meta.pages.filter(
-	(page) => !SEPARATOR.test(page) && page !== "..."
+	(page) => !SEPARATOR.test(page) && page !== "..." && page !== API_REFERENCE
 );
 
 const source = loader({
@@ -96,6 +99,17 @@ describe("docs sidebar", () => {
 			"---In the field---",
 			"---Contracts and levels---",
 			"---Items and people---",
+			"---API reference---",
 		]);
+	});
+
+	test("the API reference comes last, and only with a document that has routes", () => {
+		expect(meta.pages.slice(-2)).toEqual([
+			"---API reference---",
+			API_REFERENCE,
+		]);
+		const file = readAppFile("openapi/renown-public.generated.json");
+		const spec = JSON.parse(file) as { paths: Record<string, unknown> };
+		expect(Object.keys(spec.paths).length).toBeGreaterThan(0);
 	});
 });

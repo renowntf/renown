@@ -19,7 +19,8 @@ export interface BotContext {
 }
 
 export const LINK_FIRST = "Link your Steam account first: run /link.";
-export const UNAVAILABLE = "Renown could not answer right now. Try again in a minute.";
+export const UNAVAILABLE =
+	"Renown could not answer right now. Try again in a minute.";
 
 /** Text of all embeds as Discord counts it toward the 6000 limit. */
 function embedLength(embed: Embed): number {

@@ -3,7 +3,9 @@
 // its JSON into plain values without trusting its shape.
 
 /** One request to the API's own routes, answered with its status and JSON. */
-export type ApiReader = (path: string) => Promise<{ status: number; body: unknown }>;
+export type ApiReader = (
+	path: string
+) => Promise<{ status: number; body: unknown }>;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -16,7 +18,9 @@ export function text(value: unknown): string | undefined {
 
 /** A finite number, never below 0; anything else is 0. */
 export function count(value: unknown): number {
-	return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
+	return typeof value === "number" && Number.isFinite(value)
+		? Math.max(0, value)
+		: 0;
 }
 
 /** The JSON object a route answered with 200, or null. */

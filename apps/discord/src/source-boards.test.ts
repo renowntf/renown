@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { NO_BOARD_KINDS, RECORDS_GATE_PATH } from "@renown/game-data";
 
 import type { BoardQuery } from "./data";
-import { BOARD_KIND, boardPath, NO_SUCH_BOARD, readBoard } from "./source-boards";
+import {
+	BOARD_KIND,
+	boardPath,
+	NO_SUCH_BOARD,
+	readBoard,
+} from "./source-boards";
 import type { ApiReader } from "./source-read";
 
 // The board reads over the API's public routes, behind the data gate. The
@@ -23,7 +28,10 @@ function fakeApi(
 		async read(path) {
 			asked.push(path);
 			if (path === RECORDS_GATE_PATH) {
-				return { body: { kinds: { ...NO_BOARD_KINDS, ...kinds }, open: true }, status: 200 };
+				return {
+					body: { kinds: { ...NO_BOARD_KINDS, ...kinds }, open: true },
+					status: 200,
+				};
 			}
 			return boards[path] ?? { body: { error: "Not found" }, status: 404 };
 		},
@@ -34,9 +42,28 @@ const career: BoardQuery = { board: "career" };
 const careerSg: BoardQuery = { board: "career", country: "SG" };
 
 const entries = [
-	{ country: "SG", displayName: "Example Ada", rank: 1, steamId: "76561198000007001", unit: "level", value: 90 },
-	{ country: null, displayName: "Example Cid", rank: 2, unit: "level", value: 80 },
-	{ country: "SG", displayName: "Example Dee", rank: 3, unit: "level", value: 70 },
+	{
+		country: "SG",
+		displayName: "Example Ada",
+		rank: 1,
+		steamId: "76561198000007001",
+		unit: "level",
+		value: 90,
+	},
+	{
+		country: null,
+		displayName: "Example Cid",
+		rank: 2,
+		unit: "level",
+		value: 80,
+	},
+	{
+		country: "SG",
+		displayName: "Example Dee",
+		rank: 3,
+		unit: "level",
+		value: 70,
+	},
 ];
 
 describe("readBoard", () => {
@@ -58,7 +85,9 @@ describe("readBoard", () => {
 
 	test("an unreadable gate answers 'try again', never an ungated board", async () => {
 		const api: ApiReader = async (path) =>
-			path === RECORDS_GATE_PATH ? { body: null, status: 503 } : { body: { entries }, status: 200 };
+			path === RECORDS_GATE_PATH
+				? { body: null, status: 503 }
+				: { body: { entries }, status: 200 };
 		expect(await readBoard(api, career)).toEqual({ kind: "unavailable" });
 	});
 
@@ -66,24 +95,36 @@ describe("readBoard", () => {
 		const api = fakeApi(
 			{ leaderboards: true },
 			{
-				[boardPath(careerSg)]: { body: { country: "SG", entries, scope: "career" }, status: 200 },
+				[boardPath(careerSg)]: {
+					body: { country: "SG", entries, scope: "career" },
+					status: 200,
+				},
 			}
 		);
 		const answer = await readBoard(api.read, careerSg);
-		expect(api.asked).toEqual([RECORDS_GATE_PATH, "/api/renown/leaderboards?scope=career&country=SG"]);
-		expect(answer.kind === "ok" && answer.rows.map((row) => row.displayName)).toEqual([
-			"Example Ada",
-			"Example Dee",
+		expect(api.asked).toEqual([
+			RECORDS_GATE_PATH,
+			"/api/renown/leaderboards?scope=career&country=SG",
 		]);
+		expect(
+			answer.kind === "ok" && answer.rows.map((row) => row.displayName)
+		).toEqual(["Example Ada", "Example Dee"]);
 	});
 
 	test("an answer whose entries carry no country is never passed off as a country's", async () => {
 		const plain = entries.map(({ country: _country, ...rest }) => rest);
 		const api = fakeApi(
 			{ leaderboards: true },
-			{ [boardPath(careerSg)]: { body: { entries: plain, scope: "career" }, status: 200 } }
+			{
+				[boardPath(careerSg)]: {
+					body: { entries: plain, scope: "career" },
+					status: 200,
+				},
+			}
 		);
-		expect(await readBoard(api.read, careerSg)).toEqual({ kind: "unavailable" });
+		expect(await readBoard(api.read, careerSg)).toEqual({
+			kind: "unavailable",
+		});
 	});
 
 	test("the worldwide board keeps every row, top 10", async () => {
@@ -103,24 +144,45 @@ describe("readBoard", () => {
 	test("a filter the API refuses is no such board", async () => {
 		const query: BoardQuery = { board: "weapon", weaponId: "no-such-gun" };
 		const api = fakeApi({ weapons: true }, {});
-		expect(await readBoard(api.read, query)).toEqual({ kind: "closed", reason: NO_SUCH_BOARD });
+		expect(await readBoard(api.read, query)).toEqual({
+			kind: "closed",
+			reason: NO_SUCH_BOARD,
+		});
 	});
 
 	test("timed clears read the timer board behind the timer kind", async () => {
-		const query: BoardQuery = { board: "clear", country: "SG", missionId: "mvm_example" };
+		const query: BoardQuery = {
+			board: "clear",
+			country: "SG",
+			missionId: "mvm_example",
+		};
 		const rows = [
 			{
 				place: 1,
 				squad: [
-					{ country: "SG", displayName: "Example Ada", steamId: "76561198000007001" },
-					{ country: "SG", displayName: "Example Dee", steamId: "76561198000007003" },
+					{
+						country: "SG",
+						displayName: "Example Ada",
+						steamId: "76561198000007001",
+					},
+					{
+						country: "SG",
+						displayName: "Example Dee",
+						steamId: "76561198000007003",
+					},
 				],
 				timeMs: 754_321,
 			},
 		];
 		const closed = fakeApi({ leaderboards: true }, {});
-		expect(await readBoard(closed.read, query)).toMatchObject({ kind: "ok", rows: [] });
-		const api = fakeApi({ timer: true }, { [boardPath(query)]: { body: { rows }, status: 200 } });
+		expect(await readBoard(closed.read, query)).toMatchObject({
+			kind: "ok",
+			rows: [],
+		});
+		const api = fakeApi(
+			{ timer: true },
+			{ [boardPath(query)]: { body: { rows }, status: 200 } }
+		);
 		expect(boardPath(query)).toBe(
 			"/api/renown/timer/board?missionId=mvm_example&track=mission&limit=10&country=SG"
 		);

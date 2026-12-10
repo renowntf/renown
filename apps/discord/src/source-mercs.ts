@@ -17,7 +17,13 @@ import type {
 	MercStats,
 	ShowcaseLine,
 } from "./data";
-import { type ApiReader, count, isRecord, readObject, text } from "./source-read";
+import {
+	type ApiReader,
+	count,
+	isRecord,
+	readObject,
+	text,
+} from "./source-read";
 import { classLabel, prettyId } from "./style";
 
 // The public reads of one merc: rank, profile, stats and a class's line, from
@@ -78,7 +84,10 @@ async function careerStats(
 	api: ApiReader,
 	steamId: string
 ): Promise<Partial<Record<StatKey, number>> | null | undefined> {
-	const sheet = await readObject(api, `/api/renown/stats/player/${encodeURIComponent(steamId)}`);
+	const sheet = await readObject(
+		api,
+		`/api/renown/stats/player/${encodeURIComponent(steamId)}`
+	);
 	if (!sheet) {
 		return undefined;
 	}
@@ -95,7 +104,9 @@ export function showcaseLabel(key: string): string | null {
 		case "boss":
 			return `Boss defeated: ${halloweenBoss(item.bossId)?.name ?? prettyId(item.bossId)}`;
 		case "coin": {
-			const name = ACHIEVEMENTS.find((entry) => entry.id === item.achievementId)?.name;
+			const name = ACHIEVEMENTS.find(
+				(entry) => entry.id === item.achievementId
+			)?.name;
 			const metal = ACHIEVEMENT_TIERS[item.tier]?.label ?? "";
 			return `${metal} coin: ${name ?? prettyId(item.achievementId)}`.trim();
 		}
@@ -150,12 +161,14 @@ export async function readRank(
 	const season = isRecord(levels.season) ? levels.season : {};
 	return {
 		...merc,
-		careerLevel: standing.careerLevel ?? getCasualProgression(prestige.careerXp).level,
+		careerLevel:
+			standing.careerLevel ?? getCasualProgression(prestige.careerXp).level,
 		careerPlace: standing.careerPlace,
 		country: standing.country,
 		prestige,
 		seasonLevel: standing.seasonLevel ?? 0,
-		seasonNumber: typeof season.seasonNumber === "number" ? season.seasonNumber : null,
+		seasonNumber:
+			typeof season.seasonNumber === "number" ? season.seasonNumber : null,
 		seasonPlace: standing.seasonPlace,
 		starTitle: text(season.title) ?? "",
 		stars: count(season.stars),
@@ -190,12 +203,17 @@ export async function readProfile(
 		showcase: showcaseOf(showcase),
 		stats,
 		titles: Array.isArray(levels.titles)
-			? levels.titles.filter((title): title is string => typeof title === "string")
+			? levels.titles.filter(
+					(title): title is string => typeof title === "string"
+				)
 			: [],
 	};
 }
 
-export async function readStats(api: ApiReader, merc: Merc): Promise<MercStats | null> {
+export async function readStats(
+	api: ApiReader,
+	merc: Merc
+): Promise<MercStats | null> {
 	const stats = await careerStats(api, merc.steamId);
 	return stats === undefined ? null : { ...merc, stats };
 }
@@ -206,12 +224,16 @@ export async function readClassLine(
 	classId: string
 ): Promise<ClassLine | null> {
 	const levels = await readObject(api, levelsPath(merc.steamId));
-	const classes = Array.isArray(levels?.classes) ? levels.classes.filter(isRecord) : null;
+	const classes = Array.isArray(levels?.classes)
+		? levels.classes.filter(isRecord)
+		: null;
 	if (!classes) {
 		return null;
 	}
 	const entry = classes.find((line) => line.classId === classId);
-	const weapons = Array.isArray(entry?.weapons) ? entry.weapons.filter(isRecord) : [];
+	const weapons = Array.isArray(entry?.weapons)
+		? entry.weapons.filter(isRecord)
+		: [];
 	return {
 		...merc,
 		classId,
@@ -222,7 +244,13 @@ export async function readClassLine(
 		weapons: weapons.slice(0, CLASS_WEAPONS).flatMap((weapon) => {
 			const id = text(weapon.id);
 			return id
-				? [{ id, level: Math.max(1, count(weapon.level)), strange: text(weapon.strange) ?? "" }]
+				? [
+						{
+							id,
+							level: Math.max(1, count(weapon.level)),
+							strange: text(weapon.strange) ?? "",
+						},
+					]
 				: [];
 		}),
 	};
