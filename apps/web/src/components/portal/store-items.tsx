@@ -233,10 +233,7 @@ export function StoreItems({
 					</p>
 				)}
 				{state === "ready" && shown.length > 0 && (
-					<ul
-						aria-label={`${sentenceCase(what)} for sale`}
-						className="mc-grid"
-					>
+					<ul aria-label={`${sentenceCase(what)} for sale`} className="mc-grid">
 						{view.goods.map((good) => (
 							<li key={good.id}>
 								<StoreTile
