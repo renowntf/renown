@@ -19,13 +19,14 @@ const CONTROLS =
 
 const DISABLED = ':disabled, [aria-disabled="true"]';
 
-/** First match wins. Like TF2: main tabs slide a panel, the backpack rattles
- * the item, the ConTracker hums. */
+/** First match wins. Like TF2: main tabs slide a panel and the backpack
+ * rattles the item. The Contracts tab slides like the rest: the ConTracker
+ * makes its own burst of static when its screen powers on
+ * (portal/contracker-power.ts), and a second one from the tab would cut it. */
 const CLICK_RULES: readonly (readonly [string, SoundId | null])[] = [
 	// The big Play button: joining makes its own sound.
 	[".rn-btn--xl", null],
 	['a[href^="steam://"]', "join"],
-	['[data-testid="tab-contracts"], [data-testid="dock-contracts"]', "map-open"],
 	['[data-testid="tab-pass"], [data-testid="dock-pass"]', "panel-open"],
 	[".rn-tabs a, .rn-dock button, .rn-logo", "panel-open"],
 	[".fm-pin, .pl-card", "node"],
