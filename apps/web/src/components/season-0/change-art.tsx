@@ -79,7 +79,7 @@ export function ChangeArt({ art }: { art: ChangeArtId }) {
 					<Image
 						alt=""
 						height={96}
-						src="/assets/tf2/mvm-credits-large.png"
+						src="/assets/tf2/mvm-credits.webp"
 						width={96}
 					/>
 					<span>= XP</span>

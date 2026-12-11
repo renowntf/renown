@@ -73,7 +73,7 @@ export const CHAT_EMOTES: readonly ChatEmote[] = [
 	boss("monoculus", "monoculus", "Monoculus"),
 	boss("merasmus", "merasmus", "Merasmus"),
 	boss("skeleton", "skeleton_king", "Skeleton King"),
-	item("credits", "/assets/tf2/mvm-credits-large.png", "Credits"),
+	item("credits", "/assets/tf2/mvm-credits.webp", "Credits"),
 	item("australium", "/assets/tf2/australium-bar.png", "Australium"),
 	item("spellbook", "/assets/tf2/spellbook.png", "Spellbook"),
 	item("duck", "/assets/tf2/duck-journal.png", "Duck Journal"),

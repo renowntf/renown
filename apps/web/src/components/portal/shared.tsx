@@ -60,7 +60,7 @@ export const SLOT_ICON_URLS: Readonly<Record<WeaponSlot, string>> = {
 	secondary: "/assets/tf2/slot-secondary.png",
 };
 export const SPELLBOOK_IMAGE_URL = "/assets/tf2/spellbook.png";
-export const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits-large.png";
+export const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits.webp";
 export const DUCK_JOURNAL_IMAGE_URL = "/assets/tf2/duck-journal.png";
 export const AUSTRALIUM_BAR_IMAGE_URL =
 	"/assets/renown/currency/australium-bar.png";
