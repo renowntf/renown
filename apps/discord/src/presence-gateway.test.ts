@@ -8,6 +8,7 @@ import {
 	GATEWAY_URL,
 	GatewayClient,
 	type GatewayDeps,
+	type GatewayOptions,
 	Op,
 	RESUME_CLOSE_CODE,
 	type SocketLike,
@@ -70,7 +71,7 @@ class Harness {
 	randomValue = 0.5;
 	readonly client: GatewayClient;
 
-	constructor() {
+	constructor(extra: Partial<GatewayOptions> = {}) {
 		const deps: GatewayDeps = {
 			clearTimeout: (handle) => {
 				const id = handle as unknown as number;
@@ -92,7 +93,7 @@ class Harness {
 			},
 		};
 		this.client = new GatewayClient(
-			{ activity: { name: "renown.tf", type: 0 }, token: TOKEN },
+			{ activity: { name: "renown.tf", type: 0 }, token: TOKEN, ...extra },
 			deps
 		);
 	}
@@ -377,6 +378,46 @@ describe("stop", () => {
 		h.advance(BACKOFF_MAX_MS * 10);
 		expect(h.sockets).toHaveLength(1);
 		expect(h.fatals).toEqual([]);
+	});
+});
+
+describe("messages", () => {
+	test("asks for the given intents and hands MESSAGE_CREATE on", () => {
+		const messages: unknown[] = [];
+		const dm = new Harness({
+			intents: 4096,
+			onMessage: (message) => messages.push(message),
+		});
+		dm.client.start();
+		dm.socket.receive({ d: { heartbeat_interval: 41_250 }, op: Op.Hello });
+		expect((dm.socket.sent[0]?.d as { intents: number }).intents).toBe(4096);
+		dm.goOnline();
+		dm.socket.receive({
+			d: { id: "1" },
+			op: Op.Dispatch,
+			s: 2,
+			t: "MESSAGE_CREATE",
+		});
+		dm.socket.receive({
+			d: { id: "2" },
+			op: Op.Dispatch,
+			s: 3,
+			t: "TYPING_START",
+		});
+		expect(messages).toEqual([{ id: "1" }]);
+		dm.client.stop();
+	});
+
+	test("ignores messages when no one listens", () => {
+		h.socket.receive({ d: { heartbeat_interval: 41_250 }, op: Op.Hello });
+		h.goOnline();
+		h.socket.receive({
+			d: { id: "1" },
+			op: Op.Dispatch,
+			s: 2,
+			t: "MESSAGE_CREATE",
+		});
+		expect(h.client.connected).toBe(true);
 	});
 });
 

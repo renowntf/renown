@@ -1,12 +1,12 @@
 # The Discord bot's presence service (apps/discord/src/presence.ts): one
-# Gateway connection that shows the bot as online. It uses only Bun's own
-# WebSocket and HTTP server, so nothing is installed: Bun bundles the two
-# source files into one script, and the runtime image is the same
-# oven/bun:1.4.5 base the server image already uses, so on the host it adds
-# only that script (a few KB) on top of layers that are already there.
+# Gateway connection that shows the bot as online and answers DMs. It uses
+# only Bun's own WebSocket and HTTP server, so nothing is installed: Bun
+# bundles the three source files into one script, and the runtime image is the
+# same oven/bun:1.4.5 base the server image already uses, so on the host it
+# adds only that script (a few KB) on top of layers that are already there.
 FROM oven/bun:1.4.5 AS build
 WORKDIR /app
-COPY apps/discord/src/presence.ts apps/discord/src/presence-gateway.ts apps/discord/src/
+COPY apps/discord/src/presence.ts apps/discord/src/presence-gateway.ts apps/discord/src/dm-reply.ts apps/discord/src/
 RUN bun build apps/discord/src/presence.ts --target=bun --outfile=/out/presence.js
 
 FROM oven/bun:1.4.5 AS discord-presence

@@ -1,39 +1,27 @@
 import {
 	COSMETIC_SLOTS,
 	type CosmeticItem,
-	type CosmeticKind,
 	type CosmeticSlot,
 	cosmeticItem,
 	formatBars,
 } from "@renown/game-data";
 
+import { cardUrl } from "./card-request";
 import { SLOT_LABELS } from "./commands";
 import type { LockerView } from "./data";
-import { EMBED_LIMITS, type Embed, type EmbedField } from "./discord-api";
+import { EMBED_LIMITS, type Embed } from "./discord-api";
 import {
 	COLORS,
 	clip,
-	clipField,
 	loadoutLink,
 	plain,
 	qualityColor,
 	siteLink,
 } from "./style";
 
-// The Locker in Discord: what a merc wears and the items they earned, with
-// the item art the site shows (public/assets/renown). Bought items and bar
-// balances stay off it, as on the site's public answers.
-
-/** The groups the earned list shows, in order; the rest go under "Other". */
-const GROUPS: readonly { kinds: readonly CosmeticKind[]; label: string }[] = [
-	{ kinds: ["hat", "unusual"], label: "Hats" },
-	{ kinds: ["title"], label: "Titles" },
-	{
-		kinds: ["frame", "nameplate", "banner", "backdrop", "profileEffect"],
-		label: "Badges and frames",
-	},
-	{ kinds: ["paint", "noisemaker", "pose"], label: "Paints, sounds and poses" },
-];
+// The Locker in Discord: what a merc wears and the items they earned, as a
+// card with the item art the site shows (public/assets/renown). Bought items
+// and bar balances stay off it, as on the site's public answers.
 
 const QUALITY_PREFIX: Readonly<Record<string, string>> = {
 	collectors: "Collector's ",
@@ -77,63 +65,33 @@ function artOf(
 	)?.image;
 }
 
+/** The Locker as a card (cards.ts) under one line: what the merc wears. */
 export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
 	const earned = itemsOf(view.earned);
-	const wornLines = COSMETIC_SLOTS.flatMap((slot) => {
-		const item = cosmeticItem(view.equipped[slot]);
-		return item ? [`${SLOT_LABELS[slot]}: **${plain(itemName(item))}**`] : [];
-	});
-	const fields: EmbedField[] = [
-		{
-			inline: false,
-			name: "Wearing",
-			value: clipField(
-				wornLines.length > 0 ? wornLines.join("\n") : "Stock: nothing equipped"
-			),
-		},
-	];
-	const shown = new Set<string>();
-	for (const group of GROUPS) {
-		const items = earned.filter((item) => group.kinds.includes(item.kind));
-		for (const item of items) {
-			shown.add(item.id);
-		}
-		if (items.length > 0) {
-			fields.push(groupField(group.label, items));
-		}
-	}
-	const other = earned.filter((item) => !shown.has(item.id));
-	if (other.length > 0) {
-		fields.push(groupField("Other", other));
-	}
-	if (earned.length === 0) {
-		fields.push({
-			inline: false,
-			name: "Earned",
-			value: "Nothing earned yet. Play a mission!",
-		});
-	}
+	const worn = itemsOf(
+		COSMETIC_SLOTS.flatMap((slot) => {
+			const id = view.equipped[slot];
+			return id ? [id] : [];
+		})
+	);
 	const art = artOf(view, earned);
 	const hat = cosmeticItem(view.equipped.hat);
 	return {
 		color: hat ? qualityColor(hat.quality) : COLORS.gold,
-		fields: fields.slice(0, EMBED_LIMITS.fields),
+		description: clip(
+			worn.length > 0
+				? `Wearing ${worn
+						.slice(0, 3)
+						.map((item) => `**${plain(itemName(item))}**`)
+						.join(", ")}`
+				: "Stock look: nothing equipped",
+			EMBED_LIMITS.description
+		),
 		footer: { text: `${earned.length} earned | Renown Locker` },
+		image: { url: cardUrl(siteUrl, { kind: "locker", steamId: view.steamId }) },
 		...(art ? { thumbnail: { url: siteLink(siteUrl, art) } } : {}),
 		title: clip(`${plain(view.displayName)}: Locker`, EMBED_LIMITS.title),
 		url: loadoutLink(siteUrl),
-	};
-}
-
-function groupField(label: string, items: readonly CosmeticItem[]): EmbedField {
-	const names = items.slice(0, 15).map((item) => plain(itemName(item)));
-	const more = items.length - names.length;
-	return {
-		inline: false,
-		name: `${label} (${items.length})`,
-		value: clipField(
-			`${names.join(", ")}${more > 0 ? `, and ${more} more` : ""}`
-		),
 	};
 }
 

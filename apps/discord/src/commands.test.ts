@@ -71,18 +71,21 @@ describe("dispatch", () => {
 });
 
 describe("/rank", () => {
-	test("answers career, prestige, season, places and the flag", async () => {
+	test("answers a rank card under one line, with the flag", async () => {
 		const response = await run(command("rank", { player: ada.steamId }));
 		const [embed] = embedsOf(response);
 		expect(messageOf(response).flags).toBeUndefined();
 		expect(embed?.title).toBe("🇸🇬 Example Ada");
 		expect(embed?.url).toBe(`${SITE}/records/player/${ada.steamId}`);
-		const text = textOf(response);
-		expect(text).toContain("Level **42**");
-		expect(text).toContain("Level **17**");
-		expect(text).toContain("Career: 3rd");
-		expect(text).toContain("Season 1: not ranked");
-		expect(text).toContain("★★");
+		expect(embed?.description).toBe(
+			"Career level **42** | Season 1 level **17**"
+		);
+		expect(embed?.image?.url).toMatch(
+			new RegExp(
+				`^${SITE}/discord/card\\?kind=rank&steam=${ada.steamId}&v=\\d+$`
+			)
+		);
+		expect(embed?.fields).toBeUndefined();
 	});
 
 	test("no player: the caller's linked merc", async () => {
@@ -143,12 +146,12 @@ describe("/rank", () => {
 describe("/leaderboard", () => {
 	const rows = [
 		{
+			classId: "soldier",
 			country: "SG",
 			displayName: "Example Ada",
 			place: 1,
 			unit: "level",
 			value: 90,
-			classId: "soldier",
 		},
 		{
 			country: "DE",
@@ -178,10 +181,10 @@ describe("/leaderboard", () => {
 		);
 		const [embed] = embedsOf(await run(command("leaderboard")));
 		expect(embed?.title).toBe("Board season");
-		const lines = embed?.description?.split("\n") ?? [];
-		expect(lines).toHaveLength(10);
-		expect(lines[0]).toBe("🥇 Example 1 **Lv 100**");
-		expect(lines[3]).toBe("`#4` Example 4 **Lv 97**");
+		expect(embed?.description).toBe("🥇 Example 1 **Lv 100**");
+		expect(embed?.image?.url).toStartWith(
+			`${SITE}/discord/card?kind=board&board=season&v=`
+		);
 		expect(embed?.url).toBe(`${SITE}/records`);
 	});
 
@@ -191,10 +194,10 @@ describe("/leaderboard", () => {
 			await run(command("leaderboard", { board: "career", country: "sg" }))
 		);
 		expect(embed?.title).toBe("Board career 🇸🇬 SG");
-		expect(embed?.description).toBe(
-			"🥇 🇸🇬 Example Ada **Lv 90**\n🥉 🇸🇬 Example Dee **Lv 70**"
+		expect(embed?.description).toBe("🥇 🇸🇬 Example Ada **Lv 90**");
+		expect(embed?.image?.url).toStartWith(
+			`${SITE}/discord/card?kind=board&board=career&country=SG&v=`
 		);
-		expect(embed?.thumbnail?.url).toBe(`${SITE}/assets/tf2/class-soldier.png`);
 	});
 
 	test("a board with no rows is never offered, worldwide or for one country", async () => {
@@ -245,29 +248,31 @@ describe("/leaderboard", () => {
 });
 
 describe("/profile and /stats", () => {
-	test("the profile card: title, levels, titles, showcase, stats, link", async () => {
+	test("the profile card: worn title and career level, then the picture", async () => {
 		const response = await run(command("profile", { player: ada.steamId }));
 		const [embed] = embedsOf(response);
-		expect(embed?.description).toBe("*Example Title*");
-		const text = textOf(response);
-		expect(text).toContain("Overtime, Veteran Soldier");
-		expect(text).toContain("- Soldier mastery, rank 3");
-		// Named as levels, so "Season 0" never reads as the launch season.
-		expect(text).toContain("Career level **");
-		expect(text).toContain("Season level **");
-		expect(text).toContain('"name":"Robots destroyed","value":"800"');
+		expect(embed?.description).toBe("*Example Title* | Career level **42**");
+		expect(embed?.image?.url).toStartWith(
+			`${SITE}/discord/card?kind=profile&steam=${ada.steamId}&v=`
+		);
 		expect(embed?.url).toBe(`${SITE}/records/player/${ada.steamId}`);
 	});
 
-	test("main stats, and a merc with no games yet", async () => {
-		const played = textOf(await run(command("stats", { player: ada.steamId })));
-		expect(played).toContain('"name":"Best wave","value":"31"');
-		expect(played).toContain('"name":"Time played","value":"10h 0m"');
+	test("main stats, and a merc with no games yet (no card)", async () => {
+		const [played] = embedsOf(
+			await run(command("stats", { player: ada.steamId }))
+		);
+		expect(played?.description).toBe(
+			"**800** robots destroyed | best wave **31**"
+		);
+		expect(played?.image?.url).toStartWith(
+			`${SITE}/discord/card?kind=stats&steam=${ada.steamId}&v=`
+		);
 		const fresh = embedsOf(
 			await run(command("stats", { player: ben.steamId }))
 		)[0];
 		expect(fresh?.description).toBe("No games on a Renown server yet.");
-		expect(fresh?.fields).toEqual([]);
+		expect(fresh?.image).toBeUndefined();
 	});
 
 	test("one class's stats with its icon", async () => {
@@ -276,8 +281,10 @@ describe("/profile and /stats", () => {
 		);
 		const [embed] = embedsOf(response);
 		expect(embed?.title).toBe("Example Ada: Soldier");
-		expect(embed?.thumbnail?.url).toBe(`${SITE}/assets/tf2/class-soldier.png`);
-		expect(textOf(response)).toContain("Rocket Launcher: Lv 9, Hale's Own");
+		expect(embed?.description).toBe("Level **12** | 2h 1m played");
+		expect(embed?.image?.url).toStartWith(
+			`${SITE}/discord/card?kind=class&steam=${ada.steamId}&class=soldier&v=`
+		);
 		expect(
 			isRefusal(
 				await run(command("stats", { class: "civilian" })),

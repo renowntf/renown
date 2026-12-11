@@ -1,7 +1,8 @@
 // A minimal Discord Gateway client whose only job is to keep the bot online:
-// it identifies with no intents and a presence, heartbeats, and resumes or
-// reconnects when Discord asks or the connection dies. It reads no events
-// beyond READY and RESUMED. Everything it touches from the outside (socket,
+// it identifies with a presence (and the intents it is given, none by
+// default), heartbeats, and resumes or reconnects when Discord asks or the
+// connection dies. Beyond READY and RESUMED it only hands MESSAGE_CREATE to
+// `onMessage`, when one is given. Everything it touches from the outside (socket,
 // timers, randomness, logging, exit) is passed in, so the tests drive it with
 // a fake socket and fake timers.
 //
@@ -78,6 +79,10 @@ export interface Activity {
 export interface GatewayOptions {
 	activity: Activity;
 	gatewayUrl?: string;
+	/** Gateway intents; 0 (none) by default. */
+	intents?: number;
+	/** Gets each MESSAGE_CREATE event's data, as Discord sent it. */
+	onMessage?: (message: unknown) => void;
 	token: string;
 }
 
@@ -277,6 +282,8 @@ export class GatewayClient {
 			this.markReady("presence: online (READY)");
 		} else if (type === "RESUMED") {
 			this.markReady("presence: online again (RESUMED)");
+		} else if (type === "MESSAGE_CREATE") {
+			this.options.onMessage?.(data);
 		}
 	}
 
@@ -406,7 +413,7 @@ export class GatewayClient {
 export function identifyPayload(options: GatewayOptions): GatewayPayload {
 	return {
 		d: {
-			intents: 0,
+			intents: options.intents ?? 0,
 			presence: {
 				activities: [
 					{ name: options.activity.name, type: options.activity.type },

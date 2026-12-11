@@ -1,5 +1,6 @@
-import { PLAY_PATH, type PlaylistState, type StatKey } from "@renown/game-data";
+import { PLAY_PATH, type PlaylistState } from "@renown/game-data";
 
+import { type CardRequest, cardUrl } from "./card-request";
 import { BOARDS, type BoardId } from "./commands";
 import type {
 	BoardQuery,
@@ -13,7 +14,6 @@ import type {
 import { EMBED_LIMITS, type Embed, type EmbedField } from "./discord-api";
 import {
 	COLORS,
-	classIcon,
 	classLabel,
 	clip,
 	clipField,
@@ -22,14 +22,12 @@ import {
 	formatHours,
 	formatNumber,
 	formatValue,
-	ordinal,
 	placeMark,
 	plain,
 	playerPage,
 	prettyId,
 	siteBase,
 	siteLink,
-	tierBadge,
 } from "./style";
 
 // The bot's answers as Discord embeds, built from plain data only, so the
@@ -59,45 +57,22 @@ function nameWithFlag(
 	return mark ? `${mark} ${plain(name)}` : plain(name);
 }
 
-// /rank --------------------------------------------------------------------
+// /rank, /leaderboard, /profile, /stats ----------------------------------------
+// Each answers with a picture (cards.ts, drawn by the site) and one short line
+// of text, so the answer still reads where pictures are off.
+
+function card(siteUrl: string, request: CardRequest): Pick<Embed, "image"> {
+	return { image: { url: cardUrl(siteUrl, request) } };
+}
 
 export function rankEmbed(rank: MercRank, siteUrl: string): Embed {
-	const prestige =
-		rank.prestige.prestige > 0
-			? `Prestige ${rank.prestige.prestige}, ${rank.prestige.title}`
-			: rank.prestige.title || "No prestige yet";
 	const season =
 		rank.seasonNumber === null ? "Season" : `Season ${rank.seasonNumber}`;
-	const stars =
-		rank.stars > 0
-			? `${"★".repeat(Math.min(rank.stars, 10))}${rank.stars > 10 ? ` x${rank.stars}` : ""}`
-			: "No stars yet";
-	const fields: EmbedField[] = [
-		{
-			inline: true,
-			name: "Career",
-			value: `Level **${formatNumber(rank.careerLevel)}**\nRank ${formatNumber(rank.prestige.rank)}, tier ${rank.prestige.tier}\n${plain(prestige)}`,
-		},
-		{
-			inline: true,
-			name: season,
-			value: `Level **${formatNumber(rank.seasonLevel)}**\n${stars}${rank.starTitle ? `\n${plain(rank.starTitle)}` : ""}`,
-		},
-		{
-			inline: false,
-			name: "Board places",
-			value: [
-				`Career: ${rank.careerPlace ? ordinal(rank.careerPlace) : "not ranked"}`,
-				`${season}: ${rank.seasonPlace ? ordinal(rank.seasonPlace) : "not ranked"}`,
-			].join("\n"),
-		},
-	];
-	const badge = tierBadge(siteUrl, rank.prestige.tier);
 	return {
 		color: COLORS.gold,
-		fields,
+		description: `Career level **${formatNumber(rank.careerLevel)}** | ${season} level **${formatNumber(rank.seasonLevel)}**`,
 		footer: footer(),
-		...(badge ? { thumbnail: { url: badge } } : {}),
+		...card(siteUrl, { kind: "rank", steamId: rank.steamId }),
 		title: clip(
 			nameWithFlag(rank.displayName, rank.country),
 			EMBED_LIMITS.title
@@ -105,8 +80,6 @@ export function rankEmbed(rank: MercRank, siteUrl: string): Embed {
 		url: playerPage(siteUrl, rank.steamId),
 	};
 }
-
-// /leaderboard -------------------------------------------------------------
 
 export function boardLabel(board: BoardId): string {
 	return BOARDS.find((entry) => entry.id === board)?.label ?? board;
@@ -128,11 +101,6 @@ export function boardTitle(query: BoardQuery): string {
 		: boardLabel(query.board);
 }
 
-function boardLine(row: BoardRow): string {
-	const note = row.note ? ` (${plain(row.note)})` : "";
-	return `${placeMark(row.place)} ${nameWithFlag(row.displayName, row.country)} **${formatValue(row.value, row.unit)}**${note}`;
-}
-
 /** Why a board with no rows is not shown: the bot never offers one. */
 export function emptyBoardLine(query: BoardQuery): string {
 	return query.country
@@ -150,103 +118,33 @@ export function boardEmbed(
 	const where = query.country
 		? ` ${flag(query.country)} ${query.country.toUpperCase()}`
 		: "";
-	const top = rows.slice(0, 10);
-	const leader = top[0];
+	const [leader] = rows;
 	return {
 		color: COLORS.red,
-		description: clip(top.map(boardLine).join("\n"), EMBED_LIMITS.description),
+		...(leader
+			? {
+					description: clip(
+						`${placeMark(leader.place)} ${nameWithFlag(leader.displayName, leader.country)} **${formatValue(leader.value, leader.unit)}**`,
+						EMBED_LIMITS.description
+					),
+				}
+			: {}),
 		footer: footer(),
-		...(leader?.classId
-			? { thumbnail: { url: classIcon(siteUrl, leader.classId) } }
-			: {}),
-		...(query.classId && !leader?.classId
-			? { thumbnail: { url: classIcon(siteUrl, query.classId) } }
-			: {}),
+		...card(siteUrl, { kind: "board", query }),
 		title: clip(`${title}${where}`, EMBED_LIMITS.title),
 		url: siteLink(siteUrl, "/records"),
 	};
 }
 
-// /profile and /stats ------------------------------------------------------
-
-/** The stats every MvM merc cares about, in the order shown. */
-export const MAIN_STATS: readonly { key: StatKey; label: string }[] = [
-	{ key: "robotsKilled", label: "Robots destroyed" },
-	{ key: "giantsKilled", label: "Giants destroyed" },
-	{ key: "tanksDestroyed", label: "Tanks destroyed" },
-	{ key: "damage", label: "Damage" },
-	{ key: "healing", label: "Healing" },
-	{ key: "creditsCollected", label: "Credits collected" },
-	{ key: "wavesCleared", label: "Waves cleared" },
-	{ key: "missionsCompleted", label: "Missions completed" },
-	{ key: "bestWave", label: "Best wave" },
-	{ key: "revives", label: "Revives" },
-	{ key: "sentryBustersDestroyed", label: "Sentry Busters" },
-	{ key: "bombResets", label: "Bomb resets" },
-];
-
-function statFields(
-	stats: Partial<Record<StatKey, number>>,
-	only?: readonly StatKey[]
-): EmbedField[] {
-	return MAIN_STATS.filter((stat) => !only || only.includes(stat.key)).map(
-		(stat) => ({
-			inline: true,
-			name: stat.label,
-			value: formatNumber(stats[stat.key] ?? 0),
-		})
-	);
-}
-
 export function profileEmbed(profile: MercProfile, siteUrl: string): Embed {
-	const fields: EmbedField[] = [
-		{
-			inline: true,
-			name: "Levels",
-			value: `Career level **${formatNumber(profile.careerLevel)}**\nSeason level **${formatNumber(profile.seasonLevel)}**`,
-		},
-		{
-			inline: true,
-			name: "Prestige",
-			value: plain(profile.prestige.title || "None yet"),
-		},
-		{
-			inline: false,
-			name: "Titles",
-			value: clipField(
-				profile.titles.length > 0
-					? profile.titles.slice(0, 12).map(plain).join(", ")
-					: "No titles yet"
-			),
-		},
-		{
-			inline: false,
-			name: "Showcase",
-			value: clipField(
-				profile.showcase.length > 0
-					? profile.showcase.map((line) => `- ${plain(line.label)}`).join("\n")
-					: "Nothing in the showcase yet"
-			),
-		},
-	];
-	if (profile.stats) {
-		fields.push(
-			...statFields(profile.stats, [
-				"robotsKilled",
-				"damage",
-				"missionsCompleted",
-			])
-		);
-	}
-	const badge = tierBadge(siteUrl, profile.prestige.tier);
+	const worn = profile.equippedTitle
+		? `*${plain(profile.equippedTitle)}* | `
+		: "";
 	return {
 		color: COLORS.blue,
-		...(profile.equippedTitle
-			? { description: `*${plain(profile.equippedTitle)}*` }
-			: {}),
-		fields,
+		description: `${worn}Career level **${formatNumber(profile.careerLevel)}**`,
 		footer: footer(),
-		...(badge ? { thumbnail: { url: badge } } : {}),
+		...card(siteUrl, { kind: "profile", steamId: profile.steamId }),
 		title: clip(
 			nameWithFlag(profile.displayName, profile.country),
 			EMBED_LIMITS.title
@@ -256,75 +154,39 @@ export function profileEmbed(profile: MercProfile, siteUrl: string): Embed {
 }
 
 export function statsEmbed(merc: MercStats, siteUrl: string): Embed {
-	const stats = merc.stats ?? {};
+	const title = clip(
+		`${plain(merc.displayName)}: MvM stats`,
+		EMBED_LIMITS.title
+	);
+	if (!merc.stats) {
+		return {
+			color: COLORS.red,
+			description: "No games on a Renown server yet.",
+			footer: footer(),
+			title,
+			url: playerPage(siteUrl, merc.steamId),
+		};
+	}
 	return {
 		color: COLORS.red,
-		...(merc.stats ? {} : { description: "No games on a Renown server yet." }),
-		fields: merc.stats
-			? [
-					...statFields(stats),
-					{
-						inline: true,
-						name: "Time played",
-						value: formatHours(stats.timePlayedSeconds ?? 0),
-					},
-				]
-			: [],
+		description: `**${formatNumber(merc.stats.robotsKilled ?? 0)}** robots destroyed | best wave **${formatNumber(merc.stats.bestWave ?? 0)}**`,
 		footer: footer(),
-		title: clip(`${plain(merc.displayName)}: MvM stats`, EMBED_LIMITS.title),
+		...card(siteUrl, { kind: "stats", steamId: merc.steamId }),
+		title,
 		url: playerPage(siteUrl, merc.steamId),
 	};
 }
 
-const CLASS_STAT_LABELS: readonly { key: string; label: string }[] = [
-	{ key: "kills", label: "Robots destroyed" },
-	{ key: "giants", label: "Giants" },
-	{ key: "crits", label: "Crit kills" },
-	{ key: "headshots", label: "Headshots" },
-	{ key: "backstabs", label: "Backstabs" },
-	{ key: "busters", label: "Sentry Busters" },
-	{ key: "tankDamage", label: "Tank damage" },
-	{ key: "healing", label: "Healing" },
-	{ key: "charges", label: "Charges" },
-	{ key: "clears", label: "Clears" },
-];
-
 export function classStatsEmbed(line: ClassLine, siteUrl: string): Embed {
-	const fields: EmbedField[] = [
-		{
-			inline: true,
-			name: "Level",
-			value: `**${formatNumber(line.level)}**${line.maxed ? " (max)" : ""}`,
-		},
-		{ inline: true, name: "Time played", value: formatHours(line.seconds) },
-		...CLASS_STAT_LABELS.filter((stat) => (line.stats[stat.key] ?? 0) > 0).map(
-			(stat) => ({
-				inline: true,
-				name: stat.label,
-				value: formatNumber(line.stats[stat.key] ?? 0),
-			})
-		),
-	];
-	if (line.weapons.length > 0) {
-		fields.push({
-			inline: false,
-			name: "Best weapons",
-			value: clipField(
-				line.weapons
-					.slice(0, 5)
-					.map(
-						(weapon) =>
-							`${prettyId(weapon.id)}: Lv ${weapon.level}${weapon.strange ? `, ${plain(weapon.strange)}` : ""}`
-					)
-					.join("\n")
-			),
-		});
-	}
 	return {
 		color: COLORS.red,
-		fields,
+		description: `Level **${formatNumber(line.level)}**${line.maxed ? " (max)" : ""} | ${formatHours(line.seconds)} played`,
 		footer: footer(),
-		thumbnail: { url: classIcon(siteUrl, line.classId) },
+		...card(siteUrl, {
+			classId: line.classId,
+			kind: "class",
+			steamId: line.steamId,
+		}),
 		title: clip(
 			`${plain(line.displayName)}: ${classLabel(line.classId)}`,
 			EMBED_LIMITS.title

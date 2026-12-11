@@ -49,7 +49,7 @@ function choicesOf(response: InteractionResponse) {
 }
 
 describe("/locker", () => {
-	test("what a merc wears and earned, grouped, with the worn hat's art", async () => {
+	test("what a merc wears, as a card with the worn hat's art", async () => {
 		state.owned.set(ada.steamId, [SANTA, UNREMARKABLE]);
 		state.equipped.set(ada.steamId, { hat: SANTA });
 		const response = await run(command("locker", { player: ada.steamId }));
@@ -59,30 +59,35 @@ describe("/locker", () => {
 		expect(embed?.url).toBe(`${SITE}/loadout`);
 		expect(embed?.footer?.text).toBe("2 earned | Renown Locker");
 		expect(embed?.thumbnail?.url).toStartWith(`${SITE}/`);
-		expect(embed?.fields?.map((field) => field.name)).toEqual([
-			"Wearing",
-			"Hats (1)",
-			"Titles (1)",
-		]);
-		expect(textOf(response)).toContain("Hat: **Genuine Santa Hat 2026**");
+		expect(embed?.description).toBe("Wearing **Genuine Santa Hat 2026**");
+		expect(embed?.image?.url).toStartWith(
+			`${SITE}/discord/card?kind=locker&steam=${ada.steamId}&v=`
+		);
+		expect(embed?.fields).toBeUndefined();
 	});
 
 	test("a merc with nothing worn or earned", async () => {
 		const text = textOf(await run(command("locker", { player: ada.steamId })));
-		expect(text).toContain("Stock: nothing equipped");
-		expect(text).toContain("Nothing earned yet. Play a mission!");
+		expect(text).toContain("Stock look: nothing equipped");
+		expect(text).toContain("0 earned");
 	});
 
 	test("an unknown merc is not found", async () => {
-		const response = await run(command("locker", { player: "76561198000009999" }));
+		const response = await run(
+			command("locker", { player: "76561198000009999" })
+		);
 		expect(isRefusal(response, NOT_FOUND)).toBe(true);
 	});
 });
 
 describe("/equip and /unequip", () => {
 	test("without a linked account both ask to link first and change nothing", async () => {
-		const equip = await run(command("equip", { item: SANTA }, STRANGER_DISCORD));
-		const unequip = await run(command("unequip", { slot: "hat" }, STRANGER_DISCORD));
+		const equip = await run(
+			command("equip", { item: SANTA }, STRANGER_DISCORD)
+		);
+		const unequip = await run(
+			command("unequip", { slot: "hat" }, STRANGER_DISCORD)
+		);
 		expect(isRefusal(equip, LINK_FIRST)).toBe(true);
 		expect(isRefusal(unequip, LINK_FIRST)).toBe(true);
 		expect(state.equipCalls).toEqual([]);
@@ -97,7 +102,9 @@ describe("/equip and /unequip", () => {
 				"Now wearing **Genuine Santa Hat 2026** (Hat)."
 			);
 			// The Loadout's Hats shelf with the item picked (was /locker).
-			expect(embedsOf(response)[0]?.url).toBe(`${SITE}/loadout?item=${encodeURIComponent(SANTA)}#hat`);
+			expect(embedsOf(response)[0]?.url).toBe(
+				`${SITE}/loadout?item=${encodeURIComponent(SANTA)}#hat`
+			);
 		}
 		expect(state.equipped.get(ada.steamId)).toEqual({ hat: SANTA });
 		expect(state.equipCalls).toHaveLength(3);
@@ -119,7 +126,9 @@ describe("/equip and /unequip", () => {
 
 	test("the API's own refusal reaches the caller", async () => {
 		// A free item is offered to the API, whose rules have the last word.
-		const response = await run(command("equip", { item: "title-strange-strange" }));
+		const response = await run(
+			command("equip", { item: "title-strange-strange" })
+		);
 		expect(isRefusal(response, "Not in your backpack")).toBe(true);
 	});
 
@@ -131,14 +140,19 @@ describe("/equip and /unequip", () => {
 		expect(embedsOf(response)[0]?.description).toBe("Hat is empty now.");
 		expect(embedsOf(response)[0]?.url).toBe(`${SITE}/loadout#hat`);
 		expect(state.equipped.get(ada.steamId)).toEqual({});
-		expect(isRefusal(await run(command("unequip", { slot: "shoes" })), "No such slot.")).toBe(
-			true
-		);
+		expect(
+			isRefusal(
+				await run(command("unequip", { slot: "shoes" })),
+				"No such slot."
+			)
+		).toBe(true);
 	});
 
 	test("a failing read answers 'try again'", async () => {
 		state.down = true;
-		expect(isRefusal(await run(command("equip", { item: SANTA })), UNAVAILABLE)).toBe(true);
+		expect(
+			isRefusal(await run(command("equip", { item: SANTA })), UNAVAILABLE)
+		).toBe(true);
 	});
 });
 

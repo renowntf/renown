@@ -1,5 +1,6 @@
 import { serve } from "bun";
 
+import { DIRECT_MESSAGES, dmReplier } from "./dm-reply";
 import {
 	type Activity,
 	GatewayClient,
@@ -8,8 +9,10 @@ import {
 } from "./presence-gateway";
 
 // The bot's presence service: one Gateway connection that makes the Renown bot
-// show as online in Discord. Slash commands do not need it (they reach the API
-// at /api/discord/interactions); without it the bot only looks offline.
+// show as online in Discord and answers direct messages with a short card of
+// the commands that work there (dm-reply.ts). Slash commands do not need it
+// (they reach the API at /api/discord/interactions); without it the bot only
+// looks offline and leaves DMs unanswered.
 //
 //   bun src/presence.ts      (from apps/discord, or `bun run presence`)
 //
@@ -22,6 +25,7 @@ import {
 
 export const DEFAULT_PRESENCE_TEXT = "renown.tf";
 export const DEFAULT_HEALTH_PORT = 3020;
+export const SITE_URL = "https://renown.tf";
 const ACTIVITY_TYPES = new Set([0, 2, 3, 5]);
 const MAX_ACTIVITY_NAME = 128;
 const BOT_PREFIX = /^Bot\s+/i;
@@ -108,8 +112,20 @@ function main(): void {
 		random: Math.random,
 		setTimeout: (fn, ms) => setTimeout(fn, ms),
 	};
+	const onMessage = dmReplier({
+		fetch: (url, init) => fetch(url, init),
+		log,
+		now: Date.now,
+		siteUrl: SITE_URL,
+		token: config.token,
+	});
 	const client = new GatewayClient(
-		{ activity: config.activity, token: config.token },
+		{
+			activity: config.activity,
+			intents: DIRECT_MESSAGES,
+			onMessage,
+			token: config.token,
+		},
 		deps
 	);
 

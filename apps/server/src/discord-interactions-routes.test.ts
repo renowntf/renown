@@ -39,6 +39,7 @@ interface Answer {
 		components?: { components?: { label?: string; url?: string }[] }[];
 		embeds?: {
 			description?: string;
+			image?: { url: string };
 			fields?: { name: string; value: string }[];
 			title?: string;
 		}[];
@@ -281,8 +282,10 @@ describe("Commands on the real data", () => {
 		);
 		const shown = textOf(answer);
 		expect(answer.data?.embeds?.[0]?.title).toContain("Example Ada");
-		expect(shown).toContain("Level **30**");
-		expect(shown).toContain("Career: 2nd");
+		expect(shown).toContain("Career level **30**");
+		expect(answer.data?.embeds?.[0]?.image?.url).toContain(
+			`/discord/card?kind=rank&steam=${ADA.steamId}&v=`
+		);
 	});
 
 	test("/rank of a Steam account Renown never saw is not found", async () => {
@@ -342,5 +345,63 @@ describe("Commands on the real data", () => {
 		);
 		expect(textOf(answer)).toContain("Nobody is on this board");
 		expect(answer.data?.flags).toBe(64);
+	});
+});
+
+describe("GET /api/discord/card: a card's words for the site to draw", () => {
+	interface CardBody {
+		lines?: string[];
+		rows?: { name: string; place: number; value: string }[];
+		stats?: { label: string; value: string }[];
+		title: string;
+	}
+
+	async function card(query: string) {
+		return await request(`/api/discord/card?${query}`);
+	}
+
+	test("a merc's rank card from the real boards, cached for five minutes", async () => {
+		database.seed("renown_leaderboard_entries", [
+			levelRow(1, 30, "Example Ada"),
+			levelRow(9, 50, "Example Higher"),
+		]);
+		const response = await card(`kind=rank&steam=${ADA.steamId}`);
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+		const body = (await response.json()) as CardBody;
+		expect(body.title).toBe("Example Ada");
+		expect(body.stats?.[0]).toEqual({ label: "Career level", value: "30" });
+		expect(body.lines?.join(" ")).toContain("career 2nd");
+	});
+
+	test("a country's board holds only that country's mercs", async () => {
+		database.seed("renown_leaderboard_entries", [
+			levelRow(1, 30, "Example Ada"),
+			levelRow(2, 40, "Example Bea"),
+		]);
+		shows({ [ADA.steamId]: "SG", [BEA.steamId]: "DE" });
+		const body = (await (
+			await card("kind=board&board=career&country=SG")
+		).json()) as CardBody;
+		expect(body.rows?.map((row) => row.name)).toEqual(["Example Ada"]);
+	});
+
+	test("no card (404) for an unknown merc, an empty board or a bad address", async () => {
+		for (const query of [
+			`kind=rank&steam=${sid(77)}`,
+			"kind=board&board=career",
+			"kind=bars&steam=76561198000000001",
+			"kind=rank&steam=nobody",
+		]) {
+			expect((await card(query)).status).toBe(404);
+		}
+	});
+
+	test("works while the bot's interactions are off", async () => {
+		testEnv.DISCORD_PUBLIC_KEY = undefined;
+		database.seed("renown_leaderboard_entries", [
+			levelRow(1, 30, "Example Ada"),
+		]);
+		expect((await card(`kind=stats&steam=${ADA.steamId}`)).status).toBe(200);
 	});
 });

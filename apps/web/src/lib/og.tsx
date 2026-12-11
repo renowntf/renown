@@ -81,6 +81,14 @@ export interface OgStat {
 	value: string;
 }
 
+export interface OgRow {
+	/** Two letters, shown after the name. */
+	country?: string;
+	name: string;
+	place: number;
+	value: string;
+}
+
 export interface OgCardInput {
 	/** The colour of the band down the left; RED unless a map has its own. */
 	accent?: string;
@@ -90,12 +98,18 @@ export interface OgCardInput {
 	kicker: string;
 	/** One or two short lines under the title. */
 	lines?: readonly string[];
-	/** Up to four plates along the bottom. */
-	stats?: readonly OgStat[];
+	/** A PNG from public/ beside the title, such as a class icon. */
+	portrait?: string;
+	/** A board's top 10, in two columns, in place of the plates. */
+	rows?: readonly OgRow[];
 	/** A stamp in the top right corner, such as "World record". */
 	stamp?: string;
+	/** Up to four plates along the bottom. */
+	stats?: readonly OgStat[];
 	title: string;
 }
+
+const LEADING_SLASH = /^\//;
 
 export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 	const [build, secondary, art] = await Promise.all([
@@ -104,7 +118,13 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 		publicFile("assets/tf2/background-mvm.png"),
 	]);
 	// A page's own picture (a map photo) shows brighter than the stock wall.
-	const own = input.art ? await publicFile(input.art.replace(/^\//, "")) : null;
+	const own = input.art
+		? await publicFile(input.art.replace(LEADING_SLASH, ""))
+		: null;
+	const portrait =
+		input.portrait?.endsWith(".png") && !input.stamp
+			? await publicFile(input.portrait.replace(LEADING_SLASH, ""))
+			: null;
 	const picture = own ?? art;
 	const pictureType = (input.art ?? "").endsWith(".jpg")
 		? "image/jpeg"
@@ -134,8 +154,15 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 	const display = build ? "TF2 Build" : "sans-serif";
 	const label = secondary ? "TF2 Secondary" : "sans-serif";
 	const stats = (input.stats ?? []).slice(0, 4);
+	const rows = (input.rows ?? []).slice(0, 10);
 	const titleSize =
-		input.title.length > 26 ? 76 : input.title.length > 16 ? 96 : 120;
+		input.title.length > 26 || rows.length > 0
+			? 76
+			: input.title.length > 16
+				? 96
+				: 120;
+	// A board's rows reach up the right side, so its portrait stays small.
+	const portraitSize = rows.length > 0 ? 112 : 190;
 	// Four plates only fit beside the wordmark when they are a size smaller.
 	const compact = stats.length >= 4;
 
@@ -247,7 +274,7 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 							lineHeight: 0.95,
 							marginTop: 12,
 							// Leave the stamp its corner.
-							maxWidth: input.stamp ? 760 : 1000,
+							maxWidth: input.stamp || portrait ? 760 : 1000,
 							textShadow: "0 5px 0 rgba(0,0,0,0.55)",
 							textTransform: "uppercase",
 						}}
@@ -262,7 +289,7 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 								display: "flex",
 								fontSize: 30,
 								marginTop: 14,
-								maxWidth: 900,
+								maxWidth: portrait ? 760 : 900,
 							}}
 						>
 							{line}
@@ -270,6 +297,7 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 					))}
 				</div>
 
+				{rows.length > 0 ? <OgRows display={display} rows={rows} /> : null}
 				<div style={{ alignItems: "flex-end", display: "flex" }}>
 					<div style={{ display: "flex", gap: compact ? 12 : 16 }}>
 						{stats.map((stat) => (
@@ -313,6 +341,23 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 					</div>
 				</div>
 			</div>
+			{portrait ? (
+				// biome-ignore lint/performance/noImgElement: rendered to a PNG, not a page
+				<img
+					alt=""
+					height={portraitSize}
+					src={dataUrl(portrait, "image/png")}
+					style={{
+						height: portraitSize,
+						objectFit: "contain",
+						position: "absolute",
+						right: 64,
+						top: 104,
+						width: portraitSize,
+					}}
+					width={portraitSize}
+				/>
+			) : null}
 			{input.stamp ? (
 				<div
 					style={{
@@ -336,6 +381,80 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 			) : null}
 		</div>,
 		{ ...OG_SIZE, fonts: fonts.length > 0 ? fonts : undefined }
+	);
+}
+
+/** A board's rows: two columns of five, the podium in gold. */
+function OgRows({
+	display,
+	rows,
+}: {
+	display: string;
+	rows: readonly OgRow[];
+}) {
+	const columns = [rows.slice(0, 5), rows.slice(5, 10)].filter(
+		(column) => column.length > 0
+	);
+	return (
+		<div style={{ display: "flex", gap: 28 }}>
+			{columns.map((column) => (
+				<div
+					key={column[0]?.place}
+					style={{
+						display: "flex",
+						flexDirection: "column",
+						gap: 8,
+						width: 520,
+					}}
+				>
+					{column.map((row) => (
+						<div
+							key={row.place}
+							style={{
+								alignItems: "center",
+								background: "rgba(23,19,17,0.72)",
+								borderLeft: `6px solid ${row.place <= 3 ? GOLD : RED}`,
+								display: "flex",
+								fontSize: 28,
+								height: 50,
+								padding: "0 16px",
+							}}
+						>
+							<div
+								style={{
+									color: row.place <= 3 ? GOLD : MUTED,
+									display: "flex",
+									fontFamily: display,
+									width: 52,
+								}}
+							>
+								{row.place}
+							</div>
+							<div
+								style={{
+									display: "flex",
+									flexGrow: 1,
+									overflow: "hidden",
+									whiteSpace: "nowrap",
+								}}
+							>
+								{row.name}
+								{row.country ? (
+									<span style={{ color: MUTED, marginLeft: 10 }}>
+										{row.country}
+									</span>
+								) : null}
+							</div>
+							<div
+								style={{ color: GOLD, display: "flex", fontFamily: display }}
+							>
+								{row.value}
+							</div>
+						</div>
+					))}
+				</div>
+			))}
+		</div>
 	);
 }
 

@@ -1,4 +1,8 @@
-import { COSMETIC_SLOTS, type CosmeticSlot, LEVEL_CLASSES } from "@renown/game-data";
+import {
+	COSMETIC_SLOTS,
+	type CosmeticSlot,
+	LEVEL_CLASSES,
+} from "@renown/game-data";
 
 import { OptionType } from "./discord-api";
 
@@ -55,25 +59,32 @@ const CLASS_CHOICES = LEVEL_CLASSES.map((entry) => ({
 }));
 
 export interface CommandOption {
-	name: string;
-	description: string;
-	type: number;
-	required?: boolean;
-	choices?: { name: string; value: string }[];
 	autocomplete?: boolean;
-	min_length?: number;
+	choices?: { name: string; value: string }[];
+	description: string;
 	max_length?: number;
+	min_length?: number;
+	name: string;
+	required?: boolean;
+	type: number;
 }
 
 export interface CommandDefinition {
-	name: string;
-	description: string;
-	type: 1;
-	options: CommandOption[];
-	/** Guild channels and DMs with the bot. */
+	/** Where the command shows: servers (0), DMs with the bot (1), and
+	 *  group DMs and other DMs (2, for a user who installed the app). */
 	contexts: number[];
+	description: string;
+	/** Who installs it: a server (0) or a user, for their own DMs (1). */
 	integration_types: number[];
+	name: string;
+	options: CommandOption[];
+	type: 1;
 }
+
+/** Server channels, DMs with the bot, and any DM for a user install. */
+export const COMMAND_CONTEXTS = [0, 1, 2] as const;
+/** Installed to a server, or to a user's own account. */
+export const INSTALL_TYPES = [0, 1] as const;
 
 function command(
 	name: string,
@@ -81,9 +92,9 @@ function command(
 	options: CommandOption[] = []
 ): CommandDefinition {
 	return {
-		contexts: [0, 1],
+		contexts: [...COMMAND_CONTEXTS],
 		description,
-		integration_types: [0],
+		integration_types: [...INSTALL_TYPES],
 		name,
 		options,
 		type: 1,
@@ -91,9 +102,11 @@ function command(
 }
 
 export const COMMANDS: readonly CommandDefinition[] = [
-	command("rank", "A merc's career and season level, prestige, and board places.", [
-		PLAYER_OPTION,
-	]),
+	command(
+		"rank",
+		"A merc's career and season level, prestige, and board places.",
+		[PLAYER_OPTION]
+	),
 	command("leaderboard", "The top 10 of a Renown board.", [
 		{
 			choices: BOARDS.map((board) => ({ name: board.label, value: board.id })),
@@ -146,8 +159,13 @@ export const COMMANDS: readonly CommandDefinition[] = [
 		},
 	]),
 	command("live", "Renown servers with mercs on them right now."),
-	command("playlist", "What is on now in Missions, Expeditions, Blitz and Elite Ops."),
-	command("locker", "A merc's earned items and what they wear.", [PLAYER_OPTION]),
+	command(
+		"playlist",
+		"What is on now in Missions, Expeditions, Blitz and Elite Ops."
+	),
+	command("locker", "A merc's earned items and what they wear.", [
+		PLAYER_OPTION,
+	]),
 	command("equip", "Wear an item from your Locker.", [
 		{
 			autocomplete: true,

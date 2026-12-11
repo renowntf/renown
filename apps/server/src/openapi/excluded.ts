@@ -116,6 +116,8 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	// Discord's interactions endpoint for the Renown bot's slash commands,
 	// signed with the application's Ed25519 key.
 	{ method: "post", path: "/api/discord/interactions", reason: "webhook" },
+	// The words of the bot's picture cards, which the site draws for Discord.
+	{ method: "get", path: "/api/discord/card", reason: "internal" },
 
 	// The AI chat of the site's assistant.
 	{ method: "post", path: "/ai", reason: "internal" },

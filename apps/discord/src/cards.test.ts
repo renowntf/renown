@@ -1,0 +1,156 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+
+import { cardRequestOf, loadCard } from "./card-load";
+import { CARD_REFRESH_MS, cardUrl } from "./card-request";
+import { cardText } from "./cards";
+import { ada, ben, type FakeState, fakeData, fakeState, SITE } from "./fakes";
+
+// The bot's picture cards: the address an answer points Discord at, the
+// address read back by the API, and the words each card shows (fake data).
+
+let state: FakeState;
+
+beforeEach(() => {
+	state = fakeState();
+});
+
+function load(query: string) {
+	const request = cardRequestOf(new URLSearchParams(query));
+	return request ? loadCard(fakeData(state), request) : Promise.resolve(null);
+}
+
+describe("card addresses", () => {
+	test("ids only, in a fixed order, with a five minute refresh", () => {
+		const now = 1_800_000_000_000;
+		expect(cardUrl(SITE, { kind: "rank", steamId: ada.steamId }, now)).toBe(
+			`${SITE}/discord/card?kind=rank&steam=${ada.steamId}&v=${Math.floor(now / CARD_REFRESH_MS)}`
+		);
+		expect(
+			cardUrl(
+				SITE,
+				{
+					kind: "board",
+					query: { board: "class", classId: "soldier", country: "SG" },
+				},
+				now
+			)
+		).toStartWith(
+			`${SITE}/discord/card?kind=board&board=class&country=SG&class=soldier&v=`
+		);
+	});
+
+	test("an address the API reads back; anything else names no card", () => {
+		expect(
+			cardRequestOf(
+				new URLSearchParams(`kind=class&steam=${ada.steamId}&class=medic`)
+			)
+		).toEqual({
+			classId: "medic",
+			kind: "class",
+			steamId: ada.steamId,
+		});
+		for (const query of [
+			"",
+			"kind=secret",
+			"kind=rank",
+			"kind=rank&steam=12345",
+			`kind=class&steam=${ada.steamId}&class=civilian`,
+			"kind=board&board=elo",
+			"kind=board&board=class",
+			"kind=bars&steam=76561198000007001",
+		]) {
+			expect(cardRequestOf(new URLSearchParams(query))).toBeNull();
+		}
+	});
+});
+
+describe("card words", () => {
+	test("rank: levels, stars, places and the tier badge", async () => {
+		const card = await load(`kind=rank&steam=${ada.steamId}`);
+		expect(card?.title).toBe("Example Ada");
+		expect(card?.kicker).toBe("Rank | SG");
+		expect(card?.stats).toEqual([
+			{ label: "Career level", value: "42" },
+			{ label: "Season 1 level", value: "17" },
+			{ label: "Stars", value: "2 ★" },
+		]);
+		expect(card?.lines?.[1]).toBe(
+			"Board places: career 3rd, Season 1 not ranked"
+		);
+		expect(card?.portrait).toMatch(/^\/assets\/tf2\/casual-tier\d\.png$/);
+	});
+
+	test("profile: worn title, showcase and main stats", async () => {
+		const card = await load(`kind=profile&steam=${ada.steamId}`);
+		expect(card?.lines?.[0]).toStartWith('"Example Title"');
+		expect(card?.lines?.[1]).toBe("Showcase: Soldier mastery, rank 3");
+		expect(card?.stats).toContainEqual({
+			label: "Robots destroyed",
+			value: "800",
+		});
+		expect(card?.stats).toContainEqual({ label: "Season level", value: "17" });
+	});
+
+	test("stats: four plates, and a merc with no games yet", async () => {
+		const played = await load(`kind=stats&steam=${ada.steamId}`);
+		expect(played?.stats).toContainEqual({ label: "Best wave", value: "31" });
+		expect(played?.stats).toContainEqual({
+			label: "Time played",
+			value: "10h 0m",
+		});
+		const fresh = await load(`kind=stats&steam=${ben.steamId}`);
+		expect(fresh?.lines).toEqual(["No games on a Renown server yet."]);
+		expect(fresh?.stats).toBeUndefined();
+	});
+
+	test("class: level, best weapon and the class icon", async () => {
+		const card = await load(`kind=class&steam=${ada.steamId}&class=soldier`);
+		expect(card?.kicker).toBe("Soldier");
+		expect(card?.lines).toEqual([
+			"Best weapon: Rocket Launcher, Lv 9, Hale's Own",
+		]);
+		expect(card?.portrait).toBe("/assets/tf2/class-soldier.png");
+		expect(card?.stats?.[0]).toEqual({ label: "Level", value: "12" });
+	});
+
+	test("board: the top 10 only, with values as people read them", async () => {
+		state.boards.set(
+			"season",
+			Array.from({ length: 12 }, (_, index) => ({
+				country: index === 0 ? "sg" : null,
+				displayName: `Example ${index + 1}`,
+				place: index + 1,
+				unit: "level",
+				value: 100 - index,
+			}))
+		);
+		const card = await load("kind=board&board=season");
+		expect(card?.title).toBe("Board season");
+		expect(card?.rows).toHaveLength(10);
+		expect(card?.rows?.[0]).toEqual({
+			country: "SG",
+			name: "Example 1",
+			place: 1,
+			value: "Lv 100",
+		});
+		expect(card?.rows?.[3]?.value).toBe("Lv 97");
+		expect(await load("kind=board&board=wave")).toBeNull();
+	});
+
+	test("locker: what is worn and the earned counts", async () => {
+		state.owned.set(ada.steamId, ["smissmas-hat-santa-2026"]);
+		state.equipped.set(ada.steamId, { hat: "smissmas-hat-santa-2026" });
+		const card = await load(`kind=locker&steam=${ada.steamId}`);
+		expect(card?.lines).toEqual(["Wearing Genuine Santa Hat 2026"]);
+		expect(card?.stats?.[0]).toEqual({ label: "Earned", value: "1" });
+	});
+
+	test("an unknown merc has no card", async () => {
+		expect(await load("kind=rank&steam=76561198000009999")).toBeNull();
+	});
+
+	test("a name is one plain line on a card, clipped", () => {
+		expect(cardText("Example\n*Ben*​ <@1>")).toBe("Example *Ben* <@1>");
+		expect(cardText("x".repeat(60), 10)).toBe(`${"x".repeat(9)}…`);
+	});
+});
