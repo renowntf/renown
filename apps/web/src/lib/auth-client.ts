@@ -2,6 +2,8 @@ import { polarClient } from "@polar-sh/better-auth/client";
 import { env } from "@renown/env/web";
 import { createAuthClient } from "better-auth/react";
 
+import { patientFetch } from "./patient-fetch";
+
 function getServerUrl(url: string) {
 	const processEnv = (
 		globalThis as {
@@ -37,12 +39,23 @@ function getServerUrl(url: string) {
 
 	return `http://localhost:3000${normalized}`;
 }
-export const authClient = createAuthClient({
-	// better-auth derives its route-matching base from this URL's path, so the
-	// public auth path must equal the server-side mount (/api/auth everywhere)
-	baseURL: new URL(
-		"/api/auth",
-		getServerUrl(env.NEXT_PUBLIC_SERVER_URL)
-	).toString(),
-	plugins: [polarClient()],
-});
+/**
+ * The auth client. Its reads go through patientFetch (8 s a try, three
+ * tries), so the session check behind "Checking Steam" always ends: in a
+ * session, a guest, or an error the masthead offers to retry. `fetchImpl`
+ * is for tests.
+ */
+export function makeAuthClient(fetchImpl = patientFetch()) {
+	return createAuthClient({
+		// better-auth derives its route-matching base from this URL's path, so the
+		// public auth path must equal the server-side mount (/api/auth everywhere)
+		baseURL: new URL(
+			"/api/auth",
+			getServerUrl(env.NEXT_PUBLIC_SERVER_URL)
+		).toString(),
+		fetchOptions: { customFetchImpl: fetchImpl },
+		plugins: [polarClient()],
+	});
+}
+
+export const authClient = makeAuthClient();

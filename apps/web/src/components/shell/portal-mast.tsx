@@ -3,7 +3,9 @@
 // The portal's top bar (shell.css): the logo back to Play, the tabs (links
 // to each screen's address, so a crawler can follow them), the
 // signed-in merc's purse, season pass and name chip, the offline note, the
-// bell, and the Steam sign-in for a guest.
+// bell, and the Steam sign-in for a guest. While the session check runs it
+// says "Checking Steam"; when the check fails (lib/patient-fetch.ts gives up)
+// it says so, with Retry (session-check.tsx).
 
 import {
 	getSeasonLevelBadge,
@@ -12,6 +14,7 @@ import {
 	seasonDisplayLabel,
 } from "@renown/game-data";
 import Image from "next/image";
+import { authClient } from "@/lib/auth-client";
 import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
@@ -27,6 +30,7 @@ import {
 } from "../portal/shared";
 import SteamSignInButton from "../steam-sign-in-button";
 import { RosetteMark } from "./rosette-mark";
+import { SessionCheckFailed, sessionCheckFailed } from "./session-check";
 import {
 	MainTabs,
 	type PortalTab,
@@ -104,6 +108,9 @@ export function PortalMast({
 	// Your cosmetics: the chip shows your name in its paint. Online, the merc
 	// on the chip is the signed-in one (offline it is the saved one).
 	const chipPaint = useChipPaint(isAuthenticated && online);
+	// The same session atom the portal reads authPending from.
+	const session = authClient.useSession();
+	const checkFailed = online && !authPending && sessionCheckFailed(session);
 	return (
 		<header className="rn-mast">
 			<a
@@ -245,8 +252,11 @@ export function PortalMast({
 					Checking Steam
 				</span>
 			) : null}
+			{checkFailed ? (
+				<SessionCheckFailed onRetry={() => session.refetch()} />
+			) : null}
 			{/* Signing in goes through Steam, which needs a connection. */}
-			{authPending || isAuthenticated || !online ? null : (
+			{authPending || isAuthenticated || !online || checkFailed ? null : (
 				<div data-auth-state="signed-out">
 					<SteamSignInButton label="Sign in with Steam" />
 				</div>

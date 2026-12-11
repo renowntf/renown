@@ -5,6 +5,9 @@ import { APIError } from "better-auth/api";
 import { z } from "zod";
 
 export const STEAM_OPENID_URL = "https://steamcommunity.com/openid/login";
+/** How long Steam gets to answer the sign-in check, like the other Steam
+ *  reads (steam-profile.ts and the rest). */
+export const STEAM_VERIFY_TIMEOUT_MS = 8000;
 export const STEAM_STATE_COOKIE = "renown-steam-state";
 export const motdTicketQuerySchema = z
 	.object({
@@ -65,8 +68,18 @@ export function invalidSteamResponse(message: string): never {
 	throw APIError.fromStatus("UNAUTHORIZED", { message, status: 401 });
 }
 
+/** Steam did not answer the check in time, or the request failed on the way:
+ *  a 503 the merc can act on, not a hang. */
+export function steamUnreachable(): never {
+	throw APIError.fromStatus("SERVICE_UNAVAILABLE", {
+		message:
+			"Steam did not answer the sign-in check. Go back to Renown and sign in with Steam again.",
+	});
+}
+
 export async function verifySteamResponse(
-	query: z.infer<typeof steamQuerySchema>
+	query: z.infer<typeof steamQuerySchema>,
+	timeoutMs = STEAM_VERIFY_TIMEOUT_MS
 ): Promise<string> {
 	const claimedMatch =
 		/^https:\/\/steamcommunity\.com\/openid\/id\/(\d+)$/.exec(
@@ -89,15 +102,25 @@ export async function verifySteamResponse(
 		}
 	}
 
-	const response = await fetch(STEAM_OPENID_URL, {
-		body: verificationParams,
-		headers: { "content-type": "application/x-www-form-urlencoded" },
-		method: "POST",
-	});
-	if (!response.ok) {
-		invalidSteamResponse("Steam verification is unavailable");
+	const signal = AbortSignal.timeout(timeoutMs);
+	let verificationBody: string;
+	try {
+		const response = await fetch(STEAM_OPENID_URL, {
+			body: verificationParams,
+			headers: { "content-type": "application/x-www-form-urlencoded" },
+			method: "POST",
+			signal,
+		});
+		if (!response.ok) {
+			invalidSteamResponse("Steam verification is unavailable");
+		}
+		verificationBody = await response.text();
+	} catch (error) {
+		if (error instanceof APIError) {
+			throw error;
+		}
+		steamUnreachable();
 	}
-	const verificationBody = await response.text();
 	if (!/^is_valid:true$/m.test(verificationBody)) {
 		invalidSteamResponse("Steam verification failed");
 	}

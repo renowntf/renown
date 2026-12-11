@@ -16,6 +16,7 @@ mock.module("@renown/env/server", () => ({ env: steamEnv }));
 const { betterAuth } = await import("better-auth");
 const { memoryAdapter } = await import("better-auth/adapters/memory");
 const { steamOpenId } = await import("./steam-openid");
+const { verifySteamResponse } = await import("./steam-openid-verify");
 
 // The memory adapter's tables; rows are whatever Better Auth writes.
 const database: Record<
@@ -213,4 +214,70 @@ test("refreshes a fallback Steam profile on a later sign-in", async () => {
 	expect(await sessionResponse.json()).toMatchObject({
 		user: { image: profile.avatarfull, name: profile.personaname },
 	});
+});
+
+function steamQuery(steamId: string) {
+	const claimed = `https://steamcommunity.com/openid/id/${steamId}`;
+	return {
+		"openid.assoc_handle": "assoc",
+		"openid.claimed_id": claimed,
+		"openid.identity": claimed,
+		"openid.mode": "id_res",
+		"openid.ns": "http://specs.openid.net/auth/2.0",
+		"openid.op_endpoint": "https://steamcommunity.com/openid/login",
+		"openid.response_nonce": "nonce",
+		"openid.return_to": "http://renown.test/api/auth/steam/callback",
+		"openid.sig": "sig",
+		"openid.signed": "signed",
+		state: "s".repeat(16),
+	};
+}
+
+test("a Steam sign-in check that never answers ends in a 503 with plain words", async () => {
+	globalThis.fetch = Object.assign(
+		(_input: Parameters<typeof originalFetch>[0], init?: RequestInit) =>
+			new Promise<Response>((_resolve, reject) => {
+				init?.signal?.addEventListener("abort", () =>
+					reject(init.signal?.reason)
+				);
+			}),
+		{ preconnect: originalFetch.preconnect }
+	);
+	const failure = await verifySteamResponse(
+		steamQuery("76561198000000001"),
+		20
+	).catch((error: unknown) => error);
+	expect(failure).toMatchObject({
+		body: {
+			message:
+				"Steam did not answer the sign-in check. Go back to Renown and sign in with Steam again.",
+		},
+		statusCode: 503,
+	});
+});
+
+test("a Steam sign-in check that fails on the way ends in the same 503", async () => {
+	globalThis.fetch = Object.assign(
+		() => Promise.reject(new TypeError("fetch failed")),
+		{ preconnect: originalFetch.preconnect }
+	);
+	const failure = await verifySteamResponse(
+		steamQuery("76561198000000002")
+	).catch((error: unknown) => error);
+	expect(failure).toMatchObject({ statusCode: 503 });
+});
+
+test("Steam's answer still decides: a refusal stays a 401", async () => {
+	globalThis.fetch = Object.assign(
+		() => Promise.resolve(new Response("is_valid:false", { status: 200 })),
+		{ preconnect: originalFetch.preconnect }
+	);
+	const failure = await verifySteamResponse(
+		steamQuery("76561198000000003")
+	).catch((error: unknown) => error);
+	expect(failure).toMatchObject({ statusCode: 401 });
+	mockSteamRequests();
+	expect(await verifySteamResponse(steamQuery("76561198000000004"))).toBe(
+		"76561198000000004"
+	);
 });

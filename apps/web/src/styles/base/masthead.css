@@ -186,3 +186,17 @@
 	text-transform: uppercase;
 	white-space: nowrap;
 }
+
+/* The sign-in check failed (shell/session-check.tsx): what happened, and
+   Retry. It wraps, and stays on narrow screens where the notes hide. */
+.rn-mast__fail {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	max-width: 360px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.15;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}

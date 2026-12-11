@@ -3,12 +3,17 @@
 // The signed-in merc's backpack (`GET /api/renown/heads`): how many of each
 // robot head they keep, up to each kind's cap. Read by a parser, so a bad
 // answer never reaches the screen. Rules: game-data robot-heads.ts.
+// The read goes through patientFetch (8 s a try, three tries), so it always
+// ends; "down" comes with `retry` for the page's Retry button.
 
 import { env } from "@renown/env/web";
 import { type HeadBackpack, parseHeadBackpack } from "@renown/game-data";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import { patientFetch } from "@/lib/patient-fetch";
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
+
+const readHeads = patientFetch();
 
 export type HeadBackpackAnswer =
 	| { status: "loading" }
@@ -17,10 +22,15 @@ export type HeadBackpackAnswer =
 	| { feature: SteamFeature; status: "steam" }
 	| { backpack: HeadBackpack; status: "ready" };
 
-export function useRobotHeads(authenticated: boolean): HeadBackpackAnswer {
+export function useRobotHeads(
+	authenticated: boolean
+): HeadBackpackAnswer & { retry: () => void } {
 	const [answer, setAnswer] = useState<HeadBackpackAnswer>({
 		status: "loading",
 	});
+	const [tries, setTries] = useState(0);
+	const retry = useCallback(() => setTries((count) => count + 1), []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `tries` asks again (Retry)
 	useEffect(() => {
 		if (!authenticated) {
 			setAnswer({ status: "signed-out" });
@@ -28,7 +38,7 @@ export function useRobotHeads(authenticated: boolean): HeadBackpackAnswer {
 		}
 		setAnswer({ status: "loading" });
 		const controller = new AbortController();
-		fetch(new URL("/api/renown/heads", env.NEXT_PUBLIC_SERVER_URL), {
+		readHeads(new URL("/api/renown/heads", env.NEXT_PUBLIC_SERVER_URL), {
 			cache: "no-store",
 			credentials: "include",
 			signal: controller.signal,
@@ -53,6 +63,6 @@ export function useRobotHeads(authenticated: boolean): HeadBackpackAnswer {
 				return error;
 			});
 		return () => controller.abort();
-	}, [authenticated]);
-	return answer;
+	}, [authenticated, tries]);
+	return { ...answer, retry };
 }

@@ -373,9 +373,16 @@ export function ItemsView({
 
 					{heads.status === "down" &&
 					(filter === "all" || filter === "heads") ? (
-						<p className="bp-note" role="status">
-							Your robot heads could not be read just now. They are safe; try
-							again in a minute.
+						<p className="bp-note" role="alert">
+							Renown did not answer when reading your robot heads. They are
+							safe; retry in a moment.{" "}
+							<button
+								className="rn-btn rn-btn--sm"
+								onClick={heads.retry}
+								type="button"
+							>
+								Retry
+							</button>
 						</p>
 					) : null}
 
