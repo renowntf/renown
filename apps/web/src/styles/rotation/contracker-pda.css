@@ -18,6 +18,11 @@
 }
 
 .ct-screen {
+	/* The screen's own bar: the shared parts (base/scrollbars.css) in the
+	 * PDA's colours. */
+	--rn-sb-knob: #534d4f;
+	--rn-sb-lit: #7a7274;
+	--rn-sb-well: #090705;
 	display: flex;
 	flex: 1;
 	flex-direction: column;
@@ -31,7 +36,6 @@
 	box-shadow:
 		inset 0 0 0 1px #000,
 		inset 0 0 22px rgba(0, 0, 0, 0.9);
-	scrollbar-color: #534d4f #090705;
 }
 
 .ct-band {

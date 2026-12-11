@@ -95,6 +95,11 @@
 }
 
 .tf-drop__list {
+	/* The list's own bar: the shared parts (base/scrollbars.css) in the
+	 * drop-down's colours, with no groove. */
+	--rn-sb-knob: #8a7d68;
+	--rn-sb-lit: #b3a58d;
+	--rn-sb-well: transparent;
 	position: absolute;
 	top: 100%;
 	right: 0;
@@ -111,8 +116,6 @@
 	border: 2px solid #f4ead4;
 	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-drop-6-45);
-	scrollbar-color: #8a7d68 transparent;
-	scrollbar-width: thin;
 }
 
 .tf-drop__list.is-end {
