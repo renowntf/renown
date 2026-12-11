@@ -153,6 +153,42 @@
 	outline-offset: 1px;
 }
 
+/* On a phone the keys draw at about 42 x 25 and the switch at 37 x 41:
+ * each gets an unseen hit area of at least 44 x 44 around it. Sizes are
+ * shares of the device's width (cqw) so the areas keep clear of each
+ * other: Map and Store split the 1.16cqw gap between them, the keys reach
+ * up only 1cqw of the 1.43cqw to the glass, and the switch, whose top
+ * already meets the glass, grows only sideways and down. */
+@media (max-width: 767px) {
+	.ct-key::after,
+	.ct-switch::after {
+		position: absolute;
+		content: "";
+	}
+
+	.ct-key::after {
+		top: -1cqw;
+		bottom: min(0px, calc(100% + 1cqw - 44px));
+	}
+
+	.ct-key--map::after {
+		right: -0.55cqw;
+		left: -2.8cqw;
+	}
+
+	.ct-key--store::after {
+		right: -2.8cqw;
+		left: -0.55cqw;
+	}
+
+	.ct-switch::after {
+		top: 0;
+		right: min(0px, calc((100% - 44px) / 2));
+		bottom: min(0px, calc(100% - 44px));
+		left: min(0px, calc((100% - 44px) / 2));
+	}
+}
+
 /* The words under them, in the game's QuestMap_Small: its screen typeface,
  * white at 100 of 255, centred on each control. */
 .ct-dev__label {

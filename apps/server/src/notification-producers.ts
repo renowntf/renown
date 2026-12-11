@@ -227,12 +227,12 @@ export async function notifySyncNews(
 			db,
 			steamId,
 			{
-				body: `New badge: ${badge.name}. Thanks for ${badge.years} ${badge.years === 1 ? "year" : "years"} of service!`,
+				body: `New badge: ${badge.name}. Thanks for ${badge.years} ${badge.years === 1 ? "year" : "years"} of service! It is in your Collector's Book.`,
 				data: { badgeId: badge.id },
 				dedupeKey: `badge:${badge.id}`,
 				kind: "badge",
-				// Service badges are kept in the Items backpack (Badges).
-				link: "/items",
+				// Service badges are kept in the Collector's Book (Items).
+				link: "/items#book",
 			},
 			now
 		);
