@@ -1,16 +1,12 @@
 import {
 	button,
-	C,
-	esc,
-	FONT_BODY,
 	hero,
-	inset,
+	ledger,
 	link,
 	ordinal,
 	para,
 	parts,
 	QUALITY_COLOURS,
-	raw,
 	recipient,
 	sheet,
 } from "../kit";
@@ -41,54 +37,40 @@ export interface BirthdayData {
 export function birthday(data: BirthdayData, ctx: EmailContext): RenderedEmail {
 	const name = recipient(ctx);
 	const nth = Math.max(1, Math.floor(data.nth));
-	const rows = data.gifts
-		.map(
-			(g) =>
-				`<tr><td style="padding:8px 0 9px 0;border-bottom:1px solid ${C.panelEdge};font-family:${FONT_BODY};font-size:14px;line-height:20px"><span style="color:${QUALITY_COLOURS[g.quality]};font-weight:bold">${esc(g.label)}</span><br><span style="font-size:12px;line-height:17px;color:${C.muted}">${esc(g.what)}</span></td></tr>`
-		)
-		.join("");
-	const giftsText = data.gifts.map((g) => `- ${g.label}: ${g.what}`).join("\n");
-
 	const body = parts([
 		hero({
 			kicker: `Your ${ordinal(nth)} birthday with Renown`,
-			sub: `Happy birthday, ${name}. The Administrator does not do cake, but she did sign off on a crate. It is waiting for you.`,
-			title: "A gift crate has your name on it",
+			sub: `Happy birthday, ${name}. Cake does not survive the post, so we packed you a crate instead.`,
+			title: "A crate with your name on it",
 		}),
 		sheet(
 			parts([
-				para("Inside the crate:", "paper", { bottom: 8 }),
-				inset(
-					raw(
-						`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`,
-						giftsText,
-						"inset",
-						{ bottom: 12 }
-					)
+				ledger(
+					data.gifts.map((g) => ({
+						detail: g.what,
+						main: { color: QUALITY_COLOURS[g.quality], t: g.label },
+					})),
+					"dark"
 				),
 				para(
 					"Your friends can each send you a slice of cake this week, and every slice pays XP. Eight slices make a whole cake. Nothing in the crate touches combat.",
-					"paper",
-					{ size: 13 }
+					"dark"
 				),
 				data.crateDays
 					? para(
-							`The crate waits ${data.crateDays} days. Open it whenever you are ready; the XP boost starts the moment you do.`,
-							"paper",
-							{ muted: true, size: 12 }
+							`The crate waits ${data.crateDays} days. Open it when you like; the XP boost starts the moment you do.`,
+							"dark",
+							{ muted: true, size: 13 }
 						)
 					: null,
 			]),
-			{ form: "Mann Co. gift dispatch", stamp: "Fragile" }
+			{ form: "Inside the crate", stamp: "Fragile" }
 		),
 		button(
 			"Open my crate",
 			link(ctx, data.openPath ?? BIRTHDAY_OPEN_PATH),
 			"dark",
-			{
-				top: 8,
-				variant: "red",
-			}
+			{ top: 4, variant: "red" }
 		),
 	]);
 

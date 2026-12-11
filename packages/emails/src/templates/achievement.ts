@@ -1,17 +1,14 @@
 import {
 	button,
-	C,
 	COIN_COLOURS,
 	COIN_LABELS,
-	esc,
-	FONT_BODY,
-	FONT_HEAD,
+	GAME_GOLD,
 	hero,
-	inset,
+	type Inline,
+	ledger,
 	num,
 	para,
 	parts,
-	raw,
 	recipient,
 	sheet,
 } from "../kit";
@@ -47,14 +44,15 @@ function kindLabel(a: EarnedAward): string {
 	return "Title";
 }
 
-function colour(a: EarnedAward): string {
+/** The award's name, in its metal's colour; gold for titles. */
+function awardName(a: EarnedAward): Inline {
 	if (a.kind === "coin" && a.tier) {
-		return COIN_COLOURS[a.tier];
+		return { color: COIN_COLOURS[a.tier], t: a.name };
 	}
 	if (a.kind === "title") {
-		return C.gold;
+		return { color: GAME_GOLD, t: a.name };
 	}
-	return C.plateHi;
+	return { b: a.name };
 }
 
 /** A new coin, medal or title, or a digest of several. */
@@ -85,58 +83,49 @@ export function achievement(
 		title = `${awards.length} new honours`;
 	}
 
-	const rows = awards
-		.map(
-			(a) =>
-				`<tr><td valign="top" style="padding:9px 8px 10px 0;border-bottom:1px solid ${C.panelEdge}"><div style="font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.orange}">${esc(kindLabel(a))}</div><div class="h" style="margin-top:2px;font-family:${FONT_HEAD};font-size:22px;line-height:24px;font-weight:bold;text-transform:uppercase;color:${colour(a)}">${esc(a.name)}</div><div style="margin-top:3px;font-family:${FONT_BODY};font-size:12px;line-height:17px;color:${C.muted}">${esc(a.description)}</div></td><td align="right" valign="top" class="h" style="padding:12px 0 10px 0;border-bottom:1px solid ${C.panelEdge};font-family:${FONT_HEAD};font-size:18px;line-height:20px;font-weight:bold;color:${C.gold};white-space:nowrap">${a.xp ? esc(`+${num(a.xp)} XP`) : ""}</td></tr>`
-		)
-		.join("");
-	const rowsText = awards
-		.map(
-			(a) =>
-				`- ${kindLabel(a)}: ${a.name}${a.xp ? ` (+${num(a.xp)} XP)` : ""}. ${a.description}`
-		)
-		.join("\n");
-
 	const body = parts([
 		hero({
 			kicker: single ? kindLabel(first) : "Honours digest",
 			sub: single
-				? `Well done, ${name}. It is on your record, and on your profile for anyone who looks.`
-				: `Busy stretch, ${name}. Here is everything that went on your record since the last report.`,
+				? `Nice work, ${name}. It's on your record now, and on your profile for anyone who checks.`
+				: `Busy stretch, ${name}. Here's everything that went on your record since the last report.`,
 			title,
 		}),
 		sheet(
 			parts([
-				inset(
-					raw(
-						`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`,
-						rowsText,
-						"inset",
-						{ bottom: 12 }
-					)
+				ledger(
+					awards.map((a) => ({
+						detail: `${kindLabel(a)}. ${a.description}`,
+						main: awardName(a),
+						value: a.xp
+							? { color: GAME_GOLD, t: `+${num(a.xp)} XP` }
+							: undefined,
+					})),
+					"dark"
 				),
 				totalXp > 0 && awards.length > 1
 					? para(
 							[
-								"Paid in: ",
+								"All together: ",
 								{ b: `${num(totalXp)} XP` },
 								" towards your season level.",
 							],
-							"paper"
+							"dark"
 						)
 					: null,
 				data.coinsOnRecord
 					? para(
-							`Coins on record: ${num(data.coinsOnRecord.have)} of ${num(data.coinsOnRecord.total)}.`,
-							"paper",
+							`Coins on record: ${num(data.coinsOnRecord.have)} of ${num(data.coinsOnRecord.total)}. The rest are still out there.`,
+							"dark",
 							{ muted: true, size: 13 }
 						)
 					: null,
 			]),
-			{ form: "Service record entry", stamp: "Awarded" }
+			{ form: "Service record", stamp: "Awarded" }
 		),
-		records ? button("See my record", records, "dark", { top: 8 }) : null,
+		records
+			? button("See my record", records, "dark", { top: 4, variant: "red" })
+			: null,
 	]);
 
 	return shell(

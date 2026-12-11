@@ -5,12 +5,13 @@ import {
 	C,
 	esc,
 	FONT_HEAD,
+	GAME_GOLD,
 	hero,
-	inset,
 	label,
 	link,
 	num,
 	ordinal,
+	type Part,
 	para,
 	parts,
 	plate,
@@ -64,6 +65,53 @@ export interface SeasonRecapData
 	steamId?: string | null;
 }
 
+/** Their finished season: the numbers, titles and the records link. */
+function recapBlock(
+	r: SeasonRecapStats,
+	endedSeason: string,
+	records: string | null
+): Part {
+	return sheet(
+		parts([
+			stats(
+				[
+					{
+						color: GAME_GOLD,
+						label: "Final level",
+						value: num(r.finalLevel),
+					},
+					{ color: GAME_GOLD, label: "XP earned", value: num(r.xpEarned) },
+					{ label: "Coins struck", value: num(r.coinsEarned) },
+					{ label: "Missions cleared", value: num(r.missionsCleared) },
+					{ label: "Robots destroyed", value: num(r.robotsDestroyed) },
+					{
+						label: "Best finish",
+						note: r.bestPlace ? r.bestPlace.boardName : undefined,
+						value: r.bestPlace ? ordinal(r.bestPlace.place) : "None",
+					},
+				],
+				"dark"
+			),
+			r.titles && r.titles.length > 0
+				? para(
+						[
+							"Titles earned: ",
+							...r.titles.flatMap((t, i) => [i > 0 ? ", " : "", { b: t }]),
+						],
+						"dark"
+					)
+				: null,
+			para(
+				"Your level resets with the new season. Coins, medals, titles and records stay: they are yours for good.",
+				"dark",
+				{ muted: true, size: 13 }
+			),
+			records ? button("See my season record", records, "dark") : null,
+		]),
+		{ fileNo: "Final", form: endedSeason, stamp: "Closed" }
+	);
+}
+
 /** The end of one season and the start of the next. */
 export function seasonRecap(
 	data: SeasonRecapData,
@@ -75,71 +123,14 @@ export function seasonRecap(
 	const seasonUrl = link(ctx, n.path ?? "/contracts");
 	const records = recordsPageUrl(ctx, data);
 
-	const recapSheet = r
-		? sheet(
-				parts([
-					inset(
-						stats(
-							[
-								{
-									color: C.gold,
-									label: "Final level",
-									value: num(r.finalLevel),
-								},
-								{ color: C.gold, label: "XP earned", value: num(r.xpEarned) },
-								{ label: "Coins struck", value: num(r.coinsEarned) },
-							],
-							"inset",
-							{ bottom: 6 }
-						)
-					),
-					stats(
-						[
-							{ label: "Missions cleared", value: num(r.missionsCleared) },
-							{ label: "Robots destroyed", value: num(r.robotsDestroyed) },
-							{
-								label: "Best finish",
-								note: r.bestPlace ? r.bestPlace.boardName : undefined,
-								value: r.bestPlace ? ordinal(r.bestPlace.place) : "None",
-							},
-						],
-						"paper"
-					),
-					r.titles && r.titles.length > 0
-						? para(
-								[
-									"Titles earned: ",
-									...r.titles.flatMap((t, i) => [i > 0 ? ", " : "", { b: t }]),
-								],
-								"paper"
-							)
-						: null,
-					para(
-						"Your level resets with the new season. Your coins, medals, titles and records do not: they are yours for good.",
-						"paper",
-						{ muted: true, size: 13 }
-					),
-					records
-						? button("See my season record", records, "paper", {
-								bottom: 8,
-								variant: "red",
-							})
-						: null,
-				]),
-				{
-					fileNo: `${data.endedSeason}, final`,
-					form: "End of season report",
-					stamp: "Closed",
-				}
-			)
-		: null;
+	const recapSheet = r ? recapBlock(r, data.endedSeason, records) : null;
 
 	const mapImg = n.featuredMapId
 		? raw(
-				`<img src="${esc(asset(ctx, `/assets/maps/${encodeURIComponent(n.featuredMapId)}.png`))}" width="536" alt="${esc(n.featuredMapName ? `${n.featuredMapName}, featured in ${n.name}` : `Featured map in ${n.name}`)}" style="display:block;width:100%;max-width:536px;height:auto;border:1px solid ${C.panelEdge}">`,
+				`<img src="${esc(asset(ctx, `/assets/maps/${encodeURIComponent(n.featuredMapId)}.png`))}" width="500" alt="${esc(n.featuredMapName ? `${n.featuredMapName}, featured in ${n.name}` : `Featured map in ${n.name}`)}" style="display:block;width:100%;max-width:500px;height:auto;border:0;border-radius:8px">`,
 				"",
 				"dark",
-				{ bottom: 16 }
+				{ bottom: 18 }
 			)
 		: null;
 
@@ -147,30 +138,27 @@ export function seasonRecap(
 		hero({
 			kicker: `${data.endedSeason} is over`,
 			sub: r
-				? `${data.endedSeason} is in the books, ${name}. Here is how you finished, and what is coming next.`
+				? `${data.endedSeason} is in the books, ${name}. Here's how you finished, and what's coming next.`
 				: `${data.endedSeason} is in the books, ${name}, and ${n.name} is on its way.`,
-			title: r ? "Season recap" : `${n.name} is coming`,
+			title: r ? "Your season, wrapped up" : `${n.name} is coming`,
 		}),
 		recapSheet,
-		label(`${n.name}, ${n.startsOn} to ${n.endsOn}`, "dark", {
-			top: r ? 14 : 0,
+		r ? plate("Next up", "dark", { top: 10 }) : null,
+		label(`${n.startsOn} to ${n.endsOn}`, "dark", {
+			bottom: 6,
+			top: r ? 4 : 0,
 		}),
 		raw(
-			`<div class="h" style="font-family:${FONT_HEAD};font-size:30px;line-height:32px;font-weight:bold;text-transform:uppercase;color:${C.plateHi}">${esc(`${n.name} starts ${n.startsOn}`)}</div>`,
-			`${n.name.toUpperCase()} STARTS ${n.startsOn.toUpperCase()}`,
+			`<div class="t-head" style="font-family:${FONT_HEAD};font-size:22px;line-height:28px;font-weight:bold;color:${C.head}">${esc(`${n.name} starts ${n.startsOn}`)}</div>`,
+			`${n.name} starts ${n.startsOn}`,
 			"dark",
 			{ bottom: 10 }
 		),
 		para(n.headline, "dark"),
 		mapImg,
-		n.changes.length > 0 ? plate("What is new", "dark") : null,
-		n.changes.length > 0
-			? bullets(
-					n.changes.map((c) => c),
-					"dark"
-				)
-			: null,
-		button(`See ${n.name}`, seasonUrl, "dark", { top: 4, variant: "red" }),
+		n.changes.length > 0 ? plate("What's new", "dark") : null,
+		n.changes.length > 0 ? bullets([...n.changes], "dark") : null,
+		button(`See ${n.name}`, seasonUrl, "dark", { top: 8, variant: "red" }),
 	]);
 
 	return shell(
