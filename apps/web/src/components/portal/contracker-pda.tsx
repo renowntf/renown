@@ -12,7 +12,11 @@
 // whole map, the paw ticket opens the store where contract bars are spent,
 // the meter's needle shows how far along the picked node is, the Power switch
 // turns the device off and on, and the lamp burns while you are signed in. Where
-// the nodes sit and which icon each wears: contracker-map.ts. How it powers
+// the nodes sit and which icon each wears: contracker-map.ts. The frame wears
+// the game's plating for the contracts the merc has finished, Gravel to
+// Australium, re-plated with a sweep of light when a new one is reached, and
+// the plate under the device counts to the next (contracker-tier.ts,
+// contracker-tier-plate.tsx). How it powers
 // on, hisses, flashes and pings, with the game's sounds: contracker-power.ts.
 // Styles: styles/rotation/contracker-pda.css, contracker-screen.css and
 // contracker-power.css.
@@ -40,27 +44,59 @@ import {
 } from "./contracker-power";
 import { classes, type MapPick, MapScreen } from "./contracker-screen";
 import { BossSheet, ContractSheet } from "./contracker-sheet";
+import {
+	FIRST_TIER,
+	frameOf,
+	type Tier,
+	tierOf,
+	useTierRise,
+} from "./contracker-tier";
+import { TierPlate } from "./contracker-tier-plate";
 import { TAB_ROUTES } from "./portal-routes";
 import { progressPercent } from "./shared";
 
-const ART = "/assets/tf2/contracker";
+/** The game's PDA frame in a plating, laid over the screen. */
+function frame(tier: Tier, old = false) {
+	return (
+		// biome-ignore lint/performance/noImgElement: the game's PDA frame
+		<img
+			alt=""
+			className={classes("ct-dev__frame", old && "ct-dev__frame--old")}
+			height={606}
+			key={tier.id}
+			src={frameOf(tier)}
+			width={956}
+		/>
+	);
+}
 
-/** The game's PDA frame, laid over the screen. */
-const FRAME = (
-	// biome-ignore lint/performance/noImgElement: the game's PDA frame
-	<img
-		alt=""
-		className="ct-dev__frame"
-		height={606}
-		src={`${ART}/pda.webp`}
-		width={956}
-	/>
-);
+/** The frame, and while a new plating comes in the old one fading off it
+ * under a sweep of light. */
+function Plating({ rise, tier }: { rise: Tier | null; tier: Tier }) {
+	return (
+		<>
+			{frame(tier)}
+			{rise ? (
+				<>
+					{frame(rise, true)}
+					<i
+						aria-hidden="true"
+						className="ct-dev__shine"
+						style={{
+							maskImage: `url(${frameOf(tier)})`,
+							WebkitMaskImage: `url(${frameOf(tier)})`,
+						}}
+					/>
+				</>
+			) : null}
+		</>
+	);
+}
 
 /** The device before it knows its page: the frame with a dark glass, so the
  * page under it holds its place. Called, not mounted, from ConTracker: the
  * same section and frame carry on when the screen comes on. */
-function offDevice() {
+function offDevice(tier: Tier) {
 	return (
 		<section aria-hidden="true" className="ct-dev is-off" id="contracker">
 			<div className="ct-dev__body">
@@ -69,7 +105,7 @@ function offDevice() {
 						<i className="ct-tv__black" />
 					</div>
 				</div>
-				{FRAME}
+				{frame(tier)}
 				<i className="ct-key ct-key--map" />
 				<i className="ct-key ct-key--store" />
 				<i className="ct-switch" />
@@ -171,12 +207,16 @@ export function ConTracker({
 	onOpenBoss,
 	onPick,
 	pickedId,
+	finished = null,
 	rotation,
 	waiting = false,
 }: {
 	authenticated: boolean;
 	/** The community goal running now, or null. */
 	boss: CommunityGoalEntry | null;
+	/** Contracts the merc has finished, all time, or null while not known
+	 * (signed out, or the count has not answered): the plating follows it. */
+	finished?: number | null;
 	now: number | null;
 	onOpenBoss: () => void;
 	onPick: (id: string) => void;
@@ -188,11 +228,23 @@ export function ConTracker({
 }) {
 	const tv = useRef<HTMLDivElement>(null);
 	const [on, setOn] = useState(true);
+	const standing =
+		authenticated && finished !== null ? tierOf(finished) : null;
+	const tier = standing?.tier ?? FIRST_TIER;
+	const rise = useTierRise(standing ? standing.index : null);
+	const plate = (
+		<TierPlate authenticated={authenticated} rise={rise} standing={standing} />
+	);
 	const daily = rotation?.daily.contracts ?? [];
 	const weekly = rotation?.weekly.contracts ?? [];
 	const shown = shownPick(pickedId, [...daily, ...weekly], boss !== null);
 	if (shown === null) {
-		return waiting ? offDevice() : null;
+		return waiting ? (
+			<>
+				{offDevice(tier)}
+				{plate}
+			</>
+		) : null;
 	}
 	const layout = mapLayout(daily.length, weekly.length, boss !== null);
 	const needle = on ? needleOf(authenticated, shown, boss, now) : null;
@@ -203,9 +255,10 @@ export function ConTracker({
 	}
 
 	return (
+		<>
 		<section
 			aria-label="ConTracker"
-			className="ct-dev"
+			className={classes("ct-dev", rise !== null && "is-rising")}
 			id="contracker"
 			ref={powerOn}
 		>
@@ -227,7 +280,7 @@ export function ConTracker({
 						<i className="ct-tv__bar ct-tv__bar--slow" />
 					</div>
 				</div>
-				{FRAME}
+				<Plating rise={rise} tier={tier} />
 				<Bezel homeId={homeId} on={on} onPick={onPick} setOn={setOn} tv={tv} />
 				{needle === null ? null : (
 					<span
@@ -254,5 +307,7 @@ export function ConTracker({
 				/>
 			) : null}
 		</section>
+		{plate}
+		</>
 	);
 }
