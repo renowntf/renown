@@ -10,7 +10,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import type { HoldControl } from "./loadout-hold";
-import type { BoxItem, WeaponBox } from "./loadout-rules";
+import { type BoxItem, longestWord, type WeaponBox } from "./loadout-rules";
 import { TfIcon } from "./loadout-tf-icon";
 import { type UpgradeBuy, upgradeInfo, upgradeTitle } from "./loadout-upgrades";
 
@@ -117,7 +117,12 @@ export function WeaponCard({
 		<li
 			className="ld-item ld-item--weapon"
 			data-real={item.real}
-			style={{ "--quality": item.color } as CSSProperties}
+			style={
+				{
+					"--ld-word": longestWord(item.name),
+					"--quality": item.color,
+				} as CSSProperties
+			}
 			title={item.real ? "Equipped in TF2" : "TF2 stock"}
 		>
 			<span className="ld-item__slot">{box.label}</span>

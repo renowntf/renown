@@ -21,7 +21,7 @@ import {
 import { LinkSteamPanel } from "../link-steam-panel";
 
 import { PAINT_NAMES } from "./loadout-paint-names";
-import { STOCK_QUALITY } from "./loadout-rules";
+import { longestWord, STOCK_QUALITY } from "./loadout-rules";
 import { TfIcon } from "./loadout-tf-icon";
 import { tfItemTitle } from "./use-tf-loadout";
 
@@ -95,7 +95,12 @@ function WornTile({
 	return (
 		<li
 			className="ld-item ld-item--worn"
-			style={{ "--quality": quality?.color ?? STOCK_QUALITY } as CSSProperties}
+			style={
+				{
+					"--ld-word": longestWord(name),
+					"--quality": quality?.color ?? STOCK_QUALITY,
+				} as CSSProperties
+			}
 			title={[name, quality?.label, effect, paintName]
 				.filter(Boolean)
 				.join(" · ")}

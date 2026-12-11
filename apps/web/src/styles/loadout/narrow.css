@@ -101,8 +101,14 @@
 		font-size: 10px;
 	}
 
+	/* A tile a third of the screen wide sizes a name by its longest word, so
+	   "Construction" or "Phlogistinator" stays in one piece. */
+	.ld-body .ld-item {
+		container-type: inline-size;
+	}
+
 	.ld-body .ld-item__text b {
-		font-size: 13px;
+		font-size: clamp(9px, calc(100cqi / var(--ld-word, 8) / 0.76), 13px);
 	}
 
 	.ld-body .ld-item__text small {
