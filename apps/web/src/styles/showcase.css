@@ -376,15 +376,16 @@
 }
 
 @media (max-width: 760px) {
+	/* A card that floats off the sides and the bottom (base/tokens.css). */
 	.sc-veil {
 		place-items: end center;
-		padding: 0;
+		padding: 0 var(--rn-float-gap) var(--rn-float-bottom);
 	}
 
 	.sc-picker {
-		height: 94dvh;
+		height: calc(94dvh - var(--rn-float-bottom));
 		padding: 16px 14px;
-		border-radius: 16px 16px 0 0;
+		border-radius: 16px;
 	}
 
 	.sc-picker .sc-shelf {

@@ -104,16 +104,17 @@
 }
 
 @media (max-width: 760px) {
+	/* A card that floats off the sides and the bottom (base/tokens.css). */
 	.rb-veil {
 		place-items: end center;
-		padding: 0;
+		padding: 0 var(--rn-float-gap) var(--rn-float-bottom);
 	}
 
 	.rb-file {
 		grid-template-rows: auto minmax(0, 1fr);
 		grid-template-columns: 1fr;
-		height: min(94dvh, 880px);
-		border-radius: 16px 16px 0 0;
+		height: min(calc(94dvh - var(--rn-float-bottom)), 880px);
+		border-radius: 16px;
 		box-shadow:
 			0 0 0 3px var(--rn-ink),
 			0 -10px 40px rgba(0, 0, 0, 0.45);

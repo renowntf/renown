@@ -1,6 +1,6 @@
 /*
  * The bell's list and the announcement strips. The list is the card plate
- * made tall; on a phone it is a sheet from the bottom, the screen's width.
+ * made tall; on a phone it is a sheet from the bottom that floats as a card.
  */
 
 /* ---------- The list ---------- */
@@ -386,21 +386,20 @@
 		border: 0;
 	}
 
+	/* A card that floats off the sides and the bottom (base/tokens.css). */
 	.nt-sheet {
 		position: fixed;
-		inset: auto 0 0;
+		inset: auto var(--rn-float-gap) var(--rn-float-bottom);
 		z-index: 81;
-		width: 100%;
-		max-height: 84vh;
-		padding-bottom: env(safe-area-inset-bottom, 0px);
-		border-width: 2px 0 0;
-		border-radius: 14px 14px 0 0;
+		width: auto;
+		max-height: calc(84vh - var(--rn-float-bottom));
+		border-radius: 14px;
 		animation: nt-sheet-up 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
 	}
 
 	@keyframes nt-sheet-up {
 		from {
-			transform: translateY(100%);
+			transform: translateY(calc(100% + var(--rn-float-bottom)));
 		}
 	}
 

@@ -1,8 +1,8 @@
 /* The community fight in a dialog over Contracts
  * (components/community/community-goal-dialog.tsx): the community board's
  * dark, striped panel over a shade, the fight inside it scrolling, a close
- * button that stays in reach. On a phone it rises from the bottom, as a
- * robot's file does (robots/bounties.css). */
+ * button that stays in reach. On a phone it rises from the bottom as a
+ * floating card, as a robot's file does (robots/bounties.css). */
 
 .rn-app.cgd-back {
 	position: fixed;
@@ -109,15 +109,16 @@
 }
 
 @media (max-width: 760px) {
+	/* A card that floats off the sides and the bottom (base/tokens.css). */
 	.rn-app.cgd-back {
 		place-items: end center;
-		padding: 0;
+		padding: 0 var(--rn-float-gap) var(--rn-float-bottom);
 	}
 
 	.cgd {
-		max-height: 94dvh;
+		max-height: calc(94dvh - var(--rn-float-bottom));
 		padding: 0 12px 24px;
-		border-radius: 16px 16px 0 0;
+		border-radius: 16px;
 		box-shadow:
 			0 0 0 3px var(--rn-ink),
 			0 -10px 40px rgba(0, 0, 0, 0.45);

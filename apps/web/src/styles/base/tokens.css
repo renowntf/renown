@@ -75,6 +75,13 @@
 	--rn-r-label: 6px;
 	--rn-r-control: 9px;
 	--rn-r-surface: 12px;
+	/* Drawers and bottom sheets float as a card (owner, 11 Dec 2026): this far
+	 * off the screen's sides and bottom, all four corners round, the bottom
+	 * clear of the phone's home bar. 8px on a phone, 12px wider (below). */
+	--rn-float-gap: 8px;
+	--rn-float-bottom: calc(
+		var(--rn-float-gap) + env(safe-area-inset-bottom, 0px)
+	);
 	--rn-drop: 0 4px 0 rgba(0, 0, 0, 0.5);
 	--rn-bevel:
 		inset 0 2px 0 rgba(255, 255, 255, 0.45),
@@ -142,4 +149,10 @@
 	--rn-rule-dashed: 2px dashed rgba(42, 39, 37, 0.3);
 	--rn-fill-tan-flat: linear-gradient(#f1e8d0, var(--rn-tan));
 	--rn-fill-timber: linear-gradient(#3a322b, #241f1b);
+}
+
+@media (min-width: 761px) {
+	:root {
+		--rn-float-gap: 12px;
+	}
 }

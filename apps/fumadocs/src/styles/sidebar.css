@@ -46,10 +46,18 @@
 	padding-inline-start: var(--rn-side-gap);
 }
 
-/* The drawer on a phone is the same panel, flush with the window. */
+/* The drawer on a phone is the same panel, floating as a card off the
+ * window's top, bottom and right edge with all four corners round
+ * (--rn-float-gap, tokens.css). It slides out past its gap too. */
 #nd-sidebar-mobile {
+	--fd-sidebar-drawer-offset: calc(100% + var(--rn-float-gap));
+	inset-block: var(--rn-float-gap) var(--rn-float-bottom);
+	inset-inline-end: var(--rn-float-gap);
+	max-width: min(380px, calc(100% - 2 * var(--rn-float-gap)));
+	overflow: hidden;
 	background: var(--rn-stripes), var(--rn-panel);
 	border: 0;
+	border-radius: var(--rn-r-surface);
 	box-shadow: -6px 0 0 rgba(0, 0, 0, 0.35);
 }
 
