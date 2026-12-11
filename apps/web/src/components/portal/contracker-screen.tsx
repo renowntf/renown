@@ -23,7 +23,7 @@ import {
 	type RotationContract,
 	timeLeft,
 } from "../contract-rotation";
-import { HOME_PATH, pathText, shortPath } from "./contracker-folders";
+import { ORDERS_PATH, pathText, shortPath } from "./contracker-folders";
 import {
 	BOSS_PICK,
 	chainLinks,
@@ -364,7 +364,7 @@ export function MapScreen({
 			<Head
 				clock={clockOf(chain, rotation, boss, now)}
 				onBack={onBack}
-				path={HOME_PATH}
+				path={ORDERS_PATH}
 			/>
 			<div className="ct-map">
 				<Links

@@ -8,9 +8,9 @@
 // is, the way the game opens a contract over its map: on the glass beside the
 // map on a wide device, in a drawer that slides up on a phone (Credenza). It
 // is the contract's card, or the boss's card with the way into the fight
-// (contracker-sheet.tsx). The keys never open the drawer. That map is one
-// folder, ".\root\orders": "<< back" goes up to the root's folders, which
-// file everything else Renown posts in maps of their own, some with folders
+// (contracker-sheet.tsx). The keys never open the drawer. The device opens on
+// ".\root", a screen of folders; that map is one of them, ".\root\orders",
+// and the others file everything else Renown posts in maps of their own, some with folders
 // inside them, as the game nests its own (contracker-folders.ts, drawn by
 // contracker-nest.tsx). Under the screen sit the game's own keys and switch
 // (TF2's questmappanel.res, art from its cyoa_pda_button and cyoa_pda_switch

@@ -60,8 +60,11 @@ export interface Folder {
 
 const ORDERS = "orders";
 
-/** The folder the device opens on: today's orders. */
-export const HOME_PATH: readonly string[] = [ORDERS];
+/** The folder the device opens on: ".\root", every folder at a glance. */
+export const HOME_PATH: readonly string[] = [];
+
+/** Today's orders: their own map, one folder under the root. */
+export const ORDERS_PATH: readonly string[] = [ORDERS];
 
 /** The most contracts one screen holds before they are filed deeper, and
  * the most folders. */

@@ -58,7 +58,12 @@ describe("the ConTracker's paths", () => {
 		expect(folders.pathText(["season_1", "offense"])).toBe(
 			".\\root\\season_1\\offense"
 		);
-		expect(folders.pathText(folders.HOME_PATH)).toBe(".\\root\\orders");
+		expect(folders.pathText(folders.ORDERS_PATH)).toBe(".\\root\\orders");
+	});
+
+	test("the device opens on the root, not on today's orders", () => {
+		expect(folders.HOME_PATH).toEqual([]);
+		expect(folders.pathText(folders.HOME_PATH)).toBe(".\\root");
 	});
 
 	test("a deep path is cut to its last two folders where room is short", () => {
@@ -85,7 +90,7 @@ describe("the ConTracker's folders", () => {
 		expect(root.folders.map((folder) => folder.name)).toEqual(
 			expect.arrayContaining(["orders", "classes", "missions"])
 		);
-		expect(folders.folderAt(root, folders.HOME_PATH)?.posted).toEqual(POSTED);
+		expect(folders.folderAt(root, folders.ORDERS_PATH)?.posted).toEqual(POSTED);
 		expect(folders.folderAt(root, ["nowhere"])).toBeNull();
 	});
 
@@ -195,7 +200,7 @@ describe("the ConTracker's folders", () => {
 
 	test("today's orders count as posted, and are active while any are", () => {
 		const root = folders.folderTree(visitor(), true, POSTED);
-		const orders = folders.folderAt(root, folders.HOME_PATH);
+		const orders = folders.folderAt(root, folders.ORDERS_PATH);
 		expect(orders && folders.folderCount(orders)).toEqual({
 			available: 7,
 			completed: 1,
@@ -203,7 +208,7 @@ describe("the ConTracker's folders", () => {
 		});
 		expect(orders && folders.folderActive(orders)).toBe(true);
 		const none = folders.folderTree(visitor(), true, { done: 0, total: 0 });
-		const idle = folders.folderAt(none, folders.HOME_PATH);
+		const idle = folders.folderAt(none, folders.ORDERS_PATH);
 		expect(idle && folders.folderActive(idle)).toBe(false);
 	});
 });
