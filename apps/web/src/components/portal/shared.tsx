@@ -88,11 +88,6 @@ export const COSMETIC_ART_KINDS = [
 	"title",
 	"emote",
 ];
-const BAR_ART: Readonly<Record<string, string>> = {
-	"australium-crate": "bars-crate",
-	"australium-starter": "bars-starter",
-	"australium-vault": "bars-vault",
-};
 
 export const SPELL_SHARD_IMAGE_URL = `${ITEM_ART}/spell-shard.webp`;
 
@@ -105,9 +100,6 @@ export function spellArt(spellId: string | null): string {
 
 /** The icon of something on the Mann Co. shelf, when we have painted one. */
 export function shopArt(item: { id: string; kind: string }): string | null {
-	if (item.kind === "australium") {
-		return `${ITEM_ART}/${BAR_ART[item.id] ?? "bars-starter"}.webp`;
-	}
 	if (item.kind === "season-pass" || item.kind === "subscription") {
 		return `${ITEM_ART}/season-pass.webp`;
 	}

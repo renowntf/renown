@@ -234,15 +234,15 @@ describe("Renown XP and token economy", () => {
 		for (const item of SHOP_ITEMS) {
 			expect(item).not.toHaveProperty("token");
 			expect(item).not.toHaveProperty("upgrade");
-			if (item.kind !== "australium") {
-				expect(item.description.toLowerCase()).toContain("cosmetic");
-			}
+			expect(item.description.toLowerCase()).toContain("cosmetic");
 		}
-		expect(
-			SHOP_ITEMS.filter((item) => item.kind === "australium").map((item) =>
-				"bars" in item ? item.bars : 0
-			)
-		).toEqual([200, 600, 1500]);
+	});
+
+	test("Australium bars are earned only, never sold for money", () => {
+		for (const item of SHOP_ITEMS) {
+			expect(item).not.toHaveProperty("bars");
+			expect(item.id.startsWith("australium")).toBe(false);
+		}
 	});
 
 	test("Season 0 seeds a complete cosmetic-only 100-level track", () => {

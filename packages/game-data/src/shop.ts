@@ -14,9 +14,9 @@ interface ShopItemBase {
 	slug: string;
 }
 
-export type ShopItem =
-	| (ShopItemBase & { kind: "subscription" | "season-pass" | "cosmetic" })
-	| (ShopItemBase & { kind: "australium"; bars: number });
+export type ShopItem = ShopItemBase & {
+	kind: "subscription" | "season-pass" | "cosmetic";
+};
 
 /**
  * The offers that are on sale. An offer goes on this list only when its Polar
@@ -29,6 +29,8 @@ export const SHOP_ITEMS_ON_SALE: ReadonlySet<string> = new Set();
  * Every offer Renown plans to sell. See `SHOP_ITEMS_ON_SALE` for what is sold.
  * Killstreak sheens are TF2's own effect, so they are never here: they are in
  * the Mann Co. Catalog for bars and paid by play (cosmetics/weapons.ts).
+ * Australium bars are never here either: they are earned in play only, so
+ * money never buys the currency that buys TF2's own items (the money rule).
  */
 export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
@@ -49,36 +51,6 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		name: `${SEASON} pass`,
 		price: "$9.99 / season",
 		slug: "season-pass-0",
-	},
-	{
-		badge: "200 BARS",
-		bars: 200,
-		description: "A small stack of premium shop currency.",
-		id: "australium-starter",
-		kind: "australium",
-		name: "Starter bars",
-		price: "$1.99",
-		slug: "australium-starter",
-	},
-	{
-		badge: "600 BARS",
-		bars: 600,
-		description: "More Australium Bars for less per bar.",
-		id: "australium-crate",
-		kind: "australium",
-		name: "Crate of bars",
-		price: "$4.99",
-		slug: "australium-crate",
-	},
-	{
-		badge: "1,500 BARS",
-		bars: 1500,
-		description: "The best premium rate for the shop rotation.",
-		id: "australium-vault",
-		kind: "australium",
-		name: "Vault reserve",
-		price: "$9.99",
-		slug: "australium-vault",
 	},
 	{
 		badge: "COSMETIC",

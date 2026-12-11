@@ -27,9 +27,10 @@ canvas, so they must be replaced together.
 
 The renown/items/ files are Renown's own item icons, painted for this project
 in the TF2 backpack style: one per spell, the gold finish, the Spell Shard, the
-season ticket, the three bar packs and one per cosmetic kind (trail, banner,
-aura, sheen, title, emote). The token-*.webp files there are the TF2 class and
-slot tokens recoloured per Renown tier (Freelance, Mercenary, Commando, Elite).
+season ticket, a stack of bars (bars-vault, an achievement emblem) and one per
+cosmetic kind (trail, banner, aura, sheen, title, emote). The token-*.webp
+files there are the TF2 class and slot tokens recoloured per Renown tier
+(Freelance, Mercenary, Commando, Elite).
 
 The tf2/art/ files are Valve's own pictures from the TF2 Wiki, in place of
 generated paintings: gray-horde.webp is the robot army from the Mann vs.

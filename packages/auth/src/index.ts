@@ -45,24 +45,6 @@ export function createAuth() {
 							},
 							{
 								productId:
-									env.POLAR_AUSTRALIUM_STARTER_PRODUCT_ID ??
-									"configure-australium-starter-in-polar",
-								slug: "australium-starter",
-							},
-							{
-								productId:
-									env.POLAR_AUSTRALIUM_CRATE_PRODUCT_ID ??
-									"configure-australium-crate-in-polar",
-								slug: "australium-crate",
-							},
-							{
-								productId:
-									env.POLAR_AUSTRALIUM_VAULT_PRODUCT_ID ??
-									"configure-australium-vault-in-polar",
-								slug: "australium-vault",
-							},
-							{
-								productId:
 									env.POLAR_AFTERBURNER_PRODUCT_ID ??
 									"configure-afterburner-in-polar",
 								slug: "trail-afterburner",
