@@ -98,13 +98,15 @@ function CredenzaContent({
 					)}
 					data-slot="credenza-backdrop"
 				/>
+				{/* The drawer floats as a card: 8px off the sides and the bottom,
+				    above the phone's home bar, all four corners rounded. */}
 				<Drawer.Viewport
-					className="fixed inset-0 z-50 flex items-end justify-center"
+					className="fixed inset-0 z-50 flex items-end justify-center px-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))]"
 					data-slot="credenza-viewport"
 				>
 					<Drawer.Popup
 						className={cn(
-							"relative flex max-h-[88dvh] w-full flex-col pb-[env(safe-area-inset-bottom,0px)] outline-none transition-transform duration-[450ms] [transform:translateY(var(--drawer-swipe-movement-y,0px))] data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] motion-reduce:transition-none data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)]",
+							"relative flex max-h-[calc(88dvh-8px-env(safe-area-inset-bottom,0px))] w-full flex-col overflow-hidden rounded-[18px] outline-none transition-transform duration-[450ms] [transform:translateY(var(--drawer-swipe-movement-y,0px))] data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] motion-reduce:transition-none data-ending-style:[transform:translateY(calc(100%+8px+env(safe-area-inset-bottom,0px)))] data-starting-style:[transform:translateY(calc(100%+8px+env(safe-area-inset-bottom,0px)))]",
 							EASE,
 							className
 						)}
