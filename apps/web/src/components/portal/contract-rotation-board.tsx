@@ -20,6 +20,7 @@ import { useClock } from "../playlist-data";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { playSound } from "../sound";
 import { useContractRotation } from "../use-contract-rotation";
+import { HOLD_MS, mapSettled } from "./contracker-map";
 import { ConTracker } from "./contracker-pda";
 import { ConTrackerTally } from "./contracker-sheet";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
@@ -100,6 +101,20 @@ export function ContractRotationBoard({
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const clock = useClock();
 	const boss = goal && clock !== null ? headlineGoal(goal.feed, clock) : null;
+	// The device powers on once the orders and the boss feed have both
+	// answered, so its screen lights on the page it keeps; until then it
+	// waits in its place with a dark glass, HOLD_MS at most. Once on it
+	// stays on: signing in or out reloads the orders under a lit screen.
+	const settled = mapSettled(status, goal ? goal.feed.load : null);
+	const [powered, setPowered] = useState(false);
+	useEffect(() => {
+		const late = window.setTimeout(
+			() => setPowered(true),
+			settled ? 0 : HOLD_MS
+		);
+		return () => window.clearTimeout(late);
+	}, [settled]);
+	const on = powered || settled;
 	// A link to /contracts#daily-orders lands here once the orders are drawn.
 	const ready = status === "ready";
 	useEffect(() => {
@@ -125,12 +140,13 @@ export function ContractRotationBoard({
 	const device = (shown: typeof rotation) => (
 		<ConTracker
 			authenticated={authenticated}
-			boss={boss}
+			boss={on ? boss : null}
 			now={clock}
 			onOpenBoss={goal?.open ?? noop}
 			onPick={setPickedId}
 			pickedId={pickedId}
-			rotation={shown}
+			rotation={on ? shown : null}
+			waiting={!on}
 		/>
 	);
 

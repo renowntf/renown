@@ -16,11 +16,18 @@ import type {
 	CommunityGoalDefinition,
 	CommunityGoalState,
 } from "@renown/game-data";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { isRecord } from "@/lib/api-read";
 
-import { loadAfter, pollCommunityGoals } from "./ask-community-goals";
+import { pollCommunityGoals } from "./ask-community-goals";
+import {
+	goalChanged,
+	goalsAnswered,
+	readGoals,
+	readNoGoals,
+	subscribeGoals,
+} from "./goals-store";
 
 export interface CommunityTopMerc {
 	damage: number;
@@ -159,8 +166,13 @@ export function useCommunityGoals(): {
 	load: CommunityLoad;
 	vote: (goalId: string, optionId: string) => Promise<boolean>;
 } {
-	const [goals, setGoals] = useState<CommunityGoalEntry[]>([]);
-	const [load, setLoad] = useState<CommunityLoad>("loading");
+	// The last answer, kept between screens (goals-store.ts): this one starts
+	// from it, so a boss already known is there from the first draw.
+	const { goals, load } = useSyncExternalStore(
+		subscribeGoals,
+		readGoals,
+		readNoGoals
+	);
 
 	// Asks now and every minute while the tab shows; stops when the page goes.
 	useEffect(
@@ -168,12 +180,7 @@ export function useCommunityGoals(): {
 			pollCommunityGoals({
 				everyMs: REFRESH_MS,
 				fetcher: (url, init) => fetch(url, init),
-				onAnswer: (parsed) => {
-					if (parsed) {
-						setGoals(parsed);
-					}
-					setLoad((before) => loadAfter(before, parsed !== null));
-				},
+				onAnswer: goalsAnswered,
 				parse: parseCommunityGoals,
 				skip: () => document.hidden,
 				url: new URL(PATH, env.NEXT_PUBLIC_SERVER_URL),
@@ -199,9 +206,7 @@ export function useCommunityGoals(): {
 				? parseCommunityGoal(await response.json())
 				: null;
 			if (next) {
-				setGoals((before) =>
-					before.map((entry) => (entry.definition.id === goalId ? next : entry))
-				);
+				goalChanged(goalId, next);
 			}
 			return next !== null;
 		} catch {
