@@ -160,17 +160,19 @@ export interface OgCardInput {
 	title: string;
 }
 
+/** The title's size, so that it fits the sheet in one line where it can and
+ *  never more than two: TF2 Build's capitals run about 0.62 of their size. */
 function titleSize(title: string, board: boolean): number {
 	if (board) {
 		return title.length > 22 ? 48 : 60;
 	}
-	if (title.length > 26) {
-		return 54;
-	}
-	if (title.length > 16) {
-		return 68;
-	}
-	return title.length > 9 ? 84 : 104;
+	const steps: [number, number][] = [
+		[8, 104],
+		[12, 80],
+		[16, 64],
+		[22, 54],
+	];
+	return steps.find(([most]) => title.length <= most)?.[1] ?? 46;
 }
 
 export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
@@ -336,7 +338,7 @@ function OgSheet({
 							color: SOFT_INK,
 							display: "flex",
 							fontFamily: face.label,
-							fontSize: board ? 24 : 28,
+							fontSize: board ? 24 : 26,
 							lineHeight: 1.25,
 							marginTop: 10,
 						}}
