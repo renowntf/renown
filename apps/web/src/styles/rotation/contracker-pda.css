@@ -333,6 +333,11 @@
 
 	/* The screen's right side: x 572 to 876, y 56 to 472 of the frame. */
 	.ct-dev > .ct-page {
+		/* The page's own bar: the shared parts (base/scrollbars.css) in the
+		 * PDA's colours, over the glass. */
+		--rn-sb-knob: #534d4f;
+		--rn-sb-lit: #7a7274;
+		--rn-sb-well: transparent;
 		position: absolute;
 		top: 9.3%;
 		left: 59.8%;
@@ -341,8 +346,6 @@
 		max-height: 68.6%;
 		margin: 0;
 		overflow-y: auto;
-		scrollbar-color: #534d4f transparent;
-		scrollbar-width: thin;
 		background: rgba(18, 15, 13, 0.86);
 		backdrop-filter: blur(3px);
 		animation: ct-power-on 520ms ease-out both;

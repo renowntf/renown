@@ -2,124 +2,86 @@
  * Scrollbars: the same as on renown.tf. This file is a copy of
  * apps/web/src/styles/base/scrollbars.css: change both together.
  *
- * TF2's own, as the game draws them in the backpack and the Advanced
- * Options window. Three flat parts and nothing else: a plain grey
- * slider with square corners, a solid grey triangle at each end, and a dark
- * well behind them. No outline, no bevel, no grip ridges, no rims. Measured
- * from the game: the slider and the arrows are rgb(180 180 180), the well
- * is near black, and an arrow is twice as wide as it is tall.
- * Under the pointer a part goes lighter, as the game's "_on" textures do.
+ * Thin and round (owner, 11 Dec 2026). Two parts and nothing
+ * else: a pill-shaped slider in a pill-shaped groove. No arrows, no square
+ * corners, no outline, no bevel, no grip ridges. The colours are still the
+ * ones measured from the game's backpack: the slider is rgb(180 180 180),
+ * the groove is near black. Under the pointer the slider goes lighter, as
+ * the game's "_on" textures do.
  *
  * One rule for every scrolling box on the site, so no screen sets
  * scrollbar-color or scrollbar-width of its own (either one switches these
- * parts off in Chrome). `scrollbar-width: none` is still fine for a row that
- * hides its bar. A surface with another palette changes the --rn-sb-*
- * tokens, not the parts.
+ * parts off in Chrome and brings its arrows back). `scrollbar-width: none`
+ * is still fine for a row that hides its bar. A surface with another
+ * palette changes the --rn-sb-* tokens, not the parts.
  * ========================================================================== */
 
 :root {
-	--rn-sb-size: 16px;
+	/* The room the bar takes, and the air around the slider inside it: the
+	 * slider and the groove are both size minus twice the inset wide. */
+	--rn-sb-size: 10px;
+	--rn-sb-inset: 2px;
 	--rn-sb-well: #14110f;
 	--rn-sb-knob: #b4b4b4;
 	--rn-sb-lit: #dcdcdc;
 }
 
-/* A mouse gets the full TF2 bar. A finger keeps the phone's own thin bar
- * that floats over the page: a 16px bar would only take room there. */
+/* A mouse gets the drawn bar. A finger keeps the phone's own thin bar that
+ * floats over the page. */
 @media (hover: hover) and (pointer: fine) {
 	::-webkit-scrollbar {
 		width: var(--rn-sb-size);
 		height: var(--rn-sb-size);
+		background: transparent;
+	}
+
+	/* The groove and the slider are the same pill: a see-through border
+	 * holds each off the edge, so the box's own colour shows around them. */
+	::-webkit-scrollbar-track,
+	::-webkit-scrollbar-thumb {
+		background-clip: padding-box;
+		border: var(--rn-sb-inset) solid transparent;
+		border-radius: 999px;
 	}
 
 	::-webkit-scrollbar-track {
-		background: var(--rn-sb-well);
+		background-color: var(--rn-sb-well);
 	}
 
-	/* The slider fills the well from side to side, as in the backpack. */
 	::-webkit-scrollbar-thumb {
-		min-width: 28px;
-		min-height: 28px;
-		background: var(--rn-sb-knob);
+		min-width: 32px;
+		min-height: 32px;
+		background-color: var(--rn-sb-knob);
 	}
 
 	::-webkit-scrollbar-thumb:hover,
 	::-webkit-scrollbar-thumb:active {
-		background: var(--rn-sb-lit);
+		background-color: var(--rn-sb-lit);
 	}
 
-	/* One arrow at each end, never the doubled pair. An arrow is a triangle
-	 * drawn on the well: it has no button under it. */
+	/* No arrows at either end. */
 	::-webkit-scrollbar-button {
 		display: none;
+		width: 0;
+		height: 0;
 	}
 
-	::-webkit-scrollbar-button:single-button {
-		--rn-sb-arrow: var(--rn-sb-knob);
-		display: block;
-		width: var(--rn-sb-size);
-		height: var(--rn-sb-size);
-		background-color: var(--rn-sb-well);
-		background-repeat: no-repeat;
-		background-position: center;
-	}
-
-	::-webkit-scrollbar-button:single-button:hover,
-	::-webkit-scrollbar-button:single-button:active {
-		--rn-sb-arrow: var(--rn-sb-lit);
-	}
-
-	::-webkit-scrollbar-button:single-button:vertical {
-		background-size: 10px 5px;
-	}
-
-	::-webkit-scrollbar-button:single-button:horizontal {
-		background-size: 5px 10px;
-	}
-
-	/* The arrows are drawn, not pictures, so they take the tokens' colours. */
-	::-webkit-scrollbar-button:single-button:vertical:decrement {
-		background-image: conic-gradient(
-			from 135deg at 50% 0,
-			var(--rn-sb-arrow) 90deg,
-			transparent 0
-		);
-	}
-
-	::-webkit-scrollbar-button:single-button:vertical:increment {
-		background-image: conic-gradient(
-			from -45deg at 50% 100%,
-			var(--rn-sb-arrow) 90deg,
-			transparent 0
-		);
-	}
-
-	::-webkit-scrollbar-button:single-button:horizontal:decrement {
-		background-image: conic-gradient(
-			from 45deg at 0 50%,
-			var(--rn-sb-arrow) 90deg,
-			transparent 0
-		);
-	}
-
-	::-webkit-scrollbar-button:single-button:horizontal:increment {
-		background-image: conic-gradient(
-			from 225deg at 100% 50%,
-			var(--rn-sb-arrow) 90deg,
-			transparent 0
-		);
-	}
-
-	/* Where an upright bar meets a flat one. */
+	/* Where an upright bar meets a flat one: nothing drawn. */
 	::-webkit-scrollbar-corner {
-		background: var(--rn-sb-well);
+		background: transparent;
 	}
 }
 
-/* Firefox draws its own bar and only takes two colours: slider and well. */
+/* Firefox draws its own bar and only takes two colours and a width: its
+ * thin bar has no arrows either. On every box, not only the page, so a
+ * surface that changes the tokens gets its colours here too; in the base
+ * layer, so any rule that hides a bar still wins. */
 @supports not selector(::-webkit-scrollbar) {
-	:root {
-		scrollbar-color: var(--rn-sb-knob) var(--rn-sb-well);
+	@layer base {
+		* {
+			scrollbar-color: var(--rn-sb-knob) var(--rn-sb-well);
+			scrollbar-width: thin;
+		}
 	}
 }
 
