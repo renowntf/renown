@@ -201,6 +201,19 @@
 	text-transform: uppercase;
 }
 
+/* A phone's masthead has room for Retry only: the words stay for screen
+   readers, and the page's body (SessionCheckPage) shows them. */
+@media (max-width: 760px) {
+	.rn-mast__fail span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
 /* The same, as a page's body (SessionCheckPage): Items shows only this and
    Retry, never the signed-out view, while the check has no answer. */
 .rn-session-fail {
