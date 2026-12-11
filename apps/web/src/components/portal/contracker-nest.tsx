@@ -209,7 +209,7 @@ function NestStrip({
 	folder: Folder;
 }) {
 	const count = folderCount(folder);
-	const locked = count.total - count.completed - count.available;
+	const { locked } = count;
 	return (
 		<p className="ct-strip">
 			<span>

@@ -102,9 +102,12 @@ export function folderAt(root: Folder, path: readonly string[]): Folder | null {
 }
 
 export interface FolderCount {
-	/** Open to work on now: not done, not locked. */
+	/** Everything inside still to finish, later ranks that are not open yet
+	 * included: a class folder of five ranks with none done holds 5. */
 	available: number;
 	completed: number;
+	/** Of the available ones, the later ranks that open one after another. */
+	locked: number;
 	total: number;
 }
 
@@ -114,21 +117,26 @@ export function folderCount(folder: Folder): FolderCount {
 		? {
 				available: folder.posted.total - folder.posted.done,
 				completed: folder.posted.done,
+				locked: 0,
 				total: folder.posted.total,
 			}
-		: { available: 0, completed: 0, total: 0 };
+		: { available: 0, completed: 0, locked: 0, total: 0 };
 	for (const contract of folder.contracts) {
 		count.total += 1;
 		if (contract.done) {
 			count.completed += 1;
-		} else if (!contract.locked) {
+		} else {
 			count.available += 1;
+			if (contract.locked) {
+				count.locked += 1;
+			}
 		}
 	}
 	for (const inner of folder.folders) {
 		const more = folderCount(inner);
 		count.available += more.available;
 		count.completed += more.completed;
+		count.locked += more.locked;
 		count.total += more.total;
 	}
 	return count;
