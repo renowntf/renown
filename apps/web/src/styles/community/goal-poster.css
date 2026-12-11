@@ -1,0 +1,284 @@
+/* The community goal in the lobby's Today list, as a boss poster
+ * (components/community/goal-poster.tsx): under the card's ink head the boss
+ * stands on the fight's own dark stage (community/arena.css), its name and
+ * today's weak class beside it and TF2's boss bar across its feet; under the
+ * stage, on the card's paper, the numbers as tiles, the prize as its art and
+ * the way into the fight. The card's shell and head: community-goal-card.css. */
+
+.gp {
+	position: relative;
+	transition: filter 0.12s;
+}
+
+.gp:has(.gc__go:hover) {
+	filter: brightness(1.04);
+}
+
+/* ---------- The stage ---------- */
+
+.gp__stage {
+	position: relative;
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	gap: 12px;
+	min-height: 184px;
+	padding: 12px 14px 14px;
+	overflow: hidden;
+	color: var(--rn-cream);
+	background:
+		radial-gradient(64% 80% at 76% 34%, rgba(255, 220, 160, 0.24), #0000 72%),
+		linear-gradient(var(--rn-ink), #15110f);
+	isolation: isolate;
+}
+
+/* The Festivizer string, as over the fight's stage, a size down. */
+.gp__garland {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 22px;
+	pointer-events: none;
+	background: var(--xm-lights-1) repeat-x 0 0 / 88px 22px;
+	filter: brightness(var(--xm-glow));
+	animation:
+		xm-twinkle 3s steps(1) infinite,
+		xm-glow 0.5s ease-in-out infinite alternate;
+}
+
+.gp__stage:has(.gp__garland) {
+	padding-top: 28px;
+}
+
+/* The boss, from the fight's own stage: taller than the stage, so a robot
+ * that stands upright shows from the knees up, large, and the boss bar
+ * crosses its legs; a wide one (the Tank) fits the width and shows whole. */
+.gp__boss {
+	position: absolute;
+	top: 10px;
+	right: 4px;
+	z-index: -1;
+	width: 50%;
+	height: 132%;
+	pointer-events: none;
+	object-fit: contain;
+	object-position: right top;
+	filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.35));
+}
+
+.gp__stage:has(.gp__garland) .gp__boss {
+	top: 16px;
+}
+
+/* A boss with no portrait (one Admin made from a robot outside the
+ * rotation): its wave icon, on the light. */
+.gp__boss.is-icon {
+	top: 50%;
+	right: 22px;
+	width: 96px;
+	height: 96px;
+	translate: 0 -62%;
+}
+
+.gp__who {
+	display: grid;
+	gap: 6px;
+	align-content: start;
+	justify-items: start;
+	min-width: 0;
+	max-width: 54%;
+}
+
+.gp .gc__name {
+	font-size: 28px;
+	color: #fff6e6;
+	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+.gp__who small {
+	font-size: 12.5px;
+	line-height: 1.35;
+	color: var(--rn-muted);
+	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* Today's weak class: the fight's reticle and TF2's class emblem. */
+.gp__weak {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	padding: 3px 10px 3px 5px;
+	margin-top: 2px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: #fff6e6;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: rgba(11, 9, 8, 0.72);
+	border-radius: var(--rn-r-control);
+}
+
+.gp__weak svg {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	stroke: var(--rn-red);
+}
+
+.gp__weak img {
+	flex: none;
+	width: 40px;
+	height: 30px;
+	margin: -5px -8px;
+	object-fit: contain;
+}
+
+.gp__weak b {
+	font-family: var(--rn-display);
+	font-weight: 400;
+	color: var(--rn-gold);
+}
+
+/* The boss bar, heavy enough to carry its numbers. */
+.gc.gp .cg-bar--mini .cg-bar__track {
+	height: 26px;
+	border-width: 3px;
+}
+
+.gp .cg-bar__hp {
+	font-size: 14px;
+	letter-spacing: 0.02em;
+}
+
+/* ---------- Under the stage ---------- */
+
+.gp__body {
+	display: grid;
+	gap: 12px;
+	padding: 12px 14px 14px;
+}
+
+/* The numbers, each a tile: the figure large, its name under it. */
+.gp__tiles {
+	display: flex;
+	gap: 6px;
+	margin: 0;
+}
+
+.gp__tiles > div {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column-reverse;
+	gap: 3px;
+	align-items: center;
+	min-width: 0;
+	padding: 9px 4px 7px;
+	text-align: center;
+	background: rgba(42, 39, 37, 0.09);
+	border-radius: var(--rn-r-control);
+}
+
+.gp__tiles dd {
+	max-width: 100%;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	line-height: 1;
+	overflow-wrap: anywhere;
+}
+
+.gp__tiles dt {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+/* Your place among the mercs: the one tile in ink and gold. */
+.gp__tiles > .is-rank {
+	background: var(--rn-ink);
+	box-shadow: var(--rn-bevel);
+}
+
+.gp__tiles > .is-rank dd {
+	color: var(--rn-gold);
+}
+
+.gp__tiles > .is-rank dt {
+	color: var(--rn-muted);
+}
+
+/* The prize: its art on gold, its name, and what else the goal hands out. */
+.gp__reward {
+	display: grid;
+	grid-template-columns: 52px minmax(0, 1fr);
+	gap: 12px;
+	align-items: center;
+}
+
+.gp__prize {
+	width: 52px;
+	height: 52px;
+	padding: 6px;
+	object-fit: contain;
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop-2-35);
+}
+
+.gp__reward > span {
+	display: grid;
+	gap: 3px;
+	min-width: 0;
+}
+
+.gp__kicker {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.gp__reward b {
+	font-size: 14px;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+
+.gp__more {
+	display: flex;
+	gap: 5px;
+	align-items: center;
+	font-size: 12.5px;
+	color: var(--rn-ink-soft);
+}
+
+.gp__more img {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	object-fit: contain;
+}
+
+/* The whole card is the way into the fight: the button's hit area covers
+ * it, and the button itself spans the card. */
+.gp .gc__go {
+	justify-content: center;
+	justify-self: stretch;
+	text-align: center;
+}
+
+.gp .gc__go::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	border-radius: var(--rn-r-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.gp__garland {
+		animation: none;
+	}
+}

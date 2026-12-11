@@ -46,18 +46,39 @@ export function headlineGoal(
 	);
 }
 
+export interface GoalCardReward {
+	/** What it is: "trophy", "title", "banner", "xp"... */
+	kind: string;
+	/** How many more rewards the goal hands out. */
+	more: number;
+	/** What those others are, each kind once, in the goal's order. */
+	moreKinds: readonly string[];
+	name: string;
+}
+
 /** The reward the card names: what everyone gets when the boss goes down,
  * an item before plain XP, and how many more the goal hands out. */
 export function headlineReward(
 	definition: CommunityGoalDefinition
-): { more: number; name: string } | null {
+): GoalCardReward | null {
 	const { rewards } = definition;
 	const forAll = rewards.filter(
 		(reward) => reward.when === "defeat" && reward.who === "everyone"
 	);
 	const pick =
 		forAll.find((reward) => reward.kind !== "xp") ?? forAll[0] ?? rewards[0];
-	return pick ? { more: rewards.length - 1, name: pick.name } : null;
+	if (!pick) {
+		return null;
+	}
+	const moreKinds = new Set(
+		rewards.filter((reward) => reward !== pick).map((reward) => reward.kind)
+	);
+	return {
+		kind: pick.kind,
+		more: rewards.length - 1,
+		moreKinds: [...moreKinds],
+		name: pick.name,
+	};
 }
 
 export interface GoalCardFacts {
@@ -69,7 +90,7 @@ export interface GoalCardFacts {
 	hp: number;
 	/** The signed-in merc's own damage and rank; null for a guest. */
 	mine: { damage: number; rank: number | null } | null;
-	reward: { more: number; name: string } | null;
+	reward: GoalCardReward | null;
 	/** "26d 3h left". */
 	timeLeft: string;
 }
