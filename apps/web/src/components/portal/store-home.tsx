@@ -46,6 +46,9 @@ export function StoreHome({
 					<Image
 						alt="Saxton Hale gives the shelves a thumbs up"
 						height={509}
+						// On a phone Saxton is the largest thing on the first screen, so
+						// he loads with the page instead of waiting to be scrolled to.
+						priority
 						src={`${ART}/saxton.webp`}
 						unoptimized
 						width={508}

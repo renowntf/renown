@@ -286,7 +286,7 @@ const KIND_ICONS: Readonly<Record<NotificationKind, string>> = {
 	announcement: "/assets/renown/logo/rosette-round-256.png",
 	badge: "/assets/renown/medals/season-finisher.webp",
 	chat_mention: "/assets/tf2/class-scout.png",
-	community_goal: "/assets/tf2/mvm-credits-large.png",
+	community_goal: "/assets/tf2/mvm-credits.webp",
 	contract_complete: "/assets/tf2/contracker-shell.png",
 	honor: "/assets/renown/medals/hold-the-line.webp",
 	item_received: "/assets/renown/currency/australium-bar.png",

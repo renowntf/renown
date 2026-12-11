@@ -7,7 +7,8 @@
 // The snow is the seasonal particle canvas from the owner's portfolio
 // (portfolio-dex, components/seasonal-particles.tsx), cut down to one kind of
 // particle: flakes drifting down and swaying. It is light on purpose: one
-// canvas, fewer flakes on a phone, no frames while the tab is hidden, and
+// canvas, fewer flakes on a phone, no frames until the page has loaded and
+// gone idle, no frames while the tab is hidden, and
 // none at all for visitors who ask for less motion or turn it off with the
 // snowflake next to the speaker.
 
@@ -76,6 +77,50 @@ const MAX_FLAKES = 50;
 const PHONE_FLAKES = 22;
 /** Roughly one flake per this many square pixels, up to the cap. */
 const AREA_PER_FLAKE = 26_000;
+/**
+ * The snow waits this long after the page has loaded, and then for an idle
+ * moment: a frame of snow every 16 ms while the page is still starting up
+ * takes the main thread from the first paint on a phone.
+ */
+const SNOW_START_DELAY_MS = 2500;
+const SNOW_IDLE_TIMEOUT_MS = 2000;
+
+/** Calls `run` once the page has loaded and the browser is idle. */
+function afterLoadAndIdle(run: () => void): () => void {
+	let timer = 0;
+	let idle = 0;
+	let done = false;
+	const fire = () => {
+		if (!done) {
+			done = true;
+			run();
+		}
+	};
+	const schedule = () => {
+		timer = window.setTimeout(() => {
+			if ("requestIdleCallback" in window) {
+				idle = window.requestIdleCallback(fire, {
+					timeout: SNOW_IDLE_TIMEOUT_MS,
+				});
+			} else {
+				fire();
+			}
+		}, SNOW_START_DELAY_MS);
+	};
+	if (document.readyState === "complete") {
+		schedule();
+	} else {
+		window.addEventListener("load", schedule, { once: true });
+	}
+	return () => {
+		done = true;
+		window.removeEventListener("load", schedule);
+		window.clearTimeout(timer);
+		if (idle && "cancelIdleCallback" in window) {
+			window.cancelIdleCallback(idle);
+		}
+	};
+}
 
 const between = ([min, max]: Range) => min + Math.random() * (max - min);
 
@@ -130,6 +175,7 @@ function Snowfall() {
 
 		let frame = 0;
 		let last = performance.now();
+		let started = false;
 
 		const tick = (now: number) => {
 			const dt = Math.min((now - last) / 1000, 0.05);
@@ -157,6 +203,9 @@ function Snowfall() {
 		};
 
 		const start = () => {
+			if (!started) {
+				return;
+			}
 			cancelAnimationFrame(frame);
 			last = performance.now();
 			frame = requestAnimationFrame(tick);
@@ -177,12 +226,16 @@ function Snowfall() {
 			resizeTimer = window.setTimeout(resize, 150);
 		};
 
-		if (!document.hidden) {
-			start();
-		}
+		const cancelStart = afterLoadAndIdle(() => {
+			started = true;
+			if (!document.hidden) {
+				start();
+			}
+		});
 		document.addEventListener("visibilitychange", onVisibility);
 		window.addEventListener("resize", onResize);
 		return () => {
+			cancelStart();
 			cancelAnimationFrame(frame);
 			window.clearTimeout(resizeTimer);
 			document.removeEventListener("visibilitychange", onVisibility);

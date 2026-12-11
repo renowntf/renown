@@ -137,7 +137,7 @@ export const RUN_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 export const ECONOMY_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 	{
 		category: "economy",
-		emblem: art("/assets/tf2/mvm-credits-large.png"),
+		emblem: art("/assets/tf2/mvm-credits.webp"),
 		goals: STAT_GOALS.creditsCollected,
 		id: "credit-runner",
 		name: "Credit Runner",

@@ -269,7 +269,7 @@ function Scene({ id }: { id: ProfileEffectId }) {
 			return (
 				<Falling
 					count={10}
-					image="/assets/tf2/mvm-credits-large.png"
+					image="/assets/tf2/mvm-credits.webp"
 					kind="credit"
 					seed={17}
 				/>

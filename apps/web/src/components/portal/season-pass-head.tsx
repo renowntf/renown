@@ -4,6 +4,7 @@
 import type { BattlePassDefinition } from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import { preload } from "react-dom";
 
 import { optimizedImage } from "@/lib/optimized-image";
 
@@ -25,9 +26,25 @@ export function PassHead({
 	progress: PassLevel;
 	seasonLabel: string;
 }) {
+	const wideArt = optimizedImage(pass.art.background, 1920);
+	const phoneArt = optimizedImage(pass.art.background, 828);
+	// The painting is a CSS background, which the browser finds only after
+	// every stylesheet has loaded. It is the largest thing on the first
+	// screen, so ask for it with the page: the phone size on a phone (the
+	// 720px break in season-pass/phone.css), the wide one elsewhere.
+	preload(phoneArt, {
+		as: "image",
+		fetchPriority: "high",
+		media: "(max-width: 720px)",
+	});
+	preload(wideArt, {
+		as: "image",
+		fetchPriority: "high",
+		media: "(min-width: 721px)",
+	});
 	const artVars = {
-		"--bp-art": `url("${optimizedImage(pass.art.background, 1920)}")`,
-		"--bp-art-phone": `url("${optimizedImage(pass.art.background, 828)}")`,
+		"--bp-art": `url("${wideArt}")`,
+		"--bp-art-phone": `url("${phoneArt}")`,
 	} as CSSProperties;
 	return (
 		<header className="bp-head" style={artVars}>
