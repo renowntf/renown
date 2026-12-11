@@ -188,6 +188,12 @@
 	.ls-card--plate {
 		bottom: calc(clamp(18px, 4cqh, 40px) + 214px);
 	}
+
+	/* A phone's first paint: the picture stands at once, the lobby's own
+	 * backdrop then takes its place without a fade (lobby.css). */
+	.ls {
+		animation: none;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
