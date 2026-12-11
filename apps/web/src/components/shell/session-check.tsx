@@ -21,6 +21,30 @@ export function sessionCheckFailed(state: SessionCheckState): boolean {
 	return status !== 401;
 }
 
+/** A page's body when the check failed: the same words and Retry, in place
+ *  of the signed-out view (which would be wrong for a signed-in merc). The
+ *  masthead keeps the alert, so this one is a plain status. */
+export function SessionCheckPage({
+	label,
+	onRetry,
+}: {
+	label: string;
+	onRetry: () => void;
+}) {
+	return (
+		<section
+			aria-label={label}
+			className="rn-session-fail"
+			data-auth-state="error"
+		>
+			<p>Could not reach Renown to check your sign-in.</p>
+			<button className="rn-btn" onClick={onRetry} type="button">
+				Retry
+			</button>
+		</section>
+	);
+}
+
 export function SessionCheckFailed({ onRetry }: { onRetry: () => void }) {
 	return (
 		<div className="rn-mast__fail" data-auth-state="error" role="alert">
