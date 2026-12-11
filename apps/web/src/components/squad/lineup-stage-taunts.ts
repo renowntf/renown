@@ -51,7 +51,11 @@ interface ClipLoader {
 export function tauntClips(loader: ClipLoader) {
 	const files = new Map<string, Promise<Three.AnimationClip | null>>();
 	return async (built: Built, taunt: StageTaunt): Promise<TauntClip | null> => {
-		const keepsWeapon = tauntKeepsWeapon(taunt.file, built.classId);
+		const keepsWeapon = tauntKeepsWeapon(
+			taunt.file,
+			built.classId,
+			built.holdsAsStock
+		);
 		if (!taunt.file) {
 			const clip = built.clips.find((entry) => entry.name === taunt.clip);
 			return clip ? { clip, keepsWeapon } : null;

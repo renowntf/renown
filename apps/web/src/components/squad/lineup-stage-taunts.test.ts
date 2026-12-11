@@ -160,6 +160,7 @@ describe("the weapon through a lobby taunt (real GLBs)", () => {
 				const built = {
 					classId: cls,
 					clips: [],
+					holdsAsStock: true,
 					root: merc.root,
 					taunt: null,
 				} as unknown as Built;

@@ -57,6 +57,12 @@ function classOf(bot: Bot): { id: ClassId; model: string } {
 	return { id: found[0], model: found[1] };
 }
 
+/** The definition index items_game.txt gives an item name (without case,
+ * as the game looks it up), or undefined. */
+export function itemDefindex(schema: TfSchema, name: string) {
+	return byName(schema).get(lower(name.trim()));
+}
+
 /** Definition indexes by lower-case items_game name. The first wins, as the
  * schema lists them. */
 const nameIndexes = new WeakMap<TfSchema, Map<string, string>>();
@@ -185,7 +191,7 @@ function unnamedEntry(
 /** The loadout slot an item takes for the class: its used_by_classes value
  * when that names one, else its item_slot. Cosmetics share the slot TF2
  * gives them (head or misc). */
-function loadoutSlot(
+export function loadoutSlot(
 	source: LoadoutSource,
 	defindex: string,
 	classId: ClassId
@@ -219,7 +225,7 @@ export function resolveLoadout(
 		slots.set(slot, carry(String(defindex)));
 	}
 	for (const name of bot.items) {
-		const defindex = byName(source.schema).get(lower(name.trim()));
+		const defindex = itemDefindex(source.schema, name);
 		if (!defindex) {
 			throw new Error(`${label}: items_game.txt has no item "${name}"`);
 		}

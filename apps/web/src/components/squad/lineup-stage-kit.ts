@@ -14,9 +14,11 @@ import type {
 import { ITEM_MARK } from "@/lib/tf-stage/dress";
 import type { StageKit } from "@/lib/tf-stage/kit";
 import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
+import { tfCatalog } from "@/lib/tf-stage-renown/catalog";
 import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
 
 import { materialsOf } from "../portal/merc-stage-kit";
+import { holdsAsStock } from "./taunt-weapons";
 
 export interface StageFigure {
 	classId: TfClassId;
@@ -56,6 +58,9 @@ export interface Built {
 	/** The body's height in model units, hats and weapons left out. */
 	height: number;
 	holder: Three.Group;
+	/** Whether the weapon in his hands stands as his stock one does, so his
+	 * weapon taunt can keep it in hand (taunt-weapons.ts, holdsAsStock). */
+	holdsAsStock: boolean;
 	key: string;
 	/** The merc as titan.tf's stage built him: he breathes in his stand
 	 * pose, or plays a clip; a taunt puts both on hold. */
@@ -268,6 +273,8 @@ export async function buildMerc(
 			loadout: figure.loadout,
 		},
 	});
+	// Fetched once: the build above has it already.
+	const catalog = await tfCatalog(figure.classId).catch(() => null);
 	const { root } = merc;
 	root.traverse((child) => {
 		const mesh = child as Three.Mesh;
@@ -303,6 +310,7 @@ export async function buildMerc(
 		headLift,
 		height: size.y,
 		holder,
+		holdsAsStock: holdsAsStock(catalog, figure.loadout),
 		key: figureKey(figure),
 		merc,
 		place: { row: 0, scale: 1, shadow: null, x: 0, z: 0 },

@@ -1,10 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { resolveLoadout } from "../../../tools/robot-loadout";
-import {
-	buildRoster,
-	rosterDifferences,
-} from "../../../tools/robot-roster/build";
+import { rosterDifferences } from "../../../tools/robot-roster/build";
+import { buildRosterWithLines } from "../../../tools/robot-roster/popfile-lines";
 import {
 	findTfDir,
 	readRosterSource,
@@ -12,22 +9,28 @@ import {
 import { MVM_MISSIONS } from "../src/mvm-missions";
 import type { MvmRobotDefinition } from "../src/mvm-robots";
 import { MVM_ROBOTS_GENERATED } from "../src/mvm-robots.generated";
+import POPFILE_LINES from "./mvm-robot-popfile.generated.json";
 
 // The roster (with every robot's loadout) is generated from TF2's own files
 // by tools/robot-roster.ts. Where this machine has TF2 (TF2_TF_DIR, else the
-// Steam install on E:), building it again must give the committed file.
+// Steam install on E:), building it again must give the committed file, and
+// the template lines behind each loadout (mvm-robot-popfile.generated.json,
+// which mvm-robot-popfile.test.ts checks every loadout against).
 
 const tfDir = findTfDir();
 
 describe("the robot roster is TF2's", () => {
 	test.skipIf(!tfDir)(
-		"regenerating from the stock popfiles and items_game.txt gives the committed roster",
+		"regenerating from the stock popfiles and items_game.txt gives the committed roster and its popfile lines",
 		() => {
 			const { loadouts, read } = readRosterSource(tfDir as string);
-			const built = buildRoster(MVM_MISSIONS, read, (bot) =>
-				resolveLoadout(loadouts, bot)
+			const { lines, rows } = buildRosterWithLines(
+				MVM_MISSIONS,
+				read,
+				loadouts
 			);
-			expect(rosterDifferences(built, MVM_ROBOTS_GENERATED)).toEqual([]);
+			expect(rosterDifferences(rows, MVM_ROBOTS_GENERATED)).toEqual([]);
+			expect(JSON.parse(JSON.stringify(lines))).toEqual(POPFILE_LINES);
 		}
 	);
 
