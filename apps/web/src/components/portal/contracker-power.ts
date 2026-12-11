@@ -18,7 +18,8 @@
 //   shrinking back by five steps a second. Valve's comment: "Why? Because
 //   it's fun."
 //
-// With reduced motion none of this runs and the device simply shows.
+// With reduced motion none of this moves: the device simply shows, with the
+// burst of static still heard once as it does.
 
 import { playSound } from "../sound";
 
@@ -39,7 +40,11 @@ function stillDevice(): boolean {
 /** A ref for the device. Darkens it until it is first seen, then runs the
  * power-on once. Returns its own cleanup (React 19 callback refs). */
 export function powerOn(device: HTMLElement | null): (() => void) | undefined {
-	if (!device || stillDevice()) {
+	if (!device) {
+		return;
+	}
+	if (stillDevice()) {
+		playSound("map-open");
 		return;
 	}
 	const timers: number[] = [];
