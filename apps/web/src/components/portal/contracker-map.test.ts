@@ -7,8 +7,10 @@ import {
 	chainLinks,
 	chainPoints,
 	contractIcon,
+	HOLD_MS,
 	mapLayout,
 	mapPath,
+	mapSettled,
 	shownPick,
 } from "./contracker-map";
 
@@ -110,6 +112,32 @@ describe("the ConTracker map", () => {
 	test("the path over the map is written the way the game writes it", () => {
 		expect(mapPath("daily")).toBe(".\\root\\daily");
 		expect(mapPath("boss")).toBe(".\\root\\boss");
+	});
+});
+
+describe("when the ConTracker powers on", () => {
+	test("not while the orders or the boss feed are still asked for", () => {
+		expect(mapSettled("loading", "loading")).toBe(false);
+		expect(mapSettled("ready", "loading")).toBe(false);
+		expect(mapSettled("loading", "live")).toBe(false);
+	});
+
+	test("once both have answered, well or badly", () => {
+		expect(mapSettled("ready", "live")).toBe(true);
+		expect(mapSettled("ready", "offline")).toBe(true);
+		expect(mapSettled("missing", "live")).toBe(true);
+		expect(mapSettled("error", "offline")).toBe(true);
+		expect(mapSettled("offline", "offline")).toBe(true);
+	});
+
+	test("a screen with no boss feed waits for the orders only", () => {
+		expect(mapSettled("loading", null)).toBe(false);
+		expect(mapSettled("ready", null)).toBe(true);
+	});
+
+	test("a slow feed holds the device for a moment, not for long", () => {
+		expect(HOLD_MS).toBeGreaterThanOrEqual(1500);
+		expect(HOLD_MS).toBeLessThanOrEqual(3000);
 	});
 });
 

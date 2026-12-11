@@ -80,6 +80,18 @@ export function mapLayout(
 /** The pick that means the community boss rather than a contract. */
 export const BOSS_PICK = "community-boss";
 
+/** The longest the device waits for a feed that has not answered: it then
+ * powers on with what it has. */
+export const HOLD_MS = 2500;
+
+/** True once the ConTracker knows what it will show: the orders have
+ * answered or failed, and so has the boss feed (null where the screen has
+ * none). The device stays off until then, so its screen lights on the page
+ * it keeps instead of lighting on one and redrawing with the other. */
+export function mapSettled(orders: string, bossFeed: string | null): boolean {
+	return orders !== "loading" && bossFeed !== "loading";
+}
+
 /** What the ConTracker shows: the node picked, else the boss while a fight
  * runs, else the first contract not done, else the first. Null when there is
  * nothing on the map. */
