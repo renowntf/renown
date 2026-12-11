@@ -14,17 +14,17 @@ export const BAR_ASPECT = 192 / 135;
 
 /** The motion. Designer's dials. */
 export const BAR_MOTION = {
-	/** The turn's resting angle, seen from the front-left like TF2's icon. */
-	yaw: -0.42,
-	/** How far it turns each way, and how long one sway takes, in seconds. */
-	swing: 0.3,
-	swingSeconds: 7,
 	/** How often the shine sweeps across, in seconds, and how far the
 	 * reflected room turns on each sweep, in radians. */
 	sweepSeconds: 4.5,
 	sweepTurn: 1.8,
+	/** How far it turns each way, and how long one sway takes, in seconds. */
+	swing: 0.3,
+	swingSeconds: 7,
 	/** The camera's height angle over the bar. */
 	tilt: 0.72,
+	/** The turn's resting angle, seen from the front-left like TF2's icon. */
+	yaw: -0.42,
 } as const;
 
 /** The moment the still picture and reduced motion show. */
@@ -72,7 +72,10 @@ export async function createBarStage(
 	scene.environment = await goldRoom(THREE, renderer);
 
 	const [w, h] = stampSize(1024);
-	const bar = new THREE.Mesh(barGeometry(THREE), goldMaterial(THREE, drawStamp(w, h)));
+	const bar = new THREE.Mesh(
+		barGeometry(THREE),
+		goldMaterial(THREE, drawStamp(w, h))
+	);
 	bar.position.y = -BAR_SHAPE.height / 2;
 	const turn = new THREE.Group();
 	turn.add(bar);

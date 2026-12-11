@@ -173,10 +173,7 @@ export function PortalMast({
 							{formatNumber(spellShards)}
 							<small>shards</small>
 						</span>
-						<PurseBars
-							enabled={online}
-							onOpenStore={() => onOpenTab("shop")}
-						/>
+						<PurseBars enabled={online} onOpenTab={onOpenTab} />
 					</div>
 					<button
 						aria-current={pageWhen(tab === "pass")}

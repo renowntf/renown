@@ -88,13 +88,7 @@ export function RewardIcon({
 	}
 	return (
 		// biome-ignore lint/performance/noImgElement: small local icon
-		<img
-			alt=""
-			className="rn-medal"
-			height={64}
-			src={art}
-			width={64}
-		/>
+		<img alt="" className="rn-medal" height={64} src={art} width={64} />
 	);
 }
 

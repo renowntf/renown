@@ -16,13 +16,13 @@ import {
 
 /** How the mark sits on the face. Designer's dials. */
 export const STAMP_LOOK = {
-	/** The mark's height as a share of the face's short side. */
-	fill: 0.74,
-	/** The soft edge of the raised mark, in canvas pixels per 256 of height. */
-	edgeBlur: 3,
+	creaseDark: 0.5,
 	/** The crease line: its width and darkness (0 to 1). */
 	creaseWidth: 7,
-	creaseDark: 0.5,
+	/** The soft edge of the raised mark, in canvas pixels per 256 of height. */
+	edgeBlur: 3,
+	/** The mark's height as a share of the face's short side. */
+	fill: 0.74,
 	/** A thin raised border round the face, like a mould's lip (0 = none). */
 	lipInset: 0.07,
 	lipWidth: 5,
@@ -92,7 +92,8 @@ export function drawStamp(width: number, height: number): StampCanvases {
 	s.filter = `blur(${STAMP_LOOK.creaseWidth * unit * 0.5}px)`;
 	s.save();
 	placeMark(s, width, height);
-	const markScale = (Math.min(width, height) * STAMP_LOOK.fill) / ROSETTE_BOX[3];
+	const markScale =
+		(Math.min(width, height) * STAMP_LOOK.fill) / ROSETTE_BOX[3];
 	s.strokeStyle = `rgba(40, 22, 0, ${STAMP_LOOK.creaseDark})`;
 	s.lineWidth = (STAMP_LOOK.creaseWidth * unit) / markScale;
 	s.stroke(mark);

@@ -10,19 +10,19 @@ import type * as Three from "three";
 
 /** The bar's proportions, in scene units. Designer's dials. */
 export const BAR_SHAPE = {
-	/** Along the bar. */
-	length: 3,
-	/** Across the bar, at its foot. */
-	width: 1.12,
-	/** Foot to top face. */
-	height: 0.46,
-	/** How much the top is drawn in, as a share of the foot (TF2's is slight). */
-	taper: 0.07,
-	/** The rounding of the four upright corners, seen from above. */
-	corner: 0.07,
 	/** The rounded edge round the top and the foot. */
 	bevel: 0.06,
 	bevelSegments: 4,
+	/** The rounding of the four upright corners, seen from above. */
+	corner: 0.07,
+	/** Foot to top face. */
+	height: 0.46,
+	/** Along the bar. */
+	length: 3,
+	/** How much the top is drawn in, as a share of the foot (TF2's is slight). */
+	taper: 0.07,
+	/** Across the bar, at its foot. */
+	width: 1.12,
 } as const;
 
 /** The top face, in pixels for the stamp canvas: same proportions as the gold. */
@@ -71,7 +71,7 @@ export function barGeometry(THREE: typeof Three): Three.BufferGeometry {
 	const uv = geometry.getAttribute("uv");
 	const halfL = BAR_SHAPE.length / 2;
 	const halfW = BAR_SHAPE.width / 2;
-	for (let i = 0; i < position.count; i++) {
+	for (let i = 0; i < position.count; i += 1) {
 		const y = position.getY(i);
 		// Drawn in towards the top: the foot is full size, the top `taper` less.
 		const pull = 1 - taper * Math.min(1, Math.max(0, y / height));

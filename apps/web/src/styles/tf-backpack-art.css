@@ -9,7 +9,9 @@
 	flex: none;
 	width: 24px;
 	aspect-ratio: 192 / 135;
-	background: url("/assets/renown/currency/australium-bar.webp") center / contain no-repeat;
+	background:
+		url("/assets/renown/currency/australium-bar.webp") center / contain
+		no-repeat;
 	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
 }
 
@@ -17,8 +19,8 @@
  * colour. The bar follows the text size, so it fits any line it sits in. */
 .tf-bars {
 	display: inline-flex;
-	align-items: center;
 	gap: 0.3em;
+	align-items: center;
 	font-variant-numeric: tabular-nums;
 	line-height: 1;
 	white-space: nowrap;

@@ -19,11 +19,11 @@ import {
 interface Icon {
 	canvas: HTMLCanvasElement;
 	ctx: CanvasRenderingContext2D;
+	drawn: boolean;
+	height: number;
 	onDrawn: () => void;
 	visible: boolean;
-	drawn: boolean;
 	width: number;
-	height: number;
 }
 
 interface Engine {
@@ -77,7 +77,6 @@ function iconOf(canvas: Element): Icon | undefined {
 			return icon;
 		}
 	}
-	return;
 }
 
 /** The picture's own box inside an icon's box: as large as fits, centred. */

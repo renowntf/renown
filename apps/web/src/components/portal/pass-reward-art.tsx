@@ -187,7 +187,7 @@ export function PassRewardArt({
 			</span>
 		);
 	}
-	const image = reward.image;
+	const { image } = reward;
 	if (image) {
 		return (
 			<span className="bp-art" style={{ height: size, width: size }}>

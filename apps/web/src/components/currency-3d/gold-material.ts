@@ -9,15 +9,15 @@ import type { StampCanvases } from "./logo-stamp";
 
 /** The metal. Designer's dials. */
 export const GOLD_LOOK = {
-	/** Australium's warm, slightly orange gold. */
-	color: 0xf2_a9_3b,
-	/** 0 is a mirror, 1 is matt. Polished, with a little bloom on the shine. */
-	roughness: 0.24,
 	/** A thin lacquer over the metal: the hard white glint on top. */
 	clearcoat: 0.25,
 	clearcoatRoughness: 0.12,
+	/** Australium's warm, slightly orange gold. */
+	color: 0xf2_a9_3b,
 	/** How strongly the room shows in the metal. */
 	reflection: 0.85,
+	/** 0 is a mirror, 1 is matt. Polished, with a little bloom on the shine. */
+	roughness: 0.24,
 	/** How high the stamp stands. */
 	stampDepth: 2.4,
 } as const;
