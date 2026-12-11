@@ -14,6 +14,20 @@
 	filter: brightness(1.04);
 }
 
+/* The button keeps still, so its hit area stays over the whole card: why is
+ * in community-goal-card.css. */
+.gp .gc__go:hover {
+	filter: none;
+}
+
+.gp .gc__go:active {
+	transform: none;
+}
+
+.gp:has(.gc__go:active) {
+	filter: brightness(0.96);
+}
+
 /* ---------- The stage ---------- */
 
 .gp__stage {

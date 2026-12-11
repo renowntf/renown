@@ -151,6 +151,24 @@
 	filter: brightness(1.04);
 }
 
+/* The button keeps still under the pointer. A filter or a transform on it
+ * would make the button the box its stretched hit area is measured from: the
+ * area would shrink back to the button the moment it is hovered or pressed,
+ * the hover would end, and the card would flicker and tick for as long as the
+ * pointer rests on it. The card lights up and dims for a press instead. The
+ * lobby's poster does the same (community/goal-poster.css). */
+.gc--board .gc__go:hover {
+	filter: none;
+}
+
+.gc--board .gc__go:active {
+	transform: none;
+}
+
+.gc--board:has(.gc__go:active) {
+	filter: brightness(0.96);
+}
+
 /* On the Contracts tab: its own section, headed like the others. */
 .gc-board {
 	display: grid;
