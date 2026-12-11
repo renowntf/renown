@@ -10,9 +10,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
-import type { SoundId } from "../sound";
 import { BarAmount } from "../tf-backpack-art";
-import type { BackpackItem, emptyWords } from "./items-backpack";
+import {
+	type BackpackItem,
+	type emptyWords,
+	pickSound,
+} from "./items-backpack";
 import { tipStyle, useSlotTip } from "./slot-tip";
 
 /** One page of the backpack, as TF2 draws it: ten slots across, five down. */
@@ -37,16 +40,6 @@ export function sortItems(
 		return items.toSorted((a, b) => (b.count ?? 1) - (a.count ?? 1));
 	}
 	return [...items];
-}
-
-/** The pickup sound of an item, as TF2's backpack plays it: a weapon spell
- * clinks like a bottle, a weapon slot token like a weapon. Others follow the
- * shared rules for their kind. */
-function pickSound(id: string): SoundId | undefined {
-	if (id.startsWith("weapon-spell-")) {
-		return "item-bottle";
-	}
-	return id.startsWith("token-slot:") ? "item-weapon" : undefined;
 }
 
 function Inspect({

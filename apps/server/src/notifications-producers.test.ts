@@ -166,7 +166,10 @@ describe("Sync notifications", () => {
 		await producers.notifySyncNews(db(), ada.steamId, news, now());
 		const items = await itemsOf(ada);
 		expect(items.map((item) => [item.kind, item.body]).sort()).toEqual([
-			["badge", "New badge: One-Year Club. Thanks for 1 year of service!"],
+			[
+				"badge",
+				"New badge: One-Year Club. Thanks for 1 year of service! It is in your Collector's Book.",
+			],
 			["contract_complete", "Example Daily is complete. +300 XP"],
 			[
 				"item_received",
@@ -174,8 +177,10 @@ describe("Sync notifications", () => {
 			],
 			["level_up", "You reached season pass level 4. 2 rewards wait for you."],
 		]);
-		// Badges open the Items backpack, items the Loadout (no /locker link).
-		expect(items.find((item) => item.kind === "badge")?.link).toBe("/items");
+		// Badges open the Collector's Book, items the Loadout (no /locker link).
+		expect(items.find((item) => item.kind === "badge")?.link).toBe(
+			"/items#book"
+		);
 		expect(items.find((item) => item.kind === "item_received")?.link).toBe(
 			"/loadout"
 		);

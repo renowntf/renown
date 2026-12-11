@@ -25,6 +25,7 @@ import {
 	emptyWords,
 	headItems,
 	type ItemFilter,
+	tokenName,
 } from "./items-backpack";
 import {
 	BackpackSheet,
@@ -50,8 +51,8 @@ const BOOK_HASH = "#book";
 /** The backpack with only the robot heads: /items#heads. */
 const HEADS_HASH = "#heads";
 
-const FILTERS: readonly { id: ItemFilter; label: string }[] = [
-	{ id: "all", label: "All items" },
+const FILTERS: readonly { id: ItemFilter; label: string; short?: string }[] = [
+	{ id: "all", label: "All items", short: "All" },
 	{ id: "badges", label: "Badges" },
 	{ id: "spells", label: "Spells" },
 	{ id: "tokens", label: "Tokens" },
@@ -119,8 +120,7 @@ export function ItemsView({
 	useEffect(() => {
 		onPageChange?.(page);
 	}, [page, onPageChange]);
-	// On a phone the filters scroll sideways: keep the chosen one in sight,
-	// as when /items#heads opens on Heads.
+	// Keep the chosen filter in sight, as when /items#heads opens on Heads.
 	const picksRef = useRef<HTMLDivElement>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: filter is the signal that the chosen chip moved
 	useEffect(() => {
@@ -200,27 +200,31 @@ export function ItemsView({
 			if (count <= 0) {
 				return [];
 			}
-			const identity = key.split(":").at(-1) ?? "class";
-			const tier = key.split(":")[1] ?? "freelance";
+			const tier = snapshot.tokenTiers.find(
+				(entry) => entry.id === key.split(":")[1]
+			);
 			return [
 				{
 					count,
-					detail: `You have ${count}.`,
+					detail: `${tier ? `${tier.label} tier. ` : ""}You have ${count}.`,
 					id: `token-${key}`,
 					image: tokenArt(key),
 					kind: "tokens" as const,
-					label: `${identity.replaceAll("-", " ")} token`,
-					quality: tier,
+					label: tokenName(key),
+					quality: "Contract token",
 				},
 			];
 		}),
 		...headItems(heads.status === "ready" ? heads.backpack : null),
 	];
+	// No badges, no Badges chip: a chip that only ever shows an empty page.
+	const hasBadges = snapshot.profile.badges.length > 0;
+	const shown = filter === "badges" && !hasBadges ? "all" : filter;
 	const search = query.trim().toLowerCase();
 	const found = sortItems(
 		items.filter(
 			(item) =>
-				(filter === "all" || item.kind === filter) &&
+				(shown === "all" || item.kind === shown) &&
 				(!search ||
 					item.label.toLowerCase().includes(search) ||
 					item.detail.toLowerCase().includes(search))
@@ -228,7 +232,7 @@ export function ItemsView({
 		sort
 	);
 	const empty = emptyWords(
-		filter,
+		shown,
 		search.length > 0,
 		items.length,
 		heads.status === "down"
@@ -368,10 +372,12 @@ export function ItemsView({
 							ref={picksRef}
 							role="tablist"
 						>
-							{FILTERS.map((entry) => (
+							{FILTERS.filter(
+								(entry) => entry.id !== "badges" || hasBadges
+							).map((entry) => (
 								<button
-									aria-selected={entry.id === filter}
-									className={entry.id === filter ? "is-on" : ""}
+									aria-selected={entry.id === shown}
+									className={entry.id === shown ? "is-on" : ""}
 									key={entry.id}
 									onClick={() => {
 										setFilter(entry.id);
@@ -380,14 +386,20 @@ export function ItemsView({
 									role="tab"
 									type="button"
 								>
-									{entry.label}
+									{entry.short ? (
+										<>
+											<span className="bp-filters__long">{entry.label}</span>
+											<span className="bp-filters__short">{entry.short}</span>
+										</>
+									) : (
+										entry.label
+									)}
 								</button>
 							))}
 						</div>
 					</div>
 
-					{heads.status === "down" &&
-					(filter === "all" || filter === "heads") ? (
+					{heads.status === "down" && (shown === "all" || shown === "heads") ? (
 						<p className="bp-note" role="alert">
 							Renown did not answer when reading your robot heads. They are
 							safe; retry in a moment.{" "}

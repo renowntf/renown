@@ -10,6 +10,8 @@ import {
 	robotHeadKind,
 } from "@renown/game-data";
 
+import type { SoundId } from "../sound";
+
 export type ItemFilter = "all" | "badges" | "spells" | "tokens" | "heads";
 
 export interface BackpackItem {
@@ -25,6 +27,26 @@ export interface BackpackItem {
 	quality: string;
 	/** A head's size, which colours it the way a quality colours an item. */
 	size?: HeadSize;
+}
+
+/** A token's name from its inventory key: class:commando:heavy is the Heavy
+ * Token, weapon:elite:melee the Melee Token. */
+export function tokenName(key: string): string {
+	const identity = key.split(":").at(-1) || "class";
+	const words = `${identity.replaceAll("-", " ")} token`.split(" ");
+	return words
+		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+		.join(" ");
+}
+
+/** The pickup sound of an item, as TF2's backpack plays it: a weapon spell
+ * clinks like a bottle, a weapon token like a weapon. Others follow the
+ * shared rules for their kind. */
+export function pickSound(id: string): SoundId | undefined {
+	if (id.startsWith("weapon-spell-")) {
+		return "item-bottle";
+	}
+	return id.startsWith("token-weapon:") ? "item-weapon" : undefined;
 }
 
 /** The best heads lead, as the debrief's Head count does. */
