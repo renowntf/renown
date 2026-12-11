@@ -19,7 +19,8 @@
 // stand further behind, smaller and higher, in the gaps (lineup-rows.ts).
 //
 // One WebGL canvas draws every merc, never one per merc (browsers cap
-// contexts). three.js loads only once the lineup is near the screen, it draws
+// contexts). three.js loads only once the lineup is near the screen (and on
+// a phone's home lobby once the page is used or quiet, lineup-later.ts), it draws
 // only while it is on screen, and it stops for good on unmount. With reduced
 // motion every merc holds still. Without WebGL, or on a small or low-power
 // device, the traced outlines stand in the same places.
@@ -208,6 +209,7 @@ export function SquadLineup({
 			band,
 			columns,
 			figuresKey,
+			later: hero,
 			loadoutsSettled,
 			maxColumnPx,
 			perRow,

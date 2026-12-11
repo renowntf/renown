@@ -448,6 +448,12 @@
 	.lb__side--deploy {
 		grid-row: 3;
 	}
+
+	/* On a phone the backdrop is the loading screen's picture, already on
+	 * screen: it stands at once instead of fading in again over it. */
+	.lb__backdrop {
+		animation: none;
+	}
 }
 
 /* The narrowest phones have no purse on the lobby (phone.css): the squad's

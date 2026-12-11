@@ -9,6 +9,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import type { Column } from "./lineup-columns";
+import { phoneLayout, whenPhoneFree } from "./lineup-later";
 import { wantsFlat } from "./lineup-parts";
 import { FEET_GAP } from "./lineup-room";
 import {
@@ -26,6 +27,7 @@ export function useLineupCanvas({
 	band,
 	columns,
 	figuresKey,
+	later = false,
 	loadoutsSettled,
 	maxColumnPx,
 	perRow,
@@ -38,6 +40,9 @@ export function useLineupCanvas({
 	columns: readonly Column[];
 	/** The figures to stand up, as JSON: the stage rebuilds when it changes. */
 	figuresKey: string;
+	/** The home lobby: on a phone the models wait for the page to be used
+	 * or quiet (lineup-later.ts), and the outlines stand in meanwhile. */
+	later?: boolean;
 	/** The loadouts are in, or the lineup has waited long enough. */
 	loadoutsSettled: boolean;
 	maxColumnPx: number;
@@ -55,6 +60,9 @@ export function useLineupCanvas({
 	// then a merc's place stays empty; only a model that could not be drawn
 	// shows its class outline.
 	const [settled, setSettled] = useState(false);
+	// On a phone's home lobby the outlines stand until each model is drawn,
+	// so the squad is never an empty floor while three.js waits and loads.
+	const [outlined, setOutlined] = useState(false);
 
 	// Decide, and start three.js only once the lineup comes near the screen.
 	useEffect(() => {
@@ -66,18 +74,29 @@ export function useLineupCanvas({
 			setMode("flat");
 			return;
 		}
+		let stopWaiting: () => void = () => undefined;
+		if (later && phoneLayout()) {
+			setOutlined(true);
+		}
 		const watch = new IntersectionObserver(
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) {
 					watch.disconnect();
-					setMode("3d");
+					if (later) {
+						stopWaiting = whenPhoneFree(() => setMode("3d"));
+					} else {
+						setMode("3d");
+					}
 				}
 			},
 			{ rootMargin: "200px" }
 		);
 		watch.observe(set);
-		return () => watch.disconnect();
-	}, [setRef]);
+		return () => {
+			watch.disconnect();
+			stopWaiting();
+		};
+	}, [setRef, later]);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -171,5 +190,12 @@ export function useLineupCanvas({
 		}
 	}, [victory, drawn, columns]);
 
-	return { canvasRef, drawn, mode, settled, stageRef, stageVersion };
+	return {
+		canvasRef,
+		drawn,
+		mode,
+		settled: settled || outlined,
+		stageRef,
+		stageVersion,
+	};
 }

@@ -6,27 +6,61 @@
 // owns the data and hands each screen its part.
 
 import type { PortalSnapshot } from "@renown/game-data";
+import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
 import type { ComponentProps } from "react";
 
 import { useAddressClosed } from "../board-gate";
 import type { PortalTab } from "../shell/shell-tabs";
-import { MyShowcase } from "../showcase";
 import type { useTradeBoard } from "../use-trades";
-import { AchievementsView } from "./achievements-view";
-import { MyClassesAndWeapons } from "./classes-and-weapons";
-import { ContractsView } from "./contracts-view";
-import { ItemsView, type TokenInventory } from "./items-view";
-import { LoadoutView } from "./loadout-view";
-import { MvmStatsScreen } from "./mvm-stats-screen";
+import type { ItemsView, TokenInventory } from "./items-view";
 import { TAB_ROUTES } from "./portal-routes";
 import { RecordsNav } from "./records-parts";
-import { RecordsView } from "./records-view";
-import { SeasonEventView } from "./season-event-view";
-import { SeasonPassSheet } from "./season-pass-sheet";
-import { StatsBoards } from "./stats-leaderboards";
-import { StatsView } from "./stats-view";
-import { StoreView } from "./store-view";
+import type { StoreView } from "./store-view";
+
+// Each screen is its own chunk: the home lobby, the page most visitors open
+// first (often on a phone), loads none of them. A screen opened from its
+// own address is still drawn on the server, and its chunk comes with the
+// page.
+const AchievementsView = dynamic(() =>
+	import("./achievements-view").then((m) => m.AchievementsView)
+);
+const MyClassesAndWeapons = dynamic(() =>
+	import("./classes-and-weapons").then((m) => m.MyClassesAndWeapons)
+);
+const ContractsView = dynamic(() =>
+	import("./contracts-view").then((m) => m.ContractsView)
+);
+const LazyItemsView = dynamic(() =>
+	import("./items-view").then((m) => m.ItemsView)
+);
+const LoadoutView = dynamic(() =>
+	import("./loadout-view").then((m) => m.LoadoutView)
+);
+const MvmStatsScreen = dynamic(() =>
+	import("./mvm-stats-screen").then((m) => m.MvmStatsScreen)
+);
+const MyShowcase = dynamic(() =>
+	import("../showcase").then((m) => m.MyShowcase)
+);
+const RecordsView = dynamic(() =>
+	import("./records-view").then((m) => m.RecordsView)
+);
+const SeasonEventView = dynamic(() =>
+	import("./season-event-view").then((m) => m.SeasonEventView)
+);
+const SeasonPassSheet = dynamic(() =>
+	import("./season-pass-sheet").then((m) => m.SeasonPassSheet)
+);
+const StatsBoards = dynamic(() =>
+	import("./stats-leaderboards").then((m) => m.StatsBoards)
+);
+const StatsView = dynamic(() =>
+	import("./stats-view").then((m) => m.StatsView)
+);
+const LazyStoreView = dynamic(() =>
+	import("./store-view").then((m) => m.StoreView)
+);
 
 type ItemsProps = ComponentProps<typeof ItemsView>;
 
@@ -115,7 +149,7 @@ function TabScreen({
 			);
 		case "inventory":
 			return (
-				<ItemsView
+				<LazyItemsView
 					authenticated={authenticated}
 					inventory={inventory}
 					onPageChange={onTradePage}
@@ -167,7 +201,7 @@ function TabScreen({
 				<SeasonEventView authenticated={authenticated} snapshot={snapshot} />
 			);
 		case "shop":
-			return <StoreView {...store} you={{ ...you, steamId }} />;
+			return <LazyStoreView {...store} you={{ ...you, steamId }} />;
 		default:
 			return null;
 	}
