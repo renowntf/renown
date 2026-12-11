@@ -4,6 +4,8 @@
 // button at the end of the status strip (on a phone, the button in the top
 // bar), and the panel they open. Mounted once by the portal.
 
+import { useCallback } from "react";
+
 import { playSound } from "../sound";
 import { ChatPanel } from "./chat-panel";
 import { LiveCountsStrip } from "./live-counts-strip";
@@ -23,13 +25,14 @@ export function ChatDock({
 }) {
 	const counts = useLiveCounts(enabled);
 	const chat = useChat(userId, enabled);
+	const dockRef = useDockWidth();
 	if (!enabled) {
 		return null;
 	}
 	const open = chat.open;
 	return (
 		<>
-			<div className="ch-dock" data-testid="chat-dock">
+			<div className="ch-dock" data-testid="chat-dock" ref={dockRef}>
 				<LiveCountsStrip counts={counts} />
 				<button
 					aria-label={open ? "Close the global chat" : "Open the global chat"}
@@ -62,4 +65,24 @@ export function ChatDock({
 			) : null}
 		</>
 	);
+}
+
+/** Keeps the dock's width on the frame as --ch-dock-w, so the news wire
+ * (status-strip.css) ends where the counts start instead of running under
+ * them. Cleared when the dock goes. */
+function useDockWidth() {
+	return useCallback((dock: HTMLDivElement) => {
+		const frame = dock.parentElement;
+		if (!frame || typeof ResizeObserver === "undefined") {
+			return;
+		}
+		const observer = new ResizeObserver(() => {
+			frame.style.setProperty("--ch-dock-w", `${dock.offsetWidth}px`);
+		});
+		observer.observe(dock);
+		return () => {
+			observer.disconnect();
+			frame.style.removeProperty("--ch-dock-w");
+		};
+	}, []);
 }

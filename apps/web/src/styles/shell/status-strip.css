@@ -12,9 +12,27 @@
 	border-top: 2px solid #000;
 }
 
+/* The wire ends where the chat dock's counts start (--ch-dock-w, set by
+ * chat-dock.tsx), and both ends fade out over 48px, so a line slides away
+ * before the counts and comes in softly on the left. */
 .rn-wire__window {
 	min-width: 0;
+	margin-right: var(--ch-dock-w, 0px);
 	overflow: hidden;
+	-webkit-mask-image: linear-gradient(
+		90deg,
+		transparent,
+		#000 48px,
+		#000 calc(100% - 48px),
+		transparent
+	);
+	mask-image: linear-gradient(
+		90deg,
+		transparent,
+		#000 48px,
+		#000 calc(100% - 48px),
+		transparent
+	);
 }
 
 .rn-wire li {
