@@ -30,7 +30,9 @@
 	position: absolute;
 	inset: 0 0 auto;
 	z-index: 1;
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(max-content, 1fr) auto 1fr;
+	column-gap: 2.5cqi;
 	align-items: center;
 	height: 12%;
 	padding: 0 3cqi;
@@ -45,11 +47,11 @@
 	color: var(--ct-pale);
 }
 
+/* The path sits in the middle, and moves over when a long clock needs the
+ * room (a phone). */
 .ct-head__path {
-	position: absolute;
-	left: 50%;
+	grid-column: 2;
 	color: var(--ct-orange);
-	translate: -50%;
 }
 
 /* ---------- The map ---------- */
