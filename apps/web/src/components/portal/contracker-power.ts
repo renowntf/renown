@@ -11,8 +11,12 @@
 //   settling to a faint hiss over the map. The timeline lives in
 //   styles/rotation/contracker-power.css; this file only moves the device from
 //   "wait" (dark, not seen yet) to "boot" to "on".
-// - Switching between the daily and weekly orders flashes the static, as the
-//   game does when it tunes to another region.
+// - The Power switch on the bezel turns it off and on again, as the game's
+//   PowerSwitchButton does: off, the picture folds to a line and a dot and
+//   the glass goes black; on, it runs the same power-on as the first time,
+//   without the second click (the switch itself made it).
+// - Going back to the whole map flashes the static, as the game does when it
+//   tunes to another region.
 // - Clicking the map where there is no node drops an orange ring at the
 //   pointer. Clicks in quick succession make each ring bigger and longer,
 //   shrinking back by five steps a second. Valve's comment: "Why? Because
@@ -37,6 +41,37 @@ function stillDevice(): boolean {
 	);
 }
 
+/** The power-on still to come for each device, so the switch can cut it. */
+const pending = new WeakMap<HTMLElement, number[]>();
+
+function cancelBoot(device: HTMLElement) {
+	for (const timer of pending.get(device) ?? []) {
+		window.clearTimeout(timer);
+	}
+	pending.delete(device);
+}
+
+/** The power-on: static burst, the switch's click when the device turned
+ * itself on (`click`), light on the glass, then the faint hiss. */
+function boot(device: HTMLElement, click: boolean) {
+	cancelBoot(device);
+	device.dataset.power = "boot";
+	device.dataset.glass = "dark";
+	playSound("map-open");
+	const timers = [
+		window.setTimeout(() => {
+			delete device.dataset.glass;
+		}, LIT_AT_MS),
+		window.setTimeout(() => {
+			device.dataset.power = "on";
+		}, BOOT_MS),
+	];
+	if (click) {
+		timers.push(window.setTimeout(() => playSound("tab"), SWITCH_AT_MS));
+	}
+	pending.set(device, timers);
+}
+
 /** A ref for the device. Darkens it until it is first seen, then runs the
  * power-on once. Returns its own cleanup (React 19 callback refs). */
 export function powerOn(device: HTMLElement | null): (() => void) | undefined {
@@ -47,7 +82,6 @@ export function powerOn(device: HTMLElement | null): (() => void) | undefined {
 		playSound("map-open");
 		return;
 	}
-	const timers: number[] = [];
 	device.dataset.power = "wait";
 	device.dataset.glass = "dark";
 	const seen = new IntersectionObserver(
@@ -56,29 +90,41 @@ export function powerOn(device: HTMLElement | null): (() => void) | undefined {
 				return;
 			}
 			seen.disconnect();
-			device.dataset.power = "boot";
-			playSound("map-open");
-			timers.push(
-				window.setTimeout(() => playSound("tab"), SWITCH_AT_MS),
-				window.setTimeout(() => {
-					delete device.dataset.glass;
-				}, LIT_AT_MS),
-				window.setTimeout(() => {
-					device.dataset.power = "on";
-				}, BOOT_MS)
-			);
+			// Switched off before it was ever seen: it stays off.
+			if (device.dataset.power === "wait") {
+				boot(device, true);
+			}
 		},
 		{ threshold: 0.3 }
 	);
 	seen.observe(device);
 	return () => {
 		seen.disconnect();
-		for (const timer of timers) {
-			window.clearTimeout(timer);
-		}
+		cancelBoot(device);
 		delete device.dataset.power;
 		delete device.dataset.glass;
 	};
+}
+
+/** The Power switch: off folds the picture away to a black glass, on powers
+ * the device up again. Takes the switch; works on the device around it. */
+export function switchPower(control: HTMLElement, on: boolean) {
+	const device = control.closest<HTMLElement>(".ct-dev");
+	if (!device) {
+		return;
+	}
+	cancelBoot(device);
+	if (!on) {
+		device.dataset.power = "down";
+		delete device.dataset.glass;
+		return;
+	}
+	if (stillDevice()) {
+		delete device.dataset.power;
+		playSound("map-open");
+		return;
+	}
+	boot(device, false);
 }
 
 /** The static flares and dies down, as when the game tunes to a region. */

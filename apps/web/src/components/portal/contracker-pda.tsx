@@ -7,22 +7,40 @@
 // the community boss on top while a fight runs. Picking a node opens what it
 // is beside the map (under the device on a phone): the contract's card, or
 // the boss's card with the way into the fight (contracker-sheet.tsx). Under
-// the screen the two keys jump to each chain, the meter's needle shows how far
-// along the picked node is, and the lamp burns while you are signed in. Where
+// the screen sit the game's own keys and switch (TF2's questmappanel.res, art
+// from its cyoa_pda_button and cyoa_pda_switch textures): Map goes back to the
+// whole map, the paw ticket opens the store where contract bars are spent,
+// the meter's needle shows how far along the picked node is, the Power switch
+// turns the device off and on, and the lamp burns while you are signed in. Where
 // the nodes sit and which icon each wears: contracker-map.ts. How it powers
 // on, hisses, flashes and pings, with the game's sounds: contracker-power.ts.
 // Styles: styles/rotation/contracker-pda.css, contracker-screen.css and
 // contracker-power.css.
 
-import { useRef } from "react";
+import Link from "next/link";
+import {
+	type Dispatch,
+	type MouseEvent,
+	type RefObject,
+	type SetStateAction,
+	useCallback,
+	useRef,
+	useState,
+} from "react";
 
 import { goalCardFacts } from "../community/goal-card-pick";
 import type { CommunityGoalEntry } from "../community/use-community-goals";
-import type { ContractRotation, RotationContract } from "../contract-rotation";
+import type { ContractRotation } from "../contract-rotation";
 import { BOSS_PICK, mapLayout, shownPick } from "./contracker-map";
-import { flashStatic, listenForPings, powerOn } from "./contracker-power";
-import { chainOf, classes, type MapPick, MapScreen } from "./contracker-screen";
+import {
+	flashStatic,
+	listenForPings,
+	powerOn,
+	switchPower,
+} from "./contracker-power";
+import { classes, type MapPick, MapScreen } from "./contracker-screen";
 import { BossSheet, ContractSheet } from "./contracker-sheet";
+import { TAB_ROUTES } from "./portal-routes";
 import { progressPercent } from "./shared";
 
 const ART = "/assets/tf2/contracker";
@@ -52,32 +70,78 @@ function offDevice() {
 					</div>
 				</div>
 				{FRAME}
+				<i className="ct-key ct-key--map" />
+				<i className="ct-key ct-key--store" />
+				<i className="ct-switch" />
+				{LABELS}
 			</div>
 		</section>
 	);
 }
 
-function Key({
-	label,
-	lit,
-	onPress,
-	slot,
+/** The words the game prints under its keys and switch. */
+const LABELS = (
+	<span aria-hidden="true">
+		<span className="ct-dev__label ct-dev__label--map">Map</span>
+		<span className="ct-dev__label ct-dev__label--store">Store</span>
+		<span className="ct-dev__label ct-dev__label--power">Power</span>
+	</span>
+);
+
+/** The bezel: the Map key, the store's paw ticket and the Power switch. */
+function Bezel({
+	homeId,
+	on,
+	onPick,
+	setOn,
+	tv,
 }: {
-	label: string;
-	lit: boolean;
-	onPress: () => void;
-	slot: 1 | 2;
+	/** The map's home node, or null while the map already shows it. */
+	homeId: string | null;
+	on: boolean;
+	onPick: (id: string) => void;
+	setOn: Dispatch<SetStateAction<boolean>>;
+	tv: RefObject<HTMLDivElement | null>;
 }) {
+	const goHome = useCallback(() => {
+		if (homeId !== null) {
+			flashStatic(tv.current);
+			onPick(homeId);
+		}
+	}, [homeId, onPick, tv]);
+	const power = useCallback(
+		(event: MouseEvent<HTMLButtonElement>) => {
+			switchPower(event.currentTarget, !on);
+			setOn(!on);
+		},
+		[on, setOn]
+	);
 	return (
-		<button
-			aria-pressed={lit}
-			className={classes("ct-key", `ct-key--${slot}`, lit && "is-lit")}
-			data-sound="map-open"
-			onClick={onPress}
-			type="button"
-		>
-			{label}
-		</button>
+		<>
+			<button
+				aria-label="Map: back to the whole map"
+				className={classes(
+					"ct-key ct-key--map",
+					on && homeId === null && "is-lit"
+				)}
+				disabled={!on}
+				onClick={goHome}
+				type="button"
+			/>
+			<Link
+				aria-label="Store: spend your contract bars"
+				className="ct-key ct-key--store"
+				href={TAB_ROUTES.shop}
+			/>
+			<button
+				aria-label="Power"
+				aria-pressed={on}
+				className={classes("ct-switch", !on && "is-down")}
+				onClick={power}
+				type="button"
+			/>
+			{LABELS}
+		</>
 	);
 }
 
@@ -123,6 +187,7 @@ export function ConTracker({
 	waiting?: boolean;
 }) {
 	const tv = useRef<HTMLDivElement>(null);
+	const [on, setOn] = useState(true);
 	const daily = rotation?.daily.contracts ?? [];
 	const weekly = rotation?.weekly.contracts ?? [];
 	const shown = shownPick(pickedId, [...daily, ...weekly], boss !== null);
@@ -130,15 +195,12 @@ export function ConTracker({
 		return waiting ? offDevice() : null;
 	}
 	const layout = mapLayout(daily.length, weekly.length, boss !== null);
-	const needle = needleOf(authenticated, shown, boss, now);
-	const chain = chainOf(shown, rotation);
-	const jump = (to: readonly RotationContract[]) => {
-		const first = to.find((contract) => !contract.done) ?? to[0];
-		if (first) {
-			flashStatic(tv.current);
-			onPick(first.id);
-		}
-	};
+	const needle = on ? needleOf(authenticated, shown, boss, now) : null;
+	const home = shownPick(null, [...daily, ...weekly], boss !== null);
+	let homeId: string | null = null;
+	if (home !== shown && home !== null) {
+		homeId = home === BOSS_PICK ? BOSS_PICK : home.id;
+	}
 
 	return (
 		<section
@@ -148,7 +210,7 @@ export function ConTracker({
 			ref={powerOn}
 		>
 			<div className="ct-dev__body">
-				<div className="ct-dev__screen" ref={listenForPings}>
+				<div className="ct-dev__screen" inert={!on} ref={listenForPings}>
 					<MapScreen
 						authenticated={authenticated}
 						boss={boss}
@@ -166,22 +228,7 @@ export function ConTracker({
 					</div>
 				</div>
 				{FRAME}
-				{daily.length > 0 ? (
-					<Key
-						label="Daily"
-						lit={chain === "daily"}
-						onPress={() => jump(daily)}
-						slot={1}
-					/>
-				) : null}
-				{weekly.length > 0 ? (
-					<Key
-						label="Weekly"
-						lit={chain === "weekly"}
-						onPress={() => jump(weekly)}
-						slot={daily.length > 0 ? 2 : 1}
-					/>
-				) : null}
+				<Bezel homeId={homeId} on={on} onPick={onPick} setOn={setOn} tv={tv} />
 				{needle === null ? null : (
 					<span
 						aria-label={`${Math.round(needle)}% done`}
@@ -193,13 +240,13 @@ export function ConTracker({
 				)}
 				<span
 					aria-hidden="true"
-					className={classes("ct-dev__lamp", authenticated && "is-lit")}
+					className={classes("ct-dev__lamp", authenticated && on && "is-lit")}
 				/>
 			</div>
-			{shown === BOSS_PICK && boss && now !== null ? (
+			{on && shown === BOSS_PICK && boss && now !== null ? (
 				<BossSheet entry={boss} now={now} onOpen={onOpenBoss} />
 			) : null}
-			{shown !== BOSS_PICK && rotation ? (
+			{on && shown !== BOSS_PICK && rotation ? (
 				<ContractSheet
 					authenticated={authenticated}
 					contract={shown}
