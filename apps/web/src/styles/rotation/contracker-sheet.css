@@ -1,0 +1,145 @@
+/* ---------- The ConTracker's sheet (portal/contracker-sheet.tsx) ----------
+ * What the picked node prints: a contract in the game's contract sheet
+ * layout, or the community boss's paper card. Where it sits (beside the map
+ * on a wide device, under it on a narrow one): contracker-pda.css. */
+
+.ct-page {
+	display: grid;
+	gap: 8px;
+	align-content: start;
+	min-width: 0;
+	padding: 14px 16px 16px;
+	margin-top: 14px;
+	color: var(--rn-cream);
+	background: rgba(24, 20, 17, 0.94);
+	border-radius: 6px;
+	box-shadow: var(--rn-drop);
+}
+
+.ct-page__kind {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: #d08022;
+	text-transform: uppercase;
+}
+
+.ct-page__name {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.ct-page__where,
+.ct-page__locked {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ct-band {
+	padding: 4px 8px 3px;
+	margin: 2px 0 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: #b59a31;
+	text-transform: uppercase;
+	background: rgba(83, 77, 79, 0.35);
+}
+
+.ct-objs {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ct-obj {
+	display: grid;
+	grid-template-columns: 22px minmax(0, 1fr);
+	gap: 8px;
+	align-items: start;
+	font-size: 13.5px;
+	line-height: 1.4;
+}
+
+.ct-star {
+	width: 22px;
+	height: 22px;
+	object-fit: contain;
+}
+
+.ct-obj small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: #b59a31;
+	text-transform: uppercase;
+}
+
+.ct-obj--bonus small {
+	color: var(--rn-orange);
+}
+
+.ct-obj b {
+	font-family: var(--rn-label);
+	font-weight: 400;
+	color: var(--rn-orange);
+}
+
+.ct-page__pay {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: center;
+}
+
+.ct-page__pay > small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.ct-page__pay .rot-pay__xp {
+	padding: 4px 8px 2px;
+	font-size: 15px;
+	background: #262423;
+}
+
+.ct-page__pay .rot-bars {
+	color: var(--rn-cream);
+}
+
+/* The boss: its paper card from the community goal, in one column. */
+.ct-page--boss {
+	padding: 12px;
+}
+
+.ct-page .gc--board .gc__body {
+	grid-template-areas: none;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+	padding: 12px 14px;
+}
+
+.ct-page .gc--board .gc__body > * {
+	grid-area: auto;
+}
+
+.ct-page .gc--board .gc__facts {
+	display: grid;
+}
+
+.ct-page .gc--board .gc__name {
+	font-size: 24px;
+}
