@@ -66,6 +66,7 @@ export function TfDropdown<V extends string>({
 	const [up, setUp] = useState(false);
 	const [active, setActive] = useState(0);
 	const root = useRef<HTMLDivElement>(null);
+	const box = useRef<HTMLButtonElement>(null);
 	const list = useRef<HTMLUListElement>(null);
 	const typed = useRef({ at: 0, text: "" });
 	const chosen = options.findIndex((option) => option.value === value);
@@ -130,6 +131,13 @@ export function TfDropdown<V extends string>({
 			onChange(option.value);
 		}
 		setOpen(false);
+	}
+
+	// A click or tap on a row lands on no focusable element, so the focus
+	// would drop to the page; it goes back to the box, as after a key.
+	function pickByPointer(index: number) {
+		pick(index);
+		box.current?.focus({ preventScroll: true });
 	}
 
 	function typeAhead(letter: string) {
@@ -205,7 +213,7 @@ export function TfDropdown<V extends string>({
 			key={option.value}
 			label={option.label}
 			onHover={setActive}
-			onPick={pick}
+			onPick={pickByPointer}
 		/>
 	);
 
@@ -230,6 +238,7 @@ export function TfDropdown<V extends string>({
 				id={givenId}
 				onClick={toggle}
 				onKeyDown={onKeyDown}
+				ref={box}
 				role="combobox"
 				type="button"
 			>

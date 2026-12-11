@@ -159,6 +159,17 @@ describe("dropdown groups", () => {
 	});
 });
 
+describe("dropdown on a phone", () => {
+	test("every list row, the compact one too, is a 44px touch target", async () => {
+		const css = await Bun.file(
+			new URL("../../styles/tf-dropdown.css", import.meta.url)
+		).text();
+		const phone = css.slice(css.indexOf("@media (max-width: 520px)"));
+		expect(phone).toContain('.tf-drop--sm .tf-drop__list li[role="option"]');
+		expect(phone).toContain("min-height: 44px");
+	});
+});
+
 describe("dropdown markup", () => {
 	const options = [
 		{ label: "Europe", value: "eu" },

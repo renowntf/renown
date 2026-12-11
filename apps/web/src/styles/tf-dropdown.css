@@ -190,8 +190,13 @@
 		font-size: 17px;
 	}
 
-	/* A finger needs a taller row than a mouse. */
-	.tf-drop__list li[role="option"] {
+	/* A finger needs a taller row than a mouse: 44px at least, the compact
+	 * list's rows too. */
+	.tf-drop__list li[role="option"],
+	.tf-drop--sm .tf-drop__list li[role="option"] {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
 		padding-top: 11px;
 		padding-bottom: 9px;
 	}
