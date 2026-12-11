@@ -4,8 +4,9 @@
 // (tf_quest_map_panel.cpp, tf_quest_map_region_panel.cpp and the
 // QuestMap_Start animation in hudanimations_tf.txt):
 //
-// - It powers on the first time it comes into view: a black screen, a line of
-//   static that stretches across and then opens up to fill the glass, the
+// - It powers on the first time it comes into view: a black screen and the
+//   burst of static the game plays as the device opens (CYOA.MapOpen), a line
+//   of static that stretches across and then opens up to fill the glass, the
 //   power switch clicking at 0.4s, the black gone at 0.6s, and the static
 //   settling to a faint hiss over the map. The timeline lives in
 //   styles/rotation/contracker-power.css; this file only moves the device from
@@ -51,6 +52,7 @@ export function powerOn(device: HTMLElement | null): (() => void) | undefined {
 			}
 			seen.disconnect();
 			device.dataset.power = "boot";
+			playSound("map-open");
 			timers.push(
 				window.setTimeout(() => playSound("tab"), SWITCH_AT_MS),
 				window.setTimeout(() => {
