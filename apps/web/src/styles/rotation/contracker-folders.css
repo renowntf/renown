@@ -1,0 +1,197 @@
+/* ---------- The ConTracker's folders (portal/contracker-nest.tsx) ----------
+ * A folder on the game's contract map: its stack of three orange folders,
+ * its name over a white line that runs on past it, and under the line what
+ * the folder holds. The one your work is in has the game's two soft rings
+ * behind its icon and "Active" under its counts. A wide device writes all of
+ * it beside the icon, as the game does; a phone has no room for that, so it
+ * puts the name under the icon with one short count. A screen with no
+ * contracts on it has no card, so its map takes the whole glass. The screen
+ * around the folders, the nodes and the dashed lines: contracker-screen.css. */
+
+.ct-folder {
+	--ct-folder: clamp(20px, 6cqi, 44px);
+
+	position: absolute;
+	z-index: 1;
+	display: grid;
+	gap: 0.5cqi;
+	justify-items: center;
+	width: max-content;
+	max-width: 28cqi;
+	padding: 0;
+	font: inherit;
+	font-size: clamp(8px, 2.2cqi, 12px);
+	line-height: 1.2;
+	color: var(--ct-pale);
+	text-align: center;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	translate: -50% -50%;
+}
+
+/* A screen of folders only: the spots leave room for words beside each icon,
+ * so a phone, with its words under the icon, moves them over to the middle
+ * of that room. */
+.ct-map--open .ct-folder {
+	margin-left: 8.8cqi;
+}
+
+.ct-folder__icon {
+	position: relative;
+	display: block;
+	width: var(--ct-folder);
+	height: auto;
+	overflow: visible;
+	fill: var(--ct-orange);
+	stroke: #8f540d;
+	stroke-linejoin: round;
+	stroke-width: 1.2;
+	filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+.ct-folder__leaf {
+	fill: #c27215;
+}
+
+.ct-folder__words {
+	position: relative;
+	display: grid;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.ct-folder__name {
+	font-size: clamp(9px, 2.5cqi, 14px);
+	font-weight: 400;
+}
+
+.ct-folder__long {
+	display: none;
+}
+
+.ct-folder.is-active .ct-folder__name {
+	color: var(--ct-orange);
+}
+
+/* The game's glow behind the folder your work is in: two soft rings. */
+.ct-folder.is-active::before {
+	position: absolute;
+	top: calc(var(--ct-folder) * 0.54);
+	left: 50%;
+	width: calc(var(--ct-folder) * 2.3);
+	aspect-ratio: 1;
+	pointer-events: none;
+	content: "";
+	background: radial-gradient(
+		closest-side,
+		rgba(212, 127, 25, 0.5) 56%,
+		rgba(212, 127, 25, 0.2) 58% 98%,
+		transparent
+	);
+	border-radius: 50%;
+	translate: -50% -50%;
+}
+
+/* Hover: the folder pops as a node does. */
+.ct-folder:hover .ct-folder__icon,
+.ct-folder:focus-visible .ct-folder__icon {
+	filter: brightness(1.25) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+	animation: ct-node-pop 200ms ease-out;
+}
+
+.ct-folder:hover .ct-folder__name,
+.ct-folder:focus-visible .ct-folder__name {
+	color: #fff;
+}
+
+.ct-folder:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 4px;
+}
+
+/* ---------- A wide device: the words beside the icon ---------- */
+
+@container (min-width: 760px) {
+	.ct-folder {
+		--ct-folder: 5.2cqi;
+
+		grid-template-columns: var(--ct-folder) auto;
+		gap: 1.1cqi;
+		align-items: start;
+		justify-items: start;
+		max-width: none;
+		font-size: clamp(10px, 1.25cqi, 12.5px);
+		line-height: 1.45;
+		text-align: left;
+		/* The spot is the middle of the icon. */
+		translate: calc(var(--ct-folder) / -2) calc(var(--ct-folder) * -0.54);
+	}
+
+	.ct-map--open .ct-folder {
+		margin-left: 0;
+	}
+
+	.ct-folder__name {
+		padding: 0 3.2cqi 0.35cqi 0;
+		margin-bottom: 0.35cqi;
+		font-size: clamp(13px, 1.75cqi, 17.5px);
+		line-height: 1.1;
+		/* The game's white line under the name, running on past it. */
+		background:
+			linear-gradient(#fff, #fff) bottom / 100% max(1px, 0.14cqi) no-repeat;
+	}
+
+	.ct-folder__long {
+		display: inline;
+	}
+
+	.ct-folder__brief {
+		display: none;
+	}
+
+	.ct-folder__active {
+		color: #a9661a;
+	}
+
+	.ct-folder.is-active::before {
+		left: calc(var(--ct-folder) / 2);
+	}
+
+	/* Four nodes across a grid: their names keep clear of each other. */
+	.ct-map--nest .ct-node__name {
+		max-width: 10.4cqi;
+		font-size: clamp(9px, 1.02cqi, 10px);
+	}
+
+	/* No card on a screen of folders only: the map takes the whole glass. */
+	.ct-map.ct-map--open {
+		--ct-map-w: 75.44cqi;
+
+		inset: 17% 4% 15%;
+	}
+}
+
+/* ---------- A folder's contract on its card ---------- */
+
+/* A name of two lines splits evenly, not one word alone on the second. */
+.ct-page__name {
+	text-wrap: balance;
+}
+
+/* What it pays, in the card's reward box (contracker-sheet.css), each part
+ * on a line of its own. */
+.ct-page__prize {
+	display: grid;
+	gap: 2px;
+	font-size: 14px;
+	font-weight: 400;
+	color: #a5c95a;
+	text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ct-folder:hover .ct-folder__icon,
+	.ct-folder:focus-visible .ct-folder__icon {
+		animation: none;
+	}
+}

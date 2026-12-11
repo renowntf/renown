@@ -15,8 +15,8 @@
 //   PowerSwitchButton does: off, the picture folds to a line and a dot and
 //   the glass goes black; on, it runs the same power-on as the first time,
 //   without the second click (the switch itself made it).
-// - Going back to the whole map flashes the static, as the game does when it
-//   tunes to another region.
+// - Opening a folder or going back flashes the static, as the game does when
+//   it tunes to another region.
 // - Clicking the map where there is no node drops an orange ring at the
 //   pointer. Clicks in quick succession make each ring bigger and longer,
 //   shrinking back by five steps a second. Valve's comment: "Why? Because
@@ -142,12 +142,12 @@ export function flashStatic(tv: HTMLElement | null) {
 let clickScale = 1;
 let lastClick = 0;
 
+/** What on the screen takes a click of its own. */
+const KEYS = ".ct-node, .ct-folder, .ct-head__back";
+
 /** A click on the map that hit no node: the game's "nothing here" ring. */
 function pingMap(event: MouseEvent, tv: HTMLElement | null) {
-	if (
-		!tv ||
-		(event.target instanceof Element && event.target.closest(".ct-node"))
-	) {
+	if (!tv || (event.target instanceof Element && event.target.closest(KEYS))) {
 		return;
 	}
 	playSound("node-absent");

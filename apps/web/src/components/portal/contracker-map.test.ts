@@ -9,7 +9,6 @@ import {
 	contractIcon,
 	HOLD_MS,
 	mapLayout,
-	mapPath,
 	mapSettled,
 	pickedSpot,
 	shownPick,
@@ -131,11 +130,6 @@ describe("the ConTracker map", () => {
 		expect(wedgePoints({ x: 76, y: 36 })).toBe("76,36 102.4,31 102.4,41");
 		// The lowest row still meets the card on its straight edge.
 		expect(wedgePoints({ x: 88, y: 88 })).toBe("88,88 102.4,81 102.4,91");
-	});
-
-	test("the path over the map is written the way the game writes it", () => {
-		expect(mapPath("daily")).toBe(".\\root\\daily");
-		expect(mapPath("boss")).toBe(".\\root\\boss");
 	});
 });
 

@@ -10,10 +10,16 @@ const ART = "/assets/tf2/contracker";
 /** The game's ConTracker icon for what a contract counts (its statKey). */
 const ICONS: Readonly<Record<string, string>> = {
 	assists: "icon-engineer",
+	backstabs: "icon-sniperscope",
 	bombResets: "icon-scout",
+	bossDamage: "icon-minigun",
+	buildingsBuilt: "icon-engineer",
+	buildingsDestroyed: "icon-sentry",
 	creditsCollected: "icon-cash",
 	damage: "icon-flamethrower",
+	damageTaken: "icon-heavy",
 	giantsKilled: "icon-heavy",
+	headshots: "icon-sniperscope",
 	healing: "icon-medic",
 	kills: "icon-sniperscope",
 	missionsCompleted: "icon-maps",
@@ -24,8 +30,13 @@ const ICONS: Readonly<Record<string, string>> = {
 	wavesCleared: "icon-minigun",
 };
 
+/** One of the game's ConTracker icons, by its file's name. */
+export function artIcon(name: string): string {
+	return `${ART}/${name}.webp`;
+}
+
 export function contractIcon(statKey: string): string {
-	return `${ART}/${ICONS[statKey] ?? "icon-maps"}.webp`;
+	return artIcon(ICONS[statKey] ?? "icon-maps");
 }
 
 /** A node's centre on the map, in percent of its width and height. A node
@@ -168,10 +179,5 @@ export function wedgePoints(spot: MapSpot): string {
 	return `${spot.x},${spot.y} ${CARD_EDGE},${y - WEDGE_HALF} ${CARD_EDGE},${y + WEDGE_HALF}`;
 }
 
-/** Which part of the map a pick belongs to. */
+/** Which part of the orders map a pick belongs to. */
 export type MapChain = "boss" | "daily" | "weekly";
-
-/** The path the game writes over its map (".\root\pyroland"), for a chain. */
-export function mapPath(chain: MapChain): string {
-	return `.\\root\\${chain}`;
-}

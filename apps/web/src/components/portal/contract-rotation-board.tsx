@@ -8,8 +8,10 @@
 // this screen only shows it. The cards: contract-rotation-cards.tsx, pinned
 // in a contracts drawer under the ConTracker (contracker-pda.tsx), whose map
 // holds them all, with the live community boss on top, and shows the one
-// picked.
+// picked. The device files everything else Renown posts in folders beside
+// them (contracker-folders.ts).
 
+import type { PortalSnapshot } from "@renown/game-data";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -86,10 +88,13 @@ function Status({
 export function ContractRotationBoard({
 	authenticated,
 	goal = null,
+	snapshot,
 }: {
 	authenticated: boolean;
 	/** The community goal feed: its running boss joins the ConTracker. */
 	goal?: GoalHandle | null;
+	/** What the ConTracker files in its folders beside today's orders. */
+	snapshot: PortalSnapshot;
 }) {
 	const { refresh, reroll, rerolling, rotation, status } =
 		useContractRotation(authenticated);
@@ -147,6 +152,7 @@ export function ContractRotationBoard({
 			onPick={setPickedId}
 			pickedId={pickedId}
 			rotation={on ? shown : null}
+			snapshot={snapshot}
 			waiting={!on}
 		/>
 	);

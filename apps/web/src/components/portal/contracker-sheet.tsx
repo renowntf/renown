@@ -20,7 +20,7 @@ import { formatNumber, Glyph, progressPercent } from "./shared";
 
 const ART = "/assets/tf2/contracker";
 
-function Star({ done }: { done: boolean }) {
+export function Star({ done }: { done: boolean }) {
 	return (
 		// biome-ignore lint/performance/noImgElement: the game's own star art
 		<img
@@ -35,7 +35,7 @@ function Star({ done }: { done: boolean }) {
 
 /** The points bar, as the contract sheet draws it: the fill, the count
  * written across it. */
-function PointsBar({ goal, value }: { goal: number; value: number }) {
+export function PointsBar({ goal, value }: { goal: number; value: number }) {
 	const percent = progressPercent(value, goal);
 	return (
 		<span

@@ -8,11 +8,15 @@
 // is, the way the game opens a contract over its map: on the glass beside the
 // map on a wide device, in a drawer that slides up on a phone (Credenza). It
 // is the contract's card, or the boss's card with the way into the fight
-// (contracker-sheet.tsx). The keys never open the drawer. Under the screen sit
-// the game's own keys and switch (TF2's questmappanel.res, art from its
-// cyoa_pda_button and cyoa_pda_switch textures): Map goes back to the whole
-// map, the paw ticket opens the store where contract bars are spent, the
-// meter's needle shows how far along the picked node is, the Power switch
+// (contracker-sheet.tsx). The keys never open the drawer. That map is one
+// folder, ".\root\orders": "<< back" goes up to the root's folders, which
+// file everything else Renown posts in maps of their own, some with folders
+// inside them, as the game nests its own (contracker-folders.ts, drawn by
+// contracker-nest.tsx). Under the screen sit the game's own keys and switch
+// (TF2's questmappanel.res, art from its cyoa_pda_button and cyoa_pda_switch
+// textures): Map goes to the root, the paw ticket opens the store where
+// contract bars are spent, the meter's needle shows how far along the picked
+// node or the open folder is, the Power switch
 // turns the device off and on, and the lamp burns while you are signed in. Where
 // the nodes sit and which icon each wears: contracker-map.ts. The frame wears
 // the game's plating for the contracts the merc has finished, Gravel to
@@ -29,12 +33,12 @@ import {
 	CredenzaContent,
 	CredenzaTitle,
 } from "@renown/ui/components/credenza";
+import type { PortalSnapshot } from "@renown/game-data";
 import Link from "next/link";
 import {
 	type Dispatch,
 	type MouseEvent,
 	type ReactNode,
-	type RefObject,
 	type SetStateAction,
 	useCallback,
 	useRef,
@@ -44,13 +48,15 @@ import {
 import { goalCardFacts } from "../community/goal-card-pick";
 import type { CommunityGoalEntry } from "../community/use-community-goals";
 import type { ContractRotation } from "../contract-rotation";
+import type { Folder, NestContract } from "./contracker-folders";
 import { BOSS_PICK, mapLayout, shownPick } from "./contracker-map";
 import {
-	flashStatic,
-	listenForPings,
-	powerOn,
-	switchPower,
-} from "./contracker-power";
+	NestScreen,
+	NestSheet,
+	nestNeedle,
+	useFolders,
+} from "./contracker-nest";
+import { listenForPings, powerOn, switchPower } from "./contracker-power";
 import { classes, type MapPick, MapScreen } from "./contracker-screen";
 import { BossSheet, ContractSheet } from "./contracker-sheet";
 import {
@@ -135,25 +141,18 @@ const LABELS = (
 
 /** The bezel: the Map key, the store's paw ticket and the Power switch. */
 function Bezel({
-	homeId,
+	atRoot,
 	on,
-	onPick,
+	onMap,
 	setOn,
-	tv,
 }: {
-	/** The map's home node, or null while the map already shows it. */
-	homeId: string | null;
+	/** The glass already shows the root's folders. */
+	atRoot: boolean;
 	on: boolean;
-	onPick: (id: string) => void;
+	/** To the root's folders, where the whole map starts. */
+	onMap: () => void;
 	setOn: Dispatch<SetStateAction<boolean>>;
-	tv: RefObject<HTMLDivElement | null>;
 }) {
-	const goHome = useCallback(() => {
-		if (homeId !== null) {
-			flashStatic(tv.current);
-			onPick(homeId);
-		}
-	}, [homeId, onPick, tv]);
 	const power = useCallback(
 		(event: MouseEvent<HTMLButtonElement>) => {
 			switchPower(event.currentTarget, !on);
@@ -164,13 +163,11 @@ function Bezel({
 	return (
 		<>
 			<button
-				aria-label="Map: back to the whole map"
-				className={classes(
-					"ct-key ct-key--map",
-					on && homeId === null && "is-lit"
-				)}
+				aria-label="Map: all folders"
+				className={classes("ct-key ct-key--map", on && atRoot && "is-lit")}
+				data-sound="map-open"
 				disabled={!on}
-				onClick={goHome}
+				onClick={onMap}
 				type="button"
 			/>
 			<Link
@@ -211,14 +208,6 @@ function needleOf(
 	return null;
 }
 
-/** The map's home node, or null while the map already shows it. */
-function homeIdOf(shown: MapPick, home: MapPick | null): string | null {
-	if (home === shown || home === null) {
-		return null;
-	}
-	return home === BOSS_PICK ? BOSS_PICK : home.id;
-}
-
 /** The plating the device wears for the contracts finished, the one it wore
  * before while the level-up moment plays, and the plate under the device. */
 function usePlating(authenticated: boolean, finished: number | null) {
@@ -246,6 +235,7 @@ export function ConTracker({
 	pickedId,
 	finished = null,
 	rotation,
+	snapshot,
 	waiting = false,
 }: {
 	authenticated: boolean;
@@ -259,6 +249,8 @@ export function ConTracker({
 	onPick: (id: string) => void;
 	pickedId: string | null;
 	rotation: ContractRotation | null;
+	/** What the folders beside today's orders file. */
+	snapshot: PortalSnapshot;
 	/** The orders or the boss feed have not answered yet: the device waits
 	 * dark instead of staying off the page. */
 	waiting?: boolean;
@@ -275,6 +267,15 @@ export function ConTracker({
 		},
 		[onPick]
 	);
+	const folders = useFolders(snapshot, authenticated, rotation, tv);
+	const { folder, pick } = folders;
+	const pickNest = useCallback(
+		(id: string) => {
+			pick(id);
+			setOpen(true);
+		},
+		[pick]
+	);
 	const { plate, rise, tier } = usePlating(authenticated, finished);
 	const daily = rotation?.daily.contracts ?? [];
 	const weekly = rotation?.weekly.contracts ?? [];
@@ -288,11 +289,10 @@ export function ConTracker({
 		) : null;
 	}
 	const layout = mapLayout(daily.length, weekly.length, boss !== null);
-	const needle = on ? needleOf(authenticated, shown, boss, now) : null;
-	const homeId = homeIdOf(
-		shown,
-		shownPick(null, [...daily, ...weekly], boss !== null)
-	);
+	const there = folder
+		? nestNeedle(authenticated, folder, folders.picked)
+		: needleOf(authenticated, shown, boss, now);
+	const needle = on ? there : null;
 
 	return (
 		<>
@@ -304,15 +304,28 @@ export function ConTracker({
 			>
 				<div className="ct-dev__body">
 					<div className="ct-dev__screen" inert={!on} ref={listenForPings}>
-						<MapScreen
-							authenticated={authenticated}
-							boss={boss}
-							layout={layout}
-							now={now}
-							onPick={pickNode}
-							rotation={rotation}
-							shown={shown}
-						/>
+						{folder ? (
+							<NestScreen
+								authenticated={authenticated}
+								folder={folder}
+								onBack={folders.back}
+								onOpen={folders.open}
+								onPick={pickNest}
+								path={folders.path}
+								shown={folders.picked}
+							/>
+						) : (
+							<MapScreen
+								authenticated={authenticated}
+								boss={boss}
+								layout={layout}
+								now={now}
+								onBack={folders.back}
+								onPick={pickNode}
+								rotation={rotation}
+								shown={shown}
+							/>
+						)}
 						<div aria-hidden="true" className="ct-tv" ref={tv}>
 							<i className="ct-tv__black" />
 							<i className="ct-tv__static" />
@@ -322,11 +335,10 @@ export function ConTracker({
 					</div>
 					<Plating rise={rise} tier={tier} />
 					<Bezel
-						homeId={homeId}
+						atRoot={folders.path.length === 0}
 						on={on}
-						onPick={onPick}
+						onMap={folders.top}
 						setOn={setOn}
-						tv={tv}
 					/>
 					{needle === null ? null : (
 						<span
@@ -346,6 +358,8 @@ export function ConTracker({
 					<PickedCard
 						authenticated={authenticated}
 						boss={boss}
+						folder={folder}
+						nest={folders.picked}
 						now={now}
 						onOpenBoss={onOpenBoss}
 						onOpenChange={setOpen}
@@ -361,10 +375,13 @@ export function ConTracker({
 }
 
 /** The picked node's card: on the glass on a wide device, in a drawer on a
- * phone while `open`, with the game's button to put it away. */
+ * phone while `open`, with the game's button to put it away. A screen of
+ * folders only has none. */
 function PickedCard({
 	authenticated,
 	boss,
+	folder,
+	nest,
 	now,
 	onOpenBoss,
 	onOpenChange,
@@ -374,6 +391,10 @@ function PickedCard({
 }: {
 	authenticated: boolean;
 	boss: CommunityGoalEntry | null;
+	/** The folder on the glass, or null while it shows today's orders. */
+	folder: Folder | null;
+	/** The contract picked in that folder, if it holds any. */
+	nest: NestContract | null;
 	now: number | null;
 	onOpenBoss: () => void;
 	onOpenChange: (open: boolean) => void;
@@ -388,7 +409,12 @@ function PickedCard({
 	}, [onOpenBoss, onOpenChange]);
 	let card: ReactNode = null;
 	let title = "";
-	if (shown === BOSS_PICK) {
+	if (folder) {
+		if (nest) {
+			({ title } = nest);
+			card = <NestSheet authenticated={authenticated} contract={nest} />;
+		}
+	} else if (shown === BOSS_PICK) {
 		if (boss && now !== null) {
 			title = `Community goal: ${boss.definition.boss.name}`;
 			card = <BossSheet entry={boss} now={now} onOpen={openBoss} />;

@@ -31,7 +31,11 @@ export function ContractsView({
 			{authenticated ? null : <AuthStrip what="track your contracts" />}
 			<CommunityGoalBoard>
 				{(goal) => (
-					<ContractRotationBoard authenticated={authenticated} goal={goal} />
+					<ContractRotationBoard
+						authenticated={authenticated}
+						goal={goal}
+						snapshot={snapshot}
+					/>
 				)}
 			</CommunityGoalBoard>
 			<DailyDutyBoard

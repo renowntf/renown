@@ -3,11 +3,13 @@
 // What the ConTracker's glass shows (contracker-pda.tsx), drawn the way the
 // game draws its contract map (tf_quest_map_node_panel.cpp,
 // tf_quest_map_region_panel.cpp and the QuestMap colours in clientscheme.res):
-// a dark gridded screen with the globe faint behind it, the path of where you
-// are written over it, every contract a round black node inside a ring of
-// three segments that fills orange with your points, solid orange lines with
-// an arrowhead travelling each one, an orange wedge from the picked node to
-// its card, and a strip of stars along the bottom.
+// a dark gridded screen with the globe faint behind it, the way back and the
+// path of where you are written over it, every contract a round black node
+// inside a ring of three segments that fills orange with your points, solid
+// orange lines with an arrowhead travelling each one, an orange wedge from
+// the picked node to its card, and a strip of stars along the bottom. This
+// file draws today's orders (".\root\orders"); every other folder is drawn
+// by contracker-nest.tsx with the same parts.
 // Where the nodes sit: contracker-map.ts. Styles:
 // styles/rotation/contracker-screen.css.
 
@@ -21,6 +23,7 @@ import {
 	type RotationContract,
 	timeLeft,
 } from "../contract-rotation";
+import { HOME_PATH, pathText, shortPath } from "./contracker-folders";
 import {
 	BOSS_PICK,
 	chainLinks,
@@ -29,13 +32,15 @@ import {
 	type MapChain,
 	type MapLayout,
 	type MapSpot,
-	mapPath,
 	pickedSpot,
 	wedgePoints,
 } from "./contracker-map";
 import { progressPercent } from "./shared";
 
 const ART = "/assets/tf2/contracker";
+/** The longest path, in letters, the head has room for beside "<< back": a
+ * longer one is written the short way on every device. */
+const PATH_ROOM = 40;
 
 /** What the map can show as picked: a contract, or the community boss. */
 export type MapPick = RotationContract | typeof BOSS_PICK;
@@ -77,22 +82,64 @@ function clockOf(
 		: null;
 }
 
-/** The top row of the game's map: where you are, as a path. Where the game
- * has its way back, the picked chain's clock. */
-function Head({ chain, clock }: { chain: MapChain; clock: string | null }) {
+/** The top row of the game's map: its way back to the folder above, where
+ * you are as a path, and on today's orders the picked chain's clock. */
+export function Head({
+	clock = null,
+	onBack,
+	path,
+}: {
+	clock?: string | null;
+	/** Up one folder. Null on the root, which has nothing above it. */
+	onBack: (() => void) | null;
+	path: readonly string[];
+}) {
+	const full = pathText(path);
+	const short = shortPath(path);
+	const wide = full.length > PATH_ROOM ? short : full;
 	return (
 		<p className="ct-head">
+			{onBack ? (
+				<button
+					aria-label="Back to the folder above"
+					className="ct-head__back"
+					data-sound="map-open"
+					onClick={onBack}
+					type="button"
+				>
+					&lt;&lt; back
+				</button>
+			) : null}
+			<span aria-label={full} className="ct-head__path" role="img">
+				<span className="ct-head__full">{wide}</span>
+				<span className="ct-head__short">{short}</span>
+			</span>
 			{clock ? <span className="ct-head__clock">{clock}</span> : null}
-			<span className="ct-head__path">{mapPath(chain)}</span>
 		</p>
 	);
 }
 
-function Node({
+/** The game's padlock on a node that is not open yet. */
+const LOCK = (
+	<svg aria-hidden="true" className="ct-node__lock" viewBox="0 0 16 16">
+		<path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h1v7h-9V7zm2 0h3V5a1.5 1.5 0 0 0-3 0z" />
+	</svg>
+);
+
+/** What a screen reader hears for a node: its name and its state. */
+function nodeLabel(label: string, done: boolean, locked: boolean): string {
+	if (done) {
+		return `${label}, complete`;
+	}
+	return locked ? `${label}, locked` : label;
+}
+
+export function Node({
 	done,
 	fill,
 	icon,
 	label,
+	locked = false,
 	onPick,
 	picked,
 	spot,
@@ -103,20 +150,23 @@ function Node({
 	fill: number;
 	icon: string;
 	label: string;
+	/** Not open yet: grey, under the game's padlock. */
+	locked?: boolean;
 	onPick: () => void;
 	picked: boolean;
 	spot: MapSpot | undefined;
-	variant: MapChain;
+	variant: MapChain | "nest";
 }) {
 	return (
 		<button
-			aria-label={done ? `${label}, complete` : label}
+			aria-label={nodeLabel(label, done, locked)}
 			aria-pressed={picked}
 			className={classes(
 				"ct-node",
 				`ct-node--${variant}`,
 				spot?.name === "above" && "ct-node--up",
 				done && "is-done",
+				locked && "is-locked",
 				picked && "is-on"
 			)}
 			data-sound="node"
@@ -147,6 +197,7 @@ function Node({
 						width={32}
 					/>
 				) : null}
+				{locked ? LOCK : null}
 			</span>
 			<span aria-hidden="true" className="ct-node__name">
 				{label}
@@ -155,16 +206,19 @@ function Node({
 	);
 }
 
-/** The lines between a chain's nodes, the arrowhead on each, and the wedge
- * from the picked node to its card. */
-function Links({
-	layout,
+/** The lines between each chain's nodes, the arrowhead on each, the dashed
+ * lines out to the folders that hang off a chain, and the wedge from the
+ * picked node to its card. */
+export function Links({
+	chains,
+	dashes = [],
 	picked,
 }: {
-	layout: MapLayout;
+	chains: readonly (readonly MapSpot[])[];
+	dashes?: readonly { from: MapSpot; to: MapSpot }[];
 	picked: MapSpot | null;
 }) {
-	const links = [...chainLinks(layout.daily), ...chainLinks(layout.weekly)];
+	const links = chains.flatMap(chainLinks);
 	return (
 		<>
 			<svg
@@ -173,8 +227,19 @@ function Links({
 				preserveAspectRatio="none"
 				viewBox="0 0 100 100"
 			>
-				<polyline points={chainPoints(layout.daily)} />
-				<polyline points={chainPoints(layout.weekly)} />
+				{dashes.map(({ from, to }) => (
+					<line
+						className="ct-map__dash"
+						key={`${to.x},${to.y}`}
+						x1={from.x}
+						x2={to.x}
+						y1={from.y}
+						y2={to.y}
+					/>
+				))}
+				{chains.map((chain) => (
+					<polyline key={chainPoints(chain)} points={chainPoints(chain)} />
+				))}
 				{picked ? (
 					<polygon
 						className="ct-map__wedge"
@@ -202,7 +267,7 @@ function Links({
 	);
 }
 
-function Star({ lit }: { lit: boolean }) {
+export function Star({ lit }: { lit: boolean }) {
 	return (
 		// biome-ignore lint/performance/noImgElement: the game's own star art
 		<img
@@ -257,6 +322,7 @@ export function MapScreen({
 	boss,
 	layout,
 	now,
+	onBack,
 	onPick,
 	rotation,
 	shown,
@@ -265,6 +331,8 @@ export function MapScreen({
 	boss: CommunityGoalEntry | null;
 	layout: MapLayout;
 	now: number | null;
+	/** Up to the root's folders. Null when the device has none to show. */
+	onBack: (() => void) | null;
 	onPick: (id: string) => void;
 	rotation: ContractRotation | null;
 	shown: MapPick;
@@ -293,10 +361,14 @@ export function MapScreen({
 	);
 	return (
 		<>
-			<Head chain={chain} clock={clockOf(chain, rotation, boss, now)} />
+			<Head
+				clock={clockOf(chain, rotation, boss, now)}
+				onBack={onBack}
+				path={HOME_PATH}
+			/>
 			<div className="ct-map">
 				<Links
-					layout={layout}
+					chains={[layout.daily, layout.weekly]}
 					picked={pickedSpot(shown, daily, weekly, layout)}
 				/>
 				{boss ? (
