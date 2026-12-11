@@ -155,8 +155,7 @@ export default function RenownPortal({
 	// The tabs the menu shows: the holiday event's only while it runs, and
 	// Stats and Records only while a board on them has rows.
 	const shownTabs = menuTabs(useSeasonTab(), useBoardTabs());
-	// The season dresses the site whether or not the menu with the snow
-	// switch is open.
+	// The season dresses the site even with the snow switch's menu shut.
 	const seasonThemeId = snapshot.seasonalTheme?.id;
 	useEffect(() => {
 		publishSeasonTheme(seasonThemeId);
