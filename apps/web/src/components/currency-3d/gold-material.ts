@@ -1,7 +1,12 @@
-// Australium gold: a polished, warm metal. Its shine comes from a reflected
-// studio room (three's RoomEnvironment, made on the fly, so no picture file)
-// and from the stage's lights (bar-stage.ts). The stamp's canvases give the
-// raised Rosette its relief and its dark crease.
+// Australium gold: a polished, warm metal. Polished metal is only as good as
+// what it reflects, so the bar sits in its own small studio (goldRoom): a dark
+// warm room with a big soft lamp overhead, two tall strip lights at the sides
+// and an amber glow off the floor. Dark walls give the gold its deep amber
+// shadows; the strips give the bright bands that slide along it as the stage
+// turns the room (the sweep in bar-stage.ts). Built from shapes on the fly, so
+// there is no picture file. The stamp's canvases (logo-stamp.ts) give the
+// raised Rosette its relief, its crease, its frosted finish and the cast
+// metal's faint blooms.
 
 import type * as Three from "three";
 
@@ -10,16 +15,37 @@ import type { StampCanvases } from "./logo-stamp";
 /** The metal. Designer's dials. */
 export const GOLD_LOOK = {
 	/** A thin lacquer over the metal: the hard white glint on top. */
-	clearcoat: 0.25,
-	clearcoatRoughness: 0.12,
-	/** Australium's warm, slightly orange gold. */
-	color: 0xf2_a9_3b,
+	clearcoat: 0.3,
+	clearcoatRoughness: 0.08,
+	/** Australium's warm, rich gold. */
+	color: 0xff_bf_4a,
 	/** How strongly the room shows in the metal. */
-	reflection: 0.85,
-	/** 0 is a mirror, 1 is matt. Polished, with a little bloom on the shine. */
-	roughness: 0.24,
+	reflection: 1.15,
 	/** How high the stamp stands. */
-	stampDepth: 2.4,
+	stampDepth: 3.2,
+} as const;
+
+/** The studio the gold reflects. Designer's dials: brightness, colour, place. */
+const ROOM = {
+	lamps: [
+		// The big soft lamp overhead and behind: the top face's shine.
+		{ at: [0, 7, -5], color: [1, 0.95, 0.85], power: 3.2, size: [9, 4] },
+		// A smaller lamp over the front left, for the near edges.
+		{ at: [-3, 6, 4], color: [1, 0.93, 0.8], power: 2.5, size: [4, 2.5] },
+		// The long strip at the right: the bright band that sweeps.
+		{ at: [7, 1.2, 1.5], color: [1, 0.97, 0.9], power: 9, size: [0.9, 9] },
+		// A softer strip behind on the left, so the far edges catch light.
+		{ at: [-6.5, 1, -4], color: [1, 0.9, 0.75], power: 3.5, size: [1.4, 7] },
+		// A warm card low in front: the front face's amber, brighter on top.
+		{ at: [0, -4.5, 6], color: [1, 0.62, 0.22], power: 0.6, size: [12, 3] },
+		{ at: [0, -2.2, 7], color: [1, 0.78, 0.4], power: 1.4, size: [12, 0.8] },
+	],
+	/** The walls: floor, middle and ceiling, in linear light. */
+	walls: [
+		[0.16, 0.08, 0.025],
+		[0.1, 0.065, 0.04],
+		[0.42, 0.36, 0.28],
+	],
 } as const;
 
 function textureOf(
@@ -47,20 +73,66 @@ export function goldMaterial(
 		envMapIntensity: GOLD_LOOK.reflection,
 		map: textureOf(THREE, stamp.shade, true),
 		metalness: 1,
-		roughness: GOLD_LOOK.roughness,
+		// The finish map carries the roughness itself.
+		roughness: 1,
+		roughnessMap: textureOf(THREE, stamp.finish, false),
 	});
 }
 
+/** The walls: a sphere seen from inside, dark below, lighter above. */
+function walls(THREE: typeof Three): Three.Mesh {
+	const geometry = new THREE.SphereGeometry(12, 32, 16);
+	const position = geometry.getAttribute("position");
+	const colors: number[] = [];
+	const [floor, middle, ceiling] = ROOM.walls;
+	for (let i = 0; i < position.count; i += 1) {
+		const up = position.getY(i) / 12;
+		const [from, to, t] = up < 0 ? [middle, floor, -up] : [middle, ceiling, up];
+		for (let c = 0; c < 3; c += 1) {
+			colors.push(from[c] + (to[c] - from[c]) * t);
+		}
+	}
+	geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+	return new THREE.Mesh(
+		geometry,
+		new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })
+	);
+}
+
+/** The studio as a scene, ready to be turned into the reflected room. */
+function studio(THREE: typeof Three): Three.Scene {
+	const scene = new THREE.Scene();
+	scene.add(walls(THREE));
+	for (const lamp of ROOM.lamps) {
+		const [r, g, b] = lamp.color;
+		const panel = new THREE.Mesh(
+			new THREE.PlaneGeometry(lamp.size[0], lamp.size[1]),
+			new THREE.MeshBasicMaterial({
+				color: new THREE.Color(r * lamp.power, g * lamp.power, b * lamp.power),
+				side: THREE.DoubleSide,
+			})
+		);
+		panel.position.set(lamp.at[0], lamp.at[1], lamp.at[2]);
+		panel.lookAt(0, 0, 0);
+		scene.add(panel);
+	}
+	return scene;
+}
+
 /** The studio room the metal reflects, made once for the renderer. */
-export async function goldRoom(
+export function goldRoom(
 	THREE: typeof Three,
 	renderer: Three.WebGLRenderer
 ): Promise<Three.Texture> {
-	const { RoomEnvironment } = await import(
-		"three/examples/jsm/environments/RoomEnvironment.js"
-	);
+	const scene = studio(THREE);
 	const pmrem = new THREE.PMREMGenerator(renderer);
-	const room = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+	const room = pmrem.fromScene(scene, 0.02).texture;
 	pmrem.dispose();
-	return room;
+	scene.traverse((part) => {
+		if (part instanceof THREE.Mesh) {
+			part.geometry.dispose();
+			part.material.dispose();
+		}
+	});
+	return Promise.resolve(room);
 }

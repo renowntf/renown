@@ -14,10 +14,10 @@ export const BAR_ASPECT = 192 / 135;
 
 /** The motion. Designer's dials. */
 export const BAR_MOTION = {
-	/** How often the shine sweeps across, in seconds, and how far the
-	 * reflected room turns on each sweep, in radians. */
-	sweepSeconds: 4.5,
-	sweepTurn: 1.8,
+	/** How often the shine sweeps across, in seconds, and the share of that
+	 * time the sweep takes; the rest of the beat the gold sits still. */
+	sweepSeconds: 5.5,
+	sweepShare: 0.45,
 	/** How far it turns each way, and how long one sway takes, in seconds. */
 	swing: 0.3,
 	swingSeconds: 7,
@@ -51,7 +51,9 @@ function light(
 /** Frames the bar so its widest turn still fits the picture. */
 function frame(THREE: typeof Three): Three.PerspectiveCamera {
 	const camera = new THREE.PerspectiveCamera(24, BAR_ASPECT, 0.1, 50);
-	const reach = BAR_SHAPE.length * 0.53 + 0.06;
+	// Wide enough for the length, and aimed a little under the bar's middle,
+	// so the near corner stays in the picture at the far end of the sway.
+	const reach = BAR_SHAPE.length * 0.55 + 0.06;
 	const halfAcross = Math.atan(Math.tan((24 * Math.PI) / 360) * BAR_ASPECT);
 	const distance = reach / Math.tan(halfAcross);
 	camera.position.set(
@@ -59,7 +61,7 @@ function frame(THREE: typeof Three): Three.PerspectiveCamera {
 		Math.sin(BAR_MOTION.tilt) * distance,
 		Math.cos(BAR_MOTION.tilt) * distance
 	);
-	camera.lookAt(0, BAR_SHAPE.height * 0.08, 0);
+	camera.lookAt(0, -BAR_SHAPE.height * 0.22, 0);
 	return camera;
 }
 
@@ -92,11 +94,15 @@ export async function createBarStage(
 	function pose(seconds: number) {
 		const sway = Math.sin((seconds / BAR_MOTION.swingSeconds) * Math.PI * 2);
 		turn.rotation.y = BAR_MOTION.yaw + sway * BAR_MOTION.swing;
-		// The sweep: the reflected room turns, so the shine slides along the
-		// gold in the first 40% of each beat, then waits for the next.
+		// The sweep: the gold rests, then the reflected room makes one whole
+		// turn, easing in and out, so the lamps' bright bands slide along the
+		// metal. A whole turn ends where it began, so the next beat starts
+		// without a jump.
 		const beat = (seconds % BAR_MOTION.sweepSeconds) / BAR_MOTION.sweepSeconds;
-		const run = Math.min(1, beat / 0.4);
-		scene.environmentRotation.y = (run - 0.5) * BAR_MOTION.sweepTurn;
+		const rest = 1 - BAR_MOTION.sweepShare;
+		const run = Math.max(0, (beat - rest) / BAR_MOTION.sweepShare);
+		const eased = run * run * run * (run * (run * 6 - 15) + 10);
+		scene.environmentRotation.y = eased * Math.PI * 2;
 	}
 	pose(STILL_TIME);
 

@@ -11,10 +11,10 @@ import type * as Three from "three";
 /** The bar's proportions, in scene units. Designer's dials. */
 export const BAR_SHAPE = {
 	/** The rounded edge round the top and the foot. */
-	bevel: 0.06,
+	bevel: 0.045,
 	bevelSegments: 4,
 	/** The rounding of the four upright corners, seen from above. */
-	corner: 0.07,
+	corner: 0.06,
 	/** Foot to top face. */
 	height: 0.46,
 	/** Along the bar. */
