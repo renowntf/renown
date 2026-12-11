@@ -72,12 +72,12 @@ Picked on the Loadout's Lobby backgrounds shelf (`/loadout#lobby`, `lobby/lobby-
 Each mission gets one of the best three spots of its map, kept in local storage.
 
 - **Files:** `tools/map3d` turns a map's `.bsp` into `<map>.glb` (world, props, the bomb hatch and the other model entities that show when a round starts, the 3D skybox stood at full size around the map, sky, spectator shots, the map's sun and fog) and `<map>-light.webp` (the map's baked lighting), in `apps/web/public/assets/maps/3d`. A map is 3 to 14 MB and loads only in the lobby; all 28 come to about 208 MB.
-- **Which maps:** every map a mission can be on, 28 in all, listed in `MAP_SCENES` (`apps/web/src/components/lobby/map-backdrop.tsx`): the 7 stock MvM maps, the 5 stock maps of the advanced missions (Badlands, Foundry, 2Fort, Viaduct, Upward) and the 16 Workshop maps. A map added later shows its photo until it is converted.
+- **Which maps:** 23 MvM maps, listed in `MAP_SCENES` (`apps/web/src/components/lobby/map-backdrop.tsx`): the 7 stock MvM maps and the 16 Workshop maps. Each has squad spots fixed by hand in `lobby-spots.ts`, and `lobby-spots-geometry.test.ts` fails for a listed map without one. The 5 advanced missions on stock PvP maps show a stock MvM map instead (`LOBBY_STAND_INS`): Badlands on Big Rock, Upward on Coal Town, Foundry on Mannworks, Viaduct on Rottenburg, 2Fort on Decoy. Their card, name and order sheet keep their own map. A map added later shows its photo until it is converted and has a spot.
 - **Packed maps:** most Workshop maps are packed (LZMA). The converter reads them from an unpacked copy it writes next to the output and deletes when done.
 - **Shots:** a map without spectator cameras (Yucatan) gets shots made from the defenders' spawns, the bomb and midfield, looking across the map.
 - **Checking a map:** in development, `/?lobbyMap=<map id>` shows that map behind the lobby whatever the mission. Production builds ignore it.
 - **Fallback:** the map's photo stays underneath until the first frame is drawn, and stays for good without WebGL, with Save-Data, or for a map with no 3D version. A map with no good spot falls back to its first spectator shot.
-- **Add a map:** from `tools/`, run `python -m map3d.convert <stock map name or path to .bsp> --bun <bun>`, then add its name to `MAP_SCENES`. Workshop maps download with SteamCMD (`+login anonymous +workshop_download_item 440 <workshop id>`). The converter needs `srctools`, `numpy` and `pillow`.
+- **Add a map:** from `tools/`, run `python -m map3d.convert <stock map name or path to .bsp> --bun <bun>`, then add a spot for it to `lobby-spots.ts` and its name to `MAP_SCENES`. Workshop maps download with SteamCMD (`+login anonymous +workshop_download_item 440 <workshop id>`). The converter needs `srctools`, `numpy` and `pillow`.
 - These files are made from Valve's and the map makers' files. They are shown in the lobby only and never sold.
 
 ## Ping and matchmaking settings

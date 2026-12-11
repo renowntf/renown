@@ -25,7 +25,7 @@ import {
 	squadProblems,
 	type World,
 } from "./lobby-spots-clearance";
-import { MAP_SCENES } from "./map-backdrop";
+import { LOBBY_STAND_INS, lobbySceneOf, MAP_SCENES } from "./map-backdrop";
 import { inSkybox } from "./map-scene-dress";
 
 const MAPS_3D = join(import.meta.dir, "../../../public/assets/maps/3d");
@@ -175,12 +175,41 @@ describe("lobby spots: the file's shape", () => {
 		expect(STOCK_MVM.filter((map) => !mapped.has(map))).toEqual([]);
 	});
 
-	test("every MvM map with a 3D scene has a spot", () => {
+	test("every map the lobby draws in 3D is an MvM map with a spot", () => {
+		// No map falls back to the ray search of map-scene-spots.ts, whose
+		// spots no test checks.
 		const mapped = new Set(LOBBY_SPOTS.map((spot) => spot.map));
 		const missing = [...MAP_SCENES].filter(
-			(map) => map.startsWith("mvm_") && !mapped.has(map)
+			(map) => !(map.startsWith("mvm_") && mapped.has(map))
 		);
 		expect(missing).toEqual([]);
+	});
+
+	test("the stock PvP maps of the advanced missions stand in on a stock MvM map", () => {
+		const pvp = [
+			"cp_badlands",
+			"cp_foundry",
+			"ctf_2fort",
+			"koth_viaduct",
+			"pl_upward",
+		];
+		expect(Object.keys(LOBBY_STAND_INS).sort()).toEqual(pvp);
+		const scenes = pvp.map((map) => lobbySceneOf(map));
+		expect(scenes).toEqual([
+			"mvm_bigrock",
+			"mvm_mannworks",
+			"mvm_decoy",
+			"mvm_rottenburg",
+			"mvm_coaltown",
+		]);
+		expect(scenes.every((map) => STOCK_MVM.includes(map ?? ""))).toBe(true);
+	});
+
+	test("lobbySceneOf: an MvM map is itself, an unknown map has none", () => {
+		expect(lobbySceneOf("mvm_underworld_rc3")).toBe("mvm_underworld_rc3");
+		expect(lobbySceneOf("mvm_not_converted")).toBeNull();
+		expect(lobbySceneOf("constructor")).toBeNull();
+		expect(lobbySceneOf(undefined)).toBeNull();
 	});
 
 	test("slotOffsets gives one finite [forward, right] per merc, sizes 1 to 10", () => {

@@ -14,15 +14,11 @@ import { hasWebGL, lowPowerDevice } from "../portal/merc-stage-kit";
 import { MERC_HEIGHT, STAGE_MARGIN } from "../squad/lineup-stage";
 import { type MapScene, startMapScene } from "./map-scene";
 
-/** Maps converted by tools/map3d, in public/assets/maps/3d: the stock maps
- * the missions use (MvM, then the advanced missions on PvP maps), then the
- * Workshop maps (tools/workshop-sources.json). */
+/** The maps the lobby draws in 3D, converted by tools/map3d into
+ * public/assets/maps/3d: the stock MvM maps, then the Workshop maps
+ * (tools/workshop-sources.json). Each has squad spots fixed by hand and
+ * checked against the map (lobby-spots-geometry.test.ts). */
 export const MAP_SCENES: ReadonlySet<string> = new Set([
-	"cp_badlands",
-	"cp_foundry",
-	"ctf_2fort",
-	"koth_viaduct",
-	"pl_upward",
 	"mvm_bigrock",
 	"mvm_coaltown",
 	"mvm_decoy",
@@ -47,6 +43,29 @@ export const MAP_SCENES: ReadonlySet<string> = new Set([
 	"mvm_waterfront_rc4",
 	"mvm_yucatan_rc4",
 ]);
+
+/** The advanced missions on stock PvP maps stand the squad on the stock MvM
+ * map that looks most like theirs, so every lobby is an MvM floor with
+ * tested spots. The mission's card, name and order sheet keep its own map. */
+export const LOBBY_STAND_INS: Readonly<Record<string, string>> = {
+	cp_badlands: "mvm_bigrock",
+	cp_foundry: "mvm_mannworks",
+	ctf_2fort: "mvm_decoy",
+	koth_viaduct: "mvm_rottenburg",
+	pl_upward: "mvm_coaltown",
+};
+
+/** The map drawn behind the lobby for a mission's map: the map itself, its
+ * stand-in, or null when neither has a 3D version (it keeps its photo). */
+export function lobbySceneOf(mapId: string | null | undefined): string | null {
+	if (!mapId) {
+		return null;
+	}
+	const map = Object.hasOwn(LOBBY_STAND_INS, mapId)
+		? (LOBBY_STAND_INS[mapId] as string)
+		: mapId;
+	return MAP_SCENES.has(map) ? map : null;
+}
 
 /** True where the photograph stays for good: a phone (the width phone.css
  * lays the lobby out for), a device low on memory or cores, a visitor who
@@ -170,12 +189,12 @@ export function MapBackdrop({
 	mapId: string | undefined;
 	missionId: string | undefined;
 }) {
-	const mapId = useDevMap() ?? missionMap;
+	const mapId = lobbySceneOf(useDevMap() ?? missionMap);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const [state, setState] = useState<"off" | "loading" | "on" | "failed">(
 		"off"
 	);
-	const live = Boolean(mapId && MAP_SCENES.has(mapId));
+	const live = mapId !== null;
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
