@@ -81,6 +81,7 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
 | `resetsAt` | ISO time of the next reset. Missing, unreadable or in the past, the site uses the rule: next 00:00 UTC (daily), next Tuesday 00:00 UTC (weekly). |
 | `rerollsLeft` | Free reroll plus Contract Rerolls held. 0 when signed out. |
 | `freeReroll`, `rerollItems` | Whether today's free reroll is unspent, and Contract Rerolls held. Sent signed in. With both, the site says "Free reroll ready · 1 Contract Reroll"; without, "2 rerolls left". |
+| `finished` | Contracts the merc has finished, all time: the rows of `renown_contract_payouts` for the merc, the weekly star left out. Sent signed in. The ConTracker is plated by it (contracker-tier.ts); without it the device stays Gravel and shows no count. |
 | `id` | Unique and stable for the day (the site keys cards and detects completions by it). |
 | `statKey` | A `StatKey` from game-data. The site does not use it for display. |
 | `goal`, `progress` | Whole numbers. The site caps progress at the goal and drops a contract with no `id`, `title` or a goal below 1. |

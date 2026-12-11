@@ -49,6 +49,7 @@ describe("contract rotation rules", () => {
 	test("reroll is blocked signed out and with none left", () => {
 		const rotation = {
 			daily: daily({ rerollsLeft: 0 }),
+			finished: null,
 			weekly: {
 				bonus: { completed: false, reward: { bars: 0, xp: 0 } },
 				contracts: [],

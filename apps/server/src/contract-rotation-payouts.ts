@@ -1,4 +1,7 @@
-import type { ContractRotationKind } from "@renown/game-data";
+import {
+	CONTRACT_ROTATION_STAR_ID,
+	type ContractRotationKind,
+} from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import type { BarCredit } from "./bar-store";
@@ -117,4 +120,20 @@ export async function claimRotationPayouts(
 		}
 	}
 	return payouts;
+}
+
+/**
+ * The contracts a merc has finished, all time: renown_contract_payouts keeps
+ * one row per merc, contract and period for good, so its rows are the count.
+ * The weekly star is left out: it is the bonus for a full week, not a
+ * contract. The index is made in contract-rotation-store.ts.
+ */
+export function countFinishedContracts(
+	db: Db,
+	steamId: string
+): Promise<number> {
+	return db.collection<StoredRotationPayout>(CONTRACT_PAYOUTS).countDocuments({
+		contractId: { $ne: CONTRACT_ROTATION_STAR_ID },
+		steamId,
+	});
 }

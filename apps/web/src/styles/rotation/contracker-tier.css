@@ -27,10 +27,10 @@
 			transparent 62%
 		)
 		0 0 / 300% 100% no-repeat;
-	mask-position: center;
-	mask-size: 100% 100%;
 	mix-blend-mode: screen;
 	opacity: 0;
+	mask-position: center;
+	mask-size: 100% 100%;
 	animation: ct-plate-shine 1.4s ease-in-out 1.9s both;
 }
 
@@ -68,8 +68,8 @@
 	align-items: center;
 	width: 100%;
 	max-width: 980px;
-	margin: -12px auto 0;
 	padding: 12px 18px;
+	margin: -12px auto 0;
 	font-family: var(--ct-font);
 	color: var(--ct-cream);
 	background: rgba(0, 0, 0, 0.94);
@@ -154,8 +154,8 @@
 .ct-plate__ladder {
 	display: flex;
 	gap: 10px;
-	margin: 0;
 	padding: 0;
+	margin: 0;
 	list-style: none;
 }
 
@@ -242,14 +242,14 @@
 	.ct-plate {
 		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 10px 12px;
-		margin-top: -14px;
 		padding: 10px 12px;
+		margin-top: -14px;
 	}
 
 	.ct-plate__progress,
 	.ct-plate__note {
-		grid-column: 1 / -1;
 		grid-row: 2;
+		grid-column: 1 / -1;
 	}
 
 	.ct-plate__name b {

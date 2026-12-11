@@ -17,6 +17,7 @@ import {
 	rerollItemsHeld,
 	starDone,
 } from "./contract-rotation-board";
+import { countFinishedContracts } from "./contract-rotation-payouts";
 import {
 	CONTRACT_ROTATION,
 	CONTRACT_ROTATION_MARKS,
@@ -47,7 +48,8 @@ export {
 
 /**
  * `GET /api/renown/contracts/rotation`. With no Steam id (a guest), the same
- * board with no progress, no rerolls and no free reroll or item count.
+ * board with no progress, no rerolls, no free reroll or item count and no
+ * count of finished contracts.
  */
 export async function readRotation(
 	db: Db,
@@ -80,10 +82,11 @@ export async function readRotation(
 			},
 		};
 	}
-	const [daily, weekly, items] = await Promise.all([
+	const [daily, weekly, items, finished] = await Promise.all([
 		readBoard(db, steamId, "daily", dayKey, now),
 		readBoard(db, steamId, "weekly", weekKey, now),
 		rerollItemsHeld(db, steamId),
+		countFinishedContracts(db, steamId),
 	]);
 	const free = freeRerollLeft(daily);
 	return {
@@ -96,6 +99,7 @@ export async function readRotation(
 			rerollsLeft: (free ? 1 : 0) + items,
 			resetsAt: resets.daily,
 		},
+		finished,
 		weekly: {
 			bonus: {
 				completed: starDone(weekly),
@@ -122,6 +126,10 @@ export const ensureContractRotationIndexes = Effect.gen(function* () {
 			await db
 				.collection(CONTRACT_PAYOUTS)
 				.createIndex({ announcedAt: 1, source: 1, steamId: 1 });
+			// A merc's finished contracts, counted on every read of the board.
+			await db
+				.collection(CONTRACT_PAYOUTS)
+				.createIndex({ steamId: 1, contractId: 1 });
 			return db
 				.collection(CONTRACT_ROTATION_MARKS)
 				.createIndex({ updatedAt: 1 }, { expireAfterSeconds: 90 * 86_400 });

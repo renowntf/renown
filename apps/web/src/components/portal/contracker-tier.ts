@@ -6,9 +6,11 @@
 // level", ranks KillEater_ContractPointsEarnedRank at 2500, 5000 and 6840;
 // tf_quest_map_panel.cpp picks the frame cyoa_pda_gravel, _bronze, _silver or
 // _gold from that style). Nothing else on the device changes with it. Here
-// the plating follows the contracts a merc has finished, on the same steps
-// as the game's points: a contract for every hundred of them, so 25, 50 and
-// 68. The level-up moment plays once per tier, remembered in this browser.
+// the plating follows the contracts a merc has finished, all time: season
+// contracts, daily orders and weekly operations, each counted once by the
+// API (`finished` of GET /api/renown/contracts/rotation). The steps are the
+// game's points, a contract for every hundred of them: 25, 50 and 68. The
+// level-up moment plays once per tier, remembered in this browser.
 
 import { useEffect, useState } from "react";
 

@@ -276,6 +276,9 @@ describe("Progress from syncs", () => {
 		setSession({ user: merc });
 		const board = await rotation();
 		expect(board.weekly.bonus.completed).toBe(true);
+		// Every paid contract counts once towards the plating; the star does not.
+		expect(board.finished).toBe(payouts().length - 1);
+		expect(board.finished).toBeGreaterThanOrEqual(operations.length);
 		expect(
 			board.weekly.contracts.every((contract) => contract.completedAt)
 		).toBe(true);

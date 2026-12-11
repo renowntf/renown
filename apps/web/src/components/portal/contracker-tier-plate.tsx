@@ -11,7 +11,7 @@
 import type { CSSProperties } from "react";
 
 import { classes } from "./contracker-screen";
-import { type Tier, TIERS, type TierStanding } from "./contracker-tier";
+import { TIERS, type Tier, type TierStanding } from "./contracker-tier";
 
 function Ladder({ index }: { index: number }) {
 	return (

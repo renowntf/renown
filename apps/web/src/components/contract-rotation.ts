@@ -6,7 +6,8 @@
 //
 //   GET  /api/renown/contracts/rotation
 //     { daily:  { resetsAt, rerollsLeft, contracts: [Contract] },
-//       weekly: { resetsAt, contracts: [Contract], bonus: { reward, completed } } }
+//       weekly: { resetsAt, contracts: [Contract], bonus: { reward, completed } },
+//       finished? }   (contracts finished all time, signed in only)
 //   POST /api/renown/contracts/reroll  { contractId }
 //     { contract: Contract, rerollsLeft? }   (a bare Contract is read too)
 //
@@ -64,6 +65,9 @@ export interface WeeklyRotation {
 
 export interface ContractRotation {
 	daily: DailyRotation;
+	/** Contracts the merc has finished, all time. Null signed out, or when the
+	 * API does not say. */
+	finished: number | null;
 	weekly: WeeklyRotation;
 }
 
@@ -221,6 +225,8 @@ export function parseRotation(
 				now
 			),
 		},
+		finished:
+			typeof answer.finished === "number" ? whole(answer.finished) : null,
 		weekly: {
 			bonus: {
 				completed:

@@ -141,6 +141,7 @@ export function ContractRotationBoard({
 		<ConTracker
 			authenticated={authenticated}
 			boss={on ? boss : null}
+			finished={on && shown ? shown.finished : null}
 			now={clock}
 			onOpenBoss={goal?.open ?? noop}
 			onPick={setPickedId}

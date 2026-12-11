@@ -72,6 +72,7 @@ describe("The board", () => {
 		expect(answer.daily.rerollsLeft).toBe(0);
 		expect(answer.daily.freeReroll).toBeUndefined();
 		expect(answer.daily.rerollItems).toBeUndefined();
+		expect(answer.finished).toBeUndefined();
 		expect(answer.weekly.bonus).toEqual({
 			completed: false,
 			reward: CONTRACT_ROTATION_STAR_REWARD,
@@ -93,6 +94,7 @@ describe("The board", () => {
 		expect(answer.daily.freeReroll).toBe(true);
 		expect(answer.daily.rerollItems).toBe(2);
 		expect(answer.daily.rerollsLeft).toBe(3);
+		expect(answer.finished).toBe(0);
 		expectSiteShape(answer, clock);
 	});
 

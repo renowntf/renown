@@ -127,6 +127,10 @@ export interface ContractRotationAnswer {
 		rerollsLeft: number;
 		resetsAt: string;
 	};
+	/** Contracts the merc has finished, all time: season contracts, daily
+	 *  orders and weekly operations, each counted once. The site's ConTracker
+	 *  is plated by it. Not sent to a guest. */
+	finished?: number;
 	weekly: {
 		bonus: { completed: boolean; reward: ContractRotationReward };
 		contracts: ContractRotationContractAnswer[];
