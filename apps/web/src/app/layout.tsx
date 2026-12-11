@@ -52,7 +52,6 @@ import {
 	SITE_DESCRIPTION,
 	SITE_KEYWORDS,
 	SITE_NAME,
-	SITE_TAGLINE,
 	SITE_URL,
 } from "@/lib/site";
 
@@ -97,7 +96,7 @@ export const metadata: Metadata = {
 		description: SITE_DESCRIPTION,
 		locale: "en_US",
 		siteName: SITE_NAME,
-		title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+		title: SITE_NAME,
 		type: "website",
 		url: "/",
 	},
@@ -113,13 +112,13 @@ export const metadata: Metadata = {
 		index: true,
 	},
 	title: {
-		default: `${SITE_NAME}: ${SITE_TAGLINE}`,
+		default: SITE_NAME,
 		template: `%s | ${SITE_NAME}`,
 	},
 	twitter: {
 		card: "summary_large_image",
 		description: SITE_DESCRIPTION,
-		title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+		title: SITE_NAME,
 	},
 	...(GOOGLE_VERIFICATION || BING_VERIFICATION ? { verification } : {}),
 };

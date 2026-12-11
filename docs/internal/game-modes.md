@@ -80,7 +80,7 @@ The location is selected after `player_spawn` from Titan's cached navigation hid
 
 ### Join any time
 
-- The server is public: it is in the TF2 server browser as `Renown | Expedition | <map>`, with the tags `renown,expedition` and no password (a private server keeps its own rules). Turn it off with `renown_expedition_public 0`.
+- The server is public: it is in the TF2 server browser as `Renown`, with the tags `renown,expedition` and no password (a private server keeps its own rules). Turn it off with `renown_expedition_public 0`.
 - Up to `renown_expedition_max_mercs` mercs (30). Robots at once are `min(renown_expedition_robot_cap, renown_expedition_robot_base + mercs)` (24 and 8), plus one for every `renown_expedition_threat_robot_every` threat levels (4). Mercs, robots and 2 spare slots must fit the player slots: launch with `-unrestricted_maxplayers +maxplayers 64`. Renown sets TF2's `tf_mvm_max_invaders` to it, which TF2 checks before every robot group spawns. An admin can change the mercs, robot cap, robot base and threat numbers in the tunables (party section).
 
 ### Threat, not a shared wave count

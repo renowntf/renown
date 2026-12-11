@@ -5,7 +5,7 @@
 
 // Free-for-all Expeditions: a public server anyone joins at any time, like
 // a normal TF2 server. It is listed in the server browser as
-// "Renown | Expedition | <map>" with the tags renown and expedition and no
+// "Renown" with the tags renown and expedition and no
 // password. A merc who joins goes straight onto RED and spawns as soon as
 // they have a class, mid-wave included; nothing waits for anyone to ready.
 // A private server (private_server.inc) keeps its own rules. Other modes get
@@ -89,11 +89,9 @@ void ApplyRenownExpeditionPublic()
         CopyRenownCvar("sv_password", g_ExpPasswordBefore, sizeof(g_ExpPasswordBefore));
         g_ExpPublicSaved = true;
     }
-    char hostname[256], tags[256];
-    // "Expedition", or "Gauntlet" for that playlist's run.
-    FormatEx(hostname, sizeof(hostname), "Renown | %s | %s", GetModeDisplayName(), g_CurrentMap);
+    char tags[256];
     BuildRenownExpeditionTags(g_ExpTagsBefore, tags, sizeof(tags));
-    SetRenownCvarString("hostname", hostname);
+    SetRenownCvarString("hostname", "Renown");
     SetRenownCvarString("sv_tags", tags);
     SetRenownCvarString("sv_password", "");
     ApplyRenownExpeditionLimits();

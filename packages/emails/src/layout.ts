@@ -24,7 +24,7 @@ export interface ShellOptions {
 	/** One sentence: why this person got this email. */
 	reason: string;
 	subject: string;
-	/** Orange label in the header, right side: "Mann vs. Machine", "Receipt". */
+	/** Orange label in the header, right side: "Receipt", "Security". */
 	tag: string;
 }
 
@@ -98,7 +98,7 @@ function frame(
 	const fontUrl = asset(ctx, "/assets/tf2/tf2-build.ttf");
 	const header = `<tr><td bgcolor="${C.timber}" style="background-color:${C.timber};padding:0 0 14px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td width="56" valign="middle" style="width:56px;padding:0 12px 0 0"><a href="${esc(home)}" target="_blank"><img src="${esc(logo)}" width="56" height="56" alt="Renown" style="display:block;width:56px;height:56px;border:0"></a></td>
-<td valign="middle"><a href="${esc(home)}" target="_blank" class="h" style="font-family:${FONT_HEAD};font-size:30px;line-height:32px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.plateHi};text-decoration:none">Renown</a><div style="font-family:${FONT_BODY};font-size:10px;line-height:14px;letter-spacing:1px;text-transform:uppercase;color:${C.muted}">Mann vs. Machine, kept on record</div></td>
+<td valign="middle"><a href="${esc(home)}" target="_blank" class="h" style="font-family:${FONT_HEAD};font-size:30px;line-height:32px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.plateHi};text-decoration:none">Renown</a></td>
 <td align="right" valign="middle" style="font-family:${FONT_BODY};font-size:11px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.orange};white-space:nowrap">${esc(opts.tag)}</td>
 </tr></table></td></tr>`;
 

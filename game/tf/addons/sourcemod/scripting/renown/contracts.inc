@@ -171,7 +171,7 @@ void SeedMissingMvmContracts()
     KeyValues config = new KeyValues("RenownContracts");
     if (!config.ImportFromFile(path))
     {
-        LogError("Renown MvM contract catalog could not be loaded: %s", path);
+        LogError("Renown contract catalog could not be loaded: %s", path);
         delete config;
         return;
     }

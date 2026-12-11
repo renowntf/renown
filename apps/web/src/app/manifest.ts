@@ -47,7 +47,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
 			},
 		],
 		id: "/",
-		name: "renown.tf",
+		name: "Renown",
 		short_name: "Renown",
 		// Held down on the app icon: straight to a screen. There are no
 		// screenshots in public/ yet, so the manifest lists none.

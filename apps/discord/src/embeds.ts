@@ -36,7 +36,7 @@ import {
 // tests read them without Discord. Every merc name is made plain first: a
 // name can never format the message or mention anyone.
 
-const FOOTER = "Renown | Mann vs. Machine";
+const FOOTER = "Renown";
 
 function footer(): Embed["footer"] {
 	return { text: FOOTER };

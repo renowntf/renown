@@ -21,10 +21,10 @@ export const metadata: Metadata = {
 	...pageMeta({
 		description: SITE_DESCRIPTION,
 		path: "/",
-		shareTitle: TITLE,
+		shareTitle: SITE_NAME,
 		title: SITE_NAME,
 	}),
-	title: { absolute: TITLE },
+	title: { absolute: SITE_NAME },
 };
 
 export default function Page() {
