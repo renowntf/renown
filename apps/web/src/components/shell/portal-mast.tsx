@@ -29,6 +29,7 @@ import {
 	SPELL_SHARD_IMAGE_URL,
 } from "../portal/shared";
 import SteamSignInButton from "../steam-sign-in-button";
+import { PurseBars } from "./purse-bars";
 import { RosetteMark } from "./rosette-mark";
 import { SessionCheckFailed, sessionCheckFailed } from "./session-check";
 import {
@@ -172,6 +173,10 @@ export function PortalMast({
 							{formatNumber(spellShards)}
 							<small>shards</small>
 						</span>
+						<PurseBars
+							enabled={online}
+							onOpenStore={() => onOpenTab("shop")}
+						/>
 					</div>
 					<button
 						aria-current={pageWhen(tab === "pass")}

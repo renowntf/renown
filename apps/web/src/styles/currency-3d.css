@@ -1,0 +1,31 @@
+/* ---------- Live 3D currency icons ---------- */
+/* components/currency-3d. The still picture is a frame of the same 3D bar
+ * (public/assets/renown/currency), shown until the live one is drawn and kept
+ * where WebGL is missing. Size it with width; the height follows. */
+
+.c3d {
+	position: relative;
+	display: inline-block;
+	flex: none;
+	width: 48px;
+	aspect-ratio: 192 / 135;
+	background: url("/assets/renown/currency/australium-bar.webp") center /
+		contain no-repeat;
+	filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+.c3d > canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+}
+
+.c3d[data-live] {
+	background: none;
+}
+
+.c3d[data-live] > canvas {
+	opacity: 1;
+}

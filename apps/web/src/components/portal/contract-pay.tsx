@@ -3,6 +3,7 @@
 // What a contract pays, shown on its slip: the picture (a painted item icon,
 // the XP cash or the badge medal) and its name in a word or two.
 
+import { Currency3D } from "../currency-3d/currency-3d";
 import { BAR_ART } from "../tf-backpack-art";
 import { Medal } from "./medal";
 import {
@@ -66,7 +67,10 @@ export function SlipPay({ reward }: { reward: ContractPay }) {
 	);
 }
 
-/** The picture of what a contract pays: its item icon, or the badge medal. */
+/**
+ * The picture of what a contract pays: its item icon, the badge medal, or
+ * the live 3D Australium bar.
+ */
 export function RewardIcon({
 	bars = 0,
 	reward,
@@ -78,13 +82,17 @@ export function RewardIcon({
 	if (!paintedCosmetic(reward) && reward.badge && reward.bonusXp <= 0) {
 		return <Medal badge={reward.badge} />;
 	}
+	const art = rewardArt(reward, bars);
+	if (art === BAR_ART) {
+		return <Currency3D className="rn-medal" />;
+	}
 	return (
 		// biome-ignore lint/performance/noImgElement: small local icon
 		<img
 			alt=""
 			className="rn-medal"
 			height={64}
-			src={rewardArt(reward, bars)}
+			src={art}
 			width={64}
 		/>
 	);

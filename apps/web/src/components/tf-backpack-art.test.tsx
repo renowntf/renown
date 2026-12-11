@@ -33,7 +33,15 @@ describe("Australium bars", () => {
 		expect(html).not.toMatch(/metal|scrap|refined|reclaimed/i);
 	});
 
-	test("the icon is the game's gold bar", () => {
-		expect(BAR_ART).toBe("/assets/tf2/australium-bar.webp");
+	test("a balance that leads its panel is the live 3D bar", () => {
+		const html = renderToStaticMarkup(<BarAmount amount={40} size="lg" />);
+		expect(html).toContain('class="c3d"');
+		expect(html).toContain("<canvas>");
+		expect(html).not.toContain('class="tf-bar"');
+		expect(html).toContain("<b>40</b>");
+	});
+
+	test("the still is a frame of Renown's own 3D bar", () => {
+		expect(BAR_ART).toBe("/assets/renown/currency/australium-bar.webp");
 	});
 });

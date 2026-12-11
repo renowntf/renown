@@ -3,7 +3,7 @@
 // The picture of a season pass reward: the real cosmetic where the cosmetics
 // code can draw it (an avatar frame), otherwise a flat TF2-menu style icon of
 // what the thing is, coloured by the reward (a paint can in its paint).
-// Australium bars are the game's own bar (tf-backpack-art.tsx).
+// Australium bars are the live 3D bar (components/currency-3d).
 
 import type { BattlePassReward } from "@renown/game-data";
 import Image from "next/image";
@@ -13,7 +13,7 @@ import { optimizedImage } from "@/lib/optimized-image";
 
 import { CosmeticAvatar } from "../cosmetics/profile-card";
 import { FRAME_IDS, type FrameId, QUALITY_COLORS } from "../cosmetics/types";
-import { BAR_ART } from "../tf-backpack-art";
+import { Currency3D } from "../currency-3d/currency-3d";
 
 type Vars = CSSProperties & Record<`--${string}`, string>;
 
@@ -176,7 +176,18 @@ export function PassRewardArt({
 			</span>
 		);
 	}
-	const image = reward.image || (reward.kind === "bars" ? BAR_ART : "");
+	if (!reward.image && reward.kind === "bars") {
+		// Bars are the live 3D Australium bar, turning slowly.
+		return (
+			<span
+				className="bp-art bp-art--live bp-art--bar"
+				style={{ height: size, width: size }}
+			>
+				<Currency3D />
+			</span>
+		);
+	}
+	const image = reward.image;
 	if (image) {
 		return (
 			<span className="bp-art" style={{ height: size, width: size }}>

@@ -18,6 +18,11 @@
 	box-shadow: none;
 }
 
+/* Australium bars: the live 3D bar, as wide as the cell. */
+.bp-art--bar > .c3d {
+	width: 100%;
+}
+
 .bp-art svg {
 	width: 82%;
 	height: 82%;

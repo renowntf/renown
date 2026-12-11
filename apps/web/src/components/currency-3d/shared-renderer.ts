@@ -1,0 +1,239 @@
+// One WebGL renderer for every live currency icon on the page. A browser
+// allows only a handful of WebGL canvases at once, and each costs memory, so
+// the icons are plain 2D canvases: each frame the stage is drawn once, at the
+// largest icon's size, and copied into every icon that is on screen.
+//
+// three.js loads only when the first icon scrolls into view. Icons off
+// screen are skipped, the loop stops when none is in view, and with reduced
+// motion each icon gets one still frame and nothing turns.
+
+import type * as Three from "three";
+
+import {
+	BAR_ASPECT,
+	type BarStage,
+	createBarStage,
+	STILL_TIME,
+} from "./bar-stage";
+
+interface Icon {
+	canvas: HTMLCanvasElement;
+	ctx: CanvasRenderingContext2D;
+	onDrawn: () => void;
+	visible: boolean;
+	drawn: boolean;
+	width: number;
+	height: number;
+}
+
+interface Engine {
+	renderer: Three.WebGLRenderer;
+	stage: BarStage;
+}
+
+/** Frames a second while turning: the motion is slow, so 30 is plenty. */
+const FPS = 30;
+/** The largest picture drawn, in device pixels across. */
+const MAX_WIDTH = 512;
+
+const icons = new Set<Icon>();
+let engine: Promise<Engine | null> | null = null;
+let ready: Engine | null = null;
+let observer: IntersectionObserver | null = null;
+let sizer: ResizeObserver | null = null;
+let frameId = 0;
+let lastFrame = 0;
+let renderWidth = 0;
+let renderHeight = 0;
+
+function stillOnly(): boolean {
+	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+async function startEngine(): Promise<Engine | null> {
+	try {
+		const THREE = await import("three");
+		const renderer = new THREE.WebGLRenderer({
+			alpha: true,
+			antialias: true,
+			powerPreference: "low-power",
+			preserveDrawingBuffer: true,
+		});
+		renderer.toneMapping = THREE.ACESFilmicToneMapping;
+		renderer.toneMappingExposure = 1.05;
+		renderer.setClearColor(0x00_00_00, 0);
+		const stage = await createBarStage(THREE, renderer);
+		ready = { renderer, stage };
+		return ready;
+	} catch {
+		// No WebGL: every icon keeps its still picture.
+		return null;
+	}
+}
+
+function iconOf(canvas: Element): Icon | undefined {
+	for (const icon of icons) {
+		if (icon.canvas === canvas) {
+			return icon;
+		}
+	}
+	return;
+}
+
+/** The picture's own box inside an icon's box: as large as fits, centred. */
+function fitted(icon: Icon): { x: number; y: number; w: number; h: number } {
+	const w = Math.min(icon.width, icon.height * BAR_ASPECT);
+	const h = w / BAR_ASPECT;
+	return { h, w, x: (icon.width - w) / 2, y: (icon.height - h) / 2 };
+}
+
+/** Sizes the shared drawing to the largest icon in view. */
+function fitRenderer(gl: Engine, visible: Icon[]) {
+	let width = 0;
+	for (const icon of visible) {
+		width = Math.max(width, fitted(icon).w);
+	}
+	width = Math.min(MAX_WIDTH, Math.max(16, Math.ceil(width)));
+	const height = Math.round(width / BAR_ASPECT);
+	if (width !== renderWidth || height !== renderHeight) {
+		renderWidth = width;
+		renderHeight = height;
+		gl.renderer.setSize(width, height, false);
+	}
+}
+
+function draw(gl: Engine, seconds: number, only?: Icon[]) {
+	const visible = only ?? [...icons].filter((icon) => icon.visible);
+	if (visible.length === 0) {
+		return;
+	}
+	fitRenderer(gl, visible);
+	gl.stage.pose(seconds);
+	gl.renderer.render(gl.stage.scene, gl.stage.camera);
+	const source = gl.renderer.domElement;
+	for (const icon of visible) {
+		const { canvas, ctx } = icon;
+		if (canvas.width !== icon.width || canvas.height !== icon.height) {
+			canvas.width = icon.width;
+			canvas.height = icon.height;
+		}
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		const box = fitted(icon);
+		ctx.drawImage(source, box.x, box.y, box.w, box.h);
+		if (!icon.drawn) {
+			icon.drawn = true;
+			icon.onDrawn();
+		}
+	}
+}
+
+function tick(now: number) {
+	frameId = 0;
+	if (!ready || stillOnly()) {
+		return;
+	}
+	const anyVisible = [...icons].some((icon) => icon.visible);
+	if (!anyVisible) {
+		return;
+	}
+	if (now - lastFrame >= 1000 / FPS - 2) {
+		lastFrame = now;
+		draw(ready, now / 1000);
+	}
+	frameId = requestAnimationFrame(tick);
+}
+
+/** Starts the loop, or draws one still frame when motion is reduced. */
+function wake(icon?: Icon) {
+	if (!ready) {
+		return;
+	}
+	if (stillOnly()) {
+		const still = icon ? [icon] : [...icons].filter((one) => one.visible);
+		draw(ready, STILL_TIME, still);
+		return;
+	}
+	if (frameId === 0) {
+		frameId = requestAnimationFrame(tick);
+	}
+}
+
+function measure(icon: Icon, box: { width: number; height: number }) {
+	const ratio = Math.min(2, window.devicePixelRatio || 1);
+	icon.width = Math.max(1, Math.round(box.width * ratio));
+	icon.height = Math.max(1, Math.round(box.height * ratio));
+}
+
+function watchers() {
+	if (!observer) {
+		observer = new IntersectionObserver((entries) => {
+			for (const entry of entries) {
+				const icon = iconOf(entry.target);
+				if (!icon) {
+					continue;
+				}
+				icon.visible = entry.isIntersecting;
+				measure(icon, entry.boundingClientRect);
+				if (icon.visible) {
+					engine ??= startEngine();
+					engine.then(() => wake(icon));
+				}
+			}
+		});
+	}
+	if (!sizer) {
+		sizer = new ResizeObserver((entries) => {
+			for (const entry of entries) {
+				const icon = iconOf(entry.target);
+				if (icon) {
+					measure(icon, entry.contentRect);
+					wake(icon);
+				}
+			}
+		});
+	}
+	return { observer, sizer };
+}
+
+/** True where the page can draw live icons at all. */
+export function canDrawLive(): boolean {
+	return (
+		typeof window !== "undefined" &&
+		typeof IntersectionObserver !== "undefined" &&
+		typeof ResizeObserver !== "undefined" &&
+		typeof window.matchMedia === "function"
+	);
+}
+
+/**
+ * Draws the live bar into `canvas` while it is on screen. `onDrawn` is
+ * called once its first frame is in, so the still under it can go. Returns
+ * the function that stops it.
+ */
+export function watchIcon(
+	canvas: HTMLCanvasElement,
+	onDrawn: () => void
+): () => void {
+	const ctx = canDrawLive() ? canvas.getContext("2d") : null;
+	if (!ctx) {
+		return () => undefined;
+	}
+	const icon: Icon = {
+		canvas,
+		ctx,
+		drawn: false,
+		height: 0,
+		onDrawn,
+		visible: false,
+		width: 0,
+	};
+	icons.add(icon);
+	const watch = watchers();
+	watch.observer.observe(canvas);
+	watch.sizer.observe(canvas);
+	return () => {
+		icons.delete(icon);
+		watch.observer.unobserve(canvas);
+		watch.sizer.unobserve(canvas);
+	};
+}

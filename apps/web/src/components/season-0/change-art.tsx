@@ -119,7 +119,7 @@ export function ChangeArt({ art }: { art: ChangeArtId }) {
 					<Image
 						alt=""
 						height={96}
-						src="/assets/tf2/australium-bar.png"
+						src="/assets/renown/currency/australium-bar.png"
 						width={96}
 					/>
 					<span className="s0-art__stamp">Not for sale</span>

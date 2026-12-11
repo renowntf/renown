@@ -1,0 +1,101 @@
+// The little stage the Australium bar stands on: the camera, the lights, the
+// slow turn and the shine that sweeps across the gold. Every bar on a page is
+// a frame of this one stage (shared-renderer.ts), and the still picture the
+// small icons use is a frame of it too (STILL_TIME), so they all match.
+
+import type * as Three from "three";
+
+import { BAR_SHAPE, barGeometry, stampSize } from "./bar-model";
+import { goldMaterial, goldRoom } from "./gold-material";
+import { drawStamp } from "./logo-stamp";
+
+/** The picture's width over its height, for every bar icon. */
+export const BAR_ASPECT = 192 / 135;
+
+/** The motion. Designer's dials. */
+export const BAR_MOTION = {
+	/** The turn's resting angle, seen from the front-left like TF2's icon. */
+	yaw: -0.42,
+	/** How far it turns each way, and how long one sway takes, in seconds. */
+	swing: 0.3,
+	swingSeconds: 7,
+	/** How often the shine sweeps across, in seconds, and how far the
+	 * reflected room turns on each sweep, in radians. */
+	sweepSeconds: 4.5,
+	sweepTurn: 1.8,
+	/** The camera's height angle over the bar. */
+	tilt: 0.72,
+} as const;
+
+/** The moment the still picture and reduced motion show. */
+export const STILL_TIME = 0.9;
+
+export interface BarStage {
+	camera: Three.PerspectiveCamera;
+	/** Sets the bar and the sweep for a moment, in seconds. */
+	pose: (seconds: number) => void;
+	scene: Three.Scene;
+}
+
+function light(
+	THREE: typeof Three,
+	color: number,
+	intensity: number,
+	[x, y, z]: readonly [number, number, number]
+): Three.DirectionalLight {
+	const lamp = new THREE.DirectionalLight(color, intensity);
+	lamp.position.set(x, y, z);
+	return lamp;
+}
+
+/** Frames the bar so its widest turn still fits the picture. */
+function frame(THREE: typeof Three): Three.PerspectiveCamera {
+	const camera = new THREE.PerspectiveCamera(24, BAR_ASPECT, 0.1, 50);
+	const reach = BAR_SHAPE.length * 0.53 + 0.06;
+	const halfAcross = Math.atan(Math.tan((24 * Math.PI) / 360) * BAR_ASPECT);
+	const distance = reach / Math.tan(halfAcross);
+	camera.position.set(
+		0,
+		Math.sin(BAR_MOTION.tilt) * distance,
+		Math.cos(BAR_MOTION.tilt) * distance
+	);
+	camera.lookAt(0, BAR_SHAPE.height * 0.08, 0);
+	return camera;
+}
+
+/** Builds the stage once, for the renderer that draws it. */
+export async function createBarStage(
+	THREE: typeof Three,
+	renderer: Three.WebGLRenderer
+): Promise<BarStage> {
+	const scene = new THREE.Scene();
+	scene.environment = await goldRoom(THREE, renderer);
+
+	const [w, h] = stampSize(1024);
+	const bar = new THREE.Mesh(barGeometry(THREE), goldMaterial(THREE, drawStamp(w, h)));
+	bar.position.y = -BAR_SHAPE.height / 2;
+	const turn = new THREE.Group();
+	turn.add(bar);
+	scene.add(turn);
+
+	// A warm key from the upper left, a soft fill, and a low white rim behind
+	// that edges the far side without flaring on the top face.
+	scene.add(light(THREE, 0xff_f0_d6, 2.2, [-3, 5, 4]));
+	scene.add(light(THREE, 0xff_e2_b0, 0.6, [4, 1.5, 3]));
+	scene.add(light(THREE, 0xff_ff_ff, 0.8, [2, 0.6, -4]));
+
+	const camera = frame(THREE);
+
+	function pose(seconds: number) {
+		const sway = Math.sin((seconds / BAR_MOTION.swingSeconds) * Math.PI * 2);
+		turn.rotation.y = BAR_MOTION.yaw + sway * BAR_MOTION.swing;
+		// The sweep: the reflected room turns, so the shine slides along the
+		// gold in the first 40% of each beat, then waits for the next.
+		const beat = (seconds % BAR_MOTION.sweepSeconds) / BAR_MOTION.sweepSeconds;
+		const run = Math.min(1, beat / 0.4);
+		scene.environmentRotation.y = (run - 0.5) * BAR_MOTION.sweepTurn;
+	}
+	pose(STILL_TIME);
+
+	return { camera, pose, scene };
+}

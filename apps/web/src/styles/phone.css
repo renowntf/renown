@@ -15,7 +15,7 @@
 @media (max-width: 760px) {
 	/* ---------- Top: the account ---------- */
 
-	/* Ducks and shards sit top right, under the top bar. */
+	/* Ducks, shards and bars sit top right, under the top bar. */
 	.rn-purse {
 		position: absolute;
 		top: 62px;

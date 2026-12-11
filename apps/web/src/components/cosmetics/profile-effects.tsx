@@ -288,7 +288,7 @@ function Scene({ id }: { id: ProfileEffectId }) {
 			return (
 				<Falling
 					count={9}
-					image="/assets/tf2/australium-bar.png"
+					image="/assets/renown/currency/australium-bar.png"
 					kind="bar"
 					seed={29}
 				/>

@@ -1,8 +1,11 @@
 // TF2's own backpack art for the Australium bar and paint (public/assets/tf2):
 //
-// - The Australium bar is Renown's one currency: the game's gold bar
-//   (public/assets/tf2/australium-bar.webp, from the TF2 Wiki's Australium Bar
-//   Model). An amount is the bar and a whole number, never a fraction.
+// - The Australium bar is Renown's one currency: TF2's gold ingot in
+//   polished 3D gold with the Renown Rosette stamped on top
+//   (components/currency-3d). Where a bar leads its panel it is the live,
+//   slowly turning bar; small bars in lists and prices are the still picture
+//   of the same bar (public/assets/renown/currency/australium-bar.webp). An
+//   amount is the bar and a whole number, never a fraction.
 // - A paint can (public/assets/tf2/paint, from the game's tf2_textures
 //   archive) is the game's can with its paint layer tinted in the paint's
 //   colour, the way TF2's backpack tints paintcan_paintcolor over paintcan.
@@ -12,8 +15,10 @@
 
 import type { CSSProperties } from "react";
 
-/** The Australium bar's icon. */
-export const BAR_ART = "/assets/tf2/australium-bar.webp";
+import { Currency3D } from "./currency-3d/currency-3d";
+
+/** The Australium bar's still picture: a frame of the 3D bar. */
+export const BAR_ART = "/assets/renown/currency/australium-bar.webp";
 
 const barCount = new Intl.NumberFormat("en-US");
 
@@ -46,15 +51,18 @@ export function TfBar({ className }: { className?: string }) {
 
 /**
  * An amount of Australium bars: the bar, then the whole number ("12").
- * `size` "lg" is for a balance or a price that leads its panel.
+ * `size` "lg" is for a balance or a price that leads its panel. `live` turns
+ * the bar in 3D; it is on for "lg", off for the small ones in lists.
  */
 export function BarAmount({
 	amount,
 	className,
+	live,
 	size = "sm",
 }: {
 	amount: number;
 	className?: string;
+	live?: boolean;
 	size?: "sm" | "lg";
 }) {
 	return (
@@ -64,7 +72,7 @@ export function BarAmount({
 			data-size={size}
 			role="img"
 		>
-			<TfBar />
+			{(live ?? size === "lg") ? <Currency3D /> : <TfBar />}
 			<b>{barCount.format(wholeBars(amount))}</b>
 		</span>
 	);

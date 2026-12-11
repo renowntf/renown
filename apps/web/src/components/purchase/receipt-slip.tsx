@@ -43,7 +43,8 @@ function Price({
 		return <>Free</>;
 	}
 	if (currency === "bars") {
-		return <BarAmount amount={amount} />;
+		// What was paid is the live 3D bar; the balance left stays the still.
+		return <BarAmount amount={amount} live />;
 	}
 	return (
 		<>

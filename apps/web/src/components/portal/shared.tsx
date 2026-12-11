@@ -62,7 +62,8 @@ export const SLOT_ICON_URLS: Readonly<Record<WeaponSlot, string>> = {
 export const SPELLBOOK_IMAGE_URL = "/assets/tf2/spellbook.png";
 export const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits-large.png";
 export const DUCK_JOURNAL_IMAGE_URL = "/assets/tf2/duck-journal.png";
-export const AUSTRALIUM_BAR_IMAGE_URL = "/assets/tf2/australium-bar.png";
+export const AUSTRALIUM_BAR_IMAGE_URL =
+	"/assets/renown/currency/australium-bar.png";
 /** The robot Heavy, rendered from the game model (robots/models/heavy.glb). */
 export const ROBOT_IMAGE_URL = "/assets/renown/robots/renders/heavy.webp";
 // The picture behind every screen's name and every stand-alone page: TF2's

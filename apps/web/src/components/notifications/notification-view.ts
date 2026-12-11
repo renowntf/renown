@@ -289,7 +289,7 @@ const KIND_ICONS: Readonly<Record<NotificationKind, string>> = {
 	community_goal: "/assets/tf2/mvm-credits-large.png",
 	contract_complete: "/assets/tf2/contracker-shell.png",
 	honor: "/assets/renown/medals/hold-the-line.webp",
-	item_received: "/assets/tf2/australium-bar.png",
+	item_received: "/assets/renown/currency/australium-bar.png",
 	level_up: "/assets/tf2/casual-tier5.png",
 	party_invite: "/assets/tf2/class-soldier.png",
 	party_joined: "/assets/tf2/class-heavy.png",
