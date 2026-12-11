@@ -27,6 +27,36 @@ import { progressPercent } from "./shared";
 
 const ART = "/assets/tf2/contracker";
 
+/** The game's PDA frame, laid over the screen. */
+const FRAME = (
+	// biome-ignore lint/performance/noImgElement: the game's PDA frame
+	<img
+		alt=""
+		className="ct-dev__frame"
+		height={606}
+		src={`${ART}/pda.webp`}
+		width={956}
+	/>
+);
+
+/** The device before it knows its page: the frame with a dark glass, so the
+ * page under it holds its place. Called, not mounted, from ConTracker: the
+ * same section and frame carry on when the screen comes on. */
+function offDevice() {
+	return (
+		<section aria-hidden="true" className="ct-dev is-off" id="contracker">
+			<div className="ct-dev__body">
+				<div className="ct-dev__screen">
+					<div className="ct-tv">
+						<i className="ct-tv__black" />
+					</div>
+				</div>
+				{FRAME}
+			</div>
+		</section>
+	);
+}
+
 function Key({
 	label,
 	lit,
@@ -78,6 +108,7 @@ export function ConTracker({
 	onPick,
 	pickedId,
 	rotation,
+	waiting = false,
 }: {
 	authenticated: boolean;
 	/** The community goal running now, or null. */
@@ -87,13 +118,16 @@ export function ConTracker({
 	onPick: (id: string) => void;
 	pickedId: string | null;
 	rotation: ContractRotation | null;
+	/** The orders or the boss feed have not answered yet: the device waits
+	 * dark instead of staying off the page. */
+	waiting?: boolean;
 }) {
 	const tv = useRef<HTMLDivElement>(null);
 	const daily = rotation?.daily.contracts ?? [];
 	const weekly = rotation?.weekly.contracts ?? [];
 	const shown = shownPick(pickedId, [...daily, ...weekly], boss !== null);
 	if (shown === null) {
-		return null;
+		return waiting ? offDevice() : null;
 	}
 	const layout = mapLayout(daily.length, weekly.length, boss !== null);
 	const needle = needleOf(authenticated, shown, boss, now);
@@ -131,14 +165,7 @@ export function ConTracker({
 						<i className="ct-tv__bar ct-tv__bar--slow" />
 					</div>
 				</div>
-				{/* biome-ignore lint/performance/noImgElement: the game's PDA frame */}
-				<img
-					alt=""
-					className="ct-dev__frame"
-					height={606}
-					src={`${ART}/pda.webp`}
-					width={956}
-				/>
+				{FRAME}
 				{daily.length > 0 ? (
 					<Key
 						label="Daily"

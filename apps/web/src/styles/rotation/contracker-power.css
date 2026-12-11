@@ -44,7 +44,9 @@
 	opacity: 0;
 }
 
-/* Not seen yet: the glass is dark and the needle rests on the left. */
+/* Waiting for its page (is-off) or not seen yet: the glass is dark and the
+ * needle rests on the left. */
+.ct-dev.is-off .ct-tv__black,
 .ct-dev[data-power="wait"] .ct-tv__black,
 .ct-dev[data-power="boot"] .ct-tv__black {
 	opacity: 1;

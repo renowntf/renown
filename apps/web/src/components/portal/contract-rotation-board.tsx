@@ -102,9 +102,9 @@ export function ContractRotationBoard({
 	const clock = useClock();
 	const boss = goal && clock !== null ? headlineGoal(goal.feed, clock) : null;
 	// The device powers on once the orders and the boss feed have both
-	// answered, so its screen lights on the page it keeps; a slow feed holds
-	// it for HOLD_MS at most. Once on it stays on: signing in or out reloads
-	// the orders under a lit screen.
+	// answered, so its screen lights on the page it keeps; until then it
+	// waits in its place with a dark glass, HOLD_MS at most. Once on it
+	// stays on: signing in or out reloads the orders under a lit screen.
 	const settled = mapSettled(status, goal ? goal.feed.load : null);
 	const [powered, setPowered] = useState(false);
 	useEffect(() => {
@@ -146,6 +146,7 @@ export function ContractRotationBoard({
 			onPick={setPickedId}
 			pickedId={pickedId}
 			rotation={on ? shown : null}
+			waiting={!on}
 		/>
 	);
 
