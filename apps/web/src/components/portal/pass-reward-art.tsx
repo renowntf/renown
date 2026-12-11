@@ -9,6 +9,8 @@ import type { BattlePassReward } from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
+import { optimizedImage } from "@/lib/optimized-image";
+
 import { CosmeticAvatar } from "../cosmetics/profile-card";
 import { FRAME_IDS, type FrameId, QUALITY_COLORS } from "../cosmetics/types";
 import { BAR_ART } from "../tf-backpack-art";
@@ -178,7 +180,13 @@ export function PassRewardArt({
 	if (image) {
 		return (
 			<span className="bp-art" style={{ height: size, width: size }}>
-				<Image alt="" height={size} src={image} unoptimized width={size} />
+				<Image
+					alt=""
+					height={size}
+					src={optimizedImage(image, 128)}
+					unoptimized
+					width={size}
+				/>
 			</span>
 		);
 	}
@@ -193,7 +201,7 @@ export function PassRewardArt({
 	}
 	const photo = reward.kind === "banner" && !!background;
 	if (photo) {
-		vars["--bp-art-photo"] = `url("${background}")`;
+		vars["--bp-art-photo"] = `url("${optimizedImage(background, 128)}")`;
 	}
 	return (
 		<span

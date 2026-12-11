@@ -5,6 +5,8 @@ import type { BattlePassDefinition } from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
+import { optimizedImage } from "@/lib/optimized-image";
+
 import { daysLeftLabel } from "../season-pass-view";
 import type { PassLevel } from "./season-pass-level";
 import { formatDay } from "./season-pass-words";
@@ -24,7 +26,8 @@ export function PassHead({
 	seasonLabel: string;
 }) {
 	const artVars = {
-		"--bp-art": `url("${pass.art.background}")`,
+		"--bp-art": `url("${optimizedImage(pass.art.background, 1920)}")`,
+		"--bp-art-phone": `url("${optimizedImage(pass.art.background, 828)}")`,
 	} as CSSProperties;
 	return (
 		<header className="bp-head" style={artVars}>

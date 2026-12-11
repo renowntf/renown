@@ -22,7 +22,7 @@
 		padding: 54px var(--bp-pad) 18px;
 		background:
 			linear-gradient(rgba(23, 19, 17, 0.6), rgba(23, 19, 17, 0.94) 70%),
-			var(--bp-art) center 30% / cover,
+			var(--bp-art-phone, var(--bp-art)) center 30% / cover,
 			var(--rn-wall);
 		border-radius: 0;
 	}
