@@ -88,9 +88,11 @@ function walls(THREE: typeof Three): Three.Mesh {
 	for (let i = 0; i < position.count; i += 1) {
 		const up = position.getY(i) / 12;
 		const [from, to, t] = up < 0 ? [middle, floor, -up] : [middle, ceiling, up];
-		for (let c = 0; c < 3; c += 1) {
-			colors.push(from[c] + (to[c] - from[c]) * t);
-		}
+		colors.push(
+			from[0] + (to[0] - from[0]) * t,
+			from[1] + (to[1] - from[1]) * t,
+			from[2] + (to[2] - from[2]) * t
+		);
 	}
 	geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
 	return new THREE.Mesh(
