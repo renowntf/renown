@@ -30,8 +30,9 @@
 
 	/* Inner screens have no picture under the top bar any more, so there
 	   the purse would sit on the first notice and its buttons. It shows
-	   over the lobby's scene, and on the Store, where it is the price. */
-	.rn-app:not([data-screen="lobby"], [data-screen="shop"]) .rn-purse {
+	   only over the lobby's scene: the Store has its own "Your bars" and
+	   shards row, so a purse there counted the bars twice. */
+	.rn-app:not([data-screen="lobby"]) .rn-purse {
 		display: none;
 	}
 
@@ -50,10 +51,6 @@
 	 * the purse steps down with Today and leaves the goal's row clear. */
 	.rn-app[data-screen="lobby"]:has(.gc--strip) .rn-purse {
 		translate: 0 calc(44px + 6px);
-	}
-
-	.rn-app[data-screen="shop"] .rn-page__scroll {
-		padding-top: 44px;
 	}
 
 	.rn-purse > * {
