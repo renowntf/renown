@@ -1,0 +1,296 @@
+/* ---------- The ConTracker's screen at work (portal/contracker-power.ts) ----------
+ * Timed after the game's QuestMap_Start animation (hudanimations_tf.txt):
+ * static as a dot in the middle, stretched to a 10 pixel line across the
+ * glass over 0.25s, opened to the full height from 0.3s over 0.15s, the black
+ * behind it gone at 0.6s, then the static settling to a faint hiss (alpha 20
+ * of 255) that breathes and has two dark bands rolling down it, one every 5s
+ * and one every 15s. The static is the game's own PASS Time TV static
+ * (models/passtime/tv/passtime_tv_screen_static), stepped at its 18 frames a
+ * second. Orange is the game's QuestMap_ActiveOrange, 212 127 25.
+ *
+ * data-power on .ct-dev: "wait" until first seen, "boot" while it powers on,
+ * "on" after; data-glass while the glass is still dark. Without them (reduced
+ * motion, an old browser) the screen just shows. */
+
+.ct-tv {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.ct-tv > i {
+	position: absolute;
+	display: block;
+}
+
+.ct-tv__static {
+	inset: 0;
+	background: url("/assets/tf2/contracker/static.webp") 0 0 / 256px 256px;
+	opacity: 0;
+}
+
+.ct-tv__bar {
+	inset: -20% 0 auto;
+	height: 18%;
+	background: linear-gradient(transparent, rgba(0, 0, 0, 0.2) 50%, transparent);
+	opacity: 0;
+}
+
+.ct-tv__black {
+	inset: 0;
+	background: #000;
+	opacity: 0;
+}
+
+/* Not seen yet: the glass is dark and the needle rests on the left. */
+.ct-dev[data-power="wait"] .ct-tv__black,
+.ct-dev[data-power="boot"] .ct-tv__black {
+	opacity: 1;
+}
+
+.ct-dev[data-power="wait"] .ct-dev__meter i {
+	left: 0 !important;
+}
+
+/* On a wide device the sheet prints on the glass, so it waits for light. */
+@container (min-width: 760px) {
+	.ct-dev[data-glass] > .ct-page {
+		visibility: hidden;
+	}
+}
+
+.ct-dev[data-power="boot"] .ct-tv__black {
+	animation: ct-tv-black 800ms linear both;
+}
+
+.ct-dev[data-power="boot"] .ct-tv__static {
+	animation:
+		ct-tv-noise 833ms steps(1) infinite,
+		ct-tv-boot 1800ms both;
+}
+
+.ct-dev[data-power="on"] .ct-tv__static {
+	animation:
+		ct-tv-noise 833ms steps(1) infinite,
+		ct-tv-breathe 5s ease-in-out infinite;
+}
+
+.ct-dev[data-power="on"] .ct-tv__bar {
+	opacity: 1;
+	animation: ct-tv-roll 5s linear infinite;
+}
+
+.ct-dev[data-power="on"] .ct-tv__bar--slow {
+	animation-duration: 15s;
+}
+
+@keyframes ct-tv-black {
+	75% {
+		opacity: 1;
+	}
+
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes ct-tv-boot {
+	0%,
+	0.6% {
+		opacity: 1;
+		transform: scale(0.004, 0.004);
+		animation-timing-function: ease-in;
+	}
+
+	14.5%,
+	16.7% {
+		opacity: 1;
+		transform: scale(1, 0.022);
+		animation-timing-function: ease-in;
+	}
+
+	25%,
+	33.3% {
+		opacity: 1;
+		transform: none;
+		animation-timing-function: ease-out;
+	}
+
+	100% {
+		opacity: 0.08;
+		transform: none;
+	}
+}
+
+@keyframes ct-tv-breathe {
+	0%,
+	100% {
+		opacity: 0.08;
+	}
+
+	35% {
+		opacity: 0.12;
+	}
+
+	75% {
+		opacity: 0.02;
+	}
+}
+
+/* Fifteen frames of static, a new patch of the texture each one. */
+@keyframes ct-tv-noise {
+	0% {
+		background-position: 0 0;
+	}
+
+	6.67% {
+		background-position: -61px -187px;
+	}
+
+	13.33% {
+		background-position: -143px -29px;
+	}
+
+	20% {
+		background-position: -211px -131px;
+	}
+
+	26.67% {
+		background-position: -37px -97px;
+	}
+
+	33.33% {
+		background-position: -173px -229px;
+	}
+
+	40% {
+		background-position: -89px -11px;
+	}
+
+	46.67% {
+		background-position: -241px -71px;
+	}
+
+	53.33% {
+		background-position: -17px -151px;
+	}
+
+	60% {
+		background-position: -127px -199px;
+	}
+
+	66.67% {
+		background-position: -197px -43px;
+	}
+
+	73.33% {
+		background-position: -53px -241px;
+	}
+
+	80% {
+		background-position: -229px -167px;
+	}
+
+	86.67% {
+		background-position: -101px -113px;
+	}
+
+	93.33% {
+		background-position: -157px -79px;
+	}
+}
+
+@keyframes ct-tv-roll {
+	to {
+		transform: translateY(700%);
+	}
+}
+
+/* The empty map's ring, grown from a 10 pixel dot by contracker-power.ts. */
+.ct-tv > .ct-tv__ping {
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 2px rgb(212, 127, 25);
+	transform: translate(-50%, -50%);
+}
+
+/* A node lights up with a ring that spreads and fades over a second, as on
+ * the game's map (alpha 200 to 0). */
+.ct-node.is-on::before {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	width: var(--ct-node);
+	aspect-ratio: 1;
+	pointer-events: none;
+	content: "";
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 2px rgb(212, 127, 25);
+	opacity: 0;
+	transform: translateX(-50%);
+	animation: ct-node-ring 1s ease-out;
+}
+
+@keyframes ct-node-ring {
+	from {
+		opacity: 0.78;
+		transform: translateX(-50%) scale(1);
+	}
+
+	to {
+		opacity: 0;
+		transform: translateX(-50%) scale(2.4);
+	}
+}
+
+/* The meter's needle never sits quite still: the game nudges it toward a new
+ * point within 1% of the scale every 0.1 to 1 second. */
+.ct-dev[data-power] .ct-dev__meter i {
+	animation: ct-needle 4.3s ease-in-out infinite;
+}
+
+@keyframes ct-needle {
+	0%,
+	100% {
+		translate: 0;
+	}
+
+	9% {
+		translate: 0.2cqi;
+	}
+
+	21% {
+		translate: -0.12cqi;
+	}
+
+	28% {
+		translate: 0.06cqi;
+	}
+
+	44% {
+		translate: -0.26cqi;
+	}
+
+	52% {
+		translate: -0.08cqi;
+	}
+
+	67% {
+		translate: 0.24cqi;
+	}
+
+	80% {
+		translate: -0.16cqi;
+	}
+
+	91% {
+		translate: 0.1cqi;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ct-node.is-on::before {
+		display: none;
+	}
+}

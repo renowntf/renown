@@ -9,10 +9,11 @@
 // card with the way into the fight (contracker-sheet.tsx). Under the screen
 // the two keys jump to each chain, the meter's needle shows how far along
 // the picked node is, and the lamp burns while you are signed in. Where the
-// nodes sit and which icon each wears: contracker-map.ts. Styles:
-// styles/rotation/contracker-pda.css.
+// nodes sit and which icon each wears: contracker-map.ts. How it powers on,
+// hisses, flashes and pings, with the game's sounds: contracker-power.ts.
+// Styles: styles/rotation/contracker-pda.css and contracker-power.css.
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, useRef } from "react";
 
 import { bossArt } from "../community/boss-art";
 import { goalCardFacts } from "../community/goal-card-pick";
@@ -26,6 +27,7 @@ import {
 	mapLayout,
 	shownPick,
 } from "./contracker-map";
+import { flashStatic, listenForPings, powerOn } from "./contracker-power";
 import { BossSheet, ContractSheet } from "./contracker-sheet";
 import { progressPercent } from "./shared";
 
@@ -68,7 +70,12 @@ function Node({
 				done && "is-done",
 				picked && "is-on"
 			)}
-			data-sound="item-paper"
+			data-sound="node"
+			// The game's map: a node you are working on (or have done) pings
+			// low, one you could start pings bright.
+			data-sound-hover={
+				done || variant === "boss" ? "ping-progress" : "ping-available"
+			}
 			onClick={onPick}
 			style={at(spot)}
 			type="button"
@@ -115,7 +122,7 @@ function Key({
 		<button
 			aria-pressed={lit}
 			className={classes("ct-key", `ct-key--${slot}`, lit && "is-lit")}
-			data-sound="item-paper"
+			data-sound="map-open"
 			onClick={onPress}
 			type="button"
 		>
@@ -161,6 +168,7 @@ export function ConTracker({
 	pickedId: string | null;
 	rotation: ContractRotation | null;
 }) {
+	const tv = useRef<HTMLDivElement>(null);
 	const daily = rotation?.daily.contracts ?? [];
 	const weekly = rotation?.weekly.contracts ?? [];
 	const all = [...daily, ...weekly];
@@ -175,6 +183,7 @@ export function ConTracker({
 	const jump = (chain: readonly RotationContract[]) => {
 		const first = chain.find((contract) => !contract.done) ?? chain[0];
 		if (first) {
+			flashStatic(tv.current);
 			onPick(first.id);
 		}
 	};
@@ -196,9 +205,14 @@ export function ConTracker({
 	);
 
 	return (
-		<section aria-label="ConTracker" className="ct-dev" id="contracker">
+		<section
+			aria-label="ConTracker"
+			className="ct-dev"
+			id="contracker"
+			ref={powerOn}
+		>
 			<div className="ct-dev__body">
-				<div className="ct-dev__screen">
+				<div className="ct-dev__screen" ref={listenForPings}>
 					<div className="ct-map">
 						<svg
 							aria-hidden="true"
@@ -226,6 +240,12 @@ export function ConTracker({
 						{weekly.map((contract, index) =>
 							node(contract, layout.weekly[index], "weekly")
 						)}
+					</div>
+					<div aria-hidden="true" className="ct-tv" ref={tv}>
+						<i className="ct-tv__black" />
+						<i className="ct-tv__static" />
+						<i className="ct-tv__bar" />
+						<i className="ct-tv__bar ct-tv__bar--slow" />
 					</div>
 				</div>
 				{/* biome-ignore lint/performance/noImgElement: the game's PDA frame */}

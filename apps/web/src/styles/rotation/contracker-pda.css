@@ -4,7 +4,8 @@
  * contracts on it as nodes. Every place on the device is a share of the
  * frame art (956 x 606), so it scales as one piece. On a wide device the
  * picked node's sheet sits on the screen's right; on a narrow one it prints
- * out under the device. The drawer under it: contracker.css. */
+ * out under the device. The drawer under it: contracker.css. How the
+ * screen powers on and hisses: contracker-power.css. */
 
 .ct-dev {
 	position: relative;
@@ -46,7 +47,6 @@
 .ct-map {
 	position: absolute;
 	inset: 4% 3%;
-	animation: ct-power-on 520ms ease-out both;
 }
 
 @keyframes ct-power-on {
@@ -361,7 +361,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.ct-map,
 	.ct-dev > .ct-page,
 	.ct-node--boss .ct-node__tile::after,
 	.ct-dev__lamp.is-lit {
