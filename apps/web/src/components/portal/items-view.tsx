@@ -10,8 +10,11 @@ import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
 import { SPELLS, seasonLabelParts } from "@renown/game-data";
 import { useEffect, useRef, useState } from "react";
 
+import { authClient } from "@/lib/auth-client";
+
 import { useEnlistment } from "../enlistment";
 import { SteamGate } from "../link-steam-panel";
+import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
 import { type TradeBoardState, tradingOpen } from "../use-trades";
@@ -140,6 +143,8 @@ export function ItemsView({
 		).length ?? 0);
 	const robotLog = useRobotLog(authenticated);
 	const heads = useRobotHeads(authenticated);
+	// The same session atom the masthead reads its failed check from.
+	const session = authClient.useSession();
 	// The backpack lives on the Steam account: without it the panel stands in
 	// place of the whole backpack and its count.
 	const steam = heads.status === "steam" ? heads.feature : null;
@@ -229,6 +234,16 @@ export function ItemsView({
 		heads.status === "down"
 	);
 	const meltedBars = heads.status === "ready" ? heads.backpack.meltedBars : 0;
+
+	// The sign-in check failed: show only that and Retry, not the signed-out
+	// view (the merc may well be signed in).
+	if (!authenticated && sessionCheckFailed(session)) {
+		return (
+			<div className="rn-view">
+				<SessionCheckPage label="Items" onRetry={() => session.refetch()} />
+			</div>
+		);
+	}
 
 	return (
 		<div className="rn-view">

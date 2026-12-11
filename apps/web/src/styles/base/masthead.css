@@ -200,3 +200,23 @@
 	color: var(--rn-muted);
 	text-transform: uppercase;
 }
+
+/* The same, as a page's body (SessionCheckPage): Items shows only this and
+   Retry, never the signed-out view, while the check has no answer. */
+.rn-session-fail {
+	display: grid;
+	justify-items: center;
+	gap: 16px;
+	padding: 48px 16px;
+	text-align: center;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.rn-session-fail p {
+	margin: 0;
+	max-width: 32ch;
+}
