@@ -8,6 +8,12 @@
 // other taunt puts it away, as TF2 does, and it comes back when the taunt
 // ends.
 //
+// The weapon taunt (weapon.glb) is animated for the class's stock weapon: it
+// moves weapon_bone where that weapon sits in his hands. A weapon that stands
+// in another pose (a melee, a lunchbox, the Shortstop, a Demoknight's sword)
+// rides that bone away from his palms, up to 57 cm off on 11 Dec 2026, so
+// the taunt puts it away (lineup-stage-taunts.test.ts measures every one).
+//
 // Decided 9 Dec 2026 from the game's files (TF2 build 11278981: the class
 // models' layer_taunt01, the Spy's secondary_taunt, and items_game.txt) and
 // the TF2 wiki, by measuring each palm against the stock weapon over the
@@ -15,7 +21,10 @@
 //
 // No React and no markup here.
 
-import type { TfClassId } from "@renown/game-data";
+import type { TfClassId, TfClassLoadout } from "@renown/game-data";
+
+import type { ClassCatalog } from "@/lib/tf-stage/catalog";
+import { mercOutfit } from "@/lib/tf-stage-renown/catalog";
 
 /** The hand that holds the weapon through a class's weapon taunt. */
 export type TauntHand = "both" | "left" | "right";
@@ -117,13 +126,31 @@ export function tauntName(file: string): string {
 }
 
 /**
+ * True when the weapon in his hands stands in the pose of the class's stock
+ * weapon (its anim slot, as the stage poses him): the weapon weapon.glb was
+ * animated with. True without a catalog, when he holds nothing.
+ */
+export function holdsAsStock(
+	catalog: ClassCatalog | null,
+	loadout: TfClassLoadout
+): boolean {
+	return (
+		!catalog ||
+		mercOutfit(catalog, loadout).pose === mercOutfit(catalog, []).pose
+	);
+}
+
+/**
  * True when the merc keeps the weapon in his hands while this taunt plays.
  * A clip of the class model's own (no file) keeps it; a taunt file this list
- * does not know puts it away, as most of TF2's taunts do.
+ * does not know puts it away, as most of TF2's taunts do. The weapon taunt
+ * keeps it where TF2 does, and only a weapon held as the stock one
+ * (`asStock`, holdsAsStock).
  */
 export function tauntKeepsWeapon(
 	file: string | undefined,
-	classId: string
+	classId: string,
+	asStock: boolean
 ): boolean {
 	if (!file) {
 		return true;
@@ -134,5 +161,5 @@ export function tauntKeepsWeapon(
 	const rule = WEAPON_TAUNT[classId as TfClassId] as
 		| WeaponTauntRule
 		| undefined;
-	return Boolean(rule?.hand);
+	return Boolean(rule?.hand) && asStock;
 }

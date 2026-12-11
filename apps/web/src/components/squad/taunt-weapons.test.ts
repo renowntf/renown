@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { TF_CLASS_IDS } from "@renown/game-data";
+import { TF_CLASS_IDS, type TfPosition } from "@renown/game-data";
 
 import { LOBBY_TAUNTS } from "@/components/lobby/taunts";
+import { catalogOf } from "@/lib/tf-stage-renown/real-assets";
 
 import {
 	HIDING_TAUNTS,
+	holdsAsStock,
 	tauntKeepsWeapon,
 	tauntName,
 	WEAPON_TAUNT,
@@ -32,24 +34,57 @@ describe("what a taunt does with the weapon", () => {
 
 	test("the weapon taunt keeps it for seven classes; the Soldier and Engineer put it away", () => {
 		const file = "/assets/renown/taunts/{class}/weapon.glb";
-		expect(TF_CLASS_IDS.filter((cls) => !tauntKeepsWeapon(file, cls))).toEqual([
-			"soldier",
-			"engineer",
-		]);
+		expect(
+			TF_CLASS_IDS.filter((cls) => !tauntKeepsWeapon(file, cls, true))
+		).toEqual(["soldier", "engineer"]);
 	});
 
 	test("taunt items put it away; a class model's own clip keeps it", () => {
 		for (const taunt of LOBBY_TAUNTS.filter((one) => one.id !== "weapon")) {
 			for (const cls of TF_CLASS_IDS) {
-				expect(tauntKeepsWeapon(taunt.file, cls)).toBe(false);
+				expect(tauntKeepsWeapon(taunt.file, cls, true)).toBe(false);
 			}
 		}
-		expect(tauntKeepsWeapon(undefined, "soldier")).toBe(true);
+		expect(tauntKeepsWeapon(undefined, "soldier", true)).toBe(true);
 		expect(
-			tauntKeepsWeapon("/assets/renown/taunts/heavy/new.glb", "heavy")
+			tauntKeepsWeapon("/assets/renown/taunts/heavy/new.glb", "heavy", true)
 		).toBe(false);
 		expect(
-			tauntKeepsWeapon("/assets/renown/taunts/x/weapon.glb", "robot")
+			tauntKeepsWeapon("/assets/renown/taunts/x/weapon.glb", "robot", true)
 		).toBe(false);
+	});
+
+	test("the weapon taunt puts away a weapon not held as the stock one", () => {
+		const file = "/assets/renown/taunts/{class}/weapon.glb";
+		for (const cls of TF_CLASS_IDS) {
+			expect(tauntKeepsWeapon(file, cls, false)).toBe(false);
+		}
+	});
+
+	test("a weapon is held as the stock one when it stands in the stock pose", () => {
+		const worn = (defindex: number, position: TfPosition) => ({
+			defindex,
+			position,
+			quality: 6,
+		});
+		expect(holdsAsStock(catalogOf("demoman"), [])).toBe(true);
+		expect(holdsAsStock(null, [])).toBe(true);
+		// The Iron Bomber stands as the Grenade Launcher does.
+		expect(holdsAsStock(catalogOf("demoman"), [worn(1151, "primary")])).toBe(
+			true
+		);
+		// A Demoknight (Booties, Targe) holds the Eyelander in its own pose.
+		expect(
+			holdsAsStock(catalogOf("demoman"), [
+				worn(405, "primary"),
+				worn(131, "secondary"),
+				worn(132, "melee"),
+			])
+		).toBe(false);
+		// The Shortstop stands in the pistol's pose, not the Scattergun's.
+		expect(holdsAsStock(catalogOf("scout"), [worn(220, "primary")])).toBe(
+			false
+		);
+		expect(holdsAsStock(catalogOf("heavy"), [worn(850, "primary")])).toBe(true);
 	});
 });

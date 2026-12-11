@@ -5,6 +5,7 @@ import {
 	type TfLoadout,
 	type TfPosition,
 	type TfWornItem,
+	WEAPONS,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
@@ -39,20 +40,23 @@ const WEAPON_POSITIONS: Readonly<
 	spy: ["secondary", "building", "melee", "pda", "pda2"],
 };
 
-/** Weapons TF2 equips as wearables, so they have no weapon slot. */
-const WORN_WEAPONS: Readonly<Record<number, TfPosition>> = {
-	57: "secondary", // Razorback
-	131: "secondary", // Chargin' Targe
-	133: "secondary", // Gunboats
-	231: "secondary", // Darwin's Danger Shield
-	405: "primary", // Ali Baba's Wee Booties
-	406: "secondary", // Splendid Screen
-	444: "secondary", // Mantreads
-	608: "primary", // Bootlegger
-	642: "secondary", // Cozy Camper
-	1099: "secondary", // Tide Turner
-	1144: "secondary", // Festive Targe
-};
+/** Weapons TF2 equips as wearables, so they have no weapon slot: per
+ * definition index (variants too, as the Festive Targe), the position each
+ * class wears it in. From TF2's item schema (tf2-weapons.generated.ts): every
+ * weapon whose item class is a wearable (tf_wearable, _demoshield,
+ * _razorback), so a new one needs no list kept here. */
+export const WORN_WEAPONS: ReadonlyMap<
+	number,
+	Readonly<Partial<Record<TfClassId, TfPosition>>>
+> = new Map(
+	WEAPONS.filter((weapon) =>
+		weapon.itemClass.startsWith("tf_wearable")
+	).flatMap((weapon) =>
+		[weapon.defindex, ...weapon.variants].map(
+			(defindex) => [defindex, weapon.classSlots] as const
+		)
+	)
+);
 
 /** The item as worn at a position, with every detail the report carries. */
 function wornItem(
@@ -85,7 +89,8 @@ export function gameClassLoadout(report: TfLoadoutReport): TfWornItem[] {
 			item.position ??
 			(item.slot >= 0
 				? positions[item.slot]
-				: (WORN_WEAPONS[item.defindex] ?? freeCosmetic()));
+				: (WORN_WEAPONS.get(item.defindex)?.[report.classId] ??
+					freeCosmetic()));
 		if (position && isFree(position)) {
 			list.push(wornItem(item, position));
 		} else if (position && TF_COSMETIC_POSITIONS.includes(position)) {
