@@ -47,7 +47,7 @@ import {
 import { soloMerc } from "./lobby-data";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
-import { MAP_SCENES, MapBackdrop } from "./map-backdrop";
+import { lobbySceneOf, MapBackdrop } from "./map-backdrop";
 import { OrderDock } from "./order-dock";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
@@ -65,13 +65,14 @@ import "../../styles/lobby-taunts.css";
 /** The picture behind the lobby. "Mission Site" draws the real map in 3D:
  * until its first frame, TF2's main menu waits under it, not the map's
  * photograph (a small picture blown up to the screen reads as a blur). A
- * map with no 3D version keeps its photograph. */
+ * stock PvP map shows its MvM stand-in (lobbySceneOf); a map with no 3D
+ * version keeps its photograph. */
 function lobbyBackdrop(
 	art: BackgroundArt,
 	mapId: string | undefined,
 	missionPhoto: string
 ): string {
-	const waitsFor3d = !mapId || MAP_SCENES.has(mapId);
+	const waitsFor3d = !mapId || lobbySceneOf(mapId) !== null;
 	return art.image === null && !art.menu && waitsFor3d
 		? menuBackdrop()
 		: artImage(art, missionPhoto);

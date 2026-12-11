@@ -7,8 +7,9 @@
 //
 // A spot is where the front merc's feet are, and its yaw is the way the
 // squad faces: towards the camera, which stands in front of them looking
-// back. A map with no spot here falls back to the ray search of
-// map-scene-spots.ts.
+// back. Every map the lobby draws (MAP_SCENES in map-backdrop.tsx) must
+// have a spot here, which the test checks, so the lobby never stands a
+// squad on a spot from the untested ray search of map-scene-spots.ts.
 
 import {
 	LOBBY_FRONT_MAX,
