@@ -51,7 +51,6 @@
 /* ---------- The open screen ---------- */
 
 /* With no board, nothing needs ruling off. */
-.ld-screen .ld-top,
 .ld-screen .lk-top {
 	padding-bottom: 0;
 	border-bottom: 0;
@@ -70,17 +69,25 @@
 	   scrolling. */
 	--ld-stage-h: clamp(420px, 100dvh - 346px, 860px);
 
+	/* Three tiles a side stand as tall as the merc, as in TF2. */
+	--ld-tile-h: calc((var(--ld-stage-h) - 2 * var(--ld-gap)) / 3);
+
 	grid-template-columns:
-		clamp(320px, 24%, 460px) minmax(0, 1fr)
-		clamp(320px, 24%, 460px);
+		clamp(300px, 24%, 420px) minmax(0, 1fr)
+		clamp(300px, 24%, 420px);
 	align-items: start;
 	min-height: 0;
 }
 
-/* The weapon boxes sit level with the merc's middle, as in TF2, and run on
-   downwards when a class has more of them than fit beside the merc. */
-.ld-screen .ld-col--left {
-	min-height: var(--ld-stage-h);
+/* A class with more weapon tiles than three (Engineer, Spy) fits four
+   beside the merc and runs on downwards after that. */
+.ld-screen .ld-col--left:is([data-count="4"], [data-count="5"]) {
+	--ld-tile-h: calc((var(--ld-stage-h) - 3 * var(--ld-gap)) / 4);
+}
+
+.ld-screen .ld-col--left:is([data-count="4"], [data-count="5"]) > .ld-item {
+	grid-template-rows: minmax(48px, 1fr);
+	padding: 10px 12px 8px;
 }
 
 /* The merc stands on the page itself, in a pool of light: no recessed box. */
@@ -127,18 +134,17 @@
 
 @media (max-width: 1100px) {
 	.ld-screen .ld-body {
+		--ld-tile-h: 156px;
+
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.ld-screen .ld-col--left:is([data-count="4"], [data-count="5"]) {
+		--ld-tile-h: 156px;
 	}
 
 	.ld-screen .ld-stage {
 		height: 420px;
-	}
-
-	/* Under the merc the two columns start level, with no hole over the
-	   shorter one. */
-	.ld-screen .ld-col {
-		align-content: start;
-		min-height: 0;
 	}
 }
 

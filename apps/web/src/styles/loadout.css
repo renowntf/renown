@@ -1,8 +1,9 @@
 /*
- * Loadout (loadout-view.tsx), after TF2's own class loadout screen: a dark
- * brown board, the class name big in the top left, the nine class tiles in
- * three groups at the top right, item boxes down both sides with the item
- * name in its quality colour, and the merc standing in a pool of light.
+ * Loadout (loadout-view.tsx), after TF2's own class loadout screen: the
+ * class name behind two red chevrons over a dotted rule, the nine class
+ * portraits in three groups at the top right, item tiles down both sides
+ * (the icon over the name in its quality colour), and the merc standing in
+ * a pool of light. The row under him is what Renown adds.
  */
 
 /* The sections, in cascade order (one partial each in loadout/). */

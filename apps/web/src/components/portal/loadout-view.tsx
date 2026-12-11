@@ -1,13 +1,13 @@
 "use client";
 
 // Loadout, laid out like TF2's own class loadout screen: the class name and
-// the nine class tiles across the top, the weapon boxes down the left, the
-// merc in 3D in the middle, and the spell, class upgrades and cosmetics down
-// the right. A spell book like the backpack sits underneath.
+// the nine class portraits across the top, the weapon tiles down the left,
+// the merc in 3D in the middle and the cosmetics he wears in TF2 down the
+// right, each tile the backpack icon over the name in its quality colour.
 //
-// Two sources meet here, and every box says which it is: TF2 (the items the
-// merc really wears, from the Steam backpack, and the last run's Upgrade
-// Station buys) and Renown (tokens, spells and cosmetics).
+// Two sources meet here. Around the merc is TF2: the items he really wears,
+// from the Steam backpack, and the last run's Upgrade Station buys. The row
+// under him is Renown: the spell, the class tokens, the hat and the paint.
 //
 // Everything you own and wear is here, on one row of shelves in the same
 // order as the Store's (shelves.ts): Class and the lobby backgrounds first
@@ -189,7 +189,6 @@ export function LoadoutView({
 					{/* ---------- Top: class name and the nine class tiles ---------- */}
 					<LoadoutHeader
 						authenticated={authenticated}
-						classIcon={classIcon}
 						merc={merc}
 						onSelect={setSelectedClass}
 						selectedClass={selectedClass}
@@ -239,31 +238,36 @@ export function LoadoutView({
 							<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
 						</div>
 
-						{/* ---------- Right: spell, class upgrades, cosmetics ---------- */}
+						{/* ---------- Right: the cosmetics worn in TF2 ---------- */}
 						<div className="ld-col ld-col--right">
-							<SpellAndClassStack
-								classBest={classBest}
-								classCounts={classCounts}
-								equipped={equipped}
-								merc={merc}
-								run={run}
-							/>
-
-							{/* What the merc wears in TF2, then the Renown Locker: two
-						    panels, each tagged with where it comes from. */}
 							<TfCosmeticsPanel
 								catalog={tfCatalogNow}
 								classLabel={merc.label}
 								note={tfNote}
 								worn={tfWorn}
 							/>
-							{/* Without Steam the panel above is this screen's one ask: the
-							    Renown slots, which the site cannot read, are left out. */}
-							{tfNote.kind === "steam" ? null : (
-								<LockerPanel onOpen={openPage} wornItem={wornItem} />
-							)}
 						</div>
 					</div>
+
+					{/* ---------- Under the merc: what Renown adds ---------- */}
+					<section aria-labelledby="ld-kit" className="ld-kit">
+						<h3 className="ld-kit__head" id="ld-kit">
+							<span className="ld-panel__tag">Renown</span>
+							Spell, tokens and cosmetics
+						</h3>
+						<SpellAndClassStack
+							classBest={classBest}
+							classCounts={classCounts}
+							equipped={equipped}
+							merc={merc}
+							run={run}
+						/>
+						{/* Without Steam the panel above is this screen's one ask: the
+						    Renown slots, which the site cannot read, are left out. */}
+						{tfNote.kind === "steam" ? null : (
+							<LockerPanel onOpen={openPage} wornItem={wornItem} />
+						)}
+					</section>
 
 					{/* ---------- The class's mastery track ---------- */}
 					<ClassMasteryPanel

@@ -21,10 +21,12 @@ import {
 	runWhen,
 	type TfCosmeticsNote,
 	TfCosmeticsPanel,
+	TitleMark,
 	WeaponCard,
 	weaponBoxesFor,
 } from "./loadout-parts";
 import type { LastRun } from "./loadout-upgrades";
+import { classPortrait } from "./loadout-view-data";
 import { MercStage } from "./merc-stage";
 import { CLASS_ICON_URLS } from "./shared";
 import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
@@ -94,8 +96,9 @@ export function PublicLoadout({
 		<section aria-label={`${displayName}'s loadout`} className="ld ld--public">
 			<header className="ld-top">
 				<div className="ld-title">
-					<span className="ld-title__kicker">Loadout</span>
+					<TitleMark />
 					<h2>{merc.label}</h2>
+					<span className="ld-title__kicker">Loadout</span>
 				</div>
 				<div aria-label="Choose a class" className="ld-classes" role="tablist">
 					{CLASSES.map((entry, index) => (
@@ -116,10 +119,10 @@ export function PublicLoadout({
 						>
 							<Image
 								alt=""
-								height={48}
-								src={CLASS_ICON_URLS[entry.id] ?? classIcon}
+								height={194}
+								src={classPortrait(entry.id)}
 								unoptimized
-								width={48}
+								width={128}
 							/>
 						</button>
 					))}

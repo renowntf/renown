@@ -109,6 +109,12 @@ export function weaponBoxesFor(classId: TfClassId): WeaponBox[] {
 
 export const STOCK_QUALITY = TF_QUALITIES[0]?.color ?? "#b2b2b2";
 
+/** The letters in a name's longest word. A narrow tile sizes its type by
+ * this, so a long word (Construction, Phlogistinator) stays in one piece. */
+export function longestWord(name: string): number {
+	return Math.max(...name.split(/[\s-]+/).map((word) => word.length));
+}
+
 /** What one weapon box shows. */
 export interface BoxItem {
 	color: string;

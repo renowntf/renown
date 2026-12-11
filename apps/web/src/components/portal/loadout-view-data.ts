@@ -40,6 +40,12 @@ export const LOADOUT_CLASSES: readonly LoadoutClassEntry[] = [
 	{ id: "spy", label: "Spy", role: "Support" },
 ];
 
+/** A class's standing portrait from TF2's own class picker (the game's
+ * class_sel_sm art), for the row of nine across the top. */
+export function classPortrait(id: string): string {
+	return `/assets/tf2/loadout/class-${id}.webp`;
+}
+
 /** No TF2 loadout to show (signed out, private backpack): the merc wears
  * stock, holding the stock primary in TF2's stand pose. */
 export const STOCK_LOADOUT: TfClassLoadout = [];
