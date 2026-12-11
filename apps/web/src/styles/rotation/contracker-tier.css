@@ -73,10 +73,9 @@
 	font-family: var(--ct-font);
 	color: var(--ct-cream);
 	background: rgba(0, 0, 0, 0.94);
-	border: 2px solid #2e2923;
 	border-radius: 6px;
 	box-shadow:
-		0 0 0 1px #534d4f,
+		inset 0 1px 0 rgba(255, 255, 255, 0.06),
 		var(--rn-drop);
 }
 
@@ -267,6 +266,13 @@
 
 	.ct-plate__rung span {
 		font-size: 8px;
+	}
+}
+
+/* A narrow phone: "Australium" at 18px runs into the platings beside it. */
+@media (max-width: 420px) {
+	.ct-plate__name b {
+		font-size: 15px;
 	}
 }
 
