@@ -290,10 +290,63 @@
 		box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
 		animation: ct-power-on 520ms ease-out both;
 	}
+
+	/* The card's key, a grey plastic button on its top right corner. */
+	.ct-dev__shut {
+		position: absolute;
+		top: 15.9%;
+		left: 91.6%;
+		z-index: 3;
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		padding: 0;
+		/* Centred on the card's corner. */
+		margin: -15px 0 0 -15px;
+		font-family: var(--rn-label);
+		font-size: 20px;
+		line-height: 1;
+		color: #e4dfcc;
+		text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+		cursor: pointer;
+		background: linear-gradient(180deg, #74777a 0%, #5a5d60 45%, #464a4d 100%);
+		border: 0;
+		border-radius: 50%;
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.22),
+			inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+			0 2px 0 #1c1d1e,
+			0 4px 8px rgba(0, 0, 0, 0.5);
+		animation: ct-wedge 240ms ease-out both;
+	}
+
+	.ct-dev__shut:hover {
+		color: #fff;
+	}
+
+	.ct-dev__shut:active {
+		background: linear-gradient(180deg, #55585b 0%, #484b4e 100%);
+		box-shadow:
+			inset 0 2px 4px rgba(0, 0, 0, 0.45),
+			0 1px 0 #1c1d1e;
+		transform: translateY(1px);
+	}
+
+	.ct-dev__shut:focus-visible {
+		outline: 2px solid #f2b35c;
+		outline-offset: 2px;
+	}
+
+	/* The wedge points at the card, so it goes when the card is put away. */
+	.ct-dev:not([data-card]) .ct-map__wedge {
+		display: none;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.ct-dev > .ct-page,
+	.ct-dev__shut,
 	.ct-dev__lamp.is-lit {
 		animation: none;
 	}

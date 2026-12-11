@@ -27,13 +27,8 @@
 // Styles: styles/rotation/contracker-pda.css, contracker-screen.css,
 // contracker-power.css and contracker-drawer.css.
 
-import {
-	Credenza,
-	CredenzaClose,
-	CredenzaContent,
-	CredenzaTitle,
-} from "@renown/ui/components/credenza";
 import type { PortalSnapshot } from "@renown/game-data";
+import { Credenza } from "@renown/ui/components/credenza";
 import Link from "next/link";
 import {
 	type Dispatch,
@@ -44,10 +39,10 @@ import {
 	useRef,
 	useState,
 } from "react";
-
 import { goalCardFacts } from "../community/goal-card-pick";
 import type { CommunityGoalEntry } from "../community/use-community-goals";
 import type { ContractRotation } from "../contract-rotation";
+import { CardHolder } from "./contracker-card-holder";
 import type { Folder, NestContract } from "./contracker-folders";
 import { BOSS_PICK, mapLayout, shownPick } from "./contracker-map";
 import {
@@ -257,7 +252,8 @@ export function ConTracker({
 }) {
 	const tv = useRef<HTMLDivElement>(null);
 	const [on, setOn] = useState(true);
-	// The phone's drawer. A wide device shows the card on its glass anyway.
+	// The picked node's card: the phone's drawer, or on a wide device the card
+	// on the glass. Shut until a node is picked, and the merc can put it away.
 	const [open, setOpen] = useState(false);
 	// A node on the map opens its card, as a contract opens over the game's.
 	const pickNode = useCallback(
@@ -299,6 +295,7 @@ export function ConTracker({
 			<section
 				aria-label="ConTracker"
 				className={classes("ct-dev", rise !== null && "is-rising")}
+				data-card={open ? "open" : undefined}
 				id="contracker"
 				ref={powerOn}
 			>
@@ -374,8 +371,8 @@ export function ConTracker({
 	);
 }
 
-/** The picked node's card: on the glass on a wide device, in a drawer on a
- * phone while `open`, with the game's button to put it away. A screen of
+/** The picked node's card while `open`: on the glass on a wide device, in a
+ * drawer on a phone, with a button to put it away either way. A screen of
  * folders only has none. */
 function PickedCard({
 	authenticated,
@@ -434,11 +431,9 @@ function PickedCard({
 	}
 	return (
 		<Credenza desktop="inline" onOpenChange={onOpenChange} open={open}>
-			<CredenzaContent className="ct-pull">
-				<CredenzaTitle className="sr-only">{title}</CredenzaTitle>
+			<CardHolder onOpenChange={onOpenChange} open={open} title={title}>
 				{card}
-				<CredenzaClose className="ct-pull__close">Close</CredenzaClose>
-			</CredenzaContent>
+			</CardHolder>
 		</Credenza>
 	);
 }
