@@ -10,6 +10,8 @@ import { plain } from "./style";
 // address read back by the API, and the words each card shows (fake data).
 
 const TIER_ART = /^\/assets\/tf2\/casual-tier\d\.png$/;
+/** The rank line names the prestige once and leaves the tier number out. */
+const RANK_LINE = /^Rank [\d,]+(, Prestige [IVX]+)?$/;
 
 let state: FakeState;
 
@@ -77,6 +79,8 @@ describe("card words", () => {
 			{ label: "Season 1 level", value: "17" },
 			{ label: "Stars", value: "2 ★" },
 		]);
+		expect(card?.lines?.[0]).toMatch(RANK_LINE);
+		expect(card?.lines?.[0]).not.toContain("tier");
 		expect(card?.lines?.[1]).toBe("Board places: career 3rd");
 		expect(card?.portrait).toMatch(TIER_ART);
 	});

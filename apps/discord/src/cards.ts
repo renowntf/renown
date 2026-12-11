@@ -109,14 +109,13 @@ function placesLine(
 export function rankCard(rank: MercRank): Card {
 	const season =
 		rank.seasonNumber === null ? "Season" : `Season ${rank.seasonNumber}`;
-	const prestige =
-		rank.prestige.prestige > 0
-			? `Prestige ${rank.prestige.prestige}, ${rank.prestige.title}`
-			: rank.prestige.title;
+	// "Prestige VII" already says which prestige: the card names it once, and
+	// the tier number stays out (the badge beside the title shows the tier).
+	const prestige = rank.prestige.title;
 	return {
 		kicker: rank.country ? `Rank | ${rank.country}` : "Rank",
 		lines: lines(
-			`Rank ${formatNumber(rank.prestige.rank)}, tier ${rank.prestige.tier}${prestige ? `: ${prestige}` : ""}`,
+			`Rank ${formatNumber(rank.prestige.rank)}${prestige ? `, ${prestige}` : ""}`,
 			placesLine(season, rank.careerPlace, rank.seasonPlace)
 		),
 		portrait: tierArt(rank.prestige.tier),
