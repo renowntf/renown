@@ -93,7 +93,8 @@
 
 /* On a wide device the sheet prints on the glass, so it waits for light. */
 @container (min-width: 760px) {
-	.ct-dev[data-glass] > .ct-page {
+	.ct-dev[data-glass] > .ct-page,
+	.ct-dev[data-glass] > .ct-dev__shut {
 		visibility: hidden;
 	}
 }
