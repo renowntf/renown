@@ -2,20 +2,27 @@
  * TF2's ConTracker in the game's own art (public/assets/tf2/contracker/):
  * the device's frame laid over its screen. Every place on the device is a
  * share of the frame art (956 x 606), so it scales as one piece. On a wide
- * device the picked node's card sits on the screen's right; on a narrow one
- * it opens under the device. What the screen shows: contracker-screen.css.
+ * device the picked node's card sits on the screen's right; on a phone it
+ * slides up in a drawer (contracker-drawer.css), and on a narrow screen
+ * wider than a phone it sits under the device. What the screen shows:
+ * contracker-screen.css.
  * The card: contracker-sheet.css. The drawer under it: contracker.css. How
  * the screen powers on and hisses: contracker-power.css. */
 
-.ct-dev {
-	/* The game's own screen colours (QuestMap_ActiveOrange, _InactiveGrey and
-	 * TanLight in its clientscheme.res) and its screen typeface. */
+/* The game's own screen colours (QuestMap_ActiveOrange, _InactiveGrey and
+ * TanLight in its clientscheme.res) and its screen typeface. The phone's
+ * drawer (.ct-pull, contracker-drawer.css) opens outside the device, so it wears
+ * them too. */
+.ct-dev,
+.ct-pull {
 	--ct-orange: #d47f19;
 	--ct-grey: #646464;
 	--ct-pale: #ebe2ca;
 	--ct-dim: #9a958c;
 	--ct-font: "TF2 ConTracker", var(--rn-label);
+}
 
+.ct-dev {
 	position: relative;
 	width: 100%;
 	max-width: 980px;
