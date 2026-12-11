@@ -1,6 +1,7 @@
 // TF2's boss health bar for the community goal (Monoculus, Merasmus, the
 // MvM Tank): the name over a chunky frame, the fill, a pale chunk for the
-// last hit, a notch at every phase mark, and HP numbers on the bar.
+// last hit, a notch at every phase mark, and HP numbers on the bar. Mini:
+// the bar alone, with its numbers only where it is asked for them.
 
 import type {
 	CommunityGoalDefinition,
@@ -40,6 +41,7 @@ export function BossBar({
 	hat = null,
 	hp,
 	mini = false,
+	numbers = !mini,
 	state,
 }: {
 	definition: CommunityGoalDefinition;
@@ -48,6 +50,9 @@ export function BossBar({
 	hat?: BossHat | null;
 	hp: number;
 	mini?: boolean;
+	/** The HP numbers on the bar: always on the full bar, on the mini one
+	 * only when asked (the lobby's goal card, goal-poster.tsx). */
+	numbers?: boolean;
 	state: CommunityGoalState;
 }) {
 	const share = Math.max(0, Math.min(1, hp / state.maxHp));
@@ -104,11 +109,11 @@ export function BossBar({
 						style={{ left: `${phase.at * 100}%` }}
 					/>
 				))}
-				{mini ? null : (
+				{numbers ? (
 					<span className="cg-bar__hp">
 						{fmt(hp)} / {fmt(state.maxHp)}
 					</span>
-				)}
+				) : null}
 			</div>
 			{mini ? null : (
 				<ol aria-label="Phases" className="cg-bar__phases">

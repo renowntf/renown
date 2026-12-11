@@ -3,7 +3,8 @@
  * the lobby's Today list and on the Contracts tab, where the whole card opens
  * the fight's dialog; on a phone also one dark row on the lobby under the
  * update strip. The boss bar is the fight's own (community/bar.css), in its
- * mini size. */
+ * mini size. In the Today list the card is a poster of the boss: what is
+ * under its head is in community/goal-poster.css. */
 
 /* ---------- The card: Today and Contracts ---------- */
 
@@ -208,8 +209,8 @@
 @media (max-width: 760px) {
 	.gc--strip {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-rows: auto auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 4px 10px;
 		align-items: center;
 		height: var(--gc-strip-h);
@@ -247,8 +248,8 @@
 	.gc--strip .gc__name {
 		min-width: 0;
 		overflow: hidden;
-		font-size: 17px;
 		text-overflow: ellipsis;
+		font-size: 17px;
 	}
 
 	.gc--strip .cg-bar {

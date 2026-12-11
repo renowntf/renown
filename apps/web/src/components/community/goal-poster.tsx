@@ -1,0 +1,224 @@
+// The community goal in the lobby's Today list, as a boss poster: the boss
+// itself on the fight's dark stage (its picture, boss-portrait.ts), its name,
+// today's weak class as TF2's class emblem and the boss bar with its numbers;
+// under it the numbers as tiles (the mercs in the fight, and your rank and
+// damage once you are signed in), the prize as its art, and the way into the
+// fight, which the whole card is. The card's shell, its head and the picking
+// of the goal: community-goal-card.tsx. Styles: styles/community/
+// goal-poster.css.
+
+import Link from "next/link";
+import type { MouseEvent } from "react";
+
+import { sentenceCase } from "@/lib/sentence-case";
+
+import {
+	CLASS_ICON_URLS,
+	ITEM_ART,
+	MVM_CASH_IMAGE_URL,
+} from "../portal/shared";
+import { bossArt } from "./boss-art";
+import { BossBar } from "./boss-bar";
+import { bossPortrait } from "./boss-portrait";
+import { fmt, times } from "./community-words";
+import { GOAL_HREF } from "./goal-address";
+import type { GoalCardFacts } from "./goal-card-pick";
+import type { CommunityGoalEntry } from "./use-community-goals";
+
+import "../../styles/community/goal-poster.css";
+
+/** The rewards we have art for, by kind; the rest show the boss's icon. */
+const PRIZE_ART: Readonly<Record<string, string>> = {
+	banner: `${ITEM_ART}/banner.webp`,
+	title: `${ITEM_ART}/title.webp`,
+	xp: MVM_CASH_IMAGE_URL,
+};
+
+const COMPACT = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 1,
+	notation: "compact",
+});
+
+/** A number for a tile: in full up to 99,999, then "123.5K", "1.2M". */
+export function tileNumber(value: number): string {
+	return value < 100_000 ? fmt(value) : COMPACT.format(value);
+}
+
+/** Today's weak class: the fight's reticle, TF2's class emblem (the class's
+ * name where there is none) and what a hit as that class is worth. */
+function WeakToday({ entry }: { entry: CommunityGoalEntry }) {
+	const weak = entry.definition.classWeakPoint;
+	const classId = entry.state.weakClass;
+	if (!(weak && classId)) {
+		return null;
+	}
+	const name = sentenceCase(classId);
+	const icon = CLASS_ICON_URLS[classId];
+	return (
+		<span className="gp__weak">
+			<svg aria-hidden="true" viewBox="0 0 40 40">
+				<circle cx="20" cy="20" fill="none" r="13" strokeWidth="3" />
+				<path d="M20 2v10M20 28v10M2 20h10M28 20h10" strokeWidth="3" />
+			</svg>
+			Weak to{" "}
+			{icon ? (
+				// biome-ignore lint/performance/noImgElement: local icon
+				<img alt={name} height={384} src={icon} width={512} />
+			) : (
+				name
+			)}
+			<b>{times(weak.multiplier)}</b>
+		</span>
+	);
+}
+
+/** The numbers, each only with a number behind it: the mercs in the fight;
+ * for a signed-in merc their rank and damage, for a guest the boss's phase. */
+function Tiles({
+	entry,
+	facts,
+}: {
+	entry: CommunityGoalEntry;
+	facts: GoalCardFacts;
+}) {
+	const { mine } = facts;
+	const phases = entry.definition.phases.length;
+	if (!(facts.contributors > 0 || mine || phases > 1)) {
+		return null;
+	}
+	return (
+		<dl className="gp__tiles">
+			{facts.contributors > 0 ? (
+				<div>
+					<dt>Mercs</dt>
+					<dd>{tileNumber(facts.contributors)}</dd>
+				</div>
+			) : null}
+			{mine?.rank ? (
+				<div className="is-rank">
+					<dt>Your rank</dt>
+					<dd>#{fmt(mine.rank)}</dd>
+				</div>
+			) : null}
+			{mine ? (
+				<div>
+					<dt>Your damage</dt>
+					<dd>{tileNumber(mine.damage)}</dd>
+				</div>
+			) : null}
+			{!mine && phases > 1 ? (
+				<div>
+					<dt>Phase</dt>
+					<dd>
+						{entry.state.phase + 1} of {phases}
+					</dd>
+				</div>
+			) : null}
+		</dl>
+	);
+}
+
+/** The prize the card names, as its art on gold, and the kinds of the rest
+ * as small art beside how many they are. */
+function Prize({
+	icon,
+	reward,
+}: {
+	/** The boss's wave icon, for a prize with no art of its own. */
+	icon: string;
+	reward: NonNullable<GoalCardFacts["reward"]>;
+}) {
+	const rest = reward.moreKinds.flatMap((kind) =>
+		kind !== reward.kind && PRIZE_ART[kind] ? [PRIZE_ART[kind]] : []
+	);
+	return (
+		<div className="gp__reward">
+			{/* biome-ignore lint/performance/noImgElement: small local item art */}
+			<img
+				alt=""
+				className="gp__prize"
+				height={52}
+				src={PRIZE_ART[reward.kind] ?? icon}
+				width={52}
+			/>
+			<span>
+				<span className="gp__kicker">Reward</span>
+				<b>{reward.name}</b>
+				{reward.more > 0 ? (
+					<span className="gp__more">
+						{rest.map((src) => (
+							// biome-ignore lint/performance/noImgElement: small local item art
+							<img alt="" height={22} key={src} src={src} width={22} />
+						))}
+						and {reward.more} more
+					</span>
+				) : null}
+			</span>
+		</div>
+	);
+}
+
+/** The poster, for a goal already picked and its facts already read. */
+export function GoalPoster({
+	entry,
+	facts,
+	festive,
+	onGo,
+}: {
+	entry: CommunityGoalEntry;
+	facts: GoalCardFacts;
+	/** The festive season: the lights over the stage and the boss's hat. */
+	festive: boolean;
+	/** Opens the fight in place (community-goal-card.tsx). */
+	onGo: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+	const { definition, state } = entry;
+	const { icon } = bossArt(definition);
+	const portrait = bossPortrait(definition, festive);
+	return (
+		<article className="gc gc--today gp" data-testid="community-goal-card">
+			<p className="gc__head">
+				<span>Community goal</span>
+				<span className="gc__time">{facts.timeLeft}</span>
+			</p>
+			<div className="gp__stage">
+				{festive ? <span aria-hidden="true" className="gp__garland" /> : null}
+				{/* biome-ignore lint/performance/noImgElement: local art, cut out */}
+				<img
+					alt=""
+					className={`gp__boss ${portrait ? "" : "is-icon"}`}
+					data-testid="community-goal-boss"
+					height={portrait ? 560 : 96}
+					src={portrait ?? icon}
+					width={portrait ? 340 : 96}
+				/>
+				<div className="gp__who">
+					<b className="gc__name">{definition.boss.name}</b>
+					<small>{definition.boss.epithet}</small>
+					<WeakToday entry={entry} />
+				</div>
+				<BossBar
+					definition={definition}
+					festive={false}
+					hp={facts.hp}
+					mini
+					numbers
+					state={state}
+				/>
+			</div>
+			<div className="gp__body">
+				<Tiles entry={entry} facts={facts} />
+				{facts.reward ? <Prize icon={icon} reward={facts.reward} /> : null}
+				<Link
+					className="rn-btn rn-btn--gold rn-btn--sm gc__go"
+					data-sound="item-paper"
+					data-testid="community-goal-link"
+					href={GOAL_HREF}
+					onClick={onGo}
+				>
+					Join the fight
+				</Link>
+			</div>
+		</article>
+	);
+}

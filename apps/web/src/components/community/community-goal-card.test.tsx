@@ -1,12 +1,22 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import {
 	type CommunityGoalDefinition,
 	communityGoalsFor,
 	computeCommunityGoal,
 	DEFAULT_COMMUNITY_GOALS,
+	ROTATION_BOSS_ROBOT_IDS,
+	robotById,
 } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { bossHat } from "./boss-hat";
+import {
+	BOSS_PORTRAIT_ART,
+	BOSS_PORTRAIT_ROBOT_IDS,
+	bossPortrait,
+} from "./boss-portrait";
 import type { GoalCard as GoalCardType } from "./community-goal-card";
 import { fmt } from "./community-words";
 import { type GoalFeed, headlineGoal, headlineReward } from "./goal-card-pick";
@@ -16,14 +26,21 @@ import type { CommunityGoalEntry } from "./use-community-goals";
 // phone strip shows a goal only when the API answered and that goal runs
 // now. Loading, a failed ask or no running goal: no card at all. On
 // Contracts the card opens the fight's dialog; elsewhere it links to it.
+// In the Today list it is a poster: the boss's picture (one on disk for
+// every boss the goals can name), the bar with its numbers, the numbers as
+// tiles and the prize as art.
 
 let GoalCard: typeof GoalCardType;
+let tileNumber: (value: number) => string;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	({ GoalCard } = await import("./community-goal-card"));
+	({ tileNumber } = await import("./goal-poster"));
 }, 30_000);
+
+const PUBLIC = join(import.meta.dir, "../../../public");
 
 const TIME_LEFT = /\d+d \d+h left/;
 const RANK_THREE = /#(<!-- -->)?3/;
@@ -48,10 +65,15 @@ const { season, weekly } = communityGoalsFor(DEFAULT_COMMUNITY_GOALS, NOW);
 const SEASON = entryOf(season);
 const WEEKLY = entryOf(weekly);
 
-function render(feed: GoalFeed, place: "board" | "strip" | "today") {
+function render(
+	feed: GoalFeed,
+	place: "board" | "strip" | "today",
+	festive = false
+) {
 	return renderToStaticMarkup(
 		<GoalCard
 			feed={feed}
+			festive={festive}
 			now={NOW}
 			onOpen={place === "board" ? () => undefined : undefined}
 			place={place}
@@ -109,24 +131,96 @@ describe("which goal the card shows", () => {
 		);
 		expect(reward?.name).toBe(items[0]?.name ?? season.rewards[0]?.name);
 		expect(reward?.more).toBe(season.rewards.length - 1);
+		expect(reward?.kind).toBe(items[0]?.kind ?? "xp");
+		const kinds = new Set(season.rewards.map((entry) => entry.kind));
+		for (const kind of reward?.moreKinds ?? []) {
+			expect(kinds.has(kind)).toBe(true);
+		}
+		expect(new Set(reward?.moreKinds).size).toBe(reward?.moreKinds.length);
 	});
 });
 
 describe("the card on screen", () => {
 	const live: GoalFeed = { goals: [WEEKLY, SEASON], load: "live" };
 
-	for (const place of ["today", "board"] as const) {
-		test(`${place}: the boss, its art, its bar, the mercs, the reward and the time`, () => {
-			const html = render(live, place);
-			expect(html).toContain(season.boss.name);
-			expect(html).toContain('class="gc__art"');
-			expect(html).toContain('role="meter"');
-			expect(html).toContain(headlineReward(season)?.name ?? "missing");
-			expect(html).toMatch(TIME_LEFT);
-			expect(html).toContain("<dt>Mercs</dt>");
-			expect(html).toContain("in the fight");
-		});
-	}
+	test("board: the boss, its art, its bar, the mercs, the reward and the time", () => {
+		const html = render(live, "board");
+		expect(html).toContain(season.boss.name);
+		expect(html).toContain('class="gc__art"');
+		expect(html).toContain('role="meter"');
+		expect(html).toContain(headlineReward(season)?.name ?? "missing");
+		expect(html).toMatch(TIME_LEFT);
+		expect(html).toContain("<dt>Mercs</dt>");
+		expect(html).toContain("in the fight");
+	});
+
+	test("today: a poster with the boss's picture, its bar and numbers, the mercs, the prize and the time", () => {
+		const html = render(live, "today");
+		expect(html).toContain(season.boss.name);
+		expect(html).toContain(
+			`src="${BOSS_PORTRAIT_ART}/${season.boss.robotId}.webp"`
+		);
+		expect(html).not.toContain("gp__garland");
+		expect(html).toContain('role="meter"');
+		expect(html).toContain('class="cg-bar__hp"');
+		expect(html).toContain(headlineReward(season)?.name ?? "missing");
+		expect(html).toContain('class="gp__prize"');
+		expect(html).toMatch(TIME_LEFT);
+		expect(html).toContain("<dt>Mercs</dt>");
+		// The Contracts card keeps its own words.
+		expect(html).not.toContain("gc__facts");
+	});
+
+	test("today, in the festive season: the lights, and the boss in its hat", () => {
+		const html = render(live, "today", true);
+		expect(html).toContain("gp__garland");
+		expect(html).toContain(
+			`src="${BOSS_PORTRAIT_ART}/${season.boss.robotId}-hat.webp"`
+		);
+	});
+
+	test("today: a guest sees the boss's phase; a signed-in merc their rank and damage", () => {
+		const guest = render(live, "today");
+		expect(guest).toContain("<dt>Phase</dt>");
+		expect(guest).not.toContain("<dt>Your damage</dt>");
+		const mine: CommunityGoalEntry = {
+			...SEASON,
+			me: { bySource: {}, damage: 1234, rank: 3, vote: null },
+		};
+		const html = render({ goals: [mine], load: "live" }, "today");
+		expect(html).toContain("<dt>Your rank</dt>");
+		expect(html).toMatch(RANK_THREE);
+		expect(html).toContain("<dt>Your damage</dt>");
+		expect(html).toContain(fmt(1234));
+		expect(html).not.toContain("<dt>Phase</dt>");
+		const fresh: CommunityGoalEntry = {
+			...SEASON,
+			me: { bySource: {}, damage: 0, rank: null, vote: null },
+		};
+		const none = render({ goals: [fresh], load: "live" }, "today");
+		expect(none).toContain("<dt>Your damage</dt>");
+		expect(none).not.toContain("<dt>Your rank</dt>");
+	});
+
+	test("today: a boss with no picture shows its wave icon", () => {
+		const custom: CommunityGoalEntry = {
+			...SEASON,
+			definition: {
+				...season,
+				boss: { ...season.boss, robotId: "no-such-robot" },
+			},
+		};
+		expect(bossPortrait(custom.definition, true)).toBeNull();
+		const html = render({ goals: [custom], load: "live" }, "today", true);
+		expect(html).toContain("gp__boss is-icon");
+	});
+
+	test("a tile's number: in full, then short", () => {
+		expect(tileNumber(75)).toBe("75");
+		expect(tileNumber(99_999)).toBe("99,999");
+		expect(tileNumber(123_456)).toBe("123.5K");
+		expect(tileNumber(1_234_567)).toBe("1.2M");
+	});
 
 	test("today: links to the fight on Contracts", () => {
 		const html = render(live, "today");
@@ -181,5 +275,33 @@ describe("the card on screen", () => {
 		expect(
 			renderToStaticMarkup(<GoalCard feed={live} now={null} place="today" />)
 		).toBe("");
+	});
+});
+
+describe("the boss's picture", () => {
+	const robotIds = new Set([
+		...ROTATION_BOSS_ROBOT_IDS,
+		...DEFAULT_COMMUNITY_GOALS.map((goal) => goal.boss.robotId),
+	]);
+
+	test("every boss the goals can name has one", () => {
+		for (const robotId of robotIds) {
+			expect(BOSS_PORTRAIT_ROBOT_IDS.has(robotId)).toBe(true);
+		}
+	});
+
+	test("each picture is on disk, as the robot is and in the season's hat", () => {
+		for (const robotId of BOSS_PORTRAIT_ROBOT_IDS) {
+			const plain = join(PUBLIC, BOSS_PORTRAIT_ART, `${robotId}.webp`);
+			expect(existsSync(plain) ? robotId : `${robotId}: no picture`).toBe(
+				robotId
+			);
+			if (bossHat(robotById(robotId), true)) {
+				const hat = join(PUBLIC, BOSS_PORTRAIT_ART, `${robotId}-hat.webp`);
+				expect(existsSync(hat) ? robotId : `${robotId}: no hat picture`).toBe(
+					robotId
+				);
+			}
+		}
 	});
 });

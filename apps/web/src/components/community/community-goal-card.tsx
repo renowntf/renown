@@ -6,7 +6,8 @@
 // places:
 // - "board": at the head of the Contracts tab; the whole card opens the
 //   fight in a dialog over the tab (community-goal-board.tsx)
-// - "today": first in the home lobby's Today list (lobby/lobby-orders.tsx)
+// - "today": first in the home lobby's Today list (lobby/lobby-orders.tsx),
+//   as a poster of the boss (goal-poster.tsx)
 // - "strip": on a phone, one row on the lobby under the update strip
 //   (lobby/lobby-view.tsx)
 // The lobby's two lead to Contracts with the dialog open (goal-address.ts),
@@ -21,6 +22,7 @@ import type { MouseEvent } from "react";
 import { useClock } from "../playlist-data";
 import { Rule } from "../portal/shared";
 import { goTo } from "../portal/store-nav";
+import { useSeasonTheme } from "../season-theme";
 import { bossArt } from "./boss-art";
 import { BossBar } from "./boss-bar";
 import { fmt } from "./community-words";
@@ -31,6 +33,7 @@ import {
 	goalCardFacts,
 	headlineGoal,
 } from "./goal-card-pick";
+import { GoalPoster } from "./goal-poster";
 import type { CommunityGoalEntry } from "./use-community-goals";
 
 import "../../styles/community/bar.css";
@@ -139,8 +142,8 @@ function GoalFacts({ facts, maxHp }: { facts: GoalCardFacts; maxHp: number }) {
 	);
 }
 
-/** The card itself, for a goal already picked (the ConTracker prints it too,
- * portal/contracker-sheet.tsx). */
+/** The Contracts card itself, for a goal already picked (the ConTracker
+ * prints it too, portal/contracker-sheet.tsx). */
 export function GoalPanel({
 	entry,
 	now,
@@ -151,7 +154,7 @@ export function GoalPanel({
 	now: number;
 	/** On Contracts: opens the fight's dialog. */
 	onOpen?: () => void;
-	place: "board" | "today";
+	place: "board";
 }) {
 	const { definition, state } = entry;
 	const facts = goalCardFacts(entry, now);
@@ -159,7 +162,7 @@ export function GoalPanel({
 	return (
 		<article className={`gc gc--${place}`} data-testid="community-goal-card">
 			<p className="gc__head">
-				<span>{place === "today" ? "Community goal" : definition.name}</span>
+				<span>{definition.name}</span>
 				<span className="gc__time">{facts.timeLeft}</span>
 			</p>
 			<div className="gc__body">
@@ -209,11 +212,15 @@ export function GoalPanel({
 /** The card for a goal feed at a given time; nothing when no goal runs. */
 export function GoalCard({
 	feed,
+	festive = false,
 	now,
 	onOpen,
 	place,
 }: {
 	feed: GoalFeed;
+	/** The festive season: the lobby's poster hangs its lights and shows
+	 * the boss in the season's hat. */
+	festive?: boolean;
 	now: number | null;
 	/** The board's card opens the fight's dialog with this. */
 	onOpen?: () => void;
@@ -227,7 +234,14 @@ export function GoalCard({
 		return <GoalStrip entry={entry} now={now} />;
 	}
 	if (place === "today") {
-		return <GoalPanel entry={entry} now={now} place="today" />;
+		return (
+			<GoalPoster
+				entry={entry}
+				facts={goalCardFacts(entry, now)}
+				festive={festive}
+				onGo={openInPlace}
+			/>
+		);
 	}
 	return (
 		<section aria-label="Community goal" className="gc-board">
@@ -250,5 +264,14 @@ export function CommunityGoalCard({
 	place: GoalCardPlace;
 }) {
 	const now = useClock();
-	return <GoalCard feed={feed} now={now} onOpen={onOpen} place={place} />;
+	const festive = useSeasonTheme().theme === "winter";
+	return (
+		<GoalCard
+			feed={feed}
+			festive={festive}
+			now={now}
+			onOpen={onOpen}
+			place={place}
+		/>
+	);
 }
