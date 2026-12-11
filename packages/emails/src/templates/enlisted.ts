@@ -1,18 +1,15 @@
 import {
 	button,
-	C,
-	esc,
-	FONT_BODY,
-	FONT_HEAD,
+	GAME_GOLD,
 	hero,
-	inset,
 	label,
+	ledger,
 	link,
+	linkBox,
 	num,
 	para,
 	parts,
 	plate,
-	raw,
 	recipient,
 	seg,
 	sheet,
@@ -74,69 +71,53 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 	const recruitNo = `No. ${num(data.recruitNumber)}`;
 	const opensOn = data.opensOn?.trim() || null;
 
-	const wayRows = ways
-		.map((way) => {
-			const title = way.path
-				? `<a href="${esc(link(ctx, way.path))}" target="_blank" style="color:${C.ink};text-decoration:underline">${esc(way.title)}</a>`
-				: esc(way.title);
-			return `<tr><td style="padding:8px 8px 8px 0;border-bottom:1px solid ${C.paperEdge};font-family:${FONT_BODY};font-size:14px;line-height:20px;color:${C.ink}">${title}</td><td align="right" class="h" style="padding:8px 0;border-bottom:1px solid ${C.paperEdge};font-family:${FONT_HEAD};font-size:17px;line-height:20px;font-weight:bold;color:${C.red};white-space:nowrap">${esc(way.pays)}</td></tr>`;
-		})
-		.join("");
-
-	const linkBox = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${C.paperTile}" style="background-color:${C.paperTile};border:1px dashed ${C.inkMuted};padding:12px 14px;font-family:${FONT_BODY};font-size:14px;line-height:20px;word-break:break-all"><a href="${esc(callUp)}" target="_blank" style="color:${C.red};font-weight:bold;text-decoration:none">${esc(callUp)}</a></td></tr></table>`;
-
 	const body = parts([
 		hero({
 			kicker: `${data.seasonName} enlistment`,
-			sub: `Welcome to the list, ${name}. Your papers are signed and your number is yours for good.`,
-			title: "You are on the list",
+			sub: `Welcome aboard, ${name}. Your papers are signed and stamped, and that recruit number is yours for good. Nobody gets it after you.`,
+			title: "You're on the list",
 		}),
 		sheet(
 			parts([
-				inset(
-					stats(
-						[
-							{ label: "Recruit", value: recruitNo },
-							{ color: C.gold, label: "XP banked", value: num(data.bankedXp) },
-							...(opensOn ? [{ label: "Servers open", value: opensOn }] : []),
-						],
-						"inset",
-						{ bottom: 6 }
-					)
-				),
-				para(
+				stats(
 					[
-						`Every point of XP you bank is paid into your ${data.seasonName} level. None of it touches combat: it is XP, titles and badges, earned and never sold.`,
+						{ label: "Recruit", value: recruitNo },
+						{
+							color: GAME_GOLD,
+							label: "XP banked",
+							value: num(data.bankedXp),
+						},
+						...(opensOn ? [{ label: "Servers open", value: opensOn }] : []),
 					],
-					"paper"
+					"dark"
 				),
-				plate("Ways to bank XP", "paper"),
-				raw(
-					`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${wayRows}</table>`,
-					ways
-						.map(
-							(w) =>
-								`- ${w.title}: ${w.pays}${w.path ? ` (${link(ctx, w.path)})` : ""}`
-						)
-						.join("\n"),
-					"paper",
-					{ bottom: 18 }
-				),
-				label("Your call-up link", "paper"),
-				raw(linkBox, `Your call-up link: ${callUp}`, "paper", { bottom: 10 }),
 				para(
-					"Send it to the friends you want on your squad. Each one who enlists with it banks you XP and counts towards the Recruiter badge and the Squad Leader title.",
-					"paper",
-					{ muted: true, size: 13 }
+					`Every point you bank is paid into your ${data.seasonName} level. None of it touches combat: XP buys titles and badges, it is earned and never sold.`,
+					"dark"
 				),
 			]),
-			{
-				fileNo: `Recruit ${recruitNo}`,
-				form: "Mann Co. enlistment papers",
-				stamp: "Enlisted",
-			}
+			{ form: "Enlistment papers", stamp: "Enlisted" }
 		),
-		button("Open my enlistment", link(ctx, "/enlist"), "dark", { top: 8 }),
+		plate("Ways to bank XP", "dark"),
+		ledger(
+			ways.map((way) => ({
+				main: way.path
+					? { href: link(ctx, way.path), t: way.title }
+					: way.title,
+				value: { color: GAME_GOLD, t: way.pays },
+			})),
+			"dark"
+		),
+		label("Your call-up link", "dark", { top: 4 }),
+		linkBox(callUp, "dark"),
+		para(
+			"Send it to the friends you want on your squad. Each one who enlists with it banks you XP and counts towards the Recruiter badge and the Squad Leader title.",
+			"dark",
+			{ bottom: 22, muted: true, size: 13 }
+		),
+		button("Open my enlistment", link(ctx, "/enlist"), "dark", {
+			variant: "red",
+		}),
 	]);
 
 	return shell(
@@ -144,7 +125,7 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 			body,
 			preheader: `Recruit ${recruitNo}. ${num(data.bankedXp)} XP banked, and your call-up link is inside.`,
 			reason: `You got this because you enlisted for ${data.seasonName} on Renown with this address.`,
-			subject: `You are on the list, recruit ${recruitNo}`,
+			subject: `You're on the list, recruit ${recruitNo}`,
 			tag: "Enlisted",
 		},
 		ctx

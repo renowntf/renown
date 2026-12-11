@@ -1,14 +1,14 @@
 import {
 	bullets,
 	button,
-	C,
+	GAME_GOLD,
 	hero,
-	inset,
 	link,
 	num,
 	para,
 	parts,
 	plate,
+	QUALITY_COLOURS,
 	recipient,
 	sheet,
 	stats,
@@ -45,51 +45,45 @@ export function serversOpen(
 
 	const sheetParts = parts([
 		banked > 0
-			? inset(
-					stats(
-						[
-							{ color: C.gold, label: "XP paid in", value: num(banked) },
-							{
-								color: C.gold,
-								label: "You start at",
-								value: `Level ${num(data.startingLevel ?? 1)}`,
-							},
-							{ label: "Season", value: data.seasonName },
-						],
-						"inset",
-						{ bottom: 6 }
-					)
+			? stats(
+					[
+						{ color: GAME_GOLD, label: "XP paid in", value: num(banked) },
+						{
+							color: GAME_GOLD,
+							label: "You start at",
+							value: `Level ${num(data.startingLevel ?? 1)}`,
+						},
+						{ label: "Season", value: data.seasonName },
+					],
+					"dark"
 				)
 			: null,
-		regions.length > 0 ? plate("Servers up now", "paper") : null,
-		regions.length > 0
-			? bullets(
-					regions.map((r) => r),
-					"paper"
-				)
-			: null,
-		rewards.length > 0 ? plate("Waiting in your locker", "paper") : null,
+		regions.length > 0 ? plate("Servers up now", "dark") : null,
+		regions.length > 0 ? bullets([...regions], "dark") : null,
+		rewards.length > 0 ? plate("Waiting in your locker", "dark") : null,
 		rewards.length > 0
 			? bullets(
-					rewards.map((r) => [{ color: "#4d7455", t: `Genuine ${r}` }]),
-					"paper"
+					rewards.map((r) => [
+						{ color: QUALITY_COLOURS.genuine, t: `Genuine ${r}` },
+					]),
+					"dark"
 				)
 			: null,
-		para(
-			"Join a server, finish a wave, and your first contract ticks over. The robots have been waiting long enough.",
-			"paper",
-			{ top: 4 }
-		),
 	]);
 
 	const body = parts([
 		hero({
 			kicker: `${data.seasonName} is live`,
-			sub: `You asked us to tell you, ${name}, so here it is: the servers are open and the first wave is rolling out. Grab your squad.`,
+			sub: `You asked us to tell you, ${name}, so here it is: the servers are open and the first wave is already rolling out.`,
 			title: "Play is open",
 		}),
+		sheet(sheetParts, { form: "Opening day", stamp: "Open" }),
+		para(
+			"Join a server, finish a wave, and your first contract ticks over. The robots have waited long enough.",
+			"dark",
+			{ top: 4 }
+		),
 		button("Play now", play, "dark", { variant: "red" }),
-		sheet(sheetParts, { form: "Administrator's notice", stamp: "Open" }),
 	]);
 
 	return shell(

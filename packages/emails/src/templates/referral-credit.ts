@@ -4,14 +4,15 @@ import {
 	C,
 	esc,
 	FONT_BODY,
+	GAME_GOLD,
 	hero,
-	inset,
 	label,
 	link,
 	num,
 	para,
 	parts,
 	plural,
+	QUALITY_COLOURS,
 	raw,
 	recipient,
 	seg,
@@ -57,55 +58,58 @@ export function referralCredit(
 			kicker: "Call-up answered",
 			sub: [
 				{ b: data.friendName },
-				` ${what}. Good recruiting, ${name}. The XP is banked.`,
+				` ${what}. Good recruiting, ${name}. The XP is already in the bank.`,
 			],
 			title: `+${num(data.xpBanked)} XP banked`,
 		}),
 		sheet(
 			parts([
-				inset(
-					stats(
-						[
-							{
-								color: C.gold,
-								label: "This friend",
-								value: `+${num(data.xpBanked)}`,
-							},
-							{ label: "Friends called up", value: num(data.totalFriends) },
-							{ color: C.gold, label: "Drive XP", value: num(data.totalXp) },
-						],
-						"inset",
-						{ bottom: 6 }
-					)
+				stats(
+					[
+						{
+							color: GAME_GOLD,
+							label: "This friend",
+							value: `+${num(data.xpBanked)}`,
+						},
+						{ label: "Friends called up", value: num(data.totalFriends) },
+						{ color: GAME_GOLD, label: "Drive XP", value: num(data.totalXp) },
+					],
+					"dark"
 				),
 				data.milestoneReached
 					? para(
 							[
 								"Milestone reached: ",
-								{ color: "#4d7455", t: `Genuine ${data.milestoneReached}` },
-								". It is on your profile now.",
+								{
+									color: QUALITY_COLOURS.genuine,
+									t: `Genuine ${data.milestoneReached}`,
+								},
+								". It's on your profile now.",
 							],
-							"paper"
+							"dark"
 						)
 					: null,
-				next ? label(`Next: ${next.reward}`, "paper") : null,
+				next ? label(`Next: ${next.reward}`, "dark") : null,
 				next
 					? raw(
-							`${bar(Math.min(1, data.totalFriends / next.friends), "paper", { height: 10 })}<div style="margin-top:6px;font-family:${FONT_BODY};font-size:12px;line-height:17px;color:${C.inkMuted}">${esc(`${num(data.totalFriends)} of ${num(next.friends)} friends. ${plural(Math.max(0, next.friends - data.totalFriends), "more friend")} to go.`)}</div>`,
+							`${bar(Math.min(1, data.totalFriends / next.friends), "dark", { height: 10 })}<div class="t-muted" style="margin-top:8px;font-family:${FONT_BODY};font-size:13px;line-height:18px;color:${C.muted}">${esc(`${num(data.totalFriends)} of ${num(next.friends)} friends. ${plural(Math.max(0, next.friends - data.totalFriends), "more friend")} to go.`)}</div>`,
 							`${data.totalFriends} of ${next.friends} friends. ${plural(Math.max(0, next.friends - data.totalFriends), "more friend")} to go.`,
-							"paper",
-							{ bottom: 18 }
+							"dark",
+							{ bottom: 20 }
 						)
 					: null,
 				para(
 					["Keep the call-ups coming: ", { href: callUp, t: callUp }],
-					"paper",
-					{ size: 13 }
+					"dark",
+					{ breakAnywhere: true, size: 14 }
 				),
 			]),
 			{ form: "Recruitment office", stamp: "Credited" }
 		),
-		button("See my recruits", link(ctx, "/enlist"), "dark", { top: 8 }),
+		button("See my recruits", link(ctx, "/enlist"), "dark", {
+			top: 4,
+			variant: "red",
+		}),
 	]);
 
 	return shell(

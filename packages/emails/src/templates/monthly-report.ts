@@ -10,10 +10,14 @@ import {
 	esc,
 	FONT_BODY,
 	FONT_HEAD,
+	FONT_LABEL,
+	GAME_GOLD,
 	hero,
-	inset,
+	type LedgerRow,
 	label,
+	ledger,
 	link,
+	linkBox,
 	media,
 	num,
 	ordinal,
@@ -30,111 +34,19 @@ import {
 	stats,
 } from "../kit";
 import { shell } from "../layout";
-import { type RecordsPageData, recordsPageUrl } from "../records-page";
-import type { EmailContext, RenderedEmail, TfClass } from "../types";
+import { recordsPageUrl } from "../records-page";
+import type { EmailContext, RenderedEmail } from "../types";
 import type { EarnedAward } from "./achievement";
+import type {
+	MonthlyBestRun,
+	MonthlyGoal,
+	MonthlyNewSeason,
+	MonthlyPlacement,
+	MonthlyReportData,
+	MonthlyXp,
+} from "./monthly-data";
 
-export interface MonthlyActivity {
-	giantsDestroyed: number;
-	hoursPlayed?: number | null;
-	missionsCleared: number;
-	missionsPlayed: number;
-	robotsDestroyed: number;
-	tanksDestroyed: number;
-	wavesCleared: number;
-}
-
-export interface MonthlyXp {
-	/** XP earned this month. */
-	earned: number;
-	levelEnd: number;
-	/** Season level at the start and end of the month. */
-	levelStart: number;
-	/** Progress from levelEnd to the next level, 0 to 1. */
-	progress?: number | null;
-	/** "Season 11". */
-	seasonName: string;
-}
-
-export interface MonthlyBestRun {
-	/** "Mannworks, Advanced". */
-	boardName?: string | null;
-	/** "Advanced". */
-	difficulty?: string | null;
-	/** "mvm_mannworks": picks /assets/maps/<mapId>.png. */
-	mapId?: string | null;
-	/** Override the map picture, a site path. */
-	mapImagePath?: string | null;
-	mapName: string;
-	missionName: string;
-	/** Place on that mission's board, if ranked. */
-	place?: number | null;
-	/** Run time in seconds. */
-	seconds: number;
-}
-
-export interface MonthlyMasteryGain {
-	classId: TfClass;
-	/** I to V. */
-	numeral: string;
-	/** Rank title: "Veteran". */
-	rank: string;
-}
-
-export interface MonthlyPlacement {
-	/** "Rottenburg speed run". */
-	boardName: string;
-	place: number;
-	/** What put them there: "14:02" or "8,410 robots". */
-	value: string;
-}
-
-export interface MonthlyGoal {
-	current: number;
-	/** "Giant Slayer, Silver". */
-	label: string;
-	/** "+500 XP and a Silver coin". */
-	reward?: string | null;
-	target: number;
-	/** "giants", "contracts": the unit for current and target. */
-	unit?: string | null;
-}
-
-export interface MonthlyNewSeason {
-	/** "31 December". */
-	endsOn?: string | null;
-	/** One or two sentences on what is new. */
-	headline?: string | null;
-	/** "Season 12". */
-	name: string;
-	/** Site path for the season page. */
-	path?: string | null;
-	/** "1 December". */
-	startsOn: string;
-}
-
-export interface MonthlyReportData extends RecordsPageData {
-	activity: MonthlyActivity;
-	/** Coins, medals and titles earned this month. */
-	awards?: readonly EarnedAward[];
-	bestRun?: MonthlyBestRun | null;
-	/** Top 3 finishes on any board, if any. */
-	leaderboards?: readonly MonthlyPlacement[];
-	masteryGains?: readonly MonthlyMasteryGain[];
-	/** "November 2026". */
-	monthLabel: string;
-	mostPlayedClass?: {
-		classId: TfClass;
-		share: number;
-		hours?: number | null;
-	} | null;
-	newSeason?: MonthlyNewSeason | null;
-	/** The closest achievement tiers and contracts. */
-	nextGoals?: readonly MonthlyGoal[];
-	/** For a quiet month: what changed while they were away. */
-	whatsNew?: readonly string[];
-	xp: MonthlyXp;
-}
+export type * from "./monthly-data";
 
 /** True when the month has nothing on file. */
 export function isQuietMonth(
@@ -143,20 +55,36 @@ export function isQuietMonth(
 	return data.activity.missionsPlayed <= 0;
 }
 
-const URL_SCHEME = /^https?:\/\//;
-
 const PLACE_COLOURS = [
 	COIN_COLOURS.australium,
 	COIN_COLOURS.silver,
 	COIN_COLOURS.bronze,
 ];
 
+const BOX = `class="bg-box" bgcolor="${C.box}" style="background-color:${C.box};border:1px solid ${C.line};border-radius:8px"`;
+
+/** The small red label, as raw HTML for media blocks. */
+function kicker(textValue: string, top = 0): string {
+	return `<div class="t-red" style="margin-top:${top}px;font-family:${FONT_LABEL};font-size:12px;line-height:16px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:${C.link}">${esc(textValue)}</div>`;
+}
+
+function muted(textValue: string, top = 4): string {
+	return `<div class="t-muted" style="margin-top:${top}px;font-family:${FONT_BODY};font-size:13px;line-height:19px;color:${C.muted}">${esc(textValue)}</div>`;
+}
+
+function heading(textValue: string, size: number, top = 2): string {
+	return `<div class="t-head" style="margin-top:${top}px;font-family:${FONT_HEAD};font-size:${size}px;line-height:${size + 6}px;font-weight:bold;color:${C.head}">${esc(textValue)}</div>`;
+}
+
+/** Goals in a soft box, each with a progress bar. */
 function goals(list: readonly MonthlyGoal[]): Part {
 	const html = list
-		.map((g) => {
+		.map((g, i) => {
 			const frac = g.target > 0 ? g.current / g.target : 0;
 			const unit = g.unit ? ` ${g.unit}` : "";
-			return `<tr><td style="padding:0 0 14px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:${FONT_BODY};font-size:14px;line-height:19px;font-weight:bold;color:${C.ink}">${esc(g.label)}</td><td align="right" style="font-family:${FONT_BODY};font-size:12px;line-height:19px;color:${C.inkMuted};white-space:nowrap">${esc(`${num(g.current)} / ${num(g.target)}${unit}`)}</td></tr></table><div style="height:5px;line-height:5px;font-size:1px">&nbsp;</div>${bar(frac, "paper", { height: 9 })}${g.reward ? `<div style="margin-top:5px;font-family:${FONT_BODY};font-size:12px;line-height:16px;color:${C.inkMuted}">${esc(g.reward)}</div>` : ""}</td></tr>`;
+			const edge =
+				i === list.length - 1 ? "" : `border-bottom:1px solid ${C.line};`;
+			return `<tr><td class="bd" style="${edge}padding:14px 18px 14px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="t-head" style="font-family:${FONT_BODY};font-size:14px;line-height:20px;font-weight:bold;color:${C.head}">${esc(g.label)}</td><td align="right" class="t-muted nw" style="padding-left:8px;font-family:${FONT_BODY};font-size:12px;line-height:20px;color:${C.muted};white-space:nowrap">${esc(`${num(g.current)} / ${num(g.target)}${unit}`)}</td></tr></table><div style="height:8px;line-height:8px;font-size:1px">&nbsp;</div>${bar(frac, "paper", { height: 8 })}${g.reward ? muted(g.reward, 6) : ""}</td></tr>`;
 		})
 		.join("");
 	const text = list
@@ -166,101 +94,189 @@ function goals(list: readonly MonthlyGoal[]): Part {
 		)
 		.join("\n");
 	return raw(
-		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${html}</table>`,
+		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ${BOX}>${html}</table>`,
 		text,
 		"paper",
-		{ bottom: 6 }
+		{ bottom: 20 }
 	);
 }
 
-function seasonBlock(season: MonthlyNewSeason, ctx: EmailContext): Part {
+function seasonBlock(
+	season: MonthlyNewSeason,
+	ctx: EmailContext,
+	main: boolean
+): Part {
 	const dates = season.endsOn
 		? `${season.startsOn} to ${season.endsOn}`
 		: `Starts ${season.startsOn}`;
 	return parts([
-		label(`${season.name}, ${dates}`, "dark", { top: 14 }),
+		plate("Next up", "paper"),
+		label(`${season.name}, ${dates}`, "paper", { bottom: 6, top: 0 }),
 		raw(
-			`<div class="h" style="font-family:${FONT_HEAD};font-size:28px;line-height:30px;font-weight:bold;text-transform:uppercase;color:${C.plateHi}">A new season starts ${esc(season.startsOn)}</div>`,
-			`A NEW SEASON STARTS ${season.startsOn.toUpperCase()}`,
-			"dark",
-			{ bottom: 10 }
+			heading(`A new season starts ${season.startsOn}`, 22, 0),
+			`A new season starts ${season.startsOn}`,
+			"paper",
+			{ bottom: 12 }
 		),
 		para(
 			season.headline ??
 				"Seasons run one calendar month. Fresh contracts, a fresh level track and fresh leaderboards. Your coins, medals and titles stay yours.",
-			"dark"
+			"paper"
 		),
 		button(
 			`See ${season.name}`,
 			link(ctx, season.path ?? "/contracts"),
-			"dark",
-			{ variant: "red" }
+			"paper",
+			{
+				variant: main ? "red" : "tan",
+			}
 		),
 	]);
 }
 
-function awardsInset(awards: readonly EarnedAward[]): Part {
-	const rows = awards
-		.map((a) => {
-			const kind =
-				a.kind === "coin"
-					? a.tier
-						? `${COIN_LABELS[a.tier]} coin`
-						: "Coin"
-					: a.kind === "medal"
-						? "Medal"
-						: "Title";
-			const colour =
-				a.kind === "coin" && a.tier
-					? COIN_COLOURS[a.tier]
-					: a.kind === "title"
-						? C.gold
-						: C.plateHi;
-			return `<tr><td valign="top" style="padding:7px 8px 7px 0;border-bottom:1px solid ${C.panelEdge};font-family:${FONT_BODY};font-size:14px;line-height:19px"><span style="color:${colour};font-weight:bold">${esc(a.name)}</span><br><span style="font-size:12px;line-height:17px;color:${C.muted}">${esc(a.description)}</span></td><td align="right" valign="top" style="padding:9px 0 7px 0;border-bottom:1px solid ${C.panelEdge};font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:${C.orange};white-space:nowrap">${esc(kind)}</td></tr>`;
-		})
-		.join("");
-	const text = awards
-		.map(
-			(a) =>
-				`- ${a.name} (${a.kind === "coin" && a.tier ? `${COIN_LABELS[a.tier]} coin` : a.kind}): ${a.description}`
-		)
-		.join("\n");
-	return inset(
-		raw(
-			`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`,
-			text,
-			"inset",
-			{ bottom: 10 }
-		)
-	);
+function awardKind(a: EarnedAward): string {
+	if (a.kind === "coin") {
+		return a.tier ? `${COIN_LABELS[a.tier]} coin` : "Coin";
+	}
+	return a.kind === "medal" ? "Medal" : "Title";
 }
 
-function placements(list: readonly MonthlyPlacement[]): Part {
-	const rows = list
-		.map((p) => {
-			const colour = PLACE_COLOURS[p.place - 1] ?? C.plateHi;
-			return `<tr><td width="64" valign="middle" class="h" style="width:64px;padding:8px 0;border-bottom:1px solid ${C.panelEdge};font-family:${FONT_HEAD};font-size:26px;line-height:28px;font-weight:bold;text-transform:uppercase;color:${colour}">${esc(ordinal(p.place))}</td><td valign="middle" style="padding:8px 8px 8px 0;border-bottom:1px solid ${C.panelEdge};font-family:${FONT_BODY};font-size:14px;line-height:19px;color:${C.text}">${esc(p.boardName)}</td><td align="right" valign="middle" style="padding:8px 0;border-bottom:1px solid ${C.panelEdge};font-family:${FONT_BODY};font-size:13px;line-height:19px;font-weight:bold;color:${C.plateHi};white-space:nowrap">${esc(p.value)}</td></tr>`;
-		})
-		.join("");
-	const text = list
-		.map((p) => `- ${ordinal(p.place)}: ${p.boardName} (${p.value})`)
-		.join("\n");
-	return inset(
-		raw(
-			`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`,
-			text,
-			"inset",
-			{ bottom: 10 }
-		)
-	);
+function awardsLedger(awards: readonly EarnedAward[]): Part {
+	const rows: LedgerRow[] = awards.map((a) => {
+		let main: LedgerRow["main"] = { b: a.name };
+		if (a.kind === "coin" && a.tier) {
+			main = { color: COIN_COLOURS[a.tier], t: a.name };
+		} else if (a.kind === "title") {
+			main = { color: GAME_GOLD, t: a.name };
+		}
+		return { detail: `${awardKind(a)}. ${a.description}`, main };
+	});
+	return ledger(rows, "paper");
 }
 
-function xpInset(xp: MonthlyXp): Part {
+function placementsLedger(list: readonly MonthlyPlacement[]): Part {
+	const rows: LedgerRow[] = list.map((p) => ({
+		detail: p.value,
+		main: p.boardName,
+		value: {
+			color: PLACE_COLOURS[p.place - 1] ?? C.head,
+			t: ordinal(p.place),
+		},
+	}));
+	return ledger(rows, "paper");
+}
+
+function xpBlock(xp: MonthlyXp): Part {
 	const levels = xp.levelEnd - xp.levelStart;
-	const progress = xp.progress ?? 0;
-	const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="bottom"><div style="font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.orange}">${esc(xp.seasonName)} XP this month</div><div class="h" style="font-family:${FONT_HEAD};font-size:40px;line-height:44px;font-weight:bold;color:${C.gold}">+${esc(num(xp.earned))}</div></td><td align="right" valign="bottom" style="padding-bottom:6px"><div style="font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.orange}">Season level</div><div class="h" style="font-family:${FONT_HEAD};font-size:26px;line-height:28px;font-weight:bold;color:${C.plateHi}">${esc(num(xp.levelStart))} <span style="color:${C.muted};font-size:18px">to</span> <span style="color:${C.gold}">${esc(num(xp.levelEnd))}</span></div></td></tr></table><div style="height:10px;line-height:10px;font-size:1px">&nbsp;</div>${bar(progress, "inset", { height: 10 })}<div style="margin-top:6px;font-family:${FONT_BODY};font-size:12px;line-height:17px;color:${C.muted}">${esc(`${levels > 0 ? `${plural(levels, "level")} up this month. ` : ""}${Math.round(progress * 100)}% of the way to level ${num(xp.levelEnd + 1)}.`)}</div>`;
-	const text = `${xp.seasonName} XP this month: +${num(xp.earned)}\nSeason level: ${num(xp.levelStart)} to ${num(xp.levelEnd)} (${Math.round(progress * 100)}% to level ${num(xp.levelEnd + 1)})`;
-	return inset(raw(html, text, "inset", { bottom: 14 }));
+	const pct = Math.round((xp.progress ?? 0) * 100);
+	const line = `${levels > 0 ? `${plural(levels, "level")} up this month. ` : ""}${pct}% of the way to level ${num(xp.levelEnd + 1)}.`;
+	return parts([
+		stats(
+			[
+				{
+					color: GAME_GOLD,
+					label: `${xp.seasonName} XP this month`,
+					value: `+${num(xp.earned)}`,
+				},
+				{
+					label: "Season level",
+					value: `${num(xp.levelStart)} to ${num(xp.levelEnd)}`,
+				},
+			],
+			"paper",
+			{ bottom: 12 }
+		),
+		raw(
+			`${bar(xp.progress ?? 0, "paper", { fill: GAME_GOLD })}${muted(line, 8)}`,
+			line,
+			"paper",
+			{
+				bottom: 20,
+			}
+		),
+	]);
+}
+
+function runBlock(run: MonthlyBestRun, ctx: EmailContext): Part {
+	const where = [run.mapName, run.difficulty].filter(Boolean).join(", ");
+	const placeLine = run.place
+		? `${ordinal(run.place)} on the ${run.boardName ?? where} board`
+		: null;
+	const html =
+		kicker(where) +
+		heading(run.missionName, 20, 4) +
+		heading(runTime(run.seconds), 30, 8) +
+		(placeLine
+			? `<div class="t-red" style="margin-top:4px;font-family:${FONT_BODY};font-size:14px;line-height:20px;font-weight:bold;color:${C.link}">${esc(placeLine)}</div>`
+			: "");
+	const text = `${run.missionName} (${where}): ${runTime(run.seconds)}${placeLine ? `, ${placeLine}` : ""}`;
+	const img =
+		run.mapImagePath ??
+		(run.mapId ? `/assets/maps/${encodeURIComponent(run.mapId)}.png` : null);
+	if (!img) {
+		return raw(html, text, "paper", { bottom: 20 });
+	}
+	return media(
+		{
+			alt: `${run.mapName} map`,
+			height: 124,
+			src: asset(ctx, img),
+			width: 220,
+		},
+		html,
+		text,
+		"paper",
+		{ bottom: 20 }
+	);
+}
+
+function classBlock(data: MonthlyReportData, ctx: EmailContext): Part | null {
+	const cls = data.mostPlayedClass;
+	const gains = data.masteryGains ?? [];
+	if (!cls && gains.length === 0) {
+		return null;
+	}
+	const share = cls
+		? `${Math.round(cls.share * 100)}% of your time on duty${cls.hours ? `, ${plural(cls.hours, "hour")}` : ""}.`
+		: "";
+	const headline = cls
+		? kicker("Most played class") +
+			heading(CLASS_NAMES[cls.classId], 24, 4) +
+			muted(share)
+		: "";
+	const gainHtml =
+		gains.length > 0
+			? kicker("Mastery ranks gained", cls ? 14 : 0) +
+				gains
+					.map(
+						(g) =>
+							`<div class="t-ink" style="margin-top:6px;font-family:${FONT_BODY};font-size:14px;line-height:20px;color:${C.ink}"><strong class="t-head" style="color:${C.head}">${esc(`${CLASS_NAMES[g.classId]} ${g.rank}`)}</strong> <span class="t-muted" style="color:${C.muted}">${esc(`(rank ${g.numeral})`)}</span></div>`
+					)
+					.join("")
+			: "";
+	const text = [
+		cls ? `Most played class: ${CLASS_NAMES[cls.classId]}, ${share}` : "",
+		gains.length > 0
+			? `Mastery ranks gained:\n${gains.map((g) => `- ${CLASS_NAMES[g.classId]} ${g.rank} (rank ${g.numeral})`).join("\n")}`
+			: "",
+	]
+		.filter(Boolean)
+		.join("\n");
+	if (!cls) {
+		return raw(gainHtml, text, "paper", { bottom: 20 });
+	}
+	return media(
+		{
+			alt: `${CLASS_NAMES[cls.classId]} emblem`,
+			height: 105,
+			src: asset(ctx, `/assets/tf2/class-${cls.classId}.png`),
+			width: 140,
+		},
+		headline + gainHtml,
+		text,
+		"paper",
+		{ bottom: 20 }
+	);
 }
 
 /** The share block for the merc's records page, shown only while it is open. */
@@ -269,14 +285,10 @@ function recordsBlock(records: string): Part {
 		plate("Your records", "paper"),
 		para(
 			"Every run, coin and placement this month is on your records page. Send it to the squad, or to the Soldier who says he carried you.",
-			"paper",
-			{ size: 13 }
+			"paper"
 		),
-		button("Share my records", records, "paper", { bottom: 8, variant: "red" }),
-		para({ href: records, t: records.replace(URL_SCHEME, "") }, "paper", {
-			muted: true,
-			size: 12,
-		}),
+		linkBox(records, "paper", { bottom: 16 }),
+		button("Share my records", records, "paper"),
 	]);
 }
 
@@ -296,76 +308,7 @@ function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 	if (a.hoursPlayed !== undefined && a.hoursPlayed !== null) {
 		tiles.push({ label: "Hours on duty", value: num(a.hoursPlayed) });
 	}
-
-	const run = data.bestRun;
-	let runPart: Part | null = null;
-	if (run) {
-		const where = [run.mapName, run.difficulty].filter(Boolean).join(", ");
-		const placeLine = run.place
-			? `${ordinal(run.place)} on the ${run.boardName ?? where} board`
-			: null;
-		const html = `<div style="font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.red}">${esc(where)}</div><div class="h" style="margin-top:2px;font-family:${FONT_HEAD};font-size:24px;line-height:26px;font-weight:bold;text-transform:uppercase;color:${C.ink}">${esc(run.missionName)}</div><div class="h" style="margin-top:8px;font-family:${FONT_HEAD};font-size:34px;line-height:36px;font-weight:bold;color:${C.ink}">${esc(runTime(run.seconds))}</div>${placeLine ? `<div style="margin-top:4px;font-family:${FONT_BODY};font-size:13px;line-height:18px;font-weight:bold;color:${C.red}">${esc(placeLine)}</div>` : ""}`;
-		const text = `${run.missionName} (${where}): ${runTime(run.seconds)}${placeLine ? `, ${placeLine}` : ""}`;
-		const img =
-			run.mapImagePath ??
-			(run.mapId ? `/assets/maps/${encodeURIComponent(run.mapId)}.png` : null);
-		runPart = img
-			? media(
-					{
-						alt: `${run.mapName} map`,
-						height: 124,
-						src: asset(ctx, img),
-						width: 220,
-					},
-					html,
-					text,
-					"paper"
-				)
-			: raw(html, text, "paper");
-	}
-
-	const cls = data.mostPlayedClass;
-	const gains = data.masteryGains ?? [];
-	let classPart: Part | null = null;
-	if (cls || gains.length > 0) {
-		const gainHtml = gains
-			.map(
-				(g) =>
-					`<div style="margin-top:6px;font-family:${FONT_BODY};font-size:13px;line-height:18px;color:${C.ink}"><strong>${esc(`${CLASS_NAMES[g.classId]} ${g.rank}`)}</strong> <span style="color:${C.inkMuted}">${esc(`(rank ${g.numeral})`)}</span></div>`
-			)
-			.join("");
-		const headline = cls
-			? `<div style="font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.red}">Most played class</div><div class="h" style="margin-top:2px;font-family:${FONT_HEAD};font-size:26px;line-height:28px;font-weight:bold;text-transform:uppercase;color:${C.ink}">${esc(CLASS_NAMES[cls.classId])}</div><div style="margin-top:2px;font-family:${FONT_BODY};font-size:13px;line-height:18px;color:${C.inkMuted}">${esc(`${Math.round(cls.share * 100)}% of your time on duty${cls.hours ? `, ${plural(cls.hours, "hour")}` : ""}.`)}</div>`
-			: "";
-		const gainBlock =
-			gains.length > 0
-				? `<div style="margin-top:12px;font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.red}">Mastery ranks gained</div>${gainHtml}`
-				: "";
-		const text = [
-			cls
-				? `Most played class: ${CLASS_NAMES[cls.classId]}, ${Math.round(cls.share * 100)}% of your time on duty.`
-				: "",
-			gains.length > 0
-				? `Mastery ranks gained:\n${gains.map((g) => `- ${CLASS_NAMES[g.classId]} ${g.rank} (rank ${g.numeral})`).join("\n")}`
-				: "",
-		]
-			.filter(Boolean)
-			.join("\n");
-		classPart = cls
-			? media(
-					{
-						alt: `${CLASS_NAMES[cls.classId]} emblem`,
-						height: 105,
-						src: asset(ctx, `/assets/tf2/class-${cls.classId}.png`),
-						width: 140,
-					},
-					headline + gainBlock,
-					text,
-					"paper"
-				)
-			: raw(gainBlock, text, "paper");
-	}
-
+	const classPart = classBlock(data, ctx);
 	const awards = data.awards ?? [];
 	const boards = (data.leaderboards ?? []).filter(
 		(p) => p.place >= 1 && p.place <= 3
@@ -375,20 +318,20 @@ function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 
 	return parts([
 		plate("Combat record", "paper", { top: 0 }),
-		stats(tiles, "paper", { bottom: 8 }),
-		xpInset(data.xp),
-		runPart ? plate("Best run", "paper") : null,
-		runPart,
+		stats(tiles, "paper"),
+		xpBlock(data.xp),
+		data.bestRun ? plate("Best run", "paper") : null,
+		data.bestRun ? runBlock(data.bestRun, ctx) : null,
 		classPart ? plate("Class report", "paper") : null,
 		classPart,
 		awards.length > 0
 			? plate("New honours", "paper", { note: `${num(awards.length)} new` })
 			: null,
-		awards.length > 0 ? awardsInset(awards) : null,
+		awards.length > 0 ? awardsLedger(awards) : null,
 		boards.length > 0
 			? plate("On the leaderboards", "paper", { note: "Top 3" })
 			: null,
-		boards.length > 0 ? placements(boards) : null,
+		boards.length > 0 ? placementsLedger(boards) : null,
 		next.length > 0 ? plate("Next goals", "paper") : null,
 		next.length > 0 ? goals(next) : null,
 		records ? recordsBlock(records) : null,
@@ -400,42 +343,31 @@ function quietReport(data: MonthlyReportData, ctx: EmailContext): Part {
 	const next = data.nextGoals ?? [];
 	return parts([
 		para(
+			`No missions on file for ${data.monthLabel}. That's fine: life happens, even to mercenaries. But Gray Mann's robots didn't take the month off, and the bomb doesn't carry itself back.`,
+			"paper"
+		),
+		stats(
 			[
-				`No missions on file for ${data.monthLabel}. That is fine: life happens, even to mercenaries. But Gray Mann's robots did not take the month off, and the bomb does not carry itself back.`,
+				{
+					color: GAME_GOLD,
+					label: "Season level",
+					value: num(data.xp.levelEnd),
+				},
+				{ label: "Missions", value: "0" },
+				{ label: "Robots", value: "0" },
 			],
 			"paper"
 		),
-		inset(
-			stats(
-				[
-					{
-						color: C.gold,
-						label: "Season level",
-						value: num(data.xp.levelEnd),
-					},
-					{ label: "Missions", value: "0" },
-					{ label: "Robots", value: "0" },
-				],
-				"inset",
-				{ bottom: 6 }
-			)
-		),
 		news.length > 0 ? plate("While you were away", "paper") : null,
-		news.length > 0
-			? bullets(
-					news.map((n) => n),
-					"paper"
-				)
-			: null,
+		news.length > 0 ? bullets([...news], "paper") : null,
 		next.length > 0 ? plate("Still within reach", "paper") : null,
 		next.length > 0 ? goals(next) : null,
 		para(
-			"One mission is enough to get your name back on the board. Bring a friend if you are rusty.",
+			"One mission is enough to get your name back on the board. Bring a friend if you're rusty.",
 			"paper",
 			{ top: 4 }
 		),
 		button("Back to the front", link(ctx, "/play"), "paper", {
-			bottom: 10,
 			variant: "red",
 		}),
 	]);
@@ -450,6 +382,8 @@ export function monthlyReport(
 	const quiet = isQuietMonth(data);
 	const month = data.monthLabel.split(" ")[0] ?? data.monthLabel;
 	const a = data.activity;
+	// One red button per email: a quiet month's is "Back to the front".
+	const seasonIsMain = !quiet;
 
 	const body = parts([
 		hero(
@@ -461,16 +395,16 @@ export function monthlyReport(
 					}
 				: {
 						kicker: `Monthly debrief, ${data.monthLabel}`,
-						sub: `Prepared for ${name} by order of the Administrator. Here is what you did to Gray Mann's robots this month.`,
+						sub: `Here's your month, ${name}: what you did to Gray Mann's robots, what you earned, and what's next.`,
 						title: "Your month in Mann vs. Machine",
 					}
 		),
 		sheet(quiet ? quietReport(data, ctx) : activeReport(data, ctx), {
-			fileNo: `File ${data.monthLabel}`,
-			form: "Mann Co. field report",
+			fileNo: data.monthLabel,
+			form: "Field report",
 			stamp: quiet ? "No activity" : "Reviewed",
 		}),
-		data.newSeason ? seasonBlock(data.newSeason, ctx) : null,
+		data.newSeason ? seasonBlock(data.newSeason, ctx, seasonIsMain) : null,
 	]);
 
 	const subject = quiet

@@ -32,7 +32,7 @@ export function confirmEmail(
 		hero({
 			kicker: "Confirm your address",
 			sub: [
-				`Hello ${name}. Steam does not hand out email addresses, so we ask. Press the button and we will know `,
+				`Hello ${name}. Steam keeps email addresses to itself, so we ask. One press and we know `,
 				{ b: data.email },
 				" really reaches you.",
 			],
@@ -55,7 +55,7 @@ export function confirmEmail(
 			{ muted: true, size: 13 }
 		),
 		para(
-			"Did not ask for this? Then somebody typed your address by mistake. Ignore this email and nothing happens: no list, no more mail.",
+			"Didn't ask for this? Then somebody typed your address by mistake. Ignore this email and nothing happens: no list, no more mail.",
 			"dark",
 			{ muted: true, size: 13 }
 		),

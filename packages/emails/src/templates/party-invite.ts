@@ -5,6 +5,7 @@ import {
 	esc,
 	FONT_BODY,
 	FONT_HEAD,
+	FONT_LABEL,
 	hero,
 	link,
 	media,
@@ -18,26 +19,26 @@ import { shell } from "../layout";
 import type { EmailContext, RenderedEmail } from "../types";
 
 export interface PartyInviteData {
+	/** "Advanced", "Expert". */
+	difficulty?: string | null;
+	/** How long the invite holds. */
+	expiresInMinutes?: number | null;
 	/** The friend's name as shown on Renown. */
 	inviterName: string;
-	/** "Broken Parts". */
-	missionName: string;
-	/** "Mann Manor", shown with the mission. */
-	mapName?: string | null;
+	/** Absolute link or site path that joins the squad. */
+	joinUrl: string;
 	/** "mvm_mannworks": picks /assets/maps/<mapId>.png. */
 	mapId?: string | null;
 	/** Override the map picture, a site path (workshop maps are .jpg). */
 	mapImagePath?: string | null;
-	/** "Advanced", "Expert". */
-	difficulty?: string | null;
-	/** Absolute link or site path that joins the squad. */
-	joinUrl: string;
-	/** Who is in the squad already, by name. */
-	squad?: readonly string[];
+	/** "Mann Manor", shown with the mission. */
+	mapName?: string | null;
 	/** Squad size limit, usually 6. */
 	maxSize?: number;
-	/** How long the invite holds. */
-	expiresInMinutes?: number | null;
+	/** "Broken Parts". */
+	missionName: string;
+	/** Who is in the squad already, by name. */
+	squad?: readonly string[];
 }
 
 export function partyInvite(
@@ -54,7 +55,8 @@ export function partyInvite(
 		data.mapImagePath ??
 		(data.mapId ? `/assets/maps/${encodeURIComponent(data.mapId)}.png` : null);
 
-	const missionHtml = `<div style="font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.red}">Mission</div><div class="h" style="margin-top:2px;font-family:${FONT_HEAD};font-size:26px;line-height:28px;font-weight:bold;text-transform:uppercase;color:${C.ink}">${esc(data.missionName)}</div>${where ? `<div style="margin-top:4px;font-family:${FONT_BODY};font-size:13px;line-height:18px;color:${C.inkMuted}">${esc(where)}</div>` : ""}<div style="margin-top:12px;font-family:${FONT_BODY};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:${C.red}">Squad, ${esc(`${squad.length} of ${max}`)}</div><div style="margin-top:3px;font-family:${FONT_BODY};font-size:13px;line-height:19px;color:${C.ink}">${squad.map((m) => esc(m)).join(", ")}${open > 0 ? `<span style="color:${C.inkMuted}">, ${esc(plural(open, "open slot"))}</span>` : ""}</div>`;
+	const small = `font-family:${FONT_LABEL};font-size:12px;line-height:16px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:${C.link}`;
+	const missionHtml = `<div class="t-red" style="${small}">Mission</div><div class="t-head" style="margin-top:4px;font-family:${FONT_HEAD};font-size:24px;line-height:28px;font-weight:bold;color:${C.head}">${esc(data.missionName)}</div>${where ? `<div class="t-muted" style="margin-top:4px;font-family:${FONT_BODY};font-size:13px;line-height:18px;color:${C.muted}">${esc(where)}</div>` : ""}<div class="t-red" style="margin-top:14px;${small}">Squad, ${esc(`${squad.length} of ${max}`)}</div><div class="t-ink" style="margin-top:4px;font-family:${FONT_BODY};font-size:14px;line-height:20px;color:${C.ink}">${squad.map((m) => esc(m)).join(", ")}${open > 0 ? `<span class="t-muted" style="color:${C.muted}">, ${esc(plural(open, "open slot"))}</span>` : ""}</div>`;
 	const missionText = [
 		`Mission: ${data.missionName}${where ? ` (${where})` : ""}`,
 		`Squad, ${squad.length} of ${max}: ${squad.join(", ")}`,
@@ -65,9 +67,9 @@ export function partyInvite(
 			kicker: "Squad invite",
 			sub: [
 				{ b: data.inviterName },
-				` wants you on their squad, ${name}. Their seat is warm, the upgrade station is stocked, and there is room for one more Heavy. Or whoever you are.`,
+				` wants you on their squad, ${name}. The upgrade station is stocked and there is room for one more Heavy. Or whoever you are.`,
 			],
-			title: "You have been called up",
+			title: "You've been called up",
 		}),
 		sheet(
 			parts([
@@ -81,16 +83,16 @@ export function partyInvite(
 							},
 							missionHtml,
 							missionText,
-							"paper"
+							"dark"
 						)
 					: {
-							html: `<tr><td class="pp" style="padding:0 26px 14px 26px">${missionHtml}</td></tr>`,
+							html: `<tr><td class="px" style="padding:0 40px 16px 40px">${missionHtml}</td></tr>`,
 							text: missionText,
 						},
 			]),
-			{ form: "Squad orders", stamp: "Urgent" }
+			{ form: "Squad orders", stamp: "Open" }
 		),
-		button("Join the squad", join, "dark", { top: 8, variant: "red" }),
+		button("Join the squad", join, "dark", { top: 4, variant: "red" }),
 		data.expiresInMinutes
 			? para(
 					`The invite holds for ${plural(data.expiresInMinutes, "minute")}. After that, ask ${data.inviterName} for a new one.`,

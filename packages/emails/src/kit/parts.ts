@@ -1,6 +1,6 @@
 // Email kit: parts (an HTML row and its text twin), tones and inline text.
 
-import { C } from "./palette";
+import { C, tint } from "./palette";
 import { esc } from "./text";
 
 // ---------- Parts: an HTML row and its text twin ----------
@@ -24,14 +24,16 @@ export function parts(list: Maybe<Part>[]): Part {
 }
 
 /**
- * Where a block sits: on a dark menu panel, on the paper dossier, or in a
- * dark inset on the paper (used for quality colours and gold XP, which need
- * a dark ground to read).
+ * Where a block sits. "dark" and "paper" are the letter itself (the names
+ * stay from the old dossier look, so templates did not have to change);
+ * "inset" is inside a soft box on the letter, with tighter sides.
  */
 export type Tone = "dark" | "paper" | "inset";
 
 interface ToneStyle {
+	/** Padding class that tightens on phones. */
 	cls: string;
+	/** Small label colour. */
 	label: string;
 	muted: string;
 	side: number;
@@ -41,37 +43,21 @@ interface ToneStyle {
 	tileEdge: string;
 }
 
+const LETTER: ToneStyle = {
+	cls: "px",
+	label: C.link,
+	muted: C.muted,
+	side: 40,
+	strong: C.head,
+	text: C.ink,
+	tile: C.box,
+	tileEdge: C.line,
+};
+
 export const TONES: Record<Tone, ToneStyle> = {
-	dark: {
-		cls: "px",
-		label: C.orange,
-		muted: C.muted,
-		side: 32,
-		strong: C.plateHi,
-		text: C.text,
-		tile: C.timber,
-		tileEdge: C.panelEdge,
-	},
-	inset: {
-		cls: "pi",
-		label: C.orange,
-		muted: C.muted,
-		side: 18,
-		strong: C.plateHi,
-		text: C.text,
-		tile: C.timber,
-		tileEdge: C.panelEdge,
-	},
-	paper: {
-		cls: "pp",
-		label: C.red,
-		muted: C.inkMuted,
-		side: 26,
-		strong: C.ink,
-		text: C.ink,
-		tile: C.paperTile,
-		tileEdge: C.paperEdge,
-	},
+	dark: LETTER,
+	inset: { ...LETTER, cls: "pi", side: 20, tile: C.card },
+	paper: LETTER,
 };
 
 export function toneStyle(tone: Tone): ToneStyle {
@@ -89,6 +75,22 @@ export function row(
 	return `<tr><td class="${t.cls}" align="${align}" style="padding:${top}px ${t.side}px ${bottom}px ${t.side}px;text-align:${align}">${inner}</td></tr>`;
 }
 
+/** A coloured span: game colours get their letter twin and a dark class. */
+export function colour(
+	textValue: string,
+	color: string,
+	opts: { bold?: boolean } = {}
+): string {
+	const t = tint(color);
+	const cls = t.cls ? ` class="${t.cls}"` : "";
+	return `<span${cls} style="color:${t.color};${opts.bold === false ? "" : "font-weight:bold;"}">${esc(textValue)}</span>`;
+}
+
+/** A link in the letter's link colour. */
+export function anchor(href: string, label: string, bold = false): string {
+	return `<a href="${esc(href)}" target="_blank" class="lnk" style="color:${C.link};text-decoration:underline${bold ? ";font-weight:bold" : ""}">${esc(label)}</a>`;
+}
+
 // ---------- Inline text ----------
 
 /** A run of text: plain, bold, coloured (item quality, gold) or a link. */
@@ -98,9 +100,8 @@ export type Inline =
 	| { t: string; color: string; bold?: boolean }
 	| { t: string; href: string };
 
-export function inline(content: Inline | Inline[], tone: Tone): Part {
+export function inline(content: Inline | Inline[], _tone: Tone): Part {
 	const list = Array.isArray(content) ? content : [content];
-	const s = TONES[tone];
 	let html = "";
 	let text = "";
 	for (const piece of list) {
@@ -108,13 +109,13 @@ export function inline(content: Inline | Inline[], tone: Tone): Part {
 			html += esc(piece);
 			text += piece;
 		} else if ("b" in piece) {
-			html += `<strong style="color:${s.strong};font-weight:bold">${esc(piece.b)}</strong>`;
+			html += `<strong class="t-head" style="color:${C.head};font-weight:bold">${esc(piece.b)}</strong>`;
 			text += piece.b;
 		} else if ("href" in piece) {
-			html += `<a href="${esc(piece.href)}" target="_blank" style="color:${tone === "paper" ? C.red : C.orange};text-decoration:underline">${esc(piece.t)}</a>`;
+			html += anchor(piece.href, piece.t);
 			text += `${piece.t} (${piece.href})`;
 		} else {
-			html += `<span style="color:${piece.color};${piece.bold === false ? "" : "font-weight:bold;"}">${esc(piece.t)}</span>`;
+			html += colour(piece.t, piece.color, { bold: piece.bold });
 			text += piece.t;
 		}
 	}

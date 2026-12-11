@@ -159,6 +159,7 @@ export {
 	EXAMPLE_CONTEXT,
 } from "./examples";
 export { bars, dollars, esc, maskAddress, whenUtc } from "./kit";
+export { LAYOUT_MARK } from "./layout";
 export * from "./records-page";
 export * from "./templates/account/account-deleted";
 export type {

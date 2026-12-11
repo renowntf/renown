@@ -8,6 +8,7 @@ import {
 	type EmailContext,
 	EXAMPLE_CONTEXT,
 	isQuietMonth,
+	LAYOUT_MARK,
 	monthlyReport,
 	type RenderedEmail,
 	receipt,
@@ -112,7 +113,7 @@ describe.each(cases)("%s", (_name, id, data) => {
 			expect(img).toMatch(/\salt="[^"]+"/);
 			expect(img).toMatch(/\ssrc="https:\/\/renown\.tf\//);
 		}
-		expect(mail.html).toContain('bgcolor="#1b1715"');
+		expect(mail.html).toContain(LAYOUT_MARK);
 		expect(mail.html.length).toBeLessThan(100_000);
 	});
 
@@ -181,9 +182,9 @@ describe("monthly report", () => {
 describe("receipt", () => {
 	test("bars for items, dollars only for passes", () => {
 		const mail = receipt(EMAIL_EXAMPLES.receipt, EXAMPLE_CONTEXT);
-		expect(mail.html).toContain("30 Australium bars");
-		expect(mail.html).toContain("Total in bars");
-		expect(mail.html).toContain("282 Australium bars");
+		expect(mail.html).toContain("30 bars");
+		expect(mail.html).toContain("Total in Australium bars");
+		expect(mail.text).toContain("Total in Australium bars: 282");
 		expect(mail.html).toContain("$4.99");
 		const itemsOnly = receipt(
 			{

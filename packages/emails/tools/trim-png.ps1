@@ -1,9 +1,18 @@
-# Crops the empty timber background off the bottom of preview screenshots.
-#   pwsh -NoProfile -File tools/trim-png.ps1 <png> [<png> ...]
-param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Paths)
+# Crops preview screenshots: first to -Width (when set, for phone shots),
+# then the empty page background off the bottom.
+#   pwsh -NoProfile -File tools/trim-png.ps1 [-Width 390] <png> [<png> ...]
+param(
+	[int]$Width = 0,
+	[Parameter(ValueFromRemainingArguments = $true)][string[]]$Paths
+)
 Add-Type -AssemblyName System.Drawing
 foreach ($path in $Paths) {
 	$bmp = [System.Drawing.Bitmap]::FromFile($path)
+	if ($Width -gt 0 -and $Width -lt $bmp.Width) {
+		$narrow = $bmp.Clone((New-Object System.Drawing.Rectangle 0, 0, $Width, $bmp.Height), $bmp.PixelFormat)
+		$bmp.Dispose()
+		$bmp = $narrow
+	}
 	$rect = New-Object System.Drawing.Rectangle 0, 0, $bmp.Width, $bmp.Height
 	$data = $bmp.LockBits($rect, [System.Drawing.Imaging.ImageLockMode]::ReadOnly, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
 	$bytes = New-Object byte[] ($data.Stride * $bmp.Height)

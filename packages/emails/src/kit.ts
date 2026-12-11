@@ -2,9 +2,10 @@
 // table row and its plain-text twin at the same time, so the two versions of
 // an email never drift apart.
 //
-// Email HTML rules kept here: table layout, inline styles, bgcolor attributes
-// for clients that drop CSS backgrounds, 600px column, no web fonts that
-// anything depends on, no scripts, absolute image URLs with alt text.
+// Email HTML rules kept here: table layout, inline styles in the light
+// colours, bgcolor attributes for clients that drop CSS backgrounds, classes
+// for the dark-mode swap, a 580px letter, no web fonts that anything depends
+// on, no scripts, absolute image URLs with alt text.
 
 // The blocks live in kit/: palette, text (safe strings, numbers and words),
 // parts (rows, tones, inline text) and blocks. This file is their one entry.
@@ -29,16 +30,30 @@ export {
 	stats,
 } from "./kit/blocks";
 export {
+	type LedgerRow,
+	type LedgerTotal,
+	ledger,
+	linkBox,
+} from "./kit/ledger";
+export {
 	C,
 	CLASS_NAMES,
 	COIN_COLOURS,
 	COIN_LABELS,
+	DARK,
 	FONT_BODY,
 	FONT_HEAD,
+	FONT_LABEL,
+	GAME_GOLD,
+	gameColourRules,
 	QUALITY_COLOURS,
 	QUALITY_LABELS,
+	type Tint,
+	tint,
 } from "./kit/palette";
 export {
+	anchor,
+	colour,
 	type Inline,
 	inline,
 	type Part,
