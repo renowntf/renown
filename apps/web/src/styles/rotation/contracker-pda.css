@@ -66,49 +66,114 @@
 	}
 }
 
-/* ---------- The bezel: keys, meter and lamp ---------- */
+/* ---------- The bezel: keys, switch, meter and lamp ---------- */
+
+/* The game's keys and switch, placed as its questmappanel.res puts them on
+ * the frame: Map at x 115 to 228 and the store at x 239 to 352, y 502 to 568;
+ * the Power switch at x 793 to 891, y 483 to 592. Each tile is the game's
+ * cyoa_pda_button or cyoa_pda_switch art, every state cut to one box. */
+.ct-key,
+.ct-switch {
+	position: absolute;
+	z-index: 4;
+	display: block;
+	padding: 0;
+	cursor: pointer;
+	background: center / 100% 100% no-repeat;
+	border: 0;
+	border-radius: 6px;
+}
 
 .ct-key {
-	position: absolute;
-	top: 83%;
-	z-index: 4;
-	width: 11.2%;
-	height: 9.9%;
-	padding: 0;
-	font-family: var(--rn-label);
-	font-size: clamp(9px, 1.7cqi, 17px);
-	line-height: 1;
-	color: #c9c4ab;
-	text-transform: uppercase;
-	text-shadow: 0 1px 0 #000;
-	cursor: pointer;
-	background:
-		url("/assets/tf2/contracker/button-off.webp") center / 100% 100% no-repeat;
-	border: 0;
-	border-radius: 4px;
+	top: 82.76%;
+	width: 11.85%;
+	height: 11.03%;
 }
 
-.ct-key--1 {
-	left: 12.03%;
+.ct-key--map {
+	left: 11.98%;
+	background-image: url("/assets/tf2/contracker/key-map-off.webp");
 }
 
-.ct-key--2 {
-	left: 24.9%;
+.ct-key--map:hover:enabled {
+	background-image: url("/assets/tf2/contracker/key-map-over.webp");
 }
 
-.ct-key:hover {
-	background-image: url("/assets/tf2/contracker/button-over.webp");
+.ct-key--map.is-lit,
+.ct-key--map:active:enabled {
+	background-image: url("/assets/tf2/contracker/key-map-on.webp");
 }
 
-.ct-key.is-lit {
-	color: #2a2725;
-	text-shadow: none;
-	background-image: url("/assets/tf2/contracker/button-on.webp");
+.ct-key--store {
+	left: 24.99%;
+	background-image: url("/assets/tf2/contracker/key-store-off.webp");
 }
 
-.ct-key:focus-visible {
+.ct-key--store:hover {
+	background-image: url("/assets/tf2/contracker/key-store-over.webp");
+}
+
+.ct-key--store:active {
+	background-image: url("/assets/tf2/contracker/key-store-on.webp");
+}
+
+.ct-switch {
+	top: 79.73%;
+	left: 82.99%;
+	width: 10.2%;
+	height: 18.01%;
+	background-image: url("/assets/tf2/contracker/switch-on.webp");
+	border-radius: 50%;
+}
+
+.ct-switch.is-down {
+	background-image: url("/assets/tf2/contracker/switch-off.webp");
+}
+
+.ct-switch:hover {
+	filter: brightness(1.12);
+}
+
+.ct-key:disabled,
+.ct-dev.is-off .ct-key,
+.ct-dev.is-off .ct-switch {
+	cursor: default;
+}
+
+.ct-key:focus-visible,
+.ct-switch:focus-visible {
 	outline: 2px solid #f2b35c;
 	outline-offset: 1px;
+}
+
+/* The words under them, in the game's QuestMap_Small: its screen typeface,
+ * white at 100 of 255, centred on each control. */
+.ct-dev__label {
+	position: absolute;
+	z-index: 4;
+	width: 15.3%;
+	font-family: var(--ct-font);
+	font-size: clamp(7px, 1.07cqi, 11px);
+	line-height: 1;
+	color: rgba(255, 255, 255, 0.4);
+	text-align: center;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.ct-dev__label--map {
+	top: 93.73%;
+	left: 9.62%;
+}
+
+.ct-dev__label--store {
+	top: 93.73%;
+	left: 23.1%;
+}
+
+.ct-dev__label--power {
+	top: 96.14%;
+	left: 80.47%;
 }
 
 /* The meter's scale: x 386 to 650, y 518 to 570 of the frame. */

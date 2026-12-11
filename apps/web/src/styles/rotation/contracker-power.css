@@ -9,7 +9,8 @@
  * second. Orange is the game's QuestMap_ActiveOrange, 212 127 25.
  *
  * data-power on .ct-dev: "wait" until first seen, "boot" while it powers on,
- * "on" after; data-glass while the glass is still dark. Without them (reduced
+ * "on" after, "down" once its Power switch is thrown off; data-glass while
+ * the glass is still dark. Without them (reduced
  * motion, an old browser) the screen just shows. */
 
 .ct-tv {
@@ -54,6 +55,40 @@
 
 .ct-dev[data-power="wait"] .ct-dev__meter i {
 	left: 0 !important;
+}
+
+/* Switched off: an old set's picture shrinking to a line, then a dot, then
+ * black. */
+.ct-dev[data-power="down"] .ct-tv__black {
+	opacity: 1;
+}
+
+.ct-dev[data-power="down"] .ct-tv__static {
+	animation:
+		ct-tv-noise 833ms steps(1) infinite,
+		ct-tv-down 500ms ease-in both;
+}
+
+@keyframes ct-tv-down {
+	0% {
+		opacity: 1;
+		transform: none;
+	}
+
+	45% {
+		opacity: 1;
+		transform: scale(1, 0.022);
+	}
+
+	80% {
+		opacity: 1;
+		transform: scale(0.004, 0.004);
+	}
+
+	100% {
+		opacity: 0;
+		transform: scale(0.004, 0.004);
+	}
 }
 
 /* On a wide device the sheet prints on the glass, so it waits for light. */
@@ -294,5 +329,9 @@
 @media (prefers-reduced-motion: reduce) {
 	.ct-node.is-on::before {
 		display: none;
+	}
+
+	.ct-dev[data-power="down"] .ct-tv__static {
+		animation: none;
 	}
 }
