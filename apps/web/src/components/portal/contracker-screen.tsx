@@ -6,7 +6,8 @@
 // a dark gridded screen with the globe faint behind it, the path of where you
 // are written over it, every contract a round black node inside a ring of
 // three segments that fills orange with your points, solid orange lines with
-// an arrowhead travelling each one, and a strip of stars along the bottom.
+// an arrowhead travelling each one, an orange wedge from the picked node to
+// its card, and a strip of stars along the bottom.
 // Where the nodes sit: contracker-map.ts. Styles:
 // styles/rotation/contracker-screen.css.
 
@@ -29,6 +30,8 @@ import {
 	type MapLayout,
 	type MapSpot,
 	mapPath,
+	pickedSpot,
+	wedgePoints,
 } from "./contracker-map";
 import { progressPercent } from "./shared";
 
@@ -152,8 +155,15 @@ function Node({
 	);
 }
 
-/** The lines between a chain's nodes, and the arrowhead on each. */
-function Links({ layout }: { layout: MapLayout }) {
+/** The lines between a chain's nodes, the arrowhead on each, and the wedge
+ * from the picked node to its card. */
+function Links({
+	layout,
+	picked,
+}: {
+	layout: MapLayout;
+	picked: MapSpot | null;
+}) {
 	const links = [...chainLinks(layout.daily), ...chainLinks(layout.weekly)];
 	return (
 		<>
@@ -165,6 +175,13 @@ function Links({ layout }: { layout: MapLayout }) {
 			>
 				<polyline points={chainPoints(layout.daily)} />
 				<polyline points={chainPoints(layout.weekly)} />
+				{picked ? (
+					<polygon
+						className="ct-map__wedge"
+						key={`${picked.x},${picked.y}`}
+						points={wedgePoints(picked)}
+					/>
+				) : null}
 			</svg>
 			{links.map((link) => (
 				<i
@@ -278,7 +295,10 @@ export function MapScreen({
 		<>
 			<Head chain={chain} clock={clockOf(chain, rotation, boss, now)} />
 			<div className="ct-map">
-				<Links layout={layout} />
+				<Links
+					layout={layout}
+					picked={pickedSpot(shown, daily, weekly, layout)}
+				/>
 				{boss ? (
 					<Node
 						done={false}

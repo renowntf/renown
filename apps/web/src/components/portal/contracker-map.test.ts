@@ -11,7 +11,9 @@ import {
 	mapLayout,
 	mapPath,
 	mapSettled,
+	pickedSpot,
 	shownPick,
+	wedgePoints,
 } from "./contracker-map";
 
 const PUBLIC = join(import.meta.dir, "..", "..", "..", "public");
@@ -107,6 +109,28 @@ describe("the ConTracker map", () => {
 		]);
 		expect(chainLinks([{ x: 50, y: 22 }])).toEqual([]);
 		expect(chainLinks([])).toEqual([]);
+	});
+
+	test("the wedge starts on the picked node, whichever chain holds it", () => {
+		const layout = mapLayout(3, 2, true);
+		const daily = ["d1", "d2", "d3"];
+		const weekly = ["w1", "w2"];
+		expect(pickedSpot(BOSS_PICK, daily, weekly, layout)).toEqual({
+			x: 50,
+			y: 13,
+		});
+		expect(pickedSpot("d3", daily, weekly, layout)).toEqual({ x: 76, y: 36 });
+		expect(pickedSpot("w2", daily, weekly, layout)).toEqual({ x: 88, y: 88 });
+		expect(pickedSpot("gone", daily, weekly, layout)).toBeNull();
+		expect(
+			pickedSpot(BOSS_PICK, daily, weekly, mapLayout(3, 2, false))
+		).toBeNull();
+	});
+
+	test("the wedge runs level from its node to the card's edge", () => {
+		expect(wedgePoints({ x: 76, y: 36 })).toBe("76,36 102.4,31 102.4,41");
+		// The lowest row still meets the card on its straight edge.
+		expect(wedgePoints({ x: 88, y: 88 })).toBe("88,88 102.4,81 102.4,91");
 	});
 
 	test("the path over the map is written the way the game writes it", () => {

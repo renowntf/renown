@@ -182,6 +182,8 @@ function Bezel({
 				aria-label="Power"
 				aria-pressed={on}
 				className={classes("ct-switch", !on && "is-down")}
+				// The game's own switch sound (ui/cyoa_switch.wav), not a button's.
+				data-sound="tab"
 				onClick={power}
 				type="button"
 			/>

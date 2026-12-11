@@ -4,19 +4,24 @@
  * game's Map key faint behind the nodes, the path row on top and the strip
  * of stars along the bottom. A node is a black disc in a ring of three
  * segments that fills orange; the links are solid orange lines with an
- * arrowhead travelling each one. Colours and the typeface: contracker-pda.css
- * (.ct-dev). The rings a click and a pick send out: contracker-power.css. */
+ * arrowhead travelling each one; an orange wedge runs from the picked node
+ * to its card. Sizes and greys are measured on frames of the game's own
+ * screen. Colours and the typeface: contracker-pda.css (.ct-dev). The rings a
+ * click and a pick send out: contracker-power.css. */
 
 /* The grid's lines are 20.5cqi apart: a quarter of the glass, which is 82cqi
  * wide and 46.84cqi high. The first one lies under the path row. */
 .ct-dev__screen {
+	--ct-rule: max(1px, 0.16cqi);
+	--ct-rule-ink: rgba(255, 255, 255, 0.1);
 	font-family: var(--ct-font);
+
 	background:
-		linear-gradient(rgba(255, 255, 255, 0.07) 0 1px, transparent 1px) 0 5.62cqi
-		/ 100% 20.5cqi,
-		linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px) 0 0
-		/ 20.5cqi 100%,
-		linear-gradient(#2d2d2d, #373533);
+		linear-gradient(var(--ct-rule-ink) 0 var(--ct-rule), transparent 0) 0
+		5.62cqi / 100% 20.5cqi,
+		linear-gradient(90deg, var(--ct-rule-ink) 0 var(--ct-rule), transparent 0) 0
+		0 / 20.5cqi 100%,
+		linear-gradient(#282828, #383632);
 }
 
 /* ---------- The path row ---------- */
@@ -77,14 +82,14 @@
 .ct-map::before {
 	width: 32cqi;
 	aspect-ratio: 1;
-	background: rgba(255, 255, 255, 0.045);
+	background: rgba(255, 255, 255, 0.075);
 	border-radius: 50%;
 }
 
 .ct-map::after {
 	width: 21cqi;
 	aspect-ratio: 256 / 172;
-	background: rgba(0, 0, 0, 0.18);
+	background: rgba(0, 0, 0, 0.24);
 	mask: url("/assets/tf2/contracker/bg-globe.webp") center / contain no-repeat;
 }
 
@@ -102,6 +107,20 @@
 	stroke-linejoin: round;
 	vector-effect: non-scaling-stroke;
 	stroke-width: var(--ct-line);
+}
+
+/* The game's pointer: an orange wedge from the picked node to its card. Only
+ * a wide device has the card on its glass. */
+.ct-map__wedge {
+	display: none;
+	fill: var(--ct-orange);
+	animation: ct-wedge 240ms ease-out both;
+}
+
+@keyframes ct-wedge {
+	from {
+		opacity: 0;
+	}
 }
 
 /* The arrowhead: it starts on its link's first node and runs to the next in
@@ -143,8 +162,10 @@
 /* ---------- The nodes ---------- */
 
 .ct-node {
-	--ct-node: clamp(26px, 4.9cqi, 48px);
-	--ct-ring: max(2.5px, calc(var(--ct-node) * 0.075));
+	/* On the game's screen a node is 5.45% of the device's width, its ring a
+	 * twelfth of the node and its icon three fifths. */
+	--ct-node: clamp(26px, 5.45cqi, 54px);
+	--ct-ring: max(2.5px, calc(var(--ct-node) * 0.085));
 
 	position: absolute;
 	z-index: 1;
@@ -165,8 +186,9 @@
 	display: block;
 	width: 100%;
 	height: 100%;
-	background: #1f1f1f;
+	background: #161616;
 	border-radius: 50%;
+	box-shadow: 0 0 0 1px #0d0d0d;
 }
 
 /* The ring: three segments, grey until your points turn them orange. */
@@ -203,7 +225,7 @@
 /* The game's white icon art, in the screen's orange. */
 .ct-node__icon {
 	position: absolute;
-	inset: 24%;
+	inset: 19%;
 	background: var(--ct-orange);
 	mask: var(--ct-icon) center / contain no-repeat;
 }
@@ -235,26 +257,26 @@
 	outline-offset: 3px;
 }
 
-/* Picked: the game's soft orange halo behind the node. */
+/* Picked: the game's soft orange glow behind the node. */
 .ct-node.is-on::after {
 	position: absolute;
-	inset: -24%;
+	inset: -34%;
 	z-index: -1;
 	pointer-events: none;
 	content: "";
-	background: rgba(212, 127, 25, 0.2);
+	background: radial-gradient(
+		closest-side,
+		rgba(212, 127, 25, 0.55) 60%,
+		rgba(212, 127, 25, 0.22) 80%,
+		transparent
+	);
 	border-radius: 50%;
-	box-shadow: inset 0 0 0 1px rgba(212, 127, 25, 0.4);
 }
 
 /* The community boss: bigger, with the ring the game sends out from the
  * contract you are on. */
 .ct-node--boss {
-	--ct-node: clamp(32px, 6.6cqi, 64px);
-}
-
-.ct-node--boss .ct-node__icon {
-	inset: 20%;
+	--ct-node: clamp(32px, 6.9cqi, 68px);
 }
 
 .ct-node--boss .ct-node__disc::after {
@@ -279,18 +301,17 @@
 	}
 }
 
-/* A node's name, under it; over it on the upper row of the zigzag, clear of
- * the lines; beside the boss. Only a wide device has the room. */
+/* A node's name in the game's small size, under it; over it on the upper row
+ * of the zigzag, clear of the lines; left of the boss, clear of the wedge.
+ * Only a wide device has the room. */
 .ct-node__name {
 	position: absolute;
 	top: calc(100% + 5px);
 	left: 50%;
 	display: none;
 	width: max-content;
-	max-width: 10.4cqi;
-	max-height: 2.3em;
-	overflow: hidden;
-	font-size: clamp(9px, 1.25cqi, 12px);
+	max-width: 11.6cqi;
+	font-size: clamp(9px, 1.1cqi, 10.8px);
 	line-height: 1.15;
 	text-align: center;
 	text-wrap: balance;
@@ -305,10 +326,11 @@
 
 .ct-node--boss .ct-node__name {
 	top: 50%;
-	left: calc(100% + 8px);
+	right: calc(100% + 10px);
+	left: auto;
 	max-width: 15cqi;
 	font-size: clamp(10px, 1.45cqi, 14px);
-	text-align: left;
+	text-align: right;
 	translate: 0 -50%;
 }
 
@@ -335,6 +357,10 @@
 
 	.ct-node__name {
 		display: block;
+	}
+
+	.ct-map__wedge {
+		display: inline;
 	}
 
 	.ct-strip {
@@ -375,6 +401,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.ct-arrow,
+	.ct-map__wedge,
 	.ct-node:hover .ct-node__disc,
 	.ct-node:focus-visible .ct-node__disc,
 	.ct-node--boss .ct-node__disc::after {

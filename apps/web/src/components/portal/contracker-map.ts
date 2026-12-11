@@ -135,6 +135,39 @@ export function chainLinks(spots: readonly MapSpot[]): MapLink[] {
 	});
 }
 
+/** Where the picked node sits: the boss's spot, or the spot of its contract
+ * in the daily or the weekly chain. Null when the map does not hold it. */
+export function pickedSpot<T>(
+	shown: T | typeof BOSS_PICK,
+	daily: readonly T[],
+	weekly: readonly T[],
+	layout: MapLayout
+): MapSpot | null {
+	if (shown === BOSS_PICK) {
+		return layout.boss;
+	}
+	return (
+		layout.daily[daily.indexOf(shown as T)] ??
+		layout.weekly[weekly.indexOf(shown as T)] ??
+		null
+	);
+}
+
+/** The card's left edge on a wide device, in percent of the map's width: it
+ * stands just right of the map. */
+const CARD_EDGE = 102.4;
+/** Half the wedge's height where it meets the card, in percent of the map's
+ * height: the game's wedge is 3.3% of the device's width there. */
+const WEDGE_HALF = 5;
+
+/** The game's pointer from the picked node to its card, as an SVG polygon's
+ * points: it leaves the node's centre and meets the card level with the node,
+ * kept on the card's straight edge. */
+export function wedgePoints(spot: MapSpot): string {
+	const y = Math.min(Math.max(spot.y, 4), 86);
+	return `${spot.x},${spot.y} ${CARD_EDGE},${y - WEDGE_HALF} ${CARD_EDGE},${y + WEDGE_HALF}`;
+}
+
 /** Which part of the map a pick belongs to. */
 export type MapChain = "boss" | "daily" | "weekly";
 

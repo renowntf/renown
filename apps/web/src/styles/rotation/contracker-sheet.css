@@ -10,8 +10,8 @@
  * contracker-pda.css. */
 
 .ct-page {
-	--ct-state: #5c5c5c;
-	--ct-bar: #2d2d2d;
+	--ct-state: #676767;
+	--ct-bar: #262626;
 	--ct-bar-ink: var(--ct-orange);
 
 	display: grid;
@@ -23,7 +23,7 @@
 	font-size: 12.5px;
 	line-height: 1.35;
 	color: var(--ct-pale);
-	background: #353535;
+	background: #302f2b;
 	border: 2px solid var(--ct-state);
 	border-radius: 10px;
 	box-shadow: var(--rn-drop);
@@ -59,7 +59,7 @@
 	line-height: 1.1;
 	color: var(--ct-orange);
 	text-align: right;
-	background: #202220;
+	background: #121212;
 }
 
 /* The contract's name, and the game's icon for what it counts. */
@@ -219,7 +219,7 @@
 	font-size: 13px;
 	color: var(--ct-orange);
 	text-transform: none;
-	background: #202220;
+	background: #121212;
 	border-radius: 0;
 }
 
