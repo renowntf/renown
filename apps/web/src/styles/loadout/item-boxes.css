@@ -1,77 +1,77 @@
 /* ---------- Body ---------- */
 
 .ld-body {
+	--ld-gap: 12px;
+	--ld-tile-h: 168px;
+
 	display: grid;
 	grid-template-columns: minmax(0, 320px) minmax(0, 1fr) minmax(0, 320px);
 	gap: 18px;
-	align-items: stretch;
+	align-items: start;
 	min-height: 520px;
 }
 
-.ld-col {
+.ld-col,
+.ld-wear {
 	display: grid;
 	grid-auto-rows: min-content;
-	gap: 18px;
-	align-content: center;
+	gap: var(--ld-gap, 12px);
+	align-content: start;
 	padding: 0;
 	margin: 0;
 	list-style: none;
 }
 
-/* One item box, after TF2's loadout: a dark panel with the slot's name on
-   its rim, the item art filling a backpack tile bordered in the item's
-   quality colour, and the name in that colour. Weapon boxes keep the last
-   run's Upgrade Station buys along the bottom. */
+/* One item tile, after TF2's loadout (the game's loadout_rect: a near-black
+   fill inside a thin tan line, round corners). The backpack icon stands big
+   in the middle and the name sits under it in the item's quality colour.
+   The slot's name is the small dim word in the corner, the way TF2 labels
+   its slots. Weapon tiles add the Renown tokens held for the slot and the
+   last run's Upgrade Station buys. */
 .ld-item {
 	--quality: var(--q-normal);
 	position: relative;
 	display: grid;
-	grid-template-areas:
-		"art text"
-		"run run";
-	grid-template-columns: 116px minmax(0, 1fr);
-	gap: 10px 12px;
-	align-items: center;
+	grid-template-rows: minmax(64px, 1fr);
+	grid-auto-rows: auto;
+	gap: 6px;
+	justify-items: center;
+	min-width: 0;
+	min-height: var(--ld-tile-h, 168px);
 	padding: 16px 12px 12px;
-	background: linear-gradient(
-		color-mix(in srgb, var(--rn-panel) 92%, var(--rn-cream)),
-		var(--rn-panel)
-	);
-	background-origin: border-box;
-	border: 2px solid transparent;
-	border-radius: 6px;
-	box-shadow: var(--rn-inset-shine-thin), var(--rn-drop-3-45);
+	text-align: center;
+	background: #292526;
+	border-radius: 9px;
+	box-shadow: inset 0 0 0 1.5px rgba(132, 117, 107, 0.78);
 }
 
 .ld-item__slot {
 	position: absolute;
-	top: -10px;
-	left: 10px;
-	padding: 2px 8px 0;
+	top: 9px;
+	left: 12px;
 	font-family: var(--rn-display);
-	font-size: 12px;
-	color: var(--rn-ink);
+	font-size: 11px;
+	line-height: 1;
+	color: color-mix(in srgb, var(--rn-tan) 48%, transparent);
 	text-transform: uppercase;
-	background: var(--rn-tan);
-	background-origin: border-box;
-	border: 1px solid transparent;
-	border-radius: var(--rn-r-label);
 }
 
-/* Hold: puts this weapon in the 3D merc's hands, a tag on the box's rim
+/* Hold: puts this weapon in the 3D merc's hands, a tag in the tile's corner
    across from the slot's name. The weapon held now reads "In hand", lit. */
 .ld-item__hold {
 	position: absolute;
-	top: -11px;
-	right: 10px;
-	padding: 3px 9px 1px;
+	top: 6px;
+	right: 6px;
+	z-index: 1;
+	padding: 4px 9px 2px;
 	font-family: var(--rn-display);
-	font-size: 12px;
-	color: var(--rn-muted);
+	font-size: 11px;
+	line-height: 1;
+	color: var(--rn-tan);
 	text-transform: uppercase;
 	cursor: pointer;
-	background: var(--rn-panel);
-	border: 1px solid color-mix(in srgb, var(--rn-tan) 55%, transparent);
+	background: #3c352e;
+	border: 0;
 	border-radius: var(--rn-r-label);
 	transition:
 		color 120ms ease,
@@ -92,50 +92,57 @@
 	color: var(--rn-ink);
 	cursor: default;
 	background: var(--rn-cream);
-	border-color: var(--rn-cream);
 }
 
-/* The backpack tile: lit from the middle, tinted by the quality. */
+/* The icon fills what the words leave of the tile. A weapon's backpack icon
+   is drawn small inside its square, so it is shown larger than the space and
+   the square's empty edges fall outside, as in TF2. */
 .ld-item__art {
-	display: grid;
-	grid-area: art;
-	place-items: center;
-	width: 116px;
-	height: 92px;
+	position: relative;
+	width: 100%;
+	min-height: 64px;
 	overflow: hidden;
-	background: radial-gradient(
-		circle at 50% 40%,
-		color-mix(in srgb, var(--quality) 20%, #3d362f),
-		#1c1814 78%
-	);
-	border: 2px solid color-mix(in srgb, var(--quality) 70%, #14100d);
-	border-radius: var(--rn-r-control);
-	box-shadow:
-		inset 0 0 0 1px rgba(0, 0, 0, 0.55),
-		inset 0 -12px 18px rgba(0, 0, 0, 0.3);
 }
 
 .ld-item__art img {
+	position: absolute;
+	inset: 0;
 	width: 100%;
 	height: 100%;
-	padding: 4px;
 	object-fit: contain;
 	filter: var(--rn-lift-3);
 }
 
+.ld-item--weapon .ld-item__art img {
+	transform: scale(1.35);
+}
+
+/* A cosmetic's paint, as the backpack's paint splat: a dot by the icon. */
+.ld-item__dab {
+	position: absolute;
+	right: calc(50% - 62px);
+	bottom: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	box-shadow:
+		inset 2px 2px 0 rgba(255, 255, 255, 0.25),
+		0 0 0 2px #292526;
+}
+
 .ld-item__text {
 	display: grid;
-	grid-area: text;
 	gap: 5px;
-	align-content: center;
+	justify-items: center;
 	min-width: 0;
+	max-width: 100%;
 }
 
 .ld-item__text b {
 	font-family: var(--rn-display);
-	font-size: 18px;
+	font-size: 17px;
 	font-weight: 400;
-	line-height: 1.02;
+	line-height: 1.04;
 	color: var(--quality);
 	text-transform: uppercase;
 	overflow-wrap: anywhere;
@@ -147,6 +154,12 @@
 	text-transform: none;
 }
 
+/* TF2 writes a stock weapon's name in its menu cream, not a quality grey. */
+.ld-item--weapon[data-real="false"] .ld-item__name {
+	color: var(--rn-tan);
+	filter: none;
+}
+
 .ld-item__text small {
 	font-family: var(--rn-label);
 	font-size: 13px;
@@ -155,27 +168,41 @@
 	text-transform: uppercase;
 }
 
-.ld-item--weapon[data-real="false"] .ld-item__text > small {
-	color: color-mix(in srgb, var(--rn-muted) 75%, transparent);
+.ld-item__text .ld-item__effect {
+	color: #c9a2e6;
 }
 
-/* No spell equipped: the slot shows a spell, greyed out. */
+/* An empty slot is TF2's bare tile: only its dim words. */
 .ld-item[data-empty="true"] .ld-item__art img {
 	opacity: 0.3;
 	filter: grayscale(1);
 }
 
-/* The Renown part of a box: a red tag, the tier, then the four counts. */
+.ld-item[data-empty="true"] .ld-item__text b {
+	color: color-mix(in srgb, var(--rn-tan) 60%, transparent);
+	filter: none;
+}
+
+/* A tile that opens a shelf lights up under the pointer, like TF2's
+   (loadout_rect_mouseover). */
+.ld-item--locker:hover {
+	background: #3c352e;
+}
+
+.ld-item--locker .ld-item__art {
+	display: grid;
+	place-items: center;
+}
+
+/* The Renown tokens held for a slot: its words, then the four counts. */
 .ld-tokens {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 4px 6px;
+	gap: 4px 8px;
 	align-items: center;
-	padding-top: 5px;
-	border-top: 1px solid rgba(235, 226, 202, 0.1);
+	justify-content: center;
 }
 
-.ld-tokens__tag,
 .ld-panel__tag {
 	padding: 2px 6px 0;
 	font-family: var(--rn-display);
@@ -187,21 +214,17 @@
 	border-radius: var(--rn-r-label);
 }
 
-.ld-tokens .ld-pips {
-	flex-basis: 100%;
-}
-
 /* Token counts per tier: four chips in the tier colours. */
 .ld-pips {
 	display: flex;
-	gap: 4px;
+	gap: 3px;
 }
 
 .ld-pip {
-	min-width: 30px;
+	min-width: 26px;
 	padding: 3px 5px 1px;
 	font-family: var(--rn-display);
-	font-size: 13px;
+	font-size: 12px;
 	line-height: 1;
 	color: #fff;
 	text-align: center;
@@ -213,4 +236,45 @@
 .ld-pip[data-empty="true"] {
 	color: rgba(255, 255, 255, 0.45);
 	background: color-mix(in srgb, var(--tier) 25%, #2a2420);
+}
+
+/* ---------- The Renown row under the merc ---------- */
+
+/* What Renown adds to the merc, in the same tiles: the spell, the class
+   tokens, the hat and the paint, four across. */
+.ld-kit {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+
+.ld-kit__head {
+	display: flex;
+	grid-column: 1 / -1;
+	gap: 8px;
+	align-items: center;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.ld-kit > .ld-stack:only-of-type {
+	grid-column: 1 / -1;
+}
+
+.ld-stack {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ld-kit .ld-item {
+	min-height: 156px;
 }

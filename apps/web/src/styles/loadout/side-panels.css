@@ -1,12 +1,8 @@
-/* ---------- The right column's panels: TF2 and Renown ---------- */
+/* ---------- A panel in the right column ---------- */
 
-.ld-stack {
-	display: grid;
-	gap: 18px;
-	padding: 0;
-	margin: 0;
-	list-style: none;
-}
+/* Where there are no tiles to show (no Steam, a private backpack, nothing
+   worn), a panel tagged with its source says so. On a public profile the
+   class's last run has one too. */
 
 .ld-panel {
 	--panel: #b8383b;
@@ -14,11 +10,8 @@
 	gap: 8px;
 	padding: 9px 10px 10px;
 	background: rgba(0, 0, 0, 0.22);
-	background-origin: border-box;
-	border: 2px solid transparent;
-	border-top: 3px solid var(--panel);
-	border-radius: 6px;
-	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25);
+	border-radius: 9px;
+	box-shadow: inset 0 3px 0 var(--panel);
 }
 
 .ld-panel[data-source="tf2"] {
@@ -65,169 +58,4 @@
 
 .ld-panel__note[data-tone="warn"] {
 	color: #f0d9a8;
-}
-
-.ld-rows {
-	display: grid;
-	gap: 6px;
-	padding: 0;
-	margin: 0;
-	list-style: none;
-}
-
-/* A compact item row: a small backpack tile, the name, one line under it. */
-.ld-row {
-	--quality: var(--q-normal);
-	position: relative;
-	display: grid;
-	grid-template-columns: 64px minmax(0, 1fr);
-	gap: 10px;
-	align-items: center;
-	padding: 5px 8px 5px 5px;
-	background: linear-gradient(#3b342d, #2b2520);
-	background-origin: border-box;
-	border: 1px solid transparent;
-	border-radius: var(--rn-r-control);
-	box-shadow: var(--rn-drop-2-35);
-}
-
-.ld-row__art {
-	position: relative;
-	display: grid;
-	place-items: center;
-	width: 64px;
-	height: 54px;
-	background: radial-gradient(
-		circle at 50% 40%,
-		color-mix(in srgb, var(--quality) 20%, #3d362f),
-		#1c1814 78%
-	);
-	border: 2px solid color-mix(in srgb, var(--quality) 70%, #14100d);
-	border-radius: var(--rn-r-control);
-}
-
-.ld-row__art img {
-	width: 100%;
-	height: 100%;
-	padding: 2px;
-	object-fit: contain;
-	filter: var(--rn-lift-2);
-}
-
-/* The paint, as the backpack's paint splat: a dot in the tile's corner. */
-.ld-row__paint {
-	position: absolute;
-	right: 2px;
-	bottom: 2px;
-	width: 14px;
-	height: 14px;
-	background-origin: border-box;
-	border: 2px solid transparent;
-	border-radius: 50%;
-	box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.25);
-}
-
-.ld-row__text {
-	display: grid;
-	gap: 2px;
-	min-width: 0;
-}
-
-.ld-row__text b {
-	font-family: var(--rn-display);
-	font-size: 15px;
-	font-weight: 400;
-	line-height: 1.05;
-	color: var(--quality);
-	overflow-wrap: anywhere;
-	filter: brightness(1.15);
-}
-
-.ld-row__text small {
-	font-family: var(--rn-label);
-	font-size: 12.5px;
-	line-height: 1.15;
-	color: var(--rn-muted);
-}
-
-.ld-row__text .ld-row__effect {
-	color: #c9a2e6;
-}
-
-.ld-row--locker[data-empty="true"] {
-	background: rgba(0, 0, 0, 0.16);
-	border-color: rgba(235, 226, 202, 0.16);
-	border-style: dashed;
-	box-shadow: none;
-}
-
-.ld-row--locker[data-empty="true"] .ld-row__art {
-	background: rgba(0, 0, 0, 0.2);
-	border: 2px dashed rgba(235, 226, 202, 0.16);
-}
-
-.ld-row--locker[data-empty="true"] b {
-	color: var(--rn-muted);
-	filter: none;
-}
-
-.ld-row__can {
-	width: 30px;
-	height: 30px;
-	background-origin: border-box;
-	border: 2px solid transparent;
-	border-radius: 50%;
-	box-shadow:
-		inset 3px 3px 0 rgba(255, 255, 255, 0.2),
-		var(--rn-drop-2-50);
-}
-
-/* A padlock, drawn: shackle and body. */
-.ld-row__lock {
-	position: relative;
-	width: 22px;
-	height: 26px;
-}
-
-.ld-row__lock::before {
-	position: absolute;
-	top: 0;
-	left: 3px;
-	width: 16px;
-	height: 14px;
-	content: "";
-	border: 3px solid rgba(235, 226, 202, 0.3);
-	border-bottom: 0;
-	border-radius: 9px 9px 0 0;
-}
-
-.ld-row__lock::after {
-	position: absolute;
-	bottom: 0;
-	left: 0;
-	width: 22px;
-	height: 15px;
-	content: "";
-	background: rgba(235, 226, 202, 0.3);
-	border-radius: 3px;
-}
-
-.ld-row__open {
-	position: absolute;
-	inset: 0;
-	z-index: 1;
-	padding: 0;
-	cursor: pointer;
-	background: transparent;
-	border: 0;
-	border-radius: inherit;
-}
-
-.ld-row__open:hover {
-	background: rgba(255, 255, 255, 0.05);
-}
-
-.ld-row__open:focus-visible {
-	outline: 3px solid var(--rn-cream);
-	outline-offset: 2px;
 }

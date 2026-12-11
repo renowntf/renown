@@ -64,7 +64,6 @@ export function TokenLine({
 				className="ld-tokens"
 				title={`Renown has no tokens for the ${box.label}. Its building upgrades are bought at the Upgrade Station as usual.`}
 			>
-				<span className="ld-tokens__tag">Renown</span>
 				<small>No tokens for this slot</small>
 			</span>
 		);
@@ -81,7 +80,6 @@ export function TokenLine({
 					: ""
 			}Robots drop ${box.token} weapon tokens. 20 Freelance make a Mercenary, 10 Mercenary a Commando, 5 Commando an Elite. Each tier raises this weapon's Upgrade Station limits in game. Best held: ${best ? best.label : "none yet"}.`}
 		>
-			<span className="ld-tokens__tag">Renown</span>
 			<small>{box.token} tokens</small>
 			<TierPips counts={counts} />
 		</span>

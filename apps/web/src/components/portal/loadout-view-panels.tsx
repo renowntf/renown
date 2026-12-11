@@ -1,8 +1,8 @@
 "use client";
 
-// The Loadout's panels around the merc: the class name and nine class tiles
-// across the top, the spell and class upgrades on the right, the Renown
-// Locker's worn hat and paint, and the spell book underneath.
+// The Loadout's panels around the merc: the class name and TF2's nine class
+// portraits across the top, the Renown row under the merc (the spell, the
+// class upgrades, the Locker's worn hat and paint), and the spell book.
 
 import type { PortalSnapshot } from "@renown/game-data";
 import { SPELLS } from "@renown/game-data";
@@ -12,9 +12,10 @@ import type { CosmeticItem, CosmeticKind } from "../cosmetics/types";
 import { QUALITY_INK } from "../cosmetics/types";
 import { ClassLevelMark } from "./class-levels";
 import { masteryOf } from "./class-mastery";
-import { LastRunStrip, runWhen } from "./loadout-parts";
+import { LastRunStrip, runWhen, TitleMark } from "./loadout-parts";
 import type { ClassLastRun } from "./loadout-upgrades";
 import {
+	classPortrait,
 	LOADOUT_CLASSES,
 	type LoadoutClass,
 	type LoadoutClassEntry,
@@ -23,21 +24,19 @@ import {
 } from "./loadout-view-data";
 import { MasteryMark, TierPips } from "./loadout-view-marks";
 import type { OpenLoadoutPage } from "./loadout-view-page";
-import { CLASS_ICON_URLS, spellArt, tokenArt } from "./shared";
+import { spellArt, tokenArt } from "./shared";
 
 type Spell = (typeof SPELLS)[number];
 
-/** Top: the class name and the nine class tiles. */
+/** Top: the class name and the nine class portraits. */
 export function LoadoutHeader({
 	authenticated,
-	classIcon,
 	merc,
 	onSelect,
 	selectedClass,
 	snapshot,
 }: {
 	authenticated: boolean;
-	classIcon: string;
 	merc: LoadoutClassEntry;
 	onSelect: (id: LoadoutClass) => void;
 	selectedClass: LoadoutClass;
@@ -46,8 +45,9 @@ export function LoadoutHeader({
 	return (
 		<header className="ld-top">
 			<div className="ld-title">
-				<span className="ld-title__kicker">{merc.role}</span>
+				<TitleMark />
 				<h2>{merc.label}</h2>
+				<span className="ld-title__kicker">{merc.role}</span>
 			</div>
 			<div aria-label="Choose a class" className="ld-classes" role="tablist">
 				{LOADOUT_CLASSES.map((entry, index) => (
@@ -65,10 +65,10 @@ export function LoadoutHeader({
 					>
 						<Image
 							alt=""
-							height={48}
-							src={CLASS_ICON_URLS[entry.id] ?? classIcon}
+							height={194}
+							src={classPortrait(entry.id)}
 							unoptimized
-							width={48}
+							width={128}
 						/>
 						<MasteryMark
 							rank={masteryOf(snapshot, authenticated, entry.id).rank}
@@ -81,8 +81,8 @@ export function LoadoutHeader({
 	);
 }
 
-/** Right column, top: the equipped spell and the class's upgrade tokens,
- * with the last run's Upgrade Station buys for the class. */
+/** The Renown row, first half: the equipped spell and the class's upgrade
+ * tokens, with the last run's Upgrade Station buys for the class. */
 export function SpellAndClassStack({
 	classBest,
 	classCounts,
@@ -139,7 +139,6 @@ export function SpellAndClassStack({
 				>
 					<b>{merc.label} tokens</b>
 					<span className="ld-tokens">
-						<span className="ld-tokens__tag">Renown</span>
 						<small>{classBest ? `${classBest.label} tier` : "None yet"}</small>
 						<TierPips counts={classCounts} />
 					</span>
@@ -156,8 +155,9 @@ const LOCKER_SLOTS = [
 	{ kind: "paint", label: "Paint" },
 ] as const;
 
-/** Right column, bottom: the Renown hat and paint worn, each opening its
- * shelf of the Loadout. */
+/** The Renown row, second half: the Renown hat and paint worn, each tile
+ * opening its shelf of the Loadout. An empty slot is a bare tile, as in
+ * TF2. */
 export function LockerPanel({
 	onOpen,
 	wornItem,
@@ -166,64 +166,53 @@ export function LockerPanel({
 	wornItem: (kind: CosmeticKind) => CosmeticItem | undefined;
 }) {
 	return (
-		<section
-			aria-label="Renown cosmetics"
-			className="ld-panel"
-			data-source="renown"
-		>
-			<header className="ld-panel__head">
-				<span className="ld-panel__tag">Renown</span>
-				<h3>Cosmetics</h3>
-			</header>
-			<ul className="ld-rows">
-				{LOCKER_SLOTS.map((slot) => {
-					const worn = wornItem(slot.kind);
-					return (
-						<li
-							className="ld-row ld-row--locker"
-							data-empty={!worn}
-							key={slot.kind}
-							style={quality(worn ? QUALITY_INK[worn.quality] : undefined)}
-						>
-							<span aria-hidden="true" className="ld-row__art">
-								{worn?.image ? (
-									<Image
-										alt=""
-										height={96}
-										src={worn.image}
-										unoptimized
-										width={96}
-									/>
-								) : worn?.kind === "paint" && worn.color ? (
-									<span
-										className="ld-row__can"
-										style={{
-											background:
-												worn.color === "team"
-													? "linear-gradient(135deg, #b8383b 50%, #5885a2 50%)"
-													: worn.color,
-										}}
-									/>
-								) : (
-									<span className="ld-row__lock" />
-								)}
-							</span>
-							<span className="ld-row__text">
-								<b>{worn ? worn.name : `No ${slot.label.toLowerCase()}`}</b>
-								<small>{slot.label}</small>
-							</span>
-							<button
-								aria-label={`${slot.label}: open the ${slot.label} shelf`}
-								className="ld-row__open"
-								data-sound="panel-open"
-								onClick={() => onOpen(slot.kind)}
-								type="button"
-							/>
-						</li>
-					);
-				})}
-			</ul>
-		</section>
+		<ul aria-label="Renown cosmetics" className="ld-stack">
+			{LOCKER_SLOTS.map((slot) => {
+				const worn = wornItem(slot.kind);
+				return (
+					<li
+						className="ld-item ld-item--locker"
+						data-empty={!worn}
+						key={slot.kind}
+						style={quality(worn ? QUALITY_INK[worn.quality] : undefined)}
+					>
+						<span className="ld-item__slot">{slot.label}</span>
+						<span aria-hidden="true" className="ld-item__art">
+							{worn?.image ? (
+								<Image
+									alt=""
+									height={128}
+									src={worn.image}
+									unoptimized
+									width={128}
+								/>
+							) : null}
+							{!worn?.image && worn?.kind === "paint" && worn.color ? (
+								<span
+									className="ld-item__paint"
+									style={{
+										background:
+											worn.color === "team"
+												? "linear-gradient(135deg, #b8383b 50%, #5885a2 50%)"
+												: worn.color,
+									}}
+								/>
+							) : null}
+						</span>
+						<span className="ld-item__text">
+							<b>{worn ? worn.name : `No ${slot.label.toLowerCase()}`}</b>
+						</span>
+						<button
+							aria-label={`${slot.label}: open the ${slot.label} shelf`}
+							className="ld-item__open"
+							data-sound="panel-open"
+							onClick={() => onOpen(slot.kind)}
+							type="button"
+						/>
+					</li>
+				);
+			})}
+		</ul>
 	);
 }
 

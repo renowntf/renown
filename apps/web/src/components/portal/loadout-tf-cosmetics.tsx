@@ -1,8 +1,8 @@
 "use client";
 
 // The hats and miscs a merc wears in TF2, on the Loadout and the public
-// loadout: each with its backpack icon, quality colour, paint and unusual
-// effect.
+// loadout: each a tile with its backpack icon, quality colour, paint and
+// unusual effect.
 
 import type { TfClassLoadout, TfPosition, TfWornItem } from "@renown/game-data";
 import { TF_QUALITIES, tfPaintCss } from "@renown/game-data";
@@ -70,9 +70,10 @@ function itemName(
 	return catalog ? `Item ${item.defindex}` : "Reading...";
 }
 
-/** One hat or misc: the icon in a tile bordered in its quality colour, the
- * name in that colour, then its paint and unusual effect. */
-function WornRow({
+/** One hat or misc, as a tile of TF2's loadout: the backpack icon big in
+ * the middle with its paint in the corner, the name in the quality colour,
+ * then its paint and unusual effect. */
+function WornTile({
 	catalog,
 	effects,
 	item,
@@ -93,31 +94,31 @@ function WornRow({
 	const name = itemName(catalog, entry, item);
 	return (
 		<li
-			className="ld-row"
+			className="ld-item ld-item--worn"
 			style={{ "--quality": quality?.color ?? STOCK_QUALITY } as CSSProperties}
 			title={[name, quality?.label, effect, paintName]
 				.filter(Boolean)
 				.join(" · ")}
 		>
-			<span className="ld-row__art">
-				<TfIcon size={96} src={tfIconUrl(entry?.i)} />
+			<span className="ld-item__slot">Cosmetic</span>
+			<span className="ld-item__art">
+				<TfIcon size={128} src={tfIconUrl(entry?.i)} />
 				{paint ? (
 					<span
 						aria-hidden="true"
-						className="ld-row__paint"
+						className="ld-item__dab"
 						style={{ background: paint }}
 					/>
 				) : null}
 			</span>
-			<span className="ld-row__text">
-				<b>{name}</b>
+			<span className="ld-item__text">
+				<b className="ld-item__name">{name}</b>
 				{effect ? (
-					<small className="ld-row__effect">Unusual: {effect}</small>
+					<small className="ld-item__effect">Unusual: {effect}</small>
 				) : null}
 				{paint ? (
 					<small>Painted {paintName ?? tfPaintCss(item.paint ?? 0)}</small>
 				) : null}
-				{effect || paint ? null : <small>{quality?.label ?? "Unique"}</small>}
 			</span>
 		</li>
 	);
@@ -130,8 +131,8 @@ export type TfCosmeticsNote =
 	| { kind: "message"; text: string; tone?: "warn" };
 
 /**
- * The hats and miscs a merc wears in TF2, in a panel tagged "TF2" so it is
- * never mistaken for the Renown Locker beside it.
+ * The hats and miscs a merc wears in TF2: a column of tiles like the weapons'
+ * across the merc. With none to show, a panel tagged "TF2" says why.
  */
 export function TfCosmeticsPanel({
 	catalog,
@@ -149,6 +150,20 @@ export function TfCosmeticsPanel({
 		const item = worn?.find((entry) => entry.position === position);
 		return item ? [item] : [];
 	});
+	if (note.kind === "items" && items.length > 0) {
+		return (
+			<ul aria-label="Worn in TF2" className="ld-wear">
+				{items.map((item) => (
+					<WornTile
+						catalog={catalog}
+						effects={effects}
+						item={item}
+						key={item.position}
+					/>
+				))}
+			</ul>
+		);
+	}
 	let body: ReactNode;
 	if (note.kind === "steam") {
 		body = <LinkSteamPanel feature={note.feature} />;
@@ -158,24 +173,11 @@ export function TfCosmeticsPanel({
 				{note.text}
 			</p>
 		);
-	} else if (items.length === 0) {
+	} else {
 		body = (
 			<p className="ld-panel__note">
 				No cosmetics equipped on {classLabel} in TF2.
 			</p>
-		);
-	} else {
-		body = (
-			<ul className="ld-rows">
-				{items.map((item) => (
-					<WornRow
-						catalog={catalog}
-						effects={effects}
-						item={item}
-						key={item.position}
-					/>
-				))}
-			</ul>
 		);
 	}
 	return (

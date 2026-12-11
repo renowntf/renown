@@ -1,10 +1,11 @@
 "use client";
 
 // The pieces of the Loadout shared by the player's own Loadout screen and the
-// read-only loadout on a public profile: a weapon box and the last run's
-// Upgrade Station buys. The rules behind them (which boxes a class has, the
-// item each shows) are in loadout-rules.ts; the hats and miscs worn in TF2 in
-// loadout-tf-cosmetics.tsx. Both are also exported here for the screens.
+// read-only loadout on a public profile: the title's chevrons, a weapon tile
+// and the last run's Upgrade Station buys. The rules behind them (which
+// boxes a class has, the item each shows) are in loadout-rules.ts; the hats
+// and miscs worn in TF2 in loadout-tf-cosmetics.tsx. Both are also exported
+// here for the screens.
 
 import type { CSSProperties, ReactNode } from "react";
 
@@ -28,6 +29,15 @@ export {
 	TfCosmeticsPanel,
 } from "./loadout-tf-cosmetics";
 export { TfIcon } from "./loadout-tf-icon";
+
+/** TF2's two red chevrons, which lead the class name on its loadout. */
+export function TitleMark() {
+	return (
+		<svg aria-hidden="true" className="ld-title__mark" viewBox="0 0 26 20">
+			<path d="M3 3l7 7-7 7M15 3l7 7-7 7" />
+		</svg>
+	);
+}
 
 // ---------- The last run ----------
 
@@ -84,6 +94,8 @@ export function LastRunStrip({
 
 // ---------- One weapon box ----------
 
+/** One weapon, as TF2's loadout shows it: a dark tile, the backpack icon
+ * big in the middle and the name under it in the item's quality colour. */
 export function WeaponCard({
 	box,
 	hold,
@@ -106,6 +118,7 @@ export function WeaponCard({
 			className="ld-item ld-item--weapon"
 			data-real={item.real}
 			style={{ "--quality": item.color } as CSSProperties}
+			title={item.real ? "Equipped in TF2" : "TF2 stock"}
 		>
 			<span className="ld-item__slot">{box.label}</span>
 			{hold ? (
@@ -125,7 +138,6 @@ export function WeaponCard({
 			</span>
 			<span className="ld-item__text">
 				<b className="ld-item__name">{item.name}</b>
-				<small>{item.real ? "Equipped in TF2" : "TF2 stock"}</small>
 				{tokens}
 			</span>
 			{run ? <LastRunStrip buys={run} /> : null}
