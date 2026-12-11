@@ -11,6 +11,7 @@ export const contentType = OG_CONTENT_TYPE;
 
 export default function Image() {
 	return ogCard({
+		hero: "/assets/tf2/character-mvm-heavy.png",
 		kicker: "Co-op Mann vs. Machine for TF2",
 		lines: [
 			"Seasons, contracts, medals and leaderboards.",

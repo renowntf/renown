@@ -70,17 +70,16 @@ function lines(...entries: (string | null | undefined | false)[]): string[] {
 		.slice(0, 2);
 }
 
-/** The second line of a profile: its showcase, else its first titles. */
+/** The second line of a profile: its showcase, else its first titles, else
+ *  no line at all, so a new merc's card shows only what they have. */
 function shelfLine(
 	showcase: readonly string[],
 	titles: readonly string[]
-): string {
+): string | null {
 	if (showcase.length > 0) {
 		return `Showcase: ${showcase.join(", ")}`;
 	}
-	return titles.length > 0
-		? `Titles: ${titles.slice(0, 3).join(", ")}`
-		: "No titles yet";
+	return titles.length > 0 ? `Titles: ${titles.slice(0, 3).join(", ")}` : null;
 }
 
 /** The Casual tier badge, as a public path; tier 1 has no art. */
@@ -114,7 +113,6 @@ export function rankCard(rank: MercRank): Card {
 		rank.prestige.prestige > 0
 			? `Prestige ${rank.prestige.prestige}, ${rank.prestige.title}`
 			: rank.prestige.title;
-	const stars = rank.stars > 0 ? `${formatNumber(rank.stars)} ★` : "No stars";
 	return {
 		kicker: rank.country ? `Rank | ${rank.country}` : "Rank",
 		lines: lines(
@@ -125,10 +123,15 @@ export function rankCard(rank: MercRank): Card {
 		stats: [
 			{ label: "Career level", value: formatNumber(rank.careerLevel) },
 			{ label: `${season} level`, value: formatNumber(rank.seasonLevel) },
-			{
-				label: rank.starTitle ? cardText(rank.starTitle, 20) : "Stars",
-				value: stars,
-			},
+			// A merc without stars gets no stars chip rather than an empty one.
+			...(rank.stars > 0
+				? [
+						{
+							label: rank.starTitle ? cardText(rank.starTitle, 20) : "Stars",
+							value: `${formatNumber(rank.stars)} ★`,
+						},
+					]
+				: []),
 		],
 		title: cardText(rank.displayName, 32),
 	};
@@ -151,7 +154,7 @@ export function profileCard(profile: MercProfile): Card {
 				value: formatNumber(profile.stats.missionsCompleted ?? 0),
 			}
 		);
-	} else {
+	} else if (profile.titles.length > 0) {
 		stats.push({ label: "Titles", value: formatNumber(profile.titles.length) });
 	}
 	return {

@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import { cardRequestOf, loadCard } from "./card-load";
 import { CARD_REFRESH_MS, cardUrl } from "./card-request";
-import { cardText } from "./cards";
+import { cardText, profileCard, rankCard } from "./cards";
 import { ada, ben, type FakeState, fakeData, fakeState, SITE } from "./fakes";
 import { plain } from "./style";
 
 // The bot's picture cards: the address an answer points Discord at, the
 // address read back by the API, and the words each card shows (fake data).
+
+const TIER_ART = /^\/assets\/tf2\/casual-tier\d\.png$/;
 
 let state: FakeState;
 
@@ -75,10 +77,8 @@ describe("card words", () => {
 			{ label: "Season 1 level", value: "17" },
 			{ label: "Stars", value: "2 ★" },
 		]);
-		expect(card?.lines?.[1]).toBe(
-			"Board places: career 3rd"
-		);
-		expect(card?.portrait).toMatch(/^\/assets\/tf2\/casual-tier\d\.png$/);
+		expect(card?.lines?.[1]).toBe("Board places: career 3rd");
+		expect(card?.portrait).toMatch(TIER_ART);
 	});
 
 	test("profile: worn title, showcase and main stats", async () => {
@@ -90,6 +90,29 @@ describe("card words", () => {
 			value: "800",
 		});
 		expect(card?.stats).toContainEqual({ label: "Season level", value: "17" });
+	});
+
+	test("a new merc's cards show only what they have, no empty chips", async () => {
+		const data = fakeData(state);
+		const rank = await data.rank(ben);
+		const profile = await data.profile(ben);
+		if (!(rank && profile)) {
+			throw new Error("the fakes know Ben");
+		}
+		const fresh = profileCard({
+			...profile,
+			showcase: [],
+			stats: null,
+			titles: [],
+		});
+		for (const card of [rankCard({ ...rank, stars: 0 }), fresh]) {
+			const words = JSON.stringify(card);
+			expect(words).not.toContain("No stars");
+			expect(words).not.toContain("No titles");
+			expect(card.stats?.every((stat) => stat.value !== "0")).toBe(true);
+			expect(card.stats?.length).toBe(2);
+		}
+		expect(fresh.lines).toHaveLength(1);
 	});
 
 	test("stats: four plates, and a merc with no games yet", async () => {
