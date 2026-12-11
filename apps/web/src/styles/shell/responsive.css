@@ -40,6 +40,30 @@
 	}
 }
 
+/* With bars beside the ducks and shards the purse is about 175px, and the
+ * season pass button about 105px more: from 1361 to 1639 that left the menu
+ * under 702px, so it fell to icons only. Here the pass button goes (the PASS
+ * tab is in the menu) and the purse tightens, so the words stay, with room
+ * for four-digit balances. */
+@media (min-width: 1361px) and (max-width: 1639px) {
+	.rn-mast__pass {
+		display: none;
+	}
+
+	.rn-purse {
+		gap: 10px;
+		font-size: 18px;
+	}
+
+	.rn-purse > * {
+		gap: 5px;
+	}
+
+	.rn-purse img {
+		height: 20px;
+	}
+}
+
 /* The season pass button goes before the menu's words do: it is on the
  * lobby and in the store too. */
 @media (max-width: 1210px) {
