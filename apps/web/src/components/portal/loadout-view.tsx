@@ -53,6 +53,7 @@ import { MercStage } from "./merc-stage";
 import { AuthStrip, CLASS_ICON_URLS } from "./shared";
 import { ShelfLayout, type ShelfTab, ShelfTabs } from "./shelf-tabs";
 import { isKindShelf, SHELVES } from "./shelves";
+import { usePaintKits } from "./use-paint-kits";
 import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
 import { WeaponMasteryPanel } from "./weapon-mastery";
 
@@ -96,6 +97,7 @@ export function LoadoutView({
 	const [selectedClass, setSelectedClass] = useState<LoadoutClass>("soldier");
 	const { refresh: refreshTf, state: tfLoadout } = useTfLoadout(authenticated);
 	const tfCatalogNow = useTfCatalog(selectedClass);
+	const paintKits = usePaintKits();
 	// What the merc really has equipped in TF2, from the Steam backpack.
 	const tfWorn =
 		tfLoadout.kind === "ready"
@@ -203,7 +205,7 @@ export function LoadoutView({
 							data-count={boxes.length}
 						>
 							{boxes.map((box) => {
-								const item = boxItem(box, tfCatalogNow, tfWorn);
+								const item = boxItem(box, tfCatalogNow, tfWorn, paintKits);
 								return (
 									<WeaponCard
 										box={box}

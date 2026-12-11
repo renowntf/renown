@@ -73,6 +73,8 @@ export const tfWornItemSchema = z
 		quality: z.number().int().min(0).max(255),
 		sheen: z.number().int().min(1).max(255).optional(),
 		style: z.number().int().min(1).max(255).optional(),
+		warPaint: z.number().int().min(0).max(65_535).optional(),
+		wear: z.number().int().min(1).max(5).optional(),
 	})
 	.strict()
 	.transform(({ customName, ...item }) =>
@@ -88,7 +90,8 @@ export const classItemsSchema = z
 	.array(tfWornItemSchema)
 	.max(tfPositionSchema.options.length)
 	.refine(
-		(items) => new Set(items.map((item) => item.position)).size === items.length,
+		(items) =>
+			new Set(items.map((item) => item.position)).size === items.length,
 		{ message: "Each position holds one item" }
 	);
 
@@ -109,6 +112,7 @@ export const serverLoadoutReportSchema = z
 export function sortByPosition(items: readonly WornItem[]): WornItem[] {
 	const order = tfPositionSchema.options;
 	return [...items].sort(
-		(left, right) => order.indexOf(left.position) - order.indexOf(right.position)
+		(left, right) =>
+			order.indexOf(left.position) - order.indexOf(right.position)
 	);
 }

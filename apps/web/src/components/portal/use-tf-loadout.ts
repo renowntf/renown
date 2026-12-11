@@ -14,13 +14,18 @@ import type {
 	TfPosition,
 	TfWornItem,
 } from "@renown/game-data";
-import { TF_QUALITIES } from "@renown/game-data";
+import {
+	TF_QUALITIES,
+	TF_QUALITY_DECORATED,
+	TF_WEARS,
+} from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
 
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 import { type ClassCatalog, tfCatalog } from "@/lib/tf-stage-renown/catalog";
 
 import { type LastRun, parseLastRun } from "./loadout-upgrades";
+import { type PaintKits, warPaintName } from "./use-paint-kits";
 
 /** Where the loadout was read: the Steam backpack, or the game server
  * (the plugin's fallback for a private backpack). */
@@ -117,6 +122,14 @@ function readItem(raw: unknown): TfWornItem | null {
 	}
 	if (entry.australium === true) {
 		item.australium = true;
+	}
+	const warPaint = whole(entry.warPaint);
+	if (warPaint !== undefined && warPaint <= 65_535) {
+		item.warPaint = warPaint;
+	}
+	const wear = whole(entry.wear);
+	if (wear !== undefined && TF_WEARS[wear]) {
+		item.wear = wear;
 	}
 	if (typeof entry.customName === "string" && entry.customName.trim()) {
 		item.customName = entry.customName.slice(0, 40);
@@ -228,18 +241,32 @@ const KILLSTREAK_TIERS = [
 	"Professional Killstreak",
 ];
 
+/** TF2 drops "The" from a name that has words before it. */
+const LEADING_THE = /^The /;
+
+/** Qualities TF2 leaves out of the name: Normal, Unique, and Decorated
+ * Weapon, whose name starts with its war paint instead. */
+const UNNAMED_QUALITIES = new Set([0, 6, TF_QUALITY_DECORATED]);
+
 /**
- * The name TF2 shows for a worn item: its quality first (not for Unique or
- * Normal), then Killstreak and Australium, then the item's name. A custom
- * name stands in quotes instead, as in the backpack.
+ * The name TF2 shows for a worn item: its quality first (not for Unique,
+ * Normal or Decorated Weapon), then Killstreak and Australium, then the
+ * item's name. A decorated weapon reads as in the backpack: its war paint
+ * before the weapon and its wear after, "Night Owl Sniper Rifle
+ * (Field-Tested)"; the war paint is left out while its name is not known.
+ * A custom name stands in quotes instead.
  */
-export function tfItemTitle(name: string, item: TfWornItem): string {
+export function tfItemTitle(
+	name: string,
+	item: TfWornItem,
+	paintKits?: PaintKits
+): string {
 	if (item.customName) {
 		return `"${item.customName}"`;
 	}
 	const words: string[] = [];
 	const quality = TF_QUALITIES[item.quality];
-	if (quality && item.quality !== 6 && item.quality !== 0) {
+	if (quality && !UNNAMED_QUALITIES.has(item.quality)) {
 		words.push(quality.label);
 	}
 	const streak = KILLSTREAK_TIERS[item.killstreak ?? 0];
@@ -249,9 +276,16 @@ export function tfItemTitle(name: string, item: TfWornItem): string {
 	if (item.australium) {
 		words.push("Australium");
 	}
-	return words.length > 0
-		? `${words.join(" ")} ${name.replace(/^The /, "")}`
-		: name;
+	const warPaint = warPaintName(item, paintKits);
+	if (warPaint) {
+		words.push(warPaint);
+	}
+	const wear = item.wear === undefined ? undefined : TF_WEARS[item.wear];
+	if (words.length === 0 && !wear) {
+		return name;
+	}
+	const title = [...words, name.replace(LEADING_THE, "")].join(" ");
+	return wear ? `${title} (${wear})` : title;
 }
 
 /** The class's TF2 item catalog, once it is in; null until then. */

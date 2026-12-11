@@ -7,11 +7,13 @@
 //                         [--common <cosmetic model budget>]
 //                         [--report <converter manifest.json>]...
 //
-// <tf folder> is a TF2 install's tf/ (scripts/items/items_game.txt and
-// resource/tf_english.txt). Writes:
+// <tf folder> is a TF2 install's tf/ (scripts/items/items_game.txt,
+// resource/tf_english.txt and resource/tf_proto_obj_defs_english.txt).
+// Writes:
 //
 //   apps/web/public/assets/renown/tf/items-<class>.json   the catalog
 //   apps/web/public/assets/renown/tf/effects.json         unusual effect names
+//   apps/web/public/assets/renown/tf/paintkits.json       war paint names
 //   tools/tf-loadout/out/models-all.txt, icons-all.txt    what the converter
 //   tools/tf-loadout/out/models-starter.txt, ...          (tf-loadout/pipeline.py)
 //   tools/tf-loadout/out/models-weapons.txt, ...          turns into GLB and WebP
@@ -25,18 +27,18 @@
 //
 // Names and paths come from Valve's files; nothing here is made up. The
 // steps live in tools/tf-items/: catalog.ts, lists.ts, common.ts,
-// starter.ts, served.ts.
+// starter.ts, served.ts, paintkits.ts.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-
-import { STOCK_ITEMS, TF_CLASSES } from "./tf-schema/classes";
-import { readTfSchema } from "./tf-schema/schema";
 import { buildCatalogs, type Catalog } from "./tf-items/catalog";
 import { writeCommonLists } from "./tf-items/common";
 import { writeList, writeWeaponLists } from "./tf-items/lists";
+import { readPaintKits } from "./tf-items/paintkits";
 import { dropModels, failedModels } from "./tf-items/served";
 import { writeStarterLists } from "./tf-items/starter";
+import { STOCK_ITEMS, TF_CLASSES } from "./tf-schema/classes";
+import { readTfSchema } from "./tf-schema/schema";
 
 const [tfDir, ...flags] = process.argv.slice(2);
 if (!tfDir) {
@@ -94,6 +96,10 @@ for (const [token, value] of Object.entries(schema.tokens)) {
 }
 writeFileSync(join(webOut, "effects.json"), JSON.stringify(effects));
 
+// War paints: the name of each, and the one each older decorated weapon has.
+const paintKits = readPaintKits(tfDir, schema);
+writeFileSync(join(webOut, "paintkits.json"), JSON.stringify(paintKits));
+
 writeList(listOut, "models-all.txt", catalogs.allModels);
 writeList(listOut, "icons-all.txt", catalogs.allIcons);
 writeWeaponLists(listOut, perClass);
@@ -102,7 +108,7 @@ if (commonFlag >= 0) {
 	writeCommonLists(listOut, schema, perClass, budget);
 }
 console.log(
-	`${catalogs.kept} items, ${catalogs.allModels.size} models, ${catalogs.allIcons.size} icons, ${Object.keys(effects).length} unusual effects`
+	`${catalogs.kept} items, ${catalogs.allModels.size} models, ${catalogs.allIcons.size} icons, ${Object.keys(effects).length} unusual effects, ${Object.keys(paintKits.names).length} war paints`
 );
 if (starterPath) {
 	writeStarterLists(listOut, starterPath, catalogs);

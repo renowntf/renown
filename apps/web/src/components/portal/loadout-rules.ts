@@ -21,6 +21,7 @@ import {
 	type UpgradeBuy,
 	type UpgradeSlot,
 } from "./loadout-upgrades";
+import type { PaintKits } from "./use-paint-kits";
 import { tfItemTitle } from "./use-tf-loadout";
 
 // ---------- Weapon boxes ----------
@@ -150,11 +151,13 @@ function wornFor(
 /**
  * The item a weapon box shows: the player's own when they wear one, else
  * TF2's stock item with its real backpack icon and name. Never a token icon.
+ * A decorated weapon is named with its war paint once paintKits is in.
  */
 export function boxItem(
 	box: WeaponBox,
 	catalog: ClassCatalog | null,
-	worn: TfClassLoadout | null
+	worn: TfClassLoadout | null,
+	paintKits?: PaintKits
 ): BoxItem {
 	const item = wornFor(catalog, worn, box.tf);
 	const entry = item && catalog ? wornEntry(catalog, item) : undefined;
@@ -163,7 +166,7 @@ export function boxItem(
 			color: TF_QUALITIES[item.quality]?.color ?? STOCK_QUALITY,
 			fallbackIcon: box.stockIcon,
 			icon: tfIconUrl(entry.i) ?? box.stockIcon,
-			name: tfItemTitle(entry.n, item),
+			name: tfItemTitle(entry.n, item, paintKits),
 			real: true,
 		};
 	}

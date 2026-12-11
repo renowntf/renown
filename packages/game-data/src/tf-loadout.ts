@@ -113,24 +113,44 @@ export const TF_QUALITIES: Readonly<
 	15: { color: "#fafafa", label: "Decorated Weapon" },
 };
 
+/** The Decorated Weapon quality: a weapon skinned by a war paint. */
+export const TF_QUALITY_DECORATED = 15;
+
+/**
+ * The five wears of a decorated weapon, as TF2 writes them after its name,
+ * by the wear's step: Steam's texture wear 0.2 is step 1, 1.0 is step 5.
+ */
+export const TF_WEARS: Readonly<Record<number, string>> = {
+	1: "Factory New",
+	2: "Minimal Wear",
+	3: "Field-Tested",
+	4: "Well-Worn",
+	5: "Battle Scarred",
+};
+
 /** One worn item. Colours are 0xRRGGBB numbers, as TF2 stores them. */
 export interface TfWornItem {
+	australium?: boolean;
+	customName?: string;
 	defindex: number;
+	/** Unusual effect id (a name in the catalog's effects.json). */
+	effect?: number;
+	/** Killstreak tier 1 to 3, and the sheen colour id. */
+	killstreak?: number;
 	/** Paint: RED team colour (or the one colour of a plain paint). */
 	paint?: number;
 	/** Team paints: the BLU colour. */
 	paintBlu?: number;
 	position: TfPosition;
 	quality: number;
+	sheen?: number;
 	/** The item's style, when it has more than one. */
 	style?: number;
-	/** Unusual effect id (a name in the catalog's effects.json). */
-	effect?: number;
-	/** Killstreak tier 1 to 3, and the sheen colour id. */
-	killstreak?: number;
-	sheen?: number;
-	australium?: boolean;
-	customName?: string;
+	/** A decorated weapon's war paint: TF2's paint kit number (a name in the
+	 * catalog's paintkits.json). */
+	warPaint?: number;
+	/** A decorated weapon's wear, 1 (Factory New) to 5 (Battle Scarred). */
+	wear?: number;
 }
 
 export type TfClassLoadout = TfWornItem[];
@@ -168,6 +188,11 @@ const ATTR_EFFECT = 134;
 const ATTR_KILLSTREAK = 2025;
 const ATTR_SHEEN = 2014;
 const ATTR_AUSTRALIUM = 2027;
+const ATTR_WEAR = 725;
+const ATTR_WAR_PAINT = 834;
+
+/** TF2 has paint kits 0 to a few hundred; this is far past the last. */
+const WAR_PAINT_LIMIT = 65_535;
 
 function attribute(item: SteamBackpackItem, id: number): number | undefined {
 	const found = item.attributes?.find((entry) => entry.defindex === id);
@@ -179,6 +204,58 @@ function attribute(item: SteamBackpackItem, id: number): number | undefined {
 			? found.float_value
 			: Number(found.value);
 	return Number.isFinite(value) ? value : undefined;
+}
+
+/**
+ * A decorated weapon's wear as its step 1 to 5. Steam sends the texture wear
+ * 0.2, 0.4, 0.6, 0.8 or 1.0; anything else is no wear.
+ */
+export function tfWearStep(wear: number | undefined): number | undefined {
+	if (wear === undefined) {
+		return;
+	}
+	const step = Math.round(wear * 5);
+	return TF_WEARS[step] && Math.abs(wear * 5 - step) < 0.05 ? step : undefined;
+}
+
+/** A whole number's bits read as a float, as Steam pairs the two. */
+function bitsAsFloat(bits: number): number {
+	return new Float32Array(new Uint32Array([bits]).buffer)[0] ?? Number.NaN;
+}
+
+function floatAsBits(float: number): number {
+	return new Uint32Array(new Float32Array([float]).buffer)[0] ?? Number.NaN;
+}
+
+function isWarPaint(kit: number): boolean {
+	return Number.isInteger(kit) && kit >= 0 && kit <= WAR_PAINT_LIMIT;
+}
+
+/**
+ * The war paint on a backpack item: TF2's paint kit number. Steam stores it
+ * as a whole number, so it is read from `value`; the `float_value` beside it
+ * is the same bits read as a float. Either one is turned back when the other
+ * is missing or holds the float's bits.
+ */
+function warPaint(item: SteamBackpackItem): number | undefined {
+	const found = item.attributes?.find(
+		(entry) => entry.defindex === ATTR_WAR_PAINT
+	);
+	if (!found) {
+		return;
+	}
+	const hasValue = found.value !== undefined && found.value !== "";
+	const value = hasValue ? Number(found.value) : Number.NaN;
+	const candidates = [
+		value,
+		Number.isInteger(value) && value >= 0 && value <= 0xff_ff_ff_ff
+			? bitsAsFloat(value)
+			: Number.NaN,
+		typeof found.float_value === "number"
+			? floatAsBits(found.float_value)
+			: Number.NaN,
+	];
+	return candidates.find(isWarPaint);
 }
 
 /** Steam's backpack answer as the loadout each class wears. */
@@ -232,6 +309,14 @@ export function loadoutFromBackpack(
 			}
 			if (typeof item.style === "number" && item.style > 0) {
 				worn.style = item.style;
+			}
+			const kit = warPaint(item);
+			if (kit !== undefined) {
+				worn.warPaint = kit;
+			}
+			const wear = tfWearStep(attribute(item, ATTR_WEAR));
+			if (wear !== undefined) {
+				worn.wear = wear;
 			}
 			const customName = item.custom_name && cleanCustomName(item.custom_name);
 			if (customName) {

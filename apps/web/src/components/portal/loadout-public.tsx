@@ -29,6 +29,7 @@ import type { LastRun } from "./loadout-upgrades";
 import { classPortrait } from "./loadout-view-data";
 import { MercStage } from "./merc-stage";
 import { CLASS_ICON_URLS } from "./shared";
+import { usePaintKits } from "./use-paint-kits";
 import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
 
 import "../../styles/loadout.css";
@@ -70,6 +71,7 @@ export function PublicLoadout({
 	const [picked, setPicked] = useState<TfClassId | null>(null);
 	const classId = picked ?? latestClass(lastRun) ?? "soldier";
 	const catalog = useTfCatalog(classId);
+	const paintKits = usePaintKits();
 	if (state.kind === "missing" || state.kind === "signed-out") {
 		return null;
 	}
@@ -134,7 +136,7 @@ export function PublicLoadout({
 					{weaponBoxesFor(merc.id).map((box) => (
 						<WeaponCard
 							box={box}
-							item={boxItem(box, catalog, worn)}
+							item={boxItem(box, catalog, worn, paintKits)}
 							key={box.tf}
 							run={run ? boxBuys(merc.id, run, box) : undefined}
 						/>
