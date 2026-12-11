@@ -174,11 +174,24 @@ describe("the ConTracker's folders", () => {
 			true,
 			true,
 		]);
+		// Every rank not done counts as available, the locked ones too, so the
+		// folder shows what is still inside it (3 here, not just the open one).
 		expect(scout && folders.folderCount(scout)).toEqual({
-			available: 1,
+			available: 3,
 			completed: 2,
+			locked: 2,
 			total: 5,
 		});
+		const fresh = folders.folderAt(root, ["classes", "medic"]);
+		expect(fresh && folders.folderCount(fresh)).toEqual({
+			available: 5,
+			completed: 0,
+			locked: 4,
+			total: 5,
+		});
+		expect(classes && folders.folderCount(classes).available).toBe(
+			CLASS_MASTERY.length * 5 - 2
+		);
 		// The rank being worked on is the one the screen opens on, and the
 		// folder it is in is the active one.
 		const [, , third, , fifth] = scout?.contracts ?? [];
@@ -199,6 +212,7 @@ describe("the ConTracker's folders", () => {
 		expect(orders && folders.folderCount(orders)).toEqual({
 			available: 7,
 			completed: 1,
+			locked: 0,
 			total: 8,
 		});
 		expect(orders && folders.folderActive(orders)).toBe(true);
