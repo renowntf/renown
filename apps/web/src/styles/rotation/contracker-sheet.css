@@ -1,145 +1,297 @@
-/* ---------- The ConTracker's sheet (portal/contracker-sheet.tsx) ----------
- * What the picked node prints: a contract in the game's contract sheet
- * layout, or the community boss's paper card. Where it sits (beside the map
- * on a wide device, under it on a narrow one): contracker-pda.css. */
+/* ---------- The ConTracker's card (portal/contracker-sheet.tsx) ----------
+ * What the picked node opens, drawn as the game's contract card: a dark grey
+ * card in a rounded frame, its title bar on top, darker bands with their
+ * names on the right, the objective rows with their stars, the points bar and
+ * the rewards in their box. The frame and the bar take the card's state the
+ * way the game colours them: grey while nobody tracks it, orange while it
+ * counts for you, green once it is done. The boss's card (the community
+ * goal's own, community-goal-card.css) wears the same clothes. Where the card
+ * sits (beside the map on a wide device, under it on a narrow one):
+ * contracker-pda.css. */
 
 .ct-page {
+	--ct-state: #5c5c5c;
+	--ct-bar: #2d2d2d;
+	--ct-bar-ink: var(--ct-orange);
+
 	display: grid;
-	gap: 8px;
 	align-content: start;
 	min-width: 0;
-	padding: 14px 16px 16px;
 	margin-top: 14px;
-	color: var(--rn-cream);
-	background: rgba(24, 20, 17, 0.94);
-	border-radius: 6px;
+	overflow: hidden;
+	font-family: var(--ct-font);
+	font-size: 12.5px;
+	line-height: 1.35;
+	color: var(--ct-pale);
+	background: #353535;
+	border: 2px solid var(--ct-state);
+	border-radius: 10px;
 	box-shadow: var(--rn-drop);
 }
 
-.ct-page__kind {
+.ct-page.is-live {
+	--ct-state: var(--ct-orange);
+	--ct-bar: var(--ct-orange);
+	--ct-bar-ink: #1f1f1f;
+}
+
+.ct-page.is-done {
+	--ct-state: #5e9631;
+	--ct-bar: #5e9631;
+	--ct-bar-ink: #10160a;
+}
+
+.ct-page__bar {
+	padding: 7px 12px 6px;
 	margin: 0;
-	font-family: var(--rn-label);
 	font-size: 13px;
-	line-height: 1;
-	color: #d08022;
-	text-transform: uppercase;
+	line-height: 1.1;
+	color: var(--ct-bar-ink);
+	text-align: center;
+	overflow-wrap: anywhere;
+	background: var(--ct-bar);
+}
+
+.ct-band {
+	padding: 5px 12px 4px;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.1;
+	color: var(--ct-orange);
+	text-align: right;
+	background: #202220;
+}
+
+/* The contract's name, and the game's icon for what it counts. */
+.ct-page__head {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 2px 12px;
+	align-items: center;
+	padding: 10px 12px;
 }
 
 .ct-page__name {
 	margin: 0;
-	font-family: var(--rn-display);
-	font-size: 24px;
+	font-size: 19px;
 	font-weight: 400;
-	line-height: 1;
-	text-transform: uppercase;
+	line-height: 1.1;
 	overflow-wrap: anywhere;
 }
 
-.ct-page__where,
-.ct-page__locked {
-	margin: 0;
-	font-family: var(--rn-label);
-	font-size: 14px;
-	line-height: 1.1;
-	color: var(--rn-muted);
-	text-transform: uppercase;
+.ct-page__glyph {
+	grid-row: span 2;
+	width: 44px;
+	height: 44px;
+	background: var(--ct-dim);
+	mask: var(--ct-icon) center / contain no-repeat;
 }
 
-.ct-band {
-	padding: 4px 8px 3px;
-	margin: 2px 0 0;
-	font-family: var(--rn-label);
-	font-size: 13px;
-	line-height: 1;
-	color: #b59a31;
-	text-transform: uppercase;
-	background: rgba(83, 77, 79, 0.35);
+.ct-page__where {
+	margin: 0;
+	font-size: 12px;
+	color: var(--ct-dim);
 }
 
 .ct-objs {
 	display: grid;
-	gap: 6px;
-	padding: 0;
+	gap: 7px;
+	padding: 9px 12px 11px;
 	margin: 0;
 	list-style: none;
 }
 
+/* A row as the game writes it: what kind, its star, what to do. */
 .ct-obj {
 	display: grid;
-	grid-template-columns: 22px minmax(0, 1fr);
-	gap: 8px;
+	grid-template-columns: 8ch 18px minmax(0, 1fr);
+	gap: 6px;
 	align-items: start;
-	font-size: 13.5px;
-	line-height: 1.4;
-}
-
-.ct-star {
-	width: 22px;
-	height: 22px;
-	object-fit: contain;
 }
 
 .ct-obj small {
-	font-family: var(--rn-label);
-	font-size: 14px;
-	color: #b59a31;
-	text-transform: uppercase;
+	font-size: 11px;
+	line-height: 18px;
+	color: var(--ct-dim);
+	text-align: right;
 }
 
-.ct-obj--bonus small {
-	color: var(--rn-orange);
+.ct-star {
+	width: 18px;
+	height: 18px;
+	object-fit: contain;
 }
 
 .ct-obj b {
-	font-family: var(--rn-label);
 	font-weight: 400;
-	color: var(--rn-orange);
+	color: var(--ct-orange);
 }
 
+.ct-obj--bar {
+	display: block;
+}
+
+.ct-page__locked {
+	margin: 0;
+	color: var(--ct-dim);
+	text-align: center;
+}
+
+/* The points bar, as the card draws it: brown, the fill in the screen's
+ * orange, the count across it. */
+.ct-page .ct-points {
+	height: 20px;
+	background: #5e412a;
+	border: 0;
+}
+
+.ct-page .ct-points i {
+	background: #c4741b;
+}
+
+.ct-page .ct-points b {
+	font-family: inherit;
+	font-size: 13px;
+	line-height: 20px;
+	color: var(--ct-pale);
+}
+
+/* The rewards, in the game's reward box: the contract's own, and under it
+ * what finishing the whole week adds. */
 .ct-page__pay {
+	display: grid;
+	gap: 7px;
+	justify-items: center;
+	padding: 9px 12px;
+	margin: 10px 12px 12px;
+	background: #3d3a38;
+	border-radius: 8px;
+	box-shadow: inset 0 0 0 1px #5a5653;
+}
+
+.ct-page__bonus {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px 12px;
+	gap: 4px 8px;
 	align-items: center;
+	justify-content: center;
 }
 
-.ct-page__pay > small {
-	font-family: var(--rn-label);
-	font-size: 13px;
-	color: var(--rn-muted);
-	text-transform: uppercase;
+.ct-page__bonus small {
+	font-size: 11px;
+	line-height: 1;
+	color: var(--ct-dim);
+}
+
+.ct-page__pay .rot-pay {
+	justify-content: center;
 }
 
 .ct-page__pay .rot-pay__xp {
-	padding: 4px 8px 2px;
-	font-size: 15px;
-	background: #262423;
+	padding: 4px 8px 3px;
+	font-family: inherit;
+	font-size: 14px;
+	color: #a5c95a;
+	background: #2e2a26;
+	border-radius: 3px;
 }
 
 .ct-page__pay .rot-bars {
-	color: var(--rn-cream);
+	font-family: inherit;
+	font-size: 14px;
+	color: var(--ct-pale);
 }
 
-/* The boss: its paper card from the community goal, in one column. */
-.ct-page--boss {
-	padding: 12px;
+/* ---------- The boss's card ---------- */
+
+/* The community goal's paper card, in one column and in the screen's
+ * colours: its head a band, its way into the fight the card's green key. */
+.ct-page .gc--board {
+	color: inherit;
+	background: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.ct-page .gc--board .gc__head {
+	padding: 5px 12px 4px;
+	font-family: inherit;
+	font-size: 13px;
+	color: var(--ct-orange);
+	text-transform: none;
+	background: #202220;
+	border-radius: 0;
+}
+
+.ct-page .gc--board .gc__time {
+	color: var(--ct-pale);
 }
 
 .ct-page .gc--board .gc__body {
 	grid-template-areas: none;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 10px;
-	padding: 12px 14px;
+	padding: 10px 12px 12px;
 }
 
 .ct-page .gc--board .gc__body > * {
 	grid-area: auto;
 }
 
+.ct-page .gc--board .gc__art {
+	width: 48px;
+	height: 48px;
+	padding: 6px;
+	background: #1f1f1f;
+	border-radius: 50%;
+	box-shadow: none;
+}
+
+.ct-page .gc--board .gc__name {
+	font-family: inherit;
+	font-size: 19px;
+	text-transform: none;
+}
+
+.ct-page .gc--board .gc__who small {
+	font-size: 12px;
+	color: var(--ct-dim);
+}
+
 .ct-page .gc--board .gc__facts {
 	display: grid;
 }
 
-.ct-page .gc--board .gc__name {
-	font-size: 24px;
+.ct-page .gc--board .gc__facts dt {
+	font-family: inherit;
+	font-size: 11px;
+	color: var(--ct-dim);
+	text-transform: none;
+}
+
+.ct-page .gc--board .gc__facts dd {
+	font-size: 12.5px;
+	font-weight: 400;
+}
+
+.ct-page .gc--board .gc__facts dd small {
+	font-size: 11.5px;
+	color: var(--ct-dim);
+}
+
+.ct-page .gc--board .gc__go {
+	padding: 7px 14px 6px;
+	font-family: inherit;
+	font-size: 15px;
+	color: var(--ct-pale);
+	text-transform: none;
+	text-shadow: none;
+	background: #4b6827;
+	border: 0;
+	border-radius: 2px;
+	box-shadow: none;
+}
+
+.ct-page .gc--board .gc__go:hover {
+	background: #5a7d2f;
 }

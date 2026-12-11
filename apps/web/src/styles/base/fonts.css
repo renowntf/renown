@@ -9,3 +9,10 @@
 	src: url("/assets/tf2/tf2-secondary.ttf") format("truetype");
 	font-display: swap;
 }
+
+/* The ConTracker's own face (the game's QuestMap_* fonts), only on its screen. */
+@font-face {
+	font-family: "TF2 ConTracker";
+	src: url("/assets/tf2/ocra.ttf") format("truetype");
+	font-display: swap;
+}

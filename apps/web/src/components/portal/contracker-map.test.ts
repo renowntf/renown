@@ -4,9 +4,11 @@ import { join } from "node:path";
 
 import {
 	BOSS_PICK,
+	chainLinks,
 	chainPoints,
 	contractIcon,
 	mapLayout,
+	mapPath,
 	shownPick,
 } from "./contracker-map";
 
@@ -40,7 +42,7 @@ describe("the ConTracker map", () => {
 
 	test("the boss sits on top, the daily chain under it, weekly below", () => {
 		const layout = mapLayout(3, 7, true);
-		expect(layout.boss).toEqual({ x: 50, y: 15 });
+		expect(layout.boss).toEqual({ x: 50, y: 13 });
 		expect(layout.daily.map((spot) => spot.x)).toEqual([24, 50, 76]);
 		const dailyRow = layout.daily[0]?.y ?? 0;
 		for (const spot of layout.weekly) {
@@ -57,6 +59,17 @@ describe("the ConTracker map", () => {
 		}
 	});
 
+	test("the upper row of the zigzag wears its names above the nodes", () => {
+		const { daily, weekly } = mapLayout(3, 4, true);
+		expect(weekly.map((spot) => spot.name)).toEqual([
+			"above",
+			undefined,
+			"above",
+			undefined,
+		]);
+		expect(daily.every((spot) => spot.name === undefined)).toBe(true);
+	});
+
 	test("without a boss the chains move up and nothing is left on top", () => {
 		const layout = mapLayout(3, 5, false);
 		expect(layout.boss).toBeNull();
@@ -66,7 +79,7 @@ describe("the ConTracker map", () => {
 	});
 
 	test("one node sits in the middle, none leaves nothing", () => {
-		expect(mapLayout(1, 0, false).daily).toEqual([{ x: 50, y: 22 }]);
+		expect(mapLayout(1, 0, false).daily).toEqual([{ x: 50, y: 20 }]);
 		expect(mapLayout(0, 0, false).weekly).toEqual([]);
 	});
 
@@ -77,6 +90,26 @@ describe("the ConTracker map", () => {
 				{ x: 3, y: 4 },
 			])
 		).toBe("1,2 3,4");
+	});
+
+	test("a chain has one link fewer than nodes, each to the next node", () => {
+		expect(
+			chainLinks([
+				{ x: 10, y: 20 },
+				{ x: 30, y: 50 },
+				{ x: 60, y: 40 },
+			])
+		).toEqual([
+			{ dx: 20, dy: 30, x: 10, y: 20 },
+			{ dx: 30, dy: -10, x: 30, y: 50 },
+		]);
+		expect(chainLinks([{ x: 50, y: 22 }])).toEqual([]);
+		expect(chainLinks([])).toEqual([]);
+	});
+
+	test("the path over the map is written the way the game writes it", () => {
+		expect(mapPath("daily")).toBe(".\\root\\daily");
+		expect(mapPath("boss")).toBe(".\\root\\boss");
 	});
 });
 

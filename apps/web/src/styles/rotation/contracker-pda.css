@@ -1,13 +1,21 @@
 /* ---------- The ConTracker (portal/contracker-pda.tsx) ----------
  * TF2's ConTracker in the game's own art (public/assets/tf2/contracker/):
- * the device's frame laid over its screen, the screen a world map with the
- * contracts on it as nodes. Every place on the device is a share of the
- * frame art (956 x 606), so it scales as one piece. On a wide device the
- * picked node's sheet sits on the screen's right; on a narrow one it prints
- * out under the device. The drawer under it: contracker.css. How the
- * screen powers on and hisses: contracker-power.css. */
+ * the device's frame laid over its screen. Every place on the device is a
+ * share of the frame art (956 x 606), so it scales as one piece. On a wide
+ * device the picked node's card sits on the screen's right; on a narrow one
+ * it opens under the device. What the screen shows: contracker-screen.css.
+ * The card: contracker-sheet.css. The drawer under it: contracker.css. How
+ * the screen powers on and hisses: contracker-power.css. */
 
 .ct-dev {
+	/* The game's own screen colours (QuestMap_ActiveOrange, _InactiveGrey and
+	 * TanLight in its clientscheme.res) and its screen typeface. */
+	--ct-orange: #d47f19;
+	--ct-grey: #646464;
+	--ct-pale: #ebe2ca;
+	--ct-dim: #9a958c;
+	--ct-font: "TF2 ConTracker", var(--rn-label);
+
 	position: relative;
 	width: 100%;
 	max-width: 980px;
@@ -38,15 +46,6 @@
 	width: 82%;
 	height: 73.9%;
 	overflow: hidden;
-	background:
-		#2b2521 url("/assets/tf2/contracker/map.webp") center / cover no-repeat;
-}
-
-/* ---------- The map and its nodes ---------- */
-
-.ct-map {
-	position: absolute;
-	inset: 4% 3%;
 }
 
 @keyframes ct-power-on {
@@ -65,166 +64,6 @@
 		filter: none;
 		transform: none;
 	}
-}
-
-.ct-map__chains {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	overflow: visible;
-}
-
-.ct-map__chains polyline {
-	fill: none;
-	stroke: #d08022;
-	stroke-dasharray: 6 5;
-	stroke-linecap: round;
-	vector-effect: non-scaling-stroke;
-	stroke-width: 3px;
-	opacity: 0.85;
-}
-
-.ct-node {
-	--ct-node: clamp(28px, 6.4cqi, 54px);
-
-	position: absolute;
-	z-index: 1;
-	display: grid;
-	gap: 4px;
-	justify-items: center;
-	width: var(--ct-node);
-	padding: 0;
-	color: var(--rn-cream);
-	cursor: pointer;
-	background: none;
-	border: 0;
-	transform: translate(-50%, calc(var(--ct-node) / -2));
-}
-
-.ct-node__tile {
-	position: relative;
-	display: grid;
-	place-items: center;
-	width: var(--ct-node);
-	aspect-ratio: 1;
-	background:
-		url("/assets/tf2/contracker/node-active.webp") center / 100% 100% no-repeat,
-		radial-gradient(circle at 50% 60%, #3b332d, #1d1916 72%) content-box;
-	border-radius: 18%;
-	box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55);
-	transition:
-		transform 140ms ease,
-		box-shadow 140ms ease;
-}
-
-.ct-node.is-done .ct-node__tile {
-	background-image:
-		url("/assets/tf2/contracker/node-done.webp"),
-		radial-gradient(circle at 50% 60%, #303a24, #171c12 72%);
-}
-
-/* The icon sits under the node's coloured cap. */
-.ct-node__icon {
-	width: 72%;
-	height: 52%;
-	margin-top: 18%;
-	object-fit: contain;
-	filter: drop-shadow(0 1px 1px #000);
-}
-
-.ct-node.is-done .ct-node__icon {
-	opacity: 0.4;
-}
-
-.ct-node__check {
-	position: absolute;
-	top: 30%;
-	left: 50%;
-	width: 46%;
-	height: auto;
-	filter: drop-shadow(0 1px 2px #000);
-	transform: translateX(-50%);
-}
-
-.ct-node:hover .ct-node__tile,
-.ct-node:focus-visible .ct-node__tile {
-	transform: scale(1.08);
-}
-
-.ct-node:focus-visible {
-	outline: none;
-}
-
-.ct-node:focus-visible .ct-node__tile {
-	box-shadow:
-		0 0 0 2px #fff,
-		0 3px 6px rgba(0, 0, 0, 0.55);
-}
-
-/* Picked: lit, the way the game lights the contract you hover. */
-.ct-node.is-on .ct-node__tile {
-	box-shadow:
-		0 0 0 2px #f2b35c,
-		0 0 16px 4px rgba(242, 160, 60, 0.7);
-	transform: scale(1.12);
-}
-
-.ct-node.is-done.is-on .ct-node__tile {
-	box-shadow:
-		0 0 0 2px #a6d36a,
-		0 0 16px 4px rgba(140, 200, 80, 0.6);
-}
-
-/* The community boss: bigger, its own wave icon, a red ring while it lives. */
-.ct-node--boss {
-	--ct-node: clamp(36px, 8.6cqi, 74px);
-}
-
-.ct-node--boss .ct-node__icon {
-	width: 66%;
-	height: 60%;
-	margin-top: 16%;
-}
-
-.ct-node--boss .ct-node__tile::after {
-	position: absolute;
-	inset: -6px;
-	content: "";
-	border-radius: 24%;
-	box-shadow: 0 0 0 2px rgba(214, 62, 44, 0.9);
-	animation: ct-boss 1.6s ease-in-out infinite;
-}
-
-@keyframes ct-boss {
-	50% {
-		box-shadow:
-			0 0 0 3px rgba(214, 62, 44, 0.4),
-			0 0 18px 6px rgba(214, 62, 44, 0.45);
-	}
-}
-
-.ct-node__name {
-	display: none;
-	width: max-content;
-	max-width: 13cqi;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	font-family: var(--rn-label);
-	font-size: 13px;
-	line-height: 1.1;
-	text-align: center;
-	text-transform: uppercase;
-	white-space: nowrap;
-	text-shadow:
-		0 1px 0 #000,
-		0 0 4px #000;
-}
-
-.ct-node--boss .ct-node__name {
-	max-width: 20cqi;
-	font-size: 15px;
-	color: #ffb09e;
 }
 
 /* ---------- The bezel: keys, meter and lamp ---------- */
@@ -320,57 +159,36 @@
 	}
 }
 
-/* ---------- A wide device: names on the map, the sheet on the screen ---------- */
+/* ---------- A wide device: the card on the screen ---------- */
 
 @container (min-width: 760px) {
-	.ct-map {
-		right: 42%;
-	}
-
-	.ct-node__name {
-		display: block;
-	}
-
-	/* The screen's right side: x 572 to 876, y 56 to 472 of the frame. */
+	/* The screen's right side, from under the path row to the foot of the
+	 * glass: x 572 to 876, y 96 to 478 of the frame. */
 	.ct-dev > .ct-page {
-		/* The page's own bar: the shared parts (base/scrollbars.css) in the
-		 * PDA's colours, over the glass. */
+		/* The card's own bar: the shared parts (base/scrollbars.css) in the
+		 * PDA's colours. */
 		--rn-sb-knob: #534d4f;
 		--rn-sb-lit: #7a7274;
 		--rn-sb-well: transparent;
 		position: absolute;
-		top: 9.3%;
+		top: 15.9%;
 		left: 59.8%;
 		z-index: 2;
 		width: 31.8%;
-		max-height: 68.6%;
+		max-height: 63%;
 		margin: 0;
 		overflow-y: auto;
-		background: rgba(18, 15, 13, 0.86);
-		backdrop-filter: blur(3px);
+		box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
 		animation: ct-power-on 520ms ease-out both;
-	}
-
-	.ct-dev > .ct-page--boss {
-		padding: 0;
-		background: none;
-		box-shadow: none;
-		backdrop-filter: none;
-	}
-
-	.ct-dev > .ct-page--boss > .ct-page__kind {
-		display: none;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.ct-dev > .ct-page,
-	.ct-node--boss .ct-node__tile::after,
 	.ct-dev__lamp.is-lit {
 		animation: none;
 	}
 
-	.ct-node__tile,
 	.ct-dev__meter i {
 		transition: none;
 	}

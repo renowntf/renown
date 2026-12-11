@@ -1,14 +1,19 @@
 "use client";
 
-// What the ConTracker (contracker-pda.tsx) prints for the node you pick: a
-// contract the way the game's contract sheet lays it out (the objective rows
-// with their stars, the points bar, the bonus objective and the pay), or the
-// community boss's card with the way into the fight. Also the drawer's tally
-// under the contract cards. Styles: styles/rotation/contracker-pda.css.
+// What the ConTracker (contracker-pda.tsx) opens for the node you pick: a
+// contract as the game's contract card (the title bar, the dark bands with
+// their names on the right, the objective rows with their stars, the points
+// bar, and the rewards in their box), or the community boss's card with the
+// way into the fight. Also the drawer's tally under the contract cards.
+// Styles: styles/rotation/contracker-sheet.css.
+
+import type { CSSProperties } from "react";
 
 import { GoalPanel } from "../community/community-goal-card";
 import type { CommunityGoalEntry } from "../community/use-community-goals";
 import type { ContractRotation, RotationContract } from "../contract-rotation";
+import { contractIcon } from "./contracker-map";
+import { classes } from "./contracker-screen";
 import { Pay } from "./contract-rotation-parts";
 import { placeOf } from "./contract-rotation-rules";
 import { formatNumber, Glyph, progressPercent } from "./shared";
@@ -53,7 +58,16 @@ function hasPay(reward: RotationContract["reward"]): boolean {
 	return reward.xp > 0 || reward.bars > 0;
 }
 
-/** The chosen contract, laid out like the game's contract sheet. */
+/** The card's state, as the game colours it: grey while nobody tracks it,
+ * orange while it counts for the signed-in merc, green once it is done. */
+function cardState(authenticated: boolean, done: boolean): string | false {
+	if (!authenticated) {
+		return false;
+	}
+	return done ? "is-done" : "is-live";
+}
+
+/** The chosen contract, laid out like the game's contract card. */
 export function ContractSheet({
 	authenticated,
 	contract,
@@ -70,52 +84,71 @@ export function ContractSheet({
 	const operationsDone = operations.filter((entry) => entry.done).length;
 	const { bonus } = rotation.weekly;
 	return (
-		<section aria-label={contract.title} className="ct-page">
-			<p className="ct-page__kind">
+		<section
+			aria-label={contract.title}
+			className={classes("ct-page", cardState(authenticated, contract.done))}
+		>
+			<p aria-hidden="true" className="ct-page__bar">
+				{contract.title}
+			</p>
+			<p className="ct-band">
 				{weekly ? "Weekly operation" : `Daily order ${dailyIndex + 1}`}
 			</p>
-			<h3 className="ct-page__name">{contract.title}</h3>
-			{place ? <p className="ct-page__where">{place}</p> : null}
+			<div className="ct-page__head">
+				<h3 className="ct-page__name">{contract.title}</h3>
+				<i
+					aria-hidden="true"
+					className="ct-page__glyph"
+					style={
+						{
+							"--ct-icon": `url("${contractIcon(contract.statKey)}")`,
+						} as CSSProperties
+					}
+				/>
+				{place ? <p className="ct-page__where">{place}</p> : null}
+			</div>
 			<p className="ct-band">Objectives</p>
 			<ul className="ct-objs">
 				<li className="ct-obj">
+					<small>Primary:</small>
 					<Star done={authenticated && contract.done} />
-					<span>
-						<small>Primary:</small> {contract.description || contract.title}
-					</span>
+					<span>{contract.description || contract.title}</span>
+				</li>
+				<li className="ct-obj ct-obj--bar">
+					{authenticated ? (
+						<PointsBar goal={contract.goal} value={contract.progress} />
+					) : (
+						<p className="ct-page__locked">Sign in to track this</p>
+					)}
 				</li>
 				{weekly && operations.length > 0 ? (
-					<li className="ct-obj ct-obj--bonus">
+					<li className="ct-obj">
+						<small>Bonus:</small>
 						<Star done={authenticated && bonus.completed} />
 						<span>
-							<small>Bonus:</small> Finish all {operations.length} weekly
-							operations
 							{authenticated ? (
 								<b>
-									{" "}
-									{operationsDone}/{operations.length}
+									{operationsDone}/{operations.length}{" "}
 								</b>
 							) : null}
+							Finish all {operations.length} weekly operations
 						</span>
 					</li>
 				) : null}
 			</ul>
-			{authenticated ? (
-				<PointsBar goal={contract.goal} value={contract.progress} />
-			) : (
-				<p className="ct-page__locked">Sign in to track this</p>
-			)}
-			{hasPay(contract.reward) ? (
-				<div className="ct-page__pay">
-					<small>Rewards</small>
-					<Pay reward={contract.reward} />
-				</div>
-			) : null}
-			{weekly && hasPay(bonus.reward) ? (
-				<div className="ct-page__pay">
-					<small>Bonus</small>
-					<Pay reward={bonus.reward} />
-				</div>
+			{hasPay(contract.reward) || (weekly && hasPay(bonus.reward)) ? (
+				<>
+					<p className="ct-band">Rewards</p>
+					<div className="ct-page__pay">
+						{hasPay(contract.reward) ? <Pay reward={contract.reward} /> : null}
+						{weekly && hasPay(bonus.reward) ? (
+							<div className="ct-page__bonus">
+								<small>Bonus</small>
+								<Pay reward={bonus.reward} />
+							</div>
+						) : null}
+					</div>
+				</>
 			) : null}
 		</section>
 	);
@@ -136,7 +169,7 @@ export function BossSheet({
 			aria-label={`Community goal: ${entry.definition.boss.name}`}
 			className="ct-page ct-page--boss"
 		>
-			<p className="ct-page__kind">Community goal</p>
+			<p className="ct-page__bar">Community goal</p>
 			<GoalPanel entry={entry} now={now} onOpen={onOpen} place="board" />
 		</section>
 	);

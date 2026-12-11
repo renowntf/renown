@@ -1,0 +1,387 @@
+/* ---------- The ConTracker's screen (portal/contracker-screen.tsx) ----------
+ * What the glass shows, drawn the way the game draws its contract map: a
+ * dark screen under a faint grid of four cells across, the globe from the
+ * game's Map key faint behind the nodes, the path row on top and the strip
+ * of stars along the bottom. A node is a black disc in a ring of three
+ * segments that fills orange; the links are solid orange lines with an
+ * arrowhead travelling each one. Colours and the typeface: contracker-pda.css
+ * (.ct-dev). The rings a click and a pick send out: contracker-power.css. */
+
+/* The grid's lines are 20.5cqi apart: a quarter of the glass, which is 82cqi
+ * wide and 46.84cqi high. The first one lies under the path row. */
+.ct-dev__screen {
+	font-family: var(--ct-font);
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.07) 0 1px, transparent 1px) 0 5.62cqi
+		/ 100% 20.5cqi,
+		linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px) 0 0
+		/ 20.5cqi 100%,
+		linear-gradient(#2d2d2d, #373533);
+}
+
+/* ---------- The path row ---------- */
+
+.ct-head {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	height: 12%;
+	padding: 0 3cqi;
+	margin: 0;
+	font-size: clamp(8px, 2.5cqi, 12px);
+	line-height: 1;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.ct-head__clock {
+	color: var(--ct-pale);
+}
+
+.ct-head__path {
+	position: absolute;
+	left: 50%;
+	color: var(--ct-orange);
+	translate: -50%;
+}
+
+/* ---------- The map ---------- */
+
+/* --ct-map-w and --ct-map-h are the map's own width and height, so an
+ * arrowhead can turn a link's run in percent into a distance and an angle. */
+.ct-map {
+	--ct-map-w: 73.8cqi;
+	--ct-map-h: 36.54cqi;
+	--ct-line: 2px;
+	--ct-arrow: clamp(7px, 1.5cqi, 13px);
+
+	position: absolute;
+	inset: 15% 5% 7%;
+	isolation: isolate;
+}
+
+/* The disc behind the nodes, and the globe on it. */
+.ct-map::before,
+.ct-map::after {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+	translate: -50% -50%;
+}
+
+.ct-map::before {
+	width: 32cqi;
+	aspect-ratio: 1;
+	background: rgba(255, 255, 255, 0.045);
+	border-radius: 50%;
+}
+
+.ct-map::after {
+	width: 21cqi;
+	aspect-ratio: 256 / 172;
+	background: rgba(0, 0, 0, 0.18);
+	mask: url("/assets/tf2/contracker/bg-globe.webp") center / contain no-repeat;
+}
+
+.ct-map__chains {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+}
+
+.ct-map__chains polyline {
+	fill: none;
+	stroke: var(--ct-orange);
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+	stroke-width: var(--ct-line);
+}
+
+/* The arrowhead: it starts on its link's first node and runs to the next in
+ * five seconds, as the game's does. Left out where a browser cannot work out
+ * the angle. */
+.ct-arrow {
+	--ct-run-x: calc(var(--ct-dx) * var(--ct-map-w) / 100);
+	--ct-run-y: calc(var(--ct-dy) * var(--ct-map-h) / 100);
+
+	position: absolute;
+	display: none;
+	width: var(--ct-arrow);
+	height: var(--ct-arrow);
+	margin: calc(var(--ct-arrow) / -2) 0 0 calc(var(--ct-arrow) / -2);
+	pointer-events: none;
+	background: var(--ct-orange);
+	clip-path: polygon(0 0, 100% 50%, 0 100%);
+	translate: calc(var(--ct-run-x) / 2) calc(var(--ct-run-y) / 2);
+	animation: ct-arrow 5s linear infinite;
+}
+
+@supports (rotate: atan2(1px, 1px)) {
+	.ct-arrow {
+		display: block;
+		rotate: atan2(var(--ct-run-y), var(--ct-run-x));
+	}
+}
+
+@keyframes ct-arrow {
+	from {
+		translate: 0 0;
+	}
+
+	to {
+		translate: var(--ct-run-x) var(--ct-run-y);
+	}
+}
+
+/* ---------- The nodes ---------- */
+
+.ct-node {
+	--ct-node: clamp(26px, 4.9cqi, 48px);
+	--ct-ring: max(2.5px, calc(var(--ct-node) * 0.075));
+
+	position: absolute;
+	z-index: 1;
+	width: var(--ct-node);
+	aspect-ratio: 1;
+	padding: 0;
+	font: inherit;
+	color: var(--ct-orange);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 50%;
+	translate: -50% -50%;
+}
+
+.ct-node__disc {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: #1f1f1f;
+	border-radius: 50%;
+}
+
+/* The ring: three segments, grey until your points turn them orange. */
+.ct-node__ring {
+	position: absolute;
+	inset: 0;
+	background: conic-gradient(
+		var(--ct-orange) calc(var(--ct-fill, 0) * 1%),
+		var(--ct-grey) 0
+	);
+	border-radius: 50%;
+	mask:
+		radial-gradient(
+			closest-side,
+			transparent calc(100% - var(--ct-ring)),
+			#000 calc(100% - var(--ct-ring) + 0.75px)
+		),
+		conic-gradient(
+			from 3.5deg,
+			#000 0 113deg,
+			transparent 0 120deg,
+			#000 0 233deg,
+			transparent 0 240deg,
+			#000 0 353deg,
+			transparent 0
+		);
+	mask-composite: intersect;
+}
+
+.ct-node.is-done .ct-node__ring {
+	background: var(--ct-orange);
+}
+
+/* The game's white icon art, in the screen's orange. */
+.ct-node__icon {
+	position: absolute;
+	inset: 24%;
+	background: var(--ct-orange);
+	mask: var(--ct-icon) center / contain no-repeat;
+}
+
+.ct-node__check {
+	position: absolute;
+	bottom: -6%;
+	left: -8%;
+	width: 46%;
+	height: auto;
+	filter: drop-shadow(0 1px 1px #000);
+}
+
+/* Hover: the game pops the node to 1.2 times and lets it settle in 0.2s. */
+.ct-node:hover .ct-node__disc,
+.ct-node:focus-visible .ct-node__disc {
+	filter: brightness(1.25);
+	animation: ct-node-pop 200ms ease-out;
+}
+
+@keyframes ct-node-pop {
+	from {
+		transform: scale(1.2);
+	}
+}
+
+.ct-node:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 3px;
+}
+
+/* Picked: the game's soft orange halo behind the node. */
+.ct-node.is-on::after {
+	position: absolute;
+	inset: -24%;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+	background: rgba(212, 127, 25, 0.2);
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px rgba(212, 127, 25, 0.4);
+}
+
+/* The community boss: bigger, with the ring the game sends out from the
+ * contract you are on. */
+.ct-node--boss {
+	--ct-node: clamp(32px, 6.6cqi, 64px);
+}
+
+.ct-node--boss .ct-node__icon {
+	inset: 20%;
+}
+
+.ct-node--boss .ct-node__disc::after {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	content: "";
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 2px var(--ct-orange);
+	animation: ct-ambient 2.4s ease-out infinite;
+}
+
+@keyframes ct-ambient {
+	from {
+		opacity: 0.7;
+		transform: scale(1);
+	}
+
+	to {
+		opacity: 0;
+		transform: scale(1.8);
+	}
+}
+
+/* A node's name, under it; over it on the upper row of the zigzag, clear of
+ * the lines; beside the boss. Only a wide device has the room. */
+.ct-node__name {
+	position: absolute;
+	top: calc(100% + 5px);
+	left: 50%;
+	display: none;
+	width: max-content;
+	max-width: 10.4cqi;
+	max-height: 2.3em;
+	overflow: hidden;
+	font-size: clamp(9px, 1.25cqi, 12px);
+	line-height: 1.15;
+	text-align: center;
+	text-wrap: balance;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	translate: -50%;
+}
+
+.ct-node--up .ct-node__name {
+	top: auto;
+	bottom: calc(100% + 5px);
+}
+
+.ct-node--boss .ct-node__name {
+	top: 50%;
+	left: calc(100% + 8px);
+	max-width: 15cqi;
+	font-size: clamp(10px, 1.45cqi, 14px);
+	text-align: left;
+	translate: 0 -50%;
+}
+
+/* ---------- The strip of stars ---------- */
+
+.ct-strip {
+	display: none;
+}
+
+/* ---------- A wide device: names, the strip, room for the card ---------- */
+
+@container (min-width: 760px) {
+	.ct-head {
+		font-size: clamp(14px, 2cqi, 19px);
+	}
+
+	.ct-map {
+		--ct-map-w: 43.46cqi;
+		--ct-map-h: 31.85cqi;
+		--ct-line: 3px;
+
+		inset: 17% 43% 15% 4%;
+	}
+
+	.ct-node__name {
+		display: block;
+	}
+
+	.ct-strip {
+		position: absolute;
+		inset: auto 0 0;
+		z-index: 1;
+		display: flex;
+		gap: 2.4cqi;
+		align-items: center;
+		height: 8%;
+		/* The card covers the strip's right end, so the counts keep left of it. */
+		padding: 0 45% 0 3cqi;
+		margin: 0;
+		font-size: clamp(10px, 1.3cqi, 13px);
+		line-height: 1;
+		color: var(--ct-pale);
+		white-space: nowrap;
+		pointer-events: none;
+		background: rgba(0, 0, 0, 0.3);
+		box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
+	}
+
+	.ct-strip span {
+		display: flex;
+		gap: 0.7cqi;
+		align-items: center;
+	}
+
+	.ct-strip img {
+		width: 2.3cqi;
+		height: auto;
+	}
+
+	.ct-strip__all {
+		margin-left: auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ct-arrow,
+	.ct-node:hover .ct-node__disc,
+	.ct-node:focus-visible .ct-node__disc,
+	.ct-node--boss .ct-node__disc::after {
+		animation: none;
+	}
+
+	.ct-node--boss .ct-node__disc::after {
+		display: none;
+	}
+}

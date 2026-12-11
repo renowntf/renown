@@ -1,8 +1,9 @@
-// The ConTracker's map (contracker-pda.tsx): where each contract sits on the
-// screen and which of the game's ConTracker icons it wears. TF2 draws its
-// contracts as nodes on a world map, joined into chains; here the daily
-// orders make one chain, the weekly operations a second that zigzags under
-// it, and the community boss sits on top while a fight runs. No markup.
+// The ConTracker's map (contracker-screen.tsx): where each contract sits on
+// the screen, which of the game's ConTracker icons it wears, and the links
+// between them. TF2 draws its contracts as nodes on a dark gridded screen,
+// joined by lines; here the daily orders make one chain, the weekly
+// operations a second that zigzags under it, and the community boss sits on
+// top while a fight runs. No markup.
 
 const ART = "/assets/tf2/contracker";
 
@@ -27,8 +28,11 @@ export function contractIcon(statKey: string): string {
 	return `${ART}/${ICONS[statKey] ?? "icon-maps"}.webp`;
 }
 
-/** A node's centre on the map, in percent of its width and height. */
+/** A node's centre on the map, in percent of its width and height. A node
+ * on the upper row of a zigzag wears its name above it, clear of the lines
+ * that leave it downwards. */
 export interface MapSpot {
+	name?: "above";
 	x: number;
 	y: number;
 }
@@ -58,16 +62,18 @@ export function mapLayout(
 	weeklyCount: number,
 	hasBoss: boolean
 ): MapLayout {
-	const dailyRow = hasBoss ? 40 : 22;
-	const weeklyTop = hasBoss ? 63 : 50;
-	const weeklyLow = hasBoss ? 85 : 78;
+	const dailyRow = hasBoss ? 36 : 20;
+	const weeklyTop = hasBoss ? 74 : 58;
+	const weeklyLow = hasBoss ? 88 : 80;
 	return {
-		boss: hasBoss ? { x: 50, y: 15 } : null,
+		boss: hasBoss ? { x: 50, y: 13 } : null,
 		daily: spread(dailyCount, 24, 76).map((x) => ({ x, y: dailyRow })),
-		weekly: spread(weeklyCount, 12, 88).map((x, index) => ({
-			x,
-			y: index % 2 === 0 ? weeklyTop : weeklyLow,
-		})),
+		weekly: spread(weeklyCount, 12, 88).map(
+			(x, index): MapSpot =>
+				index % 2 === 0
+					? { name: "above", x, y: weeklyTop }
+					: { x, y: weeklyLow }
+		),
 	};
 }
 
@@ -98,4 +104,29 @@ export function shownPick<T extends { done: boolean; id: string }>(
 /** An SVG polyline's points for a chain of nodes. */
 export function chainPoints(spots: readonly MapSpot[]): string {
 	return spots.map((spot) => `${spot.x},${spot.y}`).join(" ");
+}
+
+/** One link of a chain: where it starts and how far it runs to the next
+ * node, in percent of the map. The screen sends an arrowhead along it. */
+export interface MapLink {
+	dx: number;
+	dy: number;
+	x: number;
+	y: number;
+}
+
+/** The links between a chain's nodes, in order. */
+export function chainLinks(spots: readonly MapSpot[]): MapLink[] {
+	return spots.slice(1).map((spot, index) => {
+		const from = spots[index] ?? spot;
+		return { dx: spot.x - from.x, dy: spot.y - from.y, x: from.x, y: from.y };
+	});
+}
+
+/** Which part of the map a pick belongs to. */
+export type MapChain = "boss" | "daily" | "weekly";
+
+/** The path the game writes over its map (".\root\pyroland"), for a chain. */
+export function mapPath(chain: MapChain): string {
+	return `.\\root\\${chain}`;
 }
