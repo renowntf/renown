@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import {
 	CONTRACT_ROTATION_DAILY_COUNT,
+	CONTRACT_ROTATION_STAR_ID,
 	CONTRACT_ROTATION_STAR_REWARD,
 	dailyOrderIds,
 	weeklyOperationIds,
@@ -15,6 +16,7 @@ import {
 import {
 	clock,
 	DAY,
+	database,
 	merc,
 	MONDAY_LATE,
 	reroll,
@@ -96,6 +98,33 @@ describe("The board", () => {
 		expect(answer.daily.rerollsLeft).toBe(3);
 		expect(answer.finished).toBe(0);
 		expectSiteShape(answer, clock);
+	});
+
+	test("finished counts every contract paid to the merc, all time, not the weekly star", async () => {
+		setSession({ user: merc });
+		const paid = (
+			contractId: string,
+			paidPeriod: string,
+			steamId = merc.steamId
+		) => ({
+			_id: `${steamId}:${contractId}:${paidPeriod}`,
+			announcedAt: null,
+			announcedBy: null,
+			contractId,
+			paidPeriod,
+			steamId,
+			struckAt: new Date(clock),
+			xp: 100,
+		});
+		database.seed("renown_contract_payouts", [
+			paid("season-robots-1", "season-0"),
+			paid("daily-2026-11-29-healing", "2026-11-29"),
+			paid("daily-2026-11-30-healing", "2026-11-30"),
+			paid("weekly-2026-11-24-tanks", "2026-11-24"),
+			paid(CONTRACT_ROTATION_STAR_ID, "2026-11-24"),
+			paid("daily-2026-11-30-healing", "2026-11-30", "76561190000000001"),
+		]);
+		expect((await rotation()).finished).toBe(4);
 	});
 
 	test.skipIf(!existsSync(SITE_PARSER))(
