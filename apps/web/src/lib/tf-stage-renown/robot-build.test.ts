@@ -49,6 +49,9 @@ import { build, fileOf, markModels, onHead, SITE } from "./robot-real";
 
 const GRIP = 12;
 const SIZE = 0.03;
+/** Loadouts of the roster whose robot or item GLB is not here, by label. */
+const ABSENT: string[] = [];
+
 /** Every loadout of the roster, each once, whose files are all here. */
 function loadouts(): { label: string; preview: MvmRobotPreview }[] {
 	const seen = new Set<string>();
@@ -74,9 +77,14 @@ function loadouts(): { label: string; preview: MvmRobotPreview }[] {
 				preview.wear.every((worn) =>
 					fileOf(`${SITE}tf/models/${worn.model}.glb`)
 				);
-			if (here && !seen.has(key)) {
-				seen.add(key);
+			if (seen.has(key)) {
+				continue;
+			}
+			seen.add(key);
+			if (here) {
 				out.push({ label, preview });
+			} else {
+				ABSENT.push(label);
 			}
 		}
 	}
@@ -214,7 +222,44 @@ async function faultsOf(
 const ALL = loadouts();
 
 describe("every robot built by the stage wears its loadout at its size", () => {
-	test.skipIf(ALL.length === 0)(
+	test("every robot loadout's GLBs are in the repo, so none goes unchecked", () => {
+		expect(ABSENT).toEqual([]);
+		expect(ALL.length).toBeGreaterThan(100);
+	});
+
+	test.each([
+		// The Eyelander in its hands, the Targe on its arm, Booties and crown on.
+		["giant-demoknight", "c_claymore", ["c_targe", "demo_booties", "crown"]],
+		// Gloves in its hands, a hat on its head.
+		["heavyweight-champ", "c_boxing_gloves", ["pugilist_protector"]],
+		[
+			"steel-gauntlet-pusher",
+			"c_fists_of_steel",
+			["heavy_carl_hair", "light_heavy_on"],
+		],
+	])(
+		"%s holds %s and wears its popfile's items",
+		async (id, heldName, wornNames) => {
+			const loadout = robotById(id)?.loadout as MvmRobotLoadout;
+			const preview = robotPreview(loadout);
+			const held = preview.wear.filter((worn) => worn.held);
+			expect(held.map((worn) => worn.model.split("/").pop())).toEqual([
+				heldName,
+			]);
+			for (const name of wornNames) {
+				expect(
+					preview.wear.some((worn) => !worn.held && worn.model.includes(name))
+				).toBe(true);
+			}
+			const made = await build(preview, markModels);
+			const faults = await faultsOf(preview, made);
+			made.merc.release();
+			expect(faults).toEqual([]);
+		},
+		GLB_TIMEOUT
+	);
+
+	test(
 		`${ALL.length} robot loadouts whose files are here`,
 		async () => {
 			const faults: string[] = [];

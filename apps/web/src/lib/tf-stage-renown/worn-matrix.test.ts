@@ -12,8 +12,9 @@
 // With TF_FULL_ASSET_SET naming the full served set's folder (on the asset
 // PC E:\party-tf\assets) every pair is checked and a model the set lacks
 // fails. Without it (the normal test run) the pairs whose GLBs are in the
-// repo are checked, and the pairs and named cases whose GLBs are not are
-// counted and printed: the full-set run is their gate.
+// repo are checked, and the pairs whose GLBs are not are counted and
+// printed: the full-set run is their gate. The named cases' GLBs must all
+// be in the repo.
 
 import { describe, expect, test } from "bun:test";
 
@@ -90,11 +91,10 @@ describe("worn items on every class (titan.tf's worn check, Renown's data)", () 
 		);
 	}
 
-	test("named cases left to the full-set run are counted", () => {
-		console.log(
-			`named cases without their GLB in the repo (${namedAbsent.length}): ${namedAbsent.join("; ") || "none"}`
-		);
-		expect(full ? namedAbsent : []).toEqual([]);
+	// The named items' GLBs are in the repo, so every build draws them; one
+	// missing would leave its case unchecked, as the Sub Zero Suit's was.
+	test("every named case has its GLBs in the repo", () => {
+		expect(namedAbsent).toEqual([]);
 	});
 
 	test(
