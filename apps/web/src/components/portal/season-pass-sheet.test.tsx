@@ -33,17 +33,12 @@ const NOT_ON_SALE = /not on sale|coming soon/i;
 const PLUS_CELL_LABEL = /aria-label="Level 5, Renown Plus: /;
 const TRACK_LEVEL = /<li class="bp-lv"/g;
 
-function closeSheet(): void {
-	// The sheet is only drawn here, never closed.
-}
-
 function sheetHtml(season: Partial<PortalSnapshot["season"]> = {}): string {
 	const snapshot = getPortalSnapshot(DATE);
 	// React marks where text parts meet; the words are what count here.
 	return renderToStaticMarkup(
 		<SeasonPassSheet
 			authenticated={false}
-			onClose={closeSheet}
 			snapshot={{ ...snapshot, season: { ...DEFAULT_SEASON, ...season } }}
 		/>
 	).replaceAll("<!-- -->", "");

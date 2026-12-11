@@ -10,23 +10,24 @@ const lobby = { lobby: true, tab: "portal", tabs: OPEN } as const;
 const stats = { lobby: false, tab: "stats", tabs: OPEN } as const;
 
 describe("menuKey", () => {
-	test("while the boards are closed, 1 to 5 cover the menu and none opens them", () => {
+	test("while the boards are closed, 1 to 6 cover the menu and none opens them", () => {
 		const closed = { lobby: true, tab: "portal" } as const;
-		expect(menuKey("5", closed)).toEqual({ kind: "tab", tab: "contracts" });
-		expect(menuKey("6", closed)).toBeNull();
+		expect(menuKey("6", closed)).toEqual({ kind: "tab", tab: "contracts" });
 		expect(menuKey("7", closed)).toBeNull();
+		expect(menuKey("8", closed)).toBeNull();
 		expect(menuKey("q", closed)).toEqual({ kind: "tab", tab: "contracts" });
 	});
 
-	test("1 to 7 open the screens in the menu's order", () => {
+	test("1 to 8 open the screens in the menu's order, the Pass right after Play", () => {
 		expect(menuKey("1", stats)).toEqual({ kind: "tab", tab: "portal" });
-		expect(menuKey("2", lobby)).toEqual({ kind: "tab", tab: "loadout" });
-		expect(menuKey("7", lobby)).toEqual({ kind: "tab", tab: "records" });
-		expect(menuKey("8", lobby)).toBeNull();
+		expect(menuKey("2", lobby)).toEqual({ kind: "tab", tab: "pass" });
+		expect(menuKey("3", lobby)).toEqual({ kind: "tab", tab: "loadout" });
+		expect(menuKey("8", lobby)).toEqual({ kind: "tab", tab: "records" });
+		expect(menuKey("9", lobby)).toBeNull();
 	});
 
 	test("Q and E step through the menu and wrap at its ends", () => {
-		expect(menuKey("e", lobby)).toEqual({ kind: "tab", tab: "loadout" });
+		expect(menuKey("e", lobby)).toEqual({ kind: "tab", tab: "pass" });
 		expect(menuKey("q", lobby)).toEqual({ kind: "tab", tab: "records" });
 		expect(menuKey("E", stats)).toEqual({ kind: "tab", tab: "records" });
 		expect(menuKey("Q", stats)).toEqual({ kind: "tab", tab: "contracts" });
@@ -52,6 +53,7 @@ describe("menuKey", () => {
 		expect(tabs.map((entry) => entry.id)).toEqual([
 			"season",
 			"portal",
+			"pass",
 			"loadout",
 			"inventory",
 			"shop",
@@ -60,7 +62,7 @@ describe("menuKey", () => {
 			"records",
 		]);
 		expect(tabs[0]?.label).toBe("Smissmas");
-		// Every key moves up one: 1 is the event, 2 is Play, 8 is Records.
+		// Every key moves up one: 1 is the event, 2 is Play, 9 is Records.
 		expect(menuKey("1", { ...lobby, tabs })).toEqual({
 			kind: "tab",
 			tab: "season",
@@ -69,11 +71,10 @@ describe("menuKey", () => {
 			kind: "tab",
 			tab: "portal",
 		});
-		expect(menuKey("8", { ...lobby, tabs })).toEqual({
+		expect(menuKey("9", { ...lobby, tabs })).toEqual({
 			kind: "tab",
 			tab: "records",
 		});
-		expect(menuKey("9", { ...lobby, tabs })).toBeNull();
 		// Q and E step through the same row and wrap at its ends.
 		expect(menuKey("q", { ...lobby, tabs })).toEqual({
 			kind: "tab",
@@ -88,6 +89,7 @@ describe("menuKey", () => {
 			const tabs = menuTabs(seasonTab(theme), RECORDS_TABS);
 			expect(tabs.map((entry) => entry.id)).toEqual([
 				"portal",
+				"pass",
 				"loadout",
 				"inventory",
 				"shop",
@@ -99,7 +101,7 @@ describe("menuKey", () => {
 				kind: "tab",
 				tab: "portal",
 			});
-			expect(menuKey("8", { ...lobby, tabs })).toBeNull();
+			expect(menuKey("9", { ...lobby, tabs })).toBeNull();
 		}
 	});
 });

@@ -140,13 +140,6 @@
 	background: #14110f;
 }
 
-.bp-head__close {
-	position: absolute;
-	top: 16px;
-	right: 18px;
-	z-index: 1;
-}
-
 .bp-levelup {
 	padding: 10px 14px 8px;
 	margin: 0 var(--bp-pad);

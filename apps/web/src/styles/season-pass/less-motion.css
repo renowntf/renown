@@ -1,8 +1,7 @@
 /* ---------- Less motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-	.bp,
-	.bp-back {
+	.bp {
 		animation: none;
 	}
 

@@ -29,6 +29,10 @@ export const SCENES: Readonly<
 		line: "Everything you own, and what you wear",
 		title: "Loadout",
 	},
+	pass: {
+		line: "The season's levels and their rewards",
+		title: "Season pass",
+	},
 	portal: {
 		line: "The invasion has started",
 		title: "Play",
@@ -52,6 +56,7 @@ export const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
 	contracts: "/contracts",
 	inventory: "/items",
 	loadout: "/loadout",
+	pass: "/pass",
 	portal: PLAY_PATH,
 	records: "/records",
 	season: "/event",

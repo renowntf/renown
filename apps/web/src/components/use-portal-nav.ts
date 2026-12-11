@@ -95,6 +95,16 @@ export function usePortalNav({
 	}
 
 	useEffect(() => {
+		// The old ways to the pass sheet (/?pass=season, /#pass) land on the
+		// Pass tab.
+		const old = window.location;
+		if (
+			old.hash === "#pass" ||
+			new URLSearchParams(old.search).get("pass") === "season"
+		) {
+			setTab("pass");
+			window.history.replaceState(null, "", TAB_ROUTES.pass);
+		}
 		function syncFromLocation() {
 			const state = locationState(window.location.pathname);
 			if (!state) {

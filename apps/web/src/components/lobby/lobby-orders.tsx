@@ -4,7 +4,7 @@
 // community goal first while one runs (community/community-goal-card.tsx),
 // then the Renown Major Update (today-season.tsx), the match you are in, your
 // daily punch-in, the bonus event, your service record (lobby-record.tsx),
-// your contracts, your season pass and the news. It scrolls inside itself,
+// your contracts and the news. It scrolls inside itself,
 // never the page.
 
 import type { LiveMatch, PortalSnapshot } from "@renown/game-data";
@@ -17,7 +17,6 @@ import { formatMultiplier } from "../playlist-data";
 import { BirthdayNotice } from "../portal/birthday-view";
 import { BoardContracts } from "../portal/board-contracts";
 import { DailyDutyNotice } from "../portal/daily-duty";
-import { formatNumber, Meter, passRewardName } from "../portal/shared";
 import { XpromoBanner } from "../xpromo";
 import { LobbyRecord } from "./lobby-record";
 import { TodaySeason } from "./today-season";
@@ -29,7 +28,6 @@ export function LobbyOrders({
 	live,
 	onClose,
 	onOpenLive,
-	onOpenPass,
 	onOpenTab,
 	onPickMissions,
 	recordReady,
@@ -46,7 +44,6 @@ export function LobbyOrders({
 	onClose: () => void;
 	/** Opens the live board of the match you are in (live-sheet.tsx). */
 	onOpenLive: () => void;
-	onOpenPass: () => void;
 	onOpenTab: (tab: "contracts" | "inventory") => void;
 	/** Opens the mission picker over the lobby (the service record's first-mission button). */
 	onPickMissions: () => void;
@@ -54,11 +51,7 @@ export function LobbyOrders({
 	recordReady: boolean;
 	snapshot: PortalSnapshot;
 }) {
-	const progress = snapshot.progression;
 	const event = snapshot.featuredEvent;
-	const nextReward = snapshot.seasonPassRewards.find(
-		(reward) => reward.level === progress.seasonPassLevel + 1
-	);
 	return (
 		<div className="lb-orders">
 			<header className="lb-orders__head">
@@ -133,40 +126,6 @@ export function LobbyOrders({
 						snapshot={snapshot}
 					/>
 				</section>
-				{authenticated ? (
-					<section className="lb-block lb-pass">
-						<h3>
-							Season pass
-							<button
-								className="rn-textlink"
-								onClick={onOpenPass}
-								type="button"
-							>
-								Open pass
-							</button>
-						</h3>
-						<p>
-							<b>
-								Level {progress.seasonPassLevel} of{" "}
-								{progress.seasonPassMaxLevel}
-							</b>
-							<span>
-								{formatNumber(progress.seasonXp)} XP, next level at{" "}
-								{formatNumber(progress.seasonXpToNext)}
-							</span>
-						</p>
-						<Meter
-							gold
-							max={progress.seasonXpToNext - progress.seasonXpForLevel}
-							value={progress.seasonXp - progress.seasonXpForLevel}
-						/>
-						<small>
-							{nextReward
-								? `Next reward at level ${nextReward.level}: ${passRewardName(nextReward.free)}`
-								: "Every level is yours."}
-						</small>
-					</section>
-				) : null}
 				<AnnouncementBanner />
 				{/* Shows only while a tentpole runs; closed per campaign. */}
 				<XpromoBanner />

@@ -7,6 +7,7 @@ import type { SteamFeature } from "@/lib/steam-required";
 
 import { LinkSteamPanel } from "../link-steam-panel";
 import { BATTLE_PASS_KIND_NAMES, type RewardState } from "../season-pass-view";
+import SteamSignInButton from "../steam-sign-in-button";
 import { PassRewardArt } from "./pass-reward-art";
 import { RewardName } from "./season-pass-item";
 import { detailStateLine, ruleLine } from "./season-pass-words";
@@ -88,7 +89,8 @@ export function PassDetail({
 	);
 }
 
-/** For a Steam account: Claim once earned, else what it takes to earn it. */
+/** For a Steam account: Claim once earned, else what it takes to earn it.
+ *  Signed out, the claim is signing in with Steam. */
 function ClaimControl({
 	authenticated,
 	busy,
@@ -102,6 +104,9 @@ function ClaimControl({
 	onClaim: () => void;
 	state: RewardState;
 }) {
+	if (!authenticated && (state === "earned" || state === "locked")) {
+		return <SteamSignInButton label="Sign in with Steam to claim" />;
+	}
 	if (state === "earned") {
 		return (
 			<button

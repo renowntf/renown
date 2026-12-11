@@ -1,0 +1,114 @@
+/* ---------- The Pass tab: the sheet as a screen ---------- */
+
+/* The sheet fills the tab's body like Contracts does: no dialog's height cap
+   and no scroll box of its own; the screen scrolls (shell/portal-page.tsx).
+   The backpack is a .bp too, so all of this is the pass's own class. */
+.bp.bp--season {
+	width: 100%;
+	max-height: none;
+	overflow: visible;
+	animation: none;
+}
+
+@media (max-width: 720px) {
+	/* The tab's body has its own margins, so the sheet keeps its corners. */
+	.bp.bp--season {
+		--bp-cell-w: 116px;
+		--bp-cell-h: 150px;
+
+		border-radius: 10px;
+	}
+
+	/* No close button to clear at the top any more. */
+	.bp.bp--season .bp-head {
+		padding-top: 18px;
+		border-radius: 10px 10px 0 0;
+	}
+
+	/* The track keeps its sideways row on a phone too, and scrolls in it: a
+	   column of every level made the page as tall as the season. One row of
+	   labels is all the row has, so they go. */
+	.bp.bp--season .bp-rowlabels {
+		display: none;
+	}
+
+	.bp.bp--season .bp-track {
+		flex-direction: row;
+		gap: 10px;
+		max-height: none;
+		padding: 6px 4px 14px;
+		overflow: auto hidden;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+	}
+
+	.bp.bp--season .bp-lv {
+		flex: 0 0 var(--bp-cell-w);
+		grid-template-rows: 44px var(--bp-cell-h) var(--bp-cell-h);
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.bp.bp--season[data-premium="hidden"] .bp-lv {
+		grid-template-rows: 44px var(--bp-cell-h);
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.bp.bp--season .bp-lv::before {
+		top: 20px;
+		right: 0;
+		bottom: auto;
+		left: -10px;
+		width: auto;
+		height: 4px;
+	}
+
+	.bp.bp--season .bp-lv:first-child::before {
+		left: 50%;
+	}
+
+	.bp.bp--season .bp-lv:last-child::before {
+		right: 50%;
+	}
+
+	.bp.bp--season .bp-node {
+		align-self: auto;
+	}
+
+	.bp.bp--season .bp-lv[data-milestone] .bp-node {
+		width: 44px;
+		height: 44px;
+	}
+
+	.bp.bp--season .bp-cell {
+		grid-template-rows: 56px auto auto 1fr;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 3px;
+		align-items: normal;
+		justify-items: center;
+		padding: 8px 8px 6px;
+		text-align: center;
+	}
+
+	.bp.bp--season .bp-cell .bp-art {
+		grid-row: auto;
+		grid-column: auto;
+		width: 52px !important;
+		height: 52px !important;
+	}
+
+	.bp.bp--season .bp-cell__name,
+	.bp.bp--season .bp-cell__more,
+	.bp.bp--season .bp-cell__state {
+		grid-row: auto;
+		grid-column: auto;
+	}
+
+	.bp.bp--season .bp-cell__state {
+		align-self: end;
+		justify-self: center;
+	}
+
+	.bp.bp--season .bp-cell--empty {
+		min-height: 0;
+	}
+}

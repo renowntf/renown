@@ -302,26 +302,6 @@
 	gap: 8px;
 }
 
-.lb-pass p {
-	display: grid;
-	gap: 2px;
-	margin: 0;
-}
-
-.lb-pass p b {
-	font-family: var(--rn-display);
-	font-size: 18px;
-	font-weight: 400;
-	color: var(--rn-gold);
-	text-transform: uppercase;
-}
-
-.lb-pass p span,
-.lb-pass small {
-	font-size: 12px;
-	color: var(--rn-muted);
-}
-
 /* The match you are in: one red line that opens the live board. */
 .lb-live {
 	display: flex;

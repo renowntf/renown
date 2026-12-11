@@ -1,5 +1,5 @@
 // The screens of the main menu, in the order the top bar and the keys (1 to
-// 8, Q and E) follow. The phone's bar has its own five slots (shell-tabs.tsx).
+// 9, Q and E) follow. The phone's bar has its own five slots (shell-tabs.tsx).
 // No markup here.
 
 import { type SeasonalThemeId, seasonalThemeById } from "@renown/game-data";
@@ -13,6 +13,7 @@ export type PortalTab =
 	| "stats"
 	| "records"
 	| "contracts"
+	| "pass"
 	| "season"
 	| "shop";
 
@@ -28,6 +29,8 @@ export const TABS: readonly TabEntry[] = [
 	// and Play and the rest move up one key.
 	{ glyph: "tab-season", id: "season", label: "Event" },
 	{ glyph: "tab-play", id: "portal", label: "Play" },
+	// The season pass, its own screen right after Play (portal/pass-screen.tsx).
+	{ glyph: "tab-pass", id: "pass", label: "Pass" },
 	{ glyph: "tab-loadout", id: "loadout", label: "Loadout" },
 	{ glyph: "tab-items", id: "inventory", label: "Items" },
 	{ glyph: "tab-store", id: "shop", label: "Store" },

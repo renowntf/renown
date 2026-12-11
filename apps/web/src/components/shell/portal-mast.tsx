@@ -19,7 +19,6 @@ import { paintColorOf } from "../cosmetics/types";
 import { LevelBadge } from "../level-badge";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
-import type { PassDialogKind } from "../portal/pass-dialog";
 import {
 	DUCK_JOURNAL_IMAGE_URL,
 	formatNumber,
@@ -40,8 +39,8 @@ interface PortalMastProps {
 	/** When the data on screen came from the API, for the offline note. */
 	dataAt: number | null;
 	online: boolean;
+	onOpenDuckPass: () => void;
 	onOpenHome: () => void;
-	onOpenPass: (kind: PassDialogKind) => void;
 	onOpenTab: (tab: PortalTab) => void;
 	/** The signed-in merc, or the one saved on this device while offline. */
 	player: SavedPlayer | null;
@@ -49,6 +48,11 @@ interface PortalMastProps {
 	spellShards: number;
 	tab: PortalTab;
 	tabCounts: TabCounts;
+}
+
+/** Marks the masthead's Pass as the page while the Pass tab is open. */
+function pageWhen(here: boolean): "page" | undefined {
+	return here ? "page" : undefined;
 }
 
 /** The signed-in merc's paint colour, for their name on the chip. */
@@ -85,8 +89,8 @@ export function PortalMast({
 	authPending,
 	dataAt,
 	online,
+	onOpenDuckPass,
 	onOpenHome,
-	onOpenPass,
 	onOpenTab,
 	player,
 	snapshot,
@@ -133,7 +137,7 @@ export function PortalMast({
 						<button
 							aria-label={`${progress.ducks} ducks. Open the Duck Pass`}
 							data-sound="quack"
-							onClick={() => onOpenPass("duck")}
+							onClick={onOpenDuckPass}
 							title="Ducks: earned for fast mission clears. They unlock Duck Pass rewards."
 							type="button"
 						>
@@ -163,9 +167,10 @@ export function PortalMast({
 						</span>
 					</div>
 					<button
+						aria-current={pageWhen(tab === "pass")}
 						aria-label={`Season pass, level ${progress.seasonPassLevel}`}
 						className="rn-btn rn-btn--sm rn-mast__pass"
-						onClick={() => onOpenPass("season")}
+						onClick={() => onOpenTab("pass")}
 						title={`Season pass level ${progress.seasonPassLevel} of ${progress.seasonPassMaxLevel}. Earn XP this season to level it; every level unlocks a reward.`}
 						type="button"
 					>

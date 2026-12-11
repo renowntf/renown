@@ -13,14 +13,12 @@ import { formatNumber, Meter } from "./shared";
 export function PassHead({
 	authenticated,
 	daysLeft,
-	onClose,
 	pass,
 	progress: { atCap, level, xpInto, xpStep },
 	seasonLabel,
 }: {
 	authenticated: boolean;
 	daysLeft: number | null;
-	onClose: () => void;
 	pass: BattlePassDefinition;
 	progress: PassLevel;
 	seasonLabel: string;
@@ -75,14 +73,6 @@ export function PassHead({
 					</>
 				)}
 			</div>
-			<button
-				className="rn-btn rn-btn--sm bp-head__close"
-				data-sound="panel-close"
-				onClick={onClose}
-				type="button"
-			>
-				Close
-			</button>
 		</header>
 	);
 }

@@ -163,6 +163,7 @@ export type GlyphName =
 	| "tab-contracts"
 	| "tab-items"
 	| "tab-loadout"
+	| "tab-pass"
 	| "tab-play"
 	| "tab-records"
 	| "tab-season"
@@ -228,6 +229,14 @@ const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 		<path
 			clipRule="evenodd"
 			d="M12 1.2c2.7 2.3 4 5.3 4 8.8v5.6l3.2 3.4v3.5h-4.4l-.9-1.7h-3.8l-.9 1.7H4.8V19l3.2-3.4V10c0-3.5 1.3-6.5 4-8.8zm0 6.1a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z"
+			fillRule="evenodd"
+		/>
+	),
+	// A rank shield with a chevron cut out of it.
+	"tab-pass": (
+		<path
+			clipRule="evenodd"
+			d="M4 1.5h16v13.2L12 22.5 4 14.7zM7.5 6.2v3l4.5 3.2 4.5-3.2v-3L12 9.4z"
 			fillRule="evenodd"
 		/>
 	),

@@ -349,7 +349,7 @@ describe("menus", () => {
 		expect(menuTabs().map((entry) => entry.id)).toEqual(ids([]));
 	});
 
-	test("the phone bar keeps five slots, the Store always", () => {
+	test("the phone bar keeps five slots, the Pass and the Store always", () => {
 		for (const season of [false, true]) {
 			const cases: readonly (readonly PortalTab[])[] = [
 				[],
@@ -361,6 +361,7 @@ describe("menus", () => {
 				const tabs = slots.flatMap((slot) => slot.tabs);
 				expect(slots).toHaveLength(5);
 				expect(tabs).toContain("shop");
+				expect(slots[3]?.tabs).toEqual(["pass"]);
 				for (const tab of RECORDS_TABS) {
 					expect(tabs.includes(tab)).toBe(boards.includes(tab));
 				}

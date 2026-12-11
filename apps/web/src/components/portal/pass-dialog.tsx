@@ -1,55 +1,22 @@
 "use client";
 
-// The pass sheets: the Season pass (the battle pass track, season-pass-sheet)
-// and the Duck pass (rewards bought with ducks from fast clears).
+// The Duck pass: rewards bought with ducks from fast clears, a sheet over the
+// screen. The season pass is a screen of its own, the Pass tab
+// (season-pass-sheet.tsx).
 
 import type { PortalSnapshot } from "@renown/game-data";
 
-import { SeasonPassSheet } from "./season-pass-sheet";
 import { AuthStrip, Meter } from "./shared";
 
-export type PassDialogKind = "duck" | "season";
-
-/** A pass opened at /pass: closing it, by any road, puts the front page's
- *  address back. */
-export function leavePassAddress(): void {
-	if (window.location.pathname === "/pass") {
-		window.history.replaceState(null, "", "/");
-	}
-}
-
-export function PassDialog({
+export function DuckPassDialog({
 	authenticated,
-	kind,
 	onClose,
 	snapshot,
 }: {
 	authenticated: boolean;
-	kind: PassDialogKind;
 	onClose: () => void;
 	snapshot: PortalSnapshot;
 }) {
-	if (kind === "season") {
-		const close = () => {
-			leavePassAddress();
-			onClose();
-		};
-		return (
-			<div className="ps-back bp-back">
-				<button
-					aria-label="Close the pass"
-					className="ps-back__close"
-					onClick={close}
-					type="button"
-				/>
-				<SeasonPassSheet
-					authenticated={authenticated}
-					onClose={close}
-					snapshot={snapshot}
-				/>
-			</div>
-		);
-	}
 	const progress = snapshot.progression;
 	const maxLevel = progress.duckPassMaxLevel;
 	const level: number | null = authenticated ? progress.duckPassLevel : null;

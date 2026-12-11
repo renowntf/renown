@@ -14,9 +14,11 @@ import {
 import Image from "next/image";
 
 import SteamSignInButton from "../steam-sign-in-button";
+import { TAB_ROUTES } from "./portal-routes";
 import { MyPrestige } from "./prestige-strip";
 import { seasonXpLine, seasonXpText } from "./service-record-xp";
 import { formatNumber, localBadgeAsset, Meter, passRewardName } from "./shared";
+import { goTo } from "./store-nav";
 
 /** The steps a guest takes to start a record, and the Steam button. */
 export function RecordGuest({
@@ -131,16 +133,18 @@ export function RecordTally({ progress }: { progress: ProgressionSnapshot }) {
 	);
 }
 
+function openPassTab() {
+	goTo(TAB_ROUTES.pass);
+}
+
 export function ServiceRecord({
 	authenticated,
 	closed,
-	onOpenPass,
 	snapshot,
 }: {
 	authenticated: boolean;
 	/** True before the servers open: a guest enlists, nobody plays. */
 	closed: boolean;
-	onOpenPass: () => void;
 	snapshot: PortalSnapshot;
 }) {
 	if (!authenticated) {
@@ -169,7 +173,7 @@ export function ServiceRecord({
 				</div>
 				<button
 					className="rn-btn rn-btn--sm"
-					onClick={onOpenPass}
+					onClick={openPassTab}
 					type="button"
 				>
 					Open pass

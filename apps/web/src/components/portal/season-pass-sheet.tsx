@@ -1,10 +1,10 @@
 "use client";
 
-// The season battle pass: a TF2 menu sheet with the season's painted header,
-// the headline reward on a profile card, and the reward track. On a wide
-// screen the track runs left to right, one node per pass level, the free column
-// above the premium one when the season shows it, scrolled so your level sits
-// in the middle; on a phone it is a list, one level a row.
+// The season battle pass, the Pass tab's screen (/pass): a TF2 menu sheet
+// with the season's painted header, the headline reward on a profile card,
+// and the reward track. The track runs left to right, one node per pass
+// level, the free column above the premium one when the season shows it,
+// scrolled so your level sits in the middle.
 //
 // The rewards are game-data's (season-pass.ts). The merc's level and claims
 // come from GET /api/renown/season-pass (use-season-pass.ts); until that API
@@ -44,11 +44,9 @@ import { AuthStrip } from "./shared";
 
 export function SeasonPassSheet({
 	authenticated,
-	onClose,
 	snapshot,
 }: {
 	authenticated: boolean;
-	onClose: () => void;
 	snapshot: PortalSnapshot;
 }) {
 	const clock = useClock();
@@ -137,16 +135,13 @@ export function SeasonPassSheet({
 	return (
 		<section
 			aria-label={`${pass.name} season pass`}
-			aria-modal="true"
-			className="bp"
+			className="bp bp--season"
 			data-premium={premiumColumn}
 			data-theme={pass.theme}
-			role="dialog"
 		>
 			<PassHead
 				authenticated={authenticated}
 				daysLeft={daysLeft}
-				onClose={onClose}
 				pass={pass}
 				progress={progress}
 				seasonLabel={seasonLabel}

@@ -88,7 +88,6 @@ export function LobbyView({
 	now,
 	onChooseEntry,
 	onJoin,
-	onOpenPass,
 	onOpenTab,
 	onSelectPlaylist,
 	party,
@@ -112,7 +111,6 @@ export function LobbyView({
 	/** Picks a mission for the order sheet, from the mission picker. */
 	onChooseEntry: (entryId: string) => void;
 	onJoin: (server: ActivityServer) => void;
-	onOpenPass: () => void;
 	onOpenTab: (tab: "contracts" | "inventory") => void;
 	onSelectPlaylist: (id: PlaylistId) => void;
 	party: PartyState;
@@ -255,7 +253,6 @@ export function LobbyView({
 					live={live}
 					onClose={closeOrders}
 					onOpenLive={openLive}
-					onOpenPass={onOpenPass}
 					onOpenTab={onOpenTab}
 					onPickMissions={openPicker}
 					recordReady={recordReady}

@@ -31,11 +31,7 @@ import type { TokenInventory } from "./portal/items-view";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
 import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
 import { PartyNotices } from "./portal/party-notices";
-import {
-	leavePassAddress,
-	PassDialog,
-	type PassDialogKind,
-} from "./portal/pass-dialog";
+import { DuckPassDialog } from "./portal/pass-dialog";
 import { closePassOnEscape } from "./portal/pass-escape";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
@@ -72,8 +68,6 @@ type RenownPortalProps = {
 	 * screen takes its tab's name. */
 	heading?: string;
 	initialMode?: GameModeId;
-	/** A pass sheet open on arrival (the /pass page). */
-	initialPass?: PassDialogKind;
 	/** The mission picker open over the lobby on arrival (a Play address). */
 	initialPicker?: boolean;
 	/** The playlist a Play address chooses in the lobby. */
@@ -88,7 +82,6 @@ type RenownPortalProps = {
 export default function RenownPortal({
 	heading,
 	initialMode = "rift",
-	initialPass,
 	initialPicker = false,
 	initialPlaylist,
 	initialTab = "portal",
@@ -148,9 +141,7 @@ export default function RenownPortal({
 	// The tokens the game server last reported for this player. They change in
 	// the game, so the portal only shows them.
 	const inventory: TokenInventory = snapshot.profile.tokens ?? {};
-	const [passDialog, setPassDialog] = useState<PassDialogKind | null>(
-		initialPass ?? null
-	);
+	const [duckPass, setDuckPass] = useState(false);
 	const playlists = usePlaylists(snapshot, now);
 	// The loading screen over the site while TF2 opens.
 	const [launch, closeLaunch] = useLaunch();
@@ -225,19 +216,18 @@ export default function RenownPortal({
 		return () => window.clearTimeout(timeout);
 	}, [connecting]);
 	useEffect(() => {
-		if (!passDialog) {
+		if (!duckPass) {
 			return;
 		}
 		function closeOnEscape(event: KeyboardEvent) {
 			closePassOnEscape(event, () => {
 				playSound("panel-close");
-				leavePassAddress();
-				setPassDialog(null);
+				setDuckPass(false);
 			});
 		}
 		window.addEventListener("keydown", closeOnEscape);
 		return () => window.removeEventListener("keydown", closeOnEscape);
-	}, [passDialog]);
+	}, [duckPass]);
 	function offlineRefusal(): boolean {
 		if (online) {
 			return false;
@@ -293,7 +283,7 @@ export default function RenownPortal({
 	}
 
 	useMenuKeys({
-		enabled: passDialog === null && launch === null,
+		enabled: !duckPass && launch === null,
 		lobby,
 		onBack: openHome,
 		onMenu: () => setMenuOpen(true),
@@ -355,8 +345,8 @@ export default function RenownPortal({
 				authPending={authPending}
 				dataAt={dataAt}
 				online={online}
+				onOpenDuckPass={() => setDuckPass(true)}
 				onOpenHome={openHome}
-				onOpenPass={setPassDialog}
 				onOpenTab={openTab}
 				player={signedInPlayer}
 				snapshot={snapshot}
@@ -394,7 +384,6 @@ export default function RenownPortal({
 							now={now ?? 0}
 							onChooseEntry={setEntryChoice}
 							onJoin={join}
-							onOpenPass={() => setPassDialog("season")}
 							onOpenTab={openTab}
 							onSelectPlaylist={nav.setPlaylistId}
 							party={party}
@@ -497,11 +486,10 @@ export default function RenownPortal({
 			{/* On a phone the tabs move here, under the thumb. */}
 			<Dock onOpen={openTab} tab={tab} {...tabCounts} />
 
-			{passDialog ? (
-				<PassDialog
+			{duckPass ? (
+				<DuckPassDialog
 					authenticated={isAuthenticated}
-					kind={passDialog}
-					onClose={() => setPassDialog(null)}
+					onClose={() => setDuckPass(false)}
 					snapshot={snapshot}
 				/>
 			) : null}

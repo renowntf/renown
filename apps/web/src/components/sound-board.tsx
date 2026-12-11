@@ -26,6 +26,7 @@ const CLICK_RULES: readonly (readonly [string, SoundId | null])[] = [
 	[".rn-btn--xl", null],
 	['a[href^="steam://"]', "join"],
 	['[data-testid="tab-contracts"], [data-testid="dock-contracts"]', "map-open"],
+	['[data-testid="tab-pass"], [data-testid="dock-pass"]', "panel-open"],
 	[".rn-tabs a, .rn-dock button, .rn-logo", "panel-open"],
 	[".fm-pin, .pl-card", "node"],
 	[".bp-cell--badges", "item-medal"],
@@ -33,6 +34,7 @@ const CLICK_RULES: readonly (readonly [string, SoundId | null])[] = [
 	[".bp-cell--tokens", "item-token"],
 	[".bp-cell", "item-pick"],
 	[".ps-back__close, .ps__head .rn-btn", "panel-close"],
+	// The masthead's Pass opens the Pass tab.
 	[".rn-mast__pass", "panel-open"],
 	[".rn-chip", "medal"],
 	[".ct-clear", "release"],

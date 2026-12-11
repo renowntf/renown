@@ -2,7 +2,8 @@
    A TF2 menu sheet: painted season header, the headline reward on a profile
    card, and the reward track. Item cells are dark backpack slots so the TF2
    quality colours read as they do in the game. Gold is only for XP and level.
-   Wide: the track runs sideways and snaps. Phone: one level a row. */
+   It is the Pass tab's screen (season-pass/page.css). The track runs
+   sideways and snaps, on a phone too. */
 
 /* The sections, in cascade order (one partial each in season-pass/). */
 @import "./season-pass/backdrop.css";
@@ -13,4 +14,5 @@
 @import "./season-pass/picked-cell.css";
 @import "./season-pass/reward-art.css";
 @import "./season-pass/phone.css";
+@import "./season-pass/page.css";
 @import "./season-pass/less-motion.css";

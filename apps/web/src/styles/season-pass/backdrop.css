@@ -1,7 +1,3 @@
-.bp-back {
-	padding: 20px 16px;
-}
-
 .bp {
 	/* Item quality colours on dark slots (TF2's, lifted a touch to read). */
 	--bp-q-unique: #ffd700;

@@ -1,6 +1,6 @@
 "use client";
 
-// The keyboard, the way a game's menu has one: 1 to 8 open a screen, Q and E
+// The keyboard, the way a game's menu has one: 1 to 9 open a screen, Q and E
 // step to the screen before and after, Space presses the lobby's big button,
 // and Escape goes back (to the lobby, and from the lobby to the system
 // menu). Keys never fire while the player types, while a sheet or a menu is

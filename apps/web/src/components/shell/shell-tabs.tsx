@@ -21,28 +21,31 @@ import { useSeasonTab } from "./use-season-tab";
 export { type PortalTab, TABS } from "./tabs";
 
 /** The phone tab bar: five slots under the thumb, Play raised in the
- * middle with two on each side. Items and Stats each hold two screens and
- * open a small menu: Items and Store, Stats and Records. While a holiday
- * event runs, Contracts opens one too: Contracts and the event. */
+ * middle with two on each side and the Pass right of it. A slot that holds
+ * more than one screen opens a small menu: Items holds the Store, and
+ * Contracts holds the holiday event while it runs and the open board pages
+ * (Stats, Records). */
 interface DockSlot {
 	/** The first tab is the one the slot shows when none of its tabs is open. */
 	tabs: readonly PortalTab[];
 }
 
-/** The phone bar's five slots. The last holds the open board tabs (Stats,
- * Records, or one of them); while neither is open the Store takes it on its
- * own, so the bar keeps five. */
+/** The phone bar's five slots, whatever is open. */
 export function dockSlots(
 	season: boolean,
 	boards: readonly PortalTab[]
 ): readonly DockSlot[] {
-	const anyBoard = boards.length > 0;
+	const contracts: PortalTab[] = ["contracts"];
+	if (season) {
+		contracts.push("season");
+	}
+	contracts.push(...boards);
 	return [
 		{ tabs: ["loadout"] },
-		{ tabs: anyBoard ? ["inventory", "shop"] : ["inventory"] },
+		{ tabs: ["inventory", "shop"] },
 		{ tabs: ["portal"] },
-		{ tabs: season ? ["contracts", "season"] : ["contracts"] },
-		{ tabs: anyBoard ? boards : ["shop"] },
+		{ tabs: ["pass"] },
+		{ tabs: contracts },
 	];
 }
 

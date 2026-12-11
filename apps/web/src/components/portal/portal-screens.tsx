@@ -1,8 +1,8 @@
 "use client";
 
 // The screen under each tab but the lobby (Play is the lobby itself, drawn by
-// renown-portal.tsx): Loadout, Items, Stats, Records, Contracts, the holiday
-// event and the Store. The portal (renown-portal.tsx)
+// renown-portal.tsx): the season Pass, Loadout, Items, Stats, Records,
+// Contracts, the holiday event and the Store. The portal (renown-portal.tsx)
 // owns the data and hands each screen its part.
 
 import type { PortalSnapshot } from "@renown/game-data";
@@ -23,6 +23,7 @@ import { TAB_ROUTES } from "./portal-routes";
 import { RecordsNav } from "./records-parts";
 import { RecordsView } from "./records-view";
 import { SeasonEventView } from "./season-event-view";
+import { SeasonPassSheet } from "./season-pass-sheet";
 import { StatsBoards } from "./stats-leaderboards";
 import { StatsView } from "./stats-view";
 import { StoreView } from "./store-view";
@@ -98,6 +99,10 @@ function TabScreen({
 		/>
 	);
 	switch (tab) {
+		case "pass":
+			return (
+				<SeasonPassSheet authenticated={authenticated} snapshot={snapshot} />
+			);
 		case "loadout":
 			return (
 				<LoadoutView
