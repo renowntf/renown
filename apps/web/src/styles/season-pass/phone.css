@@ -169,6 +169,12 @@
 		width: 100%;
 	}
 
+	/* The sign-in button stays inside the card: full width, two lines. */
+	.rn-app .bp-detail__act .steam-auth-button {
+		width: 100%;
+		white-space: normal;
+	}
+
 	.bp-foot {
 		flex-direction: column;
 		align-items: stretch;

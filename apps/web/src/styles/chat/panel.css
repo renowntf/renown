@@ -101,19 +101,18 @@
 	transform: translateX(50%);
 }
 
-/* A phone: the whole screen, over the tab bar. */
+/* A phone: a card over the whole page and the tab bar, floating off every
+   edge of the screen and clear of the notch and the home bar. */
 @media (max-width: 760px) {
 	.ch-panel {
 		position: fixed;
-		inset: 0;
+		inset: calc(env(safe-area-inset-top, 0px) + var(--rn-float-gap))
+			calc(env(safe-area-inset-right, 0px) + var(--rn-float-gap))
+			var(--rn-float-bottom)
+			calc(env(safe-area-inset-left, 0px) + var(--rn-float-gap));
 		z-index: 80;
 		width: auto;
 		height: auto;
-		padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-			env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-		border: 0;
-		border-radius: 0;
-		box-shadow: none;
 	}
 
 	.ch-panel__head {

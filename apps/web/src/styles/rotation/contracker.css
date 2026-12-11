@@ -99,8 +99,10 @@
 
 /* ---------- The cards: contract sticky notes ---------- */
 
+/* The note's paper starts 4% to 7% in from each side of its picture. */
 .ct-drawer .rot-card {
 	padding-top: 30px;
+	padding-inline: 5%;
 	background:
 		url("/assets/tf2/contracker/sticky-active.png") center / 100% 100% no-repeat;
 	border-radius: 0;
