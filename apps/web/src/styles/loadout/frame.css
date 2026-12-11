@@ -85,6 +85,11 @@
 	--ld-tile-h: calc((var(--ld-stage-h) - 3 * var(--ld-gap)) / 4);
 }
 
+.ld-screen .ld-col--left:is([data-count="4"], [data-count="5"]) > .ld-item {
+	grid-template-rows: minmax(48px, 1fr);
+	padding: 10px 12px 8px;
+}
+
 /* The merc stands on the page itself, in a pool of light: no recessed box. */
 .ld-screen .ld-stage {
 	height: var(--ld-stage-h);

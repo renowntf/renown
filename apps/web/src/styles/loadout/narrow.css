@@ -40,6 +40,11 @@
 		padding-bottom: 14px;
 	}
 
+	/* Clear of the shelf row, which sits right above the title on a phone. */
+	.ld-screen .ld-top {
+		margin-top: 12px;
+	}
+
 	.ld-classes {
 		display: grid;
 		grid-template-columns: repeat(9, minmax(0, 1fr));

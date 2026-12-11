@@ -58,15 +58,9 @@ export function TokenLine({
 	inventory: TokenInventory;
 	itemName: string;
 }) {
+	// A slot Renown has no tokens for (the PDAs) is the plain tile, as in TF2.
 	if (!box.token) {
-		return (
-			<span
-				className="ld-tokens"
-				title={`Renown has no tokens for the ${box.label}. Its building upgrades are bought at the Upgrade Station as usual.`}
-			>
-				<small>No tokens for this slot</small>
-			</span>
-		);
+		return null;
 	}
 	const counts = tokenCounts(inventory, "weapon", box.token);
 	const best = bestTier(counts);

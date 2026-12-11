@@ -10,8 +10,9 @@
 	align-items: end;
 	justify-content: space-between;
 	padding-bottom: 18px;
-	background: radial-gradient(circle, #84796b 0 2px, transparent 2.6px) left
-		bottom / 10px 6px repeat-x;
+	background:
+		radial-gradient(circle, #84796b 0 2px, transparent 2.6px) left bottom / 10px
+		6px repeat-x;
 }
 
 .ld-title {
@@ -28,9 +29,9 @@
 	height: auto;
 	fill: none;
 	stroke: #cf4a3c;
+	stroke-width: 3.6;
 	stroke-linecap: round;
 	stroke-linejoin: round;
-	stroke-width: 3.6;
 }
 
 .ld-title__kicker {
