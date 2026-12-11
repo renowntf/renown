@@ -104,8 +104,11 @@
 }
 
 @media (max-width: 760px) {
-	/* A card that floats off the sides and the bottom (base/tokens.css). */
-	.rb-veil {
+	/* A card that floats off the sides and the bottom (base/tokens.css).
+	 * Named as file.css names it (.rn-app.rb-veil), else its 24px padding
+	 * and centring win and the file never reaches the bottom. */
+	.rb-veil,
+	.rn-app.rb-veil {
 		place-items: end center;
 		padding: 0 var(--rn-float-gap) var(--rn-float-bottom);
 	}
