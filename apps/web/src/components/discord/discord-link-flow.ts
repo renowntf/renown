@@ -52,7 +52,7 @@ export const NOTHING_TO_UNLINK =
 	"No Discord account was linked to this Steam account.";
 
 export function linkedNote(discordName: string): string {
-	return `Linked to ${discordName}. /rank, /profile, /stats, /locker, /equip and /unequip in Discord now use this Steam account.`;
+	return `Linked to ${discordName}. /rank, /profile, /stats, /locker, /bars, /equip and /unequip in Discord now use this Steam account.`;
 }
 
 /** The whole page a refusal stands for, when it is not about the code. */

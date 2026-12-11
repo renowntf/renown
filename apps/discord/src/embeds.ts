@@ -203,7 +203,7 @@ export function profileEmbed(profile: MercProfile, siteUrl: string): Embed {
 		{
 			inline: true,
 			name: "Levels",
-			value: `Career **${formatNumber(profile.careerLevel)}**\nSeason **${formatNumber(profile.seasonLevel)}**`,
+			value: `Career level **${formatNumber(profile.careerLevel)}**\nSeason level **${formatNumber(profile.seasonLevel)}**`,
 		},
 		{
 			inline: true,

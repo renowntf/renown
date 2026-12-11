@@ -252,6 +252,9 @@ describe("/profile and /stats", () => {
 		const text = textOf(response);
 		expect(text).toContain("Overtime, Veteran Soldier");
 		expect(text).toContain("- Soldier mastery, rank 3");
+		// Named as levels, so "Season 0" never reads as the launch season.
+		expect(text).toContain("Career level **");
+		expect(text).toContain("Season level **");
 		expect(text).toContain('"name":"Robots destroyed","value":"800"');
 		expect(embed?.url).toBe(`${SITE}/records/player/${ada.steamId}`);
 	});

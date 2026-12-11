@@ -12,7 +12,6 @@ import {
 	type FakeState,
 	fakeState,
 	isRefusal,
-	LINK_MINUTES,
 	messageOf,
 	runOn,
 	SITE,
@@ -68,7 +67,9 @@ describe("/link", () => {
 		expect(button?.url).toBe(`${SITE}/account/discord#example-code-1`);
 		const text = textOf(response);
 		expect(text).toContain("signed in to Renown with Steam");
-		expect(text).toContain(`(${LINK_MINUTES} min)`);
+		// The end time shows once, as Discord's own relative time.
+		expect(text).toMatch(/ends <t:\d+:R>\./);
+		expect(text).not.toContain(" min)");
 		expect(text).toContain("Only you should open it");
 		// No link is made by the command itself: only the site's page makes one.
 		expect(state.links.has(STRANGER_DISCORD)).toBe(false);
