@@ -201,6 +201,14 @@
 	color: var(--rn-ink-soft);
 }
 
+/* The keyboard list. Without a keyboard its key caps hide (shell/frame.css),
+ * so the whole list goes with them on the same screens. */
+@media not ((hover: hover) and (pointer: fine)), (max-width: 760px) {
+	.sm .sm__keys {
+		display: none;
+	}
+}
+
 .sm__legal {
 	margin: 0 0 18px;
 	font-size: 11px;

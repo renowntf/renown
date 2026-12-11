@@ -41,9 +41,12 @@
 		var(--rn-drop-3-40);
 }
 
-/* Key caps are for a keyboard: a touch screen shows none. */
-@media not ((hover: hover) and (pointer: fine)) {
-	.rn-frame .rn-key {
+/* Key caps are for a keyboard: a touch screen shows none, and neither does a
+ * phone-sized screen, since some phones claim a mouse they do not have. The
+ * pick screen stands outside the frame, so its slot keys are named too. */
+@media not ((hover: hover) and (pointer: fine)), (max-width: 760px) {
+	.rn-frame .rn-key,
+	.pk-card .pk-card__key {
 		display: none;
 	}
 }
