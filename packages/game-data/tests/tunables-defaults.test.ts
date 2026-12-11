@@ -117,7 +117,20 @@ describe("Tunables: defaults are today's constants (no change on deploy)", () =>
 	});
 
 	test("the rules with the defaults answer what the constants answer", () => {
-		expect(dutyStreakRewardsWith()).toEqual([...DUTY_STREAK_REWARDS]);
+		// A bar star's mark and reward name the whole day's bars; the rest is
+		// the constant as it stands.
+		expect(
+			dutyStreakRewardsWith().map(({ mark: _m, reward: _r, ...rest }) => rest)
+		).toEqual(DUTY_STREAK_REWARDS.map(({ mark: _m, reward: _r, ...rest }) => rest));
+		expect(
+			dutyStreakRewardsWith()
+				.filter((entry) => entry.kind !== "bars")
+				.map((entry) => [entry.mark, entry.reward])
+		).toEqual(
+			DUTY_STREAK_REWARDS.filter((entry) => entry.kind !== "bars").map(
+				(entry) => [entry.mark, entry.reward]
+			)
+		);
 		for (let day = 1; day <= 95; day++) {
 			expect(dutyPunchXpWith(day)).toBe(dutyPunchXp(day));
 		}

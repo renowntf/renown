@@ -31,7 +31,7 @@ A Late Slip saves the streak on a missed day. The API spends one by itself on th
 | Route | Does |
 | --- | --- |
 | `GET /api/renown/daily-duty` | The merc's `DailyDuty` |
-| `POST /api/renown/daily-duty` | Punches today if open, pays `dutyPunchXp(streak)` XP, the bar (`DUTY_PUNCH_BARS`), and any star reward; answers with the new `DailyDuty`. A second punch the same day changes nothing |
+| `POST /api/renown/daily-duty` | Punches today if open, pays `dutyPunchXpWith(streak)` XP, the day's bars (`dutyDayBarsWith(streak)`: the punch's bar plus a bar star's, the same total the site prints), and any other star reward; answers with the new `DailyDuty`. A second punch the same day changes nothing |
 
 Server sync from the plugin punches the day when a wave is cleared, with the same payout and `todayBy: "game"`. Missed days are settled on the next read or punch, one `afterMissedDay` per missed day.
 

@@ -3,6 +3,7 @@ import {
 	DUTY_MAX_REROLLS,
 	DUTY_MAX_SLIPS,
 	DUTY_PUNCH_XP,
+	dutyDayBarsWith,
 } from "@renown/game-data";
 import {
 	card,
@@ -186,5 +187,23 @@ describe("Star days", () => {
 		expect(duty.rerolls).toBe(DUTY_MAX_REROLLS);
 		expect(duty.slips).toBe(DUTY_MAX_SLIPS);
 		expect(duty.streak).toBe(120);
+	});
+
+	test("each day of the card credits the bars the site shows for that day", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(30);
+		const byDay = new Map<number, number>();
+		for (const grant of [...barGrants("duty-scrap"), ...barGrants("duty-star")]) {
+			const day = Number(String(grant._id).split(":").pop());
+			byDay.set(day, (byDay.get(day) ?? 0) + Number(grant.bars));
+		}
+		const credited = [...byDay.entries()]
+			.sort((a, b) => a[0] - b[0])
+			.map(([, bars]) => bars);
+		expect(credited).toEqual(
+			Array.from({ length: 30 }, (_, day) => dutyDayBarsWith(day + 1).total)
+		);
+		expect(credited[2]).toBe(4);
+		expect(credited[20]).toBe(19);
 	});
 });

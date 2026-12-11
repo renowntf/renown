@@ -3,17 +3,15 @@
 // Daily duty in the portal: the same Mann Co. punch card as the waitlist
 // drive, now the reason to come back every day. Punch in here, or clear a
 // wave in game and the day punches itself. Star days pay on every card.
+// Every number on it comes from the values the API pays with
+// (use-duty-tunables.ts) through the shared game-data rules
+// (daily-duty-lines.ts), so a day's bars read as the API credits them.
 
-import type { DailyDuty } from "@renown/game-data";
+import type { DailyDuty, TunableValues } from "@renown/game-data";
 import {
 	DUTY_MAX_SLIPS,
-	DUTY_PUNCH_BARS,
-	DUTY_PUNCH_XP,
-	DUTY_STREAK_REWARDS,
-	dutyMarks,
-	dutyPunchXp,
-	formatBars,
-	nextDutyReward,
+	dutyMarksWith,
+	dutyStreakRewardsWith,
 } from "@renown/game-data";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -21,23 +19,14 @@ import { LinkSteamPanel } from "../link-steam-panel";
 import { CARD_DAYS, PunchCard } from "../punch-card";
 import { playSound } from "../sound";
 import { useDailyDuty } from "../use-daily-duty";
+import { useDutyTunables } from "../use-duty-tunables";
+import {
+	dutyDayPay,
+	dutyHowLine,
+	dutyNextLine,
+	dutyPunchedLine,
+} from "./daily-duty-lines";
 import { Meter, Rule } from "./shared";
-
-const MARKS = dutyMarks();
-
-function nextLine(duty: DailyDuty): string {
-	const next = nextDutyReward(duty.streak);
-	if (!next) {
-		return "";
-	}
-	// daysLeft counts punches still to make, today's included when it is open.
-	if (next.daysLeft === 1) {
-		return duty.today
-			? `Tomorrow: ${next.reward.reward}`
-			: `Today's punch: ${next.reward.reward}`;
-	}
-	return `${next.daysLeft} more: ${next.reward.reward}`;
-}
 
 /** Late Slips held, as paper slips on the stub, and the double XP if on. */
 function StubExtra({ duty }: { duty: DailyDuty }) {
@@ -82,23 +71,30 @@ function StubExtra({ duty }: { duty: DailyDuty }) {
 /** The star days as contract tickets, as the rest of Contracts draws them:
  *  progress on this card, and a Paid stamp once punched. They come round
  *  again on every card. */
-function StreakTickets({ duty }: { duty: DailyDuty }) {
+function StreakTickets({
+	duty,
+	values,
+}: {
+	duty: DailyDuty;
+	values: TunableValues;
+}) {
+	const rewards = dutyStreakRewardsWith(values);
 	const card = duty.today
 		? Math.floor(Math.max(0, duty.streak - 1) / CARD_DAYS)
 		: Math.floor(duty.streak / CARD_DAYS);
 	const punched = duty.streak - card * CARD_DAYS;
-	const paid = DUTY_STREAK_REWARDS.filter(
+	const paid = rewards.filter(
 		(entry) => punched >= entry.day
 	).length;
 	return (
 		<section aria-label="Streak rewards">
 			<Rule
-				note={`Card ${card + 1} · ${paid} of ${DUTY_STREAK_REWARDS.length} paid`}
+				note={`Card ${card + 1} · ${paid} of ${rewards.length} paid`}
 			>
 				Streak rewards
 			</Rule>
 			<ul className="rn-slips ct-season dd-tickets">
-				{DUTY_STREAK_REWARDS.map((entry) => {
+				{rewards.map((entry) => {
 					const done = punched >= entry.day;
 					return (
 						<li className={`rn-slip ${done ? "is-done" : ""}`} key={entry.day}>
@@ -124,6 +120,48 @@ function StreakTickets({ duty }: { duty: DailyDuty }) {
 	);
 }
 
+/** The card itself, the stub and the star tickets, for a loaded card. */
+export function DailyDutyCard({
+	busy,
+	duty,
+	name,
+	onReport,
+	values,
+}: {
+	busy: boolean;
+	duty: DailyDuty;
+	name: string;
+	onReport: () => Promise<boolean>;
+	values: TunableValues;
+}) {
+	return (
+		<section aria-label="Daily duty" className="dd" id="daily-duty">
+			<Rule note="Resets at midnight UTC">Daily duty</Rule>
+			<PunchCard
+				best={Math.max(duty.best, duty.streak)}
+				busy={busy}
+				form="Form 30-R"
+				marks={dutyMarksWith(values)}
+				marksEveryCard
+				next={dutyNextLine(duty, values)}
+				number={name}
+				onReport={onReport}
+				punchXp={values.dailyDuty.punchXp}
+				streak={duty.streak}
+				stubExtra={<StubExtra duty={duty} />}
+				title="Daily duty"
+				today={duty.today}
+				todayDone={
+					duty.todayBy === "game" ? "Punched in the field" : "Punched for today"
+				}
+				total={duty.total}
+			/>
+			<p className="dd-how">{dutyHowLine(values)}</p>
+			<StreakTickets duty={duty} values={values} />
+		</section>
+	);
+}
+
 export function DailyDutyBoard({
 	authenticated,
 	name,
@@ -132,6 +170,7 @@ export function DailyDutyBoard({
 	name: string;
 }) {
 	const { busy, duty, punch, steam } = useDailyDuty(authenticated);
+	const values = useDutyTunables();
 	const loaded = duty !== null;
 	// A link to /contracts#daily-duty lands on the card once it is drawn.
 	useEffect(() => {
@@ -153,12 +192,13 @@ export function DailyDutyBoard({
 		return null;
 	}
 
+	// The day this punch counts as, read before the card moves on.
+	const day = duty.streak + 1;
 	async function report(): Promise<boolean> {
 		const ok = await punch();
 		if (ok) {
 			playSound("item-paper");
-			const xp = dutyPunchXp((duty?.streak ?? 0) + 1);
-			toast.success(`Punched in. +${xp} XP and ${formatBars(DUTY_PUNCH_BARS)}`);
+			toast.success(dutyPunchedLine(day, values));
 		} else {
 			playSound("error");
 			toast.error("Could not punch in. Try again in a minute.");
@@ -167,35 +207,13 @@ export function DailyDutyBoard({
 	}
 
 	return (
-		<section aria-label="Daily duty" className="dd" id="daily-duty">
-			<Rule note="Resets at midnight UTC">Daily duty</Rule>
-			<PunchCard
-				best={Math.max(duty.best, duty.streak)}
-				busy={busy}
-				form="Form 30-R"
-				marks={MARKS}
-				marksEveryCard
-				next={nextLine(duty)}
-				number={name}
-				onReport={report}
-				punchXp={DUTY_PUNCH_XP}
-				streak={duty.streak}
-				stubExtra={<StubExtra duty={duty} />}
-				title="Daily duty"
-				today={duty.today}
-				todayDone={
-					duty.todayBy === "game" ? "Punched in the field" : "Punched for today"
-				}
-				total={duty.total}
-			/>
-			<p className="dd-how">
-				Punch in here, or clear one wave on any Renown server and the day
-				punches itself. Every day pays +{DUTY_PUNCH_XP} XP and{" "}
-				{formatBars(DUTY_PUNCH_BARS)}. Miss a day and a Late Slip keeps your
-				streak; with none, it starts over.
-			</p>
-			<StreakTickets duty={duty} />
-		</section>
+		<DailyDutyCard
+			busy={busy}
+			duty={duty}
+			name={name}
+			onReport={report}
+			values={values}
+		/>
 	);
 }
 
@@ -208,10 +226,23 @@ export function DailyDutyNotice({
 	onOpen: () => void;
 }) {
 	const { duty } = useDailyDuty(authenticated);
+	const values = useDutyTunables();
 	if (!duty || duty.today) {
 		return null;
 	}
-	const next = nextDutyReward(duty.streak);
+	return <DutyNoticeButton duty={duty} onOpen={onOpen} values={values} />;
+}
+
+/** The reminder's button: the day to punch and all it pays. */
+export function DutyNoticeButton({
+	duty,
+	onOpen,
+	values,
+}: {
+	duty: DailyDuty;
+	onOpen: () => void;
+	values: TunableValues;
+}) {
 	return (
 		<button
 			className="dd-notice"
@@ -239,10 +270,7 @@ export function DailyDutyNotice({
 						? `Day ${duty.streak + 1} of your streak`
 						: "Report for duty"}
 				</b>
-				<small>
-					+{dutyPunchXp(duty.streak + 1)} XP
-					{next && next.daysLeft === 1 ? ` · ${next.reward.reward}` : ""}
-				</small>
+				<small>{dutyDayPay(duty.streak + 1, values)}</small>
 			</span>
 			<span className="dd-notice__go">Punch in</span>
 		</button>

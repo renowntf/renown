@@ -32,10 +32,15 @@ export type DutyRewardKind =
 	| "xp";
 
 export interface DutyStreakReward {
+	/** Australium bars the star adds on top of the day's punch bars. The
+	 *  day's total is dutyDayBarsWith (tunables-duty.ts): the API credits it
+	 *  and the site prints it. */
+	bars: number;
 	/** The day of the streak that pays it, on every card. */
 	day: number;
 	kind: DutyRewardKind;
-	/** Short enough to print under a star on the card. */
+	/** Short enough to print under a star on the card. A bar star's mark and
+	 *  reward are rewritten with the day's total by dutyStreakRewardsWith. */
 	mark: string;
 	/** The ticket's name, on the Contracts list. */
 	name: string;
@@ -53,15 +58,17 @@ export interface DutyStreakReward {
  *  streak, speed up the season level, or help the whole squad earn. */
 export const DUTY_STREAK_REWARDS: readonly DutyStreakReward[] = [
 	{
+		bars: 3,
 		day: 3,
 		kind: "bars",
-		mark: "3 bars",
+		mark: "+3 bars",
 		name: "Three days in",
-		reward: "3 Australium bars",
-		what: "Three bars to spend in the Mann Co. Catalog.",
+		reward: "3 more Australium bars",
+		what: "Bars to spend in the Mann Co. Catalog.",
 		xp: 0,
 	},
 	{
+		bars: 0,
 		day: 5,
 		kind: "reroll",
 		mark: "Reroll",
@@ -71,6 +78,7 @@ export const DUTY_STREAK_REWARDS: readonly DutyStreakReward[] = [
 		xp: 0,
 	},
 	{
+		bars: 0,
 		day: 7,
 		kind: "boost",
 		mark: "2x XP",
@@ -80,6 +88,7 @@ export const DUTY_STREAK_REWARDS: readonly DutyStreakReward[] = [
 		xp: 0,
 	},
 	{
+		bars: 0,
 		day: 10,
 		kind: "slip",
 		mark: "Late Slip",
@@ -89,6 +98,7 @@ export const DUTY_STREAK_REWARDS: readonly DutyStreakReward[] = [
 		xp: 0,
 	},
 	{
+		bars: 0,
 		day: 14,
 		kind: "banner",
 		mark: "+1,000 XP",
@@ -98,15 +108,17 @@ export const DUTY_STREAK_REWARDS: readonly DutyStreakReward[] = [
 		xp: 1000,
 	},
 	{
+		bars: 18,
 		day: 21,
 		kind: "bars",
-		mark: "18 bars",
+		mark: "+18 bars",
 		name: "Three weeks straight",
-		reward: "18 Australium bars",
+		reward: "18 more Australium bars",
 		what: "Enough for a paint can or a hat from the Catalog.",
 		xp: 0,
 	},
 	{
+		bars: 0,
 		day: 30,
 		kind: "title",
 		mark: "Never Late",
@@ -158,30 +170,9 @@ export interface DailyDuty {
 	todayBy: "game" | "site" | null;
 }
 
-/** The next star punch after a streak, wrapping onto the next card. */
-export function nextDutyReward(
-	streak: number
-): { daysLeft: number; reward: DutyStreakReward } | null {
-	const onCard = streak % DUTY_CARD_DAYS;
-	const reward =
-		DUTY_STREAK_REWARDS.find((entry) => entry.day > onCard) ??
-		DUTY_STREAK_REWARDS[0];
-	if (!reward) {
-		return null;
-	}
-	const daysLeft =
-		reward.day > onCard
-			? reward.day - onCard
-			: DUTY_CARD_DAYS - onCard + reward.day;
-	return { daysLeft, reward };
-}
-
-/** What a streak day prints on the card: day of the card to its mark. */
-export function dutyMarks(): Record<number, string> {
-	return Object.fromEntries(
-		DUTY_STREAK_REWARDS.map((entry) => [entry.day, entry.mark])
-	);
-}
+// The next star, the card's marks and a day's bars, with the tunables in
+// force, are in tunables-duty.ts (nextDutyRewardWith, dutyMarksWith,
+// dutyDayBarsWith): the API pays from them and the site prints them.
 
 /** XP a single punch pays on a given day of the streak, from 1. */
 export function dutyPunchXp(streakDay: number): number {

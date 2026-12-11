@@ -1,6 +1,7 @@
 import {
 	DEFAULT_TUNABLES,
 	dutyDay,
+	dutyDayBarsWith,
 	dutyPunchXpWith,
 	formatBars,
 	type TunableValues,
@@ -100,22 +101,20 @@ async function payPunch(
 			xp: punch.xp,
 		}
 	);
-	// The day's bars. The grant keys keep their names from before bars, so a
-	// day already paid is not paid twice.
-	const bars = values.dailyDuty.punchBars;
-	if (bars > 0) {
-		await grantBarsOnce(db, steamId, `duty-scrap:${today}`, bars, now);
+	// The day's bars, from the one rule the site prints too (game-data
+	// dutyDayBarsWith): the punch's own and a bar star's on top. The grant
+	// keys keep their names from before bars, so a day already paid is not
+	// paid twice.
+	const bars = dutyDayBarsWith(punch.day, values);
+	if (bars.daily > 0) {
+		await grantBarsOnce(db, steamId, `duty-scrap:${today}`, bars.daily, now);
+	}
+	if (bars.star > 0) {
+		await grantBarsOnce(db, steamId, `duty-star:${today}`, bars.star, now);
 	}
 	const reward = punch.reward;
 	if (!reward) {
 		return;
-	}
-	if (reward.kind === "bars") {
-		// The reward line names the amount: "3 Australium bars".
-		const starBars = Number.parseInt(reward.reward, 10) || 0;
-		if (starBars > 0) {
-			await grantBarsOnce(db, steamId, `duty-star:${today}`, starBars, now);
-		}
 	}
 	if (reward.kind === "title") {
 		// The title and the nameplate are kept for good; later cards pay the
