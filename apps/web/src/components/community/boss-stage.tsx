@@ -5,6 +5,7 @@ import type { CommunityGoalEvent } from "@renown/game-data";
 import { useCallback } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 import { MercStage } from "../portal/merc-stage";
+import { CLASS_ICON_URLS } from "../portal/shared";
 
 import { bossArt, bossPreview } from "./boss-art";
 import { type BossHat, hatWorn } from "./boss-hat";
@@ -38,6 +39,27 @@ function DamageNumbers({ events }: { events: readonly CommunityGoalEvent[] }) {
 				);
 			})}
 		</ul>
+	);
+}
+
+/** The class the boss is weak to today, as TF2's own class emblem. The name
+ * stays in the alt text and tooltip; a class with no emblem shows its name. */
+function WeakClass({ classId }: { classId: string }) {
+	const name = sentenceCase(classId);
+	const icon = CLASS_ICON_URLS[classId];
+	if (!icon) {
+		return <span>{name}</span>;
+	}
+	return (
+		// biome-ignore lint/performance/noImgElement: local icon
+		<img
+			alt={name}
+			className="cg-reticle__class"
+			height={384}
+			src={icon}
+			title={name}
+			width={512}
+		/>
 	);
 }
 
@@ -99,8 +121,8 @@ export function Stage({
 						<circle cx="20" cy="20" fill="none" r="13" strokeWidth="3" />
 						<path d="M20 2v10M20 28v10M2 20h10M28 20h10" strokeWidth="3" />
 					</svg>
-					<span>
-						Weak to {sentenceCase(state.weakClass)} today
+					<span className="cg-reticle__words">
+						Weak to <WeakClass classId={state.weakClass} /> today
 						<b>{times(weak.multiplier)}</b>
 					</span>
 				</span>
