@@ -55,7 +55,7 @@ const CONTROL = /[\p{Cc}\p{Cf}]/gu;
 
 /** Text as a card shows it: one line, no control characters, clipped. */
 export function cardText(text: string, max = 48): string {
-	const flat = text.replace(CONTROL, "").replace(/\s+/g, " ").trim();
+	const flat = text.replace(/\s+/g, " ").replace(CONTROL, "").trim();
 	return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
 }
 
