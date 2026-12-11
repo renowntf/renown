@@ -17,6 +17,7 @@ import {
 	formatValue,
 	ordinal,
 	prettyId,
+	withoutColorTags,
 } from "./style";
 
 // The pictures the bot answers with: one card per answer, in the site's share
@@ -55,7 +56,10 @@ const CONTROL = /[\p{Cc}\p{Cf}]/gu;
 
 /** Text as a card shows it: one line, no control characters, clipped. */
 export function cardText(text: string, max = 48): string {
-	const flat = text.replace(/\s+/g, " ").replace(CONTROL, "").trim();
+	const flat = withoutColorTags(text)
+		.replace(/\s+/g, " ")
+		.replace(CONTROL, "")
+		.trim();
 	return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
 }
 
@@ -89,8 +93,18 @@ function classArt(classId: string): string {
 	return `/assets/tf2/class-${classId}.png`;
 }
 
-function placeText(place: number | null): string {
-	return place ? ordinal(place) : "not ranked";
+/** The boards a merc has a place on, or nothing: an unranked merc gets no
+ *  line rather than a row of "not ranked". */
+function placesLine(
+	season: string,
+	careerPlace: number | null,
+	seasonPlace: number | null
+): string | null {
+	const places = [
+		careerPlace ? `career ${ordinal(careerPlace)}` : null,
+		seasonPlace ? `${season} ${ordinal(seasonPlace)}` : null,
+	].filter((place): place is string => place !== null);
+	return places.length > 0 ? `Board places: ${places.join(", ")}` : null;
 }
 
 export function rankCard(rank: MercRank): Card {
@@ -105,7 +119,7 @@ export function rankCard(rank: MercRank): Card {
 		kicker: rank.country ? `Rank | ${rank.country}` : "Rank",
 		lines: lines(
 			`Rank ${formatNumber(rank.prestige.rank)}, tier ${rank.prestige.tier}${prestige ? `: ${prestige}` : ""}`,
-			`Board places: career ${placeText(rank.careerPlace)}, ${season} ${placeText(rank.seasonPlace)}`
+			placesLine(season, rank.careerPlace, rank.seasonPlace)
 		),
 		portrait: tierArt(rank.prestige.tier),
 		stats: [

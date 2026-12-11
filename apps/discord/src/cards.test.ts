@@ -4,6 +4,7 @@ import { cardRequestOf, loadCard } from "./card-load";
 import { CARD_REFRESH_MS, cardUrl } from "./card-request";
 import { cardText } from "./cards";
 import { ada, ben, type FakeState, fakeData, fakeState, SITE } from "./fakes";
+import { plain } from "./style";
 
 // The bot's picture cards: the address an answer points Discord at, the
 // address read back by the API, and the words each card shows (fake data).
@@ -75,7 +76,7 @@ describe("card words", () => {
 			{ label: "Stars", value: "2 ★" },
 		]);
 		expect(card?.lines?.[1]).toBe(
-			"Board places: career 3rd, Season 1 not ranked"
+			"Board places: career 3rd"
 		);
 		expect(card?.portrait).toMatch(/^\/assets\/tf2\/casual-tier\d\.png$/);
 	});
@@ -152,5 +153,12 @@ describe("card words", () => {
 	test("a name is one plain line on a card, clipped", () => {
 		expect(cardText("Example\n*Ben*​ <@1>")).toBe("Example *Ben* <@1>");
 		expect(cardText("x".repeat(60), 10)).toBe(`${"x".repeat(9)}…`);
+	});
+
+	test("the game's chat color codes never show in a name", () => {
+		expect(cardText("<#ef8141>Example Ben")).toBe("Example Ben");
+		expect(cardText("{#FF0000ff}Ada</#ef8141> Two")).toBe("Ada Two");
+		expect(plain("<#ef8141>Example_Ben")).toBe("Example\\_Ben");
+		expect(cardText("<#nothex>Ben")).toBe("<#nothex>Ben");
 	});
 });

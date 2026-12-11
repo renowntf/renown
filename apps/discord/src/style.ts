@@ -163,9 +163,21 @@ export function placeMark(place: number): string {
 				: `\`#${place}\``;
 }
 
+/** Chat color codes some servers let players put in their names, such as
+ *  "<#ef8141>" or "{#ef8141}". The game paints them; Discord and the cards
+ *  would show them as text. */
+const COLOR_TAG = /<\/?#[0-9a-f]{6}(?:[0-9a-f]{2})?>|\{#[0-9a-f]{6}(?:[0-9a-f]{2})?\}/gi;
+
+/** A name without the game's chat color codes. */
+export function withoutColorTags(text: string): string {
+	return text.replace(COLOR_TAG, "");
+}
+
 /** Text Discord would read as formatting or a mention, made plain. */
 export function plain(text: string): string {
-	return text.replace(/[\\*_~`|>[\]()<@#:]/g, (char) => `\\${char}`).trim();
+	return withoutColorTags(text)
+		.replace(/[\\*_~`|>[\]()<@#:]/g, (char) => `\\${char}`)
+		.trim();
 }
 
 /** Cuts text to a Discord limit, with an ellipsis. */
