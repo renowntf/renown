@@ -31,7 +31,6 @@ import type { TokenInventory } from "./portal/items-view";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
 import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
 import { PartyNotices } from "./portal/party-notices";
-import { DuckPassDialog } from "./portal/pass-dialog";
 import { closePassOnEscape } from "./portal/pass-escape";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
@@ -39,14 +38,13 @@ import { PostMatchQueue } from "./portal/post-match-queue";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
 import { publishSeasonTheme } from "./season-theme";
-import { LaunchOverlay } from "./shell/launch-overlay";
 import { LoadingScreen } from "./shell/loading-screen";
+import * as Lazy from "./shell/lazy-overlays";
 import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
 import { PortalMast } from "./shell/portal-mast";
 import { PortalPage } from "./shell/portal-page";
 import { QueueStatusBar } from "./shell/queue-status-bar";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
-import { SystemMenu } from "./shell/system-menu";
 import { menuTabs } from "./shell/tabs";
 import { useBoardTabs } from "./shell/use-board-tabs";
 import { useMenuKeys } from "./shell/use-menu-keys";
@@ -155,8 +153,7 @@ export default function RenownPortal({
 	// The tabs the menu shows: the holiday event's only while it runs, and
 	// Stats and Records only while a board on them has rows.
 	const shownTabs = menuTabs(useSeasonTab(), useBoardTabs());
-	// The season dresses the site whether or not the menu with the snow
-	// switch is open.
+	// The season dresses the site even with the snow switch's menu shut.
 	const seasonThemeId = snapshot.seasonalTheme?.id;
 	useEffect(() => {
 		publishSeasonTheme(seasonThemeId);
@@ -465,7 +462,9 @@ export default function RenownPortal({
 				</PortalPage>
 			)}
 
-			{launch ? <LaunchOverlay launch={launch} onClose={closeLaunch} /> : null}
+			{launch ? (
+				<Lazy.LaunchOverlay launch={launch} onClose={closeLaunch} />
+			) : null}
 
 			<NewsWire hydrated={hydrated} lines={wireLines} />
 
@@ -473,7 +472,7 @@ export default function RenownPortal({
 			<ChatDock enabled={hydrated && online} userId={sessionUserId} />
 
 			{menuOpen ? (
-				<SystemMenu
+				<Lazy.SystemMenu
 					onClose={() => setMenuOpen(false)}
 					onMatchmakingSettings={matchmaking ? openMatchmakingSettings : null}
 					onSignOut={isAuthenticated ? signOut : null}
@@ -487,7 +486,7 @@ export default function RenownPortal({
 			<Dock onOpen={openTab} tab={tab} {...tabCounts} />
 
 			{duckPass ? (
-				<DuckPassDialog
+				<Lazy.DuckPassDialog
 					authenticated={isAuthenticated}
 					onClose={() => setDuckPass(false)}
 					snapshot={snapshot}
