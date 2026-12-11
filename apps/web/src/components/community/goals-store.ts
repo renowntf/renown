@@ -1,0 +1,64 @@
+// The community goals as the API last answered, kept for as long as the site
+// is open and shared by every screen that shows them (the lobby's Today list
+// and strip, the boss on the ConTracker). A screen opened later starts from
+// this answer while it asks again. Without it the ConTracker lit up on the
+// daily orders and redrew a moment later, when the answer came: a new node on
+// the map, another page on the glass and another sheet under it. No markup,
+// no requests (goals-store.test.ts).
+
+import { loadAfter } from "./ask-community-goals";
+import type { CommunityGoalEntry, CommunityLoad } from "./use-community-goals";
+
+export interface GoalsAnswer {
+	goals: CommunityGoalEntry[];
+	load: CommunityLoad;
+}
+
+/** Nothing asked yet: what the server draws, and the site until an ask ends. */
+const NONE: GoalsAnswer = { goals: [], load: "loading" };
+
+let kept: GoalsAnswer = NONE;
+const listeners = new Set<() => void>();
+
+function keep(next: GoalsAnswer) {
+	kept = next;
+	for (const listener of listeners) {
+		listener();
+	}
+}
+
+export const readGoals = (): GoalsAnswer => kept;
+export const readNoGoals = (): GoalsAnswer => NONE;
+
+/** Tells `listener` of every change; returns the way to stop. */
+export function subscribeGoals(listener: () => void): () => void {
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
+}
+
+/** An ask ended: its goals, or null for nothing to show. With nothing to
+ * show the goals from before stay, and stay live if they were. */
+export function goalsAnswered(parsed: CommunityGoalEntry[] | null) {
+	keep({
+		goals: parsed ?? kept.goals,
+		load: loadAfter(kept.load, parsed !== null),
+	});
+}
+
+/** One goal as the API answered a vote on it. */
+export function goalChanged(goalId: string, next: CommunityGoalEntry) {
+	keep({
+		...kept,
+		goals: kept.goals.map((entry) =>
+			entry.definition.id === goalId ? next : entry
+		),
+	});
+}
+
+/** Back to nothing asked and nobody listening: for a test. */
+export function forgetGoals() {
+	listeners.clear();
+	kept = NONE;
+}
