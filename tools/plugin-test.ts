@@ -6,7 +6,7 @@
 //                            [--timeout <seconds>] [--live <check>]
 //
 // --live runs one in-game check instead of the unit suites: the test build's
-// sm_renown_test_<check> command (weaponlooks, tfloadout, heads), which spawns
+// sm_renown_test_<check> command (weaponlooks, tfloadout, heads, revive), which spawns
 // stand-in mercs and prints "<name> live: PASS|FAIL ..." lines.
 //
 // --server is the TF2 server folder (the one holding srcds_win64.exe or
@@ -67,7 +67,7 @@ import {
 const TAG = "[RENOWN TEST]";
 const EXPECTED_FAILURE = "harness (expected failure)";
 /** The in-game checks --live can run (the test build's sm_renown_test_<name>). */
-const LIVE_CHECKS: readonly string[] = ["weaponlooks", "tfloadout", "heads"];
+const LIVE_CHECKS: readonly string[] = ["weaponlooks", "tfloadout", "heads", "revive"];
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
 const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];
 

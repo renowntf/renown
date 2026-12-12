@@ -26,13 +26,15 @@ public void RenownReviveMapStart()
 // breaks it, revives use the plugin's own fallback and say so once.
 #define RENOWN_REVIVE_GAMEDATA "renown.revivemarker"
 #define RENOWN_REVIVE_ADD_HEALTH "CTFReviveMarker::AddMarkerHealth"
-#define RENOWN_REVIVE_REVIVER "CTFReviveMarker::m_pReviver"
-#define RENOWN_REVIVE_POINTER_SIZE "PointerSize"
+// Native heal ticks in a row that left the marker health where it was. That
+// many means AddMarkerHealth ignores Renown (a TF2 update), so revives switch
+// to the plugin fallback instead of never finishing.
+#define RENOWN_REVIVE_NATIVE_STALL_TICKS 8
 
 Handle g_RenownReviveAddMarkerHealth = null;
 bool g_RenownReviveNativeAttempted;
 int g_RenownReviveMarkerReviverOffset = -1;
-int g_RenownRevivePointerSize = 4;
+int g_RenownReviveNativeStalls;
 bool g_RenownRevivePrompted[MAXPLAYERS + 1];
 
 public void HandleRenownEntityCreated(int entity, const char[] classname)

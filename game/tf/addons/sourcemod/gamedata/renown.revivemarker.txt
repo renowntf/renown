@@ -6,14 +6,16 @@
 // How to find AddMarkerHealth again after a TF2 update: the string
 // "revive_player_complete" is used only by CTFReviveMarker::ReviveOwner, which
 // has two direct callers. AddMarkerHealth is the one that takes one float,
-// returns early when m_pReviver or m_hOwner is empty, adds the float to the
+// returns early when the reviver or m_hOwner is empty, adds the float to the
 // heal accumulator, adds the whole part to m_iHealth and calls ReviveOwner
-// once m_iHealth reaches GetMaxHealth(). Its first load is m_pReviver.
-// Linux keeps the symbol in .symtab.
+// once m_iHealth reaches GetMaxHealth(). Linux keeps the symbol in .symtab.
 //
-// m_pReviver sits right before the networked m_nRevives, so revives.inc checks
-// m_pReviver + PointerSize == m_nRevives and turns the native path off if a
-// TF2 update moves either one.
+// The reviver is not in this file. In the live Linux builds (checked 12 Dec
+// 2026 by disassembling AddMarkerHealth) it is an entity handle right after
+// the networked m_hOwner and right before m_nRevives (32-bit 1224, 64-bit
+// 1564), not the CTFPlayer* of the 2013 source. revives_native.inc finds it
+// from those two netprops and writes a handle; it used to write a raw pointer
+// here, which TF2 never resolved, so every marker stayed at 1 health.
 "Games"
 {
 	"tf"
@@ -28,25 +30,6 @@
 				"windows64"	"\x48\x89\x5C\x24\x20\x55\x48\x83\xEC\x30\x48\x8B\xA9\x2A\x2A\x2A\x2A\x48\x8B\xD9\x0F\x29\x7C\x24\x20\x0F\x28\xF9"
 				"linux"		"@_ZN15CTFReviveMarker15AddMarkerHealthEf"
 				"linux64"	"@_ZN15CTFReviveMarker15AddMarkerHealthEf"
-			}
-		}
-		"Offsets"
-		{
-			// CTFPlayer *CTFReviveMarker::m_pReviver
-			"CTFReviveMarker::m_pReviver"
-			{
-				"windows"	"1200"
-				"windows64"	"1520"
-				"linux"		"1224"
-				"linux64"	"1568"
-			}
-			// Size of a pointer in the server: m_pReviver is one pointer.
-			"PointerSize"
-			{
-				"windows"	"4"
-				"windows64"	"8"
-				"linux"		"4"
-				"linux64"	"8"
 			}
 		}
 	}
