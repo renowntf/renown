@@ -7,6 +7,7 @@ import type { CosmeticItem } from "../cosmetics/types";
 import { TfPaintCan } from "../tf-backpack-art";
 import { UNUSUAL_TINT } from "./locker-view-items";
 import { CLASS_ICON_URLS } from "./shared";
+import { SheenArt } from "./sheen-art";
 
 function HatShape() {
 	return (
@@ -28,35 +29,10 @@ function PoseShape() {
 	);
 }
 
-/** An inked shotgun, the weapon a killstreak sheen is shown on. */
-function GunShape() {
-	return (
-		<svg aria-hidden="true" className="lk-art__gun" viewBox="0 0 60 30">
-			<path d="M2 9h40l3-3h12v7H44l-2 3H24l-3 4h-6z" />
-			<path className="lk-art__wood" d="M2 9h13l6 11-4 8H8l2-8-8-5z" />
-			<path d="M26 16h9l-1 6h-7z" />
-		</svg>
-	);
-}
-
 export function ItemArt({ item }: { item: CosmeticItem }) {
 	if (item.kind === "sheen") {
-		const team = item.color === "team";
-		return (
-			<span
-				aria-hidden="true"
-				className="lk-art lk-art--sheen"
-				data-team={team}
-				style={
-					team
-						? undefined
-						: ({ "--sheen": item.color ?? "#f2ac0a" } as CSSProperties)
-				}
-			>
-				<GunShape />
-				<span className="lk-art__glint" />
-			</span>
-		);
+		// The sheen on its own TF2 weapon in 3D (sheen-art.tsx).
+		return <SheenArt color={item.color} sheen={item.sheen} />;
 	}
 	if (item.kind === "paint") {
 		// TF2's own paint can, tinted in the paint (tf-backpack-art.tsx).

@@ -14,6 +14,10 @@ export const BAR_ASPECT = 192 / 135;
 
 /** The motion. Designer's dials. */
 export const BAR_MOTION = {
+	spinMs: 1100,
+	/** A click spins the bar: whole turns, so it lands where it was, over
+	 * this many milliseconds, fast at first and settling. */
+	spinTurns: 2,
 	/** How often the shine sweeps across, in seconds, and the share of that
 	 * time the sweep takes; the rest of the beat the gold sits still. */
 	sweepSeconds: 5.5,
@@ -32,8 +36,9 @@ export const STILL_TIME = 0.9;
 
 export interface BarStage {
 	camera: Three.PerspectiveCamera;
-	/** Sets the bar and the sweep for a moment, in seconds. */
-	pose: (seconds: number) => void;
+	/** Sets the bar and the sweep for a moment, in seconds, with `spin` more
+	 * radians of turn when the bar was clicked (shared-renderer.ts). */
+	pose: (seconds: number, spin?: number) => void;
 	scene: Three.Scene;
 }
 
@@ -91,9 +96,9 @@ export async function createBarStage(
 
 	const camera = frame(THREE);
 
-	function pose(seconds: number) {
+	function pose(seconds: number, spin = 0) {
 		const sway = Math.sin((seconds / BAR_MOTION.swingSeconds) * Math.PI * 2);
-		turn.rotation.y = BAR_MOTION.yaw + sway * BAR_MOTION.swing;
+		turn.rotation.y = BAR_MOTION.yaw + sway * BAR_MOTION.swing + spin;
 		// The sweep: the gold rests, then the reflected room makes one whole
 		// turn, easing in and out, so the lamps' bright bands slide along the
 		// metal. A whole turn ends where it began, so the next beat starts

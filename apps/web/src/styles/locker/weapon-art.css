@@ -48,6 +48,52 @@
 	animation: lk-shine 2.6s ease-in-out infinite;
 }
 
+/* The sheen's own TF2 weapon in 3D (sheen-stage.ts), drawn over the inked
+   gun. The drawing stays underneath until the model has its first picture,
+   and for good on a device without 3D. */
+.lk-art__model {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.3s ease;
+}
+
+.lk-art--sheen[data-3d="true"] .lk-art__model {
+	opacity: 1;
+}
+
+.lk-art--sheen[data-3d="true"] :is(.lk-art__gun, .lk-art__glint) {
+	visibility: hidden;
+	animation: none;
+}
+
+/* With the model the art takes the whole width of its slot: a gun is long. */
+.lk-art--sheen[data-3d="true"] {
+	width: 100%;
+}
+
+/* The picked sheen gets room: the gun large, in a dark well of its own. */
+.lk-detail__art:has(> .lk-art--sheen) {
+	height: 132px;
+	background: radial-gradient(120% 90% at 50% 40%, #3a312b, #1d1815);
+}
+
+.lk-detail__art > .lk-art--sheen {
+	width: 100%;
+	height: 132px;
+}
+
+/* Beside the text the well is wide. On a phone the panel is one column
+   (narrow.css) and the well takes the full width. */
+@media (min-width: 521px) {
+	.lk-detail:has(.lk-detail__art > .lk-art--sheen) {
+		grid-template-columns: 232px minmax(0, 1fr);
+	}
+}
+
 /* Australium: the picture is the weapon itself; a slow gold glint passes. */
 .lk-art--gold::after {
 	position: absolute;

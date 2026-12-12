@@ -73,6 +73,13 @@
 	height: 24px;
 }
 
+/* The bars' live 3D bar (purse-bars.tsx): a touch wider than the still
+   icons beside it, since the turning bar leaves room round itself. */
+.rn-purse .c3d {
+	width: 42px;
+	margin: -4px -2px;
+}
+
 /* The speaker: sound on or off. A coin like the playlist coins, grey when
    the sound is off. */
 .rn-sound {
@@ -191,8 +198,8 @@
    Retry. It wraps, and stays on narrow screens where the notes hide. */
 .rn-mast__fail {
 	display: flex;
-	align-items: center;
 	gap: 10px;
+	align-items: center;
 	max-width: 360px;
 	font-family: var(--rn-label);
 	font-size: 15px;
@@ -209,8 +216,8 @@
 		width: 1px;
 		height: 1px;
 		overflow: hidden;
-		clip-path: inset(50%);
 		white-space: nowrap;
+		clip-path: inset(50%);
 	}
 }
 
@@ -218,18 +225,18 @@
    Retry, never the signed-out view, while the check has no answer. */
 .rn-session-fail {
 	display: grid;
-	justify-items: center;
 	gap: 16px;
+	justify-items: center;
 	padding: 48px 16px;
-	text-align: center;
 	font-family: var(--rn-label);
 	font-size: 18px;
 	line-height: 1.2;
 	color: var(--rn-muted);
+	text-align: center;
 	text-transform: uppercase;
 }
 
 .rn-session-fail p {
-	margin: 0;
 	max-width: 32ch;
+	margin: 0;
 }

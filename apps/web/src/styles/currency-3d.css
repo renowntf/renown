@@ -13,6 +13,7 @@
 		url("/assets/renown/currency/australium-bar.webp") center / contain
 		no-repeat;
 	filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+	transition: scale 120ms ease;
 }
 
 .c3d > canvas {
@@ -29,4 +30,37 @@
 
 .c3d[data-live] > canvas {
 	opacity: 1;
+}
+
+/* A click spins the bar (currency-3d.tsx). A bar on its own takes the click
+   itself; in a button or a link it answers that one's click. Either way it
+   gives a little under the press. */
+.c3d[data-tap] {
+	cursor: pointer;
+}
+
+.c3d[data-tap]:active,
+:is(button, a, [role="button"]):active .c3d {
+	scale: 0.9;
+}
+
+/* Where the bar is the still picture, the still turns over instead. */
+.c3d[data-spin] {
+	animation: c3d-spin 0.9s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@keyframes c3d-spin {
+	to {
+		transform: rotateY(720deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.c3d {
+		transition: none;
+	}
+
+	.c3d[data-spin] {
+		animation: none;
+	}
 }

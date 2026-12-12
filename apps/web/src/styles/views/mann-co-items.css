@@ -143,6 +143,12 @@
 	align-self: center;
 }
 
+/* A sheen's TF2 weapon in 3D (sheen-art.tsx) is long: it gets the tile's
+   width, not the square slot, from the start so nothing shifts. */
+.mc-art .lk-art--sheen {
+	width: 112px;
+}
+
 /* The whole name, on two lines when it needs them. */
 .mc-tile__name {
 	display: -webkit-box;

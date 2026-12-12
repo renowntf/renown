@@ -11,6 +11,7 @@ import type * as Three from "three";
 
 import {
 	BAR_ASPECT,
+	BAR_MOTION,
 	type BarStage,
 	createBarStage,
 	STILL_TIME,
@@ -22,6 +23,8 @@ interface Icon {
 	drawn: boolean;
 	height: number;
 	onDrawn: () => void;
+	/** When a click set the bar spinning (performance.now()), or null. */
+	spunAt: number | null;
 	visible: boolean;
 	width: number;
 }
@@ -101,16 +104,25 @@ function fitRenderer(gl: Engine, visible: Icon[]) {
 	}
 }
 
-function draw(gl: Engine, seconds: number, only?: Icon[]) {
-	const visible = only ?? [...icons].filter((icon) => icon.visible);
-	if (visible.length === 0) {
-		return;
+/** How far a clicked bar has spun past its turn, in radians: whole turns
+ * that start fast and settle, so it lands where it was. 0 once done. */
+function spinOf(icon: Icon, now: number): number {
+	if (icon.spunAt === null) {
+		return 0;
 	}
-	fitRenderer(gl, visible);
-	gl.stage.pose(seconds);
-	gl.renderer.render(gl.stage.scene, gl.stage.camera);
+	const run = (now - icon.spunAt) / BAR_MOTION.spinMs;
+	if (run >= 1) {
+		icon.spunAt = null;
+		return 0;
+	}
+	const eased = 1 - (1 - run) ** 3;
+	return eased * BAR_MOTION.spinTurns * Math.PI * 2;
+}
+
+/** Copies the picture just drawn into the icons. */
+function copyTo(gl: Engine, group: Icon[]) {
 	const source = gl.renderer.domElement;
-	for (const icon of visible) {
+	for (const icon of group) {
 		const { canvas, ctx } = icon;
 		if (canvas.width !== icon.width || canvas.height !== icon.height) {
 			canvas.width = icon.width;
@@ -123,6 +135,33 @@ function draw(gl: Engine, seconds: number, only?: Icon[]) {
 			icon.drawn = true;
 			icon.onDrawn();
 		}
+	}
+}
+
+function draw(gl: Engine, seconds: number, only?: Icon[]) {
+	const visible = only ?? [...icons].filter((icon) => icon.visible);
+	if (visible.length === 0) {
+		return;
+	}
+	fitRenderer(gl, visible);
+	// The bars at rest share one picture; a bar spinning from a click gets
+	// its own.
+	const now = performance.now();
+	const resting: Icon[] = [];
+	for (const icon of visible) {
+		const spin = spinOf(icon, now);
+		if (spin === 0) {
+			resting.push(icon);
+			continue;
+		}
+		gl.stage.pose(seconds, spin);
+		gl.renderer.render(gl.stage.scene, gl.stage.camera);
+		copyTo(gl, [icon]);
+	}
+	if (resting.length > 0) {
+		gl.stage.pose(seconds);
+		gl.renderer.render(gl.stage.scene, gl.stage.camera);
+		copyTo(gl, resting);
 	}
 }
 
@@ -205,6 +244,21 @@ export function canDrawLive(): boolean {
 }
 
 /**
+ * Spins the bar in `canvas` round twice, as a click's answer. Answers false
+ * where it cannot (no live bar yet, or reduced motion), so the caller can
+ * answer another way.
+ */
+export function spinIcon(canvas: HTMLCanvasElement): boolean {
+	const icon = iconOf(canvas);
+	if (!(icon?.drawn && ready) || stillOnly()) {
+		return false;
+	}
+	icon.spunAt = performance.now();
+	wake(icon);
+	return true;
+}
+
+/**
  * Draws the live bar into `canvas` while it is on screen. `onDrawn` is
  * called once its first frame is in, so the still under it can go. Returns
  * the function that stops it.
@@ -223,6 +277,7 @@ export function watchIcon(
 		drawn: false,
 		height: 0,
 		onDrawn,
+		spunAt: null,
 		visible: false,
 		width: 0,
 	};

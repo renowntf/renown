@@ -61,6 +61,10 @@
 		height: 19px;
 	}
 
+	.rn-purse .c3d {
+		width: 34px;
+	}
+
 	/* On a phone the account button is the season badge alone, in a round
 	   button the size of the sound button beside it, the badge centred. */
 	.rn-chip {
