@@ -290,6 +290,7 @@ export default function RenownPortal({
 		authenticated: isAuthenticated,
 		live: live !== null,
 		openContracts,
+		passLevel: isAuthenticated ? snapshot.progression.seasonPassLevel : null,
 		tradesWaiting,
 	};
 	const you = signedInPlayer

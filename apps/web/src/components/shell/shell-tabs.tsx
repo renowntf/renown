@@ -11,6 +11,7 @@ import {
 	useState,
 } from "react";
 
+import { LevelBadge } from "../level-badge";
 import { ContractsTally } from "../portal/contract-rotation-board";
 import { TAB_ROUTES } from "../portal/portal-routes";
 import { Glyph } from "../portal/shared";
@@ -77,6 +78,9 @@ export interface TabCounts {
 	/** True while the signed-in player is in a match. */
 	live: boolean;
 	openContracts: number;
+	/** The signed-in merc's season pass level, worn on the Pass tab; null
+	 * for a guest. */
+	passLevel: number | null;
 	tradesWaiting: number;
 }
 
@@ -106,6 +110,30 @@ function TabBadge({ count, mark }: { count: number; mark: boolean }) {
 	return mark ? <NewMark className="rn-count" /> : null;
 }
 
+/** The Pass tab's icon: the merc's season pass level in the site's level
+ * badge (RED face, gold rim) once signed in, else the tab's glyph. */
+function TabIcon({
+	entry,
+	passLevel,
+	size,
+}: {
+	entry: TabEntry;
+	passLevel: number | null;
+	size: "sm" | "xs";
+}) {
+	if (entry.id === "pass" && passLevel !== null) {
+		return (
+			<LevelBadge
+				label={`Season pass level ${passLevel}`}
+				level={passLevel}
+				size={size}
+				tone="pass"
+			/>
+		);
+	}
+	return <Glyph name={entry.glyph} />;
+}
+
 /** The round red lamp on the Play tab's corner while you are in a match,
  * the same on the top bar and the phone's bar (live/foot.css). */
 function MatchLamp({ on }: { on: boolean }) {
@@ -120,6 +148,7 @@ export function MainTabs({
 	live,
 	onOpen,
 	openContracts,
+	passLevel,
 	tab,
 	tradesWaiting,
 }: TabsProps) {
@@ -166,9 +195,15 @@ export function MainTabs({
 							}
 						}}
 					>
-						{/* Shown in place of the word when the bar is short of room. */}
-						<span className="rn-tabs__icon">
-							<Glyph name={entry.glyph} />
+						{/* Shown in place of the word when the bar is short of room;
+						    the Pass tab's level badge shows always, left of the word. */}
+						<span
+							className="rn-tabs__icon"
+							data-level={
+								entry.id === "pass" && passLevel !== null ? "" : undefined
+							}
+						>
+							<TabIcon entry={entry} passLevel={passLevel} size="sm" />
 						</span>
 						<span className="rn-tabs__label">{entry.label}</span>
 						<MatchLamp on={entry.id === "portal" && live} />
@@ -196,6 +231,7 @@ export function Dock({
 	live,
 	onOpen,
 	openContracts,
+	passLevel,
 	tab,
 	tradesWaiting,
 }: TabsProps) {
@@ -266,7 +302,7 @@ export function Dock({
 							type="button"
 						>
 							<span className="rn-dock__icon">
-								<Glyph name={shown.glyph} />
+								<TabIcon entry={shown} passLevel={passLevel} size="sm" />
 								{slot.tabs.includes("contracts") ? (
 									<ContractsTally authenticated={authenticated} dock />
 								) : null}
