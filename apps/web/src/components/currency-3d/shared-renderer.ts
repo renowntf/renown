@@ -1,4 +1,5 @@
-// One WebGL renderer for every live currency icon on the page. A browser
+// One WebGL renderer for every live currency icon on the page: the
+// Australium bars and the Spell Shards, each kind on its own stage. A browser
 // allows only a handful of WebGL canvases at once, and each costs memory, so
 // the icons are plain 2D canvases: each frame the stage is drawn once, at the
 // largest icon's size, and copied into every icon that is on screen.
@@ -16,12 +17,17 @@ import {
 	createBarStage,
 	STILL_TIME,
 } from "./bar-stage";
+import { createShardStage } from "./shard-stage";
+
+/** The kinds of live currency icon, each drawn on its own stage. */
+export type CurrencyKind = "bar" | "shard";
 
 interface Icon {
 	canvas: HTMLCanvasElement;
 	ctx: CanvasRenderingContext2D;
 	drawn: boolean;
 	height: number;
+	kind: CurrencyKind;
 	onDrawn: () => void;
 	/** When a click set the bar spinning (performance.now()), or null. */
 	spunAt: number | null;
@@ -31,7 +37,9 @@ interface Icon {
 
 interface Engine {
 	renderer: Three.WebGLRenderer;
-	stage: BarStage;
+	/** Each kind's stage, built when its first icon shows. */
+	stages: Map<CurrencyKind, BarStage>;
+	THREE: typeof Three;
 }
 
 /** Frames a second while turning: the motion is slow, so 30 is plenty. */
@@ -65,13 +73,30 @@ async function startEngine(): Promise<Engine | null> {
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
 		renderer.toneMappingExposure = 1.05;
 		renderer.setClearColor(0x00_00_00, 0);
-		const stage = await createBarStage(THREE, renderer);
-		ready = { renderer, stage };
+		ready = { renderer, stages: new Map(), THREE };
 		return ready;
 	} catch {
 		// No WebGL: every icon keeps its still picture.
 		return null;
 	}
+}
+
+const building = new Map<CurrencyKind, Promise<BarStage | null>>();
+
+/** Builds a kind's stage once; null where it cannot be built. */
+function stageFor(gl: Engine, kind: CurrencyKind): Promise<BarStage | null> {
+	let stage = building.get(kind);
+	if (!stage) {
+		const create = kind === "shard" ? createShardStage : createBarStage;
+		stage = create(gl.THREE, gl.renderer)
+			.then((made) => {
+				gl.stages.set(kind, made);
+				return made;
+			})
+			.catch(() => null);
+		building.set(kind, stage);
+	}
+	return stage;
 }
 
 function iconOf(canvas: Element): Icon | undefined {
@@ -144,23 +169,34 @@ function draw(gl: Engine, seconds: number, only?: Icon[]) {
 		return;
 	}
 	fitRenderer(gl, visible);
-	// The bars at rest share one picture; a bar spinning from a click gets
-	// its own.
+	for (const [kind, stage] of gl.stages) {
+		drawKind(
+			gl,
+			stage,
+			seconds,
+			visible.filter((icon) => icon.kind === kind)
+		);
+	}
+}
+
+/** Draws one kind's icons: those at rest share one picture; one spinning
+ * from a click gets its own. */
+function drawKind(gl: Engine, stage: BarStage, seconds: number, group: Icon[]) {
 	const now = performance.now();
 	const resting: Icon[] = [];
-	for (const icon of visible) {
+	for (const icon of group) {
 		const spin = spinOf(icon, now);
 		if (spin === 0) {
 			resting.push(icon);
 			continue;
 		}
-		gl.stage.pose(seconds, spin);
-		gl.renderer.render(gl.stage.scene, gl.stage.camera);
+		stage.pose(seconds, spin);
+		gl.renderer.render(stage.scene, stage.camera);
 		copyTo(gl, [icon]);
 	}
 	if (resting.length > 0) {
-		gl.stage.pose(seconds);
-		gl.renderer.render(gl.stage.scene, gl.stage.camera);
+		stage.pose(seconds);
+		gl.renderer.render(stage.scene, stage.camera);
 		copyTo(gl, resting);
 	}
 }
@@ -214,7 +250,9 @@ function watchers() {
 				measure(icon, entry.boundingClientRect);
 				if (icon.visible) {
 					engine ??= startEngine();
-					engine.then(() => wake(icon));
+					engine
+						.then((gl) => (gl ? stageFor(gl, icon.kind) : null))
+						.then(() => wake(icon));
 				}
 			}
 		});
@@ -244,7 +282,7 @@ export function canDrawLive(): boolean {
 }
 
 /**
- * Spins the bar in `canvas` round twice, as a click's answer. Answers false
+ * Spins the icon in `canvas` round twice, as a click's answer. Answers false
  * where it cannot (no live bar yet, or reduced motion), so the caller can
  * answer another way.
  */
@@ -259,13 +297,14 @@ export function spinIcon(canvas: HTMLCanvasElement): boolean {
 }
 
 /**
- * Draws the live bar into `canvas` while it is on screen. `onDrawn` is
+ * Draws the live `kind` into `canvas` while it is on screen. `onDrawn` is
  * called once its first frame is in, so the still under it can go. Returns
  * the function that stops it.
  */
 export function watchIcon(
 	canvas: HTMLCanvasElement,
-	onDrawn: () => void
+	onDrawn: () => void,
+	kind: CurrencyKind = "bar"
 ): () => void {
 	const ctx = canDrawLive() ? canvas.getContext("2d") : null;
 	if (!ctx) {
@@ -276,6 +315,7 @@ export function watchIcon(
 		ctx,
 		drawn: false,
 		height: 0,
+		kind,
 		onDrawn,
 		spunAt: null,
 		visible: false,

@@ -33,6 +33,7 @@ import { meStateOf, purseWords } from "../cosmetics/me-words";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import type { CosmeticItem } from "../cosmetics/types";
 import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
+import { Currency3D } from "../currency-3d/currency-3d";
 import type { PlayGate } from "../enlistment";
 import { ownedSet } from "../lobby/taunts";
 import { ServerNow } from "../playlist-data";
@@ -304,7 +305,8 @@ export function StoreView({
 						{spells && authenticated ? (
 							<div>
 								<dt>Spell Shards</dt>
-								<dd>
+								<dd className="mc-wallet__shards">
+									<Currency3D kind="shard" />
 									<TickingBalance
 										currency="shards"
 										unit="shards"

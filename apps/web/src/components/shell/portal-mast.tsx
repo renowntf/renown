@@ -19,13 +19,13 @@ import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { paintColorOf } from "../cosmetics/types";
+import { Currency3D } from "../currency-3d/currency-3d";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
 import {
 	DUCK_JOURNAL_IMAGE_URL,
 	formatNumber,
 	localBadgeAsset,
-	SPELL_SHARD_IMAGE_URL,
 } from "../portal/shared";
 import SteamSignInButton from "../steam-sign-in-button";
 import { PurseBars } from "./purse-bars";
@@ -151,13 +151,7 @@ export function PortalMast({
 						role="img"
 						title="Spell Shards: earned when you level up. Spend them on spells in the Store."
 					>
-						<Image
-							alt=""
-							height={24}
-							src={SPELL_SHARD_IMAGE_URL}
-							unoptimized
-							width={24}
-						/>
+						<Currency3D kind="shard" />
 						{formatNumber(spellShards)}
 						<small>shards</small>
 					</span>

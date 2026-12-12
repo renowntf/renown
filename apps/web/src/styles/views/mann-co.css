@@ -108,6 +108,18 @@
 	color: var(--mc-cream);
 }
 
+/* The shards' live crystal before their count, as the bar leads the bars. */
+.mc-wallet__shards {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+}
+
+.mc-wallet__shards .c3d {
+	width: 40px;
+	margin: -8px -4px -6px;
+}
+
 .mc-wallet__none {
 	font-family: var(--rn-label);
 	font-size: 14px;
