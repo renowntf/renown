@@ -45,7 +45,7 @@ import { PortalMast } from "./shell/portal-mast";
 import { PortalPage } from "./shell/portal-page";
 import { QueueStatusBar } from "./shell/queue-status-bar";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
-import { menuTabs } from "./shell/tabs";
+import { eventScreenGone, menuTabs } from "./shell/tabs";
 import { useBoardTabs } from "./shell/use-board-tabs";
 import { useMenuKeys } from "./shell/use-menu-keys";
 import { useScreenTurn } from "./shell/use-screen-turn";
@@ -160,6 +160,16 @@ export default function RenownPortal({
 	// The tabs the menu shows: the holiday event's only while it runs, and
 	// Stats and Records only while a board on them has rows.
 	const shownTabs = menuTabs(useSeasonTab(), useBoardTabs());
+	// After the event, its address (/event) opens Play rather than a screen
+	// with no tab lit: the home page in its place (replace, so Back does not
+	// come back here), with the home page's own title. Waits for hydration:
+	// the page's built HTML knows only the season of its build day.
+	const eventGone = hydrated && eventScreenGone(tab, shownTabs);
+	useEffect(() => {
+		if (eventGone) {
+			router.replace("/");
+		}
+	}, [eventGone, router]);
 	// The season dresses the site even with the snow switch's menu shut.
 	const seasonThemeId = snapshot.seasonalTheme?.id;
 	useEffect(() => {
