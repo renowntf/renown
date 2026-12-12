@@ -109,14 +109,16 @@
 }
 
 @media (max-width: 760px) {
-	/* A card that floats off the sides and the bottom (base/tokens.css). */
+	/* A card that floats off the sides and the bottom, at most half the
+	 * screen tall; the fight scrolls inside it under the close button
+	 * (base/tokens.css). */
 	.rn-app.cgd-back {
 		place-items: end center;
 		padding: 0 var(--rn-float-gap) var(--rn-float-bottom);
 	}
 
 	.cgd {
-		max-height: calc(94dvh - var(--rn-float-bottom));
+		max-height: var(--rn-sheet-max);
 		padding: 0 12px 24px;
 		border-radius: 16px;
 		box-shadow:

@@ -5,7 +5,8 @@
  * drawer floats as a card, in the device's own dark plastic, with the card
  * on it as on the glass (contracker-sheet.css), and under the card a grey
  * plastic key to put it away. Swipe down, tap outside or press Escape
- * closes it too. */
+ * closes it too. The drawer is at most half the screen tall: the card scrolls
+ * inside it and the key stays put under it. */
 
 .ct-pull {
 	color: #c9c4ab;
@@ -23,7 +24,13 @@
 .ct-pull [data-slot="credenza-body"] {
 	display: grid;
 	gap: 12px;
-	padding: 2px 12px 14px;
+	padding: 2px 12px 8px;
+}
+
+.ct-pull [data-slot="credenza-footer"] {
+	display: grid;
+	justify-items: center;
+	padding: 8px 12px 14px;
 }
 
 .ct-pull .ct-page {
@@ -32,7 +39,6 @@
 }
 
 .ct-pull__close {
-	justify-self: center;
 	width: min(60%, 220px);
 	height: 46px;
 	padding: 0;

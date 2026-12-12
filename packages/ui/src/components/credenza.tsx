@@ -80,13 +80,21 @@ function Credenza({
 function CredenzaContent({
 	children,
 	className,
+	footer,
 }: {
 	children: ReactNode;
 	className?: string;
+	/** Actions that stay put under the content while it scrolls. */
+	footer?: ReactNode;
 }) {
 	const mode = useCredenzaMode();
 	if (mode === "inline") {
-		return children;
+		return (
+			<>
+				{children}
+				{footer}
+			</>
+		);
 	}
 	if (mode === "drawer") {
 		return (
@@ -99,14 +107,16 @@ function CredenzaContent({
 					data-slot="credenza-backdrop"
 				/>
 				{/* The drawer floats as a card: 8px off the sides and the bottom,
-				    above the phone's home bar, all four corners rounded. */}
+				    above the phone's home bar, all four corners rounded. It is at
+				    most half the screen tall (owner, 12 Dec 2026): the handle and
+				    the footer stay put while the body scrolls between them. */}
 				<Drawer.Viewport
 					className="fixed inset-0 z-50 flex items-end justify-center px-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))]"
 					data-slot="credenza-viewport"
 				>
 					<Drawer.Popup
 						className={cn(
-							"relative flex max-h-[calc(88dvh-8px-env(safe-area-inset-bottom,0px))] w-full flex-col overflow-hidden rounded-[18px] outline-none transition-transform duration-[450ms] [transform:translateY(var(--drawer-swipe-movement-y,0px))] data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] motion-reduce:transition-none data-ending-style:[transform:translateY(calc(100%+8px+env(safe-area-inset-bottom,0px)))] data-starting-style:[transform:translateY(calc(100%+8px+env(safe-area-inset-bottom,0px)))]",
+							"relative flex max-h-[50dvh] w-full flex-col overflow-hidden rounded-[18px] outline-none transition-transform duration-[450ms] [transform:translateY(var(--drawer-swipe-movement-y,0px))] data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] motion-reduce:transition-none data-ending-style:[transform:translateY(calc(100%+8px+env(safe-area-inset-bottom,0px)))] data-starting-style:[transform:translateY(calc(100%+8px+env(safe-area-inset-bottom,0px)))]",
 							EASE,
 							className
 						)}
@@ -123,6 +133,11 @@ function CredenzaContent({
 						>
 							{children}
 						</Drawer.Content>
+						{footer === undefined ? null : (
+							<div className="shrink-0" data-slot="credenza-footer">
+								{footer}
+							</div>
+						)}
 					</Drawer.Popup>
 				</Drawer.Viewport>
 			</Drawer.Portal>
@@ -142,6 +157,7 @@ function CredenzaContent({
 				data-slot="credenza-content"
 			>
 				{children}
+				{footer}
 			</Dialog.Popup>
 		</Dialog.Portal>
 	);
