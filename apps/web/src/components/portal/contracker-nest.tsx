@@ -315,7 +315,7 @@ function progressRow(authenticated: boolean, contract: NestContract) {
 		);
 	}
 	if (!authenticated) {
-		return <p className="ct-page__locked">Sign in to track this</p>;
+		return <p className="ct-page__locked">Sign in to see your progress</p>;
 	}
 	return <PointsBar goal={contract.goal} value={contract.progress} />;
 }
