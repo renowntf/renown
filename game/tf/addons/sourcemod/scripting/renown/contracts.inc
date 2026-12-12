@@ -10,9 +10,10 @@ void LoadContracts()
     {
         SeedContractsIfEmpty();
     }
-    // Supplemental mission contracts use INSERT OR IGNORE so an admin's
-    // server-side edits remain authoritative while new catalog IDs migrate
-    // onto existing SQLite installations.
+    // Mission contracts and every class and weapon mastery use INSERT OR
+    // IGNORE, so an admin's server-side edits remain authoritative while new
+    // catalog IDs migrate onto existing SQLite installations, and masteries
+    // count even before the API's list arrives.
     SeedMissingMvmContracts();
     LoadContractsFromDatabase();
     LogMessage("Renown loaded %d server-side event-driven contracts", g_ContractCount);

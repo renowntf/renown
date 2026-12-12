@@ -1,11 +1,15 @@
 // The plugin's first-boot contract files (game/tf/addons/sourcemod/configs),
 // written from game-data so they hold the same rows as the list the API
 // sends: renown_contracts.seed.cfg (the built-in dailies, weeklies, team
-// objectives, season board and weapon mastery) and renown_mvm_contracts.seed.cfg (the AOT
-// route, stock mission and stock map contracts). The plugin reads them in
-// contracts.inc (SeedContractsIfEmpty, SeedMissingMvmContracts). Write them
-// with: bun tools/generate-mvm-contract-seed.ts
+// objectives and season board) and renown_mvm_contracts.seed.cfg (the AOT
+// route, stock mission and stock map contracts, and every class and weapon
+// mastery). The plugin reads them in contracts.inc: the first only into an
+// empty list (SeedContractsIfEmpty), the second on every load, adding the rows
+// the list lacks (SeedMissingMvmContracts). So a game server that never got
+// the API's list still counts every mastery, and sends it once the API
+// answers. Write them with: bun tools/generate-mvm-contract-seed.ts
 
+import { CLASS_MASTERY_CONTRACTS } from "./class-mastery-contracts";
 import type { AdminContractDefinition } from "./contract-types";
 import { AOT_ROUTE_CONTRACTS, CONTRACTS } from "./contracts";
 import {
@@ -30,6 +34,9 @@ const MVM_SEED_ROWS: readonly AdminContractDefinition[] = [
 	...AOT_ROUTE_CONTRACTS,
 	...MVM_MISSION_CONTRACTS,
 	...MVM_MAP_CONTRACTS,
+	// Masteries count on every server, with or without the API's list.
+	...CLASS_MASTERY_CONTRACTS,
+	...MASTERY_SERVER_CONTRACTS,
 ];
 
 const MVM_SEED_IDS = new Set(MVM_SEED_ROWS.map((contract) => contract.id));
@@ -38,7 +45,6 @@ const CORE_SEED_ROWS: readonly AdminContractDefinition[] = [
 	...CONTRACTS.filter((contract) => !MVM_SEED_IDS.has(contract.id)),
 	...OBJECTIVE_CONTRACTS,
 	...SEASON_SERVER_CONTRACTS,
-	...MASTERY_SERVER_CONTRACTS,
 ];
 
 function quote(value: string): string {
@@ -120,14 +126,14 @@ export function contractSeedFiles(): ReadonlyMap<string, string> {
 		[
 			CONTRACT_SEED_PATH,
 			seedText(
-				"packages/game-data/src/contracts.ts, objective-contracts.ts and season-contracts.ts",
+				"packages/game-data/src/contracts.ts, objective-contracts.ts and season-contracts.ts (season board)",
 				CORE_SEED_ROWS
 			),
 		],
 		[
 			MVM_CONTRACT_SEED_PATH,
 			seedText(
-				"packages/game-data/src/mvm-mission-contracts.ts",
+				"packages/game-data/src/mvm-mission-contracts.ts, class-mastery-contracts.ts and season-contracts.ts",
 				MVM_SEED_ROWS
 			),
 		],
