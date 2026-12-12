@@ -10,6 +10,7 @@ import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
+import { SkelLines } from "../skeleton-bars";
 import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
 import { CLASS_ICON_URLS } from "./shared";
 import { type ShelfFit, type ShelfRoom, shelfFit } from "./store-fit";
@@ -28,6 +29,8 @@ import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 
 /** The Item Type choice for every type at once. */
 const ALL_TYPES = "all";
+/** The shelf on its way: rows of tiles (skeleton-bars.tsx). */
+const SHELF_WAIT = ["100%", "100%", "62%"] as const;
 const SORT_OPTIONS: DropdownOption<StoreSort>[] = STORE_SORTS.map((entry) => ({
 	label: entry.label,
 	value: entry.id,
@@ -243,11 +246,17 @@ export function StoreItems({
 			</div>
 
 			<div className="mc-panel">
-				{state === "ready" ? null : (
+				{state === "loading" ? (
+					<SkelLines
+						className="mc-wait"
+						height={64}
+						label="Opening the Mann Co. Catalog"
+						widths={SHELF_WAIT}
+					/>
+				) : state === "ready" ? null : (
 					<p className="mc-empty" role="status">
-						{state === "loading"
-							? "Opening the Mann Co. Catalog"
-							: "The Mann Co. Catalog is not answering right now. Try again in a minute."}
+						The Mann Co. Catalog is not answering right now. Try again in a
+						minute.
 					</p>
 				)}
 				{state === "ready" && shown.length === 0 && (

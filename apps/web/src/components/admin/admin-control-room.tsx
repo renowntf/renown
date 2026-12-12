@@ -161,7 +161,7 @@ export function AdminControlRoom({
 			<NavSection id={ids.ratings}>
 				<AdminMatchRatings />
 			</NavSection>
-			<form onSubmit={save}>
+			<form className="rn-admin__config" onSubmit={save}>
 				<NavSection id={ids.season}>
 					<AdminSeason config={config} setConfig={setConfig} />
 				</NavSection>

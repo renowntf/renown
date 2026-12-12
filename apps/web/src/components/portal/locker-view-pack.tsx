@@ -13,6 +13,7 @@ import {
 	QUALITY_INK,
 	QUALITY_WORDS,
 } from "../cosmetics/types";
+import { SkelLines } from "../skeleton-bars";
 import { isSoundId } from "../sound";
 import { BarAmount } from "../tf-backpack-art";
 import { ItemArt, Padlock } from "./locker-view-art";
@@ -20,6 +21,9 @@ import { HAT_CLASSES, hasClassFilter, priceOf } from "./locker-view-items";
 import type { LockerState } from "./locker-view-state";
 import { CLASS_ICON_URLS } from "./shared";
 import { openStore } from "./store-nav";
+
+/** The catalog on its way: rows of the grid (skeleton-bars.tsx). */
+const CATALOG_WAIT = ["100%", "100%", "62%"] as const;
 
 export function LockerPack({
 	authenticated,
@@ -100,9 +104,12 @@ export function LockerPack({
 					) : null}
 				</p>
 				{catalogAnswer.status === "loading" ? (
-					<p className="lk-empty" role="status">
-						Opening the Mann Co. Catalog
-					</p>
+					<SkelLines
+						className="lk-wait"
+						height={64}
+						label="Opening the Mann Co. Catalog"
+						widths={CATALOG_WAIT}
+					/>
 				) : catalogAnswer.status === "ready" ? (
 					items.length === 0 && (mode === "shop" || inStore === 0) ? (
 						<p className="lk-empty">

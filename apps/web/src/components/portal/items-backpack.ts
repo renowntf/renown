@@ -88,8 +88,16 @@ export function emptyWords(
 	filter: ItemFilter,
 	searching: boolean,
 	owned: number,
-	headsDown: boolean
+	headsDown: boolean,
+	signedIn = true
 ): { hint?: string; title: string } {
+	if (!signedIn) {
+		// Signed out, the backpack is not empty: it is not open yet.
+		return {
+			hint: "Contracts pay in badges, spells and tokens, and robots drop their heads. Sign in with Steam and they land here.",
+			title: "Your backpack",
+		};
+	}
 	if (filter === "heads" && headsDown) {
 		// The note over the grid says why.
 		return { title: "No heads to show" };
