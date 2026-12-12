@@ -13,6 +13,8 @@
 // user message hook cannot send a message of its own.
 
 ConVar g_CvarJoinMotd;
+// Who has the join window open, by user id, so its close opens the next menu.
+int g_RenownJoinMotdUserId[MAXPLAYERS + 1];
 
 void InitRenownJoinMotd()
 {
@@ -72,12 +74,51 @@ public void Frame_RenownJoinMotd(any userId)
     {
         return;
     }
+    g_RenownJoinMotdUserId[client] = userId;
     if (IsRenownPlayer(client))
     {
         OpenRenownPortal(client);
         return;
     }
     ShowRenownPublicPortal(client);
+}
+
+// The menu TF2 would show next after its own join MOTD: the team menu for a
+// merc on no team yet, the class menu for one on a team with no class. A
+// spectator, or a merc already playing, gets nothing.
+bool GetRenownJoinMotdNextPanel(int team, TFClassType class, char[] panel, int maxlen)
+{
+    panel[0] = '\0';
+    if (team == view_as<int>(TFTeam_Unassigned))
+    {
+        strcopy(panel, maxlen, "team");
+    }
+    else if (team == view_as<int>(TFTeam_Red) && class == TFClass_Unknown)
+    {
+        strcopy(panel, maxlen, "class_red");
+    }
+    else if (team == view_as<int>(TFTeam_Blue) && class == TFClass_Unknown)
+    {
+        strcopy(panel, maxlen, "class_blue");
+    }
+    return panel[0] != '\0';
+}
+
+// From the "closed_htmlpage" listener (end_screen.inc). The big window skips
+// TF2's map info and team menu on close, so a merc could be left with no menu.
+void OnRenownJoinMotdClosed(int client)
+{
+    if (client < 1 || client > MaxClients || g_RenownJoinMotdUserId[client] == 0)
+    {
+        return;
+    }
+    bool same = IsClientInGame(client) && g_RenownJoinMotdUserId[client] == GetClientUserId(client);
+    g_RenownJoinMotdUserId[client] = 0;
+    char panel[16];
+    if (same && !IsFakeClient(client) && GetRenownJoinMotdNextPanel(GetClientTeam(client), TF2_GetPlayerClass(client), panel, sizeof(panel)))
+    {
+        ShowVGUIPanel(client, panel);
+    }
 }
 
 #if defined RENOWN_TESTS
@@ -90,5 +131,11 @@ public void RenownTest_JoinMotd()
     AssertFalse("the hidden ad panel is not", IsRenownJoinMotdPanel("info", false, "motd"));
     AssertFalse("another panel is not", IsRenownJoinMotdPanel("class_red", true, "motd"));
     AssertTrue("the join swap is on by default", g_CvarJoinMotd != null && g_CvarJoinMotd.BoolValue);
+    char panel[16];
+    AssertTrue("no team yet opens the team menu", GetRenownJoinMotdNextPanel(view_as<int>(TFTeam_Unassigned), TFClass_Unknown, panel, sizeof(panel)) && StrEqual(panel, "team"));
+    AssertTrue("RED with no class opens RED's class menu", GetRenownJoinMotdNextPanel(view_as<int>(TFTeam_Red), TFClass_Unknown, panel, sizeof(panel)) && StrEqual(panel, "class_red"));
+    AssertTrue("BLU with no class opens BLU's class menu", GetRenownJoinMotdNextPanel(view_as<int>(TFTeam_Blue), TFClass_Unknown, panel, sizeof(panel)) && StrEqual(panel, "class_blue"));
+    AssertFalse("a merc already playing gets no menu", GetRenownJoinMotdNextPanel(view_as<int>(TFTeam_Red), TFClass_Soldier, panel, sizeof(panel)));
+    AssertFalse("a spectator gets no menu", GetRenownJoinMotdNextPanel(view_as<int>(TFTeam_Spectator), TFClass_Unknown, panel, sizeof(panel)));
 }
 #endif

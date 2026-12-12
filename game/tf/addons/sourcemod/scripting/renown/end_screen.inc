@@ -162,6 +162,7 @@ void FormatRenownEndScreenChatLink(char[] link, int maxlen)
 public Action OnRenownMotdClosed(int client, const char[] command, int args)
 {
     ForgetRenownMotdOpen(client);
+    OnRenownJoinMotdClosed(client);
     if (!IsRenownEndScreenOpen(client))
     {
         return Plugin_Continue;

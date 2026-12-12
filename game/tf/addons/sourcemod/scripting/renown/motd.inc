@@ -36,6 +36,9 @@ void ShowRenownMotd(int client, const char[] url)
     data.SetString("title", "");
     data.SetNum("type", MOTDPANEL_TYPE_URL);
     data.SetString("msg", url);
+    // HTML windows turned off (cl_disablehtmlmotd): TF2 shows the server's
+    // text MOTD here instead, as it does for its own join MOTD.
+    data.SetString("msg_fallback", "motd_text");
     data.SetNum("cmd", RENOWN_MOTD_CMD_CLOSED_HTMLPAGE);
     data.SetNum("customsvr", 1);
     ShowVGUIPanel(client, "info", data, true);
