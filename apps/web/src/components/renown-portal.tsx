@@ -5,8 +5,7 @@
 // the frame, then the status strip with the wire. The data lives in hooks
 // (use-portal-data.ts, use-portal-nav.ts); this file wires them together.
 
-import type { ActivityServer, GameModeId, PlaylistId } from "@renown/game-data";
-import { SERVERS_CLOSED } from "@renown/game-data";
+import type { GameModeId, PlaylistId } from "@renown/game-data";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,7 +15,7 @@ import { authClient } from "@/lib/auth-client";
 import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
 import { useQuietReloadHold } from "./fresh-build";
-import { launchGame, useLaunch } from "./launch";
+import { useLaunch } from "./launch";
 import { LobbyView } from "./lobby/lobby-view";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
 import { NotificationCenter } from "./notifications/notification-center";
@@ -59,6 +58,7 @@ import { usePartyPings } from "./use-party-pings";
 import { usePortalData } from "./use-portal-data";
 import { usePortalNav } from "./use-portal-nav";
 import { useQueue } from "./use-queue";
+import { useServerJoin } from "./use-server-join";
 import { useTradeBoard } from "./use-trades";
 
 type RenownPortalProps = {
@@ -132,6 +132,8 @@ export default function RenownPortal({
 		initialTab,
 	});
 	const { lobby, openHome, openTab, tab } = nav;
+	// The live match page (/live), from the match bar and the lobby.
+	const openLive = () => openTab("live");
 	// The mission picked in the mission picker, for the lobby's order sheet.
 	const [entryChoice, setEntryChoice] = useState<string | null>(null);
 	// A map's lobby background unlocks with one cleared mission there.
@@ -141,7 +143,6 @@ export default function RenownPortal({
 			!authPending && (!isAuthenticated || dataAt !== null || saved !== null),
 		snapshot,
 	});
-	const [connecting, setConnecting] = useState<string | null>(null);
 	// The tokens the game server last reported for this player. They change in
 	// the game, so the portal only shows them.
 	const inventory: TokenInventory = snapshot.profile.tokens ?? {};
@@ -211,13 +212,6 @@ export default function RenownPortal({
 			(offer) => offer.incoming && offer.status === "open"
 		).length ?? 0);
 
-	useEffect(() => {
-		if (!connecting) {
-			return;
-		}
-		const timeout = window.setTimeout(() => setConnecting(null), 12_000);
-		return () => window.clearTimeout(timeout);
-	}, [connecting]);
 	usePassEscape(duckPass, setDuckPass);
 	function offlineRefusal(): boolean {
 		if (online) {
@@ -235,27 +229,10 @@ export default function RenownPortal({
 		setSpellShards: data.setSpellShards,
 		spellShards: data.spellShards,
 	});
-	function join(server: ActivityServer) {
-		if (offlineRefusal()) {
-			return;
-		}
-		if (!gate.open) {
-			playSound("locked");
-			toast(SERVERS_CLOSED);
-			return;
-		}
-		if (!server.connectAddress || server.players >= server.maxPlayers) {
-			playSound("error");
-			toast.error("That server has no open slot any more");
-			return;
-		}
-		setConnecting(server.id);
-		launchGame({
-			connectAddress: server.connectAddress,
-			label: server.label,
-			mapId: server.mapId,
-		});
-	}
+	const { connecting, join } = useServerJoin({
+		gateOpen: gate.open,
+		offlineRefusal,
+	});
 	function signOut() {
 		// The session lives on the server: signing out without a connection
 		// would end nothing.
@@ -325,6 +302,18 @@ export default function RenownPortal({
 			/>
 		</>
 	);
+	// The match bar, and on every screen but the lobby the queue bar too.
+	const statusBar = (show: "all" | "live") => (
+		<QueueStatusBar
+			live={live}
+			onBack={openHome}
+			onOpenLive={openLive}
+			party={party}
+			playlists={playlists}
+			queue={queue}
+			show={show}
+		/>
+	);
 	const frame = (
 		<main
 			className="rn-app rn-frame"
@@ -362,7 +351,10 @@ export default function RenownPortal({
 			{lobby ? (
 				<div className="rn-stage" data-turn={turn}>
 					<h1 className="sr-only">{pageHeading ?? "Renown lobby"}</h1>
-					<div className="rn-stage__notices">{notices}</div>
+					<div className="rn-stage__notices">
+						{statusBar("live")}
+						{notices}
+					</div>
 					{ready ? (
 						<LobbyView
 							activityStatus={data.activityStatus}
@@ -375,6 +367,7 @@ export default function RenownPortal({
 							now={now ?? 0}
 							onChooseEntry={setEntryChoice}
 							onJoin={join}
+							onOpenLive={openLive}
 							onOpenTab={openTab}
 							onSelectPlaylist={nav.setPlaylistId}
 							party={party}
@@ -401,15 +394,7 @@ export default function RenownPortal({
 					notices={notices}
 					onBack={openHome}
 					ready={ready}
-					status={
-						<QueueStatusBar
-							live={live}
-							onBack={openHome}
-							party={party}
-							playlists={playlists}
-							queue={queue}
-						/>
-					}
+					status={tab === "live" ? null : statusBar("all")}
 					tab={tab}
 					turn={turn}
 				>
@@ -417,12 +402,15 @@ export default function RenownPortal({
 						<PortalScreen
 							authenticated={isAuthenticated}
 							inventory={inventory}
+							live={live}
 							missionPhoto={chosenMissionPhoto(
 								playlists,
 								nav.playlistId,
 								entryChoice
 							)}
 							now={now}
+							onOpenContracts={() => openTab("contracts")}
+							onOpenPlay={openHome}
 							onOpenRecords={nav.openRecords}
 							onTradePage={(page) => setTradePostOpen(page === "trade")}
 							onTradeTokens={(tokens) =>
@@ -431,6 +419,7 @@ export default function RenownPortal({
 									profile: { ...current.profile, tokens },
 								}))
 							}
+							playlists={playlists}
 							recordsLocation={
 								nav.recordsPath ??
 								(hydrated

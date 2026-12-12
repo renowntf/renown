@@ -369,8 +369,3 @@
 		max-height: var(--rn-sheet-max);
 	}
 }
-
-/* The live board in its dialog over the lobby (lobby/live-sheet.tsx). */
-.pt-sheet.lb-live-sheet {
-	width: min(1120px, calc(100vw - 24px));
-}

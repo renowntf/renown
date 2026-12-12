@@ -1,8 +1,10 @@
 "use client";
 
-// The queue and the live match over every screen but the lobby: a slim bar
-// under the screen's top line that says where the player stands and leads
-// back to Play, or to the live board while a match is on. It reads the
+// The queue and the live match: a slim bar under the screen's top line that
+// says where the player stands and leads back to Play, or to the live match
+// page (/live) while a match is on. The match bar stays on every screen,
+// the lobby too, until the match ends; the queue bar shows on every screen
+// but the lobby, whose order sheet already holds the queue. It reads the
 // party, the lobby ticket and the live match the portal already holds
 // (renown-portal.tsx), so it asks the API for nothing of its own. Words:
 // queue-bar-view.ts. Look: styles/shell/queue-bar.css.
@@ -17,7 +19,6 @@ import { findPickEntry, pickGroups } from "../mission-pick";
 import { useClock } from "../playlist-data";
 import type { PartyState } from "../use-party";
 import type { QueueHandle } from "../use-queue";
-import { markLiveArrival } from "./live-arrival";
 import { queueBarView } from "./queue-bar-view";
 
 import "../../styles/shell/queue-bar.css";
@@ -26,6 +27,11 @@ interface QueueStatusBarProps {
 	live: LiveMatch | null;
 	/** Back to Play, the lobby. */
 	onBack: () => void;
+	/** Opens the live match page. */
+	onOpenLive: () => void;
+	/** Which bars to show: "live" only the match bar (the lobby and the
+	 * live page itself leave the queue to the order sheet), "all" both. */
+	show: "all" | "live";
 	party: PartyState;
 	playlists: readonly PlaylistState[];
 	queue: QueueHandle;
@@ -34,9 +40,11 @@ interface QueueStatusBarProps {
 export function QueueStatusBar({
 	live,
 	onBack,
+	onOpenLive,
 	party,
 	playlists,
 	queue,
+	show,
 }: QueueStatusBarProps) {
 	// The portal's one clock, null until the page is hydrated.
 	const now = useClock();
@@ -61,16 +69,17 @@ export function QueueStatusBar({
 					?.playlist.label ?? null)
 			: null,
 	});
-	if (!view) {
+	if (!view || (show === "live" && view.tone !== "live")) {
 		return null;
 	}
 	const leaving =
 		view.cancel === "party" ? party.busy("queue-leave") : queue.pending;
 	function open() {
 		if (view?.tone === "live") {
-			markLiveArrival();
+			onOpenLive();
+		} else {
+			onBack();
 		}
-		onBack();
 	}
 	function cancel() {
 		if (view?.cancel === "party") {

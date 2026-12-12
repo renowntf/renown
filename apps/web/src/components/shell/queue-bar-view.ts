@@ -1,4 +1,4 @@
-// The queue and live-match bar over every screen but the lobby, as words.
+// The queue and live-match bar, as words (queue-status-bar.tsx).
 // It reads the same party queue, lobby ticket and live match the lobby
 // shows (renown-portal.tsx), so no fetch lives here and every line a
 // player reads can be tested.
@@ -90,7 +90,7 @@ function liveView(live: LiveMatch, mapLabel: string | null): QueueBarView {
 		clock: null,
 		clockLabel: "",
 		detail: join(where, live.phase === "setup" ? "setting up" : wave),
-		go: "Live board",
+		go: "Live match",
 		spoken: `${title}: ${where}`,
 		title,
 		tone: "live",

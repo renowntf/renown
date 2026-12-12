@@ -16,13 +16,7 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import Image from "next/image";
-import {
-	type ComponentProps,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { CommunityGoalCard } from "../community/community-goal-card";
 import { useCommunityGoals } from "../community/use-community-goals";
@@ -34,10 +28,8 @@ import { OrderSheet } from "../portal/order-sheet";
 import { PartyPanels } from "../portal/party-panels";
 import { chosenEntry, clearedMissions, playState } from "../portal/play-state";
 import { EmptyState } from "../portal/shared";
-import { takeLiveArrival } from "../shell/live-arrival";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
-import { LiveSheet } from "./live-sheet";
 import {
 	artImage,
 	type BackgroundArt,
@@ -89,6 +81,7 @@ export function LobbyView({
 	now,
 	onChooseEntry,
 	onJoin,
+	onOpenLive,
 	onOpenTab,
 	onSelectPlaylist,
 	party,
@@ -112,6 +105,8 @@ export function LobbyView({
 	/** Picks a mission for the order sheet, from the mission picker. */
 	onChooseEntry: (entryId: string) => void;
 	onJoin: (server: ActivityServer) => void;
+	/** Opens the live match page (/live) of the match you are in. */
+	onOpenLive: () => void;
 	onOpenTab: (tab: "contracts" | "inventory") => void;
 	onSelectPlaylist: (id: PlaylistId) => void;
 	party: PartyState;
@@ -131,14 +126,6 @@ export function LobbyView({
 	const goalFeed = { goals, load };
 	// The mission picker: the mission board in a dialog over the lobby.
 	const [pickerOpen, setPickerOpen] = useState(initialPicker);
-	// The live board of the match you are in, from "You are deployed".
-	const [liveOpen, setLiveOpen] = useState(false);
-	// The queue bar on another screen sent the player here for it.
-	useEffect(() => {
-		if (takeLiveArrival()) {
-			setLiveOpen(true);
-		}
-	}, []);
 	// On a phone the order sheet is a bar under the squad that opens over the
 	// lineup (order-dock.tsx); wider screens show the sheet as it is.
 	const dock = useOrderDock();
@@ -151,9 +138,6 @@ export function LobbyView({
 		setPickerOpen(true);
 	}, [closeDock]);
 	const closeOrders = useCallback(() => setOrdersOpen(false), []);
-	const openLive = useCallback(() => setLiveOpen(true), []);
-	const closeLive = useCallback(() => setLiveOpen(false), []);
-	const openContracts = useCallback(() => onOpenTab("contracts"), [onOpenTab]);
 	const look = useLobbyLook();
 	const lobbyRef = useRef<HTMLDivElement>(null);
 	const selected =
@@ -253,7 +237,7 @@ export function LobbyView({
 					goals={goalFeed}
 					live={live}
 					onClose={closeOrders}
-					onOpenLive={openLive}
+					onOpenLive={onOpenLive}
 					onOpenTab={onOpenTab}
 					onPickMissions={openPicker}
 					recordReady={recordReady}
@@ -306,15 +290,6 @@ export function LobbyView({
 					selected={selected}
 				/>
 			) : null}
-			<LiveSheetSlot
-				match={live}
-				now={now}
-				onClose={closeLive}
-				onOpenContracts={openContracts}
-				open={liveOpen}
-				playlists={playlists}
-				snapshot={snapshot}
-			/>
 			{taunts.shown ? (
 				<TauntShop
 					authenticated={authenticated}
@@ -325,16 +300,4 @@ export function LobbyView({
 			) : null}
 		</div>
 	);
-}
-
-/** The live board of the match you are in, while it is open and there is one. */
-function LiveSheetSlot({
-	match,
-	open,
-	...sheet
-}: Omit<ComponentProps<typeof LiveSheet>, "match"> & {
-	match: LiveMatch | null;
-	open: boolean;
-}) {
-	return match && open ? <LiveSheet match={match} {...sheet} /> : null;
 }
