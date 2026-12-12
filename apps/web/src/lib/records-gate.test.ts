@@ -226,11 +226,11 @@ describe("recordsProxy", () => {
 	});
 
 	test("each page on its own: only the closed one is a 404", async () => {
-		const { asked, proxy } = proxyWith((at) => at.page !== "recordsMap");
+		const { asked, proxy } = proxyWith((at) => at.page !== "recordsRun");
 		const responses = await Promise.all(
 			BOARD_PATHS.map((path) => proxy(request(path)))
 		);
-		expect(responses.map(rewritten)).toEqual([false, false, true, false]);
+		expect(responses.map(rewritten)).toEqual([false, false, false, true]);
 		expect(responses[0]?.headers.get("x-middleware-next")).toBe("1");
 		expect(asked).toEqual([
 			"recordsMaps",
@@ -248,6 +248,24 @@ describe("recordsProxy", () => {
 		expect(response.headers.get("location")).toBe("https://renown.tf/records");
 		const closed = proxyWith(() => false);
 		expect(rewritten(await closed.proxy(request("/records/map")))).toBe(true);
+	});
+
+	test("a map or a mission with no run yet sends to the open hub too; a merc or run stays a 404", async () => {
+		const { proxy } = proxyWith((at) => at.page === "records");
+		for (const path of [
+			"/records/map/mvm_decoy",
+			"/records/mvm_decoy_advanced",
+		]) {
+			const response = await proxy(request(path));
+			expect(response.status).toBe(307);
+			expect(response.headers.get("location")).toBe(
+				"https://renown.tf/records"
+			);
+		}
+		expect(rewritten(await proxy(request("/records/run/1")))).toBe(true);
+		expect(
+			rewritten(await proxy(request("/records/player/76561198000000002")))
+		).toBe(true);
 	});
 
 	test("an address under the boards that no page answers is a 404", async () => {

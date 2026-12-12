@@ -26,6 +26,13 @@ interface GateRequest {
 	url: string;
 }
 
+/** Closed board pages that send to the open hub instead of a 404. */
+const REDIRECTED_TO_HUB: ReadonlySet<BoardPlace["page"]> = new Set([
+	"recordsMaps",
+	"recordsMap",
+	"recordsMission",
+]);
+
 /** Wraps the other proxy work: board addresses are decided here, the rest go on. */
 export function recordsProxy<R extends GateRequest, T>(
 	isOpen: (place: BoardPlace) => Promise<boolean>,
@@ -40,8 +47,12 @@ export function recordsProxy<R extends GateRequest, T>(
 		if (place && (await isOpen(place))) {
 			return NextResponse.next();
 		}
+		// The map wall, a map or a mission with no run yet: the hub, while it
+		// is open, rather than a 404 (12 Dec 2026). A merc or a run that is
+		// not there stays a 404.
 		if (
-			place?.page === "recordsMaps" &&
+			place &&
+			REDIRECTED_TO_HUB.has(place.page) &&
 			(await isOpen({ entity: null, page: "records" }))
 		) {
 			return NextResponse.redirect(new URL(RECORDS_HUB_PATH, request.url));
