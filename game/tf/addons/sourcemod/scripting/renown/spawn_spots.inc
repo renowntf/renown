@@ -25,7 +25,8 @@
 // Every spot passes the stuck checks (FindRenownSpotAt): inside the world,
 // walkable ground under it (no wall or steep slope), room for the hull,
 // outside every spawn room and trigger_hurt. Nav spots and places also stand
-// on the walk network (nav_network.inc): no ledge or roof a bot cannot leave.
+// on the walk network (nav_network.inc): no ledge or roof a bot cannot leave,
+// and on an area as wide as a hull (no rail or fence top).
 // Included from spawn_safety.inc.
 
 #define RENOWN_SPOT_HULL_WIDTH 48.0
@@ -137,7 +138,8 @@ void LoadRenownNavNetwork(ArrayList areas, ArrayList links)
     LogMessage("Renown spawn spots on %s: walk network of %d of %d nav areas", g_CurrentMap, open, areas.Length);
 }
 
-// On a nav area a bot can walk out of; true without a walk network.
+// On a nav area of the walk network with room for a robot (NavNet_Room);
+// true without a walk network.
 bool IsRenownNavSpotOpen(const float spot[3])
 {
     GetRenownNavPlaces();
@@ -146,7 +148,8 @@ bool IsRenownNavSpotOpen(const float spot[3])
         return true;
     }
     int area = FindRenownNavNetworkArea(g_RenownNavNetwork, spot);
-    return area != -1 && g_RenownNavNetwork.Get(area, NavNet_Open) != 0;
+    return area != -1 && g_RenownNavNetwork.Get(area, NavNet_Open) != 0
+        && g_RenownNavNetwork.Get(area, NavNet_Room) != 0;
 }
 
 void GetRenownNavPlace(ArrayList places, int index, float point[3])

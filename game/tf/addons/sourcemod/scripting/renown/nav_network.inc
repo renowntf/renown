@@ -33,6 +33,10 @@ enum
     NavNet_Open,
     // Areas in its strongly connected part.
     NavNet_PartSize,
+    // 1 when a robot can be put on it: as wide as a hull, and not a crouch,
+    // jump, stop or obstacle top area (a rail or a fence top) or one marked
+    // no spawning.
+    NavNet_Room,
     NavNet_Block
 };
 
@@ -44,6 +48,14 @@ enum
 // in between).
 #define RENOWN_NAV_NET_BELOW 24.0
 #define RENOWN_NAV_NET_ABOVE 72.0
+// The narrowest area a robot is put on: a hull. On ctf_2fort a 10 unit wide
+// rail top at -1050 1533 99 links both ways to the floor beside it, so it is
+// on the walk network; robots put on it slid off into the gap at its foot,
+// off every area (Windows self-test, 13 Dec 2026).
+#define RENOWN_NAV_NET_ROOM 48.0
+// navfile.inc reads the flags but names only some of them.
+#define RENOWN_NAV_NET_OBSTACLE_TOP 0x4000
+#define RENOWN_NAV_NET_NO_ROOM (NAVFILE_MESH_CROUCH | NAVFILE_MESH_JUMP | NAVFILE_MESH_NO_JUMP | NAVFILE_MESH_STOP | RENOWN_NAV_NET_OBSTACLE_TOP)
 
 // Marks each area of `areas`/`links` (LoadNavFileAreas) open or not. Returns
 // the new table, which the caller owns; `openCount` gets the size of the
@@ -95,6 +107,9 @@ stock ArrayList BuildRenownNavNetwork(ArrayList areas, ArrayList links, int &ope
         row[NavNet_HighZ] = view_as<int>(highZ);
         row[NavNet_Open] = part.Get(area) == main ? 1 : 0;
         row[NavNet_PartSize] = sizes.Get(part.Get(area));
+        row[NavNet_Room] = GetNavFileWidth(areas, area) >= RENOWN_NAV_NET_ROOM
+            && (areas.Get(area, NavArea_Flags) & RENOWN_NAV_NET_NO_ROOM) == 0
+            && (areas.Get(area, NavArea_TfFlags) & NAVFILE_TF_NO_SPAWNING) == 0 ? 1 : 0;
         openCount += row[NavNet_Open];
         net.PushArray(row, NavNet_Block);
     }
@@ -201,12 +216,13 @@ stock void PushRenownNavWork(ArrayList work, int area)
 }
 
 // The area a point stands on: the nearest in height of the areas under it.
-// Of two as near (an edge both share), an open one. -1 when there is none.
+// Of two as near (an edge both share), an open one, then one with room.
+// -1 when there is none.
 stock int FindRenownNavNetworkArea(ArrayList net, const float point[3])
 {
     int best = -1;
     float bestGap;
-    bool bestOpen;
+    int bestRank;
     for (int area = 0; area < net.Length; area++)
     {
         if (point[0] < view_as<float>(net.Get(area, NavNet_MinX)) - RENOWN_NAV_NET_EDGE
@@ -223,12 +239,12 @@ stock int FindRenownNavNetworkArea(ArrayList net, const float point[3])
             continue;
         }
         float gap = point[2] < lowZ ? lowZ - point[2] : (point[2] > highZ ? point[2] - highZ : 0.0);
-        bool open = net.Get(area, NavNet_Open) != 0;
-        if (best == -1 || gap < bestGap - 1.0 || (gap <= bestGap + 1.0 && open && !bestOpen))
+        int rank = net.Get(area, NavNet_Open) * 2 + net.Get(area, NavNet_Room);
+        if (best == -1 || gap < bestGap - 1.0 || (gap <= bestGap + 1.0 && rank > bestRank))
         {
             best = area;
             bestGap = gap;
-            bestOpen = open;
+            bestRank = rank;
         }
     }
     return best;
