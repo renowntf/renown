@@ -10,6 +10,7 @@
 @import "./loadout/frame.css";
 @import "./loadout/top.css";
 @import "./loadout/item-boxes.css";
+@import "./loadout/item-card.css";
 @import "./loadout/station-buys.css";
 @import "./loadout/side-panels.css";
 @import "./loadout/merc.css";

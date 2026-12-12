@@ -238,6 +238,34 @@ function BestRow({
 	);
 }
 
+/** The merc's timed runs in one line; a merc with none has no line. */
+function TimedLine({
+	bests,
+	records,
+	topTen,
+}: {
+	bests: number;
+	records: number;
+	topTen: number;
+}) {
+	if (bests === 0) {
+		return null;
+	}
+	return (
+		<p className="rc-dossier__line">
+			{bests} personal best{bests === 1 ? "" : "s"} · {records} world record
+			{records === 1 ? "" : "s"} · {topTen} in a top ten
+		</p>
+	);
+}
+
+function shareText(name: string, bests: number, records: number): string {
+	if (bests === 0) {
+		return `${name} on Renown`;
+	}
+	return `${name}'s Mann vs. Machine records on Renown: ${bests} personal best${bests === 1 ? "" : "s"}, ${records} world record${records === 1 ? "" : "s"}`;
+}
+
 export function RecordsPlayer({
 	shared,
 	steamId,
@@ -261,7 +289,7 @@ export function RecordsPlayer({
 	const lookAnswer = usePlayerLook(steamId);
 	const catalog = useCosmeticCatalog();
 
-	// A merc with no timed run has no page: it ends on the not-found page,
+	// A merc Renown does not know has no page: it ends on the not-found page,
 	// as its address does from the server (lib/records-gate.ts). Until the
 	// answer is in, or when it failed, nothing shows.
 	if (answer.status === "missing") {
@@ -307,11 +335,7 @@ export function RecordsPlayer({
 						birthday={player.birthday}
 						today={player.birthdayToday}
 					/>
-					<p className="rc-dossier__line">
-						{bests.length} personal best{bests.length === 1 ? "" : "s"} ·{" "}
-						{records} world record{records === 1 ? "" : "s"} · {topTen} in a top
-						ten
-					</p>
+					<TimedLine bests={bests.length} records={records} topTen={topTen} />
 					<GauntletBestLine steamId={player.steamId} />
 				</div>
 				{player.ranking || player.seasonRanking ? (
@@ -323,7 +347,7 @@ export function RecordsPlayer({
 			</header>
 			<ShareBar
 				className="rc-share"
-				text={`${player.displayName}'s Mann vs. Machine records on Renown: ${bests.length} personal best${bests.length === 1 ? "" : "s"}, ${records} world record${records === 1 ? "" : "s"}`}
+				text={shareText(player.displayName, bests.length, records)}
 				title={`${player.displayName}'s records`}
 			/>
 			<PlayerPrestige season={shared.season} steamId={player.steamId} />

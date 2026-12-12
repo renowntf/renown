@@ -3,7 +3,7 @@
 
 // ---- Formatting (same output as formatRunTime and formatTimeDelta) --------
 
-// 21:34.567, or 1:02:03.004 from an hour on.
+// 21:34.567, or 1:02:03.004 from an hour on. The HUD clock too.
 void FormatRenownRunTime(int ms, char[] buffer, int maxlen)
 {
     int total = ms < 0 ? 0 : ms;
@@ -17,22 +17,6 @@ void FormatRenownRunTime(int ms, char[] buffer, int maxlen)
         return;
     }
     FormatEx(buffer, maxlen, "%d:%02d.%03d", minutes, seconds, millis);
-}
-
-// The HUD clock: 21:34.5, or 1:02:03.0 from an hour on.
-void FormatRenownRunTimeTenths(int ms, char[] buffer, int maxlen)
-{
-    int total = ms < 0 ? 0 : ms;
-    int tenths = (total / 100) % 10;
-    int seconds = (total / 1000) % 60;
-    int minutes = (total / 60000) % 60;
-    int hours = total / 3600000;
-    if (hours > 0)
-    {
-        FormatEx(buffer, maxlen, "%d:%02d:%02d.%d", hours, minutes, seconds, tenths);
-        return;
-    }
-    FormatEx(buffer, maxlen, "%d:%02d.%d", minutes, seconds, tenths);
 }
 
 // -0:01.234 is faster, +0:01.234 slower.

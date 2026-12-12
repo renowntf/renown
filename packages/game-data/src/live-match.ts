@@ -87,6 +87,9 @@ export interface LiveMatch {
 	/** An HTTPS URL on the game host that answers 204, for an exact ping.
 	 * Null or missing: the site pings the location's metro instead. */
 	pingUrl?: string | null;
+	/** Seconds a wave was running at the last report: setup and the
+	 * ready-up wait left out. Null or missing from an older server. */
+	playedSeconds?: number | null;
 	players: readonly LiveMatchPlayer[];
 	playlistId: PlaylistId | null;
 	/** Where the mercs stand (live-radar.ts): the last report, while it is
@@ -111,4 +114,33 @@ export interface LiveMatch {
 	waves: number | null;
 	/** Renown XP the signed-in player has earned in this match. */
 	xpEarned: number;
+}
+
+/** A report is counted on for this long while a wave runs; after that the
+ * timer waits for the next one. */
+const PLAY_CLOCK_REACH_MS = 30_000;
+
+/** The match timer, in seconds: only the time a wave was running, not
+ * setup or the ready-up wait. The server counts it at each report and the
+ * page adds the time since while a wave runs. An older server sends no
+ * count: then it is the time since the first merc arrived. */
+export function liveMatchSeconds(
+	match: {
+		phase: LiveMatchPhase;
+		playedSeconds?: number | null;
+		startedAt: string;
+		updatedAt?: string | null;
+	},
+	now: number
+): number {
+	if (typeof match.playedSeconds !== "number") {
+		return Math.max(0, Math.floor((now - Date.parse(match.startedAt)) / 1000));
+	}
+	const played = Math.max(0, Math.floor(match.playedSeconds));
+	const reported = match.updatedAt ? Date.parse(match.updatedAt) : Number.NaN;
+	if (match.phase !== "wave" || Number.isNaN(reported)) {
+		return played;
+	}
+	const since = Math.min(PLAY_CLOCK_REACH_MS, Math.max(0, now - reported));
+	return played + Math.floor(since / 1000);
 }

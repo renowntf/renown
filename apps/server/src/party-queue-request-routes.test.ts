@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, spyOn, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import {
 	PLAYLIST_IDS,
@@ -65,6 +65,7 @@ function queueAll(
 
 const warn = spyOn(console, "warn").mockImplementation(() => undefined);
 afterEach(() => warn.mockClear());
+afterAll(() => warn.mockRestore());
 
 describe("Queue all", () => {
 	test("on every playlist, and on all of them, the API takes the pick", async () => {

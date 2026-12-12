@@ -40,6 +40,7 @@
 	margin-right: 8px;
 	content: "";
 	background: var(--rn-green);
+	border-radius: 50%;
 	translate: 0 -1px;
 }
 
@@ -47,21 +48,54 @@
 	background: var(--rn-red);
 }
 
-/* The lamp on the Play tab while a match is on. (The radar's markers are
-   .lv-pin: they once shared this name and came out as tiny red squares.) */
+/* The in-match lamp: a round red bulb in a dark socket that blinks while a
+   match is on. It sits on the Play tab's corner, on the phone bar's Play
+   icon, and starts the lobby's "You are deployed" line. Only the bulb
+   blinks; the socket stays, so the lamp never looks like it fell off.
+   (The radar's markers are .lv-pin: they once shared this name, and the
+   radar's rules threw this lamp onto the Play tab's label as a square.) */
 .lv-dot {
 	display: inline-block;
+	flex: none;
 	width: 10px;
 	height: 10px;
-	margin-top: -4px;
-	background: var(--rn-red);
-	animation: rn-blink 1.2s steps(2, jump-none) infinite;
+	background:
+		radial-gradient(
+			circle at 34% 30%,
+			rgba(255, 238, 222, 0.9) 0 1.5px,
+			transparent 2.5px
+		),
+		var(--rn-red);
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 2px #1b1715,
+		0 0 8px 1px rgba(232, 84, 76, 0.6);
+	animation: lv-lamp 1.2s steps(2, jump-none) infinite;
 }
 
+@keyframes lv-lamp {
+	50% {
+		background-color: #6b1d20;
+	}
+}
+
+/* On a menu tab it sits in the top right corner, clear of the word and
+   the icon's middle, like the counts on the other tabs. */
+.rn-tabs .lv-dot {
+	position: absolute;
+	top: 5px;
+	right: 5px;
+}
+
+/* The phone's Play tab is red itself: the socket turns cream there, so the
+   lamp still stands off it when the bulb dims. */
 .rn-dock .lv-dot {
 	position: absolute;
-	top: 6px;
-	margin: 0 0 0 26px;
+	top: -1px;
+	right: -6px;
+	box-shadow:
+		0 0 0 2px #fff3e2,
+		0 1px 3px 2px rgba(60, 14, 16, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -50,13 +50,14 @@
 	outline-offset: 2px;
 }
 
-/* The lamp: orange while the queue waits, lit while a slot is held, red
-   while a match is on. */
+/* The lamp: gold while the queue waits, dark while a slot is held, cream
+   on the red bar while a match is on. Round, like the Play tab's lamp. */
 .rn-qbar__lamp {
 	flex: none;
 	width: 10px;
 	height: 10px;
-	background: var(--rn-orange);
+	background: var(--rn-gold);
+	border-radius: 50%;
 	animation: rn-blink 1.2s steps(2, jump-none) infinite;
 }
 

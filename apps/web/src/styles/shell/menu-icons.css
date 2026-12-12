@@ -32,14 +32,12 @@
 	display: var(--rn-tab-tally, inline-grid);
 }
 
-/* The counts move to the icon's corner, as on the phone's bar. */
-.rn-tabs a:not([aria-current="page"]) :is(.rn-count, .lv-dot) {
+/* The counts move to the icon's corner, as on the phone's bar. (The Play
+   tab's match lamp always sits on its corner: live/foot.css.) */
+.rn-tabs a:not([aria-current="page"]) .rn-count {
 	position: var(--rn-tab-count, static);
 	top: 2px;
 	right: 1px;
-}
-
-.rn-tabs a:not([aria-current="page"]) .rn-count {
 	min-width: var(--rn-tab-count-size, 22px);
 	height: var(--rn-tab-count-size, 22px);
 	padding-inline: var(--rn-tab-count-pad, 5px);

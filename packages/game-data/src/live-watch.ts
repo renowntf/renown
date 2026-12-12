@@ -53,6 +53,9 @@ export interface WatchListMatch {
 	missionTitle: string;
 	mode: LiveMatch["mode"];
 	phase: LiveMatch["phase"];
+	/** Seconds a wave was running (liveMatchSeconds); null from an older
+	 * server. */
+	playedSeconds?: number | null;
 	/** Mercs on the server now, bots left out. */
 	players: number;
 	playlistId: LiveMatch["playlistId"];
@@ -61,6 +64,8 @@ export interface WatchListMatch {
 	startedAt: string;
 	/** Expeditions: shown instead of the wave. */
 	threat: number | null;
+	/** When the server last reported (ISO). */
+	updatedAt?: string | null;
 	wave: number;
 	waves: number | null;
 }
@@ -128,12 +133,14 @@ function parseListMatch(value: unknown): WatchListMatch | null {
 		phase: PHASES.includes(value.phase as LiveMatch["phase"])
 			? (value.phase as LiveMatch["phase"])
 			: "wave",
+		playedSeconds: int(value.playedSeconds),
 		players: int(value.players) ?? 0,
 		playlistId: (text(value.playlistId) as LiveMatch["playlistId"]) ?? null,
 		serverId,
 		serverLabel: text(value.serverLabel) ?? serverId,
 		startedAt,
 		threat: int(value.threat),
+		updatedAt: text(value.updatedAt),
 		wave: Math.max(1, int(value.wave) ?? 1),
 		waves: int(value.waves) || null,
 	};
