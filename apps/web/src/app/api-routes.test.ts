@@ -1,8 +1,14 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { TRADING_LIVE } from "../components/use-trades";
+let TRADING_LIVE: boolean;
+
+beforeAll(async () => {
+	// The web env needs an API address to load (use-trades reads it).
+	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	({ TRADING_LIVE } = await import("../components/use-trades"));
+}, 30_000);
 
 // Every /api/renown/<area> the site asks for must be a route the API has: a
 // call to a missing one is a 404 on the live site (the lobby asked for
