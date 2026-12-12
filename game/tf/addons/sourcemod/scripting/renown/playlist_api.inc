@@ -69,6 +69,32 @@ void GetRenownPlaylistQueryPopfile(char[] popfile, int maxlen)
     }
 }
 
+#if defined _ripext_included_
+// The server id and sync token, when both are set and the sync URL is on the
+// same API as renown_api_url.
+bool GetRenownPlaylistIdentity(const char[] base, char[] syncUrl, int syncUrlLength, char[] token, int tokenLength, char[] serverId, int serverIdLength)
+{
+    if (!GetRenownServerEndpoint("/server-sync", syncUrl, syncUrlLength, token, tokenLength, serverId, serverIdLength))
+    {
+        return false;
+    }
+    TrimString(serverId);
+    return serverId[0] != '\0' && StrContains(syncUrl, base, false) == 0;
+}
+#endif
+
+// Whether an empty server should ask for orders on every tick: only a server
+// that can name itself gets any.
+bool CanRenownPlaylistTakeOrders()
+{
+#if defined _ripext_included_
+    char base[256], syncUrl[384], token[256], serverId[64];
+    return GetRenownApiBase(base, sizeof(base)) && GetRenownPlaylistIdentity(base, syncUrl, sizeof(syncUrl), token, sizeof(token), serverId, sizeof(serverId));
+#else
+    return false;
+#endif
+}
+
 bool RequestRenownPlaylistState(int purpose)
 {
     int playlist = GetConfiguredRenownPlaylist();
@@ -95,6 +121,14 @@ bool RequestRenownPlaylistState(int purpose)
     HTTPRequest request = NewRenownJsonRequest(url);
     request.AppendQueryParam("map", "%s", map);
     request.AppendQueryParam("popfile", "%s", popfile);
+    // The server names itself with its sync token, so the API can tell it the
+    // mission the queue ordered. Only to the API the token belongs to.
+    char syncUrl[384], token[256], serverId[64];
+    if (GetRenownPlaylistIdentity(base, syncUrl, sizeof(syncUrl), token, sizeof(token), serverId, sizeof(serverId)))
+    {
+        request.AppendQueryParam("serverId", "%s", serverId);
+        request.SetHeader("Authorization", "Bearer %s", token);
+    }
     int value = ((g_PlaylistSerial & 0xFFFFF) << 8) | (playlist << 4) | purpose;
     request.Get(OnRenownPlaylistResponse, value);
     return true;

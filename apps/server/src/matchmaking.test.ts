@@ -173,12 +173,17 @@ describe("planPlaylist", () => {
 		expect(plan.unseated).toHaveLength(9);
 	});
 
-	test("ignores other playlists, full servers and servers without an address", () => {
+	test("ignores busy servers of other playlists, full servers and servers without an address", () => {
 		const plan = planPlaylist(
 			"missions",
 			{
 				heartbeats: [
-					server({ mode: "expedition", playlistId: "expeditions" }),
+					server({
+						mode: "expedition",
+						players: 2,
+						playlistId: "expeditions",
+						serverId: "expeditions-01",
+					}),
 					server({ players: 6, serverId: "missions-full" }),
 					server({ connectAddress: null, serverId: "missions-hidden" }),
 				],

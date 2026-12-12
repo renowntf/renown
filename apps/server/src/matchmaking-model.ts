@@ -160,6 +160,12 @@ export type Seat = {
 };
 
 export type OpenServer = {
+	/**
+	 * An empty server of another playlist that this one may take over: the
+	 * servers form one pool. A party seated on it orders it to switch
+	 * playlist and load their mission first.
+	 */
+	borrowed: boolean;
 	connectAddress: string;
 	/**
 	 * Mercs of the server's last run whose slots it holds. Their slots are
@@ -225,6 +231,11 @@ export type PlanContext = {
 	/** Tickets that got a slot on another playlist in this pass. */
 	skip?: ReadonlySet<string>;
 	/**
+	 * Servers another playlist ordered a mission from in this pass. None of
+	 * them is taken over here.
+	 */
+	taken?: ReadonlySet<string>;
+	/**
 	 * The most mercs one match of the playlist's current window holds
 	 * (`teamSize`: 6, or 10 with Big Squad). A server never gets more seats
 	 * than this, whatever `maxPlayers` it reports. Missing means no cap.
@@ -246,7 +257,10 @@ export type PlaylistPlan = {
 	openSlots: number;
 	/** The slot each waiting player gets now, by Steam ID. */
 	seats: ReadonlyMap<string, Seat>;
-	/** Live servers on the playlist, full ones included. */
+	/**
+	 * Live servers on the playlist, full ones included, and the empty
+	 * servers of other playlists it may take over.
+	 */
 	servers: number;
 	/** Players still waiting after `seats`, oldest first. */
 	unseated: readonly StoredQueueTicket[];

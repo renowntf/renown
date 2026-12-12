@@ -230,6 +230,13 @@ public Action Timer_RenownPlaylistTick(Handle timer)
     if (g_PlaylistOutOfWindow && humans == 0)
     {
         BeginRenownPlaylistRotation(Rotation_Empty, true);
+        return Plugin_Continue;
+    }
+    if (humans == 0 && CanRenownPlaylistTakeOrders())
+    {
+        // An empty server asks on every tick whether the queue ordered a
+        // mission from it, or took it over for another playlist.
+        RequestRenownPlaylistState(PlaylistFetch_Refresh);
     }
     return Plugin_Continue;
 }

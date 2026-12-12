@@ -3,6 +3,7 @@ import { Effect } from "effect";
 
 import {
 	hasHeldSlot,
+	heartbeatPlaylistId,
 	MATCH_HOLD_MS,
 	type PlaylistPlan,
 	PREPARE_MS,
@@ -40,6 +41,7 @@ export const settleOrders = (
 					: undefined;
 				if (
 					heartbeat &&
+					heartbeatPlaylistId(heartbeat) === order.playlistId &&
 					current?.id === order.entryId &&
 					heartbeat.syncedAt.getTime() >= order.createdAt.getTime()
 				) {

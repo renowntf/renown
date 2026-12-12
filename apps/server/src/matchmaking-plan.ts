@@ -90,19 +90,23 @@ export function planPlaylist(
 			holds.set(serverId, hold);
 		}
 	}
+	const liveOrders = (context.orders ?? []).filter(
+		(order) => order.expiresAt.getTime() > now
+	);
+	const orderOf = new Map(liveOrders.map((order) => [order._id, order]));
 	const orders = new Map(
-		(context.orders ?? [])
-			.filter(
-				(order) =>
-					order.playlistId === playlistId && order.expiresAt.getTime() > now
-			)
+		liveOrders
+			.filter((order) => order.playlistId === playlistId)
 			.map((order) => [order._id, order])
 	);
 
+	// A server ordered over from another playlist counts on the playlist it
+	// moves to while it switches, and no longer on its old one.
 	const live = snapshot.heartbeats.filter(
 		(heartbeat) =>
 			isPlaylistId(heartbeat.playlistId) &&
-			heartbeatPlaylistId(heartbeat) === playlistId
+			servingPlaylist(heartbeat, orderOf.get(heartbeat.serverId)) ===
+				playlistId
 	);
 	const open: OpenServer[] = [];
 	for (const heartbeat of live) {
@@ -144,6 +148,7 @@ export function planPlaylist(
 				(switching ||
 					(order.fulfilledAt?.getTime() ?? 0) > heartbeat.syncedAt.getTime());
 			open.push({
+				borrowed: false,
 				connectAddress: heartbeat.connectAddress,
 				crew,
 				entryId: ordered
@@ -168,6 +173,43 @@ export function planPlaylist(
 				takesOrders,
 			});
 		}
+	}
+	// The servers form one pool: an empty server of another playlist, with
+	// no order, no crew and nobody promised to it, can be taken over.
+	const spare = snapshot.heartbeats.filter(
+		(heartbeat) =>
+			isPlaylistId(heartbeat.playlistId) &&
+			heartbeatPlaylistId(heartbeat) !== playlistId &&
+			!orderOf.has(heartbeat.serverId) &&
+			!context.taken?.has(heartbeat.serverId) &&
+			!holds.has(heartbeat.serverId) &&
+			Math.trunc(heartbeat.players) <= 0 &&
+			!heartbeat.runInProgress &&
+			heldCrew(heartbeat, now).length === 0 &&
+			Boolean(heartbeat.connectAddress) &&
+			now - heartbeat.syncedAt.getTime() <= SEAT_FRESH_MS &&
+			seatCap(heartbeat.maxPlayers, context.teamSize) > 0
+	);
+	for (const heartbeat of spare) {
+		open.push({
+			borrowed: true,
+			connectAddress: heartbeat.connectAddress ?? "",
+			crew: new Set<string>(),
+			entryId: null,
+			forming: false,
+			freeSlots: seatCap(heartbeat.maxPlayers, context.teamSize),
+			idle: true,
+			inProgress: null,
+			label: heartbeat.label,
+			location: heartbeat.location ?? null,
+			parties: new Set<string>(),
+			pingUrl: heartbeat.pingUrl ?? null,
+			players: 0,
+			serverId: heartbeat.serverId,
+			shortHanded: false,
+			switching: false,
+			takesOrders: true,
+		});
 	}
 	open.sort(
 		(a, b) => b.players - a.players || a.serverId.localeCompare(b.serverId)
@@ -225,7 +267,27 @@ export function planPlaylist(
 			});
 		}
 	}
-	return { openSlots, seats, servers: live.length, unseated, waiting };
+	return {
+		openSlots,
+		seats,
+		servers: live.length + spare.length,
+		unseated,
+		waiting,
+	};
+}
+
+/**
+ * The playlist a server serves: the one an order moves it to while it
+ * switches, else the one it reports.
+ */
+export function servingPlaylist(
+	heartbeat: Parameters<typeof heartbeatPlaylistId>[0],
+	order: { fulfilledAt?: Date | null; playlistId: PlaylistId } | undefined
+): PlaylistId {
+	const reported = heartbeatPlaylistId(heartbeat);
+	return order && !order.fulfilledAt && order.playlistId !== reported
+		? order.playlistId
+		: reported;
 }
 
 /**
@@ -248,7 +310,8 @@ export function seatCap(maxPlayers: number, teamSize?: number): number {
  * server the party already holds slots on, a server mid-run that lost a
  * merc (short-handed.ts), a squad gathering before its run on a wanted
  * mission (backfill), a server that runs a wanted mission, a server that is
- * loading one, an idle server that follows a playlist. A group with a ticket that does not join
+ * loading one, an idle server that follows a playlist, an empty server of
+ * another playlist to take over. A group with a ticket that does not join
  * games in progress skips servers mid-run. A server whose region a merc of
  * the group pings above their own ping limit is skipped, and of servers that
  * rank the same the lower worst ping wins (matchmaking-ping.ts).
@@ -304,7 +367,21 @@ function pickServer(
 		}
 		let rank: number;
 		let order: readonly string[] | null = null;
-		if (
+		if (server.borrowed) {
+			// Taken over from another playlist: it always loads a mission of
+			// this one first, the group's own or else the window's first. Only
+			// when no server of the playlist itself will do.
+			const missions =
+				wanted ?? (entries[0] ? [entries[0].id] : ([] as string[]));
+			const loadable = missions.filter(
+				(id) => !context.blocked?.has(`${server.serverId}:${id}`)
+			);
+			if (loadable.length === 0) {
+				continue;
+			}
+			rank = 3.5;
+			order = loadable;
+		} else if (
 			!wanted ||
 			(server.entryId !== null && wanted.includes(server.entryId))
 		) {

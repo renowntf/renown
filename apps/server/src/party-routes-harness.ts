@@ -210,10 +210,12 @@ export async function missions(): Promise<PlaylistEntry[]> {
 /** What the game server is told when it asks what to run. */
 export async function serverAsks(
 	entry: PlaylistEntry | null,
-	token: string | null = syncToken
+	token: string | null = syncToken,
+	playlistId = "missions"
 ): Promise<{
 	inWindow: boolean;
 	next: { mapId: string; popfile: string | null };
+	switchPlaylist: string | null;
 }> {
 	const query = new URLSearchParams({ serverId: "teufort-01" });
 	if (entry) {
@@ -221,7 +223,7 @@ export async function serverAsks(
 		query.set("popfile", entry.popfile ?? "");
 	}
 	const response = await request(
-		`/api/renown/playlists/missions/server?${query}`,
+		`/api/renown/playlists/${playlistId}/server?${query}`,
 		token ? { headers: { authorization: `Bearer ${token}` } } : undefined
 	);
 	expect(response.status).toBe(200);
