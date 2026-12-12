@@ -43,7 +43,7 @@ const PUBLIC = {
 	"Cache-Control": "public, max-age=15, stale-while-revalidate=60",
 	Vary: "Cookie",
 };
-const UNAVAILABLE = "Community goals are not available right now";
+const UNAVAILABLE = "Community contracts are not available right now";
 
 const goalIdSchema = z.string().regex(/^[a-z0-9_-]{1,96}$/);
 const voteSchema = z

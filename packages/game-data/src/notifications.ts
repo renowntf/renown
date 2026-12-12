@@ -106,7 +106,7 @@ const KIND_INFO: Record<NotificationKind, NotificationKindInfo> = {
 	badge: { actionable: false, category: "items", heading: "New badge!", sound: "item", sticky: false },
 	// Someone @mentioned the merc or replied to them in the global chat.
 	chat_mention: { actionable: false, category: "community", heading: "Global chat", sound: "notify", sticky: false },
-	community_goal: { actionable: false, category: "community", heading: "Community goal", sound: "notify", sticky: false },
+	community_goal: { actionable: false, category: "community", heading: "Community contract", sound: "notify", sticky: false },
 	contract_complete: { actionable: false, category: "progress", heading: "Contract complete!", sound: "achievement", sticky: false },
 	honor: { actionable: false, category: "progress", heading: "You hold an honour!", sound: "achievement", sticky: false },
 	item_received: { actionable: false, category: "items", heading: "New item acquired!", sound: "item", sticky: false },

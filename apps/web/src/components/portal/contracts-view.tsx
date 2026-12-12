@@ -2,10 +2,11 @@
 
 // Contracts, in tabs like the Mann Co. Store's (store-view.tsx), so each kind
 // of contract has a screen of its own (contracts-place.ts):
-//   ConTracker   the live community goal's card on its own, which opens the
-//                whole fight in a dialog (community/community-goal-board.tsx);
-//                then the ConTracker, its map holding the daily orders and
-//                the weekly operations
+//   ConTracker   the ConTracker, its map holding the daily orders and the
+//                weekly operations
+//   Community    the community contract: the whole fight against the
+//                season's robot, on the wall (community/community-goal-board
+//                .tsx), and the boss's health left on the tab
 //   Drawer       the contract cards in their drawer, with the rerolls, and
 //                today's tally on the tab
 //   Daily duty   the time card
@@ -19,7 +20,10 @@
 import type { PortalSnapshot } from "@renown/game-data";
 import { type MouseEvent, useCallback, useEffect, useRef } from "react";
 
-import { CommunityGoalBoard } from "../community/community-goal-board";
+import {
+	CommunityBossHealth,
+	CommunityGoalBoard,
+} from "../community/community-goal-board";
 import { ClassMasteryBoard } from "./class-mastery";
 import {
 	ConTrackerDesk,
@@ -100,6 +104,7 @@ export function ContractsView({
 								{entry === "drawer" ? (
 									<ContractsTally authenticated={authenticated} />
 								) : null}
+								{entry === "community" ? <CommunityBossHealth /> : null}
 							</button>
 						))}
 					</div>
@@ -132,6 +137,8 @@ function ContractsPanel({
 	tab: ContractsTab;
 }) {
 	switch (tab) {
+		case "community":
+			return <CommunityGoalBoard />;
 		case "drawer":
 			return <ContractDrawerBoard authenticated={authenticated} />;
 		case "duty":
@@ -161,10 +168,7 @@ function ContractsPanel({
 			);
 		default:
 			return (
-				<>
-					<CommunityGoalBoard />
-					<ConTrackerDesk authenticated={authenticated} snapshot={snapshot} />
-				</>
+				<ConTrackerDesk authenticated={authenticated} snapshot={snapshot} />
 			);
 	}
 }

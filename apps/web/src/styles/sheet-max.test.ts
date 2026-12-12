@@ -29,7 +29,6 @@ function phoneRules(file: string, selector: string): string {
 
 const SHEETS: [file: string, selector: string, property: string][] = [
 	["notifications-list.css", ".nt-sheet", "max-height"],
-	["community/dialog.css", ".cgd", "max-height"],
 	["robots/bounties.css", ".rb-file", "height"],
 	["showcase.css", ".sc-picker", "height"],
 	[

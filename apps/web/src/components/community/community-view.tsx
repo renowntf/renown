@@ -1,7 +1,7 @@
 "use client";
 
-// The whole community fight, as the dialog over Contracts shows it
-// (community-goal-dialog.tsx): one giant robot on a stage that the whole
+// The whole community fight, as the Community tab of Contracts shows it
+// (community-goal-board.tsx): one giant robot on a stage that the whole
 // community fights from the website. The TF2 boss health bar across the top
 // (Monoculus, Merasmus, the MvM Tank) with its phase notches and HP, damage
 // numbers coming off the robot, this week's orders and what missing them
@@ -49,7 +49,7 @@ export function CommunityView({
 }: {
 	goals: readonly CommunityGoalEntry[];
 	load: CommunityLoad;
-	/** The heading's id, for the dialog's aria-labelledby. */
+	/** The heading's id. */
 	titleId: string;
 	vote: (goalId: string, optionId: string) => Promise<boolean>;
 }) {
@@ -88,7 +88,9 @@ export function CommunityView({
 			</p>
 		);
 	} else {
-		body = <p className="cg-note">No community goal is running right now.</p>;
+		body = (
+			<p className="cg-note">No community contract is running right now.</p>
+		);
 	}
 
 	return (
@@ -97,7 +99,7 @@ export function CommunityView({
 			data-testid="community-goal"
 		>
 			<header className="cg-head">
-				<p className="rn-eyebrow">Community goal</p>
+				<p className="rn-eyebrow">Community contract</p>
 				<h2 id={titleId}>Everybody against one robot</h2>
 				{shown.length > 1 ? (
 					<div aria-label="Bosses" className="cg-tabs" role="tablist">

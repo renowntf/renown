@@ -2,7 +2,8 @@
 
 // The top of the party sheet: your party's code and invite link to share,
 // and the box to join another party with its code (a pasted invite link
-// works too). A refusal of the API ("No party has this code", "Too many
+// works too). What the sheet was opened for leads, full width and large;
+// the other one follows as one quiet line, so the eye has one place to go. A refusal of the API ("No party has this code", "Too many
 // tries. Wait a moment.") shows under the box, not as a toast.
 
 import type { PartyStatus } from "@renown/game-data";
@@ -16,9 +17,12 @@ const COPIED_MS = 1800;
 
 /** Your party's code, large, and the invite link under it. */
 function YourCode({
+	lead,
 	party,
 	status,
 }: {
+	/** True when the sheet was opened to invite: the full panel. */
+	lead: boolean;
 	party: PartyState;
 	status: PartyStatus;
 }) {
@@ -35,7 +39,11 @@ function YourCode({
 	const making = party.busy("create");
 
 	return (
-		<section aria-labelledby="pt-code-label" className="pt-code">
+		<section
+			aria-labelledby="pt-code-label"
+			className="pt-code"
+			data-lead={lead || undefined}
+		>
 			<h3 id="pt-code-label">Your party code</h3>
 			{code ? (
 				<div className="pt-code__row">
@@ -84,16 +92,18 @@ function YourCode({
 				{copied ? "Party code copied" : ""}
 			</span>
 			<div className="pt-link">
-				<label htmlFor="pt-link-input">Invite link</label>
+				{lead ? <label htmlFor="pt-link-input">Invite link</label> : null}
 				<div>
-					<input
-						className="rn-input"
-						id="pt-link-input"
-						onFocus={(event) => event.currentTarget.select()}
-						placeholder="Made when you copy it"
-						readOnly
-						value={link ?? ""}
-					/>
+					{lead ? (
+						<input
+							className="rn-input"
+							id="pt-link-input"
+							onFocus={(event) => event.currentTarget.select()}
+							placeholder="Made when you copy it"
+							readOnly
+							value={link ?? ""}
+						/>
+					) : null}
 					<button
 						className="rn-btn rn-btn--sm"
 						disabled={making}
@@ -113,6 +123,7 @@ function JoinWithCode({
 	autoFocus,
 	party,
 }: {
+	/** True when the sheet was opened to join: the box leads and has focus. */
 	autoFocus: boolean;
 	party: PartyState;
 }) {
@@ -127,8 +138,14 @@ function JoinWithCode({
 	}, [autoFocus]);
 
 	return (
-		<section aria-labelledby="pt-join-label" className="pt-join">
-			<h3 id="pt-join-label">Join with code</h3>
+		<section
+			aria-labelledby="pt-join-label"
+			className="pt-join"
+			data-lead={autoFocus || undefined}
+		>
+			<h3 id="pt-join-label">
+				{autoFocus ? "Join with code" : "Have a code?"}
+			</h3>
 			<form
 				className="pt-join__row"
 				onSubmit={async (event) => {
@@ -180,11 +197,12 @@ function JoinWithCode({
 				<p className="pt-join__error" id="pt-join-error" role="alert">
 					{error}
 				</p>
-			) : (
+			) : null}
+			{!error && autoFocus ? (
 				<p className="pt-join__hint">
 					Ask the leader for their 8 letter code, or paste their invite link.
 				</p>
-			)}
+			) : null}
 		</section>
 	);
 }
@@ -200,7 +218,7 @@ export function PartyCodes({
 	status: PartyStatus;
 }) {
 	const join = <JoinWithCode autoFocus={focusJoin} party={party} />;
-	const yours = <YourCode party={party} status={status} />;
+	const yours = <YourCode lead={!focusJoin} party={party} status={status} />;
 	// Opened to join, the box comes first; opened to invite, your code.
 	return (
 		<div className="pt-codes">

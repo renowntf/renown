@@ -5,8 +5,8 @@
 // first, then the rest; inside each group the chosen sort (in TF2, online,
 // away, offline like Steam's own list, the highest career level, the latest
 // run together, or by name).
-// Filter chips with counts narrow it down, and a chip shows only when it has
-// someone to show. Each friend shows their career level and the runs you
+// Search and a sort dropdown, then filter chips with counts narrow it down;
+// a chip shows only when it has someone to show. Each friend shows their career level and the runs you
 // played together, from Renown's own records. Above the list: your party
 // code and the box to join with one (party-codes.tsx).
 
@@ -35,6 +35,13 @@ import type { PartyState } from "../use-party";
 import { PartyCodes } from "./party-codes";
 import { FriendJoinButton } from "./party-friend-join";
 import { Face, PartySheet, SheetHead } from "./party-parts";
+import { TfDropdown } from "./tf-dropdown";
+
+/** Filters the list's own headings already make. */
+const GROUP_FILTERS: ReadonlySet<FriendFilter> = new Set([
+	"not-on-renown",
+	"on-renown",
+]);
 
 function FriendButton({
 	friend,
@@ -130,12 +137,15 @@ function FriendRow({
 /** One group of the list, under its name and count. */
 function FriendGroup({
 	friends,
+	group,
 	label,
 	now,
 	party,
 	status,
 }: {
 	friends: readonly SteamFriend[];
+	/** "renown" can be invited and leads; "rest" only gets the link. */
+	group: "renown" | "rest";
 	label: string;
 	now: number;
 	party: PartyState;
@@ -145,7 +155,7 @@ function FriendGroup({
 		return null;
 	}
 	return (
-		<section aria-label={label} className="pt-friend-group">
+		<section aria-label={label} className="pt-friend-group" data-group={group}>
 			<h3>
 				{label}
 				<i>{friends.length}</i>
@@ -230,7 +240,10 @@ function FriendsFinder({
 	const counts = friendFilterCounts(all);
 	// A chip that lost its last friend on a reload goes back to everyone.
 	const filter = counts[chosen] > 0 ? chosen : "all";
-	const chips = FRIEND_FILTERS.filter((chip) => counts[chip.id] > 0);
+	// On Renown or not is already the list's two headings, so no chip says it.
+	const chips = FRIEND_FILTERS.filter(
+		(chip) => counts[chip.id] > 0 && !GROUP_FILTERS.has(chip.id)
+	);
 	const friends = sortFriends(all, query, { filter, sort });
 	const groups = friendGroups(friends);
 	let emptyNote = "No Steam friends to show.";
@@ -243,39 +256,32 @@ function FriendsFinder({
 
 	return (
 		<>
+			<h3 className="pt-friends__title">
+				Steam friends<i>{all.length}</i>
+			</h3>
 			<div className="pt-find">
 				<label className="pt-search">
-					<span>Search friends</span>
+					<span className="sr-only">Search friends</span>
 					<input
 						autoComplete="off"
 						className="rn-input"
 						onChange={(event) => setQuery(event.target.value)}
-						placeholder="Name"
+						placeholder="Search friends"
 						type="search"
 						value={query}
 					/>
 				</label>
-				<div className="pt-sort">
-					<span id="pt-sort-label">Sort by</span>
-					{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
-					<div
-						aria-labelledby="pt-sort-label"
-						className="rn-picks"
-						role="group"
-					>
-						{sorts.map((entry) => (
-							<button
-								aria-pressed={sort === entry.id}
-								className={sort === entry.id ? "is-on" : ""}
-								key={entry.id}
-								onClick={() => setSort(entry.id)}
-								type="button"
-							>
-								{entry.label}
-							</button>
-						))}
-					</div>
-				</div>
+				<TfDropdown
+					className="pt-sort"
+					label="Sort by"
+					onChange={setSort}
+					options={sorts.map((entry) => ({
+						label: entry.label,
+						value: entry.id,
+					}))}
+					size="sm"
+					value={sort}
+				/>
 			</div>
 			{chips.length > 1 ? (
 				// biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips
@@ -302,6 +308,7 @@ function FriendsFinder({
 				<div className="pt-friend-groups">
 					<FriendGroup
 						friends={groups.onRenown}
+						group="renown"
 						label="On Renown"
 						now={now}
 						party={party}
@@ -309,6 +316,7 @@ function FriendsFinder({
 					/>
 					<FriendGroup
 						friends={groups.rest}
+						group="rest"
 						label="Not on Renown yet"
 						now={now}
 						party={party}

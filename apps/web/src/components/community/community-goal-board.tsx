@@ -1,83 +1,49 @@
 "use client";
 
-// The community goal on the Contracts tab: its card at the head of the tab,
-// over the ConTracker and apart from it (community-goal-card.tsx, "board"),
-// and the whole fight in a dialog over the tab (community-goal-dialog.tsx).
-// One ask of the API feeds both. While no goal runs the card draws nothing.
+// The community contract on its own Contracts tab (contracts-place.ts,
+// /contracts#community-goal): the whole fight against the season's robot
+// right on the wall (community-view.tsx), no dialog to open or close. Every
+// link to the fight, the old /community page and the goal's cards elsewhere
+// (community-goal-card.tsx) land here (goal-address.ts).
 //
-// The dialog opens from the card, and from the address
-// /contracts#community-goal (goal-address.ts): on arrival, on Back and
-// Forward, and when a link elsewhere in the portal moves here in place
-// (portal/store-nav.ts). Closing it takes the hash off the address, so a
-// refresh shows the tab as it was.
+// The tab itself carries the boss's health left, as the Drawer tab carries
+// today's tally, so the fight's state shows from any Contracts tab.
 
-import { useCallback, useEffect, useState } from "react";
+import { useId } from "react";
 
-import { PORTAL_GO_EVENT } from "../portal/store-nav";
-import { CommunityGoalCard } from "./community-goal-card";
-import { CommunityGoalDialog } from "./community-goal-dialog";
-import { asksForGoal, GOAL_HASH } from "./goal-address";
+import { CommunityView } from "./community-view";
+import { liveHp } from "./community-words";
 import { useCommunityGoals } from "./use-community-goals";
 
-/** The address with the fight's hash put on or taken off, in place. */
-function markAddress(open: boolean) {
-	const { hash, pathname, search } = window.location;
-	if (open === asksForGoal(hash)) {
-		return;
-	}
-	window.history.replaceState(
-		window.history.state,
-		"",
-		`${pathname}${search}${open ? GOAL_HASH : ""}`
-	);
-}
+import "../../styles/community/contract-tab.css";
 
 export function CommunityGoalBoard() {
 	const { goals, load, vote } = useCommunityGoals();
-	const [open, setOpen] = useState(false);
-
-	useEffect(() => {
-		const fromAddress = () => setOpen(asksForGoal(window.location.hash));
-		// The portal's in-place move updates the address before this hears it
-		// (use-portal-nav.ts listens first), but the event names the address
-		// too, so read that.
-		const fromGo = (event: Event) => {
-			const href = (event as CustomEvent<unknown>).detail;
-			if (typeof href === "string" && asksForGoal(href)) {
-				setOpen(true);
-			}
-		};
-		fromAddress();
-		window.addEventListener("hashchange", fromAddress);
-		window.addEventListener("popstate", fromAddress);
-		window.addEventListener(PORTAL_GO_EVENT, fromGo);
-		return () => {
-			window.removeEventListener("hashchange", fromAddress);
-			window.removeEventListener("popstate", fromAddress);
-			window.removeEventListener(PORTAL_GO_EVENT, fromGo);
-		};
-	}, []);
-
-	const show = useCallback(() => {
-		markAddress(true);
-		setOpen(true);
-	}, []);
-	const hide = useCallback(() => {
-		markAddress(false);
-		setOpen(false);
-	}, []);
-
+	const titleId = useId();
 	return (
-		<>
-			<CommunityGoalCard feed={{ goals, load }} onOpen={show} place="board" />
-			{open ? (
-				<CommunityGoalDialog
-					goals={goals}
-					load={load}
-					onClose={hide}
-					vote={vote}
-				/>
-			) : null}
-		</>
+		<div className="cgx">
+			<CommunityView goals={goals} load={load} titleId={titleId} vote={vote} />
+		</div>
+	);
+}
+
+/** The season boss's health left, on the Community tab; nothing while no
+ * goal runs. */
+export function CommunityBossHealth() {
+	const { goals } = useCommunityGoals();
+	const boss =
+		goals.find((entry) => entry.definition.cadence === "season") ?? goals[0];
+	if (!boss || boss.state.maxHp <= 0) {
+		return null;
+	}
+	const share = Math.max(
+		0,
+		Math.min(100, Math.round((liveHp(boss, null) / boss.state.maxHp) * 100))
+	);
+	const label = `${boss.definition.boss.name}: ${share}% health left`;
+	return (
+		<span aria-label={label} className="cx-boss-hp" role="img" title={label}>
+			<i style={{ width: `${share}%` }} />
+		</span>
 	);
 }

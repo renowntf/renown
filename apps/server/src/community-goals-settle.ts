@@ -65,8 +65,8 @@ async function owe(
 						createdAt: now,
 						label:
 							parts > 1
-								? `Community goal, ${goal.boss.name} (${part + 1} of ${parts})`
-								: `Community goal, ${goal.boss.name}`,
+								? `Community contract, ${goal.boss.name} (${part + 1} of ${parts})`
+								: `Community contract, ${goal.boss.name}`,
 						paidAt: null,
 						paidBy: null,
 						source: "community-goal",

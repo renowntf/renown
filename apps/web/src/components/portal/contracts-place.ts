@@ -2,8 +2,9 @@
 // (store-place.ts). The tab is the address's hash, so every old link still
 // lands where it pointed:
 //
-//   ConTracker   /contracts, #community-goal: the community goal's card
-//                and its fight, and the ConTracker
+//   ConTracker   /contracts: the ConTracker
+//   Community    #community-goal, #community: the community contract, the
+//                whole fight against the season's robot
 //   Drawer       #drawer, #daily-orders, #weekly-operations: the contracts
 //                drawer, today's orders and the week's operations
 //   Daily duty   #daily-duty: the time card and its streak rewards
@@ -13,6 +14,7 @@
 
 export type ContractsTab =
 	| "contracker"
+	| "community"
 	| "drawer"
 	| "duty"
 	| "missions"
@@ -22,6 +24,7 @@ export type ContractsTab =
 /** The tabs, in the order they stand. */
 export const CONTRACTS_TABS: readonly ContractsTab[] = [
 	"contracker",
+	"community",
 	"drawer",
 	"duty",
 	"missions",
@@ -30,6 +33,7 @@ export const CONTRACTS_TABS: readonly ContractsTab[] = [
 ];
 
 export const CONTRACTS_TAB_LABELS: Readonly<Record<ContractsTab, string>> = {
+	community: "Community",
 	contracker: "ConTracker",
 	drawer: "Drawer",
 	duty: "Daily duty",
@@ -40,6 +44,7 @@ export const CONTRACTS_TAB_LABELS: Readonly<Record<ContractsTab, string>> = {
 
 /** Each tab's own hash; the ConTracker is the bare address. */
 const HASH_OF: Readonly<Record<ContractsTab, string>> = {
+	community: "#community-goal",
 	contracker: "",
 	drawer: "#drawer",
 	duty: "#daily-duty",
@@ -50,7 +55,8 @@ const HASH_OF: Readonly<Record<ContractsTab, string>> = {
 
 /** Hashes that point inside a tab rather than at it. */
 const ALIASES: Readonly<Record<string, ContractsTab>> = {
-	"#community-goal": "contracker",
+	"#community": "community",
+	"#community-contract": "community",
 	"#contracker": "contracker",
 	"#contracts-drawer": "drawer",
 	"#daily-orders": "drawer",

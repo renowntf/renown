@@ -1,0 +1,239 @@
+/* ---------- The party sheet's order of importance ----------
+ * (components/portal/party-codes.tsx, party-friends.tsx). One thing leads:
+ * what the sheet was opened for (joining with a code, or your own code to
+ * share), full width and large. The other is one quiet line under it. Then
+ * the friends: those on Renown, who can be invited, as raised cards; the
+ * rest, who only get the link, as plain lines under them. The search,
+ * sort and filters are small tools, not headings. */
+
+.pt-codes {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 4px;
+}
+
+.pt-code[data-lead],
+.pt-join[data-lead] {
+	gap: 12px;
+	padding: 16px 16px 18px;
+	background: rgba(42, 39, 37, 0.1);
+}
+
+.pt-code[data-lead] h3,
+.pt-join[data-lead] h3 {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	color: var(--rn-ink);
+}
+
+/* The quiet line: its name, then its controls, on one row where they fit. */
+.pt-code:not([data-lead]),
+.pt-join:not([data-lead]) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	align-items: center;
+	padding: 8px 4px;
+	background: none;
+}
+
+.pt-code:not([data-lead]) h3,
+.pt-join:not([data-lead]) h3 {
+	flex: none;
+	font-size: 15px;
+}
+
+.pt-code:not([data-lead]) .pt-code__row {
+	flex: 0 1 auto;
+}
+
+.pt-code:not([data-lead]) .pt-code__value {
+	flex: none;
+	padding: 7px 10px 4px;
+	font-size: 20px;
+}
+
+.pt-code:not([data-lead]) .pt-code__none {
+	flex: 1 1 200px;
+}
+
+.pt-code:not([data-lead]) .pt-link {
+	margin: 0;
+}
+
+.pt-join:not([data-lead]) .pt-join__row {
+	flex: 1 1 260px;
+}
+
+.pt-join:not([data-lead]) .pt-join__error {
+	flex: 1 1 100%;
+}
+
+/* ---------- The friends ---------- */
+
+.pt-friends__title {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	margin: 10px 0 -4px;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.pt-friends__title > i {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	font-style: normal;
+	color: var(--rn-ink-soft);
+}
+
+/* The sort is one small dropdown beside the search, its words over it. */
+.pt-find {
+	align-items: end;
+}
+
+.pt-find .pt-sort,
+.pt-friends .pt-find .pt-sort {
+	display: grid;
+	flex: 0 0 200px;
+	gap: 4px;
+}
+
+.pt-search .rn-input {
+	min-height: 42px;
+}
+
+/* Small tools: the filter chips sit low on the paper, the chosen one dark,
+ * so they never outweigh the friends under them. */
+.pt-friends .pt-chips button {
+	min-height: 34px;
+	padding: 6px 11px 4px;
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	text-shadow: none;
+	background: rgba(42, 39, 37, 0.08);
+	box-shadow: none;
+}
+
+.pt-friends .pt-chips button.is-on {
+	color: var(--rn-cream);
+	background: var(--rn-ink);
+}
+
+.pt-friends .pt-chips button.is-on > i {
+	opacity: 0.75;
+}
+
+.pt-friends .pt-chips {
+	gap: 6px;
+}
+
+/* On Renown: the people you can invite, named in ink. */
+.pt-friend-group[data-group="renown"] h3 {
+	font-size: 18px;
+	color: var(--rn-ink);
+}
+
+/* Not on Renown yet: plain lines, a smaller picture, a smaller button. */
+.pt-friend-group[data-group="rest"] {
+	gap: 4px;
+	margin-top: 6px;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend-list {
+	gap: 0;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend {
+	gap: 10px;
+	padding: 6px 10px;
+	background: none;
+	border-radius: var(--rn-r-control);
+	box-shadow: none;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend:hover {
+	background: rgba(42, 39, 37, 0.06);
+}
+
+.pt-friend-group[data-group="rest"] .pt-face {
+	width: 30px;
+	height: 30px;
+	font-size: 15px;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend .pt-face {
+	box-shadow: 0 0 0 2px #7c7c7c;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend.is-in-tf2 .pt-face {
+	box-shadow: 0 0 0 2px #90ba3c;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend.is-online .pt-face {
+	box-shadow: 0 0 0 2px #57cbde;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend.is-away .pt-face {
+	box-shadow: 0 0 0 2px #3f7383;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend__name {
+	gap: 2px;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend__name b {
+	font-size: 15px;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend__name small {
+	font-size: 12.5px;
+}
+
+.pt-friend-group[data-group="rest"] .pt-friend__level {
+	display: none;
+}
+
+.pt-friend-group[data-group="rest"] .rn-btn {
+	min-height: 32px;
+	padding: 6px 12px 4px;
+	font-size: 14px;
+}
+
+/* The leading join box: a big field and a big button. Last, as the most
+ * specific rule for these controls. */
+.pt-join[data-lead] .pt-join__row .rn-input {
+	min-height: 50px;
+	font-size: 18px;
+}
+
+.pt-join[data-lead] .pt-join__row .rn-btn {
+	min-height: 50px;
+	padding-inline: 26px;
+	font-size: 20px;
+}
+
+@media (max-width: 760px) {
+	.pt-find .pt-sort,
+	.pt-friends .pt-find .pt-sort {
+		flex: 1 1 140px;
+	}
+
+	.pt-find .pt-search {
+		flex-basis: 150px;
+	}
+
+	.pt-code[data-lead],
+	.pt-join[data-lead] {
+		padding: 14px 12px 16px;
+	}
+
+	.pt-friends .pt-chips button {
+		min-height: 34px;
+		padding: 6px 10px 4px;
+		font-size: 13.5px;
+	}
+}

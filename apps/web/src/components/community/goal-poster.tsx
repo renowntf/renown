@@ -178,7 +178,7 @@ export function GoalPoster({
 	return (
 		<article className="gc gc--today gp" data-testid="community-goal-card">
 			<p className="gc__head">
-				<span>Community goal</span>
+				<span>Community contract</span>
 				<span className="gc__time">{facts.timeLeft}</span>
 			</p>
 			<div className="gp__stage">

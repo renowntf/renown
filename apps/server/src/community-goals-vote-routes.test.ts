@@ -171,7 +171,7 @@ describe("Rewards", () => {
 		// The next sync pays the XP, each grant once.
 		const answer = await sync({ sequence: 1, stats: {} });
 		const paid = answer.birthday.grants.filter((grant) =>
-			grant.label.startsWith("Community goal")
+			grant.label.startsWith("Community contract")
 		);
 		expect(paid).toHaveLength(7);
 		expect(paid.reduce((sum, grant) => sum + grant.xp, 0)).toBe(6500);
