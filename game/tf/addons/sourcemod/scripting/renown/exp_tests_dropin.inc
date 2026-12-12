@@ -43,11 +43,14 @@ int TickRenownDropInTestMerc(int merc)
     {
         result |= 2;
     }
-    // A drop-in merc spawns out on the map, and a kick only lands next
-    // frame: move them to Spectator first, so the spot tests that run next
-    // do not find them there.
-    ChangeClientTeam(merc, view_as<int>(TFTeam_Spectator));
-    KickRenownExpTestMerc(merc);
+    // Gone at once, not next frame: the spot tests that run next take the
+    // 4 RED mercs nearest a spot, and a merc still waiting on a kick would
+    // count as one of them.
+    if (IsClientInGame(merc))
+    {
+        ClearRenownSession(merc);
+        KickClientEx(merc, "Renown test");
+    }
     return result;
 }
 
