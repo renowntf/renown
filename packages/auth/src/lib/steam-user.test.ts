@@ -36,7 +36,12 @@ function duplicateKey(): Error {
 	});
 }
 
-function makeAccounts(hooks: { beforeAccount?: () => void } = {}) {
+function makeAccounts(
+	hooks: {
+		afterUser?: (id: string) => Promise<void>;
+		beforeAccount?: () => void;
+	} = {}
+) {
 	const users = new Map<string, StoredUser>();
 	const accounts: StoredAccount[] = [];
 	let next = 0;
@@ -67,6 +72,8 @@ function makeAccounts(hooks: { beforeAccount?: () => void } = {}) {
 				updatedAt: new Date(),
 			};
 			users.set(user.id, user);
+			// The row is in; sign-up hooks (a Polar customer) run before it returns.
+			await hooks.afterUser?.(user.id);
 			return user;
 		},
 		deleteUser: async (id: string) => {
@@ -152,6 +159,28 @@ test("a Steam ID taken meanwhile by an account with a real address", async () =>
 	expect(user.id).toBe("owner");
 	expect([...users.keys()]).toEqual(["owner"]);
 	expect(accounts).toHaveLength(1);
+});
+
+test("a slow maker keeps the user the other maker finished for it", async () => {
+	const { accounts, fake, users } = makeAccounts({
+		// The first maker's sign-up hooks outlast the other maker's wait
+		// (10 tries 100 ms apart), so the other one adds the account first.
+		afterUser: async (id) => {
+			if (id === "user-1") {
+				await new Promise((resolve) => setTimeout(resolve, 1300));
+			}
+		},
+	});
+	const [first, second] = await Promise.all([
+		registerSteamPlayer(fake, STEAM_ID),
+		registerSteamPlayer(fake, STEAM_ID),
+	]);
+	expect(first.user.id).toBe("user-1");
+	expect(second.user.id).toBe("user-1");
+	expect([...users.keys()]).toEqual(["user-1"]);
+	expect(accounts).toEqual([
+		expect.objectContaining({ accountId: STEAM_ID, userId: "user-1" }),
+	]);
 });
 
 test("duplicate key errors are known however they are wrapped", () => {
