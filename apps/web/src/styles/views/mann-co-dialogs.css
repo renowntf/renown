@@ -75,6 +75,45 @@
 	--mc-zoom: 2.6;
 }
 
+/* A sheen on its TF2 weapon (sheen-art.tsx), drawn at full size rather than
+   zoomed up from the shelf tile, so the 3D gun stays sharp. The gun takes
+   the well's width over a soft glow in the sheen's own colour. */
+.mc-stage-weapon {
+	grid-template-rows: minmax(0, 1fr) auto;
+	gap: 12px;
+	padding: 18px 12px 14px;
+}
+
+.mc-stage-weapon > .lk-art--sheen {
+	width: 100%;
+	height: 240px;
+	background: radial-gradient(
+		46% 34% at 50% 50%,
+		color-mix(in srgb, var(--sheen) 26%, transparent),
+		color-mix(in srgb, var(--sheen-2) 10%, transparent) 55%,
+		transparent 76%
+	);
+}
+
+/* Without 3D the inked gun stands in, large, with its glint on the barrel. */
+.mc-stage-weapon .lk-art__gun {
+	width: 180px;
+	height: 90px;
+}
+
+.mc-stage-weapon .lk-art__glint {
+	inset: calc(50% - 26px) calc(50% - 86px);
+}
+
+.mc-stage-weapon > p {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--mc-dim);
+	text-transform: uppercase;
+}
+
 .mc-stage-card {
 	display: grid;
 	gap: 12px;
@@ -321,6 +360,10 @@
 	.mc-stage-art {
 		--mc-zoom: 2.2;
 		min-height: 210px;
+	}
+
+	.mc-stage-weapon > .lk-art--sheen {
+		height: 170px;
 	}
 
 	.mc-stage-art[data-type="taunts"] {

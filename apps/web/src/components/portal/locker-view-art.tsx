@@ -43,10 +43,17 @@ export function ItemArt({ item }: { item: CosmeticItem }) {
 		);
 	}
 	if (item.image) {
+		const gold = item.kind === "australium";
 		return (
 			<span
 				aria-hidden="true"
-				className={`lk-art lk-art--image${item.kind === "australium" ? "lk-art--gold" : ""}`}
+				className={`lk-art lk-art--image${gold ? "lk-art--gold" : ""}`}
+				// The gold glint is cut to the weapon's own outline (weapon-art.css).
+				style={
+					gold
+						? ({ "--art": `url("${item.image}")` } as CSSProperties)
+						: undefined
+				}
 			>
 				<Image alt="" height={64} src={item.image} unoptimized width={64} />
 			</span>

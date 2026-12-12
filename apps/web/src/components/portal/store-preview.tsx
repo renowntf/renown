@@ -1,8 +1,9 @@
 "use client";
 
-// The Mann Co. Store's look at one good before it goes in the cart: a card
-// cosmetic is shown on your own profile card, anything else by its picture,
-// with its quality, who it is for, what it costs and Add to cart.
+// The Mann Co. Store's look at one good before it goes in the cart: what the
+// card draws is shown on your own profile card, a sheen on its TF2 weapon in
+// 3D, anything else by its picture, with its quality, who it is for, what it
+// costs and Add to cart.
 
 import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
 import type { CSSProperties } from "react";
@@ -11,6 +12,7 @@ import { itemActionsShown, type MeState } from "../cosmetics/me-words";
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
 	type CosmeticItem,
+	type CosmeticSlot,
 	type CosmeticsMe,
 	isCosmeticSlot,
 	QUALITY_WORDS,
@@ -26,6 +28,8 @@ import {
 	wornBy,
 } from "./locker-view-items";
 import type { LockerYou } from "./locker-view-state";
+import { SheenArt } from "./sheen-art";
+import { sheenWeapon } from "./sheen-weapons";
 import { StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { goTo, openLoadout } from "./store-nav";
@@ -65,6 +69,24 @@ function ownedLine(good: StoreGood, wearable: boolean): string {
 	return "Yours. Gold in the server whenever you carry it.";
 }
 
+/**
+ * The kinds the profile card itself draws, so the card is their preview:
+ * everything worn on the card, plus the hat on the avatar, its paint in the
+ * name and its unusual effect. A pose, a noisemaker or a weapon look leaves
+ * the card as it was, so those show their own picture instead.
+ */
+const ON_CARD: ReadonlySet<string> = new Set<CosmeticSlot>([
+	"title",
+	"frame",
+	"nameplate",
+	"banner",
+	"backdrop",
+	"profileEffect",
+	"hat",
+	"paint",
+	"unusual",
+]);
+
 function Stage({
 	authenticated,
 	catalog,
@@ -79,7 +101,17 @@ function Stage({
 	you?: LockerYou;
 }) {
 	const { item } = good;
-	if (!(item && isCosmeticSlot(item.kind))) {
+	if (item?.kind === "sheen") {
+		// A sheen is seen on a weapon, not on the card: its own TF2 gun, large,
+		// with the sheen running over it (sheen-art.tsx).
+		return (
+			<div className="mc-stage-art mc-stage-weapon" data-type={good.type}>
+				<SheenArt color={item.color} sheen={item.sheen} />
+				<p>On your {sheenWeapon(item.sheen).name}</p>
+			</div>
+		);
+	}
+	if (!(item && ON_CARD.has(item.kind))) {
 		return (
 			<div className="mc-stage-art" data-type={good.type}>
 				<GoodArt good={good} />

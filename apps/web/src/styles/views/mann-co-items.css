@@ -144,9 +144,16 @@
 }
 
 /* A sheen's TF2 weapon in 3D (sheen-art.tsx) is long: it gets the tile's
-   width, not the square slot, from the start so nothing shifts. */
+   whole width at its real size, not the square slot zoomed up, so the gun
+   reads on the shelf and nothing shifts when the model arrives. */
+.mc-tile .mc-art:has(> .lk-art--sheen) {
+	width: 100%;
+	zoom: 1;
+}
+
 .mc-art .lk-art--sheen {
-	width: 112px;
+	width: 100%;
+	height: 112px;
 }
 
 /* The whole name, on two lines when it needs them. */
