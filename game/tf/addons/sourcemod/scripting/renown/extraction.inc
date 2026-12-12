@@ -210,7 +210,7 @@ void AddRenownHaul(int client, int credits)
         // Once per connection: the whole rule in one line.
         g_HaulIntroUserId[client] = userId;
         int every = GetConVarInt(g_CvarExtractionEvery);
-        RenownChat(client, "Credits here also fill your {value}haul{reset}. Bank it at the Teleporter that opens every %d wave%s. Go down without a revive and half of it is gone.", every, every == 1 ? "" : "s");
+        RenownChat(client, "Credits fill your {value}haul{reset}, bank it every %d waves", every);
     }
 }
 
@@ -250,7 +250,7 @@ void OnRenownExtractionWaveCleared(int wave)
         // Not now: between waves nothing shoots back, and the haul would be
         // banked without a fight.
         g_ExtractionPending = true;
-        RenownChatAll("{value}Extraction{reset} is called in. The Teleporter opens when the next wave starts.");
+        RenownChatAll("{value}Extraction{reset} opens when the next wave starts");
         ShowRenownAnnouncement("EXTRACTION CALLED IN\nThe Teleporter opens with the next wave\nBank your haul or stay in");
     }
 }

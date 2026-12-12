@@ -5,6 +5,13 @@
 
 #define RENOWN_SKELETON_MODEL "models/bots/skeleton_sniper/skeleton_sniper.mdl"
 
+// Skeletons rise only in an Expedition with the Haunted modifier. Missions
+// and the other playlists never have them: they would change timed clears.
+bool AreRenownSkeletonsOn()
+{
+    return g_Mode == Mode_Expedition && IsRenownHauntedActive();
+}
+
 void RenownSkeletonsMapStart()
 {
     if (g_Skeletons != null)
@@ -12,10 +19,6 @@ void RenownSkeletonsMapStart()
         g_Skeletons.Clear();
     }
     PrecacheModel(RENOWN_SKELETON_MODEL, true);
-    for (int count = 0; count < 2; count++)
-    {
-        SpawnRenownSkeleton();
-    }
 }
 
 void StopRenownSkeletons()
@@ -37,6 +40,12 @@ void StopRenownSkeletons()
 
 public Action Timer_RenownSkeletonSpawn(Handle timer)
 {
+    if (!AreRenownSkeletonsOn())
+    {
+        // The modifier or the mode changed: the skeletons go with it.
+        StopRenownSkeletons();
+        return Plugin_Continue;
+    }
     if (g_RunActive)
     {
         SpawnRenownSkeleton();
@@ -46,7 +55,7 @@ public Action Timer_RenownSkeletonSpawn(Handle timer)
 
 void SpawnRenownSkeleton()
 {
-    if (g_Skeletons == null || g_Skeletons.Length >= RENOWN_MAX_SKELETONS)
+    if (g_Skeletons == null || g_Skeletons.Length >= RENOWN_MAX_SKELETONS || !AreRenownSkeletonsOn())
     {
         return;
     }

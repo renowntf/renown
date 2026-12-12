@@ -37,7 +37,7 @@ export const SHELVES: readonly Shelf[] = [
 		title: "Contracts and levels",
 	},
 	{
-		blurb: "Cosmetics, the Collector's Book, public profiles and Stats.",
+		blurb: "Cosmetics, the Collector's Book, public profiles and Records.",
 		eyebrow: "Items",
 		slugs: [
 			"cosmetics",

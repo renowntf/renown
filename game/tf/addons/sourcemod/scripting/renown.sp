@@ -122,6 +122,8 @@
 #include "renown/events.inc"
 #include "renown/cosmetics.inc"
 #include "renown/adverts.inc"
+// Other plugins' chat lines in Renown's voice; internal notes to the log.
+#include "renown/chat_filter.inc"
 #include "renown/smissmas.inc"
 #include "renown/notifications.inc"
 // The global chat with renown.tf and the other servers: !g and its poll.
@@ -210,6 +212,7 @@ public void OnPluginStart()
     InitRenownPrivateServer();
     CreateRenownAdvertsConVars();
     InitRenownAdverts();
+    InitRenownChatFilter();
     InitRenownCosmetics();
     InitRenownTfLoadout();
     InitRenownSmissmas();
@@ -316,6 +319,7 @@ public void OnClientPutInServer(int client)
     ResetRenownNotificationsClient(client);
     ResetRenownHeadClient(client);
     ResetRenownGlobalChatClient(client);
+    ResetRenownChatFilterClient(client);
     g_RenownGreetPendingUserId[client] = 0;
     OnRenownTimerClientPutInServer(client);
     RenownWaveCreditClientPutInServer(client);

@@ -169,7 +169,7 @@ void GrantSpellShards(int client, int amount, const char[] reason, bool announce
     AddCookieInt(client, g_CookieSpellShards, amount);
     if (announce)
     {
-        RenownChat(client, "{value}+%d Spell Shards{reset} (%s). You have %d.", amount, reason, GetCookieInt(client, g_CookieSpellShards));
+        RenownChat(client, "{value}+%d Spell Shards{reset} (%s), %d total", amount, reason, GetCookieInt(client, g_CookieSpellShards));
     }
 }
 
@@ -184,20 +184,20 @@ void SendRenownPurchaseResult(int client, bool asReply, RenownShopPurchaseResult
 {
     if (result == ShopPurchase_Ok)
     {
-        RenownSay(client, asReply, "{value}%s{reset} is on your %s now.", g_RenownShopLabels[item], g_RenownSlotNames[slot]);
+        RenownSay(client, asReply, "{value}%s{reset} is on your %s", g_RenownShopLabels[item], g_RenownSlotNames[slot]);
         RenownPlayClientSound(client, RENOWN_SOUND_CURRENCY);
     }
     else if (result == ShopPurchase_Owned)
     {
-        RenownSay(client, asReply, "{error}You already own that imprint.");
+        RenownSay(client, asReply, "{error}You already own that imprint{reset}");
     }
     else if (result == ShopPurchase_Insufficient)
     {
-        RenownSay(client, asReply, "{error}That costs %d Spell Shards. You have %d.", g_RenownShopCosts[item], GetRenownSpellShards(client));
+        RenownSay(client, asReply, "Costs %d Spell Shards, {error}you have %d{reset}", g_RenownShopCosts[item], GetRenownSpellShards(client));
     }
     else
     {
-        RenownSay(client, asReply, "{error}Unknown item or slot. Golden finish only goes on melee.");
+        RenownSay(client, asReply, "{error}Unknown item or slot{reset}, golden finish is melee only");
     }
 }
 
@@ -207,8 +207,8 @@ public Action CommandSpellShop(int client, int args)
     {
         return Plugin_Handled;
     }
-    RenownChat(client, "Free armory. You have {value}%d{reset} Spell Shards. Buy imprints in !renown > Free armory.", GetRenownSpellShards(client));
-    RenownChat(client, "Console: sm_renown_buy_spell <spell-fireball|spell-bats|spell-healing-aura|spell-meteor-shower|spell-teleport|spell-invisibility|spell-plague|spell-skeleton-horde|golden-finish> <primary|secondary|melee>");
+    RenownChat(client, "You have {value}%d{reset} Spell Shards: {cmd}!renown{reset} > Free armory", GetRenownSpellShards(client));
+    RenownConsole(client, "Usage: sm_renown_buy_spell <spell-fireball|spell-bats|spell-healing-aura|spell-meteor-shower|spell-teleport|spell-invisibility|spell-plague|spell-skeleton-horde|golden-finish> <primary|secondary|melee>");
     return Plugin_Handled;
 }
 
@@ -216,7 +216,8 @@ public Action CommandBuySpell(int client, int args)
 {
     if (!IsRenownPlayer(client) || args < 2)
     {
-        RenownReply(client, "Usage: sm_renown_buy_spell <item> <primary|secondary|melee>. Or buy in !renown > Free armory.");
+        RenownConsole(client, "Usage: sm_renown_buy_spell <item> <primary|secondary|melee>. Or buy in !renown > Free armory.");
+        RenownReply(client, "Buy in {cmd}!renown{reset} > Free armory");
         return Plugin_Handled;
     }
     char itemName[40], slotName[16];

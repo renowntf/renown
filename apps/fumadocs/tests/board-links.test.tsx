@@ -10,9 +10,10 @@ import {
 	MAIN_SITE_URL,
 } from "../src/lib/layout.shared";
 
-// renown.tf's Stats and Records tabs in the manual follow the main site's
-// per-board gate: each hidden until renown.tf says its page has a board
-// with rows.
+// renown.tf's Records tab in the manual follows the main site's per-board
+// gate: hidden until renown.tf says the page has a board with rows. Stats
+// is part of Records since 12 Dec 2026, so an old answer's word for it
+// opens nothing.
 
 const realFetch = globalThis.fetch;
 const BOARD_ADDRESS = /\/(stats|records)(\/|$)/;
@@ -27,17 +28,17 @@ describe("the manual's links to the boards", () => {
 			expect(link.href).not.toMatch(BOARD_ADDRESS);
 		}
 		expect(BOARD_LINKS.map((link) => [link.href, link.page])).toEqual([
-			[`${MAIN_SITE_URL}/stats`, "stats"],
 			[`${MAIN_SITE_URL}/records`, "records"],
 		]);
 		expect(BOARDS_GATE_URL).toBe(`${MAIN_SITE_URL}/records-open.json`);
 	});
 
 	test("zero rows: neither page is open", () => {
-		const closed = { records: false, stats: false };
+		const closed = { records: false };
 		for (const answer of [
 			{ open: false, pages: { records: false, stats: false } },
 			{ pages: { records: "true", stats: 1 } },
+			{ open: true, pages: { records: false, stats: true } },
 			// The old answer, one word for both: not enough on its own.
 			{ open: true },
 			{ pages: null },
@@ -49,16 +50,10 @@ describe("the manual's links to the boards", () => {
 		}
 	});
 
-	test("one page open: only that page's tab", () => {
-		expect(
-			boardPagesFrom({ open: true, pages: { records: true, stats: false } })
-		).toEqual({ records: true, stats: false });
-		expect(
-			boardPagesFrom({ open: true, pages: { records: false, stats: true } })
-		).toEqual({ records: false, stats: true });
-		expect(
-			boardPagesFrom({ open: true, pages: { records: true, stats: true } })
-		).toEqual({ records: true, stats: true });
+	test("Records open: its tab", () => {
+		expect(boardPagesFrom({ open: true, pages: { records: true } })).toEqual({
+			records: true,
+		});
 	});
 
 	test("the static HTML of the bar and the footer has no board link", () => {

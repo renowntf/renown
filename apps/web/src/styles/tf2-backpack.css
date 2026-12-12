@@ -177,9 +177,19 @@
 	translate: none;
 }
 
+/* A slot with an item sits up off the page; an empty one is sunk into it,
+ * as a game's inventory reads at a glance. */
+.bp.bp--pack button.bp-cell:not(.is-on, [aria-pressed="true"]) {
+	box-shadow:
+		inset 0 1px 0 rgba(235, 226, 202, 0.08),
+		0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
 .bp.bp--pack .bp-cell.is-empty {
-	background: var(--pack-slot);
-	opacity: 0.8;
+	background: linear-gradient(180deg, #2f2924 0%, #363029 100%);
+	box-shadow:
+		inset 0 3px 7px rgba(0, 0, 0, 0.4),
+		inset 0 -1px 0 rgba(235, 226, 202, 0.05);
 }
 
 .bp.bp--pack .bp-cell--badges {
@@ -311,6 +321,69 @@
 	color: var(--pack-text);
 	background: var(--pack-button);
 	box-shadow: none;
+}
+
+/* ---- An empty backpack: what fills it, each in a slot ---- */
+
+.bp.bp--pack .bp-how {
+	display: grid;
+	gap: 12px;
+	padding: 0 12px;
+	margin: 16px 0 2px;
+	list-style: none;
+}
+
+.bp.bp--pack .bp-how__way {
+	display: grid;
+	grid-template-rows: auto 1fr;
+	grid-template-columns: 64px minmax(0, 1fr);
+	column-gap: 12px;
+	align-items: start;
+}
+
+.bp.bp--pack .bp-how__slot {
+	display: grid;
+	grid-row: 1 / span 2;
+	place-items: center;
+	width: 64px;
+	height: 64px;
+	background: var(--pack-slot);
+	border-radius: 6px;
+	box-shadow:
+		inset 0 0 0 2px var(--quality, rgba(235, 226, 202, 0.25)),
+		0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.bp.bp--pack .bp-how__way.bp-cell--heads {
+	--quality: #a3a3a3;
+}
+
+.rn-app .bp.bp--pack .bp-how__slot img {
+	width: 52px;
+	height: 52px;
+	object-fit: contain;
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+}
+
+.bp.bp--pack .bp-how__way > b {
+	margin-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--quality, var(--pack-text));
+	text-transform: uppercase;
+}
+
+.bp.bp--pack .bp-how__way.bp-cell--heads > b {
+	color: var(--pack-text);
+}
+
+.bp.bp--pack .bp-how__way > small {
+	margin-top: 3px;
+	font-size: 13px;
+	line-height: 1.35;
+	color: var(--pack-dim);
 }
 
 .bp.bp--pack .bp-inspect__melt .lk-bars {

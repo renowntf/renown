@@ -16,6 +16,7 @@ import {
 	NO_LEVEL_PICKS,
 	TIMER_ALL_TIME,
 	TIMER_CATEGORIES,
+	type TimerPlayer,
 	type TimerTrack,
 	weaponById,
 } from "@renown/game-data";
@@ -28,26 +29,82 @@ import { Database } from "./services/database";
 import { readRenownConfig } from "./store";
 import { TIMER_PBS } from "./timer-store";
 
-/** The mercs among `steamIds` with a timed run on record: the mercs whose
- *  /records/player page is open. The page is built on the merc's timed runs
- *  (GET /api/renown/timer/players/:steamId answers 404 without one), and no
- *  page shows MvM stat sheets, so stats alone open nothing. */
+/** Where a merc's Renown account and play are kept: an enlistment that
+ *  signed in with Steam, and a game server's report of the merc. */
+const ENLISTMENTS = "renown_enlistments";
+const SERVER_PROGRESS = "renown_server_progress";
+
+/** The mercs among `steamIds` with a /records/player page: every merc with a
+ *  Renown account, enlisted with Steam or reported by a game server, and every
+ *  merc with a timed run (12 Dec 2026: one page for a merc, their own and the
+ *  public one, so it no longer waits for a timed run). MvM stat sheets alone
+ *  open nothing: a merc who has them was reported by a game server anyway. */
 export const readMercPages = Effect.fn("readMercPages")(
 	function* (steamIds: readonly string[]) {
 		if (steamIds.length === 0) {
 			return [];
 		}
 		const database = yield* Database;
-		const timed = yield* database.run((db) =>
-			db
-				.collection(TIMER_PBS)
-				.distinct("steamId", { steamId: { $in: [...steamIds] } })
-		);
-		const found = new Set(timed);
+		const filter = { steamId: { $in: [...steamIds] } };
+		const found = yield* database.run(async (db) => {
+			const lists = await Promise.all(
+				[TIMER_PBS, ENLISTMENTS, SERVER_PROGRESS].map((name) =>
+					db.collection(name).distinct("steamId", filter)
+				)
+			);
+			return new Set<unknown>(lists.flat());
+		});
 		return steamIds.filter((id) => found.has(id));
 	},
 	orDefault((): string[] => [])
 );
+
+/** The name a merc with a page but no timed run goes by: their enlistment's
+ *  name, else the name of their latest run, else null. */
+export const readMercName = Effect.fn("readMercName")(
+	function* (steamId: string) {
+		const database = yield* Database;
+		return yield* database.run(async (db) => {
+			const enlisted = await db
+				.collection<{ name?: unknown; steamId?: unknown }>(ENLISTMENTS)
+				.findOne({ steamId });
+			if (typeof enlisted?.name === "string" && enlisted.name.trim()) {
+				return enlisted.name;
+			}
+			const [latest] = await db
+				.collection<{ displayName?: unknown; steamId?: unknown }>(
+					"renown_run_sessions"
+				)
+				.find({ steamId })
+				.sort({ syncedAt: -1 })
+				.limit(1)
+				.toArray();
+			return typeof latest?.displayName === "string" &&
+				latest.displayName.trim()
+				? latest.displayName
+				: null;
+		});
+	},
+	orDefault((): string | null => null)
+);
+
+/** A merc with a page and no timed run yet: the player answer with no
+ *  personal best and no ranking. Null for a merc with no page. */
+export const readUntimedMerc = Effect.fn("readUntimedMerc")(function* (
+	steamId: string
+) {
+	if ((yield* readMercPages([steamId])).length === 0) {
+		return null;
+	}
+	const player: TimerPlayer = {
+		displayName: (yield* readMercName(steamId)) ?? "Mercenary",
+		personalBests: [],
+		ranking: null,
+		seasonRanking: null,
+		steamId,
+	};
+	return player;
+});
 
 /** The squad sizes and periods of one mission track that hold a time. */
 export const readBoardPicks = Effect.fn("readBoardPicks")(function* (

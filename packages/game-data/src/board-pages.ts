@@ -54,7 +54,8 @@ function recordsPlace(parts: readonly string[]): BoardPlace | null {
 
 /**
  * The board page of a path, or null for any other address. A path under
- * /stats or /records that no page answers is null too: Next answers it 404.
+ * /records that no page answers is null too: Next answers it 404. /stats is
+ * no board page since 12 Dec 2026: it sends to Records.
  */
 export function boardPlaceOf(pathname: string): BoardPlace | null {
 	const parts = pathname
@@ -66,8 +67,5 @@ export function boardPlaceOf(pathname: string): BoardPlace | null {
 		parts.pop();
 	}
 	const [root, ...rest] = parts;
-	if (root === "stats") {
-		return rest.length === 0 ? { entity: null, page: "stats" } : null;
-	}
 	return root === "records" ? recordsPlace(rest) : null;
 }

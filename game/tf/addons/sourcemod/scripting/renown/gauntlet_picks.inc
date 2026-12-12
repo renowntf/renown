@@ -164,7 +164,7 @@ bool TakeRenownGauntletOffer(int client, int slot, const char[] via)
     RenownTrace("gauntlet_pick", "client=%d perk=%s level=%d via=%s wave=%d", client, g_RenownPerkIds[perk], level, via, g_GauntletPickWave);
     if (StrEqual(via, "timeout"))
     {
-        RenownChat(client, "Time is up. Perk taken: {value}%s{reset}", title);
+        RenownChat(client, "Time up, perk taken: {value}%s{reset}", title);
     }
     else
     {
@@ -276,5 +276,5 @@ void CloseRenownGauntletPicks(bool takeRest)
     PauseRenownGauntletSpawns(false);
     StopRenownGauntletPickApi();
     RenownTrace("gauntlet_picks_closed", "wave=%d round=%d", g_GauntletPickWave, g_GauntletPickRound);
-    RenownChatAll("Perks are in. Wave {value}%d{reset} is coming.", GetRenownGauntletWave());
+    RenownChatAll("Perks are in, wave {value}%d{reset} is coming", GetRenownGauntletWave());
 }

@@ -3,7 +3,7 @@
 // Level boards on Stats > Leaderboards: Class level (one per class), All
 // classes, Weapon level (one per weapon) and Quartermaster (one per class).
 // A class picker and a weapon picker choose the board; the address says
-// which one is open (`/stats?board=class&class=pyro`), so the Classes and
+// which one is open (`/records?view=leaderboards&board=class&class=pyro`), so the Classes and
 // weapons rows can link straight to a board.
 //
 // Each is a board (board-gate.tsx): the pickers list only the boards with

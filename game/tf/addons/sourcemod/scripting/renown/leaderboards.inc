@@ -77,11 +77,11 @@ void FinishRenownRun(bool completed)
     {
         if (completed)
         {
-            RenownChatAll("%s complete. Wave {value}%d{reset} in %d:%02d. {value}%d{reset} stars, {value}%d{reset} ducks.", GetModeDisplayName(), g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+            RenownChatAll("%s complete in %d:%02d, {value}+%d ducks{reset}", GetModeDisplayName(), duration / 60, duration % 60, g_RunDucks);
         }
         else
         {
-            RenownChatAll("%s over. Reached wave {value}%d{reset} in %d:%02d. {value}%d{reset} stars, {value}%d{reset} ducks.", GetModeDisplayName(), g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+            RenownChatAll("%s over at wave {value}%d{reset}, {value}+%d ducks{reset}", GetModeDisplayName(), g_RunBestWave, g_RunDucks);
         }
         // Ducks are granted above at the end of the run; this is the moment
         // the player hears it.

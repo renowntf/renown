@@ -323,16 +323,17 @@ public Action CommandRenownRobots(int client, int args)
             destroyed++;
         }
     }
-    RenownChat(client, "Since you joined: {value}%d{reset} kinds of robot met, {value}%d{reset} destroyed. Your full robot log is in the Collector's Book on {value}renown.tf{reset}.", seen, destroyed);
+    RenownChat(client, "This visit: {value}%d{reset} robot kinds met, {value}%d{reset} destroyed", seen, destroyed);
     return Plugin_Handled;
 }
 
 public Action CommandRenownRobotList(int client, int args)
 {
-    ReplyToCommand(client, "[Renown] Robot log %s, %d kinds identified, mission %s", IsRenownRobotLogActive() ? "on" : "off", g_RobotCount, g_CurrentMission);
+    RenownReply(client, "Sent to your console");
+    RenownConsole(client, "Robot log %s, %d kinds identified, mission %s", IsRenownRobotLogActive() ? "on" : "off", g_RobotCount, g_CurrentMission);
     for (int robot = 0; robot < g_RobotCount; robot++)
     {
-        ReplyToCommand(client, "[Renown] %s | %s | %s | icon %s | giant %d | boss %d", g_RobotIds[robot], g_RobotNames[robot], g_RobotClassIds[g_RobotClass[robot]], g_RobotIcons[robot], g_RobotGiant[robot], g_RobotBoss[robot]);
+        RenownConsole(client, "%s | %s | %s | icon %s | giant %d | boss %d", g_RobotIds[robot], g_RobotNames[robot], g_RobotClassIds[g_RobotClass[robot]], g_RobotIcons[robot], g_RobotGiant[robot], g_RobotBoss[robot]);
     }
     for (int merc = 1; merc <= MaxClients; merc++)
     {
@@ -355,13 +356,13 @@ public Action CommandRenownRobotList(int client, int args)
             sentSeen += g_RobotSentSeen[merc][robot];
             sentDestroyed += g_RobotSentDestroyed[merc][robot];
         }
-        ReplyToCommand(client, "[Renown] %N: not reported %d seen, %d destroyed; awaiting answer %d seen, %d destroyed (report %d)", merc, seen, destroyed, sentSeen, sentDestroyed, g_RobotBatchSerial[merc]);
+        RenownConsole(client, "%N: not reported %d seen, %d destroyed; awaiting answer %d seen, %d destroyed (report %d)", merc, seen, destroyed, sentSeen, sentDestroyed, g_RobotBatchSerial[merc]);
 #if defined RENOWN_ROBOT_TEST
         for (int contract = 0; contract < g_ContractCount; contract++)
         {
             if (g_ContractProgress[merc][contract] > 0)
             {
-                ReplyToCommand(client, "[Renown]   contract %s %d/%d%s", g_ContractIds[contract], g_ContractProgress[merc][contract], g_ContractTarget[contract], g_ContractCompleted[merc][contract] ? " done" : "");
+                RenownConsole(client, "  contract %s %d/%d%s", g_ContractIds[contract], g_ContractProgress[merc][contract], g_ContractTarget[contract], g_ContractCompleted[merc][contract] ? " done" : "");
             }
         }
 #endif

@@ -12,23 +12,28 @@
 //   - nothing is posted while no human is connected, and the clock starts
 //     again when the first human is in, so nobody gets a line on join;
 //   - in MvM nothing is posted while a wave runs. A line that falls due in a
-//     wave waits for the first tick after the wave ends.
+//     wave waits for the first tick after the wave ends;
+//   - one line at a time: nothing within RENOWN_ADVERTS_QUIET seconds of the
+//     clock starting or of a join greeting, so lines never stack.
 //
 // One entry may be marked "alchemy" "1": the line about hosting your own TF2
 // server on Alchemy. Its copy can come from the tentpole calendar
 // (adverts_promo.inc). renown_adverts_alchemy 0 drops it entirely.
 //
 // Line placeholders:
-//   {alchemy}  the Alchemy link, with the calendar's evergreen UTM tags
+//   {alchemy}  the short link renown.tf/host, which redirects to Alchemy
+//              with the live campaign's UTM tags (never shown in chat)
 //   {portal}   the Renown portal, from renown_motd_url
-// plus the chat color tokens of chat.inc ({value}, {reset}, ...).
+// plus the chat tokens of include/renown_chat.inc ({cmd}, {value}, {reset}).
 
 #define RENOWN_ADVERTS_CONFIG "configs/renown_adverts.cfg"
 #define RENOWN_ADVERTS_MAX 32
 #define RENOWN_ADVERTS_LINE 256
 #define RENOWN_ADVERTS_TICK 5.0
-// What xpromoUrl(EVERGREEN_RENOWN_TO_ALCHEMY, "renown-chat") gives.
-#define RENOWN_ADVERTS_ALCHEMY_URL "https://alchemy.titan.tf/?utm_source=renown&utm_medium=renown-chat&utm_campaign=evergreen"
+// The portal path behind {alchemy}: renown.tf/host.
+#define RENOWN_ADVERTS_HOST_PATH "/host"
+// Seconds of chat quiet before an advert after the clock starts or a join.
+#define RENOWN_ADVERTS_QUIET 60.0
 
 ConVar g_CvarAdverts;
 ConVar g_CvarAdvertsInterval;
@@ -42,6 +47,8 @@ int g_AdvertLast = -1;
 float g_AdvertLastAt;
 float g_AdvertLastTickAt;
 bool g_AdvertHadHumans;
+// No advert before this engine time (a join greeting was just posted).
+float g_AdvertQuietUntil;
 
 #include "renown/adverts_rules.inc"
 #include "renown/adverts_promo.inc"
@@ -49,10 +56,10 @@ bool g_AdvertHadHumans;
 // The shipped defaults of configs/renown_adverts.cfg. Keep the two in step.
 char g_RenownDefaultAdverts[][] =
 {
-    "Host your own TF2 server: {value}{alchemy}{reset}",
-    "Your career, contracts and tokens carry over. Type {value}!renown{reset} for the menu.",
-    "Every credit you pick up is XP. See what counts on this map in {value}!renown{reset} > Contracts.",
-    "Every record, board and season ranking: {value}{portal}/records{reset}. Type {value}!rank{reset} for your place.",
+    "Host your own TF2 server: {cmd}{alchemy}{reset}",
+    "{cmd}!renown{reset} for your career and contracts",
+    "Every credit you pick up is XP",
+    "{cmd}!rank{reset} shows your place on the boards",
 };
 bool g_RenownDefaultAdvertIsAlchemy[] = { true, false, false, false };
 
@@ -74,6 +81,7 @@ void RenownAdvertsMapStart()
     g_AdvertLastAt = GetEngineTime();
     g_AdvertLastTickAt = g_AdvertLastAt;
     g_AdvertHadHumans = false;
+    g_AdvertQuietUntil = 0.0;
     // Dies with the map; the next map start makes a new one.
     CreateTimer(RENOWN_ADVERTS_TICK, Timer_RenownAdvertTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     ResetRenownAdvertPromo();
@@ -88,7 +96,7 @@ void RenownAdvertsConfigsExecuted()
 public Action CommandRenownAdvertsReload(int client, int args)
 {
     LoadRenownAdverts();
-    RenownReply(client, "Loaded {value}%d{reset} chat advert line%s.", g_AdvertCount, g_AdvertCount == 1 ? "" : "s");
+    RenownReply(client, "Loaded {value}%d{reset} advert line%s", g_AdvertCount, g_AdvertCount == 1 ? "" : "s");
     return Plugin_Handled;
 }
 
@@ -153,21 +161,28 @@ bool IsRenownAdvertAlchemyAllowed()
     return g_CvarAdvertsAlchemy.BoolValue && g_AdvertPromoState != AdvertPromo_None;
 }
 
+// Holds adverts back for RENOWN_ADVERTS_QUIET seconds, so a line never lands
+// on top of a join greeting.
+void HoldRenownAdverts()
+{
+    g_AdvertQuietUntil = GetEngineTime() + RENOWN_ADVERTS_QUIET;
+}
+
 void PostRenownAdvert(int index)
 {
-    char raw[RENOWN_ADVERTS_LINE], alchemy[256], portal[256], line[RENOWN_CHAT_LENGTH];
-    strcopy(alchemy, sizeof(alchemy), RENOWN_ADVERTS_ALCHEMY_URL);
+    char raw[RENOWN_ADVERTS_LINE], portal[256], line[RENOWN_CHAT_LENGTH];
     if (g_AdvertIsAlchemy[index] && g_AdvertPromoState == AdvertPromo_Live)
     {
+        // The calendar's headline with the short link. Its UTM tags stay
+        // behind the renown.tf/host redirect.
         BuildRenownAdvertPromoLine(g_AdvertPromoHeadline, raw, sizeof(raw));
-        strcopy(alchemy, sizeof(alchemy), g_AdvertPromoUrl);
     }
     else
     {
         strcopy(raw, sizeof(raw), g_AdvertTexts[index]);
     }
     GetRenownPortalUrl(portal, sizeof(portal));
-    FormatRenownAdvertLine(raw, portal, alchemy, line, sizeof(line));
+    FormatRenownAdvertLine(raw, portal, line, sizeof(line));
     RenownChatAll(line);
 }
 
@@ -198,7 +213,7 @@ public Action Timer_RenownAdvertTick(Handle timer)
         g_AdvertLastAt = now;
         return Plugin_Continue;
     }
-    if (!g_CvarAdverts.BoolValue || IsRenownMvmWaveRunning())
+    if (!g_CvarAdverts.BoolValue || IsRenownMvmWaveRunning() || now < g_AdvertQuietUntil || now - g_AdvertLastAt < RENOWN_ADVERTS_QUIET)
     {
         return Plugin_Continue;
     }

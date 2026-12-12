@@ -14,9 +14,7 @@ import {
 	pickerShown,
 	pickShown,
 	RECORDS_VIEWS,
-	STATS_VIEWS,
 	shownView,
-	viewOpen,
 } from "./board-views";
 import { LEVEL_BOARD_SCOPES } from "./level-boards";
 
@@ -30,32 +28,24 @@ function only(kind: BoardKindId): BoardKinds {
 describe("the views of the pages", () => {
 	test("zero rows: no view is open and nothing is shown", () => {
 		expect(openViews(RECORDS_VIEWS, NO_BOARD_KINDS)).toEqual([]);
-		expect(openViews(STATS_VIEWS, NO_BOARD_KINDS)).toEqual([]);
 		expect(shownView(RECORDS_VIEWS, NO_BOARD_KINDS, "missions")).toBeNull();
-		expect(shownView(STATS_VIEWS, NO_BOARD_KINDS, "boards")).toBeNull();
 	});
 
-	test("one kind at a time: a page is open exactly when one of its views is", () => {
+	test("one kind at a time: the hub is open exactly when one of its views is", () => {
 		for (const kind of BOARD_KIND_IDS) {
 			const kinds = only(kind);
 			expect([kind, openViews(RECORDS_VIEWS, kinds).length > 0]).toEqual([
 				kind,
 				pageOpen("records", kinds),
 			]);
-			expect([kind, openViews(STATS_VIEWS, kinds).length > 0]).toEqual([
-				kind,
-				pageOpen("stats", kinds),
-			]);
 		}
 	});
 
-	test("every kind of a page has a view on it", () => {
+	test("every kind of the hub has a view on it", () => {
 		const records = new Set<string>(
 			RECORDS_VIEWS.flatMap((view) => view.kinds)
 		);
 		expect([...records].sort()).toEqual([...kindsOfPage("records")].sort());
-		const stats = new Set<string>(STATS_VIEWS.flatMap((view) => view.kinds));
-		expect([...stats].sort()).toEqual([...kindsOfPage("stats")].sort());
 	});
 
 	test("the view asked for, or the first open one", () => {
@@ -69,39 +59,44 @@ describe("the views of the pages", () => {
 		const gauntlet = only("gauntlet");
 		expect(shownView(RECORDS_VIEWS, gauntlet, "missions")).toBe("gauntlet");
 		const servers = only("servers");
-		expect(shownView(STATS_VIEWS, servers, "classes")).toBe("boards");
-		expect(openViews(STATS_VIEWS, servers)).toEqual(["boards", "achievements"]);
-	});
-
-	test("Stats has no time trials or map wall: they live on Records", () => {
-		expect(openViews(STATS_VIEWS, only("runs"))).toEqual([
-			"boards",
+		expect(shownView(RECORDS_VIEWS, servers, "missions")).toBe("leaderboards");
+		expect(openViews(RECORDS_VIEWS, servers)).toEqual([
+			"leaderboards",
 			"achievements",
 		]);
-		for (const kind of ["timer", "timerFeed", "gauntlet"] as const) {
-			expect(openViews(STATS_VIEWS, only(kind))).toEqual([]);
-			expect(openViews(RECORDS_VIEWS, only(kind)).length).toBeGreaterThan(0);
-		}
 	});
 
-	test("MvM stats open their own tab and Achievements, nothing on Records", () => {
+	test("the old Stats sub-tabs are hub views: Leaderboards, with map runs too", () => {
+		expect(openViews(RECORDS_VIEWS, only("runs"))).toEqual([
+			"leaderboards",
+			"maps",
+			"achievements",
+		]);
+		for (const kind of ["leaderboards", "weapons"] as const) {
+			expect(openViews(RECORDS_VIEWS, only(kind))).toEqual([
+				"leaderboards",
+				"achievements",
+			]);
+		}
+		expect(openViews(RECORDS_VIEWS, only("levels"))).toEqual([
+			"leaderboards",
+			"achievements",
+			"classes",
+		]);
+	});
+
+	test("the merc's own coins never open on a time alone", () => {
+		expect(openViews(RECORDS_VIEWS, only("timer"))).toEqual([
+			"missions",
+			"ranking",
+		]);
+	});
+
+	test("MvM stats open their own view and nothing else", () => {
 		const mvm = only("mvmStats");
-		expect(openViews(STATS_VIEWS, mvm)).toEqual(["mvm", "achievements"]);
-		expect(shownView(STATS_VIEWS, mvm, "boards")).toBe("mvm");
-		expect(openViews(RECORDS_VIEWS, mvm)).toEqual([]);
-		expect(openViews(STATS_VIEWS, only("leaderboards"))).not.toContain("mvm");
-	});
-
-	test("Achievements shows with Stats, Classes with class levels", () => {
-		for (const kind of BOARD_KIND_IDS) {
-			const kinds = only(kind);
-			const achievements = STATS_VIEWS.find((v) => v.id === "achievements");
-			const classes = STATS_VIEWS.find((v) => v.id === "classes");
-			expect(achievements && viewOpen(achievements, kinds)).toBe(
-				pageOpen("stats", kinds)
-			);
-			expect(classes && viewOpen(classes, kinds)).toBe(kind === "levels");
-		}
+		expect(openViews(RECORDS_VIEWS, mvm)).toEqual(["mvm", "achievements"]);
+		expect(shownView(RECORDS_VIEWS, mvm, "leaderboards")).toBe("mvm");
+		expect(openViews(RECORDS_VIEWS, only("leaderboards"))).not.toContain("mvm");
 	});
 
 	test("the level boards read class levels or weapon levels", () => {

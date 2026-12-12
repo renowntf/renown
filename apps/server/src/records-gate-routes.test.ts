@@ -220,11 +220,26 @@ describe("GET /api/renown/records/mercs", () => {
 		expect((await read(both)).body).toEqual({ mercs: [MERC] });
 	});
 
-	test("MvM stats alone open no merc page: they show on Stats only", async () => {
+	test("MvM stats alone open no merc page: a merc who has them was reported", async () => {
 		database.seed("renown_stat_totals", [
 			{ career: { kills: 1 }, steamId: OTHER },
 		]);
 		expect((await read(both)).body).toEqual({ mercs: [] });
+	});
+
+	test("a Renown account opens the merc's page, timed run or none", async () => {
+		database.seed("renown_enlistments", [
+			{ _id: "user-1", name: "Merc", steamId: MERC },
+			{ _id: "user-2", name: "Mail only", steamId: null },
+		]);
+		expect((await read(both)).body).toEqual({ mercs: [MERC] });
+	});
+
+	test("a merc a game server reported has a page too", async () => {
+		database.seed("renown_server_progress", [
+			{ serverId: "teufort-01", steamId: OTHER },
+		]);
+		expect((await read(both)).body).toEqual({ mercs: [OTHER] });
 	});
 
 	test("refuses anything but Steam ids", async () => {

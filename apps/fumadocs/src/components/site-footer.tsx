@@ -28,7 +28,7 @@ const MANUAL_LINKS: readonly SiteLink[] = [
 const MORE_LINKS: readonly SiteLink[] = [
 	{ href: "/docs/season-pass", label: "Season pass" },
 	{ href: "/docs/cosmetics", label: "Cosmetics" },
-	{ href: "/docs/stats", label: "Stats" },
+	{ href: "/docs/stats", label: "Records" },
 	{ href: "/llms.txt", label: "llms.txt" },
 ];
 

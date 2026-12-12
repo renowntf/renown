@@ -77,7 +77,7 @@ bool LockRenownGauntletSquad()
     }
     g_GauntletLocked = true;
     RenownTrace("gauntlet_squad", "mercs=%d parts=%d run=%s", count, g_GauntletSpareParts, g_RunId);
-    RenownChatAll("The {value}Gauntlet{reset} begins: {value}%d{reset} merc%s, {value}%d{reset} Spare Parts. Pick a perk after every wave; when the parts are gone, the run is over.", count, count == 1 ? "" : "s", g_GauntletSpareParts);
+    RenownChatAll("Survive the {value}Gauntlet{reset} with {value}%d{reset} Spare Parts", g_GauntletSpareParts);
     return true;
 }
 
@@ -99,7 +99,7 @@ bool HoldRenownGauntletJoin(int client)
     {
         g_GauntletBenchUserId[client] = GetClientUserId(client);
         RenownTrace("gauntlet_bench", "client=%d", client);
-        RenownChat(client, "A {value}Gauntlet{reset} run is on with its own squad. Watch from here; you join the next run.");
+        RenownChat(client, "A {value}Gauntlet{reset} run is on, you join the next one");
     }
     if (GetClientTeam(client) != view_as<int>(TFTeam_Spectator))
     {
@@ -128,7 +128,7 @@ void TickRenownGauntletSquad()
         // The run is over: the next one is theirs too.
         g_GauntletBenchUserId[client] = 0;
         RenownTrace("gauntlet_unbench", "client=%d", client);
-        RenownChat(client, "The last run is over. Join {value}RED{reset}: the next Gauntlet starts with the next wave.");
+        RenownChat(client, "Join {value}RED{reset} for the next Gauntlet");
         if (IsRenownExpeditionPublic())
         {
             // The join tick puts them on RED as a new arrival.
@@ -155,7 +155,7 @@ public Action OnRenownGauntletJoinTeam(int client, const char[] command, int arg
     {
         return Plugin_Continue;
     }
-    RenownChat(client, "This {value}Gauntlet{reset} run is the squad's. You join the next run when this one ends.");
+    RenownChat(client, "{error}This run is the squad's{reset}, you join the next");
     return Plugin_Handled;
 }
 

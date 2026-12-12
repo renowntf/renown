@@ -29,7 +29,6 @@ const SHELL = [
 	"/mann-co",
 	"/contracts",
 	"/event",
-	"/stats",
 	"/season-0",
 ];
 

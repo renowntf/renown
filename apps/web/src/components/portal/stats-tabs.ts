@@ -1,15 +1,10 @@
 "use client";
 
-// Which Stats sub-tabs have a board with rows now (game-data board-views.ts):
-// each is read from the same rows its boards show, so a tab never leads to
-// an empty screen.
+// Which of the Records views that were the Stats sub-tabs have a board with
+// rows now (game-data board-views.ts): each is read from the same rows its
+// boards show, so a view never leads to an empty screen.
 
-import {
-	classesWithPlay,
-	type PortalSnapshot,
-	STATS_VIEWS,
-	type StatsSubTab,
-} from "@renown/game-data";
+import { classesWithPlay, type PortalSnapshot } from "@renown/game-data";
 import { useBoardsShown } from "../board-gate";
 import { useBoardKinds } from "../records-gate-store";
 import { useLevelsLoad } from "../use-levels";
@@ -17,13 +12,16 @@ import { useLevelChoices } from "./level-boards";
 import { useLeaderboardScopes } from "./stats-leaderboards";
 import { liveServers } from "./stats-side";
 
-/** The open sub-tabs, in their order, and whether the boards tab holds a
+/** The Records views the old Stats sub-tabs became. */
+export type StatsViewId = "achievements" | "classes" | "leaderboards" | "mvm";
+
+/** Which of those views are open, and whether Leaderboards holds a
  *  leaderboard: with only Right now and Latest runs it is the merc
  *  activity, and its name says so. */
 export function useStatsTabs(
 	snapshot: PortalSnapshot,
 	authenticated: boolean
-): { leaderboards: boolean; tabs: StatsSubTab[] } {
+): { leaderboards: boolean; open: Record<StatsViewId, boolean> } {
 	const shown = useBoardsShown();
 	const kinds = useBoardKinds().value;
 	const scopes = useLeaderboardScopes(snapshot);
@@ -40,15 +38,14 @@ export function useStatsTabs(
 		: kinds.levels;
 	// The MvM scoreboard totals: open while any merc has one counted.
 	const mvm = kinds.mvmStats;
-	const tabs: Record<StatsSubTab, boolean> = {
-		// The merc's own coins stand beside the boards while one has rows.
-		achievements: boards || classes || mvm,
-		boards,
-		classes,
-		mvm,
-	};
 	return {
 		leaderboards,
-		tabs: STATS_VIEWS.map((view) => view.id).filter((tab) => tabs[tab]),
+		open: {
+			// The merc's own coins stand beside the boards while one has rows.
+			achievements: boards || classes || mvm,
+			classes,
+			leaderboards: boards,
+			mvm,
+		},
 	};
 }

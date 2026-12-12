@@ -35,12 +35,12 @@ void TryStartRenownTimer(int wave)
     }
     if (g_CvarTimerCheats != null && g_CvarTimerCheats.BoolValue)
     {
-        RenownChatAll("{error}This run is not timed:{reset} sv_cheats is on.");
+        RenownChatAll("{error}This run is not timed:{reset} sv_cheats is on");
         return;
     }
     if (g_CvarTimerTimescale != null && g_CvarTimerTimescale.FloatValue != 1.0)
     {
-        RenownChatAll("{error}This run is not timed:{reset} host_timescale is not 1.");
+        RenownChatAll("{error}This run is not timed:{reset} host_timescale is not 1");
         return;
     }
 
@@ -116,7 +116,7 @@ void TryStartRenownTimer(int wave)
 
     char suffix[24];
     GetRenownTimerTrackSuffix(g_TimerTrack, suffix, sizeof(suffix));
-    RenownChatAll("Timer started on {value}%s{reset}%s. You get a split at every wave clear. Type {value}!hud{reset} to hide the timer, {value}!wr{reset} for the record.", g_TimerTitle, suffix);
+    RenownChatAll("Timer started on {value}%s{reset}%s", g_TimerTitle, suffix);
 #if defined _ripext_included_
     RequestRenownTimerCompare(steamIds);
 #endif
@@ -135,7 +135,7 @@ void VoidRenownTimer(const char[] reason, bool announce)
     StopRenownTimerHud(true);
     if (announce && reason[0] != '\0')
     {
-        RenownChatAll("{error}Timer stopped:{reset} %s. This attempt will not go on the records. A new timed run starts the next time wave %d starts.", reason, GetRenownTimerStartWave());
+        RenownChatAll("{error}Timer stopped:{reset} %s", reason);
     }
 }
 
@@ -339,7 +339,7 @@ void FinishRenownTimer()
         FormatRenownTimeDeltaChat(duration - g_TimerRecordMs, delta, sizeof(delta), true);
         FormatEx(against, sizeof(against), " (WR %s)", delta);
     }
-    RenownChatAll("{value}%s{reset}%s cleared in {value}%s{reset}%s.", g_TimerTitle, suffix, time, against);
+    RenownChatAll("Cleared in {value}%s{reset}%s", time, against);
 
     char reason[96];
     reason[0] = '\0';
@@ -357,12 +357,12 @@ void FinishRenownTimer()
     }
     if (reason[0] != '\0')
     {
-        RenownChatAll("{error}This run cannot go on the records:{reset} %s.", reason);
+        RenownChatAll("{error}Time not saved:{reset} %s", reason);
         return;
     }
     if (!IsRenownTimerApiReady())
     {
-        RenownChatAll("Records need the web API, so this time was not saved.");
+        RenownChatAll("{error}Time not saved:{reset} no records on this server");
         return;
     }
     SubmitRenownTimedRun();

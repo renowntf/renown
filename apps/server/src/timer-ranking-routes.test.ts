@@ -189,6 +189,30 @@ describe("Timer ranking and players", () => {
 		expect(player.ranking).toMatchObject({ place: 2, records: 1, runs: 1 });
 		expect(player.seasonRanking).toMatchObject({ place: 1, runs: 1 });
 	});
+
+	test("a merc with a Renown account and no timed run has a page too", async () => {
+		database.seed("renown_enlistments", [
+			{ _id: eve.id, name: "Eve the Enlisted", steamId: eve.steamId },
+		]);
+		const player = await getJson<TimerPlayer>(
+			`/api/renown/timer/players/${eve.steamId}`
+		);
+		expect(player).toMatchObject({
+			displayName: "Eve the Enlisted",
+			personalBests: [],
+			ranking: null,
+			seasonRanking: null,
+			steamId: eve.steamId,
+		});
+		// Reported by a game server only: the name of their latest run.
+		database.seed("renown_server_progress", [{ steamId: dee.steamId }]);
+		database.seed("renown_run_sessions", [
+			{ displayName: "Dee", runId: "r1", steamId: dee.steamId },
+		]);
+		expect(
+			await getJson<TimerPlayer>(`/api/renown/timer/players/${dee.steamId}`)
+		).toMatchObject({ displayName: "Dee", personalBests: [] });
+	});
 });
 
 describe("Timer run detail and comparison", () => {

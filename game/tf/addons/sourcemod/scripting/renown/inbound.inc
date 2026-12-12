@@ -133,7 +133,7 @@ public Action Listener_RenownInboundReady(int client, const char[] command, int 
     }
     g_InboundHeldReady[client] = true;
     int waiting = CountRenownInboundWaiting();
-    RenownChat(client, "{value}%d{reset} %s from the queue %s still loading in. You are readied when they arrive, in {value}%d s{reset} at most.", waiting, waiting == 1 ? "merc" : "mercs", waiting == 1 ? "is" : "are", GetRenownInboundHoldLeft());
+    RenownChat(client, "{value}%d{reset} %s loading in, ready in {value}%d s{reset}", waiting, waiting == 1 ? "merc" : "mercs", GetRenownInboundHoldLeft());
     return Plugin_Handled;
 }
 
@@ -143,7 +143,7 @@ public Action Timer_RenownInboundTick(Handle timer)
     if (holding && !g_InboundWasHolding)
     {
         int waiting = CountRenownInboundWaiting();
-        RenownChatAll("{value}%d{reset} %s from the queue %s on the way. The wave waits up to {value}%d s{reset} for them.", waiting, waiting == 1 ? "merc" : "mercs", waiting == 1 ? "is" : "are", GetRenownInboundHoldLeft());
+        RenownChatAll("{value}%d{reset} %s inbound, wave waits {value}%d s{reset}", waiting, waiting == 1 ? "merc" : "mercs", GetRenownInboundHoldLeft());
     }
     if (!holding && g_InboundWasHolding)
     {

@@ -100,21 +100,21 @@ function meterText(html: string): string | undefined {
 }
 
 describe("the lobby's service record", () => {
-	test("no Top mercs link while the Stats page has no board", () => {
+	test("no Top mercs link while the leaderboards have no board", () => {
 		const html = render({
 			authenticated: true,
 			levels: LEVELS,
 			statsOpen: false,
 		});
 		expect(html).toContain('<h3 id="lb-record-title">Service record');
-		expect(html).not.toContain('href="/stats"');
+		expect(html).not.toContain('href="/records?view=leaderboards"');
 		expect(html).not.toContain("Top mercs");
 	});
 
 	test("a merc with games sees each number of their record", () => {
 		const html = render({ authenticated: true, levels: LEVELS });
 		expect(html).toContain('<h3 id="lb-record-title">Service record');
-		expect(html).toContain('href="/stats"');
+		expect(html).toContain('href="/records?view=leaderboards"');
 		expect(html).toContain(`Season level ${SEASON.level}`);
 		expect(html).toContain(`<p class="pl-rank__name">${SEASON.grade}</p>`);
 		expect(html).toContain("pl-rank");
