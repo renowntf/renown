@@ -237,14 +237,14 @@ export const LOBBY_SPOTS: readonly LobbySpot[] = [
 	{
 		id: "mvm_mannhattan:view-1",
 		map: "mvm_mannhattan",
-		origin: [256, -2384, -239],
-		yaw: -12,
+		origin: [256, -2352, -239],
+		yaw: 45,
 	},
 	{
 		id: "mvm_mannhattan:view-2",
 		map: "mvm_mannhattan",
 		origin: [32, -2800, -240],
-		yaw: 18,
+		yaw: -25,
 	},
 	{
 		id: "mvm_mannhattan:view-3",

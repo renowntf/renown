@@ -105,16 +105,27 @@ if (PING_SCENARIO) {
 	state.party = party;
 }
 
+/** The example mercs of MOCK_PARTY=big past the friends, in the order they
+ * join: a party of eight, then up to the most a party holds. */
+const BIG_EXTRAS = [
+	{ displayName: "Example Pyro", image: null, steamId: "76561198000000099" },
+	{ displayName: "Example Spy", image: null, steamId: "76561198000000022" },
+	{ displayName: "Example Heavy 2", image: null, steamId: "76561198000000023" },
+];
+
 // MOCK_PARTY=big: eight mercs, more than a stock team of six.
+// MOCK_PARTY_SIZE=<2 to 10> sizes it, for checking the lobby at every size.
 if (process.env.MOCK_PARTY === "big" || HANDOVER_SCENARIO) {
 	const joined = Date.now();
 	const party = newParty();
+	const size = Math.min(
+		PARTY_MAX_MEMBERS,
+		Math.max(2, Number(process.env.MOCK_PARTY_SIZE) || 8)
+	);
 	party.members.push(
-		...FRIENDS.map((friend) => memberOf(friend, joined)),
-		memberOf(
-			{ displayName: "Example Pyro", image: null, steamId: "76561198000000099" },
-			joined
-		)
+		...[...FRIENDS, ...BIG_EXTRAS]
+			.slice(0, size - 1)
+			.map((merc) => memberOf(merc, joined))
 	);
 	seedWants(party.members, entries());
 	if (HANDOVER_SCENARIO) {

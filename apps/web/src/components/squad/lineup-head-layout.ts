@@ -6,7 +6,9 @@
 // with no WebGL at all) it hangs where the head of the traced outline is,
 // by the same geometry the stage and squad.css share. Two tags that would
 // cover each other stack: the one placed later steps up over the other and
-// points down at its head with a longer tail.
+// points down at its head with a longer tail. In a big squad (seven mercs or
+// more) they keep further apart, and a tag does not hang over the tail of
+// one placed before it.
 
 import { RANK_LIFT, rankScale } from "./lineup-rows";
 
@@ -83,6 +85,23 @@ const TAIL_ROOM = 12;
 /** ...and a pixel to the side is this much better than a pixel up: a tag
  * off to one side still reads as its merc's, a tag far overhead does not. */
 const SLIDE_COST = 0.5;
+/** Half a tail's width (squad-heads.css .sq-tag::after, 14px). */
+const TAIL_HALF = 7;
+
+/** How tags keep clear of each other. */
+export interface TagRules {
+	/** How far apart two tags keep, in pixels. */
+	clear: number;
+	/** Whether a tag keeps off the tails of the tags placed before it. */
+	tails: boolean;
+}
+
+const PLAIN: TagRules = { clear: TAG_CLEAR, tails: false };
+
+/** A big squad (Big Squad, seven mercs or more): the tags are one line each
+ * and many stand close, so they keep a gap wider than their shadow, and none
+ * hangs over another's tail, where it would hide which merc it points at. */
+export const BIG_SQUAD_RULES: TagRules = { clear: 8, tails: true };
 
 /** A box in the room no tag may cover: an Invite button, say. */
 export interface TagRect {
@@ -102,16 +121,18 @@ export interface TagRect {
 export function hangTags(
 	tags: readonly TagBox[],
 	yours: TagBox | null,
-	taken: readonly TagRect[] = []
+	taken: readonly TagRect[] = [],
+	rules: TagRules = PLAIN
 ): Map<number, TagShift> {
 	if (!yours) {
-		return stackTags(tags, taken);
+		return stackTags(tags, taken, rules);
 	}
-	let best = stackTags([yours, ...tags], taken);
+	let best = stackTags([yours, ...tags], taken, rules);
 	for (let turn = 1; turn <= tags.length; turn += 1) {
 		const other = stackTags(
 			[...tags.slice(0, turn), yours, ...tags.slice(turn)],
-			taken
+			taken,
+			rules
 		);
 		if (strainOf(other) < strainOf(best)) {
 			best = other;
@@ -143,21 +164,33 @@ function strainOf(shifts: ReadonlyMap<number, TagShift>): number {
  */
 export function stackTags(
 	tags: readonly TagBox[],
-	taken: readonly TagRect[] = []
+	taken: readonly TagRect[] = [],
+	rules: TagRules = PLAIN
 ): Map<number, TagShift> {
 	const placed: TagRect[] = [...taken];
 	const shifts = new Map<number, TagShift>();
 	for (const tag of tags) {
-		let best = liftedClear(tag, 0, placed);
+		let best = liftedClear(tag, 0, placed, rules.clear);
 		if (best.step > 0) {
-			for (const slide of slidesPast(tag, placed)) {
-				const other = liftedClear(tag, slide, placed);
+			for (const slide of slidesPast(tag, placed, rules.clear)) {
+				const other = liftedClear(tag, slide, placed, rules.clear);
 				if (costOf(other) < costOf(best)) {
 					best = other;
 				}
 			}
 		}
-		placed.push(rectOf(tag, best));
+		const rect = rectOf(tag, best);
+		placed.push(rect);
+		// Its tail stays over the head, wherever the tag slid: from under the
+		// tag down to the head.
+		if (rules.tails && tag.y > rect.bottom) {
+			placed.push({
+				bottom: tag.y,
+				left: tag.x - TAIL_HALF,
+				right: tag.x + TAIL_HALF,
+				top: rect.bottom,
+			});
+		}
 		shifts.set(tag.key, best);
 	}
 	return shifts;
@@ -181,37 +214,42 @@ function rectOf(tag: TagBox, shift: TagShift): TagRect {
 function liftedClear(
 	tag: TagBox,
 	slide: number,
-	placed: readonly TagRect[]
+	placed: readonly TagRect[],
+	clear: number
 ): TagShift {
 	const shift = { slide, step: 0 };
 	for (let pass = 0; pass <= placed.length; pass += 1) {
 		const at = rectOf(tag, shift);
 		const blocker = placed.find(
 			(other) =>
-				at.left < other.right + TAG_CLEAR &&
-				at.right > other.left - TAG_CLEAR &&
-				at.top < other.bottom + TAG_CLEAR &&
-				at.bottom > other.top - TAG_CLEAR
+				at.left < other.right + clear &&
+				at.right > other.left - clear &&
+				at.top < other.bottom + clear &&
+				at.bottom > other.top - clear
 		);
 		if (!blocker) {
 			break;
 		}
-		shift.step = Math.ceil(tag.y - TAG_GAP - (blocker.top - TAG_CLEAR));
+		shift.step = Math.ceil(tag.y - TAG_GAP - (blocker.top - clear));
 	}
 	return shift;
 }
 
 /** The slides that take a tag just past one side of something placed, in
  * whole pixels, as far as its tail lets it go. */
-function slidesPast(tag: TagBox, placed: readonly TagRect[]): number[] {
+function slidesPast(
+	tag: TagBox,
+	placed: readonly TagRect[],
+	clear: number
+): number[] {
 	const most = Math.max(
 		0,
 		Math.min(tag.width * SLIDE_SHARE, tag.width / 2 - TAIL_ROOM)
 	);
 	const slides: number[] = [];
 	for (const other of placed) {
-		const left = Math.floor(other.left - TAG_CLEAR - tag.x - tag.width / 2);
-		const right = Math.ceil(other.right + TAG_CLEAR - tag.x + tag.width / 2);
+		const left = Math.floor(other.left - clear - tag.x - tag.width / 2);
+		const right = Math.ceil(other.right + clear - tag.x + tag.width / 2);
 		for (const slide of [left, right]) {
 			if (slide !== 0 && Math.abs(slide) <= most) {
 				slides.push(slide);

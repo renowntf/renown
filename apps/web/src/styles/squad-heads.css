@@ -31,6 +31,9 @@
 	left: 0;
 	width: 0;
 	height: 0;
+	/* The script lays the lower tags over the higher ones (--sq-z), so a long
+	 * tail passes behind a name, not over it. */
+	z-index: var(--sq-z, 0);
 	opacity: 0;
 	transition: opacity 220ms ease-out;
 	will-change: transform;
@@ -51,11 +54,12 @@
 .sq-head.is-forward {
 	--sq-k: var(--sq-hero, 1);
 	--sq-tagmax: min(calc(var(--sq-col) * 1.9), 260px);
-	z-index: 1;
+	z-index: var(--sq-z, 1);
 }
 
+/* An open menu is over every tag (ten at most). */
 .sq-head:has(.sq-menu) {
-	z-index: 3;
+	z-index: 20;
 }
 
 /* ---------- The tag ---------- */
@@ -336,6 +340,28 @@
 	.sq-head:not(.is-forward)
 	.sq-tag__line:not(:has(.sq-status, .sq-plate__limit)) {
 	display: none;
+}
+
+/* A big squad (seven mercs or more): the others' tags are one line, the
+ * avatar and the name, with no title; a name too long for it ends in "...".
+ * Away, the queue and a ping limit keep their line. Your own tag is as
+ * ever. One line is wider than the merc's column: the script moves the tags
+ * apart. */
+.sq__heads[data-big="true"] .sq-head:not(.is-forward) {
+	--sq-tagmax: min(calc(var(--sq-col) * 1.8), 180px);
+}
+
+.sq__heads[data-big="true"] .sq-head:not(.is-forward) .cos-name__title {
+	display: none;
+}
+
+.sq__heads[data-big="true"]
+	.sq-head:not(.is-forward)
+	.sq-tag__name
+	.cos-name__text {
+	display: block;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 /* ---------- Ready: the green check ---------- */

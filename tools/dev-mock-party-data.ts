@@ -28,6 +28,8 @@ export const CLASSES: Readonly<Record<string, string>> = {
 	"76561198000000021": "pyro",
 	"76561198000000016": "sniper",
 	"76561198000000022": "spy",
+	"76561198000000023": "heavy",
+	"76561198000000099": "pyro",
 };
 
 /** EXAMPLE DATA: when an example merc last ran with the signed-in one. */
