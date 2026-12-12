@@ -97,7 +97,7 @@
 
 .admin-builds dl {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 	gap: 8px 18px;
 	margin: 0;
 }
@@ -128,8 +128,13 @@
 	text-transform: none;
 }
 
-/* On a phone the address takes the card's width, so it never breaks. */
+/* On a phone two to a row, and the address takes the card's width so it
+   never breaks. */
 @media (max-width: 520px) {
+	.admin-builds dl {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
 	.admin-builds dl > div:first-child {
 		grid-column: 1 / -1;
 	}
