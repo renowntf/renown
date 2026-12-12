@@ -1,0 +1,68 @@
+import { beforeAll, describe, expect, test } from "bun:test";
+import type { LiveMatch } from "@renown/game-data";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import type * as ActionModule from "./live-match-action";
+
+// While the merc is in a match, the order sheet shows the match where Find a
+// game was, with one button to its live page.
+
+let liveMatchLine: typeof ActionModule.liveMatchLine;
+let LiveMatchAction: typeof ActionModule.LiveMatchAction;
+
+beforeAll(async () => {
+	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	({ liveMatchLine, LiveMatchAction } = await import("./live-match-action"));
+}, 30_000);
+
+const openLive = () => undefined;
+const NOW = Date.parse("2026-12-12T13:00:10.000Z");
+
+function match(fields: Partial<LiveMatch>): LiveMatch {
+	return {
+		mapId: "mvm_decoy",
+		missionTitle: "Disintegration",
+		phase: "wave",
+		players: [{ displayName: "Ana" }, { displayName: "Bo" }],
+		serverLabel: "Renown Missions",
+		threat: null,
+		updatedAt: "2026-12-12T13:00:00.000Z",
+		wave: 3,
+		waves: 6,
+		...fields,
+	} as unknown as LiveMatch;
+}
+
+describe("your match line", () => {
+	test("names the wave, the setup and the end", () => {
+		expect(liveMatchLine(match({}), NOW)).toBe("Wave 3 of 6");
+		expect(liveMatchLine(match({ phase: "setup" }), NOW)).toBe(
+			"Wave 3 of 6, getting ready"
+		);
+		expect(liveMatchLine(match({ phase: "lost" }), NOW)).toBe(
+			"Wave 3 of 6 lost"
+		);
+		expect(liveMatchLine(match({ phase: "won" }), NOW)).toBe(
+			"Mission complete"
+		);
+		expect(liveMatchLine(match({ waves: null }), NOW)).toBe("Wave 3");
+	});
+
+	test("an Expedition shows its threat, and an old report says so", () => {
+		expect(liveMatchLine(match({ threat: 4 }), NOW)).toBe("Threat 4");
+		expect(liveMatchLine(match({}), NOW + 60_000)).toBe("Signal lost");
+	});
+});
+
+describe("your match", () => {
+	test("names the mission and its map, and leads to the live page", () => {
+		const html = renderToStaticMarkup(
+			<LiveMatchAction match={match({})} now={NOW} onOpenLive={openLive} />
+		);
+		expect(html).toContain("Your match");
+		expect(html).toContain("Disintegration on Decoy");
+		expect(html).toContain("Live match");
+		expect(html).toContain("2 mercs deployed");
+		expect(html).not.toContain("Find a game");
+	});
+});

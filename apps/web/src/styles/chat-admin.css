@@ -104,7 +104,6 @@
  * keep their own shape. */
 .rn-admin .admin-chat form {
 	gap: 8px;
-	max-width: none;
 	margin: 6px 0 4px;
 }
 

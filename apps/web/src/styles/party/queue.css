@@ -138,8 +138,8 @@
 	}
 }
 
-.pt-join {
-	animation: pt-join 1.6s ease-in-out infinite;
+.pt-go {
+	animation: pt-go 1.6s ease-in-out infinite;
 }
 
 /* Back to the team: the held slot comes first, a new game below it. */
@@ -163,7 +163,7 @@
 	background: rgba(42, 39, 37, 0.25);
 }
 
-@keyframes pt-join {
+@keyframes pt-go {
 	50% {
 		filter: brightness(1.12);
 	}
@@ -229,4 +229,37 @@
 
 .pt-queue .pt-conduct.is-cooldown > b {
 	color: var(--rn-red-dark);
+}
+
+/* In a match: the slip in red ink with the live lamp, no scan bar. */
+.pt-stage.is-live {
+	border-color: var(--rn-red);
+}
+
+.pt-stage.is-live::after {
+	content: none;
+}
+
+.pt-stage.is-live > b {
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	justify-content: center;
+	color: var(--rn-red-dark);
+}
+
+.pt-stage.is-live > b::before {
+	flex: none;
+	width: 12px;
+	height: 12px;
+	margin: -4px 0 0;
+	content: "";
+	background: var(--rn-red);
+	animation: rn-blink 1.2s steps(2, jump-none) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pt-stage.is-live > b::before {
+		animation: none;
+	}
 }

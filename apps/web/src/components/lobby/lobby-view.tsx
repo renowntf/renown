@@ -261,9 +261,11 @@ export function LobbyView({
 					entry={entry}
 					gate={gate}
 					key={`${selected.playlist.id}:${entry?.id ?? ""}`}
+					live={live}
 					now={now}
 					onChangeMission={openPicker}
 					onJoin={onJoin}
+					onOpenLive={onOpenLive}
 					onSelectPlaylist={onSelectPlaylist}
 					party={party}
 					playlists={playlists}
