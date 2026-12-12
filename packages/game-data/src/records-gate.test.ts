@@ -2,11 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import { isRecordsPath, RECORDS_GATE_PATH } from "./records-gate";
 
-describe("the Stats and Records gate", () => {
+describe("the Records gate", () => {
 	test("covers the boards and everything under them, nothing else", () => {
 		for (const path of [
-			"/stats",
-			"/stats/opengraph-image",
 			"/records",
 			"/records/map",
 			"/records/map/mvm_mannworks",
@@ -17,6 +15,9 @@ describe("the Stats and Records gate", () => {
 		}
 		for (const path of [
 			"/",
+			// Since 12 Dec 2026 /stats opens the merc's own page, no board.
+			"/stats",
+			"/stats/opengraph-image",
 			"/statsx",
 			"/recordsbook",
 			"/play",

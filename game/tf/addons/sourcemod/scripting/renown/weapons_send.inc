@@ -231,9 +231,9 @@ void FormatRenownWeaponNumber(int value, char[] text, int maxlen)
     text[pos] = '\0';
 }
 
-// The chat line of one new rank, without the [Renown] prefix:
+// The chat line of one new rank:
 //   "Name's Direct Hit reached III: Trusted (+300 XP)"
-//   "Name is now a Direct Hit Master! (+1,000 XP)"
+//   "Name is now a Direct Hit Master (+1,000 XP)"
 // `colored` puts the chat colours in; the names are shown as text.
 void FormatRenownWeaponStrike(const char[] who, const char[] rawName, const char[] rawTitle, int xp, char[] line, int maxlen, bool colored)
 {
@@ -250,7 +250,7 @@ void FormatRenownWeaponStrike(const char[] who, const char[] rawName, const char
     {
         int first = CharToLower(title[0]);
         bool vowel = first == 'a' || first == 'e' || first == 'i' || first == 'o' || first == 'u';
-        FormatEx(format, sizeof(format), "{value}%%s{reset} is now %s {value}%%s{reset}!%%s", vowel ? "an" : "a");
+        FormatEx(format, sizeof(format), "{value}%%s{reset} is now %s {value}%%s{reset}%%s", vowel ? "an" : "a");
         RenownChatPrepareFormat(format, prepared, sizeof(prepared), colored);
         FormatEx(line, maxlen, prepared, who, title, reward);
         return;

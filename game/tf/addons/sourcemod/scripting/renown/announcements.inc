@@ -34,7 +34,7 @@ char g_RenownSeasonalAnnouncements[Seasonal_Count][] =
 {
     // FormatRenownSeasonalAnnouncement puts the season's name above it.
     "Stock MvM maps lead the rotation\nEvery picked-up credit is XP",
-    "SCREAM FORTRESS IS LIVE\nSpell drops and skeletons are active\nSeasonal contracts are in rotation",
+    "SCREAM FORTRESS IS LIVE\nSpell drops are active\nSeasonal contracts are in rotation",
     "SUMMER OPERATION IS LIVE\nBonus events can flare up at any time\nCheck the portal for today's map",
     "SMISSMAS SUPPLY IS IN\nWinter cosmetics and contracts are active\nThe next Mission is ready",
 };

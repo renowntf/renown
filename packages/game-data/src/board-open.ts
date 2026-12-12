@@ -17,7 +17,6 @@ import {
 import {
 	LEVEL_SCOPE_KINDS,
 	RECORDS_VIEWS,
-	STATS_VIEWS,
 	viewOpen,
 } from "./board-views";
 import { isLevelBoardScope } from "./level-boards";
@@ -64,7 +63,8 @@ export function boardShown(
 }
 
 /** /records?view=ranking&period=...: the view, and for the ranking a
- *  season that has a time. No view is the hub, open with its page. */
+ *  season that has a time; for the leaderboards a level board with rows.
+ *  No view is the hub, open with its page. */
 function hubOpen(query: URLSearchParams, known: BoardsKnown): boolean {
 	const view = query.get("view");
 	if (view === null) {
@@ -73,6 +73,9 @@ function hubOpen(query: URLSearchParams, known: BoardsKnown): boolean {
 	const entry = RECORDS_VIEWS.find((item) => item.id === view);
 	if (!(entry && viewOpen(entry, known.kinds))) {
 		return false;
+	}
+	if (view === "leaderboards") {
+		return levelBoardOpen(query, known);
 	}
 	const period = query.get("period");
 	return (
@@ -83,18 +86,9 @@ function hubOpen(query: URLSearchParams, known: BoardsKnown): boolean {
 	);
 }
 
-/** /stats#classes: a sub-tab, open while one of its kinds has rows. */
-function statsTabOpen(hash: string, known: BoardsKnown): boolean {
-	const entry = STATS_VIEWS.find((item) => item.id === hash);
-	return entry === undefined || viewOpen(entry, known.kinds);
-}
-
-/** /stats?board=class&class=pyro: a level board, open with rows on it. */
-function statsOpen(href: string, known: BoardsKnown): boolean {
-	if (!statsTabOpen(href.split("#")[1] ?? "", known)) {
-		return false;
-	}
-	const query = queryOf(href);
+/** /records?view=leaderboards&board=class&class=pyro: a level board, open
+ *  with rows on it. No board named is the leaderboards themselves. */
+function levelBoardOpen(query: URLSearchParams, known: BoardsKnown): boolean {
 	const scope = query.get("board");
 	if (scope === null) {
 		return true;
@@ -126,8 +120,6 @@ export function boardPathOpen(href: string, known: BoardsKnown): boolean {
 	const id = place.entity ?? "";
 	const query = queryOf(href);
 	switch (place.page) {
-		case "stats":
-			return statsOpen(href, known);
 		case "records":
 			return hubOpen(query, known);
 		case "recordsMap":

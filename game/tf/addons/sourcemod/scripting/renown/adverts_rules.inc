@@ -36,7 +36,8 @@ bool IsRenownAdvertDue(bool enabled, int humans, bool waveRunning, float elapsed
 }
 
 // "https://renown.tf/" -> "renown.tf": chat has no clicks, so the link is
-// shown the short way players type it.
+// shown the short way players type it. A query string or fragment never
+// reaches chat: tracking tags stay server-side, behind a short redirect.
 void FormatRenownAdvertLink(const char[] url, char[] buffer, int maxlen)
 {
     int start = 0;
@@ -49,6 +50,16 @@ void FormatRenownAdvertLink(const char[] url, char[] buffer, int maxlen)
         start = 7;
     }
     strcopy(buffer, maxlen, url[start]);
+    int cut = FindCharInString(buffer, '?');
+    if (cut != -1)
+    {
+        buffer[cut] = '\0';
+    }
+    cut = FindCharInString(buffer, '#');
+    if (cut != -1)
+    {
+        buffer[cut] = '\0';
+    }
     int length = strlen(buffer);
     while (length > 0 && buffer[length - 1] == '/')
     {
@@ -88,8 +99,10 @@ bool IsRenownAdvertUrl(const char[] url)
 }
 
 // Fills the placeholders and doubles every '%', so the result is safe as the
-// format string of RenownChatAll.
-void FormatRenownAdvertLine(const char[] raw, const char[] portal, const char[] alchemy, char[] buffer, int maxlen)
+// format string of RenownChatAll. {alchemy} is the portal's short link
+// renown.tf/host, which redirects to Alchemy with the live campaign's UTM
+// tags (apps/web src/app/host/route.ts).
+void FormatRenownAdvertLine(const char[] raw, const char[] portal, char[] buffer, int maxlen)
 {
     strcopy(buffer, maxlen, raw);
     ReplaceString(buffer, maxlen, "%", "%%");
@@ -97,13 +110,12 @@ void FormatRenownAdvertLine(const char[] raw, const char[] portal, const char[] 
     FormatRenownAdvertLink(portal, link, sizeof(link));
     ReplaceString(link, sizeof(link), "%", "%%");
     ReplaceString(buffer, maxlen, "{portal}", link);
-    FormatRenownAdvertLink(alchemy, link, sizeof(link));
-    ReplaceString(link, sizeof(link), "%", "%%");
+    StrCat(link, sizeof(link), RENOWN_ADVERTS_HOST_PATH);
     ReplaceString(buffer, maxlen, "{alchemy}", link);
 }
 
 // The calendar's chat line: headline, then the link.
 void BuildRenownAdvertPromoLine(const char[] headline, char[] buffer, int maxlen)
 {
-    FormatEx(buffer, maxlen, "%s: {value}{alchemy}{reset}", headline);
+    FormatEx(buffer, maxlen, "%s: {cmd}{alchemy}{reset}", headline);
 }

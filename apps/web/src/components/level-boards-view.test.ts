@@ -82,17 +82,21 @@ describe("routes", () => {
 
 	test("writes the address and the API query", () => {
 		const pyro = levelBoardRoute("class", "pyro");
-		expect(levelBoardHref(pyro)).toBe("/stats?board=class&class=pyro");
+		expect(levelBoardHref(pyro)).toBe(
+			"/records?view=leaderboards&board=class&class=pyro"
+		);
 		expect(levelBoardQuery(pyro)).toBe("scope=class&class=pyro");
 		expect(levelBoardHref(levelBoardRoute("classes", "pyro"))).toBe(
-			"/stats?board=classes"
+			"/records?view=leaderboards&board=classes"
 		);
 		expect(
 			levelBoardQuery(levelBoardRoute("weapon", "soldier", "direct-hit"))
 		).toBe("scope=weapon&weapon=direct-hit");
 		expect(
 			levelBoardHref(levelBoardRoute("weapon", "engineer", "shotgun"))
-		).toBe("/stats?board=weapon&class=engineer&weapon=shotgun");
+		).toBe(
+			"/records?view=leaderboards&board=weapon&class=engineer&weapon=shotgun"
+		);
 		expect(levelBoardQuery(levelBoardRoute("quartermaster", "spy"))).toBe(
 			"scope=quartermaster&class=spy"
 		);

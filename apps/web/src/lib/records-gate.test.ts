@@ -93,7 +93,6 @@ describe("boardKinds (server reader)", () => {
 
 describe("boardPlaceOpen: each page, zero rows and one row", () => {
 	test.each([
-		"/stats",
 		"/records",
 		"/records/map",
 		"/records/map/mvm_mannworks",
@@ -108,20 +107,9 @@ describe("boardPlaceOpen: each page, zero rows and one row", () => {
 		...BOARD_KIND_IDS,
 	])("one row of %s opens its pages of many", async (kind: BoardKindId) => {
 		const state: BoardApiState = { ...EMPTY_BOARDS, kinds: [kind] };
-		// The time trials and the Gauntlet live on Records alone, the MvM
-		// stats on Stats alone.
-		const onStats = [
-			"leaderboards",
-			"levels",
-			"mvmStats",
-			"runs",
-			"servers",
-			"weapons",
-		];
-		expect(await openAt("/stats", state)).toBe(onStats.includes(kind));
-		expect(await openAt("/records", state)).toBe(
-			["gauntlet", "runs", "timer", "timerFeed"].includes(kind)
-		);
+		// Every kind has a view on Records, the old Stats boards included
+		// (game-data board-views.ts).
+		expect(await openAt("/records", state)).toBe(true);
 	});
 
 	test("a map page: its own run, not another map's", async () => {
@@ -158,14 +146,16 @@ describe("boardPlaceOpen: each page, zero rows and one row", () => {
 		expect(await openAt("/records/player/76561198000000002", state)).toBe(
 			false
 		);
-		// MvM stats alone: no page shows them, so the merc has none.
+		// Every merc on Renown has a page, timed run or none: MvM stats
+		// alone, or no row at all, still open the page of a merc the API
+		// lists.
 		forgetRecordsGate();
 		expect(
 			await openAt(`/records/player/${MERC}`, {
 				...state,
 				kinds: ["mvmStats"],
 			})
-		).toBe(false);
+		).toBe(true);
 		forgetRecordsGate();
 		const { asked, fetchApi } = boardApi({ ...EMPTY_BOARDS, kinds: ["timer"] });
 		expect(
@@ -215,7 +205,7 @@ function proxyWith(open: (place: BoardPlace) => boolean) {
 }
 
 const BOARD_PATHS = [
-	"/stats",
+	"/records/map",
 	"/records",
 	"/records/map/mvm_mannworks",
 	"/records/run/r1/opengraph-image",
@@ -242,13 +232,28 @@ describe("recordsProxy", () => {
 		);
 		expect(responses.map(rewritten)).toEqual([false, false, true, false]);
 		expect(responses[0]?.headers.get("x-middleware-next")).toBe("1");
-		expect(asked).toEqual(["stats", "records", "recordsMap", "recordsRun"]);
+		expect(asked).toEqual([
+			"recordsMaps",
+			"records",
+			"recordsMap",
+			"recordsRun",
+		]);
+	});
+
+	test("a closed map wall sends to the open hub, never to a 404", async () => {
+		const { proxy } = proxyWith((at) => at.page === "records");
+		const response = await proxy(request("/records/map"));
+		expect(rewritten(response)).toBe(false);
+		expect(response.status).toBe(307);
+		expect(response.headers.get("location")).toBe("https://renown.tf/records");
+		const closed = proxyWith(() => false);
+		expect(rewritten(await closed.proxy(request("/records/map")))).toBe(true);
 	});
 
 	test("an address under the boards that no page answers is a 404", async () => {
 		const { asked, proxy } = proxyWith(() => true);
 		expect(rewritten(await proxy(request("/records/map/a/b")))).toBe(true);
-		expect(rewritten(await proxy(request("/stats/extra")))).toBe(true);
+		expect(rewritten(await proxy(request("/records/player")))).toBe(true);
 		expect(asked).toEqual([]);
 	});
 

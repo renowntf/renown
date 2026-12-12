@@ -188,7 +188,7 @@ export async function notifySyncNews(
 				data: { achievementId: coin.id, tier: coin.tier },
 				dedupeKey: `achievement:${coin.id}:${coin.tier}`,
 				kind: "achievement",
-				link: "/stats#achievements",
+				link: "/records?view=achievements",
 			},
 			now
 		);

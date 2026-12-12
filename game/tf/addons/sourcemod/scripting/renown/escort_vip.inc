@@ -103,7 +103,7 @@ void AnnounceRenownVipStart()
 {
     char clock[16];
     FormatEx(clock, sizeof(clock), "%d:%02d", GetConVarInt(g_CvarVipSeconds) / 60, GetConVarInt(g_CvarVipSeconds) % 60);
-    RenownChatAll("{value}Protect the Civilian.{reset} Walk them through %d drop point%s before %s runs out. They only walk while a merc is close by, and they can't die, only be knocked down.", g_VipLegCount, g_VipLegCount == 1 ? "" : "s", clock);
+    RenownChatAll("Get the Civilian to {value}%d{reset} drop point%s", g_VipLegCount, g_VipLegCount == 1 ? "" : "s");
     char announcement[160];
     FormatEx(announcement, sizeof(announcement), "ESCORT\nProtect the Civilian\n%d drop point%s · %s on the clock", g_VipLegCount, g_VipLegCount == 1 ? "" : "s", clock);
     ShowRenownAnnouncement(announcement);
@@ -156,11 +156,11 @@ void DeliverRenownVipLeg(int courier)
     }
     if (xp > 0)
     {
-        RenownChatAll("Drop point reached. %d to go. Every merc earns {value}+%d XP{reset}.", left, xp);
+        RenownChatAll("Drop point reached, %d to go, {value}+%d XP{reset} each", left, xp);
     }
     else
     {
-        RenownChatAll("Drop point reached. %d to go.", left);
+        RenownChatAll("Drop point reached, %d to go", left);
     }
     g_VipLeg++;
     float origin[3];
@@ -195,11 +195,11 @@ void ClearRenownVip()
     int left = GetRenownObjectiveSecondsLeft();
     if (xp > 0)
     {
-        RenownChatAll("{value}The Civilian is safe.{reset} Every drop point reached with %d:%02d to spare. Every merc earns {value}+%d XP{reset}.", left / 60, left % 60, xp);
+        RenownChatAll("{value}The Civilian is safe{reset}, %d:%02d left, {value}+%d XP{reset}", left / 60, left % 60, xp);
     }
     else
     {
-        RenownChatAll("{value}The Civilian is safe.{reset} Every drop point reached with %d:%02d to spare.", left / 60, left % 60);
+        RenownChatAll("{value}The Civilian is safe{reset}, %d:%02d left", left / 60, left % 60);
     }
     ShowRenownAnnouncement("ESCORT CLEARED\nThe Civilian is safe\nThe robots lose this round");
     StopRenownEscort(true);
@@ -213,7 +213,7 @@ void LoseRenownVip()
 {
     RenownTrace("vip_clock_out", "leg=%d of=%d", g_VipLeg + 1, g_VipLegCount);
     EmitSoundToAll(RENOWN_ESCORT_SOUND_FAILED);
-    RenownChatAll("{error}Time is up.{reset} The Civilian did not make it to drop point %d of %d. A new escort starts with the next wave.", g_VipLeg + 1, g_VipLegCount);
+    RenownChatAll("{error}Time is up{reset} at drop point %d of %d", g_VipLeg + 1, g_VipLegCount);
     ShowRenownAnnouncement("ESCORT FAILED\nThe clock ran out\nA new escort starts next wave");
     StopRenownEscort(true);
 }

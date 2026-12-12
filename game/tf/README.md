@@ -144,7 +144,7 @@ selected automatically for Foundry, Halloween, Summer, and Smissmas periods.
 ## Chat adverts
 
 `renown/adverts.inc` posts one line from a short rotation to everyone's chat,
-with the usual `[Renown]` prefix. The lines are in
+with no tag in front. The lines are in
 `configs/renown_adverts.cfg` (edit, then change map or run
 `sm_renown_adverts_reload`); the same defaults are built in for when the file
 is missing. The shipped lines: host your own TF2 server on Alchemy

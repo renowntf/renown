@@ -304,7 +304,7 @@ void AnnounceRenownSmissmasContract(int client, int contract)
     int index = FindRenownSmissmasContract(g_ContractIds[contract]);
     if (index == -1)
     {
-        RenownChat(client, "Smissmas contract complete: {value}%s{reset}.", g_ContractDisplayNames[contract]);
+        RenownChat(client, "Smissmas contract done: {value}%s{reset}", g_ContractDisplayNames[contract]);
         return;
     }
     if (g_RenownSmissmasContractItems[index][0] != '\0')
@@ -313,9 +313,9 @@ void AnnounceRenownSmissmasContract(int client, int contract)
     }
     else
     {
-        RenownChatAll("%N has earned the Smissmas medal: {value}%s{reset}", client, g_RenownSmissmasContractMedals[index]);
+        RenownChatAll("%N earned the {value}%s{reset} medal", client, g_RenownSmissmasContractMedals[index]);
     }
-    RenownChat(client, "Smissmas contract {value}%s{reset} done. Your medal and stamp are on your profile at {value}renown.tf{reset}.", g_ContractDisplayNames[contract]);
+    RenownChat(client, "Medal and stamp added to your {cmd}renown.tf{reset} profile");
 }
 
 #if defined RENOWN_TESTS

@@ -2,26 +2,30 @@
 
 // Records: timed missions, kept the way surf and jump servers keep them.
 // World records and season records for every mission, track and squad size,
-// personal bests, a points ranking and a feed of new records. Every number
-// comes from the API. Each view and board is a board (board-gate.tsx): with
+// personal bests, a points ranking and a feed of new records; and what was
+// the Stats page until 12 Dec 2026: the leaderboards, the MvM stats and the
+// merc's own achievements, classes and weapons. Every number comes from the
+// API. Each view and board is a board (board-gate.tsx): with
 // no rows, still loading or not answered, it is left out whole, and a view
 // asked for that has none opens the first view that has some.
 
 import {
 	openViews,
+	type PortalSnapshot,
 	pickerShown,
+	pickShown,
 	RECORDS_VIEWS,
 	type SeasonConfig,
-	shownView,
 	type TimerRankingRow,
 } from "@renown/game-data";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { mapsRead } from "../board-entities-store";
 import { Board, useBoardsShown } from "../board-gate";
 import { useBoardKinds } from "../records-gate-store";
 import { useShared } from "../shared-answer";
 
 import {
+	oldStatsHashHref,
 	ordinal,
 	parseRecordsLocation,
 	parseTimerIndex,
@@ -49,6 +53,10 @@ import { MissionsIndex } from "./records-view-missions";
 import { RankingView } from "./records-view-ranking";
 import { RecentView } from "./records-view-recent";
 import { formatNumber } from "./shared";
+import { type StatsViewId, useStatsTabs } from "./stats-tabs";
+
+/** The screens of the views that were the Stats sub-tabs. */
+export type StatsScreens = Record<StatsViewId, ReactNode>;
 
 export function RecordsView({
 	authenticated,
@@ -57,6 +65,8 @@ export function RecordsView({
 	now,
 	onNavigate,
 	season,
+	snapshot,
+	stats,
 }: {
 	authenticated: boolean;
 	/** The records address on screen: path and query. */
@@ -66,7 +76,22 @@ export function RecordsView({
 	onNavigate: (href: string) => void;
 	/** The running season, from the season config: names a period, and is the season until the API says. */
 	season: Pick<SeasonConfig, "id" | "label">;
+	snapshot: PortalSnapshot;
+	stats: StatsScreens;
 }) {
+	// An old /stats#achievements link (sent here by /stats) opens its view.
+	useEffect(() => {
+		const fromHash = () => {
+			const href = oldStatsHashHref(window.location.hash);
+			if (href && window.location.pathname === "/records") {
+				window.history.replaceState(null, "", href);
+				onNavigate(href);
+			}
+		};
+		fromHash();
+		window.addEventListener("hashchange", fromHash);
+		return () => window.removeEventListener("hashchange", fromHash);
+	}, [onNavigate]);
 	const url = new URL(location, "https://renown.tf");
 	const route = parseRecordsLocation(url.pathname, url.search);
 	const index = useTimerAnswer("", parseTimerIndex);
@@ -93,7 +118,14 @@ export function RecordsView({
 			screen = <RecordsMap mapId={route.mapId} shared={shared} />;
 			break;
 		default:
-			screen = <RecordsHub route={route} shared={shared} />;
+			screen = (
+				<RecordsHub
+					route={route}
+					shared={shared}
+					snapshot={snapshot}
+					stats={stats}
+				/>
+			);
 	}
 	return (
 		<RecordsNav.Provider value={onNavigate}>
@@ -109,22 +141,47 @@ export function RecordsView({
 /* ------------------------------------------------------------------------ */
 
 const LABELS: Record<RecordsHubView, string> = {
+	achievements: "Achievements",
+	classes: "Classes and weapons",
 	gauntlet: "Gauntlet",
+	leaderboards: "Leaderboards",
 	maps: "Maps",
 	missions: "Missions",
+	mvm: "MvM stats",
 	ranking: "Ranking",
 	recent: "Recent records",
 };
 
+/** Leaderboards' name while it holds no leaderboard, only Right now and
+ *  Latest runs. */
+const ACTIVITY_LABEL = "Activity";
+
+/** The views that read the records index before they can show. */
+const TIMED_VIEWS: readonly RecordsHubView[] = ["missions", "ranking"];
+
+function isStatsView(view: RecordsHubView): view is StatsViewId {
+	return (
+		view === "achievements" ||
+		view === "classes" ||
+		view === "leaderboards" ||
+		view === "mvm"
+	);
+}
+
 function RecordsHub({
 	route,
 	shared,
+	snapshot,
+	stats,
 }: {
 	route: Extract<RecordsRoute, { kind: "hub" }>;
 	shared: RecordsShared;
+	snapshot: PortalSnapshot;
+	stats: StatsScreens;
 }) {
 	const { index } = shared;
 	const kinds = useBoardKinds().value;
+	const statsTabs = useStatsTabs(snapshot, shared.authenticated);
 	// The top of the all-time ranking, with the signed-in merc's own row.
 	const top = useTimerAnswer(
 		index.status === "ready" ? "/ranking?period=all&offset=0&limit=5" : null,
@@ -132,11 +189,17 @@ function RecordsHub({
 	);
 	const you = top.data?.you ?? null;
 	const mySteamId = shared.mySteamId ?? you?.steamId ?? null;
-	const open = openViews(RECORDS_VIEWS, kinds);
-	const view = shownView(RECORDS_VIEWS, kinds, route.view);
-	// Every view but the wall reads the records index first; until it has
+	// The old Stats views also ask their own boards, as Stats did.
+	const open = openViews(RECORDS_VIEWS, kinds).filter(
+		(id) => !isStatsView(id) || statsTabs.open[id]
+	);
+	const view = pickShown(open, route.view);
+	// Missions and Ranking read the records index first; until it has
 	// answered there is nothing to show.
-	if (view === null || (view !== "maps" && index.status !== "ready")) {
+	if (
+		view === null ||
+		(TIMED_VIEWS.includes(view) && index.status !== "ready")
+	) {
 		return null;
 	}
 	const shownRoute = { ...route, view };
@@ -152,7 +215,11 @@ function RecordsHub({
 						<RecordsTab
 							href={recordsHref({ ...route, view: id })}
 							key={id}
-							label={LABELS[id]}
+							label={
+								id === "leaderboards" && !statsTabs.leaderboards
+									? ACTIVITY_LABEL
+									: LABELS[id]
+							}
 							on={view === id}
 						/>
 					))}
@@ -180,6 +247,7 @@ function RecordsHub({
 			{view === "gauntlet" ? (
 				<RecordsGauntlet mySteamId={mySteamId} now={shared.now} />
 			) : null}
+			{isStatsView(view) ? stats[view] : null}
 		</>
 	);
 }

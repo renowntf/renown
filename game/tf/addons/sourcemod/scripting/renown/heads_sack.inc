@@ -168,7 +168,7 @@ void BankRenownHeadSack(int client)
         GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true);
     }
     LogMessage("Renown heads: %s (%s) banks %d heads: %s", name, steamId, total, g_HeadPending[client]);
-    RenownChat(client, "Your sack of {value}%d{reset} robot %s goes to your backpack on {value}renown.tf{reset}.", total, total == 1 ? "head" : "heads");
+    RenownChat(client, "{value}%d{reset} robot %s sent to {cmd}renown.tf{reset}", total, total == 1 ? "head" : "heads");
 }
 
 #if defined _ripext_included_
@@ -223,10 +223,10 @@ void ReplyRenownHeadSacks(int client)
         }
         char sack[RENOWN_HEAD_JSON_LENGTH];
         FormatRenownHeadSackJson(merc, g_HeadSackRun[merc], sack, sizeof(sack));
-        ReplyToCommand(client, "[Renown] %N sack (%d heads): %s", merc, GetRenownHeadSackTotal(merc), sack);
+        RenownConsole(client, "%N sack (%d heads): %s", merc, GetRenownHeadSackTotal(merc), sack);
         if (g_HeadPending[merc][0] != '\0')
         {
-            ReplyToCommand(client, "[Renown] %N waits for the API: %s", merc, g_HeadPending[merc]);
+            RenownConsole(client, "%N waits for the API: %s", merc, g_HeadPending[merc]);
         }
     }
 }
@@ -240,9 +240,9 @@ public Action CommandRenownMyHeads(int client, int args)
     int total = GetRenownHeadSackTotal(client);
     if (total == 0)
     {
-        RenownChat(client, "Your sack is empty. Destroyed robots sometimes drop their heads: walk over one to pick it up.");
+        RenownChat(client, "Your sack is empty, pick up heads robots drop");
         return Plugin_Handled;
     }
-    RenownChat(client, "Your sack: {value}%d{reset} robot heads of {value}%d{reset} kinds. They go to your backpack on {value}renown.tf{reset} when the run ends with you in it.", total, g_HeadSackKinds[client]);
+    RenownChat(client, "Your sack: {value}%d{reset} heads of {value}%d{reset} kinds", total, g_HeadSackKinds[client]);
     return Plugin_Handled;
 }

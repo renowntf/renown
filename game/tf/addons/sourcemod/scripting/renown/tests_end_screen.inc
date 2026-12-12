@@ -20,6 +20,8 @@ public void RenownTest_EndScreen()
     SetConVarString(g_CvarPublicMotdUrl, "https://renown.tf");
     FormatRenownEndScreenUrl(url, sizeof(url));
     AssertStrEq("link without one", url, "https://renown.tf/match?runId=mvm_decoy-1796000000");
+    FormatRenownEndScreenChatLink(url, sizeof(url));
+    AssertStrEq("chat link is short, no scheme or query", url, "renown.tf/m/mvm_decoy-1796000000");
 
     AssertFalse("no hold before any end screen opened", RenownEndScreensHoldMap());
 

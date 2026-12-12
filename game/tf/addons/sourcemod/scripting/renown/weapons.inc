@@ -192,7 +192,8 @@ void ResetRenownWeaponClient(int client)
 
 public Action CommandRenownWeapons(int client, int args)
 {
-    ReplyToCommand(client, "[Renown] Weapon mastery %s, %d roster indexes, report waiting: %s", IsRenownWeaponMasteryActive() ? "on" : "off", RENOWN_WEAPON_DEFINDEX_COUNT, g_WeaponMasteryReportSerial != 0 ? g_WeaponMasteryReportId : "none");
+    RenownReply(client, "Sent to your console");
+    RenownConsole(client, "Weapon mastery %s, %d roster indexes, report waiting: %s", IsRenownWeaponMasteryActive() ? "on" : "off", RENOWN_WEAPON_DEFINDEX_COUNT, g_WeaponMasteryReportSerial != 0 ? g_WeaponMasteryReportId : "none");
     for (int record = 0; record < RENOWN_WM_RECORDS; record++)
     {
         if (g_WeaponMasterySteamId[record][0] == '\0')
@@ -212,7 +213,7 @@ public Action CommandRenownWeapons(int client, int args)
             kills += g_WeaponMasteryCount[record][slot][RENOWN_WM_KILLS] + g_WeaponMasterySent[record][slot][RENOWN_WM_KILLS];
             worn += g_WeaponMasteryCount[record][slot][RENOWN_WM_WORN] + g_WeaponMasterySent[record][slot][RENOWN_WM_WORN];
         }
-        ReplyToCommand(client, "[Renown] %s%s: %d weapons, %d kills, %d worn", g_WeaponMasterySteamId[record], g_WeaponMasteryUserId[record] != 0 ? "" : " (left)", weapons, kills, worn);
+        RenownConsole(client, "%s%s: %d weapons, %d kills, %d worn", g_WeaponMasterySteamId[record], g_WeaponMasteryUserId[record] != 0 ? "" : " (left)", weapons, kills, worn);
     }
     return Plugin_Handled;
 }

@@ -127,7 +127,7 @@ public int RenownContractsMenuHandler(Menu menu, MenuAction action, int client, 
     int contract = FindContractIndex(contractId);
     if (contract == -1)
     {
-        RenownChat(client, "{error}That contract is no longer in rotation.");
+        RenownChat(client, "{error}That contract is out of rotation");
         ShowRenownContractsMenu(client, 0);
         return 0;
     }
