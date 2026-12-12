@@ -29,8 +29,14 @@ function redirectOf(address: string) {
 
 describe("Attack on Teufort lives on aot.titan.tf", () => {
 	test("renown.tf has no copy of the AOT page", () => {
-		expect(existsSync(join(SRC, "app", "attack-on-teufort"))).toBe(false);
-		expect(existsSync(join(SRC, "components", "aot-site"))).toBe(false);
+		// Source files, not folders: a build can leave an empty folder behind.
+		for (const dir of [
+			join(SRC, "app", "attack-on-teufort"),
+			join(SRC, "components", "aot-site"),
+			join(SRC, "styles", "aot-site"),
+		]) {
+			expect(existsSync(dir) ? sourceFiles(dir) : []).toEqual([]);
+		}
 		expect(existsSync(join(SRC, "styles", "aot-site.css"))).toBe(false);
 	});
 
