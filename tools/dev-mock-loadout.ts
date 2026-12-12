@@ -219,6 +219,9 @@ const EXTRAS: Record<number, Partial<TfClassLoadout[number]>> = {
 	332: { effect: 13, quality: 5 },
 	// Genuine Fancy Fedora, painted Australium Gold.
 	55: { paint: 0xe7_b5_3b, quality: 1 },
+	// Specialized Killstreak Backwoods Boomstick Shotgun (Factory New), an
+	// older decorated weapon: its war paint comes from paintkits.json.
+	15003: { killstreak: 2, quality: 15, sheen: 1, wear: 1 },
 };
 
 /** Items left out of the example set: Tomislav's model is pitched up, and
@@ -242,6 +245,9 @@ function exampleLoadout(): TfLoadout {
 		const defindexes = Object.values(starter[classId] ?? {});
 		if (classId === "heavy") {
 			defindexes.unshift(15);
+		}
+		if (classId === "engineer") {
+			defindexes.unshift(15_003);
 		}
 		for (const defindex of defindexes) {
 			const slot = catalog.items[String(defindex)]?.s;
