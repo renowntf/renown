@@ -20,7 +20,8 @@
 // it to Renown_OnTrace below. The suite plays the part a merc would:
 //   - credit packs are moved onto the stand-in merc, so it picks them up;
 //   - it stands on an opened extraction Teleporter until its haul is banked;
-//   - it follows the escort Courier;
+//   - it follows the escort Courier and takes down robots that come within
+//     reach of it, the way a defender shoots the bomb carrier first;
 //   - it hits a Halloween boss until the boss is down.
 // Then each wave and each map checks that Renown saw what it should:
 //   wave start and clear, robots counted, credits and XP, the run starting
@@ -50,6 +51,8 @@ float g_HoldPos[3];
 bool g_Post;
 float g_PostPos[3];
 bool g_FollowCourier;
+// The Courier's userid, from the escort_start trace.
+int g_CourierUserId;
 int g_BossRef = INVALID_ENT_REFERENCE;
 float g_BossAt;
 int g_WaveCheckSerial;

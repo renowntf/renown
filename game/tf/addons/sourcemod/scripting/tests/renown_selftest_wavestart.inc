@@ -66,6 +66,7 @@ void ResetWaveCounters()
     g_EventWave = -1;
     g_StuckClasses[0] = '\0';
     g_WaveNames.Clear();
+    ResetArrival();
     for (int i = 0; i <= MaxClients; i++)
     {
         g_Tracked[i] = false;

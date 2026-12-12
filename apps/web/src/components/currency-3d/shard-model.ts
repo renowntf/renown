@@ -75,6 +75,15 @@ function ring(y: number, scale: number, twist: number): Point[] {
 	});
 }
 
+/** The item at an index the caller knows is in range. */
+function item<T>(list: readonly T[], index: number): T {
+	const one = list[index];
+	if (one === undefined) {
+		throw new RangeError(`No item at ${index}`);
+	}
+	return one;
+}
+
 function mix(
 	THREE: typeof Three,
 	from: number,
@@ -113,16 +122,16 @@ export function shardGeometry(THREE: typeof Three): Three.BufferGeometry {
 
 	for (let side = 0; side < count; side += 1) {
 		const next = (side + 1) % count;
-		const purple = SIDE_PURPLE[side];
+		const purple = item(SIDE_PURPLE, side);
 		// The foot's point: the deepest purple.
 		face(
-			[bottom, levels[0][next], levels[0][side]],
+			[bottom, item(item(levels, 0), next), item(item(levels, 0), side)],
 			mix(THREE, SHARD_LOOK.green, SHARD_LOOK.purple, 0.55 + purple * 0.45)
 		);
 		// The walls, purple fading out towards the top.
 		for (let level = 0; level < levels.length - 1; level += 1) {
-			const under = levels[level];
-			const over = levels[level + 1];
+			const under = item(levels, level);
+			const over = item(levels, level + 1);
 			const share = purple * (1 - level / levels.length) + 0.12 * (1 - level);
 			const color = mix(
 				THREE,
@@ -130,8 +139,8 @@ export function shardGeometry(THREE: typeof Three): Three.BufferGeometry {
 				SHARD_LOOK.purple,
 				Math.min(1, Math.max(0, share))
 			);
-			face([under[side], under[next], over[next]], color);
-			face([under[side], over[next], over[side]], color);
+			face([item(under, side), item(under, next), item(over, next)], color);
+			face([item(under, side), item(over, next), item(over, side)], color);
 		}
 		// The top point: the lightest green, with a touch of the side's purple.
 		face(

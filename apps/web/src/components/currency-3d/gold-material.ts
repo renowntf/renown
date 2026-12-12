@@ -25,6 +25,9 @@ export const GOLD_LOOK = {
 	stampDepth: 3.2,
 } as const;
 
+/** A colour in linear light: red, green, blue. */
+type StudioColor = readonly [number, number, number];
+
 /** A small studio a shiny icon reflects: its lamps (glowing panels facing
  * the middle) and its walls, from floor through middle to ceiling. */
 export interface StudioRoom {
@@ -34,7 +37,7 @@ export interface StudioRoom {
 		power: number;
 		size: readonly [number, number];
 	}[];
-	walls: readonly (readonly [number, number, number])[];
+	walls: readonly [StudioColor, StudioColor, StudioColor];
 }
 
 /** The studio the gold reflects. Designer's dials: brightness, colour, place. */

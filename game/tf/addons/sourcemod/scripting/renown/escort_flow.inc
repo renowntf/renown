@@ -65,7 +65,9 @@ void OnRenownEscortWaveStarted()
     }
     if (StartRenownEscort())
     {
-        RenownTrace("escort_start", "wave=%d", g_Wave);
+        // The test build names the Courier's client: the self-test's merc
+        // follows that bot, not the standing Engineers that leave with it.
+        RenownTrace("escort_start", "wave=%d courier=%d", g_Wave, GetRenownEscortCourier());
         g_EscortWavesSince = 0;
     }
     else
