@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, setSystemTime, test } from "bun:test";
-import { CONTRACTS, MVM_MISSIONS } from "@renown/game-data";
+import { AOT_ROUTES, CONTRACTS, MVM_MISSIONS } from "@renown/game-data";
 
 import {
 	database,
@@ -211,6 +211,40 @@ describe("Live match board", () => {
 		expect(text).not.toContain(squadmate);
 		expect(text).not.toContain("not-a-real-contract");
 		expect(text).not.toContain('"progress":9');
+	});
+
+	test("an Attack on Teufort match is named by its route, or as Attack on Teufort", async () => {
+		const route = AOT_ROUTES[0];
+		if (!route) {
+			throw new Error("The AOT route list is empty");
+		}
+		await signedIn("merc-live-aot", you);
+		const aot = {
+			map: route.mapId,
+			mode: "aot",
+			playlistId: undefined,
+		};
+		await postJson(
+			"/api/renown/server-live",
+			report({ ...aot, missionId: route.popfile }),
+			headers
+		);
+		let match = (await readLive()).body.match;
+		expect(match?.missionTitle).toBe(route.label);
+		expect(match?.difficulty).toBe(route.difficulty);
+
+		await postJson(
+			"/api/renown/server-live",
+			report({
+				...aot,
+				missionId: "",
+				syncedAt: new Date(Date.now() + 1000).toISOString(),
+			}),
+			headers
+		);
+		match = (await readLive()).body.match;
+		expect(match?.missionTitle).toBe("Attack on Teufort");
+		expect(match?.difficulty).toBeNull();
 	});
 
 	test("a squadmate reads the same match with their own contracts", async () => {

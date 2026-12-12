@@ -73,7 +73,7 @@ export async function readWatchMatches(
 	return rows
 		.filter((stored) => !hidden.has(stored._id) && mercsOf(stored) > 0)
 		.map((stored): WatchListMatch => {
-			const mission = missionOf(stored.missionId);
+			const mission = missionOf(stored.missionId, stored.mode);
 			return {
 				difficulty: mission.difficulty,
 				mapId: stored.map,

@@ -1,4 +1,5 @@
 import {
+	AOT_ROUTES,
 	type LiveMatch,
 	type LiveMatchPlayer,
 	MVM_MISSIONS,
@@ -73,13 +74,38 @@ const MISSIONS = new Map(
 	])
 );
 
-/** A mission's name and difficulty, by its id. */
-export function missionOf(missionId: string): {
+/** The AOT routes, by their id and by their popfile's name. */
+const AOT_BY_KEY = new Map(
+	AOT_ROUTES.flatMap((route) => [
+		[route.id, route] as const,
+		[route.popfile, route] as const,
+	])
+);
+
+/**
+ * A mission's name and difficulty, by its id. An Attack on Teufort server
+ * names its route (or its popfile); one that names neither is still an
+ * Attack on Teufort match, so the page never shows a blank title.
+ */
+export function missionOf(
+	missionId: string,
+	mode?: string
+): {
 	difficulty: string | null;
 	name: string;
 } {
 	const mission = MISSIONS.get(missionId);
-	return { difficulty: mission?.difficulty ?? null, name: mission?.name ?? "" };
+	if (mission) {
+		return { difficulty: mission.difficulty, name: mission.name };
+	}
+	const route = AOT_BY_KEY.get(missionId);
+	if (route) {
+		return { difficulty: route.difficulty, name: route.label };
+	}
+	return {
+		difficulty: null,
+		name: mode === "aot" ? "Attack on Teufort" : "",
+	};
 }
 
 // The real-time radar topic `live:<serverId>` is for the mercs in that match
@@ -140,7 +166,7 @@ export function liveMatchFor(
 		steamId === null
 			? undefined
 			: stored.players.find((player) => player.steamId === steamId);
-	const mission = MISSIONS.get(stored.missionId);
+	const mission = missionOf(stored.missionId, stored.mode);
 	const players = stored.players.map(
 		(player): LiveMatchPlayer => ({
 			alive: player.alive,
@@ -165,7 +191,7 @@ export function liveMatchFor(
 			progress: contract.progress,
 			startProgress: Math.min(contract.startProgress, contract.progress),
 		})),
-		difficulty: mission?.difficulty ?? null,
+		difficulty: mission.difficulty,
 		ducksEarned: stored.ducksEarned,
 		extraction: stored.extraction
 			? {
@@ -179,7 +205,7 @@ export function liveMatchFor(
 		haul: you?.haul ?? 0,
 		mapId: stored.map,
 		maxPlayers: Math.max(stored.maxPlayers, players.length),
-		missionTitle: mission?.name ?? "",
+		missionTitle: mission.name,
 		mode: stored.mode,
 		phase: stored.phase,
 		playedSeconds: stored.playedSeconds ?? null,
