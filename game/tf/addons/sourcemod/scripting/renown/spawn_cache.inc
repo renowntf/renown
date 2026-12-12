@@ -8,6 +8,9 @@
 // up by a timer. Picking a spot from them is spawn_spots.inc.
 // Included from spawn_safety.inc.
 
+// The cache was checked against the map's walk network (PruneRenownClosedSpawnLocations).
+bool g_RenownSpawnLocationsPruned;
+
 void InitializeRenownSpawnCache()
 {
     g_RenownNavCacheReady = false;
@@ -46,6 +49,7 @@ void LoadRenownSpawnLocations()
     }
     g_RenownSpawnLocations.Clear();
     g_RenownSpawnPersistedCount = 0;
+    g_RenownSpawnLocationsPruned = false;
     if (g_Database == null || g_CurrentMap[0] == '\0')
     {
         return;
@@ -103,6 +107,53 @@ void PersistRenownSpawnLocations()
         SQL_FastQuery(g_Database, query);
     }
     g_RenownSpawnPersistedCount = g_RenownSpawnLocations.Length;
+}
+
+// Once per map, on first use: the cached spots off the walk network
+// (spawn_spots.inc) leave the cache and the database. Spots cached before
+// that check could hold robots on a roof or ledge they cannot leave
+// (cp_foundry kept 24 such spots).
+void PruneRenownClosedSpawnLocations()
+{
+    if (g_RenownSpawnLocationsPruned || g_RenownSpawnLocations == null)
+    {
+        return;
+    }
+    g_RenownSpawnLocationsPruned = true;
+    char escapedMap[PLATFORM_MAX_PATH * 2];
+    if (g_Database != null)
+    {
+        SQL_EscapeString(g_Database, g_CurrentMap, escapedMap, sizeof(escapedMap));
+    }
+    int removed;
+    for (int index = g_RenownSpawnLocations.Length - 1; index >= 0; index--)
+    {
+        float origin[3];
+        GetRenownSpawnLocation(index, origin);
+        if (IsRenownNavSpotOpen(origin))
+        {
+            continue;
+        }
+        int point[4];
+        g_RenownSpawnLocations.GetArray(index, point, sizeof(point));
+        g_RenownSpawnLocations.Erase(index);
+        removed++;
+        if (index >= g_RenownSpawnPersistedCount)
+        {
+            continue;
+        }
+        g_RenownSpawnPersistedCount--;
+        if (g_Database != null)
+        {
+            char query[512];
+            FormatEx(query, sizeof(query), "DELETE FROM renown_spawn_locations WHERE map = '%s' AND x = %d AND y = %d AND z = %d;", escapedMap, point[0], point[1], point[2]);
+            SQL_FastQuery(g_Database, query);
+        }
+    }
+    if (removed > 0)
+    {
+        LogMessage("Renown dropped %d cached spawn locations on %s that are off the walk network (%d left)", removed, g_CurrentMap, g_RenownSpawnLocations.Length);
+    }
 }
 
 bool HasRenownSpawnLocation(const int point[4])
@@ -168,7 +219,7 @@ public Action Timer_RenownSpawnCache(Handle timer)
         {
             break;
         }
-        if (FindRenownSafeSpawnCandidate(candidate, safeOrigin, -1, 1.0))
+        if (FindRenownSafeSpawnCandidate(candidate, safeOrigin, -1, 1.0) && IsRenownNavSpotOpen(safeOrigin))
         {
             AddRenownSpawnLocation(safeOrigin);
         }

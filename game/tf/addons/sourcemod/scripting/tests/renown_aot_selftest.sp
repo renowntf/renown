@@ -184,3 +184,5 @@ public Action Timer_AutoStart(Handle timer)
 #include "renown_selftest_wavetick.inc"
 
 #include "renown_selftest_events.inc"
+
+#include "renown_selftest_arrival.inc"

@@ -19,8 +19,10 @@
 //      extension, so the plugin still loads);
 //   3. puts the test build in place of plugins/renown.smx, and the pinned
 //      AOT's aot.smx, configs and missions (tools/aot-source.ts; AOT_DIR for
-//      a local AOT checkout) in place of the server's, starts the server
-//      with -renown_test -renown_test_quit, and waits for it to quit;
+//      a local AOT checkout) in place of the server's (--selftest also
+//      puts in the release's navmesh.smx, tools/navmesh-source.ts, and builds
+//      renown.smx with its include, as the live servers run), starts the
+//      server with -renown_test -renown_test_quit, and waits for it to quit;
 //   4. puts the server's own renown.smx, aot.smx, configs and missions back, always;
 //   5. reads tf/console.log and prints every failed check.
 //
@@ -42,6 +44,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 
 import { aotRuntimeFiles, aotScripting } from "./aot-files";
+import { navmeshSource } from "./navmesh-source";
 import { fixturesText } from "./plugin-test-fixtures";
 import {
 	compileTestBuild,
@@ -268,6 +271,22 @@ async function main(): Promise<number> {
 			await install(from, to.replace(/^.*\//, ""), folder);
 		}
 		if (options.selftest) {
+			// The NavMesh plugin the live servers load: with it Renown moves
+			// robots to its hiding spots (renown_randomize_variant_spawns), the
+			// path that put cp_foundry's robots on a roof (12 Dec 2026).
+			const navmesh = await navmeshSource();
+			const navmeshInclude = join(navmesh, "include");
+			await install(
+				await compileTestBuild(
+					sourcemod,
+					work,
+					withRip,
+					join(navmesh, "navmesh.sp"),
+					[],
+					[navmeshInclude]
+				),
+				"navmesh.smx"
+			);
 			// The bot stand-ins count for robots, contracts, bosses and the
 			// escort (RENOWN_ROBOT_TEST, RENOWN_ESCORT_TEST).
 			const build = await compileTestBuild(
@@ -275,7 +294,8 @@ async function main(): Promise<number> {
 				work,
 				withRip,
 				"renown.sp",
-				["RENOWN_TESTS=1", "RENOWN_ROBOT_TEST=1", "RENOWN_ESCORT_TEST=1"]
+				["RENOWN_TESTS=1", "RENOWN_ROBOT_TEST=1", "RENOWN_ESCORT_TEST=1"],
+				[navmeshInclude]
 			);
 			const selftest = await compileTestBuild(
 				sourcemod,
