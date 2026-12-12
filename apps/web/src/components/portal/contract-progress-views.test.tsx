@@ -9,6 +9,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { BoardContracts as BoardContractsType } from "./board-contracts";
+import { CONTRACTS_TABS } from "./contracts-place";
 import type { ContractsView as ContractsViewType } from "./contracts-view";
 
 // Home "Today" and the Contracts tab show a merc's own progress and nothing
@@ -77,10 +78,17 @@ function today(authenticated: boolean, snapshot: PortalSnapshot): string {
 	);
 }
 
+/** Every tab of Contracts, one after the other, as one page. */
 function contracts(authenticated: boolean, snapshot: PortalSnapshot): string {
-	return renderToStaticMarkup(
-		<ContractsView authenticated={authenticated} snapshot={snapshot} />
-	);
+	return CONTRACTS_TABS.map((tab) =>
+		renderToStaticMarkup(
+			<ContractsView
+				authenticated={authenticated}
+				initialTab={tab}
+				snapshot={snapshot}
+			/>
+		)
+	).join("");
 }
 
 function expectNoSample(html: string) {

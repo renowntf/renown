@@ -17,6 +17,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { LinkSteamPanel } from "./link-steam-panel";
+import { goTo } from "./portal/store-nav";
 import { useStreakPocket } from "./punch-card-rewards";
 import { playSound } from "./sound";
 
@@ -222,12 +223,16 @@ function ContractRerolls({ rerolls }: { rerolls: number }) {
 					data-sound="item-paper"
 					href="/contracts#daily-orders"
 					onClick={(event) => {
-						// On Contracts already: scroll down to the orders.
+						// On Contracts already: scroll down to the orders, or open
+						// the ConTracker tab when another Contracts tab is up.
 						const orders = document.getElementById("daily-orders");
 						if (orders) {
 							event.preventDefault();
 							window.history.replaceState(null, "", "#daily-orders");
 							orders.scrollIntoView({ behavior: "smooth", block: "start" });
+						} else if (window.location.pathname === "/contracts") {
+							event.preventDefault();
+							goTo("/contracts#daily-orders");
 						}
 					}}
 				>

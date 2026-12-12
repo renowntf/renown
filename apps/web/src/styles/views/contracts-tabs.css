@@ -1,0 +1,120 @@
+/* ==========================================================================
+ * Contracts tabs (components/portal/contracts-view.tsx): ConTracker, Daily
+ * duty, Missions, Mastery and Season, as file tabs over one wall, the same
+ * way the Mann Co. Store holds its own (mann-co.css, .mc-tabs).
+ * ========================================================================== */
+
+.cx {
+	--cx-wall: #2b2726;
+	--cx-strip: #1f1b1a;
+	--cx-tab: #2a2523;
+	--cx-tab-hover: #332d2b;
+	--cx-cream: #ece3cb;
+	--cx-dim: #9c8f80;
+	display: grid;
+	min-width: 0;
+	overflow: clip;
+	background: var(--cx-wall);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop-6-50);
+}
+
+.cx-top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 24px;
+	align-items: end;
+	padding: 18px 22px 0;
+	background: var(--rn-stripes), var(--cx-strip);
+}
+
+.cx-tabs {
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.cx-tabs::-webkit-scrollbar {
+	display: none;
+}
+
+.cx-tab {
+	padding: 11px 18px 9px;
+	font-family: var(--rn-display);
+	font-size: 23px;
+	line-height: 1;
+	color: var(--cx-dim);
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+	background: var(--cx-tab);
+	border: 0;
+	border-radius: 11px 11px 0 0;
+	transition:
+		color 90ms ease,
+		background-color 90ms ease;
+}
+
+.cx-tab:hover {
+	color: var(--cx-cream);
+	background: var(--cx-tab-hover);
+}
+
+.cx-tab[aria-selected="true"] {
+	color: var(--cx-cream);
+	background: var(--cx-wall);
+}
+
+.cx-tab:focus-visible {
+	outline: 2px solid var(--cx-cream);
+	outline-offset: -4px;
+}
+
+.cx-stage {
+	display: grid;
+	gap: 40px;
+	min-width: 0;
+	padding: 26px 28px 30px;
+}
+
+@media (max-width: 900px) {
+	.cx-top {
+		padding: 14px 14px 0;
+	}
+
+	.cx-tabs {
+		width: 100%;
+	}
+
+	.cx-stage {
+		padding: 18px 14px 22px;
+	}
+}
+
+@media (max-width: 560px) {
+	.cx-top {
+		padding: 12px 8px 0;
+	}
+
+	.cx-tabs {
+		gap: 4px;
+	}
+
+	.cx-tab {
+		padding: 10px 10px 8px;
+		font-size: 17px;
+	}
+
+	.cx-stage {
+		gap: 28px;
+		padding: 14px 8px 18px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cx-tab {
+		transition: none;
+	}
+}

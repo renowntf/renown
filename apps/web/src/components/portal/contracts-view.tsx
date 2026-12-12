@@ -1,51 +1,165 @@
 "use client";
 
-// Contracts: the ConTracker first, its map holding the daily orders, the
-// weekly operations and the live community boss, whose card opens the whole
-// fight in a dialog (community/community-goal-board.tsx); then the contract
-// cards in their drawer; filter and sort the Mission contracts, pick one from the list,
-// read its objective and pay on the sheet, and follow the season contracts
-// under it. The holiday event's contracts have their own tab
+// Contracts, in tabs like the Mann Co. Store's (store-view.tsx), so each kind
+// of contract has a screen of its own (contracts-place.ts):
+//   ConTracker   the ConTracker, its map holding the daily orders, the
+//                weekly operations and the live community boss, whose card
+//                opens the whole fight in a dialog
+//                (community/community-goal-board.tsx); then the contract
+//                cards in their drawer
+//   Daily duty   the time card
+//   Missions     filter and sort the missions, pick one from the list, read
+//                its objective and pay on the sheet
+//   Mastery      class and weapon mastery
+//   Season       the season's long contracts
+// The holiday event's contracts have their own portal tab
 // (season-event-view.tsx).
 
 import type { PortalSnapshot } from "@renown/game-data";
+import { type MouseEvent, useCallback, useEffect, useRef } from "react";
 
 import { CommunityGoalBoard } from "../community/community-goal-board";
 import { ClassMasteryBoard } from "./class-mastery";
 import { ContractRotationBoard } from "./contract-rotation-board";
+import {
+	CONTRACTS_TAB_LABELS,
+	CONTRACTS_TABS,
+	type ContractsTab,
+} from "./contracts-place";
 import { MissionContracts } from "./contracts-view-missions";
 import { SeasonContracts } from "./contracts-view-season";
 import { DailyDutyBoard } from "./daily-duty";
 import { AuthStrip } from "./shared";
+import { useContractsPlace } from "./use-contracts-place";
 import { WeaponMasteryBoard } from "./weapon-mastery";
 
 export function ContractsView({
 	authenticated,
+	initialTab,
 	snapshot,
 }: {
 	authenticated: boolean;
+	/** The tab drawn before the address is read (tests render each one). */
+	initialTab?: ContractsTab;
 	snapshot: PortalSnapshot;
 }) {
+	const [tab, go] = useContractsPlace(initialTab);
+	const pick = useCallback(
+		(event: MouseEvent<HTMLButtonElement>) => {
+			const next = CONTRACTS_TABS.find(
+				(entry) => entry === event.currentTarget.dataset.tabId
+			);
+			if (next) {
+				go(next);
+			}
+		},
+		[go]
+	);
+
+	// The open tab stays in view in a row of tabs that scrolls on a phone.
+	const tabRow = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		const row = tabRow.current;
+		const open = row?.querySelector<HTMLElement>(`[data-tab-id="${tab}"]`);
+		if (row && open && row.scrollWidth > row.clientWidth) {
+			const left = open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
+			row.scrollTo({ behavior: "smooth", left: Math.max(0, left) });
+		}
+	}, [tab]);
+
 	return (
 		<div className="rn-view">
 			{authenticated ? null : <AuthStrip what="track your contracts" />}
-			<CommunityGoalBoard>
-				{(goal) => (
-					<ContractRotationBoard
+			<div className="cx" data-tab={tab}>
+				<header className="cx-top">
+					<div
+						aria-label="Contracts"
+						className="cx-tabs"
+						ref={tabRow}
+						role="tablist"
+					>
+						{CONTRACTS_TABS.map((entry) => (
+							<button
+								aria-controls="cx-panel"
+								aria-selected={entry === tab}
+								className="cx-tab"
+								data-sound="tab"
+								data-tab-id={entry}
+								data-testid={`contracts-tab-${entry}`}
+								key={entry}
+								onClick={pick}
+								role="tab"
+								type="button"
+							>
+								{CONTRACTS_TAB_LABELS[entry]}
+							</button>
+						))}
+					</div>
+				</header>
+				<section
+					aria-label={CONTRACTS_TAB_LABELS[tab]}
+					className="cx-stage"
+					data-section={tab}
+					id="cx-panel"
+					role="tabpanel"
+				>
+					<ContractsPanel
 						authenticated={authenticated}
-						goal={goal}
 						snapshot={snapshot}
+						tab={tab}
 					/>
-				)}
-			</CommunityGoalBoard>
-			<DailyDutyBoard
-				authenticated={authenticated}
-				name={snapshot.profile.displayName}
-			/>
-			<MissionContracts authenticated={authenticated} snapshot={snapshot} />
-			<ClassMasteryBoard authenticated={authenticated} snapshot={snapshot} />
-			<WeaponMasteryBoard authenticated={authenticated} />
-			<SeasonContracts authenticated={authenticated} snapshot={snapshot} />
+				</section>
+			</div>
 		</div>
 	);
+}
+
+function ContractsPanel({
+	authenticated,
+	snapshot,
+	tab,
+}: {
+	authenticated: boolean;
+	snapshot: PortalSnapshot;
+	tab: ContractsTab;
+}) {
+	switch (tab) {
+		case "duty":
+			return (
+				<DailyDutyBoard
+					authenticated={authenticated}
+					name={snapshot.profile.displayName}
+				/>
+			);
+		case "missions":
+			return (
+				<MissionContracts authenticated={authenticated} snapshot={snapshot} />
+			);
+		case "mastery":
+			return (
+				<>
+					<ClassMasteryBoard
+						authenticated={authenticated}
+						snapshot={snapshot}
+					/>
+					<WeaponMasteryBoard authenticated={authenticated} />
+				</>
+			);
+		case "season":
+			return (
+				<SeasonContracts authenticated={authenticated} snapshot={snapshot} />
+			);
+		default:
+			return (
+				<CommunityGoalBoard>
+					{(goal) => (
+						<ContractRotationBoard
+							authenticated={authenticated}
+							goal={goal}
+							snapshot={snapshot}
+						/>
+					)}
+				</CommunityGoalBoard>
+			);
+	}
 }
