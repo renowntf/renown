@@ -130,6 +130,8 @@ All take a signed-in Steam account and refuse requests another site made a playe
 
 Parties live in the `renown_parties` collection, and the orders to game servers in `renown_server_orders`.
 
+Only a server that follows a playlist (`renown_playlist` set) is ordered to load a mission. A server off every playlist, such as an AOT server on its own map, counts toward Missions but only seats parties that want the mission it runs, or any mission.
+
 ## Staying together
 
 - **Held slots.** For `renown_crew_hold` seconds (5 minutes by default, 0 turns it off) the server keeps a slot for every crew member who is not on it: through the map change, after a crash, or after a look at the website. A stranger who would take a held slot is turned away with a message saying when to try again. Crew members always get in.
