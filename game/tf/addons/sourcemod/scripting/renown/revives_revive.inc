@@ -254,7 +254,7 @@ void NotifyRenownRevive(int owner, const int[] helpers, int helperCount)
             firstHelper = helper;
         }
         validHelpers++;
-        RenownChat(helper, "You got {value}%s{reset} back up.", ownerName);
+        RenownChat(helper, "You got {value}%s{reset} back up", ownerName);
     }
     if (firstHelper == -1)
     {
@@ -263,11 +263,11 @@ void NotifyRenownRevive(int owner, const int[] helpers, int helperCount)
     GetClientName(firstHelper, helperName, sizeof(helperName));
     if (validHelpers > 1)
     {
-        RenownChat(owner, "{value}%s{reset} and %d more got you back up.", helperName, validHelpers - 1);
+        RenownChat(owner, "{value}%s{reset} and %d more got you back up", helperName, validHelpers - 1);
     }
     else
     {
-        RenownChat(owner, "{value}%s{reset} got you back up.", helperName);
+        RenownChat(owner, "{value}%s{reset} got you back up", helperName);
     }
 }
 

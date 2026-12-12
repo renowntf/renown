@@ -228,7 +228,7 @@ void TryRenownQueueReady(int client)
     if (IsRenownMercReady(client))
     {
         g_AutoReadyTaken[client] = true;
-        RenownChat(client, "Everyone the queue sent is in, so you are ready.");
+        RenownChat(client, "Queue is all in, you are ready");
         RenownTrace("queue_ready", "client=%d", client);
     }
 }

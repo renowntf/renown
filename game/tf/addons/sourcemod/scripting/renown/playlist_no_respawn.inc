@@ -93,12 +93,12 @@ void CheckRenownNoRespawnWipe()
     }
     if (g_Mode == Mode_Expedition)
     {
-        RenownChatAll("{error}Every merc is down.{reset} With No Respawns nobody is left to revive them, so the robots take this wave. It starts again with everyone back.");
+        RenownChatAll("{error}Every merc is down{reset}, the wave restarts");
         ShowRenownAnnouncement("SQUAD DOWN\nEvery merc is down\nThe wave starts again");
     }
     else
     {
-        RenownChatAll("{error}Every merc is down.{reset} With No Respawns nobody is left to revive them, so the run is lost.");
+        RenownChatAll("{error}Every merc is down{reset}, the run is lost");
         ShowRenownAnnouncement("SQUAD DOWN\nEvery merc is down\nNo Respawns: the run is lost");
     }
     EndRenownRunAsLoss("every merc is down under No Respawns");

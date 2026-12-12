@@ -122,20 +122,21 @@ public Action CommandRenownBoss(int client, int args)
         type = FindRenownBossType(id);
         if (type == -1)
         {
-            ReplyToCommand(client, "[Renown] Unknown boss. Use horsemann, monoculus, merasmus or skeleton_king.");
+            RenownReply(client, "{error}Unknown boss{reset}, list sent to your console");
+            RenownConsole(client, "Bosses: horsemann, monoculus, merasmus, skeleton_king");
             return Plugin_Handled;
         }
     }
     if (GetRenownBossEntity() != -1 || g_BossSpawner != INVALID_ENT_REFERENCE)
     {
-        ReplyToCommand(client, "[Renown] A Halloween boss is already on the map.");
+        RenownReply(client, "{error}A boss is already on the map{reset}");
         return Plugin_Handled;
     }
     if (!SummonRenownBoss(type))
     {
-        ReplyToCommand(client, "[Renown] Found no spot for %s on this map.", g_RenownBossNames[type]);
+        RenownReply(client, "{error}No spot for %s on this map{reset}", g_RenownBossNames[type]);
         return Plugin_Handled;
     }
-    ReplyToCommand(client, "[Renown] %s is on its way.", g_RenownBossNames[type]);
+    RenownReply(client, "{value}%s{reset} is on its way", g_RenownBossNames[type]);
     return Plugin_Handled;
 }

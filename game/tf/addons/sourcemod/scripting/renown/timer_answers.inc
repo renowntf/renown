@@ -86,7 +86,7 @@ void ShowRenownTimerSplits(int value, int startWave, int personalBestMs, const i
     int rows = splitCount > recordCount ? splitCount : recordCount;
     if (rows == 0)
     {
-        RenownTimerTell(value, "No times on {value}%s{reset} (%s) yet, so there are no splits to show.", title, label);
+        RenownTimerTell(value, "No splits yet on {value}%s{reset} (%s)", title, label);
         return;
     }
     bool usePanel = client > 0 && colored;

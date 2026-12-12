@@ -43,6 +43,7 @@
     "check": "ultracite check apps/web/src/components/renown-portal.tsx apps/web/src/app/admin/page.tsx apps/web/src/app/match/page.tsx apps/web/src/index.css apps/server/src/index.ts apps/server/src/renown-sync-schema.ts packages/game-data/src/index.ts packages/game-data/src/mvm-missions.ts tools/generate-mvm-contract-seed.ts tools/aot-source.ts tools/aot-files.ts tools/seed-season-0.ts packages/auth/src/index.ts packages/auth/src/lib/steam-openid.ts --diagnostic-level=error --assist-enabled=false --skip=style --skip=performance --skip=complexity --skip=suspicious",
     "fix": "ultracite fix",
     "check:lines": "bun tools/check-file-lines.ts --all",
+    "check:chat": "bun tools/check-chat-lines.ts",
     "prepare": "husky"
   },
   "dependencies": {

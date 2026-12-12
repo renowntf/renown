@@ -108,9 +108,9 @@ public void OnRenownEndScreenMotdSetting(QueryCookie cookie, int client, ConVarQ
     }
     if (result == ConVarQuery_Okay && StringToInt(value) != 0)
     {
-        char url[320];
-        FormatRenownEndScreenUrl(url, sizeof(url));
-        RenownChat(client, "Your end screen: {value}%s{reset} (your HTML MOTD is off, so it cannot open in game).", url);
+        char link[320];
+        FormatRenownEndScreenChatLink(link, sizeof(link));
+        RenownChat(client, "End screen: {cmd}%s{reset}", link);
         RenownTrace("end_screen_link", "client=%d", client);
         AskRenownRatingAfterEndScreen(client);
         return;
@@ -149,6 +149,16 @@ void FormatRenownEndScreenUrl(char[] url, int maxlen)
     FormatEx(url, maxlen, "%s/match?runId=%s", site, g_EndScreenRunId);
 }
 
+// The same page for chat: renown.tf/m/<run>, which the site redirects to
+// /match?runId=<run>. No scheme, no query string.
+void FormatRenownEndScreenChatLink(char[] link, int maxlen)
+{
+    char site[256], host[256];
+    GetConVarString(g_CvarPublicMotdUrl, site, sizeof(site));
+    FormatRenownAdvertLink(site, host, sizeof(host));
+    FormatEx(link, maxlen, "%s/m/%s", host, g_EndScreenRunId);
+}
+
 public Action OnRenownMotdClosed(int client, const char[] command, int args)
 {
     if (!IsRenownEndScreenOpen(client))
@@ -178,7 +188,7 @@ public Action CommandRenownEndScreen(int client, int args)
     }
     if (g_EndScreenRunId[0] == '\0')
     {
-        RenownChat(client, "There is no end screen yet. It opens when a run ends.");
+        RenownChat(client, "{error}No end screen until a run ends");
         return Plugin_Handled;
     }
     OpenRenownEndScreen(client);
@@ -205,7 +215,7 @@ bool RenownEndScreensHoldMap()
     {
         g_EndScreenHoldAnnounced = true;
         int left = RoundToCeil(g_EndScreenOpenedAt + GetConVarFloat(g_CvarEndScreenHold) - GetEngineTime());
-        RenownChatAll("The next map loads when everyone closes their end screen, in {value}%d{reset} seconds at most.", left);
+        RenownChatAll("Next map in {value}%d{reset}s or when all end screens close", left);
     }
     RenownTrace("end_screen_hold", "open=%d", open);
     return open > 0;

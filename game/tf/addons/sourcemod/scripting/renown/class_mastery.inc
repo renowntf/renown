@@ -25,7 +25,7 @@ public Action CommandRenownMastery(int client, int args)
     int classIndex = view_as<int>(TF2_GetPlayerClass(client));
     if (classIndex < 1 || classIndex > 9)
     {
-        RenownChat(client, "Pick a class to see its mastery contracts.");
+        RenownChat(client, "Pick a class to see its mastery ranks");
         return Plugin_Handled;
     }
     char prefix[48];
@@ -40,20 +40,21 @@ public Action CommandRenownMastery(int client, int args)
         EnsureContractPeriod(client, contract);
         if (g_ContractCompleted[client][contract])
         {
-            RenownChat(client, "{value}%s{reset}: done.", g_ContractDisplayNames[contract]);
+            RenownConsole(client, "%s: done", g_ContractDisplayNames[contract]);
         }
         else
         {
-            RenownChat(client, "{value}%s{reset}: %d / %d.", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
+            RenownConsole(client, "%s: %d / %d", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
         }
         shown++;
     }
     if (shown == 0)
     {
-        RenownChat(client, "Class mastery contracts are not loaded on this server yet.");
+        RenownChat(client, "{error}Class mastery is not loaded here yet");
         return Plugin_Handled;
     }
-    RenownChat(client, "Ranks count in order from I to V. Rank V makes you that class's {value}Master{reset}; all nine make you a {value}Grand Mercenary{reset}. Your ranks are on {value}renown.tf{reset}.");
+    RenownConsole(client, "Ranks count in order from I to V. Rank V makes you that class's Master, all nine make you a Grand Mercenary. Your ranks are on {cmd}renown.tf{reset}");
+    RenownChat(client, "Mastery ranks sent to your console");
     return Plugin_Handled;
 }
 
@@ -100,19 +101,19 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         if (xp > 0)
         {
             GrantRenownXp(client, xp);
-            RenownChat(client, "Class mastery: {value}%s{reset} reached. {value}+%d XP{reset}.", name, xp);
+            RenownChat(client, "Class mastery: {value}%s{reset}, {value}+%d XP{reset}", name, xp);
         }
         else
         {
-            RenownChat(client, "Class mastery: {value}%s{reset} reached.", name);
+            RenownChat(client, "Class mastery: {value}%s{reset}", name);
         }
         if (title[0] != '\0')
         {
-            RenownChat(client, "New title earned: {value}%s{reset}.", title);
+            RenownChat(client, "Title earned: {value}%s{reset}", title);
             // A Master and a Grand Mercenary are news for the whole server.
             if (level >= 5 || StrEqual(classId, "grand"))
             {
-                RenownChatAll("{value}%N{reset} is now a {value}%s{reset}!", client, title);
+                RenownChatAll("{value}%N{reset} is now a {value}%s{reset}", client, title);
             }
         }
         told++;

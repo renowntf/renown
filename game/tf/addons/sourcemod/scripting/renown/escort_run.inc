@@ -78,7 +78,7 @@ bool LaunchRenownEscortCourier()
     }
     else
     {
-        RenownChatAll("A {value}Mann Co. Courier{reset} is heading for the drop point. It only walks while a merc is close by. Keep it alive.");
+        RenownChatAll("Walk the {value}Mann Co. Courier{reset} to the drop point");
         ShowRenownAnnouncement("ESCORT\nGet the Courier to the drop point\nStay close to keep it moving");
     }
     LogMessage("Renown escort started on %s: %d waypoints, %.0f units", g_CurrentMap, g_EscortWaypointCount, g_EscortCumulative[g_EscortWaypointCount - 1]);
@@ -185,12 +185,12 @@ void CompleteRenownEscort(int courier)
     char announcement[160];
     if (xp > 0)
     {
-        RenownChatAll("{value}The Courier reached the drop point.{reset} Every merc earns {value}+%d XP{reset}.", xp);
+        RenownChatAll("{value}Courier delivered{reset}, {value}+%d XP{reset} each", xp);
         FormatEx(announcement, sizeof(announcement), "ESCORT COMPLETE\nThe Courier reached the drop point\n+%d XP for every merc", xp);
     }
     else
     {
-        RenownChatAll("{value}The Courier reached the drop point.{reset}");
+        RenownChatAll("{value}Courier delivered{reset}");
         strcopy(announcement, sizeof(announcement), "ESCORT COMPLETE\nThe Courier reached the drop point");
     }
     ShowRenownAnnouncement(announcement);
@@ -202,7 +202,7 @@ void FailRenownEscort()
     RenownTrace("escort_fail", "wave=%d", g_Wave);
     StopRenownEscort(true);
     EmitSoundToAll(RENOWN_ESCORT_SOUND_FAILED);
-    RenownChatAll("{error}The Courier is down. Escort failed.{reset} No reward this time.");
+    RenownChatAll("{error}The Courier is down{reset}, escort failed");
     ShowRenownAnnouncement("ESCORT FAILED\nThe Courier is down. Escort failed.\nThe run goes on");
     LogMessage("Renown escort failed on %s", g_CurrentMap);
 }

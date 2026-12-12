@@ -53,7 +53,7 @@ public int RenownGauntletPickMenuHandler(Menu menu, MenuAction action, int clien
     }
     if (action == MenuAction_Cancel && item == MenuCancel_Exit && HasRenownGauntletPick(client))
     {
-        RenownChat(client, "Type {value}!perk{reset} to see your offers again. In {value}%d{reset} s the first one is taken.", GetRenownGauntletPickSecondsLeft());
+        RenownChat(client, "{cmd}!perk{reset} to see your offers, auto-pick in {value}%d{reset} s", GetRenownGauntletPickSecondsLeft());
         return 0;
     }
     if (action != MenuAction_Select)
@@ -118,11 +118,11 @@ public Action CommandRenownGauntletPerk(int client, int args)
     {
         if (IsRenownGauntletRun())
         {
-            RenownChat(client, "No perk to pick right now. Clear a wave and three offers come.");
+            RenownChat(client, "No perk to pick right now");
         }
         else
         {
-            RenownChat(client, "Perks are picked in the {value}Gauntlet{reset} playlist, after every wave.");
+            RenownChat(client, "Perks are only in the {value}Gauntlet{reset} playlist");
         }
         return Plugin_Handled;
     }
@@ -134,7 +134,7 @@ public Action CommandRenownGauntletPerk(int client, int args)
     int slot = GetCmdArgInt(1) - 1;
     if (!TakeRenownGauntletOffer(client, slot, "command"))
     {
-        RenownChat(client, "Pick {value}1{reset} to {value}%d{reset}: !perk 1", g_GauntletOfferCount[client]);
+        RenownChat(client, "Type {cmd}!perk 1{reset} to {cmd}!perk %d{reset}", g_GauntletOfferCount[client]);
     }
     return Plugin_Handled;
 }
@@ -149,7 +149,7 @@ public Action CommandRenownGauntletPerks(int client, int args)
     FormatRenownGauntletBuild(client, list, sizeof(list));
     if (list[0] == '\0')
     {
-        RenownChat(client, "You hold no perks this run.");
+        RenownChat(client, "You hold no perks this run");
         return Plugin_Handled;
     }
     RenownChat(client, "Your perks this run: {value}%s{reset}", list);

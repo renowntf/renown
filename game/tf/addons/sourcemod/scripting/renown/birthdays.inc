@@ -194,7 +194,7 @@ void ApplyRenownBirthdayNews(int client, HTTPResponse response)
     if (!boostWasOn && g_RenownBirthdayBoostUntil[client] > 0)
     {
         int hours = (g_RenownBirthdayBoostUntil[client] - now + 3599) / 3600;
-        RenownChat(client, "Birthday Boost: {value}double XP{reset} for the next %d hour%s.", hours, hours == 1 ? "" : "s");
+        RenownChat(client, "Birthday Boost: {value}2x XP{reset} for %d hour%s", hours, hours == 1 ? "" : "s");
     }
 
     bool week = GetRenownJsonBool(birthday, "week");
@@ -202,7 +202,7 @@ void ApplyRenownBirthdayNews(int client, HTTPResponse response)
     if (week && g_RenownBirthdayWeekToldUserId[client] != userId)
     {
         g_RenownBirthdayWeekToldUserId[client] = userId;
-        RenownChatAll("It's {value}%N{reset}'s birthday week! Friends can send a slice of cake at {value}%s/items#gifts{reset}.", client, RENOWN_WEB_URL);
+        RenownChatAll("It's {value}%N{reset}'s birthday week", client);
     }
 
     int paid = 0;
@@ -230,7 +230,7 @@ void ApplyRenownBirthdayNews(int client, HTTPResponse response)
             }
             CleanRenownChatText(label, sizeof(label));
             GrantRenownXp(client, xp);
-            RenownChat(client, "%s. {value}+%d XP{reset}.", label, xp);
+            RenownChat(client, "%s: {value}+%d XP{reset}", label, xp);
             paid++;
         }
         delete grants;
@@ -246,7 +246,7 @@ void ApplyRenownBirthdayNews(int client, HTTPResponse response)
         delete list;
         if (gifts > 0)
         {
-            RenownChat(client, "Happy birthday, Team Fortress! You got {value}%s{reset}. See them at {value}%s/items{reset}.", named, RENOWN_WEB_URL);
+            RenownChat(client, "TF2 birthday: you got {value}%s{reset}", named);
         }
     }
     delete birthday;

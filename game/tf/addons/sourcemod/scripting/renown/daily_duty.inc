@@ -58,7 +58,7 @@ void RaiseRenownSquadBanner(const char[] by)
     {
         g_RenownBannerRemainder[client] = 0;
     }
-    RenownChatAll("{value}%s{reset} planted a Squad Banner: everybody earns {value}+%d%% XP{reset} this mission.", by, RENOWN_SQUAD_BANNER_PERCENT);
+    RenownChatAll("{value}%s{reset}'s Squad Banner: {value}+%d%% XP{reset} for all", by, RENOWN_SQUAD_BANNER_PERCENT);
 }
 
 // StartRenownRun: a banner that came between missions flies now.
@@ -124,7 +124,7 @@ void ApplyRenownDutyNews(int client, HTTPResponse response)
     if (!boostWasOn && g_RenownDutyBoostUntil[client] > 0)
     {
         int hours = (g_RenownDutyBoostUntil[client] - now + 3599) / 3600;
-        RenownChat(client, "Daily duty: {value}double XP{reset} for the next %d hour%s.", hours, hours == 1 ? "" : "s");
+        RenownChat(client, "Daily duty: {value}2x XP{reset} for %d hour%s", hours, hours == 1 ? "" : "s");
     }
 
     if (GetRenownJsonBool(duty, "banner"))
@@ -141,7 +141,7 @@ void ApplyRenownDutyNews(int client, HTTPResponse response)
             // Between missions, or one is up already: it flies next mission.
             g_RenownBannerPending = true;
             strcopy(g_RenownBannerBy, sizeof(g_RenownBannerBy), name);
-            RenownChat(client, "Your Squad Banner flies in the next mission.");
+            RenownChat(client, "Your Squad Banner flies next mission");
         }
     }
 
@@ -156,11 +156,11 @@ void ApplyRenownDutyNews(int client, HTTPResponse response)
         CleanRenownChatText(reward, sizeof(reward));
         if (day > 0 && reward[0] != '\0')
         {
-            RenownChat(client, "Wave cleared: your daily duty card is punched, day {value}%d{reset} in a row. Star day: {value}%s{reset}.", day, reward);
+            RenownChat(client, "Daily duty day {value}%d{reset} punched: {value}%s{reset}", day, reward);
         }
         else if (day > 0)
         {
-            RenownChat(client, "Wave cleared: your daily duty card is punched, day {value}%d{reset} in a row.", day);
+            RenownChat(client, "Daily duty day {value}%d{reset} punched", day);
         }
     }
     delete duty;

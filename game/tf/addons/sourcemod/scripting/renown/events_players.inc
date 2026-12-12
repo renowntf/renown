@@ -77,7 +77,9 @@ public Action Timer_RenownGreeting(Handle timer, any userId)
         return Plugin_Stop;
     }
     g_RenownGreetedUserId[client] = userId;
-    RenownChat(client, "This is {value}Renown{reset}: co-op MvM where your career, contracts and tokens carry over. Type {value}!renown{reset} for the menu.");
+    RenownChat(client, "Your career carries over: {cmd}!renown{reset} for the menu");
+    // One line at a time: the next advert waits a minute.
+    HoldRenownAdverts();
     return Plugin_Stop;
 }
 
