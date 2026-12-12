@@ -58,6 +58,7 @@
 // Spells never hurt their caster or teammates.
 #include "renown/spell_friendly_fire.inc"
 #include "renown/spellshop.inc"
+#include "renown/expedition_extras.inc"
 #include "renown/skeletons.inc"
 #include "renown/leaderboards.inc"
 #include "renown/tf_loadout.inc"
@@ -307,6 +308,9 @@ public void OnConfigsExecuted()
     // After renown_mode is applied: the playlist answer overrides it.
     RenownPlaylistConfigsExecuted();
     RenownAdvertsConfigsExecuted();
+    // After the cfg files and the playlist: spells, sprint and weapon drops
+    // for this mode (expedition_extras.inc).
+    ApplyRenownExtras();
 }
 
 public void OnClientPutInServer(int client)
