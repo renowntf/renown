@@ -192,11 +192,11 @@ void OnRenownGauntletWaveCleared()
     RenownTrace("gauntlet_wave_clear", "wave=%d depth=%d boss=%d parts=%d", wave, g_GauntletDepth, boss, g_GauntletSpareParts);
     if (IsRenownGauntletBossWave(wave + 1))
     {
-        RenownChatAll("Wave {value}%d{reset} cleared. A {value}Halloween boss{reset} joins the next wave.", wave);
+        RenownChatAll("Wave {value}%d{reset} cleared, a {value}Halloween boss{reset} is next", wave);
     }
     else
     {
-        RenownChatAll("Wave {value}%d{reset} cleared. {value}%d{reset} Spare Part%s left.", wave, g_GauntletSpareParts, g_GauntletSpareParts == 1 ? "" : "s");
+        RenownChatAll("Wave %d cleared, Spare Parts: {value}%d{reset}", wave, g_GauntletSpareParts);
     }
     if (OpenRenownGauntletPicks(wave, g_GauntletUnusualNext))
     {
@@ -214,7 +214,7 @@ void OnRenownGauntletWipe()
     {
         g_GauntletSpareParts = left;
         RenownTrace("gauntlet_wipe", "wave=%d parts_left=%d", GetRenownGauntletWave(), left);
-        RenownChatAll("{error}The squad is down.{reset} A Spare Part gets everyone back up: wave {value}%d{reset} starts again. {value}%d{reset} left.", GetRenownGauntletWave(), left);
+        RenownChatAll("{error}Squad down{reset}, wave %d restarts, {value}%d{reset} parts left", GetRenownGauntletWave(), left);
         char announcement[128];
         FormatEx(announcement, sizeof(announcement), "SQUAD DOWN\nOne Spare Part spent\n%d left · Wave %d again", left, GetRenownGauntletWave());
         ShowRenownAnnouncement(announcement);
@@ -223,7 +223,7 @@ void OnRenownGauntletWipe()
     }
     g_GauntletLost = true;
     RenownTrace("gauntlet_run_over", "depth=%d wave=%d", g_GauntletDepth, GetRenownGauntletWave());
-    RenownChatAll("{error}The squad is down with no Spare Part left.{reset} The Gauntlet ends at depth {value}%d{reset}.", g_GauntletDepth);
+    RenownChatAll("{error}No Spare Parts left{reset}, Gauntlet over at depth {value}%d{reset}", g_GauntletDepth);
     char over[128];
     FormatEx(over, sizeof(over), "GAUNTLET OVER\nNo Spare Parts left\nDepth %d · %d stars", g_GauntletDepth, RenownGauntletStars(g_GauntletDepth));
     ShowRenownAnnouncement(over);
@@ -248,7 +248,7 @@ void AddRenownGauntletSparePart(int client)
 {
     g_GauntletSpareParts++;
     RenownTrace("gauntlet_spare_part", "client=%d parts=%d", client, g_GauntletSpareParts);
-    RenownChatAll("{value}%N{reset} found a {value}Spare Part{reset}. The squad has {value}%d{reset}.", client, g_GauntletSpareParts);
+    RenownChatAll("{value}%N{reset} found a Spare Part, now {value}%d{reset}", client, g_GauntletSpareParts);
 }
 
 // The rules tick (modes_expedition.inc), four times a second.

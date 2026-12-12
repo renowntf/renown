@@ -11,6 +11,9 @@
 #tryinclude <sourcecomms>
 #define REQUIRE_PLUGIN
 
+// Renown: chat goes through renown_chat.inc (one voice for the server).
+#include <renown_chat>
+
 #define PLUGIN_VERSION "6.6.1"
 #define PLUGIN_PREFIX "\x03Chat Annotations\x01"
 
@@ -658,11 +661,11 @@ public int MenuHandler_Settings(Menu menu, MenuAction action, int client, int pa
                     
                     if (g_bAnnEnabled[client])
                     {
-                        PrintToChat(client, "\x01[%s]\x01 Enable: \x05Chat", PLUGIN_PREFIX);
+                        RenownChat(client, "Chat callouts {value}on{reset}");
                     }
                     else
                     {
-                        PrintToChat(client, "\x01[%s]\x01 Disable: \x05Chat", PLUGIN_PREFIX);
+                        RenownChat(client, "Chat callouts {value}off{reset}");
 
                         for (int t = 1; t <= MaxClients; t++)
                         {
@@ -683,11 +686,11 @@ public int MenuHandler_Settings(Menu menu, MenuAction action, int client, int pa
 
                     if (g_bAnnEnabled[client] && g_bAnnSound[client] && sound[0] != '\0')
                     {
-                        PrintToChat(client, "\x01[%s]\x01 Enable: \x05Sound", PLUGIN_PREFIX);
+                        RenownChat(client, "Callout sound {value}on{reset}");
                     }
                     else
                     {
-                        PrintToChat(client, "\x01[%s]\x01 Disable: \x05Sound", PLUGIN_PREFIX);
+                        RenownChat(client, "Callout sound {value}off{reset}");
                     }
                 }
                 case 2:
@@ -699,11 +702,11 @@ public int MenuHandler_Settings(Menu menu, MenuAction action, int client, int pa
                     
                     if (g_bAnnEnabled[client] && g_bAnnRange[client] && See)
                     {
-                        PrintToChat(client, "\x01[%s]\x01 Enable: \x05Range", PLUGIN_PREFIX);
+                        RenownChat(client, "Callout range {value}on{reset}");
                     }
                     else
                     {
-                        PrintToChat(client, "\x01[%s]\x01 Disable: \x05Range", PLUGIN_PREFIX);
+                        RenownChat(client, "Callout range {value}off{reset}");
                     }
                 }
             }

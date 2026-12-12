@@ -23,8 +23,10 @@ export const BLITZ_MODIFIER_POOL: readonly ModifierPoolEntry[] = [
 export const MISSIONS_WEEKEND_POOL: readonly ModifierPoolEntry[] = [
 	BOT_MULTIPLIER_FAMILY,
 ];
-/** Expeditions roll one of these every other day, at the run's start. */
+/** Expeditions roll one of these every other day, at the run's start.
+ * Haunted (skeletons and Halloween bosses) is rolled here only. */
 export const EXPEDITIONS_MODIFIER_POOL: readonly ModifierPoolEntry[] = [
+	"haunted",
 	BOT_MULTIPLIER_FAMILY,
 ];
 /**

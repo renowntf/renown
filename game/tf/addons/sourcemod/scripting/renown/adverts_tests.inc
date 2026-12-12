@@ -34,18 +34,20 @@ public void RenownTest_Adverts()
 
     // Placeholders, and '%' made safe for the chat format string.
     char line[RENOWN_CHAT_LENGTH];
-    FormatRenownAdvertLine("Host your own TF2 server: {value}{alchemy}{reset}", "https://renown.tf/", RENOWN_ADVERTS_ALCHEMY_URL, line, sizeof(line));
-    AssertStrEq("the Alchemy line", line, "Host your own TF2 server: {value}alchemy.titan.tf/?utm_source=renown&utm_medium=renown-chat&utm_campaign=evergreen{reset}");
-    FormatRenownAdvertLine("See {portal}/records", "https://renown.tf/", RENOWN_ADVERTS_ALCHEMY_URL, line, sizeof(line));
+    FormatRenownAdvertLine("Host your own TF2 server: {cmd}{alchemy}{reset}", "https://renown.tf/", line, sizeof(line));
+    AssertStrEq("the Alchemy line is the short link", line, "Host your own TF2 server: {cmd}renown.tf/host{reset}");
+    FormatRenownAdvertLine("See {portal}/records", "https://renown.tf/", line, sizeof(line));
     AssertStrEq("the portal link", line, "See renown.tf/records");
-    FormatRenownAdvertLine("100% {alchemy}", "", "http://a.example/x%20y", line, sizeof(line));
+    FormatRenownAdvertLine("100% {portal}", "http://a.example/x%20y", line, sizeof(line));
     AssertStrEq("percent signs doubled", line, "100%% a.example/x%%20y");
+    FormatRenownAdvertLine("{portal}", "https://renown.tf/?utm_source=x#top", line, sizeof(line));
+    AssertStrEq("no query string in chat", line, "renown.tf");
 
     // The calendar's line and its checks.
     char raw[RENOWN_ADVERTS_LINE];
     BuildRenownAdvertPromoLine("A server for Smissmas", raw, sizeof(raw));
-    FormatRenownAdvertLine(raw, "https://renown.tf", "https://alchemy.titan.tf/?utm_source=renown&utm_medium=renown-chat&utm_campaign=smissmas-2026", line, sizeof(line));
-    AssertStrEq("a tentpole line", line, "A server for Smissmas: {value}alchemy.titan.tf/?utm_source=renown&utm_medium=renown-chat&utm_campaign=smissmas-2026{reset}");
+    FormatRenownAdvertLine(raw, "https://renown.tf", line, sizeof(line));
+    AssertStrEq("a tentpole line", line, "A server for Smissmas: {cmd}renown.tf/host{reset}");
     AssertTrue("an https link", IsRenownAdvertUrl("https://alchemy.titan.tf/?a=b"));
     AssertFalse("not a web link", IsRenownAdvertUrl("javascript:alert(1)"));
     AssertFalse("a link with a space", IsRenownAdvertUrl("https://alchemy.titan.tf/ x"));

@@ -59,7 +59,7 @@ void StartRenownRun()
     RenownTrace("run_start", "mode=%s map=%s mission=%s", g_Mode == Mode_Expedition ? "expedition" : g_Mode == Mode_Aot ? "aot" : "rift", g_CurrentMap, g_CurrentMission);
     StartNextThreatWave();
     bool charged = RenownRareGradesActive();
-    RenownChatAll("%s started on {value}%s{reset}.%s Type !renown for the menu.", GetModeDisplayName(), g_CurrentMap, charged ? " Robots can arrive Overcharged, Megacharged or Chaos." : "");
+    RenownChatAll("%s started, {cmd}!renown{reset} for the menu", GetModeDisplayName());
     char startAnnouncement[192];
     FormatEx(startAnnouncement, sizeof(startAnnouncement), "%s ONLINE\nMap: %s%s", GetModeDisplayName(), g_CurrentMap, charged ? "\nWatch for charged robots" : "");
     ShowRenownAnnouncement(startAnnouncement);

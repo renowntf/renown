@@ -39,11 +39,11 @@ void AnnounceRenownSeasonPass(int client, HTTPResponse response)
     }
     if (waiting > 1)
     {
-        RenownChat(client, "Season pass level {value}%d{reset}: {value}%d rewards{reset} are waiting for you on {value}renown.tf{reset}.", level, waiting);
+        RenownChat(client, "Season pass level {value}%d{reset}: {value}%d rewards{reset} on {cmd}renown.tf{reset}", level, waiting);
     }
     else
     {
-        RenownChat(client, "Season pass level {value}%d{reset}: a reward is waiting for you on {value}renown.tf{reset}.", level);
+        RenownChat(client, "Season pass level {value}%d{reset}: {value}1 reward{reset} on {cmd}renown.tf{reset}", level);
     }
 }
 #endif

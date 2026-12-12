@@ -170,7 +170,7 @@ void AnnounceRenownRaidStart()
 {
     int seconds = GetConVarInt(g_CvarRaidSeconds);
     EmitSoundToAll(RENOWN_RAID_SOUND_START);
-    RenownChatAll("{value}Raid!{reset} Capture %d control points in order before %d:%02d runs out. Only the next point is live; the robots on it hold your capture.", g_RaidPointCount, seconds / 60, seconds % 60);
+    RenownChatAll("Capture {value}%d{reset} points in order before %d:%02d", g_RaidPointCount, seconds / 60, seconds % 60);
     char announcement[160];
     FormatEx(announcement, sizeof(announcement), "RAID\nCapture %d points in order\n%d:%02d on the clock", g_RaidPointCount, seconds / 60, seconds % 60);
     ShowRenownAnnouncement(announcement);
@@ -202,29 +202,29 @@ public Action CommandRenownRaid(int client, int args)
     {
         if (!g_RaidActive)
         {
-            RenownReply(client, "No raid is running.");
+            RenownReply(client, "No raid is running");
             return Plugin_Handled;
         }
         StopRenownRaid();
-        RenownReply(client, "The raid was called off.");
+        RenownReply(client, "Raid called off");
         return Plugin_Handled;
     }
     if (g_RaidActive)
     {
-        RenownReply(client, "A raid is already running. Use sm_renown_raid stop first.");
+        RenownReply(client, "{error}Already running{reset}, {cmd}sm_renown_raid stop{reset} first");
         return Plugin_Handled;
     }
     if (!g_RunActive || GetRenownRunObjective() != RenownObjective_Raid)
     {
-        RenownReply(client, "{error}A raid needs a running Expedition with the Raid objective (renown_objective raid, or the Raid playlist).");
+        RenownReply(client, "{error}Needs an Expedition on the Raid objective");
         return Plugin_Handled;
     }
     if (!StartRenownRaid())
     {
-        RenownReply(client, "{error}No raid fits this map. The server log has the details.");
+        RenownReply(client, "{error}No raid fits this map{reset}, see server log");
         return Plugin_Handled;
     }
-    RenownReply(client, "Raid started: %d points.", g_RaidPointCount);
+    RenownReply(client, "Raid started: {value}%d{reset} points", g_RaidPointCount);
     return Plugin_Handled;
 }
 

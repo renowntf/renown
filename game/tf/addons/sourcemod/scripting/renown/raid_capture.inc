@@ -123,11 +123,11 @@ void CaptureRenownRaidPoint()
     }
     if (xp > 0)
     {
-        RenownChatAll("Point %s captured. %d to go. Every merc earns {value}+%d XP{reset}.", name, left, xp);
+        RenownChatAll("Point %s taken, %d to go, {value}+%d XP{reset}", name, left, xp);
     }
     else
     {
-        RenownChatAll("Point %s captured. %d to go.", name, left);
+        RenownChatAll("Point %s taken, %d to go", name, left);
     }
     g_RaidCurrent++;
     g_RaidProgress = 0.0;
@@ -143,11 +143,11 @@ void WinRenownRaid()
     RenownTrace("raid_clear", "points=%d seconds_left=%d", g_RaidPointCount, left);
     if (xp > 0)
     {
-        RenownChatAll("{value}Raid cleared!{reset} Every point taken with %d:%02d to spare. Every merc earns {value}+%d XP{reset}.", left / 60, left % 60, xp);
+        RenownChatAll("{value}Raid cleared{reset}, %d:%02d left, {value}+%d XP{reset}", left / 60, left % 60, xp);
     }
     else
     {
-        RenownChatAll("{value}Raid cleared!{reset} Every point taken with %d:%02d to spare.", left / 60, left % 60);
+        RenownChatAll("{value}Raid cleared{reset}, %d:%02d left", left / 60, left % 60);
     }
     ShowRenownAnnouncement("RAID CLEARED\nEvery point is yours\nThe robots lose this round");
     StopRenownRaid();
@@ -163,7 +163,7 @@ void LoseRenownRaid()
     GetRenownRaidPointName(g_RaidCurrent, name, sizeof(name));
     RenownTrace("raid_clock_out", "point=%s", name);
     EmitSoundToAll(RENOWN_SOUND_MISSION_FAIL);
-    RenownChatAll("{error}Time is up.{reset} The raid stopped at point %s of %d. A new raid starts with the next wave.", name, g_RaidPointCount);
+    RenownChatAll("{error}Time is up{reset} at point %s of %d", name, g_RaidPointCount);
     ShowRenownAnnouncement("RAID FAILED\nThe clock ran out\nA new raid starts next wave");
     StopRenownRaid();
 }

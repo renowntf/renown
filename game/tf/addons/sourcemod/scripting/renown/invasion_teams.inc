@@ -152,7 +152,7 @@ void SetRenownInvasionReady(int client, bool ready)
     g_RenownInvasionReady[client] = ready;
     int robots, readyRobots;
     CountRenownInvasionReady(robots, readyRobots);
-    RenownChatAll("{value}%N{reset} is %s (%d of %d robots ready).", client, ready ? "ready" : "not ready", readyRobots, robots);
+    RenownChatAll("{value}%N{reset} is %s (%d/%d)", client, ready ? "ready" : "not ready", readyRobots, robots);
     RenownTrace("invasion_ready", "client=%d ready=%d robots=%d ready_robots=%d", client, ready, robots, readyRobots);
 }
 

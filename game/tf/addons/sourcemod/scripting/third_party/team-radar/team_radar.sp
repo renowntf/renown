@@ -4,6 +4,8 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <clientprefs>
+// Renown: chat goes through renown_chat.inc (one voice for the server).
+#include <renown_chat>
 
 #pragma newdecls required
 
@@ -256,7 +258,7 @@ void SaveRadarPosition(int client) {
 
 public Action Command_RadarMenu(int client, int args) {
     if (client == 0) {
-        ReplyToCommand(client, "This command can only be used in-game.");
+        RenownReply(client, "Only works in game");
         return Plugin_Handled;
     }
     
@@ -314,7 +316,7 @@ public int ColorMenuHandler(Menu menu, MenuAction action, int param1, int param2
             
             if (StrEqual(info, "reset")) {
                 ResetAllColors(param1);
-                PrintToChat(param1, "Radar colors have been reset.");
+                RenownChat(param1, "Radar colors reset");
                 ShowColorMenu(param1);
             } else {
                 ShowColorSelectionMenu(param1, info);
@@ -421,7 +423,7 @@ public int RadarMenuHandler(Menu menu, MenuAction action, int param1, int param2
             
             if (StrEqual(info, "toggle")) {
                 g_bRadarEnabled[param1] = !g_bRadarEnabled[param1];
-                PrintToChat(param1, "Radar has been %s.", g_bRadarEnabled[param1] ? "enabled" : "disabled");
+                RenownChat(param1, "Radar {value}%s{reset}", g_bRadarEnabled[param1] ? "on" : "off");
             }
             else if (StrEqual(info, "position")) {
                 ShowPositionMenu(param1);
@@ -436,7 +438,7 @@ public int RadarMenuHandler(Menu menu, MenuAction action, int param1, int param2
             }
 			else if (StrEqual(info, "spies")) {
                 g_cvShowDisguisedSpies.SetBool(!g_cvShowDisguisedSpies.BoolValue);
-                PrintToChat(param1, "Show Disguised Spies: %s", g_cvShowDisguisedSpies.BoolValue ? "On" : "Off");
+                RenownChat(param1, "Show disguised spies {value}%s{reset}", g_cvShowDisguisedSpies.BoolValue ? "on" : "off");
             }
             ShowRadarMenu(param1); // Show the menu again after any action
         }
@@ -475,7 +477,7 @@ public int PositionMenuHandler(Menu menu, MenuAction action, int param1, int par
         }
         case MenuAction_Cancel: {
             if (param2 == MenuCancel_ExitBack || param2 == MenuCancel_Exit) {
-                PrintToChat(param1, "Radar position updated and saved.");
+                RenownChat(param1, "Radar position saved");
                 if (param2 == MenuCancel_ExitBack) {
                     ShowRadarMenu(param1);
                 }
@@ -492,14 +494,14 @@ public Action Command_ReloadConfig(int client, int args) {
     LogMessage("Reloading radar configuration...");
     LoadConfig();
     if (g_bConfigLoaded) {
-        ReplyToCommand(client, "[Radar] Configuration reloaded successfully.");
+        RenownReply(client, "Radar config reloaded");
         
         // Recreate the timer with the new update interval
         delete g_hUpdateTimer;
         g_hUpdateTimer = CreateTimer(g_cvUpdateInterval.FloatValue, Timer_UpdateMiniMap, _, TIMER_REPEAT);
     }
     else {
-        ReplyToCommand(client, "[Radar] Failed to reload configuration. Check server logs for details.");
+        RenownReply(client, "Radar config {error}failed to reload{reset}, see server log");
     }
     
     return Plugin_Handled;
@@ -511,7 +513,7 @@ public Action Command_Ping(int client, int args) {
     
     float currentTime = GetGameTime();
     if (currentTime - g_LastPingTime[client] < g_cvPingCooldown.FloatValue) {
-        PrintToChat(client, "You must wait before pinging again.");
+        RenownChat(client, "Ping {error}on cooldown{reset}");
         return Plugin_Handled;
     }
     
@@ -536,10 +538,10 @@ public Action Command_Ping(int client, int args) {
         g_PingPositions[client][oldestIndex] = endPos;
         g_PingTimes[client][oldestIndex] = currentTime;
         g_LastPingTime[client] = currentTime;
-        PrintToTeam(client, "Teammate has pinged a location!");
+        PrintToTeam(client, "A teammate pinged the radar");
     }
     else {
-        PrintToChat(client, "Couldn't find a valid position to ping.");
+        RenownChat(client, "Can't ping there: {error}no valid spot{reset}");
     }
     return Plugin_Handled;
 }
@@ -698,7 +700,7 @@ void PrintToTeam(int client, const char[] message) {
     int team = GetClientTeam(client);
     for (int i = 1; i <= MaxClients; i++) {
         if (IsValidClient(i) && IsClientInGame(i) && GetClientTeam(i) == team) {
-            PrintToChat(i, message);
+            RenownChat(i, "%s", message);
         }
     }
 }
