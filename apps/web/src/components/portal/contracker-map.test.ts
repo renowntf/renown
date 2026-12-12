@@ -46,11 +46,17 @@ describe("the ConTracker map", () => {
 	test("the boss sits on top, the daily chain under it, weekly below", () => {
 		const layout = mapLayout(3, 7, true);
 		expect(layout.boss).toEqual({ x: 50, y: 13 });
-		expect(layout.daily.map((spot) => spot.x)).toEqual([24, 50, 76]);
-		const dailyRow = layout.daily[0]?.y ?? 0;
+		const xs = layout.daily.map((spot) => spot.x);
+		expect(xs).toEqual([...xs].sort((a, b) => a - b));
+		const lowest = Math.max(...layout.daily.map((spot) => spot.y));
 		for (const spot of layout.weekly) {
-			expect(spot.y).toBeGreaterThan(dailyRow);
+			expect(spot.y).toBeGreaterThan(lowest + 20);
 		}
+	});
+
+	test("the daily chain stands at uneven heights, as the game's maps do", () => {
+		const { daily } = mapLayout(3, 7, true);
+		expect(new Set(daily.map((spot) => spot.y)).size).toBe(3);
 	});
 
 	test("the weekly chain zigzags so neighbours never overlap", () => {
@@ -118,8 +124,12 @@ describe("the ConTracker map", () => {
 			x: 50,
 			y: 13,
 		});
-		expect(pickedSpot("d3", daily, weekly, layout)).toEqual({ x: 76, y: 36 });
-		expect(pickedSpot("w2", daily, weekly, layout)).toEqual({ x: 88, y: 88 });
+		expect(pickedSpot("d3", daily, weekly, layout)).toBe(
+			layout.daily[2] ?? null
+		);
+		expect(pickedSpot("w2", daily, weekly, layout)).toBe(
+			layout.weekly[1] ?? null
+		);
 		expect(pickedSpot("gone", daily, weekly, layout)).toBeNull();
 		expect(
 			pickedSpot(BOSS_PICK, daily, weekly, mapLayout(3, 2, false))

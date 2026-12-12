@@ -252,7 +252,7 @@ export function Links({
 				<i
 					aria-hidden="true"
 					className="ct-arrow"
-					key={`${link.x},${link.y}`}
+					key={`${link.x},${link.y},${link.dx},${link.dy}`}
 					style={
 						{
 							"--ct-dx": link.dx,

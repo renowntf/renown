@@ -33,7 +33,7 @@ import {
 	nestPick,
 } from "./contracker-folders";
 import type { MapSpot } from "./contracker-map";
-import { nestLayout } from "./contracker-nest-layout";
+import { nestLayout, screenFlip } from "./contracker-nest-layout";
 import { flashStatic } from "./contracker-power";
 import { classes, Head, Links, Node, Star } from "./contracker-screen";
 import { PointsBar, Star as SheetStar } from "./contracker-sheet";
@@ -252,7 +252,11 @@ export function NestScreen({
 	/** The picked contract, or null on a screen of folders only. */
 	shown: NestContract | null;
 }) {
-	const layout = nestLayout(folder.contracts.length, folder.folders.length);
+	const layout = nestLayout(
+		folder.contracts.length,
+		folder.folders.length,
+		screenFlip(path)
+	);
 	const picked = shown
 		? (layout.nodes[folder.contracts.indexOf(shown)] ?? null)
 		: null;

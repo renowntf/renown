@@ -65,8 +65,20 @@ function spread(count: number, from: number, to: number): number[] {
 	);
 }
 
-/** Where the nodes go: the boss on top, the daily chain in one row, the
- * weekly chain zigzagging over two rows below it. Without a boss the
+/** How far each node stands off its even place, as the game's hand-placed
+ * maps do: no two links run at the same angle. */
+const DAILY_X = [-3, 2, 4, -2, 3];
+const DAILY_Y = [3, -4, 2, -2, 4];
+const WEEKLY_X = [0, 2, -2, 3, -1, 2, -3, 1];
+const WEEKLY_UP = [0, 3, 1, 4];
+const WEEKLY_DOWN = [1, 0, 3, 0];
+
+function nudge(steps: readonly number[], index: number): number {
+	return steps[index % steps.length] ?? 0;
+}
+
+/** Where the nodes go: the boss on top, the daily chain across under it at
+ * uneven heights, the weekly chain zigzagging below it. Without a boss the
  * chains move up. */
 export function mapLayout(
 	dailyCount: number,
@@ -76,15 +88,21 @@ export function mapLayout(
 	const dailyRow = hasBoss ? 36 : 20;
 	const weeklyTop = hasBoss ? 74 : 58;
 	const weeklyLow = hasBoss ? 88 : 80;
+	const uneven = (count: number, steps: readonly number[], index: number) =>
+		count > 1 ? nudge(steps, index) : 0;
 	return {
 		boss: hasBoss ? { x: 50, y: 13 } : null,
-		daily: spread(dailyCount, 24, 76).map((x) => ({ x, y: dailyRow })),
-		weekly: spread(weeklyCount, 12, 88).map(
-			(x, index): MapSpot =>
-				index % 2 === 0
-					? { name: "above", x, y: weeklyTop }
-					: { x, y: weeklyLow }
-		),
+		daily: spread(dailyCount, 24, 76).map((x, index) => ({
+			x: x + uneven(dailyCount, DAILY_X, index),
+			y: dailyRow + uneven(dailyCount, DAILY_Y, index),
+		})),
+		weekly: spread(weeklyCount, 12, 88).map((x, index): MapSpot => {
+			const at = x + uneven(weeklyCount, WEEKLY_X, index);
+			const pair = Math.floor(index / 2);
+			return index % 2 === 0
+				? { name: "above", x: at, y: weeklyTop + nudge(WEEKLY_UP, pair) }
+				: { x: at, y: weeklyLow - nudge(WEEKLY_DOWN, pair) };
+		}),
 	};
 }
 
