@@ -106,6 +106,7 @@ public void Event_WaveComplete(Event event, const char[] name, bool dontBroadcas
     }
     Result(level, g_WaveCheck, "%d robots (%d kinds, %d giants, %d tanks, %d busters), %d killed, %d cash drops, %d of %d watched left their spawn, bomb or intel taken %d times, %.0f s%s",
         g_Spawned, g_WaveNames.Size, g_Giants, g_Tanks, g_Busters, g_Killed, g_Currency, g_Moved, checked, g_BombPickups, seconds, problems);
+    ArrivalResult();
     QueueModesWaveCheck(g_WaveCheck, g_Killed, g_Currency);
     // The next break's queue, set before it can ready anyone.
     OnQueueWaveComplete(g_WaveIndex);
@@ -127,6 +128,7 @@ public void Event_WaveFailed(Event event, const char[] name, bool dontBroadcast)
         return;
     }
     Result("FAIL", g_WaveCheck, "wave failed after %.0f s (robots won): %d spawned, %d killed, intel pickups %d, captures %d", StateSeconds(), g_Spawned, g_Killed, g_FlagPickups, g_FlagCaptures);
+    ArrivalResult();
     NextWave();
 }
 
@@ -141,6 +143,7 @@ public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
     {
         return;
     }
+    NoteRobotBirth(client);
     CreateTimer(0.3, Timer_RobotSpawned, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 

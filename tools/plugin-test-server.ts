@@ -68,7 +68,9 @@ export async function compileTestBuild(
 	work: string,
 	withRip: boolean,
 	source = "renown.sp",
-	defines: readonly string[] = ["RENOWN_TESTS=1"]
+	defines: readonly string[] = ["RENOWN_TESTS=1"],
+	// More include folders: the self-test's NavMesh (tools/navmesh-source.ts).
+	extraIncludes: readonly string[] = []
 ) {
 	const scripting = join(sourcemod, "scripting");
 	const compiler = ["spcomp64.exe", "spcomp.exe", "spcomp64", "spcomp"]
@@ -114,6 +116,7 @@ export async function compileTestBuild(
 			"third_party/dropweapon",
 			"-i",
 			"tests",
+			...extraIncludes.flatMap((folder) => ["-i", folder]),
 			"-o",
 			output,
 		],

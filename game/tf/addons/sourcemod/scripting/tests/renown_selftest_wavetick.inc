@@ -66,6 +66,7 @@ void TickWave()
         g_WavesRun++;
         Result("FAIL", g_WaveCheck, "wave did not end in %.0f s: %d robots spawned, %d killed, %d alive, enemies left %d", seconds, g_Spawned, g_Killed, LiveRobots(), ObjectiveProp("m_nMannVsMachineWaveEnemyCount"));
         NoteLiveRobots();
+        ArrivalResult();
         NextWave();
     }
 }

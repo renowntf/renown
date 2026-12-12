@@ -174,7 +174,8 @@ compile_all() {
 		tf2dropweapon_config.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon_config.sp
 	LIST
 	# The test builds, the way tools/plugin-test-server.ts compiles them: the
-	# repo's and AOT's includes without navmesh.inc.
+	# repo's and AOT's includes without navmesh.inc; the self-test build with
+	# the NavMesh include, as tools/plugin-test.ts --selftest runs navmesh.smx.
 	work=$(mktemp -d)
 	mkdir -p "$work/include"
 	cp -r "$SCRIPTING/include/." "$aot_scripting/include/." "$work/include/"
@@ -182,8 +183,8 @@ compile_all() {
 	local test_includes=(-i "$aot_scripting" -i "$stock" -i "$work/include" -i . -i third_party/trails-chroma/include
 		-i third_party/dropweapon -i tests)
 	run_spcomp "renown.sp RENOWN_TESTS=1" "$SCRIPTING" renown.sp "${test_includes[@]}" RENOWN_TESTS=1 -o "$work/renown-tests.smx"
-	run_spcomp "renown.sp self-test build" "$SCRIPTING" renown.sp "${test_includes[@]}" RENOWN_TESTS=1 RENOWN_ROBOT_TEST=1 \
-		RENOWN_ESCORT_TEST=1 -o "$work/renown-selftest.smx"
+	run_spcomp "renown.sp self-test build" "$SCRIPTING" renown.sp "${test_includes[@]}" -i "$navmesh/include" RENOWN_TESTS=1 \
+		RENOWN_ROBOT_TEST=1 RENOWN_ESCORT_TEST=1 -o "$work/renown-selftest.smx"
 	run_spcomp "tests/renown_aot_selftest.sp" "$SCRIPTING" tests/renown_aot_selftest.sp "${test_includes[@]}" \
 		-o "$work/renown_aot_selftest.smx"
 	rm -rf "$work"
