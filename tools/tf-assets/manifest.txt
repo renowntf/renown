@@ -2938,9 +2938,6 @@ c81ea26c82956a085e8c2d486e665e5d398a35ce5e700596e04a229aa7a4b431  apps/web/publi
 7ebf98ea9c182813d8e4e638d31eeaee2f7683f52bad998a7e50622b9ea96fce  apps/web/public/assets/tf2/class-spy.png
 23b3adc07a093186c9483ed3664838639c651c011a8df8af60f8656c9b7caf2e  apps/web/public/assets/tf2/contracker-shell.png
 bd0c5b80160cba0debd2b129ad105387a2b48007ca775f07e1b1207a3bb73ecc  apps/web/public/assets/tf2/contracker/bg-globe.webp
-42aab601411eb6862f0ed1e374bb66ffa013b245e2b57542129dfe5643298025  apps/web/public/assets/tf2/contracker/button-off.webp
-d6354c007974dea18aa6e3361de792ba22dde4775cb6fb214c10312f8becf2b4  apps/web/public/assets/tf2/contracker/button-on.webp
-4a8da97e62e82acf4dc48976774fe559d0663def097dcdc609e8b3cd94b43ff8  apps/web/public/assets/tf2/contracker/button-over.webp
 1ecc8432a46ff247bd4eca2e4d73c154c0721868812aba6f51ffc9c7cbb33452  apps/web/public/assets/tf2/contracker/check.webp
 245b1d6803b74cbaf45ce61b453b179075ff1b656ca1c2193f4e70f788bcf90c  apps/web/public/assets/tf2/contracker/icon-cash.webp
 77bca50c45fa6a58d01f7b912f8bfbaca1114f50891fc718386cdd77a34ce948  apps/web/public/assets/tf2/contracker/icon-engineer.webp
@@ -2955,6 +2952,12 @@ fe033718ad675c4ab31dace90e30d59fa1a66c68904e7f7242b037fb02b61619  apps/web/publi
 2eb8abb552b68473db2255a18bb27588e9799a82144607719d23aa0a51471e5b  apps/web/public/assets/tf2/contracker/icon-sniperscope.webp
 a8523582314d9d5985c58c7747af3d8a1cb9929459e27c45d331b2de1b1fcdea  apps/web/public/assets/tf2/contracker/icon-sticky-launcher.webp
 d55fc7722014e0c1c7f422881eed26b317846eef8aa0da1ef406549bac95fb58  apps/web/public/assets/tf2/contracker/icon-syringes.webp
+8e92269a6cea557c278fb42d6dd2e982d71a7746eb5292ee06f332e9b3f9f936  apps/web/public/assets/tf2/contracker/key-map-off.webp
+68371928ad8e7d0dd8f5d3dcce80154847f0acb59a24701784d04149060ed791  apps/web/public/assets/tf2/contracker/key-map-on.webp
+d36624453065cb53ee4d74151b28461b9be3b9391a113c4d5652675d8e0af3b2  apps/web/public/assets/tf2/contracker/key-map-over.webp
+b9559eda66f4ad61d7d3c71e1007de612b9cedf81302c2247f4d5c57c7f9d609  apps/web/public/assets/tf2/contracker/key-store-off.webp
+bcb9c12b9d0eecc83a5c192f85cea171fd1ed756cee4bb256171973e463605b4  apps/web/public/assets/tf2/contracker/key-store-on.webp
+d6f9867e0dbeac4ed9406a23b3f28365e47609cba13bba7a5b14512ae2e8342a  apps/web/public/assets/tf2/contracker/key-store-over.webp
 11caa191f336eb4c6ffe0f9c2e3e2767f8cc5b93a51523df7d63704572cc3620  apps/web/public/assets/tf2/contracker/pda.webp
 93471e35ac3d629eddd9b32e8c3315afe5bf56d06299dad3de48dd8ec3a66dcd  apps/web/public/assets/tf2/contracker/star-off.webp
 819fae05552ca2627646af1e02c31730d2b88408936efe6ccaf178a3eb940758  apps/web/public/assets/tf2/contracker/star-on.webp
@@ -2962,6 +2965,8 @@ d55fc7722014e0c1c7f422881eed26b317846eef8aa0da1ef406549bac95fb58  apps/web/publi
 8420a79fa6da3549230ab927012e0f2ab9a3fefdeefabacca26a200b063f65c2  apps/web/public/assets/tf2/contracker/sticky-active.png
 860bf1fecf47d927d2a7c349e4e0090b6242de3f9aa71b684bb40e370d09ddb2  apps/web/public/assets/tf2/contracker/sticky-inactive.png
 8c8c48c605e38ec44e3d7d6268deec44be91d4d2fe521576488bc5ffadc944c4  apps/web/public/assets/tf2/contracker/sticky-turn-in.png
+2a12896e5ff56f7b54b9c458f6974a8867452632a7d317c1019abd420f363a58  apps/web/public/assets/tf2/contracker/switch-off.webp
+e0f7a2921896d2524c2608b92671e029ddf35167d9f749832c7e6da91f1173eb  apps/web/public/assets/tf2/contracker/switch-on.webp
 d4062eeb752635182207b36bb9e4787a704e2e1e482884a7f8a76ab50f283684  apps/web/public/assets/tf2/duck-journal.png
 3e36aabaf78262fed7c8d755823920fee7c8b8cf3ea940ba76ada2a45d6370bb  apps/web/public/assets/tf2/loadout/class-demoman.webp
 1fd7634965189405170e5842d09e615c3621444fce16ea7e70c7719c9bb8ea3c  apps/web/public/assets/tf2/loadout/class-engineer.webp

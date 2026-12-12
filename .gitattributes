@@ -8,3 +8,6 @@ game/tf/scripts/population/*.pop -text
 # The vendored titan.tf stage is kept byte for byte as hype has it (LF), so
 # its sha256 manifest (VENDORED.json) holds on every checkout.
 apps/web/src/lib/tf-stage/** text eol=lf
+
+# The TF2 file list and its scripts: sha256sum and sh need LF on every checkout.
+tools/tf-assets/** text eol=lf
