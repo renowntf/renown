@@ -250,7 +250,12 @@ bool StartRevivingPlayer(int reviver, int target, int revive_marker)
 	// CTFReviveMarker has a pReviver that indicates who is reviving the player.
 	// It's used to award points and decide where to spawn once the player gets
 	// successfully revived.
-	SetEntData(revive_marker, g_CTFReviveMarker_pReviver, GetEntityAddress(reviver));
+	// Renown change: the live TF2 build keeps the reviver as an entity handle
+	// (AddMarkerHealth looks it up in the entity list), not the raw CTFPlayer*
+	// of the 2013 source. A raw address never resolves, so AddMarkerHealth
+	// returned at once and the marker sat at 1 health. Same fix as
+	// scripting/renown/revives_native.inc.
+	SetEntDataEnt2(revive_marker, g_CTFReviveMarker_pReviver, reviver, true);
 
 	// Whoever we are reviving has to spectate us.
 	SetObserverToReviver(target, reviver);
@@ -296,16 +301,17 @@ void PromptOwner(int client, int revive_marker)
 	return;
 }
 
-void HasOwnerBeenPrompted(int revive_marker)
+// Renown change: the flag is a one-byte bool (ReviveThink reads it with a
+// byte compare), and this used to return nothing, so the prompt fired
+// every frame.
+bool HasOwnerBeenPrompted(int revive_marker)
 {
-	LoadFromAddress(GetEntityAddress(revive_marker) + view_as<Address>(g_CTFReviveMarker_bOwnerPromptedToRevive), NumberType_Int32);
-
-	return;
+	return LoadFromAddress(GetEntityAddress(revive_marker) + view_as<Address>(g_CTFReviveMarker_bOwnerPromptedToRevive), NumberType_Int8) != 0;
 }
 
 void SetOwnerHasBeenPrompted(int revive_marker, bool value)
 {
-	StoreToAddress(GetEntityAddress(revive_marker) + view_as<Address>(g_CTFReviveMarker_bOwnerPromptedToRevive), value, NumberType_Int32);
+	StoreToAddress(GetEntityAddress(revive_marker) + view_as<Address>(g_CTFReviveMarker_bOwnerPromptedToRevive), value ? 1 : 0, NumberType_Int8);
 
 	return;
 }
