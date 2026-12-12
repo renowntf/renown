@@ -76,7 +76,7 @@ export type LocationState = {
 };
 
 /** The screen a URL stands for, so Back and Forward restore it. Every Play
- * address (/, /play, /play/<playlist>, /expeditions) is the lobby. */
+ * address (/, /play, /play/<playlist>) is the lobby. */
 export function locationState(pathname: string): LocationState | null {
 	const path = pathname.replace(/\/+$/, "") || "/";
 	if (path === "/") {
@@ -84,9 +84,6 @@ export function locationState(pathname: string): LocationState | null {
 	}
 	if (path === PLAY_PATH) {
 		return { playlist: DEFAULT_PLAYLIST_ID, tab: "portal" };
-	}
-	if (path === "/expeditions") {
-		return { playlist: "expeditions", tab: "portal" };
 	}
 	// Every records screen (a board, a run, a merc) is the Records tab.
 	if (path === "/records" || path.startsWith("/records/")) {

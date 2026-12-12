@@ -28,8 +28,8 @@ import { siteUrl } from "@/lib/site";
 // playlist, each stock map's profile and each stock mission's board, then the
 // top mercs and the record runs as the API lists them. Workshop maps are off
 // by default, so they are left out until they are switched on. Personal
-// screens (Stats, Items, Locker, Loadout) say noindex and stay out; so does
-// /expeditions, whose canonical page is /play/expeditions. A Records page is
+// screens (Stats, Items, Locker, Loadout) say noindex and stay out; the old
+// /expeditions is a redirect to /play/expeditions. A Records page is
 // listed only while it is open (lib/records-gate.ts): a map with no run and
 // a mission with no time answer 404, and so does Records with no board.
 

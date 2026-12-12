@@ -6,13 +6,16 @@
 // turns ?kind into the shelf in the browser
 // (components/portal/loadout-address.ts). Without a kind the old page opened
 // on Paint. Temporary redirects, like the docs ones, so the address can move.
+//
+// A screen with two addresses keeps one: the other is sent on for good
+// (permanent), so links and search results move with it.
 
 /** A redirect rule, in the shape next.config.ts redirects() returns. */
 export interface OldAddress {
 	destination: string;
 	has?: { key: string; type: "query" }[];
 	missing?: { key: string; type: "query" }[];
-	permanent: false;
+	permanent: boolean;
 	source: string;
 }
 
@@ -39,5 +42,17 @@ export const COMMUNITY_REDIRECTS: OldAddress[] = [
 		destination: "/contracts#community-goal",
 		permanent: false,
 		source: "/community",
+	},
+];
+
+// /expeditions was a second address for the Expeditions lobby, the same
+// screen as /play/expeditions, which was already its canonical page. Each
+// playlist has one address under /play, so /expeditions is sent there for
+// good, query and all (?party= links keep working).
+export const PLAY_REDIRECTS: OldAddress[] = [
+	{
+		destination: "/play/expeditions",
+		permanent: true,
+		source: "/expeditions",
 	},
 ];
