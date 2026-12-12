@@ -376,15 +376,18 @@
 }
 
 @media (max-width: 760px) {
-	/* A card that floats off the sides and the bottom (base/tokens.css). */
+	/* A card that floats off the sides and the bottom, half the screen tall
+	 * (base/tokens.css): the head, the shelf and Save stay put while the list
+	 * of things to pick scrolls between them. */
 	.sc-veil {
 		place-items: end center;
 		padding: 0 var(--rn-float-gap) var(--rn-float-bottom);
 	}
 
 	.sc-picker {
-		height: calc(94dvh - var(--rn-float-bottom));
-		padding: 16px 14px;
+		gap: 10px;
+		height: var(--rn-sheet-max);
+		padding: 12px 14px;
 		border-radius: 16px;
 	}
 

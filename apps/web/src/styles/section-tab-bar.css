@@ -133,7 +133,8 @@
 		background: rgba(255, 255, 255, 0.08);
 	}
 
-	/* The More sheet: a tan card over the bar, two sections a row. */
+	/* The More sheet: a tan card over the bar, two sections a row, at most
+	 * half the screen tall; more sections scroll inside it (base/tokens.css). */
 	.rn-secbar__sheet {
 		position: absolute;
 		right: 8px;
@@ -142,9 +143,10 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 4px;
-		max-height: calc(100svh - 120px - env(safe-area-inset-bottom, 0px));
+		max-height: var(--rn-sheet-max);
 		padding: 6px;
 		overflow-y: auto;
+		overscroll-behavior: contain;
 		background: var(--rn-fill-tan-flat);
 		border-radius: 8px;
 		box-shadow:

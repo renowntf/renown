@@ -104,7 +104,8 @@
 }
 
 @media (max-width: 760px) {
-	/* A card that floats off the sides and the bottom (base/tokens.css).
+	/* A card that floats off the sides and the bottom, half the screen tall
+	 * (base/tokens.css): a short stage on top, the file scrolling under it.
 	 * Named as file.css names it (.rn-app.rb-veil), else its 24px padding
 	 * and centring win and the file never reaches the bottom. */
 	.rb-veil,
@@ -116,7 +117,7 @@
 	.rb-file {
 		grid-template-rows: auto minmax(0, 1fr);
 		grid-template-columns: 1fr;
-		height: min(calc(94dvh - var(--rn-float-bottom)), 880px);
+		height: var(--rn-sheet-max);
 		border-radius: 16px;
 		box-shadow:
 			0 0 0 3px var(--rn-ink),
@@ -124,7 +125,7 @@
 	}
 
 	.rb-file__stage {
-		height: min(46dvh, 360px);
+		height: min(18dvh, 150px);
 		min-height: 0;
 	}
 

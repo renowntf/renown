@@ -60,10 +60,12 @@ export function CardHolder({
 		) : null;
 	}
 	return (
-		<CredenzaContent className="ct-pull">
+		<CredenzaContent
+			className="ct-pull"
+			footer={<CredenzaClose className="ct-pull__close">Close</CredenzaClose>}
+		>
 			<CredenzaTitle className="sr-only">{title}</CredenzaTitle>
 			{children}
-			<CredenzaClose className="ct-pull__close">Close</CredenzaClose>
 		</CredenzaContent>
 	);
 }

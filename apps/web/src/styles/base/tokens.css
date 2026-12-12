@@ -82,6 +82,9 @@
 	--rn-float-bottom: calc(
 		var(--rn-float-gap) + env(safe-area-inset-bottom, 0px)
 	);
+	/* And at most half the screen tall (owner, 12 Dec 2026): what does not fit
+	 * scrolls inside the sheet, under its head and over its action keys. */
+	--rn-sheet-max: 50dvh;
 	--rn-drop: 0 4px 0 rgba(0, 0, 0, 0.5);
 	--rn-bevel:
 		inset 0 2px 0 rgba(255, 255, 255, 0.45),

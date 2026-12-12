@@ -239,10 +239,13 @@
 		rotate: 180deg;
 	}
 
+	/* At most half the screen tall with its ticket (base/tokens.css): what
+	 * does not fit scrolls inside, and the green button stays put at its foot. */
 	.lb[data-sheet="true"] .pl-sheet.is-compact {
 		flex: 0 1 auto;
 		gap: 10px;
 		min-height: 0;
+		max-height: calc(var(--rn-sheet-max) - 36px);
 		padding: 4px 16px 18px;
 		margin: 0;
 		overflow: hidden auto;
@@ -262,11 +265,22 @@
 		outline-offset: -3px;
 	}
 
+	.lb[data-sheet="true"] .pl-sheet.is-compact > .pl-go:not(.pt-queue) {
+		position: sticky;
+		bottom: -18px;
+		z-index: 2;
+		display: grid;
+		gap: 10px;
+		padding: 10px 16px 18px;
+		margin: 0 -16px -18px;
+		background: var(--rn-paper);
+	}
+
 	/* Everything the bar left out is back: the photograph, the facts, the
 	 * rules of the rotation. */
 	.lb[data-sheet="true"] .pl-sheet.is-compact .pl-sheet__photo {
 		display: block;
-		height: clamp(96px, 20vh, 150px);
+		height: clamp(72px, 12dvh, 110px);
 		aspect-ratio: auto;
 	}
 
