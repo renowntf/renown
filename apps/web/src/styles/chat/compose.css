@@ -144,6 +144,7 @@
 	padding: 8px;
 	margin: 0 0 8px;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	background: rgba(0, 0, 0, 0.35);
 	border-radius: var(--rn-r-control);
 }

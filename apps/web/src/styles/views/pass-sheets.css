@@ -33,6 +33,7 @@
 	max-height: calc(100svh - 40px);
 	padding: 26px 28px 28px;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	animation: ps-in 280ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
 }
 
