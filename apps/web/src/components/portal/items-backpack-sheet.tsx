@@ -7,10 +7,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { BarAmount } from "../tf-backpack-art";
+import { PACK_COLS, PACK_ROWS, packColumns } from "./backpack-fit";
 import {
 	type BackpackItem,
 	type emptyWords,
@@ -18,8 +19,37 @@ import {
 } from "./items-backpack";
 import { tipStyle, useSlotTip } from "./slot-tip";
 
-/** One page of the backpack, as TF2 draws it: ten slots across, five down. */
-const BACKPACK_CELLS = 50;
+/** When the backpack fills the window (styles/tf2-backpack.css). */
+const FILLS = "(min-width: 1101px) and (min-height: 620px)";
+
+/** Columns on a page: TF2's ten, more on a very wide window that the
+ * backpack fills (backpack-fit.ts). */
+function usePackColumns(grid: HTMLElement | null): number {
+	const [cols, setCols] = useState(PACK_COLS);
+	useEffect(() => {
+		const fills = window.matchMedia(FILLS);
+		function read() {
+			setCols(
+				packColumns({
+					fills: fills.matches,
+					height: grid?.clientHeight ?? 0,
+					width: grid?.clientWidth ?? 0,
+				})
+			);
+		}
+		read();
+		const watch = grid ? new ResizeObserver(read) : null;
+		if (grid) {
+			watch?.observe(grid);
+		}
+		fills.addEventListener("change", read);
+		return () => {
+			watch?.disconnect();
+			fills.removeEventListener("change", read);
+		};
+	}, [grid]);
+	return cols;
+}
 
 export type BackpackSort = "type" | "name" | "count";
 
@@ -118,21 +148,26 @@ export function BackpackSheet({
 }) {
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { hide: hideTip, show: showTip, tip } = useSlotTip();
-	const sheets = Math.max(1, Math.ceil(found.length / BACKPACK_CELLS));
+	const [grid, setGrid] = useState<HTMLDivElement | null>(null);
+	const cols = usePackColumns(grid);
+	/** One page of the backpack, as TF2 draws it: five rows of slots. */
+	const cells = cols * PACK_ROWS;
+	const sheets = Math.max(1, Math.ceil(found.length / cells));
 	const onPage = Math.min(sheet, sheets - 1);
-	const visible = found.slice(
-		onPage * BACKPACK_CELLS,
-		(onPage + 1) * BACKPACK_CELLS
-	);
+	const visible = found.slice(onPage * cells, (onPage + 1) * cells);
 	const selected = visible.find((item) => item.id === selectedId) ?? visible[0];
-	const emptyCells = Math.max(0, BACKPACK_CELLS - visible.length);
+	const emptyCells = Math.max(0, cells - visible.length);
 	const tipped =
 		shown && tip ? visible.find((item) => item.id === tip.id) : undefined;
 
 	return (
 		<div className="bp-body">
 			<div className="bp-pages">
-				<div className="bp-grid">
+				<div
+					className="bp-grid"
+					ref={setGrid}
+					style={{ "--bp-cols": cols } as CSSProperties}
+				>
 					{visible.map((item) => (
 						<button
 							aria-describedby={tip?.id === item.id ? "bp-tip" : undefined}

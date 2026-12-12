@@ -1,0 +1,36 @@
+// How wide a page of the backpack is. TF2 draws a page as ten slots across and
+// five down, scaled to the screen. On a desktop the backpack fills the window
+// (styles/tf2-backpack.css), so the five rows stretch to its height; on a very
+// wide window, columns are added so a slot stays about square instead of
+// stretching into a long box.
+
+/** Rows on a page, as in TF2. */
+export const PACK_ROWS = 5;
+/** Columns on a page, as in TF2, and the fewest a page ever has. */
+export const PACK_COLS = 10;
+/** The gap between slots, in CSS pixels (styles/tf2-backpack.css). */
+export const PACK_GAP = 7;
+
+const MAX_COLS = 20;
+
+export interface PackRoom {
+	/** True when the backpack fills the window's height (desktop, tall enough). */
+	fills: boolean;
+	/** The grid's inner height, in CSS pixels; 0 before it is laid out. */
+	height: number;
+	/** The grid's inner width, in CSS pixels; 0 before it is laid out. */
+	width: number;
+}
+
+/** Columns on a page: ten, or more when the slots would be much wider than tall. */
+export function packColumns(room: PackRoom): number {
+	if (!room.fills || room.width <= 0 || room.height <= 0) {
+		return PACK_COLS;
+	}
+	const slot = (room.height - PACK_GAP * (PACK_ROWS - 1)) / PACK_ROWS;
+	if (slot <= 0) {
+		return PACK_COLS;
+	}
+	const fit = Math.floor((room.width + PACK_GAP) / (slot + PACK_GAP));
+	return Math.min(MAX_COLS, Math.max(PACK_COLS, fit));
+}

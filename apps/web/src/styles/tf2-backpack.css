@@ -58,10 +58,10 @@
 }
 
 .bp.bp--pack .bp-title::before {
-	content: "»";
 	font-size: 32px;
 	line-height: 0.8;
 	color: #dd644f;
+	content: "»";
 }
 
 .bp.bp--pack .bp-tools {
@@ -104,8 +104,8 @@
 }
 
 .bp.bp--pack .rn-picks button:hover {
-	filter: none;
 	background: var(--pack-button-hover);
+	filter: none;
 }
 
 .bp.bp--pack .rn-picks button.is-on {
@@ -150,8 +150,8 @@
 	border: 2px solid transparent;
 	border-radius: 6px;
 	box-shadow: none;
-	translate: none;
 	transform: none;
+	translate: none;
 }
 
 .bp.bp--pack button.bp-cell {
@@ -252,8 +252,8 @@
 
 .bp.bp--pack .bp-inspect {
 	top: 18px;
-	margin-top: 0;
 	padding: 14px 14px 20px;
+	margin-top: 0;
 	color: var(--pack-text);
 	background: #231f1d;
 	border-radius: 8px;
@@ -315,6 +315,99 @@
 
 .bp.bp--pack .bp-inspect__melt .lk-bars {
 	background: var(--pack-slot);
+}
+
+/* ---- The whole window, like the Store ---- */
+/* Out of the page's reading column to the window's edges; on a desktop
+ * screen tall enough, down to its bottom too: TF2's five rows stretch to the
+ * room left, and backpack-fit.ts adds columns on a very wide window so a
+ * slot stays about square. */
+
+.rn-page__body:has(> .rn-view > .bp--pack:not([hidden])) {
+	max-width: none;
+	padding-inline: clamp(12px, 1.6vw, 28px);
+}
+
+@media (min-width: 1101px) and (min-height: 620px) {
+	.rn-page__scroll:has(.bp--pack:not([hidden]) .bp-body) {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+
+	.rn-page__scroll:has(.bp--pack:not([hidden]) .bp-body) > *,
+	.rn-page__body:has(.bp--pack:not([hidden]) .bp-body) > * {
+		flex: none;
+	}
+
+	.rn-page__scroll:has(.bp--pack:not([hidden]) .bp-body) > .rn-page__body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 12px;
+		width: 100%;
+		min-height: 0;
+		padding-top: 14px;
+		padding-bottom: 16px;
+	}
+
+	.rn-page__body > .rn-view:has(> .bp--pack:not([hidden]) .bp-body) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 14px;
+		min-height: 0;
+	}
+
+	.rn-view > .bp.bp--pack:has(.bp-body) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.bp.bp--pack > .bp-bar,
+	.bp.bp--pack > .bp-note {
+		flex: none;
+	}
+
+	.bp.bp--pack > .bp-body {
+		flex: 1 1 0;
+		grid-template-rows: minmax(0, 1fr);
+		align-items: stretch;
+		min-height: 0;
+	}
+
+	.bp.bp--pack .bp-pages {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.bp.bp--pack .bp-pages > .bp-grid {
+		flex: 1 1 0;
+		grid-template-rows: repeat(5, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--bp-cols, 10), minmax(0, 1fr));
+		min-height: 0;
+	}
+
+	.bp.bp--pack .bp-pages > .bp-pager {
+		flex: none;
+	}
+
+	.bp.bp--pack .bp-pages .bp-cell {
+		min-height: 0;
+		aspect-ratio: auto;
+	}
+
+	.rn-app .bp.bp--pack .bp-pages .bp-cell img {
+		max-height: 84%;
+		object-fit: contain;
+	}
+
+	.bp.bp--pack > .bp-body > .bp-inspect {
+		align-self: start;
+	}
 }
 
 /* ---- Narrower screens ---- */
