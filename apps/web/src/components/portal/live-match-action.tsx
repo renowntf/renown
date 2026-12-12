@@ -1,0 +1,76 @@
+"use client";
+
+// What stands where Find a game was while the merc is in a match: the
+// match's slip (the mission, its map, the wave or the threat) and one big
+// button to the live match page (/live). Queueing again waits for the match
+// to end; the post-match card takes it from there.
+
+import type { LiveMatch } from "@renown/game-data";
+import { findMapById } from "@renown/game-data";
+
+import { LIVE_LOST_AFTER_MS } from "../use-live-match";
+
+/** The slip's middle line: where the match is now. */
+export function liveMatchLine(match: LiveMatch, now: number): string {
+	if (now - Date.parse(match.updatedAt) > LIVE_LOST_AFTER_MS) {
+		return "Signal lost";
+	}
+	if (match.phase === "won") {
+		return "Mission complete";
+	}
+	if (typeof match.threat === "number") {
+		return `Threat ${match.threat}`;
+	}
+	const wave = match.waves
+		? `Wave ${match.wave} of ${match.waves}`
+		: `Wave ${match.wave}`;
+	if (match.phase === "lost") {
+		return `${wave} lost`;
+	}
+	if (match.phase === "setup") {
+		return `${wave}, getting ready`;
+	}
+	return wave;
+}
+
+export function LiveMatchAction({
+	match,
+	now,
+	onOpenLive,
+}: {
+	match: LiveMatch;
+	now: number;
+	/** Opens the live match page (/live). */
+	onOpenLive: () => void;
+}) {
+	const line = liveMatchLine(match, now);
+	const map = findMapById(match.mapId)?.label || match.serverLabel;
+	const where =
+		map.length > 0 && map !== match.missionTitle
+			? `${match.missionTitle} on ${map}`
+			: match.missionTitle;
+	const mercs = match.players.length;
+	return (
+		<div className="pt-queue pl-go" data-testid="play-action">
+			<div className="is-live pt-stage" data-testid="your-match">
+				<p className="sr-only" role="status">
+					{`You are in a match: ${where}, ${line}.`}
+				</p>
+				<b aria-hidden="true">Your match</b>
+				<span aria-hidden="true">{line}</span>
+				<small aria-hidden="true">{where}</small>
+			</div>
+			<button
+				className="rn-btn rn-btn--red rn-btn--xl"
+				data-testid="live-match-button"
+				onClick={onOpenLive}
+				type="button"
+			>
+				Live match
+				<small>
+					{mercs === 1 ? "1 merc deployed" : `${mercs} mercs deployed`}
+				</small>
+			</button>
+		</div>
+	);
+}
