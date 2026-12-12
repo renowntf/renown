@@ -10,11 +10,11 @@
 // an owner adds. Their server lines are caught on the way out (the SayText,
 // SayText2 and TextMsg user messages), then:
 //   - Attack on Teufort's and BotManager's lines are rewritten short
-//     (g_RenownChatRewrites) and go out again with the Renown tag;
+//     (g_RenownChatRewrites) and go out again without their tag;
 //   - a BotManager line with no rewrite, and any debug tag ("[Timer_X]",
 //     "[OnSomething]"), is an internal note: server log and admin console
 //     only (RenownChatLog), never a player's chat;
-//   - any other "[Tag] " line keeps its words and takes Renown's voice;
+//   - any other "[Tag] " line keeps its words and loses its tag;
 //   - the same line to the same player within RENOWN_CHAT_FILTER_REPEAT
 //     seconds is dropped, so nothing stacks.
 // Players' own chat (TF_Chat_*) and the engine's localized lines (#...) are

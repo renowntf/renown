@@ -23,7 +23,7 @@ public void RenownTest_ChatFilter()
     AssertTrue("tag found", SplitRenownChatTag("[BotManager] Bot lineup changed", tag, sizeof(tag), rest, sizeof(rest)));
     AssertStrEq("tag", tag, "BotManager");
     AssertStrEq("rest", rest, "Bot lineup changed");
-    AssertFalse("no tag on a Renown line", SplitRenownChatTag("Renown Every credit you pick up is XP", tag, sizeof(tag), rest, sizeof(rest)));
+    AssertFalse("no tag on a Renown line", SplitRenownChatTag("Every credit you pick up is XP", tag, sizeof(tag), rest, sizeof(rest)));
     AssertFalse("an unclosed bracket is no tag", SplitRenownChatTag("[oops", tag, sizeof(tag), rest, sizeof(rest)));
 
     // Quiet tags: BotManager and debug function names.
