@@ -101,7 +101,7 @@ function skipped(mesh: Mesh): boolean {
 /** A map's solid triangles in HU and the points its cameras show. The
  * scene is (x, z, -y) of the map times its scale (tools/map3d/world.py:
  * to_scene), so this turns it back. */
-async function load(map: string): Promise<Loaded> {
+export async function load(map: string): Promise<Loaded> {
 	const bytes = readFileSync(join(MAPS_3D, `${map}.glb`));
 	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 	// No pictures are needed: every texture is skipped (null is "none").
@@ -171,7 +171,7 @@ function bspOf(map: string): string | null {
 }
 
 /** The map's player clip brushes (tools/map3d/clips.py), or none. */
-function clipsOf(map: string): ClipBrush[] | null {
+export function clipsOf(map: string): ClipBrush[] | null {
 	const bsp = bspOf(map);
 	if (!bsp) {
 		return null;
@@ -279,4 +279,7 @@ async function main(): Promise<void> {
 	writeFileSync(TABLE, table(placed));
 }
 
-await main();
+// Only when run, not when map-overview.ts borrows load and clipsOf.
+if (import.meta.main) {
+	await main();
+}

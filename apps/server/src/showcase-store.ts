@@ -31,7 +31,7 @@ import type { StoredProfile } from "./store";
 //   medal:<badge name>            a season medal, a profile badge, or a
 //                                 recruitment drive badge or medal
 //   grade:<first level>           a season grade (1, 26, 51, 76) reached
-//   robot:<robotId>               a robot logged in the Collector's Book
+//   robot:<robotId>               a robot collected in the Collector's Book
 //   stamp:<mapId>                 a map with a mission cleared
 //   mastery:<classId>:<rank>      a class mastery rank reached
 //   collector:<level>             a Collector level reached

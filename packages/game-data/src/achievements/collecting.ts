@@ -10,9 +10,9 @@ export const COLLECTING_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		id: "robot-spotter",
 		name: "Robot Spotter",
 		source: { kind: "robots-logged" },
-		task: "Log {n} robots in the Collector's Book",
+		task: "Spot {n} different robots on your waves",
 		title: "Robot Spotter",
-		unit: "robots logged",
+		unit: "robots spotted",
 	},
 	{
 		category: "collecting",

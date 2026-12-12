@@ -25,8 +25,20 @@ export const GOLD_LOOK = {
 	stampDepth: 3.2,
 } as const;
 
+/** A small studio a shiny icon reflects: its lamps (glowing panels facing
+ * the middle) and its walls, from floor through middle to ceiling. */
+export interface StudioRoom {
+	lamps: readonly {
+		at: readonly [number, number, number];
+		color: readonly [number, number, number];
+		power: number;
+		size: readonly [number, number];
+	}[];
+	walls: readonly (readonly [number, number, number])[];
+}
+
 /** The studio the gold reflects. Designer's dials: brightness, colour, place. */
-const ROOM = {
+const ROOM: StudioRoom = {
 	lamps: [
 		// The big soft lamp overhead and behind: the top face's shine.
 		{ at: [0, 7, -5], color: [1, 0.95, 0.85], power: 3.2, size: [9, 4] },
@@ -46,7 +58,7 @@ const ROOM = {
 		[0.1, 0.065, 0.04],
 		[0.42, 0.36, 0.28],
 	],
-} as const;
+};
 
 function textureOf(
 	THREE: typeof Three,
@@ -80,11 +92,11 @@ export function goldMaterial(
 }
 
 /** The walls: a sphere seen from inside, dark below, lighter above. */
-function walls(THREE: typeof Three): Three.Mesh {
+function walls(THREE: typeof Three, room: StudioRoom): Three.Mesh {
 	const geometry = new THREE.SphereGeometry(12, 32, 16);
 	const position = geometry.getAttribute("position");
 	const colors: number[] = [];
-	const [floor, middle, ceiling] = ROOM.walls;
+	const [floor, middle, ceiling] = room.walls;
 	for (let i = 0; i < position.count; i += 1) {
 		const up = position.getY(i) / 12;
 		const [from, to, t] = up < 0 ? [middle, floor, -up] : [middle, ceiling, up];
@@ -102,10 +114,10 @@ function walls(THREE: typeof Three): Three.Mesh {
 }
 
 /** The studio as a scene, ready to be turned into the reflected room. */
-function studio(THREE: typeof Three): Three.Scene {
+function studio(THREE: typeof Three, room: StudioRoom): Three.Scene {
 	const scene = new THREE.Scene();
-	scene.add(walls(THREE));
-	for (const lamp of ROOM.lamps) {
+	scene.add(walls(THREE, room));
+	for (const lamp of room.lamps) {
 		const [r, g, b] = lamp.color;
 		const panel = new THREE.Mesh(
 			new THREE.PlaneGeometry(lamp.size[0], lamp.size[1]),
@@ -126,9 +138,18 @@ export function goldRoom(
 	THREE: typeof Three,
 	renderer: Three.WebGLRenderer
 ): Promise<Three.Texture> {
-	const scene = studio(THREE);
+	return studioRoom(THREE, renderer, ROOM);
+}
+
+/** A studio as the reflected room, made once for the renderer. */
+export function studioRoom(
+	THREE: typeof Three,
+	renderer: Three.WebGLRenderer,
+	room: StudioRoom
+): Promise<Three.Texture> {
+	const scene = studio(THREE, room);
 	const pmrem = new THREE.PMREMGenerator(renderer);
-	const room = pmrem.fromScene(scene, 0.02).texture;
+	const { texture } = pmrem.fromScene(scene, 0.02);
 	pmrem.dispose();
 	scene.traverse((part) => {
 		if (part instanceof THREE.Mesh) {
@@ -136,5 +157,5 @@ export function goldRoom(
 			part.material.dispose();
 		}
 	});
-	return Promise.resolve(room);
+	return Promise.resolve(texture);
 }

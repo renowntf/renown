@@ -13,6 +13,7 @@
 import { CLASS_HEIGHTS } from "@/lib/tf-stage/classes";
 
 import { createMercRenderer, freeMeshes, type MercKit } from "./merc-stage-kit";
+import { lightStage } from "./merc-stage-look";
 import {
 	type Built,
 	createFigureMaker,
@@ -78,19 +79,15 @@ export function createPodiumStage({
 	const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 4000);
 	camera.position.set(0, 0, 2000);
 
-	// TF2's loadout light (merc-stage): a warm key, a cool fill from below and
-	// a bright rim that cuts the merc out of the dark backdrop.
-	scene.add(new THREE.HemisphereLight(0xff_f1_dc, 0x5b_4a_3c, 1.85));
-	const key = new THREE.DirectionalLight(0xff_e2_b8, 2.4);
-	key.position.set(-2, 3, 4);
-	scene.add(key);
-	const rim = new THREE.DirectionalLight(0xff_f6_e6, 3);
-	rim.position.set(2.5, 2.5, -3);
-	scene.add(rim);
-	// Warm light thrown up off the metal plinths.
-	const bounce = new THREE.DirectionalLight(0xff_c8_7a, 0.7);
-	bounce.position.set(0, -2, 2.5);
-	scene.add(bounce);
+	// The loadout card's own light (merc-stage-look): TF2's warm key, a
+	// front fill so faces and guns read, rims on both sides and a faint room
+	// reflection so painted metal keeps a sheen instead of going black. The
+	// lights are in before the first frame; the reflection follows.
+	lightStage(THREE, renderer, scene, false)
+		.then(() => requestDraw())
+		.catch(() => undefined);
+	// The podium mercs stand small: a touch more exposure than the card.
+	renderer.toneMappingExposure = 1.3;
 
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);

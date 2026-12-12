@@ -17,6 +17,25 @@
 	fill: currentColor;
 }
 
+/* The Pass tab's icon is the merc's season pass level, in the site's level
+ * badge: it shows always, left of the word, and alone when the words go. */
+.rn-tabs__icon[data-level] {
+	display: grid;
+	place-items: center;
+	width: auto;
+	height: auto;
+}
+
+.rn-tabs__icon[data-level] .rn-lvbadge {
+	margin: -4px 0 -3px;
+}
+
+/* Alone in the row of icons, it keeps room on its right for the corner's
+ * "!" or count, which would else sit on the level. */
+.rn-tabs__icon[data-level] {
+	margin-right: var(--rn-tab-level-room, 0);
+}
+
 .rn-tabs a[aria-current="page"] .rn-tabs__icon svg {
 	filter: none;
 	fill: var(--rn-red);
@@ -50,9 +69,11 @@
 }
 
 /* The sizes, smallest first. Each needs its window (the widths are worked
- * out under "Wider and narrower") and room in the bar. */
+ * out under "Wider and narrower") and room in the bar: the room each row
+ * takes was measured with a "!" on every tab, the Contracts tally, the Pass
+ * level and 22px to spare for the match lamp. */
 @media (min-width: 1440px) {
-	@container rn-tabs (min-width: 798px) {
+	@container rn-tabs (min-width: 930px) {
 		.rn-tabs__row {
 			--rn-tab-h: 40px;
 			--rn-tab-size: 17px;
@@ -63,7 +84,7 @@
 }
 
 @media (min-width: 1497px) {
-	@container rn-tabs (min-width: 856px) {
+	@container rn-tabs (min-width: 1005px) {
 		.rn-tabs__row {
 			--rn-tab-pad: 11px;
 			--rn-tab-size: 18px;
@@ -73,7 +94,7 @@
 }
 
 @media (min-width: 1640px) {
-	@container rn-tabs (min-width: 965px) {
+	@container rn-tabs (min-width: 1105px) {
 		.rn-tabs__row {
 			--rn-tab-h: 42px;
 			--rn-tab-pad: 14px;
@@ -84,7 +105,7 @@
 }
 
 @media (min-width: 2280px) {
-	@container rn-tabs (min-width: 1170px) {
+	@container rn-tabs (min-width: 1235px) {
 		.rn-tabs__row {
 			--rn-tab-h: 44px;
 			--rn-tab-pad: 18px;
@@ -107,7 +128,7 @@
 }
 
 @media (min-width: 1440px) {
-	@container rn-tabs (min-width: 798px) {
+	@container rn-tabs (min-width: 935px) {
 		.rn-tabs__row:has(> a:nth-of-type(8)) {
 			--rn-tab-pad: 7px;
 			--rn-tab-size: 16px;
@@ -116,7 +137,7 @@
 }
 
 @media (min-width: 1497px) {
-	@container rn-tabs (min-width: 856px) {
+	@container rn-tabs (min-width: 975px) {
 		.rn-tabs__row:has(> a:nth-of-type(8)) {
 			--rn-tab-pad: 8px;
 			--rn-tab-size: 17px;
@@ -126,7 +147,7 @@
 }
 
 @media (min-width: 1640px) {
-	@container rn-tabs (min-width: 965px) {
+	@container rn-tabs (min-width: 1135px) {
 		.rn-tabs__row:has(> a:nth-of-type(8)) {
 			--rn-tab-pad: 11px;
 			--rn-tab-size: 19px;
@@ -136,7 +157,7 @@
 }
 
 @media (min-width: 2280px) {
-	@container rn-tabs (min-width: 1170px) {
+	@container rn-tabs (min-width: 1290px) {
 		.rn-tabs__row:has(> a:nth-of-type(8)) {
 			--rn-tab-pad: 15px;
 			--rn-tab-size: 21px;
@@ -154,6 +175,7 @@
 		--rn-tab-icon: block;
 		--rn-tab-word: 0;
 		--rn-tab-word-pull: -5px;
+		--rn-tab-level-room: 12px;
 		--rn-tab-tally: none;
 		--rn-tab-count: absolute;
 		--rn-tab-count-size: 18px;
@@ -163,7 +185,7 @@
 	}
 }
 
-@container rn-tabs (max-width: 701.98px) {
+@container rn-tabs (max-width: 849.98px) {
 	.rn-tabs__row {
 		--rn-tab-pad: 11px;
 		--rn-tab-size: 17px;
@@ -171,6 +193,24 @@
 		--rn-tab-icon: block;
 		--rn-tab-word: 0;
 		--rn-tab-word-pull: -5px;
+		--rn-tab-level-room: 12px;
+		--rn-tab-tally: none;
+		--rn-tab-count: absolute;
+		--rn-tab-count-size: 18px;
+		--rn-tab-count-pad: 4px;
+		--rn-tab-count-font: 12px;
+		--rn-tab-count-ring: 0 0 0 2px #2b2521;
+	}
+}
+
+/* An eighth tab needs more room for its words. Only the switch to icons is
+ * set here, so the tablet rows below keep their tighter spacing. */
+@container rn-tabs (max-width: 904.98px) {
+	.rn-tabs__row:has(> a:nth-of-type(8)) {
+		--rn-tab-icon: block;
+		--rn-tab-word: 0;
+		--rn-tab-word-pull: -5px;
+		--rn-tab-level-room: 12px;
 		--rn-tab-tally: none;
 		--rn-tab-count: absolute;
 		--rn-tab-count-size: 18px;
@@ -207,20 +247,6 @@
 }
 
 /* The account side follows the menu, at the right end of the bar. */
-/* The season pass: its level in the site's level badge (RED face, gold
- * rim), then the word. */
-.rn-mast__pass {
-	flex: none;
-	flex-direction: row;
-	gap: 7px;
-	padding-left: 7px;
-	white-space: nowrap;
-}
-
-.rn-mast__pass .rn-lvbadge {
-	margin: -4px 0 -3px;
-}
-
 .rn-chip > span:not(.rn-chip__face),
 .rn-purse small {
 	display: none;

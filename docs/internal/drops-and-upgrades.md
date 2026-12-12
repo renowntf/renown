@@ -55,6 +55,5 @@ map start, including the stock skeleton model used by the Halloween loop, and
 the active seasonal announcement is delivered through both `game_text_tf` and
 `KeyHintText`.
 
-Trails Chroma supplies cosmetic trails, auras, and sheens. Ghost Mode and
-AllClassReviveMarker keep the downed state and every-class MvM marker revive
-readable. Team Radar and Chat Annotations keep a crowded run legible.
+Trails Chroma supplies cosmetic trails, auras, and sheens.
+AllClassReviveMarker keeps the every-class MvM marker revive readable. Team Radar and Chat Annotations keep a crowded run legible.

@@ -93,6 +93,18 @@
 	padding-inline: clamp(12px, 1.6vw, 28px);
 }
 
+/* The backpack's page is the wall of the whole Items tab, edge to edge and
+ * down to the window's bottom, so no strip of the backdrop shows round it
+ * and the Collector's Book and Gifts stand on the same wall. */
+.rn-page__scroll:has(> .rn-page__body > .rn-view > .it-switch) {
+	background: #2b2724; /* --pack-page (tf2-backpack.css) */
+}
+
+.rn-view > .bp.bp--pack {
+	border-radius: 0;
+	box-shadow: none;
+}
+
 @media (min-width: 1101px) and (min-height: 620px) {
 	.rn-page__scroll:has(.bp--pack:not([hidden]) .bp-body) {
 		display: flex;

@@ -91,7 +91,8 @@ function tally(html: string, label: string): string | undefined {
 	return html.match(new RegExp(`<dt>${label}</dt><dd>([^<]*)</dd>`))?.[1];
 }
 
-const PAID_LINE = "Paid into your season level on your next Renown game";
+const PAID_LINE =
+	"Play a game on any Renown server and it lands on your season level";
 const METER_TEXT = /aria-valuetext="([^"]*)"/;
 
 /** The words the season XP bar reads out: what it counts. */
@@ -173,7 +174,7 @@ describe("the lobby's service record", () => {
 				progression: { ...PLAYED.progression, pendingXp: 700 },
 			},
 		});
-		expect(waiting).toContain("+700 XP waiting");
+		expect(waiting).toContain("+700 XP banked");
 		expect(waiting).toContain(PAID_LINE);
 		// The level and the bar are what the game server paid, as before.
 		const paid = render({ authenticated: true, levels: LEVELS });
@@ -188,7 +189,7 @@ describe("the lobby's service record", () => {
 	test("no waiting line while no XP waits", () => {
 		const html = render({ authenticated: true, levels: LEVELS });
 		expect(PLAYED.progression.pendingXp).toBe(0);
-		expect(html).not.toContain("XP waiting");
+		expect(html).not.toContain("XP banked");
 		expect(html).not.toContain(PAID_LINE);
 	});
 
@@ -200,7 +201,7 @@ describe("the lobby's service record", () => {
 		});
 		expect(html).toContain("Season level 1");
 		expect(html).toContain("<span>0 XP</span>");
-		expect(html).toContain("+700 XP waiting");
+		expect(html).toContain("+700 XP banked");
 		expect(html).toContain(PAID_LINE);
 		expect(html).toContain("Pick a mission");
 		expect(html).not.toContain("No missions yet");
@@ -213,7 +214,7 @@ describe("the lobby's service record", () => {
 			snapshot: snapshotWith({ pendingXp: 700 }),
 		});
 		expect(html).toContain("SIGN IN WITH STEAM");
-		expect(html).not.toContain("XP waiting");
+		expect(html).not.toContain("XP banked");
 	});
 
 	test("before the record loads it shows its shape and no numbers", () => {

@@ -6,6 +6,7 @@ import { findMapById } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as RadarModule from "./live-board-radar";
+import { OVERVIEW_MAPS } from "./live-overview-maps.generated";
 import { RADAR_MAPS } from "./live-radar-maps.generated";
 
 // The live board's radar: the baked map from above with a numbered marker
@@ -143,7 +144,7 @@ describe("radar board", () => {
 				radar={radarOf("mvm_bigrock")}
 			/>
 		);
-		expect(html).toContain("radar%2Fmvm_coaltown.png");
+		expect(html).toContain("overview%2Fmvm_coaltown.webp");
 		expect(html).toContain("Waiting for positions from the server");
 		expect(html).not.toContain("lv-pin");
 	});
@@ -174,6 +175,32 @@ describe("radar pictures", () => {
 				map.height,
 			]);
 		}
+	});
+
+	test("every overview covers its radar's patch, so markers land alike", () => {
+		for (const [mapId, overview] of Object.entries(OVERVIEW_MAPS)) {
+			const map = RADAR_MAPS[mapId];
+			expect(map).toBeDefined();
+			if (!map) {
+				continue;
+			}
+			// The same shape, to a pixel of rounding.
+			const width = (overview.height * map.width) / map.height;
+			expect(Math.abs(overview.width - width)).toBeLessThanOrEqual(1);
+			const webp = readFileSync(
+				join(PUBLIC, `assets/maps/overview/${mapId}.webp`)
+			);
+			expect(webp.toString("latin1", 8, 12)).toBe("WEBP");
+		}
+	});
+
+	test("shows the textured overview when the map has one", () => {
+		const mapId = Object.keys(OVERVIEW_MAPS)[0] as string;
+		const html = renderToStaticMarkup(
+			<RadarBoard match={matchOn(mapId)} radar={radarOf(mapId)} />
+		);
+		expect(html).toContain(`overview%2F${mapId}.webp`);
+		expect(html).not.toContain(`radar%2F${mapId}.png`);
 	});
 
 	test("markers glide only for players who allow motion", () => {

@@ -32,8 +32,8 @@ export function Mount({
 	return (
 		<button
 			aria-describedby={tipId === item.id ? "cb-tip" : undefined}
-			aria-label={`${item.label}, ${item.kind}, ${item.owned ? "collected" : "not collected"}`}
-			className={`cb-mount ${item.owned ? "is-got" : "is-missing"}`}
+			aria-label={`${item.label}, ${item.kind}, ${bookState(item)}`}
+			className={`cb-mount ${item.owned ? "is-got" : "is-missing"}${!item.owned && item.seen ? " is-seen" : ""}`}
 			data-sound={item.owned ? item.sound : undefined}
 			data-tier={item.tier}
 			onBlur={onHide}
@@ -89,6 +89,14 @@ export function Mount({
 	);
 }
 
+/** A mount's state in words: collected, seen (robots), or not collected. */
+function bookState(item: BookItem): string {
+	if (item.owned) {
+		return "collected";
+	}
+	return item.seen ? "seen, not collected" : "not collected";
+}
+
 export function SetBlock({
 	children,
 	set,
@@ -140,7 +148,7 @@ export function MountTip({
 			) : (
 				<>
 					<em className="cb-tip__state">
-						No. {mountNumber(item)} · not collected
+						No. {mountNumber(item)} · {bookState(item)}
 					</em>
 					<p className="cb-tip__how">{item.how}</p>
 					{authenticated && item.progress ? (

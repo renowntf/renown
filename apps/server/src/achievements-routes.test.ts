@@ -195,14 +195,14 @@ describe("Striking coins on a sync", () => {
 			run: run("mvm_decoy", "example-run-1"),
 			stats: { missionsCompleted: 1 },
 		});
-		// Mission Accomplished (a stat), the first stamp, and the robots Doe's
-		// Drill sends, which the Collector's Book logs on a clear.
+		// Mission Accomplished (a stat) and the first stamp. A clear spots no
+		// robots: only robots seen on a wave count for the Robot Spotter.
 		expect(names(first)).toContain("mission-accomplished:0");
 		expect(names(first)).toContain("stamp-collector:0");
 		const afterOne = await progressOf(ada.steamId);
 		expect(entry(afterOne, "tour-of-duty").value).toBe(1);
 		expect(entry(afterOne, "stamp-collector").value).toBe(1);
-		expect(entry(afterOne, "robot-spotter").value).toBeGreaterThan(0);
+		expect(entry(afterOne, "robot-spotter").value).toBe(0);
 
 		// The same mission again changes nothing; two more missions reach 3.
 		await sync({ run: run("mvm_decoy", "example-run-2") });

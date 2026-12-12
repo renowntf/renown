@@ -1,9 +1,9 @@
 "use client";
 
 // The portal's top bar (shell.css): the logo back to Play, the tabs (links
-// to each screen's address, so a crawler can follow them), the
-// signed-in merc's purse, season pass and name chip, the offline note, the
-// bell, and the Steam sign-in for a guest. While the session check runs it
+// to each screen's address, so a crawler can follow them; the Pass tab wears
+// the season pass level), the signed-in merc's purse and name chip, the
+// offline note, the bell, and the Steam sign-in for a guest. While the session check runs it
 // says "Checking Steam"; when the check fails (lib/patient-fetch.ts gives up)
 // it says so, with Retry (session-check.tsx).
 
@@ -19,14 +19,13 @@ import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { paintColorOf } from "../cosmetics/types";
-import { LevelBadge } from "../level-badge";
+import { Currency3D } from "../currency-3d/currency-3d";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
 import {
 	DUCK_JOURNAL_IMAGE_URL,
 	formatNumber,
 	localBadgeAsset,
-	SPELL_SHARD_IMAGE_URL,
 } from "../portal/shared";
 import SteamSignInButton from "../steam-sign-in-button";
 import { PurseBars } from "./purse-bars";
@@ -53,11 +52,6 @@ interface PortalMastProps {
 	spellShards: number;
 	tab: PortalTab;
 	tabCounts: TabCounts;
-}
-
-/** Marks the masthead's Pass as the page while the Pass tab is open. */
-function pageWhen(here: boolean): "page" | undefined {
-	return here ? "page" : undefined;
 }
 
 /** The signed-in merc's paint colour, for their name on the chip. */
@@ -140,57 +134,29 @@ export function PortalMast({
 			<MainTabs onOpen={onOpenTab} tab={tab} {...tabCounts} />
 
 			{isAuthenticated ? (
-				<>
-					<div className="rn-purse">
-						<button
-							aria-label={`${progress.ducks} ducks. Open the Duck Pass`}
-							data-sound="quack"
-							onClick={onOpenDuckPass}
-							title="Ducks: earned for fast mission clears. They unlock Duck Pass rewards."
-							type="button"
-						>
-							<Image
-								alt=""
-								height={24}
-								src={DUCK_JOURNAL_IMAGE_URL}
-								width={24}
-							/>
-							{formatNumber(progress.ducks)}
-							<small>{progress.ducks === 1 ? "duck" : "ducks"}</small>
-						</button>
-						<span
-							aria-label={`${spellShards} Spell Shards`}
-							role="img"
-							title="Spell Shards: earned when you level up. Spend them on spells in the Store."
-						>
-							<Image
-								alt=""
-								height={24}
-								src={SPELL_SHARD_IMAGE_URL}
-								unoptimized
-								width={24}
-							/>
-							{formatNumber(spellShards)}
-							<small>shards</small>
-						</span>
-						<PurseBars enabled={online} onOpenTab={onOpenTab} />
-					</div>
+				<div className="rn-purse">
 					<button
-						aria-current={pageWhen(tab === "pass")}
-						aria-label={`Season pass, level ${progress.seasonPassLevel}`}
-						className="rn-btn rn-btn--sm rn-mast__pass"
-						onClick={() => onOpenTab("pass")}
-						title={`Season pass level ${progress.seasonPassLevel} of ${progress.seasonPassMaxLevel}. Earn XP this season to level it; every level unlocks a reward.`}
+						aria-label={`${progress.ducks} ducks. Open the Duck Pass`}
+						data-sound="quack"
+						onClick={onOpenDuckPass}
+						title="Ducks: earned for fast mission clears. They unlock Duck Pass rewards."
 						type="button"
 					>
-						<LevelBadge
-							level={progress.seasonPassLevel}
-							size="sm"
-							tone="pass"
-						/>
-						Pass
+						<Image alt="" height={24} src={DUCK_JOURNAL_IMAGE_URL} width={24} />
+						{formatNumber(progress.ducks)}
+						<small>{progress.ducks === 1 ? "duck" : "ducks"}</small>
 					</button>
-				</>
+					<span
+						aria-label={`${spellShards} Spell Shards`}
+						role="img"
+						title="Spell Shards: earned when you level up. Spend them on spells in the Store."
+					>
+						<Currency3D kind="shard" />
+						{formatNumber(spellShards)}
+						<small>shards</small>
+					</span>
+					<PurseBars enabled={online} onOpenTab={onOpenTab} />
+				</div>
 			) : null}
 			{online ? null : (
 				<span

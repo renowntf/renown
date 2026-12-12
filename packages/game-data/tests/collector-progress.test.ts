@@ -69,19 +69,19 @@ describe("Collector points", () => {
 		expect(breakdown.tokens).toBe(26);
 	});
 
-	test("a cleared mission stamps its map and logs every robot it sends", () => {
+	test("a cleared mission stamps its map and collects no robots", () => {
 		const mission = MVM_MISSIONS[0];
 		if (!mission) throw new Error("no missions");
 		const onMap = MVM_MISSIONS.filter((m) => m.mapId === mission.mapId);
-		const one = collectorBreakdown({
+		const inputs: CollectorInputs = {
 			...none,
 			clearedMissionIds: [mission.popfile],
-		});
-		const expectedRobots = MVM_ROBOTS_GENERATED.filter((robot) =>
-			robot.missions.some((s) => s.missionId === mission.popfile)
-		).reduce((sum, robot) => sum + COLLECTOR_POINTS.robot[robot.kind], 0);
-		expect(one.robots).toBe(expectedRobots);
-		expect(one.robots).toBeGreaterThan(0);
+		};
+		const one = collectorBreakdown(inputs);
+		// Robots are seen on a wave and collected once destroyed, never by a
+		// clear alone.
+		expect(one.robots).toBe(0);
+		expect(collectorOwned(inputs).robots.size).toBe(0);
 		expect(one.stamps).toBe(
 			COLLECTOR_POINTS.stamp +
 				(onMap.length === 1 ? COLLECTOR_POINTS.stampComplete : 0)
@@ -95,16 +95,25 @@ describe("Collector points", () => {
 		);
 	});
 
-	test("the robot log logs robots, nameless giants as giant-<class>", () => {
+	test("a robot is collected once destroyed, nameless giants as giant-<class>", () => {
 		const giant = MVM_ROBOTS_GENERATED.find((r) => r.id === "giant-heavy");
-		const logged = collectorBreakdown({
+		const seenOnly = MVM_ROBOTS_GENERATED.find(
+			(r) => !r.id.startsWith("giant-")
+		);
+		if (!(giant && seenOnly)) throw new Error("no example robots");
+		const inputs: CollectorInputs = {
 			...none,
 			logged: [
-				{ giant: true, id: "heavy" },
-				{ giant: false, id: "not-a-roster-robot" },
+				{ destroyed: 3, giant: true, id: "heavy" },
+				// Seen on a wave but never destroyed: in the Book, not collected.
+				{ destroyed: 0, giant: false, id: seenOnly.id },
+				{ destroyed: 1, giant: false, id: "not-a-roster-robot" },
 			],
-		});
-		expect(logged.robots).toBe(giant ? COLLECTOR_POINTS.robot[giant.kind] : 0);
+		};
+		expect(collectorBreakdown(inputs).robots).toBe(
+			COLLECTOR_POINTS.robot[giant.kind]
+		);
+		expect([...collectorOwned(inputs).robots]).toEqual(["giant-heavy"]);
 	});
 
 	test("Halloween bosses pay for meeting and again for the first defeat", () => {

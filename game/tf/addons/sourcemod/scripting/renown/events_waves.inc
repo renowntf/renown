@@ -120,7 +120,10 @@ void BeginRenownWave(int eventWaveIndex)
     // and the boss, which read the Gauntlet's wave.
     OnRenownGauntletWaveStarted();
     OnRenownThreatWaveStarted();
+    // A wave reported twice keeps the time it already had.
+    EndRenownRunPlayWave();
     g_WaveStartedAt = GetGameTime();
+    StartRenownRunPlayWave();
     OnRenownWaveParsWaveStarted();
     PlayRenownWaveStartSound();
     char waveAnnouncement[128], progress[32];
@@ -166,6 +169,8 @@ void EventMvmWaveComplete()
     }
     int completedWave = g_Wave;
     int completedWaveStars = 0;
+    // The run's clock stops until the next wave starts.
+    EndRenownRunPlayWave();
     if (completedWave >= 1 && completedWave <= RENOWN_MAX_WAVE_RECORDS)
     {
         int waveDuration = RoundToFloor(GetGameTime() - g_WaveStartedAt);
@@ -201,7 +206,7 @@ void EventMvmWaveComplete()
     }
     else
     {
-        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\n%d stars recorded\nNext wave is preparing", completedWave, completedWaveStars);
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\n%d star%s recorded\nNext wave is preparing", completedWave, completedWaveStars, completedWaveStars == 1 ? "" : "s");
     }
     ShowRenownAnnouncement(waveClearAnnouncement);
     if (g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves())

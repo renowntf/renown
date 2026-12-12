@@ -106,37 +106,44 @@ void HandleRenownGameEvent(Event event, const char[] name)
         CountRenownMvmWaveLost();
         // Nobody clears a lost wave; its retry is credited from its own start.
         CloseRenownWaveCredit();
+        EndRenownRunPlayWave();
         g_RollingWaveClearedAt = 0.0;
         // TF2 restarts the round next; the marker must not be there for it.
         RemovePressureFlag();
         // TF2 respawns everyone when it resets the wave.
         ReleaseRenownHardcoreLock(false);
         OnRenownBossesWaveFailed();
-        // An Expedition is drop in, drop out: it is never lost. A wave the
-        // robots take (a wipe under No Respawns) just starts again and the
-        // run goes on. A Raid or Escort clock that runs out fails only the
-        // objective (raid_capture.inc, escort_vip.inc). A Gauntlet's wipe
-        // costs a Spare Part and also starts again (gauntlet.inc).
-        if (g_Mode == Mode_Expedition && !IsRenownGauntletRunLost())
+        // A lost wave never ends the run, as in TF2's own MvM: the wave
+        // starts again with everyone back and the run goes on, in a Mission,
+        // Attack on Teufort or an Expedition alike. No end screen, no crew
+        // hand-off, no queue: the mercs just play the wave again. A Raid or
+        // Escort clock that runs out fails only the objective
+        // (raid_capture.inc, escort_vip.inc). A Gauntlet's wipe costs a
+        // Spare Part and also starts again (gauntlet.inc).
+        if (!IsRenownGauntletRunLost())
         {
             OnRenownLiveWaveRestarted();
-            RenownTrace("expedition_wave_retry", "wave=%d", g_Wave);
-            if (!IsRenownGauntletRun())
+            if (g_Mode == Mode_Expedition)
             {
-                RenownChatAll("Robots took the wave, it restarts at {value}Threat %d{reset}", GetRenownThreat());
+                RenownTrace("expedition_wave_retry", "wave=%d", g_Wave);
+                if (!IsRenownGauntletRun())
+                {
+                    RenownChatAll("Robots took the wave, it restarts at {value}Threat %d{reset}", GetRenownThreat());
+                }
+                return;
             }
+            RenownTrace("mission_wave_retry", "wave=%d", g_Wave);
+            // A timed attempt is still void: a lost wave is never a clean run.
+            OnRenownTimerWaveFailed();
+            RenownChatAll("Robots took wave {value}%d{reset}, it restarts. The run goes on", g_Wave);
             return;
         }
+        // Only a Gauntlet out of Spare Parts is over: the playlist moves on.
         OnRenownLiveWaveFailed();
         // Before FinishRenownRun, so the timer says why it stopped.
         OnRenownTimerWaveFailed();
         FinishRenownRun(false);
-        // A Gauntlet out of Spare Parts is over and the playlist moves on.
-        // A Mission retries the wave, so it keeps the map.
-        if (IsRenownGauntletRunLost())
-        {
-            OnRenownObjectiveRunEnded();
-        }
+        OnRenownObjectiveRunEnded();
         return;
     }
     if (StrEqual(name, "mvm_bomb_reset_by_player", false) || StrEqual(name, "mvm_bomb_deploy_reset_by_player", false))

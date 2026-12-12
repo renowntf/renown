@@ -1,18 +1,20 @@
 /* ---------- Wider and narrower ---------- */
 
-/* What the menu has beside a signed-in account, and so which row fits:
- *   window          the bar leaves the menu     row
- *   2280 and up     1174 and up                 22px (needs 1080)
- *   1640 to 2279    965 to 1166                 20px (needs 961)
- *   1497 to 1639    857 to 966                  18px (needs 856)
- *   1440 to 1496    800 to 856                  17px (needs 798)
- *   1124 to 1439    702 to 928                  16px, no key caps (needs 701)
- *   761 to 1123     385 to 706                  icons
- * Each "needs" has 22px to spare for the dot a match in progress adds.
+/* What the menu has beside a signed-in account, and so which row fits
+ * (measured 13 Dec 2026, with a "!" on every tab, the Contracts tally and
+ * the Pass level; menu-icons.css has the sizes):
+ *   window          the bar leaves the menu     row, 7 tabs / 8 with an event
+ *   2280 and up     1192 and up                 20px / 19px, larger with room
+ *   1920 to 2279    982 to 1191                 17px / 17px
+ *   1640 to 1919    909 to 1109                 16 to 20px / 15 to 17px
+ *   1440 to 1639    973 to 1097, no purse       17 to 18px / 16 to 17px
+ *   1124 to 1439    668 to 972, no purse        icons under 850 / under 905
+ *   761 to 1123     icons
+ * Each needs 22px to spare for the dot a match in progress adds.
  *
  * The account spells itself out one part at a time, each only once the
- * menu beside it keeps the 20px row. */
-@media (min-width: 1840px) {
+ * menu beside it keeps its words. */
+@media (min-width: 1920px) {
 	.rn-chip > span:not(.rn-chip__face) {
 		display: block;
 	}
@@ -34,40 +36,10 @@
 	}
 }
 
-@media (max-width: 1360px) {
+/* The ducks and shards with their bars are about 175px: below 1640 the
+ * menu keeps its words only without them. */
+@media (max-width: 1639px) {
 	.rn-purse {
-		display: none;
-	}
-}
-
-/* With bars beside the ducks and shards the purse is about 175px, and the
- * season pass button about 105px more: from 1361 to 1639 that left the menu
- * under 702px, so it fell to icons only. Here the pass button goes (the PASS
- * tab is in the menu) and the purse tightens, so the words stay, with room
- * for four-digit balances. */
-@media (min-width: 1361px) and (max-width: 1639px) {
-	.rn-mast__pass {
-		display: none;
-	}
-
-	.rn-purse {
-		gap: 10px;
-		font-size: 18px;
-	}
-
-	.rn-purse > * {
-		gap: 5px;
-	}
-
-	.rn-purse img {
-		height: 20px;
-	}
-}
-
-/* The season pass button goes before the menu's words do: it is on the
- * lobby and in the store too. */
-@media (max-width: 1210px) {
-	.rn-mast__pass {
 		display: none;
 	}
 }

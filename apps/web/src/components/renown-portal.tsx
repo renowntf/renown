@@ -38,13 +38,15 @@ import { PostMatchQueue } from "./portal/post-match-queue";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
 import { publishSeasonTheme } from "./season-theme";
-import { LoadingScreen } from "./shell/loading-screen";
 import * as Lazy from "./shell/lazy-overlays";
+import { LoadingScreen } from "./shell/loading-screen";
 import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
 import { PortalMast } from "./shell/portal-mast";
 import { PortalPage } from "./shell/portal-page";
 import { QueueStatusBar } from "./shell/queue-status-bar";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
+import { SystemMenuButton } from "./shell/system-menu-button";
+import { TabMarks } from "./shell/tab-marks-watch";
 import { eventScreenGone, menuTabs } from "./shell/tabs";
 import { useBoardTabs } from "./shell/use-board-tabs";
 import { useMenuKeys } from "./shell/use-menu-keys";
@@ -288,6 +290,7 @@ export default function RenownPortal({
 		authenticated: isAuthenticated,
 		live: live !== null,
 		openContracts,
+		passLevel: isAuthenticated ? snapshot.progression.seasonPassLevel : null,
 		tradesWaiting,
 	};
 	const you = signedInPlayer
@@ -345,18 +348,7 @@ export default function RenownPortal({
 				tabCounts={tabCounts}
 			/>
 
-			{/* The system menu's button: at the end of the status strip, and on a
-			    phone in the top bar. */}
-			<button
-				aria-haspopup="dialog"
-				className="rn-menu"
-				data-testid="system-menu-button"
-				onClick={() => setMenuOpen(true)}
-				type="button"
-			>
-				<kbd className="rn-key">Esc</kbd>
-				<span>Menu</span>
-			</button>
+			<SystemMenuButton onOpen={() => setMenuOpen(true)} />
 
 			{lobby ? (
 				<div className="rn-stage" data-turn={turn}>
@@ -479,6 +471,14 @@ export default function RenownPortal({
 
 			{/* On a phone the tabs move here, under the thumb. */}
 			<Dock onOpen={openTab} tab={tab} {...tabCounts} />
+
+			<TabMarks
+				authenticated={isAuthenticated}
+				here={lobby ? undefined : shownTabs.find((entry) => entry.id === tab)}
+				snapshot={snapshot}
+				tab={tab}
+				watch={hydrated && online}
+			/>
 
 			{duckPass ? (
 				<Lazy.DuckPassDialog

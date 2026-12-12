@@ -358,6 +358,30 @@ function paintCell(
 	return around.some((n) => h - n > LEDGE) ? CELL_LEDGE : shade(h);
 }
 
+/** The highest floor a merc gets to in each cell of a part of the map (in
+ * HU), else NaN, rows from the top (largest y) down: what the radar
+ * picture shades, and what the map's overview cuts the roofs above
+ * (scripts/map-overview.ts). */
+export interface FloorHeights extends Grid {
+	heights: Float32Array;
+}
+
+export function floorHeights(
+	world: RadarWorld,
+	seeds: readonly Point[],
+	cell: number,
+	clips: readonly ClipBrush[] = [],
+	region?: Region
+): FloorHeights {
+	const grid = gridFor(world, cell, region);
+	const floors = findFloors(world, grid);
+	markBlocked(world, grid, floors);
+	markClips(clips, grid, floors);
+	const heights = shownHeights(floors, fill(grid, floors, seeds));
+	dropSpecks(heights, grid);
+	return { ...grid, heights };
+}
+
 /** Bakes the radar picture of a map from its triangles and the points the
  * fill starts from (where the map's cameras look). */
 export function bakeRadar(
@@ -367,12 +391,13 @@ export function bakeRadar(
 	clips: readonly ClipBrush[] = [],
 	region?: Region
 ): RadarBake {
-	const grid = gridFor(world, cell, region);
-	const floors = findFloors(world, grid);
-	markBlocked(world, grid, floors);
-	markClips(clips, grid, floors);
-	const shown = shownHeights(floors, fill(grid, floors, seeds));
-	dropSpecks(shown, grid);
+	const { heights: shown, ...grid } = floorHeights(
+		world,
+		seeds,
+		cell,
+		clips,
+		region
+	);
 	const { heights, maxC, maxR, minC, minR } = extentOf(shown, grid);
 	const low = heights[Math.floor(heights.length * 0.03)] as number;
 	const high = heights[Math.floor(heights.length * 0.97)] as number;

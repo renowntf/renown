@@ -203,9 +203,9 @@ int ReadRenownTimerRouteWaves(int startWave)
 
 // ---- The clock -------------------------------------------------------------
 
-// Milliseconds since the first wave started, read from the profiler. The
-// profiler is restarted at once, and the part of a millisecond left over is
-// carried, so splits never drift.
+// Milliseconds of waves in play since the first wave started, read from the
+// profiler. The profiler is restarted at once, and the part of a millisecond
+// left over is carried, so splits never drift.
 int SampleRenownTimerMs()
 {
     g_TimerProfiler.Stop();
@@ -218,9 +218,23 @@ int SampleRenownTimerMs()
     return g_TimerElapsedMs;
 }
 
-// For the HUD: the last sample plus the engine time since.
+// A wave starts after a break: the profiler starts over from now, so the
+// time since the last split (the break) is never added. Start alone begins
+// a new cycle (Stop would throw on a profiler that never ran).
+void ResumeRenownTimerClock()
+{
+    g_TimerProfiler.Start();
+    g_TimerSampledAt = GetEngineTime();
+}
+
+// For the HUD: the last sample plus the engine time since, while a wave
+// runs. Between waves the clock holds at the last split.
 int GetRenownTimerLiveMs()
 {
+    if (!g_TimerWaveRunning)
+    {
+        return g_TimerElapsedMs;
+    }
     int since = RoundToFloor((GetEngineTime() - g_TimerSampledAt) * 1000.0);
     return g_TimerElapsedMs + (since > 0 ? since : 0);
 }

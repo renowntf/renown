@@ -55,6 +55,8 @@
 #include "renown/charge_look.inc"
 #include "renown/chaos.inc"
 #include "renown/spells.inc"
+// Spells never hurt their caster or teammates.
+#include "renown/spell_friendly_fire.inc"
 #include "renown/spellshop.inc"
 #include "renown/skeletons.inc"
 #include "renown/leaderboards.inc"
@@ -151,6 +153,7 @@
 #include "renown/tf_loadout_live_tests.inc"
 #include "renown/heads_tests.inc"
 #include "renown/heads_live_tests.inc"
+#include "renown/spell_live_tests.inc"
 #include "renown/weapon_looks_tests.inc"
 #include "renown/mvm_stats_tests.inc"
 #endif
@@ -178,6 +181,7 @@ public void OnPluginStart()
     g_DisabledObjectiveFlags = new ArrayList();
     g_ReviveMarkers = new ArrayList(4);
     g_SpellDrops = new ArrayList(3);
+    InitRenownSpellFriendlyFire();
     g_Skeletons = new ArrayList();
     g_RenownSpawnLocations = new ArrayList(4);
     CreateRenownNavGenConVars();
@@ -397,11 +401,17 @@ public void OnGameFrame()
     TickRenownInvasionFrame();
 }
 
-public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
     if (damage <= 0.0)
     {
         return Plugin_Continue;
+    }
+    // Spells never hurt their caster or teammates (spell_friendly_fire.inc).
+    if (BlockRenownSpellFriendlyFire(victim, attacker, inflictor, damagecustom))
+    {
+        damage = 0.0;
+        return Plugin_Handled;
     }
     Action result = ApplyRenownGlassCannon(victim, attacker, damage) ? Plugin_Changed : Plugin_Continue;
     if (ApplyRenownTierDamage(victim, attacker, damage))

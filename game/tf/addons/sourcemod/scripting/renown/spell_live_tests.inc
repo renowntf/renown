@@ -1,0 +1,153 @@
+#if defined _RENOWN_SPELL_LIVE_TESTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_SPELL_LIVE_TESTS_INCLUDED
+
+// Spells and friendly fire in a running game (RENOWN_TESTS builds only).
+// Included from renown.sp's test block.
+//
+// sm_renown_test_spells spawns two stand-in mercs (A and B) as Soldiers on the
+// mercs' team and a stand-in robot, then hits them through the real damage
+// path: a spell fireball from A does nothing to B, A's own pumpkin bomb does
+// nothing to A, a fireball with no attacker does nothing to A's team, and
+// A's fireball and pumpkin bomb still hurt the robot, as a robot's fireball
+// still hurts B (so the harness really hurts). It prints "spells live:
+// PASS|FAIL <check>" lines and "spells live: DONE failed=<n>"
+// (tools/plugin-test.ts --live spells).
+
+#if defined RENOWN_TESTS
+
+#define RENOWN_SPELL_LIVE_MERC_A "Renown Test Merc Spells A"
+#define RENOWN_SPELL_LIVE_MERC_B "Renown Test Merc Spells B"
+#define RENOWN_SPELL_LIVE_ROBOT "Renown Test Spell Robot Live"
+#define RENOWN_SPELL_LIVE_DAMAGE 30.0
+
+int g_RenownSpellLiveA;
+int g_RenownSpellLiveB;
+int g_RenownSpellLiveRobot;
+int g_RenownSpellLiveFailed;
+
+void InitRenownSpellLiveTests()
+{
+    RegServerCmd("sm_renown_test_spells", Command_RenownTestSpells, "Test build: check that spells never hurt their caster or teammates, and still hurt robots");
+}
+
+void NoteRenownSpellLive(const char[] check, bool passed)
+{
+    PrintToServer("%s spells live: %s %s", RENOWN_TEST_TAG, passed ? "PASS" : "FAIL", check);
+    if (!passed)
+    {
+        g_RenownSpellLiveFailed++;
+    }
+}
+
+int SpawnRenownSpellLiveMerc(const char[] name)
+{
+    int client = CreateFakeClient(name);
+    if (client <= 0)
+    {
+        return 0;
+    }
+    ChangeClientTeam(client, RenownMercTeam());
+    TF2_SetPlayerClass(client, TFClass_Soldier, false, true);
+    TF2_RespawnPlayer(client);
+    return GetClientUserId(client);
+}
+
+public Action Command_RenownTestSpells(int args)
+{
+    g_RenownSpellLiveFailed = 0;
+    NoteRenownSpellLive("Pumpkin MIRV damage counts as a spell", IsRenownSpellDamageCustom(TF_CUSTOM_SPELL_MIRV));
+    NoteRenownSpellLive("pumpkin bomb damage counts as a spell", IsRenownSpellDamageCustom(TF_CUSTOM_PUMPKIN_BOMB));
+    NoteRenownSpellLive("a headshot is not a spell", !IsRenownSpellDamageCustom(TF_CUSTOM_HEADSHOT));
+    NoteRenownSpellLive("a fireball projectile is a spell", IsRenownSpellClassname("tf_projectile_spellfireball"));
+    NoteRenownSpellLive("a rocket is not a spell", !IsRenownSpellClassname("tf_projectile_rocket"));
+    NoteRenownSpellLive("spectators never count as one team", !ShouldRenownBlockSpellHit(1, 2, 1, 1));
+    g_RenownSpellLiveA = SpawnRenownSpellLiveMerc(RENOWN_SPELL_LIVE_MERC_A);
+    g_RenownSpellLiveB = SpawnRenownSpellLiveMerc(RENOWN_SPELL_LIVE_MERC_B);
+    int robot = CreateRenownTestRobot(RENOWN_SPELL_LIVE_ROBOT, false, 1.0);
+    g_RenownSpellLiveRobot = robot > 0 ? GetClientUserId(robot) : 0;
+    CreateTimer(1.0, Timer_RenownSpellLiveHits, 0, TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Handled;
+}
+
+// Creates (without spawning) an entity of the caster's team to hit with.
+int CreateRenownSpellLiveInflictor(const char[] classname, int caster)
+{
+    int entity = CreateEntityByName(classname);
+    if (entity > MaxClients && HasEntProp(entity, Prop_Send, "m_iTeamNum"))
+    {
+        SetEntProp(entity, Prop_Send, "m_iTeamNum", GetClientTeam(caster));
+    }
+    return entity;
+}
+
+// How much health a hit took off the victim.
+int HitRenownSpellLive(int victim, int attacker, int inflictor)
+{
+    int before = GetClientHealth(victim);
+    // bypassHooks false, so the hit goes through renown.sp's OnTakeDamage.
+    SDKHooks_TakeDamage(victim, inflictor, attacker, RENOWN_SPELL_LIVE_DAMAGE, DMG_BLAST, -1, NULL_VECTOR, NULL_VECTOR, false);
+    return before - GetClientHealth(victim);
+}
+
+public Action Timer_RenownSpellLiveHits(Handle timer)
+{
+    int a = GetClientOfUserId(g_RenownSpellLiveA);
+    int b = GetClientOfUserId(g_RenownSpellLiveB);
+    int robot = GetClientOfUserId(g_RenownSpellLiveRobot);
+    // Mann vs. Machine moves the stand-in robot off BLU; put it back, as a robot.
+    if (robot > 0 && (GetClientTeam(robot) != view_as<int>(TFTeam_Blue) || !IsPlayerAlive(robot)))
+    {
+        SetEntProp(robot, Prop_Send, "m_iTeamNum", view_as<int>(TFTeam_Blue));
+        TF2_SetPlayerClass(robot, TFClass_Heavy);
+        TF2_RespawnPlayer(robot);
+    }
+    bool ready = a > 0 && b > 0 && robot > 0 && IsPlayerAlive(a) && IsPlayerAlive(b) && IsPlayerAlive(robot);
+    NoteRenownSpellLive("two stand-in mercs and a stand-in robot spawned", ready);
+    if (!ready)
+    {
+        FinishRenownSpellLive();
+        return Plugin_Stop;
+    }
+    int fireball = CreateRenownSpellLiveInflictor("tf_projectile_spellfireball", a);
+    int pumpkin = CreateRenownSpellLiveInflictor("tf_pumpkin_bomb", a);
+    NoteRenownSpellLive("the spell stand-ins were created", fireball > MaxClients && pumpkin > MaxClients);
+    if (fireball > MaxClients && pumpkin > MaxClients)
+    {
+        NoteRenownSpellLive("A's fireball does not hurt teammate B", HitRenownSpellLive(b, a, fireball) == 0);
+        NoteRenownSpellLive("A's own pumpkin bomb does not hurt A", HitRenownSpellLive(a, a, pumpkin) == 0);
+        NoteRenownSpellLive("a fireball with no attacker does not hurt A's team", HitRenownSpellLive(b, 0, fireball) == 0);
+        NoteRenownSpellLive("A's fireball still hurts the robot", HitRenownSpellLive(robot, a, fireball) > 0);
+        NoteRenownSpellLive("A's pumpkin bomb still hurts the robot", HitRenownSpellLive(robot, a, pumpkin) > 0);
+        SetEntProp(fireball, Prop_Send, "m_iTeamNum", view_as<int>(TFTeam_Blue));
+        NoteRenownSpellLive("a robot's fireball still hurts merc B", HitRenownSpellLive(b, robot, fireball) > 0);
+    }
+    if (fireball > MaxClients && IsValidEntity(fireball))
+    {
+        RemoveEntity(fireball);
+    }
+    if (pumpkin > MaxClients && IsValidEntity(pumpkin))
+    {
+        RemoveEntity(pumpkin);
+    }
+    FinishRenownSpellLive();
+    return Plugin_Stop;
+}
+
+void FinishRenownSpellLive()
+{
+    int clients[3];
+    clients[0] = GetClientOfUserId(g_RenownSpellLiveA);
+    clients[1] = GetClientOfUserId(g_RenownSpellLiveB);
+    clients[2] = GetClientOfUserId(g_RenownSpellLiveRobot);
+    for (int index = 0; index < sizeof(clients); index++)
+    {
+        if (clients[index] > 0)
+        {
+            KickClient(clients[index], "Renown test");
+        }
+    }
+    PrintToServer("%s spells live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownSpellLiveFailed);
+}
+#endif

@@ -14,6 +14,8 @@ import { authClient } from "@/lib/auth-client";
 
 import { useEnlistment } from "../enlistment";
 import { SteamGate } from "../link-steam-panel";
+import { NewMark } from "../shell/new-mark";
+import { marked, markSeen, useMarks } from "../shell/new-marks";
 import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
@@ -120,6 +122,12 @@ export function ItemsView({
 	useEffect(() => {
 		onPageChange?.(page);
 	}, [page, onPageChange]);
+	// The pages never opened, and a crate or a cake that waits, wear the
+	// game's "!" (shell/new-marks.ts). The page on show is seen.
+	const marks = useMarks();
+	useEffect(() => {
+		markSeen(`items:${page}`);
+	}, [page]);
 	// Keep the chosen filter in sight, as when /items#heads opens on Heads.
 	const picksRef = useRef<HTMLDivElement>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: filter is the signal that the chosen chip moved
@@ -277,6 +285,7 @@ export function ItemsView({
 					<i>
 						{book.collected}/{book.total}
 					</i>
+					{page !== "book" && marked(marks, "items:book") ? <NewMark /> : null}
 				</button>
 				{pages.includes("trade") ? (
 					<button
@@ -289,6 +298,11 @@ export function ItemsView({
 					>
 						Trading
 						{openOffers > 0 ? <i className="is-new">{openOffers}</i> : null}
+						{openOffers === 0 &&
+						page !== "trade" &&
+						marked(marks, "items:trade") ? (
+							<NewMark />
+						) : null}
 					</button>
 				) : null}
 				<button
@@ -301,6 +315,9 @@ export function ItemsView({
 					type="button"
 				>
 					Gifts
+					{page !== "gifts" && marked(marks, "items:gifts", "gifts") ? (
+						<NewMark />
+					) : null}
 				</button>
 			</div>
 

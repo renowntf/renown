@@ -1,19 +1,21 @@
 "use client";
 
-// Daily orders and weekly operations: the rotating contracts at the top of
-// Contracts, in the manner of TF2's ConTracker. Three orders a day, fresh at
-// 00:00 UTC, each with one free reroll a day; five to seven operations a
-// week, fresh on Tuesday 00:00 UTC, and a weekly star for finishing them all.
-// The API decides what is posted and what it pays (use-contract-rotation.ts);
-// this screen only shows it. The cards: contract-rotation-cards.tsx, packed
-// in TF2's contracts drawer (contract-drawer.tsx) under the ConTracker
-// (contracker-pda.tsx), whose map holds them all and shows the one picked.
-// The device files everything else Renown posts in folders beside them
-// (contracker-folders.ts). The community goal stands apart, over the device
-// (contracts-view.tsx).
+// Daily orders and weekly operations: the rotating contracts of Contracts,
+// in the manner of TF2's ConTracker. Three orders a day, fresh at 00:00 UTC,
+// each with one free reroll a day; five to seven operations a week, fresh on
+// Tuesday 00:00 UTC, and a weekly star for finishing them all. The API
+// decides what is posted and what it pays (use-contract-rotation.ts); these
+// screens only show it. Two tabs of Contracts hold them (contracts-view.tsx):
+//   ConTracker   the device (contracker-pda.tsx), whose map holds every
+//                order and shows the one picked, and files everything else
+//                Renown posts in folders beside them (contracker-folders.ts)
+//   Drawer       TF2's contracts drawer (contract-drawer.tsx), the cards
+//                (contract-rotation-cards.tsx) packed in it with their
+//                rerolls and the clock
+// The community goal stands apart, over the device.
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { dailyDone, type RotationContract } from "../contract-rotation";
@@ -79,7 +81,8 @@ function Status({
 	);
 }
 
-export function ContractRotationBoard({
+/** The ConTracker on its own: the map lights once the orders answer. */
+export function ConTrackerDesk({
 	authenticated,
 	snapshot,
 }: {
@@ -87,13 +90,9 @@ export function ContractRotationBoard({
 	/** What the ConTracker files in its folders beside today's orders. */
 	snapshot: PortalSnapshot;
 }) {
-	const { refresh, reroll, rerolling, rotation, status } =
-		useContractRotation(authenticated);
-	const now = useNow(CLOCK_TICK);
-	const fresh = useContractsDone(rotation, authenticated);
-	const [rerolled, setRerolled] = useState<ReadonlySet<string>>(
-		() => new Set()
-	);
+	const { rotation, status } = useContractRotation(authenticated);
+	// An order finished while the device is up still slams its stamp down.
+	useContractsDone(rotation, authenticated);
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const clock = useClock();
 	// The device powers on once the orders have answered, so its screen
@@ -110,12 +109,44 @@ export function ContractRotationBoard({
 		return () => window.clearTimeout(late);
 	}, [settled]);
 	const on = powered || settled;
-	// A link to /contracts#daily-orders lands here once the orders are drawn.
+	const shown = status === "ready" ? rotation : null;
+	return (
+		<div className="ct-desk">
+			<ConTracker
+				authenticated={authenticated}
+				finished={on && shown ? shown.finished : null}
+				now={clock}
+				onPick={setPickedId}
+				pickedId={pickedId}
+				rotation={on ? shown : null}
+				snapshot={snapshot}
+				waiting={!on}
+			/>
+		</div>
+	);
+}
+
+/** The contracts drawer on its own tab: today's orders and the week's
+ * operations, the rerolls and the clocks. */
+export function ContractDrawerBoard({
+	authenticated,
+}: {
+	authenticated: boolean;
+}) {
+	const { refresh, reroll, rerolling, rotation, status } =
+		useContractRotation(authenticated);
+	const now = useNow(CLOCK_TICK);
+	const fresh = useContractsDone(rotation, authenticated);
+	const [rerolled, setRerolled] = useState<ReadonlySet<string>>(
+		() => new Set()
+	);
+	// A link to /contracts#weekly-operations lands on the week's pocket once
+	// the orders are drawn; #daily-orders is the top of the drawer already.
 	const ready = status === "ready";
 	useEffect(() => {
-		if (ready && window.location.hash === "#daily-orders") {
+		if (ready && window.location.hash === "#weekly-operations") {
 			document
-				.getElementById("daily-orders")
+				.getElementById("weekly-operations")
 				?.scrollIntoView({ behavior: "smooth", block: "start" });
 		}
 	}, [ready]);
@@ -132,22 +163,9 @@ export function ContractRotationBoard({
 		}
 	}
 
-	const device = (shown: typeof rotation) => (
-		<ConTracker
-			authenticated={authenticated}
-			finished={on && shown ? shown.finished : null}
-			now={clock}
-			onPick={setPickedId}
-			pickedId={pickedId}
-			rotation={on ? shown : null}
-			snapshot={snapshot}
-			waiting={!on}
-		/>
-	);
-
-	if (!(rotation && status === "ready")) {
+	if (!(rotation && ready)) {
 		return (
-			<Desk device={device(null)}>
+			<div className="ct-drawer-tab">
 				<DrawerFrame>
 					<section
 						aria-label="Daily orders"
@@ -162,7 +180,7 @@ export function ContractRotationBoard({
 						/>
 					</section>
 				</DrawerFrame>
-			</Desk>
+			</div>
 		);
 	}
 
@@ -173,7 +191,7 @@ export function ContractRotationBoard({
 	).length;
 
 	return (
-		<Desk device={device(rotation)}>
+		<div className="ct-drawer-tab">
 			<DrawerFrame
 				foot={
 					<DrawerLedger
@@ -205,7 +223,7 @@ export function ContractRotationBoard({
 									index={index}
 									key={contract.id}
 									onReroll={swap}
-									picked={contract.id === pickedId}
+									picked={false}
 									rerolled={rerolled.has(contract.id)}
 								/>
 							))}
@@ -235,7 +253,7 @@ export function ContractRotationBoard({
 									contract={contract}
 									fresh={fresh.has(contract.id)}
 									key={contract.id}
-									picked={contract.id === pickedId}
+									picked={false}
 								/>
 							))}
 						</ul>
@@ -243,22 +261,6 @@ export function ContractRotationBoard({
 					</section>
 				) : null}
 			</DrawerFrame>
-		</Desk>
-	);
-}
-
-/** The ConTracker on top, the contract cards in their drawer under it. */
-function Desk({
-	children,
-	device,
-}: {
-	children: ReactNode;
-	device: ReactNode;
-}) {
-	return (
-		<div className="ct-desk">
-			{device}
-			{children}
 		</div>
 	);
 }

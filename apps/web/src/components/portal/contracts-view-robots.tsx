@@ -76,7 +76,7 @@ export function MissionRobots({
 			missionId,
 			number,
 			robot,
-			seen: Boolean(line) || seenIn > 0,
+			seen: (line?.seen ?? 0) > 0 || (line?.destroyed ?? 0) > 0,
 			seenIn,
 		});
 	};

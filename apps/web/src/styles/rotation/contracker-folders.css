@@ -189,6 +189,67 @@
 	text-align: center;
 }
 
+/* Or, as the backpack shows items (contracker-prizes.tsx): each thing it
+ * pays on a slot of its own, the picture over its name. */
+.ct-prizes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 6px;
+	justify-content: center;
+	padding: 2px 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ct-prize {
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	width: 84px;
+	text-align: center;
+}
+
+.ct-prize__art {
+	display: grid;
+	place-items: center;
+	width: 64px;
+	height: 64px;
+	background: radial-gradient(circle at 50% 38%, #5b5650, #2e2a26 74%);
+	border-radius: 6px;
+	box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+}
+
+.ct-prize__art > img,
+.ct-prize__art .rn-medal {
+	width: 50px;
+	height: 50px;
+	object-fit: contain;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+
+/* The item art draws on a 64px slot (locker/item-art.css): a touch smaller
+ * here, so three things sit in one row on the card. */
+.ct-prize__art .lk-art {
+	scale: 0.86;
+}
+
+.ct-prize > b {
+	font-size: 12.5px;
+	font-weight: 400;
+	line-height: 1.15;
+	color: var(--ct-ink, #a5c95a);
+	text-wrap: balance;
+}
+
+.ct-prize > b small {
+	display: block;
+	margin-top: 2px;
+	font-size: 10px;
+	color: var(--ct-dim);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.ct-folder:hover .ct-folder__icon,
 	.ct-folder:focus-visible .ct-folder__icon {

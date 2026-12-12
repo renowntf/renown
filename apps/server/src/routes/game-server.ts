@@ -8,6 +8,7 @@ import {
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { noteMercRegistered } from "../auto-register";
 import { tfPartyOn } from "../birthday-store";
 import { type StoredSpellLoadout, serverContractDefinition } from "../domain";
 import {
@@ -127,6 +128,10 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 				const joinedAt = yield* Clock.currentTimeMillis;
 				yield* database
 					.run(async (db) => noteMercJoined(db, query.steamId, joinedAt))
+					.pipe(Effect.ignore);
+				// Registered with Renown on joining: no sign-in on the site first.
+				yield* database
+					.run(async (db) => noteMercRegistered(db, query.steamId, joinedAt))
 					.pipe(Effect.ignore);
 				return yield* Effect.gen(function* () {
 					const loadout = yield* database.run((db) =>

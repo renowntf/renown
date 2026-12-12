@@ -252,6 +252,8 @@ void RunRenownTests()
     RunRenownTestSuite("chaos traits", RenownTest_ChaosTraits);
     // Defined in wave_credit.inc and private_server.inc.
     RunRenownTestSuite("wave credit", RenownTest_WaveCredit);
+    // Defined in run_clock_tests.inc.
+    RunRenownTestSuite("run clocks", RenownTest_RunClock);
     RunRenownTestSuite("private server", RenownTest_PrivateServer);
     // Defined in radar_tests.inc.
     RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
@@ -260,6 +262,8 @@ void RunRenownTests()
     RunRenownTestSuite("season name", RenownTest_SeasonName);
     // Defined in tests_end_screen.inc.
     RunRenownTestSuite("end screen", RenownTest_EndScreen);
+    // Defined in wave_loss_tests.inc: a lost wave never ends the run.
+    RunRenownTestSuite("wave loss", RenownTest_WaveLoss);
     // Defined in exp_tests.inc: free-for-all Expeditions.
     RunRenownTestSuite("expedition rules", RenownTest_ExpeditionRules);
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
@@ -366,6 +370,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_tiers.inc"
 
 #include "renown/tests_end_screen.inc"
+#include "renown/wave_loss_tests.inc"
 
 #include "renown/exp_tests.inc"
 

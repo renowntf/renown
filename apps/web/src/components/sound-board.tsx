@@ -35,8 +35,6 @@ const CLICK_RULES: readonly (readonly [string, SoundId | null])[] = [
 	[".bp-cell--tokens", "item-token"],
 	[".bp-cell", "item-pick"],
 	[".ps-back__close, .ps__head .rn-btn", "panel-close"],
-	// The masthead's Pass opens the Pass tab.
-	[".rn-mast__pass", "panel-open"],
 	[".rn-chip", "medal"],
 	[".ct-clear", "release"],
 	[".ct-list__rows .rn-row", "folder-open"],

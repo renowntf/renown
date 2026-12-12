@@ -71,7 +71,6 @@ function Compile-Plugin([string]$name, [string]$source) {
 Compile-Plugin "aot.smx" (Join-Path $aotSourceRoot "aot.sp")
 Compile-Plugin "renown.smx" (Join-Path $sourceRoot "renown.sp")
 Compile-Plugin "navmesh.smx" $navMeshSource
-Compile-Plugin "ghostmode.smx" (Join-Path $sourceRoot "third_party/ghostmode/ghostmode.sp")
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")
 Compile-Plugin "team_radar.smx" (Join-Path $sourceRoot "third_party/team-radar/team_radar.sp")
 Compile-Plugin "stamina.smx" (Join-Path $sourceRoot "third_party/stamina/stamina.sp")

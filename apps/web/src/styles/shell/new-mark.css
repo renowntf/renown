@@ -1,0 +1,82 @@
+/* ---------- The "!" mark: new here, or waiting for you (shell/new-mark.tsx) ----------
+ * A gold coin with a dark "!", the game's sign for news. The red counts stay
+ * for numbers; a tab with a count shows the count instead. On a tab it sits
+ * where the count would (menu-icons.css, phone.css) and gives a small hop
+ * now and then. */
+
+.rn-new {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	padding: 2px 0 0;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	font-style: normal;
+	line-height: 1;
+	color: #2a1c06;
+	text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55);
+	background: radial-gradient(
+		circle at 36% 30%,
+		#fbe39a,
+		var(--rn-gold) 55%,
+		var(--rn-gold-dark)
+	);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 -2px 0 rgba(90, 58, 10, 0.45),
+		0 1px 3px rgba(0, 0, 0, 0.45);
+	animation: rn-new-hop 3.2s ease-in-out infinite;
+}
+
+.rn-count.rn-new {
+	width: auto;
+	padding-inline: 0;
+	color: #2a1c06;
+	background: radial-gradient(
+		circle at 36% 30%,
+		#fbe39a,
+		var(--rn-gold) 55%,
+		var(--rn-gold-dark)
+	);
+}
+
+/* You are on that screen already. */
+.rn-tabs a[aria-current="page"] .rn-count.rn-new,
+.rn-dock button[aria-current="page"] .rn-count.rn-new {
+	display: none;
+}
+
+/* On a page switch (Items: Backpack, Book, Trading, Gifts). */
+.it-switch .rn-new {
+	width: 24px;
+	height: 24px;
+	font-size: 17px;
+}
+
+@keyframes rn-new-hop {
+	0%,
+	76%,
+	100% {
+		translate: 0 0;
+	}
+
+	82% {
+		translate: 0 -4px;
+	}
+
+	88% {
+		translate: 0 0;
+	}
+
+	93% {
+		translate: 0 -2px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-new {
+		animation: none;
+	}
+}

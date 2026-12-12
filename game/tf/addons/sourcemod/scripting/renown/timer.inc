@@ -9,7 +9,9 @@
 //
 // A run is timed from the moment the route's first wave starts (wave 1, or
 // the Blitz start wave) to the moment its last wave is cleared, with a split
-// at every wave cleared. Setup time between waves counts. A lost wave, a
+// at every wave cleared. Only waves in play count: the clock stops when a
+// wave is cleared and goes on when the next one starts, so setup and the
+// ready-up between waves never count. A lost wave, a
 // restart, a change of mission or mode, or a change of sv_cheats or
 // host_timescale ends the timed attempt without sending it anywhere.
 //
@@ -21,7 +23,7 @@
 // Times come from a SourceMod profiler, which reads the high resolution
 // clock and is sampled only at splits, so they stay exact to the millisecond
 // however long the server has been up. The HUD adds engine time on top of the
-// last sample, which is plenty for a display rounded to 0.1 seconds.
+// last sample while a wave runs, and holds still between waves.
 //
 // Without REST in Pawn the timer and the HUD still run and the run time is
 // printed, but nothing is sent and the record commands say so.
@@ -227,6 +229,7 @@ public void OnRenownTimerGuardChanged(ConVar convar, const char[] oldValue, cons
 }
 
 #include "renown/timer_format.inc"
+#include "renown/run_clock_tests.inc"
 
 #include "renown/timer_run.inc"
 

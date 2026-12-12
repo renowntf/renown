@@ -164,7 +164,6 @@ compile_all() {
 		aot.smx $aot_scripting/aot.sp
 		renown.smx $SCRIPTING/renown.sp
 		navmesh.smx $navmesh/navmesh.sp
-		ghostmode.smx $SCRIPTING/third_party/ghostmode/ghostmode.sp
 		trails-chroma.smx $SCRIPTING/third_party/trails-chroma/trails-chroma.sp
 		team_radar.smx $SCRIPTING/third_party/team-radar/team_radar.sp
 		stamina.smx $SCRIPTING/third_party/stamina/stamina.sp
