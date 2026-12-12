@@ -182,6 +182,7 @@ export function liveMatchFor(
 		missionTitle: mission?.name ?? "",
 		mode: stored.mode,
 		phase: stored.phase,
+		playedSeconds: stored.playedSeconds ?? null,
 		players,
 		playlistId: stored.playlistId ?? null,
 		robotsLeft: stored.robotsLeft ?? null,

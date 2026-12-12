@@ -14,7 +14,12 @@ import type {
 	PlaylistState,
 	PortalSnapshot,
 } from "@renown/game-data";
-import { findMapById, WATCH_DELAY_MS, watchMatchPath } from "@renown/game-data";
+import {
+	findMapById,
+	liveMatchSeconds,
+	WATCH_DELAY_MS,
+	watchMatchPath,
+} from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -68,13 +73,10 @@ export function LiveBoard({
 		0,
 		Math.round((now - Date.parse(match.updatedAt)) / 1000)
 	);
-	const elapsed = Math.max(
-		0,
-		Math.floor(
-			((lost ? Date.parse(match.updatedAt) : now) -
-				Date.parse(match.startedAt)) /
-				1000
-		)
+	// Play time only: the clock stands still in setup and the ready-up wait.
+	const elapsed = liveMatchSeconds(
+		match,
+		lost ? Date.parse(match.updatedAt) : now
 	);
 	const playlist = playlists.find(
 		(state) => state.playlist.id === match.playlistId
