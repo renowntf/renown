@@ -206,7 +206,7 @@ void EventMvmWaveComplete()
     }
     else
     {
-        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\n%d stars recorded\nNext wave is preparing", completedWave, completedWaveStars);
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\n%d star%s recorded\nNext wave is preparing", completedWave, completedWaveStars, completedWaveStars == 1 ? "" : "s");
     }
     ShowRenownAnnouncement(waveClearAnnouncement);
     if (g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves())

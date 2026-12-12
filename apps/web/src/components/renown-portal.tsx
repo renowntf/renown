@@ -40,13 +40,13 @@ import { useSpellShop } from "./portal/use-spell-shop";
 import { publishSeasonTheme } from "./season-theme";
 import * as Lazy from "./shell/lazy-overlays";
 import { LoadingScreen } from "./shell/loading-screen";
-import { markSeen, tabMarkKey } from "./shell/new-marks";
 import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
 import { PortalMast } from "./shell/portal-mast";
 import { PortalPage } from "./shell/portal-page";
 import { QueueStatusBar } from "./shell/queue-status-bar";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
-import { TabMarksWatch } from "./shell/tab-marks-watch";
+import { SystemMenuButton } from "./shell/system-menu-button";
+import { TabMarks } from "./shell/tab-marks-watch";
 import { eventScreenGone, menuTabs } from "./shell/tabs";
 import { useBoardTabs } from "./shell/use-board-tabs";
 import { useMenuKeys } from "./shell/use-menu-keys";
@@ -167,14 +167,6 @@ export default function RenownPortal({
 	// come back here), with the home page's own title. Waits for hydration:
 	// the page's built HTML knows only the season of its build day.
 	const eventGone = hydrated && eventScreenGone(tab, shownTabs);
-	// The tab on show is no longer new: its "!" goes (new-marks.ts).
-	const hereEntry = shownTabs.find((entry) => entry.id === tab);
-	const seenKey = lobby || !hereEntry ? null : tabMarkKey(hereEntry);
-	useEffect(() => {
-		if (seenKey) {
-			markSeen(seenKey);
-		}
-	}, [seenKey]);
 	useEffect(() => {
 		if (eventGone) {
 			router.replace("/");
@@ -355,18 +347,7 @@ export default function RenownPortal({
 				tabCounts={tabCounts}
 			/>
 
-			{/* The system menu's button: at the end of the status strip, and on a
-			    phone in the top bar. */}
-			<button
-				aria-haspopup="dialog"
-				className="rn-menu"
-				data-testid="system-menu-button"
-				onClick={() => setMenuOpen(true)}
-				type="button"
-			>
-				<kbd className="rn-key">Esc</kbd>
-				<span>Menu</span>
-			</button>
+			<SystemMenuButton onOpen={() => setMenuOpen(true)} />
 
 			{lobby ? (
 				<div className="rn-stage" data-turn={turn}>
@@ -490,16 +471,13 @@ export default function RenownPortal({
 			{/* On a phone the tabs move here, under the thumb. */}
 			<Dock onOpen={openTab} tab={tab} {...tabCounts} />
 
-			{/* What waits for the player, for the tabs' "!" marks. Asked again
-			    each time the player leaves the Pass or Items, where a claim
-			    clears it. */}
-			{hydrated && online ? (
-				<TabMarksWatch
-					authenticated={isAuthenticated}
-					key={tab === "pass" || tab === "inventory" ? tab : "away"}
-					snapshot={snapshot}
-				/>
-			) : null}
+			<TabMarks
+				authenticated={isAuthenticated}
+				here={lobby ? undefined : shownTabs.find((entry) => entry.id === tab)}
+				snapshot={snapshot}
+				tab={tab}
+				watch={hydrated && online}
+			/>
 
 			{duckPass ? (
 				<Lazy.DuckPassDialog

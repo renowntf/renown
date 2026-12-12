@@ -215,7 +215,7 @@ bool RenownEndScreensHoldMap()
     {
         g_EndScreenHoldAnnounced = true;
         int left = RoundToCeil(g_EndScreenOpenedAt + GetConVarFloat(g_CvarEndScreenHold) - GetEngineTime());
-        RenownChatAll("Next map in {value}%d{reset}s or when all end screens close", left);
+        RenownChatAll("Next map in {value}%d s{reset} or when all end screens close", left);
     }
     RenownTrace("end_screen_hold", "open=%d", open);
     return open > 0;

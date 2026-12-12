@@ -214,7 +214,7 @@ void OnRenownGauntletWipe()
     {
         g_GauntletSpareParts = left;
         RenownTrace("gauntlet_wipe", "wave=%d parts_left=%d", GetRenownGauntletWave(), left);
-        RenownChatAll("{error}Squad down{reset}, wave %d restarts, {value}%d{reset} parts left", GetRenownGauntletWave(), left);
+        RenownChatAll("{error}Squad down{reset}, wave %d restarts, Spare Parts left: {value}%d{reset}", GetRenownGauntletWave(), left);
         char announcement[128];
         FormatEx(announcement, sizeof(announcement), "SQUAD DOWN\nOne Spare Part spent\n%d left · Wave %d again", left, GetRenownGauntletWave());
         ShowRenownAnnouncement(announcement);
@@ -225,7 +225,7 @@ void OnRenownGauntletWipe()
     RenownTrace("gauntlet_run_over", "depth=%d wave=%d", g_GauntletDepth, GetRenownGauntletWave());
     RenownChatAll("{error}No Spare Parts left{reset}, Gauntlet over at depth {value}%d{reset}", g_GauntletDepth);
     char over[128];
-    FormatEx(over, sizeof(over), "GAUNTLET OVER\nNo Spare Parts left\nDepth %d · %d stars", g_GauntletDepth, RenownGauntletStars(g_GauntletDepth));
+    FormatEx(over, sizeof(over), "GAUNTLET OVER\nNo Spare Parts left\nDepth %d · %d star%s", g_GauntletDepth, RenownGauntletStars(g_GauntletDepth), RenownGauntletStars(g_GauntletDepth) == 1 ? "" : "s");
     ShowRenownAnnouncement(over);
     EndRenownRunAsLoss("the Gauntlet squad wiped with no Spare Part left");
 }

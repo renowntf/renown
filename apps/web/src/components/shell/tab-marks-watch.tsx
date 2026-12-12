@@ -20,7 +20,8 @@ import { passLevel } from "../portal/season-pass-level";
 import { rewardState } from "../season-pass-view";
 import { useBirthday } from "../use-birthday";
 import { useSeasonPass } from "../use-season-pass";
-import { publishWaiting } from "./new-marks";
+import { markSeen, publishWaiting, tabMarkKey } from "./new-marks";
+import type { PortalTab, TabEntry } from "./tabs";
 
 type PassAnswer = ReturnType<typeof useSeasonPass>;
 
@@ -77,4 +78,35 @@ export function TabMarksWatch({
 		publishWaiting(waiting);
 	}, [passWaiting, giftsWaiting]);
 	return null;
+}
+
+/** The tabs' "!" marks, from the portal: the tab on show (here; none in the
+ * lobby) is no longer new, and what waits is asked again each time the
+ * player leaves the Pass or Items, where a claim clears it. */
+export function TabMarks({
+	authenticated,
+	here,
+	snapshot,
+	tab,
+	watch,
+}: {
+	authenticated: boolean;
+	here: TabEntry | undefined;
+	snapshot: PortalSnapshot;
+	tab: PortalTab;
+	watch: boolean;
+}) {
+	const seenKey = here ? tabMarkKey(here) : null;
+	useEffect(() => {
+		if (seenKey) {
+			markSeen(seenKey);
+		}
+	}, [seenKey]);
+	return watch ? (
+		<TabMarksWatch
+			authenticated={authenticated}
+			key={tab === "pass" || tab === "inventory" ? tab : "away"}
+			snapshot={snapshot}
+		/>
+	) : null;
 }

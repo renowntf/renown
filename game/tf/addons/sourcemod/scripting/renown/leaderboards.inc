@@ -69,7 +69,7 @@ void FinishRenownRun(bool completed)
     char recordMessage[128];
     if (IsRenownGauntletRun())
     {
-        FormatEx(recordMessage, sizeof(recordMessage), "GAUNTLET RUN ENDED\nDepth %d · %d stars\nYour run is saved", GetRenownGauntletDepth(), RenownGauntletStars(GetRenownGauntletDepth()));
+        FormatEx(recordMessage, sizeof(recordMessage), "GAUNTLET RUN ENDED\nDepth %d · %d star%s\nYour run is saved", GetRenownGauntletDepth(), RenownGauntletStars(GetRenownGauntletDepth()), RenownGauntletStars(GetRenownGauntletDepth()) == 1 ? "" : "s");
     }
     else if (IsRenownThreatActive())
     {

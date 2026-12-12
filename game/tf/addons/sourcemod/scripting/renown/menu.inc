@@ -146,7 +146,7 @@ void ShowRenownOperationPanel(int client)
     else if (g_Mode == Mode_Expedition)
     {
         DrawRenownPanelLine(panel, "Threat: %d of %d, no end", GetRenownThreat(), GetRenownThreatCeilingNow());
-        DrawRenownPanelLine(panel, "Your session: %d waves, %d stars", GetRenownSessionWaves(client), GetRenownSessionStars(client));
+        DrawRenownPanelLine(panel, "Your session: %d wave%s, %d star%s", GetRenownSessionWaves(client), GetRenownSessionWaves(client) == 1 ? "" : "s", GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
     }
     else
     {
