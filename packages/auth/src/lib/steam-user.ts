@@ -29,8 +29,39 @@ export function isSteamStandInEmail(email: string): boolean {
 /** The parts of Better Auth's accounts a Steam account is found and made with. */
 export type SteamAccounts = Pick<
 	GenericEndpointContext["context"]["internalAdapter"],
-	"createAccount" | "createUser" | "findAccountByProviderId" | "findUserById"
+	| "createAccount"
+	| "createUser"
+	| "deleteUser"
+	| "findAccountByProviderId"
+	| "findUserByEmail"
+	| "findUserById"
 >;
+
+/** Mongo's duplicate key error: a unique index refused the row. */
+const DUPLICATE_KEY = 11000;
+/** How often, and how far apart, a refused sign-in looks for the account
+ *  another sign-in is making at the same moment. */
+const OWNER_TRIES = 10;
+const OWNER_WAIT_MS = 100;
+
+/** True when the database refused a row for a unique index (the account's
+ *  Steam ID or the user's address), however Better Auth wrapped the error. */
+export function isDuplicateKey(error: unknown): boolean {
+	let current: unknown = error;
+	for (let depth = 0; depth < 4 && current; depth += 1) {
+		if (typeof current !== "object") {
+			return false;
+		}
+		if ("code" in current && current.code === DUPLICATE_KEY) {
+			return true;
+		}
+		if (current instanceof Error && current.message.includes("E11000")) {
+			return true;
+		}
+		current = "cause" in current ? current.cause : undefined;
+	}
+	return false;
+}
 
 /** The account a Steam ID signs in to, or null when no account has it. */
 export async function findSteamOwner(
@@ -111,31 +142,121 @@ export async function registerSteamPlayer(
 	return { created: true, user: await createSteamUser(accounts, steamId) };
 }
 
+// A merc's first join makes their account twice at about the same moment: the
+// API registers them in the background (registerSteamPlayer) while the join
+// window signs them in (findOrCreateSteamUser). The database keeps one: the
+// account's Steam ID and the user's address are unique indexes
+// (apps/server/src/account-indexes.ts). A refused maker returns the account
+// the other one made, and removes any user it made itself.
+
 async function createSteamUser(
 	accounts: SteamAccounts,
 	steamId: string
 ): Promise<SteamUser> {
 	const steamProfile = await fetchSteamProfile(steamId);
-	const createdUser = await accounts.createUser({
-		email: steamStandInEmail(steamId),
-		emailVerified: true,
-		name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
-		...(steamProfile?.image ? { image: steamProfile.image } : {}),
-	});
+	// The Steam profile read takes a while; the other maker may be done.
+	const madeMeanwhile = await findSteamOwnerIn(accounts, steamId);
+	if (madeMeanwhile) {
+		return madeMeanwhile;
+	}
+	let createdUser: unknown;
+	try {
+		createdUser = await accounts.createUser({
+			email: steamStandInEmail(steamId),
+			emailVerified: true,
+			name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
+			...(steamProfile?.image ? { image: steamProfile.image } : {}),
+		});
+	} catch (error) {
+		if (!isDuplicateKey(error)) {
+			throw error;
+		}
+		// The address is taken: the other maker has its user and is making
+		// its account, or a maker stopped between the two.
+		return await takeOverStandInUser(accounts, steamId, error);
+	}
 	if (!isSteamUser(createdUser)) {
 		throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {
 			message: "Could not create a Steam user",
 			status: 500,
 		});
 	}
+	try {
+		await addSteamAccount(accounts, steamId, createdUser.id);
+	} catch (error) {
+		// Another user already has this Steam ID (one that changed its
+		// address, so the address index let this user in).
+		const owner = isDuplicateKey(error)
+			? await findSteamOwnerIn(accounts, steamId)
+			: null;
+		if (!owner) {
+			throw error;
+		}
+		await accounts.deleteUser(createdUser.id);
+		return owner;
+	}
+	return createdUser;
+}
+
+async function addSteamAccount(
+	accounts: SteamAccounts,
+	steamId: string,
+	userId: string
+): Promise<void> {
 	await accounts.createAccount({
 		accountId: steamId,
 		createdAt: new Date(),
 		providerId: "steam",
 		updatedAt: new Date(),
-		userId: createdUser.id,
+		userId,
 	});
-	return createdUser;
+}
+
+/** The owner of a Steam ID once the maker that holds it has made it. */
+async function waitForSteamOwner(
+	accounts: SteamAccounts,
+	steamId: string
+): Promise<SteamUser | null> {
+	for (let attempt = 0; attempt < OWNER_TRIES; attempt += 1) {
+		const owner = await findSteamOwnerIn(accounts, steamId);
+		if (owner) {
+			return owner;
+		}
+		await new Promise((resolve) => setTimeout(resolve, OWNER_WAIT_MS));
+	}
+	return null;
+}
+
+/**
+ * The user with this Steam ID's stand-in address: the account the other maker
+ * finished, or, when a maker stopped before the account row, that user with
+ * its account added now.
+ */
+async function takeOverStandInUser(
+	accounts: SteamAccounts,
+	steamId: string,
+	refused: unknown
+): Promise<SteamUser> {
+	const owner = await waitForSteamOwner(accounts, steamId);
+	if (owner) {
+		return owner;
+	}
+	const holder = await accounts.findUserByEmail(steamStandInEmail(steamId));
+	if (!(holder && isSteamUser(holder.user))) {
+		throw refused;
+	}
+	try {
+		await addSteamAccount(accounts, steamId, holder.user.id);
+	} catch (error) {
+		const raced = isDuplicateKey(error)
+			? await findSteamOwnerIn(accounts, steamId)
+			: null;
+		if (!raced) {
+			throw error;
+		}
+		return raced;
+	}
+	return holder.user;
 }
 
 /** Signs the browser in as this account. */
