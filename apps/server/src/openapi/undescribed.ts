@@ -36,6 +36,8 @@ export const UNDESCRIBED_ROUTES: readonly string[] = [
 	"GET /api/renown/call-up/:code",
 	"GET /api/renown/tunables",
 	"GET /api/renown/live",
+	"GET /api/renown/watch",
+	"GET /api/renown/watch/:serverId",
 	"GET /api/renown/timer/compare",
 	"GET /api/renown/timer",
 	"GET /api/renown/timer/board",

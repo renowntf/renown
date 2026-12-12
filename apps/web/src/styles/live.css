@@ -1,13 +1,15 @@
 /*
- * The live board: the live match page (/live) while the player is in a match.
+ * The live page (/live): the player's own match while they are in one, and
+ * every public match on now, each with a watch page (/live/<serverId>).
  *
  *   head     the map photo behind hazard tape, the mission name, and the wave
  *            and match clock on a paper stub
  *   waves    one tile per wave, and the robots left in this one (in BLU)
  *   radar    the map from above with a numbered marker per merc, and its key
+ *   radar-mvm  robots, giants, Tanks, the bomb and the hatch on that map
  *   squad    the in-game scoreboard as roster tags: class coin, name, numbers
  *   side     the player's contracts as tickets, and what the match has paid
- *   none     the live page with no match on
+ *   watch    the public matches on now, or the last ones played
  *
  * Tokens and shared parts live in index.css, cut.css and shapes.css.
  */
@@ -16,8 +18,9 @@
 @import "./live/head.css";
 @import "./live/waves.css";
 @import "./live/radar.css";
+@import "./live/radar-mvm.css";
 @import "./live/squad.css";
 @import "./live/side.css";
 @import "./live/foot.css";
-@import "./live/none.css";
+@import "./live/watch.css";
 @import "./live/narrow.css";
