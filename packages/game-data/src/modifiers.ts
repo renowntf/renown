@@ -64,6 +64,13 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 		label: "Big Squad",
 		short: "7 to 10 mercs",
 	},
+	{
+		description:
+			"Expeditions only. Skeletons rise around the map during the run, up to 8 at a time, and a Halloween boss crashes every other cleared wave.",
+		id: "haunted",
+		label: "Haunted",
+		short: "Skeletons and Halloween bosses",
+	},
 	NO_RESPAWN_MODIFIER,
 	...(BOT_MULTIPLIER_ON_SERVER ? botMultiplierModifiers() : []),
 ];
