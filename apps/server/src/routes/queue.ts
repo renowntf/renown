@@ -1,4 +1,3 @@
-import { env } from "@renown/env/server";
 import { DEFAULT_PROFILE } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Hono } from "hono";
@@ -14,6 +13,7 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { isForeignSite } from "../own-site";
 import { mayPlay, serversClosed } from "../play-gate";
 import { queueJoinSchema } from "../schemas";
 import { Queue, type QueuePlayer } from "../services/queue";
@@ -33,17 +33,7 @@ export const requireOwnSite = Effect.fnUntraced(function* (
 	c: AppContext,
 	message = "The queue takes requests from Renown only"
 ) {
-	const origin = c.req.header("origin");
-	// The portal's origin, or this API's own host when a page of it asks.
-	const own =
-		origin === new URL(env.CORS_ORIGIN).origin ||
-		(origin !== undefined &&
-			URL.canParse(origin) &&
-			new URL(origin).host === c.req.header("host"));
-	const foreign = origin
-		? !own
-		: c.req.header("sec-fetch-site") === "cross-site";
-	if (foreign) {
+	if (isForeignSite(c)) {
 		return yield* refuse(403, message, PRIVATE);
 	}
 });
