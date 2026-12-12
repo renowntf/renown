@@ -235,7 +235,8 @@ export function ItemsView({
 		shown,
 		search.length > 0,
 		items.length,
-		heads.status === "down"
+		heads.status === "down",
+		authenticated
 	);
 	const meltedBars = heads.status === "ready" ? heads.backpack.meltedBars : 0;
 
