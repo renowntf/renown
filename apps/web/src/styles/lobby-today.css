@@ -356,9 +356,10 @@
 	}
 }
 
-/* On a phone Today rises from the bottom, at most half the screen tall
- * (base/tokens.css): its head and close key stay put, the list scrolls. */
-@media (max-width: 760px) {
+/* On a phone or a tablet Today is a panel over the lobby. It rises from the
+ * bottom, at most half the screen tall (base/tokens.css): its head and close
+ * key stay put, the list scrolls. */
+@media (max-width: 1180px) {
 	.lb[data-orders="true"] .lb__side--orders {
 		top: auto;
 		align-content: end;
