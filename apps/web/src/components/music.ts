@@ -5,7 +5,8 @@
 // mixer (sound.ts), so the Music and Master sliders set it.
 //
 // It starts with the visitor's first click or key press, as the sounds do.
-// It stops while the tab is hidden, while TF2 opens from the site, on the
+// It stops while the tab is hidden, while TF2 opens from the site, once the
+// queue finds the merc a game and while they play it (game-found.ts), on the
 // pages the game shows in its MOTD window, and whenever Music is at zero or
 // sound is off; a stopped player downloads nothing.
 
@@ -27,7 +28,7 @@ const FADE_S = 0.6;
 /** After this many tracks in a row fail to load, wait for the next skip. */
 const MAX_FAILURES = 3;
 
-export type MusicHold = "hidden" | "launch" | "page";
+export type MusicHold = "hidden" | "launch" | "match" | "page";
 
 export interface MusicNow {
 	playing: boolean;

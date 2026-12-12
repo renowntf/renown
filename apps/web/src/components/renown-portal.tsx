@@ -14,7 +14,6 @@ import { authClient } from "@/lib/auth-client";
 
 import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
-import { useQuietReloadHold } from "./fresh-build";
 import { useLaunch } from "./launch";
 import { LobbyView } from "./lobby/lobby-view";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
@@ -37,6 +36,7 @@ import { PortalScreen } from "./portal/portal-screens";
 import { PostMatchQueue } from "./portal/post-match-queue";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
+import { useQueueHolds } from "./queue-holds";
 import { publishSeasonTheme } from "./season-theme";
 import * as Lazy from "./shell/lazy-overlays";
 import { LoadingScreen } from "./shell/loading-screen";
@@ -205,9 +205,9 @@ export default function RenownPortal({
 	// opened when the slot is ready.
 	const queue = useQueue(sessionUser !== null && online);
 	useAutoConnect(queue.ticket);
-	// No quiet reload for a new deploy while in the queue or a match is on
-	// its way (fresh-build.tsx).
-	useQuietReloadHold(Boolean(party.status?.queue) || queue.ticket !== null);
+	// No quiet reload for a new deploy while queued, and no lobby music once
+	// a game is found (queue-holds.ts).
+	useQueueHolds(party.status?.queue, queue.ticket, live !== null);
 	const lobbyQueue =
 		now === null ? null : { authenticated: sessionUser !== null, now, queue };
 	// Trade offers and live invites. Asked for from every screen, so an
