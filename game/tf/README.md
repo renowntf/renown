@@ -82,7 +82,7 @@ From the repository root, run:
 bun run compile:tf2
 ```
 
-The script compiles `renown.smx`, AllClassReviveMarker, Trails Chroma, Team Radar, Stamina, Chat Annotations, and the DropWeapon library plus
+The script compiles `renown.smx`, AllClassReviveMarker, Trails Chroma, Team Radar, Stamina, and the DropWeapon library plus
 its config module against SourceMod 1.12. Generated `.smx` files go to
 `addons/sourcemod/plugins/` and are ignored by Git because CI regenerates them.
 
@@ -238,8 +238,7 @@ minutes), and dropped when they leave. A failed read keeps what was known; a
 The line is rewritten in the engine's `SayText2` message, after every say
 hook has run, so the engine's own choice of who hears it holds (team chat,
 dead chat, spectators), gagged players (basecomm, SourceComms) are never
-shown, and plugins on `OnClientSayCommand_Post` (chat annotations) still see
-the message. A line too long for `SayText2` is left as TF2's.
+shown, and plugins on `OnClientSayCommand_Post` still see the message. A line too long for `SayText2` is left as TF2's.
 
 TF2 has no clan tag or other free scoreboard field, so the title is shown in
 chat only. The Renown menus do not show the player's name, so no title is

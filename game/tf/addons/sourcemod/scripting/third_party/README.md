@@ -12,7 +12,6 @@ manifest.
 | Team Radar | `team-radar/team_radar.sp` | Teammate radar and elevation cues in TF2's first-person view. | [TF2-Team-Radar](https://github.com/vexx-sm/TF2-Team-Radar) |
 | DropWeapon | `dropweapon/` | Optional TF2 weapon drop/pickup plumbing. It does not grant Renown tokens or XP. | [TF2-DropWeapon](https://github.com/DosMike/TF2-DropWeapon) |
 | Stamina | `stamina/stamina.sp` | Double-tap sprinting for Expeditions. | [xcalvinsz/stamina](https://github.com/xcalvinsz/stamina) |
-| Chat Annotations | `chat-annotations/TF2Chat-Annotations.sp` | Short floating callouts above nearby mercs. | [TF2-Chat-Annotations](https://github.com/HowToPlayMeow/TF2-Chat-Annotations) |
 | Defender TFBots | `defenderbots/source/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) |
 | AllClassReviveMarker | `allclassrevivemarker/AllClassReviveMarker.sp` | Extends MvM revive-marker interaction to every class and supplies the native marker-heal SDK-call reference. | [AllClassReviveMarker](https://github.com/tsuza/AllClassReviveMarker) |
 | EntControl navigation interface | `../include/entcontrol.inc` | Optional Titan-compatible map nav cache: stores navigation hiding spots once per map for playable-area threat arrivals. | [EntControl-Extension](https://github.com/LeGone/Entcontrol-Extension) |
@@ -88,7 +87,8 @@ grave. Renown does not add a replacement revive beam or custom healing
 particle. The server closes the flow on the native `revive_player_complete`
 event.
 
-Trails Chroma, Team Radar, and Chat Annotations are presentation layers.
+Trails Chroma and Team Radar are presentation layers. The Chat Annotations
+(chat bubble) plugin was removed in December 2026.
 DropWeapon is item interaction plumbing. MvM money remains the XP pickup, and
 generic tiered class/weapon tokens keep their own picker-only ledger.
 

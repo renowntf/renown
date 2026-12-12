@@ -56,4 +56,4 @@ the active seasonal announcement is delivered through both `game_text_tf` and
 `KeyHintText`.
 
 Trails Chroma supplies cosmetic trails, auras, and sheens.
-AllClassReviveMarker keeps the every-class MvM marker revive readable. Team Radar and Chat Annotations keep a crowded run legible.
+AllClassReviveMarker keeps the every-class MvM marker revive readable. Team Radar keeps a crowded run legible.
