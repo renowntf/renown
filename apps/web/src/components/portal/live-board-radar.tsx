@@ -12,7 +12,11 @@ import type {
 	LiveRadar,
 	TfClassId,
 } from "@renown/game-data";
-import { findMapById, levelClassLabel } from "@renown/game-data";
+import {
+	cleanPlayerName,
+	findMapById,
+	levelClassLabel,
+} from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
@@ -77,6 +81,57 @@ function place(map: RadarMap, x: number, y: number): RadarSpotPercent {
 	};
 }
 
+/** Mercs closer than this (a share of the picture's height) would hide
+ * each other's markers. */
+const CROWD = 0.045;
+
+/**
+ * Mercs standing on one spot, fanned out in a small ring around it so each
+ * number stays readable. The offsets are in CSS pixels, so the ring keeps its
+ * size on any screen; a lone merc keeps 0, 0.
+ */
+export function spreadMarkers<T extends RadarSpotPercent>(
+	spots: readonly T[],
+	map: Pick<RadarMap, "height" | "width">
+): (T & { dx: number; dy: number })[] {
+	const wide = map.width / map.height;
+	const groups: number[][] = [];
+	spots.forEach((spot, index) => {
+		const group = groups.find((members) => {
+			const first = spots[members[0] ?? 0];
+			if (!first) {
+				return false;
+			}
+			const across = ((spot.left - first.left) / 100) * wide;
+			const down = (spot.top - first.top) / 100;
+			return Math.hypot(across, down) < CROWD;
+		});
+		if (group) {
+			group.push(index);
+		} else {
+			groups.push([index]);
+		}
+	});
+	const offsets = spots.map(() => ({ dx: 0, dy: 0 }));
+	for (const members of groups) {
+		if (members.length < 2) {
+			continue;
+		}
+		const ring = members.length === 2 ? 15 : 9 + members.length * 5;
+		members.forEach((member, seat) => {
+			const turn = -Math.PI / 2 + (seat * 2 * Math.PI) / members.length;
+			offsets[member] = {
+				dx: Math.round(Math.cos(turn) * ring),
+				dy: Math.round(Math.sin(turn) * ring),
+			};
+		});
+	}
+	return spots.map((spot, index) => ({
+		...spot,
+		...(offsets[index] ?? { dx: 0, dy: 0 }),
+	}));
+}
+
 /** The radar's mercs in squad order, placed on the map's picture. */
 export function radarMarkers(
 	radar: LiveRadar,
@@ -97,7 +152,8 @@ export function radarMarkers(
 			id: merc.id,
 			isYou: player?.isYou === true,
 			label:
-				player?.displayName ?? (classId ? levelClassLabel(classId) : "Merc"),
+				(player ? cleanPlayerName(player.displayName) : "") ||
+				(classId ? levelClassLabel(classId) : "Merc"),
 			number: index + 1,
 			...place(map, merc.x, merc.y),
 			yaw: Math.round(merc.yaw),
@@ -186,6 +242,7 @@ export function RadarBoard({
 	}
 	const shown = radar?.mapId === match.mapId ? radar : null;
 	const markers = shown ? radarMarkers(shown, map, match.players) : [];
+	const pins = spreadMarkers(markers, map);
 	const extras = shown ? radarExtras(shown, map) : null;
 	const label = findMapById(match.mapId)?.label ?? match.mapId;
 	const carrier = shown?.bomb?.carrierId ?? null;
@@ -264,15 +321,19 @@ export function RadarBoard({
 								title="The bomb, on the ground"
 							/>
 						) : null}
-						{markers.map((marker) => (
+						{pins.map((marker) => (
 							<span
 								aria-hidden="true"
-								className={`lv-dot ${marker.isYou ? "is-you" : ""} ${marker.alive ? "" : "is-down"} ${carrier === marker.id ? "has-bomb" : ""}`}
+								className={`lv-pin ${marker.isYou ? "is-you" : ""} ${marker.alive ? "" : "is-down"} ${carrier === marker.id ? "has-bomb" : ""}`}
 								key={marker.id}
-								style={spotStyle(marker, { "--lv-yaw": `${-marker.yaw}deg` })}
+								style={spotStyle(marker, {
+									"--lv-dx": `${marker.dx}px`,
+									"--lv-dy": `${marker.dy}px`,
+									"--lv-yaw": `${-marker.yaw}deg`,
+								})}
 								title={marker.label}
 							>
-								{marker.alive ? <i className="lv-dot__aim" /> : null}
+								{marker.alive ? <i className="lv-pin__aim" /> : null}
 								<b>{marker.number}</b>
 							</span>
 						))}

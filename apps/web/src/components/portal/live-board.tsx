@@ -199,9 +199,13 @@ export function LiveBoard({
 			</div>
 
 			<footer className="lv-foot">
+				{/* The mission and map, never a server id or its address: the
+				    address rides only inside Rejoin's steam://connect link. */}
 				<p>
-					<b>{match.serverLabel || match.serverId}</b>
-					{address ? <span>{address}</span> : null}
+					<b>{match.missionTitle || mapLabel}</b>
+					{match.missionTitle && match.missionTitle !== mapLabel ? (
+						<span>on {mapLabel}</span>
+					) : null}
 					<ServerPing location={match.location} pingUrl={match.pingUrl} />
 				</p>
 				{lost ? (
