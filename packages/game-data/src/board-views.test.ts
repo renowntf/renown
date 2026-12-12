@@ -60,26 +60,43 @@ describe("the views of the pages", () => {
 		expect(shownView(RECORDS_VIEWS, gauntlet, "missions")).toBe("gauntlet");
 		const servers = only("servers");
 		expect(shownView(RECORDS_VIEWS, servers, "missions")).toBe("leaderboards");
-		expect(openViews(RECORDS_VIEWS, servers)).toEqual(["leaderboards"]);
+		expect(openViews(RECORDS_VIEWS, servers)).toEqual([
+			"leaderboards",
+			"achievements",
+		]);
 	});
 
-	test("the old Stats boards are hub views: Leaderboards, with map runs too", () => {
+	test("the old Stats sub-tabs are hub views: Leaderboards, with map runs too", () => {
 		expect(openViews(RECORDS_VIEWS, only("runs"))).toEqual([
 			"leaderboards",
 			"maps",
+			"achievements",
 		]);
-		for (const kind of ["leaderboards", "levels", "weapons"] as const) {
-			expect(openViews(RECORDS_VIEWS, only(kind))).toEqual(["leaderboards"]);
+		for (const kind of ["leaderboards", "weapons"] as const) {
+			expect(openViews(RECORDS_VIEWS, only(kind))).toEqual([
+				"leaderboards",
+				"achievements",
+			]);
 		}
+		expect(openViews(RECORDS_VIEWS, only("levels"))).toEqual([
+			"leaderboards",
+			"achievements",
+			"classes",
+		]);
+	});
+
+	test("the merc's own coins never open on a time alone", () => {
+		expect(openViews(RECORDS_VIEWS, only("timer"))).toEqual([
+			"missions",
+			"ranking",
+		]);
 	});
 
 	test("MvM stats open their own view and nothing else", () => {
 		const mvm = only("mvmStats");
-		expect(openViews(RECORDS_VIEWS, mvm)).toEqual(["mvm"]);
+		expect(openViews(RECORDS_VIEWS, mvm)).toEqual(["mvm", "achievements"]);
 		expect(shownView(RECORDS_VIEWS, mvm, "leaderboards")).toBe("mvm");
-		expect(openViews(RECORDS_VIEWS, only("leaderboards"))).not.toContain(
-			"mvm"
-		);
+		expect(openViews(RECORDS_VIEWS, only("leaderboards"))).not.toContain("mvm");
 	});
 
 	test("the level boards read class levels or weapon levels", () => {

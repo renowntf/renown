@@ -1,19 +1,24 @@
-import type { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 
-import RenownPortal from "@/components/renown-portal";
-import { pageMeta } from "@/lib/site";
+import { statsRedirectHref } from "@/components/records-routes";
 
-const TITLE = "Stats and leaderboards";
+// Stats was a page of its own until 12 Dec 2026; its boards, MvM stats,
+// achievements, classes and weapons are views of Records now. Every old
+// address answers a permanent redirect there with its query kept, and the
+// browser keeps an old #achievements, #classes, #mvm, #maps or #records,
+// which Records opens as its view (records-view.tsx).
 
-export const metadata: Metadata = pageMeta({
-	description:
-		"Renown stats for Mann vs. Machine: season and career leaderboards, the latest timed runs, your achievements and your class mastery across all nine mercs.",
-	noIndex: true,
-	path: "/stats",
-	siteCard: false,
-	title: TITLE,
-});
+interface Props {
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
 
-export default function StatsPage() {
-	return <RenownPortal heading={TITLE} initialTab="stats" />;
+export default async function StatsPage({ searchParams }: Props) {
+	const asked = await searchParams;
+	const query = new URLSearchParams();
+	for (const [key, value] of Object.entries(asked)) {
+		for (const each of [value ?? []].flat()) {
+			query.append(key, each);
+		}
+	}
+	permanentRedirect(statsRedirectHref(query));
 }

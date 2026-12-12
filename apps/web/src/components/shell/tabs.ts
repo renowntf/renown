@@ -10,7 +10,6 @@ export type PortalTab =
 	| "portal"
 	| "loadout"
 	| "inventory"
-	| "stats"
 	| "records"
 	| "contracts"
 	| "pass"
@@ -38,7 +37,6 @@ export const TABS: readonly TabEntry[] = [
 	{ glyph: "tab-items", id: "inventory", label: "Items" },
 	{ glyph: "tab-store", id: "shop", label: "Store" },
 	{ glyph: "tab-contracts", id: "contracts", label: "Contracts" },
-	{ glyph: "tab-stats", id: "stats", label: "Stats" },
 	{ glyph: "tab-records", id: "records", label: "Records" },
 ];
 
@@ -63,11 +61,12 @@ export function seasonTab(themeId: unknown): SeasonTab {
 }
 
 /** The tabs that are board pages (game-data board-kinds.ts): each shows
- *  only while its page is open. */
-export const RECORDS_TABS: readonly PortalTab[] = ["stats", "records"];
+ *  only while its page is open. Stats was one until it became part of
+ *  Records on 12 Dec 2026. */
+export const RECORDS_TABS: readonly PortalTab[] = ["records"];
 
 /** The tabs the menu shows: all of them, but the event's only while one runs
- * and Stats and Records only while their page is open (`boards` lists the
+ * and Records only while its page is open (`boards` lists the
  * open ones, use-board-tabs.ts). */
 export function menuTabs(
 	season: SeasonTab = NO_SEASON_TAB,

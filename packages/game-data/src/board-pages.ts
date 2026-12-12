@@ -55,7 +55,7 @@ function recordsPlace(parts: readonly string[]): BoardPlace | null {
 /**
  * The board page of a path, or null for any other address. A path under
  * /records that no page answers is null too: Next answers it 404. /stats is
- * no board page since 12 Dec 2026: it opens the merc's own page.
+ * no board page since 12 Dec 2026: it sends to Records.
  */
 export function boardPlaceOf(pathname: string): BoardPlace | null {
 	const parts = pathname

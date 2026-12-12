@@ -115,7 +115,6 @@ describe("the app shortcuts and records-open.json", () => {
 		apiWith(EMPTY_BOARDS);
 		const answer = await (await gateRoute()).json();
 		expect(answer.open).toBe(false);
-		expect(answer.pages.stats).toBe(false);
 		expect(answer.pages.records).toBe(false);
 	});
 
@@ -128,8 +127,8 @@ describe("the app shortcuts and records-open.json", () => {
 		const response = await gateRoute();
 		const answer = await response.json();
 		expect(answer.open).toBe(true);
-		expect(answer.pages.stats).toBe(true);
-		expect(answer.pages.records).toBe(false);
+		expect(answer.pages.stats).toBeUndefined();
+		expect(answer.pages.records).toBe(true);
 		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
 	});
 });

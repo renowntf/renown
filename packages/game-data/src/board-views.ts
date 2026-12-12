@@ -15,9 +15,10 @@ export interface BoardView<T extends string = string> {
 
 /** The Records hub's views, in the order the hub lists them. Missions opens
  *  with a time: its Latest records side board alone would only repeat the
- *  Recent records view. Leaderboards and MvM stats were the boards of the
- *  Stats page until 12 Dec 2026 (a merc's own coins, levels and stat sheet
- *  are on their own page now). */
+ *  Recent records view. Leaderboards, MvM stats, Achievements and Classes
+ *  and weapons were the sub-tabs of the Stats page until 12 Dec 2026, open
+ *  on the same kinds as there: the merc's own coins stand beside any board
+ *  with rows. */
 export const RECORDS_VIEWS = [
 	{ id: "missions", kinds: ["timer"] },
 	{
@@ -29,6 +30,11 @@ export const RECORDS_VIEWS = [
 	{ id: "recent", kinds: ["timerFeed"] },
 	{ id: "gauntlet", kinds: ["gauntlet"] },
 	{ id: "mvm", kinds: ["mvmStats"] },
+	{
+		id: "achievements",
+		kinds: ["leaderboards", "levels", "weapons", "servers", "runs", "mvmStats"],
+	},
+	{ id: "classes", kinds: ["levels"] },
 ] as const satisfies readonly BoardView[];
 export type RecordsHubView = (typeof RECORDS_VIEWS)[number]["id"];
 

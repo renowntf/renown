@@ -1,7 +1,7 @@
 "use client";
 
-// renown.tf's Stats and Records tabs in the manual's top bar and footer. Like
-// on renown.tf, each shows only while its page has a board with rows: the
+// renown.tf's Records tab in the manual's top bar and footer. Like on
+// renown.tf, it shows only while its page has a board with rows: the
 // main site answers { open, pages } at BOARDS_GATE_URL, and anything but an
 // explicit true for the page (an error, no answer yet, the static HTML)
 // keeps its tab hidden.
@@ -13,7 +13,7 @@ import { BOARD_LINKS, BOARDS_GATE_URL } from "@/lib/layout.shared";
 type BoardPage = (typeof BOARD_LINKS)[number]["page"];
 type OpenPages = Readonly<Record<BoardPage, boolean>>;
 
-const CLOSED: OpenPages = { records: false, stats: false };
+const CLOSED: OpenPages = { records: false };
 
 let open: OpenPages = CLOSED;
 let asked = false;
@@ -29,7 +29,7 @@ export function boardPagesFrom(answer: unknown): OpenPages {
 		return CLOSED;
 	}
 	const said = pages as Record<string, unknown>;
-	return { records: said.records === true, stats: said.stats === true };
+	return { records: said.records === true };
 }
 
 function watch(listener: () => void) {
