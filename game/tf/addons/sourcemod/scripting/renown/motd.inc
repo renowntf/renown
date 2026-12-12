@@ -66,7 +66,9 @@ void OpenRenownPortal(int client)
 #endif
     if (publicUrl[0] != '\0')
     {
-        RenownChat(client, "Opening the portal. If nothing shows up, your HTML MOTD is off. Open {value}%s{reset} in a browser.", publicUrl);
+        char link[256];
+        FormatRenownAdvertLink(publicUrl, link, sizeof(link));
+        RenownChat(client, "If nothing opens, go to {cmd}%s{reset}", link);
     }
 }
 

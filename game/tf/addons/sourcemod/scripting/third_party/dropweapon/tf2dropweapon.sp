@@ -12,6 +12,9 @@
 #endif
 #define REQUIRE_PLUGIN
 
+// Renown: chat goes through renown_chat.inc (one voice for the server).
+#include <renown_chat>
+
 #pragma newdecls required
 #pragma semicolon 1
 
@@ -139,7 +142,7 @@ public Action ConCmd_Drop(int client, int args) {
 	}
 	
 	if (!IsPlayerAlive(client)) {
-		ReplyToCommand(client, "[SM] You need to be alive");
+		RenownReply(client, "Can't drop weapons {error}while dead{reset}");
 		return Plugin_Handled;
 	}
 	
@@ -198,13 +201,14 @@ public int FindSingleTargetSilent(int client, const char[] pattern, int commandF
 
 public Action ConCmd_GiveGun(int client, int args) {
 	if (client == 0 || !IsClientInGame(client)) {
-		ReplyToCommand(client, "[SM] Invalid client state");
+		RenownReply(client, "Only works in game");
 		return Plugin_Handled;
 	}
 	if (args <= 0) {
 		char cmd[64];
 		GetCmdArg(0, cmd, sizeof(cmd));
-		ReplyToCommand(client, "[SM] Usage: %s [target] <weapon class> OR %s [target] <player class> <slot> ['stock'|<player>]", cmd, cmd);
+		RenownConsole(client, "Usage: %s [target] <weapon class> OR %s [target] <player class> <slot> ['stock'|<player>]", cmd, cmd);
+		if (GetCmdReplySource() == SM_REPLY_TO_CHAT) RenownChat(client, "Usage sent to your console");
 		return Plugin_Handled;
 	}
 	int nextarg = 1;
@@ -225,7 +229,7 @@ public Action ConCmd_GiveGun(int client, int args) {
 	}
 	
 	if (args < nextarg) {
-		ReplyToCommand(client, "[SM] Missing next argument: weapon class or player class expected");
+		RenownReply(client, "Missing {error}weapon or player class{reset}");
 		return Plugin_Handled;
 	}
 	GetCmdArg(nextarg, buffer, sizeof(buffer));
@@ -233,7 +237,7 @@ public Action ConCmd_GiveGun(int client, int args) {
 	if (class != TFClass_Unknown) { //get slot
 		nextarg += 1;
 		if (args < nextarg) {
-			ReplyToCommand(client, "[SM] Missing next argument: loadout slot expected");
+			RenownReply(client, "Missing {error}loadout slot{reset}");
 			return Plugin_Handled;
 		}
 		GetCmdArg(nextarg, buffer, sizeof(buffer));
@@ -251,7 +255,8 @@ public Action ConCmd_GiveGun(int client, int args) {
 				Format(allSlots, sizeof(allSlots), "%s, %s", allSlots, slotname);
 			}
 			if (allSlots[0]==0) allSlots = ", positive integer";
-			ReplyToCommand(client, "[SM] Invalid loadout slot \"%s\": %s expected", buffer, allSlots[2]);
+			RenownReply(client, "Unknown slot {error}%s{reset}, list in console", buffer);
+			RenownConsole(client, "Loadout slots: %s", allSlots[2]);
 			return Plugin_Handled;
 		}
 		
@@ -271,7 +276,7 @@ public Action ConCmd_GiveGun(int client, int args) {
 					case COMMAND_TARGET_AMBIGUOUS: reason = "matched multiple players";
 					default: reason = "is breaking the command";
 				}
-				ReplyToCommand(client, "[SM] Invalid optional argument: \"stock\" or player expected, \"%s\" %s", buffer, reason);
+				RenownReply(client, "Loadout owner {error}%s %s{reset}", buffer, reason);
 				return Plugin_Handled;
 			}
 		}
@@ -286,16 +291,16 @@ public Action ConCmd_GiveGun(int client, int args) {
 			}
 			if (weapon != INVALID_ENT_REFERENCE) {
 				GivePlayerAmmo(targets[i], 9999, GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType"));
-				PrintToChat(targets[i], "[SM] %N gave you %s weapon for %s slot %i", client, use_stock?"the stock":"your", tf2classnames[class], slot);
+				RenownChat(targets[i], "%N gave you {value}%s{reset}", client, use_stock?"a stock weapon":"your weapon");
 				given++;
 			}
 		}
 		if (given) {
-			if (tnisml) ReplyToCommand(client, "[SM] You gave %t their %s weapon for %s slot %i (%i/%i matched players)", tname, use_stock?"stock":"loadout", tf2classnames[class], slot, given, tcount);
-			else ReplyToCommand(client, "[SM] You gave %s their %s weapon for %s slot %i (%i/%i matched players)", tname, use_stock?"stock":"loadout", tf2classnames[class], slot, given, tcount);
+			if (tnisml) RenownReply(client, "Gave %t a weapon ({value}%i/%i{reset})", tname, given, tcount);
+			else RenownReply(client, "Gave %s a weapon ({value}%i/%i{reset})", tname, given, tcount);
 		} else {
-			if (tnisml) ReplyToCommand(client, "[SM] %t can not use the %s %s weapon in slot %i", tname, tf2classnames[class], use_stock?"stock":"loadout", slot);
-			else ReplyToCommand(client, "[SM] %s can not use the %s %s weapon in slot %i", tname, tf2classnames[class], use_stock?"stock":"loadout", slot);
+			if (tnisml) RenownReply(client, "%t {error}can't use that weapon{reset}", tname);
+			else RenownReply(client, "%s can't use {error}%s slot %i{reset}", tname, tf2classnames[class], slot);
 		}
 		return Plugin_Handled;
 	}
@@ -311,7 +316,7 @@ public Action ConCmd_GiveGun(int client, int args) {
 	}
 	if (!IsValidWeaponClassname(buffer)) {
 		GetCmdArg(nextarg, buffer, sizeof(buffer));
-		ReplyToCommand(client, "[SM] Invalid argument \"%s\", player class or weapon class expected.", buffer);
+		RenownReply(client, "Not a class or weapon: {error}%s{reset}", buffer);
 	} else {
 		//skip prefix for readability: tf_wearable -> wearable, tf_weapon_bat -> bat, saxxy -> saxxy
 		int fmtIdx = StrContains(buffer[3],"_");
@@ -322,7 +327,7 @@ public Action ConCmd_GiveGun(int client, int args) {
 			int weapon = GiveWeaponFromItemView(targets[i], .weaponclass=buffer);
 			if (weapon != INVALID_ENT_REFERENCE) {
 				GivePlayerAmmo(targets[i], 9999, GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType"));
-				PrintToChat(targets[i], "[SM] %N gave you the stock %s", client, buffer[fmtIdx]);
+				RenownChat(targets[i], "%N gave you a stock {value}%s{reset}", client, buffer[fmtIdx]);
 				given++;
 			}
 		}
@@ -330,25 +335,26 @@ public Action ConCmd_GiveGun(int client, int args) {
 			tnisml = false;
 			strcopy(tname, sizeof(tname), "nobody");
 		}
-		if (tnisml) ReplyToCommand(client, "[SM] You gave %t a %s (%i/%i matched players)", tname, buffer[fmtIdx], given, tcount);
-		else ReplyToCommand(client, "[SM] You gave %s a %s (%i/%i matched players)", tname, buffer[fmtIdx], given, tcount);
+		if (tnisml) RenownReply(client, "Gave %t a {value}%s{reset}", tname, buffer[fmtIdx]);
+		else RenownReply(client, "Gave %s a {value}%s{reset}", tname, buffer[fmtIdx]);
 	}
 	return Plugin_Handled;
 }
 
 public Action ConCmd_SpawnGun(int client, int args) {
 	if (client == 0 || !IsClientInGame(client)) {
-		ReplyToCommand(client, "[SM] Invalid client state");
+		RenownReply(client, "Only works in game");
 		return Plugin_Handled;
 	}
 	if (args <= 0) {
 		char cmd[64];
 		GetCmdArg(0, cmd, sizeof(cmd));
-		ReplyToCommand(client, "[SM] Usage: %s <weapon class> <player class> OR %s <player class> <slot> ['stock'|<player>]", cmd, cmd);
+		RenownConsole(client, "Usage: %s <weapon class> <player class> OR %s <player class> <slot> ['stock'|<player>]", cmd, cmd);
+		if (GetCmdReplySource() == SM_REPLY_TO_CHAT) RenownChat(client, "Usage sent to your console");
 		return Plugin_Handled;
 	}
 	if (args < 1) {
-		ReplyToCommand(client, "[SM] Missing next argument: weapon class or player class expected");
+		RenownReply(client, "Missing {error}weapon or player class{reset}");
 		return Plugin_Handled;
 	}
 	char bufferA[64];
@@ -362,7 +368,7 @@ public Action ConCmd_SpawnGun(int client, int args) {
 			slot = TF2Econ_TranslateLoadoutSlotNameToIndex(bufferB)+1;
 		}
 		if (args < 2) {
-			ReplyToCommand(client, "[SM] Missing next argument: loadout slot expected");
+			RenownReply(client, "Missing {error}loadout slot{reset}");
 			return Plugin_Handled;
 		}
 		if (slot < 1 || slot > 5) { //only want to accept slots up to pda2
@@ -373,7 +379,8 @@ public Action ConCmd_SpawnGun(int client, int args) {
 				Format(allSlots, sizeof(allSlots), "%s, %s", allSlots, slotname);
 			}
 			if (allSlots[0]==0) allSlots = ", positive integer";
-			ReplyToCommand(client, "[SM] Invalid loadout slot \"%s\": %s expected", bufferB, allSlots[2]);
+			RenownReply(client, "Unknown slot {error}%s{reset}, list in console", bufferB);
+			RenownConsole(client, "Loadout slots: %s", allSlots[2]);
 			return Plugin_Handled;
 		}
 		slot -= 1; //from natural to index
@@ -391,15 +398,15 @@ public Action ConCmd_SpawnGun(int client, int args) {
 		}
 		if (!IsValidWeaponClassname(bufferA)) {
 			GetCmdArg(1, bufferA, sizeof(bufferA));
-			ReplyToCommand(client, "[SM] Invalid argument \"%s\", weapon class expected.", bufferA);
+			RenownReply(client, "Not a weapon class: {error}%s{reset}", bufferA);
 			return Plugin_Handled;
 		}
 		if (args < 2) {
-			ReplyToCommand(client, "[SM] Missing next argument: player class expected");
+			RenownReply(client, "Missing {error}player class{reset}");
 			return Plugin_Handled;
 		}
 		if ((pClass = TF2_GetClass(bufferB)) == TFClass_Unknown) {
-			ReplyToCommand(client, "[SM] Invalid argument: no such class \"%s\"", bufferB);
+			RenownReply(client, "No class named {error}%s{reset}", bufferB);
 			return Plugin_Handled;
 		}
 	}
@@ -422,7 +429,7 @@ public Action ConCmd_SpawnGun(int client, int args) {
 					case COMMAND_TARGET_AMBIGUOUS: reason = "matched multiple players";
 					default: reason = "is breaking the command";
 				}
-				ReplyToCommand(client, "[SM] Invalid optional argument: \"stock\" or player expected, \"%s\" %s", bufferA, reason);
+				RenownReply(client, "Loadout owner {error}%s %s{reset}", bufferA, reason);
 				return Plugin_Handled;
 			}
 		} else invSource = client;
@@ -438,19 +445,19 @@ public Action ConCmd_SpawnGun(int client, int args) {
 	} else {
 		int itemDef = GetDefaultItemDef(bufferA, pClass);
 		if (itemDef < 0) {
-			ReplyToCommand(client, "[SM] Invalid weapon class / player class combo: Unable to resolve %s for %s", bufferA, bufferB);
+			RenownReply(client, "Can't resolve {error}%s{reset} for %s", bufferA, bufferB);
 			return Plugin_Handled;
 		}
 		slot = TF2Econ_GetItemLoadoutSlot(itemDef, pClass);
 		if (slot < 0 || slot >= 5) {
-			ReplyToCommand(client, "[SM] Invalid state: Could not defer slot of itemdef %i (%s) for %s", itemDef, bufferA, bufferB);
+			RenownReply(client, "No slot for {error}%s{reset} on %s", bufferA, bufferB);
 			return Plugin_Handled;
 		}
 		TF2Econ_GetItemDefinitionString(itemDef, "model_player", modelPath, sizeof(modelPath));
 		pItem = GetBaseItemView(pClass, slot);
 	}
 	if (pItem == Address_Null) {
-		ReplyToCommand(client, "[SM] Invalid state: Could not load item view");
+		RenownReply(client, "Can't spawn: {error}no item data{reset}");
 		return Plugin_Handled;
 	}
 	
@@ -466,9 +473,9 @@ public Action ConCmd_SpawnGun(int client, int args) {
 	
 	if (weapon != INVALID_ENT_REFERENCE) {
 		TF2Econ_GetItemClassName(GetItemViewItemDef(pItem), bufferA, sizeof(bufferA));
-		ReplyToCommand(client, "[SM] You spawned a %s", bufferA);
+		RenownReply(client, "Spawned a {value}%s{reset}", bufferA);
 	} else {
-		ReplyToCommand(client, "[SM] Could not spawn weapon in world");
+		RenownReply(client, "{error}Weapon spawn failed{reset}");
 	}
 	
 	return Plugin_Handled;

@@ -74,7 +74,7 @@ void ShowRenownRotationPanel(int client, int slot)
     int kind = slot < RENOWN_ROTATION_DAILY_MAX ? RENOWN_ROTATION_DAILY : RENOWN_ROTATION_WEEKLY;
     if (!IsRenownRotationCurrent(client, kind) || slot - GetRenownRotationSlotBase(kind) >= g_RenownRotationCount[client][kind])
     {
-        RenownChat(client, "{error}That order has ended. New ones arrive with your next sync.");
+        RenownChat(client, "{error}That order has ended");
         ShowRenownContractsMenu(client, 0);
         return;
     }

@@ -53,7 +53,7 @@ void KnockDownRenownVip(int courier)
     RenownTrace("vip_down", "leg=%d", g_VipLeg + 1);
     LogMessage("Renown escort on %s: the Civilian is down", g_CurrentMap);
     EmitSoundToAll(RENOWN_ESCORT_SOUND_FAILED);
-    RenownChatAll("{error}The Civilian is down!{reset} Stand next to them to get them back up.");
+    RenownChatAll("{error}The Civilian is down{reset}, stand next to them");
     ShowRenownVipDownMarkers(courier);
     // Stunned outside the damage callback.
     RequestFrame(Frame_StunRenownVip, g_EscortSerial);
@@ -129,11 +129,11 @@ void ReviveRenownVip(int courier, const int[] helpers, int helperCount)
     EmitGameSoundToAll("MVM.PlayerRevived", courier);
     RenownTrace("vip_revived", "helpers=%d", helperCount);
     LogMessage("Renown escort on %s: the Civilian is back up (%d merc%s, %d HP)", g_CurrentMap, helperCount, helperCount == 1 ? "" : "s", GetClientHealth(courier));
-    RenownChatAll("{value}The Civilian is back up{reset} and walks on.");
+    RenownChatAll("{value}The Civilian is back up{reset} and walking");
     for (int index = 0; index < helperCount; index++)
     {
         PrintCenterText(helpers[index], "");
-        RenownChat(helpers[index], "You got {value}the Civilian{reset} back up.");
+        RenownChat(helpers[index], "You got {value}the Civilian{reset} back up");
     }
 }
 

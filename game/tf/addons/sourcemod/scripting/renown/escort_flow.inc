@@ -50,7 +50,7 @@ void OnRenownEscortWaveStarted()
         g_EscortWaveRunning = true;
         if (IsRenownEscortCourierAlive())
         {
-            RenownChatAll("The {value}Courier{reset} is back on the road. Stay close to keep it moving.");
+            RenownChatAll("The {value}Courier{reset} is moving again, stay close");
         }
         return;
     }
@@ -88,7 +88,7 @@ public void Event_RenownEscortWaveComplete(Event event, const char[] name, bool 
     {
         // A RED player who is not ready must never hold up the next wave.
         FakeClientCommand(courier, "tournament_player_readystate 1");
-        RenownChatAll("Wave clear. The {value}Courier{reset} waits here and sets off again with the next wave.");
+        RenownChatAll("Wave clear, the {value}Courier{reset} waits for the next");
     }
 }
 
@@ -137,16 +137,16 @@ public Action CommandRenownEscort(int client, int args)
     {
         if (!g_EscortActive)
         {
-            RenownReply(client, "No escort is running.");
+            RenownReply(client, "No escort is running");
             return Plugin_Handled;
         }
         StopRenownEscort();
-        RenownReply(client, "The escort was called off.");
+        RenownReply(client, "Escort called off");
         return Plugin_Handled;
     }
     if (g_EscortActive)
     {
-        RenownReply(client, "An escort is already running. Use sm_renown_escort stop first.");
+        RenownReply(client, "{error}Already running{reset}, {cmd}sm_renown_escort stop{reset} first");
         return Plugin_Handled;
     }
     if (g_RunActive && IsRenownVipWanted())
@@ -154,22 +154,23 @@ public Action CommandRenownEscort(int client, int args)
         // The Escort playlist: the Civilian, with its legs and its clock.
         if (!StartRenownVip())
         {
-            RenownReply(client, "{error}The Civilian could not set off on this map. The server log has the details.");
+            RenownReply(client, "{error}Civilian could not start here{reset}, see server log");
             return Plugin_Handled;
         }
-        RenownReply(client, "The Civilian set off: %d legs.", g_VipLegCount);
+        RenownReply(client, "The Civilian set off: {value}%d{reset} legs", g_VipLegCount);
         return Plugin_Handled;
     }
     if (!g_RunActive || !IsRenownEscortWanted())
     {
-        RenownReply(client, "{error}The escort needs a running Expedition with renown_escort 1.");
+        RenownReply(client, "{error}Needs an Expedition with renown_escort 1");
         return Plugin_Handled;
     }
     if (!StartRenownEscort())
     {
-        RenownReply(client, "{error}No route was found on this map. The server log has the details.");
+        RenownReply(client, "{error}No route on this map{reset}, see server log");
         return Plugin_Handled;
     }
-    RenownReply(client, "Escort started: %d waypoints, %.0f units, steering %s.", g_EscortWaypointCount, g_EscortCumulative[g_EscortWaypointCount - 1], g_EscortSteerMode == RENOWN_ESCORT_STEER_VELOCITY ? "velocity" : (g_EscortSteerMode == RENOWN_ESCORT_STEER_TELEPORT ? "teleport" : "cmd"));
+    RenownReply(client, "Escort started: {value}%d{reset} waypoints", g_EscortWaypointCount);
+    RenownConsole(client, "Escort route: %d waypoints, %.0f units, steering %s", g_EscortWaypointCount, g_EscortCumulative[g_EscortWaypointCount - 1], g_EscortSteerMode == RENOWN_ESCORT_STEER_VELOCITY ? "velocity" : (g_EscortSteerMode == RENOWN_ESCORT_STEER_TELEPORT ? "teleport" : "cmd"));
     return Plugin_Handled;
 }

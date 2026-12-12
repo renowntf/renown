@@ -235,11 +235,11 @@ void AnnounceRenownUnreadNotifications(int client, HTTPResponse response)
     g_RenownUnreadTold[client] = true;
     if (unread == 1)
     {
-        RenownChat(client, "You have {value}1 new notification{reset} at {value}renown.tf{reset}.");
+        RenownChat(client, "{value}1 new notification{reset} on {cmd}renown.tf{reset}");
     }
     else if (unread > 1)
     {
-        RenownChat(client, "You have {value}%d new notifications{reset} at {value}renown.tf{reset}.", unread);
+        RenownChat(client, "{value}%d new notifications{reset} on {cmd}renown.tf{reset}", unread);
     }
 }
 #endif

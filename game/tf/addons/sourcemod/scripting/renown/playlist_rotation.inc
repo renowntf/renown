@@ -162,7 +162,7 @@ void FinishRenownPlaylistRotation()
     int seconds = RoundToNearest(delay);
     if (reason == Rotation_RunEnd)
     {
-        RenownChatAll("Next: {value}%s{reset} on %s. Changing map in %d seconds.", title, map, seconds);
+        RenownChatAll("Next: {value}%s{reset} on %s in %d s", title, map, seconds);
         char announcement[192];
         FormatEx(announcement, sizeof(announcement), "NEXT UP\n%s\n%s in %d seconds", title, map, seconds);
         ShowRenownAnnouncement(announcement);
@@ -170,11 +170,11 @@ void FinishRenownPlaylistRotation()
     else if (reason == Rotation_Admin)
     {
         int configured = GetConfiguredRenownPlaylist();
-        RenownChatAll("An admin moved this server to {value}%s{reset}. Loading {value}%s{reset} on %s in %d seconds.", configured >= 0 ? g_RenownPlaylistLabels[configured] : "a new playlist", title, map, seconds);
+        RenownChatAll("Playlist now {value}%s{reset}, new map in %d s", configured >= 0 ? g_RenownPlaylistLabels[configured] : "a new playlist", seconds);
     }
     else if (reason == Rotation_AdminOff)
     {
-        RenownChatAll("An admin took this server off its playlist. Reloading the map in %d seconds.", seconds);
+        RenownChatAll("Playlist off, reloading the map in %d s", seconds);
     }
     LogMessage("Renown playlist changes map to %s%s%s in %.0f seconds", map, popfile[0] != '\0' ? " with popfile " : "", popfile, delay);
 }
@@ -256,6 +256,6 @@ void HandleRenownPlaylistRefresh(RenownPlaylistSnapshot snapshot)
     }
     else if (announce)
     {
-        RenownChatAll("The {value}%s{reset} rotation has moved on. After this run the server goes to {value}%s{reset} on %s.", g_RenownPlaylistLabels[g_Playlist.playlist], g_Playlist.nextTitle, g_Playlist.nextMap);
+        RenownChatAll("After this run: {value}%s{reset} on %s", g_Playlist.nextTitle, g_Playlist.nextMap);
     }
 }

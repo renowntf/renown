@@ -121,9 +121,9 @@
 #include "renown/wave_pars.inc"
 #include "renown/events.inc"
 #include "renown/cosmetics.inc"
-// The bot filler plugin's "[BotManager]" chat, kept out of chat.
-#include "renown/bot_chat.inc"
 #include "renown/adverts.inc"
+// Other plugins' chat lines in Renown's voice; internal notes to the log.
+#include "renown/chat_filter.inc"
 #include "renown/smissmas.inc"
 #include "renown/notifications.inc"
 // The global chat with renown.tf and the other servers: !g and its poll.
@@ -212,8 +212,8 @@ public void OnPluginStart()
     InitRenownPrivateServer();
     CreateRenownAdvertsConVars();
     InitRenownAdverts();
+    InitRenownChatFilter();
     InitRenownCosmetics();
-    InitRenownBotChat();
     InitRenownTfLoadout();
     InitRenownSmissmas();
     InitRenownNotifications();
@@ -318,6 +318,7 @@ public void OnClientPutInServer(int client)
     ResetRenownNotificationsClient(client);
     ResetRenownHeadClient(client);
     ResetRenownGlobalChatClient(client);
+    ResetRenownChatFilterClient(client);
     g_RenownGreetPendingUserId[client] = 0;
     OnRenownTimerClientPutInServer(client);
     RenownWaveCreditClientPutInServer(client);

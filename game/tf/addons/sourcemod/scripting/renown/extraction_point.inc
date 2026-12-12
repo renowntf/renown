@@ -120,7 +120,7 @@ bool OpenRenownExtraction()
 
     RenownTrace("extraction_open", "x=%.0f y=%.0f z=%.0f seconds=%d", origin[0], origin[1], origin[2], window);
     EmitSoundToAll(RENOWN_EXTRACTION_SOUND_OPEN);
-    RenownChatAll("{value}Extraction is open{reset} for %d seconds. Stand on the Teleporter to bank your haul.", window);
+    RenownChatAll("Stand on the Teleporter to bank, {value}%d s{reset} left", window);
     char announcement[160];
     FormatEx(announcement, sizeof(announcement), "EXTRACTION OPEN\nThe Teleporter is live for %d seconds\nStand on it to bank your haul", window);
     ShowRenownAnnouncement(announcement);
@@ -178,6 +178,6 @@ void CloseRenownExtraction(bool announce)
     if (announce)
     {
         int waves = GetRenownExtractionWavesLeft();
-        RenownChatAll("Extraction closed. The next Teleporter is %d wave%s away.", waves, waves == 1 ? "" : "s");
+        RenownChatAll("Extraction over, next in %d wave%s", waves, waves == 1 ? "" : "s");
     }
 }

@@ -362,7 +362,8 @@ void GetRenownHeadLabel(int robot, int size, char[] label, int maxlen)
 
 public Action CommandRenownHeads(int client, int args)
 {
-    ReplyToCommand(client, "[Renown] Robot heads %s, drop chance override %.2f", AreRenownHeadsOn() ? "on" : "off", GetConVarFloat(g_CvarHeadsDropChance));
+    RenownReply(client, "Sent to your console");
+    RenownConsole(client, "Robot heads %s, drop chance override %.2f", AreRenownHeadsOn() ? "on" : "off", GetConVarFloat(g_CvarHeadsDropChance));
     float now = GetGameTime();
     for (int slot = 0; slot < RENOWN_HEAD_MAX_LIVE; slot++)
     {
@@ -383,7 +384,7 @@ public Action CommandRenownHeads(int client, int args)
                 taken++;
             }
         }
-        ReplyToCommand(client, "[Renown] head %d: %s (%s) %s scale %.2f at %.0f %.0f %.0f, %.1fs old, %d copies taken", slot, g_RobotIds[g_HeadRobot[slot]], g_RenownHeadSizeIds[g_HeadSize[slot]], model, GetEntPropFloat(entity, Prop_Send, "m_flModelScale"), origin[0], origin[1], origin[2], now - g_HeadBornAt[slot], taken);
+        RenownConsole(client, "head %d: %s (%s) %s scale %.2f at %.0f %.0f %.0f, %.1fs old, %d copies taken", slot, g_RobotIds[g_HeadRobot[slot]], g_RenownHeadSizeIds[g_HeadSize[slot]], model, GetEntPropFloat(entity, Prop_Send, "m_flModelScale"), origin[0], origin[1], origin[2], now - g_HeadBornAt[slot], taken);
     }
     ReplyRenownHeadSacks(client);
     return Plugin_Handled;
