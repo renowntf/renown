@@ -115,7 +115,8 @@ describe("a 30-merc Expedition server", () => {
 
 describe("Join now on Expeditions", () => {
 	test("POST /api/renown/queue answers at once with the server and its connect string", async () => {
-		await heartbeat();
+		// A team of 6 unless the day rolls Big Squad: 3 mercs leave room.
+		await heartbeat({ maxPlayers: 6, players: 3 });
 		const [merc] = mercs;
 		if (!merc) {
 			throw new Error("no example merc");

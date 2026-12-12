@@ -149,7 +149,8 @@ describe("Raid and Escort playlists", () => {
 			expect(raid.includes("no_respawn")).toBe(odd);
 			expect(escort.includes("no_respawn")).toBe(!odd);
 			for (const modifiers of [raid, escort]) {
-				expect(modifiers).toContain("big_squad");
+				// Big Squad is a modifier: even weeks only.
+				expect(modifiers.includes("big_squad")).toBe(!odd);
 				expect(modifiers.every(isModifierId)).toBe(true);
 				// The Bot Multiplier is held back while the game server
 				// lacks it (BOT_MULTIPLIER_ON_SERVER), so no week rolls one.

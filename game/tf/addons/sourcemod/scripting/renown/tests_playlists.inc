@@ -96,10 +96,12 @@ public void RenownTest_Modifiers()
 
     // Big Squad: a playlist window without it is a stock team of 6.
     AssertEq("big_squad parses", ParseRenownModifierCsv("x10,big_squad"), (1 << 6) | (1 << view_as<int>(Modifier_BigSquad)));
-    AssertEq("no playlist: the config decides", RenownPlaylistSquadCap(10, false, false), 10);
-    AssertEq("a window without Big Squad: 6", RenownPlaylistSquadCap(10, true, false), RENOWN_STOCK_SQUAD);
-    AssertEq("a window with Big Squad: 10", RenownPlaylistSquadCap(10, true, true), 10);
-    AssertEq("a smaller config stays", RenownPlaylistSquadCap(4, true, false), 4);
+    AssertEq("without Big Squad a config of 10 is cut to 6", RenownPlaylistSquadCap(10, false), RENOWN_STOCK_SQUAD);
+    AssertEq("an Expedition config of 30 is cut to 6", RenownPlaylistSquadCap(30, false), RENOWN_STOCK_SQUAD);
+    AssertEq("a smaller config stays", RenownPlaylistSquadCap(4, false), 4);
+    AssertEq("the stock config of 6 stays 6", RenownPlaylistSquadCap(6, false), RENOWN_STOCK_SQUAD);
+    AssertEq("Big Squad raises a config of 6 to 10", RenownPlaylistSquadCap(6, true), RENOWN_BIG_SQUAD);
+    AssertEq("Big Squad cuts an Expedition config of 30 to 10", RenownPlaylistSquadCap(30, true), RENOWN_BIG_SQUAD);
     bool savedActive = g_PlaylistActive;
     int savedBits = g_RenownModifierBits;
     g_PlaylistActive = true;
@@ -107,10 +109,12 @@ public void RenownTest_Modifiers()
     int stockTeam = LimitRenownPlaylistSquad(10);
     g_RenownModifierBits = 1 << view_as<int>(Modifier_BigSquad);
     int big = LimitRenownPlaylistSquad(10);
+    int bigFromStock = LimitRenownPlaylistSquad(6);
     g_PlaylistActive = savedActive;
     g_RenownModifierBits = savedBits;
     AssertEq("live: no Big Squad caps RED at 6", stockTeam, RENOWN_STOCK_SQUAD);
     AssertEq("live: Big Squad keeps 10", big, 10);
+    AssertEq("live: Big Squad lifts the stock config to 10", bigFromStock, RENOWN_BIG_SQUAD);
 }
 
 // Fixture: every modifier game-data knows, id to label. The plugin must know

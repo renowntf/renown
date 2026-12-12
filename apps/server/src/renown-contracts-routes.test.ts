@@ -75,7 +75,7 @@ describe("Renown route invariants", () => {
 		});
 		expect(configuration.status).toBe(202);
 		expect(database.documents("renown_game_config")[0]).toMatchObject({
-			operation: { dailyExpeditionCount: 2, maxPlayers: 10, minPlayers: 1 },
+			operation: { dailyExpeditionCount: 2, maxPlayers: 6, minPlayers: 1 },
 		});
 		const loadedConfig = await request("/api/renown/admin/config");
 		expect(loadedConfig.status).toBe(200);

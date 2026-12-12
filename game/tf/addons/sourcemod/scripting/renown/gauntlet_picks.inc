@@ -182,10 +182,7 @@ void CloseRenownGauntletPickWindow(int client)
         return;
     }
     g_GauntletPickWindow[client] = false;
-    if (IsClientInGame(client) && !IsFakeClient(client))
-    {
-        ShowVGUIPanel(client, "info", null, false);
-    }
+    CloseRenownMotd(client);
 }
 
 int CountRenownGauntletPicksLeft()

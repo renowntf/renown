@@ -246,12 +246,23 @@ describe("Big Squad and party sizes", () => {
 		};
 	};
 
-	test("Missions and Expeditions run Big Squad every window", () => {
+	test("Big Squad is a modifier: no playlist runs it every window", () => {
 		for (const id of ["missions", "expeditions"] as const) {
-			const state = getPlaylistState(id, NOW);
-			expect(state.current.modifiers).toContain("big_squad");
-			expect(state.next.modifiers).toContain("big_squad");
-			expect(teamSize(rulesOf(id))).toBe(10);
+			let withIt = 0;
+			let without = 0;
+			for (let day = 0; day < 56; day += 1) {
+				const at = new Date(NOW.getTime() + day * 86_400_000);
+				const rules = rulesOf(id, at);
+				if (rules.modifiers.includes("big_squad")) {
+					withIt += 1;
+					expect(teamSize(rules)).toBe(10);
+				} else {
+					without += 1;
+					expect(teamSize(rules)).toBe(STOCK_TEAM_SIZE);
+				}
+			}
+			expect(without).toBeGreaterThan(0);
+			expect(withIt).toBeGreaterThan(0);
 		}
 	});
 
@@ -282,9 +293,11 @@ describe("Big Squad and party sizes", () => {
 		const seven = partyFit(blitz, 7);
 		expect(seven.ok).toBe(false);
 		expect(seven.problem).toBe("too_big");
-		const missions = rulesOf("missions");
+		const missions = { ...rulesOf("missions"), modifiers: ["big_squad"] };
 		expect(partyFit(missions, 10).ok).toBe(true);
 		expect(partyFit(missions, 11).problem).toBe("too_big");
+		const missionsStock = { ...rulesOf("missions"), modifiers: [] };
+		expect(partyFit(missionsStock, 7).problem).toBe("needs_big_squad");
 		const eliteStock = {
 			label: "Elite Ops",
 			maxPlayers: 10,

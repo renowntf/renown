@@ -62,9 +62,19 @@ Seasonal presentation is date-driven in UTC. The fixed menu swaps its official T
 The server package also carries Titan's VPP ad loader as a separate `ads.inc`
 module. When `renown_vpp_ads` is enabled, it loads the configured VPP URL into
 the hidden `info` MOTD panel every 100 seconds for connected human mercs. The
-panel is suppressed during the MvM Upgrade Station, and the URL, interval, and
-feature flag are operator ConVars in `cfg/sourcemod/renown.cfg`; the ad never
-replaces the visible Renown portal MOTD.
+panel is suppressed during the MvM Upgrade Station and while the merc has a
+Renown window open (the ad shares the panel, so loading it would close the
+page). The URL, interval, and feature flag are operator ConVars in
+`cfg/sourcemod/renown.cfg`.
+
+## The in-game window (MOTD)
+
+`motd.inc` opens every Renown page (portal, end screen, Gauntlet pick) in TF2's
+big MOTD window, the way Titan does: the page address in the panel's `msg` key,
+`type` 2 (URL), `customsvr` 1 for the big window, and `cmd` 5 so TF2 sends
+`closed_htmlpage` when the merc closes it. `cmd` must be the number: the text
+`"closed_htmlpage"` reads as 0 and no close is reported. Closing from the
+server loads `about:blank` hidden, so the page stops.
 
 ## Chat adverts
 

@@ -74,7 +74,6 @@ Compile-Plugin "navmesh.smx" $navMeshSource
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")
 Compile-Plugin "team_radar.smx" (Join-Path $sourceRoot "third_party/team-radar/team_radar.sp")
 Compile-Plugin "stamina.smx" (Join-Path $sourceRoot "third_party/stamina/stamina.sp")
-Compile-Plugin "TF2Chat-Annotations.smx" (Join-Path $sourceRoot "third_party/chat-annotations/TF2Chat-Annotations.sp")
 Compile-Plugin "AllClassReviveMarker.smx" (Join-Path $sourceRoot "third_party/allclassrevivemarker/AllClassReviveMarker.sp")
 Compile-Plugin "tf2dropweapon.smx" (Join-Path $dropWeaponRoot "tf2dropweapon.sp")
 Compile-Plugin "tf2dropweapon_config.smx" (Join-Path $dropWeaponRoot "tf2dropweapon_config.sp")

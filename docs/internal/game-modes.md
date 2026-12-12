@@ -9,8 +9,9 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 ## Mode overview
 
 On current TF2 community servers, the Expedition/Mission profile sets the stock
-MvM limits `tf_mvm_defenders_team_size 10` and
-`tf_mvm_max_connected_players 10`. Renown reapplies both when configs execute,
+MvM limits `tf_mvm_defenders_team_size 6` and
+`tf_mvm_max_connected_players 6` (a stock team, since 13 Dec 2026; a Big Squad
+playlist window raises both to 10). Renown reapplies both when configs execute,
 along with `tf_mvm_min_players_to_start 1`; the old pre-2023 10vM plugin is not
 needed. The process still needs a server launch capacity of at least 32 client
 slots for the MvM bots and ten real mercs.
@@ -25,7 +26,7 @@ the API and the plugin always agree on what is live.
 
 Raid and Escort run in `expedition` mode and carry an `objective` (`raid` or
 `escort`; `none` on every other playlist). Both keep off the Expedition maps
-of the week's first day when the pool has room and run Big Squad every week.
+of the week's first day when the pool has room and run Big Squad every other week.
 The Bot Multiplier family (`bots_2x` to `bots_10x`) is held back in game-data
 (`BOT_MULTIPLIER_ON_SERVER` in bot-multiplier.ts) until the plugin rewrites
 popfiles, so no playlist offers it. Their entries read

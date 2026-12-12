@@ -3,7 +3,6 @@
 
 import { BOT_MULTIPLIER_FAMILY, offeredPoolEntries } from "./bot-multiplier";
 import { cycleItem } from "./lib/rotation-calendar";
-import type { PlaylistId } from "./playlist-ids";
 import type { ModifierId } from "./playlist-types";
 
 /** A pool entry: a modifier, or the Bot Multiplier family (one entry for all
@@ -19,28 +18,21 @@ export const BLITZ_MODIFIER_POOL: readonly ModifierPoolEntry[] = [
 	"x10",
 	BOT_MULTIPLIER_FAMILY,
 ];
-/** Missions roll one of these on Saturdays and Sundays only. */
+/** Missions roll one of these on Saturdays and Sundays only. Big Squad
+ * (up to 10 mercs) is a modifier like any other: no playlist runs it in
+ * every window, so a team is 6 unless the window rolls it. */
 export const MISSIONS_WEEKEND_POOL: readonly ModifierPoolEntry[] = [
+	"big_squad",
 	BOT_MULTIPLIER_FAMILY,
 ];
 /** Expeditions roll one of these every other day, at the run's start.
  * Haunted (skeletons and Halloween bosses) and Field Respawn (respawn where
  * you fell) are rolled here only. */
 export const EXPEDITIONS_MODIFIER_POOL: readonly ModifierPoolEntry[] = [
+	"big_squad",
 	"haunted",
 	"field_respawn",
 	BOT_MULTIPLIER_FAMILY,
-];
-/**
- * Playlists that run Big Squad (7 to 10 mercs) in every window. Elite Ops
- * runs it every other day on top of its two rolled modifiers; Blitz never
- * does, so it stays a stock team of 6.
- */
-export const BIG_SQUAD_ALWAYS: readonly PlaylistId[] = [
-	"missions",
-	"expeditions",
-	"raid",
-	"escort",
 ];
 export const ELITE_MODIFIER_POOL: readonly ModifierPoolEntry[] = [
 	"glass_cannon",

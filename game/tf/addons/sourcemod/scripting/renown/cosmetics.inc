@@ -19,8 +19,8 @@
 // Chat is rewritten in the engine's own SayText2 message, after every say
 // hook has run. The engine has already picked who hears it (team chat, dead
 // chat, spectators), and a gagged player (basecomm, SourceComms) never gets
-// that far. Plugins that read OnClientSayCommand_Post (chat annotations) see
-// the line as usual. A merc with no title and no paint, or one whose look the
+// that far. Plugins that read OnClientSayCommand_Post see the line as
+// usual. A merc with no title and no paint, or one whose look the
 // API never answered, keeps TF2's own line.
 //
 // Design: apps/fumadocs/content/docs/cosmetics.mdx, "In the server".

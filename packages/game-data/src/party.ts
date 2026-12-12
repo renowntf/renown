@@ -335,7 +335,8 @@ export function entryPlaylistId(entryId: string): PartyPlaylistId | undefined {
 
 /** What the size rules need to know of a playlist's current window. */
 export interface TeamSizeRules {
-	/** A drop-in playlist (free-for-all Expeditions): no 6 or 10 team. */
+	/** A drop-in playlist (free-for-all Expeditions). It keeps the same team
+	 * size as the rest: 6, or 10 with Big Squad. */
 	dropIn?: boolean;
 	label: string;
 	/** The playlist's own ceiling, as on `PlaylistDefinition`. */
@@ -353,10 +354,6 @@ export interface TeamSizeRules {
 export function teamSize(
 	rules: Pick<TeamSizeRules, "dropIn" | "maxPlayers" | "modifiers">
 ): number {
-	// A drop-in playlist takes every merc its servers take.
-	if (rules.dropIn) {
-		return Math.max(1, Math.trunc(rules.maxPlayers));
-	}
 	const cap = rules.modifiers.includes(BIG_SQUAD_MODIFIER)
 		? BIG_SQUAD_TEAM_SIZE
 		: STOCK_TEAM_SIZE;

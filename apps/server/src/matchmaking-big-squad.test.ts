@@ -178,7 +178,7 @@ describe("planPlaylist with a team size", () => {
 });
 
 describe("the team size of each playlist's window", () => {
-	test("Blitz is 6 in every slot, Missions and Expeditions are 10", () => {
+	test("Blitz is 6 in every slot; Missions and Expeditions are 10 only with Big Squad", () => {
 		for (let hours = 0; hours < 48; hours += 2) {
 			const at = new Date(NOW + hours * 3_600_000);
 			const blitz = getPlaylistState("blitz", at);
@@ -195,7 +195,11 @@ describe("the team size of each playlist's window", () => {
 						maxPlayers: state.playlist.maxPlayers,
 						modifiers: state.current.modifiers,
 					})
-				).toBe(BIG_SQUAD_TEAM_SIZE);
+				).toBe(
+					state.current.modifiers.includes("big_squad")
+						? BIG_SQUAD_TEAM_SIZE
+						: STOCK_TEAM_SIZE
+				);
 			}
 		}
 	});

@@ -13,6 +13,7 @@
 // A new connection: a stand-in merc on no team yet.
 int CreateRenownDropInTestMerc(const char[] suffix)
 {
+    OpenRenownTestRed();
     char name[MAX_NAME_LENGTH];
     FormatEx(name, sizeof(name), "%s Drop-in %s", RENOWN_TEST_MERC_NAME, suffix);
     int merc = CreateFakeClient(name);

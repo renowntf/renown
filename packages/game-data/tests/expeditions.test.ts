@@ -54,43 +54,43 @@ describe("the Expedition map pool", () => {
 describe("a public drop-in server", () => {
 	const expeditions = playlistById("expeditions");
 
-	test("Expeditions take up to 30 mercs and are drop-in", () => {
+	test("Expeditions take up to 10 mercs and are drop-in", () => {
 		expect(expeditions.maxPlayers).toBe(EXPEDITION_LIMITS.maxMercs);
-		expect(expeditions.maxPlayers).toBe(30);
+		expect(expeditions.maxPlayers).toBe(10);
 		expect(expeditions.dropIn).toBe(true);
 	});
 
-	test("the team is every merc a server takes, Big Squad or not", () => {
-		for (const modifiers of [[], ["big_squad"]]) {
-			expect(teamSize({ dropIn: true, maxPlayers: 30, modifiers })).toBe(30);
-		}
+	test("the team is 6, and 10 only with Big Squad", () => {
+		expect(teamSize({ dropIn: true, maxPlayers: 10, modifiers: [] })).toBe(6);
+		expect(
+			teamSize({ dropIn: true, maxPlayers: 10, modifiers: ["big_squad"] })
+		).toBe(10);
 		expect(teamSize({ maxPlayers: 30, modifiers: [] })).toBe(6);
 	});
 
-	test("a party of 10 fits an Expedition", () => {
-		const fit = partyFit(
-			{
-				dropIn: true,
-				label: "Expeditions",
-				maxPlayers: 30,
-				minPlayers: 1,
-				modifiers: [],
-			},
-			10
-		);
+	test("a party of 10 fits an Expedition only with Big Squad", () => {
+		const rules = {
+			dropIn: true,
+			label: "Expeditions",
+			maxPlayers: 10,
+			minPlayers: 1,
+			modifiers: [] as string[],
+		};
+		expect(partyFit(rules, 10).problem).toBe("needs_big_squad");
+		const fit = partyFit({ ...rules, modifiers: ["big_squad"] }, 10);
 		expect(fit.ok).toBe(true);
-		expect(fit.teamSize).toBe(30);
+		expect(fit.teamSize).toBe(10);
 	});
 
 	test("the admin's Expedition sizes reach the plugin", () => {
-		expect(DEFAULT_TUNABLES.party.expeditionsMaxPlayers).toBe(30);
+		expect(DEFAULT_TUNABLES.party.expeditionsMaxPlayers).toBe(10);
 		expect(DEFAULT_TUNABLES.party.expeditionsRobotCap).toBe(24);
 		expect(DEFAULT_TUNABLES.party.expeditionsRobotBase).toBe(8);
 		expect(DEFAULT_TUNABLES.party.expeditionsThreatBase).toBe(6);
 		expect(DEFAULT_TUNABLES.party.expeditionsThreatPerMerc).toBe(2);
 		const sent = pluginTunables(DEFAULT_TUNABLES, null, NOW);
 		expect(sent.expeditionsRobotCap).toBe(24);
-		expect(sent.expeditionsMaxPlayers).toBe(30);
+		expect(sent.expeditionsMaxPlayers).toBe(10);
 	});
 });
 

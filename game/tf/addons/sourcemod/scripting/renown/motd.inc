@@ -8,6 +8,23 @@
 // their own Steam account; without it, or when that fails, the public portal
 // opens instead.
 
+// TF2's text window reads "cmd" as a number and sends the matching client
+// command when the window closes: 5 is "closed_htmlpage". A string here reads
+// as 0, so no close was ever reported.
+#define RENOWN_MOTD_CMD_CLOSED_HTMLPAGE 5
+// A window the close never came back for stops counting as open after this.
+#define RENOWN_MOTD_OPEN_MAX_SECONDS 900.0
+
+// Who has a Renown window open, by user id so a reused slot is never taken
+// for one. The hidden ad panel (ads.inc) waits while it is open: loading the
+// ad into the same panel would close the page the merc is reading.
+int g_RenownMotdUserId[MAXPLAYERS + 1];
+float g_RenownMotdOpenedAt[MAXPLAYERS + 1];
+
+// The big MOTD window, the way Titan opens it (titan/common/motd.inc): the
+// page's address goes in "msg", "customsvr" makes it the big window. The
+// address used to sit in "title" with "renown.tf" in "msg", so TF2 loaded
+// "renown.tf" and every Renown window opened blank.
 void ShowRenownMotd(int client, const char[] url)
 {
     if (client < 1 || client > MaxClients || !IsClientInGame(client) || url[0] == '\0')
@@ -16,12 +33,46 @@ void ShowRenownMotd(int client, const char[] url)
     }
 
     KeyValues data = new KeyValues("data");
-    data.SetString("cmd", "closed_htmlpage");
-    data.SetString("msg", "renown.tf");
-    data.SetString("title", url);
+    data.SetString("title", "");
     data.SetNum("type", MOTDPANEL_TYPE_URL);
+    data.SetString("msg", url);
+    data.SetNum("cmd", RENOWN_MOTD_CMD_CLOSED_HTMLPAGE);
     data.SetNum("customsvr", 1);
     ShowVGUIPanel(client, "info", data, true);
+    delete data;
+    g_RenownMotdUserId[client] = GetClientUserId(client);
+    g_RenownMotdOpenedAt[client] = GetEngineTime();
+}
+
+bool IsRenownMotdOpen(int client)
+{
+    return client >= 1 && client <= MaxClients && g_RenownMotdUserId[client] != 0
+        && IsClientInGame(client) && g_RenownMotdUserId[client] == GetClientUserId(client)
+        && GetEngineTime() - g_RenownMotdOpenedAt[client] < RENOWN_MOTD_OPEN_MAX_SECONDS;
+}
+
+// From the "closed_htmlpage" listener (end_screen.inc).
+void ForgetRenownMotdOpen(int client)
+{
+    if (client >= 1 && client <= MaxClients)
+    {
+        g_RenownMotdUserId[client] = 0;
+    }
+}
+
+// Closes the window and unloads its page, as Titan does.
+void CloseRenownMotd(int client)
+{
+    ForgetRenownMotdOpen(client);
+    if (client < 1 || client > MaxClients || !IsClientInGame(client) || IsFakeClient(client))
+    {
+        return;
+    }
+    KeyValues data = new KeyValues("data");
+    data.SetString("title", "");
+    data.SetNum("type", MOTDPANEL_TYPE_URL);
+    data.SetString("msg", "about:blank");
+    ShowVGUIPanel(client, "info", data, false);
     delete data;
 }
 

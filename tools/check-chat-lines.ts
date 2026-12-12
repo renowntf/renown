@@ -23,7 +23,6 @@ const ROOTS = [
 	"renown.sp",
 	"renown",
 	"third_party/allclassrevivemarker",
-	"third_party/chat-annotations",
 	"third_party/dropweapon",
 	"third_party/stamina",
 	"third_party/team-radar",

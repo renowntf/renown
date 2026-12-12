@@ -55,7 +55,8 @@ describe("Raid and Escort on the API", () => {
 			xpMultiplier: 1.25,
 		});
 		expect(raid.modifiers).toContain("no_respawn");
-		expect(raid.modifiers).toContain("big_squad");
+		// Big Squad is a modifier of even weeks only.
+		expect(raid.modifiers).not.toContain("big_squad");
 		expect(raid.next).toMatchObject({
 			mapId: entries[1]?.mapId,
 			mode: "expedition",

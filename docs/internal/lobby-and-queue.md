@@ -23,7 +23,7 @@ The queue routes refuse requests that another site made a player's browser send,
 
 ## Expeditions: join now
 
-Expeditions are drop-in (`dropIn` on the playlist in game-data): public servers of up to 30 mercs that anyone joins at any time, like a normal TF2 server. There is no wait, no lobby and no ready check.
+Expeditions are drop-in (`dropIn` on the playlist in game-data): public servers of up to 6 mercs (10 when the day rolls Big Squad) that anyone joins at any time, like a normal TF2 server. There is no wait, no lobby and no ready check.
 
 - The Expeditions card lists every live Expedition server: map, `Threat N`, mercs on it out of its cap, the player's ping and a **Join now** button that opens TF2 on it (`steam://connect/ip:port`). The list comes from `GET /api/renown/activity` (`threat`, `location`, `pingUrl` and `robotsAtOnce` per server).
 - `POST /api/renown/queue` with `{ "playlistId": "expeditions" }` stays valid. It answers at once with a held slot and its connect string on the best server that has room for the whole party: any map, mid-run or not, the lowest worst ping of the party first (each member's own ping limit holds), then the busiest. No missions are ordered and no short-handed run comes first.
