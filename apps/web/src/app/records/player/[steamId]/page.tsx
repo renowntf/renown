@@ -32,6 +32,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const standing = player.ranking
 		? `${ordinalWord(player.ranking.place)} in the all-time ranking. `
 		: "";
+	if (bests === 0) {
+		return pageMeta({
+			siteCard: false,
+			description: `${player.displayName} on Renown: their levels, classes and weapons, and the showcase they keep.`,
+			path,
+			title: `${player.displayName} on Renown`,
+		});
+	}
 	return pageMeta({
 		siteCard: false,
 		description: `${player.displayName} on Renown: ${standing}${bests} personal best${bests === 1 ? "" : "s"} and ${records} world record${records === 1 ? "" : "s"} in timed Mann vs. Machine.`,
