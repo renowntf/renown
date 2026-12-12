@@ -117,6 +117,36 @@
 	}
 }
 
+/* ---------- The wall is the page ----------
+ * As in the Store: the strip of tabs runs edge to edge under the top bar and
+ * the wall goes down to the window's bottom, with no strip of the backdrop
+ * round it. What hangs on the wall keeps to the reading column, centred. */
+.rn-page__scroll:has(> .rn-page__body > .rn-view > .cx) {
+	background: #2b2726; /* --cx-wall */
+}
+
+.rn-page__body:has(> .rn-view > .cx) {
+	max-width: none;
+	padding: 0;
+}
+
+.rn-view > .cx {
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* The sign-in strip above the tabs keeps off the window's edges. */
+.rn-view:has(> .cx) > :not(.cx) {
+	margin: 14px var(--rn-gutter) 0;
+}
+
+@media (min-width: 901px) {
+	.rn-view > .cx > .cx-top,
+	.rn-view > .cx > .cx-stage {
+		padding-inline: max(28px, calc((100% - 1392px) / 2));
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.cx-tab {
 		transition: none;

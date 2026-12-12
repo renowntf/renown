@@ -4,10 +4,34 @@
  * tiles taking whatever room is left. store-items.tsx (store-fit.ts) counts
  * how many tiles across and down that room holds. */
 
-/* Out of the page's reading column, to the window's edges like the Loadout. */
+/* Out of the page's reading column: the store's wall is the page itself, edge
+ * to edge under the top bar and down to the window's bottom, with no strip of
+ * the backdrop round it. The cart bar sits at the bottom even on the short
+ * Home page. */
+.rn-page__scroll:has(> .rn-page__body > .rn-view.st) {
+	background: #2b2726; /* --mc-wall (mann-co.css) */
+}
+
 .rn-page__body:has(> .rn-view.st) {
+	display: flex;
+	flex-direction: column;
 	max-width: none;
-	padding-inline: clamp(12px, 1.6vw, 28px);
+	min-height: 100%;
+	padding: 0;
+}
+
+.rn-page__body > .rn-view.st {
+	display: flex;
+	flex: 1 0 auto;
+	flex-direction: column;
+}
+
+/* Tabs on top, cart bar at the bottom, the stage between takes the rest. */
+.rn-view.st > .mc {
+	flex: 1 0 auto;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	border-radius: 0;
+	box-shadow: none;
 }
 
 @media (min-width: 901px) and (min-height: 620px) {
@@ -31,8 +55,6 @@
 		gap: 12px;
 		width: 100%;
 		min-height: 0;
-		padding-top: 14px;
-		padding-bottom: 16px;
 	}
 
 	.rn-page__body > .rn-view.st:has(.mc-items) {
@@ -43,10 +65,8 @@
 		min-height: 0;
 	}
 
-	/* Tabs on top, cart bar at the bottom, the stage between takes the rest. */
 	.rn-view.st > .mc:has(.mc-items) {
 		flex: 1;
-		grid-template-rows: auto minmax(0, 1fr) auto;
 		min-height: 0;
 	}
 
