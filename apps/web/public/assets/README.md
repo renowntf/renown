@@ -140,3 +140,11 @@ Sources:
 The underlying game media remains Valve-owned or community-authored media.
 Renown only uses these files as interface references and credits the source
 pages above.
+
+art/badlands.webp (the field map, also on the AOT site), art/outpost-dusk.webp
+(the default lobby art) and update/hero.webp and update/extraction.webp (the
+update page) have no record of being made or commissioned for Renown, so they
+are treated as not ours and are not in git: like the TF2 files, they live in
+the private tf-assets store, listed in tools/tf-assets/manifest.txt, and
+tools/tf-assets/fetch.sh puts them in place. One that turns out to be ours can
+come back into git with a note on its source.

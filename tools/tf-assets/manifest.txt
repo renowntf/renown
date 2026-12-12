@@ -4,6 +4,8 @@ a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f  apps/fumadocs/
 3de70e1103d676bd02acd7785c2730a2f3a788eb9255a1f69871a0ae95dc04b6  apps/web/public/assets/aot/badlands.webp
 d02d2316faa4e67811f0972b2408f592f12b8ec95ee8d2777d0484274e399ea5  apps/web/public/assets/aot/foundry.webp
 ceba9020ade9599d34cde6e45a8716cb8089760cb90b8720f3f73d28d35f97f9  apps/web/public/assets/aot/viaduct.webp
+5c3475c52839cd7a1de95b8e05d0891e1b287ed320d30f3bb652207b9c3e764e  apps/web/public/assets/art/badlands.webp
+c8f15092cab51a719b4ed5cd447277280ab5fcea024fc7e870dbf029c140c359  apps/web/public/assets/art/outpost-dusk.webp
 ef8df6600ea4a20fc2e4152adfb7ed24fcd1a166dc44d508298d1a78646e3a6a  apps/web/public/assets/maps/3d/cp_badlands-light.webp
 5fd6ddd918b4a90d3b5a28015c6e9c0d6f40748ec4be16149f7c985978579b3c  apps/web/public/assets/maps/3d/cp_badlands-props.bin
 b784be18f71b4997c56c880966034b56fad10ba1a04c68252ae3095c22a7289e  apps/web/public/assets/maps/3d/cp_badlands.glb
@@ -3041,6 +3043,8 @@ a035dc92fb51bb890e3ab2ddf32b5d6c473cb6398066b9739e30975969237bf5  apps/web/publi
 a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f  apps/web/public/assets/tf2/tf2-secondary.ttf
 f3ddd006fa38babc31aeed2fde3831e469c55f44d431b7530b7dafc7f66bdb9c  apps/web/public/assets/tf2/tf2-secondary.woff2
 638bb47094f75af7c7ec70d89424ccfac274e218752183b4fe6ade8f72776d7d  apps/web/public/assets/tf2/tf2.ttf
+dfa502f792c9d9b202539251403c5b08a5cd9174af3371dd31ccbc08c4932792  apps/web/public/assets/update/extraction.webp
+b4e3da006a7e628215e304c4e5af7a2bde6b89e8422879233c8b511ee94f6d01  apps/web/public/assets/update/hero.webp
 91016afc1d061e3e0ed3ce1d32d809174255c2a5c6d511b798e6dbb87072a2e1  game/tf/maps/arena_badlands.nav
 0e134ae38cce9ff608191c91a5af43f9eb4a45f70b98a36bd18488ad77f1c662  game/tf/maps/arena_byre.nav
 4ca11ffe18b16e0af26023f57824cfe3daf7e0f42ac70f4c5b4ec65aa6ba41f8  game/tf/maps/arena_granary.nav

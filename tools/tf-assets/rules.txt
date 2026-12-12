@@ -8,6 +8,8 @@
 ^apps/web/public/assets/tf2/
 ^apps/web/public/assets/renown/(bosses|cosmetics|currency|items|medals|models|robots|stances|taunt-icons|taunts|tf|upgrades|weapons)/.+\.(png|webp|jpe?g|avif|gif|bin|svg)$
 ^apps/web/public/assets/aot/(badlands|foundry|viaduct)\.webp$
+^apps/web/public/assets/art/(badlands|outpost-dusk)\.webp$
+^apps/web/public/assets/update/(hero|extraction)\.webp$
 (^|/)season-0\.jpg$
 ^game/tf/scripts/population/.+\.pop$
 ^game/tf/maps/.+\.nav$
