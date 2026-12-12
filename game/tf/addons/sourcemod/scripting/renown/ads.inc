@@ -51,6 +51,11 @@ public Action Timer_RenownVppAds(Handle timer)
         {
             continue;
         }
+        // The ad shares the MOTD panel: loading it would close an open page.
+        if (IsRenownMotdOpen(client))
+        {
+            continue;
+        }
         ShowRenownVppAd(client);
     }
     return Plugin_Continue;
