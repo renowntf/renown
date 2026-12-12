@@ -3,17 +3,20 @@
 #endif
 #define _RENOWN_EXP_PUBLIC_INCLUDED
 
-// Free-for-all Expeditions: a public server anyone joins at any time, like
-// a normal TF2 server. It is listed in the server browser as
-// "Renown" with the tags renown and expedition and no
-// password. A merc who joins goes straight onto RED and spawns as soon as
-// they have a class, mid-wave included; nothing waits for anyone to ready.
-// A private server (private_server.inc) keeps its own rules. Other modes get
-// the hostname, tags and password back as they were.
+// Free-for-all Expeditions, two options an operator sets apart:
+//   - renown_expedition_public: the server is listed in the server browser
+//     as "Renown" with the tags renown and expedition and no password. Other
+//     modes get the hostname, tags and password back as they were.
+//   - renown_expedition_dropin: a merc who joins goes straight onto RED and
+//     spawns as soon as they have a class, mid-wave included; nothing waits
+//     for anyone to ready. It does not need public, so a server that keeps
+//     a password (a test server) still takes mercs mid-wave.
+// A private server (private_server.inc) keeps its own rules for both.
 
 #define RENOWN_EXP_TAGS "renown,expedition"
 
 ConVar g_CvarExpPublic;
+ConVar g_CvarExpDropIn;
 
 bool g_ExpPublicSaved;
 char g_ExpHostnameBefore[256];
@@ -27,13 +30,21 @@ bool g_ExpSlotsWarned;
 
 void CreateRenownExpeditionPublicConVars()
 {
-    g_CvarExpPublic = CreateConVar("renown_expedition_public", "1", "Expeditions run as a public drop-in server: browser name and tags, no password, join RED at once", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_CvarExpPublic = CreateConVar("renown_expedition_public", "1", "Expeditions list the server as public: browser name Renown, renown and expedition tags, no password", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_CvarExpDropIn = CreateConVar("renown_expedition_dropin", "1", "Expeditions take mercs at any time: a new merc joins RED and spawns mid-wave. Works with a server password", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     CreateRenownExpeditionSpawnConVars();
 }
 
+// The server browser listing: hostname, tags, no password.
 bool IsRenownExpeditionPublic()
 {
     return g_Mode == Mode_Expedition && g_CvarExpPublic != null && g_CvarExpPublic.BoolValue && !g_RenownPrivate;
+}
+
+// Drop-in: new mercs join RED and spawn at once, with or without public.
+bool IsRenownExpeditionDropIn()
+{
+    return g_Mode == Mode_Expedition && g_CvarExpDropIn != null && g_CvarExpDropIn.BoolValue && !g_RenownPrivate;
 }
 
 void CopyRenownCvar(const char[] name, char[] value, int maxlen)
@@ -74,7 +85,8 @@ void BuildRenownExpeditionTags(const char[] before, char[] tags, int maxlen)
     }
 }
 
-// Map start, configs and every heartbeat answer (private can change).
+// Map start, configs and every heartbeat answer (private can change), from
+// ApplyRenownExpeditionMode, which sets the Expedition limits after it.
 void ApplyRenownExpeditionPublic()
 {
     if (!IsRenownExpeditionPublic())
@@ -94,7 +106,6 @@ void ApplyRenownExpeditionPublic()
     SetRenownCvarString("hostname", "Renown");
     SetRenownCvarString("sv_tags", tags);
     SetRenownCvarString("sv_password", "");
-    ApplyRenownExpeditionLimits();
 }
 
 void RestoreRenownExpeditionPublic()
@@ -137,11 +148,11 @@ void ApplyRenownExpeditionLimits()
     ApplyRenownRobotsAtOnce();
 }
 
-// Every rules tick: a new connection goes onto RED, and a merc with a class
-// who has not spawned yet spawns now, mid-wave or not.
+// Every rules tick with drop-in on: a new connection goes onto RED, and a
+// merc with a class who has not spawned yet spawns now, mid-wave or not.
 void TickRenownExpeditionJoins()
 {
-    if (!IsRenownExpeditionPublic() || !IsRenownMvmRuntime())
+    if (!IsRenownExpeditionDropIn() || !IsRenownMvmRuntime())
     {
         return;
     }

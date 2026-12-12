@@ -80,7 +80,8 @@ The location is selected after `player_spawn` from Titan's cached navigation hid
 
 ### Join any time
 
-- The server is public: it is in the TF2 server browser as `Renown`, with the tags `renown,expedition` and no password (a private server keeps its own rules). Turn it off with `renown_expedition_public 0`.
+- The server is public: it is in the TF2 server browser as `Renown`, with the tags `renown,expedition` and no password (a private server keeps its own rules). Turn it off with `renown_expedition_public 0`; the server then keeps its own hostname, tags and `sv_password`.
+- Drop-in is its own option, `renown_expedition_dropin` (1): a merc who joins goes straight onto RED and spawns as soon as they pick a class, mid-wave included, and nothing waits for anyone to ready up. It does not need public, so a test server with `renown_expedition_public 0` and a password still takes mercs mid-wave. `renown_expedition_dropin 0` leaves joining to TF2's own team and class menus.A private server and a running Gauntlet keep their own rules (the Gauntlet benches anyone outside its squad).
 - Up to `renown_expedition_max_mercs` mercs (30). Robots at once are `min(renown_expedition_robot_cap, renown_expedition_robot_base + mercs)` (24 and 8), plus one for every `renown_expedition_threat_robot_every` threat levels (4). Mercs, robots and 2 spare slots must fit the player slots: launch with `-unrestricted_maxplayers +maxplayers 64`. Renown sets TF2's `tf_mvm_max_invaders` to it, which TF2 checks before every robot group spawns. An admin can change the mercs, robot cap, robot base and threat numbers in the tunables (party section).
 
 ### Threat, not a shared wave count
