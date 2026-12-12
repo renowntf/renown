@@ -1,4 +1,5 @@
 import { Clock, Effect } from "effect";
+import type { Db } from "mongodb";
 import { z } from "zod";
 
 import { isDuplicateKey } from "./lib/mongo-once";
@@ -67,7 +68,7 @@ export type Enlistment = {
 	steam: boolean;
 };
 
-const ENLISTMENTS = "renown_enlistments";
+export const ENLISTMENTS = "renown_enlistments";
 const COUNTERS = "renown_counters";
 const COUNTER_ID = "enlistments";
 /** The most enlistments the admin summary reads. */
@@ -118,93 +119,101 @@ export const enlist = Effect.fn("enlist")(function* (
 ) {
 	const database = yield* Database;
 	const now = new Date(yield* Clock.currentTimeMillis);
+	return yield* database.run((db) => enlistIn(db, recruit, changes, now));
+});
+
+/** enlist(), on a database already at hand: a merc joining a game server. */
+export async function enlistIn(
+	db: Db,
+	recruit: { name: string; steamId: string | null; userId: string },
+	changes: EnlistRequest,
+	now: Date
+): Promise<StoredEnlistment> {
 	const email =
 		typeof changes.email === "string"
 			? changes.email.trim().toLowerCase()
 			: changes.email;
-	return yield* database.run(async (db): Promise<StoredEnlistment> => {
-		const enlistments = db.collection<StoredEnlistment>(ENLISTMENTS);
-		let current = await enlistments.findOne({ _id: recruit.userId });
-		if (!current) {
-			const counter = await db
-				.collection<StoredCounter>(COUNTERS)
-				.findOneAndUpdate(
-					{ _id: COUNTER_ID },
-					{ $inc: { value: 1 } },
-					{ returnDocument: "after", upsert: true }
-				);
-			// A friend's call-up link counts for a new recruit only, and never
-			// for the recruit's own code.
-			let referredBy: string | null = null;
-			if (changes.referredBy) {
-				const owner = await findCallUpOwner(db, changes.referredBy);
-				if (owner && owner !== recruit.userId) {
-					referredBy = owner;
-				}
-			}
-			const fresh: StoredEnlistment = {
-				_id: recruit.userId,
-				callUpCode: null,
-				email: email ?? null,
-				enlistedAt: now,
-				name: recruit.name,
-				number: counter?.value ?? 1,
-				referredBy,
-				region: changes.region ?? null,
-				steamId: recruit.steamId,
-				updatedAt: now,
-			};
-			try {
-				await enlistments.insertOne(fresh);
-				if (referredBy) {
-					// The merc whose call-up brought this one in hears of it.
-					const referrer = await enlistments
-						.findOne({ _id: referredBy })
-						.catch(() => null);
-					await notifyRecruitJoined(
-						db,
-						{ steamId: referrer?.steamId ?? null },
-						{ name: recruit.name, userId: recruit.userId },
-						now
-					);
-				}
-				return fresh;
-			} catch (error) {
-				// Two requests of one account at once: the other one enlisted it.
-				// The number taken here stays unused.
-				if (!isDuplicateKey(error)) {
-					throw error;
-				}
-				current = await enlistments.findOne({ _id: recruit.userId });
-				if (!current) {
-					throw error;
-				}
+	const enlistments = db.collection<StoredEnlistment>(ENLISTMENTS);
+	let current = await enlistments.findOne({ _id: recruit.userId });
+	if (!current) {
+		const counter = await db
+			.collection<StoredCounter>(COUNTERS)
+			.findOneAndUpdate(
+				{ _id: COUNTER_ID },
+				{ $inc: { value: 1 } },
+				{ returnDocument: "after", upsert: true }
+			);
+		// A friend's call-up link counts for a new recruit only, and never
+		// for the recruit's own code.
+		let referredBy: string | null = null;
+		if (changes.referredBy) {
+			const owner = await findCallUpOwner(db, changes.referredBy);
+			if (owner && owner !== recruit.userId) {
+				referredBy = owner;
 			}
 		}
-		// Only the fields this request changes are written, so two requests of
-		// one account at once cannot put back a value the other one replaced.
-		const set: Partial<StoredEnlistment> = {
+		const fresh: StoredEnlistment = {
+			_id: recruit.userId,
+			callUpCode: null,
+			email: email ?? null,
+			enlistedAt: now,
 			name: recruit.name,
+			number: counter?.value ?? 1,
+			referredBy,
+			region: changes.region ?? null,
+			steamId: recruit.steamId,
 			updatedAt: now,
 		};
-		if (email !== undefined) {
-			set.email = email;
+		try {
+			await enlistments.insertOne(fresh);
+			if (referredBy) {
+				// The merc whose call-up brought this one in hears of it.
+				const referrer = await enlistments
+					.findOne({ _id: referredBy })
+					.catch(() => null);
+				await notifyRecruitJoined(
+					db,
+					{ steamId: referrer?.steamId ?? null },
+					{ name: recruit.name, userId: recruit.userId },
+					now
+				);
+			}
+			return fresh;
+		} catch (error) {
+			// Two requests of one account at once: the other one enlisted it.
+			// The number taken here stays unused.
+			if (!isDuplicateKey(error)) {
+				throw error;
+			}
+			current = await enlistments.findOne({ _id: recruit.userId });
+			if (!current) {
+				throw error;
+			}
 		}
-		if (changes.region !== undefined) {
-			set.region = changes.region;
-		}
-		// A Steam account that signs in later keeps its place on the list.
-		if (recruit.steamId !== null) {
-			set.steamId = recruit.steamId;
-		}
-		const updated = await enlistments.findOneAndUpdate(
-			{ _id: current._id },
-			{ $set: set },
-			{ returnDocument: "after" }
-		);
-		return updated ?? { ...current, ...set };
-	});
-});
+	}
+	// Only the fields this request changes are written, so two requests of
+	// one account at once cannot put back a value the other one replaced.
+	const set: Partial<StoredEnlistment> = {
+		name: recruit.name,
+		updatedAt: now,
+	};
+	if (email !== undefined) {
+		set.email = email;
+	}
+	if (changes.region !== undefined) {
+		set.region = changes.region;
+	}
+	// A Steam account that signs in later keeps its place on the list.
+	if (recruit.steamId !== null) {
+		set.steamId = recruit.steamId;
+	}
+	const updated = await enlistments.findOneAndUpdate(
+		{ _id: current._id },
+		{ $set: set },
+		{ returnDocument: "after" }
+	);
+	return updated ?? { ...current, ...set };
+}
 
 export type EnlistmentSummary = {
 	/** By the day of enlisting (UTC), oldest first. */
