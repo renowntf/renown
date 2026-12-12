@@ -1,12 +1,38 @@
 /* ---------- The stage: mercs on their plinths ---------- */
 
-/* A warm lamp over the podium, as over TF2's loadout stage. */
-.pd[data-stage] .pd__set {
-	background: radial-gradient(
-		ellipse 58% 62% at 50% 52%,
-		rgba(255, 205, 150, 0.16),
-		transparent 72%
-	);
+/* A lamp over each place, as over TF2's loadout stage: a soft beam from
+ * above and a bright pool on the plinth top, so every merc stands in its own
+ * light, centred on them however many places are filled. */
+.pd[data-stage] .pd__figure::before {
+	position: absolute;
+	inset: -14% -16% -12px;
+	pointer-events: none;
+	content: "";
+	background:
+		radial-gradient(
+			ellipse 44% 8% at 50% 100%,
+			rgba(255, 244, 222, 0.3),
+			transparent 100%
+		),
+		radial-gradient(
+			ellipse 48% 56% at 50% 56%,
+			rgba(255, 238, 210, 0.15),
+			transparent 72%
+		);
+}
+
+.pd[data-stage] .pd__spot[data-place="1"] .pd__figure::before {
+	background:
+		radial-gradient(
+			ellipse 44% 8% at 50% 100%,
+			rgba(255, 244, 222, 0.38),
+			transparent 100%
+		),
+		radial-gradient(
+			ellipse 48% 56% at 50% 56%,
+			rgba(255, 238, 210, 0.2),
+			transparent 72%
+		);
 }
 
 /* One canvas over the whole podium draws the three mercs. It never takes a

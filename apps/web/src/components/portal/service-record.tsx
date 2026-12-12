@@ -59,8 +59,9 @@ export function RecordGuest({
 }
 
 /**
- * XP the website granted that no game server has paid yet, beside the XP
- * bar and never in it. Nothing shows while none is waiting.
+ * XP the website granted (daily duty, goals, cake) that no game server has
+ * paid yet, beside the XP bar and never in it: it says plainly that a game
+ * on a Renown server pays it. Nothing shows while none is waiting.
  */
 function RecordWaiting({ xp }: { xp: number }) {
 	if (!(xp > 0)) {
@@ -68,8 +69,11 @@ function RecordWaiting({ xp }: { xp: number }) {
 	}
 	return (
 		<p className="pl-rank__waiting">
-			<b>{`+${formatNumber(xp)} XP waiting`}</b>
-			<span>Paid into your season level on your next Renown game</span>
+			<b>{`+${formatNumber(xp)} XP banked`}</b>
+			<span>
+				Earned on the site. Play a game on any Renown server and it lands on
+				your season level
+			</span>
 		</p>
 	);
 }

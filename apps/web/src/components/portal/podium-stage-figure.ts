@@ -13,6 +13,8 @@ import type { StageKit } from "@/lib/tf-stage/kit";
 import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
 import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
 
+import { shadeModel } from "./merc-stage-look";
+
 /** One merc on the podium. */
 export interface PodiumFigure {
 	classId: TfClassId;
@@ -141,12 +143,9 @@ export function createFigureMaker({
 			return null;
 		}
 		const { root } = merc;
-		root.traverse((child) => {
-			const mesh = child as Three.Mesh;
-			if (mesh.isMesh) {
-				mesh.frustumCulled = false;
-			}
-		});
+		// Shaded as on the loadout card: cloth, skin and guns with no real
+		// metal, so nothing mirrors the room and reads black.
+		shadeModel(THREE, root, false, false);
 
 		const body = bodyBounds(THREE, root);
 		const size = body.getSize(new THREE.Vector3());
