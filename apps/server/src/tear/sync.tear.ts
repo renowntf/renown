@@ -46,6 +46,8 @@ interface Reply {
 	op: Act["op"];
 	/** The payouts the answer tells the plugin to pay, kind:id. */
 	paid: string[];
+	/** Which snapshot this was, counted in send order on its server. */
+	sent: number;
 	sequence: number;
 	server: Server;
 	status: number;
@@ -82,11 +84,12 @@ interface Plugin {
 	servers: Record<Server, PluginSide>;
 }
 interface State {
-	/** Answers with status 202, by server:sequence. */
+	/** Answers with status 202, by server#snapshot (send order: after a
+	 * rejoin the old plugin reuses sequences). */
 	accepted: string[];
 	/** Every payout handed to the plugin, kind:id. */
 	announced: string[];
-	/** New snapshots turned away with nothing newer sent, server:sequence. */
+	/** New snapshots turned away with nothing newer sent, server#snapshot. */
 	refused: string[];
 	sent: Record<Server, number>;
 }
@@ -192,6 +195,7 @@ const api = host<Plugin, Act, Reply | null, Snap>({
 				const row = entry as { id?: string; kind?: string };
 				return `${row.kind ?? "contract"}:${row.id ?? "?"}`;
 			}),
+			sent: side.sent.indexOf(snapshot) + 1,
 			sequence: snapshot.sequence,
 			server: a.server,
 			status,
@@ -295,7 +299,7 @@ export default test<Act, State, { api: typeof api }>({
 		if (!reply) {
 			return;
 		}
-		const key = `${reply.server}:${reply.sequence}`;
+		const key = `${reply.server}#${reply.sent} (sequence ${reply.sequence})`;
 		assert(
 			[202, 409].includes(reply.status),
 			"sync-status",
