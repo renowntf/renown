@@ -110,7 +110,7 @@ void ExtractRenownPlayer(int client)
 
     char name[MAX_NAME_LENGTH];
     GetClientName(client, name, sizeof(name));
-    RenownChatAll("{value}%s{reset} extracted with {value}%d XP{reset} after %d wave%s.", name, haul, depth, depth == 1 ? "" : "s");
+    RenownChatAll("{value}%s{reset} extracted with {value}%d XP{reset}, wave %d", name, haul, depth);
     PrintCenterText(client, "Haul banked: +%d XP", haul);
     RenownPlayClientSound(client, RENOWN_EXTRACTION_SOUND_BANKED);
     SavePlayerState(client);
@@ -245,7 +245,7 @@ public void Frame_SettleRenownHaul(any userId)
         lost = 1;
     }
     g_Haul[client] -= lost;
-    RenownChat(client, "{error}No revive.{reset} %d XP of your haul is gone, {value}%d XP{reset} left.", lost, g_Haul[client]);
+    RenownChat(client, "{error}No revive{reset}, lost %d XP, {value}%d XP{reset} left", lost, g_Haul[client]);
     RenownPlayClientSound(client, RENOWN_EXTRACTION_SOUND_LOST);
 }
 
@@ -269,11 +269,11 @@ void OnRenownExtractionRunEnded(bool won)
         if (won && g_StateLoaded[client])
         {
             BankRenownHaul(client, haul);
-            RenownChat(client, "Run won. Your haul is banked: {value}+%d XP{reset}.", haul);
+            RenownChat(client, "Run won, haul banked: {value}+%d XP{reset}", haul);
             RenownPlayClientSound(client, RENOWN_EXTRACTION_SOUND_BANKED);
             continue;
         }
-        RenownChat(client, "{error}The run ended before you extracted.{reset} %d XP of haul lost.", haul);
+        RenownChat(client, "{error}Run ended before you extracted{reset}, %d XP lost", haul);
         RenownPlayClientSound(client, RENOWN_EXTRACTION_SOUND_LOST);
     }
 }

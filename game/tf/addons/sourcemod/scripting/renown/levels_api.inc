@@ -42,15 +42,15 @@ void AnnounceRenownLevelPay(int client, int shards, int bars)
     FormatRenownRotationBars(bars, amount, sizeof(amount));
     if (shards > 0 && amount[0] != '\0')
     {
-        RenownChat(client, "{value}+%d Spell Shards{reset}, %d total. {value}%s{reset} went to your wallet on {value}renown.tf{reset}.", shards, GetRenownSpellShards(client), amount);
+        RenownChat(client, "{value}+%d Spell Shards{reset} and {value}%s{reset}", shards, amount);
     }
     else if (shards > 0)
     {
-        RenownChat(client, "{value}+%d Spell Shards{reset}, %d total.", shards, GetRenownSpellShards(client));
+        RenownChat(client, "{value}+%d Spell Shards{reset}, %d total", shards, GetRenownSpellShards(client));
     }
     else if (amount[0] != '\0')
     {
-        RenownChat(client, "{value}%s{reset} went to your wallet on {value}renown.tf{reset}.", amount);
+        RenownChat(client, "{value}%s{reset} added to your {cmd}renown.tf{reset} wallet", amount);
     }
 }
 
@@ -62,33 +62,33 @@ void AnnounceRenownLevelItem(int client, const char[] kind, const char[] name, c
     {
         if (title[0] != '\0')
         {
-            RenownChat(client, "Title earned: {value}%s{reset}.", title);
+            RenownChat(client, "Title earned: {value}%s{reset}", title);
         }
     }
     else if (StrEqual(kind, "star"))
     {
         if (title[0] != '\0')
         {
-            RenownChat(client, "{value}%s{reset}. Title earned: {value}%s{reset}.", name, title);
+            RenownChat(client, "{value}%s{reset} earns the title {value}%s{reset}", name, title);
         }
         else
         {
-            RenownChat(client, "{value}%s{reset}. Your season XP keeps counting past level 100.", name);
+            RenownChat(client, "{value}%s{reset}: season XP counts past level 100", name);
         }
     }
     else if (StrEqual(kind, "class"))
     {
         if (title[0] != '\0')
         {
-            RenownChat(client, "{value}%s{reset}! Title earned: {value}%s{reset}.", name, title);
+            RenownChat(client, "{value}%s{reset} earns the title {value}%s{reset}", name, title);
         }
         else if (itemName[0] != '\0')
         {
-            RenownChat(client, "{value}%s{reset}! Banner earned: {value}%s{reset}.", name, itemName);
+            RenownChat(client, "{value}%s{reset} earns the banner {value}%s{reset}", name, itemName);
         }
         else
         {
-            RenownChat(client, "{value}%s{reset}!", name);
+            RenownChat(client, "Reached {value}%s{reset}", name);
         }
     }
     else if (StrEqual(kind, "weapon"))
@@ -97,11 +97,11 @@ void AnnounceRenownLevelItem(int client, const char[] kind, const char[] name, c
         int level = SplitRenownWeaponLevelName(name, label, sizeof(label));
         if (level > 0)
         {
-            RenownChat(client, "Your {value}%s{reset} reached weapon level {value}%d{reset}, the top.", label, level);
+            RenownChat(client, "{value}%s{reset} hit max weapon level {value}%d{reset}", label, level);
         }
         else
         {
-            RenownChat(client, "Your {value}%s{reset} reached the top weapon level.", label);
+            RenownChat(client, "{value}%s{reset} hit max weapon level", label);
         }
     }
 }
@@ -176,17 +176,17 @@ void AnnounceRenownLevels(int client, HTTPResponse response)
     delete items;
     if (quietCount > 0)
     {
-        RenownChat(client, "And {value}%d{reset} more level rewards: {value}+%d Spell Shards{reset}. All of them are on {value}renown.tf{reset}.", quietCount, quietShards);
+        RenownChat(client, "{value}%d{reset} more level rewards: {value}+%d Spell Shards{reset}", quietCount, quietShards);
     }
     if (topName[0] != '\0')
     {
         if (topTier >= 2)
         {
-            RenownChatAll("{value}%N{reset} reached {value}%s{reset}! The tier %d badge shell is theirs.", client, topName, topTier);
+            RenownChatAll("{value}%N{reset} reached {value}%s{reset}", client, topName);
         }
         else
         {
-            RenownChatAll("{value}%N{reset} reached {value}%s{reset}!", client, topName);
+            RenownChatAll("{value}%N{reset} reached {value}%s{reset}", client, topName);
         }
     }
     if (told > 0)

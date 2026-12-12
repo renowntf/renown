@@ -156,12 +156,12 @@ void LoseRenownInvasionWave()
     if (g_RenownInvasionLossStreak < RENOWN_INVASION_LOSS_LIMIT)
     {
         OnRenownLiveWaveRestarted();
-        RenownChatAll("RED held wave {value}%d{reset}. It starts again ({value}%d{reset} of %d lost in a row).", wave, g_RenownInvasionLossStreak, RENOWN_INVASION_LOSS_LIMIT);
+        RenownChatAll("RED held wave {value}%d{reset}, it restarts ({value}%d{reset}/%d)", wave, g_RenownInvasionLossStreak, RENOWN_INVASION_LOSS_LIMIT);
         CreateTimer(RENOWN_INVASION_LOSS_DELAY, Timer_RenownInvasionRetry, wave, TIMER_FLAG_NO_MAPCHANGE);
         return;
     }
     g_RenownInvasionLossStreak = 0;
-    RenownChatAll("{error}RED held %d waves in a row.{reset} The invasion has failed.", RENOWN_INVASION_LOSS_LIMIT);
+    RenownChatAll("{error}RED held %d waves in a row{reset}, invasion failed", RENOWN_INVASION_LOSS_LIMIT);
     ShowRenownSharedMessage("INVASION FAILED\nRED held 3 waves in a row");
     OnRenownLiveWaveFailed();
     OnRenownTimerWaveFailed();

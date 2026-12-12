@@ -63,15 +63,15 @@ public void OnRenownTimerCompareResponse(HTTPResponse response, any serial, cons
         }
         if (g_TimerRecordMs > 0 && hasBest)
         {
-            RenownChat(client, "To beat: record {value}%s{reset} by %s. Your best {value}%s{reset}.", record, g_TimerRecordName[0] != '\0' ? g_TimerRecordName : "a squad", best);
+            RenownChat(client, "Record {value}%s{reset}, your best {value}%s{reset}", record, best);
         }
         else if (g_TimerRecordMs > 0)
         {
-            RenownChat(client, "To beat: record {value}%s{reset} by %s. This would be your first clear.", record, g_TimerRecordName[0] != '\0' ? g_TimerRecordName : "a squad");
+            RenownChat(client, "Record to beat: {value}%s{reset} by %s", record, g_TimerRecordName[0] != '\0' ? g_TimerRecordName : "a squad");
         }
         else
         {
-            RenownChat(client, "Nobody has a time on this mission yet. Clear it to set the first record.");
+            RenownChat(client, "No record on this mission yet");
         }
     }
 }
@@ -87,18 +87,18 @@ public void OnRenownTimerSubmitResponse(HTTPResponse response, any serial, const
         char reason[192];
         DescribeRenownTimerFailure(response, error, reason, sizeof(reason));
         LogRenownTimerFailure("run submission", reason);
-        RenownChatAll("{error}The records did not take this run:{reset} %s.", reason);
+        RenownChatAll("{error}The records did not save this run");
         return;
     }
     JSONObject root = ReadRenownTimerJson(response);
     if (root == null)
     {
-        RenownChatAll("{error}The records answered, but not in a way this server understands.");
+        RenownChatAll("{error}Could not read the records answer");
         return;
     }
     if (root.HasKey("accepted") && !ReadRenownJsonBool(root, "accepted"))
     {
-        RenownChatAll("{error}The records did not take this run.");
+        RenownChatAll("{error}The records did not accept this run");
         return;
     }
     AnnounceRenownTimerOutcomes(root);
@@ -177,7 +177,7 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
             FormatRenownTimeDeltaChat(-recordGain, delta, sizeof(delta), true);
             FormatEx(gainText, sizeof(gainText), " (%s)", delta);
         }
-        RenownChatAll("{gold}NEW MISSION RECORD!{reset} Squad finished {value}%s{reset}%s in {value}%s{reset}%s", g_TimerFinishedTitle, suffix, time, gainText);
+        RenownChatAll("{gold}New mission record{reset} {value}%s{reset}%s", time, gainText);
         EmitSoundToAll(RENOWN_SOUND_CONTRACT_COMPLETE);
     }
     else if (seasonRecord)
@@ -189,7 +189,7 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
             FormatRenownTimeDeltaChat(-seasonGain, delta, sizeof(delta), true);
             FormatEx(gainText, sizeof(gainText), " (%s)", delta);
         }
-        RenownChatAll("{gold}New season record!{reset} Squad finished {value}%s{reset}%s in {value}%s{reset}%s", g_TimerFinishedTitle, suffix, time, gainText);
+        RenownChatAll("{gold}New season record{reset} {value}%s{reset}%s", time, gainText);
         EmitSoundToAll(RENOWN_SOUND_CONTRACT_COMPLETE);
     }
     if (sizeRecord)
@@ -198,11 +198,11 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
         GetRenownTimerCategoryLabel(sizeCategory, label, sizeof(label));
         if (record || seasonRecord)
         {
-            RenownChatAll("It is also the {gold}%s{reset} record.", label);
+            RenownChatAll("Also the {gold}%s{reset} record", label);
         }
         else
         {
-            RenownChatAll("{gold}New %s record{reset} on {value}%s{reset}%s: {value}%s{reset}", label, g_TimerFinishedTitle, suffix, time);
+            RenownChatAll("{gold}New %s record{reset} {value}%s{reset}", label, time);
             EmitSoundToAll(RENOWN_SOUND_CONTRACT_COMPLETE);
         }
     }
@@ -214,7 +214,7 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
         {
             if (client > 0)
             {
-                RenownChat(client, "Finished in {value}%s{reset}. You joined after the run started, so this time is not on your record.", time);
+                RenownChat(client, "Joined mid-run, so {value}%s{reset} is not saved", time);
             }
             continue;
         }
@@ -225,7 +225,7 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
         char rank[48];
         if (place[slot] > 0 && finishers[slot] > 0)
         {
-            FormatEx(rank, sizeof(rank), " Rank {value}%d{reset} / %d", place[slot], finishers[slot]);
+            FormatEx(rank, sizeof(rank), ", rank {value}%d{reset}/%d", place[slot], finishers[slot]);
         }
         else
         {
@@ -235,12 +235,12 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
         {
             if (client > 0)
             {
-                RenownChatFormatted(client, "{gold}First clear!{reset} Finished in {value}%s{reset}.%s", time, rank);
+                RenownChatFormatted(client, "{gold}First clear{reset} in {value}%s{reset}%s", time, rank);
                 RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
             }
             if (!record)
             {
-                RenownChatAll("{value}%s{reset} cleared it for the first time: {value}%s{reset}", g_TimerFinishedNames[slot], time);
+                RenownChatAll("First clear for {value}%s{reset}: {value}%s{reset}", g_TimerFinishedNames[slot], time);
             }
         }
         else if (improved[slot])
@@ -254,12 +254,12 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
             }
             if (client > 0)
             {
-                RenownChatFormatted(client, "{ahead}New personal best{reset} {value}%s{reset}%s.%s", time, delta, rank);
+                RenownChatFormatted(client, "{ahead}Personal best{reset} {value}%s{reset}%s%s", time, delta, rank);
                 RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
             }
             if (!record)
             {
-                RenownChatAll("{value}%s{reset} set a new personal best: {value}%s{reset}%s", g_TimerFinishedNames[slot], time, delta);
+                RenownChatAll("Personal best for {value}%s{reset}: {value}%s{reset}", g_TimerFinishedNames[slot], time);
             }
         }
         else if (client > 0)
@@ -272,7 +272,7 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
                 FormatRenownTimeDeltaChat(g_TimerFinishedMs - g_TimerFinishedPbMs[slot], delta, sizeof(delta), true);
                 FormatEx(against, sizeof(against), " (PB %s)", delta);
             }
-            RenownChatFormatted(client, "Finished in {value}%s{reset}%s.%s", time, against, rank);
+            RenownChatFormatted(client, "Finished in {value}%s{reset}%s%s", time, against, rank);
         }
     }
     // The bests changed: the next !splits asks the API again.

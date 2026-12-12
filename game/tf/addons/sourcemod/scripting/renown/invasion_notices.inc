@@ -76,6 +76,6 @@ void ShowRenownInvasionWaveTime(int wave, bool won)
     char text[96];
     FormatEx(text, sizeof(text), won ? "Wave %d cleared in %s" : "Wave %d lost after %s", wave, clock);
     PrintCenterTextAll(text);
-    RenownChatAll("%s.", text);
+    RenownChatAll("%s", text);
     RenownTrace("invasion_wave_time", "wave=%d won=%d text=%s", wave, won, text);
 }

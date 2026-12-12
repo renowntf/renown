@@ -49,11 +49,11 @@ public void RenownTest_SeasonName()
 {
     char text[256];
     FormatRenownSeasonStarted("Season 1 · Smissmas", text, sizeof(text));
-    AssertStrEq("a new season names itself as the API does", text, "{value}Season 1 · Smissmas{reset} has started. Your season level and season contracts start fresh.");
+    AssertStrEq("a new season names itself as the API does", text, "{value}Season 1 · Smissmas{reset} is live, season levels start fresh");
     FormatRenownSeasonStarted("", text, sizeof(text));
-    AssertStrEq("with no name from the API it names no season", text, "A new season has started. Your season level and season contracts start fresh.");
+    AssertStrEq("with no name from the API it names no season", text, "A new season is live, season levels start fresh");
     FormatRenownSeasonStarted("100% Smissmas", text, sizeof(text));
-    AssertStrEq("a name is not read as a chat format", text, "{value}100%% Smissmas{reset} has started. Your season level and season contracts start fresh.");
+    AssertStrEq("a name is not read as a chat format", text, "{value}100%% Smissmas{reset} is live, season levels start fresh");
 
     FormatRenownSeasonalAnnouncement(Seasonal_Foundry, "Season 1 · Smissmas", text, sizeof(text));
     AssertStrEq("outside the holidays the season in force is live", text, "Foundry cycle\nSEASON 1 · SMISSMAS IS LIVE\nStock MvM maps lead the rotation\nEvery picked-up credit is XP");

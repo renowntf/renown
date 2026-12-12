@@ -38,7 +38,7 @@ void OnRenownBossesWaveCleared(int wave)
         g_BossPending = true;
         RenownTrace("boss_pending", "after_wave=%d", wave);
         LogMessage("Renown: a Halloween boss comes with the next wave");
-        RenownChatAll("{value}Something wicked{reset} stirs. A Halloween boss crashes the next wave.");
+        RenownChatAll("A {value}Halloween boss{reset} crashes the next wave");
     }
 }
 

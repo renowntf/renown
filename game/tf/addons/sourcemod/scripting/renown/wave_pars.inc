@@ -227,7 +227,7 @@ void PayRenownStarXp(int wave, int stars, int par, int seconds)
         if (xp > 0)
         {
             AddPlayerXp(client, xp);
-            RenownChat(client, "%s {value}+%d XP{reset}.", line, xp);
+            RenownChat(client, "%s, {value}+%d XP{reset}", line, xp);
         }
         else
         {
@@ -236,16 +236,17 @@ void PayRenownStarXp(int wave, int stars, int par, int seconds)
     }
 }
 
-// "Wave cleared in 2:41: 4 stars. 5 stars is 2:10 or less."
+// "Cleared in 2:41, 4 stars (5 at 2:10)". Plain text: it goes into chat as
+// an argument, where colour tokens would not be read.
 void FormatRenownStarLine(char[] buffer, int maxlen, int stars, int seconds, int par)
 {
     if (stars >= 5)
     {
-        FormatEx(buffer, maxlen, "Wave cleared in {value}%d:%02d{reset}: {value}5 stars{reset}, at or under par %d:%02d.", seconds / 60, seconds % 60, par / 60, par % 60);
+        FormatEx(buffer, maxlen, "Cleared in %d:%02d, 5 stars (par %d:%02d)", seconds / 60, seconds % 60, par / 60, par % 60);
         return;
     }
     int next = RenownStarTarget(par, stars + 1);
-    FormatEx(buffer, maxlen, "Wave cleared in {value}%d:%02d{reset}: {value}%d %s{reset}. %d stars is %d:%02d or less.", seconds / 60, seconds % 60, stars, stars == 1 ? "star" : "stars", stars + 1, next / 60, next % 60);
+    FormatEx(buffer, maxlen, "Cleared in %d:%02d, %d %s (%d at %d:%02d)", seconds / 60, seconds % 60, stars, stars == 1 ? "star" : "stars", stars + 1, next / 60, next % 60);
 }
 
 // The slowest time that still earns `stars` (2 to 5).
@@ -289,5 +290,5 @@ void PayRenownRunStarXp(int client, int stars)
         return;
     }
     AddPlayerXp(client, xp);
-    RenownChat(client, "Mission time: {value}%d %s{reset}. {value}+%d XP{reset}.", stars, stars == 1 ? "star" : "stars", xp);
+    RenownChat(client, "Mission time: {value}%d %s{reset}, {value}+%d XP{reset}", stars, stars == 1 ? "star" : "stars", xp);
 }

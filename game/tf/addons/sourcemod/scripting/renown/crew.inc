@@ -127,7 +127,7 @@ void OnRenownCrewRunEnded()
     if (g_CrewCount >= 2)
     {
         int minutes = (hold + 59) / 60;
-        RenownChatAll("Your team stays together for the next mission. Drop out and your slot is held for {value}%d min{reset}: rejoin from Play on renown.tf, or type {value}retry{reset} in the console.", minutes);
+        RenownChatAll("Team stays together, slots held {value}%d min{reset}", minutes);
     }
 }
 
@@ -239,7 +239,7 @@ public Action Timer_RenownCrewTick(Handle timer)
         if (g_CrewAway[index] && IsClientInGame(client))
         {
             g_CrewAway[index] = false;
-            RenownChatAll("{value}%N{reset} is back with the team.", client);
+            RenownChatAll("{value}%N{reset} is back with the team", client);
         }
     }
     if (anyone)
@@ -258,11 +258,11 @@ public Action CommandRenownCrewRelease(int client, int args)
 {
     if (!IsRenownCrewHoldActive())
     {
-        ReplyToCommand(client, "[Renown] No slots are held.");
+        RenownReply(client, "No slots are held");
         return Plugin_Handled;
     }
     ClearRenownCrew();
-    ReplyToCommand(client, "[Renown] The crew's held slots are open again.");
+    RenownReply(client, "Held slots are open again");
     SyncRenownServerHeartbeat();
     return Plugin_Handled;
 }

@@ -232,13 +232,13 @@ void FormatRenownSeasonStarted(const char[] label, char[] line, int maxlen)
 {
     if (label[0] == '\0')
     {
-        strcopy(line, maxlen, "A new season has started. Your season level and season contracts start fresh.");
+        strcopy(line, maxlen, "A new season is live, season levels start fresh");
         return;
     }
     char name[96];
     strcopy(name, sizeof(name), label);
     ReplaceString(name, sizeof(name), "%", "%%");
-    FormatEx(line, maxlen, "{value}%s{reset} has started. Your season level and season contracts start fresh.", name);
+    FormatEx(line, maxlen, "{value}%s{reset} is live, season levels start fresh", name);
 }
 
 // The API named the season in force. A new number starts every merc on this

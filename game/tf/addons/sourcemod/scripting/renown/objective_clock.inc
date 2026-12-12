@@ -66,13 +66,13 @@ bool TickRenownObjectiveClock(const char[] objective)
     {
         g_ObjectiveClockWarnedMinute = true;
         EmitSoundToAll(RENOWN_OBJECTIVE_SOUND_MINUTE);
-        RenownChatAll("{error}One minute left{reset} on the %s clock.", objective);
+        RenownChatAll("{error}One minute left{reset} on the %s clock", objective);
     }
     if (!g_ObjectiveClockWarnedTen && left <= 10)
     {
         g_ObjectiveClockWarnedTen = true;
         EmitSoundToAll(RENOWN_OBJECTIVE_SOUND_TEN);
-        RenownChatAll("{error}Ten seconds left{reset} on the %s clock.", objective);
+        RenownChatAll("{error}Ten seconds left{reset} on the %s clock", objective);
     }
     return left <= 0;
 }

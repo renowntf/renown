@@ -28,7 +28,8 @@ public Action CommandRenownAchievements(int client, int args)
 {
     if (client >= 1 && client <= MaxClients && IsClientInGame(client))
     {
-        RenownChat(client, "Achievements are coins you strike in {value}Gravel{reset}, {value}Bronze{reset}, {value}Silver{reset} and {value}Australium{reset}. A new coin is announced here, and all of them are on {value}renown.tf{reset}.");
+        RenownConsole(client, "Achievements are coins you strike in Gravel, Bronze, Silver and Australium. A new coin is announced in chat, and all of them are on {cmd}renown.tf{reset}");
+        RenownChat(client, "Your coins are on {cmd}renown.tf{reset}");
     }
     return Plugin_Handled;
 }
@@ -66,10 +67,10 @@ void AnnounceRenownCollector(int client, HTTPResponse response)
             continue;
         }
         CleanRenownChatText(title, sizeof(title));
-        RenownChat(client, "Collector level {value}%d{reset} reached. New title earned: {value}%s{reset}.", level, title);
+        RenownChat(client, "Collector level {value}%d{reset}, new title {value}%s{reset}", level, title);
         if (level >= 50)
         {
-            RenownChatAll("{value}%N{reset} filled the Collector's Book: {value}%s{reset}!", client, title);
+            RenownChatAll("{value}%N{reset} filled the Collector's Book", client);
         }
         told++;
     }
@@ -122,15 +123,15 @@ void AnnounceRenownAchievements(int client, HTTPResponse response)
         if (xp > 0)
         {
             GrantRenownXp(client, xp);
-            RenownChat(client, "Achievement: {value}%s{reset}, %s coin struck. {value}+%d XP{reset}.", name, label, xp);
+            RenownChat(client, "%s coin: {value}%s{reset}, {value}+%d XP{reset}", label, name, xp);
         }
         else
         {
-            RenownChat(client, "Achievement: {value}%s{reset}, %s coin struck.", name, label);
+            RenownChat(client, "%s coin: {value}%s{reset}", label, name);
         }
         if (title[0] != '\0')
         {
-            RenownChat(client, "New title earned: {value}%s{reset}.", title);
+            RenownChat(client, "Title earned: {value}%s{reset}", title);
         }
         told++;
     }

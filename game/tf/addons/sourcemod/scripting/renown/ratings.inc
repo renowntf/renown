@@ -122,7 +122,7 @@ public int MenuHandler_RenownRating(Menu menu, MenuAction action, int client, in
             g_RatingGiven[client] = index;
             g_RatingUserId[client] = GetClientUserId(client);
             SendRenownMatchRating(client, index);
-            RenownChat(client, "You rated this match {value}%s{reset}. Type {value}!rate{reset} to change it.", g_RatingLabels[index]);
+            RenownChat(client, "Rated {value}%s{reset}, {cmd}!rate{reset} to change it", g_RatingLabels[index]);
             break;
         }
     }
@@ -137,7 +137,7 @@ public Action CommandRenownRate(int client, int args)
     }
     if (!IsRenownRatingOpen())
     {
-        RenownChat(client, "There's no match to rate right now. You can rate one for 3 minutes after it ends.");
+        RenownChat(client, "{error}No match to rate{reset} until the next one ends");
         return Plugin_Handled;
     }
     ShowRenownRatingMenu(client);

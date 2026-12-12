@@ -169,11 +169,11 @@ public Action Timer_RenownRotationReset(Handle timer)
     // A week starts on its Tuesday (RENOWN_WEEK_START_DAY, contracts_progress.inc).
     if ((day - RENOWN_WEEK_START_DAY) % 7 == 0)
     {
-        RenownChatAll("New daily orders and weekly operations are posted. Type {value}!renown{reset} and open Contracts to see them.");
+        RenownChatAll("New orders and operations in {cmd}!renown{reset} > Contracts");
     }
     else
     {
-        RenownChatAll("New daily orders are posted. Type {value}!renown{reset} and open Contracts to see them.");
+        RenownChatAll("New daily orders in {cmd}!renown{reset} > Contracts");
     }
     return Plugin_Continue;
 }
