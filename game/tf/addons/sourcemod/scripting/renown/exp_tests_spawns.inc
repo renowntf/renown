@@ -61,7 +61,13 @@ public void RenownTest_ExpeditionSpawns()
     g_RenownNavPlaces = kept;
     PrintToServer("%s spawn picker on %s: %d places, %d wide enough for giants, picked %.0f units from the merc", RENOWN_TEST_TAG, g_CurrentMap, places, wide, pickedDistance);
 
-    KickRenownExpTestMerc(merc);
+    // Gone at once, not next frame: this merc stands out on the map, and the
+    // spot tests that run next take the 4 RED mercs nearest a spot.
+    if (merc > 0 && IsClientInGame(merc))
+    {
+        ClearRenownSession(merc);
+        KickClientEx(merc, "Renown test");
+    }
     ResetRenownExpeditionSpawns();
     g_Mode = savedMode;
 
