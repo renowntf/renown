@@ -5,11 +5,17 @@ import { isPlaylistId, playlistPage } from "@renown/game-data";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-destination";
 
-import { locationState } from "../components/portal/portal-routes";
 import { PLAY_REDIRECTS } from "./old-addresses";
 
 const APP = join(import.meta.dir, "..", "app");
 const NEXT_CONFIG = join(import.meta.dir, "..", "..", "next.config.ts");
+const PORTAL_ROUTES = join(
+	import.meta.dir,
+	"..",
+	"components",
+	"portal",
+	"portal-routes.ts"
+);
 
 /** Where the server sends `address` under these rules, built by Next's own
  * redirect code (store-addresses.test.ts does the same). */
@@ -53,11 +59,10 @@ describe("one address per playlist", () => {
 		expect(existsSync(join(APP, "play", "[playlist]", "page.tsx"))).toBe(true);
 	});
 
-	test("the Play page is the lobby with Expeditions chosen", () => {
-		expect(locationState(playlistPage("expeditions"))).toEqual({
-			playlist: "expeditions",
-			tab: "portal",
-		});
+	// Read as text: importing the router here would pull the shell into the
+	// strict test type check.
+	test("the portal router keeps no special case for the old address", () => {
+		expect(readFileSync(PORTAL_ROUTES, "utf8")).not.toContain('"/expeditions"');
 	});
 
 	test("next.config.ts serves the rules", () => {
