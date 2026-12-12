@@ -152,6 +152,19 @@ public void RenownTest_InboundHold()
     AssertEq("not once the hold ran out", CountRenownInboundWaiting(), 0);
     g_InboundSeenAt[0] = now;
 
+    // A merc the queue sends late does not start a new wait: the break's
+    // wait is the hold at most, from when it began.
+    int savedBreakFrom = g_InboundBreakWaitFrom;
+    g_InboundBreakWaitFrom = now - hold - 1;
+    AssertEq("a late merc waits no longer than the break's hold", CountRenownInboundWaiting(), 0);
+    AssertEq("and no time is left on it", GetRenownInboundHoldLeft(), 0);
+    g_InboundBreakWaitFrom = now - 10;
+    AssertEq("within the break's hold a late merc is waited for", CountRenownInboundWaiting(), hold > 10 ? 1 : 0);
+    AssertTrue("for what is left of the break's hold", GetRenownInboundHoldLeft() <= hold - 10);
+    ResetRenownInboundBreak();
+    AssertEq("a new break starts without a wait", g_InboundBreakWaitFrom, 0);
+    g_InboundBreakWaitFrom = savedBreakFrom;
+
     // The last ready is held back while one is on the way, between waves.
     int merc = CreateRenownExpTestMerc("Inbound");
     AssertTrue("a stand-in merc joined", merc > 0);
