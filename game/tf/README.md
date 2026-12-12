@@ -350,9 +350,10 @@ playlist endpoint is public, so it needs no token. The map ids the API can
 send must be installed on the server. A missing map is logged once and the
 server stays where it is.
 
-## 10-player MvM
+## Team size
 
-`cfg/sourcemod/renown.cfg` requests ten human defenders with
+`cfg/sourcemod/renown.cfg` requests a stock team of six human defenders with
 `tf_mvm_defenders_team_size` and the official `tf_mvm_max_connected_players`
-cvar when present. Launch the server with enough `+maxplayers` capacity; Renown
+cvar when present. A playlist window with Big Squad raises the team to ten.
+Launch the server with enough `+maxplayers` capacity; Renown
 does not overwrite an existing server installation during deployment.

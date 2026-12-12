@@ -13,7 +13,7 @@
 #define RENOWN_SPAWN_PARTICLE "teleporter_mvm_bot"
 #define RENOWN_GEM_MODEL_COUNT 7
 #define RENOWN_WEB_URL "https://renown.tf"
-#define RENOWN_MVM_PLAYER_SLOTS 10
+#define RENOWN_MVM_PLAYER_SLOTS 6
 #define RENOWN_MVM_MAX_CONNECTED 32
 #define RENOWN_HEALTH_TICK 0.25
 // CCaptureFlag m_nFlagStatus: 0 home, 1 carried, 2 dropped.

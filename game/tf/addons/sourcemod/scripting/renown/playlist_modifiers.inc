@@ -52,12 +52,17 @@ void ClearRenownModifiers()
 //
 // The queue only sends a party of 7 to 10 to a window with Big Squad. The
 // server holds the same line: a playlist window without it takes TF2's stock
-// 6 mercs on RED, one with it takes what the server config allows (up to 10).
-// Without a playlist the config alone decides, as before.
+// 6 mercs on RED. The server configs ask for 6 too, so Big Squad raises the
+// team to at least 10 (an Expedition config that allows more keeps it).
+// Without a playlist the config alone decides.
 
 int RenownPlaylistSquadCap(int mercs, bool playlistActive, bool bigSquad)
 {
-    return playlistActive && !bigSquad && mercs > RENOWN_STOCK_SQUAD ? RENOWN_STOCK_SQUAD : mercs;
+    if (bigSquad)
+    {
+        return mercs < RENOWN_BIG_SQUAD ? RENOWN_BIG_SQUAD : mercs;
+    }
+    return playlistActive && mercs > RENOWN_STOCK_SQUAD ? RENOWN_STOCK_SQUAD : mercs;
 }
 
 // Called by ApplyMvMPlayerLimits and ApplyRenownExpeditionLimits, which run

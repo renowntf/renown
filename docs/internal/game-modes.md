@@ -9,8 +9,9 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 ## Mode overview
 
 On current TF2 community servers, the Expedition/Mission profile sets the stock
-MvM limits `tf_mvm_defenders_team_size 10` and
-`tf_mvm_max_connected_players 10`. Renown reapplies both when configs execute,
+MvM limits `tf_mvm_defenders_team_size 6` and
+`tf_mvm_max_connected_players 6` (a stock team, since 13 Dec 2026; a Big Squad
+playlist window raises both to 10). Renown reapplies both when configs execute,
 along with `tf_mvm_min_players_to_start 1`; the old pre-2023 10vM plugin is not
 needed. The process still needs a server launch capacity of at least 32 client
 slots for the MvM bots and ten real mercs.

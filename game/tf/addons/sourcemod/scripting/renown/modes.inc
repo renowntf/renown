@@ -22,8 +22,8 @@ void CreateRenownModeConVars()
     g_CvarRandomizeVariantSpawns = CreateConVar("renown_randomize_variant_spawns", "1", "Teleport tiered existing bots to a random valid team spawn after they enter the map");
     g_CvarReviveSeconds = CreateConVar("renown_revive_seconds", "4.0", "Base seconds for one living merc to revive a dead player");
     g_CvarReviveRadius = CreateConVar("renown_revive_radius", "96.0", "Radius around a grave/revive marker where mercs contribute");
-    g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "10", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
-    g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "10", "Maximum real players allowed in a Renown match", FCVAR_NOTIFY);
+    g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "6", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
+    g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "6", "Maximum real players allowed in a Renown match", FCVAR_NOTIFY);
     CreateRenownPlaylistConVars();
     CreateRenownExtractionConVars();
     CreateRenownBossConVars();

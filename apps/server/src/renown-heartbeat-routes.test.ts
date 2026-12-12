@@ -64,7 +64,7 @@ describe("Renown route invariants", () => {
 		);
 		expect(missionSession).toMatchObject({
 			mapId: "mvm_rottenburg",
-			maxPlayers: 10,
+			maxPlayers: 6,
 			mode: "rift",
 			players: 2,
 			status: "live",

@@ -41,6 +41,7 @@
 #define RENOWN_DEATHFLAG_DEADRINGER 32
 // A playlist window without Big Squad runs TF2's stock team of 6 mercs.
 #define RENOWN_STOCK_SQUAD 6
+#define RENOWN_BIG_SQUAD 10
 
 char g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT][] = { "missions", "expeditions", "blitz", "elite", "raid", "escort", "invasion", "gauntlet" };
 char g_RenownPlaylistLabels[RENOWN_PLAYLIST_COUNT][] = { "Missions", "Expeditions", "Blitz", "Elite Ops", "Raid", "Escort", "Invasion", "Gauntlet" };

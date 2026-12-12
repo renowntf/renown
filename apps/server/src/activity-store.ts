@@ -58,7 +58,7 @@ function serverOfProgress(
 		id: serverId,
 		label: serverId,
 		mapId: map,
-		maxPlayers: 10,
+		maxPlayers: 6,
 		members: [],
 		mission: mode === "rift" ? "Mission in progress" : "Run in progress",
 		mode,
