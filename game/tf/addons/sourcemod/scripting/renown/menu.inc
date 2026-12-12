@@ -3,7 +3,10 @@
 #endif
 #define _RENOWN_MENU_INCLUDED
 
-// The !renown menu. Every screen is rebuilt from live state when it opens,
+// The !renown menu, named as on renown.tf: Live match (the /live page),
+// My stats (Stats > My stats), Contracts, Free armory (the Store's Spells
+// shelf says "Buy in game: !renown > Free armory") and Open renown.tf.
+// Every screen is rebuilt from live state when it opens,
 // every select handler re-checks the player and the balance before acting,
 // and every action goes through the same function as its console command.
 
@@ -20,17 +23,17 @@ void ShowRenownMainMenu(int client)
     }
     Menu menu = new Menu(RenownMainMenuHandler);
     menu.SetTitle("Renown\n%s on %s\n ", GetModeDisplayName(), g_CurrentMap);
-    menu.AddItem("operation", "Operation");
+    menu.AddItem("operation", "Live match");
     if (GetConfiguredRenownPlaylist() >= 0)
     {
         menu.AddItem("playlist", "Playlist");
     }
-    menu.AddItem("record", "My record");
+    menu.AddItem("record", "My stats");
     menu.AddItem("contracts", "Contracts");
     menu.AddItem("tokens", "Tokens");
     menu.AddItem("spells", "Spells");
     menu.AddItem("armory", "Free armory");
-    menu.AddItem("portal", "Open the web portal");
+    menu.AddItem("portal", "Open renown.tf");
     menu.ExitButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -132,7 +135,7 @@ void ShowRenownOperationPanel(int client)
         return;
     }
     Panel panel = new Panel();
-    panel.SetTitle("Operation");
+    panel.SetTitle("Live match");
     DrawRenownPanelLine(panel, "Mode: %s", GetModeDisplayName());
     DrawRenownPanelLine(panel, "Map: %s", g_CurrentMap);
     DrawRenownPanelLine(panel, "Mission: %s", g_CurrentMission[0] != '\0' ? g_CurrentMission : "not set yet");
@@ -258,7 +261,7 @@ void ShowRenownRecordPanel(int client)
     char played[32];
     FormatRenownPlayTime(g_Stats[client][Stat_TimePlayedSeconds], played, sizeof(played));
     Panel panel = new Panel();
-    panel.SetTitle("My record");
+    panel.SetTitle("My stats");
     DrawRenownPanelLine(panel, "Career level %d, %d XP", GetCareerLevel(client), GetCookieInt(client, g_CookieCareerXp));
     DrawRenownPanelLine(panel, "Season level %d, %d XP", GetSeasonLevel(client), GetCookieInt(client, g_CookieSeasonXp));
     DrawRenownPanelLine(panel, "Support XP %d", GetCookieInt(client, g_CookieTeamSupportXp));
