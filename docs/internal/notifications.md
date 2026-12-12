@@ -23,7 +23,7 @@ The contract lives in `packages/game-data/src/notifications.ts`, which imports n
 | `party_joined` | Party | Someone joined your party. | `/play` |
 | `party_removed` | Party | The leader removed you. | `/play` |
 | `queue_ready` | Party | The queue holds a slot for you on a server. Expires with the hold. | `/play` |
-| `achievement` | Progress | A coin is struck (on the sync that announces it). | `/stats#achievements` |
+| `achievement` | Progress | A coin is struck (on the sync that announces it). | `/records?view=achievements` |
 | `contract_complete` | Progress | A contract, daily order or weekly operation pays its XP. | `/contracts` |
 | `level_up` | Progress | Your season pass level goes up. | `/pass` |
 | `badge` | Items | A Years of Service club badge. | `/locker` |

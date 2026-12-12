@@ -9,6 +9,7 @@ import {
 	type BoardKinds,
 	isEntityPage,
 	kindsOfPage,
+	MERC_PAGE,
 	NO_BOARD_KINDS,
 	pageOpen,
 } from "./board-kinds";
@@ -29,15 +30,15 @@ describe("the kinds of board data", () => {
 			expect(kind.source.length).toBeGreaterThan(0);
 			expect(kind.pages.length).toBeGreaterThan(0);
 		}
-		// Every page is filled by some kind.
+		// Every page but a merc's own is filled by some kind.
 		for (const page of BOARD_PAGES) {
-			expect(kindsOfPage(page).length).toBeGreaterThan(0);
+			expect(kindsOfPage(page).length > 0).toBe(page !== MERC_PAGE);
 		}
 	});
 
-	test("zero rows: every page is closed", () => {
+	test("zero rows: every page is closed but a merc's own", () => {
 		for (const page of BOARD_PAGES) {
-			expect(pageOpen(page, NO_BOARD_KINDS)).toBe(false);
+			expect(pageOpen(page, NO_BOARD_KINDS)).toBe(page === MERC_PAGE);
 		}
 		expect(anyPageOpen(NO_BOARD_KINDS)).toBe(false);
 	});
@@ -49,30 +50,22 @@ describe("the kinds of board data", () => {
 			expect(anyPageOpen(kinds)).toBe(true);
 			for (const page of BOARD_PAGES) {
 				expect(pageOpen(page, kinds)).toBe(
-					(kind.pages as readonly string[]).includes(page)
+					page === MERC_PAGE ||
+						(kind.pages as readonly string[]).includes(page)
 				);
 			}
 		}
 	});
 
 	test("the pages as the owner set them", () => {
-		expect([...kindsOfPage("stats")].sort() as string[]).toEqual(
-			[
-				"leaderboards",
-				"levels",
-				"mvmStats",
-				"runs",
-				"servers",
-				"weapons",
-			].sort()
-		);
+		// The hub holds every board since Stats folded into it (12 Dec 2026).
 		expect([...kindsOfPage("records")].sort() as string[]).toEqual(
-			["gauntlet", "runs", "timer", "timerFeed"].sort()
+			[...BOARD_KIND_IDS].sort()
 		);
 		expect(kindsOfPage("recordsMaps")).toEqual(["runs"]);
 		expect(kindsOfPage("recordsMap")).toEqual(["runs"]);
 		expect(kindsOfPage("recordsMission")).toEqual(["timer"]);
-		expect(kindsOfPage("recordsPlayer")).toEqual(["timer"]);
+		expect(kindsOfPage("recordsPlayer")).toEqual([]);
 		expect(kindsOfPage("recordsRun")).toEqual(["timer"]);
 		expect(BOARD_PAGES.filter(isEntityPage)).toEqual([
 			"recordsMap",
@@ -102,9 +95,6 @@ describe("the gate's answer", () => {
 describe("the board page of an address", () => {
 	test("every page, its share image and its thing", () => {
 		const cases: [string, ReturnType<typeof boardPlaceOf>][] = [
-			["/stats", { entity: null, page: "stats" }],
-			["/stats/", { entity: null, page: "stats" }],
-			["/stats/opengraph-image", { entity: null, page: "stats" }],
 			["/records", { entity: null, page: "records" }],
 			["/records/opengraph-image", { entity: null, page: "records" }],
 			["/records/map", { entity: null, page: "recordsMaps" }],
@@ -138,6 +128,8 @@ describe("the board page of an address", () => {
 		for (const path of [
 			"/",
 			"/play",
+			"/stats",
+			"/stats/opengraph-image",
 			"/statsx",
 			"/stats/extra",
 			"/records/player",

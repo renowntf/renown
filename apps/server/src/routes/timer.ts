@@ -18,6 +18,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 import { readPublicBirthday } from "../birthday-store";
+import { readUntimedMerc } from "../board-picks-store";
 import {
 	countryMercs,
 	timerBoardWithCountries,
@@ -429,11 +430,14 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 					"Invalid Steam ID"
 				);
 				const seasonId = yield* currentSeasonId;
-				const player = yield* database
+				const timed = yield* database
 					.run((db) => readTimerPlayer(db, steamId, seasonId))
 					.pipe(orUnavailable(UNAVAILABLE));
+				// A merc with a Renown account and no timed run has a page too:
+				// the same answer with no personal best and no ranking.
+				const player = timed ?? (yield* readUntimedMerc(steamId));
 				if (!player) {
-					return yield* refuse(404, "No timed runs for this merc", PUBLIC);
+					return yield* refuse(404, "No such merc on Renown", PUBLIC);
 				}
 				// The merc's first day (Years of Service) and their birthday, as
 				// far as they show it. Neither may cost the answer.

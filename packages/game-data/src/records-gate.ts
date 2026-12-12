@@ -46,10 +46,11 @@ export function boardKindsFrom(answer: unknown): BoardKinds {
 	) as Record<BoardKindId, boolean>;
 }
 
-const GATED_ROOTS = ["/stats", "/records"] as const;
+const GATED_ROOTS = ["/records"] as const;
 
-/** True for a site address of the boards: /stats, /records and everything
- * under them (pages and their share images alike). */
+/** True for a site address of the boards: /records and everything under it
+ * (pages and their share images alike). /stats is no board page since
+ * 12 Dec 2026, it opens the merc's own page under /records/player. */
 export function isRecordsPath(pathname: string): boolean {
 	return GATED_ROOTS.some(
 		(root) => pathname === root || pathname.startsWith(`${root}/`)

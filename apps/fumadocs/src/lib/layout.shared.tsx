@@ -22,14 +22,14 @@ export const MAIN_SITE_LINKS: readonly SiteLink[] = [
 	{ href: `${MAIN_SITE_URL}/contracts`, label: "Contracts" },
 ];
 
-/** renown.tf's last two tabs, the boards. Each shows only while one of its
- * page's boards has rows (components/board-links.tsx), as on renown.tf
- * itself, where a page with every board empty answers 404. `page` is the
- * page's id in renown.tf's answer (game-data board-kinds.ts). */
+/** renown.tf's last tab, the boards: Records (Stats became part of it on
+ * 12 Dec 2026). It shows only while one of its boards has rows
+ * (components/board-links.tsx), as on renown.tf itself, where a page with
+ * every board empty answers 404. `page` is the page's id in renown.tf's
+ * answer (game-data board-kinds.ts). */
 export const BOARD_LINKS: readonly (SiteLink & {
-	page: "records" | "stats";
+	page: "records";
 })[] = [
-	{ href: `${MAIN_SITE_URL}/stats`, label: "Stats", page: "stats" },
 	{ href: `${MAIN_SITE_URL}/records`, label: "Records", page: "records" },
 ];
 

@@ -96,13 +96,15 @@ function routeParams(route: LevelBoardRoute, page = true): [string, string][] {
 	}
 }
 
-/** The board's address on Stats: `/stats?board=class&class=pyro`. */
+/** The board's address, in the leaderboards on Records:
+ *  `/records?view=leaderboards&board=class&class=pyro`. */
 export function levelBoardHref(route: LevelBoardRoute): string {
 	const params = new URLSearchParams([
+		["view", "leaderboards"],
 		["board", route.scope],
 		...routeParams(route),
 	]);
-	return `/stats?${params.toString()}`;
+	return `/records?${params.toString()}`;
 }
 
 /** The leaderboards route's query for the board. */
