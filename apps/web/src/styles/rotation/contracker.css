@@ -3,10 +3,44 @@
  * game's own art. Under it, TF2's contracts drawer (contract-drawer.css). */
 
 .ct-desk {
+	/* Room kept clear above the device and below its plate. */
+	--ct-air: clamp(28px, 6svh, 72px);
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 26px;
 	align-items: start;
+}
+
+.ct-desk > .ct-dev {
+	margin-top: var(--ct-air);
+}
+
+.ct-desk > .ct-plate,
+.ct-desk > .ct-dev:not(:has(+ .ct-plate)) {
+	margin-bottom: var(--ct-air);
+}
+
+/* On a desktop the device is never taller than the window, less the site's
+ * top bar (about 64px), its status strip and the room above and below, so it
+ * sits whole on screen and never runs into the page's top or bottom. It stays
+ * centred, its plate as wide as it, and at least 780px across so the card
+ * keeps its place on the glass. 956 / 606 is the frame art. */
+@media (min-width: 761px) {
+	.ct-desk {
+		--ct-fit: max(
+			780px,
+			calc(
+				(100svh - 64px - var(--rn-strip, 34px) - 2 * var(--ct-air)) *
+				956 / 606
+			)
+		);
+	}
+
+	.ct-desk > .ct-dev,
+	.ct-desk > .ct-plate {
+		width: min(100%, var(--ct-fit));
+		margin-inline: auto;
+	}
 }
 
 /* ---------- The points bar (the sheet and the footer) ---------- */
@@ -42,6 +76,7 @@
 
 @media (max-width: 760px) {
 	.ct-desk {
+		--ct-air: 14px;
 		gap: 18px;
 	}
 }

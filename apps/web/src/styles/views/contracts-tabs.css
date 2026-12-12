@@ -12,6 +12,7 @@
 	--cx-cream: #ece3cb;
 	--cx-dim: #9c8f80;
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	min-width: 0;
 	overflow: clip;
 	background: var(--cx-wall);
@@ -72,8 +73,11 @@
 	outline-offset: -4px;
 }
 
+/* One column no wider than the wall, so a wide piece (the community goal's
+ * heading on a phone) cannot push the ConTracker past the screen's edge. */
 .cx-stage {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 40px;
 	min-width: 0;
 	padding: 26px 28px 30px;
