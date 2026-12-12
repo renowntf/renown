@@ -24,7 +24,16 @@
 	text-transform: uppercase;
 }
 
-.rn-admin form {
+/* One column for the whole room: the sections above the season form keep its
+   width and its gap, so every panel lines up under the heading. */
+.rn-admin > .rn-secnav-target {
+	max-width: 1240px;
+	margin: 0 auto 22px;
+}
+
+/* The season form only: the small forms inside a section (the server cap,
+   a chat mute) lay out on their own, and their buttons keep their own width. */
+.rn-admin__config {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 22px;

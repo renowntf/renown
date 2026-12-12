@@ -2,6 +2,7 @@ import "@renown/env/web";
 import { imageBuildConfig } from "@renown/config/next-image-build.mjs";
 import type { NextConfig } from "next";
 
+import { AOT_REDIRECTS } from "./src/lib/aot-addresses";
 import { FRAME_HEADERS_RULE } from "./src/lib/frame-headers";
 import {
 	COMMUNITY_REDIRECTS,
@@ -87,6 +88,8 @@ const nextConfig: NextConfig = {
 			...STORE_REDIRECTS,
 			// /community, the boss fight's old page, to its dialog on Contracts.
 			...COMMUNITY_REDIRECTS,
+			// /attack-on-teufort, a copy of the AOT site, to the AOT site itself.
+			...AOT_REDIRECTS,
 			// /expeditions, a second address for a playlist, to its Play page.
 			...PLAY_REDIRECTS,
 		];

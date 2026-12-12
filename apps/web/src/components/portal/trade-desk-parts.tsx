@@ -8,6 +8,7 @@ import type { PortalSnapshot, TradeStack } from "@renown/game-data";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { SkelLines } from "../skeleton-bars";
 import { tipStyle, type useSlotTip } from "./slot-tip";
 import {
 	MANY,
@@ -19,6 +20,9 @@ import {
 import { countLine, describeTradeItem, Face, TradeCell } from "./trade-parts";
 
 export type SlotTips = ReturnType<typeof useSlotTip>;
+
+/** The backpack on its way: rows of the shelf (skeleton-bars.tsx). */
+const SHELF_WAIT = ["100%", "100%", "62%"] as const;
 
 function blanks(filled: number, least: number, prefix: string): ReactNode[] {
 	return Array.from({ length: Math.max(0, least - filled) }, (_, index) => (
@@ -83,9 +87,12 @@ export function Shelf({
 }) {
 	if (held === null) {
 		return (
-			<div className="rn-empty td-shelf__none">
-				<strong>Opening the backpack</strong>
-			</div>
+			<SkelLines
+				className="td-shelf__wait"
+				height={64}
+				label="Opening the backpack"
+				widths={SHELF_WAIT}
+			/>
 		);
 	}
 	if (held.length === 0) {

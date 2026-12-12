@@ -19,6 +19,7 @@ import { PostMatchQueue } from "@/components/portal/post-match-queue";
 import { RunDebriefView } from "@/components/portal/run-debrief";
 import { DebriefHeads } from "@/components/portal/run-debrief-heads";
 import { SoloFrame } from "@/components/portal/solo-frame";
+import { SkelLines } from "@/components/skeleton-bars";
 import { matchLineup } from "@/components/squad/lineup-data";
 import { SquadLineup } from "@/components/squad/squad-lineup";
 import SteamSignInButton from "@/components/steam-sign-in-button";
@@ -35,6 +36,9 @@ type MatchPayload = {
 	squad: readonly MatchSquadMerc[];
 	stats: PortalSnapshot["defaultStats"];
 };
+
+/** The report on its way: its title and a few lines (skeleton-bars.tsx). */
+const REPORT_WAIT = ["60%", "100%", "86%", "40%"] as const;
 
 export default function MatchPage() {
 	const [payload, setPayload] = useState<MatchPayload | null>(null);
@@ -141,22 +145,27 @@ export default function MatchPage() {
 			) : (
 				<section className="rn-paper rn-form">
 					<p className="rn-eyebrow">Run report</p>
-					<h1>{error ? "No report" : "Fetching the report"}</h1>
-					<p>
-						{error
-							? needsSignIn
-								? error
-								: `${error} Go back to the game and start another run.`
-							: "The server is filing this run. One moment."}
-					</p>
-					{/* A way on from a report that is not there: sign in when the
-					    report needs it, and the way back to Play either way. */}
-					{error && needsSignIn ? <SteamSignInButton /> : null}
 					{error ? (
-						<Link className="rn-textlink" href="/">
-							Back to Play
-						</Link>
-					) : null}
+						<>
+							<h1>No report</h1>
+							<p>
+								{needsSignIn
+									? error
+									: `${error} Go back to the game and start another run.`}
+							</p>
+							{/* A report behind sign-in gets the sign-in button. */}
+							{needsSignIn ? <SteamSignInButton /> : null}
+							<Link className="rn-btn rn-btn--go" href="/">
+								Back to Play
+							</Link>
+						</>
+					) : (
+						<SkelLines
+							height={22}
+							label="Fetching the report"
+							widths={REPORT_WAIT}
+						/>
+					)}
 				</section>
 			)}
 			{/* After the run: auto-queue, Queue again, Continue with this lobby. */}
