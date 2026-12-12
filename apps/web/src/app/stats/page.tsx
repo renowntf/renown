@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { permanentRedirect } from "next/navigation";
 
 import { statsRedirectHref } from "@/components/records-routes";
@@ -20,5 +21,5 @@ export default async function StatsPage({ searchParams }: Props) {
 			query.append(key, each);
 		}
 	}
-	permanentRedirect(statsRedirectHref(query));
+	permanentRedirect(statsRedirectHref(query) as Route);
 }
