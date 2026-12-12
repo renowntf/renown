@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	showTitanPromo,
+	TITAN_PROMO_CLOSED_MARK,
 	TITAN_PROMO_COPY,
 	TITAN_PROMO_DISMISSED,
 	TITAN_URL,
+	titanPromoClosedScript,
 	titanPromoDismissKey,
 	titanPromoUrl,
 	titanPromoVersion,
@@ -112,5 +114,45 @@ describe("showTitanPromo", () => {
 	test("hides everywhere when switched off", () => {
 		expect(showTitanPromo(false, null)).toBe(false);
 		expect(showTitanPromo(false, TITAN_PROMO_DISMISSED)).toBe(false);
+	});
+});
+
+describe("titanPromoClosedScript", () => {
+	/** Runs the line against a stored value; the marks it set on <html>. */
+	function run(stored: Record<string, string>, throws = false): string[] {
+		const marks: string[] = [];
+		const localStorage = {
+			getItem: (key: string) => {
+				if (throws) {
+					throw new Error("private mode");
+				}
+				return stored[key] ?? null;
+			},
+		};
+		const document = {
+			documentElement: { setAttribute: (name: string) => marks.push(name) },
+		};
+		new Function("localStorage", "document", titanPromoClosedScript())(
+			localStorage,
+			document
+		);
+		return marks;
+	}
+
+	test("marks the page when the strip was closed for this copy", () => {
+		expect(run({ [titanPromoDismissKey()]: TITAN_PROMO_DISMISSED })).toEqual([
+			TITAN_PROMO_CLOSED_MARK,
+		]);
+	});
+
+	test("leaves it alone when never closed, or closed for older copy", () => {
+		expect(run({})).toEqual([]);
+		expect(
+			run({ [titanPromoDismissKey("old")]: TITAN_PROMO_DISMISSED })
+		).toEqual([]);
+	});
+
+	test("does nothing where storage can't be read", () => {
+		expect(run({}, true)).toEqual([]);
 	});
 });

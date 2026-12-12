@@ -68,7 +68,9 @@ export function PortalPage({
 				</h1>
 			</div>
 			<div className="rn-page__scroll" {...screenScrollProps}>
-				{hydrated ? <AnnouncementBanner /> : null}
+				{/* Drawn on the server too, so the strip is in place before the
+				    screen under it is (no jump when the page's code takes over). */}
+				<AnnouncementBanner />
 				<div className="rn-page__body">
 					{ready ? null : (
 						<SkelLines

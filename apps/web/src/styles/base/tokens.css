@@ -64,8 +64,10 @@
 	--q-genuine: #6f9a78;
 	--q-haunted: #38f3ab;
 
-	--rn-display: "TF2 Build", "Arial Narrow", sans-serif;
-	--rn-label: "TF2 Secondary", "TF2 Build", sans-serif;
+	/* The Fallback faces stand in while the TF2 ones load (fonts.css). */
+	--rn-display: "TF2 Build", "TF2 Build Fallback", "Arial Narrow", sans-serif;
+	--rn-label:
+		"TF2 Secondary", "TF2 Build", "TF2 Secondary Fallback", sans-serif;
 	--rn-text: Verdana, "DejaVu Sans", Geneva, sans-serif;
 
 	/* Corners (owner, 1 Dec 2026: no hard corners). A thin bar is a pill, a
@@ -80,7 +82,8 @@
 	 * clear of the phone's home bar. 8px on a phone, 12px wider (below). */
 	--rn-float-gap: 8px;
 	--rn-float-bottom: calc(
-		var(--rn-float-gap) + env(safe-area-inset-bottom, 0px)
+		var(--rn-float-gap) +
+		env(safe-area-inset-bottom, 0px)
 	);
 	--rn-drop: 0 4px 0 rgba(0, 0, 0, 0.5);
 	--rn-bevel:

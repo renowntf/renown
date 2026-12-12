@@ -5,7 +5,7 @@
 // Under a screen's title, where one strip shows at a time, it is last in
 // line: it shows only when no announcement is left (titan-promo.css).
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import {
 	showTitanPromo,
@@ -26,22 +26,46 @@ function readStored(key: string): string | null {
 	}
 }
 
-/**
- * Whether the strip shows, and how to close it. Only call it on the client:
- * the announcement area mounts after hydration, so localStorage is there.
- */
-export function useTitanPromo(): { close: () => void; open: boolean } {
-	const key = titanPromoDismissKey();
-	const [open, setOpen] = useState(() =>
-		showTitanPromo(TITAN_PROMO_ENABLED, readStored(key))
+/** Closed where localStorage can't keep it (private mode): this visit only. */
+let closedThisVisit = false;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
+}
+
+function readOpen(): boolean {
+	return (
+		!closedThisVisit &&
+		showTitanPromo(TITAN_PROMO_ENABLED, readStored(titanPromoDismissKey()))
 	);
+}
+
+/** The server draws the strip whenever it is switched on; a browser that
+ * closed it hides it before the first paint (titanPromoClosedScript). */
+function readServerOpen(): boolean {
+	return TITAN_PROMO_ENABLED;
+}
+
+/** Whether the strip shows, and how to close it. */
+export function useTitanPromo(): { close: () => void; open: boolean } {
+	const open = useSyncExternalStore(subscribe, readOpen, readServerOpen);
 	const close = () => {
 		try {
-			window.localStorage.setItem(key, TITAN_PROMO_DISMISSED);
+			window.localStorage.setItem(
+				titanPromoDismissKey(),
+				TITAN_PROMO_DISMISSED
+			);
 		} catch {
 			// Private mode: it stays closed for this visit only.
+			closedThisVisit = true;
 		}
-		setOpen(false);
+		for (const listener of listeners) {
+			listener();
+		}
 	};
 	return { close, open };
 }

@@ -70,7 +70,6 @@ export function MissionClassClears({
 									alt=""
 									height={42}
 									src={CLASS_ICON_URLS[classId] ?? ""}
-									unoptimized
 									width={56}
 								/>
 								<span className="ct-classes__name">{label}</span>

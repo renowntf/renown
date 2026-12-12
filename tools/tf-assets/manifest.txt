@@ -3036,8 +3036,10 @@ e14201bceee3ceecab8d3245e252eae6f64a46df27479c082f7923cf77bb529a  apps/web/publi
 888413205883b5d634c1cff4362d3a1fe5a6e9772f9531500fd528c8afccf8f6  apps/web/public/assets/tf2/store/saxton-signature.webp
 71a2bec9c7c6566854289c8a0d0cd868eb155a5286e5e4a761d045f2dab85b97  apps/web/public/assets/tf2/store/saxton.webp
 95a87a65da0b20911b7606dae8096b2b31134a4f7c712627c36a6da9b6973a31  apps/web/public/assets/tf2/tf2-build.ttf
+f4c54fbdafe645aa22da4ddc712b2a387b023e027819b0df06296415a97fa76c  apps/web/public/assets/tf2/tf2-build.woff2
 a035dc92fb51bb890e3ab2ddf32b5d6c473cb6398066b9739e30975969237bf5  apps/web/public/assets/tf2/tf2-professor.ttf
 a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f  apps/web/public/assets/tf2/tf2-secondary.ttf
+f3ddd006fa38babc31aeed2fde3831e469c55f44d431b7530b7dafc7f66bdb9c  apps/web/public/assets/tf2/tf2-secondary.woff2
 638bb47094f75af7c7ec70d89424ccfac274e218752183b4fe6ade8f72776d7d  apps/web/public/assets/tf2/tf2.ttf
 91016afc1d061e3e0ed3ce1d32d809174255c2a5c6d511b798e6dbb87072a2e1  game/tf/maps/arena_badlands.nav
 0e134ae38cce9ff608191c91a5af43f9eb4a45f70b98a36bd18488ad77f1c662  game/tf/maps/arena_byre.nav

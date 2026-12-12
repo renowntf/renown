@@ -39,3 +39,13 @@
 .rn-page__scroll > .nt-banner > .nt-banner__strip--titan:not([data-current]) {
 	display: none;
 }
+
+/* Closed in this browser: the server still draws the strip, and the mark that
+   layout.tsx puts on <html> before the first paint keeps it out of sight
+   until the page's code drops it, so nothing moves. With no admin notice
+   either, the whole area goes, so no empty box is left. */
+:root[data-titan-closed] .nt-banner__strip--titan,
+:root[data-titan-closed]
+	.nt-banner:not(:has(> .nt-banner__strip:not(.nt-banner__strip--titan))) {
+	display: none;
+}
