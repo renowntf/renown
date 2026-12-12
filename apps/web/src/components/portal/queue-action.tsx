@@ -127,7 +127,7 @@ function QueueStatus({
 
 			{address ? (
 				<button
-					className="rn-btn rn-btn--go rn-btn--xl pt-join"
+					className="rn-btn rn-btn--go rn-btn--xl pt-go"
 					data-testid="play-button"
 					onClick={() => launch(address)}
 					type="button"
@@ -211,7 +211,7 @@ function RejoinCrew({
 				<ServerPing location={rejoin.location} pingUrl={rejoin.pingUrl} />
 			</div>
 			<button
-				className="rn-btn rn-btn--go rn-btn--xl pt-join"
+				className="rn-btn rn-btn--go rn-btn--xl pt-go"
 				data-testid="rejoin-button"
 				onClick={launch}
 				type="button"
