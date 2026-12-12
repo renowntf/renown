@@ -231,6 +231,8 @@ void RunRenownTests()
     RunRenownTestSuite("global chat", RenownTest_GlobalChat);
     // Defined in cosmetics.inc.
     RunRenownTestSuite("chat cosmetics", RenownTest_Cosmetics);
+    // Defined in bot_chat.inc.
+    RunRenownTestSuite("bot manager chat", RenownTest_BotChat);
     // Defined in weapon_looks_tests.inc: sheens, Australium and their parity.
     RunRenownWeaponLooksTests();
     // Defined in smissmas.inc.

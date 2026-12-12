@@ -121,6 +121,8 @@
 #include "renown/wave_pars.inc"
 #include "renown/events.inc"
 #include "renown/cosmetics.inc"
+// The bot filler plugin's "[BotManager]" chat, kept out of chat.
+#include "renown/bot_chat.inc"
 #include "renown/adverts.inc"
 #include "renown/smissmas.inc"
 #include "renown/notifications.inc"
@@ -211,6 +213,7 @@ public void OnPluginStart()
     CreateRenownAdvertsConVars();
     InitRenownAdverts();
     InitRenownCosmetics();
+    InitRenownBotChat();
     InitRenownTfLoadout();
     InitRenownSmissmas();
     InitRenownNotifications();
