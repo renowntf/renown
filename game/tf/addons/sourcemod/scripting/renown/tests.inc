@@ -251,6 +251,8 @@ void RunRenownTests()
     // Defined in wave_credit.inc and private_server.inc.
     RunRenownTestSuite("wave credit", RenownTest_WaveCredit);
     RunRenownTestSuite("private server", RenownTest_PrivateServer);
+    // Defined in radar_tests.inc.
+    RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
     // Defined in levels.inc.
     RunRenownTestSuite("levels and season overtime", RenownTest_Levels);
     RunRenownTestSuite("season name", RenownTest_SeasonName);

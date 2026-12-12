@@ -169,7 +169,7 @@ void CreateRenownTimers()
     if (g_SyncTimer == null) g_SyncTimer = CreateTimer(120.0, Timer_RenownSync, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_HeartbeatTimer == null) g_HeartbeatTimer = CreateTimer(30.0, Timer_RenownHeartbeat, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_LiveTimer == null) g_LiveTimer = CreateTimer(5.0, Timer_RenownLive, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    if (g_RadarTimer == null) g_RadarTimer = CreateTimer(1.0, Timer_RenownRadar, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_RadarTimer == null) g_RadarTimer = CreateTimer(0.5, Timer_RenownRadar, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_RulesTimer == null) g_RulesTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ExpeditionRules, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_PressureTimer == null) g_PressureTimer = CreateTimer(1.0, Timer_ExpeditionPressure, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_ReviveTimer == null) g_ReviveTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ReviveMarkers, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);

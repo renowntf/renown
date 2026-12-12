@@ -252,6 +252,7 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
     CreateRenownTimers();
+    RenownRadarMapStart();
     RenownMapStart();
     RenownInvasionMapStart();
     RenownRobotsMapStart();

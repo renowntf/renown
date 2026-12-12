@@ -6,6 +6,23 @@
 // Live match: sending the live state to the API and reading its answer.
 // Included from live.inc.
 
+// The wave the match is on, counted from 1, as the live report and the radar
+// send it: the games own count on a Mann vs. Machine map, Renowns
+// elsewhere, and the last cleared wave once the mission is won.
+int GetRenownLiveWave(bool mvm)
+{
+    int wave = mvm ? ReadRenownMvmCurrentWave() : 0;
+    if (wave < 1)
+    {
+        wave = g_Wave;
+    }
+    if (g_LiveOutcome == RENOWN_LIVE_OUTCOME_WON && g_LiveClearedWave > 0)
+    {
+        wave = g_LiveClearedWave;
+    }
+    return wave < 1 ? 1 : wave;
+}
+
 void SyncRenownLiveMatch()
 {
 #if defined _ripext_included_
@@ -64,20 +81,8 @@ void SyncRenownLiveMatch()
         strcopy(phase, sizeof(phase), running ? "wave" : "setup");
     }
 
-    int wave = mvm ? ReadRenownMvmCurrentWave() : 0;
-    if (wave < 1)
-    {
-        wave = g_Wave;
-    }
+    int wave = GetRenownLiveWave(mvm);
     bool won = g_LiveOutcome == RENOWN_LIVE_OUTCOME_WON;
-    if (won && g_LiveClearedWave > 0)
-    {
-        wave = g_LiveClearedWave;
-    }
-    if (wave < 1)
-    {
-        wave = 1;
-    }
     // A mission that was reset to an earlier wave has not cleared the later
     // ones any more.
     int cleared = g_LiveClearedWave;
