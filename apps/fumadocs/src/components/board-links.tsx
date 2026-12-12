@@ -53,7 +53,7 @@ function watch(listener: () => void) {
 	};
 }
 
-/** The Stats and Records links that are open, as top bar tabs or as footer
+/** The Records link while it is open, as top bar tabs or as footer
  *  list items. */
 export function BoardLinks({ listItems = false }: { listItems?: boolean }) {
 	const shown = useSyncExternalStore(

@@ -69,11 +69,11 @@ describe("docs sidebar", () => {
 		expect(meta.pages).not.toContain("...");
 	});
 
-	test("lists the Seasons and Stats player pages", () => {
+	test("lists the Seasons and Records player pages", () => {
 		expect(nav.find((page) => page.url === "/docs/seasons")?.name).toBe(
 			"Seasons"
 		);
-		expect(nav.find((page) => page.url === "/docs/stats")?.name).toBe("Stats");
+		expect(nav.find((page) => page.url === "/docs/stats")?.name).toBe("Records");
 	});
 
 	test("has no developer section and none of the pages moved to docs/internal", () => {
