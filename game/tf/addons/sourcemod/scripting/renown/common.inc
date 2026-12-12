@@ -97,6 +97,7 @@ enum RenownDropKind
     Drop_ClassToken,
     Drop_WeaponToken,
     Drop_SpellToken,
+    Drop_SpellShards,
 };
 
 enum RenownTokenTier

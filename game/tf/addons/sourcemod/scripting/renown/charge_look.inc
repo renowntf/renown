@@ -66,7 +66,8 @@ void AnnounceRenownChargedRobot(int bot, RenownTier tier)
 }
 
 // A charged robot's bounty: XP to the merc who destroyed it and half to the
-// one who assisted; a Chaos robot also pays its killer Spell Shards.
+// one who assisted; a Chaos robot also drops a Spell Shard crystal where it
+// fell (drops.inc), for the first merc who picks it up.
 // Megacharged and Chaos kills are named in chat, so the team knows.
 void PayRenownRareKill(int victim, RenownTier tier, int attacker, int assister)
 {
@@ -85,9 +86,12 @@ void PayRenownRareKill(int victim, RenownTier tier, int attacker, int assister)
     {
         GrantRenownXp(assister, xp / 2);
     }
-    if (paid && tier == Tier_Chaos)
+    if (paid && tier == Tier_Chaos && IsClientInGame(victim))
     {
-        GrantSpellShards(attacker, RENOWN_CHAOS_KILL_SHARDS, "Chaos robot", false);
+        float fell[3], spot[3];
+        GetClientAbsOrigin(victim, fell);
+        FindRenownItemSpot(fell, spot);
+        CreateRenownShardCrystal(spot, RENOWN_CHAOS_KILL_SHARDS);
     }
     if (!paid || tier < Tier_Megacharged || !IsClientInGame(victim))
     {
