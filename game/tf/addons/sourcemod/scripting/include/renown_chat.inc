@@ -76,9 +76,49 @@ stock bool IsRenownChatTarget(int client)
     return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
 }
 
+#if defined RENOWN_TESTS
+// Test builds only: every chat line also goes to the server console as
+// "[RENOWN CHAT] ...", colours shown as {#RRGGBB} and {default}, so a
+// self-test played by bot mercs keeps a record of what players would see.
+stock void RenownChatEcho(const char[] line)
+{
+    char shown[RENOWN_CHAT_LENGTH * 2];
+    int out = 0;
+    for (int i = 0; line[i] != '\0' && out < sizeof(shown) - 12; i++)
+    {
+        if (line[i] == '\x01')
+        {
+            out += strcopy(shown[out], sizeof(shown) - out, "{default}");
+        }
+        else if (line[i] == '\x07' && strlen(line[i]) >= 7)
+        {
+            out += FormatEx(shown[out], sizeof(shown) - out, "{#%c%c%c%c%c%c}", line[i + 1], line[i + 2], line[i + 3], line[i + 4], line[i + 5], line[i + 6]);
+            i += 6;
+        }
+        else
+        {
+            shown[out++] = line[i];
+        }
+    }
+    shown[out] = '\0';
+    PrintToServer("[RENOWN CHAT] %s", shown);
+}
+#endif
+
 // One coloured line to one player's chat.
 stock void RenownChat(int client, const char[] format, any ...)
 {
+#if defined RENOWN_TESTS
+    if (client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client))
+    {
+        char preparedEcho[RENOWN_CHAT_LENGTH], textEcho[RENOWN_CHAT_LENGTH];
+        RenownChatPrepareFormat(format, preparedEcho, sizeof(preparedEcho), true);
+        SetGlobalTransTarget(LANG_SERVER);
+        VFormat(textEcho, sizeof(textEcho), preparedEcho, 3);
+        Format(textEcho, sizeof(textEcho), "%s%s", RENOWN_CHAT_PREFIX, textEcho);
+        RenownChatEcho(textEcho);
+    }
+#endif
     if (!IsRenownChatTarget(client))
     {
         return;
@@ -95,6 +135,12 @@ stock void RenownChatAll(const char[] format, any ...)
 {
     char prepared[RENOWN_CHAT_LENGTH], text[RENOWN_CHAT_LENGTH];
     RenownChatPrepareFormat(format, prepared, sizeof(prepared), true);
+#if defined RENOWN_TESTS
+    SetGlobalTransTarget(LANG_SERVER);
+    VFormat(text, sizeof(text), prepared, 2);
+    Format(text, sizeof(text), "%s%s", RENOWN_CHAT_PREFIX, text);
+    RenownChatEcho(text);
+#endif
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!IsRenownChatTarget(client))
@@ -112,6 +158,12 @@ stock void RenownChatTeam(int team, const char[] format, any ...)
 {
     char prepared[RENOWN_CHAT_LENGTH], text[RENOWN_CHAT_LENGTH];
     RenownChatPrepareFormat(format, prepared, sizeof(prepared), true);
+#if defined RENOWN_TESTS
+    SetGlobalTransTarget(LANG_SERVER);
+    VFormat(text, sizeof(text), prepared, 3);
+    Format(text, sizeof(text), "%s%s", RENOWN_CHAT_PREFIX, text);
+    RenownChatEcho(text);
+#endif
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!IsRenownChatTarget(client) || GetClientTeam(client) != team)
