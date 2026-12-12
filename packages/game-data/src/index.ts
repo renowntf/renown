@@ -87,6 +87,7 @@ export * from "./map-unlocks";
 export * from "./maps";
 export * from "./matchmaking-settings";
 export * from "./modes";
+export * from "./modifier-rolls";
 export * from "./modifiers";
 export {
 	MVM_MAP_CONTRACTS,

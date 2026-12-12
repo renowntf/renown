@@ -52,3 +52,167 @@
 .mp .rn-paper.pt-sheet__body {
 	overflow-x: hidden;
 }
+
+/* ---------- Modifiers: the sheet over the picker (modifier-sheet.tsx) ---------- */
+
+.pt-sheet__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-end;
+}
+
+.pt-sheet.mpm {
+	width: min(720px, calc(100vw - 24px));
+}
+
+.mpm .rn-paper.pt-sheet__body {
+	gap: 14px;
+}
+
+.mpm-lede {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--rn-muted);
+}
+
+.mpm-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+	gap: 12px;
+	padding: 0 0 22px;
+	margin: 0;
+	list-style: none;
+}
+
+/* Each modifier is a card on the wall, as the board's own panels. */
+.mpm-item {
+	display: grid;
+	grid-template-rows: auto auto 1fr auto;
+	gap: 8px;
+	padding: 14px 16px 16px;
+	background: linear-gradient(var(--rn-panel), var(--rn-panel-deep));
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+.mpm-item.is-live {
+	background:
+		linear-gradient(rgba(231, 181, 59, 0.16), rgba(231, 181, 59, 0) 70%),
+		linear-gradient(var(--rn-panel), var(--rn-panel-deep));
+}
+
+.mpm-item__head {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.mpm-item__head h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.mpm-item__short {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
+.mpm-item__text {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-tan);
+}
+
+/* The playlists that roll it: a chip in each playlist's board colour. */
+.mpm-rolls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 0;
+	margin: 4px 0 0;
+	list-style: none;
+}
+
+.mpm-rolls li {
+	--mpm-accent: var(--rn-red);
+	display: inline-flex;
+	gap: 7px;
+	align-items: baseline;
+	padding: 5px 10px 4px;
+	font-size: 12px;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	background: linear-gradient(
+		90deg,
+		var(--mpm-accent) 0 5px,
+		rgba(0, 0, 0, 0.32) 5px
+	);
+	border-radius: var(--rn-r-label);
+}
+
+.mpm-rolls li b {
+	font-family: var(--rn-display);
+	font-size: 15px;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+.mpm-rolls li span {
+	color: var(--rn-muted);
+}
+
+.mpm-rolls li.is-on {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+}
+
+.mpm-rolls li.is-on span {
+	color: var(--rn-ink);
+}
+
+.mpm-rolls li[data-accent="blue"] {
+	--mpm-accent: var(--rn-blu);
+}
+
+.mpm-rolls li[data-accent="gold"] {
+	--mpm-accent: var(--rn-gold);
+}
+
+.mpm-rolls li[data-accent="green"] {
+	--mpm-accent: var(--rn-green);
+}
+
+.mpm-rolls li[data-accent="orange"] {
+	--mpm-accent: var(--rn-raid);
+}
+
+.mpm-rolls li[data-accent="purple"] {
+	--mpm-accent: var(--rn-escort);
+}
+
+.mpm-rolls li[data-accent="cyan"] {
+	--mpm-accent: var(--rn-invasion);
+}
+
+.mpm-rolls li[data-accent="haunted"] {
+	--mpm-accent: var(--rn-gauntlet-dark);
+}
+
+@media (max-width: 760px) {
+	.mpm-item__head h3 {
+		font-size: 21px;
+	}
+}

@@ -5,7 +5,8 @@
 // a stamp, on the board's dark brown, scrolling inside the dialog. The order
 // sheet is not repeated: the lobby already shows it beside the dialog.
 // Choosing a stamp or a pin sets the lobby's mission and closes the dialog;
-// ticking Queue or Suggest keeps it open.
+// ticking Queue or Suggest keeps it open. Modifiers opens the list of every
+// modifier the board's playlists can roll (modifier-sheet.tsx) over it.
 
 import type {
 	ActivityServer,
@@ -13,12 +14,14 @@ import type {
 	PlaylistId,
 	PlaylistState,
 } from "@renown/game-data";
+import { useState } from "react";
 
 import { boardRows, playlistOfEntry } from "../board-view";
 import type { PartyState } from "../use-party";
 import { boardPicks, PickBar } from "./board-picks";
 import { FieldMap } from "./field-map";
 import { MissionBoard } from "./mission-board";
+import { ModifierSheet } from "./modifier-sheet";
 import { PartySheet, SheetHead } from "./party-parts";
 
 import "../../styles/mission-picker.css";
@@ -53,6 +56,7 @@ export function MissionPicker({
 	selected: PlaylistState;
 }) {
 	const picks = party && queueOpen ? boardPicks(party, playlists) : null;
+	const [modifiersOpen, setModifiersOpen] = useState(false);
 	function choose(entryId: string) {
 		const owner = playlistOfEntry(playlists, entryId);
 		if (owner && owner !== selected.playlist.id) {
@@ -63,7 +67,20 @@ export function MissionPicker({
 	}
 	return (
 		<PartySheet className="mp" label="Pick missions" onClose={onClose}>
-			<SheetHead label="Find a game" onClose={onClose}>
+			<SheetHead
+				actions={
+					<button
+						aria-haspopup="dialog"
+						className="rn-btn rn-btn--sm"
+						onClick={() => setModifiersOpen(true)}
+						type="button"
+					>
+						Modifiers
+					</button>
+				}
+				label="Find a game"
+				onClose={onClose}
+			>
 				Missions
 			</SheetHead>
 			<FieldMap
@@ -86,6 +103,12 @@ export function MissionPicker({
 					<PickBar party={party} picks={picks} playlists={playlists} />
 				) : null}
 			</MissionBoard>
+			{modifiersOpen ? (
+				<ModifierSheet
+					onClose={() => setModifiersOpen(false)}
+					playlists={playlists}
+				/>
+			) : null}
 		</PartySheet>
 	);
 }

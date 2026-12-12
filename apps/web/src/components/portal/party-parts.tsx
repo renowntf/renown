@@ -89,25 +89,38 @@ export function PartySheet({
 	);
 }
 
-/** The heading row of a sheet, with its Close button. */
+/** The heading row of a sheet, with its Close button and any buttons of its
+ * own before it. */
 export function SheetHead({
+	actions,
 	children,
 	label,
 	onClose,
 }: {
+	actions?: ReactNode;
 	children: ReactNode;
 	label: string;
 	onClose: () => void;
 }) {
+	const close = (
+		<button className="rn-btn rn-btn--sm" onClick={onClose} type="button">
+			Close
+		</button>
+	);
 	return (
 		<header className="pt-sheet__head">
 			<div>
 				<p className="pt-sheet__label">{label}</p>
 				<h2>{children}</h2>
 			</div>
-			<button className="rn-btn rn-btn--sm" onClick={onClose} type="button">
-				Close
-			</button>
+			{actions ? (
+				<div className="pt-sheet__actions">
+					{actions}
+					{close}
+				</div>
+			) : (
+				close
+			)}
 		</header>
 	);
 }
