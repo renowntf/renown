@@ -54,7 +54,11 @@ describe("one address per playlist", () => {
 	});
 
 	test("/expeditions has no page of its own any more", () => {
-		expect(existsSync(join(APP, "expeditions"))).toBe(false);
+		// Source files, not the folder: a checkout can leave an empty one behind.
+		expect(existsSync(join(APP, "expeditions", "page.tsx"))).toBe(false);
+		expect(existsSync(join(APP, "expeditions", "opengraph-image.tsx"))).toBe(
+			false
+		);
 		expect(isPlaylistId("expeditions")).toBe(true);
 		expect(existsSync(join(APP, "play", "[playlist]", "page.tsx"))).toBe(true);
 	});
