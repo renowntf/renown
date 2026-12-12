@@ -7,6 +7,7 @@ void OnModesMapStart()
     g_ClearedWaveHadStart = false;
     g_Hold = false;
     g_FollowCourier = false;
+    g_CourierUserId = 0;
     g_BossRef = INVALID_ENT_REFERENCE;
     g_WaveCheckSerial++;
     OnGauntletMapStart();
@@ -71,9 +72,9 @@ void TickModes()
             TeleportEntity(merc, spot, NULL_VECTOR, stop);
         }
     }
-    else if (g_FollowCourier && FindCourier(merc) > 0)
+    else if (FindCourier() > 0)
     {
-        int courier = FindCourier(merc);
+        int courier = FindCourier();
         float courierPos[3];
         GetClientAbsOrigin(courier, courierPos);
         if (GetVectorDistance(mercPos, courierPos) > 160.0)
@@ -88,6 +89,9 @@ void TickModes()
         float stop[3];
         TeleportEntity(merc, g_PostPos, NULL_VECTOR, stop);
     }
+
+    // The Courier's guard, also while the merc stands on the Teleporter.
+    GuardCourier(merc);
 
     // A defender shoots the bomb carrier first: a robot holding a flag is
     // taken down at once, so a wave is not lost while the rest walk.
@@ -139,16 +143,49 @@ bool IsModesBusy()
     return false;
 }
 
-int FindCourier(int merc)
+// The escort's Courier while it walks, by the userid its escort_start trace
+// named: the standing Engineers are RED bots too, and stay a moment after the
+// Courier joins. 0 when no escort runs.
+int FindCourier()
 {
+    if (!g_FollowCourier || g_CourierUserId == 0)
+    {
+        return 0;
+    }
+    int courier = GetClientOfUserId(g_CourierUserId);
+    return courier > 0 && IsClientInGame(courier) && IsPlayerAlive(courier) ? courier : 0;
+}
+
+// How close a robot may come to the Courier before the merc takes it down.
+// A Heavy's minigun and a Soldier's rockets hit from about this far.
+#define COURIER_GUARD_RANGE 1200.0
+
+// Real mercs fight for the Courier. The stand-in cannot aim, and robots run
+// free for aot_selftest_watch seconds of every wave, so without this a lone
+// Courier walks into them and the escort check measures where the robots
+// happened to walk, not whether Renown's route, walk and delivery work.
+void GuardCourier(int merc)
+{
+    int courier = FindCourier();
+    if (courier == 0)
+    {
+        return;
+    }
+    float courierPos[3];
+    GetClientAbsOrigin(courier, courierPos);
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (client != merc && IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == 2 && IsPlayerAlive(client))
+        if (!IsClientInGame(client) || !IsFakeClient(client) || GetClientTeam(client) != 3 || !IsPlayerAlive(client))
         {
-            return client;
+            continue;
+        }
+        float pos[3];
+        GetClientAbsOrigin(client, pos);
+        if (GetVectorDistance(pos, courierPos) <= COURIER_GUARD_RANGE)
+        {
+            SDKHooks_TakeDamage(client, merc, merc, 100000.0, DMG_BLAST);
         }
     }
-    return 0;
 }
 
 // A few seconds after a wave ends, when Renown has had its turn.

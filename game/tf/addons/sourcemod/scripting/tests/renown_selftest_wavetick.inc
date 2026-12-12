@@ -61,13 +61,74 @@ void TickWave()
         KillRobots();
     }
 
-    if (seconds >= g_CvarWaveLimit.FloatValue)
+    int schedule = WaveSchedule();
+    if (seconds >= StuckSeconds(schedule))
     {
         g_WavesRun++;
-        Result("FAIL", g_WaveCheck, "wave did not end in %.0f s: %d robots spawned, %d killed, %d alive, enemies left %d", seconds, g_Spawned, g_Killed, LiveRobots(), ObjectiveProp("m_nMannVsMachineWaveEnemyCount"));
+        Result("FAIL", g_WaveCheck, "wave did not end in %.0f s (its popfile spawns for %d s): %d robots spawned, %d killed, %d alive, %d robots in the wave", seconds, schedule, g_Spawned, g_Killed, LiveRobots(), ObjectiveProp("m_nMannVsMachineWaveEnemyCount"));
         NoteLiveRobots();
         NextWave();
     }
+}
+
+// Time a wave gets past its own spawn schedule before it counts as stuck:
+// the last squad still walks out and the test kills it.
+#define WAVE_LIMIT_GRACE 120
+
+// Seconds the running wave's popfile takes to send all its robots, as
+// tools/wave-pars.ts reads it (WaitBeforeStarting, WaitBetweenSpawns,
+// WaitForAllSpawned and the rest); 0 for a popfile or wave it never saw.
+int WaveSchedule()
+{
+    char popfile[PLATFORM_MAX_PATH];
+    int resource = FindEntityByClassname(-1, "tf_objective_resource");
+    if (resource != -1 && HasEntProp(resource, Prop_Send, "m_iszMvMPopfileName"))
+    {
+        GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", popfile, sizeof(popfile));
+    }
+    if (popfile[0] == '\0')
+    {
+        strcopy(popfile, sizeof(popfile), g_Popfile);
+    }
+    int slash = FindCharInString(popfile, '/', true);
+    if (slash != -1)
+    {
+        strcopy(popfile, sizeof(popfile), popfile[slash + 1]);
+    }
+    ReplaceString(popfile, sizeof(popfile), ".pop", "", false);
+    int first, count;
+    int wave = g_EventWave + 1;
+    if (wave >= 1 && FindParPopfile(popfile, first, count) && wave <= count)
+    {
+        return g_RenownParWaves[first + wave - 1][0];
+    }
+    return 0;
+}
+
+// aot_selftest_wave_limit, or longer for a wave whose popfile alone spawns
+// for longer: Bone Shaker's wave 6 sends Uber Medic squads for 330 s.
+float StuckSeconds(int schedule)
+{
+    float limit = g_CvarWaveLimit.FloatValue;
+    float needed = float(schedule + WAVE_LIMIT_GRACE);
+    return schedule > 0 && needed > limit ? needed : limit;
+}
+
+// The popfile and its first wave's row in g_RenownParWaves (from
+// renown/wave_pars.generated.inc), or false for a popfile the tool never saw.
+bool FindParPopfile(const char[] popfile, int &first, int &count)
+{
+    for (int index = 0; index < RENOWN_PAR_POPFILES; index++)
+    {
+        if (StrEqual(popfile, g_RenownParPopfiles[index], false))
+        {
+            first = g_RenownParFirst[index];
+            int next = index + 1 < RENOWN_PAR_POPFILES ? g_RenownParFirst[index + 1] : RENOWN_PAR_WAVES;
+            count = next - first;
+            return true;
+        }
+    }
+    return false;
 }
 
 // The robots still alive when a wave is given up: who they are and why the
