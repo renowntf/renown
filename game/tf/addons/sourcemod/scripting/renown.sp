@@ -96,6 +96,7 @@
 #include "renown/menu.inc"
 #include "renown/timer.inc"
 #include "renown/end_screen.inc"
+#include "renown/join_motd.inc"
 #include "renown/ratings.inc"
 #include "renown/crew.inc"
 // Who cleared each wave and completed the run, and the private server gate.
@@ -199,6 +200,7 @@ public void OnPluginStart()
     InitRenownAchievements();
     InitRenownRatings();
     InitRenownEndScreen();
+    InitRenownJoinMotd();
     InitRenownBosses();
     InitRenownBirthdays();
     InitRenownRotation();
