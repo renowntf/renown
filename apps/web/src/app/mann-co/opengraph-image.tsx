@@ -2,7 +2,7 @@ import { SPELL_SHOP_ITEMS } from "@renown/game-data";
 
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard } from "@/lib/og";
 
-export const alt = "The Mann Co. counter on Renown";
+export const alt = "The Renown Store";
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 
@@ -15,7 +15,8 @@ export default function Image() {
 		art: "/assets/maps/mvm_mannworks.png",
 		kicker: "Mann Co.",
 		lines: [
-			"Halloween weapon spells, paid with Spell Shards you earn in play.",
+			"Cosmetics, taunts and spells, never power.",
+			"Weapon spells are paid with Spell Shards you earn in play.",
 		],
 		stats: [
 			{ label: "Weapon spells", value: String(SPELL_SHOP_ITEMS.length) },
@@ -23,6 +24,6 @@ export default function Image() {
 				? [{ label: "Shards, cheapest spell", value: String(CHEAPEST_SPELL) }]
 				: []),
 		],
-		title: "The Mann Co. counter",
+		title: "The Renown Store",
 	});
 }

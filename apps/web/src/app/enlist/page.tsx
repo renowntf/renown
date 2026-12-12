@@ -5,7 +5,11 @@
 // card, where they say where they want a server and, if they like, where to
 // send the notice that the servers are open.
 
-import { DEFAULT_SEASON_PARTS, serverStatusLine } from "@renown/game-data";
+import {
+	DEFAULT_SEASON_PARTS,
+	PLAY_PATH,
+	serverStatusLine,
+} from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -224,9 +228,14 @@ export default function EnlistPage() {
 		);
 	} else if (gate.open) {
 		body = (
-			<p className="enl-card__lead">
-				Renown is open. Head to Play and pick a playlist.
-			</p>
+			<>
+				<p className="enl-card__lead">
+					Renown is open. Head to Play and pick a playlist.
+				</p>
+				<Link className="rn-btn rn-btn--go" href={PLAY_PATH}>
+					Play
+				</Link>
+			</>
 		);
 	} else {
 		body = (
@@ -323,7 +332,7 @@ export default function EnlistPage() {
 							Read about the Renown Major Update
 						</Link>
 						<Link className="rn-textlink" href="/">
-							Back to the field map
+							Back to Play
 						</Link>
 					</p>
 				</section>

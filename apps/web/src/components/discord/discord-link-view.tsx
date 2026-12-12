@@ -221,7 +221,7 @@ export function DiscordLinkView({
 			<h1 id="renown-discord-title">Discord</h1>
 			<Body actions={actions} state={state} />
 			<Link className="rn-textlink" href="/account">
-				Back to Account
+				Back to your account
 			</Link>
 		</section>
 	);
