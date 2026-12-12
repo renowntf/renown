@@ -27,6 +27,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
 import { accountDataHandler } from "./account-data";
+import { ensureAccountIndexes } from "./account-indexes";
 import { ensureAchievementIndexes } from "./achievement-store";
 import { ensureAnnouncementIndexes } from "./announcement-store";
 import { ensureBarIndexes } from "./bar-store";
@@ -325,6 +326,7 @@ const STARTUP_INDEXES = [
 	ensureChatModerationIndexes,
 	ensureDiscordIndexes,
 	ensureBarIndexes,
+	ensureAccountIndexes,
 ] as const;
 
 /** Makes every start-up index and waits for them all. */

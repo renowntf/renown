@@ -33,11 +33,8 @@ void RenownSpellsMapStart()
     {
         g_SpellDrops.Clear();
     }
-    ConVar spellsEnabled = FindConVar("tf_spells_enabled");
-    if (spellsEnabled != null)
-    {
-        SetConVarInt(spellsEnabled, 1);
-    }
+    // tf_spells_enabled and the first spell books wait for the mode
+    // (ApplyRenownExtras, once the cfg files have run).
     ConVar unlimitedSpells = FindConVar("tf_halloween_unlimited_spells");
     if (unlimitedSpells != null)
     {
@@ -47,10 +44,6 @@ void RenownSpellsMapStart()
     if (holiday != null && GetConVarInt(holiday) == 0)
     {
         SetConVarInt(holiday, 2);
-    }
-    for (int count = 0; count < 2; count++)
-    {
-        SpawnRenownSpellPickup();
     }
 }
 
@@ -73,7 +66,7 @@ void StopRenownSpells()
 
 public Action Timer_RenownSpellPickup(Handle timer)
 {
-    if (g_Mode == Mode_Expedition || g_Mode == Mode_Rift || g_Mode == Mode_Aot)
+    if (AreRenownExtrasAllowed())
     {
         SpawnRenownSpellPickup();
     }
@@ -196,7 +189,7 @@ void PrintRenownSpellSlot(int client)
     int spell = FindRenownSpell(equipped);
     if (spell == -1)
     {
-        RenownChat(client, "No spell equipped, tokens drop on every map");
+        RenownChat(client, "No spell equipped, tokens drop in Expeditions");
         return;
     }
     RenownChat(client, "Spell equipped: {value}%s{reset}, %d token(s)", g_RenownSpellLabels[spell], GetCookieInt(client, g_CookieSpellTokens[spell]));

@@ -30,11 +30,24 @@ public void RenownTest_ExpeditionSpawns()
     float hullMaxs[3] = { 24.0, 24.0, 82.0 };
     bool pickedInRoom = IsRenownSpawnRoomPosition(place, hullMins, hullMaxs) || IsRenownHurtPosition(place, hullMins, hullMaxs);
 
-    // The group: the next robots come around the same place.
-    g_ExpGroupAnchor = place;
+    // The group: the next robots come around the same place. Each pick tries
+    // 8 random points in the ring, and a place on a ledge can have no room
+    // around it; the game then starts a new group elsewhere, so the test
+    // tries a few places the same way.
     float buddy[3];
-    bool grouped = PickRenownGroupPlace(buddy, -1, 1.0);
-    float groupGap = GetVectorDistance(buddy, place);
+    float anchor[3];
+    anchor = place;
+    bool grouped;
+    for (int round = 0; round < 6 && !grouped; round++)
+    {
+        if (round > 0 && !PickRenownExpeditionPlace(anchor, -1, RENOWN_TIER_MAX_SCALE))
+        {
+            continue;
+        }
+        g_ExpGroupAnchor = anchor;
+        grouped = PickRenownGroupPlace(buddy, -1, 1.0);
+    }
+    float groupGap = GetVectorDistance(buddy, anchor);
 
     // Without the distance rule: a merc standing there sees it, and the RED
     // spawn room is still refused.
