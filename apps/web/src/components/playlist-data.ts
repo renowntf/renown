@@ -29,7 +29,12 @@ import {
 	SEASON_CONTRACTS,
 	teamSize,
 } from "@renown/game-data";
-import { useMemo, useSyncExternalStore } from "react";
+import {
+	createContext,
+	useContext,
+	useMemo,
+	useSyncExternalStore,
+} from "react";
 import { entryObjective, objectiveFact } from "./objective-rules";
 
 // The photo helpers live in map-photos.ts so server pages can use them
@@ -110,12 +115,21 @@ function readClock(): number {
 	return clockNow;
 }
 
-/** The current time, ticking every second; null on the server and while hydrating. */
+/**
+ * The time a page drawn on the server was drawn at (renown-portal.tsx), so
+ * the server and the browser's first pass show the same clock; null on a
+ * page the browser draws.
+ */
+export const ServerNow = createContext<number | null>(null);
+
+/** The current time, ticking every second. On the server and while
+ * hydrating it is the page's ServerNow, null without one. */
 export function useClock(): number | null {
+	const serverNow = useContext(ServerNow);
 	return useSyncExternalStore<number | null>(
 		subscribeClock,
 		readClock,
-		() => null
+		() => serverNow
 	);
 }
 

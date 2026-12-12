@@ -23,6 +23,7 @@ import { NotificationCenter } from "./notifications/notification-center";
 import { type SavedPlayer, useOnline } from "./offline";
 import {
 	mapHeroImage,
+	ServerNow,
 	useClock,
 	useHydrated,
 	usePlaylists,
@@ -31,7 +32,7 @@ import type { TokenInventory } from "./portal/items-view";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
 import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
 import { PartyNotices } from "./portal/party-notices";
-import { closePassOnEscape } from "./portal/pass-escape";
+import { usePassEscape } from "./portal/pass-escape";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
 import { PostMatchQueue } from "./portal/post-match-queue";
@@ -75,6 +76,9 @@ type RenownPortalProps = {
 	 * lobbyPhoto), so the page's first paint already shows the picture the
 	 * lobby keeps once it loads. */
 	lobbyPhoto?: string;
+	/** When the server drew the page: its screen is then drawn on the
+	 * server too, at that time, and the browser takes it over unchanged. */
+	serverNow?: number;
 };
 
 export default function RenownPortal({
@@ -84,6 +88,7 @@ export default function RenownPortal({
 	initialPlaylist,
 	initialTab = "portal",
 	lobbyPhoto,
+	serverNow,
 }: RenownPortalProps = {}) {
 	const router = useRouter();
 	const {
@@ -103,6 +108,7 @@ export default function RenownPortal({
 		authPending,
 		networkUp,
 		refetchSession,
+		serverNow,
 		user: sessionUser,
 	});
 	const { dataAt, online, recordFor, saved, snapshot } = data;
@@ -119,7 +125,7 @@ export default function RenownPortal({
 		recordFor !== undefined &&
 		recordFor === (signedInPlayer?.id ?? null);
 	const hydrated = useHydrated();
-	const now = useClock();
+	const now = useClock() ?? serverNow ?? null;
 	const nav = usePortalNav({
 		initialMode,
 		initialPlaylist,
@@ -212,19 +218,7 @@ export default function RenownPortal({
 		const timeout = window.setTimeout(() => setConnecting(null), 12_000);
 		return () => window.clearTimeout(timeout);
 	}, [connecting]);
-	useEffect(() => {
-		if (!duckPass) {
-			return;
-		}
-		function closeOnEscape(event: KeyboardEvent) {
-			closePassOnEscape(event, () => {
-				playSound("panel-close");
-				setDuckPass(false);
-			});
-		}
-		window.addEventListener("keydown", closeOnEscape);
-		return () => window.removeEventListener("keydown", closeOnEscape);
-	}, [duckPass]);
+	usePassEscape(duckPass, setDuckPass);
 	function offlineRefusal(): boolean {
 		if (online) {
 			return false;
@@ -315,7 +309,7 @@ export default function RenownPortal({
 				name: (signedInPlayer.name || "Mercenary").replace("Mercenary ", ""),
 			}
 		: null;
-	const ready = hydrated && now !== null;
+	const ready = (hydrated || serverNow !== undefined) && now !== null;
 	// The page's own heading holds while the screen it opened on is shown.
 	const pageHeading = tab === initialTab ? heading : undefined;
 	const signedInOnline = hydrated && online && sessionUserId !== null;
@@ -439,7 +433,9 @@ export default function RenownPortal({
 							}
 							recordsLocation={
 								nav.recordsPath ??
-								`${window.location.pathname}${window.location.search}`
+								(hydrated
+									? `${window.location.pathname}${window.location.search}`
+									: "")
 							}
 							snapshot={snapshot}
 							steamId={steamId}
@@ -495,5 +491,9 @@ export default function RenownPortal({
 		</main>
 	);
 	// The Play block on the lobby reads the queue from here.
-	return <LobbyQueueContext value={lobbyQueue}>{frame}</LobbyQueueContext>;
+	return (
+		<ServerNow value={serverNow ?? null}>
+			<LobbyQueueContext value={lobbyQueue}>{frame}</LobbyQueueContext>
+		</ServerNow>
+	);
 }

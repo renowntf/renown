@@ -1,13 +1,48 @@
+/* The two TF2 faces as WOFF2 (a third of the TTF's size), which layout.tsx
+   asks for at the top of every page, so they are usually in before the first
+   paint. The TTFs stay for the share cards (lib/og.tsx). */
 @font-face {
 	font-family: "TF2 Build";
-	src: url("/assets/tf2/tf2-build.ttf") format("truetype");
+	src:
+		url("/assets/tf2/tf2-build.woff2") format("woff2"),
+		url("/assets/tf2/tf2-build.ttf") format("truetype");
 	font-display: swap;
 }
 
 @font-face {
 	font-family: "TF2 Secondary";
-	src: url("/assets/tf2/tf2-secondary.ttf") format("truetype");
+	src:
+		url("/assets/tf2/tf2-secondary.woff2") format("woff2"),
+		url("/assets/tf2/tf2-secondary.ttf") format("truetype");
 	font-display: swap;
+}
+
+/* Stand-ins while the two faces load: Arial (Liberation Sans and Arimo are
+   cut to its widths, Helvetica and Roboto nearly) scaled and set on the TF2
+   faces' heights, so a line takes about the same room before and after the
+   swap and a title does not wrap and then unwrap (the Pass header's jump).
+   Numbers from the faces' own tables: size-adjust is the TF2 face's width
+   over Arial's on capitals, the overrides its hhea ascent and descent. */
+@font-face {
+	font-family: "TF2 Build Fallback";
+	src:
+		local("Arial"), local("ArialMT"), local("Liberation Sans"),
+		local("LiberationSans"), local("Arimo"), local("Helvetica"), local("Roboto");
+	size-adjust: 99.3%;
+	ascent-override: 75.5%;
+	descent-override: 25.2%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "TF2 Secondary Fallback";
+	src:
+		local("Arial"), local("ArialMT"), local("Liberation Sans"),
+		local("LiberationSans"), local("Arimo"), local("Helvetica"), local("Roboto");
+	size-adjust: 89.4%;
+	ascent-override: 83.9%;
+	descent-override: 28%;
+	line-gap-override: 0%;
 }
 
 /* The ConTracker's own face (the game's QuestMap_* fonts), only on its screen. */

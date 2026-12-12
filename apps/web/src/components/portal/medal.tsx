@@ -53,6 +53,7 @@ export function Medal({ badge }: { badge: string }) {
 				className="rn-medal"
 				decoding="async"
 				height={64}
+				loading="lazy"
 				src={`${MEDAL_ART}/${name.replaceAll(" ", "-")}.webp`}
 				width={64}
 			/>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import { BreadcrumbJsonLd } from "@/components/json-ld";
 import RenownPortal from "@/components/renown-portal";
@@ -8,11 +9,8 @@ import { loadPassSeason, passDescription } from "./pass-meta";
 
 const TITLE = "Season pass";
 
-// The Pass tab's own address. The season its description names is read
-// again every hour.
-export const revalidate = 3600;
-
-// The description names the live season's pass length (pass-meta.ts).
+// The Pass tab's own address. The description names the live season's pass
+// length, read through the API cache (pass-meta.ts).
 export async function generateMetadata(): Promise<Metadata> {
 	return pageMeta({
 		description: passDescription(await loadPassSeason()),
@@ -22,7 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
 	});
 }
 
-export default function PassPage() {
+// Drawn on each request, so the screen itself is in the first HTML at the
+// time it is asked for (renown-portal.tsx serverNow).
+export default async function PassPage() {
+	await connection();
 	return (
 		<>
 			<BreadcrumbJsonLd
@@ -31,7 +32,7 @@ export default function PassPage() {
 					{ name: "Season pass", path: "/pass" },
 				]}
 			/>
-			<RenownPortal heading={TITLE} initialTab="pass" />
+			<RenownPortal heading={TITLE} initialTab="pass" serverNow={Date.now()} />
 		</>
 	);
 }

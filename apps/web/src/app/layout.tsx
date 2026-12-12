@@ -46,6 +46,7 @@ import { NoImageDrag } from "@/components/no-image-drag";
 import { ServiceWorker } from "@/components/service-worker";
 import { FreshBuild } from "@/components/fresh-build";
 import { SiteJsonLd } from "@/components/json-ld";
+import { titanPromoClosedScript } from "@/components/notifications/titan-promo-data";
 import { BUILD_ID, versioned } from "@/lib/build-id";
 import { staleCodeGuardScript } from "@/lib/stale-code-guard";
 import {
@@ -142,6 +143,29 @@ export default function RootLayout({
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, the build id escaped
 					dangerouslySetInnerHTML={{ __html: staleCodeGuardScript(BUILD_ID) }}
+				/>
+				{/* A Titan.TF strip closed in this browser stays out of the first
+				    paint (titan-promo.css). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, a fixed key
+					dangerouslySetInnerHTML={{ __html: titanPromoClosedScript() }}
+				/>
+				{/* The two TF2 faces every screen is lettered in, asked for with
+				    the stylesheets, so they are in before the first paint and the
+				    text does not change size under the reader (fonts.css). */}
+				<link
+					as="font"
+					crossOrigin="anonymous"
+					href="/assets/tf2/tf2-build.woff2"
+					rel="preload"
+					type="font/woff2"
+				/>
+				<link
+					as="font"
+					crossOrigin="anonymous"
+					href="/assets/tf2/tf2-secondary.woff2"
+					rel="preload"
+					type="font/woff2"
 				/>
 				{process.env.NODE_ENV === "production" && (
 					<Script

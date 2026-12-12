@@ -78,3 +78,17 @@ export function showTitanPromo(
 ): boolean {
 	return enabled && stored !== TITAN_PROMO_DISMISSED;
 }
+
+/** The mark on <html> for a strip closed in this browser (titan-promo.css). */
+export const TITAN_PROMO_CLOSED_MARK = "data-titan-closed";
+
+/**
+ * A line for the top of the page (layout.tsx): when the strip was closed in
+ * this browser it marks <html> before anything is drawn, so the server's
+ * strip never shows and nothing moves when the page's code takes over.
+ */
+export function titanPromoClosedScript(
+	key: string = titanPromoDismissKey()
+): string {
+	return `try{if(localStorage.getItem(${JSON.stringify(key)})===${JSON.stringify(TITAN_PROMO_DISMISSED)})document.documentElement.setAttribute(${JSON.stringify(TITAN_PROMO_CLOSED_MARK)},"")}catch(e){}`;
+}

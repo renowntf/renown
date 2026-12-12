@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import { BreadcrumbJsonLd } from "@/components/json-ld";
 import RenownPortal from "@/components/renown-portal";
@@ -14,7 +15,10 @@ export const metadata: Metadata = pageMeta({
 	title: TITLE,
 });
 
-export default function ContractsPage() {
+// Drawn on each request, so the screen itself is in the first HTML at the
+// time it is asked for (renown-portal.tsx serverNow).
+export default async function ContractsPage() {
+	await connection();
 	return (
 		<>
 			<BreadcrumbJsonLd
@@ -23,7 +27,11 @@ export default function ContractsPage() {
 					{ name: "Contracts", path: "/contracts" },
 				]}
 			/>
-			<RenownPortal heading={TITLE} initialTab="contracts" />
+			<RenownPortal
+				heading={TITLE}
+				initialTab="contracts"
+				serverNow={Date.now()}
+			/>
 		</>
 	);
 }
