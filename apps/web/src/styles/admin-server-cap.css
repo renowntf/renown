@@ -97,7 +97,7 @@
 
 .admin-builds dl {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 	gap: 8px 18px;
 	margin: 0;
 }
@@ -121,4 +121,16 @@
 	color: inherit;
 	text-decoration: underline;
 	text-underline-offset: 2px;
+}
+
+/* A commit stays as git writes it, in the heading's capitals too. */
+.admin-builds-panel .admin-section__heading a {
+	text-transform: none;
+}
+
+/* On a phone the address takes the card's width, so it never breaks. */
+@media (max-width: 520px) {
+	.admin-builds dl > div:first-child {
+		grid-column: 1 / -1;
+	}
 }
