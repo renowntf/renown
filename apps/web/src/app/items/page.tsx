@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import RenownPortal from "@/components/renown-portal";
 import { pageMeta } from "@/lib/site";
@@ -14,6 +15,15 @@ export const metadata: Metadata = pageMeta({
 	title: TITLE,
 });
 
-export default function ItemsPage() {
-	return <RenownPortal heading={TITLE} initialTab="inventory" />;
+// Drawn on each request, so the screen itself is in the first HTML at the
+// time it is asked for (renown-portal.tsx serverNow).
+export default async function ItemsPage() {
+	await connection();
+	return (
+		<RenownPortal
+			heading={TITLE}
+			initialTab="inventory"
+			serverNow={Date.now()}
+		/>
+	);
 }

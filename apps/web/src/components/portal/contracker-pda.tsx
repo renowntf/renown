@@ -72,6 +72,7 @@ function frame(tier: Tier, old = false) {
 		<img
 			alt=""
 			className={classes("ct-dev__frame", old && "ct-dev__frame--old")}
+			fetchPriority={old ? undefined : "high"}
 			height={606}
 			key={tier.id}
 			src={frameOf(tier)}

@@ -30,6 +30,8 @@ interface PortalDataOptions {
 	/** True while the browser says it has a network. */
 	networkUp: boolean;
 	refetchSession: () => unknown;
+	/** The time the server drew the page at, for the first snapshot. */
+	serverNow?: number;
 	/** The signed-in account, or null for a guest. */
 	user: SavedPlayer | null;
 }
@@ -38,6 +40,7 @@ export function usePortalData({
 	authPending,
 	networkUp,
 	refetchSession,
+	serverNow,
 	user,
 }: PortalDataOptions) {
 	// The browser can say it is online while nothing gets through (a dead
@@ -62,7 +65,7 @@ export function usePortalData({
 		undefined
 	);
 	const [snapshot, setSnapshot] = useState<PortalSnapshot>(() =>
-		getPortalSnapshot(new Date())
+		getPortalSnapshot(new Date(serverNow ?? Date.now()))
 	);
 	const [activityStatus, setActivityStatus] =
 		useState<ActivityStatus>("loading");
@@ -223,7 +226,7 @@ export function usePortalData({
 			forgetPlayer(playerId);
 		}
 		setSaved(null);
-		setSnapshot(getPortalSnapshot(new Date()));
+		setSnapshot(getPortalSnapshot(new Date(serverNow ?? Date.now())));
 		setDataAt(null);
 		setRecordFor(undefined);
 	}

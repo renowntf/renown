@@ -26,7 +26,7 @@ import type {
 } from "@renown/game-data";
 import { premiumColumnOf } from "@renown/game-data";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { meStateOf, purseWords } from "../cosmetics/me-words";
@@ -35,6 +35,7 @@ import type { CosmeticItem } from "../cosmetics/types";
 import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
 import type { PlayGate } from "../enlistment";
 import { ownedSet } from "../lobby/taunts";
+import { ServerNow } from "../playlist-data";
 import { TickingBalance } from "../purchase/purchase-receipt";
 import type { LockerYou } from "./locker-view-state";
 import { AuthStrip } from "./shared";
@@ -232,8 +233,10 @@ export function StoreView({
 		? (goods.find((good) => good.id === previewId) ?? null)
 		: null;
 
-	// This week's front window, the same for everyone until Monday.
-	const [week] = useState(() => storeWeekOf(Date.now()));
+	// This week's front window, the same for everyone until Monday. A page
+	// drawn on the server counts from the time it was drawn (ServerNow).
+	const serverNow = useContext(ServerNow);
+	const [week] = useState(() => storeWeekOf(serverNow ?? Date.now()));
 	const featured = useMemo(
 		() => featuredGoods(goods, week, FRONT_WINDOW, owned),
 		[goods, owned, week]

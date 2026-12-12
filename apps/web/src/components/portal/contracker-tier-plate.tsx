@@ -74,8 +74,10 @@ export function TierPlate({
 	standing: TierStanding | null;
 }) {
 	if (!authenticated) {
+		// A div, not a p: the ladder is a list, and a list ends a p in the
+		// HTML the server sends, so the browser could not take it over.
 		return (
-			<p className="ct-plate ct-plate--out">
+			<div className="ct-plate ct-plate--out">
 				<span className="ct-plate__name">
 					<small>ConTracker</small>
 					<b className="ct-plate__tier--gravel">Gravel</b>
@@ -85,7 +87,7 @@ export function TierPlate({
 					Australium
 				</span>
 				<Ladder index={0} />
-			</p>
+			</div>
 		);
 	}
 	if (!standing) {
