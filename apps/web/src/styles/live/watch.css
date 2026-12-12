@@ -117,6 +117,7 @@ a.lv-watch__card:focus-visible {
 	margin-top: -3px;
 	content: "";
 	background: #fff3e2;
+	border-radius: 50%;
 }
 
 @media (prefers-reduced-motion: no-preference) {

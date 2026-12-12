@@ -255,6 +255,7 @@
 	margin: -4px 0 0;
 	content: "";
 	background: var(--rn-red);
+	border-radius: 50%;
 	animation: rn-blink 1.2s steps(2, jump-none) infinite;
 }
 

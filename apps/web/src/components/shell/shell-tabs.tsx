@@ -83,6 +83,14 @@ interface TabsProps extends TabCounts {
 	tab: PortalTab;
 }
 
+/** The round red lamp on the Play tab's corner while you are in a match,
+ * the same on the top bar and the phone's bar (live/foot.css). */
+function MatchLamp({ on }: { on: boolean }) {
+	return on ? (
+		<span aria-label="In a match" className="lv-dot" role="img" />
+	) : null;
+}
+
 /** The tabs in the top bar. */
 export function MainTabs({
 	authenticated,
@@ -139,9 +147,7 @@ export function MainTabs({
 							<Glyph name={entry.glyph} />
 						</span>
 						<span className="rn-tabs__label">{entry.label}</span>
-						{entry.id === "portal" && live ? (
-							<span aria-label="In a match" className="lv-dot" role="img" />
-						) : null}
+						<MatchLamp on={entry.id === "portal" && live} />
 						{entry.id === "contracts" ? (
 							<ContractsTally authenticated={authenticated} />
 						) : null}
@@ -165,6 +171,7 @@ export function MainTabs({
 /** The phone's tab bar. */
 export function Dock({
 	authenticated,
+	live,
 	onOpen,
 	openContracts,
 	tab,
@@ -250,6 +257,7 @@ export function Dock({
 								{slotCount > 0 ? (
 									<span className="rn-count">{slotCount}</span>
 								) : null}
+								<MatchLamp on={isPlay && live} />
 							</span>
 							<span className="rn-dock__label">{shown.label}</span>
 						</button>
