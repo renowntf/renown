@@ -11,6 +11,7 @@
 
 import type * as Three from "three";
 
+import { createLighting } from "@/lib/tf-stage/lighting";
 import {
 	freeMeshes,
 	hasWebGL,
@@ -123,7 +124,8 @@ async function buildRig(): Promise<Rig | null> {
 	if (!hasWebGL() || lowPowerDevice()) {
 		return null;
 	}
-	const { GLTFLoader, MeshoptDecoder, THREE } = await loadMercKit();
+	const kit = await loadMercKit();
+	const { GLTFLoader, MeshoptDecoder, THREE } = kit;
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
 
@@ -137,26 +139,18 @@ async function buildRig(): Promise<Rig | null> {
 		preserveDrawingBuffer: true,
 	});
 	renderer.setPixelRatio(1);
-	renderer.outputColorSpace = THREE.SRGBColorSpace;
-	renderer.toneMapping = THREE.NeutralToneMapping;
-	renderer.toneMappingExposure = 1.15;
 	renderer.setClearColor(0x00_00_00, 0);
 	renderer.setScissorTest(true);
 
 	const scene = new THREE.Scene();
-	// TF2's loadout light: a warm key from the upper left, a soft front
-	// fill, and a rim from behind that cuts the gun out of the dark slot.
-	scene.add(new THREE.HemisphereLight(0xff_f4_e6, 0x5a_48_3c, 1.7));
-	const lights: [number, number, [number, number, number]][] = [
-		[0xff_e6_c4, 2.6, [-2, 3, 4]],
-		[0xff_f0_e0, 0.9, [0.6, 1.2, 5]],
-		[0xff_f6_e6, 2.8, [2.5, 2.5, -3]],
-	];
-	for (const [color, intensity, [x, y, z]] of lights) {
-		const light = new THREE.DirectionalLight(color, intensity);
-		light.position.set(x, y, z);
-		scene.add(light);
-	}
+	// The loadout screen's own light, the same rig the mercs stand in
+	// (tf-stage/lighting.ts, Studio): a warm key, a front fill, rims on both
+	// sides, and the faint room reflection that keeps TF2's painted metal
+	// from going flat and muddy, as the game's cubemaps do.
+	const lighting = createLighting(kit, renderer, scene, "studio");
+	// A gun's painted texture is darker than a merc's skin and cloth: the
+	// item panel opens the camera up a little more so it reads on the shelf.
+	renderer.toneMappingExposure = 1.55;
 
 	const uniforms: Rig["uniforms"] = {
 		uSheenAt: { value: 0 },
@@ -182,9 +176,14 @@ async function buildRig(): Promise<Rig | null> {
 						for (const material of materialsOf(mesh)) {
 							const standard = material as Three.MeshStandardMaterial;
 							if (standard.isMeshStandardMaterial) {
-								// TF2 shades a gun like cloth and skin, with no real metal.
+								// TF2 shades a gun with no real metal, but with a soft
+								// phong highlight along its barrel and grips: a little
+								// gloss, not the dead matt of the converted model.
 								standard.metalness = Math.min(standard.metalness, 0.15);
-								standard.roughness = Math.max(standard.roughness, 0.55);
+								standard.roughness = Math.min(
+									Math.max(standard.roughness, 0.5),
+									0.62
+								);
 								addSheen(standard, uniforms);
 							}
 						}
@@ -216,6 +215,7 @@ async function buildRig(): Promise<Rig | null> {
 			for (const laid of loaded) {
 				freeMeshes(THREE, laid);
 			}
+			lighting.dispose();
 			renderer.dispose();
 			if (!lost) {
 				renderer.forceContextLoss();
