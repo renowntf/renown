@@ -42,8 +42,8 @@ function DamageNumbers({ events }: { events: readonly CommunityGoalEvent[] }) {
 	);
 }
 
-/** The class the boss is weak to today, as TF2's own class emblem. The name
- * stays in the alt text and tooltip; a class with no emblem shows its name. */
+/** The class the boss is weak to today, as TF2's scoreboard icon. The name
+ * stays in the alt text and tooltip; a class with no icon shows its name. */
 function WeakClass({ classId }: { classId: string }) {
 	const name = sentenceCase(classId);
 	const icon = CLASS_ICON_URLS[classId];
@@ -55,10 +55,10 @@ function WeakClass({ classId }: { classId: string }) {
 		<img
 			alt={name}
 			className="cg-reticle__class"
-			height={384}
+			height={64}
 			src={icon}
 			title={name}
-			width={512}
+			width={64}
 		/>
 	);
 }

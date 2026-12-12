@@ -82,7 +82,8 @@ export function PublicLoadout({
 	const worn =
 		state.kind === "ready" ? (state.loadout.classes[merc.id] ?? []) : null;
 	const run = lastRun?.[merc.id];
-	const classIcon = CLASS_ICON_URLS[merc.id] ?? "/assets/tf2/class-soldier.png";
+	const classIcon =
+		CLASS_ICON_URLS[merc.id] ?? "/assets/renown/robots/soldier.png";
 	const note: TfCosmeticsNote =
 		state.kind === "ready"
 			? { kind: "items" }

@@ -32,20 +32,21 @@
 	gap: 12px;
 	width: auto;
 	min-height: 62px;
-	padding-left: 82px;
+	padding-left: 72px;
 	margin-left: 18px;
 }
 
-/* The class coin hangs on the round end of the tag. */
+/* The class icon from TF2's scoreboard (leaderboard_class_*) sits on the
+   round end of the tag, at the size the scoreboard shows it. */
 .lv-merc__class {
 	position: absolute;
 	top: 50%;
-	left: -22px;
+	left: 16px;
 	display: grid;
 	place-items: center;
-	width: 100px;
-	height: 75px;
-	filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.45));
+	width: 44px;
+	height: 44px;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
 	translate: 0 -50%;
 	transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
@@ -59,22 +60,22 @@
 .lv-merc__class i {
 	display: grid;
 	place-items: center;
-	width: 60px;
-	height: 60px;
-	padding-top: 4px;
+	width: 100%;
+	height: 100%;
+	padding-top: 3px;
 	font-family: var(--rn-display);
-	font-size: 34px;
+	font-size: 22px;
 	font-style: normal;
 	line-height: 1;
 	color: var(--rn-cream);
 	background: #3d3632;
 	border-radius: 50%;
-	box-shadow: inset 0 0 0 4px #26211e;
+	box-shadow: inset 0 0 0 3px #26211e;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
 	.lv-merc:hover .lv-merc__class {
-		transform: translateY(-3px) rotate(-9deg) scale(1.16);
+		transform: translateY(-2px) rotate(-6deg) scale(1.1);
 	}
 }
 
@@ -92,11 +93,11 @@
 	white-space: nowrap;
 }
 
-/* A merc who is down gets stamped across the coin. */
+/* A merc who is down gets stamped across the class icon. */
 .lv-merc > .rn-stamp {
 	position: absolute;
 	top: 50%;
-	left: -16px;
+	left: 2px;
 	z-index: 1;
 	padding: 4px 7px 1px;
 	font-size: 17px;

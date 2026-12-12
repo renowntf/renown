@@ -3,7 +3,7 @@
 #endif
 #define _RENOWN_REVIVES_NATIVE_INCLUDED
 
-// Revives: the native revive hooks, the beam, and entity pointers.
+// Revives: the native revive hooks and the beam.
 // Included from revives.inc.
 
 void EnsureRenownReviveNative()
@@ -17,8 +17,8 @@ void EnsureRenownReviveNative()
     char reason[192];
     if (SetupRenownReviveNative(reason, sizeof(reason)))
     {
-        LogMessage("Renown revives use TF2's native marker heal (gamedata/%s.txt, m_pReviver at %d, %d-byte pointers)",
-            RENOWN_REVIVE_GAMEDATA, g_RenownReviveMarkerReviverOffset, g_RenownRevivePointerSize);
+        LogMessage("Renown revives use TF2's native marker heal (gamedata/%s.txt, m_hReviver handle at %d)",
+            RENOWN_REVIVE_GAMEDATA, g_RenownReviveMarkerReviverOffset);
     }
     else
     {
@@ -43,8 +43,6 @@ bool SetupRenownReviveNative(char[] reason, int maxlen)
         FormatEx(reason, maxlen, "gamedata/%s.txt could not be read", RENOWN_REVIVE_GAMEDATA);
         return false;
     }
-    int reviver = gamedata.GetOffset(RENOWN_REVIVE_REVIVER);
-    int pointerSize = gamedata.GetOffset(RENOWN_REVIVE_POINTER_SIZE);
     StartPrepSDKCall(SDKCall_Entity);
     bool found = PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, RENOWN_REVIVE_ADD_HEALTH);
     delete gamedata;
@@ -61,16 +59,21 @@ bool SetupRenownReviveNative(char[] reason, int maxlen)
         return false;
     }
 
-    // m_pReviver is the pointer right before the networked m_nRevives. A TF2
-    // update that moves either one fails this check instead of a bad write.
+    // The live TF2 build keeps the reviver as an entity handle, not the raw
+    // CTFPlayer* of the 2013 source: AddMarkerHealth looks it up in the entity
+    // list and returns at once when it does not resolve. It sits between the
+    // networked m_hOwner and m_nRevives (32-bit 1220/1224/1228, 64-bit
+    // 1560/1564/1568). A TF2 update that moves them fails this check instead
+    // of a bad write.
+    int owner = FindSendPropInfo("CTFReviveMarker", "m_hOwner");
     int nRevives = FindSendPropInfo("CTFReviveMarker", "m_nRevives");
-    if (reviver <= 0 || (pointerSize != 4 && pointerSize != 8) || nRevives != reviver + pointerSize)
+    if (owner <= 0 || nRevives != owner + 8)
     {
-        FormatEx(reason, maxlen, "CTFReviveMarker layout changed (m_pReviver %d + %d != m_nRevives %d)", reviver, pointerSize, nRevives);
+        FormatEx(reason, maxlen, "CTFReviveMarker layout changed (m_hOwner %d + 8 != m_nRevives %d)", owner, nRevives);
         return false;
     }
-    g_RenownReviveMarkerReviverOffset = reviver;
-    g_RenownRevivePointerSize = pointerSize;
+    g_RenownReviveMarkerReviverOffset = owner + 4;
+    g_RenownReviveNativeStalls = 0;
     return true;
 }
 
@@ -178,88 +181,18 @@ bool BindReviveMarkerToOwner(int owner, int marker)
     return GetEntDataEnt2(owner, forcedSkinOffset + 4) == marker;
 }
 
-// Writes CTFReviveMarker::m_pReviver, a real CTFPlayer pointer that
-// AddMarkerHealth calls into. -1 clears it.
+// Writes CTFReviveMarker's reviver handle, the player AddMarkerHealth credits.
+// -1 clears it.
 bool SetReviveMarkerReviver(int marker, int helper)
 {
     if (g_RenownReviveMarkerReviverOffset <= 0 || !IsValidEntity(marker))
     {
         return false;
     }
-    int low = 0;
-    int high = 0;
-    if (helper != -1 && (!IsRenownPlayer(helper) || !GetRenownEntityPointer(helper, low, high)))
+    if (helper != -1 && !IsRenownPlayer(helper))
     {
         return false;
     }
-    SetEntData(marker, g_RenownReviveMarkerReviverOffset, low, 4, false);
-    if (g_RenownRevivePointerSize == 8)
-    {
-        SetEntData(marker, g_RenownReviveMarkerReviverOffset + 4, high, 4, false);
-    }
-    return true;
-}
-
-// A player's CBaseEntity* stays the same while the client is connected.
-int g_RenownRevivePointerUserId[MAXPLAYERS + 1];
-int g_RenownRevivePointerLow[MAXPLAYERS + 1];
-int g_RenownRevivePointerHigh[MAXPLAYERS + 1];
-
-// The real pointer of a client entity, as two 32-bit halves (high is 0 on a
-// 32-bit server). SourceMod has no native for it on 64-bit, so SetEntPropEnt
-// writes it into env_laser's m_pSprite (a CBaseEntity* datamap field) on a
-// scratch entity that is never spawned, and the halves are read back from
-// there. Writing them back must give the same entity again, else no pointer.
-bool GetRenownEntityPointer(int client, int &low, int &high)
-{
-    int userid = GetClientUserId(client);
-    if (g_RenownRevivePointerUserId[client] == userid && userid != 0)
-    {
-        low = g_RenownRevivePointerLow[client];
-        high = g_RenownRevivePointerHigh[client];
-        return true;
-    }
-    // Set until a read finishes: if SourceMod ever refuses the field and the
-    // callback aborts, the next call gives up instead of erroring again.
-    static bool trying;
-    if (trying)
-    {
-        return false;
-    }
-    trying = true;
-    int scratch = CreateEntityByName("env_laser");
-    if (scratch == -1)
-    {
-        trying = false;
-        return false;
-    }
-    bool ok = false;
-    // FindDataMapInfo reports this FIELD_CLASSPTR as PropField_Unsupported
-    // (seen on SourceMod 1.13, 64-bit TF2), but SetEntPropEnt and
-    // GetEntPropEnt handle it. The read back below is the real check.
-    int field = FindDataMapInfo(scratch, "m_pSprite");
-    if (field > 0)
-    {
-        SetEntPropEnt(scratch, Prop_Data, "m_pSprite", client);
-        low = GetEntData(scratch, field, 4);
-        high = g_RenownRevivePointerSize == 8 ? GetEntData(scratch, field + 4, 4) : 0;
-        SetEntPropEnt(scratch, Prop_Data, "m_pSprite", -1);
-        SetEntData(scratch, field, low, 4);
-        if (g_RenownRevivePointerSize == 8)
-        {
-            SetEntData(scratch, field + 4, high, 4);
-        }
-        ok = (low != 0 || high != 0) && GetEntPropEnt(scratch, Prop_Data, "m_pSprite") == client;
-        SetEntPropEnt(scratch, Prop_Data, "m_pSprite", -1);
-    }
-    RemoveEntity(scratch);
-    trying = false;
-    if (!ok)
-    {
-        return false;
-    }
-    g_RenownRevivePointerUserId[client] = userid;
-    g_RenownRevivePointerLow[client] = low;
-    g_RenownRevivePointerHigh[client] = high;
-    return true;
+    SetEntDataEnt2(marker, g_RenownReviveMarkerReviverOffset, helper, false);
+    return GetEntDataEnt2(marker, g_RenownReviveMarkerReviverOffset) == helper;
 }

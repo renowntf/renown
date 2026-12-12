@@ -29,11 +29,13 @@ jobs:
     timeout-minutes: 20
     services:
       mongo:
-        image: mongo:7
+        image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02 # 7
         ports:
           - 27017:27017
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5

@@ -18,6 +18,9 @@ game/tf/addons/sourcemod/plugins/*.smx
 tools/.sourcemod
 *.png
 *.webm
+# The tear model tests are dev-only: not in the API image.
+apps/server/src/tear
+apps/server/tear.pins.json
 
 # The docs app ships its own icons (favicon, apple icon).
 !apps/fumadocs/public/**/*.png

@@ -265,6 +265,20 @@
 		outline-offset: -3px;
 	}
 
+	/* The open sheet scrolls inside itself, so it wears its own paper: the
+	 * cut-paper underlay (cut/cut-paper.css) is one box tall and scrolls away
+	 * with the first screen, which left Join, the queue notes and Cancel on
+	 * the dark scene once a match was found. */
+	.lb[data-sheet="true"] .pl-sheet.is-compact {
+		background: var(--rn-fill-paper);
+		background-attachment: local;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact::before,
+	.lb[data-sheet="true"] .pl-sheet.is-compact::after {
+		display: none;
+	}
+
 	.lb[data-sheet="true"] .pl-sheet.is-compact > .pl-go:not(.pt-queue) {
 		position: sticky;
 		bottom: -18px;

@@ -48,7 +48,7 @@ public void RenownTest_ExpeditionSpawns()
     int wide;
     for (int index = 0; index < places; index++)
     {
-        if (g_RenownNavPlaces.Get(index, 3) >= RENOWN_SPOT_HULL_WIDTH * RENOWN_TIER_MAX_GIANT_SCALE)
+        if (view_as<float>(g_RenownNavPlaces.Get(index, 3)) >= RENOWN_SPOT_HULL_WIDTH * RENOWN_TIER_MAX_GIANT_SCALE)
         {
             wide++;
         }

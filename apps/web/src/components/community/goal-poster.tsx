@@ -1,7 +1,7 @@
 // The community goal in the lobby's Today list, as a boss poster: the boss
 // itself on the fight's dark stage (its picture, boss-portrait.ts), its name,
-// today's weak class as TF2's class emblem and the boss bar with its numbers;
-// under it the numbers as tiles (the mercs in the fight, and your rank and
+// today's weak class as TF2's scoreboard class icon and the boss bar with its
+// numbers; under it the numbers as tiles (the mercs in the fight, and your rank and
 // damage once you are signed in), the prize as its art, and the way into the
 // fight, which the whole card is. The card's shell, its head and the picking
 // of the goal: community-goal-card.tsx. Styles: styles/community/
@@ -44,8 +44,8 @@ export function tileNumber(value: number): string {
 	return value < 100_000 ? fmt(value) : COMPACT.format(value);
 }
 
-/** Today's weak class: the fight's reticle, TF2's class emblem (the class's
- * name where there is none) and what a hit as that class is worth. */
+/** Today's weak class: the fight's reticle, TF2's scoreboard class icon (the
+ * class's name where there is none) and what a hit as that class is worth. */
 function WeakToday({ entry }: { entry: CommunityGoalEntry }) {
 	const weak = entry.definition.classWeakPoint;
 	const classId = entry.state.weakClass;
@@ -63,7 +63,7 @@ function WeakToday({ entry }: { entry: CommunityGoalEntry }) {
 			Weak to{" "}
 			{icon ? (
 				// biome-ignore lint/performance/noImgElement: local icon
-				<img alt={name} height={384} src={icon} width={512} />
+				<img alt={name} height={64} src={icon} width={64} />
 			) : (
 				name
 			)}

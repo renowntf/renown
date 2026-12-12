@@ -114,7 +114,8 @@ export function LoadoutView({
 	if (!merc) {
 		return null;
 	}
-	const classIcon = CLASS_ICON_URLS[merc.id] ?? "/assets/tf2/class-soldier.png";
+	const classIcon =
+		CLASS_ICON_URLS[merc.id] ?? "/assets/renown/robots/soldier.png";
 	const classCounts = tokenCounts(inventory, "class", merc.id);
 	const classBest = bestTier(classCounts);
 	const equipped = SPELLS.find(

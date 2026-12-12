@@ -15,7 +15,10 @@ export type PortalTab =
 	| "contracts"
 	| "pass"
 	| "season"
-	| "shop";
+	| "shop"
+	// The match you are in, as it happens (/live). Not in the menu: the
+	// match bar on every screen leads to it while a match is on.
+	| "live";
 
 export interface TabEntry {
 	glyph: GlyphName;

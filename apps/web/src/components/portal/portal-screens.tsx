@@ -2,10 +2,14 @@
 
 // The screen under each tab but the lobby (Play is the lobby itself, drawn by
 // renown-portal.tsx): the season Pass, Loadout, Items, Stats, Records,
-// Contracts, the holiday event and the Store. The portal (renown-portal.tsx)
+// Contracts, the holiday event, the Store and the live match. The portal (renown-portal.tsx)
 // owns the data and hands each screen its part.
 
-import type { PortalSnapshot } from "@renown/game-data";
+import type {
+	LiveMatch,
+	PlaylistState,
+	PortalSnapshot,
+} from "@renown/game-data";
 import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
 import type { ComponentProps } from "react";
@@ -33,6 +37,9 @@ const ContractsView = dynamic(() =>
 );
 const LazyItemsView = dynamic(() =>
 	import("./items-view").then((m) => m.ItemsView)
+);
+const LiveScreen = dynamic(() =>
+	import("./live-screen").then((m) => m.LiveScreen)
 );
 const LoadoutView = dynamic(() =>
 	import("./loadout-view").then((m) => m.LoadoutView)
@@ -67,12 +74,17 @@ type ItemsProps = ComponentProps<typeof ItemsView>;
 interface PortalScreenProps {
 	authenticated: boolean;
 	inventory: TokenInventory;
+	/** The match the signed-in player is in right now, if any. */
+	live: LiveMatch | null;
 	/** The photograph of the mission on the lobby's order sheet. */
 	missionPhoto: string;
 	now: number;
+	onOpenContracts: () => void;
+	onOpenPlay: () => void;
 	onOpenRecords: (href: string) => void;
 	onTradePage: ItemsProps["onPageChange"];
 	onTradeTokens: ItemsProps["onTradeTokens"];
+	playlists: readonly PlaylistState[];
 	/** The records screen on show: its path and query. */
 	recordsLocation: string;
 	snapshot: PortalSnapshot;
@@ -109,11 +121,15 @@ export function PortalScreen(props: PortalScreenProps) {
 function TabScreen({
 	authenticated,
 	inventory,
+	live,
 	missionPhoto,
 	now,
+	onOpenContracts,
+	onOpenPlay,
 	onOpenRecords,
 	onTradePage,
 	onTradeTokens,
+	playlists,
 	recordsLocation,
 	snapshot,
 	steamId,
@@ -202,6 +218,18 @@ function TabScreen({
 			);
 		case "shop":
 			return <LazyStoreView {...store} you={{ ...you, steamId }} />;
+		case "live":
+			return (
+				<LiveScreen
+					authenticated={authenticated}
+					match={live}
+					now={now}
+					onOpenContracts={onOpenContracts}
+					onOpenPlay={onOpenPlay}
+					playlists={playlists}
+					snapshot={snapshot}
+				/>
+			);
 		default:
 			return null;
 	}

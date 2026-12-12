@@ -420,3 +420,55 @@ describe("what a party sees", () => {
 		).toMatchObject({ etaSeconds: 120, stage: "starting" });
 	});
 });
+
+describe("a server off every playlist", () => {
+	// An AOT test server on its own map: it counts toward Missions, but it
+	// never changes mission by itself (renown_playlist "").
+	const aot = (fields: Partial<StoredServerHeartbeat> = {}) =>
+		server({
+			connectAddress: "203.0.113.7:27017",
+			label: "Example AOT",
+			map: "ctf_2fort",
+			maxPlayers: 10,
+			missionId: "example_aot_route",
+			playlistId: undefined,
+			serverId: "aot-01",
+			...fields,
+		});
+
+	test("is never ordered to load a mission: the party goes to a server that can", () => {
+		const result = plan(
+			[aot(), server()],
+			[ticket(1, { entryIds: [DECOY.id] })]
+		);
+		expect(result.seats.get(ticket(1)._id)).toMatchObject({
+			entryId: DECOY.id,
+			order: [DECOY.id],
+			serverId: "missions-01",
+		});
+	});
+
+	test("does not seat a party for a mission it does not run", () => {
+		const result = plan([aot()], [ticket(1, { entryIds: [DECOY.id] })]);
+		expect(result.seats.size).toBe(0);
+		expect(result.unseated.map((waiting) => waiting._id)).toEqual([
+			ticket(1)._id,
+		]);
+	});
+
+	test("an order it was given is not taken for its mission", () => {
+		const result = plan([aot()], [ticket(1, { entryIds: [DECOY.id] })], {
+			orders: [order({ _id: "aot-01" })],
+		});
+		expect(result.seats.size).toBe(0);
+	});
+
+	test("still takes a party that wants any mission", () => {
+		const result = plan([aot()], [ticket(1)]);
+		expect(result.seats.get(ticket(1)._id)).toMatchObject({
+			order: null,
+			preparing: false,
+			serverId: "aot-01",
+		});
+	});
+});

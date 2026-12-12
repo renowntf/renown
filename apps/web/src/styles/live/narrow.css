@@ -111,19 +111,20 @@
 	.lv-merc {
 		flex-wrap: wrap;
 		row-gap: 8px;
-		padding: 12px 22px 10px 60px;
+		padding: 12px 22px 10px 58px;
 		margin-left: 12px;
 	}
 
 	.lv-merc__class {
 		top: 32px;
-		left: -18px;
-		width: 76px;
-		height: 57px;
+		left: 12px;
+		width: 36px;
+		height: 36px;
 	}
 
 	.lv-merc > .rn-stamp {
 		top: 32px;
+		left: 0;
 		font-size: 14px;
 	}
 

@@ -4,14 +4,14 @@
 // TEAR_MONGO_URL=mongodb://127.0.0.1:27391 bun run test:tear
 // Example data only: the Steam IDs and names in the models are made up.
 
-const mongoUrl = process.env.TEAR_MONGO_URL;
-if (!mongoUrl) {
-	throw new Error("TEAR_MONGO_URL is not set: point it at a local MongoDB");
-}
-const mongoHost = new URL(mongoUrl).hostname;
-if (!(mongoHost === "127.0.0.1" || mongoHost === "localhost")) {
-	throw new Error("The tear models only run on a local MongoDB");
-}
+import {
+	localMongoUrl,
+	runDatabasePrefix,
+	TEAR_DB_PREFIX,
+} from "./local-mongo";
+
+const mongoUrl = localMongoUrl();
+const databaseName = `${runDatabasePrefix()}${process.pid}`;
 
 /** The game server token the models sign syncs with. */
 export const SYNC_TOKEN = "tear-sync-token-0123456789abcdef0123";
@@ -21,7 +21,7 @@ const testEnv: Record<string, string> = {
 	BETTER_AUTH_SECRET: "tear-better-auth-secret-0123456789abcdef",
 	BETTER_AUTH_URL: ORIGIN,
 	CORS_ORIGIN: ORIGIN,
-	DATABASE_URL: `${mongoUrl.replace(/\/$/, "")}/renown_tear_${process.pid}`,
+	DATABASE_URL: `${mongoUrl}/${databaseName}`,
 	NODE_ENV: "production",
 	POLAR_ACCESS_TOKEN: "tear-polar-token",
 	POLAR_SUCCESS_URL: `${ORIGIN}/store`,
@@ -60,6 +60,14 @@ export const db = client;
 
 /** Empties every collection (indexes stay) and the API's caches. */
 export async function freshDatabase(): Promise<void> {
+	if (
+		db.databaseName !== databaseName ||
+		!db.databaseName.startsWith(TEAR_DB_PREFIX)
+	) {
+		throw new Error(
+			`The tear models only empty their own database, not ${db.databaseName}`
+		);
+	}
 	const collections = await db
 		.listCollections({}, { nameOnly: true })
 		.toArray();

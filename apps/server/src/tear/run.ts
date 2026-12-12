@@ -14,6 +14,8 @@ import { fileURLToPath } from "node:url";
 
 import { MongoClient } from "mongodb";
 
+import { localMongoUrl, runDatabasePrefix } from "./local-mongo";
+
 interface Pin {
 	bug?: boolean;
 	file: string;
@@ -22,10 +24,11 @@ interface Pin {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const mongoUrl = process.env.TEAR_MONGO_URL;
-if (!mongoUrl) {
-	throw new Error("TEAR_MONGO_URL is not set: point it at a local MongoDB");
-}
+const mongoUrl = localMongoUrl();
+// The hosts this run starts name their databases after it (boot.ts), so the
+// cleanup below drops only this run's, never another run's on the same machine.
+process.env.TEAR_RUN_ID = String(process.pid);
+const ownDatabases = runDatabasePrefix();
 const runs = process.env.TEAR_RUNS ?? "100";
 const time = process.env.TEAR_TIME ?? "3m";
 
@@ -72,7 +75,7 @@ try {
 	try {
 		const { databases } = await client.db().admin().listDatabases();
 		for (const { name } of databases) {
-			if (name.startsWith("renown_tear_")) {
+			if (name.startsWith(ownDatabases)) {
 				await client.db(name).dropDatabase();
 			}
 		}

@@ -1,5 +1,5 @@
 /*
- * The live board: the home screen while the player is in a match.
+ * The live board: the live match page (/live) while the player is in a match.
  *
  *   head     the map photo behind hazard tape, the mission name, and the wave
  *            and match clock on a paper stub
@@ -7,6 +7,7 @@
  *   radar    the map from above with a numbered marker per merc, and its key
  *   squad    the in-game scoreboard as roster tags: class coin, name, numbers
  *   side     the player's contracts as tickets, and what the match has paid
+ *   none     the live page with no match on
  *
  * Tokens and shared parts live in index.css, cut.css and shapes.css.
  */
@@ -18,4 +19,5 @@
 @import "./live/squad.css";
 @import "./live/side.css";
 @import "./live/foot.css";
+@import "./live/none.css";
 @import "./live/narrow.css";

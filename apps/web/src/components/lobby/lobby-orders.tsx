@@ -42,7 +42,7 @@ export function LobbyOrders({
 	live: LiveMatch | null;
 	/** Closes the panel where it opens over the lobby (a narrow screen). */
 	onClose: () => void;
-	/** Opens the live board of the match you are in (live-sheet.tsx). */
+	/** Opens the live match page (/live) of the match you are in. */
 	onOpenLive: () => void;
 	onOpenTab: (tab: "contracts" | "inventory") => void;
 	/** Opens the mission picker over the lobby (the service record's first-mission button). */
@@ -78,7 +78,7 @@ export function LobbyOrders({
 								{live.wave}
 							</small>
 						</span>
-						<span className="lb-live__go">Live board</span>
+						<span className="lb-live__go">Live match</span>
 					</button>
 				) : null}
 				<BirthdayNotice
