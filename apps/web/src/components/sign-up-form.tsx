@@ -149,7 +149,7 @@ export default function SignUpForm({
 			</form>
 
 			<button className="rn-textlink" onClick={onSwitchToSignIn} type="button">
-				Already enlisted? Sign in
+				Have an account? Sign in
 			</button>
 		</>
 	);

@@ -90,7 +90,7 @@ export function emptyWords(
 	owned: number,
 	headsDown: boolean,
 	signedIn = true
-): { hint?: string; title: string } {
+): { hint?: string; how?: boolean; title: string } {
 	if (!signedIn) {
 		// Signed out, the backpack is not empty: it is not open yet.
 		return {
@@ -104,15 +104,13 @@ export function emptyWords(
 	}
 	if (filter === "heads" && !searching) {
 		return {
-			hint: "Robots drop their heads now and then. Grab one before it fades and it comes home in your backpack.",
+			hint: "Robots drop their heads now and then. Grab one before it fades. It comes home when the run ends with you still in it; leave early and that run's heads are lost.",
 			title: "No heads yet",
 		};
 	}
 	if (owned > 0) {
 		return { title: "No item matches" };
 	}
-	return {
-		hint: "Contracts pay in badges, spells and tokens, and robots drop their heads. Finish one contract and your first item lands here.",
-		title: "Backpack is empty",
-	};
+	// Nothing at all yet: the card shows what fills it (items-backpack-sheet).
+	return { how: true, title: "Backpack is empty" };
 }

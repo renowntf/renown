@@ -82,6 +82,7 @@ export * from "./levels-answer";
 export * from "./live-counts";
 export * from "./live-match";
 export * from "./live-radar";
+export * from "./live-watch";
 export * from "./map-unlocks";
 export * from "./maps";
 export * from "./matchmaking-settings";

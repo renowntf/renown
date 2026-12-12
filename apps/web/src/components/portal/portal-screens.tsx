@@ -211,7 +211,6 @@ function TabScreen({
 		case "live":
 			return (
 				<LiveScreen
-					authenticated={authenticated}
 					match={live}
 					now={now}
 					onOpenContracts={onOpenContracts}

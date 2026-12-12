@@ -41,6 +41,70 @@ describe("live radar", () => {
 		expect(newerRadar(older, null)).toBe(older);
 	});
 
+	test("reads the horde, Tanks, the bomb, the hatch and the wave", () => {
+		const radar = parseLiveRadar({
+			...REPORT,
+			bomb: { carrierId: "41", x: 5, y: 6 },
+			hatch: { x: -900, y: 1200 },
+			players: [
+				{
+					alive: true,
+					bot: true,
+					classId: "heavy",
+					id: "7",
+					team: "red",
+					x: 1,
+					y: 2,
+					yaw: 0,
+				},
+				{
+					alive: true,
+					classId: "scout",
+					id: "8",
+					team: "green",
+					x: 1,
+					y: 2,
+					yaw: 0,
+				},
+			],
+			robots: [
+				{ classId: "heavy", giant: true, id: "41", x: 5, y: 6, yaw: 90 },
+				{ classId: "nope", giant: "yes", id: "42", x: 7, y: 8, yaw: 0 },
+				{ giant: false, id: "", x: 7, y: 8, yaw: 0 },
+			],
+			tanks: [
+				{ health: 1.4, id: "77", x: 0, y: 900 },
+				{ id: "78", x: 0, y: 900 },
+			],
+			wave: 3.7,
+		});
+		expect(radar?.players).toEqual([
+			{
+				alive: true,
+				bot: true,
+				classId: "heavy",
+				id: "7",
+				team: "red",
+				x: 1,
+				y: 2,
+				yaw: 0,
+			},
+			{ alive: true, classId: "scout", id: "8", x: 1, y: 2, yaw: 0 },
+		]);
+		expect(radar?.robots).toEqual([
+			{ classId: "heavy", giant: true, id: "41", x: 5, y: 6, yaw: 90 },
+			{ classId: null, giant: false, id: "42", x: 7, y: 8, yaw: 0 },
+		]);
+		expect(radar?.tanks).toEqual([{ health: 1, id: "77", x: 0, y: 900 }]);
+		expect(radar?.bomb).toEqual({ carrierId: "41", x: 5, y: 6 });
+		expect(radar?.hatch).toEqual({ x: -900, y: 1200 });
+		expect(radar?.wave).toBe(3);
+		// An older game server sends none of it.
+		const older = parseLiveRadar(REPORT);
+		expect(older && "robots" in older).toBe(false);
+		expect(parseLiveRadar({ ...REPORT, bomb: null })?.bomb).toBeNull();
+	});
+
 	test("each server has its own topic", () => {
 		expect(liveRadarTopic("ab12")).toBe("live:ab12");
 	});

@@ -1,0 +1,233 @@
+"use client";
+
+// The public half of the live page (/live): every running match on a public
+// server, each leading to its own watch page (/live/<serverId>) with the
+// map from above. With none running it lists the last finished ones, each
+// leading to its run report while that page is open, and a way to Play.
+
+import {
+	findMapById,
+	isPlaylistId,
+	playlistById,
+	WATCH_DELAY_MS,
+	type WatchListMatch,
+	type WatchRecentMatch,
+	watchMatchPath,
+} from "@renown/game-data";
+import type { Route } from "next";
+import Image from "next/image";
+import Link from "next/link";
+
+import { mapThumbnail } from "../map-photos";
+import { DIFFICULTY_LABELS } from "../playlist-data";
+import { timeAgo } from "../timer-words";
+import { useWatchList } from "../use-watch";
+import { formatDuration } from "./shared";
+
+const MODE_LABELS: Readonly<Record<WatchListMatch["mode"], string>> = {
+	aot: "Attack on Teufort",
+	expedition: "Expedition",
+	rift: "Mann vs. Machine",
+};
+
+/** What the match is: its playlist, or else its mode. */
+function kindOf(match: {
+	mode: WatchListMatch["mode"];
+	playlistId?: string | null;
+}) {
+	return match.playlistId && isPlaylistId(match.playlistId)
+		? playlistById(match.playlistId).label
+		: MODE_LABELS[match.mode];
+}
+
+/** "Wave 3 of 7", "Threat 12", or the phase when it says more. */
+export function watchProgress(match: WatchListMatch): string {
+	if (match.phase === "won") {
+		return "Mission clear";
+	}
+	if (match.phase === "lost") {
+		return "Overrun";
+	}
+	if (match.threat !== null && match.mode === "expedition") {
+		return `Threat ${match.threat}`;
+	}
+	return match.waves
+		? `Wave ${match.wave} of ${match.waves}`
+		: `Wave ${match.wave}`;
+}
+
+function MatchCard({ match, now }: { match: WatchListMatch; now: number }) {
+	const map = findMapById(match.mapId)?.label ?? match.mapId;
+	const seconds = Math.max(
+		0,
+		Math.floor((now - Date.parse(match.startedAt)) / 1000)
+	);
+	const facts = [
+		kindOf(match),
+		match.difficulty
+			? (DIFFICULTY_LABELS[match.difficulty] ?? match.difficulty)
+			: null,
+		match.serverLabel,
+	].filter(Boolean);
+	return (
+		<li>
+			<Link
+				className="lv-watch__card"
+				data-testid="live-watch-match"
+				href={watchMatchPath(match.serverId) as Route}
+			>
+				<span className="lv-watch__photo">
+					<Image
+						alt=""
+						fill
+						sizes="(max-width: 760px) 100vw, 360px"
+						src={mapThumbnail(match.mapId)}
+					/>
+					<span className="lv-watch__lamp">Live</span>
+				</span>
+				<span className="lv-watch__text">
+					<b>{match.missionTitle || map}</b>
+					<span>{match.missionTitle ? map : null}</span>
+					<small>{facts.join(", ")}</small>
+				</span>
+				<span className="lv-watch__nums">
+					<span>
+						<b>{watchProgress(match)}</b>
+					</span>
+					<span>
+						{match.players} of {match.maxPlayers} mercs
+					</span>
+					<span role="timer">{formatDuration(seconds)}</span>
+				</span>
+				<span className="rn-btn rn-btn--sm rn-btn--go lv-watch__go">Watch</span>
+			</Link>
+		</li>
+	);
+}
+
+function RecentCard({ match, now }: { match: WatchRecentMatch; now: number }) {
+	const map = findMapById(match.mapId)?.label ?? match.mapId;
+	const body = (
+		<>
+			<span className="lv-watch__photo is-small">
+				<Image alt="" fill sizes="120px" src={mapThumbnail(match.mapId)} />
+			</span>
+			<span className="lv-watch__text">
+				<b>{match.missionTitle || map}</b>
+				<small>
+					{[
+						match.missionTitle ? map : null,
+						MODE_LABELS[match.mode],
+						match.completed
+							? "Cleared"
+							: match.wave > 0
+								? `Reached wave ${match.wave}`
+								: null,
+						`${match.players} ${match.players === 1 ? "merc" : "mercs"}`,
+					]
+						.filter(Boolean)
+						.join(", ")}
+				</small>
+			</span>
+			<span className="lv-watch__when">{timeAgo(match.endedAt, now)}</span>
+		</>
+	);
+	return (
+		<li>
+			{match.runPath ? (
+				<Link
+					className="lv-watch__card is-recent"
+					data-testid="live-watch-recent"
+					href={match.runPath as Route}
+				>
+					{body}
+				</Link>
+			) : (
+				<div
+					className="lv-watch__card is-recent"
+					data-testid="live-watch-recent"
+				>
+					{body}
+				</div>
+			)}
+		</li>
+	);
+}
+
+export function WatchList({
+	exclude,
+	inMatch,
+	notice,
+	now,
+	onOpenPlay,
+}: {
+	/** Your own match's server: it is on the page already. */
+	exclude?: string;
+	inMatch: boolean;
+	/** A line on top, as when the match asked for has ended. */
+	notice?: string;
+	now: number;
+	onOpenPlay: () => void;
+}) {
+	const list = useWatchList();
+	const matches = (list?.matches ?? []).filter(
+		(match) => match.serverId !== exclude
+	);
+	const recent = list?.recent ?? [];
+	const delay = Math.round(WATCH_DELAY_MS / 1000);
+	return (
+		<section
+			aria-labelledby="lv-watch-title"
+			className="lv-watch"
+			data-testid="live-watch"
+		>
+			<header className="lv-watch__head">
+				<h2 id="lv-watch-title">
+					{inMatch ? "Other live matches" : "Live matches"}
+				</h2>
+				<p>
+					{`Watch any public match from above, mercs and robots as they move. Positions run ${delay} seconds behind the game.`}
+				</p>
+			</header>
+			{notice ? (
+				<p className="lv-watch__notice" role="status">
+					{notice}
+				</p>
+			) : null}
+			{list === null ? null : matches.length > 0 ? (
+				<ul aria-label="Running now" className="lv-watch__list">
+					{matches.map((match) => (
+						<MatchCard key={match.serverId} match={match} now={now} />
+					))}
+				</ul>
+			) : (
+				<div className="lv-watch__quiet" data-testid="live-watch-quiet">
+					<h3>
+						{inMatch
+							? "No other public match is on"
+							: "No public match is on right now"}
+					</h3>
+					{recent.length > 0 ? (
+						<>
+							<p>The last ones played:</p>
+							<ul aria-label="Just played" className="lv-watch__list is-recent">
+								{recent.map((match) => (
+									<RecentCard key={match.id} match={match} now={now} />
+								))}
+							</ul>
+						</>
+					) : null}
+					{inMatch ? null : (
+						<button
+							className="rn-btn rn-btn--go"
+							onClick={onOpenPlay}
+							type="button"
+						>
+							Play
+						</button>
+					)}
+				</div>
+			)}
+		</section>
+	);
+}

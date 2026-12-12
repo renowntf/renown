@@ -26,7 +26,7 @@ export const SCENES: Readonly<
 		title: "Items",
 	},
 	live: {
-		line: "Your match as it happens",
+		line: "Every public match as it happens, and yours",
 		title: "Live match",
 	},
 	loadout: {
@@ -78,7 +78,7 @@ export type LocationState = {
 };
 
 /** The screen a URL stands for, so Back and Forward restore it. Every Play
- * address (/, /play, /play/<playlist>, /expeditions) is the lobby. */
+ * address (/, /play, /play/<playlist>) is the lobby. */
 export function locationState(pathname: string): LocationState | null {
 	const path = pathname.replace(/\/+$/, "") || "/";
 	if (path === "/") {
@@ -87,12 +87,13 @@ export function locationState(pathname: string): LocationState | null {
 	if (path === PLAY_PATH) {
 		return { playlist: DEFAULT_PLAYLIST_ID, tab: "portal" };
 	}
-	if (path === "/expeditions") {
-		return { playlist: "expeditions", tab: "portal" };
-	}
 	// Every records screen (a board, a run, a merc) is the Records tab.
 	if (path === "/records" || path.startsWith("/records/")) {
 		return { tab: "records" };
+	}
+	// A public match on the watch page (/live/<serverId>) is the Live tab.
+	if (/^\/live\/[A-Za-z0-9_-]{1,64}$/.test(path)) {
+		return { tab: "live" };
 	}
 	// /locker was the old name of the Loadout's cosmetics shelves.
 	if (path === "/locker") {
