@@ -25,6 +25,7 @@ export type ModifierId =
 	| "double_xp"
 	| "x10"
 	| "big_squad"
+	| "haunted"
 	| "no_respawn"
 	| BotMultiplierId;
 

@@ -203,8 +203,8 @@ describe("ways in", () => {
 
 	test("zero rows: no way to any board page", () => {
 		for (const href of [
-			"/stats",
-			"/stats#maps",
+			"/records?view=leaderboards",
+			"/records?view=achievements",
 			"/records",
 			"/records?view=gauntlet",
 			"/records/map",
@@ -229,7 +229,7 @@ describe("ways in", () => {
 		expect(way("/records/map")).toBe("true");
 		expect(way("/records/map/mvm_mannworks")).toBe("true");
 		expect(way("/records/map/mvm_decoy")).toBe("false");
-		expect(way("/stats#maps")).toBe("true");
+		expect(way("/records?view=leaderboards")).toBe("true");
 		expect(way("/records?view=ranking")).toBe("false");
 	});
 
@@ -246,16 +246,24 @@ describe("ways in", () => {
 
 	test("a level board: only while it has rows", () => {
 		answer(store.gateRead, only("levels"));
-		expect(way("/stats?board=class&class=pyro")).toBe("false");
+		expect(way("/records?view=leaderboards&board=class&class=pyro")).toBe(
+			"false"
+		);
 		answer(entities.levelPicksRead, {
 			...NO_LEVEL_PICKS,
 			class: ["pyro"],
 			classes: true,
 		});
-		expect(way("/stats?board=class&class=pyro")).toBe("true");
-		expect(way("/stats?board=class&class=scout")).toBe("false");
-		expect(way("/stats?board=classes")).toBe("true");
-		expect(way("/stats?board=quartermaster&class=pyro")).toBe("false");
+		expect(way("/records?view=leaderboards&board=class&class=pyro")).toBe(
+			"true"
+		);
+		expect(way("/records?view=leaderboards&board=class&class=scout")).toBe(
+			"false"
+		);
+		expect(way("/records?view=leaderboards&board=classes")).toBe("true");
+		expect(
+			way("/records?view=leaderboards&board=quartermaster&class=pyro")
+		).toBe("false");
 	});
 
 	test("links and tabs follow the way in", async () => {
@@ -312,14 +320,13 @@ describe("ways in", () => {
 		answer(store.gateRead, only("gauntlet"));
 		const gauntlet = render(<RecordsGateLinks className="x" />);
 		expect(gauntlet).toContain('href="/records"');
-		expect(gauntlet).not.toContain('href="/stats"');
 		answer(store.gateRead, only("runs"));
 		const links = render(<RecordsGateLinks className="x" />);
 		expect(links).toContain('href="/records"');
-		expect(links).toContain('href="/stats"');
+		expect(links).not.toContain('href="/stats"');
 		answer(store.gateRead, only("levels"));
 		expect(render(<RecordsGateLinks className="x" />)).toBe(
-			'<a class="x" href="/stats">Stats</a>'
+			'<a class="x" href="/records">Records</a>'
 		);
 	});
 });
@@ -327,14 +334,11 @@ describe("ways in", () => {
 describe("menus", () => {
 	test("the tabs follow their pages", () => {
 		expect(hookText(useBoardTabs)).toBe("[]");
-		answer(store.gateRead, only("levels"));
-		expect(hookText(useBoardTabs)).toBe('["stats"]');
-		answer(store.gateRead, only("timer"));
-		expect(hookText(useBoardTabs)).toBe('["records"]');
-		answer(store.gateRead, only("runs"));
-		expect(hookText(useBoardTabs)).toBe('["stats","records"]');
-		answer(store.gateRead, only("mvmStats"));
-		expect(hookText(useBoardTabs)).toBe('["stats"]');
+		// Stats is part of Records: any row opens the one tab.
+		for (const kind of ["levels", "timer", "runs", "mvmStats"] as const) {
+			answer(store.gateRead, only(kind));
+			expect(hookText(useBoardTabs)).toBe('["records"]');
+		}
 	});
 
 	test("the top menu shows the open board tabs only", () => {
@@ -344,18 +348,13 @@ describe("menus", () => {
 			expect(ids([])).not.toContain(tab);
 			expect(ids(RECORDS_TABS)).toContain(tab);
 		}
-		expect(ids(["stats"])).toContain("stats");
-		expect(ids(["stats"])).not.toContain("records");
+		expect(ids(RECORDS_TABS).map(String)).not.toContain("stats");
 		expect(menuTabs().map((entry) => entry.id)).toEqual(ids([]));
 	});
 
 	test("the phone bar keeps five slots, the Pass and the Store always", () => {
 		for (const season of [false, true]) {
-			const cases: readonly (readonly PortalTab[])[] = [
-				[],
-				["stats"],
-				RECORDS_TABS,
-			];
+			const cases: readonly (readonly PortalTab[])[] = [[], RECORDS_TABS];
 			for (const boards of cases) {
 				const slots = dockSlots(season, boards);
 				const tabs = slots.flatMap((slot) => slot.tabs);
@@ -374,13 +373,13 @@ describe("a page known closed", () => {
 	const closed = (href: string) => hookText(() => gate.useAddressClosed(href));
 
 	test("unknown is not closed: the server already decided", () => {
-		expect(closed("/stats")).toBe("false");
+		expect(closed("/records")).toBe("false");
 		expect(closed("/records/map/mvm_mannworks")).toBe("false");
 	});
 
 	test("the gate answered with no rows: every board page", () => {
 		answer(store.gateRead, NO_BOARD_KINDS);
-		for (const href of ["/stats", "/records", "/records/map/x", "/records/x"]) {
+		for (const href of ["/records", "/records/map/x", "/records/x"]) {
 			expect([href, closed(href)]).toEqual([href, "true"]);
 		}
 		expect(closed("/play")).toBe("false");

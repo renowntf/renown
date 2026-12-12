@@ -11,16 +11,11 @@ function logRequest(request: NextRequest): Promise<NextResponse> {
 	return logged(request) as unknown as Promise<NextResponse>;
 }
 
-// The API routes are logged; a Stats or Records page answers a real 404
-// while every board on it is empty (lib/records-proxy.ts).
+// The API routes are logged; a Records page answers a real 404 while every
+// board on it is empty (lib/records-proxy.ts). /stats sends to /records
+// (app/stats/page.tsx).
 export const proxy = recordsProxy((place) => boardPlaceOpen(place), logRequest);
 
 export const config = {
-	matcher: [
-		"/api/:path*",
-		"/stats",
-		"/stats/:path*",
-		"/records",
-		"/records/:path*",
-	],
+	matcher: ["/api/:path*", "/records", "/records/:path*"],
 };

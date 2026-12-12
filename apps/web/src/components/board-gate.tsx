@@ -79,7 +79,9 @@ export function useWayIn(href: string | null): boolean {
 			: null
 	);
 	const levels = useShared(
-		place?.page === "stats" && href?.includes("board=") ? levelPicksRead : null
+		place?.page === "records" && href?.includes("board=")
+			? levelPicksRead
+			: null
 	);
 	const mercs = useMercPages(
 		place?.page === "recordsPlayer" && place.entity ? [place.entity] : []

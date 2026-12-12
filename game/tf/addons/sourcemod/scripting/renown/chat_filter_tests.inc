@@ -23,7 +23,7 @@ public void RenownTest_ChatFilter()
     AssertTrue("tag found", SplitRenownChatTag("[BotManager] Bot lineup changed", tag, sizeof(tag), rest, sizeof(rest)));
     AssertStrEq("tag", tag, "BotManager");
     AssertStrEq("rest", rest, "Bot lineup changed");
-    AssertFalse("no tag on a Renown line", SplitRenownChatTag("Renown Every credit you pick up is XP", tag, sizeof(tag), rest, sizeof(rest)));
+    AssertFalse("no tag on a Renown line", SplitRenownChatTag("Every credit you pick up is XP", tag, sizeof(tag), rest, sizeof(rest)));
     AssertFalse("an unclosed bracket is no tag", SplitRenownChatTag("[oops", tag, sizeof(tag), rest, sizeof(rest)));
 
     // Quiet tags: BotManager and debug function names.
@@ -32,6 +32,9 @@ public void RenownTest_ChatFilter()
     AssertTrue("a function tag is internal", IsRenownChatQuietTag("OnTerritoryLost"));
     AssertFalse("AOT is not", IsRenownChatQuietTag("AOT"));
     AssertFalse("SM is not", IsRenownChatQuietTag("SM"));
+    AssertTrue("the untagged lineup note is internal", IsRenownChatQuietLine("Jun is choosing the current bot team lineup."));
+    AssertFalse("a bot's banter is not", IsRenownChatQuietLine("Heavy Bot : you took my name"));
+    AssertFalse("a Renown line is not", IsRenownChatQuietLine("Renown Wave 3 cleared"));
 
     // The lines from the screenshot.
     AssertEq("AOT join line rewritten", RewriteRenownChatLine("AOT", "Attack with the robots: type !blu to join BLU, !red to defend again.", line, sizeof(line)), 1);

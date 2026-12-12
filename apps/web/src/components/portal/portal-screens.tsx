@@ -1,7 +1,7 @@
 "use client";
 
 // The screen under each tab but the lobby (Play is the lobby itself, drawn by
-// renown-portal.tsx): the season Pass, Loadout, Items, Stats, Records,
+// renown-portal.tsx): the season Pass, Loadout, Items, Records,
 // Contracts, the holiday event, the Store and the live match. The portal (renown-portal.tsx)
 // owns the data and hands each screen its part.
 
@@ -18,7 +18,6 @@ import { useAddressClosed } from "../board-gate";
 import type { PortalTab } from "../shell/shell-tabs";
 import type { useTradeBoard } from "../use-trades";
 import type { ItemsView, TokenInventory } from "./items-view";
-import { TAB_ROUTES } from "./portal-routes";
 import { RecordsNav } from "./records-parts";
 import type { StoreView } from "./store-view";
 
@@ -62,9 +61,6 @@ const SeasonPassSheet = dynamic(() =>
 const StatsBoards = dynamic(() =>
 	import("./stats-leaderboards").then((m) => m.StatsBoards)
 );
-const StatsView = dynamic(() =>
-	import("./stats-view").then((m) => m.StatsView)
-);
 const LazyStoreView = dynamic(() =>
 	import("./store-view").then((m) => m.StoreView)
 );
@@ -97,9 +93,6 @@ interface PortalScreenProps {
 
 /** The board page a tab stands at, or the home address for any other. */
 function addressOf({ recordsLocation, tab }: PortalScreenProps): string {
-	if (tab === "stats") {
-		return TAB_ROUTES.stats;
-	}
 	return tab === "records" ? recordsLocation : "/";
 }
 
@@ -138,16 +131,33 @@ function TabScreen({
 	trades,
 	you,
 }: PortalScreenProps) {
-	const records = (location: string) => (
-		<RecordsView
-			authenticated={authenticated}
-			location={location}
-			mySteamId={steamId}
-			now={now}
-			onNavigate={onOpenRecords}
-			season={snapshot.season}
-		/>
-	);
+	// What was the Stats page: views of the Records hub now.
+	const stats = {
+		achievements: (
+			<AchievementsView
+				authenticated={authenticated}
+				inventory={inventory}
+				showcase={
+					<MyShowcase
+						authenticated={authenticated}
+						inventory={inventory}
+						snapshot={snapshot}
+					/>
+				}
+				snapshot={snapshot}
+				steamId={steamId}
+			/>
+		),
+		classes: <MyClassesAndWeapons authenticated={authenticated} />,
+		leaderboards: <StatsBoards snapshot={snapshot} />,
+		mvm: (
+			<MvmStatsScreen
+				authenticated={authenticated}
+				season={snapshot.season}
+				steamId={steamId}
+			/>
+		),
+	};
 	switch (tab) {
 		case "pass":
 			return (
@@ -175,39 +185,19 @@ function TabScreen({
 					you={you}
 				/>
 			);
-		case "stats":
+		case "records":
 			return (
-				<StatsView
-					achievements={
-						<AchievementsView
-							authenticated={authenticated}
-							inventory={inventory}
-							showcase={
-								<MyShowcase
-									authenticated={authenticated}
-									inventory={inventory}
-									snapshot={snapshot}
-								/>
-							}
-							snapshot={snapshot}
-							steamId={steamId}
-						/>
-					}
+				<RecordsView
 					authenticated={authenticated}
-					boards={<StatsBoards snapshot={snapshot} />}
-					classes={<MyClassesAndWeapons authenticated={authenticated} />}
-					mvm={
-						<MvmStatsScreen
-							authenticated={authenticated}
-							season={snapshot.season}
-							steamId={steamId}
-						/>
-					}
+					location={recordsLocation}
+					mySteamId={steamId}
+					now={now}
+					onNavigate={onOpenRecords}
+					season={snapshot.season}
 					snapshot={snapshot}
+					stats={stats}
 				/>
 			);
-		case "records":
-			return records(recordsLocation);
 		case "contracts":
 			return (
 				<ContractsView authenticated={authenticated} snapshot={snapshot} />

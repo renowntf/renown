@@ -140,7 +140,7 @@ describe("Sync notifications", () => {
 		expect(coins[0]).toMatchObject({
 			body: "Scrap Merchant: Gravel coin struck. +100 XP",
 			data: { achievementId: "scrap-merchant", tier: "0" },
-			link: "/stats#achievements",
+			link: "/records?view=achievements",
 			title: "Achievement unlocked!",
 		});
 	});

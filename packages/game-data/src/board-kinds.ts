@@ -4,11 +4,11 @@
 // one yes or no per kind (records-gate.ts); every page rule below is read
 // from this one list, never written again per page.
 
-/** The pages of the boards, by id. */
+/** The pages of the boards, by id. Stats was a page of its own until 12 Dec
+ *  2026: its boards are views of the Records hub now, and /stats opens the
+ *  signed-in merc's own page (apps/web app/stats). */
 export const BOARD_PAGES = [
-	/** /stats: every sub-tab. */
-	"stats",
-	/** /records: the hub and its views. */
+	/** /records: the hub and its views, the leaderboards too. */
 	"records",
 	/** /records/map: the wall of maps. */
 	"recordsMaps",
@@ -16,7 +16,8 @@ export const BOARD_PAGES = [
 	"recordsMap",
 	/** /records/[missionId]: one mission's boards. */
 	"recordsMission",
-	/** /records/player/[steamId]: one merc's records. */
+	/** /records/player/[steamId]: one merc's page, open for every merc with
+	 *  a Renown account (MERC_PAGE below), whatever the boards hold. */
 	"recordsPlayer",
 	/** /records/run/[runId]: one timed run. */
 	"recordsRun",
@@ -47,32 +48,32 @@ export const BOARD_KINDS = [
 		boards:
 			"Leaderboards: Season, Career level, Fastest Mission, Deepest Expedition; Play's Top mercs",
 		id: "leaderboards",
-		pages: ["stats"],
+		pages: ["records"],
 		source: "renown_leaderboard_entries",
 	},
 	{
 		boards: "Class level and All classes boards; Classes and weapons",
 		id: "levels",
-		pages: ["stats"],
+		pages: ["records"],
 		source: "renown_levels",
 	},
 	{
 		boards: "Weapon level and Quartermaster boards",
 		id: "weapons",
-		pages: ["stats"],
+		pages: ["records"],
 		source: "renown_weapon_mastery",
 	},
 	{
 		boards: "Right now: mercs in the field and servers up",
 		id: "servers",
-		pages: ["stats"],
+		pages: ["records"],
 		source: "renown_server_heartbeats, renown_server_progress (online now)",
 	},
 	{
 		boards:
 			"Latest runs, the wall of maps, map pages and their field report, the All of Renown strip",
 		id: "runs",
-		pages: ["stats", "records", "recordsMaps", "recordsMap"],
+		pages: ["records", "recordsMaps", "recordsMap"],
 		source: "renown_run_sessions",
 	},
 	{
@@ -85,7 +86,7 @@ export const BOARD_KINDS = [
 		boards:
 			"Time trials: mission boards, ranking, Top mercs, Your records, a merc's personal bests, run reports",
 		id: "timer",
-		pages: ["records", "recordsMission", "recordsPlayer", "recordsRun"],
+		pages: ["records", "recordsMission", "recordsRun"],
 		source: "renown_timer_pbs",
 	},
 	{
@@ -95,12 +96,11 @@ export const BOARD_KINDS = [
 		source: "renown_timer_feed",
 	},
 	{
-		// Shown on Stats > MvM stats (my stats, all mercs, stat boards). A
-		// merc with stats and no timed run still has nothing on
-		// /records/player, so the kind fills Stats alone.
-		boards: "MvM stats: my stats, all mercs, stat boards",
+		// Records > MvM stats (all mercs, stat boards); a merc's own sheet is
+		// on their page, which is open without any board.
+		boards: "MvM stats: all mercs, stat boards, a merc's own sheet",
 		id: "mvmStats",
-		pages: ["stats"],
+		pages: ["records"],
 		source: "renown_stat_totals",
 	},
 ] as const satisfies readonly BoardKind[];
@@ -126,14 +126,22 @@ export function kindsOfPage(page: BoardPageId): BoardKindId[] {
 	).map((kind) => kind.id);
 }
 
-/** A page is open when any of its kinds has rows. */
+/** A merc's own page: open for every merc with a Renown account, whatever
+ *  the boards hold (the merc rule is the API's, GET MERC_PAGES_PATH). Their
+ *  timed runs are one part of it, shown while they have one. */
+export const MERC_PAGE = "recordsPlayer" as const satisfies BoardPageId;
+
+/** A page is open when any of its kinds has rows; a merc's page always is
+ *  (whether that merc has one is asked of the API). */
 export function pageOpen(page: BoardPageId, kinds: BoardKinds): boolean {
-	return kindsOfPage(page).some((kind) => kinds[kind]);
+	return page === MERC_PAGE || kindsOfPage(page).some((kind) => kinds[kind]);
 }
 
-/** True when any page is open: the gate's old single word. */
+/** True when any board page is open: the gate's old single word. */
 export function anyPageOpen(kinds: BoardKinds): boolean {
-	return BOARD_PAGES.some((page) => pageOpen(page, kinds));
+	return BOARD_PAGES.some(
+		(page) => page !== MERC_PAGE && pageOpen(page, kinds)
+	);
 }
 
 export function isEntityPage(page: BoardPageId): page is EntityPageId {

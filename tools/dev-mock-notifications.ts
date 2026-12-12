@@ -132,7 +132,7 @@ const EXAMPLES: readonly Example[] = [
 		"achievement",
 		null,
 		"Buster Control, silver coin. 250 Sentry Busters stopped.",
-		"/stats#achievements",
+		"/records?view=achievements",
 		{},
 	],
 	[

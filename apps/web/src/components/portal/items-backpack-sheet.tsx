@@ -5,6 +5,7 @@
 // item's info box while a slot is pointed at. items-view.tsx owns the search,
 // sort and filters and hands over the items they leave.
 
+import { robotHeadArt } from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
@@ -17,6 +18,7 @@ import {
 	type emptyWords,
 	pickSound,
 } from "./items-backpack";
+import { spellArt, tokenArt } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
 
 /** When the backpack fills the window (styles/tf2-backpack.css). */
@@ -49,6 +51,51 @@ function usePackColumns(grid: HTMLElement | null): number {
 		};
 	}, [grid]);
 	return cols;
+}
+
+/** What fills an empty backpack, each in a slot of its own: a Sentry Buster's
+ * head, a Fireball, a Heavy token. Heads bank when the run ends with the merc
+ * still in it (plugin heads_sack.inc), so the card says so. */
+const WAYS_IN: readonly {
+	art: string;
+	how: string;
+	id: string;
+	label: string;
+}[] = [
+	{
+		art: robotHeadArt("sentry_buster"),
+		how: "Grab them off robots. They come home when the run ends with you in it. Leave early and that run's heads are lost.",
+		id: "heads",
+		label: "Robot heads",
+	},
+	{
+		art: spellArt("fireball"),
+		how: "Contracts pay them.",
+		id: "spells",
+		label: "Spells",
+	},
+	{
+		art: tokenArt("class:commando:heavy"),
+		how: "Contracts pay class and weapon tokens.",
+		id: "tokens",
+		label: "Tokens",
+	},
+];
+
+function WaysIn() {
+	return (
+		<ul className="bp-how" data-testid="backpack-ways-in">
+			{WAYS_IN.map((way) => (
+				<li className={`bp-how__way bp-cell--${way.id}`} key={way.id}>
+					<span aria-hidden="true" className="bp-how__slot">
+						<Image alt="" height={64} src={way.art} unoptimized width={64} />
+					</span>
+					<b>{way.label}</b>
+					<small>{way.how}</small>
+				</li>
+			))}
+		</ul>
+	);
 }
 
 export type BackpackSort = "type" | "name" | "count";
@@ -88,6 +135,7 @@ function Inspect({
 			<aside aria-label="Item details" className="bp-inspect">
 				<h2>{empty.title}</h2>
 				{empty.hint ? <p>{empty.hint}</p> : null}
+				{empty.how ? <WaysIn /> : null}
 				{owned === 0 ? (
 					<Link className="rn-btn rn-btn--sm bp-inspect__go" href="/contracts">
 						See the contracts

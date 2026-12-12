@@ -47,8 +47,8 @@ import "../../styles/classes-and-weapons.css";
 import "../../styles/level-boards.css";
 
 /**
- * A link to a level board. On Stats it opens the board in place; elsewhere
- * it is a plain link to the Stats page. Nothing while the board has no rows.
+ * A link to a level board. On Records it opens the board in place; elsewhere
+ * it is a plain link to the leaderboards on Records. Nothing while the board has no rows.
  */
 function BoardLink({
 	children,
@@ -64,7 +64,7 @@ function BoardLink({
 	const shown = useWayIn(href);
 	function open(event: MouseEvent<HTMLAnchorElement>) {
 		if (
-			window.location.pathname !== "/stats" ||
+			!window.location.pathname.startsWith("/records") ||
 			event.metaKey ||
 			event.ctrlKey ||
 			event.shiftKey

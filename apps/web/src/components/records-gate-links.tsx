@@ -1,16 +1,14 @@
 "use client";
 
-// The Records and Stats text links of pages the server renders once (the 404
-// page): each appears only while its page is open (board-gate.tsx).
+// The Records text link of pages the server renders once (the 404 page): it
+// appears only while the page is open (board-gate.tsx). Stats is part of
+// Records since 12 Dec 2026.
 
 import Link from "next/link";
 
 import { useWayIn } from "./board-gate";
 
-const LINKS = [
-	{ href: "/records", label: "Records" },
-	{ href: "/stats", label: "Stats" },
-] as const;
+const LINKS = [{ href: "/records", label: "Records" }] as const;
 
 function GateLink({
 	className,

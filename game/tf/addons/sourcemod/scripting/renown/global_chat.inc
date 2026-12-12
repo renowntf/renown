@@ -25,8 +25,8 @@
 
 #include "renown/global_chat_rules.inc"
 
-// Same shape as the Renown tag (a word in colour, no brackets), in BLU chat
-// blue so a player's line from another server reads apart from server news.
+// A word in colour, no brackets, in BLU chat blue, so a player's line from
+// another server reads apart from server news (which has no tag at all).
 #define RENOWN_GLOBAL_CHAT_PREFIX "\x01\x0799CCFFGlobal\x01 "
 // The API holds a poll for 25 seconds: the request waits a little longer.
 #define RENOWN_GLOBAL_CHAT_POLL_TIMEOUT 40

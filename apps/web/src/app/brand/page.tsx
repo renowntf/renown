@@ -60,7 +60,7 @@ export default function BrandPage() {
 					src="/assets/tf2/art/coal-town-night.webp"
 				/>
 				<a className="bk-hero__back" href="/">
-					Back to Renown
+					Back to Play
 				</a>
 				<div className="bk-hero__body">
 					<Image

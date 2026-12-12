@@ -4,7 +4,11 @@ import type { NextConfig } from "next";
 
 import { AOT_REDIRECTS } from "./src/lib/aot-addresses";
 import { FRAME_HEADERS_RULE } from "./src/lib/frame-headers";
-import { COMMUNITY_REDIRECTS, LOCKER_REDIRECTS } from "./src/lib/old-addresses";
+import {
+	COMMUNITY_REDIRECTS,
+	LOCKER_REDIRECTS,
+	PLAY_REDIRECTS,
+} from "./src/lib/old-addresses";
 import { STORE_REDIRECTS } from "./src/lib/store-addresses";
 
 const DOCS_URL = (
@@ -86,6 +90,8 @@ const nextConfig: NextConfig = {
 			...COMMUNITY_REDIRECTS,
 			// /attack-on-teufort, a copy of the AOT site, to the AOT site itself.
 			...AOT_REDIRECTS,
+			// /expeditions, a second address for a playlist, to its Play page.
+			...PLAY_REDIRECTS,
 		];
 	},
 	transpilePackages: ["shiki", "@renown/game-data"],

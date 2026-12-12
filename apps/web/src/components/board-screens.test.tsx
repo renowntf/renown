@@ -11,17 +11,17 @@ import {
 	ONE_MAP,
 	RUN,
 	render,
-	SNAPSHOT,
+	SEASON,
 	withBoards,
 } from "./board-screens-fakes";
 import type * as LevelsModule from "./portal/level-boards";
+import type * as HubModule from "./portal/records-view";
 import type * as LeaderboardsModule from "./portal/stats-leaderboards";
 import type * as SideModule from "./portal/stats-side";
-import type * as StatsModule from "./portal/stats-view";
 import type * as StoreModule from "./records-gate-store";
 
-// Every kind of board on the Stats screen, zero rows and one row (owner, 8
-// Dec 2026): with none, no heading, no rule, no empty text and no picker;
+// Every kind of board that was on the Stats screen (Records views since 12
+// Dec 2026), zero rows and one row (owner, 8 Dec 2026): with none, no heading, no rule, no empty text and no picker;
 // with one, the board as it is, and a picker with one option gives way.
 // Example data only. The Records boards are in board-records-screens.test.tsx.
 
@@ -29,8 +29,7 @@ let store: typeof StoreModule;
 let entities: typeof EntitiesModule;
 let Boards: typeof LeaderboardsModule.StatsBoards;
 let Side: typeof SideModule.StatsSide;
-let Stats: typeof StatsModule.StatsView;
-let movedToRecords: typeof StatsModule.movedToRecords;
+let Hub: typeof HubModule.RecordsView;
 let levels: typeof LevelsModule;
 
 beforeAll(async () => {
@@ -39,7 +38,7 @@ beforeAll(async () => {
 	entities = await import("./board-entities-store");
 	({ StatsBoards: Boards } = await import("./portal/stats-leaderboards"));
 	({ StatsSide: Side } = await import("./portal/stats-side"));
-	({ movedToRecords, StatsView: Stats } = await import("./portal/stats-view"));
+	({ RecordsView: Hub } = await import("./portal/records-view"));
 	levels = await import("./portal/level-boards");
 });
 
@@ -156,25 +155,39 @@ describe("Right now and Latest runs", () => {
 	});
 });
 
-describe("the Stats sub-tabs", () => {
-	const screens = {
+/** The hub's navigation, which a static render never calls. */
+const stay = () => undefined;
+
+describe("the old Stats sub-tabs, views of the Records hub now", () => {
+	const stats = {
 		achievements: <p>coins</p>,
-		boards: <p>boards</p>,
 		classes: <p>classes</p>,
+		leaderboards: <p>boards</p>,
 		mvm: <p>mvm</p>,
 	};
+	const hub = (snapshot: PortalSnapshot = withBoards({})) =>
+		render(
+			<Hub
+				authenticated={false}
+				location="/records"
+				mySteamId={null}
+				now={0}
+				onNavigate={stay}
+				season={SEASON}
+				snapshot={snapshot}
+				stats={stats}
+			/>
+		);
 
-	test("zero rows: no tab and no screen", () => {
-		expect(
-			render(<Stats authenticated={false} snapshot={SNAPSHOT} {...screens} />)
-		).toBe("");
+	test("zero rows: no view and no screen", () => {
+		const html = hub();
+		expect(html).not.toContain('role="tab"');
+		expect(html).not.toContain("<p>");
 	});
 
-	test("one kind: its tabs only, the first open screen", () => {
+	test("one kind: its views only, the first open screen", () => {
 		answer(store.gateRead, only("levels"));
-		const html = render(
-			<Stats authenticated={false} snapshot={SNAPSHOT} {...screens} />
-		);
+		const html = hub();
 		expect(html).toContain(">Classes and weapons<");
 		expect(html).toContain(">Achievements<");
 		expect(html).not.toContain(">Leaderboards<");
@@ -183,11 +196,9 @@ describe("the Stats sub-tabs", () => {
 		expect(html).toContain("<p>coins</p>");
 	});
 
-	test("MvM stats alone: their tab and Achievements, their screen first", () => {
+	test("MvM stats alone: their view and Achievements, their screen first", () => {
 		answer(store.gateRead, only("mvmStats"));
-		const html = render(
-			<Stats authenticated={false} snapshot={SNAPSHOT} {...screens} />
-		);
+		const html = hub();
 		expect(html).toContain(">MvM stats<");
 		expect(html).toContain(">Achievements<");
 		expect(html).not.toContain(">Leaderboards<");
@@ -196,47 +207,33 @@ describe("the Stats sub-tabs", () => {
 		expect(html).not.toContain("<p>coins</p>");
 	});
 
-	test("time trials and map runs alone open no Stats tab: they live on Records", () => {
+	test("time trials alone open none of them", () => {
 		for (const kind of ["timer", "timerFeed", "gauntlet"] as const) {
 			answer(store.gateRead, only(kind));
-			expect(
-				render(<Stats authenticated={false} snapshot={SNAPSHOT} {...screens} />)
-			).toBe("");
+			const html = hub();
+			expect(html).not.toContain(">Achievements<");
+			expect(html).not.toContain("<p>");
 		}
+	});
+
+	test("map runs alone: the wall, and Leaderboards only with a run to list", () => {
 		answer(store.gateRead, only("runs"));
 		answer(entities.mapsRead, ONE_MAP);
-		const html = render(
-			<Stats authenticated={false} snapshot={SNAPSHOT} {...screens} />
-		);
-		expect(html).not.toContain(">Time trials<");
-		expect(html).not.toContain(">Maps<");
+		const wall = hub();
+		expect(wall).toContain('href="/records/map/mvm_mannworks"');
+		expect(wall).not.toContain(">Activity<");
+		expect(wall).not.toContain(">Achievements<");
 	});
 
-	test("an old Stats hash for the time trials or maps names its Records page", () => {
-		expect(movedToRecords("#records")).toBe("/records");
-		expect(movedToRecords("#maps")).toBe("/records/map");
-		expect(movedToRecords("#classes")).toBeNull();
-		expect(movedToRecords("")).toBeNull();
-	});
-
-	test("the boards tab says Leaderboards only while one has rows", () => {
+	test("Leaderboards says so only while one has rows", () => {
 		answer(store.gateRead, only("runs"));
-		const runs = render(
-			<Stats
-				authenticated={false}
-				snapshot={withBoards({}, { recentRuns: [RUN] })}
-				{...screens}
-			/>
-		);
+		const runs = hub(withBoards({}, { recentRuns: [RUN] }));
 		expect(runs).toContain(">Activity<");
 		expect(runs).not.toContain(">Leaderboards<");
+		expect(runs).toContain("<p>boards</p>");
 		answer(store.gateRead, only("leaderboards", "runs"));
-		const ranked = render(
-			<Stats
-				authenticated={false}
-				snapshot={withBoards({ career: [MERC_ROW] }, { recentRuns: [RUN] })}
-				{...screens}
-			/>
+		const ranked = hub(
+			withBoards({ career: [MERC_ROW] }, { recentRuns: [RUN] })
 		);
 		expect(ranked).toContain(">Leaderboards<");
 		expect(ranked).not.toContain(">Activity<");

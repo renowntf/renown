@@ -19,6 +19,7 @@ import {
 	SHARED,
 	TIMED,
 	timer,
+	withBoards,
 } from "./board-screens-fakes";
 import type * as BoardModule from "./portal/records-board";
 import type * as BoardRunsModule from "./portal/records-board-runs";
@@ -33,7 +34,7 @@ import type * as StoreModule from "./records-gate-store";
 // Every kind of board on the Records screens, zero rows and one row (owner,
 // 8 Dec 2026): with none, no heading, no card and no empty text; with one,
 // the board as it is, and a picker with one option gives way. Example data
-// only. The Stats boards are in board-screens.test.tsx.
+// only. The boards that were on Stats are in board-screens.test.tsx.
 
 let store: typeof StoreModule;
 let entities: typeof EntitiesModule;
@@ -200,6 +201,13 @@ describe("Records boards", () => {
 					now={0}
 					onNavigate={stay}
 					season={SEASON}
+					snapshot={withBoards({})}
+					stats={{
+						achievements: null,
+						classes: null,
+						leaderboards: null,
+						mvm: null,
+					}}
 				/>
 			);
 		answer(store.gateRead, only("runs"));

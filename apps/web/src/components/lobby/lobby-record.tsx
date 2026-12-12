@@ -16,7 +16,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useWayIn } from "../board-gate";
-import { TAB_ROUTES } from "../portal/portal-routes";
+import { LEADERBOARDS_ROUTE } from "../portal/portal-routes";
 import { PrestigeStrip } from "../portal/prestige-strip";
 import { RecordGuest, RecordRank, RecordTally } from "../portal/service-record";
 import { hasServiceRecord } from "../portal/service-record-xp";
@@ -92,7 +92,7 @@ export function LobbyRecordPanel({
 }: LobbyRecordProps & {
 	/** Prestige and season stars (GET /api/renown/levels); null until in. */
 	levels: LevelsAnswer | null;
-	/** True while the Stats page has a board to show (board-gate.tsx): the
+	/** True while the leaderboards on Records have a board to show (board-gate.tsx): the
 	 * Top mercs link shows only then, never as a way to a 404. */
 	statsOpen: boolean;
 }) {
@@ -139,7 +139,7 @@ export function LobbyRecordPanel({
 			<h3 id={TITLE_ID}>
 				Service record
 				{statsOpen ? (
-					<Link className="rn-textlink" href={TAB_ROUTES.stats}>
+					<Link className="rn-textlink" href={LEADERBOARDS_ROUTE}>
 						Top mercs
 					</Link>
 				) : null}
@@ -152,6 +152,6 @@ export function LobbyRecordPanel({
 /** The signed-in merc's record, with prestige and stars as MyPrestige reads them. */
 export function LobbyRecord(props: LobbyRecordProps) {
 	const levels = useLevels(props.authenticated);
-	const statsOpen = useWayIn(TAB_ROUTES.stats);
+	const statsOpen = useWayIn(LEADERBOARDS_ROUTE);
 	return <LobbyRecordPanel {...props} levels={levels} statsOpen={statsOpen} />;
 }

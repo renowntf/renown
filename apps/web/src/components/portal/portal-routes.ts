@@ -42,7 +42,7 @@ export const SCENES: Readonly<
 		title: "Play",
 	},
 	records: {
-		line: "World records and personal bests",
+		line: "Leaderboards, records and your achievements",
 		title: "Records",
 	},
 	season: {
@@ -53,7 +53,6 @@ export const SCENES: Readonly<
 		line: "Cosmetics, taunts and spells, never power",
 		title: "Store",
 	},
-	stats: { line: "Public records", title: "Stats" },
 };
 
 export const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
@@ -66,8 +65,11 @@ export const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
 	records: "/records",
 	season: "/event",
 	shop: "/mann-co",
-	stats: "/stats",
 };
+
+/** The leaderboards on Records, where Stats sent its visitors until 12 Dec
+ *  2026 (the "Top mercs" link). */
+export const LEADERBOARDS_ROUTE = "/records?view=leaderboards" as Route;
 
 export type LocationState = {
 	/** The playlist a Play address chooses in the lobby. */
@@ -76,7 +78,7 @@ export type LocationState = {
 };
 
 /** The screen a URL stands for, so Back and Forward restore it. Every Play
- * address (/, /play, /play/<playlist>, /expeditions) is the lobby. */
+ * address (/, /play, /play/<playlist>) is the lobby. */
 export function locationState(pathname: string): LocationState | null {
 	const path = pathname.replace(/\/+$/, "") || "/";
 	if (path === "/") {
@@ -84,9 +86,6 @@ export function locationState(pathname: string): LocationState | null {
 	}
 	if (path === PLAY_PATH) {
 		return { playlist: DEFAULT_PLAYLIST_ID, tab: "portal" };
-	}
-	if (path === "/expeditions") {
-		return { playlist: "expeditions", tab: "portal" };
 	}
 	// Every records screen (a board, a run, a merc) is the Records tab.
 	if (path === "/records" || path.startsWith("/records/")) {

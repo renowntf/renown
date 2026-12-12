@@ -183,3 +183,35 @@ export function boardHref(
 export function timerMissionId(popfile: string): string {
 	return popfile.toLowerCase().replaceAll(/[^a-z0-9_-]/g, "-");
 }
+
+/** What the old Stats page's hashes name on Records: its sub-tabs are hub
+ *  views now, and its time trials and maps were moved here before. */
+const OLD_STATS_HASHES: Readonly<Record<string, string>> = {
+	"#achievements": "/records?view=achievements",
+	"#classes": "/records?view=classes",
+	"#maps": MAPS_HREF,
+	"#mvm": "/records?view=mvm",
+	"#records": "/records",
+};
+
+/** The Records address an old /stats#hash link names, or null for any
+ *  other hash. */
+export function oldStatsHashHref(hash: string): string | null {
+	return OLD_STATS_HASHES[hash] ?? null;
+}
+
+/** Where an old /stats address goes, its query kept: a level board
+ *  (`/stats?board=class&class=pyro`) opens in Leaderboards, the page itself
+ *  on the Records hub. */
+export function statsRedirectHref(query: URLSearchParams): string {
+	if (query.size === 0) {
+		return "/records";
+	}
+	const kept = new URLSearchParams([["view", "leaderboards"]]);
+	for (const [key, value] of query) {
+		if (key !== "view") {
+			kept.append(key, value);
+		}
+	}
+	return `/records?${kept.toString()}`;
+}

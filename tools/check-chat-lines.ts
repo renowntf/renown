@@ -6,7 +6,7 @@
 //   bun tools/check-chat-lines.ts --all    lists every chat line it read
 //
 // A line fails when, with names and numbers filled in, it is wider than TF2's
-// default chat box (about 56 characters, the Renown tag included), ends in a
+// default chat box (about 56 characters), ends in a
 // period, prints a raw link or UTM tag, has an em dash, brings its own
 // "[Tag]" prefix, or shows a command in the highlight colour.
 //
@@ -17,7 +17,6 @@ import { join, relative } from "node:path";
 
 const SCRIPTING = "game/tf/addons/sourcemod/scripting";
 const WIDTH = 56;
-const TAG = "Renown ".length;
 
 // The sources tools/plugin-linux.sh compiles, Renown's own and third-party.
 const ROOTS = [
@@ -71,7 +70,7 @@ export function visible(format: string): string {
 /** Why one chat format breaks the rules; empty when it is fine. */
 export function chatLineProblems(call: string, format: string): string[] {
 	const shown = visible(format);
-	const width = shown.length + (call.startsWith("Renown") ? TAG : 0);
+	const width = shown.length;
 	const problems: string[] = [];
 	if (width > WIDTH) {
 		problems.push(`${width} characters, over ${WIDTH}`);
@@ -90,7 +89,7 @@ export function chatLineProblems(call: string, format: string): string[] {
 		/^\s*(\\x0\d|\{[a-z]+\})*\[[A-Za-z ]+\]/.test(format) ||
 		format.startsWith("Renown:")
 	) {
-		problems.push("own prefix: the helpers add the Renown tag");
+		problems.push("own prefix: chat lines carry no tag");
 	}
 	if (call.startsWith("Renown") && /\{value\}!/.test(format)) {
 		problems.push("a command is {cmd}, not {value}");
