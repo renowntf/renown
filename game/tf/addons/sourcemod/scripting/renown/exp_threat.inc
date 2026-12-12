@@ -39,7 +39,7 @@ float g_RenownTankBoostBefore = -1.0;
 
 void CreateRenownExpeditionConVars()
 {
-    g_CvarExpMaxMercs = CreateConVar("renown_expedition_max_mercs", "30", "Most mercs on an Expedition server", FCVAR_NOTIFY, true, 1.0, true, 100.0);
+    g_CvarExpMaxMercs = CreateConVar("renown_expedition_max_mercs", "10", "Most mercs on an Expedition server (6 unless the window runs Big Squad)", FCVAR_NOTIFY, true, 1.0, true, 100.0);
     g_CvarExpRobotCap = CreateConVar("renown_expedition_robot_cap", "24", "Most Expedition robots at once", FCVAR_NOTIFY, true, 1.0, true, 64.0);
     g_CvarExpRobotBase = CreateConVar("renown_expedition_robot_base", "8", "Expedition robots at once before the mercs: base + mercs", FCVAR_NOTIFY, true, 1.0, true, 64.0);
     g_CvarExpThreatRobotEvery = CreateConVar("renown_expedition_threat_robot_every", "4", "One more robot at once for every this many threat levels; 0 off", FCVAR_NOTIFY, true, 0.0, true, 100.0);

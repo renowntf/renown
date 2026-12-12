@@ -26,7 +26,7 @@ the API and the plugin always agree on what is live.
 
 Raid and Escort run in `expedition` mode and carry an `objective` (`raid` or
 `escort`; `none` on every other playlist). Both keep off the Expedition maps
-of the week's first day when the pool has room and run Big Squad every week.
+of the week's first day when the pool has room and run Big Squad every other week.
 The Bot Multiplier family (`bots_2x` to `bots_10x`) is held back in game-data
 (`BOT_MULTIPLIER_ON_SERVER` in bot-multiplier.ts) until the plugin rewrites
 popfiles, so no playlist offers it. Their entries read

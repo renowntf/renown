@@ -73,14 +73,15 @@ describe("missions a party can pick", () => {
 		expect(groups.every((group) => group.fit.ok)).toBe(true);
 	});
 
-	test("a party of eight loses Blitz but keeps the Big Squad playlists", () => {
+	test("a party of eight keeps only the windows that run Big Squad", () => {
 		const groups = pickGroups(playlists, 8);
 		const blitz = groups.find((group) => group.playlist.id === "blitz");
 		expect(blitz?.fit.ok).toBe(false);
+		for (const group of groups) {
+			expect(group.fit.ok).toBe(group.fit.teamSize >= 8);
+		}
 		const ids = pickableIds(groups);
 		expect(ids.some((id) => id.startsWith("blitz:"))).toBe(false);
-		expect(ids.some((id) => id.startsWith("missions:"))).toBe(true);
-		expect(ids.some((id) => id.startsWith("expeditions:"))).toBe(true);
 	});
 });
 

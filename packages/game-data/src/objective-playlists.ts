@@ -42,7 +42,8 @@ const ENDLESS_RULES =
 	"Robots never stop coming, with unlimited ammo and regen out of combat";
 const NO_RESPAWN_LINE =
 	"No Respawns every other week: only a grave revive brings a merc back";
-const BIG_SQUAD_LINE = "Big Squad every day: up to 10 mercs on the team, not 6";
+const BIG_SQUAD_LINE =
+	"Big Squad every other week: up to 10 mercs on the team, not 6";
 
 /**
  * The two playlists. `versusStock` is what the site shows next to stock MvM;
@@ -157,6 +158,10 @@ export function objectiveModifiers(
 	const picked: (ModifierId | typeof BOT_MULTIPLIER_FAMILY)[] = [];
 	if (id === "raid" ? odd : !odd) {
 		picked.push("no_respawn");
+	}
+	// Big Squad is a modifier, not a standing rule: even weeks only.
+	if (!odd) {
+		picked.push("big_squad");
 	}
 	if (odd) {
 		picked.push(BOT_MULTIPLIER_FAMILY);

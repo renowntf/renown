@@ -25,7 +25,6 @@ import {
 	playlistEntry,
 } from "./playlist-entries";
 import {
-	BIG_SQUAD_ALWAYS,
 	BLITZ_MODIFIER_POOL,
 	ELITE_MODIFIER_POOL,
 	EXPEDITIONS_MODIFIER_POOL,
@@ -268,9 +267,8 @@ export function playlistWindowAt(
 		playlist,
 		startsAt,
 	});
-	const modifiers = BIG_SQUAD_ALWAYS.includes(playlist.id)
-		? [...picks.modifiers, "big_squad" as const]
-		: picks.modifiers;
+	// Big Squad comes only from a playlist's own roll (playlist-pools.ts).
+	const modifiers = picks.modifiers;
 	// The Bot Multiplier's level comes from the window's own seed, then
 	// steps down per mission until its biggest wave fits.
 	const bots = botMultiplierSettings(config.tunables?.botMultiplier);

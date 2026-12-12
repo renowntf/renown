@@ -42,8 +42,8 @@ export function isExpeditionAotMap(mapId: string): boolean {
  * party section).
  */
 export const EXPEDITION_LIMITS = {
-	/** Most mercs on one server. */
-	maxMercs: 30,
+	/** Most mercs on one server: 10, reached only with Big Squad (6 without). */
+	maxMercs: 10,
 	/** Most robots at once. */
 	robotCap: 24,
 	/** Robots at once before the mercs: base + mercs, up to the cap. */

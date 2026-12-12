@@ -9,8 +9,24 @@
 #if defined RENOWN_TESTS
 // A merc stand-in on RED, alive: named like the self-test merc, so the
 // plugin counts it as a player (tests.inc IsRenownTestMerc).
+// The test server runs many stand-in mercs at once. A team of 6 (or the
+// Big Squad 10) would leave a new one off RED, so the test build opens RED to
+// every slot first.
+void OpenRenownTestRed()
+{
+    if (g_CvarMvmDefenders != null && g_CvarMvmDefenders.IntValue < MaxClients)
+    {
+        SetConVarInt(g_CvarMvmDefenders, MaxClients);
+    }
+    if (g_CvarMvmMaxConnectedPlayers != null && g_CvarMvmMaxConnectedPlayers.IntValue < MaxClients)
+    {
+        SetConVarInt(g_CvarMvmMaxConnectedPlayers, MaxClients);
+    }
+}
+
 int CreateRenownExpTestMerc(const char[] suffix)
 {
+    OpenRenownTestRed();
     char name[MAX_NAME_LENGTH];
     FormatEx(name, sizeof(name), "%s %s", RENOWN_TEST_MERC_NAME, suffix);
     int merc = CreateFakeClient(name);
