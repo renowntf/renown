@@ -142,9 +142,8 @@ function GoalFacts({ facts, maxHp }: { facts: GoalCardFacts; maxHp: number }) {
 	);
 }
 
-/** The Contracts card itself, for a goal already picked (the ConTracker
- * prints it too, portal/contracker-sheet.tsx). */
-export function GoalPanel({
+/** The Contracts card itself, for a goal already picked. */
+function GoalPanel({
 	entry,
 	now,
 	onOpen,

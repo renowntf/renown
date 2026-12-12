@@ -3,14 +3,11 @@
 // What the ConTracker (contracker-pda.tsx) opens for the node you pick: a
 // contract as the game's contract card (the title bar, the dark bands with
 // their names on the right, the objective rows with their stars, the points
-// bar, and the rewards in their box), or the community boss's card with the
-// way into the fight. Also the drawer's tally under the contract cards.
-// Styles: styles/rotation/contracker-sheet.css.
+// bar, and the rewards in their box). Also the drawer's tally under the
+// contract cards. Styles: styles/rotation/contracker-sheet.css.
 
 import type { CSSProperties } from "react";
 
-import { GoalPanel } from "../community/community-goal-card";
-import type { CommunityGoalEntry } from "../community/use-community-goals";
 import type { ContractRotation, RotationContract } from "../contract-rotation";
 import { contractIcon } from "./contracker-map";
 import { classes } from "./contracker-screen";
@@ -150,27 +147,6 @@ export function ContractSheet({
 					</div>
 				</>
 			) : null}
-		</section>
-	);
-}
-
-/** The community boss, picked on the map: its card, the way into the fight. */
-export function BossSheet({
-	entry,
-	now,
-	onOpen,
-}: {
-	entry: CommunityGoalEntry;
-	now: number;
-	onOpen: () => void;
-}) {
-	return (
-		<section
-			aria-label={`Community goal: ${entry.definition.boss.name}`}
-			className="ct-page ct-page--boss"
-		>
-			<p className="ct-page__bar">Community goal</p>
-			<GoalPanel entry={entry} now={now} onOpen={onOpen} place="board" />
 		</section>
 	);
 }

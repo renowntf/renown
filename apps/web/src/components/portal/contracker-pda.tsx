@@ -3,12 +3,12 @@
 // The ConTracker: TF2's contract PDA from Jungle Inferno, in the game's own
 // art (public/assets/tf2/contracker/, read from the game's files). Its screen
 // is the game's contract map (contracker-screen.tsx): every posted contract a
-// node, the daily orders in one chain, the weekly operations in a second, and
-// the community boss on top while a fight runs. Picking a node opens what it
-// is, the way the game opens a contract over its map: on the glass beside the
-// map on a wide device, in a drawer that slides up on a phone (Credenza). It
-// is the contract's card, or the boss's card with the way into the fight
-// (contracker-sheet.tsx). The keys never open the drawer. The device opens on
+// node, the daily orders in one chain and the weekly operations in a second.
+// The community goal is not one of them: it has its own card over the device
+// (contracts-view.tsx). Picking a node opens its card the way the game opens
+// a contract over its map: on the glass beside the map on a wide device, in a
+// drawer that slides up on a phone (Credenza; contracker-sheet.tsx). The keys
+// never open the drawer. The device opens on
 // ".\root", a screen of folders; that map is one of them, ".\root\orders",
 // and the others file everything else Renown posts in maps of their own, some with folders
 // inside them, as the game nests its own (contracker-folders.ts, drawn by
@@ -39,12 +39,10 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { goalCardFacts } from "../community/goal-card-pick";
-import type { CommunityGoalEntry } from "../community/use-community-goals";
-import type { ContractRotation } from "../contract-rotation";
+import type { ContractRotation, RotationContract } from "../contract-rotation";
 import { CardHolder } from "./contracker-card-holder";
 import type { Folder, NestContract } from "./contracker-folders";
-import { BOSS_PICK, mapLayout, shownPick } from "./contracker-map";
+import { mapLayout, shownPick } from "./contracker-map";
 import {
 	NestScreen,
 	NestSheet,
@@ -52,8 +50,8 @@ import {
 	useFolders,
 } from "./contracker-nest";
 import { listenForPings, powerOn, switchPower } from "./contracker-power";
-import { classes, type MapPick, MapScreen } from "./contracker-screen";
-import { BossSheet, ContractSheet } from "./contracker-sheet";
+import { classes, MapScreen } from "./contracker-screen";
+import { ContractSheet } from "./contracker-sheet";
 import {
 	FIRST_TIER,
 	frameOf,
@@ -185,23 +183,13 @@ function Bezel({
 	);
 }
 
-/** How far along the picked node is, 0 to 100: a contract's points (signed
- * in), or how much of the boss is already gone. Null leaves the needle out. */
+/** How far along the picked node is, 0 to 100: a contract's points, signed
+ * in. Null leaves the needle out. */
 function needleOf(
 	authenticated: boolean,
-	shown: MapPick,
-	boss: CommunityGoalEntry | null,
-	now: number | null
+	shown: RotationContract
 ): number | null {
-	if (shown === BOSS_PICK) {
-		return boss && now !== null
-			? 100 - goalCardFacts(boss, now).health * 100
-			: null;
-	}
-	if (authenticated) {
-		return progressPercent(shown.progress, shown.goal);
-	}
-	return null;
+	return authenticated ? progressPercent(shown.progress, shown.goal) : null;
 }
 
 /** The plating the device wears for the contracts finished, the one it wore
@@ -224,9 +212,7 @@ function usePlating(authenticated: boolean, finished: number | null) {
 
 export function ConTracker({
 	authenticated,
-	boss,
 	now,
-	onOpenBoss,
 	onPick,
 	pickedId,
 	finished = null,
@@ -235,20 +221,17 @@ export function ConTracker({
 	waiting = false,
 }: {
 	authenticated: boolean;
-	/** The community goal running now, or null. */
-	boss: CommunityGoalEntry | null;
 	/** Contracts the merc has finished, all time, or null while not known
 	 * (signed out, or the count has not answered): the plating follows it. */
 	finished?: number | null;
 	now: number | null;
-	onOpenBoss: () => void;
 	onPick: (id: string) => void;
 	pickedId: string | null;
 	rotation: ContractRotation | null;
 	/** What the folders beside today's orders file. */
 	snapshot: PortalSnapshot;
-	/** The orders or the boss feed have not answered yet: the device waits
-	 * dark instead of staying off the page. */
+	/** The orders have not answered yet: the device waits dark instead of
+	 * staying off the page. */
 	waiting?: boolean;
 }) {
 	const tv = useRef<HTMLDivElement>(null);
@@ -276,7 +259,7 @@ export function ConTracker({
 	const { plate, rise, tier } = usePlating(authenticated, finished);
 	const daily = rotation?.daily.contracts ?? [];
 	const weekly = rotation?.weekly.contracts ?? [];
-	const shown = shownPick(pickedId, [...daily, ...weekly], boss !== null);
+	const shown = shownPick(pickedId, [...daily, ...weekly]);
 	if (shown === null) {
 		return waiting ? (
 			<>
@@ -285,10 +268,10 @@ export function ConTracker({
 			</>
 		) : null;
 	}
-	const layout = mapLayout(daily.length, weekly.length, boss !== null);
+	const layout = mapLayout(daily.length, weekly.length);
 	const there = folder
 		? nestNeedle(authenticated, folder, folders.picked)
-		: needleOf(authenticated, shown, boss, now);
+		: needleOf(authenticated, shown);
 	const needle = on ? there : null;
 
 	return (
@@ -315,7 +298,6 @@ export function ConTracker({
 						) : (
 							<MapScreen
 								authenticated={authenticated}
-								boss={boss}
 								layout={layout}
 								now={now}
 								onBack={folders.back}
@@ -355,11 +337,8 @@ export function ConTracker({
 				{on ? (
 					<PickedCard
 						authenticated={authenticated}
-						boss={boss}
 						folder={folder}
 						nest={folders.picked}
-						now={now}
-						onOpenBoss={onOpenBoss}
 						onOpenChange={setOpen}
 						open={open}
 						rotation={rotation}
@@ -377,45 +356,29 @@ export function ConTracker({
  * folders only has none. */
 function PickedCard({
 	authenticated,
-	boss,
 	folder,
 	nest,
-	now,
-	onOpenBoss,
 	onOpenChange,
 	open,
 	rotation,
 	shown,
 }: {
 	authenticated: boolean;
-	boss: CommunityGoalEntry | null;
 	/** The folder on the glass, or null while it shows today's orders. */
 	folder: Folder | null;
 	/** The contract picked in that folder, if it holds any. */
 	nest: NestContract | null;
-	now: number | null;
-	onOpenBoss: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	rotation: ContractRotation | null;
-	shown: MapPick;
+	shown: RotationContract;
 }) {
-	// Into the fight: the drawer steps aside for the boss's own window.
-	const openBoss = useCallback(() => {
-		onOpenChange(false);
-		onOpenBoss();
-	}, [onOpenBoss, onOpenChange]);
 	let card: ReactNode = null;
 	let title = "";
 	if (folder) {
 		if (nest) {
 			({ title } = nest);
 			card = <NestSheet authenticated={authenticated} contract={nest} />;
-		}
-	} else if (shown === BOSS_PICK) {
-		if (boss && now !== null) {
-			title = `Community goal: ${boss.definition.boss.name}`;
-			card = <BossSheet entry={boss} now={now} onOpen={openBoss} />;
 		}
 	} else if (rotation) {
 		({ title } = shown);

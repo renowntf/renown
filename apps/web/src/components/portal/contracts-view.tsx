@@ -2,11 +2,11 @@
 
 // Contracts, in tabs like the Mann Co. Store's (store-view.tsx), so each kind
 // of contract has a screen of its own (contracts-place.ts):
-//   ConTracker   the ConTracker, its map holding the daily orders, the
-//                weekly operations and the live community boss, whose card
-//                opens the whole fight in a dialog
-//                (community/community-goal-board.tsx); then the contract
-//                cards in their drawer
+//   ConTracker   the live community goal's card on its own, which opens the
+//                whole fight in a dialog (community/community-goal-board.tsx);
+//                then the ConTracker, its map holding the daily orders and
+//                the weekly operations; then the contract cards in their
+//                drawer
 //   Daily duty   the time card
 //   Missions     filter and sort the missions, pick one from the list, read
 //                its objective and pay on the sheet
@@ -151,15 +151,13 @@ function ContractsPanel({
 			);
 		default:
 			return (
-				<CommunityGoalBoard>
-					{(goal) => (
-						<ContractRotationBoard
-							authenticated={authenticated}
-							goal={goal}
-							snapshot={snapshot}
-						/>
-					)}
-				</CommunityGoalBoard>
+				<>
+					<CommunityGoalBoard />
+					<ContractRotationBoard
+						authenticated={authenticated}
+						snapshot={snapshot}
+					/>
+				</>
 			);
 	}
 }

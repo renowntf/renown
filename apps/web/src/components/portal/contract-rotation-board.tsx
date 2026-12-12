@@ -7,17 +7,15 @@
 // The API decides what is posted and what it pays (use-contract-rotation.ts);
 // this screen only shows it. The cards: contract-rotation-cards.tsx, packed
 // in TF2's contracts drawer (contract-drawer.tsx) under the ConTracker
-// (contracker-pda.tsx), whose map
-// holds them all, with the live community boss on top, and shows the one
-// picked. The device files everything else Renown posts in folders beside
-// them (contracker-folders.ts).
+// (contracker-pda.tsx), whose map holds them all and shows the one picked.
+// The device files everything else Renown posts in folders beside them
+// (contracker-folders.ts). The community goal stands apart, over the device
+// (contracts-view.tsx).
 
 import type { PortalSnapshot } from "@renown/game-data";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import type { GoalHandle } from "../community/community-goal-board";
-import { headlineGoal } from "../community/goal-card-pick";
 import { dailyDone, type RotationContract } from "../contract-rotation";
 import { useClock } from "../playlist-data";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
@@ -83,12 +81,9 @@ function Status({
 
 export function ContractRotationBoard({
 	authenticated,
-	goal = null,
 	snapshot,
 }: {
 	authenticated: boolean;
-	/** The community goal feed: its running boss joins the ConTracker. */
-	goal?: GoalHandle | null;
 	/** What the ConTracker files in its folders beside today's orders. */
 	snapshot: PortalSnapshot;
 }) {
@@ -101,12 +96,11 @@ export function ContractRotationBoard({
 	);
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const clock = useClock();
-	const boss = goal && clock !== null ? headlineGoal(goal.feed, clock) : null;
-	// The device powers on once the orders and the boss feed have both
-	// answered, so its screen lights on the page it keeps; until then it
-	// waits in its place with a dark glass, HOLD_MS at most. Once on it
-	// stays on: signing in or out reloads the orders under a lit screen.
-	const settled = mapSettled(status, goal ? goal.feed.load : null);
+	// The device powers on once the orders have answered, so its screen
+	// lights on the page it keeps; until then it waits in its place with a
+	// dark glass, HOLD_MS at most. Once on it stays on: signing in or out
+	// reloads the orders under a lit screen.
+	const settled = mapSettled(status);
 	const [powered, setPowered] = useState(false);
 	useEffect(() => {
 		const late = window.setTimeout(
@@ -141,10 +135,8 @@ export function ContractRotationBoard({
 	const device = (shown: typeof rotation) => (
 		<ConTracker
 			authenticated={authenticated}
-			boss={on ? boss : null}
 			finished={on && shown ? shown.finished : null}
 			now={clock}
-			onOpenBoss={goal?.open ?? noop}
 			onPick={setPickedId}
 			pickedId={pickedId}
 			rotation={on ? shown : null}
@@ -253,10 +245,6 @@ export function ContractRotationBoard({
 			</DrawerFrame>
 		</Desk>
 	);
-}
-
-function noop() {
-	// No community goal feed: the boss never shows, so nothing opens.
 }
 
 /** The ConTracker on top, the contract cards in their drawer under it. */

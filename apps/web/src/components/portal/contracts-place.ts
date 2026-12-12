@@ -3,7 +3,8 @@
 // lands where it pointed:
 //
 //   ConTracker   /contracts, #daily-orders, #weekly-operations,
-//                #community-goal: the ConTracker and the contracts drawer
+//                #community-goal: the community goal's card and its fight,
+//                the ConTracker and the contracts drawer
 //   Daily duty   #daily-duty: the time card and its streak rewards
 //   Missions     #missions: every mission's contract sheet
 //   Mastery      #mastery: class and weapon mastery

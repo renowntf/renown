@@ -3,7 +3,6 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import {
-	BOSS_PICK,
 	chainLinks,
 	chainPoints,
 	contractIcon,
@@ -43,9 +42,9 @@ describe("the ConTracker map", () => {
 		expect(contractIcon("somethingNew")).toContain("icon-maps");
 	});
 
-	test("the boss sits on top, the daily chain under it, weekly below", () => {
-		const layout = mapLayout(3, 7, true);
-		expect(layout.boss).toEqual({ x: 50, y: 13 });
+	test("the daily chain runs across the top, the weekly chain below", () => {
+		const layout = mapLayout(3, 7);
+		expect(Math.min(...layout.daily.map((spot) => spot.y))).toBeLessThan(25);
 		const xs = layout.daily.map((spot) => spot.x);
 		expect(xs).toEqual([...xs].sort((a, b) => a - b));
 		const lowest = Math.max(...layout.daily.map((spot) => spot.y));
@@ -55,12 +54,12 @@ describe("the ConTracker map", () => {
 	});
 
 	test("the daily chain stands at uneven heights, as the game's maps do", () => {
-		const { daily } = mapLayout(3, 7, true);
+		const { daily } = mapLayout(3, 7);
 		expect(new Set(daily.map((spot) => spot.y)).size).toBe(3);
 	});
 
 	test("the weekly chain zigzags so neighbours never overlap", () => {
-		const { weekly } = mapLayout(3, 7, true);
+		const { weekly } = mapLayout(3, 7);
 		expect(weekly).toHaveLength(7);
 		for (let index = 1; index < weekly.length; index++) {
 			expect(weekly[index]?.y).not.toBe(weekly[index - 1]?.y);
@@ -69,7 +68,7 @@ describe("the ConTracker map", () => {
 	});
 
 	test("the upper row of the zigzag wears its names above the nodes", () => {
-		const { daily, weekly } = mapLayout(3, 4, true);
+		const { daily, weekly } = mapLayout(3, 4);
 		expect(weekly.map((spot) => spot.name)).toEqual([
 			"above",
 			undefined,
@@ -79,17 +78,13 @@ describe("the ConTracker map", () => {
 		expect(daily.every((spot) => spot.name === undefined)).toBe(true);
 	});
 
-	test("without a boss the chains move up and nothing is left on top", () => {
-		const layout = mapLayout(3, 5, false);
-		expect(layout.boss).toBeNull();
-		expect(layout.daily[0]?.y).toBeLessThan(
-			mapLayout(3, 5, true).daily[0]?.y ?? 0
-		);
+	test("the community goal has no place on the map", () => {
+		expect(Object.keys(mapLayout(3, 5)).sort()).toEqual(["daily", "weekly"]);
 	});
 
 	test("one node sits in the middle, none leaves nothing", () => {
-		expect(mapLayout(1, 0, false).daily).toEqual([{ x: 50, y: 20 }]);
-		expect(mapLayout(0, 0, false).weekly).toEqual([]);
+		expect(mapLayout(1, 0).daily).toEqual([{ x: 50, y: 20 }]);
+		expect(mapLayout(0, 0).weekly).toEqual([]);
 	});
 
 	test("a chain's points are the nodes in order", () => {
@@ -117,13 +112,9 @@ describe("the ConTracker map", () => {
 	});
 
 	test("the wedge starts on the picked node, whichever chain holds it", () => {
-		const layout = mapLayout(3, 2, true);
+		const layout = mapLayout(3, 2);
 		const daily = ["d1", "d2", "d3"];
 		const weekly = ["w1", "w2"];
-		expect(pickedSpot(BOSS_PICK, daily, weekly, layout)).toEqual({
-			x: 50,
-			y: 13,
-		});
 		expect(pickedSpot("d3", daily, weekly, layout)).toBe(
 			layout.daily[2] ?? null
 		);
@@ -131,9 +122,6 @@ describe("the ConTracker map", () => {
 			layout.weekly[1] ?? null
 		);
 		expect(pickedSpot("gone", daily, weekly, layout)).toBeNull();
-		expect(
-			pickedSpot(BOSS_PICK, daily, weekly, mapLayout(3, 2, false))
-		).toBeNull();
 	});
 
 	test("the wedge runs level from its node to the card's edge", () => {
@@ -144,23 +132,14 @@ describe("the ConTracker map", () => {
 });
 
 describe("when the ConTracker powers on", () => {
-	test("not while the orders or the boss feed are still asked for", () => {
-		expect(mapSettled("loading", "loading")).toBe(false);
-		expect(mapSettled("ready", "loading")).toBe(false);
-		expect(mapSettled("loading", "live")).toBe(false);
+	test("not while the orders are still asked for", () => {
+		expect(mapSettled("loading")).toBe(false);
 	});
 
-	test("once both have answered, well or badly", () => {
-		expect(mapSettled("ready", "live")).toBe(true);
-		expect(mapSettled("ready", "offline")).toBe(true);
-		expect(mapSettled("missing", "live")).toBe(true);
-		expect(mapSettled("error", "offline")).toBe(true);
-		expect(mapSettled("offline", "offline")).toBe(true);
-	});
-
-	test("a screen with no boss feed waits for the orders only", () => {
-		expect(mapSettled("loading", null)).toBe(false);
-		expect(mapSettled("ready", null)).toBe(true);
+	test("once the orders have answered, well or badly", () => {
+		for (const status of ["ready", "missing", "error", "offline"]) {
+			expect(mapSettled(status)).toBe(true);
+		}
 	});
 
 	test("a slow feed holds the device for a moment, not for long", () => {
@@ -174,21 +153,16 @@ describe("what the ConTracker shows", () => {
 	const open = { done: false, id: "b" };
 
 	test("the node you picked wins", () => {
-		expect(shownPick("a", [done, open], true)).toBe(done);
+		expect(shownPick("a", [done, open])).toBe(done);
 	});
 
-	test("the boss leads while a fight runs", () => {
-		expect(shownPick(null, [done, open], true)).toBe(BOSS_PICK);
-		expect(shownPick(BOSS_PICK, [done, open], true)).toBe(BOSS_PICK);
-	});
-
-	test("with no fight, the first contract not done", () => {
-		expect(shownPick(null, [done, open], false)).toBe(open);
-		expect(shownPick(BOSS_PICK, [done, open], false)).toBe(open);
-		expect(shownPick(null, [done], false)).toBe(done);
+	test("else the first contract not done, else the first", () => {
+		expect(shownPick(null, [done, open])).toBe(open);
+		expect(shownPick("gone", [done, open])).toBe(open);
+		expect(shownPick(null, [done])).toBe(done);
 	});
 
 	test("nothing on the map shows nothing", () => {
-		expect(shownPick(null, [], false)).toBeNull();
+		expect(shownPick(null, [])).toBeNull();
 	});
 });

@@ -15,9 +15,6 @@
 
 import type { CSSProperties } from "react";
 
-import { bossArt } from "../community/boss-art";
-import { goalCardFacts } from "../community/goal-card-pick";
-import type { CommunityGoalEntry } from "../community/use-community-goals";
 import {
 	type ContractRotation,
 	type RotationContract,
@@ -25,7 +22,6 @@ import {
 } from "../contract-rotation";
 import { ORDERS_PATH, pathText, shortPath } from "./contracker-folders";
 import {
-	BOSS_PICK,
 	chainLinks,
 	chainPoints,
 	contractIcon,
@@ -42,9 +38,6 @@ const ART = "/assets/tf2/contracker";
  * longer one is written the short way on every device. */
 const PATH_ROOM = 40;
 
-/** What the map can show as picked: a contract, or the community boss. */
-export type MapPick = RotationContract | typeof BOSS_PICK;
-
 /** Joins the class names that apply. Kept out of template strings so the
  * formatter can't eat the space in front of a state class. */
 export function classes(...names: (string | false)[]): string {
@@ -53,28 +46,21 @@ export function classes(...names: (string | false)[]): string {
 
 /** Which part of the map the pick belongs to. */
 export function chainOf(
-	shown: MapPick,
+	shown: RotationContract,
 	rotation: ContractRotation | null
 ): MapChain {
-	if (shown === BOSS_PICK) {
-		return "boss";
-	}
 	return rotation?.daily.contracts.includes(shown) ? "daily" : "weekly";
 }
 
-/** The clock beside the path: when the picked chain's orders change, or how
- * long the fight still runs. Null until the page has a clock and a date. */
+/** The clock beside the path: when the picked chain's orders change. Null
+ * until the page has a clock and a date. */
 function clockOf(
 	chain: MapChain,
 	rotation: ContractRotation | null,
-	boss: CommunityGoalEntry | null,
 	now: number | null
 ): string | null {
 	if (now === null) {
 		return null;
-	}
-	if (chain === "boss") {
-		return boss ? goalCardFacts(boss, now).timeLeft : null;
 	}
 	const at = Date.parse(rotation?.[chain].resetsAt ?? "");
 	return Number.isFinite(at)
@@ -172,9 +158,7 @@ export function Node({
 			data-sound="node"
 			// The game's map: a node you are working on (or have done) pings
 			// low, one you could start pings bright.
-			data-sound-hover={
-				done || variant === "boss" ? "ping-progress" : "ping-available"
-			}
+			data-sound-hover={done ? "ping-progress" : "ping-available"}
 			onClick={onPick}
 			style={spot ? { left: `${spot.x}%`, top: `${spot.y}%` } : undefined}
 			type="button"
@@ -319,7 +303,6 @@ function Strip({
 /** Everything on the glass under the static: the path, the map, the strip. */
 export function MapScreen({
 	authenticated,
-	boss,
 	layout,
 	now,
 	onBack,
@@ -328,14 +311,13 @@ export function MapScreen({
 	shown,
 }: {
 	authenticated: boolean;
-	boss: CommunityGoalEntry | null;
 	layout: MapLayout;
 	now: number | null;
 	/** Up to the root's folders. Null when the device has none to show. */
 	onBack: (() => void) | null;
 	onPick: (id: string) => void;
 	rotation: ContractRotation | null;
-	shown: MapPick;
+	shown: RotationContract;
 }) {
 	const daily = rotation?.daily.contracts ?? [];
 	const weekly = rotation?.weekly.contracts ?? [];
@@ -362,7 +344,7 @@ export function MapScreen({
 	return (
 		<>
 			<Head
-				clock={clockOf(chain, rotation, boss, now)}
+				clock={clockOf(chain, rotation, now)}
 				onBack={onBack}
 				path={ORDERS_PATH}
 			/>
@@ -371,21 +353,6 @@ export function MapScreen({
 					chains={[layout.daily, layout.weekly]}
 					picked={pickedSpot(shown, daily, weekly, layout)}
 				/>
-				{boss ? (
-					<Node
-						done={false}
-						// The boss's ring: how much of it is already gone.
-						fill={
-							now === null ? 0 : 100 - goalCardFacts(boss, now).health * 100
-						}
-						icon={bossArt(boss.definition).icon}
-						label={boss.definition.boss.name}
-						onPick={() => onPick(BOSS_PICK)}
-						picked={shown === BOSS_PICK}
-						spot={layout.boss ?? undefined}
-						variant="boss"
-					/>
-				) : null}
 				{daily.map((contract, index) =>
 					node(contract, layout.daily[index], "daily")
 				)}

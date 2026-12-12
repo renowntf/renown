@@ -334,37 +334,8 @@
 	border-radius: 50%;
 }
 
-/* The community boss: bigger, with the ring the game sends out from the
- * contract you are on. */
-.ct-node--boss {
-	--ct-node: clamp(32px, 6.9cqi, 68px);
-}
-
-.ct-node--boss .ct-node__disc::after {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	content: "";
-	border-radius: 50%;
-	box-shadow: inset 0 0 0 2px var(--ct-orange);
-	animation: ct-ambient 2.4s ease-out infinite;
-}
-
-@keyframes ct-ambient {
-	from {
-		opacity: 0.7;
-		transform: scale(1);
-	}
-
-	to {
-		opacity: 0;
-		transform: scale(1.8);
-	}
-}
-
 /* A node's name in the game's small size, under it; over it on the upper row
- * of the zigzag, clear of the lines; left of the boss, clear of the wedge.
- * Only a wide device has the room. */
+ * of the zigzag, clear of the lines. Only a wide device has the room. */
 .ct-node__name {
 	position: absolute;
 	top: calc(100% + 5px);
@@ -386,16 +357,6 @@
 .ct-node--up .ct-node__name {
 	top: auto;
 	bottom: calc(100% + 5px);
-}
-
-.ct-node--boss .ct-node__name {
-	top: 50%;
-	right: calc(100% + 10px);
-	left: auto;
-	max-width: 15cqi;
-	font-size: clamp(10px, 1.45cqi, 14px);
-	text-align: right;
-	translate: 0 -50%;
 }
 
 /* ---------- The strip of stars ---------- */
@@ -479,12 +440,7 @@
 	.ct-arrow,
 	.ct-map__wedge,
 	.ct-node:hover .ct-node__disc,
-	.ct-node:focus-visible .ct-node__disc,
-	.ct-node--boss .ct-node__disc::after {
+	.ct-node:focus-visible .ct-node__disc {
 		animation: none;
-	}
-
-	.ct-node--boss .ct-node__disc::after {
-		display: none;
 	}
 }

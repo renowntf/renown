@@ -1,9 +1,9 @@
 // The ConTracker's map (contracker-screen.tsx): where each contract sits on
 // the screen, which of the game's ConTracker icons it wears, and the links
 // between them. TF2 draws its contracts as nodes on a dark gridded screen,
-// joined by lines; here the daily orders make one chain, the weekly
-// operations a second that zigzags under it, and the community boss sits on
-// top while a fight runs. No markup.
+// joined by lines; here the daily orders make one chain and the weekly
+// operations a second that zigzags under it. The community goal is not on
+// it: it has its own card over the device (contracts-view.tsx). No markup.
 
 const ART = "/assets/tf2/contracker";
 
@@ -49,7 +49,6 @@ export interface MapSpot {
 }
 
 export interface MapLayout {
-	boss: MapSpot | null;
 	daily: MapSpot[];
 	weekly: MapSpot[];
 }
@@ -77,69 +76,55 @@ function nudge(steps: readonly number[], index: number): number {
 	return steps[index % steps.length] ?? 0;
 }
 
-/** Where the nodes go: the boss on top, the daily chain across under it at
- * uneven heights, the weekly chain zigzagging below it. Without a boss the
- * chains move up. */
-export function mapLayout(
-	dailyCount: number,
-	weeklyCount: number,
-	hasBoss: boolean
-): MapLayout {
-	const dailyRow = hasBoss ? 36 : 20;
-	const weeklyTop = hasBoss ? 74 : 58;
-	const weeklyLow = hasBoss ? 88 : 80;
+/** The daily chain's row, and the weekly zigzag's upper and lower rows, in
+ * percent of the map's height. */
+const DAILY_ROW = 20;
+const WEEKLY_TOP = 58;
+const WEEKLY_LOW = 80;
+
+/** Where the nodes go: the daily chain across the top at uneven heights, the
+ * weekly chain zigzagging below it. */
+export function mapLayout(dailyCount: number, weeklyCount: number): MapLayout {
 	const uneven = (count: number, steps: readonly number[], index: number) =>
 		count > 1 ? nudge(steps, index) : 0;
 	return {
-		boss: hasBoss ? { x: 50, y: 13 } : null,
 		daily: spread(dailyCount, 24, 76).map((x, index) => ({
 			x: x + uneven(dailyCount, DAILY_X, index),
-			y: dailyRow + uneven(dailyCount, DAILY_Y, index),
+			y: DAILY_ROW + uneven(dailyCount, DAILY_Y, index),
 		})),
 		weekly: spread(weeklyCount, 12, 88).map((x, index): MapSpot => {
 			const at = x + uneven(weeklyCount, WEEKLY_X, index);
 			const pair = Math.floor(index / 2);
 			return index % 2 === 0
-				? { name: "above", x: at, y: weeklyTop + nudge(WEEKLY_UP, pair) }
-				: { x: at, y: weeklyLow - nudge(WEEKLY_DOWN, pair) };
+				? { name: "above", x: at, y: WEEKLY_TOP + nudge(WEEKLY_UP, pair) }
+				: { x: at, y: WEEKLY_LOW - nudge(WEEKLY_DOWN, pair) };
 		}),
 	};
 }
 
-/** The pick that means the community boss rather than a contract. */
-export const BOSS_PICK = "community-boss";
-
-/** The longest the device waits for a feed that has not answered: it then
+/** The longest the device waits for orders that have not answered: it then
  * powers on with what it has. */
 export const HOLD_MS = 2500;
 
 /** True once the ConTracker knows what it will show: the orders have
- * answered or failed, and so has the boss feed (null where the screen has
- * none). The device stays off until then, so its screen lights on the page
- * it keeps instead of lighting on one and redrawing with the other. */
-export function mapSettled(orders: string, bossFeed: string | null): boolean {
-	return orders !== "loading" && bossFeed !== "loading";
+ * answered or failed. The device stays off until then, so its screen lights
+ * on the page it keeps instead of lighting on one and redrawing. */
+export function mapSettled(orders: string): boolean {
+	return orders !== "loading";
 }
 
-/** What the ConTracker shows: the node picked, else the boss while a fight
- * runs, else the first contract not done, else the first. Null when there is
- * nothing on the map. */
+/** What the ConTracker shows: the node picked, else the first contract not
+ * done, else the first. Null when there is nothing on the map. */
 export function shownPick<T extends { done: boolean; id: string }>(
 	pickedId: string | null,
-	contracts: readonly T[],
-	hasBoss: boolean
-): T | typeof BOSS_PICK | null {
-	if (pickedId === BOSS_PICK && hasBoss) {
-		return BOSS_PICK;
-	}
-	const picked = contracts.find((contract) => contract.id === pickedId);
-	if (picked) {
-		return picked;
-	}
-	if (hasBoss) {
-		return BOSS_PICK;
-	}
-	return contracts.find((contract) => !contract.done) ?? contracts[0] ?? null;
+	contracts: readonly T[]
+): T | null {
+	return (
+		contracts.find((contract) => contract.id === pickedId) ??
+		contracts.find((contract) => !contract.done) ??
+		contracts[0] ??
+		null
+	);
 }
 
 /** An SVG polyline's points for a chain of nodes. */
@@ -164,20 +149,17 @@ export function chainLinks(spots: readonly MapSpot[]): MapLink[] {
 	});
 }
 
-/** Where the picked node sits: the boss's spot, or the spot of its contract
- * in the daily or the weekly chain. Null when the map does not hold it. */
+/** Where the picked node sits: the spot of its contract in the daily or the
+ * weekly chain. Null when the map does not hold it. */
 export function pickedSpot<T>(
-	shown: T | typeof BOSS_PICK,
+	shown: T,
 	daily: readonly T[],
 	weekly: readonly T[],
 	layout: MapLayout
 ): MapSpot | null {
-	if (shown === BOSS_PICK) {
-		return layout.boss;
-	}
 	return (
-		layout.daily[daily.indexOf(shown as T)] ??
-		layout.weekly[weekly.indexOf(shown as T)] ??
+		layout.daily[daily.indexOf(shown)] ??
+		layout.weekly[weekly.indexOf(shown)] ??
 		null
 	);
 }
@@ -198,4 +180,4 @@ export function wedgePoints(spot: MapSpot): string {
 }
 
 /** Which part of the orders map a pick belongs to. */
-export type MapChain = "boss" | "daily" | "weekly";
+export type MapChain = "daily" | "weekly";

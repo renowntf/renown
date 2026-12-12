@@ -1,10 +1,9 @@
 "use client";
 
-// The community goal on the Contracts tab: its card at the head of the tab
-// (community-goal-card.tsx, "board"), or whatever the caller draws in its
-// place (Contracts: the boss node on the ConTracker), and the whole fight in
-// a dialog over the tab (community-goal-dialog.tsx). One ask of the API
-// feeds both.
+// The community goal on the Contracts tab: its card at the head of the tab,
+// over the ConTracker and apart from it (community-goal-card.tsx, "board"),
+// and the whole fight in a dialog over the tab (community-goal-dialog.tsx).
+// One ask of the API feeds both. While no goal runs the card draws nothing.
 //
 // The dialog opens from the card, and from the address
 // /contracts#community-goal (goal-address.ts): on arrival, on Back and
@@ -12,13 +11,12 @@
 // (portal/store-nav.ts). Closing it takes the hash off the address, so a
 // refresh shows the tab as it was.
 
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { PORTAL_GO_EVENT } from "../portal/store-nav";
 import { CommunityGoalCard } from "./community-goal-card";
 import { CommunityGoalDialog } from "./community-goal-dialog";
 import { asksForGoal, GOAL_HASH } from "./goal-address";
-import type { GoalFeed } from "./goal-card-pick";
 import { useCommunityGoals } from "./use-community-goals";
 
 /** The address with the fight's hash put on or taken off, in place. */
@@ -34,20 +32,7 @@ function markAddress(open: boolean) {
 	);
 }
 
-/** The goal as a caller draws it in place of the card: the feed and the way
- * to open the fight's dialog. */
-export interface GoalHandle {
-	feed: GoalFeed;
-	open: () => void;
-}
-
-export function CommunityGoalBoard({
-	children,
-}: {
-	/** Draws the goal in place of the card (Contracts puts it on the
-	 * ConTracker, portal/contract-rotation-board.tsx). */
-	children?: (goal: GoalHandle) => ReactNode;
-} = {}) {
+export function CommunityGoalBoard() {
 	const { goals, load, vote } = useCommunityGoals();
 	const [open, setOpen] = useState(false);
 
@@ -84,11 +69,7 @@ export function CommunityGoalBoard({
 
 	return (
 		<>
-			{children ? (
-				children({ feed: { goals, load }, open: show })
-			) : (
-				<CommunityGoalCard feed={{ goals, load }} onOpen={show} place="board" />
-			)}
+			<CommunityGoalCard feed={{ goals, load }} onOpen={show} place="board" />
 			{open ? (
 				<CommunityGoalDialog
 					goals={goals}

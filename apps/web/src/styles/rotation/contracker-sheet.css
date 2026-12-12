@@ -4,8 +4,7 @@
  * names on the right, the objective rows with their stars, the points bar and
  * the rewards in their box. The frame and the bar take the card's state the
  * way the game colours them: grey while nobody tracks it, orange while it
- * counts for you, green once it is done. The boss's card (the community
- * goal's own, community-goal-card.css) wears the same clothes. Where the card
+ * counts for you, green once it is done. Where the card
  * sits (beside the map on a wide device, under it on a narrow one):
  * contracker-pda.css. */
 
@@ -200,98 +199,4 @@
 	font-family: inherit;
 	font-size: 14px;
 	color: var(--ct-pale);
-}
-
-/* ---------- The boss's card ---------- */
-
-/* The community goal's paper card, in one column and in the screen's
- * colours: its head a band, its way into the fight the card's green key. */
-.ct-page .gc--board {
-	color: inherit;
-	background: none;
-	border-radius: 0;
-	box-shadow: none;
-}
-
-.ct-page .gc--board .gc__head {
-	padding: 5px 12px 4px;
-	font-family: inherit;
-	font-size: 13px;
-	color: var(--ct-orange);
-	text-transform: none;
-	background: #121212;
-	border-radius: 0;
-}
-
-.ct-page .gc--board .gc__time {
-	color: var(--ct-pale);
-}
-
-.ct-page .gc--board .gc__body {
-	grid-template-areas: none;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 10px;
-	padding: 10px 12px 12px;
-}
-
-.ct-page .gc--board .gc__body > * {
-	grid-area: auto;
-}
-
-.ct-page .gc--board .gc__art {
-	width: 48px;
-	height: 48px;
-	padding: 6px;
-	background: #1f1f1f;
-	border-radius: 50%;
-	box-shadow: none;
-}
-
-.ct-page .gc--board .gc__name {
-	font-family: inherit;
-	font-size: 19px;
-	text-transform: none;
-}
-
-.ct-page .gc--board .gc__who small {
-	font-size: 12px;
-	color: var(--ct-dim);
-}
-
-.ct-page .gc--board .gc__facts {
-	display: grid;
-}
-
-.ct-page .gc--board .gc__facts dt {
-	font-family: inherit;
-	font-size: 11px;
-	color: var(--ct-dim);
-	text-transform: none;
-}
-
-.ct-page .gc--board .gc__facts dd {
-	font-size: 12.5px;
-	font-weight: 400;
-}
-
-.ct-page .gc--board .gc__facts dd small {
-	font-size: 11.5px;
-	color: var(--ct-dim);
-}
-
-.ct-page .gc--board .gc__go {
-	padding: 7px 14px 6px;
-	font-family: inherit;
-	font-size: 15px;
-	color: var(--ct-pale);
-	text-transform: none;
-	text-shadow: none;
-	background: #4b6827;
-	border: 0;
-	border-radius: 2px;
-	box-shadow: none;
-}
-
-.ct-page .gc--board .gc__go:hover {
-	background: #5a7d2f;
 }
