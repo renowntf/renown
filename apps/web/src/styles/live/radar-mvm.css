@@ -45,7 +45,7 @@
 
 /* Whoever has the bomb, robot or merc, wears a gold ring. */
 .lv-bot.has-bomb,
-.lv-dot.has-bomb b {
+.lv-pin.has-bomb b {
 	box-shadow:
 		0 0 0 2px var(--rn-ink),
 		0 0 0 5px var(--rn-gold),

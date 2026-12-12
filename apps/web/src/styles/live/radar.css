@@ -1,8 +1,9 @@
 /* ---------- Radar: the map from above, with a marker per merc ---------- */
 
 .lv-radar {
-	/* The tallest the map may stand; its width follows its own shape. */
-	--lv-radar-tall: 640px;
+	/* The tallest the map may stand; its width follows its own shape, up to
+	   the column it shares with the squad, so a tall map fills it. */
+	--lv-radar-tall: 780px;
 	padding-top: 40px;
 }
 
@@ -17,7 +18,7 @@
 	position: relative;
 	justify-self: center;
 	width: min(100%, calc(var(--lv-radar-tall) * var(--lv-radar-ratio, 1)));
-	padding: 14px;
+	padding: 10px;
 	background: var(--rn-panel-deep);
 	border-radius: var(--rn-r-surface);
 	box-shadow:
@@ -56,7 +57,7 @@
 
 /* ---------- Markers ---------- */
 
-.lv-dot {
+.lv-pin {
 	position: absolute;
 	z-index: 2;
 	display: grid;
@@ -64,10 +65,11 @@
 	width: 28px;
 	height: 28px;
 	color: var(--rn-red-dark);
-	translate: -50% -50%;
+	/* Mercs on one spot fan out a few pixels (spreadMarkers). */
+	translate: calc(-50% + var(--lv-dx, 0px)) calc(-50% + var(--lv-dy, 0px));
 }
 
-.lv-dot b {
+.lv-pin b {
 	position: relative;
 	display: grid;
 	place-items: center;
@@ -87,13 +89,13 @@
 }
 
 /* Where the merc looks: a notch on the ring, turned by the game's yaw. */
-.lv-dot__aim {
+.lv-pin__aim {
 	position: absolute;
 	inset: -9px;
 	rotate: var(--lv-yaw, 0deg);
 }
 
-.lv-dot__aim::after {
+.lv-pin__aim::after {
 	position: absolute;
 	top: 50%;
 	right: 0;
@@ -103,12 +105,12 @@
 	translate: 0 -50%;
 }
 
-.lv-dot.is-you {
+.lv-pin.is-you {
 	z-index: 3;
 	color: var(--rn-gold-dark);
 }
 
-.lv-dot.is-you b {
+.lv-pin.is-you b {
 	color: var(--rn-ink);
 	background: var(--rn-fill-gold);
 	box-shadow:
@@ -117,23 +119,23 @@
 		0 3px 0 rgba(0, 0, 0, 0.5);
 }
 
-.lv-dot.is-down {
+.lv-pin.is-down {
 	z-index: 1;
 	opacity: 0.6;
 }
 
-.lv-dot.is-down b {
+.lv-pin.is-down b {
 	color: var(--rn-tan);
 	background: #4a423b;
 }
 
-.lv.is-lost .lv-dot {
+.lv.is-lost .lv-pin {
 	filter: grayscale(1);
 }
 
 /* A report comes about once a second: the marker glides to the next spot. */
 @media (prefers-reduced-motion: no-preference) {
-	.lv-dot {
+	.lv-pin {
 		transition:
 			left 0.9s linear,
 			top 0.9s linear;
@@ -256,20 +258,20 @@
 		padding: 8px;
 	}
 
-	.lv-dot {
+	.lv-pin {
 		width: 22px;
 		height: 22px;
 	}
 
-	.lv-dot b {
+	.lv-pin b {
 		font-size: 14px;
 	}
 
-	.lv-dot__aim {
+	.lv-pin__aim {
 		inset: -7px;
 	}
 
-	.lv-dot__aim::after {
+	.lv-pin__aim::after {
 		border-block-width: 5px;
 		border-left-width: 8px;
 	}

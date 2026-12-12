@@ -71,6 +71,13 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 		label: "Haunted",
 		short: "Skeletons and Halloween bosses",
 	},
+	{
+		description:
+			"Expeditions only. A downed merc who respawns comes back where they fell instead of at base, with 2 seconds of cover. A pit or a spawn room sends them to base.",
+		id: "field_respawn",
+		label: "Field Respawn",
+		short: "Respawn where you fell",
+	},
 	NO_RESPAWN_MODIFIER,
 	...(BOT_MULTIPLIER_ON_SERVER ? botMultiplierModifiers() : []),
 ];

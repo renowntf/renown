@@ -1,8 +1,8 @@
-// The live board's squad: a scoreboard row per merc, the open seats with an
-// invite, and the classes on the squad.
+// The live board's squad: a scoreboard row per merc (each class shows on its
+// own row's coin), then the room left on the server with an invite.
 
 import type { LiveMatchPlayer } from "@renown/game-data";
-import { levelClassLabel, TF_CLASS_IDS } from "@renown/game-data";
+import { levelClassLabel } from "@renown/game-data";
 import Image from "next/image";
 import { toast } from "sonner";
 
@@ -36,18 +36,20 @@ function MercRow({
 				) : (
 					<i>?</i>
 				)}
+				{/* Pinned to the coin, so a row with an avatar keeps its name and
+				    numbers on the same lines as the rows without one. */}
+				{player.avatarUrl ? (
+					// biome-ignore lint/performance/noImgElement: a Steam avatar from another host
+					<img
+						alt=""
+						className="lv-merc__face"
+						height={26}
+						loading="lazy"
+						src={player.avatarUrl}
+						width={26}
+					/>
+				) : null}
 			</span>
-			{player.avatarUrl ? (
-				// biome-ignore lint/performance/noImgElement: a Steam avatar from another host
-				<img
-					alt=""
-					className="lv-merc__face"
-					height={36}
-					loading="lazy"
-					src={player.avatarUrl}
-					width={36}
-				/>
-			) : null}
 			<span className="rn-row__name">
 				{player.displayName}
 				<small>
@@ -101,7 +103,11 @@ export function LiveSquad({
 	const openSeats = Math.max(0, maxPlayers - players.length);
 	return (
 		<div className="lv-squad">
-			<Rule note={`${players.length} of ${maxPlayers} mercs`}>Squad</Rule>
+			<Rule
+				note={`${players.length} ${players.length === 1 ? "merc" : "mercs"}`}
+			>
+				Squad
+			</Rule>
 			<div aria-hidden="true" className="lv-cols">
 				{STATS.map((stat) => (
 					<span key={stat.key}>{stat.label}</span>
@@ -114,7 +120,9 @@ export function LiveSquad({
 				{openSeats > 0 ? (
 					<li className="lv-seat">
 						<span>
-							{openSeats} open {openSeats === 1 ? "seat" : "seats"}
+							{openSeats === 1
+								? "Room for 1 more merc"
+								: `Room for ${openSeats} more mercs`}
 						</span>
 						{address ? (
 							<button
@@ -127,30 +135,6 @@ export function LiveSquad({
 						) : null}
 					</li>
 				) : null}
-			</ul>
-			<ul aria-label="Classes on the squad" className="lv-lineup">
-				{TF_CLASS_IDS.map((classId) => {
-					const total = players.filter(
-						(player) => player.classId === classId
-					).length;
-					const label = levelClassLabel(classId);
-					return (
-						<li
-							aria-label={`${label}: ${total}`}
-							className={total > 0 ? "" : "is-missing"}
-							key={classId}
-							title={label}
-						>
-							<Image
-								alt=""
-								height={48}
-								src={CLASS_ICON_URLS[classId] ?? ""}
-								width={64}
-							/>
-							{total > 1 ? <span className="rn-count">{total}</span> : null}
-						</li>
-					);
-				})}
 			</ul>
 		</div>
 	);

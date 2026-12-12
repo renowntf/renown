@@ -265,6 +265,7 @@ void RunRenownTests()
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+    RunRenownTestSuite("expedition drop-in", RenownTest_ExpeditionDropIn);
     // Defined in spawn_spots_tests.inc: the shared spot rules.
     RunRenownTestSuite("spawn spot order", RenownTest_SpawnSpotOrder);
     RunRenownTestSuite("spawn spots", RenownTest_SpawnSpots);

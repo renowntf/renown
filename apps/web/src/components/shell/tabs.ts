@@ -65,6 +65,16 @@ export function seasonTab(themeId: unknown): SeasonTab {
  *  Records on 12 Dec 2026. */
 export const RECORDS_TABS: readonly PortalTab[] = ["records"];
 
+/** True on the event's screen once its tab is gone: after Smissmas, /event
+ * would open a screen that no tab lights, so the portal shows Play instead.
+ * Only the event's screen: Live has no tab on purpose. */
+export function eventScreenGone(
+	tab: PortalTab,
+	shown: readonly TabEntry[]
+): boolean {
+	return tab === "season" && !shown.some((entry) => entry.id === "season");
+}
+
 /** The tabs the menu shows: all of them, but the event's only while one runs
  * and Records only while its page is open (`boards` lists the
  * open ones, use-board-tabs.ts). */
