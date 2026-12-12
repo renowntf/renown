@@ -4,9 +4,9 @@ import {
 	type TimerBoard,
 	type TimerCompare,
 	type TimerPlayer,
-	timerPoints,
 	type TimerRanking,
 	type TimerRunDetail,
+	timerPoints,
 	timerTierForPlace,
 } from "@renown/game-data";
 
@@ -24,9 +24,9 @@ import {
 	NEXT_SEASON,
 	request,
 	run,
+	START,
 	setSession,
 	squadOf,
-	START,
 	useSeason,
 	useTimerRoutes,
 	WAVES,
@@ -212,6 +212,16 @@ describe("Timer ranking and players", () => {
 		expect(
 			await getJson<TimerPlayer>(`/api/renown/timer/players/${dee.steamId}`)
 		).toMatchObject({ displayName: "Dee", personalBests: [] });
+	});
+
+	test("a merc known only from a weapon level board has a page, never a 404", async () => {
+		const onBoard = "76561198000000077";
+		database.seed("renown_weapon_mastery", [
+			{ _id: onBoard, counts: { wrench: { kills: 3 } }, steamId: onBoard },
+		]);
+		expect(
+			await getJson<TimerPlayer>(`/api/renown/timer/players/${onBoard}`)
+		).toMatchObject({ personalBests: [], ranking: null, steamId: onBoard });
 	});
 });
 
