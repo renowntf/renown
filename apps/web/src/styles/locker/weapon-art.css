@@ -94,10 +94,12 @@
 	}
 }
 
-/* Australium: the picture is the weapon itself; a slow gold glint passes. */
+/* Australium: the picture is the weapon itself; a slow gold glint passes,
+   cut to the weapon's own outline (--art is its picture) so it never shows
+   as a box of light beside the gun. */
 .lk-art--gold::after {
 	position: absolute;
-	inset: 6px;
+	inset: 2px;
 	pointer-events: none;
 	content: "";
 	background: linear-gradient(
@@ -108,6 +110,8 @@
 	);
 	background-size: 250% 100%;
 	mix-blend-mode: screen;
+	-webkit-mask: var(--art) center / contain no-repeat;
+	mask: var(--art) center / contain no-repeat;
 	animation: lk-shine 4s ease-in-out infinite;
 }
 

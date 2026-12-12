@@ -149,7 +149,7 @@ export function DrawerLedger({
 			) : (
 				<p className="ct-ledger__row ct-ledger__row--text">
 					<small>Progress</small>
-					<b>Sign in to track and reroll</b>
+					<b>Sign in to see progress and reroll</b>
 				</p>
 			)}
 		</footer>

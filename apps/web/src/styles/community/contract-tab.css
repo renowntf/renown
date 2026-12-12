@@ -1,0 +1,75 @@
+/* The community contract on its Contracts tab
+ * (components/community/community-goal-board.tsx): the fight stands on the
+ * Contracts wall itself (views/contracts-tabs.css), lit from above by the
+ * boss's red glow, at the reading column's width. */
+
+.cgx {
+	--cg-col: 100%;
+	position: relative;
+	min-width: 0;
+	color: var(--rn-cream);
+}
+
+.cgx::before {
+	position: absolute;
+	inset: -26px -28px auto;
+	height: 520px;
+	pointer-events: none;
+	content: "";
+	background: radial-gradient(
+		60% 70% at 50% 0%,
+		rgba(184, 56, 59, 0.2),
+		#0000 72%
+	);
+}
+
+.cgx .cg {
+	position: relative;
+}
+
+/* No close button to keep clear of any more. */
+.cgx .cg-head {
+	padding: 4px 0 0;
+}
+
+@media (max-width: 760px) {
+	.cgx .cg {
+		gap: 20px;
+	}
+}
+
+/* The boss's health left, on the Community tab: a small TF2 boss bar. */
+.cx-tab:has(.cx-boss-hp) {
+	display: inline-flex;
+	gap: 9px;
+	align-items: center;
+}
+
+.cx-boss-hp {
+	position: relative;
+	display: block;
+	flex: none;
+	width: 38px;
+	height: 10px;
+	margin-top: -2px;
+	overflow: hidden;
+	background: #14110f;
+	border-radius: 3px;
+	box-shadow:
+		0 0 0 2px #0e0b0a,
+		inset 0 -2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.cx-boss-hp > i {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background: linear-gradient(#5fd24a, #2f9e2a);
+	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28);
+}
+
+@media (max-width: 560px) {
+	.cx-boss-hp {
+		width: 26px;
+		height: 8px;
+	}
+}

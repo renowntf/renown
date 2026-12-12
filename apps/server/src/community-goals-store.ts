@@ -107,7 +107,7 @@ export async function castCommunityVote(
 		(entry) => entry.id === goalId
 	);
 	if (!goal) {
-		return { error: "No such community goal running", status: 404 };
+		return { error: "No such community contract running", status: 404 };
 	}
 	if (!goal.vote) {
 		return { error: "This goal has no vote", status: 409 };

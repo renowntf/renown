@@ -3,13 +3,12 @@
 #endif
 #define _RENOWN_CHARGE_LOOK_INCLUDED
 
-// How a charged robot (charge.inc) looks and is told about: its tint, tf_glow
-// outline and Unusual effect, the chat lines when it arrives and dies, and
+// How a charged robot (charge.inc) looks and is told about: its tint and
+// Unusual effect (no outline), the chat lines when it arrives and dies, and
 // its bounty.
 
-// The look: a TF2 Unusual particle and a tf_glow outline, as references.
+// The look: a TF2 Unusual particle, as a reference.
 int g_RenownChargeParticle[MAXPLAYERS + 1];
-int g_RenownChargeGlow[MAXPLAYERS + 1];
 bool g_RenownChargeTinted[MAXPLAYERS + 1];
 
 char g_RenownTierLabels[Tier_Count][] = { "Stock", "Overcharged", "Megacharged", "Chaos" };
@@ -128,7 +127,8 @@ void ResetRenownChargeClient(int client)
     g_RenownChargeMaxHealth[client] = 0;
 }
 
-// Tint, a coloured tf_glow outline and an Unusual particle above the robot.
+// Tint and an Unusual particle above the robot. No outline: robots are not
+// seen through walls (Jia Wei, 13 Dec 2026).
 void ApplyRenownChargeLook(int client, RenownTier tier)
 {
     ClearRenownChargeLook(client);
@@ -138,16 +138,13 @@ void ApplyRenownChargeLook(int client, RenownTier tier)
     }
     SetEntityRenderColor(client, g_TierColors[tier][0], g_TierColors[tier][1], g_TierColors[tier][2], 255);
     g_RenownChargeTinted[client] = true;
-    g_RenownChargeGlow[client] = CreateRenownChargeGlow(client, tier);
     g_RenownChargeParticle[client] = CreateRenownChargeParticle(client, g_RenownChargeParticles[tier]);
 }
 
 void ClearRenownChargeLook(int client)
 {
     KillRenownChargeEntity(g_RenownChargeParticle[client]);
-    KillRenownChargeEntity(g_RenownChargeGlow[client]);
     g_RenownChargeParticle[client] = 0;
-    g_RenownChargeGlow[client] = 0;
     if (g_RenownChargeTinted[client] && IsClientInGame(client))
     {
         SetEntityRenderColor(client, 255, 255, 255, 255);
@@ -166,17 +163,6 @@ void KillRenownChargeEntity(int ref)
     {
         AcceptEntityInput(entity, "Kill");
     }
-}
-
-// The tier's colour around the robot (world_marker.inc). 0 if it failed.
-int CreateRenownChargeGlow(int client, RenownTier tier)
-{
-    char name[48];
-    FormatEx(name, sizeof(name), "renown_charge_%d", GetClientUserId(client));
-    char color[32];
-    FormatEx(color, sizeof(color), "%d %d %d 255", g_TierColors[tier][0], g_TierColors[tier][1], g_TierColors[tier][2]);
-    int glow = CreateRenownEntityOutline(client, color, name);
-    return glow == INVALID_ENT_REFERENCE ? 0 : glow;
 }
 
 // The effect floats at head height and follows the robot.

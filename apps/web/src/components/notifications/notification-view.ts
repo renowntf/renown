@@ -316,7 +316,7 @@ export function notificationIcon(item: RenownNotification): string {
 /** The site sound for a kind (names from sound.ts). */
 export function notificationSound(
 	kind: NotificationKind
-): "item-pick" | "level-up" | "medal" | "notify" | "queue" {
+): "item-pick" | "join" | "level-up" | "medal" | "notify" {
 	if (kind === "level_up") {
 		return "level-up";
 	}
@@ -326,7 +326,9 @@ export function notificationSound(
 		case "achievement":
 			return "medal";
 		case "alert":
-			return kind === "queue_ready" ? "queue" : "notify";
+			// TF2's matchmaking: ui/mm_queue on entering the queue, ui/mm_join
+			// when the match is found.
+			return kind === "queue_ready" ? "join" : "notify";
 		default:
 			return "notify";
 	}

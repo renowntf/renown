@@ -1,5 +1,5 @@
-/* The fight's frame: its title and the boss tabs. The panel around it is
- * the dialog's (dialog.css), which also sets --cg-col. */
+/* The fight's frame: its title and the boss tabs. The wall around it is the
+ * Community tab's (contract-tab.css), which also sets --cg-col. */
 
 .cg {
 	display: grid;

@@ -62,7 +62,7 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 	const facts = goalCardFacts(entry, now);
 	return (
 		<Link
-			aria-label={`Community goal: ${definition.boss.name}, ${Math.round(facts.health * 100)}% health, ${facts.timeLeft}`}
+			aria-label={`Community contract: ${definition.boss.name}, ${Math.round(facts.health * 100)}% health, ${facts.timeLeft}`}
 			className="gc gc--strip"
 			data-sound="item-paper"
 			data-testid="community-goal-strip"
@@ -70,7 +70,7 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 			onClick={openInPlace}
 		>
 			<span className="gc__words">
-				<span className="gc__kicker">Community goal</span>
+				<span className="gc__kicker">Community contract</span>
 				<b className="gc__name">{definition.boss.name}</b>
 			</span>
 			<BossBar
@@ -243,8 +243,8 @@ export function GoalCard({
 		);
 	}
 	return (
-		<section aria-label="Community goal" className="gc-board">
-			<Rule note="Everybody against one robot">Community goal</Rule>
+		<section aria-label="Community contract" className="gc-board">
+			<Rule note="Everybody against one robot">Community contract</Rule>
 			<GoalPanel entry={entry} now={now} onOpen={onOpen} place="board" />
 		</section>
 	);

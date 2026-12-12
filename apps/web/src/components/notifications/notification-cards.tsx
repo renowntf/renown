@@ -148,7 +148,10 @@ function Card({
 	useEffect(() => {
 		if (!sounded.has(item.id)) {
 			sounded.add(item.id);
-			playSound(notificationSound(item.kind));
+			// A found match rings in a hidden tab too: the merc waits elsewhere.
+			playSound(notificationSound(item.kind), {
+				background: item.kind === "queue_ready",
+			});
 		}
 	}, [item.id, item.kind]);
 

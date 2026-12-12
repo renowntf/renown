@@ -5,6 +5,7 @@
 
 // The nav file reader and its NAVFILE_ flags, from AOT's include folder.
 #include <navfile>
+#include "nav_network.inc"
 
 // Spawn spots: the one place that picks where something appears on the map.
 //   - nav places: the map's own .nav file (AOT's include/navfile.inc), read once
@@ -23,7 +24,9 @@
 //     place in reach.
 // Every spot passes the stuck checks (FindRenownSpotAt): inside the world,
 // walkable ground under it (no wall or steep slope), room for the hull,
-// outside every spawn room and trigger_hurt.
+// outside every spawn room and trigger_hurt. Nav spots and places also stand
+// on the walk network (nav_network.inc): no ledge or roof a bot cannot leave,
+// and on an area as wide as a hull (no rail or fence top).
 // Included from spawn_safety.inc.
 
 #define RENOWN_SPOT_HULL_WIDTH 48.0
@@ -50,11 +53,15 @@ enum RenownSpotSource
 // Nav places: [x, y, z, width], read on first need for each map.
 ArrayList g_RenownNavPlaces;
 bool g_RenownNavPlacesLoaded;
+// The walk network (nav_network.inc), read with the nav places; null when
+// there is none to check against.
+ArrayList g_RenownNavNetwork;
 
 // Map start: the places are read again for the new map, on first need.
 void ResetRenownNavPlaces()
 {
     delete g_RenownNavPlaces;
+    delete g_RenownNavNetwork;
     g_RenownNavPlacesLoaded = false;
 }
 
@@ -73,6 +80,7 @@ void LoadRenownNavPlaces()
 {
     g_RenownNavPlacesLoaded = true;
     delete g_RenownNavPlaces;
+    delete g_RenownNavNetwork;
     g_RenownNavPlaces = new ArrayList(4);
     ArrayList areas, links;
     char reason[192];
@@ -81,6 +89,7 @@ void LoadRenownNavPlaces()
         LogMessage("Renown spawn spots on %s use the nav cache and player positions: %s", g_CurrentMap, reason);
         return;
     }
+    LoadRenownNavNetwork(areas, links);
     float hullMins[3] = { -24.0, -24.0, 0.0 };
     float hullMaxs[3] = { 24.0, 24.0, 82.0 };
     int skipped;
@@ -88,7 +97,8 @@ void LoadRenownNavPlaces()
     {
         float width = GetNavFileWidth(areas, area);
         if ((areas.Get(area, NavArea_Flags) & (NAVFILE_MESH_CROUCH | NAVFILE_MESH_JUMP | NAVFILE_MESH_NO_JUMP | NAVFILE_MESH_STOP)) != 0
-            || (areas.Get(area, NavArea_TfFlags) & NAVFILE_TF_NO_SPAWNING) != 0 || width < RENOWN_SPOT_HULL_WIDTH)
+            || (areas.Get(area, NavArea_TfFlags) & NAVFILE_TF_NO_SPAWNING) != 0 || width < RENOWN_SPOT_HULL_WIDTH
+            || (g_RenownNavNetwork != null && g_RenownNavNetwork.Get(area, NavNet_Open) == 0))
         {
             skipped++;
             continue;
@@ -110,6 +120,36 @@ void LoadRenownNavPlaces()
     LogMessage("Renown spawn spots: %d nav places on %s from %d nav areas (%d left out)", g_RenownNavPlaces.Length, g_CurrentMap, areas.Length, skipped);
     delete areas;
     delete links;
+}
+
+// The walk network, when it holds at least a quarter of the mesh; else the
+// mesh is in pieces (ladders, a mesh made in parts) and holds no spot to it.
+void LoadRenownNavNetwork(ArrayList areas, ArrayList links)
+{
+    int open;
+    ArrayList net = BuildRenownNavNetwork(areas, links, open);
+    if (open * 4 < areas.Length)
+    {
+        LogMessage("Renown spawn spots on %s: the biggest walk network has %d of %d nav areas, too few to hold spots to it", g_CurrentMap, open, areas.Length);
+        delete net;
+        return;
+    }
+    g_RenownNavNetwork = net;
+    LogMessage("Renown spawn spots on %s: walk network of %d of %d nav areas", g_CurrentMap, open, areas.Length);
+}
+
+// On a nav area of the walk network with room for a robot (NavNet_Room);
+// true without a walk network.
+bool IsRenownNavSpotOpen(const float spot[3])
+{
+    GetRenownNavPlaces();
+    if (g_RenownNavNetwork == null)
+    {
+        return true;
+    }
+    int area = FindRenownNavNetworkArea(g_RenownNavNetwork, spot);
+    return area != -1 && g_RenownNavNetwork.Get(area, NavNet_Open) != 0
+        && g_RenownNavNetwork.Get(area, NavNet_Room) != 0;
 }
 
 void GetRenownNavPlace(ArrayList places, int index, float point[3])
@@ -191,9 +231,11 @@ bool FindRandomRenownNavSpawnOrigin(float origin[3], int ignoreEntity = -1, floa
         || FindRenownNavPlaceSpot(origin, ignoreEntity, scale);
 }
 
-// Spots found safe before, kept per map (spawn_cache.inc).
+// Spots found safe before, kept per map (spawn_cache.inc). Spots off the walk
+// network (cached before the network check) leave the cache first.
 bool FindRenownCachedNavSpot(float origin[3], int ignoreEntity, float scale)
 {
+    PruneRenownClosedSpawnLocations();
     if (g_RenownSpawnLocations == null || g_RenownSpawnLocations.Length == 0)
     {
         return false;
@@ -208,7 +250,7 @@ bool FindRenownCachedNavSpot(float origin[3], int ignoreEntity, float scale)
     {
         float candidate[3];
         GetRenownSpawnLocation((first + offset) % g_RenownSpawnLocations.Length, candidate);
-        if (FindRenownSpotAt(candidate, origin, ignoreEntity, scale))
+        if (FindRenownSpotAt(candidate, origin, ignoreEntity, scale) && IsRenownNavSpotOpen(origin))
         {
             return true;
         }
@@ -217,7 +259,7 @@ bool FindRenownCachedNavSpot(float origin[3], int ignoreEntity, float scale)
 }
 
 // The nav provider's hiding spots (EntControl or the SourcePawn navmesh); a
-// spot that passes joins the cache.
+// spot on the walk network that passes joins the cache.
 bool FindRenownProviderNavSpot(float origin[3], int ignoreEntity, float scale)
 {
     if (!g_RenownNavCacheReady)
@@ -231,7 +273,7 @@ bool FindRenownProviderNavSpot(float origin[3], int ignoreEntity, float scale)
         {
             return false;
         }
-        if (FindRenownSpotAt(candidate, origin, ignoreEntity, scale))
+        if (FindRenownSpotAt(candidate, origin, ignoreEntity, scale) && IsRenownNavSpotOpen(origin))
         {
             AddRenownSpawnLocation(origin);
             PersistRenownSpawnLocations();
@@ -242,7 +284,7 @@ bool FindRenownProviderNavSpot(float origin[3], int ignoreEntity, float scale)
 }
 
 // A nav place wide enough for this scale: for a map whose .nav file is there
-// while no nav provider loaded it.
+// while no nav provider loaded it. The ground under it can be another floor.
 bool FindRenownNavPlaceSpot(float origin[3], int ignoreEntity, float scale)
 {
     ArrayList places = GetRenownNavPlaces();
@@ -259,7 +301,7 @@ bool FindRenownNavPlaceSpot(float origin[3], int ignoreEntity, float scale)
         }
         float candidate[3];
         GetRenownNavPlace(places, index, candidate);
-        if (FindRenownSpotAt(candidate, origin, ignoreEntity, scale))
+        if (FindRenownSpotAt(candidate, origin, ignoreEntity, scale) && IsRenownNavSpotOpen(origin))
         {
             return true;
         }

@@ -1,0 +1,61 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	getPlaylistStates,
+	isModifierId,
+	PLAYLIST_IDS,
+	possibleModifiers,
+} from "../src/index";
+
+const HOUR = 3_600_000;
+const START = Date.parse("2026-12-01T00:00:00.000Z");
+
+describe("possible modifiers", () => {
+	const all = possibleModifiers(PLAYLIST_IDS);
+
+	test("every modifier a window rolls is on the list for its playlist", () => {
+		// Five weeks, every two hours: each weekly, daily and Blitz roll.
+		const seen = new Set<string>();
+		for (let at = START; at < START + 35 * 24 * HOUR; at += 2 * HOUR) {
+			for (const state of getPlaylistStates(new Date(at))) {
+				for (const id of state.current.modifiers.filter(isModifierId)) {
+					seen.add(id);
+					const entry = all.find((item) => item.modifier.id === id);
+					expect(
+						entry?.rolls.some((roll) => roll.playlistId === state.playlist.id),
+						`${state.playlist.id} rolled ${id}`
+					).toBe(true);
+				}
+			}
+		}
+		expect(seen.size).toBeGreaterThan(2);
+	});
+
+	test("only lists the playlists asked about", () => {
+		const expeditions = possibleModifiers(["expeditions"]);
+		expect(expeditions.map((item) => item.modifier.id)).toEqual([
+			"big_squad",
+			"haunted",
+			"field_respawn",
+		]);
+		expect(
+			expeditions.every((item) =>
+				item.rolls.every((roll) => roll.playlistId === "expeditions")
+			)
+		).toBe(true);
+		expect(possibleModifiers([])).toEqual([]);
+	});
+
+	test("says how often, and the odds when a pool has more than it picks", () => {
+		const haunted = all.find((item) => item.modifier.id === "haunted");
+		expect(haunted?.rolls).toEqual([
+			{ playlistId: "expeditions", when: "Every other day, 1 of 3" },
+		]);
+		// Raid and Escort take turns by week: no odds.
+		const noRespawns = all.find((item) => item.modifier.id === "no_respawn");
+		expect(noRespawns?.rolls).toEqual([
+			{ playlistId: "raid", when: "Every other week" },
+			{ playlistId: "escort", when: "Every other week" },
+		]);
+	});
+});

@@ -7,7 +7,6 @@ import { contractBars, type PortalSnapshot } from "@renown/game-data";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { toast } from "sonner";
 import { useWayIn } from "../board-gate";
 import { mapHeroImage, playerFacing, rewardLine } from "../playlist-data";
 import { ratingKey, useCrowdRatings } from "../use-mission-ratings";
@@ -81,7 +80,7 @@ export function MissionSheet({
 					<dd>
 						{authenticated
 							? `${formatNumber(Math.min(row.progress, row.goal))} of ${formatNumber(row.goal)}`
-							: "Sign in to track"}
+							: "Sign in to see your progress"}
 						{authenticated ? (
 							<Meter max={row.goal} value={row.progress} />
 						) : null}
@@ -121,16 +120,6 @@ export function MissionSheet({
 						<b>{contract ? rewardLine(contract) : "Mission reward"}</b>
 					</div>
 				</div>
-				{authenticated && !row.done ? (
-					<button
-						className="rn-btn rn-btn--sm"
-						data-sound="expand"
-						onClick={() => toast.success(`Tracking ${mission.name}`)}
-						type="button"
-					>
-						Track this
-					</button>
-				) : null}
 			</div>
 			{row.done ? <span className="rn-stamp ct-sheet__stamp">Paid</span> : null}
 		</article>

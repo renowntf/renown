@@ -115,7 +115,7 @@ export function ContractSheet({
 					{authenticated ? (
 						<PointsBar goal={contract.goal} value={contract.progress} />
 					) : (
-						<p className="ct-page__locked">Sign in to track this</p>
+						<p className="ct-page__locked">Sign in to see your progress</p>
 					)}
 				</li>
 				{weekly && operations.length > 0 ? (

@@ -122,6 +122,10 @@ bool TryRenownRouteGoal(ArrayList spots, const float start[3], RenownRouteBand b
     float blues[RENOWN_ESCORT_MAX_SPAWNS][3];
     int blueCount = CollectRenownEscortTeamSpawns(view_as<int>(TFTeam_Blue), blues);
     float startBlue = blueCount > 0 ? GetRenownEscortNearestSpawn(start, blues, blueCount) : 0.0;
+    // Over the ground graph one search from the start shows every spot it
+    // can reach; a pick it cannot would only use up a try.
+    bool ground = !IsRenownEscortNavReady() && !g_GroundStraight;
+    int groundFrom = ground ? FindRenownGroundNode(start) : -1;
 
     // The best few candidates by how far they lead toward the robots and how
     // well their distance fits, with a little chance mixed in so the route
@@ -135,6 +139,10 @@ bool TryRenownRouteGoal(ArrayList spots, const float start[3], RenownRouteBand b
         spots.GetArray(index, spot, 3);
         float straight = GetVectorDistance(spot, start);
         if (straight < straightMin || straight > straightMax || IsRenownRouteSpotAvoided(spot, avoid, band.spacing))
+        {
+            continue;
+        }
+        if (ground && !IsRenownGroundReachable(groundFrom, spot))
         {
             continue;
         }

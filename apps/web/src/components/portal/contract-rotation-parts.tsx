@@ -32,7 +32,7 @@ function Progress({
 	contract: RotationContract;
 }) {
 	if (!authenticated) {
-		return <p className="rot-card__locked">Sign in to track this</p>;
+		return <p className="rot-card__locked">Sign in to see your progress</p>;
 	}
 	return (
 		<div className="rot-card__progress">

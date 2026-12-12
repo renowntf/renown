@@ -83,6 +83,12 @@ public void RenownTest_GroundGraph()
     AssertTrue("D drops to F", BuildRenownGroundPath(d, f, length));
     AssertFalse("F does not climb back to D", BuildRenownGroundPath(f, d, length));
     AssertFalse("G is linked to nothing", BuildRenownGroundPath(a, g, length));
+    AssertTrue("A can reach D", IsRenownGroundReachable(na, d));
+    AssertTrue("D can reach F down the ledge", IsRenownGroundReachable(nd, f));
+    AssertFalse("F cannot reach D", IsRenownGroundReachable(nf, d));
+    AssertFalse("nothing reaches G", IsRenownGroundReachable(na, g));
+    AssertFalse("A is no end from A", IsRenownGroundReachable(na, a));
+    AssertFalse("no start node reaches nothing", IsRenownGroundReachable(-1, d));
     AssertTrue("A is a linked spot", IsRenownGroundSpotLinked(a));
     AssertFalse("G is not", IsRenownGroundSpotLinked(g));
 

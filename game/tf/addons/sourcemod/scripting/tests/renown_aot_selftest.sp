@@ -32,6 +32,8 @@
 #include <tf2_stocks>
 // AOT's mission file helpers (stocks only; the self-test does not need aot.smx's natives).
 #include <aot_popfiles>
+// Each wave's spawn schedule (tools/wave-pars.ts), for the stuck-wave limit.
+#include "renown/wave_pars.generated.inc"
 
 #define TAG "[AOT TEST]"
 #define POPFILE_CONFIG "configs/aot/popfiles.cfg"
@@ -126,7 +128,7 @@ public void OnPluginStart()
     g_CvarMaps = CreateConVar("aot_selftest_maps", "ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward", "AOT maps the suite runs");
     g_CvarControl = CreateConVar("aot_selftest_control", "mvm_decoy", "Real MvM map checked first as a baseline (static checks only); empty to skip");
     g_CvarWatch = CreateConVar("aot_selftest_watch", "20", "Seconds robots run free before the test kills them", _, true, 5.0);
-    g_CvarWaveLimit = CreateConVar("aot_selftest_wave_limit", "300", "Seconds before a wave counts as stuck", _, true, 30.0);
+    g_CvarWaveLimit = CreateConVar("aot_selftest_wave_limit", "300", "Seconds before a wave counts as stuck (longer for a wave whose popfile spawns for longer)", _, true, 30.0);
     g_CvarMaxWaves = CreateConVar("aot_selftest_max_waves", "0", "Waves per map; 0 runs every wave", _, true, 0.0);
     g_CvarStaticDelay = CreateConVar("aot_selftest_static_delay", "10", "Seconds after map start before the static checks", _, true, 3.0);
 
@@ -182,3 +184,5 @@ public Action Timer_AutoStart(Handle timer)
 #include "renown_selftest_wavetick.inc"
 
 #include "renown_selftest_events.inc"
+
+#include "renown_selftest_arrival.inc"

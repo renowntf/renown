@@ -331,7 +331,7 @@ describe("small helpers", () => {
 		expect(notificationSound("item_received")).toBe("item-pick");
 		expect(notificationSound("achievement")).toBe("medal");
 		expect(notificationSound("level_up")).toBe("level-up");
-		expect(notificationSound("queue_ready")).toBe("queue");
+		expect(notificationSound("queue_ready")).toBe("join");
 		expect(notificationSound("trade_offer")).toBe("notify");
 	});
 });

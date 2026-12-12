@@ -47,6 +47,7 @@ public void OnMapStart()
     char entryMap[64];
     ParseSuiteEntry(entry, entryMap, sizeof(entryMap));
     g_StaticOnly = entry[0] == '!';
+    LoadArrivalNetwork();
     OnModesMapStart();
     g_MapPass = 0;
     g_MapFail = 0;
