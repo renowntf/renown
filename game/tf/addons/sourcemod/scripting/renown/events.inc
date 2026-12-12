@@ -106,6 +106,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         CountRenownMvmWaveLost();
         // Nobody clears a lost wave; its retry is credited from its own start.
         CloseRenownWaveCredit();
+        EndRenownRunPlayWave();
         g_RollingWaveClearedAt = 0.0;
         // TF2 restarts the round next; the marker must not be there for it.
         RemovePressureFlag();

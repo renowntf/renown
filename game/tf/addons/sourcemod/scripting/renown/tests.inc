@@ -252,6 +252,8 @@ void RunRenownTests()
     RunRenownTestSuite("chaos traits", RenownTest_ChaosTraits);
     // Defined in wave_credit.inc and private_server.inc.
     RunRenownTestSuite("wave credit", RenownTest_WaveCredit);
+    // Defined in run_clock_tests.inc.
+    RunRenownTestSuite("run clocks", RenownTest_RunClock);
     RunRenownTestSuite("private server", RenownTest_PrivateServer);
     // Defined in levels.inc.
     RunRenownTestSuite("levels and season overtime", RenownTest_Levels);

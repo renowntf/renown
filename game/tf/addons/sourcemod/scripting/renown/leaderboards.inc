@@ -49,6 +49,8 @@ void FinishRenownRun(bool completed)
     OnRenownExtractionRunEnded(completed);
     OnRenownBossesRunEnded();
     if (completed) OnRenownLiveRunWon();
+    // The run time stops here, so the report and later reads agree.
+    EndRenownRunPlayWave();
     int duration = GetRunDurationSeconds();
     if (completed) PlayRenownMissionCompleteSound();
     else PlayRenownMissionFailSound();
