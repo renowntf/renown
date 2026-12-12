@@ -57,6 +57,7 @@ import {
 } from "./http";
 import { ensureMasteryIndexes } from "./mastery-store";
 import { ensureNotificationIndexes } from "./notification-store";
+import { ownSiteChangesOnly } from "./own-site";
 import { ensureRecruitIndexes } from "./recruit-drive";
 import { ensureRobotLogIndexes } from "./robot-log-store";
 import { ensureRotationClearIndexes } from "./rotation-clear-store";
@@ -175,6 +176,8 @@ app.use(
 		origin: env.CORS_ORIGIN,
 	})
 );
+// No other site's page may change anything for a signed-in player.
+app.use("*", ownSiteChangesOnly);
 
 for (const { error, maxSize, path } of BODY_LIMITS) {
 	app.use(
