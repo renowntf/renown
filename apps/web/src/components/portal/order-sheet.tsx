@@ -6,6 +6,7 @@
 
 import type {
 	ActivityServer,
+	LiveMatch,
 	PlaylistEntry,
 	PlaylistId,
 	PlaylistState,
@@ -35,6 +36,7 @@ import type { PartyState } from "../use-party";
 import { ClearedBefore, ClearedStamp, ClearXp } from "./clear-marks";
 import { EnlistAction } from "./enlist-action";
 import { ExpeditionServers } from "./expedition-servers";
+import { LiveMatchAction } from "./live-match-action";
 import { PlayAction } from "./play-action";
 import { QueueAction } from "./queue-action";
 import { Breakable, Coin, Glyph } from "./shared";
@@ -47,9 +49,11 @@ export function OrderSheet({
 	connecting,
 	entry,
 	gate,
+	live = null,
 	now,
 	onChangeMission,
 	onJoin,
+	onOpenLive,
 	onSelectPlaylist,
 	party,
 	playlists,
@@ -67,10 +71,14 @@ export function OrderSheet({
 	connecting: string | null;
 	entry: PlaylistEntry | null;
 	gate: EnlistmentState;
+	/** The match the merc is in now: it stands where Find a game was. */
+	live?: LiveMatch | null;
 	now: number;
 	/** Opens the mission picker over the lobby, where the mission is picked. */
 	onChangeMission?: () => void;
 	onJoin: (server: ActivityServer) => void;
+	/** Opens the live match page (/live). */
+	onOpenLive?: () => void;
 	onSelectPlaylist: (id: PlaylistId) => void;
 	party?: PartyState;
 	playlists: readonly PlaylistState[];
@@ -93,6 +101,10 @@ export function OrderSheet({
 	const entryCleared = entry ? cleared.has(entry.id) : false;
 	const entryBefore = entry ? before.has(entry.id) : false;
 	const entryXp = entry ? rotationClearXp(entry) : 0;
+	// In a match and not queued for the next one: the match's slip and the
+	// way to its live page stand where Find a game was.
+	const inMatch =
+		live && onOpenLive && !party?.status?.queue && !closed ? live : null;
 
 	return (
 		<div
@@ -210,7 +222,7 @@ export function OrderSheet({
 
 			{/* A drop-in playlist (free-for-all Expeditions): its live servers,
 			    each with Join now (expedition-servers.tsx). */}
-			{playlist.dropIn ? (
+			{playlist.dropIn && !inMatch ? (
 				<ExpeditionServers
 					activity={activity}
 					onJoin={onJoin}
@@ -219,29 +231,33 @@ export function OrderSheet({
 				/>
 			) : null}
 
-			{closed ? (
-				<EnlistAction authenticated={authenticated} gate={gate} />
-			) : party && queueOpen ? (
-				<QueueAction
-					now={now}
-					onPickMissions={onChangeMission}
-					party={party}
-					playlists={playlists}
-				/>
-			) : (
-				<PlayAction
-					activity={activity}
-					activityStatus={activityStatus}
-					connecting={connecting}
-					onJoin={onJoin}
-					onSelectPlaylist={onSelectPlaylist}
-					playlists={playlists}
-					selected={selected}
-				/>
-			)}
+			{inMatch && onOpenLive ? (
+				<LiveMatchAction match={inMatch} now={now} onOpenLive={onOpenLive} />
+			) : null}
+			{!inMatch &&
+				(closed ? (
+					<EnlistAction authenticated={authenticated} gate={gate} />
+				) : party && queueOpen ? (
+					<QueueAction
+						now={now}
+						onPickMissions={onChangeMission}
+						party={party}
+						playlists={playlists}
+					/>
+				) : (
+					<PlayAction
+						activity={activity}
+						activityStatus={activityStatus}
+						connecting={connecting}
+						onJoin={onJoin}
+						onSelectPlaylist={onSelectPlaylist}
+						playlists={playlists}
+						selected={selected}
+					/>
+				))}
 
 			{/* With a queue, its Pick missions button opens the picker already. */}
-			{onChangeMission && (closed || !(party && queueOpen)) ? (
+			{onChangeMission && (inMatch || closed || !(party && queueOpen)) ? (
 				<button
 					className="rn-btn rn-btn--sm pl-sheet__board"
 					onClick={onChangeMission}

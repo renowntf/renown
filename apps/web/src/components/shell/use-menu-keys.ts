@@ -10,9 +10,9 @@ import { useEffect, useRef } from "react";
 
 import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
 
-/** The lobby's one green button: Play, Find a game, Join or Rejoin. */
+/** The lobby's one big button: Play, Find a game, Join, Rejoin or Live match. */
 const BIG_BUTTON =
-	'.lb [data-testid="play-button"]:not(:disabled), .lb [data-testid="queue-button"]:not(:disabled), .lb [data-testid="rejoin-button"]:not(:disabled)';
+	'.lb [data-testid="play-button"]:not(:disabled), .lb [data-testid="queue-button"]:not(:disabled), .lb [data-testid="rejoin-button"]:not(:disabled), .lb [data-testid="live-match-button"]';
 /** Anything open that owns Escape and the letter keys while it is up. */
 const SOMETHING_OPEN =
 	'dialog[open], [role="menu"], [aria-expanded="true"], [aria-modal="true"]';
