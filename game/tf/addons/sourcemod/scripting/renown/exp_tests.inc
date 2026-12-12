@@ -129,4 +129,5 @@ int ComputeRenownRobotsAtOnceFor(int mercs, int threat)
 
 #include "renown/exp_tests_sessions.inc"
 #include "renown/exp_tests_spawns.inc"
+#include "renown/exp_tests_dropin.inc"
 #endif

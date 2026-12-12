@@ -23,11 +23,14 @@ import {
 import { Clock, Effect } from "effect";
 
 import { readClassMercs, readWeaponMercs } from "./level-boards-store";
+import { LEVELS_COLLECTION } from "./levels-store";
 import { orDefault } from "./lib/or-default";
 import { rowsIn } from "./rows-in";
 import { Database } from "./services/database";
+import { readSummaries } from "./steam-friends";
 import { readRenownConfig } from "./store";
 import { TIMER_PBS } from "./timer-store";
+import { WEAPON_MASTERY_COLLECTION } from "./weapon-mastery-store";
 
 /** Where a merc's Renown account and play are kept: an enlistment that
  *  signed in with Steam, and a game server's report of the merc. */
@@ -35,8 +38,8 @@ const ENLISTMENTS = "renown_enlistments";
 const SERVER_PROGRESS = "renown_server_progress";
 
 /** The mercs among `steamIds` with a /records/player page: every merc with a
- *  Renown account, enlisted with Steam or reported by a game server, and every
- *  merc with a timed run (12 Dec 2026: one page for a merc, their own and the
+ *  Renown account, enlisted with Steam or reported by a game server, every
+ *  merc on a class or weapon level board, and every merc with a timed run (12 Dec 2026: one page for a merc, their own and the
  *  public one, so it no longer waits for a timed run). MvM stat sheets alone
  *  open nothing: a merc who has them was reported by a game server anyway. */
 export const readMercPages = Effect.fn("readMercPages")(
@@ -48,9 +51,13 @@ export const readMercPages = Effect.fn("readMercPages")(
 		const filter = { steamId: { $in: [...steamIds] } };
 		const found = yield* database.run(async (db) => {
 			const lists = await Promise.all(
-				[TIMER_PBS, ENLISTMENTS, SERVER_PROGRESS].map((name) =>
-					db.collection(name).distinct("steamId", filter)
-				)
+				[
+					TIMER_PBS,
+					ENLISTMENTS,
+					SERVER_PROGRESS,
+					LEVELS_COLLECTION,
+					WEAPON_MASTERY_COLLECTION,
+				].map((name) => db.collection(name).distinct("steamId", filter))
 			);
 			return new Set<unknown>(lists.flat());
 		});
@@ -96,8 +103,18 @@ export const readUntimedMerc = Effect.fn("readUntimedMerc")(function* (
 	if ((yield* readMercPages([steamId])).length === 0) {
 		return null;
 	}
+	// A merc known only from a level board goes by their Steam name, as on
+	// the board; a Steam failure leaves "Mercenary".
+	const now = yield* Clock.currentTimeMillis;
+	const named =
+		(yield* readMercName(steamId)) ??
+		(yield* Effect.promise(() =>
+			readSummaries([steamId], now).catch(
+				() => new Map<string, { displayName: string }>()
+			)
+		)).get(steamId)?.displayName;
 	const player: TimerPlayer = {
-		displayName: (yield* readMercName(steamId)) ?? "Mercenary",
+		displayName: named || "Mercenary",
 		personalBests: [],
 		ranking: null,
 		seasonRanking: null,

@@ -86,6 +86,7 @@ import { registerLevelRoutes } from "./routes/levels";
 import { registerLiveRoutes } from "./routes/live";
 import { registerLiveCountRoutes } from "./routes/live-counts";
 import { registerLiveRadarRoutes } from "./routes/live-radar";
+import { registerLiveWatchRoutes } from "./routes/live-watch";
 import { registerLoadoutRoutes } from "./routes/loadout";
 import {
 	ensureMatchRatingIndexes,
@@ -203,6 +204,7 @@ registerGameServerRoutes(app);
 registerGameServerLoadoutRoutes(app);
 registerLiveRoutes(app);
 registerLiveRadarRoutes(app);
+registerLiveWatchRoutes(app);
 registerTimerRoutes(app);
 registerRunStatsRoutes(app);
 registerRobotRoutes(app);

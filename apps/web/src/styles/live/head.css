@@ -89,6 +89,7 @@
 	margin-top: -3px;
 	content: "";
 	background: #fff3e2;
+	border-radius: 50%;
 	animation: rn-blink 1.2s steps(2, jump-none) infinite;
 }
 

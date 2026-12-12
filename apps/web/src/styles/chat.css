@@ -124,3 +124,18 @@
 	font-weight: 400;
 	color: var(--rn-cream);
 }
+
+/* While a public match is on: the way to watch it. */
+.ch-counts li.ch-counts__watch::before {
+	display: none;
+}
+
+.ch-counts__watch a {
+	color: var(--rn-gold);
+	text-decoration: none;
+}
+
+.ch-counts__watch a:hover,
+.ch-counts__watch a:focus-visible {
+	text-decoration: underline;
+}

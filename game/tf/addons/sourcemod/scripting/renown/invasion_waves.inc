@@ -152,6 +152,7 @@ void LoseRenownInvasionWave()
     LogMessage("Renown Invasion: RED held wave %d on %s (%d lost in a row)", wave, g_CurrentMap, g_RenownInvasionLossStreak);
     // Nobody clears a lost wave; its retry is credited from its own start.
     CloseRenownWaveCredit();
+    EndRenownRunPlayWave();
     OnRenownBossesWaveFailed();
     if (g_RenownInvasionLossStreak < RENOWN_INVASION_LOSS_LIMIT)
     {

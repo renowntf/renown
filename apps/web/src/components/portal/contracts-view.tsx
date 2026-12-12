@@ -5,8 +5,9 @@
 //   ConTracker   the live community goal's card on its own, which opens the
 //                whole fight in a dialog (community/community-goal-board.tsx);
 //                then the ConTracker, its map holding the daily orders and
-//                the weekly operations; then the contract cards in their
-//                drawer
+//                the weekly operations
+//   Drawer       the contract cards in their drawer, with the rerolls, and
+//                today's tally on the tab
 //   Daily duty   the time card
 //   Missions     filter and sort the missions, pick one from the list, read
 //                its objective and pay on the sheet
@@ -20,7 +21,11 @@ import { type MouseEvent, useCallback, useEffect, useRef } from "react";
 
 import { CommunityGoalBoard } from "../community/community-goal-board";
 import { ClassMasteryBoard } from "./class-mastery";
-import { ContractRotationBoard } from "./contract-rotation-board";
+import {
+	ConTrackerDesk,
+	ContractDrawerBoard,
+	ContractsTally,
+} from "./contract-rotation-board";
 import {
 	CONTRACTS_TAB_LABELS,
 	CONTRACTS_TABS,
@@ -92,6 +97,9 @@ export function ContractsView({
 								type="button"
 							>
 								{CONTRACTS_TAB_LABELS[entry]}
+								{entry === "drawer" ? (
+									<ContractsTally authenticated={authenticated} />
+								) : null}
 							</button>
 						))}
 					</div>
@@ -124,6 +132,8 @@ function ContractsPanel({
 	tab: ContractsTab;
 }) {
 	switch (tab) {
+		case "drawer":
+			return <ContractDrawerBoard authenticated={authenticated} />;
 		case "duty":
 			return (
 				<DailyDutyBoard
@@ -153,10 +163,7 @@ function ContractsPanel({
 			return (
 				<>
 					<CommunityGoalBoard />
-					<ContractRotationBoard
-						authenticated={authenticated}
-						snapshot={snapshot}
-					/>
+					<ConTrackerDesk authenticated={authenticated} snapshot={snapshot} />
 				</>
 			);
 	}

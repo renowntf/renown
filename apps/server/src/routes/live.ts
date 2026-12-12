@@ -1,4 +1,5 @@
 import {
+	AOT_ROUTES,
 	type LiveMatch,
 	type LiveMatchPlayer,
 	MVM_MISSIONS,
@@ -10,6 +11,7 @@ import type { Hono } from "hono";
 import type { Db } from "mongodb";
 
 import type { StoredServerHeartbeat } from "../domain";
+import { registerMemberCheck } from "../events/access";
 import {
 	type AppEnv,
 	decode,
@@ -25,9 +27,16 @@ import { softly } from "../lib/or-default";
 import { settleArrivals } from "../party-arrivals";
 import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
+import { readServerAccess } from "../server-access-store";
 import { Database } from "../services/database";
 import { findSteamIdForUser, readRenownConfig } from "../store";
-import { forgetRadar, radarOf, radarWatched } from "./live-radar";
+import {
+	forgetRadar,
+	noteWatchList,
+	radarOf,
+	radarWatched,
+	setRadarPublic,
+} from "./live-radar";
 
 // The live match board on the Play page. A game server reports its match
 // every few seconds while mercs are on it; a signed-in player reads back the
@@ -65,6 +74,62 @@ const MISSIONS = new Map(
 	])
 );
 
+/** The AOT routes, by their id and by their popfile's name. */
+const AOT_BY_KEY = new Map(
+	AOT_ROUTES.flatMap((route) => [
+		[route.id, route] as const,
+		[route.popfile, route] as const,
+	])
+);
+
+/**
+ * A mission's name and difficulty, by its id. An Attack on Teufort server
+ * names its route (or its popfile); one that names neither is still an
+ * Attack on Teufort match, so the page never shows a blank title.
+ */
+export function missionOf(
+	missionId: string,
+	mode?: string
+): {
+	difficulty: string | null;
+	name: string;
+} {
+	const mission = MISSIONS.get(missionId);
+	if (mission) {
+		return { difficulty: mission.difficulty, name: mission.name };
+	}
+	const route = AOT_BY_KEY.get(missionId);
+	if (route) {
+		return { difficulty: route.difficulty, name: route.label };
+	}
+	return {
+		difficulty: null,
+		name: mode === "aot" ? "Attack on Teufort" : "",
+	};
+}
+
+// The real-time radar topic `live:<serverId>` is for the mercs in that match
+// only (live-radar.ts): a merc may follow it while the server's last report
+// has them on it. Everyone else watches `watch:<serverId>`, on the delay.
+registerMemberCheck("live", async (db, serverId, steamId) => {
+	const match = await db
+		.collection<StoredLiveMatch>(COLLECTION)
+		.findOne({ _id: serverId });
+	return (
+		match !== null &&
+		match.syncedAt instanceof Date &&
+		Date.now() - match.syncedAt.getTime() <= LIVE_KEEP_MS &&
+		Array.isArray(match.steamIds) &&
+		match.steamIds.includes(steamId)
+	);
+});
+
+/** What the public list shows of a match, to tell when it changed. */
+function watchSummary(report: LiveMatchReport, isPublic: boolean): string {
+	const mercs = report.players.filter((player) => !player.bot).length;
+	return [isPublic, mercs, report.wave, report.phase, report.map].join("|");
+}
+
 /** A Steam avatar URL the page may show, or null. */
 function avatar(image: unknown): string | null {
 	return typeof image === "string" && image.startsWith("https://")
@@ -87,14 +152,21 @@ export async function findLiveMatchOf(
 	);
 }
 
-/** The board's view of a stored match for one signed-in player. */
+/**
+ * The board's view of a stored match for one signed-in player, or for
+ * nobody in it (`steamId` null: the public watch page), which leaves out
+ * every merc's own contracts, XP and haul.
+ */
 export function liveMatchFor(
 	stored: StoredLiveMatch,
-	steamId: string,
+	steamId: string | null,
 	avatarUrl: string | null
 ): LiveMatch {
-	const you = stored.players.find((player) => player.steamId === steamId);
-	const mission = MISSIONS.get(stored.missionId);
+	const you =
+		steamId === null
+			? undefined
+			: stored.players.find((player) => player.steamId === steamId);
+	const mission = missionOf(stored.missionId, stored.mode);
 	const players = stored.players.map(
 		(player): LiveMatchPlayer => ({
 			alive: player.alive,
@@ -119,7 +191,7 @@ export function liveMatchFor(
 			progress: contract.progress,
 			startProgress: Math.min(contract.startProgress, contract.progress),
 		})),
-		difficulty: mission?.difficulty ?? null,
+		difficulty: mission.difficulty,
 		ducksEarned: stored.ducksEarned,
 		extraction: stored.extraction
 			? {
@@ -133,9 +205,10 @@ export function liveMatchFor(
 		haul: you?.haul ?? 0,
 		mapId: stored.map,
 		maxPlayers: Math.max(stored.maxPlayers, players.length),
-		missionTitle: mission?.name ?? "",
+		missionTitle: mission.name,
 		mode: stored.mode,
 		phase: stored.phase,
+		playedSeconds: stored.playedSeconds ?? null,
 		players,
 		playlistId: stored.playlistId ?? null,
 		robotsLeft: stored.robotsLeft ?? null,
@@ -177,6 +250,15 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 				if (Math.abs(now - syncedAt) > CLOCK_SKEW_MS) {
 					return yield* refuse(409, "Live match timestamp is not current");
 				}
+				// Whether anybody may watch the match (live-watch.ts). A failed
+				// read counts as private.
+				const isPublic = yield* database
+					.run((db) => readServerAccess(db, report.serverId))
+					.pipe(
+						Effect.map((access) => !access.private),
+						Effect.orElseSucceed(() => false)
+					);
+				setRadarPublic(report.serverId, isPublic);
 
 				yield* Effect.gen(function* () {
 					const steamIds = [
@@ -216,6 +298,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 								.collection<StoredLiveMatch>(COLLECTION)
 								.deleteOne({ _id: report.serverId })
 						);
+						noteWatchList(report.serverId, null);
 						yield* settle;
 						return;
 					}
@@ -271,6 +354,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							upsert: true,
 						});
 					});
+					noteWatchList(serverId, watchSummary(report, isPublic));
 					yield* settle;
 				}).pipe(orUnavailable("Could not store live match"));
 

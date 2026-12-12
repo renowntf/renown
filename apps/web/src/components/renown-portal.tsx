@@ -38,14 +38,16 @@ import { PostMatchQueue } from "./portal/post-match-queue";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
 import { publishSeasonTheme } from "./season-theme";
-import { LoadingScreen } from "./shell/loading-screen";
 import * as Lazy from "./shell/lazy-overlays";
+import { LoadingScreen } from "./shell/loading-screen";
+import { markSeen, tabMarkKey } from "./shell/new-marks";
 import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
 import { PortalMast } from "./shell/portal-mast";
 import { PortalPage } from "./shell/portal-page";
 import { QueueStatusBar } from "./shell/queue-status-bar";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
-import { menuTabs } from "./shell/tabs";
+import { TabMarksWatch } from "./shell/tab-marks-watch";
+import { eventScreenGone, menuTabs } from "./shell/tabs";
 import { useBoardTabs } from "./shell/use-board-tabs";
 import { useMenuKeys } from "./shell/use-menu-keys";
 import { useScreenTurn } from "./shell/use-screen-turn";
@@ -160,6 +162,24 @@ export default function RenownPortal({
 	// The tabs the menu shows: the holiday event's only while it runs, and
 	// Stats and Records only while a board on them has rows.
 	const shownTabs = menuTabs(useSeasonTab(), useBoardTabs());
+	// After the event, its address (/event) opens Play rather than a screen
+	// with no tab lit: the home page in its place (replace, so Back does not
+	// come back here), with the home page's own title. Waits for hydration:
+	// the page's built HTML knows only the season of its build day.
+	const eventGone = hydrated && eventScreenGone(tab, shownTabs);
+	// The tab on show is no longer new: its "!" goes (new-marks.ts).
+	const hereEntry = shownTabs.find((entry) => entry.id === tab);
+	const seenKey = lobby || !hereEntry ? null : tabMarkKey(hereEntry);
+	useEffect(() => {
+		if (seenKey) {
+			markSeen(seenKey);
+		}
+	}, [seenKey]);
+	useEffect(() => {
+		if (eventGone) {
+			router.replace("/");
+		}
+	}, [eventGone, router]);
 	// The season dresses the site even with the snow switch's menu shut.
 	const seasonThemeId = snapshot.seasonalTheme?.id;
 	useEffect(() => {
@@ -469,6 +489,17 @@ export default function RenownPortal({
 
 			{/* On a phone the tabs move here, under the thumb. */}
 			<Dock onOpen={openTab} tab={tab} {...tabCounts} />
+
+			{/* What waits for the player, for the tabs' "!" marks. Asked again
+			    each time the player leaves the Pass or Items, where a claim
+			    clears it. */}
+			{hydrated && online ? (
+				<TabMarksWatch
+					authenticated={isAuthenticated}
+					key={tab === "pass" || tab === "inventory" ? tab : "away"}
+					snapshot={snapshot}
+				/>
+			) : null}
 
 			{duckPass ? (
 				<Lazy.DuckPassDialog

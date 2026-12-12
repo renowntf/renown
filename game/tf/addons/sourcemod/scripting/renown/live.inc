@@ -50,6 +50,11 @@ int g_LiveStartedUnix;
 bool g_LiveOccupied;
 int g_LiveMutedUntil;
 int g_LiveLoggedAt;
+// Play time for the website's timer: only while a wave runs, not setup or
+// the ready-up wait. Counted on the live timer's tick.
+int g_LivePlayedSeconds;
+int g_LivePlayedTickAt;
+bool g_LivePlayedRunning;
 
 // What a merc had when they joined this run. A slot can change hands, so the
 // baseline belongs to one user ID in one run.
@@ -61,8 +66,33 @@ int g_LiveBaseContract[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
 
 public Action Timer_RenownLive(Handle timer)
 {
+    TickRenownLivePlayTime();
     SyncRenownLiveMatch();
     return Plugin_Continue;
+}
+
+bool IsRenownLiveWaveRunning()
+{
+    return IsRenownMvmRuntime() ? GameRules_GetRoundState() == RoundState_RoundRunning : g_RunActive;
+}
+
+// Adds the time since the last tick when a wave ran at either end of it,
+// so the count never runs back. A gap of more than 30 s (a hitch, a map
+// change) counts for nothing.
+void TickRenownLivePlayTime()
+{
+    int now = GetTime();
+    bool running = IsRenownLiveWaveRunning() && g_LiveOutcome != RENOWN_LIVE_OUTCOME_WON;
+    if ((running || g_LivePlayedRunning) && g_LivePlayedTickAt > 0)
+    {
+        int delta = now - g_LivePlayedTickAt;
+        if (delta > 0 && delta <= 30)
+        {
+            g_LivePlayedSeconds += delta;
+        }
+    }
+    g_LivePlayedTickAt = now;
+    g_LivePlayedRunning = running;
 }
 
 // A new run: every merc starts from what they have now.
@@ -73,6 +103,8 @@ void OnRenownLiveRunStarted()
     g_LiveWaveRunning = false;
     g_LiveClearedWave = 0;
     g_LiveStartedUnix = GetTime();
+    g_LivePlayedSeconds = 0;
+    g_LivePlayedRunning = false;
 }
 
 void OnRenownLiveWaveStarted(int wave)

@@ -422,8 +422,8 @@ describe("what a party sees", () => {
 });
 
 describe("a server off every playlist", () => {
-	// An AOT test server on its own map: it counts toward Missions, but it
-	// never changes mission by itself (renown_playlist "").
+	// An AOT server on its own map (renown_playlist ""): the queue never
+	// seats anyone there, since it does not run the playlist's missions.
 	const aot = (fields: Partial<StoredServerHeartbeat> = {}) =>
 		server({
 			connectAddress: "203.0.113.7:27017",
@@ -463,12 +463,18 @@ describe("a server off every playlist", () => {
 		expect(result.seats.size).toBe(0);
 	});
 
-	test("still takes a party that wants any mission", () => {
+	test("does not take a party that wants any mission either", () => {
 		const result = plan([aot()], [ticket(1)]);
+		expect(result.seats.size).toBe(0);
+		expect(result.unseated.map((waiting) => waiting._id)).toEqual([
+			ticket(1)._id,
+		]);
+	});
+
+	test("is passed over for a Missions server, even with players on it", () => {
+		const result = plan([aot({ players: 4 }), server()], [ticket(1)]);
 		expect(result.seats.get(ticket(1)._id)).toMatchObject({
-			order: null,
-			preparing: false,
-			serverId: "aot-01",
+			serverId: "missions-01",
 		});
 	});
 });

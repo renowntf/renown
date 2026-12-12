@@ -171,6 +171,9 @@ export const liveMatchReportSchema = z
 		missionId: z.string().max(96),
 		mode: gameModeSchema,
 		phase: z.enum(["setup", "wave", "won", "lost"]),
+		// Seconds a wave was running: the timer leaves out setup and the
+		// ready-up wait. Optional: an older plugin sends none.
+		playedSeconds: z.number().int().min(0).max(10_000_000).optional(),
 		players: z.array(liveMatchPlayerReportSchema).max(100),
 		playlistId: playlistIdSchema.optional(),
 		// Expeditions (expeditions.ts): the server's threat and robots at
@@ -193,17 +196,36 @@ export type LiveMatchReport = z.infer<typeof liveMatchReportSchema>;
 /** A spot on a map, in Hammer units: Source maps stay within +-32768. */
 const radarCoord = z.number().int().min(-65_536).max(65_536);
 
-/** Where the mercs stand (game-data live-radar.ts), sent only on a change. */
+/** A user ID of the game: stable for the match, never a Steam ID. */
+const radarUid = z.number().int().min(1).max(2_147_483_647);
+
+/** A spot on the map, in Hammer units. */
+const radarSpot = z.object({ x: radarCoord, y: radarCoord }).strict();
+
+/**
+ * Where the mercs stand (game-data live-radar.ts), sent only on a change.
+ * A plugin older than robots on the radar sends only `players`; a newer one
+ * adds the Mann vs. Machine horde, Tanks, the bomb, the hatch (once per map)
+ * and the wave.
+ */
 export const liveRadarReportSchema = z
 	.object({
+		bomb: z
+			.object({ carrier: radarUid.optional(), x: radarCoord, y: radarCoord })
+			.strict()
+			.nullable()
+			.optional(),
+		hatch: radarSpot.nullable().optional(),
 		map: mapIdSchema,
 		players: z
 			.array(
 				z
 					.object({
 						alive: z.boolean(),
+						bot: z.boolean().optional(),
 						classId: z.enum(TF_CLASS_IDS).optional(),
-						uid: z.number().int().min(1).max(2_147_483_647),
+						team: z.enum(["red", "blu"]).optional(),
+						uid: radarUid,
 						x: radarCoord,
 						y: radarCoord,
 						yaw: z.number().int().min(-360).max(360),
@@ -211,7 +233,37 @@ export const liveRadarReportSchema = z
 					.strict()
 			)
 			.max(100),
+		robots: z
+			.array(
+				z
+					.object({
+						classId: z.enum(TF_CLASS_IDS).optional(),
+						giant: z.boolean(),
+						uid: radarUid,
+						x: radarCoord,
+						y: radarCoord,
+						yaw: z.number().int().min(-360).max(360),
+					})
+					.strict()
+			)
+			.max(100)
+			.optional(),
 		serverId: shortIdSchema,
+		tanks: z
+			.array(
+				z
+					.object({
+						/** Health left in thousandths. */
+						health: z.number().int().min(0).max(1000),
+						id: z.number().int().min(0).max(2_147_483_647),
+						x: radarCoord,
+						y: radarCoord,
+					})
+					.strict()
+			)
+			.max(16)
+			.optional(),
+		wave: z.number().int().min(0).max(10_000).optional(),
 	})
 	.strict();
 export type LiveRadarReport = z.infer<typeof liveRadarReportSchema>;

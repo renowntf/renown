@@ -1,6 +1,7 @@
 import { gauntletRunDepth, isObjectivePlaylistId } from "@renown/game-data";
 import { Effect } from "effect";
 
+import { noteMercRegistered } from "../auto-register";
 import { refreshSteamCountries } from "../country-store";
 import { orUnavailable, refuse } from "../http";
 import { isDuplicateKey } from "../lib/mongo-once";
@@ -197,6 +198,10 @@ function recordMercKit(sync: RenownSyncPayload, syncedAt: Date, now: number) {
 		// the background, at most once in six hours.
 		yield* database
 			.run(async (db) => noteMercJoined(db, sync.steamId, now))
+			.pipe(Effect.ignore);
+		// A merc already on a server when this shipped registers on a sync.
+		yield* database
+			.run(async (db) => noteMercRegistered(db, sync.steamId, now))
 			.pipe(Effect.ignore);
 	});
 }

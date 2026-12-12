@@ -12,6 +12,12 @@
 // starts full instead of a merc arriving to a wave in play. In a queue run
 // the server readies everyone once nobody is waited for (auto_ready.inc).
 //
+// The hold is also the whole wait of a break: it starts once a merc on the
+// mercs' team waits for someone, and a merc the queue sends later does not
+// start a new one. Without that each new merc on the roster pushed the wave
+// back another renown_inbound_hold seconds while the queue kept sending. A
+// merc who is still loading once it ends joins the wave in play.
+//
 // Only the ready that would complete the team is held back. TF2 starts its
 // 150-second countdown while some mercs are ready, as always, and starts the
 // wave when it ends. Mercs who were held back are readied by the server once
@@ -31,10 +37,12 @@ int g_InboundCount;
 // Mercs whose ready was held back, to ready once the wait ends.
 bool g_InboundHeldReady[MAXPLAYERS + 1];
 bool g_InboundWasHolding;
+// Unix time this break's wait began, 0 while nobody waits.
+int g_InboundBreakWaitFrom;
 
 void CreateRenownInboundConVars()
 {
-    g_CvarInboundHold = CreateConVar("renown_inbound_hold", "120", "Seconds the last ready-up waits for mercs the queue sent here who are still loading in (0 = off)", _, true, 0.0, true, 300.0);
+    g_CvarInboundHold = CreateConVar("renown_inbound_hold", "120", "Seconds the last ready-up waits for mercs the queue sent here who are still loading in, at most, per break (0 = off)", _, true, 0.0, true, 300.0);
 }
 
 void InitRenownInbound()
@@ -56,8 +64,8 @@ int FindRenownInbound(const char[] steamId)
     return -1;
 }
 
-// Mercs on the roster not in play yet whose wait has not run out. The one
-// place that says who is still waited for.
+// Mercs on the roster not in play yet whose wait has not run out, nor the
+// break's. The one place that says who is still waited for.
 int CountRenownInboundWaiting()
 {
     int hold = g_CvarInboundHold == null ? 0 : GetConVarInt(g_CvarInboundHold);
@@ -66,6 +74,10 @@ int CountRenownInboundWaiting()
         return 0;
     }
     int now = GetTime();
+    if (g_InboundBreakWaitFrom > 0 && now - g_InboundBreakWaitFrom >= hold)
+    {
+        return 0;
+    }
     int waiting = 0;
     for (int index = 0; index < g_InboundCount; index++)
     {
@@ -94,7 +106,45 @@ int GetRenownInboundHoldLeft()
         int rest = g_InboundSeenAt[index] + hold - now;
         left = rest > left ? rest : left;
     }
-    return left;
+    if (g_InboundBreakWaitFrom > 0)
+    {
+        int breakLeft = g_InboundBreakWaitFrom + hold - now;
+        left = breakLeft < left ? breakLeft : left;
+    }
+    return left < 0 ? 0 : left;
+}
+
+// The break's wait starts once a merc on the mercs' team waits for someone,
+// and ends with the break (a wave starts, a round restarts).
+void TickRenownInboundBreakWait()
+{
+    if (!IsRenownMvmRuntime() || GameRules_GetRoundState() != RoundState_BetweenRounds)
+    {
+        g_InboundBreakWaitFrom = 0;
+        return;
+    }
+    if (g_InboundBreakWaitFrom > 0)
+    {
+        return;
+    }
+    bool mercHere = false;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
+        {
+            mercHere = true;
+            break;
+        }
+    }
+    if (mercHere && CountRenownInboundWaiting() > 0)
+    {
+        g_InboundBreakWaitFrom = GetTime();
+    }
+}
+
+void ResetRenownInboundBreak()
+{
+    g_InboundBreakWaitFrom = 0;
 }
 
 bool IsRenownInboundHolding()
@@ -139,6 +189,7 @@ public Action Listener_RenownInboundReady(int client, const char[] command, int 
 
 public Action Timer_RenownInboundTick(Handle timer)
 {
+    TickRenownInboundBreakWait();
     bool holding = IsRenownInboundHolding();
     if (holding && !g_InboundWasHolding)
     {

@@ -47,8 +47,8 @@ import { Database } from "./services/database";
 // - missions cleared from the completed runs in `renown_run_sessions` and
 //   from completed mission-clear contracts.
 // - season medals from completed season contracts.
-// - robots logged from the missions cleared and from `renown_robot_log`,
-//   by the rule of the Collector's Book.
+// - robots spotted from `renown_robot_log`: seen on the merc's waves.
+//   Clearing a mission spots nothing by itself.
 //
 // `renown_achievement_coins` holds one document per merc and coin, keyed
 // steamId:achievementId:tier. A coin is written once and never removed.
@@ -200,7 +200,7 @@ export async function readAchievementNumbers(
 		careerLevel,
 		...stockMissionCounts(cleared),
 		medals,
-		robotsLogged: robotsLoggedCount(cleared, logged),
+		robotsLogged: robotsLoggedCount(logged),
 		spells: spells.size,
 		stats,
 	};

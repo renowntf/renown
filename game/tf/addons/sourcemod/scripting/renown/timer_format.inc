@@ -3,7 +3,7 @@
 
 // ---- Formatting (same output as formatRunTime and formatTimeDelta) --------
 
-// 21:34.567, or 1:02:03.004 from an hour on.
+// 21:34.567, or 1:02:03.004 from an hour on. The HUD clock too.
 void FormatRenownRunTime(int ms, char[] buffer, int maxlen)
 {
     int total = ms < 0 ? 0 : ms;
@@ -17,22 +17,6 @@ void FormatRenownRunTime(int ms, char[] buffer, int maxlen)
         return;
     }
     FormatEx(buffer, maxlen, "%d:%02d.%03d", minutes, seconds, millis);
-}
-
-// The HUD clock: 21:34.5, or 1:02:03.0 from an hour on.
-void FormatRenownRunTimeTenths(int ms, char[] buffer, int maxlen)
-{
-    int total = ms < 0 ? 0 : ms;
-    int tenths = (total / 100) % 10;
-    int seconds = (total / 1000) % 60;
-    int minutes = (total / 60000) % 60;
-    int hours = total / 3600000;
-    if (hours > 0)
-    {
-        FormatEx(buffer, maxlen, "%d:%02d:%02d.%d", hours, minutes, seconds, tenths);
-        return;
-    }
-    FormatEx(buffer, maxlen, "%d:%02d.%d", minutes, seconds, tenths);
 }
 
 // -0:01.234 is faster, +0:01.234 slower.
@@ -219,9 +203,9 @@ int ReadRenownTimerRouteWaves(int startWave)
 
 // ---- The clock -------------------------------------------------------------
 
-// Milliseconds since the first wave started, read from the profiler. The
-// profiler is restarted at once, and the part of a millisecond left over is
-// carried, so splits never drift.
+// Milliseconds of waves in play since the first wave started, read from the
+// profiler. The profiler is restarted at once, and the part of a millisecond
+// left over is carried, so splits never drift.
 int SampleRenownTimerMs()
 {
     g_TimerProfiler.Stop();
@@ -234,9 +218,23 @@ int SampleRenownTimerMs()
     return g_TimerElapsedMs;
 }
 
-// For the HUD: the last sample plus the engine time since.
+// A wave starts after a break: the profiler starts over from now, so the
+// time since the last split (the break) is never added. Start alone begins
+// a new cycle (Stop would throw on a profiler that never ran).
+void ResumeRenownTimerClock()
+{
+    g_TimerProfiler.Start();
+    g_TimerSampledAt = GetEngineTime();
+}
+
+// For the HUD: the last sample plus the engine time since, while a wave
+// runs. Between waves the clock holds at the last split.
 int GetRenownTimerLiveMs()
 {
+    if (!g_TimerWaveRunning)
+    {
+        return g_TimerElapsedMs;
+    }
     int since = RoundToFloor((GetEngineTime() - g_TimerSampledAt) * 1000.0);
     return g_TimerElapsedMs + (since > 0 ? since : 0);
 }

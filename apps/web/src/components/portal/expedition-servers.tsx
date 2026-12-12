@@ -10,19 +10,24 @@
 // member gets the same link as a notification card. With no server up or no
 // room, Join now asks for one: a sleeping server wakes ("Starting server",
 // with its progress in the queue box below), and TF2 opens once it is up.
+// A server with a public match on also offers Watch (/live/<serverId>).
 
 import type { ActivityServer, PlaylistState } from "@renown/game-data";
 import {
-	expeditionServerViews,
 	type ExpeditionServerView,
+	expeditionServerViews,
 	findMapById,
 	threatLabel,
+	watchMatchPath,
 } from "@renown/game-data";
+import type { Route } from "next";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { launchGame } from "../launch";
 import { isPartyLeader, partyMembers } from "../party-view";
 import type { PartyState } from "../use-party";
+import { useWatchList } from "../use-watch";
 import { MapLink } from "./map-link";
 import { ServerPing } from "./region-ping";
 
@@ -32,10 +37,13 @@ function ServerLine({
 	onJoin,
 	server,
 	source,
+	watchable,
 }: {
 	onJoin: (server: ActivityServer) => void;
 	server: ExpeditionServerView;
 	source: ActivityServer;
+	/** A public match is on it, to watch from the live page. */
+	watchable: boolean;
 }) {
 	const map = findMapById(server.mapId)?.label ?? server.mapId;
 	return (
@@ -59,15 +67,26 @@ function ServerLine({
 				</span>
 				<ServerPing location={server.location} pingUrl={server.pingUrl} />
 			</div>
-			<button
-				className="rn-btn rn-btn--sm rn-btn--go"
-				data-testid="expedition-join"
-				disabled={server.full || !server.connectAddress}
-				onClick={() => onJoin(source)}
-				type="button"
-			>
-				{server.full ? "Full" : "Join now"}
-			</button>
+			<div className="xs-go">
+				{watchable ? (
+					<Link
+						className="rn-btn rn-btn--sm"
+						data-testid="expedition-watch"
+						href={watchMatchPath(source.id) as Route}
+					>
+						Watch
+					</Link>
+				) : null}
+				<button
+					className="rn-btn rn-btn--sm rn-btn--go"
+					data-testid="expedition-join"
+					disabled={server.full || !server.connectAddress}
+					onClick={() => onJoin(source)}
+					type="button"
+				>
+					{server.full ? "Full" : "Join now"}
+				</button>
+			</div>
 		</li>
 	);
 }
@@ -86,6 +105,10 @@ export function ExpeditionServers({
 	// Set by a Join now through the queue: TF2 opens when the seat is ready.
 	const [awaiting, setAwaiting] = useState(false);
 	const views = expeditionServerViews(activity);
+	const watch = useWatchList(views.some((view) => view.players > 0));
+	const watchable = new Set(
+		(watch?.matches ?? []).map((match) => match.serverId)
+	);
 	const byId = new Map(activity.map((server) => [server.id, server]));
 	const status = party?.status ?? null;
 	const queueOpen = Boolean(status?.open);
@@ -142,6 +165,7 @@ export function ExpeditionServers({
 								onJoin={leadsParty ? () => void joinThroughQueue() : onJoin}
 								server={view}
 								source={source}
+								watchable={watchable.has(view.id)}
 							/>
 						) : null;
 					})}

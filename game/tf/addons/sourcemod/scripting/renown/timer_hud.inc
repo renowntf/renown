@@ -133,17 +133,10 @@ public Action Timer_RenownTimerHud(Handle timer)
     {
         return Plugin_Continue;
     }
-    char time[24], wave[24];
-    FormatRenownRunTimeTenths(ms, time, sizeof(time));
-    int current = g_TimerStartWave + g_TimerSplitCount;
-    if (g_TimerRouteWaves > 0)
-    {
-        FormatEx(wave, sizeof(wave), "Wave %d/%d", current, g_TimerStartWave + g_TimerRouteWaves - 1);
-    }
-    else
-    {
-        FormatEx(wave, sizeof(wave), "Wave %d", current);
-    }
+    // The run time to the millisecond. No wave: TF2's own wave bar at the
+    // top of the screen already shows it.
+    char time[24];
+    FormatRenownRunTime(ms, time, sizeof(time));
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!g_TimerHudOn[client] || !IsRenownPlayer(client))
@@ -166,12 +159,12 @@ public Action Timer_RenownTimerHud(Handle timer)
             {
                 SetHudTextParams(RENOWN_TIMER_HUD_X, RENOWN_TIMER_HUD_Y, RENOWN_TIMER_HUD_HOLD, 255, 255, 255, 255, 0, 0.0, 0.0, 0.0);
             }
-            ShowSyncHudText(client, g_TimerHudSync, "%s   %s   PB %s", time, wave, delta);
+            ShowSyncHudText(client, g_TimerHudSync, "%s   PB %s", time, delta);
         }
         else
         {
             SetHudTextParams(RENOWN_TIMER_HUD_X, RENOWN_TIMER_HUD_Y, RENOWN_TIMER_HUD_HOLD, 255, 255, 255, 255, 0, 0.0, 0.0, 0.0);
-            ShowSyncHudText(client, g_TimerHudSync, "%s   %s", time, wave);
+            ShowSyncHudText(client, g_TimerHudSync, "%s", time);
         }
     }
     return Plugin_Continue;

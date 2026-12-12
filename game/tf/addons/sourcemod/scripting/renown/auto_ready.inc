@@ -13,8 +13,9 @@
 //     between waves, once every merc the queue sent is in, on the mercs' team
 //     (RED, BLU in Invasion), alive and with a class, every merc on that team
 //     is readied, a friend who joined without the queue too. Who is still
-//     waited for is CountRenownInboundWaiting's (inbound.inc): a merc who
-//     never arrives holds the others for renown_inbound_hold seconds at most.
+//     waited for is CountRenownInboundWaiting's (inbound.inc): the others
+//     wait renown_inbound_hold seconds at most per break, however many mercs
+//     the queue sends meanwhile.
 //     The roster must be fresh (queue_run.inc).
 //
 // The ready is the one F4 sends: the server runs
@@ -59,6 +60,7 @@ void InitRenownAutoReady()
 public void Event_RenownAutoReadyBreak(Event event, const char[] name, bool dontBroadcast)
 {
     ResetRenownAutoReadyBreak();
+    ResetRenownInboundBreak();
 }
 
 void ResetRenownAutoReadyBreak()

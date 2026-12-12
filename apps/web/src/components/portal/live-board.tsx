@@ -1,18 +1,28 @@
 "use client";
 
-// The live board: what the home screen shows on top while the signed-in
-// player is in a match. It follows the in-game Mann vs. Machine scoreboard:
-// the wave, then the squad with class and numbers, then the player's own
-// contracts and what the match has paid so far. Every number comes from the
-// game server's report; nothing here is made up.
+// The live board: the live match page (/live) while the signed-in player is
+// in a match, and the public watch page (/live/<serverId>, `watching`) for
+// anybody else. It follows the in-game Mann vs. Machine scoreboard: the
+// wave, then the radar, then the squad with class and numbers, then (your
+// own match only) your contracts and what the match has paid so far. The
+// public board shows nothing that is one player's own, and its radar runs
+// WATCH_DELAY_MS behind the game. Every number comes from the game server's
+// report; nothing here is made up.
 
 import type {
 	LiveMatch,
 	PlaylistState,
 	PortalSnapshot,
 } from "@renown/game-data";
-import { findMapById } from "@renown/game-data";
+import {
+	findMapById,
+	liveMatchSeconds,
+	WATCH_DELAY_MS,
+	watchMatchPath,
+} from "@renown/game-data";
 import Image from "next/image";
+import Link from "next/link";
+import { toast } from "sonner";
 
 import {
 	DIFFICULTY_LABELS,
@@ -30,31 +40,43 @@ import { ServerPing } from "./region-ping";
 import { Breakable, formatDuration } from "./shared";
 import { useLiveRadar } from "./use-live-radar";
 
+/** The public page's line under the radar head. */
+export const WATCH_DELAY_NOTE = `Positions run ${Math.round(WATCH_DELAY_MS / 1000)} seconds behind the game, so nobody can call out where the mercs are.`;
+
+/** Copies the public watch link of a match, for a friend. */
+function copyWatchLink(serverId: string) {
+	const url = new URL(watchMatchPath(serverId), window.location.origin).href;
+	navigator.clipboard
+		.writeText(url)
+		.then(() => toast.success("Watch link copied"))
+		.catch(() => toast.error(`Copy failed. The link is ${url}`));
+}
+
 export function LiveBoard({
 	match,
 	now,
 	onOpenContracts,
 	playlists,
 	snapshot,
+	watching = false,
 }: {
 	match: LiveMatch;
 	now: number;
 	onOpenContracts: () => void;
 	playlists: readonly PlaylistState[];
 	snapshot: PortalSnapshot;
+	/** The public watch page: somebody else's match, radar on the delay. */
+	watching?: boolean;
 }) {
 	const lost = now - Date.parse(match.updatedAt) > LIVE_LOST_AFTER_MS;
 	const age = Math.max(
 		0,
 		Math.round((now - Date.parse(match.updatedAt)) / 1000)
 	);
-	const elapsed = Math.max(
-		0,
-		Math.floor(
-			((lost ? Date.parse(match.updatedAt) : now) -
-				Date.parse(match.startedAt)) /
-				1000
-		)
+	// Play time only: the clock stands still in setup and the ready-up wait.
+	const elapsed = liveMatchSeconds(
+		match,
+		lost ? Date.parse(match.updatedAt) : now
 	);
 	const playlist = playlists.find(
 		(state) => state.playlist.id === match.playlistId
@@ -70,7 +92,7 @@ export function LiveBoard({
 	].filter(Boolean);
 
 	const players = boardPlayers(match);
-	const radar = useLiveRadar(match.serverId, match.radar);
+	const radar = useLiveRadar(match.serverId, match.radar, watching);
 	const contracts = boardContracts(match, snapshot);
 	const address = match.connectAddress;
 	// Expeditions only: null in every other mode.
@@ -82,17 +104,21 @@ export function LiveBoard({
 	// A report is up to 5 seconds old, so the page closes the Teleporter by
 	// its own clock.
 	const extractionOpen = extractionLeft > 0 && !lost;
-	useMatchSounds({
-		extraction: extractionOpen,
-		lost,
-		paid: new Set(
-			contracts.filter((row) => row.done).map((row) => row.contract.id)
-		),
-		phase: match.phase,
-		wave: match.wave,
-	});
+	// The match's sounds are for the mercs in it, not for a watcher.
+	useMatchSounds(
+		{
+			extraction: extractionOpen,
+			lost,
+			paid: new Set(
+				contracts.filter((row) => row.done).map((row) => row.contract.id)
+			),
+			phase: match.phase,
+			wave: match.wave,
+		},
+		!watching
+	);
 
-	let lamp = "Live";
+	let lamp = watching ? "Live, 15 s delay" : "Live";
 	if (lost) {
 		lamp = "Signal lost";
 	} else if (match.phase === "won") {
@@ -103,8 +129,8 @@ export function LiveBoard({
 
 	return (
 		<section
-			aria-label="Your match"
-			className={`lv ${lost ? "is-lost" : ""}`}
+			aria-label={watching ? "Live match" : "Your match"}
+			className={`lv ${lost ? "is-lost" : ""} ${watching ? "is-watch" : ""}`}
 			data-phase={match.phase}
 			data-testid="live-board"
 		>
@@ -147,31 +173,41 @@ export function LiveBoard({
 
 			<WaveTrack match={match} />
 
-			<RadarBoard match={match} radar={radar} />
+			<RadarBoard
+				delayNote={watching ? WATCH_DELAY_NOTE : undefined}
+				match={match}
+				radar={radar}
+			/>
 
 			<div className="lv-body">
 				<LiveSquad
-					address={address}
+					address={watching ? null : address}
 					best={bestStats(players)}
 					maxPlayers={match.maxPlayers}
 					players={players}
 				/>
-				<LiveSide
-					contracts={contracts}
-					ducksEarned={match.ducksEarned}
-					extraction={extraction}
-					extractionLeft={extractionOpen ? extractionLeft : 0}
-					haul={haul}
-					onOpenContracts={onOpenContracts}
-					players={players}
-					xpEarned={match.xpEarned}
-				/>
+				{watching ? null : (
+					<LiveSide
+						contracts={contracts}
+						ducksEarned={match.ducksEarned}
+						extraction={extraction}
+						extractionLeft={extractionOpen ? extractionLeft : 0}
+						haul={haul}
+						onOpenContracts={onOpenContracts}
+						players={players}
+						xpEarned={match.xpEarned}
+					/>
+				)}
 			</div>
 
 			<footer className="lv-foot">
+				{/* The mission and map, never a server id or its address: the
+				    address rides only inside Rejoin's steam://connect link. */}
 				<p>
-					<b>{match.serverLabel || match.serverId}</b>
-					{address ? <span>{address}</span> : null}
+					<b>{match.missionTitle || mapLabel}</b>
+					{match.missionTitle && match.missionTitle !== mapLabel ? (
+						<span>on {mapLabel}</span>
+					) : null}
 					<ServerPing location={match.location} pingUrl={match.pingUrl} />
 				</p>
 				{lost ? (
@@ -179,7 +215,21 @@ export function LiveBoard({
 						{`No report for ${formatDuration(age)}`}
 					</p>
 				) : null}
-				{address ? (
+				{watching ? (
+					<Link className="rn-btn rn-btn--sm" href="/live">
+						Every live match
+					</Link>
+				) : (
+					<button
+						className="rn-btn rn-btn--sm"
+						data-testid="live-watch-link"
+						onClick={() => copyWatchLink(match.serverId)}
+						type="button"
+					>
+						Copy watch link
+					</button>
+				)}
+				{address && !watching ? (
 					<a className="rn-btn rn-btn--sm" href={`steam://connect/${address}`}>
 						Rejoin
 					</a>

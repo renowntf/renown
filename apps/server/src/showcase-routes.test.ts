@@ -167,6 +167,18 @@ describe("Profile showcase", () => {
 				steamId: ada.steamId,
 			},
 		]);
+		// A robot is collected once destroyed on a wave, not by the clear.
+		database.seed("renown_robot_log", [
+			{
+				_id: `${ada.steamId}:${decoyRobot.id}`,
+				destroyed: 1,
+				firstSeenAt: new Date(START),
+				giant: false,
+				robotId: decoyRobot.id,
+				seen: 1,
+				steamId: ada.steamId,
+			},
+		]);
 		await sync({
 			contracts: [
 				{ completed: true, id: "class-mastery-pyro-1", progress: 100 },

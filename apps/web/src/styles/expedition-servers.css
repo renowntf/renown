@@ -91,6 +91,13 @@
 	font-size: 13px;
 }
 
+.xs-go {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	justify-content: end;
+}
+
 .xs-join {
 	justify-self: stretch;
 }

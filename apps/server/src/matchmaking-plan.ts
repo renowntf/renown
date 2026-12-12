@@ -45,6 +45,11 @@ import {
  * oldest of its held slots was given out.
  *
  * Nobody is seated on a server whose last report is old: it may be gone.
+ *
+ * Nobody is seated on a server off every playlist either (renown_playlist
+ * "", like the Attack on Teufort server on 2fort): it runs its own map, not
+ * the playlist's missions, so a merc who queued for one would land on the
+ * wrong map.
  */
 export function planPlaylist(
 	playlistId: PlaylistId,
@@ -95,7 +100,9 @@ export function planPlaylist(
 	);
 
 	const live = snapshot.heartbeats.filter(
-		(heartbeat) => heartbeatPlaylistId(heartbeat) === playlistId
+		(heartbeat) =>
+			isPlaylistId(heartbeat.playlistId) &&
+			heartbeatPlaylistId(heartbeat) === playlistId
 	);
 	const open: OpenServer[] = [];
 	for (const heartbeat of live) {
@@ -117,8 +124,8 @@ export function planPlaylist(
 		);
 		const fresh = now - heartbeat.syncedAt.getTime() <= SEAT_FRESH_MS;
 		if (heartbeat.connectAddress && fresh && (freeSlots > 0 || crew.size > 0)) {
-			// A server off every playlist ignores orders (README,
-			// renown_playlist): it runs what it runs.
+			// Only servers on a playlist get here (see `live`), and they take
+			// orders to load a party's mission.
 			const takesOrders = isPlaylistId(heartbeat.playlistId);
 			const order = takesOrders ? orders.get(heartbeat.serverId) : undefined;
 			const switching = Boolean(order && !order.fulfilledAt);
@@ -143,7 +150,8 @@ export function planPlaylist(
 					? order.entryId
 					: (serverEntry(heartbeat, entries)?.id ?? null),
 				forming:
-					inProgress === null && (players > 0 || stillHeld > 0 || crew.size > 0),
+					inProgress === null &&
+					(players > 0 || stillHeld > 0 || crew.size > 0),
 				freeSlots,
 				// While mercs load in after a map change the server reports
 				// nobody, but it is not empty.

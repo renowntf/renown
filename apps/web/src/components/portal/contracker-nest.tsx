@@ -35,6 +35,7 @@ import {
 import type { MapSpot } from "./contracker-map";
 import { nestLayout, screenFlip } from "./contracker-nest-layout";
 import { flashStatic } from "./contracker-power";
+import { PrizeTiles } from "./contracker-prizes";
 import { classes, Head, Links, Node, Star } from "./contracker-screen";
 import { PointsBar, Star as SheetStar } from "./contracker-sheet";
 import { Breakable, progressPercent } from "./shared";
@@ -364,11 +365,15 @@ export function NestSheet({
 				<>
 					<p className="ct-band">Rewards</p>
 					<div className="ct-page__pay">
-						<b className="ct-page__prize">
-							{contract.pay.split(PAY_BREAK).map((line) => (
-								<span key={line}>{line}</span>
-							))}
-						</b>
+						{contract.prizes.length > 0 ? (
+							<PrizeTiles prizes={contract.prizes} />
+						) : (
+							<b className="ct-page__prize">
+								{contract.pay.split(PAY_BREAK).map((line) => (
+									<span key={line}>{line}</span>
+								))}
+							</b>
+						)}
 					</div>
 				</>
 			) : null}

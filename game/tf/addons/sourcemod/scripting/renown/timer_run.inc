@@ -11,6 +11,11 @@ void OnRenownTimerWaveStarted(int wave)
         if (wave == expected)
         {
             // The next wave of the route, or the same wave reported twice.
+            // The break before it is dropped: the clock goes on from here.
+            if (!g_TimerWaveRunning)
+            {
+                ResumeRenownTimerClock();
+            }
             g_TimerWaveRunning = true;
             return;
         }

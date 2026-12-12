@@ -1,0 +1,272 @@
+/* ---------- Radar: robots, Tanks, the bomb and the hatch (Mann vs. Machine) ---------- */
+
+/* The public page says how far behind the game the map runs. */
+.lv-radar__delay {
+	max-width: 70ch;
+	margin: -4px 0 16px;
+	font-size: 15px;
+	line-height: 1.4;
+	color: var(--rn-muted);
+}
+
+/* A robot: a BLU disc with its class, a giant twice the size. */
+.lv-bot {
+	position: absolute;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	overflow: hidden;
+	background: var(--rn-fill-blu);
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 2px 0 rgba(0, 0, 0, 0.5);
+	translate: -50% -50%;
+}
+
+.lv-bot img {
+	width: 82%;
+	height: auto;
+	opacity: 0.9;
+}
+
+.lv-bot.is-giant {
+	z-index: 2;
+	width: 32px;
+	height: 32px;
+	background: var(--rn-blu-dark);
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 0 0 4px var(--rn-blu),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Whoever has the bomb, robot or merc, wears a gold ring. */
+.lv-bot.has-bomb,
+.lv-pin.has-bomb b {
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 0 0 5px var(--rn-gold),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.lv-bot.has-bomb {
+	z-index: 3;
+}
+
+/* A Tank: a BLU block inside a ring that runs out with its health. */
+.lv-tank {
+	position: absolute;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	background: conic-gradient(
+		var(--rn-gold) calc(var(--lv-hp, 1) * 360deg),
+		rgba(23, 19, 17, 0.7) 0
+	);
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+	translate: -50% -50%;
+}
+
+.lv-tank i {
+	width: 24px;
+	height: 18px;
+	background: var(--rn-fill-blu);
+	border-radius: 4px;
+	box-shadow: 0 0 0 2px var(--rn-ink);
+}
+
+/* The bomb where it lies. */
+.lv-bomb {
+	position: absolute;
+	z-index: 3;
+	width: 16px;
+	height: 16px;
+	background: var(--rn-fill-gold);
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 0 0 6px rgba(231, 181, 59, 0.35);
+	translate: -50% -50%;
+}
+
+/* The hatch the robots carry the bomb to. */
+.lv-hatch {
+	position: absolute;
+	z-index: 0;
+	width: 30px;
+	height: 30px;
+	background: repeating-linear-gradient(
+		-45deg,
+		var(--rn-gold) 0 5px,
+		var(--rn-ink) 5px 10px
+	);
+	border-radius: 6px;
+	box-shadow: 0 0 0 2px var(--rn-ink);
+	opacity: 0.9;
+	rotate: 45deg;
+	translate: -50% -50%;
+}
+
+/* Frames come two to four times a second: things glide between them. */
+@media (prefers-reduced-motion: no-preference) {
+	.lv-bot,
+	.lv-tank,
+	.lv-bomb {
+		transition:
+			left 0.45s linear,
+			top 0.45s linear;
+	}
+}
+
+/* ---------- The column beside the map: who is where, and what is what ---------- */
+
+.lv-radar__side {
+	display: grid;
+	gap: 18px;
+	align-content: start;
+}
+
+.lv-radar__legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 18px;
+	padding: 0;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	list-style: none;
+}
+
+.lv-radar__legend li {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.lv-radar__legend i {
+	position: relative;
+	flex: none;
+	translate: none;
+}
+
+.lv-radar__legend .lv-bot.is-giant {
+	width: 22px;
+	height: 22px;
+}
+
+.lv-radar__legend .lv-tank {
+	width: 22px;
+	height: 22px;
+}
+
+.lv-radar__legend .lv-hatch {
+	width: 16px;
+	height: 16px;
+	margin: 0 3px;
+}
+
+.lv-radar__key em + em {
+	margin-left: 6px;
+}
+
+/* Watching on a desktop: the key stays in sight beside the map. */
+@media (min-width: 1241px) {
+	.lv.is-watch .lv-radar__side {
+		position: sticky;
+		top: 16px;
+		max-height: calc(100dvh - 32px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+}
+
+@media (max-width: 760px) {
+	.lv-bot {
+		width: 14px;
+		height: 14px;
+	}
+
+	.lv-bot.is-giant {
+		width: 24px;
+		height: 24px;
+	}
+
+	.lv-tank {
+		width: 30px;
+		height: 30px;
+	}
+
+	.lv-tank i {
+		width: 17px;
+		height: 13px;
+	}
+
+	.lv-bomb {
+		width: 12px;
+		height: 12px;
+	}
+
+	.lv-hatch {
+		width: 22px;
+		height: 22px;
+	}
+
+	/* Watching on a phone: the map takes the width, and who is where sits in
+	   a drawer at the bottom of the screen while the map is in view. */
+	.lv.is-watch .lv-radar {
+		--lv-radar-tall: 100vw;
+	}
+
+	.lv.is-watch .lv-radar__side {
+		position: sticky;
+		bottom: 0;
+		z-index: 4;
+		max-height: 50dvh;
+		padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
+		margin-inline: -4px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		background: var(--rn-wall-deep);
+		border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+		box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45);
+	}
+
+	.lv.is-watch .lv-radar__key {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.lv.is-watch .lv-radar__key li {
+		min-height: 36px;
+		padding: 4px 10px 4px 6px;
+	}
+
+	.lv.is-watch .lv-radar__key b {
+		width: 24px;
+		height: 24px;
+		font-size: 15px;
+	}
+
+	.lv.is-watch .lv-radar__key img {
+		width: 30px;
+		height: 22px;
+	}
+
+	.lv.is-watch .lv-radar__key span {
+		font-size: 15px;
+	}
+
+	.lv.is-watch .lv-radar__key em {
+		font-size: 12px;
+	}
+}

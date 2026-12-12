@@ -223,8 +223,8 @@ function ContractRerolls({ rerolls }: { rerolls: number }) {
 					data-sound="item-paper"
 					href="/contracts#daily-orders"
 					onClick={(event) => {
-						// On Contracts already: scroll down to the orders, or open
-						// the ConTracker tab when another Contracts tab is up.
+						// On Contracts already: scroll to the orders, or open the
+						// Drawer tab when another Contracts tab is up.
 						const orders = document.getElementById("daily-orders");
 						if (orders) {
 							event.preventDefault();

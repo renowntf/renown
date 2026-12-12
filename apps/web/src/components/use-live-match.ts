@@ -148,6 +148,10 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 			? (match.phase as LiveMatchPhase)
 			: "wave",
 		pingUrl: filledText(match.pingUrl),
+		playedSeconds:
+			typeof match.playedSeconds === "number"
+				? count(match.playedSeconds)
+				: null,
 		players,
 		playlistId: isPlaylistId(match.playlistId) ? match.playlistId : null,
 		// Where the mercs stand; live-radar.ts keeps it current by push.

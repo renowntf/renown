@@ -20,6 +20,8 @@ import {
 
 import { LinkSteamPanel } from "../link-steam-panel";
 
+import { ItemCard } from "./loadout-item-card";
+import { itemFacts } from "./loadout-item-facts";
 import { PAINT_NAMES } from "./loadout-paint-names";
 import { longestWord, STOCK_QUALITY } from "./loadout-rules";
 import { TfIcon } from "./loadout-tf-icon";
@@ -92,6 +94,17 @@ function WornTile({
 			? undefined
 			: (effects[String(item.effect)] ?? `Effect ${item.effect}`);
 	const name = itemName(catalog, entry, item);
+	const facts = itemFacts(item, {
+		baseTitle:
+			item.customName && entry
+				? tfItemTitle(entry.n, { ...item, customName: undefined })
+				: undefined,
+		effect,
+		paintName:
+			item.paint === undefined
+				? undefined
+				: (paintName ?? tfPaintCss(item.paint)),
+	});
 	return (
 		<li
 			className="ld-item ld-item--worn"
@@ -101,9 +114,6 @@ function WornTile({
 					"--quality": quality?.color ?? STOCK_QUALITY,
 				} as CSSProperties
 			}
-			title={[name, quality?.label, effect, paintName]
-				.filter(Boolean)
-				.join(" · ")}
 		>
 			<span className="ld-item__slot">Cosmetic</span>
 			<span className="ld-item__art">
@@ -125,6 +135,7 @@ function WornTile({
 					<small>Painted {paintName ?? tfPaintCss(item.paint ?? 0)}</small>
 				) : null}
 			</span>
+			<ItemCard facts={facts} name={name} real={true} />
 		</li>
 	);
 }

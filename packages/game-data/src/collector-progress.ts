@@ -11,7 +11,9 @@
 //   worth more the higher the tier;
 // - every map with a mission cleared: its stamp, plus a bonus once every
 //   mission on the map is cleared (Mann Co. and Workshop maps alike);
-// - every robot of the roster logged: by kind, boss to support;
+// - every robot of the roster collected: seen on a wave and then destroyed
+//   (the merc helped bring one down), by kind, boss to support. Clearing a
+//   mission does not collect the robots it sends;
 // - every Halloween boss met, and more once it is defeated
 //   (halloween-bosses.ts).
 //
@@ -63,8 +65,10 @@ export interface CollectorInputs {
 	clearedMissionIds: Iterable<string>;
 	/** Different weapon imprints bought. */
 	imprints: number;
-	/** Robots the game servers reported in the merc's robot log. */
-	logged: Iterable<{ giant: boolean; id: string }>;
+	/** Robots the game servers reported in the merc's robot log, with the
+	 * times the merc helped destroy each. Only a destroyed robot is
+	 * collected; one only seen is in the Book but not yet collected. */
+	logged: Iterable<LoggedCollectorRobot>;
 	/** Season contracts completed. */
 	medals: number;
 	/** The merc's season level. */
@@ -73,6 +77,29 @@ export interface CollectorInputs {
 	spells: number;
 	/** Upgrade token keys held, "class:elite:pyro" or "weapon:mercenary:melee". */
 	tokens: Iterable<string>;
+}
+
+/** A robot in a merc's robot log, as the Collector level reads it. */
+export interface LoggedCollectorRobot {
+	destroyed: number;
+	giant: boolean;
+	id: string;
+}
+
+/** The roster robots a merc has collected: seen, then destroyed. The roster
+ * lists a giant with no name of its own as "giant-<class>". */
+function collectedRobotIds(
+	logged: Iterable<LoggedCollectorRobot>
+): Set<string> {
+	const collected = new Set<string>();
+	for (const robot of logged) {
+		if (!(robot.destroyed > 0)) {
+			continue;
+		}
+		const giantId = `giant-${robot.id}`;
+		collected.add(robot.giant && ROSTER_IDS.has(giantId) ? giantId : robot.id);
+	}
+	return collected;
 }
 
 /** Points by chapter, for the API answer and for tests. */
@@ -157,20 +184,10 @@ export function collectorBreakdown(
 		}
 	}
 
-	const met = new Set<string>();
-	for (const robot of inputs.logged) {
-		// The roster lists a giant with no name of its own as "giant-<class>".
-		const giantId = `giant-${robot.id}`;
-		met.add(robot.giant && ROSTER_IDS.has(giantId) ? giantId : robot.id);
-	}
+	const collected = collectedRobotIds(inputs.logged);
 	let robots = 0;
 	for (const robot of MVM_ROBOTS_GENERATED) {
-		if (
-			met.has(robot.id) ||
-			robot.missions.some((sighting) =>
-				cleared.has(missionKey(sighting.missionId))
-			)
-		) {
+		if (collected.has(robot.id)) {
 			robots += COLLECTOR_POINTS.robot[robot.kind];
 		}
 	}
@@ -228,19 +245,10 @@ export function collectorOwned(inputs: CollectorInputs): {
 			stamps.add(mapId);
 		}
 	}
-	const met = new Set<string>();
-	for (const robot of inputs.logged) {
-		const giantId = `giant-${robot.id}`;
-		met.add(robot.giant && ROSTER_IDS.has(giantId) ? giantId : robot.id);
-	}
+	const collected = collectedRobotIds(inputs.logged);
 	const robots = new Set<string>();
 	for (const robot of MVM_ROBOTS_GENERATED) {
-		if (
-			met.has(robot.id) ||
-			robot.missions.some((sighting) =>
-				cleared.has(missionKey(sighting.missionId))
-			)
-		) {
+		if (collected.has(robot.id)) {
 			robots.add(robot.id);
 		}
 	}

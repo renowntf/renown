@@ -129,7 +129,7 @@ void TickRenownGauntletSquad()
         g_GauntletBenchUserId[client] = 0;
         RenownTrace("gauntlet_unbench", "client=%d", client);
         RenownChat(client, "Join {value}RED{reset} for the next Gauntlet");
-        if (IsRenownExpeditionPublic())
+        if (IsRenownExpeditionDropIn())
         {
             // The join tick puts them on RED as a new arrival.
             g_ExpJoinUserId[client] = 0;

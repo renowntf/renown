@@ -79,18 +79,32 @@
 	}
 }
 
-.lv-merc__face {
-	flex: none;
-	width: 36px;
-	height: 36px;
+/* The Steam avatar rides on the coin's lower corner, out of the row's flow. */
+.lv-merc__class .lv-merc__face {
+	position: absolute;
+	right: -8px;
+	bottom: -6px;
+	width: 24px;
+	height: 24px;
 	object-fit: cover;
-	background-origin: border-box;
-	border: 2px solid transparent;
 	border-radius: var(--rn-r-label);
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 2px 0 rgba(0, 0, 0, 0.4);
 }
 
+/* A long name ends in an ellipsis; it never pushes the numbers. */
 .lv-merc .rn-row__name {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.lv-merc .rn-row__name small {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 /* A merc who is down gets stamped across the class icon. */
@@ -179,38 +193,13 @@
 	line-height: 1;
 	color: var(--rn-muted);
 	text-transform: uppercase;
-	border: 2px dashed var(--rn-line);
-	border-radius: 12px;
+	/* An empty slot sunk into the wall, as the backpack's empty cells. */
+	background: rgba(0, 0, 0, 0.24);
+	border-radius: var(--rn-r-surface);
+	box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.4);
 }
 
-.lv-lineup {
-	display: flex;
-	gap: 2px;
-	align-items: center;
-	padding: 0;
-	margin: 22px 0 0 8px;
-	list-style: none;
-}
-
-.lv-lineup li {
-	position: relative;
-	width: 60px;
-}
-
-.lv-lineup img {
-	display: block;
-	width: 100%;
-	height: auto;
-	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.4));
-}
-
-.lv-lineup .is-missing img {
-	opacity: 0.5;
-	filter: grayscale(1) brightness(0.7);
-}
-
-.lv-lineup .rn-count {
-	position: absolute;
-	right: 2px;
-	bottom: -2px;
+.lv-seat .rn-btn {
+	flex: none;
+	white-space: nowrap;
 }

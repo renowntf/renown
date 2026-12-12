@@ -26,6 +26,7 @@ void StartRenownRun()
     ResetRenownWavePars();
     g_RunStartedAt = GetGameTime();
     g_WaveStartedAt = g_RunStartedAt;
+    ResetRenownRunPlayClock();
     char configuredMission[RENOWN_MAX_RUN_MISSION];
     GetConVarString(g_CvarMissionId, configuredMission, sizeof(configuredMission));
     if (StrEqual(configuredMission, "auto", false) || configuredMission[0] == '\0')

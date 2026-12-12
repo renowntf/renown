@@ -14,6 +14,8 @@ import {
 import { ContractsTally } from "../portal/contract-rotation-board";
 import { TAB_ROUTES } from "../portal/portal-routes";
 import { Glyph } from "../portal/shared";
+import { NewMark } from "./new-mark";
+import { tabMarked, useMarks } from "./new-marks";
 import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
 import { useBoardTabs } from "./use-board-tabs";
 import { useSeasonTab } from "./use-season-tab";
@@ -83,6 +85,35 @@ interface TabsProps extends TabCounts {
 	tab: PortalTab;
 }
 
+/** The number on a tab: open contracts on Contracts, trades on Items. */
+function countOf(
+	id: PortalTab,
+	openContracts: number,
+	tradesWaiting: number
+): number {
+	if (id === "contracts") {
+		return openContracts;
+	}
+	return id === "inventory" ? tradesWaiting : 0;
+}
+
+/** A tab's corner: its count, else the game's "!" when something is new
+ * there or waits for you (new-marks.ts). A count says more, so it wins. */
+function TabBadge({ count, mark }: { count: number; mark: boolean }) {
+	if (count > 0) {
+		return <span className="rn-count">{count}</span>;
+	}
+	return mark ? <NewMark className="rn-count" /> : null;
+}
+
+/** The round red lamp on the Play tab's corner while you are in a match,
+ * the same on the top bar and the phone's bar (live/foot.css). */
+function MatchLamp({ on }: { on: boolean }) {
+	return on ? (
+		<span aria-label="In a match" className="lv-dot" role="img" />
+	) : null;
+}
+
 /** The tabs in the top bar. */
 export function MainTabs({
 	authenticated,
@@ -94,6 +125,7 @@ export function MainTabs({
 }: TabsProps) {
 	const nav = useRef<HTMLElement>(null);
 	const tabs = menuTabs(useSeasonTab(), useBoardTabs());
+	const marks = useMarks();
 	// If the row is ever wider than the bar, the tab you are on stays in view.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
 	useEffect(() => {
@@ -139,18 +171,14 @@ export function MainTabs({
 							<Glyph name={entry.glyph} />
 						</span>
 						<span className="rn-tabs__label">{entry.label}</span>
-						{entry.id === "portal" && live ? (
-							<span aria-label="In a match" className="lv-dot" role="img" />
-						) : null}
+						<MatchLamp on={entry.id === "portal" && live} />
 						{entry.id === "contracts" ? (
 							<ContractsTally authenticated={authenticated} />
 						) : null}
-						{entry.id === "contracts" && openContracts > 0 ? (
-							<span className="rn-count">{openContracts}</span>
-						) : null}
-						{entry.id === "inventory" && tradesWaiting > 0 ? (
-							<span className="rn-count">{tradesWaiting}</span>
-						) : null}
+						<TabBadge
+							count={countOf(entry.id, openContracts, tradesWaiting)}
+							mark={tabMarked(marks, entry)}
+						/>
 					</a>
 				))}
 				{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a kbd key cap is never focusable; it only shows the shortcut */}
@@ -165,6 +193,7 @@ export function MainTabs({
 /** The phone's tab bar. */
 export function Dock({
 	authenticated,
+	live,
 	onOpen,
 	openContracts,
 	tab,
@@ -176,6 +205,7 @@ export function Dock({
 	const boards = useBoardTabs();
 	const tabs = menuTabs(season, boards);
 	const slots = dockSlots(season.on, boards);
+	const marks = useMarks();
 	// A new screen, however it was reached, closes the menu.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
 	useEffect(() => {
@@ -209,13 +239,6 @@ export function Dock({
 					const here = slot.tabs.includes(tab);
 					const isPlay = shown.id === "portal";
 					const isMenu = slot.tabs.length > 1;
-					const count = (id: PortalTab) =>
-						id === "contracts"
-							? openContracts
-							: id === "inventory"
-								? tradesWaiting
-								: 0;
-					const slotCount = slot.tabs.reduce((sum, id) => sum + count(id), 0);
 					return (
 						<button
 							aria-current={here ? "page" : undefined}
@@ -247,9 +270,18 @@ export function Dock({
 								{slot.tabs.includes("contracts") ? (
 									<ContractsTally authenticated={authenticated} dock />
 								) : null}
-								{slotCount > 0 ? (
-									<span className="rn-count">{slotCount}</span>
-								) : null}
+								{/* The slot's "!" when one of its screens has one. */}
+								<TabBadge
+									count={slot.tabs.reduce(
+										(sum, id) =>
+											sum + countOf(id, openContracts, tradesWaiting),
+										0
+									)}
+									mark={slot.tabs.some((id) =>
+										tabMarked(marks, tabEntry(tabs, id))
+									)}
+								/>
+								<MatchLamp on={isPlay && live} />
 							</span>
 							<span className="rn-dock__label">{shown.label}</span>
 						</button>
@@ -264,12 +296,6 @@ export function Dock({
 					>
 						{slots[dockMenu].tabs.map((id) => {
 							const entry = tabEntry(tabs, id);
-							const count =
-								id === "inventory"
-									? tradesWaiting
-									: id === "contracts"
-										? openContracts
-										: 0;
 							return (
 								<button
 									aria-current={id === tab ? "page" : undefined}
@@ -289,7 +315,10 @@ export function Dock({
 									<span className="rn-dock__item">
 										<b>{entry.label}</b>
 									</span>
-									{count > 0 ? <span className="rn-count">{count}</span> : null}
+									<TabBadge
+										count={countOf(id, openContracts, tradesWaiting)}
+										mark={tabMarked(marks, entry)}
+									/>
 								</button>
 							);
 						})}

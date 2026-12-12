@@ -199,15 +199,42 @@ public Action Timer_EnsureReviveMarker(Handle timer, any userid)
     return Plugin_Stop;
 }
 
+// Field Respawn (Expedition modifier field_respawn): a merc who respawns
+// comes back where they fell instead of at base, with a moment of cover.
+// The spot must have ground under it, room to stand, and no spawn room or
+// trigger_hurt (a pit, a grinder), else the merc stays at base.
+#define RENOWN_FIELD_RESPAWN_COVER 2.0
+
 public Action Timer_TeleportSpawnToGrave(Handle timer, any userid)
 {
     int client = GetClientOfUserId(userid);
-    if (g_Mode != Mode_Expedition || !IsRenownPlayer(client) || !IsPlayerAlive(client) || !g_RespawnAtGrave[client])
+    if (g_Mode != Mode_Expedition || !RenownModifierActive(Modifier_FieldRespawn) || !IsRenownPlayer(client) || !IsPlayerAlive(client) || !g_RespawnAtGrave[client])
     {
         return Plugin_Stop;
     }
-    TeleportEntity(client, g_GraveOrigins[client], NULL_VECTOR, NULL_VECTOR);
     g_RespawnAtGrave[client] = false;
-    PrintHintText(client, "Expedition respawn: back to your grave");
+    float spot[3];
+    if (!FindRenownFieldRespawnSpot(client, spot))
+    {
+        RenownTrace("field_respawn_base", "client=%d", client);
+        PrintHintText(client, "No safe spot where you fell: back at base");
+        return Plugin_Stop;
+    }
+    float still[3];
+    TeleportEntity(client, spot, NULL_VECTOR, still);
+    TF2_AddCondition(client, TFCond_UberchargedHidden, RENOWN_FIELD_RESPAWN_COVER);
+    PrintHintText(client, "Field Respawn: back where you fell");
     return Plugin_Stop;
+}
+
+bool FindRenownFieldRespawnSpot(int client, float spot[3])
+{
+    float scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
+    if (!FindRenownSafeSpawnCandidate(g_GraveOrigins[client], spot, client, scale, true))
+    {
+        return false;
+    }
+    float hullMins[3] = { -24.0, -24.0, 0.0 };
+    float hullMaxs[3] = { 24.0, 24.0, 82.0 };
+    return !IsRenownPositionInside("trigger_hurt", spot, hullMins, hullMaxs);
 }

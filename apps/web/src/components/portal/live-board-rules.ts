@@ -7,6 +7,7 @@ import type {
 	LiveMatchPlayer,
 	PortalSnapshot,
 } from "@renown/game-data";
+import { cleanPlayerName, levelClassLabel } from "@renown/game-data";
 
 import { formatNumber } from "./shared";
 
@@ -40,11 +41,22 @@ export function shortNumber(value: number): string {
 	return `${(Math.floor(value / 100_000) / 10).toFixed(1)}M`;
 }
 
-/** The squad by damage, then by name. */
-export function boardPlayers(match: LiveMatch): LiveMatchPlayer[] {
-	return match.players.toSorted(
-		(a, b) => b.damage - a.damage || a.displayName.localeCompare(b.displayName)
+/** A name as the board prints it: no colour tags, never blank. */
+export function boardName(player: LiveMatchPlayer): string {
+	return (
+		cleanPlayerName(player.displayName) ||
+		(player.classId ? levelClassLabel(player.classId) : "Merc")
 	);
+}
+
+/** The squad by damage, then by name, with names cleaned for print. */
+export function boardPlayers(match: LiveMatch): LiveMatchPlayer[] {
+	return match.players
+		.map((player) => ({ ...player, displayName: boardName(player) }))
+		.toSorted(
+			(a, b) =>
+				b.damage - a.damage || a.displayName.localeCompare(b.displayName)
+		);
 }
 
 /** The top number in each column, so its row can light up. */

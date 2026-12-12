@@ -15,6 +15,7 @@ import {
 	tfIconUrl,
 	wornEntry,
 } from "@/lib/tf-stage-renown/catalog";
+import { type ItemFact, itemFacts } from "./loadout-item-facts";
 import {
 	type ClassLastRun,
 	UPGRADE_ICON_URL,
@@ -119,6 +120,8 @@ export function longestWord(name: string): number {
 /** What one weapon box shows. */
 export interface BoxItem {
 	color: string;
+	/** What its item card says under the name; none for TF2's stock. */
+	facts: ItemFact[];
 	/** Shown if the icon fails to load. */
 	fallbackIcon: string | undefined;
 	icon: string | undefined;
@@ -164,6 +167,12 @@ export function boxItem(
 	if (item && entry) {
 		return {
 			color: TF_QUALITIES[item.quality]?.color ?? STOCK_QUALITY,
+			facts: itemFacts(item, {
+				baseTitle: item.customName
+					? tfItemTitle(entry.n, { ...item, customName: undefined }, paintKits)
+					: undefined,
+				paintKits,
+			}),
 			fallbackIcon: box.stockIcon,
 			icon: tfIconUrl(entry.i) ?? box.stockIcon,
 			name: tfItemTitle(entry.n, item, paintKits),
@@ -175,6 +184,7 @@ export function boxItem(
 		defindex === undefined ? undefined : catalog?.items[String(defindex)];
 	return {
 		color: STOCK_QUALITY,
+		facts: [],
 		fallbackIcon: undefined,
 		// The sapper's and the PDA's icons ship with the upgrade icons.
 		icon: box.stockIcon ?? tfIconUrl(stock?.i),

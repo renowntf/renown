@@ -1,0 +1,300 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import {
+	MVM_MISSIONS,
+	parseLiveRadar,
+	parseWatchList,
+	WATCH_DELAY_MS,
+} from "@renown/game-data";
+
+import {
+	database,
+	downCollections,
+	postJson,
+	request,
+	setSession,
+	syncToken,
+	useRenownRoutes,
+} from "./renown-routes-harness";
+import { clearRadars, delayedRadarOf, pumpWatch } from "./routes/live-radar";
+
+useRenownRoutes();
+
+// The public watch page: the running public matches, one of them for
+// anyone, and the last finished ones. Example data only.
+
+describe("Watch page answers", () => {
+	const headers = { authorization: `Bearer ${syncToken}` };
+	const mission = (() => {
+		const [first] = MVM_MISSIONS;
+		if (!first) {
+			throw new Error("The mission list is empty");
+		}
+		return first;
+	})();
+	const steamA = "76561198000000041";
+	const steamB = "76561198000000042";
+
+	function merc(uid: number, steamId: string, bot = false) {
+		return {
+			alive: true,
+			bot,
+			classId: "soldier",
+			contracts: [{ id: "not-a-real-contract", progress: 3, startProgress: 0 }],
+			credits: 100,
+			damage: 900,
+			healing: 0,
+			name: bot ? "Bot Soldier" : `Merc ${uid}`,
+			...(bot ? {} : { steamId }),
+			support: 0,
+			tankDamage: 0,
+			uid,
+			xpEarned: 300,
+		};
+	}
+
+	function report(serverId: string, players: ReturnType<typeof merc>[]) {
+		return {
+			connectAddress: "203.0.113.10:27015",
+			ducksEarned: 1,
+			label: `Server ${serverId}`,
+			map: mission.mapId,
+			maxPlayers: 6,
+			missionId: mission.id,
+			mode: "rift",
+			phase: "wave",
+			players,
+			runId: `run-${serverId}`,
+			serverId,
+			startedAt: new Date(Date.now() - 60_000).toISOString(),
+			syncedAt: new Date().toISOString(),
+			wave: 2,
+			waveStars: [3],
+		};
+	}
+
+	async function list() {
+		const response = await request("/api/renown/watch");
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toBe("public, max-age=2");
+		const text = await response.text();
+		return { answer: parseWatchList(JSON.parse(text)), text };
+	}
+
+	beforeEach(() => {
+		database.clear();
+		downCollections.clear();
+		setSession(null);
+		clearRadars();
+	});
+
+	test("lists running public matches, fullest first, never a private or bot-only one", async () => {
+		database.seed("renown_server_access", [
+			{ _id: "expeditions-02", allow: [steamB], private: true },
+		]);
+		await postJson(
+			"/api/renown/server-live",
+			report("expeditions-01", [merc(3, steamA), merc(9, "", true)]),
+			headers
+		);
+		await postJson(
+			"/api/renown/server-live",
+			report("expeditions-02", [merc(4, steamB)]),
+			headers
+		);
+		// A server with only bots on it has no match for the website.
+		await postJson(
+			"/api/renown/server-live",
+			report("expeditions-03", [merc(5, "", true)]),
+			headers
+		);
+		const { answer, text } = await list();
+		expect(answer?.matches).toEqual([
+			{
+				difficulty: mission.difficulty ?? null,
+				mapId: mission.mapId,
+				maxPlayers: 6,
+				missionTitle: mission.name,
+				mode: "rift",
+				phase: "wave",
+				// An older plugin sends no play time.
+				playedSeconds: null,
+				players: 1,
+				playlistId: null,
+				serverId: "expeditions-01",
+				serverLabel: "Server expeditions-01",
+				startedAt: expect.any(String),
+				threat: null,
+				updatedAt: expect.any(String),
+				wave: 2,
+				waves: null,
+			},
+		]);
+		expect(text).not.toContain(steamA);
+		expect(text).not.toContain(steamB);
+		expect(text).not.toContain("203.0.113.10");
+	});
+
+	test("offers the last finished public runs, with a report link only for a timed run", async () => {
+		const syncedAt = new Date(Date.now() - 3_600_000);
+		database.seed("renown_run_sessions", [
+			{
+				completed: true,
+				map: mission.mapId,
+				missionId: mission.id,
+				mode: "rift",
+				runId: "r1",
+				serverId: "expeditions-01",
+				steamId: steamA,
+				syncedAt,
+				wave: 7,
+			},
+			{
+				completed: false,
+				map: mission.mapId,
+				missionId: mission.id,
+				mode: "rift",
+				runId: "r1",
+				serverId: "expeditions-01",
+				steamId: steamB,
+				syncedAt: new Date(syncedAt.getTime() - 1000),
+				wave: 6,
+			},
+			{
+				map: mission.mapId,
+				missionId: mission.id,
+				mode: "expedition",
+				runId: "r2",
+				serverId: "expeditions-02",
+				steamId: steamB,
+				syncedAt: new Date(syncedAt.getTime() - 60_000),
+				wave: 3,
+			},
+			{
+				map: mission.mapId,
+				missionId: mission.id,
+				mode: "rift",
+				runId: "r3",
+				serverId: "private-01",
+				steamId: steamA,
+				syncedAt,
+				wave: 9,
+			},
+		]);
+		database.seed("renown_server_access", [
+			{ _id: "private-01", allow: [steamA], private: true },
+		]);
+		database.seed("renown_timed_runs", [{ _id: "expeditions-01:r1" }]);
+		database.seed("renown_timer_pbs", [
+			{ _id: "pb-1", runId: "expeditions-01:r1" },
+		]);
+		const { answer, text } = await list();
+		expect(answer?.matches).toEqual([]);
+		expect(answer?.recent).toEqual([
+			{
+				completed: true,
+				endedAt: syncedAt.toISOString(),
+				id: "expeditions-01:r1",
+				mapId: mission.mapId,
+				missionTitle: mission.name,
+				mode: "rift",
+				players: 2,
+				runPath: "/records/run/expeditions-01%3Ar1",
+				wave: 7,
+			},
+			{
+				completed: false,
+				endedAt: new Date(syncedAt.getTime() - 60_000).toISOString(),
+				id: "expeditions-02:r2",
+				mapId: mission.mapId,
+				missionTitle: mission.name,
+				mode: "expedition",
+				players: 1,
+				runPath: null,
+				wave: 3,
+			},
+		]);
+		expect(text).not.toContain(steamA);
+		expect(text).not.toContain(steamB);
+	});
+
+	test("an outage answers an empty list, never an error", async () => {
+		downCollections.add("*");
+		const { answer } = await list();
+		expect(answer).toEqual({ matches: [], recent: [] });
+	});
+
+	test("one public match for anyone: no contracts, XP, haul or join address, radar 15 seconds late", async () => {
+		await postJson(
+			"/api/renown/server-live",
+			report("expeditions-01", [merc(3, steamA), merc(4, steamB)]),
+			headers
+		);
+		await postJson(
+			"/api/renown/server-live/radar",
+			{
+				map: mission.mapId,
+				players: [
+					{ alive: true, classId: "soldier", uid: 3, x: 12, y: 34, yaw: 0 },
+				],
+				serverId: "expeditions-01",
+			},
+			headers
+		);
+		const read = async () => {
+			const response = await request("/api/renown/watch/expeditions-01");
+			expect(response.status).toBe(200);
+			const text = await response.text();
+			return {
+				match: (JSON.parse(text) as { match: Record<string, unknown> | null })
+					.match,
+				text,
+			};
+		};
+		const { match, text } = await read();
+		expect(match).not.toBeNull();
+		expect(match?.connectAddress).toBeNull();
+		expect(match?.contracts).toEqual([]);
+		expect(match?.xpEarned).toBe(0);
+		expect(match?.haul).toBe(0);
+		const players = match?.players as { isYou: boolean; displayName: string }[];
+		expect(players.map((player) => player.displayName)).toEqual([
+			"Merc 3",
+			"Merc 4",
+		]);
+		expect(players.every((player) => !player.isYou)).toBe(true);
+		expect(text).not.toContain(steamA);
+		expect(text).not.toContain("203.0.113.10");
+		// The radar is not there before the delay.
+		expect(match?.radar).toBeNull();
+		pumpWatch(Date.now() + WATCH_DELAY_MS + 100);
+		// The answer reads its own clock, so look at what was sent instead.
+		const later = parseLiveRadar(
+			delayedRadarOf(
+				"expeditions-01",
+				mission.mapId,
+				Date.now() + WATCH_DELAY_MS + 100
+			)
+		);
+		expect(later?.players[0]?.x).toBe(12);
+	});
+
+	test("a private, missing or ended match answers no match; a bad id is refused", async () => {
+		database.seed("renown_server_access", [
+			{ _id: "expeditions-02", allow: [steamB], private: true },
+		]);
+		await postJson(
+			"/api/renown/server-live",
+			report("expeditions-02", [merc(4, steamB)]),
+			headers
+		);
+		for (const serverId of ["expeditions-02", "expeditions-09"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one server at a time
+			const response = await request(`/api/renown/watch/${serverId}`);
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual({ match: null });
+		}
+		expect((await request("/api/renown/watch/Not%20A%20Server")).status).toBe(
+			400
+		);
+	});
+});

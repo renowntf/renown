@@ -8,14 +8,50 @@
 // built next to their tables (tokens.inc, spells.inc). An API older than a
 // field refuses the whole sync, so the API ships first.
 
+// The run's time: only waves in play count, from each wave's start to its
+// clear or loss. Setup before wave 1, the breaks between waves and the wait
+// after the last one are left out. A lost wave's time counts: it was played.
 int GetRunDurationSeconds()
 {
     if (g_RunStartedAt <= 0.0)
     {
         return 0;
     }
-    int duration = RoundToFloor(GetGameTime() - g_RunStartedAt);
+    float played = g_RunPlayedSeconds;
+    if (g_RunWaveTimed)
+    {
+        float wave = GetGameTime() - g_WaveStartedAt;
+        played += wave > 0.0 ? wave : 0.0;
+    }
+    int duration = RoundToFloor(played);
     return duration < 0 ? 0 : duration;
+}
+
+void ResetRenownRunPlayClock()
+{
+    g_RunPlayedSeconds = 0.0;
+    g_RunWaveTimed = false;
+}
+
+// From BeginRenownWave, once g_WaveStartedAt is set.
+void StartRenownRunPlayWave()
+{
+    g_RunWaveTimed = true;
+}
+
+// A wave was cleared or lost, or the run ended: its time is banked.
+void EndRenownRunPlayWave()
+{
+    if (!g_RunWaveTimed)
+    {
+        return;
+    }
+    float wave = GetGameTime() - g_WaveStartedAt;
+    if (wave > 0.0)
+    {
+        g_RunPlayedSeconds += wave;
+    }
+    g_RunWaveTimed = false;
 }
 
 #if defined _ripext_included_

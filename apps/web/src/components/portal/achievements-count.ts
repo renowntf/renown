@@ -43,11 +43,8 @@ function bookCounts(snapshot: PortalSnapshot, log: RobotLogMap | null): Counts {
 			(contract) => contract.progress >= contract.goal
 		).length,
 		missionsCleared: stock.length,
-		robotsLogged: MVM_ROBOTS.filter(
-			(robot) =>
-				log?.has(robot.id) ||
-				robot.missions.some((m) => cleared.has(m.missionId))
-		).length,
+		// Spotted: seen on a wave, from the game's robot log only.
+		robotsLogged: MVM_ROBOTS.filter((robot) => log?.has(robot.id)).length,
 		spells: snapshot.profile.spellTokens.length,
 	};
 }

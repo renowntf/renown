@@ -252,6 +252,8 @@ void RunRenownTests()
     RunRenownTestSuite("chaos traits", RenownTest_ChaosTraits);
     // Defined in wave_credit.inc and private_server.inc.
     RunRenownTestSuite("wave credit", RenownTest_WaveCredit);
+    // Defined in run_clock_tests.inc.
+    RunRenownTestSuite("run clocks", RenownTest_RunClock);
     RunRenownTestSuite("private server", RenownTest_PrivateServer);
     // Defined in levels.inc.
     RunRenownTestSuite("levels and season overtime", RenownTest_Levels);
@@ -263,6 +265,7 @@ void RunRenownTests()
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+    RunRenownTestSuite("expedition drop-in", RenownTest_ExpeditionDropIn);
     // Defined in spawn_spots_tests.inc: the shared spot rules.
     RunRenownTestSuite("spawn spot order", RenownTest_SpawnSpotOrder);
     RunRenownTestSuite("spawn spots", RenownTest_SpawnSpots);

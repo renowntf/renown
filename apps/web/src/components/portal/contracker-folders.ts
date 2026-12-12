@@ -25,6 +25,11 @@ import {
 	rewardLine,
 } from "../playlist-data";
 import { artIcon, contractIcon } from "./contracker-map";
+import {
+	type ContractPrize,
+	contractPrizes,
+	xpPrizes,
+} from "./contract-prizes";
 import { DIFFICULTY_ORDER } from "./contracts-view-model";
 
 /** A contract inside a folder: what its node and its card show. */
@@ -41,6 +46,8 @@ export interface NestContract {
 	locked: boolean;
 	/** What it pays, in words. Empty when nothing is known to pay for it. */
 	pay: string;
+	/** What it pays, thing by thing, for the card's item tiles. */
+	prizes: readonly ContractPrize[];
 	/** Never above the goal. */
 	progress: number;
 	task: string;
@@ -190,6 +197,7 @@ function seasonNode(
 		label: contract.title,
 		locked: false,
 		pay: rewardLine(contract),
+		prizes: contractPrizes(contract),
 		progress: authenticated ? Math.min(contract.progress, contract.goal) : 0,
 		task: objectiveLine(contract),
 		title: contract.title,
@@ -296,6 +304,7 @@ function classFolder(
 				label: title,
 				locked: index > standing.rank,
 				pay: rank ? `+${rank.xp.toLocaleString("en-US")} XP` : "",
+				prizes: xpPrizes(rank?.xp ?? 0),
 				progress,
 				task: step.task,
 				title,
@@ -338,6 +347,7 @@ function missionNode(
 			: mission.name,
 		locked: false,
 		pay: contract ? rewardLine(contract) : "",
+		prizes: contract ? contractPrizes(contract) : [],
 		progress,
 		task: contract ? playerFacing(contract.description) : "Finish the mission",
 		title: mission.name,

@@ -26,21 +26,29 @@ export function isSteamStandInEmail(email: string): boolean {
 	return STAND_IN_EMAIL.test(email.trim());
 }
 
+/** The parts of Better Auth's accounts a Steam account is found and made with. */
+export type SteamAccounts = Pick<
+	GenericEndpointContext["context"]["internalAdapter"],
+	"createAccount" | "createUser" | "findAccountByProviderId" | "findUserById"
+>;
+
 /** The account a Steam ID signs in to, or null when no account has it. */
 export async function findSteamOwner(
 	ctx: GenericEndpointContext,
 	steamId: string
 ): Promise<SteamUser | null> {
-	const account = await ctx.context.internalAdapter.findAccountByProviderId(
-		steamId,
-		"steam"
-	);
+	return await findSteamOwnerIn(ctx.context.internalAdapter, steamId);
+}
+
+async function findSteamOwnerIn(
+	accounts: SteamAccounts,
+	steamId: string
+): Promise<SteamUser | null> {
+	const account = await accounts.findAccountByProviderId(steamId, "steam");
 	if (!(account && hasUserId(account))) {
 		return null;
 	}
-	const candidate = await ctx.context.internalAdapter.findUserById(
-		account.userId
-	);
+	const candidate = await accounts.findUserById(account.userId);
 	if (!candidate) {
 		return null;
 	}
@@ -83,8 +91,32 @@ export async function findOrCreateSteamUser(
 	if (existing) {
 		return refreshSteamProfile(ctx, existing, steamId);
 	}
+	return await createSteamUser(ctx.context.internalAdapter, steamId);
+}
+
+/**
+ * A merc who joined a Renown game server: the account their first Steam
+ * sign-in would make, made now and without signing anyone in. Signing in on
+ * renown.tf later finds it, and an email account that connects this Steam ID
+ * moves into it (steam-link.ts).
+ */
+export async function registerSteamPlayer(
+	accounts: SteamAccounts,
+	steamId: string
+): Promise<{ created: boolean; user: SteamUser }> {
+	const existing = await findSteamOwnerIn(accounts, steamId);
+	if (existing) {
+		return { created: false, user: existing };
+	}
+	return { created: true, user: await createSteamUser(accounts, steamId) };
+}
+
+async function createSteamUser(
+	accounts: SteamAccounts,
+	steamId: string
+): Promise<SteamUser> {
 	const steamProfile = await fetchSteamProfile(steamId);
-	const createdUser = await ctx.context.internalAdapter.createUser({
+	const createdUser = await accounts.createUser({
 		email: steamStandInEmail(steamId),
 		emailVerified: true,
 		name: steamProfile?.name ?? `Steam ${steamId.slice(-6)}`,
@@ -96,7 +128,7 @@ export async function findOrCreateSteamUser(
 			status: 500,
 		});
 	}
-	await ctx.context.internalAdapter.createAccount({
+	await accounts.createAccount({
 		accountId: steamId,
 		createdAt: new Date(),
 		providerId: "steam",

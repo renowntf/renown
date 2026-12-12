@@ -45,10 +45,13 @@ export function LiveMatchAction({
 }) {
 	const line = liveMatchLine(match, now);
 	const map = findMapById(match.mapId)?.label || match.serverLabel;
+	// A match without a mission title (an older API) is named by its map.
 	const where =
-		map.length > 0 && map !== match.missionTitle
-			? `${match.missionTitle} on ${map}`
-			: match.missionTitle;
+		match.missionTitle.length === 0
+			? map
+			: map.length > 0 && map !== match.missionTitle
+				? `${match.missionTitle} on ${map}`
+				: match.missionTitle;
 	const mercs = match.players.length;
 	return (
 		<div className="pt-queue pl-go" data-testid="play-action">

@@ -37,6 +37,7 @@ export interface RobotFile {
 	missionId?: string;
 	number: number;
 	robot: MvmRobotDefinition;
+	/** It walked in on the merc's wave (the robot log). */
 	seen: boolean;
 	/** Missions cleared that send it. */
 	seenIn: number;
@@ -50,6 +51,7 @@ export function RobotDossier({
 	onClose: () => void;
 }) {
 	const { robot, seen } = file;
+	const collected = (file.log?.destroyed ?? 0) > 0;
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
@@ -125,8 +127,10 @@ export function RobotDossier({
 							width={56}
 						/>
 						<h3>{robot.name}</h3>
-						{seen ? null : (
-							<span className="rb-file__unseen">Not logged yet</span>
+						{collected ? null : (
+							<span className="rb-file__unseen">
+								{seen ? "Seen, not collected" : "Not seen yet"}
+							</span>
 						)}
 					</div>
 
@@ -175,13 +179,11 @@ export function RobotDossier({
 						</div>
 					) : null}
 
-					{seen ? null : (
+					{collected ? null : (
 						<p className="rb-file__how">
-							Clear {robotMissionName(robot.missions[0]?.missionId ?? "").name}
-							{robot.missions.length > 1
-								? ` or any of ${robot.missions.length - 1} other missions`
-								: ""}{" "}
-							to log this robot.
+							{seen
+								? "Seen on your wave. Help destroy one to collect it."
+								: `Walks in on ${robotMissionName(robot.missions[0]?.missionId ?? "").name}${robot.missions.length > 1 ? ` or any of ${robot.missions.length - 1} other missions` : ""}. See it on your wave, then help destroy one to collect it.`}
 						</p>
 					)}
 

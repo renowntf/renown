@@ -68,6 +68,7 @@ enum RenownModifier
     Modifier_Haunted,
     Modifier_NoRespawn,
     Modifier_BigSquad,
+    Modifier_FieldRespawn,
     Modifier_Count,
 };
 
@@ -351,6 +352,8 @@ bool g_RunCompleted;
 int g_RunStars;
 int g_RunDucks;
 float g_WaveStartedAt;
+float g_RunPlayedSeconds; // waves in play only: GetRunDurationSeconds
+bool g_RunWaveTimed;
 int g_WaveStars[RENOWN_MAX_WAVE_RECORDS];
 int g_ObjectiveBots[RENOWN_MAX_OBJECTIVE_BOTS] = { -1, -1 };
 int g_ObjectiveBotKills;
