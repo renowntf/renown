@@ -67,7 +67,13 @@ import {
 const TAG = "[RENOWN TEST]";
 const EXPECTED_FAILURE = "harness (expected failure)";
 /** The in-game checks --live can run (the test build's sm_renown_test_<name>). */
-const LIVE_CHECKS: readonly string[] = ["weaponlooks", "tfloadout", "heads", "revive"];
+const LIVE_CHECKS: readonly string[] = [
+	"weaponlooks",
+	"tfloadout",
+	"heads",
+	"revive",
+	"spells",
+];
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
 const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];
 
