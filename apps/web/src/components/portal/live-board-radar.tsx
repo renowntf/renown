@@ -20,6 +20,7 @@ import {
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
+import { OVERVIEW_MAPS } from "./live-overview-maps.generated";
 import { RADAR_MAPS, type RadarMap } from "./live-radar-maps.generated";
 import { CLASS_ICON_URLS, Rule } from "./shared";
 
@@ -237,6 +238,7 @@ export function RadarBoard({
 	radar: LiveRadar | null;
 }) {
 	const map = RADAR_MAPS[match.mapId];
+	const overview = OVERVIEW_MAPS[match.mapId];
 	if (!map) {
 		return null;
 	}
@@ -262,12 +264,19 @@ export function RadarBoard({
 			<div className="lv-radar__body">
 				<div className="lv-radar__frame">
 					<div className="lv-radar__plot">
+						{/* The textured overview (scripts/map-overview.ts) when the
+						    map has one, else the shaded radar; both cover the same
+						    patch, so the markers land alike. */}
 						<Image
 							alt={`${label} seen from above`}
-							height={map.height}
+							height={overview?.height ?? map.height}
 							sizes="(max-width: 760px) 100vw, 900px"
-							src={`/assets/maps/radar/${match.mapId}.png`}
-							width={map.width}
+							src={
+								overview
+									? `/assets/maps/overview/${match.mapId}.webp`
+									: `/assets/maps/radar/${match.mapId}.png`
+							}
+							width={overview?.width ?? map.width}
 						/>
 						{extras?.hatch ? (
 							<span
