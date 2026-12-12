@@ -1,0 +1,354 @@
+/* ---------- The papers in the contracts drawer (contract-drawer.css) ----------
+ * Daily orders sit under the strap on TF2's contract sticky notes; weekly
+ * operations are postcards tossed in loose, some paper-clipped. Each sits
+ * a little askew. Tilts use `rotate` and `translate`, so the cards' own
+ * animations (transform) still play. */
+
+/* ---------- Daily orders: under the strap ---------- */
+
+.ct-pocket--daily .rot-daily {
+	position: relative;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 400px));
+	gap: 22px 18px;
+	justify-content: space-evenly;
+}
+
+/* The strap: wide lavender webbing across every order, running under the
+ * rim at both ends. */
+.ct-pocket--daily .rot-daily::before {
+	position: absolute;
+	top: 22px;
+	right: -70px;
+	left: -70px;
+	z-index: 3;
+	height: 44px;
+	pointer-events: none;
+	content: "";
+	background:
+		repeating-linear-gradient(
+			90deg,
+			rgba(255, 255, 255, 0.06) 0 1px,
+			transparent 1px 3px
+		),
+		linear-gradient(180deg, #a29bb5 0%, #837c98 16%, #6c6582 58%, #534d65 100%);
+	box-shadow:
+		0 7px 9px rgba(0, 0, 0, 0.45),
+		inset 0 1px 0 rgba(255, 255, 255, 0.28),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+	rotate: -0.7deg;
+}
+
+/* The buckle: a black side-release clip, its two halves and the window. */
+.ct-pocket--daily .rot-daily::after {
+	position: absolute;
+	top: 13px;
+	left: calc(50% - 54px);
+	z-index: 4;
+	width: 108px;
+	height: 62px;
+	pointer-events: none;
+	content: "";
+	background:
+		linear-gradient(90deg, transparent 0 64%, #0c0b0e 64% 68%, transparent 68%),
+		linear-gradient(#0f0e11, #0f0e11) 20% 50% / 32% 42% no-repeat,
+		linear-gradient(#0f0e11, #0f0e11) 88% 50% / 12% 56% no-repeat,
+		radial-gradient(
+			70% 60% at 30% 25%,
+			rgba(255, 255, 255, 0.16),
+			transparent 70%
+		),
+		linear-gradient(180deg, #4a464f 0%, #2b282f 55%, #19171b 100%);
+	border-radius: 10px 16px 16px 10px;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.22),
+		inset 0 0 0 2px rgba(0, 0, 0, 0.55),
+		0 6px 12px rgba(0, 0, 0, 0.6);
+	rotate: -0.7deg;
+}
+
+/* The order notes: TF2's contract sticky notes, coloured by state. The
+ * paper starts 4% to 7% in from each side of the picture; the strap
+ * covers the gummed top, clear of the words. */
+.ct-pocket--daily .rot-card {
+	padding-inline: 5%;
+	padding-top: 80px;
+	background:
+		url("/assets/tf2/contracker/sticky-active.png") center / 100% 100% no-repeat;
+	border-radius: 0;
+	box-shadow: none;
+	filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.45));
+	transition:
+		translate 160ms ease,
+		rotate 160ms ease;
+}
+
+.ct-pocket--daily .rot-card[data-note="idle"] {
+	background-image: url("/assets/tf2/contracker/sticky-inactive.png");
+}
+
+.ct-pocket--daily .rot-card[data-note="done"] {
+	background-image: url("/assets/tf2/contracker/sticky-turn-in.png");
+}
+
+.ct-pocket--daily .rot-card:nth-child(3n + 1) {
+	rotate: -1.6deg;
+	translate: 0 6px;
+}
+
+.ct-pocket--daily .rot-card:nth-child(3n + 2) {
+	rotate: 1.2deg;
+	translate: 0 -4px;
+}
+
+.ct-pocket--daily .rot-card:nth-child(3n) {
+	rotate: -0.5deg;
+	translate: 0 12px;
+}
+
+.ct-pocket--daily .rot-card__head,
+.ct-pocket--daily .rot-card.is-done .rot-card__head {
+	padding: 4px 16px 2px;
+	color: var(--rn-ink);
+	background: none;
+}
+
+.ct-pocket--daily .rot-card__where,
+.ct-pocket--daily .rot-card.is-done .rot-card__where {
+	color: var(--rn-ink-soft);
+}
+
+.ct-pocket--daily .rot-card__body {
+	padding: 6px 16px 10px;
+}
+
+.ct-pocket--daily .rot-card__foot {
+	padding: 10px 16px 22px;
+	border-top-color: rgba(42, 39, 37, 0.3);
+}
+
+.ct-pocket--daily .rot-stamp {
+	top: 106px;
+}
+
+/* ---------- Weekly operations: postcards tossed in loose ---------- */
+
+.ct-pocket--weekly .rot-weekly {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 26px 0;
+	justify-content: center;
+	padding: 12px 0 6px;
+}
+
+.ct-pocket--weekly .rot-card--weekly {
+	flex: 0 1 min(31%, 340px);
+	min-width: 250px;
+	padding: 10px 10px 0;
+	margin-inline: -6px;
+	background:
+		radial-gradient(
+			120% 60% at 30% 0%,
+			rgba(255, 255, 255, 0.35),
+			transparent 60%
+		),
+		linear-gradient(180deg, #f4eddb, #e2d6ba);
+	border-radius: 3px;
+	box-shadow:
+		0 1px 0 rgba(255, 255, 255, 0.5) inset,
+		0 8px 14px rgba(0, 0, 0, 0.5),
+		0 1px 2px rgba(0, 0, 0, 0.4);
+	transition:
+		translate 160ms ease,
+		rotate 160ms ease;
+}
+
+.ct-pocket--weekly .rot-card--weekly:nth-child(6n + 1) {
+	rotate: -2.4deg;
+	translate: 0 4px;
+}
+
+.ct-pocket--weekly .rot-card--weekly:nth-child(6n + 2) {
+	rotate: 1.8deg;
+	translate: 0 16px;
+}
+
+.ct-pocket--weekly .rot-card--weekly:nth-child(6n + 3) {
+	rotate: -0.9deg;
+	translate: 0 -6px;
+}
+
+.ct-pocket--weekly .rot-card--weekly:nth-child(6n + 4) {
+	rotate: 2.6deg;
+	translate: 0 10px;
+}
+
+.ct-pocket--weekly .rot-card--weekly:nth-child(6n + 5) {
+	rotate: -1.7deg;
+	translate: 0 -2px;
+}
+
+.ct-pocket--weekly .rot-card--weekly:nth-child(6n) {
+	rotate: 1.1deg;
+	translate: 0 14px;
+}
+
+/* A paper clip on every other postcard, as on the game's poster. */
+.ct-pocket--weekly .rot-card--weekly:nth-child(odd)::before,
+.ct-pocket--weekly .rot-card--weekly:nth-child(odd)::after {
+	position: absolute;
+	z-index: 2;
+	pointer-events: none;
+	content: "";
+	border-radius: 999px;
+	box-shadow:
+		inset 0 0 0 2.5px #c8ccd2,
+		0 1px 1px rgba(0, 0, 0, 0.45);
+	rotate: 9deg;
+}
+
+.ct-pocket--weekly .rot-card--weekly:nth-child(odd)::before {
+	top: -16px;
+	right: 22%;
+	width: 17px;
+	height: 48px;
+}
+
+.ct-pocket--weekly .rot-card--weekly:nth-child(odd)::after {
+	top: -9px;
+	right: calc(22% + 4px);
+	width: 9px;
+	height: 33px;
+}
+
+.ct-pocket--weekly .rot-card__photo {
+	height: 104px;
+	margin: 0;
+	border-radius: 2px;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.ct-pocket--weekly .rot-card__body {
+	padding: 10px 6px 8px;
+}
+
+.ct-pocket--weekly .rot-card__foot {
+	padding: 10px 6px 14px;
+	border-top-color: rgba(42, 39, 37, 0.25);
+}
+
+.ct-pocket--weekly .rot-card--weekly .rot-stamp {
+	top: 128px;
+}
+
+.ct-pocket--weekly .rot-star {
+	justify-self: center;
+	width: min(100%, 720px);
+	margin-top: 8px;
+	rotate: -0.6deg;
+}
+
+/* Hovered or chosen on the ConTracker: picked up off the pile. */
+.ct-pocket .rot-card:hover,
+.ct-pocket .rot-card:focus-within,
+.ct-pocket .rot-card.is-picked {
+	z-index: 5;
+	rotate: 0deg;
+	translate: 0 -6px;
+}
+
+.ct-pocket .rot-card.is-picked {
+	filter: drop-shadow(0 0 0 #b59a31) drop-shadow(0 0 3px #b59a31)
+		drop-shadow(0 10px 12px rgba(0, 0, 0, 0.5));
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.ct-pocket--daily .rot-daily {
+		grid-template-columns: minmax(0, 1fr);
+		padding-left: 4px;
+	}
+
+	.ct-pocket--daily .rot-daily::before {
+		top: 0;
+		right: auto;
+		bottom: -40px;
+		left: 24px;
+		width: 34px;
+		height: auto;
+		background:
+			repeating-linear-gradient(
+				0deg,
+				rgba(255, 255, 255, 0.06) 0 1px,
+				transparent 1px 3px
+			),
+			linear-gradient(90deg, #a29bb5 0%, #837c98 16%, #6c6582 58%, #534d65 100%);
+		rotate: none;
+	}
+
+	.ct-pocket--daily .rot-daily::after {
+		top: 38%;
+		left: 12px;
+		width: 58px;
+		height: 82px;
+		background:
+			linear-gradient(
+				180deg,
+				transparent 0 64%,
+				#0c0b0e 64% 68%,
+				transparent 68%
+			),
+			linear-gradient(#0f0e11, #0f0e11) 50% 20% / 42% 30% no-repeat,
+			linear-gradient(#0f0e11, #0f0e11) 50% 88% / 56% 10% no-repeat,
+			linear-gradient(90deg, #4a464f 0%, #2b282f 55%, #19171b 100%);
+		border-radius: 10px 10px 14px 14px;
+		rotate: none;
+	}
+
+	.ct-pocket--daily .rot-card {
+		padding-top: 20px;
+		padding-left: 58px;
+	}
+
+	.ct-pocket--daily .rot-card:nth-child(n) {
+		rotate: 0.6deg;
+		translate: none;
+	}
+
+	.ct-pocket--daily .rot-card:nth-child(even) {
+		rotate: -0.8deg;
+	}
+
+	.ct-pocket--daily .rot-stamp {
+		top: 44px;
+	}
+
+	.ct-pocket--weekly .rot-weekly {
+		gap: 18px;
+		padding-top: 10px;
+	}
+
+	.ct-pocket--weekly .rot-card--weekly {
+		flex-basis: 100%;
+		margin-inline: 4px;
+	}
+
+	.ct-pocket--weekly .rot-card--weekly:nth-child(n) {
+		rotate: -0.9deg;
+		translate: none;
+	}
+
+	.ct-pocket--weekly .rot-card--weekly:nth-child(even) {
+		rotate: 1deg;
+	}
+
+	.ct-pocket--weekly .rot-card--weekly .rot-stamp {
+		top: 110px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ct-pocket .rot-card {
+		transition: none;
+	}
+}

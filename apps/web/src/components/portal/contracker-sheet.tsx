@@ -16,7 +16,7 @@ import { contractIcon } from "./contracker-map";
 import { classes } from "./contracker-screen";
 import { Pay } from "./contract-rotation-parts";
 import { placeOf } from "./contract-rotation-rules";
-import { formatNumber, Glyph, progressPercent } from "./shared";
+import { formatNumber, progressPercent } from "./shared";
 
 const ART = "/assets/tf2/contracker";
 
@@ -172,43 +172,5 @@ export function BossSheet({
 			<p className="ct-page__bar">Community goal</p>
 			<GoalPanel entry={entry} now={now} onOpen={onOpen} place="board" />
 		</section>
-	);
-}
-
-/** The drawer's footer: the contract stamp and how far along today's orders
- * and this week's operations are. Signed in only; a bar with nothing posted
- * stays off. */
-export function ConTrackerTally({
-	dailyDone,
-	dailyTotal,
-	weeklyDone,
-	weeklyTotal,
-}: {
-	dailyDone: number;
-	dailyTotal: number;
-	weeklyDone: number;
-	weeklyTotal: number;
-}) {
-	if (dailyTotal === 0 && weeklyTotal === 0) {
-		return null;
-	}
-	return (
-		<footer className="ct-tally">
-			<span aria-hidden="true" className="ct-tally__stamp">
-				<Glyph name="star" />
-			</span>
-			{dailyTotal > 0 ? (
-				<p className="ct-tally__row">
-					<small>Orders done today</small>
-					<PointsBar goal={dailyTotal} value={dailyDone} />
-				</p>
-			) : null}
-			{weeklyTotal > 0 ? (
-				<p className="ct-tally__row">
-					<small>Operations done this week</small>
-					<PointsBar goal={weeklyTotal} value={weeklyDone} />
-				</p>
-			) : null}
-		</footer>
 	);
 }

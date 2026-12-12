@@ -1,0 +1,276 @@
+/* ---------- TF2's contracts drawer (portal/contract-drawer.tsx) ----------
+ * The contracts drawer of Gun Mettle and Tough Break (2015), as the TF2
+ * wiki's GUI_Contracts_Drawer.png shows it: a dark game dialog titled
+ * CONTRACTS DRAWER, Miss Pauling's purple suitcase inside (a grey plastic
+ * rim, a padded purple lining), the contracts held by one wide strap with
+ * a black buckle or clipped in loose, and the labelled bars along the
+ * bottom. Nothing lines up on a grid: every paper sits a little askew, the
+ * way things land in a bag. Tilts use `rotate` and `translate`, so the
+ * cards' own animations (transform) still play. */
+
+.ct-drawer {
+	display: grid;
+	min-width: 0;
+	color: var(--rn-cream);
+	background: linear-gradient(180deg, #3a3532 0, #2b2724 70px, #221e1c 100%);
+	border-radius: 12px;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		0 0 0 2px #171412,
+		var(--rn-drop);
+}
+
+/* ---------- The title bar ---------- */
+
+.ct-drawer__bar {
+	display: flex;
+	align-items: center;
+	padding: 16px 24px 14px;
+}
+
+.ct-drawer__bar h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-weight: 400;
+	line-height: 1;
+	color: #ebe3cb;
+	text-transform: uppercase;
+	text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- The suitcase: grey rim, purple lining ---------- */
+
+.ct-case {
+	padding: 11px;
+	margin: 0 18px;
+	background: linear-gradient(
+		165deg,
+		#b8b3aa 0%,
+		#8e8981 20%,
+		#706c66 62%,
+		#55514c 100%
+	);
+	border-radius: 20px;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.4),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+		0 8px 16px rgba(0, 0, 0, 0.55);
+}
+
+.ct-case__lining {
+	position: relative;
+	display: grid;
+	gap: 34px;
+	padding: 26px 24px 30px;
+	overflow: hidden;
+	background:
+		radial-gradient(
+			60% 40% at 24% 14%,
+			rgba(255, 232, 255, 0.1),
+			transparent 70%
+		),
+		radial-gradient(
+			55% 45% at 80% 72%,
+			rgba(255, 232, 255, 0.07),
+			transparent 70%
+		),
+		repeating-linear-gradient(
+			90deg,
+			rgba(255, 255, 255, 0.022) 0 1px,
+			transparent 1px 3px
+		),
+		repeating-linear-gradient(
+			0deg,
+			rgba(0, 0, 0, 0.05) 0 1px,
+			transparent 1px 3px
+		),
+		linear-gradient(180deg, #5f4667 0%, #4e3856 45%, #3e2b46 100%);
+	border-radius: 11px;
+	box-shadow:
+		inset 0 16px 30px rgba(0, 0, 0, 0.62),
+		inset 0 -10px 22px rgba(0, 0, 0, 0.45),
+		inset 14px 0 22px rgba(0, 0, 0, 0.32),
+		inset -14px 0 22px rgba(0, 0, 0, 0.32);
+}
+
+/* A pocket: one padded cushion of the lining, puffed up in the middle. */
+.ct-pocket {
+	position: relative;
+	gap: 22px;
+	padding: 18px 20px 26px;
+	background:
+		radial-gradient(
+			80% 70% at 50% 10%,
+			rgba(255, 240, 255, 0.09),
+			transparent 72%
+		),
+		linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.14));
+	border-radius: 26px;
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.08),
+		inset 0 -4px 10px rgba(0, 0, 0, 0.28),
+		0 10px 20px rgba(0, 0, 0, 0.35),
+		0 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* The woven label sewn on each pocket. */
+.ct-tag {
+	position: relative;
+	z-index: 5;
+	display: inline-flex;
+	gap: 10px;
+	align-items: baseline;
+	justify-self: start;
+	padding: 8px 14px 6px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+	color: #3a2a40;
+	text-transform: uppercase;
+	background:
+		repeating-linear-gradient(
+			90deg,
+			rgba(0, 0, 0, 0.04) 0 1px,
+			transparent 1px 3px
+		),
+		linear-gradient(#efe6cf, #d9ccae);
+	border-radius: 3px;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+	rotate: -1.2deg;
+}
+
+.ct-tag small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: #6d5b70;
+}
+
+.ct-pocket--weekly .ct-tag {
+	rotate: 0.9deg;
+}
+
+/* ---------- The bars along the bottom ---------- */
+
+.ct-ledger {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 26px;
+	align-items: flex-end;
+	padding: 18px 24px 20px;
+}
+
+.ct-ledger__stamp {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 46px;
+	height: 46px;
+	color: #120f0c;
+	background: linear-gradient(#e2cc72, #b59a31 55%, #7d6a1f);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 2px rgba(0, 0, 0, 0.35),
+		0 2px 4px rgba(0, 0, 0, 0.5);
+	rotate: -8deg;
+}
+
+.ct-ledger__stamp svg {
+	width: 24px;
+	height: 24px;
+	fill: currentColor;
+}
+
+.ct-ledger__row {
+	display: grid;
+	flex: 1 1 180px;
+	gap: 7px;
+	margin: 0;
+}
+
+.ct-ledger__row small {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: #e0d8c0;
+}
+
+.ct-ledger .ct-points {
+	height: 26px;
+	background: #0b0908;
+}
+
+.ct-ledger .ct-points b {
+	font-size: 15px;
+	line-height: 24px;
+}
+
+/* The clocks drain in a duller brown, so they do not read as progress. */
+.ct-points--clock i {
+	background: linear-gradient(#75685c, #5c5148 60%, #4a4139);
+}
+
+.ct-ledger .ct-ledger__row--text {
+	flex: 1.6 1 260px;
+}
+
+.ct-ledger .ct-ledger__row--text b {
+	display: flex;
+	align-items: center;
+	min-height: 26px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-cream);
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.ct-drawer__bar {
+		padding: 12px 14px 10px;
+	}
+
+	.ct-drawer__bar h2 {
+		font-size: 24px;
+	}
+
+	.ct-case {
+		padding: 7px;
+		margin: 0 8px;
+		border-radius: 15px;
+	}
+
+	.ct-case__lining {
+		gap: 24px;
+		padding: 16px 10px 20px;
+	}
+
+	.ct-tag {
+		flex-wrap: wrap;
+		gap: 2px 8px;
+		font-size: 18px;
+	}
+
+	.ct-pocket {
+		padding: 14px 10px 18px;
+		border-radius: 18px;
+	}
+
+	/* One order under another: the strap runs down their left side. */
+	.ct-ledger {
+		gap: 12px 18px;
+		padding: 14px 14px 16px;
+	}
+
+	.ct-ledger__stamp {
+		display: none;
+	}
+
+	.ct-ledger__row {
+		flex-basis: 140px;
+	}
+}

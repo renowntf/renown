@@ -5,8 +5,9 @@
 // 00:00 UTC, each with one free reroll a day; five to seven operations a
 // week, fresh on Tuesday 00:00 UTC, and a weekly star for finishing them all.
 // The API decides what is posted and what it pays (use-contract-rotation.ts);
-// this screen only shows it. The cards: contract-rotation-cards.tsx, pinned
-// in a contracts drawer under the ConTracker (contracker-pda.tsx), whose map
+// this screen only shows it. The cards: contract-rotation-cards.tsx, packed
+// in TF2's contracts drawer (contract-drawer.tsx) under the ConTracker
+// (contracker-pda.tsx), whose map
 // holds them all, with the live community boss on top, and shows the one
 // picked. The device files everything else Renown posts in folders beside
 // them (contracker-folders.ts).
@@ -24,15 +25,10 @@ import { playSound } from "../sound";
 import { useContractRotation } from "../use-contract-rotation";
 import { HOLD_MS, mapSettled } from "./contracker-map";
 import { ConTracker } from "./contracker-pda";
-import { ConTrackerTally } from "./contracker-sheet";
+import { ClothTag, DrawerFrame, DrawerLedger } from "./contract-drawer";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
-import { Countdown } from "./contract-rotation-parts";
-import {
-	REROLL_SOURCES,
-	rerollBlock,
-	rerollNote,
-} from "./contract-rotation-rules";
-import { EmptyState, Rule } from "./shared";
+import { rerollBlock } from "./contract-rotation-rules";
+import { EmptyState } from "./shared";
 import { useContractsDone } from "./use-contracts-done";
 import { useNow } from "./use-now";
 
@@ -160,43 +156,49 @@ export function ContractRotationBoard({
 	if (!(rotation && status === "ready")) {
 		return (
 			<Desk device={device(null)}>
-				<section aria-label="Daily orders" className="rot" id="daily-orders">
-					<Rule note="3 a day">Daily orders</Rule>
-					<Status
-						onRetry={refresh}
-						status={status === "ready" ? "error" : status}
-						what="today's orders"
-					/>
-				</section>
+				<DrawerFrame>
+					<section
+						aria-label="Daily orders"
+						className="rot ct-pocket"
+						id="daily-orders"
+					>
+						<ClothTag note="3 a day">Daily orders</ClothTag>
+						<Status
+							onRetry={refresh}
+							status={status === "ready" ? "error" : status}
+							what="today's orders"
+						/>
+					</section>
+				</DrawerFrame>
 			</Desk>
 		);
 	}
 
 	const { daily, weekly } = rotation;
 	const block = rerollBlock(authenticated, rotation);
-	const done = dailyDone(rotation);
 	const weeklyDone = weekly.contracts.filter(
 		(contract) => contract.done
 	).length;
 
 	return (
 		<Desk device={device(rotation)}>
-			<div className="ct-drawer">
-				<section aria-label="Daily orders" className="rot" id="daily-orders">
-					<Rule note={`${daily.contracts.length} a day`}>Daily orders</Rule>
-					<div className="rot-bar">
-						<Countdown at={daily.resetsAt} lead="New orders in" now={now} />
-						{authenticated ? (
-							<p className="rot-plate" title={REROLL_SOURCES}>
-								<small>Rerolls</small>
-								<b>{rerollNote(daily)}</b>
-							</p>
-						) : (
-							<p className="rot-plate rot-plate--note">
-								<b>Sign in to track progress and reroll</b>
-							</p>
-						)}
-					</div>
+			<DrawerFrame
+				foot={
+					<DrawerLedger
+						authenticated={authenticated}
+						now={now}
+						rotation={rotation}
+					/>
+				}
+			>
+				<section
+					aria-label="Daily orders"
+					className="rot ct-pocket ct-pocket--daily"
+					id="daily-orders"
+				>
+					<ClothTag note={`${daily.contracts.length} a day`}>
+						Daily orders
+					</ClothTag>
 					{daily.contracts.length === 0 ? (
 						<EmptyState title="No orders today" />
 					) : (
@@ -222,10 +224,10 @@ export function ContractRotationBoard({
 				{weekly.contracts.length > 0 ? (
 					<section
 						aria-label="Weekly operations"
-						className="rot"
+						className="rot ct-pocket ct-pocket--weekly"
 						id="weekly-operations"
 					>
-						<Rule
+						<ClothTag
 							note={
 								authenticated
 									? `${weeklyDone} of ${weekly.contracts.length} done`
@@ -233,15 +235,7 @@ export function ContractRotationBoard({
 							}
 						>
 							Weekly operations
-						</Rule>
-						<div className="rot-bar">
-							<Countdown
-								at={weekly.resetsAt}
-								lead="New operations in"
-								now={now}
-								weekly
-							/>
-						</div>
+						</ClothTag>
 						<ul className="rot-weekly">
 							{weekly.contracts.map((contract) => (
 								<WeeklyCard
@@ -256,16 +250,7 @@ export function ContractRotationBoard({
 						<WeeklyStar authenticated={authenticated} rotation={rotation} />
 					</section>
 				) : null}
-
-				{authenticated ? (
-					<ConTrackerTally
-						dailyDone={done}
-						dailyTotal={daily.contracts.length}
-						weeklyDone={weeklyDone}
-						weeklyTotal={weekly.contracts.length}
-					/>
-				) : null}
-			</div>
+			</DrawerFrame>
 		</Desk>
 	);
 }

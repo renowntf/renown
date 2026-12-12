@@ -7,14 +7,6 @@
 		gap: 14px;
 	}
 
-	.rot-plate {
-		flex: 1 1 140px;
-	}
-
-	.rot-plate--clock {
-		flex-basis: 100%;
-	}
-
 	.rot-card__title {
 		font-size: 24px;
 	}

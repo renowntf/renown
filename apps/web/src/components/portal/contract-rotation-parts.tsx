@@ -1,54 +1,12 @@
 "use client";
 
-// The small pieces every contract card is built from: the reset countdown,
-// the pay in XP and Australium bars, the card's title and progress, and the
-// Complete stamp. contract-rotation-cards.tsx lays them out.
+// The small pieces every contract card is built from: the pay in XP and
+// Australium bars, the card's title and progress, and the Complete stamp.
+// contract-rotation-cards.tsx lays them out.
 
-import {
-	type RotationContract,
-	type RotationReward,
-	timeLeft,
-} from "../contract-rotation";
+import type { RotationContract, RotationReward } from "../contract-rotation";
 import { BarAmount } from "../tf-backpack-art";
 import { formatNumber, Meter } from "./shared";
-
-const WEEKLY_TIME = new Intl.DateTimeFormat(undefined, {
-	hour: "numeric",
-	minute: "2-digit",
-	weekday: "long",
-});
-const DAILY_TIME = new Intl.DateTimeFormat(undefined, {
-	hour: "numeric",
-	minute: "2-digit",
-});
-
-/** "New orders in 5 h 12 m", with the reset in the reader's own time on hover. */
-export function Countdown({
-	at,
-	lead,
-	now,
-	weekly = false,
-}: {
-	at: string;
-	lead: string;
-	now: number;
-	weekly?: boolean;
-}) {
-	const time = new Date(at);
-	const local = (weekly ? WEEKLY_TIME : DAILY_TIME).format(time);
-	const utc = weekly ? "Tuesday 00:00 UTC" : "00:00 UTC";
-	return (
-		<time
-			className="rot-plate rot-plate--clock"
-			dateTime={at}
-			title={`${utc} is ${local} your time`}
-		>
-			<b>
-				{lead} {timeLeft(Math.max(0, time.getTime() - now))}
-			</b>
-		</time>
-	);
-}
 
 export function Pay({ reward }: { reward: RotationReward }) {
 	if (reward.xp <= 0 && reward.bars <= 0) {
