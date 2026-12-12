@@ -357,6 +357,21 @@ void SearchRenownGround(int from)
     }
 }
 
+// The links lead from node `from` to the node spot snaps to (a different
+// one). Without a nav mesh the route planner keeps only such ends, so its
+// few path tries are not spent on spots the graph cannot reach: breadcrumbs
+// a robot dropped from a ledge to, or an island the start does not join.
+bool IsRenownGroundReachable(int from, const float spot[3])
+{
+    int node = FindRenownGroundNode(spot);
+    if (from == -1 || node == -1 || node == from)
+    {
+        return false;
+    }
+    SearchRenownGround(from);
+    return g_GroundDistance[node] >= 0.0;
+}
+
 // The shortest walk from start to goal over the graph, into the scratch
 // route (escort_path.inc). False when no walk links them; while the raid
 // plans, the straight line times RENOWN_GROUND_STRAIGHT_WINDING instead.

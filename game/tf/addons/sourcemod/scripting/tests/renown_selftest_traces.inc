@@ -130,12 +130,15 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
     }
     else if (StrEqual(kind, "escort_start"))
     {
+        int courier = ReadTraceInt(detail, "courier");
+        g_CourierUserId = courier >= 1 && courier <= MaxClients && IsClientInGame(courier) ? GetClientUserId(courier) : 0;
         g_FollowCourier = true;
         Info("escort started: %s", detail);
     }
     else if (StrEqual(kind, "escort_done") || StrEqual(kind, "escort_fail"))
     {
         g_FollowCourier = false;
+        g_CourierUserId = 0;
         Info("escort %s: %s", StrEqual(kind, "escort_done") ? "delivered" : "failed", detail);
     }
     else if (StrEqual(kind, "modifiers"))
