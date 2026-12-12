@@ -41,6 +41,7 @@ void SyncRenownLiveMatch()
         // The match starts for the website when the first merc arrives, not
         // when the map loaded.
         g_LiveStartedUnix = now;
+        g_LivePlayedSeconds = 0;
     }
     g_LiveOccupied = humans > 0;
     if (g_LiveStartedUnix <= 0 || g_LiveStartedUnix > now)
@@ -49,7 +50,7 @@ void SyncRenownLiveMatch()
     }
 
     bool mvm = IsRenownMvmRuntime();
-    bool running = mvm ? GameRules_GetRoundState() == RoundState_RoundRunning : g_RunActive;
+    bool running = IsRenownLiveWaveRunning();
     char phase[8];
     if (g_LiveOutcome == RENOWN_LIVE_OUTCOME_WON)
     {
@@ -105,6 +106,8 @@ void SyncRenownLiveMatch()
     payload.SetString("phase", phase);
     payload.SetString("syncedAt", syncedAt);
     payload.SetString("startedAt", startedAt);
+    // The website's timer: play time only (TickRenownLivePlayTime).
+    payload.SetInt("playedSeconds", g_LivePlayedSeconds);
     payload.SetInt("maxPlayers", GetConVarInt(g_CvarMvmMaxConnectedPlayers));
     payload.SetInt("wave", wave);
     payload.SetInt("ducksEarned", g_RunDucks);
