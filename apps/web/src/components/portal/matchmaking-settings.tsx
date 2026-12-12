@@ -17,6 +17,7 @@ import {
 } from "@renown/game-data";
 import { type ReactNode, useState } from "react";
 
+import { SkelLines } from "../skeleton-bars";
 import {
 	closeMatchmakingSettings,
 	type SettingsLoad,
@@ -117,14 +118,24 @@ function SettingsForm({ settings }: { settings: MatchmakingSettings }) {
 }
 
 function Waiting({ load }: { load: SettingsLoad }) {
+	if (load !== "error") {
+		return (
+			<SkelLines
+				height={38}
+				label="Loading your matchmaking settings"
+				widths={SETTINGS_WAIT}
+			/>
+		);
+	}
 	return (
 		<p aria-live="polite" className="mm-note" role="status">
-			{load === "error"
-				? "Your matchmaking settings did not load. Close this and try again."
-				: "Loading your matchmaking settings"}
+			Your matchmaking settings did not load. Close this and try again.
 		</p>
 	);
 }
+
+/** The settings on their way: the shape of their rows (skeleton-bars.tsx). */
+const SETTINGS_WAIT = ["100%", "100%", "70%"] as const;
 
 /**
  * The dialog while it is open, for a player signed in with Steam. Mounted

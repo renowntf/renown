@@ -88,6 +88,10 @@
 	text-transform: uppercase;
 }
 
+.ch-panel__wait {
+	padding: 10px 8px;
+}
+
 .ch-panel__older {
 	display: flex;
 	margin: 2px auto 10px;

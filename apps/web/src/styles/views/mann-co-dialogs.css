@@ -32,6 +32,7 @@
 	max-height: calc(100svh - 40px);
 	padding: 26px 28px 26px;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	color: var(--mc-cream);
 	outline: 0;
 	background: var(--rn-stripes), var(--mc-wall);
