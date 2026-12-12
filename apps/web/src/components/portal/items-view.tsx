@@ -339,65 +339,74 @@ export function ItemsView({
 				<SteamGate feature={steam}>
 					<div className="bp-bar">
 						<h2 className="bp-title">Backpack</h2>
-						<div className="bp-tools">
-							<input
-								aria-label="Search your items"
-								autoComplete="off"
-								className="rn-input"
-								id="inventory-search"
-								name="inventory-search"
-								onChange={(event) => {
-									setQuery(event.target.value);
-									setSheet(0);
-								}}
-								placeholder="Search items"
-								type="search"
-								value={query}
-							/>
-							<TfDropdown
-								className="bp-sort"
-								hideLabel
-								label="Sort the backpack"
-								onChange={(next) => {
-									setSort(next);
-									setSheet(0);
-								}}
-								options={SORT_OPTIONS}
-								size="sm"
-								value={sort}
-							/>
-						</div>
-						<div
-							aria-label="Item filters"
-							className="rn-picks bp-filters"
-							ref={picksRef}
-							role="tablist"
-						>
-							{FILTERS.filter(
-								(entry) => entry.id !== "badges" || hasBadges
-							).map((entry) => (
-								<button
-									aria-selected={entry.id === shown}
-									className={entry.id === shown ? "is-on" : ""}
-									key={entry.id}
-									onClick={() => {
-										setFilter(entry.id);
-										setSheet(0);
-									}}
-									role="tab"
-									type="button"
+						{/* Signed out there is nothing to search, sort or filter. */}
+						{authenticated ? (
+							<>
+								<div className="bp-tools">
+									<input
+										aria-label="Search your items"
+										autoComplete="off"
+										className="rn-input"
+										id="inventory-search"
+										name="inventory-search"
+										onChange={(event) => {
+											setQuery(event.target.value);
+											setSheet(0);
+										}}
+										placeholder="Search items"
+										type="search"
+										value={query}
+									/>
+									<TfDropdown
+										className="bp-sort"
+										hideLabel
+										label="Sort the backpack"
+										onChange={(next) => {
+											setSort(next);
+											setSheet(0);
+										}}
+										options={SORT_OPTIONS}
+										size="sm"
+										value={sort}
+									/>
+								</div>
+								<div
+									aria-label="Item filters"
+									className="rn-picks bp-filters"
+									ref={picksRef}
+									role="tablist"
 								>
-									{entry.short ? (
-										<>
-											<span className="bp-filters__long">{entry.label}</span>
-											<span className="bp-filters__short">{entry.short}</span>
-										</>
-									) : (
-										entry.label
-									)}
-								</button>
-							))}
-						</div>
+									{FILTERS.filter(
+										(entry) => entry.id !== "badges" || hasBadges
+									).map((entry) => (
+										<button
+											aria-selected={entry.id === shown}
+											className={entry.id === shown ? "is-on" : ""}
+											key={entry.id}
+											onClick={() => {
+												setFilter(entry.id);
+												setSheet(0);
+											}}
+											role="tab"
+											type="button"
+										>
+											{entry.short ? (
+												<>
+													<span className="bp-filters__long">
+														{entry.label}
+													</span>
+													<span className="bp-filters__short">
+														{entry.short}
+													</span>
+												</>
+											) : (
+												entry.label
+											)}
+										</button>
+									))}
+								</div>
+							</>
+						) : null}
 					</div>
 
 					{heads.status === "down" && (shown === "all" || shown === "heads") ? (
