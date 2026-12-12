@@ -10,6 +10,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import type { HoldControl } from "./loadout-hold";
+import { ItemCard, ItemFactLines } from "./loadout-item-card";
 import { type BoxItem, longestWord, type WeaponBox } from "./loadout-rules";
 import { TfIcon } from "./loadout-tf-icon";
 import { type UpgradeBuy, upgradeInfo, upgradeTitle } from "./loadout-upgrades";
@@ -95,7 +96,8 @@ export function LastRunStrip({
 // ---------- One weapon box ----------
 
 /** One weapon, as TF2's loadout shows it: a dark tile, the backpack icon
- * big in the middle and the name under it in the item's quality colour. */
+ * big in the middle and the name under it in the item's quality colour.
+ * Under a pointer it opens TF2's item card. */
 export function WeaponCard({
 	box,
 	hold,
@@ -123,7 +125,6 @@ export function WeaponCard({
 					"--quality": item.color,
 				} as CSSProperties
 			}
-			title={item.real ? "Equipped in TF2" : "TF2 stock"}
 		>
 			<span className="ld-item__slot">{box.label}</span>
 			{hold ? (
@@ -143,9 +144,11 @@ export function WeaponCard({
 			</span>
 			<span className="ld-item__text">
 				<b className="ld-item__name">{item.name}</b>
+				<ItemFactLines facts={item.facts} />
 				{tokens}
 			</span>
 			{run ? <LastRunStrip buys={run} /> : null}
+			<ItemCard facts={item.facts} name={item.name} real={item.real} />
 		</li>
 	);
 }

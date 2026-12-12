@@ -128,6 +128,18 @@ export const TF_WEARS: Readonly<Record<number, string>> = {
 	5: "Battle Scarred",
 };
 
+/** TF2's killstreak sheens, by the id Steam stores for one (attribute
+ * 2014), as the item's card names them: "Sheen: Hot Rod". */
+export const TF_SHEENS: Readonly<Record<number, string>> = {
+	1: "Team Shine",
+	2: "Deadly Daffodil",
+	3: "Manndarin",
+	4: "Mean Green",
+	5: "Agonizing Emerald",
+	6: "Villainous Violet",
+	7: "Hot Rod",
+};
+
 /** One worn item. Colours are 0xRRGGBB numbers, as TF2 stores them. */
 export interface TfWornItem {
 	australium?: boolean;

@@ -1,0 +1,137 @@
+/* ---------- The item card ---------- */
+
+/* A tile's item card (loadout-item-card.tsx), after TF2's own: a near-black
+   card under the tile, the name in the item's quality colour, TF2's lines
+   about it in the game's tan, and where it comes from at the foot. Only a
+   pointer opens it, on hover or when the tile's Hold button has focus; a
+   phone shows the lines the name does not already say under the name. */
+.ld-card {
+	display: none;
+}
+
+@media (hover: hover) {
+	.ld-card {
+		position: absolute;
+		top: calc(100% + 8px);
+		left: 50%;
+		z-index: 1;
+		display: grid;
+		gap: 4px;
+		justify-items: center;
+		width: 100%;
+		min-width: 220px;
+		padding: 12px 14px 11px;
+		text-align: center;
+		pointer-events: none;
+		background: #1d1a18;
+		border-radius: var(--rn-r-surface);
+		box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+		opacity: 0;
+		transform: translate(-50%, -4px);
+		transition:
+			opacity 120ms ease,
+			transform 120ms ease;
+	}
+
+	/* The tile under the pointer stands over its neighbours, so its card
+	   covers the tile below rather than slipping under it. */
+	.ld-item:hover,
+	.ld-item:focus-within {
+		z-index: 3;
+	}
+
+	/* A short wait, so sweeping the pointer across the column does not flash
+	   a card per tile. */
+	.ld-item:hover > .ld-card,
+	.ld-item:focus-within > .ld-card {
+		opacity: 1;
+		transform: translate(-50%, 0);
+		transition-delay: 180ms;
+	}
+
+	.ld-item__text .ld-item__fact {
+		display: none;
+	}
+}
+
+/* With the merc between the two columns, the card opens beside its tile, over
+   the stage's empty floor, so it hides no other tile: right of a weapon,
+   left of a hat. */
+@media (hover: hover) and (min-width: 1101px) {
+	.ld-col--left .ld-card,
+	.ld-wear .ld-card {
+		top: 0;
+		width: max-content;
+		max-width: 300px;
+		transform: translateX(var(--ld-card-from));
+	}
+
+	.ld-col--left .ld-card {
+		--ld-card-from: -4px;
+
+		left: calc(100% + 12px);
+	}
+
+	.ld-wear .ld-card {
+		--ld-card-from: 4px;
+
+		right: calc(100% + 12px);
+		left: auto;
+	}
+
+	.ld-col--left .ld-item:hover > .ld-card,
+	.ld-col--left .ld-item:focus-within > .ld-card,
+	.ld-wear .ld-item:hover > .ld-card,
+	.ld-wear .ld-item:focus-within > .ld-card {
+		transform: none;
+	}
+}
+
+/* Reduced motion: the card only fades, it does not slide. */
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+	.ld-card {
+		transition: opacity 120ms ease;
+	}
+}
+
+.ld-card__name {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--quality);
+	overflow-wrap: anywhere;
+	filter: brightness(1.15);
+}
+
+/* TF2 writes a stock weapon's name in its menu cream (as on the tile). */
+.ld-item--weapon[data-real="false"] .ld-card__name {
+	color: var(--rn-tan);
+	filter: none;
+}
+
+.ld-card__line {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.15;
+	color: var(--rn-cream);
+}
+
+.ld-card__line[data-tone="quality"] {
+	color: var(--quality);
+	filter: brightness(1.15);
+}
+
+.ld-card__line[data-tone="unusual"],
+.ld-item__text .ld-item__fact[data-tone="unusual"] {
+	color: #c9a2e6;
+}
+
+.ld-card__foot {
+	margin-top: 4px;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
