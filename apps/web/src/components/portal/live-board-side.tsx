@@ -1,5 +1,5 @@
-// The live board's side column: the player's contracts this match, then
-// what the match has paid so far (and an Expedition's haul and way out).
+// The live board's side column: what the match has paid so far (and an
+// Expedition's haul and way out), then the contracts it moved, if any.
 
 import type { LiveMatchExtraction, LiveMatchPlayer } from "@renown/game-data";
 import Image from "next/image";
@@ -11,7 +11,6 @@ import type { BoardContract } from "./live-board-rules";
 import {
 	Breakable,
 	DUCK_JOURNAL_IMAGE_URL,
-	EmptyState,
 	formatDuration,
 	formatNumber,
 	Meter,
@@ -21,6 +20,8 @@ import {
 
 const MAX_CONTRACTS = 4;
 
+/** The contracts this match moved. Nothing at all while it has moved none:
+ * an empty box would only fill the column. */
 function LiveContracts({
 	contracts,
 	onOpenContracts,
@@ -28,36 +29,35 @@ function LiveContracts({
 	contracts: readonly BoardContract[];
 	onOpenContracts: () => void;
 }) {
+	if (contracts.length === 0) {
+		return null;
+	}
 	return (
 		<>
 			<Rule note="This match">Your contracts</Rule>
-			{contracts.length > 0 ? (
-				<ul className="rn-slips">
-					{contracts.slice(0, MAX_CONTRACTS).map((row) => (
-						<li
-							className={`rn-slip ${row.done ? "is-done" : ""}`}
-							key={row.contract.id}
-						>
-							<div className="rn-slip__body">
-								<b>
-									<Breakable text={row.contract.title} />
-								</b>
-								<Meter max={row.contract.goal} value={row.contract.progress} />
-								<small>
-									{progressLine(row.contract)}
-									{row.gained > 0 ? (
-										<em className="lv-gain">+{formatNumber(row.gained)}</em>
-									) : null}
-								</small>
-							</div>
-							<SlipPay reward={row.contract.reward} />
-							{row.done ? <span className="rn-stamp">Paid</span> : null}
-						</li>
-					))}
-				</ul>
-			) : (
-				<EmptyState title="No contract progress reported" />
-			)}
+			<ul className="rn-slips">
+				{contracts.slice(0, MAX_CONTRACTS).map((row) => (
+					<li
+						className={`rn-slip ${row.done ? "is-done" : ""}`}
+						key={row.contract.id}
+					>
+						<div className="rn-slip__body">
+							<b>
+								<Breakable text={row.contract.title} />
+							</b>
+							<Meter max={row.contract.goal} value={row.contract.progress} />
+							<small>
+								{progressLine(row.contract)}
+								{row.gained > 0 ? (
+									<em className="lv-gain">+{formatNumber(row.gained)}</em>
+								) : null}
+							</small>
+						</div>
+						<SlipPay reward={row.contract.reward} />
+						{row.done ? <span className="rn-stamp">Paid</span> : null}
+					</li>
+				))}
+			</ul>
 			<button
 				className="rn-btn rn-btn--sm pl-more"
 				onClick={onOpenContracts}
@@ -127,7 +127,7 @@ export function LiveSide({
 	const damagePlace = you ? players.indexOf(you) + 1 : 0;
 	return (
 		<div className="lv-side">
-			<LiveContracts contracts={contracts} onOpenContracts={onOpenContracts} />
+			<Rule note="So far">This match</Rule>
 			<dl className="rn-panel lv-haul">
 				<div className="is-gold">
 					<dt>XP this match</dt>
@@ -181,6 +181,7 @@ export function LiveSide({
 					</>
 				) : null}
 			</dl>
+			<LiveContracts contracts={contracts} onOpenContracts={onOpenContracts} />
 		</div>
 	);
 }

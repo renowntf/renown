@@ -170,18 +170,17 @@
 		margin: 0 0 0 -6px;
 	}
 
+	.lv-merc__class .lv-merc__face {
+		right: -6px;
+		bottom: -5px;
+		width: 20px;
+		height: 20px;
+	}
+
 	.lv-seat {
+		padding-left: 18px;
 		margin-left: 12px;
-	}
-
-	.lv-lineup {
-		margin-left: 0;
-	}
-
-	.lv-lineup li {
-		flex: 1;
-		width: auto;
-		max-width: 56px;
+		font-size: 17px;
 	}
 
 	.lv-haul dd {

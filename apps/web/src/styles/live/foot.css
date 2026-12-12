@@ -47,7 +47,8 @@
 	background: var(--rn-red);
 }
 
-/* The lamp on the Play tab while a match is on. */
+/* The lamp on the Play tab while a match is on. (The radar's markers are
+   .lv-pin: they once shared this name and came out as tiny red squares.) */
 .lv-dot {
 	display: inline-block;
 	width: 10px;
