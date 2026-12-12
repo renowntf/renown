@@ -111,6 +111,7 @@ import {
 } from "./routes/run-stats";
 import { registerSeasonPassRoutes } from "./routes/season-pass";
 import { registerServerAccessRoutes } from "./routes/server-access";
+import { registerServerBuildRoutes } from "./routes/server-builds";
 import { registerServiceRoutes } from "./routes/service";
 import { registerShortHandedRoutes } from "./routes/short-handed";
 import { registerShowcaseRoutes } from "./routes/showcase";
@@ -199,6 +200,7 @@ registerEnlistmentRoutes(app);
 registerAdminRoutes(app);
 registerFleetCapRoutes(app);
 registerServerAccessRoutes(app);
+registerServerBuildRoutes(app);
 registerTunableRoutes(app);
 registerGameServerRoutes(app);
 registerGameServerLoadoutRoutes(app);

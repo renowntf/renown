@@ -57,8 +57,23 @@ export const playlistServerQuerySchema = z
 			.optional(),
 	})
 	.strict();
+/** A full git commit sha, as the plugin's build stamp has it. */
+const commitSchema = z.string().regex(/^[0-9a-f]{40}$/);
+
 export const serverHeartbeatSchema = z
 	.object({
+		// The builds it runs (renown/version.inc), for the staff list of
+		// server builds. Optional: an older or a local plugin sends none.
+		aotCommit: commitSchema.optional(),
+		aotVersion: z
+			.string()
+			.regex(/^[0-9A-Za-z.+-]{1,32}$/)
+			.optional(),
+		buildCommit: commitSchema.optional(),
+		buildVersion: z
+			.string()
+			.regex(/^\d{4}\.\d{2}\.\d{2}$/)
+			.optional(),
 		connectAddress: connectAddressSchema.nullable(),
 		crewHeld: z.array(steamId64Schema).max(10).optional(),
 		crewHeldUntil: z.iso.datetime().optional(),

@@ -103,6 +103,13 @@ export type StoredServerProgress = {
 };
 
 export type StoredServerHeartbeat = {
+	/** The builds it reported (server-builds.ts). Missing before: none. */
+	aotCommit?: string | null;
+	aotVersion?: string | null;
+	buildCommit?: string | null;
+	/** Since when it sends no build; null while it does. */
+	buildMissingSince?: Date | null;
+	buildVersion?: string | null;
 	connectAddress: string | null;
 	/**
 	 * Steam IDs of the mercs of the last run whose slots the server holds:

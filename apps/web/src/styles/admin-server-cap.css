@@ -52,3 +52,73 @@
 	font-weight: 400;
 	color: var(--rn-cream);
 }
+
+/* The builds each server runs (admin-server-builds.tsx). */
+.admin-builds {
+	display: grid;
+	gap: 12px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.admin-builds > li {
+	padding: 14px 16px;
+	border: 1px solid var(--rn-line);
+	border-radius: var(--rn-r-label);
+}
+
+.admin-builds__name {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: baseline;
+	margin-bottom: 10px;
+}
+
+.admin-builds__name strong {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	font-weight: 400;
+	color: var(--rn-cream);
+}
+
+.admin-builds__name span {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.admin-builds__name span[data-match="behind"],
+.admin-builds__name span[data-match="off-master"] {
+	color: var(--rn-red);
+}
+
+.admin-builds dl {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 8px 18px;
+	margin: 0;
+}
+
+.admin-builds dt {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.admin-builds dd {
+	margin: 2px 0 0;
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
+.admin-builds a,
+.admin-builds-panel .admin-section__heading a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}

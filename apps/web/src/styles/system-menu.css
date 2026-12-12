@@ -210,8 +210,29 @@
 }
 
 .sm__legal {
+	margin: 0 0 6px;
+	font-size: 11px;
+	line-height: 1.5;
+	color: var(--rn-ink-soft);
+}
+
+/* "Version 2026.12.13 · Build abc1234", the last line, as small as the
+ * print above it; the build links to its commit. */
+.sm__build {
 	margin: 0 0 18px;
 	font-size: 11px;
 	line-height: 1.5;
 	color: var(--rn-ink-soft);
+	font-variant-numeric: tabular-nums;
+}
+
+.sm__build a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.sm__build a:hover,
+.sm__build a:focus-visible {
+	color: var(--rn-ink);
 }

@@ -151,6 +151,16 @@ The build id is the build argument `RENOWN_BUILD_ID` (the git commit), read by
 in Dokploy's Environment tab for each deploy; Compose passes it to
 `Dockerfile.web`.
 
+`/version.json` also answers `version` (the UTC day of the build commit as
+`YYYY.MM.DD`), `commit` (its full sha), `builtAt` and `url` (the commit on
+GitHub), shown in the system menu as "Version … · Build …". They come from
+`apps/web/build-stamp.txt`, which `git archive` fills in (`export-subst` in
+`.gitattributes`), so an autoship build knows its commit with no setting; a
+build from a checkout takes `RENOWN_BUILD_ID` when it is a full commit sha,
+and otherwise shows no link. The game plugin is
+stamped the same way from `tools/build-stamp.txt`
+(`tools/plugin-build-stamp.ts`) and answers `!version` in game.
+
 Kill switch: a build with `RENOWN_SW_OFF=1` serves a worker that deletes the
 site's stores, unregisters itself and reloads open pages, and registers none.
 

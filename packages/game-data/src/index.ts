@@ -139,6 +139,7 @@ export * from "./season-pass-dates";
 export * from "./season-pass-levels";
 export * from "./season-schedule";
 export * from "./seasonal-themes";
+export * from "./server-builds";
 export * from "./server-contracts";
 export * from "./server-status";
 export * from "./service-badges";

@@ -57,18 +57,35 @@ if ($LASTEXITCODE -ne 0 -or -not $aotRoot) {
 }
 $aotSourceRoot = Join-Path $aotRoot "addons/sourcemod/scripting"
 
-$includeArgs = @("-i", $stockInclude, "-i", $includeRoot, "-i", (Join-Path $aotSourceRoot "include"), "-i", $sourceRoot, "-i", $trailsInclude, "-i", $dropWeaponRoot, "-i", $navMeshIncludeRoot)
+# The build stamp !version and the heartbeat report (scripting/renown/
+# version.inc): the commit `git archive` wrote into tools/build-stamp.txt,
+# written as renown_build.inc into a folder of its own for this compile.
+$stampRoot = Join-Path ([IO.Path]::GetTempPath()) ("renown-build-" + [guid]::NewGuid().ToString("N"))
+# aot.sp gets its own: the pinned commit and its day (aot/version.inc).
+$stampRoot = & bun (Join-Path $PSScriptRoot "plugin-build-stamp.ts") $stampRoot $aotRoot | Select-Object -Last 1
+if ($LASTEXITCODE -ne 0 -or -not $stampRoot) {
+  throw "The plugin build stamp could not be written (bun tools/plugin-build-stamp.ts)"
+}
 
-function Compile-Plugin([string]$name, [string]$source) {
+$includeArgs = @("-i", $stampRoot, "-i", $stockInclude, "-i", $includeRoot, "-i", (Join-Path $aotSourceRoot "include"), "-i", $sourceRoot, "-i", $trailsInclude, "-i", $dropWeaponRoot, "-i", $navMeshIncludeRoot)
+
+# spcomp needs the quotes of AOT_BUILD_COMMIT="..." in its argument;
+# PowerShell before 7.3 drops them unless they are escaped.
+$aotDefines = @(Get-Content -LiteralPath (Join-Path $stampRoot "aot-defines.txt") | Where-Object { $_ })
+if ($PSVersionTable.PSVersion -lt [version]"7.3") {
+  $aotDefines = @($aotDefines | ForEach-Object { $_.Replace('"', '\"') })
+}
+
+function Compile-Plugin([string]$name, [string]$source, [string[]]$defines = @()) {
   $output = Join-Path $pluginRoot $name
   Write-Host "Compiling $source -> $output"
-  & $compiler @includeArgs -O2 -o $output $source
+  & $compiler @includeArgs @defines -O2 -o $output $source
   if ($LASTEXITCODE -ne 0) {
     throw "spcomp failed for $source with exit code $LASTEXITCODE"
   }
 }
 
-Compile-Plugin "aot.smx" (Join-Path $aotSourceRoot "aot.sp")
+Compile-Plugin "aot.smx" (Join-Path $aotSourceRoot "aot.sp") $aotDefines
 Compile-Plugin "renown.smx" (Join-Path $sourceRoot "renown.sp")
 Compile-Plugin "navmesh.smx" $navMeshSource
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")
@@ -82,4 +99,5 @@ if (-not $SkipOptionalAi) {
   Write-Host "Defender TFBots sources are installed under third_party/defenderbots; compile them only after the upstream CBaseNPC, Actions, TF2Utils, and Econ Data dependencies are present."
 }
 
+Remove-Item -Recurse -Force -LiteralPath $stampRoot -ErrorAction SilentlyContinue
 Write-Host "SourceMod plugin compilation completed."

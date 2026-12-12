@@ -37,6 +37,7 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "post", path: "/api/renown/admin/fleet", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/leavers", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/match-ratings", reason: "admin" },
+	{ method: "get", path: "/api/renown/admin/server-builds", reason: "admin" },
 	{
 		method: "get",
 		path: "/api/renown/admin/servers/:serverId/access",
