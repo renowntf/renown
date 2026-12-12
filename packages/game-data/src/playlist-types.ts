@@ -27,6 +27,7 @@ export type ModifierId =
 	| "big_squad"
 	| "haunted"
 	| "no_respawn"
+	| "field_respawn"
 	| BotMultiplierId;
 
 export interface ModifierDefinition {
