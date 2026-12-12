@@ -82,8 +82,7 @@ From the repository root, run:
 bun run compile:tf2
 ```
 
-The script compiles `renown.smx`, AllClassReviveMarker, Ghost Mode, Trails
-Chroma, Team Radar, Stamina, Chat Annotations, and the DropWeapon library plus
+The script compiles `renown.smx`, AllClassReviveMarker, Trails Chroma, Team Radar, Stamina, Chat Annotations, and the DropWeapon library plus
 its config module against SourceMod 1.12. Generated `.smx` files go to
 `addons/sourcemod/plugins/` and are ignored by Git because CI regenerates them.
 

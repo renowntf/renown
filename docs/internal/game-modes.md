@@ -326,8 +326,8 @@ TF2 MvM/Medic healing effect at the grave and closes the run-side flow on
 `revive_player_complete`; it does not draw a custom revive beam or healing
 particle.
 
-Ghost Mode can provide the downed player's ghost view while the native grave
-revive remains the gameplay action. The two integrations have separate jobs.
+A downed player watches as a normal TF2 spectator until the grave revive. The
+Ghost Mode plugin was removed in December 2026.
 
 ## Shared combat rules
 

@@ -25,7 +25,6 @@ const ROOTS = [
 	"third_party/allclassrevivemarker",
 	"third_party/chat-annotations",
 	"third_party/dropweapon",
-	"third_party/ghostmode",
 	"third_party/stamina",
 	"third_party/team-radar",
 	"third_party/trails-chroma",
