@@ -182,6 +182,17 @@ function useDevMap(): string | null {
 	return devMap;
 }
 
+/** In development only, `?lobbyShot=<n>` stands the squad on the map's
+ * spot n (from 0, in lobby-spots.ts order) whatever the mission, to check
+ * every spot of a map. */
+function devShot(): number | null {
+	if (process.env.NODE_ENV === "production") {
+		return null;
+	}
+	const shot = new URLSearchParams(window.location.search).get("lobbyShot");
+	return shot === null ? null : Number(shot) || 0;
+}
+
 export function MapBackdrop({
 	mapId: missionMap,
 	missionId,
@@ -215,7 +226,7 @@ export function MapBackdrop({
 			setState("loading");
 			startMapScene(canvas, {
 				cancelled: () => cancelled,
-				firstShot: shotOf(missionId ?? mapId),
+				firstShot: devShot() ?? shotOf(missionId ?? mapId),
 				lightUrl: `/assets/maps/3d/${mapId}-light.webp`,
 				onFade: (visible) => {
 					canvas.dataset.visible = String(visible);

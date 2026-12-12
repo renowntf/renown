@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	BIG_SQUAD_RULES,
 	hangTags,
 	stackTags,
 	standingHead,
@@ -131,6 +132,36 @@ describe("stackTags", () => {
 		const button = { bottom: 300, left: 60, right: 140, top: 250 };
 		const shifts = stackTags([tag(0, 100, 305)], [button]);
 		expect(shifts.get(0)?.step).toBeGreaterThan(0);
+	});
+});
+
+describe("stackTags in a big squad", () => {
+	test("two tags 5 px apart stay put, but not in a big squad", () => {
+		const first = tag(0, 100, 300);
+		const second = tag(1, 205, 300);
+		const tags = [first, second];
+		expect(stackTags(tags).get(1)).toEqual({ slide: 0, step: 0 });
+		const shifts = stackTags(tags, [], BIG_SQUAD_RULES);
+		const placed = (box: TagBox) =>
+			boxOf(box, shifts.get(box.key) ?? { slide: 0, step: 0 });
+		const a = placed(first);
+		const b = placed(second);
+		const apart = Math.max(b.left - a.right, a.top - b.bottom);
+		expect(apart).toBeGreaterThanOrEqual(BIG_SQUAD_RULES.clear);
+	});
+
+	test("a tag does not hang over the tail of one placed before it", () => {
+		// The first tag's tail runs from 291 down to its head at 300, at x 93
+		// to 107; the second tag would hang right across it.
+		const first = tag(0, 100, 300);
+		const second = tag(1, 100, 335, 40);
+		expect(stackTags([first, second]).get(1)).toEqual({ slide: 0, step: 0 });
+		const shifts = stackTags([first, second], [], BIG_SQUAD_RULES);
+		const moved = boxOf(second, shifts.get(1) ?? { slide: 0, step: 0 });
+		const clearOfTail =
+			moved.bottom <= 291 || moved.top >= 300 || moved.left >= 107;
+		expect(clearOfTail).toBe(true);
+		expect(overlap([first, second], shifts)).toBe(false);
 	});
 });
 

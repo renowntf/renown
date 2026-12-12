@@ -26,6 +26,7 @@ import type { usePlayerLooks } from "../cosmetics/player-looks";
 import type { CosmeticItem } from "../cosmetics/types";
 import { type Column, columnKey } from "./lineup-columns";
 import {
+	BIG_SQUAD_RULES,
 	type HeadPlace,
 	type HeadRoom,
 	hangTags,
@@ -65,6 +66,11 @@ const HEAD_JUMP = 4;
 
 /** Under this column width, in pixels, everyone but you has a small tag. */
 const SMALL_TAG_UNDER_PX = 170;
+
+/** From this many mercs on (Big Squad), everyone else's tag is one line, the
+ * avatar and the name, and the tags keep further apart (designer, 12 Dec
+ * 2026: at 7 to 10 mercs the tags ran into each other). */
+const BIG_SQUAD_TAGS = 7;
 
 /** True for a head that is new, was stood somewhere else or changed hats
  * since the frame before: the tags have to be stacked again. A taunt does
@@ -168,16 +174,31 @@ function boxOf(
 }
 
 /** Stacks the tags and tells each point how far its tag slides and steps
- * (squad-heads.css --sq-slide, --sq-step). */
+ * (squad-heads.css --sq-slide, --sq-step), and which tags lie over which
+ * (--sq-z): the lower a tag hangs on the screen, the nearer the front, so the
+ * long tail of a tag higher up passes behind it, not over its name. */
 function shiftTags(
 	points: ReadonlyMap<number, HTMLElement>,
 	tags: (TagBox & { rank: number })[],
 	yours: TagBox | null,
-	pluses: readonly InvitePlus[]
+	pluses: readonly InvitePlus[],
+	big: boolean
 ) {
 	// The ranks from the front, each from the left, then the Invite pluses.
 	tags.sort((a, b) => a.rank - b.rank || a.key - b.key);
-	const shifts = hangTags([...tags, ...pluses.map((plus) => plus.box)], yours);
+	const shifts = hangTags(
+		[...tags, ...pluses.map((plus) => plus.box)],
+		yours,
+		[],
+		big ? BIG_SQUAD_RULES : undefined
+	);
+	const bottoms = [...tags, ...(yours ? [yours] : [])]
+		.map((box) => ({
+			bottom: box.y - (shifts.get(box.key)?.step ?? 0),
+			key: box.key,
+		}))
+		.sort((a, b) => a.bottom - b.bottom || a.key - b.key);
+	const layer = new Map(bottoms.map((tag, index) => [tag.key, index + 1]));
 	const move = (node: HTMLElement, key: number) => {
 		const shift = shifts.get(key);
 		node.style.setProperty("--sq-step", `${shift?.step ?? 0}px`);
@@ -185,6 +206,7 @@ function shiftTags(
 	};
 	for (const [index, node] of points) {
 		move(node, index);
+		node.style.setProperty("--sq-z", String(layer.get(index) ?? 0));
 	}
 	for (const plus of pluses) {
 		move(plus.node, plus.box.key);
@@ -248,15 +270,17 @@ export function HeadTags({
 			},
 		};
 	});
+	const mercCount = columns.filter((column) => column.kind === "merc").length;
+	const big = mercCount >= BIG_SQUAD_TAGS;
 	// What the frame listener reads: always the latest render's.
-	const now = useRef({ drawn, room, spots });
-	now.current = { drawn, room, spots };
+	const now = useRef({ big, drawn, room, spots });
+	now.current = { big, drawn, room, spots };
 
 	/** Hangs every tag over its head and stacks the ones in each other's
 	 * way. Runs when the lineup, the room or a tag's size changes, not on
 	 * every frame: a tag does not jump about while a merc taunts. */
 	const settle = useCallback(() => {
-		const { drawn: standing, room: size, spots: all } = now.current;
+		const { big: many, drawn: standing, room: size, spots: all } = now.current;
 		nodes.current = pointsOf(layer.current);
 		const tags: (TagBox & { rank: number })[] = [];
 		let yours: TagBox | null = null;
@@ -278,7 +302,7 @@ export function HeadTags({
 				tags.push({ ...box, rank: spot.place.rank });
 			}
 		}
-		shiftTags(nodes.current, tags, yours, invitePluses(layer.current));
+		shiftTags(nodes.current, tags, yours, invitePluses(layer.current), many);
 	}, []);
 
 	// Follow the heads: every frame the stage draws.
@@ -333,7 +357,6 @@ export function HeadTags({
 		return () => watch.disconnect();
 	}, [layoutKey, settle]);
 
-	const mercCount = columns.filter((column) => column.kind === "merc").length;
 	// A squad with mercs in a rank behind is a crowd: every tag is a small
 	// one, and only yours keeps its title.
 	const crowd = columns.some(
@@ -345,6 +368,7 @@ export function HeadTags({
 	return (
 		<ol
 			className="sq__heads"
+			data-big={big}
 			data-crowd={crowd}
 			data-narrow={compact}
 			ref={layer}
