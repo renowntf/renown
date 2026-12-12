@@ -8,9 +8,11 @@
 
 .ct-pocket--daily .rot-daily {
 	position: relative;
-	grid-template-columns: repeat(auto-fit, minmax(240px, 400px));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
 	gap: 22px 18px;
-	justify-content: space-evenly;
+	width: 100%;
+	max-width: 1240px;
+	margin-inline: auto;
 }
 
 /* The strap: wide lavender webbing across every order, running under the
@@ -18,8 +20,8 @@
 .ct-pocket--daily .rot-daily::before {
 	position: absolute;
 	top: 22px;
-	right: -70px;
-	left: -70px;
+	right: -240px;
+	left: -240px;
 	z-index: 3;
 	height: 44px;
 	pointer-events: none;
@@ -76,7 +78,6 @@
 		url("/assets/tf2/contracker/sticky-active.png") center / 100% 100% no-repeat;
 	border-radius: 0;
 	box-shadow: none;
-	filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.45));
 	transition:
 		translate 160ms ease,
 		rotate 160ms ease;
@@ -247,18 +248,12 @@
 	rotate: -0.6deg;
 }
 
-/* Hovered or chosen on the ConTracker: picked up off the pile. */
+/* Hovered or focused: picked up off the pile. */
 .ct-pocket .rot-card:hover,
-.ct-pocket .rot-card:focus-within,
-.ct-pocket .rot-card.is-picked {
+.ct-pocket .rot-card:focus-within {
 	z-index: 5;
 	rotate: 0deg;
 	translate: 0 -6px;
-}
-
-.ct-pocket .rot-card.is-picked {
-	filter: drop-shadow(0 0 0 #b59a31) drop-shadow(0 0 3px #b59a31)
-		drop-shadow(0 10px 12px rgba(0, 0, 0, 0.5));
 }
 
 /* ---------- Phone ---------- */
