@@ -41,10 +41,8 @@ parser.add_argument("--work", default=r"E:\renown-3d")
 parser.add_argument("--blender", default=r"E:\renown-3d\blender-4.5.17-windows-x64\blender.exe")
 parser.add_argument("--blender-scripts", default=r"E:\renown-3d\bscripts")
 parser.add_argument("--node", default=r"D:\wt\renown-effect-scratch\node\node-v22.23.5-win-x64")
-parser.add_argument(
-    "--gltf",
-    default=r"C:\Users\jiawei\OpenBot\Agents\agent-a0a6b016-b343-438a-81d5-f5c9030e09ac\tools\gltf\node_modules\.bin\gltf-transform.cmd",
-)
+# gltf-transform (npm @gltf-transform/cli): GLTF_TRANSFORM, else the one on PATH.
+parser.add_argument("--gltf", default=os.environ.get("GLTF_TRANSFORM", "gltf-transform"))
 parser.add_argument("--jobs", type=int, default=3)
 parser.add_argument("--chunk", type=int, default=80)
 parser.add_argument("--limit", type=int, default=0)

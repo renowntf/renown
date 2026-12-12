@@ -125,19 +125,19 @@ function mockSteamRequests(
 }
 
 test("uses the public Steam profile when the Web API key is unavailable", async () => {
-	const steamId = "76561198088419275";
+	const steamId = "76561198000000042";
 	const avatar =
-		"https://avatars.fastly.steamstatic.com/7d23c6bcb049740a882cdf4fe0968f1557030166_full.jpg";
+		"https://avatars.fastly.steamstatic.com/0000000000000000000000000000000000000042_full.jpg";
 	mockSteamRequests(
 		undefined,
-		`<profile><steamID64>${steamId}</steamID64><steamID><![CDATA[myst]]></steamID><avatarFull><![CDATA[${avatar}]]></avatarFull></profile>`
+		`<profile><steamID64>${steamId}</steamID64><steamID><![CDATA[Example Merc]]></steamID><avatarFull><![CDATA[${avatar}]]></avatarFull></profile>`
 	);
 
 	const { callbackResponse, sessionCookie } =
 		await completeSteamCallback(steamId);
 
 	expect(callbackResponse.status).toBe(302);
-	expect(database.user[0]).toMatchObject({ image: avatar, name: "myst" });
+	expect(database.user[0]).toMatchObject({ image: avatar, name: "Example Merc" });
 
 	const sessionResponse = await auth.handler(
 		new Request("http://renown.test/api/auth/get-session", {
@@ -145,7 +145,7 @@ test("uses the public Steam profile when the Web API key is unavailable", async 
 		})
 	);
 	expect(await sessionResponse.json()).toMatchObject({
-		user: { image: avatar, name: "myst" },
+		user: { image: avatar, name: "Example Merc" },
 	});
 });
 
@@ -182,17 +182,17 @@ test("completes a Steam callback and establishes a Better Auth session", async (
 });
 
 test("refreshes a fallback Steam profile on a later sign-in", async () => {
-	const steamId = "76561198088419275";
+	const steamId = "76561198000000042";
 	mockSteamRequests();
 	await completeSteamCallback(steamId);
 	expect(database.user[0]).toMatchObject({
-		name: "Steam 419275",
+		name: "Steam 000042",
 	});
 
 	const profile = {
 		avatarfull:
-			"https://avatars.steamstatic.com/7d23c6bcb049740a882cdf4fe0968f1557030166_full.jpg",
-		personaname: "myst",
+			"https://avatars.steamstatic.com/0000000000000000000000000000000000000042_full.jpg",
+		personaname: "Example Merc",
 		steamid: steamId,
 	};
 	steamEnv.STEAM_API_KEY = "A".repeat(32);

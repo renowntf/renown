@@ -1,5 +1,5 @@
-# Ships a Renown commit by hand to the game servers on the Azure VM
-# renown-game-1. See the deployment runbook in renown-ops. Infra 3's autoship task
+# Ships a Renown commit by hand to the game servers on the game VM. See the
+# deployment runbook in renown-ops. Infra 3's autoship task
 # normally does this for every master commit with a green build; tell Infra 3
 # before you ship or roll back by hand.
 #
@@ -12,8 +12,10 @@
 #
 # A ship copies the commit's files to /srv/renown/src-<short> on the VM, runs
 # /srv/renown/build-pkg.sh there, then sudo /srv/renown/game-ship.sh, then
-# game-ship.sh --check. The sync token and RCON passwords stay on the VM. SSH
-# to the VM works only from the office IP allowlist.
+# game-ship.sh --check. The sync token and RCON passwords stay on the VM.
+#
+# The VM address and user come from RENOWN_GAME_HOST and RENOWN_GAME_USER
+# (values in renown-ops), or from -VmHost and -VmUser.
 [CmdletBinding(DefaultParameterSetName = "Ship")]
 param(
   [Parameter(Mandatory = $true, ParameterSetName = "Ship")][string]$Commit,
@@ -22,12 +24,15 @@ param(
   [Parameter(Mandatory = $true, ParameterSetName = "Check")][switch]$Check,
   [Parameter(Mandatory = $true, ParameterSetName = "Rollback")][ValidateSet("missions", "expeditions")][string]$Rollback,
   [Parameter(Mandatory = $true, ParameterSetName = "RestartPending")][switch]$RestartPending,
-  [string]$VmHost = "20.24.100.144",
-  [string]$VmUser = "renown",
+  [string]$VmHost = $env:RENOWN_GAME_HOST,
+  [string]$VmUser = $env:RENOWN_GAME_USER,
   [string]$KeyFile = (Join-Path $HOME ".ssh/id_ed25519")
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $VmHost -or -not $VmUser) {
+  throw "Set RENOWN_GAME_HOST and RENOWN_GAME_USER (values in renown-ops), or pass -VmHost and -VmUser"
+}
 $ship = "/srv/renown/game-ship.sh"
 
 foreach ($tool in "git", "ssh", "scp") {
@@ -36,7 +41,7 @@ foreach ($tool in "git", "ssh", "scp") {
   }
 }
 if (-not (Test-Path -LiteralPath $KeyFile -PathType Leaf)) {
-  throw "Missing SSH key $KeyFile (the renown user's key for renown-game-1)"
+  throw "Missing SSH key $KeyFile (the deploy user's key for the game VM)"
 }
 $sshOptions = @(
   "-i", $KeyFile,
