@@ -45,6 +45,8 @@ export interface BookItem {
 	progressText?: string;
 	/** A robot: drawn as its wave bar icon, and opens its file. */
 	robot?: RobotFile;
+	/** Seen but not collected yet: its art shows, faded, not as a shadow. */
+	seen?: boolean;
 	/** A Years of service medal, drawn by its year. */
 	service?: ServiceYearBadge;
 	/** A Smissmas stamp: drawn with its contract's emblem. */

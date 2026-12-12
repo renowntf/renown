@@ -9,9 +9,11 @@ import {
 } from "bun:test";
 import {
 	COLLECTOR_MILESTONES,
+	COLLECTOR_POINTS,
 	type CollectorStanding,
 	type CollectorStrike,
 	MVM_MISSIONS,
+	MVM_ROBOTS,
 } from "@renown/game-data";
 
 import type { RenownSyncPayload } from "./renown-sync-schema";
@@ -181,7 +183,7 @@ describe("Collector level", () => {
 		expect(merc.collectorsRed).toBe(false);
 	});
 
-	test("cleared missions fill the Book, and milestones are announced once", async () => {
+	test("cleared missions stamp the Book, and milestones are announced once", async () => {
 		const decoy = MVM_MISSIONS.filter((m) => m.mapId === "mvm_decoy").map(
 			(m) => m.popfile
 		);
@@ -189,7 +191,8 @@ describe("Collector level", () => {
 		const news = await sync();
 		const merc = await standing(ada.steamId);
 		expect(merc.breakdown.stamps).toBe(25);
-		expect(merc.breakdown.robots).toBeGreaterThan(0);
+		// A clear collects no robots: they are seen, then destroyed, on a wave.
+		expect(merc.breakdown.robots).toBe(0);
 		expect(merc.level).toBeGreaterThan(1);
 		const expected = COLLECTOR_MILESTONES.filter(
 			(m) => m.level <= merc.level
@@ -199,6 +202,27 @@ describe("Collector level", () => {
 		// Announced once, also to another server.
 		expect(await sync()).toEqual([]);
 		expect(await sync({ serverId: "expeditions-01" })).toEqual([]);
+	});
+
+	test("a robot in the log counts once destroyed, not when only seen", async () => {
+		const at = new Date(START);
+		const row = (robotId: string, destroyed: number) => ({
+			_id: `${ada.steamId}:${robotId}`,
+			destroyed,
+			firstSeenAt: at,
+			giant: false,
+			robotId,
+			seen: 2,
+			steamId: ada.steamId,
+		});
+		const [first, second] = MVM_ROBOTS.filter(
+			(robot) => !robot.id.startsWith("giant-")
+		);
+		if (!(first && second)) throw new Error("no example robots");
+		database.seed("renown_robot_log", [row(first.id, 0), row(second.id, 1)]);
+		await sync();
+		const merc = await standing(ada.steamId);
+		expect(merc.breakdown.robots).toBe(COLLECTOR_POINTS.robot[second.kind]);
 	});
 
 	test("Halloween bosses in the log count: met, and more once defeated", async () => {

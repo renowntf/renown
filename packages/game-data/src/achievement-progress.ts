@@ -42,7 +42,7 @@ export interface AchievementNumbers {
 	medals: number;
 	/** Different stock missions cleared. */
 	missionsCleared: number;
-	/** Robots of the roster logged in the Collector's Book. */
+	/** Robots of the roster the merc has seen on a wave. */
 	robotsLogged: number;
 	/** Different spell tokens held. */
 	spells: number;
@@ -145,20 +145,12 @@ const ROSTER_IDS: ReadonlySet<string> = new Set(
 );
 
 /**
- * Counts the robots of the roster a merc has logged in the Collector's Book.
- * A robot is logged once the merc cleared a mission that sends it, or once a
- * game server reported it in the merc's robot log. The roster lists a giant
- * with no name of its own as "giant-<class>", where the log has the class id
- * and the giant flag.
+ * Counts the robots of the roster a merc has spotted: seen on a wave, as a
+ * game server reported it in the merc's robot log. Clearing a mission does
+ * not spot the robots it sends. The roster lists a giant with no name of its
+ * own as "giant-<class>", where the log has the class id and the giant flag.
  */
-export function robotsLoggedCount(
-	clearedMissionIds: Iterable<string>,
-	logged: Iterable<LoggedRobot>
-): number {
-	const cleared = new Set<string>();
-	for (const id of clearedMissionIds) {
-		cleared.add(runMissionId(id));
-	}
+export function robotsLoggedCount(logged: Iterable<LoggedRobot>): number {
 	const met = new Set<string>();
 	for (const robot of logged) {
 		const giantId = `giant-${robot.id}`;
@@ -166,12 +158,7 @@ export function robotsLoggedCount(
 	}
 	let count = 0;
 	for (const robot of MVM_ROBOTS_GENERATED) {
-		if (
-			met.has(robot.id) ||
-			robot.missions.some((sighting) =>
-				cleared.has(runMissionId(sighting.missionId))
-			)
-		) {
+		if (met.has(robot.id)) {
 			count += 1;
 		}
 	}

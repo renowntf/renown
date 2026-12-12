@@ -28,7 +28,9 @@ const ROBOT_TONES: Record<MvmRobotKind, string> = {
 const BOSS_TONE = "var(--q-haunted)";
 
 /** Every robot Gray Mann sends, by name, read from TF2's own population
- * files. Clearing a mission logs every robot it sends. */
+ * files. A robot is seen once it walks in on a merc's wave, and collected
+ * once the merc helps destroy one, both from the game's robot log. Clearing
+ * a mission collects nothing by itself. */
 export function robotsChapter(
 	snapshot: PortalSnapshot,
 	authenticated: boolean,
@@ -50,34 +52,43 @@ export function robotsChapter(
 				const seenIn = robot.missions.filter((m) =>
 					cleared.has(m.missionId)
 				).length;
-				// The game's own log first; cleared missions fill in what the
-				// log has not reported yet.
+				// Only the game's own log counts: seen when it walked in on
+				// your wave, collected once you helped destroy one.
 				const line = authenticated ? log?.get(robot.id) : undefined;
-				const seen = Boolean(line) || seenIn > 0;
+				const collected = (line?.destroyed ?? 0) > 0;
+				const seen = collected || (line?.seen ?? 0) > 0;
 				const first = robot.missions[0];
 				const others = robot.missions.length - 1;
+				const where = first
+					? `${missionName(first.missionId)}${others > 0 ? ` or ${others} other ${others === 1 ? "mission" : "missions"}` : ""}`
+					: "";
 				const health =
 					robot.health > 0
 						? `${robot.className} with ${formatNumber(robot.health)} health`
 						: "The bomb tank";
+				let how = "Not in any mission.";
+				if (seen) {
+					how = "Seen on your wave. Help destroy one to collect it.";
+				} else if (first) {
+					how = `Walks in on ${where}. See it on your wave, then help destroy one to collect it.`;
+				}
 				return {
 					count: line?.destroyed,
 					detail: `${health}. Walks in on ${robot.missions.length} ${robot.missions.length === 1 ? "mission" : "missions"}.`,
-					how: first
-						? `Clear ${missionName(first.missionId)}${others > 0 ? ` or ${others} other ${others === 1 ? "mission" : "missions"}` : ""}.`
-						: "Not in any mission.",
+					how,
 					id: `robot-${robot.id}`,
 					image: robotIcon(robot),
 					kind: ROBOT_KIND_LABELS[robot.kind],
 					label: robot.name,
 					number,
-					owned: seen,
+					owned: collected,
 					points: COLLECTOR_POINTS.robot[robot.kind],
-					progress: { goal: 1, value: seen ? 1 : 0 },
+					progress: { goal: 2, value: (seen ? 1 : 0) + (collected ? 1 : 0) },
 					progressText: line
-						? `Destroyed ${formatNumber(line.destroyed)} · seen ${formatNumber(line.seen)}`
-						: `Logged in ${seenIn} of ${robot.missions.length} missions`,
+						? `Seen ${formatNumber(line.seen)} · destroyed ${formatNumber(line.destroyed)}`
+						: "Not seen yet",
 					robot: { log: line, number, robot, seen, seenIn },
+					seen,
 					sound: "item-weapon",
 					tone: ROBOT_TONES[robot.kind],
 				};
@@ -87,7 +98,7 @@ export function robotsChapter(
 	}));
 	return {
 		blurb:
-			"Everyone who fights you. Every robot Gray Mann sends, by the name it walks in under, read straight from TF2's own mission files, and the Halloween bosses that crash a wave. Clear a mission and every robot it sends is logged here. Open a robot to turn its model and see where it walks in.",
+			"Everyone who fights you. Every robot Gray Mann sends, by the name it walks in under, read straight from TF2's own mission files, and the Halloween bosses that crash a wave. A robot shows up here once it walks in on your wave, and it is collected once you help destroy one. Open a robot to turn its model and see where it walks in.",
 		id: "robots",
 		label: "Enemies",
 		sets: [bossesSet(authenticated, log), ...sets],

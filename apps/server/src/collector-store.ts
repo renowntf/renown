@@ -147,7 +147,7 @@ export async function readCollectorInputs(
 	const imprints = new Set(
 		(loadout?.ownedSpellItems ?? []).filter((id) => IMPRINT_IDS.has(id))
 	);
-	const logged: { giant: boolean; id: string }[] = [];
+	const logged: { destroyed: number; giant: boolean; id: string }[] = [];
 	const bosses: { defeated: number; id: string }[] = [];
 	for (const doc of robotDocs) {
 		if (typeof doc.robotId !== "string") {
@@ -159,7 +159,11 @@ export async function readCollectorInputs(
 				id: doc.robotId,
 			});
 		} else {
-			logged.push({ giant: doc.giant === true, id: doc.robotId });
+			logged.push({
+				destroyed: nonNegativeNumber(doc.destroyed),
+				giant: doc.giant === true,
+				id: doc.robotId,
+			});
 		}
 	}
 
