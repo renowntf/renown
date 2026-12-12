@@ -1,6 +1,7 @@
 /* ==========================================================================
- * Contracts tabs (components/portal/contracts-view.tsx): ConTracker, Daily
- * duty, Missions, Mastery and Season, as file tabs over one wall, the same
+ * Contracts tabs (components/portal/contracts-view.tsx): ConTracker,
+ * Drawer, Daily duty, Missions, Mastery and Season, as file tabs over one
+ * wall, the same
  * way the Mann Co. Store holds its own (mann-co.css, .mc-tabs).
  * ========================================================================== */
 
@@ -56,6 +57,17 @@
 	transition:
 		color 90ms ease,
 		background-color 90ms ease;
+}
+
+/* The Drawer tab carries today's tally of daily orders, as "2/3". */
+.cx-tab:has(.rot-tally) {
+	display: inline-flex;
+	gap: 9px;
+	align-items: center;
+}
+
+.cx-tab .rot-tally {
+	margin-top: -2px;
 }
 
 .cx-tab:hover {

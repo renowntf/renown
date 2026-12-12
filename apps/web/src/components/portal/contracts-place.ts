@@ -2,9 +2,10 @@
 // (store-place.ts). The tab is the address's hash, so every old link still
 // lands where it pointed:
 //
-//   ConTracker   /contracts, #daily-orders, #weekly-operations,
-//                #community-goal: the community goal's card and its fight,
-//                the ConTracker and the contracts drawer
+//   ConTracker   /contracts, #community-goal: the community goal's card
+//                and its fight, and the ConTracker
+//   Drawer       #drawer, #daily-orders, #weekly-operations: the contracts
+//                drawer, today's orders and the week's operations
 //   Daily duty   #daily-duty: the time card and its streak rewards
 //   Missions     #missions: every mission's contract sheet
 //   Mastery      #mastery: class and weapon mastery
@@ -12,6 +13,7 @@
 
 export type ContractsTab =
 	| "contracker"
+	| "drawer"
 	| "duty"
 	| "missions"
 	| "mastery"
@@ -20,6 +22,7 @@ export type ContractsTab =
 /** The tabs, in the order they stand. */
 export const CONTRACTS_TABS: readonly ContractsTab[] = [
 	"contracker",
+	"drawer",
 	"duty",
 	"missions",
 	"mastery",
@@ -28,6 +31,7 @@ export const CONTRACTS_TABS: readonly ContractsTab[] = [
 
 export const CONTRACTS_TAB_LABELS: Readonly<Record<ContractsTab, string>> = {
 	contracker: "ConTracker",
+	drawer: "Drawer",
 	duty: "Daily duty",
 	mastery: "Mastery",
 	missions: "Missions",
@@ -37,6 +41,7 @@ export const CONTRACTS_TAB_LABELS: Readonly<Record<ContractsTab, string>> = {
 /** Each tab's own hash; the ConTracker is the bare address. */
 const HASH_OF: Readonly<Record<ContractsTab, string>> = {
 	contracker: "",
+	drawer: "#drawer",
 	duty: "#daily-duty",
 	mastery: "#mastery",
 	missions: "#missions",
@@ -47,9 +52,10 @@ const HASH_OF: Readonly<Record<ContractsTab, string>> = {
 const ALIASES: Readonly<Record<string, ContractsTab>> = {
 	"#community-goal": "contracker",
 	"#contracker": "contracker",
-	"#daily-orders": "contracker",
+	"#contracts-drawer": "drawer",
+	"#daily-orders": "drawer",
 	"#duty": "duty",
-	"#weekly-operations": "contracker",
+	"#weekly-operations": "drawer",
 };
 
 export function contractsTabOfHash(hash: string): ContractsTab {

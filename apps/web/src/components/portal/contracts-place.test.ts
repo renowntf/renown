@@ -16,8 +16,8 @@ describe("Contracts tab of an address", () => {
 	});
 
 	test("old section links open the tab that holds them", () => {
-		expect(contractsTabOfHash("#daily-orders")).toBe("contracker");
-		expect(contractsTabOfHash("#weekly-operations")).toBe("contracker");
+		expect(contractsTabOfHash("#daily-orders")).toBe("drawer");
+		expect(contractsTabOfHash("#weekly-operations")).toBe("drawer");
 		expect(contractsTabOfHash("#community-goal")).toBe("contracker");
 		expect(contractsTabOfHash("#daily-duty")).toBe("duty");
 		expect(contractsTabOfHash("#MISSIONS")).toBe("missions");
