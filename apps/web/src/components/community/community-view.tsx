@@ -21,12 +21,16 @@ import { type ReactNode, useState } from "react";
 
 import { useClock } from "../playlist-data";
 import { useSeasonTheme } from "../season-theme";
+import { SkelLines } from "../skeleton-bars";
 import { bossArt } from "./boss-art";
 import { liveHp } from "./community-words";
 import { GoalView } from "./goal-view";
 import type { CommunityGoalEntry, CommunityLoad } from "./use-community-goals";
 
 import "../../styles/community.css";
+
+/** The fight on its way: the boss bar and a few lines (skeleton-bars.tsx). */
+const FIGHT_WAIT = ["100%", "70%", "100%", "48%"] as const;
 
 /** The goals in the API's answer, the season boss first. */
 function sortGoals(goals: readonly CommunityGoalEntry[]) {
@@ -70,9 +74,12 @@ export function CommunityView({
 		);
 	} else if (load === "loading") {
 		body = (
-			<p className="cg-note cg-loading" role="status">
-				Counting the damage...
-			</p>
+			<SkelLines
+				className="cg-note"
+				height={22}
+				label="Counting the damage"
+				widths={FIGHT_WAIT}
+			/>
 		);
 	} else if (load === "offline") {
 		body = (

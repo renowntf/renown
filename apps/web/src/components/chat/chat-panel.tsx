@@ -9,6 +9,7 @@
 import type { LiveCounts } from "@renown/game-data";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { SkelLines } from "../skeleton-bars";
 import { ChatComposer } from "./chat-composer";
 import { ChatLineRow } from "./chat-line";
 import { ChatLineActions, hasLineActions } from "./chat-line-actions";
@@ -18,6 +19,9 @@ import { type ChatState, chatActions } from "./use-chat";
 
 /** This close to the end counts as "at the bottom", in px. */
 const NEAR_END = 48;
+
+/** The chat on its way: the shape of a few lines (skeleton-bars.tsx). */
+const CHAT_WAIT = ["72%", "54%", "86%", "40%"] as const;
 
 export function ChatPanel({
 	chat,
@@ -153,13 +157,15 @@ export function ChatPanel({
 						onClick={loadOlder}
 						type="button"
 					>
-						{chat.loadingOlder ? "Loading" : "Older lines"}
+						Older lines
 					</button>
 				) : null}
 				{chat.status === "loading" && lines.length === 0 ? (
-					<p className="ch-panel__note" role="status">
-						Loading the chat
-					</p>
+					<SkelLines
+						className="ch-panel__wait"
+						label="Opening the chat"
+						widths={CHAT_WAIT}
+					/>
 				) : null}
 				{chat.status === "error" ? (
 					<p className="ch-panel__note" role="alert">
