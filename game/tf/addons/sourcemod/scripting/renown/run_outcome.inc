@@ -7,13 +7,12 @@
 // point or escort leg done.
 //
 // In MvM the round is won the game's own way, with a game_round_win entity.
-// A BLU win is a lost wave, the same as a deployed bomb, and TF2's
-// mvm_wave_failed closes a Mission's run (events.inc). An Expedition is
-// never lost: there the same lost wave just starts again, with everyone
-// back. The one exception is a Gauntlet whose squad wiped with no Spare Part
-// left (gauntlet.inc): that run is lost like a Mission's, and the playlist
-// moves on. A RED win is a won run, so the run is closed here as completed
-// and reported like every other run.
+// A BLU win is a lost wave, the same as a deployed bomb. A lost wave never
+// ends the run (events.inc): in a Mission, Attack on Teufort or an
+// Expedition it just starts again, with everyone back. The one exception is
+// a Gauntlet whose squad wiped with no Spare Part left (gauntlet.inc): that
+// run is lost, and the playlist moves on. A RED win is a won run, so the run
+// is closed here as completed and reported like every other run.
 
 // False when the game_round_win could not be made.
 bool ForceRenownRoundWin(TFTeam team)
@@ -46,22 +45,23 @@ bool ForceRenownRoundWin(TFTeam team)
     return true;
 }
 
-// The robots win the round. In a Mission that loses the run; without MvM
-// there is no round to win, so the run is closed here instead. In an
-// Expedition only the wave is lost: it starts again and the run goes on,
-// unless it is a Gauntlet out of Spare Parts.
+// The robots win the round. Only the wave is lost: it starts again and the
+// run goes on (events.inc), unless it is a Gauntlet out of Spare Parts.
+// Without MvM there is no round to win, so the run is closed here instead.
 void EndRenownRunAsLoss(const char[] reason)
 {
     if (!g_RunActive)
     {
         return;
     }
-    if (g_Mode == Mode_Expedition && !IsRenownGauntletRunLost())
+    if (!IsRenownGauntletRunLost())
     {
-        RenownTrace("expedition_wave_lost", "%s", reason);
-        LogMessage("Renown restarts the wave on %s: %s. An Expedition is never lost.", g_CurrentMap, reason);
-        ForceRenownRoundWin(TFTeam_Blue);
-        return;
+        RenownTrace("wave_lost", "%s", reason);
+        LogMessage("Renown restarts the wave on %s: %s. A lost wave never ends the run.", g_CurrentMap, reason);
+        if (ForceRenownRoundWin(TFTeam_Blue))
+        {
+            return;
+        }
     }
     RenownTrace("objective_loss", "%s", reason);
     LogMessage("Renown ends the run on %s as lost: %s", g_CurrentMap, reason);

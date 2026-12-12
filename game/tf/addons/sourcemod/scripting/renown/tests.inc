@@ -260,6 +260,8 @@ void RunRenownTests()
     RunRenownTestSuite("season name", RenownTest_SeasonName);
     // Defined in tests_end_screen.inc.
     RunRenownTestSuite("end screen", RenownTest_EndScreen);
+    // Defined in wave_loss_tests.inc: a lost wave never ends the run.
+    RunRenownTestSuite("wave loss", RenownTest_WaveLoss);
     // Defined in exp_tests.inc: free-for-all Expeditions.
     RunRenownTestSuite("expedition rules", RenownTest_ExpeditionRules);
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
@@ -366,6 +368,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_tiers.inc"
 
 #include "renown/tests_end_screen.inc"
+#include "renown/wave_loss_tests.inc"
 
 #include "renown/exp_tests.inc"
 
