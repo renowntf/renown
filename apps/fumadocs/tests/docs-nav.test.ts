@@ -73,7 +73,9 @@ describe("docs sidebar", () => {
 		expect(nav.find((page) => page.url === "/docs/seasons")?.name).toBe(
 			"Seasons"
 		);
-		expect(nav.find((page) => page.url === "/docs/stats")?.name).toBe("Records");
+		expect(nav.find((page) => page.url === "/docs/stats")?.name).toBe(
+			"Records"
+		);
 	});
 
 	test("has no developer section and none of the pages moved to docs/internal", () => {
