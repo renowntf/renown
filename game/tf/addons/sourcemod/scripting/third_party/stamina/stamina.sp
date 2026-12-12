@@ -109,7 +109,10 @@ public void OnClientPostAdminCheck(int client)
 	g_iLastButton[client] = 0;
 	g_iButtonCount[client] = 0;
 	g_fStamina[client] = 100.0;
-	g_bAccess[client] = CheckCommandAccess(client, "sm_stamina_override", ADMFLAG_GENERIC, false);
+	// Renown: sprint is for every merc (Jia Wei, 12 Dec 2026). Needing no flag
+	// lets everyone in; a server can still limit it with an
+	// "sm_stamina_override" entry in admin_overrides.cfg.
+	g_bAccess[client] = CheckCommandAccess(client, "sm_stamina_override", 0, false);
 	delete g_hResetTimer[client];
 	delete g_hStaminaTimer[client];
 }
@@ -228,8 +231,15 @@ void RemoveAttribute(int client, int index)
 //Bit-Wise operation to determine if player class can sprint
 bool CanClientSprint(int client)
 {
-	int bit = 1 << g_iClientClass[client];
-	return (g_cClass.IntValue & bit) && (g_cTeam.IntValue == 1 || g_cTeam.IntValue == g_iClientTeam[client]) ? true : false;
+	// Renown: read class and team live. The cached values only update on the
+	// class and team events, so a class set by a plugin or a late join left
+	// them stale (or -1) and sprint silently never started.
+	int cls = view_as<int>(TF2_GetPlayerClass(client)) - 1;
+	if (cls < 0)
+		return false;
+	int bit = 1 << cls;
+	int team = GetClientTeam(client);
+	return (g_cClass.IntValue & bit) && (g_cTeam.IntValue == 1 || g_cTeam.IntValue == team) ? true : false;
 }
 
 //Gets the offset speed that TFCond_SpeedBuffAlly adds so we can offset it
