@@ -1,5 +1,5 @@
 // The plugin tests that need a real TF2 server, the way CI runs them
-// (.github/workflows/tf2-tests.yml). It runs the same on a dev machine, so a
+// (the tf2-tests workflow in the private renowntf/renown-ci repo). It runs the same on a dev machine, so a
 // red CI run repeats locally with one command:
 //
 //   bun tools/ci-tf2-tests.ts [--suite unit|selftest|all] [--entries <list>]
