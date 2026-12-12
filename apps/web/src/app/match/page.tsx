@@ -22,6 +22,7 @@ import { SoloFrame } from "@/components/portal/solo-frame";
 import { SkelLines } from "@/components/skeleton-bars";
 import { matchLineup } from "@/components/squad/lineup-data";
 import { SquadLineup } from "@/components/squad/squad-lineup";
+import SteamSignInButton from "@/components/steam-sign-in-button";
 import { XpromoCard } from "@/components/xpromo";
 
 type MatchPayload = {
@@ -42,6 +43,8 @@ const REPORT_WAIT = ["60%", "100%", "86%", "40%"] as const;
 export default function MatchPage() {
 	const [payload, setPayload] = useState<MatchPayload | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	/** The report is there, but only for a signed-in merc. */
+	const [needsSignIn, setNeedsSignIn] = useState(false);
 	/** The run on screen, from the link (the API's own run number). */
 	const [shownRunId, setShownRunId] = useState<string | null>(null);
 
@@ -73,6 +76,9 @@ export default function MatchPage() {
 							squad: parseMatchSquad(answer.squad),
 						});
 						return;
+					}
+					if (response.status === 401) {
+						setNeedsSignIn(true);
 					}
 					if (response.status !== 404 || attempt === 7) {
 						throw new Error(
@@ -142,7 +148,13 @@ export default function MatchPage() {
 					{error ? (
 						<>
 							<h1>No report</h1>
-							<p>{`${error} Go back to the game and start another run.`}</p>
+							<p>
+								{needsSignIn
+									? error
+									: `${error} Go back to the game and start another run.`}
+							</p>
+							{/* A report behind sign-in gets the sign-in button. */}
+							{needsSignIn ? <SteamSignInButton /> : null}
 							<Link className="rn-btn rn-btn--go" href="/">
 								Back to Play
 							</Link>
