@@ -1,0 +1,59 @@
+import { describe, expect, test } from "bun:test";
+
+import { SHELF_GAP, shelfFit, TILE_HEIGHT, TILE_WIDTH } from "./store-fit";
+
+describe("shelfFit", () => {
+	test("a phone and a tablet keep their fixed pages", () => {
+		const room = { fills: false, height: 0, width: 0 };
+		expect(shelfFit({ ...room, screen: "phone" })).toEqual({
+			cols: 2,
+			rows: 4,
+		});
+		expect(shelfFit({ ...room, screen: "tablet" })).toEqual({
+			cols: 4,
+			rows: 3,
+		});
+	});
+
+	test("before the panel is laid out, five by three", () => {
+		expect(
+			shelfFit({ fills: true, height: 0, screen: "desktop", width: 0 })
+		).toEqual({ cols: 5, rows: 3 });
+	});
+
+	test("a wide, tall window gets more tiles across and down", () => {
+		const fit = shelfFit({
+			fills: true,
+			height: 900,
+			screen: "desktop",
+			width: 2380,
+		});
+		expect(fit.cols).toBe(
+			Math.floor((2380 + SHELF_GAP) / (TILE_WIDTH + SHELF_GAP))
+		);
+		expect(fit.rows).toBe(
+			Math.floor((900 + SHELF_GAP) / (TILE_HEIGHT + SHELF_GAP))
+		);
+		expect(fit.cols).toBeGreaterThan(5);
+		expect(fit.rows).toBeGreaterThan(3);
+	});
+
+	test("every tile keeps at least its smallest size", () => {
+		for (const width of [700, 1100, 1600, 2400]) {
+			for (const height of [200, 450, 800]) {
+				const fit = shelfFit({ fills: true, height, screen: "desktop", width });
+				const tileWidth = (width - SHELF_GAP * (fit.cols - 1)) / fit.cols;
+				const tileHeight = (height - SHELF_GAP * (fit.rows - 1)) / fit.rows;
+				expect(tileWidth).toBeGreaterThanOrEqual(TILE_WIDTH);
+				expect(tileHeight).toBeGreaterThanOrEqual(TILE_HEIGHT);
+			}
+		}
+	});
+
+	test("a window that does not fill keeps three rows", () => {
+		expect(
+			shelfFit({ fills: false, height: 1200, screen: "desktop", width: 1300 })
+				.rows
+		).toBe(3);
+	});
+});

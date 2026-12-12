@@ -136,9 +136,8 @@
 .mc-offers {
 	display: grid;
 	gap: 18px;
-	width: min(1120px, 100%);
+	width: 100%;
 	padding: 22px 24px 26px;
-	margin: 0 auto;
 	background: var(--mc-black);
 	border-radius: var(--rn-r-surface);
 }

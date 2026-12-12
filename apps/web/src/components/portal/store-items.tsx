@@ -6,12 +6,13 @@
 // their own item types; Taunts is the same shelf with one type.
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
 import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
 import { CLASS_ICON_URLS } from "./shared";
+import { type ShelfFit, type ShelfRoom, shelfFit } from "./store-fit";
 import {
 	fitsGoodClass,
 	type GoodType,
@@ -37,30 +38,52 @@ export interface GoodTypeOption {
 	label: string;
 }
 
-/** Tiles a page: five across and three down, fewer across on a small screen. */
-function usePageSize(): number {
-	const [size, setSize] = useState(15);
+/** The window sizes styles/views/mann-co-frame.css lays the shelf out by. */
+const PHONE = "(max-width: 560px)";
+const TABLET = "(max-width: 900px)";
+const FILLS = "(min-width: 901px) and (min-height: 620px)";
+
+/** Tiles a page: as many as the panel holds across and down on a desktop,
+ * a fixed page on a tablet or a phone. */
+function useShelfFit(grid: HTMLElement | null): ShelfFit {
+	const [fit, setFit] = useState<ShelfFit>({ cols: 5, rows: 3 });
 	useEffect(() => {
-		const phone = window.matchMedia("(max-width: 560px)");
-		const tablet = window.matchMedia("(max-width: 900px)");
-		function read() {
+		const phone = window.matchMedia(PHONE);
+		const tablet = window.matchMedia(TABLET);
+		const fills = window.matchMedia(FILLS);
+		function screen(): ShelfRoom["screen"] {
 			if (phone.matches) {
-				setSize(8);
-			} else if (tablet.matches) {
-				setSize(12);
-			} else {
-				setSize(15);
+				return "phone";
 			}
+			return tablet.matches ? "tablet" : "desktop";
+		}
+		function read() {
+			const next = shelfFit({
+				fills: fills.matches,
+				height: grid?.clientHeight ?? 0,
+				screen: screen(),
+				width: grid?.clientWidth ?? 0,
+			});
+			setFit((was) =>
+				was.cols === next.cols && was.rows === next.rows ? was : next
+			);
 		}
 		read();
-		phone.addEventListener("change", read);
-		tablet.addEventListener("change", read);
+		const watch = grid ? new ResizeObserver(read) : null;
+		if (grid) {
+			watch?.observe(grid);
+		}
+		for (const query of [phone, tablet, fills]) {
+			query.addEventListener("change", read);
+		}
 		return () => {
-			phone.removeEventListener("change", read);
-			tablet.removeEventListener("change", read);
+			watch?.disconnect();
+			for (const query of [phone, tablet, fills]) {
+				query.removeEventListener("change", read);
+			}
 		};
-	}, []);
-	return size;
+	}, [grid]);
+	return fit;
 }
 
 export function StoreItems({
@@ -92,7 +115,9 @@ export function StoreItems({
 	const [classId, setClassId] = useState<HatFilter>("all");
 	const [sort, setSort] = useState<StoreSort>("new");
 	const [page, setPage] = useState(0);
-	const size = usePageSize();
+	const [grid, setGrid] = useState<HTMLUListElement | null>(null);
+	const fit = useShelfFit(grid);
+	const size = fit.cols * fit.rows;
 
 	const shown = useMemo(
 		() =>
@@ -233,7 +258,17 @@ export function StoreItems({
 					</p>
 				)}
 				{state === "ready" && shown.length > 0 && (
-					<ul aria-label={`${sentenceCase(what)} for sale`} className="mc-grid">
+					<ul
+						aria-label={`${sentenceCase(what)} for sale`}
+						className="mc-grid"
+						ref={setGrid}
+						style={
+							{
+								"--mc-cols": fit.cols,
+								"--mc-rows": fit.rows,
+							} as CSSProperties
+						}
+					>
 						{view.goods.map((good) => (
 							<li key={good.id}>
 								<StoreTile
