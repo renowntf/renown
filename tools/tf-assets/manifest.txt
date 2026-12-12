@@ -3017,6 +3017,7 @@ fe3db63aad605bdbcfde0b23f61b62e5752869a4bbb81a786c6adac697f92fe7  apps/web/publi
 193e97bcde893076c6d9da773e42705dfdadf94f24ec12644171de38f134eb5e  apps/web/public/assets/tf2/menu/tough-break.webp
 9078d31678d8573063e88e12e63cc58615cb9035b7e4114357331ab87a50e35e  apps/web/public/assets/tf2/menu/upward.webp
 e421e7c796df7866732f57785476afe33e1955d49a626d1775afedf3343b4228  apps/web/public/assets/tf2/mvm-credits-large.png
+078b39bc3eb3ebded1f40abbf621a2b3bd9972f1591f0e34fcb9a2d9dc966ba1  apps/web/public/assets/tf2/mvm-credits.webp
 f91002e1da18c1dfbbbd58a34b1c1240b7dcfbce7e6af6a331047178f28e7951  apps/web/public/assets/tf2/mvm-tab.png
 a0f58809705d54108fe41409bae70fbb8315a64e989aaf2afa04d5cfbb94f54e  apps/web/public/assets/tf2/ocra.ttf
 6af01eb763d8b5dd10ec69e6db817087d14b03b78b0652f929df4c54adfe79eb  apps/web/public/assets/tf2/paint/can-paint.webp
