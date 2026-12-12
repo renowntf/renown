@@ -10,7 +10,7 @@
 //   sm_renown_test_invasion                 the state of every player
 //   sm_renown_test_augment <#userid> <id>   buy an augmentation, as the menu
 //   sm_renown_test_credits <#userid> <n>    set a robot's ledger
-//   sm_renown_test_glow                     which clients the ally outline goes to
+//   sm_renown_test_glow                     the boss bar ally (allies have no outline)
 //   sm_renown_test_deploy <#userid>         run the deploy watch on the hatch
 //   sm_renown_test_signs                    every robot hologram sign's yaw
 
@@ -80,27 +80,9 @@ public Action Command_RenownTestCredits(int args)
     return Plugin_Handled;
 }
 
-// The engine asks SetTransmit only for clients with a connection, so a test
-// with stand-ins asks the same rule directly.
+// Allies have no outline any more; this prints who holds the boss bar.
 public Action Command_RenownTestGlow(int args)
 {
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        int glow = EntRefToEntIndex(g_RenownAllyGlow[client]);
-        if (glow <= MaxClients)
-        {
-            continue;
-        }
-        char target[64];
-        GetEntPropString(glow, Prop_Data, "m_target", target, sizeof(target));
-        for (int viewer = 1; viewer <= MaxClients; viewer++)
-        {
-            if (IsClientInGame(viewer))
-            {
-                PrintToServer("[INVASION] glow=%d ally=%d viewer=%d team=%d sent=%d", glow, client, viewer, GetClientTeam(viewer), IsRenownAllyGlowViewer(viewer));
-            }
-        }
-    }
     PrintToServer("[INVASION] boss_bar_ally=%d", g_RenownBarAlly);
     return Plugin_Handled;
 }

@@ -22,7 +22,7 @@
 //   invasion_station.inc         the BLU upgrade station and the holograms
 //   invasion_augments.inc        the augmentation menu and its price table
 //   invasion_augment_effects.inc homing rockets and the hidden sniper laser
-//   invasion_allies.inc          AI allies: outline, boss bar, thrown food
+//   invasion_allies.inc          AI allies: boss bar, thrown food
 //   invasion_food.inc            the robot eat animation
 //   invasion_signs.inc           the robot hologram signs, turned round
 //   invasion_notices.inc         map messages and wave times on screen
@@ -249,7 +249,6 @@ void RenownInvasionClientPutInServer(int client)
     ResetRenownInvasionTeamClient(client);
     ResetRenownEatingClient(client);
     ForgetRenownInvasionPuppet(client);
-    ForgetRenownInvasionAlly(client);
     StopRenownInvasionDeploy(client);
 }
 

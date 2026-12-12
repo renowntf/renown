@@ -5,8 +5,8 @@
 
 // Invasion's AI robots are the players' allies (Rewired Rampage style):
 //
-//   A giant or boss ally gets a cyan outline only BLU sees, and the
-//   strongest one living gets MvM's boss health bar at the top of the
+//   No ally is outlined (Jia Wei, 13 Dec 2026). The strongest giant or
+//   boss ally living gets MvM's boss health bar at the top of the
 //   screen (monster_resource). A Tank or a Halloween boss owns that bar
 //   while it is alive; the ally waits its turn.
 //
@@ -15,9 +15,6 @@
 //   up a health kit (CHealthKit ValidTouch), so a kit thrown by a robot
 //   player heals the BLU player who touches it here.
 
-#define RENOWN_INVASION_ALLY_COLOR "45 185 200 255"
-
-int g_RenownAllyGlow[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 int g_RenownBarAlly;
 
 // A robot of the popfile on BLU (an AI ally), not a player.
@@ -26,7 +23,7 @@ bool IsRenownInvasionAlly(int client)
     return client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client) && !IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue);
 }
 
-// A giant ally spawned: it is outlined for BLU once TF2 has made it a giant.
+// A giant ally spawned: the boss bar looks again once TF2 has made it a giant.
 void OnRenownInvasionAllySpawn(int client)
 {
     if (IsRenownInvasionAlly(client))
@@ -42,34 +39,8 @@ public Action Timer_RenownInvasionAllyLook(Handle timer, any userId)
     {
         return Plugin_Stop;
     }
-    RemoveRenownEntityReference(g_RenownAllyGlow[client]);
-    char name[48];
-    FormatEx(name, sizeof(name), "renown_ally_%d", userId);
-    g_RenownAllyGlow[client] = CreateRenownEntityOutline(client, RENOWN_INVASION_ALLY_COLOR, name);
-    int glow = EntRefToEntIndex(g_RenownAllyGlow[client]);
-    if (glow > MaxClients)
-    {
-        SDKHook(glow, SDKHook_SetTransmit, OnRenownAllyGlowTransmit);
-    }
-    RenownTrace("invasion_ally_glow", "ally=%d glow=%d", client, glow);
     UpdateRenownInvasionBossBar();
     return Plugin_Stop;
-}
-
-// tf_glow is sent to every client; this one only to BLU.
-public Action OnRenownAllyGlowTransmit(int entity, int client)
-{
-    int flags = GetEdictFlags(entity);
-    if ((flags & FL_EDICT_ALWAYS) != 0)
-    {
-        SetEdictFlags(entity, flags & ~FL_EDICT_ALWAYS);
-    }
-    return IsRenownAllyGlowViewer(client) ? Plugin_Continue : Plugin_Handled;
-}
-
-bool IsRenownAllyGlowViewer(int client)
-{
-    return GetClientTeam(client) == view_as<int>(TFTeam_Blue);
 }
 
 void OnRenownInvasionPlayerDeath(int client)
@@ -78,7 +49,6 @@ void OnRenownInvasionPlayerDeath(int client)
     {
         return;
     }
-    RemoveRenownEntityReference(g_RenownAllyGlow[client]);
     HideRenownInvasionPuppet(client);
     StopRenownInvasionDeploy(client);
     if (client == g_RenownBarAlly)
@@ -89,10 +59,6 @@ void OnRenownInvasionPlayerDeath(int client)
 
 void ClearRenownInvasionAllies()
 {
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        RemoveRenownEntityReference(g_RenownAllyGlow[client]);
-    }
     g_RenownBarAlly = 0;
 }
 
@@ -242,7 +208,3 @@ public Action OnRenownInvasionFoodTouch(int kit, int other)
     return Plugin_Handled;
 }
 
-void ForgetRenownInvasionAlly(int client)
-{
-    g_RenownAllyGlow[client] = INVALID_ENT_REFERENCE;
-}

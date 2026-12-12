@@ -77,6 +77,24 @@ void KickRenownChargeTestClient(int client)
     }
 }
 
+// A tf_glow whose target is the robot (none is made any more). -1 if none.
+int FindRenownChargeTestOutline(int client)
+{
+    char name[48];
+    FormatEx(name, sizeof(name), "renown_charge_%d", GetClientUserId(client));
+    char target[48];
+    int glow = -1;
+    while ((glow = FindEntityByClassname(glow, "tf_glow")) != -1)
+    {
+        GetEntPropString(glow, Prop_Data, "m_target", target, sizeof(target));
+        if (StrEqual(target, name))
+        {
+            return glow;
+        }
+    }
+    return -1;
+}
+
 bool IsRenownChargeTestEntity(int ref, const char[] classname)
 {
     int entity = ref == 0 ? -1 : EntRefToEntIndex(ref);
@@ -238,7 +256,7 @@ public void RenownTest_ChargeLook()
         Action hook = OnRenownTierMaxHealth(bot, answered);
         NoteChargeCheck("GetMaxHealth answers the charged maximum (or tf2attributes holds it)", (hook == Plugin_Changed && answered == expected) || g_RenownTierHealthAdded[bot] == expected - g_BotBaseHealth[bot]);
         NoteChargeCheck("Megacharged: size 1.65", ChargeNear(GetRenownTestScale(bot), 1.65));
-        NoteChargeCheck("Megacharged: a gold tf_glow outline", IsRenownChargeTestEntity(g_RenownChargeGlow[bot], "tf_glow"));
+        NoteChargeCheck("Megacharged: no outline", FindRenownChargeTestOutline(bot) == -1);
         NoteChargeCheck("Megacharged: an Unusual particle", IsRenownChargeTestEntity(g_RenownChargeParticle[bot], "info_particle_system"));
         int r, g, b, a;
         GetEntityRenderColor(bot, r, g, b, a);
@@ -260,14 +278,15 @@ public void RenownTest_ChargeLook()
         damage = 100.0;
         ApplyRenownTierDamage(merc, bot, damage);
         NoteChargeCheck("Overcharged hits a merc 1.3x", ChargeNear(damage, 130.0));
-        NoteChargeCheck("re-charged: still one glow", IsRenownChargeTestEntity(g_RenownChargeGlow[bot], "tf_glow"));
+        NoteChargeCheck("re-charged: still one particle", IsRenownChargeTestEntity(g_RenownChargeParticle[bot], "info_particle_system"));
+        NoteChargeCheck("re-charged: still no outline", FindRenownChargeTestOutline(bot) == -1);
 
         // What HandleExistingBotSpawn does when the bot plays its next robot.
         ClearRenownTierBonus(bot);
         g_BotTier[bot] = view_as<int>(Tier_Civilian);
         GetEntityRenderColor(bot, r, g, b, a);
         NoteChargeCheck("next robot: no tint", r == 255 && g == 255 && b == 255);
-        NoteChargeCheck("next robot: no glow or particle", g_RenownChargeGlow[bot] == 0 && g_RenownChargeParticle[bot] == 0);
+        NoteChargeCheck("next robot: no particle", g_RenownChargeParticle[bot] == 0);
         NoteChargeCheck("next robot: no charged maximum", g_RenownTierMaxHealth[bot] == 0 && g_RenownChargeMaxHealth[bot] == 0 && g_RenownTierHealthAdded[bot] == 0);
         answered = 0;
         NoteChargeCheck("next robot: GetMaxHealth is TF2's own", OnRenownTierMaxHealth(bot, answered) == Plugin_Continue);
@@ -276,7 +295,7 @@ public void RenownTest_ChargeLook()
     }
     KickRenownChargeTestClient(bot);
     KickRenownChargeTestClient(merc);
-    AssertChargeChecks(bot > 0 && merc > 0 ? 18 : 1);
+    AssertChargeChecks(bot > 0 && merc > 0 ? 19 : 1);
 }
 
 // Each trait sets its state and clears it again; the roll is two distinct.
@@ -395,7 +414,7 @@ public void RenownTest_ChaosTraits()
         ClearRenownTierBonus(bot);
         g_BotTier[bot] = view_as<int>(Tier_Civilian);
         NoteChargeCheck("next robot: no Chaos traits", g_RenownChaosTraits[bot] == 0);
-        NoteChargeCheck("next robot: no look", g_RenownChargeGlow[bot] == 0 && g_RenownChargeParticle[bot] == 0 && !g_RenownChargeTinted[bot]);
+        NoteChargeCheck("next robot: no look", g_RenownChargeParticle[bot] == 0 && !g_RenownChargeTinted[bot]);
     }
     KickRenownChargeTestClient(bot);
     KickRenownChargeTestClient(merc);
