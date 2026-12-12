@@ -27,11 +27,27 @@ char g_RenownSeasonalGemModels[Seasonal_Count][] =
     "models/items/tf_gift.mdl",
 };
 
+// Spell Shards lie on the floor as one of TF2's own moonbase crystals, the
+// crystals Titan's servers used for shards. Only the two smallest of the ten
+// are pickup sized; each scale makes it about 16 units tall (a token gem is 4
+// to 6), so a shard reads as the bigger find.
+#define RENOWN_SHARD_MODEL_COUNT 2
+char MDL_SHARD_CRYSTALS[RENOWN_SHARD_MODEL_COUNT][] =
+{
+    "models/props_moonbase/moon_cube_crystal00.mdl",
+    "models/props_moonbase/moon_cube_crystal01.mdl"
+};
+float g_RenownShardCrystalScale[RENOWN_SHARD_MODEL_COUNT] = { 1.25, 0.5 };
+
 void PrecacheRenownGemModels()
 {
     for (int index = 0; index < RENOWN_GEM_MODEL_COUNT; index++)
     {
         g_RenownGemModelIndex[index] = PrecacheModel(MDL_GEMS_NORMAL[index], true);
+    }
+    for (int index = 0; index < RENOWN_SHARD_MODEL_COUNT; index++)
+    {
+        PrecacheModel(MDL_SHARD_CRYSTALS[index], true);
     }
     for (int seasonal = 0; seasonal < view_as<int>(Seasonal_Count); seasonal++)
     {
@@ -130,15 +146,51 @@ int CreateRenownBonusPack(const float origin[3], RenownDropKind kind, RenownToke
         LogError("Renown could not create a token pickup entity");
         return -1;
     }
+    LaunchRenownDrop(entity, origin, dropModel, size, kind, tier, identity);
+    return entity;
+}
+
+// A Chaos robot's Spell Shards (charge_look.inc PayRenownRareKill): one
+// crystal holding them all, for whichever merc touches it first, like a token.
+int CreateRenownShardCrystal(const float origin[3], int shards)
+{
+    if (shards <= 0)
+    {
+        return -1;
+    }
+    int crystal = GetRandomInt(0, RENOWN_SHARD_MODEL_COUNT - 1);
+    float size = g_RenownShardCrystalScale[crystal];
+    char modelScale[16];
+    FloatToString(size, modelScale, sizeof(modelScale));
+    int entity = CreateRenownPickup("item_teamflag", "renown_shard_drop", MDL_SHARD_CRYSTALS[crystal], modelScale);
+    if (entity == -1)
+    {
+        entity = CreateRenownPickup("item_bonuspack", "renown_shard_drop", MDL_SHARD_CRYSTALS[crystal], modelScale);
+    }
+    if (entity == -1)
+    {
+        LogError("Renown could not create a Spell Shard pickup entity");
+        return -1;
+    }
+    LaunchRenownDrop(entity, origin, MDL_SHARD_CRYSTALS[crystal], size, Drop_SpellShards, TokenTier_Freelance, shards);
+    return entity;
+}
+
+// Throws a new pickup up from the spot, remembers what it pays, and takes it
+// away after a minute when nobody picked it up.
+void LaunchRenownDrop(int entity, const float origin[3], const char[] model, float size, RenownDropKind kind, RenownTokenTier tier, int identity)
+{
     float dropOrigin[3];
     dropOrigin[0] = origin[0];
     dropOrigin[1] = origin[1];
     dropOrigin[2] = origin[2] + 18.0;
     TeleportEntity(entity, dropOrigin, NULL_VECTOR, NULL_VECTOR);
-    if (dropModel[0] != '\0')
+    if (model[0] != '\0')
     {
-        SetEntityModel(entity, dropModel);
+        SetEntityModel(entity, model);
     }
+    char modelScale[16];
+    FloatToString(size, modelScale, sizeof(modelScale));
     DispatchKeyValue(entity, "modelscale", modelScale);
     if (HasEntProp(entity, Prop_Send, "m_flModelScale")) SetEntPropFloat(entity, Prop_Send, "m_flModelScale", size);
     SetEntityRenderMode(entity, RENDER_NORMAL);
@@ -162,7 +214,6 @@ int CreateRenownBonusPack(const float origin[3], RenownDropKind kind, RenownToke
     AcceptEntityInput(entity, "AddOutput");
     AcceptEntityInput(entity, "FireUser1");
     PlayRenownSupplyDropSpawnSound(entity);
-    return entity;
 }
 
 int CreateRenownPickup(const char[] classname, const char[] targetname, const char[] model = "", const char[] modelScale = "")
@@ -177,7 +228,7 @@ int CreateRenownPickup(const char[] classname, const char[] targetname, const ch
         DispatchKeyValue(entity, "powerup_model", model);
     }
     if (modelScale[0] != '\0') DispatchKeyValue(entity, "modelscale", modelScale);
-    if (StrEqual(targetname, "renown_token_drop"))
+    if (StrEqual(targetname, "renown_token_drop") || StrEqual(targetname, "renown_shard_drop"))
     {
         DispatchKeyValue(entity, "pickup_sound", RENOWN_SOUND_TOKEN_PICKUP);
         DispatchKeyValue(entity, "pickup_particle", "bday_confetti_colors");
@@ -208,7 +259,14 @@ void AwardDrop(int client, int entity)
     int identity = g_Drops.Get(record, 4);
     g_Drops.Erase(record);
     PlayRenownTokenPickupSound(entity);
-    if (kind == Drop_ClassToken)
+    if (kind == Drop_SpellShards)
+    {
+        // GrantSpellShards keeps the balance; the chat line says where from.
+        GrantSpellShards(client, identity, "Spell Shard crystal", false);
+        LogDropPickup(client, "spell-shards", identity);
+        RenownChat(client, "+%d {value}Spell Shards{reset} from a crystal, %d total", identity, GetRenownSpellShards(client));
+    }
+    else if (kind == Drop_ClassToken)
     {
         AddCookieInt(client, g_CookieClassTokens[identity][tier], 1);
         LogDropPickup(client, "class-token", 1);
