@@ -25,6 +25,10 @@ export const SCENES: Readonly<
 		line: "Your backpack",
 		title: "Items",
 	},
+	live: {
+		line: "Your match as it happens",
+		title: "Live match",
+	},
 	loadout: {
 		line: "Everything you own, and what you wear",
 		title: "Loadout",
@@ -55,6 +59,7 @@ export const SCENES: Readonly<
 export const TAB_ROUTES: Readonly<Record<PortalTab, Route>> = {
 	contracts: "/contracts",
 	inventory: "/items",
+	live: "/live",
 	loadout: "/loadout",
 	pass: "/pass",
 	portal: PLAY_PATH,

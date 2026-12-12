@@ -12,6 +12,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
+import { CLASS_ICON_URLS } from "../portal/shared";
 import {
 	chatClock,
 	chatLineParts,
@@ -78,7 +79,7 @@ function Badges({ line }: { line: ChatLine }) {
 					alt={classId}
 					className="ch-badge__class"
 					height={18}
-					src={`/assets/tf2/class-${classId}.png`}
+					src={CLASS_ICON_URLS[classId] ?? ""}
 					title={`Plays ${classId}`}
 					unoptimized
 					width={18}

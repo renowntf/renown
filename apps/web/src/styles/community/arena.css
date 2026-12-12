@@ -159,14 +159,13 @@
 	align-items: center;
 }
 
-/* TF2's class emblem in place of the class name. The art is a 4:3 sheet with
- * room around the coin; the negative margins trim that room so the label
- * keeps its height and the words sit close to the coin. */
+/* The class as TF2's scoreboard draws it (leaderboard_class_*, square) in
+ * place of its name; the small negative margin keeps the label's height. */
 .cg-reticle__class {
 	flex: none;
-	width: 48px;
-	height: 36px;
-	margin: -4px -8px;
+	width: 30px;
+	height: 30px;
+	margin: -3px 0;
 	object-fit: contain;
 }
 

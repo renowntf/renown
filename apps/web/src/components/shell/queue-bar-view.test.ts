@@ -169,7 +169,7 @@ describe("queueBarView", () => {
 		expect(view).toMatchObject({
 			cancel: null,
 			detail: "Bloodfall on Mannhattan, wave 3 of 6",
-			go: "Live board",
+			go: "Live match",
 			title: "In match",
 			tone: "live",
 		});

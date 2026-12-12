@@ -1,4 +1,8 @@
-import type { PlaylistEntry, PlaylistId } from "@renown/game-data";
+import {
+	isPlaylistId,
+	type PlaylistEntry,
+	type PlaylistId,
+} from "@renown/game-data";
 import {
 	type OpenServer,
 	type PlanContext,
@@ -113,7 +117,10 @@ export function planPlaylist(
 		);
 		const fresh = now - heartbeat.syncedAt.getTime() <= SEAT_FRESH_MS;
 		if (heartbeat.connectAddress && fresh && (freeSlots > 0 || crew.size > 0)) {
-			const order = orders.get(heartbeat.serverId);
+			// A server off every playlist ignores orders (README,
+			// renown_playlist): it runs what it runs.
+			const takesOrders = isPlaylistId(heartbeat.playlistId);
+			const order = takesOrders ? orders.get(heartbeat.serverId) : undefined;
 			const switching = Boolean(order && !order.fulfilledAt);
 			// A run under way (short-handed.ts). A report from an older plugin
 			// says nothing, and the server counts as between runs.
@@ -150,6 +157,7 @@ export function planPlaylist(
 				serverId: heartbeat.serverId,
 				shortHanded: inProgress !== null && (heartbeat.openRedSlots ?? 0) > 0,
 				switching,
+				takesOrders,
 			});
 		}
 	}
@@ -232,7 +240,7 @@ export function seatCap(maxPlayers: number, teamSize?: number): number {
  * server the party already holds slots on, a server mid-run that lost a
  * merc (short-handed.ts), a squad gathering before its run on a wanted
  * mission (backfill), a server that runs a wanted mission, a server that is
- * loading one, an idle server. A group with a ticket that does not join
+ * loading one, an idle server that follows a playlist. A group with a ticket that does not join
  * games in progress skips servers mid-run. A server whose region a merc of
  * the group pings above their own ping limit is skipped, and of servers that
  * rank the same the lower worst ping wins (matchmaking-ping.ts).
@@ -301,7 +309,7 @@ function pickServer(
 			} else if (server.forming && !server.switching && !dropIn) {
 				rank = 0.75;
 			}
-		} else if (server.idle) {
+		} else if (server.idle && server.takesOrders) {
 			const loadable = wanted.filter(
 				(id) => !context.blocked?.has(`${server.serverId}:${id}`)
 			);

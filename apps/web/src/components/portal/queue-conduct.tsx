@@ -45,16 +45,17 @@ export function ConductNote({
 	}
 	return (
 		<p className="pt-conduct" data-testid="queue-warning" role="note">
-			{conduct.line}
+			<span>{conduct.line}</span>
 		</p>
 	);
 }
 
-/** Under Cancel once a match is ready: leaving now is a declined match. */
+/** Over Cancel once a match is ready: leaving now is a declined match. */
 export function DeclineWarning() {
 	return (
 		<p className="pt-conduct" data-testid="decline-warning" role="note">
-			Your slot is held. Cancelling now counts as leaving a found match.
+			<b>Your slot is held</b>
+			<span>Cancelling now counts as leaving a found match.</span>
 		</p>
 	);
 }

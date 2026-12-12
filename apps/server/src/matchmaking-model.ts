@@ -193,6 +193,13 @@ export type OpenServer = {
 	shortHanded: boolean;
 	/** True while the server loads the mission of an order. */
 	switching: boolean;
+	/**
+	 * The server follows a playlist (it reports one), so it loads a mission
+	 * it is ordered to. A server off every playlist, such as an AOT server
+	 * on its own map, never changes mission by itself: it is no server to
+	 * send a party for another mission to.
+	 */
+	takesOrders: boolean;
 };
 
 /** What a plan knows beyond the tickets and the servers. */

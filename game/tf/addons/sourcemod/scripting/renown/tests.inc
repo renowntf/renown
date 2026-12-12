@@ -134,7 +134,8 @@ public Action Command_RenownTest(int args)
 public Action Timer_RenownTestAutorun(Handle timer, any value)
 {
     char live[64];
-    if (GetCommandLineParam("-renown_test_live", live, sizeof(live), "") && StrContains(live, "sm_renown_test_") == 0)
+    GetCommandLineParam("-renown_test_live", live, sizeof(live), "");
+    if (StrContains(live, "sm_renown_test_") == 0)
     {
         // An in-game check: it spawns its stand-ins and reports a second
         // later, so the server quits once it has had time to finish.
@@ -144,7 +145,9 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
         ServerCommand("%s", live);
         if (FindCommandLineParam("-renown_test_quit"))
         {
-            CreateTimer(10.0, Timer_RenownTestQuit, 0);
+            // The revive check runs three deaths and revives and quits by
+            // itself when done; this is only its backstop.
+            CreateTimer(StrEqual(live, "sm_renown_test_revive") ? 90.0 : 10.0, Timer_RenownTestQuit, 0);
         }
         return Plugin_Stop;
     }

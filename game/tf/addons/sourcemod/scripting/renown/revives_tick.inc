@@ -73,6 +73,8 @@ public Action Timer_ReviveMarkers(Handle timer)
                 int nativeReviver = -1;
                 bool nativeCompleted = false;
                 bool nativeFailed = false;
+                int healthBefore = GetReviveMarkerHealth(marker);
+                float healGiven = 0.0;
 
                 for (int index = 0; index < helperCount; index++)
                 {
@@ -82,8 +84,8 @@ public Action Timer_ReviveMarkers(Handle timer)
                         continue;
                     }
 
-                    // AddMarkerHealth calls into m_pReviver: no SDKCall
-                    // without a real pointer there.
+                    // AddMarkerHealth does nothing without a reviver that
+                    // resolves to a player.
                     if (!SetReviveMarkerReviver(marker, helper))
                     {
                         nativeFailed = true;
@@ -91,7 +93,9 @@ public Action Timer_ReviveMarkers(Handle timer)
                     }
                     SetReviveObserverTarget(owner, helper);
                     // Gauntlet's Field Medic revives faster (gauntlet_combat.inc).
-                    SDKCall(g_RenownReviveAddMarkerHealth, marker, healPerHelper * GetRenownGauntletReviveRate(helper));
+                    float heal = healPerHelper * GetRenownGauntletReviveRate(helper);
+                    SDKCall(g_RenownReviveAddMarkerHealth, marker, heal);
+                    healGiven += heal;
                     nativeReviver = helper;
 
                     if (IsPlayerAlive(owner))
@@ -122,13 +126,32 @@ public Action Timer_ReviveMarkers(Handle timer)
                     NotifyRenownRevive(owner, helpers, helperCount);
                     continue;
                 }
-                // No pointer to a helper who may leave stays behind.
+                // No handle to a helper who may leave stays behind.
                 SetReviveMarkerReviver(marker, -1);
                 if (!nativeFailed)
                 {
-                    continue;
+                    // A whole point of heal that left the health as it was
+                    // means TF2 ignored the call. A few of those in a row and
+                    // the plugin fallback takes over, so a marker never sits
+                    // at 1 health forever again.
+                    if (healGiven >= 1.0 && GetReviveMarkerHealth(marker) <= healthBefore)
+                    {
+                        g_RenownReviveNativeStalls++;
+                    }
+                    else if (healGiven >= 1.0)
+                    {
+                        g_RenownReviveNativeStalls = 0;
+                    }
+                    if (g_RenownReviveNativeStalls < RENOWN_REVIVE_NATIVE_STALL_TICKS)
+                    {
+                        continue;
+                    }
+                    DisableRenownReviveNative("CTFReviveMarker::AddMarkerHealth did not raise the marker health");
                 }
-                DisableRenownReviveNative("could not get a player pointer for CTFReviveMarker::m_pReviver");
+                else
+                {
+                    DisableRenownReviveNative("could not set the CTFReviveMarker reviver handle");
+                }
             }
         }
 

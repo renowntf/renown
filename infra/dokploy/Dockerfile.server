@@ -21,9 +21,10 @@ COPY --from=manifests /app ./
 # Only the server and the workspace packages it uses, not the whole monorepo
 # (web, docs), and the download cache leaves in the same layer. The
 # image is built on the host that serves the site: see "Image builds" in
-# infra/dokploy/README.md.
+# infra/dokploy/README.md. The tear test tool (a dev dependency with its own
+# native program) leaves too: the API never loads it.
 RUN bun install --frozen-lockfile --filter 'server...' \
- && rm -rf /root/.bun/install/cache
+ && rm -rf /root/.bun/install/cache node_modules/@anomaly apps/server/node_modules/@anomaly
 COPY packages packages
 # The Discord bot's handlers: the API serves its interactions endpoint.
 COPY apps/discord apps/discord

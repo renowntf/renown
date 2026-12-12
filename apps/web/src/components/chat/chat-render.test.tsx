@@ -94,7 +94,7 @@ describe("A chat line on the page", () => {
 			(match) => match[1]
 		);
 		expect(sources).toEqual([
-			"/assets/tf2/class-medic.png",
+			"/assets/renown/robots/medic.png",
 			"/assets/renown/robots/tank.png",
 		]);
 		expect(html).toContain('<b class="ch-mention">@Example</b>');

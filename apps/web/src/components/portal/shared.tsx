@@ -43,16 +43,19 @@ export function passRewardName(item: PassRewardItem): string {
 	return label.toLowerCase().endsWith(kind) ? label : `${label} ${kind}`;
 }
 
+/** Each class as the game draws it on the scoreboard (TF2's
+ * leaderboard_class_* icons, 64 px square). Every class mark on the site
+ * uses these; the Class Token coins are only for the tokens (tokenArt). */
 export const CLASS_ICON_URLS: Readonly<Record<string, string>> = {
-	demoman: "/assets/tf2/class-demoman.png",
-	engineer: "/assets/tf2/class-engineer.png",
-	heavy: "/assets/tf2/class-heavy.png",
-	medic: "/assets/tf2/class-medic.png",
-	pyro: "/assets/tf2/class-pyro.png",
-	scout: "/assets/tf2/class-scout.png",
-	sniper: "/assets/tf2/class-sniper.png",
-	soldier: "/assets/tf2/class-soldier.png",
-	spy: "/assets/tf2/class-spy.png",
+	demoman: "/assets/renown/robots/demo.png",
+	engineer: "/assets/renown/robots/engineer.png",
+	heavy: "/assets/renown/robots/heavy.png",
+	medic: "/assets/renown/robots/medic.png",
+	pyro: "/assets/renown/robots/pyro.png",
+	scout: "/assets/renown/robots/scout.png",
+	sniper: "/assets/renown/robots/sniper.png",
+	soldier: "/assets/renown/robots/soldier.png",
+	spy: "/assets/renown/robots/spy.png",
 };
 export const SLOT_ICON_URLS: Readonly<Record<WeaponSlot, string>> = {
 	melee: "/assets/tf2/slot-melee.png",

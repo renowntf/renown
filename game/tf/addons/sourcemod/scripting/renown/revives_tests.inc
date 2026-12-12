@@ -12,11 +12,18 @@
 // helper. Checks that a revive marker appears for it and that the helper
 // standing on the marker brings it back. Round 2 kills the revived merc
 // again: a second death must give a new marker and a second revive.
-// Prints "[RENOWN REVIVE] PASS|FAIL", then "DONE" after the last round.
-#define RENOWN_REVIVE_TEST_TAG "[RENOWN REVIVE]"
+// Round 3 dies the way a real player does: the owner's FL_FAKECLIENT flag is
+// off while it dies, so TF2's Event_Killed treats it as a human, and the
+// marker must be TF2's own, not one Renown made.
+// Each marker's health is printed every 0.5 s: it must climb. Before 12 Dec
+// 2026 it sat at 1 forever on the Linux servers (see revives_native.inc).
+// Prints "revive live: PASS|FAIL" lines, then "revive live: DONE failed=N"
+// (bun tools/plugin-test.ts --live revive).
+#define RENOWN_REVIVE_TEST_TAG "[RENOWN TEST] revive live:"
 #define RENOWN_REVIVE_TEST_OWNER "Renown Test Merc"
 #define RENOWN_REVIVE_TEST_HELPER "Renown Test Merc Helper"
-#define RENOWN_REVIVE_TEST_ROUNDS 2
+#define RENOWN_REVIVE_TEST_ROUNDS 3
+#define RENOWN_REVIVE_TEST_TF2_ROUND 3
 
 // TF2 conditions that stop test damage from landing on a stand-in.
 TFCond g_RenownTestShields[] = {
@@ -25,6 +32,11 @@ TFCond g_RenownTestShields[] = {
 };
 
 int g_RenownReviveTestRound;
+int g_RenownReviveTestFailed;
+// Native heal was on when the test started. A revive that only finished
+// because the stall guard switched to the fallback is still a failure: the
+// native call did nothing.
+bool g_RenownReviveTestNative;
 int g_RenownReviveTestOwner;
 int g_RenownReviveTestHelper;
 int g_RenownReviveTestMarker = INVALID_ENT_REFERENCE;
@@ -64,13 +76,31 @@ void ReadyRenownReviveTestClient(int client)
     }
 }
 
+// Ends the check: one DONE line, and the server quits when the runner asked.
+void FinishRenownReviveTest()
+{
+    PrintToServer("%s DONE failed=%d", RENOWN_REVIVE_TEST_TAG, g_RenownReviveTestFailed);
+    if (FindCommandLineParam("-renown_test_quit"))
+    {
+        CreateTimer(1.0, Timer_RenownTestQuit, 0);
+    }
+}
+
+void FailRenownReviveTest()
+{
+    g_RenownReviveTestFailed++;
+    FinishRenownReviveTest();
+}
+
 public Action Command_RenownTestRevive(int args)
 {
+    g_RenownReviveTestFailed = 0;
     int owner = FindOrMakeRenownReviveTestClient(RENOWN_REVIVE_TEST_OWNER);
     int helper = FindOrMakeRenownReviveTestClient(RENOWN_REVIVE_TEST_HELPER);
     if (owner <= 0 || helper <= 0)
     {
         PrintToServer("%s FAIL setup: could not make the two RED stand-ins", RENOWN_REVIVE_TEST_TAG);
+        FailRenownReviveTest();
         return Plugin_Handled;
     }
     ReadyRenownReviveTestClient(owner);
@@ -78,6 +108,8 @@ public Action Command_RenownTestRevive(int args)
     g_RenownReviveTestOwner = GetClientUserId(owner);
     g_RenownReviveTestHelper = GetClientUserId(helper);
     g_RenownReviveTestRound = 1;
+    EnsureRenownReviveNative();
+    g_RenownReviveTestNative = CanUseRenownReviveNative();
     PrintToServer("%s native marker heal %s; owner %d, helper %d", RENOWN_REVIVE_TEST_TAG,
         CanUseRenownReviveNative() ? "on" : "off (plugin fallback)", owner, helper);
     CreateTimer(1.0, Timer_RenownReviveTestKill, _, TIMER_FLAG_NO_MAPCHANGE);
@@ -116,6 +148,11 @@ void KillRenownReviveTestOwner(int owner)
     }
 }
 
+bool IsRenownReviveTestTf2Round()
+{
+    return g_RenownReviveTestRound == RENOWN_REVIVE_TEST_TF2_ROUND && IsMvMMap();
+}
+
 public Action Timer_RenownReviveTestKill(Handle timer)
 {
     int owner = GetClientOfUserId(g_RenownReviveTestOwner);
@@ -123,11 +160,13 @@ public Action Timer_RenownReviveTestKill(Handle timer)
     if (owner <= 0 || helper <= 0 || !IsPlayerAlive(owner) || !IsPlayerAlive(helper))
     {
         PrintToServer("%s FAIL setup: stand-ins not alive on RED (owner %d, helper %d)", RENOWN_REVIVE_TEST_TAG, owner, helper);
+        FailRenownReviveTest();
         return Plugin_Stop;
     }
     if (!IsRenownPlayer(owner) || !IsRenownPlayer(helper))
     {
         PrintToServer("%s FAIL setup: the stand-ins do not count as Renown players", RENOWN_REVIVE_TEST_TAG);
+        FailRenownReviveTest();
         return Plugin_Stop;
     }
     // The helper waits away from the body so the marker check sees no revive yet.
@@ -138,8 +177,20 @@ public Action Timer_RenownReviveTestKill(Handle timer)
     TeleportEntity(helper, away, NULL_VECTOR, NULL_VECTOR);
     SetEntityMoveType(helper, MOVETYPE_NONE);
     g_RenownReviveTestDeathOrigin = origin;
+    // TF2 skips its own marker for bots (CTFPlayer::IsBot reads FL_FAKECLIENT).
+    bool tf2Marker = IsRenownReviveTestTf2Round();
+    int flags = GetEntityFlags(owner);
+    if (tf2Marker)
+    {
+        SetEntityFlags(owner, flags & ~FL_FAKECLIENT);
+    }
     KillRenownReviveTestOwner(owner);
-    PrintToServer("%s round %d: owner %d killed at %.0f %.0f %.0f (alive=%d)", RENOWN_REVIVE_TEST_TAG, g_RenownReviveTestRound, owner, origin[0], origin[1], origin[2], IsPlayerAlive(owner));
+    if (tf2Marker)
+    {
+        SetEntityFlags(owner, GetEntityFlags(owner) | (flags & FL_FAKECLIENT));
+    }
+    PrintToServer("%s round %d: owner %d killed at %.0f %.0f %.0f (alive=%d, %s)", RENOWN_REVIVE_TEST_TAG, g_RenownReviveTestRound, owner,
+        origin[0], origin[1], origin[2], IsPlayerAlive(owner), tf2Marker ? "as a human, TF2 makes the marker" : "as a bot");
     CreateTimer(1.0, Timer_RenownReviveTestMarker, _, TIMER_FLAG_NO_MAPCHANGE);
     return Plugin_Stop;
 }
@@ -151,6 +202,7 @@ public Action Timer_RenownReviveTestMarker(Handle timer)
     if (owner <= 0 || helper <= 0)
     {
         PrintToServer("%s FAIL setup: a stand-in left", RENOWN_REVIVE_TEST_TAG);
+        FailRenownReviveTest();
         return Plugin_Stop;
     }
     int marker = -1;
@@ -162,17 +214,27 @@ public Action Timer_RenownReviveTestMarker(Handle timer)
     marker = FindReviveMarkerForOwner(owner);
     if (IsPlayerAlive(owner) || marker == -1)
     {
-        PrintToServer("%s FAIL marker: owner alive=%d, tracked marker %d, %d entity_revive_marker in the map", RENOWN_REVIVE_TEST_TAG, IsPlayerAlive(owner), marker, count);
+        PrintToServer("%s FAIL marker (round %d): owner alive=%d, tracked marker %d, %d entity_revive_marker in the map", RENOWN_REVIVE_TEST_TAG,
+            g_RenownReviveTestRound, IsPlayerAlive(owner), marker, count);
         SetEntityMoveType(helper, MOVETYPE_WALK);
+        FailRenownReviveTest();
         return Plugin_Stop;
     }
     char name[64];
     GetEntPropString(marker, Prop_Data, "m_iName", name, sizeof(name));
+    bool madeByRenown = StrEqual(name, "renown_revive_marker");
     float origin[3];
     GetEntPropVector(marker, Prop_Send, "m_vecOrigin", origin);
-    PrintToServer("%s PASS marker: entity_revive_marker %d for dead RED client %d (%s), health %d/%d, %.0f units from the body",
-        RENOWN_REVIVE_TEST_TAG, marker, owner, StrEqual(name, "renown_revive_marker") ? "made by Renown" : "made by TF2",
-        GetReviveMarkerHealth(marker), GetReviveMarkerMaxHealth(marker), GetVectorDistance(origin, g_RenownReviveTestDeathOrigin));
+    if (IsRenownReviveTestTf2Round() && madeByRenown)
+    {
+        PrintToServer("%s FAIL marker (round %d): Renown made the marker, the round needs TF2's own", RENOWN_REVIVE_TEST_TAG, g_RenownReviveTestRound);
+        SetEntityMoveType(helper, MOVETYPE_WALK);
+        FailRenownReviveTest();
+        return Plugin_Stop;
+    }
+    PrintToServer("%s PASS marker (round %d): entity_revive_marker %d for dead RED client %d (%s), health %d/%d, %.0f units from the body, %d in the map",
+        RENOWN_REVIVE_TEST_TAG, g_RenownReviveTestRound, marker, owner, madeByRenown ? "made by Renown" : "made by TF2",
+        GetReviveMarkerHealth(marker), GetReviveMarkerMaxHealth(marker), GetVectorDistance(origin, g_RenownReviveTestDeathOrigin), count);
 
     // The helper steps onto the marker.
     SetEntityMoveType(helper, MOVETYPE_WALK);
@@ -192,6 +254,7 @@ public Action Timer_RenownReviveTestWatch(Handle timer)
     if (owner <= 0 || helper <= 0)
     {
         PrintToServer("%s FAIL revive: a stand-in left", RENOWN_REVIVE_TEST_TAG);
+        FailRenownReviveTest();
         return Plugin_Stop;
     }
     int marker = EntRefToEntIndex(g_RenownReviveTestMarker);
@@ -200,18 +263,22 @@ public Action Timer_RenownReviveTestWatch(Handle timer)
         float origin[3];
         GetClientAbsOrigin(owner, origin);
         float distance = GetVectorDistance(origin, g_RenownReviveTestDeathOrigin);
-        bool passed = distance <= 256.0;
+        bool passed = distance <= 256.0 && (!g_RenownReviveTestNative || CanUseRenownReviveNative());
         PrintToServer("%s %s revive (round %d): client %d alive after %.1f s, %.0f units from where it died, marker %s, %d marker records left, native marker heal %s",
             RENOWN_REVIVE_TEST_TAG, passed ? "PASS" : "FAIL", g_RenownReviveTestRound, owner, elapsed, distance,
             marker == INVALID_ENT_REFERENCE ? "gone" : "still there", g_ReviveMarkers.Length, CanUseRenownReviveNative() ? "on" : "off");
-        if (passed && g_RenownReviveTestRound < RENOWN_REVIVE_TEST_ROUNDS)
+        if (!passed)
+        {
+            FailRenownReviveTest();
+        }
+        else if (g_RenownReviveTestRound < RENOWN_REVIVE_TEST_ROUNDS)
         {
             g_RenownReviveTestRound++;
             CreateTimer(2.0, Timer_RenownReviveTestKill, _, TIMER_FLAG_NO_MAPCHANGE);
         }
-        else if (passed)
+        else
         {
-            PrintToServer("%s DONE: %d rounds passed", RENOWN_REVIVE_TEST_TAG, g_RenownReviveTestRound);
+            FinishRenownReviveTest();
         }
         return Plugin_Stop;
     }
@@ -219,9 +286,14 @@ public Action Timer_RenownReviveTestWatch(Handle timer)
     {
         PrintToServer("%s marker health %d/%d after %.1f s", RENOWN_REVIVE_TEST_TAG, GetReviveMarkerHealth(marker), GetReviveMarkerMaxHealth(marker), elapsed);
     }
+    else
+    {
+        PrintToServer("%s marker gone after %.1f s, owner still dead", RENOWN_REVIVE_TEST_TAG, elapsed);
+    }
     if (elapsed > 20.0)
     {
-        PrintToServer("%s FAIL revive: client %d still dead after %.0f s (marker %d)", RENOWN_REVIVE_TEST_TAG, owner, elapsed, marker);
+        PrintToServer("%s FAIL revive (round %d): client %d still dead after %.0f s (marker %d)", RENOWN_REVIVE_TEST_TAG, g_RenownReviveTestRound, owner, elapsed, marker);
+        FailRenownReviveTest();
         return Plugin_Stop;
     }
     return Plugin_Continue;
