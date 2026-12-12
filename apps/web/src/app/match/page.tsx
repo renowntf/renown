@@ -12,6 +12,7 @@ import {
 	parseMatchSquad,
 	parseRunDebrief,
 } from "@renown/game-data";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MatchResultPanel } from "@/components/portal/match-result";
 import { PostMatchQueue } from "@/components/portal/post-match-queue";
@@ -20,6 +21,7 @@ import { DebriefHeads } from "@/components/portal/run-debrief-heads";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { matchLineup } from "@/components/squad/lineup-data";
 import { SquadLineup } from "@/components/squad/squad-lineup";
+import SteamSignInButton from "@/components/steam-sign-in-button";
 import { XpromoCard } from "@/components/xpromo";
 
 type MatchPayload = {
@@ -37,6 +39,8 @@ type MatchPayload = {
 export default function MatchPage() {
 	const [payload, setPayload] = useState<MatchPayload | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	/** The report is there, but only for a signed-in merc. */
+	const [needsSignIn, setNeedsSignIn] = useState(false);
 	/** The run on screen, from the link (the API's own run number). */
 	const [shownRunId, setShownRunId] = useState<string | null>(null);
 
@@ -68,6 +72,9 @@ export default function MatchPage() {
 							squad: parseMatchSquad(answer.squad),
 						});
 						return;
+					}
+					if (response.status === 401) {
+						setNeedsSignIn(true);
 					}
 					if (response.status !== 404 || attempt === 7) {
 						throw new Error(
@@ -137,9 +144,19 @@ export default function MatchPage() {
 					<h1>{error ? "No report" : "Fetching the report"}</h1>
 					<p>
 						{error
-							? `${error} Go back to the game and start another run.`
+							? needsSignIn
+								? error
+								: `${error} Go back to the game and start another run.`
 							: "The server is filing this run. One moment."}
 					</p>
+					{/* A way on from a report that is not there: sign in when the
+					    report needs it, and the way back to Play either way. */}
+					{error && needsSignIn ? <SteamSignInButton /> : null}
+					{error ? (
+						<Link className="rn-textlink" href="/">
+							Back to Play
+						</Link>
+					) : null}
 				</section>
 			)}
 			{/* After the run: auto-queue, Queue again, Continue with this lobby. */}

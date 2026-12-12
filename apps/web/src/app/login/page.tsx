@@ -29,7 +29,9 @@ export default function LoginPage() {
 		}
 	}, [isPending, router, session]);
 	// "Enlist with an email" links here with #new: a recruit has no account
-	// yet, so the form to make one comes first.
+	// yet, so the form to make one comes first. This page only signs in and
+	// makes accounts; enlisting itself is the recruiting office (/enlist),
+	// where both forms send the account next.
 	useEffect(() => {
 		if (window.location.hash === "#new") {
 			setShowSignIn(false);
@@ -43,7 +45,7 @@ export default function LoginPage() {
 					aria-labelledby="renown-auth-title"
 					className="rn-paper rn-form rn-login"
 				>
-					<p className="rn-eyebrow">Enlistment form</p>
+					<p className="rn-eyebrow">Renown account</p>
 					<h1 id="renown-auth-title">Signed in</h1>
 					<p>You are already signed in. Taking you back to Play.</p>
 					<Link className="rn-btn rn-btn--go" href="/">
@@ -60,11 +62,13 @@ export default function LoginPage() {
 				aria-labelledby="renown-auth-title"
 				className="rn-paper rn-form rn-login"
 			>
-				<p className="rn-eyebrow">Enlistment form</p>
-				<h1 id="renown-auth-title">{showSignIn ? "Sign in" : "Enlist"}</h1>
+				<p className="rn-eyebrow">Renown account</p>
+				<h1 id="renown-auth-title">
+					{showSignIn ? "Sign in" : "Create an account"}
+				</h1>
 
 				<SteamSignInButton
-					label={showSignIn ? "Sign in with Steam" : "Enlist with Steam"}
+					label={showSignIn ? "Sign in with Steam" : "Sign up with Steam"}
 				/>
 				<div className="rn-or">or use an email</div>
 				{showSignIn ? (
