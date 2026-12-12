@@ -198,6 +198,26 @@ export function cleanChatText(raw: string): string {
 		.trim();
 }
 
+// The angle colour tags some servers and name plugins use (<#ef8141>,
+// </#>): the game paints them, a page would print them.
+const ANGLE_TAGS = /<\/?#(?:[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?)?>/g;
+
+/**
+ * A player's name as a page shows it: colour codes, colour tags, control
+ * characters and invisible marks out, spaces squeezed. Empty when nothing
+ * readable is left.
+ */
+export function cleanPlayerName(raw: string): string {
+	return raw
+		.replace(COLOR_BYTES, "")
+		.replace(COLOR_TAGS, "")
+		.replace(ANGLE_TAGS, "")
+		.replace(CONTROL, "")
+		.replace(INVISIBLE, "")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
 /** Characters as a reader counts them (an emoji is one). */
 export function chatLength(text: string): number {
 	return Array.from(text).length;

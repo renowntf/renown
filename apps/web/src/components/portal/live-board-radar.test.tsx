@@ -13,6 +13,7 @@ import { RADAR_MAPS } from "./live-radar-maps.generated";
 
 let radarMarkers: typeof RadarModule.radarMarkers;
 let RadarBoard: typeof RadarModule.RadarBoard;
+let spreadMarkers: typeof RadarModule.spreadMarkers;
 
 const PUBLIC = join(import.meta.dir, "../../../public");
 const CSS = readFileSync(
@@ -22,7 +23,9 @@ const CSS = readFileSync(
 
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	({ radarMarkers, RadarBoard } = await import("./live-board-radar"));
+	({ radarMarkers, RadarBoard, spreadMarkers } = await import(
+		"./live-board-radar"
+	));
 }, 30_000);
 
 function player(id: string, name: string, isYou = false): LiveMatchPlayer {
@@ -142,7 +145,7 @@ describe("radar board", () => {
 		);
 		expect(html).toContain("radar%2Fmvm_coaltown.png");
 		expect(html).toContain("Waiting for positions from the server");
-		expect(html).not.toContain("lv-dot");
+		expect(html).not.toContain("lv-pin");
 	});
 
 	test("numbers each merc on the map and in the key", () => {
@@ -154,7 +157,7 @@ describe("radar board", () => {
 		);
 		expect(html).not.toContain("Waiting for positions");
 		expect(html).toContain("2 of 3 up");
-		expect(html.match(/class="lv-dot /g)?.length).toBe(3);
+		expect(html.match(/class="lv-pin /g)?.length).toBe(3);
 		expect(html).toContain('title="Bo"');
 		expect(html).toContain("You");
 		expect(html).toContain("Down");
@@ -177,5 +180,66 @@ describe("radar pictures", () => {
 		const motion = CSS.indexOf("prefers-reduced-motion: no-preference");
 		expect(motion).toBeGreaterThan(0);
 		expect(CSS.indexOf("transition")).toBeGreaterThan(motion);
+	});
+});
+
+describe("crowded markers", () => {
+	const map = { height: 1000, width: 500 };
+
+	test("a merc on their own stays on their spot", () => {
+		expect(
+			spreadMarkers(
+				[
+					{ left: 10, top: 10 },
+					{ left: 80, top: 80 },
+				],
+				map
+			).map((pin) => [pin.dx, pin.dy])
+		).toEqual([
+			[0, 0],
+			[0, 0],
+		]);
+	});
+
+	test("mercs on one spot fan out so every number shows", () => {
+		const pins = spreadMarkers(
+			[
+				{ left: 40, top: 40 },
+				{ left: 41, top: 40.5 },
+				{ left: 40, top: 41 },
+				{ left: 90, top: 90 },
+			],
+			map
+		);
+		const ring = pins.slice(0, 3).map((pin) => `${pin.dx},${pin.dy}`);
+		expect(new Set(ring).size).toBe(3);
+		for (const [a, b] of [
+			[0, 1],
+			[1, 2],
+			[0, 2],
+		] as const) {
+			const one = pins[a] ?? never();
+			const two = pins[b] ?? never();
+			// Markers are 28 pixels across: their centres sit farther apart.
+			expect(Math.hypot(one.dx - two.dx, one.dy - two.dy)).toBeGreaterThan(28);
+		}
+		expect([pins[3]?.dx, pins[3]?.dy]).toEqual([0, 0]);
+		// The spot itself is kept; only the drawing moves.
+		expect([pins[1]?.left, pins[1]?.top]).toEqual([41, 40.5]);
+	});
+
+	test("names print without the game's colour tags", () => {
+		const [ana] = radarMarkers(
+			{
+				at: "2026-12-12T14:00:00.000Z",
+				mapId: "mvm_coaltown",
+				players: [
+					{ alive: true, classId: "medic", id: "3", x: 0, y: 0, yaw: 0 },
+				],
+			},
+			MAP ?? never(),
+			[{ ...player("3", "<#EF8141>Poot {red}Man"), classId: "medic" }]
+		);
+		expect(ana?.label).toBe("Poot Man");
 	});
 });

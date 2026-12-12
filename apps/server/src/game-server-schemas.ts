@@ -171,6 +171,9 @@ export const liveMatchReportSchema = z
 		missionId: z.string().max(96),
 		mode: gameModeSchema,
 		phase: z.enum(["setup", "wave", "won", "lost"]),
+		// Seconds a wave was running: the timer leaves out setup and the
+		// ready-up wait. Optional: an older plugin sends none.
+		playedSeconds: z.number().int().min(0).max(10_000_000).optional(),
 		players: z.array(liveMatchPlayerReportSchema).max(100),
 		playlistId: playlistIdSchema.optional(),
 		// Expeditions (expeditions.ts): the server's threat and robots at

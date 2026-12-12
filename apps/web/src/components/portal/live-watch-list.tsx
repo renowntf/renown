@@ -8,6 +8,7 @@
 import {
 	findMapById,
 	isPlaylistId,
+	liveMatchSeconds,
 	playlistById,
 	WATCH_DELAY_MS,
 	type WatchListMatch,
@@ -58,10 +59,8 @@ export function watchProgress(match: WatchListMatch): string {
 
 function MatchCard({ match, now }: { match: WatchListMatch; now: number }) {
 	const map = findMapById(match.mapId)?.label ?? match.mapId;
-	const seconds = Math.max(
-		0,
-		Math.floor((now - Date.parse(match.startedAt)) / 1000)
-	);
+	// Play time only, as on the match page.
+	const seconds = liveMatchSeconds(match, now);
 	const facts = [
 		kindOf(match),
 		match.difficulty
