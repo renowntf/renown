@@ -141,6 +141,8 @@ public Action Timer_RenownHeadsLiveDrop(Handle timer)
     NoteRenownHeadsLive("A has their copy", g_HeadTaken[slot][a]);
     NoteRenownHeadsLive("B has none yet", !g_HeadTaken[slot][b]);
     NoteRenownHeadsLive("it went into A's sack", GetRenownHeadSackTotal(a) == g_RenownHeadsLiveSackA + 1);
+    NoteRenownHeadsLive("the head is asked about, not always sent", (GetEdictFlags(head) & FL_EDICT_ALWAYS) == 0);
+    NoteRenownHeadsLive("its outline is asked about, not always sent", glow == INVALID_ENT_REFERENCE || (GetEdictFlags(glow) & FL_EDICT_ALWAYS) == 0);
     NoteRenownHeadsLive("A no longer sees the head", OnRenownHeadTransmit(head, a) == Plugin_Handled);
     NoteRenownHeadsLive("nor its outline", glow == INVALID_ENT_REFERENCE || OnRenownHeadTransmit(glow, a) == Plugin_Handled);
     NoteRenownHeadsLive("B still sees the head", OnRenownHeadTransmit(head, b) == Plugin_Continue);

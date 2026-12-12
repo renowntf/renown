@@ -212,6 +212,25 @@ void HideRenownHeadFromTakers(int entity, int slot)
     }
     g_HeadSlotOfEntity[entity] = slot + 1;
     SDKHook(entity, SDKHook_SetTransmit, OnRenownHeadTransmit);
+    KeepRenownHeadChecked(entity);
+}
+
+// The engine sends an entity flagged "always" to every client without
+// asking the SetTransmit hook, and its parent goes along. The outline
+// (tf_glow) is such an entity and sits on the head, so a merc who took
+// their copy kept seeing it. Without the flag the engine asks the hook each
+// time. The game may set it again, so the heads tick clears it too.
+void KeepRenownHeadChecked(int entity)
+{
+    if (entity <= MaxClients || !IsValidEdict(entity))
+    {
+        return;
+    }
+    int flags = GetEdictFlags(entity);
+    if ((flags & FL_EDICT_ALWAYS) != 0)
+    {
+        SetEdictFlags(entity, flags & ~FL_EDICT_ALWAYS);
+    }
 }
 
 void ForgetRenownHeadEntity(int reference)

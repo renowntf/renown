@@ -234,6 +234,8 @@ public Action Timer_RenownHeads(Handle timer)
             RemoveRenownHead(slot);
             continue;
         }
+        KeepRenownHeadChecked(entity);
+        KeepRenownHeadChecked(EntRefToEntIndex(g_HeadGlow[slot]));
         CollectRenownHeadCopies(entity, slot);
         if (!IsRenownHeadWanted(slot))
         {
