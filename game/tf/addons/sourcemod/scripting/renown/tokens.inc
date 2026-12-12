@@ -162,12 +162,12 @@ void SendRenownCraftResult(int client, bool asReply, RenownCraftResult result, i
 {
     if (result == Craft_InvalidTier)
     {
-        RenownSay(client, asReply, "{error}Pick mercenary, commando or elite as the quality to craft.");
+        RenownSay(client, asReply, "{error}Quality must be mercenary, commando or elite");
         return;
     }
     if (result == Craft_InvalidIdentity)
     {
-        RenownSay(client, asReply, "{error}That is not a class or a weapon slot.");
+        RenownSay(client, asReply, "{error}That is not a class or a weapon slot");
         return;
     }
     char identityName[32];
@@ -175,10 +175,10 @@ void SendRenownCraftResult(int client, bool asReply, RenownCraftResult result, i
     int sourceTier = targetTier - 1;
     if (result == Craft_Insufficient)
     {
-        RenownSay(client, asReply, "{error}One %s %s token takes %d %s tokens. You have %d.", g_RenownTokenTierNames[targetTier], identityName, g_CommandCraftCounts[targetTier], g_RenownTokenTierNames[sourceTier], GetRenownTokenCount(client, kind, identity, sourceTier));
+        RenownSay(client, asReply, "{error}Need %d %s tokens{reset}, you have %d", g_CommandCraftCounts[targetTier], g_RenownTokenTierNames[sourceTier], GetRenownTokenCount(client, kind, identity, sourceTier));
         return;
     }
-    RenownSay(client, asReply, "Crafted one {value}%s %s{reset} token.", g_RenownTokenTierNames[targetTier], identityName);
+    RenownSay(client, asReply, "Crafted {value}%s %s{reset} token", g_RenownTokenTierNames[targetTier], identityName);
     RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
 }
 
@@ -186,7 +186,8 @@ public Action CommandCraftToken(int client, int args)
 {
     if (!IsRenownPlayer(client) || args < 3)
     {
-        RenownReply(client, "Usage: sm_renown_craft <class|weapon> <class or slot> <mercenary|commando|elite>. Or craft in !renown > Tokens.");
+        RenownConsole(client, "Usage: sm_renown_craft <class|weapon> <class or slot> <mercenary|commando|elite>. Or craft in {cmd}!renown{reset} > Tokens");
+        RenownReply(client, "Craft in {cmd}!renown{reset} > Tokens, usage in console");
         return Plugin_Handled;
     }
     char kindName[16], identityName[24], targetName[24];
@@ -205,7 +206,8 @@ public Action CommandUpgradeWeapon(int client, int args)
 {
     if (!IsRenownPlayer(client) || args < 3)
     {
-        RenownReply(client, "Usage: sm_renown_upgrade <class|weapon> <class or slot> <freelance|mercenary|commando|elite>");
+        RenownConsole(client, "Usage: sm_renown_upgrade <class|weapon> <class or slot> <freelance|mercenary|commando|elite>");
+        RenownReply(client, "Usage sent to your console");
         return Plugin_Handled;
     }
     char kindName[16], identityName[24], tierName[24];
@@ -215,18 +217,18 @@ public Action CommandUpgradeWeapon(int client, int args)
     int tier = FindTokenTier(tierName);
     if (tier < 0)
     {
-        RenownReply(client, "{error}Unknown token quality.");
+        RenownReply(client, "{error}Unknown token quality");
         return Plugin_Handled;
     }
     int kind, identity;
     ParseRenownTokenIdentity(kindName, identityName, kind, identity);
     if (GetRenownTokenCount(client, kind, identity, tier) < 1)
     {
-        RenownReply(client, "{error}You do not own that %s token at that quality.", kindName);
+        RenownReply(client, "{error}You have no %s token of that quality", kindName);
         return Plugin_Handled;
     }
     // Slotting is permanent. The token remains owned; the actual MvM station
     // cash upgrade is still performed in-game and is never replaced by this.
-    RenownReply(client, "Slotted the {value}%s %s %s{reset} token for good.", g_RenownTokenTierNames[tier], identityName, kindName);
+    RenownReply(client, "Slotted {value}%s %s{reset} for good", g_RenownTokenTierNames[tier], identityName);
     return Plugin_Handled;
 }

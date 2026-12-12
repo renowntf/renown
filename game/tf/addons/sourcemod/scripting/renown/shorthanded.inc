@@ -132,7 +132,7 @@ void HoldRenownSeat(int client, const char[] reason, bool afk)
     g_SeatSince[g_SeatCount] = GetTime();
     g_SeatCount++;
     int minutes = (grace + 59) / 60;
-    RenownChatAll("{value}%N{reset} %s. Their seat is held for {value}%d min{reset} so they can come back.", client, reason, minutes);
+    RenownChatAll("{value}%N{reset}'s seat is held {value}%d min{reset}", client, minutes);
     LogMessage("Renown holds a seat for %s for %d s (%s)", steamId, grace, reason);
     SyncRenownServerHeartbeat();
 }
@@ -205,7 +205,7 @@ public Action Timer_RenownSeatTick(Handle timer)
     {
         if (IsRenownSeatTaken(g_SeatSteamIds[index]))
         {
-            RenownChatAll("{value}%s{reset} is back with the team.", g_SeatNames[index]);
+            RenownChatAll("{value}%s{reset} is back with the team", g_SeatNames[index]);
             RemoveRenownSeatHold(index);
             continue;
         }
@@ -229,7 +229,7 @@ public Action Timer_RenownSeatTick(Handle timer)
 void OpenRenownSeat(const char[] steamId, const char[] seatName, const char[] reason)
 {
     g_SeatsOpened++;
-    RenownChatAll("{value}%s{reset}'s seat is open. The queue sends a reinforcement when one is waiting.", seatName);
+    RenownChatAll("{value}%s{reset}'s seat is open for the queue", seatName);
     LogMessage("Renown opened the seat of %s (%s)", steamId, reason);
     ReportRenownLeaver(steamId, reason);
     SyncRenownServerHeartbeat();
@@ -330,13 +330,17 @@ public Action CommandRenownSeats(int client, int args)
 {
     if (g_SeatCount == 0)
     {
-        ReplyToCommand(client, "[Renown] No seats are held. Open seats this run: %d.", GetRenownOpenRedSlots());
+        RenownReply(client, "No seats held, {value}%d{reset} open this run", GetRenownOpenRedSlots());
         return Plugin_Handled;
     }
     int now = GetTime();
     for (int index = 0; index < g_SeatCount; index++)
     {
-        ReplyToCommand(client, "[Renown] %s (%s): held %d s more", g_SeatNames[index], g_SeatSteamIds[index], GetRenownSeatHoldEnd(index) - now);
+        RenownConsole(client, "%s (%s): held %d s more", g_SeatNames[index], g_SeatSteamIds[index], GetRenownSeatHoldEnd(index) - now);
+    }
+    if (GetCmdReplySource() == SM_REPLY_TO_CHAT)
+    {
+        RenownReply(client, "Sent to your console");
     }
     return Plugin_Handled;
 }

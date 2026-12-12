@@ -30,12 +30,12 @@ public Action CommandRenownMenu(int client, int args)
 {
     if (client == 0)
     {
-        RenownReply(client, "The Renown menu only opens in game.");
+        RenownReply(client, "The menu only opens in game");
         return Plugin_Handled;
     }
     if (!IsRenownPlayer(client))
     {
-        RenownReply(client, "Pick a team first, then type !renown again.");
+        RenownReply(client, "Pick a team first, then type {cmd}!renown{reset}");
         return Plugin_Handled;
     }
     ShowRenownMainMenu(client);
@@ -61,28 +61,29 @@ public Action CommandRenownStats(int client, int args)
     EnsureWeeklyBoostPeriod(client);
     char played[32];
     FormatRenownPlayTime(g_Stats[client][Stat_TimePlayedSeconds], played, sizeof(played));
-    RenownChat(client, "Career level {value}%d{reset} (%d XP). Season level {value}%d{reset} (%d XP). Support %d XP.", GetCareerLevel(client), GetCookieInt(client, g_CookieCareerXp), GetSeasonLevel(client), GetCookieInt(client, g_CookieSeasonXp), GetCookieInt(client, g_CookieTeamSupportXp));
-    RenownChat(client, "Kills {value}%d{reset}, deaths %d, damage {value}%d{reset}, healing {value}%d{reset}, credits {value}%d{reset}, waves %d.", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared]);
-    RenownChat(client, "Played %s. Best wave {value}%d{reset}. Missions %d. Ducks %d. 2x bank %d of %d used.", played, g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_WeeklyBoostConsumed[client], RENOWN_WEEKLY_BOOST_CAP);
-    RenownChat(client, "Extractions {value}%d{reset}. Banked {value}%d XP{reset}, best haul %d XP.", g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul]);
-    RenownChat(client, "Tokens {value}%d{reset}. Spell Shards {value}%d{reset}. Type !renown for the full menu.", CountPlayerTokens(client), GetRenownSpellShards(client));
+    RenownConsole(client, "Career level %d (%d XP). Season level %d (%d XP). Support %d XP", GetCareerLevel(client), GetCookieInt(client, g_CookieCareerXp), GetSeasonLevel(client), GetCookieInt(client, g_CookieSeasonXp), GetCookieInt(client, g_CookieTeamSupportXp));
+    RenownConsole(client, "Kills %d, deaths %d, damage %d, healing %d, credits %d, waves %d", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared]);
+    RenownConsole(client, "Played %s. Best wave %d. Missions %d. Ducks %d. 2x bank %d of %d used", played, g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_WeeklyBoostConsumed[client], RENOWN_WEEKLY_BOOST_CAP);
+    RenownConsole(client, "Extractions %d. Banked %d XP, best haul %d XP", g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul]);
+    RenownConsole(client, "Tokens %d. Spell Shards %d. Type {cmd}!renown{reset} for the full menu", CountPlayerTokens(client), GetRenownSpellShards(client));
+    RenownChat(client, "Stats sent to your console");
     return Plugin_Handled;
 }
 
 public Action CommandSetMode(int client, int args)
 {
-    if (args < 1) { RenownReply(client, "Usage: sm_renown_mode <mission|expedition|aot>"); return Plugin_Handled; }
+    if (args < 1) { RenownReply(client, "Pick a mode: mission, expedition or aot"); return Plugin_Handled; }
     char mode[24]; GetCmdArg(1, mode, sizeof(mode));
     if (StrEqual(mode, "mission", false)) strcopy(mode, sizeof(mode), "rift");
     RenownMode previous = g_Mode;
-    if (!SetModeFromString(mode)) { RenownReply(client, "Usage: sm_renown_mode <mission|expedition|aot>"); return Plugin_Handled; }
+    if (!SetModeFromString(mode)) { RenownReply(client, "{error}Unknown mode{reset}, pick mission, expedition or aot"); return Plugin_Handled; }
     // Another mode is another mission: between waves on an MvM map it starts
     // a new run, with no upgrades or cash from the old one (modes.inc).
     if (g_Mode != previous && ResetRenownMvmMission("a mode switch"))
     {
         StartRenownRun();
     }
-    RenownReply(client, "Mode set to {value}%s{reset}.", GetModeDisplayName());
+    RenownReply(client, "Mode set to {value}%s{reset}", GetModeDisplayName());
     return Plugin_Handled;
 }
 
@@ -94,8 +95,8 @@ public Action CommandStartRun(int client, int args)
         ResetRenownMvmMission("a new run");
     }
     StartRenownRun();
-    RenownReply(client, "Started a {value}%s{reset}.", GetModeDisplayName());
+    RenownReply(client, "Started a {value}%s{reset}", GetModeDisplayName());
     return Plugin_Handled;
 }
-public Action CommandSync(int client, int args) { FlushAllPlayers(); RenownReply(client, "Saved everyone to SQLite and queued a sync."); return Plugin_Handled; }
-public Action CommandReloadContracts(int client, int args) { LoadContracts(); RegisterContractEventHooks(); RenownReply(client, "Loaded {value}%d{reset} contracts from the server store.", g_ContractCount); return Plugin_Handled; }
+public Action CommandSync(int client, int args) { FlushAllPlayers(); RenownReply(client, "Saved all players, sync queued"); return Plugin_Handled; }
+public Action CommandReloadContracts(int client, int args) { LoadContracts(); RegisterContractEventHooks(); RenownReply(client, "Loaded {value}%d{reset} contracts", g_ContractCount); return Plugin_Handled; }

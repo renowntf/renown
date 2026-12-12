@@ -65,11 +65,11 @@ void DefeatRenownBoss()
     }
     if (count > 0)
     {
-        RenownChatAll("{value}%s{reset} is down! %d merc%s earned {value}+%d XP{reset}.", g_RenownBossNames[type], count, count == 1 ? "" : "s", xp);
+        RenownChatAll("{value}%s{reset} is down: {value}+%d XP{reset} each", g_RenownBossNames[type], xp);
     }
     else
     {
-        RenownChatAll("{value}%s{reset} is down.", g_RenownBossNames[type]);
+        RenownChatAll("{value}%s{reset} is down", g_RenownBossNames[type]);
     }
     LogMessage("Renown: %s defeated, %d merc%s credited", g_RenownBossIds[type], count, count == 1 ? "" : "s");
     char announcement[160];
@@ -123,7 +123,7 @@ void EscapeRenownBoss(bool vanish)
         EmitGameSoundToAll("Halloween.spell_spawn_boss_disappear", boss);
         AcceptEntityInput(boss, "Kill");
     }
-    RenownChatAll("{value}%s{reset} got away. No bonus this time.", g_RenownBossNames[type]);
+    RenownChatAll("{value}%s{reset} got away, no bonus", g_RenownBossNames[type]);
     LogMessage("Renown: %s got away", g_RenownBossIds[type]);
 }
 
@@ -189,7 +189,7 @@ void TickRenownBosses()
         // A summoned MONOCULUS! leaves with no escape event: it got away.
         int type = g_BossType;
         ReleaseRenownBoss();
-        RenownChatAll("{value}%s{reset} got away. No bonus this time.", g_RenownBossNames[type]);
+        RenownChatAll("{value}%s{reset} got away, no bonus", g_RenownBossNames[type]);
         LogMessage("Renown: %s got away (removed by TF2)", g_RenownBossIds[type]);
         return;
     }

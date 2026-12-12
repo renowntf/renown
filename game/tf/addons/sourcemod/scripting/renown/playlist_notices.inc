@@ -58,17 +58,17 @@ void PrintRenownPlaylistSummary(int client, bool asCommand)
     int configured = GetConfiguredRenownPlaylist();
     if (configured < 0)
     {
-        RenownSay(client, asCommand, "This server is not on a playlist. It runs {value}%s{reset} on %s.", GetModeDisplayName(), g_CurrentMap);
+        RenownSay(client, asCommand, "No playlist: {value}%s{reset} on %s", GetModeDisplayName(), g_CurrentMap);
         return;
     }
     if (!g_PlaylistActive)
     {
-        RenownSay(client, asCommand, "{value}%s{reset}: the schedule could not be reached, so this map runs plain %s rules.", g_RenownPlaylistLabels[configured], GetModeDisplayName());
+        RenownSay(client, asCommand, "{error}Schedule offline:{reset} plain %s rules", GetModeDisplayName());
         return;
     }
     char current[192];
     GetRenownPlaylistCurrentLabel(current, sizeof(current));
-    RenownSay(client, asCommand, "{value}%s{reset}: %s.", g_RenownPlaylistLabels[g_Playlist.playlist], current);
+    RenownSay(client, asCommand, "{value}%s{reset}: %s", g_RenownPlaylistLabels[g_Playlist.playlist], current);
     bool anyModifier = false;
     for (int index = 0; index < RENOWN_MODIFIER_COUNT; index++)
     {
@@ -80,13 +80,13 @@ void PrintRenownPlaylistSummary(int client, bool asCommand)
     }
     if (!anyModifier && asCommand)
     {
-        RenownSay(client, asCommand, "No modifiers this window.");
+        RenownSay(client, asCommand, "No modifiers this window");
     }
     if (g_RenownPlaylistXpMultiplier != 1.0)
     {
         char multiplier[16];
         FormatRenownMultiplier(g_RenownPlaylistXpMultiplier, multiplier, sizeof(multiplier));
-        RenownSay(client, asCommand, "Credits are worth {value}%sx{reset} Renown XP here.", multiplier);
+        RenownSay(client, asCommand, "Credits earn {value}%sx{reset} Renown XP here", multiplier);
     }
     if (asCommand && g_Playlist.windowEndsAt > 0)
     {
@@ -95,26 +95,26 @@ void PrintRenownPlaylistSummary(int client, bool asCommand)
         {
             char duration[32];
             FormatRenownDuration(left, duration, sizeof(duration));
-            RenownSay(client, asCommand, "This window ends in {value}%s{reset}.", duration);
+            RenownSay(client, asCommand, "Window ends in {value}%s{reset}", duration);
         }
         else
         {
-            RenownSay(client, asCommand, "This window has ended; the next one is being loaded.");
+            RenownSay(client, asCommand, "Window ended, loading the next one");
         }
     }
     if (g_PlaylistOutOfWindow)
     {
-        RenownSay(client, asCommand, "{error}This map has left the rotation.{reset} After this run: {value}%s{reset} on %s.", g_Playlist.nextTitle, g_Playlist.nextMap);
+        RenownSay(client, asCommand, "After this run: {value}%s{reset} on %s", g_Playlist.nextTitle, g_Playlist.nextMap);
     }
     else if (g_Playlist.nextMap[0] != '\0')
     {
         if (asCommand)
         {
-            RenownSay(client, asCommand, "Next: {value}%s{reset} on %s.", g_Playlist.nextTitle, g_Playlist.nextMap);
+            RenownSay(client, asCommand, "Next: {value}%s{reset} on %s", g_Playlist.nextTitle, g_Playlist.nextMap);
         }
         else
         {
-            RenownSay(client, asCommand, "Next: {value}%s{reset} on %s. Type {value}!playlist{reset} for details.", g_Playlist.nextTitle, g_Playlist.nextMap);
+            RenownSay(client, asCommand, "Next: {value}%s{reset}, {cmd}!playlist{reset} for more", g_Playlist.nextTitle);
         }
     }
 }
@@ -134,11 +134,11 @@ void AnnounceRenownPlaylistWave()
     }
     else if (g_PlaylistOutOfWindow)
     {
-        RenownChatAll("{value}%s{reset} | %s | Last run here, then {value}%s{reset}", g_RenownPlaylistLabels[g_Playlist.playlist], modifiers, g_Playlist.nextTitle);
+        RenownChatAll("%s | Last run, then {value}%s{reset}", modifiers, g_Playlist.nextTitle);
     }
     else
     {
-        RenownChatAll("{value}%s{reset} | %s | Next: {value}%s{reset} on %s", g_RenownPlaylistLabels[g_Playlist.playlist], modifiers, g_Playlist.nextTitle, g_Playlist.nextMap);
+        RenownChatAll("%s | Next: {value}%s{reset}", modifiers, g_Playlist.nextTitle);
     }
 }
 
@@ -156,7 +156,11 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
     {
         char current[64];
         GetConVarString(g_CvarPlaylist, current, sizeof(current));
-        RenownReply(client, "Usage: sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|off|default>. Current: %s%s.", current[0] != '\0' ? current : "off", g_PlaylistAdminOverrideSet ? " (set by an admin)" : "");
+        RenownConsole(client, "Usage: sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|off|default>. Current: %s%s", current[0] != '\0' ? current : "off", g_PlaylistAdminOverrideSet ? " (set by an admin)" : "");
+        if (GetCmdReplySource() == SM_REPLY_TO_CHAT)
+        {
+            RenownReply(client, "Sent to your console");
+        }
         return Plugin_Handled;
     }
     char id[32];
@@ -169,14 +173,15 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
         g_PlaylistAdminOverrideSet = false;
         g_PlaylistAdminOverride[0] = '\0';
         LogAction(client, -1, "\"%L\" handed the Renown playlist back to the server config", client);
-        RenownReply(client, "The server config decides the playlist again from the next map on.");
+        RenownReply(client, "Server config picks the playlist from next map");
         return Plugin_Handled;
     }
     bool off = StrEqual(id, "off") || StrEqual(id, "none");
     int playlist = off ? -1 : FindRenownPlaylist(id);
     if (!off && playlist == -1)
     {
-        RenownReply(client, "{error}Unknown playlist %s.{reset} Use missions, expeditions, blitz, elite, raid, escort, off or default.", id);
+        RenownReply(client, "{error}Unknown playlist:{reset} %s", id);
+        RenownConsole(client, "Playlists: missions, expeditions, blitz, elite, raid, escort, off or default");
         return Plugin_Handled;
     }
     g_PlaylistAdminOverrideSet = true;
@@ -192,12 +197,12 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
     LogAction(client, -1, "\"%L\" set the Renown playlist to %s", client, off ? "off" : g_RenownPlaylistIds[playlist]);
     if (off)
     {
-        RenownReply(client, "Playlist off. Reloading %s with renown_mode rules.", g_CurrentMap);
+        RenownReply(client, "Playlist off, reloading %s", g_CurrentMap);
         BeginRenownPlaylistRotation(Rotation_AdminOff, false);
     }
     else
     {
-        RenownReply(client, "Playlist set to {value}%s{reset}. Asking the schedule, then reloading.", g_RenownPlaylistLabels[playlist]);
+        RenownReply(client, "Playlist set to {value}%s{reset}, reloading", g_RenownPlaylistLabels[playlist]);
         BeginRenownPlaylistRotation(Rotation_Admin, true);
     }
     return Plugin_Handled;

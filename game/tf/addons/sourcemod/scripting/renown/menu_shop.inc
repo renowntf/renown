@@ -65,7 +65,7 @@ public int RenownSpellsMenuHandler(Menu menu, MenuAction action, int client, int
     // Same path as sm_renown_spell, which checks ownership again.
     if (!EquipRenownSpell(client, spellId))
     {
-        RenownChat(client, "{error}You do not own that spell anymore.");
+        RenownChat(client, "{error}You no longer own that spell");
     }
     ShowRenownSpellsMenu(client, firstItem);
     return 0;

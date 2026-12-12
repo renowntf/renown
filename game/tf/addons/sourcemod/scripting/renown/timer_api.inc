@@ -43,7 +43,7 @@ void SubmitRenownTimedRun()
     HTTPRequest request = NewRenownTimerRequest("runs");
     if (request == null)
     {
-        RenownChatAll("Records need the web API, so this time was not saved.");
+        RenownChatAll("{error}Time not saved:{reset} no records on this server");
         return;
     }
     char serverId[64], map[PLATFORM_MAX_PATH];
@@ -97,7 +97,7 @@ void SubmitRenownTimedRun()
     request.Post(body, OnRenownTimerSubmitResponse, g_TimerFinishSerial);
     delete body;
 #else
-    RenownChatAll("Records need the web API, so this time was not saved.");
+    RenownChatAll("{error}Time not saved:{reset} no records on this server");
 #endif
 }
 
@@ -107,7 +107,7 @@ void RequestRenownTimerBoard(int client, const char[] mission, const char[] trac
     HTTPRequest request = NewRenownTimerRequest("board");
     if (request == null)
     {
-        RenownReply(client, "{error}Records need the web API, and this server is not linked to it.");
+        RenownReply(client, "{error}This server is not linked to the records");
         return;
     }
     request.AppendQueryParam("missionId", "%s", mission);
@@ -125,7 +125,7 @@ void RequestRenownTimerCompareFor(int client, const char[] mission, const char[]
     HTTPRequest request = NewRenownTimerRequest("compare");
     if (request == null)
     {
-        RenownReply(client, "{error}Records need the web API, and this server is not linked to it.");
+        RenownReply(client, "{error}This server is not linked to the records");
         return;
     }
     request.AppendQueryParam("missionId", "%s", mission);
@@ -145,7 +145,7 @@ void RequestRenownTimerRanking(int client, const char[] steamId)
     HTTPRequest request = NewRenownTimerRequest(endpoint);
     if (request == null)
     {
-        RenownReply(client, "{error}Records need the web API, and this server is not linked to it.");
+        RenownReply(client, "{error}This server is not linked to the records");
         return;
     }
     request.Get(OnRenownTimerRankingResponse, PackRenownTimerAsk(client, RENOWN_TIMER_ASK_RANK));

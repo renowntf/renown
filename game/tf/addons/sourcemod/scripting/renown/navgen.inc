@@ -274,18 +274,19 @@ public Action CommandRenownGenerateMissingNavs(int client, int args)
 {
     if (g_RenownNavActive)
     {
-        RenownReply(client, "Missing-nav generation is already running.");
+        RenownReply(client, "Nav generation is already running");
         return Plugin_Handled;
     }
     if (!RenownNavQueueMaps())
     {
-        RenownReply(client, "Could not read the maps folder.");
+        RenownReply(client, "{error}Could not read the maps folder{reset}");
         return Plugin_Handled;
     }
     int humans = RenownNavHumanCount();
     if (humans > 0 && !g_CvarRenownNavGenAllowPlayers.BoolValue)
     {
-        RenownReply(client, "Refusing to interrupt %d human player(s). Set renown_navgen_allow_players 1 or run with an empty server.", humans);
+        RenownReply(client, "{error}Refused, %d players are on{reset}", humans);
+        RenownConsole(client, "Set {cmd}renown_navgen_allow_players 1{reset} or run with an empty server.");
         return Plugin_Handled;
     }
     if (humans > 0 && g_CvarRenownNavGenKickPlayers.BoolValue)
@@ -300,11 +301,11 @@ public Action CommandRenownGenerateMissingNavs(int client, int args)
     }
     if (g_RenownNavQueue.Length == 0)
     {
-        RenownReply(client, "Every BSP in maps/ already has a matching NAV.");
+        RenownReply(client, "Every map already has a nav");
         return Plugin_Handled;
     }
     g_RenownNavActive = true;
-    RenownReply(client, "Queued %d missing navigation mesh(es). The server will change maps and reload each map after nav_generate.", g_RenownNavQueue.Length);
+    RenownChatLog(ADMFLAG_GENERIC, "Queued %d missing navigation mesh(es). The server will change maps and reload each map after nav_generate.", g_RenownNavQueue.Length);
     RenownNavGenerateNext();
     return Plugin_Handled;
 }
@@ -313,10 +314,10 @@ public Action CommandRenownNavGenStatus(int client, int args)
 {
     if (!g_RenownNavActive || g_RenownNavQueue == null)
     {
-        RenownReply(client, "Nav generation is idle.");
+        RenownChatLog(ADMFLAG_GENERIC, "Nav generation is idle");
         return Plugin_Handled;
     }
-    RenownReply(client, "Nav generation: %d/%d complete; current %s", g_RenownNavCursor, g_RenownNavQueue.Length, g_RenownNavCurrent[0] == '\0' ? "changing map" : g_RenownNavCurrent);
+    RenownChatLog(ADMFLAG_GENERIC, "Nav generation: %d/%d complete; current %s", g_RenownNavCursor, g_RenownNavQueue.Length, g_RenownNavCurrent[0] == '\0' ? "changing map" : g_RenownNavCurrent);
     return Plugin_Handled;
 }
 

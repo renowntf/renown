@@ -7,7 +7,7 @@ public Action CommandRenownTimerHud(int client, int args)
 {
     if (client < 1 || !IsClientInGame(client))
     {
-        RenownReply(client, "The run timer HUD only shows in game.");
+        RenownReply(client, "The run timer HUD only shows in game");
         return Plugin_Handled;
     }
     g_TimerHudOn[client] = !g_TimerHudOn[client];
@@ -19,15 +19,16 @@ public Action CommandRenownTimerHud(int client, int args)
     {
         ClearSyncHud(client, g_TimerHudSync);
     }
-    RenownReply(client, "Run timer HUD {value}%s{reset}. Type !hud to turn it %s.", g_TimerHudOn[client] ? "on" : "off", g_TimerHudOn[client] ? "off" : "back on");
+    RenownReply(client, "Run timer HUD {value}%s{reset}, {cmd}!hud{reset} toggles it", g_TimerHudOn[client] ? "on" : "off");
     return Plugin_Handled;
 }
 
 public Action CommandRenownTimerRecordsLink(int client, int args)
 {
-    char web[256];
+    char web[256], link[256];
     GetRenownPortalUrl(web, sizeof(web));
-    RenownReply(client, "Every record, board and season ranking: {value}%s/records{reset}", web);
+    FormatRenownAdvertLink(web, link, sizeof(link));
+    RenownReply(client, "Records and rankings: {cmd}%s/records{reset}", link);
     return Plugin_Handled;
 }
 
@@ -72,13 +73,13 @@ public Action CommandRenownTimerPersonalBest(int client, int args)
     }
     else if (client < 1)
     {
-        RenownReply(client, "Usage from the server console: sm_pb <name>");
+        RenownConsole(client, "Usage: sm_pb <name>");
         return Plugin_Handled;
     }
     char steamId[32];
     if (!GetClientAuthId(subject, AuthId_SteamID64, steamId, sizeof(steamId), true))
     {
-        RenownReply(client, "{error}Steam has not confirmed that merc yet. Try again in a moment.");
+        RenownReply(client, "{error}Steam has not confirmed that merc yet");
         return Plugin_Handled;
     }
     char mission[RENOWN_MAX_RUN_MISSION], track[16];
@@ -105,13 +106,13 @@ public Action CommandRenownTimerSplits(int client, int args)
 {
     if (client < 1)
     {
-        RenownReply(client, "Use !splits in game.");
+        RenownReply(client, "{cmd}!splits{reset} only works in game");
         return Plugin_Handled;
     }
     char steamId[32];
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
     {
-        RenownReply(client, "{error}Steam has not confirmed your account yet. Try again in a moment.");
+        RenownReply(client, "{error}Steam has not confirmed your account yet");
         return Plugin_Handled;
     }
     // The run's compare answer already has them: no need to ask again.
@@ -142,13 +143,13 @@ public Action CommandRenownTimerRank(int client, int args)
 {
     if (client < 1)
     {
-        RenownReply(client, "Use !rank in game.");
+        RenownReply(client, "{cmd}!rank{reset} only works in game");
         return Plugin_Handled;
     }
     char steamId[32];
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
     {
-        RenownReply(client, "{error}Steam has not confirmed your account yet. Try again in a moment.");
+        RenownReply(client, "{error}Steam has not confirmed your account yet");
         return Plugin_Handled;
     }
     if (!CheckRenownTimerApi(client) || !AllowRenownTimerAsk(client))
@@ -193,11 +194,11 @@ int FindRenownTimerMercByName(int client, const char[] query)
     }
     if (matches == 0)
     {
-        RenownReply(client, "{error}No merc here has a name with \"%s\" in it.", query);
+        RenownReply(client, "{error}No merc here matches \"%s\"", query);
     }
     else
     {
-        RenownReply(client, "{error}%d mercs match \"%s\". Type more of the name.", matches, query);
+        RenownReply(client, "{error}%d mercs match \"%s\"{reset}, type more", matches, query);
     }
     return -1;
 }
@@ -207,12 +208,12 @@ bool CheckRenownTimerApi(int client)
 #if defined _ripext_included_
     if (!IsRenownTimerApiReady())
     {
-        RenownReply(client, "{error}Records need the web API, and this server is not linked to it.");
+        RenownReply(client, "{error}This server is not linked to the records");
         return false;
     }
     return true;
 #else
-    RenownReply(client, "{error}Records need the web API. This server was built without REST in Pawn, so it keeps no records.");
+    RenownReply(client, "{error}This server keeps no records");
     return false;
 #endif
 }
@@ -227,7 +228,7 @@ bool AllowRenownTimerAsk(int client)
     if (now < g_TimerNextAskAt[client])
     {
         int wait = RoundToCeil(g_TimerNextAskAt[client] - now);
-        RenownReply(client, "{error}Wait %d more second%s before asking the records again.", wait, wait == 1 ? "" : "s");
+        RenownReply(client, "{error}Wait %d more second%s{reset} to ask again", wait, wait == 1 ? "" : "s");
         return false;
     }
     g_TimerNextAskAt[client] = now + RENOWN_TIMER_ASK_COOLDOWN;
@@ -242,7 +243,7 @@ bool PrepareRenownTimerLookup(int client, char[] mission, int missionLength, cha
     }
     if (!ResolveRenownTimerTrack(track, trackLength) || !ResolveRenownTimerMission(mission, missionLength))
     {
-        RenownReply(client, "Records are kept for Missions, Blitz and Elite Ops. This server is not running one right now. See them all with !records.");
+        RenownReply(client, "{error}No timed mission here{reset}, see {cmd}!records{reset}");
         return false;
     }
     return AllowRenownTimerAsk(client);

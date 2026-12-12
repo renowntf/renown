@@ -141,7 +141,7 @@ bool BuyRenownAugment(int client, RenownAugment augment)
 {
     if (!IsRenownInvasionBluPlayer(client) || !IsRenownInUpgradeZone(client) || !CanBuyRenownAugment(client, augment))
     {
-        RenownChat(client, "{error}Buy augmentations inside the BLU upgrade station, with enough credits.");
+        RenownChat(client, "{error}Needs the BLU upgrade station and credits");
         return false;
     }
     if (!SpendRenownInvasionCredits(client, g_RenownAugmentPrices[augment]))
@@ -151,7 +151,7 @@ bool BuyRenownAugment(int client, RenownAugment augment)
     g_RenownAugmentBits[client] |= 1 << view_as<int>(augment);
     ApplyRenownAugments(client);
     EmitGameSoundToClient(client, "MVM.PlayerUpgraded");
-    RenownChat(client, "Augmentation {value}%s{reset} installed.", g_RenownAugmentLabels[augment]);
+    RenownChat(client, "Augmentation {value}%s{reset} installed", g_RenownAugmentLabels[augment]);
     RenownTrace("invasion_augment", "client=%d augment=%s credits=%d", client, g_RenownAugmentIds[augment], GetRenownInvasionCredits(client));
     return true;
 }

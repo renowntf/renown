@@ -221,11 +221,11 @@ public void RenownTest_WeaponMastery()
     FormatRenownWeaponStrike("Alice", "Direct Hit III: Trusted", "", 300, line, sizeof(line), false);
     AssertStrEq("a rank", line, "Alice's Direct Hit reached III: Trusted (+300 XP)");
     FormatRenownWeaponStrike("Alice", "Direct Hit V: Mastered", "Direct Hit Master", 1000, line, sizeof(line), false);
-    AssertStrEq("a title", line, "Alice is now a Direct Hit Master! (+1,000 XP)");
+    AssertStrEq("a title", line, "Alice is now a Direct Hit Master (+1,000 XP)");
     FormatRenownWeaponStrike("Bob", "Armorer", "Armorer", 2500, line, sizeof(line), false);
-    AssertStrEq("a title with a vowel", line, "Bob is now an Armorer! (+2,500 XP)");
+    AssertStrEq("a title with a vowel", line, "Bob is now an Armorer (+2,500 XP)");
     FormatRenownWeaponStrike("Bob", "Mann Co. Arsenal", "Mann Co. Arsenal", 10000, line, sizeof(line), false);
-    AssertStrEq("the last milestone", line, "Bob is now a Mann Co. Arsenal! (+10,000 XP)");
+    AssertStrEq("the last milestone", line, "Bob is now a Mann Co. Arsenal (+10,000 XP)");
     FormatRenownWeaponStrike("Bob", "Ali Baba's Wee Booties II: Broken In", "", 200, line, sizeof(line), false);
     AssertStrEq("a long weapon name", line, "Bob's Ali Baba's Wee Booties reached II: Broken In (+200 XP)");
     FormatRenownWeaponStrike("Bob", "Something", "", 0, line, sizeof(line), false);

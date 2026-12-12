@@ -25,7 +25,9 @@
 
 #include "renown/global_chat_rules.inc"
 
-#define RENOWN_GLOBAL_CHAT_PREFIX "\x01\x0799CCFF[Global]\x01 "
+// Same shape as the Renown tag (a word in colour, no brackets), in BLU chat
+// blue so a player's line from another server reads apart from server news.
+#define RENOWN_GLOBAL_CHAT_PREFIX "\x01\x0799CCFFGlobal\x01 "
 // The API holds a poll for 25 seconds: the request waits a little longer.
 #define RENOWN_GLOBAL_CHAT_POLL_TIMEOUT 40
 // An answer with no lines sooner than this was not held: wait before asking.
@@ -147,7 +149,7 @@ stock void PrintRenownGlobalChatLine(const char[] rawName, const char[] rawSourc
             if (!g_RenownGlobalChatHinted[client])
             {
                 g_RenownGlobalChatHinted[client] = true;
-                RenownChat(client, "Type {value}!g <message>{reset} to write to every server and renown.tf.");
+                RenownChat(client, "Type {cmd}!g <message>{reset} to chat on every server");
             }
         }
         first = false;
@@ -163,19 +165,19 @@ public Action Command_RenownGlobalChat(int client, int args)
 {
     if (client == 0)
     {
-        RenownReply(client, "The global chat is written from in game: !g <message>.");
+        RenownReply(client, "Global chat is in game only: {cmd}!g <message>{reset}");
         return Plugin_Handled;
     }
     if (!RenownGlobalChatOn())
     {
-        RenownReply(client, "{error}The global chat is off on this server.");
+        RenownReply(client, "{error}Global chat is off on this server");
         return Plugin_Handled;
     }
     char text[RENOWN_GLOBAL_CHAT_TEXT];
     GetCmdArgString(text, sizeof(text));
     if (!CleanRenownGlobalChatText(text))
     {
-        RenownReply(client, "Type {value}!g <message>{reset} to write to every server and renown.tf.");
+        RenownReply(client, "Type {cmd}!g <message>{reset} to chat on every server");
         return Plugin_Handled;
     }
     SendRenownGlobalChat(client, text);
@@ -189,18 +191,18 @@ void SendRenownGlobalChat(int client, const char[] text)
     char url[256], token[256], serverId[64], steamId[32], name[MAX_NAME_LENGTH];
     if (!GetRenownServerEndpoint("/server-chat", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)) || serverId[0] == '\0')
     {
-        RenownReply(client, "{error}The global chat is not set up on this server.");
+        RenownReply(client, "{error}Global chat is not set up on this server");
         return;
     }
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
     {
-        RenownReply(client, "{error}Steam has not confirmed your account yet. Try again in a moment.");
+        RenownReply(client, "{error}Steam has not confirmed your account yet");
         return;
     }
     float now = GetEngineTime();
     if (!CanRenownGlobalChatSend(g_RenownGlobalChatBusy[client], now, g_RenownGlobalChatNext[client]))
     {
-        RenownReply(client, "{error}One line at a time.");
+        RenownReply(client, "{error}One line at a time");
         return;
     }
     g_RenownGlobalChatBusy[client] = true;
@@ -224,7 +226,7 @@ void SendRenownGlobalChat(int client, const char[] text)
     delete payload;
 #else
     #pragma unused text
-    RenownReply(client, "{error}The global chat is not set up on this server.");
+    RenownReply(client, "{error}Global chat is not set up on this server");
 #endif
 }
 
@@ -326,7 +328,7 @@ public void OnRenownGlobalChatPosted(HTTPResponse response, any userId)
         return;
     }
     LogError("Renown global chat line failed with HTTP status %d", response.Status);
-    RenownChat(client, "{error}The global chat did not answer. Your line was not sent.");
+    RenownChat(client, "Line not sent: {error}global chat did not answer");
 }
 
 // Waits before the next poll after a failure or an answer that was not held.

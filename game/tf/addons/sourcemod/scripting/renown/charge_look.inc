@@ -50,7 +50,7 @@ void AnnounceRenownChargedRobot(int bot, RenownTier tier)
     {
         char traits[96];
         FormatRenownChaosTraits(bot, traits, sizeof(traits));
-        RenownChatAll("\x07%06X%s %s{reset} incoming! Chaos traits: {value}%s{reset}.", PackRenownTierColor(tier), g_RenownTierLabels[tier], label, traits);
+        RenownChatAll("\x07%06X%s %s{reset}: {value}%s{reset}", PackRenownTierColor(tier), g_RenownTierLabels[tier], label, traits);
         PlayRenownChaosArrivalSound();
         return;
     }
@@ -63,7 +63,7 @@ void AnnounceRenownChargedRobot(int bot, RenownTier tier)
     }
     g_RenownNextThreatNoticeAt = now + RENOWN_THREAT_NOTICE_INTERVAL;
     bool giant = IsRenownGiantRobot(bot);
-    RenownChatAll("\x07%06X%s %s{reset} incoming: %.1fx health, hits %.2fx harder.", PackRenownTierColor(tier), g_RenownTierLabels[tier], label, GetRenownChargeHealthFactor(tier, giant), GetRenownChargeDamageFactor(tier, giant));
+    RenownChatAll("\x07%06X%s %s{reset}: {value}%.1fx health{reset}", PackRenownTierColor(tier), g_RenownTierLabels[tier], label, GetRenownChargeHealthFactor(tier, giant));
 }
 
 // A charged robot's bounty: XP to the merc who destroyed it and half to the
@@ -98,10 +98,10 @@ void PayRenownRareKill(int victim, RenownTier tier, int attacker, int assister)
     GetRenownThreatClassLabel(victim, label, sizeof(label));
     if (tier == Tier_Chaos)
     {
-        RenownChatAll("{value}%N{reset} destroyed a \x07%06X%s %s{reset} (+%d XP, +%d Spell Shards).", attacker, PackRenownTierColor(tier), g_RenownTierLabels[tier], label, xp, RENOWN_CHAOS_KILL_SHARDS);
+        RenownChatAll("{value}%N{reset} got a \x07%06X%s{reset} kill", attacker, PackRenownTierColor(tier), g_RenownTierLabels[tier]);
         return;
     }
-    RenownChatAll("{value}%N{reset} destroyed a \x07%06X%s %s{reset} (+%d XP).", attacker, PackRenownTierColor(tier), g_RenownTierLabels[tier], label, xp);
+    RenownChatAll("{value}%N{reset} got a \x07%06X%s{reset} kill", attacker, PackRenownTierColor(tier), g_RenownTierLabels[tier]);
 }
 
 // A charged robot died (events.inc): its look goes now, and a Volatile one
