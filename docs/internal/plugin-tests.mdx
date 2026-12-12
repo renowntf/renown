@@ -106,6 +106,8 @@ The runner also fails the run on any SourceMod exception from the plugins during
 | `22 robots spawned, 0 killed, 22 alive ... farthest 318 units` on cp_foundry | A map without a flag gave the robots nothing to walk to. The pressure marker leads them to the mercs there too. |
 | `Renown could not hook event mvm_kill_robot` | TF2 has no such event, so the "Keep the feed moving" season contract could not progress. It counts `renown_robot_destroyed` now. Sniper headshots read the wrong field, and the Tank and Sentry Buster stats came from events that name no player. |
 
+**What it found (12 December 2026):** on cp_foundry, live, wave 1 never ended: a few robots stood at -1112 -487 and could not be hurt. `navmesh.smx` reads the community mesh Renown ships in `tf/maps` (2139 areas), while TF2's bots path on the game's own mesh in `tf2_misc.vpk` (1874 areas), which the game's file system finds first. The hiding spots Renown moved robots to were on a roof at z 192 and a ledge at -1111 -487 where the game's mesh has no area, and every spot that passed Renown's stuck checks went into its spawn cache, which is tried first. Renown now takes a nav spot, nav place, cached spot or expedition place only on the walk network, and drops cached spots off it from the cache and the database once per map.
+
 ## In GitHub CI
 
 The server tests do not run from this repo: it is public, and the runner is our own build VM, where a stranger's pull request must never run code. The workflow lives in the private `renowntf/renown-ci` repo, checks out `renowntf/renown` master and runs `bun tools/ci-tf2-tests.ts`, which runs the same on a dev machine, so a red CI run repeats locally with one command.

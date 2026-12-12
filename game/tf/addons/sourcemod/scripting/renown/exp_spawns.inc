@@ -90,7 +90,8 @@ bool IsRenownSeenByMerc(const float feet[3], float scale)
     return false;
 }
 
-// Every rule but the spread, for one point. `dest` is where the robot stands.
+// Every rule but the spread, for one point. `dest` is where the robot stands,
+// on the walk network (a bot can walk out of it).
 bool IsRenownExpeditionSpawnOk(const float point[3], float dest[3], int bot, float scale)
 {
     float nearest = GetRenownNearestMercDistance(point);
@@ -98,7 +99,7 @@ bool IsRenownExpeditionSpawnOk(const float point[3], float dest[3], int bot, flo
     {
         return false;
     }
-    return FindRenownSpotAt(point, dest, bot, scale) && !IsRenownSeenByMerc(dest, scale);
+    return FindRenownSpotAt(point, dest, bot, scale) && IsRenownNavSpotOpen(dest) && !IsRenownSeenByMerc(dest, scale);
 }
 
 float GetRenownSpawnSpread(const float point[3])
