@@ -28,6 +28,23 @@ public Action Timer_RenownSync(Handle timer)
     return Plugin_Continue;
 }
 
+// The next sync sequence of this merc. The API keeps the highest one it has
+// counted per game server and merc and turns lower ones away as stale, and the
+// counter starts again on every join, map change and plugin reload. So it is
+// one more than the last and never behind the clock: the first sync of a new
+// session is still above every sync of the sessions before it.
+int NextRenownSyncSequence(int client)
+{
+    int next = g_SyncSequence[client] + 1;
+    int now = GetTime();
+    if (now > next)
+    {
+        next = now;
+    }
+    g_SyncSequence[client] = next;
+    return next;
+}
+
 void SyncPlayer(int client)
 {
     if (!IsRenownPlayer(client) || !g_StateLoaded[client])
@@ -63,8 +80,7 @@ void SyncPlayer(int client)
     {
         payload.SetString("playlistId", syncPlaylistId);
     }
-    g_SyncSequence[client]++;
-    payload.SetInt("sequence", g_SyncSequence[client]);
+    payload.SetInt("sequence", NextRenownSyncSequence(client));
     // The season the season XP below counts in, once the API has named it.
     if (g_RenownSeasonKnown)
     {

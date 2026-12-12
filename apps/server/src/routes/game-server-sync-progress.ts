@@ -3,6 +3,7 @@ import { Effect } from "effect";
 
 import { refreshSteamCountries } from "../country-store";
 import { orUnavailable, refuse } from "../http";
+import { isDuplicateKey } from "../lib/mongo-once";
 import { recordPlayedClass } from "../player-class";
 import {
 	mercCompletedRun,
@@ -241,32 +242,47 @@ export function recordSyncProgress(
 			existing && typeof existing.stats === "object" && existing.stats !== null
 				? (existing.stats as Record<string, unknown>)
 				: null;
-		yield* database.run((db) =>
-			db.collection("renown_server_progress").updateOne(
-				{
-					sequence: { $lt: sync.sequence },
-					serverId: sync.serverId,
-					steamId: sync.steamId,
+		// The snapshot is kept only over an older one. When the upsert meets
+		// the row's unique key, a snapshot of the same server and merc landed
+		// since the read above: an older one is replaced (the two raced to
+		// make the row), a newer one makes this one stale, a 409.
+		const kept = yield* database.run(async (db) => {
+			const progress = db.collection("renown_server_progress");
+			const filter = {
+				sequence: { $lt: sync.sequence },
+				serverId: sync.serverId,
+				steamId: sync.steamId,
+			};
+			const update = {
+				$set: {
+					contracts: sync.contracts,
+					// A plugin older than the field leaves the last reported
+					// inventory in place.
+					...(sync.inventory ? { inventory: sync.inventory } : {}),
+					map: sync.map,
+					mode: sync.mode,
+					seasonNumber,
+					sequence: sync.sequence,
+					stats: sync.stats,
+					syncedAt,
+					xp: sync.xp,
 				},
-				{
-					$set: {
-						contracts: sync.contracts,
-						// A plugin older than the field leaves the last reported
-						// inventory in place.
-						...(sync.inventory ? { inventory: sync.inventory } : {}),
-						map: sync.map,
-						mode: sync.mode,
-						seasonNumber,
-						sequence: sync.sequence,
-						stats: sync.stats,
-						syncedAt,
-						xp: sync.xp,
-					},
-					$setOnInsert: { firstSeenAt: new Date() },
-				},
-				{ upsert: true }
-			)
-		);
+				$setOnInsert: { firstSeenAt: new Date() },
+			};
+			try {
+				await progress.updateOne(filter, update, { upsert: true });
+				return true;
+			} catch (error) {
+				if (!isDuplicateKey(error)) {
+					throw error;
+				}
+			}
+			const again = await progress.updateOne(filter, update);
+			return again.matchedCount === 1;
+		});
+		if (!kept) {
+			return yield* refuse(409, "Stale sync snapshot");
+		}
 		// The merc's MvM stat totals and stat boards grow by what this report
 		// adds (stat-totals-store.ts). Losing it costs the sync nothing: the
 		// next report counts its growth from the last report counted.

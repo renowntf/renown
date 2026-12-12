@@ -285,41 +285,59 @@ function invalidatePortalBootstrap(): void {
 	runtime.runSync(BootstrapCache.use((cache) => cache.invalidate));
 }
 
+/**
+ * The indexes the API makes at start: unique ones among them are what keep a
+ * payout, a claim or a mark to one row. The model tests (src/tear) make them
+ * on their own database the same way.
+ */
+const STARTUP_INDEXES = [
+	ensureReadIndexes,
+	ensureTimerIndexes,
+	ensureRunStatsIndexes,
+	ensureMvmStatsIndexes,
+	ensureRobotLogIndexes,
+	ensureWeaponMasteryIndexes,
+	ensureAchievementIndexes,
+	ensureMasteryIndexes,
+	ensureCollectorIndexes,
+	ensureContractPayoutIndexes,
+	ensureContractRotationIndexes,
+	ensureRotationClearIndexes,
+	ensureClassClearIndexes,
+	ensureCountryIndexes,
+	ensureRecruitIndexes,
+	ensureShowcaseIndexes,
+	ensureServiceBadgeIndexes,
+	ensureBirthdayIndexes,
+	ensureDailyDutyIndexes,
+	ensureMatchRatingIndexes,
+	ensureSiteRatingIndexes,
+	ensureXpromoIndexes,
+	ensureCommunityGoalIndexes,
+	ensureSeasonPassIndexes,
+	ensureNotificationIndexes,
+	ensureAnnouncementIndexes,
+	ensureSurgeIndexes,
+	ensureRunPickIndexes,
+	ensureChatIndexes,
+	ensureChatModerationIndexes,
+	ensureDiscordIndexes,
+	ensureBarIndexes,
+] as const;
+
+/** Makes every start-up index and waits for them all. */
+async function ensureStartupIndexes(): Promise<void> {
+	for (const ensure of STARTUP_INDEXES) {
+		await runtime.runPromise(ensure);
+	}
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// No bar wallet write until the bars migration passes (bars-ready.ts).
 	holdBars();
-	runtime.runFork(ensureReadIndexes);
-	runtime.runFork(ensureTimerIndexes);
-	runtime.runFork(ensureRunStatsIndexes);
-	runtime.runFork(ensureMvmStatsIndexes);
-	runtime.runFork(ensureRobotLogIndexes);
-	runtime.runFork(ensureWeaponMasteryIndexes);
-	runtime.runFork(ensureAchievementIndexes);
-	runtime.runFork(ensureMasteryIndexes);
-	runtime.runFork(ensureCollectorIndexes);
-	runtime.runFork(ensureContractPayoutIndexes);
-	runtime.runFork(ensureContractRotationIndexes);
-	runtime.runFork(ensureRotationClearIndexes);
-	runtime.runFork(ensureClassClearIndexes);
-	runtime.runFork(ensureCountryIndexes);
-	runtime.runFork(ensureRecruitIndexes);
-	runtime.runFork(ensureShowcaseIndexes);
-	runtime.runFork(ensureServiceBadgeIndexes);
-	runtime.runFork(ensureBirthdayIndexes);
-	runtime.runFork(ensureDailyDutyIndexes);
-	runtime.runFork(ensureMatchRatingIndexes);
-	runtime.runFork(ensureSiteRatingIndexes);
-	runtime.runFork(ensureXpromoIndexes);
-	runtime.runFork(ensureCommunityGoalIndexes);
-	runtime.runFork(ensureSeasonPassIndexes);
-	runtime.runFork(ensureNotificationIndexes);
-	runtime.runFork(ensureAnnouncementIndexes);
-	runtime.runFork(ensureSurgeIndexes);
-	runtime.runFork(ensureRunPickIndexes);
-	runtime.runFork(ensureChatIndexes);
-	runtime.runFork(ensureChatModerationIndexes);
-	runtime.runFork(ensureDiscordIndexes);
-	runtime.runFork(ensureBarIndexes);
+	for (const ensure of STARTUP_INDEXES) {
+		runtime.runFork(ensure);
+	}
 	// After a run: countdowns and lobby groups that are due, every second
 	// (services/post-match.ts). A failed round is logged; the next one runs.
 	runtime.runFork(
@@ -358,5 +376,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	process.once("SIGTERM", shutdown);
 }
 
-export { invalidatePortalBootstrap };
+export { ensureStartupIndexes, invalidatePortalBootstrap };
 export default app;

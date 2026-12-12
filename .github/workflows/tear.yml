@@ -1,0 +1,47 @@
+# The tear model tests (apps/server/src/tear): the real API on a throwaway
+# MongoDB, driven through racing and out-of-order game server syncs. Replays
+# every pinned bug in apps/server/tear.pins.json, then searches for new ones.
+# GitHub-hosted runners only; nothing here deploys. Actions are pinned to
+# commit SHAs.
+name: Tear models
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - "apps/server/**"
+      - "packages/**"
+      - "game/tf/addons/sourcemod/scripting/renown/sync.inc"
+      - ".github/workflows/tear.yml"
+  pull_request:
+    paths:
+      - "apps/server/**"
+      - "packages/**"
+      - ".github/workflows/tear.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Pinned replays and a fresh search
+        working-directory: apps/server
+        env:
+          TEAR_MONGO_URL: mongodb://127.0.0.1:27017
+          TEAR_RUNS: "150"
+          TEAR_TIME: 5m
+        run: bun run test:tear

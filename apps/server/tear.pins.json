@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "runner": "bun",
+  "outDir": "src/tear/regressions",
+  "pins": [
+    {
+      "id": "sync-newer-snapshot-refused",
+      "kind": "property",
+      "file": "src/tear/sync.tear.ts",
+      "token": "tpbt1_VFBCVAEBMNMvF0Lztt0BAAMGAAAAAgEDAAMGAKoeOsk",
+      "title": "a newer snapshot racing an older one is kept"
+    },
+    {
+      "id": "sync-sequence-restarts-on-join",
+      "kind": "bug",
+      "file": "src/tear/sync.tear.ts",
+      "token": "tpbt1_VFBCVAEBOVopDAq4WqQDAAAGAAAAAgEDAAEGAAAGCQAAAAMCAwAGCQAFCQAABAwAAAADAgMACgwABgwAPWzhsA",
+      "title": "the model catches a plugin whose sync sequence restarts on join",
+      "bug": true
+    },
+    {
+      "id": "sync-stat-totals-double-count",
+      "kind": "property",
+      "file": "src/tear/sync.tear.ts",
+      "token": "tpbt1_VFBCVAEBJgsFhDL4Om8CAAAGAAAAAQADAAAACAAAAAIBAwAACADKQix5",
+      "title": "racing syncs never count stat growth twice"
+    },
+    {
+      "id": "sync-upsert-race-503",
+      "kind": "property",
+      "file": "src/tear/sync.tear.ts",
+      "token": "tpbt1_VFBCVAEBMNMvF0Lztt0BAAAGAAAAAwIDAAAGAAAGANAWiws",
+      "title": "two first syncs of one merc at once: no 503"
+    }
+  ]
+}

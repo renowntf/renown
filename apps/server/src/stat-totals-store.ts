@@ -12,6 +12,7 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { isDuplicateKey } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
 
 // MvM stat totals (game-data mvm-stats.ts): one career and one season total
@@ -89,9 +90,18 @@ function prefixed(prefix: string, values: Record<string, number>) {
 	);
 }
 
+/** Reads of the mark before a report that keeps losing races gives up. */
+const CLAIM_TRIES = 5;
+
 /**
- * Claims this report for counting. False when it (or a later one) was
- * counted already, so nothing is added twice.
+ * Claims this report for counting, with the stats of the report counted
+ * before it as the base its growth is measured from. False when it (or a
+ * later one) was counted already, so nothing is added twice.
+ *
+ * The mark only moves from the exact mark that was read: a report that loses
+ * a race with another one of the same server and merc reads the new mark and
+ * tries again, so its growth is measured from the report counted just before
+ * it, never from an older one (which would count the same growth twice).
  */
 async function claimReport(
 	db: Db,
@@ -99,33 +109,42 @@ async function claimReport(
 ): Promise<{ counted: boolean; base: Record<string, unknown> | null }> {
 	const marks = db.collection<StoredStatMark>(STAT_MARKS);
 	const _id = `${report.serverId}:${report.steamId}`;
-	const mark = await marks.findOne({ _id });
 	const stats = { ...report.stats };
-	if (mark) {
-		if (typeof mark.sequence === "number" && mark.sequence >= report.sequence) {
+	for (let attempt = 0; attempt < CLAIM_TRIES; attempt += 1) {
+		const mark = await marks.findOne({ _id });
+		if (!mark) {
+			try {
+				await marks.insertOne({
+					_id,
+					sequence: report.sequence,
+					stats,
+					updatedAt: report.now,
+				});
+				return { base: null, counted: false };
+			} catch (error) {
+				if (!isDuplicateKey(error)) {
+					throw error;
+				}
+				// Another report of the same server and merc made the mark
+				// first: measure from it.
+				continue;
+			}
+		}
+		const known = typeof mark.sequence === "number" ? mark.sequence : null;
+		if (known !== null && known >= report.sequence) {
 			return { base: null, counted: true };
 		}
 		const result = await marks.updateOne(
-			{ _id, sequence: { $lt: report.sequence } },
+			{ _id, sequence: known ?? { $exists: false } },
 			{ $set: { sequence: report.sequence, stats, updatedAt: report.now } }
 		);
-		return {
-			base: isRecord(mark.stats) ? mark.stats : {},
-			counted: result.matchedCount === 0,
-		};
+		if (result.matchedCount === 1) {
+			return { base: isRecord(mark.stats) ? mark.stats : {}, counted: false };
+		}
 	}
-	try {
-		await marks.insertOne({
-			_id,
-			sequence: report.sequence,
-			stats,
-			updatedAt: report.now,
-		});
-	} catch {
-		// Another report of the same server and merc claimed it first.
-		return { base: null, counted: true };
-	}
-	return { base: null, counted: false };
+	// Still losing: the next report of this server and merc counts the
+	// growth from the mark it finds.
+	return { base: null, counted: true };
 }
 
 /** Adds one sync's growth to the merc's and the community's totals. */
