@@ -42,7 +42,8 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 	// only exposes the schedule. A game server that names itself and sends the
 	// sync token also gets the mission the queue ordered from it: until it
 	// runs that mission, its map counts as out of the window and the ordered
-	// mission is what comes next, so an empty server loads it at once.
+	// mission is what comes next, so an empty server loads it at once. An
+	// order for another playlist sends `switchPlaylist` instead.
 	app.get(
 		"/api/renown/playlists/:playlistId/server",
 		route(
@@ -120,6 +121,9 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 						objective: next.objective,
 						playlistId,
 						popfile: current?.popfile ?? null,
+						// Set when the queue took this empty server over for
+						// another playlist: the server switches to it.
+						switchPlaylist: ordered?.switchTo ?? null,
 						startWave: current?.startWave ?? 1,
 						title: current?.title ?? null,
 						windowEndsAt: state.current.endsAt,

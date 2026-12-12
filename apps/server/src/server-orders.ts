@@ -5,9 +5,11 @@ import type { StoredServerOrder } from "./matchmaking";
 import { Database } from "./services/database";
 
 // Orders: what the queue told a game server to run. The queue writes one
-// when it seats a party on an empty server that runs another mission. The
-// game server reads it through the playlist route every few seconds while it
-// is empty, loads the mission, and says so on its next map start.
+// when it seats a party on an empty server that runs another mission, or on
+// an empty server of another playlist (the servers form one pool). The game
+// server reads it through the playlist route every few seconds while it is
+// empty, switches playlist when told to, loads the mission, and says so on
+// its next map start.
 
 export const SERVER_ORDERS = "renown_server_orders";
 
@@ -20,6 +22,11 @@ export type OrderedPlaylist = {
 	loaded: boolean;
 	/** The mission to load next, or undefined to keep the usual rotation. */
 	next: PlaylistEntry | undefined;
+	/**
+	 * Set when the order is for another playlist: the server switches to it
+	 * first, then asks again there.
+	 */
+	switchTo?: PlaylistId;
 };
 
 /**
@@ -39,12 +46,18 @@ export const applyServerOrder = Effect.fn("applyServerOrder")(function* (
 	const order = yield* database.run((db) =>
 		db.collection<StoredServerOrder>(SERVER_ORDERS).findOne({ _id: serverId })
 	);
-	if (
-		!order ||
-		order.playlistId !== playlistId ||
-		order.expiresAt.getTime() <= now
-	) {
+	if (!order || order.expiresAt.getTime() <= now) {
 		return;
+	}
+	if (order.playlistId !== playlistId) {
+		// Taken over by another playlist: switch to it while the order waits.
+		return order.fulfilledAt
+			? undefined
+			: ({
+					loaded: false,
+					next: undefined,
+					switchTo: order.playlistId,
+				} satisfies OrderedPlaylist);
 	}
 	const target = entries.find((entry) => entry.id === order.entryId);
 	if (!order.fulfilledAt) {

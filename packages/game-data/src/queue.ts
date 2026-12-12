@@ -53,7 +53,10 @@ export interface LobbyPlaylist {
 	playlistId: PlaylistId;
 	/** Mercs waiting in the queue, not counting those with a held slot. */
 	queued: number;
-	/** Live servers on the playlist, full ones included. */
+	/**
+	 * Live servers on the playlist, full ones included, and the empty servers
+	 * of other playlists it can take over (the servers form one pool).
+	 */
 	servers: number;
 }
 

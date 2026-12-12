@@ -25,6 +25,12 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
     }
     if (purpose == PlaylistFetch_Rotation)
     {
+        if (ok && snapshot.switchPlaylist[0] != '\0' && CountRenownPlaylistHumans() == 0)
+        {
+            g_PlaylistRotationStage = Rotation_Idle;
+            SwitchRenownPlaylistForQueue(snapshot.switchPlaylist);
+            return;
+        }
         if (ok)
         {
             g_PlaylistFresh = snapshot;
@@ -35,6 +41,12 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
     }
     if (!ok)
     {
+        return;
+    }
+    if (snapshot.switchPlaylist[0] != '\0' && CountRenownPlaylistHumans() == 0)
+    {
+        // The queue took this empty server over for another playlist.
+        SwitchRenownPlaylistForQueue(snapshot.switchPlaylist);
         return;
     }
     if (purpose == PlaylistFetch_Refresh)
@@ -188,6 +200,14 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
     snapshot.nextTitle[0] = '\0';
     snapshot.nextExpedition = false;
     snapshot.nextStartWave = 1;
+    if (ReadRenownJsonString(root, "switchPlaylist", snapshot.switchPlaylist, sizeof(snapshot.switchPlaylist)))
+    {
+        LowercaseRenownString(snapshot.switchPlaylist);
+        if (FindRenownPlaylist(snapshot.switchPlaylist) == -1)
+        {
+            snapshot.switchPlaylist[0] = '\0';
+        }
+    }
     JSONObject next = GetRenownJsonObject(root, "next");
     if (next != null)
     {

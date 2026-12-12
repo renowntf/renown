@@ -1,0 +1,189 @@
+import { describe, expect, test } from "bun:test";
+import type { PlaylistEntry } from "@renown/game-data";
+
+import type { StoredServerHeartbeat } from "./domain";
+import {
+	planPlaylist,
+	type StoredQueueTicket,
+	type StoredServerOrder,
+} from "./matchmaking";
+import { servingPlaylist } from "./matchmaking-plan";
+
+// Example data only: the servers, mercs and missions below do not exist.
+// The servers form one pool: an empty server of another playlist can be
+// taken over for the playlist players queue for.
+
+const NOW = Date.parse("2026-11-28T12:00:00.000Z");
+
+function entry(popfile: string, mapId: string): PlaylistEntry {
+	return {
+		aotRouteId: null,
+		contractId: null,
+		difficulty: "advanced",
+		id: `missions:${popfile}`,
+		mapId,
+		mapLabel: mapId,
+		mode: "rift",
+		objective: "none",
+		popfile,
+		startWave: 1,
+		subtitle: "",
+		title: popfile,
+		waves: 6,
+		workshopId: null,
+	};
+}
+
+const DECOY = entry("mvm_decoy_advanced.pop", "mvm_decoy");
+const COALTOWN = entry("mvm_coaltown_advanced.pop", "mvm_coaltown");
+const ENTRIES = [DECOY, COALTOWN];
+
+function expedition(
+	fields: Partial<StoredServerHeartbeat> = {}
+): StoredServerHeartbeat {
+	return {
+		connectAddress: "203.0.113.7:27015",
+		label: "Example Expeditions",
+		map: "mvm_bigrock",
+		maxPlayers: 6,
+		missionId: "",
+		mode: "expedition",
+		players: 0,
+		playlistId: "expeditions",
+		sequence: 1,
+		serverId: "expeditions-01",
+		status: "live",
+		syncedAt: new Date(NOW),
+		...fields,
+	};
+}
+
+function missions(
+	fields: Partial<StoredServerHeartbeat> = {}
+): StoredServerHeartbeat {
+	return expedition({
+		label: "Example Missions",
+		map: "mvm_decoy",
+		missionId: "mvm_decoy_advanced-pop",
+		mode: "rift",
+		playlistId: "missions",
+		serverId: "missions-01",
+		...fields,
+	});
+}
+
+function ticket(
+	place: number,
+	fields: Partial<StoredQueueTicket> = {}
+): StoredQueueTicket {
+	return {
+		_id: `7656119800000000${place}`,
+		displayName: `Example Merc ${place}`,
+		expiresAt: new Date(NOW + 300_000),
+		joinedAt: new Date(NOW - 60_000 + place * 1000),
+		playlistId: "missions",
+		seenAt: new Date(NOW),
+		userId: `user-${place}`,
+		...fields,
+	};
+}
+
+function order(fields: Partial<StoredServerOrder> = {}): StoredServerOrder {
+	return {
+		_id: "expeditions-01",
+		createdAt: new Date(NOW - 10_000),
+		entryId: DECOY.id,
+		expiresAt: new Date(NOW + 3_600_000),
+		fulfilledAt: null,
+		partyId: "party-a",
+		playlistId: "missions",
+		wanted: [DECOY.id],
+		...fields,
+	};
+}
+
+function plan(
+	heartbeats: StoredServerHeartbeat[],
+	tickets: StoredQueueTicket[],
+	extra: { orders?: StoredServerOrder[]; taken?: string[] } = {}
+) {
+	return planPlaylist(
+		"missions",
+		{ heartbeats, held: [], tickets },
+		NOW,
+		{
+			entries: ENTRIES,
+			orders: extra.orders ?? [],
+			taken: new Set(extra.taken ?? []),
+		}
+	);
+}
+
+describe("one pool of servers", () => {
+	test("an empty server of another playlist is taken over and loads a mission", () => {
+		const result = plan([expedition()], [ticket(1)]);
+		expect(result.servers).toBe(1);
+		expect(result.seats.get(ticket(1)._id)).toMatchObject({
+			entryId: DECOY.id,
+			order: [DECOY.id],
+			preparing: true,
+			serverId: "expeditions-01",
+		});
+	});
+
+	test("a party's own missions are ordered from the server it takes over", () => {
+		const result = plan(
+			[expedition()],
+			[ticket(1, { entryIds: [COALTOWN.id, DECOY.id] })]
+		);
+		expect(result.seats.get(ticket(1)._id)?.order).toEqual([
+			COALTOWN.id,
+			DECOY.id,
+		]);
+	});
+
+	test("the playlist's own empty server comes first", () => {
+		const result = plan([expedition(), missions()], [ticket(1)]);
+		expect(result.seats.get(ticket(1)._id)?.serverId).toBe("missions-01");
+	});
+
+	test("a server with players, an order, or taken in this pass is left alone", () => {
+		const busy = plan([expedition({ players: 2 })], [ticket(1)]);
+		expect(busy.seats.size).toBe(0);
+		expect(busy.servers).toBe(0);
+		const ordered = plan([expedition()], [ticket(1)], {
+			orders: [order({ playlistId: "blitz" })],
+		});
+		expect(ordered.seats.size).toBe(0);
+		const taken = plan([expedition()], [ticket(1)], {
+			taken: ["expeditions-01"],
+		});
+		expect(taken.seats.size).toBe(0);
+	});
+
+	test("an AOT server off every playlist is never taken over", () => {
+		const result = plan(
+			[expedition({ playlistId: null, serverId: "aot-01" })],
+			[ticket(1)]
+		);
+		expect(result.seats.size).toBe(0);
+		expect(result.servers).toBe(0);
+	});
+
+	test("a server that switches counts on its new playlist, not its old one", () => {
+		const moving = order();
+		const here = plan([expedition()], [], { orders: [moving] });
+		expect(here.servers).toBe(1);
+		const there = planPlaylist(
+			"expeditions",
+			{ heartbeats: [expedition()], held: [], tickets: [] },
+			NOW,
+			{ orders: [moving] }
+		);
+		expect(there.servers).toBe(0);
+		expect(servingPlaylist(expedition(), moving)).toBe("missions");
+		expect(
+			servingPlaylist(expedition(), { ...moving, fulfilledAt: new Date(NOW) })
+		).toBe("expeditions");
+	});
+});

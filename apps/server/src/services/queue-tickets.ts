@@ -43,7 +43,7 @@ export const joinQueue = (
 		if (!canQueue(playlist)) {
 			return yield* Effect.fail(
 				new ApiError({
-					message: "No server is running this playlist right now",
+					message: "All servers are full right now. Try again in a minute.",
 					status: 409,
 				})
 			);
@@ -116,7 +116,7 @@ export const enqueuePlayers = (
 		if (!(first && leader)) {
 			return yield* Effect.fail(
 				new ApiError({
-					message: "No server is running these missions right now",
+					message: "All servers are full right now. Try again in a minute.",
 					status: 409,
 				})
 			);

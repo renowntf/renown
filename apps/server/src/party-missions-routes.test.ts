@@ -84,6 +84,46 @@ describe("A queue for chosen missions", () => {
 		}
 	});
 
+	test("an empty server of another playlist is moved over for the party", async () => {
+		const [running, wanted] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		// The servers form one pool: an empty Expeditions server will do.
+		database.seed("renown_server_heartbeats", [
+			heartbeat({ mode: "expedition", playlistId: "expeditions" }),
+		]);
+		signIn(leader);
+		await post("/selection", { entryIds: [wanted.id], pick: "chosen" });
+		const queued = await post("/queue");
+		expect(queued.response.status).toBe(200);
+		expect(queued.data.queue?.stage).toBe("preparing");
+		expect(database.documents("renown_server_orders")).toMatchObject([
+			{ _id: "teufort-01", entryId: wanted.id, playlistId: "missions" },
+		]);
+
+		// Asking on its old playlist, it is told to switch.
+		const moved = await serverAsks(null, undefined, "expeditions");
+		expect(moved.switchPlaylist).toBe("missions");
+		expect(moved.inWindow).toBe(false);
+		// Without the sync token nothing is said.
+		expect((await serverAsks(null, null, "expeditions")).switchPlaylist).toBe(
+			null
+		);
+
+		// On Missions it loads the ordered mission, then the party is let in.
+		const told = await serverAsks(running);
+		expect(told.switchPlaylist).toBe(null);
+		expect(told.next.popfile).toBe(wanted.popfile);
+		expect((await serverAsks(wanted)).inWindow).toBe(true);
+		database.seed("renown_server_heartbeats", [serverOn(wanted)]);
+		signIn(leader);
+		expect((await status()).queue).toMatchObject({
+			match: { entryId: wanted.id, serverId: "teufort-01" },
+			stage: "ready",
+		});
+	});
+
 	test("a server that runs a chosen mission is joined right away", async () => {
 		const [first, wanted] = (await missions()) as [
 			PlaylistEntry,
