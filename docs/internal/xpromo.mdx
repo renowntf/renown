@@ -38,4 +38,4 @@ The calendar lives in `packages/game-data/src/tentpoles.ts`. It is pure data and
 
 Each click adds one to a counter in the `renown_xpromo_clicks` collection, keyed by UTC day, surface and campaign (unique index on the three). Nothing about the visitor is stored: no IP, account, user agent or cookie.
 
-To stop floods, one IP may report 30 clicks a minute; the 31st answers `429`. The limiter keeps the IPs in memory only, forgets them when the server restarts, and reads the IP only from the `X-Renown-Client-IP` header the edge proxy sets (see [Deployment](/docs/deployment#visitor-address-for-the-limiters)). `X-Real-IP` and `X-Forwarded-For` are never read. Without that header every visitor shares one limit.
+To stop floods, one IP may report 30 clicks a minute; the 31st answers `429`. The limiter keeps the IPs in memory only, forgets them when the server restarts, and reads the IP only from the `X-Renown-Client-IP` header the edge proxy sets (see the private deployment runbook in renown-ops). `X-Real-IP` and `X-Forwarded-For` are never read. Without that header every visitor shares one limit.

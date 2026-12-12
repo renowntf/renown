@@ -37,6 +37,10 @@ const SKIP: RegExp[] = [
 	// Generated plugin data, remade by its tool (wave_pars.generated.inc).
 	/\.generated\.inc$/,
 	/\.seed\.cfg$/,
+	// The TF2 file list, written by tools/tf-assets/pack.sh.
+	/^tools\/tf-assets\/manifest\.txt$/,
+	// Licence texts, copied verbatim.
+	/(^|\/)LICENSE$/,
 	// Icon jobs for tools/weapon-icons.py, written by tools/weapon-roster.ts
 	// (writeRoster in tools/weapon-roster/output.ts).
 	/^tools\/weapon-icons\.json$/,

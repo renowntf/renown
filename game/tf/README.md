@@ -99,8 +99,9 @@ empty. It is not the live contract authority. `renown/mvm_context.inc` also
 resolves the live MvM popfile and current/max wave from `tf_objective_resource`,
 following the map and wave detection already used by Titan.
 
-The repository includes 120 checked-in TF2 navigation meshes under `maps/` from
-the Renown Navs package. For maps that are added later, a root admin can run
+The 120 TF2 navigation meshes under `maps/` (from the Renown Navs package) and
+the MvM popfiles under `scripts/population/` are not in git: the game deploy
+puts them in place with `tools/tf-assets/fetch.sh <store> game/`. For maps that are added later, a root admin can run
 `sm_renown_generate_missing_navs` on an empty staging server. The command
 changes maps one at a time, invokes the engine's `nav_generate`, waits for the
 reload, and skips any map that now has a matching `.nav`. It is opt-in because

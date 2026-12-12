@@ -71,7 +71,7 @@ the server-specific `renown_server_id` in each TF2 server's private
 `cfg/sourcemod/renown.cfg`. On the game VM, `game-ship.sh` writes that file
 from the checked-in Missions and Expeditions profiles, which keep the two IDs
 distinct, and sets the sync token and public address itself (see
-`docs/internal/deployment.mdx`).
+the private deployment runbook in renown-ops).
 
 ## Image builds
 

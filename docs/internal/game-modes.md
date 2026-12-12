@@ -236,7 +236,7 @@ clear 15 waves in one run). The rules, the perks and the offer roll are on
 `renown_objective invasion` forces Invasion on a Mission for an operator or a
 test. It needs both upstream plugins; without them the map plays as a plain
 Mission and the error log says so. The server setup is in
-[Deployment](/docs/deployment#invasion-servers).
+the private deployment runbook in renown-ops.
 
 ## AOT routes inside the pool
 

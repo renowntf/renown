@@ -106,3 +106,39 @@ renown-*.png
 tf2-main-tab*.png
 tools/.sourcemod-ci/
 __pycache__/
+
+# TF2 files (Valve's models, sounds, fonts and art) are not in git:
+# tools/tf-assets/fetch.sh puts them in place. Keep in step with
+# tools/tf-assets/rules.txt.
+*.glb
+*.gltf
+*.mdl
+*.vvd
+*.vtx
+*.phy
+*.bsp
+*.vpk
+*.ani
+/apps/**/*.vtf
+/apps/**/*.vmt
+*.mp3
+*.wav
+*.ogg
+*.ttf
+*.otf
+*.woff
+*.woff2
+/apps/web/.next-*/
+/apps/web/public/assets/maps/
+/apps/web/public/assets/tf2/
+/apps/web/public/assets/renown/*/**
+!/apps/web/public/assets/renown/*/**/
+!/apps/web/public/assets/renown/**/*.json
+!/apps/web/public/assets/renown/logo/**
+/apps/web/public/assets/aot/badlands.webp
+/apps/web/public/assets/aot/foundry.webp
+/apps/web/public/assets/aot/viaduct.webp
+season-0.jpg
+/game/tf/scripts/population/*.pop
+/game/tf/maps/*.nav
+tools/tf-assets/*.tmp

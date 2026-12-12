@@ -1,5 +1,5 @@
 # Ships a Renown commit by hand to the game servers on the Azure VM
-# renown-game-1. See docs/internal/deployment.mdx. Infra 3's autoship task
+# renown-game-1. See the deployment runbook in renown-ops. Infra 3's autoship task
 # normally does this for every master commit with a green build; tell Infra 3
 # before you ship or roll back by hand.
 #
@@ -110,6 +110,13 @@ $pkg = "/srv/renown/pkg-$short.tgz"
 $code = Invoke-Vm "set -e; sudo rm -rf $src; sudo mkdir -p $src; sudo tar -xzf $remoteArchive -C $src; rm -f $remoteArchive"
 if ($code -ne 0) {
   throw "Unpacking the source on the VM failed (exit $code)"
+}
+
+# The popfiles and nav meshes are not in git (tools/tf-assets/README.md): they
+# come from the VM's store before the package is built.
+$code = Invoke-Vm "sudo sh $src/tools/tf-assets/fetch.sh /srv/renown-tf-assets game/"
+if ($code -ne 0) {
+  throw "Putting the popfiles and nav meshes in place on the VM failed (exit $code). Send the VM the objects it lacks: sh tools/tf-assets/sync.sh <store> $target /srv/renown-tf-assets game/"
 }
 
 Write-Host "Building the server package for $short on the VM (log /tmp/build-$short.log there)."

@@ -11,85 +11,56 @@
 <h1 align="center">Renown</h1>
 
 <p align="center">
-  Co-op Mann vs. Machine for Team Fortress 2, with seasons, contracts and leaderboards. Four playlists on one schedule: Missions, Expeditions, Blitz and Elite Ops.
+  Co-op Mann vs. Machine for Team Fortress 2, with seasons, contracts and leaderboards. Eight playlists, one lobby in the browser.
 </p>
 
 <p align="center">
   <a href="https://renown.tf"><img src="https://shieldcn.dev/badge/Play-renown.tf-B8383B.svg?logo=steam&logoColor=white" alt="Play at renown.tf" /></a>&nbsp;
   <a href="https://docs.renown.tf"><img src="https://shieldcn.dev/badge/Docs-docs.renown.tf-E8853A.svg?logo=readthedocs&logoColor=white" alt="Docs" /></a>&nbsp;
-  <a href="game/tf/README.md"><img src="https://shieldcn.dev/badge/SourceMod-1.12%2B-6B5B4B.svg" alt="SourceMod 1.12+" /></a>
+  <a href="game/tf/README.md"><img src="https://shieldcn.dev/badge/SourceMod-1.12-6B5B4B.svg" alt="SourceMod 1.12" /></a>&nbsp;
+  <a href="LICENSE"><img src="https://shieldcn.dev/badge/License-AGPL--3.0-3B6B8B.svg" alt="AGPL-3.0" /></a>
 </p>
 
-## What is Renown?
+## Playlists
 
-Renown (renown.tf) is a TF2-inspired co-op portal and SourceMod game mode. The browser is the lobby: players choose a rotating map and contract, craft permanent weapon upgrades, inspect their run history, and open the server through a MOTD panel.
+| Playlist | What it is | New |
+| --- | --- | --- |
+| Missions | Full MvM missions with a boss wave and five-star times | Every Tuesday |
+| Expeditions | Endless waves on a public server, join and leave any time | When a server empties |
+| Blitz | The last three waves of a mission with one modifier | Every 2 hours |
+| Elite Ops | Advanced to Nightmare missions, two modifiers, 1.5x XP | Every Tuesday |
+| Raid | Capture five control points in order in 10 minutes | Every Tuesday |
+| Escort | Walk the Civilian through three drop points in 10 minutes | Every Tuesday |
+| Invasion | Play the robots on BLU and deploy the bomb | Every Tuesday |
+| Gauntlet | A roguelike run: pick a perk every wave, three Spare Parts | Every Tuesday |
 
-## Why Renown?
+The rules live in `packages/game-data/src/playlists.ts` and the [docs](https://docs.renown.tf).
 
-- **Something new to play every day.** Missions rotate weekly, Expeditions daily, Blitz every 2 hours, and Elite Ops brings two daily modifiers and 1.5x XP.
-- **Progress that lasts.** MvM currency drops become Renown XP, and token drops craft into permanent class and weapon upgrades. Australium Bars never buy combat power.
-- **The lobby lives in the browser.** Pick a map and contract, gear up, and check your records before you join, then open the server from the in-game MOTD panel.
-- **Real TF2 underneath.** A SourceMod plugin runs on TF2's own MvM: it decorates the game's robots and never creates fake enemies.
+## Repo
 
-## What is in the repo
+- `apps/web`: the site, a Next.js lobby with the 3D map, loadout, store and boards.
+- `apps/server`: the API (Bun, Hono, Effect).
+- `apps/discord`: the Discord bot.
+- `apps/fumadocs`: docs.renown.tf.
+- `packages/game-data`: playlists, maps, contracts, progression and the shop.
+- `packages/auth`: Better Auth with Steam sign-in and Polar checkout.
+- `game/tf`: the SourceMod 1.12 plugin and its configs. The MvM popfiles and nav meshes it runs with are fetched like the TF2 files below. Setup is in [`game/tf/README.md`](game/tf/README.md).
 
-- `apps/web`: Next.js portal UI with the 3D map lobby, Portal, Arsenal, Locker, Intel, and Shop views.
-- `apps/server`: Bun + Hono API, with Effect v4 handlers, services and typed errors, for public rotation/activity/leaderboard data, Better Auth admin config, profiles, and authenticated SourceMod snapshots.
-- `packages/game-data`: shared typed mode, map, tier, contract, progression, shop, and token definitions.
-- `packages/auth`: Better Auth with email/password, Polar checkout, and a Steam OpenID verification plugin.
-- `game/tf`: SourceMod 1.12 plugin, maps, contracts, and server notes.
-- `apps/fumadocs`: current game design and server integration docs.
-
-## Gameplay rules
-
-- Four playlists sit on the Play screen, each with its own rotation timer: Missions (weekly routes), Expeditions (daily endless maps), Blitz (final three waves plus one modifier, new every 2 hours) and Elite Ops (Advanced/Expert missions with two daily modifiers, 1.5x XP). Each game server runs one playlist through `renown_playlist` and asks `GET /api/renown/playlists/<id>/server` what to load. See `apps/fumadocs/content/docs/game-modes.mdx`.
-- Missions are map-specific weekly MvM-style jobs with eight waves and a boss cache. `rift` is only the internal compatibility ID.
-- Expeditions are endless waves with no bomb objective. An invisible Player Destruction flag can teleport to a random merc as pressure. Ammo is unlimited and health regenerates after the merc has been out of damage for a short period.
-- Attack on Teufort is an AOT route family inside the Missions and Expeditions
-  queues, using PvE invasions on standard TF2 maps.
-- Existing MvM currency drops are Renown XP. The `mvm_pickup_currency` event awards 100% of the credit XP to the picker and a separate 10% support-XP record to other living defenders.
-- Bonus drops use `item_bonuspack` or Player Destruction-style `item_teamflag` entities. Pickup events award generic, tiered class or weapon tokens to the merc who collected the drop.
-- In Expeditions some robots arrive charged: Overclocked, Australium or Cursed (Australium stats plus two curses). Each is rarer, larger, tougher, harder hitting and more rewarding, with size capped at 1.9x (2.2x for a giant). Renown decorates existing MvM bots and teleports them to valid random spawn points; it never creates fake enemy replacements.
-- Four token quality tiers (Freelance, Mercenary, Commando, Elite) for class and weapon tokens combine at 20 → 10 → 5 ratios and extend permanent MvM class/weapon upgrades. MvM cash still buys the normal in-run upgrade path. Australium Bars are earned in play only, never sold for money, and never buy combat power.
-- Halloween spells are enabled on every map with one persistent spell slot, and five-star Mission/wave results award ducks to the earned-only Duck pass.
-- Season 0's 100 levels reuse the official TF2 Casual badge shells as visual milestones while keeping Renown's own level curve.
-- MvM-style stats, time/wave/star/duck records, activity heartbeats, server-side contract definitions, and active contract progress are written to local SQLite first, then synced periodically to the Hono backend through REST in Pawn and a bearer token.
-
-## Run the web portal
+## Run it
 
 ```bash
-bun install --minimum-release-age=0
-bun run dev:web
+bun install
+sh tools/tf-assets/fetch.sh <store>   # TF2 files, see below
+bun run dev:web                       # http://localhost:3001
+bun run dev:server                    # http://localhost:3000
 ```
 
-Open [http://localhost:3001](http://localhost:3001). The server API runs at [http://localhost:3000](http://localhost:3000) when started with `bun run dev:server`. The development API uses the installed Node-compatible `tsx` runner because the MongoDB BSON runtime requires Node's V8 snapshot capability; production uses the same Node runtime inside the container.
+Checks: `bun run check`, `bun run check-types`, `bun run test`, `bun run build`, `bun run compile:tf2`.
 
-Set Polar product IDs in `apps/server/.env` before using checkout. Create the `$9 / month` Renown Pass, a seasonal pass, Australium Bar bundles, and cosmetic products with the slugs defined in `packages/game-data/src/index.ts`.
+## TF2 files
 
-## Install the SourceMod plugin
+The models, sounds, music, TF2 fonts and art the site shows are Valve's, and the MvM popfiles belong to their map authors, so none of them are in this repo. [`tools/tf-assets`](tools/tf-assets/README.md) lists them and puts them in place from a store at build time.
 
-See [`game/tf/README.md`](game/tf/README.md). The plugin needs SourceMod 1.12+, TF2, the standard SDK/TF2 includes, REST in Pawn for backend sync, and TF2Attributes for the Solemn Vow health view/tier combat attributes. It creates `tf/addons/sourcemod/data/sqlite/renown.sq3` with WAL mode and stores player stats, time/wave sessions, server-side contracts, XP, bonus drops, and token balances.
+## License
 
-Useful commands:
-
-```text
-sm_renown_stats
-sm_renown_craft primary|secondary|melee
-sm_renown_mode mission|expedition
-sm_renown_start
-sm_renown_sync
-```
-
-The plugin can open the portal with `sm_renown`, `sm_renown_craft`, and `sm_renown_upgrade` through a TF2 MOTD URL. Configure the public URL before shipping the server.
-
-## Checks
-
-```bash
-bun run check-types
-bun run test
-bun run check
-bun run build
-bun run compile:tf2
-```
-
-The rules are based on the [official TF2 MvM FAQ](https://www.teamfortress.com/mvm/faq/), [SourceMod API reference](https://www.sourcemod.net/new-api/), [TF2 event list](https://wiki.alliedmods.net/Team_Fortress_2_Events), [TF2 crafting references](https://wiki.teamfortress.com/wiki/Crafting), and the [MvM Workshop map browser](https://steamcommunity.com/workshop/browse/?appid=440&browsesort=toprated&section=readytouseitems&requiredtags%5B%5D=Mann+vs.+Machine).
+The code is [AGPL-3.0](LICENSE): if you run a changed copy for others, share your changes. Team Fortress 2 and its content belong to Valve. Renown is a fan project, not made or endorsed by Valve.

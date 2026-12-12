@@ -13,14 +13,24 @@ name: TF2 server tests
 # free and until no other run uses the server. WIP snapshot branches (wip/**)
 # do not run.
 #
-# - push and pull request: the unit tests (about 5 min);
+# No pull_request trigger: the repo is public and this runner is ours. A fork's
+# pull request could otherwise run its own code on the build VM, and a guard in
+# this file does not help, since the pull request can edit the file. Pull
+# requests from outside collaborators also need a maintainer's approval before
+# any workflow runs (repo setting). Collaborators' pushes still run the tests.
+#
+# The popfiles and nav meshes are not in git (tools/tf-assets/README.md): the
+# runner sets RENOWN_TF_ASSETS to its copy of the store, and the first step
+# puts them in place.
+#
+# - push: the unit tests (about 5 min);
 # - every night at 00:00 SGT and by hand: the unit tests and the self-test
 #   (up to 90 min); by hand, the suite and self-test entries can be chosen.
 
 on:
   push:
     branches: ["**", "!wip/**"]
-    paths: &tested
+    paths:
       - "game/tf/addons/sourcemod/scripting/**"
       - "game/tf/addons/sourcemod/configs/**"
       - "game/tf/addons/sourcemod/gamedata/**"
@@ -32,9 +42,8 @@ on:
       - "tools/aot.lock.json"
       - "tools/ci-tf2-*.ts"
       - "tools/srcds-processes.ts"
+      - "tools/tf-assets/**"
       - ".github/workflows/tf2-tests.yml"
-  pull_request:
-    paths: *tested
   schedule:
     - cron: "0 16 * * *"
   workflow_dispatch:
@@ -59,10 +68,10 @@ concurrency:
 
 jobs:
   tests:
-    # A pull request from a fork would run its code on our build VM.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # Only this repo's own events; forks never get this runner.
+    if: github.repository == 'renowntf/renown' && github.event_name != 'pull_request'
     runs-on: [self-hosted, aot-build, azure]
-    timeout-minutes: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 90 || 240 }}
+    timeout-minutes: ${{ github.event_name == 'push' && 90 || 240 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,11 +79,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      - name: Put the popfiles and nav meshes in place
+        shell: bash
+        run: sh tools/tf-assets/fetch.sh "$RENOWN_TF_ASSETS" game/
       # The test tools use only Bun and Node built-ins: no install step.
       - name: Run the TF2 server tests
         shell: bash
         env:
-          SUITE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'unit' || inputs.suite || 'all' }}
+          SUITE: ${{ github.event_name == 'push' && 'unit' || inputs.suite || 'all' }}
           ENTRIES: ${{ inputs.entries }}
         run: |
           args=(--suite "$SUITE" --report tf2-report)
