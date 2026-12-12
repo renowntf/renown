@@ -58,12 +58,18 @@
 #define RENOWN_HEAD_REACH_ABOVE 96.0
 #define RENOWN_HEAD_SOUND_DROP "ui/item_robot_arm_drop.wav"
 #define RENOWN_HEAD_SOUND_PICKUP "ui/item_robot_arm_pickup.wav"
-#define RENOWN_HEAD_PICKUP_LINE "+1 {value}%s{reset} head ({value}%d{reset} in your sack)"
+// "+1 Giant Soldier head [Giant] (3 in your sack)": the size tag in the
+// size's colour, the same colour as the head's outline and its backpack cell.
+#define RENOWN_HEAD_PICKUP_LINE "+1 {value}%s{reset} head %s[%s]{reset} ({value}%d{reset} in your sack)"
 // Mirrors HEAD_SIZES and HEAD_SIZE_RULES in robot-heads.ts. The drop chance
 // is in thousandths: 60 is 6%.
 char g_RenownHeadSizeIds[RENOWN_HEAD_SIZE_COUNT][] = { "robot", "giant", "boss", "buster" };
 int g_RenownHeadDropPermille[RENOWN_HEAD_SIZE_COUNT] = { 60, 400, 1000, 250 };
-char g_RenownHeadGlowColors[RENOWN_HEAD_SIZE_COUNT][] = { "230 230 230 255", "255 170 40 255", "255 70 50 255", "255 220 40 255" };
+// One colour per size, as in the backpack (backpack.css): BLU steel for a
+// robot, orange for a giant, gold for a boss, red for a Sentry Buster.
+char g_RenownHeadSizeLabels[RENOWN_HEAD_SIZE_COUNT][] = { "Robot", "Giant", "Boss", "Sentry Buster" };
+char g_RenownHeadGlowColors[RENOWN_HEAD_SIZE_COUNT][] = { "143 180 204 255", "240 147 74 255", "231 181 59 255", "224 122 108 255" };
+char g_RenownHeadChatColors[RENOWN_HEAD_SIZE_COUNT][] = { "\x078FB4CC", "\x07F0934A", "\x07E7B53B", "\x07E07A6C" };
 
 ConVar g_CvarHeads;
 ConVar g_CvarHeadsDropChance;
@@ -337,12 +343,12 @@ void CollectRenownHead(int client, int slot)
     int inSack = AddRenownHeadToSack(client, g_RobotIds[robot], size);
     char label[96];
     GetRenownHeadLabel(robot, size, label, sizeof(label));
-    RenownChat(client, RENOWN_HEAD_PICKUP_LINE, label, inSack);
+    RenownChat(client, RENOWN_HEAD_PICKUP_LINE, label, g_RenownHeadChatColors[size], g_RenownHeadSizeLabels[size], inSack);
     EmitSoundToClient(client, RENOWN_HEAD_SOUND_PICKUP);
     // A test build prints the chat line as the merc reads it.
     char line[RENOWN_CHAT_LENGTH];
     RenownChatPrepareFormat(RENOWN_HEAD_PICKUP_LINE, line, sizeof(line), false);
-    Format(line, sizeof(line), line, label, inSack);
+    Format(line, sizeof(line), line, label, "", g_RenownHeadSizeLabels[size], inSack);
     RenownTrace("head_pickup", "client=%d robot=%s size=%s chat=%s", client, g_RobotIds[robot], g_RenownHeadSizeIds[size], line);
     bool credited[MAXPLAYERS + 1];
     credited[client] = true;
