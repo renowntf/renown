@@ -10,20 +10,20 @@ silenced in game by `renown/chat_filter.inc`.
 
 | Part | Colour | Use |
 | --- | --- | --- |
-| `Renown` tag | Australium gold `#E7B53B` | Added by the helper. No brackets. |
 | `{cmd}` | TF2 BLU chat blue `#99CCFF` | Every command and link: `{cmd}!renown{reset}`, `{cmd}renown.tf/records{reset}` |
 | `{value}` | Green `#99CC66` | Highlights only: numbers, rewards, names of things earned or chosen. Two per line at most. |
 | `{error}` | TF2 RED chat red `#FF4040` | Only the reason something failed |
 | `{ahead}` `{behind}` `{gold}` | green, red, gold | Run timer splits |
 | text | TF2's own chat colour | Everything else |
 
-Never write `[Renown]`, `[AOT]`, `[SM]`, `Renown:` or any other prefix in the
-text. Never use `{value}` for a command.
+No tag in front of a line: the message alone is clean enough. Never write
+`[Renown]`, `[AOT]`, `[SM]`, `Renown:` or any other prefix in the text; the
+filter strips them from other plugins' lines too. Never use `{value}` for a command.
 
 ## Length: one line, always
 
-TF2's default chat box fits about 56 characters. The tag takes 7, so the text,
-with names and numbers filled in, is 49 characters or less.
+TF2's default chat box fits about 56 characters, so the text, with names and
+numbers filled in, is 56 characters or less.
 `bun run check:chat` counts every line (`%N` as 16, `%s` as 14, `%d` as 4).
 
 ## Copy

@@ -231,7 +231,7 @@ void FormatRenownWeaponNumber(int value, char[] text, int maxlen)
     text[pos] = '\0';
 }
 
-// The chat line of one new rank, without the Renown tag:
+// The chat line of one new rank:
 //   "Name's Direct Hit reached III: Trusted (+300 XP)"
 //   "Name is now a Direct Hit Master (+1,000 XP)"
 // `colored` puts the chat colours in; the names are shown as text.

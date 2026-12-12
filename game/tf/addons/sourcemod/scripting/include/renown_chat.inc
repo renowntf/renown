@@ -8,9 +8,8 @@
 // third-party plugins Renown builds from source (they include this file),
 // and, through renown/chat_filter.inc, the plugins Renown ships prebuilt.
 //
-// The look, TF2-native and the same as renown.tf:
-//   Renown           the tag, in Australium gold (#E7B53B, the site's
-//                    --rn-gold, Renown's own colour). No brackets.
+// The look, TF2-native and the same as renown.tf. No tag in front of a
+// line: the message alone, so chat stays clean.
 //   !renown          commands and links, in TF2's BLU chat blue (#99CCFF;
 //                    on the site BLU is links too)
 //   250 XP           highlights: numbers, rewards, names of things, in
@@ -19,8 +18,8 @@
 //   everything else  TF2's own chat colour (\x01)
 //
 // Copy rules (docs/internal/chat-style.md has the long form):
-//   - one line: the tag and the text fit TF2's default chat width, about
-//     56 characters with names and numbers filled in. tools/check-chat-lines.ts
+//   - one line: the text fits TF2's default chat width, about 56
+//     characters with names and numbers filled in. tools/check-chat-lines.ts
 //     checks every line in the repo.
 //   - one idea per line, plain words, no trailing period, no exclamation marks
 //   - a command is always {cmd}!name{reset}; a link is a short renown.tf path,
@@ -37,10 +36,10 @@
 //   {gold}   a new record
 //   {reset}  back to the normal chat colour
 // TF2 only applies colour bytes when a message starts with one, so every
-// line starts with \x01 before the tag.
+// line starts with \x01. The plain prefix marks Renown's answers in a
+// console and the server log only, never in chat.
 
-#define RENOWN_CHAT_TAG "Renown"
-#define RENOWN_CHAT_PREFIX "\x01\x07E7B53BRenown\x01 "
+#define RENOWN_CHAT_PREFIX "\x01"
 #define RENOWN_CHAT_PLAIN_PREFIX "Renown: "
 #define RENOWN_CHAT_CMD "\x0799CCFF"
 #define RENOWN_CHAT_VALUE "\x0799CC66"
