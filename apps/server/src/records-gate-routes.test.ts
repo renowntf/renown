@@ -242,6 +242,14 @@ describe("GET /api/renown/records/mercs", () => {
 		expect((await read(both)).body).toEqual({ mercs: [OTHER] });
 	});
 
+	test("a merc on a weapon or class level board has a page", async () => {
+		database.seed("renown_weapon_mastery", [
+			{ _id: MERC, counts: { wrench: { kills: 3 } }, steamId: MERC },
+		]);
+		database.seed("renown_levels", [{ servers: {}, steamId: OTHER }]);
+		expect((await read(both)).body).toEqual({ mercs: [MERC, OTHER] });
+	});
+
 	test("refuses anything but Steam ids", async () => {
 		const refused = await Promise.all(
 			["", "abc", `${MERC},x`].map((ids) =>
