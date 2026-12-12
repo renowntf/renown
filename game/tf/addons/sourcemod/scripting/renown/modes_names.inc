@@ -37,6 +37,7 @@ void SetMode(RenownMode mode)
     {
         SetConVarString(g_CvarMode, GetModeName());
     }
+    ApplyRenownExtras();
     if (mode == Mode_Expedition)
     {
         ScheduleExpeditionObjectiveDisable();

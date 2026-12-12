@@ -18,7 +18,7 @@ void ShowRenownSpellsMenu(int client, int firstItem)
     GetClientCookie(client, g_CookieEquippedSpell, equipped, sizeof(equipped));
     int equippedSpell = FindRenownSpell(equipped);
     Menu menu = new Menu(RenownSpellsMenuHandler);
-    menu.SetTitle("Spells\nOne spell type can be equipped at a time.\nEquipped: %s\n ", equippedSpell == -1 ? "none" : g_RenownSpellLabels[equippedSpell]);
+    menu.SetTitle("Spells\nSpells work in Expeditions only.\nOne spell type can be equipped at a time.\nEquipped: %s\n ", equippedSpell == -1 ? "none" : g_RenownSpellLabels[equippedSpell]);
     char display[64];
     for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
     {

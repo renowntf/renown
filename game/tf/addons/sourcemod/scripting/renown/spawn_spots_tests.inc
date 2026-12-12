@@ -43,6 +43,27 @@ bool RenownSpotNear(const float spot[3], const float expected[3])
     return GetVectorDistance(spot, expected) <= 64.0;
 }
 
+// Whether spot is the spot beside one of the RED mercs out on the map.
+// Stand-ins of other suites may be out on the map too, nearer than the one
+// of this suite, so any of them counts.
+bool IsRenownTestSpotBesideMerc(const float spot[3])
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsRenownSpotPlayer(client, TFTeam_Red, false))
+        {
+            continue;
+        }
+        float position[3], beside[3];
+        GetClientAbsOrigin(client, position);
+        if (FindRenownSpotAt(position, beside, client, 1.0, true) && RenownSpotNear(spot, beside))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 public void RenownTest_SpawnSpots()
 {
     LoadRenownNavPlaces();
@@ -88,10 +109,11 @@ public void RenownTest_SpawnSpots()
         TeleportEntity(merc, good, NULL_VECTOR, NULL_VECTOR);
     }
     bool outside = merc > 0 && AddRenownPlayerSpot(spots, merc);
-    // The item fallback without nav places: beside the merc out on the map.
+    // The item fallback without nav places: beside the nearest merc out on
+    // the map (a stand-in of another suite may be the nearest).
     kept = g_RenownNavPlaces;
     g_RenownNavPlaces = new ArrayList(4);
-    bool besideMerc = merc > 0 && FindRenownItemSpot(home, spot) == Spot_Player && RenownSpotNear(spot, good);
+    bool besideMerc = merc > 0 && FindRenownItemSpot(home, spot) == Spot_Player && IsRenownTestSpotBesideMerc(spot);
     delete g_RenownNavPlaces;
     g_RenownNavPlaces = kept;
     float player[3];

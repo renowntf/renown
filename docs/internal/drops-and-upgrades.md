@@ -43,8 +43,9 @@ combat stat.
 
 ## Spells and skeletons
 
-Magic spells are enabled on every map with `tf_spells_enabled` and
-`tf_halloween_unlimited_spells`. Players can find native `tf_spell_pickup`
+Magic spells are enabled in Expeditions only (expedition_extras.inc turns
+`tf_spells_enabled` on for Mode_Expedition and off otherwise, with the
+stamina sprint and tf2dropweapon), plus `tf_halloween_unlimited_spells`. Players can find native `tf_spell_pickup`
 books, earn a persistent spell token, and equip one type through the Renown
 spell slot. The Halloween loop also places random `tf_zombie` skeletons with
 the stock skeleton/zombie presentation around valid map spawns.
