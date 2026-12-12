@@ -34,7 +34,7 @@ const PREVIEW_MS = 4000;
 
 /** Opens TF2 on a server and puts the loading screen over the site. */
 export function launchGame(launch: Launch) {
-	playSound("join");
+	playSound("join", { background: !launch.preview });
 	window.dispatchEvent(new CustomEvent<Launch>(EVENT, { detail: launch }));
 	if (launch.preview) {
 		return;

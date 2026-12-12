@@ -97,9 +97,10 @@ const FIRST_SOUNDS: readonly SoundId[] = [
 	"item-hover",
 ];
 
-/** Only for moments that are rare or not built here yet (the queue lobby will
- * use "queue"), so not fetched ahead. */
-const ON_DEMAND = new Set<SoundId>(["queue", "pass-buy"]);
+/** Only for moments that are rare, so not fetched ahead. The matchmaking
+ * sounds ("queue", "join") are not among them: a sound fetched on the spot
+ * misses its moment (MAX_DELAY_MS) and is dropped. */
+const ON_DEMAND = new Set<SoundId>(["pass-buy"]);
 
 // ---------- The mixer ----------
 //
@@ -251,12 +252,26 @@ function silent(): boolean {
 	return now.muted || now.master === 0 || now.effects === 0;
 }
 
-/** Plays a sound, if sound is on and allowed. Safe to call from anywhere. */
-export function playSound(id: SoundId, options?: { volume?: number }) {
+/**
+ * Plays a sound, if sound is on and allowed. Safe to call from anywhere.
+ * A hidden tab stays quiet, except for `background` sounds: the matchmaking
+ * calls a merc waits for in another window, as TF2 rings when a match is found.
+ */
+export function playSound(
+	id: SoundId,
+	options?: { background?: boolean; volume?: number }
+) {
 	const audio = context;
 	const out = effects;
-	if (!(audio && out) || silent() || document.hidden) {
+	if (
+		!(audio && out) ||
+		silent() ||
+		(document.hidden && options?.background !== true)
+	) {
 		return;
+	}
+	if (audio.state === "suspended") {
+		audio.resume().catch(() => undefined);
 	}
 	const asked = performance.now();
 	load(id)
