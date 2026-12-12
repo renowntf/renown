@@ -23,9 +23,7 @@ function phoneRules(file: string, selector: string): string {
 	const css = read(file).replace(COMMENT, "");
 	const phone = css.slice(css.indexOf(PHONE));
 	const escaped = selector.replace(ESCAPE, "\\$&");
-	const rules = phone.matchAll(
-		new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, "g")
-	);
+	const rules = phone.matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, "g"));
 	return [...rules].map((rule) => rule[1]).join(";");
 }
 
