@@ -14,6 +14,13 @@ export type MemberCheck = (
 
 const memberChecks = new Map<string, MemberCheck>();
 
+/**
+ * Families whose failed check only leaves the topic out instead of refusing
+ * the whole stream: `live:<serverId>` (routes/live.ts) is asked by a board
+ * whose match may have just ended, and the same stream carries the chat.
+ */
+const quietFamilies = new Set<string>(["live"]);
+
 /** Lets members of a `family:<id>` topic follow it. */
 export function registerMemberCheck(family: string, check: MemberCheck): void {
 	memberChecks.set(family, check);
@@ -47,16 +54,22 @@ export async function resolveTopics(
 			internal.set(topic, topic);
 			continue;
 		}
+		const [family = "", id = ""] = topic.split(":");
 		if (!steamId) {
+			if (quietFamilies.has(family)) {
+				continue;
+			}
 			return { error: `Sign in with Steam to follow ${topic}`, status: 401 };
 		}
-		const [family = "", id = ""] = topic.split(":");
 		if (access === "self") {
 			internal.set(`${family}:${steamId}`, topic);
 			continue;
 		}
 		const check = memberChecks.get(family);
 		if (!(check && (await check(db, id, steamId)))) {
+			if (quietFamilies.has(family)) {
+				continue;
+			}
 			return { error: `Not a member of ${topic}`, status: 403 };
 		}
 		internal.set(topic, topic);

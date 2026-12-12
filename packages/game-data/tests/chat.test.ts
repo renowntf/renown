@@ -26,7 +26,7 @@ import {
 
 describe("Chat text", () => {
 	test("strips TF2 colour bytes, colour tags, control and invisible characters", () => {
-		const raw = `\u0007FF0000Hi {red}there\u0001 {#00ff00}merc​‮!`;
+		const raw = "\u0007FF0000Hi {red}there\u0001 {#00ff00}merc​‮!";
 		expect(cleanChatText(raw)).toBe("Hi there merc!");
 	});
 
@@ -116,7 +116,9 @@ describe("System lines", () => {
 describe("Event topics", () => {
 	test("know public, own and member topics, and refuse the rest", () => {
 		expect(eventTopicAccess("chat")).toBe("public");
-		expect(eventTopicAccess("live:teufort-01")).toBe("public");
+		expect(eventTopicAccess("live:teufort-01")).toBe("member");
+		expect(eventTopicAccess("watch")).toBe("public");
+		expect(eventTopicAccess("watch:teufort-01")).toBe("public");
 		expect(eventTopicAccess("queue:me")).toBe("self");
 		expect(eventTopicAccess("queue:76561198000000001")).toBeNull();
 		expect(eventTopicAccess("party:abc")).toBe("member");
@@ -221,13 +223,13 @@ describe("Chat answers", () => {
 					at: "2026-12-01T12:00:02Z",
 					id: "3",
 					kind: "system",
-					system: { event: "server_live", link: "/play" },
 					source: {
 						kind: "server",
 						label: "Example A",
 						map: "mvm_decoy",
 						serverId: "a",
 					},
+					system: { event: "server_live", link: "/play" },
 					text: "Example A is live on mvm_decoy.",
 				},
 			],

@@ -43,14 +43,17 @@ function newsSound(before: HeardState, after: HeardState): SoundId | null {
 }
 
 /** Nothing plays for a report that only moves numbers. */
-export function useMatchSounds(heard: HeardState) {
+export function useMatchSounds(heard: HeardState, enabled = true) {
 	const last = useRef<HeardState | null>(null);
 	useEffect(() => {
+		if (!enabled) {
+			return;
+		}
 		const before = last.current;
 		last.current = heard;
 		const id = before ? newsSound(before, heard) : "notify";
 		if (id) {
 			playSound(id);
 		}
-	}, [heard]);
+	}, [enabled, heard]);
 }

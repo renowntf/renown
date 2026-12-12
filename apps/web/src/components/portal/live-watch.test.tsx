@@ -1,0 +1,227 @@
+import { beforeAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { LiveMatch, LiveRadar, WatchListMatch } from "@renown/game-data";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import type * as RadarModule from "./live-board-radar";
+import { RADAR_MAPS } from "./live-radar-maps.generated";
+import type * as ScreenModule from "./live-screen";
+import type * as ListModule from "./live-watch-list";
+import { locationState } from "./portal-routes";
+
+// The public live page: the robots, Tanks, bomb and hatch on the radar, the
+// delay it runs on, the watch page's address, and the list's words.
+
+let radarExtras: typeof RadarModule.radarExtras;
+let RadarBoard: typeof RadarModule.RadarBoard;
+let watchedServerId: typeof ScreenModule.watchedServerId;
+let watchProgress: typeof ListModule.watchProgress;
+
+const CSS = readFileSync(
+	join(import.meta.dir, "../../styles/live/radar-mvm.css"),
+	"utf8"
+);
+const WATCH_CSS = readFileSync(
+	join(import.meta.dir, "../../styles/live/watch.css"),
+	"utf8"
+);
+
+beforeAll(async () => {
+	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	({ radarExtras, RadarBoard } = await import("./live-board-radar"));
+	({ watchedServerId } = await import("./live-screen"));
+	({ watchProgress } = await import("./live-watch-list"));
+}, 30_000);
+
+const MAP = RADAR_MAPS.mvm_coaltown;
+
+function map() {
+	if (!MAP) {
+		throw new Error("mvm_coaltown has no radar");
+	}
+	return MAP;
+}
+
+/** A spot by its share of the picture, from the left and the top. */
+function at(left: number, top: number) {
+	const m = map();
+	return {
+		x: m.x0 + m.width * m.cell * left,
+		y: m.y0 - m.height * m.cell * top,
+	};
+}
+
+function mvmRadar(carrierId: string | null): LiveRadar {
+	return {
+		at: "2026-12-12T14:00:00.000Z",
+		bomb: { carrierId, ...at(0.5, 0.5) },
+		hatch: at(0.1, 0.9),
+		mapId: "mvm_coaltown",
+		players: [
+			{ alive: true, classId: "soldier", id: "3", ...at(0.2, 0.2), yaw: 0 },
+		],
+		robots: [
+			{ classId: "heavy", giant: true, id: "40", ...at(0.5, 0.5), yaw: 90 },
+			{ classId: "scout", giant: false, id: "41", ...at(0.6, 0.4), yaw: 0 },
+		],
+		tanks: [{ health: 1.4, id: "77", ...at(0.75, 0.25) }],
+		wave: 3,
+	};
+}
+
+function matchOn(mapId: string): LiveMatch {
+	return {
+		mapId,
+		players: [],
+		serverId: "ab12",
+	} as unknown as LiveMatch;
+}
+
+describe("the robots, Tanks, bomb and hatch", () => {
+	test("a giant carrying the bomb wears it, and the bomb is not drawn twice", () => {
+		const extras = radarExtras(mvmRadar("40"), map());
+		expect(
+			extras.robots.map((robot) => [robot.id, robot.giant, robot.bomb])
+		).toEqual([
+			["40", true, true],
+			["41", false, false],
+		]);
+		expect(extras.robots[0]?.label).toBe("Giant Heavy, carrying the bomb");
+		expect(extras.bombCarried).toBe(true);
+		expect(extras.bomb).toBeNull();
+		expect([extras.robots[1]?.left, extras.robots[1]?.top]).toEqual([60, 40]);
+	});
+
+	test("a dropped bomb lies where it fell; a Tank's health stays 0 to 1", () => {
+		const extras = radarExtras(mvmRadar(null), map());
+		expect(extras.bombCarried).toBe(false);
+		expect(extras.bomb).toEqual({ left: 50, top: 50 });
+		expect(extras.tanks).toEqual([{ health: 1, id: "77", left: 75, top: 25 }]);
+		expect(extras.hatch).toEqual({ left: 10, top: 90 });
+	});
+
+	test("a merc carrying the bomb wears it", () => {
+		const extras = radarExtras(mvmRadar("3"), map());
+		expect(extras.bombCarried).toBe(true);
+		expect(extras.bomb).toBeNull();
+		expect(extras.robots.some((robot) => robot.bomb)).toBe(false);
+	});
+
+	test("a radar with no Mann vs. Machine parts draws none", () => {
+		const extras = radarExtras(
+			{
+				...mvmRadar(null),
+				bomb: undefined,
+				hatch: undefined,
+				robots: undefined,
+				tanks: undefined,
+			},
+			map()
+		);
+		expect(extras).toEqual({
+			bomb: null,
+			bombCarried: false,
+			hatch: null,
+			robots: [],
+			tanks: [],
+		});
+	});
+
+	test("the board draws each, says the delay, and keys them", () => {
+		const html = renderToStaticMarkup(
+			<RadarBoard
+				delayNote="Positions run 15 seconds behind the game."
+				match={matchOn("mvm_coaltown")}
+				radar={mvmRadar("40")}
+			/>
+		);
+		expect(html).toContain("1 of 1 up, 2 robots (1 giant), 1 tank");
+		expect(html).toContain('data-testid="live-radar-delay"');
+		expect(html).toContain("Positions run 15 seconds behind the game.");
+		expect(html.match(/data-testid="radar-robot"/g)?.length).toBe(2);
+		expect(html).toContain("lv-bot is-giant has-bomb");
+		expect(html).toContain('aria-label="Tank, 100% health"');
+		expect(html).toContain('aria-label="Bomb hatch"');
+		expect(html).not.toContain('data-testid="radar-bomb"');
+		expect(html).toContain("Bomb carrier");
+		expect(html).not.toContain("—");
+	});
+
+	test("the private board has no delay line", () => {
+		const html = renderToStaticMarkup(
+			<RadarBoard match={matchOn("mvm_coaltown")} radar={mvmRadar(null)} />
+		);
+		expect(html).not.toContain("live-radar-delay");
+		expect(html).toContain('data-testid="radar-bomb"');
+	});
+
+	test("they glide only for players who allow motion", () => {
+		const motion = CSS.indexOf("prefers-reduced-motion: no-preference");
+		expect(motion).toBeGreaterThan(0);
+		expect(CSS.indexOf("transition")).toBeGreaterThan(motion);
+	});
+
+	test("on a phone, who is where sits in a drawer of half the screen at most", () => {
+		const phone = CSS.slice(CSS.indexOf("@media (max-width: 760px)"));
+		const drawer = phone.slice(phone.indexOf(".lv.is-watch .lv-radar__side {"));
+		expect(drawer).toContain("max-height: 50dvh;");
+		expect(drawer).toContain("overflow-y: auto;");
+		expect(drawer).toContain("overscroll-behavior: contain;");
+	});
+
+	test("the list's lamp blinks only for players who allow motion", () => {
+		const motion = WATCH_CSS.indexOf("prefers-reduced-motion: no-preference");
+		expect(motion).toBeGreaterThan(0);
+		expect(WATCH_CSS.indexOf("animation")).toBeGreaterThan(motion);
+	});
+});
+
+describe("the watch page's address", () => {
+	test("is /live/<serverId>", () => {
+		expect(watchedServerId("/live/missions-chicago")).toBe("missions-chicago");
+		expect(watchedServerId("/live/ab_12/")).toBe("ab_12");
+		expect(watchedServerId("/live")).toBeNull();
+		expect(watchedServerId("/live/a/b")).toBeNull();
+		expect(watchedServerId("/live/bad.id")).toBeNull();
+		expect(watchedServerId(null)).toBeNull();
+	});
+
+	test("opens the Live tab, like /live", () => {
+		expect(locationState("/live")).toEqual({ tab: "live" });
+		expect(locationState("/live/missions-chicago")).toEqual({ tab: "live" });
+		expect(locationState("/live/a/b")).toBeNull();
+	});
+});
+
+describe("the list", () => {
+	function listed(over: Partial<WatchListMatch>): WatchListMatch {
+		return {
+			difficulty: null,
+			mapId: "mvm_coaltown",
+			maxPlayers: 6,
+			missionTitle: "Cave-in",
+			mode: "rift",
+			phase: "wave",
+			players: 4,
+			playlistId: null,
+			serverId: "missions-chicago",
+			serverLabel: "Chicago",
+			startedAt: "2026-12-12T14:00:00.000Z",
+			threat: null,
+			wave: 3,
+			waves: 7,
+			...over,
+		} as WatchListMatch;
+	}
+
+	test("says how far each match is", () => {
+		expect(watchProgress(listed({}))).toBe("Wave 3 of 7");
+		expect(watchProgress(listed({ waves: 0 }))).toBe("Wave 3");
+		expect(watchProgress(listed({ mode: "expedition", threat: 12 }))).toBe(
+			"Threat 12"
+		);
+		expect(watchProgress(listed({ phase: "won" }))).toBe("Mission clear");
+		expect(watchProgress(listed({ phase: "lost" }))).toBe("Overrun");
+	});
+});

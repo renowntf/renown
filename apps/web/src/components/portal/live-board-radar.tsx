@@ -1,8 +1,10 @@
 // The live board's radar: the match's map seen from above (drawn ahead of
 // time by scripts/map-radar.ts from the map itself) with a numbered marker
 // per merc where the game server last saw them. The numbers match the key
-// beside the map, so a phone, with no hover, still tells who is who. A map
-// without a drawing shows no radar at all.
+// beside the map, so a phone, with no hover, still tells who is who. In
+// Mann vs. Machine it also draws the robots (giants bigger), each Tank with
+// a ring for its health, the bomb (on its carrier or where it lies) and the
+// hatch. A map without a drawing shows no radar at all.
 
 import type {
 	LiveMatch,
@@ -32,8 +34,47 @@ export interface RadarMarker {
 	yaw: number;
 }
 
+/** A spot on the picture, in percent from its left and top edges. */
+interface RadarSpotPercent {
+	left: number;
+	top: number;
+}
+
+export interface RadarRobotMarker extends RadarSpotPercent {
+	/** Carries the bomb. */
+	bomb: boolean;
+	classId: TfClassId | null;
+	giant: boolean;
+	id: string;
+	label: string;
+	yaw: number;
+}
+
+export interface RadarTankMarker extends RadarSpotPercent {
+	/** From 0 to 1. */
+	health: number;
+	id: string;
+}
+
+export interface RadarExtras {
+	/** The bomb when it lies on the ground (a carried bomb rides its robot). */
+	bomb: RadarSpotPercent | null;
+	/** The bomb is carried, by a robot or a merc. */
+	bombCarried: boolean;
+	hatch: RadarSpotPercent | null;
+	robots: RadarRobotMarker[];
+	tanks: RadarTankMarker[];
+}
+
 function percent(value: number): number {
 	return Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
+}
+
+function place(map: RadarMap, x: number, y: number): RadarSpotPercent {
+	return {
+		left: percent(((x - map.x0) / map.cell / map.width) * 100),
+		top: percent(((map.y0 - y) / map.cell / map.height) * 100),
+	};
 }
 
 /** The radar's mercs in squad order, placed on the map's picture. */
@@ -57,18 +98,85 @@ export function radarMarkers(
 			isYou: player?.isYou === true,
 			label:
 				player?.displayName ?? (classId ? levelClassLabel(classId) : "Merc"),
-			left: percent(((merc.x - map.x0) / map.cell / map.width) * 100),
 			number: index + 1,
-			top: percent(((map.y0 - merc.y) / map.cell / map.height) * 100),
+			...place(map, merc.x, merc.y),
 			yaw: Math.round(merc.yaw),
 		};
 	});
 }
 
+/** The robots, Tanks, bomb and hatch of a Mann vs. Machine radar. */
+export function radarExtras(radar: LiveRadar, map: RadarMap): RadarExtras {
+	const carrier = radar.bomb?.carrierId ?? null;
+	const robots = (radar.robots ?? []).map(
+		(robot): RadarRobotMarker => ({
+			bomb: carrier !== null && robot.id === carrier,
+			classId: robot.classId,
+			giant: robot.giant,
+			id: robot.id,
+			label: `${robot.giant ? "Giant " : ""}${
+				robot.classId ? levelClassLabel(robot.classId) : "Robot"
+			}${carrier !== null && robot.id === carrier ? ", carrying the bomb" : ""}`,
+			...place(map, robot.x, robot.y),
+			yaw: Math.round(robot.yaw),
+		})
+	);
+	const carried =
+		carrier !== null &&
+		(robots.some((robot) => robot.bomb) ||
+			radar.players.some((merc) => merc.id === carrier));
+	return {
+		bomb:
+			radar.bomb && !carried ? place(map, radar.bomb.x, radar.bomb.y) : null,
+		bombCarried: carried,
+		hatch: radar.hatch ? place(map, radar.hatch.x, radar.hatch.y) : null,
+		robots,
+		tanks: (radar.tanks ?? []).map((tank) => ({
+			health: Math.min(1, Math.max(0, tank.health)),
+			id: tank.id,
+			...place(map, tank.x, tank.y),
+		})),
+	};
+}
+
+function spotStyle(spot: RadarSpotPercent, extra?: object): CSSProperties {
+	return {
+		left: `${spot.left}%`,
+		top: `${spot.top}%`,
+		...extra,
+	} as CSSProperties;
+}
+
+/** What the radar's head says: who is up, and what the robots field. */
+function radarNote(
+	markers: readonly RadarMarker[],
+	extras: RadarExtras | null
+): string {
+	const up = markers.filter((marker) => marker.alive).length;
+	const parts = [`${up} of ${markers.length} up`];
+	if (extras && extras.robots.length > 0) {
+		const giants = extras.robots.filter((robot) => robot.giant).length;
+		parts.push(
+			`${extras.robots.length} ${extras.robots.length === 1 ? "robot" : "robots"}${
+				giants > 0 ? ` (${giants} giant${giants === 1 ? "" : "s"})` : ""
+			}`
+		);
+	}
+	if (extras && extras.tanks.length > 0) {
+		parts.push(
+			`${extras.tanks.length} ${extras.tanks.length === 1 ? "tank" : "tanks"}`
+		);
+	}
+	return parts.join(", ");
+}
+
 export function RadarBoard({
+	delayNote,
 	match,
 	radar,
 }: {
+	/** The public page: how far behind the game the radar runs. */
+	delayNote?: string;
 	match: LiveMatch;
 	radar: LiveRadar | null;
 }) {
@@ -78,8 +186,9 @@ export function RadarBoard({
 	}
 	const shown = radar?.mapId === match.mapId ? radar : null;
 	const markers = shown ? radarMarkers(shown, map, match.players) : [];
+	const extras = shown ? radarExtras(shown, map) : null;
 	const label = findMapById(match.mapId)?.label ?? match.mapId;
-	const up = markers.filter((marker) => marker.alive).length;
+	const carrier = shown?.bomb?.carrierId ?? null;
 	return (
 		<section
 			aria-label="Radar"
@@ -87,7 +196,12 @@ export function RadarBoard({
 			data-testid="live-radar"
 			style={{ "--lv-radar-ratio": map.width / map.height } as CSSProperties}
 		>
-			<Rule note={shown ? `${up} of ${markers.length} up` : null}>Radar</Rule>
+			<Rule note={shown ? radarNote(markers, extras) : null}>Radar</Rule>
+			{delayNote ? (
+				<p className="lv-radar__delay" data-testid="live-radar-delay">
+					{delayNote}
+				</p>
+			) : null}
 			<div className="lv-radar__body">
 				<div className="lv-radar__frame">
 					<div className="lv-radar__plot">
@@ -98,18 +212,64 @@ export function RadarBoard({
 							src={`/assets/maps/radar/${match.mapId}.png`}
 							width={map.width}
 						/>
+						{extras?.hatch ? (
+							<span
+								aria-label="Bomb hatch"
+								className="lv-hatch"
+								data-testid="radar-hatch"
+								role="img"
+								style={spotStyle(extras.hatch)}
+								title="Bomb hatch"
+							/>
+						) : null}
+						{extras?.tanks.map((tank) => (
+							<span
+								aria-label={`Tank, ${Math.round(tank.health * 100)}% health`}
+								className="lv-tank"
+								data-testid="radar-tank"
+								key={tank.id}
+								role="img"
+								style={spotStyle(tank, { "--lv-hp": tank.health })}
+								title={`Tank, ${Math.round(tank.health * 100)}% health`}
+							>
+								<i />
+							</span>
+						))}
+						{extras?.robots.map((robot) => (
+							<span
+								aria-hidden="true"
+								className={`lv-bot ${robot.giant ? "is-giant" : ""} ${robot.bomb ? "has-bomb" : ""}`}
+								data-testid="radar-robot"
+								key={robot.id}
+								style={spotStyle(robot, { "--lv-yaw": `${-robot.yaw}deg` })}
+								title={robot.label}
+							>
+								{robot.classId ? (
+									<Image
+										alt=""
+										height={36}
+										src={CLASS_ICON_URLS[robot.classId] ?? ""}
+										width={48}
+									/>
+								) : null}
+							</span>
+						))}
+						{extras?.bomb ? (
+							<span
+								aria-label="The bomb, on the ground"
+								className="lv-bomb"
+								data-testid="radar-bomb"
+								role="img"
+								style={spotStyle(extras.bomb)}
+								title="The bomb, on the ground"
+							/>
+						) : null}
 						{markers.map((marker) => (
 							<span
 								aria-hidden="true"
-								className={`lv-dot ${marker.isYou ? "is-you" : ""} ${marker.alive ? "" : "is-down"}`}
+								className={`lv-dot ${marker.isYou ? "is-you" : ""} ${marker.alive ? "" : "is-down"} ${carrier === marker.id ? "has-bomb" : ""}`}
 								key={marker.id}
-								style={
-									{
-										"--lv-yaw": `${-marker.yaw}deg`,
-										left: `${marker.left}%`,
-										top: `${marker.top}%`,
-									} as CSSProperties
-								}
+								style={spotStyle(marker, { "--lv-yaw": `${-marker.yaw}deg` })}
 								title={marker.label}
 							>
 								{marker.alive ? <i className="lv-dot__aim" /> : null}
@@ -124,29 +284,72 @@ export function RadarBoard({
 					)}
 				</div>
 				{markers.length > 0 ? (
-					<ol aria-label="Who is where" className="lv-radar__key">
-						{markers.map((marker) => (
-							<li
-								className={`${marker.isYou ? "is-you" : ""} ${marker.alive ? "" : "is-down"}`}
-								key={marker.id}
-							>
-								<b>{marker.number}</b>
-								{marker.classId ? (
-									<Image
-										alt=""
-										height={36}
-										src={CLASS_ICON_URLS[marker.classId] ?? ""}
-										width={48}
-									/>
+					<div className="lv-radar__side">
+						<ol aria-label="Who is where" className="lv-radar__key">
+							{markers.map((marker) => (
+								<li
+									className={`${marker.isYou ? "is-you" : ""} ${marker.alive ? "" : "is-down"}`}
+									key={marker.id}
+								>
+									<b>{marker.number}</b>
+									{marker.classId ? (
+										<Image
+											alt=""
+											height={36}
+											src={CLASS_ICON_URLS[marker.classId] ?? ""}
+											width={48}
+										/>
+									) : null}
+									<span>
+										{marker.label}
+										{marker.isYou ? <small>You</small> : null}
+									</span>
+									{carrier === marker.id ? <em>Bomb</em> : null}
+									{marker.alive ? null : <em>Down</em>}
+								</li>
+							))}
+						</ol>
+						{extras &&
+						(extras.robots.length > 0 ||
+							extras.tanks.length > 0 ||
+							extras.hatch) ? (
+							<ul aria-label="On the map" className="lv-radar__legend">
+								{extras.robots.length > 0 ? (
+									<li>
+										<i className="lv-bot" />
+										Robot
+									</li>
 								) : null}
-								<span>
-									{marker.label}
-									{marker.isYou ? <small>You</small> : null}
-								</span>
-								{marker.alive ? null : <em>Down</em>}
-							</li>
-						))}
-					</ol>
+								{extras.robots.some((robot) => robot.giant) ? (
+									<li>
+										<i className="lv-bot is-giant" />
+										Giant
+									</li>
+								) : null}
+								{extras.tanks.length > 0 ? (
+									<li>
+										<i
+											className="lv-tank"
+											style={{ "--lv-hp": 1 } as CSSProperties}
+										/>
+										Tank and its health
+									</li>
+								) : null}
+								{extras.bomb || extras.bombCarried ? (
+									<li>
+										<i className="lv-bomb" />
+										{extras.bombCarried ? "Bomb carrier" : "Bomb"}
+									</li>
+								) : null}
+								{extras.hatch ? (
+									<li>
+										<i className="lv-hatch" />
+										Hatch
+									</li>
+								) : null}
+							</ul>
+						) : null}
+					</div>
 				) : null}
 			</div>
 		</section>
