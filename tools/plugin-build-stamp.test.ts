@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	aotDefines,
 	pluginBuildStamp,
+	pluginVersion,
 	readStampText,
 	stampInclude,
 } from "./plugin-build-stamp";
@@ -27,6 +28,10 @@ describe("plugin build stamp", () => {
 			'#define RENOWN_BUILD_VERSION "2025.12.13"'
 		);
 		expect(stampInclude(stamp)).toContain(`#define RENOWN_AOT_COMMIT "${AOT}"`);
+		expect(pluginVersion(stamp)).toBe("2025.12.13.0123456789");
+		expect(stampInclude(stamp)).toContain(
+			'#define RENOWN_PLUGIN_VERSION "2025.12.13.0123456789"'
+		);
 	});
 
 	test("a checkout uses its clean HEAD", () => {
@@ -40,6 +45,9 @@ describe("plugin build stamp", () => {
 		const stamp = pluginBuildStamp("$Format:%H %ct$", AOT, NOW, () => null);
 		expect(stamp.commit).toBe("");
 		expect(stamp.version).toBe("2026.12.14");
+		// No per-build version: the plugin keeps RENOWN_VERSION.
+		expect(pluginVersion(stamp)).toBe("");
+		expect(stampInclude(stamp)).not.toContain("RENOWN_PLUGIN_VERSION");
 	});
 
 	test("aot.sp's macros: the pinned commit and its day", () => {

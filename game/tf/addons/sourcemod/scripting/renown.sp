@@ -65,6 +65,7 @@
 #include "renown/heartbeat.inc"
 // !version: the Renown and AOT builds this server runs (version.inc).
 #include "renown/version.inc"
+#include "renown/auto_update.inc"
 #include "renown/sync.inc"
 #include "renown/sync_payload.inc"
 #include "renown/player_config.inc"
@@ -169,7 +170,7 @@ public Plugin myinfo =
     name = "Renown",
     author = "renown.tf",
     description = "Missions, endless Expeditions, AOT, persistent progression, and server-side leaderboards",
-    version = RENOWN_VERSION,
+    version = RENOWN_PLUGIN_VERSION,
     url = RENOWN_WEB_URL,
 };
 
@@ -236,6 +237,7 @@ public void OnPluginStart()
     InitRenownHeads();
     InitRenownLastRobots();
     InitRenownVersion();
+    InitRenownAutoUpdate();
 #if defined RENOWN_TESTS
     InitRenownTests();
     InitRenownInvasionTests();
@@ -249,7 +251,7 @@ public void OnPluginStart()
             OnClientPutInServer(client);
         }
     }
-    LogMessage("Renown %s loaded with server-side contracts and SQLite leaderboards", RENOWN_VERSION);
+    LogMessage("Renown %s loaded with server-side contracts and SQLite leaderboards", RENOWN_PLUGIN_VERSION);
 }
 
 public void OnPluginEnd()
@@ -320,6 +322,7 @@ public void OnConfigsExecuted()
     // After the cfg files and the playlist: spells, sprint and weapon drops
     // for this mode (expedition_extras.inc).
     ApplyRenownExtras();
+    RenownAutoUpdateConfigsExecuted();
 }
 
 public void OnClientPutInServer(int client)

@@ -34,6 +34,13 @@
 #if !defined RENOWN_AOT_COMMIT
     #define RENOWN_AOT_COMMIT ""
 #endif
+// The version SourceMod and Updater see (myinfo, sm plugins list): one per
+// build, the commit day and the commit, "2026.12.13.dfff0a5221", because
+// Updater installs a channel's build whenever its version differs from this
+// one (auto_update.inc). A local build keeps RENOWN_VERSION.
+#if !defined RENOWN_PLUGIN_VERSION
+    #define RENOWN_PLUGIN_VERSION RENOWN_VERSION
+#endif
 
 void InitRenownVersion()
 {

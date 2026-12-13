@@ -84,8 +84,20 @@ export function pluginBuildStamp(
 	};
 }
 
+/**
+ * The plugin's version as SourceMod and Updater see it (myinfo): the commit's
+ * day and its first ten characters, "2026.12.13.dfff0a5221", one per build,
+ * because Updater installs a channel's build whenever its version differs
+ * (scripting/renown/auto_update.inc, tools/updater-pack.ts). Empty for a
+ * local build, which keeps RENOWN_VERSION and never asks Updater.
+ */
+export function pluginVersion(stamp: PluginBuildStamp): string {
+	return stamp.commit ? `${stamp.version}.${stamp.commit.slice(0, 10)}` : "";
+}
+
 /** renown_build.inc: the stamp as spcomp string macros. */
 export function stampInclude(stamp: PluginBuildStamp): string {
+	const version = pluginVersion(stamp);
 	return [
 		"// Written by tools/plugin-build-stamp.ts for one compile; never committed.",
 		"#if defined _renown_build_included",
@@ -96,6 +108,7 @@ export function stampInclude(stamp: PluginBuildStamp): string {
 		`#define RENOWN_BUILD_VERSION "${stamp.version}"`,
 		`#define RENOWN_BUILT_DAY "${stamp.builtDay}"`,
 		`#define RENOWN_AOT_COMMIT "${stamp.aotCommit}"`,
+		...(version ? [`#define RENOWN_PLUGIN_VERSION "${version}"`] : []),
 		"",
 	].join("\n");
 }
