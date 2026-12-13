@@ -93,10 +93,21 @@ export default function AccountPage() {
 							{note.text}
 						</p>
 					) : null}
-					<p>Sign in to see how your account signs in.</p>
-					<Link className="rn-btn rn-btn--go" href="/login">
-						Sign in
-					</Link>
+					{note && !note.good ? (
+						<>
+							<SteamSignInButton label="Sign in with Steam" />
+							<Link className="rn-textlink" href="/login">
+								Other ways to sign in
+							</Link>
+						</>
+					) : (
+						<>
+							<p>Sign in to see how your account signs in.</p>
+							<Link className="rn-btn rn-btn--go" href="/login">
+								Sign in
+							</Link>
+						</>
+					)}
 					<Link className="rn-textlink" href="/">
 						Back to Play
 					</Link>

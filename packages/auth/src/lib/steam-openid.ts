@@ -17,6 +17,8 @@ import {
 	motdTicketQuerySchema,
 	STEAM_OPENID_URL,
 	STEAM_STATE_COOKIE,
+	STEAM_STATE_EXPIRED,
+	steamFailureOutcome,
 	steamQuerySchema,
 	verifySteamResponse,
 } from "./steam-openid-verify";
@@ -57,6 +59,80 @@ function setStateCookie(
 		sameSite: "lax",
 		secure: new URL(ctx.context.baseURL).protocol === "https:",
 	});
+}
+
+/** The state of a Steam round trip, read without using it up: a browser
+ *  that lost the first answer (closed early, or Steam sent it twice) may
+ *  finish with the same state, as long as it still holds the state cookie
+ *  and Steam confirms its new answer (Steam refuses a reused one). The row
+ *  expires on its own; the cookie is cleared once the sign-in is done. */
+async function steamState(ctx: SteamCallbackContext) {
+	const stateCookie = ctx.getCookie(STEAM_STATE_COOKIE);
+	const row = await ctx.context.internalAdapter.findVerificationValue(
+		`renown:steam:${ctx.query.state}`
+	);
+	if (
+		!stateCookie ||
+		stateCookie !== ctx.query.state ||
+		!row ||
+		new Date(row.expiresAt).getTime() <= Date.now()
+	) {
+		invalidSteamResponse(STEAM_STATE_EXPIRED);
+	}
+	return row;
+}
+
+type SteamCallbackContext = GenericEndpointContext & {
+	query: z.infer<typeof steamQuerySchema>;
+};
+
+async function finishSteamSignIn(ctx: SteamCallbackContext): Promise<never> {
+	const stateVerification = await steamState(ctx);
+	const expectedCallback = new URL(
+		"/api/auth/steam/callback",
+		ctx.context.baseURL
+	);
+	expectedCallback.searchParams.set("state", ctx.query.state);
+	const signedFields = new Set(ctx.query["openid.signed"].split(","));
+	const requiredSignedFields = [
+		"op_endpoint",
+		"return_to",
+		"response_nonce",
+		"assoc_handle",
+		"signed",
+		"identity",
+		"claimed_id",
+	];
+	if (
+		ctx.query["openid.mode"] !== "id_res" ||
+		ctx.query["openid.identity"] !== ctx.query["openid.claimed_id"] ||
+		requiredSignedFields.some((field) => !signedFields.has(field)) ||
+		ctx.query["openid.op_endpoint"] !== STEAM_OPENID_URL ||
+		ctx.query["openid.return_to"] !== expectedCallback.toString()
+	) {
+		invalidSteamResponse("Steam callback did not match the sign-in request");
+	}
+
+	const steamId = await verifySteamResponse(ctx.query);
+	setStateCookie(ctx, "", 0);
+
+	if (stateVerification.value.startsWith(LINK_STATE)) {
+		// Only the account that asked may be changed, and only
+		// while it is still the one signed in.
+		const session = await getSessionFromCtx(ctx);
+		if (
+			!session ||
+			session.user.id !== stateVerification.value.slice(LINK_STATE.length) ||
+			!isSteamUser(session.user)
+		) {
+			throw ctx.redirect(webURL("/account?steam=signin"));
+		}
+		const outcome = await linkSteam(ctx, session.user, steamId);
+		throw ctx.redirect(webURL(`/account?steam=${outcome}`));
+	}
+
+	await startSession(ctx, await findOrCreateSteamUser(ctx, steamId));
+	throw ctx.redirect(webURL("/?steam=connected"));
 }
 
 export function steamOpenId() {
@@ -119,67 +195,22 @@ export function steamOpenId() {
 					query: steamQuerySchema,
 				},
 				async (ctx) => {
-					const stateCookie = ctx.getCookie(STEAM_STATE_COOKIE);
-					const stateVerification =
-						await ctx.context.internalAdapter.consumeVerificationValue(
-							`renown:steam:${ctx.query.state}`
-						);
-					if (
-						!stateCookie ||
-						stateCookie !== ctx.query.state ||
-						!stateVerification
-					) {
-						invalidSteamResponse("Steam sign-in state expired");
-					}
-
-					const expectedCallback = new URL(
-						"/api/auth/steam/callback",
-						ctx.context.baseURL
-					);
-					expectedCallback.searchParams.set("state", ctx.query.state);
-					const signedFields = new Set(ctx.query["openid.signed"].split(","));
-					const requiredSignedFields = [
-						"op_endpoint",
-						"return_to",
-						"response_nonce",
-						"assoc_handle",
-						"signed",
-						"identity",
-						"claimed_id",
-					];
-					if (
-						ctx.query["openid.mode"] !== "id_res" ||
-						ctx.query["openid.identity"] !== ctx.query["openid.claimed_id"] ||
-						requiredSignedFields.some((field) => !signedFields.has(field)) ||
-						ctx.query["openid.op_endpoint"] !== STEAM_OPENID_URL ||
-						ctx.query["openid.return_to"] !== expectedCallback.toString()
-					) {
-						invalidSteamResponse(
-							"Steam callback did not match the sign-in request"
-						);
-					}
-
-					const steamId = await verifySteamResponse(ctx.query);
-					setStateCookie(ctx, "", 0);
-
-					if (stateVerification.value.startsWith(LINK_STATE)) {
-						// Only the account that asked may be changed, and only
-						// while it is still the one signed in.
-						const session = await getSessionFromCtx(ctx);
-						if (
-							!session ||
-							session.user.id !==
-								stateVerification.value.slice(LINK_STATE.length) ||
-							!isSteamUser(session.user)
-						) {
-							throw ctx.redirect(webURL("/account?steam=signin"));
+					try {
+						return await finishSteamSignIn(ctx);
+					} catch (error) {
+						// A failed round trip lands back on the site with plain
+						// words and a Steam button, never on a bare error page.
+						const outcome = steamFailureOutcome(error);
+						if (!outcome) {
+							throw error;
 						}
-						const outcome = await linkSteam(ctx, session.user, steamId);
+						// Steam sent its answer again after this browser
+						// already signed in: nothing is wrong.
+						if (outcome === "expired" && (await getSessionFromCtx(ctx))) {
+							throw ctx.redirect(webURL("/"));
+						}
 						throw ctx.redirect(webURL(`/account?steam=${outcome}`));
 					}
-
-					await startSession(ctx, await findOrCreateSteamUser(ctx, steamId));
-					throw ctx.redirect(webURL("/?steam=connected"));
 				}
 			),
 			steamMotd: createAuthEndpoint(
