@@ -49,7 +49,7 @@ describe("the plugin's spell shop matches SPELL_SHOP_ITEMS", () => {
 describe("the Store's in-game line names the plugin's command", () => {
 	test("!armory opens the menu's Free armory item", () => {
 		expect(ui).toContain('RegConsoleCmd("sm_armory", CommandRenownScreen');
-		expect(menu.match(ARMORY_WORDS)?.[1].split("|")).toContain("armory");
+		expect(menu.match(ARMORY_WORDS)?.[1]?.split("|")).toContain("armory");
 		expect(menu.match(ARMORY_ITEM)?.[1]).toBe("Free armory");
 		expect(SPELL_SHOP_IN_GAME_LINE).toBe("Buy in game: !armory");
 	});
