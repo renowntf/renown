@@ -1,0 +1,101 @@
+/* ---------- Big map: the radar over the whole window ----------
+   The "Big map" button on the radar's corner (live-board-radar.tsx) lays
+   the map and its key over the page, the map as tall as the window lets
+   it stand. Esc or the same button puts it back. */
+
+.lv-radar__grow {
+	position: absolute;
+	top: 18px;
+	right: 18px;
+	z-index: 5;
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	min-height: 40px;
+	padding: 8px 14px 6px 11px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: rgba(23, 19, 17, 0.88);
+	border: 0;
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 0 0 2px var(--rn-line),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.lv-radar__grow:hover,
+.lv-radar__grow:focus-visible {
+	color: var(--rn-gold);
+	outline: none;
+	box-shadow:
+		inset 0 0 0 2px var(--rn-gold),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.lv-radar__grow svg {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin-top: -2px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: square;
+}
+
+.lv-radar.is-big {
+	--lv-radar-tall: calc(100svh - 40px);
+}
+
+.lv-radar.is-big .lv-radar__body {
+	position: fixed;
+	inset: 0;
+	z-index: 1100;
+	grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+	gap: 24px;
+	align-items: center;
+	padding: 20px 28px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: rgba(12, 10, 9, 0.96);
+}
+
+.lv-radar.is-big .lv-radar__body:not(:has(.lv-radar__side)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* The page under the big map stays put. */
+html.lv-radar-open {
+	overflow: hidden;
+}
+
+@media (max-width: 1240px) {
+	.lv-radar.is-big .lv-radar__body {
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		align-items: start;
+	}
+}
+
+@media (max-width: 760px) {
+	.lv-radar.is-big {
+		--lv-radar-tall: calc(100svh - 20px);
+	}
+
+	.lv-radar.is-big .lv-radar__body {
+		gap: 14px;
+		padding: 10px;
+	}
+
+	.lv-radar__grow {
+		top: 14px;
+		right: 14px;
+		min-height: 34px;
+		padding: 7px 11px 5px 9px;
+		font-size: 15px;
+	}
+}

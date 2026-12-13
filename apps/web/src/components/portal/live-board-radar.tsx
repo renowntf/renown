@@ -4,7 +4,9 @@
 // beside the map, so a phone, with no hover, still tells who is who. In
 // Mann vs. Machine it also draws the robots (giants bigger), each Tank with
 // a ring for its health, the bomb (on its carrier or where it lies) and the
-// hatch. A map without a drawing shows no radar at all.
+// hatch. A map without a drawing shows no radar at all. "Big map" lays the
+// same radar over the whole window (styles/live/radar-big.css); Esc or the
+// same button puts it back.
 
 import type {
 	LiveMatch,
@@ -18,7 +20,7 @@ import {
 	levelClassLabel,
 } from "@renown/game-data";
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
 
 import { OVERVIEW_MAPS } from "./live-overview-maps.generated";
 import { RADAR_MAPS, type RadarMap } from "./live-radar-maps.generated";
@@ -237,6 +239,25 @@ export function RadarBoard({
 	match: LiveMatch;
 	radar: LiveRadar | null;
 }) {
+	const [big, setBig] = useState(false);
+	const toggleBig = useCallback(() => setBig((open) => !open), []);
+	useEffect(() => {
+		if (!big) {
+			return;
+		}
+		const root = document.documentElement;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				setBig(false);
+			}
+		};
+		root.classList.add("lv-radar-open");
+		document.addEventListener("keydown", onKey);
+		return () => {
+			root.classList.remove("lv-radar-open");
+			document.removeEventListener("keydown", onKey);
+		};
+	}, [big]);
 	const map = RADAR_MAPS[match.mapId];
 	const overview = OVERVIEW_MAPS[match.mapId];
 	if (!map) {
@@ -251,7 +272,7 @@ export function RadarBoard({
 	return (
 		<section
 			aria-label="Radar"
-			className="lv-radar"
+			className={`lv-radar ${big ? "is-big" : ""}`}
 			data-testid="live-radar"
 			style={{ "--lv-radar-ratio": map.width / map.height } as CSSProperties}
 		>
@@ -263,6 +284,24 @@ export function RadarBoard({
 			) : null}
 			<div className="lv-radar__body">
 				<div className="lv-radar__frame">
+					<button
+						aria-pressed={big}
+						className="lv-radar__grow"
+						data-testid="live-radar-grow"
+						onClick={toggleBig}
+						type="button"
+					>
+						<svg aria-hidden="true" viewBox="0 0 20 20">
+							<path
+								d={
+									big
+										? "M8 2v6H2M12 2v6h6M8 18v-6H2M12 18v-6h6"
+										: "M2 8V2h6M18 8V2h-6M2 12v6h6M18 12v6h-6"
+								}
+							/>
+						</svg>
+						{big ? "Close" : "Big map"}
+					</button>
 					<div className="lv-radar__plot">
 						{/* The textured overview (scripts/map-overview.ts) when the
 						    map has one, else the shaded radar; both cover the same
@@ -270,7 +309,7 @@ export function RadarBoard({
 						<Image
 							alt={`${label} seen from above`}
 							height={overview?.height ?? map.height}
-							sizes="(max-width: 760px) 100vw, 900px"
+							sizes={big ? "100vw" : "(max-width: 760px) 100vw, 900px"}
 							src={
 								overview
 									? `/assets/maps/overview/${match.mapId}.webp`

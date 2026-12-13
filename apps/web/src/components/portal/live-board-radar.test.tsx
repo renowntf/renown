@@ -203,6 +203,25 @@ describe("radar pictures", () => {
 		expect(html).not.toContain(`radar%2F${mapId}.png`);
 	});
 
+	test("a Big map button lays the radar over the whole window", () => {
+		const html = renderToStaticMarkup(
+			<RadarBoard match={matchOn("mvm_coaltown")} radar={null} />
+		);
+		expect(html).toContain('data-testid="live-radar-grow"');
+		expect(html).toContain('aria-pressed="false"');
+		expect(html).toContain("Big map");
+		const big = readFileSync(
+			join(import.meta.dir, "../../styles/live/radar-big.css"),
+			"utf8"
+		);
+		const open = big.slice(big.indexOf(".lv-radar.is-big .lv-radar__body {"));
+		expect(open).toContain("position: fixed;");
+		expect(open).toContain("inset: 0;");
+		// Taller than the page's map, which is capped at 780px or the window.
+		expect(big).toContain("--lv-radar-tall: calc(100svh - 40px);");
+		expect(CSS).toContain("--lv-radar-tall: max(780px, calc(100svh - 200px));");
+	});
+
 	test("markers glide only for players who allow motion", () => {
 		const motion = CSS.indexOf("prefers-reduced-motion: no-preference");
 		expect(motion).toBeGreaterThan(0);

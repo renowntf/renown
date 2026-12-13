@@ -7,6 +7,7 @@
  *   waves    one tile per wave, and the robots left in this one (in BLU)
  *   radar    the map from above with a numbered marker per merc, and its key
  *   radar-mvm  robots, giants, Tanks, the bomb and the hatch on that map
+ *   radar-big  the same radar over the whole window ("Big map")
  *   squad    the in-game scoreboard as roster tags: class coin, name, numbers
  *   side     the player's contracts as tickets, and what the match has paid
  *   watch    the public matches on now, or the last ones played
@@ -19,6 +20,7 @@
 @import "./live/waves.css";
 @import "./live/radar.css";
 @import "./live/radar-mvm.css";
+@import "./live/radar-big.css";
 @import "./live/squad.css";
 @import "./live/side.css";
 @import "./live/foot.css";

@@ -1,9 +1,10 @@
 /* ---------- Radar: the map from above, with a marker per merc ---------- */
 
 .lv-radar {
-	/* The tallest the map may stand; its width follows its own shape, up to
-	   the column it shares with the squad, so a tall map fills it. */
-	--lv-radar-tall: 780px;
+	/* The tallest the map may stand: most of the window, never under 780px.
+	   Its width follows its own shape, up to the column it shares with the
+	   squad, so a tall map fills it. */
+	--lv-radar-tall: max(780px, calc(100svh - 200px));
 	padding-top: 40px;
 }
 
