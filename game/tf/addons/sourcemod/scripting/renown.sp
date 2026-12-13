@@ -159,6 +159,7 @@
 #include "renown/heads_tests.inc"
 #include "renown/heads_live_tests.inc"
 #include "renown/spell_live_tests.inc"
+#include "renown/exp_tanks_tests.inc"
 #include "renown/weapon_looks_tests.inc"
 #include "renown/mvm_stats_tests.inc"
 #endif

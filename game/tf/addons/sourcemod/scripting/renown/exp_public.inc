@@ -33,6 +33,7 @@ void CreateRenownExpeditionPublicConVars()
     g_CvarExpPublic = CreateConVar("renown_expedition_public", "1", "Expeditions list the server as public: browser name Renown, renown and expedition tags, no password", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_CvarExpDropIn = CreateConVar("renown_expedition_dropin", "1", "Expeditions take mercs at any time: a new merc joins RED and spawns mid-wave. Works with a server password", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     CreateRenownExpeditionSpawnConVars();
+    InitRenownExpeditionTanks();
 }
 
 // The server browser listing: hostname, tags, no password.

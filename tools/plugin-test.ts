@@ -76,6 +76,7 @@ const LIVE_CHECKS: readonly string[] = [
 	"heads",
 	"revive",
 	"spells",
+	"tanks",
 ];
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
 const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];

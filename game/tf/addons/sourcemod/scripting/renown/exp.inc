@@ -15,6 +15,7 @@
 //   exp_public.inc    browser name, tags, no password, join RED and spawn
 //   exp_hud.inc       the Threat line and the words players read
 //   exp_config.inc    threat for the API, the admin's tunables
+//   exp_tanks.inc     no Tanks: they are removed as they appear
 
 #include <navfile>
 #include "renown/exp_rules.inc"
@@ -24,6 +25,7 @@
 #include "renown/exp_public.inc"
 #include "renown/exp_hud.inc"
 #include "renown/exp_config.inc"
+#include "renown/exp_tanks.inc"
 
 // Map start, before the run starts: threat 1, no sessions, places found
 // again for the new map. Sessions were closed at the last map's end.

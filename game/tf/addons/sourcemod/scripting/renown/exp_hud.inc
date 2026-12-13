@@ -76,4 +76,5 @@ void TickRenownExpedition()
     TickRenownExpeditionJoins();
     TickRenownSessions();
     TickRenownExpeditionHud();
+    TickRenownExpeditionTanks();
 }

@@ -16,8 +16,10 @@
 //   - spread out: away from the last places robots came
 //   - groups of 2 to 5 robots arrive together around one place
 //   - giants, stock or made by threat, need room for their size
-// When nothing passes, the robot stays where the map spawned it.
-// Tanks are not moved: they drive the map's track and would leave it.
+// When nothing passes, a second look takes places at half that distance
+// (still out of sight), so crowded maps still spread their robots. Only when
+// that finds nothing too does the robot stay where the map spawned it.
+// Plain Expeditions have no Tanks (exp_tanks.inc).
 
 #define RENOWN_EXP_SPAWN_SAMPLES 64
 #define RENOWN_EXP_SPAWN_RECENT 6
@@ -28,6 +30,8 @@
 #define RENOWN_EXP_GROUP_RING_MIN 64.0
 #define RENOWN_EXP_GROUP_RING_MAX 180.0
 #define RENOWN_EXP_SIGHT_RANGE 6000.0
+// The second look's share of renown_expedition_spawn_distance.
+#define RENOWN_EXP_SPAWN_NEAR_SHARE 0.5
 
 ConVar g_CvarExpSpawnDistance;
 
@@ -91,11 +95,12 @@ bool IsRenownSeenByMerc(const float feet[3], float scale)
 }
 
 // Every rule but the spread, for one point. `dest` is where the robot stands,
-// on the walk network (a bot can walk out of it).
-bool IsRenownExpeditionSpawnOk(const float point[3], float dest[3], int bot, float scale)
+// on the walk network (a bot can walk out of it). `share` scales the distance
+// from mercs (the second look's RENOWN_EXP_SPAWN_NEAR_SHARE).
+bool IsRenownExpeditionSpawnOk(const float point[3], float dest[3], int bot, float scale, float share = 1.0)
 {
     float nearest = GetRenownNearestMercDistance(point);
-    if (nearest >= 0.0 && nearest < g_CvarExpSpawnDistance.FloatValue)
+    if (nearest >= 0.0 && nearest < g_CvarExpSpawnDistance.FloatValue * share)
     {
         return false;
     }
@@ -120,7 +125,7 @@ float GetRenownSpawnSpread(const float point[3])
 
 // A fresh place for a new group: the first that passes every rule and is
 // far from the recent places, else the best spread of those that pass.
-bool PickRenownExpeditionPlace(float dest[3], int bot, float scale)
+bool PickRenownExpeditionPlace(float dest[3], int bot, float scale, float share = 1.0)
 {
     ArrayList places = GetRenownNavPlaces();
     if (places == null || places.Length == 0)
@@ -137,7 +142,7 @@ bool PickRenownExpeditionPlace(float dest[3], int bot, float scale)
         point[0] = place[0];
         point[1] = place[1];
         point[2] = place[2];
-        if (place[3] < RENOWN_SPOT_HULL_WIDTH * scale || !IsRenownExpeditionSpawnOk(point, stand, bot, scale))
+        if (place[3] < RENOWN_SPOT_HULL_WIDTH * scale || !IsRenownExpeditionSpawnOk(point, stand, bot, scale, share))
         {
             continue;
         }
@@ -199,7 +204,7 @@ void PlaceRenownExpeditionRobot(int bot)
     bool grouped = g_ExpGroupLeft > 0 && now < g_ExpGroupUntil && PickRenownGroupPlace(dest, bot, scale);
     if (!grouped)
     {
-        if (!PickRenownExpeditionPlace(dest, bot, scale))
+        if (!PickRenownExpeditionPlace(dest, bot, scale) && !PickRenownExpeditionPlace(dest, bot, scale, RENOWN_EXP_SPAWN_NEAR_SHARE))
         {
             RenownTrace("exp_spawn_fallback", "bot=%d giant=%d places=%d", bot, giant, GetRenownNavPlaces().Length);
             return;

@@ -29,6 +29,12 @@ public void RenownTest_ExpeditionSpawns()
     float hullMins[3] = { -24.0, -24.0, 0.0 };
     float hullMaxs[3] = { 24.0, 24.0, 82.0 };
     bool pickedInRoom = IsRenownSpawnRoomPosition(place, hullMins, hullMaxs) || IsRenownHurtPosition(place, hullMins, hullMaxs);
+    // The second look, at half the distance, still keeps away and hidden.
+    float nearPlace[3];
+    bool nearHalfRefused = !IsRenownExpeditionSpawnOk(home, dest, -1, 1.0, RENOWN_EXP_SPAWN_NEAR_SHARE);
+    bool nearPicked = PickRenownExpeditionPlace(nearPlace, -1, RENOWN_TIER_MAX_SCALE, RENOWN_EXP_SPAWN_NEAR_SHARE);
+    float nearDistance = GetRenownNearestMercDistance(nearPlace);
+    bool nearSeen = IsRenownSeenByMerc(nearPlace, RENOWN_TIER_MAX_SCALE);
 
     // The group: the next robots come around the same place. Each pick tries
     // 8 random points in the ring, and a place on a ledge can have no room
@@ -91,6 +97,10 @@ public void RenownTest_ExpeditionSpawns()
     AssertTrue("the picked place is 1500 units or more from every merc", pickedDistance >= 1500.0);
     AssertFalse("no merc sees the picked place", pickedSeen);
     AssertFalse("the picked place is in no spawn room or trigger_hurt", pickedInRoom);
+    AssertTrue("the second look still refuses a merc's own spot", nearHalfRefused);
+    AssertTrue("the second look picks a place", nearPicked);
+    AssertTrue("and it is 750 units or more from every merc", nearDistance >= 1500.0 * RENOWN_EXP_SPAWN_NEAR_SHARE);
+    AssertFalse("and no merc sees it", nearSeen);
     AssertTrue("a group's next robot finds room near the first", grouped);
     AssertTrue("and comes within the group's ring", groupGap <= RENOWN_EXP_GROUP_RING_MAX + 32.0);
     AssertTrue("in sight of a merc: refused", seenRefused);

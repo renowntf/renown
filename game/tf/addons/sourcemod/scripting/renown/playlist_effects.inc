@@ -52,6 +52,8 @@ void HandleRenownPlaylistEntityCreated(int entity, const char[] classname)
     {
         SDKHook(entity, SDKHook_OnTakeDamage, OnRenownTankTakeDamage);
     }
+    // Plain Expeditions have no Tanks (exp_tanks.inc).
+    HandleRenownExpeditionTankCreated(entity, classname);
 }
 
 // Charge Surge (id elite_surge): called with the rolled charge class of every
