@@ -5,14 +5,14 @@
 
 // Menu: How it works. A short guide inside the game, so a new merc learns
 // the chat commands, Spell Shards, tokens and spells without the website.
-// Opened from !renown > How it works or with !guide. Each topic is a
+// Opened from !renown > How it works, !guide or !help. Each topic is a
 // read-only panel whose Back returns to the topic list.
 // Included from menu.inc.
 
-#define RENOWN_HELP_TOPIC_COUNT 5
+#define RENOWN_HELP_TOPIC_COUNT 6
 
-char g_RenownHelpTopicIds[RENOWN_HELP_TOPIC_COUNT][] = { "modes", "commands", "shards", "tokens", "spells" };
-char g_RenownHelpTopicLabels[RENOWN_HELP_TOPIC_COUNT][] = { "Missions and Expeditions", "Chat commands", "Spell Shards and the Free armory", "Class and weapon tokens", "Spells" };
+char g_RenownHelpTopicIds[RENOWN_HELP_TOPIC_COUNT][] = { "modes", "commands", "records", "shards", "tokens", "spells" };
+char g_RenownHelpTopicLabels[RENOWN_HELP_TOPIC_COUNT][] = { "Missions and Expeditions", "Commands: menus", "Commands: records and chat", "Spell Shards and the Free armory", "Class and weapon tokens", "Spells" };
 
 public Action CommandRenownGuide(int client, int args)
 {
@@ -43,7 +43,7 @@ void ShowRenownHelpMenu(int client)
         return;
     }
     Menu menu = new Menu(RenownHelpMenuHandler);
-    menu.SetTitle("How it works\nPick a topic. renown.tf/docs has the full rules.\n ");
+    menu.SetTitle("How it works\nPick a topic. renown.tf/docs has the full rules\n ");
     for (int topic = 0; topic < RENOWN_HELP_TOPIC_COUNT; topic++)
     {
         menu.AddItem(g_RenownHelpTopicIds[topic], g_RenownHelpTopicLabels[topic]);
@@ -96,14 +96,15 @@ void ShowRenownHelpTopic(int client, int topic)
         return;
     }
     Panel panel = new Panel();
-    panel.SetTitle(g_RenownHelpTopicLabels[topic]);
+    SetRenownPanelHead(panel, g_RenownHelpTopicLabels[topic], "How it works");
     switch (topic)
     {
         case 0: DrawRenownHelpModes(panel);
         case 1: DrawRenownHelpCommands(panel);
-        case 2: DrawRenownHelpShards(panel, client);
-        case 3: DrawRenownHelpTokens(panel, client);
-        case 4: DrawRenownHelpSpells(panel);
+        case 2: DrawRenownHelpRecordCommands(panel);
+        case 3: DrawRenownHelpShards(panel, client);
+        case 4: DrawRenownHelpTokens(panel, client);
+        case 5: DrawRenownHelpSpells(panel);
     }
     DrawRenownPanelFooter(panel);
     panel.Send(client, RenownHelpPanelHandler, MENU_TIME_FOREVER);
@@ -125,19 +126,30 @@ void DrawRenownHelpModes(Panel panel)
     panel.DrawText("F4 marks you ready for the next wave.");
 }
 
+// Every menu screen has a chat command of its own name, so what a merc
+// reads in the menu is what they type. !renown <name> works too.
 void DrawRenownHelpCommands(Panel panel)
 {
     panel.DrawText("Type these in chat:");
-    panel.DrawText("!renown  this menu      !guide  this guide");
-    panel.DrawText("!playlist  modifiers, next map");
+    panel.DrawText("!renown  the menu");
+    panel.DrawText("!live  this match       !playlist  modifiers");
+    panel.DrawText("!stats  your career     !contracts  contracts");
+    panel.DrawText("!mastery  class ranks   !tokens  craft tokens");
+    panel.DrawText("!spells  equip a spell  !armory  spend shards");
+    panel.DrawText("!guide  this guide      !site  renown.tf");
+}
+
+void DrawRenownHelpRecordCommands(Panel panel)
+{
+    panel.DrawText("Type these in chat:");
     panel.DrawText("!wr  record     !top  top 10     !pb  your best");
     panel.DrawText("!rank  season place     !splits  wave times");
     panel.DrawText("!heads  robot heads in your sack");
     panel.DrawText("!robots  robots you met this visit");
-    panel.DrawText("!mastery  class contracts  !achievements  coins");
+    panel.DrawText("!achievements  your coins");
+    panel.DrawText("!endscreen  last run    !rate  rate the match");
+    panel.DrawText("!hud  run timer on or off");
     panel.DrawText("!g <text>  chat with every Renown server");
-    panel.DrawText("!hud  timer on or off   !endscreen  last run");
-    panel.DrawText("!rate  rate the match that just ended");
 }
 
 void DrawRenownHelpShards(Panel panel, int client)
@@ -151,7 +163,7 @@ void DrawRenownHelpShards(Panel panel, int client)
     panel.DrawText("  (the purple ones in Expeditions; first to grab it)");
     panel.DrawText("- some level rewards on renown.tf");
     panel.DrawText(" ");
-    panel.DrawText("Spend them in !renown > Free armory.");
+    panel.DrawText("Spend them in !armory.");
     panel.DrawText("Each item is bought once and kept for good.");
     panel.DrawText("They are earned only: shards are never sold.");
 }
@@ -166,7 +178,7 @@ void DrawRenownHelpTokens(Panel panel, int client)
     panel.DrawText("Weapon token: primary, secondary or melee.");
     panel.DrawText(" ");
     panel.DrawText("Qualities: Freelance, Mercenary, Commando, Elite.");
-    DrawRenownPanelLine(panel, "Craft up in !renown > Tokens: %d Freelance make", g_CommandCraftCounts[1]);
+    DrawRenownPanelLine(panel, "Craft up in !tokens: %d Freelance make", g_CommandCraftCounts[1]);
     DrawRenownPanelLine(panel, "1 Mercenary, %d Mercenary 1 Commando, %d Commando 1 Elite.", g_CommandCraftCounts[2], g_CommandCraftCounts[3]);
     panel.DrawText("Charged robots in Expeditions drop better ones.");
 }
@@ -177,7 +189,7 @@ void DrawRenownHelpSpells(Panel panel)
     panel.DrawText("Spell books appear on the map now and then.");
     panel.DrawText("Grab one for a token of a random spell.");
     panel.DrawText(" ");
-    panel.DrawText("Equip one spell type in !renown > Spells,");
+    panel.DrawText("Equip one spell type in !spells,");
     panel.DrawText("then cast it with TF2's spell key (H by default).");
     panel.DrawText("Spells never hurt you or your team.");
 }
@@ -185,7 +197,8 @@ void DrawRenownHelpSpells(Panel panel)
 #if defined RENOWN_TESTS
 public void RenownTest_HelpAndArmory()
 {
-    AssertEq("guide topics found", FindRenownHelpTopic("spells"), 4);
+    AssertEq("guide topics found", FindRenownHelpTopic("spells"), 5);
+    AssertEq("records commands topic", FindRenownHelpTopic("records"), 2);
     AssertEq("first guide topic", FindRenownHelpTopic("modes"), 0);
     AssertEq("unknown guide topic", FindRenownHelpTopic("nope"), -1);
     int golden = FindRenownShopItemByAttribute("turn to gold on kill");

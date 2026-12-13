@@ -10,8 +10,20 @@
 
 void RegisterRenownCommands()
 {
-    RegConsoleCmd("sm_renown", CommandRenownMenu, "Open the Renown menu");
+    RegConsoleCmd("sm_renown", CommandRenownMenu, "Open the Renown menu, or one screen of it: !renown contracts");
     RegConsoleCmd("sm_guide", CommandRenownGuide, "Open the Renown guide: commands, Spell Shards, tokens and spells");
+    // One chat command per menu screen, named as the screen (menu.inc).
+    // No sm_help: SourceMod's adminhelp has it; !renown help and !guide work.
+    RegConsoleCmd("sm_menu", CommandRenownScreen, "Open the Renown menu");
+    RegConsoleCmd("sm_live", CommandRenownScreen, "Renown: this match");
+    RegConsoleCmd("sm_stats", CommandRenownScreen, "Renown: my stats");
+    RegConsoleCmd("sm_contracts", CommandRenownScreen, "Renown: contracts, daily orders and weekly operations");
+    RegConsoleCmd("sm_contract", CommandRenownScreen, "Renown: contracts, daily orders and weekly operations");
+    RegConsoleCmd("sm_tokens", CommandRenownScreen, "Renown: class and weapon tokens, crafting");
+    RegConsoleCmd("sm_spells", CommandRenownScreen, "Renown: equip a spell");
+    RegConsoleCmd("sm_armory", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
+    RegConsoleCmd("sm_shop", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
+    RegConsoleCmd("sm_site", CommandRenownScreen, "Renown: open renown.tf");
     RegConsoleCmd("sm_renown_portal", CommandRenownPortal, "Open the Renown web portal in the MOTD");
     RegConsoleCmd("sm_renown_stats", CommandRenownStats, "Show server-side Renown statistics");
     RegConsoleCmd("sm_renown_craft", CommandCraftToken, "Craft a tiered class or weapon token");
@@ -39,6 +51,14 @@ public Action CommandRenownMenu(int client, int args)
         RenownReply(client, "Pick a team first, then type {cmd}!renown{reset}");
         return Plugin_Handled;
     }
+    // !renown contracts opens Contracts, like !contracts.
+    if (args >= 1)
+    {
+        char word[32];
+        GetCmdArg(1, word, sizeof(word));
+        ShowRenownScreen(client, FindRenownScreen(word));
+        return Plugin_Handled;
+    }
     ShowRenownMainMenu(client);
     return Plugin_Handled;
 }
@@ -56,9 +76,12 @@ void FormatRenownPlayTime(int seconds, char[] buffer, int maxlen)
     FormatEx(buffer, maxlen, "%dh %02dm", seconds / 3600, (seconds / 60) % 60);
 }
 
+// In game it opens My stats, as !stats does; the console copy stays for
+// anyone who wants it in text.
 public Action CommandRenownStats(int client, int args)
 {
     if (!IsRenownPlayer(client)) return Plugin_Handled;
+    ShowRenownRecordPanel(client);
     EnsureWeeklyBoostPeriod(client);
     char played[32];
     FormatRenownPlayTime(g_Stats[client][Stat_TimePlayedSeconds], played, sizeof(played));
@@ -66,8 +89,7 @@ public Action CommandRenownStats(int client, int args)
     RenownConsole(client, "Kills %d, deaths %d, damage %d, healing %d, credits %d, waves %d", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared]);
     RenownConsole(client, "Played %s. Best wave %d. Missions %d. Stars %d. 2x bank %d of %d used", played, g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_WeeklyBoostConsumed[client], RENOWN_WEEKLY_BOOST_CAP);
     RenownConsole(client, "Extractions %d. Banked %d XP, best haul %d XP", g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul]);
-    RenownConsole(client, "Tokens %d. Spell Shards %d. Type {cmd}!renown{reset} for the full menu", CountPlayerTokens(client), GetRenownSpellShards(client));
-    RenownChat(client, "Stats sent to your console");
+    RenownConsole(client, "Tokens %d. Spell Shards %d", CountPlayerTokens(client), GetRenownSpellShards(client));
     return Plugin_Handled;
 }
 

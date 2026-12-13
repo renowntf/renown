@@ -15,23 +15,28 @@
 #define RENOWN_MASTERY_XP_CAP 5000
 #define RENOWN_MASTERY_NEWS_MAX 8
 
-// !mastery: the five contracts of the class the merc is playing.
-public Action CommandRenownMastery(int client, int args)
+char g_RenownMasteryClassNames[][] = { "", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
+
+bool IsRenownMasteryContract(int contract)
 {
-    if (client < 1 || client > MaxClients || !IsClientInGame(client))
-    {
-        return Plugin_Handled;
-    }
+    return contract >= 0 && contract < g_ContractCount && StrContains(g_ContractIds[contract], "class-mastery-") == 0;
+}
+
+// The class the merc plays, 1 to 9, or 0 before they pick one.
+int GetRenownMasteryClass(int client)
+{
     int classIndex = view_as<int>(TF2_GetPlayerClass(client));
-    if (classIndex < 1 || classIndex > 9)
-    {
-        RenownChat(client, "Pick a class to see its mastery ranks");
-        return Plugin_Handled;
-    }
+    return classIndex >= 1 && classIndex <= 9 ? classIndex : 0;
+}
+
+// The mastery contracts of one class, Rank I first, and how many are done.
+int GetRenownMasteryContracts(int client, int classIndex, int[] contracts, int maxContracts, int &done)
+{
+    done = 0;
     char prefix[48];
     FormatEx(prefix, sizeof(prefix), "class-mastery-%s-", g_RenownClassIds[classIndex]);
-    int shown = 0;
-    for (int contract = 0; contract < g_ContractCount; contract++)
+    int count = 0;
+    for (int contract = 0; contract < g_ContractCount && count < maxContracts; contract++)
     {
         if (StrContains(g_ContractIds[contract], prefix) != 0)
         {
@@ -40,22 +45,73 @@ public Action CommandRenownMastery(int client, int args)
         EnsureContractPeriod(client, contract);
         if (g_ContractCompleted[client][contract])
         {
-            RenownConsole(client, "%s: done", g_ContractDisplayNames[contract]);
+            done++;
         }
-        else
-        {
-            RenownConsole(client, "%s: %d / %d", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
-        }
-        shown++;
+        contracts[count++] = contract;
     }
-    if (shown == 0)
+    return count;
+}
+
+// The one Contracts menu line for class mastery: the class in play.
+void AddRenownMasteryMenuItem(int client, Menu menu)
+{
+    int classIndex = GetRenownMasteryClass(client);
+    if (classIndex == 0)
+    {
+        return;
+    }
+    int contracts[8];
+    int done;
+    int count = GetRenownMasteryContracts(client, classIndex, contracts, sizeof(contracts), done);
+    if (count == 0)
+    {
+        return;
+    }
+    char line[96];
+    FormatEx(line, sizeof(line), "Class mastery: %s, %d of %d ranks", g_RenownMasteryClassNames[classIndex], done, count);
+    menu.AddItem("mastery", line);
+}
+
+// !mastery and Contracts > Class mastery: the five ranks of the class the
+// merc is playing, in the same panel as every other contract.
+void ShowRenownMasteryPanel(int client)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    int classIndex = GetRenownMasteryClass(client);
+    if (classIndex == 0)
+    {
+        RenownChat(client, "Pick a class to see its mastery ranks");
+        return;
+    }
+    int contracts[8];
+    int done;
+    int count = GetRenownMasteryContracts(client, classIndex, contracts, sizeof(contracts), done);
+    if (count == 0)
     {
         RenownChat(client, "{error}Class mastery is not loaded here yet");
-        return Plugin_Handled;
+        return;
     }
-    RenownConsole(client, "Ranks count in order from I to V. Rank V makes you that class's Master, all nine make you a Grand Mercenary. Your ranks are on {cmd}renown.tf{reset}");
-    RenownChat(client, "Mastery ranks sent to your console");
-    return Plugin_Handled;
+    Panel panel = new Panel();
+    SetRenownPanelHead(panel, "Class mastery", "%s, %d of %d ranks", g_RenownMasteryClassNames[classIndex], done, count);
+    for (int index = 0; index < count; index++)
+    {
+        int contract = contracts[index];
+        DrawRenownProgressLine(panel, g_ContractDisplayNames[contract], g_ContractCompleted[client][contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
+    }
+    panel.DrawText(" ");
+    panel.DrawText("Ranks go in order, I to V");
+    DrawRenownPanelLine(panel, "Rank V: %s Master. All nine: Grand Mercenary", g_RenownMasteryClassNames[classIndex]);
+    DrawRenownPanelFooter(panel);
+    panel.Send(client, RenownContractPanelHandler, MENU_TIME_FOREVER);
+    delete panel;
+}
+
+public Action CommandRenownMastery(int client, int args)
+{
+    return CommandRenownScreen(client, args);
 }
 
 #if defined _ripext_included_

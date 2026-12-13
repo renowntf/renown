@@ -31,9 +31,9 @@ void ShowRenownTokensMenu(int client)
     Menu menu = new Menu(RenownTokensMenuHandler);
     menu.SetTitle("Tokens\nCraft up: %d Freelance make 1 Mercenary,\n%d Mercenary make 1 Commando, %d Commando make 1 Elite\n ", g_CommandCraftCounts[1], g_CommandCraftCounts[2], g_CommandCraftCounts[3]);
     char display[64];
-    FormatEx(display, sizeof(display), "Class tokens (%d)", CountRenownTokensOfKind(client, RENOWN_TOKEN_KIND_CLASS));
+    FormatEx(display, sizeof(display), "Class tokens  %d", CountRenownTokensOfKind(client, RENOWN_TOKEN_KIND_CLASS));
     menu.AddItem("0", display);
-    FormatEx(display, sizeof(display), "Weapon tokens (%d)", CountRenownTokensOfKind(client, RENOWN_TOKEN_KIND_WEAPON));
+    FormatEx(display, sizeof(display), "Weapon tokens  %d", CountRenownTokensOfKind(client, RENOWN_TOKEN_KIND_WEAPON));
     menu.AddItem("1", display);
     menu.ExitBackButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
@@ -84,7 +84,7 @@ void ShowRenownTokenIdentityMenu(int client, int kind, int firstItem)
     for (int identity = 0; identity < identities; identity++)
     {
         FormatEx(info, sizeof(info), "%d %d", kind, identity);
-        FormatEx(display, sizeof(display), "%s  %d / %d / %d / %d",
+        FormatEx(display, sizeof(display), "%s  %d/%d/%d/%d",
             kind == RENOWN_TOKEN_KIND_CLASS ? g_RenownClassNames[identity] : g_RenownSlotNames[identity],
             GetRenownTokenCount(client, kind, identity, 0),
             GetRenownTokenCount(client, kind, identity, 1),
@@ -165,7 +165,7 @@ void ShowRenownCraftMenu(int client, int kind, int identity)
         int owned = GetRenownTokenCount(client, kind, identity, sourceTier);
         int needed = g_CommandCraftCounts[targetTier];
         FormatEx(info, sizeof(info), "%d %d %d", kind, identity, targetTier);
-        FormatEx(display, sizeof(display), "Craft %s (%d of %d %s)", g_RenownTokenTierNames[targetTier], owned, needed, g_RenownTokenTierNames[sourceTier]);
+        FormatEx(display, sizeof(display), "Craft %s  %d/%d %s", g_RenownTokenTierNames[targetTier], owned, needed, g_RenownTokenTierNames[sourceTier]);
         menu.AddItem(info, display, owned >= needed ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
     }
     menu.ExitBackButton = true;

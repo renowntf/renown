@@ -5,8 +5,9 @@
 
 // The !renown menu, named as on renown.tf: Live match (the /live page),
 // My stats (Stats > My stats), Contracts, Free armory (the Store's Spells
-// shelf says "Buy in game: !renown > Free armory"), How it works (the
-// in-game guide, also !guide) and Open renown.tf.
+// shelf says "Buy in game: !armory"), How it works (the in-game guide,
+// also !guide) and Open renown.tf. Each screen also has its own chat
+// command, named as below.
 // Every screen is rebuilt from live state when it opens,
 // every select handler re-checks the player and the balance before acting,
 // and every action goes through the same function as its console command.
@@ -16,6 +17,159 @@
 
 int g_RenownContractsMenuFirst[MAXPLAYERS + 1];
 
+// ---- Screens ----------------------------------------------------------------
+//
+// Every screen has one name, the same in three places: the menu item's info,
+// its chat command (!contracts) and the word after !renown (!renown contracts).
+// The extra words are what people try first; they lead to the same screen.
+
+enum RenownScreen
+{
+    RenownScreen_None = -1,
+    RenownScreen_Menu = 0,
+    RenownScreen_Live,
+    RenownScreen_Playlist,
+    RenownScreen_Stats,
+    RenownScreen_Contracts,
+    RenownScreen_Mastery,
+    RenownScreen_Tokens,
+    RenownScreen_Spells,
+    RenownScreen_Armory,
+    RenownScreen_Guide,
+    RenownScreen_Site
+};
+
+#define RENOWN_SCREEN_COUNT 11
+
+// Screen ids first, then the other words for it, split by "|".
+char g_RenownScreenWords[RENOWN_SCREEN_COUNT][] = {
+    "renown|menu",
+    "live|match|operation",
+    "playlist|modifiers",
+    "stats|mystats|me|record|career",
+    "contracts|contract|orders|dailies|weeklies",
+    "mastery|masteries",
+    "tokens|token|craft",
+    "spells|spell",
+    "armory|armoury|shop|spellshop|shards",
+    "guide|help|commands|how",
+    "site|web|portal"
+};
+
+// The screen a word names, with or without "sm_" and "!", any case.
+RenownScreen FindRenownScreen(const char[] word)
+{
+    char name[32];
+    int start = 0;
+    if (word[0] == '!' || word[0] == '/')
+    {
+        start = 1;
+    }
+    if (strncmp(word[start], "sm_", 3, false) == 0)
+    {
+        start += 3;
+    }
+    strcopy(name, sizeof(name), word[start]);
+    TrimString(name);
+    if (name[0] == '\0')
+    {
+        return RenownScreen_None;
+    }
+    char words[8][24];
+    for (int screen = 0; screen < RENOWN_SCREEN_COUNT; screen++)
+    {
+        int count = ExplodeString(g_RenownScreenWords[screen], "|", words, sizeof(words), sizeof(words[]));
+        for (int index = 0; index < count; index++)
+        {
+            if (StrEqual(name, words[index], false))
+            {
+                return view_as<RenownScreen>(screen);
+            }
+        }
+    }
+    return RenownScreen_None;
+}
+
+// The id a menu item carries: the first word of its screen.
+void GetRenownScreenId(RenownScreen screen, char[] buffer, int maxlen)
+{
+    char words[8][24];
+    ExplodeString(g_RenownScreenWords[view_as<int>(screen)], "|", words, sizeof(words), sizeof(words[]));
+    strcopy(buffer, maxlen, words[0]);
+}
+
+void AddRenownScreenItem(Menu menu, RenownScreen screen, const char[] label)
+{
+    char id[24];
+    GetRenownScreenId(screen, id, sizeof(id));
+    menu.AddItem(id, label);
+}
+
+void ShowRenownScreen(int client, RenownScreen screen)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    switch (screen)
+    {
+        case RenownScreen_Live: ShowRenownOperationPanel(client);
+        case RenownScreen_Playlist: ShowRenownPlaylistPanel(client);
+        case RenownScreen_Stats: ShowRenownRecordPanel(client);
+        case RenownScreen_Contracts: ShowRenownContractsMenu(client, 0);
+        case RenownScreen_Mastery:
+        {
+            // Its Back leads to Contracts, from the top.
+            g_RenownContractsMenuFirst[client] = 0;
+            ShowRenownMasteryPanel(client);
+        }
+        case RenownScreen_Tokens: ShowRenownTokensMenu(client);
+        case RenownScreen_Spells: ShowRenownSpellsMenu(client, 0);
+        case RenownScreen_Armory: ShowRenownArmoryMenu(client, 0);
+        case RenownScreen_Guide: ShowRenownHelpMenu(client);
+        case RenownScreen_Site: OpenRenownPortal(client);
+        default: ShowRenownMainMenu(client);
+    }
+}
+
+// !live, !stats, !contracts and the rest: the command's own name picks the
+// screen, so each one opens exactly what its menu item opens.
+public Action CommandRenownScreen(int client, int args)
+{
+    if (client == 0)
+    {
+        RenownReply(client, "Menus only open in game");
+        return Plugin_Handled;
+    }
+    if (!IsRenownPlayer(client))
+    {
+        RenownReply(client, "Pick a team first, then type {cmd}!renown{reset}");
+        return Plugin_Handled;
+    }
+    char command[32];
+    GetCmdArg(0, command, sizeof(command));
+    ShowRenownScreen(client, FindRenownScreen(command));
+    return Plugin_Handled;
+}
+
+// Every read-only screen starts the same way: its name, one line of
+// context, then a blank line, like the menus and the records panels.
+void SetRenownPanelHead(Panel panel, const char[] title, const char[] format, any ...)
+{
+    char context[192];
+    VFormat(context, sizeof(context), format, 4);
+    char head[256];
+    if (context[0] == '\0')
+    {
+        FormatEx(head, sizeof(head), "%s\n ", title);
+    }
+    else
+    {
+        FormatEx(head, sizeof(head), "%s\n%s\n ", title, context);
+    }
+    panel.SetTitle(head);
+}
+
 void ShowRenownMainMenu(int client)
 {
     if (!IsRenownPlayer(client))
@@ -24,18 +178,18 @@ void ShowRenownMainMenu(int client)
     }
     Menu menu = new Menu(RenownMainMenuHandler);
     menu.SetTitle("Renown\n%s on %s\n ", GetModeDisplayName(), g_CurrentMap);
-    menu.AddItem("operation", "Live match");
+    AddRenownScreenItem(menu, RenownScreen_Live, "Live match");
     if (GetConfiguredRenownPlaylist() >= 0)
     {
-        menu.AddItem("playlist", "Playlist");
+        AddRenownScreenItem(menu, RenownScreen_Playlist, "Playlist");
     }
-    menu.AddItem("record", "My stats");
-    menu.AddItem("contracts", "Contracts");
-    menu.AddItem("tokens", "Tokens");
-    menu.AddItem("spells", "Spells");
-    menu.AddItem("armory", "Free armory");
-    menu.AddItem("help", "How it works");
-    menu.AddItem("portal", "Open renown.tf");
+    AddRenownScreenItem(menu, RenownScreen_Stats, "My stats");
+    AddRenownScreenItem(menu, RenownScreen_Contracts, "Contracts");
+    AddRenownScreenItem(menu, RenownScreen_Tokens, "Tokens");
+    AddRenownScreenItem(menu, RenownScreen_Spells, "Spells");
+    AddRenownScreenItem(menu, RenownScreen_Armory, "Free armory");
+    AddRenownScreenItem(menu, RenownScreen_Guide, "How it works");
+    AddRenownScreenItem(menu, RenownScreen_Site, "Open renown.tf");
     // Up to 9 items: keep them on one page, with Exit on 0.
     menu.Pagination = MENU_NO_PAGINATION;
     menu.ExitButton = true;
@@ -53,46 +207,10 @@ public int RenownMainMenuHandler(Menu menu, MenuAction action, int client, int i
     {
         return 0;
     }
-    char info[16];
-    if (!menu.GetItem(item, info, sizeof(info)))
+    char info[24];
+    if (menu.GetItem(item, info, sizeof(info)))
     {
-        return 0;
-    }
-    if (StrEqual(info, "operation"))
-    {
-        ShowRenownOperationPanel(client);
-    }
-    else if (StrEqual(info, "playlist"))
-    {
-        ShowRenownPlaylistPanel(client);
-    }
-    else if (StrEqual(info, "record"))
-    {
-        ShowRenownRecordPanel(client);
-    }
-    else if (StrEqual(info, "contracts"))
-    {
-        ShowRenownContractsMenu(client, 0);
-    }
-    else if (StrEqual(info, "tokens"))
-    {
-        ShowRenownTokensMenu(client);
-    }
-    else if (StrEqual(info, "spells"))
-    {
-        ShowRenownSpellsMenu(client, 0);
-    }
-    else if (StrEqual(info, "armory"))
-    {
-        ShowRenownArmoryMenu(client, 0);
-    }
-    else if (StrEqual(info, "help"))
-    {
-        ShowRenownHelpMenu(client);
-    }
-    else if (StrEqual(info, "portal"))
-    {
-        OpenRenownPortal(client);
+        ShowRenownScreen(client, FindRenownScreen(info));
     }
     return 0;
 }
@@ -143,9 +261,7 @@ void ShowRenownOperationPanel(int client)
         return;
     }
     Panel panel = new Panel();
-    panel.SetTitle("Live match");
-    DrawRenownPanelLine(panel, "Mode: %s", GetModeDisplayName());
-    DrawRenownPanelLine(panel, "Map: %s", g_CurrentMap);
+    SetRenownPanelHead(panel, "Live match", "%s on %s", GetModeDisplayName(), g_CurrentMap);
     DrawRenownPanelLine(panel, "Mission: %s", g_CurrentMission[0] != '\0' ? g_CurrentMission : "not set yet");
     if (g_Wave < 1)
     {
@@ -206,21 +322,21 @@ void ShowRenownPlaylistPanel(int client)
     }
     int configured = GetConfiguredRenownPlaylist();
     Panel panel = new Panel();
-    panel.SetTitle("Playlist");
     if (configured < 0)
     {
-        panel.DrawText("This server is not on a playlist.");
+        SetRenownPanelHead(panel, "Playlist", "%s on %s", GetModeDisplayName(), g_CurrentMap);
+        panel.DrawText("This server is not on a playlist");
     }
     else if (!g_PlaylistActive)
     {
-        DrawRenownPanelLine(panel, "%s", g_RenownPlaylistLabels[configured]);
-        panel.DrawText("Schedule unavailable: plain rules on this map.");
+        SetRenownPanelHead(panel, "Playlist", "%s", g_RenownPlaylistLabels[configured]);
+        panel.DrawText("Schedule offline: plain rules on this map");
     }
     else
     {
         char current[192];
         GetRenownPlaylistCurrentLabel(current, sizeof(current));
-        DrawRenownPanelLine(panel, "%s", g_RenownPlaylistLabels[g_Playlist.playlist]);
+        SetRenownPanelHead(panel, "Playlist", "%s", g_RenownPlaylistLabels[g_Playlist.playlist]);
         DrawRenownPanelLine(panel, "Now: %s", current);
         panel.DrawText(" ");
         bool anyModifier = false;
@@ -234,7 +350,7 @@ void ShowRenownPlaylistPanel(int client)
         }
         if (!anyModifier)
         {
-            panel.DrawText("No modifiers this window.");
+            panel.DrawText("No modifiers this window");
         }
         if (g_RenownPlaylistXpMultiplier != 1.0)
         {
@@ -269,9 +385,8 @@ void ShowRenownRecordPanel(int client)
     char played[32];
     FormatRenownPlayTime(g_Stats[client][Stat_TimePlayedSeconds], played, sizeof(played));
     Panel panel = new Panel();
-    panel.SetTitle("My stats");
-    DrawRenownPanelLine(panel, "Career level %d, %d XP", GetCareerLevel(client), GetCookieInt(client, g_CookieCareerXp));
-    DrawRenownPanelLine(panel, "Season level %d, %d XP", GetSeasonLevel(client), GetCookieInt(client, g_CookieSeasonXp));
+    SetRenownPanelHead(panel, "My stats", "Career level %d, season level %d", GetCareerLevel(client), GetSeasonLevel(client));
+    DrawRenownPanelLine(panel, "Career XP %d, season XP %d", GetCookieInt(client, g_CookieCareerXp), GetCookieInt(client, g_CookieSeasonXp));
     DrawRenownPanelLine(panel, "From teammates' pickups %d XP", GetCookieInt(client, g_CookieTeamSupportXp));
     panel.DrawText(" ");
     DrawRenownPanelLine(panel, "Kills %d, deaths %d, assists %d", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Assists]);
@@ -306,3 +421,26 @@ void ShowRenownRecordPanel(int client)
 
 #include "renown/menu_shop.inc"
 #include "renown/menu_help.inc"
+
+#if defined RENOWN_TESTS
+public void RenownTest_MenuScreens()
+{
+    AssertEq("!contracts opens Contracts", view_as<int>(FindRenownScreen("sm_contracts")), view_as<int>(RenownScreen_Contracts));
+    AssertEq("!contract opens Contracts", view_as<int>(FindRenownScreen("sm_contract")), view_as<int>(RenownScreen_Contracts));
+    AssertEq("!renown contracts opens Contracts", view_as<int>(FindRenownScreen("Contracts")), view_as<int>(RenownScreen_Contracts));
+    AssertEq("!stats opens My stats", view_as<int>(FindRenownScreen("sm_stats")), view_as<int>(RenownScreen_Stats));
+    AssertEq("!shop opens the Free armory", view_as<int>(FindRenownScreen("!shop")), view_as<int>(RenownScreen_Armory));
+    AssertEq("!help opens the guide", view_as<int>(FindRenownScreen("help")), view_as<int>(RenownScreen_Guide));
+    AssertEq("!mastery opens Class mastery", view_as<int>(FindRenownScreen("sm_mastery")), view_as<int>(RenownScreen_Mastery));
+    AssertEq("!menu opens the menu", view_as<int>(FindRenownScreen("sm_menu")), view_as<int>(RenownScreen_Menu));
+    AssertEq("unknown word", view_as<int>(FindRenownScreen("pierogi")), view_as<int>(RenownScreen_None));
+    AssertEq("empty word", view_as<int>(FindRenownScreen("")), view_as<int>(RenownScreen_None));
+    // Every menu item's id leads back to its own screen.
+    char id[24];
+    for (int screen = 0; screen < RENOWN_SCREEN_COUNT; screen++)
+    {
+        GetRenownScreenId(view_as<RenownScreen>(screen), id, sizeof(id));
+        AssertEq(id, view_as<int>(FindRenownScreen(id)), screen);
+    }
+}
+#endif
