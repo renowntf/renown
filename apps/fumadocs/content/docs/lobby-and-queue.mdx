@@ -142,6 +142,7 @@ Everyone here and free to queue means: Steam linked, nobody away or in a cooldow
 - A server already running a wanted mission with enough open slots takes the party at once.
 - Otherwise an empty server of the playlist is told to load the first wanted mission. Its slots are held while it loads, and the party is let in once the server reports that mission. A mission the server fails to load sends the party back in line.
 - All servers form one pool. With no empty server on the playlist, an empty server of another playlist switches over and loads the mission. The queue only says "All servers are full" when no server is free or can start.
+- Any server can run any playlist or Attack on Teufort. A server switches only while it is empty, never with players on it. Spare empty servers keep at least one server on Expeditions and one on Attack on Teufort, so there is always somewhere to drop in.
 - A party too big for the open slots waits, and players behind it who fit go first.
 - Any member can cancel. A change to the party (someone joins or leaves, the leader changes the picks) stops the queue.
 - The place in line counts parties, not players.

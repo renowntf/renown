@@ -110,6 +110,14 @@ export const serverHeartbeatSchema = z
 		runInProgress: z.boolean().optional(),
 		sequence: z.number().int().nonnegative(),
 		serverId: shortIdSchema,
+		// "aot" when the server runs Attack on Teufort off every playlist and
+		// takes queue orders (game-data server-types.ts). Optional: an older
+		// plugin sends none, and its AOT server stays out of the pool.
+		serverType: z.literal("aot").optional(),
+		// The player slots it launched with (maxplayers), so the queue never
+		// orders it into a type that needs more. Optional: an older plugin
+		// sends none.
+		slots: z.number().int().min(1).max(255).optional(),
 		status: z.enum(["live", "starting", "quiet"]),
 		syncedAt: z.iso.datetime(),
 		threat: z.number().int().min(1).max(100_000).optional(),

@@ -1,7 +1,7 @@
 import {
-	isPlaylistId,
 	type PlaylistEntry,
 	type PlaylistId,
+	serverTypeById,
 } from "@renown/game-data";
 import {
 	type OpenServer,
@@ -15,7 +15,6 @@ import {
 import {
 	groupTickets,
 	hasHeldSlot,
-	heartbeatPlaylistId,
 	heldCrew,
 	serverEntry,
 	ticketPlaylists,
@@ -25,6 +24,7 @@ import {
 	groupServerPing,
 	lowerPing,
 } from "./matchmaking-ping";
+import { canHold, serverTypeOf, servingType } from "./server-pool";
 
 /**
  * Who waits on a playlist and who can be seated now. Slots go to the oldest
@@ -46,10 +46,11 @@ import {
  *
  * Nobody is seated on a server whose last report is old: it may be gone.
  *
- * Nobody is seated on a server off every playlist either (renown_playlist
- * "", like the Attack on Teufort server on 2fort): it runs its own map, not
- * the playlist's missions, so a merc who queued for one would land on the
- * wrong map.
+ * Nobody is seated on a server off the pool either (renown_playlist "", like
+ * an older Attack on Teufort server on 2fort): it runs its own map and takes
+ * no orders, so a merc who queued would land on the wrong map. A server on
+ * AOT that takes orders (renown_playlist "aot") is in the pool: the queue
+ * can take it over when it is empty (server-pool.ts).
  */
 export function planPlaylist(
 	playlistId: PlaylistId,
@@ -104,9 +105,7 @@ export function planPlaylist(
 	// moves to while it switches, and no longer on its old one.
 	const live = snapshot.heartbeats.filter(
 		(heartbeat) =>
-			isPlaylistId(heartbeat.playlistId) &&
-			servingPlaylist(heartbeat, orderOf.get(heartbeat.serverId)) ===
-				playlistId
+			servingType(heartbeat, orderOf.get(heartbeat.serverId)) === playlistId
 	);
 	const open: OpenServer[] = [];
 	for (const heartbeat of live) {
@@ -119,19 +118,17 @@ export function planPlaylist(
 		const crew = new Set(
 			heldCrew(heartbeat, now).filter((steamId) => !hold?.steamIds.has(steamId))
 		);
-		const freeSlots = Math.max(
-			0,
-			seatCap(heartbeat.maxPlayers, context.teamSize) -
-				players -
-				stillHeld -
-				crew.size
-		);
+		// A server still switching over reports the team of what it ran.
+		const seats =
+			serverTypeOf(heartbeat) === playlistId
+				? seatCap(heartbeat.maxPlayers, context.teamSize)
+				: borrowedSeats(heartbeat, playlistId, context.teamSize);
+		const freeSlots = Math.max(0, seats - players - stillHeld - crew.size);
 		const fresh = now - heartbeat.syncedAt.getTime() <= SEAT_FRESH_MS;
 		if (heartbeat.connectAddress && fresh && (freeSlots > 0 || crew.size > 0)) {
-			// Only servers on a playlist get here (see `live`), and they take
+			// Only servers in the pool get here (see `live`), and they take
 			// orders to load a party's mission.
-			const takesOrders = isPlaylistId(heartbeat.playlistId);
-			const order = takesOrders ? orders.get(heartbeat.serverId) : undefined;
+			const order = orders.get(heartbeat.serverId);
 			const switching = Boolean(order && !order.fulfilledAt);
 			// A run under way (short-handed.ts). A report from an older plugin
 			// says nothing, and the server counts as between runs.
@@ -170,16 +167,18 @@ export function planPlaylist(
 				serverId: heartbeat.serverId,
 				shortHanded: inProgress !== null && (heartbeat.openRedSlots ?? 0) > 0,
 				switching,
-				takesOrders,
+				takesOrders: true,
 			});
 		}
 	}
-	// The servers form one pool: an empty server of another playlist, with
-	// no order, no crew and nobody promised to it, can be taken over.
+	// The servers form one pool: an empty server of another type, with no
+	// order, no crew and nobody promised to it, can be taken over, when it
+	// has the player slots this playlist needs (server-pool.ts).
 	const spare = snapshot.heartbeats.filter(
 		(heartbeat) =>
-			isPlaylistId(heartbeat.playlistId) &&
-			heartbeatPlaylistId(heartbeat) !== playlistId &&
+			serverTypeOf(heartbeat) !== null &&
+			serverTypeOf(heartbeat) !== playlistId &&
+			canHold(heartbeat, playlistId) &&
 			!orderOf.has(heartbeat.serverId) &&
 			!context.taken?.has(heartbeat.serverId) &&
 			!holds.has(heartbeat.serverId) &&
@@ -188,7 +187,7 @@ export function planPlaylist(
 			heldCrew(heartbeat, now).length === 0 &&
 			Boolean(heartbeat.connectAddress) &&
 			now - heartbeat.syncedAt.getTime() <= SEAT_FRESH_MS &&
-			seatCap(heartbeat.maxPlayers, context.teamSize) > 0
+			borrowedSeats(heartbeat, playlistId, context.teamSize) > 0
 	);
 	for (const heartbeat of spare) {
 		open.push({
@@ -197,7 +196,7 @@ export function planPlaylist(
 			crew: new Set<string>(),
 			entryId: null,
 			forming: false,
-			freeSlots: seatCap(heartbeat.maxPlayers, context.teamSize),
+			freeSlots: borrowedSeats(heartbeat, playlistId, context.teamSize),
 			idle: true,
 			inProgress: null,
 			label: heartbeat.label,
@@ -277,17 +276,24 @@ export function planPlaylist(
 }
 
 /**
- * The playlist a server serves: the one an order moves it to while it
- * switches, else the one it reports.
+ * The seats a server taken over from another type has here. Its report
+ * counts the team of what it runs now (6 on Gauntlet), so a server that
+ * says how many slots it launched with gets the team of this playlist; an
+ * older one keeps what it reports.
  */
-export function servingPlaylist(
-	heartbeat: Parameters<typeof heartbeatPlaylistId>[0],
-	order: { fulfilledAt?: Date | null; playlistId: PlaylistId } | undefined
-): PlaylistId {
-	const reported = heartbeatPlaylistId(heartbeat);
-	return order && !order.fulfilledAt && order.playlistId !== reported
-		? order.playlistId
-		: reported;
+function borrowedSeats(
+	heartbeat: Parameters<typeof serverTypeOf>[0] & {
+		maxPlayers: number;
+		slots?: number | null;
+	},
+	playlistId: PlaylistId,
+	teamSize: number | undefined
+): number {
+	const seats =
+		typeof heartbeat.slots === "number"
+			? (teamSize ?? serverTypeById(playlistId).seats)
+			: heartbeat.maxPlayers;
+	return seatCap(seats, teamSize);
 }
 
 /**

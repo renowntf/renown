@@ -131,6 +131,9 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 									// The live list and the queue leave it out.
 									...(access ? { private: access.private } : {}),
 									sequence: heartbeat.sequence,
+									// What it runs off the playlists, and its slots (server-pool.ts).
+									serverType: heartbeat.serverType ?? null,
+									slots: heartbeat.slots ?? null,
 									status: heartbeat.status,
 									syncedAt: new Date(heartbeat.syncedAt),
 								},

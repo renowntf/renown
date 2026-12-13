@@ -140,6 +140,13 @@ export type StoredServerHeartbeat = {
 	runInProgress?: boolean | null;
 	sequence: number;
 	serverId: string;
+	/**
+	 * "aot" for a server on Attack on Teufort that takes queue orders
+	 * (game-data server-types.ts). Missing: its playlist says.
+	 */
+	serverType?: "aot" | null;
+	/** The player slots it launched with. Missing from an older plugin. */
+	slots?: number | null;
 	status: "live" | "starting" | "quiet";
 	syncedAt: Date;
 	/** Expeditions: the server's threat. Missing from other modes. */
