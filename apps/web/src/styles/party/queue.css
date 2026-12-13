@@ -94,47 +94,95 @@
 	color: var(--rn-ink-soft);
 }
 
-/* Four lamps, lit one after the other as the queue gets further. */
+/* Four lamps on one wire, lit one after the other as the queue gets further.
+ * A progress track, not buttons: small bulbs with a plain caption under each,
+ * so the only thing that looks pressable on the slip is the real Join. */
 .pt-lamps {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 5px;
-	justify-content: center;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	width: min(100%, 340px);
 	padding: 0;
-	margin: 6px 0 0;
+	margin: 10px 0 2px;
 	list-style: none;
 }
 
 .pt-lamps li {
-	padding: 5px 9px 3px;
+	position: relative;
+	display: grid;
+	gap: 6px;
+	justify-items: center;
 	font-family: var(--rn-label);
-	font-size: 15px;
+	font-size: 13px;
 	line-height: 1;
-	color: var(--rn-ink-soft);
+	color: rgba(42, 39, 37, 0.45);
 	text-transform: uppercase;
+	cursor: default;
+	user-select: none;
+}
+
+/* The bulb. */
+.pt-lamps li::before {
+	position: relative;
+	z-index: 1;
+	width: 12px;
+	height: 12px;
+	content: "";
 	background: #d8cdb2;
-	border-radius: var(--rn-r-label);
+	border-radius: 50%;
+	box-shadow: inset 0 1px 2px rgba(42, 39, 37, 0.25);
+}
+
+/* The wire from the previous bulb to this one. */
+.pt-lamps li + li::after {
+	position: absolute;
+	top: 5px;
+	right: 50%;
+	width: 100%;
+	height: 2px;
+	content: "";
+	background: #d8cdb2;
 }
 
 .pt-lamps li.is-done {
-	color: var(--rn-cream);
+	color: var(--rn-ink-soft);
+}
+
+.pt-lamps li.is-done::before,
+.pt-lamps li.is-done::after,
+.pt-lamps li.is-on::after {
 	background: var(--rn-tan-dark);
 }
 
 .pt-lamps li.is-on {
-	color: #fff3e2;
+	color: var(--rn-red);
+}
+
+.pt-lamps li.is-on::before {
 	background: var(--rn-red);
+	box-shadow: 0 0 0 4px rgba(184, 56, 59, 0.18);
 	animation: pt-lamp 1.4s ease-in-out infinite;
 }
 
 .pt-stage.is-ready .pt-lamps li.is-on {
+	color: var(--rn-green-dark);
+}
+
+.pt-stage.is-ready .pt-lamps li.is-on::before {
 	background: var(--rn-green-dark);
+	box-shadow: 0 0 0 4px rgba(76, 107, 34, 0.22);
 	animation: none;
 }
 
 @keyframes pt-lamp {
 	50% {
-		filter: brightness(1.25);
+		box-shadow: 0 0 0 7px rgba(184, 56, 59, 0.08);
+		filter: brightness(1.2);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pt-lamps li.is-on::before {
+		animation: none;
 	}
 }
 

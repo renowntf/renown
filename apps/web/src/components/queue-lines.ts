@@ -152,8 +152,8 @@ export function queueAnnouncement(
 
 /** The four stages in order, for the row of lamps under the queue. */
 export const QUEUE_STAGES: readonly { id: PartyQueueStage; label: string }[] = [
-	{ id: "searching", label: "Search" },
-	{ id: "starting", label: "Server" },
-	{ id: "preparing", label: "Load" },
-	{ id: "ready", label: "Join" },
+	{ id: "searching", label: "Searching" },
+	{ id: "starting", label: "Starting" },
+	{ id: "preparing", label: "Loading" },
+	{ id: "ready", label: "Ready" },
 ];
