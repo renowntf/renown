@@ -1,0 +1,415 @@
+/* The "?" beside a playlist's name and the card it opens
+ * (components/portal/mode-help.tsx). The card is a native popover: a paper
+ * slip with a header strip in the playlist's colour, beside the button on a
+ * wide screen and a bottom sheet on a phone. */
+
+/* ---------- Where it sits: right after the playlist's name ---------- */
+
+.pl-sheet__name,
+.jb-band__name {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-width: 0;
+}
+
+/* The band's name sits on the line above its countdown (board/bands.css). */
+.jb-band__name {
+	gap: 9px;
+	align-self: end;
+}
+
+/* ---------- The button ---------- */
+
+.mh-q {
+	display: inline-grid;
+	flex: 0 0 auto;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 2px 0 0;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
+	cursor: pointer;
+	background: var(--rn-fill-tan-soft);
+	border: 0;
+	border-radius: 50%;
+	box-shadow:
+		inset 0 -2px 0 rgba(42, 39, 37, 0.28),
+		0 2px 0 rgba(0, 0, 0, 0.45);
+	transition:
+		transform 120ms ease,
+		background 120ms ease;
+}
+
+.mh-q:hover,
+.mh-q[aria-expanded="true"] {
+	color: #fff6e4;
+	background: var(--rn-fill-red);
+}
+
+.mh-q:active {
+	box-shadow: inset 0 -1px 0 rgba(42, 39, 37, 0.28);
+	transform: translateY(1px);
+}
+
+.mh-q:focus-visible {
+	outline: 3px solid var(--rn-gold);
+	outline-offset: 2px;
+}
+
+/* On the cream order sheet the tan coin would vanish: ink instead. */
+.pl-sheet__head .mh-q {
+	color: var(--rn-cream);
+	background: linear-gradient(#4a423a, var(--rn-ink));
+}
+
+.pl-sheet__head .mh-q:hover,
+.pl-sheet__head .mh-q[aria-expanded="true"] {
+	color: #fff6e4;
+	background: var(--rn-fill-red);
+}
+
+/* ---------- The card ---------- */
+
+.mh-card {
+	--mh-accent: var(--rn-red);
+	--mh-accent-dark: var(--rn-red-dark);
+	position: fixed;
+	inset: auto;
+	top: var(--mh-y, 50%);
+	left: var(--mh-x, 50%);
+	width: min(400px, calc(100vw - 24px));
+	max-height: calc(100dvh - 24px);
+	padding: 0;
+	margin: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 1.4;
+	color: var(--rn-ink);
+	text-align: left;
+	text-transform: none;
+	letter-spacing: normal;
+	background: var(--rn-fill-paper);
+	border: 0;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		0 6px 0 rgba(0, 0, 0, 0.35),
+		0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.mh-card:popover-open {
+	animation: mh-in 140ms ease-out;
+}
+
+@keyframes mh-in {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+
+.mh-card::backdrop {
+	background: transparent;
+}
+
+.mh-card[data-accent="blue"] {
+	--mh-accent: var(--rn-blu);
+	--mh-accent-dark: var(--rn-blu-dark);
+}
+
+.mh-card[data-accent="gold"] {
+	--mh-accent: var(--rn-gold-dark);
+	--mh-accent-dark: #7a5814;
+}
+
+.mh-card[data-accent="green"] {
+	--mh-accent: var(--rn-green);
+	--mh-accent-dark: var(--rn-green-dark);
+}
+
+.mh-card[data-accent="orange"] {
+	--mh-accent: var(--rn-raid);
+	--mh-accent-dark: var(--rn-raid-dark);
+}
+
+.mh-card[data-accent="purple"] {
+	--mh-accent: var(--rn-escort);
+	--mh-accent-dark: var(--rn-escort-dark);
+}
+
+.mh-card[data-accent="cyan"] {
+	--mh-accent: var(--rn-invasion-dark);
+	--mh-accent-dark: #11535b;
+}
+
+.mh-card[data-accent="haunted"] {
+	--mh-accent: var(--rn-gauntlet-dark);
+	--mh-accent-dark: #0f5a3d;
+}
+
+/* The header strip: the playlist's colour, like its band on the board. */
+.mh-card__head {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: 12px;
+	align-items: center;
+	padding: 12px 14px 12px 12px;
+	color: #fff6e4;
+	background:
+		var(--rn-stripes), linear-gradient(var(--mh-accent), var(--mh-accent-dark));
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
+}
+
+.mh-card__head .rn-coin {
+	width: 42px;
+	height: 42px;
+}
+
+.mh-card__kicker {
+	margin: 0 0 2px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: rgba(255, 246, 228, 0.78);
+	text-transform: uppercase;
+}
+
+.mh-card__title {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 30px;
+	font-weight: 400;
+	line-height: 0.92;
+	text-transform: uppercase;
+	text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.mh-card__close {
+	align-self: start;
+	justify-self: end;
+	padding: 6px 10px 4px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: #fff6e4;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.26);
+	border: 0;
+	border-radius: var(--rn-r-label);
+}
+
+.mh-card__close:hover {
+	background: rgba(0, 0, 0, 0.42);
+}
+
+.mh-card__close:focus-visible {
+	outline: 3px solid var(--rn-gold);
+	outline-offset: 2px;
+}
+
+.mh-card__body {
+	display: grid;
+	gap: 10px;
+	padding: 14px 16px 16px;
+}
+
+.mh-card__tagline {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--mh-accent-dark);
+	text-transform: uppercase;
+}
+
+.mh-card__lede {
+	margin: 0;
+	font-family: var(--rn-text);
+	font-size: 13.5px;
+	line-height: 1.5;
+}
+
+/* Team, length, rotation, XP: four stamped tiles. */
+.mh-facts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px;
+	margin: 2px 0 0;
+}
+
+.mh-facts div {
+	padding: 7px 9px 6px;
+	background: rgba(154, 144, 128, 0.22);
+	border-radius: var(--rn-r-label);
+}
+
+.mh-facts dt {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.mh-facts dd {
+	margin: 3px 0 0;
+	font-family: var(--rn-text);
+	font-size: 12.5px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.mh-card__sub {
+	margin: 6px 0 0;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+}
+
+.mh-lines {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.mh-lines li {
+	position: relative;
+	padding-left: 18px;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+/* A small diamond in the playlist's colour, like a TF2 bullet. */
+.mh-lines li::before {
+	position: absolute;
+	top: 0.52em;
+	left: 3px;
+	width: 7px;
+	height: 7px;
+	content: "";
+	background: var(--mh-accent);
+	transform: rotate(45deg);
+}
+
+.mh-mods {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.mh-mods li {
+	display: grid;
+	gap: 1px;
+	padding: 6px 9px 5px;
+	cursor: help;
+	background: rgba(154, 144, 128, 0.22);
+	border-radius: var(--rn-r-label);
+}
+
+.mh-mods b {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.mh-mods span {
+	font-family: var(--rn-text);
+	font-size: 11px;
+	line-height: 1.2;
+	color: var(--rn-ink-soft);
+}
+
+.mh-mods li.is-on {
+	color: var(--rn-ink);
+	background: var(--rn-fill-gold);
+	box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+}
+
+.mh-mods li.is-on span {
+	font-weight: 700;
+	color: var(--rn-ink);
+}
+
+.mh-card__docs {
+	justify-self: start;
+	margin-top: 4px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--mh-accent-dark);
+	text-transform: uppercase;
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 3px;
+}
+
+.mh-card__docs:hover {
+	color: var(--rn-red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mh-q,
+	.mh-card:popover-open {
+		transition: none;
+		animation: none;
+	}
+}
+
+/* ---------- Phone: a bottom sheet, at most half the screen ---------- */
+
+@media (max-width: 760px) {
+	.jb-band__name {
+		align-self: center;
+	}
+
+	.mh-q {
+		width: 26px;
+		height: 26px;
+	}
+
+	.mh-card {
+		top: auto;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		width: 100%;
+		max-height: var(--rn-sheet-max);
+		border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+		box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+	}
+
+	.mh-card:popover-open {
+		animation-name: mh-up;
+	}
+
+	@keyframes mh-up {
+		from {
+			transform: translateY(24px);
+			opacity: 0;
+		}
+	}
+
+	.mh-card::backdrop {
+		background: rgba(10, 8, 6, 0.45);
+	}
+}
