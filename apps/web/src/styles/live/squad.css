@@ -2,8 +2,8 @@
 
 .lv-body {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(380px, 430px);
-	gap: 40px;
+	grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+	gap: 32px;
 	align-items: start;
 	padding-top: 40px;
 }

@@ -13,6 +13,10 @@
 }
 
 @media (max-width: 760px) {
+	.lv {
+		--lv-pad: 12px;
+	}
+
 	.lv-head {
 		flex-direction: column;
 		gap: 18px;

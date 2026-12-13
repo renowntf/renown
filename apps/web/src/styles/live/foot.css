@@ -5,9 +5,11 @@
 	flex-wrap: wrap;
 	gap: 12px 24px;
 	align-items: center;
-	padding-top: 18px;
+	padding-top: 22px;
 	margin-top: 34px;
-	border-top: 2px solid var(--rn-line);
+	/* A shelf under the squad: the same dark strip as the wave track. */
+	background: linear-gradient(rgba(0, 0, 0, 0.32), transparent 70%);
+	box-shadow: inset 0 2px 0 var(--rn-line);
 }
 
 .lv-foot p {

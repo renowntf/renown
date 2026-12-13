@@ -9,9 +9,15 @@
 
 .lv-radar__body {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(380px, 430px);
-	gap: 40px;
+	grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+	gap: 32px;
 	align-items: start;
+}
+
+/* Before the first positions there is no key beside the map, so the map
+   takes the whole width rather than leaving an empty column. */
+.lv-radar__body:not(:has(.lv-radar__side)) {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .lv-radar__frame {

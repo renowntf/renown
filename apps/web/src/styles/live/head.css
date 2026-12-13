@@ -1,7 +1,25 @@
+/* The board is one TF2 panel of its own: dark timber from the hazard tape
+   to the footer, its words set light here. It never takes the colour of
+   the page around it, so on a cream page its headings and numbers stay
+   readable instead of going cream on cream. */
 .lv {
 	--lv-col: 92px;
+	--lv-pad: 28px;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
+	padding-bottom: 26px;
+	overflow: clip;
+	color: var(--rn-cream);
+	background:
+		linear-gradient(rgba(0, 0, 0, 0.18), transparent 320px), var(--rn-wall);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+.lv-radar,
+.lv-body,
+.lv-foot {
+	padding-inline: var(--lv-pad);
 }
 
 /* ---------- Head ---------- */
