@@ -182,6 +182,65 @@ RenownShopPurchaseResult PurchaseRenownSpellImprint(int client, int item, int sl
     return ShopPurchase_Ok;
 }
 
+// The first eight shop rows are the spells, in g_RenownSpellIds order; their
+// price is the spell's price in !spells.
+bool IsRenownSpellShopRow(int item)
+{
+    return item >= 0 && item < RENOWN_MAX_SPELLS;
+}
+
+RenownShopPurchaseResult CheckRenownSpellPurchase(bool owned, int shards, int cost)
+{
+    if (owned)
+    {
+        return ShopPurchase_Owned;
+    }
+    return shards < cost ? ShopPurchase_Insufficient : ShopPurchase_Ok;
+}
+
+// Buys a spell for good and equips it. Ownership is the spell token cookie;
+// an imprint of the same spell bought earlier (armory or renown.tf) counts as
+// owning it too.
+RenownShopPurchaseResult PurchaseRenownSpell(int client, int spell)
+{
+    if (!IsRenownPlayer(client) || !IsRenownSpellShopRow(spell))
+    {
+        return ShopPurchase_Invalid;
+    }
+    RenownShopPurchaseResult result = CheckRenownSpellPurchase(OwnsRenownSpell(client, spell), GetCookieInt(client, g_CookieSpellShards), g_RenownShopCosts[spell]);
+    if (result != ShopPurchase_Ok)
+    {
+        return result;
+    }
+    AddCookieInt(client, g_CookieSpellShards, -g_RenownShopCosts[spell]);
+    SetCookieInt(client, g_CookieSpellTokens[spell], 1);
+    SetClientCookie(client, g_CookieEquippedSpell, g_RenownSpellIds[spell]);
+    SavePlayerState(client);
+    RefreshRenownSpellBook(client);
+    return ShopPurchase_Ok;
+}
+
+void SendRenownSpellPurchaseResult(int client, bool asReply, RenownShopPurchaseResult result, int spell)
+{
+    if (result == ShopPurchase_Ok)
+    {
+        RenownSay(client, asReply, "Bought and equipped {value}%s{reset}, cast it with your spell book key. %d Spell Shards left", g_RenownSpellLabels[spell], GetRenownSpellShards(client));
+        RenownPlayClientSound(client, RENOWN_SOUND_CURRENCY);
+    }
+    else if (result == ShopPurchase_Owned)
+    {
+        RenownSay(client, asReply, "{error}You already own that spell{reset}, equip it in {cmd}!spells{reset}");
+    }
+    else if (result == ShopPurchase_Insufficient)
+    {
+        RenownSay(client, asReply, "Costs %d Spell Shards, {error}you have %d{reset}", g_RenownShopCosts[spell], GetRenownSpellShards(client));
+    }
+    else
+    {
+        RenownSay(client, asReply, "{error}Unknown spell{reset}");
+    }
+}
+
 void GrantSpellShards(int client, int amount, const char[] reason, bool announce = true)
 {
     if (!IsRenownPlayer(client) || amount <= 0)
@@ -229,7 +288,7 @@ public Action CommandSpellShop(int client, int args)
     {
         return Plugin_Handled;
     }
-    RenownConsole(client, "Usage: sm_renown_buy_spell <spell-fireball|spell-bats|spell-healing-aura|spell-meteor-shower|spell-teleport|spell-invisibility|spell-plague|spell-skeleton-horde|golden-finish> <primary|secondary|melee>");
+    RenownConsole(client, "Usage: sm_renown_buy_spell <spell-fireball|spell-bats|spell-healing-aura|spell-meteor-shower|spell-teleport|spell-invisibility|spell-plague|spell-skeleton-horde> or sm_renown_buy_spell golden-finish melee");
     ShowRenownArmoryMenu(client, 0);
     return Plugin_Handled;
 }
@@ -237,18 +296,37 @@ public Action CommandSpellShop(int client, int args)
 public Action CommandBuySpell(int client, int args)
 {
     if (!IsRenownPlayer(client)) return Plugin_Handled;
-    if (args < 2)
-    {
-        RenownConsole(client, "Usage: sm_renown_buy_spell <item> <primary|secondary|melee>. Or buy in !armory");
-        ShowRenownArmoryMenu(client, 0);
-        return Plugin_Handled;
-    }
     char itemName[40], slotName[16];
     GetCmdArg(1, itemName, sizeof(itemName));
-    GetCmdArg(2, slotName, sizeof(slotName));
     int item = FindRenownShopItem(itemName);
+    if (IsRenownSpellShopRow(item))
+    {
+        // A spell is bought for the spell book, not a weapon slot.
+        SendRenownSpellPurchaseResult(client, true, PurchaseRenownSpell(client, item), item);
+        return Plugin_Handled;
+    }
+    if (args < 2)
+    {
+        RenownConsole(client, "Usage: sm_renown_buy_spell <spell-fireball|...> or sm_renown_buy_spell golden-finish melee. Or buy in !spells and !armory");
+        ShowRenownSpellsMenu(client, 0);
+        return Plugin_Handled;
+    }
+    GetCmdArg(2, slotName, sizeof(slotName));
     int slot = FindSlotIndex(slotName);
     RenownShopPurchaseResult result = PurchaseRenownSpellImprint(client, item, slot);
     SendRenownPurchaseResult(client, true, result, item, slot);
     return Plugin_Handled;
 }
+
+#if defined RENOWN_TESTS
+#include <testing>
+
+public void RenownTest_SpellPurchase()
+{
+    AssertEq("an owned spell is not bought twice", view_as<int>(CheckRenownSpellPurchase(true, 500, 40)), view_as<int>(ShopPurchase_Owned));
+    AssertEq("too few shards buys nothing", view_as<int>(CheckRenownSpellPurchase(false, 39, 40)), view_as<int>(ShopPurchase_Insufficient));
+    AssertEq("exactly the price buys it", view_as<int>(CheckRenownSpellPurchase(false, 40, 40)), view_as<int>(ShopPurchase_Ok));
+    AssertTrue("the eight spells are spell rows", IsRenownSpellShopRow(0) && IsRenownSpellShopRow(RENOWN_MAX_SPELLS - 1));
+    AssertFalse("golden finish stays an armory imprint", IsRenownSpellShopRow(FindRenownShopItem("golden-finish")));
+}
+#endif

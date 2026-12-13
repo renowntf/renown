@@ -263,7 +263,6 @@ Database g_Database;
 ArrayList g_Drops;
 ArrayList g_DisabledObjectiveFlags;
 ArrayList g_ReviveMarkers;
-ArrayList g_SpellDrops;
 ArrayList g_Skeletons;
 ArrayList g_RenownSpawnLocations;
 

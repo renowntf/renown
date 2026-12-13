@@ -26,6 +26,8 @@ int g_RenownSpellLiveA;
 int g_RenownSpellLiveB;
 int g_RenownSpellLiveRobot;
 int g_RenownSpellLiveFailed;
+int g_RenownSpellLivePickup;
+int g_RenownSpellLiveWasEnabled;
 
 void InitRenownSpellLiveTests()
 {
@@ -63,6 +65,21 @@ public Action Command_RenownTestSpells(int args)
     NoteRenownSpellLive("a fireball projectile is a spell", IsRenownSpellClassname("tf_projectile_spellfireball"));
     NoteRenownSpellLive("a rocket is not a spell", !IsRenownSpellClassname("tf_projectile_rocket"));
     NoteRenownSpellLive("spectators never count as one team", !ShouldRenownBlockSpellHit(1, 2, 1, 1));
+    // Spell books are handed out at spawn while spells are on.
+    ConVar spells = FindConVar("tf_spells_enabled");
+    g_RenownSpellLiveWasEnabled = spells != null ? spells.IntValue : -1;
+    if (spells != null)
+    {
+        spells.SetInt(1);
+    }
+    // A spell book pickup never stays on the map.
+    int pickup = CreateEntityByName("tf_spell_pickup");
+    g_RenownSpellLivePickup = INVALID_ENT_REFERENCE;
+    if (pickup > MaxClients)
+    {
+        g_RenownSpellLivePickup = EntIndexToEntRef(pickup);
+        DispatchSpawn(pickup);
+    }
     g_RenownSpellLiveA = SpawnRenownSpellLiveMerc(RENOWN_SPELL_LIVE_MERC_A);
     g_RenownSpellLiveB = SpawnRenownSpellLiveMerc(RENOWN_SPELL_LIVE_MERC_B);
     int robot = CreateRenownTestRobot(RENOWN_SPELL_LIVE_ROBOT, false, 1.0);
@@ -110,6 +127,15 @@ public Action Timer_RenownSpellLiveHits(Handle timer)
         FinishRenownSpellLive();
         return Plugin_Stop;
     }
+    NoteRenownSpellLive("a spell book pickup is removed as it spawns", g_RenownSpellLivePickup != INVALID_ENT_REFERENCE && EntRefToEntIndex(g_RenownSpellLivePickup) == INVALID_ENT_REFERENCE);
+    int book = FindRenownSpellBook(a);
+    NoteRenownSpellLive("merc A holds a spell book", book != -1);
+    int meteor = g_RenownSpellBookIndex[FindRenownSpell("meteor_shower")];
+    if (book != -1 && LoadRenownSpellBook(a, meteor, 1))
+    {
+        NoteRenownSpellLive("the book holds the equipped spell", GetEntProp(book, Prop_Send, "m_iSelectedSpellIndex") == meteor);
+        NoteRenownSpellLive("the book holds one charge", GetEntProp(book, Prop_Send, "m_iSpellCharges") == 1);
+    }
     int fireball = CreateRenownSpellLiveInflictor("tf_projectile_spellfireball", a);
     int pumpkin = CreateRenownSpellLiveInflictor("tf_pumpkin_bomb", a);
     NoteRenownSpellLive("the spell stand-ins were created", fireball > MaxClients && pumpkin > MaxClients);
@@ -147,6 +173,11 @@ void FinishRenownSpellLive()
         {
             KickClient(clients[index], "Renown test");
         }
+    }
+    ConVar spells = FindConVar("tf_spells_enabled");
+    if (spells != null && g_RenownSpellLiveWasEnabled >= 0)
+    {
+        spells.SetInt(g_RenownSpellLiveWasEnabled);
     }
     PrintToServer("%s spells live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownSpellLiveFailed);
 }

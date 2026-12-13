@@ -34,6 +34,7 @@ void EventPlayerSpawn(Event event)
         QueueRenownX10Loadout(client);
         ApplyEnemyHealthVision(client);
         QueueRenownWeaponImprintApplication(client);
+        QueueRenownSpellBook(client);
         QueueRenownGreeting(client);
         QueueRenownPlaylistNotice(client);
         // Blitz: if TF2 reset the mission to wave 1 while the server sat

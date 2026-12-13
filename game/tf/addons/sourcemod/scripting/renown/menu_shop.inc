@@ -14,24 +14,30 @@ void ShowRenownSpellsMenu(int client, int firstItem)
     {
         return;
     }
-    char equipped[32];
-    GetClientCookie(client, g_CookieEquippedSpell, equipped, sizeof(equipped));
-    int equippedSpell = FindRenownSpell(equipped);
+    int equippedSpell = GetEquippedRenownSpell(client);
+    int shards = GetRenownSpellShards(client);
     Menu menu = new Menu(RenownSpellsMenuHandler);
-    menu.SetTitle("Spells\nEquipped: %s. One at a time, Expeditions only\n ", equippedSpell == -1 ? "none" : g_RenownSpellLabels[equippedSpell]);
+    menu.SetTitle("Spells: Expeditions only\n%d Spell Shards. Equipped: %s\nBuy once, equip one, cast with your spell book key\n ", shards, equippedSpell == -1 ? "none" : g_RenownSpellLabels[equippedSpell]);
     char display[64];
     for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
     {
-        int tokens = GetCookieInt(client, g_CookieSpellTokens[spell]);
+        bool owned = OwnsRenownSpell(client, spell);
+        int style = ITEMDRAW_DEFAULT;
         if (spell == equippedSpell)
         {
-            FormatEx(display, sizeof(display), "%s x%d  Equipped", g_RenownSpellLabels[spell], tokens);
+            FormatEx(display, sizeof(display), "%s  Equipped", g_RenownSpellLabels[spell]);
+            style = ITEMDRAW_DISABLED;
+        }
+        else if (owned)
+        {
+            FormatEx(display, sizeof(display), "%s  Owned, equip", g_RenownSpellLabels[spell]);
         }
         else
         {
-            FormatEx(display, sizeof(display), "%s x%d", g_RenownSpellLabels[spell], tokens);
+            FormatEx(display, sizeof(display), "%s  %d shards", g_RenownSpellLabels[spell], g_RenownShopCosts[spell]);
+            style = shards >= g_RenownShopCosts[spell] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED;
         }
-        menu.AddItem(g_RenownSpellIds[spell], display, tokens > 0 && spell != equippedSpell ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+        menu.AddItem(g_RenownSpellIds[spell], display, style);
     }
     menu.ExitBackButton = true;
     menu.DisplayAt(client, firstItem, MENU_TIME_FOREVER);
@@ -62,10 +68,16 @@ public int RenownSpellsMenuHandler(Menu menu, MenuAction action, int client, int
         return 0;
     }
     int firstItem = menu.Selection;
-    // Same path as sm_renown_spell, which checks ownership again.
-    if (!EquipRenownSpell(client, spellId))
+    int spell = FindRenownSpell(spellId);
+    // The same paths as sm_renown_spell and sm_renown_buy_spell, which check
+    // ownership and the shard balance again.
+    if (OwnsRenownSpell(client, spell))
     {
-        RenownChat(client, "{error}You no longer own that spell");
+        EquipRenownSpell(client, spellId);
+    }
+    else
+    {
+        SendRenownSpellPurchaseResult(client, false, PurchaseRenownSpell(client, spell), spell);
     }
     ShowRenownSpellsMenu(client, firstItem);
     return 0;
@@ -97,9 +109,10 @@ void ShowRenownArmoryMenu(int client, int firstItem)
     }
     int shards = GetRenownSpellShards(client);
     Menu menu = new Menu(RenownArmoryMenuHandler);
-    menu.SetTitle("Free armory\n%d Spell Shards. Each imprint is yours for good\n ", shards);
+    menu.SetTitle("Free armory\n%d Spell Shards. Each imprint is yours for good\nSpells are bought in !spells\n ", shards);
     char info[8], display[96];
-    for (int item = 0; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
+    // The spell rows are sold in !spells, for the spell book.
+    for (int item = RENOWN_MAX_SPELLS; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
     {
         IntToString(item, info, sizeof(info));
         bool owned = GetCookieInt(client, g_CookieSpellShopOwned[item]) > 0;
@@ -142,7 +155,7 @@ public int RenownArmoryMenuHandler(Menu menu, MenuAction action, int client, int
         return 0;
     }
     int shopItem = StringToInt(info);
-    if (shopItem < 0 || shopItem >= RENOWN_MAX_SPELL_SHOP_ITEMS)
+    if (IsRenownSpellShopRow(shopItem) || shopItem < 0 || shopItem >= RENOWN_MAX_SPELL_SHOP_ITEMS)
     {
         return 0;
     }

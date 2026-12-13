@@ -188,7 +188,6 @@ public void OnPluginStart()
     g_Drops = new ArrayList(5);
     g_DisabledObjectiveFlags = new ArrayList();
     g_ReviveMarkers = new ArrayList(4);
-    g_SpellDrops = new ArrayList(3);
     InitRenownSpellFriendlyFire();
     g_Skeletons = new ArrayList();
     g_RenownSpawnLocations = new ArrayList(4);
@@ -475,20 +474,20 @@ public void OnEntityCreated(int entity, const char[] classname)
     HandleRenownRobotEntityCreated(entity, classname);
     OnRenownBossEntityCreated(entity, classname);
     HandleRenownInvasionEntityCreated(entity, classname);
+    HandleRenownSpellPickupCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
 {
     // Every list below holds references to networked, non-player entities
-    // (drops, spell pickups, skeletons, revive markers). Players, the world
-    // and non-networked entities (passed as negative references) can never
-    // match, so skip the four list scans for them.
+    // (drops, skeletons, revive markers). Players, the world and
+    // non-networked entities (passed as negative references) can never
+    // match, so skip the list scans for them.
     if (entity <= MaxClients)
     {
         return;
     }
     RemoveDropRecord(entity);
-    RemoveSpellDropRecord(entity);
     RemoveSkeletonRecord(entity);
     HandleRenownEntityDestroyed(entity);
 }

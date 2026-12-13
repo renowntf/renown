@@ -174,7 +174,7 @@ void CreateRenownTimers()
     if (g_PressureTimer == null) g_PressureTimer = CreateTimer(1.0, Timer_ExpeditionPressure, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_ReviveTimer == null) g_ReviveTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ReviveMarkers, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_ObjectiveBotTimer == null) g_ObjectiveBotTimer = CreateTimer(1.0, Timer_TeamObjectiveTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    if (g_SpellTimer == null) g_SpellTimer = CreateTimer(75.0, Timer_RenownSpellPickup, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    if (g_SpellTimer == null) g_SpellTimer = CreateTimer(1.0, Timer_RenownSpellCharges, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_SkeletonTimer == null) g_SkeletonTimer = CreateTimer(45.0, Timer_RenownSkeletonSpawn, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_RandomEventTimer == null) g_RandomEventTimer = CreateTimer(5.0, Timer_RandomBonusEvent, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     StartRenownLastRobotsTimer();

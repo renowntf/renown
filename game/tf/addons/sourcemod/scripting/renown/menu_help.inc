@@ -135,7 +135,7 @@ void DrawRenownHelpCommands(Panel panel)
     panel.DrawText("!live  this match       !playlist  modifiers");
     panel.DrawText("!stats  your career     !contracts  contracts");
     panel.DrawText("!mastery  class ranks   !tokens  craft tokens");
-    panel.DrawText("!spells  equip a spell  !armory  spend shards");
+    panel.DrawText("!spells  buy and equip  !armory  spend shards");
     panel.DrawText("!guide  this guide      !site  renown.tf");
 }
 
@@ -163,7 +163,7 @@ void DrawRenownHelpShards(Panel panel, int client)
     panel.DrawText("  (the purple ones in Expeditions; first to grab it)");
     panel.DrawText("- some level rewards on renown.tf");
     panel.DrawText(" ");
-    panel.DrawText("Spend them in !armory.");
+    panel.DrawText("Spend them on spells in !spells, or in !armory.");
     panel.DrawText("Each item is bought once and kept for good.");
     panel.DrawText("They are earned only: shards are never sold.");
 }
@@ -186,11 +186,11 @@ void DrawRenownHelpTokens(Panel panel, int client)
 void DrawRenownHelpSpells(Panel panel)
 {
     panel.DrawText("Spells work in Expeditions only.");
-    panel.DrawText("Spell books appear on the map now and then.");
-    panel.DrawText("Grab one for a token of a random spell.");
+    panel.DrawText("Buy a spell once with Spell Shards in !spells,");
+    panel.DrawText("then equip one at a time there.");
     panel.DrawText(" ");
-    panel.DrawText("Equip one spell type in !spells,");
-    panel.DrawText("then cast it with TF2's spell key (H by default).");
+    panel.DrawText("Cast it with TF2's spell key (H by default).");
+    DrawRenownPanelLine(panel, "One charge, back %d seconds after you cast.", RoundToFloor(RENOWN_SPELL_RECHARGE));
     panel.DrawText("Spells never hurt you or your team.");
 }
 

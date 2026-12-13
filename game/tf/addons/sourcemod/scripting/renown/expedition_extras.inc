@@ -4,7 +4,7 @@
 #define _RENOWN_EXPEDITION_EXTRAS_INCLUDED
 
 // Extras on top of TF2's own MvM work in Expeditions only (Raid and Escort
-// are Expeditions too): Halloween spells and the spell book pickups, the
+// are Expeditions too): Halloween spells bought with Spell Shards, the
 // double-tap sprint (stamina.smx) and dropping or picking up any weapon
 // (tf2dropweapon.smx). Missions, Blitz and Elite Ops keep timed records, so a
 // clear there must never depend on a fireball, a sprint or a borrowed weapon,
@@ -44,13 +44,14 @@ void ApplyRenownExtras()
         StopRenownSpells();
         return;
     }
-    if (g_SpellDrops != null && g_SpellDrops.Length == 0)
-    {
-        for (int count = 0; count < 2; count++)
-        {
-            SpawnRenownSpellPickup();
-        }
-    }
+    // TF2 hands out the spell books as tf_spells_enabled turns on.
+    CreateTimer(0.5, Timer_RefreshAllRenownSpellBooks, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_RefreshAllRenownSpellBooks(Handle timer)
+{
+    RefreshAllRenownSpellBooks();
+    return Plugin_Stop;
 }
 
 #if defined RENOWN_TESTS
