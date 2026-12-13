@@ -247,7 +247,8 @@ export function ExtractionPart() {
 					<li>
 						<b>Grab</b>
 						<span>
-							Every credit also fills your haul. It grows each wave you survive.
+							Every credit also fills your haul. It grows the longer you
+							survive.
 						</span>
 					</li>
 					<li>
@@ -257,7 +258,7 @@ export function ExtractionPart() {
 					<li>
 						<b>Get out</b>
 						<span>
-							Every 3 waves a RED Teleporter opens. Stand on it 6 seconds to
+							Every few minutes a RED Teleporter opens. Stand on it 6 seconds to
 							bank it as XP.
 						</span>
 					</li>

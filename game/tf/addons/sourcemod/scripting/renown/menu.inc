@@ -275,7 +275,14 @@ void ShowRenownOperationPanel(int client)
     DrawRenownPanelLine(panel, "Mission: %s", g_CurrentMission[0] != '\0' ? g_CurrentMission : "not set yet");
     if (g_Wave < 1)
     {
-        panel.DrawText("Wave: not started");
+        panel.DrawText(IsRenownOneWaveRun() ? "Robots: not here yet" : "Wave: not started");
+    }
+    else if (IsRenownOneWaveRun())
+    {
+        char played[16];
+        FormatRenownOneWaveTime(GetRenownSessionSeconds(client), played, sizeof(played));
+        DrawRenownPanelLine(panel, "Threat: %d of %d, one endless wave", GetRenownThreat(), GetRenownThreatCeilingNow());
+        DrawRenownPanelLine(panel, "Your session: %s in, %d star%s", played, GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
     }
     else if (g_Mode == Mode_Expedition)
     {
@@ -305,7 +312,11 @@ void ShowRenownOperationPanel(int client)
         }
         else if (GetRenownExtractionWavesLeft() < 1)
         {
-            panel.DrawText("Extraction: opens when the next wave starts");
+            panel.DrawText(IsRenownOneWaveRun() ? "Extraction: opens in a moment" : "Extraction: opens when the next wave starts");
+        }
+        else if (IsRenownOneWaveRun())
+        {
+            panel.DrawText(GetRenownExtractionWavesLeft() == 1 ? "Extraction: soon" : "Extraction: later");
         }
         else
         {

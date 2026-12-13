@@ -168,13 +168,13 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			{
 				art: "/assets/tf2/loadout/class-scout.webp",
 				name: "Drop in",
-				note: "Join any time, mid-wave included",
+				note: "Join any time, straight into the fight",
 				tone: "red",
 			},
 			{
 				art: "/assets/renown/robots/soldier.png",
-				name: "Wave after wave",
-				note: "Threat goes up 1 with every clear",
+				name: "One endless wave",
+				note: "No break, and the threat keeps rising",
 				tone: "robot",
 			},
 			{
@@ -186,19 +186,19 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			{
 				art: "/assets/tf2/art/red-teleporter.webp",
 				cover: true,
-				name: "Every 3 waves",
+				name: "Every few minutes",
 				note: "A Teleporter opens for 60 seconds. Stand on it to bank the haul",
 				tone: "red",
 			},
 			{
 				art: "loop",
-				name: "No last wave",
+				name: "No end",
 				note: "Extract, or stay and risk it for more",
 				tone: "ghost",
 			},
 		],
 		label: "Expeditions",
-		rule: "No bomb, no hatch, no last wave. Extract and the haul is yours; leave without extracting and it is lost.",
+		rule: "One wave that never ends: no bomb, no hatch, no wave count. Extract and the haul is yours; leave without extracting and it is lost.",
 	},
 	gauntlet: {
 		badge: "3 Spare Parts",

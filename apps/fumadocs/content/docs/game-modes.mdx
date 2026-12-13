@@ -15,7 +15,7 @@ icon: Swords
 
 <InShort>
 - **Pick on Play.** Every playlist that is on shows its missions on one board on renown.tf. Picking a mission picks its playlist with it.
-- **Some end, some never do.** Missions, Blitz, Elite Ops and Invasion play to a last wave. Expeditions, Raid and Escort go on as long as you stay. Gauntlet goes on until the squad runs out of Spare Parts.
+- **Some end, some never do.** Missions, Blitz, Elite Ops and Invasion play to a last wave. An Expedition is one endless wave, and Raid and Escort roll wave after wave, as long as you stay. Gauntlet goes on until the squad runs out of Spare Parts.
 - **A lost wave starts again.** As in TF2's own MvM, everyone comes back and the wave is played again.
 - **Down? Wait at your grave.** Any merc can stand on it to revive you, and more helpers are faster.
 </InShort>
@@ -27,7 +27,7 @@ icon: Swords
     A full MvM mission, boss wave included. Five routes, new every Tuesday.
   </PicCard>
   <PicCard art="/assets/maps/backgrounds/decoy-1.webp" title="Expeditions" href="#expeditions" tags={["1-10 mercs", "1x XP", "Daily"]}>
-    Endless waves on a public server. Drop in, drop out, take your haul home.
+    One endless wave on a public server. Drop in, drop out, take your haul home.
   </PicCard>
   <PicCard art="/assets/maps/backgrounds/spacepost-1.webp" title="Blitz" href="#playlists" tags={["1-6 mercs", "1.25x XP", "Every 2 hours"]}>
     The last three waves of a mission, with starting cash and one modifier.
@@ -67,7 +67,7 @@ the game servers always agree on what is live.
 | Playlist | Rules underneath | Rotation | Party | XP |
 | --- | --- | --- | --- | --- |
 | Missions | Full MvM mission, boss wave included | Five routes, new every Tuesday 09:00 UTC (5 pm SGT) | 1-10 | 1x |
-| Expeditions | Endless waves, unlimited ammo, regen | Two maps, new every day 09:00 UTC (5 pm SGT) | 1-10 | 1x |
+| Expeditions | One endless wave, unlimited ammo, regen | Two maps, new every day 09:00 UTC (5 pm SGT) | 1-10 | 1x |
 | Blitz | The final three waves of a mission, starting cash, one modifier | Two maps and a modifier, new every 2 hours | 1-6 | 1.25x |
 | Elite Ops | Advanced, Expert and Nightmare (Ghost Town) missions with two modifiers; Big Squad every other week | Three missions and two modifiers, new every Tuesday 09:00 UTC (5 pm SGT) | 3-10 | 1.5x |
 | Raid | Expedition rules plus 5 control points to capture in order in 10 minutes; No Respawns every other day | Two stock maps, new every day 09:00 UTC (5 pm SGT), never the Escort maps of the day | 1-10 | 1.25x |
@@ -141,13 +141,14 @@ Nobody readies up in a Mission the queue started: once every merc the queue sent
 ## Expeditions
 
 Expeditions are the infinite mode: a free-for-all public server like any TF2
-server, with robots that never stop coming. No bomb, no hatch, no last wave,
-and an Expedition is never lost. What a merc risks and takes home is the haul.
+server, and one wave that never ends. No wave count, no bomb, no hatch, no
+break between waves, and an Expedition is never lost. What a merc risks and
+takes home is the haul.
 
 <Flow
   steps={[
-    ["Join any time", "Straight onto RED, mid-wave included. Nobody readies up."],
-    ["Threat climbs", "Every cleared wave is Threat + 1. The robots get tougher with it."],
+    ["Join any time", "Straight onto RED, into the fight. Nobody readies up."],
+    ["Threat climbs", "The longer the fight goes on, the higher the threat and the tougher the robots."],
     ["Fill your haul", "Each credit you pick up adds bonus XP to your haul."],
     ["Extract", "Stand on the RED Teleporter for 6 seconds to take the haul home."],
   ]}
@@ -156,21 +157,30 @@ and an Expedition is never lost. What a merc risks and takes home is the haul.
 ### Join any time
 
 - The server is public: it is in the TF2 server browser as `Renown`, with the tags `renown,expedition` and no password.
-- A merc who joins goes straight onto RED and spawns as soon as they pick a class, mid-wave included.
+- A merc who joins goes straight onto RED and spawns as soon as they pick a class, in the middle of the fight.
 - Up to 6 mercs, or 10 when the day rolls Big Squad. Robots at once are 8 plus one per merc, at most 24, and one more for every 4 threat levels.
 - The site's Expeditions card lists every live server with its map, threat, mercs and your ping, and a Join now button (see [Lobby and queue](/docs/lobby-and-queue)).
 - A busy server keeps its map after the daily window moves on and changes once it is empty.
 
-### Threat, not a shared wave count
+### One wave, and threat
 
-A server that never ends must not hand a new joiner wave 200. Players see **Threat N** (the HUD line on the left, the announcements, `!renown`, the live board and the site card). Underneath, the waves keep rolling as before.
+An Expedition is one wave that never ends. TF2's wave counter stays on 1, there
+is no "wave complete" and no break, and the robots never stop coming. Players
+see **Threat N** (the HUD line on the left, the announcements, `!renown`, the
+live board and the site card), and an announcement only when it goes up.
+
+Underneath, TF2 still sends the robots in batches. A batch the mercs clear is a
+quiet **checkpoint**, a few minutes apart: no sound and no pause, but it moves
+the threat, saves your session and counts toward the Teleporter, the Courier
+and the Halloween bosses.
 
 | Rule | Value |
 | --- | --- |
-| A cleared wave | Threat + 1 |
+| A checkpoint | Threat + 1 |
 | Ceiling | 6 + 2 x mercs present |
-| Mercs leave | Over the new ceiling, threat falls to it when the next wave starts |
+| Mercs leave | Over the new ceiling, threat falls to it at the next checkpoint |
 | The server empties | Threat 1 |
+| Every merc goes down | The robots fall back, everyone comes back, and the fight goes on at the same threat |
 
 <Accordions type="multiple">
 <Accordion title="What threat changes">
@@ -180,14 +190,14 @@ Threat drives the robots, never a reset or a jump of the TF2 round (that would r
 </Accordion>
 <Accordion title="Your session">
 
-Each merc's run is their own session, from the moment they are on RED: the waves they survived on RED, the highest threat while they were there and the time played. Stars (one per 10 waves), best wave, wave contracts and the run rows read the session, never the server's wave. A session is saved after every cleared wave (a crash loses at most one), and closed when the merc leaves, the map changes or an objective ends the run. Each session is its own run on the boards.
+Each merc's run is their own session, from the moment they are on RED: the time they played, the highest threat while they were there and the checkpoints they survived on RED. Stars (one per 10 checkpoints), the best run, contracts and the run rows read the session, never the server. A session is saved at every checkpoint (a crash loses at most one), and closed when the merc leaves, the map changes or an objective ends the run. Each session is its own run on the boards. Records and contracts that say "waves" count these checkpoints.
 
 </Accordion>
 <Accordion title="Robots spawn anywhere">
 
 On MvM maps and on normal (AOT) maps alike, a robot is moved a moment after it spawns to a place on the map's own nav mesh: a walkable area wide enough for it, never in a spawn room or a hazard that hurts, at least 900 units from every merc, out of every merc's sight, away from the last places robots came. Places close to the mercs come first (up to 2,250 units from the nearest one), so robots arrive from every side, behind the mercs too, and not mostly from the robots' own end of an MvM map. Groups of 2 to 5 come together around one place. Giants need room for their size. When no place passes, a second look takes places at half that distance, still out of sight. Only when that finds nothing too does the robot stay at the map's own spawn.
 
-Expeditions have no Tanks. A Tank the mission sends is removed the moment it appears, so it can never reach the hatch and end the run. The wave still ends when its robots are down. Raids, Escorts, Invasions, the Gauntlet and Missions keep their Tanks.
+Expeditions have no Tanks. A Tank the mission sends is removed the moment it appears, so it can never reach the hatch and end the run. Raids, Escorts, Invasions, the Gauntlet and Missions keep their Tanks.
 
 A robot shows the MvM teleporter effect only while it arrives. The effect is removed once the robot is placed; it is not a permanent aura.
 
@@ -200,8 +210,8 @@ Every stock MvM map, plus Badlands as an AOT route.
 
 - Ammo is unlimited.
 - Health regenerates after a short period without incoming damage.
-- The robots hunt the mercs. A hidden marker is put on a random merc when a wave starts and moved to another every 25 seconds, and the robots walk to it as they would to a dropped bomb. Nobody can pick it up.
-- After the first wave there is no break and no ready-up: the next wave starts by itself a few seconds after a clear.
+- The robots hunt the mercs. A hidden marker is put on a random merc and moved to another every 25 seconds, and the robots walk to it as they would to a dropped bomb. Nobody can pick it up.
+- After the first ready-up there is no break: the fight never stops, and TF2's wave sounds and music between batches stay off.
 - Team objectives loop forever. By default this is the Courier escort described below. On a map without a nav mesh, the party instead protects two extra-health Engineer defenders that stand still, earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
 - Random 2x credit events can appear in any mode, including Expeditions. The MOTD, the site, and chat announce each event and its time window so players can join while it is live.
 
@@ -210,15 +220,15 @@ Every stock MvM map, plus Badlands as an AOT route.
 <Infobox
   name="Extraction"
   art="/assets/tf2/art/red-teleporter.webp"
-  facts={[["Opens", "Every 3 cleared waves"], ["Open for", "60 seconds"], ["Stand on it", "6 seconds"], ["Haul share", "20%, +10% a wave"], ["Leave early", "Haul lost"]]}
+  facts={[["Opens", "Every 3 checkpoints"], ["Open for", "60 seconds"], ["Stand on it", "6 seconds"], ["Haul share", "20%, +10% a checkpoint"], ["Leave early", "Haul lost"]]}
 />
 
-An Expedition has no last wave, so its stake is the haul. Credit XP is paid at
+An Expedition never ends, so its stake is the haul. Credit XP is paid at
 once, as in every mode. On top of it each credit pickup fills the picker's
 **haul**: bonus XP that only becomes theirs when they take it out on the RED
 Teleporter.
 
-The credit XP hint carries the haul ("Haul 1240 XP · Teleporter in 2 waves"),
+The credit XP hint carries the haul ("Haul 1240 XP · Teleporter soon"),
 and `!live` shows it with the state of the Teleporter. Extractions, the XP
 banked and the best haul are counted in your stats, and a contract can ask for
 extractions or for the XP taken out. Extraction only runs in Expeditions;
@@ -229,8 +239,8 @@ Missions, Blitz and Elite Ops are unchanged.
 
 | Rule | Value |
 | --- | --- |
-| Haul share of a credit pickup | 20%, plus 10% for every wave the merc has survived since deploying, up to 100% |
-| The way out | Every 3 cleared waves a RED Teleporter is called in. It opens when the next wave starts, for 60 seconds, on a checked nav spot about 1,100 units from the nearest merc |
+| Haul share of a credit pickup | 20%, plus 10% for every checkpoint the merc has survived since deploying, up to 100% |
+| The way out | Every 3 checkpoints a RED Teleporter is called in. It opens a moment later, once the next robots come, for 60 seconds, on a checked nav spot about 1,100 units from the nearest merc |
 | Extracting | Stand on it for 6 seconds. The haul is paid as career and season XP with no further boost, and the merc is sent back to base with an empty haul at depth 0 |
 | Going down | A grave revive saves the whole haul. Respawning without a revive costs half |
 | Leaving, or the map changing | Whatever was not extracted is lost |
@@ -239,9 +249,9 @@ Missions, Blitz and Elite Ops are unchanged.
 The Teleporter is the Engineer's own model with the level 3 charged particle,
 an outline and TF2's training annotation ("Extraction" with the distance,
 visible through walls). Stepping off it resets the 6 seconds. It stays open for
-everyone until the time is up. It never opens in the quiet between waves,
-where a haul could be banked without a fight; a wave survived only counts for
-mercs who are alive when it ends. On a map with no nav spots the Teleporter
+everyone until the time is up. It never opens in the quiet moment after a
+checkpoint, where a haul could be banked without a fight; a checkpoint only
+counts for mercs who are alive when it is reached. On a map with no nav spots the Teleporter
 appears where a merc is standing, outside the spawn room.
 
 </Accordion>
@@ -249,7 +259,7 @@ appears where a merc is standing, outside the spawn room.
 
 ### Escort
 
-Every 3rd wave a **Mann Co. Courier** joins RED and walks to a drop point
+Every 3rd checkpoint (every 3rd wave in Raid and Escort) a **Mann Co. Courier** joins RED and walks to a drop point
 while the robots try to stop it. It works like a payload cart with a pulse:
 it only walks while a living merc is close. Get it there and every merc on RED
 earns 250 XP; if it dies the escort fails and the run goes on.
@@ -259,13 +269,13 @@ earns 250 XP; if it dies the escort fails and the run goes on.
 
 | Rule | Value |
 | --- | --- |
-| When | At the start of every 3rd wave of the run. If an extraction Teleporter opens on that wave, the Courier comes with the next one instead. One escort at a time |
+| When | At every 3rd checkpoint of the run (every 3rd wave in Raid and Escort). If an extraction Teleporter opens then, the Courier comes at the next one instead. One escort at a time |
 | The Courier | A RED bot with the Civilian model, a gold tint and an outline. It has 600 health plus 200 for every merc on RED, up to 2,000. It never fires |
 | The route | From free ground next to the RED spawn to a drop point about 2,000 to 4,000 units of walking away, as far toward the robots' spawn as that allows. The path is laid out on the map's nav mesh |
-| Moving | About 150 units per second while at least one living merc is within 500 units. It stops when nobody is near, and waits between waves |
+| Moving | About 150 units per second while at least one living merc is within 500 units. It stops when nobody is near, and waits for the next robots after a checkpoint |
 | Arriving | Every merc on RED earns 250 XP (the playlist XP multiplier applies) and the escort counts for contracts |
 | The Courier dies | "The Courier is down. Escort failed." No reward, and the run goes on. An Expedition is never lost |
-| A lost wave or the end of the run | The Courier leaves quietly |
+| A wipe, a lost wave or the end of the run | The Courier leaves quietly |
 
 The robots go after the Courier on their own, since it is a RED player. For
 the same reason Medics and Dispensers can heal it. The drop point carries
@@ -283,7 +293,7 @@ from the old objective take its place.
 
 ### Halloween bosses
 
-The wave after every 4th cleared wave, one of TF2's own Halloween bosses
+After every 4th checkpoint (every 4th cleared wave in Raid and Escort), one of TF2's own Halloween bosses
 crashes in as a side objective, health bar and all. Bring it down within 2
 minutes and every merc who hit it earns 250 XP.
 
@@ -301,13 +311,13 @@ minutes and every merc who hit it earns 250 XP.
 
 | Rule | Value |
 | --- | --- |
-| When | Expeditions (Raid and Escort too): the wave after every 4th cleared wave |
+| When | Expeditions: after every 4th checkpoint. Raid and Escort: the wave after every 4th cleared wave |
 | Which | Random, never the same boss twice in a row |
-| Where | 20 seconds into the wave, on a spot the robots also arrive on, best about 1,300 units from the nearest merc |
+| Where | 20 seconds after it is due, on a spot the robots also arrive on, best about 1,300 units from the nearest merc |
 | Sides | The Horsemann, MONOCULUS! and Merasmus attack anyone in reach, robots too. The Skeleton King fights for BLU and only goes after the mercs |
 | Time | 2 minutes. Then it leaves, and nobody gets anything |
 | Reward | 250 XP for every merc on RED who hit it, and for a Medic healing one of them when it goes down |
-| A lost wave or the end of the run | The boss leaves quietly |
+| A wipe, a lost wave or the end of the run | The boss leaves quietly |
 
 Every boss has a page in the [Collector's Book](/docs/collector-book), in the
 Enemies chapter next to the robots. A merc on RED when it arrives has **met**

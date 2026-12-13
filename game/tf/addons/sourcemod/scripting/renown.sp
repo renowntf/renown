@@ -423,7 +423,7 @@ public void OnClientDisconnect(int client)
 
 public void OnGameFrame()
 {
-    TickRenownInvasionFrame();
+    TickRenownFrame();
 }
 
 public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)

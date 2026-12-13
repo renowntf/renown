@@ -130,7 +130,7 @@ function bossesSet(authenticated: boolean, log: RobotLogMap | null): BookSet {
 				detail: `${boss.about} ${health}.`,
 				how: met
 					? "Bring it down while it crashes your wave: hit it, or heal a merc who does, before its 2 minutes run out."
-					: "Turns up on Expeditions after every 4th cleared wave, and every 2nd wave when Haunted is on. Be on RED when it arrives.",
+					: "Turns up on Expeditions every few minutes, more often when Haunted is on. Be on RED when it arrives.",
 				id: `boss-${boss.gameId}`,
 				image: `/assets/renown/bosses/${boss.gameId}.png`,
 				kind:

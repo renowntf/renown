@@ -151,7 +151,16 @@ void CheckpointRenownSession(int client)
         AddStat(client, Stat_DucksEarned, stars - g_ExpSessionDucksPaid[client]);
         g_ExpSessionDucksPaid[client] = stars;
         RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
-        RenownChat(client, "Session: waves {value}%d{reset}, stars {value}%d{reset}", waves, stars);
+        if (IsRenownOneWaveRun())
+        {
+            char played[16];
+            FormatRenownOneWaveTime(GetRenownSessionSeconds(client), played, sizeof(played));
+            RenownChat(client, "Session: {value}%s{reset} in, stars {value}%d{reset}", played, stars);
+        }
+        else
+        {
+            RenownChat(client, "Session: waves {value}%d{reset}, stars {value}%d{reset}", waves, stars);
+        }
     }
     if (waves > g_Stats[client][Stat_BestWave])
     {
@@ -202,7 +211,16 @@ void EndRenownSession(int client, const char[] why)
     CheckpointRenownSession(client);
     RenownTrace("session_end", "client=%d why=%s waves=%d peak=%d seconds=%d", client, why, g_ExpSessionWaves[client], g_ExpSessionPeakThreat[client], GetRenownSessionSeconds(client));
     int seconds = GetRenownSessionSeconds(client);
-    RenownChat(client, "Session: waves {value}%d{reset}, stars {value}%d{reset}, time %d:%02d", g_ExpSessionWaves[client], GetRenownSessionStars(client), seconds / 60, seconds % 60);
+    if (IsRenownOneWaveRun())
+    {
+        char played[16];
+        FormatRenownOneWaveTime(seconds, played, sizeof(played));
+        RenownChat(client, "Session over: {value}%s{reset} in, stars {value}%d{reset}", played, GetRenownSessionStars(client));
+    }
+    else
+    {
+        RenownChat(client, "Session: waves {value}%d{reset}, stars {value}%d{reset}, time %d:%02d", g_ExpSessionWaves[client], GetRenownSessionStars(client), seconds / 60, seconds % 60);
+    }
     ClearRenownSession(client);
 }
 

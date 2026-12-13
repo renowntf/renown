@@ -178,6 +178,13 @@ void CloseRenownExtraction(bool announce)
     if (announce)
     {
         int waves = GetRenownExtractionWavesLeft();
-        RenownChatAll("Extraction over, next in %d wave%s", waves, waves == 1 ? "" : "s");
+        if (IsRenownOneWaveRun())
+        {
+            RenownChatAll("Extraction over, the next Teleporter comes later");
+        }
+        else
+        {
+            RenownChatAll("Extraction over, next in %d wave%s", waves, waves == 1 ? "" : "s");
+        }
     }
 }

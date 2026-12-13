@@ -66,7 +66,7 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 	},
 	{
 		description:
-			"Expeditions only. Skeletons rise around the map during the run, up to 8 at a time, and a Halloween boss crashes every other cleared wave.",
+			"Expeditions only. Skeletons rise around the map during the run, up to 8 at a time, and a Halloween boss crashes twice as often.",
 		id: "haunted",
 		label: "Haunted",
 		short: "Skeletons and Halloween bosses",

@@ -182,10 +182,15 @@ bool FormatRenownHaulLine(int client, char[] buffer, int maxlen)
     }
     if (g_ExtractionPending)
     {
-        FormatEx(buffer, maxlen, "Haul %d XP · Teleporter opens next wave", g_Haul[client]);
+        FormatEx(buffer, maxlen, "Haul %d XP · Teleporter opens soon", g_Haul[client]);
         return true;
     }
     int waves = GetRenownExtractionWavesLeft();
+    if (IsRenownOneWaveRun())
+    {
+        FormatEx(buffer, maxlen, "Haul %d XP · %s", g_Haul[client], waves == 1 ? "Teleporter soon" : "Teleporter later");
+        return true;
+    }
     FormatEx(buffer, maxlen, "Haul %d XP · Teleporter in %d wave%s", g_Haul[client], waves, waves == 1 ? "" : "s");
     return true;
 }
@@ -210,7 +215,14 @@ void AddRenownHaul(int client, int credits)
         // Once per connection: the whole rule in one line.
         g_HaulIntroUserId[client] = userId;
         int every = GetConVarInt(g_CvarExtractionEvery);
-        RenownChat(client, "Credits fill your {value}haul{reset}, bank it every %d waves", every);
+        if (IsRenownOneWaveRun())
+        {
+            RenownChat(client, "Credits fill your {value}haul{reset}, bank it at the Teleporter");
+        }
+        else
+        {
+            RenownChat(client, "Credits fill your {value}haul{reset}, bank it every %d waves", every);
+        }
     }
 }
 
@@ -250,8 +262,16 @@ void OnRenownExtractionWaveCleared(int wave)
         // Not now: between waves nothing shoots back, and the haul would be
         // banked without a fight.
         g_ExtractionPending = true;
-        RenownChatAll("{value}Extraction{reset} opens when the next wave starts");
-        ShowRenownAnnouncement("EXTRACTION CALLED IN\nThe Teleporter opens with the next wave\nBank your haul or stay in");
+        if (IsRenownOneWaveRun())
+        {
+            RenownChatAll("{value}Extraction{reset} called in, the Teleporter opens in a moment");
+            ShowRenownAnnouncement("EXTRACTION CALLED IN\nThe Teleporter opens in a moment\nBank your haul or stay in");
+        }
+        else
+        {
+            RenownChatAll("{value}Extraction{reset} opens when the next wave starts");
+            ShowRenownAnnouncement("EXTRACTION CALLED IN\nThe Teleporter opens with the next wave\nBank your haul or stay in");
+        }
     }
 }
 

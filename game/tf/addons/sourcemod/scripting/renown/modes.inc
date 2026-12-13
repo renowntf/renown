@@ -37,6 +37,8 @@ void CreateRenownModeConVars()
     CreateRenownGauntletConVars();
     // No progress counts with sv_cheats on (cheats_guard.inc).
     InitRenownCheatsGuard();
+    // Expeditions are one endless wave (one_wave.inc).
+    InitRenownOneWave();
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
@@ -68,6 +70,7 @@ void ResolveRenownMission(char[] mission, int maxlen)
 void RenownMapStart()
 {
     RenownCheatsMapStart();
+    RenownOneWaveMapStart();
     PrecacheRenownSounds();
     PrecacheRenownSeasonalModels();
     RenownReviveMapStart();
@@ -276,6 +279,7 @@ void KillRenownModeTimers()
 #include "renown/modes_expedition.inc"
 #include "renown/surges.inc"
 #include "renown/cheats_guard.inc"
+#include "renown/one_wave.inc"
 
 #include "renown/modes_players.inc"
 

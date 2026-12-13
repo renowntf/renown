@@ -110,7 +110,14 @@ void ExtractRenownPlayer(int client)
 
     char name[MAX_NAME_LENGTH];
     GetClientName(client, name, sizeof(name));
-    RenownChatAll("{value}%s{reset} extracted with {value}%d XP{reset}, wave %d", name, haul, depth);
+    if (IsRenownOneWaveRun())
+    {
+        RenownChatAll("{value}%s{reset} extracted with {value}%d XP{reset}", name, haul);
+    }
+    else
+    {
+        RenownChatAll("{value}%s{reset} extracted with {value}%d XP{reset}, wave %d", name, haul, depth);
+    }
     PrintCenterText(client, "Haul banked: +%d XP", haul);
     RenownPlayClientSound(client, RENOWN_EXTRACTION_SOUND_BANKED);
     SavePlayerState(client);

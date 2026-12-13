@@ -126,7 +126,11 @@ void HandleRenownGameEvent(Event event, const char[] name)
             if (g_Mode == Mode_Expedition)
             {
                 RenownTrace("expedition_wave_retry", "wave=%d", g_Wave);
-                if (!IsRenownGauntletRun())
+                if (IsRenownOneWaveRun())
+                {
+                    RenownChatAll("Everyone went down. The fight goes on at {value}Threat %d{reset}", GetRenownThreat());
+                }
+                else if (!IsRenownGauntletRun())
                 {
                     RenownChatAll("Robots took the wave, it restarts at {value}Threat %d{reset}", GetRenownThreat());
                 }

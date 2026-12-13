@@ -69,7 +69,8 @@ int ReadRenownMvmCurrentWave()
     {
         return 0;
     }
-    return GetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveCount");
+    // An Expedition holds TF2's HUD on wave 1 (one_wave.inc).
+    return RenownOneWaveRead(GetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveCount"), GetRenownHiddenWave());
 }
 
 int ReadRenownMvmTotalWaves()

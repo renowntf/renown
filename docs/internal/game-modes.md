@@ -89,7 +89,15 @@ The location is selected after `player_spawn` from Titan's cached navigation hid
 - Drop-in is its own option, `renown_expedition_dropin` (1): a merc who joins goes straight onto RED and spawns as soon as they pick a class, mid-wave included, and nothing waits for anyone to ready up. It does not need public, so a test server with `renown_expedition_public 0` and a password still takes mercs mid-wave. `renown_expedition_dropin 0` leaves joining to TF2's own team and class menus.A private server and a running Gauntlet keep their own rules (the Gauntlet benches anyone outside its squad).
 - Up to `renown_expedition_max_mercs` mercs (30). Robots at once are `min(renown_expedition_robot_cap, renown_expedition_robot_base + mercs)` (24 and 8), plus one for every `renown_expedition_threat_robot_every` threat levels (4). Mercs, robots and 2 spare slots must fit the player slots: launch with `-unrestricted_maxplayers +maxplayers 64`. Renown sets TF2's `tf_mvm_max_invaders` to it, which TF2 checks before every robot group spawns. An admin can change the mercs, robot cap, robot base and threat numbers in the tunables (party section).
 
-### Threat, not a shared wave count
+### One wave, and threat
+
+The Expeditions playlist (objective none) plays as one endless wave (`one_wave.inc`). Raid, Escort, Invasion and the Gauntlet keep their waves.
+
+- TF2's HUD wave count (`m_nMannVsMachineWaveCount`) is held on 1 on MvM maps. The plugin keeps the real value in `g_RenownHiddenWave` and `ReadRenownMvmCurrentWave` reads it through `RenownOneWaveRead`, so threat, extraction, sessions, stars, bosses and the Courier run as before. Not on AOT maps: `aot.smx` reads that prop.
+- TF2's wave start and end announcer lines and music are blocked in a `teamplay_broadcast_audio` pre hook (names with `wave_start`, `wave_end`, `start_wave`, `end_wave`, `mid_wave`, `last_wave`, `final_wave` or `wave_complete`). Tank and bomb alerts stay.
+- Only the first batch of a run gets the start sound and announcement. A cleared batch is a quiet checkpoint: no sound, and an announcement only when threat goes up.
+- Player text says time, threat and stars, never a wave number. Records, stars, community goals and contracts still count checkpoints as waves.
+
 
 | Rule | Value |
 | --- | --- |
@@ -111,7 +119,7 @@ Every stock MvM map, and the normal maps that pass the AOT suite (game-data `exp
 
 - Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living merc and keeps a server-side reserve refill as a fallback.
 - The robots hunt the mercs. With the bomb off, a TF2 robot has nothing to walk to and waits at its spawn, where it cannot be hurt. So a hidden pressure marker is put on a random merc when a wave starts and moved to another every `renown_expedition_pressure_interval` seconds (25): a neutral `item_teamflag` of the bomb's own type (Game Type `1`), which the robots walk to as they would to a dropped bomb. Nobody can pick it up, and the plugin keeps it in the "dropped" state, because TF2 hands a flag that is "home" straight to a robot that just spawned.
-- After the first wave there is no break and no ready-up: TF2's endless MvM starts the next wave by itself a few seconds after a clear and sends no `mvm_begin_wave` for it. The plugin counts the next wave as started when its first robot or Tank is there, so the wave announcement, extraction, bosses, the Courier and the wave timer work on every wave.
+- After the first wave there is no break and no ready-up (in the Expeditions playlist the players never see the batches, see One wave above): TF2's endless MvM starts the next wave by itself a few seconds after a clear and sends no `mvm_begin_wave` for it. The plugin counts the next wave as started when its first robot or Tank is there, so the wave announcement, extraction, bosses, the Courier and the wave timer work on every wave.
 - Renown's own RED bots (the Engineers, the Courier) ready up right after the mercs. TF2 counts them as players, and one who is not ready turns the 10 second countdown into 150 seconds.
 - Team objectives loop forever. By default this is the Courier escort described below. With `renown_escort 0`, or on a map without a nav mesh, the party instead protects two extra-health Engineer defenders that stand still, earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
 - Random 2x credit events can appear in any mode, including Expeditions. The server records the event scope and time window, and the MOTD, portal, and chat announce it so players can join while it is live.

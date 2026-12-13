@@ -90,7 +90,7 @@ public void Event_RenownEscortWaveComplete(Event event, const char[] name, bool 
     {
         // A RED player who is not ready must never hold up the next wave.
         FakeClientCommand(courier, "tournament_player_readystate 1");
-        RenownChatAll("Wave clear, the {value}Courier{reset} waits for the next");
+        RenownChatAll(IsRenownOneWaveRun() ? "The {value}Courier{reset} waits for the next robots" : "Wave clear, the {value}Courier{reset} waits for the next");
     }
 }
 

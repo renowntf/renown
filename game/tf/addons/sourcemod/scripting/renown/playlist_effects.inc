@@ -137,7 +137,7 @@ void OnRenownHardcoreDeath(int client)
     {
         return;
     }
-    PrintHintText(client, "Hardcore: no revives\nYou are back when this wave ends");
+    PrintHintText(client, IsRenownOneWaveRun() ? "Hardcore: no revives\nYou are back once these robots are down" : "Hardcore: no revives\nYou are back when this wave ends");
 }
 
 // Holds RED's respawns: Hardcore while a wave runs, No Respawns for the

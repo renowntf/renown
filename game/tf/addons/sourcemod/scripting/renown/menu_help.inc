@@ -126,7 +126,7 @@ void DrawRenownHelpModes(Panel panel)
     panel.DrawText("Faster clears earn more stars, and stars are XP.");
     panel.DrawText("No spells here, so every record is fair.");
     panel.DrawText(" ");
-    panel.DrawText("Expeditions: endless waves that get harder.");
+    panel.DrawText("Expeditions: one endless wave that gets harder.");
     panel.DrawText("Charged robots and spells are on here only.");
     panel.DrawText("Leave through the Extraction Teleporter to");
     panel.DrawText("bank your haul of XP.");

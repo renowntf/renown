@@ -78,6 +78,8 @@ void OnRenownExpeditionRunEnded()
 // sessions on the next rules tick.
 void OnRenownExpeditionRunStarted()
 {
+    // An Expedition announces its one wave once per run (one_wave.inc).
+    OnRenownOneWaveRunStarted();
     if (IsRenownThreatActive())
     {
         ResetRenownThreat();

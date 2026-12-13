@@ -57,7 +57,13 @@ void TickRenownExpeditionHud()
             continue;
         }
         SetHudTextParams(RENOWN_EXP_HUD_X, RENOWN_EXP_HUD_Y, RENOWN_EXP_HUD_HOLD, 255, 196, 64, 255, 0, 0.0, 0.0, 0.0);
-        if (HasRenownSession(client))
+        if (HasRenownSession(client) && IsRenownOneWaveRun())
+        {
+            char played[16];
+            FormatRenownOneWaveTime(GetRenownSessionSeconds(client), played, sizeof(played));
+            ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d\nYou: %s in, %d star%s", g_RenownThreat, ceiling, g_RenownRobotsAtOnce, played, GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
+        }
+        else if (HasRenownSession(client))
         {
             ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d\nYour session: %d wave%s, %d star%s", g_RenownThreat, ceiling, g_RenownRobotsAtOnce, g_ExpSessionWaves[client], g_ExpSessionWaves[client] == 1 ? "" : "s", GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
         }
