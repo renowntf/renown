@@ -277,6 +277,7 @@ void RunRenownTests()
     // Defined in exp_tests.inc: free-for-all Expeditions.
     RunRenownTestSuite("expedition rules", RenownTest_ExpeditionRules);
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
+    RunRenownTestSuite("expedition endless waves", RenownTest_ExpeditionEndlessStaysOn);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
     RunRenownTestSuite("expedition drop-in", RenownTest_ExpeditionDropIn);

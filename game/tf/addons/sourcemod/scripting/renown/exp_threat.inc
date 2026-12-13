@@ -211,6 +211,24 @@ void ApplyRenownEndlessEscalation(int nextWaveIndex)
     SetRenownEndlessCvar("tf_mvm_endless_tank_boost", RenownEndlessPerWave(g_RenownThreat, nextWaveIndex, RENOWN_ENDLESS_TANK_BOOST), g_RenownTankBoostBefore);
 }
 
+// An Expedition never runs out of waves: TF2's endless MvM loops the
+// mission. Its switch is a cheat setting, and the engine puts every cheat
+// setting back to its default when sv_cheats is turned off. On 12 Dec an
+// admin turned sv_cheats on and off mid-run; the Expedition then played the
+// mission's last wave, ended in a victory and changed map. Checked every
+// rules tick, so it is back on long before the next wave ends. Answers
+// whether it had to switch it back on.
+bool KeepRenownEndlessWaves()
+{
+    if (g_Mode != Mode_Expedition || g_CvarMvmEndless == null || !IsRenownMvmRuntime() || GetConVarBool(g_CvarMvmEndless))
+    {
+        return false;
+    }
+    SetConVarInt(g_CvarMvmEndless, 1);
+    LogMessage("Renown: TF2's endless waves were off (sv_cheats was turned off); back on, so the Expedition keeps going");
+    return true;
+}
+
 void RestoreRenownEndlessCvar(const char[] name, float &before)
 {
     ConVar cvar = FindConVar(name);

@@ -138,6 +138,40 @@ public void RenownTest_ExpeditionThreat()
     AssertEq("an empty server is back at threat 1", emptyThreat, 1);
 }
 
+// Turning sv_cheats off resets TF2's endless switch; an Expedition turns it
+// back on, a Mission leaves it off.
+public void RenownTest_ExpeditionEndlessStaysOn()
+{
+    if (g_CvarMvmEndless == null)
+    {
+        AssertTrue("TF2 has the endless MvM setting", false);
+        return;
+    }
+    RenownMode savedMode = g_Mode;
+    int savedEndless = g_CvarMvmEndless.IntValue;
+    bool mvm = IsRenownMvmRuntime();
+
+    g_Mode = Mode_Expedition;
+    SetConVarInt(g_CvarMvmEndless, 0);
+    bool switchedBack = KeepRenownEndlessWaves();
+    int expedition = g_CvarMvmEndless.IntValue;
+    bool again = KeepRenownEndlessWaves();
+
+    g_Mode = Mode_Rift;
+    SetConVarInt(g_CvarMvmEndless, 0);
+    bool missionSwitched = KeepRenownEndlessWaves();
+    int mission = g_CvarMvmEndless.IntValue;
+
+    SetConVarInt(g_CvarMvmEndless, savedEndless);
+    g_Mode = savedMode;
+
+    AssertTrue("Expedition: endless switched back on", switchedBack == mvm);
+    AssertEq("Expedition: endless is on", expedition, mvm ? 1 : 0);
+    AssertTrue("Expedition: already on, nothing to do", !again);
+    AssertTrue("Missions: endless left off", !missionSwitched);
+    AssertEq("Missions: the mission keeps its last wave", mission, 0);
+}
+
 int ComputeRenownRobotsAtOnceFor(int mercs, int threat)
 {
     return RenownRobotsAtOnce(mercs, threat, g_CvarExpRobotBase.IntValue, g_CvarExpRobotCap.IntValue, g_CvarExpThreatRobotEvery.IntValue, MaxClients, g_CvarExpMaxMercs.IntValue);
