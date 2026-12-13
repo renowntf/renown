@@ -206,6 +206,29 @@ int CountSpawnPoints(const char[] name, int &disabled)
     return count;
 }
 
+// The guide and the menu answer on every server: Missions, Gauntlet and AOT
+// run the same renown.smx, so each map of the suite checks the commands.
+void CheckPlayerCommands()
+{
+    char commands[][] = { "sm_guide", "sm_renown", "sm_live", "sm_records", "sm_settings", "sm_perk", "sm_version" };
+    char missing[128];
+    for (int index = 0; index < sizeof(commands); index++)
+    {
+        if (!CommandExists(commands[index]))
+        {
+            Format(missing, sizeof(missing), "%s %s", missing, commands[index]);
+        }
+    }
+    if (missing[0] == '\0')
+    {
+        Result("PASS", "player-commands", "!guide and the player commands are registered");
+    }
+    else
+    {
+        Result("FAIL", "player-commands", "missing:%s", missing);
+    }
+}
+
 void RunStaticChecks()
 {
     g_MaxWaves = 0;
@@ -235,6 +258,7 @@ void RunStaticChecks()
     {
         Result(upgrades > 0 ? "PASS" : "FAIL", "upgrade-stations", "%d func_upgradestation", upgrades);
     }
+    CheckPlayerCommands();
 
     int maxWaves = ObjectiveProp("m_nMannVsMachineMaxWaveCount");
     if (maxWaves > 0)

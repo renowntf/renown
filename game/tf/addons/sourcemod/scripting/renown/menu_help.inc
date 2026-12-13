@@ -13,7 +13,7 @@
 #define RENOWN_HELP_TOPIC_COUNT 6
 
 char g_RenownHelpTopicIds[RENOWN_HELP_TOPIC_COUNT][] = { "modes", "commands", "records", "shards", "tokens", "spells" };
-char g_RenownHelpTopicLabels[RENOWN_HELP_TOPIC_COUNT][] = { "Missions and Expeditions", "Commands: menus", "Commands: records and chat", "Spell Shards and the Free armory", "Class and weapon tokens", "Spells" };
+char g_RenownHelpTopicLabels[RENOWN_HELP_TOPIC_COUNT][] = { "The modes", "Commands: menus", "Commands: records and more", "Spell Shards and the Free armory", "Class and weapon tokens", "Spells" };
 
 public Action CommandRenownGuide(int client, int args)
 {
@@ -120,23 +120,26 @@ void ShowRenownHelpTopic(int client, int topic)
     delete panel;
 }
 
+// Every server runs one of these: Missions (Blitz, Elite Ops), Expeditions
+// (Raid, Escort), Gauntlet, Invasion, and AOT on normal TF2 maps. TF2 cuts
+// a long menu short, so each panel stays within about 450 characters.
 void DrawRenownHelpModes(Panel panel)
 {
-    panel.DrawText("Missions: normal MvM waves against the clock.");
-    panel.DrawText("Faster clears earn more stars, and stars are XP.");
-    panel.DrawText("No spells here, so every record is fair.");
-    panel.DrawText(" ");
-    panel.DrawText("Expeditions: one endless wave that gets harder.");
-    panel.DrawText("Charged robots and spells are on here only.");
-    panel.DrawText("Leave through the Extraction Teleporter to");
-    panel.DrawText("bank your haul of XP.");
-    panel.DrawText(" ");
-    panel.DrawText("Every credit you pick up is XP in every mode.");
-    panel.DrawText("F4 marks you ready for the next wave.");
+    panel.DrawText("Missions: MvM waves on the clock. Faster");
+    panel.DrawText("clears earn more stars, and stars are XP.");
+    panel.DrawText("Expeditions: one endless wave. Spells and");
+    panel.DrawText("weapon drops work here only. Bank your XP");
+    panel.DrawText("at the Extraction Teleporter.");
+    panel.DrawText("Gauntlet: a perk after each wave (!perk)");
+    panel.DrawText("until the squad's Spare Parts run out.");
+    panel.DrawText("Invasion: you play the robots on BLU.");
+    panel.DrawText("AOT: robot waves on normal TF2 maps.");
+    panel.DrawText("Every credit you pick up is XP. F4: ready.");
 }
 
 // Every menu screen has a chat command of its own name, so what a merc
-// reads in the menu is what they type. !renown <name> works too.
+// reads in the menu is what they type. !renown <name> works too. The full
+// list is on renown.tf/docs/commands.
 void DrawRenownHelpCommands(Panel panel)
 {
     panel.DrawText("Type these in chat:");
@@ -146,6 +149,7 @@ void DrawRenownHelpCommands(Panel panel)
     panel.DrawText("!records  times, ranks  !mastery  class ranks");
     panel.DrawText("!tokens  craft tokens   !spells  buy and equip");
     panel.DrawText("!armory  spend shards   !settings  HUD, radar");
+    panel.DrawText("!radar  team radar      !trails  your trail");
     panel.DrawText("!guide  this guide      !site  renown.tf");
 }
 
@@ -155,12 +159,11 @@ void DrawRenownHelpRecordCommands(Panel panel)
     panel.DrawText("!wr  record     !top  top 10     !pb  your best");
     panel.DrawText("!rank  season place     !splits  wave times");
     panel.DrawText("!records opens all of these as a menu.");
-    panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!hud  run timer on or off");
+    panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!g <text>  chat with every Renown server");
-    panel.DrawText(" ");
-    panel.DrawText("Your head sack, robots met and perks: !live");
-    panel.DrawText("Your coins: !achievements opens renown.tf");
+    panel.DrawText("!perk  Gauntlet perks   !ready  Invasion");
+    panel.DrawText("!aug  robot upgrades    !version  server build");
 }
 
 void DrawRenownHelpShards(Panel panel, int client)

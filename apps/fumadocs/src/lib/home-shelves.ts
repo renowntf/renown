@@ -12,7 +12,8 @@ export interface Shelf {
 
 export const SHELVES: readonly Shelf[] = [
 	{
-		blurb: "Playlists and maps, the party and the queue, and what a run pays.",
+		blurb:
+			"Playlists and maps, the party and the queue, what a run pays and the chat commands.",
 		eyebrow: "Playing",
 		slugs: [
 			"game-modes",
@@ -20,6 +21,7 @@ export const SHELVES: readonly Shelf[] = [
 			"lobby-and-queue",
 			"mission-debrief",
 			"daily-duty",
+			"commands",
 		],
 		title: "In the field",
 	},
