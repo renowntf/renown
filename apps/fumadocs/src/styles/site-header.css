@@ -265,31 +265,78 @@ html[data-season="winter"]
 
 /* ---------- Wider and narrower ---------- */
 
-/* The main site's row grows with the window; so does this one. */
-@media (min-width: 1500px) {
+/* The main site's tab sizes, step for step (apps/web styles/shell/
+ * menu-icons.css), so a tab is the same size on both sites at any window.
+ * The main site steps by its own row's width (a container query); its row
+ * is the window less 638px, so each step here is the main site's step plus
+ * 638. Its eight tabs (winter, with Records) are nine here, with Docs. */
+@media (min-width: 1568px) {
 	.rn-head__row {
 		--rn-tab-h: 40px;
 		--rn-tab-size: 17px;
 	}
 }
 
-@media (min-width: 1700px) {
+@media (min-width: 1643px) {
 	.rn-head__row {
-		--rn-tab-pad: 12px;
+		--rn-tab-pad: 11px;
 		--rn-tab-size: 18px;
 	}
 }
 
-/* What the row has beside the logo and the tools, in winter with the event's
- * tab (the widest row), measured in the browser:
- *   window          row needs    to spare
- *   1700 and up     874          93 and up, with the search field
- *   1500 to 1699    784          186 and up, search as a coin
- *   1440 to 1499    749          161 and up
- *   1280 to 1439    652          138 and up, the tighter row below
- *   under 1280      two rows
- * The search field is the first thing to give way: it is 172px wider than
- * its coin, and the lit Docs tab is the last in the row. */
+@media (min-width: 1743px) {
+	.rn-head__row {
+		--rn-tab-h: 42px;
+		--rn-tab-pad: 14px;
+		--rn-tab-size: 20px;
+		gap: 4px;
+	}
+}
+
+@media (min-width: 2280px) {
+	.rn-head__row {
+		--rn-tab-h: 44px;
+		--rn-tab-pad: 18px;
+		--rn-tab-size: 22px;
+		gap: 5px;
+	}
+}
+
+html[data-season="winter"] .rn-head__row:has(> a:nth-of-type(9)) {
+	--rn-tab-pad: 7px;
+	--rn-tab-size: 15px;
+}
+
+@media (min-width: 1573px) {
+	html[data-season="winter"] .rn-head__row:has(> a:nth-of-type(9)) {
+		--rn-tab-pad: 7px;
+		--rn-tab-size: 16px;
+	}
+}
+
+@media (min-width: 1613px) {
+	html[data-season="winter"] .rn-head__row:has(> a:nth-of-type(9)) {
+		--rn-tab-pad: 8px;
+		--rn-tab-size: 17px;
+	}
+}
+
+@media (min-width: 1773px) {
+	html[data-season="winter"] .rn-head__row:has(> a:nth-of-type(9)) {
+		--rn-tab-pad: 11px;
+		--rn-tab-size: 19px;
+	}
+}
+
+@media (min-width: 2280px) {
+	html[data-season="winter"] .rn-head__row:has(> a:nth-of-type(9)) {
+		--rn-tab-pad: 15px;
+		--rn-tab-size: 21px;
+	}
+}
+
+/* The search field shows from 1700px, a coin below. Every tab, the lit
+ * Docs tab (the last) included, fits beside the tools from 1280px. */
 @media (max-width: 1699px) {
 	.rn-search {
 		display: none;
@@ -320,12 +367,6 @@ html[data-season="winter"]
 
 	.rn-head__logo {
 		margin-right: 4px;
-	}
-
-	.rn-head__row {
-		--rn-tab-pad: 6px;
-		--rn-tab-size: 15px;
-		gap: 2px;
 	}
 
 	.rn-head__tools {
