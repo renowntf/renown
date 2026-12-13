@@ -319,7 +319,7 @@ public void OnConfigsExecuted()
     // After renown_mode is applied: the playlist answer overrides it.
     RenownPlaylistConfigsExecuted();
     RenownAdvertsConfigsExecuted();
-    // After the cfg files and the playlist: spells, sprint and weapon drops
+    // After the cfg files and the playlist: spells and weapon drops
     // for this mode (expedition_extras.inc).
     ApplyRenownExtras();
     RenownAutoUpdateConfigsExecuted();
