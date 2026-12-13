@@ -122,6 +122,7 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
         g_BossRef = entity > 0 && IsValidEntity(entity) ? EntIndexToEntRef(entity) : INVALID_ENT_REFERENCE;
         g_BossAt = GetEngineTime();
         Info("Halloween boss: %s", detail);
+        CheckSelfTestMonoculusTeam(entity);
     }
     else if (StrEqual(kind, "boss_down") || StrEqual(kind, "boss_escape"))
     {
@@ -187,5 +188,30 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
         {
             NoteTrace(kind, detail);
         }
+    }
+}
+
+// MONOCULUS! must come on TF2's Halloween team (5). On RED or BLU, TF2 makes
+// it the small spell version a Spellbook summons, not the boss.
+void CheckSelfTestMonoculusTeam(int entity)
+{
+    if (entity <= 0 || !IsValidEntity(entity))
+    {
+        return;
+    }
+    char classname[32];
+    GetEntityClassname(entity, classname, sizeof(classname));
+    if (!StrEqual(classname, "eyeball_boss"))
+    {
+        return;
+    }
+    int team = GetEntProp(entity, Prop_Send, "m_iTeamNum");
+    if (team == 5)
+    {
+        Result("PASS", "boss_monoculus", "MONOCULUS! came as the real boss, on the Halloween team");
+    }
+    else
+    {
+        Result("FAIL", "boss_monoculus", "MONOCULUS! came on team %d, which TF2 turns into the small spell version", team);
     }
 }

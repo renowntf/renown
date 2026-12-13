@@ -186,7 +186,7 @@ void TickRenownBosses()
             DefeatRenownBoss();
             return;
         }
-        // A summoned MONOCULUS! leaves with no escape event: it got away.
+        // A boss TF2 removed with no escape event got away.
         int type = g_BossType;
         ReleaseRenownBoss();
         RenownChatAll("{value}%s{reset} got away, no bonus", g_RenownBossNames[type]);

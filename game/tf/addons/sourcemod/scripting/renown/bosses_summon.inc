@@ -30,9 +30,9 @@ bool SummonRenownBoss(int type)
     // with their own lines and effects.
     if (type == RENOWN_BOSS_MONOCULUS)
     {
-        // A MONOCULUS! on a team (as here, on BLU) leaves after
-        // tf_eyeball_boss_lifetime_spell, 8 seconds by default, not after
-        // tf_eyeball_boss_lifetime. Set both.
+        // The boss leaves after tf_eyeball_boss_lifetime. One that ends up
+        // on RED or BLU is the spell one and leaves after
+        // tf_eyeball_boss_lifetime_spell instead. Set both.
         SetRenownBossLifetime("tf_eyeball_boss_lifetime", seconds);
         SetRenownBossLifetime("tf_eyeball_boss_lifetime_spell", seconds);
     }
@@ -40,16 +40,29 @@ bool SummonRenownBoss(int type)
     {
         SetRenownBossLifetime("tf_merasmus_lifetime", seconds);
     }
+    int boss = SpawnRenownBossEntity(type, origin);
+    if (boss == -1)
+    {
+        return false;
+    }
+    TakeRenownBoss(boss, type, seconds, mercs);
+    return true;
+}
+
+// Creates the boss entity at origin, on the right team. -1 if TF2 refused it.
+int SpawnRenownBossEntity(int type, const float origin[3])
+{
     int boss = CreateEntityByName(g_RenownBossClassnames[type]);
     if (boss == -1)
     {
         LogError("Renown could not create %s", g_RenownBossClassnames[type]);
-        return false;
+        return -1;
     }
     if (type == RENOWN_BOSS_MONOCULUS)
     {
-        // On BLU it goes after the mercs only, as when a spell summons it.
-        DispatchKeyValue(boss, "teamnum", "3");
+        // On the Halloween team it is the real boss, as on Eyeaduct. On RED
+        // or BLU TF2 makes it the small spell MONOCULUS! a Spellbook summons.
+        DispatchKeyValue(boss, "teamnum", RENOWN_BOSS_TEAM_HALLOWEEN_TEXT);
     }
     TeleportEntity(boss, origin, NULL_VECTOR, NULL_VECTOR);
     if (!DispatchSpawn(boss) || !IsValidEntity(boss))
@@ -59,15 +72,14 @@ bool SummonRenownBoss(int type)
             AcceptEntityInput(boss, "Kill");
         }
         LogError("Renown could not spawn %s", g_RenownBossClassnames[type]);
-        return false;
+        return -1;
     }
     if (type == RENOWN_BOSS_MONOCULUS)
     {
-        SetEntProp(boss, Prop_Send, "m_iTeamNum", 3);
+        SetEntProp(boss, Prop_Send, "m_iTeamNum", RENOWN_BOSS_TEAM_HALLOWEEN);
     }
     TeleportEntity(boss, origin, NULL_VECTOR, NULL_VECTOR);
-    TakeRenownBoss(boss, type, seconds, mercs);
-    return true;
+    return boss;
 }
 
 void SetRenownBossLifetime(const char[] name, int seconds)

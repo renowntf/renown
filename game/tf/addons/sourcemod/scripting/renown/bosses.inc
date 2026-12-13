@@ -17,9 +17,10 @@
 //   - Missions, Blitz and Elite Ops: only with renown_bosses_missions, or in
 //     a window with the Haunted modifier, which brings one every other wave
 //     in any mode.
-//   - The Horsemann and Merasmus attack anyone in reach, robots included, as
-//     they do in TF2. MONOCULUS! and the Skeleton King fight for BLU and only
-//     go after the mercs.
+//   - The Horsemann, MONOCULUS! and Merasmus attack anyone in reach, robots
+//     included, as they do in TF2. The Skeleton King fights for BLU and only
+//     goes after the mercs. MONOCULUS! stays on the Halloween team: on RED or
+//     BLU, TF2 turns it into the small spell version.
 //
 // The bosses are TF2's own entities, so they look, sound and fight exactly as
 // they do on the Halloween maps, health bar included.
@@ -34,6 +35,9 @@
 #define RENOWN_BOSS_MONOCULUS 1
 #define RENOWN_BOSS_MERASMUS 2
 #define RENOWN_BOSS_SKELETON_KING 3
+// TF2's team for its Halloween bosses (TF_TEAM_HALLOWEEN).
+#define RENOWN_BOSS_TEAM_HALLOWEEN 5
+#define RENOWN_BOSS_TEAM_HALLOWEEN_TEXT "5"
 // The Haunted modifier brings a boss every this many cleared waves.
 #define RENOWN_BOSS_HAUNTED_EVERY 2
 // Where a boss may appear: this far from the nearest merc at least and at
@@ -151,6 +155,9 @@ void InitRenownBosses()
     HookEventEx("merasmus_killed", Event_RenownBossKilled, EventHookMode_Post);
     HookEventEx("eyeball_boss_escaped", Event_RenownBossEscaped, EventHookMode_Post);
     HookEventEx("merasmus_escaped", Event_RenownBossEscaped, EventHookMode_Post);
+#if defined RENOWN_TESTS
+    InitRenownBossLiveTests();
+#endif
 }
 
 void RenownBossesMapStart()
