@@ -15,6 +15,7 @@ void RunRenownSeatHoldTests()
 {
     RunRenownTestSuite("seat hold", RenownTest_SeatHold);
     RunRenownTestSuite("seat hold matches game-data", RenownTest_SeatHoldParity);
+    RunRenownTestSuite("full server slot hold", RenownTest_FullSlotHold);
     RunRenownTestSuite("inbound ready hold", RenownTest_InboundHold);
 }
 
@@ -23,7 +24,15 @@ void AddRenownSeatTestHold(const char[] steamId, int since)
     strcopy(g_SeatSteamIds[g_SeatCount], sizeof(g_SeatSteamIds[]), steamId);
     strcopy(g_SeatNames[g_SeatCount], sizeof(g_SeatNames[]), steamId);
     g_SeatSince[g_SeatCount] = since;
+    g_SeatFullOnly[g_SeatCount] = false;
     g_SeatCount++;
+}
+
+// A slot held only because the server was full.
+void AddRenownFullSlotTestHold(const char[] steamId, int since)
+{
+    AddRenownSeatTestHold(steamId, since);
+    g_SeatFullOnly[g_SeatCount - 1] = true;
 }
 
 public void RenownTest_SeatHold()
@@ -121,6 +130,82 @@ public void RenownTest_SeatHold()
     g_RunActive = savedRun;
     g_Mode = savedMode;
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+}
+
+// A merc who drops out of a full server keeps their slot in any mode but
+// Invasion, in a run or not, and it just opens when the grace runs out.
+public void RenownTest_FullSlotHold()
+{
+    bool savedRun = g_RunActive;
+    RenownMode savedMode = g_Mode;
+    bool savedInvasion = g_RenownInvasion;
+    int savedOpened = g_SeatsOpened;
+    g_SeatCount = 0;
+    g_SeatsOpened = 0;
+    ClearRenownCrew();
+    int now = GetTime();
+    int grace = GetRenownReconnectGrace();
+
+    // Which modes keep a full server's slot.
+    g_RenownInvasion = false;
+    AssertEq("an MvM mode keeps a full server's slot", IsRenownFullSlotMode(), IsRenownMvmRuntime());
+    g_RenownInvasion = true;
+    AssertFalse("Invasion does not: its players are the robots", IsRenownFullSlotMode());
+    g_RenownInvasion = false;
+
+    // Slots taken: humans here and held mercs away.
+    int humans = 0;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownCrewHuman(client))
+        {
+            humans++;
+        }
+    }
+    AssertEq("with nothing held, slots taken are the humans here", CountRenownSlotsTaken(0), humans);
+    AddRenownFullSlotTestHold(RENOWN_SEAT_TEST_A, now);
+    AssertEq("a held slot is taken", CountRenownSlotsTaken(0), humans + 1);
+
+    // A free-for-all Expedition: the full server's slot stays, a squad seat
+    // left from a run that ended without its end does not.
+    g_Mode = Mode_Expedition;
+    g_RunActive = true;
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_B, now);
+    if (!IsRenownSquadRun() && grace > 0)
+    {
+        Timer_RenownSeatTick(null);
+        AssertEq("the full server's slot stays held", FindRenownSeatHold(RENOWN_SEAT_TEST_A), 0);
+        AssertEq("a squad seat outside a squad run goes", FindRenownSeatHold(RENOWN_SEAT_TEST_B), -1);
+
+        // The grace runs out: the slot opens, and it is not a leave.
+        g_SeatSince[0] = now - grace - 1;
+        Timer_RenownSeatTick(null);
+        AssertFalse("the slot opens after the grace", HasRenownSeatHolds());
+        AssertEq("an opened slot is no open seat of a run", g_SeatsOpened, 0);
+    }
+    g_SeatCount = 0;
+
+    // Between runs of a Mission too, and a run's end leaves it be.
+    g_Mode = Mode_Rift;
+    g_RunActive = false;
+    AddRenownFullSlotTestHold(RENOWN_SEAT_TEST_A, now);
+    if (grace > 0)
+    {
+        Timer_RenownSeatTick(null);
+        AssertEq("between runs the full server's slot stays", FindRenownSeatHold(RENOWN_SEAT_TEST_A), 0);
+    }
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_B, now);
+    OnRenownSeatHoldRunEnded();
+    AssertEq("the run's end keeps the full server's slot", FindRenownSeatHold(RENOWN_SEAT_TEST_A), 0);
+    AssertEq("and hands the squad seat to the crew", FindRenownSeatHold(RENOWN_SEAT_TEST_B), -1);
+    AssertEq("one slot is still held", g_SeatCount, 1);
+
+    ClearRenownCrew();
+    g_SeatCount = 0;
+    g_SeatsOpened = savedOpened;
+    g_RunActive = savedRun;
+    g_Mode = savedMode;
+    g_RenownInvasion = savedInvasion;
 }
 
 public void RenownTest_SeatHoldParity()

@@ -147,6 +147,8 @@ Rules live in game-data `conduct.ts` and `short-handed.ts`, the plugin side in `
 
 **A crash is not an offence.** A merc who drops out of a squad run (Missions, AOT, Gauntlet) keeps their seat for `renown_reconnect_grace` seconds, 3 minutes by default.
 
+**A full server keeps the slot.** Outside a squad run (a free-for-all Expedition, before the first wave, between runs), a RED merc who disconnects while the humans connected plus held slots reach `tf_mvm_max_connected_players` keeps their slot for the same grace, in every MvM mode but Invasion. The hold is flagged `g_SeatFullOnly`: the crew admission check turns strangers away and the heartbeat reports it as `crewHeld` like any held seat, but when the grace runs out the slot just opens. No leave is reported, `openRedSlots` is not raised, and a run's end leaves it to its own grace. Going to spectator outside a squad run holds nothing: the merc still has their slot.
+
 **When the grace runs out** the seat opens. The game server reports the leave to the API (`POST /api/renown/server-leaver`, reason `left`, or `afk` when the merc is still on the server in spectator), and its heartbeat reports the open seat (`openRedSlots`, with `runInProgress`, `wave` and `waves`) so the queue sends a reinforcement before it opens a new server. A run that ends while a seat is held lets it go without an offence, and that merc keeps a slot with the crew for the next run.
 
 The party and queue answers carry the standing as `conduct` (`cooldownUntil`, `line`, `offences`, `nextCooldownMinutes`). Offences are kept in `renown_leavers`, one record per merc. Admins see them at `GET /api/renown/admin/leavers`.

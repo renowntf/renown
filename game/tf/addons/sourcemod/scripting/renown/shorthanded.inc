@@ -19,6 +19,12 @@
 // Only squad runs: Missions, AOT and Gauntlet. A free-for-all Expedition is
 // drop in, drop out, and Invasion's players are robots.
 //
+// A full server is different: a merc who drops out of a full team keeps their
+// slot for the same grace in any mode but Invasion, in a run or not (an
+// Expedition, before the first wave, between runs). Strangers from the server
+// browser are turned away until the merc is back or the grace runs out. Then
+// the slot just opens: it is not a leave, and nobody is reported.
+//
 // A run that ends lets every held seat go without an offence; those mercs
 // join the crew hold for the next run (crew.inc).
 
@@ -31,6 +37,8 @@ char g_SeatSteamIds[RENOWN_SEAT_MAX][32];
 char g_SeatNames[RENOWN_SEAT_MAX][MAX_NAME_LENGTH];
 // Unix time the merc dropped out.
 int g_SeatSince[RENOWN_SEAT_MAX];
+// True for a slot held only because the server was full (no squad run).
+bool g_SeatFullOnly[RENOWN_SEAT_MAX];
 int g_SeatCount;
 // Seats that opened in this run and are still empty, for the heartbeat.
 int g_SeatsOpened;
@@ -95,7 +103,36 @@ void RemoveRenownSeatHold(int index)
         strcopy(g_SeatSteamIds[moved], sizeof(g_SeatSteamIds[]), g_SeatSteamIds[moved + 1]);
         strcopy(g_SeatNames[moved], sizeof(g_SeatNames[]), g_SeatNames[moved + 1]);
         g_SeatSince[moved] = g_SeatSince[moved + 1];
+        g_SeatFullOnly[moved] = g_SeatFullOnly[moved + 1];
     }
+}
+
+// The most mercs the server takes: TF2 turns away anyone past it.
+int GetRenownSeatCapacity()
+{
+    return g_CvarMvmMaxConnectedPlayers == null ? 6 : GetConVarInt(g_CvarMvmMaxConnectedPlayers);
+}
+
+// Slots taken: humans connected or loading (but except), and held slots of
+// mercs who are not connected.
+int CountRenownSlotsTaken(int except)
+{
+    int taken = 0;
+    for (int other = 1; other <= MaxClients; other++)
+    {
+        if (other != except && IsRenownCrewHuman(other))
+        {
+            taken++;
+        }
+    }
+    return taken + CountRenownCrewGone() + CountRenownSeatsGone();
+}
+
+// A mode where a full server keeps a dropped merc's slot: any MvM mode but
+// Invasion, where the players are the robots.
+bool IsRenownFullSlotMode()
+{
+    return IsRenownMvmRuntime() && !g_RenownInvasion;
 }
 
 // Unix time the seat at index opens.
@@ -104,12 +141,19 @@ int GetRenownSeatHoldEnd(int index)
     return g_SeatSince[index] + GetRenownReconnectGrace();
 }
 
-// Holds the seat of a RED merc who dropped out of a squad run. A merc already
-// held (spectator first, then a crash) keeps their first time. afk: they stay
-// on the server, in spectator.
+// Holds the seat of a RED merc who dropped out of a squad run, or of a full
+// server. A merc already held (spectator first, then a crash) keeps their
+// first time. afk: they stay on the server, in spectator, so their slot is
+// still theirs; only a squad run holds their seat in the team.
 void HoldRenownSeat(int client, const char[] reason, bool afk)
 {
-    if (!IsRenownSquadRun() || client < 1 || client > MaxClients || IsFakeClient(client))
+    if (client < 1 || client > MaxClients || IsFakeClient(client))
+    {
+        return;
+    }
+    bool squad = IsRenownSquadRun();
+    // The leaver is still connected here, so a full server counts them.
+    if (!squad && (afk || !IsRenownFullSlotMode() || CountRenownSlotsTaken(0) < GetRenownSeatCapacity()))
     {
         return;
     }
@@ -121,6 +165,10 @@ void HoldRenownSeat(int client, const char[] reason, bool afk)
     int grace = GetRenownReconnectGrace();
     if (grace <= 0 || g_SeatCount >= RENOWN_SEAT_MAX)
     {
+        if (!squad)
+        {
+            return;
+        }
         // No hold: the seat opens at once.
         char name[MAX_NAME_LENGTH];
         GetClientName(client, name, sizeof(name));
@@ -130,10 +178,11 @@ void HoldRenownSeat(int client, const char[] reason, bool afk)
     strcopy(g_SeatSteamIds[g_SeatCount], sizeof(g_SeatSteamIds[]), steamId);
     GetClientName(client, g_SeatNames[g_SeatCount], sizeof(g_SeatNames[]));
     g_SeatSince[g_SeatCount] = GetTime();
+    g_SeatFullOnly[g_SeatCount] = !squad;
     g_SeatCount++;
     int minutes = (grace + 59) / 60;
-    RenownChatAll("{value}%N{reset}'s seat is held {value}%d min{reset}", client, minutes);
-    LogMessage("Renown holds a seat for %s for %d s (%s)", steamId, grace, reason);
+    RenownChatAll("{value}%N{reset}'s %s is held {value}%d min{reset}", client, squad ? "seat" : "slot", minutes);
+    LogMessage("Renown holds a %s for %s for %d s (%s)", squad ? "seat" : "full server's slot", steamId, grace, reason);
     SyncRenownServerHeartbeat();
 }
 
@@ -194,15 +243,16 @@ public Action Timer_RenownSeatTick(Handle timer)
     {
         return Plugin_Continue;
     }
-    if (!IsRenownSquadRun())
-    {
-        // The run ended without FinishRenownRun (a plugin reload, a test).
-        g_SeatCount = 0;
-        return Plugin_Continue;
-    }
+    bool squadRun = IsRenownSquadRun();
     int now = GetTime();
     for (int index = g_SeatCount - 1; index >= 0; index--)
     {
+        if (!squadRun && !g_SeatFullOnly[index])
+        {
+            // The run ended without FinishRenownRun (a plugin reload, a test).
+            RemoveRenownSeatHold(index);
+            continue;
+        }
         if (IsRenownSeatTaken(g_SeatSteamIds[index]))
         {
             RenownChatAll("{value}%s{reset} is back with the team", g_SeatNames[index]);
@@ -211,6 +261,15 @@ public Action Timer_RenownSeatTick(Handle timer)
         }
         if (GetRenownSeatHoldEnd(index) > now)
         {
+            continue;
+        }
+        if (g_SeatFullOnly[index])
+        {
+            // A full server's slot: it just opens, nobody is reported.
+            RenownChatAll("{value}%s{reset}'s slot is open again", g_SeatNames[index]);
+            LogMessage("Renown opened the full server's slot of %s", g_SeatSteamIds[index]);
+            RemoveRenownSeatHold(index);
+            SyncRenownServerHeartbeat();
             continue;
         }
         // Still on the server but not on RED: AFK in spectator.
@@ -246,13 +305,17 @@ void OnRenownSeatFilled()
 
 // Called by FinishRenownRun after the crew is set: held seats go without an
 // offence, and their mercs keep a slot for the next run with the crew.
+// A full server's slot outlives the run: its grace still runs.
 void OnRenownSeatHoldRunEnded()
 {
-    for (int index = 0; index < g_SeatCount; index++)
+    for (int index = g_SeatCount - 1; index >= 0; index--)
     {
-        AddRenownCrewMember(g_SeatSteamIds[index]);
+        if (!g_SeatFullOnly[index])
+        {
+            AddRenownCrewMember(g_SeatSteamIds[index]);
+            RemoveRenownSeatHold(index);
+        }
     }
-    g_SeatCount = 0;
     g_SeatsOpened = 0;
 }
 
@@ -292,7 +355,7 @@ int GetRenownOpenRedSlots()
     {
         return 0;
     }
-    int capacity = g_CvarMvmMaxConnectedPlayers == null ? 6 : GetConVarInt(g_CvarMvmMaxConnectedPlayers);
+    int capacity = GetRenownSeatCapacity();
     int taken = g_SeatCount;
     for (int client = 1; client <= MaxClients; client++)
     {

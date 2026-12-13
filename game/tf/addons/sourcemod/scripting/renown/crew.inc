@@ -158,7 +158,8 @@ bool IsRenownCrewHeldFor(const char[] steamId)
 }
 
 // Turns away a stranger who would take a slot held for the crew, or for a
-// merc who dropped out of the run in play (shorthanded.inc). Called once the
+// merc who dropped out of the run in play or out of a full server
+// (shorthanded.inc). Called once the
 // client's Steam ID is validated, before it has loaded the map.
 void CheckRenownCrewAdmission(int client)
 {
@@ -175,17 +176,7 @@ void CheckRenownCrewAdmission(int client)
     {
         return;
     }
-    int capacity = g_CvarMvmMaxConnectedPlayers == null ? 6 : GetConVarInt(g_CvarMvmMaxConnectedPlayers);
-    int taken = 0;
-    for (int other = 1; other <= MaxClients; other++)
-    {
-        if (other != client && IsRenownCrewHuman(other))
-        {
-            taken++;
-        }
-    }
-    taken += CountRenownCrewGone() + CountRenownSeatsGone();
-    if (taken < capacity)
+    if (CountRenownSlotsTaken(client) < GetRenownSeatCapacity())
     {
         return;
     }
