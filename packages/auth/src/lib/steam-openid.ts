@@ -1,4 +1,3 @@
-import { client } from "@renown/db";
 import { env } from "@renown/env/server";
 import type { GenericEndpointContext } from "better-auth";
 import {
@@ -11,10 +10,9 @@ import { z } from "zod";
 
 import { ADD_EMAIL_PATH, addEmail } from "./add-email";
 import { linkSteam } from "./steam-link";
+import { steamMotdEndpoints } from "./steam-motd";
 import {
 	invalidSteamResponse,
-	motdDestination,
-	motdTicketQuerySchema,
 	STEAM_OPENID_URL,
 	STEAM_STATE_COOKIE,
 	steamQuerySchema,
@@ -30,16 +28,6 @@ import {
 /** The state of a sign-in that connects Steam to a signed-in account. */
 const LINK_STATE = "link:";
 const startSteamQuerySchema = z.object({ link: z.literal("1").optional() });
-
-async function hashMotdTicket(ticket: string): Promise<string> {
-	const digest = await crypto.subtle.digest(
-		"SHA-256",
-		new TextEncoder().encode(ticket)
-	);
-	return Array.from(new Uint8Array(digest), (byte) =>
-		byte.toString(16).padStart(2, "0")
-	).join("");
-}
 
 function webURL(path: string): string {
 	return new URL(path, env.RENOWN_WEB_URL).toString();
@@ -182,30 +170,8 @@ export function steamOpenId() {
 					throw ctx.redirect(webURL("/?steam=connected"));
 				}
 			),
-			steamMotd: createAuthEndpoint(
-				"/steam/motd",
-				{
-					method: "GET",
-					query: motdTicketQuerySchema,
-				},
-				async (ctx) => {
-					const ticketRecord = await client
-						.collection("renown_motd_tickets")
-						.findOneAndDelete({
-							expiresAt: { $gt: new Date() },
-							tokenHash: await hashMotdTicket(ctx.query.ticket),
-						});
-					if (!ticketRecord || typeof ticketRecord.steamId !== "string") {
-						invalidSteamResponse("MOTD sign-in ticket expired");
-					}
-
-					await startSession(
-						ctx,
-						await findOrCreateSteamUser(ctx, ticketRecord.steamId)
-					);
-					throw ctx.redirect(webURL(motdDestination(ticketRecord)));
-				}
-			),
+			// The in-game MOTD window's sign-in (steam-motd.ts).
+			...steamMotdEndpoints(),
 		},
 		hooks: {
 			before: [

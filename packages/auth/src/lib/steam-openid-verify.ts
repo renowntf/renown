@@ -9,11 +9,6 @@ export const STEAM_OPENID_URL = "https://steamcommunity.com/openid/login";
  *  reads (steam-profile.ts and the rest). */
 export const STEAM_VERIFY_TIMEOUT_MS = 8000;
 export const STEAM_STATE_COOKIE = "renown-steam-state";
-export const motdTicketQuerySchema = z
-	.object({
-		ticket: z.string().regex(/^[A-Za-z0-9-]{32,128}$/),
-	})
-	.strict();
 export const steamQuerySchema = z
 	.object({
 		"openid.assoc_handle": z.string().max(128),
@@ -46,7 +41,8 @@ const OPENID_FIELDS = [
 /**
  * Where a MOTD sign-in lands, by the ticket's purpose: "match" goes to the
  * run's match page, "pick" to the perk pick page (/pick, which reads the
- * merc's open pick itself), anything else home.
+ * merc's open pick itself), "records" to the records pages, anything else
+ * home.
  */
 export function motdDestination(
 	ticket: Readonly<Record<string, unknown>>
@@ -60,6 +56,9 @@ export function motdDestination(
 	}
 	if (ticket.purpose === "pick") {
 		return "/pick";
+	}
+	if (ticket.purpose === "records") {
+		return "/records";
 	}
 	return "/?steam=connected";
 }

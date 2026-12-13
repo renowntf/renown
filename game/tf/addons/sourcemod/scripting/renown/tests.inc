@@ -231,6 +231,8 @@ void RunRenownTests()
     RunRenownTestSuite("chat filter", RenownTest_ChatFilter);
     // Defined in join_motd.inc.
     RunRenownTestSuite("join MOTD", RenownTest_JoinMotd);
+    // Defined in motd.inc.
+    RunRenownTestSuite("MOTD sign-in", RenownTest_MotdSignIn);
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
     // Defined in spells.inc and spellshop.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
