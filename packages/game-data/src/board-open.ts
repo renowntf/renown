@@ -1,27 +1,23 @@
 // Whether an address of the boards may be shown as a way in (a link, a tab,
 // a line of the sitemap): the page is open (board-kinds.ts), the view it
 // names is open (board-views.ts) and the thing it stands for has rows
-// (board-rows.ts, board-answers.ts). The proxy answers the address itself
+// (board-rows.ts, board-answers.ts), or for a map, a mission to play there
+// (board-catalog.ts). The proxy answers the address itself
 // the same way, reading each thing from the API (apps/web lib/records-gate.ts).
 
 import { type LevelPicksAnswer, levelBoardHasRows } from "./board-answers";
+import { mapHasProfile } from "./board-catalog";
 import { type BoardKinds, pageOpen } from "./board-kinds";
 import { boardPlaceOf } from "./board-pages";
 import {
 	hasRows,
-	mapHasRuns,
 	missionHasTime,
 	type RowsOf,
 	seasonHasTimes,
 } from "./board-rows";
-import {
-	LEVEL_SCOPE_KINDS,
-	RECORDS_VIEWS,
-	viewOpen,
-} from "./board-views";
+import { LEVEL_SCOPE_KINDS, RECORDS_VIEWS, viewOpen } from "./board-views";
 import { isLevelBoardScope } from "./level-boards";
 import { isRecordsPath } from "./records-gate";
-import type { MapTotalsBoard } from "./run-stats";
 import { isTimerTrack, TIMER_ALL_TIME, type TimerTrack } from "./timer";
 import type { TimerIndex } from "./timer-api";
 
@@ -41,14 +37,13 @@ function trackOf(query: URLSearchParams): TimerTrack | undefined {
 	return isTimerTrack(track) ? track : undefined;
 }
 
-/** What a reader knows of the boards: each kind, the maps with runs, the
+/** What a reader knows of the boards: each kind, the
  *  missions with times, the level boards with rows and the mercs with a
  *  page. Unknown (null, empty) counts as no rows. */
 export interface BoardsKnown {
 	index: TimerIndex | null;
 	kinds: BoardKinds;
 	levels: LevelPicksAnswer | null;
-	maps: MapTotalsBoard | null;
 	mercs: ReadonlySet<string>;
 }
 
@@ -123,7 +118,7 @@ export function boardPathOpen(href: string, known: BoardsKnown): boolean {
 		case "records":
 			return hubOpen(query, known);
 		case "recordsMap":
-			return mapHasRuns(known.maps, id);
+			return mapHasProfile(id);
 		case "recordsMission":
 			return missionHasTime(known.index, id, trackOf(query));
 		case "recordsPlayer":

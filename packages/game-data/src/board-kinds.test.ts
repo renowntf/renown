@@ -7,6 +7,7 @@ import {
 	BOARD_PAGES,
 	type BoardKindId,
 	type BoardKinds,
+	isCatalogPage,
 	isEntityPage,
 	kindsOfPage,
 	MERC_PAGE,
@@ -17,7 +18,8 @@ import { boardPlaceOf } from "./board-pages";
 import { boardKindsFrom } from "./records-gate";
 
 // The page rule is read from the one list of kinds: a page is open while any
-// of its kinds has a row, and closed with zero rows everywhere.
+// of its kinds has a row, and closed with zero rows everywhere; a merc's own
+// page and the pages of game data (the hub and the maps) always stand.
 
 function only(kind: BoardKindId): BoardKinds {
 	return { ...NO_BOARD_KINDS, [kind]: true };
@@ -36,11 +38,15 @@ describe("the kinds of board data", () => {
 		}
 	});
 
-	test("zero rows: every page is closed but a merc's own", () => {
+	test("zero rows: every page is closed but a merc's own and the maps", () => {
 		for (const page of BOARD_PAGES) {
-			expect(pageOpen(page, NO_BOARD_KINDS)).toBe(page === MERC_PAGE);
+			expect([page, pageOpen(page, NO_BOARD_KINDS)]).toEqual([
+				page,
+				page === MERC_PAGE || isCatalogPage(page),
+			]);
 		}
-		expect(anyPageOpen(NO_BOARD_KINDS)).toBe(false);
+		// The hub always holds the wall of maps.
+		expect(anyPageOpen(NO_BOARD_KINDS)).toBe(true);
 	});
 
 	test("one row of a kind opens exactly the pages of that kind", () => {
@@ -51,6 +57,7 @@ describe("the kinds of board data", () => {
 			for (const page of BOARD_PAGES) {
 				expect(pageOpen(page, kinds)).toBe(
 					page === MERC_PAGE ||
+						isCatalogPage(page) ||
 						(kind.pages as readonly string[]).includes(page)
 				);
 			}

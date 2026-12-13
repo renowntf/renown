@@ -15,8 +15,9 @@ import type * as SitemapModule from "./sitemap";
 
 // The sitemap, llms.txt, the installed app's shortcuts and records-open.json
 // name a board page only while it is open: with zero rows none, with one row
-// of a kind only the pages that kind fills, and a map or a mission only once
-// it has a run or a time of its own.
+// of a kind only the pages that kind fills, and a mission only once it has a
+// time of its own. The maps are game data: Records, the wall and every map
+// with a mission are named from day one.
 
 let sitemap: typeof SitemapModule.default;
 let manifest: typeof ManifestModule.default;
@@ -24,7 +25,10 @@ let llms: typeof LlmsModule.GET;
 let gateRoute: typeof GateRouteModule.GET;
 
 const realFetch = globalThis.fetch;
-const BOARD_ADDRESS = /renown\.tf\/(stats|records)/;
+/** A board address that is no map: the hub and the wall stand on their own. */
+const BOARD_ADDRESS = /renown\.tf\/(stats|records\/(?!map)[a-z])/;
+/** The pages of game data: the hub, the wall and a map. */
+const MAPS = /^\/records(\/map(\/[a-z0-9_]+)?)?$/;
 
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://api.test";
@@ -66,24 +70,25 @@ async function sitemapPaths(state: BoardApiState) {
 }
 
 describe("the sitemap", () => {
-	test("zero rows: no board page", async () => {
-		const closed = await sitemapPaths(EMPTY_BOARDS);
-		expect(closed).toEqual([]);
+	test("zero rows: the maps only, every map with a mission", async () => {
+		const open = await sitemapPaths(EMPTY_BOARDS);
+		expect(open.slice(0, 2)).toEqual(["/records", "/records/map"]);
+		expect(open).toContain("/records/map/mvm_mannworks");
+		expect(open).toContain("/records/map/mvm_decoy");
+		expect(open.filter((path) => !MAPS.test(path))).toEqual([]);
 		apiWith(EMPTY_BOARDS);
 		expect((await sitemap()).length).toBeGreaterThan(5);
 	});
 
-	test("one run: Records, the maps and that one map", async () => {
-		expect(await sitemapPaths(ONE_MAP)).toEqual([
-			"/records",
-			"/records/map",
-			"/records/map/mvm_mannworks",
-		]);
+	test("one run: the maps, as with none", async () => {
+		expect(await sitemapPaths(ONE_MAP)).toEqual(
+			await sitemapPaths(EMPTY_BOARDS)
+		);
 	});
 
-	test("one time: Records, that one mission and its record run", async () => {
-		expect(await sitemapPaths(ONE_TIME)).toEqual([
-			"/records",
+	test("one time: that one mission and its record run, beside the maps", async () => {
+		const open = await sitemapPaths(ONE_TIME);
+		expect(open.filter((path) => !MAPS.test(path))).toEqual([
 			"/records/mvm_mannworks_advanced",
 			"/records/run/srv%3Ar0",
 		]);
@@ -91,31 +96,39 @@ describe("the sitemap", () => {
 });
 
 describe("llms.txt", () => {
-	test("zero rows: no Records part", async () => {
+	test("zero rows: Records names the maps, no board", async () => {
 		apiWith(EMPTY_BOARDS);
 		const text = await (await llms()).text();
-		expect(text).not.toContain("## Records");
+		expect(text).toContain("## Records");
+		expect(text).toContain("/records/map)");
+		expect(text).toContain("/records/map/mvm_decoy)");
 		expect(text).not.toMatch(BOARD_ADDRESS);
 	});
 
-	test("one run: the open pages and that one map", async () => {
-		apiWith(ONE_MAP);
+	test("one time: the same maps, no board added", async () => {
+		apiWith(ONE_TIME);
 		const text = await (await llms()).text();
-		expect(text).toContain("## Records");
 		expect(text).toContain("/records/map/mvm_mannworks)");
-		expect(text).not.toContain("/records/map/mvm_decoy");
+		expect(text).not.toMatch(BOARD_ADDRESS);
 	});
 });
 
 describe("the app shortcuts and records-open.json", () => {
-	test("zero rows: no Records shortcut, every page closed", async () => {
+	test("zero rows: Records and the maps open, every board page closed", async () => {
 		apiWith(EMPTY_BOARDS);
 		const shortcuts = (await manifest()).shortcuts?.map((entry) => entry.url);
-		expect(shortcuts).not.toContain("/records");
+		expect(shortcuts).toContain("/records");
 		apiWith(EMPTY_BOARDS);
 		const answer = await (await gateRoute()).json();
-		expect(answer.open).toBe(false);
-		expect(answer.pages.records).toBe(false);
+		expect(answer.open).toBe(true);
+		expect(answer.pages).toEqual({
+			records: true,
+			recordsMap: true,
+			recordsMaps: true,
+			recordsMission: false,
+			recordsPlayer: true,
+			recordsRun: false,
+		});
 	});
 
 	test("one row: the shortcut and the pages that row fills", async () => {

@@ -1,7 +1,6 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import {
 	type BoardKindId,
-	emptyRunTotals,
 	NO_BOARD_KINDS,
 	NO_LEVEL_PICKS,
 	type TimerIndex,
@@ -201,14 +200,23 @@ describe("a board", () => {
 describe("ways in", () => {
 	const way = (href: string | null) => hookText(() => gate.useWayIn(href));
 
-	test("zero rows: no way to any board page", () => {
+	test("zero rows: no way to any board page, the maps aside", () => {
+		// The maps are game data: the hub, its wall and every map with a
+		// mission stand with no row anywhere.
+		for (const href of [
+			"/records",
+			"/records?view=maps",
+			"/records/map",
+			"/records/map/mvm_mannworks",
+			"/records/map/mvm_decoy",
+		]) {
+			expect([href, way(href)]).toEqual([href, "true"]);
+		}
 		for (const href of [
 			"/records?view=leaderboards",
 			"/records?view=achievements",
-			"/records",
 			"/records?view=gauntlet",
-			"/records/map",
-			"/records/map/mvm_mannworks",
+			"/records/map/no_such_map",
 			"/records/mvm_mannworks_adv",
 			`/records/player/${MERC}`,
 			"/records/run/srv%3Ar1",
@@ -219,16 +227,11 @@ describe("ways in", () => {
 		expect(way("/play")).toBe("true");
 	});
 
-	test("one run: the maps and that map's page", () => {
+	test("one run: the leaderboards, the maps as ever", () => {
 		answer(store.gateRead, only("runs"));
-		answer(entities.mapsRead, {
-			generatedAt: "2026-12-08T00:00:00.000Z",
-			maps: [{ ...emptyRunTotals(), map: "mvm_mannworks", runs: 1 }],
-			total: { ...emptyRunTotals(), runs: 1 },
-		});
 		expect(way("/records/map")).toBe("true");
 		expect(way("/records/map/mvm_mannworks")).toBe("true");
-		expect(way("/records/map/mvm_decoy")).toBe("false");
+		expect(way("/records/map/mvm_decoy")).toBe("true");
 		expect(way("/records?view=leaderboards")).toBe("true");
 		expect(way("/records?view=ranking")).toBe("false");
 	});
@@ -316,7 +319,10 @@ describe("ways in", () => {
 	});
 
 	test("the 404 page's links: each page while it is open", () => {
-		expect(render(<RecordsGateLinks className="x" />)).toBe("");
+		// The hub always holds the wall of maps.
+		expect(render(<RecordsGateLinks className="x" />)).toBe(
+			'<a class="x" href="/records">Records</a>'
+		);
 		answer(store.gateRead, only("gauntlet"));
 		const gauntlet = render(<RecordsGateLinks className="x" />);
 		expect(gauntlet).toContain('href="/records"');
@@ -333,8 +339,9 @@ describe("ways in", () => {
 
 describe("menus", () => {
 	test("the tabs follow their pages", () => {
-		expect(hookText(useBoardTabs)).toBe("[]");
-		// Stats is part of Records: any row opens the one tab.
+		// Records always holds the wall of maps, so its tab always shows.
+		expect(hookText(useBoardTabs)).toBe('["records"]');
+		// Stats is part of Records: any row keeps the one tab.
 		for (const kind of ["levels", "timer", "runs", "mvmStats"] as const) {
 			answer(store.gateRead, only(kind));
 			expect(hookText(useBoardTabs)).toBe('["records"]');
@@ -377,10 +384,13 @@ describe("a page known closed", () => {
 		expect(closed("/records/map/mvm_mannworks")).toBe("false");
 	});
 
-	test("the gate answered with no rows: every board page", () => {
+	test("the gate answered with no rows: every board page but the maps", () => {
 		answer(store.gateRead, NO_BOARD_KINDS);
-		for (const href of ["/records", "/records/map/x", "/records/x"]) {
+		for (const href of ["/records/map/x", "/records/x"]) {
 			expect([href, closed(href)]).toEqual([href, "true"]);
+		}
+		for (const href of ["/records", "/records/map", "/records/map/mvm_decoy"]) {
+			expect([href, closed(href)]).toEqual([href, "false"]);
 		}
 		expect(closed("/play")).toBe("false");
 	});
@@ -390,13 +400,7 @@ describe("a page known closed", () => {
 		expect(closed("/stats")).toBe("false");
 		expect(closed("/records")).toBe("false");
 		expect(closed("/records/mvm_mannworks_adv")).toBe("true");
-		answer(entities.mapsRead, {
-			generatedAt: "2026-12-08T00:00:00.000Z",
-			maps: [{ ...emptyRunTotals(), map: "mvm_mannworks", runs: 1 }],
-			total: { ...emptyRunTotals(), runs: 1 },
-		});
 		expect(closed("/records/map/mvm_mannworks")).toBe("false");
-		expect(closed("/records/map/mvm_decoy")).toBe("true");
 		answer(store.gateRead, only("timer"));
 		answer(entities.indexRead, ONE_TIME);
 		expect(closed("/records/mvm_mannworks_adv")).toBe("false");

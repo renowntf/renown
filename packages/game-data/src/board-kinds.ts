@@ -3,6 +3,11 @@
 // whole, and a page whose every board is empty answers 404. The API answers
 // one yes or no per kind (records-gate.ts); every page rule below is read
 // from this one list, never written again per page.
+//
+// The maps are no board (13 Dec 2026): the wall of maps and each map's
+// profile are game data, every map with a mission, so they stand from day
+// one (CATALOG_PAGES). The boards on them (a map's field report, its record
+// times) still show only with rows.
 
 /** The pages of the boards, by id. Stats was a page of its own until 12 Dec
  *  2026: its boards are views of the Records hub now, and /stats opens the
@@ -33,6 +38,19 @@ export const ENTITY_PAGES = [
 	"recordsRun",
 ] as const satisfies readonly BoardPageId[];
 export type EntityPageId = (typeof ENTITY_PAGES)[number];
+
+/** The pages made of game data, open whatever the boards hold: the hub (its
+ *  Maps view always stands), the wall of maps and a map's profile (open for
+ *  every map with a mission, mapHasProfile in board-catalog.ts). */
+export const CATALOG_PAGES = [
+	"records",
+	"recordsMaps",
+	"recordsMap",
+] as const satisfies readonly BoardPageId[];
+
+export function isCatalogPage(page: BoardPageId): boolean {
+	return (CATALOG_PAGES as readonly string[]).includes(page);
+}
 
 export interface BoardKind {
 	/** The boards this kind fills. */
@@ -132,12 +150,19 @@ export function kindsOfPage(page: BoardPageId): BoardKindId[] {
 export const MERC_PAGE = "recordsPlayer" as const satisfies BoardPageId;
 
 /** A page is open when any of its kinds has rows; a merc's page always is
- *  (whether that merc has one is asked of the API). */
+ *  (whether that merc has one is asked of the API), and so is a page of game
+ *  data (CATALOG_PAGES; whether that map has one is game data too). */
 export function pageOpen(page: BoardPageId, kinds: BoardKinds): boolean {
-	return page === MERC_PAGE || kindsOfPage(page).some((kind) => kinds[kind]);
+	return (
+		page === MERC_PAGE ||
+		isCatalogPage(page) ||
+		kindsOfPage(page).some((kind) => kinds[kind])
+	);
 }
 
-/** True when any board page is open: the gate's old single word. */
+/** True when any board page is open: the gate's old single word. Always,
+ *  since the wall of maps stands on game data; kept for the field manual's
+ *  Records link (records-open.json). */
 export function anyPageOpen(kinds: BoardKinds): boolean {
 	return BOARD_PAGES.some(
 		(page) => page !== MERC_PAGE && pageOpen(page, kinds)

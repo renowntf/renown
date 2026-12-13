@@ -10,6 +10,7 @@ export * from "./admin-config";
 export * from "./aot-routes";
 export * from "./birthdays";
 export * from "./board-answers";
+export * from "./board-catalog";
 export * from "./board-kinds";
 export * from "./board-open";
 export * from "./board-pages";
