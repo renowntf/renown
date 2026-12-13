@@ -16,10 +16,11 @@
 // report is on its way at a time.
 //
 // On a Mann vs. Machine map the report also has the robots alive (BLU bots,
-// giants flagged), the Tanks with their health, the bomb and, once after each
-// new watcher and each map, the bomb hatch. Positions only: everything here
-// is read from entity properties, nothing is hooked and nothing is shown to
-// the players in the game.
+// giants flagged, each with the icon the wave bar draws for it), the Tanks
+// with their health, the bomb and, once after each new watcher and each map,
+// the bomb hatch. Positions only: everything here is read from entity
+// properties, nothing is hooked and nothing is shown to the players in the
+// game.
 
 // A merc counts as moved after this many Hammer units (a merc is 48 wide).
 #define RENOWN_RADAR_MOVE 48.0
@@ -32,6 +33,8 @@
 #define RENOWN_RADAR_MAX_ROBOTS 100
 // A Tank's health counts as changed after this many thousandths.
 #define RENOWN_RADAR_TANK_STEP 20
+// A robot's icon name with its end (the API takes 47 characters).
+#define RENOWN_RADAR_ICON_LENGTH 48
 
 // What a client is on the radar.
 #define RENOWN_RADAR_NONE 0
@@ -199,6 +202,21 @@ bool IsRenownRadarGiant(int client)
     return HasEntProp(client, Prop_Send, "m_bIsMiniBoss") && GetEntProp(client, Prop_Send, "m_bIsMiniBoss") != 0;
 }
 
+// The icon the wave bar draws for a robot, such as "heavy_gru": the
+// ClassIcon of its popfile, which the site draws on the robot's marker.
+// Read only (writing it stops the server). False: the robot has none.
+bool GetRenownRadarIcon(int client, char[] icon, int size)
+{
+    icon[0] = '\0';
+    if (!HasEntProp(client, Prop_Send, "m_iszClassIcon"))
+    {
+        return false;
+    }
+    GetEntPropString(client, Prop_Send, "m_iszClassIcon", icon, size);
+    CleanRenownRobotIcon(icon);
+    return icon[0] != '\0';
+}
+
 int GetRenownRadarState(int client, int kind)
 {
     int classIndex = view_as<int>(TF2_GetPlayerClass(client));
@@ -291,7 +309,7 @@ void SendRenownRadarIfChanged()
     JSONArray players = new JSONArray();
     JSONArray robots = mvm ? new JSONArray() : null;
     int robotCount = 0;
-    char classId[16], team[8];
+    char classId[16], team[8], icon[RENOWN_RADAR_ICON_LENGTH];
     for (int client = 1; client <= MaxClients; client++)
     {
         int kind = GetRenownRadarKind(client, mvm);
@@ -326,6 +344,10 @@ void SendRenownRadarIfChanged()
         if (kind == RENOWN_RADAR_ROBOT)
         {
             entry.SetBool("giant", IsRenownRadarGiant(client));
+            if (GetRenownRadarIcon(client, icon, sizeof(icon)))
+            {
+                entry.SetString("icon", icon);
+            }
             robots.Push(entry);
             robotCount++;
         }
