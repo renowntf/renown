@@ -79,7 +79,7 @@ void AddRenownClassXp(int client, int earned)
 void AddRenownClassSeconds(int client, int seconds)
 {
     int index = GetRenownLevelClassIndex(client);
-    if (index < 0 || seconds <= 0)
+    if (index < 0 || seconds <= 0 || IsRenownProgressPaused(client))
     {
         return;
     }

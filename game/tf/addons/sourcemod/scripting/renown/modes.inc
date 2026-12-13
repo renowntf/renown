@@ -35,6 +35,8 @@ void CreateRenownModeConVars()
     CreateRenownHeartbeatConVars();
     CreateRenownExpeditionConVars();
     CreateRenownGauntletConVars();
+    // No progress counts with sv_cheats on (cheats_guard.inc).
+    InitRenownCheatsGuard();
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
@@ -65,6 +67,7 @@ void ResolveRenownMission(char[] mission, int maxlen)
 
 void RenownMapStart()
 {
+    RenownCheatsMapStart();
     PrecacheRenownSounds();
     PrecacheRenownSeasonalModels();
     RenownReviveMapStart();
@@ -272,6 +275,7 @@ void KillRenownModeTimers()
 
 #include "renown/modes_expedition.inc"
 #include "renown/surges.inc"
+#include "renown/cheats_guard.inc"
 
 #include "renown/modes_players.inc"
 

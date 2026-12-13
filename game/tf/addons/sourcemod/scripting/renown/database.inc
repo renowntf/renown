@@ -274,7 +274,8 @@ void ApplyRenownSeasonNumber(int seasonNumber)
 
 void SavePlayerState(int client)
 {
-    if (g_Database == null || !IsRenownPlayer(client) || !g_StateLoaded[client]) return;
+    // Nothing earned with sv_cheats on is kept (cheats_guard.inc).
+    if (g_Database == null || !IsRenownPlayer(client) || !g_StateLoaded[client] || IsRenownProgressPaused(client)) return;
     char steamId[32], escapedSteamId[64], query[4096];
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true)) return;
     SQL_EscapeString(g_Database, steamId, escapedSteamId, sizeof(escapedSteamId));

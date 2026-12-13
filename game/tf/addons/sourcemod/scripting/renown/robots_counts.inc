@@ -8,6 +8,11 @@
 
 void AddRenownRobotCount(int client, int robot, bool destroyed)
 {
+    // No robot counts with sv_cheats on (cheats_guard.inc).
+    if (IsRenownProgressPaused(client))
+    {
+        return;
+    }
     if (destroyed)
     {
         RenownTrace("robot", "client=%d id=%s", client, g_RobotIds[robot]);

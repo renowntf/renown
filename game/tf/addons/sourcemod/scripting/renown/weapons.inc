@@ -130,7 +130,8 @@ void InitRenownWeapons()
 
 bool IsRenownWeaponMasteryActive()
 {
-    return g_CvarWeaponMastery != null && GetConVarBool(g_CvarWeaponMastery) && IsRenownMvmRuntime();
+    // Off with sv_cheats on: nothing counts (cheats_guard.inc).
+    return g_CvarWeaponMastery != null && GetConVarBool(g_CvarWeaponMastery) && IsRenownMvmRuntime() && !IsRenownProgressPaused(0);
 }
 
 void ResetRenownWeaponRecords()

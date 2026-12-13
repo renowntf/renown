@@ -37,6 +37,7 @@ public Action Timer_RenownSync(Handle timer)
         }
         if (IsRenownPlayer(client) && g_StateLoaded[client])
         {
+            TellRenownProgressPaused(client);
             SavePlayerState(client);
             SyncPlayer(client);
 #if defined _ripext_included_
@@ -71,7 +72,8 @@ int NextRenownSyncSequence(int client)
 
 void SyncPlayer(int client)
 {
-    if (!IsRenownPlayer(client) || !g_StateLoaded[client])
+    // Nothing earned with sv_cheats on goes to the API (cheats_guard.inc).
+    if (!IsRenownPlayer(client) || !g_StateLoaded[client] || IsRenownProgressPaused(client))
     {
         return;
     }

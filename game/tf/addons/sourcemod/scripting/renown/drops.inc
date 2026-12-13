@@ -254,6 +254,13 @@ void AwardDrop(int client, int entity)
     if (!IsRenownPlayer(client)) return;
     int record = FindDropRecord(entity);
     if (record == -1) return;
+    if (IsRenownProgressPaused(client))
+    {
+        // A drop picked up with sv_cheats on is gone and pays nothing (cheats_guard.inc).
+        g_Drops.Erase(record);
+        if (IsValidEntity(entity)) AcceptEntityInput(entity, "Kill");
+        return;
+    }
     RenownDropKind kind = view_as<RenownDropKind>(g_Drops.Get(record, 1));
     RenownTokenTier tier = view_as<RenownTokenTier>(g_Drops.Get(record, 3));
     int identity = g_Drops.Get(record, 4);

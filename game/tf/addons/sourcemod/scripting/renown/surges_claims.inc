@@ -126,7 +126,7 @@ int ReportRenownRushBonus(int client, int credits)
 {
     char id[RENOWN_SURGE_ID_LENGTH];
     int endsAt;
-    if (!IsRenownPlayer(client) || credits <= 0 || !GetRenownSurgeOn(Surge_DoubleXp, id, sizeof(id), endsAt))
+    if (!IsRenownPlayer(client) || credits <= 0 || IsRenownProgressPaused(client) || !GetRenownSurgeOn(Surge_DoubleXp, id, sizeof(id), endsAt))
     {
         return 0;
     }
@@ -139,7 +139,7 @@ int ReportRenownStormKillBonus(int client, int bounty)
 {
     char id[RENOWN_SURGE_ID_LENGTH];
     int endsAt;
-    if (g_Mode != Mode_Expedition || !IsRenownPlayer(client) || bounty <= 0 || !GetRenownSurgeOn(Surge_Overcharge, id, sizeof(id), endsAt))
+    if (g_Mode != Mode_Expedition || !IsRenownPlayer(client) || bounty <= 0 || IsRenownProgressPaused(client) || !GetRenownSurgeOn(Surge_Overcharge, id, sizeof(id), endsAt))
     {
         return 0;
     }

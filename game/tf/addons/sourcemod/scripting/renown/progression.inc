@@ -18,6 +18,11 @@ void AddPlayerXp(int client, int credits)
     {
         return;
     }
+    // Nothing counts with sv_cheats on (cheats_guard.inc).
+    if (IsRenownProgressPaused(client))
+    {
+        return;
+    }
     EnsureWeeklyBoostPeriod(client);
     int remaining = GetCookieInt(client, g_CookieWeeklyBoostUnlocked) == 1 ? RENOWN_WEEKLY_BOOST_CAP - g_WeeklyBoostConsumed[client] : 0;
     if (remaining < 0)
@@ -51,7 +56,7 @@ void AddPlayerXp(int client, int credits)
 // extracted haul goes through here as it is.
 void GrantRenownXp(int client, int earned)
 {
-    if (!IsRenownPlayer(client) || earned <= 0)
+    if (!IsRenownPlayer(client) || earned <= 0 || IsRenownProgressPaused(client))
     {
         return;
     }
@@ -253,7 +258,7 @@ void FlushRenownXpNotice(int client)
 // of how much of it came from teammates.
 void AddTeamSupportXp(int client, int credits)
 {
-    if (!IsRenownPlayer(client) || credits <= 0)
+    if (!IsRenownPlayer(client) || credits <= 0 || IsRenownProgressPaused(client))
     {
         return;
     }
@@ -285,7 +290,7 @@ void EnsureWeeklyBoostPeriod(int client)
 
 void OnDailyContractCompleted(int client)
 {
-    if (!IsRenownPlayer(client))
+    if (!IsRenownPlayer(client) || IsRenownProgressPaused(client))
     {
         return;
     }

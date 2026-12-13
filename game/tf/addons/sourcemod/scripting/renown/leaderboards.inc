@@ -165,7 +165,8 @@ void RecordLeaderboardRun(int client, int duration, bool completed, int stars, i
 // the same run, so a session saved after every wave keeps one row.
 void RecordLeaderboardRow(int client, const char[] runId, int reachedWave, int duration, bool completed, int stars, int ducks, const char[] waveStars, bool replace)
 {
-    if (g_Database == null || !IsRenownPlayer(client)) return;
+    // No record of a run played with sv_cheats on (cheats_guard.inc).
+    if (g_Database == null || !IsRenownPlayer(client) || IsRenownProgressPaused(client)) return;
     char steamId[32], map[PLATFORM_MAX_PATH], serverId[64], mission[RENOWN_MAX_RUN_MISSION];
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true)) return;
     GetRenownMapName(map, sizeof(map));
