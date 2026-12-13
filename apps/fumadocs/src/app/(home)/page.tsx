@@ -8,6 +8,9 @@ import { UPDATE_PAGE } from "@/lib/layout.shared";
 import { appName } from "@/lib/shared";
 import { source } from "@/lib/source";
 
+/** TF2's Mann vs. Machine main menu background, the one the lobby offers. */
+const STAGE_ART = "https://renown.tf/assets/tf2/menu/mvm.webp";
+
 const HOME_TITLE = "Field manual | Renown";
 const HOME_DESCRIPTION =
 	"The Renown field manual: how co-op Mann vs. Machine on renown.tf works, from playlists and contracts to levels, the season pass and items.";
@@ -41,8 +44,9 @@ export const metadata: Metadata = {
 };
 
 /*
- * The docs home, laid out as the main site's Play screen is: the painted
- * outpost at dusk under the top bar, the title in TF2 Build on its left and
+ * The docs home, laid out as the main site's Play screen is: TF2's own Mann
+ * vs. Machine main menu background under the top bar (game art, never a
+ * painting made for us; 13 Dec 2026), the title in TF2 Build on its left and
  * a paper card on its right. The card is the way to the major update page on
  * renown.tf. Under the scene, the manual's sections are striped timber
  * panels of tan plates, the way renown.tf lays out its boards. Page titles
@@ -55,12 +59,15 @@ export default function HomePage() {
 		<>
 			<section className="rn-stage">
 				<div className="rn-stage__art">
+					{/* Served by renown.tf from the TF2 file store, so the game's
+					    art stays out of git (tools/tf-assets). */}
 					<Image
 						alt=""
 						fill
 						priority
 						sizes="100vw"
-						src="/art/outpost-dusk.webp"
+						src={STAGE_ART}
+						unoptimized
 					/>
 				</div>
 				<div className="rn-stage__inner">

@@ -18,7 +18,9 @@ import {
 
 // The per-board gate: one word per kind of board data, closed with zero
 // rows, open from the first stored row of that kind and of no other, closed
-// again when the read fails. Then the picker answers beside it. Example data
+// again when the read fails. The gate's single word is always open since
+// 13 Dec 2026: the wall of maps stands on game data (board-kinds.ts
+// CATALOG_PAGES), so Records opens with no rows at all. Then the picker answers beside it. Example data
 // only: the mercs and runs below are made up.
 
 useRenownRoutes();
@@ -99,10 +101,10 @@ async function read(path: string): Promise<Answer> {
 describe("GET /api/renown/records/open", () => {
 	beforeEach(resetRouteInvariants);
 
-	test("zero rows: every kind is closed, and so is the gate", async () => {
+	test("zero rows: every kind is closed, and the maps keep Records open", async () => {
 		const answer = await read("/api/renown/records/open");
 		expect(answer.status).toBe(200);
-		expect(answer.body).toEqual({ kinds: NO_BOARD_KINDS, open: false });
+		expect(answer.body).toEqual({ kinds: NO_BOARD_KINDS, open: true });
 		expect(answer.cache).toContain("public");
 	});
 
@@ -143,7 +145,7 @@ describe("GET /api/renown/records/open", () => {
 		]);
 		expect((await read("/api/renown/records/open")).body).toEqual({
 			kinds: NO_BOARD_KINDS,
-			open: false,
+			open: true,
 		});
 	});
 
@@ -157,7 +159,6 @@ describe("GET /api/renown/records/open", () => {
 		]);
 		const { body } = await read("/api/renown/records/open");
 		expect(body.kinds?.levels).toBe(false);
-		expect(body.open).toBe(false);
 	});
 
 	test("a merc with no counted weapon is on no weapon board", async () => {
@@ -166,7 +167,6 @@ describe("GET /api/renown/records/open", () => {
 		]);
 		const { body } = await read("/api/renown/records/open");
 		expect(body.kinds?.weapons).toBe(false);
-		expect(body.open).toBe(false);
 	});
 
 	test("a run that is not a Gauntlet run opens no Gauntlet board", async () => {
@@ -197,7 +197,7 @@ describe("GET /api/renown/records/open", () => {
 		try {
 			expect((await read("/api/renown/records/open")).body).toEqual({
 				kinds: NO_BOARD_KINDS,
-				open: false,
+				open: true,
 			});
 		} finally {
 			downCollections.delete("*");
