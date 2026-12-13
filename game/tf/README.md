@@ -195,6 +195,7 @@ open (`GET .../server-chat/poll`), and are printed as
 | --- | --- | --- |
 | `!g <message>`, `!global <message>` | | Write in the global chat. |
 | `renown_global_chat` | `1` | Global chat on this server (1/0). |
+| `renown_global_chat_relay` | `1` | Players' public chat here also shows in the site's global chat, not on other servers (1/0). |
 
 It needs REST in Pawn, `renown_sync_url`, `renown_sync_token` and
 `renown_server_id`. Nothing is asked while no human is connected. See

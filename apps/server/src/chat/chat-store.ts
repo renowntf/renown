@@ -135,9 +135,10 @@ export async function readChatPage(
 }
 
 /**
- * Lines after `after`, oldest first, leaving out one server's own. `last`
- * is the newest id looked at, the server's own lines too, so the next read
- * starts after them.
+ * Lines after `after`, oldest first, leaving out one server's own and every
+ * server's match chat (`local`), which is for the site only. `last` is the
+ * newest id looked at, the left-out lines too, so the next read starts after
+ * them.
  */
 export async function readChatAfter(
 	db: Db,
@@ -157,7 +158,8 @@ export async function readChatAfter(
 				(doc) =>
 					!(
 						doc.source.kind === "server" &&
-						doc.source.serverId === exceptServerId
+						(doc.source.serverId === exceptServerId ||
+							doc.source.local === true)
 					)
 			)
 			.map(publicChatLine),
