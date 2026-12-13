@@ -165,6 +165,28 @@
 	}
 }
 
+/* A phone has no room for a long name, its "?" and the countdown on one
+ * line: the countdown goes under the name, as on a wide screen. */
+@media (max-width: 560px) {
+	.jb-band__head {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.jb-band__head .rn-coin {
+		grid-row: span 2;
+	}
+
+	.jb-band__head h3,
+	.jb-band__head > .jb-band__name {
+		align-self: end;
+	}
+
+	.jb-band__clock {
+		display: block;
+		align-self: start;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.jb-item .jb-card {
 		transition: none;
