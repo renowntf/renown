@@ -213,6 +213,16 @@ $bwreeExtract = Join-Path $cacheRoot "bwree-1.5.6.2"
 Extract-Asset $bwreeArchive $bwreeExtract (Join-Path $bwreeExtract "plugins/tf2_bwree.smx")
 Copy-Item (Join-Path $bwreeExtract "plugins/tf2_bwree.smx") (Join-Path $pluginsRoot "tf2_bwree.smx") -Force
 
+# SteamWorks sets the server browser's "Game" column to "Renown | <mode>"
+# (scripting/renown/server_browser.inc). The git132 build is 32-bit only, like
+# srcds_linux on the game servers; on a 64-bit srcds Renown runs without it.
+$steamworksArchive = Join-Path $cacheRoot "SteamWorks-git132-linux.tar.gz"
+Download-Asset "https://users.alliedmods.net/~kyles/builds/SteamWorks/SteamWorks-git132-linux.tar.gz" $steamworksArchive
+Assert-Sha256 $steamworksArchive "c8b19182b13f9d166e9c113bea3559c3880beb214c819b6c79469772cf35b5fa"
+$steamworksExtract = Join-Path $cacheRoot "steamworks-git132"
+Extract-Tarball $steamworksArchive $steamworksExtract (Join-Path $steamworksExtract "addons/sourcemod/extensions/SteamWorks.ext.so")
+Copy-Item (Join-Path $steamworksExtract "addons/sourcemod/extensions/SteamWorks.ext.so") (Join-Path $extensionsRoot "SteamWorks.ext.so") -Force
+
 # A package missing one of these fails at server start, so stop here instead.
 $required = @(
   "plugins/tf2attributes.smx",
@@ -226,6 +236,7 @@ $required = @(
   "extensions/collisionhook.ext.2.tf2.so",
   "extensions/rip.ext.so",
   "extensions/accelerator.ext.so",
+  "extensions/SteamWorks.ext.so",
   "gamedata/actions.games.txt",
   "gamedata/cbasenpc.txt",
   "gamedata/collisionhook.txt",
