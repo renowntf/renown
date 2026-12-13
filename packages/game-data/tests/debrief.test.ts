@@ -102,16 +102,17 @@ describe("parseRunDebrief", () => {
 					drops: [
 						{ count: 1, itemId: "token:hat:elite:medic", kind: "token" },
 						{ count: 1, itemId: "<script>", kind: "spell" },
-						{ count: 0, kind: "ducks" },
+						{ count: 0, kind: "shards" },
 						{ count: 3, kind: "cash" },
-						{ count: 5, kind: "ducks" },
+						{ count: 2, kind: "ducks" },
+						{ count: 5, kind: "shards" },
 					],
 					playerId: "a",
 				},
 			],
 		});
 		expect(debrief?.squad[0]?.drops).toEqual([
-			{ count: 5, goalId: null, itemId: null, kind: "ducks", source: "run" },
+			{ count: 5, goalId: null, itemId: null, kind: "shards", source: "run" },
 		]);
 	});
 
@@ -121,7 +122,7 @@ describe("parseRunDebrief", () => {
 			squad: [
 				{
 					drops: [
-						{ count: 1, goalId: "made-up", kind: "ducks", source: "goal" },
+						{ count: 1, goalId: "made-up", kind: "shards", source: "goal" },
 					],
 					playerId: "a",
 				},
@@ -150,7 +151,7 @@ describe("parseRunDebrief", () => {
 			})),
 			squad: Array.from({ length: 30 }, (_, index) => ({
 				avatarUrl: "http://plain.example/a.png",
-				drops: Array.from({ length: 40 }, () => ({ count: 1, kind: "ducks" })),
+				drops: Array.from({ length: 40 }, () => ({ count: 1, kind: "shards" })),
 				playerId: `p${index}`,
 				xp: { credits: Number.NaN, stars: 1e12 },
 			})),

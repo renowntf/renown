@@ -80,7 +80,7 @@ const COIN_TITLES: readonly [string, string, string][] = [
 	["deep-diver", "Deep Diver", "Deep Diver"],
 	["get-out-alive", "Get Out Alive", "Escape Artist"],
 	["haul-of-fame", "Haul of Fame", "Haul of Famer"],
-	["duck-hunter", "Duck Hunter", "Duck Hunter"],
+	["duck-hunter", "Star Hunter", "Star Hunter"],
 	["shift-worker", "Shift Worker", "Lifer"],
 	["career-merc", "Career Merc", "Career Merc"],
 	["robot-spotter", "Robot Spotter", "Robot Spotter"],

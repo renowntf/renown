@@ -34,3 +34,5 @@ The strip shows three numbers: mercs **queuing**, mercs **playing** on live serv
 | `!g <message>`, `/g <message>`, `!global <message>` | Write in the global chat. `/g` keeps the command itself out of the local chat. |
 
 A refused line gets the reason in chat, for example "You are muted in chat" or "Slow down. You can write again in 2 s." A line from elsewhere shows as "[Global] Name (Web): text", or with the name of the server it was written on. A long line is printed in pieces. A server can turn the global chat off; then `!g` says so.
+
+**Match chat on the site.** A merc's ordinary public chat in a match (not team chat, not a `!` or `/` command) also shows in the site's global chat, under the server's name. The other game servers do not print it: only `!g` reaches every server. The same rules apply, so a muted merc's lines or a line past the rate limit just stay in their match. A server can turn this off with `renown_global_chat_relay 0`.

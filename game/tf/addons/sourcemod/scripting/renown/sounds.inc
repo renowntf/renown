@@ -14,7 +14,6 @@
 #define RENOWN_SOUND_VARIANT_DISAPPEAR "misc/halloween/spell_spawn_boss_disappear.wav"
 #define RENOWN_SOUND_SKELETON_SPAWN "misc/halloween/spell_skeleton_horde_rise.wav"
 #define RENOWN_SOUND_SKELETON_BREAK "misc/halloween/skeleton_break.wav"
-#define RENOWN_SOUND_DUCK_PICKUP "misc/halloween/duck_pickup_pos_01.wav"
 #define RENOWN_SOUND_PRESSURE "mvm/mvm_used_powerup.wav"
 #define RENOWN_SOUND_CURRENCY "mvm/mvm_money_pickup.wav"
 #define RENOWN_SOUND_DROP_BEEP "player/cyoa_pda_beep8.wav"
@@ -40,7 +39,6 @@ void PrecacheRenownSounds()
     PrecacheSound(RENOWN_SOUND_VARIANT_DISAPPEAR, true);
     PrecacheSound(RENOWN_SOUND_SKELETON_SPAWN, true);
     PrecacheSound(RENOWN_SOUND_SKELETON_BREAK, true);
-    PrecacheSound(RENOWN_SOUND_DUCK_PICKUP, true);
     PrecacheSound(RENOWN_SOUND_PRESSURE, true);
     PrecacheSound(RENOWN_SOUND_CURRENCY, true);
     PrecacheSound(RENOWN_SOUND_DROP_BEEP, true);

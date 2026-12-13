@@ -21,8 +21,9 @@ const DISABLED = ':disabled, [aria-disabled="true"]';
 
 /** First match wins. Like TF2: main tabs slide a panel and the backpack
  * rattles the item. The Contracts tab slides like the rest: the ConTracker
- * makes its own burst of static when its screen powers on
- * (portal/contracker-power.ts), and a second one from the tab would cut it. */
+ * makes its own burst of static when its screen powers on, and its own
+ * power-down sound and radio (portal/contracker-power.ts); a second sound
+ * from the tab would cut it. */
 const CLICK_RULES: readonly (readonly [string, SoundId | null])[] = [
 	// The big Play button: joining makes its own sound.
 	[".rn-btn--xl", null],

@@ -29,6 +29,23 @@ char g_RenownShopAttributes[RENOWN_MAX_SPELL_SHOP_ITEMS][] =
     "turn to gold on kill",
 };
 
+// The TF2 attribute each imprint sets on the weapon. The ids above stay as
+// they are (they are saved in cookies and on renown.tf). TF2 has no weapon
+// attribute for these spells, so the spell imprints set nothing until they
+// get a real effect; Golden finish is TF2's own "turn to gold".
+char g_RenownShopTf2Attributes[RENOWN_MAX_SPELL_SHOP_ITEMS][] =
+{
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "turn to gold",
+};
+
 char g_RenownShopLabels[RENOWN_MAX_SPELL_SHOP_ITEMS][] =
 {
     "Fireball imprint",
@@ -94,7 +111,12 @@ void ApplyRenownWeaponImprint(int client, int slot)
     {
         return;
     }
-    TF2Attrib_SetByName(weapon, attribute, 1.0);
+    int item = FindRenownShopItemByAttribute(attribute);
+    if (item < 0 || g_RenownShopTf2Attributes[item][0] == '\0')
+    {
+        return;
+    }
+    TF2Attrib_SetByName(weapon, g_RenownShopTf2Attributes[item], 1.0);
     TF2Attrib_ClearCache(weapon);
 #endif
 }
@@ -207,17 +229,18 @@ public Action CommandSpellShop(int client, int args)
     {
         return Plugin_Handled;
     }
-    RenownChat(client, "You have {value}%d{reset} Spell Shards: {cmd}!renown{reset} > Free armory", GetRenownSpellShards(client));
     RenownConsole(client, "Usage: sm_renown_buy_spell <spell-fireball|spell-bats|spell-healing-aura|spell-meteor-shower|spell-teleport|spell-invisibility|spell-plague|spell-skeleton-horde|golden-finish> <primary|secondary|melee>");
+    ShowRenownArmoryMenu(client, 0);
     return Plugin_Handled;
 }
 
 public Action CommandBuySpell(int client, int args)
 {
-    if (!IsRenownPlayer(client) || args < 2)
+    if (!IsRenownPlayer(client)) return Plugin_Handled;
+    if (args < 2)
     {
-        RenownConsole(client, "Usage: sm_renown_buy_spell <item> <primary|secondary|melee>. Or buy in !renown > Free armory.");
-        RenownReply(client, "Buy in {cmd}!renown{reset} > Free armory");
+        RenownConsole(client, "Usage: sm_renown_buy_spell <item> <primary|secondary|melee>. Or buy in !armory");
+        ShowRenownArmoryMenu(client, 0);
         return Plugin_Handled;
     }
     char itemName[40], slotName[16];

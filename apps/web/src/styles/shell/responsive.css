@@ -36,7 +36,7 @@
 	}
 }
 
-/* The ducks and shards with their bars are about 175px: below 1640 the
+/* The shards and bars are about 175px: below 1640 the
  * menu keeps its words only without them. */
 @media (max-width: 1639px) {
 	.rn-purse {

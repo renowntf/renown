@@ -63,15 +63,37 @@
 	border-color: #fff9e6;
 }
 
+/* Drawn without a tick: "Only uncompleted" is on and nothing is ticked, so
+ * the queue takes every mission someone still needs. Green outline, not the
+ * solid green of a tick. */
+.jb-pick.is-auto {
+	color: var(--rn-green-dark);
+	background: #f6efd6;
+	box-shadow:
+		inset 0 0 0 2px var(--rn-green),
+		var(--rn-bevel-drop);
+}
+
+.jb-pick.is-auto i {
+	color: var(--rn-green-dark);
+	border-color: var(--rn-green);
+}
+
+/* Ticked, but everyone cleared it, so "Only uncompleted" leaves it out. */
+.jb-pick.is-skip {
+	color: var(--rn-ink-soft);
+	text-decoration: line-through;
+}
+
 .jb-pick:has(input:disabled) {
 	cursor: default;
 	opacity: 0.55;
 }
 
 /* With a mouse the tick waits for the pointer, so twelve of them do not
- * crowd the board. A ticked one always shows. */
+ * crowd the board. A ticked, drawn or skipped one always shows. */
 @media (hover: hover) {
-	.jb-pick:not(.is-on) {
+	.jb-pick:not(.is-on, .is-auto, .is-skip) {
 		opacity: 0;
 		transition: opacity 120ms;
 	}

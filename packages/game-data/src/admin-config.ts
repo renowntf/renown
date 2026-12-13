@@ -10,12 +10,7 @@ import { CONTRACTS } from "./contracts";
 import type { FeaturedBonusEvent } from "./featured-event";
 import { MAPS } from "./maps";
 import { MVM_MISSIONS } from "./mvm-missions";
-import {
-	DUCK_PASS_REWARDS,
-	type DuckPassReward,
-	SEASON_PASS_REWARDS,
-	type SeasonPassReward,
-} from "./pass-rewards";
+import { SEASON_PASS_REWARDS, type SeasonPassReward } from "./pass-rewards";
 import type { PlaylistId } from "./playlist-ids";
 import { DEFAULT_SEASON, type SeasonConfig } from "./season-config";
 import { MASTERY_CONTRACTS, SEASON_CONTRACTS } from "./season-contracts";
@@ -46,7 +41,6 @@ export interface RenownAdminConfig {
 	disabledMapIds?: readonly string[];
 	/** Season lineup missions Admin switched off; absent means none. */
 	disabledMissionIds?: readonly string[];
-	duckPassRewards: readonly DuckPassReward[];
 	enabledAotRouteIds: readonly string[];
 	enabledMapIds: readonly string[];
 	enabledMissionIds: readonly string[];
@@ -76,7 +70,6 @@ export const DEFAULT_OPERATION_CONFIG: OperationConfig = {
 export const DEFAULT_ADMIN_CONFIG: RenownAdminConfig = {
 	birthdays: DEFAULT_BIRTHDAY_CONFIG,
 	contracts: CONTRACTS,
-	duckPassRewards: DUCK_PASS_REWARDS,
 	enabledAotRouteIds: AOT_ROUTES.map((route) => route.id),
 	enabledMapIds: MAPS.map((map) => map.id),
 	enabledMissionIds: [

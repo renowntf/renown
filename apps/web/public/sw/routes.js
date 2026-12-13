@@ -67,7 +67,7 @@ function routeOf(url, request) {
 		return "skip";
 	}
 	// The menu music streams in parts (Range requests), which a cache cannot
-	// hold, and 49 MB of it would push the art out: the browser fetches it.
+	// hold, and 61 MB of it would push the art out: the browser fetches it.
 	if (request.range || url.pathname.startsWith("/assets/music/")) {
 		return "skip";
 	}

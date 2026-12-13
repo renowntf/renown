@@ -175,8 +175,8 @@ export function SmissmasBoard({
 									kind={reward.kind}
 									label={reward.label}
 								/>
-								<small>{KIND_LABELS[reward.kind]}</small>
 								<b>{reward.label}</b>
+								<small>{KIND_LABELS[reward.kind]}</small>
 								<span>{reward.detail}</span>
 								<i>{got ? "Earned" : `From "${titleOf(reward.contractId)}"`}</i>
 							</li>
@@ -193,8 +193,8 @@ export function SmissmasBoard({
 								/>
 							))}
 						</span>
-						<small>{KIND_LABELS.stamp}</small>
 						<b>Smissmas stamps</b>
+						<small>{KIND_LABELS.stamp}</small>
 						<i>
 							{authenticated
 								? `${done.size} of ${contracts.length} cancelled`

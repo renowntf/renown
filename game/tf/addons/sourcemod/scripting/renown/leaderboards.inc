@@ -79,22 +79,13 @@ void FinishRenownRun(bool completed)
     {
         if (completed)
         {
-            RenownChatAll("%s complete in %d:%02d, {value}+%d ducks{reset}", GetModeDisplayName(), duration / 60, duration % 60, g_RunDucks);
+            RenownChatAll("%s complete in %d:%02d, {value}%d of 5 stars{reset}", GetModeDisplayName(), duration / 60, duration % 60, g_RunStars);
         }
         else
         {
-            RenownChatAll("%s over at wave {value}%d{reset}, {value}+%d ducks{reset}", GetModeDisplayName(), g_RunBestWave, g_RunDucks);
+            RenownChatAll("%s over at wave {value}%d{reset}, {value}%d of 5 stars{reset}", GetModeDisplayName(), g_RunBestWave, g_RunStars);
         }
-        // Ducks are granted above at the end of the run; this is the moment
-        // the player hears it.
-        for (int client = 1; client <= MaxClients && g_RunDucks > 0; client++)
-        {
-            if (IsRenownPlayer(client) && g_StateLoaded[client])
-            {
-                RenownPlayClientSound(client, RENOWN_SOUND_DUCK_PICKUP);
-            }
-        }
-        FormatEx(recordMessage, sizeof(recordMessage), "RUN %s\nWave %d · %d:%02d\nStars %d / 5 · Ducks %d", completed ? "COMPLETE" : "ENDED", g_RunBestWave, duration / 60, duration % 60, g_RunStars, g_RunDucks);
+        FormatEx(recordMessage, sizeof(recordMessage), "RUN %s\nWave %d · %d:%02d\nStars %d / 5", completed ? "COMPLETE" : "ENDED", g_RunBestWave, duration / 60, duration % 60, g_RunStars);
     }
     ShowRenownAnnouncement(recordMessage);
     // Then every merc sees the website end screen, won or lost, and is asked

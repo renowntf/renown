@@ -189,7 +189,6 @@ export function LiveBoard({
 				{watching ? null : (
 					<LiveSide
 						contracts={contracts}
-						ducksEarned={match.ducksEarned}
 						extraction={extraction}
 						extractionLeft={extractionOpen ? extractionLeft : 0}
 						haul={haul}

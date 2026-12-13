@@ -1,171 +1,217 @@
 /* ---------- The queue, where the Play button was ---------- */
 
+/* TF2's own matchmaking panel (matchmakingdashboard.res and its new match
+ * popup): a dark rounded plate in TanDarker with TanLight type in TF2 Build,
+ * a turning spinner while the queue works, and TF2's flat buttons: Join Now
+ * in SaleGreen that lights to CreditsGreen, the rest in TanDark that lights
+ * red. The colours are TF2's clientscheme ones. */
+
 /* The column may not grow past the card for a long mission name. */
 .pl-go.pt-queue {
 	grid-template-columns: minmax(0, 1fr);
 }
 
 .pt-stage {
+	--pt-tan-light: #ebe2ca;
+	--pt-tan-dark: #756b5e;
+	--pt-off-white: #c8bba1;
+	--pt-dim: #9a9080;
+	position: relative;
 	display: grid;
-	gap: 5px;
+	gap: 6px;
 	justify-items: center;
 	width: 100%;
 	min-width: 0;
-	padding: 14px 12px 12px;
-	color: var(--rn-ink);
+	padding: 18px 16px 16px;
+	color: var(--pt-tan-light);
 	text-align: center;
-	background: #fbf4df;
-	border: 2px dashed rgba(42, 39, 37, 0.45);
-	border-radius: var(--rn-r-label);
+	background: #2e2b2a;
+	border-radius: 7px;
+	box-shadow:
+		inset 0 1px 0 rgba(235, 226, 202, 0.07),
+		0 8px 20px rgba(20, 16, 12, 0.32);
 }
 
+/* Block, not flex: the spinner and the clock ride the title's own lines, so
+ * a title that wraps on a phone keeps the spinner beside its first word. */
 .pt-stage > b {
+	display: block;
 	max-width: 100%;
 	font-family: var(--rn-display);
-	font-size: 34px;
+	font-size: 30px;
 	font-weight: 400;
-	line-height: 0.95;
+	line-height: 1;
 	text-transform: uppercase;
-	/* A long mission name such as CTRL+ALT+DESTRUCTION has no space to wrap at. */
 	overflow-wrap: anywhere;
 }
 
-.pt-stage.is-ready > b {
-	color: var(--rn-green-dark);
-}
-
-/* While the queue works, a scan bar runs along the foot of the slip. Clip,
- * not hidden: a hidden slip may shrink to one line in the phone sheet's
- * fixed-height grid and cut the mission and the clock off. */
-.pt-stage {
-	position: relative;
-	overflow: clip;
-}
-
-.pt-stage:not(.is-ready)::after {
-	position: absolute;
-	bottom: 0;
-	left: -35%;
-	width: 35%;
-	height: 4px;
+/* TF2's spinner, in team red: it turns while the queue works and while
+ * TF2 opens on the server. */
+.pt-stage:is(.is-searching, .is-starting, .is-preparing, .is-joining)
+> b::before {
+	display: inline-block;
+	width: 22px;
+	height: 22px;
+	margin: -6px 12px 0 0;
+	vertical-align: middle;
 	content: "";
-	background: var(--rn-red);
-	animation: pt-scan 1.8s ease-in-out infinite;
+	background: conic-gradient(
+		var(--rn-red) 0 100deg,
+		rgba(235, 226, 202, 0.16) 0
+	);
+	border-radius: 50%;
+	mask: radial-gradient(
+		farthest-side,
+		transparent calc(100% - 4px),
+		#000 calc(100% - 3.5px)
+	);
+	animation: pt-spin 0.9s linear infinite;
 }
 
-/* Ready: the slip lights up green, once. */
-.pt-stage.is-ready {
-	border-color: var(--rn-green-dark);
-	animation: pt-ready 700ms ease-out;
-}
-
-@keyframes pt-scan {
-	to {
-		left: 100%;
-	}
-}
-
-@keyframes pt-ready {
-	0% {
-		box-shadow: 0 0 0 0 rgba(127, 166, 69, 0.8);
-	}
-	100% {
-		box-shadow: 0 0 0 16px rgba(127, 166, 69, 0);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.pt-stage::after,
-	.pt-stage.is-ready {
-		animation: none !important;
-	}
+/* How long the party has searched, beside "Searching". */
+.pt-clock {
+	margin-left: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--pt-off-white);
 }
 
 .pt-stage > span {
+	max-width: 100%;
 	font-family: var(--rn-label);
 	font-size: 18px;
 	line-height: 1.1;
-	color: var(--rn-ink-soft);
+	color: var(--pt-off-white);
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+/* "Slots held for 0:45", where TF2 says "Joining in 0:20". */
+.pt-stage > em {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-style: normal;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+	color: var(--pt-tan-light);
 	text-transform: uppercase;
 }
 
 .pt-stage > small {
 	font-size: 12.5px;
-	color: var(--rn-ink-soft);
+	color: var(--pt-dim);
 }
 
-/* Four lamps, lit one after the other as the queue gets further. */
-.pt-lamps {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 5px;
-	justify-content: center;
-	padding: 0;
-	margin: 6px 0 0;
-	list-style: none;
+/* The ping reads on the dark plate in TF2's lighter tones. */
+.pt-stage .rp-line small {
+	color: var(--pt-dim);
+	opacity: 1;
 }
 
-.pt-lamps li {
-	padding: 5px 9px 3px;
-	font-family: var(--rn-label);
-	font-size: 15px;
-	line-height: 1;
-	color: var(--rn-ink-soft);
-	text-transform: uppercase;
-	background: #d8cdb2;
-	border-radius: var(--rn-r-label);
+.pt-stage .rp-line.is-great,
+.pt-stage .rp-line.is-good {
+	--rp-on: #8cb553;
 }
 
-.pt-lamps li.is-done {
-	color: var(--rn-cream);
-	background: var(--rn-tan-dark);
+.pt-stage .rp-line.is-great b,
+.pt-stage .rp-line.is-good b {
+	color: #8cb553;
 }
 
-.pt-lamps li.is-on {
-	color: #fff3e2;
-	background: var(--rn-red);
-	animation: pt-lamp 1.4s ease-in-out infinite;
+.pt-stage .rp-line.is-playable b {
+	color: var(--pt-off-white);
 }
 
-.pt-stage.is-ready .pt-lamps li.is-on {
-	background: var(--rn-green-dark);
-	animation: none;
+.pt-stage .rp-line.is-rough b {
+	color: #c8503c;
 }
 
-@keyframes pt-lamp {
-	50% {
-		filter: brightness(1.25);
+/* A match is ready: the plate drops in from above, as TF2's popup does. */
+.pt-stage.is-ready {
+	animation: pt-drop 320ms cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+@keyframes pt-spin {
+	to {
+		transform: rotate(1turn);
 	}
 }
 
-.pt-go {
-	animation: pt-go 1.6s ease-in-out infinite;
+@keyframes pt-drop {
+	from {
+		opacity: 0;
+		transform: translateY(-12px);
+	}
 }
 
-/* Back to the team: the held slot comes first, a new game below it. */
-.pt-rejoin__or {
+/* TF2's buttons, side by side at the foot of the plate. */
+.pt-acts {
 	display: flex;
-	gap: 10px;
-	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: center;
 	width: 100%;
-	margin: 4px 0 0;
-	font-family: var(--rn-label);
-	font-size: 15px;
-	color: var(--rn-ink-soft);
+	margin-top: 8px;
+}
+
+.pt-btn {
+	min-width: 128px;
+	padding: 10px 18px 9px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: var(--pt-tan-light);
 	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--pt-tan-dark);
+	border: 0;
+	border-radius: 4px;
+	transition: background-color 120ms;
 }
 
-.pt-rejoin__or::before,
-.pt-rejoin__or::after {
-	flex: 1;
-	height: 2px;
-	content: "";
-	background: rgba(42, 39, 37, 0.25);
+.pt-btn:hover {
+	background: var(--rn-red);
 }
 
-@keyframes pt-go {
-	50% {
-		filter: brightness(1.12);
+.pt-btn:active {
+	background: var(--rn-red-dark);
+}
+
+.pt-btn:focus-visible {
+	outline: 2px solid var(--pt-tan-light);
+	outline-offset: 2px;
+}
+
+.pt-btn:disabled {
+	cursor: default;
+	background: var(--pt-tan-dark);
+	opacity: 0.55;
+}
+
+.pt-btn--go {
+	flex: 1 1 180px;
+	max-width: 300px;
+	padding: 13px 22px 12px;
+	font-size: 24px;
+	background: #4c6b22;
+}
+
+.pt-btn--go:hover {
+	background: #5e9631;
+}
+
+.pt-btn--go:active {
+	background: #3d561b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pt-stage.is-ready,
+	.pt-stage:is(.is-searching, .is-starting, .is-preparing, .is-joining)
+		> b::before {
+		animation: none !important;
+	}
+
+	.pt-btn {
+		transition: none;
 	}
 }
 
@@ -231,28 +277,13 @@
 	color: var(--rn-red-dark);
 }
 
-/* In a match: the slip in red ink with the live lamp, no scan bar. */
-.pt-stage.is-live {
-	border-color: var(--rn-red);
-}
-
-.pt-stage.is-live::after {
-	content: none;
-}
-
-.pt-stage.is-live > b {
-	display: inline-flex;
-	gap: 10px;
-	align-items: center;
-	justify-content: center;
-	color: var(--rn-red-dark);
-}
-
+/* In a match: the same plate with a blinking red lamp before the title. */
 .pt-stage.is-live > b::before {
-	flex: none;
+	display: inline-block;
 	width: 12px;
 	height: 12px;
-	margin: -4px 0 0;
+	margin: -6px 10px 0 0;
+	vertical-align: middle;
 	content: "";
 	background: var(--rn-red);
 	border-radius: 50%;

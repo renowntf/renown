@@ -12,7 +12,6 @@ import { noteLobby } from "../live-counts";
 import {
 	crewRejoin,
 	hasHeldSlot,
-	heartbeatPlaylistId,
 	lobbyPlaylist,
 	type PlannedPlaylist,
 	type PlaylistPlan,
@@ -68,22 +67,36 @@ export const viewQueue = (
 		}
 		const blockedNow = runtime.blocked.current(now);
 
+		// What the fleet does for every playlist. Its servers form one pool,
+		// so the fleet hears about every server that reports.
+		const seenOf = new Map<PlaylistId, FleetStatus>();
+		// A server that went to sleep still shows its last report for a
+		// while. Nobody is seated on it, on any playlist.
+		const asleep = new Set<string>();
+		for (const state of states) {
+			const seen = yield* runtime.fleetFor(
+				state.playlist.id,
+				snapshot.heartbeats,
+				false
+			);
+			seenOf.set(state.playlist.id, seen);
+			for (const serverId of seen.asleep ?? []) {
+				asleep.add(serverId);
+			}
+		}
+		const heartbeats = snapshot.heartbeats.filter(
+			(heartbeat) => !asleep.has(heartbeat.serverId)
+		);
+
 		// First the slots on every playlist, so that a ticket that waits on
-		// several of them is seated once.
+		// several of them is seated once, and a spare server is taken over by
+		// one playlist only.
 		const seatedIds = new Set<string>();
+		const ordered = new Set<string>();
 		const rounds: Round[] = [];
 		for (const state of states) {
 			const playlistId = state.playlist.id;
-			const reporting = snapshot.heartbeats.filter(
-				(heartbeat) => heartbeatPlaylistId(heartbeat) === playlistId
-			);
-			const seen = yield* runtime.fleetFor(playlistId, reporting, false);
-			// A server that went to sleep still shows its last report for a
-			// while. Nobody is seated on it.
-			const asleep = new Set(seen.asleep ?? []);
-			const heartbeats = snapshot.heartbeats.filter(
-				(heartbeat) => !asleep.has(heartbeat.serverId)
-			);
+			const seen = seenOf.get(playlistId) as FleetStatus;
 			const plan = planPlaylist(playlistId, { ...snapshot, heartbeats }, now, {
 				blocked: blockedNow,
 				// Free-for-all Expeditions: any server, lowest ping.
@@ -91,6 +104,7 @@ export const viewQueue = (
 				entries: state.current.entries,
 				orders: snapshot.orders,
 				skip: seatedIds,
+				taken: ordered,
 				// Big Squad: 10 seats, else 6, whatever a server reports; a
 				// drop-in playlist: every seat it has.
 				teamSize: teamSize({
@@ -102,12 +116,15 @@ export const viewQueue = (
 			const seats = seatFor.includes(playlistId);
 			if (seats) {
 				yield* writeSeats(runtime, now, playlistId, plan);
-				for (const steamId of plan.seats.keys()) {
+				for (const [steamId, seat] of plan.seats) {
 					seatedIds.add(steamId);
+					if (seat.order) {
+						ordered.add(seat.serverId);
+					}
 				}
 			}
 			rounds.push({
-				awake: reporting.filter((heartbeat) => !asleep.has(heartbeat.serverId)),
+				awake: heartbeats,
 				dropIn: state.playlist.dropIn === true,
 				plan,
 				playlistId,

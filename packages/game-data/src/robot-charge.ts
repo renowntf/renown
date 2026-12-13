@@ -32,7 +32,7 @@ export interface RobotChargeClassDefinition {
 	scale: number;
 	/** Percent of the charged robots that roll this class; 0 for stock. */
 	share: number;
-	/** Spell Shards to the merc who destroys it. */
+	/** Spell Shards in the crystal it drops, for the first merc to pick it up. */
 	shards: number;
 	/** Chance in 100 that it drops a token. */
 	tokenChance: number;

@@ -142,7 +142,7 @@
 					},
 					"servers": {
 						"type": "number",
-						"description": "Live servers on the playlist, full ones included."
+						"description": "Live servers on the playlist, full ones included, and the empty servers of other playlists it can take over (the servers form one pool)."
 					}
 				},
 				"required": [

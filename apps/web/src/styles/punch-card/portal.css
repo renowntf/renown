@@ -17,34 +17,57 @@
 	font-style: italic;
 }
 
-/* The star's pay stub: the mark from the card, struck in the colour of
- * what it is. Australium bars, boosts and banners gold; slips, rerolls and
- * titles team RED; XP on tan. */
-.dd-pay em {
-	display: inline-block;
-	padding: 6px 8px;
-	font-family: var(--rn-display);
-	font-size: 15px;
-	font-style: normal;
-	line-height: 1;
-	color: var(--rn-ink);
-	text-transform: uppercase;
-	background: var(--rn-fill-tan);
-	border-radius: var(--rn-r-label);
-	box-shadow: var(--rn-bevel);
+/* The star's pay stub: the reward's picture and its mark under it, as
+ * contract slips print theirs. A Late Slip or a Reroll has no item icon, so
+ * it is the paper itself: a pink Late Slip, or two contracts to swap. */
+.dd-paper {
+	position: relative;
 }
 
-.dd-pay[data-kind="bars"] em,
-.dd-pay[data-kind="boost"] em,
-.dd-pay[data-kind="banner"] em {
-	background: var(--rn-fill-gold);
+.dd-paper::before,
+.dd-paper::after {
+	position: absolute;
+	inset: 6px 13px 4px;
+	content: "";
+	background:
+		repeating-linear-gradient(
+			180deg,
+			#0000 0 6px,
+			rgba(126, 37, 39, 0.25) 6px 7px
+		)
+		0 14px / 100% calc(100% - 20px) no-repeat,
+		linear-gradient(var(--rn-red) 0 0) 0 0 / 100% 7px no-repeat,
+		#f4c9cf;
+	border-radius: 2px;
+	box-shadow: 0 2px 0 rgba(42, 39, 37, 0.3);
+	rotate: -8deg;
 }
 
-.dd-pay[data-kind="slip"] em,
-.dd-pay[data-kind="reroll"] em,
-.dd-pay[data-kind="title"] em {
-	color: #fff;
-	background: var(--rn-fill-red);
+.dd-pay[data-kind="slip"] .dd-paper::after {
+	content: none;
+}
+
+.dd-pay[data-kind="reroll"] .dd-paper::before,
+.dd-pay[data-kind="reroll"] .dd-paper::after {
+	background:
+		repeating-linear-gradient(
+			180deg,
+			#0000 0 6px,
+			rgba(42, 39, 37, 0.22) 6px 7px
+		)
+		0 14px / 100% calc(100% - 20px) no-repeat,
+		linear-gradient(var(--rn-red) 0 0) 0 0 / 100% 7px no-repeat,
+		var(--rn-paper);
+}
+
+.dd-pay[data-kind="reroll"] .dd-paper::before {
+	rotate: -14deg;
+	translate: -6px 0;
+}
+
+.dd-pay[data-kind="reroll"] .dd-paper::after {
+	rotate: 12deg;
+	translate: 6px 0;
 }
 
 /* On Play: a paper reminder while today is open. */

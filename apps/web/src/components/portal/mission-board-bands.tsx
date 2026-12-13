@@ -14,6 +14,7 @@ import {
 	windowModifiers,
 } from "../playlist-data";
 import { type BoardPicks, Card } from "./mission-board-card";
+import { ModeHelp } from "./mode-help";
 import { Coin, Glyph } from "./shared";
 
 export function Band({
@@ -52,12 +53,15 @@ export function Band({
 		>
 			<header className="jb-band__head">
 				<Coin glyph={playlist.id} />
-				<h3>
-					{playlist.label}
-					{band.mercs > 0 ? (
-						<i title={`${band.mercs} playing`}>{band.mercs}</i>
-					) : null}
-				</h3>
+				<div className="jb-band__name">
+					<h3>
+						{playlist.label}
+						{band.mercs > 0 ? (
+							<i title={`${band.mercs} playing`}>{band.mercs}</i>
+						) : null}
+					</h3>
+					<ModeHelp modifiers={band.modifiers} playlist={playlist} />
+				</div>
 				<p className="jb-band__clock" role="timer">
 					{COUNTDOWN_PREFIX[playlist.id]}{" "}
 					<b>{formatCountdown(Date.parse(band.endsAt) - now)}</b>

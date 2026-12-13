@@ -22,6 +22,9 @@
 // Without REST in Pawn, or without renown_sync_url, the sync token and
 // renown_server_id, the command says the chat is not set up and nothing is
 // asked. renown_global_chat 0 turns it off. Nothing here touches combat.
+//
+// A merc's ordinary public chat shows on the site too, not on the other
+// servers (global_chat_relay.inc).
 
 #include "renown/global_chat_rules.inc"
 
@@ -59,6 +62,7 @@ void InitRenownGlobalChat()
     g_CvarRenownGlobalChat.AddChangeHook(OnRenownGlobalChatCvarChanged);
     RegConsoleCmd("sm_g", Command_RenownGlobalChat, "Write in the Renown global chat: !g <message>");
     RegConsoleCmd("sm_global", Command_RenownGlobalChat, "Write in the Renown global chat: !global <message>");
+    InitRenownGlobalChatRelay();
 }
 
 bool RenownGlobalChatOn()
@@ -409,4 +413,5 @@ public void OnRenownGlobalChatPolled(HTTPResponse response, any value)
 }
 #endif
 
+#include "renown/global_chat_relay.inc"
 #include "renown/global_chat_tests.inc"

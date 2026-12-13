@@ -192,6 +192,11 @@ async function createSteamUser(
 		if (!owner) {
 			throw error;
 		}
+		// A slow maker: the other one took this user over and added the
+		// account already, so this user is the owner and must stay.
+		if (owner.id === createdUser.id) {
+			return createdUser;
+		}
 		await accounts.deleteUser(createdUser.id);
 		return owner;
 	}

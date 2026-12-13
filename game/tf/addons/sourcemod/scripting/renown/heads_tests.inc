@@ -171,11 +171,27 @@ public void RenownTest_HeadSack()
     AssertEq("the stale sack is gone", g_HeadSackKinds[merc], 0);
     AssertStrEq("and not banked", g_HeadPendingRun[merc], RENOWN_HEADS_TEST_RUN_B);
 
-    // Leaving loses everything.
+    // Leaving mid-run banks the sack under a run id of its own.
+    AddRenownHeadToSack(merc, "scout", RENOWN_HEAD_SIZE_ROBOT);
+    AddRenownHeadToSack(merc, "scout", RENOWN_HEAD_SIZE_ROBOT);
+    BankRenownLeavingHeadSack(merc);
+    AssertEq("leaving closes the open sack", g_HeadSackKinds[merc], 0);
+    AssertTrue("under the run's leaving id", StrContains(g_HeadPendingRun[merc], "renown-test-heads-1-left-") == 0);
+    AssertTrue("with the heads picked up so far", StrContains(g_HeadPending[merc], "\"sack\":[{\"robot\":\"scout\",\"size\":\"robot\",\"count\":2}]}") != -1);
+    char leftId[RENOWN_HEAD_RUN_LENGTH];
+    FormatRenownLeavingHeadRunId(RENOWN_HEADS_TEST_RUN_A, 1765600000, leftId, sizeof(leftId));
+    AssertStrEq("the leaving id", leftId, "renown-test-heads-1-left-1765600000");
+    FormatRenownLeavingHeadRunId("mvm_a_very_long_map_name_that_goes_on_and_on-1765590000", 1765600000, leftId, sizeof(leftId));
+    AssertEq("a long run is cut to fit 63 characters", strlen(leftId), RENOWN_HEAD_RUN_LENGTH - 1);
+    AssertTrue("and still ends in its leaving time", StrContains(leftId, "-left-1765600000") == RENOWN_HEAD_RUN_LENGTH - 1 - 16);
+    BankRenownLeavingHeadSack(merc);
+    AssertTrue("leaving with an empty sack changes nothing", StrContains(g_HeadPendingRun[merc], "renown-test-heads-1-left-") == 0);
+
+    // The slot's next merc starts with nothing.
     AddRenownHeadToSack(merc, "scout", RENOWN_HEAD_SIZE_ROBOT);
     ResetRenownHeadClient(merc);
-    AssertEq("leaving empties the sack", GetRenownHeadSackTotal(merc), 0);
-    AssertStrEq("and the closed one", g_HeadPending[merc], "");
+    AssertEq("a free slot has no sack", GetRenownHeadSackTotal(merc), 0);
+    AssertStrEq("and no closed one", g_HeadPending[merc], "");
 
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);
 }

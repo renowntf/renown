@@ -108,7 +108,7 @@ Threat drives the robots, never a reset or a jump of the TF2 round (that would r
 
 ### Your session
 
-Each merc's run is their own session, from the moment they are on RED: the waves they survived on RED, the highest threat while they were there and the time played. Stars (one per 10 waves), ducks, best wave, wave contracts and the run rows read the session, never the server's wave. A session is saved after every cleared wave (a crash loses at most one), and closed when the merc leaves, the map changes or an objective ends the run. Each session is its own run on the boards.
+Each merc's run is their own session, from the moment they are on RED: the waves they survived on RED, the highest threat while they were there and the time played. Stars (one per 10 waves), best wave, wave contracts and the run rows read the session, never the server's wave. A session is saved after every cleared wave (a crash loses at most one), and closed when the merc leaves, the map changes or an objective ends the run. Each session is its own run on the boards.
 
 ### Robots spawn anywhere
 
@@ -151,7 +151,7 @@ mercs who are alive when it ends. On a map with no nav spots the Teleporter
 appears where a merc is standing, outside the spawn room.
 
 The credit XP hint carries the haul ("Haul 1240 XP · Teleporter in 2 waves"),
-and `!renown` > Live match shows it with the state of the Teleporter.
+and `!live` shows it with the state of the Teleporter.
 Extraction only runs in Expeditions; Missions, Blitz and Elite Ops are
 unchanged.
 
@@ -279,10 +279,13 @@ MvM Medic healing effect at the grave.
 - Spells, spell book pickups, the double-tap sprint and dropping or picking up weapons also work in Expeditions only (Raid and Escort included). Missions, Blitz, Elite Ops and Attack on Teufort play with TF2's own MvM rules, so nobody can set a record with them.
 - Overcharged: size 1.3x, health 2x, damage to mercs 1.3x, fires 10% faster. Electric blue outline and a small TF2 electric Unusual effect. 25 XP to the killer, a token 40% of the time.
 - Megacharged: size 1.65x, health 4.5x, damage 1.75x, fires 30% faster, moves 15% faster. Gold outline and gold electricity. One chat line when it arrives (at most one every 10 seconds). 150 XP and always a token.
-- Chaos: Megacharged stats plus two different Chaos traits, a purple outline and a Halloween spellbook effect. The server is told its traits in chat, with a Halloween spell sound. 400 XP, always a token plus a second Elite token, and 10 Spell Shards to the killer.
+- Chaos: Megacharged stats plus two different Chaos traits, a purple outline and a Halloween spellbook effect. The server is told its traits in chat, with a Halloween spell sound. 400 XP, always a token plus a second Elite token, and a Spell Shard crystal worth 10 shards, dropped where it fell for the first merc who picks it up.
 - Chaos traits: **Vampiric** heals 50% of the damage it deals; **Regenerating** heals 2% of its maximum health a second; **Ironclad** takes 35% less damage and is not knocked back; **Volatile** blows up a second after it dies, with the Sentry Buster's warning sound first (150 damage at the centre, half at the 200 unit edge, not through walls); **Haste** moves 40% faster; **Uber Pulse** is ubered for 3 seconds every 15; **Kritz Bursts** has crits for 4 seconds every 10; **Hexed** marks the mercs it hits for death for 5 seconds.
 - Caps: a charged robot is at most 1.9x size and a charged giant 2.2x (a robot the mission already made bigger keeps its size); a giant gets at most 3x health and 1.5x damage.
 - A bot plays many robots in a run: when it spawns as its next robot, every charge bonus, trait, outline, tint and effect of the last one is taken off.
 - Charged robots are combat for robots only. Nothing about them is sold, and mercs gain nothing purchasable from them.
-- MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates receive separate 10% support XP. A live 2x event is a separate multiplier and does not change who owns the pickup.
+- MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates get 10% of it as XP too. A live 2x event is a separate multiplier and does not change who owns the pickup.
 - Generic class/weapon token drops are separate picker-only drops.
+- The last robots of a wave are marked: once 3 or fewer robots are left to destroy (the server setting `renown_last_robots`, 0 turns it off), every robot still alive gets a marker above it for the mercs, "Robot", "Giant robot" or "Tank", with the distance, seen through walls. Sentry Busters keep TF2's own warning, and Invasion has no markers.
+- New players can type `!guide` (or open `!renown` > How it works) for a short in-game guide to the chat commands, Spell Shards, tokens and spells.
+- Every screen of the `!renown` menu has its own command too: `!live`, `!playlist`, `!stats`, `!contracts`, `!mastery`, `!tokens`, `!spells`, `!armory`, `!guide` and `!site`. `!renown contracts` works the same way.

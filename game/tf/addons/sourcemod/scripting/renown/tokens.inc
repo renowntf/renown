@@ -184,10 +184,11 @@ void SendRenownCraftResult(int client, bool asReply, RenownCraftResult result, i
 
 public Action CommandCraftToken(int client, int args)
 {
-    if (!IsRenownPlayer(client) || args < 3)
+    if (!IsRenownPlayer(client)) return Plugin_Handled;
+    if (args < 3)
     {
-        RenownConsole(client, "Usage: sm_renown_craft <class|weapon> <class or slot> <mercenary|commando|elite>. Or craft in {cmd}!renown{reset} > Tokens");
-        RenownReply(client, "Craft in {cmd}!renown{reset} > Tokens, usage in console");
+        RenownConsole(client, "Usage: sm_renown_craft <class|weapon> <class or slot> <mercenary|commando|elite>. Or craft in !tokens");
+        ShowRenownTokensMenu(client);
         return Plugin_Handled;
     }
     char kindName[16], identityName[24], targetName[24];

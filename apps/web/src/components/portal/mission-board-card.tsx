@@ -9,6 +9,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { BoardRow } from "../board-view";
+import type { QueueMark } from "../mission-pick";
 import {
 	DIFFICULTY_LABELS,
 	formatCountdown,
@@ -25,6 +26,26 @@ import { Breakable, Glyph } from "./shared";
 
 const FIVE = [1, 2, 3, 4, 5];
 
+/** How each queue mark draws on its stamp's tick (mission-pick.ts). */
+const MARK_LOOK: Record<
+	NonNullable<QueueMark>,
+	{ className: string; label: string; title?: string }
+> = {
+	auto: {
+		className: "is-auto",
+		label: "Queued",
+		title:
+			"Nothing is ticked, so the queue draws this one. Tick stamps to choose your own.",
+	},
+	skipped: {
+		className: "is-skip",
+		label: "Skipped",
+		title:
+			"Everyone in the party has cleared this, so Only uncompleted leaves it out.",
+	},
+	ticked: { className: "is-on", label: "Queued" },
+};
+
 /** What the party leader has ticked for the queue, when there is a queue. */
 export interface BoardPicks {
 	/** True once the queue names as many missions as it can. */
@@ -34,6 +55,8 @@ export interface BoardPicks {
 	ids: readonly string[];
 	/** True for a member who is not the leader, and while in the queue. */
 	locked: boolean;
+	/** How the queue treats a mission, for its stamp (mission-pick.ts). */
+	mark: (entryId: string) => QueueMark;
 	onToggle: (entryId: string, on: boolean) => void;
 	/** Ticks or clears several at once: a whole playlist. */
 	onToggleMany: (entryIds: readonly string[], on: boolean) => void;
@@ -78,6 +101,8 @@ export function Card({
 	const { entry, playlist } = row;
 	const pickable = picks?.available.includes(entry.id) === true;
 	const picked = picks?.ids.includes(entry.id) === true;
+	const mark = pickable && picks ? picks.mark(entry.id) : null;
+	const look = mark ? MARK_LOOK[mark] : null;
 	return (
 		<li className="jb-item">
 			<button
@@ -136,18 +161,25 @@ export function Card({
 				) : null}
 			</button>
 			{picks?.want && pickable ? picks.want(entry.id) : null}
-			{picks && pickable && (picked || !picks.want) ? (
-				<label className={`jb-pick ${picked ? "is-on" : ""}`}>
+			{picks && pickable && (look || !picks.want) ? (
+				<label
+					className={`jb-pick ${look?.className ?? ""}`}
+					title={look?.title}
+				>
 					<input
 						checked={picked}
 						disabled={picks.locked || (picks.atLimit && !picked)}
 						onChange={(event) => picks.onToggle(entry.id, event.target.checked)}
 						type="checkbox"
 					/>
-					<i aria-hidden="true">{picked ? <Glyph name="check" /> : null}</i>
+					<i aria-hidden="true">{look ? <Glyph name="check" /> : null}</i>
 					<span>
-						{picked ? "Queued" : "Queue"}
-						<span className="sr-only"> for {entry.title}</span>
+						{look?.label ?? "Queue"}
+						<span className="sr-only">
+							{" "}
+							for {entry.title}
+							{look?.title ? `. ${look.title}` : ""}
+						</span>
 					</span>
 				</label>
 			) : null}

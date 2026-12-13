@@ -339,4 +339,4 @@ Ghost Mode plugin was removed in December 2026.
 - Chaos traits (end of the line): All are stock TF2 conditions or the plugin's damage hook.
 - Caps: a charged robot is at most 1.9x size and a charged giant 2.2x (a robot the mission already made bigger keeps its size); a giant gets at most 3x health and 1.5x damage. Without tf2attributes the extra health is still real maximum health, set through SDKHooks; faster fire and the Megacharged speed need tf2attributes.
 - When TF2Attributes is installed, Renown applies the Solemn Vow `enables seeing enemy health` attribute to merc weapons.
-- MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates receive separate 10% support XP. A live 2x event is a separate server-recorded multiplier and does not change who owns the pickup.
+- MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates get 10% of it as real XP too. A live 2x event is a separate server-recorded multiplier and does not change who owns the pickup.

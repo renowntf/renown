@@ -76,14 +76,6 @@ export const seasonPassRewardSchema = z
 		premium: passRewardItemSchema,
 	})
 	.strict();
-export const duckPassRewardSchema = z
-	.object({
-		ducksRequired: z.number().int().positive().max(1_000_000),
-		elite: z.boolean(),
-		level: z.number().int().min(1).max(100),
-		reward: z.string().min(1).max(96),
-	})
-	.strict();
 export const operationConfigSchema = z
 	.object({
 		dailyExpeditionCount: z.number().int().min(1).max(2),
@@ -132,7 +124,12 @@ export const adminConfigSchema = z
 		// defaults. Absent keeps the defaults; the rotation fills the rest.
 		communityGoals: communityGoalListSchema.optional(),
 		contracts: z.array(contractDefinitionSchema).max(512).default([]),
-		duckPassRewards: z.array(duckPassRewardSchema).max(100).default([]),
+		// The retired Duck Pass: a config saved before still passes, and the
+		// value is dropped.
+		duckPassRewards: z
+			.unknown()
+			.optional()
+			.transform(() => undefined),
 		enabledAotRouteIds: z
 			.array(z.string().regex(/^[a-z0-9_-]{1,96}$/))
 			.max(128)

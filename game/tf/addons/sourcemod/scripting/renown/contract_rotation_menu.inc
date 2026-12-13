@@ -44,7 +44,7 @@ void AddRenownRotationMenuSection(int client, Menu menu, int kind)
         FormatEx(info, sizeof(info), "rot:%d", slot);
         if (g_RenownRotationDone[client][slot])
         {
-            FormatEx(line, sizeof(line), "  %s (done)", g_RenownRotationTitle[client][slot]);
+            FormatEx(line, sizeof(line), "  %s  Done", g_RenownRotationTitle[client][slot]);
         }
         else
         {
@@ -79,19 +79,12 @@ void ShowRenownRotationPanel(int client, int slot)
         return;
     }
     Panel panel = new Panel();
-    panel.SetTitle(g_RenownRotationTitle[client][slot]);
+    SetRenownPanelHead(panel, g_RenownRotationTitle[client][slot], "%s", kind == RENOWN_ROTATION_DAILY ? "Daily order" : "Weekly operation");
     if (g_RenownRotationText[client][slot][0] != '\0')
     {
         panel.DrawText(g_RenownRotationText[client][slot]);
     }
-    if (g_RenownRotationDone[client][slot])
-    {
-        panel.DrawText("Complete");
-    }
-    else
-    {
-        DrawRenownPanelLine(panel, "Progress: %d of %d", g_RenownRotationProgress[client][slot], g_RenownRotationGoal[client][slot]);
-    }
+    DrawRenownProgressLine(panel, "Progress", g_RenownRotationDone[client][slot], g_RenownRotationProgress[client][slot], g_RenownRotationGoal[client][slot]);
     char pay[96];
     FormatRenownRotationPay(g_RenownRotationXp[client][slot], g_RenownRotationBars[client][slot], pay, sizeof(pay));
     DrawRenownPanelLine(panel, "Pays: %s", pay);
@@ -115,7 +108,7 @@ void ShowRenownRotationPanel(int client, int slot)
             DrawRenownPanelLine(panel, "Weekly star: finish all %d for %s", g_RenownRotationCount[client][kind], star);
         }
     }
-    panel.DrawText("Counts on any Renown server. Reroll on renown.tf.");
+    panel.DrawText("Counts on any Renown server. Reroll on renown.tf");
     DrawRenownPanelFooter(panel);
     panel.Send(client, RenownContractPanelHandler, MENU_TIME_FOREVER);
     delete panel;

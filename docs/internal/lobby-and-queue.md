@@ -132,6 +132,8 @@ Parties live in the `renown_parties` collection, and the orders to game servers 
 
 Only a server that follows a playlist (`renown_playlist` set) is ordered to load a mission. A server off every playlist, such as an AOT server on its own map, counts toward Missions but only seats parties that want the mission it runs, or any mission.
 
+**One pool.** An empty server of another playlist (no players, no order, no crew or held slots, no run under way) can be taken over: when no server of the playlist itself will do, the queue orders it a mission of this playlist (the group's own, else the window's first). The playlist route then answers its old playlist with `switchPlaylist`, and the plugin switches like `sm_renown_playlist` (until restart) and loads the ordered mission. While it switches, the server counts on its new playlist only. It counts in the lobby's `servers` of every playlist that could take it, so a player can queue whenever a free server exists anywhere. The 409 "All servers are full right now" comes only when no server is free and none can be started. An empty server that names itself (its server id and sync token, sent only to the API the token belongs to) asks the playlist route every 15 seconds for orders. Alchemy pools are still per playlist.
+
 ## Staying together
 
 - **Held slots.** For `renown_crew_hold` seconds (5 minutes by default, 0 turns it off) the server keeps a slot for every crew member who is not on it: through the map change, after a crash, or after a look at the website. A stranger who would take a held slot is turned away with a message saying when to try again. Crew members always get in.

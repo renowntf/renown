@@ -2,8 +2,9 @@
 
 // What stands where the Play button was, for a merc signed in with Steam once
 // the servers are open: "Find a game" queues the whole party for the missions
-// it picked. Then the queue shows how far it got, and at the end a big Join
-// button that opens TF2 on the server holding the party's slots.
+// it picked. Then the queue reads like TF2's own matchmaking panel: the
+// spinner while it searches, and at the end "Your match is ready" with
+// Join Now, which opens TF2 on the server holding the party's slots.
 
 import type {
 	PartyRejoin,
@@ -22,7 +23,6 @@ import {
 	partyMembers,
 	pickableIds,
 	pickGroups,
-	QUEUE_STAGES,
 	queueAnnouncement,
 	queueStageLines,
 	queueSummary,
@@ -43,6 +43,55 @@ import "../../styles/party-wants.css";
 /** A zero-width space: an invisible place a long word may wrap. */
 const WRAP_HERE = String.fromCodePoint(0x20_0b);
 
+/** The panel's classes: its stage, and "is-joining" while TF2 opens. */
+function stageClass(stage: string, joining: boolean): string {
+	return joining ? `pt-stage is-${stage} is-joining` : `pt-stage is-${stage}`;
+}
+
+/** TF2's buttons at the foot of the panel: Join Now and Abandon once a
+ *  match is ready, Leave queue before. */
+function QueueButtons({
+	address,
+	joining,
+	leaving,
+	onJoin,
+	onLeave,
+}: {
+	address: string | null;
+	joining: boolean;
+	leaving: boolean;
+	onJoin: (connectAddress: string) => void;
+	onLeave: () => Promise<unknown>;
+}) {
+	let leaveLabel = address ? "Abandon" : "Leave queue";
+	if (leaving) {
+		leaveLabel = "Leaving";
+	}
+	return (
+		<div className="pt-acts">
+			{address ? (
+				<button
+					className="pt-btn pt-btn--go"
+					data-testid="play-button"
+					onClick={() => onJoin(address)}
+					type="button"
+				>
+					{joining ? "Join again" : "Join Now"}
+				</button>
+			) : null}
+			<button
+				className="pt-btn"
+				data-testid="queue-leave"
+				disabled={leaving}
+				onClick={() => void onLeave()}
+				type="button"
+			>
+				{leaveLabel}
+			</button>
+		</div>
+	);
+}
+
 function QueueStatus({
 	now,
 	party,
@@ -62,10 +111,8 @@ function QueueStatus({
 	);
 	const title = entry?.title ?? null;
 	const lines = queueStageLines(queue, status.generatedAt, now, title);
-	const stageIndex = QUEUE_STAGES.findIndex(
-		(stage) => stage.id === queue.stage
-	);
 	const address = queue.stage === "ready" ? queue.match?.connectAddress : null;
+	const joining = Boolean(address) && launched === address;
 	const busyNote =
 		queue.stage === "searching"
 			? fleetBusyNote(status.lobby, entriesPlaylistIds(queue.entryIds), true)
@@ -81,9 +128,11 @@ function QueueStatus({
 		});
 	}
 
+	// TF2's matchmaking panel: a dark plate with the TF2 spinner while the
+	// queue works, "Your match is ready" with Join Now and Abandon at the end.
 	return (
 		<div className="pt-queue pl-go" data-testid="play-action">
-			<div className={`pt-stage is-${queue.stage}`}>
+			<div className={stageClass(queue.stage, joining)}>
 				<p
 					aria-atomic="true"
 					aria-live="polite"
@@ -93,11 +142,17 @@ function QueueStatus({
 					{queueAnnouncement(queue, title)}
 				</p>
 				{/* A name like Ctrl+Alt+Destruction may wrap after each "+". */}
-				<b aria-hidden="true">{lines.title.replaceAll("+", `+${WRAP_HERE}`)}</b>
-				{lines.detail ? <span aria-hidden="true">{lines.detail}</span> : null}
-				{queue.match?.label &&
-				queue.stage !== "searching" &&
-				!lines.title.includes(queue.match.label) ? (
+				<b aria-hidden="true">
+					{joining ? "Joining" : lines.title}
+					{lines.clock ? <time className="pt-clock">{lines.clock}</time> : null}
+				</b>
+				{lines.detail ? (
+					<span aria-hidden="true">
+						{lines.detail.replaceAll("+", `+${WRAP_HERE}`)}
+					</span>
+				) : null}
+				{lines.held ? <em aria-hidden="true">{lines.held}</em> : null}
+				{queue.match?.label && queue.stage !== "searching" ? (
 					<small>{queue.match.label}</small>
 				) : null}
 				{queue.match ? (
@@ -106,36 +161,16 @@ function QueueStatus({
 						pingUrl={queue.match.pingUrl}
 					/>
 				) : null}
-				<ol aria-label="Queue stages" className="pt-lamps">
-					{QUEUE_STAGES.map((stage, index) => (
-						<li
-							aria-current={index === stageIndex ? "step" : undefined}
-							className={
-								index < stageIndex
-									? "is-done"
-									: index === stageIndex
-										? "is-on"
-										: ""
-							}
-							key={stage.id}
-						>
-							{stage.label}
-						</li>
-					))}
-				</ol>
+				<QueueButtons
+					address={address ?? null}
+					joining={joining}
+					leaving={party.busy("queue-leave")}
+					onJoin={launch}
+					onLeave={party.cancelQueue}
+				/>
 			</div>
 
-			{address ? (
-				<button
-					className="rn-btn rn-btn--go rn-btn--xl pt-go"
-					data-testid="play-button"
-					onClick={() => launch(address)}
-					type="button"
-				>
-					{launched === address ? "Launching" : "Join"}
-				</button>
-			) : null}
-			{address && launched === address ? (
+			{joining ? (
 				<p>
 					{`Nothing opened? Start Steam, or type "connect ${address}" in the TF2 console.`}
 				</p>
@@ -153,15 +188,6 @@ function QueueStatus({
 			) : null}
 			<PingLimitLine enabled />
 			{queue.stage === "ready" ? <DeclineWarning /> : null}
-
-			<button
-				className="rn-btn rn-btn--sm rn-btn--red"
-				disabled={party.busy("queue-leave")}
-				onClick={() => void party.cancelQueue()}
-				type="button"
-			>
-				{party.busy("queue-leave") ? "Leaving the queue" : "Cancel"}
-			</button>
 		</div>
 	);
 }
@@ -170,7 +196,8 @@ function QueueStatus({
  * The way back to the team the merc plays with. A merc who drops out of a run
  * (a crash, a lost connection) keeps their seat for 3 minutes, and when a run
  * ends the server holds a slot for each of its mercs for a few minutes; a merc
- * who dropped out (a crash, the map change, a look at the website) sees it here.
+ * who dropped out (a crash, the map change, a look at the website) sees it here,
+ * as TF2's own "Game In Progress" panel with its Rejoin button.
  */
 function RejoinCrew({
 	now,
@@ -201,23 +228,28 @@ function RejoinCrew({
 
 	return (
 		<>
-			<div className="pt-stage is-ready pt-rejoin">
+			<div className={`${stageClass("ready", launched)} pt-rejoin`}>
 				<p className="sr-only" role="status">
 					{`Your team is still on ${rejoin.label}. Your slot is held.`}
 				</p>
-				<b aria-hidden="true">Your team is waiting</b>
-				<span aria-hidden="true">{`Slot held for ${formatWait(left)}`}</span>
-				<small>{title ? `${title} on ${rejoin.label}` : rejoin.label}</small>
+				<b aria-hidden="true">{launched ? "Joining" : "Game in progress"}</b>
+				<span aria-hidden="true">
+					{title ? title.replaceAll("+", `+${WRAP_HERE}`) : rejoin.label}
+				</span>
+				<em aria-hidden="true">{`Your slot is held for ${formatWait(left)}`}</em>
+				{title ? <small>{rejoin.label}</small> : null}
 				<ServerPing location={rejoin.location} pingUrl={rejoin.pingUrl} />
+				<div className="pt-acts">
+					<button
+						className="pt-btn pt-btn--go"
+						data-testid="rejoin-button"
+						onClick={launch}
+						type="button"
+					>
+						{launched ? "Rejoin again" : "Rejoin"}
+					</button>
+				</div>
 			</div>
-			<button
-				className="rn-btn rn-btn--go rn-btn--xl pt-go"
-				data-testid="rejoin-button"
-				onClick={launch}
-				type="button"
-			>
-				{launched ? "Launching" : "Rejoin your team"}
-			</button>
 			{launched ? (
 				<p>
 					{`Nothing opened? Start Steam, or type "connect ${rejoin.connectAddress}" in the TF2 console.`}

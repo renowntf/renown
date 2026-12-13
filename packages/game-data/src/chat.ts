@@ -79,6 +79,11 @@ export type ChatSource =
 			classId: TfClassId | null;
 			kind: "server";
 			label: string;
+			/**
+			 * Said in the match's own chat, not with `!g`: the site shows it,
+			 * the other game servers do not print it.
+			 */
+			local?: true;
 			map: string;
 			serverId: string;
 	  };

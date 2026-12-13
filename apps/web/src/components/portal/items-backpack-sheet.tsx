@@ -64,7 +64,7 @@ const WAYS_IN: readonly {
 }[] = [
 	{
 		art: robotHeadArt("sentry_buster"),
-		how: "Grab them off robots. They come home when the run ends with you in it. Leave early and that run's heads are lost.",
+		how: "Grab them off robots. They come home when the run ends, or when you leave it.",
 		id: "heads",
 		label: "Robot heads",
 	},

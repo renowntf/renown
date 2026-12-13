@@ -69,7 +69,7 @@ export interface LiveMatch {
 	contracts: readonly LiveMatchContract[];
 	/** "normal", "intermediate", "advanced", "expert" or "nightmare". */
 	difficulty: string | null;
-	/** Ducks the run has earned so far. */
+	/** Stars the run has earned so far (the field keeps its old name). */
 	ducksEarned: number;
 	/** Null when the match has no extraction (every mode but Expeditions). */
 	extraction: LiveMatchExtraction | null;

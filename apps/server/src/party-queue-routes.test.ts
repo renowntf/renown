@@ -117,6 +117,6 @@ describe("The party queue", () => {
 		signIn(leader);
 		const none = await post("/queue");
 		expect(none.response.status).toBe(409);
-		expect(none.error).toBe("No server is running these missions right now");
+		expect(none.error).toBe("All servers are full right now. Try again in a minute.");
 	});
 });

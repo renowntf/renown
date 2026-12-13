@@ -127,8 +127,6 @@ export function personal(): PortalPersonal {
 			careerXp: 26_900,
 			careerXpForLevel: 26_250,
 			careerXpToNext: 27_500,
-			duckPassLevel: 3,
-			ducks: 41,
 			missionsCompleted: 17,
 			seasonLevel: 18,
 			seasonPassLevel: 18,

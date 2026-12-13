@@ -143,10 +143,6 @@
 	border-bottom: 2px dashed rgba(42, 39, 37, 0.25);
 }
 
-.ps__rows--duck li {
-	grid-template-columns: 70px minmax(0, 1fr) 110px;
-}
-
 .ps__rows li b {
 	font-family: var(--rn-display);
 	font-size: 28px;

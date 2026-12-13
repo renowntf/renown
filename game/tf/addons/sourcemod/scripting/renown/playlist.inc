@@ -108,6 +108,9 @@ enum struct RenownPlaylistSnapshot
     char nextTitle[RENOWN_PLAYLIST_TITLE_LENGTH];
     bool nextExpedition;
     int nextStartWave;
+    // Set when the queue took this empty server over for another playlist
+    // (the servers form one pool): the playlist to switch to.
+    char switchPlaylist[32];
 }
 
 ConVar g_CvarPlaylist;

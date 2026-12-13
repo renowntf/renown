@@ -144,10 +144,47 @@ void AnnounceRenownPlaylistWave()
 
 // ---- Commands ----------------------------------------------------------------
 
+// In game !playlist opens the same Playlist screen as !renown > Playlist;
+// the server console and RCON still get the text summary.
 public Action CommandRenownPlaylistInfo(int client, int args)
 {
+    if (IsRenownPlayer(client))
+    {
+        ShowRenownPlaylistPanel(client);
+        return Plugin_Handled;
+    }
     PrintRenownPlaylistSummary(client, true);
     return Plugin_Handled;
+}
+
+// Switches the playlist until the server restarts, as sm_renown_playlist
+// does, and drops anything in flight for the old one, including a scheduled
+// map change.
+void SetRenownPlaylistOverride(const char[] id)
+{
+    g_PlaylistAdminOverrideSet = true;
+    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), id);
+    g_PlaylistSerial++;
+    g_PlaylistRotationStage = Rotation_Idle;
+    g_PlaylistBlindChanges = 0;
+    g_PlaylistBlindWarned = false;
+    g_PlaylistFailureLogged = false;
+    SetConVarString(g_CvarPlaylist, id);
+}
+
+// The queue took this empty server over for another playlist: switch to it
+// and load the mission it ordered (the next answer names it).
+bool SwitchRenownPlaylistForQueue(const char[] id)
+{
+    int playlist = FindRenownPlaylist(id);
+    if (playlist == -1 || playlist == GetConfiguredRenownPlaylist())
+    {
+        return false;
+    }
+    SetRenownPlaylistOverride(g_RenownPlaylistIds[playlist]);
+    LogMessage("Renown queue moved this empty server to playlist %s", g_RenownPlaylistIds[playlist]);
+    BeginRenownPlaylistRotation(Rotation_Admin, true);
+    return true;
 }
 
 public Action CommandRenownPlaylistSwitch(int client, int args)
@@ -184,16 +221,7 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
         RenownConsole(client, "Playlists: missions, expeditions, blitz, elite, raid, escort, off or default");
         return Plugin_Handled;
     }
-    g_PlaylistAdminOverrideSet = true;
-    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), off ? "" : g_RenownPlaylistIds[playlist]);
-    // Drop anything in flight for the old playlist, including a scheduled
-    // map change.
-    g_PlaylistSerial++;
-    g_PlaylistRotationStage = Rotation_Idle;
-    g_PlaylistBlindChanges = 0;
-    g_PlaylistBlindWarned = false;
-    g_PlaylistFailureLogged = false;
-    SetConVarString(g_CvarPlaylist, off ? "" : g_RenownPlaylistIds[playlist]);
+    SetRenownPlaylistOverride(off ? "" : g_RenownPlaylistIds[playlist]);
     LogAction(client, -1, "\"%L\" set the Renown playlist to %s", client, off ? "off" : g_RenownPlaylistIds[playlist]);
     if (off)
     {

@@ -5,12 +5,15 @@ import {
 	getPlaylistStates,
 	isQueueEntryId,
 	QUEUE_MAX_ENTRIES,
+	type QueueSelection,
+	resolveSelection,
 } from "@renown/game-data";
 
 import {
 	pickableIds,
 	pickGroups,
 	picksLeftOut,
+	queueMark,
 	togglePicks,
 } from "./mission-pick";
 
@@ -52,5 +55,59 @@ describe("Queue all", () => {
 		expect(picksLeftOut(next, available, available)).toBe(4);
 		// An id that is not on screen any more is not counted as cut.
 		expect(picksLeftOut(next, available, ["raid:mvm_gone.pop"])).toBe(0);
+	});
+});
+
+// The stamps agree with "Queues N missions" over them (owner, 13 Dec 2026:
+// with "Only uncompleted" on, the bar said 22 missions and the stamps showed
+// none). Example ids only.
+describe("Queue marks on the stamps", () => {
+	const board = [
+		"missions:mvm_example_a.pop",
+		"missions:mvm_example_b.pop",
+		"missions:mvm_example_c.pop",
+	];
+	// Two mercs: both cleared a, one cleared b.
+	const cleared = [
+		["missions:mvm_example_a.pop", "missions:mvm_example_b.pop"],
+		["missions:mvm_example_a.pop"],
+	];
+	const marks = (selection: QueueSelection) => {
+		const picked = selection.entryIds.filter((id) => board.includes(id));
+		const resolved = resolveSelection(selection, board, cleared);
+		return board.map((id) => queueMark(id, selection, resolved, picked));
+	};
+
+	test("only uncompleted and nothing ticked marks every mission it draws", () => {
+		expect(marks({ entryIds: [], pick: "uncompleted" })).toEqual([
+			null,
+			"auto",
+			"auto",
+		]);
+	});
+
+	test("nothing ticked and the switch off is any mission: no marks", () => {
+		expect(marks({ entryIds: [], pick: "chosen" })).toEqual([null, null, null]);
+	});
+
+	test("a ticked mission everyone cleared reads skipped, not queued", () => {
+		expect(
+			marks({
+				entryIds: ["missions:mvm_example_a.pop", "missions:mvm_example_c.pop"],
+				pick: "uncompleted",
+			})
+		).toEqual(["skipped", null, "ticked"]);
+		expect(
+			marks({
+				entryIds: ["missions:mvm_example_a.pop", "missions:mvm_example_c.pop"],
+				pick: "chosen",
+			})
+		).toEqual(["ticked", null, "ticked"]);
+	});
+
+	test("when every tick is cleared the queue takes them all, so none is skipped", () => {
+		expect(
+			marks({ entryIds: ["missions:mvm_example_a.pop"], pick: "uncompleted" })
+		).toEqual(["ticked", null, null]);
 	});
 });

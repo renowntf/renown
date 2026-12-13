@@ -120,7 +120,7 @@ public Action OnRenownSpellPickupStartTouch(int entity, int other)
     int spell = g_SpellDrops.Get(record, 1);
     g_SpellDrops.Erase(record);
     AddCookieInt(other, g_CookieSpellTokens[spell], 1);
-    RenownChat(other, "+1 {value}%s{reset} spell token: {cmd}!renown{reset} > Spells", g_RenownSpellLabels[spell]);
+    RenownChat(other, "+1 {value}%s{reset} spell token, equip it in {cmd}!spells{reset}", g_RenownSpellLabels[spell]);
     RenownPlayClientSound(other, RENOWN_SOUND_TOKEN_PICKUP);
     if (IsValidEntity(entity))
     {
@@ -182,26 +182,13 @@ bool EquipRenownSpell(int client, const char[] value)
     return true;
 }
 
-void PrintRenownSpellSlot(int client)
-{
-    char equipped[32];
-    GetClientCookie(client, g_CookieEquippedSpell, equipped, sizeof(equipped));
-    int spell = FindRenownSpell(equipped);
-    if (spell == -1)
-    {
-        RenownChat(client, "No spell equipped, tokens drop in Expeditions");
-        return;
-    }
-    RenownChat(client, "Spell equipped: {value}%s{reset}, %d token(s)", g_RenownSpellLabels[spell], GetCookieInt(client, g_CookieSpellTokens[spell]));
-}
-
 public Action CommandEquipSpell(int client, int args)
 {
     if (!IsRenownPlayer(client)) return Plugin_Handled;
     if (args < 1)
     {
-        PrintRenownSpellSlot(client);
-        RenownConsole(client, "Usage: sm_renown_spell <fireball|bats|healing_aura|meteor_shower|teleport|invisibility|plague|skeleton_horde>. Or pick one in !renown > Spells.");
+        RenownConsole(client, "Usage: sm_renown_spell <fireball|bats|healing_aura|meteor_shower|teleport|invisibility|plague|skeleton_horde>. Or pick one in !spells");
+        ShowRenownSpellsMenu(client, 0);
         return Plugin_Handled;
     }
     char value[32];

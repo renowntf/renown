@@ -100,5 +100,13 @@ public void RenownTest_GlobalChat()
     AssertFalse("the last line is not answered yet", CanRenownGlobalChatSend(true, 10.0, 0.0));
     AssertFalse("inside the gap", CanRenownGlobalChatSend(false, 10.0, 10.5));
     AssertTrue("after the gap", CanRenownGlobalChatSend(false, 11.0, 10.5));
+
+    // A merc's public chat goes to the site; team chat and commands do not.
+    AssertTrue("public chat", ShouldRenownRelayChat("say", "gg all"));
+    AssertFalse("team chat", ShouldRenownRelayChat("say_team", "push left"));
+    AssertFalse("a !command", ShouldRenownRelayChat("say", "!renown"));
+    AssertFalse("a silent /command", ShouldRenownRelayChat("say", "/g hello"));
+    AssertFalse("admin chat", ShouldRenownRelayChat("say", "@admins help"));
+    AssertFalse("nothing to say", ShouldRenownRelayChat("say", ""));
 }
 #endif

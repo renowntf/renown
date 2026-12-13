@@ -34,7 +34,9 @@ import { NO_STORE } from "./game-server-shared";
 // Both need the sync token and a server id from the allow-list, like every
 // game server route. A line from a game takes the same checks as one from
 // the site (chat-post.ts): mutes and bans, the rate limit, the length and
-// the word filter.
+// the word filter. A merc's ordinary match chat comes the same way with
+// `local`: it shows on the site under the server's name, and the other
+// servers' polls leave it out (chat-store.ts readChatAfter).
 
 const NOT_CONFIGURED = "Chat endpoint is not configured";
 const UNKNOWN_SERVER = "Unknown chat server";
@@ -43,6 +45,8 @@ const gameLineSchema = z
 	.object({
 		/** The class the merc is on, when they have picked one. */
 		classId: z.enum(TF_CLASS_IDS).nullable().optional(),
+		/** Said in the match's own chat, not with `!g`. */
+		local: z.literal(true).optional(),
 		// Cleaned and cut to the chat's lengths before use.
 		name: z.string().max(CHAT_NAME_MAX * 4),
 		serverId: shortIdSchema,
@@ -98,6 +102,7 @@ export function registerChatGameRoutes(app: Hono<AppEnv>): void {
 									...place,
 									classId: sent.classId ?? null,
 									kind: "server",
+									...(sent.local ? { local: true as const } : {}),
 									serverId,
 								},
 							},

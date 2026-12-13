@@ -103,7 +103,7 @@ public void RenownTest_ExpeditionSessions()
     AssertTrue("a wave past the credit bits still pays the wave contract", earnsWaveContract);
     AssertEq("and counts as a cleared wave", cleared, 1);
     AssertEq("five waves: one star", stars, 1);
-    AssertEq("one duck paid on the way, once", ducks, 1);
+    AssertEq("one star counted on the way, once", ducks, 1);
     AssertEq("best wave and contracts read the merc's own wave", mercWave, 5);
     AssertEq("peak threat is the highest seen", peak, 9);
     AssertTrue("the session has its own run id on this map", runIdMine);

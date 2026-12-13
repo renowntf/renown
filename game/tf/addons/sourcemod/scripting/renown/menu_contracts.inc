@@ -8,6 +8,20 @@
 
 // ---- Contracts ----------------------------------------------------------
 
+// One way to say how far along anything is, on every screen: "3/10" or
+// "Done".
+void DrawRenownProgressLine(Panel panel, const char[] label, bool done, int progress, int target)
+{
+    if (done)
+    {
+        DrawRenownPanelLine(panel, "%s: Done", label);
+    }
+    else
+    {
+        DrawRenownPanelLine(panel, "%s: %d/%d", label, progress, target);
+    }
+}
+
 bool IsRenownContractInPlay(int contract)
 {
     if (contract < 0 || contract >= g_ContractCount)
@@ -52,6 +66,9 @@ void ShowRenownContractsMenu(int client, int firstItem)
     // the contracts of this map.
     AddRenownRotationMenuSection(client, menu, RENOWN_ROTATION_DAILY);
     AddRenownRotationMenuSection(client, menu, RENOWN_ROTATION_WEEKLY);
+    // Class mastery is one line for the class in play; its 45 contracts
+    // count on every map, so listing them here buried this map's own.
+    AddRenownMasteryMenuItem(client, menu);
     menu.AddItem("", "This map", ITEMDRAW_DISABLED);
     // Open contracts first, finished ones after.
     for (int pass = 0; pass < 2; pass++)
@@ -59,7 +76,7 @@ void ShowRenownContractsMenu(int client, int firstItem)
         for (int contract = 0; contract < g_ContractCount; contract++)
         {
             // A bonus objective is listed inside its contract.
-            if (!IsRenownContractInPlay(contract) || g_ContractParent[contract] != RENOWN_CONTRACT_NO_PARENT)
+            if (!IsRenownContractInPlay(contract) || g_ContractParent[contract] != RENOWN_CONTRACT_NO_PARENT || IsRenownMasteryContract(contract))
             {
                 continue;
             }
@@ -73,18 +90,18 @@ void ShowRenownContractsMenu(int client, int firstItem)
             if (completed)
             {
                 done++;
-                FormatEx(display, sizeof(display), "%s (done)", g_ContractDisplayNames[contract]);
+                FormatEx(display, sizeof(display), "  %s  Done", g_ContractDisplayNames[contract]);
             }
             else
             {
-                FormatEx(display, sizeof(display), "%s  %d/%d", g_ContractDisplayNames[contract], progress, g_ContractTarget[contract]);
+                FormatEx(display, sizeof(display), "  %s  %d/%d", g_ContractDisplayNames[contract], progress, g_ContractTarget[contract]);
             }
             menu.AddItem(g_ContractIds[contract], display);
         }
     }
     if (total == 0)
     {
-        menu.AddItem("", "No contracts count on this map", ITEMDRAW_DISABLED);
+        menu.AddItem("", "  No contracts count on this map", ITEMDRAW_DISABLED);
     }
     menu.SetTitle("Contracts\n%d of %d done on this map\n ", done, total);
     menu.ExitBackButton = true;
@@ -116,6 +133,11 @@ public int RenownContractsMenuHandler(Menu menu, MenuAction action, int client, 
         return 0;
     }
     g_RenownContractsMenuFirst[client] = menu.Selection;
+    if (StrEqual(contractId, "mastery"))
+    {
+        ShowRenownMasteryPanel(client);
+        return 0;
+    }
     int rotationSlot = GetRenownRotationMenuSlot(contractId);
     if (rotationSlot != -1)
     {
@@ -144,15 +166,25 @@ void ShowRenownContractPanel(int client, int contract)
     bool completed;
     int progress = GetRenownContractDisplayProgress(client, contract, completed);
     Panel panel = new Panel();
-    panel.SetTitle(g_ContractDisplayNames[contract]);
-    if (completed)
+    char cadence[48];
+    if (StrEqual(g_ContractCadence[contract], "daily", false))
     {
-        panel.DrawText("Complete");
+        strcopy(cadence, sizeof(cadence), "Resets every day");
+    }
+    else if (StrEqual(g_ContractCadence[contract], "weekly", false))
+    {
+        strcopy(cadence, sizeof(cadence), "Resets every week");
+    }
+    else if (StrEqual(g_ContractCadence[contract], "loop", false))
+    {
+        strcopy(cadence, sizeof(cadence), "Team contract, starts over when done");
     }
     else
     {
-        DrawRenownPanelLine(panel, "Progress: %d of %d", progress, g_ContractTarget[contract]);
+        strcopy(cadence, sizeof(cadence), "Lasts the whole season");
     }
+    SetRenownPanelHead(panel, g_ContractDisplayNames[contract], "%s", cadence);
+    DrawRenownProgressLine(panel, "Progress", completed, progress, g_ContractTarget[contract]);
     int objectives[8];
     int objectiveCount = GetContractObjectives(contract, objectives, sizeof(objectives));
     for (int index = 0; index < objectiveCount; index++)
@@ -160,23 +192,14 @@ void ShowRenownContractPanel(int client, int contract)
         int objective = objectives[index];
         bool objectiveDone;
         int counted = GetRenownContractDisplayProgress(client, objective, objectiveDone);
-        DrawRenownPanelLine(panel, "Bonus: %s  %d/%d  (+%d each)%s", g_ContractDisplayNames[objective], counted, g_ContractTarget[objective], g_ContractPoints[objective], objectiveDone ? "  done" : "");
-    }
-    if (StrEqual(g_ContractCadence[contract], "daily", false))
-    {
-        panel.DrawText("Resets every day");
-    }
-    else if (StrEqual(g_ContractCadence[contract], "weekly", false))
-    {
-        panel.DrawText("Resets every week");
-    }
-    else if (StrEqual(g_ContractCadence[contract], "loop", false))
-    {
-        panel.DrawText("Team contract, starts over when done");
-    }
-    else
-    {
-        panel.DrawText("Lasts the whole season");
+        if (objectiveDone)
+        {
+            DrawRenownPanelLine(panel, "Bonus: %s  Done", g_ContractDisplayNames[objective]);
+        }
+        else
+        {
+            DrawRenownPanelLine(panel, "Bonus: %s  %d/%d, +%d each", g_ContractDisplayNames[objective], counted, g_ContractTarget[objective], g_ContractPoints[objective]);
+        }
     }
     if (g_ContractRewardCosmetic[contract][0] != '\0')
     {

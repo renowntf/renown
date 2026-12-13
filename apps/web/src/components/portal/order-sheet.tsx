@@ -37,6 +37,7 @@ import { ClearedBefore, ClearedStamp, ClearXp } from "./clear-marks";
 import { EnlistAction } from "./enlist-action";
 import { ExpeditionServers } from "./expedition-servers";
 import { LiveMatchAction } from "./live-match-action";
+import { ModeHelp } from "./mode-help";
 import { PlayAction } from "./play-action";
 import { QueueAction } from "./queue-action";
 import { Breakable, Coin, Glyph } from "./shared";
@@ -119,8 +120,9 @@ export function OrderSheet({
 			</span>
 			<div className="pl-sheet__head">
 				<Coin glyph={playlist.id} />
-				<div>
+				<div className="pl-sheet__name">
 					<h2>{playlist.label}</h2>
+					<ModeHelp modifiers={current.modifiers} playlist={playlist} />
 				</div>
 			</div>
 

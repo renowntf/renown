@@ -298,6 +298,34 @@ public void RenownTest_ChargeLook()
     AssertChargeChecks(bot > 0 && merc > 0 ? 19 : 1);
 }
 
+// A Chaos kill leaves its Spell Shards on the floor as one of the moonbase
+// crystals Titan used, remembered as a shard drop worth all ten.
+public void RenownTest_ShardCrystal()
+{
+    float origin[3];
+    AssertEq("no crystal for no shards", CreateRenownShardCrystal(origin, 0), -1);
+    int crystal = CreateRenownShardCrystal(origin, RENOWN_CHAOS_KILL_SHARDS);
+    AssertTrue("a crystal pickup was made", crystal > 0 && IsValidEntity(crystal));
+    if (crystal <= 0 || !IsValidEntity(crystal))
+    {
+        return;
+    }
+    char name[64], model[PLATFORM_MAX_PATH];
+    GetEntPropString(crystal, Prop_Data, "m_iName", name, sizeof(name));
+    GetEntPropString(crystal, Prop_Data, "m_ModelName", model, sizeof(model));
+    AssertTrue("named as a shard drop", StrEqual(name, "renown_shard_drop"));
+    AssertTrue("wears a moonbase crystal", StrEqual(model, MDL_SHARD_CRYSTALS[0]) || StrEqual(model, MDL_SHARD_CRYSTALS[1]));
+    int record = FindDropRecord(crystal);
+    AssertTrue("remembered as a drop", record != -1);
+    if (record != -1)
+    {
+        AssertEq("pays Spell Shards", g_Drops.Get(record, 1), view_as<int>(Drop_SpellShards));
+        AssertEq("pays all ten", g_Drops.Get(record, 4), RENOWN_CHAOS_KILL_SHARDS);
+    }
+    RemoveDropRecord(crystal);
+    AcceptEntityInput(crystal, "Kill");
+}
+
 // Each trait sets its state and clears it again; the roll is two distinct.
 public void RenownTest_ChaosTraits()
 {

@@ -281,11 +281,6 @@ export function playerProgressionFromProgress(
 		careerXp,
 		careerXpForLevel: career.xpForLevel,
 		careerXpToNext: career.xpToNext,
-		duckPassLevel: Math.min(
-			DEFAULT_PROGRESSION.duckPassMaxLevel,
-			Math.max(0, Math.trunc(nonNegativeNumber(progress.xp?.duckPassLevel)))
-		),
-		ducks: stats.ducksEarned,
 		missionsCompleted: stats.missionsCompleted,
 		seasonGrade: season.grade,
 		seasonLevel: season.level,

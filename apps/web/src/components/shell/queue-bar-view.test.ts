@@ -117,9 +117,9 @@ describe("queueBarView", () => {
 		);
 		expect(view).toMatchObject({
 			clock: "0:45",
-			detail: "Bloodfall, press Join on Play",
+			detail: "Bloodfall, press Join Now on Play",
 			go: "Join on Play",
-			title: "Match found",
+			title: "Match ready",
 		});
 	});
 
@@ -158,7 +158,7 @@ describe("queueBarView", () => {
 		expect(view).toMatchObject({
 			clock: "0:30",
 			detail: "Slot held on Frankfurt 1, press Join on Play",
-			title: "Match found",
+			title: "Match ready",
 		});
 	});
 

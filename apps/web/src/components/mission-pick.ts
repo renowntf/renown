@@ -134,6 +134,36 @@ export function pickSkipped(
 	return candidate && !resolved.entryIds.includes(entryId);
 }
 
+/**
+ * How a stamp shows on the board, so the stamps always agree with the
+ * "Queues N missions" line over them:
+ * - "ticked": the leader ticked it and the queue takes it;
+ * - "auto": nothing is ticked and "only uncompleted" is on, so the queue
+ *   draws it by itself;
+ * - "skipped": ticked, but every member cleared it, so "only uncompleted"
+ *   leaves it out;
+ * - null: the queue does not draw it (or draws any mission).
+ * `picked` is the ticked ids still on the board; `resolved` comes from
+ * resolveSelection over the same board.
+ */
+export type QueueMark = "auto" | "skipped" | "ticked" | null;
+
+export function queueMark(
+	entryId: string,
+	selection: QueueSelection,
+	resolved: ResolvedSelection,
+	picked: readonly string[]
+): QueueMark {
+	if (picked.includes(entryId)) {
+		return pickSkipped(entryId, selection, resolved, picked)
+			? "skipped"
+			: "ticked";
+	}
+	return picked.length === 0 && resolved.entryIds.includes(entryId)
+		? "auto"
+		: null;
+}
+
 /** The members who cleared this entry. */
 export function clearedBy(
 	entryId: string,
