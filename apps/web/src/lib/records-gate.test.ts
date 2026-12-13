@@ -14,7 +14,8 @@ import { RECORDS_CLOSED_PATH, recordsProxy } from "./records-proxy";
 
 // The server's reader of the per-board gate: each kind from the API, each
 // page open while one of its kinds has rows and, for a page of one thing,
-// while that thing has rows. Closed on any failure, kept 30 seconds.
+// while that thing has rows. Closed on any failure, kept 30 seconds. The hub
+// and the maps are game data: open with zero rows, every map with a mission.
 
 const API = "http://api.test";
 const MERC = "76561198000000001";
@@ -96,6 +97,13 @@ describe("boardPlaceOpen: each page, zero rows and one row", () => {
 		"/records",
 		"/records/map",
 		"/records/map/mvm_mannworks",
+		"/records/map/mvm_decoy",
+	])("zero rows: %s stands on game data", async (path) => {
+		expect(await openAt(path, EMPTY_BOARDS)).toBe(true);
+	});
+
+	test.each([
+		"/records/map/no_such_map",
 		"/records/mvm_mannworks_adv",
 		`/records/player/${MERC}`,
 		"/records/run/srv:r0",
@@ -112,18 +120,18 @@ describe("boardPlaceOpen: each page, zero rows and one row", () => {
 		expect(await openAt("/records", state)).toBe(true);
 	});
 
-	test("a map page: its own run, not another map's", async () => {
-		const state: BoardApiState = {
-			...EMPTY_BOARDS,
-			kinds: ["runs"],
-			maps: ["mvm_mannworks"],
-		};
-		expect(await openAt("/records/map", state)).toBe(true);
-		expect(await openAt("/records/map/mvm_mannworks", state)).toBe(true);
-		expect(
-			await openAt("/records/map/mvm_mannworks/opengraph-image", state)
-		).toBe(true);
-		expect(await openAt("/records/map/mvm_decoy", state)).toBe(false);
+	test("a map page: any map with a mission, without asking the API", async () => {
+		const { asked, fetchApi } = boardApi(EMPTY_BOARDS);
+		const paths = [
+			"/records/map/mvm_mannworks",
+			"/records/map/mvm_mannworks/opengraph-image",
+			"/records/map/mvm_decoy",
+		];
+		const open = await Promise.all(
+			paths.map((path) => boardPlaceOpen(place(path), 0, fetchApi))
+		);
+		expect(open).toEqual(paths.map(() => true));
+		expect(asked).not.toContain("/api/renown/stats/maps");
 	});
 
 	test("a mission page: a time on it", async () => {

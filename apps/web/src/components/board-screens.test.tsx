@@ -165,11 +165,14 @@ describe("the old Stats sub-tabs, views of the Records hub now", () => {
 		leaderboards: <p>boards</p>,
 		mvm: <p>mvm</p>,
 	};
-	const hub = (snapshot: PortalSnapshot = withBoards({})) =>
+	const hub = (
+		snapshot: PortalSnapshot = withBoards({}),
+		location = "/records"
+	) =>
 		render(
 			<Hub
 				authenticated={false}
-				location="/records"
+				location={location}
 				mySteamId={null}
 				now={0}
 				onNavigate={stay}
@@ -179,15 +182,19 @@ describe("the old Stats sub-tabs, views of the Records hub now", () => {
 			/>
 		);
 
-	test("zero rows: no view and no screen", () => {
+	test("zero rows: the wall of maps alone, no picker, none of them", () => {
 		const html = hub();
+		expect(html).toContain('data-testid="maps-wall"');
 		expect(html).not.toContain('role="tab"');
 		expect(html).not.toContain("<p>");
 	});
 
 	test("one kind: its views only, the first open screen", () => {
 		answer(store.gateRead, only("levels"));
-		const html = hub();
+		// Records opens on the wall of maps, always first after Missions.
+		expect(hub()).toContain('data-testid="maps-wall"');
+		const html = hub(withBoards({}), "/records?view=achievements");
+		expect(html).toContain(">Maps<");
 		expect(html).toContain(">Classes and weapons<");
 		expect(html).toContain(">Achievements<");
 		expect(html).not.toContain(">Leaderboards<");
@@ -198,7 +205,7 @@ describe("the old Stats sub-tabs, views of the Records hub now", () => {
 
 	test("MvM stats alone: their view and Achievements, their screen first", () => {
 		answer(store.gateRead, only("mvmStats"));
-		const html = hub();
+		const html = hub(withBoards({}), "/records?view=mvm");
 		expect(html).toContain(">MvM stats<");
 		expect(html).toContain(">Achievements<");
 		expect(html).not.toContain(">Leaderboards<");
@@ -227,13 +234,17 @@ describe("the old Stats sub-tabs, views of the Records hub now", () => {
 
 	test("Leaderboards says so only while one has rows", () => {
 		answer(store.gateRead, only("runs"));
-		const runs = hub(withBoards({}, { recentRuns: [RUN] }));
+		const runs = hub(
+			withBoards({}, { recentRuns: [RUN] }),
+			"/records?view=leaderboards"
+		);
 		expect(runs).toContain(">Activity<");
 		expect(runs).not.toContain(">Leaderboards<");
 		expect(runs).toContain("<p>boards</p>");
 		answer(store.gateRead, only("leaderboards", "runs"));
 		const ranked = hub(
-			withBoards({ career: [MERC_ROW] }, { recentRuns: [RUN] })
+			withBoards({ career: [MERC_ROW] }, { recentRuns: [RUN] }),
+			"/records?view=leaderboards"
 		);
 		expect(ranked).toContain(">Leaderboards<");
 		expect(ranked).not.toContain(">Activity<");

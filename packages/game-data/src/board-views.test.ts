@@ -19,16 +19,18 @@ import {
 import { LEVEL_BOARD_SCOPES } from "./level-boards";
 
 // The views inside the pages follow their kinds, and the pages they sit on
-// agree: a page is open exactly when one of its views is.
+// agree: a page is open exactly when one of its views is. The wall of maps
+// is game data and always one of them.
 
 function only(kind: BoardKindId): BoardKinds {
 	return { ...NO_BOARD_KINDS, [kind]: true };
 }
 
 describe("the views of the pages", () => {
-	test("zero rows: no view is open and nothing is shown", () => {
-		expect(openViews(RECORDS_VIEWS, NO_BOARD_KINDS)).toEqual([]);
-		expect(shownView(RECORDS_VIEWS, NO_BOARD_KINDS, "missions")).toBeNull();
+	test("zero rows: only the wall of maps, and Records opens on it", () => {
+		expect(openViews(RECORDS_VIEWS, NO_BOARD_KINDS)).toEqual(["maps"]);
+		expect(shownView(RECORDS_VIEWS, NO_BOARD_KINDS, "missions")).toBe("maps");
+		expect(shownView(RECORDS_VIEWS, NO_BOARD_KINDS, "ranking")).toBe("maps");
 	});
 
 	test("one kind at a time: the hub is open exactly when one of its views is", () => {
@@ -52,15 +54,19 @@ describe("the views of the pages", () => {
 		const feed = only("timerFeed");
 		// The feed alone: the Recent records view, not a Missions view that
 		// would hold only its Latest records side board.
-		expect(openViews(RECORDS_VIEWS, feed)).toEqual(["recent"]);
-		expect(shownView(RECORDS_VIEWS, feed, "missions")).toBe("recent");
-		expect(shownView(RECORDS_VIEWS, feed, "ranking")).toBe("recent");
+		expect(openViews(RECORDS_VIEWS, feed)).toEqual(["maps", "recent"]);
+		expect(shownView(RECORDS_VIEWS, feed, "missions")).toBe("maps");
+		expect(shownView(RECORDS_VIEWS, feed, "ranking")).toBe("maps");
 		expect(shownView(RECORDS_VIEWS, feed, "recent")).toBe("recent");
 		const gauntlet = only("gauntlet");
-		expect(shownView(RECORDS_VIEWS, gauntlet, "missions")).toBe("gauntlet");
+		expect(shownView(RECORDS_VIEWS, gauntlet, "gauntlet")).toBe("gauntlet");
+		expect(shownView(RECORDS_VIEWS, gauntlet, "missions")).toBe("maps");
 		const servers = only("servers");
-		expect(shownView(RECORDS_VIEWS, servers, "missions")).toBe("leaderboards");
+		expect(shownView(RECORDS_VIEWS, servers, "leaderboards")).toBe(
+			"leaderboards"
+		);
 		expect(openViews(RECORDS_VIEWS, servers)).toEqual([
+			"maps",
 			"leaderboards",
 			"achievements",
 		]);
@@ -68,17 +74,19 @@ describe("the views of the pages", () => {
 
 	test("the old Stats sub-tabs are hub views: Leaderboards, with map runs too", () => {
 		expect(openViews(RECORDS_VIEWS, only("runs"))).toEqual([
-			"leaderboards",
 			"maps",
+			"leaderboards",
 			"achievements",
 		]);
 		for (const kind of ["leaderboards", "weapons"] as const) {
 			expect(openViews(RECORDS_VIEWS, only(kind))).toEqual([
+				"maps",
 				"leaderboards",
 				"achievements",
 			]);
 		}
 		expect(openViews(RECORDS_VIEWS, only("levels"))).toEqual([
+			"maps",
 			"leaderboards",
 			"achievements",
 			"classes",
@@ -88,14 +96,20 @@ describe("the views of the pages", () => {
 	test("the merc's own coins never open on a time alone", () => {
 		expect(openViews(RECORDS_VIEWS, only("timer"))).toEqual([
 			"missions",
+			"maps",
 			"ranking",
 		]);
 	});
 
 	test("MvM stats open their own view and nothing else", () => {
 		const mvm = only("mvmStats");
-		expect(openViews(RECORDS_VIEWS, mvm)).toEqual(["mvm", "achievements"]);
-		expect(shownView(RECORDS_VIEWS, mvm, "leaderboards")).toBe("mvm");
+		expect(openViews(RECORDS_VIEWS, mvm)).toEqual([
+			"maps",
+			"mvm",
+			"achievements",
+		]);
+		expect(shownView(RECORDS_VIEWS, mvm, "mvm")).toBe("mvm");
+		expect(shownView(RECORDS_VIEWS, mvm, "leaderboards")).toBe("maps");
 		expect(openViews(RECORDS_VIEWS, only("leaderboards"))).not.toContain("mvm");
 	});
 

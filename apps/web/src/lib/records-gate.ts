@@ -14,7 +14,7 @@ import {
 	isEntityPage,
 	type MapTotalsBoard,
 	MERC_PAGES_PATH,
-	mapHasRuns,
+	mapHasProfile,
 	missionHasTime,
 	pageOpen,
 	parseMercPages,
@@ -136,8 +136,8 @@ export function timerIndex(
 	);
 }
 
-/** Whether the thing a page stands for has rows: the map a run, the mission
- *  a time, the merc a timed run or stats, the run itself. */
+/** Whether the thing a page stands for is there: the map a mission to play
+ *  (game data, no read), the mission a time, the merc a timed run or stats, the run itself. */
 function entityOpen(
 	place: BoardPlace,
 	now: number,
@@ -148,7 +148,7 @@ function entityOpen(
 		keptRead(path, test, false, now, fetchApi);
 	switch (place.page) {
 		case "recordsMap":
-			return mapsBoard(now, fetchApi).then((board) => mapHasRuns(board, id));
+			return Promise.resolve(mapHasProfile(id));
 		case "recordsMission":
 			return timerIndex(now, fetchApi).then((index) =>
 				missionHasTime(index, id)
@@ -189,17 +189,16 @@ export function forgetRecordsGate(): void {
 	kept.clear();
 }
 
-/** The kinds, the maps with runs and the missions with times, read once,
+/** The kinds and the missions with times, read once,
  *  with the mercs a list is about to name (they come from the timed boards). */
 export async function boardsKnown(
 	mercs: Iterable<string> = [],
 	now: number = Date.now(),
 	fetchApi: Fetch = defaultFetch
 ): Promise<BoardsKnown> {
-	const [kinds, maps, index] = await Promise.all([
+	const [kinds, index] = await Promise.all([
 		boardKinds(now, fetchApi),
-		mapsBoard(now, fetchApi),
 		timerIndex(now, fetchApi),
 	]);
-	return { index, kinds, levels: null, maps, mercs: new Set(mercs) };
+	return { index, kinds, levels: null, mercs: new Set(mercs) };
 }

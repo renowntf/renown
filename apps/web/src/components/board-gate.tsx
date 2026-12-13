@@ -14,7 +14,7 @@ import {
 	boardPathOpen,
 	boardPlaceOf,
 	boardShown,
-	mapHasRuns,
+	mapHasProfile,
 	missionHasTime,
 	pageOpen,
 	type RowsOf,
@@ -24,7 +24,6 @@ import type { ReactNode } from "react";
 import {
 	indexRead,
 	levelPicksRead,
-	mapsRead,
 	useMercPageMissing,
 	useMercPages,
 } from "./board-entities-store";
@@ -70,7 +69,6 @@ function placeOf(href: string | null) {
 export function useWayIn(href: string | null): boolean {
 	const place = placeOf(href);
 	const kinds = useBoardKinds().value;
-	const maps = useShared(place?.page === "recordsMap" ? mapsRead : null);
 	// The missions with a time, and the season's (a link to its ranking).
 	const index = useShared(
 		place?.page === "recordsMission" ||
@@ -92,7 +90,6 @@ export function useWayIn(href: string | null): boolean {
 			index: index.value,
 			kinds,
 			levels: levels.answered ? levels.value : null,
-			maps: maps.value,
 			mercs,
 		})
 	);
@@ -106,7 +103,6 @@ export function useWayIn(href: string | null): boolean {
 export function useAddressClosed(href: string): boolean {
 	const place = placeOf(href);
 	const gate = useBoardKinds();
-	const maps = useShared(place?.page === "recordsMap" ? mapsRead : null);
 	const index = useShared(place?.page === "recordsMission" ? indexRead : null);
 	const mercMissing = useMercPageMissing(
 		place?.page === "recordsPlayer" ? place.entity : null
@@ -120,7 +116,7 @@ export function useAddressClosed(href: string): boolean {
 	const id = place.entity ?? "";
 	switch (place.page) {
 		case "recordsMap":
-			return maps.answered && !mapHasRuns(maps.value, id);
+			return !mapHasProfile(id);
 		case "recordsMission":
 			return index.answered && !missionHasTime(index.value, id);
 		case "recordsPlayer":
