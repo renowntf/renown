@@ -3,6 +3,21 @@ title: Global chat and live counts
 description: One chat for renown.tf and every game server, the live counts of who queues, plays and chats, and the chat's rules.
 ---
 
+<PageHero
+  art="/assets/tf2/menu/gravel-pit.webp"
+  alt="The TF2 main menu art for Gravel Pit"
+  kicker="One chat, the site and every server"
+  line="Type on renown.tf or !g in game, and every open chat shows the line at once"
+  facts={[["A line", "300 characters"], ["Kept", "14 days"], ["Opens with", "200 lines"], ["Mentions that notify", "3 a line"]]}
+/>
+
+<InShort>
+- **Everyone reads.** A merc signed in with Steam writes.
+- **In game,** type `!g hello`. `/g` keeps the command out of local chat.
+- **Slow down:** 1 line in 2 seconds, 6 in 30 seconds, no repeats within 30 seconds.
+- **Live counts** show who is queuing, playing and in chat, with no reload.
+</InShort>
+
 Renown has one chat for everyone: a merc writes on renown.tf or types `!g hello` on a game server, and every open chat and every server shows the line at once. Next to it the site shows live counts: how many mercs are queuing, playing and in chat. Both change live, with no need to reload.
 
 ## Rules
@@ -24,6 +39,8 @@ Renown has one chat for everyone: a merc writes on renown.tf or types `!g hello`
 - **Next to a name:** Admin or Mod for staff, the class of the merc's last match, their career level and their title.
 
 ## Live counts
+
+<Facts facts={[["Queuing", "In the queue"], ["Playing", "On live servers"], ["In chat", "Chat open"]]} />
 
 The strip shows three numbers: mercs **queuing**, mercs **playing** on live servers, and mercs **in chat** (with the chat open). It sits in the status strip and on top of the chat panel.
 

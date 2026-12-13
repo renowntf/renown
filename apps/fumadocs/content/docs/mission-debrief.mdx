@@ -1,11 +1,41 @@
 ---
 title: Mission debrief
 description: The end screen of a run, in the manner of TF2's Mann vs. Machine loot screen. Squad objectives, the completion bonus, and each merc's loot, revealed one at a time.
+icon: ScrollText
 ---
+
+<Infobox
+  name="Mission debrief"
+  art="/assets/tf2/mannup/surplus.webp"
+  facts={[["Opens", "When a run ends"], ["Where", "The in-game browser"], ["Squad objectives", "Up to 5"], ["Skip", "Show all"]]}
+  quote="Everything here is earned in game. None of it is sold."
+/>
 
 When a run ends, the game opens the run report in the in-game browser and plays the end screen. The game server works the numbers out; the site only shows them.
 
 ## What plays, in order
+
+<Flow
+  steps={[
+    ["The verdict", "The squad on the run's own map, under a plate with the mission, difficulty, time and stars."],
+    ["Squad objectives", "Up to five tags. Each goal met gives every merc one more loot roll."],
+    ["Completion bonus", "A gold voucher with the XP each merc gets. Paid only on a clear."],
+    ["Squad loot", "A tab per merc. Every drop bursts out of a TF2 prize crate."],
+    ["Head count", "The robot heads you picked up tip out of your sack."],
+    ["Your take", "Your XP line by line and the season pass meter filling."],
+  ]}
+/>
+
+<Faces
+  items={[
+    ["/assets/tf2/mannup/crate-1.webp", "Common", "Comic word, crate smashes"],
+    ["/assets/tf2/mannup/crate-3.webp", "Rare", "Commando and Elite tokens, gold burst"],
+    ["/assets/tf2/mannup/crate-5.webp", "Ultra rare", "Spells, god rays"],
+  ]}
+/>
+
+<Accordions type="multiple">
+<Accordion title="Every step in full">
 
 1. **The verdict.** The squad stands on the run's own map, live in 3D as in the lobby (the map's photo when there is no 3D map), under a paper plate with the mission, difficulty, time and stars. "Mission complete" in green or "Mission failed" in red is stamped on the plate; an Expedition is always "Expedition complete".
 2. **Squad objectives.** Up to five paper tags, one by one. A goal met is stamped "+1 roll": every merc gets one more loot roll. A goal missed is stamped "Missed". A tag can show how close the squad got ("3 of 4 Tanks").
@@ -19,6 +49,12 @@ When a run ends, the game opens the run report in the in-game browser and plays 
 5. **Head count.** The robot heads you picked up tip out of your sack, with each merc's count beside them. Shown only when someone picked up a head. See [Robot heads](/docs/robot-heads).
 6. **Your take.** The reader's XP line by line and in all, and the season pass meter filling, with a "Level up" stamp when a level was gained.
 
+</Accordion>
+<Accordion title="Timing, sound and reduced motion">
+
 A common crate holds the reveal for about half a second, a rare one for 3 s and an ultra rare one for about 5 s (the game holds 17 s). **Show all** skips to the end. With reduced motion turned on, everything shows at once and no burst is drawn. Each step has a sound from the site's sound set (medal, token, quack, level-up, the crate smashes), and none plays with sound off.
+
+</Accordion>
+</Accordions>
 
 Everything here is earned in game. None of it is sold.

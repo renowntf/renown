@@ -1,29 +1,62 @@
 ---
 title: Game modes
 description: The eight Renown playlists, from full Missions and endless Expeditions to Raid, Escort, Invasion and Gauntlet, and how each one plays.
+icon: Swords
 ---
 
-Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules underneath a co-op experience.
+<PageHero
+  art="/assets/tf2/art/gray-horde.webp"
+  alt="Gray Mann's robot army marching out of a hangar"
+  kicker="Eight playlists, one robot army"
+  line="TF2 maps, classes and MvM waves underneath, a co-op game on top"
+  position="50% 40%"
+  facts={[["Playlists", "8"], ["Mercs", "1 to 10"], ["Modifiers", "8"], ["New weekly maps", "Tuesday"]]}
+/>
 
-## Mode overview
+<InShort>
+- **Pick on Play.** Every playlist that is on shows its missions on one board on renown.tf. Picking a mission picks its playlist with it.
+- **Some end, some never do.** Missions, Blitz, Elite Ops and Invasion play to a last wave. Expeditions, Raid and Escort go on as long as you stay. Gauntlet goes on until the squad runs out of Spare Parts.
+- **A lost wave starts again.** As in TF2's own MvM, everyone comes back and the wave is played again.
+- **Down? Wait at your grave.** Any merc can stand on it to revive you, and more helpers are faster.
+</InShort>
 
-| Mode | Map pool | Run shape | Party size |
-| --- | --- | --- | --- |
-| Missions | Official MvM and normal-map AOT routes | The selected population's waves, a named boss, and a finish | Up to 10 mercs |
-| Expedition | Official MvM and normal-map AOT routes | Infinite waves with no final wave | Up to 10 mercs |
-| Raid | Stock MvM maps | Endless robots while the mercs capture 5 control points in order, 10 minutes on the clock | Up to 10 mercs |
-| Escort | Stock MvM maps | Endless robots while the mercs walk the Civilian through 3 drop points, 10 minutes on the clock | Up to 10 mercs |
+## The eight playlists
+
+<PicCards>
+  <PicCard art="/assets/maps/backgrounds/mannworks-1.webp" title="Missions" href="#missions" tags={["1-10 mercs", "1x XP", "Weekly"]}>
+    A full MvM mission, boss wave included. Five routes, new every Tuesday.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/decoy-1.webp" title="Expeditions" href="#expeditions" tags={["1-10 mercs", "1x XP", "Daily"]}>
+    Endless waves on a public server. Drop in, drop out, take your haul home.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/spacepost-1.webp" title="Blitz" href="#playlists" tags={["1-6 mercs", "1.25x XP", "Every 2 hours"]}>
+    The last three waves of a mission, with starting cash and one modifier.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/ghost-town-1.webp" title="Elite Ops" href="#playlists" tags={["3-10 mercs", "1.5x XP", "Weekly"]}>
+    Advanced, Expert and Nightmare missions with two modifiers.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/rottenburg-1.webp" title="Raid" href="/docs/raid-and-escort" tags={["1-10 mercs", "1.25x XP", "Weekly"]}>
+    Capture 5 control points in order, 10 minutes on the clock.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/bigrock-1.webp" title="Escort" href="/docs/raid-and-escort" tags={["1-10 mercs", "1.25x XP", "Weekly"]}>
+    Walk the Civilian through 3 drop points, 10 minutes on the clock.
+  </PicCard>
+  <PicCard art="/assets/tf2/menu/invasion.webp" title="Invasion" href="#invasion" tags={["1-6 mercs", "1.25x XP", "Weekly"]}>
+    MvM the other way round: you are the robots and you carry the bomb.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/underworld-1.webp" title="Gauntlet" href="/docs/gauntlet" tags={["1-6 mercs", "1.25x XP", "Weekly"]}>
+    A roguelike run: a perk after every wave, 3 Spare Parts, and it can be lost.
+  </PicCard>
+</PicCards>
 
 ## Playlists
 
 Every game server runs one playlist. The Play screen shows the missions of
-every playlist that are on now on one mission board (no tabs): one band per
-playlist with its countdown and modifiers, and a postcard per mission. Picking
-a postcard picks its playlist with it. The chips above the board filter by
-mode, by what is not cleared yet and by where mercs are playing; the board can
-also be sorted by end time, difficulty or mercs, and the choice is kept in the
-browser. With a queue, the party leader ticks missions for the queue on the
-board too. The website and the game servers always agree on what is live.
+every playlist that is on now on one mission board, one band per playlist with
+its countdown and modifiers and a postcard per mission. The chips above the
+board filter by mode, by what is not cleared yet and by where mercs are
+playing, and the board sorts by end time, difficulty or mercs. The website and
+the game servers always agree on what is live.
 
 | Playlist | Rules underneath | Rotation | Party | XP |
 | --- | --- | --- | --- | --- |
@@ -36,62 +69,92 @@ board too. The website and the game servers always agree on what is live.
 | Invasion | A full mission played as the robots on BLU: deploy the bomb to win a wave, RED is Defender Bots | Three Intermediate or Advanced stock missions, new every Tuesday 00:00 UTC | 1-6 | 1.25x |
 | Gauntlet | A roguelike squad run on Expedition rules: a perk to pick after every wave, 3 Spare Parts for the squad, a boss every 5th wave; it can be lost | Three maps from the Expedition pool, new every Tuesday 00:00 UTC | 1-6 | 1.25x |
 
-Raid and Escort run on the Expedition rules. Both keep off the Expedition maps
-of the week's first day when the pool has room and run Big Squad every other week.
-Their entries read
-"5 points · map" and "3 legs · map".
+### Modifiers
 
-Modifiers: Glass Cannon (+50% damage dealt and taken), Charge Surge (every
-robot's charge roll goes one class higher, so stock robots come Overcharged and
-there are more Megacharged and Chaos robots, with more loot; Expeditions only,
-so Blitz and Elite Ops never roll it), Low Gravity (40% gravity), Bloodlust (no
-regen, robot kills heal 40), Hardcore (no grave revives), Double XP, x10 (ten
-times the cash from every credit and ten times the clip and reserve ammo;
-Renown XP stays the same; Blitz only), and No Respawns ("Revives only": downed
-mercs never respawn, not even at the end of a wave; only a grave revive brings
-them back. When every merc is down a Mission's run is lost, and an
-Expedition's wave starts again with everyone back; Raid in odd weeks, Escort
-in even weeks).
+| Modifier | What it does | Where |
+| --- | --- | --- |
+| Glass Cannon | +50% damage dealt and taken | Any playlist that rolls it |
+| Charge Surge | Every robot's charge roll goes one class higher: stock robots come Overcharged, more come Megacharged and Chaos, with more loot | Expeditions only, so never Blitz or Elite Ops |
+| Low Gravity | 40% gravity | Any playlist that rolls it |
+| Bloodlust | No regen, robot kills heal 40 | Any playlist that rolls it |
+| Hardcore | No grave revives | Any playlist that rolls it |
+| Double XP | XP is doubled | Any playlist that rolls it |
+| x10 | Ten times the cash from every credit and ten times the clip and reserve ammo. Renown XP stays the same | Blitz only |
+| No Respawns | "Revives only": downed mercs never respawn, not even at the end of a wave. Only a grave revive brings them back | Raid in odd weeks, Escort in even weeks |
+
+<Accordions type="multiple">
+<Accordion title="Rotation details">
+
+Raid and Escort run on the Expedition rules. Both keep off the Expedition maps
+of the week's first day when the pool has room and run Big Squad every other
+week. Their entries read "5 points · map" and "3 legs · map".
 
 After a mission ends (or a Raid or Escort run ends) the server changes to the
 playlist's next map. When the rotation moves on and the current map is no
 longer in it, an empty server switches at once and a busy one finishes the run
 first. The Play screen only offers a server that runs the playlist you picked.
+Picking a postcard picks its playlist with it, and with a queue the party
+leader ticks missions for the queue on the board too. The board's sort is kept
+in the browser.
 
-### No Respawns
+</Accordion>
+<Accordion title="No Respawns">
 
 With No Respawns a merc who goes down never comes back on their own, not
 when a wave ends either. The grave and its revive marker work as always, and a
 grave revive is the only way back. When every merc on RED is down nobody is
 left to revive anyone, and a second later the robots win the round, as with a
-deployed bomb. That loses the wave, never the run: the wave starts again with
-every merc back, and the run goes on. It works in any playlist that rolls it.
+deployed bomb. That loses the wave: the wave starts again with every merc
+back, and the run goes on. It works in any playlist that rolls it.
 
-### A lost wave
+</Accordion>
+<Accordion title="A lost wave">
 
 A lost wave (a deployed bomb, a captured flag in Attack on Teufort, or a wipe
-under No Respawns) never ends the run, in any mode. As in TF2's own MvM, the
-wave starts again with everyone back, and the run, its clock and everyone's
-sack go on. There is no end screen and nobody is queued away. A run ends only
-when the mission is won, the map changes, or a Gauntlet runs out of Spare
-Parts. A timed attempt still stops at a lost wave.
+under No Respawns) starts again with everyone back, as in TF2's own MvM, and
+the run, its clock and everyone's sack go on. There is no end screen and
+nobody is queued away. A timed attempt still stops at a lost wave. Gauntlet
+and Invasion have their own limits: see [Gauntlet](/docs/gauntlet) and
+[Invasion](#invasion) below.
+
+</Accordion>
+</Accordions>
 
 ## Missions
 
-Missions is the finite MvM route. The website, MOTD, HUD, contracts, and server announcements all call it Missions. A weekly map and Mission contract define the route, the party holds through the mission's waves, and a boss cache closes the run. Every robot in a Mission is the one the mission's own waves made.
+<Infobox
+  name="Missions"
+  art="/assets/renown/bosses/goal/sir-nukesalot.webp"
+  facts={[["Waves", "The mission's own"], ["Ends with", "A boss and a cache"], ["Party", "1 to 10"], ["New routes", "Tuesday 00:00 UTC"], ["Robots", "Never charged"]]}
+  quote="Every robot in a Mission is the one the mission's own waves made."
+/>
+
+Missions is the finite MvM route. The website, MOTD, HUD, contracts, and server announcements all call it Missions. A weekly map and Mission contract define the route, the party holds through the mission's waves, and a boss cache closes the run.
 
 Nobody readies up in a Mission the queue started: once every merc the queue sent is in, the server readies the squad and the wave starts, before the first wave and after each one (see [Lobby and queue](/docs/lobby-and-queue)).
 
 ## Expeditions
 
-Expeditions are the infinite mode: a free-for-all public server like any TF2 server, with robots that never stop coming. They have no bomb and no hatch objective. The wave counter never reaches a victory state, and an Expedition is never lost: it is a drop-in, drop-out server. If the robots take a wave, the wave starts again and the run goes on. A busy server keeps its map after the daily window moves on and changes once it is empty. What a merc risks and takes home is the haul, see Extraction below.
+Expeditions are the infinite mode: a free-for-all public server like any TF2
+server, with robots that never stop coming. No bomb, no hatch, no last wave,
+and an Expedition is never lost. What a merc risks and takes home is the haul.
+
+<Flow
+  steps={[
+    ["Join any time", "Straight onto RED, mid-wave included. Nobody readies up."],
+    ["Threat climbs", "Every cleared wave is Threat + 1. The robots get tougher with it."],
+    ["Fill your haul", "Each credit you pick up adds bonus XP to your haul."],
+    ["Extract", "Stand on the RED Teleporter for 6 seconds to take the haul home."],
+  ]}
+/>
 
 ### Join any time
 
 - The server is public: it is in the TF2 server browser as `Renown`, with the tags `renown,expedition` and no password.
-- A merc who joins goes straight onto RED and spawns as soon as they pick a class, mid-wave included. Nothing waits for anyone to ready up.
+- A merc who joins goes straight onto RED and spawns as soon as they pick a class, mid-wave included.
 - Up to 6 mercs, or 10 when the day rolls Big Squad. Robots at once are 8 plus one per merc, at most 24, and one more for every 4 threat levels.
 - The site's Expeditions card lists every live server with its map, threat, mercs and your ping, and a Join now button (see [Lobby and queue](/docs/lobby-and-queue)).
+- A busy server keeps its map after the daily window moves on and changes once it is empty.
 
 ### Threat, not a shared wave count
 
@@ -104,15 +167,25 @@ A server that never ends must not hand a new joiner wave 200. Players see **Thre
 | Mercs leave | Over the new ceiling, threat falls to it when the next wave starts |
 | The server empties | Threat 1 |
 
+<Accordions type="multiple">
+<Accordion title="What threat changes">
+
 Threat drives the robots, never a reset or a jump of the TF2 round (that would respawn everyone): robot health +5% per level times Big Squad's +12% per merc over 6, the charge grade odds (rolled by threat instead of the wave), robots at once, and from threat 5 a share of stock robots comes as a giant (1% more per level, at most 15%). TF2's own endless escalation (bot upgrade cash and Tank health per wave) follows threat too.
 
-### Your session
+</Accordion>
+<Accordion title="Your session">
 
 Each merc's run is their own session, from the moment they are on RED: the waves they survived on RED, the highest threat while they were there and the time played. Stars (one per 10 waves), best wave, wave contracts and the run rows read the session, never the server's wave. A session is saved after every cleared wave (a crash loses at most one), and closed when the merc leaves, the map changes or an objective ends the run. Each session is its own run on the boards.
 
-### Robots spawn anywhere
+</Accordion>
+<Accordion title="Robots spawn anywhere">
 
 On MvM maps and on normal (AOT) maps alike, a robot is moved a moment after it spawns to a place on the map's own nav mesh: a walkable area wide enough for it, never in a spawn room or a hazard that hurts, at least 1,500 units from every merc, out of every merc's sight, away from the last places robots came. Groups of 2 to 5 come together around one place. Giants need room for their size. When no place passes, the robot stays at the map's own spawn. Tanks keep the map's track.
+
+A robot shows the MvM teleporter effect only while it arrives. The effect is removed once the robot is placed; it is not a permanent aura.
+
+</Accordion>
+</Accordions>
 
 ### Map pool
 
@@ -125,13 +198,27 @@ Every stock MvM map, plus Badlands as an AOT route.
 - Team objectives loop forever. By default this is the Courier escort described below. On a map without a nav mesh, the party instead protects two extra-health Engineer defenders that stand still, earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
 - Random 2x credit events can appear in any mode, including Expeditions. The MOTD, the site, and chat announce each event and its time window so players can join while it is live.
 
-A robot shows the MvM teleporter effect only while it arrives. The effect is removed once the robot is placed; it is not a permanent aura.
-
 ### Extraction
+
+<Infobox
+  name="Extraction"
+  art="/assets/tf2/art/red-teleporter.webp"
+  facts={[["Opens", "Every 3 cleared waves"], ["Open for", "60 seconds"], ["Stand on it", "6 seconds"], ["Haul share", "20%, +10% a wave"], ["Leave early", "Haul lost"]]}
+/>
 
 An Expedition has no last wave, so its stake is the haul. Credit XP is paid at
 once, as in every mode. On top of it each credit pickup fills the picker's
-**haul**: bonus XP that only becomes theirs when they take it out.
+**haul**: bonus XP that only becomes theirs when they take it out on the RED
+Teleporter.
+
+The credit XP hint carries the haul ("Haul 1240 XP · Teleporter in 2 waves"),
+and `!live` shows it with the state of the Teleporter. Extractions, the XP
+banked and the best haul are counted in your stats, and a contract can ask for
+extractions or for the XP taken out. Extraction only runs in Expeditions;
+Missions, Blitz and Elite Ops are unchanged.
+
+<Accordions type="multiple">
+<Accordion title="All the extraction rules">
 
 | Rule | Value |
 | --- | --- |
@@ -150,19 +237,18 @@ where a haul could be banked without a fight; a wave survived only counts for
 mercs who are alive when it ends. On a map with no nav spots the Teleporter
 appears where a merc is standing, outside the spawn room.
 
-The credit XP hint carries the haul ("Haul 1240 XP · Teleporter in 2 waves"),
-and `!live` shows it with the state of the Teleporter.
-Extraction only runs in Expeditions; Missions, Blitz and Elite Ops are
-unchanged.
-
-Extractions, the XP banked and the best haul are counted in your stats, and a
-contract can ask for extractions or for the XP taken out.
+</Accordion>
+</Accordions>
 
 ### Escort
 
-Every few waves a **Mann Co. Courier** joins RED and walks to a drop point
+Every 3rd wave a **Mann Co. Courier** joins RED and walks to a drop point
 while the robots try to stop it. It works like a payload cart with a pulse:
-it only walks while a living merc is close, and if it dies the escort fails.
+it only walks while a living merc is close. Get it there and every merc on RED
+earns 250 XP; if it dies the escort fails and the run goes on.
+
+<Accordions type="multiple">
+<Accordion title="All the escort rules">
 
 | Rule | Value |
 | --- | --- |
@@ -185,19 +271,32 @@ point of its path after four.
 On a map without a nav mesh the escort stays off, and the standing Engineers
 from the old objective take its place.
 
+</Accordion>
+</Accordions>
+
 ### Halloween bosses
 
-Every few cleared waves one of TF2's Halloween bosses crashes the next wave as
-a side objective: the **Horseless Headless Horsemann**, **MONOCULUS!**,
-**Merasmus** or the **Skeleton King**. They are TF2's own entities, so they
-look, sound and fight as on the Halloween maps, health bar included.
+The wave after every 4th cleared wave, one of TF2's own Halloween bosses
+crashes in as a side objective, health bar and all. Bring it down within 2
+minutes and every merc who hit it earns 250 XP.
+
+<Faces
+  items={[
+    ["/assets/renown/bosses/horsemann.png", "Horseless Headless Horsemann", "3,000 + 1,200 per merc"],
+    ["/assets/renown/bosses/monoculus.png", "MONOCULUS!", "4,000 + 1,400 per merc"],
+    ["/assets/renown/bosses/merasmus.png", "Merasmus", "6,000 + 1,800 per merc"],
+    ["/assets/renown/bosses/skeleton_king.png", "Skeleton King", "2,500 + 800 per merc"],
+  ]}
+/>
+
+<Accordions type="multiple">
+<Accordion title="All the boss rules">
 
 | Rule | Value |
 | --- | --- |
 | When | Expeditions (Raid and Escort too): the wave after every 4th cleared wave |
 | Which | Random, never the same boss twice in a row |
 | Where | 20 seconds into the wave, on a spot the robots also arrive on, best about 1,300 units from the nearest merc |
-| Health | Horsemann 3,000 + 1,200 per merc, MONOCULUS! 4,000 + 1,400, Merasmus 6,000 + 1,800, Skeleton King 2,500 + 800 |
 | Sides | The Horsemann and Merasmus attack anyone in reach, robots too. MONOCULUS! and the Skeleton King fight for BLU and only go after the mercs |
 | Time | 2 minutes. Then it leaves, and nobody gets anything |
 | Reward | 250 XP for every merc on RED who hit it, and for a Medic healing one of them when it goes down |
@@ -209,6 +308,9 @@ it (15 Collector points), a merc credited when it goes down has **defeated**
 it (25 more). Defeats count in your stats, and contracts can ask for them by
 boss, by wave and by the merc's class.
 
+</Accordion>
+</Accordions>
+
 ## Raid and Escort
 
 The Raid and Escort playlists are Expeditions with a timed objective on top:
@@ -218,12 +320,27 @@ points. They are never lost either. Their rules are on
 
 ## Invasion
 
+<Infobox
+  name="Invasion"
+  art="/assets/renown/robots/renders/heavy_giant.webp"
+  facts={[["You play", "The robots, on BLU"], ["Against", "Defender Bots"], ["Win a wave", "Deploy the bomb"], ["Party", "1 to 6"], ["XP", "1.25x"]]}
+/>
+
 Invasion is Mann vs. Machine the other way round, in the spirit of Potato's
 Operation Rewired Rampage and Creators.TF's Digital Directive: every player
 joins the robot horde on BLU, carries the bomb to the hatch and deploys it,
 while RED is held by AI defenders. The playlist is weekly like Missions
-(three Intermediate or Advanced stock missions, new every Tuesday), a stock
-team of 1 to 6, and 1.25x XP. The waves are the mission's own.
+(three Intermediate or Advanced stock missions, new every Tuesday), and the
+waves are the mission's own.
+
+A deployed bomb wins the wave. If RED clears it, the wave is lost and starts
+again; 3 lost in a row end the run as lost and the mission starts again from
+wave 1. Two stats are Invasion's own, bombs deployed and defenders destroyed,
+and the contracts "Special delivery" (deploy 10 bombs) and "Hostile takeover"
+(destroy 200 defenders) count them.
+
+<Accordions type="multiple">
+<Accordion title="All the Invasion rules">
 
 | Rule | How it plays |
 | --- | --- |
@@ -241,11 +358,11 @@ team of 1 to 6, and 1.25x XP. The waves are the mission's own.
 | Holograms | The robot hologram signs are turned round so they point the other way. Other playlists never see this |
 | Map messages | A map message meant for RED (such as "the upper gate has been enabled") is shown to BLU too |
 
-Progression works as in every other playlist: XP, contracts, stats. Two
-stats are Invasion's own: bombs deployed and defenders destroyed. The
-contracts "Special delivery" (deploy 10 bombs) and "Hostile takeover" (destroy
-200 defenders) count them. A won wave also counts for contracts on completed
-waves.
+Progression works as in every other playlist: XP, contracts, stats. A won
+wave also counts for contracts on completed waves.
+
+</Accordion>
+</Accordions>
 
 ## Gauntlet
 
@@ -282,18 +399,40 @@ MvM Medic healing effect at the grave.
 
 ## Shared combat rules
 
-- Charged robots, like mo.co's charged monsters: most robots are stock, and a few roll a charge class, Overcharged, Megacharged or Chaos. About 1 robot in 9 is charged at wave 1, rising each wave to about 1 in 3.6 from wave 20. Of the charged ones, 85% are Overcharged, 12% Megacharged and 3% Chaos. Sentry Busters and bosses are never charged.
-- Charged robots roll in Expeditions only. Missions, Blitz and Elite Ops are timed and ranked, so every robot there is the one the mission made, and a clear time never depends on a lucky or unlucky roll.
-- Spells, spell book pickups, the double-tap sprint and dropping or picking up weapons also work in Expeditions only (Raid and Escort included). Missions, Blitz, Elite Ops and Attack on Teufort play with TF2's own MvM rules, so nobody can set a record with them.
-- Overcharged: size 1.3x, health 2x, damage to mercs 1.3x, fires 10% faster. Electric blue outline and a small TF2 electric Unusual effect. 25 XP to the killer, a token 40% of the time.
-- Megacharged: size 1.65x, health 4.5x, damage 1.75x, fires 30% faster, moves 15% faster. Gold outline and gold electricity. One chat line when it arrives (at most one every 10 seconds). 150 XP and always a token.
-- Chaos: Megacharged stats plus two different Chaos traits, a purple outline and a Halloween spellbook effect. The server is told its traits in chat, with a Halloween spell sound. 400 XP, always a token plus a second Elite token, and a Spell Shard crystal worth 10 shards, dropped where it fell for the first merc who picks it up.
+Most robots are stock. A few roll a charge class, and the higher the class,
+the bigger, tougher and better paid the robot. Charged robots roll in
+Expeditions only: Missions, Blitz and Elite Ops are timed and ranked, so a
+clear time never depends on a lucky roll.
+
+| Charge | Size | Health | Damage | Look | Pays |
+| --- | --- | --- | --- | --- | --- |
+| Overcharged | 1.3x | 2x | 1.3x, fires 10% faster | Electric blue outline | 25 XP, a token 40% of the time |
+| Megacharged | 1.65x | 4.5x | 1.75x, fires 30% faster, moves 15% faster | Gold outline and gold electricity | 150 XP, always a token |
+| Chaos | 1.65x | 4.5x | 1.75x, plus two Chaos traits | Purple outline, spellbook effect | 400 XP, a token plus an Elite token, and a 10-shard Spell Shard crystal |
+
+<Accordions type="multiple">
+<Accordion title="Charge odds, caps and Chaos traits">
+
+- About 1 robot in 9 is charged at wave 1, rising each wave to about 1 in 3.6 from wave 20. Of the charged ones, 85% are Overcharged, 12% Megacharged and 3% Chaos. Sentry Busters and bosses are never charged.
+- Overcharged robots wear a small TF2 electric Unusual effect. A Megacharged robot gets one chat line when it arrives (at most one every 10 seconds). A Chaos robot's traits are told to the server in chat, with a Halloween spell sound, and its Spell Shard crystal drops where it fell for the first merc who picks it up.
 - Chaos traits: **Vampiric** heals 50% of the damage it deals; **Regenerating** heals 2% of its maximum health a second; **Ironclad** takes 35% less damage and is not knocked back; **Volatile** blows up a second after it dies, with the Sentry Buster's warning sound first (150 damage at the centre, half at the 200 unit edge, not through walls); **Haste** moves 40% faster; **Uber Pulse** is ubered for 3 seconds every 15; **Kritz Bursts** has crits for 4 seconds every 10; **Hexed** marks the mercs it hits for death for 5 seconds.
 - Caps: a charged robot is at most 1.9x size and a charged giant 2.2x (a robot the mission already made bigger keeps its size); a giant gets at most 3x health and 1.5x damage.
 - A bot plays many robots in a run: when it spawns as its next robot, every charge bonus, trait, outline, tint and effect of the last one is taken off.
 - Charged robots are combat for robots only. Nothing about them is sold, and mercs gain nothing purchasable from them.
+
+</Accordion>
+<Accordion title="Credits, drops and spells">
+
 - MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates get 10% of it as XP too. A live 2x event is a separate multiplier and does not change who owns the pickup.
 - Generic class/weapon token drops are separate picker-only drops.
+- Spells, spell book pickups, the double-tap sprint and dropping or picking up weapons also work in Expeditions only (Raid and Escort included). Missions, Blitz, Elite Ops and Attack on Teufort play with TF2's own MvM rules, so nobody can set a record with them.
+
+</Accordion>
+<Accordion title="Last robots, the guide and chat commands">
+
 - The last robots of a wave are marked: once 3 or fewer robots are left to destroy (the server setting `renown_last_robots`, 0 turns it off), every robot still alive gets a marker above it for the mercs, "Robot", "Giant robot" or "Tank", with the distance, seen through walls. Sentry Busters keep TF2's own warning, and Invasion has no markers.
 - New players can type `!guide` (or open `!renown` > How it works) for a short in-game guide to the chat commands, Spell Shards, tokens and spells.
 - Every screen of the `!renown` menu has its own command too: `!live`, `!playlist`, `!stats`, `!contracts`, `!mastery`, `!tokens`, `!spells`, `!armory`, `!guide` and `!site`. `!renown contracts` works the same way.
+
+</Accordion>
+</Accordions>

@@ -3,6 +3,8 @@ title: Daily orders and weekly operations
 description: The rotating daily and weekly contracts on the Contracts tab, what they pay, when they reset, and how rerolls work.
 ---
 
+<Facts facts={[["Daily orders", "3 a day"], ["Weekly operations", "5 to 7"], ["Free reroll", "1 a day"], ["Weekly star", "5,000 XP"]]} />
+
 Daily orders and weekly operations are the rotating contracts at the top of the Contracts tab on the site and of the in-game Contracts menu. The site and every game server show you the same board.
 
 ## What the player sees
@@ -11,12 +13,25 @@ On **Contracts**, above daily duty:
 
 - **Daily orders.** Three contract cards, new every day at **00:00 UTC**, with a live countdown ("New orders in 5 h 12 m"; hover shows the reset in the player's own time). Each card has its title, objective, map or mission when it has one, a progress bar, its pay (XP, and Australium bars, shown as the gold bar and the number), and a **Reroll** button. A finished order gets a green **COMPLETE** stamp.
 - **Weekly operations.** Five to seven larger cards with the map's photo, new every **Tuesday 00:00 UTC**, with their own countdown. Finishing all of them earns the **weekly star**, a bonus pay shown under the cards.
-- **ConTracker plating.** The device the map sits in starts in **Gravel** and is re-plated **Bronze** at 25 finished contracts, **Silver** at 50 and **Australium** at 68, as TF2's own ConTracker is for contract points. Every finished season contract, daily order and weekly operation counts once, for good; the weekly star does not. The plate under the device shows the count and what is left to the next plating, and the new plating sweeps in the first time you see it.
+- **ConTracker plating.** The device is re-plated as finished contracts add up (see below).
 - **Tab badge.** The Contracts tab (and the phone dock) shows the daily orders done today, as `2/3`.
 - **Signed out:** today's orders and this week's operations, read only, with no progress and the reroll off ("Sign in to reroll"). The sign-in strip sits at the top of the tab.
 - **Sounds:** the paper sound on a reroll, the medal sound when an order or the weekly star completes while the page is open.
 
 In game, `!contracts` (or `!renown` > Contracts) shows Daily orders and Weekly operations at the top. The game says in chat when an order, an operation or the weekly star is complete, and tells everybody at 00:00 UTC (and on Tuesday) that new orders are posted. Rerolls are made on the site.
+
+### ConTracker plating
+
+<Faces
+  items={[
+    ["/assets/tf2/contracker/pda-gravel.webp", "Gravel", "From the start"],
+    ["/assets/tf2/contracker/pda-bronze.webp", "Bronze", "25 contracts"],
+    ["/assets/tf2/contracker/pda-silver.webp", "Silver", "50 contracts"],
+    ["/assets/tf2/contracker/pda-australium.webp", "Australium", "68 contracts"],
+  ]}
+/>
+
+The device the map sits in starts in **Gravel** and is re-plated **Bronze** at 25 finished contracts, **Silver** at 50 and **Australium** at 68, as TF2's own ConTracker is for contract points. Every finished season contract, daily order and weekly operation counts once, for good; the weekly star does not. The plate under the device shows the count and what is left to the next plating, and the new plating sweeps in the first time you see it.
 
 ## Rerolls
 
@@ -29,5 +44,7 @@ Rerolls live on your Steam account. An account made with email sees "Link your S
 - Each order or operation can be rerolled once a period (a day or a week).
 
 ## Pay
+
+<Facts facts={[["Daily order", "500 to 900 XP"], ["Daily order, bars", "1"], ["Weekly operation", "2,500 to 4,000 XP"], ["Weekly operation, bars", "3"]]} />
 
 **1 Australium bar** per daily order and **3 bars** per weekly operation. A daily order pays 500 to 900 XP, an operation 2,500 to 4,000 XP. The weekly star pays 5,000 XP and 9 bars. Each order pays once.

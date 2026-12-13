@@ -3,16 +3,45 @@ title: Seasons
 description: The season in force, what starts over when a new season begins, and what you keep.
 ---
 
+<PageHero
+  art="/assets/tf2/menu/full-moon.webp"
+  alt="TF2 main menu art under a full moon"
+  kicker="A new season, a fresh climb"
+  line="Season XP, the pass, season contracts and the season board start over. Your career and items stay."
+  facts={[["Season level", "1 to 100"], ["Then", "Season stars"], ["Dates", "UTC"], ["Items kept", "All"]]}
+/>
+
 Renown runs in seasons. The season in force is %season%, from %season-dates%. Its name and dates are the ones renown.tf shows on the masthead and the season pass.
 
 Season dates are UTC. When a season ends, the next one starts the day after, and from then on a new season starts every month, numbered on from the one before.
 
 ## What a season counts
 
+<PicCards small>
+  <PicCard art="/assets/tf2/contracker/star-on.webp" fit="contain" title="Season level" href="/docs/levels" tags={["Up to 100"]}>
+    Every XP counts for your career and the season.
+  </PicCard>
+  <PicCard art="/assets/renown/items/season-pass.webp" fit="contain" title="Season pass" href="/docs/season-pass" tags={["Free"]}>
+    A reward on every level.
+  </PicCard>
+  <PicCard art="/assets/renown/medals/season-finisher.webp" fit="contain" title="Season contracts" href="/docs/contracts" tags={["Medals"]}>
+    Each one pays its medal.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/mannhattan-1.webp" title="Season board" href="/docs/stats" tags={["Records"]}>
+    Only the season in force.
+  </PicCard>
+</PicCards>
+
+<Accordions type="multiple">
+<Accordion title="Each one in a line">
+
 - **Season XP and the season level.** Every XP you earn counts twice: once for your career, once for the season. The season level follows the TF2 Casual curve up to level 100 (172,000 season XP). Season XP past level 100 is season overtime and pays season stars. See [Levels](/docs/levels).
 - **The season pass.** The pass of %season% has a free reward on every level. Your pass level comes from your season XP. See [Season pass](/docs/season-pass).
 - **Season contracts and medals.** Season contracts run for the season's dates. Finishing one pays its medal. See [Contracts](/docs/contracts).
 - **The season leaderboard.** The Season board on Records lists only the season in force. See [Records](/docs/stats).
+
+</Accordion>
+</Accordions>
 
 ## When a new season starts
 

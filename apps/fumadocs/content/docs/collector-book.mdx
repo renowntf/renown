@@ -3,6 +3,21 @@ title: Collector's Book
 description: The album on the Items page that shows every item there is to earn in Renown, which ones a merc has, and how to get the rest.
 ---
 
+<PageHero
+  art="/assets/tf2/menu/upward.webp"
+  alt="The TF2 main menu art for Upward"
+  kicker="One mount for every item there is"
+  line="The album on the Items page, at renown.tf/items#book"
+  facts={[["Chapters", "Up to 8"], ["A map stamp", "15 points"], ["Every mission cleared", "+10"], ["Signed out", "Browse only"]]}
+/>
+
+<InShort>
+- **Every item has a mount.** Owned items fill in, in full colour. Missing ones are a dashed outline with a number.
+- **Point at a mount** to see how to get it, with your progress where the game counts one.
+- **Robots go Not seen, Seen, Collected.** Only helping destroy one collects it.
+- **Map stamps** come from clearing missions, and gain a gold frame when every mission on the map is done.
+</InShort>
+
 The backpack shows what you hold. The Collector's Book shows everything there is to earn: one mount for every item, filled in once you have earned it.
 
 It lives on the Items page, next to the backpack, at renown.tf/items#book. Your [Collector level](./progression#collector-level) sits at the top of the book.
@@ -21,6 +36,30 @@ A Mann Co. ring binder lying open: RED boards, brass rings, a cream page with in
 
 The book shows a chapter only when it has items.
 
+<PicCards small>
+  <PicCard art="/assets/renown/medals/season-finisher.webp" fit="contain" title="Medals" tags={["Season", "Grades", "Years"]}>
+    Finish the season contract, reach a season level, serve a full year.
+  </PicCard>
+  <PicCard art="/assets/renown/items/spell-fireball.webp" fit="contain" title="Spells" tags={["Tokens", "Imprints"]}>
+    A spell token on your profile, or an imprint bought with Spell Shards.
+  </PicCard>
+  <PicCard art="/assets/renown/items/token-heavy-elite.webp" fit="contain" title="Tokens" tags={["Class", "Weapon"]}>
+    Hold at least one right now.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/mannworks-1.webp" title="Map stamps" tags={["Mann Co.", "Teufort", "Community"]}>
+    Clear any mission on the map.
+  </PicCard>
+  <PicCard art="/assets/renown/bosses/goal/sir-nukesalot.webp" fit="contain" title="Enemies" tags={["Bosses", "Giants", "Ranks"]}>
+    Help destroy the robot on a wave.
+  </PicCard>
+  <PicCard art="/assets/renown/cosmetics/hats/team-captain.webp" fit="contain" title="Hats, Paints, Unusuals" tags={["Catalog"]}>
+    In your backpack. These add no Collector points.
+  </PicCard>
+</PicCards>
+
+<Accordions type="multiple">
+<Accordion title="Every chapter, its sets and when an item counts">
+
 | Chapter | Sets | Counts as collected when |
 | --- | --- | --- |
 | Medals | Season medals, Smissmas stamps (in a Smissmas season), Season grades, Years of service | The season contract is finished; the Smissmas contract is finished; the season level is reached (1, 26, 51, 76); the full year with Renown is served |
@@ -30,6 +69,9 @@ The book shows a chapter only when it has items.
 | Enemies | Halloween bosses, Bosses, Giants, The ranks, Support and Tank | You help destroy the robot on a wave (see [Enemies](#enemies)); a Halloween boss when it turns up on your wave |
 | Hats, Paints, Unusuals | Hats by class, paint cans by price, unusual effects | It is in your backpack |
 
+</Accordion>
+</Accordions>
+
 The Tokens page lays the tokens out as a table: a column for each class and weapon slot, a row for each tier, with a key to the four tiers.
 
 The Hats, Paints and Unusuals chapters are read from the Mann Co. Catalog and your backpack, and they add no Collector points.
@@ -37,6 +79,14 @@ The Hats, Paints and Unusuals chapters are read from the Mann Co. Catalog and yo
 ## Enemies
 
 Every robot in the Enemies chapter goes through three steps, all read from what the game servers report about you, never from a mission clear alone.
+
+<Flow
+  steps={[
+    ["Not seen", "A shadow and a number. Its file shows a silhouette."],
+    ["Seen", "It walked in on your wave while you were on RED. The mount turns grey."],
+    ["Collected", "You killed it, assisted, or damaged it before it died. Full colour, with your count."],
+  ]}
+/>
 
 - **Not seen.** The mount shows the robot's shadow and its number, and its file shows it as a silhouette.
 - **Seen.** The robot walked in on your wave while you were on RED. Its mount shows the robot in grey, and its info box says "seen, not collected".

@@ -3,13 +3,32 @@ title: Progression and economy
 description: MvM-credit XP, tiered class and weapon tokens, stars, spells, the season pass, and earned-only cosmetics.
 ---
 
+<PageHero
+  art="/assets/tf2/menu/upward.webp"
+  alt="TF2 main menu art"
+  kicker="Pick up credits, level up"
+  line="One XP fills your career level, your season level and the season pass together"
+  facts={[["Career levels", "1 to 150"], ["Weekly 2x bank", "100,000 XP"], ["Token tiers", "4"], ["Stars a clear", "1 to 5"]]}
+/>
+
+<InShort>
+- **Credits are XP.** The picker gets 100% of a credit bundle as XP, living teammates 10%.
+- **One XP for everything.** Credits, stars, coins and contracts all fill career, season and pass together.
+- **Tokens extend MvM upgrades** for good: 4 qualities, combined 20, 10 and 5 to the next.
+- **Fast clears earn stars,** 1 to 5 against the wave's par.
+- **Earned, not bought.** Nothing made from TF2's art is sold, and nothing changes combat.
+</InShort>
+
 Renown has two level tracks and one gameplay XP source. The server records the result; the website is the readable interface around it.
 
 ## MvM credits are XP
 
 The normal money dropped by MvM robots remains physical. When a player picks up a bundle, that player receives 100% of its value as career XP and season XP. Living teammates get 10% of it as XP too, which fills their levels and season pass the same way, but not the picker's credit stat.
 
-Career level is permanent. Season level resets with the season. Both use the TF2 Casual Mode curve: levels 1 to 25 use 750 XP steps, 26 to 50 use 1,250, 51 to 75 use 2,000, 76 to 100 use 3,000, 101 to 125 use 4,500, and 126 to 150 use 7,000. That puts level 25 at 18,000 XP, level 50 at 48,750, level 100 at 172,000, and level 150 at 455,500. The six grade bands are Civilian, Freelance, Mercenary, Commando, Assassin, and Elite, 25 levels each. The season pass level comes from your season XP too, so there is no separate battle-pass currency (see [Season pass](#season-pass)).
+Career level is permanent. Season level resets with the season. Both use the TF2 Casual Mode curve: levels 1 to 25 use 750 XP steps, 26 to 50 use 1,250, 51 to 75 use 2,000, 76 to 100 use 3,000, 101 to 125 use 4,500, and 126 to 150 use 7,000. That puts level 25 at 18,000 XP, level 50 at 48,750, level 100 at 172,000, and level 150 at 455,500. The six grade bands are Civilian, Freelance, Mercenary, Commando, Assassin, and Elite, 25 levels each.
+
+<Facts facts={[["Civilian", "1 to 25"], ["Freelance", "26 to 50"], ["Mercenary", "51 to 75"], ["Commando", "76 to 100"], ["Assassin", "101 to 125"], ["Elite", "126 to 150"]]} />
+ The season pass level comes from your season XP too, so there is no separate battle-pass currency (see [Season pass](#season-pass)).
 
 ## Seasons
 
@@ -39,6 +58,15 @@ Tokens are the only bonus upgrade currency in Renown; MvM cash remains the in-ru
 | Weapon token | A specific primary, secondary, or melee upgrade lane. |
 | Spell token | A Halloween spell inventory entry; only one spell type can be equipped at once. |
 
+<Faces
+  items={[
+    ["/assets/renown/items/token-soldier-freelance.webp", "Freelance", "20 make 1 Mercenary"],
+    ["/assets/renown/items/token-soldier-mercenary.webp", "Mercenary", "10 make 1 Commando"],
+    ["/assets/renown/items/token-soldier-commando.webp", "Commando", "5 make 1 Elite"],
+    ["/assets/renown/items/token-soldier-elite.webp", "Elite", "The top tier"],
+  ]}
+/>
+
 The four token qualities are **Freelance → Mercenary → Commando → Elite**. Combine 20 of the first tier into one second-tier token, 10 second-tier tokens into one third-tier token, and 5 third-tier tokens into one Elite token. A token can only fill its corresponding quality extension. MvM cash still pays for normal in-run Upgrade Station purchases; Renown tokens extend that lane permanently on the server.
 
 Charged robots in Expeditions pay better: an Overcharged robot gives its killer 25 XP and drops a Mercenary token 40% of the time, a Megacharged one 150 XP and always a Commando token, and a Chaos one 400 XP, always an Elite token plus a second one, and a Spell Shard crystal worth 10 shards for the first merc who picks it up. The assister gets half the XP. Stock robots drop a Freelance token now and then. See [Drops and upgrades](./drops-and-upgrades#charged-robots).
@@ -55,13 +83,7 @@ Each Mission, Blitz or Elite Ops wave and each finished mission earns **1 to 5 s
 - **The squad's damage:** the health of the robots, Tanks and bosses that must die, over the squad's damage: 150 per merc per second in wave 1, 25 more each wave as credits turn into upgrades, at most 350.
 - **The par:** the longer of the two, blended so a wave near both takes longer than either, plus 20 seconds for the robots' walk into the fight, at least 45 seconds.
 
-| Clear time | Stars |
-| --- | --- |
-| At or under par | 5 |
-| Up to 1.25 x par | 4 |
-| Up to 1.5 x par | 3 |
-| Up to 2 x par | 2 |
-| Any slower clear | 1 |
+<Facts facts={[["At or under par", "5 stars"], ["Up to 1.25x par", "4 stars"], ["Up to 1.5x par", "3 stars"], ["Up to 2x par", "2 stars"], ["Any slower clear", "1 star"]]} />
 
 The squad is the mercs on RED averaged over the wave (1 to 10), so a smaller squad gets a longer par. The wave's enemy count is read at its start: more robots than the mission names stretch the damage part. A Workshop mission gets a par from that enemy count. A mission's stars compare its cleared waves' time, without the breaks between waves, with the sum of their pars.
 
@@ -96,6 +118,8 @@ Everything in the Collector's Book is worth Collector points, and the points mak
 | A map stamp (a mission cleared on the map), plus all its missions cleared | 15, plus 10 |
 | An upgrade token held, one per kind, tier and class or slot: Freelance to Elite | 2, 4, 8, 16 |
 
+<Facts facts={[["Level 5", "Pack Rat"], ["Level 10", "Hoarder"], ["Level 20", "Curator"], ["Level 30", "Archivist"], ["Level 40", "Connoisseur"], ["Level 50", "Mann Co. Collector", "collectors"]]} />
+
 - Milestone levels give a title: 5 Pack Rat, 10 Hoarder, 20 Curator, 30 Archivist, 40 Connoisseur, 50 Mann Co. Collector. Level 50 also turns the merc's name Collector's red on the site.
 - A milestone is kept once reached. Spending tokens can lower the points and the level, but never takes a title away.
 - A new milestone is announced once: the game says it in chat, and a full Book is news for the whole server.
@@ -112,6 +136,11 @@ Club badges for how long a merc has served, like Steam's Years of Service badge.
 
 ## Daily duty
 
+The Mann Co. punch card in short; the whole card is on [Daily duty](./daily-duty).
+
+<Accordions type="multiple">
+<Accordion title="Daily duty rules">
+
 The Mann Co. punch card, kept for the live game so mercs have a reason to come back every day. A day runs midnight to midnight UTC, the same for every merc.
 
 - **Punching in.** On the site (Contracts, "Daily duty"), or by clearing one wave on any Renown server: a cleared wave punches the day by itself, and the game says so in chat. One punch a day; a second the same day changes nothing.
@@ -122,6 +151,9 @@ The Mann Co. punch card, kept for the live game so mercs have a reason to come b
 - **Squad Banner.** Planted on the site, it waits for the merc's next mission on any Renown server. Then everybody in that mission earns +10% XP until it ends, and the game says who planted it. One banner flies per mission: a squadmate's stays planted for their next one. A merc holds at most 3 and plants one at a time.
 - **Steam.** The card needs Steam linked, since rewards are paid to the Steam account. Without Steam the site hides the card.
 - Earned only, never sold, and nothing touches combat.
+
+</Accordion>
+</Accordions>
 
 ## Season pass
 
@@ -144,6 +176,19 @@ Every season has a battle pass. The pass of %season% has a free reward on every 
 - Every reward is free and earned by playing. Nothing in the pass is for sale.
 
 ## Halloween spell slot
+
+<Faces
+  items={[
+    ["/assets/renown/items/spell-fireball.webp", "Fireball"],
+    ["/assets/renown/items/spell-bats.webp", "Bats"],
+    ["/assets/renown/items/spell-healing-aura.webp", "Healing Aura"],
+    ["/assets/renown/items/spell-meteor-shower.webp", "Meteor Shower"],
+    ["/assets/renown/items/spell-teleport.webp", "Teleport"],
+    ["/assets/renown/items/spell-invisibility.webp", "Invisibility"],
+    ["/assets/renown/items/spell-plague.webp", "Plague"],
+    ["/assets/renown/items/spell-skeleton-horde.webp", "Skeleton Horde"],
+  ]}
+/>
 
 Spells are on in Expeditions (Raid and Escort included) on every map, not only Halloween rotations. Missions, Blitz, Elite Ops and Attack on Teufort are timed or played stock, so spells are off there. In an Expedition, players can find spell tokens for Fireball, Bats, Healing Aura, Meteor Shower, Teleport, Invisibility, Plague, and Skeleton Horde. The profile stores one equipped spell type at a time; the action slot is the in-game cast surface.
 

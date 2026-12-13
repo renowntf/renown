@@ -1,13 +1,68 @@
 ---
 title: Renown
 description: The player guide for Renown, co-op Mann vs. Machine for TF2 with seasons, contracts and eight playlists.
+icon: House
 ---
+
+<PageHero
+  art="/assets/tf2/menu/mvm.webp"
+  alt="Mann vs. Machine menu art from TF2"
+  kicker="Co-op Mann vs. Machine, with a memory"
+  line="Your waves, maps and classes, plus what a run is worth afterwards"
+  facts={[["Mercs per team", "Up to 10"], ["Playlists", "8"], ["Sign in", "Steam"], ["Price", "Free"]]}
+/>
 
 Renown is a persistent co-op game layer for Team Fortress 2. It keeps Mann vs. Machine waves, maps, classes and pickups, and adds what a run is worth afterwards: levels, contracts, medals, items and records. The website at [renown.tf](https://renown.tf) is the lobby, profile, contract board, Loadout, leaderboards and Mann Co. Catalog.
 
-<Callout type="info" title="The short version">
-  Pick a playlist on renown.tf, queue alone or with a party of up to 10 mercs, and play MvM on Renown's servers. The MvM credits you pick up are your own XP, contracts pay medals and XP, and Australium bars from play buy cosmetics in the Mann Co. Catalog. Nothing is sold for real money.
-</Callout>
+<InShort title="The short version">
+- **Pick and queue.** Pick a playlist on renown.tf, queue alone or with a party of up to 10 mercs, and play MvM on Renown's servers.
+- **Credits are XP.** The MvM credits you pick up are your own XP. Contracts pay medals and XP.
+- **Bars buy items.** Australium bars from play buy cosmetics in the Mann Co. Catalog.
+- **Nothing is sold.** Nothing is sold for real money.
+</InShort>
+
+## Start here
+
+<PicCards small>
+  <PicCard art="/assets/tf2/art/gray-horde.webp" title="Game modes" href="/docs/game-modes">
+    Missions, endless Expeditions and the other playlists.
+  </PicCard>
+  <PicCard art="/assets/tf2/mannup/ticket.webp" fit="contain" title="Lobby and queue" href="/docs/lobby-and-queue">
+    Parties, the queue and joining a server.
+  </PicCard>
+  <PicCard art="/assets/renown/medals/tank-buster.webp" fit="contain" title="Contracts" href="/docs/contracts">
+    Daily, weekly and season contracts and what they pay.
+  </PicCard>
+  <PicCard art="/assets/renown/items/token-soldier-elite.webp" fit="contain" title="Progression and economy" href="/docs/progression">
+    Credit XP, levels, tokens, stars and Australium bars.
+  </PicCard>
+  <PicCard art="/assets/tf2/menu/full-moon.webp" title="Seasons" href="/docs/seasons">
+    The season in force, what it resets and what stays.
+  </PicCard>
+  <PicCard art="/assets/renown/items/season-pass.webp" fit="contain" title="Season pass" href="/docs/season-pass">
+    A reward on every level, earned by playing.
+  </PicCard>
+  <PicCard art="/assets/renown/currency/australium-bar.webp" fit="contain" title="Cosmetics and items" href="/docs/cosmetics">
+    The Loadout, Australium bars and the Mann Co. Catalog.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/mannhattan-1.webp" title="Records" href="/docs/stats">
+    Leaderboards, time trials, maps and achievements.
+  </PicCard>
+</PicCards>
+
+## The Renown loop
+
+<Flow
+  steps={[
+    ["Pick a playlist", "Open renown.tf and pick a playlist on Play. The site shows what each playlist runs now and the week's Missions."],
+    ["Queue", "Queue alone or with your party. Up to 10 mercs defend together."],
+    ["Clear the waves", "Clear the MvM waves. Some robots roll a threat grade and arrive away from the robot spawn."],
+    ["Pick up credits", "The picker gets the credit value as career and season XP; living teammates get 10% of it as XP too."],
+    ["Spend tokens", "Collect class and weapon tokens, combine their quality tiers, and use them to extend your MvM upgrades for good."],
+    ["Revive", "Revive downed mercs by standing on their grave marker. More helpers make the revive faster."],
+    ["Cash in", "After the run, read the debrief, claim your season pass rewards, and spend your Australium bars in the Mann Co. Catalog."],
+  ]}
+/>
 
 ## Renown against normal MvM
 
@@ -31,30 +86,10 @@ Sign in on renown.tf with Steam. Every game feature lives on your Steam account:
 
 The game servers are closed right now. While none runs, the site says "Servers are closed right now".
 
-## Start here
-
-<Cards>
-  <Card title="Game modes" href="/docs/game-modes" description="Missions, endless Expeditions and the other playlists." />
-  <Card title="Lobby and queue" href="/docs/lobby-and-queue" description="Parties, the queue and joining a server." />
-  <Card title="Contracts" href="/docs/contracts" description="Daily, weekly and season contracts and what they pay." />
-  <Card title="Progression and economy" href="/docs/progression" description="Credit XP, levels, tokens, stars and Australium bars." />
-  <Card title="Seasons" href="/docs/seasons" description="The season in force, what it resets and what stays." />
-  <Card title="Season pass" href="/docs/season-pass" description="A reward on every level, earned by playing." />
-  <Card title="Cosmetics and items" href="/docs/cosmetics" description="The Loadout, Australium bars and the Mann Co. Catalog." />
-  <Card title="Records" href="/docs/stats" description="Leaderboards, time trials, maps and achievements." />
-</Cards>
-
-## The Renown loop
-
-1. Open renown.tf and pick a playlist on Play. The site shows what each playlist runs now and the week's Missions.
-2. Queue alone or with your party. Up to 10 mercs defend together.
-3. Clear the MvM waves. Some robots roll a threat grade and arrive away from the robot spawn.
-4. Pick up MvM credits. The picker gets the credit value as career and season XP; living teammates get 10% of it as XP too.
-5. Collect class and weapon tokens, combine their quality tiers, and use them to extend your MvM upgrades for good.
-6. Revive downed mercs by standing on their grave marker. More helpers make the revive faster.
-7. After the run, read the debrief, claim your season pass rewards, and spend your Australium bars in the Mann Co. Catalog.
-
 ## Vocabulary
+
+<Accordions type="multiple">
+<Accordion title="Words you will see on renown.tf">
 
 | Term | Meaning |
 | --- | --- |
@@ -65,5 +100,8 @@ The game servers are closed right now. While none runs, the site says "Servers a
 | Tokens | Tiered class and weapon drops that extend MvM upgrades for good. |
 | Australium bars | The one currency, earned in play from contracts, waves, extraction hauls and levels, never bought. Bars buy items in the Mann Co. Catalog. |
 | Run record | A finished Mission or Expedition: the squad, the map, the wave, the time and the result. |
+
+</Accordion>
+</Accordions>
 
 In Expeditions some robots arrive charged: Overcharged, Megacharged or Chaos, bigger, tougher and better paid. See [Drops and upgrades](/docs/drops-and-upgrades).

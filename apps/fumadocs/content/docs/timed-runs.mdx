@@ -3,6 +3,22 @@ title: Timed runs
 description: The mission timer, world records, personal bests, season bests, splits, boards, points, rank titles and the in-game timer commands.
 ---
 
+<PageHero
+  art="/assets/maps/backgrounds/mannworks-2.webp"
+  alt="Mannworks, a stock MvM map"
+  kicker="Every clear is on the clock"
+  line="World records, personal bests and splits, kept like a surf or jump server keeps them"
+  facts={[["Kept to", "0.001 s"], ["Tracks", "3"], ["Squad boards", "5"], ["Rank titles", "7"]]}
+/>
+
+<InShort>
+- **Only waves in play count.** Setup and ready-up between waves never do.
+- **Be there at wave 1 and at the end** to get the time. Late joiners are listed, not timed.
+- **Every board is one mission, one track, one squad size,** all time or this season.
+- **Personal bests earn points,** points rank you, and your rank gives a title in TF2 quality colours.
+- **`!wr`, `!pb`, `!top`, `!splits`** in game, and `!hud` to hide the timer.
+</InShort>
+
 Every cleared mission is a timed run, kept the way surf, bhop and jump servers keep their times. Each mission has world records, personal bests, season bests and splits for every wave, and every merc with a time earns points and a rank title.
 
 The game servers and the site follow the same rules, so a time means the same thing everywhere.
@@ -21,11 +37,17 @@ Only a run that ends with the last wave cleared is timed. A lost or abandoned ru
 
 Each mission can be timed on three tracks. Each track is its own set of boards, like the main track and bonus tracks of a surf map.
 
-| Track | Route |
-| --- | --- |
-| Full mission | The whole mission from wave 1 (the Missions playlist) |
-| Blitz | The Blitz route, from its late start wave to the end |
-| Elite Ops | The whole mission under Elite Ops modifiers |
+<PicCards small>
+  <PicCard art="/assets/maps/backgrounds/mannworks-1.webp" title="Full mission" tags={["Missions"]}>
+    The whole mission from wave 1.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/spacepost-1.webp" title="Blitz" tags={["Blitz"]}>
+    From the Blitz route's late start wave to the end.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/ghost-town-1.webp" title="Elite Ops" tags={["Elite Ops"]}>
+    The whole mission under Elite Ops modifiers.
+  </PicCard>
+</PicCards>
 
 Expeditions have no end, so they keep their best-wave board instead of a timer.
 
@@ -33,13 +55,7 @@ Expeditions have no end, so they keep their best-wave board instead of a timer.
 
 Every run counts on the **Any squad** board, and also on the board of its squad size:
 
-| Class | Mercs |
-| --- | --- |
-| Any squad | Every run |
-| Solo | 1 |
-| Duo | 2 |
-| 3-4 mercs | 3 or 4 |
-| 5+ mercs | 5 to 10 |
+<Facts facts={[["Any squad", "Every run"], ["Solo", "1"], ["Duo", "2"], ["3-4 mercs", "3 or 4"], ["5+ mercs", "5 to 10"]]} />
 
 The squad size is the number of mercs who count for the run (see below), not the number of players who were ever in the server.
 
@@ -86,6 +102,8 @@ points = 10 x waves
 - `finishers` is the number of mercs with a time on the board. When a merc is the only finisher, the middle part is the full 100.
 - The top ten bonus by place is 200, 150, 120, 100, 85, 70, 60, 50, 45 and 40.
 
+<Facts facts={[["Record, 8 waves, 10 finishers", "380 pts"], ["10th place, same board", "120 pts"], ["Top ten bonus, 1st", "+200"], ["Top ten bonus, 10th", "+40"]]} />
+
 For example, on an 8-wave mission with 10 finishers, the record is worth 80 + 100 + 200 = 380 points and 10th place is worth 80 + 0 + 40 = 120 points. Points are rounded to whole numbers.
 
 A merc's ranking points are the sum of the points of their personal bests on every board of the **Any squad** class, all time or for one season. Mercs are ranked by points. On equal points, more records goes first, then the merc who first set a time earlier.
@@ -94,15 +112,8 @@ A merc's ranking points are the sum of the points of their personal bests on eve
 
 The ranking gives each merc a rank title, named after TF2 item qualities and drawn in their colours. The share is of all ranked mercs, counted from the top.
 
-| Title | Who |
-| --- | --- |
-| Collector's | The single top merc |
-| Unusual | Top 1% |
-| Strange | Top 5% |
-| Genuine | Top 15% |
-| Vintage | Top 35% |
-| Unique | Top 70% |
-| Normal | Everyone else |
+<Facts facts={[["The single top merc", "Collector's", "collectors"], ["Top 1%", "Unusual", "unusual"], ["Top 5%", "Strange", "strange"], ["Top 15%", "Genuine", "genuine"], ["Top 35%", "Vintage", "vintage"], ["Top 70%", "Unique", "unique"], ["Everyone else", "Normal", "normal"]]} />
+
 
 Each tier holds at least one merc, so second place is always at least Unusual.
 
