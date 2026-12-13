@@ -6,9 +6,9 @@ import {
 	me,
 	merc,
 	PRIVATE_REPLY,
-	type SteamReply,
 	SOLDIER_REPORT,
 	START,
+	type SteamReply,
 	setClock,
 	signIn,
 	steamReplies,
@@ -306,5 +306,95 @@ describe("Custom names from Steam", () => {
 			{ defindex: 378, position: "head", quality: 6 },
 		]);
 		expectSiteReadsAsSent(body);
+	});
+});
+
+describe("Strange counters", () => {
+	const strange = [
+		{ count: 8500, type: 0 },
+		{ count: 56, type: 39 },
+	];
+
+	test("a game report keeps an item's counters, its own first", async () => {
+		const body = await reportedLoadout("soldier", [
+			{
+				defindex: 205,
+				killstreak: 3,
+				position: "primary",
+				quality: 11,
+				sheen: 7,
+				slot: 0,
+				strange,
+			},
+			{ defindex: 54, position: "head", quality: 14, slot: -1 },
+		]);
+		expect(classItems(body, "soldier")).toEqual([
+			{
+				defindex: 205,
+				killstreak: 3,
+				position: "primary",
+				quality: 11,
+				sheen: 7,
+				strange,
+			},
+			{ defindex: 54, position: "head", quality: 14 },
+		]);
+		expectSiteReadsAsSent(body);
+	});
+
+	test("the Steam backpack's kill eater attributes reach the loadout", async () => {
+		const float = (raw: number) =>
+			new Float32Array(new Uint32Array([raw]).buffer)[0];
+		const bits = (value: number) =>
+			new Uint32Array(new Float32Array([value]).buffer)[0];
+		const reply: SteamReply = () =>
+			Response.json({
+				result: {
+					items: [
+						{
+							attributes: [
+								{ defindex: 214, float_value: float(8500), value: 8500 },
+								{ defindex: 292, float_value: 0, value: 0 },
+								{ defindex: 379, float_value: float(56), value: 56 },
+								{ defindex: 380, float_value: 39, value: bits(39) },
+							],
+							defindex: 205,
+							equipped: [{ class: 3, slot: 0 }],
+							quality: 11,
+						},
+					],
+					status: 1,
+				},
+			});
+		steamReplies.set(merc.steamId, reply);
+		signIn(merc);
+		const { body } = await me();
+		expect(classItems(body, "soldier")).toEqual([
+			{ defindex: 205, position: "primary", quality: 11, strange },
+		]);
+		expectSiteReadsAsSent(body);
+	});
+
+	test("refuses malformed counters and keeps nothing", async () => {
+		const base = { defindex: 205, quality: 11, slot: 0 };
+		const malformed: Item[] = [
+			{ ...base, strange: [] },
+			{ ...base, strange: [{ count: -1, type: 0 }] },
+			{ ...base, strange: [{ count: 2 ** 32, type: 0 }] },
+			{ ...base, strange: [{ count: 1.5, type: 0 }] },
+			{ ...base, strange: [{ count: 1, type: 1001 }] },
+			{ ...base, strange: [{ count: 1 }] },
+			{ ...base, strange: [{ count: 1, rank: "Hale's Own", type: 0 }] },
+			{ ...base, strange: Array.from({ length: 7 }, () => strange[0]) },
+		];
+		const answers = await Promise.all(
+			malformed.map((item) =>
+				sync(merc.steamId, {
+					tfLoadout: { classId: "soldier", items: [item] },
+				})
+			)
+		);
+		expect(answers).toEqual(malformed.map(() => 400));
+		expect(storedGameClasses()).toBeUndefined();
 	});
 });

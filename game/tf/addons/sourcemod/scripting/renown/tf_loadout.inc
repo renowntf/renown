@@ -246,6 +246,32 @@ void AddRenownTfItemDetails(JSONObject item, const int[] details, const char[] n
     {
         item.SetString("customName", name);
     }
+    AddRenownTfStrange(item, details);
+}
+
+/** Adds `strange`, the item's own counter first; none without that one. */
+void AddRenownTfStrange(JSONObject item, const int[] details)
+{
+    if (details[RenownTfDetail_Strange + 1] == 0)
+    {
+        return;
+    }
+    JSONArray strange = new JSONArray();
+    for (int pair = 0; pair < RENOWN_TF_STRANGE_COUNTERS; pair++)
+    {
+        int type = details[RenownTfDetail_Strange + pair * 2 + 1];
+        if (type == 0)
+        {
+            continue;
+        }
+        JSONObject counter = new JSONObject();
+        counter.SetInt("count", details[RenownTfDetail_Strange + pair * 2]);
+        counter.SetInt("type", type - 1);
+        strange.Push(counter);
+        delete counter;
+    }
+    item.Set("strange", strange);
+    delete strange;
 }
 #endif
 

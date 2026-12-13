@@ -85,5 +85,46 @@ public void RenownTest_TfLoadout()
     ResetRenownTfLoadoutClient(client);
     AssertEq("a reset forgets the class", g_TfLoadoutClass[client], 0);
     AssertEq("a reset forgets what was sent", g_TfLoadoutSentAt[client][RENOWN_TF_TEST_SOLDIER], 0);
+
+    CheckRenownTfLoadoutStrange();
+}
+
+// A Strange item's kill eater attributes, as tf2attributes reads them off the
+// backpack item: a count's float carries the whole number's bits.
+void CheckRenownTfLoadoutStrange()
+{
+    int ids[RENOWN_TF_LOADOUT_SOC_ATTRIBUTES];
+    float values[RENOWN_TF_LOADOUT_SOC_ATTRIBUTES];
+    int details[RenownTfDetail_Count];
+    int count = 0;
+    ids[count] = 380; values[count++] = 39.0;
+    ids[count] = 214; values[count++] = view_as<float>(8500);
+    ids[count] = 379; values[count++] = view_as<float>(56);
+    ids[count] = 142; values[count++] = 3100495.0;
+    ids[count] = 381; values[count++] = view_as<float>(12);
+    ReadRenownTfStrange(details, ids, values, count);
+    AssertEq("the own count", details[RenownTfDetail_Strange], 8500);
+    AssertEq("no score type is kills", details[RenownTfDetail_Strange + 1], 0 + 1);
+    AssertEq("no second counter", details[RenownTfDetail_Strange + 3], 0);
+    AssertEq("the first part's count", details[RenownTfDetail_Strange + 6], 56);
+    AssertEq("the first part's score type", details[RenownTfDetail_Strange + 7], 39 + 1);
+    AssertEq("a part without a score type is left out", details[RenownTfDetail_Strange + 9], 0);
+
+    for (int detail = 0; detail < RenownTfDetail_Count; detail++)
+    {
+        details[detail] = 0;
+    }
+    count = 0;
+    ids[count] = 379; values[count++] = view_as<float>(56);
+    ids[count] = 380; values[count++] = 39.0;
+    ReadRenownTfStrange(details, ids, values, count);
+    AssertEq("parts without the own counter are no Strange", details[RenownTfDetail_Strange + 1], 0);
+
+    count = 0;
+    ids[count] = 214; values[count++] = view_as<float>(5);
+    ids[count] = 292; values[count++] = 2000.0;
+    details[RenownTfDetail_Strange + 1] = 0;
+    ReadRenownTfStrange(details, ids, values, count);
+    AssertEq("an unknown score type is left out", details[RenownTfDetail_Strange + 1], 0);
 }
 #endif

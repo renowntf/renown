@@ -60,6 +60,80 @@ describe("itemFacts", () => {
 		expect(facts[0]?.tone).toBe("quality");
 	});
 
+	test("a Strange weapon's rank and Strange parts, in TF2's words", () => {
+		const facts = itemFacts(
+			worn({
+				defindex: 205,
+				killstreak: 3,
+				position: "primary",
+				quality: 11,
+				sheen: 7,
+				strange: [
+					{ count: 8500, type: 0 },
+					{ count: 56, type: 39 },
+					{ count: 1234, type: 28 },
+				],
+			}),
+			{ itemName: "Rocket Launcher" }
+		);
+		expect(lines(facts)).toEqual([
+			"Strange",
+			"Hale's Own Rocket Launcher - Kills: 8,500",
+			"Robots Destroyed: 56",
+			"Dominations: 1,234",
+			"Killstreaks active",
+			"Sheen: Hot Rod",
+		]);
+		expect(facts.map((fact) => fact.tone)).toEqual([
+			"quality",
+			"strange",
+			"strange",
+			"strange",
+			undefined,
+			undefined,
+		]);
+		// A phone tile shows the rank and the parts under the name too.
+		expect(facts.slice(1, 4).every((fact) => !fact.inName)).toBe(true);
+	});
+
+	test("the rank line names TF2's item type, not the item", () => {
+		// The Direct Hit is a "Rocket Launcher" on its card, and a new count
+		// wears the first rank.
+		const facts = itemFacts(
+			worn({ defindex: 127, quality: 11, strange: [{ count: 0, type: 0 }] }),
+			{ itemName: "The Direct Hit" }
+		);
+		expect(lines(facts)).toEqual([
+			"Strange",
+			"Strange Rocket Launcher - Kills: 0",
+		]);
+	});
+
+	test("a score type with its own ladder climbs it", () => {
+		const facts = itemFacts(
+			worn({ quality: 11, strange: [{ count: 300, type: 39 }] }),
+			{ itemName: "Shotgun" }
+		);
+		expect(lines(facts)[1]).toBe(
+			"Scarcely Lethal Shotgun - Robots Destroyed: 300"
+		);
+	});
+
+	test("an unknown score type says nothing, and no counters say nothing", () => {
+		const facts = itemFacts(
+			worn({
+				quality: 11,
+				strange: [
+					{ count: 10, type: 999 },
+					{ count: 4, type: 998 },
+				],
+			}),
+			{ itemName: "Shotgun" }
+		);
+		expect(lines(facts)).toEqual(["Strange"]);
+		expect(lines(itemFacts(worn({ quality: 11 })))).toEqual(["Strange"]);
+	});
+
 	test("an unknown sheen id says nothing", () => {
 		expect(lines(itemFacts(worn({ killstreak: 2, sheen: 99 })))).toEqual([
 			"Killstreaks active",

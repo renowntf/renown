@@ -53,3 +53,38 @@ describe("TF2 files stay out of git", () => {
 		expect(manifestPaths.filter((path) => !ignored.has(path))).toEqual([]);
 	});
 });
+
+// The Loadout shows each worn item by its catalog icon (items-<class>.json,
+// tools/tf-items.ts), so every icon a catalog names has to be served: one
+// left out of the store shows an empty tile.
+const TF_ASSETS = "apps/web/public/assets/renown/tf";
+const CLASSES = [
+	"scout",
+	"soldier",
+	"pyro",
+	"demoman",
+	"heavy",
+	"engineer",
+	"medic",
+	"sniper",
+	"spy",
+];
+
+describe("every catalog item has its icon", () => {
+	test("each icon a class catalog names is a manifest file", () => {
+		const listed = new Set(manifestPaths);
+		const missing: string[] = [];
+		for (const classId of CLASSES) {
+			const catalog = JSON.parse(
+				readFileSync(join(ROOT, TF_ASSETS, `items-${classId}.json`), "utf8")
+			) as { items: Record<string, { i?: string }> };
+			for (const [defindex, entry] of Object.entries(catalog.items)) {
+				const path = `${TF_ASSETS}/icons/${entry.i}.webp`;
+				if (entry.i && !listed.has(path)) {
+					missing.push(`${classId} ${defindex}: ${path}`);
+				}
+			}
+		}
+		expect(missing).toEqual([]);
+	});
+});

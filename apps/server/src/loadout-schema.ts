@@ -1,3 +1,8 @@
+import {
+	TF_STRANGE_COUNT_LIMIT,
+	TF_STRANGE_COUNTERS,
+	TF_STRANGE_TYPE_LIMIT,
+} from "@renown/game-data";
 import { z } from "zod";
 
 // The wire contract of a merc's TF2 loadout: the classes, the worn positions
@@ -59,6 +64,22 @@ const customNameSchema = z
 
 const colourSchema = z.number().int().min(0).max(0xff_ff_ff);
 
+/**
+ * A Strange item's counters, its own first, then its Strange parts: each a
+ * count and TF2's score type id (game-data tf-strange.ts).
+ */
+export const tfStrangeSchema = z
+	.array(
+		z
+			.object({
+				count: z.number().int().min(0).max(TF_STRANGE_COUNT_LIMIT),
+				type: z.number().int().min(0).max(TF_STRANGE_TYPE_LIMIT),
+			})
+			.strict()
+	)
+	.min(1)
+	.max(TF_STRANGE_COUNTERS);
+
 /** One worn item. Colours are 0xRRGGBB numbers, as TF2 stores them. */
 export const tfWornItemSchema = z
 	.object({
@@ -72,6 +93,7 @@ export const tfWornItemSchema = z
 		position: tfPositionSchema,
 		quality: z.number().int().min(0).max(255),
 		sheen: z.number().int().min(1).max(255).optional(),
+		strange: tfStrangeSchema.optional(),
 		style: z.number().int().min(1).max(255).optional(),
 		warPaint: z.number().int().min(0).max(65_535).optional(),
 		wear: z.number().int().min(1).max(5).optional(),

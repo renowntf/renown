@@ -127,6 +127,13 @@
 	color: #c9a2e6;
 }
 
+/* A Strange item's rank and Strange parts, in TF2's Strange orange on the
+   card and under a phone tile's name alike. */
+.ld-card__line[data-tone="strange"],
+.ld-item__text .ld-item__fact[data-tone="strange"] {
+	color: #cf6a32;
+}
+
 .ld-card__foot {
 	margin-top: 4px;
 	font-family: var(--rn-label);

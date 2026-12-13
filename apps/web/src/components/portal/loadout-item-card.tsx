@@ -1,6 +1,6 @@
 // A Loadout tile's item card, after TF2's own: the name in the item's colour,
-// then what TF2 says about it (quality, war paint, wear, killstreak, sheen,
-// unusual effect, paint), then where it comes from. A pointer shows it under
+// then what TF2 says about it (quality, Strange rank and parts, war paint,
+// wear, killstreak, sheen, unusual effect, paint), then where it comes from. A pointer shows it under
 // the tile; a phone, with no pointer, shows the lines the name does not
 // already say under the name instead (styles/loadout/item-card.css).
 
@@ -28,7 +28,11 @@ export function ItemCard({
 				{name}
 			</b>
 			{facts.map((fact) => (
-				<span className="ld-card__line" data-tone={fact.tone} key={fact.text}>
+				<span
+					className="ld-card__line"
+					data-tone={fact.tone}
+					key={factText(fact)}
+				>
 					{factText(fact)}
 				</span>
 			))}
@@ -44,7 +48,11 @@ export function ItemFactLines({ facts }: { facts: readonly ItemFact[] }) {
 	return facts
 		.filter((fact) => !fact.inName)
 		.map((fact) => (
-			<small className="ld-item__fact" data-tone={fact.tone} key={fact.text}>
+			<small
+				className="ld-item__fact"
+				data-tone={fact.tone}
+				key={factText(fact)}
+			>
 				{factText(fact)}
 			</small>
 		));

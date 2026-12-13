@@ -14,6 +14,12 @@
 
 // The nine class ids are defined once, in live-match.ts.
 import type { TfClassId } from "./live-match";
+import {
+	bitsAsFloat,
+	floatAsBits,
+	strangeFromBackpack,
+	type TfStrangeCounter,
+} from "./tf-strange";
 
 /** Steam's class numbers in "equipped". */
 export const TF_CLASS_BY_STEAM: Readonly<Record<number, TfClassId>> = {
@@ -156,6 +162,9 @@ export interface TfWornItem {
 	position: TfPosition;
 	quality: number;
 	sheen?: number;
+	/** A Strange item's counters (tf-strange.ts), its own first, then its
+	 * Strange parts. */
+	strange?: TfStrangeCounter[];
 	/** The item's style, when it has more than one. */
 	style?: number;
 	/** A decorated weapon's war paint: TF2's paint kit number (a name in the
@@ -228,15 +237,6 @@ export function tfWearStep(wear: number | undefined): number | undefined {
 	}
 	const step = Math.round(wear * 5);
 	return TF_WEARS[step] && Math.abs(wear * 5 - step) < 0.05 ? step : undefined;
-}
-
-/** A whole number's bits read as a float, as Steam pairs the two. */
-function bitsAsFloat(bits: number): number {
-	return new Float32Array(new Uint32Array([bits]).buffer)[0] ?? Number.NaN;
-}
-
-function floatAsBits(float: number): number {
-	return new Uint32Array(new Float32Array([float]).buffer)[0] ?? Number.NaN;
 }
 
 function isWarPaint(kit: number): boolean {
@@ -329,6 +329,10 @@ export function loadoutFromBackpack(
 			const wear = tfWearStep(attribute(item, ATTR_WEAR));
 			if (wear !== undefined) {
 				worn.wear = wear;
+			}
+			const strange = strangeFromBackpack(item);
+			if (strange) {
+				worn.strange = strange;
 			}
 			const customName = item.custom_name && cleanCustomName(item.custom_name);
 			if (customName) {

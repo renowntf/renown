@@ -205,8 +205,16 @@ const CLASSES = [
 const EXTRAS: Record<number, Partial<TfClassLoadout[number]>> = {
 	// Team Captain, painted Team Spirit.
 	378: { paint: 0xb8_38_3b, paintBlu: 0x58_85_a2 },
-	// Strange Professional Killstreak Original.
-	513: { killstreak: 3, quality: 11, sheen: 2 },
+	// Strange Professional Killstreak Original, Hale's Own, with a part.
+	513: {
+		killstreak: 3,
+		quality: 11,
+		sheen: 2,
+		strange: [
+			{ count: 8500, type: 0 },
+			{ count: 56, type: 39 },
+		],
+	},
 	// Strange Minigun with a name of its own.
 	15: { customName: "Sasha's Big Sister", quality: 11 },
 	// Vintage Texas Ten Gallon.

@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, expect, mock, setSystemTime } from "bun:test";
+import { cleanStrangeCounters } from "@renown/game-data";
 
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
 import { startingXp } from "./test-helpers/sync-payload";
@@ -328,6 +329,10 @@ function siteReads(value: Record<string, unknown>) {
 			}
 			if (entry.australium === true) {
 				item.australium = true;
+			}
+			const strange = cleanStrangeCounters(entry.strange);
+			if (strange) {
+				item.strange = strange;
 			}
 			if (typeof entry.customName === "string" && entry.customName.trim()) {
 				item.customName = entry.customName.slice(0, 40);

@@ -6,6 +6,8 @@ import {
 } from "@renown/game-data";
 import { z } from "zod";
 
+import { tfStrangeSchema } from "./loadout-schema";
+
 // The optional `tfLoadout` part of a game server's sync: the TF2 items a merc
 // wears on the class being played (tf-loadout-store.ts keeps it). An older
 // plugin sends only defindex, quality and slot; a newer one adds the loadout
@@ -35,6 +37,8 @@ const tfLoadoutItemSchema = z
 		sheen: z.number().int().min(1).max(255).optional(),
 		// TF2's weapon slot 0 to 4, or -1 for a wearable.
 		slot: z.number().int().min(-1).max(4),
+		// A Strange item's counters, read from its kill eater attributes.
+		strange: tfStrangeSchema.optional(),
 		style: z.number().int().min(1).max(255).optional(),
 	})
 	.strict()

@@ -100,6 +100,7 @@ function WornTile({
 				? tfItemTitle(entry.n, { ...item, customName: undefined })
 				: undefined,
 		effect,
+		itemName: entry?.n,
 		paintName:
 			item.paint === undefined
 				? undefined

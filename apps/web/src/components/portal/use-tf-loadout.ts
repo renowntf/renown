@@ -15,6 +15,7 @@ import type {
 	TfWornItem,
 } from "@renown/game-data";
 import {
+	cleanStrangeCounters,
 	TF_QUALITIES,
 	TF_QUALITY_DECORATED,
 	TF_WEARS,
@@ -130,6 +131,10 @@ function readItem(raw: unknown): TfWornItem | null {
 	const wear = whole(entry.wear);
 	if (wear !== undefined && TF_WEARS[wear]) {
 		item.wear = wear;
+	}
+	const strange = cleanStrangeCounters(entry.strange);
+	if (strange) {
+		item.strange = strange;
 	}
 	if (typeof entry.customName === "string" && entry.customName.trim()) {
 		item.customName = entry.customName.slice(0, 40);

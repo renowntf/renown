@@ -64,6 +64,7 @@ describe("Own loadout", () => {
 						position: "primary",
 						quality: 11,
 						sheen: 2,
+						strange: [{ count: 1234, type: 0 }],
 					},
 					{
 						defindex: 378,

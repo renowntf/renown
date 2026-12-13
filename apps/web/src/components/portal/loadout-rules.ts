@@ -171,6 +171,7 @@ export function boxItem(
 				baseTitle: item.customName
 					? tfItemTitle(entry.n, { ...item, customName: undefined }, paintKits)
 					: undefined,
+				itemName: entry.n,
 				paintKits,
 			}),
 			fallbackIcon: box.stockIcon,

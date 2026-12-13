@@ -159,6 +159,7 @@ export * from "./surges";
 export * from "./tentpoles";
 export * from "./tf-birthday-ages";
 export * from "./tf-loadout";
+export * from "./tf-strange";
 export * from "./timer";
 export * from "./tokens";
 export * from "./trading";

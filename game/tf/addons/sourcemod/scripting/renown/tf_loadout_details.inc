@@ -8,7 +8,25 @@
 // for the class; without it the position is left to the API, which places
 // the item by its weapon slot as before, never by a guess. tf2attributes
 // gives the paint, unusual effect, killstreak, sheen, australium flag, style
-// override and custom name. Each part is read only when its plugin runs.
+// override, custom name and Strange counters. Each part is read only when its
+// plugin runs.
+
+// TF2's kill eater attribute pairs, a count (stored as a whole number) and
+// its score type (a float), in the order its item card lists them: the
+// item's own counter, two more of its own, then the three Strange part
+// slots (game-data tf-strange.ts). The score type of the first pair is
+// "kills" when the item lacks it.
+#define RENOWN_TF_STRANGE_COUNTERS 6
+#define RENOWN_TF_STRANGE_TYPE_LIMIT 1000
+int g_RenownTfStrangeAttributes[RENOWN_TF_STRANGE_COUNTERS][2] =
+{
+    { 214, 292 },
+    { 294, 293 },
+    { 494, 495 },
+    { 379, 380 },
+    { 381, 382 },
+    { 383, 384 },
+};
 
 // The details of one item, in one int array. 0 is "not set" for each.
 enum
@@ -23,12 +41,16 @@ enum
     RenownTfDetail_Sheen,
     RenownTfDetail_Style,
     RenownTfDetail_Australium,
-    RenownTfDetail_Count
+    // The Strange counters, two ints each in TF2's order (see below): the
+    // count, then the score type id + 1 (0 when the item lacks the pair).
+    RenownTfDetail_Strange,
+    RenownTfDetail_Count = RenownTfDetail_Strange + RENOWN_TF_STRANGE_COUNTERS * 2
 };
 
 // TF2 allows 40 characters in a custom name, at most 4 bytes each in UTF-8.
 #define RENOWN_TF_LOADOUT_NAME 164
-#define RENOWN_TF_LOADOUT_SOC_ATTRIBUTES 16
+// A Strange item with parts, a paint and a killstreak holds about 20.
+#define RENOWN_TF_LOADOUT_SOC_ATTRIBUTES 32
 
 // TF2 attribute definition indexes, the same ones Steam's backpack lists
 // (game-data tf-loadout.ts). All of them are stored as floats.
@@ -55,8 +77,9 @@ char g_RenownTfPositions[][] =
 };
 
 // The sync keys of the number details, by RenownTfDetail index. Position
-// and australium are written apart: one is a name, the other a flag.
-char g_RenownTfDetailKeys[RenownTfDetail_Count][] =
+// and australium are written apart: one is a name, the other a flag; the
+// Strange counters are a list of their own.
+char g_RenownTfDetailKeys[RenownTfDetail_Strange][] =
 {
     "",
     "paint",
@@ -126,6 +149,40 @@ void ReadRenownTfItemDetails(int entity, int defindex, int classIndex, int[] det
 #endif
 }
 
+/**
+ * The item's Strange counters from its backpack attributes, as
+ * RenownTfDetail_Strange holds them. A count is stored as a whole number,
+ * so its float carries the number's bits. Only the backpack item is read: a
+ * counter is the merc's own, never set by a plugin.
+ */
+void ReadRenownTfStrange(int[] details, const int[] ids, const float[] values, int count)
+{
+    for (int pair = 0; pair < RENOWN_TF_STRANGE_COUNTERS; pair++)
+    {
+        int tally = -1;
+        int type = pair == 0 ? 0 : -1;
+        for (int index = 0; index < count; index++)
+        {
+            if (ids[index] == g_RenownTfStrangeAttributes[pair][0])
+            {
+                tally = view_as<int>(values[index]);
+            }
+            else if (ids[index] == g_RenownTfStrangeAttributes[pair][1])
+            {
+                float value = values[index];
+                type = value >= -0.5 && value <= float(RENOWN_TF_STRANGE_TYPE_LIMIT) + 0.5 ? RoundFloat(value) : -1;
+            }
+        }
+        // A count past 2^31 reads negative here; it is left out, as is a
+        // counter without its score type.
+        if (tally >= 0 && type >= 0 && type <= RENOWN_TF_STRANGE_TYPE_LIMIT)
+        {
+            details[RenownTfDetail_Strange + pair * 2] = tally;
+            details[RenownTfDetail_Strange + pair * 2 + 1] = type + 1;
+        }
+    }
+}
+
 #if defined _tf2attributes_included
 void ReadRenownTfItemAttributes(int entity, int[] details, char[] name, int maxlen)
 {
@@ -163,7 +220,9 @@ void ReadRenownTfItemAttributes(int entity, int[] details, char[] name, int maxl
     // TF2 keeps the style a player picked outside the attribute list, so only
     // a style override is seen here.
     details[RenownTfDetail_Style] = RenownTfItemAttribute(entity, RENOWN_TF_ATTR_STYLE_OVERRIDE, ids, values, count, 1, 255);
+    ReadRenownTfStrange(details, ids, values, count);
 }
+
 
 /** An attribute's value rounded, or 0 when the item lacks it or it is out of range. */
 int RenownTfItemAttribute(int entity, int attribute, const int[] ids, const float[] values, int count, int low, int high)
