@@ -11,7 +11,10 @@
 //   - a walkable area: not crouch, jump or stop only, wide enough for the
 //     robot, and not marked no-spawn by the nav's author
 //   - never inside a spawn room (func_respawnroom) or a trigger_hurt
-//   - at least renown_expedition_spawn_distance from every living merc
+//   - at least renown_expedition_spawn_min (900) from every living merc
+//   - near the mercs first: a place in ambush range (up to 2.5 times that
+//     distance from the nearest merc), so robots come from every side and
+//     not mostly from the far end of an MvM map, by the robots' own spawn
 //   - out of sight: no merc's eyes see its head or its middle
 //   - spread out: away from the last places robots came
 //   - groups of 2 to 5 robots arrive together around one place
@@ -30,9 +33,18 @@
 #define RENOWN_EXP_GROUP_RING_MIN 64.0
 #define RENOWN_EXP_GROUP_RING_MAX 180.0
 #define RENOWN_EXP_SIGHT_RANGE 6000.0
-// The second look's share of renown_expedition_spawn_distance.
+// The second look's share of renown_expedition_spawn_min.
 #define RENOWN_EXP_SPAWN_NEAR_SHARE 0.5
+// Ambush range: up to this many times the spawn distance from the nearest
+// merc. On 13 Dec on Decoy, with mercs at the hatch, robots came 94% of the
+// time from the half of the map by the robots' spawn and never from the
+// hatch's end: every far place passed, and the far end has the most.
+#define RENOWN_EXP_AMBUSH_SHARE 2.5
 
+// A new name for the old renown_expedition_spawn_distance (1500): the
+// servers' generated renown_navgen.cfg holds every setting at the value it
+// had when the file was written, so a new default under the old name would
+// never reach them.
 ConVar g_CvarExpSpawnDistance;
 
 // The last places robots came, for spreading: [x, y, z].
@@ -44,7 +56,7 @@ int g_ExpGroupSize;
 
 void CreateRenownExpeditionSpawnConVars()
 {
-    g_CvarExpSpawnDistance = CreateConVar("renown_expedition_spawn_distance", "1500", "Expedition robots spawn at least this far from every merc", FCVAR_NOTIFY, true, 0.0, true, 20000.0);
+    g_CvarExpSpawnDistance = CreateConVar("renown_expedition_spawn_min", "900", "Expedition robots spawn at least this far from every merc, and first try places up to 2.5 times this far", FCVAR_NOTIFY, true, 0.0, true, 20000.0);
 }
 
 // Map start: no recent places and no group. The nav places themselves are
@@ -123,8 +135,41 @@ float GetRenownSpawnSpread(const float point[3])
     return closest < 0.0 ? 999999.0 : closest;
 }
 
-// A fresh place for a new group: the first that passes every rule and is
-// far from the recent places, else the best spread of those that pass.
+// In ambush range of the mercs: no farther than RENOWN_EXP_AMBUSH_SHARE times
+// the spawn distance from the nearest living merc. Without a merc, anywhere.
+bool IsRenownAmbushRange(float nearest, float share = 1.0)
+{
+    return nearest < 0.0 || nearest <= g_CvarExpSpawnDistance.FloatValue * share * RENOWN_EXP_AMBUSH_SHARE;
+}
+
+// One candidate for PickRenownExpeditionPlace: when it passes every rule,
+// kept if it spreads out more than the best so far. True once one is spread
+// far enough to stop looking.
+bool TryRenownExpeditionPlace(const float place[4], float dest[3], int bot, float scale, float share, float &bestSpread, bool &found)
+{
+    float point[3], stand[3];
+    point[0] = place[0];
+    point[1] = place[1];
+    point[2] = place[2];
+    if (!IsRenownExpeditionSpawnOk(point, stand, bot, scale, share))
+    {
+        return false;
+    }
+    float spread = GetRenownSpawnSpread(stand);
+    if (spread > bestSpread)
+    {
+        bestSpread = spread;
+        dest = stand;
+        found = true;
+    }
+    return spread >= RENOWN_EXP_SPAWN_SPREAD;
+}
+
+// A fresh place for a new group. First the places in ambush range: every
+// place is walked from a random start, and up to RENOWN_EXP_SPAWN_SAMPLES
+// of those in range get the full checks. Only when none passes, random
+// places anywhere, as far as they lie. Of those that pass, the first far
+// from the recent places, else the best spread.
 bool PickRenownExpeditionPlace(float dest[3], int bot, float scale, float share = 1.0)
 {
     ArrayList places = GetRenownNavPlaces();
@@ -135,30 +180,61 @@ bool PickRenownExpeditionPlace(float dest[3], int bot, float scale, float share 
     bool found;
     float bestSpread = -1.0;
     int count = places.Length;
-    for (int sample = 0; sample < RENOWN_EXP_SPAWN_SAMPLES; sample++)
+    int step = GetRenownPlaceStep(count);
+    int index = GetRandomInt(0, count - 1);
+    int checked;
+    for (int visit = 0; visit < count && checked < RENOWN_EXP_SPAWN_SAMPLES; visit++)
     {
-        float place[4], point[3], stand[3];
-        places.GetArray(GetRandomInt(0, count - 1), place, 4);
+        float place[4], point[3];
+        places.GetArray(index, place, 4);
+        index = (index + step) % count;
         point[0] = place[0];
         point[1] = place[1];
         point[2] = place[2];
-        if (place[3] < RENOWN_SPOT_HULL_WIDTH * scale || !IsRenownExpeditionSpawnOk(point, stand, bot, scale, share))
+        if (place[3] < RENOWN_SPOT_HULL_WIDTH * scale || !IsRenownAmbushRange(GetRenownNearestMercDistance(point), share))
         {
             continue;
         }
-        float spread = GetRenownSpawnSpread(stand);
-        if (spread > bestSpread)
+        checked++;
+        if (TryRenownExpeditionPlace(place, dest, bot, scale, share, bestSpread, found))
         {
-            bestSpread = spread;
-            dest = stand;
-            found = true;
+            return true;
         }
-        if (spread >= RENOWN_EXP_SPAWN_SPREAD)
+    }
+    if (found)
+    {
+        return true;
+    }
+    for (int sample = 0; sample < RENOWN_EXP_SPAWN_SAMPLES; sample++)
+    {
+        float place[4];
+        places.GetArray(GetRandomInt(0, count - 1), place, 4);
+        if (place[3] < RENOWN_SPOT_HULL_WIDTH * scale)
+        {
+            continue;
+        }
+        if (TryRenownExpeditionPlace(place, dest, bot, scale, share, bestSpread, found))
         {
             break;
         }
     }
     return found;
+}
+
+// A step that visits every one of `count` places once: a prime that does
+// not divide it, so neighbours in the nav file (often neighbours on the
+// map) are not checked one after another.
+int GetRenownPlaceStep(int count)
+{
+    int primes[4] = { 97, 89, 83, 79 };
+    for (int index = 0; index < sizeof(primes); index++)
+    {
+        if (count % primes[index] != 0)
+        {
+            return primes[index] % count == 0 ? 1 : primes[index] % count;
+        }
+    }
+    return 1;
 }
 
 // A place in the ring around the group's place.

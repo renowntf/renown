@@ -36,6 +36,53 @@ public void RenownTest_ExpeditionSpawns()
     float nearDistance = GetRenownNearestMercDistance(nearPlace);
     bool nearSeen = IsRenownSeenByMerc(nearPlace, RENOWN_TIER_MAX_SCALE);
 
+    // Ambush range first: when a place within 2.5 times the distance passes
+    // and the picker can check every such place, the pick is one of them.
+    int ambushTried, ambushOk;
+    for (int index = 0; index < places; index++)
+    {
+        float row[4], point[3], stand[3];
+        g_RenownNavPlaces.GetArray(index, row, 4);
+        point[0] = row[0];
+        point[1] = row[1];
+        point[2] = row[2];
+        if (row[3] < RENOWN_SPOT_HULL_WIDTH * RENOWN_TIER_MAX_SCALE || !IsRenownAmbushRange(GetRenownNearestMercDistance(point)))
+        {
+            continue;
+        }
+        ambushTried++;
+        if (IsRenownExpeditionSpawnOk(point, stand, -1, RENOWN_TIER_MAX_SCALE))
+        {
+            ambushOk++;
+        }
+    }
+    float ambushPlace[3];
+    delete g_ExpSpawnRecent;
+    bool ambushPicked = PickRenownExpeditionPlace(ambushPlace, -1, RENOWN_TIER_MAX_SCALE);
+    float ambushDistance = GetRenownNearestMercDistance(ambushPlace);
+    bool ambushExpected = ambushOk > 0 && ambushTried <= RENOWN_EXP_SPAWN_SAMPLES;
+    float minDistance = g_CvarExpSpawnDistance.FloatValue;
+    float ambushMax = minDistance * RENOWN_EXP_AMBUSH_SHARE;
+    // The step visits every place once, whatever the count.
+    bool stepsCover = true;
+    int counts[5] = { 1, 7, 97, 476, 8633 };
+    for (int test = 0; test < sizeof(counts); test++)
+    {
+        int step = GetRenownPlaceStep(counts[test]);
+        int seen;
+        int at;
+        for (int visit = 0; visit < counts[test]; visit++)
+        {
+            at = (at + step) % counts[test];
+            if (at == 0)
+            {
+                seen = visit + 1;
+                break;
+            }
+        }
+        stepsCover = stepsCover && seen == counts[test];
+    }
+
     // The group: the next robots come around the same place. Each pick tries
     // 8 random points in the ring, and a place on a ledge can have no room
     // around it; the game then starts a new group elsewhere, so the test
@@ -78,7 +125,7 @@ public void RenownTest_ExpeditionSpawns()
     bool fallback = !PickRenownExpeditionPlace(dest, -1, 1.0);
     delete g_RenownNavPlaces;
     g_RenownNavPlaces = kept;
-    PrintToServer("%s spawn picker on %s: %d places, %d wide enough for giants, picked %.0f units from the merc", RENOWN_TEST_TAG, g_CurrentMap, places, wide, pickedDistance);
+    PrintToServer("%s spawn picker on %s: %d places, %d wide enough for giants, picked %.0f units from the merc, %d of %d places in ambush range pass, ambush pick %.0f units", RENOWN_TEST_TAG, g_CurrentMap, places, wide, pickedDistance, ambushOk, ambushTried, ambushDistance);
 
     // Gone at once, not next frame: this merc stands out on the map, and the
     // spot tests that run next take the 4 RED mercs nearest a spot.
@@ -94,12 +141,19 @@ public void RenownTest_ExpeditionSpawns()
     AssertTrue("a stand-in merc is alive on RED", merc > 0);
     AssertTrue("next to a merc: refused", nearRefused);
     AssertTrue("a place was picked", picked);
-    AssertTrue("the picked place is 1500 units or more from every merc", pickedDistance >= 1500.0);
+    AssertEq("the spawn distance is 900 units", RoundToNearest(minDistance), 900);
+    AssertTrue("the picked place is 900 units or more from every merc", pickedDistance >= minDistance);
     AssertFalse("no merc sees the picked place", pickedSeen);
     AssertFalse("the picked place is in no spawn room or trigger_hurt", pickedInRoom);
     AssertTrue("the second look still refuses a merc's own spot", nearHalfRefused);
     AssertTrue("the second look picks a place", nearPicked);
-    AssertTrue("and it is 750 units or more from every merc", nearDistance >= 1500.0 * RENOWN_EXP_SPAWN_NEAR_SHARE);
+    AssertTrue("and it is 450 units or more from every merc", nearDistance >= minDistance * RENOWN_EXP_SPAWN_NEAR_SHARE);
+    AssertTrue("ambush range: a place was picked", ambushPicked);
+    AssertTrue("ambush range: still 900 units or more from every merc", ambushDistance >= minDistance);
+    AssertTrue("ambush range: within 2,250 units of a merc when such a place passes", !ambushExpected || ambushDistance <= ambushMax);
+    AssertTrue("ambush range: no merc, anywhere is in range", IsRenownAmbushRange(-1.0));
+    AssertFalse("ambush range: 3,000 units from the nearest merc is out of range", IsRenownAmbushRange(3000.0));
+    AssertTrue("ambush range: the place walk visits every place once", stepsCover);
     AssertFalse("and no merc sees it", nearSeen);
     AssertTrue("a group's next robot finds room near the first", grouped);
     AssertTrue("and comes within the group's ring", groupGap <= RENOWN_EXP_GROUP_RING_MAX + 32.0);
