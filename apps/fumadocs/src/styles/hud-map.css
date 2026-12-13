@@ -1,0 +1,66 @@
+/* The HUD map on the Game modes page (components/hud-map.tsx): a 16:9 TF2
+ * screen with TF2's own parts as faint plates and Renown's lines as numbered
+ * gold pins, then the legend. */
+
+.rn-hud-map {
+	margin: 1.5rem 0;
+}
+
+.rn-hud-map__screen {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border-radius: var(--rn-r-surface);
+	background:
+		radial-gradient(
+			ellipse at 50% 45%,
+			rgba(235, 226, 202, 0.06),
+			transparent 70%
+		),
+		var(--rn-wall-deep);
+}
+
+.rn-hud-map__plate {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--rn-r-label);
+	background: rgba(235, 226, 202, 0.08);
+	color: var(--rn-muted);
+	font-family: var(--rn-text);
+	font-size: clamp(9px, 1.4vw, 12px);
+	text-align: center;
+}
+
+.rn-hud-map__pin {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: clamp(20px, 3.2vw, 28px);
+	height: clamp(20px, 3.2vw, 28px);
+	border-radius: var(--rn-r-bar);
+	background: var(--rn-gold);
+	box-shadow: 2px 2px 0 var(--rn-gold-dark);
+	color: var(--rn-ink);
+	font-family: var(--rn-display);
+	font-size: 14px;
+	line-height: 1;
+	transform: translateY(-50%);
+}
+
+.rn-hud-map__pin[data-centred] {
+	transform: translate(-50%, -50%);
+}
+
+.rn-hud-map__legend {
+	margin: 0.9rem 0 0;
+	padding-left: 1.4rem;
+	color: var(--rn-cream);
+	font-size: 0.9rem;
+}
+
+.rn-hud-map__legend li + li {
+	margin-top: 0.35rem;
+}

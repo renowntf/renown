@@ -8,6 +8,7 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { ComponentProps } from "react";
 
+import { HudMap } from "@/components/hud-map";
 import { Mermaid } from "@/components/mermaid";
 
 /** Markdown images open full screen on click. */
@@ -27,6 +28,7 @@ export function getMDXComponents(components?: MDXComponents) {
 		File,
 		Files,
 		Folder,
+		HudMap,
 		img: ZoomImage,
 		Mermaid,
 		Step,
