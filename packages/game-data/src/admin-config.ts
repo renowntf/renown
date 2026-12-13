@@ -19,7 +19,6 @@ import type { TunableOverrides } from "./tunables-fields";
 
 export interface OperationConfig {
 	dailyExpeditionCount: number;
-	dailyResetHourUtc: number;
 	maxPlayers: number;
 	minPlayers: number;
 	rotationPool: "aot" | "mixed" | "stock";
@@ -60,7 +59,6 @@ export interface RenownAdminConfig {
 
 export const DEFAULT_OPERATION_CONFIG: OperationConfig = {
 	dailyExpeditionCount: 2,
-	dailyResetHourUtc: 0,
 	maxPlayers: 6,
 	minPlayers: 1,
 	rotationPool: "mixed",

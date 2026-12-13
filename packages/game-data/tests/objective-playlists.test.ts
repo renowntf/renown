@@ -22,8 +22,9 @@ const DAYS = Array.from(
 );
 const STOCK_MAP_IDS = new Set(MVM_MISSIONS.map((mission) => mission.mapId));
 const dayIndexOf = (date: Date) => Math.floor(date.getTime() / 86_400_000);
-// Rotation weeks start on Tuesday; day 5 after the epoch was one.
-const weekIndexOf = (date: Date) => Math.floor((dayIndexOf(date) - 5) / 7);
+// A daily window runs 09:00 to 09:00 UTC and picks with the day it ends on.
+const pickDayOf = (date: Date) =>
+	dayIndexOf(new Date(date.getTime() - 9 * 3_600_000)) + 1;
 // Ten Tuesdays from 1 Dec 2026, at midday.
 const WEEKS = Array.from(
 	{ length: 10 },
@@ -66,7 +67,7 @@ describe("Raid and Escort playlists", () => {
 		const raid = playlistById("raid");
 		expect(raid).toMatchObject({
 			accent: "orange",
-			cadence: "weekly",
+			cadence: "daily",
 			durationLabel: "10 min",
 			label: "Raid",
 			maxPlayers: 10,
@@ -84,11 +85,11 @@ describe("Raid and Escort playlists", () => {
 		});
 	});
 
-	test("run 2 stock maps a week, never the same map in both", () => {
+	test("run 2 stock maps a day, never the same map in both", () => {
 		for (const date of WEEKS) {
 			const raid = getPlaylistState("raid", date).current.entries;
 			const escort = getPlaylistState("escort", date).current.entries;
-			// The Expedition maps of the week's first day, a Tuesday.
+			// The same day's Expedition maps.
 			const expeditions = getPlaylistState("expeditions", date).current.entries;
 			expect(raid).toHaveLength(2);
 			expect(escort).toHaveLength(2);
@@ -109,23 +110,28 @@ describe("Raid and Escort playlists", () => {
 		}
 	});
 
-	test("keep their maps all week and change them from week to week", () => {
+	test("keep their maps all day and change them from day to day", () => {
 		const picks = (id: "raid" | "escort", dates: readonly Date[]) =>
 			dates.map((date) =>
 				getPlaylistState(id, date)
 					.current.entries.map((entry) => entry.popfile)
 					.join(",")
 			);
+		// 1 Dec 10:30 UTC to 2 Dec 08:30 UTC is one window, 5 pm to 5 pm SGT.
+		const sameWindow = [
+			new Date(Date.UTC(2026, 11, 1, 10, 30)),
+			new Date(Date.UTC(2026, 11, 1, 23, 0)),
+			new Date(Date.UTC(2026, 11, 2, 8, 30)),
+		];
 		for (const id of ["raid", "escort"] as const) {
-			// 1 to 7 Dec is one week, 8 to 14 Dec the next.
-			expect(new Set(picks(id, DAYS.slice(0, 7))).size).toBe(1);
-			expect(new Set(picks(id, DAYS.slice(7))).size).toBe(1);
-			expect(new Set(picks(id, WEEKS)).size).toBeGreaterThan(5);
+			expect(new Set(picks(id, sameWindow)).size).toBe(1);
+			expect(new Set(picks(id, DAYS)).size).toBeGreaterThan(7);
 			const state = getPlaylistState(id, DAYS[0] as Date);
-			expect(state.current.key).toBe("week-2969");
+			expect(state.current.key).toBe("2026-12-02");
+			expect(state.current.startsAt).toBe("2026-12-01T09:00:00.000Z");
 			expect(
 				Date.parse(state.current.endsAt) - Date.parse(state.current.startsAt)
-			).toBe(7 * 86_400_000);
+			).toBe(86_400_000);
 		}
 	});
 
@@ -141,19 +147,19 @@ describe("Raid and Escort playlists", () => {
 		}
 	});
 
-	test("No Respawns: Raid in odd weeks, Escort in even weeks", () => {
+	test("No Respawns: Raid on odd days, Escort on even days", () => {
 		for (const date of [...DAYS, ...WEEKS]) {
-			const odd = weekIndexOf(date) % 2 === 1;
+			const odd = pickDayOf(date) % 2 === 1;
 			const raid = getPlaylistState("raid", date).current.modifiers;
 			const escort = getPlaylistState("escort", date).current.modifiers;
 			expect(raid.includes("no_respawn")).toBe(odd);
 			expect(escort.includes("no_respawn")).toBe(!odd);
 			for (const modifiers of [raid, escort]) {
-				// Big Squad is a modifier: even weeks only.
+				// Big Squad is a modifier: even days only.
 				expect(modifiers.includes("big_squad")).toBe(!odd);
 				expect(modifiers.every(isModifierId)).toBe(true);
 				// The Bot Multiplier is held back while the game server
-				// lacks it (BOT_MULTIPLIER_ON_SERVER), so no week rolls one.
+				// lacks it (BOT_MULTIPLIER_ON_SERVER), so no day rolls one.
 				const bots = modifiers.filter((id) => id.startsWith("bots_"));
 				expect(bots).toEqual([]);
 			}

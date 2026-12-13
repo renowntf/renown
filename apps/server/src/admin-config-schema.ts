@@ -79,7 +79,10 @@ export const seasonPassRewardSchema = z
 export const operationConfigSchema = z
 	.object({
 		dailyExpeditionCount: z.number().int().min(1).max(2),
-		dailyResetHourUtc: z.number().int().min(0).max(23),
+		// Read by nothing: playlists turn over at 09:00 UTC, 5 pm SGT
+		// (game-data ROTATION_RESET_HOUR_UTC). Kept so a saved config that
+		// still has it passes this strict schema.
+		dailyResetHourUtc: z.number().int().min(0).max(23).optional(),
 		maxPlayers: z.number().int().min(1).max(10),
 		minPlayers: z.number().int().min(1).max(10),
 		rotationPool: z.enum(["aot", "mixed", "stock"]),

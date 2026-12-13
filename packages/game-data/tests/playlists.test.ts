@@ -17,6 +17,7 @@ import {
 	PLAYLISTS,
 	partyFit,
 	playlistById,
+	playlistPickDate,
 	playlistWindowBounds,
 	STOCK_TEAM_SIZE,
 	teamSize,
@@ -25,42 +26,67 @@ import {
 // Thursday 27 Nov 2026, 10:30 UTC.
 const NOW = new Date("2026-11-27T10:30:00.000Z");
 const MAP_IDS = new Set<string>(MAPS.map((map) => map.id));
+const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 
 describe("playlist windows", () => {
-	test("weekly windows start on the Tuesday reset", () => {
+	test("weekly windows start on Tuesday at 5 pm SGT", () => {
 		const { endsAt, startsAt } = playlistWindowBounds(
 			playlistById("missions"),
 			NOW
 		);
-		expect(startsAt.toISOString()).toBe("2026-11-24T00:00:00.000Z");
+		expect(startsAt.toISOString()).toBe("2026-11-24T09:00:00.000Z");
 		expect(startsAt.getUTCDay()).toBe(2);
-		expect(endsAt.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+		expect(endsAt.toISOString()).toBe("2026-12-01T09:00:00.000Z");
 	});
 
-	test("a Tuesday exactly at reset opens a new week", () => {
+	test("a Tuesday opens a new week at 09:00 UTC, not before", () => {
+		const before = playlistWindowBounds(
+			playlistById("missions"),
+			new Date("2026-12-01T08:59:00.000Z")
+		);
+		expect(before.startsAt.toISOString()).toBe("2026-11-24T09:00:00.000Z");
 		const { startsAt } = playlistWindowBounds(
 			playlistById("missions"),
-			new Date("2026-12-01T00:00:00.000Z")
+			new Date("2026-12-01T09:00:00.000Z")
 		);
-		expect(startsAt.toISOString()).toBe("2026-12-01T00:00:00.000Z");
+		expect(startsAt.toISOString()).toBe("2026-12-01T09:00:00.000Z");
 	});
 
-	test("daily windows follow the reset hour", () => {
+	test("daily windows run from 5 pm SGT to 5 pm SGT", () => {
 		const { endsAt, startsAt } = playlistWindowBounds(
 			playlistById("expeditions"),
 			NOW
 		);
-		expect(startsAt.toISOString()).toBe("2026-11-27T00:00:00.000Z");
-		expect(endsAt.toISOString()).toBe("2026-11-28T00:00:00.000Z");
-		const late = playlistWindowBounds(playlistById("expeditions"), NOW, {
-			dailyExpeditionCount: 2,
-			dailyResetHourUtc: 16,
-			maxPlayers: 10,
-			minPlayers: 1,
-			rotationPool: "mixed",
-			weeklyMissionCount: 5,
-		});
-		expect(late.startsAt.toISOString()).toBe("2026-11-26T16:00:00.000Z");
+		expect(startsAt.toISOString()).toBe("2026-11-27T09:00:00.000Z");
+		expect(endsAt.toISOString()).toBe("2026-11-28T09:00:00.000Z");
+		const early = playlistWindowBounds(
+			playlistById("expeditions"),
+			new Date("2026-11-27T08:00:00.000Z")
+		);
+		expect(early.startsAt.toISOString()).toBe("2026-11-26T09:00:00.000Z");
+	});
+
+	test("a daily window picks with the UTC day it ends on", () => {
+		const expeditions = playlistById("expeditions");
+		const early = playlistWindowBounds(
+			expeditions,
+			new Date("2026-11-27T08:00:00.000Z")
+		);
+		expect(dayOf(playlistPickDate(expeditions, early))).toBe("2026-11-27");
+		const late = playlistWindowBounds(expeditions, NOW);
+		expect(dayOf(playlistPickDate(expeditions, late))).toBe("2026-11-28");
+		const missions = playlistById("missions");
+		const week = playlistWindowBounds(missions, NOW);
+		expect(playlistPickDate(missions, week)).toBe(week.startsAt);
+	});
+
+	test("Raid, Escort and Invasion turn over daily, keyed by that day", () => {
+		for (const id of ["raid", "escort", "invasion"] as const) {
+			const state = getPlaylistState(id, NOW);
+			expect(state.playlist.cadence).toBe("daily");
+			expect(state.current.key).toBe("2026-11-28");
+			expect(state.next.key).toBe("2026-11-29");
+		}
 	});
 
 	test("blitz rotates every two hours", () => {

@@ -4,8 +4,8 @@
 // is built from these, so a bigger playlist raises it by itself.
 
 import { GAUNTLET_WEEKLY_MAPS } from "./gauntlet-playlist";
-import { INVASION_WEEKLY_MISSIONS } from "./invasion-playlist";
-import { OBJECTIVE_WEEKLY_MAPS } from "./objective-playlists";
+import { INVASION_DAILY_MISSIONS } from "./invasion-playlist";
+import { OBJECTIVE_DAILY_MAPS } from "./objective-playlists";
 import type { PlaylistId } from "./playlist-ids";
 import {
 	MAX_DAILY_EXPEDITIONS,
@@ -21,10 +21,10 @@ export const ELITE_WEEKLY_MISSIONS = 3;
 export const PLAYLIST_MAX_ENTRIES: Readonly<Record<PlaylistId, number>> = {
 	blitz: BLITZ_SLOT_MAPS,
 	elite: ELITE_WEEKLY_MISSIONS,
-	escort: OBJECTIVE_WEEKLY_MAPS,
+	escort: OBJECTIVE_DAILY_MAPS,
 	expeditions: MAX_DAILY_EXPEDITIONS,
 	gauntlet: GAUNTLET_WEEKLY_MAPS,
-	invasion: INVASION_WEEKLY_MISSIONS,
+	invasion: INVASION_DAILY_MISSIONS,
 	missions: MAX_WEEKLY_MISSIONS,
-	raid: OBJECTIVE_WEEKLY_MAPS,
+	raid: OBJECTIVE_DAILY_MAPS,
 };

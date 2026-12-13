@@ -25,8 +25,9 @@ schedule lives in `@renown/game-data` (`getPlaylistStates`), so the website,
 the API and the plugin always agree on what is live.
 
 Raid and Escort run in `expedition` mode and carry an `objective` (`raid` or
-`escort`; `none` on every other playlist). Both keep off the Expedition maps
-of the week's first day when the pool has room and run Big Squad every other week.
+`escort`; `none` on every other playlist). They turn over daily, like
+Expeditions and Invasion, and keep off the day's Expedition maps when the pool
+has room; Big Squad every other day.
 The Bot Multiplier family (`bots_2x` to `bots_10x`) is held back in game-data
 (`BOT_MULTIPLIER_ON_SERVER` in bot-multiplier.ts) until the plugin rewrites
 popfiles, so no playlist offers it. Their entries read
@@ -44,7 +45,10 @@ not even at the end of a wave; only a grave revive brings them back. When
 every merc is down a Mission's run is lost, and an Expedition's wave starts
 again with everyone back; Raid on odd days, Escort on even days).
 
-Note: the code (`objective-playlists.ts`) rolls No Respawns for Raid in odd weeks and Escort in even weeks; the public page now says weeks.
+Daily playlists (Expeditions, Raid, Escort, Invasion) turn over at 09:00 UTC
+(5 pm SGT) and pick with the UTC day the window ends on; weekly ones (Missions,
+Elite Ops, Gauntlet) on Tuesday 09:00 UTC (`ROTATION_RESET_HOUR_UTC` in
+lib/rotation-calendar.ts). Contracts still turn at 00:00 UTC.
 
 ### No Respawns
 

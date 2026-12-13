@@ -38,7 +38,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 	{
 		accent: "blue",
 		cadence: "daily",
-		cadenceLabel: "New map when a server empties",
+		cadenceLabel: "New maps every day",
 		description:
 			"A public server that never ends: join any time, leave any time. Robots come from anywhere and threat rises with every wave you clear. Ammo never runs out and health comes back out of combat.",
 		dropIn: true,

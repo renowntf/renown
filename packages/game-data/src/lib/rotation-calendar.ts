@@ -10,6 +10,14 @@ import { DAY_MS } from "./calendar";
  *  numbering. */
 export const TUESDAY_DAY_INDEX = 5;
 
+/**
+ * The hour (UTC) the playlists turn over: 09:00 UTC, 5 pm in Singapore. A
+ * daily playlist runs from 09:00 UTC to 09:00 UTC, a weekly one from Tuesday
+ * 09:00 UTC (playlist-window-bounds.ts). Contracts still count whole UTC
+ * days and weeks from Tuesday 00:00 UTC.
+ */
+export const ROTATION_RESET_HOUR_UTC = 9;
+
 /** The UTC weekday (Date#getUTCDay) weeks start on: 2, Tuesday. */
 export const WEEK_START_UTC_DAY = new Date(
 	TUESDAY_DAY_INDEX * DAY_MS

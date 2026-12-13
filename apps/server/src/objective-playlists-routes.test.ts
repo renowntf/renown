@@ -16,11 +16,12 @@ import {
 useSurgeRoutes();
 
 const SERVER_AUTH = { headers: { authorization: `Bearer ${syncToken}` } };
-// Wednesday 2 Dec 2026 and a week later. Raid and Escort rotate weekly from
-// Tuesday: 2 Dec 2026 is in rotation week 2969, an odd week (No Respawns in
-// Raid), and 9 Dec in week 2970, an even one (No Respawns in Escort).
-const ODD_WEEK = Date.parse("2026-12-02T10:30:00.000Z");
-const EVEN_WEEK = ODD_WEEK + 7 * 86_400_000;
+// Raid and Escort turn over daily at 09:00 UTC (5 pm SGT) and pick with the
+// day the window ends on. 2 Dec 2026 08:30 UTC is in the window of 2 Dec, an
+// odd day (No Respawns in Raid); a day later is in the window of 3 Dec, an
+// even one (No Respawns in Escort).
+const ODD_DAY = Date.parse("2026-12-02T08:30:00.000Z");
+const EVEN_DAY = ODD_DAY + 86_400_000;
 
 interface ServerAnswer {
 	inWindow: boolean;
@@ -40,8 +41,8 @@ async function serverAnswer(path: string): Promise<ServerAnswer> {
 
 describe("Raid and Escort on the API", () => {
 	test("the playlist server answer carries the objective", async () => {
-		setClock(ODD_WEEK);
-		const entries = getPlaylistState("raid", new Date(ODD_WEEK)).current
+		setClock(ODD_DAY);
+		const entries = getPlaylistState("raid", new Date(ODD_DAY)).current
 			.entries;
 		const first = entries[0];
 		const raid = await serverAnswer(
@@ -55,7 +56,7 @@ describe("Raid and Escort on the API", () => {
 			xpMultiplier: 1.25,
 		});
 		expect(raid.modifiers).toContain("no_respawn");
-		// Big Squad is a modifier of even weeks only.
+		// Big Squad is a modifier of even days only.
 		expect(raid.modifiers).not.toContain("big_squad");
 		expect(raid.next).toMatchObject({
 			mapId: entries[1]?.mapId,
@@ -67,7 +68,7 @@ describe("Raid and Escort on the API", () => {
 		expect(escort).toMatchObject({ objective: "escort", playlistId: "escort" });
 		expect(escort.modifiers).not.toContain("no_respawn");
 
-		setClock(EVEN_WEEK);
+		setClock(EVEN_DAY);
 		const evenEscort = await serverAnswer(
 			"/api/renown/playlists/escort/server"
 		);
@@ -82,7 +83,7 @@ describe("Raid and Escort on the API", () => {
 	});
 
 	test("admin can run only the new playlists", async () => {
-		setClock(ODD_WEEK);
+		setClock(ODD_DAY);
 		database.seed("renown_game_config", [
 			{ _id: "current", enabledPlaylistIds: ["raid", "escort"] },
 		]);

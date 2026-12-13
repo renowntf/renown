@@ -36,8 +36,8 @@ interface PoolRule {
 	when: string;
 }
 
-/** Raid and Escort take turns by week rather than drawing from a pool: one
- * rule per modifier, every week when both weeks carry it. */
+/** Raid and Escort take turns by day rather than drawing from a pool: one
+ * rule per modifier, every day when both days carry it. */
 function objectiveRules(id: "raid" | "escort"): PoolRule[] {
 	const even = objectiveModifiers(id, 0);
 	const odd = objectiveModifiers(id, 1);
@@ -47,8 +47,8 @@ function objectiveRules(id: "raid" | "escort"): PoolRule[] {
 		pool: [entry],
 		when:
 			even.includes(entry) && odd.includes(entry)
-				? "Every week"
-				: "Every other week",
+				? "Every day"
+				: "Every other day",
 	}));
 }
 

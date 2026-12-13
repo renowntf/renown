@@ -11,7 +11,12 @@ import {
 import { gauntletWeeklyPicks } from "./gauntlet-playlist";
 import { invasionMissions } from "./invasion-playlist";
 import { HOUR_MS, isoDay, isWeekendDay } from "./lib/calendar";
-import { dayIndex, weekKey, weeklyIndex } from "./lib/rotation-calendar";
+import {
+	dayIndex,
+	ROTATION_RESET_HOUR_UTC,
+	weekKey,
+	weeklyIndex,
+} from "./lib/rotation-calendar";
 import {
 	botMultiplierRoll,
 	isObjectivePlaylistId,
@@ -38,7 +43,10 @@ import type {
 	PlaylistWindow,
 } from "./playlist-types";
 import { BLITZ_SLOT_MAPS, ELITE_WEEKLY_MISSIONS } from "./playlist-sizes";
-import { playlistWindowBounds } from "./playlist-window-bounds";
+import {
+	playlistPickDate,
+	playlistWindowBounds,
+} from "./playlist-window-bounds";
 import {
 	createDailyRotationFromCandidate,
 	createWeeklyRotationFromCandidate,
@@ -59,6 +67,8 @@ interface WindowContext {
 	/** The time asked about, which can be later than the window's start. */
 	date: Date;
 	playlist: PlaylistDefinition;
+	/** The date the window picks with (playlistPickDate): its start, or for a
+	 * daily window the UTC day it ends on. */
 	startsAt: Date;
 }
 
@@ -95,7 +105,7 @@ function missionsPicks({
 			1
 		)
 	);
-	const modifiers = isWeekendDay(date, config.operation.dailyResetHourUtc)
+	const modifiers = isWeekendDay(date, ROTATION_RESET_HOUR_UTC)
 		? pickModifiers(MISSIONS_WEEKEND_POOL, weeklyIndex(startsAt), 1)
 		: [];
 	return { entries, key: weekKey(startsAt), modifiers };
@@ -158,12 +168,12 @@ function blitzPicks({
 
 function invasionPicks({ config, startsAt }: WindowContext): WindowPicks {
 	const entries = invasionMissions(
-		weeklyIndex(startsAt),
+		dayIndex(startsAt),
 		config.enabledMissionIds
 	).map((mission) =>
 		playlistEntry("invasion", { kind: "stock", mission }, "rift", null, 1)
 	);
-	return { entries, key: weekKey(startsAt), modifiers: [] };
+	return { entries, key: isoDay(startsAt), modifiers: [] };
 }
 
 function gauntletPicks({ candidates, startsAt }: WindowContext): WindowPicks {
@@ -178,26 +188,25 @@ function gauntletPicks({ candidates, startsAt }: WindowContext): WindowPicks {
 	return { entries, key, modifiers: [] };
 }
 
-/** Raid and Escort: a week of missions, kept off the Expedition maps of the
- * week's first day. */
+/** Raid and Escort: a day of missions, kept off the day's Expedition maps. */
 function objectivePicks(
 	{ candidates, config, startsAt }: WindowContext,
 	id: ObjectivePlaylistId
 ): WindowPicks {
-	const week = weeklyIndex(startsAt);
+	const day = dayIndex(startsAt);
 	const expeditionMapIds = new Set(
 		expeditionCandidates(candidates, startsAt, config).map(
 			rotationCandidateMapId
 		)
 	);
-	const entries = objectiveMissions(id, week, config, expeditionMapIds).map(
+	const entries = objectiveMissions(id, day, config, expeditionMapIds).map(
 		(mission) =>
 			playlistEntry(id, { kind: "stock", mission }, "expedition", null, 1)
 	);
 	return {
 		entries,
-		key: weekKey(startsAt),
-		modifiers: objectiveModifiers(id, week),
+		key: isoDay(startsAt),
+		modifiers: objectiveModifiers(id, day),
 	};
 }
 
@@ -255,17 +264,14 @@ export function playlistWindowAt(
 	date: Date,
 	config: RenownAdminConfig
 ): PlaylistWindow {
-	const { endsAt, startsAt } = playlistWindowBounds(
-		playlist,
-		date,
-		config.operation
-	);
+	const bounds = playlistWindowBounds(playlist, date);
+	const { endsAt, startsAt } = bounds;
 	const picks = windowPicks({
 		candidates: configuredRotationCandidates(config),
 		config,
 		date,
 		playlist,
-		startsAt,
+		startsAt: playlistPickDate(playlist, bounds),
 	});
 	// Big Squad comes only from a playlist's own roll (playlist-pools.ts).
 	const modifiers = picks.modifiers;

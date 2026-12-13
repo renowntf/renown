@@ -10,7 +10,7 @@ icon: Swords
   kicker="Eight playlists, one robot army"
   line="TF2 maps, classes and MvM waves underneath, a co-op game on top"
   position="50% 40%"
-  facts={[["Playlists", "8"], ["Mercs", "1 to 10"], ["Modifiers", "8"], ["New weekly maps", "Tuesday"]]}
+  facts={[["Playlists", "8"], ["Mercs", "1 to 10"], ["Modifiers", "8"], ["New maps", "Daily, 5 pm SGT"]]}
 />
 
 <InShort>
@@ -35,13 +35,13 @@ icon: Swords
   <PicCard art="/assets/maps/backgrounds/ghost-town-1.webp" title="Elite Ops" href="#playlists" tags={["3-10 mercs", "1.5x XP", "Weekly"]}>
     Advanced, Expert and Nightmare missions with two modifiers.
   </PicCard>
-  <PicCard art="/assets/maps/backgrounds/rottenburg-1.webp" title="Raid" href="/docs/raid-and-escort" tags={["1-10 mercs", "1.25x XP", "Weekly"]}>
+  <PicCard art="/assets/maps/backgrounds/rottenburg-1.webp" title="Raid" href="/docs/raid-and-escort" tags={["1-10 mercs", "1.25x XP", "Daily"]}>
     Capture 5 control points in order, 10 minutes on the clock.
   </PicCard>
-  <PicCard art="/assets/maps/backgrounds/bigrock-1.webp" title="Escort" href="/docs/raid-and-escort" tags={["1-10 mercs", "1.25x XP", "Weekly"]}>
+  <PicCard art="/assets/maps/backgrounds/bigrock-1.webp" title="Escort" href="/docs/raid-and-escort" tags={["1-10 mercs", "1.25x XP", "Daily"]}>
     Walk the Civilian through 3 drop points, 10 minutes on the clock.
   </PicCard>
-  <PicCard art="/assets/tf2/menu/invasion.webp" title="Invasion" href="#invasion" tags={["1-6 mercs", "1.25x XP", "Weekly"]}>
+  <PicCard art="/assets/tf2/menu/invasion.webp" title="Invasion" href="#invasion" tags={["1-6 mercs", "1.25x XP", "Daily"]}>
     MvM the other way round: you are the robots and you carry the bomb.
   </PicCard>
   <PicCard art="/assets/maps/backgrounds/underworld-1.webp" title="Gauntlet" href="/docs/gauntlet" tags={["1-6 mercs", "1.25x XP", "Weekly"]}>
@@ -60,14 +60,14 @@ the game servers always agree on what is live.
 
 | Playlist | Rules underneath | Rotation | Party | XP |
 | --- | --- | --- | --- | --- |
-| Missions | Full MvM mission, boss wave included | Five routes, new every Tuesday 00:00 UTC | 1-10 | 1x |
-| Expeditions | Endless waves, unlimited ammo, regen | Two maps, new every day 00:00 UTC | 1-10 | 1x |
+| Missions | Full MvM mission, boss wave included | Five routes, new every Tuesday 09:00 UTC (5 pm SGT) | 1-10 | 1x |
+| Expeditions | Endless waves, unlimited ammo, regen | Two maps, new every day 09:00 UTC (5 pm SGT) | 1-10 | 1x |
 | Blitz | The final three waves of a mission, starting cash, one modifier | Two maps and a modifier, new every 2 hours | 1-6 | 1.25x |
-| Elite Ops | Advanced, Expert and Nightmare (Ghost Town) missions with two modifiers; Big Squad every other week | Three missions and two modifiers, new every Tuesday 00:00 UTC | 3-10 | 1.5x |
-| Raid | Expedition rules plus 5 control points to capture in order in 10 minutes; No Respawns in odd weeks | Two stock maps, new every Tuesday 00:00 UTC, never the Escort maps of the week | 1-10 | 1.25x |
-| Escort | Expedition rules plus the Civilian to walk through 3 drop points in 10 minutes; No Respawns in even weeks | Two stock maps, new every Tuesday 00:00 UTC, never the Raid maps of the week | 1-10 | 1.25x |
-| Invasion | A full mission played as the robots on BLU: deploy the bomb to win a wave, RED is Defender Bots | Three Intermediate or Advanced stock missions, new every Tuesday 00:00 UTC | 1-6 | 1.25x |
-| Gauntlet | A roguelike squad run on Expedition rules: a perk to pick after every wave, 3 Spare Parts for the squad, a boss every 5th wave; it can be lost | Three maps from the Expedition pool, new every Tuesday 00:00 UTC | 1-6 | 1.25x |
+| Elite Ops | Advanced, Expert and Nightmare (Ghost Town) missions with two modifiers; Big Squad every other week | Three missions and two modifiers, new every Tuesday 09:00 UTC (5 pm SGT) | 3-10 | 1.5x |
+| Raid | Expedition rules plus 5 control points to capture in order in 10 minutes; No Respawns every other day | Two stock maps, new every day 09:00 UTC (5 pm SGT), never the Escort maps of the day | 1-10 | 1.25x |
+| Escort | Expedition rules plus the Civilian to walk through 3 drop points in 10 minutes; No Respawns on the other days | Two stock maps, new every day 09:00 UTC (5 pm SGT), never the Raid maps of the day | 1-10 | 1.25x |
+| Invasion | A full mission played as the robots on BLU: deploy the bomb to win a wave, RED is Defender Bots | Three Intermediate or Advanced stock missions, new every day 09:00 UTC (5 pm SGT) | 1-6 | 1.25x |
+| Gauntlet | A roguelike squad run on Expedition rules: a perk to pick after every wave, 3 Spare Parts for the squad, a boss every 5th wave; it can be lost | Three maps from the Expedition pool, new every Tuesday 09:00 UTC (5 pm SGT) | 1-6 | 1.25x |
 
 ### Modifiers
 
@@ -80,14 +80,13 @@ the game servers always agree on what is live.
 | Hardcore | No grave revives | Any playlist that rolls it |
 | Double XP | XP is doubled | Any playlist that rolls it |
 | x10 | Ten times the cash from every credit and ten times the clip and reserve ammo. Renown XP stays the same | Blitz only |
-| No Respawns | "Revives only": downed mercs never respawn, not even at the end of a wave. Only a grave revive brings them back | Raid in odd weeks, Escort in even weeks |
+| No Respawns | "Revives only": downed mercs never respawn, not even at the end of a wave. Only a grave revive brings them back | Raid and Escort, taking turns day by day |
 
 <Accordions type="multiple">
 <Accordion title="Rotation details">
 
-Raid and Escort run on the Expedition rules. Both keep off the Expedition maps
-of the week's first day when the pool has room and run Big Squad every other
-week. Their entries read "5 points · map" and "3 legs · map".
+Raid and Escort run on the Expedition rules. Both keep off the day's
+Expedition maps when the pool has room and run Big Squad every other day. Their entries read "5 points · map" and "3 legs · map".
 
 After a mission ends (or a Raid or Escort run ends) the server changes to the
 playlist's next map. When the rotation moves on and the current map is no
@@ -125,7 +124,7 @@ and Invasion have their own limits: see [Gauntlet](/docs/gauntlet) and
 <Infobox
   name="Missions"
   art="/assets/renown/bosses/goal/sir-nukesalot.webp"
-  facts={[["Waves", "The mission's own"], ["Ends with", "A boss and a cache"], ["Party", "1 to 10"], ["New routes", "Tuesday 00:00 UTC"], ["Robots", "Never charged"]]}
+  facts={[["Waves", "The mission's own"], ["Ends with", "A boss and a cache"], ["Party", "1 to 10"], ["New routes", "Tuesday, 5 pm SGT"], ["Robots", "Never charged"]]}
   quote="Every robot in a Mission is the one the mission's own waves made."
 />
 
@@ -329,8 +328,8 @@ points. They are never lost either. Their rules are on
 Invasion is Mann vs. Machine the other way round, in the spirit of Potato's
 Operation Rewired Rampage and Creators.TF's Digital Directive: every player
 joins the robot horde on BLU, carries the bomb to the hatch and deploys it,
-while RED is held by AI defenders. The playlist is weekly like Missions
-(three Intermediate or Advanced stock missions, new every Tuesday), and the
+while RED is held by AI defenders. The playlist is daily like Expeditions
+(three Intermediate or Advanced stock missions, new every day at 5 pm SGT), and the
 waves are the mission's own.
 
 A deployed bomb wins the wave. If RED clears it, the wave is lost and starts

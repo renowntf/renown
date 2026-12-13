@@ -5,10 +5,10 @@ import {
 	getPlaylistNextMap,
 	getPlaylistState,
 	INVASION_CONTRACTS,
+	INVASION_DAILY_MISSIONS,
 	INVASION_DIFFICULTIES,
 	INVASION_EVENTS,
 	INVASION_PLAYLIST,
-	INVASION_WEEKLY_MISSIONS,
 	invasionMissions,
 	isPlaylistId,
 	MVM_MISSIONS,
@@ -16,21 +16,21 @@ import {
 	playlistOf,
 } from "../src/index";
 
-// Tuesday 1 Dec 2026, the start of a week, and the Tuesday after.
-const WEEK = new Date(Date.UTC(2026, 11, 1, 12, 0));
-const NEXT_WEEK = new Date(Date.UTC(2026, 11, 8, 12, 0));
+// Tuesday 1 Dec 2026 after 5 pm SGT, and the next day's window.
+const DAY = new Date(Date.UTC(2026, 11, 1, 12, 0));
+const NEXT_DAY = new Date(Date.UTC(2026, 11, 2, 12, 0));
 const POPFILES = new Map(
 	MVM_MISSIONS.map((mission) => [mission.popfile, mission])
 );
 
 describe("Invasion playlist", () => {
-	test("is a weekly Missions-style playlist played as the robots", () => {
+	test("is a daily Expeditions-style playlist played as the robots", () => {
 		expect(isPlaylistId("invasion")).toBe(true);
 		const playlist = playlistById("invasion");
 		expect(playlist).toBe(INVASION_PLAYLIST);
 		expect(playlist).toMatchObject({
 			accent: "cyan",
-			cadence: "weekly",
+			cadence: "daily",
 			label: "Invasion",
 			maxPlayers: 6,
 			minPlayers: 1,
@@ -42,9 +42,9 @@ describe("Invasion playlist", () => {
 	});
 
 	test("runs three Intermediate or Advanced stock missions on three maps", () => {
-		const state = getPlaylistState("invasion", WEEK);
+		const state = getPlaylistState("invasion", DAY);
 		const entries = state.current.entries;
-		expect(entries).toHaveLength(INVASION_WEEKLY_MISSIONS);
+		expect(entries).toHaveLength(INVASION_DAILY_MISSIONS);
 		expect(new Set(entries.map((entry) => entry.mapId)).size).toBe(
 			entries.length
 		);
@@ -61,31 +61,31 @@ describe("Invasion playlist", () => {
 			});
 			expect(entry.id).toBe(`invasion:${entry.popfile}`);
 		}
-		// The week's own picks, with no modifiers and no Big Squad.
+		// The day's own picks, with no modifiers and no Big Squad.
 		expect(state.current.modifiers).toEqual([]);
-		// The same week as Missions.
+		// The same day as Expeditions.
 		expect(state.current.startsAt).toBe(
-			getPlaylistState("missions", WEEK).current.startsAt
+			getPlaylistState("expeditions", DAY).current.startsAt
 		);
 		expect(state.next.startsAt).toBe(state.current.endsAt);
 	});
 
-	test("draws the same week the same way and a new week anew", () => {
+	test("draws the same day the same way and a new day anew", () => {
 		const first = invasionMissions(100, []).map((mission) => mission.popfile);
 		expect(invasionMissions(100, []).map((mission) => mission.popfile)).toEqual(
 			first
 		);
-		const weeks = new Set(
-			Array.from({ length: 6 }, (_, week) =>
-				invasionMissions(week, [])
+		const days = new Set(
+			Array.from({ length: 6 }, (_, day) =>
+				invasionMissions(day, [])
 					.map((mission) => mission.popfile)
 					.join(",")
 			)
 		);
-		expect(weeks.size).toBeGreaterThan(1);
-		const now = getPlaylistState("invasion", WEEK).current.entries;
-		const later = getPlaylistState("invasion", NEXT_WEEK).current.entries;
-		expect(later.length).toBe(INVASION_WEEKLY_MISSIONS);
+		expect(days.size).toBeGreaterThan(1);
+		const now = getPlaylistState("invasion", DAY).current.entries;
+		const later = getPlaylistState("invasion", NEXT_DAY).current.entries;
+		expect(later.length).toBe(INVASION_DAILY_MISSIONS);
 		expect(now.map((entry) => entry.popfile)).not.toEqual(
 			later.map((entry) => entry.popfile)
 		);
@@ -101,7 +101,7 @@ describe("Invasion playlist", () => {
 	});
 
 	test("the next map carries the objective to the game server", () => {
-		const next = getPlaylistNextMap("invasion", WEEK);
+		const next = getPlaylistNextMap("invasion", DAY);
 		expect(next.objective).toBe("invasion");
 		expect(next.entry.objective).toBe("invasion");
 	});

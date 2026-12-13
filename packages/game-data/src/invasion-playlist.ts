@@ -1,5 +1,5 @@
-// Invasion: reverse MvM, the players are the robots. A weekly playlist like
-// Missions: three stock Intermediate and Advanced missions a week, played on
+// Invasion: reverse MvM, the players are the robots. A daily playlist like
+// Expeditions: three stock Intermediate and Advanced missions a day, played on
 // BLU against RED's Defender Bots. A deployed bomb wins the wave; RED
 // clearing a wave loses it. index.ts builds its windows with the rules here.
 //
@@ -10,8 +10,8 @@ import type { PlaylistDefinition } from "./playlist-types";
 import { type MvmMissionDefinition, MVM_MISSIONS } from "./mvm-missions";
 import { seededRandom, shuffleWith } from "./lib/seeded";
 
-/** Missions an Invasion week runs. */
-export const INVASION_WEEKLY_MISSIONS = 3;
+/** Missions an Invasion day runs. */
+export const INVASION_DAILY_MISSIONS = 3;
 /** Waves RED may hold in a row before the run is lost. */
 export const INVASION_LOSS_LIMIT = 3;
 /** The difficulties Invasion picks from. */
@@ -26,8 +26,8 @@ export const INVASION_PLAYLIST: PlaylistDefinition & {
 	versusStock: readonly string[];
 } = {
 	accent: "cyan",
-	cadence: "weekly",
-	cadenceLabel: "New missions every Tuesday",
+	cadence: "daily",
+	cadenceLabel: "New missions every day",
 	description:
 		"Mann vs. Machine the other way round. Join the robot horde on BLU, carry the bomb to the hatch and deploy it while RED's defender bots try to stop you.",
 	durationLabel: "30-45 min",
@@ -55,12 +55,12 @@ export const INVASION_PLAYLIST: PlaylistDefinition & {
 };
 
 /**
- * The week's missions: up to three Intermediate or Advanced stock missions
+ * The day's missions: up to three Intermediate or Advanced stock missions
  * on different maps, from the enabled ones (every stock one when none of
  * those difficulties is enabled).
  */
 export function invasionMissions(
-	week: number,
+	day: number,
 	enabledMissionIds: readonly string[]
 ): readonly MvmMissionDefinition[] {
 	const fits = (mission: MvmMissionDefinition) =>
@@ -70,11 +70,11 @@ export function invasionMissions(
 		(mission) => fits(mission) && enabled.has(mission.popfile)
 	);
 	const usable = pool.length > 0 ? pool : MVM_MISSIONS.filter(fits);
-	const random = seededRandom(`invasion:${week}`);
+	const random = seededRandom(`invasion:${day}`);
 	const picked: MvmMissionDefinition[] = [];
 	const maps = new Set<string>();
 	for (const mission of shuffleWith(random, [...usable])) {
-		if (picked.length >= INVASION_WEEKLY_MISSIONS) {
+		if (picked.length >= INVASION_DAILY_MISSIONS) {
 			break;
 		}
 		if (!maps.has(mission.mapId)) {

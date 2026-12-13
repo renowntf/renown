@@ -23,16 +23,19 @@
 
 ## Playlists
 
+Daily playlists turn over every day at 5 pm Singapore time (09:00 UTC), weekly
+ones every Tuesday at the same time.
+
 | Playlist | What it is | New |
 | --- | --- | --- |
-| Missions | Full MvM missions with a boss wave and five-star times | Every Tuesday |
-| Expeditions | Endless waves on a public server, join and leave any time | When a server empties |
+| Expeditions | Endless waves on a public server, join and leave any time | Every day: 2 maps |
+| Raid | Capture five control points in order in 10 minutes | Every day: 2 maps |
+| Escort | Walk the Civilian through three drop points in 10 minutes | Every day: 2 maps |
+| Invasion | Play the robots on BLU and deploy the bomb | Every day: 3 missions |
+| Missions | Full MvM missions with a boss wave and five-star times | Every Tuesday: 5 routes |
+| Elite Ops | Advanced to Nightmare missions, two modifiers, 1.5x XP | Every Tuesday: 3 missions |
+| Gauntlet | A roguelike run: pick a perk every wave, three Spare Parts | Every Tuesday: 3 maps |
 | Blitz | The last three waves of a mission with one modifier | Every 2 hours |
-| Elite Ops | Advanced to Nightmare missions, two modifiers, 1.5x XP | Every Tuesday |
-| Raid | Capture five control points in order in 10 minutes | Every Tuesday |
-| Escort | Walk the Civilian through three drop points in 10 minutes | Every Tuesday |
-| Invasion | Play the robots on BLU and deploy the bomb | Every Tuesday |
-| Gauntlet | A roguelike run: pick a perk every wave, three Spare Parts | Every Tuesday |
 
 The rules live in `packages/game-data/src/playlists.ts` and the [docs](https://docs.renown.tf).
 
