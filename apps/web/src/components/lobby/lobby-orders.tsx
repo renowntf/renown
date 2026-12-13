@@ -3,7 +3,8 @@
 // The left side of the home lobby: what is waiting for you today. The live
 // community goal first while one runs (community/community-goal-card.tsx),
 // then the Renown Major Update (today-season.tsx), the match you are in, your
-// daily punch-in, the bonus event, your service record (lobby-record.tsx),
+// daily punch-in, the surge event on every server (surge-notice.tsx), the
+// bonus event, your service record (lobby-record.tsx),
 // your contracts and the news. It scrolls inside itself,
 // never the page.
 
@@ -19,6 +20,7 @@ import { BoardContracts } from "../portal/board-contracts";
 import { DailyDutyNotice } from "../portal/daily-duty";
 import { XpromoBanner } from "../xpromo";
 import { LobbyRecord } from "./lobby-record";
+import { SurgeNotice } from "./surge-notice";
 import { TodaySeason } from "./today-season";
 
 export function LobbyOrders({
@@ -90,6 +92,7 @@ export function LobbyOrders({
 					authenticated={authenticated}
 					onOpen={() => onOpenTab("contracts")}
 				/>
+				<SurgeNotice />
 				{event.multiplier > 1 ? (
 					<section aria-label="Bonus event" className="pl-event">
 						<span className="rn-tag rn-tag--gold">

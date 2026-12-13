@@ -26,30 +26,28 @@ void AddPlayerXp(int client, int credits)
     }
     int boosted = credits < remaining ? credits : remaining;
     g_WeeklyBoostConsumed[client] = SaturatingAdd(g_WeeklyBoostConsumed[client], boosted);
-    int eventBonus = 0;
-    if (g_RandomEventMultiplier > 1 && GetGameTime() < g_RandomEventEndsAt)
-    {
-        eventBonus = SaturatingAdd(0, credits * (g_RandomEventMultiplier - 1));
-    }
+    // A Double XP Rush (surges.inc) is one more 1x of the raw credits. The API
+    // pays it after the sync, so it is reported here and not added to earned.
+    int rushBonus = ReportRenownRushBonus(client, credits);
     // Playlist XP (Blitz, Elite Ops, double_xp) is one more bonus on the raw
-    // credits, next to the 2x bank and Credit Surge, so stacked boosts add up
-    // instead of multiplying each other.
+    // credits, next to the 2x bank, so stacked boosts add up instead of
+    // multiplying each other.
     int playlistBonus = GetRenownPlaylistXpBonus(credits);
     // The birthday boost (birthdays.inc) is one more bonus on the raw credits.
     int birthdayBonus = GetRenownBirthdayBonus(client, credits);
     // So is the daily duty double XP (daily_duty.inc), never with the birthday one.
     int dutyBonus = GetRenownDutyBonus(client, credits);
-    int earned = SaturatingAdd(SaturatingAdd(SaturatingAdd(SaturatingAdd(SaturatingAdd(credits, boosted), eventBonus), playlistBonus), birthdayBonus), dutyBonus);
+    int earned = SaturatingAdd(SaturatingAdd(SaturatingAdd(SaturatingAdd(credits, boosted), playlistBonus), birthdayBonus), dutyBonus);
     if (earned < 0)
     {
         earned = 0;
     }
     GrantRenownXp(client, earned);
-    QueueRenownXpNotice(client, earned, boosted, eventBonus, playlistBonus, birthdayBonus, dutyBonus);
+    QueueRenownXpNotice(client, earned, boosted, rushBonus, playlistBonus, birthdayBonus, dutyBonus);
 }
 
 // Adds XP that is already final to the career and the season, with the
-// level-up rewards. No bank, surge or playlist bonus is put on top, so an
+// level-up rewards. No bank, Rush or playlist bonus is put on top, so an
 // extracted haul goes through here as it is.
 void GrantRenownXp(int client, int earned)
 {
@@ -202,7 +200,7 @@ void FlushRenownXpNotice(int client)
     }
     if (eventBonus > 0)
     {
-        FormatEx(part, sizeof(part), "%s%d from Credit Surge", breakdown[0] != '\0' ? ", " : "", eventBonus);
+        FormatEx(part, sizeof(part), "%s+%d Double XP Rush at the next sync", breakdown[0] != '\0' ? ", " : "", eventBonus);
         StrCat(breakdown, sizeof(breakdown), part);
     }
     if (playlistBonus > 0)

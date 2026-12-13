@@ -100,13 +100,21 @@ bool IsRenownGiantRobot(int bot)
 // adds a little, up to about 1 in 3.6 from wave 20. An Expedition rolls by
 // threat instead of the wave (exp_threat.inc). Of the charged ones 85%
 // are Overcharged, 12% Megacharged and 3% Chaos.
+// An Overcharge Storm (surges.inc) makes them 3x as common and stronger.
 RenownTier GetRandomTier()
 {
-    if (GetRandomInt(1, 1000) > GetRenownChargePerMille(GetRenownDifficultyWave()))
+    int perMille = GetRenownChargePerMille(GetRenownDifficultyWave());
+    bool storm = IsRenownStormActive();
+    if (storm)
+    {
+        perMille = GetRenownStormChargePerMille(perMille);
+    }
+    if (GetRandomInt(1, 1000) > perMille)
     {
         return Tier_Civilian;
     }
-    return GetRenownChargeForRoll(GetRandomInt(1, 100));
+    int roll = GetRandomInt(1, 100);
+    return storm ? GetRenownStormChargeForRoll(roll) : GetRenownChargeForRoll(roll);
 }
 
 int GetRenownChargePerMille(int wave)

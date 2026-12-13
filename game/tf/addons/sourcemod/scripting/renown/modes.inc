@@ -92,10 +92,6 @@ void RenownMapStart()
     {
         g_RobotInSpawnSince[client] = 0.0;
     }
-    g_NextRandomEventAt = GetGameTime() + GetRandomFloat(90.0, 180.0);
-    g_RandomEventEndsAt = 0.0;
-    g_RandomEventMultiplier = 1;
-    g_RandomEventName[0] = '\0';
 
     if (g_SpawnTimer != null)
     {
@@ -176,7 +172,8 @@ void CreateRenownTimers()
     if (g_ObjectiveBotTimer == null) g_ObjectiveBotTimer = CreateTimer(1.0, Timer_TeamObjectiveTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_SpellTimer == null) g_SpellTimer = CreateTimer(1.0, Timer_RenownSpellCharges, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_SkeletonTimer == null) g_SkeletonTimer = CreateTimer(45.0, Timer_RenownSkeletonSpawn, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-    if (g_RandomEventTimer == null) g_RandomEventTimer = CreateTimer(5.0, Timer_RandomBonusEvent, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    // Surge events, the same on every server (surges.inc).
+    StartRenownSurgeTimer();
     StartRenownLastRobotsTimer();
     StartRenownVppAdsTimer();
 }
@@ -199,7 +196,7 @@ void ResetRenownMapTimerHandles()
     g_ObjectiveBotTimer = null;
     g_SpellTimer = null;
     g_SkeletonTimer = null;
-    g_RandomEventTimer = null;
+    ForgetRenownSurgeTimer();
     ForgetRenownLastRobotsTimer();
 }
 
@@ -268,16 +265,13 @@ void KillRenownModeTimers()
         KillTimer(g_SkeletonTimer);
         g_SkeletonTimer = null;
     }
-    if (g_RandomEventTimer != null)
-    {
-        KillTimer(g_RandomEventTimer);
-        g_RandomEventTimer = null;
-    }
+    StopRenownSurgeTimer();
     StopRenownLastRobotsTimer();
     StopRenownVppAdsTimer();
 }
 
 #include "renown/modes_expedition.inc"
+#include "renown/surges.inc"
 
 #include "renown/modes_players.inc"
 

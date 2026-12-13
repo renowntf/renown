@@ -266,6 +266,10 @@ void RunRenownTests()
     // Defined in run_clock_tests.inc.
     RunRenownTestSuite("run clocks", RenownTest_RunClock);
     RunRenownTestSuite("private server", RenownTest_PrivateServer);
+    // Defined in surges_tests.inc: surge events on every server.
+    RunRenownTestSuite("surge effects", RenownTest_SurgeEffects);
+    RunRenownTestSuite("surge plan", RenownTest_SurgePlan);
+    RunRenownTestSuite("surge reports", RenownTest_SurgeClaims);
     // Defined in radar_tests.inc.
     RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
     // Defined in levels.inc.

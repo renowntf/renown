@@ -313,11 +313,11 @@ void ShowRenownOperationPanel(int client)
             DrawRenownPanelLine(panel, "Extraction: in %d wave%s", extractionWaves, extractionWaves == 1 ? "" : "s");
         }
     }
-    float now = GetGameTime();
-    if (g_RandomEventMultiplier > 1 && now < g_RandomEventEndsAt)
+    // The surge event on every server, or the next one (surges.inc).
+    char surge[96];
+    if (FormatRenownSurgeLine(surge, sizeof(surge)))
     {
-        int left = RoundToCeil(g_RandomEventEndsAt - now);
-        DrawRenownPanelLine(panel, "Credit Surge: %dx XP, %d:%02d left", g_RandomEventMultiplier, left / 60, left % 60);
+        panel.DrawText(surge);
     }
     DrawRenownLiveMatchExtras(panel, client);
     DrawRenownPanelFooter(panel);

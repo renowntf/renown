@@ -296,7 +296,7 @@ Modifiers:
 | `double_xp` | Already included in the API's `xpMultiplier`. |
 
 Credit XP gets the playlist multiplier as its own bonus on the raw credits,
-next to the weekly 2x bank and Credit Surge. Bonuses add up and are never
+next to the weekly 2x bank and a Double XP Rush. Bonuses add up and are never
 multiplied together. Support XP for teammates uses the same multiplier.
 
 Commands:

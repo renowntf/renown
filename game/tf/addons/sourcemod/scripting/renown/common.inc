@@ -360,14 +360,9 @@ int g_ObjectiveBotKills;
 float g_ObjectiveNextTaunt;
 float g_ObjectiveNextRespawn;
 float g_LastTimeSample;
-float g_NextRandomEventAt;
-float g_RandomEventEndsAt;
-int g_RandomEventMultiplier;
-char g_RandomEventName[64];
 int g_KeyHintTextMessage = -1;
 char g_ObjectiveKey[64];
 Handle g_ObjectiveBotTimer;
-Handle g_RandomEventTimer;
 Handle g_SpellTimer;
 Handle g_SkeletonTimer;
 

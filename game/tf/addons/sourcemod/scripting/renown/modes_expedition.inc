@@ -129,29 +129,3 @@ public Action Timer_ApplyExpeditionObjective(Handle timer)
     g_ObjectiveTimer = null;
     return Plugin_Stop;
 }
-
-public Action Timer_RandomBonusEvent(Handle timer)
-{
-    if (!g_RunActive)
-    {
-        return Plugin_Continue;
-    }
-    float now = GetGameTime();
-    if (g_RandomEventMultiplier > 1 && now >= g_RandomEventEndsAt)
-    {
-        g_RandomEventMultiplier = 1;
-        g_RandomEventName[0] = '\0';
-        RenownChatAll("Credit Surge is over, XP back to normal");
-        ShowRenownAnnouncement("BONUS EVENT ENDED\nCredit Surge is offline\nReturn to the normal XP rate");
-        g_NextRandomEventAt = now + GetRandomFloat(240.0, 420.0);
-    }
-    if (g_RandomEventMultiplier == 1 && now >= g_NextRandomEventAt && GetRandomInt(0, 100) <= 35)
-    {
-        g_RandomEventMultiplier = 2;
-        g_RandomEventEndsAt = now + GetRandomFloat(150.0, 300.0);
-        strcopy(g_RandomEventName, sizeof(g_RandomEventName), "Credit Surge");
-        RenownChatAll("{value}Credit Surge{reset}: credits worth {value}2x XP{reset} for now");
-        ShowRenownAnnouncement("RANDOM EVENT\nCREDIT SURGE · 2x XP\nPick up MvM credits now");
-    }
-    return Plugin_Continue;
-}

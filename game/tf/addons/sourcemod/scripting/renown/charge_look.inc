@@ -77,14 +77,17 @@ void PayRenownRareKill(int victim, RenownTier tier, int attacker, int assister)
     }
     int xp = g_RenownTierXp[tier];
     bool paid = false;
+    // In an Overcharge Storm the API pays half again after the sync (surges.inc).
     if (IsRenownPlayer(attacker))
     {
         GrantRenownXp(attacker, xp);
+        ReportRenownStormKillBonus(attacker, xp);
         paid = true;
     }
     if (IsRenownPlayer(assister) && assister != attacker)
     {
         GrantRenownXp(assister, xp / 2);
+        ReportRenownStormKillBonus(assister, xp / 2);
     }
     if (paid && tier == Tier_Chaos && IsClientInGame(victim))
     {

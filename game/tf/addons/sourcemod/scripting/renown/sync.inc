@@ -124,6 +124,8 @@ void SyncPlayer(int client)
     // The robot heads of a run that ended, until the API banks them
     // (heads_sack.inc).
     AddRenownHeadsSync(client, payload);
+    // What the merc earned in surge events, for the API to pay (surges.inc).
+    AddRenownSurgeSync(client, payload);
 
     HTTPRequest request = NewRenownServerRequest(url, token);
     // The answer can name achievements this merc just reached. It is matched
@@ -158,6 +160,8 @@ public void OnRenownSyncResponse(HTTPResponse response, any userId)
         PayRenownServiceBadges(client, response);
         ApplyRenownDutyNews(client, response);
         ApplyRenownBirthdayNews(client, response);
+        // Surge totals the API now has for good (surges_claims.inc).
+        AcknowledgeRenownSurgeClaims(client);
         AnnounceRenownSeasonPass(client, response);
         // What waits unread on renown.tf, once per join (notifications.inc).
         AnnounceRenownUnreadNotifications(client, response);
