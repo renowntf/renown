@@ -30,14 +30,14 @@ Expeditions are drop-in: public servers of up to 6 mercs (10 when the day rolls 
 
 ```mermaid
 flowchart TD
-  press(["Join now on the Expeditions card"]) --> leader{{"A party leader?"}}
-  leader -- "Yes" --> party("The party queue seats the whole party<br/>Every member gets a match ready card")
-  leader -- "No, or on your own" --> room{{"A server with room for the whole party?"}}
+  press(["Join now"]) --> leader{{"Party<br/>leader?"}}
+  leader -- "Yes" --> party("The party<br/>queues<br/>together")
+  leader -- "No" --> room{{"Room for<br/>everyone?"}}
   party --> room
-  room -- "Yes" --> best("The best one: inside everyone's ping limit,<br/>lowest worst ping, then the busiest")
-  room -- "No" --> start("Starting a server<br/>The card shows its progress")
-  start -- "The seat is ready" --> tf2
-  best --> tf2(["TF2 opens on the server"])
+  room -- "Yes" --> best("Best ping,<br/>then<br/>busiest")
+  room -- "No" --> start("Start<br/>a server")
+  start -- "Ready" --> tf2
+  best --> tf2(["TF2 opens"])
   classDef search fill:#395a70,stroke:#395a70,color:#ebe2ca
   classDef start fill:#a97a1f,stroke:#a97a1f,color:#1e1a17
   classDef match fill:#4c6b22,stroke:#4c6b22,color:#ebe2ca
